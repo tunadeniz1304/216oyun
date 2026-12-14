@@ -150,6 +150,19 @@ namespace HouseEdge.Simulation
         public const float FallbackHouseEdge = 0.05f;
 
         /// <summary>
+        /// Prestijin balina agirligina etkisi (MASTER: prestij VIP/balina
+        /// gelme ihtimalini artirir; W2b). 0 prestijde x1,0; 300+ prestijde
+        /// x2,0. CustomerSpawner balina agirliginda uygular; VIP oda kapisi
+        /// ayni kalir (oda yoksa balina agirligi sifir).
+        /// </summary>
+        public static float PrestigeWhaleWeightMultiplier(int prestige)
+        {
+            int clamped = prestige < 0 ? 0 : prestige;
+            if (clamped > 300) clamped = 300;
+            return 1f + clamped / 300f;
+        }
+
+        /// <summary>
         /// Basamağa göre arşetip karışımı (BALANCE 2.4, archetypeMixByTier).
         /// Balina yalnızca VIP oda varken karışımda yer alır. Bilinmeyen basamakta
         /// arşetipin kendi Weight alanı yedek olarak kullanılır.

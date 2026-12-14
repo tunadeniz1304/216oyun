@@ -65,6 +65,12 @@ namespace HouseEdge.Simulation
             {
                 float w = EconomyBalanceDefaults.ArchetypeWeightFor(
                     snapshot.Tier, archetypes[i].Kind, archetypes[i].Weight, snapshot.HasVipRoom);
+                // W2b: prestij balina agirligini artirir (MASTER). VIP oda
+                // kapisi aynen kalir; katsayi 0 prestijde 1'dir.
+                if (archetypes[i].Kind == CustomerArchetypeKind.Whale && state.Secondary != null)
+                {
+                    w *= EconomyBalanceDefaults.PrestigeWhaleWeightMultiplier(state.Secondary.Prestige);
+                }
                 float gated = archetypes[i].Kind == CustomerArchetypeKind.Whale && !snapshot.HasVipRoom
                     ? 0f : w;
                 weights.Add(Math.Max(0f, gated));

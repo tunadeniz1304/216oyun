@@ -78,6 +78,7 @@ namespace HouseEdge.Managers
 
         public bool FireStaff(string staffId)
         {
+            EnsureStateAndCatalog();
             bool ok = FireStaff(State, staffId);
             if (ok) RaiseStaffChanged();
             return ok;
@@ -85,6 +86,7 @@ namespace HouseEdge.Managers
 
         public bool SetOnLeave(string staffId, bool onLeave)
         {
+            EnsureStateAndCatalog();
             bool ok = SetOnLeave(State, staffId, onLeave);
             if (ok) RaiseStaffChanged();
             return ok;
@@ -92,6 +94,7 @@ namespace HouseEdge.Managers
 
         public bool GrantBonus(string staffId, int amount)
         {
+            EnsureStateAndCatalog();
             bool ok = GrantBonus(State, staffId, amount);
             if (ok) RaiseStaffChanged();
             else RaiseToast("There is not enough cash for that bonus.");
@@ -100,14 +103,37 @@ namespace HouseEdge.Managers
 
         public bool GiveRaise(string staffId, int newWagePerNight)
         {
+            EnsureStateAndCatalog();
             bool ok = GiveRaise(State, Catalog, staffId, newWagePerNight);
             if (ok) RaiseStaffChanged();
             else RaiseToast("That raise is not possible.");
             return ok;
         }
 
+        /// <summary>W2b paneli: kadrodaki krupiyeyi mekandaki ilk bos masaya atar.</summary>
+        public bool TryAssignDealerToFreeTable(string staffId)
+        {
+            EnsureStateAndCatalog();
+            StaffMemberState member = FindStaff(State, staffId);
+            bool ok = member != null && TryAutoAssignDealer(State, member, Catalog);
+            if (ok) RaiseStaffChanged();
+            else RaiseToast("No free table for this dealer.");
+            return ok;
+        }
+
+        /// <summary>W2b paneli: mekanin mudurunu kadrodaki mudurler arasinda dondurur.</summary>
+        public bool CycleManagerAssignment(string venueInstanceId)
+        {
+            EnsureStateAndCatalog();
+            bool ok = CycleManagerAssignment(State, venueInstanceId);
+            if (ok) RaiseStaffChanged();
+            else RaiseToast("No other manager to assign.");
+            return ok;
+        }
+
         public bool AssignManager(string staffId, string venueInstanceId)
         {
+            EnsureStateAndCatalog();
             bool ok = AssignManager(State, staffId, venueInstanceId);
             if (ok) RaiseStaffChanged();
             return ok;
@@ -115,6 +141,7 @@ namespace HouseEdge.Managers
 
         public bool AssignDealer(string staffId, string placementId)
         {
+            EnsureStateAndCatalog();
             bool ok = AssignDealer(State, staffId, placementId);
             if (ok) RaiseStaffChanged();
             return ok;
@@ -385,6 +412,186 @@ namespace HouseEdge.Managers
             member.AssignedPlacementId = placementId;
             member.AssignedVenueInstanceId = venue.InstanceId;
             return true;
+        }
+
+        // ---- W2b personel paneli UI API'leri (saf; panel MonoBehaviour'suz test eder) ----
+
+        /// <summary>Mekanın müdürünü kadrodaki müdürler arasında (sıradakine) döndürür. Başka müdür yoksa false.</summary>
+        public static bool CycleManagerAssignment(GameState state, string venueInstanceId)
+        {
+            if (state == null || state.Staff == null) return false;
+            VenueInstanceState venue = FindVenue(state, venueInstanceId);
+            if (venue == null) return false;
+
+            List<StaffMemberState> managers = new List<StaffMemberState>();
+            for (int i = 0; i < state.Staff.Count; i++)
+            {
+                StaffMemberState s = state.Staff[i];
+                if (s != null && s.RoleKind == StaffRoleKind.Manager) managers.Add(s);
+            }
+            if (managers.Count == 0) return false;
+
+            string currentId = venue.ManagerStaffId ?? "";
+            if (currentId.Length == 0)
+            {
+                for (int i = 0; i < managers.Count; i++)
+                {
+                    if (managers[i].AssignedVenueInstanceId == venueInstanceId)
+                    {
+                        currentId = managers[i].StaffId;
+                        break;
+                    }
+                }
+            }
+            int currentIndex = -1;
+            for (int i = 0; i < managers.Count; i++)
+            {
+                if (managers[i].StaffId == currentId) { currentIndex = i; break; }
+            }
+            for (int offset = 1; offset <= managers.Count; offset++)
+            {
+                StaffMemberState candidate = managers[(currentIndex + offset) % managers.Count];
+                if (candidate.StaffId == currentId) continue;
+                return AssignManager(state, candidate.StaffId, venueInstanceId);
+            }
+            return false;
+        }
+
+        /// <summary>Panelin oneerecegi prim: yarim maas, $25-$100 arasina kisitli.</summary>
+        public static int GetBonusAmount(StaffMemberState member)
+        {
+            if (member == null || member.WagePerNight <= 0) return 25;
+            int amount = member.WagePerNight / 2;
+            if (amount < 25) amount = 25;
+            if (amount > 100) amount = 100;
+            return amount;
+        }
+
+        /// <summary>
+        /// Panelin oneerecegi yeni maas: +%10 (en az $5), rol tavaninin 1,5
+        /// katini asmaz (GiveRaise siniriyla ayni). Onerilemezse 0.
+        /// </summary>
+        public static int SuggestRaiseWage(IContentCatalog catalog, StaffMemberState member)
+        {
+            if (member == null) return 0;
+            int step = Math.Max(5, member.WagePerNight / 10);
+            int target = member.WagePerNight + step;
+            if (catalog != null)
+            {
+                StaffRoleData role;
+                if (catalog.TryGetStaffRoleByKind(member.RoleKind, out role) && role != null && role.WageMax > 0)
+                {
+                    int cap = role.WageMax * 3 / 2;
+                    if (target > cap) target = cap;
+                }
+            }
+            return target > member.WagePerNight ? target : 0;
+        }
+
+        /// <summary>Gizli ozellik goruntu adi; aciklanmadiysa her zaman "Unknown trait".</summary>
+        public static string GetTraitDisplayName(StaffTrait trait, bool revealed)
+        {
+            if (!revealed || trait == StaffTrait.Unknown) return "Unknown trait";
+            switch (trait)
+            {
+                case StaffTrait.Honest: return "Honest";
+                case StaffTrait.LightFingers: return "Light fingers (steals from the till)";
+                case StaffTrait.Informant: return "Informant (heat +3/night)";
+                case StaffTrait.Bruiser: return "Bruiser (stops fights, scares guests)";
+                case StaffTrait.Eager: return "Eager (learns fast)";
+                case StaffTrait.Lazy: return "Lazy (tires quickly)";
+                default: return "Unknown trait";
+            }
+        }
+
+        /// <summary>
+        /// Rolun aday havuzuna kapisi (StaffGenerator.GetEligibleRoles ile ayni
+        /// kosullar): basamak, dalga, gerekli oda. Aciksa "" doner.
+        /// </summary>
+        public static string GetRoleGateReason(GameState state, IContentCatalog catalog, StaffRoleData role)
+        {
+            if (role == null) return "";
+            VenueInstanceState venue = StaffGenerator.FindActiveVenue(state);
+            int tier = venue != null ? (int)venue.Tier : 1;
+            if (tier < 1) tier = 1;
+
+            int minTier = role.MinTier <= 0 ? 1 : role.MinTier;
+            if (minTier > tier) return "Tier " + minTier + " venue";
+
+            int roleWave = role.Wave <= 0 ? 1 : role.Wave;
+            int currentWave = StaffRoleDefaults.GameWaveForTier(tier);
+            if (roleWave > currentWave) return "Wave " + roleWave + " content";
+
+            if (role.HasRequiredRoom)
+            {
+                bool hasRoom = false;
+                if (venue != null && venue.Rooms != null)
+                {
+                    for (int i = 0; i < venue.Rooms.Count; i++)
+                    {
+                        if (venue.Rooms[i] != null && venue.Rooms[i].Kind == role.RequiredRoomKind)
+                        {
+                            hasRoom = true;
+                            break;
+                        }
+                    }
+                }
+                if (!hasRoom) return "Needs the " + RoomDisplayName(role.RequiredRoomKind) + " room";
+            }
+            return "";
+        }
+
+        /// <summary>Kapisi kapali rollerin "Rol adi — neden" satirlari (panel alt bilgisi).</summary>
+        public static List<string> DescribeLockedRoles(GameState state, IContentCatalog catalog)
+        {
+            var result = new List<string>();
+            List<StaffRoleData> roles = new List<StaffRoleData>();
+            if (catalog != null && catalog.StaffRoles != null)
+            {
+                for (int i = 0; i < catalog.StaffRoles.Count; i++)
+                {
+                    if (catalog.StaffRoles[i] != null) roles.Add(catalog.StaffRoles[i]);
+                }
+            }
+            if (roles.Count == 0) roles = StaffRoleDefaults.GetAll();
+            for (int i = 0; i < roles.Count; i++)
+            {
+                string reason = GetRoleGateReason(state, catalog, roles[i]);
+                if (reason.Length > 0)
+                {
+                    string name = !string.IsNullOrEmpty(roles[i].DisplayNameEn)
+                        ? roles[i].DisplayNameEn : roles[i].Kind.ToString();
+                    result.Add(name + " — " + reason);
+                }
+            }
+            return result;
+        }
+
+        /// <summary>0-100 degerini metin cubuguna cevirir (or. 70 -> "#######---").</summary>
+        public static string FormatMeter(int value, int segments)
+        {
+            if (segments <= 0) segments = 10;
+            int clamped = Clamp(value, 0, 100);
+            int filled = (int)Math.Round(clamped / 100f * segments);
+            if (filled > segments) filled = segments;
+            return new string('#', filled) + new string('-', segments - filled);
+        }
+
+        private static string RoomDisplayName(RoomKind kind)
+        {
+            switch (kind)
+            {
+                case RoomKind.MainHall: return "Main Hall";
+                case RoomKind.FrontParavan: return "Front Paravan";
+                case RoomKind.ToiletCloakroom: return "Toilet & Cloakroom";
+                case RoomKind.Bar: return "Bar";
+                case RoomKind.SlotSalon: return "Slot Salon";
+                case RoomKind.CashOffice: return "Cash Office";
+                case RoomKind.HiddenEntrance: return "Hidden Entrance";
+                case RoomKind.VipRoom: return "VIP Room";
+                case RoomKind.Stage: return "Stage";
+                default: return kind.ToString();
+            }
         }
 
         /// <summary>Masaya (placement aynası ya da üye aynası üzerinden) bağlı krupiye; yoksa null.</summary>

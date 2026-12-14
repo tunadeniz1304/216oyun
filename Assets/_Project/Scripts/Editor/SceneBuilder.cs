@@ -244,6 +244,9 @@ namespace HouseEdge.Editor
             SavePrefab(ctx, "MainMenuPanel", delegate (Transform root) { BuildMainMenuPanel(ctx, root); });
             SavePrefab(ctx, "CharacterCreationPanel", delegate (Transform root) { BuildCharacterCreationPanel(ctx, root); });
             SavePrefab(ctx, "PlanPanel", delegate (Transform root) { BuildPlanPanel(ctx, root); });
+            // W2b: kiyafet magazasi + personel paneli (kendi sol-alt dugmeleriyle acilir).
+            SavePrefab(ctx, "WardrobeShopPanel", delegate (Transform root) { BuildWardrobeShopPanel(ctx, root); });
+            SavePrefab(ctx, "StaffPanel", delegate (Transform root) { BuildStaffPanel(ctx, root); });
             SavePrefab(ctx, "NightReportPanel", delegate (Transform root) { BuildNightReportPanel(ctx, root); });
             SavePrefab(ctx, "InstantEventBar", delegate (Transform root) { BuildInstantEventBar(ctx, root); });
             SavePrefab(ctx, "DecisionEventCard", delegate (Transform root) { BuildDecisionCard(ctx, root); });
@@ -1176,6 +1179,240 @@ namespace HouseEdge.Editor
             tmp.color = TextColor;
             if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
             input.textComponent = tmp;
+        }
+
+        // W2b: kiyafet magazasi. Kok aktif kalir; ic panel (ShopPanel) +
+        // karartma bileşen Awake'inde gizlenir. Sol-alt "Wardrobe" dugmesi
+        // Plan panelinin disinda, kokun cocugudur (HA'nin Plan icine koyulan
+        // dugmeleriyle cakismaz). Onizleme oyuncunun cinsiyet baz gorunumune
+        // katmanli olarak giydirilir (LayeredCharacterView).
+        private static void BuildWardrobeShopPanel(BuilderContext ctx, Transform root)
+        {
+            var panelComponent = root.gameObject.AddComponent<WardrobeShopPanel>();
+            AddModalDim(root);
+            var panel = PanelRoot(ctx, root, "ShopPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-640f, -430f), new Vector2(640f, 430f));
+
+            MakeText(ctx, panel, "TitleText", "CLOTHING SHOP", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 14f, 52f);
+            var prestigeTextObj = MakeText(ctx, panel, "PrestigeText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            PlacePanelText(prestigeTextObj.transform, 24f, 74f, 1232f, 36f);
+            var effectsTextObj = MakeText(ctx, panel, "EffectsText", "", 22f, TextAlignmentOptions.TopLeft, false, DimColor);
+            PlacePanelText(effectsTextObj.transform, 24f, 112f, 1232f, 62f);
+
+            // Sol: parca listesi (kendi kaydirma alani; 12 satir).
+            var viewportObj = Child(panel, "ListViewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+            viewportObj.GetComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.9f);
+            PlacePanelRect(viewportObj, 24f, 188f, 620f, 612f);
+            var contentObj = Child(viewportObj.transform, "ListContent", typeof(RectTransform));
+            var contentRect = contentObj.GetComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0f, 1f);
+            contentRect.anchorMax = new Vector2(1f, 1f);
+            contentRect.pivot = new Vector2(0.5f, 1f);
+            contentRect.offsetMin = new Vector2(0f, -1100f);
+            contentRect.offsetMax = Vector2.zero;
+            var vlg = contentObj.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 8f;
+            vlg.childControlHeight = false;
+            vlg.childControlWidth = true;
+            vlg.childForceExpandHeight = false;
+            vlg.childForceExpandWidth = false;
+            var listScroll = viewportObj.AddComponent<ScrollRect>();
+            listScroll.content = contentRect;
+            listScroll.viewport = viewportObj.GetComponent<RectTransform>();
+            listScroll.horizontal = false;
+            listScroll.vertical = true;
+            listScroll.movementType = ScrollRect.MovementType.Clamped;
+            listScroll.scrollSensitivity = 24f;
+            listScroll.verticalNormalizedPosition = 1f;
+
+            // Sag: prova onizlemesi (oyuncunun cinsiyet bazinda katmanlar).
+            var previewObj = Child(panel, "PreviewRoot", typeof(RectTransform), typeof(Image));
+            previewObj.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 1f);
+            PlacePanelRect(previewObj, 664f, 188f, 345f, 460f);
+            BuildWardrobePreview(ctx, panelComponent, previewObj.transform);
+
+            var detailObj = MakeText(ctx, panel, "DetailText", "", 23f, TextAlignmentOptions.TopLeft, false);
+            PlacePanelRect(detailObj.gameObject, 664f, 660f, 592f, 88f);
+
+            var buyButton = MakeButton(ctx, panel, "BuyButton", "Buy", 22f);
+            PlacePanelRect(buyButton.gameObject, 664f, 758f, 180f, 46f);
+            var equipButton = MakeButton(ctx, panel, "EquipButton", "Wear", 22f);
+            PlacePanelRect(equipButton.gameObject, 856f, 758f, 180f, 46f);
+            var unequipButton = MakeButton(ctx, panel, "UnequipButton", "Remove", 22f);
+            PlacePanelRect(unequipButton.gameObject, 1048f, 758f, 180f, 46f);
+
+            var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f);
+            PlacePanelRect(closeButton.gameObject, 1136f, 14f, 120f, 44f);
+
+            // Sol-alt acma dugmesi (panel kapaliyken gorevde; acikken de kapatir).
+            var opener = MakeButton(ctx, root, "WardrobeButton", "Wardrobe", 22f);
+            var openerRect = opener.GetComponent<RectTransform>();
+            openerRect.anchorMin = Vector2.zero;
+            openerRect.anchorMax = Vector2.zero;
+            openerRect.pivot = Vector2.zero;
+            openerRect.anchoredPosition = new Vector2(16f, 16f);
+            openerRect.sizeDelta = new Vector2(170f, 46f);
+        }
+
+        // Panel-ici yerlesim: sol ustten (anchor 0,1) x/top olculu dikdortgen.
+        private static void PlacePanelText(Transform child, float x, float top, float width, float height)
+        {
+            PlacePanelRect(child.gameObject, x, top, width, height);
+        }
+
+        private static void PlacePanelRect(GameObject obj, float x, float top, float width, float height)
+        {
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -top);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        // Magaza prova onizlemesi: CharacterCreation onizlemesiyle ayni katman
+        // Image duzeni; panelin outfitAssets + previewView alanlari doldurulur.
+        private static void BuildWardrobePreview(BuilderContext ctx, WardrobeShopPanel shopPanel, Transform previewRoot)
+        {
+            var view = previewRoot.gameObject.AddComponent<LayeredCharacterView>();
+
+            string[] layerNames =
+            {
+                "Base", "Bottom", "Outfit", "Top", "Shoes",
+                "Face", "Hair", "Hat", "Eyewear", "Accessory"
+            };
+            string[] imageFields =
+            {
+                "baseImage", "bottomImage", "outfitImage", "topImage", "shoesImage",
+                "faceImage", "hairImage", "hatImage", "eyewearImage", "accessoryImage"
+            };
+            string[] defaultSprites =
+            {
+                "chr_player_m_body_base", null, "chr_player_m_outfit_01", null, null,
+                "chr_player_face_01", "chr_player_m_hair_01", null, null, null
+            };
+            var images = new Image[layerNames.Length];
+            for (int i = 0; i < layerNames.Length; i++)
+            {
+                var layerObj = Child(previewRoot, layerNames[i], typeof(RectTransform), typeof(Image));
+                var rect = layerObj.GetComponent<RectTransform>();
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                var image = layerObj.GetComponent<Image>();
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+                if (defaultSprites[i] != null)
+                {
+                    Sprite sprite = FindSprite(ctx, defaultSprites[i]);
+                    if (sprite != null) image.sprite = sprite;
+                }
+                images[i] = image;
+            }
+
+            var appearanceSet = AssetDatabase.LoadAssetAtPath<CharacterAppearanceSet>(
+                "Assets/_Project/ScriptableObjects/CharacterAppearance/appearance_set_wave1.asset");
+            if (appearanceSet == null)
+            {
+                Debug.LogWarning("[SceneBuilder] CharacterAppearanceSet bulunamadi; magaza onizlemesi baz/yuz katmansiz kurulur.");
+            }
+            SetSerializedRef(view, "appearanceSet", appearanceSet);
+            for (int i = 0; i < layerNames.Length; i++)
+            {
+                SetSerializedRef(view, imageFields[i], images[i]);
+            }
+            SetSerializedRef(shopPanel, "previewView", view);
+
+            Outfit[] outfits = LoadOutfitAssets();
+            var serialized = new SerializedObject(shopPanel);
+            SerializedProperty property = serialized.FindProperty("outfitAssets");
+            if (property != null && property.isArray)
+            {
+                property.arraySize = outfits.Length;
+                for (int i = 0; i < outfits.Length; i++)
+                {
+                    property.GetArrayElementAtIndex(i).objectReferenceValue = outfits[i];
+                }
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            else
+            {
+                Debug.LogWarning("[SceneBuilder] WardrobeShopPanel.outfitAssets alani bulunamadi.");
+            }
+        }
+
+        // W2b: personel paneli. Icerik tek kaydirma alaninda bolum bolum
+        // dizilir; bolum konumlari StaffPanel.Refresh'te satir sayilarindan
+        // yeniden hesaplanir (builder yerlesimleri yalniz prefab ilk durumu).
+        private static void BuildStaffPanel(BuilderContext ctx, Transform root)
+        {
+            var panelComponent = root.gameObject.AddComponent<StaffPanel>();
+            AddModalDim(root);
+            var panel = PanelRoot(ctx, root, "StaffPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-720f, -450f), new Vector2(720f, 450f));
+
+            MakeText(ctx, panel, "TitleText", "STAFF", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 14f, 52f);
+            var summaryObj = MakeText(ctx, panel, "SummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            var summaryRect = summaryObj.GetComponent<RectTransform>();
+            summaryRect.anchorMin = new Vector2(0f, 1f);
+            summaryRect.anchorMax = new Vector2(1f, 1f);
+            summaryRect.offsetMin = new Vector2(24f, -128f);
+            summaryRect.offsetMax = new Vector2(-24f, -74f);
+
+            var content = AddPlanScrollContent(panel, 2200f);
+            // Kaydirma alani baslik/ozet satirinin altindan baslasin.
+            var viewportRect = content.parent as RectTransform;
+            if (viewportRect != null)
+            {
+                viewportRect.offsetMin = new Vector2(18f, 16f);
+                viewportRect.offsetMax = new Vector2(-18f, -140f);
+            }
+
+            MakeText(ctx, content, "RosterHeadingText", "On staff", 28f, TextAlignmentOptions.TopLeft, false);
+            PlaceSectionText(content.transform.Find("RosterHeadingText"), 24f, 16f, 600f, 36f);
+            AddVerticalList(content, "RosterListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -260f), new Vector2(-24f, -60f));
+
+            MakeText(ctx, content, "CandidatesHeadingText", "Candidates", 28f, TextAlignmentOptions.TopLeft, false);
+            PlaceSectionText(content.transform.Find("CandidatesHeadingText"), 24f, 300f, 600f, 36f);
+            var refreshButton = MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 22f);
+            PlaceSectionText(refreshButton.transform, 24f, 344f, 320f, 48f);
+            AddVerticalList(content, "CandidateListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -700f), new Vector2(-24f, -400f));
+
+            MakeText(ctx, content, "AssignmentsHeadingText", "Assignments", 28f, TextAlignmentOptions.TopLeft, false);
+            PlaceSectionText(content.transform.Find("AssignmentsHeadingText"), 24f, 740f, 600f, 36f);
+            AddVerticalList(content, "AssignmentListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -990f), new Vector2(-24f, -784f));
+
+            var lockedObj = MakeText(ctx, content, "LockedRolesText", "", 22f, TextAlignmentOptions.TopLeft, false, DimColor);
+            PlaceSectionText(lockedObj.transform, 24f, 1030f, 1392f, 170f);
+
+            var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f);
+            PlacePanelRect(closeButton.gameObject, 1296f, 14f, 120f, 44f);
+
+            // Sol-alt acma dugmesi (Wardrobe dugmesinin yaninda).
+            var opener = MakeButton(ctx, root, "StaffButton", "Staff", 22f);
+            var openerRect = opener.GetComponent<RectTransform>();
+            openerRect.anchorMin = Vector2.zero;
+            openerRect.anchorMax = Vector2.zero;
+            openerRect.pivot = Vector2.zero;
+            openerRect.anchoredPosition = new Vector2(196f, 16f);
+            openerRect.sizeDelta = new Vector2(170f, 46f);
+
+            // chr_staff_* portreleri panelin staffSprites dizisine (VenueCrowd ile ayni havuz).
+            var staffSprites = new List<UnityEngine.Object>();
+            var staffKeys = new List<string>();
+            foreach (var pair in ctx.Sprites)
+            {
+                if (pair.Key.StartsWith("chr_staff_")) staffKeys.Add(pair.Key);
+            }
+            staffKeys.Sort(StringComparison.Ordinal);
+            for (int i = 0; i < staffKeys.Count; i++) staffSprites.Add(ctx.Sprites[staffKeys[i]]);
+            SetSerializedSpriteArray(panelComponent, "staffSprites", staffSprites);
         }
 
         private static void BuildNightReportPanel(BuilderContext ctx, Transform root)
@@ -2362,6 +2599,7 @@ namespace HouseEdge.Editor
                 systems.AddComponent<StreetNightController>();
                 systems.AddComponent<NightController>();
                 systems.AddComponent<MilestoneManager>();
+                systems.AddComponent<WardrobeManager>();
             });
             Sprite bg = FindSprite(ctx, "bgd_street_corner", "bg_street_night", "street_night", "bg_street");
             if (bg != null)
@@ -2385,6 +2623,8 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "StreetPlayPanel", canvas);
             InstantiatePanel(ctx, "NightReportPanel", canvas);
+            // W2b: sokakta yalnizca kiyafet magazasi (personel mekanda); sol-alt dugmesiyle acilir.
+            InstantiatePanel(ctx, "WardrobeShopPanel", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
             InstantiateNarrativePanels(ctx, canvas);
@@ -2461,6 +2701,7 @@ namespace HouseEdge.Editor
             {
                 systems.AddComponent<BuildManager>();
                 systems.AddComponent<StaffManager>();
+                systems.AddComponent<WardrobeManager>();
                 var events = systems.AddComponent<EventManager>();
                 // Dalga 2a: karar olaylari aktif (tier/onboarding EventManager'da).
                 events.DecisionEventsEnabled = true;
@@ -2491,6 +2732,9 @@ namespace HouseEdge.Editor
 
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "PlanPanel", canvas);
+            // W2b: kiyafet magazasi + personel paneli (Plan disi, sol-alt dugmelerle).
+            InstantiatePanel(ctx, "WardrobeShopPanel", canvas);
+            InstantiatePanel(ctx, "StaffPanel", canvas);
             InstantiatePanel(ctx, "NightReportPanel", canvas);
             InstantiatePanel(ctx, "InstantEventBar", canvas);
             InstantiatePanel(ctx, "DecisionEventCard", canvas, false);
