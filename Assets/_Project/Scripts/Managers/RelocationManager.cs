@@ -80,6 +80,38 @@ namespace HouseEdge.Managers
             return calculator.CalculateTransportCost(State, Catalog.Balance, Catalog);
         }
 
+        /// <summary>Onay penceresi özeti (durumu değiştirmez).</summary>
+        public RelocationPreview BuildPreview(VenueDefinitionData target, RelocationOptions options)
+        {
+            var calculator = new RelocationCalculator(Catalog);
+            return calculator.BuildPreview(State, target, options, Catalog);
+        }
+
+        public bool ExecuteRelocation(VenueDefinitionData target, RelocationOptions options,
+            out RelocationExecutionResult result)
+        {
+            var calculator = new RelocationCalculator(Catalog);
+            bool success = calculator.ExecuteRelocation(State, target, options, Catalog, out result);
+            if (success)
+            {
+                Action<RelocationExecutionResult> handler = RelocationCompleted;
+                if (handler != null)
+                {
+                    handler(result);
+                }
+            }
+            else
+            {
+                Action<string> failureHandler = RelocationFailed;
+                if (failureHandler != null)
+                {
+                    failureHandler(result != null ? result.ReasonCode : "invalid_argument");
+                }
+            }
+
+            return success;
+        }
+
         public bool ExecuteRelocation(VenueDefinitionData target, RelocationItemHandling handling,
             out RelocationExecutionResult result)
         {

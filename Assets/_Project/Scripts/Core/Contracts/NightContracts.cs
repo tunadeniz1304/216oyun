@@ -113,6 +113,9 @@ namespace HouseEdge.Core.Contracts
         public int IncidentCount = 0;
         public ExpenseBreakdown Expenses = new ExpenseBreakdown();
         public int PassiveNetTotal = 0;
+
+        /// <summary>Bu gece çalışan pasif (müdürlü) mekânların tek tek sonuçları; toplamı PassiveNetTotal'dır. Rapor UI satırları buradan çizer (HC).</summary>
+        public List<PassiveVenueResult> PassiveVenues = new List<PassiveVenueResult>();
         public int NetProfit = 0;
 
         /// <summary>

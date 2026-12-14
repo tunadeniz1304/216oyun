@@ -350,6 +350,47 @@ namespace HouseEdge.Tests.WP8
             StringAssert.DoesNotContain("Decisions tonight:", NightReportPanel.FormatVenueReport(report));
         }
 
+        // --- Dalga 2c pasif mekan satirlari (W2c verisi -> HC raporu) ---
+
+        [Test]
+        public void VenueReport_PassiveVenueLinesFromProvider()
+        {
+            var state = new GameState();
+            state.Venues.Add(new VenueInstanceState
+            {
+                InstanceId = "v_old", DisplayName = "Old Depot", Tier = VenueTier.Tier2,
+                Status = VenueStatus.Passive, LastPassiveNetCash = 120, LastPassiveHeatDelta = 2
+            });
+            var report = new NightReport { PassiveNetTotal = 120 };
+            report.PassiveVenues.Add(new PassiveVenueResult
+            {
+                VenueInstanceId = "v_old", NetCash = 120, HeatDelta = 2f
+            });
+            string body = NightReportPanel.FormatVenueReport(report, null, state);
+            StringAssert.Contains("Held venues net: +$120", body);
+            StringAssert.Contains("Held venue 'Old Depot' (tier 2): +$120 net, +2 heat", body);
+        }
+
+        [Test]
+        public void VenueReport_PassiveFallbackWithoutState()
+        {
+            var report = new NightReport { PassiveNetTotal = -50 };
+            report.PassiveVenues.Add(new PassiveVenueResult
+            {
+                VenueInstanceId = "old_depot_1", NetCash = -50, HeatDelta = -1f
+            });
+            string body = NightReportPanel.FormatVenueReport(report);
+            StringAssert.Contains("Held venue 'Old depot 1': -$50 net, -1 heat", body);
+        }
+
+        [Test]
+        public void VenueReport_NoPassiveLinesWhenNone()
+        {
+            var report = new NightReport();
+            StringAssert.DoesNotContain("Held venue '", NightReportPanel.FormatVenueReport(report));
+            Assert.AreEqual(0, NightReportPanel.FormatPassiveVenueLines(report, null).Count);
+        }
+
         [Test]
         public void StreetReport_TopLineIsColoredNetChange()
         {

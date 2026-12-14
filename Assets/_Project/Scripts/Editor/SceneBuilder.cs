@@ -253,6 +253,8 @@ namespace HouseEdge.Editor
             SavePrefab(ctx, "CareerSummaryPanel", delegate (Transform root) { BuildCareerSummaryPanel(ctx, root); });
             SavePrefab(ctx, "PauseSettingsPanel", delegate (Transform root) { BuildPauseSettingsPanel(ctx, root); });
             SavePrefab(ctx, "ToastView", delegate (Transform root) { BuildToastView(ctx, root); });
+            SavePrefab(ctx, "RankingPanel", delegate (Transform root) { BuildRankingPanel(ctx, root); });
+            SavePrefab(ctx, "ThemeSetBadge", delegate (Transform root) { BuildThemeSetBadge(ctx, root); });
         }
 
         private delegate void PanelBuilder(Transform root);
@@ -1826,6 +1828,62 @@ namespace HouseEdge.Editor
             PlaceFixed(panel.transform.Find("MapHintText").gameObject, 36f, 628f, 760f, 34f);
             MakeButton(ctx, panel, "LeaveButton", "Back", 26f);
             PlaceFixed(panel.transform.Find("LeaveButton").gameObject, 980f, 700f, 220f, 60f);
+            MakeButton(ctx, panel, "RankingsButton", "Rankings", 26f);
+            PlaceFixed(panel.transform.Find("RankingsButton").gameObject, 736f, 700f, 220f, 60f);
+
+            // W2c taşınma onay penceresi: yeni bedel/kira, eski mekân satışı veya
+            // pasif tutma (müdür), eşya taşıma/satış ve net nakit önizlemesi.
+            var confirm = Child(panel, "RelocationConfirmPanel", typeof(RectTransform), typeof(Image));
+            confirm.GetComponent<Image>().color = new Color(0.13f, 0.12f, 0.20f, 1f);
+            PlaceFixed(confirm, 260f, 120f, 720f, 560f);
+            MakeText(ctx, confirm.transform, "TitleText", "Relocate?", 30f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(confirm.transform.Find("TitleText").gameObject, 24f, 16f, 672f, 50f);
+            MakeText(ctx, confirm.transform, "BodyText", "", 23f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(confirm.transform.Find("BodyText").gameObject, 24f, 76f, 672f, 260f);
+            MakeButton(ctx, confirm.transform, "ItemsModeButton", "Items: move (unfitting sold)", 24f);
+            PlaceFixed(confirm.transform.Find("ItemsModeButton").gameObject, 24f, 348f, 672f, 56f);
+            MakeButton(ctx, confirm.transform, "OldVenueButton", "Old venue: sold", 24f);
+            PlaceFixed(confirm.transform.Find("OldVenueButton").gameObject, 24f, 412f, 672f, 56f);
+            MakeButton(ctx, confirm.transform, "ConfirmButton", "Confirm relocation", 26f);
+            PlaceFixed(confirm.transform.Find("ConfirmButton").gameObject, 24f, 476f, 320f, 60f);
+            MakeButton(ctx, confirm.transform, "CancelButton", "Cancel", 26f);
+            PlaceFixed(confirm.transform.Find("CancelButton").gameObject, 376f, 476f, 320f, 60f);
+            confirm.SetActive(false);
+        }
+
+        // W2c (D-14): haftalık şehir sıralaması paneli. Bileşen Awake'te kendini
+        // gizler; Venue sahnesinde yeni snapshot'ta, haritada Rankings düğmesiyle açılır.
+        private static void BuildRankingPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<RankingPanel>();
+            AddModalDim(root);
+            var panel = PanelRoot(ctx, root, "RankingPanelRoot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-480f, -340f), new Vector2(480f, 340f));
+            MakeText(ctx, panel, "TitleText", "City rankings", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 18f, 56f);
+            MakeText(ctx, panel, "BodyText", "", 26f, TextAlignmentOptions.TopLeft, false);
+            var body = panel.transform.Find("BodyText").GetComponent<RectTransform>();
+            body.anchorMin = new Vector2(0f, 1f);
+            body.anchorMax = new Vector2(1f, 1f);
+            body.offsetMin = new Vector2(48f, -560f);
+            body.offsetMax = new Vector2(-48f, -96f);
+            MakeButton(ctx, panel, "CloseButton", "Close", 26f);
+            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 340f, 600f, 280f, 60f);
+        }
+
+        // W2c: mekân üzerinde tema seti rozeti (Plan panelinden ayrı küçük overlay).
+        private static void BuildThemeSetBadge(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<ThemeSetBadgeView>();
+            var badgeRect = StretchTopLeft(root, "BadgeRoot", HudBottomOffset + 8f, 44f, 380f);
+            var badge = badgeRect.gameObject;
+            badge.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.92f);
+            MakeText(ctx, badge.transform, "BadgeText", "", 22f, TextAlignmentOptions.Left, false);
+            var text = badge.transform.Find("BadgeText").GetComponent<RectTransform>();
+            text.anchorMin = new Vector2(0f, 0f);
+            text.anchorMax = new Vector2(1f, 1f);
+            text.offsetMin = new Vector2(12f, 4f);
+            text.offsetMax = new Vector2(-12f, -4f);
         }
 
         private static void BuildCareerSummaryPanel(BuilderContext ctx, Transform root)
@@ -2201,6 +2259,7 @@ namespace HouseEdge.Editor
             });
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "CityMapPanel", canvas);
+            InstantiatePanel(ctx, "RankingPanel", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
         }
@@ -2243,6 +2302,14 @@ namespace HouseEdge.Editor
                 // Kaydirilmis merkez tum gorunumu kaplasin diye hedef yukseklik
                 // genisletilir: (17.78 + 2*3.04) / 1.78 = 13.42 birim.
                 FitBackgroundToCamera(bgObj, bg, 13.42f);
+                // W2c: basamağa göre arka plan seçimi (yalnız sprite; tier2 worn/renovated, tier3 luxury).
+                var bgView = bgObj.AddComponent<VenueBackgroundView>();
+                SetSerializedRef(bgView, "tier1Ruined", FindSprite(ctx, "bgd_tier1_room_ruined"));
+                SetSerializedRef(bgView, "tier1Renovated", FindSprite(ctx, "bgd_tier1_room_renovated"));
+                SetSerializedRef(bgView, "tier2Worn", FindSprite(ctx, "bgd_tier2_room_worn"));
+                SetSerializedRef(bgView, "tier2Renovated", FindSprite(ctx, "bgd_tier2_room_renovated"));
+                SetSerializedRef(bgView, "tier3Luxury", FindSprite(ctx, "bgd_tier3_room_luxury"));
+                SetSerializedRef(bgView, "targetRenderer", bgRenderer);
             }
             else
             {
@@ -2287,6 +2354,8 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "InstantEventBar", canvas);
             InstantiatePanel(ctx, "DecisionEventCard", canvas, false);
             InstantiatePanel(ctx, "MiniGameHostPanel", canvas);
+            InstantiatePanel(ctx, "RankingPanel", canvas);
+            InstantiatePanel(ctx, "ThemeSetBadge", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
         }

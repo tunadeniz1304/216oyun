@@ -138,6 +138,53 @@ namespace HouseEdge.UI
             return TryBuyPin(SelectedPin);
         }
 
+        /// <summary>Onay penceresi özeti: seçili pin için seçeneklerle hesap (durum değişmez).</summary>
+        public RelocationPreview PreviewSelectedPin(RelocationOptions options)
+        {
+            if (relocationManager == null) relocationManager = GetComponent<RelocationManager>();
+            if (relocationManager == null || relocationManager.Catalog == null || SelectedPin == null)
+                return new RelocationPreview { ReasonCode = "missing_manager" };
+            VenueDefinitionData target;
+            if (!relocationManager.Catalog.TryGetVenue(SelectedPin.VenueId, out target) || target == null)
+                return new RelocationPreview { ReasonCode = "unknown_venue" };
+            return relocationManager.BuildPreview(target, options);
+        }
+
+        /// <summary>Taşınmayı onay seçenekleriyle uygular (eski mekân satışı/pasif tutma, eşya taşıma/satış).</summary>
+        public bool TryRelocateSelectedPin(RelocationOptions options)
+        {
+            if (SelectedPin == null || SelectedPin.Kind == CityMapPinKind.Rival || SelectedPin.Kind == CityMapPinKind.Owned)
+            {
+                LastFailureReason = "invalid_argument";
+                return false;
+            }
+            if (relocationManager == null) relocationManager = GetComponent<RelocationManager>();
+            if (relocationManager == null || relocationManager.Catalog == null)
+            {
+                LastFailureReason = "missing_manager";
+                return false;
+            }
+
+            VenueDefinitionData target;
+            if (!relocationManager.Catalog.TryGetVenue(SelectedPin.VenueId, out target) || target == null)
+            {
+                LastFailureReason = "unknown_venue";
+                return false;
+            }
+
+            RelocationExecutionResult result;
+            bool success = relocationManager.ExecuteRelocation(target, options, out result);
+            LastFailureReason = success ? "" : (result != null ? result.ReasonCode : "invalid_argument");
+            if (success)
+            {
+                Action<RelocationExecutionResult> handler = VenueSelected;
+                if (handler != null) handler(result);
+                Refresh();
+            }
+
+            return success;
+        }
+
         public bool SelectVenue(string venueDefinitionId, RelocationItemHandling handling)
         {
             if (relocationManager == null) relocationManager = GetComponent<RelocationManager>();

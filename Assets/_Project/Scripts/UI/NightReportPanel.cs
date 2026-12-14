@@ -127,6 +127,12 @@ namespace HouseEdge.UI
             {
                 builder.Append("Held venues net: ").Append(HudTextFormatter.FormatSignedCash(report.PassiveNetTotal)).AppendLine();
             }
+            // Dalga 2c (W2c): pasif (müdürlü) mekânlar tek tek satırla.
+            List<string> passiveLines = FormatPassiveVenueLines(report, state);
+            for (int i = 0; i < passiveLines.Count; i++)
+            {
+                builder.Append(passiveLines[i]).AppendLine();
+            }
             List<string> eventNames = ResolveEventNames(report, catalog, state);
             if (report.EventsCashDelta != 0)
             {
@@ -269,6 +275,35 @@ namespace HouseEdge.UI
                 ? def.TitleEn
                 : HudTextFormatter.HumanizeId(eventId);
             if (!string.IsNullOrEmpty(name) && !names.Contains(name)) names.Add(name);
+        }
+
+        /// <summary>
+        /// Pasif mekân satırları: önce PassiveVenueReportLines sağlayıcısı
+        /// (durum + bu gece sonuçları), durum yoksa raporun PassiveVenues
+        /// listesinden aynı biçimde üretilir.
+        /// </summary>
+        public static List<string> FormatPassiveVenueLines(NightReport report, GameState state)
+        {
+            var lines = new List<string>();
+            if (report == null) return lines;
+            List<PassiveVenueReportLine> provided = PassiveVenueReportLines.Build(state, report);
+            for (int i = 0; i < provided.Count; i++)
+            {
+                if (provided[i] != null && !string.IsNullOrEmpty(provided[i].LineTextEn))
+                    lines.Add(provided[i].LineTextEn);
+            }
+            if (lines.Count == 0 && report.PassiveVenues != null)
+            {
+                for (int i = 0; i < report.PassiveVenues.Count; i++)
+                {
+                    PassiveVenueResult result = report.PassiveVenues[i];
+                    if (result == null) continue;
+                    lines.Add("Held venue '" + HudTextFormatter.HumanizeId(result.VenueInstanceId) + "': "
+                        + HudTextFormatter.FormatSignedCash(result.NetCash) + " net, "
+                        + HudTextFormatter.FormatSignedFloat(result.HeatDelta, 0) + " heat");
+                }
+            }
+            return lines;
         }
 
         /// <summary>
