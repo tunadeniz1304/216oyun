@@ -42,6 +42,17 @@ namespace HouseEdge.Tests.WP7
             Assert.AreEqual(260, calc.CalculateInstallment(1000, DebtSource.LoanShark, catalog.Balance));
         }
 
+        // D-26: Kara Necmi IOU borcu faizsiz ve 5 geceliktir.
+        [Test]
+        public void Installment_Iou_InterestFreeFiveNights()
+        {
+            Assert.AreEqual(0f, DebtCalculator.GetTotalInterestRate(DebtSource.IOU, catalog.Balance), 0.001f);
+            Assert.AreEqual(5, DebtCalculator.GetTermNights(DebtSource.IOU, catalog.Balance));
+            Assert.AreEqual(100, DebtCalculator.CalculateTotalRepayable(100, DebtSource.IOU, catalog.Balance));
+            Assert.AreEqual(20, calc.CalculateInstallment(100, DebtSource.IOU, catalog.Balance));
+            Assert.AreEqual(20, calc.CalculateInstallment(100, DebtSource.IOU, null));
+        }
+
         [Test]
         public void Installment_NullBalance_UsesMasterDefaults()
         {

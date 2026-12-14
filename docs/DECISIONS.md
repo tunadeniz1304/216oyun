@@ -33,6 +33,7 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
 | D-23 | Teknik temel: Unity 6.7 LTS, URP 2D, yeni Input System, Git LFS | Yürürlükte |
 | D-24 | Sanat hattı: Blender render sprite'lar + görsel üretim | Kısmen geçersiz (eşya maddesi D-25 ile değişti) |
 | D-25 | Tüm oyun görselleri Nano Banana 3 ile; 3D render'lar yalnız kılavuz; eşyalar 2 yönlü («A» + flipX) | Yürürlükte |
+| D-26 | Sokak ekonomi tabanı: %25 bahis tavanı + Kara Necmi IOU borcu | Yürürlükte |
 
 ---
 
@@ -218,3 +219,9 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
   - **WP4'teki 4 yön rotasyon mantığı bozulmaz:** rotasyon durumu (0/90/180/270°) aynen kalır, yalnız sprite eşlemesi değişir: **0° ve 180° = «A» görseli, 90° ve 270° = «A»nın yatay aynası (flipX)**. Dikdörtgen footprint'te doluluk takası (W↔D) eskisi gibi rotasyona göre uygulanır; sprite dosyası konumu/pivotu değiştirmez.
   - D-24'ün eşya maddesi geçersizdir; D-24'ün karakter/portre/UI ve lisans (`CREDITS.md`) maddeleri aynen geçerlidir. Tek metin istisnası Batch 2E'deki ROKET marquee yazısıdır.
 - **Uygulama notu:** Eşya sprite'ları `docs/ART_REQUESTS.md` Batch 1E/2E/1R altında `itm_<id>_<kalite>_a.png` / `rom_<parça>_a.png` adlarıyla istenir; kılavuz render'lar placeholder olarak geçici süre kullanılabilir. Unity tarafında eşya rotasyonu sprite değiştirerek değil yukarıdaki eşlemeyle (0/180 → A, 90/270 → A flipX) karşılanır. Üretim, ART_REQUESTS.md'deki P1–P5 paketleriyle beş kişiye bölünür.
+
+### D-26 — Sokak ekonomi tabanı
+
+- **İlgili sorun:** D-03 erken oyunda iflası istemez; oysa $200 başlangıçtan $50×4 el tek kötü gecede kasayı $0'a indirip oyunu kilitliyordu (min bahis $10'un altı).
+- **Karar:** Sokak bahis üst sınırı kasanın %25'iyle sınırlanır (`StreetBetFractionOfBankroll`, BALANCE Bölüm 3). Sokak gecesi sonunda kasa min bahsin altındaysa Kara Necmi (rehber) bir kez/gece $100 faizsiz IOU borç verir (5 gecelik vade, ilk taksit sonraki gece); toast + raporda "Loan from Kara Necmi" satırı görünür.
+- **Uygulama notu:** Tavan `StreetNightFlow.GetMaxBet`'tedir (Soğukkanlılık tavanı ve `StreetBetMax` ile birlikte en küçüğü); borç `DebtCalculator` IOU kaynağındadır (faiz %0, vade 5 gece) ve `StreetNightFlow.CompleteStreetNight` gece başına tekilleştirir.

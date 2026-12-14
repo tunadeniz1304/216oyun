@@ -39,6 +39,15 @@ namespace HouseEdge.Managers
             return ok;
         }
 
+        /// <summary>Kara Necmi IOU borcu (D-26): faizsiz, 5 gecelik vade.</summary>
+        public bool TryTakeKaraNecmiLoan(GameState state, IContentCatalog catalog, int principal, out string reasonCode)
+        {
+            DebtState debt;
+            bool ok = calculator.TryTakeDebt(state, catalog, DebtSource.IOU, principal, null, out debt, out reasonCode);
+            if (ok) RaiseToast("Kara Necmi lends you $" + principal + ".");
+            return ok;
+        }
+
         public int GetMaxBankLoan(GameState state, IContentCatalog catalog)
         {
             return calculator.CalculateMaxBankLoan(state, catalog);

@@ -39,8 +39,10 @@ namespace HouseEdge.Simulation
     {
         public const int DefaultBankTermNights = 7;
         public const int DefaultLoanSharkTermNights = 5;
+        public const int DefaultIouTermNights = 5;
         public const float DefaultBankTotalInterestRate = 0.10f;
         public const float DefaultLoanSharkTotalInterestRate = 0.30f;
+        public const float DefaultIouTotalInterestRate = 0f;
 
         private readonly DebtCalculatorOptions options;
 
@@ -57,6 +59,8 @@ namespace HouseEdge.Simulation
 
         public static float GetTotalInterestRate(DebtSource source, BalanceConfigData balance)
         {
+            // IOU (D-26, Kara Necmi borcu): faizsiz.
+            if (source == DebtSource.IOU) return DefaultIouTotalInterestRate;
             if (source == DebtSource.LoanShark)
                 return balance != null && balance.LoanSharkTotalInterestRate > 0f
                     ? balance.LoanSharkTotalInterestRate : DefaultLoanSharkTotalInterestRate;
@@ -66,6 +70,8 @@ namespace HouseEdge.Simulation
 
         public static int GetTermNights(DebtSource source, BalanceConfigData balance)
         {
+            // IOU (D-26): 5 gecelik vade.
+            if (source == DebtSource.IOU) return DefaultIouTermNights;
             if (source == DebtSource.LoanShark)
                 return balance != null && balance.LoanSharkTermNights > 0
                     ? balance.LoanSharkTermNights : DefaultLoanSharkTermNights;

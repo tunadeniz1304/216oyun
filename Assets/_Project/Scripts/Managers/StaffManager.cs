@@ -50,8 +50,29 @@ namespace HouseEdge.Managers
         {
             EnsureStateAndCatalog();
             bool ok = HireCandidate(State, candidateId, venueInstanceId, placementId);
-            if (ok) RaiseStaffChanged();
+            if (ok)
+            {
+                // BUG-R3-01: kataloglu yol. Statik çekirdek tür yedeğiyle
+                // atamış olabilir; hâlâ boşta krupiye varsa katalog tanımına
+                // göre boş masaya bağla.
+                StaffMemberState member = FindStaff(State, "staff_" + candidateId);
+                if (member != null && member.RoleKind == StaffRoleKind.Dealer
+                    && string.IsNullOrEmpty(member.AssignedPlacementId))
+                {
+                    TryAutoAssignDealer(State, member, Catalog);
+                }
+                RaiseStaffChanged();
+            }
             else RaiseToast("Staff could not be hired.");
+            return ok;
+        }
+
+        /// <summary>Plan paneli "Assign dealer": masanın krupiyesini boştaki krupiyeler arasında döndürür.</summary>
+        public bool CycleDealerAssignment(string placementId)
+        {
+            EnsureStateAndCatalog();
+            bool ok = CycleDealerAssignment(State, placementId);
+            if (ok) RaiseStaffChanged();
             return ok;
         }
 
@@ -212,6 +233,14 @@ namespace HouseEdge.Managers
             {
                 AssignDealer(state, member.StaffId, placementId);
             }
+            // BUG-R3-01 (a): işe alınan krupiye, mekândaki ilk krupiyesiz
+            // masaya otomatik atanır; masa sonra yerleştirilirse atama
+            // BuildVenueService.TryBuyAndPlace tarafında yapılır (b).
+            if (member.RoleKind == StaffRoleKind.Dealer
+                && string.IsNullOrEmpty(member.AssignedPlacementId))
+            {
+                TryAutoAssignDealer(state, member, null);
+            }
             if (member.RoleKind == StaffRoleKind.Manager && !string.IsNullOrEmpty(venueId))
             {
                 AssignManager(state, member.StaffId, venueId);
@@ -360,6 +389,141 @@ namespace HouseEdge.Managers
             member.AssignedPlacementId = placementId;
             member.AssignedVenueInstanceId = venue.InstanceId;
             return true;
+        }
+
+        /// <summary>Masaya (placement aynası ya da üye aynası üzerinden) bağlı krupiye; yoksa null.</summary>
+        public static StaffMemberState GetAssignedDealer(GameState state, string placementId)
+        {
+            if (state == null || string.IsNullOrEmpty(placementId)) return null;
+            VenueInstanceState venue;
+            ItemPlacementState placement = FindPlacement(state, placementId, out venue);
+            if (placement == null) return null;
+            StaffMemberState member = FindStaff(state, placement.AssignedDealerStaffId);
+            if (member != null) return member;
+            if (state.Staff != null)
+            {
+                for (int i = 0; i < state.Staff.Count; i++)
+                {
+                    StaffMemberState s = state.Staff[i];
+                    if (s != null && s.RoleKind == StaffRoleKind.Dealer && s.AssignedPlacementId == placementId)
+                    {
+                        return s;
+                    }
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// BUG-R3-01 (a): boşta krupiyeyi mekânındaki ilk krupiyesiz,
+        /// krupiye gerektiren masaya atar. Başarıda true.
+        /// </summary>
+        public static bool TryAutoAssignDealer(GameState state, StaffMemberState member, IContentCatalog catalog)
+        {
+            if (state == null || member == null || member.RoleKind != StaffRoleKind.Dealer
+                || !string.IsNullOrEmpty(member.AssignedPlacementId))
+            {
+                return false;
+            }
+            VenueInstanceState venue = FindVenue(state, member.AssignedVenueInstanceId);
+            if (venue == null) venue = FindVenue(state, state.ActiveVenueInstanceId);
+            if (venue == null && state.Venues != null)
+            {
+                for (int i = 0; i < state.Venues.Count; i++)
+                {
+                    if (state.Venues[i] != null && state.Venues[i].Status == VenueStatus.Active)
+                    {
+                        venue = state.Venues[i];
+                        break;
+                    }
+                }
+            }
+            if (venue == null || venue.Rooms == null) return false;
+            for (int r = 0; r < venue.Rooms.Count; r++)
+            {
+                RoomInstanceState room = venue.Rooms[r];
+                if (room == null || room.Placements == null) continue;
+                for (int p = 0; p < room.Placements.Count; p++)
+                {
+                    ItemPlacementState placement = room.Placements[p];
+                    if (placement == null || placement.IsBroken) continue;
+                    if (!VenueSnapshotCalculator.PlacementRequiresDealer(placement, catalog)) continue;
+                    if (GetAssignedDealer(state, placement.PlacementId) != null) continue;
+                    return AssignDealer(state, member.StaffId, placement.PlacementId);
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// BUG-R3-01 (c): masanın krupiyesini, başka masaya atanmamış
+        /// mekân krupiyeleri arasında (kadrodaki sırayla, sararak) döndürür.
+        /// Başka boşta krupiye yoksa mevcut krupiye korunur, false döner.
+        /// </summary>
+        public static bool CycleDealerAssignment(GameState state, string placementId)
+        {
+            if (state == null || state.Staff == null || string.IsNullOrEmpty(placementId)) return false;
+            VenueInstanceState venue;
+            ItemPlacementState placement = FindPlacement(state, placementId, out venue);
+            if (placement == null || venue == null) return false;
+
+            List<StaffMemberState> dealers = new List<StaffMemberState>();
+            for (int i = 0; i < state.Staff.Count; i++)
+            {
+                StaffMemberState s = state.Staff[i];
+                if (s == null || s.RoleKind != StaffRoleKind.Dealer) continue;
+                bool belongs = s.AssignedVenueInstanceId == venue.InstanceId
+                    || string.IsNullOrEmpty(s.AssignedVenueInstanceId)
+                    || s.AssignedPlacementId == placementId;
+                if (belongs) dealers.Add(s);
+            }
+            if (dealers.Count == 0) return false;
+
+            StaffMemberState current = GetAssignedDealer(state, placementId);
+            int currentIndex = -1;
+            if (current != null)
+            {
+                for (int i = 0; i < dealers.Count; i++)
+                {
+                    if (dealers[i].StaffId == current.StaffId) { currentIndex = i; break; }
+                }
+            }
+            for (int offset = 1; offset <= dealers.Count; offset++)
+            {
+                int index = currentIndex + offset;
+                if (index >= dealers.Count) index -= dealers.Count * (index / Math.Max(1, dealers.Count));
+                StaffMemberState candidate = dealers[index];
+                if (candidate.StaffId == (current != null ? current.StaffId : "")) continue;
+                if (!string.IsNullOrEmpty(candidate.AssignedPlacementId)
+                    && candidate.AssignedPlacementId != placementId)
+                {
+                    continue;
+                }
+                return AssignDealer(state, candidate.StaffId, placementId);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// BUG-R3-01 (d): bu gece snapshot'ında kapalı kalan krupiyesiz
+        /// masa yerleştirme kimlikleri (gece açılışı uyarısı için).
+        /// </summary>
+        public static List<string> FindDealerlessPlacementIds(GameState state, IContentCatalog catalog)
+        {
+            List<string> result = new List<string>();
+            if (state == null) return result;
+            VenueInstanceState venue = VenueSnapshotCalculator.FindActiveVenue(state);
+            if (venue == null) return result;
+            VenueNightSnapshot snap = VenueSnapshotCalculator.Calculate(state, venue, catalog);
+            for (int i = 0; i < snap.AllPlacements.Count; i++)
+            {
+                VenuePlacementSnapshot ps = snap.AllPlacements[i];
+                if (ps == null || ps.Item == null || ps.Placement == null || ps.IsActiveGame) continue;
+                if (ps.Placement.IsBroken) continue;
+                if (!VenueSnapshotCalculator.PlacementRequiresDealer(ps.Placement, catalog)) continue;
+                result.Add(ps.Placement.PlacementId);
+            }
+            return result;
         }
 
         public static void ClearAssignments(GameState state, string staffId)

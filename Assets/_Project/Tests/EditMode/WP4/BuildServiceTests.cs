@@ -37,6 +37,30 @@ namespace HouseEdge.Tests.WP4
             Assert.AreEqual(2, _venue.Metrics.Attraction);
         }
 
+        // BUG-R3-01 (b): krupiye önce işe alındıysa masa yerleştirildiğinde
+        // boşta krupiye otomatik atanır.
+        [Test]
+        public void BuyAndPlace_DealerTable_AutoAssignsIdleDealer()
+        {
+            StaffMemberState dealer = new StaffMemberState
+            {
+                StaffId = "dealer_idle_1",
+                RoleKind = StaffRoleKind.Dealer,
+                DisplayName = "Idle Dealer",
+                WagePerNight = 40,
+                AssignedVenueInstanceId = _venue.InstanceId,
+            };
+            _state.Staff.Add(dealer);
+
+            BuildOperationResult result = BuildVenueService.TryBuyAndPlace(_state, _venue, _room,
+                "hilo_table", ItemQuality.Standard, 0, 0, 0, _catalog);
+
+            Assert.IsTrue(result.Success);
+            Assert.AreEqual(1, _room.Placements.Count);
+            Assert.AreEqual("dealer_idle_1", _room.Placements[0].AssignedDealerStaffId);
+            Assert.AreEqual(result.PlacementId, dealer.AssignedPlacementId);
+        }
+
         [Test]
         public void BuyAndPlace_QualityMultipliersApply()
         {
