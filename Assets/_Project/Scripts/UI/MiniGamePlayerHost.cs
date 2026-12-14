@@ -346,12 +346,22 @@ namespace HouseEdge.UI
             }
         }
 
+        // Tek tıklama mekanizması (HB + HA birleşimi): Plan fazında / yerleştirme
+        // modu aktifken tık seçime aittir (PlacementModeController); koltuk yalnız
+        // gece Open fazında ve yerleştirme kapalıyken açılır.
+        private PlacementModeController _placementController;
+
         private void OnPlacementViewClicked(ItemPlacementView view)
         {
             if (view == null || string.IsNullOrEmpty(view.PlacementId) || IsOpen) return;
             if (_session == null) _session = GameSession.Instance;
             GameState state = _session != null ? _session.State : null;
             if (state == null || GameStateAccess.GetActiveVenue(state) == null) return;
+            if (state.CurrentPhase != NightPhase.Open) return;
+            if (_placementController == null)
+                _placementController = FindAnyObjectByType<PlacementModeController>(FindObjectsInactive.Include);
+            if (_placementController != null
+                && _placementController.Mode != PlacementInteractionMode.None) return;
 
             IContentCatalog catalog = _session.Catalog;
             ItemPlacementState seat = MiniGameVisualPlanner.FindPlayablePlacement(state, catalog, view.PlacementId);
