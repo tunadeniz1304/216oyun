@@ -41,10 +41,14 @@ namespace HouseEdge.Editor
         private const string PrefabsFolder = "Assets/_Project/Prefabs/UI";
         private const string CatalogPath = "Assets/_Project/ScriptableObjects/ContentCatalog.asset";
         private const string ArtGeneratedFolder = "Assets/_Project/Art/Generated";
+        private const string IconsFolder = "Assets/_Project/Art/Icons";
         private const string FontsFolder = "Assets/_Project/Art/Fonts";
         private const string AudioFolder = "Assets/_Project/Audio";
 
-        private static readonly Color PanelColor = new Color(0.09f, 0.08f, 0.13f, 0.97f);
+        // BUG-09/15: paneller tam opak; yari saydam arka plan arkadaki
+        // ekranlari hayalet gibi gosteriyordu.
+        private static readonly Color PanelColor = new Color(0.09f, 0.08f, 0.13f, 1f);
+        private static readonly Color ModalDimColor = new Color(0f, 0f, 0f, 0.6f);
         private static readonly Color ButtonColor = new Color(0.32f, 0.24f, 0.10f, 1f);
         private static readonly Color TextColor = new Color(0.95f, 0.92f, 0.82f, 1f);
         private static readonly Color DimColor = new Color(0.75f, 0.72f, 0.65f, 1f);
@@ -150,21 +154,27 @@ namespace HouseEdge.Editor
 
         private static void LoadSprites(BuilderContext ctx)
         {
-            if (!AssetDatabase.IsValidFolder(ArtGeneratedFolder))
+            // BUG-14: HUD kutucuk ikonlari Art/Icons altindadir; olusturulan
+            // sprite'lar (Generated) oncelikli, eksik anahtarlar ikonlarla dolar.
+            string[] folders = { ArtGeneratedFolder, IconsFolder };
+            for (int f = 0; f < folders.Length; f++)
             {
-                Debug.LogWarning("[SceneBuilder] Placeholder klasörü yok: " + ArtGeneratedFolder + " (paneller sprite'sız kurulur).");
-                return;
+                if (!AssetDatabase.IsValidFolder(folders[f]))
+                {
+                    Debug.LogWarning("[SceneBuilder] Sprite klasoru yok: " + folders[f]);
+                    continue;
+                }
+                string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { folders[f] });
+                for (int i = 0; i < guids.Length; i++)
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                    var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                    if (sprite == null) continue;
+                    string key = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                    if (!ctx.Sprites.ContainsKey(key)) ctx.Sprites[key] = sprite;
+                }
             }
-            string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { ArtGeneratedFolder });
-            for (int i = 0; i < guids.Length; i++)
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
-                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-                if (sprite == null) continue;
-                string key = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
-                if (!ctx.Sprites.ContainsKey(key)) ctx.Sprites[key] = sprite;
-            }
-            Debug.Log("[SceneBuilder] " + ctx.Sprites.Count + " placeholder sprite bulundu.");
+            Debug.Log("[SceneBuilder] " + ctx.Sprites.Count + " placeholder/ikon sprite bulundu.");
         }
 
         private static Sprite FindSprite(BuilderContext ctx, params string[] names)
@@ -280,6 +290,33 @@ namespace HouseEdge.Editor
             return AddRect(obj, root, name, anchorMin, anchorMax, offsetMin, offsetMax);
         }
 
+        // Modal panellerin ortak arkasi: tam ekran %60 karartma (BUG-09/15/16).
+        // Panelden ONCE eklenir; kok nesne gizlenince birlikte gizlenir.
+        private static void AddModalDim(Transform root)
+        {
+            var obj = Child(root, "ModalDim", typeof(RectTransform), typeof(Image));
+            obj.GetComponent<Image>().color = ModalDimColor;
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        // Ayarlar paneli yalnizca SettingsPanel cocugunu gizler (kok Esc icin
+        // aktif kalir); karartma bu yuzden panelin ilk cocugu olarak, panel
+        // dikdortgenini ekranin tamamini ortacak sekilde tasiyarak kurulur.
+        private static void AddModalDimInPanel(RectTransform panel)
+        {
+            var obj = Child(panel, "ModalDim", typeof(RectTransform), typeof(Image));
+            obj.GetComponent<Image>().color = ModalDimColor;
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(-560f, -240f);
+            rect.offsetMax = new Vector2(560f, 240f);
+        }
+
         private static TextMeshProUGUI MakeText(BuilderContext ctx, Transform parent, string name, string text,
             float size, TextAlignmentOptions alignment, bool title, Color? color = null)
         {
@@ -361,7 +398,7 @@ namespace HouseEdge.Editor
             var rect = obj.GetComponent<RectTransform>();
             if (slash >= 0)
             {
-                // Geometri ara dugume verildi; yaprak onu doldurur.
+                // Ara dugum (holder) dikdortgeni tasiyor; yaprak onu doldurur.
                 rect.anchorMin = Vector2.zero;
                 rect.anchorMax = Vector2.one;
                 rect.offsetMin = Vector2.zero;
@@ -369,9 +406,10 @@ namespace HouseEdge.Editor
             }
             else
             {
-                // Yapragin kendisi konumlanir. Onceden parametreler yok
-                // sayilip tam panel yayiliyordu; ilk satirlar baslik ve
-                // ozet metinlerinin ustune biniyordu (BUG-11).
+                // BUG-11/15/16 kok nedeni: onceki surum yaprak koku her zaman
+                // panelin tamamini dolduracak sekilde buyutuyordu; liste satiri
+                // (orn. CityMap mekani) basligin ustune biniyordu. Gecilen
+                // dikdortgeni aynen uygula.
                 rect.anchorMin = anchorMin;
                 rect.anchorMax = anchorMax;
                 rect.offsetMin = offsetMin;
@@ -389,41 +427,43 @@ namespace HouseEdge.Editor
         // Panel tanımları (isim sözleşmesi ilgili C# bileşenleriyle bire bir)
         // ------------------------------------------------------------------
 
+        // BUG-14: ust cubuk iki satirli. Satir 1: solda buyuk Nakit kutusu +
+        // esit genislik/ aralıklı 4 ana kaynak kutusu (ikon + deger) + Tables.
+        // Satir 2: gece (ay ikonu) + basamak/mahalle solda; komiser ve kredi
+        // kutulari saga dayali. Metinler TopBar'in dogrudan cocuklaridir;
+        // HudController'in "TopBar/<Ad>" yolu aynen calismaya devam eder.
         private static void BuildHudPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<HudController>();
-            var topBar = StretchTopLeft(root, "TopBar", 0f, 64f);
-            topBar.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.92f);
+            var topBar = StretchTopLeft(root, "TopBar", 0f, 96f);
+            topBar.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.95f);
 
-            MakeText(ctx, topBar, "CashText", "$0", 30f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "CashText"), 16f, 460f);
-            MakeText(ctx, topBar, "ReputationText", "Reputation 20/100", 20f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "ReputationText"), 480f, 240f);
-            MakeText(ctx, topBar, "HeatText", "Heat 0/100", 20f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "HeatText"), 724f, 200f);
-            MakeText(ctx, topBar, "TrustText", "Trust 50/100", 20f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "TrustText"), 928f, 200f);
-            MakeText(ctx, topBar, "SatisfactionText", "Last night 50/100", 20f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "SatisfactionText"), 1132f, 240f);
-            MakeText(ctx, topBar, "CommissionerText", "Commissioner 20/100", 20f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "CommissionerText"), 1376f, 270f);
-            MakeText(ctx, topBar, "CreditText", "Credit 50", 20f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "CreditText"), 1650f, 150f);
+            MakeHudChip(ctx, topBar, "cash", "CashText", "$0", 16f, 26f, 248f, 44f, 30f);
+            MakeHudChip(ctx, topBar, "star-medal", "ReputationText", "Reputation 20/100", 280f, 26f, 330f, 44f, 24f);
+            MakeHudChip(ctx, topBar, "flame", "HeatText", "Heat 0/100", 626f, 26f, 330f, 44f, 24f);
+            MakeHudChip(ctx, topBar, "thumb-up", "TrustText", "Trust 50/100", 972f, 26f, 330f, 44f, 24f);
+            MakeHudChip(ctx, topBar, "meeple-group", "SatisfactionText", "Last night 50/100", 1318f, 26f, 330f, 44f, 24f);
 
-            MakeText(ctx, topBar, "NightText", "Night 1 / 60", 22f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "NightText"), 16f, 300f, -18f);
-            MakeText(ctx, topBar, "TierText", "Street", 22f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "TierText"), 324f, 320f, -18f);
-            var miniGameButton = MakeButton(ctx, topBar, "MiniGameButton", "Tables", 20f);
-            PlaceFixed(miniGameButton.gameObject, 1756f, 10f, 150f, 44f);
+            var miniGameButton = MakeButton(ctx, topBar, "MiniGameButton", "Tables", 24f);
+            PlaceHudRect(miniGameButton.gameObject, 1664f, 26f, 240f, 48f);
 
-            var goals = StretchTopLeft(root, "GoalsPanel", 72f, 110f, 640f);
-            MakeText(ctx, goals, "Goal1Text", "", 20f, TextAlignmentOptions.TopLeft, false);
-            PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 0f, 640f, 32f);
-            MakeText(ctx, goals, "Goal2Text", "", 20f, TextAlignmentOptions.TopLeft, false);
-            PlaceFixed(goals.transform.Find("Goal2Text").gameObject, 16f, 36f, 640f, 32f);
-            MakeText(ctx, goals, "Goal3Text", "", 20f, TextAlignmentOptions.TopLeft, false);
-            PlaceFixed(goals.transform.Find("Goal3Text").gameObject, 16f, 72f, 640f, 32f);
+            MakeHudIcon(ctx, topBar, "NightIcon", "moon", 16f, 70f, 32f);
+            MakeText(ctx, topBar, "NightText", "Night 1 / 60", 24f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "NightText"), 56f, 300f, 70f);
+            MakeText(ctx, topBar, "TierText", "Street", 24f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "TierText"), 368f, 780f, 70f);
+
+            MakeHudChip(ctx, topBar, "police-badge", "CommissionerText", "Commissioner 20/100", 1164f, 70f, 340f, 40f, 24f);
+            MakeHudChip(ctx, topBar, "credits-currency", "CreditText", "Credit 50", 1520f, 70f, 384f, 40f, 24f);
+
+            var goals = StretchTopLeft(root, "GoalsPanel", 104f, 116f, 760f);
+            goals.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.85f);
+            MakeText(ctx, goals, "Goal1Text", "", 24f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 4f, 720f, 36f);
+            MakeText(ctx, goals, "Goal2Text", "", 24f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(goals.transform.Find("Goal2Text").gameObject, 16f, 44f, 720f, 36f);
+            MakeText(ctx, goals, "Goal3Text", "", 24f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(goals.transform.Find("Goal3Text").gameObject, 16f, 84f, 720f, 36f);
 
             var speedObj = Child(root, "SpeedControls", typeof(RectTransform));
             var speed = speedObj.GetComponent<RectTransform>();
@@ -434,17 +474,17 @@ namespace HouseEdge.Editor
             speed.anchoredPosition = new Vector2(-16f, 16f);
             speedObj.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.92f);
 
-            MakeButton(ctx, speed, "PauseButton", "II", 22f);
+            MakeButton(ctx, speed, "PauseButton", "II", 24f);
             PlaceFixed(speed.transform.Find("PauseButton").gameObject, 36f, 10f, 64f, 44f);
-            MakeButton(ctx, speed, "Speed1Button", "1x", 22f);
+            MakeButton(ctx, speed, "Speed1Button", "1x", 24f);
             PlaceFixed(speed.transform.Find("Speed1Button").gameObject, 104f, 10f, 60f, 44f);
-            MakeButton(ctx, speed, "Speed2Button", "2x", 22f);
+            MakeButton(ctx, speed, "Speed2Button", "2x", 24f);
             PlaceFixed(speed.transform.Find("Speed2Button").gameObject, 168f, 10f, 60f, 44f);
-            MakeButton(ctx, speed, "Speed3Button", "3x", 22f);
+            MakeButton(ctx, speed, "Speed3Button", "3x", 24f);
             PlaceFixed(speed.transform.Find("Speed3Button").gameObject, 232f, 10f, 60f, 44f);
-            MakeText(ctx, speed, "SpeedStateText", "", 22f, TextAlignmentOptions.Left, false);
+            MakeText(ctx, speed, "SpeedStateText", "", 24f, TextAlignmentOptions.Left, false);
             PlaceFixed(speed.transform.Find("SpeedStateText").gameObject, 300f, 10f, 120f, 44f);
-            MakeText(ctx, speed, "TimeLeftText", "", 22f, TextAlignmentOptions.Left, false);
+            MakeText(ctx, speed, "TimeLeftText", "", 24f, TextAlignmentOptions.Left, false);
             PlaceFixed(speed.transform.Find("TimeLeftText").gameObject, 424f, 10f, 120f, 44f);
         }
 
@@ -453,14 +493,54 @@ namespace HouseEdge.Editor
             return parent.Find(name);
         }
 
-        private static void PlaceInTopBar(Transform child, float x, float width, float yOffset = 0f)
+        // centreY: cubugun ust kenarindan asagi merkez uzakligi.
+        private static void PlaceInTopBar(Transform child, float x, float width, float centreY)
         {
             var rect = child.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(x, -32f + yOffset);
+            rect.anchoredPosition = new Vector2(x, -centreY);
             rect.sizeDelta = new Vector2(width, 40f);
+        }
+
+        private static void PlaceHudRect(GameObject obj, float x, float centreY, float width, float height)
+        {
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, -centreY);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void MakeHudIcon(BuilderContext ctx, Transform topBar, string iconName, string spriteKey,
+            float x, float centreY, float size)
+        {
+            var obj = Child(topBar, iconName, typeof(RectTransform), typeof(Image));
+            var image = obj.GetComponent<Image>();
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            Sprite sprite = FindSprite(ctx, spriteKey);
+            if (sprite != null) image.sprite = sprite;
+            PlaceHudRect(obj, x, centreY, size, size);
+        }
+
+        // Esit aralıklı kaynak kutucugu: arka plan + ikon (Art/Icons) + deger
+        // metni. Metin TopBar cocugu kalir (HudController yolu bozulmaz).
+        private static void MakeHudChip(BuilderContext ctx, Transform topBar, string iconSpriteKey, string textName,
+            string text, float x, float centreY, float width, float height, float fontSize)
+        {
+            var chip = Child(topBar, textName + "Chip", typeof(RectTransform), typeof(Image));
+            chip.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 0.95f);
+            PlaceHudRect(chip, x, centreY, width, height);
+
+            MakeHudIcon(ctx, topBar, textName + "Icon", iconSpriteKey, x + 8f, centreY, height - 8f);
+
+            var label = MakeText(ctx, topBar, textName, text, fontSize, TextAlignmentOptions.Left, false);
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceInTopBar(label.transform, x + 52f, width - 60f, centreY);
+            label.rectTransform.sizeDelta = new Vector2(width - 60f, height - 4f);
         }
 
         private static void PlaceFixed(GameObject obj, float x, float y, float width, float height)
@@ -478,7 +558,7 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<MainMenuController>();
             MakeText(ctx, root, "TitleText", "HOUSE EDGE", 96f, TextAlignmentOptions.Center, true);
             StretchCenter(root.transform.Find("TitleText"), 0f, 300f, 1100f, 130f);
-            MakeText(ctx, root, "ResponsibilityText", MainMenuController.ResponsibilityNote, 22f, TextAlignmentOptions.Center, false, DimColor);
+            MakeText(ctx, root, "ResponsibilityText", MainMenuController.ResponsibilityNote, 24f, TextAlignmentOptions.Center, false, DimColor);
             StretchCenter(root.transform.Find("ResponsibilityText"), 0f, 150f, 1100f, 40f);
 
             string[] buttons = { "NewGameButton", "ContinueButton", "SettingsButton", "QuitButton" };
@@ -505,6 +585,8 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<CharacterCreationController>();
             root.gameObject.AddComponent<CharacterCreationPanel>();
 
+            // BUG-09: tam ekran karartma + opak panel (menu hayaleti gider).
+            AddModalDim(root);
             var panel = PanelRoot(ctx, root, "CreationPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-560f, -420f), new Vector2(560f, 420f));
 
@@ -512,7 +594,7 @@ namespace HouseEdge.Editor
             StretchTop(panel.transform.Find("TitleText"), 18f, 60f);
             MakeText(ctx, panel, "StepText", "", 26f, TextAlignmentOptions.Center, false);
             StretchTop(panel.transform.Find("StepText"), 84f, 36f);
-            MakeText(ctx, panel, "SummaryText", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            MakeText(ctx, panel, "SummaryText", "", 24f, TextAlignmentOptions.Center, false, DimColor);
             StretchTop(panel.transform.Find("SummaryText"), 122f, 40f);
 
             var gender = Section(panel, "GenderSection", 180f, 150f);
@@ -541,6 +623,12 @@ namespace HouseEdge.Editor
                 MakeButton(ctx, appearance, rows[i][2], ">", 28f);
                 PlaceFixed(appearance.transform.Find(rows[i][2]).gameObject, 520f, y + 36f, 64f, 48f);
             }
+
+            // BUG-10: gorunum onizlemesi. Satir kontrollerinin sagindaki bos
+            // alana katmanli onizleme kutusu; katmanlar LayeredCharacterView
+            // sirasinda (Base altta ... Accessory ustte) Image olarak kurulur
+            // ve gorsel secimi buradan surulur.
+            BuildCharacterPreview(ctx, root.gameObject.GetComponent<CharacterCreationController>(), appearance);
 
             var identity = Section(panel, "IdentitySection", 180f, 280f);
             MakeIdentityRow(ctx, identity, "NameInput", "Your name", 40f);
@@ -576,8 +664,104 @@ namespace HouseEdge.Editor
             PlaceFixed(panel.transform.Find("ConfirmButton").gameObject, 840f, 770f, 220f, 60f);
             MakeButton(ctx, panel, "CancelButton", "Cancel", 26f);
             PlaceFixed(panel.transform.Find("CancelButton").gameObject, 300f, 770f, 220f, 60f);
-            MakeText(ctx, panel, "ValidationText", "", 22f, TextAlignmentOptions.Center, false, new Color(1f, 0.55f, 0.45f));
+            MakeText(ctx, panel, "ValidationText", "", 24f, TextAlignmentOptions.Center, false, new Color(1f, 0.55f, 0.45f));
             StretchTop(panel.transform.Find("ValidationText"), 700f, 36f);
+        }
+
+        // BUG-10: LayeredCharacterView + UI katman Image'lari + asset baglantilari.
+        // Baz/yuz sprite'lari mevcut CharacterAppearanceSet asset'indedir
+        // (chr_player_*), sac/kiyafet Outfits SO'larindan beslenir; denetleyici
+        // onizlemesi secim degistikce RefreshPreview ile bu katmanlari surer.
+        private static void BuildCharacterPreview(BuilderContext ctx, CharacterCreationController controller, Transform appearance)
+        {
+            var previewObj = Child(appearance, "PreviewRoot", typeof(RectTransform), typeof(Image));
+            previewObj.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 1f);
+            PlaceFixed(previewObj, 620f, 8f, 460f, 314f);
+
+            var view = previewObj.AddComponent<LayeredCharacterView>();
+
+            string[] layerNames =
+            {
+                "Base", "Bottom", "Outfit", "Top", "Shoes",
+                "Face", "Hair", "Hat", "Eyewear", "Accessory"
+            };
+            string[] imageFields =
+            {
+                "baseImage", "bottomImage", "outfitImage", "topImage", "shoesImage",
+                "faceImage", "hairImage", "hatImage", "eyewearImage", "accessoryImage"
+            };
+            // Prefab'da da dolu gorunsun diye varsayilan erkek katmanlari.
+            string[] defaultSprites =
+            {
+                "chr_player_m_body_base", null, "chr_player_m_outfit_01", null, null,
+                "chr_player_face_01", "chr_player_m_hair_01", null, null, null
+            };
+            var images = new Image[layerNames.Length];
+            for (int i = 0; i < layerNames.Length; i++)
+            {
+                var layerObj = Child(previewObj.transform, layerNames[i], typeof(RectTransform), typeof(Image));
+                var rect = layerObj.GetComponent<RectTransform>();
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                var image = layerObj.GetComponent<Image>();
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+                if (defaultSprites[i] != null)
+                {
+                    Sprite sprite = FindSprite(ctx, defaultSprites[i]);
+                    if (sprite != null) image.sprite = sprite;
+                }
+                images[i] = image;
+            }
+
+            var appearanceSet = AssetDatabase.LoadAssetAtPath<CharacterAppearanceSet>(
+                "Assets/_Project/ScriptableObjects/CharacterAppearance/appearance_set_wave1.asset");
+            if (appearanceSet == null)
+            {
+                Debug.LogWarning("[SceneBuilder] CharacterAppearanceSet bulunamadi; onizleme baz/yuz katmansiz kurulur.");
+            }
+            SetSerializedRef(view, "appearanceSet", appearanceSet);
+            for (int i = 0; i < layerNames.Length; i++)
+            {
+                SetSerializedRef(view, imageFields[i], images[i]);
+            }
+
+            if (controller != null)
+            {
+                SetSerializedRef(controller, "previewView", view);
+                Outfit[] outfits = LoadOutfitAssets();
+                var serialized = new SerializedObject(controller);
+                SerializedProperty property = serialized.FindProperty("outfitAssets");
+                if (property != null && property.isArray)
+                {
+                    property.arraySize = outfits.Length;
+                    for (int i = 0; i < outfits.Length; i++)
+                    {
+                        property.GetArrayElementAtIndex(i).objectReferenceValue = outfits[i];
+                    }
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                else
+                {
+                    Debug.LogWarning("[SceneBuilder] CharacterCreationController.outfitAssets alani bulunamadi.");
+                }
+            }
+        }
+
+        private static Outfit[] LoadOutfitAssets()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Outfit", new[] { "Assets/_Project/ScriptableObjects/Outfits" });
+            var assets = new List<Outfit>();
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                var outfit = AssetDatabase.LoadAssetAtPath<Outfit>(path);
+                if (outfit != null) assets.Add(outfit);
+            }
+            assets.Sort(delegate (Outfit a, Outfit b) { return string.Compare(a.name, b.name, StringComparison.Ordinal); });
+            return assets.ToArray();
         }
 
         private static Transform Section(RectTransform panel, string name, float top, float height)
@@ -622,52 +806,122 @@ namespace HouseEdge.Editor
             input.textComponent = tmp;
         }
 
+        // BUG-12/13: Plan artik tam ekran karartan bir katman degil; ekranin
+        // saginda, HUD'in altinda ve hiz dugmelerinin ustunde duran bir yan
+        // paneldir. Oda (VenueBackground + izgara) solda gorunur kalir.
+        // Icerik tek sutundur ve panel kendi icinde dikey kaydirilir; boylece
+        // uzun esya/personel listeleri kenardan tasmaz, alt bolumlere
+        // kaydirarak ulasilir. Tum cocuk/bolum adlari ve bulma yollari
+        // (BuildSection/..., StaffSection/...) aynen korunur.
         private static void BuildPlanPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<PlanPanelController>();
             root.gameObject.AddComponent<BuildPanelController>();
-            var panel = PanelRoot(ctx, root, "PlanPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-940f, -500f), new Vector2(940f, 470f));
+            var panel = PanelRoot(ctx, root, "PlanPanel", new Vector2(1f, 0f), new Vector2(1f, 1f),
+                new Vector2(-656f, 92f), new Vector2(-16f, -108f));
 
-            MakeText(ctx, panel, "TitleText", "PLAN", 40f, TextAlignmentOptions.Center, true);
-            StretchTop(panel.transform.Find("TitleText"), 12f, 52f);
-            MakeText(ctx, panel, "SummaryText", "", 22f, TextAlignmentOptions.Center, false);
-            StretchTop(panel.transform.Find("SummaryText"), 68f, 32f);
-            MakeButton(ctx, panel, "OpenNightButton", "Open the night", 26f);
-            PlaceFixed(panel.transform.Find("OpenNightButton").gameObject, 1640f, 56f, 240f, 52f);
+            var content = AddPlanScrollContent(panel);
 
-            // İnşa sütunu (sol)
-            MakeText(ctx, panel, "BuildSummaryText", "", 20f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(panel.transform.Find("BuildSummaryText"), 112f, 32f);
-            AddVerticalList(panel, "BuildSection/ItemButtonsRoot", new Vector2(0f, 1f), new Vector2(0.45f, 1f),
-                new Vector2(24f, -760f), new Vector2(-12f, -150f));
-            AddVerticalList(panel, "BuildSection/RoomButtonsRoot", new Vector2(0.45f, 1f), new Vector2(0.45f, 1f),
-                new Vector2(8f, -300f), new Vector2(230f, -150f));
-            AddVerticalList(panel, "BuildSection/RenovationButtonsRoot", new Vector2(0.45f, 1f), new Vector2(0.45f, 1f),
-                new Vector2(8f, -760f), new Vector2(230f, -310f));
-            MakeButton(ctx, panel, "CleanTrashButton", "Clean trash", 22f);
-            PlaceFixed(panel.transform.Find("CleanTrashButton").gameObject, 870f, 190f, 220f, 48f);
+            MakeText(ctx, content, "TitleText", "PLAN", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(content.transform.Find("TitleText"), 12f, 52f);
+            MakeText(ctx, content, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
+            StretchTop(content.transform.Find("SummaryText"), 68f, 60f);
+            MakeButton(ctx, content, "CleanTrashButton", "Clean trash", 24f);
+            PlaceFixed(content.transform.Find("CleanTrashButton").gameObject, 24f, 136f, 280f, 52f);
+            MakeButton(ctx, content, "OpenNightButton", "Open the night", 24f);
+            PlaceFixed(content.transform.Find("OpenNightButton").gameObject, 320f, 136f, 280f, 52f);
 
-            // Personel sütunu (sağ üst)
-            MakeText(ctx, panel, "StaffSummaryText", "", 20f, TextAlignmentOptions.TopLeft, false);
-            PlaceSectionText(panel.transform.Find("StaffSummaryText"), 1120f, 120f, 720f, 60f);
-            AddVerticalList(panel, "StaffSection/CandidateButtonsRoot", new Vector2(0.58f, 1f), new Vector2(1f, 1f),
-                new Vector2(12f, -420f), new Vector2(-24f, -190f));
-            MakeButton(ctx, panel, "RefreshCandidatesButton", "New candidates (3)", 20f);
-            PlaceFixed(panel.transform.Find("RefreshCandidatesButton").gameObject, 1640f, 460f, 240f, 48f);
+            // Insa bolumu
+            MakeText(ctx, content, "BuildSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            StretchTop(content.transform.Find("BuildSummaryText"), 200f, 60f);
+            AddVerticalList(content, "BuildSection/ItemButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -566f), new Vector2(-24f, -266f));
+            AddVerticalList(content, "BuildSection/RoomButtonsRoot", new Vector2(0f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(24f, -716f), new Vector2(-6f, -572f));
+            AddVerticalList(content, "BuildSection/RenovationButtonsRoot", new Vector2(0.5f, 1f), new Vector2(1f, 1f),
+                new Vector2(6f, -716f), new Vector2(-24f, -572f));
 
-            // Borç / rüşvet (sağ alt)
-            MakeText(ctx, panel, "CreditText", "", 20f, TextAlignmentOptions.TopLeft, false);
-            PlaceSectionText(panel.transform.Find("CreditText"), 1120f, 530f, 720f, 60f);
-            MakeIdentityRowOnPanel(ctx, panel, "LoanAmountInput", "Loan amount", 1120f, 600f, 380f);
-            MakeButton(ctx, panel, "BankLoanButton", "Bank loan", 22f);
-            PlaceFixed(panel.transform.Find("BankLoanButton").gameObject, 1120f, 700f, 220f, 52f);
-            MakeButton(ctx, panel, "LoanSharkButton", "Loan shark", 22f);
-            PlaceFixed(panel.transform.Find("LoanSharkButton").gameObject, 1360f, 700f, 220f, 52f);
-            MakeText(ctx, panel, "BribeText", "", 20f, TextAlignmentOptions.TopLeft, false);
-            PlaceSectionText(panel.transform.Find("BribeText"), 1120f, 770f, 500f, 60f);
-            MakeButton(ctx, panel, "BribeButton", "Pay bribe step", 22f);
-            PlaceFixed(panel.transform.Find("BribeButton").gameObject, 1640f, 770f, 240f, 52f);
+            // Personel bolumu
+            MakeText(ctx, content, "StaffSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            StretchTop(content.transform.Find("StaffSummaryText"), 724f, 60f);
+            AddVerticalList(content, "StaffSection/CandidateButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -934f), new Vector2(-24f, -790f));
+            MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 24f);
+            PlaceFixed(content.transform.Find("RefreshCandidatesButton").gameObject, 320f, 942f, 280f, 48f);
+
+            // Borc / rusvet bolumu
+            MakeText(ctx, content, "CreditText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            StretchTop(content.transform.Find("CreditText"), 1002f, 60f);
+            MakeIdentityRowOnPanel(ctx, content, "LoanAmountInput", "Loan amount", 24f, 1072f, 576f);
+            MakeButton(ctx, content, "BankLoanButton", "Bank loan", 24f);
+            PlaceFixed(content.transform.Find("BankLoanButton").gameObject, 24f, 1144f, 280f, 52f);
+            MakeButton(ctx, content, "LoanSharkButton", "Loan shark", 24f);
+            PlaceFixed(content.transform.Find("LoanSharkButton").gameObject, 320f, 1144f, 280f, 52f);
+            MakeText(ctx, content, "BribeText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            StretchTop(content.transform.Find("BribeText"), 1208f, 60f);
+            MakeButton(ctx, content, "BribeButton", "Pay bribe step", 24f);
+            PlaceFixed(content.transform.Find("BribeButton").gameObject, 320f, 1276f, 280f, 52f);
+        }
+
+        // Yan panelin kaydirilabilir govdesi: Viewport + Mask + Content +
+        // dikey ScrollRect. Content yuksekligi tum bolumleri kapsar.
+        private static RectTransform AddPlanScrollContent(RectTransform panel)
+        {
+            var viewportObj = Child(panel, "Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            viewportObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+            viewportObj.GetComponent<Image>().raycastTarget = false;
+            var viewport = viewportObj.GetComponent<RectTransform>();
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = new Vector2(18f, 12f);
+            viewport.offsetMax = new Vector2(-18f, -12f);
+
+            var contentObj = Child(viewportObj.transform, "Content", typeof(RectTransform));
+            var content = contentObj.GetComponent<RectTransform>();
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.offsetMin = new Vector2(0f, -1340f);
+            content.offsetMax = Vector2.zero;
+
+            var scroll = panel.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 24f;
+
+            var trackObj = Child(panel, "VerticalScrollbar", typeof(RectTransform), typeof(Image));
+            trackObj.GetComponent<Image>().color = new Color(0.30f, 0.26f, 0.18f, 0.9f);
+            var track = trackObj.GetComponent<RectTransform>();
+            track.anchorMin = new Vector2(1f, 0f);
+            track.anchorMax = new Vector2(1f, 1f);
+            track.pivot = new Vector2(1f, 0.5f);
+            track.offsetMin = new Vector2(-14f, 12f);
+            track.offsetMax = new Vector2(0f, -12f);
+            var scrollbar = trackObj.AddComponent<Scrollbar>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+
+            var handleObj = Child(trackObj.transform, "SlidingArea", typeof(RectTransform));
+            var sliding = handleObj.GetComponent<RectTransform>();
+            sliding.anchorMin = Vector2.zero;
+            sliding.anchorMax = Vector2.one;
+            sliding.offsetMin = Vector2.zero;
+            sliding.offsetMax = Vector2.zero;
+            var handle = Child(handleObj.transform, "Handle", typeof(RectTransform), typeof(Image));
+            handle.GetComponent<Image>().color = new Color(0.55f, 0.42f, 0.20f, 1f);
+            var handleRect = handle.GetComponent<RectTransform>();
+            handleRect.anchorMin = new Vector2(0f, 0f);
+            handleRect.anchorMax = new Vector2(1f, 0f);
+            handleRect.offsetMin = Vector2.zero;
+            handleRect.offsetMax = Vector2.zero;
+            handleRect.sizeDelta = new Vector2(0f, 120f);
+            scrollbar.handleRect = handleRect;
+            scrollbar.targetGraphic = handle.GetComponent<Image>();
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            return content;
         }
 
         private static void PlaceSectionText(Transform child, float x, float top, float width, float height)
@@ -682,7 +936,7 @@ namespace HouseEdge.Editor
 
         private static void MakeIdentityRowOnPanel(BuilderContext ctx, Transform panel, string inputName, string label, float x, float y, float width)
         {
-            MakeText(ctx, panel, inputName + "Label", label, 22f, TextAlignmentOptions.Left, false);
+            MakeText(ctx, panel, inputName + "Label", label, 24f, TextAlignmentOptions.Left, false);
             PlaceFixed(panel.transform.Find(inputName + "Label").gameObject, x, y + 18f, 200f, 32f);
             var inputObj = Child(panel, inputName, typeof(RectTransform), typeof(Image));
             PlaceFixed(inputObj, x + 210f, y + 50f, width - 210f, 48f);
@@ -704,9 +958,11 @@ namespace HouseEdge.Editor
         private static void BuildNightReportPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<NightReportPanel>();
+            // BUG-15: modal karartma + opak panel; arkadaki plan yazilari sizmaz.
+            AddModalDim(root);
             var panel = PanelRoot(ctx, root, "ReportPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-480f, -360f), new Vector2(480f, 360f));
-            MakeText(ctx, panel, "TitleText", "Night report", 40f, TextAlignmentOptions.Center, true);
+            MakeText(ctx, panel, "TitleText", "Night report", 44f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 16f, 56f);
             MakeText(ctx, panel, "BodyText", "", 24f, TextAlignmentOptions.TopLeft, false);
             var body = panel.transform.Find("BodyText").GetComponent<RectTransform>();
@@ -743,11 +999,12 @@ namespace HouseEdge.Editor
         private static void BuildDecisionCard(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<DecisionEventCard>();
+            AddModalDim(root);
             var card = PanelRoot(ctx, root, "CardPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-420f, -320f), new Vector2(420f, 320f));
-            MakeText(ctx, card, "TitleText", "", 36f, TextAlignmentOptions.Center, true);
+            MakeText(ctx, card, "TitleText", "", 40f, TextAlignmentOptions.Center, true);
             StretchTop(card.transform.Find("TitleText"), 16f, 52f);
-            MakeText(ctx, card, "SpeakerText", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            MakeText(ctx, card, "SpeakerText", "", 24f, TextAlignmentOptions.Center, false, DimColor);
             StretchTop(card.transform.Find("SpeakerText"), 72f, 32f);
             MakeText(ctx, card, "BodyText", "", 24f, TextAlignmentOptions.TopLeft, false);
             var body = card.transform.Find("BodyText").GetComponent<RectTransform>();
@@ -767,9 +1024,11 @@ namespace HouseEdge.Editor
             Child(root, "SlotView", typeof(RectTransform)).AddComponent<SlotView>();
             Child(root, "BlackjackView", typeof(RectTransform)).AddComponent<BlackjackView>();
 
+            // BUG-16: modal karartma + opak panel (plan yazilari sizmaz).
+            AddModalDim(root);
             var panel = PanelRoot(ctx, root, "MiniGamePanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-580f, -400f), new Vector2(580f, 400f));
-            MakeText(ctx, panel, "TitleText", "Hi-Lo", 38f, TextAlignmentOptions.Center, true);
+            MakeText(ctx, panel, "TitleText", "Hi-Lo", 40f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 14f, 52f);
             MakeText(ctx, panel, "CashText", "", 24f, TextAlignmentOptions.Right, false);
             PlaceSectionText(panel.transform.Find("CashText"), 820f, 20f, 320f, 40f);
@@ -792,7 +1051,7 @@ namespace HouseEdge.Editor
             betInput.textComponent = MakeInputText(ctx, betObj.transform);
 
             var rouletteSection = Section(panel, "RouletteBetSection", 285f, 115f);
-            MakeText(ctx, rouletteSection, "RouletteBetLabel", "Roulette bet (red, black, even, odd, 17...)", 22f, TextAlignmentOptions.Left, false);
+            MakeText(ctx, rouletteSection, "RouletteBetLabel", "Roulette bet (red, black, even, odd, 17...)", 24f, TextAlignmentOptions.Left, false);
             PlaceFixed(rouletteSection.transform.Find("RouletteBetLabel").gameObject, 360f, 40f, 560f, 36f);
             var rbObj = Child(rouletteSection, "RouletteBetInput", typeof(RectTransform), typeof(Image));
             PlaceFixed(rbObj, 360f, 84f, 320f, 48f);
@@ -818,7 +1077,7 @@ namespace HouseEdge.Editor
             AddVerticalList(panel, "ActionsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(220f, -650f), new Vector2(-240f, -565f));
             MakeText(ctx, panel, "ResultText", "", 26f, TextAlignmentOptions.TopLeft, false, new Color(0.65f, 1f, 0.75f));
-            PlaceSectionText(panel.transform.Find("ResultText"), 40f, 660f, 1080f, 44f);
+            PlaceSectionText(panel.transform.Find("ResultText"), 40f, 660f, 880f, 44f);
         }
 
         private static TextMeshProUGUI MakeInputText(BuilderContext ctx, Transform parent)
@@ -850,7 +1109,7 @@ namespace HouseEdge.Editor
             string[] labels = { "Hi-Lo cards", "Street craps", "Shell game", "High card" };
             for (int i = 0; i < games.Length; i++)
             {
-                MakeButton(ctx, panel, games[i], labels[i], 22f);
+                MakeButton(ctx, panel, games[i], labels[i], 24f);
                 PlaceFixed(panel.transform.Find(games[i]).gameObject, 40f + i * 270f, 180f, 250f, 56f);
             }
 
@@ -877,7 +1136,7 @@ namespace HouseEdge.Editor
             PlaceFixed(reflexObj, 40f, 800f, 1040f, 60f);
             reflexObj.AddComponent<KeyboardReflexInputAdapter>();
             reflexObj.AddComponent<ReflexKeyboardView>();
-            MakeText(ctx, reflexObj.transform, "ReflexHintText", "Timing bar: press Space in the zone.", 20f, TextAlignmentOptions.Left, false, DimColor);
+            MakeText(ctx, reflexObj.transform, "ReflexHintText", "Timing bar: press Space in the zone.", 24f, TextAlignmentOptions.Left, false, DimColor);
             StretchTop(reflexObj.transform.Find("ReflexHintText"), 0f, 36f);
 
             MakeText(ctx, panel, "ResultText", "", 26f, TextAlignmentOptions.TopLeft, false, new Color(0.65f, 1f, 0.75f));
@@ -914,16 +1173,19 @@ namespace HouseEdge.Editor
         private static void BuildCityMapPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<CityMapPanel>();
+            // BUG-11: panel HUD cubugunun (96px) altinda baslar; baslik/ozet/
+            // liste birbirinden ayri bantlardadir (liste koku artik panelin
+            // tamamini doldurmaz - bkz. AddVerticalList fixi).
             var panel = PanelRoot(ctx, root, "CityMapPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-620f, -420f), new Vector2(620f, 420f));
+                new Vector2(-620f, -400f), new Vector2(620f, 400f));
             MakeText(ctx, panel, "TitleText", "CITY MAP", 44f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 16f, 60f);
             MakeText(ctx, panel, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
             StretchTop(panel.transform.Find("SummaryText"), 84f, 40f);
             AddVerticalList(panel, "VenuesRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(48f, -660f), new Vector2(-48f, -140f));
+                new Vector2(48f, -640f), new Vector2(-48f, -150f));
             MakeButton(ctx, panel, "LeaveButton", "Back", 26f);
-            PlaceFixed(panel.transform.Find("LeaveButton").gameObject, 980f, 770f, 220f, 60f);
+            PlaceFixed(panel.transform.Find("LeaveButton").gameObject, 980f, 700f, 220f, 60f);
         }
 
         private static void BuildCareerSummaryPanel(BuilderContext ctx, Transform root)
@@ -952,6 +1214,8 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<PauseSettingsPanel>();
             var panel = PanelRoot(ctx, root, "SettingsPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-420f, -320f), new Vector2(420f, 320f));
+            // Modal karartma panelin ilk cocugudur; panel gizlenince kapanir.
+            AddModalDimInPanel(panel);
             MakeText(ctx, panel, "TitleText", "SETTINGS", 40f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 16f, 56f);
 

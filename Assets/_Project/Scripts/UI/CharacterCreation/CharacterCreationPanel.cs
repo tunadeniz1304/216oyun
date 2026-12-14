@@ -22,6 +22,9 @@ namespace HouseEdge.UI
         private Action<GameState> _onConfirmed;
         private bool _showRequested;
 
+        /// <summary>Panel gizlendiginde (iptal/onay) yayinlanir; ana menu geri doner.</summary>
+        public event Action Hidden;
+
         private TextMeshProUGUI _stepText;
         private TextMeshProUGUI _summaryText;
         private TextMeshProUGUI _validationText;
@@ -124,6 +127,7 @@ namespace HouseEdge.UI
         {
             _showRequested = false;
             gameObject.SetActive(false);
+            if (Hidden != null) Hidden.Invoke();
         }
 
         private CharacterCreationController Controller()

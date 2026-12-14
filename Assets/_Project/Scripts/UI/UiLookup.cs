@@ -141,7 +141,8 @@ namespace HouseEdge.UI
             Stretch(labelObject.GetComponent<RectTransform>());
             label.text = text ?? "";
             label.alignment = TextAlignmentOptions.Left;
-            label.fontSize = 20f;
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            label.fontSize = 24f;
             label.color = new Color(0.95f, 0.92f, 0.82f, 1f);
             if (fonts != null) fonts.ApplyBody(label);
             if (onClick != null) button.onClick.AddListener(onClick);

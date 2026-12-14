@@ -42,6 +42,7 @@ namespace HouseEdge.UI
         private TMP_InputField _rouletteBetInput;
         private Transform _actionsRoot;
         private Image _cardImage;
+        private UnityEngine.UI.Button _startButton;
 
         private IMiniGameSession _activeSession;
         private GameKind _selectedKind = GameKind.HiLo;
@@ -83,7 +84,7 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "KindRouletteButton", delegate { SelectKind(GameKind.Roulette); });
             UiLookup.FindButton(transform, "KindSlotButton", delegate { SelectKind(GameKind.Slot); });
             UiLookup.FindButton(transform, "KindBlackjackButton", delegate { SelectKind(GameKind.Blackjack); });
-            UiLookup.FindButton(transform, "StartButton", OnStartClicked);
+            _startButton = UiLookup.FindButton(transform, "StartButton", OnStartClicked);
             UiLookup.FindButton(transform, "CloseButton", delegate { AudioManager.Click(); Close(); });
             _hiLoView = _hiLoView != null ? _hiLoView : GetComponentInChildren<HiLoView>();
             _rouletteView = _rouletteView != null ? _rouletteView : GetComponentInChildren<RouletteView>();
@@ -97,10 +98,12 @@ namespace HouseEdge.UI
             if (_session == null) _session = GameSession.Instance;
             gameObject.SetActive(true);
             IsOpen = true;
+            _settled = false;
             if (_nightController != null) _nightController.SetExternalPause(true);
             RefreshCash();
             UiLookup.SetText(_tableText, "Pick a game and place a bet.");
             UiLookup.SetText(_resultText, "");
+            RefreshStartVisibility();
         }
 
         public void Close()
@@ -108,6 +111,7 @@ namespace HouseEdge.UI
             gameObject.SetActive(false);
             IsOpen = false;
             _activeSession = null;
+            _settled = false;
             if (_nightController != null) _nightController.SetExternalPause(false);
         }
 
@@ -120,6 +124,19 @@ namespace HouseEdge.UI
                 IsOpen = false;
                 if (_nightController != null) _nightController.SetExternalPause(false);
             }
+        }
+
+        // BUG-16: "Sit down" yalnizca el baslamamisken gorunur; el surerken ve
+        // sonuc gosterilirken gizlenir (sonuc metniyle ayni anda aktif kalmaz).
+        private void RefreshStartVisibility()
+        {
+            bool resolved = _settled || (_activeSession != null
+                && _activeSession.State == MiniGameSessionState.Resolved);
+            bool handActive = _activeSession != null && !resolved;
+            bool showStart = !handActive && !resolved;
+            if (_startButton != null) _startButton.gameObject.SetActive(showStart);
+            if (_betInput != null) _betInput.interactable = showStart;
+            if (_rouletteBetInput != null) _rouletteBetInput.interactable = showStart;
         }
 
         private void SelectKind(GameKind kind)
@@ -199,6 +216,7 @@ namespace HouseEdge.UI
             if (_activeSession == null)
             {
                 UiLookup.SetText(_tableText, "Pick a game and place a bet.");
+                RefreshStartVisibility();
                 return;
             }
 
@@ -221,6 +239,7 @@ namespace HouseEdge.UI
                 }
             }
             RefreshCash();
+            RefreshStartVisibility();
         }
 
         private void ActOnSession(string actionId, bool requiresKeyboard)
