@@ -4,6 +4,7 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -109,6 +110,7 @@ namespace HouseEdge.UI
         }
 
         public const float PanelHeight = 720f;
+        public const float PanelWidth = 1240f;
         public const float HeaderBottom = 74f;
         public const float CardHeight = 118f;
         public const float CardSpacing = 12f;
@@ -116,6 +118,50 @@ namespace HouseEdge.UI
         public const float CardsBottomGap = 72f;
         public const float CloseButtonTop = 640f;
         public const float CloseButtonHeight = 56f;
+
+        // R8: kart satiri olculeri (kurucu + sinir kutusu testleri ayni kaynagi kullanir).
+        public const float CardsRootPaddingX = 32f;
+        public const float CardContentWidth = PanelWidth - 2f * CardsRootPaddingX; // 1176
+        public const float CardTextX = 24f;
+        public const float CardTextWidth = 760f;
+        public const float CardTitleFontSize = 28f;
+        public const float CardTitleMinFontSize = 20f;
+        public const float CardDetailFontSize = 22f;
+        public const float CardDetailMinFontSize = 16f;
+        public const float CardButtonX = 800f;
+        public const float CardButtonSpacing = 12f;
+        public const float CardButtonWidth = 170f;
+        public const float CardButtonHeight = 44f;
+        public const float CardDeleteButtonX = CardButtonX + CardButtonWidth + CardButtonSpacing; // 982
+        public const float CardButtonTopY = 64f;
+
+        public static readonly Color CardBackgroundColor = UiTheme.WithAlpha(UiTheme.Navy700, 0.96f);
+        public static readonly Color CardTitleColor = UiTheme.Cream100;
+        public static readonly Color CardDetailColor = UiTheme.Cream100;
+        public static readonly Color LoadButtonColor = UiTheme.Cream100;
+        public static readonly Color LoadButtonTextColor = UiTheme.Ink900;
+        public static readonly Color DeleteButtonColor = UiTheme.Red600;
+        public static readonly Color DeleteButtonTextColor = UiTheme.Cream100;
+        public static readonly Color DisabledButtonTint = new Color(0.55f, 0.58f, 0.62f, 0.38f);
+        public static readonly Color DisabledButtonLabelColor = UiTheme.Hex("8C97A3");
+
+        public static Rect CardButtonRect(bool delete)
+        {
+            return new Rect(delete ? CardDeleteButtonX : CardButtonX, CardButtonTopY,
+                CardButtonWidth, CardButtonHeight);
+        }
+
+        /// <summary>R8: kart icindeki metin/dugme bloklari kart genisligi icinde mi?</summary>
+        public static bool CardContentFits()
+        {
+            Rect load = CardButtonRect(false);
+            Rect delete = CardButtonRect(true);
+            return CardTextX >= 0f
+                && CardTextX + CardTextWidth <= load.xMin - 8f
+                && delete.xMax <= CardContentWidth - 24f
+                && load.xMax <= delete.xMin
+                && CardButtonTopY + CardButtonHeight <= CardHeight - 4f;
+        }
 
         /// <summary>Kart alanı ilk kartın üstünü başlık bandının altına güvenli payla koyar.</summary>
         public static bool CardsClearHeader(float cardCount)
@@ -140,7 +186,7 @@ namespace HouseEdge.UI
             cardRect.anchorMax = new Vector2(1f, 1f);
             cardRect.pivot = new Vector2(0.5f, 1f);
             cardRect.sizeDelta = new Vector2(0f, CardHeight);
-            card.GetComponent<Image>().color = new Color(0.17f, 0.22f, 0.29f, 0.96f);
+            card.GetComponent<Image>().color = CardBackgroundColor;
             var layout = card.AddComponent<LayoutElement>();
             layout.preferredHeight = CardHeight;
             layout.minHeight = CardHeight;
@@ -166,20 +212,27 @@ namespace HouseEdge.UI
                 detailText = "Empty slot";
             }
 
-            AddFixedText(card.transform, "TitleText", titleText, 28f, true, new Vector2(24f, 66f), new Vector2(760f, 40f));
-            AddFixedText(card.transform, "DetailText", detailText, 22f, false, new Vector2(24f, 24f), new Vector2(760f, 34f));
+            AddFixedText(card.transform, "TitleText", titleText, CardTitleFontSize, CardTitleMinFontSize, true,
+                new Vector2(CardTextX, 66f), new Vector2(CardTextWidth, 40f), CardTitleColor);
+            AddFixedText(card.transform, "DetailText", detailText, CardDetailFontSize, CardDetailMinFontSize, false,
+                new Vector2(CardTextX, 24f), new Vector2(CardTextWidth, 34f), CardDetailColor);
 
-            Button loadButton = AddFixedButton(card.transform, "LoadButton", "Load", new Vector2(800f, 64f), new Vector2(170f, 44f));
-            loadButton.interactable = summary.Exists;
+            Rect loadRect = CardButtonRect(false);
+            Button loadButton = AddFixedButton(card.transform, "LoadButton", "Load",
+                new Vector2(loadRect.x, loadRect.y), new Vector2(loadRect.width, loadRect.height),
+                LoadButtonColor, LoadButtonTextColor, summary.Exists);
             loadButton.onClick.AddListener(delegate
             {
                 AudioManager.Click();
                 OnLoadClicked(slotId);
             });
 
+            Rect deleteRect = CardButtonRect(true);
+            bool canDelete = summary.Exists || summary.FileExists;
             Button deleteButton = AddFixedButton(card.transform, "DeleteButton",
-                _armedDeleteSlot == slotId ? "Sure?" : "Delete", new Vector2(982f, 64f), new Vector2(170f, 44f));
-            deleteButton.interactable = summary.Exists || summary.FileExists;
+                _armedDeleteSlot == slotId ? "Sure?" : "Delete",
+                new Vector2(deleteRect.x, deleteRect.y), new Vector2(deleteRect.width, deleteRect.height),
+                DeleteButtonColor, DeleteButtonTextColor, canDelete);
             deleteButton.onClick.AddListener(delegate
             {
                 AudioManager.Click();
@@ -262,8 +315,8 @@ namespace HouseEdge.UI
             SceneFlow.LoadVenue();
         }
 
-        private static void AddFixedText(Transform parent, string name, string text, float fontSize, bool title,
-            Vector2 anchoredPosition, Vector2 sizeDelta)
+        private static void AddFixedText(Transform parent, string name, string text, float fontSize, float minFontSize,
+            bool title, Vector2 anchoredPosition, Vector2 sizeDelta, Color color)
         {
             var obj = new GameObject(name, typeof(RectTransform));
             obj.transform.SetParent(parent, false);
@@ -281,21 +334,63 @@ namespace HouseEdge.UI
             tmp.alignment = TextAlignmentOptions.Left;
             tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
             tmp.fontSizeMax = fontSize;
-            tmp.fontSizeMin = 16f;
+            tmp.fontSizeMin = minFontSize;
             tmp.enableAutoSizing = true;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
-            tmp.color = new Color(0.95f, 0.92f, 0.82f, 1f);
+            tmp.color = color;
             if (title) UiFontRegistry.ApplyTitle(tmp);
             else UiFontRegistry.ApplyBody(tmp);
         }
 
+        private static Sprite _roundedButtonSprite;
+
+        /// <summary>
+        /// R8: krem/kirmizi dugmeler icin 9-slice yuvarlatilmis cerceve sprite'i
+        /// (runtime uretilir; harici sprite referansi gerektirmez).
+        /// </summary>
+        private static Sprite RoundedButtonSprite()
+        {
+            if (_roundedButtonSprite != null) return _roundedButtonSprite;
+            const int size = 48;
+            const float radius = 18f;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.name = "save_slot_button_rounded";
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Max(radius - x - 0.5f, x + 0.5f - (size - radius)));
+                    float dy = Mathf.Max(0f, Mathf.Max(radius - y - 0.5f, y + 0.5f - (size - radius)));
+                    float distance = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01(radius - distance + 0.5f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false);
+            float border = radius + 2f;
+            _roundedButtonSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(border, border, border, border));
+            _roundedButtonSprite.name = "save_slot_button_rounded";
+            _roundedButtonSprite.hideFlags = HideFlags.HideAndDontSave;
+            return _roundedButtonSprite;
+        }
+
         private static Button AddFixedButton(Transform parent, string name, string label,
-            Vector2 anchoredPosition, Vector2 sizeDelta)
+            Vector2 anchoredPosition, Vector2 sizeDelta, Color buttonColor, Color textColor, bool interactable)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
-            obj.GetComponent<Image>().color = new Color(0.32f, 0.24f, 0.10f, 1f);
+            var image = obj.GetComponent<Image>();
+            Sprite rounded = RoundedButtonSprite();
+            image.sprite = rounded;
+            image.type = Image.Type.Sliced;
+            image.color = buttonColor;
             var rect = obj.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
@@ -303,7 +398,23 @@ namespace HouseEdge.UI
             rect.anchoredPosition = new Vector2(anchoredPosition.x, -anchoredPosition.y);
             rect.sizeDelta = sizeDelta;
             var button = obj.GetComponent<Button>();
-            button.targetGraphic = obj.GetComponent<Image>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.06f, 1.05f, 1.02f, 1f),
+                pressedColor = new Color(0.88f, 0.86f, 0.82f, 1f),
+                selectedColor = Color.white,
+                disabledColor = DisabledButtonTint,
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            button.interactable = interactable;
+            var shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.30f);
+            shadow.effectDistance = new Vector2(0f, -2f);
+            shadow.useGraphicAlpha = true;
 
             var labelObj = new GameObject("Label", typeof(RectTransform));
             labelObj.transform.SetParent(obj.transform, false);
@@ -317,7 +428,8 @@ namespace HouseEdge.UI
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = new Color(0.95f, 0.92f, 0.82f, 1f);
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.color = interactable ? textColor : DisabledButtonLabelColor;
             UiFontRegistry.ApplyBody(tmp);
             return button;
         }

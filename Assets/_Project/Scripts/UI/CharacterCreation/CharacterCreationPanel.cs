@@ -25,10 +25,90 @@ namespace HouseEdge.UI
         public const float StepPipCurrentWidth = 32f;
         public const float StepPipDoneWidth = 20f;
         public const float StepPipUpcomingWidth = 16f;
-        public const float StepPipHeight = 10f;
+        public const float StepPipHeight = 12f;
+
+        // R8: Kart geometrisi ve ic bosluklar (1920x1080 referans). Kurucu ve
+        // sinir kutusu testleri ayni sabitleri kullanir.
+        public const string StartingAttributesTitle = "STARTING ATTRIBUTES";
+        public const float CardTop = 184f;
+        public const float CardHeight = 716f;
+        public const float LeftCardX = 36f;
+        public const float LeftCardWidth = 420f;
+        public const float PreviewX = 728f;
+        public const float PreviewWidth = 460f;
+        public const float RightCardX = 1456f;
+        public const float RightCardWidth = 428f;
+        public const float CardContentTop = 88f;
+        public const float CardBottomPadding = 24f;
+        public const float LeftContentLeft = 24f;
+        public const float LeftContentRight = 392f;
+        public const float RightContentLeft = 28f;
+        public const float RightContentRight = 396f;
+        public const float ContentWidth = 368f;
+        public const float MinCardRightPadding = 24f;
+
+        // Sol APPEARANCE kart satirlari.
+        public const float AppearanceRowStartY = 6f;
+        public const float AppearanceRowStepY = 74f;
+        public const float AppearancePrevX = 296f;
+        public const float AppearanceNextX = 348f;
+        public const float AppearanceButtonWidth = 44f;
+        public const float AppearanceButtonHeight = 40f;
+        public const float AppearanceLastRowBottom = 3f * AppearanceRowStepY + 6f + 42f;
+
+        // Sag kart: adim bolumleri.
+        public const float SectionHeight = 604f;
+        public const float HintValueX = 316f;
+        public const float HintValueWidth = 80f;
+        public const float HintValueBottom = 436f;
+        public const float HintTipTopY = 488f;
+        public const float HintTipHeight = 112f;
+        public const float IdentityTipTopY = 352f;
+        public const float IdentityTipHeight = 124f;
+        public const float AttributeRowStartY = 64f;
+        public const float AttributeRowStepY = 142f;
+        public const float AttributeButtonSize = 42f;
+        public const float AttributeMinusX = 242f;
+        public const float AttributeValueX = 297f;
+        public const float AttributeValueWidth = 44f;
+        public const float AttributePlusX = 354f;
+        public const float AttributeDescTopOffset = 48f;
+        public const float AttributeDescHeight = 52f;
+        public const float AttributeLastDescBottom = AttributeRowStartY + 2f * AttributeRowStepY
+            + AttributeDescTopOffset + AttributeDescHeight;
+        public const float AttributeTipTopY = 474f;
+        public const float AttributeTipHeight = 116f;
+        public const float ConfirmTitleTopY = 18f;
+        public const float ConfirmSummaryCardTopY = 140f;
+        public const float ConfirmSummaryCardHeight = 340f;
+        public const float ConfirmNoteTopY = 502f;
+        public const float ConfirmNoteHeight = 44f;
+
+        /// <summary>R8: Sag kart bolum koordinatlarinin kart sinirlari icinde kaldigini dogrular.</summary>
+        public static bool RightCardRectFits(float x, float y, float width, float height)
+        {
+            float top = CardContentTop + y;
+            return x >= RightContentLeft - 0.01f
+                && x + width <= RightContentRight + 0.01f
+                && top >= CardContentTop - 0.01f
+                && top + height <= CardHeight - CardBottomPadding + 0.01f;
+        }
+
+        /// <summary>R8: Sol kart (APPEARANCE) koordinatlarinin kart sinirlari icinde kaldigini dogrular.</summary>
+        public static bool LeftCardRectFits(float x, float y, float width, float height)
+        {
+            float top = CardContentTop + y;
+            return x >= LeftContentLeft - 0.01f
+                && x + width <= LeftContentRight + 0.01f
+                && top >= CardContentTop - 0.01f
+                && top + height <= CardHeight - CardBottomPadding + 0.01f;
+        }
+
+        /// <summary>R8: Sag ic bosluk (kart kenari - icerik sag kenari) >= 24 px.</summary>
+        public static float RightInnerPadding => RightCardWidth - RightContentRight;
         public static readonly Color StepPipCurrentColor = UiTheme.Gold400;
         public static readonly Color StepPipDoneColor = UiTheme.GoldBorder;
-        public static readonly Color StepPipUpcomingColor = UiTheme.Hex("4A5C70");
+        public static readonly Color StepPipUpcomingColor = UiTheme.Hex("566B80");
 
         private CharacterCreationController _controller;
         private GameSession _session;

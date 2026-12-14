@@ -292,5 +292,224 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(UiTheme.ContrastRatio(UiTheme.Cream100, UiTheme.Navy800), Is.GreaterThanOrEqualTo(7f));
             Assert.That(UiTheme.ContrastRatio(UiTheme.Hex("2E3D4C"), UiTheme.Cream100), Is.GreaterThanOrEqualTo(7f));
         }
+
+        // ------------------------------------------------------------------
+        // R8: karakter yaratma + ana menu + kayit slotlari + ayarlar rotuslari
+        // ------------------------------------------------------------------
+
+        private static Color BlendOver(Color top, Color bottom)
+        {
+            float a = Mathf.Clamp01(top.a);
+            return new Color(
+                top.r * a + bottom.r * (1f - a),
+                top.g * a + bottom.g * (1f - a),
+                top.b * a + bottom.b * (1f - a),
+                1f);
+        }
+
+        private static Color ContinuePassiveSurface()
+        {
+            Color tint = MainMenuController.ContinueDisabledTint;
+            Color tinted = new Color(
+                UiTheme.Cream100.r * tint.r,
+                UiTheme.Cream100.g * tint.g,
+                UiTheme.Cream100.b * tint.b,
+                tint.a);
+            return BlendOver(tinted, UiTheme.Navy800);
+        }
+
+        [Test]
+        public void CharacterCreation_ProfileCard_StartingAttributesSpellingAndLayout()
+        {
+            Assert.That(CharacterCreationPanel.StartingAttributesTitle, Is.EqualTo("STARTING ATTRIBUTES"));
+            Assert.That(CharacterCreationPanel.StartingAttributesTitle, Does.Not.Contain("STARING"));
+
+            // Uc sutun ayni ust hizada ve ayni yukseklikte.
+            Assert.That(CharacterCreationPanel.CardTop, Is.EqualTo(184f).Within(0.01f));
+            Assert.That(CharacterCreationPanel.LeftCardWidth, Is.EqualTo(420f).Within(0.01f));
+            Assert.That(CharacterCreationPanel.RightCardWidth, Is.EqualTo(428f).Within(0.01f));
+            Assert.That(CharacterCreationPanel.CardHeight, Is.EqualTo(716f).Within(0.01f));
+            Assert.That(CharacterCreationPanel.RightContentLeft, Is.GreaterThan(0f));
+            Assert.That(CharacterCreationPanel.RightContentRight - CharacterCreationPanel.RightContentLeft,
+                Is.EqualTo(CharacterCreationPanel.ContentWidth).Within(0.01f));
+            Assert.That(CharacterCreationPanel.LeftContentRight - CharacterCreationPanel.LeftContentLeft,
+                Is.EqualTo(CharacterCreationPanel.ContentWidth).Within(0.01f));
+
+            // Sag ic bosluk >= 24 px; nitelik deger sutunu ve kontrol dugmeleri kart icinde.
+            Assert.That(CharacterCreationPanel.RightInnerPadding,
+                Is.GreaterThanOrEqualTo(CharacterCreationPanel.MinCardRightPadding));
+            float hintValueRight = CharacterCreationPanel.HintValueX + CharacterCreationPanel.HintValueWidth;
+            Assert.That(hintValueRight, Is.EqualTo(CharacterCreationPanel.RightContentRight).Within(0.01f));
+            Assert.That(CharacterCreationPanel.RightCardWidth - hintValueRight,
+                Is.GreaterThanOrEqualTo(CharacterCreationPanel.MinCardRightPadding));
+            float plusRight = CharacterCreationPanel.AttributePlusX + CharacterCreationPanel.AttributeButtonSize;
+            Assert.That(plusRight, Is.LessThanOrEqualTo(CharacterCreationPanel.RightContentRight + 0.01f));
+            float valueRight = CharacterCreationPanel.AttributeValueX + CharacterCreationPanel.AttributeValueWidth;
+            Assert.That(valueRight, Is.LessThanOrEqualTo(CharacterCreationPanel.RightContentRight + 0.01f));
+            Assert.That(CharacterCreationPanel.AttributeMinusX + CharacterCreationPanel.AttributeButtonSize,
+                Is.LessThan(CharacterCreationPanel.AttributeValueX));
+            Assert.That(valueRight, Is.LessThan(CharacterCreationPanel.AttributePlusX));
+        }
+
+        [Test]
+        public void CharacterCreation_AllSteps_ContentStaysInsideCards()
+        {
+            const float eps = 0.01f;
+            int rightFailures = 0;
+            // StepHint (Gender/Appearance adimlari).
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 8f, 368f, 32f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 46f, 368f, 82f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 138f, 368f, 2f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 152f, 368f, 26f));
+            for (int h = 0; h < 3; h++)
+            {
+                float y = 190f + h * 86f;
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y, 250f, 28f), "hint name " + h);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(
+                    CharacterCreationPanel.HintValueX, y, CharacterCreationPanel.HintValueWidth, 28f), "hint value " + h);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y + 30f, 368f, 44f), "hint desc " + h);
+                if (!CharacterCreationPanel.RightCardRectFits(
+                    CharacterCreationPanel.HintValueX, y, CharacterCreationPanel.HintValueWidth, 28f)) rightFailures++;
+            }
+            Assert.That(rightFailures, Is.EqualTo(0));
+            Assert.That(190f + 2f * 86f + 30f + 44f,
+                Is.EqualTo(CharacterCreationPanel.HintValueBottom).Within(eps));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 448f, 368f, 26f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.HintTipTopY,
+                368f, CharacterCreationPanel.HintTipHeight));
+            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.HintTipTopY
+                + CharacterCreationPanel.HintTipHeight,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.CardHeight - CharacterCreationPanel.CardBottomPadding + eps));
+
+            // Identity adimi.
+            float[] identityRows = { 6f, 116f, 226f };
+            for (int i = 0; i < identityRows.Length; i++)
+            {
+                float y = identityRows[i];
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y, 368f, 28f), "identity label " + i);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y + 30f, 368f, 56f), "identity input " + i);
+            }
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.IdentityTipTopY,
+                368f, CharacterCreationPanel.IdentityTipHeight));
+            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.IdentityTipTopY
+                + CharacterCreationPanel.IdentityTipHeight,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.CardHeight - CharacterCreationPanel.CardBottomPadding + eps));
+
+            // Attributes adimi.
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 4f, 368f, 34f));
+            for (int i = 0; i < 3; i++)
+            {
+                float y = CharacterCreationPanel.AttributeRowStartY + i * CharacterCreationPanel.AttributeRowStepY;
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y, 204f, 38f), "attr label " + i);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(CharacterCreationPanel.AttributeMinusX, y,
+                    CharacterCreationPanel.AttributeButtonSize, CharacterCreationPanel.AttributeButtonSize), "attr minus " + i);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(CharacterCreationPanel.AttributeValueX, y,
+                    CharacterCreationPanel.AttributeValueWidth, CharacterCreationPanel.AttributeButtonSize), "attr value " + i);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(CharacterCreationPanel.AttributePlusX, y,
+                    CharacterCreationPanel.AttributeButtonSize, CharacterCreationPanel.AttributeButtonSize), "attr plus " + i);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y + CharacterCreationPanel.AttributeDescTopOffset,
+                    368f, CharacterCreationPanel.AttributeDescHeight), "attr desc " + i);
+            }
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.AttributeTipTopY,
+                368f, CharacterCreationPanel.AttributeTipHeight));
+            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.AttributeTipTopY
+                + CharacterCreationPanel.AttributeTipHeight,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.CardHeight - CharacterCreationPanel.CardBottomPadding + eps));
+
+            // Confirm adimi.
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.ConfirmTitleTopY, 368f, 64f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 90f, 368f, 40f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.ConfirmSummaryCardTopY,
+                368f, CharacterCreationPanel.ConfirmSummaryCardHeight));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(48f, CharacterCreationPanel.ConfirmSummaryCardTopY + 18f,
+                328f, CharacterCreationPanel.ConfirmSummaryCardHeight - 36f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.ConfirmNoteTopY,
+                368f, CharacterCreationPanel.ConfirmNoteHeight));
+            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.ConfirmNoteTopY
+                + CharacterCreationPanel.ConfirmNoteHeight,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.CardHeight - CharacterCreationPanel.CardBottomPadding + eps));
+
+            // Sol APPEARANCE karti: cinsiyet, gorunum satirlari, swatch'lar.
+            Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(24f, 0f, 180f, 28f));
+            Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(24f, 34f, 178f, 48f));
+            Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(212f, 34f, 180f, 48f));
+            Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(24f, 90f, 344f, 26f));
+            for (int i = 0; i < 4; i++)
+            {
+                float y = CharacterCreationPanel.AppearanceRowStartY + i * CharacterCreationPanel.AppearanceRowStepY;
+                Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(24f, y, 250f, 42f), "appearance label " + i);
+                Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(CharacterCreationPanel.AppearancePrevX, y,
+                    CharacterCreationPanel.AppearanceButtonWidth, CharacterCreationPanel.AppearanceButtonHeight), "appearance prev " + i);
+                Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(CharacterCreationPanel.AppearanceNextX, y,
+                    CharacterCreationPanel.AppearanceButtonWidth, CharacterCreationPanel.AppearanceButtonHeight), "appearance next " + i);
+            }
+            Assert.That(CharacterCreationPanel.AppearanceNextX + CharacterCreationPanel.AppearanceButtonWidth,
+                Is.EqualTo(CharacterCreationPanel.LeftContentRight).Within(eps));
+            for (int s = 0; s < 3; s++)
+            {
+                Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(24f + s * 128f, 330f, 112f, 56f), "swatch " + s);
+            }
+            Assert.That(24f + 2f * 128f + 112f,
+                Is.EqualTo(CharacterCreationPanel.LeftContentRight).Within(eps));
+        }
+
+        [Test]
+        public void MainMenu_ContinuePassive_IsClearlyDistinctAndHintReadable()
+        {
+            Color passive = ContinuePassiveSurface();
+            Color active = UiTheme.Cream100;
+            // Pasif yuzey aktif kremden belirgin sekilde koyu/gri olmali.
+            Assert.That(UiTheme.RelativeLuminance(passive),
+                Is.LessThan(UiTheme.RelativeLuminance(active) * 0.62f));
+            Assert.That(MainMenuController.ContinueDisabledTint.a, Is.LessThan(1f));
+            Assert.That(UiTheme.ContrastRatio(MainMenuController.ContinueDisabledTextColor, passive),
+                Is.GreaterThanOrEqualTo(4.5f));
+            // "NO SAVE YET" kapsulu koyu zeminde okunur.
+            Assert.That(UiTheme.ContrastRatio(MainMenuController.ContinueHintTextColor,
+                MainMenuController.ContinueHintBackgroundColor), Is.GreaterThanOrEqualTo(7f));
+            Assert.That(UiTheme.ContrastRatio(MainMenuController.ContinueHintBackgroundColor, UiTheme.Navy800),
+                Is.GreaterThanOrEqualTo(7f));
+            // Aktif CONTINUE altin cercevesi krem buton uzerinde gorunur.
+            Assert.That(UiTheme.ContrastRatio(UiTheme.GoldBorder, UiTheme.Cream100),
+                Is.GreaterThanOrEqualTo(1.8f));
+        }
+
+        [Test]
+        public void SaveSlots_ButtonsUseThemeColorsWithContrastAndFitCard()
+        {
+            Assert.That(UiTheme.ContrastRatio(SaveSlotsPanel.LoadButtonTextColor, SaveSlotsPanel.LoadButtonColor),
+                Is.GreaterThanOrEqualTo(7f));
+            Assert.That(UiTheme.ContrastRatio(SaveSlotsPanel.DeleteButtonTextColor, SaveSlotsPanel.DeleteButtonColor),
+                Is.GreaterThanOrEqualTo(4.5f));
+            // Eski kahve/olta buton rengi (#523D1A civari) kullanilmiyor.
+            Assert.That(SaveSlotsPanel.LoadButtonColor, Is.EqualTo(UiTheme.Cream100));
+            Assert.That(SaveSlotsPanel.DeleteButtonColor, Is.EqualTo(UiTheme.Red600));
+            // Pasif durum: yari seffaf gri tint + soluk etiket.
+            Assert.That(SaveSlotsPanel.DisabledButtonTint.a, Is.LessThan(0.7f));
+            Assert.That(UiTheme.RelativeLuminance(SaveSlotsPanel.DisabledButtonTint),
+                Is.LessThan(UiTheme.RelativeLuminance(UiTheme.Cream100)));
+            Assert.That(SaveSlotsPanel.DisabledButtonLabelColor, Is.Not.EqualTo(SaveSlotsPanel.LoadButtonTextColor));
+            // Kart icerigi ve dugmeler tasmiyor.
+            Assert.IsTrue(SaveSlotsPanel.CardContentFits());
+            Assert.That(SaveSlotsPanel.CardButtonRect(false).xMax,
+                Is.LessThanOrEqualTo(SaveSlotsPanel.CardButtonRect(true).xMin));
+            Assert.That(SaveSlotsPanel.CardButtonRect(true).xMax,
+                Is.LessThanOrEqualTo(SaveSlotsPanel.CardContentWidth - 24f + 0.01f));
+            // Gece/mekan/para/tarih satiri >= 16 px.
+            Assert.That(SaveSlotsPanel.CardDetailFontSize, Is.GreaterThanOrEqualTo(16f));
+            Assert.That(SaveSlotsPanel.CardDetailMinFontSize, Is.GreaterThanOrEqualTo(16f));
+            Assert.That(SaveSlotsPanel.CardTitleFontSize, Is.GreaterThan(SaveSlotsPanel.CardDetailFontSize));
+        }
+
+        [Test]
+        public void PauseSettings_ResolutionSelectionAndToggles_AreReadable()
+        {
+            Assert.That(UiTheme.ContrastRatio(PauseSettingsPanel.SelectedResolutionTextColor,
+                PauseSettingsPanel.SelectedResolutionColor), Is.GreaterThanOrEqualTo(7f));
+            Assert.That(UiTheme.ContrastRatio(PauseSettingsPanel.UnselectedResolutionTextColor,
+                PauseSettingsPanel.UnselectedResolutionColor), Is.GreaterThanOrEqualTo(7f));
+            Assert.That(PauseSettingsPanel.SelectedResolutionColor, Is.Not.EqualTo(PauseSettingsPanel.UnselectedResolutionColor));
+            Assert.That(UiTheme.ContrastRatio(UiTheme.GoldBorder, UiTheme.Navy800), Is.GreaterThanOrEqualTo(4.5f));
+        }
     }
 }
