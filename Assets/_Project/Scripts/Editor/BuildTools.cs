@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using Process = System.Diagnostics.Process;
 using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 using UnityEditor;
@@ -54,6 +55,8 @@ namespace HouseEdge.Editor
             string outputPath = Path.Combine(outputDirectory, ExecutableName);
             string reportPath = Path.Combine(outputDirectory, ReportFileName);
             string version = PlayerSettings.bundleVersion;
+            string originalVersion = version;
+            bool versionOverridden = false;
 
             // Derleme sürerken (ya da Play mode'da) build alınmaz: bayat assembly'ye
             // karşı build yapılmış olur. Batchmode'da derleme, executeMethod'dan
@@ -85,6 +88,7 @@ namespace HouseEdge.Editor
             {
                 PlayerSettings.bundleVersion = gitVersion;
                 version = gitVersion;
+                versionOverridden = true;
                 AssetDatabase.SaveAssets();
             }
             else
@@ -105,7 +109,16 @@ namespace HouseEdge.Editor
 
             Debug.Log("[HouseEdge.Build] Windows (" + configuration + ") build başlıyor: sürüm=" + version
                 + ", hedef=" + outputPath + ", sahne=" + scenes.Length);
-            BuildReport report = BuildPipeline.BuildPlayer(options);
+            BuildReport report;
+            try
+            {
+                report = BuildPipeline.BuildPlayer(options);
+            }
+            catch
+            {
+                RestoreBundleVersion(originalVersion, versionOverridden);
+                throw;
+            }
 
             bool succeeded = report != null && report.summary.result == BuildResult.Succeeded;
             string resultText = report != null ? report.summary.result.ToString() : "Unknown";
@@ -128,10 +141,27 @@ namespace HouseEdge.Editor
                 Debug.LogError(summary);
             }
 
+            RestoreBundleVersion(originalVersion, versionOverridden);
+
             if (Application.isBatchMode)
             {
                 EditorApplication.Exit(succeeded ? 0 : 1);
             }
+        }
+
+        private static void RestoreBundleVersion(string originalVersion, bool versionOverridden)
+        {
+            if (!versionOverridden)
+            {
+                return;
+            }
+
+            // Build'e özel yazılan sürüm geri alınır; aksi halde her build
+            // ProjectSettings.asset'i kirletir (git'te kalıcı değişiklik ve
+            // olası merge çakışması). Player'a gömülen sürüm build sırasında
+            // yazıldığı için geri alma build çıktısını etkilemez.
+            PlayerSettings.bundleVersion = originalVersion;
+            AssetDatabase.SaveAssets();
         }
 
         private static void Abort(string configuration, string version, string reportPath, string outputPath, string[] scenes, string reason)
@@ -196,12 +226,18 @@ namespace HouseEdge.Editor
                         return null;
                     }
 
-                    string output = process.StandardOutput.ReadToEnd().Trim();
+                    // İki akış da async okunur: stderr pipe'ı dolarsa senkron
+                    // okuma kilitlenir ve WaitForExit zaman aşımına ulaşılamaz.
+                    Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
+                    Task<string> errorTask = process.StandardError.ReadToEndAsync();
                     if (!process.WaitForExit(10000))
                     {
                         try { process.Kill(); } catch { }
                         return null;
                     }
+
+                    string output = outputTask.Result.Trim();
+                    _ = errorTask.Result; // stderr yalnızca pipe'ı boşaltmak için okunur
 
                     if (process.ExitCode != 0)
                     {

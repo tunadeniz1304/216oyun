@@ -15,7 +15,7 @@
     Cikti: Builds\Windows\<Configuration>\HouseEdge.exe
     Ozet:  Builds\Windows\<Configuration>\build_report.txt
     Log:   Builds\Windows\<Configuration>\unity_build.log
-    Zip:   Builds\Windows\HouseEdge_v<version>_win64.zip  (-SkipZip yoksa)
+    Zip:   Builds\Windows\HouseEdge_v<version>_win64.zip  (yalniz Release, -SkipZip yoksa)
 
 .PARAMETER UnityPath
     Unity Editor executable yolu. Varsayilan:
@@ -117,7 +117,7 @@ if (-not (Test-Path $exePath)) {
 
 Write-Host "Build tamam: $exePath"
 
-if (-not $SkipZip) {
+if (-not $SkipZip -and $Configuration -eq "Release") {
     # Surum: once build_report.txt, sonra git commit sayisi (BuildTools ile ayni kural), sonra PlayerSettings.
     $version = $null
     if (Test-Path $reportPath) {
@@ -125,7 +125,11 @@ if (-not $SkipZip) {
         if ($match) { $version = $match.Matches[0].Groups[1].Value }
     }
     if (-not $version) {
-        $count = & git -C $RepoRoot rev-list --count HEAD 2>$null
+        try {
+            $count = & git -C $RepoRoot rev-list --count HEAD 2>$null
+        } catch {
+            $count = $null
+        }
         if ($count -match '^\d+$' -and [int]$count -gt 0) {
             $version = "0.1.$count"
         }
@@ -155,6 +159,8 @@ if (-not $SkipZip) {
 
     Compress-Archive -Path $items.FullName -DestinationPath $zipPath -CompressionLevel Optimal
     Write-Host "Zip olusturuldu: $zipPath"
+} elseif (-not $SkipZip) {
+    Write-Host "Development build zip'lenmedi (zip yalniz Release icindir; ayni dosya adini kullanir)."
 }
 
 exit 0
