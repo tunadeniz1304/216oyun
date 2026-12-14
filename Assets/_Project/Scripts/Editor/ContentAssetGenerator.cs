@@ -1,0 +1,833 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Data;
+using HouseEdge.MiniGames;
+using HouseEdge.Simulation;
+using TMPro;
+using UnityEditor;
+using UnityEngine.TextCore.LowLevel;
+using UnityEngine;
+
+namespace HouseEdge.Editor
+{
+    // House Edge/Content/Generate All
+    // Varsayilan icerik tablolarindan (MiniGameDefaults, Street oturumlari,
+    // MilestoneDefinitions, StaffRoleDefaults, CharacterOptionCatalog,
+    // CharacterPerkCatalog, BALANCE.md Bolum 1/2.4/4/5) ScriptableObject
+    // asset'leri uretir ve ContentCatalog DTO listelerini bunlarla doldurur.
+    // Get-or-create mantigi sayesinde tekrar calistirilabilir (idempotent).
+    public static class ContentAssetGenerator
+    {
+        private const string Root = "Assets/_Project/ScriptableObjects";
+        private const string GeneratedArtRoot = "Assets/_Project/Art/Generated";
+
+        [MenuItem("House Edge/Content/Generate All")]
+        public static void GenerateAll()
+        {
+            EventContentImporter.ImportEvents();
+
+            var games = GenerateGames();
+            var milestones = GenerateMilestones();
+            var staffRoles = GenerateStaffRoles();
+            var outfits = GenerateOutfits();
+            var perks = GeneratePerks();
+            var archetypes = GenerateArchetypes();
+            var items = GenerateItems();
+            var rooms = GenerateRooms();
+            var renovations = GenerateRenovations();
+            var venues = GenerateVenues();
+            var themes = GenerateThemes();
+            var balanceConfig = GenerateBalanceConfig();
+            GenerateCharacterAppearance();
+
+            var events = LoadEventCards();
+
+            ContentCatalog catalog = RebuildCatalog(
+                balanceConfig, games, items, rooms, renovations, venues,
+                archetypes, staffRoles, themes, perks, outfits, events, milestones);
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            CatalogValidationResult result = CatalogValidator.Validate(catalog);
+            Debug.Log("[ContentAssetGenerator] Tamam: GameType=" + games.Count +
+                " Milestone=" + milestones.Count + " StaffRole=" + staffRoles.Count +
+                " Outfit=" + outfits.Count + " Perk=" + perks.Count +
+                " CustomerArchetype=" + archetypes.Count + " Item=" + items.Count +
+                " Room=" + rooms.Count + " Renovation=" + renovations.Count +
+                " Venue=" + venues.Count + " Theme=" + themes.Count +
+                " EventCard=" + events.Count +
+                " | catalog valid=" + (result != null && result.IsValid));
+        }
+
+        // Tek BalanceConfig asset'i: Contracts v2 sonrasi BalanceConfigData
+        // varsayilanlari BALANCE.md degerleriyle esit (startingCash 200 vb.),
+        // bu yuzden asset dogrudan yeni DTO klonuyla doldurulur (WP2 sinifi).
+        private static BalanceConfig GenerateBalanceConfig()
+        {
+            BalanceConfig asset = GetOrCreate<BalanceConfig>("", "BalanceConfig");
+            asset.Data = BalanceConfig.Clone(new BalanceConfigData());
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        private static List<GameType> GenerateGames()
+        {
+            var list = new List<GameType>();
+            AddGame(list, MiniGameDefaults.ForKind(GameKind.HiLo));
+            AddGame(list, MiniGameDefaults.ForKind(GameKind.Roulette));
+            AddGame(list, MiniGameDefaults.ForKind(GameKind.Slot));
+            AddGame(list, MiniGameDefaults.ForKind(GameKind.Blackjack));
+            // WP3b Dalga 2 venue oyunlari (MiniGameDefaults artik bunlari da kapsar).
+            // StreetCraps'in venue (craps_table) tanimi ayni Kind'i paylastigi icin
+            // katalogda tekrar uretilmez; sokak tanimi (street_craps) asagida kalir,
+            // CrapsTableSession tanimsizsa MiniGameDefaults.CrapsTable()'a duser.
+            AddGame(list, MiniGameDefaults.ForKind(GameKind.Wheel));
+            AddGame(list, MiniGameDefaults.ForKind(GameKind.Crash));
+            AddGame(list, MiniGameDefaults.ForKind(GameKind.Mines));
+            AddGame(list, MiniGameDefaults.ForKind(GameKind.VideoPoker));
+            AddGame(list, StreetCraps());
+            AddGame(list, ShellGame());
+            AddGame(list, HighCard());
+            return list;
+        }
+
+        private static GameDefinitionData StreetCraps()
+        {
+            return new GameDefinitionData
+            {
+                Id = "street_craps",
+                Kind = GameKind.StreetCraps,
+                DisplayNameEn = "Street Craps",
+                MinTier = 0,
+                Wave = 2,
+                IsStreetGame = true,
+                RequiresDealer = false,
+                CanBeRigged = false,
+                CanPlayerPlay = true,
+                MinRtp = 1f - 1f / 6f,
+                MaxRtp = 1f - 1f / 12f,
+                DefaultRtp = 1f - 1f / 12f,
+                StreetCheatSuccessChance = 0.75f,
+                StreetCatchChancePerAttempt = 0.020f,
+                RuleVariants = new List<RuleVariantData>
+                {
+                    new RuleVariantData { Id = StreetCrapsSession.VariantSevenHouseWins, DisplayNameEn = "Seven loses to the house", HouseEdge = 1f / 6f },
+                    new RuleVariantData { Id = StreetCrapsSession.VariantSevenHalfRefund, DisplayNameEn = "Seven refunds half", HouseEdge = 1f / 12f }
+                }
+            };
+        }
+
+        private static GameDefinitionData ShellGame()
+        {
+            return new GameDefinitionData
+            {
+                Id = "shell_game",
+                Kind = GameKind.ShellGame,
+                DisplayNameEn = "Shell Game",
+                MinTier = 0,
+                Wave = 2,
+                IsStreetGame = true,
+                RequiresDealer = false,
+                CanBeRigged = false,
+                CanPlayerPlay = true,
+                MinRtp = 1f,
+                MaxRtp = 1f,
+                DefaultRtp = 1f,
+                StreetCheatSuccessChance = 0.60f,
+                StreetCatchChancePerAttempt = 0.045f,
+                RuleVariants = new List<RuleVariantData>
+                {
+                    new RuleVariantData { Id = "fair", DisplayNameEn = "Fair (3x)", HouseEdge = 0f, PayoutMultiplierOverride = 3f }
+                }
+            };
+        }
+
+        private static GameDefinitionData HighCard()
+        {
+            return new GameDefinitionData
+            {
+                Id = "high_card",
+                Kind = GameKind.HighCard,
+                DisplayNameEn = "High Card",
+                MinTier = 0,
+                Wave = 2,
+                IsStreetGame = true,
+                RequiresDealer = false,
+                CanBeRigged = false,
+                CanPlayerPlay = true,
+                MinRtp = 0.95f,
+                MaxRtp = 0.95f,
+                DefaultRtp = 0.95f,
+                StreetCheatSuccessChance = 0.80f,
+                StreetCatchChancePerAttempt = 0.015f,
+                RuleVariants = new List<RuleVariantData>
+                {
+                    new RuleVariantData { Id = "standard", DisplayNameEn = "Standard", HouseEdge = HighCardSession.DefaultHouseEdge }
+                }
+            };
+        }
+
+        private static void AddGame(List<GameType> list, GameDefinitionData data)
+        {
+            if (data == null) return;
+            GameType asset = GetOrCreate<GameType>("Games", data.Id);
+            asset.Id = data.Id;
+            asset.Kind = data.Kind;
+            asset.DisplayNameEn = data.DisplayNameEn;
+            asset.MinTier = data.MinTier;
+            asset.Wave = data.Wave;
+            asset.IsStreetGame = data.IsStreetGame;
+            asset.RequiresDealer = data.RequiresDealer;
+            asset.CanBeRigged = data.CanBeRigged;
+            asset.CanPlayerPlay = data.CanPlayerPlay;
+            asset.MinRtp = data.MinRtp;
+            asset.MaxRtp = data.MaxRtp;
+            asset.DefaultRtp = data.DefaultRtp;
+            asset.StreetCheatSuccessChance = data.StreetCheatSuccessChance;
+            asset.StreetCatchChancePerAttempt = data.StreetCatchChancePerAttempt;
+            asset.RuleVariants = CopyVariants(data.RuleVariants);
+            asset.SlotSymbols = CopySymbols(data.SlotSymbols);
+            asset.WheelSlices = CopySlices(data.WheelSlices);
+            EditorUtility.SetDirty(asset);
+            list.Add(asset);
+        }
+
+        private static List<RuleVariantData> CopyVariants(List<RuleVariantData> source)
+        {
+            var copy = new List<RuleVariantData>();
+            if (source == null) return copy;
+            foreach (RuleVariantData v in source)
+            {
+                if (v == null) continue;
+                copy.Add(new RuleVariantData { Id = v.Id, DisplayNameEn = v.DisplayNameEn, HouseEdge = v.HouseEdge, PayoutMultiplierOverride = v.PayoutMultiplierOverride, DealerHitsSoft17 = v.DealerHitsSoft17 });
+            }
+            return copy;
+        }
+
+        private static List<SlotSymbolData> CopySymbols(List<SlotSymbolData> source)
+        {
+            var copy = new List<SlotSymbolData>();
+            if (source == null) return copy;
+            foreach (SlotSymbolData s in source)
+            {
+                if (s == null) continue;
+                copy.Add(new SlotSymbolData { SymbolId = s.SymbolId, Weight = s.Weight, PayoutMultiplier = s.PayoutMultiplier });
+            }
+            return copy;
+        }
+
+        private static List<WheelSliceData> CopySlices(List<WheelSliceData> source)
+        {
+            var copy = new List<WheelSliceData>();
+            if (source == null) return copy;
+            foreach (WheelSliceData s in source)
+            {
+                if (s == null) continue;
+                copy.Add(new WheelSliceData { LabelEn = s.LabelEn, Weight = s.Weight, PayoutMultiplier = s.PayoutMultiplier, ColorHex = s.ColorHex });
+            }
+            return copy;
+        }
+
+        private static List<Milestone> GenerateMilestones()
+        {
+            var list = new List<Milestone>();
+            foreach (MilestoneDefinitionData data in MilestoneDefinitions.CreateWave1Milestones())
+            {
+                Milestone asset = GetOrCreate<Milestone>("Milestones", data.Id);
+                asset.CopyFromData(data);
+                EditorUtility.SetDirty(asset);
+                list.Add(asset);
+            }
+            return list;
+        }
+
+        private static List<StaffRole> GenerateStaffRoles()
+        {
+            var list = new List<StaffRole>();
+            foreach (StaffRoleData data in StaffRoleDefaults.GetAll())
+            {
+                StaffRole asset = GetOrCreate<StaffRole>("StaffRoles", data.Id);
+                asset.ApplyData(data);
+                EditorUtility.SetDirty(asset);
+                list.Add(asset);
+            }
+            return list;
+        }
+
+        private static List<Outfit> GenerateOutfits()
+        {
+            var list = new List<Outfit>();
+            var all = new List<OutfitDefinitionData>();
+            all.AddRange(CharacterOptionCatalog.CreateWave1OutfitDefinitions());
+            all.AddRange(CharacterOptionCatalog.CreateWave2ShopOutfitDefinitions());
+            foreach (OutfitDefinitionData data in all)
+            {
+                Outfit asset = GetOrCreate<Outfit>("Outfits", data.Id);
+                asset.Id = data.Id;
+                asset.DisplayNameEn = data.DisplayNameEn;
+                asset.Slot = data.Slot;
+                asset.Gender = data.Gender;
+                asset.Price = data.Price;
+                asset.PrestigeValue = data.PrestigeValue;
+                asset.RequiredTitleId = data.RequiredTitleId;
+                asset.Wave = data.Wave;
+                asset.IsStarter = data.IsStarter;
+                Sprite layer = LoadGeneratedSprite(OutfitSpriteFile(data.Id));
+                if (layer != null) asset.LayerSprite = layer;
+                EditorUtility.SetDirty(asset);
+                list.Add(asset);
+            }
+            return list;
+        }
+
+        private static string OutfitSpriteFile(string outfitId)
+        {
+            switch (outfitId)
+            {
+                case "hair_m_01": return "chr_player_m_hair_01";
+                case "hair_m_02": return "chr_player_m_hair_02";
+                case "hair_m_03": return "chr_player_m_hair_03";
+                case "hair_m_04": return "chr_player_m_hair_04";
+                case "hair_f_01": return "chr_player_f_hair_01";
+                case "hair_f_02": return "chr_player_f_hair_02";
+                case "hair_f_03": return "chr_player_f_hair_03";
+                case "hair_f_04": return "chr_player_f_hair_04";
+                case "starter_outfit_m_01": return "chr_player_m_outfit_01";
+                case "starter_outfit_m_02": return "chr_player_m_outfit_02";
+                case "starter_outfit_f_01": return "chr_player_f_outfit_01";
+                case "starter_outfit_f_02": return "chr_player_f_outfit_02";
+                case "shop_suit_01": return "wrd_suit_01";
+                case "shop_suit_02": return "wrd_suit_02";
+                case "shop_leather_jacket_01": return "wrd_leather_jacket_01";
+                case "shop_leather_jacket_02": return "wrd_leather_jacket_02";
+                case "shop_hat_01": return "wrd_hat_01";
+                case "shop_hat_02": return "wrd_hat_02";
+                case "shop_glasses_01": return "wrd_glasses_01";
+                case "shop_glasses_02": return "wrd_glasses_02";
+                case "shop_ring_01": return "wrd_ring_01";
+                case "shop_ring_02": return "wrd_ring_02";
+                case "shop_watch_01": return "wrd_watch_01";
+                case "shop_watch_02": return "wrd_watch_02";
+                default: return null;
+            }
+        }
+
+        private static List<Perk> GeneratePerks()
+        {
+            var list = new List<Perk>();
+            foreach (PerkDefinitionData data in CharacterPerkCatalog.CreateExamplePerks())
+            {
+                Perk asset = GetOrCreate<Perk>("Perks", data.Id);
+                asset.Id = data.Id;
+                asset.DisplayNameEn = data.DisplayNameEn;
+                asset.DescriptionEn = data.DescriptionEn;
+                asset.Code = data.Code;
+                asset.Wave = data.Wave;
+                EditorUtility.SetDirty(asset);
+                list.Add(asset);
+            }
+            return list;
+        }
+
+        // BALANCE.md Bolum 2.4 arsetip tablosu.
+        private static List<CustomerArchetype> GenerateArchetypes()
+        {
+            var list = new List<CustomerArchetype>();
+            AddArchetype(list, new CustomerArchetypeData { Id = "local", Kind = CustomerArchetypeKind.LocalRegular, DisplayNameEn = "Local Regular", BudgetMin = 50, BudgetMax = 150, RiskAppetite = 1.0f, HouseEdgeTolerance = 0.08f, SatisfactionSensitivity = 3.5f, Weight = 35, MinTier = 1, SpecialBehaviorCode = "" });
+            AddArchetype(list, new CustomerArchetypeData { Id = "tourist", Kind = CustomerArchetypeKind.Tourist, DisplayNameEn = "First-Timer / Tourist", BudgetMin = 100, BudgetMax = 300, RiskAppetite = 1.5f, HouseEdgeTolerance = 0.06f, SatisfactionSensitivity = 5.0f, Weight = 25, MinTier = 1, SpecialBehaviorCode = "" });
+            AddArchetype(list, new CustomerArchetypeData { Id = "gambler", Kind = CustomerArchetypeKind.Gambler, DisplayNameEn = "Gambler", BudgetMin = 100, BudgetMax = 400, RiskAppetite = 2.0f, HouseEdgeTolerance = 0.12f, SatisfactionSensitivity = 2.5f, Weight = 40, MinTier = 1, SpecialBehaviorCode = "" });
+            AddArchetype(list, new CustomerArchetypeData { Id = "cheater", Kind = CustomerArchetypeKind.Cheat, DisplayNameEn = "Cheat", BudgetMin = 200, BudgetMax = 400, RiskAppetite = 1.0f, HouseEdgeTolerance = 0.08f, SatisfactionSensitivity = 3.0f, Weight = 15, MinTier = 2, SpecialBehaviorCode = "" });
+            AddArchetype(list, new CustomerArchetypeData { Id = "plainclothes", Kind = CustomerArchetypeKind.UndercoverCop, DisplayNameEn = "Undercover Cop", BudgetMin = 100, BudgetMax = 200, RiskAppetite = 0.5f, HouseEdgeTolerance = 0.06f, SatisfactionSensitivity = 4.0f, Weight = 5, MinTier = 2, SpecialBehaviorCode = "" });
+            AddArchetype(list, new CustomerArchetypeData { Id = "whale", Kind = CustomerArchetypeKind.Whale, DisplayNameEn = "Whale", BudgetMin = 2000, BudgetMax = 6000, RiskAppetite = 1.5f, HouseEdgeTolerance = 0.05f, SatisfactionSensitivity = 6.0f, Weight = 8, MinTier = 2, SpecialBehaviorCode = "vip_room_only" });
+            return list;
+        }
+
+        private static void AddArchetype(List<CustomerArchetype> list, CustomerArchetypeData data)
+        {
+            CustomerArchetype asset = GetOrCreate<CustomerArchetype>("CustomerArchetypes", data.Id);
+            asset.Id = data.Id;
+            asset.Kind = data.Kind;
+            asset.DisplayNameEn = data.DisplayNameEn;
+            asset.BudgetMin = data.BudgetMin;
+            asset.BudgetMax = data.BudgetMax;
+            asset.RiskAppetite = data.RiskAppetite;
+            asset.HouseEdgeTolerance = data.HouseEdgeTolerance;
+            asset.SatisfactionSensitivity = data.SatisfactionSensitivity;
+            asset.Weight = data.Weight;
+            asset.MinTier = data.MinTier;
+            asset.SpecialBehaviorCode = data.SpecialBehaviorCode;
+            EditorUtility.SetDirty(asset);
+            list.Add(asset);
+        }
+
+        // BALANCE.md Bolum 4 esya tablosu (standart kalite fiyatlari).
+        private static List<Item> GenerateItems()
+        {
+            var list = new List<Item>();
+            AddItem(list, "hilo_table", "Hi-Lo Table", ItemCategory.Game, GameKind.HiLo, 400, 0, 2, 2, 4, 2, 0, 0, 0, false, false, true, 1, 1, ThemeKind.None);
+            AddItem(list, "street_craps_table", "Street Craps Table", ItemCategory.Game, GameKind.StreetCraps, 300, 0, 2, 2, 6, 2, 0, 0, 0, false, false, true, 1, 2, ThemeKind.None);
+            AddItem(list, "slot_machine", "Slot Machine", ItemCategory.Game, GameKind.Slot, 800, 15, 1, 1, 1, 2, 0, 0, 0, true, true, false, 1, 1, ThemeKind.None);
+            AddItem(list, "wheel_of_fortune", "Wheel of Fortune", ItemCategory.Game, GameKind.Wheel, 1000, 5, 2, 2, 4, 3, 0, 0, 0, true, true, false, 1, 2, ThemeKind.None);
+            AddItem(list, "roulette_table", "Roulette Table", ItemCategory.Game, GameKind.Roulette, 3000, 0, 2, 2, 6, 6, 0, 0, 0, true, false, true, 1, 1, ThemeKind.None);
+            AddItem(list, "blackjack_table", "Blackjack Table", ItemCategory.Game, GameKind.Blackjack, 1500, 0, 2, 2, 5, 4, 0, 0, 0, false, false, true, 1, 1, ThemeKind.None);
+            AddItem(list, "crash_machine", "Rocket (Crash Machine)", ItemCategory.Game, GameKind.Crash, 1200, 20, 1, 1, 1, 4, 0, 0, 0, true, true, false, 2, 2, ThemeKind.None);
+            AddItem(list, "mines_machine", "Mines Machine", ItemCategory.Game, GameKind.Mines, 1000, 15, 1, 1, 1, 3, 0, 0, 0, true, true, false, 2, 2, ThemeKind.None);
+            AddItem(list, "video_poker_machine", "Video Poker Machine", ItemCategory.Game, GameKind.VideoPoker, 900, 15, 1, 1, 1, 2, 0, 0, 0, true, true, false, 3, 2, ThemeKind.None);
+            AddItem(list, "bar_counter", "Bar Counter", ItemCategory.Service, GameKind.None, 900, 10, 2, 1, 0, 1, 5, 0, 0, false, false, false, 1, 1, ThemeKind.None);
+            AddItem(list, "air_conditioner", "Air Conditioner", ItemCategory.Comfort, GameKind.None, 700, 25, 1, 1, 0, 0, 6, 0, 0, true, false, false, 1, 1, ThemeKind.None);
+            AddItem(list, "seat_set", "Seat Set", ItemCategory.Comfort, GameKind.None, 400, 0, 2, 1, 0, 0, 3, 0, 0, false, false, false, 1, 1, ThemeKind.None);
+            AddItem(list, "chandelier", "Chandelier", ItemCategory.Decor, GameKind.None, 1200, 10, 1, 1, 0, 5, 1, 0, 0, false, false, false, 1, 1, ThemeKind.PalaceLuxury);
+            AddItem(list, "neon_sign", "Neon Sign", ItemCategory.Decor, GameKind.None, 600, 10, 1, 1, 0, 6, 0, 0, -4, true, false, false, 1, 1, ThemeKind.NeonClub);
+            AddItem(list, "plant", "Plant", ItemCategory.Decor, GameKind.None, 150, 0, 1, 1, 0, 1, 1, 0, 0, false, false, false, 1, 1, ThemeKind.Coffeehouse);
+            AddItem(list, "painting", "Painting", ItemCategory.Decor, GameKind.None, 300, 0, 1, 1, 0, 2, 1, 0, 0, false, false, false, 1, 1, ThemeKind.RetroLasVegas);
+            AddItem(list, "rug", "Rug", ItemCategory.Decor, GameKind.None, 500, 0, 1, 1, 0, 3, 2, 0, 0, false, false, false, 1, 1, ThemeKind.PalaceLuxury);
+            AddItem(list, "security_camera", "Security Camera", ItemCategory.Security, GameKind.None, 900, 10, 1, 1, 0, 0, 0, 5, 0, true, false, false, 1, 1, ThemeKind.None);
+            AddItem(list, "steel_safe", "Steel Safe", ItemCategory.Security, GameKind.None, 1500, 0, 1, 1, 0, 0, 0, 3, 0, false, false, false, 1, 1, ThemeKind.None);
+            AddItem(list, "generator", "Generator", ItemCategory.Infrastructure, GameKind.None, 1200, 15, 1, 1, 0, 0, 0, 0, 0, true, false, false, 1, 1, ThemeKind.None);
+            AddItem(list, "jukebox", "Jukebox", ItemCategory.Entertainment, GameKind.None, 800, 10, 1, 1, 0, 3, 2, 0, 0, true, false, false, 1, 1, ThemeKind.NeonClub);
+            return list;
+        }
+
+        private static void AddItem(List<Item> list, string id, string displayNameEn, ItemCategory category,
+            GameKind gameKind, int price, int upkeep, int width, int height, int capacity,
+            int attraction, int comfort, int security, int concealment,
+            bool canBreak, bool isMachine, bool requiresDealer, int minTier, int wave, ThemeKind theme)
+        {
+            Item asset = GetOrCreate<Item>("Items", id);
+            asset.Id = id;
+            asset.DisplayNameEn = displayNameEn;
+            asset.Category = category;
+            asset.GameKind = gameKind;
+            asset.PriceStandard = price;
+            asset.NightlyUpkeep = upkeep;
+            asset.WidthCells = width;
+            asset.HeightCells = height;
+            asset.Capacity = capacity;
+            asset.Attraction = attraction;
+            asset.Comfort = comfort;
+            asset.Security = security;
+            asset.Concealment = concealment;
+            asset.CanBreak = canBreak;
+            asset.IsMachine = isMachine;
+            asset.RequiresDealer = requiresDealer;
+            asset.DurabilityLossPerNight = 4f;
+            if (category == ItemCategory.Game)
+            {
+                asset.HandleFactor = EconomyBalanceDefaults.HandleFactorFor(gameKind);
+                asset.HandleCapPerCustomer = EconomyBalanceDefaults.HandleCapPerCustomerFor(gameKind);
+            }
+            else
+            {
+                asset.HandleFactor = 1.0f;
+                asset.HandleCapPerCustomer = 0;
+            }
+            asset.JackpotAmount = 0;
+            asset.MinTier = minTier;
+            asset.Wave = wave;
+            asset.Theme = theme;
+            EditorUtility.SetDirty(asset);
+            list.Add(asset);
+        }
+
+        // BALANCE.md Bolum 5 oda tablosu.
+        private static List<Room> GenerateRooms()
+        {
+            var list = new List<Room>();
+            AddRoom(list, "main_hall", "Main Hall", RoomKind.MainHall, 0, 0, 6, 4, 1, 0, 0, 0, 0, 0);
+            AddRoom(list, "front_paravan", "Front (Paravan)", RoomKind.FrontParavan, 500, 10, 4, 3, 1, 0, 0, 0, 5, 0);
+            AddRoom(list, "toilet_cloakroom", "Toilet and Cloakroom", RoomKind.ToiletCloakroom, 600, 15, 3, 3, 1, 0, 4, 0, 0, 0);
+            AddRoom(list, "bar", "Bar", RoomKind.Bar, 1200, 40, 4, 4, 1, 0, 0, 0, 0, 0);
+            AddRoom(list, "slot_salon", "Slot Salon", RoomKind.SlotSalon, 2500, 80, 6, 6, 2, 3, 0, 0, 0, 0);
+            AddRoom(list, "cash_office", "Cash Office", RoomKind.CashOffice, 2000, 30, 4, 4, 2, 0, 0, 5, 0, 0);
+            AddRoom(list, "hidden_entrance", "Hidden Entrance", RoomKind.HiddenEntrance, 1800, 20, 3, 3, 2, 0, 0, 0, 8, 0);
+            AddRoom(list, "vip_room", "VIP Room", RoomKind.VipRoom, 6000, 200, 5, 5, 2, 0, 0, 0, 0, 0);
+            AddRoom(list, "stage", "Stage", RoomKind.Stage, 4000, 120, 6, 4, 3, 10, 0, 0, 0, 0);
+            return list;
+        }
+
+        private static void AddRoom(List<Room> list, string id, string displayNameEn, RoomKind kind,
+            int installCost, int rentIncrease, int gridWidth, int gridHeight, int minTier,
+            int attractionBonus, int comfortBonus, int securityBonus, int concealmentBonus, int capacityBonus)
+        {
+            Room asset = GetOrCreate<Room>("Rooms", id);
+            asset.Id = id;
+            asset.DisplayNameEn = displayNameEn;
+            asset.Kind = kind;
+            asset.InstallCost = installCost;
+            asset.NightlyRentIncrease = rentIncrease;
+            asset.GridWidth = gridWidth;
+            asset.GridHeight = gridHeight;
+            asset.MinTier = minTier;
+            asset.Wave = 1;
+            asset.AttractionBonus = attractionBonus;
+            asset.ComfortBonus = comfortBonus;
+            asset.SecurityBonus = securityBonus;
+            asset.ConcealmentBonus = concealmentBonus;
+            asset.CapacityBonus = capacityBonus;
+            EditorUtility.SetDirty(asset);
+            list.Add(asset);
+        }
+
+        // BALANCE.md Bolum 5 tadilat tablosu.
+        private static List<Renovation> GenerateRenovations()
+        {
+            var list = new List<Renovation>();
+            AddRenovation(list, "trash_cleanup", "Trash Cleanup", RenovationKind.TrashCleanup, 30, true, false, 0, 0, 0);
+            AddRenovation(list, "wall_repair", "Wall Repair", RenovationKind.WallRepair, 300, false, true, 5, 0, 0);
+            AddRenovation(list, "flooring", "Flooring", RenovationKind.Flooring, 400, false, true, 0, 4, 0);
+            AddRenovation(list, "electrical", "Electrical", RenovationKind.Electrical, 600, false, false, 0, 0, 0);
+            AddRenovation(list, "plumbing", "Plumbing", RenovationKind.Plumbing, 500, false, false, 0, 0, 0);
+            AddRenovation(list, "paint_and_signage", "Paint and Signage", RenovationKind.PaintAndSignage, 200, false, true, 0, 3, 0);
+            return list;
+        }
+
+        private static void AddRenovation(List<Renovation> list, string id, string displayNameEn, RenovationKind kind,
+            int cost, bool isPerTrashPile, bool isRepeatablePerRoom, int comfortBonus, int attractionBonus, int concealmentBonus)
+        {
+            Renovation asset = GetOrCreate<Renovation>("Renovations", id);
+            asset.Id = id;
+            asset.DisplayNameEn = displayNameEn;
+            asset.Kind = kind;
+            asset.Cost = cost;
+            asset.MinTier = 1;
+            asset.Wave = 1;
+            asset.IsPerTrashPile = isPerTrashPile;
+            asset.IsRepeatablePerRoom = isRepeatablePerRoom;
+            asset.ComfortBonus = comfortBonus;
+            asset.AttractionBonus = attractionBonus;
+            asset.ConcealmentBonus = concealmentBonus;
+            asset.UnlocksFeatureId = "";
+            EditorUtility.SetDirty(asset);
+            list.Add(asset);
+        }
+
+        // BALANCE.md Bolum 1 basamak/mahalle tablosu (D-07/D-13).
+        private static List<Venue> GenerateVenues()
+        {
+            var list = new List<Venue>();
+            AddVenue(list, "venue_tier1_harbor", "Back Room", "Coffeehouse", VenueTier.Tier1, Neighborhood.Harbor,
+                1500, 20, 3, 4,
+                new List<RoomKind> { RoomKind.MainHall },
+                new List<string> { "main_hall", "front_paravan", "toilet_cloakroom", "bar" });
+            AddVenue(list, "venue_tier2_market", "Old Depot", "Night Club", VenueTier.Tier2, Neighborhood.Market,
+                6000, 90, 6, 2,
+                new List<RoomKind> { RoomKind.MainHall, RoomKind.Bar },
+                new List<string> { "main_hall", "front_paravan", "toilet_cloakroom", "bar", "slot_salon", "cash_office", "hidden_entrance", "vip_room" });
+            AddVenue(list, "venue_tier3_seaside", "Hotel Basement", "Hotel", VenueTier.Tier3, Neighborhood.Seaside,
+                15000, 220, 9, 0,
+                new List<RoomKind> { RoomKind.MainHall },
+                new List<string> { "main_hall", "front_paravan", "toilet_cloakroom", "bar", "slot_salon", "cash_office", "hidden_entrance", "vip_room", "stage" });
+            return list;
+        }
+
+        private static void AddVenue(List<Venue> list, string id, string displayNameEn, string paravanNameEn,
+            VenueTier tier, Neighborhood neighborhood, int purchasePrice, int baseRentPerNight, int maxRooms,
+            int initialTrashPileCount, List<RoomKind> initialRoomKinds, List<string> allowedRoomDefinitionIds)
+        {
+            Venue asset = GetOrCreate<Venue>("Venues", id);
+            asset.Id = id;
+            asset.DisplayNameEn = displayNameEn;
+            asset.ParavanNameEn = paravanNameEn;
+            asset.Tier = tier;
+            asset.Neighborhood = neighborhood;
+            asset.PurchasePrice = purchasePrice;
+            asset.BaseRentPerNight = baseRentPerNight;
+            asset.MaxRooms = maxRooms;
+            asset.InitialRoomKinds = new List<RoomKind>(initialRoomKinds);
+            asset.AllowedRoomDefinitionIds = new List<string>(allowedRoomDefinitionIds);
+            asset.InitialTrashPileCount = initialTrashPileCount;
+            asset.Wave = 1;
+            EditorUtility.SetDirty(asset);
+            list.Add(asset);
+        }
+
+        // MASTER dekor temalari (ARCH 3.7): bonus arsetipler temanin getirdigi
+        // musteri tipinden alinir.
+        private static List<Theme> GenerateThemes()
+        {
+            var list = new List<Theme>();
+            AddTheme(list, "theme_coffeehouse", ThemeKind.Coffeehouse, "Coffeehouse", 1, CustomerArchetypeKind.LocalRegular, 5);
+            AddTheme(list, "theme_neon_club", ThemeKind.NeonClub, "Neon Club", 2, CustomerArchetypeKind.Gambler, 6);
+            AddTheme(list, "theme_retro_las_vegas", ThemeKind.RetroLasVegas, "Retro Las Vegas", 2, CustomerArchetypeKind.Tourist, 5);
+            AddTheme(list, "theme_palace_luxury", ThemeKind.PalaceLuxury, "Palace Luxury", 3, CustomerArchetypeKind.Whale, 5);
+            return list;
+        }
+
+        private static void AddTheme(List<Theme> list, string id, ThemeKind kind, string displayNameEn,
+            int minTier, CustomerArchetypeKind bonusArchetype, int attractionBonus)
+        {
+            Theme asset = GetOrCreate<Theme>("Themes", id);
+            asset.Id = id;
+            asset.Kind = kind;
+            asset.DisplayNameEn = displayNameEn;
+            asset.RequiredDecorCount = 5;
+            asset.AttractionBonus = attractionBonus;
+            asset.BonusArchetype = bonusArchetype;
+            asset.MinTier = minTier;
+            asset.Wave = 2;
+            EditorUtility.SetDirty(asset);
+            list.Add(asset);
+        }
+
+        private static void GenerateCharacterAppearance()
+        {
+            CharacterAppearanceSet asset = GetOrCreate<CharacterAppearanceSet>("CharacterAppearance", "appearance_set_wave1");
+            asset.Id = "appearance_set_wave1";
+            Sprite male = LoadGeneratedSprite("chr_player_m_body_base");
+            if (male != null) asset.MaleBaseSprite = male;
+            Sprite female = LoadGeneratedSprite("chr_player_f_body_base");
+            if (female != null) asset.FemaleBaseSprite = female;
+            if (asset.FaceSprites == null || asset.FaceSprites.Length != 3)
+            {
+                asset.FaceSprites = new Sprite[3];
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Sprite face = LoadGeneratedSprite("chr_player_face_0" + (i + 1));
+                if (face != null) asset.FaceSprites[i] = face;
+            }
+            EditorUtility.SetDirty(asset);
+        }
+
+        private static Sprite LoadGeneratedSprite(string fileNameWithoutExtension)
+        {
+            if (string.IsNullOrEmpty(fileNameWithoutExtension)) return null;
+            string path = GeneratedArtRoot + "/" + fileNameWithoutExtension + ".png";
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private static List<EventCard> LoadEventCards()
+        {
+            var list = new List<EventCard>();
+            string folder = Root + "/Events";
+            string[] guids = AssetDatabase.FindAssets("t:EventCard", new[] { folder });
+            if (guids == null) return list;
+            var paths = new List<string>();
+            foreach (string guid in guids) paths.Add(AssetDatabase.GUIDToAssetPath(guid));
+            paths.Sort();
+            foreach (string path in paths)
+            {
+                EventCard card = AssetDatabase.LoadAssetAtPath<EventCard>(path);
+                if (card != null) list.Add(card);
+            }
+            return list;
+        }
+
+        private static ContentCatalog RebuildCatalog(
+            BalanceConfig balanceConfig,
+            List<GameType> games, List<Item> items, List<Room> rooms,
+            List<Renovation> renovations, List<Venue> venues,
+            List<CustomerArchetype> archetypes, List<StaffRole> staffRoles,
+            List<Theme> themes, List<Perk> perks, List<Outfit> outfits,
+            List<EventCard> events, List<Milestone> milestones)
+        {
+            ContentCatalog catalog = GetOrCreate<ContentCatalog>("", "ContentCatalog");
+            ClearCatalogLists(catalog);
+            catalog.SetBalance(balanceConfig != null ? balanceConfig.ToData() : new BalanceConfigData());
+            foreach (GameType so in games) catalog.AddDefinition(so.ToData());
+            foreach (Item so in items) catalog.AddDefinition(so.ToData());
+            foreach (Room so in rooms) catalog.AddDefinition(so.ToData());
+            foreach (Renovation so in renovations) catalog.AddDefinition(so.ToData());
+            foreach (Venue so in venues) catalog.AddDefinition(so.ToData());
+            foreach (CustomerArchetype so in archetypes) catalog.AddDefinition(so.ToData());
+            foreach (StaffRole so in staffRoles) catalog.AddDefinition(so.ToData());
+            foreach (Theme so in themes) catalog.AddDefinition(so.ToData());
+            foreach (Perk so in perks) catalog.AddDefinition(so.ToData());
+            foreach (Outfit so in outfits) catalog.AddDefinition(so.ToData());
+            foreach (EventCard so in events) catalog.AddDefinition(so.ToData());
+            foreach (Milestone so in milestones) catalog.AddDefinition(so.ToData());
+            EditorUtility.SetDirty(catalog);
+            return catalog;
+        }
+
+        private static void ClearCatalogLists(ContentCatalog catalog)
+        {
+            Type type = typeof(ContentCatalog);
+            BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            SetField(type, flags, catalog, "games", new List<GameDefinitionData>());
+            SetField(type, flags, catalog, "items", new List<ItemDefinitionData>());
+            SetField(type, flags, catalog, "rooms", new List<RoomDefinitionData>());
+            SetField(type, flags, catalog, "renovations", new List<RenovationDefinitionData>());
+            SetField(type, flags, catalog, "venues", new List<VenueDefinitionData>());
+            SetField(type, flags, catalog, "archetypes", new List<CustomerArchetypeData>());
+            SetField(type, flags, catalog, "staffRoles", new List<StaffRoleData>());
+            SetField(type, flags, catalog, "themes", new List<ThemeDefinitionData>());
+            SetField(type, flags, catalog, "perks", new List<PerkDefinitionData>());
+            SetField(type, flags, catalog, "outfits", new List<OutfitDefinitionData>());
+            SetField(type, flags, catalog, "eventCards", new List<EventDefinitionData>());
+            SetField(type, flags, catalog, "milestones", new List<MilestoneDefinitionData>());
+        }
+
+        private static void SetField(Type type, BindingFlags flags, object target, string fieldName, object value)
+        {
+            FieldInfo field = type.GetField(fieldName, flags);
+            if (field != null) field.SetValue(target, value);
+        }
+
+        private static T GetOrCreate<T>(string subFolder, string assetName) where T : ScriptableObject
+        {
+            string folder = string.IsNullOrEmpty(subFolder) ? Root : Root + "/" + subFolder;
+            EnsureFolder(folder);
+            string path = folder + "/" + assetName + ".asset";
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<T>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            return asset;
+        }
+
+        private static void EnsureFolder(string folderAssetPath)
+        {
+            if (AssetDatabase.IsValidFolder(folderAssetPath)) return;
+            string[] parts = folderAssetPath.Split('/');
+            string current = "";
+            for (int i = 0; i < parts.Length; i++)
+            {
+                current = i == 0 ? parts[i] : current + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(current))
+                {
+                    string parent = i == 0 ? "" : string.Join("/", parts, 0, i);
+                    AssetDatabase.CreateFolder(parent, parts[i]);
+                }
+            }
+        }
+
+        // Ithal edilen 2D/ses asset'lerinin Unity import ayarlarini klasor
+        // kurallariyla uygular (kart/UI/ikon: Sprite 2D, tam dikdortgen,
+        // Bilinear; SFX: Decompress On Load; ambiyans: Streaming).
+        [MenuItem("House Edge/Content/Configure Import Settings")]
+        public static void ConfigureImportSettings()
+        {
+            int sprites = ConfigureSpriteFolder("Assets/_Project/Art/Cards", 128);
+            sprites += ConfigureSpriteFolder("Assets/_Project/Art/UI", 100);
+            sprites += ConfigureSpriteFolder("Assets/_Project/Art/Icons", 100);
+            sprites += ConfigureSpriteFolder(GeneratedArtRoot, 100);
+            int sfx = ConfigureAudioFolder("Assets/_Project/Audio/SFX", AudioClipLoadType.DecompressOnLoad);
+            int ambience = ConfigureAudioFolder("Assets/_Project/Audio/Ambience", AudioClipLoadType.Streaming);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[ContentAssetGenerator] Import ayarlari: sprite=" + sprites + " sfx=" + sfx + " ambience=" + ambience);
+        }
+
+        private static int ConfigureSpriteFolder(string folder, int pixelsPerUnit)
+        {
+            if (!Directory.Exists(Path.Combine(Application.dataPath, "..", folder))) return 0;
+            int count = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) continue;
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = pixelsPerUnit;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.alphaIsTransparency = true;
+                EditorUtility.SetDirty(importer);
+                importer.SaveAndReimport();
+                count++;
+            }
+            return count;
+        }
+
+        private static int ConfigureAudioFolder(string folder, AudioClipLoadType loadType)
+        {
+            if (!Directory.Exists(Path.Combine(Application.dataPath, "..", folder))) return 0;
+            int count = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { folder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (importer == null) continue;
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                settings.loadType = loadType;
+                importer.defaultSampleSettings = settings;
+                EditorUtility.SetDirty(importer);
+                importer.SaveAndReimport();
+                count++;
+            }
+            return count;
+        }
+
+        // Art/Fonts altindaki her TTF icin TextMeshPro SDF font asset'i uretir
+        // (Latin + Latin-1 karakter seti, dinamik atlas).
+        // TMP Settings / shader'lari olmadan CreateFontAsset NRE verir.
+        // Essentials paketi (settings + shader'lar + varsayilan font) henuz
+        // projede degilse etkilesimsiz import edilir.
+        private static void EnsureTmpSettings()
+        {
+            if (Shader.Find("TextMeshPro/Mobile/Distance Field") != null) return;
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string[] packageDirs = Directory.GetDirectories(
+                Path.Combine(projectRoot, "Library", "PackageCache"), "com.unity.ugui@*");
+            foreach (string dir in packageDirs)
+            {
+                string packagePath = Path.Combine(dir, "Package Resources", "TMP Essential Resources.unitypackage");
+                if (File.Exists(packagePath))
+                {
+                    UnityEditor.AssetPackage.Package.Import(packagePath, false);
+                    break;
+                }
+            }
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        [MenuItem("House Edge/Content/Create Font Assets")]
+        public static void CreateFontAssets()
+        {
+            EnsureTmpSettings();
+            string folder = "Assets/_Project/Art/Fonts";
+            if (!Directory.Exists(Path.Combine(Application.dataPath, "..", folder)))
+            {
+                Debug.LogError("[ContentAssetGenerator] Font klasoru yok: " + folder);
+                return;
+            }
+
+            var characters = new StringBuilder();
+            for (int c = 32; c <= 255; c++) characters.Append((char)c);
+            string characterSet = characters.ToString();
+
+            int created = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Font", new[] { folder }))
+            {
+                string fontPath = AssetDatabase.GUIDToAssetPath(fontPathFromGuid(guid));
+                Font font = AssetDatabase.LoadAssetAtPath<Font>(fontPath);
+                if (font == null) continue;
+                string assetPath = folder + "/" + font.name + " SDF.asset";
+                TMP_FontAsset fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+                if (fontAsset == null)
+                {
+                    fontAsset = TMP_FontAsset.CreateFontAsset(
+                        font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024,
+                        AtlasPopulationMode.Dynamic, true);
+                    if (fontAsset == null)
+                    {
+                        Debug.LogError("[ContentAssetGenerator] SDF uretilemedi: " + fontPath);
+                        continue;
+                    }
+                    AssetDatabase.CreateAsset(fontAsset, assetPath);
+                    created++;
+                }
+                fontAsset.TryAddCharacters(characterSet);
+                EditorUtility.SetDirty(fontAsset);
+            }
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[ContentAssetGenerator] Font asset'leri tamam, yeni=" + created);
+        }
+
+        private static string fontPathFromGuid(string guid)
+        {
+            return guid;
+        }
+    }
+}

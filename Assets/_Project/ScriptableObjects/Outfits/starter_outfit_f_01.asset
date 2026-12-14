@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7878486a1979d6a429d811d5ee25efcd, type: 3}
+  m_Name: starter_outfit_f_01
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.Outfit
+  Id: starter_outfit_f_01
+  DisplayNameEn: Street Tee and Jeans
+  Slot: 3
+  Gender: 1
+  Price: 0
+  PrestigeValue: 10
+  RequiredTitleId: 
+  Wave: 1
+  IsStarter: 1
+  LayerSprite: {fileID: 21300000, guid: 517dcb1657cc3e049b9ac861f10ee024, type: 3}

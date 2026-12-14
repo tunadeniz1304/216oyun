@@ -63,7 +63,7 @@ namespace HouseEdge.Simulation
             if (state != null && state.Player != null && catalog != null
                 && HasPerkCode(state.Player, catalog, "bargain_hunter"))
             {
-                price = (int)(price * 0.9f);
+                price = (int)Math.Round(price * 0.9f);
             }
             return price;
         }

@@ -1,0 +1,5117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ae7689ba7a929248aa110665a60e36d, type: 3}
+  m_Name: ContentCatalog
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.ContentCatalog
+  balance:
+    StartingCash: 200
+    StartingReputation: 20
+    StartingHeat: 0
+    StartingCustomerTrust: 50
+    StartingCommissionerRelation: 20
+    StartingCreditScore: 50
+    StartingCheatSkill: 1
+    AttributePointsAtStart: 2
+    TotalNights: 60
+    NightSliceCount: 4
+    NightSliceSeconds: 15
+    BaseCustomersTier1: 8
+    BaseCustomersTier2: 14
+    BaseCustomersTier3: 22
+    CityMapUnlockCash: 500
+    BaseHeatTier1: 2
+    BaseHeatTier2: 4
+    BaseHeatTier3: 6
+    HeatMultiplierHarbor: 1.5
+    HeatMultiplierMarket: 1
+    HeatMultiplierSeaside: 0.8
+    HeatPerRiggedTable: 6
+    HeatPerThousandProfit: 1
+    HeatReductionCalmNight: 3
+    BribeCashPerHeatReductionPoint: 40
+    BribeHeatReductionPerStep: 5
+    BribeHeatReductionGoodRelation: 7
+    ConcealmentMaxHeatReductionRatio: 0.5
+    RelocationHeatRatio: 0.5
+    RelocationSaleRatioEarly: 0.6
+    RelocationSaleRatioLate: 0.6
+    ItemTransportCostRatio: 0.1
+    QualityPriceMultiplierCheap: 0.6
+    QualityPriceMultiplierStandard: 1
+    QualityPriceMultiplierLuxury: 2
+    RepairCostRatio: 0.2
+    RigHouseEdgeBonus: 0.1
+    RigCatchChanceLow: 0.05
+    RigCatchChanceMedium: 0.12
+    RigCatchChanceHigh: 0.25
+    BankTotalInterestRate: 0.1
+    BankTermNights: 7
+    LoanSharkTotalInterestRate: 0.3
+    LoanSharkTermNights: 5
+    CandidateCountDefault: 3
+    CandidateCountMax: 4
+    LowMoraleThreshold: 30
+    HighFatigueThreshold: 80
+    StaffLeaveIntervalMinNights: 4
+    StaffLeaveIntervalMaxNights: 5
+    WeeklyRankIntervalNights: 7
+    SatisfactionDropPerToleranceExcess: 6
+    SatisfactionComfortBonusPerPoint: 0.25
+    SatisfactionSecurityBonusPerPoint: 0.2
+    StreetCaughtStakeLossRatio: 0.05
+    PassiveVenueIncomeRatio: 0.6
+    PassiveHeatPerTier1: 1
+    PassiveHeatPerTier2: 2
+    MaxMachinesWithoutElectrical: 2
+    VenueBudgetMultiplierHarbor: 0.9
+    VenueBudgetMultiplierMarket: 1
+    VenueBudgetMultiplierSeaside: 1.15
+    BaseSecurityTier1: 5
+    BaseSecurityTier2: 15
+    BaseSecurityTier3: 25
+    BaseConcealmentTier1: 5
+    BaseConcealmentTier2: 12
+    BaseConcealmentTier3: 20
+    AttractionDemandPerPoint: 0.12
+    AttractionDemandFactorCap: 3.2
+    SatisfactionBase: 80
+    SatisfactionFloor: 5
+    SatisfactionCeiling: 95
+    SatisfactionComfortBonusCap: 10
+    SatisfactionGenerosityBonusPerPercentPoint: 1.5
+    SatisfactionGenerosityBonusCap: 8
+    SatisfactionDealerSkillBonusPerPoint: 1.5
+    ReputationChangeDivisor: 10
+    BarGrossSpendPerCustomer: 14
+    BarNetMarginFraction: 0.6
+    BarServiceSatisfactionBonus: 2
+    WaiterBarMultiplier: 1.1
+    StreetVenueReadyCash: 3000
+    StreetHandsPerNight: 12
+    StreetBetFractionOfBankroll: 0.25
+    StreetBetMin: 10
+    StreetBetMax: 400
+    StreetCheatSuccessChance: 0.72
+    StreetCheatCatchChancePerAttempt: 0.025
+    StreetCatchDifficultyRiskPerPoint: 0.015
+    StreetCatchBetRiskMax: 0.2
+    StreetCatchAttentionRiskMax: 0.15
+    StreetCatchSkillReductionMax: 0.12
+    StreetCatchReflexReductionMax: 0.1
+    StreetCatchFailSpike: 0.1
+    StreetCatchMinRisk: 0.01
+    StreetCatchMaxRisk: 0.85
+    StreetBetPerCoolPoint: 50
+    StreetMaxHandsPerGamePerNight: 4
+    StreetCheatPerfectBaseSeconds: 0.05
+    StreetCheatGoodBaseSeconds: 0.2
+    StreetCheatWindowScalePerSkill: 0.25
+    QualityEffectMultiplierCheap: 0.7
+    QualityEffectMultiplierStandard: 1
+    QualityEffectMultiplierLuxury: 1.3
+    BreakageThresholdDurability: 30
+    DealerLossPerSkillPoint: 0.01
+    PerformerAttractionPerNight: 15
+    AccountantExpenseDiscountFraction: 0.05
+    FightDamageCash: 50
+    CheapDurabilityLossMultiplier: 2
+    LuxuryDurabilityLossMultiplier: 0.5
+    BreakChanceAtZeroDurability: 0.5
+    TechnicianBreakChanceMultiplier: 0.4
+    TechnicianRepairCostMultiplier: 0.8
+    FallbackHouseEdge: 0.05
+    HeatPerIncidentMin: 5
+    HeatPerIncidentMax: 15
+    ConcealmentHeatReductionPerPoint: 0.02
+    RaidHeatThreshold: 100
+    RaidBribeCashFraction: 0.5
+    BankLoanMaxFractionOfVenueValue: 0.5
+    CreditScoreMin: 0
+    CreditScoreMax: 100
+    CreditScoreOnTimePayment: 2
+    CreditScoreOnMissedPayment: -6
+    CreditScorePerFacadeUpgrade: 3
+    BankLimitCreditScoreBase: 0.5
+    MissedInstallmentsBeforeSeizure: 3
+    ItemSaleFraction: 0.5
+    PassiveVenueRentFraction: 1
+    PassiveVenueUpkeepFraction: 0.3
+    PassiveVenueWageFraction: 0.4
+    PassiveHeatPerTier3: 3
+    RelocationMoraleDrop: 10
+    FatiguePerNight: 12
+    BribeGoodRelationThreshold: 50
+    MinCreditScoreForBank: 30
+    ParavanLimitBonusPerLevel: 0.1
+    ForeclosureScoreDelta: -15
+  games:
+  - Id: hi_lo
+    Kind: 1
+    DisplayNameEn: Hi-Lo
+    MinTier: 1
+    Wave: 1
+    IsStreetGame: 1
+    RequiresDealer: 0
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0
+    MaxRtp: 1
+    DefaultRtp: 0.95
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants:
+    - Id: hilo_tie_house
+      DisplayNameEn: Tie loses to the house
+      HouseEdge: 0.05
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: hilo_tie_push
+      DisplayNameEn: Tie refunds the stake
+      HouseEdge: 0
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: roulette
+    Kind: 7
+    DisplayNameEn: Roulette
+    MinTier: 1
+    Wave: 1
+    IsStreetGame: 0
+    RequiresDealer: 1
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.94736844
+    MaxRtp: 0.972973
+    DefaultRtp: 0.972973
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants:
+    - Id: roulette_european
+      DisplayNameEn: European (single zero)
+      HouseEdge: 0.027027028
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: roulette_american
+      DisplayNameEn: American (double zero)
+      HouseEdge: 0.05263158
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: slot
+    Kind: 5
+    DisplayNameEn: Slot Machine
+    MinTier: 1
+    Wave: 1
+    IsStreetGame: 0
+    RequiresDealer: 0
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.85
+    MaxRtp: 0.97
+    DefaultRtp: 0.9
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants: []
+    SlotSymbols:
+    - SymbolId: cherry
+      Weight: 30
+      PayoutMultiplier: 8
+    - SymbolId: lemon
+      Weight: 29
+      PayoutMultiplier: 12
+    - SymbolId: bell
+      Weight: 19
+      PayoutMultiplier: 20
+    - SymbolId: bar
+      Weight: 17
+      PayoutMultiplier: 50
+    - SymbolId: seven
+      Weight: 4
+      PayoutMultiplier: 120
+    - SymbolId: diamond
+      Weight: 1
+      PayoutMultiplier: 800
+    WheelSlices: []
+  - Id: blackjack
+    Kind: 8
+    DisplayNameEn: Blackjack
+    MinTier: 1
+    Wave: 1
+    IsStreetGame: 0
+    RequiresDealer: 1
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.976
+    MaxRtp: 0.991
+    DefaultRtp: 0.991
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants:
+    - Id: blackjack_3_2
+      DisplayNameEn: Blackjack pays 3:2
+      HouseEdge: 0.009000003
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: blackjack_6_5
+      DisplayNameEn: Blackjack pays 6:5
+      HouseEdge: 0.021700025
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: wheel_of_fortune
+    Kind: 6
+    DisplayNameEn: Wheel of Fortune
+    MinTier: 1
+    Wave: 2
+    IsStreetGame: 0
+    RequiresDealer: 0
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.85
+    MaxRtp: 0.9
+    DefaultRtp: 0.9
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants:
+    - Id: wheel_rtp90
+      DisplayNameEn: Wheel RTP 90%
+      HouseEdge: 0.1
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: wheel_rtp85
+      DisplayNameEn: Wheel RTP 85%
+      HouseEdge: 0.15
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices:
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 0
+      Weight: 1
+      PayoutMultiplier: 0
+      ColorHex: '#3a3a44'
+    - LabelEn: 1
+      Weight: 1
+      PayoutMultiplier: 1
+      ColorHex: '#d8b24a'
+    - LabelEn: 1
+      Weight: 1
+      PayoutMultiplier: 1
+      ColorHex: '#d8b24a'
+    - LabelEn: 1
+      Weight: 1
+      PayoutMultiplier: 1
+      ColorHex: '#d8b24a'
+    - LabelEn: 1
+      Weight: 1
+      PayoutMultiplier: 1
+      ColorHex: '#d8b24a'
+    - LabelEn: 1
+      Weight: 1
+      PayoutMultiplier: 1
+      ColorHex: '#d8b24a'
+    - LabelEn: 1
+      Weight: 1
+      PayoutMultiplier: 1
+      ColorHex: '#d8b24a'
+    - LabelEn: 2
+      Weight: 1
+      PayoutMultiplier: 2
+      ColorHex: '#4a90d9'
+    - LabelEn: 10
+      Weight: 1
+      PayoutMultiplier: 10
+      ColorHex: '#c0392b'
+  - Id: crash
+    Kind: 9
+    DisplayNameEn: Crash (Rocket)
+    MinTier: 2
+    Wave: 2
+    IsStreetGame: 0
+    RequiresDealer: 0
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.92
+    MaxRtp: 0.97
+    DefaultRtp: 0.95
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants: []
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: mines
+    Kind: 10
+    DisplayNameEn: Mines
+    MinTier: 2
+    Wave: 2
+    IsStreetGame: 0
+    RequiresDealer: 0
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.92
+    MaxRtp: 0.97
+    DefaultRtp: 0.95
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants:
+    - Id: mines_5
+      DisplayNameEn: 5 mines
+      HouseEdge: 0.05
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: mines_3
+      DisplayNameEn: 3 mines (low risk)
+      HouseEdge: 0.05
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: mines_10
+      DisplayNameEn: 10 mines (high risk)
+      HouseEdge: 0.05
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: video_poker
+    Kind: 11
+    DisplayNameEn: Video Poker (Jacks or Better)
+    MinTier: 3
+    Wave: 2
+    IsStreetGame: 0
+    RequiresDealer: 0
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.9451
+    MaxRtp: 0.9905
+    DefaultRtp: 0.9451
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants:
+    - Id: vp_6_5
+      DisplayNameEn: 6/5 (Full House 6, Flush 5)
+      HouseEdge: 0.05489999
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: vp_9_6
+      DisplayNameEn: 9/6 (Full House 9, Flush 6)
+      HouseEdge: 0.009500027
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: vp_8_5
+      DisplayNameEn: 8/5 (Full House 8, Flush 5)
+      HouseEdge: 0.032000005
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: street_craps
+    Kind: 2
+    DisplayNameEn: Street Craps
+    MinTier: 0
+    Wave: 2
+    IsStreetGame: 1
+    RequiresDealer: 0
+    CanBeRigged: 0
+    CanPlayerPlay: 1
+    MinRtp: 0.8333333
+    MaxRtp: 0.9166667
+    DefaultRtp: 0.9166667
+    StreetCheatSuccessChance: 0.75
+    StreetCatchChancePerAttempt: 0.02
+    RuleVariants:
+    - Id: seven_house_wins
+      DisplayNameEn: Seven loses to the house
+      HouseEdge: 0.16666667
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: seven_half_refund
+      DisplayNameEn: Seven refunds half
+      HouseEdge: 0.083333336
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: shell_game
+    Kind: 3
+    DisplayNameEn: Shell Game
+    MinTier: 0
+    Wave: 2
+    IsStreetGame: 1
+    RequiresDealer: 0
+    CanBeRigged: 0
+    CanPlayerPlay: 1
+    MinRtp: 1
+    MaxRtp: 1
+    DefaultRtp: 1
+    StreetCheatSuccessChance: 0.6
+    StreetCatchChancePerAttempt: 0.045
+    RuleVariants:
+    - Id: fair
+      DisplayNameEn: Fair (3x)
+      HouseEdge: 0
+      PayoutMultiplierOverride: 3
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: high_card
+    Kind: 4
+    DisplayNameEn: High Card
+    MinTier: 0
+    Wave: 2
+    IsStreetGame: 1
+    RequiresDealer: 0
+    CanBeRigged: 0
+    CanPlayerPlay: 1
+    MinRtp: 0.95
+    MaxRtp: 0.95
+    DefaultRtp: 0.95
+    StreetCheatSuccessChance: 0.8
+    StreetCatchChancePerAttempt: 0.015
+    RuleVariants:
+    - Id: standard
+      DisplayNameEn: Standard
+      HouseEdge: 0.05
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  items:
+  - Id: hilo_table
+    DisplayNameEn: Hi-Lo Table
+    Category: 1
+    GameKind: 1
+    PriceStandard: 400
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 2
+    Capacity: 4
+    Attraction: 2
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 1
+    DurabilityLossPerNight: 4
+    HandleFactor: 1.2
+    HandleCapPerCustomer: 800
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: street_craps_table
+    DisplayNameEn: Street Craps Table
+    Category: 1
+    GameKind: 2
+    PriceStandard: 300
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 2
+    Capacity: 6
+    Attraction: 2
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 1
+    DurabilityLossPerNight: 4
+    HandleFactor: 2.2
+    HandleCapPerCustomer: 1500
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 2
+    Theme: 0
+  - Id: slot_machine
+    DisplayNameEn: Slot Machine
+    Category: 1
+    GameKind: 5
+    PriceStandard: 800
+    NightlyUpkeep: 15
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 1
+    Attraction: 2
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 1
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 7.5
+    HandleCapPerCustomer: 2500
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: wheel_of_fortune
+    DisplayNameEn: Wheel of Fortune
+    Category: 1
+    GameKind: 6
+    PriceStandard: 1000
+    NightlyUpkeep: 5
+    WidthCells: 2
+    HeightCells: 2
+    Capacity: 4
+    Attraction: 3
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 1
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 3.6
+    HandleCapPerCustomer: 2000
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 2
+    Theme: 0
+  - Id: roulette_table
+    DisplayNameEn: Roulette Table
+    Category: 1
+    GameKind: 7
+    PriceStandard: 3000
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 2
+    Capacity: 6
+    Attraction: 6
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 1
+    DurabilityLossPerNight: 4
+    HandleFactor: 9.5
+    HandleCapPerCustomer: 5000
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: blackjack_table
+    DisplayNameEn: Blackjack Table
+    Category: 1
+    GameKind: 8
+    PriceStandard: 1500
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 2
+    Capacity: 5
+    Attraction: 4
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 1
+    DurabilityLossPerNight: 4
+    HandleFactor: 11
+    HandleCapPerCustomer: 6000
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: crash_machine
+    DisplayNameEn: Rocket (Crash Machine)
+    Category: 1
+    GameKind: 9
+    PriceStandard: 1200
+    NightlyUpkeep: 20
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 1
+    Attraction: 4
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 1
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 9.5
+    HandleCapPerCustomer: 4000
+    JackpotAmount: 0
+    MinTier: 2
+    Wave: 2
+    Theme: 0
+  - Id: mines_machine
+    DisplayNameEn: Mines Machine
+    Category: 1
+    GameKind: 10
+    PriceStandard: 1000
+    NightlyUpkeep: 15
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 1
+    Attraction: 3
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 1
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 7.5
+    HandleCapPerCustomer: 4000
+    JackpotAmount: 0
+    MinTier: 2
+    Wave: 2
+    Theme: 0
+  - Id: video_poker_machine
+    DisplayNameEn: Video Poker Machine
+    Category: 1
+    GameKind: 11
+    PriceStandard: 900
+    NightlyUpkeep: 15
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 1
+    Attraction: 2
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 1
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 9
+    HandleCapPerCustomer: 4000
+    JackpotAmount: 0
+    MinTier: 3
+    Wave: 2
+    Theme: 0
+  - Id: bar_counter
+    DisplayNameEn: Bar Counter
+    Category: 2
+    GameKind: 0
+    PriceStandard: 900
+    NightlyUpkeep: 10
+    WidthCells: 2
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 1
+    Comfort: 5
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: air_conditioner
+    DisplayNameEn: Air Conditioner
+    Category: 3
+    GameKind: 0
+    PriceStandard: 700
+    NightlyUpkeep: 25
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 6
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: seat_set
+    DisplayNameEn: Seat Set
+    Category: 3
+    GameKind: 0
+    PriceStandard: 400
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 3
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: chandelier
+    DisplayNameEn: Chandelier
+    Category: 4
+    GameKind: 0
+    PriceStandard: 1200
+    NightlyUpkeep: 10
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 5
+    Comfort: 1
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 4
+  - Id: neon_sign
+    DisplayNameEn: Neon Sign
+    Category: 4
+    GameKind: 0
+    PriceStandard: 600
+    NightlyUpkeep: 10
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 6
+    Comfort: 0
+    Security: 0
+    Concealment: -4
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 2
+  - Id: plant
+    DisplayNameEn: Plant
+    Category: 4
+    GameKind: 0
+    PriceStandard: 150
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 1
+    Comfort: 1
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 1
+  - Id: painting
+    DisplayNameEn: Painting
+    Category: 4
+    GameKind: 0
+    PriceStandard: 300
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 2
+    Comfort: 1
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 3
+  - Id: rug
+    DisplayNameEn: Rug
+    Category: 4
+    GameKind: 0
+    PriceStandard: 500
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 3
+    Comfort: 2
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 4
+  - Id: security_camera
+    DisplayNameEn: Security Camera
+    Category: 5
+    GameKind: 0
+    PriceStandard: 900
+    NightlyUpkeep: 10
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 5
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: steel_safe
+    DisplayNameEn: Steel Safe
+    Category: 5
+    GameKind: 0
+    PriceStandard: 1500
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 3
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: generator
+    DisplayNameEn: Generator
+    Category: 6
+    GameKind: 0
+    PriceStandard: 1200
+    NightlyUpkeep: 15
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: jukebox
+    DisplayNameEn: Jukebox
+    Category: 7
+    GameKind: 0
+    PriceStandard: 800
+    NightlyUpkeep: 10
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 3
+    Comfort: 2
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 2
+  rooms:
+  - Id: main_hall
+    DisplayNameEn: Main Hall
+    Kind: 1
+    InstallCost: 0
+    NightlyRentIncrease: 0
+    GridWidth: 6
+    GridHeight: 4
+    MinTier: 1
+    Wave: 1
+    AttractionBonus: 0
+    ComfortBonus: 0
+    SecurityBonus: 0
+    ConcealmentBonus: 0
+    CapacityBonus: 0
+  - Id: front_paravan
+    DisplayNameEn: Front (Paravan)
+    Kind: 2
+    InstallCost: 500
+    NightlyRentIncrease: 10
+    GridWidth: 4
+    GridHeight: 3
+    MinTier: 1
+    Wave: 1
+    AttractionBonus: 0
+    ComfortBonus: 0
+    SecurityBonus: 0
+    ConcealmentBonus: 5
+    CapacityBonus: 0
+  - Id: toilet_cloakroom
+    DisplayNameEn: Toilet and Cloakroom
+    Kind: 3
+    InstallCost: 600
+    NightlyRentIncrease: 15
+    GridWidth: 3
+    GridHeight: 3
+    MinTier: 1
+    Wave: 1
+    AttractionBonus: 0
+    ComfortBonus: 4
+    SecurityBonus: 0
+    ConcealmentBonus: 0
+    CapacityBonus: 0
+  - Id: bar
+    DisplayNameEn: Bar
+    Kind: 4
+    InstallCost: 1200
+    NightlyRentIncrease: 40
+    GridWidth: 4
+    GridHeight: 4
+    MinTier: 1
+    Wave: 1
+    AttractionBonus: 0
+    ComfortBonus: 0
+    SecurityBonus: 0
+    ConcealmentBonus: 0
+    CapacityBonus: 0
+  - Id: slot_salon
+    DisplayNameEn: Slot Salon
+    Kind: 5
+    InstallCost: 2500
+    NightlyRentIncrease: 80
+    GridWidth: 6
+    GridHeight: 6
+    MinTier: 2
+    Wave: 1
+    AttractionBonus: 3
+    ComfortBonus: 0
+    SecurityBonus: 0
+    ConcealmentBonus: 0
+    CapacityBonus: 0
+  - Id: cash_office
+    DisplayNameEn: Cash Office
+    Kind: 6
+    InstallCost: 2000
+    NightlyRentIncrease: 30
+    GridWidth: 4
+    GridHeight: 4
+    MinTier: 2
+    Wave: 1
+    AttractionBonus: 0
+    ComfortBonus: 0
+    SecurityBonus: 5
+    ConcealmentBonus: 0
+    CapacityBonus: 0
+  - Id: hidden_entrance
+    DisplayNameEn: Hidden Entrance
+    Kind: 7
+    InstallCost: 1800
+    NightlyRentIncrease: 20
+    GridWidth: 3
+    GridHeight: 3
+    MinTier: 2
+    Wave: 1
+    AttractionBonus: 0
+    ComfortBonus: 0
+    SecurityBonus: 0
+    ConcealmentBonus: 8
+    CapacityBonus: 0
+  - Id: vip_room
+    DisplayNameEn: VIP Room
+    Kind: 8
+    InstallCost: 6000
+    NightlyRentIncrease: 200
+    GridWidth: 5
+    GridHeight: 5
+    MinTier: 2
+    Wave: 1
+    AttractionBonus: 0
+    ComfortBonus: 0
+    SecurityBonus: 0
+    ConcealmentBonus: 0
+    CapacityBonus: 0
+  - Id: stage
+    DisplayNameEn: Stage
+    Kind: 9
+    InstallCost: 4000
+    NightlyRentIncrease: 120
+    GridWidth: 6
+    GridHeight: 4
+    MinTier: 3
+    Wave: 1
+    AttractionBonus: 10
+    ComfortBonus: 0
+    SecurityBonus: 0
+    ConcealmentBonus: 0
+    CapacityBonus: 0
+  renovations:
+  - Id: trash_cleanup
+    DisplayNameEn: Trash Cleanup
+    Kind: 0
+    Cost: 30
+    MinTier: 1
+    Wave: 1
+    IsPerTrashPile: 1
+    IsRepeatablePerRoom: 0
+    ComfortBonus: 0
+    AttractionBonus: 0
+    ConcealmentBonus: 0
+    UnlocksFeatureId: 
+  - Id: wall_repair
+    DisplayNameEn: Wall Repair
+    Kind: 1
+    Cost: 300
+    MinTier: 1
+    Wave: 1
+    IsPerTrashPile: 0
+    IsRepeatablePerRoom: 1
+    ComfortBonus: 5
+    AttractionBonus: 0
+    ConcealmentBonus: 0
+    UnlocksFeatureId: 
+  - Id: flooring
+    DisplayNameEn: Flooring
+    Kind: 2
+    Cost: 400
+    MinTier: 1
+    Wave: 1
+    IsPerTrashPile: 0
+    IsRepeatablePerRoom: 1
+    ComfortBonus: 0
+    AttractionBonus: 4
+    ConcealmentBonus: 0
+    UnlocksFeatureId: 
+  - Id: electrical
+    DisplayNameEn: Electrical
+    Kind: 3
+    Cost: 600
+    MinTier: 1
+    Wave: 1
+    IsPerTrashPile: 0
+    IsRepeatablePerRoom: 0
+    ComfortBonus: 0
+    AttractionBonus: 0
+    ConcealmentBonus: 0
+    UnlocksFeatureId: 
+  - Id: plumbing
+    DisplayNameEn: Plumbing
+    Kind: 4
+    Cost: 500
+    MinTier: 1
+    Wave: 1
+    IsPerTrashPile: 0
+    IsRepeatablePerRoom: 0
+    ComfortBonus: 0
+    AttractionBonus: 0
+    ConcealmentBonus: 0
+    UnlocksFeatureId: 
+  - Id: paint_and_signage
+    DisplayNameEn: Paint and Signage
+    Kind: 5
+    Cost: 200
+    MinTier: 1
+    Wave: 1
+    IsPerTrashPile: 0
+    IsRepeatablePerRoom: 1
+    ComfortBonus: 0
+    AttractionBonus: 3
+    ConcealmentBonus: 0
+    UnlocksFeatureId: 
+  venues:
+  - Id: venue_tier1_harbor
+    DisplayNameEn: Back Room
+    ParavanNameEn: Coffeehouse
+    Tier: 1
+    Neighborhood: 0
+    PurchasePrice: 1500
+    BaseRentPerNight: 20
+    MaxRooms: 3
+    InitialRoomKinds: 01000000i
+    AllowedRoomDefinitionIds:
+    - main_hall
+    - front_paravan
+    - toilet_cloakroom
+    - bar
+    InitialTrashPileCount: 4
+    Wave: 1
+  - Id: venue_tier2_market
+    DisplayNameEn: Old Depot
+    ParavanNameEn: Night Club
+    Tier: 2
+    Neighborhood: 1
+    PurchasePrice: 6000
+    BaseRentPerNight: 90
+    MaxRooms: 6
+    InitialRoomKinds: 0100000004000000i
+    AllowedRoomDefinitionIds:
+    - main_hall
+    - front_paravan
+    - toilet_cloakroom
+    - bar
+    - slot_salon
+    - cash_office
+    - hidden_entrance
+    - vip_room
+    InitialTrashPileCount: 2
+    Wave: 1
+  - Id: venue_tier3_seaside
+    DisplayNameEn: Hotel Basement
+    ParavanNameEn: Hotel
+    Tier: 3
+    Neighborhood: 2
+    PurchasePrice: 15000
+    BaseRentPerNight: 220
+    MaxRooms: 9
+    InitialRoomKinds: 01000000i
+    AllowedRoomDefinitionIds:
+    - main_hall
+    - front_paravan
+    - toilet_cloakroom
+    - bar
+    - slot_salon
+    - cash_office
+    - hidden_entrance
+    - vip_room
+    - stage
+    InitialTrashPileCount: 0
+    Wave: 1
+  archetypes:
+  - Id: local
+    Kind: 0
+    DisplayNameEn: Local Regular
+    BudgetMin: 50
+    BudgetMax: 150
+    RiskAppetite: 1
+    HouseEdgeTolerance: 0.08
+    SatisfactionSensitivity: 3.5
+    Weight: 35
+    MinTier: 1
+    SpecialBehaviorCode: 
+  - Id: tourist
+    Kind: 1
+    DisplayNameEn: First-Timer / Tourist
+    BudgetMin: 100
+    BudgetMax: 300
+    RiskAppetite: 1.5
+    HouseEdgeTolerance: 0.06
+    SatisfactionSensitivity: 5
+    Weight: 25
+    MinTier: 1
+    SpecialBehaviorCode: 
+  - Id: gambler
+    Kind: 2
+    DisplayNameEn: Gambler
+    BudgetMin: 100
+    BudgetMax: 400
+    RiskAppetite: 2
+    HouseEdgeTolerance: 0.12
+    SatisfactionSensitivity: 2.5
+    Weight: 40
+    MinTier: 1
+    SpecialBehaviorCode: 
+  - Id: cheater
+    Kind: 3
+    DisplayNameEn: Cheat
+    BudgetMin: 200
+    BudgetMax: 400
+    RiskAppetite: 1
+    HouseEdgeTolerance: 0.08
+    SatisfactionSensitivity: 3
+    Weight: 15
+    MinTier: 2
+    SpecialBehaviorCode: 
+  - Id: plainclothes
+    Kind: 4
+    DisplayNameEn: Undercover Cop
+    BudgetMin: 100
+    BudgetMax: 200
+    RiskAppetite: 0.5
+    HouseEdgeTolerance: 0.06
+    SatisfactionSensitivity: 4
+    Weight: 5
+    MinTier: 2
+    SpecialBehaviorCode: 
+  - Id: whale
+    Kind: 5
+    DisplayNameEn: Whale
+    BudgetMin: 2000
+    BudgetMax: 6000
+    RiskAppetite: 1.5
+    HouseEdgeTolerance: 0.05
+    SatisfactionSensitivity: 6
+    Weight: 8
+    MinTier: 2
+    SpecialBehaviorCode: vip_room_only
+  staffRoles:
+  - Id: dealer
+    Kind: 0
+    DisplayNameEn: Dealer
+    WageMin: 30
+    WageMax: 80
+    HasRequiredRoom: 0
+    RequiredRoomKind: 0
+    MinTier: 1
+    Wave: 1
+    IsAvailableAtStart: 1
+  - Id: security
+    Kind: 1
+    DisplayNameEn: Security
+    WageMin: 40
+    WageMax: 90
+    HasRequiredRoom: 0
+    RequiredRoomKind: 0
+    MinTier: 1
+    Wave: 1
+    IsAvailableAtStart: 1
+  - Id: waiter
+    Kind: 2
+    DisplayNameEn: Waiter
+    WageMin: 20
+    WageMax: 45
+    HasRequiredRoom: 0
+    RequiredRoomKind: 0
+    MinTier: 1
+    Wave: 1
+    IsAvailableAtStart: 1
+  - Id: bartender
+    Kind: 3
+    DisplayNameEn: Bartender
+    WageMin: 25
+    WageMax: 60
+    HasRequiredRoom: 1
+    RequiredRoomKind: 4
+    MinTier: 1
+    Wave: 1
+    IsAvailableAtStart: 1
+  - Id: technician
+    Kind: 4
+    DisplayNameEn: Technician
+    WageMin: 35
+    WageMax: 70
+    HasRequiredRoom: 0
+    RequiredRoomKind: 0
+    MinTier: 1
+    Wave: 1
+    IsAvailableAtStart: 1
+  - Id: cleaner
+    Kind: 5
+    DisplayNameEn: Cleaner
+    WageMin: 15
+    WageMax: 30
+    HasRequiredRoom: 0
+    RequiredRoomKind: 0
+    MinTier: 1
+    Wave: 1
+    IsAvailableAtStart: 1
+  - Id: doorman
+    Kind: 6
+    DisplayNameEn: Doorman
+    WageMin: 30
+    WageMax: 60
+    HasRequiredRoom: 0
+    RequiredRoomKind: 0
+    MinTier: 2
+    Wave: 2
+    IsAvailableAtStart: 0
+  - Id: accountant
+    Kind: 7
+    DisplayNameEn: Accountant
+    WageMin: 60
+    WageMax: 120
+    HasRequiredRoom: 1
+    RequiredRoomKind: 6
+    MinTier: 2
+    Wave: 2
+    IsAvailableAtStart: 0
+  - Id: manager
+    Kind: 8
+    DisplayNameEn: Manager
+    WageMin: 100
+    WageMax: 200
+    HasRequiredRoom: 0
+    RequiredRoomKind: 0
+    MinTier: 3
+    Wave: 2
+    IsAvailableAtStart: 0
+  - Id: artist
+    Kind: 9
+    DisplayNameEn: Artist
+    WageMin: 150
+    WageMax: 400
+    HasRequiredRoom: 1
+    RequiredRoomKind: 9
+    MinTier: 3
+    Wave: 2
+    IsAvailableAtStart: 0
+  themes:
+  - Id: theme_coffeehouse
+    Kind: 1
+    DisplayNameEn: Coffeehouse
+    RequiredDecorCount: 5
+    AttractionBonus: 5
+    BonusArchetype: 0
+    MinTier: 1
+    Wave: 2
+  - Id: theme_neon_club
+    Kind: 2
+    DisplayNameEn: Neon Club
+    RequiredDecorCount: 5
+    AttractionBonus: 6
+    BonusArchetype: 2
+    MinTier: 2
+    Wave: 2
+  - Id: theme_retro_las_vegas
+    Kind: 3
+    DisplayNameEn: Retro Las Vegas
+    RequiredDecorCount: 5
+    AttractionBonus: 5
+    BonusArchetype: 1
+    MinTier: 2
+    Wave: 2
+  - Id: theme_palace_luxury
+    Kind: 4
+    DisplayNameEn: Palace Luxury
+    RequiredDecorCount: 5
+    AttractionBonus: 5
+    BonusArchetype: 5
+    MinTier: 3
+    Wave: 2
+  perks:
+  - Id: perk_bargain_hunter
+    DisplayNameEn: Bargain Hunter
+    DescriptionEn: Items cost 10% less.
+    Code: bargain_hunter
+    Wave: 3
+  - Id: perk_handyman
+    DisplayNameEn: Handyman
+    DescriptionEn: Breakdown chance reduced by 30%.
+    Code: handyman
+    Wave: 3
+  - Id: perk_police_friend
+    DisplayNameEn: Police Friend
+    DescriptionEn: Bribes are 25% more effective.
+    Code: police_friend
+    Wave: 3
+  - Id: perk_daredevil
+    DisplayNameEn: Daredevil
+    DescriptionEn: Bet limit doubled in mini games.
+    Code: daredevil
+    Wave: 3
+  - Id: perk_sweet_talker
+    DisplayNameEn: Sweet Talker
+    DescriptionEn: Extra option in angry customer events.
+    Code: sweet_talker
+    Wave: 3
+  - Id: perk_accountant_mind
+    DisplayNameEn: Accountant Mind
+    DescriptionEn: Next night forecast shown in the night report.
+    Code: accountant_mind
+    Wave: 3
+  outfits:
+  - Id: hair_m_01
+    DisplayNameEn: Short Crop
+    Slot: 0
+    Gender: 0
+    Price: 0
+    PrestigeValue: 0
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: hair_m_02
+    DisplayNameEn: Slick Back
+    Slot: 0
+    Gender: 0
+    Price: 0
+    PrestigeValue: 0
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: hair_m_03
+    DisplayNameEn: Buzz Cut
+    Slot: 0
+    Gender: 0
+    Price: 0
+    PrestigeValue: 0
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: hair_m_04
+    DisplayNameEn: Long Wave
+    Slot: 0
+    Gender: 0
+    Price: 0
+    PrestigeValue: 0
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: hair_f_01
+    DisplayNameEn: Bob
+    Slot: 0
+    Gender: 1
+    Price: 0
+    PrestigeValue: 0
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: hair_f_02
+    DisplayNameEn: Long Straight
+    Slot: 0
+    Gender: 1
+    Price: 0
+    PrestigeValue: 0
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: hair_f_03
+    DisplayNameEn: Ponytail
+    Slot: 0
+    Gender: 1
+    Price: 0
+    PrestigeValue: 0
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: hair_f_04
+    DisplayNameEn: Curly
+    Slot: 0
+    Gender: 1
+    Price: 0
+    PrestigeValue: 0
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: starter_outfit_m_01
+    DisplayNameEn: Street Tee and Jeans
+    Slot: 3
+    Gender: 0
+    Price: 0
+    PrestigeValue: 10
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: starter_outfit_m_02
+    DisplayNameEn: Work Jacket and Trousers
+    Slot: 3
+    Gender: 0
+    Price: 0
+    PrestigeValue: 10
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: starter_outfit_f_01
+    DisplayNameEn: Street Tee and Jeans
+    Slot: 3
+    Gender: 1
+    Price: 0
+    PrestigeValue: 10
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: starter_outfit_f_02
+    DisplayNameEn: Work Jacket and Trousers
+    Slot: 3
+    Gender: 1
+    Price: 0
+    PrestigeValue: 10
+    RequiredTitleId: 
+    Wave: 1
+    IsStarter: 1
+  - Id: shop_suit_01
+    DisplayNameEn: Classic Charcoal Suit
+    Slot: 3
+    Gender: 2
+    Price: 600
+    PrestigeValue: 80
+    RequiredTitleId: 
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_suit_02
+    DisplayNameEn: Cream Dinner Jacket
+    Slot: 3
+    Gender: 2
+    Price: 900
+    PrestigeValue: 120
+    RequiredTitleId: title_club_boss
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_leather_jacket_01
+    DisplayNameEn: Black Biker Jacket
+    Slot: 3
+    Gender: 2
+    Price: 500
+    PrestigeValue: 60
+    RequiredTitleId: 
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_leather_jacket_02
+    DisplayNameEn: Brown Bomber Jacket
+    Slot: 3
+    Gender: 2
+    Price: 650
+    PrestigeValue: 85
+    RequiredTitleId: title_back_room_owner
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_hat_01
+    DisplayNameEn: Fedora
+    Slot: 5
+    Gender: 2
+    Price: 300
+    PrestigeValue: 35
+    RequiredTitleId: title_back_room_owner
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_hat_02
+    DisplayNameEn: Flat Cap
+    Slot: 5
+    Gender: 2
+    Price: 180
+    PrestigeValue: 20
+    RequiredTitleId: 
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_glasses_01
+    DisplayNameEn: Sunglasses
+    Slot: 6
+    Gender: 2
+    Price: 250
+    PrestigeValue: 30
+    RequiredTitleId: 
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_glasses_02
+    DisplayNameEn: Round Spectacles
+    Slot: 6
+    Gender: 2
+    Price: 220
+    PrestigeValue: 28
+    RequiredTitleId: 
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_ring_01
+    DisplayNameEn: Gold Signet Ring
+    Slot: 7
+    Gender: 2
+    Price: 450
+    PrestigeValue: 55
+    RequiredTitleId: title_club_boss
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_ring_02
+    DisplayNameEn: Gemstone Silver Ring
+    Slot: 7
+    Gender: 2
+    Price: 380
+    PrestigeValue: 45
+    RequiredTitleId: 
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_watch_01
+    DisplayNameEn: Gold Watch
+    Slot: 7
+    Gender: 2
+    Price: 800
+    PrestigeValue: 100
+    RequiredTitleId: title_club_boss
+    Wave: 2
+    IsStarter: 0
+  - Id: shop_watch_02
+    DisplayNameEn: Sport Watch
+    Slot: 7
+    Gender: 2
+    Price: 420
+    PrestigeValue: 50
+    RequiredTitleId: 
+    Wave: 2
+    IsStarter: 0
+  eventCards:
+  - Id: decision_bouncer_roughed_up_customer
+    TitleEn: Your Bouncer Went Too Far
+    BodyEn: Your bouncer marched a shouting loser straight out into the alley, and the man's coat tore half off his back before the whole queue. Nobody was seriously hurt, but half the street saw it happen. The man's friends are demanding an apology at the bar.
+    SpeakerNameEn: 
+    PortraitId: bouncer_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 12
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Apologise and pay compensation
+      Effects:
+      - Resource: 0
+        Amount: -150
+        CashPercent: 0
+      - Resource: 1
+        Amount: 2
+        CashPercent: 0
+      - Resource: 4
+        Amount: 6
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You shake the man's hand and pay for the coat. It stings your pride, and it works.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Stand behind your bouncer
+      Effects:
+      - Resource: 1
+        Amount: -6
+        CashPercent: 0
+      - Resource: 2
+        Amount: 3
+        CashPercent: 0
+      - Resource: 4
+        Amount: -10
+        CashPercent: 0
+      SetFlagKey: bouncer_backed_in_public
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You tell the queue the man had it coming. Your bouncer stands taller tonight - and the room sits a little further from him.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Fire the bouncer
+      Effects:
+      - Resource: 1
+        Amount: 1
+        CashPercent: 0
+      - Resource: 4
+        Amount: 4
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You fire him before the night is out. Word travels fast that hands are not laid on guests here.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_bribable_commissioner
+    TitleEn: Commissioner Haydar and His Offer
+    BodyEn: Commissioner Haydar slides into your office booth with the ease of a man who owns half the street, and lays out his arrangement like a menu. A monthly envelope, he explains, keeps his patrols philosophical. The neon outside flickers against his hat.
+    SpeakerNameEn: Commissioner Haydar
+    PortraitId: commissioner_haydar
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 10
+    CooldownNights: 14
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Agree to a monthly arrangement
+      Effects:
+      - Resource: 0
+        Amount: -300
+        CashPercent: 0
+      - Resource: 2
+        Amount: -15
+        CashPercent: 0
+      - Resource: 5
+        Amount: 12
+        CashPercent: 0
+      SetFlagKey: monthly_bribe_active
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You shake on it. From tonight, the patrols along your street develop a sudden interest in the other end of the harbour.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Pay once, keep it casual
+      Effects:
+      - Resource: 0
+        Amount: -150
+        CashPercent: 0
+      - Resource: 2
+        Amount: -8
+        CashPercent: 0
+      - Resource: 5
+        Amount: 6
+        CashPercent: 0
+      SetFlagKey: one_off_bribe_paid
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: One envelope tonight buys you a quiet month and a commissioner who suddenly remembers your coffee order.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Refuse him flat
+      Effects:
+      - Resource: 2
+        Amount: 10
+        CashPercent: 0
+      - Resource: 4
+        Amount: 5
+        CashPercent: 0
+      - Resource: 5
+        Amount: -8
+        CashPercent: 0
+      SetFlagKey: bribe_refused
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You refuse and watch his smile leave before his body does. Walking home tonight will feel longer than usual.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_casino_auction
+    TitleEn: 'Auction: Furnishings From a Closed Casino'
+    BodyEn: 'The old harbour casino has finally been shuttered, and its contents go under the hammer on Thursday: chandeliers, velvet ropes, a roulette wheel with a pedigree. Collectors from three cities are sharpening their pencils. Your own rooms could use the shine.'
+    SpeakerNameEn: 
+    PortraitId: auctioneer_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 7
+    CooldownNights: 30
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Bid on the luxury pieces
+      Effects:
+      - Resource: 0
+        Amount: -1000
+        CashPercent: 0
+      - Resource: 1
+        Amount: 3
+        CashPercent: 0
+      - Resource: 7
+        Amount: 4
+        CashPercent: 0
+      SetFlagKey: auction_luxury_won
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: Your paddle wins the chandelier fight. When it hangs in your hall, even the walls stand up straighter.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Pass and let others fight
+      Effects: []
+      SetFlagKey: auction_passed
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You watch strangers outbid each other for velvet and brass, drink your coffee, and keep your opinions - and your money - to yourself.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_celebrity_visit
+    TitleEn: Somebody Famous Just Walked In
+    BodyEn: A well-known face from the picture palaces has just slipped into your place trying not to be recognised. Half the room has recognised him. One photograph in tomorrow's paper could put your neon on every front page in the harbour district.
+    SpeakerNameEn: 
+    PortraitId: celebrity_customer
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 7
+    CooldownNights: 20
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Host him like a VIP
+      Effects:
+      - Resource: 0
+        Amount: -300
+        CashPercent: 0
+      - Resource: 1
+        Amount: 8
+        CashPercent: 0
+      - Resource: 3
+        Amount: 6
+        CashPercent: 0
+      - Resource: 7
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: celebrity_hosted_as_vip
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: Champagne, the best table and your own hand on the tray. He stays late, and so does the good story.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Leak his photo to the newspaper
+      Effects:
+      - Resource: 1
+        Amount: 5
+        CashPercent: 0
+      - Resource: 2
+        Amount: 8
+        CashPercent: 0
+      - Resource: 4
+        Amount: -6
+        CashPercent: 0
+      SetFlagKey: celebrity_photo_leaked
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: His photo runs above the fold in the morning paper. Your till rings - and so does a very angry telephone.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Act normal
+      Effects:
+      - Resource: 0
+        Amount: 50
+        CashPercent: 0
+      - Resource: 1
+        Amount: 1
+        CashPercent: 0
+      SetFlagKey: celebrity_treated_normally
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You nod, pour his drink and let him be a customer like anyone else. He notices, and comes back with friends next week.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_cheap_furniture_seller
+    TitleEn: A Cheap Furniture Seller Knocks
+    BodyEn: A cheerful wholesaler unrolls a catalogue of warehouse-second chairs, wobbly tables and lamps that have forgiven a lot in their lives. Half price, he says, if you buy today and ask no questions about the smell. Your premises could use the seats.
+    SpeakerNameEn: 
+    PortraitId: furniture_seller
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 16
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Buy the cheap stock at half price
+      Effects:
+      - Resource: 0
+        Amount: -300
+        CashPercent: 0
+      - Resource: 3
+        Amount: -3
+        CashPercent: 0
+      SetFlagKey: cheap_furniture_bought
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You fill the room for half the money. The chairs look fine at night - which is when cheap furniture earns its keep.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Send him away
+      Effects:
+      - Resource: 1
+        Amount: 1
+        CashPercent: 0
+      SetFlagKey: cheap_furniture_refused
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You send him back to his warehouse with your pride intact and your chairs as creaky as ever.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_cheater_caught
+    TitleEn: Cheat Caught at the Table
+    BodyEn: Your security just caught a guest palming chips off your table, hand steady as a rock. A small crowd has gathered, waiting to see what kind of house you run. The man is already apologising to the floorboards.
+    SpeakerNameEn: 
+    PortraitId: caught_cheater
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 12
+    CooldownNights: 8
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Take the money back and throw him out
+      Effects:
+      - Resource: 0
+        Amount: 250
+        CashPercent: 0
+      - Resource: 1
+        Amount: 1
+        CashPercent: 0
+      - Resource: 4
+        Amount: 5
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You recover the money and march him to the door yourself. The floor applauds quietly into their drinks.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Hand him to the police
+      Effects:
+      - Resource: 1
+        Amount: 2
+        CashPercent: 0
+      - Resource: 2
+        Amount: 5
+        CashPercent: 0
+      - Resource: 4
+        Amount: 8
+        CashPercent: 0
+      SetFlagKey: cheater_turned_in_police
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You hand him over with the evidence bagged. It costs you police attention at the door, and buys you a cleaner name.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Make him your own man
+      Effects:
+      - Resource: 2
+        Amount: 6
+        CashPercent: 0
+      - Resource: 4
+        Amount: -10
+        CashPercent: 0
+      SetFlagKey: cheater_recruited
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You take him into the back office and offer him a job instead of a cell. His hands, you decide, are worth money in the right direction.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: cheater_caught_pending_decision
+    RequiredFlagValue: 1
+    HasRequiredFlag: 1
+  - Id: decision_customer_wants_to_play_on_iou
+    TitleEn: A Customer Wants to Play on an IOU
+    BodyEn: A regular you have known for months shows you an empty wallet and a confident grin. His salary lands tomorrow, he swears - lend him tonight's stake on a signed note and he will settle you first thing. The harbour is full of men who swore exactly that.
+    SpeakerNameEn: 
+    PortraitId: customer_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 9
+    CooldownNights: 10
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Accept the IOU
+      Effects:
+      - Resource: 4
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: iou_outstanding
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You sign the note, slide the chips across and tell him the harbour clock starts ticking tomorrow morning.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Refuse, politely
+      Effects:
+      - Resource: 1
+        Amount: -1
+        CashPercent: 0
+      - Resource: 3
+        Amount: -2
+        CashPercent: 0
+      - Resource: 4
+        Amount: -4
+        CashPercent: 0
+      SetFlagKey: iou_refused
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You buy him a tea instead and decline the note. He drinks it without meeting your eye.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_dealer_colluding_with_customer
+    TitleEn: Your Dealer and a Customer Are in It Together
+    BodyEn: A customer keeps winning at the same table, always a breath ahead of the wheel, and your dealer keeps glancing at him before the spin. Two nights of watching from the office doorway was enough to put it together. They are running the table between them.
+    SpeakerNameEn: 
+    PortraitId: dealer_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 14
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Fire the dealer and ban the customer
+      Effects:
+      - Resource: 1
+        Amount: -3
+        CashPercent: 0
+      - Resource: 2
+        Amount: -3
+        CashPercent: 0
+      - Resource: 4
+        Amount: 6
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You throw them both out for good. The room exhales - and remembers the scene.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Make them your own people
+      Effects:
+      - Resource: 0
+        Amount: 150
+        CashPercent: 0
+      - Resource: 2
+        Amount: 5
+        CashPercent: 0
+      - Resource: 4
+        Amount: -12
+        CashPercent: 0
+      SetFlagKey: dealer_customer_collusion_recruited
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: Instead of firing them, you put them on your side of the table. The money gets steadier. So does the worry.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_dealer_stealing_from_till
+    TitleEn: The Dealer Is Skimming the Till
+    BodyEn: One of your dealers pockets a crumpled bill during a busy hand and slides it into his jacket. The regulars at the table saw enough to fall suddenly quiet. How you deal with him will tell the whole floor what kind of boss you are.
+    SpeakerNameEn: 
+    PortraitId: dealer_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 12
+    CooldownNights: 12
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Fire him on the spot
+      Effects:
+      - Resource: 1
+        Amount: -1
+        CashPercent: 0
+      - Resource: 4
+        Amount: 4
+        CashPercent: 0
+      SetFlagKey: dealer_fired_for_theft
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 'You fire him in front of the floor. The message lands: the till is not a tip jar.'
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Raise his pay and demand loyalty
+      Effects:
+      - Resource: 4
+        Amount: -4
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You quietly raise his wage. He nods like a man who has just signed a blood oath - the regulars look less sure.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Look the other way
+      Effects:
+      - Resource: 4
+        Amount: -10
+        CashPercent: 0
+      SetFlagKey: dealer_theft_tolerated
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You say nothing and return to the office. By morning, everyone who matters knows exactly what that silence costs.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_gang_demands_tribute
+    TitleEn: The Local Gang Wants Its Tribute
+    BodyEn: Two calm men in good coats take the corner booth and order tea they do not drink. The street, they explain, runs on respect, and respect in this harbour has a monthly price. Your waiters are suddenly very busy anywhere but there.
+    SpeakerNameEn: 
+    PortraitId: gang_enforcer
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 10
+    CooldownNights: 14
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Pay the tribute
+      Effects:
+      - Resource: 0
+        Amount: -200
+        CashPercent: 0
+      - Resource: 4
+        Amount: -3
+        CashPercent: 0
+      SetFlagKey: gang_tribute_paid
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You pay without haggling. The tea gets drunk, smiles are exchanged, and your staff exhale for the first time tonight.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Talk them down
+      Effects:
+      - Resource: 0
+        Amount: -100
+        CashPercent: 0
+      - Resource: 4
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: gang_tribute_negotiated
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: Tea, flattery and a story about harbour rents cuts the price in half. They leave respecting you - and still expecting a visit.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Resist them at the door
+      Effects:
+      - Resource: 1
+        Amount: -2
+        CashPercent: 0
+      - Resource: 2
+        Amount: 6
+        CashPercent: 0
+      - Resource: 3
+        Amount: -5
+        CashPercent: 0
+      - Resource: 4
+        Amount: -4
+        CashPercent: 0
+      SetFlagKey: gang_resisted_with_force
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 1
+      RequiredStaffRoleId: bouncer
+      RequiredRoomId: 
+      OutcomeTextEn: Your bouncer fills the doorway and does not move. The coats study him, shrug, and go to keep their respect elsewhere tonight.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_hasan_amca_again
+    TitleEn: Hasan Amca Is Back Again
+    BodyEn: Hasan Amca arrives with his usual polite nod and his small, careful stake folded in a handkerchief. Your staff know his tea order and his chair. You know what this money was meant for, and so, quietly, does he. Tonight, like every night, the door is yours to open or close.
+    SpeakerNameEn: Hasan Amca
+    PortraitId: hasan_amca
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 12
+    CooldownNights: 4
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Let him play
+      Effects:
+      - Resource: 0
+        Amount: 80
+        CashPercent: 0
+      - Resource: 4
+        Amount: -8
+        CashPercent: 0
+      SetFlagKey: hasan_amca_played_tonight
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You nod him to his usual chair. The machine takes his small stake with its usual indifference.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Turn him away, gently
+      Effects:
+      - Resource: 1
+        Amount: 2
+        CashPercent: 0
+      - Resource: 3
+        Amount: 3
+        CashPercent: 0
+      - Resource: 4
+        Amount: 10
+        CashPercent: 0
+      SetFlagKey: hasan_amca_turned_away_gently
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You walk him to the door yourself, kindly and without a scene, and wish him a good night. He thanks you like a gentleman.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Offer him a job
+      Effects:
+      - Resource: 1
+        Amount: 3
+        CashPercent: 0
+      - Resource: 4
+        Amount: 12
+        CashPercent: 0
+      SetFlagKey: hasan_amca_hired
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You offer him honest work in the coat room instead of a chair at the machines. He stands a little straighter accepting it.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_holiday_night
+    TitleEn: Holiday Night
+    BodyEn: It is the big holiday night every harbour family plans around, and your rooms are going to be twice as full as any normal evening. Your staff are asking, reasonably, what the extra hours are worth. The crowd outside is already three deep and getting louder.
+    SpeakerNameEn: 
+    PortraitId: staff_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 30
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Pay the holiday bonus
+      Effects:
+      - Resource: 0
+        Amount: -250
+        CashPercent: 0
+      - Resource: 1
+        Amount: 3
+        CashPercent: 0
+      - Resource: 3
+        Amount: 6
+        CashPercent: 0
+      SetFlagKey: holiday_double_customers
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You pay the bonus before the doors open. The staff work the double crowd like it is a favour to you, and the till proves them right.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Skip the bonus this year
+      Effects:
+      - Resource: 1
+        Amount: -2
+        CashPercent: 0
+      - Resource: 3
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: holiday_double_customers
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You keep the money and work the crew harder on the hardest night. The crowd never notices. Your staff notice everything.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: holiday_night
+    RequiredFlagValue: 1
+    HasRequiredFlag: 1
+  - Id: decision_jackpot_cannot_pay
+    TitleEn: The Jackpot Is Big and the Safe Is Short
+    BodyEn: The machine is screaming lights and the winner is standing on a chair waving his ticket at the whole room. You open the safe and count - wages, rent and a leaky roof have left you short. Five hundred people are watching to see if this house pays.
+    SpeakerNameEn: 
+    PortraitId: jackpot_winner
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 10
+    CooldownNights: 10
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Borrow and pay him in full
+      Effects:
+      - Resource: 0
+        Amount: -600
+        CashPercent: 0
+      - Resource: 1
+        Amount: 5
+        CashPercent: 0
+      - Resource: 3
+        Amount: 5
+        CashPercent: 0
+      - Resource: 4
+        Amount: 8
+        CashPercent: 0
+      - Resource: 6
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: jackpot_paid_with_debt
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You borrow against the house and pay every cent with a smile. The room erupts - and your ledger quietly groans.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Claim the machine was faulty
+      Effects:
+      - Resource: 1
+        Amount: -10
+        CashPercent: 0
+      - Resource: 2
+        Amount: 3
+        CashPercent: 0
+      - Resource: 3
+        Amount: -10
+        CashPercent: 0
+      - Resource: 4
+        Amount: -15
+        CashPercent: 0
+      SetFlagKey: jackpot_refused_fraud_claim
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You tell him the machine malfunctioned and the ticket means nothing. He leaves to a silent room that will remember this for years.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Pay him in installments
+      Effects:
+      - Resource: 0
+        Amount: -400
+        CashPercent: 0
+      - Resource: 1
+        Amount: -2
+        CashPercent: 0
+      - Resource: 3
+        Amount: -2
+        CashPercent: 0
+      - Resource: 4
+        Amount: -3
+        CashPercent: 0
+      SetFlagKey: jackpot_installments_agreed
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You pay part tonight and sign for the rest. He leaves with most of his prize still on your books - and his patience.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_journalist_questions
+    TitleEn: A Journalist Is Asking Questions
+    BodyEn: A reporter with a notebook and harbour-weather patience introduces herself at the bar and asks how a little back-room club earns so much, so quietly. Her pen is ready. So is the phone at the newspaper, whichever ending you give her.
+    SpeakerNameEn: 
+    PortraitId: journalist_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 18
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Give the interview
+      Effects:
+      - Resource: 1
+        Amount: 5
+        CashPercent: 0
+      - Resource: 2
+        Amount: 8
+        CashPercent: 0
+      - Resource: 4
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: journalist_interview_given
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You give her the tour, the quote and the smile. Tomorrow's paper loves your neon - and so, unfortunately, does every patrolman in the district.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Pay her to be quiet
+      Effects:
+      - Resource: 0
+        Amount: -150
+        CashPercent: 0
+      - Resource: 1
+        Amount: -2
+        CashPercent: 0
+      - Resource: 4
+        Amount: -6
+        CashPercent: 0
+      SetFlagKey: journalist_paid_to_be_quiet
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: An envelope, a firm handshake and a sudden loss of curiosity. The story dies in a drawer, and something in you does too.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Show her the door
+      Effects:
+      - Resource: 2
+        Amount: -2
+        CashPercent: 0
+      - Resource: 4
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: journalist_turned_away
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You walk her to the door with old-fashioned politeness and no quotes at all. She writes a short piece about a very dull club.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_kara_necmis_lesson
+    TitleEn: Kara Necmi's Lesson
+    BodyEn: Kara Necmi, the old harbour card sharp who has forgotten more about street games than most people ever learn, waves you over to a corner table. For a modest fee he will teach you what he wishes somebody had taught him at your age. His eyes miss nothing, including your doubts.
+    SpeakerNameEn: Kara Necmi
+    PortraitId: kara_necmi
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 0
+    MaxTier: 0
+    Weight: 8
+    CooldownNights: 30
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Pay for the lesson
+      Effects:
+      - Resource: 0
+        Amount: -50
+        CashPercent: 0
+      SetFlagKey: kara_necmis_lesson_paid
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You pay, he talks, and the harbour starts making a different kind of sense. Necmi closes his deck like a book he respects.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Decline politely
+      Effects:
+      - Resource: 4
+        Amount: 1
+        CashPercent: 0
+      SetFlagKey: kara_necmis_lesson_declined
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You thank him and pass. He shrugs like a man who has been refused by better students, and deals himself back into the game.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_landlord_wants_rent_hike
+    TitleEn: Your Landlord Wants More Rent
+    BodyEn: Your landlord arrives with tea, compliments about what you have done with the place, and a rent increase folded inside a smile. The harbour is booming, he says, and so, clearly, are you. He waits for your answer like a man counting his own money.
+    SpeakerNameEn: 
+    PortraitId: landlord_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 9
+    CooldownNights: 20
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Accept the increase
+      Effects: []
+      SetFlagKey: rent_hike_accepted
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You sign the new rent without a fight. He leaves delighted - and already planning the next conversation.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Negotiate hard
+      Effects:
+      - Resource: 1
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: rent_negotiated
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You talk him down over two teas and one long story about harbour rents. He settles for less and calls it friendship.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Offer to buy the building
+      Effects:
+      - Resource: 0
+        Amount: -15000
+        CashPercent: 0
+      - Resource: 3
+        Amount: 5
+        CashPercent: 0
+      - Resource: 6
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: building_purchase_offered
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You put a purchase offer on the table and watch his tea go cold. If he accepts, nobody hikes your rent ever again.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_loan_shark_collectors_at_door
+    TitleEn: Riza's Men Are at the Door
+    BodyEn: Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Tefeci Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.
+    SpeakerNameEn: Tefeci Riza
+    PortraitId: tefeci_riza
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 12
+    CooldownNights: 10
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Pay what you owe
+      Effects:
+      - Resource: 0
+        Amount: -600
+        CashPercent: 0
+      - Resource: 6
+        Amount: 5
+        CashPercent: 0
+      SetFlagKey: overdue_debt_paid
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You count the overdue installment onto the table in front of them. They nod like bankers and leave you the night.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Ask for more time
+      Effects:
+      - Resource: 4
+        Amount: -5
+        CashPercent: 0
+      SetFlagKey: debt_extension_granted
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You ask, humbly, for time. Riza's men agree - at loan-shark interest, which is Riza's way of saying the clock got louder.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Face them down with your bouncer
+      Effects:
+      - Resource: 1
+        Amount: -4
+        CashPercent: 0
+      - Resource: 2
+        Amount: 10
+        CashPercent: 0
+      - Resource: 3
+        Amount: -6
+        CashPercent: 0
+      - Resource: 4
+        Amount: -6
+        CashPercent: 0
+      SetFlagKey: loan_shark_collectors_confronted
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 1
+      RequiredStaffRoleId: bouncer
+      RequiredRoomId: 
+      OutcomeTextEn: Your bouncer takes the doorway and the coats take the hint. They leave with their dignity and your debt both intact - for tonight.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: debt_overdue
+    RequiredFlagValue: 1
+    HasRequiredFlag: 1
+  - Id: decision_local_derby_night
+    TitleEn: Derby Night in the Neighbourhood
+    BodyEn: It is derby night, and every television aerial on the street points the same holy way. Your regulars are already choosing scarves over poker chips. The whole harbour will be shouting at screens - the only question is whether some of that shouting happens in your room.
+    SpeakerNameEn: 
+    PortraitId: crowd_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 7
+    CooldownNights: 20
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Accept a quiet night
+      Effects:
+      - Resource: 3
+        Amount: -2
+        CashPercent: 0
+      SetFlagKey: derby_quiet_night_accepted
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You dim the neon, staff light, and let the derby have the street. It is a slow night, honestly earned.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Rent a big screen for the match
+      Effects:
+      - Resource: 0
+        Amount: -180
+        CashPercent: 0
+      - Resource: 1
+        Amount: 3
+        CashPercent: 0
+      - Resource: 3
+        Amount: 8
+        CashPercent: 0
+      SetFlagKey: derby_screen_rented
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You mount a screen bigger than the bar mirror. Derby night turns into your best-attended non-gambling night of the month.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: derby_night
+    RequiredFlagValue: 1
+    HasRequiredFlag: 1
+  - Id: decision_money_laundering_offer
+    TitleEn: An Offer to Wash Money
+    BodyEn: A well-dressed businessman from the port authority's nicer side slides a thick envelope across your desk and explains, smiling, how your front business could 'process' money for people who cannot use banks. His smile says the fee is generous. His eyes say so is the company.
+    SpeakerNameEn: 
+    PortraitId: businessman_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 7
+    CooldownNights: 25
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Accept the laundering work
+      Effects:
+      - Resource: 0
+        Amount: 1500
+        CashPercent: 0
+      - Resource: 2
+        Amount: 20
+        CashPercent: 0
+      - Resource: 4
+        Amount: -12
+        CashPercent: 0
+      SetFlagKey: money_laundering_active
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You take the envelope and the work that comes with it. The money is excellent - and now so is the attention it attracts.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Refuse politely
+      Effects:
+      - Resource: 2
+        Amount: 2
+        CashPercent: 0
+      - Resource: 4
+        Amount: 6
+        CashPercent: 0
+      SetFlagKey: laundering_refused
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You refuse with coffee and a story about your accountants. He nods, pockets the envelope, and the harbour stays a little cleaner tonight.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_neighbors_noise_complaints
+    TitleEn: The Neighbours Are Complaining About the Noise
+    BodyEn: The cafe owner next door arrives with a delegation of fed-up neighbours and a notebook full of dates. Your music, they say, shakes their windows past midnight. They are not wrong, and harbour nights are long.
+    SpeakerNameEn: 
+    PortraitId: neighbor_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 10
+    CooldownNights: 12
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Install sound insulation
+      Effects:
+      - Resource: 0
+        Amount: -500
+        CashPercent: 0
+      - Resource: 1
+        Amount: 2
+        CashPercent: 0
+      - Resource: 2
+        Amount: -5
+        CashPercent: 0
+      SetFlagKey: sound_insulation_installed
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You hire builders for the week. The music stays inside, the windows stop rattling and the neighbours go home quiet.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Bring the neighbours gifts
+      Effects:
+      - Resource: 0
+        Amount: -100
+        CashPercent: 0
+      - Resource: 1
+        Amount: 4
+        CashPercent: 0
+      - Resource: 3
+        Amount: 3
+        CashPercent: 0
+      - Resource: 4
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: neighbors_gifted
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You send over trays, bottles and smiles. The notebook closes - for now.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Ignore them
+      Effects:
+      - Resource: 1
+        Amount: -3
+        CashPercent: 0
+      - Resource: 2
+        Amount: 8
+        CashPercent: 0
+      - Resource: 3
+        Amount: -3
+        CashPercent: 0
+      SetFlagKey: noise_complaint_ignored
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You smile through the speech and change nothing. The notebook fills up, and one of them makes a phone call you can hear.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_new_hotel_brings_tourists
+    TitleEn: The New Hotel Is Bringing Tourists
+    BodyEn: A grand new hotel has opened on the seafront, and its manager is touring the neighbourhood premises with a handshake, a proposal and a commission structure. His guests arrive with full wallets and empty evenings. Both are resources you recognise.
+    SpeakerNameEn: 
+    PortraitId: hotel_manager_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 3
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 25
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Sign a commission deal with the hotel
+      Effects:
+      - Resource: 0
+        Amount: 300
+        CashPercent: 0
+      - Resource: 1
+        Amount: 6
+        CashPercent: 0
+      SetFlagKey: hotel_partnership_active
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You sign the partnership over lunch. That weekend, forty tourists arrive knowing your name before they know the street's.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Offer a free shuttle from the hotel
+      Effects:
+      - Resource: 0
+        Amount: -150
+        CashPercent: 0
+      - Resource: 1
+        Amount: 4
+        CashPercent: 0
+      - Resource: 3
+        Amount: 5
+        CashPercent: 0
+      SetFlagKey: hotel_shuttle_running
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: Your little shuttle runs the seafront loop all night. It costs money and delivers exactly the people carrying more of it.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_plainclothes_officer_wants_job
+    TitleEn: A Young Man Applies for a Job
+    BodyEn: A polite young man with steady eyes applies for a doorman's job and asks suspiciously little about the pay. He carries himself like a man counting exits. Harbour men have a name for that look, and your bouncer already has his hand near the door.
+    SpeakerNameEn: 
+    PortraitId: plainclothes_officer
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 16
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Hire him
+      Effects:
+      - Resource: 2
+        Amount: 4
+        CashPercent: 0
+      - Resource: 4
+        Amount: -8
+        CashPercent: 0
+      SetFlagKey: suspected_informant_hired
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You hire him on a month's trial and quietly mark his name in red. If he is police, you would rather know where he sleeps.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Turn him down
+      Effects:
+      - Resource: 1
+        Amount: 1
+        CashPercent: 0
+      - Resource: 2
+        Amount: -3
+        CashPercent: 0
+      SetFlagKey: suspicious_applicant_turned_down
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You decline with a friendly smile and watch him walk. Some nights, the most expensive door is the one you open.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_raid
+    TitleEn: Raid!
+    BodyEn: Sirens, whistles and boots on the stairs - the front door gives way before anybody reaches it. Commissioner Haydar stands in the doorway with his hat in his hand, almost apologetic. You have minutes, and a safe full of tonight's money.
+    SpeakerNameEn: Commissioner Haydar
+    PortraitId: commissioner_haydar
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 0
+    CooldownNights: 30
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Bribe your way out with half the cash
+      Effects:
+      - Resource: 2
+        Amount: -40
+        CashPercent: 0
+      - Resource: 5
+        Amount: 5
+        CashPercent: 0
+      - Resource: 0
+        Amount: 0
+        CashPercent: -50
+      SetFlagKey: raid_averted_by_bribe
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You empty half the safe into an envelope and Haydar studies the ceiling like a man checking paint. The raid dissolves into paperwork.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Slip the customers out the secret entrance
+      Effects:
+      - Resource: 1
+        Amount: -3
+        CashPercent: 0
+      - Resource: 2
+        Amount: -20
+        CashPercent: 0
+      - Resource: 3
+        Amount: -8
+        CashPercent: 0
+      SetFlagKey: customers_evacuated_via_secret_entrance
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 1
+      RequiredStaffRoleId: 
+      RequiredRoomId: secret_entrance
+      OutcomeTextEn: Your staff hustle every guest down the hidden stairs and out the back alley. The police raid an empty room and a very good dinner smell.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Call a lawyer immediately
+      Effects:
+      - Resource: 0
+        Amount: -1000
+        CashPercent: 0
+      - Resource: 2
+        Amount: -25
+        CashPercent: 0
+      - Resource: 4
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: raid_averted_by_lawyer
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: Your lawyer arrives faster than the paperwork and talks the whole thing down to a warning and a fine you can afford.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_raid_rumor
+    TitleEn: Word Is the Police May Raid Tonight
+    BodyEn: 'Two barflies, a nervous waiter and a taxi driver all tell you the same thing before midnight: something is being planned for tonight. Harbour rumours are cheap, but this one arrived in triplicate. Your rigged tables are already warming up.'
+    SpeakerNameEn: Commissioner Haydar
+    PortraitId: commissioner_haydar
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 10
+    CooldownNights: 10
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Run tonight completely clean
+      Effects:
+      - Resource: 2
+        Amount: -10
+        CashPercent: 0
+      - Resource: 4
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: clean_tables_tonight
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You flip every rigged game to honest and breathe out. If they come, they find a boring little card room and leave disappointed.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Pay the commissioner to look away
+      Effects:
+      - Resource: 0
+        Amount: -200
+        CashPercent: 0
+      - Resource: 2
+        Amount: -12
+        CashPercent: 0
+      - Resource: 5
+        Amount: 8
+        CashPercent: 0
+      SetFlagKey: raid_rumor_paid_off
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: An envelope changes hands in the back of a cafe. The rumour, like the patrol car, turns down another street.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Risk it
+      Effects:
+      - Resource: 2
+        Amount: 8
+        CashPercent: 0
+      SetFlagKey: raid_risk_taken
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You let the night run as planned. The neon buzzes on, and every siren in the harbour sounds closer than it is.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_rival_cut_prices
+    TitleEn: A Rival Venue Just Cut Its Prices
+    BodyEn: 'Across the street, the Golden Palace hangs a glowing new banner: half-price nights, every night. By ten o''clock your queue has thinned to people arguing about the bus timetable. The harbour''s other tables are watching what the new house does next.'
+    SpeakerNameEn: 
+    PortraitId: rival_boss_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 10
+    CooldownNights: 12
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Match their prices
+      Effects:
+      - Resource: 0
+        Amount: -250
+        CashPercent: 0
+      - Resource: 1
+        Amount: 3
+        CashPercent: 0
+      - Resource: 3
+        Amount: 6
+        CashPercent: 0
+      SetFlagKey: rival_price_war_matched
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You match the price and then some. The queue wavers, curious which house blinks first.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Run a loud advertisement instead
+      Effects:
+      - Resource: 0
+        Amount: -300
+        CashPercent: 0
+      - Resource: 1
+        Amount: 6
+        CashPercent: 0
+      - Resource: 3
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: advertising_campaign_run
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: Flyers, a radio jingle and chalk on every curb. Your neon suddenly has competition only in volume.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Sabotage their opening night
+      Effects:
+      - Resource: 1
+        Amount: -2
+        CashPercent: 0
+      - Resource: 2
+        Amount: 8
+        CashPercent: 0
+      - Resource: 4
+        Amount: -10
+        CashPercent: 0
+      SetFlagKey: rival_sabotage_attempted
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: By midnight their banner sags, their flyers are mysteriously wet and nobody can prove a thing. The harbour whispers do the rest.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_rival_poaching_best_dealer
+    TitleEn: A Rival Wants Your Best Dealer
+    BodyEn: Your finest dealer lets slip that the Golden Palace across town has offered him double pay, better hours and a suit with his name in the lining. He is too loyal to quit quietly - he came to you first. The whole floor is listening through the office door.
+    SpeakerNameEn: 
+    PortraitId: rival_boss_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 14
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Make a counter-offer
+      Effects:
+      - Resource: 0
+        Amount: -200
+        CashPercent: 0
+      SetFlagKey: dealer_poach_blocked
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You beat the offer and shake his hand in front of the staff. The Golden Palace gets a polite no, and your floor keeps its star.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Let him go
+      Effects:
+      - Resource: 1
+        Amount: -4
+        CashPercent: 0
+      - Resource: 3
+        Amount: -4
+        CashPercent: 0
+      SetFlagKey: best_dealer_left_to_rival
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You wish him luck and watch your best hands walk under their neon. Regulars will ask for him by name for weeks.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Threaten him to stay
+      Effects:
+      - Resource: 1
+        Amount: -3
+        CashPercent: 0
+      - Resource: 2
+        Amount: 8
+        CashPercent: 0
+      - Resource: 4
+        Amount: -8
+        CashPercent: 0
+      SetFlagKey: dealer_threatened
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You make it clear that leaving has a price. He stays - and works the rest of the month like a man serving a sentence.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_rival_rigged_rumor
+    TitleEn: A Rival Spreads 'Rigged House' Rumours
+    BodyEn: 'Word reaches you by noon: the Velvet Club is telling every taxi driver in the harbour that your tables are rigged and your winners are actors. Two regulars cancelled tonight''s reservations. The lie is cheap to spread and expensive to bury.'
+    SpeakerNameEn: 
+    PortraitId: rival_boss_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 9
+    CooldownNights: 14
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Advertise your honest tables in the newspaper
+      Effects:
+      - Resource: 0
+        Amount: -200
+        CashPercent: 0
+      - Resource: 1
+        Amount: 5
+        CashPercent: 0
+      - Resource: 4
+        Amount: 10
+        CashPercent: 0
+      SetFlagKey: honest_tables_campaign
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You buy the ad, print the odds in plain type and sign your name. Sufficiently boring, and therefore completely believed.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Spread a counter-rumour
+      Effects:
+      - Resource: 1
+        Amount: -2
+        CashPercent: 0
+      - Resource: 2
+        Amount: 3
+        CashPercent: 0
+      - Resource: 4
+        Amount: -8
+        CashPercent: 0
+      SetFlagKey: counter_rumor_spread
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: Your own whispers about their back room travel the same taxi routes. The harbour now distrusts everybody, equally and fairly.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Ignore it
+      Effects:
+      - Resource: 1
+        Amount: -6
+        CashPercent: 0
+      - Resource: 4
+        Amount: -4
+        CashPercent: 0
+      SetFlagKey: rigged_rumor_ignored
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You hold your head high and do nothing. The rumour settles into the street like harbour mist and thins your Fridays.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_roulette_wheel_skewed
+    TitleEn: The Roulette Wheel Has Drifted
+    BodyEn: Your croupier leans in and tells you the wheel has settled a pocket heavy - one number keeps arriving like a regular train. The drift started the week you skipped calibration. Your guests have not noticed. Your croupier has, and now so have you.
+    SpeakerNameEn: 
+    PortraitId: dealer_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 9
+    CooldownNights: 14
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Have it calibrated properly
+      Effects:
+      - Resource: 0
+        Amount: -250
+        CashPercent: 0
+      - Resource: 4
+        Amount: 4
+        CashPercent: 0
+      SetFlagKey: roulette_calibrated
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: A technician spends the afternoon with shims and a spirit level. The wheel runs true again, and you sleep without inventing stories.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Quietly leave it as it is
+      Effects:
+      - Resource: 0
+        Amount: 300
+        CashPercent: 0
+      - Resource: 2
+        Amount: 4
+        CashPercent: 0
+      - Resource: 4
+        Amount: -12
+        CashPercent: 0
+      SetFlagKey: rigged_wheel_left_in_place
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You tell the croupier to say nothing. The heavy pocket pays you handsomely - every night it also asks how long your luck runs.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: roulette_drift_uncalibrated
+    RequiredFlagValue: 1
+    HasRequiredFlag: 1
+  - Id: decision_staff_raise_demand
+    TitleEn: A Raise Is Requested
+    BodyEn: Your best hand on the floor corners you before the doors open and asks, politely but firmly, for more money per night. He has carried three bad nights without a word. The neon outside buzzes over the harbour, patient as he is.
+    SpeakerNameEn: 
+    PortraitId: staff_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 10
+    CooldownNights: 10
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Accept the raise
+      Effects: []
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You agree on the spot. He goes back to work walking taller, and so does everyone who hears about it.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Refuse
+      Effects: []
+      SetFlagKey: raise_refused
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You refuse. He nods once, goes back to work, and something small and loyal quietly leaves the building.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Give a one-time bonus instead
+      Effects:
+      - Resource: 0
+        Amount: -120
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: No permanent raise, but a fat envelope tonight. He counts it without a word and pockets it with a grin.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_stolen_slot_machines_cheap
+    TitleEn: Stolen Slot Machines, Very Cheap
+    BodyEn: A truck backs into your alley after closing with two slot machines under a tarpaulin and a seller who can do tomorrow what he is offering today. Half price, cash, no paperwork, no questions. The machines hum like they have nothing to confess.
+    SpeakerNameEn: 
+    PortraitId: fence_seller_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 7
+    CooldownNights: 20
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Buy them at half price
+      Effects:
+      - Resource: 0
+        Amount: -800
+        CashPercent: 0
+      - Resource: 2
+        Amount: 10
+        CashPercent: 0
+      - Resource: 4
+        Amount: -6
+        CashPercent: 0
+      SetFlagKey: stolen_slots_bought
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You pay cash in the alley and wheel them in. Bargain machines - with a police adventure folded inside every spin.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Refuse and send him away
+      Effects:
+      - Resource: 4
+        Amount: 4
+        CashPercent: 0
+      SetFlagKey: stolen_slots_refused
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You send the truck back into the night. Cheap machines are never as cheap as the invoice you cannot show anyone.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_table_fight
+    TitleEn: Table Fight
+    BodyEn: Two players are on their feet over a disputed hand, drinks abandoned and chairs scraping. The whole room has stopped playing to watch. This started as an argument - it is about to become a story the harbour tells about your place.
+    SpeakerNameEn: 
+    PortraitId: bouncer_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 1
+    MaxTier: 3
+    Weight: 14
+    CooldownNights: 5
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Call the police
+      Effects:
+      - Resource: 1
+        Amount: -2
+        CashPercent: 0
+      - Resource: 2
+        Amount: 10
+        CashPercent: 0
+      - Resource: 3
+        Amount: -5
+        CashPercent: 0
+      - Resource: 4
+        Amount: -5
+        CashPercent: 0
+      SetFlagKey: fight_reported_to_police
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: The police arrive, names are taken, and your place gets the kind of attention nobody wants twice.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Pay for the damage and make peace
+      Effects:
+      - Resource: 0
+        Amount: -120
+        CashPercent: 0
+      - Resource: 1
+        Amount: 1
+        CashPercent: 0
+      - Resource: 3
+        Amount: 4
+        CashPercent: 0
+      - Resource: 4
+        Amount: 6
+        CashPercent: 0
+      SetFlagKey: fight_settled_quietly
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You pay for the broken glass, buy both men a drink and shake their hands. They leave friends - or at least quieter enemies.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Ban them both
+      Effects:
+      - Resource: 1
+        Amount: -4
+        CashPercent: 0
+      - Resource: 4
+        Amount: -4
+        CashPercent: 0
+      SetFlagKey: both_fighters_banned
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You ban both on the spot. The room goes back to its games, a little colder than before.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: fight_escalated
+    RequiredFlagValue: 1
+    HasRequiredFlag: 1
+  - Id: decision_tax_inspector
+    TitleEn: The Tax Inspector Visits the Front Business
+    BodyEn: A tax inspector with round glasses and a leather folder has appeared at your lawful front business - the cafe, the club, the respectable letterhead - asking for three years of books. On paper, everything is in order. The ledger itself is a work of fiction.
+    SpeakerNameEn: 
+    PortraitId: tax_inspector
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 16
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Fix the books properly
+      Effects:
+      - Resource: 0
+        Amount: -250
+        CashPercent: 0
+      - Resource: 2
+        Amount: -6
+        CashPercent: 0
+      - Resource: 6
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: books_fixed
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 1
+      RequiredStaffRoleId: accountant
+      RequiredRoomId: 
+      OutcomeTextEn: You spend the night with your accountant aligning every column. The inspector leaves almost disappointed by how boring it all is.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Bribe the inspector
+      Effects:
+      - Resource: 0
+        Amount: -200
+        CashPercent: 0
+      - Resource: 2
+        Amount: 4
+        CashPercent: 0
+      - Resource: 4
+        Amount: -4
+        CashPercent: 0
+      SetFlagKey: tax_inspector_bribed
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: An envelope travels under the ledger. He nods, finds nothing, and the folder closes on a small fortune.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_3
+      LabelEn: Just pay the fine
+      Effects:
+      - Resource: 0
+        Amount: -400
+        CashPercent: 0
+      - Resource: 2
+        Amount: -2
+        CashPercent: 0
+      - Resource: 6
+        Amount: -3
+        CashPercent: 0
+      SetFlagKey: tax_fine_paid
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You pay the penalty in full and smile through the lecture. The bank hears about it, which costs you more than the fine.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_technician_advance_for_parts
+    TitleEn: Your Technician Needs Cash for Spare Parts
+    BodyEn: A slot board is dying and your technician has found the spare part two streets away, but the supplier wants cash up front. 'Pay today,' he says, 'and I will keep every machine on this floor breathing this week. No advance, and we gamble.'
+    SpeakerNameEn: 
+    PortraitId: technician_generic
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 9
+    CooldownNights: 8
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Pay the advance
+      Effects:
+      - Resource: 0
+        Amount: -180
+        CashPercent: 0
+      - Resource: 3
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: technician_parts_funded
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You hand over the advance. By tomorrow the board is singing again, and the machines barely blink all week.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Refuse
+      Effects: []
+      SetFlagKey: technician_advance_refused
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You refuse. He shrugs, pockets his tools and goes back to nursing dying machines on hope and wire.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: decision_tourist_group
+    TitleEn: A Tourist Group Arrives
+    BodyEn: A tour bus disgorges forty visitors in matching hats, cameras raised at your neon sign. Their guide has ten minutes, a loud voice and a clipboard. Whatever you charge them, the whole port will hear about it by breakfast.
+    SpeakerNameEn: 
+    PortraitId: tourist_guide
+    IconId: 
+    Kind: 1
+    Timing: 1
+    Incident: 0
+    Wave: 2
+    MinTier: 2
+    MaxTier: 3
+    Weight: 9
+    CooldownNights: 12
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: choice_1
+      LabelEn: Offer a group discount
+      Effects:
+      - Resource: 0
+        Amount: 200
+        CashPercent: 0
+      - Resource: 1
+        Amount: 4
+        CashPercent: 0
+      - Resource: 3
+        Amount: 8
+        CashPercent: 0
+      - Resource: 4
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: tourist_group_discounted
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You deal them in at a friendly rate. Forty happy cameras leave telling the next bus exactly where to stop.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    - Id: choice_2
+      LabelEn: Raise the house edge on them
+      Effects:
+      - Resource: 0
+        Amount: 450
+        CashPercent: 0
+      - Resource: 1
+        Amount: -6
+        CashPercent: 0
+      - Resource: 3
+        Amount: -8
+        CashPercent: 0
+      - Resource: 4
+        Amount: -5
+        CashPercent: 0
+      SetFlagKey: tourist_group_surcharged
+      SetFlagValue: 1
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: You quietly stiffen the odds for the group. The till fattens tonight - and the complaints board at the bus station fattens faster.
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_cheater_suspected
+    TitleEn: Suspected Cheat
+    BodyEn: The camera (or your bouncer) has flagged a guest palming chips. Catch them in the act.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: eye
+    Kind: 0
+    Timing: 0
+    Incident: 9
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 12
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: decision_cheater_caught
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Catch the suspected cheat
+      Effects:
+      - Resource: 4
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_drunken_customer
+    TitleEn: Drunken Customer
+    BodyEn: A drunk guest is getting loud at the bar. Send a waiter or your bouncer to settle him down.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: bottle
+    Kind: 0
+    Timing: 0
+    Incident: 7
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 15
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 1
+    AutoResolveStaffRoleKind: 1
+    EscalatesToEventId: instant_fight_starting
+    EscalationSeconds: 30
+    Choices:
+    - Id: action
+      LabelEn: Send staff to calm him down
+      Effects:
+      - Resource: 3
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_fight_starting
+    TitleEn: Fight Starting
+    BodyEn: Voices are rising and fists are about to fly. Send security in before glasses and tempers start breaking.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: fist
+    Kind: 0
+    Timing: 0
+    Incident: 8
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 12
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 1
+    AutoResolveStaffRoleKind: 1
+    EscalatesToEventId: decision_table_fight
+    EscalationSeconds: 20
+    Choices:
+    - Id: action
+      LabelEn: Send security to break it up
+      Effects:
+      - Resource: 1
+        Amount: 1
+        CashPercent: 0
+      - Resource: 3
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_jackpot
+    TitleEn: Jackpot
+    BodyEn: Lights are flashing and bells are ringing - somebody just hit the jackpot. Pay them before the whole room loses its mind.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: jackpot_burst
+    Kind: 0
+    Timing: 0
+    Incident: 12
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 6
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 5
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: decision_jackpot_cannot_pay
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Pay the winner
+      Effects: []
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_machine_breakdown
+    TitleEn: Machine Breakdown
+    BodyEn: A placed machine has stopped with a red wrench icon. Click it to pay the repair and switch it back on.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: wrench_red
+    Kind: 0
+    Timing: 0
+    Incident: 1
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 30
+    CooldownNights: 3
+    HasTargetItemCategory: 1
+    TargetItemCategory: 1
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 1
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Repair the machine
+      Effects: []
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_mess_on_the_floor
+    TitleEn: Mess on the Floor
+    BodyEn: Spilled drinks and litter are piling up where guests walk. Send your cleaner before comfort drops.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: trash_pile
+    Kind: 0
+    Timing: 0
+    Incident: 5
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 20
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Send the cleaner over
+      Effects:
+      - Resource: 3
+        Amount: 3
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_plainclothes_officer_spotted
+    TitleEn: Plainclothes Officer Spotted
+    BodyEn: Your door attendant (or your street sense) spots a plainclothes officer heading for the tables. Flip every rigged table to honest mode, fast.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: badge
+    Kind: 0
+    Timing: 0
+    Incident: 10
+    Wave: 1
+    MinTier: 2
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Switch rigged tables to honest mode
+      Effects: []
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_plumbing_burst
+    TitleEn: Burst Pipe
+    BodyEn: A pipe has burst and water is spreading across the floor. An emergency plumber can save the room.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: water_drop
+    Kind: 0
+    Timing: 0
+    Incident: 4
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 5
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Call an emergency plumber
+      Effects:
+      - Resource: 0
+        Amount: -150
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_power_outage
+    TitleEn: Power Outage
+    BodyEn: The lights die and the machines stop. Light candles to keep the room alive, unless your generator kicks in.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: power_dark
+    Kind: 0
+    Timing: 0
+    Incident: 3
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 5
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Light candles and play on
+      Effects:
+      - Resource: 3
+        Amount: -3
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_queue_at_the_door
+    TitleEn: Queue at the Door
+    BodyEn: The door is packed and newcomers are queuing with nowhere to sit. Offer them the bar while a table frees up.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: crowd_bubble
+    Kind: 0
+    Timing: 0
+    Incident: 6
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 15
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Offer waiting guests a drink at the bar
+      Effects:
+      - Resource: 0
+        Amount: 40
+        CashPercent: 0
+      - Resource: 3
+        Amount: 2
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_robbery_attempt
+    TitleEn: Robbery Attempt
+    BodyEn: A masked figure is forcing the safe room. Your security may handle it - otherwise calling the police helps, and raises the heat.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: alarm
+    Kind: 0
+    Timing: 0
+    Incident: 13
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 5
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 1
+    AutoResolveStaffRoleKind: 1
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Call the police
+      Effects:
+      - Resource: 2
+        Amount: 5
+        CashPercent: 0
+      - Resource: 3
+        Amount: -3
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_roulette_wheel_drifting
+    TitleEn: Roulette Wheel Drifting
+    BodyEn: The roulette wheel is drifting off true. Calibrate it before regulars start noticing.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: warning_yellow
+    Kind: 0
+    Timing: 0
+    Incident: 2
+    Wave: 1
+    MinTier: 1
+    MaxTier: 3
+    Weight: 10
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 7
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: decision_roulette_wheel_skewed
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Calibrate the wheel
+      Effects: []
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  - Id: instant_vip_arrived
+    TitleEn: VIP Arrived
+    BodyEn: A VIP has just walked in under the neon. Greet them personally and take them straight to the VIP room.
+    SpeakerNameEn: 
+    PortraitId: 
+    IconId: star
+    Kind: 0
+    Timing: 0
+    Incident: 11
+    Wave: 1
+    MinTier: 2
+    MaxTier: 3
+    Weight: 8
+    CooldownNights: 3
+    HasTargetItemCategory: 0
+    TargetItemCategory: 0
+    TargetGameKind: 0
+    HasAutoResolveStaffRole: 0
+    AutoResolveStaffRoleKind: 4
+    EscalatesToEventId: 
+    EscalationSeconds: -1
+    Choices:
+    - Id: action
+      LabelEn: Greet the VIP and seat them in the VIP room
+      Effects:
+      - Resource: 0
+        Amount: 100
+        CashPercent: 0
+      - Resource: 1
+        Amount: 3
+        CashPercent: 0
+      - Resource: 3
+        Amount: 5
+        CashPercent: 0
+      SetFlagKey: 
+      SetFlagValue: 0
+      RequirementFlagKey: 
+      RequirementFlagValue: 0
+      HasRequirement: 0
+      RequiredStaffRoleId: 
+      RequiredRoomId: 
+      OutcomeTextEn: 
+      HasSuccessChance: 0
+      SuccessChance: 1
+    RequiredFlagKey: 
+    RequiredFlagValue: 0
+    HasRequiredFlag: 0
+  milestones:
+  - Id: cash_500_street
+    DisplayNameEn: First $500
+    DescriptionEn: Hold $500 in cash to unlock the city map.
+    Metric: 0
+    Threshold: 500
+    LowerIsBetter: 0
+    RequiredTier: 0
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 4
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: city_map
+    RewardTitleId: 
+  - Id: street_cheats_3
+    DisplayNameEn: Clean Fingers
+    DescriptionEn: Pull off 3 street cheats without getting caught.
+    Metric: 1
+    Threshold: 3
+    LowerIsBetter: 0
+    RequiredTier: 0
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 3
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 1
+    RewardFeatureId: 
+    RewardTitleId: 
+  - Id: first_venue
+    DisplayNameEn: Back Room Owner
+    DescriptionEn: Buy your first venue.
+    Metric: 13
+    Threshold: 1
+    LowerIsBetter: 0
+    RequiredTier: 0
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 6
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: 
+    RewardTitleId: title_back_room_owner
+  - Id: first_renovation
+    DisplayNameEn: Fixer-Upper
+    DescriptionEn: Clean up and complete your first renovation.
+    Metric: 3
+    Threshold: 1
+    LowerIsBetter: 0
+    RequiredTier: 1
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 5
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: full_grid
+    RewardTitleId: 
+  - Id: first_staff
+    DisplayNameEn: First Hire
+    DescriptionEn: Hire your first staff member.
+    Metric: 14
+    Threshold: 1
+    LowerIsBetter: 0
+    RequiredTier: 1
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 7
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: candidate_count_max
+    RewardTitleId: 
+  - Id: first_slot_machine
+    DisplayNameEn: First Slot
+    DescriptionEn: Place your first slot machine.
+    Metric: 5
+    Threshold: 1
+    LowerIsBetter: 0
+    RequiredTier: 1
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 0
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: 
+    RewardTitleId: 
+  - Id: best_night_profit_1000
+    DisplayNameEn: Big Night
+    DescriptionEn: Make $1,000 profit in a single night.
+    Metric: 6
+    Threshold: 1000
+    LowerIsBetter: 0
+    RequiredTier: 1
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 2
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 1
+    RewardCheatSkill: 0
+    RewardFeatureId: 
+    RewardTitleId: 
+  - Id: reputation_50
+    DisplayNameEn: Known Name
+    DescriptionEn: Reach 50 reputation. Tourist groups start visiting.
+    Metric: 7
+    Threshold: 50
+    LowerIsBetter: 0
+    RequiredTier: 1
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 9
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: tourist_groups
+    RewardTitleId: 
+  - Id: move_to_tier2_club
+    DisplayNameEn: Club Boss
+    DescriptionEn: Move up to a tier 2 club.
+    Metric: 8
+    Threshold: 2
+    LowerIsBetter: 0
+    RequiredTier: 2
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 6
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: 
+    RewardTitleId: title_club_boss
+  - Id: raid_free_5_nights
+    DisplayNameEn: Quiet Operator
+    DescriptionEn: Run 5 nights in a row without a raid. The commissioner takes notice.
+    Metric: 9
+    Threshold: 5
+    LowerIsBetter: 0
+    RequiredTier: 2
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 9
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: commissioner_favor
+    RewardTitleId: 
+  - Id: complete_theme
+    DisplayNameEn: Signature Style
+    DescriptionEn: Complete a decor theme.
+    Metric: 10
+    Threshold: 1
+    LowerIsBetter: 0
+    RequiredTier: 2
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 9
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: theme_customers
+    RewardTitleId: 
+  - Id: first_whale
+    DisplayNameEn: Whale Caller
+    DescriptionEn: Host your first whale. VIP events open up.
+    Metric: 11
+    Threshold: 1
+    LowerIsBetter: 0
+    RequiredTier: 2
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 9
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: vip_events
+    RewardTitleId: 
+  - Id: move_to_tier3_casino
+    DisplayNameEn: Casino Baron
+    DescriptionEn: Move up to a tier 3 casino.
+    Metric: 8
+    Threshold: 3
+    LowerIsBetter: 0
+    RequiredTier: 3
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 6
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: 
+    RewardTitleId: title_casino_baron
+  - Id: city_rank_1
+    DisplayNameEn: King of the Harbor
+    DescriptionEn: Reach city rank #1.
+    Metric: 12
+    Threshold: 1
+    LowerIsBetter: 1
+    RequiredTier: 3
+    Wave: 1
+    IsSequential: 1
+    RewardKind: 6
+    RewardCash: 0
+    RewardCommissionerRelation: 0
+    RewardAttributePoints: 0
+    RewardCheatSkill: 0
+    RewardFeatureId: 
+    RewardTitleId: title_king_of_the_harbor

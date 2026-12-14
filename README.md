@@ -61,7 +61,7 @@ Music is deliberately out of wave scope and tracked in `docs/BACKLOG.md`. Out of
 | Language | C#; pure simulation/mini-game logic separated from Unity views | Contracts on main; systems in progress (WP1–WP10, not merged) |
 | Save | `JsonUtility` JSON, single-slot nightly autosave; saves store stable content Ids | In progress (design in ARCHITECTURE §6.5; WP1 not merged) |
 | Tests | NUnit EditMode tests under `Assets/_Project/Tests/EditMode/`, incl. Monte Carlo RTP checks | In progress (with the WP work packages, not merged) |
-| Version control | Git + Git LFS for large art/audio files | In progress (`.gitattributes` not on main yet, so no LFS-tracked files yet) |
+| Version control | Git (plain blobs; Git LFS removed — its S3 storage endpoint is unreachable from this network, see `docs/DECISIONS.md` D-23 note) | On main (`.gitattributes`) |
 | Tools | Blender 5.2 isometric sprite pipeline (`tools/blender`) | On main |
 | Tools | Python balance simulations (`tools/balance`) | In progress (`docs/BALANCE.md` + `tools/balance`, branch `docs/balance`, not merged) |
 | Tools | mcp-unity (`com.gamelovers.mcp-unity` in `Packages/manifest.json`) | On main |
@@ -73,19 +73,17 @@ Architecture in short (see `docs/ARCHITECTURE.md`): the contract layer on main (
 ### Requirements
 
 - Windows PC
-- Git with Git LFS (install it before cloning; `.gitattributes` has not landed on main yet, so there are no LFS-tracked files to pull yet)
+- Git (plain Git is enough; Git LFS is not used — see the D-23 note in `docs/DECISIONS.md`)
 - Unity Hub with editor **6000.7.0f1** installed (the project is pinned to this version; do not upgrade)
 - Optional, for art/balance tools: Blender 5.2 and Python with Pillow
 
 ### Clone and open
 
-Install Git LFS first so later pulls fetch any LFS-tracked art/audio automatically, then clone:
+Clone the repository (art/audio files are plain Git blobs, no extra step needed):
 
 ```powershell
-git lfs install
 git clone <repository-url> house-edge
 cd house-edge
-git lfs pull
 ```
 
 Then open the project in Unity Hub (Add → select the cloned folder). Unity resolves packages from `Packages/manifest.json`.
@@ -174,4 +172,4 @@ No license has been chosen for the code yet: **all rights reserved until a licen
 
 *House Edge*, 1980'lerin sonundaki kurgusal bir liman şehrinde geçen 2.5D izometrik bir kumarhane yönetim/tycoon oyunudur. Oyuncu sokak oyunlarında para biriktirir, şehir haritasından bir paravan mekan seçer, onu temizleyip tadilat eder; masa, makine ve personelle donatarak 60 gece boyunca mekânı büyütür. Her gece nakit, itibar, ısı (polis dikkati), memnuniyet ve müşteri güveni arasında denge kurar. Oynanabilir mini oyunlar (Hi-Lo, rulet, slot, blackjack ve devamı) hem sokakta hem mekanda oynanır; refleks anları fare yerine klavyeyle yapılır. Oyun tamamen kurgudur: gerçek para, mikro ödeme ve loot box yoktur.
 
-Güncel durum: `main` üzerinde Unity proje iskeleti (Unity 6000.7.0f1; sahne henüz yok), mimari sözleşme katmanı (`Assets/_Project/Scripts/Core/Contracts/`), 13 anlık + 34 karar olayı verisi (JSON), tasarım dokümanları (`docs/MASTER.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/ART_REQUESTS.md`, `docs/ASSET_SOURCES.md`, `docs/BACKLOG.md`) ve Blender sprite hattı (`tools/blender/`) bulunur. URP 2D proje iskeleti (`setup/urp2d-project-skeleton`), `docs/BALANCE.md` ve `tools/balance` ile WP1–WP10 kodları **in progress** aşamasındadır (henüz merge edilmedi); `MainMenu` başta olmak üzere sahneler, setup PR'ı merge edildikten sonra gelecektir. Git LFS kurulumu clone öncesi yapılmalıdır; `.gitattributes` henüz `main`'de olmadığı için izlenen LFS dosyası yoktur. Kod için lisans henüz seçilmedi; üçüncü parti asset'ler kendi lisanslarında ve planlanan `CREDITS.md` içinde kayıt altına alınacaktır. Ayrıntılar yukarıdaki İngilizce bölümde ve `docs/` altındaki dokümanlardadır.
+Güncel durum: `main` üzerinde Unity proje iskeleti (Unity 6000.7.0f1; sahne henüz yok), mimari sözleşme katmanı (`Assets/_Project/Scripts/Core/Contracts/`), 13 anlık + 34 karar olayı verisi (JSON), tasarım dokümanları (`docs/MASTER.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/ART_REQUESTS.md`, `docs/ASSET_SOURCES.md`, `docs/BACKLOG.md`) ve Blender sprite hattı (`tools/blender/`) bulunur. URP 2D proje iskeleti (`setup/urp2d-project-skeleton`), `docs/BALANCE.md` ve `tools/balance` ile WP1–WP10 kodları **in progress** aşamasındadır (henüz merge edilmedi); `MainMenu` başta olmak üzere sahneler, setup PR'ı merge edildikten sonra gelecektir. Git LFS kullanılmaz (depoları S3 ucuna bu ağdan ulaşılamıyor, bkz. `docs/DECISIONS.md` D-23 notu); tüm dosyalar normal Git ile gelir. Kod için lisans henüz seçilmedi; üçüncü parti asset'ler kendi lisanslarında ve planlanan `CREDITS.md` içinde kayıt altına alınacaktır. Ayrıntılar yukarıdaki İngilizce bölümde ve `docs/` altındaki dokümanlardadır.
