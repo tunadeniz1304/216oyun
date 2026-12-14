@@ -156,7 +156,7 @@
             }
           ]
         },
-        "outcomeTextEn": "You throw them both out one last time each. The room exhales - and remembers the scene."
+        "outcomeTextEn": "You throw them both out for good. The room exhales - and remembers the scene."
       },
       {
         "labelEn": "Make them your own people",
@@ -280,7 +280,7 @@
     "titleEn": "Your Bouncer Went Too Far",
     "portraitKey": "bouncer_generic",
     "wave": 2,
-    "bodyEn": "Your bouncer hauled a shouting loser out into the alley, and the man's coat tore half off his back before the whole queue. Nobody was seriously hurt, but half the street saw it happen. The man's friends are demanding an apology at the bar.",
+    "bodyEn": "Your bouncer marched a shouting loser straight out into the alley, and the man's coat tore half off his back before the whole queue. Nobody was seriously hurt, but half the street saw it happen. The man's friends are demanding an apology at the bar.",
     "conditions": {
       "minTier": 2,
       "maxTier": null,
@@ -315,7 +315,7 @@
     "cooldownNights": 12,
     "choices": [
       {
-        "labelEn": "Apologize and pay compensation",
+        "labelEn": "Apologise and pay compensation",
         "effects": {
           "cash": -150,
           "trust": 6,
@@ -645,7 +645,7 @@
     "titleEn": "Cheat Caught at the Table",
     "portraitKey": "caught_cheater",
     "wave": 2,
-    "bodyEn": "Your security just caught a guest palming chips off your table, hand steady as a church bell. A small crowd has gathered, phones in pockets, waiting to see what kind of house you run. The man is already apologizing to the floorboards.",
+    "bodyEn": "Your security just caught a guest palming chips off your table, hand steady as a rock. A small crowd has gathered, waiting to see what kind of house you run. The man is already apologising to the floorboards.",
     "conditions": {
       "minTier": 1,
       "maxTier": null,
@@ -1218,7 +1218,7 @@
   {
     "id": "decision_neighbors_noise_complaints",
     "category": "venue",
-    "titleEn": "The Neighbors Are Complaining About the Noise",
+    "titleEn": "The Neighbours Are Complaining About the Noise",
     "portraitKey": "neighbor_generic",
     "wave": 2,
     "bodyEn": "The cafe owner next door arrives with a delegation of fed-up neighbours and a notebook full of dates. Your music, they say, shakes their windows past midnight. They are not wrong, and harbour nights are long.",
@@ -1631,7 +1631,7 @@
     "id": "decision_raid",
     "category": "police",
     "titleEn": "Raid!",
-    "portraitKey": "police_officer_generic",
+    "portraitKey": "commissioner_haydar",
     "wave": 2,
     "bodyEn": "Sirens, whistles and boots on the stairs - the front door gives way before anybody reaches it. Commissioner Haydar stands in the doorway with his hat in his hand, almost apologetic. You have minutes, and a safe full of tonight's money.",
     "conditions": {
@@ -1728,7 +1728,7 @@
     "titleEn": "The Tax Inspector Visits the Front Business",
     "portraitKey": "tax_inspector",
     "wave": 2,
-    "bodyEn": "A tax inspector with round glasses and a leather folder has appeared at your lawful front business - the cafe, the club, the respectable letterhead - asking for three years of books. Everything upstairs of the ledger is fine. The ledger itself is a work of fiction.",
+    "bodyEn": "A tax inspector with round glasses and a leather folder has appeared at your lawful front business - the cafe, the club, the respectable letterhead - asking for three years of books. On paper, everything is in order. The ledger itself is a work of fiction.",
     "conditions": {
       "minTier": 2,
       "maxTier": null,
@@ -2026,7 +2026,6 @@
           "cash": 1500,
           "heat": 20,
           "trust": -12,
-          "creditScore": -5,
           "flagsSet": [
             "money_laundering_active"
           ]
@@ -2801,6 +2800,6 @@
         "outcomeTextEn": "You keep the money and work the crew harder on the hardest night. The crowd never notices. Your staff notice everything."
       }
     ],
-    "designNote": "MASTER: musteri iki kati, personel ek ucret ister - ifadeden iki secenek uretildi (odeme / odeme). Tutarlar yer tutucu; cift musteri bayragi her iki secenekten de yazilir."
+    "designNote": "MASTER: musteri iki kati, personel ek ucret ister - ifadeden iki secenek uretildi (odeme / atla). Tutarlar yer tutucu; cift musteri bayragi her iki secenekten de yazilir."
   }
 ]

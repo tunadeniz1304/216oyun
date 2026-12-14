@@ -81,7 +81,7 @@
             }
           ]
         },
-        "noteEn": "A technician on duty repairs it automatically (MASTER: hazirlik otomatiklestirir)."
+        "noteEn": "A technician on duty repairs it automatically (MASTER)."
       }
     },
     "escalation": {
@@ -556,7 +556,7 @@
       "escalatesAfterNights": null,
       "escalatesToDecisionId": null,
       "escalatesToInstantId": "instant_fight_starting",
-      "noteEn": "Ignored for about 30 seconds, it escalates into a starting fight. 30 sn is a design placeholder."
+      "noteEn": "Ignored for about 30 seconds, it escalates into a starting fight. 30 seconds is a design placeholder."
     },
     "descriptionEn": "A drunk guest is getting loud at the bar. Send a waiter or your bouncer to settle him down.",
     "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek."
