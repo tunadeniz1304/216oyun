@@ -376,4 +376,4 @@ slotRtpDefault = 0.90
 crashRtpDefault = 0.95
 minesRtpDefault = 0.95
 wheelRtpDefault = 0.90
-blackjackPayoutDefault = "3:2"
+blackjackPayoutDefault = "6:5"  # mekan ekonomisi varsayilani (Bolum 10.8); 3:2 "durust masa" secenegidir

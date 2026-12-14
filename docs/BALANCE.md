@@ -37,10 +37,11 @@ python tools/balance/example_night.py       (Bölüm 11'deki örnek gece)
 python tools/balance/minigames_mc.py --quick   (kısa deneme, 20.000 tur/el)
 ```
 
-Anahtar adlandırma: tüm anahtarlar camelCase İngilizcedir ve Unity
-`BalanceConfig` alan adlarıyla bire bir aynıdır. Para birimi $'dır,
-süreler gece başına, yüzdeler bu dokümanda `%` işaretiyle, kesirler
-hesap tablolarında `0,05` biçiminde gösterilir.
+Anahtar adlandırma: tüm anahtarlar camelCase İngilizcedir. Unity
+tarafındaki karşılıkları `BalanceConfigData` (PascalCase) ve ilgili tanım
+DTO'larındadır; adlar bire bir aynı değildir — eşleme Bölüm 16'dadır.
+Para birimi $'dır, süreler gece başına, yüzdeler bu dokümanda `%`
+işaretiyle, kesirler hesap tablolarında `0,05` biçiminde gösterilir.
 
 ---
 
@@ -452,7 +453,7 @@ yönü seçer. İki eşitlik kuralı vardır:
 | Açık kart | Yüksek olasılık | Alçak olasılık | Ödeme (ev kazanır) | Ödeme (iade) |
 | --- | --- | --- | --- | --- |
 | 1 | 48/51 (%94,1) | 0 | 1,01 | 1,00 |
-| 3 | 40/51 (%78,4) | 8/51 (%15,7) | 1,21 (yüksek) / 6,05 (alçak) | 1,20 / 6,00 |
+| 3 | 40/51 (%78,4) | 8/51 (%15,7) | 1,21 (yüksek) / 6,06 (alçak) | 1,20 / 6,00 |
 | 7 | 24/51 (%47,1) | 24/51 (%47,1) | 2,02 | 2,00 |
 | 10 | 12/51 (%23,5) | 36/51 (%70,6) | 1,35 (alçak) | 1,33 |
 | 13 | 0 | 48/51 (%94,1) | 1,01 | 1,00 |
@@ -669,9 +670,11 @@ NET KÂR = $128,56 − $80 = $48,56     (D-03 aralığı $20–$60 içinde)
 ```
 
 Duyarlılık: aynı senaryoda krupiyeler yetenek 3 ($50) olursa brüt gelir
-$131,22, toplam gider $120 ve net kâr $11,22 olur; itibar 20 olursa
-talep 6 müşteriye düşer ve net kâr $16,42 olur. Yani ilk gecelerin
-kârı, ucuz krupiye bulmaya ve itibarın 30'un üstünde olmasına bağlıdır.
+$131,24, toplam gider $120 ve net kâr $11,24 olur; yani ilk gecelerin
+kârı ucuz krupiye bulmaya bağlıdır. İtibar 20 olursa ham talep 10,66'dan
+8,29'a iner ama kapasite (8) hâlâ bağlayıcı olduğundan gelen müşteri ve
+net kâr değişmez; talep kapasitenin altına ancak itibar yaklaşık 13'ün
+altına inince düşer.
 MASTER'daki eski örnek gecenin −$101 sonucu bu değerlerle geçerliliğini
 yitirmiştir (D-03).
 
@@ -853,9 +856,205 @@ yalnızca Python standart kitaplığını kullanır.
 
 ---
 
+## 16. BalanceConfigData eşleme tablosu
+
+Bu dokümandaki camelCase anahtarların Unity tarafındaki karşılıkları
+`Assets/_Project/Scripts/Core/Contracts/ContentDefinitions.cs` içindeki
+`BalanceConfigData` ve ilişkili tanım DTO'larına (PascalCase) göre aşağıda
+listelenir. Durum işaretleri: **✓** alan var ve değer aynı; **⚠** alan var
+ama değer/birim/model farkı var (notta belirtilir); **→** alan
+`BalanceConfigData`'da değil, belirtilen tanım DTO'sundadır; **✚ yeni
+alan önerisi** — karşılığı yoktur, `docs/ARCHITECTURE.md` kuralı gereği
+yeni denge sabiti önce `BalanceConfigData`'ya (eşya/oyun başına ise ilgili
+tanım DTO'suna) alan olarak eklenir, sonra SO'ya yansıtılır. Eşya, oda,
+personel, arşetip ve oyun anahtarları (örn. `hiLoTable`, `dealer`) alan
+değil içerik `Id`'leridir; karşılıkları tabloda alan bazında verilmiştir.
+
+### 16.1 Genel, mekân ve talep sabitleri (Bölüm 1–2)
+
+| BALANCE anahtarı | Karşılık | Durum |
+| --- | --- | --- |
+| `totalNights` | `BalanceConfigData.TotalNights` | ✓ 60 |
+| `startingCash` | `BalanceConfigData.StartingCash` | ⚠ DTO varsayılanı 100; BALANCE değeri $200 (DTO varsayılanı güncellenmeli) |
+| `startingReputation` | `BalanceConfigData.StartingReputation` | ✓ 20 |
+| `startingHeat` | `BalanceConfigData.StartingHeat` | ✓ 0 |
+| `startingCustomerTrust` | `BalanceConfigData.StartingCustomerTrust` | ✓ 50 |
+| `startingCreditScore` | `BalanceConfigData.StartingCreditScore` | ✓ 50 |
+| `baseCustomersByTier[1..3]` | `BalanceConfigData.BaseCustomersTier1/2/3` | ✓ 8 / 14 / 22 (dizi yerine üç alan) |
+| `venueAcquisitionPrice[tier]` | `VenueDefinitionData.PurchasePrice` | → mekân başına (1.500 / 6.000 / 15.000) |
+| `venueBaseRentPerNight[tier]` | `VenueDefinitionData.BaseRentPerNight` | → ⚠ DTO yer tutucu varsayılanı 60; mekân başına 20 / 90 / 220 yazılmalı |
+| `maxRoomsByTier` | `VenueDefinitionData.MaxRooms` | → 3 / 6 / 9 |
+| `venueNeighborhood` | `VenueDefinitionData.Neighborhood` | → Liman=`Harbor`, Çarşı=`Market`, Sahil=`Seaside` |
+| `venueHeatMultiplier[1..3]` | `BalanceConfigData.HeatMultiplierHarbor/Market/Seaside` | ✓ 1,5 / 1,0 / 0,8 |
+| `venueBudgetMultiplier` | — | ✚ yeni alan önerisi: `VenueBudgetMultiplierHarbor/Market/Seaside` (0,9 / 1,0 / 1,15) |
+| `venueBaseSecurity` | — | ✚ yeni alan önerisi: `BaseSecurityTier1/2/3` (5 / 15 / 25) |
+| `venueBasePrivacy` | — | ✚ yeni alan önerisi: `BaseConcealmentTier1/2/3` (5 / 12 / 20; Contracts gizliliğe `Concealment` der) |
+| `attractionDemandPerPoint` | — | ✚ yeni alan önerisi: `AttractionDemandPerPoint` (0,12; Bölüm 2.1 ölçeklemesi) |
+| `attractionDemandFactorCap` | — | ✚ yeni alan önerisi: `AttractionDemandFactorCap` (3,2) |
+| `machineLimitWithoutElectrical` | `BalanceConfigData.MaxMachinesWithoutElectrical` | ✓ 2 |
+| `machineItemKeys` | `ItemDefinitionData.IsMachine` | → liste yerine eşya işareti |
+| `openingTrashPilesByTier` | `VenueDefinitionData.InitialTrashPileCount` | → 4 / 2 / 0 |
+
+### 16.2 Arşetipler, memnuniyet ve bar (Bölüm 2.2, 2.4, 2.5)
+
+| BALANCE anahtarı | Karşılık | Durum |
+| --- | --- | --- |
+| `budgetMin` / `budgetMax` | `CustomerArchetypeData.BudgetMin` / `BudgetMax` | → ⚠ DTO yer tutucu varsayılanı yalnız esnaf içindir; Bölüm 2.4 tablosu arşetip başına yazılmalı |
+| `riskAppetite` | `CustomerArchetypeData.RiskAppetite` | → |
+| `tolerancePercent` | `CustomerArchetypeData.HouseEdgeTolerance` | → ⚠ birim farkı: BALANCE % (8), DTO kesir (0,08) |
+| `sensitivityPerPercentPoint` | `CustomerArchetypeData.SatisfactionSensitivity` | → ⚠ DTO varsayılanı 1,0; BALANCE arşetip başına 2,5–6,0 ister (aşağıdaki global alanla da çakışır) |
+| `archetypeMixByTier` | `CustomerArchetypeData.Weight` | → oranlar ağırlığa çevrilir (örn. basamak 1: 35/25/40); balina VIP koşulu `MinTier`/`SpecialBehaviorCode` ile |
+| `satisfactionBase` | — | ✚ yeni alan önerisi: `SatisfactionBase` (80) |
+| `satisfactionFloor` / `satisfactionCeiling` | — | ✚ yeni alan önerisi: `SatisfactionFloor` (5) / `SatisfactionCeiling` (95) |
+| `comfortBonusPerPoint` | `BalanceConfigData.SatisfactionComfortBonusPerPoint` | ⚠ DTO 0,4; BALANCE 0,25 (DTO'daki `SatisfactionSecurityBonusPerPoint`=0,2'nin BALANCE formülünde karşılığı yoktur) |
+| `comfortBonusCap` | — | ✚ yeni alan önerisi: `SatisfactionComfortBonusCap` (10) |
+| `generosityBonusPerPercentPoint` | — | ✚ yeni alan önerisi: `SatisfactionGenerosityBonusPerPercentPoint` (1,5) |
+| `generosityBonusCap` | — | ✚ yeni alan önerisi: `SatisfactionGenerosityBonusCap` (8) |
+| `dealerSkillSatisfactionBonusPerPoint` | — | ✚ yeni alan önerisi: `SatisfactionDealerSkillBonusPerPoint` (1,5) |
+| `reputationChangeDivisor` | — | ✚ yeni alan önerisi: `ReputationChangeDivisor` (10) |
+| `barGrossSpendPerCustomer` | — | ✚ yeni alan önerisi: `BarGrossSpendPerCustomer` (14) |
+| `barNetMarginFraction` | — | ✚ yeni alan önerisi: `BarNetMarginFraction` (0,60) |
+
+### 16.3 Sokak fazı (Bölüm 3)
+
+| BALANCE anahtarı | Karşılık | Durum |
+| --- | --- | --- |
+| `streetVenueReadyCash` | — | ✚ yeni alan önerisi: `StreetVenueReadyCash` (3.000; simülasyon eşiği, oyun içinde mekân bedeli + açılış giderlerinden türetilir) |
+| `streetHandsPerNight` | — | ✚ yeni alan önerisi: `StreetHandsPerNight` (12; simülasyon varsayımı, Bölüm 14/5) |
+| `streetBetFractionOfBankroll` | — | ✚ yeni alan önerisi: `StreetBetFractionOfBankroll` (0,25; simülasyon varsayımı) |
+| `streetBetMin` | — (WP9 `StreetGameRules.MinBet`=10, const) | ✚ yeni alan önerisi: `StreetBetMin` (10; değer aynı, DTO'ya taşınmalı) |
+| `streetBetMax` | — | ✚ yeni alan önerisi: `StreetBetMax` (400; ⚠ WP9 üst sınırı 50×Soğukkanlılık, en çok $250 — model farkı) |
+| `streetCheatSuccessChance` | — | ✚ yeni alan önerisi: `StreetCheatSuccessChance` (0,72; simülasyonun sabit şansı, WP9 kalite modelini kullanır) |
+| `streetCheatCatchChancePerAttempt` | — | ✚ yeni alan önerisi: `StreetCheatCatchChancePerAttempt` (0,025) |
+| `streetCatchPenaltyStakeFraction` | `BalanceConfigData.StreetCaughtStakeLossRatio` | ✓ 0,05 |
+| `streetCheatSuccessByGame` / `streetCheatCatchChanceByGame` | — | ✚ yeni alan önerisi: `GameDefinitionData.StreetCheatSuccessChance` / `StreetCatchChancePerAttempt` (oyun başına) |
+
+### 16.4 Eşya, oda, tadilat ve personel alanları (Bölüm 4–6)
+
+| BALANCE anahtarı | Karşılık | Durum |
+| --- | --- | --- |
+| `price` | `ItemDefinitionData.PriceStandard` | → |
+| `nightlyOperatingCost` | `ItemDefinitionData.NightlyUpkeep` | → |
+| `capacity` | `ItemDefinitionData.Capacity` | → |
+| `attraction` / `comfort` / `security` | `ItemDefinitionData.Attraction` / `Comfort` / `Security` | → |
+| `privacy` | `ItemDefinitionData.Concealment` | → (neon -4 dahil) |
+| `handleFactor` | — | ✚ yeni alan önerisi: `ItemDefinitionData.HandleFactor` (Bölüm 2.2 hacim çarpanı; mimari formülde henüz yoktur) |
+| `handleCapPerCustomer` | — | ✚ yeni alan önerisi: `ItemDefinitionData.HandleCapPerCustomer` |
+| `houseEdgeDefault` | `RuleVariantData.HouseEdge` / `GameDefinitionData.DefaultRtp` | → masa kuralında kesir, makinede RTP olarak yazılır |
+| `requiresDealer` | `ItemDefinitionData.RequiresDealer` | → |
+| `breakable` | `ItemDefinitionData.CanBreak` | → |
+| `minTier` | tanımlı DTO'nun `MinTier` alanı | → (`ItemDefinitionData`, `RoomDefinitionData`, `RenovationDefinitionData`, `StaffRoleData`, `CustomerArchetypeData`) |
+| `footprint` | `ItemDefinitionData.WidthCells` / `HeightCells` | → "2x2" iki alana ayrılır |
+| `qualityPriceMultiplier` | `BalanceConfigData.QualityPriceMultiplierCheap/Standard/Luxury` | ✓ 0,6 / 1,0 / 2,0 |
+| `qualityEffectMultiplier` | — | ✚ yeni alan önerisi: `QualityEffectMultiplierCheap/Standard/Luxury` (0,7 / 1,0 / 1,3) |
+| `durabilityDecayPerNight` | `ItemDefinitionData.DurabilityLossPerNight` | → ⚠ tek değer (DTO 5); BALANCE kalite bazlı 8/4/2 ister — standart değer 4 olmalı veya kalite bazlı alan eklenmeli |
+| `repairCostFractionOfPrice` | `BalanceConfigData.RepairCostRatio` | ✓ 0,20 |
+| `breakageThresholdDurability` | — | ✚ yeni alan önerisi: `BreakageThresholdDurability` (30) |
+| `setupCost` | `RoomDefinitionData.InstallCost` / `RenovationDefinitionData.Cost` | → (çöp yığını: `IsPerTrashPile` + `Cost`) |
+| `rentIncreasePerNight` | `RoomDefinitionData.NightlyRentIncrease` | → (basamaklı `facade` değerleri basamak başına ayrı tanım ister) |
+| oda/tadilat etki alanları (`attraction`, `comfort`, `security`, `privacy`) | `RoomDefinitionData.*Bonus` / `RenovationDefinitionData.*Bonus` | → (`ConcealmentBonus` gizlilik içindir) |
+| `salaryMin` / `salaryMax` | `StaffRoleData.WageMin` / `WageMax` | → ✓ WP5 `StaffRoleDefaults` aralıkları Bölüm 6 ile aynı |
+| `dealerSalaryBySkill` | — | simülasyon stratejisi örneğidir; DTO alanı önerilmez (aday maaşı aralıktan çekilir) |
+| `dealerLossRateBySkill` / `dealerLossPerSkillPoint` | — | ✚ yeni alan önerisi: `DealerLossPerSkillPoint` (0,01) |
+| `staffMoraleDropBelowThreshold` | `BalanceConfigData.LowMoraleThreshold` | ✓ 30 |
+| `defaultStaffHires` | — | simülasyon stratejisidir; DTO alanı önerilmez |
+| `performerAttractionPerNight` | — | ✚ yeni alan önerisi: `PerformerAttractionPerNight` (15) |
+| `accountantExpenseDiscountFraction` | — | ✚ yeni alan önerisi: `AccountantExpenseDiscountFraction` (0,05) |
+| `fightDamageCash` | — | ✚ yeni alan önerisi: `FightDamageCash` (50; Bölüm 14/7 simülasyon olayı) |
+
+Personel kimlik notu: BALANCE/`balance_config.py` anahtarı `performer` olan
+rol, WP5 `StaffRoleDefaults`'ta `artist` (`StaffRoleKind.Artist`) olarak
+tanımlıdır; `manager` rolü ise BALANCE'da basamak 2'den itibaren alınabilir
+(Bölüm 9, D-12 gerekçesi), WP5 tablosunda `MinTier`=3'tür — iki tanımdan
+biri güncellenmelidir.
+
+### 16.5 Isı, borç, taşınma ve pasif mekân (Bölüm 7–9)
+
+| BALANCE anahtarı | Karşılık | Durum |
+| --- | --- | --- |
+| `heatTierBasePerNight` | `BalanceConfigData.BaseHeatTier1/2/3` | ✓ 2 / 4 / 6 |
+| `heatPerRiggedItemPerNight` | `BalanceConfigData.HeatPerRiggedTable` | ✓ 6 (masa ve makine) |
+| `heatPerThousandProfit` | `BalanceConfigData.HeatPerThousandProfit` | ✓ 1 |
+| `heatPerFightOrPoliceIncident` (5–15 aralığı) | — | ✚ yeni alan önerisi: `HeatPerIncidentMin` (5) / `HeatPerIncidentMax` (15) |
+| `heatBribeCashPerFiveHeat` | `BalanceConfigData.BribeCashPerHeatReductionPoint` + `BribeHeatReductionPerStep` | ✓ $200/5 ısı = $40/puan, adım 5 |
+| `heatBribeGoodRelationCashPerSevenHeat` | `BalanceConfigData.BribeHeatReductionGoodRelation` | ✓ $200 başına 7 |
+| `cleanNightHeatDecay` | `BalanceConfigData.HeatReductionCalmNight` | ✓ büyüklük 3 (BALANCE −3 yazar) |
+| `privacyHeatReductionPerPoint` | — | ✚ yeni alan önerisi: `ConcealmentHeatReductionPerPoint` (0,02) |
+| `privacyHeatReductionCap` | `BalanceConfigData.ConcealmentMaxHeatReductionRatio` | ✓ 0,50 |
+| `raidHeatThreshold` | — | ✚ yeni alan önerisi: `RaidHeatThreshold` (100) |
+| `raidBribeCashFraction` | — | ✚ yeni alan önerisi: `RaidBribeCashFraction` (0,5) |
+| `preventiveBribeHeatTrigger` | — | simülasyon stratejisi eşiğidir (70); oyun içi politika alanı önerilmez |
+| `relocationHeatHalving` | `BalanceConfigData.RelocationHeatRatio` | ✓ 0,5 |
+| `bankLoanMaxFractionOfVenueValue` | — | ✚ yeni alan önerisi: `BankLoanMaxFractionOfVenueValue` (0,50) |
+| `bankLoanInterestRatePerTerm` | `BalanceConfigData.BankTotalInterestRate` | ✓ 0,10 |
+| `bankLoanTermNights` | `BalanceConfigData.BankTermNights` | ✓ 7 |
+| `bankLoanInstallments` | `BalanceConfigData.BankTermNights` | → ayrı alan gereksiz (taksit sayısı süreden türetilir) |
+| `loanSharkInterestRatePerTerm` | `BalanceConfigData.LoanSharkTotalInterestRate` | ✓ 0,30 |
+| `loanSharkTermNights` | `BalanceConfigData.LoanSharkTermNights` | ✓ 5 |
+| `loanSharkInstallments` | `BalanceConfigData.LoanSharkTermNights` | → ayrı alan gereksiz |
+| `creditScoreMin` / `creditScoreMax` | — | ✚ yeni alan önerisi: `CreditScoreMin` (0) / `CreditScoreMax` (100) |
+| `creditScoreOnTimePayment` | — | ✚ yeni alan önerisi: `CreditScoreOnTimePayment` (+2) |
+| `creditScoreOnMissedPayment` | — | ✚ yeni alan önerisi: `CreditScoreOnMissedPayment` (−6) |
+| `creditScorePerFacadeUpgrade` | — | ✚ yeni alan önerisi: `CreditScorePerFacadeUpgrade` (+3) |
+| `bankLimitCreditScoreBase` | — | ✚ yeni alan önerisi: `BankLimitCreditScoreBase` (0,5) |
+| `missedInstallmentsBeforeSeizure` | — | ✚ yeni alan önerisi: `MissedInstallmentsBeforeSeizure` (3) |
+| `itemSaleFraction` | — | ✚ yeni alan önerisi: `ItemSaleFraction` (0,50) |
+| `earlyRelocationSaleFraction` | `BalanceConfigData.RelocationSaleRatioEarly` | ✓ 0,6 (müdürsüz 2→3 satışında da aynı oran; ayrı BALANCE anahtarı yoktur) |
+| `itemMovingCostFraction` | `BalanceConfigData.ItemTransportCostRatio` | ✓ 0,10 |
+| `passiveVenueEfficiency` | `BalanceConfigData.PassiveVenueIncomeRatio` | ⚠ DTO 0,5; BALANCE 0,60 — ayrıca mimari pasif formülü (verimlilik × (kazanç−gider)) ile Bölüm 9 formülü (brütten gider payları) farklıdır, biri seçilmelidir |
+| `passiveVenueRentFraction` | — | ✚ yeni alan önerisi: `PassiveVenueRentFraction` (1,0) |
+| `passiveVenueUpkeepFraction` | — | ✚ yeni alan önerisi: `PassiveVenueUpkeepFraction` (0,30) |
+| `passiveVenueWageFraction` | — | ✚ yeni alan önerisi: `PassiveVenueWageFraction` (0,40) |
+| `passiveVenueHeatFraction` | `BalanceConfigData.PassiveHeatPerTier1/2` | → ⚠ DTO basamak başına sabit ısı (1/2) kullanır, BALANCE taban ısının yarısını; basamak 3 alanı DTO'da yoktur |
+| `passiveVenueReputationEffect` | — | değeri 0,0'dır ("etki yok" kuralı); alan önerilmez |
+
+### 16.6 Mini oyun varsayılanları (Bölüm 10)
+
+| BALANCE anahtarı | Karşılık | Durum |
+| --- | --- | --- |
+| `slotRtpDefault` | `GameDefinitionData.DefaultRtp` (slot tanımında) | → 0,90 |
+| `crashRtpDefault` | `GameDefinitionData.DefaultRtp` (crash tanımında) | → 0,95 |
+| `minesRtpDefault` | `GameDefinitionData.DefaultRtp` (mines tanımında) | → 0,95 |
+| `wheelRtpDefault` | `GameDefinitionData.DefaultRtp` / `RuleVariantData.HouseEdge` | → 0,90 (çark kural seçimiyle ayarlanır) |
+| `blackjackPayoutDefault` | `RuleVariantData` (6:5 varyantı, `HouseEdge` 0,02) | → BALANCE mekân varsayılanı 6:5'tir; 3:2 "dürüst masa" seçeneğidir (Bölüm 10.8) |
+
+### 16.7 Değer farkları ve ters notlar
+
+Alanların var olup BALANCE değerleriyle çeliştiği noktalar (öncelik:
+çelişmede bu dokümandaki değerler — D-03/D-04/D-09 uygulama notları
+gereği denge kaynağı BALANCE'dır; `BalanceConfigData` varsayılanları
+bunlara göre güncellenmelidir):
+
+- `startingCash`: BALANCE $200, DTO varsayılanı 100.
+- `comfortBonusPerPoint`: BALANCE 0,25, DTO `SatisfactionComfortBonusPerPoint` 0,4.
+- Memnuniyet düşüşü: DTO'da hem `SatisfactionDropPerToleranceExcess`=6
+  (tek global değer) hem arşetip başına `SatisfactionSensitivity`
+  (varsayılan 1,0) vardır; BALANCE yalnızca arşetip başına katsayıyı
+  (2,5–6,0) kullanır — global alan kullanılmayacaksa kaldırılması ya da
+  arşetip değerleriyle uyumlu yapılması gerekir.
+- `venueBaseRentPerNight`: DTO yer tutucusu (60), BALANCE basamak değerleri
+  (20 / 90 / 220) mekân tanımlarına yazılmalıdır.
+- `durabilityDecayPerNight`: DTO tek değer (5), BALANCE kalite bazlı (8/4/2).
+- `passiveVenueEfficiency`: BALANCE 0,60, DTO `PassiveVenueIncomeRatio` 0,5
+  ve pasif formülü de farklıdır (16.5'e bakınız).
+
+Ters yönde (DTO'da alanı olup BALANCE'da anahtarı olmayan, değerleri
+Bölüm metinleriyle aynı olanlar): `CityMapUnlockCash` (500, D-07),
+`RigHouseEdgeBonus` (0,10) ve `RigCatchChanceLow/Medium/High`
+(0,05/0,12/0,25) Bölüm 7 metnindeki +%10 ve %5/%12/%25 ile;
+`StartingCommissionerRelation` (20, D-02 ikincil değeri) Bölüm 14/12 ile;
+`CandidateCountDefault/Max` (3/4), `HighFatigueThreshold` (80),
+`StaffLeaveIntervalMin/MaxNights` (4/5) Bölüm 6 metniyle;
+`WeeklyRankIntervalNights` (7, D-14) ve `NightSliceCount` /
+`NightSliceSeconds` (4 / 15 sn) mimari sabitlerle aynıdır. Bu anahtarların
+BALANCE dizinine eklenmesi gerekmez; değer değişirse iki taraf da
+güncellenir.
+
+---
+
 ## Ek A. BalanceConfig anahtar dizini
 
-Unity `BalanceConfig` alanları (bu dokümdaki bölüm karşılıklarıyla):
+BALANCE anahtarları (Unity `BalanceConfigData`/DTO karşılıkları Bölüm 16'dadır):
 
 - Genel: `totalNights`, `startingCash`, `startingReputation`,
   `startingHeat`, `startingCustomerTrust`, `startingCreditScore` (Bölüm 1)
@@ -923,3 +1122,7 @@ Unity `BalanceConfig` alanları (bu dokümdaki bölüm karşılıklarıyla):
 - v1: Bu doküman. D-03 örnek gecesi, D-04 formül boşlukları, D-09 olasılık
   tabloları ve Monte Carlo doğrulamaları, D-12 taşınma/pasif mekân
   değerleri, tempo simülasyonu sonuçları ilk kez yazıldı.
+- v2: Bölüm 16 `BalanceConfigData` eşleme tablosu eklendi (eşleşenler, başka
+  DTO'daki karşılıklar ve yeni alan önerileri). Bölüm 10.1 Hi-Lo alçak
+  ödemesi 6,06 olarak düzeltildi; Bölüm 11 duyarlılık notu Bölüm 2.1
+  formülüyle uyumlu hâle getirildi.
