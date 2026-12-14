@@ -255,14 +255,14 @@ namespace HouseEdge.MiniGames
             return null;
         }
 
-        /// <summary>Verilen listede türü verilen ilk koltuk; yoksa null.</summary>
-        public static ItemPlacementState FindSeatForKind(IReadOnlyList<ItemPlacementState> playable, GameKind kind)
+        /// <summary>Verilen listede türü verilen ilk koltuk; yoksa null. Tür, yerleşimdeki değer yoksa eşya tanımından çözülür (ResolvePlacementKind ile aynı yol).</summary>
+        public static ItemPlacementState FindSeatForKind(IReadOnlyList<ItemPlacementState> playable, GameKind kind, IContentCatalog catalog)
         {
             if (playable == null) return null;
             for (int i = 0; i < playable.Count; i++)
             {
                 ItemPlacementState placement = playable[i];
-                if (placement != null && placement.GameKind == kind) return placement;
+                if (placement != null && ResolvePlacementKind(placement, catalog) == kind) return placement;
             }
             return null;
         }

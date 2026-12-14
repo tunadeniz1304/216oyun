@@ -118,9 +118,9 @@ namespace HouseEdge.Tests.WP9
             state.Staff.Add(Dealer("d2", "p_hilo2"));
 
             var playable = MiniGameVisualPlanner.FindPlayablePlacements(state, catalog);
-            Assert.AreEqual("p_hilo1", MiniGameVisualPlanner.FindSeatForKind(playable, GameKind.HiLo).PlacementId);
-            Assert.AreEqual("p_slot", MiniGameVisualPlanner.FindSeatForKind(playable, GameKind.Slot).PlacementId);
-            Assert.IsNull(MiniGameVisualPlanner.FindSeatForKind(playable, GameKind.Roulette));
+            Assert.AreEqual("p_hilo1", MiniGameVisualPlanner.FindSeatForKind(playable, GameKind.HiLo, catalog).PlacementId);
+            Assert.AreEqual("p_slot", MiniGameVisualPlanner.FindSeatForKind(playable, GameKind.Slot, catalog).PlacementId);
+            Assert.IsNull(MiniGameVisualPlanner.FindSeatForKind(playable, GameKind.Roulette, catalog));
         }
 
         [Test]
