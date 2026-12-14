@@ -107,6 +107,21 @@ namespace HouseEdge.Tests.WP3
                 session.Act(new MiniGameAction { ActionId = MiniGameActionIds.Spin }));
         }
 
+        // BUG-R2-06: host, bahis yokken spin butonunu pasif birakir ve
+        // istisnayi toast'a cevirir; karar CanSpin ile verilir.
+        [Test]
+        public void CanSpin_RequiresPlacedOrCarriedBet()
+        {
+            var session = StartWithPocket(7);
+            Assert.IsFalse(session.CanSpin(null));
+            Assert.IsFalse(session.CanSpin(""));
+            Assert.IsFalse(session.CanSpin("   "));
+            Assert.IsTrue(session.CanSpin("red"));
+
+            session.Act(new MiniGameAction { ActionId = MiniGameActionIds.PlaceBet, StringValue = "red" });
+            Assert.IsTrue(session.CanSpin(null));
+        }
+
         [Test]
         public void OneStepSpin_WithBetInStringValue_Works()
         {

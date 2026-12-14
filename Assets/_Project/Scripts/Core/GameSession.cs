@@ -37,9 +37,11 @@ namespace HouseEdge.Core
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            // BUG-R2-01: yinelenen örnek paylaşılan GameObject'i yok etmez;
+            // yalnızca kendi bileşenini kaldırır (Destroy(this)).
+            if (SingletonGuard.Decide(Instance, this) == DuplicateSingletonAction.DestroyComponentOnly)
             {
-                Destroy(gameObject);
+                Destroy(this);
                 return;
             }
 
@@ -208,6 +210,37 @@ namespace HouseEdge.Core
             {
                 GameEnded(reasonCode == null ? "" : reasonCode);
             }
+        }
+    }
+
+    /// <summary>Yinelenen singleton örneğinde ne yapılacağını söyler.</summary>
+    public enum DuplicateSingletonAction
+    {
+        Keep = 0,
+        /// <summary>Yalnızca bileşeni yok et; paylaşılan GameObject'e dokunma.</summary>
+        DestroyComponentOnly = 1
+    }
+
+    /// <summary>
+    /// Singleton tekrarı kararı (BUG-R2-01): yinelenen örnek GameObject'i
+    /// değil yalnızca kendi bileşenini yok eder; böylece aynı kökteki
+    /// yöneticiler (Systems) kazara silinmez. Saf mantıktır, EditMode'da
+    /// MonoBehaviour kurmadan test edilir.
+    /// </summary>
+    public static class SingletonGuard
+    {
+        public static DuplicateSingletonAction Decide(object existingInstance, object candidateInstance)
+        {
+            if (existingInstance == null || ReferenceEquals(existingInstance, candidateInstance))
+            {
+                return DuplicateSingletonAction.Keep;
+            }
+            return DuplicateSingletonAction.DestroyComponentOnly;
+        }
+
+        public static bool IsDuplicate(object existingInstance, object candidateInstance)
+        {
+            return Decide(existingInstance, candidateInstance) == DuplicateSingletonAction.DestroyComponentOnly;
         }
     }
 }

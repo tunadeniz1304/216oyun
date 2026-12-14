@@ -1,4 +1,5 @@
 using System;
+using HouseEdge.Core;
 using UnityEngine;
 
 namespace HouseEdge.Managers
@@ -27,6 +28,9 @@ namespace HouseEdge.Managers
     /// Assets/_Project/Audio/SFX altındaki Kenney casino paketi dosyalarından
     /// atanır; SceneBuilder yol bulursa doldurur, bulamazsa boş bırakır.
     /// GameSession gibi kalıcıdır (DontDestroyOnLoad), sahne kopyası yok edilir.
+    /// BUG-R2-01: yinelenen örnek yalnızca bileşenini yok eder (Destroy(this));
+    /// SceneBuilder bu bileşeni Systems'ten ayrı "Audio" köküne koyar, böylece
+    /// tekrar hiçbir zaman yöneticileri paylaşan GameObject'i silmez.
     /// </summary>
     public class AudioManager : MonoBehaviour
     {
@@ -54,9 +58,9 @@ namespace HouseEdge.Managers
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            if (SingletonGuard.Decide(Instance, this) == DuplicateSingletonAction.DestroyComponentOnly)
             {
-                Destroy(gameObject);
+                Destroy(this);
                 return;
             }
             Instance = this;

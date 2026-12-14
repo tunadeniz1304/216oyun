@@ -5,6 +5,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace HouseEdge.UI
@@ -42,6 +43,10 @@ namespace HouseEdge.UI
             _session = session;
             _nightController = nightController;
             _milestoneManager = milestoneManager;
+            // BUG-R2-02: GameBootstrap (-50) Awake'ten once Bind edebilir;
+            // metinler cozulmeden Refresh bosuna calisir ve prefab
+            // placeholder'lari ($0 vb.) ekranda kalirdi. Resolve idempotenttir.
+            ResolveTexts();
             Subscribe();
             Refresh();
         }
@@ -65,7 +70,16 @@ namespace HouseEdge.UI
         private void OnEnable()
         {
             if (_session == null) _session = GameSession.Instance;
+            ResolveTexts();
             Subscribe();
+            Refresh();
+        }
+
+        private void Start()
+        {
+            // Tum Awake'ler sonrasi ilk gercek degerler yazilsin (BUG-R2-02).
+            ResolveTexts();
+            Refresh();
         }
 
         private void OnDisable()
@@ -132,16 +146,17 @@ namespace HouseEdge.UI
                 + HudTextFormatter.FormatCash(state.Secondary.CreditLimit) + ")");
             UiLookup.SetText(_nightText, HudTextFormatter.FormatNight(state.NightNumber, state.TotalNights)
                 + " · " + state.CurrentPhase);
-            UiLookup.SetText(_tierText, TierLabel(state));
+            UiLookup.SetText(_tierText, LocationLabel(state));
             RefreshSpeedText();
             RefreshGoals(state);
         }
 
-        private string TierLabel(GameState state)
+        private string LocationLabel(GameState state)
         {
             VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
-            if (venue == null) return "Street";
-            return "Tier " + (int)venue.Tier + " · " + venue.DisplayName;
+            string sceneName = SceneManager.GetActiveScene().name;
+            NightMode mode = state != null ? state.CurrentMode : NightMode.Street;
+            return HudTextFormatter.FormatLocation(venue, sceneName, mode);
         }
 
         private void RefreshSpeedText()

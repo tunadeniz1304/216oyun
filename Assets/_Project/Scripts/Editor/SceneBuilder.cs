@@ -920,7 +920,10 @@ namespace HouseEdge.Editor
         // dikey ScrollRect. Content yuksekligi tum bolumleri kapsar.
         private static RectTransform AddPlanScrollContent(RectTransform panel, float contentHeight)
         {
-            var viewportObj = Child(panel, "Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            // BUG-R2-03: Viewport goruntusu saydam (alpha 0) oldugundan
+            // stencil Mask icerigi tamamen gomuyordu (bos siyah kutu).
+            // RectMask2D alfa'ya bakmadan dikdortgenle kirpar.
+            var viewportObj = Child(panel, "Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             viewportObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
             viewportObj.GetComponent<Image>().raycastTarget = false;
             var viewport = viewportObj.GetComponent<RectTransform>();
@@ -944,6 +947,10 @@ namespace HouseEdge.Editor
             scroll.vertical = true;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 24f;
+            // Icerik en ustten baslar (BUG-R2-03); yukseklik bolumlerin
+            // toplamini kapsar, panel yuksekliginden uzunsa kaydirilir.
+            scroll.verticalNormalizedPosition = 1f;
+            content.anchoredPosition = Vector2.zero;
 
             var trackObj = Child(panel, "VerticalScrollbar", typeof(RectTransform), typeof(Image));
             trackObj.GetComponent<Image>().color = new Color(0.30f, 0.26f, 0.18f, 0.9f);
@@ -1151,8 +1158,11 @@ namespace HouseEdge.Editor
         private static void BuildStreetPlayPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<StreetPlayPanel>();
-            var panel = PanelRoot(ctx, root, "StreetPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-560f, -430f), new Vector2(560f, 430f));
+            // BUG-R2-04: panel ustte HUD cubugunun (96px) tam altinda baslar
+            // (112px ust bosluk = HUD yuksekligi + 16px pay); alt kenar
+            // ekranin 16px uzerinde biter, panel dikeyde esner.
+            var panel = PanelRoot(ctx, root, "StreetPanel", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f),
+                new Vector2(-560f, 16f), new Vector2(560f, -112f));
             MakeText(ctx, panel, "TitleText", "STREET GAMES", 40f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 14f, 54f);
             MakeText(ctx, panel, "CashText", "", 26f, TextAlignmentOptions.Center, false);
@@ -1180,10 +1190,13 @@ namespace HouseEdge.Editor
             MakeButton(ctx, panel, "CheatButton", "Cheat (keyboard)", 24f);
             PlaceFixed(panel.transform.Find("CheatButton").gameObject, 660f, 300f, 260f, 52f);
 
+            // BUG-R2-05: yardim metni buton satirinin (300-352) altinda
+            // baslar; aksiyon listesi de buna gore kayar, sonuc metniyle
+            // cakismaz.
             MakeText(ctx, panel, "TableText", "", 26f, TextAlignmentOptions.TopLeft, false);
-            PlaceSectionText(panel.transform.Find("TableText"), 40f, 330f, 1040f, 80f);
+            PlaceSectionText(panel.transform.Find("TableText"), 40f, 360f, 1040f, 80f);
             AddVerticalList(panel, "ActionsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(40f, -620f), new Vector2(-40f, -420f));
+                new Vector2(40f, -624f), new Vector2(-40f, -448f));
 
             var reflexObj = Child(panel, "ReflexViewRoot", typeof(RectTransform));
             PlaceFixed(reflexObj, 40f, 800f, 1040f, 60f);
@@ -1452,10 +1465,18 @@ namespace HouseEdge.Editor
 
         private static GameObject CreateSystems(Scene scene, BuilderContext ctx, Action<GameObject> configure)
         {
+            // BUG-R2-01: AudioManager yöneticilerle aynı Systems kökünde
+            // olursa yinelenen singleton Awake'i kökü yok edip tüm
+            // yöneticileri siler. Kalıcı ses bileşeni ayrı "Audio"
+            // GameObject'inde durur; Systems yalnızca sahne yöneticilerini
+            // ve GameBootstrap'ı taşır.
+            var audioObj = new GameObject("Audio");
+            SceneManager.MoveGameObjectToScene(audioObj, scene);
+            var audio = audioObj.AddComponent<AudioManager>();
+            ApplyAudioClips(ctx, audio);
+
             var obj = new GameObject("Systems");
             SceneManager.MoveGameObjectToScene(obj, scene);
-            var audio = obj.AddComponent<AudioManager>();
-            ApplyAudioClips(ctx, audio);
             var bootstrap = obj.AddComponent<GameBootstrap>();
             SetSerializedRef(bootstrap, "catalogAsset", ReloadCatalogIfUnloaded(ctx));
             SetSerializedRef(bootstrap, "titleFontAsset", ctx.TitleFont);

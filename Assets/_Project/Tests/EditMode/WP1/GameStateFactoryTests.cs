@@ -297,4 +297,35 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(0f, state.Resources.Heat);
         }
     }
+
+    // BUG-R2-01: yinelenen singleton yalnizca bilesenini yok eder;
+    // paylasilan GameObject (orn. Systems) silinmez.
+    [TestFixture]
+    public class SingletonGuardTests
+    {
+        [Test]
+        public void NoExistingInstance_KeepsCandidate()
+        {
+            var candidate = new object();
+            Assert.AreEqual(DuplicateSingletonAction.Keep, SingletonGuard.Decide(null, candidate));
+            Assert.IsFalse(SingletonGuard.IsDuplicate(null, candidate));
+        }
+
+        [Test]
+        public void SameInstance_KeepsCandidate()
+        {
+            var only = new object();
+            Assert.AreEqual(DuplicateSingletonAction.Keep, SingletonGuard.Decide(only, only));
+        }
+
+        [Test]
+        public void DifferentExistingInstance_DestroysComponentOnly()
+        {
+            var existing = new object();
+            var candidate = new object();
+            Assert.AreEqual(DuplicateSingletonAction.DestroyComponentOnly,
+                SingletonGuard.Decide(existing, candidate));
+            Assert.IsTrue(SingletonGuard.IsDuplicate(existing, candidate));
+        }
+    }
 }

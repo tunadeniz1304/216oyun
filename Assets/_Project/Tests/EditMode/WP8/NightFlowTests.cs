@@ -338,6 +338,27 @@ namespace HouseEdge.Tests.WP8
             StringAssert.Contains("Agreements: -$2", text);
         }
 
+        // BUG-R2-02: konum etiketi aktif sahneden/mekandan gelir; mekan
+        // yokken her yerde "Street" yazilmaz.
+        [Test]
+        public void HudLocation_UsesSceneAndActiveVenue()
+        {
+            Assert.AreEqual("Street", HudTextFormatter.FormatLocation(null, "Street", NightMode.Street));
+            Assert.AreEqual("City Map", HudTextFormatter.FormatLocation(null, "CityMap", NightMode.Venue));
+            Assert.AreEqual("Venue", HudTextFormatter.FormatLocation(null, "Venue", NightMode.Venue));
+            Assert.AreEqual("Street", HudTextFormatter.FormatLocation(null, "", NightMode.Street));
+            Assert.AreEqual("Venue", HudTextFormatter.FormatLocation(null, "", NightMode.Venue));
+
+            var venue = new VenueInstanceState
+            {
+                Tier = VenueTier.Tier2,
+                DisplayName = "The Velvet Ace",
+                Neighborhood = Neighborhood.Market
+            };
+            Assert.AreEqual("Venue · Tier 2 · The Velvet Ace · Market",
+                HudTextFormatter.FormatLocation(venue, "CityMap", NightMode.Venue));
+        }
+
         // BUG-01/02/07 ucundan uca: sahne acilisi (Begin+Open) -> el -> End night
         // -> sokak raporu event'i (ShowStreet aboneligi) -> autosave (fake SaveManager).
         [Test]
