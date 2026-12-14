@@ -25,6 +25,9 @@ def clamp(x, lo, hi):
 
 
 def hilo_payout(open_rank):
+    # D-27 tempo modeli: sokak fazi odemesi bilincli olarak eski %95 kenarla
+    # sabit tutulur (Bölüm 13 sonuclari karsilastirilabilir kalsin). D-28 sokak
+    # oranlari ve Necmi odemesi tools/balance/street_sim.py'de olculur.
     higher = (13 - open_rank) * 4
     lower = (open_rank - 1) * 4
     p_win = max(higher, lower) / 51.0

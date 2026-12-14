@@ -83,6 +83,19 @@ namespace HouseEdge.Tests.WP3
             Assert.That(session.GetCashOutAmount(), Is.EqualTo(0));
         }
 
+        // D-28: sokak Hi-Lo varyantında kenar −%5'tir (faktör 1,05/p); mekân
+        // varyantı (hilo_tie_house, %5) yukarıdaki testte aynı kartlarla 202 öder.
+        [Test]
+        public void StreetVariant_CorrectGuessPays105PercentOdds()
+        {
+            var session = new HiLoSession(riggedDrawOrder: FrontLoadedDeck(7, 8, 9));
+            session.StartRound(100, MiniGameVariantIds.HiLoStreetStandard, 0f, new TestRandom(1));
+            session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh });
+            Assert.That(session.CurrentMultiplier, Is.EqualTo(1.05f / (24f / 51f)).Within(1e-4));
+            var result = session.Act(new MiniGameAction { ActionId = MiniGameActionIds.CashOut });
+            Assert.That(result.GrossPayout, Is.EqualTo(223));
+        }
+
         [Test]
         public void TwoCorrectGuesses_CompoundTheMultiplier()
         {

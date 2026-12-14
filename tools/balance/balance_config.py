@@ -338,13 +338,23 @@ relocationHeatHalving = 0.5
 # -------------------------------------------------------------- sokak fazi
 # Basitlestirilmis sokak hilesi parametreleri (bkz BALANCE.md bolum 3)
 streetHandsPerNight = 12
+streetMaxHandsPerGame = 4  # Unity StreetGameRules.MaxHandsPerGamePerNight
 cityMapUnlockCash = 500
 streetBetFractionOfBankroll = 0.15
 streetBetMin = 10
 streetBetMax = 400
+streetBetPerCoolPoint = 50  # Unity StreetGameRules.BetPerCoolPoint / BalanceConfigData.StreetBetPerCoolPoint
 streetCheatSuccessChance = 0.72
 streetCheatCatchChancePerAttempt = 0.025
 streetCatchPenaltyStakeFraction = 0.05  # ana paranin %5'i (MASTER)
+# D-28 sokak oranlari: sokak masalari durust oyuncuya hafif pozitif EV verir
+# (yerlesiklerin "sokak surnagi" fedasi); mekan masalari degismez.
+streetHiLoHouseEdge = -0.05          # sokak Hi-Lo varyanti (esitlikte ev); RTP %105/adim
+streetHighCardHouseEdge = -0.05      # yuksek kart; beraberlik iadesiyle RTP %105
+streetShellPayoutMultiplier = 3.15   # uc kagit odemesi; RTP 3,15/3 = %105
+streetCrapsSevenRefundFraction = 1.0  # sokak barbutunda yedide bahis tam iade (RTP %100)
+streetNightStipendCash = 30          # D-28: Necmi'nin ufak isleri, gece basina
+streetNightStipendMinHands = 6       # odeme kosulu: o gece en az bu kadar el
 streetVenueReadyCash = 3000  # mekan 1500 + 2 Hi-Lo masasi 800 + temizlik/tadilat + craps masasi + yedek
 # Sokak oyunlari bazinda hile zamanlamasi basarisi ve basarili hile basina
 # yakalanma sansi (onerilen baslangic degerleri; tempo simulasyonu Hi-Lo'yu kullanir)

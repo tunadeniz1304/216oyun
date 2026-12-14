@@ -33,6 +33,7 @@ geçerlidir. Bu doküman özellikle şu kararları uygular:
 ```
 python tools/balance/minigames_mc.py        (~60 sn, Bölüm 12'deki tablo)
 python tools/balance/night_sim.py           (200 koşu + ilk koşu izi)
+python tools/balance/street_sim.py          (1.000 koşu; dürüst+hileli sokak profilleri, Bölüm 3)
 python tools/balance/example_night.py       (Bölüm 11'deki örnek gece)
 python tools/balance/minigames_mc.py --quick   (kısa deneme, 20.000 tur/el)
 ```
@@ -195,6 +196,12 @@ Mekân açılışı için gerekli kasa eşiği:
 | `streetBetFractionOfBankroll` | 0,15 | El başına bahsin kasaya oranı (D-27: 0,25 → 0,15). |
 | `streetBetMin` | $10 | En küçük sokak bahsi. |
 | `streetBetMax` | $400 | En büyük sokak bahsi. |
+| `streetHiLoHouseEdge` | −0,05 | D-28: yalnız sokak Hi-Lo varyantında (`street_standard`, eşitlikte ev); adım başına RTP %105. Mekân Hi-Lo'su %5'te kalır (Bölüm 10.1). |
+| `streetHighCardHouseEdge` | −0,05 | D-28: yüksek kart kenarı; beraberlik iadesiyle RTP %105. |
+| `streetShellPayoutMultiplier` | 3,15 | D-28: üç kâğıt doğru kupada 3,15x öder (3x yerine; RTP %105). |
+| `streetCrapsSevenRefundFraction` | 1,0 | D-28: sokak barbutunda yedi gelirse bahsin tamamı iade (yarısı yerine; RTP %100). Mekân barbut masası yarı iadede kalır (Bölüm 10.2). |
+| `streetNightStipendCash` | $30 | D-28: Kara Necmi'nin ufak işleri — o gece en az `streetNightStipendMinHands` el oynandıysa gece sonunda ödenen sabit tutar. |
+| `streetNightStipendMinHands` | 6 | D-28 ödeme koşulu (el oynamadan gece kapatmak ödemeyi farm'layamaz). |
 | `streetCheatSuccessChance` | 0,72 | Hi-Lo'da hile zamanlamasının tutma şansı (Bölüm kabulünde oyuncu becerisiyle ölçeklenir). |
 | `streetCheatCatchChancePerAttempt` | 0,025 | Başarılı hile denemesi başına yakalanma şansı (Hi-Lo). |
 | `streetCheatGoodBaseSeconds` | 0,35 sn | Hile Good zamanlama penceresi tabanı (Perfect tabanı 0,05 sn korunur; beceri ölçeğiyle genişler). Eski 0,20 sn çok dardı (HB paketi, H-05 kalanı). |
@@ -238,6 +245,42 @@ riski yine de atılır ve sayaç/beceri artmaz. Sonuç: $500 medyanı 2. gece
 başarılı refleksde uygulanır (`StreetPlayPanel.OnReflexCompleted` kapısı +
 `StreetNightFlow.ResolveCheatAndApply(..., reflexSucceeded)` sayaç kapısı);
 kapısız varyant $500 medyanını 1. geceye indirirdi.
+
+**D-28 dürüst yol ayarı (QA r5 ekonomi gözlemi).** Hiç hile yapmayan oyuncu
+eski oranlarla ($200 başlangıç, Hi-Lo %95 RTP) $500'e pratikte ulaşamıyordu.
+Sokak masaları artık yerleşiklere hafif pozitif EV verir: Hi-Lo sokak
+varyantı ve yüksek kart −%5 kenarla %105 RTP, üç kâğıt 3,15x (%105), barbut
+yedide tam iade (%100). Gerekçe kurgusaldır: sokak operatörleri düzenliyi
+cazip oranlarla içeride tutar; çoğunluk yönünü seçip ilk doğru tahminde
+çıkan oyuncu bu "sokak kurnazlığı" payını toplar. Mekân masalarının
+oranları (Hi-Lo %5, barbut yarı iade vb.) ve ilk mekân gecesi ekonomisi
+(D-03, örnek gece +$28,43) değişmez. Ayrıca o gece en az 6 el oynayan
+oyuncuya gece sonunda Kara Necmi'nin ufak işleri $30 ödenir
+(`StreetNightFlow.CompleteStreetNight`; ödeme IOU ve harita açılışı
+kontrollerinden önce işlenir, rapor alanına `NecmiOddJobCash` olarak
+yazılır). Bahis tavanı (%15) ve gece el sayısı (12) D-27'deki gibi kalır.
+
+Ölçüm `tools/balance/street_sim.py` (1.000 koşu, seed 20261214; dürüst
+profil: kasanın %5'i bahis, EV sıralı oyunlar, Hi-Lo ilk doğru sonrası
+çıkış; hileli profil: refleks %55, tavan bahis, BALANCE yakalanma
+formülü; iflas = $500'den önce gece sonunda kasanın $10 altına düşmesi):
+
+| Profil | $500'e ulaşma | Medyan | p90 | 13. geceye kadar | İflas |
+| --- | --- | --- | --- | --- | --- |
+| Dürüst (D-28 oranları + $30 iş) | %100,0 | 8. gece | 14. gece | %86,8 | %0,0 |
+| Hileli (D-28 oranları) | %100,0 | 2. gece | 3. gece | %100,0 | %0,0 |
+| Dürüst (eski oranlar, işsiz; aynı profil) | %7,5 | 17. gece* | 44. gece* | %2,9 | %83,7 |
+
+*Medyan/p90, ulaşan %7,5'lik dilim üzerinden (koşullu) verilmiştir; eski
+dürüst yolun fiilî medyanı yoktur. Dürüst profil tavan bahisle (%15)
+koşulursa medyan 5. gece, p90 17. gece, iflas %0,2 çıkar — temkinli
+(%5) profil hedef banda (medyan 8–10) oturanıdır. p90 hedefi (≤13)
+1 gece sapmayla tutturulamamıştır; koşulların %86,8'i 13. geceye kadar
+ulaşır. Hileli yol eski oranlarla da medyan 2. gecedir; D-28 oranları
+hileyi hızlandırmaz, oyuncu hâlâ hileyle belirgin hızlıdır. Bölüm 13'teki
+tempo simülasyonunun sokak fazı D-27'nin basitleştirilmiş Hi-Lo hile
+modeliyle bilinçli olarak değiştirilmedi; mekân sonrası sayılar aynen
+kalır, sokak ölçümü bu bölümdeki simdir.
 
 ---
 
@@ -541,6 +584,9 @@ yönü seçer. İki eşitlik kuralı vardır:
 ev kuralında %94,99, iade kuralında %99,92'dir.) Zincir oynamada her adım
 avantaj çarpanını yeniden uygular; k adım sonra beklenen dönüş
 `(1 − avantaj)^k` olur. Ölçüm tek adımlık oyundadır (Bölüm 12).
+D-28 notu: sokakta Hi-Lo ayrı `street_standard` varyantıyla oynanır
+(eşitlikte ev, kenar −%5; adım RTP'si %105). Mekân masası yukarıdaki
+%5 kenarlı kuralda kalır; Bölüm 11 örnek gecesi bu yüzden değişmez.
 
 ### 10.2 Sokak barbutu / street craps
 
@@ -556,7 +602,7 @@ toplam dönüş 2,00'dir.
 | Ev kazanır | Bahis gider | %83,33 | %16,67 |
 | Yarısı iade | Bahsin yarısı geri | %91,67 | %8,33 |
 
-Varsayılan masa kuralı `houseEdgeDefault` = 1/12 (yarı iade). Sokak barbutunda da varsayılan varyant yarı iadedir (`seven_half_refund`); ev kazanır varyantı yalnız açık seçimde kullanılır (HB paketi, H-05 kalanı).
+Varsayılan masa kuralı `houseEdgeDefault` = 1/12 (yarı iade). Sokak barbutunda varsayılan varyant D-28 ile tam iadedir (`seven_full_refund`, RTP %100); yarı iade mekân masasının varsayılanıdır, ev kazanır varyantı yalnız açık seçimde kullanılır (HB paketi, H-05 kalanı).
 
 ### 10.3 Slot (`slotMachine`, RTP kaydırıcısı %85–95)
 
@@ -895,11 +941,11 @@ bakılacak yer `attractionDemandPerPoint` ve erken oyun
    garsonla %10 artış. MASTER barın içki geliri verdiğini söyler, tutarı
    vermez.
 5. **Sokak fazı:** el sayısı (12), bahis oranı (%15, D-27) ve hile başarı/
-   yakalanma şansları bu dokümanın ayar değerleridir. Simülasyonda yalnız
-   Hi-Lo oynanır; diğer sokak oyunları için oyun bazında değerler
-   Bölüm 3'teki tabloda öneri olarak verilir. Oyun içi yakalanma şansı
-   bahis büyüklüğü ve dikkatle ölçeklenir (MASTER kuralı); simülasyonda
-   sabittir.
+   yakalanma şansları bu dokümanın ayar değerleridir. Tempo simülasyonunda
+   (Bölüm 13) yalnız Hi-Lo oynanır; D-28 sokak oranları ve Necmi ödemesi
+   Bölüm 3'teki `street_sim.py` ile dört oyunlu dürüst/hileli profillerde
+   ölçülür. Oyun içi yakalanma şansı bahis büyüklüğü ve dikkatle
+   ölçeklenir (MASTER kuralı); tempo simülasyonunda sabittir.
 6. **Açılış:** mekân alındığında 4 çöp yığını ($120) olduğu varsayılır ve
    2 krupiye yetenek 1, $30 ile başlar. İlk iki gece genişleme alınmaz.
 7. **Olaylar (simülasyon):** kavga şansı
@@ -939,6 +985,7 @@ bakılacak yer `attractionDemandPerPoint` ve erken oyun
 | `tools/balance/balance_config.py` | Bu dokümanın Python karşılığı sabitler; diğer scriptler bunu okur. | – |
 | `tools/balance/minigames_mc.py` | Teorik RTP'ler ve Monte Carlo (1.000.000 tur / 200.000 el). `--quick` kısa deneme, `--games slot,wheel` kısmi koşu, `--seed` / `--rounds` / `--hands` ayarı. | ~60 sn |
 | `tools/balance/night_sim.py` | 60 gecelik tempo simülasyonu (200 koşu özeti + ilk koşu izi). `--runs`, `--seed` ayarı. | ~30 sn |
+| `tools/balance/street_sim.py` | Sokak fazı dürüst/hileli profil simülasyonu, $500'e gece sayısı (varsayılan 1.000 koşu). `--runs`, `--seed`, oran/bahis aşımları (`--stipend 0` vb. D-27 öncesi taban için). | ~5 sn |
 | `tools/balance/example_night.py` | D-03 örnek gecesini adım adım basar. | anında |
 
 Üç script de `python tools/balance/<isim>.py` biçiminde çalışır ve
@@ -1017,6 +1064,11 @@ değil içerik `Id`'leridir; karşılıkları tabloda alan bazında verilmiştir
 | `streetCheatSuccessChance` | — | ✚ yeni alan önerisi: `StreetCheatSuccessChance` (0,72; simülasyonun sabit şansı, WP9 kalite modelini kullanır) |
 | `streetCheatCatchChancePerAttempt` | — | ✚ yeni alan önerisi: `StreetCheatCatchChancePerAttempt` (0,025) |
 | `streetCatchPenaltyStakeFraction` | `BalanceConfigData.StreetCaughtStakeLossRatio` | ✓ 0,05 |
+| `streetNightStipendCash` | `BalanceConfigData.StreetNightStipendCash` | ✓ $30 (D-28) |
+| `streetNightStipendMinHands` | `StreetGameRules.NecmiOddJobMinHands` (const) | → 6 (D-28) |
+| `streetHiLoHouseEdge` / `streetHighCardHouseEdge` | `RuleVariantData.HouseEdge` (sokak varyantları: hi_lo `street_standard`, high_card `standard`) | → −0,05 / −0,05 (D-28; mekân varyantları ayrı) |
+| `streetShellPayoutMultiplier` | `RuleVariantData.PayoutMultiplierOverride` (shell_game `fair`) / `ShellGameSession.DefaultStreetMultiplier` | → 3,15 (D-28) |
+| `streetCrapsSevenRefundFraction` | `StreetCrapsSession` `seven_full_refund` varyantı | → 1,0 tam iade (D-28; DTO alanı yok, varyant davranışı) |
 | `streetCheatSuccessByGame` / `streetCheatCatchChanceByGame` | — | ✚ yeni alan önerisi: `GameDefinitionData.StreetCheatSuccessChance` / `StreetCatchChancePerAttempt` (oyun başına) |
 
 ### 16.4 Eşya, oda, tadilat ve personel alanları (Bölüm 4–6)
@@ -1166,7 +1218,10 @@ BALANCE anahtarları (Unity `BalanceConfigData`/DTO karşılıkları Bölüm 16'
   `streetBetMin`, `streetBetMax`, `streetCheatSuccessChance`,
   `streetCheatCatchChancePerAttempt`, `streetCatchPenaltyStakeFraction`,
   `streetVenueReadyCash`, `streetCheatSuccessByGame`,
-  `streetCheatCatchChanceByGame` (Bölüm 3)
+  `streetCheatCatchChanceByGame`, `streetHiLoHouseEdge`,
+  `streetHighCardHouseEdge`, `streetShellPayoutMultiplier`,
+  `streetCrapsSevenRefundFraction`, `streetNightStipendCash`,
+  `streetNightStipendMinHands` (Bölüm 3)
 - Eşyalar: eşya başına `price`, `nightlyOperatingCost`, `capacity`,
   `attraction`, `comfort`, `security`, `privacy`, `handleFactor`,
   `houseEdgeDefault`, `requiresDealer`, `breakable`, `minTier`,
@@ -1216,3 +1271,8 @@ BALANCE anahtarları (Unity `BalanceConfigData`/DTO karşılıkları Bölüm 16'
   DTO'daki karşılıklar ve yeni alan önerileri). Bölüm 10.1 Hi-Lo alçak
   ödemesi 6,06 olarak düzeltildi; Bölüm 11 duyarlılık notu Bölüm 2.1
   formülüyle uyumlu hâle getirildi.
+- v3 (D-28): Sokak oranları dürüst oyuncuya hafif pozitif EV verecek şekilde
+  ayarlandı (Hi-Lo/yüksek kart %105 RTP, üç kâğıt 3,15x, barbut yedide tam
+  iade); gece başına ≥6 el için $30 Necmi ufak işleri ödemesi eklendi.
+  `street_sim.py` dürüst/hileli 1.000 koşuluk ölçümü Bölüm 3'e işlendi;
+  mekân oranları ve Bölüm 13 tempo sayıları değişmedi.

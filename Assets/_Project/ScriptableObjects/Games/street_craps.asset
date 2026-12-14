@@ -22,8 +22,8 @@ MonoBehaviour:
   CanBeRigged: 0
   CanPlayerPlay: 1
   MinRtp: 0.8333333
-  MaxRtp: 0.9166667
-  DefaultRtp: 0.9166667
+  MaxRtp: 1
+  DefaultRtp: 1
   StreetCheatSuccessChance: 0.75
   StreetCatchChancePerAttempt: 0.02
   RuleVariants:
@@ -35,6 +35,11 @@ MonoBehaviour:
   - Id: seven_half_refund
     DisplayNameEn: Seven refunds half
     HouseEdge: 0.083333336
+    PayoutMultiplierOverride: 0
+    DealerHitsSoft17: 0
+  - Id: seven_full_refund
+    DisplayNameEn: Seven refunds the stake
+    HouseEdge: 0
     PayoutMultiplierOverride: 0
     DealerHitsSoft17: 0
   SlotSymbols: []

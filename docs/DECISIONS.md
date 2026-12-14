@@ -35,6 +35,7 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
 | D-25 | Tüm oyun görselleri Nano Banana 3 ile; 3D render'lar yalnız kılavuz; eşyalar 2 yönlü («A» + flipX) | Yürürlükte |
 | D-26 | Sokak ekonomi tabanı: %25 bahis tavanı + Kara Necmi IOU borcu | Yürürlükte (bahis oranı D-27 ile %15) |
 | D-27 | Wave1 ekonomi ayarı: hedef görünürlüğü + sokak/mekân sayıları | Yürürlükte |
+| D-28 | Sokak dürüst yolu: hafif pozitif EV oranları + Necmi ufak işleri | Yürürlükte |
 
 ---
 
@@ -237,3 +238,20 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
   - **Sokak:** bahis oranı %25 → **%15** (`StreetBetFractionOfBankroll`, D-26'nın oranı bu karar ile değişir; IOU tabanı aynen kalır); gece toplam el tavanı $12 (`StreetHandsPerNight`) oyun başına 4 ile birlikte gerçekten uygulanır; yakalanma riski BALANCE oyun-bazlı tabanlarına bağlanır (Hi-Lo %2,5 · Barbut %2,0 · Üç kâğıt %4,5 · Yüksek kart %1,5; bahis/kalite çarpanlarıyla, `StreetNightCalculator`).
   - **Mekân:** Hi-Lo `handleFactor` 1,2 → **1,8**; krupiye maaş tavanı $80 → **$65**; hırsızlık maaşın %15–35'i (eski %30–70) ve yeni personelin ilk 2 çalışma gecesi muaf.
 - **Uygulama notu:** Değerler `BalanceConfig`/`BalanceConfigData`, `EconomyBalanceDefaults`, `StreetNightCalculator`, `StaffRoleDefaults` (ve üretilen katalog asset'leri) ile `docs/BALANCE.md` Bölüm 3/4/6/11/13'te birlikte tutulur; `tools/balance/` simülasyonları aynı sabitlerle koşulur (200 koşu: $500 medyanı 3. gece, $1.900 paketi medyanı 8. gece; tek-masa örnek gecesi +$28,43 ile D-03 aralığında). Hile akışının garanti-kazanç onarımı ve sokak sahnesi görselleştirmesi bu kararın dışındadır (ayrı iş paketleri). UX-B birleşik doğrulaması (400 koşu, dört oyunlu rotasyon): $500 medyanı 2. gece, $1.900 paketi 3.--4. gece; el kilidi ve sayaç yalnız başarılı refleksde işlediği için bu kararın taban/catch katsayıları ayrıca değiştirilmedi (ayrıntı BALANCE Bölüm 3).
+
+### D-28 — Sokak dürüst yolu: hafif pozitif EV oranları + Necmi ufak işleri
+
+- **İlgili sorun:** QA r5 ekonomi gözlemi (`docs/qa/SMOKE_BUGS_wave1_r5.md`): hiç hile yapmayan oyuncu sokakta 6 gecede $200 → $212 (tepe $285) ilerledi, $500 harita eşiğine ulaşamadı. D-27 oranlarıyla dürüst yol negatif beklenen değerdeydi; tasarımın beklediği hileli oyun dışında ilerleme pratikte yoktu. Proje sahibi dürüst yolun medyan 8–10 gecede $500'e ulaşmasını onayladı (p90 ≤ 13, düşük iflas hedefiyle).
+- **Karar:**
+  - **Sokak oranları dürüst oyuncuya hafif pozitif EV verir** (yerleşiklerin "sokak kurnazlığı" fedası): sokak Hi-Lo varyantı `street_standard` kenarı %5 → **−%5** (adım RTP'si %105), yüksek kart kenarı %5 → **−%5** (%105), üç kâğıt ödemesi 3x → **3,15x** (%105), sokak barbutunda yedi yarı iade → **tam iade** (`seven_full_refund`, %100). Mekân masalarının oranları (Hi-Lo %5 kenar, barbut yarı iade vb.) ve ilk mekân gecesi ekonomisi (D-03) aynen kalır; sokak Hi-Lo'su mekân Hi-Lo'sundan ayrı varyantla oynanır.
+  - **Necmi'nin ufak işleri:** o gece en az 6 el oynayan oyuncuya sokak gecesi sonunda **$30** sabit ödeme (`StreetNightStipendCash`, `StreetGameRules.NecmiOddJobMinHands` = 6). Ödeme IOU (D-26) ve $500 açılışı kontrollerinden önce işlenir; gece raporunda `NecmiOddJobCash` alanı taşır. El oynamadan gece kapatmak ödemeyi farm'layamaz.
+  - **Korunanlar:** sokak bahis tavanı kasanın %15'i, gece 12 el / oyun başına 4 el, yakalanma tabanları ve IOU tabanı D-27'deki gibidir. Hile yollarının ödemeleri (garanti kazanç çarpanları) oranların %105'e çıkmasıyla oransal aynı kalır; hile belirgin hızlı yol olmayı sürdürür, ayrıca yavaşlatılmaz.
+- **Uygulama notu:** Değerler `MiniGameDefaults`/`ContentAssetGenerator` sokak tanımları, sokak oturum sabitleri (`HighCardSession.DefaultHouseEdge`, `ShellGameSession.DefaultStreetMultiplier`, `StreetCrapsSession` tam iade varyantı), `BalanceConfigData.StreetNightStipendCash` ve `StreetNightFlow` gece kapanışında tutulur; üretilen katalog asset'leri (hi_lo/street_craps/shell_game/high_card + ContentCatalog + BalanceConfig) generator kaynağıyla birlikte güncellenir. Ödeme rapor satırının UI'da gösterilmesi bu kararın dışındadır (UI işi; veri `StreetNightReport.NecmiOddJobCash`'tedir, net değişim zaten raporda görünür). `tools/balance/street_sim.py` ile 1.000 koşu (dürüst profil: kasanın %5'i bahis, EV sıralı oyunlar, Hi-Lo ilk doğru sonrası çıkış; hileli profil: refleks %55, tavan bahis; iflas = $500 öncesi gece sonunda kasanın $10 altına düşmesi):
+
+  | Profil | $500'e ulaşma | Medyan | p90 | İflas |
+  | --- | --- | --- | --- | --- |
+  | Dürüst (D-28) | %100,0 | **8. gece** | 14. gece | %0,0 |
+  | Hileli (D-28) | %100,0 | **2. gece** | 3. gece | %0,0 |
+  | Dürüst (eski oranlar, işsiz) | %7,5 | — (koşullu 17) | — (koşullu 44) | %83,7 |
+
+  Dürüst medyan hedef banda (8–10) oturdu; p90 hedefi (≤13) 1 gece sapmayla tutturulamadı (koşulların %86,8'i 13. geceye kadar ulaşıyor; tavan bahisli dürüst profil medyan 5/p90 17 verir). Hileli medyan D-27'deki ~2. gecede kaldı. Mekân sonrası ekonomi değişmedi: Bölüm 11 tek-masa örnek gecesi **+$28,43** (D-03 aralığında), Bölüm 13 tempo sayıları aynen korundu (tempo simülasyonunun sokak fazı D-27 Hi-Lo hile modeliyle bilinçli bırakıldı; sokak ölçümü `street_sim.py`'dedir).

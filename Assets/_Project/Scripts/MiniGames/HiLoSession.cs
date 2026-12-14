@@ -70,7 +70,7 @@ namespace HouseEdge.MiniGames
             result.PLow = lower / (float)total;
             result.PTie = tie / (float)total;
 
-            float edge = MiniGameHelpers.Clamp01(houseEdge);
+            float edge = MiniGameHelpers.ClampHouseEdge(houseEdge);
             float potMultiplier = currentMultiplier > 1f ? currentMultiplier : 1f;
             result.FactorHigh = FactorForSide(result.PHigh, result.PTie, edge, tieLoses, potMultiplier);
             result.FactorLow = FactorForSide(result.PLow, result.PTie, edge, tieLoses, potMultiplier);
@@ -192,7 +192,7 @@ namespace HouseEdge.MiniGames
             var fallback = MiniGameDefaults.HiLo();
             bool isPushVariant = ruleVariantId == MiniGameVariantIds.HiLoTiePush;
             var variant = MiniGameHelpers.ResolveVariant(_definition, fallback, ruleVariantId, MiniGameVariantIds.HiLoTieHouse);
-            _houseEdge = variant != null ? MiniGameHelpers.Clamp01(variant.HouseEdge) : 0.05f;
+            _houseEdge = variant != null ? MiniGameHelpers.ClampHouseEdge(variant.HouseEdge) : 0.05f;
             _tieLoses = !isPushVariant;
             // Per-guess RTP: cashing out after the first correct guess returns (1 - HE) in expectation.
             TargetRtp = 1f - _houseEdge;

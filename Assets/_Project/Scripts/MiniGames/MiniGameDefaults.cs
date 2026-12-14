@@ -51,7 +51,10 @@ namespace HouseEdge.MiniGames
                 RuleVariants = new List<RuleVariantData>
                 {
                     new RuleVariantData { Id = MiniGameVariantIds.HiLoTieHouse, DisplayNameEn = "Tie loses to the house", HouseEdge = 0.05f },
-                    new RuleVariantData { Id = MiniGameVariantIds.HiLoTiePush, DisplayNameEn = "Tie refunds the stake", HouseEdge = 0f }
+                    new RuleVariantData { Id = MiniGameVariantIds.HiLoTiePush, DisplayNameEn = "Tie refunds the stake", HouseEdge = 0f },
+                    // D-28: yalnız sokak oturumu bu varyantı seçer (StreetGameRules);
+                    // mekân varsayılanı ilk varyanttır, D-03 ekonomisi değişmez.
+                    new RuleVariantData { Id = MiniGameVariantIds.HiLoStreetStandard, DisplayNameEn = "Street table — regulars' odds", HouseEdge = -0.05f }
                 }
             };
         }

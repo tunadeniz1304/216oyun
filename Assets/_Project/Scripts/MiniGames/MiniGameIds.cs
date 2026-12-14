@@ -29,6 +29,10 @@ namespace HouseEdge.MiniGames
     {
         public const string HiLoTieHouse = "hilo_tie_house";
         public const string HiLoTiePush = "hilo_tie_push";
+        /// <summary>D-28 sokak Hi-Lo varyantı: eşitlikte ev kazanır, kenar −%5 (RTP %105/adım).
+        /// Yalnız sokak oturumunda seçilir (StreetGameRules varsayılanı); mekân Hi-Lo ilk
+        /// varyantı (hilo_tie_house, %5) kullanmaya devam eder.</summary>
+        public const string HiLoStreetStandard = "street_standard";
         public const string RouletteEuropean = "roulette_european";
         public const string RouletteAmerican = "roulette_american";
         public const string Blackjack32 = "blackjack_3_2";
@@ -36,6 +40,8 @@ namespace HouseEdge.MiniGames
         // Venue craps variants share the street ids (ARCHITECTURE §5.3: same core); venue default is the half-refund table (BALANCE §10.2).
         public const string CrapsSevenHouseWins = "seven_house_wins";
         public const string CrapsSevenHalfRefund = "seven_half_refund";
+        /// <summary>D-28 sokak barbutu varsayılanı: yedide bahis tam iade (RTP %100).</summary>
+        public const string CrapsSevenFullRefund = "seven_full_refund";
         public const string WheelRtp90 = "wheel_rtp90";
         public const string WheelRtp85 = "wheel_rtp85";
         public const string Mines3 = "mines_3";
@@ -70,6 +76,7 @@ namespace HouseEdge.MiniGames
         public const string CrapsLose = "craps_lose";
         public const string CrapsSevenHouse = "craps_seven_house";
         public const string CrapsSevenHalfRefund = "craps_seven_half_refund";
+        public const string CrapsSevenFullRefund = "craps_seven_full_refund";
         public const string WheelWin = "wheel_win";
         public const string WheelLose = "wheel_lose";
         public const string WheelRefund = "wheel_refund";

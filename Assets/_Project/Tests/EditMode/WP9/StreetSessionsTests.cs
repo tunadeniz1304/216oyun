@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using HouseEdge.Core.Contracts;
 using HouseEdge.MiniGames;
+using HouseEdge.Simulation;
 
 namespace HouseEdge.Tests.WP9
 {
@@ -81,8 +82,9 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(MiniGameSessionState.AwaitingAction, session.State);
         }
 
+        // D-28: sokak ödemesi 3,15x (RTP %105); eski adil 3x yerine.
         [Test]
-        public void Shell_CorrectPickPaysFairTriple_WrongLoses()
+        public void Shell_CorrectPickPaysStreet105PercentOdds_WrongLoses()
         {
             var rng = new StubGameRandom();
             rng.EnqueueInts(1);
@@ -90,7 +92,7 @@ namespace HouseEdge.Tests.WP9
             session.StartRound(100, "fair", 0f, rng);
             MiniGameRoundResult won = session.Act(Pick(1));
             Assert.AreEqual(MiniGameOutcome.Won, won.Outcome);
-            Assert.AreEqual(300, won.GrossPayout);
+            Assert.AreEqual(315, won.GrossPayout);
 
             var rng2 = new StubGameRandom();
             rng2.EnqueueInts(2);
@@ -111,8 +113,8 @@ namespace HouseEdge.Tests.WP9
             session.StartRound(100, "standard", 0f, rng);
             MiniGameRoundResult won = session.Act(Guess(false));
             Assert.AreEqual(MiniGameOutcome.Won, won.Outcome);
-            // p(alçak) = 8/13; çarpan = (1 - 0,05 - 1/13) / (8/13) = 1,41875 → 142 (beraberlik iadesi RTP'den düşülür)
-            Assert.AreEqual(142, won.GrossPayout);
+            // D-28 kenar %5'ten −%5'e: p(alçak) = 8/13; çarpan = (1 + 0,05 - 1/13) / (8/13) = 1,58125 → 158
+            Assert.AreEqual(158, won.GrossPayout);
 
             var rng2 = new StubGameRandom();
             rng2.EnqueueInts(10, 10);
@@ -168,7 +170,33 @@ namespace HouseEdge.Tests.WP9
             var odds = new StreetCrapsOddsModel(null);
             Assert.AreEqual(1f / 6f, odds.GetHouseEdge("seven_house_wins", 0f), 0.0001f);
             Assert.AreEqual(1f / 12f, odds.GetHouseEdge("seven_half_refund", 0f), 0.0001f);
+            // D-28: sokak varsayılanı tam iade, kenar %0.
+            Assert.AreEqual(0f, odds.GetHouseEdge("seven_full_refund", 0f), 0.0001f);
             Assert.AreEqual(0f, odds.GetCashOutProbabilityAtMultiplier(2f, new MiniGamePlayerPolicy()));
+        }
+
+        // D-28: sokak barbutunda yedi gelirse bahis tam iade (Pushed).
+        [Test]
+        public void Craps_SevenFullRefundPushesWholeStake()
+        {
+            var rng = new StubGameRandom();
+            rng.EnqueueInts(3, 4);
+            var session = new StreetCrapsSession(null);
+            session.StartRound(100, "seven_full_refund", 0f, rng);
+            MiniGameRoundResult pushed = session.Act(Roll(StreetCrapsSession.GuessUnder));
+            Assert.AreEqual(MiniGameOutcome.Pushed, pushed.Outcome);
+            Assert.AreEqual(100, pushed.GrossPayout);
+            Assert.AreEqual(0, pushed.NetProfit);
+        }
+
+        // D-28: sokak oturumu varyantlari (StreetNightController bunlari secer).
+        [Test]
+        public void StreetDefaultVariants_AreD28StreetOdds()
+        {
+            Assert.AreEqual(MiniGameVariantIds.HiLoStreetStandard,
+                StreetGameRules.GetDefaultVariantId(GameKind.HiLo));
+            Assert.AreEqual(MiniGameVariantIds.CrapsSevenFullRefund,
+                StreetGameRules.GetDefaultVariantId(GameKind.StreetCraps));
         }
 
         [Test]
@@ -186,26 +214,27 @@ namespace HouseEdge.Tests.WP9
             Assert.Less(rtp, 0.87);
         }
 
+        // D-28: sokak varyantı kenarı −%5 (RTP %105), eski adil %0 yerine.
         [Test]
-        public void ShellOdds_FairVariantHasZeroEdgeAndPaysByChance()
+        public void ShellOdds_StreetVariantHasMinusFiveEdgeAndPaysByChance()
         {
             var odds = new ShellGameOddsModel(null);
-            Assert.AreEqual(0f, odds.GetHouseEdge("fair", 0f), 0.0001f);
+            Assert.AreEqual(-0.05f, odds.GetHouseEdge("fair", 0f), 0.0001f);
             var rng = new LcgGameRandom(777u);
             long total = 0;
             const int rounds = 9000;
             for (int i = 0; i < rounds; i++)
                 total += odds.SimulateCustomerRoundPayout(100, "fair", 0f, new MiniGamePlayerPolicy(), rng);
             double rtp = total / (double)(rounds * 100);
-            Assert.Greater(rtp, 0.93);
-            Assert.Less(rtp, 1.07);
+            Assert.Greater(rtp, 0.99);
+            Assert.Less(rtp, 1.11);
         }
 
         [Test]
         public void HighCardOdds_SimulationRtpMatchesExpectedRtp()
         {
-            // Oturumun gerçek ödemesi (beraberlik iadesi dahil) odds modelinin
-            // ilan ettiği RTP'ye (1 - kenar = 0,95) yakınsamalı; DecisionSkill=1 optimal oyunu sürer.
+            // D-28: oturumun gerçek ödemesi (beraberlik iadesi dahil) odds modelinin
+            // ilan ettiği RTP'ye (1 - kenar = 1,05) yakınsamalı; DecisionSkill=1 optimal oyunu sürer.
             var odds = new HighCardOddsModel(null);
             var rng = new LcgGameRandom(4242u);
             var policy = new MiniGamePlayerPolicy();
@@ -216,8 +245,8 @@ namespace HouseEdge.Tests.WP9
                 total += odds.SimulateCustomerRoundPayout(100, "standard", 0f, policy, rng);
             double rtp = total / (double)(rounds * 100);
             Assert.AreEqual(1.0 - HighCardSession.DefaultHouseEdge, odds.GetExpectedRtp("standard", 0f), 0.0001d);
-            Assert.Greater(rtp, 0.90);
-            Assert.Less(rtp, 1.00);
+            Assert.Greater(rtp, 1.00);
+            Assert.Less(rtp, 1.10);
         }
     }
 }

@@ -158,10 +158,11 @@ namespace HouseEdge.Tests.WP9
             Assert.IsFalse(MiniGameVisualPlanner.IsJackpotWin(400, 0));
         }
 
+        // D-28: sokak barbut varsayılanı tam iade (eski yarı iade D-27'deydi).
         [Test]
-        public void StreetDefaultVariant_IsHalfRefund()
+        public void StreetDefaultVariant_IsFullRefund()
         {
-            Assert.AreEqual("seven_half_refund",
+            Assert.AreEqual("seven_full_refund",
                 StreetGameRules.GetDefaultVariantId(GameKind.StreetCraps));
         }
 

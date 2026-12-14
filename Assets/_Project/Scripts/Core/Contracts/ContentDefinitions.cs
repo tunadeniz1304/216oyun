@@ -112,6 +112,9 @@ namespace HouseEdge.Core.Contracts
         public float StreetBetFractionOfBankroll = 0.15f;
         public int StreetBetMin = 10;
         public int StreetBetMax = 400;
+        /// <summary>D-28: Kara Necmi'nin ufak işleri — sokak gecesi sonunda, o gece en az
+        /// StreetGameRules.NecmiOddJobMinHands el oynandıysa ödenen sabit tutar ($).</summary>
+        public int StreetNightStipendCash = 30;
         public float StreetCheatSuccessChance = 0.72f;
         public float StreetCheatCatchChancePerAttempt = 0.025f;
         public float StreetCatchDifficultyRiskPerPoint = 0.015f;

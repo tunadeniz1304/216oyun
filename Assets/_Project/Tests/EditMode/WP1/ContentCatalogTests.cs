@@ -192,6 +192,29 @@ namespace HouseEdge.Tests.WP1
             Assert.GreaterOrEqual(result.Errors.Count, 4);
         }
 
+        // D-28: sokak tanımlarında RTP %100 üstü geçerlidir; mekânda hâlâ hatadır.
+        [Test]
+        public void Validator_StreetRtpAbove100Percent_ValidVenueInvalid()
+        {
+            var street = new ContentCatalogSnapshot(
+                new BalanceConfigData(),
+                new List<GameDefinitionData>
+                {
+                    new GameDefinitionData { Id = "street_game", DisplayNameEn = "Street", IsStreetGame = true, MinRtp = 1.05f, DefaultRtp = 1.05f, MaxRtp = 1.05f }
+                },
+                null, null, null, null, null, null, null, null, null, null, null);
+            Assert.IsTrue(ContentCatalogValidator.Validate(street).IsValid);
+
+            var venue = new ContentCatalogSnapshot(
+                new BalanceConfigData(),
+                new List<GameDefinitionData>
+                {
+                    new GameDefinitionData { Id = "venue_game", DisplayNameEn = "Venue", IsStreetGame = false, MinRtp = 1.05f, DefaultRtp = 1.05f, MaxRtp = 1.05f }
+                },
+                null, null, null, null, null, null, null, null, null, null, null);
+            Assert.IsFalse(ContentCatalogValidator.Validate(venue).IsValid);
+        }
+
         [Test]
         public void Validator_WarnsOnDecisionEventWithTooFewChoices()
         {
