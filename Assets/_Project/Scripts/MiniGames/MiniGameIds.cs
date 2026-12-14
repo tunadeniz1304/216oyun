@@ -11,6 +11,17 @@ namespace HouseEdge.MiniGames
         public const string Hit = "hit";
         public const string Stand = "stand";
         public const string DoubleDown = "double_down";
+        public const string Roll = "roll";
+        public const string Deal = "deal";
+        public const string Draw = "draw";
+        /// <summary>Hold actions are "hold_0".."hold_4" (ARCHITECTURE §5.3); build with HoldActionId(index).</summary>
+        public const string HoldPrefix = "hold_";
+        public const string RevealCell = "reveal_cell";
+
+        public static string HoldActionId(int index)
+        {
+            return HoldPrefix + index;
+        }
     }
 
     /// <summary>Canonical rule-variant identifiers. The full, editable list lives in GameDefinitionData.</summary>
@@ -22,6 +33,17 @@ namespace HouseEdge.MiniGames
         public const string RouletteAmerican = "roulette_american";
         public const string Blackjack32 = "blackjack_3_2";
         public const string Blackjack65 = "blackjack_6_5";
+        // Venue craps variants share the street ids (ARCHITECTURE §5.3: same core); venue default is the half-refund table (BALANCE §10.2).
+        public const string CrapsSevenHouseWins = "seven_house_wins";
+        public const string CrapsSevenHalfRefund = "seven_half_refund";
+        public const string WheelRtp90 = "wheel_rtp90";
+        public const string WheelRtp85 = "wheel_rtp85";
+        public const string Mines3 = "mines_3";
+        public const string Mines5 = "mines_5";
+        public const string Mines10 = "mines_10";
+        public const string VideoPoker96 = "vp_9_6";
+        public const string VideoPoker85 = "vp_8_5";
+        public const string VideoPoker65 = "vp_6_5";
     }
 
     /// <summary>End-reason codes written to <c>MiniGameRoundResult.EndReasonCode</c>. Views map them to English text.</summary>
@@ -43,5 +65,28 @@ namespace HouseEdge.MiniGames
         public const string PlayerHigher = "player_higher";
         public const string DealerHigher = "dealer_higher";
         public const string Push = "push";
+        public const string CrapsUnderWin = "craps_under_win";
+        public const string CrapsOverWin = "craps_over_win";
+        public const string CrapsLose = "craps_lose";
+        public const string CrapsSevenHouse = "craps_seven_house";
+        public const string CrapsSevenHalfRefund = "craps_seven_half_refund";
+        public const string WheelWin = "wheel_win";
+        public const string WheelLose = "wheel_lose";
+        public const string WheelRefund = "wheel_refund";
+        public const string CrashBust = "crash_bust";
+        public const string CrashCashOut = "crash_cashout";
+        public const string MinesHit = "mines_hit";
+        public const string MinesCashOut = "mines_cashout";
+        public const string MinesCleared = "mines_cleared";
+        public const string VideoPokerRoyalFlush = "vp_royal_flush";
+        public const string VideoPokerStraightFlush = "vp_straight_flush";
+        public const string VideoPokerFourOfAKind = "vp_four_of_a_kind";
+        public const string VideoPokerFullHouse = "vp_full_house";
+        public const string VideoPokerFlush = "vp_flush";
+        public const string VideoPokerStraight = "vp_straight";
+        public const string VideoPokerThreeOfAKind = "vp_three_of_a_kind";
+        public const string VideoPokerTwoPair = "vp_two_pair";
+        public const string VideoPokerJacksOrBetter = "vp_jacks_or_better";
+        public const string VideoPokerNothing = "vp_nothing";
     }
 }
