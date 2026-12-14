@@ -19,6 +19,7 @@ MonoBehaviour:
   DescriptionEn: 
   SpeakerNameEn: Hasan Amca
   PortraitId: hasan_amca
+  PortraitSprite: {fileID: 21300000, guid: c56a7ae5dd888ab4e95899f9210b6d20, type: 3}
   IconId: 
   ActionLabelEn: 
   DesignNote: 'MASTER: oynat (+$, guven -), geri cevir, ona is ver. Is asci rolunu cleaner olarak modelliyorum; tutarlar yer tutucu. Hasan Amca saygiyla yazildi - bagimlilik mizah konusu degil.'

@@ -20,6 +20,7 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: 
   IconId: jackpot_burst
+  IconSprite: {fileID: 21300000, guid: d1f46776d9d6186409f07644ea5fb0e3, type: 3}
   ActionLabelEn: Pay the winner
   DesignNote: Odeme tutari makinenin jackpot miktaridir (degisken); duz nakit tutari yazilmadi, bkz. README.
   Kind: 0

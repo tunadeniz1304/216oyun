@@ -22,6 +22,14 @@ namespace HouseEdge.Data
         public string SpeakerNameEn = "";
         public string PortraitId = "";
         public string IconId = "";
+
+        // Sunum alanlari (DTO'ya gitmez): iconKey/portraitKey'den
+        // ContentAssetGenerator tarafindan baglanir (idempotent,
+        // dosya yoksa mevcut referans korunur). InstantEventBar anlik
+        // olayda IconSprite'i 96x96 kare butonda gosterir; sprite yoksa
+        // metin yedegine duser.
+        public Sprite IconSprite;
+        public Sprite PortraitSprite;
         public string ActionLabelEn = "";
         public string DesignNote = "";
 

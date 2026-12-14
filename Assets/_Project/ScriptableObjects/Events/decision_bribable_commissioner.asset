@@ -19,6 +19,7 @@ MonoBehaviour:
   DescriptionEn: 
   SpeakerNameEn: Commissioner Haydar
   PortraitId: commissioner_haydar
+  PortraitSprite: {fileID: 21300000, guid: 0e7b737c4b3304741818fb59d0df7afc, type: 3}
   IconId: 
   ActionLabelEn: 
   DesignNote: 'MASTER: reddet Isi +, Vicdan + der; Vicdan + D-02 geregi trust +5. Tutarlar ve aylik $300 yer tutucu (tek seferlik nakit etkisi olarak yazildi).'

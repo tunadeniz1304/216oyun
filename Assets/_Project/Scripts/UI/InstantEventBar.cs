@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Data;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
 using TMPro;
@@ -176,6 +177,26 @@ namespace HouseEdge.UI
             mark.color = new Color(0.95f, 0.92f, 0.82f, 1f);
             UiFontRegistry.ApplyBody(mark);
 
+            // Olay ikonu (EventCard.IconSprite): varsa kare butonda goster,
+            // "!" metin yedegini gizle; yoksa metin yedegi kalir.
+            Sprite iconSprite = ResolveIconSprite(instance);
+            if (iconSprite != null)
+            {
+                markObj.SetActive(false);
+                var iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(buttonObj.transform, false);
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = Vector2.zero;
+                iconRect.anchorMax = Vector2.one;
+                iconRect.offsetMin = new Vector2(8f, 8f);
+                iconRect.offsetMax = new Vector2(-8f, -8f);
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = iconSprite;
+                iconImage.preserveAspect = true;
+                iconImage.raycastTarget = false;
+                iconImage.color = Color.white;
+            }
+
             var captionObj = new GameObject("Caption", typeof(RectTransform));
             captionObj.transform.SetParent(itemObj.transform, false);
             var captionRect = captionObj.GetComponent<RectTransform>();
@@ -198,6 +219,36 @@ namespace HouseEdge.UI
             UiFontRegistry.ApplyBody(caption);
 
             _iconByInstance[instanceId] = itemObj;
+        }
+
+        // EventManager.EventCards SO listesinde olay kartini bulup baglanmis
+        // ikonu doner: once kart Id eslesmesi, sonra tanim IconId eslesmesi.
+        // Kart listesi yoksa / ikon baglanmamissa null (metin yedegi).
+        private Sprite ResolveIconSprite(EventInstanceState instance)
+        {
+            if (_eventManager == null || _eventManager.EventCards == null || instance == null) return null;
+            var cards = _eventManager.EventCards;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                EventCard card = cards[i];
+                if (card != null && card.IconSprite != null && card.Id == instance.EventDefinitionId)
+                {
+                    return card.IconSprite;
+                }
+            }
+            ExtendedEventDefinitionData def = _eventManager.GetDefinition(instance.EventDefinitionId);
+            if (def != null && !string.IsNullOrEmpty(def.IconId))
+            {
+                for (int i = 0; i < cards.Count; i++)
+                {
+                    EventCard card = cards[i];
+                    if (card != null && card.IconSprite != null && card.IconId == def.IconId)
+                    {
+                        return card.IconSprite;
+                    }
+                }
+            }
+            return null;
         }
 
         private string LabelFor(EventInstanceState instance)
