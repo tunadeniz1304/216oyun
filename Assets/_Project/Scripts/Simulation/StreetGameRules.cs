@@ -1,0 +1,113 @@
+using HouseEdge.Core.Contracts;
+
+namespace HouseEdge.Simulation
+{
+    // Sokak gecesinin sabit kuralları (ARCHITECTURE §4.3, §5.5).
+    // Denge katsayıları ileride BalanceConfigData'ya taşınacak (bkz. PR WP0 önerisi);
+    // o zamana kadar WP9'un kendi varsayılanları burada tek noktada durur.
+    public static class StreetGameRules
+    {
+        public const int MinBet = 10;
+        public const int BetPerCoolPoint = 50;
+        public const int MaxHandsPerGamePerNight = 4;
+        public const string CityMapFeatureId = "city_map";
+
+        // Bahis büyüklüğü riskinin normalizasyon referansı: Soğukkanlılık 5'te üst sınır ($250).
+        public const int BetRiskReference = 250;
+
+        // Kağıt prototip eşikleri (ARCHITECTURE §5.5): Hi-Lo 10, Craps 11, Üç Kâğıt 8, Yüksek Kart 11.
+        public const int DifficultyHiLo = 10;
+        public const int DifficultyStreetCraps = 11;
+        public const int DifficultyShellGame = 8;
+        public const int DifficultyHighCard = 11;
+
+        public static int GetDifficulty(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.StreetCraps: return DifficultyStreetCraps;
+                case GameKind.ShellGame: return DifficultyShellGame;
+                case GameKind.HighCard: return DifficultyHighCard;
+                default: return DifficultyHiLo;
+            }
+        }
+
+        public static bool IsStreetGame(GameKind kind)
+        {
+            return kind == GameKind.HiLo || kind == GameKind.StreetCraps
+                || kind == GameKind.ShellGame || kind == GameKind.HighCard;
+        }
+
+        // Katalogdaki GameDefinitionData.Id ile bire bir aynı snake_case kimlikler.
+        public static string GetGameId(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.HiLo: return "hi_lo";
+                case GameKind.StreetCraps: return "street_craps";
+                case GameKind.ShellGame: return "shell_game";
+                case GameKind.HighCard: return "high_card";
+                default: return "";
+            }
+        }
+
+        public static string GetDefaultVariantId(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.StreetCraps: return "seven_house_wins";
+                case GameKind.ShellGame: return "fair";
+                default: return "standard";
+            }
+        }
+
+        public static int GetMaxBet(int cool)
+        {
+            int c = cool < 1 ? 1 : (cool > 5 ? 5 : cool);
+            return BetPerCoolPoint * c;
+        }
+
+        // Hile refleksi türü, oyuna göre (MASTER sokak tablosu + D-08: hepsi klavye).
+        public static ReflexKind GetReflexKind(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.StreetCraps: return ReflexKind.TimingStopwatch;
+                case GameKind.ShellGame: return ReflexKind.SequenceKeys;
+                case GameKind.HighCard: return ReflexKind.ReflexWindow;
+                default: return ReflexKind.TimingBar; // Hi-Lo kart değiştirme zamanlama çubuğu
+            }
+        }
+
+        public static ReflexChallengeConfig BuildReflexConfig(GameKind kind, int cheatSkill)
+        {
+            int difficulty = GetDifficulty(kind);
+            var config = new ReflexChallengeConfig();
+            config.Kind = GetReflexKind(kind);
+            float normalized = (difficulty - DifficultyShellGame) / 3f; // 8→0, 11→1
+            config.Difficulty = normalized < 0f ? 0f : (normalized > 1f ? 1f : normalized);
+            config.PerfectWindowSeconds = StreetCheatTiming.GetPerfectWindow(cheatSkill);
+            config.GoodWindowSeconds = StreetCheatTiming.GetGoodWindow(cheatSkill);
+            switch (kind)
+            {
+                case GameKind.StreetCraps:
+                    config.TargetSeconds = 1.5f;
+                    config.SequenceLength = 0;
+                    break;
+                case GameKind.ShellGame:
+                    config.TargetSeconds = 0f;
+                    config.SequenceLength = 4;
+                    break;
+                case GameKind.HighCard:
+                    config.TargetSeconds = 0.8f; // gözcü işaretinin açıldığı an
+                    config.SequenceLength = 0;
+                    break;
+                default: // Hi-Lo: çubuk periyodu sonunda hedef bölge
+                    config.TargetSeconds = StreetCheatTiming.HiLoBarPeriodSeconds * StreetCheatTiming.HiLoBarTargetPosition;
+                    config.SequenceLength = 0;
+                    break;
+            }
+            return config;
+        }
+    }
+}
