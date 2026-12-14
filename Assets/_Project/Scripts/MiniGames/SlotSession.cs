@@ -23,7 +23,7 @@ namespace HouseEdge.MiniGames
         {
             float min = definition != null ? definition.MinRtp : HardMinRtp;
             float max = definition != null ? definition.MaxRtp : HardMaxRtp;
-            float fallback = definition != null ? definition.DefaultRtp : 0.92f;
+            float fallback = definition != null ? definition.DefaultRtp : 0.90f;
             if (min <= 0f || max <= min || min >= 1f || max > 1f)
             {
                 min = HardMinRtp;

@@ -159,6 +159,19 @@ namespace HouseEdge.Tests.WP3
         }
 
         [Test]
+        public void DealerSoft17Rule_ResetsToConstructorDefaultEachRound()
+        {
+            // A "_h17" variant round must not leak into the next plain-variant round
+            // when the same session instance is reused (BlackjackOddsModel does this).
+            var session = Rigged(10, 6, 9, 10, 10, 6, 9, 10);
+            var rng = new TestRandom(1);
+            session.StartRound(100, "blackjack_3_2_h17", 0f, rng);
+            Assert.That(session.DealerHitsSoft17, Is.True);
+            session.StartRound(100, MiniGameVariantIds.Blackjack32, 0f, rng);
+            Assert.That(session.DealerHitsSoft17, Is.False);
+        }
+
+        [Test]
         public void DoubleDown_DoublesStakeAndDrawsOneCard()
         {
             var session = Rigged(5, 6, 6, 10, 10, 9); // P: 11, D: 16; double draws 10 -> 21; dealer draws 9 -> 25

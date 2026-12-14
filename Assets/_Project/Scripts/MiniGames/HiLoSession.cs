@@ -45,12 +45,13 @@ namespace HouseEdge.MiniGames
         /// <summary>
         /// Payout factor for a correct guess: payment = (1 - houseEdge) / winProbability (MASTER.md).
         /// Tie-loses variant: a tie pays 0, so factor = (1 - HE) / pSide.
-        /// Tie-refund variant: a tie returns the original stake, so from the first guess
-        /// EV = pSide * factor + pTie = (1 - HE) gives factor = ((1 - HE) - pTie) / pSide.
-        /// (On later chain steps a tie still refunds only the original stake, per ARCHITECTURE §5.3
-        /// "the tie ends the hand"; the accumulated multiplier is lost. Documented in the PR.)
+        /// Tie-refund variant: a tie returns only the original stake (the accumulated multiplier is
+        /// lost, per ARCHITECTURE §5.3 "the tie ends the hand"), so with current pot multiplier M
+        /// (stake = pot / M) EV = pSide * factor + pTie / M = (1 - HE) gives
+        /// factor = ((1 - HE) - pTie / M) / pSide — at M = 1 this is the BALANCE §10.1 formula.
+        /// Keeping the /M term makes the expected return (1 - HE)^k after k chain steps (BALANCE §10.1).
         /// </summary>
-        public static HiLoProbabilities Evaluate(int currentRank, int[] remainingRankCounts, float houseEdge, bool tieLoses)
+        public static HiLoProbabilities Evaluate(int currentRank, int[] remainingRankCounts, float houseEdge, bool tieLoses, float currentMultiplier = 1f)
         {
             var result = new HiLoProbabilities { FactorHigh = 1f, FactorLow = 1f };
             int total = CountCards(remainingRankCounts);
@@ -70,15 +71,16 @@ namespace HouseEdge.MiniGames
             result.PTie = tie / (float)total;
 
             float edge = MiniGameHelpers.Clamp01(houseEdge);
-            result.FactorHigh = FactorForSide(result.PHigh, result.PTie, edge, tieLoses);
-            result.FactorLow = FactorForSide(result.PLow, result.PTie, edge, tieLoses);
+            float potMultiplier = currentMultiplier > 1f ? currentMultiplier : 1f;
+            result.FactorHigh = FactorForSide(result.PHigh, result.PTie, edge, tieLoses, potMultiplier);
+            result.FactorLow = FactorForSide(result.PLow, result.PTie, edge, tieLoses, potMultiplier);
             return result;
         }
 
-        private static float FactorForSide(float pSide, float pTie, float houseEdge, bool tieLoses)
+        private static float FactorForSide(float pSide, float pTie, float houseEdge, bool tieLoses, float currentMultiplier)
         {
             if (pSide <= 0f) return 1f;
-            float numerator = tieLoses ? (1f - houseEdge) : ((1f - houseEdge) - pTie);
+            float numerator = tieLoses ? (1f - houseEdge) : ((1f - houseEdge) - pTie / currentMultiplier);
             float factor = numerator / pSide;
             return factor > 0.01f ? factor : 0.01f;
         }
@@ -141,7 +143,7 @@ namespace HouseEdge.MiniGames
             {
                 var counts = new int[14];
                 HiLoMath.CountRemaining(_remaining, counts);
-                return HiLoMath.Evaluate(CurrentCard.Rank, counts, _houseEdge, _tieLoses);
+                return HiLoMath.Evaluate(CurrentCard.Rank, counts, _houseEdge, _tieLoses, _multiplier);
             }
         }
 

@@ -169,6 +169,28 @@ namespace HouseEdge.Tests.WP3
         }
 
         [Test]
+        public void TiePush_SecondStepFactor_AccountsForStakeOnlyRefund()
+        {
+            // BALANCE §10.1 chain: expected return stays (1-HE)^k. On the tie-push variant a
+            // later tie refunds only the stake, so the step-2 factor must divide pTie by the
+            // running multiplier M: factor = ((1-HE) - pTie/M) / pSide.
+            var session = new HiLoSession(riggedDrawOrder: FrontLoadedDeck(7, 8, 10));
+            session.StartRound(100, MiniGameVariantIds.HiLoTiePush, 0f, new TestRandom(1));
+            session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh }); // 7 -> 8, factor 2.0
+            Assert.That(session.CurrentMultiplier, Is.EqualTo(2.0f).Within(1e-4));
+
+            var probs = session.CurrentProbabilities; // shown 8, 50 cards left: high 20/50, tie 3/50
+            Assert.That(probs.PHigh, Is.EqualTo(20f / 50f).Within(1e-6));
+            Assert.That(probs.PTie, Is.EqualTo(3f / 50f).Within(1e-6));
+            Assert.That(probs.FactorHigh, Is.EqualTo((1f - (3f / 50f) / 2f) / (20f / 50f)).Within(1e-4)); // 2.425
+
+            session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh }); // 8 -> 10
+            Assert.That(session.CurrentMultiplier, Is.EqualTo(4.85f).Within(1e-3));
+            var result = session.Act(new MiniGameAction { ActionId = MiniGameActionIds.CashOut });
+            Assert.That(result.GrossPayout, Is.EqualTo(485));
+        }
+
+        [Test]
         public void SessionProbabilities_MatchMathHelperAfterDeal()
         {
             var session = new HiLoSession(riggedDrawOrder: FrontLoadedDeck(3, 9));

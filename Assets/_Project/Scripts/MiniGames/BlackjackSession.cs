@@ -193,6 +193,7 @@ namespace HouseEdge.MiniGames
         private readonly List<CardState> _dealerHand = new List<CardState>();
         private float _blackjackGrossPayout = BlackjackMath.GrossPayout32;
         private bool _dealerHitsSoft17;
+        private readonly bool _dealerHitsSoft17Default;
 
         /// <param name="definition">Game definition; null falls back to MiniGameDefaults.Blackjack() variants.</param>
         /// <param name="dealerHitsSoft17">Dealer rule parameter. A variant id containing "_h17"/"_s17" overrides it.</param>
@@ -202,6 +203,7 @@ namespace HouseEdge.MiniGames
         {
             _definition = definition;
             _dealerHitsSoft17 = dealerHitsSoft17;
+            _dealerHitsSoft17Default = dealerHitsSoft17;
             _riggedShoe = riggedShoe;
             if (riggedShoe != null) _shoe = new List<CardState>(riggedShoe);
         }
@@ -254,7 +256,9 @@ namespace HouseEdge.MiniGames
                 _definition, MiniGameDefaults.Blackjack(), ruleVariantId, MiniGameVariantIds.Blackjack32);
             _blackjackGrossPayout = BlackjackMath.GrossPayoutForVariant(ruleVariantId, variant);
             var hitsSoft17 = BlackjackMath.DealerHitsSoft17ForVariant(ruleVariantId);
-            if (hitsSoft17.HasValue) _dealerHitsSoft17 = hitsSoft17.Value;
+            // Reset per round: a "_h17" round must not leak into the next plain-variant round
+            // on a reused session (BlackjackOddsModel reuses one session across calls).
+            _dealerHitsSoft17 = hitsSoft17.HasValue ? hitsSoft17.Value : _dealerHitsSoft17Default;
             TargetRtp = BlackjackMath.ExpectedRtp(_blackjackGrossPayout, _dealerHitsSoft17);
 
             EnsureShoe();

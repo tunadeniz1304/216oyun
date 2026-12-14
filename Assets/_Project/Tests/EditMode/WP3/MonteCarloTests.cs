@@ -10,10 +10,13 @@ namespace HouseEdge.Tests.WP3
     /// dozens, where a single spin has SD of 1.4x-6x the stake) assert within max(0.5pp, 4x standard
     /// error) per §8, and their exactness is additionally pinned by the analytic RTP tests in
     /// SlotTests/RouletteTests (enumeration of every outcome), which hold to 1e-6.
-    /// Run separately in CI: [Category("MonteCarlo")].
+    /// Run separately in CI: [Category("MonteCarlo")]. Marked Explicit + Slow so the bulk
+    /// EditMode run stays fast; select the fixture by name/category to run it (ARCHITECTURE §8).
     /// </summary>
     [TestFixture]
     [Category("MonteCarlo")]
+    [Category("Slow")]
+    [Explicit]
     public class MonteCarloTests
     {
         private static double StandardError(double sum, double sumSq, int n)

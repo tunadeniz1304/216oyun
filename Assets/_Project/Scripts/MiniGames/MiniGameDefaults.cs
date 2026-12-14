@@ -87,22 +87,25 @@ namespace HouseEdge.MiniGames
                 RequiresDealer = false,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
-                // WP3 task brief: slider 85%-97% (MASTER table says 85%-95%; see PR open issues).
+                // Slider range 85%-97% per DECISIONS D-09 band (BALANCE §10.3 presets are the
+                // 85/90/95 weight sets; MASTER/ARCHITECTURE slot range is 85%-95%).
                 MinRtp = 0.85f,
                 MaxRtp = 0.97f,
-                DefaultRtp = 0.93f,
+                DefaultRtp = 0.90f,
                 RuleVariants = new List<RuleVariantData>(),
-                // Weights sum to 100. PayoutMultiplier is the GROSS return (stake included) for three of a kind.
-                // Base RTP of this table = sum((w/100)^3 * payout) = 0.934797... The slider scales payouts
-                // by targetRtp / baseRtp so the theoretical RTP equals the slider value exactly (SlotMath).
+                // BALANCE §10.3 default (%90) preset: weights sum to 100, payouts are gross returns.
+                // Base RTP of this table = sum((w/100)^3 * payout) = 0.899978 (BALANCE %90.00).
+                // The slider scales payouts by targetRtp / baseRtp so the theoretical RTP equals
+                // the slider value exactly (SlotMath); BALANCE's discrete weight-preset mechanism
+                // is not represented in GameDefinitionData, so payout scaling is kept (see SlotMath).
                 SlotSymbols = new List<SlotSymbolData>
                 {
-                    new SlotSymbolData { SymbolId = "cherry", Weight = 26, PayoutMultiplier = 13f },
-                    new SlotSymbolData { SymbolId = "lemon", Weight = 24, PayoutMultiplier = 16f },
-                    new SlotSymbolData { SymbolId = "orange", Weight = 20, PayoutMultiplier = 24f },
-                    new SlotSymbolData { SymbolId = "bell", Weight = 15, PayoutMultiplier = 45f },
-                    new SlotSymbolData { SymbolId = "bar", Weight = 10, PayoutMultiplier = 110f },
-                    new SlotSymbolData { SymbolId = "seven", Weight = 5, PayoutMultiplier = 250f }
+                    new SlotSymbolData { SymbolId = "cherry", Weight = 30, PayoutMultiplier = 8f },
+                    new SlotSymbolData { SymbolId = "lemon", Weight = 29, PayoutMultiplier = 12f },
+                    new SlotSymbolData { SymbolId = "bell", Weight = 19, PayoutMultiplier = 20f },
+                    new SlotSymbolData { SymbolId = "bar", Weight = 17, PayoutMultiplier = 50f },
+                    new SlotSymbolData { SymbolId = "seven", Weight = 4, PayoutMultiplier = 120f },
+                    new SlotSymbolData { SymbolId = "diamond", Weight = 1, PayoutMultiplier = 800f }
                 }
             };
         }

@@ -25,7 +25,7 @@ namespace HouseEdge.Data
         public bool CanPlayerPlay = true;
         public float MinRtp = 0.85f;
         public float MaxRtp = 0.97f;
-        public float DefaultRtp = 0.92f;
+        public float DefaultRtp = 0.90f;
         public List<RuleVariantData> RuleVariants = new List<RuleVariantData>();
         public List<SlotSymbolData> SlotSymbols = new List<SlotSymbolData>();
         public List<WheelSliceData> WheelSlices = new List<WheelSliceData>();
