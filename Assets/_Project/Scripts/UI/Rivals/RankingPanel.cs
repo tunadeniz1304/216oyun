@@ -13,7 +13,9 @@ namespace HouseEdge.UI
     /// Haftalık şehir sıralaması ekranı (D-14): oyuncu + 3 rakip; mekân değeri,
     /// haftalık gelir, itibar ve bir önceki haftaya göre sıra değişimi oku.
     /// Yeni haftalık snapshot RivalManager'dan gelince kendiliğinden açılır;
-    /// şehir haritasından "Rankings" düğmesiyle de açılabilir. Saf biçimlendirme
+    /// şehir haritasından "Rankings" düğmesiyle de açılabilir. Snapshot gece
+    /// raporundan önce ateşlenir; rapor/karar kartı açıkken panel bekler ve
+    /// ikisi de kapanınca açılır (tek modal sırası). Saf biçimlendirme
     /// statik yöntemlerdedir (EditMode'da doğrulanır).
     /// </summary>
     public class RankingPanel : MonoBehaviour
@@ -22,6 +24,11 @@ namespace HouseEdge.UI
         private RivalManager _rivalManager;
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
+        private GameObject _panelRoot;
+        private GameObject _modalDim;
+        private WeeklyRankSnapshotState _pendingSnapshot;
+        private NightReportPanel _reportPanel;
+        private DecisionEventCard _decisionCard;
 
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
@@ -44,8 +51,10 @@ namespace HouseEdge.UI
                 AudioManager.Click();
                 Hide();
             });
+            ResolveVisuals();
             if (_session == null) _session = GameSession.Instance;
             AttachManager(_rivalManager != null ? _rivalManager : FindAnyObjectByType<RivalManager>(FindObjectsInactive.Include));
+            SetVisualsVisible(false);
             gameObject.SetActive(false);
             IsVisible = false;
         }
@@ -54,14 +63,26 @@ namespace HouseEdge.UI
         {
             if (_session == null) _session = GameSession.Instance;
             AttachManager(_rivalManager != null ? _rivalManager : FindAnyObjectByType<RivalManager>(FindObjectsInactive.Include));
-            IsVisible = true;
+            IsVisible = AreVisualsVisible();
             RefreshLatest(false);
         }
 
         private void OnDisable()
         {
             IsVisible = false;
+            _pendingSnapshot = null;
             DetachManager();
+        }
+
+        private void Update()
+        {
+            // Bekleyen snapshot, engelleyici modal (gece raporu / karar kartı)
+            // kapanınca gösterilir. Kök bu sürede aktif ama görseli gizlidir,
+            // böylece Update çalışmaya devam eder.
+            if (_pendingSnapshot != null && !AnyBlockingModalOpen())
+            {
+                Show(_pendingSnapshot);
+            }
         }
 
         private void AttachManager(RivalManager manager)
@@ -83,7 +104,57 @@ namespace HouseEdge.UI
 
         private void OnWeeklySnapshotTaken(WeeklyRankSnapshotState snapshot)
         {
+            if (AnyBlockingModalOpen())
+            {
+                // Snapshot olayı gece raporundan önce ateşlenir: paneli şimdi
+                // açmak raporla üst üste biner. Beklet, modal kapanınca aç.
+                _pendingSnapshot = snapshot;
+                ResolveVisuals();
+                SetVisualsVisible(false);
+                if (!gameObject.activeSelf) gameObject.SetActive(true);
+                IsVisible = false;
+                return;
+            }
             Show(snapshot);
+        }
+
+        /// <summary>Gece raporu veya karar kartı açıkken sıralama paneli bekler (tek modal sırası).</summary>
+        private bool AnyBlockingModalOpen()
+        {
+            if (_reportPanel == null)
+                _reportPanel = FindAnyObjectByType<NightReportPanel>(FindObjectsInactive.Include);
+            if (_reportPanel != null && _reportPanel.IsVisible) return true;
+            if (_decisionCard == null)
+                _decisionCard = FindAnyObjectByType<DecisionEventCard>(FindObjectsInactive.Include);
+            return _decisionCard != null && _decisionCard.IsShowing;
+        }
+
+        private void ResolveVisuals()
+        {
+            if (_panelRoot == null)
+            {
+                Transform root = UiLookup.FindChild(transform, "RankingPanelRoot");
+                _panelRoot = root != null ? root.gameObject : null;
+            }
+            if (_modalDim == null)
+            {
+                Transform dim = UiLookup.FindChild(transform, "ModalDim");
+                _modalDim = dim != null ? dim.gameObject : null;
+            }
+        }
+
+        private bool AreVisualsVisible()
+        {
+            ResolveVisuals();
+            if (_panelRoot == null) return gameObject.activeSelf;
+            return _panelRoot.activeSelf;
+        }
+
+        private void SetVisualsVisible(bool visible)
+        {
+            ResolveVisuals();
+            if (_panelRoot != null && _panelRoot.activeSelf != visible) _panelRoot.SetActive(visible);
+            if (_modalDim != null && _modalDim.activeSelf != visible) _modalDim.SetActive(visible);
         }
 
         private void OnRivalReaction(RivalReaction reaction)
@@ -112,18 +183,27 @@ namespace HouseEdge.UI
 
         public void Show(WeeklyRankSnapshotState snapshot)
         {
-            UiLookup.SetText(_titleText, "City rankings — night " + (snapshot != null ? snapshot.NightNumber : 0));
-            string body = FormatSnapshot(snapshot);
-            LastBodyText = body;
-            UiLookup.SetText(_bodyText, body);
+            _pendingSnapshot = null;
+            FillSnapshotTexts(snapshot);
             if (!gameObject.activeSelf) gameObject.SetActive(true);
+            SetVisualsVisible(true);
             IsVisible = true;
         }
 
         public void Hide()
         {
+            _pendingSnapshot = null;
+            SetVisualsVisible(false);
             if (gameObject.activeSelf) gameObject.SetActive(false);
             IsVisible = false;
+        }
+
+        private void FillSnapshotTexts(WeeklyRankSnapshotState snapshot)
+        {
+            UiLookup.SetText(_titleText, "City rankings — night " + (snapshot != null ? snapshot.NightNumber : 0));
+            string body = FormatSnapshot(snapshot);
+            LastBodyText = body;
+            UiLookup.SetText(_bodyText, body);
         }
 
         private void RefreshLatest(bool activate)
@@ -136,10 +216,19 @@ namespace HouseEdge.UI
                 string body = "No weekly ranking yet — the first table is taken on night 7.";
                 LastBodyText = body;
                 UiLookup.SetText(_bodyText, body);
-                if (activate && !gameObject.activeSelf) gameObject.SetActive(true);
+                if (activate)
+                {
+                    _pendingSnapshot = null;
+                    if (!gameObject.activeSelf) gameObject.SetActive(true);
+                    SetVisualsVisible(true);
+                    IsVisible = true;
+                }
                 return;
             }
-            Show(snapshot);
+            // activate=false: yalnız metinleri tazele, paneli kendiliğinden açma
+            // (Bind/OnEnable anında yüklü kayıt snapshot'ı sahne açılışında belirmesin).
+            if (activate) Show(snapshot);
+            else FillSnapshotTexts(snapshot);
         }
 
         /// <summary>Sıra değişimi oku: önceki hafta yoksa "new", yükseliş "^n", düşüş "vn", aynı "=".</summary>
