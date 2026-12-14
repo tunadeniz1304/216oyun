@@ -107,7 +107,7 @@ namespace HouseEdge.Core
                 return false;
             }
 
-            GameStateValidationResult validation = GameStateValidator.Validate(loaded);
+            GameStateValidationResult validation = GameStateValidator.Validate(loaded, Catalog);
             if (!validation.IsValid)
             {
                 Debug.LogError("[GameSession] Loaded game failed validation: " + string.Join("; ", validation.Errors));
