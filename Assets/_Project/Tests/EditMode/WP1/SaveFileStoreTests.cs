@@ -1,0 +1,425 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using HouseEdge.Core;
+using HouseEdge.Core.Contracts;
+using NUnit.Framework;
+
+namespace HouseEdge.Tests.WP1
+{
+    public class SaveFileStoreTests
+    {
+        private string _directory;
+        private string _path;
+        private JsonUtilityTestSerializer _serializer;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _directory = Path.Combine(Path.GetTempPath(), "houseedge-wp1-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_directory);
+            _path = Path.Combine(_directory, "autosave.json");
+            _serializer = new JsonUtilityTestSerializer();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            try
+            {
+                if (Directory.Exists(_directory))
+                {
+                    Directory.Delete(_directory, true);
+                }
+            }
+            catch (Exception)
+            {
+                // Test temizliği ana hatayı gölgelemez.
+            }
+        }
+
+        [Test]
+        public void SaveLoad_RoundTripPreservesRichState()
+        {
+            GameState state = CreateRichState();
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+
+            Assert.IsFalse(store.HasAutosave());
+            Assert.IsTrue(store.TrySave(state), store.LastError);
+            Assert.IsTrue(store.HasAutosave());
+            Assert.IsFalse(File.Exists(_path + ".tmp"));
+
+            string savedJson = File.ReadAllText(_path);
+            Assert.IsTrue(savedJson.Length > 100);
+
+            GameState loaded;
+            Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
+            Assert.AreEqual(7, store.LastLoadedSavedNight);
+            AssertLoadedRichState(loaded);
+
+            // Yeniden serileştirme aynı JSON'ı üretmelidir (derin eşitlik).
+            SaveFileStore secondStore = new SaveFileStore(Path.Combine(_directory, "second.json"), _serializer);
+            Assert.IsTrue(secondStore.TrySave(loaded), secondStore.LastError);
+            Assert.AreEqual(
+                File.ReadAllText(_path),
+                File.ReadAllText(Path.Combine(_directory, "second.json")));
+        }
+
+        [Test]
+        public void Save_SetsSavedPhaseToPlanAndSavedNight()
+        {
+            GameState state = GameStateFactory.CreateNewGame();
+            state.NightNumber = 12;
+            state.CurrentPhase = NightPhase.Report;
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            Assert.IsTrue(store.TrySave(state), store.LastError);
+
+            GameState loaded;
+            Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
+            Assert.AreEqual(NightPhase.Plan, loaded.CurrentPhase);
+            Assert.AreEqual(12, loaded.NightNumber);
+            Assert.AreEqual(12, store.LastLoadedSavedNight);
+        }
+
+        [Test]
+        public void Load_MissingFile_FailsSafely()
+        {
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            GameState loaded;
+            Assert.IsFalse(store.TryLoad(out loaded));
+            Assert.IsNull(loaded);
+            Assert.IsFalse(string.IsNullOrEmpty(store.LastError));
+        }
+
+        [Test]
+        public void Load_CorruptFile_FailsSafely()
+        {
+            File.WriteAllText(_path, "this is not json {{{");
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+
+            GameState loaded;
+            Assert.IsFalse(store.TryLoad(out loaded));
+            Assert.IsNull(loaded);
+            Assert.IsFalse(string.IsNullOrEmpty(store.LastError));
+        }
+
+        [Test]
+        public void Load_EmptyFile_FailsSafely()
+        {
+            File.WriteAllText(_path, "   ");
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+
+            GameState loaded;
+            Assert.IsFalse(store.TryLoad(out loaded));
+            Assert.IsNull(loaded);
+        }
+
+        [Test]
+        public void Load_JsonWithoutState_FailsSafely()
+        {
+            File.WriteAllText(_path, "{\"SchemaVersion\":1,\"SavedNight\":1}");
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+
+            GameState loaded;
+            Assert.IsFalse(store.TryLoad(out loaded));
+        }
+
+        [Test]
+        public void Save_InvalidState_DoesNotOverwriteExistingSave()
+        {
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            GameState good = GameStateFactory.CreateNewGame();
+            good.NightNumber = 3;
+            Assert.IsTrue(store.TrySave(good), store.LastError);
+            string before = File.ReadAllText(_path);
+
+            GameState broken = GameStateFactory.CreateNewGame();
+            broken.NightNumber = 0;
+            Assert.IsFalse(store.TrySave(broken));
+            Assert.AreEqual(before, File.ReadAllText(_path));
+
+            GameState loaded;
+            Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
+            Assert.AreEqual(3, loaded.NightNumber);
+        }
+
+        [Test]
+        public void Load_NewerSchemaVersion_IsRejected()
+        {
+            GameState state = GameStateFactory.CreateNewGame();
+            SaveEnvelope envelope = new SaveEnvelope();
+            envelope.SchemaVersion = 999;
+            envelope.SavedNight = state.NightNumber;
+            envelope.State = state;
+            File.WriteAllText(_path, _serializer.Serialize(envelope));
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            GameState loaded;
+            Assert.IsFalse(store.TryLoad(out loaded));
+            StringAssert.Contains("newer", store.LastError);
+        }
+
+        [Test]
+        public void Load_OlderSchemaWithoutMigration_IsRejected()
+        {
+            WriteEnvelopeWithVersion(0);
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            GameState loaded;
+            Assert.IsFalse(store.TryLoad(out loaded));
+            StringAssert.Contains("migration", store.LastError.ToLower());
+        }
+
+        [Test]
+        public void Load_OlderSchemaWithMigration_IsUpgraded()
+        {
+            WriteEnvelopeWithVersion(0);
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            store.RegisterMigration(0, delegate(SaveEnvelope envelope)
+            {
+                if (string.IsNullOrEmpty(envelope.State.Player.Nickname))
+                {
+                    envelope.State.Player.Nickname = envelope.State.Player.DisplayName;
+                }
+
+                envelope.SchemaVersion = 1;
+                envelope.State.SchemaVersion = 1;
+                return true;
+            });
+
+            GameState loaded;
+            Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
+            Assert.AreEqual(1, loaded.SchemaVersion);
+            Assert.AreEqual("LegacyName", loaded.Player.Nickname);
+        }
+
+        [Test]
+        public void Load_MigrationThatDoesNotAdvanceVersion_IsRejected()
+        {
+            WriteEnvelopeWithVersion(0);
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            store.RegisterMigration(0, delegate(SaveEnvelope envelope) { return true; });
+
+            GameState loaded;
+            Assert.IsFalse(store.TryLoad(out loaded));
+        }
+
+        [Test]
+        public void Delete_RemovesAutosave()
+        {
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            Assert.IsTrue(store.TrySave(GameStateFactory.CreateNewGame()), store.LastError);
+            Assert.IsTrue(store.HasAutosave());
+
+            store.DeleteAutosave();
+            Assert.IsFalse(store.HasAutosave());
+        }
+
+        [Test]
+        public void Save_CreatesMissingDirectory()
+        {
+            string nested = Path.Combine(_directory, "a", "b", "autosave.json");
+            SaveFileStore store = new SaveFileStore(nested, _serializer);
+            Assert.IsTrue(store.TrySave(GameStateFactory.CreateNewGame()), store.LastError);
+            Assert.IsTrue(File.Exists(nested));
+        }
+
+        private void WriteEnvelopeWithVersion(int version)
+        {
+            GameState state = GameStateFactory.CreateNewGame();
+            state.SchemaVersion = version;
+            state.Player.DisplayName = "LegacyName";
+            state.Player.Nickname = "";
+
+            SaveEnvelope envelope = new SaveEnvelope();
+            envelope.SchemaVersion = version;
+            envelope.SavedNight = 1;
+            envelope.State = state;
+            File.WriteAllText(_path, _serializer.Serialize(envelope));
+        }
+
+        private static GameState CreateRichState()
+        {
+            NewGameOptions options = new NewGameOptions();
+            options.PlayerDisplayName = "Berke";
+            options.PlayerNickname = "Joker";
+            options.Gender = CharacterGender.Male;
+            options.HairId = "hair_1";
+            options.FaceId = "face_1";
+            options.SkinToneId = "skin_1";
+            options.SaveId = "save-rich";
+            options.MasterSeed = 777;
+            options.StartingOutfitIds = new List<string> { "starter_tee" };
+
+            GameState state = GameStateFactory.CreateNewGame(options, new BalanceConfigData());
+            state.NightNumber = 7;
+            state.Resources.Cash = 1234;
+            state.Resources.Reputation = 42.5f;
+            state.Resources.Heat = 33f;
+            state.Resources.CustomerTrust = 61f;
+            state.Resources.LastNightSatisfaction = 70f;
+            state.Resources.TonightSatisfaction = 55f;
+            state.Secondary.CommissionerRelation = 44f;
+            state.Secondary.CreditScore = 66;
+            state.Secondary.CreditLimit = 750;
+            state.Secondary.Prestige = 120;
+            state.Career.TotalProfitLifetime = 9000;
+            state.Career.NightsPlayed = 6;
+            state.Player.TitleIds.Add("back_room_owner");
+            state.Player.PerkIds.Add("police_friend");
+            state.Flags.Add(new FlagState { Key = "story_flag", BoolValue = true, IntValue = 2 });
+            state.UnlockedFeatureIds.Add("city_map");
+            state.Street.ClosedGameIds.Add("hi_lo");
+            state.Street.CashEarnedTonight = 80;
+
+            VenueInstanceState venue = new VenueInstanceState();
+            venue.InstanceId = "venue_1";
+            venue.VenueDefinitionId = "harbor_tier1";
+            venue.Tier = VenueTier.Tier1;
+            venue.Neighborhood = Neighborhood.Harbor;
+            venue.DisplayName = "Joker's Place";
+            venue.Status = VenueStatus.Active;
+            venue.ParavanLevel = 1;
+            venue.FullGridUnlocked = true;
+            venue.CompletedRenovationIds.Add("paint_and_signage");
+            venue.Metrics.Attraction = 12;
+            venue.Metrics.Comfort = 9;
+            venue.Metrics.Capacity = 8;
+            venue.Metrics.Security = 4;
+            venue.Metrics.Concealment = 6;
+            RoomInstanceState room = new RoomInstanceState();
+            room.RoomInstanceId = "room_1";
+            room.RoomDefinitionId = "main_hall";
+            room.Kind = RoomKind.MainHall;
+            room.GridWidth = 6;
+            room.GridHeight = 4;
+            room.BlockedCells.Add(new GridCellState { X = 0, Y = 0 });
+            ItemPlacementState placement = new ItemPlacementState();
+            placement.PlacementId = "placement_1";
+            placement.ItemDefinitionId = "hilo_table";
+            placement.GameKind = GameKind.HiLo;
+            placement.Quality = ItemQuality.Luxury;
+            placement.GridX = 1;
+            placement.GridY = 2;
+            placement.RotationQuarterTurns = 1;
+            placement.WidthCells = 1;
+            placement.HeightCells = 2;
+            placement.Durability = 87;
+            placement.IsRigged = true;
+            placement.RigRiskTier = RiskTier.Medium;
+            placement.RuleVariantId = "hilo_push";
+            placement.TargetRtp = 0.95f;
+            room.Placements.Add(placement);
+            venue.Rooms.Add(room);
+            state.Venues.Add(venue);
+            state.ActiveVenueInstanceId = "venue_1";
+            state.CurrentMode = NightMode.Venue;
+
+            state.Staff.Add(new StaffMemberState
+            {
+                StaffId = "staff_1",
+                RoleDefinitionId = "dealer",
+                RoleKind = StaffRoleKind.Dealer,
+                DisplayName = "Ayla",
+                Skill = 4,
+                Loyalty = 3,
+                WagePerNight = 55,
+                Morale = 80,
+                Fatigue = 20,
+                AssignedVenueInstanceId = "venue_1",
+                AssignedPlacementId = "placement_1"
+            });
+
+            state.Debts.Add(new DebtState
+            {
+                DebtId = "debt_1",
+                Source = DebtSource.Bank,
+                Status = DebtStatus.Active,
+                Principal = 1000,
+                RemainingPrincipal = 600,
+                TotalInterestRate = 0.10f,
+                TermNights = 7,
+                StartNight = 6,
+                InstallmentAmount = 157,
+                InstallmentsPaid = 1,
+                NextDueNight = 8
+            });
+
+            state.Milestones.Add(new MilestoneProgressState
+            {
+                MilestoneId = "first_500",
+                CurrentValue = 1234f,
+                IsCompleted = true,
+                CompletedNight = 5
+            });
+
+            state.Rivals.Add(new RivalState
+            {
+                RivalId = "rival_1",
+                DisplayName = "Golden Palace",
+                Neighborhood = Neighborhood.Market,
+                Tier = VenueTier.Tier2,
+                Attraction = 20f,
+                Reputation = 55f,
+                VenueValue = 6000,
+                Cash = 3000,
+                CustomersLastNight = 12,
+                Heat = 10,
+                Rank = 1
+            });
+
+            WeeklyRankSnapshotState snapshot = new WeeklyRankSnapshotState();
+            snapshot.NightNumber = 7;
+            snapshot.Entries.Add(new RankEntryState { Name = "Joker", Value = 5000, Rank = 2, IsPlayer = true });
+            state.LatestRankSnapshot = snapshot;
+            state.RankHistory.Add(snapshot);
+
+            state.ActiveInstantEvents.Add(new EventInstanceState
+            {
+                InstanceId = "event_1",
+                EventDefinitionId = "machine_breakdown",
+                Kind = EventKind.Instant,
+                Incident = IncidentKind.MachineBreakdown,
+                SpawnedNight = 7,
+                SpawnedSliceIndex = 1,
+                SecondsToEscalate = 20f,
+                TargetPlacementId = "placement_1"
+            });
+
+            state.TonightPlan.BribePaidTonight = 200;
+            return state;
+        }
+
+        private static void AssertLoadedRichState(GameState state)
+        {
+            Assert.AreEqual("save-rich", state.SaveId);
+            Assert.AreEqual(777, state.MasterSeed);
+            Assert.AreEqual(7, state.NightNumber);
+            Assert.AreEqual(NightMode.Venue, state.CurrentMode);
+            Assert.AreEqual("Joker", state.Player.Nickname);
+            Assert.AreEqual(1234, state.Resources.Cash);
+            Assert.AreEqual(42.5f, state.Resources.Reputation);
+            Assert.AreEqual(33f, state.Resources.Heat);
+            Assert.AreEqual(61f, state.Resources.CustomerTrust);
+            Assert.AreEqual(120, state.Secondary.Prestige);
+            Assert.AreEqual(9000, state.Career.TotalProfitLifetime);
+            Assert.AreEqual(new[] { "city_map" }, state.UnlockedFeatureIds);
+            Assert.AreEqual(1, state.Venues.Count);
+            Assert.AreEqual("Joker's Place", state.Venues[0].DisplayName);
+            Assert.AreEqual(1, state.Venues[0].Rooms[0].Placements.Count);
+            Assert.AreEqual(87, state.Venues[0].Rooms[0].Placements[0].Durability);
+            Assert.IsTrue(state.Venues[0].Rooms[0].Placements[0].IsRigged);
+            Assert.AreEqual(1, state.Staff.Count);
+            Assert.AreEqual("Ayla", state.Staff[0].DisplayName);
+            Assert.AreEqual(600, state.Debts[0].RemainingPrincipal);
+            Assert.IsTrue(state.Milestones[0].IsCompleted);
+            Assert.AreEqual(1, state.Rivals.Count);
+            Assert.AreEqual(7, state.LatestRankSnapshot.NightNumber);
+            Assert.AreEqual(1, state.ActiveInstantEvents.Count);
+            Assert.AreEqual(200, state.TonightPlan.BribePaidTonight);
+        }
+    }
+}
