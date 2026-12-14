@@ -1044,8 +1044,8 @@ namespace HouseEdge.UI
             _ghostRoot.SetActive(true);
 
             Color tint = preview.IsValid
-                ? new Color(0.25f, 1f, 0.4f, 0.55f)
-                : new Color(1f, 0.25f, 0.25f, 0.55f);
+                ? ItemPlacementView.GhostValidColor
+                : ItemPlacementView.GhostInvalidColor;
             int needed = Math.Max(1, preview.WidthCells) * Math.Max(1, preview.HeightCells);
             while (_ghostCells.Count < needed)
             {

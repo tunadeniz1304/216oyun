@@ -1,0 +1,553 @@
+using System;
+using System.Collections.Generic;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Managers;
+using HouseEdge.UI.Theme;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HouseEdge.UI
+{
+    /// <summary>RP-3 build panel sekmeleri (referans R-05/R-19).</summary>
+    public enum BuildCatalogTab
+    {
+        Games = 0,
+        Comfort = 1,
+        Decor = 2,
+        Security = 3,
+        Infrastructure = 4,
+        Rooms = 5,
+        Renovation = 6,
+        Staff = 7,
+        Finance = 8
+    }
+
+    /// <summary>
+    /// Katalog kart ızgarasının saf kuralları (test edilebilir; Unity
+    /// nesnesi oluşturmaz): kategori → sekme eşlemesi, 2 sütunlu ızgara
+    /// konumu ve kart metin yerleşimi. Hem PlanPanelController hem
+    /// BuildCatalogView hem UiLookup card üreticisi bu sabitleri kullanır.
+    /// </summary>
+    public static class BuildCatalogRules
+    {
+        public const int GridColumnCount = 2;
+        public const float CardTextMinSize = 22f;
+        public const float CardNameTop = 96f;
+        public const float CardNameHeight = 54f;
+        public const float CardPriceTop = 152f;
+        public const float CardEffectTop = 182f;
+        public const float CardTextHeight = 28f;
+        public const float CardPriceLeft = 12f;
+        public const float CardPriceWidth = 110f;
+        public const float CardUpkeepLeft = 122f;
+        public const float CardUpkeepRightMargin = 12f;
+        public const float CardSidePadding = 12f;
+
+        public static bool MatchesTab(ItemCategory category, BuildCatalogTab tab)
+        {
+            switch (tab)
+            {
+                case BuildCatalogTab.Games:
+                    return category == ItemCategory.Game;
+                case BuildCatalogTab.Comfort:
+                    return category == ItemCategory.Comfort || category == ItemCategory.Service;
+                case BuildCatalogTab.Decor:
+                    return category == ItemCategory.Decor || category == ItemCategory.Entertainment;
+                case BuildCatalogTab.Security:
+                    return category == ItemCategory.Security;
+                case BuildCatalogTab.Infrastructure:
+                    return category == ItemCategory.Infrastructure;
+                default:
+                    return false;
+            }
+        }
+
+        public static bool IsItemTab(BuildCatalogTab tab)
+        {
+            return tab == BuildCatalogTab.Games || tab == BuildCatalogTab.Comfort
+                || tab == BuildCatalogTab.Decor || tab == BuildCatalogTab.Security
+                || tab == BuildCatalogTab.Infrastructure;
+        }
+
+        /// <summary>Kartın ızgaradaki sol-üst köşesi (x sağa, y aşağı; kart 236x200).</summary>
+        public static void GridCardOffset(int index, out float x, out float y)
+        {
+            int safe = index < 0 ? 0 : index;
+            int col = safe % GridColumnCount;
+            int row = safe / GridColumnCount;
+            x = col * (UiLookup.CatalogCardWidth + UiLookup.CatalogCardGap);
+            y = row * (UiLookup.CatalogCardHeight + UiLookup.CatalogCardRowGap);
+        }
+
+        public static float GridHeight(int count)
+        {
+            if (count <= 0) return 0f;
+            int rows = (count + GridColumnCount - 1) / GridColumnCount;
+            return rows * UiLookup.CatalogCardHeight + (rows - 1) * UiLookup.CatalogCardRowGap;
+        }
+
+        public static float GridWidth()
+        {
+            return GridColumnCount * UiLookup.CatalogCardWidth + (GridColumnCount - 1) * UiLookup.CatalogCardGap;
+        }
+    }
+
+    /// <summary>
+    /// RP-3 görünüm bileşeni: sağdaki krem katalog panelinin sekmeleri, 2
+    /// sütunlu kart ızgarası, alt aksiyon çubuğu (ROTATE/MOVE/SELL/NIGHTLY
+    /// UPKEEP/DONE) ve BUILD MODE kurdelesi. Mantık (satın alma, personel,
+    /// borç) PlanPanelController'dadır; bu sınıf yalnızca düzeni, seçili
+    /// sekme/sekme renklerini, kart yerleşimini ve tıklama olaylarını yönetir.
+    /// </summary>
+    public class BuildCatalogView : MonoBehaviour
+    {
+        [SerializeField] private string[] itemIds = new string[0];
+        [SerializeField] private Sprite[] itemSprites = new Sprite[0];
+
+        public event Action<BuildCatalogTab> TabSelected;
+        public event Action RotateRequested;
+        public event Action MoveRequested;
+        public event Action SellRequested;
+        public event Action DoneRequested;
+
+        private static readonly Color SelectedTabColor = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
+        private static readonly Color SelectedTabTextColor = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+        private static readonly Color UnselectedTextOnDark = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
+
+        private class TabRef
+        {
+            public BuildCatalogTab Tab;
+            public Button Button;
+            public Image Image;
+            public Outline Outline;
+            public TextMeshProUGUI Label;
+            public bool Secondary;
+        }
+
+        private readonly List<TabRef> _tabs = new List<TabRef>();
+        private readonly Dictionary<string, Sprite> _spritesById = new Dictionary<string, Sprite>();
+
+        private Transform _panel;
+        private RectTransform _viewport;
+        private RectTransform _content;
+        private ScrollRect _scrollRect;
+        private Transform _buildSection;
+        private Transform _itemRoot;
+        private Transform _roomRoot;
+        private Transform _renovationRoot;
+        private Transform _staffSection;
+        private Transform _candidateRoot;
+        private Transform _financeSection;
+        private GameObject _cleanTrashButton;
+        private TextMeshProUGUI _emptyText;
+
+        private GameObject _ribbon;
+        private GameObject _actionBar;
+        private TextMeshProUGUI _upkeepValueText;
+        private Button _rotateButton;
+        private Button _moveButton;
+        private Button _sellButton;
+        private Button _doneButton;
+
+        private bool _resolved;
+        private bool _bound;
+        private bool _scrollTopPending = true;
+        private BuildCatalogTab _activeTab = BuildCatalogTab.Games;
+        private int _itemCount;
+        private int _roomCount;
+        private int _renovationCount;
+        private int _candidateCount;
+
+        public BuildCatalogTab ActiveTab { get { return _activeTab; } }
+
+        private void Awake()
+        {
+            Resolve();
+        }
+
+        private void OnEnable()
+        {
+            Resolve();
+            if (_scrollTopPending) ResetScroll();
+        }
+
+        public void Resolve()
+        {
+            if (_resolved && _panel != null) return;
+            _resolved = true;
+            _panel = UiLookup.FindChild(transform, "PlanPanel");
+            if (_panel == null && transform.name == "PlanPanel") _panel = transform;
+            Transform scope = _panel != null ? _panel : transform;
+
+            _viewport = UiLookup.FindChild(scope, "CatalogViewport") as RectTransform;
+            _content = _viewport != null ? UiLookup.FindChild(_viewport, "Content") as RectTransform : null;
+            _scrollRect = _viewport != null ? _viewport.GetComponent<ScrollRect>() : null;
+
+            _buildSection = UiLookup.FindChild(scope, "CatalogViewport/Content/BuildSection");
+            _itemRoot = UiLookup.FindChild(scope, "CatalogViewport/Content/BuildSection/ItemButtonsRoot");
+            _roomRoot = UiLookup.FindChild(scope, "CatalogViewport/Content/BuildSection/RoomButtonsRoot");
+            _renovationRoot = UiLookup.FindChild(scope, "CatalogViewport/Content/BuildSection/RenovationButtonsRoot");
+            _staffSection = UiLookup.FindChild(scope, "CatalogViewport/Content/StaffSection");
+            _candidateRoot = UiLookup.FindChild(scope, "CatalogViewport/Content/StaffSection/CandidateButtonsRoot");
+            _financeSection = UiLookup.FindChild(scope, "CatalogViewport/Content/FinanceSection");
+            _emptyText = UiLookup.FindText(scope, "CatalogViewport/EmptyText");
+            Transform trash = UiLookup.FindChild(scope, "CatalogViewport/Content/BuildSection/CleanTrashButton");
+            _cleanTrashButton = trash != null ? trash.gameObject : null;
+
+            Transform ribbon = UiLookup.FindChild(transform, "BuildRibbon");
+            _ribbon = ribbon != null ? ribbon.gameObject : null;
+            Transform bar = UiLookup.FindChild(transform, "BuildActionBar");
+            _actionBar = bar != null ? bar.gameObject : null;
+            _upkeepValueText = UiLookup.FindText(transform, "BuildActionBar/UpkeepValueText");
+            _rotateButton = UiLookup.FindComponent<Button>(transform, "BuildActionBar/BuildRotateButton");
+            _moveButton = UiLookup.FindComponent<Button>(transform, "BuildActionBar/BuildMoveButton");
+            _sellButton = UiLookup.FindComponent<Button>(transform, "BuildActionBar/BuildSellButton");
+            _doneButton = UiLookup.FindComponent<Button>(transform, "BuildActionBar/BuildDoneButton");
+
+            _tabs.Clear();
+            AddTab("TabGamesButton", BuildCatalogTab.Games, false);
+            AddTab("TabComfortButton", BuildCatalogTab.Comfort, false);
+            AddTab("TabDecorButton", BuildCatalogTab.Decor, false);
+            AddTab("TabSecurityButton", BuildCatalogTab.Security, false);
+            AddTab("TabInfrastructureButton", BuildCatalogTab.Infrastructure, false);
+            AddTab("TabRoomsButton", BuildCatalogTab.Rooms, true);
+            AddTab("TabRenovationButton", BuildCatalogTab.Renovation, true);
+            AddTab("TabStaffButton", BuildCatalogTab.Staff, true);
+            AddTab("TabFinanceButton", BuildCatalogTab.Finance, true);
+
+            _spritesById.Clear();
+            if (itemIds != null && itemSprites != null)
+            {
+                int count = Mathf.Min(itemIds.Length, itemSprites.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    if (!string.IsNullOrEmpty(itemIds[i]) && itemSprites[i] != null && !_spritesById.ContainsKey(itemIds[i]))
+                    {
+                        _spritesById.Add(itemIds[i], itemSprites[i]);
+                    }
+                }
+            }
+        }
+
+        private void AddTab(string buttonName, BuildCatalogTab tab, bool secondary)
+        {
+            Button button = UiLookup.FindComponent<Button>(_panel != null ? _panel : transform, buttonName);
+            if (button == null) return;
+            var entry = new TabRef
+            {
+                Tab = tab,
+                Button = button,
+                Image = button.GetComponent<Image>(),
+                Outline = button.GetComponent<Outline>(),
+                Label = UiLookup.FindText(button.transform, "Label"),
+                Secondary = secondary
+            };
+            _tabs.Add(entry);
+        }
+
+        public void EnsureBound()
+        {
+            Resolve();
+            if (_bound) return;
+            _bound = true;
+            for (int i = 0; i < _tabs.Count; i++)
+            {
+                BuildCatalogTab tab = _tabs[i].Tab;
+                if (_tabs[i].Button != null)
+                {
+                    _tabs[i].Button.onClick.AddListener(delegate { HandleTabClicked(tab); });
+                }
+            }
+            if (_rotateButton != null) _rotateButton.onClick.AddListener(delegate { Raise(RotateRequested); });
+            if (_moveButton != null) _moveButton.onClick.AddListener(delegate { Raise(MoveRequested); });
+            if (_sellButton != null) _sellButton.onClick.AddListener(delegate { Raise(SellRequested); });
+            if (_doneButton != null) _doneButton.onClick.AddListener(delegate { Raise(DoneRequested); });
+        }
+
+        private static void Raise(Action handler)
+        {
+            if (handler != null) handler();
+        }
+
+        private void HandleTabClicked(BuildCatalogTab tab)
+        {
+            AudioManager.Click();
+            SetActiveTab(tab);
+            Action<BuildCatalogTab> handler = TabSelected;
+            if (handler != null) handler(tab);
+        }
+
+        private void Update()
+        {
+            if (!_bound) return;
+            // [M]/[S] kısayolları (ROTATE zaten PlacementModeController'da R
+            // tuşuna bağlı). Metin alanı odaktaysa karışma.
+            var selected = UnityEngine.EventSystems.EventSystem.current != null
+                ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
+            if (selected != null && selected.GetComponentInParent<TMP_InputField>() != null) return;
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard == null) return;
+            if (keyboard.mKey.wasPressedThisFrame && MoveRequested != null) Raise(MoveRequested);
+            if (keyboard.sKey.wasPressedThisFrame && SellRequested != null) Raise(SellRequested);
+        }
+
+        public Sprite ResolveItemSprite(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return null;
+            Resolve();
+            Sprite sprite;
+            return _spritesById.TryGetValue(itemId, out sprite) ? sprite : null;
+        }
+
+        public void SetActiveTab(BuildCatalogTab tab)
+        {
+            Resolve();
+            _activeTab = tab;
+            _scrollTopPending = true;
+            RefreshTabVisuals();
+            RefreshSectionVisibility();
+            ApplyLayout();
+            ResetScroll();
+        }
+
+        private void RefreshTabVisuals()
+        {
+            bool lightPanel = IsLight(UiTheme.PanelColor);
+            Color unselectedBg = lightPanel
+                ? Color.Lerp(UiTheme.PanelColor, new Color32(0xE6, 0xEC, 0xF1, 0xFF), 0.45f)
+                : UiTheme.ChipColor;
+            Color unselectedText = lightPanel ? UiTheme.TextColor : UnselectedTextOnDark;
+            Color unselectedOutline = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b,
+                lightPanel ? 0.35f : 0.25f);
+            for (int i = 0; i < _tabs.Count; i++)
+            {
+                TabRef tab = _tabs[i];
+                bool selected = tab.Tab == _activeTab;
+                if (tab.Image != null) tab.Image.color = selected ? SelectedTabColor : unselectedBg;
+                if (tab.Label != null)
+                {
+                    tab.Label.color = selected ? SelectedTabTextColor : unselectedText;
+                    tab.Label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+                }
+                if (tab.Outline != null)
+                {
+                    tab.Outline.effectColor = selected
+                        ? new Color(0.55f, 0.38f, 0.1f, 0.75f)
+                        : unselectedOutline;
+                }
+            }
+        }
+
+        private static bool IsLight(Color color)
+        {
+            return (color.r + color.g + color.b) / 3f > 0.5f;
+        }
+
+        private static bool IsItemTab(BuildCatalogTab tab)
+        {
+            return BuildCatalogRules.IsItemTab(tab);
+        }
+
+        private void RefreshSectionVisibility()
+        {
+            bool items = IsItemTab(_activeTab);
+            bool rooms = _activeTab == BuildCatalogTab.Rooms;
+            bool renovation = _activeTab == BuildCatalogTab.Renovation;
+            bool staff = _activeTab == BuildCatalogTab.Staff;
+            bool finance = _activeTab == BuildCatalogTab.Finance;
+            SetActive(_buildSection, items || rooms || renovation);
+            SetActive(_itemRoot, items);
+            SetActive(_roomRoot, rooms);
+            SetActive(_renovationRoot, renovation);
+            SetActive(_cleanTrashButton, rooms);
+            SetActive(_staffSection, staff);
+            SetActive(_financeSection, finance);
+            if (_candidateRoot != null) _candidateRoot.gameObject.SetActive(staff);
+        }
+
+        private static void SetActive(Transform target, bool active)
+        {
+            if (target != null && target.gameObject.activeSelf != active) target.gameObject.SetActive(active);
+        }
+
+        private static void SetActive(GameObject target, bool active)
+        {
+            if (target != null && target.activeSelf != active) target.SetActive(active);
+        }
+
+        public void BeginRebuild()
+        {
+            Resolve();
+            UiLookup.ClearChildren(_itemRoot);
+            UiLookup.ClearChildren(_roomRoot);
+            UiLookup.ClearChildren(_renovationRoot);
+            UiLookup.ClearChildren(_candidateRoot);
+            _itemCount = 0;
+            _roomCount = 0;
+            _renovationCount = 0;
+            _candidateCount = 0;
+            if (_emptyText != null) _emptyText.gameObject.SetActive(false);
+        }
+
+        public void EndRebuild()
+        {
+            Resolve();
+            RefreshSectionVisibility();
+            ApplyLayout();
+            UpdateEmptyState();
+            if (_scrollTopPending) ResetScroll();
+        }
+
+        private void UpdateEmptyState()
+        {
+            if (_emptyText == null) return;
+            bool show = false;
+            if (IsItemTab(_activeTab)) show = _itemCount == 0;
+            else if (_activeTab == BuildCatalogTab.Rooms) show = _roomCount == 0;
+            else if (_activeTab == BuildCatalogTab.Renovation) show = _renovationCount == 0;
+            else if (_activeTab == BuildCatalogTab.Staff) show = _candidateCount == 0;
+            _emptyText.gameObject.SetActive(show);
+        }
+
+        public Button AddItemCard(string cardName, Sprite sprite, string monogram, string title, string price,
+            string upkeep, string effect, string badge, bool locked, bool selected, Color imageAreaColor,
+            Action onClick)
+        {
+            Button button = UiLookup.CreateItemCard(_itemRoot, cardName, sprite, monogram, title, price,
+                upkeep, effect, badge, locked, selected, imageAreaColor,
+                onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
+            PlaceCard(button, _itemCount++);
+            return button;
+        }
+
+        public Button AddRoomCard(string cardName, Sprite sprite, string monogram, string title, string price,
+            string upkeep, string effect, string badge, bool selected, Color imageAreaColor, Action onClick)
+        {
+            Button button = UiLookup.CreateItemCard(_roomRoot, cardName, sprite, monogram, title, price,
+                upkeep, effect, badge, false, selected, imageAreaColor,
+                onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
+            PlaceCard(button, _roomCount++);
+            return button;
+        }
+
+        public Button AddRenovationCard(string cardName, Sprite sprite, string monogram, string title, string price,
+            string upkeep, string effect, string badge, bool selected, Color imageAreaColor, Action onClick)
+        {
+            Button button = UiLookup.CreateItemCard(_renovationRoot, cardName, sprite, monogram, title, price,
+                upkeep, effect, badge, false, selected, imageAreaColor,
+                onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
+            PlaceCard(button, _renovationCount++);
+            return button;
+        }
+
+        public Button AddCandidateCard(string cardName, Sprite sprite, string monogram, string title, string price,
+            string upkeep, string effect, string badge, bool selected, Color imageAreaColor, Action onClick)
+        {
+            Button button = UiLookup.CreateItemCard(_candidateRoot, cardName, sprite, monogram, title, price,
+                upkeep, effect, badge, false, selected, imageAreaColor,
+                onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
+            PlaceCard(button, _candidateCount++);
+            return button;
+        }
+
+        private static void PlaceCard(Button card, int index)
+        {
+            if (card == null) return;
+            var rect = card.GetComponent<RectTransform>();
+            if (rect == null) return;
+            float x;
+            float y;
+            BuildCatalogRules.GridCardOffset(index, out x, out y);
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(UiLookup.CatalogCardWidth, UiLookup.CatalogCardHeight);
+        }
+
+        private static float GridHeight(int count)
+        {
+            return BuildCatalogRules.GridHeight(count);
+        }
+
+        private void ApplyLayout()
+        {
+            float itemHeight = GridHeight(_itemCount);
+            float roomHeight = GridHeight(_roomCount);
+            float renovationHeight = GridHeight(_renovationCount);
+            float candidateHeight = GridHeight(_candidateCount);
+
+            PlaceSection(_itemRoot as RectTransform, 0f, 488f, itemHeight);
+            const float trashBand = 48f;
+            PlaceSection(_roomRoot as RectTransform, trashBand, 488f, roomHeight);
+            PlaceSection(_renovationRoot as RectTransform, 0f, 488f, renovationHeight);
+            float buildHeight = 0f;
+            if (IsItemTab(_activeTab)) buildHeight = itemHeight;
+            else if (_activeTab == BuildCatalogTab.Rooms) buildHeight = trashBand + roomHeight;
+            else if (_activeTab == BuildCatalogTab.Renovation) buildHeight = renovationHeight;
+            PlaceSection(_buildSection as RectTransform, 0f, 488f, buildHeight);
+
+            const float staffHeader = 88f;
+            PlaceSection(_candidateRoot as RectTransform, staffHeader, 488f, candidateHeight);
+            PlaceSection(_staffSection as RectTransform, 0f, 488f, staffHeader + candidateHeight);
+
+            float financeHeight = 340f;
+            PlaceSection(_financeSection as RectTransform, 0f, 488f, financeHeight);
+
+            float contentHeight = 0f;
+            if (IsItemTab(_activeTab)) contentHeight = buildHeight;
+            else if (_activeTab == BuildCatalogTab.Rooms || _activeTab == BuildCatalogTab.Renovation) contentHeight = buildHeight;
+            else if (_activeTab == BuildCatalogTab.Staff) contentHeight = staffHeader + candidateHeight;
+            else if (_activeTab == BuildCatalogTab.Finance) contentHeight = financeHeight;
+
+            if (_content != null)
+            {
+                _content.anchorMin = new Vector2(0f, 1f);
+                _content.anchorMax = new Vector2(1f, 1f);
+                _content.pivot = new Vector2(0.5f, 1f);
+                // 4 px taşma payı: seçili kartın Outline çerçevesi maskede kırpılmaz.
+                _content.offsetMin = new Vector2(4f, -Mathf.Max(contentHeight + 8f, 1f));
+                _content.offsetMax = new Vector2(-4f, -4f);
+            }
+        }
+
+        private static void PlaceSection(RectTransform rect, float top, float width, float height)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -top);
+            rect.sizeDelta = new Vector2(width, Mathf.Max(1f, height));
+        }
+
+        public void ResetScroll()
+        {
+            _scrollTopPending = false;
+            if (_scrollRect == null) return;
+            _scrollRect.verticalNormalizedPosition = 1f;
+            if (_content != null) _content.anchoredPosition = new Vector2(_content.anchoredPosition.x, 0f);
+        }
+
+        public void SetBuildChromeVisible(bool visible)
+        {
+            Resolve();
+            if (_ribbon != null && _ribbon.activeSelf != visible) _ribbon.SetActive(visible);
+            if (_actionBar != null && _actionBar.activeSelf != visible) _actionBar.SetActive(visible);
+        }
+
+        public void SetNightlyUpkeep(int amount)
+        {
+            UiLookup.SetText(_upkeepValueText, HudTextFormatter.FormatCash(Mathf.Max(0, amount)));
+        }
+
+        public void SetActionStates(bool canRotate, bool canMove, bool canSell, bool canDone)
+        {
+            if (_rotateButton != null) _rotateButton.interactable = canRotate;
+            if (_moveButton != null) _moveButton.interactable = canMove;
+            if (_sellButton != null) _sellButton.interactable = canSell;
+            if (_doneButton != null) _doneButton.interactable = canDone;
+        }
+    }
+}

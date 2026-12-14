@@ -190,6 +190,235 @@ namespace HouseEdge.UI
             }
         }
 
+        // RP-3: katalog kart ızgarası (referans R-05/R-19). Kart 236x180:
+        // üstte 236x96 görsel alanı (pastel ton + eşya sprite'ı veya
+        // monogram), altta isim 17 Bold, yeşil fiyat 19 Bold, sağda kırmızı
+        // bakım, en altta etki satırı. Renkler tema-uyumludur: koyu temada
+        // (RP-2 öncesi) koyu kart, açık krem temada (RP-2 sonrası) açık krem
+        // kart; metin UiTheme.TextColor/DimTextColor'dan gelir.
+        public const float CatalogCardWidth = 236f;
+        public const float CatalogCardHeight = 220f;
+        public const float CatalogCardImageHeight = 96f;
+        public const float CatalogCardGap = 16f;
+        public const float CatalogCardRowGap = 14f;
+        public const float CatalogCardTextSize = 22f;
+
+        private static readonly Color CatalogInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+        private static readonly Color CatalogGreenOnCream = new Color32(0x1B, 0x6E, 0x45, 0xFF);
+        private static readonly Color CatalogGreenOnDark = new Color32(0x7E, 0xD9, 0xA0, 0xFF);
+        private static readonly Color CatalogRedOnCream = new Color32(0x8E, 0x2A, 0x26, 0xFF);
+        private static readonly Color CatalogRedOnDark = new Color32(0xFF, 0x8C, 0x73, 0xFF);
+
+        private static bool IsLightSurface(Color color)
+        {
+            return (color.r + color.g + color.b) / 3f > 0.5f;
+        }
+
+        /// <summary>Kart gövdesi: açık temada kremden bir ton açık, koyu temada çip rengi.</summary>
+        public static Color CatalogCardSurfaceColor()
+        {
+            return IsLightSurface(UiTheme.PanelColor)
+                ? Color.Lerp(UiTheme.PanelColor, Color.white, 0.55f)
+                : UiTheme.ChipColor;
+        }
+
+        /// <summary>Fiyat metni rengi: krem kartta koyu yeşil, koyu kartta açık yeşil.</summary>
+        public static Color CatalogPriceColor()
+        {
+            return IsLightSurface(CatalogCardSurfaceColor()) ? CatalogGreenOnCream : CatalogGreenOnDark;
+        }
+
+        /// <summary>Bakım metni rengi: krem kartta koyu kırmızı, koyu kartta açık kırmızı.</summary>
+        public static Color CatalogUpkeepColor()
+        {
+            return IsLightSurface(CatalogCardSurfaceColor()) ? CatalogRedOnCream : CatalogRedOnDark;
+        }
+
+        public static Button CreateItemCard(Transform parent, string cardName, Sprite sprite, string monogram,
+            string title, string priceText, string upkeepText, string effectText, string badgeText,
+            bool locked, bool selected, Color imageAreaColor, UnityAction onClick)
+        {
+            if (parent == null) return null;
+            var obj = new GameObject(string.IsNullOrEmpty(cardName) ? "CatalogCard" : cardName,
+                typeof(RectTransform), typeof(Image), typeof(Button));
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(CatalogCardWidth, CatalogCardHeight);
+
+            Color surface = CatalogCardSurfaceColor();
+            var image = obj.GetComponent<Image>();
+            image.color = surface;
+            var outline = obj.AddComponent<Outline>();
+            outline.effectDistance = selected ? new Vector2(2.5f, -2.5f) : new Vector2(1f, -1f);
+            outline.effectColor = selected
+                ? UiTheme.AccentGold
+                : new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b,
+                    IsLightSurface(surface) ? 0.35f : 0.45f);
+
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f),
+                pressedColor = new Color(0.92f, 0.92f, 0.92f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.72f, 0.72f, 0.72f, 0.85f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            button.interactable = !locked;
+            obj.AddComponent<UiButtonHover>();
+
+            // Görsel alanı (üst 236x96)
+            var areaObj = new GameObject("ImageArea", typeof(RectTransform), typeof(Image));
+            areaObj.transform.SetParent(obj.transform, false);
+            var areaRect = areaObj.GetComponent<RectTransform>();
+            areaRect.anchorMin = new Vector2(0f, 1f);
+            areaRect.anchorMax = new Vector2(1f, 1f);
+            areaRect.pivot = new Vector2(0.5f, 1f);
+            areaRect.offsetMin = new Vector2(0f, -CatalogCardImageHeight);
+            areaRect.offsetMax = new Vector2(0f, 0f);
+            var areaImage = areaObj.GetComponent<Image>();
+            areaImage.color = imageAreaColor;
+            areaImage.raycastTarget = false;
+
+            // İsim metni (ButtonLabel ilk metni bu olsun diye erken eklenir).
+            // Catirdaki ad/fiyat/bakim/etki yazilari en az 22 px (proje sahibi
+            // görsel kalite çıtası): otomatik küçültme yok, sığmayan kısaltılır.
+            var nameText = AddCardText(obj.transform, "NameText", title, CatalogCardTextSize, TextAlignmentOptions.TopLeft);
+            PlaceTopLeft(nameText.rectTransform, BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardNameTop,
+                CatalogCardWidth - 2f * BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardNameHeight);
+            nameText.color = UiTheme.TextColor;
+            nameText.fontStyle = FontStyles.Bold;
+            nameText.alignment = TextAlignmentOptions.TopLeft;
+            nameText.verticalAlignment = VerticalAlignmentOptions.Top;
+            // Uzun adlar (ör. "Rocket (Crash Machine)") 22 px sabit kalarak
+            // iki satıra sarılır; kesilme/taşma olmaz.
+            nameText.textWrappingMode = TextWrappingModes.Normal;
+            nameText.overflowMode = TextOverflowModes.Ellipsis;
+            nameText.lineSpacing = -6f;
+
+            var price = AddCardText(obj.transform, "PriceText", priceText, CatalogCardTextSize, TextAlignmentOptions.TopLeft);
+            PlaceTopLeft(price.rectTransform, BuildCatalogRules.CardPriceLeft, BuildCatalogRules.CardPriceTop,
+                BuildCatalogRules.CardPriceWidth, BuildCatalogRules.CardTextHeight);
+            price.color = CatalogPriceColor();
+            price.fontStyle = FontStyles.Bold;
+            price.textWrappingMode = TextWrappingModes.NoWrap;
+            price.overflowMode = TextOverflowModes.Ellipsis;
+
+            if (!string.IsNullOrEmpty(upkeepText))
+            {
+                var upkeep = AddCardText(obj.transform, "UpkeepText", upkeepText, CatalogCardTextSize, TextAlignmentOptions.TopRight);
+                PlaceTopLeft(upkeep.rectTransform, BuildCatalogRules.CardUpkeepLeft, BuildCatalogRules.CardPriceTop,
+                    CatalogCardWidth - BuildCatalogRules.CardUpkeepLeft - BuildCatalogRules.CardUpkeepRightMargin,
+                    BuildCatalogRules.CardTextHeight);
+                upkeep.color = CatalogUpkeepColor();
+                upkeep.textWrappingMode = TextWrappingModes.NoWrap;
+                upkeep.overflowMode = TextOverflowModes.Ellipsis;
+            }
+
+            if (!string.IsNullOrEmpty(effectText))
+            {
+                var effect = AddCardText(obj.transform, "EffectText", effectText, CatalogCardTextSize, TextAlignmentOptions.TopLeft);
+                PlaceTopLeft(effect.rectTransform, BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardEffectTop,
+                    CatalogCardWidth - 2f * BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardTextHeight);
+                effect.color = UiTheme.DimTextColor;
+                effect.textWrappingMode = TextWrappingModes.NoWrap;
+                effect.overflowMode = TextOverflowModes.Ellipsis;
+            }
+
+            if (sprite != null)
+            {
+                var iconObj = new GameObject("ItemSprite", typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(obj.transform, false);
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0.5f, 1f);
+                iconRect.anchorMax = new Vector2(0.5f, 1f);
+                iconRect.pivot = new Vector2(0.5f, 0.5f);
+                iconRect.anchoredPosition = new Vector2(0f, -CatalogCardImageHeight * 0.5f);
+                iconRect.sizeDelta = new Vector2(82f, 82f);
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = sprite;
+                iconImage.preserveAspect = true;
+                iconImage.color = Color.white;
+                iconImage.raycastTarget = false;
+            }
+            else if (!string.IsNullOrEmpty(monogram))
+            {
+                var mono = AddCardText(obj.transform, "MonogramText", monogram, 34f, TextAlignmentOptions.Center);
+                var monoRect = mono.rectTransform;
+                monoRect.anchorMin = new Vector2(0f, 1f);
+                monoRect.anchorMax = new Vector2(1f, 1f);
+                monoRect.pivot = new Vector2(0.5f, 1f);
+                monoRect.offsetMin = new Vector2(0f, -CatalogCardImageHeight);
+                monoRect.offsetMax = new Vector2(0f, 0f);
+                mono.color = CatalogInk;
+                mono.fontStyle = FontStyles.Bold;
+                mono.alignment = TextAlignmentOptions.Center;
+                mono.textWrappingMode = TextWrappingModes.NoWrap;
+            }
+
+            if (!string.IsNullOrEmpty(badgeText))
+            {
+                var badge = AddCardText(obj.transform, "BadgeText", badgeText, 11f, TextAlignmentOptions.Center);
+                badge.rectTransform.anchorMin = new Vector2(0f, 1f);
+                badge.rectTransform.anchorMax = new Vector2(0f, 1f);
+                badge.rectTransform.pivot = new Vector2(0f, 1f);
+                badge.rectTransform.anchoredPosition = new Vector2(8f, -8f);
+                badge.rectTransform.sizeDelta = new Vector2(Mathf.Max(48f, badgeText.Length * 7.6f + 14f), 20f);
+                badge.color = locked ? new Color32(0x8E, 0x2A, 0x26, 0xFF) : new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+                badge.fontStyle = FontStyles.Bold;
+                var badgeBgObj = new GameObject("BadgeBg", typeof(RectTransform), typeof(Image));
+                badgeBgObj.transform.SetParent(obj.transform, false);
+                badgeBgObj.transform.SetSiblingIndex(badge.transform.GetSiblingIndex());
+                var badgeBgRect = badgeBgObj.GetComponent<RectTransform>();
+                badgeBgRect.anchorMin = new Vector2(0f, 1f);
+                badgeBgRect.anchorMax = new Vector2(0f, 1f);
+                badgeBgRect.pivot = new Vector2(0f, 1f);
+                badgeBgRect.anchoredPosition = new Vector2(8f, -8f);
+                badgeBgRect.sizeDelta = badge.rectTransform.sizeDelta;
+                var badgeBg = badgeBgObj.GetComponent<Image>();
+                badgeBg.color = locked
+                    ? new Color32(0xF1, 0xD3, 0xCF, 0xFF)
+                    : new Color32(0xF6, 0xE3, 0xB0, 0xFF);
+                badgeBg.raycastTarget = false;
+            }
+
+            if (onClick != null) button.onClick.AddListener(onClick);
+            return button;
+        }
+
+        private static TextMeshProUGUI AddCardText(Transform parent, string name, string text,
+            float size, TextAlignmentOptions alignment)
+        {
+            var obj = new GameObject(name, typeof(RectTransform));
+            obj.transform.SetParent(parent, false);
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text ?? "";
+            tmp.fontSize = size;
+            tmp.fontSizeMax = size;
+            tmp.alignment = alignment;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.raycastTarget = false;
+            UiFontRegistry.ApplyBody(tmp);
+            return tmp;
+        }
+
+        private static void PlaceTopLeft(RectTransform rect, float x, float top, float width, float height)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -top);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
         public static void Stretch(RectTransform rect)
         {
             if (rect == null) return;

@@ -1,0 +1,608 @@
+fileFormatVersion: 2
+guid: 994c4fff27e05f3d55f86a0f2ef8e361
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5000000000000000000
+    second: slot_cherry
+  - first:
+      213: -4999999999999899997
+    second: slot_lemon
+  - first:
+      213: -4999999999999799994
+    second: slot_bell
+  - first:
+      213: -4999999999999699991
+    second: slot_bar
+  - first:
+      213: -4999999999999599988
+    second: slot_seven
+  - first:
+      213: -4999999999999499985
+    second: slot_diamond
+  - first:
+      213: -4999999999999399982
+    second: slot_cherry_alt
+  - first:
+      213: -4999999999999299979
+    second: slot_lemon_alt
+  - first:
+      213: -4999999999999199976
+    second: slot_bell_alt
+  - first:
+      213: -4999999999999099973
+    second: slot_bar_alt
+  - first:
+      213: -4999999999998999970
+    second: slot_seven_alt
+  - first:
+      213: -4999999999998899967
+    second: slot_diamond_alt
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: slot_cherry
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31aa17ef1875809271d29317047bc0bb
+      internalID: -5000000000000000000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_lemon
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bf3bbdeca5624e7efaee1d4ed3ffa2e
+      internalID: -4999999999999899997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_bell
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c9e797c245cf2961f253895bcb7c6f7
+      internalID: -4999999999999799994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_bar
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a09ac08cd4c8d7325d7a5068ba1d6f36
+      internalID: -4999999999999699991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_seven
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 128
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4d67d3992bb44f8e79c06c1c668d132
+      internalID: -4999999999999599988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_diamond
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 128
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fa817b38a31e392b63ef1b551e46769
+      internalID: -4999999999999499985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_cherry_alt
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e702c69a0b35c1cf9ea05c67cfa2e9a
+      internalID: -4999999999999399982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_lemon_alt
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c0a475ad13232bfc9dd3ac469421f0d
+      internalID: -4999999999999299979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_bell_alt
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2a0428f39060e2b2a47ed8145b61dc7
+      internalID: -4999999999999199976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_bar_alt
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 321f438d6dd59c18b76584d09b663f4f
+      internalID: -4999999999999099973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_seven_alt
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca5b0c8140f036a77ed993814630659e
+      internalID: -4999999999998999970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    - serializedVersion: 2
+      name: slot_diamond_alt
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 821a8fd054661b88bc4eae4f9ca62a94
+      internalID: -4999999999998899967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+      nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      slot_cherry: -5000000000000000000
+      slot_lemon: -4999999999999899997
+      slot_bell: -4999999999999799994
+      slot_bar: -4999999999999699991
+      slot_seven: -4999999999999599988
+      slot_diamond: -4999999999999499985
+      slot_cherry_alt: -4999999999999399982
+      slot_lemon_alt: -4999999999999299979
+      slot_bell_alt: -4999999999999199976
+      slot_bar_alt: -4999999999999099973
+      slot_seven_alt: -4999999999998999970
+      slot_diamond_alt: -4999999999998899967
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
