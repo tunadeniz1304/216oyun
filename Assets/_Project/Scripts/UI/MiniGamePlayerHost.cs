@@ -54,6 +54,16 @@ namespace HouseEdge.UI
         private GameKind _selectedKind = GameKind.HiLo;
         private bool _settled;
 
+        // H-11: oyuncu yalnız yerleştirilmiş (ve gerekiyorsa krupiyeli)
+        // eşyaya oturur; oyun listesi aktif yerleşimlerden üretilir.
+        private readonly Dictionary<GameKind, UnityEngine.UI.Button> _kindButtons =
+            new Dictionary<GameKind, UnityEngine.UI.Button>();
+        private ItemPlacementState _seatedPlacement;
+
+        // H-16: büyük kazançta sonuç satırında kısa ölçek nabzı.
+        private const float ResultPulseDurationSeconds = 0.45f;
+        private float _resultPulseElapsed = ResultPulseDurationSeconds;
+
         /// <summary>Dosya adı kökü (örn. "ace_of_spades") → sprite. SceneBuilder doldurur.</summary>
         public Dictionary<string, Sprite> CardSpritesByCode { get; private set; }
 
@@ -224,10 +234,11 @@ namespace HouseEdge.UI
             _rouletteBetInput = UiLookup.FindInput(transform, "RouletteBetInput");
             _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
             _cardImage = UiLookup.FindImage(transform, "CardImage");
-            UiLookup.FindButton(transform, "KindHiLoButton", delegate { SelectKind(GameKind.HiLo); });
-            UiLookup.FindButton(transform, "KindRouletteButton", delegate { SelectKind(GameKind.Roulette); });
-            UiLookup.FindButton(transform, "KindSlotButton", delegate { SelectKind(GameKind.Slot); });
-            UiLookup.FindButton(transform, "KindBlackjackButton", delegate { SelectKind(GameKind.Blackjack); });
+            StoreKindButton(GameKind.HiLo, UiLookup.FindButton(transform, "KindHiLoButton", delegate { SelectKind(GameKind.HiLo); }));
+            StoreKindButton(GameKind.Roulette, UiLookup.FindButton(transform, "KindRouletteButton", delegate { SelectKind(GameKind.Roulette); }));
+            StoreKindButton(GameKind.Slot, UiLookup.FindButton(transform, "KindSlotButton", delegate { SelectKind(GameKind.Slot); }));
+            StoreKindButton(GameKind.Blackjack, UiLookup.FindButton(transform, "KindBlackjackButton", delegate { SelectKind(GameKind.Blackjack); }));
+            ItemPlacementView.Clicked += OnPlacementViewClicked;
             _startButton = UiLookup.FindButton(transform, "StartButton", OnStartClicked);
             UiLookup.FindButton(transform, "CloseButton", delegate { AudioManager.Click(); Close(); });
             _hiLoView = _hiLoView != null ? _hiLoView : GetComponentInChildren<HiLoView>();
@@ -237,6 +248,123 @@ namespace HouseEdge.UI
             MergeSerializedCardSprites();
             EnsureVisuals();
             gameObject.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            ItemPlacementView.Clicked -= OnPlacementViewClicked;
+        }
+
+        private void StoreKindButton(GameKind kind, UnityEngine.UI.Button button)
+        {
+            if (button != null) _kindButtons[kind] = button;
+        }
+
+        private static readonly GameKind[] HostKindOrder =
+        {
+            GameKind.HiLo, GameKind.Roulette, GameKind.Slot, GameKind.Blackjack
+        };
+
+        /// <summary>Koltuk kapısı yalnız aktif mekân varken etkindir (sokakta host zaten yoktur).</summary>
+        private bool HasSeatGateActive()
+        {
+            GameState state = _session != null ? _session.State : null;
+            return state != null && GameStateAccess.GetActiveVenue(state) != null;
+        }
+
+        private List<ItemPlacementState> PlayablePlacements()
+        {
+            GameState state = _session != null ? _session.State : null;
+            IContentCatalog catalog = _session != null ? _session.Catalog : null;
+            return MiniGameVisualPlanner.FindPlayablePlacements(state, catalog);
+        }
+
+        private ItemPlacementState FirstSeatForKind(List<ItemPlacementState> playable, GameKind kind)
+        {
+            IContentCatalog catalog = _session != null ? _session.Catalog : null;
+            for (int i = 0; i < playable.Count; i++)
+            {
+                ItemPlacementState placement = playable[i];
+                if (placement != null && MiniGameVisualPlanner.ResolvePlacementKind(placement, catalog) == kind)
+                {
+                    return placement;
+                }
+            }
+            return null;
+        }
+
+        private bool SeatStillPlayable(List<ItemPlacementState> playable, ItemPlacementState seat)
+        {
+            if (seat == null) return false;
+            for (int i = 0; i < playable.Count; i++)
+            {
+                if (playable[i] == seat) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Oyun listesini aktif yerleşimlerden üretir (H-11): koltuğu olmayan
+        /// türün düğmesi pasiftir; seçili tür koltuksuzsa ilk hazır türe düşülür.
+        /// </summary>
+        private void RefreshSeats()
+        {
+            if (!HasSeatGateActive())
+            {
+                _seatedPlacement = null;
+                return;
+            }
+            List<ItemPlacementState> playable = PlayablePlacements();
+
+            for (int i = 0; i < HostKindOrder.Length; i++)
+            {
+                UnityEngine.UI.Button button;
+                if (_kindButtons.TryGetValue(HostKindOrder[i], out button) && button != null)
+                {
+                    button.interactable = FirstSeatForKind(playable, HostKindOrder[i]) != null;
+                }
+            }
+
+            if (_seatedPlacement != null && SeatStillPlayable(playable, _seatedPlacement))
+            {
+                _selectedKind = MiniGameVisualPlanner.ResolvePlacementKind(
+                    _seatedPlacement, _session != null ? _session.Catalog : null);
+                return;
+            }
+            _seatedPlacement = FirstSeatForKind(playable, _selectedKind);
+            if (_seatedPlacement == null)
+            {
+                for (int i = 0; i < HostKindOrder.Length && _seatedPlacement == null; i++)
+                {
+                    _seatedPlacement = FirstSeatForKind(playable, HostKindOrder[i]);
+                }
+            }
+            if (_seatedPlacement != null)
+            {
+                _selectedKind = MiniGameVisualPlanner.ResolvePlacementKind(
+                    _seatedPlacement, _session != null ? _session.Catalog : null);
+            }
+        }
+
+        private void OnPlacementViewClicked(ItemPlacementView view)
+        {
+            if (view == null || string.IsNullOrEmpty(view.PlacementId) || IsOpen) return;
+            if (_session == null) _session = GameSession.Instance;
+            GameState state = _session != null ? _session.State : null;
+            if (state == null || GameStateAccess.GetActiveVenue(state) == null) return;
+
+            IContentCatalog catalog = _session.Catalog;
+            ItemPlacementState seat = MiniGameVisualPlanner.FindPlayablePlacement(state, catalog, view.PlacementId);
+            if (seat != null)
+            {
+                _seatedPlacement = seat;
+                _selectedKind = MiniGameVisualPlanner.ResolvePlacementKind(seat, catalog);
+                Open();
+                return;
+            }
+            string reason = MiniGameVisualPlanner.PlacementBlockReason(state, catalog, view.PlacementId);
+            if (reason == "dealer") Toast("That table needs a dealer first.");
+            else if (reason == "broken") Toast("That machine is broken.");
         }
 
         public void Open()
@@ -250,9 +378,15 @@ namespace HouseEdge.UI
             IsOpen = true;
             _settled = false;
             if (_nightController != null) _nightController.SetExternalPause(true);
+            RefreshSeats();
             RefreshCash();
-            UiLookup.SetText(_tableText, "Pick a game and place a bet.");
+            bool noSeats = HasSeatGateActive() && _seatedPlacement == null;
+            UiLookup.SetText(_tableText, noSeats
+                ? "No playable tables here — place a table and assign a dealer first."
+                : "Pick a game and place a bet.");
             UiLookup.SetText(_resultText, "");
+            if (_resultText != null) _resultText.color = new Color(0.95f, 0.92f, 0.82f, 1f);
+            ResetResultPulse();
             UiLookup.SetText(_cardLabelText, "");
             RefreshStartVisibility();
             RefreshVisualsForCurrent();
@@ -263,8 +397,26 @@ namespace HouseEdge.UI
             gameObject.SetActive(false);
             IsOpen = false;
             _activeSession = null;
+            _seatedPlacement = null;
             _settled = false;
+            ResetResultPulse();
             if (_nightController != null) _nightController.SetExternalPause(false);
+        }
+
+        private void ResetResultPulse()
+        {
+            _resultPulseElapsed = ResultPulseDurationSeconds;
+            if (_resultText != null) _resultText.rectTransform.localScale = Vector3.one;
+        }
+
+        private void Update()
+        {
+            if (_resultPulseElapsed >= ResultPulseDurationSeconds || _resultText == null) return;
+            _resultPulseElapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(_resultPulseElapsed / ResultPulseDurationSeconds);
+            float scale = 1f + 0.18f * Mathf.Sin(t * Mathf.PI);
+            _resultText.rectTransform.localScale = new Vector3(scale, scale, 1f);
+            if (t >= 1f) _resultText.rectTransform.localScale = Vector3.one;
         }
 
         // Panel Close() dışında kapanırsa (sahne/baska yol) dış duraklatma
@@ -285,7 +437,8 @@ namespace HouseEdge.UI
             bool resolved = _settled || (_activeSession != null
                 && _activeSession.State == MiniGameSessionState.Resolved);
             bool handActive = _activeSession != null && !resolved;
-            bool showStart = !handActive && !resolved;
+            bool seatReady = !HasSeatGateActive() || _seatedPlacement != null;
+            bool showStart = !handActive && !resolved && seatReady;
             if (_startButton != null) _startButton.gameObject.SetActive(showStart);
             if (_betInput != null) _betInput.interactable = showStart;
             if (_rouletteBetInput != null) _rouletteBetInput.interactable = showStart;
@@ -294,7 +447,13 @@ namespace HouseEdge.UI
         private void SelectKind(GameKind kind)
         {
             AudioManager.Click();
+            if (HasSeatGateActive() && FirstSeatForKind(PlayablePlacements(), kind) == null)
+            {
+                Toast("No ready table for that game here.");
+                return;
+            }
             _selectedKind = kind;
+            _seatedPlacement = FirstSeatForKind(PlayablePlacements(), kind);
             GameDefinitionData definition;
             string name = kind.ToString();
             if (_session != null && _session.Catalog != null
@@ -327,21 +486,33 @@ namespace HouseEdge.UI
             {
                 _session.Catalog.TryGetGameByKind(_selectedKind, out definition);
             }
+            // H-11: el, seçili türün hazır koltuğundan başlar; kural/RTP o
+            // eşyanın varyantından (yoksa tanım varsayılanından) gelir.
+            string variantId = "";
+            float targetRtp = 0.92f;
+            MiniGameVisualPlanner.ResolveSeatRule(null, definition, out variantId, out targetRtp);
+            if (HasSeatGateActive())
+            {
+                List<ItemPlacementState> playable = PlayablePlacements();
+                ItemPlacementState seat = _seatedPlacement;
+                if (seat == null || !SeatStillPlayable(playable, seat)
+                    || MiniGameVisualPlanner.ResolvePlacementKind(seat, _session.Catalog) != _selectedKind)
+                {
+                    seat = FirstSeatForKind(playable, _selectedKind);
+                }
+                if (seat == null)
+                {
+                    Toast("No ready table for that game here.");
+                    return;
+                }
+                _seatedPlacement = seat;
+                MiniGameVisualPlanner.ResolveSeatRule(seat, definition, out variantId, out targetRtp);
+            }
             _activeSession = _factory.CreateSession(_selectedKind, definition);
             if (_activeSession == null)
             {
                 Toast("This game is not available here yet.");
                 return;
-            }
-            string variantId = "";
-            float targetRtp = 0.92f;
-            if (definition != null)
-            {
-                targetRtp = definition.DefaultRtp;
-                if (definition.RuleVariants != null && definition.RuleVariants.Count > 0)
-                {
-                    variantId = definition.RuleVariants[0].Id;
-                }
             }
             _settled = false;
             _activeSession.StartRound(bet, variantId, targetRtp, CreatePlayerRng());
@@ -467,10 +638,11 @@ namespace HouseEdge.UI
                 }
                 _session.RaiseStateChanged();
             }
+            bool jackpot = MiniGameVisualPlanner.IsJackpotWin(result.NetProfit, result.Bet);
             AudioManager audio = AudioManager.Instance;
             if (audio != null)
             {
-                if (result.NetProfit > 0 && result.Bet > 0 && result.NetProfit >= result.Bet * 4)
+                if (jackpot)
                 {
                     audio.PlayJackpot();
                 }
@@ -479,10 +651,31 @@ namespace HouseEdge.UI
                     audio.PlayChip();
                 }
             }
+            // H-16: kazanç altın/yeşil, kayıp kırmızı; büyük kazançta nabız.
+            if (_resultText != null)
+            {
+                _resultText.color = ResultColorFor(result.NetProfit, result.Bet);
+            }
+            if (jackpot)
+            {
+                _resultPulseElapsed = 0f;
+                if (_visuals != null) _visuals.PulseResult();
+            }
             UiLookup.SetText(_resultText,
                 "Result: " + result.Outcome
                 + " · payout " + HudTextFormatter.FormatCash(result.GrossPayout)
                 + " · net " + HudTextFormatter.FormatSignedCash(result.NetProfit));
+        }
+
+        private static Color ResultColorFor(int netProfit, int bet)
+        {
+            switch (MiniGameVisualPlanner.ResultColorToken(netProfit, bet))
+            {
+                case "gold": return new Color(1f, 0.82f, 0.25f, 1f);
+                case "green": return new Color(0.45f, 1f, 0.55f, 1f);
+                case "red": return new Color(1f, 0.35f, 0.3f, 1f);
+                default: return new Color(0.95f, 0.92f, 0.82f, 1f);
+            }
         }
 
         private string DescribeSession(IMiniGameSession session)

@@ -125,7 +125,7 @@ namespace HouseEdge.Core.Contracts
         public int StreetBetPerCoolPoint = 50;
         public int StreetMaxHandsPerGamePerNight = 4;
         public float StreetCheatPerfectBaseSeconds = 0.05f;
-        public float StreetCheatGoodBaseSeconds = 0.20f;
+        public float StreetCheatGoodBaseSeconds = 0.35f;
         public float StreetCheatWindowScalePerSkill = 0.25f;
 
         // Bölüm 16.4: kalite etkisi, dayanıklılık ve personel katsayıları

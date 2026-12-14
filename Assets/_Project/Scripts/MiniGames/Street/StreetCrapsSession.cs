@@ -42,7 +42,8 @@ namespace HouseEdge.MiniGames
             if (rng == null) throw new ArgumentNullException(nameof(rng));
             _rng = rng;
             Bet = bet;
-            RuleVariantId = string.IsNullOrEmpty(ruleVariantId) ? VariantSevenHouseWins : ruleVariantId;
+            // Boş varyant BALANCE Bölüm 10.2 varsayılanına (yarı iade, ev 1/12) düşer.
+            RuleVariantId = string.IsNullOrEmpty(ruleVariantId) ? VariantSevenHalfRefund : ruleVariantId;
             TargetRtp = targetRtp;
             CurrentMultiplier = 0f;
             Result = null;

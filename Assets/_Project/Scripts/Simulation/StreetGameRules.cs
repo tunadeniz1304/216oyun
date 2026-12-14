@@ -58,7 +58,10 @@ namespace HouseEdge.Simulation
         {
             switch (kind)
             {
-                case GameKind.StreetCraps: return "seven_house_wins";
+                // H-05 kalanı: sokak barbut varsayılanı BALANCE Bölüm 10.2'deki
+                // gibi yarı iade (ev %8,3) olmalı; ev kazanır varyantı yalnız
+                // açık seçimde kullanılır.
+                case GameKind.StreetCraps: return "seven_half_refund";
                 case GameKind.ShellGame: return "fair";
                 default: return "standard";
             }

@@ -9,7 +9,9 @@ namespace HouseEdge.Simulation
     public static class StreetCheatTiming
     {
         public const float PerfectBaseSeconds = 0.05f;
-        public const float GoodBaseSeconds = 0.20f;
+        // H-05 kalanı: Good penceresi 0,20 sn çok dardı; BALANCE süre değeri
+        // vermediği için 0,35 sn tabanına çekildi (beceri ölçeği aynen kalır).
+        public const float GoodBaseSeconds = 0.35f;
         public const float WindowScalePerSkillPoint = 0.25f;
 
         // Çubuk ritmi: bir tam tur süresi ve hedef bölgenin çubuktaki konumu.
