@@ -23,6 +23,9 @@ Processing contract (existing placeholders win):
     the placeholder size (centre pivot kept)
   * bgd_/map_/cut_/scr_ full scenes: no keying, resized only
   * icon_*: keyed out, cropped, normalised to 88% of a 512 canvas
+  * logo_*: keyed out, cropped to the artwork bbox and contain-fitted
+    to 80% of the placeholder canvas, centred (the delivered logo is
+    already composed at ~80% width, so this preserves its layout)
 
 Only numpy + Pillow are required. Existing .meta files are never touched.
 """
@@ -205,6 +208,8 @@ def classify(row):
         return "icon"
     if fname.startswith(("chr_", "wrd_")):
         return "layer"
+    if fname.startswith("logo_"):
+        return "logo"
     return "generic"
 
 
@@ -235,6 +240,7 @@ def qc_image(path: Path, row, kind):
             fill_w, fill_h = (x1 - x0 + 1) / w, (y1 - y0 + 1) / h
             result["fill_w"], result["fill_h"] = round(fill_w, 3), round(fill_h, 3)
             fill_max = max(fill_w, fill_h)
+            result["fill_max"] = round(fill_max, 3)
             result["bbox"] = [x0, y0, x1, y1]
             margins = [x0 / w, y0 / h, 1 - (x1 + 1) / w, 1 - (y1 + 1) / h]
             result["margins"] = [round(m, 4) for m in margins]
@@ -518,6 +524,12 @@ def process_image(raw_path: Path, row, kind, snaps, generated: Path):
         side = 512 if not ph else canvas[0]
         fit = contain_resize(cropped, int(side * 0.88), int(side * 0.88))
         return paste_centred((side, side), fit), dest
+
+    if kind == "logo":
+        # Transparent background, cropped to the artwork, centred on
+        # the placeholder canvas (80% box keeps the delivered layout).
+        fit = contain_resize(cropped, int(canvas[0] * 0.8), int(canvas[1] * 0.8))
+        return paste_centred(canvas, fit), dest
 
     if kind == "item":
         if ph and ph["bbox"] and ph["size"] == canvas:
