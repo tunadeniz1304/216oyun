@@ -28,8 +28,15 @@ Processing contract (existing placeholders win):
     reels, card faces atlas): keyed out only when opaque, canvas
     untouched (9-slice / atlas registration preserved), 9-slice
     borders reported in <pkg>_nine_slice.json
-  * P7 `chr_guest_*`: layer contract + QC check for feet baseline
-    y=933 and horizontal center x=384 on the 768×1024 canvas
+  * P7 `chr_guest_*` and P6 rework `chr_customer_whale_sit_01`:
+    layer contract + QC check for feet baseline y=933 and horizontal
+    center x=384 on the 768×1024 canvas (same for all P7 manifest rows
+    flagged `guest_layer`)
+  * P6 rework (`chip_stack_10_a`, `map_pin_locked_a`) and P5 missing
+    delivery (`ITM-122/123/001/070/021/040`, `ROM-003/004/006/025…028`,
+    `WRD-009/010`): exact target canvases from P7_MANIFEST; item/room
+    piece/layer contracts as before; prompts are verbatim copies of
+    P5_followup/prompts.txt blocks
   * icon_*: keyed out, cropped, normalised to 88% of a 512 canvas
   * logo_*: keyed out, cropped to the artwork bbox and contain-fitted
     to 80% of the placeholder canvas, centred (the delivered logo is
@@ -124,6 +131,47 @@ P7_MANIFEST = {
                                   "size": P7_GUEST_SIZE, "nine_slice": None,
                                   "guest_layer": True}
        for i in range(1, 9)},
+    # P6 rework (PR #66 rejected files, priority 1 group end)
+    "chip_stack_10_a.png": {"id": "STR-008", "kind": "generic", "size": (512, 512),
+                            "nine_slice": None},
+    "chr_customer_whale_sit_01.png": {"id": "STR-010", "kind": "layer",
+                                      "size": P7_GUEST_SIZE, "nine_slice": None,
+                                      "guest_layer": True},
+    "map_pin_locked_a.png": {"id": "STR-011", "kind": "item", "size": (512, 512),
+                             "nine_slice": None},
+    # P5 missing delivery (PR #69; 15 files, prompts verbatim from
+    # P5_followup/prompts.txt) — priority 2 group head, targets match the
+    # existing Generated placeholders/import canvas.
+    "itm_bar_counter_vegas_a.png": {"id": "ITM-122", "kind": "item", "size": (512, 512),
+                                    "nine_slice": None},
+    "itm_bar_counter_palace_a.png": {"id": "ITM-123", "kind": "item", "size": (512, 512),
+                                     "nine_slice": None},
+    "rom_wall_right_t1_solid_a.png": {"id": "ROM-004", "kind": "room_piece",
+                                      "size": (1024, 1024), "nine_slice": None},
+    "wrd_ring_01.png": {"id": "WRD-009", "kind": "layer", "size": (768, 1024),
+                        "nine_slice": None},
+    "wrd_ring_02.png": {"id": "WRD-010", "kind": "layer", "size": (768, 1024),
+                        "nine_slice": None},
+    "rom_wall_left_t1_painted_a.png": {"id": "ROM-003", "kind": "room_piece",
+                                       "size": (1024, 1024), "nine_slice": None},
+    "rom_wall_right_t1_painted_a.png": {"id": "ROM-006", "kind": "room_piece",
+                                        "size": (1024, 1024), "nine_slice": None},
+    "rom_floor_wood_a.png": {"id": "ROM-025", "kind": "room_piece", "size": (1024, 512),
+                             "nine_slice": None},
+    "rom_floor_concrete_a.png": {"id": "ROM-026", "kind": "room_piece", "size": (1024, 512),
+                                 "nine_slice": None},
+    "rom_floor_tile_a.png": {"id": "ROM-027", "kind": "room_piece", "size": (1024, 512),
+                             "nine_slice": None},
+    "rom_floor_carpet_a.png": {"id": "ROM-028", "kind": "room_piece", "size": (1024, 512),
+                               "nine_slice": None},
+    "itm_hilo_table_cheap_a.png": {"id": "ITM-001", "kind": "item", "size": (512, 512),
+                                   "nine_slice": None},
+    "itm_mines_machine_cheap_a.png": {"id": "ITM-070", "kind": "item", "size": (512, 512),
+                                      "nine_slice": None},
+    "itm_chair_luxury_a.png": {"id": "ITM-021", "kind": "item", "size": (512, 512),
+                               "nine_slice": None},
+    "itm_steel_safe_cheap_a.png": {"id": "ITM-040", "kind": "item", "size": (512, 512),
+                                   "nine_slice": None},
 }
 
 
@@ -365,7 +413,9 @@ def qc_image(path: Path, row, kind):
                 warnings.append("needs_true_transparency")
         if fname in P7_MANIFEST and P7_MANIFEST[fname].get("nine_slice"):
             result["nine_slice"] = P7_MANIFEST[fname]["nine_slice"]
-    if kind == "layer" and fname.startswith("chr_guest_"):
+    is_guest_layer = (fname.startswith("chr_guest_")
+                      or bool((P7_MANIFEST.get(fname) or {}).get("guest_layer")))
+    if kind == "layer" and is_guest_layer:
         # Guest layer registration check: center x=384, feet baseline y=933.
         if alpha_arr is not None:
             ys, xs = np.where(alpha_arr > 10)
