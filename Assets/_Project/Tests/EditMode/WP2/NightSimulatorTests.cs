@@ -233,7 +233,7 @@ namespace HouseEdge.Tests.WP2
         }
 
         [Test]
-        public void DealerlessTableDoesNotOpenAndOnLeaveDealerIsUnpaid()
+        public void DealerlessTableDoesNotOpenButOnLeaveDealerIsStillPaid()
         {
             FakeContentCatalog catalog = new FakeContentCatalog();
             GameState state = WP2ScenarioBuilder.CreateTier1VenueState(6060);
@@ -241,8 +241,48 @@ namespace HouseEdge.Tests.WP2
 
             NightReport report = new NightSimulator().SimulateWholeNight(state, catalog, null);
 
+            // İzinli krupiyenin masası kapalıdır (kapasite 4); WP5 izinli personeli de maaşlı sayar.
             Assert.AreEqual(4, report.CustomersServed);
-            Assert.AreEqual(30, report.Expenses.Wages);
+            Assert.AreEqual(60, report.Expenses.Wages);
+            Assert.AreEqual(60, state.Career.TotalWagesPaid);
+        }
+
+        [Test]
+        public void InformantTrait_AddsStaffModifierHeat()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+
+            GameState honest = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            honest.Resources.Heat = 50f;
+            NightReport honestReport = new NightSimulator().SimulateWholeNight(honest, catalog, null);
+
+            GameState informant = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            informant.Resources.Heat = 50f;
+            informant.Staff[0].HiddenTrait = StaffTrait.Informant;
+            informant.Staff[0].TraitRevealed = true;
+            NightSimulator simulator = new NightSimulator();
+            NightReport informantReport = simulator.SimulateWholeNight(informant, catalog, null);
+
+            Assert.AreEqual(honestReport.NetProfit, informantReport.NetProfit);
+            Assert.AreEqual(3f, informant.Resources.Heat - honest.Resources.Heat, 0.001f);
+        }
+
+        [Test]
+        public void UnpaidWages_WhenCashCannotCoverCalculatedWages()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            state.Resources.Cash = 0;
+            state.Staff[0].WagePerNight = 500;
+            state.Staff[1].WagePerNight = 500;
+
+            NightReport report = new NightSimulator().SimulateWholeNight(state, catalog, null);
+
+            // Gelir $118 önce nakde yazılır ama $500'lük maaşlar ödenemez: tek düşüm WagesPaid üzerinden olur.
+            Assert.AreEqual(118, report.GrossGamingRevenue);
+            Assert.AreEqual(0, report.Expenses.Wages);
+            Assert.AreEqual(0, state.Career.TotalWagesPaid);
+            Assert.AreEqual(98, report.CashAfter);
         }
 
         [Test]

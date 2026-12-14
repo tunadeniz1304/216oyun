@@ -11,12 +11,13 @@ namespace HouseEdge.Simulation
     /// sonucu değiştirmez, dilimler yalnızca listenin parçalarını açar.
     /// Nakdi/ısıyı yalnızca <see cref="CompleteNight"/> değiştirir.
     ///
-    /// Enjeksiyon varsayımları (sözleşmede yer yok, adapter):
-    /// - IStaffNightCalculator enjekte edilirse ApplyNight'ın nakit düşmediği; maaş/hırsızlık
-    ///   tutarlarının bu simülatörce gider/hırsızlık olarak uygulandığı varsayılır.
-    ///   Enjekte edilmezse maaşlar Snapshot'tan düşülür, yorgunluk basitçe ilerletilir (WP5 gelene kadar).
-    /// - IDebtCalculator enjekte edilirse PaidAmount'un nakdi bu simülatörün düşeceği varsayılır.
-    /// - IMilestoneEvaluator enjekte edilirse ödüllerin onun tarafından uygulandığı varsayılır.
+    /// Personel entegrasyonu (WP5 ile sabit): StaffNightCalculator nakde dokunmaz.
+    /// CompleteNight önce geliri nakde yazar, sonra ApplyNight'ı çağırır ve
+    /// WagesPaid + TheftAmount'u tek noktada düşer; Expenses.Wages = WagesPaid ve
+    /// Career.TotalWagesPaid += WagesPaid buradadır. Muhbir ısısı bu simülatörce
+    /// StaffNightModifiers.InformantHeatPerNight üzerinden uygulanır.
+    /// Açıkça null enjekte edilirse maaşlar Snapshot'tan düşülür (test kısayolu yedeği).
+    /// IDebtCalculator / IMilestoneEvaluator enjekte edilirse benzer tek-düşüm varsayımları geçerlidir.
     /// </summary>
     public class NightSimulator : INightSimulator
     {
@@ -30,7 +31,7 @@ namespace HouseEdge.Simulation
         private NightContext _context;
 
         public NightSimulator()
-            : this(new EconomyCalculator(), new PassiveVenueSimulator(), null, null, null)
+            : this(new EconomyCalculator(), new PassiveVenueSimulator(), new StaffNightCalculator(), null, null)
         {
         }
 
@@ -170,24 +171,11 @@ namespace HouseEdge.Simulation
             expenses.Agreements = ctx.PlannedExpenses.Agreements;
 
             int theftAmount = Math.Max(0, sim.TheftAmount);
-            StaffNightResult staffResult = null;
-            if (_staffCalculator != null)
-            {
-                staffResult = _staffCalculator.ApplyNight(state, catalog, rng);
-                if (staffResult != null)
-                {
-                    expenses.Wages = Math.Max(0, staffResult.WagesPaid);
-                    theftAmount += Math.Max(0, staffResult.TheftAmount);
-                }
-                else
-                {
-                    expenses.Wages = ctx.PlannedExpenses.Wages;
-                }
-            }
-            else
-            {
-                expenses.Wages = ctx.PlannedExpenses.Wages;
-            }
+            // Yedek yol (staffCalculator null): maaşlar snapshot borcu üzerinden düşülür.
+            expenses.Wages = ctx.PlannedExpenses.Wages;
+            // Muhbir ısısı bu gece için ApplyNight öncesi anlık görüntüden alınır;
+            // WP5 ApplyNight izin listesini temizleyip istifa çıkarabilir.
+            float informantHeat = StaffNightModifiers.Compute(state).InformantHeatPerNight;
 
             int passiveNet = 0;
             float passiveHeat = 0f;
@@ -227,10 +215,36 @@ namespace HouseEdge.Simulation
             }
 
             int incidentCount = Math.Max(0, sim.IncidentCount) + caughtCount;
+
+            if (_staffCalculator != null)
+            {
+                // WP5 tek-düşüm sırası: önce bu gecenin geliri nakde yazılır (ödeme kararı
+                // güncel bakiyeyi görür), ApplyNight hesaplar, tutar burada tek seferde düşülür.
+                if (state.Resources != null)
+                {
+                    state.Resources.Cash += sim.GrossGamingRevenue + sim.DrinkRevenue;
+                }
+                IGameRandom staffRng = rng ?? new SystemRandomSource(
+                    SeedMixer.Derive(ctx.SeedBase, StreamIds.Staff, sim.NightNumber, 0, 0));
+                StaffNightResult staffResult = _staffCalculator.ApplyNight(state, catalog, staffRng);
+                if (staffResult != null)
+                {
+                    expenses.Wages = Math.Max(0, staffResult.WagesPaid);
+                    theftAmount += Math.Max(0, staffResult.TheftAmount);
+                }
+                if (state.Resources != null)
+                {
+                    state.Resources.Cash -= expenses.Wages + theftAmount;
+                    state.Resources.Cash -= expenses.Rent + expenses.Electricity
+                        + expenses.Maintenance + expenses.Agreements;
+                    state.Resources.Cash += passiveNet - debtPaid;
+                }
+            }
+
             int activeNet = sim.GrossGamingRevenue + sim.DrinkRevenue - theftAmount - expenses.Total;
             int netProfit = activeNet + passiveNet;
 
-            if (state.Resources != null)
+            if (_staffCalculator == null && state.Resources != null)
             {
                 state.Resources.Cash += netProfit - debtPaid;
             }
@@ -290,7 +304,8 @@ namespace HouseEdge.Simulation
             float heatBefore = state.Resources != null ? state.Resources.Heat : 0f;
             if (state.Resources != null)
             {
-                state.Resources.Heat = Clamp100(state.Resources.Heat + heatMainDelta + passiveHeat);
+                // Muhbir ısısı (WP5 StaffNightModifiers) ana ısı tablosunun üstüne eklenir.
+                state.Resources.Heat = Clamp100(state.Resources.Heat + heatMainDelta + passiveHeat + informantHeat);
             }
             float appliedHeatDelta = (state.Resources != null ? state.Resources.Heat : heatBefore) - heatBefore;
             bool raid = state.Resources != null && state.Resources.Heat >= 100f;
@@ -616,7 +631,7 @@ namespace HouseEdge.Simulation
 
         private static void ApplyFallbackStaffNight(NightContext ctx)
         {
-            // WP5 IStaffNightCalculator gelene kadarki basit yedek: maaş gideri
+            // Açıkça null enjekte edilen durumlar için basit yedek: maaş gideri
             // CompleteNight'ta zaten düşüldü; burada yalnızca yorgunluk/çalışma geçmişi ilerletilir.
             for (int i = 0; i < ctx.Snapshot.WorkingStaff.Count; i++)
             {
