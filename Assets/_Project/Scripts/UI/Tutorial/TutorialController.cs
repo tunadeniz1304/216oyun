@@ -33,6 +33,7 @@ namespace HouseEdge.UI
         private GameState _boundState;
         private NightController _nightController;
         private NightFlow _flow;
+        private StreetPlayPanel _streetPanel;
         private bool _evaluating;
         private float _pollTimer;
 
@@ -74,6 +75,7 @@ namespace HouseEdge.UI
 
             if (_session == null) _session = GameSession.Instance;
             if (_nightController == null) ResolveNightController();
+            if (_streetPanel == null) ResolveStreetPanel();
             EnsureTutorialFromState();
             EvaluateNow();
             RefreshBubble();
@@ -116,6 +118,49 @@ namespace HouseEdge.UI
                 _session.MilestoneCompleted += OnMilestoneCompleted;
             }
             ResolveNightController();
+            ResolveStreetPanel();
+        }
+
+        // UX-B sokak olayları: nokta seçimi / bahisle el başlama / hile denemesi
+        // (EvaluateState yoklaması yedek olarak sürer; olaylar adımı anında ilerletir).
+        private void ResolveStreetPanel()
+        {
+            if (_streetPanel == null)
+            {
+                _streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            }
+            if (_streetPanel == null) return;
+
+            _streetPanel.SpotSelected -= OnStreetSpotSelected;
+            _streetPanel.SpotSelected += OnStreetSpotSelected;
+            _streetPanel.BetPlaced -= OnStreetBetPlaced;
+            _streetPanel.BetPlaced += OnStreetBetPlaced;
+            _streetPanel.CheatAttempted -= OnStreetCheatAttempted;
+            _streetPanel.CheatAttempted += OnStreetCheatAttempted;
+        }
+
+        private void UnsubscribeStreetPanel()
+        {
+            if (_streetPanel == null) return;
+            _streetPanel.SpotSelected -= OnStreetSpotSelected;
+            _streetPanel.BetPlaced -= OnStreetBetPlaced;
+            _streetPanel.CheatAttempted -= OnStreetCheatAttempted;
+            _streetPanel = null;
+        }
+
+        private void OnStreetSpotSelected(GameKind kind)
+        {
+            Advance(TutorialTrigger.GameSelected);
+        }
+
+        private void OnStreetBetPlaced(int bet)
+        {
+            Advance(TutorialTrigger.BetPlaced);
+        }
+
+        private void OnStreetCheatAttempted()
+        {
+            Advance(TutorialTrigger.CheatAttempted);
         }
 
         private void UnsubscribeAll()
@@ -127,6 +172,7 @@ namespace HouseEdge.UI
                 _session.MilestoneCompleted -= OnMilestoneCompleted;
             }
             UnsubscribeNight();
+            UnsubscribeStreetPanel();
         }
 
         private void ResolveNightController()

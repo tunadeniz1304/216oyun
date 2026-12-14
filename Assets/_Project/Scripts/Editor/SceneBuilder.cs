@@ -2128,7 +2128,13 @@ namespace HouseEdge.Editor
             {
                 var bgObj = new GameObject("StreetBackground", typeof(SpriteRenderer));
                 SceneManager.MoveGameObjectToScene(bgObj, scene);
-                bgObj.GetComponent<SpriteRenderer>().sprite = bg;
+                var bgRenderer = bgObj.GetComponent<SpriteRenderer>();
+                bgRenderer.sprite = bg;
+                // BUG-R4-01 şeması (UX-C): dünya sprite'ı UI Canvas'ının
+                // (UiCanvasOrder) çok altında; nokta/NPC görselleri Canvas
+                // altındaki UI Image'larıdır, böylece her zaman üstte çizilir.
+                bgRenderer.sortingLayerName = "Default";
+                bgRenderer.sortingOrder = VenueSorting.BackgroundOrder;
                 bgObj.transform.position = new Vector3(0f, 0f, 5f);
                 FitBackgroundToCamera(bgObj, bg);
             }
