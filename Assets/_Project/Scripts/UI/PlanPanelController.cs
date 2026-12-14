@@ -34,6 +34,8 @@ namespace HouseEdge.UI
         private Transform _renovationButtonsRoot;
         private Transform _candidateButtonsRoot;
         private Button _openNightButton;
+        private ScrollRect _scrollRect;
+        private bool _scrollResetDone;
 
         public void Bind(GameSession session, NightController nightController, BuildManager buildManager,
             StaffManager staffManager, DebtManager debtManager)
@@ -44,7 +46,12 @@ namespace HouseEdge.UI
             _buildManager = buildManager;
             _staffManager = staffManager;
             _debtManager = debtManager;
+            // BUG-R2-03: Bootstrap Bind'i Awake'ten once cagirabilir; liste
+            // kokleri ve ScrollRect henuz cozulmeden Refresh bosuna calisir.
+            // Resolve idempotenttir (Awake/OnEnable'da yinelenmesi guvenli).
+            Resolve();
             EnsureBuildManager();
+            EnsureStaffManager();
             Subscribe();
             Refresh();
         }
@@ -57,6 +64,16 @@ namespace HouseEdge.UI
                 if (_buildManager != null) Subscribe();
             }
             return _buildManager;
+        }
+
+        private StaffManager EnsureStaffManager()
+        {
+            if (_staffManager == null)
+            {
+                _staffManager = FindAnyObjectByType<StaffManager>(FindObjectsInactive.Include);
+                if (_staffManager != null) Subscribe();
+            }
+            return _staffManager;
         }
 
         private void Awake()
@@ -86,6 +103,7 @@ namespace HouseEdge.UI
         private void OnEnable()
         {
             if (_session == null) _session = GameSession.Instance;
+            Resolve();
             Subscribe();
             Refresh();
         }
@@ -124,8 +142,16 @@ namespace HouseEdge.UI
         public void Refresh()
         {
             EnsureBuildManager();
+            EnsureStaffManager();
             GameState state = _session != null ? _session.State : null;
             if (state == null) return;
+            // Kaydirma ilk acilista en ustte baslasin; sonraki Refresh'lerde
+            // kullanicinin kaydirma konumuna dokunulmaz (BUG-R2-03).
+            if (!_scrollResetDone)
+            {
+                _scrollResetDone = true;
+                if (_scrollRect != null) _scrollRect.verticalNormalizedPosition = 1f;
+            }
             IContentCatalog catalog = _session.Catalog;
 
             bool inPlan = state.CurrentPhase == NightPhase.Plan;
@@ -159,7 +185,9 @@ namespace HouseEdge.UI
         private void RebuildItemButtons(GameState state, IContentCatalog catalog)
         {
             UiLookup.ClearChildren(_itemButtonsRoot);
-            if (catalog == null || _buildManager == null || catalog.Items == null) return;
+            // BUG-R2-03: yonetici henuz cozulebilmis olmasa bile katalog
+            // butonlari listelenir; tiklama aninda tembel cozulur/toast'lanir.
+            if (catalog == null || catalog.Items == null) return;
             var items = catalog.Items;
             for (int i = 0; i < items.Count; i++)
             {
@@ -229,7 +257,7 @@ namespace HouseEdge.UI
         private void RebuildRoomButtons(GameState state, IContentCatalog catalog)
         {
             UiLookup.ClearChildren(_roomButtonsRoot);
-            if (catalog == null || _buildManager == null) return;
+            if (catalog == null || catalog.Rooms == null) return;
             var rooms = catalog.Rooms;
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -240,6 +268,7 @@ namespace HouseEdge.UI
                 UiLookup.CreateListButton(_roomButtonsRoot, label, delegate
                 {
                     AudioManager.Click();
+                    if (EnsureBuildManager() == null) { Toast("Build manager is unavailable."); return; }
                     BuildOperationResult result = _buildManager.TryOpenRoom(roomId);
                     Toast(result != null && result.Success ? "Room opened." : "Could not open the room.");
                     if (_session != null) _session.RaiseStateChanged();
@@ -250,7 +279,7 @@ namespace HouseEdge.UI
         private void RebuildRenovationButtons(GameState state, IContentCatalog catalog)
         {
             UiLookup.ClearChildren(_renovationButtonsRoot);
-            if (catalog == null || _buildManager == null) return;
+            if (catalog == null || catalog.Renovations == null) return;
             RoomInstanceState room = FirstRoom(state);
             var renovations = catalog.Renovations;
             for (int i = 0; i < renovations.Count; i++)
@@ -262,6 +291,7 @@ namespace HouseEdge.UI
                 UiLookup.CreateListButton(_renovationButtonsRoot, label, delegate
                 {
                     AudioManager.Click();
+                    if (EnsureBuildManager() == null) { Toast("Build manager is unavailable."); return; }
                     if (room == null) { Toast("No room yet."); return; }
                     BuildOperationResult result = _buildManager.TryCompleteRenovation(room, renovationId);
                     Toast(result != null && result.Success ? "Renovation complete." : "Renovation not possible now.");
@@ -272,7 +302,7 @@ namespace HouseEdge.UI
 
         private void OnCleanTrashClicked()
         {
-            if (_buildManager == null) return;
+            if (EnsureBuildManager() == null) { Toast("Build manager is unavailable."); return; }
             RoomInstanceState room = FirstRoom(_session.State);
             if (room == null || room.BlockedCells == null || room.BlockedCells.Count == 0)
             {
@@ -461,6 +491,7 @@ namespace HouseEdge.UI
             _roomButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RoomButtonsRoot");
             _renovationButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RenovationButtonsRoot");
             _candidateButtonsRoot = UiLookup.FindChild(transform, "StaffSection/CandidateButtonsRoot");
+            _scrollRect = GetComponentInChildren<ScrollRect>(true);
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
             TextMeshProUGUI[] texts = GetComponentsInChildren<TextMeshProUGUI>(true);

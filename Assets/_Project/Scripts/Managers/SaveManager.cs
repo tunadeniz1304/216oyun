@@ -54,6 +54,8 @@ namespace HouseEdge.Managers
     // D-10: gece sonu otomatik kayıt, tek slot. Dosya
     // Application.persistentDataPath altında tek dosyadır; şema,
     // migrasyon, doğrulama ve atomik yazma SaveFileStore'dadır.
+    // Singleton değildir ve barındırdığı GameObject'i yok etmez (BUG-R2-01
+    // taraması): kalıcılığı, GameSession kökünün DontDestroyOnLoad'u ile gelir.
     public class SaveManager : MonoBehaviour, ISaveManager
     {
         [SerializeField] private string saveFileName = "houseedge_autosave.json";

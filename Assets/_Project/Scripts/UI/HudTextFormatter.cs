@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using HouseEdge.Core.Contracts;
 
 namespace HouseEdge.UI
 {
@@ -45,6 +46,43 @@ namespace HouseEdge.UI
                 return "Night " + nightNumber + " / " + totalNights;
             }
             return "Night " + nightNumber;
+        }
+
+        /// <summary>
+        /// Konum etiketi (BUG-R2-02): aktif mekân varsa mekân adı + mahalle,
+        /// yoksa aktif sahne adı (Street/CityMap/Venue). Aktif mekân yokken
+        /// her yerde "Street" yazmak yanlış konum gösteriyordu.
+        /// </summary>
+        public static string FormatLocation(VenueInstanceState venue, string sceneName, NightMode mode)
+        {
+            if (venue != null && venue.Tier != VenueTier.Street)
+            {
+                var parts = new System.Collections.Generic.List<string>();
+                parts.Add("Venue");
+                parts.Add("Tier " + (int)venue.Tier);
+                if (!string.IsNullOrEmpty(venue.DisplayName)) parts.Add(venue.DisplayName);
+                parts.Add(venue.Neighborhood.ToString());
+                return string.Join(" · ", parts);
+            }
+
+            switch (sceneName)
+            {
+                case "Street":
+                case "StreetScene":
+                    return "Street";
+                case "CityMap":
+                case "CityMapScene":
+                    return "City Map";
+                case "Venue":
+                case "VenueScene":
+                    return "Venue";
+                case "CareerSummary":
+                    return "Career Summary";
+                case "MainMenu":
+                    return "Main Menu";
+            }
+            if (!string.IsNullOrEmpty(sceneName)) return sceneName;
+            return mode == NightMode.Venue ? "Venue" : "Street";
         }
 
         public static string FormatTimeRemaining(float gameSeconds)

@@ -235,15 +235,23 @@ namespace HouseEdge.UI
                     string actionId = action.ActionId;
                     string label = string.IsNullOrEmpty(action.LabelEn) ? actionId : action.LabelEn;
                     if (action.RequiresKeyboard) label += " [keyboard]";
-                    UiLookup.CreateListButton(_actionsRoot, label, delegate
+                    var button = UiLookup.CreateListButton(_actionsRoot, label, delegate
                     {
                         AudioManager.Click();
                         ActOnSession(actionId, action.RequiresKeyboard);
                     }, null);
+                    // BUG-R2-06: bahissiz rulet spin'i pasif buton olsun.
+                    if (button != null && IsRouletteSpinBlocked(actionId)) button.interactable = false;
                 }
             }
             RefreshCash();
             RefreshStartVisibility();
+        }
+
+        private bool IsRouletteSpinBlocked(string actionId)
+        {
+            var roulette = _activeSession as RouletteSession;
+            return roulette != null && actionId == MiniGameActionIds.Spin && !roulette.CanSpin(null);
         }
 
         private void ActOnSession(string actionId, bool requiresKeyboard)
@@ -261,7 +269,31 @@ namespace HouseEdge.UI
                 action.StringValue = _rouletteBetInput != null && !string.IsNullOrEmpty(_rouletteBetInput.text)
                     ? _rouletteBetInput.text.Trim() : "red";
             }
-            MiniGameRoundResult result = _activeSession.Act(action);
+            // BUG-R2-06: bahissiz spin oturum istisnasini disari tasimaz;
+            // kullaniciya toast doner ve panel tazelenir.
+            if (IsRouletteSpinBlocked(actionId))
+            {
+                Toast("Place a roulette bet first.");
+                RefreshTable();
+                return;
+            }
+            MiniGameRoundResult result;
+            try
+            {
+                result = _activeSession.Act(action);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Toast(string.IsNullOrEmpty(ex.Message) ? "That move is not possible right now." : ex.Message);
+                RefreshTable();
+                return;
+            }
+            catch (ArgumentException ex)
+            {
+                Toast(string.IsNullOrEmpty(ex.Message) ? "That move is not possible right now." : ex.Message);
+                RefreshTable();
+                return;
+            }
             BindConcreteView(_activeSession);
             if (_activeSession.State == MiniGameSessionState.Resolved)
             {

@@ -173,6 +173,17 @@ namespace HouseEdge.MiniGames
         /// <summary>Normalized bet code of the pending/resolved bet, or "" before place_bet.</summary>
         public string CurrentBetType { get; private set; } = "";
 
+        /// <summary>
+        /// Spin edilebilir mi (BUG-R2-06): yerleştirilmiş bahis ya da spin
+        /// aksiyonunun StringValue'sinde taşınan tek adımlık bahis kodu gerekir.
+        /// UI katmanı bu kontrolü kullanıp spin butonunu pasif bırakır ve
+        /// istisnayı kullanıcıya toast olarak çevirir.
+        /// </summary>
+        public bool CanSpin(string spinBetCode)
+        {
+            return CurrentBetType.Length > 0 || !string.IsNullOrWhiteSpace(spinBetCode);
+        }
+
         /// <summary>Pocket index of the last spin, -1 before spinning.</summary>
         public int LastPocketIndex { get; private set; } = -1;
 
