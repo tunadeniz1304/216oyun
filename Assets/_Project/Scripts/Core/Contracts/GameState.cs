@@ -116,6 +116,9 @@ namespace HouseEdge.Core.Contracts
         public List<RivalState> Rivals = new List<RivalState>();
         public List<WeeklyRankSnapshotState> RankHistory = new List<WeeklyRankSnapshotState>();
         public WeeklyRankSnapshotState LatestRankSnapshot = new WeeklyRankSnapshotState();
+
+        /// <summary>Son haftalık snapshot'tan beri oyuncunun mekân brüt geliri (oyun + içki, $); NightSimulator biriktirir, RivalSimulator snapshot'ta okuyup sıfırlar (D-14).</summary>
+        public int WeeklyPlayerIncome = 0;
         public List<EventInstanceState> ActiveInstantEvents = new List<EventInstanceState>();
         public string PendingDecisionEventId = "";
         public string PendingDecisionEventInstanceId = "";

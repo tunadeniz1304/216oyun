@@ -29,6 +29,19 @@ namespace HouseEdge.UI
         private Button _buyButton;
         private TextMeshProUGUI _buyLabel;
 
+        // Taşınma onay penceresi (W2c): haritadan 2./3. basamak seçiminde açılır.
+        private GameObject _confirmRoot;
+        private TextMeshProUGUI _confirmTitleText;
+        private TextMeshProUGUI _confirmBodyText;
+        private Button _confirmButton;
+        private Button _itemsModeButton;
+        private TextMeshProUGUI _itemsModeLabel;
+        private Button _oldVenueButton;
+        private TextMeshProUGUI _oldVenueLabel;
+        private CityMapPin _pendingPin;
+        private RelocationOptions _pendingOptions = new RelocationOptions();
+        private bool _confirmOpen;
+
         public string LastFailureReason { get; private set; }
 
         public void Bind(GameSession session, CityMapController controller)
@@ -63,6 +76,36 @@ namespace HouseEdge.UI
                 AudioManager.Click();
                 LeaveMap();
             });
+            UiLookup.FindButton(transform, "RankingsButton", delegate
+            {
+                AudioManager.Click();
+                ShowRankings();
+            });
+            _confirmRoot = UiLookup.FindObject(transform, "RelocationConfirmPanel");
+            _confirmTitleText = UiLookup.FindText(transform, "RelocationConfirmPanel/TitleText");
+            _confirmBodyText = UiLookup.FindText(transform, "RelocationConfirmPanel/BodyText");
+            _confirmButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/ConfirmButton", delegate
+            {
+                AudioManager.Click();
+                ConfirmRelocation();
+            });
+            UiLookup.FindButton(transform, "RelocationConfirmPanel/CancelButton", delegate
+            {
+                AudioManager.Click();
+                CloseConfirmation();
+            });
+            _itemsModeButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/ItemsModeButton", delegate
+            {
+                AudioManager.Click();
+                ToggleItemsMode();
+            });
+            _itemsModeLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/ItemsModeButton/Label");
+            _oldVenueButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/OldVenueButton", delegate
+            {
+                AudioManager.Click();
+                ToggleOldVenueDisposition();
+            });
+            _oldVenueLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/OldVenueButton/Label");
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
             if (_session == null) _session = GameSession.Instance;
@@ -150,11 +193,26 @@ namespace HouseEdge.UI
         // UX-E görsel harita paneliyle aynı özet alanında ikinci satırdır.
         private string AppendFirstVenuePackageLine(string summary)
         {
+            string result = summary ?? "";
             string line = FormatFirstVenuePackageLine(
                 _session != null ? _session.State : null,
                 _session != null ? _session.Catalog : null);
-            if (string.IsNullOrEmpty(line)) return summary ?? "";
-            return string.IsNullOrEmpty(summary) ? line : summary + "\n" + line;
+            if (!string.IsNullOrEmpty(line))
+                result = string.IsNullOrEmpty(result) ? line : result + "\n" + line;
+            // D-14: son haftalık sıra harita özetinde de görünür (tablo Rankings düğmesinde).
+            string rankLine = FormatRankSummaryLine(_session != null ? _session.State : null);
+            if (!string.IsNullOrEmpty(rankLine))
+                result = string.IsNullOrEmpty(result) ? rankLine : result + "\n" + rankLine;
+            return result;
+        }
+
+        public static string FormatRankSummaryLine(GameState state)
+        {
+            if (state == null || state.LatestRankSnapshot == null || state.LatestRankSnapshot.Entries == null
+                || state.LatestRankSnapshot.Entries.Count == 0) return "";
+            int rank = RivalSimulator.GetSnapshotPlayerRank(state);
+            if (rank <= 0) return "";
+            return "City rank #" + rank + " · weekly table night " + state.LatestRankSnapshot.NightNumber;
         }
 
         public static string FormatFirstVenuePackageLine(GameState state, IContentCatalog catalog)
@@ -196,6 +254,7 @@ namespace HouseEdge.UI
         private void OnPinClicked(CityMapPin pin)
         {
             if (EnsureController() == null || pin == null) return;
+            CloseConfirmation();
             _controller.SelectPin(pin);
             if (!_isMapLayout && _buyButton == null && pin.CanBuy)
             {
@@ -297,6 +356,17 @@ namespace HouseEdge.UI
                 Refresh();
                 return;
             }
+            // Taşınma (aktif mekân varken) doğrudan uygulanmaz: onay penceresi açılır.
+            // İlk alım ve onay paneli olmayan eski prefab davranışı eskisi gibi sürer.
+            GameState stateForSelection = _session != null ? _session.State : null;
+            CityMapPin selectedPin = _controller.SelectedPin;
+            if (_confirmRoot != null && stateForSelection != null && selectedPin != null
+                && selectedPin.CanBuy && RelocationCalculator.FindActiveVenue(stateForSelection) != null)
+            {
+                OpenConfirmation(selectedPin);
+                return;
+            }
+
             bool ok = _controller.TryBuySelectedPin();
             LastFailureReason = _controller.LastFailureReason;
             if (!ok)
@@ -307,6 +377,146 @@ namespace HouseEdge.UI
                 Toast("Cannot take this venue (" + reason + ").");
                 Refresh();
             }
+        }
+
+        private void OpenConfirmation(CityMapPin pin)
+        {
+            if (EnsureController() == null || pin == null) return;
+            _pendingPin = pin;
+            _pendingOptions = new RelocationOptions();
+            _pendingOptions.ItemHandling = RelocationItemHandling.TransportItems;
+            _pendingOptions.SellUnfittingItems = true;
+            RelocationPreview autoPreview = _controller.PreviewSelectedPin(_pendingOptions);
+            // D-12 varsayılanı: müdürlü 2→3 mekân pasifte kalır; oyuncu onayda satışa çevirebilir.
+            _pendingOptions.OldVenueDisposition = autoPreview.PassiveEligible
+                ? OldVenueDisposition.KeepPassive
+                : OldVenueDisposition.Sell;
+            _confirmOpen = true;
+            if (_confirmRoot != null) _confirmRoot.SetActive(true);
+            RefreshConfirmation();
+        }
+
+        private void CloseConfirmation()
+        {
+            _confirmOpen = false;
+            _pendingPin = null;
+            if (_confirmRoot != null && _confirmRoot.activeSelf) _confirmRoot.SetActive(false);
+        }
+
+        private void ToggleItemsMode()
+        {
+            if (!_confirmOpen) return;
+            _pendingOptions.ItemHandling = _pendingOptions.ItemHandling == RelocationItemHandling.TransportItems
+                ? RelocationItemHandling.SellItems
+                : RelocationItemHandling.TransportItems;
+            RefreshConfirmation();
+        }
+
+        private void ToggleOldVenueDisposition()
+        {
+            if (!_confirmOpen) return;
+            _pendingOptions.OldVenueDisposition = _pendingOptions.OldVenueDisposition == OldVenueDisposition.KeepPassive
+                ? OldVenueDisposition.Sell
+                : OldVenueDisposition.KeepPassive;
+            RefreshConfirmation();
+        }
+
+        private void RefreshConfirmation()
+        {
+            if (!_confirmOpen || _pendingPin == null || EnsureController() == null) return;
+            RelocationPreview preview = _controller.PreviewSelectedPin(_pendingOptions);
+            UiLookup.SetText(_confirmTitleText, "Relocate to " + preview.TargetNameEn);
+            UiLookup.SetText(_confirmBodyText, FormatPreviewBody(preview, _session != null ? _session.State : null));
+            UiLookup.SetText(_itemsModeLabel, _pendingOptions.ItemHandling == RelocationItemHandling.TransportItems
+                ? "Items: move (unfitting sold)"
+                : "Items: sell all");
+            if (_oldVenueButton != null) _oldVenueButton.interactable = preview.PassiveEligible;
+            UiLookup.SetText(_oldVenueLabel, FormatOldVenueLabel(preview));
+            if (_confirmButton != null) _confirmButton.interactable = preview.CanRelocate;
+        }
+
+        private string FormatOldVenueLabel(RelocationPreview preview)
+        {
+            if (preview == null) return "Old venue";
+            if (preview.PassiveEligible && preview.WillKeepPassive) return "Old venue: keep passive (manager)";
+            if (preview.PassiveEligible) return "Old venue: sell for " + HudTextFormatter.FormatCash(preview.SaleValue);
+            if (preview.SaleValue > 0) return "Old venue: sold for " + HudTextFormatter.FormatCash(preview.SaleValue);
+            return "Old venue: sold";
+        }
+
+        /// <summary>Onay gövdesi (İngilizce, D-18): bedel, eski mekân, eşyalar, net nakit, kira.</summary>
+        public static string FormatPreviewBody(RelocationPreview preview, GameState state)
+        {
+            if (preview == null) return "";
+            var lines = new System.Collections.Generic.List<string>();
+            lines.Add("New venue: " + HudTextFormatter.FormatCash(preview.PurchasePrice)
+                + " · rent " + HudTextFormatter.FormatCash(preview.NewBaseRentPerNight) + "/night");
+            if (state != null && RelocationCalculator.FindActiveVenue(state) != null)
+            {
+                lines.Add(preview.WillKeepPassive
+                    ? "Old venue: kept passive — your manager keeps it running."
+                    : "Old venue sold: " + HudTextFormatter.FormatSignedCash(preview.SaleValue));
+                if (!preview.WillKeepPassive)
+                {
+                    if (preview.ItemsToSell > 0 && preview.ItemsToMove == 0 && preview.ItemSaleProceeds > 0)
+                        lines.Add("All items sold: " + HudTextFormatter.FormatSignedCash(preview.ItemSaleProceeds));
+                    else
+                    {
+                        lines.Add("Items moved: " + preview.ItemsToMove
+                            + (preview.ItemsToSell > 0 ? " · items that do not fit are sold: " + preview.ItemsToSell : ""));
+                        if (preview.ItemSaleProceeds > 0)
+                            lines.Add("Unfitting items sold: " + HudTextFormatter.FormatSignedCash(preview.ItemSaleProceeds));
+                        if (preview.TransportCost > 0)
+                            lines.Add("Transport: -" + HudTextFormatter.FormatCash(preview.TransportCost).Substring(1));
+                    }
+                }
+            }
+            lines.Add("Cash after relocation: " + HudTextFormatter.FormatCash(preview.CashAfter));
+            if (!preview.CanRelocate)
+                lines.Add(FormatPreviewFailure(preview.ReasonCode));
+            return string.Join("\n", lines);
+        }
+
+        public static string FormatPreviewFailure(string reasonCode)
+        {
+            switch (reasonCode)
+            {
+                case "insufficient_cash": return "Not enough cash after the sale and costs.";
+                case "items_do_not_fit": return "Some items do not fit in the new venue.";
+                case "passive_not_eligible": return "The old venue can only be kept passive with a manager assigned.";
+                case "tier_skip": return "Tiers cannot be skipped — take the next tier first.";
+                case "already_owned": return "You already own this venue.";
+                case "city_map_locked": return "The city map is not open yet.";
+                default: return "Cannot relocate (" + (reasonCode ?? "unknown") + ").";
+            }
+        }
+
+        private void ConfirmRelocation()
+        {
+            if (!_confirmOpen || EnsureController() == null) return;
+            bool ok = _controller.TryRelocateSelectedPin(_pendingOptions);
+            LastFailureReason = _controller.LastFailureReason;
+            if (ok)
+            {
+                CloseConfirmation();
+                // OnVenueSelected Venue sahnesine taşır.
+            }
+            else
+            {
+                Toast("Cannot relocate (" + LastFailureReason + ").");
+                RefreshConfirmation();
+            }
+        }
+
+        private void ShowRankings()
+        {
+            RankingPanel ranking = FindAnyObjectByType<RankingPanel>(FindObjectsInactive.Include);
+            if (ranking == null)
+            {
+                Toast("Weekly rankings are unavailable here.");
+                return;
+            }
+            ranking.ShowLatest();
         }
 
         private void SelectVenue(string venueDefinitionId)

@@ -46,15 +46,31 @@ namespace HouseEdge.Core.Contracts
         public int CustomersLastNight = 0;
         public int Heat = 0;
         public int Rank = 0;
+
+        /// <summary>Son gecenin brüt geliri ($); büyüme modeli her gece yazar (haftalık toplamın girdisi).</summary>
+        public int LastNightRevenue = 0;
+
+        /// <summary>Son haftalık snapshot'tan beri biriktirilen brüt gelir ($); snapshot'ta okunup sıfırlanır (D-14 ekranı).</summary>
+        public int WeeklyRevenue = 0;
     }
 
     [Serializable]
     public class RankEntryState
     {
         public string Name = "";
+        /// <summary>Mekân değeri ($) — sıralama anahtarı.</summary>
         public int Value = 0;
         public int Rank = 0;
         public bool IsPlayer = false;
+
+        /// <summary>Snapshot aralığındaki brüt gelir ($): oyuncu = oyun + içki geliri, rakip = model geliri (D-14).</summary>
+        public int WeeklyIncome = 0;
+
+        /// <summary>Snapshot anındaki itibar (0-100).</summary>
+        public float Reputation = 0f;
+
+        /// <summary>Bir önceki haftalık snapshot'taki sıra; 0 = önceki kayıt yok (ekran oku gösteremez).</summary>
+        public int PreviousRank = 0;
     }
 
     [Serializable]

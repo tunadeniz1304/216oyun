@@ -57,6 +57,9 @@ namespace HouseEdge.Simulation
                 rival.CustomersLastNight = customers;
 
                 float revenue = customers * options.RevenuePerCustomer;
+                // Haftalık sıralama ekranı (D-14): brüt gelir gecelik birikir, snapshot'ta sıfırlanır.
+                rival.LastNightRevenue = (int)Math.Round(revenue);
+                rival.WeeklyRevenue += rival.LastNightRevenue;
                 float upkeep = rival.VenueValue * options.UpkeepRatioOfVenueValue;
                 float net = revenue - upkeep;
 

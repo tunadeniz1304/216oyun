@@ -5,6 +5,20 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.Simulation
 {
     /// <summary>
+    /// Bir odadaki en güçlü tema seti ilerlemesi (rozete veri). Set kuralı oda
+    /// bazlıdır: aynı temadan RequiredDecorCount dekor aynı odada + boya/tabela
+    /// tadilatı tamamlanmışsa bonus açıktır (ResolveActiveTheme ile aynı koşullar).
+    /// </summary>
+    public class ThemeSetProgress
+    {
+        public ThemeKind Theme = ThemeKind.None;
+        public string ThemeNameEn = "";
+        public int DecorCount = 0;
+        public int RequiredCount = 0;
+        public bool IsActive = false;
+    }
+
+    /// <summary>
     /// Mekân metrikleri (cazibe / konfor / kapasite / güvenlik / gizlilik)
     /// yerleştirme listesinden yeniden hesaplanır; alanlar önbellek olduğundan
     /// stale kalması hata sayılır (ARCH §2.6). Tema kuralı: aynı temadan en az
@@ -62,6 +76,79 @@ namespace HouseEdge.Simulation
 
             venue.Metrics = metrics;
             return metrics;
+        }
+
+        /// <summary>
+        /// Mekân üzerindeki tema rozeti verisi: odalarda en çok dekora sahip temanın
+        /// (aktif set varsa aktif olanın) sayımı. Hiç tema dekoru yoksa null döner.
+        /// Rozet Plan paneline girmeden, mekân üzerinde küçük overlay olarak gösterilir.
+        /// </summary>
+        public static ThemeSetProgress GetBestThemeProgress(VenueInstanceState venue, IContentCatalog catalog)
+        {
+            if (venue == null || venue.Rooms == null || catalog == null) return null;
+
+            ThemeSetProgress best = null;
+            foreach (RoomInstanceState room in venue.Rooms)
+            {
+                if (room == null || room.Placements == null) continue;
+                bool paintDone = GridValidator.IsRenovationCompleted(venue, room, RenovationKind.PaintAndSignage, catalog);
+
+                var counts = new Dictionary<ThemeKind, int>();
+                foreach (ItemPlacementState placement in room.Placements)
+                {
+                    if (placement == null) continue;
+                    ThemeKind theme = GetPlacementTheme(placement, catalog);
+                    if (theme == ThemeKind.None) continue;
+                    int current;
+                    counts.TryGetValue(theme, out current);
+                    counts[theme] = current + 1;
+                }
+
+                foreach (KeyValuePair<ThemeKind, int> pair in counts)
+                {
+                    ThemeDefinitionData definition;
+                    int required = DefaultRequiredDecorCount;
+                    string name = GetThemeDisplayName(pair.Key);
+                    if (catalog.TryGetTheme(pair.Key, out definition) && definition != null)
+                    {
+                        if (definition.RequiredDecorCount > 0) required = definition.RequiredDecorCount;
+                        if (!string.IsNullOrEmpty(definition.DisplayNameEn)) name = definition.DisplayNameEn;
+                    }
+
+                    var candidate = new ThemeSetProgress();
+                    candidate.Theme = pair.Key;
+                    candidate.ThemeNameEn = name;
+                    candidate.DecorCount = pair.Value;
+                    candidate.RequiredCount = required;
+                    candidate.IsActive = paintDone && pair.Value >= required;
+
+                    if (best == null || IsBetterThemeProgress(candidate, best)) best = candidate;
+                }
+            }
+            return best;
+        }
+
+        private static bool IsBetterThemeProgress(ThemeSetProgress candidate, ThemeSetProgress current)
+        {
+            // Öncelik: aktif set > sayı > oran > küçük enum (belirlenimci).
+            if (candidate.IsActive != current.IsActive) return candidate.IsActive;
+            if (candidate.DecorCount != current.DecorCount) return candidate.DecorCount > current.DecorCount;
+            float candidateRatio = candidate.RequiredCount > 0 ? (float)candidate.DecorCount / candidate.RequiredCount : 0f;
+            float currentRatio = current.RequiredCount > 0 ? (float)current.DecorCount / current.RequiredCount : 0f;
+            if (candidateRatio != currentRatio) return candidateRatio > currentRatio;
+            return (int)candidate.Theme < (int)current.Theme;
+        }
+
+        public static string GetThemeDisplayName(ThemeKind theme)
+        {
+            switch (theme)
+            {
+                case ThemeKind.Coffeehouse: return "Coffeehouse";
+                case ThemeKind.NeonClub: return "Neon Club";
+                case ThemeKind.RetroLasVegas: return "Retro Las Vegas";
+                case ThemeKind.PalaceLuxury: return "Palace Luxury";
+                default: return "No theme";
+            }
         }
 
         private static void AddVenueLevelRenovationBonuses(VenueInstanceState venue, IContentCatalog catalog,

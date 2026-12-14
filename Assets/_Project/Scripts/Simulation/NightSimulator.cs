@@ -216,7 +216,8 @@ namespace HouseEdge.Simulation
 
             int passiveNet = 0;
             float passiveHeat = 0f;
-            ApplyPassiveVenues(state, catalog, rng, ref passiveNet, ref passiveHeat);
+            var passiveResults = new List<PassiveVenueResult>();
+            ApplyPassiveVenues(state, catalog, rng, ref passiveNet, ref passiveHeat, passiveResults);
 
             int riggedCount = 0;
             int caughtCount = 0;
@@ -400,6 +401,9 @@ namespace HouseEdge.Simulation
             report.IncidentCount = incidentCount;
             report.Expenses = expenses;
             report.PassiveNetTotal = passiveNet;
+            report.PassiveVenues = passiveResults;
+            // D-14 haftalık sıralama ekranı: oyuncunun brüt mekân geliri hafta boyunca birikir.
+            state.WeeklyPlayerIncome += sim.GrossGamingRevenue + sim.DrinkRevenue;
             report.NetProfit = netProfit;
             // Olay kaynak değişimleri de toplam gece değişimine girer
             // (olaylar CompleteNight'tan önce uygulandığı için "applied"
@@ -587,7 +591,7 @@ namespace HouseEdge.Simulation
             }
         }
 
-        private void ApplyPassiveVenues(GameState state, IContentCatalog catalog, IGameRandom rng, ref int passiveNet, ref float passiveHeat)
+        private void ApplyPassiveVenues(GameState state, IContentCatalog catalog, IGameRandom rng, ref int passiveNet, ref float passiveHeat, List<PassiveVenueResult> results)
         {
             if (state.Venues == null)
             {
@@ -609,6 +613,17 @@ namespace HouseEdge.Simulation
                 passiveHeat += result.HeatDelta;
                 venue.LastPassiveNetCash = result.NetCash;
                 venue.LastPassiveHeatDelta = (int)Math.Round(result.HeatDelta);
+                // Gece raporu satırları (HC UI bu listeyi çizer); kopya saklanır, simülatör nesnesi paylaşılmaz.
+                if (results != null)
+                {
+                    results.Add(new PassiveVenueResult
+                    {
+                        VenueInstanceId = result.VenueInstanceId,
+                        NetCash = result.NetCash,
+                        HeatDelta = result.HeatDelta,
+                        ReputationDelta = result.ReputationDelta
+                    });
+                }
             }
         }
 

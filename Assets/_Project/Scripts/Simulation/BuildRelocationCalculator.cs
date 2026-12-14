@@ -10,6 +10,48 @@ namespace HouseEdge.Simulation
         SellItems = 1
     }
 
+    /// <summary>Eski mekânın akıbeti seçimi (onay penceresi). Auto = eski kural (D-12: 2→3 müdürlü mekân pasife kalır).</summary>
+    public enum OldVenueDisposition
+    {
+        Auto = 0,
+        Sell = 1,
+        KeepPassive = 2
+    }
+
+    /// <summary>Taşınma onay akışı seçenekleri (harita onay penceresi doldurur).</summary>
+    [Serializable]
+    public class RelocationOptions
+    {
+        public RelocationItemHandling ItemHandling = RelocationItemHandling.TransportItems;
+        public OldVenueDisposition OldVenueDisposition = OldVenueDisposition.Auto;
+
+        /// <summary>Taşıma seçiliyken yeni mekâna sığmayan eşyalar taşınmaz, satılır (onay öncesi önizlemede görünür).</summary>
+        public bool SellUnfittingItems = true;
+    }
+
+    /// <summary>Onay penceresinin gösterdiği taşınma özeti; durum değişmeden hesaplanır.</summary>
+    [Serializable]
+    public class RelocationPreview
+    {
+        public bool CanRelocate = false;
+        public string ReasonCode = "";
+        public bool CanAfford = false;
+        public string TargetVenueId = "";
+        public string TargetNameEn = "";
+        public int PurchasePrice = 0;
+        public int NewBaseRentPerNight = 0;
+        public string BackgroundSpriteKey = "";
+        public int SaleValue = 0;
+        public bool PassiveEligible = false;
+        public bool WillKeepPassive = false;
+        public int TransportCost = 0;
+        public int ItemSaleProceeds = 0;
+        public int ItemsToMove = 0;
+        public int ItemsToSell = 0;
+        public int NetCashDelta = 0;
+        public int CashAfter = 0;
+    }
+
     [Serializable]
     public class RelocationExecutionResult
     {
@@ -21,6 +63,8 @@ namespace HouseEdge.Simulation
         public int NewVenuePurchasePrice = 0;
         public bool OldVenueKeptAsPassive = false;
         public string NewVenueInstanceId = "";
+        public int MovedItemCount = 0;
+        public int SoldItemCount = 0;
     }
 
     /// <summary>
@@ -169,6 +213,107 @@ namespace HouseEdge.Simulation
         }
 
         /// <summary>
+        /// Onay penceresi özeti (durumu değiştirmez): yeni bedel, eski mekân satışı
+        /// veya pasif tutma, nakliye, sığmayanların satış geliri, net nakit ve kira.
+        /// </summary>
+        public RelocationPreview BuildPreview(GameState state, VenueDefinitionData target,
+            RelocationOptions options, IContentCatalog catalog)
+        {
+            var preview = new RelocationPreview();
+            if (catalog == null) catalog = _catalog;
+            if (options == null) options = new RelocationOptions();
+            if (state == null || target == null || catalog == null || catalog.Balance == null)
+            {
+                preview.ReasonCode = "invalid_argument";
+                return preview;
+            }
+
+            preview.TargetVenueId = target.Id ?? "";
+            preview.TargetNameEn = target.DisplayNameEn ?? "";
+            preview.PurchasePrice = target.PurchasePrice;
+            preview.NewBaseRentPerNight = target.BaseRentPerNight;
+            preview.BackgroundSpriteKey = VenueBackgroundKeys.GetSpriteKey(target.Tier, false);
+
+            string reason;
+            if (!CanRelocate(state, target, catalog.Balance, out reason))
+            {
+                preview.ReasonCode = reason;
+                return preview;
+            }
+
+            VenueInstanceState oldVenue = FindActiveVenue(state);
+            VenueDefinitionData oldDefinition = null;
+            if (oldVenue != null) catalog.TryGetVenue(oldVenue.VenueDefinitionId, out oldDefinition);
+
+            preview.PassiveEligible = oldVenue != null && ShouldKeepAsPassive(oldVenue, target);
+            if (options.OldVenueDisposition == OldVenueDisposition.KeepPassive && !preview.PassiveEligible)
+            {
+                preview.ReasonCode = "passive_not_eligible";
+                return preview;
+            }
+
+            preview.WillKeepPassive = options.OldVenueDisposition == OldVenueDisposition.KeepPassive
+                || (options.OldVenueDisposition == OldVenueDisposition.Auto && preview.PassiveEligible);
+            preview.SaleValue = (!preview.WillKeepPassive && oldVenue != null)
+                ? CalculateSaleValue(oldVenue, oldDefinition, catalog.Balance)
+                : 0;
+
+            int totalItems = 0;
+            foreach (ItemPlacementState placement in EnumeratePlacements(oldVenue)) totalItems++;
+
+            if (oldVenue != null && !preview.WillKeepPassive)
+            {
+                if (options.ItemHandling == RelocationItemHandling.SellItems)
+                {
+                    preview.ItemsToSell = totalItems;
+                    preview.ItemSaleProceeds = CalculateItemSaleProceeds(oldVenue, catalog, catalog.Balance);
+                }
+                else
+                {
+                    VenueInstanceState prototype = BuildVenueService.CreateVenueInstance(target, catalog, target.DisplayNameEn);
+                    if (prototype == null)
+                    {
+                        preview.ReasonCode = "venue_create_failed";
+                        return preview;
+                    }
+
+                    var moved = new List<ItemPlacementState>();
+                    var unfitting = new List<ItemPlacementState>();
+                    string planReason;
+                    TryPlanItemTransportCore(state, oldVenue, prototype, catalog, false, moved, unfitting, out planReason);
+                    preview.ItemsToMove = moved.Count;
+                    preview.ItemsToSell = unfitting.Count;
+                    if (unfitting.Count > 0 && !options.SellUnfittingItems)
+                    {
+                        preview.ReasonCode = "items_do_not_fit";
+                        return preview;
+                    }
+
+                    long movedValue = 0;
+                    foreach (ItemPlacementState placement in moved)
+                        movedValue += BuildPricing.GetPlacementValue(placement, catalog, catalog.Balance);
+                    preview.TransportCost = (int)Math.Round(movedValue * catalog.Balance.ItemTransportCostRatio);
+                    foreach (ItemPlacementState placement in unfitting)
+                        preview.ItemSaleProceeds += BuildPricing.GetSellValue(placement, catalog, catalog.Balance);
+                }
+            }
+
+            preview.NetCashDelta = -preview.PurchasePrice + preview.SaleValue
+                + preview.ItemSaleProceeds - preview.TransportCost;
+            preview.CashAfter = (state.Resources != null ? state.Resources.Cash : 0) + preview.NetCashDelta;
+            preview.CanAfford = preview.CashAfter >= 0;
+            if (!preview.CanAfford)
+            {
+                preview.ReasonCode = "insufficient_cash";
+                return preview;
+            }
+
+            preview.CanRelocate = true;
+            preview.ReasonCode = "";
+            return preview;
+        }
+
+        /// <summary>
         /// Taşınacak eşyaları, henüz duruma eklenmemiş yeni mekân prototipine
         /// yerleştirir. Önce aynı oda türündeki odada aynı konum denenir,
         /// tutmazsa tüm odalarda satır sırası taranır. Sığmayan eşya varsa
@@ -176,6 +321,15 @@ namespace HouseEdge.Simulation
         /// </summary>
         public bool TryPlanItemTransport(GameState state, VenueInstanceState oldVenue,
             VenueInstanceState newVenuePrototype, IContentCatalog catalog, out string reasonCode)
+        {
+            var moved = new List<ItemPlacementState>();
+            var unfitting = new List<ItemPlacementState>();
+            return TryPlanItemTransportCore(state, oldVenue, newVenuePrototype, catalog, true, moved, unfitting, out reasonCode);
+        }
+
+        private bool TryPlanItemTransportCore(GameState state, VenueInstanceState oldVenue,
+            VenueInstanceState newVenuePrototype, IContentCatalog catalog, bool strictFit,
+            List<ItemPlacementState> movedSources, List<ItemPlacementState> unfittingSources, out string reasonCode)
         {
             reasonCode = "";
             if (state == null || oldVenue == null || newVenuePrototype == null || catalog == null)
@@ -223,8 +377,14 @@ namespace HouseEdge.Simulation
 
                 if (targetRoom == null)
                 {
-                    reasonCode = "items_do_not_fit";
-                    return false;
+                    if (strictFit)
+                    {
+                        reasonCode = "items_do_not_fit";
+                        return false;
+                    }
+                    // Onay akışı: sığmayan eşya satılır, taşıma geri kalanlarla sürer.
+                    if (unfittingSources != null) unfittingSources.Add(source);
+                    continue;
                 }
 
                 if (targetRoom.Placements == null)
@@ -233,6 +393,7 @@ namespace HouseEdge.Simulation
                 }
 
                 targetRoom.Placements.Add(clone);
+                if (movedSources != null) movedSources.Add(source);
             }
 
             BuildMetricsCalculator.Recalculate(newVenuePrototype, catalog);
@@ -243,9 +404,28 @@ namespace HouseEdge.Simulation
         /// Taşınmayı uygular (saf): satın alma bedeli, eski mekân satışı veya
         /// pasif elde tutma, eşya nakliyesi/satışı, ısı yarılanması ve personel
         /// atama/moral güncellemeleri. Ön doğrulama geçmezse durum değişmez.
+        /// Eski imza katıdır: sığmayan eşya varsa tüm işlem reddedilir.
         /// </summary>
         public bool ExecuteRelocation(GameState state, VenueDefinitionData target,
             RelocationItemHandling handling, IContentCatalog catalog, out RelocationExecutionResult result)
+        {
+            var options = new RelocationOptions();
+            options.ItemHandling = handling;
+            options.OldVenueDisposition = OldVenueDisposition.Auto;
+            options.SellUnfittingItems = false;
+            return ExecuteRelocationCore(state, target, options, catalog, out result);
+        }
+
+        /// <summary>Onay akışıyla uygulama: eski mekân satışı/pasif seçimi ve sığmayan eşyaların satışı seçeneklerden okunur.</summary>
+        public bool ExecuteRelocation(GameState state, VenueDefinitionData target,
+            RelocationOptions options, IContentCatalog catalog, out RelocationExecutionResult result)
+        {
+            if (options == null) options = new RelocationOptions();
+            return ExecuteRelocationCore(state, target, options, catalog, out result);
+        }
+
+        private bool ExecuteRelocationCore(GameState state, VenueDefinitionData target,
+            RelocationOptions options, IContentCatalog catalog, out RelocationExecutionResult result)
         {
             result = new RelocationExecutionResult();
             if (state == null || target == null || catalog == null || catalog.Balance == null)
@@ -268,12 +448,34 @@ namespace HouseEdge.Simulation
                 catalog.TryGetVenue(oldVenue.VenueDefinitionId, out oldDefinition);
             }
 
-            bool passive = oldVenue != null && ShouldKeepAsPassive(oldVenue, target);
+            bool passiveEligible = oldVenue != null && ShouldKeepAsPassive(oldVenue, target);
+            bool passive;
+            if (options.OldVenueDisposition == OldVenueDisposition.KeepPassive)
+            {
+                if (!passiveEligible)
+                {
+                    result.ReasonCode = "passive_not_eligible";
+                    return false;
+                }
+                passive = true;
+            }
+            else if (options.OldVenueDisposition == OldVenueDisposition.Sell)
+            {
+                passive = false;
+            }
+            else
+            {
+                passive = passiveEligible;
+            }
+
             int saleValue = (!passive && oldVenue != null)
                 ? CalculateSaleValue(oldVenue, oldDefinition, catalog.Balance)
                 : 0;
             int transportCost = 0;
             int itemSaleProceeds = 0;
+            int movedItemCount = 0;
+            int soldItemCount = 0;
+            var soldPlacementIds = new HashSet<string>();
 
             VenueInstanceState newVenue = BuildVenueService.CreateVenueInstance(target, catalog, target.DisplayNameEn);
             if (newVenue == null)
@@ -284,19 +486,46 @@ namespace HouseEdge.Simulation
 
             if (oldVenue != null && !passive)
             {
-                if (handling == RelocationItemHandling.TransportItems)
+                if (options.ItemHandling == RelocationItemHandling.TransportItems)
                 {
-                    transportCost = CalculateTransportCost(state, catalog.Balance, catalog);
-                    string planReason;
-                    if (!TryPlanItemTransport(state, oldVenue, newVenue, catalog, out planReason))
+                    if (options.SellUnfittingItems)
                     {
-                        result.ReasonCode = planReason;
-                        return false;
+                        var moved = new List<ItemPlacementState>();
+                        var unfitting = new List<ItemPlacementState>();
+                        string planReason;
+                        TryPlanItemTransportCore(state, oldVenue, newVenue, catalog, false, moved, unfitting, out planReason);
+                        long movedValue = 0;
+                        foreach (ItemPlacementState placement in moved)
+                            movedValue += BuildPricing.GetPlacementValue(placement, catalog, catalog.Balance);
+                        transportCost = (int)Math.Round(movedValue * catalog.Balance.ItemTransportCostRatio);
+                        foreach (ItemPlacementState placement in unfitting)
+                        {
+                            itemSaleProceeds += BuildPricing.GetSellValue(placement, catalog, catalog.Balance);
+                            soldPlacementIds.Add(placement.PlacementId);
+                        }
+                        movedItemCount = moved.Count;
+                        soldItemCount = unfitting.Count;
+                    }
+                    else
+                    {
+                        transportCost = CalculateTransportCost(state, catalog.Balance, catalog);
+                        string planReason;
+                        if (!TryPlanItemTransport(state, oldVenue, newVenue, catalog, out planReason))
+                        {
+                            result.ReasonCode = planReason;
+                            return false;
+                        }
+                        foreach (ItemPlacementState placement in EnumeratePlacements(oldVenue)) movedItemCount++;
                     }
                 }
                 else
                 {
                     itemSaleProceeds = CalculateItemSaleProceeds(oldVenue, catalog, catalog.Balance);
+                    foreach (ItemPlacementState placement in EnumeratePlacements(oldVenue))
+                    {
+                        soldItemCount++;
+                        soldPlacementIds.Add(placement.PlacementId);
+                    }
                 }
             }
 
@@ -308,14 +537,7 @@ namespace HouseEdge.Simulation
                 return false;
             }
 
-            var disposedPlacementIds = new HashSet<string>();
-            if (oldVenue != null && !passive)
-            {
-                foreach (ItemPlacementState placement in EnumeratePlacements(oldVenue))
-                {
-                    disposedPlacementIds.Add(placement.PlacementId);
-                }
-            }
+            var disposedPlacementIds = soldPlacementIds;
 
             if (oldVenue != null)
             {
@@ -342,7 +564,7 @@ namespace HouseEdge.Simulation
                 }
             }
 
-            UpdateStaffAfterRelocation(state, oldVenue, newVenue, passive, handling, disposedPlacementIds);
+            UpdateStaffAfterRelocation(state, oldVenue, newVenue, passive, options.ItemHandling, disposedPlacementIds);
 
             if (state.Venues == null)
             {
@@ -367,6 +589,8 @@ namespace HouseEdge.Simulation
             result.NewVenuePurchasePrice = target.PurchasePrice;
             result.OldVenueKeptAsPassive = passive;
             result.NewVenueInstanceId = newVenue.InstanceId;
+            result.MovedItemCount = movedItemCount;
+            result.SoldItemCount = soldItemCount;
             return true;
         }
 
@@ -407,7 +631,9 @@ namespace HouseEdge.Simulation
                     }
                 }
 
-                if (!passive && handling == RelocationItemHandling.SellItems
+                // disposedPlacementIds artık "satılan" yerleştirmelerdir: hepsini satmada
+                // tamamı, kısmi taşımada yalnızca sığmayanlar; taşınanların bağı korunur.
+                if (!passive
                     && !string.IsNullOrEmpty(staff.AssignedPlacementId)
                     && disposedPlacementIds.Contains(staff.AssignedPlacementId))
                 {

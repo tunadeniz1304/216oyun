@@ -12,6 +12,7 @@ namespace HouseEdge.Simulation
     public class RivalSimulator : IRivalSimulator
     {
         private readonly IRivalGrowthModel model;
+        private readonly List<RivalReaction> lastReactions = new List<RivalReaction>();
         private IContentCatalog lastCatalog;
 
         public RivalSimulator(IRivalGrowthModel model)
@@ -22,6 +23,9 @@ namespace HouseEdge.Simulation
         public RivalSimulator() : this(null) { }
 
         public IRivalGrowthModel Model { get { return model; } }
+
+        /// <summary>Son SimulateNight çağrısının tepki kayıtları (rival_price_war / rival_staff_poaching / rival_raid_setback); olay katmanı kancası buradan okur.</summary>
+        public IReadOnlyList<RivalReaction> LastReactions { get { return lastReactions; } }
 
         public static RivalSimulator CreateSharedMarket()
         {
@@ -38,7 +42,17 @@ namespace HouseEdge.Simulation
             if (state == null) return;
             if (catalog != null) lastCatalog = catalog;
             RivalDefaults.EnsureDefaultRivals(state);
+            lastReactions.Clear();
             model.SimulateNight(state, catalog, rng);
+            // Modelin kendi tepki listesini tek kaynağa topla (ortak pazar ve basit model ayrı listeler tutar).
+            var shared = model as RivalSharedMarketModel;
+            if (shared != null) lastReactions.AddRange(shared.LastReactions);
+            else
+            {
+                var simple = model as RivalSimpleGrowthModel;
+                if (simple != null) lastReactions.AddRange(simple.LastReactions);
+            }
+
             UpdateLiveRanks(state, catalog);
             if (IsWeeklyRankNight(state, catalog, state.NightNumber))
                 TakeWeeklySnapshot(state, state.NightNumber);
@@ -94,11 +108,27 @@ namespace HouseEdge.Simulation
 
         private WeeklyRankSnapshotState BuildSnapshot(GameState state, IContentCatalog catalog, int night)
         {
+            // Sıra değişimi okları: bir önceki haftalık kaydın sıraları isimle eşlenir (oyuncu IsPlayer ile).
+            Dictionary<string, int> previousRanks = new Dictionary<string, int>();
+            WeeklyRankSnapshotState previous = FindPreviousSnapshot(state, night);
+            if (previous != null && previous.Entries != null)
+            {
+                foreach (RankEntryState old in previous.Entries)
+                {
+                    if (old == null) continue;
+                    previousRanks[old.IsPlayer ? "__player__" : old.Name] = old.Rank;
+                }
+            }
+
             List<RankEntryState> entries = new List<RankEntryState>();
             RankEntryState player = new RankEntryState();
             player.Name = GetPlayerDisplayName(state);
             player.Value = DebtCalculator.CalculateTotalVenueValue(state, catalog);
             player.IsPlayer = true;
+            player.WeeklyIncome = state.WeeklyPlayerIncome;
+            player.Reputation = state.Resources != null ? state.Resources.Reputation : 0f;
+            int previousPlayerRank;
+            if (previousRanks.TryGetValue("__player__", out previousPlayerRank)) player.PreviousRank = previousPlayerRank;
             entries.Add(player);
             if (state.Rivals != null)
             {
@@ -109,6 +139,11 @@ namespace HouseEdge.Simulation
                     entry.Name = rival.DisplayName;
                     entry.Value = rival.VenueValue;
                     entry.IsPlayer = false;
+                    entry.WeeklyIncome = rival.WeeklyRevenue;
+                    entry.Reputation = rival.Reputation;
+                    int previousRank;
+                    if (!string.IsNullOrEmpty(entry.Name) && previousRanks.TryGetValue(entry.Name, out previousRank))
+                        entry.PreviousRank = previousRank;
                     entries.Add(entry);
                 }
             }
@@ -123,7 +158,30 @@ namespace HouseEdge.Simulation
             WeeklyRankSnapshotState snapshot = new WeeklyRankSnapshotState();
             snapshot.NightNumber = night;
             snapshot.Entries = entries;
+
+            // Haftalık biriktiriciler snapshot'a yazıldı; yeni hafta sıfırdan başlar (D-14).
+            state.WeeklyPlayerIncome = 0;
+            if (state.Rivals != null)
+            {
+                foreach (RivalState rival in state.Rivals)
+                {
+                    if (rival != null) rival.WeeklyRevenue = 0;
+                }
+            }
+
             return snapshot;
+        }
+
+        private static WeeklyRankSnapshotState FindPreviousSnapshot(GameState state, int night)
+        {
+            WeeklyRankSnapshotState best = null;
+            if (state == null || state.RankHistory == null) return null;
+            foreach (WeeklyRankSnapshotState snapshot in state.RankHistory)
+            {
+                if (snapshot == null || snapshot.NightNumber >= night) continue;
+                if (best == null || snapshot.NightNumber > best.NightNumber) best = snapshot;
+            }
+            return best;
         }
 
         private static void ApplyRanksFromSnapshot(GameState state, WeeklyRankSnapshotState snapshot)
