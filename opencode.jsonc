@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "unity": {
+        "type": "local",
+        // The @hash part changes when mcp-unity is updated; fix this path after an update.
+        "command": [
+          "node",
+          "Library/PackageCache/com.gamelovers.mcp-unity@d572dc88f1b9/Server~/build/index.js"
+        ],
+        "protocol": "legacy"
+      }
+    }
+  }
+}
