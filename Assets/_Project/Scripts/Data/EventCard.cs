@@ -115,6 +115,9 @@ namespace HouseEdge.Data
                     ExtendedEventChoiceData choice = new ExtendedEventChoiceData();
                     choice.Id = source.Id;
                     choice.LabelEn = source.LabelEn;
+                    choice.OutcomeTextEn = source.OutcomeTextEn ?? "";
+                    choice.HasSuccessChance = source.HasSuccessChance;
+                    choice.SuccessChance = source.SuccessChance;
                     choice.Effects = EventsDefinitionMapper.BundleFromContractEffects(source.Effects);
                     if (!string.IsNullOrEmpty(source.SetFlagKey) && source.SetFlagValue)
                     {

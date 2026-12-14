@@ -169,7 +169,7 @@ namespace HouseEdge.Tests
         }
 
         [Test]
-        public void SozlesmeDounusumu_SkalerEfektlerTasinirCashPercentKayip()
+        public void SozlesmeDounusumu_SkalerEfektlerTasinirCashPercentTasinir()
         {
             ExtendedEventDefinitionData bribe = EventsTestHelpers.FindDefinition("decision_bribable_commissioner");
             EventDefinitionData data = EventsDefinitionMapper.ToContractData(bribe);
@@ -188,11 +188,13 @@ namespace HouseEdge.Tests
             Assert.IsTrue(raid.Choices[0].Effects.HasCashPercent);
             Assert.AreEqual(-50f, raid.Choices[0].Effects.CashPercent);
             EventDefinitionData raidData = EventsDefinitionMapper.ToContractData(raid);
+            bool hasCashPercent = false;
             for (int i = 0; i < raidData.Choices[0].Effects.Count; i++)
             {
-                Assert.AreNotEqual(ResourceKind.Cash, raidData.Choices[0].Effects[i].Resource,
-                    "cashPercent DTO'ya tasinamaz (bilinen kayip)");
+                ResourceEffectData effect = raidData.Choices[0].Effects[i];
+                if (effect.Resource == ResourceKind.Cash && effect.CashPercent == -50f) { hasCashPercent = true; }
             }
+            Assert.IsTrue(hasCashPercent, "cashPercent v2 DTO'suna CashPercent alaniyla tasinir");
         }
 
         [Test]

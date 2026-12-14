@@ -15,7 +15,7 @@ namespace HouseEdge.Data
         public int BudgetMax = 150;
         public float RiskAppetite = 1.0f;
         public float HouseEdgeTolerance = 0.08f;
-        public float SatisfactionSensitivity = 1.0f;
+        public float SatisfactionSensitivity = 3.5f;
         public int Weight = 10;
         public int MinTier = 1;
         public string SpecialBehaviorCode = "";

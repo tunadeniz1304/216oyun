@@ -17,7 +17,7 @@ namespace HouseEdge.Data
         public VenueTier Tier = VenueTier.Tier1;
         public Neighborhood Neighborhood = Neighborhood.Harbor;
         public int PurchasePrice = 1500;
-        public int BaseRentPerNight = 60;
+        public int BaseRentPerNight = 20;
         public int MaxRooms = 3;
         public List<RoomKind> InitialRoomKinds = new List<RoomKind>();
         public List<string> AllowedRoomDefinitionIds = new List<string>();
