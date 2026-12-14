@@ -46,10 +46,16 @@ namespace HouseEdge.UI
         {
             if (_collider == null || _renderer == null || _renderer.sprite == null) return;
             Bounds bounds = _renderer.bounds;
-            float width = Mathf.Max(0.1f, bounds.extents.x * 2f);
-            float height = Mathf.Max(0.1f, bounds.extents.y * 2f);
+            Vector3 lossy = transform.lossyScale;
+            float scaleX = Mathf.Approximately(lossy.x, 0f) ? 1f : Mathf.Abs(lossy.x);
+            float scaleY = Mathf.Approximately(lossy.y, 0f) ? 1f : Mathf.Abs(lossy.y);
+            float width = Mathf.Max(0.1f, bounds.extents.x * 2f / scaleX);
+            float height = Mathf.Max(0.1f, bounds.extents.y * 2f / scaleY);
             _collider.size = new Vector2(width, height);
-            _collider.offset = Vector2.zero;
+            // Sprite pivotu genelde taban merkezidir: görünüm transform
+            // merkezinin üstünde durur, collider offseti bunu taşımalıdır.
+            Vector3 delta = bounds.center - transform.position;
+            _collider.offset = new Vector2(delta.x / scaleX, delta.y / scaleY);
         }
 
         public void Configure(ItemPlacementState placement, Vector3 roomOriginWorld)
