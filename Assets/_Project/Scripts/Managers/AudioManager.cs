@@ -172,6 +172,12 @@ namespace HouseEdge.Managers
             if (kind == AmbienceKind.StreetRain) streetRainClip = clip;
         }
 
+        /// <summary>Ambience klibi atanmış mı? (Ana menü varsa başlatır; yoksa sessiz.)</summary>
+        public bool HasAmbienceClip(AmbienceKind kind)
+        {
+            return kind == AmbienceKind.StreetRain && streetRainClip != null;
+        }
+
         private void ApplyVolumes()
         {
             float volume = Mathf.Clamp01(masterVolume * sfxVolume);
