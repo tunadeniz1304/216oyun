@@ -1,0 +1,923 @@
+> Bu doküman "docs/House Edge — Oyun Konsepti ve Milestone 2 Rehberi.pdf" dosyasının Markdown dönüşümüdür. Çelişki olursa PDF esastır.
+
+# House Edge — Tasarım Dokümanı v0.3
+
+Dec 11, 2026 · Berke
+
+## Özet
+
+Bu sürüm ekibin kararlarına göre yazılmıştır. 46 kararın 45'i verildi; yalnızca ısı ve baskın ayarı (K30) paper playtest'e bırakıldı. Kararların tamamı sondaki "Karar kaydı" tablosunda.
+
+Çalışma fikri: House Edge, oyuncunun sokakta hileli kumar oyunlarıyla para biriktirerek başladığı, şehir haritasından derme çatma bir paravan mekan seçtiği ve zamanla daha güvenli, daha büyük mekanlara taşınarak yeraltının en büyük kumarhanesini kurduğu, 2.5D chibi tarzında bir kumarhane tycoon oyunudur. Oyunun asıl konusu sıfırdan büyümedir: mekanı tadilat etmek, düzenlemek, makine, masa ve personelle donatmak, para kazanmak ve polisten kaçmak. Olay örgülü bir hikaye yoktur; dünya olaylar, tekrar eden karakterler ve büyük anlardaki kısa sahnelerle anlatılır.
+
+v0.2'den bu yana değişenler:
+
+- Mekan hep yeraltında kalır; ruhsat ve yasallaşma yolu kaldırıldı. Güvenlik paravan mekan ve taşınmayla artar.
+- Sokaktan mekana geçiş şehir haritasıyla olur; oyuncu ilk mekanından daha iyi mekanlara taşınabilir, her mekan kendi içinde de büyür.
+- Sokak perdesi zamanlama ve refleks tabanlı hileli kumar oyunlarıyla yeniden tasarlandı; yakalanmanın bedeli var.
+- Oynanabilir mini oyun sayısı 9'a çıktı (crash, arcade roket makinesi olarak 1980'lere uyarlandı).
+- Karakter geçmişi (origin) kaldırıldı; karakter sade başlar, kıyafet ve aksesuarlar satın alınır ve prestiji etkiler.
+- Personelde 10 rolün tamamı, moral ve yorgunluk var; 4 dekor teması var; harap mekan temizlik ve tadilatla açılır.
+- Para birimi $. Oyun Unity'de sıfırdan yazılıyor; ders kitabındaki tutorial'lar temel alınmıyor.
+- Takvim: Syllabus'taki tarihler M2 için 18 Kasım, M3 için 16 Aralık, final teslim için 10 Ocak 2027 23:59. Güncel tarihleri ekip, hocanın sözlü açıklamasına göre takip ediyor.
+
+## Milestone 2 gereksinimleri ve karşılıkları
+
+Syllabus'taki her M2 maddesi aşağıdaki bölümlerle karşılanır. Teslim paketini bu tablodan kontrol edin.
+
+| Syllabus maddesi | Bu dokümandaki bölüm | Kitap bağlantısı |
+| --- | --- | --- |
+| Hedef oyuncu, amaçlanan deneyim | Oyun konsepti | Ch. 8 |
+| Çekirdek oyun döngüsü | Çekirdek döngüler | Ch. 2 (MDA), Ch. 7 |
+| Hedefler (objectives) ve kurallar | Oyun yapısı; Kural kâğıdı | Ch. 2–3 (formal elements, inscribed layer) |
+| Gerçekçi kapsam | Kapsam ve takvim | Ch. 7 (scope management) |
+| Oyuncu odaklı tasarım hedefleri | Tasarım hedefleri | Ch. 8 |
+| Paper prototype / düşük çözünürlüklü temsil | Paper prototype kiti | Ch. 9 |
+| Kural kâğıdı | Kural kâğıdı | Ch. 9 |
+| Playtest: sorular, katılımcı geri bildirimi, gözlemler, önceliklendirilmiş revizyonlar | Playtest planı | Ch. 10 |
+
+Not: Rapor puanını artıran şey kavramları adlarıyla kullanmaktır. Örneğin "Isı göstergesi, başarıya karşı bir negatif geri besleme döngüsüdür (Ch. 11)" veya "Kumar teması kültürel katmanda bir tasarımcı sorumluluğu doğurur (Ch. 6)" gibi cümleler, değerlendiriciye dersi uyguladığınızı gösterir.
+
+## Oyun konsepti
+
+High concept (tek cümle): Sokak kumarbazından kumarhane patronuna yükselirken, her gece kâr, itibar ve polisin dikkati arasında risk dengesi kurduğun bir tycoon oyunu; ama ev her zaman kazanır ve bedelini birileri öder.
+
+| Alan | Karar |
+| --- | --- |
+| Çalışma adı | House Edge (alternatif: "Sokaktan Saraya") |
+| Tür | Yönetim / tycoon (inşa, özelleştirme, personel) + oynanabilir kumar mini oyunları |
+| Platform | PC (Windows build), fare ile oynanır |
+| Oturum süresi | Yaklaşık 90 dk (60 gece) + sınırsız devam; bir gece 2–3 dk |
+| Görsel ton | 2.5D izometrik, chibi karakterler, sade ve düz renkli; mekan seviyesine göre değişen renk dili |
+| Referanslar | Game Dev Tycoon (ilerleme ve ekran düzeni), Two Point Hospital (mekanı yerleştirerek kurma), Papers, Please (gece sonu raporu, ahlaki ödünleşimler), Reigns (kart tabanlı olay kararları), Balatro (kart üzerinde risk heyecanı) |
+| Ayırt edici özellik (USP) | Oyuncu hem bizzat masaya oturur (risk) hem de mekanı tasarlayıp işletir (strateji); aynı oyunlar iki rolde kullanılır |
+
+### Tasarım sütunları (pillars)
+
+Her özellik bu üç sütundan en az birine hizmet etmeli; etmiyorsa kapsam dışıdır.
+
+1. Risk senin kararın. Her karar para, itibar ve ısı (polis dikkati) arasında bir takastır; güvenli seçenek hep vardır ama yavaştır.
+2. Sokaktan saraya. İlerleme gözle görülür: mekan her seviyede görsel olarak değişir, yeni masa, müşteri ve olaylar açılır.
+3. Ev kazanır, ama bedeli var. Hile, rüşvet ve bağımlı müşteri gibi olaylar kazanılan paranın kimden geldiğini sessizce hatırlatır; mekanın namı oyuncunun nasıl bir patron olduğunu yansıtır.
+
+### Hedef oyuncu
+
+Birincil: 18–30 yaş, PC'de yönetim ve strateji oyunları oynayan (Game Dev Tycoon, Two Point Hospital, Papers, Please) oyuncular. Haftada birkaç kez 30–60 dakikalık oturumlar oynar, sayılarla uğraşmaktan keyif alır, kendi kurduğu bir şeyin büyümesini izlemekten keyif alır.
+
+İkincil: Kart oyunu sevenler (Balatro, pişti, blackjack). Mini oyunlar onların giriş kapısıdır.
+
+Hedef olmayan: Gerçek parayla kumar arayan kullanıcılar. Oyunda gerçek para, mikro ödeme veya loot box yoktur; bu bilinçli bir karardır (bkz. Dünya, anlatım ve sorumluluk).
+
+### Amaçlanan oyuncu deneyimi
+
+Oyuncu ilk 10 dakikada çaresiz ama kurnaz bir sokak oyuncusu gibi hissetmeli: küçük paralarla büyük riskler alır. Ortada, sistemi çözdüğünü hissettiği bir "patronluk" hazzı yaşar: mekanı düzenler, personel tutar, rüşvet dağıtır, krizleri bastırır. Uzun vadede ise kendi tasarladığı kumarhaneye bakıp gurur duyar; her yeni oda, unvan ve sıralama basamağı bir ödüldür. Duygu eğrisi: gerilim → ustalık → gurur.
+
+MDA çerçevesinde (Ch. 2) hedeflenen estetikler: Challenge (kaynak dengesi), Fantasy (yeraltı patronu olmak), Expression (mekanı kendi zevkine göre kurmak), Discovery (yeni odalar, oyunlar ve olaylar). Narrative bilinçli olarak geri plandadır: anlatı, olayların içindeki kısa sahnelerle verilir.
+
+## Tasarım hedefleri
+
+Her hedef, kitabın Ch. 8'deki oyuncu odaklı hedef başlıklarından birine bağlanır ve playtest'te ölçülebilir bir başarı ölçütü taşır. Hedefi ölçülebilir yazmak, playtest sorularını da kendiliğinden üretir.
+
+### Oyuncu odaklı hedefler
+
+| # | Hedef | Kitaptaki kavram | Playtest'te başarı ölçütü |
+| --- | --- | --- | --- |
+| P1 | Her gece en az bir anlamlı karar olmalı: belirgin bir artısı ve eksisi olan, "doğru cevabı" tek olmayan seçim. | Interesting decisions | Oyuncuların %70'i bir olay kartında karar verirken en az 5 sn düşünür veya sesli tartışır; 4 oyuncudan en az 2'si aynı olayda farklı seçim yapar. |
+| P2 | Oyuncu kumarın riskini ve evin avantajını kendi deneyimiyle anlamalı. | Experiential understanding | Test sonrası "Mekan neden uzun vadede kazanıyor?" sorusunu oyuncuların çoğu kendi cümleleriyle açıklayabilir. |
+| P3 | Zorluk, oyuncunun ustalığıyla birlikte artmalı; ne erken sıkılmalı ne de bunalmalı. | Flow | İlk mekanı satın alma 4–7. gece arasında gerçekleşir; hiçbir testçi 3. geceden önce iflas etmez; gece başına "sıkıldım" işareti 1/5'in altında kalır. |
+| P4 | Oyuncu mekanının kendi kararlarının ürünü olduğunu hissetmeli. | Empowerment (performative) | İki farklı testçinin 10. gecedeki mekanı (masa dizilimi, personel, ısı seviyesi) belirgin biçimde farklıdır. |
+| P5 | Gerilim, açık kurallar ve rakiplerle (polis, çete, rakip mekan) yapılandırılmış olmalı. | Structured conflict | Oyuncu kaybettiğinde nedenini doğru söyleyebilir ("ısıyı 100'e çıkardım"). |
+| P6 | Oyuncu her oturumda bir sonraki büyük adımı (oda, unvan, mekan seviyesi) merak etmeli. | Attention and involvement | Testçilerin çoğu oturum sonunda bir sonraki hedefini kendiliğinden söyler ("Kulübe geçmek için 2.000 lazım"); olay sahneleri 20 sn'yi geçmez. |
+
+### Tasarımcı odaklı hedefler (ekip için)
+
+- Daha iyi tasarımcı olmak: Birbirine bağlı bir ekonomiyi kurmayı ve elektronik tabloyla dengelemeyi öğrenmek (Ch. 11 hazırlığı).
+- Kişisel ifade / mesaj: Kumarın cazibesini ve bedelini ahlak dersi vermeden, mekaniklerle anlatmak.
+- Teslim edilebilirlik: Unity'de sıfırdan, ekibin kendi mimarisiyle teslim edilebilir bir oyun çıkarmak.
+
+## Çekirdek döngüler
+
+Oyun iç içe üç döngüden oluşur: saniyeler süren Hi-Lo eli, 2–3 dakikalık gece ve 30 gecelik ilerleme. Her döngü bir üsttekini besler.
+
+[Görsel: Her gece aynı dört adım; para mekanı büyütür, mekan yeni kararlar açar — çekirdek döngüler diyagramı]
+
+Diyagram metni (sadık döküm):
+
+- **Meta döngü · sıfırdan büyüme:** Nakit biriktir → Mekanı yükselt → Yeni içerik açılır → Kilometre taşı (Kilometre taşından Nakit biriktir'e geri dönüş oku; diyagramdan aşağı "her gece" etiketiyle gece döngüsüne iniş)
+- **Gece döngüsü · 2–3 dakika:**
+  - 1 · Plan — Masa, ev avantajı, hile, personel
+  - 2 · Gece açılır — Müşteriler gelir, masalar işler
+  - 3 · Olay kartı — 2–3 seçenekli zor karar
+  - 4 · Gece raporu — Kaynaklar ve borç sayacı güncellenir
+  - (1 → 2 → 3 → 4 → 1 döngüsü; diyagramdan aşağı "sokak gecelerinde ve balina düellosunda 2. adımın yerine" etiketiyle mikro döngüye iniş)
+- **Mikro döngü · Hi-Lo eli:** Bahis koy → Kart açılır → Yüksek / alçak? → Pot büyür → Al ya da devam (devam: yeni kart — "Al ya da devam"dan "Kart açılır"a geri dönüş oku)
+  - Yanlış tahmin veya eşit kart: pot kaybedilir. Ev avantajı buradan doğar.
+
+*çekirdek döngüler · meta, gece ve Hi-Lo*
+
+Gece döngüsü oyunun kalbidir ve Unity'de dört fazlı bir durum makinesi olarak kurulur. Gecenin açık olduğu 2. faz 60–90 saniyelik gerçek zamanlı bir akıştır (duraklat / 1x / 2x / 3x); anlık olaylar bu sırada ikonla çıkar. Sokak gecelerinde 2. adım, masaları işletmek yerine oyuncunun bizzat sokak oyunlarını oynamasıdır.
+
+## Oyun yapısı ve ilerleme
+
+Oyunun omurgası **sıfırdan büyümedir**: sokak köşesinden şehrin en büyük yeraltı kumarhanesine. Oyun 60 gece sürer (yaklaşık 90 dakika); yönü kilometre taşları, unvanlar ve şehir sıralaması verir. Mekan hiçbir zaman yasal olmaz: polisten korunmanın yolu paravan işletme, güvenlik yatırımları ve daha iyi bir mekana taşınmaktır.
+
+### Akış: sokak → şehir haritası → mekanlar
+
+1. **Sokak (yaklaşık 1–5. geceler):** Oyuncu sokak oyunlarında, gerekirse hile yaparak sermaye biriktirir (bkz. Kumar içerikleri: sokak oyunları).
+2. Şehir haritası: $500 biriktirilince harita açılır. Haritada üç mahalle, her mahallede satılık veya kiralık mekanlar ve rakip mekanlar görünür. Oyuncu ilk mekanını buradan seçer.
+3. Mekan: Oyuncu seçtiği mekanı temizler, tadilat eder, oda oda genişletir. Mekanın sınırına ulaşınca haritaya dönüp daha güvenli ve daha büyük bir mekana taşınabilir. Yani büyüme iki katmanlıdır: mekan içinde genişleme ve mekan değiştirme.
+
+### Mekan basamakları
+
+Rakamlar ilk tahmindir, paper playtest'te ayarlanacak.
+
+| Basamak | Örnek mekan ve paravanı | Mahalle | Taşınma bedeli ($) | Güvenlik | Oda sınırı | Açılanlar |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Kahvehanenin arka odası (paravan: kahvehane) | Liman | 1.500 | Düşük: ince duvar, tek kapı | 3 oda | Hi-Lo, barbut, slot, çarkıfelek; temizlik ve tadilat. Bazı eşya ve oyunlar kilitli |
+| 2 | Eski liman deposu (paravan: gece kulübü) | Çarşı | 6.000 | Orta: kapı görevlisi, gizli giriş yapılabilir | 6 oda | Rulet, blackjack, crash makinesi, mines, VIP oda, bar |
+| 3 | Otel bodrumu (paravan: otel) | Sahil | 15.000 | Yüksek: kalın duvar, birden çok çıkış | 9 oda | Video poker, sahne, tüm temalar, balina müşteriler |
+
+Taşınma kuralları (öneri): Eşyalar yeni mekana taşınır (nakliye bedeli eşya değerinin %10'u) ya da satılır. İtibar korunur; ısı yeni adres sayesinde yarıya iner. Personel gelir, ama moralleri bir gece düşer. Eski mekan satılabilir.
+
+Mahalleler: Liman ucuzdur ama polis sık devriye atar (ısı hızlı artar) ve müşteri bütçesi düşüktür. Çarşı orta yoldur. Sahil pahalıdır ama turist ve balina getirir.
+
+### Hedefler: kilometre taşları
+
+Ekranın köşesinde aktif 2–3 hedef durur; tamamlanan hedef bir ödül verir ve yenisini açar. Hedefleri görmezden gelmenin cezası yoktur.
+
+| # | Kilometre taşı | Aşama | Ödül |
+| --- | --- | --- | --- |
+| 1 | Sokakta $500 biriktir | Sokak | Şehir haritası açılır |
+| 2 | Sokakta 3 hileyi yakalanmadan yap | Sokak | Hile becerisi +1 |
+| 3 | İlk mekanını al | Sokak → 1 | Unvan: Arka Oda Sahibi, açılış gecesi sahnesi |
+| 4 | Mekanı temizle ve ilk tadilatı yap | 1 | Izgaranın tamamı açılır |
+| 5 | İlk personelini işe al | 1 | Aday sayısı 3 → 4 |
+| 6 | İlk slot makinesini koy | 1 | Teknisyen rolü açılır |
+| 7 | Bir gecede $1.000 kâr et | 1 | +1 attribute puanı |
+| 8 | İtibarı 50'ye çıkar | 1–2 | Turist kafileleri gelmeye başlar |
+| 9 | Kulübe taşın | 2 | Unvan: Kulüp Patronu |
+| 10 | 5 gece üst üste baskınsız işlet | 2 | Komiserle ilişki iyileşir |
+| 11 | Bir dekor temasını tamamla | 2 | Temaya özel müşteri tipi gelir |
+| 12 | İlk balinayı ağırla | 2–3 | VIP olayları açılır |
+| 13 | Kumarhaneye taşın | 3 | Unvan: Kumarhane Baronu |
+| 14 | Şehir sıralamasında 1 numara ol | 3 | Unvan: Liman'ın Kralı, kutlama sahnesi |
+
+Unvanlar karakterin prestijine eklenir ve yeni kıyafetleri satın alınabilir hale getirir (bkz. Karakterler).
+
+### Şehir sıralaması
+
+Şehirde 3 rakip mekan vardır (örneğin Altın Saray, Kadife Kulüp, Liman Kahvesi). Rakipler oynanmaz, yalnızca sayıdır: her gece müşteri sayıları ve itibarları basit bir formülle büyür. Haritada görünürler ve haftalık bir tabloda sıralanırlar. Hamleleri "Rakip ve pazar" olaylarını tetikler.
+
+### Oyun sonu
+
+Oyun 60. gecede bir kariyer özeti gösterir: unvan, mekan değeri, sıralama, toplam kâr, müşteri güveni, en büyük an. Ardından oyuncu isterse sınırsız devam eder.
+
+### Başarısızlık
+
+Nakit bittiğinde oyun bitmez; oyuncu borçlanma sistemine girer (bkz. Para, borç ve kredi). Oyun yalnızca iki durumda biter:
+
+1. Haciz: Borç taksitleri üst üste 3 kez ödenmezse alacaklı en değerli eşyalara el koyar; mekanın tamamı alınırsa oyun biter.
+2. Baskın: Isı 100'e ulaşır ve oyuncu baskını rüşvetle veya gizli girişten müşterileri kaçırarak atlatamazsa mekan mühürlenir ve oyun biter.
+
+Her iki durumda da kariyer özeti erken gösterilir.
+
+### Tempo planı
+
+| Geceler | Aşama | Oyuncunun odaklandığı şey | Yeni açılan |
+| --- | --- | --- | --- |
+| 1–5 | Sokak | Sokak oyunları ve hileyle sermaye | Hile becerileri, yakalanma, şehir haritası |
+| 6–20 | Basamak 1 | Temizlik, tadilat, ilk masalar ve personel | Yerleştirme, arıza, ısı, kredi |
+| 21–40 | Basamak 2 | Genişleme, tema, kriz yönetimi | Rulet, crash, VIP, hileci, çete, rakipler |
+| 41–60 | Basamak 3 | Sıralamada zirve, balinalar | Sahne, video poker, özel yüksek bahisli oyunlar |
+
+Tablo ortalama bir oyuncuya göredir; oyuncu daha erken veya daha geç taşınabilir. Ritim kuralı: her 2–3 dakikada bir yeni bir şey görülmeli (kilometre taşı, eşya, olay türü veya unvan).
+
+## Kumar içerikleri kataloğu
+
+Oyunda iki grup kumar içeriği vardır: oyuncunun sokakta bizzat oynadığı ve hile yapabildiği sokak oyunları, ve mekana yerleştirilip müşterilere oynatılan, aynı zamanda oyuncunun bizzat oturabildiği mekan oyunları.
+
+### Sokak oyunları ve hile
+
+Sokakta dört oyun vardır. Hepsinde oyuncu dürüst oynayabilir ya da zamanlama ve refleks tabanlı bir hile mini oyunuyla şansını artırabilir.
+
+| Oyun | Nasıl oynanır | Hile (beceri) | Temel yakalanma riski |
+| --- | --- | --- | --- |
+| Hi-Lo | Bir sonraki kartın yüksek mi alçak mı olduğunu tahmin et; istediğin an parayı al | Kart değiştirme: zamanlama çubuğu doğru bölgedeyken tıklayarak açılacak kartı elindekiyle değiştir | Orta |
+| Street craps / barbut | İki zar: 7'nin altı mı üstü mü | Zar kontrolü: güç çubuğunu ve bırakma anını tuttur | Düşük–orta |
+| Üç kâğıt (bardak altı) | Oyuncu karıştırıcıdır, karşısındaki doğru kartı bulmaya çalışır | El çabukluğu: karıştırma sırasında ekranda beliren tuş dizisini hızla gir | Yüksek |
+| Yüksek kart / yazı-tura | Tek elde kazan ya da kaybet | Gözcünün işaretini kısa pencerede yakala (refleks) | Düşük |
+
+Yakalanma: Risk, oyunun zorluğu, karşıdaki oyuncunun dikkati ve bahsin büyüklüğüyle artar; oyuncunun hile becerisiyle azalır. Hile mini oyununda hata yapmak riski bir anda yükseltir.
+
+Yakalanınca: Kısa, mizahi bir dayak ara sahnesi oynar (chibi tarzda, şiddet gösterilmeden). Oyuncu o oyunda kazandığı paranın tamamını ve ana parasının %5'ini kaybeder; o sokak noktası bir gece kapanır.
+
+Hile becerisi kilometre taşıyla ("3 hileyi yakalanmadan yap") ve kullanıldıkça artar; zamanlama penceresi genişler. Mekandaki masalarda hile (bkz. Ekonomi: hile) bundan ayrı bir sistemdir.
+
+### Mekan oyunları
+
+Aşağıdaki 9 oyunun hepsi mekana yerleştirilebilir ve hepsinde oyuncu bizzat masaya oturabilir. Ev avantajı masalarda kural seçimiyle, makinelerde RTP kaydırıcısıyla ayarlanır (RTP: oyuncuya geri dönen pay; ev avantajı = 100 − RTP).
+
+| Oyun | Tür | Ev avantajı nasıl ayarlanır | Basamak | Not |
+| --- | --- | --- | --- | --- |
+| Hi-Lo masası | Kart masası | Kural: eşit kartta ev kazanır (%5) veya bahis iade (%0) | 1+ | Sokaktan tanıdık oyun |
+| Street craps masası | Zar masası | Kural: 7'de ev kazanır (%16,7) veya 7'de yarısı iade (%8,3) | 1+ | Kalabalık ve düşük bütçeli müşteri |
+| Slot makinesi | Makine | RTP kaydırıcısı %85–%95 | 1+ | Yalnız gelen müşteri |
+| Çarkıfelek | Çark | Kural: dilim dağılımı (%10–%20) | 1+ | Acemi ve turist |
+| Rulet | Masa | Kural: Avrupa, tek sıfır (%2,7) veya Amerikan, çift sıfır (%5,26) | 2+ | Kumarhane hissinin simgesi |
+| Blackjack | Kart masası | Kural: blackjack 3:2 öder (%0,5) veya 6:5 öder (%2) | 2+ | Turist, kumarbaz |
+| Crash ("Roket" arcade makinesi) | Makine | RTP kaydırıcısı %92–%97 | 2+ | Aşağıdaki nota bakın |
+| Mines (mayın tarlası) | Makine | RTP kaydırıcısı %92–%97 | 2+ | 5×5 ızgarada mayına basmadan kutu aç, her kutu çarpanı büyütür |
+| Video poker (tek kişilik) | Makine | Ödeme tablosu seçimi: 9/6 (%0,5), 8/5 (%2,7), 6/5 (~%5) | 3 | Jacks or Better kuralları |
+
+Crash'in 1980'lere uyarlanması: Crash günümüz online kumarına ait olduğu için oyunda bir arcade makinesi olarak görünür. Ahşap kasalı, tüplü ekranlı, üstünde neon "ROKET" yazısı olan bir makine düşünün. Ekranda piksel bir roket kalkar ve çarpan sayısı yükselir; oyuncu roket patlamadan kola çekerek parayı alır.
+
+Bilinçli olarak dışarıda: Hayvan dövüşü ve benzeri içerikler; gerçek parayla oynanan hiçbir mekanik.
+
+### Bir oyunun dengesi nasıl kurulur
+
+Tüm oyunlarda aynı kural kullanılır: ödeme = (1 − ev avantajı) / kazanma olasılığı. Hi-Lo'da açık kart 7 ise yüksek ve alçak olasılığı eşittir (%47,1) ve çarpan %5 avantajla 2,00 olur. Açık kart 3 ise "yüksek" %78,4 ile 1,20, "alçak" %15,7 ile 6,05 öder. Rulette aynı kural 37 gözle, slot ve mines'ta sembol veya mayın olasılıklarıyla, crash'te patlama noktasının dağılımıyla uygulanır. Bu hesaplar Ch. 11'in elektronik tablo çalışmasına doğrudan girer.
+
+## Mekan inşası, özelleştirme ve işletme
+
+Oyuncunun en çok vakit geçireceği yer burası olmalı: mekanı istediği gibi düzenlemek, genişletmek, makine ve masa almak, personel tutmak. Her alımın bir satın alma bedeli ve bir gecelik gideri vardır; böylece büyümek her zaman bir risk olur.
+
+### Yerleştirme: oda + ızgara
+
+Mekan odalardan oluşur; oyuncu oda içindeki ızgaraya eşyaları serbestçe yerleştirir, döndürür ve taşır. Izgara kare boyutu sabittir (1 kare = 1 slot makinesi, 2×2 = rulet masası). Yeni oda açmak mekan içinde büyümedir; oda sayısının sınırı mekan basamağına bağlıdır (bkz. Oyun yapısı). Yol bulma gerekmez; müşteriler boş bir oyun noktasına doğru yürür.
+
+### Mekanın ölçülebilir özellikleri
+
+Yerleştirilen her eşya mekanın beş değerinden birini veya birkaçını değiştirir. Oyuncu mekanı bu değerleri dengelemek için düzenler.
+
+| Değer | Ne yapar | Artıran örnekler |
+| --- | --- | --- |
+| Cazibe | Gelen müşteri sayısı ve kalitesi | Dekor, avize, sahne, neon tabela, yeni oyun türleri |
+| Konfor | Müşteri memnuniyeti ve kalma süresi | Koltuk, klima, tuvalet, bar, garson, tadilat |
+| Kapasite | Aynı anda oynayabilecek müşteri | Masa, makine, yeni oda |
+| Güvenlik | Hileci, kavga ve soygunları azaltır | Fedai, kamera, kasa odası, kapı görevlisi |
+| Gizlilik | Isı artışını yavaşlatır | Paravan işletmenin kalitesi, gizli giriş, gözcü |
+
+Cazibe ile gizlilik birbirine ters çalışır: parlak neon tabela müşteri çeker ama polisin de dikkatini çeker.
+
+### Harap başlangıç: temizlik ve tadilat
+
+İlk mekan harap devralınır; oyuncunun mekanda yaptığı ilk iş onu kullanılır hale getirmektir. Bu adım aynı zamanda öğretici (tutorial) görevi görür. 2. basamak mekan yarı harap, 3. basamak mekan temiz gelir.
+
+| İş | Bedel ($) | Etkisi | Yapılmazsa |
+| --- | --- | --- | --- |
+| Çöp yığınını temizle | 20–50 (yığın başına) | Altındaki ızgara kareleri açılır | O karelere eşya konamaz |
+| Duvar onarımı | 300 | Konfor +5, ses yalıtımı (komşu şikayeti azalır) | Konfor tavanı düşük |
+| Zemin döşeme | 400 | Cazibe +4 | Ucuz görünüm |
+| Elektrik tesisatı | 600 | Makine sınırı kalkar, kesinti riski azalır | En fazla 2 makine; sık kesinti |
+| Su tesisatı | 500 | Tuvalet kurulabilir, patlama riski azalır | Tuvalet yok, konfor tavanı düşük |
+| Boya ve tabela | 200 | Cazibe +3; tema için gerekli | Tema setleri uygulanamaz |
+
+### Odalar
+
+| Oda | En erken basamak | Kurulum ($) | Gecelik kira artışı ($) | Açtığı şey |
+| --- | --- | --- | --- | --- |
+| Ana salon | 1 | Mekanla gelir | — | Masa ve makine yerleştirme |
+| Paravan ön yüz (kahvehane, gece kulübü, otel) | 1 | Mekanla gelir; yükseltme 500–3.000 | 10–50 | Gizlilik; banka kredisi bu işletme üzerinden verilir |
+| Tuvalet ve vestiyer | 1 | 600 | 15 | Konfor; yoksa memnuniyet tavanı düşük |
+| Bar | 1 | 1.200 | 40 | İçki geliri, konfor, barmen |
+| Slot salonu | 2 | 2.500 | 80 | Makineler için ayrı oda; gürültü ana salonu rahatsız etmez |
+| Kasa odası / arka ofis | 2 | 2.000 | 30 | Güvenlik, muhasebeci; soygun riski düşer |
+| Gizli giriş | 2 | 1.800 | 20 | Gizlilik; baskında müşterileri kaçırma seçeneği |
+| VIP oda | 2 | 6.000 | 200 | Balina müşteriler, özel oyunlar |
+| Sahne | 3 | 4.000 | 120 | Sanatçı, büyük cazibe artışı |
+
+### Eşya kataloğu
+
+Her eşyanın üç kalite seviyesi vardır: ucuz, standart, lüks. Ucuz olan daha sık bozulur ve daha az cazibe verir; lüks olan pahalıdır ama dayanıklıdır. Tabloda standart fiyatlar var; ucuz yaklaşık %60'ı, lüks yaklaşık iki katıdır.
+
+| Eşya | Kategori | Fiyat ($) | Gecelik gider ($) | Etki | Bozulur mu? |
+| --- | --- | --- | --- | --- | --- |
+| Hi-Lo masası | Oyun | 400 | Krupiye gerekir | Kapasite 4, cazibe +2 | Hayır |
+| Street craps masası | Oyun | 300 | Krupiye gerekir | Kapasite 6, cazibe +2 | Hayır |
+| Slot makinesi | Oyun | 800 | 15 | Kapasite 1, cazibe +2 | Evet |
+| Çarkıfelek | Oyun | 1.000 | 5 | Kapasite 4, cazibe +3 | Evet |
+| Rulet masası | Oyun | 3.000 | Krupiye gerekir | Kapasite 6, cazibe +6 | Çark ayarı kayar |
+| Blackjack masası | Oyun | 1.500 | Krupiye gerekir | Kapasite 5, cazibe +4 | Hayır |
+| Roket (crash) makinesi | Oyun | 1.200 | 20 | Kapasite 1, cazibe +4, genç müşteri çeker | Evet |
+| Mines makinesi | Oyun | 1.000 | 15 | Kapasite 1, cazibe +3 | Evet |
+| Video poker makinesi | Oyun | 900 | 15 | Kapasite 1, cazibe +2, kumarbaz çeker | Evet |
+| Bar tezgahı | Hizmet | 900 | 10 | İçki geliri, konfor +5 | Hayır |
+| Klima | Konfor | 700 | 25 | Konfor +6 | Evet |
+| Koltuk takımı | Konfor | 400 | 0 | Konfor +3, müşteri daha uzun kalır | Hayır |
+| Avize | Dekor | 1.200 | 10 | Cazibe +5 | Hayır |
+| Neon tabela | Dekor | 600 | 10 | Cazibe +6, gizlilik −4 | Evet |
+| Bitki, tablo, halı | Dekor | 100–500 | 0 | Cazibe +1 ile +3 | Hayır |
+| Güvenlik kamerası | Güvenlik | 900 | 10 | Güvenlik +5, hilecileri gösterir | Evet |
+| Çelik kasa | Güvenlik | 1.500 | 0 | Soygun kaybı yarıya iner | Hayır |
+| Jeneratör | Altyapı | 1.200 | 15 | Elektrik kesintisini etkisiz kılar | Evet |
+| Müzik kutusu | Eğlence | 800 | 10 | Cazibe +3, konfor +2 | Evet |
+
+### Dekor temaları
+
+Aynı temadan en az 5 dekor eşyası bir odaya konursa set bonusu açılır: cazibe artışı ve temaya özel müşteri akışı. Tema uygulamak için odanın boya ve tabela tadilatının yapılmış olması gerekir.
+
+| Tema | Getirdiği müşteri | En uygun basamak |
+| --- | --- | --- |
+| Kahvehane | Esnaf ve yaşlı müdavimler | 1 |
+| Neon kulüp | Genç kalabalık, crash ve slot oyuncuları | 2 |
+| Retro Las Vegas | Turistler | 2–3 |
+| Saray lüksü | Balinalar | 3 |
+
+### Personel
+
+Personel, her alımda çekilen 3 aday arasından seçilir. Her adayda iki görünür değer (Yetenek ve Sadakat, 1–5), bir maaş ve gizli bir özellik vardır. Maaş yeteneğe göre artar.
+
+| Rol | Gereklilik | Etkisi | Gecelik maaş ($) |
+| --- | --- | --- | --- |
+| Krupiye | Her masaya 1 | Masa açılır; yetenek hatayı, sadakat hırsızlığı belirler | 30–80 |
+| Güvenlik / fedai | 15 müşteriye 1 önerilir | Kavga, hileci ve soygun olaylarını çözer | 40–90 |
+| Garson | 10 müşteriye 1 | Konfor ve içki geliri | 20–45 |
+| Barmen | Bar varsa 1 | İçki geliri × yetenek | 25–60 |
+| Teknisyen | 6 makineye 1 önerilir | Arıza ihtimalini ve tamir süresini düşürür | 35–70 |
+| Temizlikçi | Mekan büyüklüğüne göre | Kirlilik konforu düşürmesin | 15–30 |
+| Kapı görevlisi | 2. basamaktan itibaren | Sivil polis ve hilecileri kapıda eler | 30–60 |
+| Muhasebeci | Kasa odası varsa | Giderleri düşürür, rüşvetleri gizler | 60–120 |
+| Müdür | 3. basamak | Plan fazını ve izin planlamasını otomatikleştirir, moral düşüşünü yavaşlatır | 100–200 |
+| Sanatçı | Sahne varsa | Gece başına büyük cazibe artışı | 150–400 |
+
+Gizli özellikler birkaç gece sonra ortaya çıkar: Dürüst, Eli uzun (kasadan çeker), Muhbir (polise bilgi verir), Kabadayı (kavgayı bitirir ama müşteri korkutur), Hevesli (hızlı gelişir), Tembel (çabuk yorulur).
+
+Moral (0–100): Zamanında ödenen maaş, prim ve iyi giden geceler artırır; ödenmeyen maaş, kavga, taşınma ve fazla mesai düşürür. Moral 30'un altına inerse hırsızlık ve istifa ihtimali artar, hizmet kalitesi düşer.
+
+Yorgunluk (0–100): Çalışılan her gece artar; 80'in üstünde krupiye hataları ve kaza ihtimali yükselir. Personel panelinde bir çalışanı o gece için "izinli" işaretlemek yorgunluğu sıfırlar. Her çalışan yaklaşık 4–5 gecede bir izin ister; izinsiz çalıştırılırsa morali düşer. Yönetim yükünü geç oyunda müdür hafifletir.
+
+### Giderler ve arızalar
+
+Gecelik gider beş kalemin toplamıdır: kira (oda sayısına bağlı), maaşlar, elektrik (makine ve klima başına), bakım fonu ve anlaşmalar (rüşvet, harç). Gece raporu bu beş kalemi ayrı ayrı gösterir; oyuncu nereden kaybettiğini görmeli.
+
+Bozulabilen her eşyanın 0–100 arası bir dayanıklılık değeri vardır ve her gece düşer (ucuz kalitede daha hızlı). Dayanıklılık 30'un altına inince arıza ihtimali başlar. Bozulan eşya çalışmaz; tamir bedeli fiyatının yaklaşık %20'sidir. Teknisyen veya "bakım fonu" ayarı bu ihtimali düşürür. Bu sistem, oyuncunun ucuz eşyayla hızlı büyümesine doğal bir fren koyar.
+
+## Mekan yönetimi ve ekonomi
+
+Ekonomi dört kaynak üzerine kuruludur ve her karar en az ikisini zıt yönde etkiler. Kaynak sayısını dörtte tutmak bilinçlidir: paper prototype'ta takip edilebilir, Unity'de tek bir UI çubuğuna sığar.
+
+| Kaynak | Aralık | Ne işe yarar | Nasıl artar | Nasıl azalır |
+| --- | --- | --- | --- | --- |
+| Nakit ($) | Sınırsız | Yükseltme, maaş, rüşvet, borç | Masa geliri, sokak oyunu | Giderler, maaş, olaylar |
+| İtibar | 0–100 | Gelen müşteri sayısı ve kalitesi | Memnun müşteri, temiz geceler | Yakalanan hile, kavga, kötü hizmet |
+| Isı (polis dikkati) | 0–100 | 100'de baskın | Büyüme, hile, kavga, yüksek kâr | Rüşvet, sakin geceler, bazı olay seçimleri |
+| Memnuniyet | 0–100 (gece ortalaması) | Ertesi gecenin itibarını belirler | Bar, dekor, iyi krupiye, düşük ev avantajı | Yüksek ev avantajı, bekleme, kavga |
+| Müşteri güveni | 0–100 | Gelen müşterinin kalitesi (balina mı, hileci mi) | Adil masalar, ödenen büyük kazançlar | Hile, ödenmeyen jackpot, bağımlıyı sömürmek |
+
+### Gece simülasyonu: çekirdek formüller
+
+Gelen müşteri sayısı, mekan seviyesinin taban değeri ile itibarın çarpımıdır ve masa kapasitesiyle (masa başına 4 kişi) sınırlıdır:
+
+```
+Müşteri = \min\left(Taban_{seviye} \cdot \left(0{,}5 + \frac{İtibar}{100}\right) \cdot (1 + Dekor),\; 4 \cdot MasaSayısı\right)
+```
+
+Bir masanın gecelik geliri, o masadaki müşterilerin toplam bahsi ile ev avantajının çarpımıdır; krupiyenin hatası ve hırsızlığı bundan düşülür:
+
+```
+Gelir_{masa} = \sum_{müşteri} (Bütçe \cdot Riskİştahı) \cdot EvAvantajı \cdot (1 - KrupiyeKaybı)
+```
+
+Müşteri memnuniyeti, ev avantajı müşterinin toleransını aştığında hızla düşer. Gecenin itibar değişimi, ortalama memnuniyetin 50'den sapmasının onda biridir (örneğin ortalama 70 → itibar +2).
+
+### Isı kuralları (her gece sonu)
+
+Rakamlar başlangıç değerleridir; kesin ayar paper playtest'te yapılacak (K30).
+
+| Kaynak | Isı etkisi |
+| --- | --- |
+| Mekan basamağı (taban) | Basamak 1: +2 · Basamak 2: +4 · Basamak 3: +6 |
+| Mahalle | Liman ×1,5 · Çarşı ×1 · Sahil ×0,8 |
+| Hileli masa | Masa başına +6 |
+| Kavga veya polis vakası | +5 ile +15 arası (olaya göre) |
+| Gecelik kâr | Her $1.000 kâr için +1 |
+| Rüşvet | Her $200 için −5 (komiserle ilişki iyiyse −7) |
+| Paravan ve gizlilik | Gizlilik değeri yüksekse gecelik artış %50'ye kadar azalır |
+| Hilesiz ve kavgasız gece | −3 |
+| Daha iyi mekana taşınma | Isı yarıya iner |
+
+### Hile (rigging)
+
+Her masada ve makinede gizli bir "hile" anahtarı vardır: ev avantajına +%10 ekler ve müşteri bunu hemen fark etmez. Yakalanma riski ekranda düşük / orta / yüksek olarak görünür; arka planda gecelik yaklaşık %5 / %12 / %25 ihtimale karşılık gelir. Risk, güvenlik kamerası ve hile becerisi yüksek personelle düşer. Yakalanırsa müşteri güveni −20 ve bir "Masada kavga" olayı tetiklenir. Hile ayrıca her gece ısıyı artırır.
+
+### Geri besleme döngüleri (Ch. 11)
+
+Pozitif döngü (büyüme): itibar → daha çok müşteri → daha çok para → dekor ve masa → daha yüksek memnuniyet → daha yüksek itibar. Oyuncuya ilerleme hissi verir.
+
+Negatif döngü 1 (ısı): büyüme ve kâr ısıyı artırır; ısıyı düşürmek para ister. Kartopu etkisini frenler.
+
+Negatif döngü 2 (gider): her seviye kirayı ve maaşları artırır; büyük mekan kötü bir gecede daha çok kaybeder.
+
+Yakalama mekanizması (catch-up): Nakit azaldığında oyun bitmez; borçlanma seçenekleri açılır (aşağıda). Oyuncuyu kurtarır ama gelecekteki kârı ipotek altına sokar.
+
+### Para, borç ve kredi
+
+İflasın yerini borçlanma alır. Nakit sıkıştığında oyuncunun üç yolu vardır; her birinin bedeli farklıdır.
+
+| Kaynak | Şart | Ne kadar | Bedeli | Ödenmezse |
+| --- | --- | --- | --- | --- |
+| Banka kredisi | Mekan sahibi olmak; banka paravan işletmeye kredi verir. Temiz kredi geçmişi | Mekan değerinin %50'si | %10 faiz, 7 gecelik eşit taksit | İlk kaçırılan taksitte uyarı, üçüncüde haciz: en değerli eşyalara el konur |
+| Tefeci | Şart yok; sokakta da kullanılabilir | Neredeyse sınırsız | %30 faiz, 5 gece | Adamları gelir: kavga, kırılan eşya, korkan müşteri; sonunda haciz |
+| Eşya satışı | Herhangi bir eşya | Değerinin %50'si | Kapasite ve cazibe düşer | — |
+
+Kredi notu: Zamanında ödenen her taksit banka limitini artırır, kaçırılan her taksit düşürür. Paravan işletmeyi yükseltmek de banka limitini artırır.
+
+Nakit eksiye düşerse: Mekan açık kalır ama personel maaş alamaz: moral ve sadakat her gece düşer, istifa ve hırsızlık ihtimali artar. Ertesi sabah oyuncu yukarıdaki kaynaklardan birini seçmeye zorlanır.
+
+### Örnek gece (1. basamak, 7. gece)
+
+2 Hi-Lo masası, itibar 40, ev avantajı %5, dekor yok. Taban 8 müşteri × 0,9 = 7 müşteri gelir. Müşteri başına ortalama bahis $150 × risk 1,5 = $225; toplam $1.575 bahis × %5 = $79 gelir. Gider: kira $100 + iki krupiye $80 = gece kârı −$101. Bu sonuç bilinçli olarak zararlıdır ve playtest'in ilk sorusunu doğurur: ilk mekanda oyuncu ilk gecelerde zarar mı etmeli, yoksa küçük ama güvenli bir kâr mı görmeli? Bu rakamları bir elektronik tabloda tutup playtest'ten sonra ayarlayın.
+
+## Karakterler ve attribute'lar
+
+Karakter sistemi üç katmandan oluşur: oyuncu karakteri (kalıcı gelişim), personel (işe alınan ve kaybedilebilen) ve müşteri arşetipleri (simülasyonu çeşitlendirir). Tüm değerler 1–5 aralığındadır; küçük aralık paper prototype'ta zarla, Unity'de ScriptableObject ile kolay yönetilir.
+
+### Oyuncu karakteri
+
+Herkes aynı koşullarda başlar; başlangıç geçmişi (origin) yoktur. Karakter sade başlar ve oyuncu büyüdükçe görünüşü de büyür.
+
+Kimlik: İsim ve lakap (olay metinlerinde kullanılır: "Sokakta herkes seni Joker diye bilir"). Oyuncu mekanına da isim verir, tabelanın rengini ve sembolünü seçer.
+
+Görünüm (3 katman): Saç, yüz ve kıyafet. Karakter varsayılan bir tişört ve pantolonla başlar.
+
+Kıyafet ve aksesuar mağazası: Takım elbise, deri ceket, şapka, gözlük, yüzük, saat gibi parçalar parayla alınır. Bazı parçalar yalnızca belirli unvanlardan sonra satışa çıkar.
+
+Prestij: Giyilen kıyafet ve aksesuarların değeri ile kazanılan unvanlar karakterin prestijini oluşturur. Prestij şunları etkiler:
+
+- VIP ve balina müşterilerin gelme ihtimali ve özel yüksek bahisli oyunlara davet,
+- rüşvet, pazarlık ve çete olaylarında açılan ek seçenekler,
+- işe alma aday kartlarının kalitesi.
+
+Böylece kıyafete harcanan para kozmetik olmaktan çıkar; ama mekana yatırım yapmakla rekabet eden gerçek bir karar olur.
+
+Attribute'lar (1–5): Karizma (memnuniyet, rüşvet ve pazarlık), Sokak Zekası (hileci ve polisi fark etme, masalardaki hilenin yakalanma riski), Soğukkanlılık (bahis limiti, gözdağı seçenekleri, baskın yönetimi). Oyuncu başta 2 puan dağıtır, her taşınmada ve bazı kilometre taşlarında 1 puan daha kazanır.
+
+Hile becerisi: Sokak oyunlarındaki zamanlama penceresini genişletir. Hile yapıldıkça ve ilgili kilometre taşıyla artar.
+
+Yetenek kartları (perk, ikinci öncelik): Her taşınmada 3 karttan biri seçilir. Örnekler: Pazarlıkçı (eşyalar %10 ucuz), Tamirci (arıza ihtimali %30 az), Polis dostu (rüşvetin etkisi +%25), Gözü kara (mini oyunlarda bahis limiti iki kat), Tatlı dil (sinirli müşteri olaylarında ek seçenek), Muhasebe kafası (gece raporunda gelecek gece tahmini).
+
+### Isı ve müşteri güveni
+
+Mekan hep yasadışı olduğu için "temiz mekan" diye bir şey yoktur; ama yasadışı bir mekan da "masaları dürüst, kazanana öderler" diye ün yapabilir. Bu yüzden iki ayrı değer vardır.
+
+| Değer | Kimin gözünde | Neyi ölçer | Ne artırır | Ne düşürür | Ekranda |
+| --- | --- | --- | --- | --- | --- |
+| Isı | Polis | Yasadışılığın görünürlüğü | Büyüme, neon tabela, kavga, yüksek kâr, hile | Rüşvet, gizli giriş, paravan işletme, sakin geceler, taşınma | Sayısal gösterge |
+| Müşteri güveni (0–100, başlangıç 50) | Kumarbazlar | Masaların adil olup olmadığı | Adil masalar, ödenen büyük kazançlar, bağımlı müşteriyi korumak | Hile, ödenmeyen jackpot, bağımlıyı sömürmek, şiddet | Düşük / orta / yüksek ikon |
+
+Güven yüksekse büyük bahisçiler ve balinalar gelir. Güven düşükse hileciler ve düşük bütçeli bağımlılar gelir, yeraltı teklifleri (kara para, çalıntı makine) artar. İkisi de oynanabilir yollardır; kariyer özeti oyuncunun nasıl bir patron olduğunu yazar. Olay tablolarında "Vicdan" olarak geçen etkiler müşteri güvenine yazılır.
+
+### Müşteri arşetipleri
+
+| Arşetip | Bütçe ($) | Risk iştahı | Ev avantajı toleransı | Özel davranış | Seviye |
+| --- | --- | --- | --- | --- | --- |
+| Mahalle esnafı | 50–150 | 1,0 | %8'e kadar | Sadıktır; memnunsa ertesi gece arkadaş getirir | 1+ |
+| Acemi / turist | 100–300 | 1,5 | %6'ya kadar | Çabuk kaybederse kötü söz yayar (itibar −1) | 1+ |
+| Kumarbaz | 100–400 | 2,0 | %12'ye kadar | Kaybetse de gelir; Hasan Amca bu tiptendir | 1+ |
+| Hileci | 200–400 | 1,0 | — | Yakalanmazsa masadan para çeker | 2+ |
+| Sivil polis | 100–200 | 0,5 | — | Hileli masada oynarsa Isı +15 | 2+ |
+| Balina | 2.000–6.000 | 1,5 | %5'e kadar | Memnunsa itibar +5; düello olayı tetikleyebilir | 3 |
+
+### Tekrar eden karakterler
+
+Olay örgüsü yok ama dünyayı canlı tutan, olaylarda tekrar tekrar karşılaşılan bir avuç karakter var. Her birinin bir portresi (2–3 yüz ifadesi) ve oyuncuyla bir ilişki değeri bulunur.
+
+| Karakter | Rolü | Hangi olaylarda görünür |
+| --- | --- | --- |
+| Kara Necmi | Yaşlı sokak kumarbazı, rehber | Öğretici (tutorial), sokak oyunları ve hile ipuçları |
+| Komiser Haydar | Rüşvetçi polis | Rüşvet, baskın söylentisi, baskın |
+| Tefeci Rıza | Borç kaynağı | Kredi teklifi, tahsilat, adamları kapıda |
+| Hasan Amca | Bağımlı müdavim | "Yine geldi" olayı, masa replikleri |
+| Rakip patronlar (3) | Şehir sıralamasındaki rakipler | Fiyat savaşı, söylenti, transfer, tek el düellosu |
+
+## Olay sistemi
+
+Olay sistemi iki katmandan oluşur. Ayırma ölçütü basittir: olayın doğru bir cevabı varsa anlık olaydır; gerçek bir ikilem varsa karar olayıdır.
+
+|  | Anlık olaylar | Karar olayları |
+| --- | --- | --- |
+| Ne zaman | Gece boyunca, mekan çalışırken rastgele | Gece arasında veya oyun durdurularak |
+| Ekranda | Eşyanın, müşterinin veya odanın üstünde ikon (anahtar, yumruk, su damlası) | Ekranın ortasında kart, sahne metni ve 2–3 seçenek |
+| Oyuncu ne yapar | İkona tıklar, tek aksiyon (tamir et, fedai gönder) | Seçeneklerden birini seçer |
+| Müdahale edilmezse | Sonuç kendiliğinden gerçekleşir (makine kapalı kalır, kavga büyür) | Oyun karar verilmeden devam etmez |
+| Neyi test eder | Dikkat, önceliklendirme, mekanın hazırlığı (teknisyen, fedai, jeneratör) | Değerler arası takas: para, itibar, ısı, vicdan |
+| Örnek | Slot makinesi bozuldu | Krupiye kasadan çekiyor |
+
+Rastgele ama koşula bağlı. Her iki katmanda da olaylar rastgele gerçekleşir ama olasılıkları oyuncunun kararlarına bağlıdır: dayanıklılığı düşük makine daha sık bozulur, sadakati düşük krupiye daha sık çalar, güvenliği zayıf mekanda kavga daha sık çıkar. Böylece rastgele olaylar bile oyuncunun kendi hazırlığının sonucu gibi hissedilir.
+
+Hazırlık otomatikleştirir. Teknisyen varsa arızaları kendisi tamir eder, fedai varsa kavgalara kendisi müdahale eder, jeneratör varsa kesinti hissedilmez. Mekan büyüdükçe oyuncu tıklamaktan çıkıp personel ve eşya kararları vermeye geçer; bu hem doğal bir ilerleme hissi verir hem de büyük mekanda ikon yağmurunu önler.
+
+Tırmanma. Bazı anlık olaylar ihmal edilirse karar olayına dönüşür. Örnek: kavga ikonuna 20 saniye içinde tıklanmazsa kavga büyür ve "Masada kavga" kartı açılır; artık polis çağırmak ya da hasarı ödemek gibi bedelli seçimler vardır.
+
+Gece gerçek zamanlı akar. Gecenin açık olduğu faz 60–90 saniye sürer (duraklat / 1x / 2x / 3x); anlık olaylar bu sırada ikonla çıkar. Ekonomi formülleri aynıdır, yalnızca gecenin dilimlerine bölünür. Paper prototype'ta bu, geceyi 4 "saat"e bölüp her saatte bankacının anlık olay zarı atmasıyla taklit edilir.
+
+Olay sıklığı: Her gece rastgele 0–2 karar olayı çıkar; anlık olayların sayısı mekanın büyüklüğüne ve hazırlığına bağlıdır. Aşağıdaki havuzun tamamı (yaklaşık 50 olay) ilk sürüme girer.
+
+### Anlık olaylar (mekan içinde, ikonla)
+
+| Olay | Ne zaman olur | Ekranda | Oyuncunun aksiyonu | Müdahale edilmezse |
+| --- | --- | --- | --- | --- |
+| Makine arızası | Dayanıklılık 30'un altındayken artan ihtimalle | Makinede kırmızı anahtar ikonu, makine durur | Tıkla, tamir et (fiyatın ~%20'si); teknisyen varsa otomatik | Makine gece boyu kapalı, cazibe düşer |
+| Rulet çarkı kaydı | Rulet dayanıklılığı düşükken | Masada sarı uyarı ikonu | Kalibre et | Birkaç gece sonra karar olayı açılır (aşağıda) |
+| Elektrik kesintisi | Düşük ihtimal, fırtınalı gecelerde yüksek | Ekran kararır, makineler durur | Jeneratör varsa otomatik; yoksa "mum yak" veya "erken kapat" | Makineler gelir üretmez, konfor düşer |
+| Tesisat patlaması | Düşük ihtimal, ucuz binada yüksek | Odada su damlası ikonu | Acil tamirci çağır | Oda gecenin geri kalanında kapalı |
+| Kirlilik | Müşteri yoğunluğu yüksek, temizlikçi yoksa | Yerde çöp ikonu | Temizlikçiyi yönlendir | Konfor düşer |
+| Kapıda kuyruk | Kapasite dolu | Kapıda kalabalık balonu | Bara yönlendir veya boş masa aç | Müşteri gider, itibar düşer |
+| Sarhoş müşteri | Bar varsa, içki satışı yüksekse | Müşteride şişe ikonu | Garson veya fedai gönder | Bir süre sonra kavga başlar |
+| Kavga başlıyor | Sarhoş, çok kaybeden kumarbaz, yakalanan hileci | Yumruk ikonu | Fedai gönder; fedai yoksa kendin ayır | Büyür, "Masada kavga" karar olayı açılır |
+| Hileci şüphesi | Kamera veya güvenlik varsa işaretlenir | Müşteride göz ikonu | Yakala | Masadan para çeker; yakalanırsa "Hileci yakalandı" karar olayı |
+| Sivil polis fark edildi | Kapı görevlisi veya Sokak Zekası ≥ 3 ise | Müşteride rozet ikonu | Hileli masaları tek tıkla "dürüst" moda al | Hileli masada oynarsa Isı +15 |
+| VIP geldi | İtibar yüksekse | Kapıda yıldız ikonu | Karşıla ve VIP odaya yönlendir | Sıradan müşteri gibi oynar, bonus kaçar |
+| Jackpot | Slot rastgele sayı üreteci | Makinede ışık ve ses | Otomatik ödenir | — (kasada para yetmezse karar olayı açılır) |
+| Soygun girişimi | Güvenlik düşük ve kasada çok nakit varken | Alarm, kasa odasında ikon | Güvenlik varsa otomatik engellenir; yoksa "polisi ara" (Isı +) | Nakdin %30'u gider |
+
+### Karar olayları (kartla)
+
+Kart açıldığında oyun durur. Bir kısmı gece arasında (sabah raporundan önce), bir kısmı anlık bir olay tırmandığında gece ortasında açılır.
+
+#### Personel olayları
+
+| Olay | Seviye | Seçenekler |
+| --- | --- | --- |
+| Krupiye kasadan çekiyor | 1+ | Kov · maaşını artır, sadakat +2 · görmezden gel · kamera varsa delille polise ver |
+| Krupiye müşteriyle ortaklık kurmuş (masada hile) | 2+ | Kov ve müşteriyi yasakla · ikisini de "kendi adamın" yap (Vicdan −) |
+| Personel zam istiyor | 1+ | Kabul et · reddet (sadakat −2) · prim ver (tek seferlik) |
+| Fedai müşteriyi fazla hırpaladı | 2+ | Özür ve tazminat · arkasında dur (itibar −, korku +) · kov |
+| Teknisyen yedek parça için avans istiyor | 2+ | Ver: bu hafta arızalar yarıya iner · reddet |
+| Rakip mekan en iyi krupiyeni transfer etmek istiyor | 2+ | Karşı teklif · bırak gitsin · tehdit et (Vicdan −, Isı +) |
+
+#### Müşteri olayları
+
+| Olay | Seviye | Seçenekler |
+| --- | --- | --- |
+| Masada kavga (anlık olaydan tırmandı) | 1+ | Polisi ara (Isı +) · hasarı öde, tarafları barıştır · iki tarafı da yasakla (itibar −) |
+| Hileci yakalandı | 1+ | Parayı al, kapı dışarı · polise teslim · kendi adamın yap |
+| Jackpot büyük, kasada para yetmiyor | 1+ | Borçlan ve öde (cazibe +) · "makine bozuktu" de (itibar −−, Vicdan −) · taksitle öde |
+| Hasan Amca yine geldi (bağımlı müdavim) | 1+ | Oynat (+$, güven −) · geri çevir · ona iş ver |
+| Ünlü biri mekana geldi | 2+ | VIP ağırla (gider, cazibe ++) · fotoğrafını gazeteye sızdır (cazibe +, Isı +) · normal davran |
+| Müşteri borç senedi ile oynamak istiyor | 2+ | Kabul (ileride tahsilat olayı) · reddet |
+| Turist kafilesi | 2+ | Grup indirimi · ev avantajını yükselt (kısa vadeli kazanç, itibar −) |
+
+#### Mekan karar olayları
+
+| Olay | Seviye | Seçenekler |
+| --- | --- | --- |
+| Rulet çarkı kaymış, bir sayı fazla geliyor (kalibre edilmeyen çarktan) | 2+ | Kalibre ettir · gizlice bırak (avantaj +, yakalanma riski, Vicdan −) |
+| Komşular gürültüden şikayetçi | 1+ | Ses yalıtımı al · komşulara hediye · görmezden gel (Isı +) |
+| Ucuz mobilya satıcısı | 1+ | Ucuz kalitede eşyalar %50 indirimle · reddet |
+| Bina sahibi kirayı artırmak istiyor | 2+ | Kabul · pazarlık (Karizma) · binayı satın almayı teklif et |
+
+#### Polis ve yasa olayları
+
+| Olay | Seviye | Seçenekler |
+| --- | --- | --- |
+| Rüşvetçi komiser | 1+ | Aylık anlaşma · tek seferlik · reddet (Isı +, Vicdan +) |
+| Baskın söylentisi | 2+ | Bu gece hilesiz çalış · komisere öde · riske at |
+| Baskın! | Isı 100 | Rüşvet (nakdin yarısı) · gizli girişten müşterileri kaçır (gizli giriş gerekir) · avukat tut (pahalı, kesin) |
+| Vergi müfettişi (paravan işletmeye) | 2+ | Defterleri düzelt (muhasebeci gerekir) · rüşvet · ceza öde |
+| Sivil polis işe girmek istiyor | 2+ | İşe al (fark edersen muhbir olarak kullan) · reddet |
+
+#### Yeraltı ve çete olayları
+
+| Olay | Seviye | Seçenekler |
+| --- | --- | --- |
+| Harç isteyen çete | 1+ | Öde · pazarlık (Karizma) · diren (fedai gerekir) |
+| Kara para aklama teklifi | 2+ | Kabul: büyük gelir, Isı ++, Vicdan − · reddet |
+| Çalıntı slot makineleri ucuza | 2+ | Al (yarı fiyat, polis olayı riski) · reddet |
+| Tefecinin adamları kapıda (borç gecikmişse) | Borçlu | Öde · süre iste (faiz +) · fedaiyle karşıla (kavga) |
+
+#### Rakip ve pazar olayları
+
+| Olay | Seviye | Seçenekler |
+| --- | --- | --- |
+| Rakip mekan fiyat indirdi | 2+ | Sen de indir · reklam · sabotaj |
+| Rakip sahte "hileli mekan" söylentisi yayıyor | 2+ | Gazeteye dürüst masa ilanı · karşı söylenti · görmezden gel |
+| Mahallede futbol derbisi var | 1+ | Bu gece müşteri azalır (herkes maçı izliyor) · dev ekran kirala, müşteri normale döner |
+| Yeni açılan otel turist getiriyor | 3 | Otelle anlaşma (komisyon) · ücretsiz servis aracı |
+
+#### Fırsat ve şans olayları
+
+| Olay | Seviye | Seçenekler |
+| --- | --- | --- |
+| Gazeteci soru soruyor | 2+ | Röportaj (cazibe +, Isı +) · sustur · kapı döşür |
+| Mezat: eski kumarhanenin eşyaları satılıyor | 2+ | Lüks eşyalara teklif ver (açık artırma mini olayı) · geç |
+| Kara Necmi'nin dersi | Sokak | Öde, attribute +1 · reddet |
+| Bayram / yılbaşı gecesi | Her seviye | Müşteri iki katı; personel ek ücret ister |
+
+### Özel yüksek bahisli oyunlar
+
+Büyük paraların döndüğü, oyuncunun bizzat katıldığı davetli oyunlar. Bir giriş bedeli (buy-in) vardır, oynanabilir mini oyunlardan biriyle oynanır ve ödülü para dışında bir şey de olabilir: nadir eşya, mekan payı, rakipten müşteri ya da unvan.
+
+| Oyun | Açılış | Giriş | Oyun | Olası ödül veya kayıp |
+| --- | --- | --- | --- | --- |
+| Liman deposunda gece oyunu | Sokak | $200 | Hi-Lo (hile yapılabilir) | İlk mekanın taşınma bedelinde büyük indirim |
+| Mahalle tavla turnuvası | 1+ | $100 | Simüle (zar + Sokak Zekası) | İtibar ve esnaf müşteri akışı |
+| Yatın güvertesinde gizli poker | 2+ | $3.000 | Video poker kurallarıyla tek el serisi | Yatırımcının düz kredisi veya nadir aksesuar |
+| Balina düellosu | 2–3 | $2.000 | Rulet veya blackjack | Balinanın sürekli müşteriliği |
+| Paşa Konağı'nda rulet gecesi | 3 | $5.000 | Rulet | Lüks "Saray" dekor seti |
+| Rakip patronla tek el | 3 | Mekanın %25'i | Oyunculara göre | Rakibin mekanı (şehir sıralamasında büyük sıçrama) veya kendi mekanının bir kısmı |
+
+Olay kartı kalıbı: başlık, iki satırlık sahne metni, tetiklenme koşulu, seçenekler ve her seçeneğin kaynağa etkisi. Bu kalıp Unity'de bir ScriptableObject'e birebir dönüşür; tasarımcı kod yazmadan yeni olay ekleyebilir.
+
+## Dünya, anlatım ve sorumluluk
+
+Oyunda olay örgülü bir hikaye yoktur; Game Dev Tycoon'da olduğu gibi hikaye oyuncunun kendi büyüme serüvenidir. Dünya ise dört anlatım katmanıyla canlı tutulur. Hepsi olay sisteminin üstüne kurulur; ayrı bir hikaye sistemi yazılmaz.
+
+| Katman | Ne zaman | Ekranda nasıl | Örnek |
+| --- | --- | --- | --- |
+| Müşteri replikleri | Sürekli, gece boyunca | Müşterinin üstünde 2–3 saniyelik konuşma balonu; tıklama gerekmez | Hasan Amca: "Bu sefer kesin dönecek…" |
+| Karar olayları | Kart açıldığında | Sahne kararır; karakter portresi, kısa diyalog ve seçenekler | Komiser Haydar rüşvet teklifiyle gelir |
+| Gece arası haberleri | Kilometre taşı veya büyük olaydan sonra | Tam ekran gazete manşeti veya telefon görüşmesi, tek görsel + bir paragraf | "Liman'da yeni kulüp gözlerden kaçmıyor" |
+| Büyük anlar | Nadir, oyunun en önemli olaylarında | Kısa ara sahne: kamera izometrik sahnede yakınlaşır, siyah bantlar, 2–4 replik; veya 3–4 kareli çizgi roman sayfası | Polis baskını, açılış gecesi, ilk balina, haciz, "Liman'ın Kralı" kutlaması |
+
+Büyük an listesi (öneri, en fazla 5–6 tane): Arka Oda'nın açılış gecesi, Kulüp açılışı, Kumarhane açılışı, ilk polis baskını, haciz, şehir sıralamasında 1 numara. Kamera yakınlaşmalı ara sahneler yeni çizim gerektirmez; sahnedeki karakterler ve portreler yeterlidir. Çizgi roman sayfaları ise ek sanat işidir ve zaman daralırsa ilk kesilecek şeydir.
+
+### Ortam ve dönem
+
+Oyun kurgusal bir liman şehrinde, 1980'lerin sonunda geçer: neon tabelalar, kasetler, jetonlu telefonlar, tüplü ekranlı arcade makineleri. Şehir gerçek bir yere ya da kuruma işaret etmez; para birimi $'dır. Günümüze ait kumar türleri (crash, mines, video poker) döneme uygun makine görünümleriyle oyuna girer.
+
+### Tasarımcı sorumluluğu (kültürel katman, Ch. 6)
+
+Kumar teması raporda açıkça ele alınmalıdır; bu hem dersin öğrenme çıktısı 3'e hizmet eder hem de projenizi savunulabilir kılar.
+
+- Oyunda gerçek para, satın alım, loot box veya slot makinesi ödül döngüsü yoktur.
+- Oyuncu çoğu zaman "ev" tarafındadır; oyun kazanma stratejisi değil, evin neden kazandığını öğretir.
+- Bağımlılık mizah konusu yapılmaz; Hasan Amca karakteri saygıyla yazılır.
+- Açılış ekranında kısa bir not: "Bu oyun kurgudur ve gerçek kumarı teşvik etmez."
+
+## Görsel stil, motor ve teknik temel
+
+Motor: Unity, C#; oyun sıfırdan yazılır. Ders kitabındaki Part III tutorial'ları temel alınmaz; hocanın sözlü açıklaması bu yönde. Ekip tüm proje boyunca tek bir Unity LTS sürümünü sabitler ve yükseltmez.
+
+### Görsel stil
+
+Teknik: 2D izometrik sprite'lar, ortografik kamera. Gerçek 3D yoktur.
+
+Sanat yönü: Chibi karakterler (büyük yuvarlak kafa, küçük gövde, nokta gözler), düz renkler ve tek gölge tonu, sade ve okunaklı eşyalar. Oyun içi karakterler ekranın yaklaşık 1/20'si boyundadır; detay yerine okunabilirlik önceliklidir. Detaylı illüstrasyonlar yalnızca açılış ve yükleme ekranlarında kullanılır.
+
+Sanat kaynağı: İnternetteki hazır asset'ler araştırılır ve yapay zekayla stile uygun hale getirilir; gerektiği yerde ekibin yapay zekayla ürettiği modeller kullanılır. Oyun içi referans görseller hazırdır. Kullanılan her hazır asset'in lisansı ve yapay zeka kullanımı final raporunda belirtilir.
+
+Odalar: Her oda düz bir arka plan üstünde kesit (cutaway) olarak çizilir; duvarlar ve zemin düz renk, eşyalar ayrı sprite'lardır ve ızgaraya yerleşir. Derinlik hissi sıralama katmanları (sorting layers) ve hafif gölgelerle verilir.
+
+Renk dili: Sokak soğuk mavi ve gri; 1. basamak (kahvehane arkası) sarı ampul ışığı; 2. basamak (depo kulüp) mor neon; 3. basamak (otel bodrumu) altın ve kırmızı. Isı yükseldikçe ekran kenarlarına kırmızı-mavi polis ışığı yansır; bu, Ch. 12'deki dolaylı yönlendirmenin (görsel tasarım) bir örneğidir.
+
+### Kod mimarisi (taslak)
+
+Sahneler: MainMenu, Street (sokak oyunları), CityMap (şehir haritası), Venue (yönetim), CareerSummary.
+
+GameState: Gece, mekan basamağı, mahalle, kaynaklar, attribute'lar, prestij, müşteri güveni, borçlar, bayraklar. Tek bir yerde tutulur, sahneler arasında taşınır.
+
+Veri (ScriptableObject): GameType, Item (kalite seviyeleriyle), Room, Renovation, CustomerArchetype, StaffCandidate, EventCard, Milestone, Outfit, Venue (basamak ve mahalle bilgisiyle). Tasarımcı sayıları Inspector'dan değiştirir.
+
+NightSimulator: MonoBehaviour olmayan saf bir C# sınıfı. Ekonomi formüllerini gecenin dilimlerinde çalıştırır; aynı formüller elektronik tabloda da tutulur ve sonuçlar uyuşmalıdır.
+
+Mini oyunlar: Ortak bir IMiniGame arayüzü (bahis al, oyna, sonucu döndür) ve her oyun için ayrı bir sahne parçası (prefab). Sokak hilesi için ortak bir zamanlama/refleks bileşeni.
+
+Yöneticiler: BuildManager (ızgara, tadilat), StaffManager (moral, yorgunluk, izin), EventManager (anlık ve karar olayları), MilestoneManager, WardrobeManager (kıyafet ve prestij), RelocationManager (taşınma), UIManager.
+
+Git: Unity için hazır .gitignore, büyük sanat dosyaları için Git LFS, sahne çakışmalarını önlemek için "bir sahne = bir sahip" kuralı.
+
+## Kapsam ve takvim
+
+Kararlarla birlikte kapsam genişledi; bu yüzden kapsam "ne var, ne yok" yerine üretim sırası olarak tutulur. Dalga 1 tek başına oynanabilir, başı ve sonu olan bir oyundur; sonraki dalgalar onun üstüne eklenir. Zaman yetmezse kesilecek olan son dalgadır, çekirdek değil.
+
+| Dalga | İçerik |
+| --- | --- |
+| 1. Çekirdek | Gerçek zamanlı gece döngüsü · 1. basamak mekan, oda + ızgara, temizlik ve tadilat · Hi-Lo (sokak ve masa) · rulet, slot, blackjack · ekonomi, ısı, baskın, haciz · banka, tefeci, eşya satışı · krupiye, güvenlik, garson, teknisyen · anlık olaylar · kilometre taşları ve kariyer özeti · karakter yaratma (3 katman) |
+| 2. Genişleme | Şehir haritası ve taşınma, 2. ve 3. basamak · kalan 3 sokak oyunu ve hile mini oyunları, yakalanma ve dayak sahnesi · street craps, çarkıfelek, crash, mines, video poker · kalan 6 personel rolü, moral ve yorgunluk · karar olayları · kıyafet mağazası ve prestij · 4 tema · 3 rakip ve sıralama |
+| 3. Cila | Konuşma balonları, gazete manşetleri, büyük an ara sahneleri · 6 özel yüksek bahisli oyun · yetenek kartları (perk) · ses efektleri · kayıt/yükleme · olay havuzunun tamamı (~50) |
+| Yok | Gerçek 3D · karakteri yürütme veya yol bulma · ruhsat ve yasallaşma · çok oyunculu · seslendirme · gerçek para veya satın alım · mobil sürüm |
+
+Uyarı: Bu kapsam, final teslimine kalan 4 haftaya ve sınav dönemine göre iddialıdır. Her dalganın sonunda oynanabilir bir build alınmalı; böylece zaman biterse elde her zaman teslim edilebilir bir oyun olur.
+
+### Sprint planı (14 Aralık → 10 Ocak)
+
+1. Sprint 1, 14–20 Aralık: Gece döngüsü ve durum makinesi, ızgara yerleştirme, 1. basamak mekan ve tadilat, Hi-Lo, ekonomi ve NightSimulator.
+2. Sprint 2, 21–27 Aralık: Rulet, slot, blackjack; personel ve anlık olaylar; borç sistemi; kilometre taşları ve kariyer özeti. Sonunda Dalga 1 tamam.
+3. Sprint 3, 28 Aralık–3 Ocak: Şehir haritası ve taşınma, sokak oyunları ve hile, kalan mini oyunlar, karar olayları, kıyafet ve prestij. 30 Aralık sınıf içi demo için kararlı build.
+4. Sprint 4, 4–10 Ocak: Dalga 3'ten yetişenler, demo ve akran yorumlarına göre revizyonlar, İngilizce final raporu; 10 Ocak 23:59 teslim.
+
+Her sprint sonunda bir build alın ve en az bir kişiye oynatın. Bu, final raporunda istenen geliştirme günlüğü ve playtest'e dayalı revizyon kanıtlarını kendiliğinden üretir.
+
+## Paper prototype kiti
+
+M2 için iki ayrı paper prototype hazırlayın, çünkü farklı sorulara cevap verirler. Kitabın Ch. 9'daki ayırımı budur: paper prototype kuralları, ekonomiyi ve arayüz anlaşılabilirliğini test etmek için idealdir; zamanlama, refleks ve fizik için uygun değildir. Bizim oyunumuz zaten sıra tabanlı olduğu için kağıda çok iyi taşınır.
+
+Prototip A, sistem prototipi: Masa oyunu olarak oynanan kısaltılmış oyun. Ekonominin temposunu, olay kararlarının ilginçliğini ve Hi-Lo'nun gerilimini test eder.
+
+Prototip B, arayüz prototipi: Üç ekranın kağıt eskizi. Oyuncunun ekranda neyi anlayıp neyi anlamadığını test eder.
+
+### Prototip A: malzeme listesi
+
+| Bileşen | Adet | Nasıl yapılır |
+| --- | --- | --- |
+| Standart iskambil destesi | 2 | Hi-Lo, üç kâğıt, yüksek kart ve masa oyunları için |
+| 6'lık zar | 4 | Street craps, yakalanma ve anlık olay zarları |
+| Telefon kronometresi | 1 | Sokak hilesinin zamanlama testi (kural kâğıdına bakın) |
+| Şehir haritası (A4) | 1 | 3 mahalle; her mahallede 1–2 mekan kartı ve bir rakip mekan |
+| Mekan tahtası (A3 kareli kâğıt) | 2 | 1. basamak için 3 oda, 2. basamak için 6 oda çizili; kenarlarda Gece (1–12), İtibar, Isı ve Güven (0–100, 5'er adım) izleri |
+| Çöp yığını jetonları | 8 | 1. basamak tahtasının bazı karelerini kapatır; temizlenince kaldırılır |
+| Eşya kartları | ~25 | Izgaraya sığacak boyutta kesilmiş; üstünde fiyat, gider, etki ve kalite seviyesi |
+| Tadilat kartları | 6 | Duvar, zemin, elektrik, su, boya-tabela, temizlik |
+| Müşteri kartları | 24 | Arşetip, gecelik bahis ($), tolerans (%) |
+| Personel aday kartları | 12 | Rol, yetenek, sadakat, maaş; gizli özellik arkada; moral ve yorgunluk için ataçla işaretlenen 3 kademe |
+| Anlık olay tablosu | 1 | 2d6 sonuç tablosu (kural kâğıdında) |
+| Karar olayı kartları | 15 | Olay havuzundan seçilmiş, 1. ve 2. basamak olayları |
+| Kilometre taşı kartları | 14 | Ön yüzde hedef, arkada ödül |
+| Oyun parası | 1 set | Monopoly parası veya kesilmiş kâğıt ($10, $50, $100, $500) |
+| Oyuncu kartı | 1 | 3 attribute, hile becerisi, prestij |
+| Bankacı tablosu | 1 laptop | Gece sonu hesabı, borç taksitleri, gizli zar sonuçları |
+
+### Kısaltılmış paper sürüm parametreleri
+
+Tam oyun 60 gece sürer; bir playtest oturumu ise 30–40 dakikayı geçmemeli. Paper sürüm bu yüzden 12 gecedir ve yalnızca 1. ve 2. basamak oynanır: ilk mekan $800, 2. basamağa taşınma $2.500. Oranlar tam oyunla aynı tutulur, böylece sonuçlar dijital sürüme çevrilebilir.
+
+### Roller
+
+- Oyuncu (testçi): Deniz'i oynar, tüm kararları verir.
+- Bankacı / "insan bilgisayar" (ekipten 1 kişi): Kart çeker, krupiyeyi oynar, gece sonu hesabını yapar, Vicdan'ı gizlice tutar. Konuşmaz, yalnızca kuralları uygular. Dijital oyunun yapacağı her şeyi o yapar.
+- Gözlemci (ekipten 1–2 kişi): Hiç müdahale etmez; gözlem formunu doldurur ve süre tutar.
+
+### Prototip B: arayüz eskizleri
+
+A4'e dört ekran çizin, düğmeler ve paneller için yapışkan not kullanın. Testçi parmağıyla "tıklar", ekipten biri ilgili kağıdı değiştirir.
+
+1. Sokak hile ekranı: açık kart, yüksek ve alçak düğmeleri, çarpanlar, "Hile yap" düğmesi ve zamanlama çubuğu, yakalanma riski göstergesi.
+2. Şehir haritası: üç mahalle, satılık mekanlar ve fiyatları, rakip mekanlar, "Taşın" düğmesi.
+3. Mekan paneli: oda görünümü ve ızgara, üstte kaynak çubuğu, sağda eşya kataloğu, altta tadilat ve personel düğmeleri, sağ altta hız düğmeleri.
+4. Gece raporu: gelir-gider dökümü, kaynak değişimleri, borç taksiti hatırlatması, personel moral ve yorgunluk uyarıları.
+
+Test görevi örneği: "Bu geceki ısıyı düşürmek için ne yaparsın?" Testçinin ilk nereye baktığını ve kaç denemede bulduğunu not edin.
+
+Fotoğraf ve video: Her iki prototipi de fotoğraflayın; bir oturumu (katılımcının izniyle) kaydedin. M2 teslimindeki "paper prototype" maddesi için fotoğraflar, final raporundaki "how the prototype evolved" bölümü için ise video çok değerlidir.
+
+## Kural kâğıdı (paper sürüm, v0.2)
+
+Bu bölüm teslim edilecek kural kâğıdının kendisidir (v0.2, ekip kararlarına göre). Her playtest'ten sonra sürüm numarasını artırın ve değişiklikleri not edin.
+
+Amaç: 12 gecenin sonunda mümkün olan en yüksek kariyer puanına ulaş: nakit + eşyaların değeri − borçlar. 2. basamağa taşınmak bonus 1.000 puan verir. Haciz veya atlatılamayan bir baskın oyunu bitirir.
+
+### Kurulum
+
+1. Oyuncu $100, İtibar 20, Isı 0, Güven 50 ile başlar.
+2. Karizma, Sokak Zekası ve Soğukkanlılık 1'den başlar; oyuncu 2 puanı istediği gibi dağıtır. Hile becerisi 1'dir.
+3. Bankacı müşteri, karar olayı ve personel destelerini ayrı ayrı karıştırır.
+4. Kara Necmi'nin tanıtım kartı okunur ve ilk 3 kilometre taşı açılır.
+
+### Sokak gecesi
+
+1. En fazla 4 el oyna; her elde dört sokak oyunundan birini seç (Hi-Lo, street craps, üç kâğıt, yüksek kart). Bahis $10 ile $50 × Soğukkanlılık arasındadır.
+2. Hile (isteğe bağlı): Elden önce "hile" de. Telefon kronometresini çalıştır ve tam 2,00 saniyede durdurmaya çalış. Hedefe ±0,20 sn (+ hile becerisi başına 0,05 sn) yakınlıktaysan hile başarılıdır ve el kazanılır.
+3. Yakalanma: Hile yapılan her elden sonra 2d6 at. Sonuç eşik değerine eşit veya yüksekse yakalandın. Eşikler: Hi-Lo 10, street craps 11, üç kâğıt 8, yüksek kart 11. Kronometre testi başarısızsa eşik 3 düşer.
+4. Yakalanırsan: Bankacı dayak sahnesini bir cümleyle anlatır. O gece sokakta kazandığın paranın tamamını ve ana paranın %5'ini kaybedersin; o oyun ertesi gece kapalıdır.
+5. Bir sokak olayı kartı çek ve bir seçenek seç.
+6. Nakdin $500'e ulaşınca şehir haritası açılır. $800 ile Liman'daki 1. basamak mekanı alabilirsin; ertesi gece mekan gecesi kuralları geçerlidir.
+
+### Mekan gecesi
+
+1. Plan: Çöp yığını temizle ($30) veya tadilat yap. Eşya kartlarını kareli tahtaya yerleştir. Her masanın kuralını ve her makinenin RTP'sini seç. İstersen eşya kartını "Hile" yüzüne çevir (+%10). Personel almak için 3 aday kartı çek, birini seç. Yorgun personele izin ver. Krupiyesi olmayan masa açılmaz.
+2. Gece (4 saat): Müşteri sayısı = taban (1. basamak 4, 2. basamak 8) + İtibar / 20. Bankacı kartları 4 saate dağıtır; oyuncu her müşteriyi bir oyuna oturtur. Her saatin sonunda 2d6 anlık olay zarı atılır: 2–3 arıza, 4 sarhoş, 5 kavga, 11 VIP, 12 soygun girişimi; diğer sonuçlarda olay yok. Oyuncu olayı personelle veya parayla çözer; çözmezse sonuç gerçekleşir.
+3. Gelir: Her müşteri için gelir = kartındaki gecelik bahis × oyunun ev avantajı. Krupiye kaybını düş: (5 − Yetenek) × %2.
+4. Memnuniyet ve güven: Ev avantajı müşterinin toleransına eşit veya altındaysa müşteri memnun, üstündeyse küs sayılır. İtibar += (memnun − küs) × 2. Hileli her eşya için 2d6 at: düşük riskte 12, orta riskte 11–12, yüksek riskte 10–12 gelirse yakalandın: Güven −20 ve kavga olayı.
+5. Giderler: Kira (1. basamak $100, 2. basamak $250) ve maaşlar ödenir. Nakit yetmezse maaşlar ödenmez ve her çalışanın morali bir kademe düşer.
+6. Isı: "Isı kuralları" tablosu uygulanır. 100'e ulaşırsa baskın: nakdin yarısıyla rüşvet ver ya da gizli giriş varsa müşterileri kaçır; ikisi de mümkün değilse oyun biter.
+7. Karar olayı: 1d6 at: 1–2 olay yok, 3–5 bir kart, 6 iki kart.
+8. Gece sonu: Varsa borç taksitini öde (üç kez üst üste ödenmezse haciz). Çalışan her personelin yorgunluğu bir kademe artar; üçüncü kademede izin zorunludur. $2.500'ün varsa Çarşı'daki 2. basamak mekana taşınabilirsin (+1 attribute puanı). Tamamlanan kilometre taşı kartlarını çevir ve ödüllerini al.
+
+Oyun sonu: 12. gecenin sonunda bankacı kariyer özetini okur: kariyer puanı, unvan, müşteri güveni.
+
+Paper sürüm müşteri kartları (gecelik toplam bahis / tolerans): Esnaf $300 / %10 · Acemi $600 / %5 · Kumarbaz $900 / %15 · Hileci $600 / %10 · Sivil polis $300 / %10. Paper sürümde bahisler tam oyundan yüksektir, çünkü 60 gecelik ilerlemenin bir kısmı 12 geceye sığdırılmaktadır.
+
+## Playtest planı ve şablonlar
+
+En az iki tur playtest yapın: ilk turdan sonra kural kâğıdını güncelleyip ikinci turda değişikliğin işe yarayıp yaramadığını görün. Bir döngüyü kapatmak, syllabus'taki "evidence-based design decisions" ifadesinin ta kendisidir.
+
+### Testçi seçimi
+
+Kitabın Ch. 10'daki testçi çemberlerini kullanın: ilk tur için ekip dışından ama tanıdık kişiler (başka gruptan sınıf arkadaşları), ikinci tur için oyunu hiç duymamış biri. Ekip üyeleri testçi sayılmaz; kuralları zaten bilirler. Hedef: 4–6 testçi, her biri 30–40 dakika.
+
+### Oturum protokolü
+
+1. Hazırlık (2 dk): "Test edilen sensin değil, oyun" de. Sesli düşünmesini iste. Kural kâğıdını ver, açıklama yapma.
+2. Ön anket (1 dk): Yaş aralığı, haftalık oyun süresi, oynadığı yönetim/kart oyunları.
+3. Oyun (25–30 dk): Gözlemci müdahale etmez. Testçi takılırsa "Sence ne olmalı?" diye sorulur, cevap verilmez. Bankacı kuralları kendinden yorumlamaz; kural kâğıdında olmayan bir durum çıkarsa not edilir.
+4. Son görüşme (5–8 dk): Aşağıdaki sorular. Önce açık uçlu, sonra ölçekli sorular sorulur.
+5. Ekip içi (5 dk): Gözlemler hemen tabloya işlenir; savunmaya geçmeden yalnızca ne görüldüğü yazılır.
+
+### Test soruları (tasarım hedeflerine bağlı)
+
+| # | Soru | Bağlı hedef | Nasıl ölçülür |
+| --- | --- | --- | --- |
+| T1 | Ekonominin temposu doğru mu? Arka Oda kaçıncı gece alınıyor, Kulüp'e geçiliyor mu? | P3 Flow | Bankacı kaydı: satın alma gecesi, gece sonu nakit |
+| T2 | Olay kararları ilginç mi, yoksa "doğru cevabı" belli mi? | P1 | Karar süresi; seçenek dağılımı; "Bu karar zor muydu?" (1–5) |
+| T3 | Hi-Lo'da cash-out gerilimi hissediliyor mu? | P1, P2 | El başına devam/cash-out oranı; yüz ifadesi ve yorumlar |
+| T4 | Oyuncu ev avantajını ve ısıyı anlıyor mu? | P2, P5 | Son görüşmede kendi cümlesiyle açıklama |
+| T5 | Hile anahtarı kullanılıyor mu, ne zaman? | P1, Vicdan sistemi | Hileli masa sayısı / gece |
+| T6 | Kilometre taşları bir sonraki hedefi net gösteriyor mu? | P6 | Testçi bir sonraki hedefini kendiliğinden söyledi mi |
+| T7 | Arayüz eskizlerinde kaynak çubukları ve rapor anlaşılır mı? | Prototip B | Görev süresi ve deneme sayısı |
+| T8 | Sokak hilesi heyecanlı mı, yakalanma bedeli adil mi? | P1, P5 | Hile denenen el oranı; yakalandıktan sonra yeniden deneme; "Ceza adil miydi?" (1–5) |
+| T9 | Taşınma kararı anlamlı mı, temizlik ve tadilat sıkıcı mı? | P3, P4 | Taşınma gecesi; taşınmadan önce kaç gece düşündü; tadilat sırasında sıkılma işareti |
+
+### Son görüşme soruları
+
+- Oyunu bir arkadaşına tek cümleyle nasıl anlatırsın?
+- En zor karar hangisiydi, neden?
+- Ne zaman sıkıldın veya kafan karıştı?
+- Mekan neden uzun vadede kazanıyor?
+- Bir şeyi değiştirebilseydin ne olurdu?
+- 1–5: Eğlence, kararların anlamlılığı, kuralların anlaşılırlığı, tekrar oynama isteği.
+
+### Gözlem kaydı şablonu
+
+| Zaman | Gece | Ne oldu (davranış) | Testçi ne dedi (alıntı) | Yorumumuz |
+| --- | --- | --- | --- | --- |
+| 06:40 | 3 | Örnek: Hi-Lo'da 7'de iki kez "alçak" dedi, çarpanlara bakmadı | "Bu sayılar ne demek?" | Çarpan gösterimi anlaşılmıyor |
+
+### Bulgu ve revizyon tablosu (önceliklendirme)
+
+Öncelik = Etki (1–3) × Sıkılık (kaç testçide görüldü, 1–3). 6–9 = P1 (hemen düzelt), 3–4 = P2 (bir sonraki sürüm), 1–2 = P3 (not al).
+
+| Bulgu | Kanıt | Etki | Sıklık | Öncelik | Planlanan değişiklik | Test edildi mi? |
+| --- | --- | --- | --- | --- | --- | --- |
+| Örnek: Arka Oda'nın ilk gecelerinde zarar ediliyor | 4 testçinin 3'ü 6. gecede eksiye düştü | 3 | 3 | P1 (9) | 1. basamak kirası $100 → $60 | v0.2'de |
+
+Tablodaki örnek satırlar yalnızca biçim göstermek içindir; teslimde gerçek oturumlarınızın verisini yazın.
+
+## Sektörde dokümanlar ve teslim paketi
+
+Sektörde tek bir dev GDD yerine, projenin aşamasına göre büyüyen kısa belgeler kullanılır. M2, "konsept" aşamasına denk gelir; bu yüzden 40 sayfalık bir GDD yazmayın, 4–6 sayfalık net bir konsept belgesi ve tek sayfalık bir özet poster daha profesyonel görünür.
+
+| Belge | Ne zaman | Uzunluk | İçerik |
+| --- | --- | --- | --- |
+| High concept / pitch | Fikir aşaması | 1 paragraf + 1 görsel | Tek cümle, tür, referanslar, ayırt edici özellik |
+| One-page design | Konsept ve prototip | 1 sayfa, diyagram ağırlıklı | Çekirdek döngü, kaynaklar, ekran düzeni; ekip duvara asar |
+| Game concept document | Konsept onayı (M2) | 4–6 sayfa | Hedef oyuncu, deneyim, sütunlar, döngü, kurallar, kapsam, riskler |
+| GDD (canlı belge) | Üretim (M3 ve sonrası) | Bölüm bölüm büyür | Sistem detayları, sayılar, içerik listeleri; bu doküman onun çekirdeğidir |
+| Teknik tasarım belgesi | Üretim | 2–4 sayfa | Mimari, veri yapıları, araçlar, git akışı |
+| Denge tablosu | Prototipten itibaren | Elektronik tablo | Formüller, olasılıklar, simülasyon (Ch. 11) |
+
+### M2 teslim paketi
+
+Teslim belgeleri İngilizce hazırlanır (K5).
+
+- [ ] 2.1 Game Concept & Design Goals Brief (PDF, 4–6 sayfa): High concept, hedef oyuncu, amaçlanan deneyim, sütunlar, çekirdek döngü diyagramı, hedefler ve kaybetme koşulları, MoSCoW kapsamı, oyuncu odaklı tasarım hedefleri tablosu, kültürel katman notu.
+- [ ] 2.2a Paper Prototype (PDF + fotoğraflar): Prototip A ve B'nin fotoğrafları, bileşen listesi, kart örnekleri.
+- [ ] 2.2b Rules Sheet (1–2 sayfa): Kural kâğıdının son sürümü ve sürüm geçmişi (v0.1 → v0.2).
+- [ ] 2.3 Playtest Record & Revision Plan (PDF, 3–5 sayfa): Test soruları, katılımcı profilleri (isimsiz), gözlem kayıtları, puan ortalamaları, bulgu ve revizyon tablosu, ikinci turda neyin değiştiği.
+- [ ] Ek: Denge tablosu (Hi-Lo çarpanları ve gece simülasyonu) ve git deposu bağlantısı.
+
+## Karar kaydı
+
+Ekip 14 Aralık'ta tüm kararları verdi; yalnızca K30 (ısı ve baskın ayarı) paper playtest'e ertelendi. Dokümanın v0.3 metni bu tabloya göre yazılmıştır. Bir karar değiştiğinde önce bu tabloyu, sonra ilgili bölümü güncelleyin.
+
+| # | Alan | Karar | Seçenekler | Öneri | Verilen karar | Sorumlu | Durum |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| K1 | Kapsam | Must listesinin onayı (öncelikli) | v0.2 Must · v0.1 Must · ikisinin arası | Arası: v0.2'den ızgara ve karakter yaratma, v0.1'den tek oynanabilir oyun + rulet | İkisinin arası |  | Karar verildi |
+| K2 | Kapsam | Teknik temel tutorial (öncelikli) | Prospector Solitaire · Dungeon Delver · ikisinin parçaları | Prospector | Tutorial baz alınmayacak; oyun Unity'de sıfırdan yazılacak |  | Karar verildi |
+| K3 | Kapsam | Görsel yaklaşım | 2D izometrik sprite · low-poly 3D + ortografik kamera | 2D izometrik sprite | 2D izometrik sprite |  | Karar verildi |
+| K4 | Kapsam | Sanat kaynağı | Ekip çizer · CC0 hazır paketler · karışık | Karışık: karakterler ekipten, eşyalar paketten | Hazır asset'ler araştırılıp yapay zekayla iyileştirilecek; gerektiğinde ekibin AI ile ürettiği modeller; oyun içi referans görseller hazır |  | Karar verildi |
+| K5 | Kapsam | Teslim belgelerinin dili | Türkçe · İngilizce | Hocaya sorulacak; muhtemelen İngilizce | İngilizce |  | Karar verildi |
+| K6 | Ekip | Rol dağılımı | Tasarım/denge · Unity/C# · UI/sanat · olay yazımı/playtest | Her alana bir sorumlu, repo'da kişisel commit | Şimdilik tek kişilik planlanacak |  | Karar verildi |
+| K7 | Oynanış | Oyun süresi ve sonu (öncelikli) | 60 gece + kariyer özeti + devam · unvanla tamamlanır + devam · tamamen sonsuz | 60 gece (~90 dk), kariyer özeti, sonra sınırsız devam | 60 gece + kariyer özeti + sınırsız devam |  | Karar verildi |
+| K8 | İlerleme | Kilometre taşları ve ödülleri (öncelikli) | Tablodaki 12 taştan seçim · yeni taşlar ekleme | İlk sürümde 8–10 taş, 3–4 unvan | 14 taşın tamamı |  | Karar verildi |
+| K9 | İlerleme | Şehir sıralaması ve rakip mekanlar | 3–4 sayısal rakip · rakip yok | 3 sayısal rakip, haftalık sıralama tablosu | 3 sayısal rakip |  | Karar verildi |
+| K10 | Anlatım | Anlatım katmanları ve büyük an sayısı | Replik · portreli karar kartı · gazete · kamera ara sahnesi · çizgi roman | Replik + portre + gazete; 5–6 büyük an kamera ara sahnesiyle; çizgi roman Could | Dört katmanın hepsi: balonlar, portreli kartlar, gazete, büyük an ara sahneleri |  | Karar verildi |
+| K11 | Dünya | Ortam ve dönem | Kurgusal liman 1980'ler · 1970'ler kozmopolit · günümüz Akdeniz | Kurgusal liman, 1980'ler | Kurgusal liman şehri, 1980'ler |  | Karar verildi |
+| K12 | Dünya | Para birimi | ₺ · kurgusal birim · çip | Kurgusal birim veya çip | $ |  | Karar verildi |
+| K13 | Oynanış | Başarısızlık durumu | Haciz + baskın · düşüş ve geri dönüş · klasik oyun sonu | Haciz + baskın | Haciz + baskın |  | Karar verildi |
+| K14 | Kumar | Oynanabilir mini oyun paketi (öncelikli) | A minimum · B önerilen · C geniş | B; M3'e yalnızca Hi-Lo | Hi-Lo, rulet, slot, blackjack + street craps, crash, mines, çarkıfelek, tek kişilik video poker |  | Karar verildi |
+| K15 | Kumar | İşletilebilir içerik listesi | Katalogdaki 14 içerikten seçim | Hi-Lo, barbut, tavla salonu, slot, rulet, blackjack, çarkıfelek, TV bahis | K14'teki oyunların hepsi mekana konabilir; sokak oyunları ayrı (K16) |  | Karar verildi |
+| K16 | Kumar | Sokakta para kazanma yolu | Deste takibi · üç kağıt · ayak işleri | Deste takibi + ayak işleri | Sokak oyunları: Hi-Lo, street craps/barbut, üç kâğıt, yüksek kart/yazı-tura. Zamanlama ve refleks tabanlı hile becerileri; zorluğa göre yakalanma riski; yakalanınca dayak ara sahnesi, o oyunda kazanılan para + ana paranın küçük bir yüzdesi (ör. %5) kaybedilir |  | Karar verildi |
+| K17 | Kumar | Ev avantajı nasıl ayarlanır | Kaydırıcı (%) · oyun kuralı seçimi (örn. Avrupa/Amerikan rulet, 3:2/6:5) | Kural seçimi; daha gerçekçi ve öğretici | İkisi birden: masalarda kural seçimi, slotlarda RTP kaydırıcısı |  | Karar verildi |
+| K18 | Kumar | Hile mekaniği | Var, yakalanma sayısal · var, düşük/orta/yüksek · yok | Var, düşük/orta/yüksek | Var, risk düşük/orta/yüksek görünür |  | Karar verildi |
+| K19 | Mekan | Yerleştirme yaklaşımı (öncelikli) | A sabit slot · B serbest ızgara · C oda + ızgara | C | Oda + ızgara |  | Karar verildi |
+| K20 | Mekan | Oda listesi | Tablodaki 9 odadan seçim | Ana salon, bar, tuvalet, slot salonu, kasa odası, VIP | 6'lı set + paravan kafe + gizli giriş + sahne |  | Karar verildi |
+| K21 | Mekan | Eşya kalite seviyeleri | Ucuz/standart/lüks · tek kalite | Üç seviye (tek veri alanı) | Ucuz / standart / lüks |  | Karar verildi |
+| K22 | Mekan | Tema setleri | 4 tema · 2 tema · yok | 2 tema ile başla | 4 tema |  | Karar verildi |
+| K23 | Mekan | Arıza sistemi | Dayanıklılık · rastgele arıza · yok | Dayanıklılık | Dayanıklılık değeri |  | Karar verildi |
+| K24 | Personel | Personel morali / yorgunluk | Var · yok | Yok (Could) | Moral + yorgunluk |  | Karar verildi |
+| K25 | Personel | İşe alma yöntemi | 3 aday kartı · sabit liste · ilan + bekleme | 3 aday kartı | 3 aday kartı |  | Karar verildi |
+| K26 | Personel | Rol listesi | Tablodaki 10 rolden seçim | Krupiye, güvenlik, garson, teknisyen (+ barmen Should) | 10 rolün hepsi |  | Karar verildi |
+| K27 | Ekonomi | Kaynak ve mekan değerleri | 4 kaynak + 5 mekan değeri · sadeleştirilmiş (3 + 3) | Playtest ile karar | Hepsi kalsın |  | Karar verildi |
+| K28 | Ekonomi | Borç kaynakları | Banka, esnaf kredisi, tefeci, rehinci, ortak, dost, eşya satışı | Banka + tefeci + eşya satışı (Must); rehinci + ortak (Should) | Banka + tefeci + eşya satışı |  | Karar verildi |
+| K29 | Ekonomi | Nakit eksiye düşerse | Maaş ödenmez · otomatik tefeci · 3 gece uyarı | Maaş ödenmez | Maaşlar ödenmez |  | Karar verildi |
+| K30 | Ekonomi | Isı ve baskın kalibrasyonu | Mevcut tablo · daha sert · daha yumuşak | Paper playtest ile | Paper playtest'te ayarlanacak |  | Ertelendi |
+| K31 | Karakter | Görünüm özelleştirme derinliği | 3 katman · 6 katman · hazır avatar seçimi | 3 katman (saç, yüz, kıyafet) ile başla | 3 katman (saç, yüz, kıyafet); karakter varsayılan tişört ve pantolonla başlar, kıyafet ve aksesuarlar parayla alınır ve prestiji etkiler |  | Karar verildi |
+| K32 | Karakter | Geçmiş (origin) sayısı | 0 · 2 · 4 | 2–4 | Geçmiş yok |  | Karar verildi |
+| K33 | Karakter | Yetenek kartları (perk) | Var · yok | Var (Should) | Var, ikinci öncelik |  | Karar verildi |
+| K34 | Karakter | Müşteri güveni ekranda görünür mü | Gizli · ün göstergesi · açık sayı | Gizli | Basit gösterge (düşük/orta/yüksek) |  | Karar verildi |
+| K35 | Olaylar | Gece başına olay sayısı | 1 sabit · seviyeye göre 1–2 · rastgele 0–2 | Seviyeye göre | Rastgele 0–2 |  | Karar verildi |
+| K36 | Olaylar | İlk sürümde olay sayısı (anlık + karar) | 20 · 30 · 40 | Anlık 8 + karar 15 (Must); anlık 12 + karar 25 (Should) | Havuzun tamamı (~50) |  | Karar verildi |
+| K37 | Olaylar | Özel yüksek bahisli oyunlar | Tablodaki 6 oyundan seçim | Liman deposu + balina düellosu | 6 özel oyunun hepsi |  | Karar verildi |
+| K38 | Sorumluluk | Kumar temasının sınırları | Açılış notu, bağımlılık temsili, slot ödül efektlerinin dozu | Not var; slot efektleri sade; bağımlılık mizah konusu değil | Açılışta 'kurgudur' notu + gerçek para/satın alım yok |  | Karar verildi |
+| K39 | Playtest | Paper prototipin test edeceği kararlar | Herhangi bir alt küme | K13, K19, K27, K29, K30 ve ekonomi temposu | Ekonomi temposu, yerleştirme ve tadilat, ısı ve baskın, sokak hilesi ve yakalanma |  | Karar verildi |
+| K40 | Oynanış | Gece nasıl işler (öncelikli) | Gerçek zamanlı akış (duraklat/1x/2x/3x) · tek seferde hesap + rapor | Gerçek zamanlı, 60–90 sn; anlık olaylar bunu gerektirir | Gerçek zamanlı, 60–90 sn |  | Karar verildi |
+| K41 | Olaylar | Anlık olayların tırmanması | Tırmanma yok · sabit süre (örn. 20 sn) · olaya göre | Olaya göre; yalnızca kavga, sarhoş, hileci ve çark kayması tırmanır | Olaya göre |  | Karar verildi |
+| K42 | Oynanış | Mekanın yasal durumu (öncelikli) | A hep yeraltı · B yeraltından yasala (paravan, ruhsat) · C yasal dünya | B; doküman şu an B'ye göre yazılı | A: Hep yeraltı |  | Karar verildi |
+| K43 | Oynanış | Sokaktan mekana geçiş (öncelikli) | A aynı sokak, tek sahne · B şehir haritası · C ayrı sahneler + geçiş kartı | A; "SATILIK" tabelalı bina baştan görünür, satın alınca kamera içeri girer | B: Şehir haritası |  | Karar verildi |
+| K44 | Mekan | Seviye atlama: taşınma mı genişleme mi (öncelikli) | Yeni binaya taşınma · aynı binayı oda oda büyütme · ikisi birden | Aynı binayı büyütme; seviye = eşik (ör. Kulüp = 4 oda + rulet) | İkisi birden: ilk mekan düşük güvenlikli, geliştirme seçenekleri kısıtlı bir paravan mekan; oyuncu belirli ücret seviyelerinde daha güvenli ve daha çok geliştirme sunan mekanlara taşınabilir |  | Karar verildi |
+| K45 | Kapsam | Sanat yönü | Chibi, sade, düz renkli oyun içi stil · detaylı illüstrasyon | Chibi stil; detaylı görsel yalnızca açılış ve yükleme ekranında | Chibi, sade, düz renkli |  | Karar verildi |
+| K46 | Mekan | Harap mekan başlangıcı | Çöp yığınları temizlendikçe ızgara açılır · hazır boş oda | Temizleme; aynı zamanda öğretici adım | Çöp temizleme + tadilat (duvar, zemin, elektrik vb.) |  | Karar verildi |
+
+Karar kaydı, final raporundaki tasarım gerekçesi (design rationale) bölümü için hazır bir kanıttır: her kararın alternatifleri ve seçilen yol burada kayıtlıdır.
+
