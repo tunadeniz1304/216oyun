@@ -456,7 +456,7 @@ namespace HouseEdge.Editor
             MakeHudChip(ctx, topBar, "police-badge", "CommissionerText", "Commissioner 20/100", 1164f, 70f, 340f, 40f, 24f);
             MakeHudChip(ctx, topBar, "credits-currency", "CreditText", "Credit 50", 1520f, 70f, 384f, 40f, 24f);
 
-            var goals = StretchTopLeft(root, "GoalsPanel", 104f, 116f, 760f);
+            var goals = StretchTopLeft(root, "GoalsPanel", 104f, 124f, 760f);
             goals.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.85f);
             MakeText(ctx, goals, "Goal1Text", "", 24f, TextAlignmentOptions.TopLeft, false);
             PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 4f, 720f, 36f);
@@ -820,7 +820,54 @@ namespace HouseEdge.Editor
             var panel = PanelRoot(ctx, root, "PlanPanel", new Vector2(1f, 0f), new Vector2(1f, 1f),
                 new Vector2(-656f, 92f), new Vector2(-16f, -108f));
 
-            var content = AddPlanScrollContent(panel);
+            // Liste bant yukseklikleri katalog sayimlarindan: sabit bantlar
+            // yetersiz kalip (9 oyun esyasi / 9 oda / 6 tadilat) alt bolumlerin
+            // ustune biniyordu; kaydirma icerigi de buna gore uzar.
+            int itemCount = 0;
+            int roomCount = 0;
+            int renovationCount = 0;
+            if (ctx.Catalog != null)
+            {
+                if (ctx.Catalog.Items != null)
+                {
+                    for (int i = 0; i < ctx.Catalog.Items.Count; i++)
+                    {
+                        ItemDefinitionData item = ctx.Catalog.Items[i];
+                        if (item != null && item.Category == ItemCategory.Game) itemCount++;
+                    }
+                }
+                if (ctx.Catalog.Rooms != null)
+                {
+                    for (int i = 0; i < ctx.Catalog.Rooms.Count; i++)
+                        if (ctx.Catalog.Rooms[i] != null) roomCount++;
+                }
+                if (ctx.Catalog.Renovations != null)
+                {
+                    for (int i = 0; i < ctx.Catalog.Renovations.Count; i++)
+                        if (ctx.Catalog.Renovations[i] != null) renovationCount++;
+                }
+            }
+            int candidateCount = ctx.Catalog != null && ctx.Catalog.Balance != null
+                && ctx.Catalog.Balance.CandidateCountDefault > 0
+                ? ctx.Catalog.Balance.CandidateCountDefault : 3;
+            float itemHeight = PlanListHeight(itemCount);
+            float roomHeight = PlanListHeight(roomCount);
+            float renovationHeight = PlanListHeight(renovationCount);
+            float candidateHeight = PlanListHeight(candidateCount);
+            float itemsTop = 266f;
+            float roomsTop = itemsTop + itemHeight + 6f;
+            float roomsBottom = roomsTop + Mathf.Max(roomHeight, renovationHeight);
+            float staffTop = roomsBottom + 8f;
+            float candidatesTop = staffTop + 68f;
+            float refreshY = candidatesTop + candidateHeight + 8f;
+            float creditTop = refreshY + 56f;
+            float loanY = creditTop + 68f;
+            float loanButtonsY = loanY + 106f;
+            float bribeTop = loanButtonsY + 60f;
+            float bribeButtonY = bribeTop + 68f;
+            float contentHeight = bribeButtonY + 60f;
+
+            var content = AddPlanScrollContent(panel, contentHeight);
 
             MakeText(ctx, content, "TitleText", "PLAN", 40f, TextAlignmentOptions.Center, true);
             StretchTop(content.transform.Find("TitleText"), 12f, 52f);
@@ -835,37 +882,43 @@ namespace HouseEdge.Editor
             MakeText(ctx, content, "BuildSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
             StretchTop(content.transform.Find("BuildSummaryText"), 200f, 60f);
             AddVerticalList(content, "BuildSection/ItemButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -566f), new Vector2(-24f, -266f));
+                new Vector2(24f, -(itemsTop + itemHeight)), new Vector2(-24f, -itemsTop));
             AddVerticalList(content, "BuildSection/RoomButtonsRoot", new Vector2(0f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(24f, -716f), new Vector2(-6f, -572f));
+                new Vector2(24f, -(roomsTop + roomHeight)), new Vector2(-6f, -roomsTop));
             AddVerticalList(content, "BuildSection/RenovationButtonsRoot", new Vector2(0.5f, 1f), new Vector2(1f, 1f),
-                new Vector2(6f, -716f), new Vector2(-24f, -572f));
+                new Vector2(6f, -(roomsTop + renovationHeight)), new Vector2(-24f, -roomsTop));
 
             // Personel bolumu
             MakeText(ctx, content, "StaffSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(content.transform.Find("StaffSummaryText"), 724f, 60f);
+            StretchTop(content.transform.Find("StaffSummaryText"), staffTop, 60f);
             AddVerticalList(content, "StaffSection/CandidateButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -934f), new Vector2(-24f, -790f));
+                new Vector2(24f, -(candidatesTop + candidateHeight)), new Vector2(-24f, -candidatesTop));
             MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 24f);
-            PlaceFixed(content.transform.Find("RefreshCandidatesButton").gameObject, 320f, 942f, 280f, 48f);
+            PlaceFixed(content.transform.Find("RefreshCandidatesButton").gameObject, 320f, refreshY, 280f, 48f);
 
-            // Borc / rusvet bolumu
+            // Borc / rusvet bolumu (kredi dugmeleri giris alaninin altindan baslar)
             MakeText(ctx, content, "CreditText", "", 24f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(content.transform.Find("CreditText"), 1002f, 60f);
-            MakeIdentityRowOnPanel(ctx, content, "LoanAmountInput", "Loan amount", 24f, 1072f, 576f);
+            StretchTop(content.transform.Find("CreditText"), creditTop, 60f);
+            MakeIdentityRowOnPanel(ctx, content, "LoanAmountInput", "Loan amount", 24f, loanY, 576f);
             MakeButton(ctx, content, "BankLoanButton", "Bank loan", 24f);
-            PlaceFixed(content.transform.Find("BankLoanButton").gameObject, 24f, 1144f, 280f, 52f);
+            PlaceFixed(content.transform.Find("BankLoanButton").gameObject, 24f, loanButtonsY, 280f, 52f);
             MakeButton(ctx, content, "LoanSharkButton", "Loan shark", 24f);
-            PlaceFixed(content.transform.Find("LoanSharkButton").gameObject, 320f, 1144f, 280f, 52f);
+            PlaceFixed(content.transform.Find("LoanSharkButton").gameObject, 320f, loanButtonsY, 280f, 52f);
             MakeText(ctx, content, "BribeText", "", 24f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(content.transform.Find("BribeText"), 1208f, 60f);
+            StretchTop(content.transform.Find("BribeText"), bribeTop, 60f);
             MakeButton(ctx, content, "BribeButton", "Pay bribe step", 24f);
-            PlaceFixed(content.transform.Find("BribeButton").gameObject, 320f, 1276f, 280f, 52f);
+            PlaceFixed(content.transform.Find("BribeButton").gameObject, 320f, bribeButtonY, 280f, 52f);
+        }
+
+        // Liste satiri 44px + 6px bosluk (UiLookup.CreateListButton / VerticalLayoutGroup).
+        private static float PlanListHeight(int count)
+        {
+            return Mathf.Max(1, count) * 50f - 6f;
         }
 
         // Yan panelin kaydirilabilir govdesi: Viewport + Mask + Content +
         // dikey ScrollRect. Content yuksekligi tum bolumleri kapsar.
-        private static RectTransform AddPlanScrollContent(RectTransform panel)
+        private static RectTransform AddPlanScrollContent(RectTransform panel, float contentHeight)
         {
             var viewportObj = Child(panel, "Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
             viewportObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
@@ -881,7 +934,7 @@ namespace HouseEdge.Editor
             content.anchorMin = new Vector2(0f, 1f);
             content.anchorMax = new Vector2(1f, 1f);
             content.pivot = new Vector2(0.5f, 1f);
-            content.offsetMin = new Vector2(0f, -1340f);
+            content.offsetMin = new Vector2(0f, -contentHeight);
             content.offsetMax = Vector2.zero;
 
             var scroll = panel.gameObject.AddComponent<ScrollRect>();

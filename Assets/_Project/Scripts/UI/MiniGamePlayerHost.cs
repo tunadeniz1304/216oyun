@@ -96,6 +96,10 @@ namespace HouseEdge.UI
         public void Open()
         {
             if (_session == null) _session = GameSession.Instance;
+            // Panel Close() disinda kapanmissa (OnDisable yolu) onceki el
+            // cozulmus kaldiysa bayat oturum yeni acilisi kilitlemesin.
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.Resolved)
+                _activeSession = null;
             gameObject.SetActive(true);
             IsOpen = true;
             _settled = false;

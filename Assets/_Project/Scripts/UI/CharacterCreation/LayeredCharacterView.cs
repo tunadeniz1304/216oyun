@@ -255,6 +255,11 @@ namespace HouseEdge.UI
             image.sprite = renderer != null ? renderer.sprite : null;
             image.color = renderer != null ? renderer.color : Color.white;
             image.enabled = image.sprite != null;
+            // UI onizlemesinde SpriteRenderer dunya katmani olarak cizilmesin;
+            // sprite/color yalnizca yukarida Image'a tasinir. Gorunumu yalnizca
+            // Image atanmis ornekte (onizleme) kapatilir; dunya avatarinda
+            // Image'lar bos oldugundan renderer davranisi degismez.
+            if (renderer != null) renderer.enabled = false;
         }
 
         private SpriteRenderer EnsureChild(string layerName, int sortingOrder, SpriteRenderer existing)
