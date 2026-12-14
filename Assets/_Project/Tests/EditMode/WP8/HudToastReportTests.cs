@@ -306,6 +306,50 @@ namespace HouseEdge.Tests.WP8
             StringAssert.DoesNotContain("Next goal:", body);
         }
 
+        // --- Dalga 2a karar satirlari (W2a verisi -> HC raporu) ---
+
+        [Test]
+        public void VenueReport_DecisionResolutionsShownAsLines()
+        {
+            var report = new NightReport();
+            report.DecisionResolutions.Add(new DecisionResolutionState
+            {
+                EventId = "decision_hasan_amca_again",
+                ChoiceId = "let_him_play",
+                TitleEn = "Hasan Amca Again",
+                ChoiceLabelEn = "Let him play",
+                OutcomeTextEn = "Hasan wins big and tips the house."
+            });
+            string body = NightReportPanel.FormatVenueReport(report);
+            StringAssert.Contains("Decisions tonight:", body);
+            StringAssert.Contains("Hasan Amca Again — Let him play: Hasan wins big and tips the house.", body);
+        }
+
+        [Test]
+        public void VenueReport_DecisionFallbackHumanizesIdsAndSkipsEmpty()
+        {
+            var report = new NightReport();
+            report.DecisionResolutions.Add(new DecisionResolutionState
+            {
+                EventId = "decision_raid", ChoiceId = "bribe_out", TitleEn = "", ChoiceLabelEn = "", OutcomeTextEn = ""
+            });
+            report.DecisionResolutions.Add(new DecisionResolutionState
+            {
+                EventId = "", ChoiceId = "", TitleEn = "", ChoiceLabelEn = "", OutcomeTextEn = ""
+            });
+            List<string> lines = NightReportPanel.FormatDecisionResolutionLines(report);
+            Assert.AreEqual(1, lines.Count);
+            Assert.AreEqual("Decision raid — Bribe out", lines[0]);
+            StringAssert.Contains("Decision raid — Bribe out", NightReportPanel.FormatVenueReport(report));
+        }
+
+        [Test]
+        public void VenueReport_NoDecisionLinesWhenNoResolutions()
+        {
+            var report = new NightReport();
+            StringAssert.DoesNotContain("Decisions tonight:", NightReportPanel.FormatVenueReport(report));
+        }
+
         [Test]
         public void StreetReport_TopLineIsColoredNetChange()
         {

@@ -145,6 +145,16 @@ namespace HouseEdge.UI
             {
                 builder.Append("Events tonight: ").Append(string.Join(", ", eventNames)).AppendLine();
             }
+            // Dalga 2a (W2a): bu gece çözülen karar olayları raporda satır satır.
+            List<string> decisionLines = FormatDecisionResolutionLines(report);
+            if (decisionLines.Count > 0)
+            {
+                builder.AppendLine("Decisions tonight:");
+                for (int i = 0; i < decisionLines.Count; i++)
+                {
+                    builder.Append("· ").Append(decisionLines[i]).AppendLine();
+                }
+            }
             if (report.OtherCashDelta != 0)
             {
                 builder.Append("Other cash changes: ").Append(HudTextFormatter.FormatSignedCash(report.OtherCashDelta)).AppendLine();
@@ -259,6 +269,31 @@ namespace HouseEdge.UI
                 ? def.TitleEn
                 : HudTextFormatter.HumanizeId(eventId);
             if (!string.IsNullOrEmpty(name) && !names.Contains(name)) names.Add(name);
+        }
+
+        /// <summary>
+        /// Dalga 2a karar kayıtlarını rapor satırlarına çevirir:
+        /// "Başlık — Seçim: Sonuç metni". Başlık/seçim metni yoksa ID insanlaştırılır.
+        /// </summary>
+        public static List<string> FormatDecisionResolutionLines(NightReport report)
+        {
+            var lines = new List<string>();
+            if (report == null || report.DecisionResolutions == null) return lines;
+            for (int i = 0; i < report.DecisionResolutions.Count; i++)
+            {
+                DecisionResolutionState record = report.DecisionResolutions[i];
+                if (record == null) continue;
+                string title = !string.IsNullOrEmpty(record.TitleEn)
+                    ? record.TitleEn : HudTextFormatter.HumanizeId(record.EventId);
+                if (string.IsNullOrEmpty(title)) continue;
+                string choice = !string.IsNullOrEmpty(record.ChoiceLabelEn)
+                    ? record.ChoiceLabelEn : HudTextFormatter.HumanizeId(record.ChoiceId);
+                string line = title;
+                if (!string.IsNullOrEmpty(choice)) line += " — " + choice;
+                if (!string.IsNullOrEmpty(record.OutcomeTextEn)) line += ": " + record.OutcomeTextEn;
+                lines.Add(line);
+            }
+            return lines;
         }
 
         /// <summary>
