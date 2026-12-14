@@ -23,11 +23,11 @@ namespace HouseEdge.Tests
             Assert.AreEqual(0xD2 / 255f, p.GlobalColor.g, 0.004f);
             Assert.AreEqual(0xF2 / 255f, p.GlobalColor.b, 0.004f);
             Assert.AreEqual(0.82f, p.GlobalIntensity, 0.001f);
-            Assert.AreEqual(0xFF / 255f, p.PointColor.r, 0.004f);
-            Assert.AreEqual(0xD0 / 255f, p.PointColor.g, 0.004f);
-            Assert.AreEqual(0x8A / 255f, p.PointColor.b, 0.004f);
-            Assert.AreEqual(1.5f, p.PointIntensity, 0.001f);
-            Assert.AreEqual(4.5f, p.PointOuterRadius, 0.001f);
+            AssertColorHex(0xF6D58A, p.PointColor);
+            Assert.AreEqual(0.65f, p.PointIntensity, 0.001f);
+            Assert.AreEqual(4.2f, p.PointOuterRadius, 0.001f);
+            Assert.AreEqual(2.4f, p.GlowDiameter, 0.001f);
+            Assert.AreEqual(0.16f, p.GlowAlpha, 0.001f);
         }
 
         [Test]
@@ -37,9 +37,9 @@ namespace HouseEdge.Tests
             AssertColorHex(0xFFE8C7, p.GlobalColor);
             Assert.AreEqual(0.95f, p.GlobalIntensity, 0.001f);
             AssertColorHex(0xFFC85C, p.PointColor);
-            Assert.AreEqual(1.4f, p.PointIntensity, 0.001f);
+            Assert.AreEqual(0.85f, p.PointIntensity, 0.001f);
             Assert.AreEqual(4.2f, p.PointOuterRadius, 0.001f);
-            Assert.AreEqual(0.6f, p.Falloff, 0.001f);
+            Assert.AreEqual(0.75f, p.Falloff, 0.001f);
             Assert.AreEqual(0.06f, p.FlickerAmplitude, 0.001f);
             Assert.IsFalse(p.NeonBurstFlicker);
             Assert.AreEqual(12, p.DustCount);
@@ -52,7 +52,7 @@ namespace HouseEdge.Tests
             AssertColorHex(0xCBB0FF, p.GlobalColor);
             Assert.AreEqual(0.88f, p.GlobalIntensity, 0.001f);
             AssertColorHex(0xB563F5, p.PointColor);
-            Assert.AreEqual(1.8f, p.PointIntensity, 0.001f);
+            Assert.AreEqual(0.95f, p.PointIntensity, 0.001f);
             Assert.AreEqual(5.0f, p.PointOuterRadius, 0.001f);
             Assert.IsTrue(p.NeonBurstFlicker);
             Assert.AreEqual(40, p.DustCount);
@@ -65,10 +65,35 @@ namespace HouseEdge.Tests
             AssertColorHex(0xFFD7A6, p.GlobalColor);
             Assert.AreEqual(0.92f, p.GlobalIntensity, 0.001f);
             AssertColorHex(0xFFB84D, p.PointColor);
-            Assert.AreEqual(1.2f, p.PointIntensity, 0.001f);
+            Assert.AreEqual(0.80f, p.PointIntensity, 0.001f);
             Assert.AreEqual(3.0f, p.PointOuterRadius, 0.001f);
             AssertColorHex(0xFF6B5E, p.AccentColor);
             Assert.AreEqual(40, p.DustCount);
+        }
+
+        [Test]
+        public void AllLightProfilesStayBelowOverexposureBudget()
+        {
+            // BUG-R7-10 / VP7-08: hiçbir basamak profili additive nokta ışığı + glow
+            // ile beyaza kliplenmemeli (özellikle sokak lambası).
+            foreach (AtmosphereSceneKind kind in new[]
+            {
+                AtmosphereSceneKind.Street, AtmosphereSceneKind.Tier1,
+                AtmosphereSceneKind.Tier2, AtmosphereSceneKind.Tier3
+            })
+            {
+                TierLightProfile p = TierLightPalette.For(kind);
+                Assert.LessOrEqual(p.PointIntensity, 1.0f, kind + " point intensity");
+                Assert.LessOrEqual(p.GlowAlpha, 0.25f, kind + " glow alpha");
+                Assert.LessOrEqual(p.GlowDiameter, 3.2f, kind + " glow diameter");
+                Assert.GreaterOrEqual(p.Falloff, 0.50f, kind + " falloff");
+                Assert.Greater(p.PointOuterRadius, p.PointInnerRadius, kind + " radius");
+            }
+            Assert.LessOrEqual(TierLightRig.StreetLampPoolAlpha, 0.14f);
+            Assert.LessOrEqual(TierLightRig.StreetLampPoolDiameter, 5.0f);
+            Assert.LessOrEqual(TierLightRig.StreetLampPoolVerticalScale, 0.5f);
+            Assert.LessOrEqual(TierLightRig.StreetLampPoolColor.r, 1.001f);
+            Assert.LessOrEqual(TierLightRig.StreetLampPoolColor.g, 0.90f);
         }
 
         [Test]

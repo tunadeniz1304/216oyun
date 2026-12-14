@@ -54,62 +54,74 @@ namespace HouseEdge.Editor
             var spotsRoot = Child(root, "SpotsRoot", typeof(RectTransform));
             AddRect(spotsRoot, root, "SpotsRoot", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             spotsRoot.gameObject.AddComponent<StreetSceneController>();
-            // Yerlesim (1920x1080, ekran merkezli): hedef paneli ustte 96..248;
-            // Necmi balonu sol altta 24..844 x, 248 yukseklikte. Noktalar bu
-            // bantlara girmesin diye: HighCard 250..490, HiLo 490..830 (ustten).
-            // RP-1 yerleşim/ölçek: noktalar bgd_street_corner dioramasının
-            // (ortho 6.6'da ~%68 genişlik/yükseklik) içine oturacak şekilde
-            // daraltıldı; prop 240x240, NPC 96x128.
-            MakeStreetSpot(ctx, spotsRoot.transform, "HiLoSpot", GameKind.HiLo, "Hi-Lo case",
-                "itm_street_hilo_case_a", "chr_staff_dealer_01", new Vector2(-400f, -95f), new Vector2(290f, 280f));
-            MakeStreetSpot(ctx, spotsRoot.transform, "CrapsSpot", GameKind.StreetCraps, "Barbut wall",
-                "itm_street_craps_wall_a", "chr_operator_craps_01", new Vector2(425f, 120f), new Vector2(290f, 280f),
-                "chr_staff_dealer_02");
-            MakeStreetSpot(ctx, spotsRoot.transform, "ShellSpot", GameKind.ShellGame, "Shell box",
-                "itm_street_shell_box_a", "chr_operator_shell_01", new Vector2(380f, -120f), new Vector2(280f, 270f),
-                "chr_customer_cheat_01");
-            MakeStreetSpot(ctx, spotsRoot.transform, "HighCardSpot", GameKind.HighCard, "High-card lamp",
-                "itm_street_highcard_lamp_a", "chr_customer_gambler_01", new Vector2(-430f, 120f), new Vector2(270f, 270f));
+            // BUG-R7-06/11: tüm konumlar StreetLayout'tan gelir (1920x1080, sol-üst
+            // orijin). Arka plan tam ekrana kaplandığı için noktalar dioramanın
+            // kaldırım/avlu zeminine oturur; etiket, tooltip, balon ve HUD bantları
+            // çakışmayacak şekilde ayrılmıştır (test: StreetLayoutTests).
+            MakeStreetSpot(ctx, spotsRoot.transform, "HiLoSpot", GameKind.HiLo,
+                "chr_staff_dealer_01");
+            MakeStreetSpot(ctx, spotsRoot.transform, "CrapsSpot", GameKind.StreetCraps,
+                "chr_operator_craps_01", "chr_staff_dealer_02");
+            MakeStreetSpot(ctx, spotsRoot.transform, "ShellSpot", GameKind.ShellGame,
+                "chr_operator_shell_01", "chr_customer_cheat_01");
+            MakeStreetSpot(ctx, spotsRoot.transform, "HighCardSpot", GameKind.HighCard,
+                "chr_customer_gambler_01");
 
-            // Kara Necmi rehber NPC'si (UX-D öğreticisi bu noktaya balon bağlar).
+            // Kara Necmi rehber NPC'si: ayak çizgisi avlu zemininde (y=690), temas
+            // gölgesi ve krem ad piliyle; duvarın/binaların üstünde durmaz.
+            MakeStreetContactShadow(ctx, spotsRoot.transform, "NecmiShadow",
+                StreetLayout.NecmiShadowRect, StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight, 0.52f);
             var necmi = Child(spotsRoot.transform, "NecmiNpc", typeof(RectTransform), typeof(Image));
             var necmiImage = necmi.GetComponent<Image>();
             necmiImage.raycastTarget = false;
             Sprite necmiSprite = FindPreferredSprite(ctx, "chr_kara_necmi_fullbody_teasing_a",
                 "chr_kara_necmi_portrait_teasing", "chr_kara_necmi_portrait_neutral");
             if (necmiSprite != null) { necmiImage.sprite = necmiSprite; necmiImage.preserveAspect = true; }
-            StretchCenter(necmi.transform, -250f, 170f, 96f, 128f);
-            MakeText(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi", 20f, TextAlignmentOptions.Center, false, DimColor);
-            StretchCenter(spotsRoot.transform.Find("NecmiLabel"), -250f, 88f, 180f, 32f);
+            PlaceAbsolute(necmi.transform, StreetLayout.NecmiNpcRect,
+                StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
 
-            // R-18: ipucu krem kapsül içinde koyu mürekkep (üst HUD kapsülünün altında).
+            var necmiPill = MakePill(ctx, spotsRoot.transform, "NecmiLabelPill");
+            PlaceAbsolute(necmiPill.transform, StreetLayout.NecmiLabelRect,
+                StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
+            var necmiLabel = MakeTextRole(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi",
+                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
+            necmiLabel.fontSize = 22f;
+            necmiLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            necmiLabel.overflowMode = TextOverflowModes.Ellipsis;
+            necmiLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            necmiLabel.raycastTarget = false;
+            Rect necmiLabelTextRect = StreetLayout.NecmiLabelRect;
+            necmiLabelTextRect.x += 8f;
+            necmiLabelTextRect.width -= 16f;
+            PlaceAbsolute(necmiLabel.transform, necmiLabelTextRect,
+                StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
+
+            // R-18: sade ipucu, OBJECTIVES kartının altında tek satırlık krem kapsül
+            // (üst HUD kapsülünü/çatı tepesini kapatmaz; BUG-R7-06/10).
+            Rect hintLayout = StreetLayout.HintRect;
             var hintPill = MakePill(ctx, root, "HintPill");
-            hintPill.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            hintPill.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            hintPill.rectTransform.pivot = new Vector2(0.5f, 1f);
-            hintPill.rectTransform.anchoredPosition = new Vector2(0f, -114f);
-            hintPill.rectTransform.sizeDelta = new Vector2(720f, 46f);
-            var hintText = MakeTextRole(ctx, root, "HintText", "Pick a corner — cards, dice and cups are waiting.",
+            PlaceTopLeftFixed(hintPill.transform, hintLayout.x, hintLayout.y, hintLayout.width, hintLayout.height);
+            var hintText = MakeTextRole(ctx, root, "HintText", "Pick a corner to play.",
                 TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
             hintText.fontSize = 22f;
             hintText.textWrappingMode = TextWrappingModes.NoWrap;
             hintText.overflowMode = TextOverflowModes.Ellipsis;
             hintText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            var hintRect = hintText.rectTransform;
-            hintRect.anchorMin = new Vector2(0.5f, 1f);
-            hintRect.anchorMax = new Vector2(0.5f, 1f);
-            hintRect.pivot = new Vector2(0.5f, 1f);
-            hintRect.anchoredPosition = new Vector2(0f, -114f);
-            hintRect.sizeDelta = new Vector2(700f, 46f);
+            hintText.raycastTarget = false;
+            PlaceTopLeftFixed(hintText.transform, hintLayout.x + 12f, hintLayout.y,
+                hintLayout.width - 24f, hintLayout.height);
 
             // --- Gece paneli: sağ alt krem kart (R-03/R-18) ---
             var nightObj = MakePill(ctx, root, "NightPanel").gameObject;
             var nightRect = nightObj.GetComponent<RectTransform>();
+            Rect nightLayout = StreetLayout.NightPanelRect;
             nightRect.anchorMin = new Vector2(1f, 0f);
             nightRect.anchorMax = new Vector2(1f, 0f);
             nightRect.pivot = new Vector2(1f, 0f);
-            nightRect.anchoredPosition = new Vector2(-21f, 22f);
-            nightRect.sizeDelta = new Vector2(360f, 128f);
+            nightRect.anchoredPosition = new Vector2(
+                nightLayout.x + nightLayout.width - StreetLayout.ReferenceWidth,
+                StreetLayout.ReferenceHeight - (nightLayout.y + nightLayout.height));
+            nightRect.sizeDelta = new Vector2(nightLayout.width, nightLayout.height);
             var nightText = MakeTextRole(ctx, nightObj.transform, "NightText", "", TextRole.BodyL,
                 TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
             nightText.fontSize = 22f;
@@ -136,15 +148,18 @@ namespace HouseEdge.Editor
                 new Vector2(0.5f, 0.5f), new Vector2(-590f, -400f), new Vector2(590f, 400f), PanelVariant.Navy);
             var tableView = tablePanel.gameObject.AddComponent<StreetMiniTableView>();
 
+            // BUG-R7-04 / VP7-06: başlık şeridi 9-slice altın çerçevenin (36 px) altında;
+            // altın üst çizgi "Hi-Lo case" glyph'lerinin üstünden geçmez.
             var streetTitle = MakeTextRole(ctx, tablePanel, "TitleText", "STREET GAME", TextRole.H1,
                 TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Light100);
-            streetTitle.fontSize = 34f;
-            streetTitle.characterSpacing = 4f;
-            StretchTop(streetTitle.transform, 14f, 48f);
+            streetTitle.fontSize = 30f;
+            streetTitle.characterSpacing = 3f;
+            streetTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
+            StretchTop(streetTitle.transform, StreetLayout.TableTitleTop, StreetLayout.TableTitleHeight);
             MakeButton(ctx, tablePanel, "CloseButton", "X", 22f, ButtonVariant.Secondary);
-            PlaceFixed(tablePanel.transform.Find("CloseButton").gameObject, 1104f, 14f, 56f, 48f);
+            PlaceFixed(tablePanel.transform.Find("CloseButton").gameObject, 1104f, 22f, 56f, 48f);
             MakeText(ctx, tablePanel, "InfoText", "", 22f, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
-            StretchTop(tablePanel.transform.Find("InfoText"), 64f, 34f);
+            StretchTop(tablePanel.transform.Find("InfoText"), StreetLayout.TableInfoTop, StreetLayout.TableInfoHeight);
 
             var visualRoot = Child(tablePanel, "VisualRoot", typeof(RectTransform));
             PlaceFixed(visualRoot, 40f, 106f, 1100f, 292f);
@@ -235,25 +250,40 @@ namespace HouseEdge.Editor
         }
 
         private static void MakeStreetSpot(BuilderContext ctx, Transform parent, string name, GameKind kind,
-            string label, string propSpriteName, string npcSpriteName, Vector2 center, Vector2 size,
-            string npcFallbackSpriteName = null)
+            string npcSpriteName, string npcFallbackSpriteName = null)
         {
+            StreetSpotLayout layout = StreetLayout.For(kind);
+            Rect clickRect = layout.ClickRect;
+            string label = StreetSceneController.GetDisplayName(kind);
             var spotObj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
             var spotRect = spotObj.GetComponent<RectTransform>();
             spotRect.anchorMin = new Vector2(0.5f, 0.5f);
             spotRect.anchorMax = new Vector2(0.5f, 0.5f);
             spotRect.pivot = new Vector2(0.5f, 0.5f);
-            spotRect.anchoredPosition = center;
-            spotRect.sizeDelta = size;
-            spotObj.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
+            spotRect.anchoredPosition = new Vector2(
+                clickRect.x + clickRect.width * 0.5f - StreetLayout.ReferenceWidth * 0.5f,
+                StreetLayout.ReferenceHeight * 0.5f - (clickRect.y + clickRect.height * 0.5f));
+            spotRect.sizeDelta = new Vector2(clickRect.width, clickRect.height);
+            var spotImage = spotObj.GetComponent<Image>();
+            spotImage.color = new Color(1f, 1f, 1f, 0f);
+            spotImage.raycastTarget = true;
             var spotView = spotObj.AddComponent<StreetSpotView>();
             spotView.SpotKind = kind;
 
+            // Temas gölgeleri (yumuşak koyu elips) prop ve karakterin altında; ayak
+            // çizgisi zemin noktasına oturur (BUG-R7-11).
+            MakeStreetContactShadowInRoot(ctx, spotObj.transform, "PropShadow",
+                layout.PropShadowRect, clickRect, 0.42f);
+
             var propObj = Child(spotObj.transform, "PropImage", typeof(RectTransform), typeof(Image));
             var propImage = propObj.GetComponent<Image>();
-            Sprite propSprite = FindSprite(ctx, propSpriteName);
+            propImage.raycastTarget = false;
+            Sprite propSprite = FindSprite(ctx, layout.PropSpriteKey);
             if (propSprite != null) { propImage.sprite = propSprite; propImage.preserveAspect = true; }
-            StretchCenter(propObj.transform, 0f, 18f, 240f, 240f);
+            PlaceAbsInRoot(propObj.transform, layout.PropRect, clickRect);
+
+            MakeStreetContactShadowInRoot(ctx, spotObj.transform, "NpcShadow",
+                layout.NpcShadowRect, clickRect, 0.52f);
 
             var npcObj = Child(spotObj.transform, "NpcImage", typeof(RectTransform), typeof(Image));
             var npcImage = npcObj.GetComponent<Image>();
@@ -262,31 +292,37 @@ namespace HouseEdge.Editor
                 ? FindPreferredSprite(ctx, npcSpriteName, npcFallbackSpriteName)
                 : FindSprite(ctx, npcSpriteName);
             if (npcSprite != null) { npcImage.sprite = npcSprite; npcImage.preserveAspect = true; }
-            StretchCenter(npcObj.transform, size.x * 0.5f - 78f, -size.y * 0.5f + 112f, 96f, 128f);
+            PlaceAbsInRoot(npcObj.transform, layout.NpcRect, clickRect);
 
-            // R-18: "PLAY HI-LO" tarzı krem kapsül etiket (koyu mürekkep, 22 px Bold).
+            // R-18: krem kapsül etiket (koyu mürekkep, 22 px), prop tabanının hemen
+            // altında; genişlikler metne göre StreetLayout'ta ölçülmüştür.
             var namePill = MakePill(ctx, spotObj.transform, "NamePill");
-            StretchCenter(namePill.transform, 0f, -size.y * 0.5f + 16f, Mathf.Min(260f, size.x - 20f), 42f);
+            PlaceAbsInRoot(namePill.transform, layout.LabelRect, clickRect);
             var nameText = MakeTextRole(ctx, spotObj.transform, "NameText", label, TextRole.BodyL,
                 TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
             nameText.fontSize = 22f;
             nameText.textWrappingMode = TextWrappingModes.NoWrap;
-            nameText.overflowMode = TextOverflowModes.Ellipsis;
+            nameText.overflowMode = TextOverflowModes.Overflow;
             nameText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            StretchCenter(nameText.transform, 0f, -size.y * 0.5f + 16f, Mathf.Min(240f, size.x - 40f), 42f);
-            // Konum RP-1 ölçeğine göre: pil NPC tabanının (96x128) altında, spot dibinde.
+            nameText.raycastTarget = false;
+            Rect labelTextRect = layout.LabelRect;
+            labelTextRect.x += 8f;
+            labelTextRect.width -= 16f;
+            PlaceAbsInRoot(nameText.transform, labelTextRect, clickRect);
 
             var dimObj = Child(spotObj.transform, "DimImage", typeof(RectTransform), typeof(Image));
             dimObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
             dimObj.GetComponent<Image>().raycastTarget = false;
-            StretchCenter(dimObj.transform, 0f, 18f, 240f, 240f);
+            PlaceAbsInRoot(dimObj.transform, layout.PropRect, clickRect);
             dimObj.SetActive(false);
 
             var bandObj = Child(spotObj.transform, "ClosedBand", typeof(RectTransform), typeof(Image));
             bandObj.GetComponent<Image>().color = new Color(0.55f, 0.12f, 0.10f, 0.95f);
             bandObj.GetComponent<Image>().raycastTarget = false;
-            StretchCenter(bandObj.transform, 0f, 18f, size.x - 70f, 58f);
-            var closedText = MakeText(ctx, bandObj.transform, "ClosedText", "Closed tonight", 24f, TextAlignmentOptions.Center, true, UiTheme.Cream100);
+            Rect bandRect = new Rect(layout.PropVisibleRect.center.x - 110f,
+                layout.PropVisibleRect.center.y - 24f, 220f, 48f);
+            PlaceAbsInRoot(bandObj.transform, bandRect, clickRect);
+            var closedText = MakeText(ctx, bandObj.transform, "ClosedText", "Closed tonight", 22f, TextAlignmentOptions.Center, true, UiTheme.Cream100);
             ApplyFont(closedText, ctx.BodyBoldFont ?? ctx.BodyFont);
             var closedTextRect = closedText.rectTransform;
             closedTextRect.anchorMin = Vector2.zero;
@@ -294,20 +330,86 @@ namespace HouseEdge.Editor
             closedTextRect.offsetMin = new Vector2(8f, 4f);
             closedTextRect.offsetMax = new Vector2(-8f, -4f);
             closedText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            closedText.raycastTarget = false;
             bandObj.SetActive(false);
 
-            // R-18: tooltip krem kart (koyu mürekkep metin), düz koyu kutu değil.
-            var tipObj = MakeCard(ctx, spotObj.transform, "TooltipPanel").gameObject;
-            tipObj.GetComponent<Image>().raycastTarget = false;
-            StretchCenter(tipObj.transform, 0f, size.y * 0.5f + 64f, 320f, 112f);
-            var tipText = MakeText(ctx, tipObj.transform, "TooltipText", "", 19f, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
-            tipText.textWrappingMode = TextWrappingModes.Normal;
+            // VP7-10: 360×132 lacivert-altın tooltip kartı (22 px altın başlık +
+            // 18 px üç satır), spot kümesinin üstünde/yanında güvenli alanda.
+            var tipPanel = PanelRoot(ctx, spotObj.transform, "TooltipPanel",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, PanelVariant.Navy);
+            var tipImage = tipPanel.GetComponent<Image>();
+            tipImage.raycastTarget = false;
+            // 9-slice lacivert-altın çerçeve 360×132 kartta ince (≈2 px) kalsın:
+            // 36 px kaynak kenarlık 2x küçültülür, metin altın çizgiye binmez.
+            tipImage.pixelsPerUnitMultiplier = 2f;
+            PlaceAbsInRoot(tipPanel, layout.TooltipRect, clickRect);
+            var tipText = MakeTextRole(ctx, tipPanel, "TooltipText", "", TextRole.BodyL,
+                TextAlignmentOptions.TopLeft, PanelVariant.Navy, UiTheme.Light100);
+            tipText.fontSize = 18f;
+            tipText.characterSpacing = 0f;
+            tipText.richText = true;
+            tipText.raycastTarget = false;
+            tipText.textWrappingMode = TextWrappingModes.NoWrap;
+            tipText.overflowMode = TextOverflowModes.Overflow;
+            tipText.lineSpacing = 2f;
             var tipTextRect = tipText.rectTransform;
             tipTextRect.anchorMin = Vector2.zero;
             tipTextRect.anchorMax = Vector2.one;
-            tipTextRect.offsetMin = new Vector2(16f, 10f);
-            tipTextRect.offsetMax = new Vector2(-16f, -10f);
-            tipObj.SetActive(false);
+            tipTextRect.offsetMin = new Vector2(18f, 14f);
+            tipTextRect.offsetMax = new Vector2(-18f, -14f);
+            tipPanel.gameObject.SetActive(false);
+        }
+
+        private static void PlaceTopLeftFixed(Transform child, float x, float y, float width, float height)
+        {
+            var rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void PlaceAbsolute(Transform child, Rect absRect, float canvasWidth, float canvasHeight)
+        {
+            StretchCenter(child,
+                absRect.x + absRect.width * 0.5f - canvasWidth * 0.5f,
+                canvasHeight * 0.5f - (absRect.y + absRect.height * 0.5f),
+                absRect.width, absRect.height);
+        }
+
+        private static void PlaceAbsInRoot(Transform child, Rect absRect, Rect rootRect)
+        {
+            float cx = absRect.x + absRect.width * 0.5f;
+            float cy = absRect.y + absRect.height * 0.5f;
+            float rcx = rootRect.x + rootRect.width * 0.5f;
+            float rcy = rootRect.y + rootRect.height * 0.5f;
+            StretchCenter(child, cx - rcx, rcy - cy, absRect.width, absRect.height);
+        }
+
+        private static void MakeStreetContactShadowInRoot(BuilderContext ctx, Transform parent, string name,
+            Rect absRect, Rect rootRect, float alpha)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            ApplyStreetShadowStyle(ctx, obj.GetComponent<Image>(), alpha);
+            PlaceAbsInRoot(obj.transform, absRect, rootRect);
+        }
+
+        private static void MakeStreetContactShadow(BuilderContext ctx, Transform parent, string name,
+            Rect absRect, float canvasWidth, float canvasHeight, float alpha)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            ApplyStreetShadowStyle(ctx, obj.GetComponent<Image>(), alpha);
+            PlaceAbsolute(obj.transform, absRect, canvasWidth, canvasHeight);
+        }
+
+        private static void ApplyStreetShadowStyle(BuilderContext ctx, Image image, float alpha)
+        {
+            if (image == null) return;
+            Sprite shadowSprite = FindSprite(ctx, "ui_glow_radial_a");
+            if (shadowSprite != null) image.sprite = shadowSprite;
+            image.color = new Color(0f, 0f, 0f, alpha);
+            image.raycastTarget = false;
         }
 
         private static void BuildStreetVisuals(BuilderContext ctx, Transform visualRoot)
@@ -504,8 +606,10 @@ namespace HouseEdge.Editor
                 // altındaki UI Image'larıdır, böylece her zaman üstte çizilir.
                 bgRenderer.sortingLayerName = "Default";
                 bgRenderer.sortingOrder = VenueSorting.BackgroundOrder;
-                // RP-1: sokak dioraması kenarlarda slate zemin payıyla
-                // (~%68 ekran) görünür; kamera ortho 6.6.
+                // BUG-R7-10 / VP7-07: sokak dioraması tam kanamalı — arka plan
+                // sprite'ı kamerayı tamamen kaplar (16:9'da 1920x1080 bire bir),
+                // böylece sağ/üst kenarda koyu dikdörtgen çerçeve kalmaz; diorama
+                // ekranı doldurur, yağmur tüm ekrana yayılır, kenarlar vinyetle erir.
                 Camera streetCamera = Camera.main;
                 if (streetCamera != null)
                 {
@@ -513,10 +617,10 @@ namespace HouseEdge.Editor
                     streetCamera.orthographicSize = VenueLayoutDefaults.BaseOrthoSize;
                     streetCamera.transform.position = new Vector3(0f, 0f, -10f);
                     streetCamera.clearFlags = CameraClearFlags.SolidColor;
-                    streetCamera.backgroundColor = new Color(0.165f, 0.223f, 0.286f, 1f);
+                    streetCamera.backgroundColor = StreetLayout.BackgroundClearColor;
                 }
                 bgObj.transform.position = new Vector3(0f, 0f, 5f);
-                FitBackgroundToCamera(bgObj, bg, 9.0f);
+                FitStreetBackgroundToCover(streetCamera, bgObj, bg);
             }
             else
             {
@@ -538,10 +642,28 @@ namespace HouseEdge.Editor
         private static void BuildStreetAtmosphere(BuilderContext ctx, Scene scene, Transform canvas)
         {
             ConfigureAtmosphereRig(ctx, AtmosphereSceneKind.Street, true);
-            AddAtmosphereCanvasFx(ctx, canvas, 0.24f);
+            // Tam kanamalı diorama kenarları yumuşak vinyetle karartılır (sert çerçeve yok).
+            AddAtmosphereCanvasFx(ctx, canvas, 0.30f);
             AttachHudAtmosphereEffects(ctx, canvas);
             AttachButtonSounds(canvas);
             ApplyAtmosphereAudioClips(scene);
+        }
+
+        // Arka planı kameranın görünür alanını kaplayacak şekilde ölçekler; en-boy
+        // oranı 16:9 dışına çıkarsa boş bant kalmaması için büyük oran seçilir.
+        private static void FitStreetBackgroundToCover(Camera cam, GameObject bgObj, Sprite bg)
+        {
+            if (bg == null || bgObj == null) return;
+            float spriteWidth = bg.rect.width / Mathf.Max(1f, bg.pixelsPerUnit);
+            float spriteHeight = bg.rect.height / Mathf.Max(1f, bg.pixelsPerUnit);
+            if (spriteWidth <= 0f || spriteHeight <= 0f) return;
+            float viewHeight = cam != null ? cam.orthographicSize * 2f : VenueLayoutDefaults.BaseOrthoSize * 2f;
+            float aspect = cam != null && cam.aspect > 0.01f ? cam.aspect : 16f / 9f;
+            float viewWidth = viewHeight * aspect;
+            float scale = StreetLayout.CoverScale(spriteWidth, spriteHeight, viewWidth, viewHeight);
+            bgObj.transform.localScale = new Vector3(scale, scale, 1f);
+            if (cam != null)
+                bgObj.transform.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 5f);
         }
 
         #endregion
