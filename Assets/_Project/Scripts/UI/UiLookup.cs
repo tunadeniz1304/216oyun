@@ -143,11 +143,23 @@ namespace HouseEdge.UI
             label.alignment = TextAlignmentOptions.Left;
             label.verticalAlignment = VerticalAlignmentOptions.Middle;
             label.fontSize = 24f;
+            // BUG-R3-05: sabit yukseklikli satirda uzun metin tasip alt
+            // satirin ustune binmesin; TMP otomatik kucultur (en az 18pt),
+            // yine tasma varsa tek satirda uc nokta ile kirpilir.
+            label.fontSizeMax = 24f;
+            label.fontSizeMin = 18f;
+            label.enableAutoSizing = true;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
             label.color = new Color(0.95f, 0.92f, 0.82f, 1f);
             if (fonts != null) fonts.ApplyBody(label);
             if (onClick != null) button.onClick.AddListener(onClick);
             var layout = row.GetComponent<RectTransform>();
             layout.sizeDelta = new Vector2(0f, 44f);
+            var element = row.AddComponent<LayoutElement>();
+            element.preferredHeight = 44f;
+            element.minHeight = 44f;
+            element.flexibleHeight = 0f;
             return button;
         }
 

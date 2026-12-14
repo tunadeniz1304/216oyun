@@ -45,6 +45,7 @@ namespace HouseEdge.Editor
             GenerateCharacterAppearance();
 
             var events = LoadEventCards();
+            BindEventSprites(events);
 
             ContentCatalog catalog = RebuildCatalog(
                 balanceConfig, games, items, rooms, renovations, venues,
@@ -691,6 +692,64 @@ namespace HouseEdge.Editor
                 if (card != null) list.Add(card);
             }
             return list;
+        }
+
+        // Anlik olay iconKey -> P2 olay ikonu (icon_ai_event_<stem>_a) ve
+        // bilinen portraitKey -> chr_*_portrait_* eslemesi (PR #36 notu).
+        // Idempotent: dosya bulunamazsa karttaki mevcut referans korunur,
+        // ayni referans yeniden atanmazsa dirty de isaretlenmez.
+        private static readonly Dictionary<string, string> EventIconStems = new Dictionary<string, string>
+        {
+            { "wrench_red", "wrench" },
+            { "warning_yellow", "roulette" },
+            { "power_dark", "power" },
+            { "water_drop", "pipe" },
+            { "trash_pile", "trash" },
+            { "crowd_bubble", "queue" },
+            { "bottle", "bottle" },
+            { "fist", "glove" },
+            { "eye", "eye" },
+            { "badge", "badge" },
+            { "star", "vipstar" },
+            { "jackpot_burst", "trophy" },
+            { "alarm", "alarm" }
+        };
+
+        private static readonly Dictionary<string, string> EventPortraitFiles = new Dictionary<string, string>
+        {
+            { "commissioner_haydar", "chr_commissioner_haydar_portrait_neutral" },
+            { "hasan_amca", "chr_hasan_amca_portrait_gentle" },
+            { "kara_necmi", "chr_kara_necmi_portrait_neutral" },
+            { "tefeci_riza", "chr_tefeci_riza_portrait_friendly" }
+        };
+
+        private static void BindEventSprites(List<EventCard> events)
+        {
+            if (events == null) return;
+            foreach (EventCard card in events)
+            {
+                if (card == null) continue;
+                string stem;
+                if (!string.IsNullOrEmpty(card.IconId) && EventIconStems.TryGetValue(card.IconId, out stem))
+                {
+                    Sprite icon = LoadGeneratedSprite("icon_ai_event_" + stem + "_a");
+                    if (icon != null && card.IconSprite != icon)
+                    {
+                        card.IconSprite = icon;
+                        EditorUtility.SetDirty(card);
+                    }
+                }
+                string portraitFile;
+                if (!string.IsNullOrEmpty(card.PortraitId) && EventPortraitFiles.TryGetValue(card.PortraitId, out portraitFile))
+                {
+                    Sprite portrait = LoadGeneratedSprite(portraitFile);
+                    if (portrait != null && card.PortraitSprite != portrait)
+                    {
+                        card.PortraitSprite = portrait;
+                        EditorUtility.SetDirty(card);
+                    }
+                }
+            }
         }
 
         private static ContentCatalog RebuildCatalog(

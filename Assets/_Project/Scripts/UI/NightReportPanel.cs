@@ -34,6 +34,15 @@ namespace HouseEdge.UI
             _bodyText = UiLookup.FindText(transform, "BodyText");
             UiFontRegistry.ApplyTitle(_titleText);
             UiFontRegistry.ApplyBody(_bodyText);
+            // BUG-R3-04 satirlari govdeyi uzatir: autosize govde dikdortgenine
+            // sigdirir (panel SceneBuilder'da da buyutuldu; eski prefab'da
+            // bile metin Continue dugmesinin ustune tasmaz).
+            if (_bodyText != null)
+            {
+                _bodyText.fontSizeMax = 24f;
+                _bodyText.fontSizeMin = 18f;
+                _bodyText.enableAutoSizing = true;
+            }
             UiLookup.FindButton(transform, "ContinueButton", delegate
             {
                 AudioManager.Click();

@@ -19,6 +19,7 @@ MonoBehaviour:
   DescriptionEn: 
   SpeakerNameEn: Kara Necmi
   PortraitId: kara_necmi
+  PortraitSprite: {fileID: 21300000, guid: dc5850718969e4c45bae617fa159671a, type: 3}
   IconId: 
   ActionLabelEn: 
   DesignNote: 'MASTER: ode attribute +1 / reddet - hangi attribute belirtilmemisti, sokak dersine uygun streetSmarts+1 secildi (varsayim). Tier 0 = sokak fazi (README). Tutar yer tutucu.'

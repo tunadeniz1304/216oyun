@@ -20,6 +20,7 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: 
   IconId: alarm
+  IconSprite: {fileID: 21300000, guid: fbeb7f11716bde843b24ca59eaa8c3cf, type: 3}
   ActionLabelEn: Call the police
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. Kasa esigi $1.000 uyduruldu; %30 kayip ve otomatik engelleme MASTER'dan.
   Kind: 0

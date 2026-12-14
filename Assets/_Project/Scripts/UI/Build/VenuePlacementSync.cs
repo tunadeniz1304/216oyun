@@ -79,7 +79,12 @@ namespace HouseEdge.UI
                     view = obj.AddComponent<ItemPlacementView>();
                     _viewsById[placement.PlacementId] = view;
                 }
-                view.Configure(placement, Vector3.zero, ResolveSprite(placement));
+                // BUG-R3B-venue: SceneBuilder oda koklerini (Grid/ItemsRoot/...)
+                // -3.04 kaydirir; Configure dunya konumu atadigindan origin
+                // ItemsRoot'un dunya konumu olmali, yoksa esyalar kaydirilmamis
+                // merkezde arka plandan 3.04 sagda cizilir. Kok bulunamazsa
+                // transform (Systems) konumu 0 oldugundan davranis eskisiyle ayni.
+                view.Configure(placement, _itemsRoot.position, ResolveSprite(placement));
             }
 
             var stale = new List<string>();

@@ -20,6 +20,7 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: 
   IconId: bottle
+  IconSprite: {fileID: 21300000, guid: 85a1fb5a9d6a4ad4684a643532c890f3, type: 3}
   ActionLabelEn: Send staff to calm him down
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek.
   Kind: 0
