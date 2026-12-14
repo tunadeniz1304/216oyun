@@ -66,18 +66,31 @@ namespace HouseEdge.UI
             if (_titleText != null)
             {
                 _titleText.fontSize = 32f;
+                _titleText.fontSizeMax = 32f;
+                _titleText.fontSizeMin = 22f;
+                _titleText.enableAutoSizing = true;
+                _titleText.textWrappingMode = TextWrappingModes.Normal;
+                _titleText.overflowMode = TextOverflowModes.Ellipsis;
                 _titleText.color = UiTheme.Light100;
                 UiFontRegistry.ApplyBold(_titleText);
             }
             if (_speakerText != null)
             {
                 _speakerText.fontSize = 22f;
+                _speakerText.fontSizeMax = 22f;
+                _speakerText.fontSizeMin = 16f;
+                _speakerText.enableAutoSizing = true;
                 _speakerText.color = UiTheme.Light100;
                 UiFontRegistry.ApplyBold(_speakerText);
             }
             if (_bodyText != null)
             {
                 _bodyText.fontSize = 22f;
+                _bodyText.fontSizeMax = 22f;
+                _bodyText.fontSizeMin = 16f;
+                _bodyText.enableAutoSizing = true;
+                _bodyText.textWrappingMode = TextWrappingModes.Normal;
+                _bodyText.overflowMode = TextOverflowModes.Ellipsis;
                 _bodyText.color = UiTheme.ModalBodyText;
                 UiFontRegistry.ApplyBody(_bodyText);
             }
@@ -188,6 +201,12 @@ namespace HouseEdge.UI
             row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
             var image = row.GetComponent<Image>();
             image.color = usable ? UiTheme.Navy700 : UiTheme.Navy900;
+            // R-14: lacivert secenek satiri ince altin cerceveli.
+            var outline = row.AddComponent<Outline>();
+            outline.effectColor = usable
+                ? UiTheme.WithAlpha(UiTheme.GoldBorder, 0.72f)
+                : UiTheme.WithAlpha(UiTheme.Light400, 0.30f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
             var button = row.GetComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.ColorTint;
@@ -216,13 +235,14 @@ namespace HouseEdge.UI
             labelText.text = label ?? "";
             labelText.alignment = TextAlignmentOptions.Left;
             labelText.verticalAlignment = hasPreview ? VerticalAlignmentOptions.Bottom : VerticalAlignmentOptions.Middle;
-            labelText.fontSize = 20f;
-            labelText.fontSizeMax = 20f;
+            labelText.fontSize = 22f;
+            labelText.fontSizeMax = 22f;
             labelText.fontSizeMin = 16f;
             labelText.enableAutoSizing = true;
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.overflowMode = TextOverflowModes.Ellipsis;
             labelText.color = usable ? UiTheme.Light100 : UiTheme.ModalMuted;
+            labelText.raycastTarget = false;
             UiFontRegistry.ApplyBold(labelText);
 
             if (hasPreview)
@@ -245,6 +265,7 @@ namespace HouseEdge.UI
                 previewText.enableAutoSizing = true;
                 previewText.textWrappingMode = TextWrappingModes.NoWrap;
                 previewText.overflowMode = TextOverflowModes.Ellipsis;
+                previewText.raycastTarget = false;
                 UiFontRegistry.ApplySemiBold(previewText);
             }
             return button;

@@ -22,10 +22,40 @@ namespace HouseEdge.UI
     {
         [SerializeField] private Sprite[] staffSprites;
 
-        private const int RosterRowHeight = 188;
-        private const int CandidateRowHeight = 140;
-        private const int AssignmentRowHeight = 50;
-        private const int RowSpacing = 8;
+        // BUG-R7-07: bolum olculeri tek yerde; hem LayoutSections hem EditMode
+        // sinir kutusu testi ayni degerleri kullanir. Aday satiri portrenin
+        // (104 px) tasmamasi icin 156 px; atama satirlari 44 px (CreateListButton).
+        public const int RosterRowHeight = 188;
+        public const int CandidateRowHeight = 156;
+        public const int AssignmentRowHeight = 44;
+        public const int RowSpacing = 8;
+        public const float ContentPaddingX = 24f;
+        public const float ContentTopPadding = 16f;
+        public const float ContentBottomPadding = 24f;
+        public const float HeadingHeight = 36f;
+        public const float HeadingGap = 8f;
+        public const float SectionGap = 16f;
+        public const float RefreshButtonHeight = 48f;
+        public const float RefreshGap = 12f;
+        public const float RefreshButtonWidth = 280f;
+        public const float InfoRowHeight = 52f;
+        public const float LockedLineHeight = 30f;
+        public const float LockedTopPadding = 24f;
+        public const float DefaultContentWidth = 1244f;
+
+        /// <summary>Kaydirma icerigindeki bolum dikdortgenleri (sol-ust orijin).</summary>
+        public struct SectionLayout
+        {
+            public Rect RosterHeading;
+            public Rect RosterList;
+            public Rect CandidatesHeading;
+            public Rect RefreshButton;
+            public Rect CandidateList;
+            public Rect AssignmentsHeading;
+            public Rect AssignmentList;
+            public Rect LockedRoles;
+            public float ContentHeight;
+        }
 
         private GameSession _session;
         private StaffManager _staffManager;
@@ -190,69 +220,107 @@ namespace HouseEdge.UI
                 + " · Night " + state.NightNumber + " (" + state.CurrentPhase + ")";
         }
 
-        // Bolumler kaydirma iceriginde ust uste dizilir; yukseklikler satir
-        // sayilarindan hesaplanir (sabit bant tasmasi yok).
+        /// <summary>
+        /// Bolumleri kaydirma iceriginde ust uste diz; butun bosluklar
+        /// guvenli (basliklar arasi 8 px, dugme ile ilk aday arasi 12 px).
+        /// Saf fonksiyon: EditMode sinir kutusu testi dogrudan cagirir.
+        /// </summary>
+        public static SectionLayout ComputeLayout(int rosterRows, int candidateRows,
+            int assignmentRows, int lockedLines, float width = DefaultContentWidth)
+        {
+            if (width < 240f) width = 240f;
+            var layout = new SectionLayout();
+            float left = ContentPaddingX;
+            float boxWidth = width - ContentPaddingX * 2f;
+            float cursor = ContentTopPadding;
+
+            layout.RosterHeading = new Rect(left, cursor, boxWidth, HeadingHeight);
+            cursor += HeadingHeight + HeadingGap;
+            float rosterHeight = SectionHeight(rosterRows, RosterRowHeight);
+            layout.RosterList = new Rect(left, cursor, boxWidth, rosterHeight);
+            cursor += rosterHeight + SectionGap;
+
+            layout.CandidatesHeading = new Rect(left, cursor, boxWidth, HeadingHeight);
+            cursor += HeadingHeight + HeadingGap;
+            layout.RefreshButton = new Rect(left, cursor, RefreshButtonWidth, RefreshButtonHeight);
+            cursor += RefreshButtonHeight + RefreshGap;
+            float candidateHeight = SectionHeight(candidateRows, CandidateRowHeight);
+            layout.CandidateList = new Rect(left, cursor, boxWidth, candidateHeight);
+            cursor += candidateHeight + SectionGap;
+
+            layout.AssignmentsHeading = new Rect(left, cursor, boxWidth, HeadingHeight);
+            cursor += HeadingHeight + HeadingGap;
+            float assignmentHeight = SectionHeight(assignmentRows, AssignmentRowHeight);
+            layout.AssignmentList = new Rect(left, cursor, boxWidth, assignmentHeight);
+            cursor += assignmentHeight + SectionGap;
+
+            float lockedHeight = lockedLines > 0 ? LockedTopPadding + lockedLines * LockedLineHeight : 0f;
+            layout.LockedRoles = new Rect(left, cursor, boxWidth, lockedHeight);
+            cursor += lockedHeight;
+            layout.ContentHeight = cursor + ContentBottomPadding;
+            return layout;
+        }
+
         private void LayoutSections(int lockedLineCount)
         {
             if (_scrollContent == null) return;
-            float cursor = 16f;
+            float width = _scrollContent.rect.width > 0f ? _scrollContent.rect.width : DefaultContentWidth;
+            SectionLayout layout = ComputeLayout(_rosterRowCount, _candidateRowCount,
+                _assignmentRowCount, lockedLineCount, width);
 
-            PlaceSection(_rosterHeading, cursor, 36f);
-            cursor += 36f + 8f;
-            float rosterHeight = SectionHeight(_rosterRowCount, RosterRowHeight);
-            PlaceSection(_rosterRoot, cursor, rosterHeight);
-            cursor += rosterHeight + 16f;
+            PlaceRect(_rosterHeading, layout.RosterHeading);
+            PlaceRect(_rosterRoot, layout.RosterList);
+            PlaceRect(_candidatesHeading, layout.CandidatesHeading);
+            PlaceFixedWidth(_refreshButton, layout.RefreshButton);
+            PlaceRect(_candidateRoot, layout.CandidateList);
+            PlaceRect(_assignmentsHeading, layout.AssignmentsHeading);
+            PlaceRect(_assignmentRoot, layout.AssignmentList);
+            PlaceRect(_lockedRolesText != null ? _lockedRolesText.transform : null, layout.LockedRoles);
 
-            PlaceSection(_candidatesHeading, cursor, 36f);
-            cursor += 36f + 8f;
-            PlaceFixedWidth(_refreshButton, 24f, cursor, 280f, 48f);
-            cursor += 48f + 8f;
-            float candidateHeight = SectionHeight(_candidateRowCount, CandidateRowHeight);
-            PlaceSection(_candidateRoot, cursor, candidateHeight);
-            cursor += candidateHeight + 16f;
-
-            PlaceSection(_assignmentsHeading, cursor, 36f);
-            cursor += 36f + 8f;
-            float assignmentHeight = SectionHeight(_assignmentRowCount, AssignmentRowHeight);
-            PlaceSection(_assignmentRoot, cursor, assignmentHeight);
-            cursor += assignmentHeight + 16f;
-
-            float lockedHeight = lockedLineCount > 0 ? 24f + lockedLineCount * 30f : 0f;
-            PlaceSection(_lockedRolesText != null ? _lockedRolesText.transform : null, cursor, lockedHeight);
-            cursor += lockedHeight;
-
-            _scrollContent.offsetMin = new Vector2(_scrollContent.offsetMin.x, -(cursor + 24f));
+            _scrollContent.offsetMin = new Vector2(_scrollContent.offsetMin.x, -layout.ContentHeight);
             _scrollContent.offsetMax = new Vector2(_scrollContent.offsetMax.x, 0f);
         }
 
         private static float SectionHeight(int rowCount, int rowHeight)
         {
-            if (rowCount <= 0) return 52f;
+            if (rowCount <= 0) return InfoRowHeight;
             return rowCount * rowHeight + (rowCount - 1) * RowSpacing;
         }
 
-        private static void PlaceSection(Transform target, float top, float height)
+        private static void PlaceRect(Transform target, Rect rect)
         {
             if (target == null) return;
-            var rect = target as RectTransform;
-            if (rect == null) return;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.offsetMin = new Vector2(24f, -top - height);
-            rect.offsetMax = new Vector2(-24f, -top);
+            var rt = target as RectTransform;
+            if (rt == null) return;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.offsetMin = new Vector2(rect.x, -(rect.y + rect.height));
+            rt.offsetMax = new Vector2(-(LayoutWidth(rt) - (rect.x + rect.width)), -rect.y);
         }
 
-        private static void PlaceFixedWidth(Transform target, float x, float top, float width, float height)
+        // Stretch edilen bolumun sag kenar boslugu: genislik parent genisliginden
+        // gelir; offsetMax.x = -(parentWidth - right). Parent genisligi bilinmedigi
+        // icin rect genisligi parentWidth - 2*ContentPaddingX varsayilir.
+        private static float LayoutWidth(RectTransform rt)
+        {
+            Transform parent = rt != null ? rt.parent : null;
+            if (parent == null) return DefaultContentWidth;
+            var parentRect = parent as RectTransform;
+            float w = parentRect != null ? parentRect.rect.width : DefaultContentWidth;
+            return w > 0f ? w : DefaultContentWidth;
+        }
+
+        private static void PlaceFixedWidth(Transform target, Rect rect)
         {
             if (target == null) return;
-            var rect = target as RectTransform;
-            if (rect == null) return;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.offsetMin = new Vector2(x, -top - height);
-            rect.offsetMax = new Vector2(x + width, -top);
+            var rt = target as RectTransform;
+            if (rt == null) return;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.offsetMin = new Vector2(rect.x, -(rect.y + rect.height));
+            rt.offsetMax = new Vector2(rect.x + rect.width, -rect.y);
         }
 
         private void RebuildRoster(GameState state, IContentCatalog catalog)
@@ -282,7 +350,7 @@ namespace HouseEdge.UI
             int raiseTo = StaffManager.SuggestRaiseWage(catalog, member);
 
             var row = CreateRow(_rosterRoot, RosterRowHeight);
-            CreatePortrait(row.transform, PortraitKey(member.StaffId, member.RoleKind));
+            CreatePortrait(row.transform, PortraitKey(member.StaffId, member.RoleKind), RosterRowHeight);
             CreateInfoText(row.transform, BuildMemberInfo(member, state, catalog, onLeave));
 
             float x = 124f;
@@ -400,7 +468,7 @@ namespace HouseEdge.UI
         {
             string candidateId = candidate.CandidateId;
             var row = CreateRow(_candidateRoot, CandidateRowHeight);
-            CreatePortrait(row.transform, PortraitKey(candidate.CandidateId, candidate.RoleKind));
+            CreatePortrait(row.transform, PortraitKey(candidate.CandidateId, candidate.RoleKind), CandidateRowHeight);
             var info = new StringBuilder();
             info.Append(candidate.DisplayName).Append(" · ").Append(RoleDisplayName(catalog, candidate.RoleKind));
             info.Append("\nSkill ").Append(candidate.Skill).Append("/5 · Loyalty ").Append(candidate.Loyalty)
@@ -446,7 +514,7 @@ namespace HouseEdge.UI
                             string label = TableDisplayName(placement, catalog) + " · Dealer: "
                                 + (dealer != null ? dealer.DisplayName : "none")
                                 + " — Assign next idle dealer";
-                            UiLookup.CreateListButton(_assignmentRoot, label, delegate
+                            Button assignmentButton = UiLookup.CreateListButton(_assignmentRoot, label, delegate
                             {
                                 AudioManager.Click();
                                 bool ok = EnsureStaffManager() != null
@@ -454,6 +522,7 @@ namespace HouseEdge.UI
                                     : StaffManager.CycleDealerAssignment(state, placementId);
                                 StaffOk(ok, "Dealer assigned.");
                             }, null);
+                            FixListRowRect(assignmentButton, AssignmentRowHeight);
                             _assignmentRowCount++;
                         }
                     }
@@ -473,7 +542,7 @@ namespace HouseEdge.UI
                     string label = VenueDisplayName(venue) + " (" + kind + ") · Manager: "
                         + (manager != null ? manager.DisplayName : "none")
                         + " — Assign next manager";
-                    UiLookup.CreateListButton(_assignmentRoot, label, delegate
+                    Button assignmentButton = UiLookup.CreateListButton(_assignmentRoot, label, delegate
                     {
                         AudioManager.Click();
                         bool ok = EnsureStaffManager() != null
@@ -481,6 +550,7 @@ namespace HouseEdge.UI
                             : StaffManager.CycleManagerAssignment(state, venueId);
                         StaffOk(ok, "Manager assignment updated.");
                     }, null);
+                    FixListRowRect(assignmentButton, AssignmentRowHeight);
                     _assignmentRowCount++;
                 }
             }
@@ -545,6 +615,12 @@ namespace HouseEdge.UI
         {
             var row = new GameObject("Row", typeof(RectTransform), typeof(Image));
             row.transform.SetParent(parent, false);
+            var rect = row.GetComponent<RectTransform>();
+            // Ust-gerdirme: VerticalLayoutGroup satiri parent'in ustunden asagi dizer.
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(0f, height);
             row.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 0.95f);
             var layout = row.AddComponent<LayoutElement>();
             layout.preferredHeight = height;
@@ -558,26 +634,43 @@ namespace HouseEdge.UI
         {
             var row = new GameObject("InfoRow", typeof(RectTransform), typeof(Image));
             row.transform.SetParent(parent, false);
+            var rect = row.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(0f, InfoRowHeight);
             row.GetComponent<Image>().color = new Color(0.10f, 0.10f, 0.14f, 0.9f);
             var layout = row.AddComponent<LayoutElement>();
-            layout.preferredHeight = 52f;
-            layout.minHeight = 52f;
+            layout.preferredHeight = InfoRowHeight;
+            layout.minHeight = InfoRowHeight;
             layout.flexibleHeight = 0f;
             layout.flexibleWidth = 1f;
             TextMeshProUGUI label = CreateText(row.transform, text, 22f);
             label.alignment = TextAlignmentOptions.Left;
         }
 
-        private void CreatePortrait(Transform row, string spriteKey)
+        private static void FixListRowRect(Button button, float height)
+        {
+            if (button == null) return;
+            var rect = button.GetComponent<RectTransform>();
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(0f, height);
+        }
+
+        private void CreatePortrait(Transform row, string spriteKey, int rowHeight)
         {
             var portrait = new GameObject("Portrait", typeof(RectTransform), typeof(Image));
             portrait.transform.SetParent(row, false);
             var rect = portrait.GetComponent<RectTransform>();
+            float height = Mathf.Max(64f, rowHeight - 24f);
             rect.anchorMin = new Vector2(0f, 0.5f);
             rect.anchorMax = new Vector2(0f, 0.5f);
             rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(8f, 18f);
-            rect.sizeDelta = new Vector2(104f, 150f);
+            rect.anchoredPosition = new Vector2(10f, 0f);
+            rect.sizeDelta = new Vector2(100f, height);
             var image = portrait.GetComponent<Image>();
             image.preserveAspect = true;
             image.raycastTarget = false;
@@ -654,6 +747,20 @@ namespace HouseEdge.UI
         }
 
         // ---- Yardimcilar ----
+
+        // Bolum yuksekligi hesabiyla ayni satir araligi (8 px) kullanilsin.
+        private static void ConfigureListSpacing(Transform root)
+        {
+            if (root == null) return;
+            VerticalLayoutGroup layout = root.GetComponent<VerticalLayoutGroup>();
+            if (layout == null) return;
+            layout.spacing = RowSpacing;
+            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.childControlHeight = false;
+            layout.childControlWidth = true;
+            layout.childForceExpandHeight = false;
+            layout.childForceExpandWidth = true;
+        }
 
         /// <summary>
         /// Portre cekirdegi: aday kimligiyle ayni tohum kullanilir; ise alimda
@@ -776,6 +883,9 @@ namespace HouseEdge.UI
             _candidateRoot = UiLookup.FindChild(transform, "CandidateListRoot");
             _assignmentRoot = UiLookup.FindChild(transform, "AssignmentListRoot");
             _refreshButton = UiLookup.FindChild(transform, "RefreshCandidatesButton");
+            ConfigureListSpacing(_rosterRoot);
+            ConfigureListSpacing(_candidateRoot);
+            ConfigureListSpacing(_assignmentRoot);
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
             TextMeshProUGUI[] texts = GetComponentsInChildren<TextMeshProUGUI>(true);

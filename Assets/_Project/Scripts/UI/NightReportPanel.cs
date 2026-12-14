@@ -47,8 +47,12 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _netText;
         private TextMeshProUGUI[] _incomeLabels;
         private TextMeshProUGUI[] _incomeValues;
+        private Image[] _incomeDots;
         private TextMeshProUGUI[] _expenseLabels;
         private TextMeshProUGUI[] _expenseValues;
+        private Image[] _expenseDots;
+        private TextMeshProUGUI _incomeEmptyText;
+        private TextMeshProUGUI _expenseEmptyText;
         private TextMeshProUGUI _incomeTotal;
         private TextMeshProUGUI _expenseTotal;
         private TextMeshProUGUI _customersText;
@@ -96,22 +100,28 @@ namespace HouseEdge.UI
             {
                 _incomeLabels = new TextMeshProUGUI[MaxIncomeRows];
                 _incomeValues = new TextMeshProUGUI[MaxIncomeRows];
+                _incomeDots = new Image[MaxIncomeRows];
                 for (int i = 0; i < MaxIncomeRows; i++)
                 {
                     _incomeLabels[i] = UiLookup.FindText(transform, "IncomeColumn/IncomeRow" + i + "Label");
                     _incomeValues[i] = UiLookup.FindText(transform, "IncomeColumn/IncomeRow" + i + "Value");
+                    _incomeDots[i] = UiLookup.FindImage(transform, "IncomeColumn/IncomeRow" + i + "Dot");
                 }
             }
             if (_expenseLabels == null || _expenseLabels.Length != MaxExpenseRows)
             {
                 _expenseLabels = new TextMeshProUGUI[MaxExpenseRows];
                 _expenseValues = new TextMeshProUGUI[MaxExpenseRows];
+                _expenseDots = new Image[MaxExpenseRows];
                 for (int i = 0; i < MaxExpenseRows; i++)
                 {
                     _expenseLabels[i] = UiLookup.FindText(transform, "ExpensesColumn/ExpenseRow" + i + "Label");
                     _expenseValues[i] = UiLookup.FindText(transform, "ExpensesColumn/ExpenseRow" + i + "Value");
+                    _expenseDots[i] = UiLookup.FindImage(transform, "ExpensesColumn/ExpenseRow" + i + "Dot");
                 }
             }
+            _incomeEmptyText = UiLookup.FindText(transform, "IncomeColumn/IncomeEmptyText");
+            _expenseEmptyText = UiLookup.FindText(transform, "ExpensesColumn/ExpensesEmptyText");
             _incomeTotal = UiLookup.FindText(transform, "IncomeColumn/TotalIncomeValue");
             _expenseTotal = UiLookup.FindText(transform, "ExpensesColumn/TotalExpensesValue");
             _customersText = UiLookup.FindText(transform, "IncomeColumn/CustomersText");
@@ -185,8 +195,10 @@ namespace HouseEdge.UI
         {
             List<ReportRow> income = BuildIncomeRows(report);
             List<ReportRow> expenses = BuildExpenseRows(report);
-            FillRows(_incomeLabels, _incomeValues, income);
-            FillRows(_expenseLabels, _expenseValues, expenses);
+            FillRows(_incomeLabels, _incomeValues, _incomeDots, income);
+            FillRows(_expenseLabels, _expenseValues, _expenseDots, expenses);
+            SetEmptyColumn(_incomeEmptyText, income.Count == 0);
+            SetEmptyColumn(_expenseEmptyText, expenses.Count == 0);
             int totalIncome = SumAmounts(income);
             int totalExpenses = SumAmounts(expenses);
             UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(totalIncome));
@@ -218,8 +230,10 @@ namespace HouseEdge.UI
                 income.Add(new ReportRow("Loan from Kara Necmi", HudTextFormatter.FormatSignedCash(report.LoanFromKaraNecmi), report.LoanFromKaraNecmi));
             }
             var expenses = new List<ReportRow>();
-            FillRows(_incomeLabels, _incomeValues, income);
-            FillRows(_expenseLabels, _expenseValues, expenses);
+            FillRows(_incomeLabels, _incomeValues, _incomeDots, income);
+            FillRows(_expenseLabels, _expenseValues, _expenseDots, expenses);
+            SetEmptyColumn(_incomeEmptyText, income.Count == 0);
+            SetEmptyColumn(_expenseEmptyText, expenses.Count == 0);
             UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(SumAmounts(income)));
             UiLookup.SetText(_expenseTotal, HudTextFormatter.FormatCash(0));
             UiLookup.SetText(_customersText, "Hands played: " + report.HandsPlayedTonight);
@@ -260,17 +274,32 @@ namespace HouseEdge.UI
             UiLookup.SetText(_totalCashText, "Total Cash: " + HudTextFormatter.FormatCash(report.CashAfter));
         }
 
-        private static void FillRows(TextMeshProUGUI[] labels, TextMeshProUGUI[] values, List<ReportRow> rows)
+        /// <summary>Slot dolu mu? (BUG-R7-05: boş slotların noktası da gizlenir.)</summary>
+        public static bool IsRowFilled(int rowIndex, int rowCount)
+        {
+            return rowIndex >= 0 && rowIndex < rowCount;
+        }
+
+        private static void FillRows(TextMeshProUGUI[] labels, TextMeshProUGUI[] values, Image[] dots,
+            List<ReportRow> rows)
         {
             if (labels == null || values == null) return;
+            int rowCount = rows != null ? rows.Count : 0;
             for (int i = 0; i < labels.Length; i++)
             {
-                bool has = rows != null && i < rows.Count;
+                bool has = IsRowFilled(i, rowCount);
                 UiLookup.SetText(labels[i], has ? rows[i].Label : "");
                 UiLookup.SetText(values[i], has ? rows[i].Value : "");
                 if (labels[i] != null) labels[i].gameObject.SetActive(has);
                 if (values[i] != null) values[i].gameObject.SetActive(has);
+                if (dots != null && i < dots.Length && dots[i] != null) dots[i].gameObject.SetActive(has);
             }
+        }
+
+        private static void SetEmptyColumn(TextMeshProUGUI text, bool empty)
+        {
+            if (text == null) return;
+            if (text.gameObject.activeSelf != empty) text.gameObject.SetActive(empty);
         }
 
         private void SetNetResult(int amount, string profitLabel, string lossLabel)

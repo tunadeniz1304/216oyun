@@ -622,6 +622,188 @@ namespace HouseEdge.Tests
             StringAssert.Contains("Debt installments: -$100", notes);
         }
 
+        // --- BUG-R7-03: toast guvenli yerlesim dikdortgenleri ---
+
+        [Test]
+        public void ToastPlacementsStayOffHudPanelsAndInteractiveRows()
+        {
+            Rect topRight = HudLayout.ToastRect(HudLayout.ToastPlacement.TopRight);
+            Rect leftColumn = HudLayout.ToastRect(HudLayout.ToastPlacement.LeftColumn);
+            Rect modalColumn = HudLayout.ToastRect(HudLayout.ToastPlacement.ModalColumn);
+            Rect cityMap = HudLayout.ToastRect(HudLayout.ToastPlacement.CityMap);
+            Rect[] all = { topRight, leftColumn, modalColumn, cityMap };
+            for (int i = 0; i < all.Length; i++)
+            {
+                Assert.IsTrue(HudLayout.IsOnScreen(all[i], 16f), "toast on screen with 16 px margin #" + i);
+            }
+
+            Rect capsule = HudLayout.CapsuleGroupRect();
+            Rect licensed = HudLayout.LicensedBadgeRect();
+            Rect cityRank = HudLayout.CityRankBadgeRect();
+            Rect objectives = HudLayout.ObjectivesCardRect();
+            Rect eventLogMax = HudLayout.EventLogCardRect(5);
+            Rect toolbar = HudLayout.ToolbarRect();
+            Rect speed = HudLayout.SpeedBarRect();
+            Rect streetNight = HudLayout.StreetNightPanelRect();
+            Rect bubbleDefault = HudLayout.TutorialBubbleDefaultRect();
+            Rect bubbleCompact = HudLayout.TutorialBubbleCompactRect();
+            Rect streetTable = HudLayout.StreetTableRect();
+            Rect host = HudLayout.MiniGameHostRect();
+            Rect hint = HudLayout.StreetHintRect();
+
+            // Ust-sag: HUD rozetleri, OBJECTIVES, EVENT LOG, araclar, sokak ipucu
+            // ve mini masa/host ile cakismaz (kenar payi >= 8 px).
+            Assert.IsFalse(HudLayout.Overlaps(topRight, capsule));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, cityRank));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, licensed));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, objectives));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, eventLogMax));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, toolbar));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, speed));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, streetNight));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, bubbleDefault));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, bubbleCompact));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, streetTable));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, host));
+            Assert.IsFalse(HudLayout.Overlaps(topRight, hint));
+
+            // Mekan sol sutunu: OBJECTIVES + 5 satirlik EVENT LOG alti, ogretici
+            // balonu ve arac cubugu ustu; plan paneli (x>=1384) ile cakismaz.
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, objectives));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, eventLogMax));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, toolbar));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, bubbleDefault));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, speed));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, capsule));
+            Assert.LessOrEqual(leftColumn.x + leftColumn.width, 1384f - 8f);
+            Assert.GreaterOrEqual(leftColumn.y - (eventLogMax.y + eventLogMax.height), 8f);
+            Assert.GreaterOrEqual(bubbleDefault.y - (leftColumn.y + leftColumn.height), 8f);
+
+            // Modal acikken sag serit: bilinen butun modal panelleri ve HUD
+            // elemanlariyla cakismaz; host'un gercek sag kenari 1640'tir.
+            Rect[] modalPanels =
+            {
+                HudLayout.TopLeftRect(280f, 120f, 1360f, 840f), // mini oyun hostu (gercek 1360x840)
+                streetTable,
+                HudLayout.TopLeftRect(320f, 140f, 1280f, 800f), // kiyafet / personel
+                HudLayout.TopLeftRect(340f, 140f, 1240f, 800f), // kayit slotlari
+                HudLayout.TopLeftRect(360f, 150f, 1200f, 780f), // gece raporu
+                HudLayout.TopLeftRect(440f, 190f, 1040f, 700f), // karar karti
+                HudLayout.TopLeftRect(480f, 200f, 960f, 680f),  // siralama
+                HudLayout.TopLeftRect(540f, 220f, 840f, 640f),  // ayarlar
+                HudLayout.TopLeftRect(440f, 160f, 1040f, 760f)  // gazete
+            };
+            Assert.IsFalse(HudLayout.Overlaps(modalColumn, capsule));
+            Assert.IsFalse(HudLayout.Overlaps(modalColumn, cityRank));
+            Assert.IsFalse(HudLayout.Overlaps(modalColumn, speed));
+            Assert.IsFalse(HudLayout.Overlaps(modalColumn, streetNight));
+            Assert.IsFalse(HudLayout.Overlaps(modalColumn, toolbar));
+            Assert.IsFalse(HudLayout.Overlaps(modalColumn, bubbleCompact));
+            Assert.IsFalse(HudLayout.Overlaps(modalColumn, bubbleDefault));
+            for (int i = 0; i < modalPanels.Length; i++)
+            {
+                Assert.IsFalse(HudLayout.Overlaps(modalColumn, modalPanels[i]), "toast modal x #" + i);
+            }
+
+            // Sehir haritasi ust-orta: HUD kapsulu, harita baslik/ozet satiri ve
+            // sehir haritasi kartlariyla cakismaz (liderlik x>=1436, detay y>=636).
+            Assert.IsFalse(HudLayout.Overlaps(cityMap, capsule));
+            Assert.IsFalse(HudLayout.Overlaps(cityMap, cityRank));
+            Assert.IsFalse(HudLayout.Overlaps(cityMap, objectives));
+            Assert.IsFalse(HudLayout.Overlaps(cityMap, toolbar));
+            Assert.IsFalse(HudLayout.Overlaps(cityMap, speed));
+            Assert.IsFalse(HudLayout.Overlaps(cityMap, bubbleDefault));
+            Assert.IsFalse(HudLayout.Overlaps(cityMap, HudLayout.TopLeftRect(72f, 116f, 620f, 44f)), "toast x harita basligi");
+            Assert.IsFalse(HudLayout.Overlaps(cityMap, HudLayout.TopLeftRect(700f, 104f, 700f, 58f)), "toast x harita ozeti");
+            Assert.LessOrEqual(cityMap.x + cityMap.width, 1436f - 8f);
+            Assert.LessOrEqual(cityMap.y + cityMap.height, 636f - 8f);
+
+            // Yerlesim secimi: modal > sahne.
+            Assert.AreEqual(HudLayout.ToastPlacement.ModalColumn,
+                HudLayout.ToastPlacementFor("Venue", true));
+            Assert.AreEqual(HudLayout.ToastPlacement.LeftColumn,
+                HudLayout.ToastPlacementFor("Venue", false));
+            Assert.AreEqual(HudLayout.ToastPlacement.CityMap,
+                HudLayout.ToastPlacementFor("CityMap", false));
+            Assert.AreEqual(HudLayout.ToastPlacement.TopRight,
+                HudLayout.ToastPlacementFor("Street", false));
+            Assert.AreEqual(HudLayout.ToastPlacement.TopRight,
+                HudLayout.ToastPlacementFor("MainMenu", false));
+            Assert.AreEqual(3, HudLayout.ToastSlotCount);
+        }
+
+        // --- BUG-R7-07: personel paneli bolum yerlesimi ---
+
+        [Test]
+        public void StaffPanelSectionsDoNotOverlapAndKeepClearGaps()
+        {
+            StaffPanel.SectionLayout layout = StaffPanel.ComputeLayout(2, 3, 4, 3);
+            Rect[] rects =
+            {
+                layout.RosterHeading, layout.RosterList, layout.CandidatesHeading,
+                layout.RefreshButton, layout.CandidateList, layout.AssignmentsHeading,
+                layout.AssignmentList, layout.LockedRoles
+            };
+            for (int i = 0; i < rects.Length; i++)
+            {
+                Assert.GreaterOrEqual(rects[i].x, StaffPanel.ContentPaddingX - 0.01f, "left #" + i);
+                Assert.LessOrEqual(rects[i].x + rects[i].width,
+                    StaffPanel.DefaultContentWidth - StaffPanel.ContentPaddingX + 0.01f, "right #" + i);
+                Assert.GreaterOrEqual(rects[i].y, 0f, "top #" + i);
+                Assert.LessOrEqual(rects[i].y + rects[i].height,
+                    layout.ContentHeight - StaffPanel.ContentBottomPadding + 0.01f, "bottom #" + i);
+                for (int j = i + 1; j < rects.Length; j++)
+                {
+                    Assert.IsFalse(HudLayout.Overlaps(rects[i], rects[j]), "staff section #" + i + " x #" + j);
+                }
+            }
+            // "New candidates" dugmesi ilk aday satirinin ustunde, en az 12 px boslukla.
+            Assert.GreaterOrEqual(layout.CandidateList.y - (layout.RefreshButton.y + layout.RefreshButton.height),
+                StaffPanel.RefreshGap - 0.01f);
+            Assert.Greater(layout.CandidateList.y, layout.RefreshButton.y);
+            // Aday satiri portresi (yukseklik-24) satirin icine sigar.
+            Assert.GreaterOrEqual(StaffPanel.CandidateRowHeight, 150);
+            Assert.GreaterOrEqual(layout.CandidateList.height,
+                3f * StaffPanel.CandidateRowHeight + 2f * StaffPanel.RowSpacing - 0.01f);
+            // Basliklar ile listeler arasi en az 8 px.
+            Assert.GreaterOrEqual(layout.RosterList.y - (layout.RosterHeading.y + layout.RosterHeading.height),
+                StaffPanel.HeadingGap - 0.01f);
+            Assert.GreaterOrEqual(layout.CandidatesHeading.y - (layout.RosterList.y + layout.RosterList.height),
+                StaffPanel.SectionGap - 0.01f);
+            // Bos listeler de (InfoRow 52 px) bolumleri ust uste bindirmez.
+            StaffPanel.SectionLayout empty = StaffPanel.ComputeLayout(0, 0, 0, 0);
+            Assert.IsFalse(HudLayout.Overlaps(empty.RosterList, empty.CandidatesHeading));
+            Assert.IsFalse(HudLayout.Overlaps(empty.CandidateList, empty.AssignmentsHeading));
+            Assert.IsFalse(HudLayout.Overlaps(empty.RefreshButton, empty.CandidateList));
+        }
+
+        // --- BUG-R7-05: rapor bos satirlari ---
+
+        [Test]
+        public void ReportEmptySlotsAreHiddenAndEmptyColumnsReported()
+        {
+            Assert.IsFalse(NightReportPanel.IsRowFilled(0, 0));
+            Assert.IsFalse(NightReportPanel.IsRowFilled(3, 3));
+            Assert.IsTrue(NightReportPanel.IsRowFilled(0, 1));
+            Assert.IsTrue(NightReportPanel.IsRowFilled(2, 3));
+            Assert.AreEqual(0, NightReportPanel.BuildExpenseRows(new NightReport()).Count);
+            // Sokak raporu: gider listesi bos, gelir listesi en az bir satir.
+            Assert.AreEqual(0, NightReportPanel.BuildExpenseRows(new NightReport()).Count);
+            Assert.AreEqual(1, NightReportPanel.BuildIncomeRows(new NightReport()).Count);
+            // Genis gider senaryosu 8 satiri asmaz; bosluklar (0) satir uretmez.
+            Assert.AreEqual(0, NightReportPanel.BuildIncomeRows(new NightReport()).Count - 1);
+        }
+
+        [Test]
+        public void ModalSecondaryTextPairsMeetContrastAA()
+        {
+            AssertContrastAtLeast(UiTheme.ModalBodyText, UiTheme.Navy700, 4.5f, "body on navy row");
+            AssertContrastAtLeast(UiTheme.Light400, UiTheme.Navy700, 4.5f, "muted light on navy row");
+            AssertContrastAtLeast(UiTheme.Gold400, UiTheme.Navy700, 4.5f, "gold on navy row");
+            AssertContrastAtLeast(UiTheme.Ink600, UiTheme.Paper100, 4.5f, "ink on paper");
+            AssertContrastAtLeast(UiTheme.Ink900, UiTheme.PaperColor, 4.5f, "ink on newspaper paper");
+        }
+
         private static void AssertContrastAtLeast(Color foreground, Color background, float minimum, string label)
         {
             float ratio = UiTheme.ContrastRatio(foreground, background);

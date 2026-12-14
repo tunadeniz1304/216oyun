@@ -165,6 +165,9 @@ namespace HouseEdge.UI
             var rowObj = new GameObject("InstantIcon", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             rowObj.transform.SetParent(_iconsRoot, false);
             var rowRect = rowObj.GetComponent<RectTransform>();
+            rowRect.anchorMin = new Vector2(0f, 1f);
+            rowRect.anchorMax = new Vector2(1f, 1f);
+            rowRect.pivot = new Vector2(0.5f, 1f);
             rowRect.sizeDelta = new Vector2(RowWidth, RowHeight);
             var element = rowObj.GetComponent<LayoutElement>();
             element.preferredWidth = RowWidth;
@@ -198,7 +201,7 @@ namespace HouseEdge.UI
             });
             rowObj.AddComponent<UiButtonHover>();
 
-            // İkon (28 px, AI olay ikonu) veya "!" yedeği.
+            // İkon (26 px, AI olay ikonu) veya "!" yedeği; metinle arasında 8 px.
             Sprite iconSprite = ResolveIconSprite(instance);
             var iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             iconObj.transform.SetParent(rowObj.transform, false);
@@ -207,7 +210,7 @@ namespace HouseEdge.UI
             iconRect.anchorMax = new Vector2(0f, 0.5f);
             iconRect.pivot = new Vector2(0f, 0.5f);
             iconRect.anchoredPosition = new Vector2(4f, 0f);
-            iconRect.sizeDelta = new Vector2(28f, 28f);
+            iconRect.sizeDelta = new Vector2(26f, 26f);
             var iconImage = iconObj.GetComponent<Image>();
             iconImage.preserveAspect = true;
             iconImage.raycastTarget = false;
@@ -244,15 +247,18 @@ namespace HouseEdge.UI
             captionRect.offsetMax = new Vector2(-6f, 0f);
             var caption = captionObj.AddComponent<TextMeshProUGUI>();
             caption.text = label;
-            caption.fontSize = 18f;
-            caption.fontSizeMax = 18f;
-            caption.fontSizeMin = 14f;
+            // BUG-R7: olay etiketi okunur ve kesilmez — 20 px SemiBold koyu
+            // mürekkep, gerekirse 13 px'e kadar tek satırda kucultur.
+            caption.fontSize = 20f;
+            caption.fontSizeMax = 20f;
+            caption.fontSizeMin = 13f;
             caption.enableAutoSizing = true;
             caption.textWrappingMode = TextWrappingModes.NoWrap;
             caption.overflowMode = TextOverflowModes.Ellipsis;
             caption.alignment = TextAlignmentOptions.Left;
             caption.verticalAlignment = VerticalAlignmentOptions.Middle;
             caption.color = UiTheme.Ink900;
+            caption.raycastTarget = false;
             UiFontRegistry.ApplySemiBold(caption);
 
             _iconByInstance[instanceId] = rowObj;
