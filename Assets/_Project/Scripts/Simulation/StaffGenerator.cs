@@ -237,10 +237,11 @@ namespace HouseEdge.Simulation
             {
                 return true;
             }
-            // Oda listesi bos veriye guvenme: erken kurulum/test fiksturleri icin kapi acik.
-            if (venue == null || venue.Rooms == null || venue.Rooms.Count == 0)
+            // Gerekli oda yoksa rol gelmez (ARCH §3.5-1); oda listesi bos/null ise
+            // mekanda gerekli oda yok demektir (gevsek kapi uygulanmaz).
+            if (venue == null || venue.Rooms == null)
             {
-                return true;
+                return false;
             }
             for (int i = 0; i < venue.Rooms.Count; i++)
             {
@@ -348,11 +349,22 @@ namespace HouseEdge.Simulation
                     return full;
                 }
             }
-            // Havuz tekrarina dustu: deterministik turev ad (hala tekrar yok varsayimi).
-            string suffix = FirstNames[usedNames.Count % FirstNames.Length];
-            string name = suffix + " " + LastNames[(usedNames.Count * 7) % LastNames.Length];
-            usedNames.Add(name);
-            return name;
+            // Havuz tekrarina dustu: tum birlesimlerde deterministik sirayla
+            // kullanilmayani ara (parti ici tekrar garantisi korunur).
+            int total = FirstNames.Length * LastNames.Length;
+            int start = (usedNames.Count * 31) % total;
+            for (int i = 0; i < total; i++)
+            {
+                int idx = (start + i) % total;
+                string name = FirstNames[idx % FirstNames.Length] + " " + LastNames[idx / FirstNames.Length];
+                if (usedNames.Add(name))
+                {
+                    return name;
+                }
+            }
+            // Havuz tamamen doldu (aday sayisi havuzu asti); sira disi ad mumkun degil,
+            // ama bu yol pratikte cagrilmaz: son carenin adi deterministik dondur.
+            return FirstNames[0] + " " + LastNames[0];
         }
 
         private static int Clamp(int value, int min, int max)

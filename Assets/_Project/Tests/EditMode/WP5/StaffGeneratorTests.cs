@@ -86,6 +86,21 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void EmptyRoomList_NoRoleRequiringRoomIsOffered()
+        {
+            // Mekanda hic oda yoksa gerekli odali roller (barmen vb.) gelmez (ARCH §3.5-1).
+            GameState state = StaffTestStateFactory.MakeVenueState(VenueTier.Tier1);
+            IReadOnlyList<StaffCandidateState> candidates =
+                new StaffGenerator().GenerateCandidates(state, new StaffTestCatalog(), new StaffTestRandom(31), 60);
+
+            Assert.AreEqual(60, candidates.Count);
+            foreach (StaffCandidateState c in candidates)
+            {
+                Assert.AreNotEqual(StaffRoleKind.Bartender, c.RoleKind);
+            }
+        }
+
+        [Test]
         public void WagesAndStats_AreWithinRoleRanges()
         {
             GameState state = StaffTestStateFactory.MakeVenueState(

@@ -4,9 +4,17 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.Simulation
 {
     // Sahip: WP5. Gece personel guncellemesi (ARCH §6.2).
-    // ENTEGRASYON: Bu hesap nakdi kendisi dusurur (maas + hirsizlik).
-    // WP2 NightSimulator.CompleteNight Wages/Theft kalemlerinde sonucu kullanmali,
-    // ayni tutari ikinci kez dusmemeli. Isi (Informant) buradan YAZILMAZ;
+    // ENTEGRASYON (tek dusum noktasi): Bu hesap Resources.Cash'e ve
+    // Career.TotalWagesPaid'e DOKUNMAZ; maas odemesini ve hirsizligi yalnizca
+    // hesaplayip StaffNightResult (WagesDue/WagesPaid/TheftAmount) ile dondurur.
+    // Resources'in yazari NightSimulator.CompleteNight'dir (ARCH §2.5, §4.2):
+    // WP2 geliri nakde yazdiktan sonra bu hesabin sonucunu cagirip
+    // WagesPaid + TheftAmount tutarini NAKITTEN TEK SEFERDE dusmeli,
+    // Expenses.Wages'i WagesPaid olarak yazmali ve Career.TotalWagesPaid'i
+    // bu noktada artirmalidir. Boylece ayni tutar iki kez dusulemez.
+    // Odenebilirlik karari, cagri anindaki nakit bakiyesine gore verilir
+    // (once bu gecenin hirsizlik ayrimi rezerve edilir, sonra maaslar sirayla).
+    // Isi (Informant) buradan YAZILMAZ;
     // WP2 StaffNightModifiers.InformantHeatPerNight'i uygular (tek yazar bkz. PR).
     public class StaffNightCalculator : IStaffNightCalculator
     {
@@ -26,6 +34,9 @@ namespace HouseEdge.Simulation
             if (leaveMax < leaveMin) leaveMax = leaveMin;
 
             float moraleDropScale = StaffNightModifiers.Compute(state).ManagerMoraleDropScale;
+            // Cagri anindaki nakit: odeme karari buna gore verilir ama nakit BURADA
+            // dusulmez; yerel bakiye yalnizca sirayla kimlerin odenebildigini izler.
+            int availableCash = (state.Resources != null && state.Resources.Cash > 0) ? state.Resources.Cash : 0;
             List<StaffMemberState> snapshot = new List<StaffMemberState>(state.Staff);
             List<StaffMemberState> resigned = new List<StaffMemberState>();
 
@@ -45,27 +56,26 @@ namespace HouseEdge.Simulation
                 bool onLeave = !StaffNightModifiers.IsWorkingTonight(state, member);
                 member.NightsEmployed++;
 
-                // 1) Hirsizlik: gece kasadan (maastan once). Eli uzun yuksek risk, Durust sifir.
-                int theft = RollTheft(state, member, rng, lowMorale);
-                if (theft > 0 && state.Resources != null)
+                // 1) Hirsizlik: gece kasasindan (maastan once) hesaplanir, nakit HENUS
+                // dusulmez; tutar rezerve edilip sonuc ile dondurulur (tek dusum noktasi
+                // NightSimulator.CompleteNight). Eli uzun yuksek risk, Durust sifir.
+                int theft = RollTheft(state, member, rng, lowMorale, availableCash);
+                if (theft > availableCash) theft = availableCash;
+                if (theft > 0)
                 {
-                    int available = state.Resources.Cash > 0 ? state.Resources.Cash : 0;
-                    if (theft > available) theft = available;
-                    state.Resources.Cash -= theft;
+                    availableCash -= theft;
                     result.TheftAmount += theft;
                 }
 
                 // 2) Maas: nakit yetmezse odenmez (izinli personel de maasli; bkz. PR notu).
+                // Odeme yalnizca sonuca yazilir; nakit ve Career.TotalWagesPaid'e
+                // dokunulmadan yerel bakiyeden dusulur (cagiran tek seferde dusecek).
                 result.WagesDue += member.WagePerNight;
                 bool paid = false;
-                if (state.Resources != null && state.Resources.Cash >= member.WagePerNight)
+                if (availableCash >= member.WagePerNight)
                 {
-                    state.Resources.Cash -= member.WagePerNight;
+                    availableCash -= member.WagePerNight;
                     result.WagesPaid += member.WagePerNight;
-                    if (state.Career != null)
-                    {
-                        state.Career.TotalWagesPaid += member.WagePerNight;
-                    }
                     paid = true;
                 }
                 else if (member.WagePerNight == 0)
@@ -217,7 +227,7 @@ namespace HouseEdge.Simulation
             return chance;
         }
 
-        private static int RollTheft(GameState state, StaffMemberState member, IGameRandom rng, int lowMorale)
+        private static int RollTheft(GameState state, StaffMemberState member, IGameRandom rng, int lowMorale, int availableCash)
         {
             if (rng == null || member.WagePerNight <= 0)
             {
@@ -232,7 +242,7 @@ namespace HouseEdge.Simulation
             {
                 chance = 0.18f + (5 - Clamp(member.Loyalty, 1, 5)) * 0.05f;
                 if (member.Morale < lowMorale) chance += 0.12f;
-                if (state.Resources != null && state.Resources.Cash < member.WagePerNight) chance += 0.15f;
+                if (availableCash < member.WagePerNight) chance += 0.15f;
             }
             else
             {

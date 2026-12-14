@@ -96,6 +96,8 @@ namespace HouseEdge.Managers
             return ok;
         }
 
+        // Not: Donen WagesPaid/TheftAmount nakitten DUSULMEZ. Tek dusum noktasi
+        // NightSimulator.CompleteNight'dir (bkz. StaffNightCalculator basligi).
         public StaffNightResult ApplyNight(IGameRandom rng)
         {
             if (State == null)

@@ -17,8 +17,11 @@ namespace HouseEdge.Tests
         }
 
         [Test]
-        public void PaidNight_DeductsWage_RaisesMorale_AddsFatigue()
+        public void PaidNight_ReturnsWagesWithoutTouchingCash_RaisesMorale_AddsFatigue()
         {
+            // Maas sorumlulugu (ARCH §2.5/§4.2): hesap nakdi DUSMEZ ve
+            // Career.TotalWagesPaid'i artirmaz; tutarlari dondurur, tek dusum
+            // NightSimulator.CompleteNight tarafindan yapilir.
             GameState state = StateWith(1000);
             StaffMemberState dealer = StaffTestStateFactory.MakeStaff("s1", StaffRoleKind.Dealer, StaffTrait.Honest);
             state.Staff.Add(dealer);
@@ -28,8 +31,8 @@ namespace HouseEdge.Tests
             Assert.AreEqual(50, result.WagesDue);
             Assert.AreEqual(50, result.WagesPaid);
             Assert.AreEqual(0, result.UnpaidStaffIds.Count);
-            Assert.AreEqual(950, state.Resources.Cash);
-            Assert.AreEqual(50, state.Career.TotalWagesPaid);
+            Assert.AreEqual(1000, state.Resources.Cash);
+            Assert.AreEqual(0, state.Career.TotalWagesPaid);
             Assert.AreEqual(74, dealer.Morale);
             Assert.AreEqual(18, dealer.Fatigue);
             Assert.AreEqual(1, dealer.ConsecutiveNightsWorked);
@@ -53,6 +56,33 @@ namespace HouseEdge.Tests
             Assert.AreEqual(10, state.Resources.Cash);
             Assert.AreEqual(62, dealer.Morale); // Honest: -8
             Assert.AreEqual(2, dealer.Loyalty);
+        }
+
+        [Test]
+        public void PartialCash_PaysInOrder_LeavesRestUnpaid_AndCallerDeductsOnce()
+        {
+            // Nakitte 75 var, iki kisi 50'ser istiyor: ilki odenir, ikincisi odenemez.
+            // Hesap nakde dokunmaz; cagiran (NightSimulator) WagesPaid'i tek seferde duser.
+            GameState state = StateWith(75);
+            StaffMemberState first = StaffTestStateFactory.MakeStaff("s1", StaffRoleKind.Dealer, StaffTrait.Honest);
+            StaffMemberState second = StaffTestStateFactory.MakeStaff("s2", StaffRoleKind.Dealer, StaffTrait.Honest);
+            state.Staff.Add(first);
+            state.Staff.Add(second);
+
+            StaffNightResult result = new StaffNightCalculator().ApplyNight(state, new StaffTestCatalog(), new StaffTestRandom(21));
+
+            Assert.AreEqual(100, result.WagesDue);
+            Assert.AreEqual(50, result.WagesPaid);
+            Assert.AreEqual(1, result.UnpaidStaffIds.Count);
+            Assert.AreEqual("s2", result.UnpaidStaffIds[0]);
+            Assert.AreEqual(75, state.Resources.Cash);
+            Assert.AreEqual(0, state.Career.TotalWagesPaid);
+
+            // Cagiranin tek dusumu:
+            state.Resources.Cash -= result.WagesPaid + result.TheftAmount;
+            state.Career.TotalWagesPaid += result.WagesPaid;
+            Assert.AreEqual(25, state.Resources.Cash);
+            Assert.AreEqual(50, state.Career.TotalWagesPaid);
         }
 
         [Test]
@@ -168,7 +198,8 @@ namespace HouseEdge.Tests
                 StaffNightResult result = new StaffNightCalculator().ApplyNight(state, new StaffTestCatalog(), new StaffTestRandom(seed));
 
                 Assert.AreEqual(0, result.TheftAmount, "Honest stole with seed " + seed);
-                Assert.AreEqual(9900, state.Resources.Cash);
+                // Hesap nakde dokunmaz (maas dusumu de cagiranindir): bakiye oldugu gibi kalir.
+                Assert.AreEqual(10000, state.Resources.Cash);
             }
         }
 
@@ -191,12 +222,12 @@ namespace HouseEdge.Tests
                 {
                     sawTheft = true;
                     Assert.That(result.TheftAmount, Is.InRange(30, 70));
-                    Assert.AreEqual(10000 - result.TheftAmount - 100, state.Resources.Cash);
                 }
-                else
-                {
-                    Assert.AreEqual(9900, state.Resources.Cash);
-                }
+                // Hirsizlik ve maas nakitten hesap tarafindan DUSULMEZ; tutarlar
+                // sonuc ile doner (WagesPaid 100, TheftAmount yukarida), dusum
+                // NightSimulator'da tek seferde yapilir.
+                Assert.AreEqual(10000, state.Resources.Cash);
+                Assert.AreEqual(100, result.WagesPaid);
             }
             Assert.IsTrue(sawTheft, "LightFingers never stole in 40 seeded nights");
         }
