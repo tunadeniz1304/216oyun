@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: crowd_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER''in ilk maddesi ifade (''mustari azalir'') secenegi olarak yeniden yazildi: ''Accept a quiet night''. Derby gecesi bayragi takvimden gelir (varsayim). Tutar yer tutucu.'
   Kind: 1

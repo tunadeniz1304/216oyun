@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: dealer_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: Vicdan - -> trust -12 (D-02). MASTER 'avantaj +, yakalanma riski' der; risk bayrakla modellendi, para tutari yer tutucu. Basamak kosulu MASTER olay tablosundan (2+); D-21 gerilimi README'de.
   Kind: 1

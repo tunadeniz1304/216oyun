@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: customer_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: kabul (ileride tahsilat olayi tetiklenir) - iou_outstanding bayragi bu takip olayini tetikler.MASTER saysi vermiyor; tutarlar denge yer tutucusudur, BALANCE''ta kalibre edilecek.'
   Kind: 1

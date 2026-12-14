@@ -19,8 +19,9 @@ MonoBehaviour:
   DescriptionEn: 
   SpeakerNameEn: Tefeci Riza
   PortraitId: tefeci_riza
-  PortraitSprite: {fileID: 21300000, guid: e42a8123c135fdf44bf19861171b357d, type: 3}
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 21300000, guid: e42a8123c135fdf44bf19861171b357d, type: 3}
   ActionLabelEn: 
   DesignNote: 'MASTER: ode / sure iste (faiz +) / fedaiyle karsila. Tutar ornek taksit; %30 faiz ve 5 gece MASTER tefeci tablosundan. Sahne siddetsiz tutuldu.'
   Kind: 1

@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: celebrity_customer
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: MASTER cazibe ++/+ ve Isi + der; cazibe ana kaynak olmadigindan reputation'a cevrildi. Tutarlar yer tutucu.
   Kind: 1

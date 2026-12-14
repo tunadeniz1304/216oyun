@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: wrench_red
   IconSprite: {fileID: 21300000, guid: b909663f32c34a04fb3a8b86364451c5, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Repair the machine
   DesignNote: Tamir bedeli MASTER'daki gibi item fiyatinin ~%20'si; dayaniklilik 30 alti esigi MASTER'dan.
   Kind: 0

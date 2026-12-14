@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: gang_enforcer
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: ode / pazarlik (Karizma) / diren (fedai gerekir). Tutarlar yer tutucu; sahne siddetsiz tutuldu.'
   Kind: 1

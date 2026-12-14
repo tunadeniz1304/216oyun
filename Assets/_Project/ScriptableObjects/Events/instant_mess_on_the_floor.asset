@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: trash_pile
   IconSprite: {fileID: 21300000, guid: 31024c02d5220f247ab14ee679b1d04e, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Send the cleaner over
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek.
   Kind: 0

@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: water_drop
   IconSprite: {fileID: 21300000, guid: 1991f2a08babf4e499845b232b3fed9a, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Call an emergency plumber
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek.
   Kind: 0

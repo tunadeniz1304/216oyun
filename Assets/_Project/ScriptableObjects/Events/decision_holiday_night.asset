@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: staff_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: musteri iki kati, personel ek ucret ister - ifadeden iki secenek uretildi (odeme / atla). Tutarlar yer tutucu; cift musteri bayragi her iki secenekten de yazilir.'
   Kind: 1

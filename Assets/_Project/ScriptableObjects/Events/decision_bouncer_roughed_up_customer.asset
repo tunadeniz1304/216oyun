@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: bouncer_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: "MASTER korku +'yi D-02 geregi bu baglamda trust -10'a cevirdim; \u0131s\u0131 +3 ve tutarlar yer tutucu."
   Kind: 1

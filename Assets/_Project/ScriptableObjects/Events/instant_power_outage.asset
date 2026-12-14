@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: power_dark
   IconSprite: {fileID: 21300000, guid: d869fb70321e64243a65141723cd9f6f, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Light candles and play on
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. MASTER'in 'erken kapat' alternatifi tek aksiyon sinirina sigmadigi icin alinmadi (README sapmalar).
   Kind: 0

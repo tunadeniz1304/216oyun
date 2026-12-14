@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: hotel_manager_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: otelle anlasma (komisyon) / ucretsiz servis araci. Tutarlar ve cazibe artisi yer tutucu.'
   Kind: 1

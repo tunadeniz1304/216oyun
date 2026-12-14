@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: technician_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: verilirse bu hafta arizalar yariya iner - bunu flagsSet technician_parts_funded bayragiyla modelliyorum; bayragin suresini EventManager uygular.MASTER saysi vermiyor; tutarlar denge yer tutucusudur, BALANCE''ta kalibre edilecek.'
   Kind: 1

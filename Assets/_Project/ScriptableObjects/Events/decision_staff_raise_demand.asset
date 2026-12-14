@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: staff_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: Reddedince sadakat -2 MASTER'dan. $10 zam, $120 prim yer tutucu.
   Kind: 1

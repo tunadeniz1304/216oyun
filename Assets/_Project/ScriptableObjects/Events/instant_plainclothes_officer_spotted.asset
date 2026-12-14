@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: badge
   IconSprite: {fileID: 21300000, guid: b197e8cdad422cf4baec9ee3a4734f63, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Switch rigged tables to honest mode
   DesignNote: "Isi +15 ve tetik kosullari (kap\u0131 gorevlisi ya da Sokak Zekas\u0131 >=3) MASTER'dan aynen alindi."
   Kind: 0

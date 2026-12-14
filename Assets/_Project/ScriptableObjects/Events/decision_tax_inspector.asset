@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: tax_inspector
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: muhasebeci gerekir / rusvet / ceza ode. Tutarlar yer tutucu; defter duzeltmenin kredi notuna etkisi varsayim.'
   Kind: 1

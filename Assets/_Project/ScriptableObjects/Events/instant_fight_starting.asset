@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: fist
   IconSprite: {fileID: 21300000, guid: f40db8543473eea42bb85ca0788e1624, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Send security to break it up
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek.
   Kind: 0

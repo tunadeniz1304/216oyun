@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: bouncer_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: polisi ara Isi + der; +10 ve diger tutarlar yer tutucu.MASTER saysi vermiyor; tutarlar denge yer tutucusudur, BALANCE''ta kalibre edilecek.'
   Kind: 1
