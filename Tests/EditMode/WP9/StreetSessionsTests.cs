@@ -111,8 +111,8 @@ namespace HouseEdge.Tests.WP9
             session.StartRound(100, "standard", 0f, rng);
             MiniGameRoundResult won = session.Act(Guess(false));
             Assert.AreEqual(MiniGameOutcome.Won, won.Outcome);
-            // p(alçak) = 8/13, çarpan = 0,95 / (8/13) = 1,54375 → 154
-            Assert.AreEqual(154, won.GrossPayout);
+            // p(alçak) = 8/13; çarpan = (1 - 0,05 - 1/13) / (8/13) = 1,41875 → 142 (beraberlik iadesi RTP'den düşülür)
+            Assert.AreEqual(142, won.GrossPayout);
 
             var rng2 = new StubGameRandom();
             rng2.EnqueueInts(10, 10);
@@ -199,6 +199,25 @@ namespace HouseEdge.Tests.WP9
             double rtp = total / (double)(rounds * 100);
             Assert.Greater(rtp, 0.93);
             Assert.Less(rtp, 1.07);
+        }
+
+        [Test]
+        public void HighCardOdds_SimulationRtpMatchesExpectedRtp()
+        {
+            // Oturumun gerçek ödemesi (beraberlik iadesi dahil) odds modelinin
+            // ilan ettiği RTP'ye (1 - kenar = 0,95) yakınsamalı; DecisionSkill=1 optimal oyunu sürer.
+            var odds = new HighCardOddsModel(null);
+            var rng = new LcgGameRandom(4242u);
+            var policy = new MiniGamePlayerPolicy();
+            policy.DecisionSkill = 1f;
+            long total = 0;
+            const int rounds = 20000;
+            for (int i = 0; i < rounds; i++)
+                total += odds.SimulateCustomerRoundPayout(100, "standard", 0f, policy, rng);
+            double rtp = total / (double)(rounds * 100);
+            Assert.AreEqual(1.0 - HighCardSession.DefaultHouseEdge, odds.GetExpectedRtp("standard", 0f), 0.0001d);
+            Assert.Greater(rtp, 0.90);
+            Assert.Less(rtp, 1.00);
         }
     }
 }

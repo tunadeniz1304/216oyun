@@ -5,14 +5,18 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.MiniGames
 {
     // Yüksek kart / yazı-tura sokak oyunu (saf oturum, ARCHITECTURE §5.3):
-    // tek adım guess_high/guess_low, eşit kartta Pushed.
+    // tek adım guess_high/guess_low, eşit kartta Pushed (bahis iade).
     // İskelet sadeleştirmesi: kart desteden değil 13 sıradan (2..14, As=14) çekişle gelir;
-    // ödeme olasılık oranıyla: (1 - kenar) / kazanma olasılığı (Hi-Lo ile aynı ilke).
+    // ödeme, beraberlik iadesini de içeren RTP denklemiyle: beklenen ödeme
+    // = pKazanan * çarpan + pBeraberlik * 1 = 1 - kenar olduğundan
+    // çarpan = (1 - kenar - pBeraberlik) / kazanma olasılığı.
     public class HighCardSession : IMiniGameSession
     {
         public const string ActionGuessHigh = "guess_high";
         public const string ActionGuessLow = "guess_low";
         public const float DefaultHouseEdge = 0.05f;
+        // Aynı rütbe çekme olasılığı: 13 rütbede 1 (2..14).
+        public const float TieProbability = 1f / 13f;
 
         private readonly GameDefinitionData _definition;
         private IGameRandom _rng;
@@ -94,7 +98,9 @@ namespace HouseEdge.MiniGames
                 {
                     float pWin = guessHigh ? (14 - PlayerRank) / 13f : (PlayerRank - 2) / 13f;
                     float edge = ResolveHouseEdge();
-                    float mult = pWin > 0f ? (1f - edge) / pWin : 1f;
+                    // Beraberlikte bahse iade edildiğinden beklenen ödeme denkleminden düşülür;
+                    // aksi halde gerçek RTP = (1 - kenar) + pBeraberlik > hedef olur.
+                    float mult = pWin > 0f ? Math.Max(0f, (1f - edge - TieProbability) / pWin) : 1f;
                     result.GrossPayout = (int)Math.Round(Bet * mult, MidpointRounding.AwayFromZero);
                     result.Outcome = MiniGameOutcome.Won;
                     result.EndReasonCode = "highcard_win";
