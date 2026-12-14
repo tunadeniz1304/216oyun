@@ -30,12 +30,11 @@ namespace HouseEdge.Editor
     /// </summary>
     public static partial class SceneBuilder
     {
-        // RP-3 referans R-12/R-13/R-21: 1360x840 lacivert+altın modal,
-        // üstte 4 oyun sekmesi, ortada illüstratif masa (VisualTableRoot),
-        // altta sonuç şeridi + fiş rayı + aksiyon düğmeleri.
-        private const float MiniGamePanelWidth = 1360f;
-        private const float MiniGamePanelHeight = 840f;
-        // RP-2 sonrası: modal renkleri UiTheme tek kaynağından (değerler bire bir aynı).
+        // RP-3 / FIX-1 (R-21 / R-13 / R-12): 1360x800 lacivert+altın modal.
+        // Tüm dikdörtgenler MiniGameHostLayout'tan gelir; SceneBuilder ve
+        // çalışma zamanı normalizasyonu aynı kaynağı paylaşır.
+        private const float MiniGamePanelWidth = MiniGameHostLayout.PanelWidth;
+        private const float MiniGamePanelHeight = MiniGameHostLayout.PanelHeight;
         private static readonly Color ModalNavy = UiTheme.Navy800;
         private static readonly Color ModalHeader = UiTheme.Navy900;
         private static readonly Color ModalRow = UiTheme.Navy700;
@@ -45,6 +44,43 @@ namespace HouseEdge.Editor
         private static readonly Color ModalGoldBright = UiTheme.Gold400;
         private static readonly Color ModalSuccessColor = UiTheme.Green500;
 
+        private static UiLayoutRect LocalRect(UiLayoutRect local)
+        {
+            return MiniGameHostLayout.ToScreen(local);
+        }
+
+        private static void PlaceLocal(GameObject obj, UiLayoutRect local)
+        {
+            if (obj == null) return;
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(local.X, -local.Y);
+            rect.sizeDelta = new Vector2(local.Width, local.Height);
+        }
+
+        private static void PlaceLocalRelative(GameObject obj, UiLayoutRect absLocal, UiLayoutRect parentAbsLocal)
+        {
+            PlaceLocal(obj, MiniGameHostLayout.RelativeTo(absLocal, parentAbsLocal));
+        }
+
+        private static void StyleMiniGameLabel(TextMeshProUGUI tmp, float fontSize, float minFontSize,
+            TextAlignmentOptions alignment, FontStyles style, bool autoSize, bool overflowVisible)
+        {
+            if (tmp == null) return;
+            tmp.fontSize = fontSize;
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = Mathf.Min(minFontSize, fontSize);
+            tmp.enableAutoSizing = autoSize;
+            tmp.alignment = alignment;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = overflowVisible ? TextOverflowModes.Overflow : TextOverflowModes.Ellipsis;
+            tmp.fontStyle = style;
+            tmp.raycastTarget = false;
+        }
+
         private static void BuildMiniGameHostPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<MiniGamePlayerHost>();
@@ -53,90 +89,99 @@ namespace HouseEdge.Editor
             Child(root, "SlotView", typeof(RectTransform)).AddComponent<SlotView>();
             Child(root, "BlackjackView", typeof(RectTransform)).AddComponent<BlackjackView>();
 
-            // BUG-16: modal karartma + opak panel (plan yazilari sizmaz).
+            // BUG-16: modal karartma + opak panel (plan yazıları sızmasın).
             AddModalDim(root);
             RectTransform panel = MakeMiniGamePanel(ctx, root);
 
-            // --- Başlık şeridi ---
-            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "HI-LO MINI-GAME", 30f,
-                TextAlignmentOptions.Center, false, ModalTextColor);
-            title.fontStyle = FontStyles.Bold;
-            title.characterSpacing = 2f;
-            title.textWrappingMode = TextWrappingModes.NoWrap;
-            title.overflowMode = TextOverflowModes.Ellipsis;
-            title.enableAutoSizing = true;
-            title.fontSizeMax = 30f;
-            title.fontSizeMin = 18f;
-            PlaceFixed(title.gameObject, 300f, 8f, 760f, 44f);
+            // --- Başlık bandı (çerçevenin altın iç çizgisinin altında; 18 px nefes) ---
+            var headerBand = Child(panel, "HeaderBand", typeof(RectTransform), typeof(Image), typeof(Outline));
+            PlaceLocal(headerBand, MiniGameHostLayout.HeaderBand);
+            headerBand.GetComponent<Image>().color = ModalHeader;
+            headerBand.GetComponent<Image>().raycastTarget = false;
+            var bandOutline = headerBand.GetComponent<Outline>();
+            bandOutline.effectDistance = new Vector2(1f, -1f);
+            bandOutline.effectColor = new Color(ModalGoldColor.r, ModalGoldColor.g, ModalGoldColor.b, 0.30f);
 
-            MakeModalFlatButton(ctx, panel, "CloseButton", "X", 1296f, 10f, 48f, 40f, 22f,
-                ModalRow, ModalTextColor, ModalGoldColor);
+            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "STREET HI-LO MINI-GAME",
+                MiniGameHostLayout.TitleFontSize, TextAlignmentOptions.Center, false, ModalTextColor);
+            title.characterSpacing = 1.5f;
+            StyleMiniGameLabel(title, MiniGameHostLayout.TitleFontSize, MiniGameHostLayout.TitleFontSizeMin,
+                TextAlignmentOptions.Center, FontStyles.Bold, true, true);
+            PlaceLocal(title.gameObject, MiniGameHostLayout.Title);
 
-            TextMeshProUGUI cash = MakeText(ctx, panel, "CashText", "", 20f,
+            Button closeButton = MakeModalFlatButton(ctx, panel, "CloseButton", "X",
+                MiniGameHostLayout.CloseButton.X, MiniGameHostLayout.CloseButton.Y,
+                MiniGameHostLayout.CloseButton.Width, MiniGameHostLayout.CloseButton.Height,
+                MiniGameHostLayout.CloseFontSize, ModalRow, ModalTextColor, ModalGoldColor);
+
+            TextMeshProUGUI cash = MakeText(ctx, panel, "CashText", "", MiniGameHostLayout.CashFontSize,
                 TextAlignmentOptions.Left, false, ModalMutedColor);
             cash.fontStyle = FontStyles.Bold;
-            PlaceFixed(cash.gameObject, 24f, 12f, 270f, 36f);
+            PlaceLocal(cash.gameObject, MiniGameHostLayout.Cash);
 
-            // --- 4 oyun sekmesi (üstte, altın seçili) ---
+            // --- 4 oyun sekmesi (üstte; seçili altın) ---
             string[] kinds = { "KindHiLoButton", "KindRouletteButton", "KindSlotButton", "KindBlackjackButton" };
             string[] kindLabels = { "HI-LO", "ROULETTE", "SLOT", "BLACKJACK" };
-            const float tabWidth = 180f;
-            const float tabHeight = 44f;
-            const float tabGap = 10f;
-            float tabsStartX = (MiniGamePanelWidth - (kinds.Length * tabWidth + (kinds.Length - 1) * tabGap)) * 0.5f;
             for (int i = 0; i < kinds.Length; i++)
             {
-                MakeModalFlatButton(ctx, panel, kinds[i], kindLabels[i],
-                    tabsStartX + i * (tabWidth + tabGap), 64f, tabWidth, tabHeight, 19f,
+                UiLayoutRect tabRect = MiniGameHostLayout.TabRect(i);
+                Button tab = MakeModalFlatButton(ctx, panel, kinds[i], kindLabels[i],
+                    tabRect.X, tabRect.Y, tabRect.Width, tabRect.Height, MiniGameHostLayout.TabFontSize,
                     ModalRow, ModalTextColor, ModalGoldColor);
+                TextMeshProUGUI tabLabel = UiLookup.FindText(tab.transform, "Label");
+                StyleMiniGameLabel(tabLabel, MiniGameHostLayout.TabFontSize, MiniGameHostLayout.TabFontSize,
+                    TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                if (tabLabel != null) tabLabel.characterSpacing = 1.0f;
+                UiLookup.SetText(tabLabel, kindLabels[i]);
             }
 
             // --- Görsel masa alanı ---
             var visualRoot = Child(panel, "VisualTableRoot", typeof(RectTransform));
-            PlaceFixed(visualRoot, 24f, 116f, 1312f, 416f);
+            PlaceLocal(visualRoot, MiniGameHostLayout.VisualTable);
             var visuals = visualRoot.AddComponent<VisualMiniGameViews>();
             FillMiniGameVisualSprites(ctx, visuals);
 
-            // --- Sonuç şeridi (balon altında kalmayan güvenli bant) ---
+            // --- Sonuç şeridi (güvenli bant; metin tam görünür) ---
             var resultCard = Child(panel, "ResultBanner", typeof(RectTransform), typeof(Image), typeof(Outline));
-            PlaceFixed(resultCard, 24f, 540f, 1312f, 44f);
+            PlaceLocal(resultCard, MiniGameHostLayout.ResultBanner);
             resultCard.GetComponent<Image>().color = ModalHeader;
+            resultCard.GetComponent<Image>().raycastTarget = false;
             var resultOutline = resultCard.GetComponent<Outline>();
             resultOutline.effectDistance = new Vector2(1f, -1f);
             resultOutline.effectColor = new Color(ModalGoldColor.r, ModalGoldColor.g, ModalGoldColor.b, 0.45f);
-            TextMeshProUGUI resultText = MakeText(ctx, resultCard.transform, "ResultText", "", 22f,
-                TextAlignmentOptions.Center, false, ModalTextColor);
-            resultText.fontStyle = FontStyles.Bold;
-            resultText.textWrappingMode = TextWrappingModes.NoWrap;
-            resultText.overflowMode = TextOverflowModes.Ellipsis;
-            resultText.enableAutoSizing = true;
-            resultText.fontSizeMax = 22f;
-            resultText.fontSizeMin = 14f;
+            TextMeshProUGUI resultText = MakeText(ctx, resultCard.transform, "ResultText", "",
+                MiniGameHostLayout.ResultFontSize, TextAlignmentOptions.Center, false, ModalTextColor);
+            StyleMiniGameLabel(resultText, MiniGameHostLayout.ResultFontSize, MiniGameHostLayout.ResultFontSizeMin,
+                TextAlignmentOptions.Center, FontStyles.Bold, true, false);
             var resultRect = resultText.rectTransform;
-            resultRect.anchorMin = new Vector2(0f, 1f);
-            resultRect.anchorMax = new Vector2(1f, 1f);
-            resultRect.pivot = new Vector2(0.5f, 1f);
-            resultRect.offsetMin = new Vector2(16f, -42f);
+            resultRect.anchorMin = Vector2.zero;
+            resultRect.anchorMax = Vector2.one;
+            resultRect.offsetMin = new Vector2(16f, 2f);
             resultRect.offsetMax = new Vector2(-16f, -2f);
 
             // --- Bahis rayı (fiş seçimi + mevcut bahis + SIT DOWN) ---
             var betRail = Child(panel, "BetRailCard", typeof(RectTransform), typeof(Image), typeof(Outline));
-            PlaceFixed(betRail, 24f, 592f, 1312f, 54f);
+            PlaceLocal(betRail, MiniGameHostLayout.BetRail);
             betRail.GetComponent<Image>().color = ModalHeader;
+            betRail.GetComponent<Image>().raycastTarget = false;
             var betOutline = betRail.GetComponent<Outline>();
             betOutline.effectDistance = new Vector2(1f, -1f);
             betOutline.effectColor = new Color(ModalGoldColor.r, ModalGoldColor.g, ModalGoldColor.b, 0.35f);
 
-            TextMeshProUGUI betLabel = MakeText(ctx, betRail.transform, "BetLabel", "BET", 13f,
-                TextAlignmentOptions.Left, false, ModalMutedColor);
+            TextMeshProUGUI betLabel = MakeText(ctx, betRail.transform, "BetLabel", "BET",
+                MiniGameHostLayout.BetLabelFontSize, TextAlignmentOptions.Left, false, ModalMutedColor);
             betLabel.fontStyle = FontStyles.Bold;
-            betLabel.characterSpacing = 1.5f;
-            PlaceFixed(betLabel.gameObject, 14f, 17f, 44f, 24f);
+            betLabel.characterSpacing = 1.2f;
+            StyleMiniGameLabel(betLabel, MiniGameHostLayout.BetLabelFontSize, 18f,
+                TextAlignmentOptions.Left, FontStyles.Bold, true, false);
+            PlaceLocalRelative(betLabel.gameObject, MiniGameHostLayout.BetLabel, MiniGameHostLayout.BetRail);
 
-            TextMeshProUGUI betAmount = MakeText(ctx, betRail.transform, "BetAmountText", "$50", 24f,
-                TextAlignmentOptions.Left, false, ModalGoldBright);
+            TextMeshProUGUI betAmount = MakeText(ctx, betRail.transform, "BetAmountText", "$50",
+                MiniGameHostLayout.BetAmountFontSize, TextAlignmentOptions.Left, false, ModalGoldBright);
             betAmount.fontStyle = FontStyles.Bold;
-            PlaceFixed(betAmount.gameObject, 56f, 8f, 112f, 38f);
+            StyleMiniGameLabel(betAmount, MiniGameHostLayout.BetAmountFontSize, 18f,
+                TextAlignmentOptions.Left, FontStyles.Bold, true, false);
+            PlaceLocalRelative(betAmount.gameObject, MiniGameHostLayout.BetAmount, MiniGameHostLayout.BetRail);
 
             // 200x52 metin kutusu görsel olarak kaldırıldı: Bahis yalnızca fiş
             // rayından seçilir. Eski BetInput alanı değer taşıyıcı olarak
@@ -144,14 +189,20 @@ namespace HouseEdge.Editor
             BuildHiddenMiniGameInput(ctx, betRail.transform, "BetInput", "50", 0f, 0f);
 
             var chipsRoot = Child(betRail.transform, "BetChipsRoot", typeof(RectTransform));
-            PlaceFixed(chipsRoot, 182f, 4f, 590f, 46f);
+            PlaceLocalRelative(chipsRoot, MiniGameHostLayout.BetChipsRoot, MiniGameHostLayout.BetRail);
 
-            TextMeshProUGUI maxBet = MakeText(ctx, betRail.transform, "MaxBetText", "Max $0", 15f,
-                TextAlignmentOptions.Left, false, ModalMutedColor);
-            PlaceFixed(maxBet.gameObject, 790f, 16f, 170f, 26f);
+            TextMeshProUGUI maxBet = MakeText(ctx, betRail.transform, "MaxBetText", "Max $0",
+                MiniGameHostLayout.MaxBetFontSize, TextAlignmentOptions.Left, false, ModalMutedColor);
+            maxBet.fontStyle = FontStyles.Bold;
+            StyleMiniGameLabel(maxBet, MiniGameHostLayout.MaxBetFontSize, 18f,
+                TextAlignmentOptions.Left, FontStyles.Bold, true, false);
+            PlaceLocalRelative(maxBet.gameObject, MiniGameHostLayout.MaxBet, MiniGameHostLayout.BetRail);
 
+            UiLayoutRect startLocal = MiniGameHostLayout.RelativeTo(
+                MiniGameHostLayout.StartButton, MiniGameHostLayout.BetRail);
             Button startButton = MakeModalFlatButton(ctx, betRail.transform, "StartButton", "SIT DOWN",
-                1118f, 4f, 182f, 46f, 20f, ModalSuccessColor, new Color32(0x14, 0x26, 0x1C, 0xFF), ModalSuccessColor);
+                startLocal.X, startLocal.Y, startLocal.Width, startLocal.Height,
+                MiniGameHostLayout.StartFontSize, ModalSuccessColor, new Color32(0x14, 0x26, 0x1C, 0xFF), ModalSuccessColor);
             var startImage = startButton.GetComponent<Image>();
             Sprite greenSprite = FindSprite(ctx, "ui_button_green_a", "ui_rp3_button_green_a");
             if (greenSprite != null)
@@ -161,23 +212,29 @@ namespace HouseEdge.Editor
                 startImage.color = Color.white;
             }
             var startLabel = UiLookup.FindText(startButton.transform, "Label");
-            if (startLabel != null) startLabel.color = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+            if (startLabel != null)
+            {
+                startLabel.color = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+                StyleMiniGameLabel(startLabel, MiniGameHostLayout.StartFontSize, MiniGameHostLayout.StartFontSizeMin,
+                    TextAlignmentOptions.Center, FontStyles.Bold, true, false);
+            }
 
             // --- Oturum aksiyon düğmeleri (host çalışma anında doldurur) ---
             var actionsRoot = Child(panel, "ActionsRoot", typeof(RectTransform));
-            PlaceFixed(actionsRoot, 24f, 654f, 1312f, 56f);
+            PlaceLocal(actionsRoot, MiniGameHostLayout.ActionsRoot);
 
             // --- Rulet: çuha üzerindeki hücreler gizli bet kodunu yazar ---
             var rouletteSection = Child(panel, "RouletteBetSection", typeof(RectTransform));
-            PlaceFixed(rouletteSection, 0f, 0f, 10f, 10f);
+            PlaceLocal(rouletteSection, new UiLayoutRect(0f, 0f, 10f, 10f));
             BuildHiddenMiniGameInput(ctx, rouletteSection.transform, "RouletteBetInput", "red", 0f, 0f);
 
             // Eski tablo metni görünmez kalır (host hâlâ yazar; erişilebilirlik
             // için mantıksal düğüm korunur).
-            TextMeshProUGUI tableText = MakeText(ctx, panel, "TableText", "", 8f,
+            TextMeshProUGUI tableText = MakeText(ctx, panel, "TableText", "", 18f,
                 TextAlignmentOptions.TopLeft, false, new Color(0f, 0f, 0f, 0f));
             tableText.raycastTarget = false;
-            PlaceFixed(tableText.gameObject, 0f, 0f, 8f, 8f);
+            PlaceLocal(tableText.gameObject, new UiLayoutRect(0f, 0f, 8f, 8f));
+            tableText.gameObject.SetActive(false);
 
             FillMiniGameCardSprites(root.GetComponent<MiniGamePlayerHost>());
         }
@@ -229,7 +286,7 @@ namespace HouseEdge.Editor
                 highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
                 pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f),
                 selectedColor = Color.white,
-                disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.6f),
+                disabledColor = new Color(0.72f, 0.72f, 0.72f, 0.85f),
                 colorMultiplier = 1f,
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
@@ -242,16 +299,9 @@ namespace HouseEdge.Editor
             rect.offsetMax = new Vector2(-6f, -2f);
             var tmp = labelObj.AddComponent<TextMeshProUGUI>();
             tmp.text = label;
-            tmp.fontSize = fontSize;
-            tmp.fontSizeMax = fontSize;
-            tmp.fontSizeMin = Mathf.Min(12f, fontSize);
-            tmp.enableAutoSizing = true;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.overflowMode = TextOverflowModes.Ellipsis;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
             tmp.color = foreground;
-            tmp.fontStyle = FontStyles.Bold;
+            StyleMiniGameLabel(tmp, fontSize, Mathf.Min(18f, fontSize), TextAlignmentOptions.Center,
+                FontStyles.Bold, true, false);
             if (ctx.BodyFont != null)
             {
                 tmp.font = ctx.BodyFont;

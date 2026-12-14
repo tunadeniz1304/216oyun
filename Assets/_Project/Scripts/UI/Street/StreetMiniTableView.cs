@@ -1,12 +1,116 @@
 using System;
 using HouseEdge.Core.Contracts;
 using HouseEdge.MiniGames;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
+    /// <summary>
+    /// Sokak mini masası modal yerleşimi (FIX-1 / VP7-06). 1180x800 panel ekran
+    /// merkezli: (370,140)-(1550,940). Başlık bandı çerçevenin altın iç
+    /// çizgisinin altında; tüm denetimler 1920x1080 içinde kesilmeden sığar.
+    /// Hem StreetMiniTableView (çalışma anı) hem EditMode testleri kullanır.
+    /// </summary>
+    public static class StreetMiniTableLayout
+    {
+        public const float ScreenWidth = 1920f;
+        public const float ScreenHeight = 1080f;
+        public const float PanelWidth = 1180f;
+        public const float PanelHeight = 800f;
+        public const float PanelLeft = (ScreenWidth - PanelWidth) * 0.5f;   // 370
+        public const float PanelTop = (ScreenHeight - PanelHeight) * 0.5f;   // 140
+
+        public static UiLayoutRect PanelScreen
+        {
+            get { return new UiLayoutRect(PanelLeft, PanelTop, PanelWidth, PanelHeight); }
+        }
+
+        public static UiLayoutRect ToScreen(UiLayoutRect local)
+        {
+            return new UiLayoutRect(PanelLeft + local.X, PanelTop + local.Y, local.Width, local.Height);
+        }
+
+        public static readonly UiLayoutRect SafeContent = new UiLayoutRect(28f, 28f, 1124f, 744f);
+
+        public static readonly UiLayoutRect HeaderBand = new UiLayoutRect(30f, 30f, 1120f, 52f);
+        public static readonly UiLayoutRect Title = new UiLayoutRect(250f, 34f, 680f, 44f);
+        public static readonly UiLayoutRect CloseButton = new UiLayoutRect(1084f, 34f, 50f, 44f);
+        public static readonly UiLayoutRect InfoText = new UiLayoutRect(30f, 88f, 1120f, 30f);
+        public static readonly UiLayoutRect VisualRoot = new UiLayoutRect(30f, 126f, 1120f, 300f);
+        public static readonly UiLayoutRect ResultBar = new UiLayoutRect(30f, 434f, 1120f, 44f);
+        public static readonly UiLayoutRect ResultText = new UiLayoutRect(44f, 437f, 1092f, 38f);
+        public static readonly UiLayoutRect BetMinusButton = new UiLayoutRect(30f, 488f, 56f, 56f);
+        public static readonly UiLayoutRect BetText = new UiLayoutRect(96f, 488f, 180f, 56f);
+        public static readonly UiLayoutRect BetPlusButton = new UiLayoutRect(286f, 488f, 56f, 56f);
+        public static readonly UiLayoutRect StartHandButton = new UiLayoutRect(840f, 488f, 310f, 54f);
+        public static readonly UiLayoutRect MaxBetText = new UiLayoutRect(30f, 554f, 760f, 34f);
+        public static readonly UiLayoutRect CheatButton = new UiLayoutRect(840f, 554f, 310f, 52f);
+        public static readonly UiLayoutRect CheatHintText = new UiLayoutRect(30f, 614f, 1120f, 30f);
+        public static readonly UiLayoutRect ActionsRoot = new UiLayoutRect(30f, 654f, 1120f, 88f);
+        public static readonly UiLayoutRect TimingBarRoot = new UiLayoutRect(30f, 650f, 1120f, 120f);
+        public static readonly UiLayoutRect ReflexViewRoot = new UiLayoutRect(40f, 664f, 1100f, 42f);
+
+        public const int ChipCount = 4;
+        public const float ChipWidth = 84f;
+        public const float ChipHeight = 56f;
+        public const float ChipGap = 8f;
+        public const float ChipStartX = 356f;
+        public const float ChipTop = 488f;
+
+        public static UiLayoutRect ChipRect(int index)
+        {
+            return new UiLayoutRect(ChipStartX + index * (ChipWidth + ChipGap), ChipTop, ChipWidth, ChipHeight);
+        }
+
+        // Görsel kök içi (VisualRoot 1120x300) barbut tahmin düğmeleri.
+        public static readonly UiLayoutRect UnderButton = new UiLayoutRect(225f, 232f, 320f, 60f);
+        public static readonly UiLayoutRect OverButton = new UiLayoutRect(575f, 232f, 320f, 60f);
+
+        // Yazı boyutları
+        public const float TitleFontSize = 30f;
+        public const float TitleFontSizeMin = 22f;
+        public const float CloseFontSize = 22f;
+        public const float InfoFontSize = 22f;
+        public const float InfoFontSizeMin = 18f;
+        public const float ResultFontSize = 22f;
+        public const float ResultFontSizeMin = 18f;
+        public const float BetFontSize = 24f;
+        public const float MaxBetFontSize = 20f;
+        public const float MaxBetFontSizeMin = 18f;
+        public const float CheatFontSize = 22f;
+        public const float CheatHintFontSize = 20f;
+        public const float CheatHintFontSizeMin = 18f;
+        public const float GuessFontSize = 24f;
+        public const float GuessFontSizeMin = 18f;
+        public const float ActionFontSize = 22f;
+        public const float ActionFontSizeRoll = 24f;
+        public const float ActionFontSizeMin = 18f;
+        public const float CardLabelFontSize = 22f;
+
+        public static readonly UiLayoutRect[] ContentBands =
+        {
+            HeaderBand, VisualRoot, ResultBar,
+            BetMinusButton, BetPlusButton,
+            ChipRect(0), ChipRect(1), ChipRect(2), ChipRect(3),
+            StartHandButton, CheatButton, ActionsRoot
+        };
+
+        public static float ContentCoverageRatio()
+        {
+            float covered = 0f;
+            for (int i = 0; i < ContentBands.Length; i++) covered += ContentBands[i].Area;
+            return covered / (PanelWidth * PanelHeight);
+        }
+
+        public static float EmptySpaceRatio()
+        {
+            return 1f - ContentCoverageRatio();
+        }
+    }
+
     /// <summary>
     /// Sokak mini masası (H-03/H-06/H-07/H-09): ortalanmış modal masa; oyuna göre
     /// açık kart + sıradaki kartın arkası (Hi-Lo), iki zar (barbut), üç kupa
@@ -48,6 +152,9 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _diceSumText;
         private Image _underImage;
         private Image _overImage;
+        private TextMeshProUGUI _underLabel;
+        private TextMeshProUGUI _overLabel;
+        private string _lastGuess = "";
 
         private GameObject _shellVisual;
         private Button[] _cupButtons;
@@ -64,23 +171,38 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _playerCardLabel;
         private TextMeshProUGUI _drawnCardLabel;
 
-        private static readonly Color SelectedGuessColor = new Color(0.62f, 0.48f, 0.16f, 1f);
-        private static readonly Color UnselectedGuessColor = new Color(0.32f, 0.24f, 0.10f, 1f);
-
-        // RP-3 görünüm paleti (streette lacivert/altın + ahşap/çuha masası).
-        private static readonly Color StreetWood = new Color32(0x8B, 0x64, 0x45, 0xFF);
+        // UiTheme tek kaynağı (FIX-1: krem/lacivert tutarlılığı).
+        private static readonly Color StreetWood = UiTheme.Wood600;
         private static readonly Color StreetWoodDark = new Color32(0x5A, 0x3E, 0x2A, 0xFF);
-        private static readonly Color StreetFelt = new Color32(0x26, 0x5F, 0x3E, 0xFF);
-        private static readonly Color StreetGold = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
-        private static readonly Color StreetGoldBorder = new Color32(0xC9, 0xA4, 0x5C, 0xFF);
-        private static readonly Color StreetNavy = new Color32(0x1C, 0x2D, 0x3F, 0xFF);
-        private static readonly Color StreetRow = new Color32(0x2C, 0x39, 0x49, 0xFF);
-        private static readonly Color StreetInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
-        private static readonly Color StreetCream = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
-        private static readonly Color StreetSuccess = new Color32(0x4A, 0xB1, 0x6C, 0xFF);
-        private static readonly Color StreetDanger = new Color32(0xB8, 0x41, 0x3A, 0xFF);
-        private static readonly Color StreetSuccessText = new Color32(0x7E, 0xD9, 0xA0, 0xFF);
-        private static readonly Color StreetDangerText = new Color32(0xFF, 0x8C, 0x73, 0xFF);
+        private static readonly Color StreetFelt = UiTheme.Felt700;
+        private static readonly Color StreetGold = UiTheme.Gold400;
+        private static readonly Color StreetGoldBorder = UiTheme.GoldBorder;
+        private static readonly Color StreetNavy = UiTheme.Navy900;
+        private static readonly Color StreetRow = UiTheme.Navy700;
+        private static readonly Color StreetInk = UiTheme.Ink900;
+        private static readonly Color StreetCream = UiTheme.Cream100;
+        private static readonly Color StreetSuccess = UiTheme.Green500;
+        private static readonly Color StreetDanger = UiTheme.Red600;
+        private static readonly Color StreetSuccessText = UiTheme.ModalSuccess;
+        private static readonly Color StreetDangerText = UiTheme.ModalDanger;
+
+        public static Color GuessBackground(bool selected)
+        {
+            return selected ? UiTheme.Gold400 : UiTheme.Cream100;
+        }
+
+        public static Color GuessForeground(bool selected)
+        {
+            return UiTheme.Ink900;
+        }
+
+        public static Color ResultForeground(bool favourable)
+        {
+            return favourable ? UiTheme.ModalSuccess : UiTheme.ModalDanger;
+        }
+
+        public static Color InfoForeground { get { return UiTheme.Light400; } }
+        public static Color TitleForeground { get { return UiTheme.Light100; } }
 
         private Transform _actionsRoot;
         private Transform _visualRoot;
@@ -120,6 +242,8 @@ namespace HouseEdge.UI
             _diceSumText = UiLookup.FindText(transform, "CrapsVisual/DiceSumText");
             _underImage = UiLookup.FindImage(transform, "CrapsVisual/UnderButton");
             _overImage = UiLookup.FindImage(transform, "CrapsVisual/OverButton");
+            _underLabel = _underImage != null ? UiLookup.FindText(_underImage.transform, "Label") : null;
+            _overLabel = _overImage != null ? UiLookup.FindText(_overImage.transform, "Label") : null;
             WireButton("CrapsVisual/UnderButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessUnder); });
             WireButton("CrapsVisual/OverButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessOver); });
 
@@ -156,14 +280,17 @@ namespace HouseEdge.UI
             ApplyViewSkin();
         }
 
-        // RP-3 (yalnız görünüm): sokak mini masası referans R-13 diline yaklaşır
-        // — ahşap çerçeveli yeşil çuha zemin, lacivert sonuç şeridi (metin
-        // kesilmez) ve sağ-alt bölgede tek parça aksiyon düğmeleri. Mantık
-        // StreetPlayPanel'dedir; buton adları/etiketleri korunur.
+        // RP-3 / FIX-1 (VP7-06): sokak mini masası referans R-13 diline yaklaşır
+        // — ahşap çerçeveli yeşil çuha zemin, lacivert başlık/sonuç bantları
+        // (metin kesilmez), tek parça aksiyon düğmeleri, 18+ px tipografi.
         private void ApplyViewSkin()
         {
             if (_viewSkinApplied) return;
             _viewSkinApplied = true;
+
+            EnsureHeaderBand();
+            ApplyPanelLayout();
+            ApplyVisualTextStyles();
 
             if (_visualRoot != null && transform.Find("StreetFeltBackdrop") == null)
             {
@@ -173,8 +300,20 @@ namespace HouseEdge.UI
                 backdropRect.anchorMin = new Vector2(0f, 1f);
                 backdropRect.anchorMax = new Vector2(0f, 1f);
                 backdropRect.pivot = new Vector2(0f, 1f);
-                backdropRect.anchoredPosition = new Vector2(28f, -94f);
-                backdropRect.sizeDelta = new Vector2(1124f, 316f);
+                var visualRect = _visualRoot as RectTransform;
+                float vx = StreetMiniTableLayout.VisualRoot.X;
+                float vy = StreetMiniTableLayout.VisualRoot.Y;
+                float vw = StreetMiniTableLayout.VisualRoot.Width;
+                float vh = StreetMiniTableLayout.VisualRoot.Height;
+                if (visualRect != null && visualRect.anchorMin == new Vector2(0f, 1f))
+                {
+                    vx = visualRect.anchoredPosition.x;
+                    vy = -visualRect.anchoredPosition.y;
+                    vw = visualRect.sizeDelta.x;
+                    vh = visualRect.sizeDelta.y;
+                }
+                backdropRect.anchoredPosition = new Vector2(vx, -vy);
+                backdropRect.sizeDelta = new Vector2(vw, vh);
                 var backdropImage = backdrop.GetComponent<Image>();
                 backdropImage.color = StreetWoodDark;
                 backdropImage.raycastTarget = false;
@@ -208,29 +347,25 @@ namespace HouseEdge.UI
                 barRect.anchorMin = new Vector2(0f, 1f);
                 barRect.anchorMax = new Vector2(0f, 1f);
                 barRect.pivot = new Vector2(0f, 1f);
-                barRect.anchoredPosition = new Vector2(40f, -398f);
-                barRect.sizeDelta = new Vector2(1100f, 46f);
+                UiLayoutRect barLocal = StreetMiniTableLayout.ResultBar;
+                barRect.anchoredPosition = new Vector2(barLocal.X, -barLocal.Y);
+                barRect.sizeDelta = new Vector2(barLocal.Width, barLocal.Height);
                 var barImage = bar.GetComponent<Image>();
-                barImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.94f);
+                barImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.96f);
                 barImage.raycastTarget = false;
                 var barOutline = bar.GetComponent<Outline>();
                 barOutline.effectDistance = new Vector2(1f, -1f);
                 barOutline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.5f);
                 bar.transform.SetSiblingIndex(_resultText.transform.GetSiblingIndex());
 
+                UiLayoutRect resultLocal = StreetMiniTableLayout.ResultText;
                 var resultRect = _resultText.rectTransform;
                 resultRect.anchorMin = new Vector2(0f, 1f);
                 resultRect.anchorMax = new Vector2(0f, 1f);
                 resultRect.pivot = new Vector2(0f, 1f);
-                resultRect.anchoredPosition = new Vector2(54f, -403f);
-                resultRect.sizeDelta = new Vector2(1072f, 36f);
-                _resultText.alignment = TextAlignmentOptions.Center;
-                _resultText.fontSizeMax = 23f;
-                _resultText.fontSizeMin = 14f;
-                _resultText.enableAutoSizing = true;
-                _resultText.textWrappingMode = TextWrappingModes.NoWrap;
-                _resultText.overflowMode = TextOverflowModes.Ellipsis;
-                if (_resultText.fontStyle == FontStyles.Normal) _resultText.fontStyle = FontStyles.Bold;
+                resultRect.anchoredPosition = new Vector2(resultLocal.X, -resultLocal.Y);
+                resultRect.sizeDelta = new Vector2(resultLocal.Width, resultLocal.Height);
+                StyleResultText();
             }
 
             if (_actionsRoot != null)
@@ -239,11 +374,189 @@ namespace HouseEdge.UI
                 actionsRect.anchorMin = new Vector2(0f, 1f);
                 actionsRect.anchorMax = new Vector2(0f, 1f);
                 actionsRect.pivot = new Vector2(0f, 1f);
-                // Sağ-alt bant: Necmi öğretici balonu (sol-alt 24..844 x
-                // 24..248) düğmeleri kesmez.
-                actionsRect.anchoredPosition = new Vector2(490f, -590f);
-                actionsRect.sizeDelta = new Vector2(650f, 96f);
+                UiLayoutRect actionsLocal = StreetMiniTableLayout.ActionsRoot;
+                actionsRect.anchoredPosition = new Vector2(actionsLocal.X, -actionsLocal.Y);
+                actionsRect.sizeDelta = new Vector2(actionsLocal.Width, actionsLocal.Height);
             }
+        }
+
+        private void EnsureHeaderBand()
+        {
+            if (transform.Find("StreetHeaderBand") != null) return;
+            var band = new GameObject("StreetHeaderBand", typeof(RectTransform), typeof(Image), typeof(Outline));
+            band.transform.SetParent(transform, false);
+            band.transform.SetAsFirstSibling();
+            var rect = band.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            UiLayoutRect local = StreetMiniTableLayout.HeaderBand;
+            rect.anchoredPosition = new Vector2(local.X, -local.Y);
+            rect.sizeDelta = new Vector2(local.Width, local.Height);
+            var image = band.GetComponent<Image>();
+            image.color = StreetNavy;
+            image.raycastTarget = false;
+            var outline = band.GetComponent<Outline>();
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.30f);
+        }
+
+        private static void PlaceFixedNode(Transform node, UiLayoutRect local)
+        {
+            if (node == null) return;
+            var rect = node.GetComponent<RectTransform>();
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(local.X, -local.Y);
+            rect.sizeDelta = new Vector2(local.Width, local.Height);
+        }
+
+        private static void StyleText(TextMeshProUGUI text, float fontSize, float fontSizeMin, Color color,
+            TextAlignmentOptions alignment, FontStyles style, bool wrap, bool ellipsis)
+        {
+            if (text == null) return;
+            text.fontSize = fontSize;
+            text.fontSizeMax = fontSize;
+            text.fontSizeMin = Mathf.Min(fontSizeMin, fontSize);
+            text.enableAutoSizing = true;
+            text.alignment = alignment;
+            text.verticalAlignment = VerticalAlignmentOptions.Middle;
+            text.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            text.overflowMode = ellipsis ? TextOverflowModes.Ellipsis : TextOverflowModes.Overflow;
+            text.color = color;
+            text.fontStyle = style;
+            text.raycastTarget = false;
+        }
+
+        private void StyleResultText()
+        {
+            if (_resultText == null) return;
+            StyleText(_resultText, StreetMiniTableLayout.ResultFontSize, StreetMiniTableLayout.ResultFontSizeMin,
+                StreetSuccessText, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+        }
+
+        private void ApplyPanelLayout()
+        {
+            // Başlık, kapatma ve bilgi satırı çerçevenin altın iç çizgisinin altında.
+            PlaceFixedNode(_titleText != null ? _titleText.transform : null, StreetMiniTableLayout.Title);
+            StyleText(_titleText, StreetMiniTableLayout.TitleFontSize, StreetMiniTableLayout.TitleFontSizeMin,
+                TitleForeground, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+
+            Transform close = transform.Find("CloseButton");
+            PlaceFixedNode(close, StreetMiniTableLayout.CloseButton);
+            if (close != null)
+            {
+                TextMeshProUGUI closeLabel = UiLookup.FindText(close, "Label");
+                StyleText(closeLabel, StreetMiniTableLayout.CloseFontSize, 18f, StreetInk,
+                    TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            }
+
+            PlaceFixedNode(_infoText != null ? _infoText.transform : null, StreetMiniTableLayout.InfoText);
+            StyleText(_infoText, StreetMiniTableLayout.InfoFontSize, StreetMiniTableLayout.InfoFontSizeMin,
+                InfoForeground, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+
+            PlaceFixedNode(_visualRoot, StreetMiniTableLayout.VisualRoot);
+
+            Transform resultBar = transform.Find("ResultBar");
+            if (resultBar != null)
+                PlaceFixedNode(resultBar, StreetMiniTableLayout.ResultBar);
+            PlaceFixedNode(_resultText != null ? _resultText.transform : null, StreetMiniTableLayout.ResultText);
+            StyleResultText();
+
+            PlaceFixedNode(transform.Find("BetMinusButton"), StreetMiniTableLayout.BetMinusButton);
+            PlaceFixedNode(_betText != null ? _betText.transform : null, StreetMiniTableLayout.BetText);
+            StyleText(_betText, StreetMiniTableLayout.BetFontSize, 20f, UiTheme.Light100,
+                TextAlignmentOptions.Left, FontStyles.Bold, false, true);
+            PlaceFixedNode(transform.Find("BetPlusButton"), StreetMiniTableLayout.BetPlusButton);
+
+            string[] chipNames = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button" };
+            for (int i = 0; i < chipNames.Length; i++)
+            {
+                Transform chip = transform.Find(chipNames[i]);
+                PlaceFixedNode(chip, StreetMiniTableLayout.ChipRect(i));
+                if (chip != null)
+                {
+                    TextMeshProUGUI label = UiLookup.FindText(chip, "Label");
+                    StyleText(label, StreetMiniTableLayout.ActionFontSize, StreetMiniTableLayout.ActionFontSizeMin,
+                        UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                }
+            }
+            PlaceFixedNode(transform.Find("StartHandButton"), StreetMiniTableLayout.StartHandButton);
+            PlaceFixedNode(_maxBetText != null ? _maxBetText.transform : null, StreetMiniTableLayout.MaxBetText);
+            StyleText(_maxBetText, StreetMiniTableLayout.MaxBetFontSize, StreetMiniTableLayout.MaxBetFontSizeMin,
+                InfoForeground, TextAlignmentOptions.Left, FontStyles.Normal, false, true);
+            PlaceFixedNode(transform.Find("CheatButton"), StreetMiniTableLayout.CheatButton);
+            PlaceFixedNode(_cheatHintText != null ? _cheatHintText.transform : null, StreetMiniTableLayout.CheatHintText);
+            StyleText(_cheatHintText, StreetMiniTableLayout.CheatHintFontSize, StreetMiniTableLayout.CheatHintFontSizeMin,
+                InfoForeground, TextAlignmentOptions.Left, FontStyles.Normal, false, true);
+
+            PlaceFixedNode(transform.Find("TimingBarRoot"), StreetMiniTableLayout.TimingBarRoot);
+            PlaceFixedNode(transform.Find("ReflexViewRoot"), StreetMiniTableLayout.ReflexViewRoot);
+
+            string[] panelButtons = { "BetMinusButton", "BetPlusButton", "StartHandButton", "CheatButton" };
+            float[] buttonFonts = { 24f, 24f, 22f, 22f };
+            for (int i = 0; i < panelButtons.Length; i++)
+            {
+                Transform button = transform.Find(panelButtons[i]);
+                if (button == null) continue;
+                TextMeshProUGUI label = UiLookup.FindText(button, "Label");
+                StyleText(label, buttonFonts[i], 18f, UiTheme.Cream100,
+                    TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                var image = button.GetComponent<Image>();
+                if (panelButtons[i] == "StartHandButton" && image != null)
+                {
+                    label.color = UiTheme.Ink900;
+                }
+            }
+
+            StyleGuessButton(_underImage, _underLabel, false);
+            StyleGuessButton(_overImage, _overLabel, false);
+            ApplyCrapsGuessVisual();
+        }
+
+        private void ApplyVisualTextStyles()
+        {
+            StyleText(_potText, 26f, 20f, UiTheme.Amber300, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            StyleText(_openCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
+                TextAlignmentOptions.Center, FontStyles.Normal, false, true);
+            StyleText(_nextCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
+                TextAlignmentOptions.Center, FontStyles.Normal, false, true);
+            StyleText(_diceSumText, 26f, 20f, UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            StyleText(_playerCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
+                TextAlignmentOptions.Center, FontStyles.Normal, false, true);
+            StyleText(_drawnCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
+                TextAlignmentOptions.Center, FontStyles.Normal, false, true);
+            TextMeshProUGUI versus = UiLookup.FindText(transform, "HighCardVisual/VersusText");
+            StyleText(versus, 32f, 20f, UiTheme.Amber300, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+        }
+
+        private void StyleGuessButton(Image image, TextMeshProUGUI label, bool selected)
+        {
+            if (image != null)
+            {
+                image.color = GuessBackground(selected);
+                Outline outline = image.GetComponent<Outline>();
+                if (outline == null) outline = image.gameObject.AddComponent<Outline>();
+                outline.effectDistance = selected ? new Vector2(3f, -3f) : new Vector2(1.5f, -1.5f);
+                outline.effectColor = selected
+                    ? UiTheme.Amber300
+                    : new Color(UiTheme.GoldBorder.r, UiTheme.GoldBorder.g, UiTheme.GoldBorder.b, 0.85f);
+            }
+            if (label != null)
+            {
+                StyleText(label, StreetMiniTableLayout.GuessFontSize, StreetMiniTableLayout.GuessFontSizeMin,
+                    GuessForeground(selected), TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            }
+        }
+
+        private void ApplyCrapsGuessVisual()
+        {
+            bool underSelected = _lastGuess == StreetCrapsSession.GuessUnder;
+            bool overSelected = _lastGuess == StreetCrapsSession.GuessOver;
+            StyleGuessButton(_underImage, _underLabel, underSelected);
+            StyleGuessButton(_overImage, _overLabel, overSelected);
         }
 
         private void Update()
@@ -296,6 +609,7 @@ namespace HouseEdge.UI
             int count = 0;
             for (int i = 0; i < buttons.Length; i++) if (buttons[i] != null) count++;
             if (count == 0) return;
+            const float containerWidth = 1120f;
             int index = 0;
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -338,18 +652,18 @@ namespace HouseEdge.UI
                 if (isRoll && count == 1)
                 {
                     width = 420f;
-                    height = 66f;
-                    x = (650f - width) * 0.5f;
-                    y = 14f;
+                    height = 64f;
+                    x = (containerWidth - width) * 0.5f;
+                    y = 13f;
                 }
                 else
                 {
-                    float gap = 10f;
-                    width = count == 1 ? 420f : Mathf.Min(210f, (650f - (count - 1) * gap) / count);
+                    float gap = 12f;
+                    width = count == 1 ? 420f : Mathf.Min(210f, (containerWidth - (count - 1) * gap) / count);
                     height = 62f;
                     float total = count * width + (count - 1) * gap;
-                    x = (650f - total) * 0.5f + index * (width + gap);
-                    y = 16f;
+                    x = (containerWidth - total) * 0.5f + index * (width + gap);
+                    y = 14f;
                 }
                 rect.anchorMin = new Vector2(0f, 1f);
                 rect.anchorMax = new Vector2(0f, 1f);
@@ -374,14 +688,8 @@ namespace HouseEdge.UI
 
                 if (label != null)
                 {
-                    label.color = fg;
-                    label.fontStyle = FontStyles.Bold;
-                    label.alignment = TextAlignmentOptions.Center;
-                    label.fontSizeMax = isRoll ? 26f : 21f;
-                    label.fontSizeMin = 12f;
-                    label.enableAutoSizing = true;
-                    label.textWrappingMode = TextWrappingModes.NoWrap;
-                    label.overflowMode = TextOverflowModes.Ellipsis;
+                    StyleText(label, isRoll ? StreetMiniTableLayout.ActionFontSizeRoll : StreetMiniTableLayout.ActionFontSize,
+                        StreetMiniTableLayout.ActionFontSizeMin, fg, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
                     var labelRect = label.rectTransform;
                     labelRect.anchorMin = Vector2.zero;
                     labelRect.anchorMax = Vector2.one;
@@ -441,7 +749,7 @@ namespace HouseEdge.UI
         {
             UiLookup.SetText(_resultText, text ?? "");
             if (_resultText != null)
-                _resultText.color = favourable ? StreetSuccessText : StreetDangerText;
+                _resultText.color = ResultForeground(favourable);
         }
 
         public void SetBetInfo(int bet, int minBet, int maxBet, int cash, bool editable)
@@ -553,10 +861,8 @@ namespace HouseEdge.UI
 
         public void SetCrapsGuess(string guess)
         {
-            if (_underImage != null)
-                _underImage.color = guess == StreetCrapsSession.GuessUnder ? SelectedGuessColor : UnselectedGuessColor;
-            if (_overImage != null)
-                _overImage.color = guess == StreetCrapsSession.GuessOver ? SelectedGuessColor : UnselectedGuessColor;
+            _lastGuess = guess ?? "";
+            ApplyCrapsGuessVisual();
         }
 
         public Sprite GetDiceSprite(int face)
