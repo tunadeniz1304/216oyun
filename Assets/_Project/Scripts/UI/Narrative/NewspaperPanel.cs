@@ -26,8 +26,19 @@ namespace HouseEdge.UI
             get { return gameObject.activeSelf; }
         }
 
+        private bool _initialized;
+
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        // Panel inaktif kurulursa Awake ertelenir ve ilk Show() kendini
+        // gizlerdi; tembel kurulum bunu onler (QA r6).
+        private void EnsureInitialized()
+        {
+            if (_initialized) return;
+            _initialized = true;
             _headline = UiLookup.FindText(transform, "HeadlineText");
             _subheadline = UiLookup.FindText(transform, "SubheadlineText");
             _body = UiLookup.FindText(transform, "BodyText");
@@ -35,6 +46,12 @@ namespace HouseEdge.UI
             UiFontRegistry.ApplyTitle(_headline);
             UiFontRegistry.ApplyBody(_subheadline);
             UiFontRegistry.ApplyBody(_body);
+            // Gazete sablonu krem zeminli; tema acik renkleri burada okunmaz,
+            // metinler koyu murekkep rengine cekilir (QA r6).
+            var ink = new Color(0.16f, 0.12f, 0.17f, 1f);
+            if (_headline != null) _headline.color = ink;
+            if (_subheadline != null) _subheadline.color = ink;
+            if (_body != null) _body.color = ink;
             UiLookup.FindButton(transform, "CloseButton", delegate
             {
                 AudioManager.Click();
@@ -45,6 +62,7 @@ namespace HouseEdge.UI
 
         public void Show(NewspaperEntry entry)
         {
+            EnsureInitialized();
             if (entry == null)
             {
                 Close();

@@ -36,8 +36,19 @@ namespace HouseEdge.UI
             get { return _session; }
         }
 
+        private bool _initialized;
+
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        // Panel inaktif kurulursa Awake ertelenir ve ilk Play() kendini
+        // gizlerdi; tembel kurulum bunu onler (QA r6).
+        private void EnsureInitialized()
+        {
+            if (_initialized) return;
+            _initialized = true;
             _caption = UiLookup.FindText(transform, "CaptionText");
             _speaker = UiLookup.FindText(transform, "SpeakerText");
             _title = UiLookup.FindText(transform, "TitleText");
@@ -57,6 +68,7 @@ namespace HouseEdge.UI
 
         public void Play(CutsceneEntry entry)
         {
+            EnsureInitialized();
             _session.Play(entry);
             _finishedRaised = false;
             if (_session.IsFinished)
