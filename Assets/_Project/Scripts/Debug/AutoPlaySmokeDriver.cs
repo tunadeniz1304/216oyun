@@ -21,12 +21,12 @@ namespace HouseEdge.SmokeTest
     /// + debug nakit) -> CityMap -> Venue Plan (esya/personel/tadilat) -> gece
     /// (hiz/duraklat/mini oyun) -> rapor -> sonraki gece -> Continue akisini
     /// surer; her adimda [AutoPlaySmoke] PASS/FAIL loglar ve ekran
-    /// goruntulerini scratchpad\screenshots altina yazar.
+    /// goruntulerini persistentDataPath/AutoPlaySmoke/screenshots altina yazar.
     /// </summary>
     public class AutoPlaySmokeDriver : MonoBehaviour
     {
-        public const string ScreenshotDir =
-            @"C:\Users\tuna9\AppData\Local\Temp\claude\0b426760e771f106\dea8530d-18f4-4fe9-b944-9f9b12a6dbcd\scratchpad\screenshots";
+        public static readonly string ScreenshotDir =
+            Path.Combine(Application.persistentDataPath, "AutoPlaySmoke", "screenshots");
 
         private readonly List<string> _results = new List<string>();
         private int _failures;
