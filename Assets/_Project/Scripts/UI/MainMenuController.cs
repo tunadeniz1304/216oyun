@@ -28,11 +28,8 @@ namespace HouseEdge.UI
         /// <summary>Resources altındaki credits metni (SceneBuilder CREDITS.md'den senkronlar).</summary>
         public const string CreditsResourceKey = "Credits";
 
-        /// <summary>W3 kayıt slotu paneli aday adları (sırayla aranır).</summary>
-        private static readonly string[] LoadPanelCandidateNames =
-        {
-            "LoadPanel", "LoadGamePanel", "SaveSlotPanel", "SaveSlotsPanel", "SlotsPanel"
-        };
+        // W3 kayıt slotu paneli tip güvenli çözülür (bkz. ResolveSlotsPanel);
+        // isim tabanlı arama yok.
 
         private GameSession _session;
         private CharacterCreationPanel _creationPanel;
@@ -206,7 +203,7 @@ namespace HouseEdge.UI
             if (_session == null) _session = GameSession.Instance;
             bool hasSave = HasSave;
             if (_continueButton != null) _continueButton.interactable = hasSave;
-            if (_loadButton != null) _loadButton.interactable = hasSave || TryFindLoadPanel() != null;
+            if (_loadButton != null) _loadButton.interactable = hasSave || ResolveSlotsPanel() != null;
         }
 
         // ------------------------------------------------------------------
@@ -241,14 +238,32 @@ namespace HouseEdge.UI
         private void OnLoadClicked()
         {
             AudioManager.Click();
-            GameObject loadPanel = TryFindLoadPanel();
-            if (loadPanel != null)
-            {
-                loadPanel.SetActive(true);
-                return;
-            }
-            // W3 slot paneli henuz yok: Continue ile ayni kapiya git.
+            // W3 doğrudan bağlama: tip güvenli panel Open() ile açılır (kart
+            // özetleri tazelenir); panel yoksa Continue ile aynı kapıya git.
+            if (OpenSlotsPanel()) return;
             ContinueInternal();
+        }
+
+        private SaveSlotsPanel ResolveSlotsPanel()
+        {
+            if (_slotsPanel == null)
+                _slotsPanel = FindAnyObjectByType<SaveSlotsPanel>(FindObjectsInactive.Include);
+            return _slotsPanel;
+        }
+
+        /// <summary>W3 slot panelini baglayip acar ve menuyu gizler; panel yoksa false.</summary>
+        private bool OpenSlotsPanel()
+        {
+            SaveSlotsPanel panel = ResolveSlotsPanel();
+            if (panel == null || _session == null) return false;
+            panel.Bind(_session);
+            panel.SlotPicked -= OnSlotPicked;
+            panel.SlotPicked += OnSlotPicked;
+            panel.Closed -= OnSlotsClosed;
+            panel.Closed += OnSlotsClosed;
+            panel.Open();
+            gameObject.SetActive(false);
+            return true;
         }
 
         private void ContinueInternal()
@@ -256,21 +271,7 @@ namespace HouseEdge.UI
             if (_session == null) return;
             // W3: coklu slot paneli varsa Continue kartlari acar; yoksa
             // eski tek-slot autosave davranisi korunur (eski sahne varliklari).
-            if (_slotsPanel == null)
-            {
-                _slotsPanel = FindAnyObjectByType<SaveSlotsPanel>(FindObjectsInactive.Include);
-            }
-            if (_slotsPanel != null)
-            {
-                _slotsPanel.Bind(_session);
-                _slotsPanel.SlotPicked -= OnSlotPicked;
-                _slotsPanel.SlotPicked += OnSlotPicked;
-                _slotsPanel.Closed -= OnSlotsClosed;
-                _slotsPanel.Closed += OnSlotsClosed;
-                _slotsPanel.Open();
-                gameObject.SetActive(false);
-                return;
-            }
+            if (OpenSlotsPanel()) return;
             if (!_session.TryLoadAutosave()) { RefreshContinue(); return; }
             RouteToLoadedGame(_session.State);
         }
@@ -283,18 +284,6 @@ namespace HouseEdge.UI
 #else
             Application.Quit();
 #endif
-        }
-
-        /// <summary>W3 kayıt panelini aday adlarla arar (Canvas altındaki kardeşler dahil). Bulamazsa null.</summary>
-        private GameObject TryFindLoadPanel()
-        {
-            Transform searchRoot = transform.parent != null ? transform.parent : transform;
-            for (int i = 0; i < LoadPanelCandidateNames.Length; i++)
-            {
-                GameObject found = UiLookup.FindObject(searchRoot, LoadPanelCandidateNames[i]);
-                if (found != null) return found;
-            }
-            return null;
         }
 
         // ------------------------------------------------------------------
