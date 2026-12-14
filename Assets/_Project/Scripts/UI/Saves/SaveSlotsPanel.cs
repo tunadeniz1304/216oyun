@@ -108,16 +108,44 @@ namespace HouseEdge.UI
             return summaries;
         }
 
+        public const float PanelHeight = 720f;
+        public const float HeaderBottom = 74f;
+        public const float CardHeight = 118f;
+        public const float CardSpacing = 12f;
+        public const float CardsTopGap = 120f;
+        public const float CardsBottomGap = 72f;
+        public const float CloseButtonTop = 640f;
+        public const float CloseButtonHeight = 56f;
+
+        /// <summary>Kart alanı ilk kartın üstünü başlık bandının altına güvenli payla koyar.</summary>
+        public static bool CardsClearHeader(float cardCount)
+        {
+            float firstCardTop = CardsTopGap;
+            float titleBandBottom = HeaderBottom;
+            float cardBlock = cardCount * CardHeight + Mathf.Max(0f, cardCount - 1f) * CardSpacing;
+            float closeTop = CloseButtonTop;
+            return firstCardTop - titleBandBottom >= 8f
+                && firstCardTop + cardBlock <= closeTop - 8f
+                && closeTop + CloseButtonHeight <= PanelHeight - 8f;
+        }
+
         private void BuildCard(Transform parent, SaveSlotSummary summary)
         {
             var card = new GameObject("SlotCard" + summary.SlotId, typeof(RectTransform), typeof(Image));
             card.transform.SetParent(parent, false);
-            card.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 0.95f);
+            var cardRect = card.GetComponent<RectTransform>();
+            // BUG-R7-08: kart ust-gerdirilmis olmali; aksi halde LayoutGroup
+            // kartlari merkez pivotundan dizip baslik seridinin ustune tasiyor.
+            cardRect.anchorMin = new Vector2(0f, 1f);
+            cardRect.anchorMax = new Vector2(1f, 1f);
+            cardRect.pivot = new Vector2(0.5f, 1f);
+            cardRect.sizeDelta = new Vector2(0f, CardHeight);
+            card.GetComponent<Image>().color = new Color(0.17f, 0.22f, 0.29f, 0.96f);
             var layout = card.AddComponent<LayoutElement>();
-            layout.preferredHeight = 118f;
-            layout.minHeight = 118f;
+            layout.preferredHeight = CardHeight;
+            layout.minHeight = CardHeight;
             layout.flexibleHeight = 0f;
-            card.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 118f);
+            layout.flexibleWidth = 1f;
 
             int slotId = summary.SlotId;
             string titleText = summary.Exists
@@ -243,7 +271,9 @@ namespace HouseEdge.UI
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = anchoredPosition;
+            // Top-left anchor/pivot: pozitif y yukari gider; satirlar kartin
+            // ustunden asagi yerlessin diye y negatiflenir (BUG-R7-08).
+            rect.anchoredPosition = new Vector2(anchoredPosition.x, -anchoredPosition.y);
             rect.sizeDelta = sizeDelta;
             var tmp = obj.AddComponent<TextMeshProUGUI>();
             tmp.text = text ?? "";
@@ -270,7 +300,7 @@ namespace HouseEdge.UI
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = anchoredPosition;
+            rect.anchoredPosition = new Vector2(anchoredPosition.x, -anchoredPosition.y);
             rect.sizeDelta = sizeDelta;
             var button = obj.GetComponent<Button>();
             button.targetGraphic = obj.GetComponent<Image>();

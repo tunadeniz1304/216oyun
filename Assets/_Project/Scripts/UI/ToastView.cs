@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HouseEdge.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace HouseEdge.UI
 {
@@ -146,11 +147,40 @@ namespace HouseEdge.UI
     /// </summary>
     public class ToastView : MonoBehaviour
     {
+        // Modal/kart açıkken toast sağdaki güvenli şeride çekilir (BUG-R7-03).
+        // Adlar mevcut prefab/scriptlerden doğrulandı:
+        //  - FIX-1 host: prefab kökü "MiniGameHostPanel", panel çocuğu "MiniGamePanel"
+        //  - FIX-2 cutscene: prefab kökü "CutscenePanel" (CutscenePlayer kökte, panel çocuğu yok)
+        //  - FIX-5 gazete/telefon: "NewspaperPanel"/"NewspaperSheet", "PhoneCallPanel"/"PhoneSheet"
+        //  - sokak mini masası: "TablePanel"; diğer modallar: ShopPanel, StaffPanel, ReportPanel,
+        //    CardPanel, RankingPanelRoot, SlotsPanel, SettingsPanel, SummaryPanel.
+        private static readonly string[] ModalRootNames =
+        {
+            "ShopPanel", "StaffPanel", "ReportPanel", "CardPanel", "RankingPanelRoot",
+            "SlotsPanel", "SettingsPanel", "SummaryPanel",
+            "MiniGameHostPanel", "MiniGamePanel", "TablePanel",
+            "CutscenePanel", "NewspaperPanel", "NewspaperSheet",
+            "PhoneCallPanel", "PhoneSheet"
+        };
+
+        public static bool IsModalRootName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            for (int i = 0; i < ModalRootNames.Length; i++)
+            {
+                if (ModalRootNames[i] == name) return true;
+            }
+            return false;
+        }
+
         private readonly List<TextMeshProUGUI> _slots = new List<TextMeshProUGUI>();
         private readonly ToastQueue _queue = new ToastQueue();
         private GameObject _panel;
+        private RectTransform _panelRect;
         private GameSession _session;
         private bool _subscribed;
+        private bool _hasLayout;
+        private HudLayout.ToastPlacement _lastPlacement;
 
         public ToastQueue Queue { get { return _queue; } }
 
@@ -164,6 +194,7 @@ namespace HouseEdge.UI
         private void Awake()
         {
             ResolveSlots();
+            ResolvePanel();
             // Kökü kapatmak OnDisable ile aboneliği de düşürür; yalnız
             // görsel panel gizlenir, kök aktif kalır (Update kuyruğu sürer).
             SetPanelVisible(false);
@@ -193,7 +224,8 @@ namespace HouseEdge.UI
                 SetPanelVisible(false);
                 return;
             }
-            if (_queue.Count != before) RefreshView();
+            bool layoutChanged = UpdateLayout();
+            if (_queue.Count != before || layoutChanged) RefreshView();
         }
 
         private void Subscribe()
@@ -231,6 +263,7 @@ namespace HouseEdge.UI
                 SetPanelVisible(false);
                 return;
             }
+            UpdateLayout();
             SetPanelVisible(true);
             for (int i = 0; i < _slots.Count; i++)
             {
@@ -252,12 +285,76 @@ namespace HouseEdge.UI
 
         private void SetPanelVisible(bool visible)
         {
+            ResolvePanel();
+            if (_panel != null && _panel.activeSelf != visible) _panel.SetActive(visible);
+        }
+
+        private void ResolvePanel()
+        {
             if (_panel == null)
             {
                 Transform panel = UiLookup.FindChild(transform, "ToastPanel");
                 _panel = panel != null ? panel.gameObject : gameObject;
             }
-            if (_panel != null && _panel.activeSelf != visible) _panel.SetActive(visible);
+            if (_panelRect == null && _panel != null) _panelRect = _panel.GetComponent<RectTransform>();
+        }
+
+        private HudLayout.ToastPlacement CurrentPlacement()
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            return HudLayout.ToastPlacementFor(sceneName, IsBlockingModalOpen());
+        }
+
+        private bool IsBlockingModalOpen()
+        {
+            Transform scope = transform.parent != null ? transform.parent : transform;
+            Transform[] all = scope.GetComponentsInChildren<Transform>(false);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null) continue;
+                if (IsModalRootName(all[i].name)) return true;
+            }
+            return false;
+        }
+
+        // Toast panelini seçilen güvenli dikdörtgene oturtur; slotlar 3 satır
+        // olarak panelin içine eşit aralıkla yerleşir (BUG-R7-03).
+        private bool UpdateLayout()
+        {
+            HudLayout.ToastPlacement placement = CurrentPlacement();
+            if (_hasLayout && placement == _lastPlacement) return false;
+            _lastPlacement = placement;
+            _hasLayout = true;
+            ApplyLayout(placement);
+            return true;
+        }
+
+        private void ApplyLayout(HudLayout.ToastPlacement placement)
+        {
+            ResolvePanel();
+            if (_panelRect == null) return;
+            Rect r = HudLayout.ToastRect(placement);
+            _panelRect.anchorMin = new Vector2(0f, 1f);
+            _panelRect.anchorMax = new Vector2(0f, 1f);
+            _panelRect.pivot = new Vector2(0f, 1f);
+            _panelRect.anchoredPosition = new Vector2(r.x, -r.y);
+            _panelRect.sizeDelta = new Vector2(r.width, r.height);
+
+            int count = _slots.Count;
+            if (count <= 0) return;
+            float pad = HudLayout.ToastPadding;
+            float spacing = HudLayout.ToastSlotSpacing;
+            float slotHeight = (r.height - pad * 2f - spacing * (count - 1)) / count;
+            for (int i = 0; i < count; i++)
+            {
+                RectTransform slotRect = _slots[i].rectTransform;
+                slotRect.anchorMin = new Vector2(0f, 1f);
+                slotRect.anchorMax = new Vector2(1f, 1f);
+                slotRect.pivot = new Vector2(0.5f, 1f);
+                float top = pad + i * (slotHeight + spacing);
+                slotRect.offsetMin = new Vector2(pad, -(top + slotHeight));
+                slotRect.offsetMax = new Vector2(-pad, -top);
+            }
         }
 
         private void ResolveSlots()

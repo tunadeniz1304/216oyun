@@ -44,7 +44,7 @@ namespace HouseEdge.UI
             _body = UiLookup.FindText(transform, "BodyText");
             _templateImage = UiLookup.FindImage(transform, "TemplateImage");
             UiFontRegistry.ApplyTitle(_headline);
-            UiFontRegistry.ApplyBody(_subheadline);
+            UiFontRegistry.ApplySemiBold(_subheadline);
             UiFontRegistry.ApplyBody(_body);
             // Gazete sablonu krem zeminli; tema acik renkleri burada okunmaz,
             // metinler koyu murekkep rengine cekilir (QA r6).
@@ -52,6 +52,21 @@ namespace HouseEdge.UI
             if (_headline != null) _headline.color = ink;
             if (_subheadline != null) _subheadline.color = ink;
             if (_body != null) _body.color = ink;
+            if (_headline != null)
+            {
+                _headline.textWrappingMode = TextWrappingModes.Normal;
+                _headline.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            if (_subheadline != null)
+            {
+                _subheadline.textWrappingMode = TextWrappingModes.NoWrap;
+                _subheadline.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            if (_body != null)
+            {
+                _body.textWrappingMode = TextWrappingModes.Normal;
+                _body.overflowMode = TextOverflowModes.Ellipsis;
+            }
             UiLookup.FindButton(transform, "CloseButton", delegate
             {
                 AudioManager.Click();

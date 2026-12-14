@@ -239,6 +239,82 @@ namespace HouseEdge.UI
             return TopLeftRect(left, ReferenceHeight - bottom - height, width, height);
         }
 
+        // --- Toast / bildirim paneli (BUG-R7-03) ---
+        // Toast artık alt-orta alanda etkileşimli satırların üstüne binmez;
+        // ekrana göre güvenli bir sabit köşede durur. Üç satırlık kuyruk
+        // korunur (ToastView slotları bu dikdörtgenin içine yerleşir).
+        public const int ToastSlotCount = 3;
+        public const float ToastPadding = 12f;
+        public const float ToastSlotSpacing = 4f;
+
+        // Varsayılan: üst-sağ, City Rank rozetinin altı (sokak/ana menü).
+        public const float ToastTopRightLeft = 1560f;
+        public const float ToastTopRightTop = 112f;
+        public const float ToastTopRightWidth = 330f;
+        public const float ToastTopRightHeight = 172f;
+
+        // Mekân (plan/gece): sol sütun, EVENT LOG (en çok 5 satır) ile
+        // öğretici balonunun arasındaki güvenli boşluk.
+        public const float ToastLeftColumnLeft = 26f;
+        public const float ToastLeftColumnTop = 582f;
+        public const float ToastLeftColumnWidth = 330f;
+        public const float ToastLeftColumnHeight = 172f;
+
+        // Herhangi bir modal/kart açıkken: modalın sağında kalan dar dikey
+        // şerit (en geniş modal — mini oyun hostu — x=1640'ta biter; 8 px pay).
+        public const float ToastModalLeft = 1648f;
+        public const float ToastModalTop = 112f;
+        public const float ToastModalWidth = 251f;
+        public const float ToastModalHeight = 220f;
+
+        // Şehir haritası (modal yokken): başlık/özet satırının hemen altındaki
+        // harita alanı; başlık, liderlik/milestone kartları ve HUD ile çakışmaz.
+        public const float ToastCityMapLeft = 600f;
+        public const float ToastCityMapTop = 172f;
+        public const float ToastCityMapWidth = 330f;
+        public const float ToastCityMapHeight = 172f;
+
+        public enum ToastPlacement
+        {
+            TopRight = 0,
+            LeftColumn = 1,
+            ModalColumn = 2,
+            CityMap = 3
+        }
+
+        /// <summary>Seçilen toast yerleşiminin 1920×1080 sol-üst orijinli dikdörtgeni.</summary>
+        public static Rect ToastRect(ToastPlacement placement)
+        {
+            switch (placement)
+            {
+                case ToastPlacement.LeftColumn:
+                    return TopLeftRect(ToastLeftColumnLeft, ToastLeftColumnTop,
+                        ToastLeftColumnWidth, ToastLeftColumnHeight);
+                case ToastPlacement.ModalColumn:
+                    return TopLeftRect(ToastModalLeft, ToastModalTop,
+                        ToastModalWidth, ToastModalHeight);
+                case ToastPlacement.CityMap:
+                    return TopLeftRect(ToastCityMapLeft, ToastCityMapTop,
+                        ToastCityMapWidth, ToastCityMapHeight);
+                default:
+                    return TopLeftRect(ToastTopRightLeft, ToastTopRightTop,
+                        ToastTopRightWidth, ToastTopRightHeight);
+            }
+        }
+
+        /// <summary>
+        /// Ekrana ve modal durumuna göre sabit toast yerleşimi: modal açıkken
+        /// daima sağ şerit; mekânda sol sütun; haritada üst-orta; diğer
+        /// sahnelerde üst-sağ.
+        /// </summary>
+        public static ToastPlacement ToastPlacementFor(string sceneName, bool modalOpen)
+        {
+            if (modalOpen) return ToastPlacement.ModalColumn;
+            if (sceneName == "Venue" || sceneName == "VenueScene") return ToastPlacement.LeftColumn;
+            if (sceneName == "CityMap" || sceneName == "CityMapScene") return ToastPlacement.CityMap;
+            return ToastPlacement.TopRight;
+        }
+
         /// <summary>Mekân mini oyun host paneli (1160×800 ortada).</summary>
         public static Rect MiniGameHostRect()
         {

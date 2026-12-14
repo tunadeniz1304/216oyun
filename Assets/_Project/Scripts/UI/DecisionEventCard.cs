@@ -26,6 +26,89 @@ namespace HouseEdge.UI
     /// </summary>
     public class DecisionEventCard : MonoBehaviour
     {
+        // R-14 / VP7: karar kartı 1040x700, 1920x1080 içinde ortada; tüm
+        // iç öğeler panel sınırları içinde kalır (EditMode sınır kutusu testi).
+        public const float PanelWidth = 1040f;
+        public const float PanelHeight = 700f;
+        public const float SpeakerTabWidth = 560f;
+        public const float SpeakerTabHeight = 56f;
+        public const float PortraitLeft = 32f;
+        public const float PortraitTop = 96f;
+        public const float PortraitWidth = 260f;
+        public const float PortraitHeight = 372f;
+        public const float ContentLeft = 316f;
+        public const float ContentRightGap = 32f;
+        public const float TitleTop = 100f;
+        public const float TitleHeight = 84f;
+        public const float BodyTop = 192f;
+        public const float BodyHeight = 196f;
+        public const float ChoicesTop = 396f;
+        public const float ChoicesBottom = 680f;
+        public const float ChoiceSpacing = 8f;
+        public const float ChoiceMinHeight = 48f;
+        public const float ChoiceMaxHeight = 76f;
+
+        public static Rect PanelRect()
+        {
+            return new Rect((HudLayout.ReferenceWidth - PanelWidth) * 0.5f,
+                (HudLayout.ReferenceHeight - PanelHeight) * 0.5f, PanelWidth, PanelHeight);
+        }
+
+        /// <summary>Konuşmacı sekmesi panelin üst kenarından 26 px taşar (ekran içinde kalır).</summary>
+        public static Rect SpeakerTabRect()
+        {
+            Rect panel = PanelRect();
+            float centerX = panel.x + panel.width * 0.5f;
+            float centerY = panel.y + 2f;
+            return new Rect(centerX - SpeakerTabWidth * 0.5f, centerY - SpeakerTabHeight * 0.5f,
+                SpeakerTabWidth, SpeakerTabHeight);
+        }
+
+        public static Rect PortraitFrameRect()
+        {
+            Rect panel = PanelRect();
+            return new Rect(panel.x + PortraitLeft, panel.y + PortraitTop, PortraitWidth, PortraitHeight);
+        }
+
+        public static Rect TitleRect()
+        {
+            Rect panel = PanelRect();
+            return new Rect(panel.x + ContentLeft, panel.y + TitleTop,
+                PanelWidth - ContentLeft - ContentRightGap, TitleHeight);
+        }
+
+        public static Rect BodyRect()
+        {
+            Rect panel = PanelRect();
+            return new Rect(panel.x + ContentLeft, panel.y + BodyTop,
+                PanelWidth - ContentLeft - ContentRightGap, BodyHeight);
+        }
+
+        public static Rect ChoicesRootRect()
+        {
+            Rect panel = PanelRect();
+            return new Rect(panel.x + ContentLeft, panel.y + ChoicesTop,
+                PanelWidth - ContentLeft - ContentRightGap, ChoicesBottom - ChoicesTop);
+        }
+
+        /// <summary>Seçenek satırı yüksekliği; 1..5 seçenekte mevcut 284 px alana sığar.</summary>
+        public static float ChoiceRowHeight(int choiceCount)
+        {
+            if (choiceCount <= 0) return 68f;
+            float available = ChoicesBottom - ChoicesTop;
+            float height = (available - (choiceCount - 1) * ChoiceSpacing) / choiceCount;
+            return Mathf.Clamp(height, ChoiceMinHeight, ChoiceMaxHeight);
+        }
+
+        public static bool ChoiceRowsFit(int choiceCount)
+        {
+            if (choiceCount <= 0) return true;
+            float available = ChoicesBottom - ChoicesTop;
+            float height = ChoiceRowHeight(choiceCount);
+            float total = choiceCount * height + (choiceCount - 1) * ChoiceSpacing;
+            return total <= available + 0.01f && height >= ChoiceMinHeight - 0.01f;
+        }
+
         private GameSession _session;
         private EventManager _eventManager;
         private NightController _nightController;
@@ -66,18 +149,31 @@ namespace HouseEdge.UI
             if (_titleText != null)
             {
                 _titleText.fontSize = 32f;
+                _titleText.fontSizeMax = 32f;
+                _titleText.fontSizeMin = 22f;
+                _titleText.enableAutoSizing = true;
+                _titleText.textWrappingMode = TextWrappingModes.Normal;
+                _titleText.overflowMode = TextOverflowModes.Ellipsis;
                 _titleText.color = UiTheme.Light100;
                 UiFontRegistry.ApplyBold(_titleText);
             }
             if (_speakerText != null)
             {
                 _speakerText.fontSize = 22f;
+                _speakerText.fontSizeMax = 22f;
+                _speakerText.fontSizeMin = 16f;
+                _speakerText.enableAutoSizing = true;
                 _speakerText.color = UiTheme.Light100;
                 UiFontRegistry.ApplyBold(_speakerText);
             }
             if (_bodyText != null)
             {
                 _bodyText.fontSize = 22f;
+                _bodyText.fontSizeMax = 22f;
+                _bodyText.fontSizeMin = 16f;
+                _bodyText.enableAutoSizing = true;
+                _bodyText.textWrappingMode = TextWrappingModes.Normal;
+                _bodyText.overflowMode = TextOverflowModes.Ellipsis;
                 _bodyText.color = UiTheme.ModalBodyText;
                 UiFontRegistry.ApplyBody(_bodyText);
             }
@@ -152,8 +248,8 @@ namespace HouseEdge.UI
             {
                 if (definition.Choices[i] != null) count++;
             }
-            // R-14: seçenek satırları 920×68 hedefi; 3–4 seçenek 280 px alana sığar.
-            float rowHeight = count <= 0 ? 68f : Mathf.Clamp((280f - (count - 1) * 8f) / count, 58f, 76f);
+            // R-14 / VP7: satır yüksekliği tek kaynaktan; 1..5 seçenek 284 px alana sığar.
+            float rowHeight = ChoiceRowHeight(count);
             for (int i = 0; i < definition.Choices.Count; i++)
             {
                 ExtendedEventChoiceData choice = definition.Choices[i];
@@ -185,9 +281,19 @@ namespace HouseEdge.UI
             element.preferredHeight = height;
             element.minHeight = height;
             element.flexibleHeight = 0f;
-            row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
+            var rowRect = row.GetComponent<RectTransform>();
+            rowRect.anchorMin = new Vector2(0f, 1f);
+            rowRect.anchorMax = new Vector2(1f, 1f);
+            rowRect.pivot = new Vector2(0.5f, 1f);
+            rowRect.sizeDelta = new Vector2(0f, height);
             var image = row.GetComponent<Image>();
             image.color = usable ? UiTheme.Navy700 : UiTheme.Navy900;
+            // R-14: lacivert secenek satiri ince altin cerceveli.
+            var outline = row.AddComponent<Outline>();
+            outline.effectColor = usable
+                ? UiTheme.WithAlpha(UiTheme.GoldBorder, 0.72f)
+                : UiTheme.WithAlpha(UiTheme.Light400, 0.30f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
             var button = row.GetComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.ColorTint;
@@ -216,13 +322,14 @@ namespace HouseEdge.UI
             labelText.text = label ?? "";
             labelText.alignment = TextAlignmentOptions.Left;
             labelText.verticalAlignment = hasPreview ? VerticalAlignmentOptions.Bottom : VerticalAlignmentOptions.Middle;
-            labelText.fontSize = 20f;
-            labelText.fontSizeMax = 20f;
+            labelText.fontSize = 22f;
+            labelText.fontSizeMax = 22f;
             labelText.fontSizeMin = 16f;
             labelText.enableAutoSizing = true;
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.overflowMode = TextOverflowModes.Ellipsis;
             labelText.color = usable ? UiTheme.Light100 : UiTheme.ModalMuted;
+            labelText.raycastTarget = false;
             UiFontRegistry.ApplyBold(labelText);
 
             if (hasPreview)
@@ -245,6 +352,7 @@ namespace HouseEdge.UI
                 previewText.enableAutoSizing = true;
                 previewText.textWrappingMode = TextWrappingModes.NoWrap;
                 previewText.overflowMode = TextOverflowModes.Ellipsis;
+                previewText.raycastTarget = false;
                 UiFontRegistry.ApplySemiBold(previewText);
             }
             return button;

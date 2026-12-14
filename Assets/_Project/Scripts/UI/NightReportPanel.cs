@@ -39,6 +39,59 @@ namespace HouseEdge.UI
         public const int MaxExpenseRows = 8;
         public const int SevenNightCount = 7;
 
+        // 7-gece grafiği ölçüleri (VP7-13): düz dikdörtgen çubuklar, taban
+        // çizgisi y=118 (kart içi), en yüksek çubuk 52 px, değer etiketi
+        // çubuğun 4 px üstünde 18 px yüksekliğinde.
+        public const float ChartBaselineY = 118f;
+        public const float ChartMaxBarHeight = 52f;
+        public const float ChartValueLabelHeight = 18f;
+        public const float ChartValueGap = 4f;
+        public const float ChartBarWidth = 26f;
+        public const float ChartInnerLeft = 20f;
+        public const float ChartInnerWidth = 360f;
+
+        // Alt şerit hizası (VP7-14): NEXT NIGHT düğmesi ile Total Cash aynı
+        // dikey merkezde; sağ sütun / Total Cash sağ kenarı 1160 (çerçeveye 18 px pay).
+        public const float ReportPanelWidth = 1200f;
+        public const float RightColumnLeft = 760f;
+        public const float RightColumnWidth = 400f;
+        public const float FooterButtonLeft = 450f;
+        public const float FooterButtonTop = 692f;
+        public const float FooterButtonWidth = 300f;
+        public const float FooterButtonHeight = 58f;
+        public const float TotalCashTop = 702f;
+        public const float TotalCashHeight = 38f;
+
+        public static float FooterButtonCenterY()
+        {
+            return FooterButtonTop + FooterButtonHeight * 0.5f;
+        }
+
+        public static float TotalCashCenterY()
+        {
+            return TotalCashTop + TotalCashHeight * 0.5f;
+        }
+
+        public static float RightColumnRight()
+        {
+            return RightColumnLeft + RightColumnWidth;
+        }
+
+        /// <summary>Bir gecenin net sonucu (gece numarası + net tutar).</summary>
+        public struct NightNetPoint
+        {
+            public int Night;
+            public int Value;
+        }
+
+        /// <summary>7-gece grafiğinin tek yuvası; HasData=false ise gece boş/0'dır.</summary>
+        public struct SevenNightSlot
+        {
+            public int Night;
+            public bool HasData;
+            public int Value;
+        }
+
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
         private NightController _nightController;
@@ -47,8 +100,14 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _netText;
         private TextMeshProUGUI[] _incomeLabels;
         private TextMeshProUGUI[] _incomeValues;
+        private Image[] _incomeDots;
+        private Transform[] _incomeRowRoots;
         private TextMeshProUGUI[] _expenseLabels;
         private TextMeshProUGUI[] _expenseValues;
+        private Image[] _expenseDots;
+        private Transform[] _expenseRowRoots;
+        private TextMeshProUGUI _incomeEmptyText;
+        private TextMeshProUGUI _expenseEmptyText;
         private TextMeshProUGUI _incomeTotal;
         private TextMeshProUGUI _expenseTotal;
         private TextMeshProUGUI _customersText;
@@ -56,12 +115,16 @@ namespace HouseEdge.UI
         private RectTransform[] _chartBars;
         private Image[] _chartBarImages;
         private TextMeshProUGUI[] _chartLabels;
+        private RectTransform[] _chartValueRects;
+        private TextMeshProUGUI[] _chartValueLabels;
         private GameObject _loanStrip;
         private TextMeshProUGUI _loanText;
         private TextMeshProUGUI _notesText;
         private TextMeshProUGUI _totalCashText;
-        private readonly List<int> _venueHistory = new List<int>();
-        private readonly List<int> _streetHistory = new List<int>();
+        // Kayıt kimliği + mod başına 7 gecelik geçmiş; sahneler arasında
+        // (rapor sonrası LoadVenue/LoadStreet) korunur, yeni oyunda SaveId değişir.
+        private static readonly Dictionary<string, List<NightNetPoint>> NightHistories =
+            new Dictionary<string, List<NightNetPoint>>();
 
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
@@ -96,22 +159,47 @@ namespace HouseEdge.UI
             {
                 _incomeLabels = new TextMeshProUGUI[MaxIncomeRows];
                 _incomeValues = new TextMeshProUGUI[MaxIncomeRows];
+                _incomeDots = new Image[MaxIncomeRows];
+                _incomeRowRoots = new Transform[MaxIncomeRows];
                 for (int i = 0; i < MaxIncomeRows; i++)
                 {
-                    _incomeLabels[i] = UiLookup.FindText(transform, "IncomeColumn/IncomeRow" + i + "Label");
-                    _incomeValues[i] = UiLookup.FindText(transform, "IncomeColumn/IncomeRow" + i + "Value");
+                    string rowPath = "IncomeColumn/IncomeRow" + i;
+                    _incomeRowRoots[i] = UiLookup.FindChild(transform, rowPath);
+                    _incomeLabels[i] = UiLookup.FindText(transform, rowPath + "/IncomeRow" + i + "Label");
+                    _incomeValues[i] = UiLookup.FindText(transform, rowPath + "/IncomeRow" + i + "Value");
+                    _incomeDots[i] = UiLookup.FindImage(transform, rowPath + "/IncomeRow" + i + "Dot");
+                    // Eski prefab (satır kökü olmadan) geriye uyumu.
+                    if (_incomeLabels[i] == null)
+                        _incomeLabels[i] = UiLookup.FindText(transform, rowPath + "Label");
+                    if (_incomeValues[i] == null)
+                        _incomeValues[i] = UiLookup.FindText(transform, rowPath + "Value");
+                    if (_incomeDots[i] == null)
+                        _incomeDots[i] = UiLookup.FindImage(transform, rowPath + "Dot");
                 }
             }
             if (_expenseLabels == null || _expenseLabels.Length != MaxExpenseRows)
             {
                 _expenseLabels = new TextMeshProUGUI[MaxExpenseRows];
                 _expenseValues = new TextMeshProUGUI[MaxExpenseRows];
+                _expenseDots = new Image[MaxExpenseRows];
+                _expenseRowRoots = new Transform[MaxExpenseRows];
                 for (int i = 0; i < MaxExpenseRows; i++)
                 {
-                    _expenseLabels[i] = UiLookup.FindText(transform, "ExpensesColumn/ExpenseRow" + i + "Label");
-                    _expenseValues[i] = UiLookup.FindText(transform, "ExpensesColumn/ExpenseRow" + i + "Value");
+                    string rowPath = "ExpensesColumn/ExpenseRow" + i;
+                    _expenseRowRoots[i] = UiLookup.FindChild(transform, rowPath);
+                    _expenseLabels[i] = UiLookup.FindText(transform, rowPath + "/ExpenseRow" + i + "Label");
+                    _expenseValues[i] = UiLookup.FindText(transform, rowPath + "/ExpenseRow" + i + "Value");
+                    _expenseDots[i] = UiLookup.FindImage(transform, rowPath + "/ExpenseRow" + i + "Dot");
+                    if (_expenseLabels[i] == null)
+                        _expenseLabels[i] = UiLookup.FindText(transform, rowPath + "Label");
+                    if (_expenseValues[i] == null)
+                        _expenseValues[i] = UiLookup.FindText(transform, rowPath + "Value");
+                    if (_expenseDots[i] == null)
+                        _expenseDots[i] = UiLookup.FindImage(transform, rowPath + "Dot");
                 }
             }
+            _incomeEmptyText = UiLookup.FindText(transform, "IncomeColumn/IncomeEmptyText");
+            _expenseEmptyText = UiLookup.FindText(transform, "ExpensesColumn/ExpensesEmptyText");
             _incomeTotal = UiLookup.FindText(transform, "IncomeColumn/TotalIncomeValue");
             _expenseTotal = UiLookup.FindText(transform, "ExpensesColumn/TotalExpensesValue");
             _customersText = UiLookup.FindText(transform, "IncomeColumn/CustomersText");
@@ -129,12 +217,16 @@ namespace HouseEdge.UI
                 _chartBars = new RectTransform[SevenNightCount];
                 _chartBarImages = new Image[SevenNightCount];
                 _chartLabels = new TextMeshProUGUI[SevenNightCount];
+                _chartValueRects = new RectTransform[SevenNightCount];
+                _chartValueLabels = new TextMeshProUGUI[SevenNightCount];
                 for (int i = 0; i < SevenNightCount; i++)
                 {
                     Transform bar = UiLookup.FindChild(transform, "SevenNightChart/ChartBar" + i);
                     _chartBars[i] = bar != null ? bar.GetComponent<RectTransform>() : null;
                     _chartBarImages[i] = bar != null ? bar.GetComponent<Image>() : null;
                     _chartLabels[i] = UiLookup.FindText(transform, "SevenNightChart/ChartLabel" + i);
+                    _chartValueLabels[i] = UiLookup.FindText(transform, "SevenNightChart/ChartValue" + i);
+                    _chartValueRects[i] = _chartValueLabels[i] != null ? _chartValueLabels[i].rectTransform : null;
                 }
             }
             Transform loan = UiLookup.FindChild(transform, "LoanReminder");
@@ -185,8 +277,10 @@ namespace HouseEdge.UI
         {
             List<ReportRow> income = BuildIncomeRows(report);
             List<ReportRow> expenses = BuildExpenseRows(report);
-            FillRows(_incomeLabels, _incomeValues, income);
-            FillRows(_expenseLabels, _expenseValues, expenses);
+            FillRows(_incomeLabels, _incomeValues, _incomeDots, _incomeRowRoots, income);
+            FillRows(_expenseLabels, _expenseValues, _expenseDots, _expenseRowRoots, expenses);
+            SetEmptyColumn(_incomeEmptyText, income.Count == 0);
+            SetEmptyColumn(_expenseEmptyText, expenses.Count == 0);
             int totalIncome = SumAmounts(income);
             int totalExpenses = SumAmounts(expenses);
             UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(totalIncome));
@@ -199,8 +293,9 @@ namespace HouseEdge.UI
             SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
             SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
 
-            _venueHistory.Add(report.NetProfit);
-            FillSevenNightChart(PushSevenNightHistory(_venueHistory, report.NetProfit), report.NightNumber);
+            List<NightNetPoint> venueHistory = ResolveNightHistory("venue", state != null ? state.SaveId : "");
+            RecordNightHistory(venueHistory, report.NightNumber, report.NetProfit);
+            FillSevenNightChart(venueHistory, report.NightNumber);
 
             string reminder = FormatLoanReminder(state, report.NightNumber);
             if (_loanStrip != null) _loanStrip.SetActive(!string.IsNullOrEmpty(reminder));
@@ -218,8 +313,10 @@ namespace HouseEdge.UI
                 income.Add(new ReportRow("Loan from Kara Necmi", HudTextFormatter.FormatSignedCash(report.LoanFromKaraNecmi), report.LoanFromKaraNecmi));
             }
             var expenses = new List<ReportRow>();
-            FillRows(_incomeLabels, _incomeValues, income);
-            FillRows(_expenseLabels, _expenseValues, expenses);
+            FillRows(_incomeLabels, _incomeValues, _incomeDots, _incomeRowRoots, income);
+            FillRows(_expenseLabels, _expenseValues, _expenseDots, _expenseRowRoots, expenses);
+            SetEmptyColumn(_incomeEmptyText, income.Count == 0);
+            SetEmptyColumn(_expenseEmptyText, expenses.Count == 0);
             UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(SumAmounts(income)));
             UiLookup.SetText(_expenseTotal, HudTextFormatter.FormatCash(0));
             UiLookup.SetText(_customersText, "Hands played: " + report.HandsPlayedTonight);
@@ -230,8 +327,11 @@ namespace HouseEdge.UI
             SetMetricRaw(1, dash, UiTheme.ModalMuted);
             SetMetricRaw(2, dash, UiTheme.ModalMuted);
 
-            _streetHistory.Add(report.NetChangeTonight);
-            FillSevenNightChart(PushSevenNightHistory(_streetHistory, report.NetChangeTonight), report.NightNumber);
+            GameSession session = GameSession.Instance;
+            GameState state = session != null ? session.State : null;
+            List<NightNetPoint> streetHistory = ResolveNightHistory("street", state != null ? state.SaveId : "");
+            RecordNightHistory(streetHistory, report.NightNumber, report.NetChangeTonight);
+            FillSevenNightChart(streetHistory, report.NightNumber);
 
             if (_loanStrip != null) _loanStrip.SetActive(false);
             UiLookup.SetText(_loanText, "");
@@ -260,17 +360,35 @@ namespace HouseEdge.UI
             UiLookup.SetText(_totalCashText, "Total Cash: " + HudTextFormatter.FormatCash(report.CashAfter));
         }
 
-        private static void FillRows(TextMeshProUGUI[] labels, TextMeshProUGUI[] values, List<ReportRow> rows)
+        /// <summary>Slot dolu mu? (BUG-R7-05: boş slotların noktası da gizlenir.)</summary>
+        public static bool IsRowFilled(int rowIndex, int rowCount)
+        {
+            return rowIndex >= 0 && rowIndex < rowCount;
+        }
+
+        private static void FillRows(TextMeshProUGUI[] labels, TextMeshProUGUI[] values, Image[] dots,
+            Transform[] rowRoots, List<ReportRow> rows)
         {
             if (labels == null || values == null) return;
+            int rowCount = rows != null ? rows.Count : 0;
             for (int i = 0; i < labels.Length; i++)
             {
-                bool has = rows != null && i < rows.Count;
+                bool has = IsRowFilled(i, rowCount);
                 UiLookup.SetText(labels[i], has ? rows[i].Label : "");
                 UiLookup.SetText(values[i], has ? rows[i].Value : "");
                 if (labels[i] != null) labels[i].gameObject.SetActive(has);
                 if (values[i] != null) values[i].gameObject.SetActive(has);
+                if (dots != null && i < dots.Length && dots[i] != null) dots[i].gameObject.SetActive(has);
+                // VP7-12: satır kökü de kapanır; boş slotta tek piksel nokta/artık kalmaz.
+                if (rowRoots != null && i < rowRoots.Length && rowRoots[i] != null)
+                    rowRoots[i].gameObject.SetActive(has);
             }
+        }
+
+        private static void SetEmptyColumn(TextMeshProUGUI text, bool empty)
+        {
+            if (text == null) return;
+            if (text.gameObject.activeSelf != empty) text.gameObject.SetActive(empty);
         }
 
         private void SetNetResult(int amount, string profitLabel, string lossLabel)
@@ -297,40 +415,139 @@ namespace HouseEdge.UI
             _metricValues[index].color = color;
         }
 
-        private void FillSevenNightChart(IReadOnlyList<int> series, int currentNight)
+        private void FillSevenNightChart(IReadOnlyList<NightNetPoint> history, int currentNight)
         {
-            if (series == null || _chartBars == null) return;
-            int maxAbs = 1;
-            for (int i = 0; i < series.Count; i++)
+            if (_chartBars == null) return;
+            SevenNightSlot[] slots = BuildSevenNightSlots(history, currentNight);
+            int maxAbs = 0;
+            for (int i = 0; i < slots.Length; i++)
             {
-                int abs = Math.Abs(series[i]);
+                if (!slots[i].HasData) continue;
+                int abs = Math.Abs(slots[i].Value);
                 if (abs > maxAbs) maxAbs = abs;
             }
-            int offset = SevenNightCount - series.Count;
-            for (int i = 0; i < SevenNightCount; i++)
+            float slotWidth = ChartInnerWidth / SevenNightCount;
+            for (int i = 0; i < SevenNightCount && i < slots.Length; i++)
             {
-                int seriesIndex = i - offset;
-                bool has = seriesIndex >= 0 && seriesIndex < series.Count;
-                int value = has ? series[seriesIndex] : 0;
+                SevenNightSlot slot = slots[i];
+                float height = slot.HasData ? ChartBarHeight(slot.Value, maxAbs) : 0f;
                 if (_chartBars[i] != null)
                 {
-                    float height = has ? Mathf.Clamp(Math.Abs(value) / (float)maxAbs * 64f, 4f, 64f) : 0f;
                     Vector2 size = _chartBars[i].sizeDelta;
                     size.y = height;
                     _chartBars[i].sizeDelta = size;
-                    _chartBars[i].gameObject.SetActive(has);
+                    _chartBars[i].gameObject.SetActive(height > 0.01f);
                 }
                 if (_chartBarImages[i] != null)
                 {
                     bool last = i == SevenNightCount - 1;
-                    _chartBarImages[i].color = value < 0 ? UiTheme.ModalDanger : (last ? UiTheme.Gold400 : UiTheme.Teal500);
+                    _chartBarImages[i].color = slot.Value < 0
+                        ? ChartNegativeColor
+                        : (slot.Value == 0
+                            ? UiTheme.WithAlpha(UiTheme.Cream100, 0.55f)
+                            : (last ? UiTheme.Gold400 : UiTheme.Green500));
+                }
+                // Değer etiketi çubuğun hemen üstünde; boş gecede "—".
+                if (_chartValueLabels[i] != null)
+                {
+                    int night = slot.Night;
+                    bool showLabel = night > 0;
+                    UiLookup.SetText(_chartValueLabels[i], !showLabel ? "" : (slot.HasData ? FormatChartValue(slot.Value) : "—"));
+                    _chartValueLabels[i].gameObject.SetActive(showLabel);
+                    _chartValueLabels[i].color = !slot.HasData
+                        ? UiTheme.ModalMuted
+                        : (slot.Value < 0 ? UiTheme.ModalDanger : (slot.Value > 0 ? UiTheme.ModalSuccess : UiTheme.Light100));
+                    if (_chartValueRects[i] != null)
+                    {
+                        float top = ChartBaselineY - height - ChartValueGap - ChartValueLabelHeight;
+                        float left = ChartInnerLeft + i * slotWidth - 6f;
+                        _chartValueRects[i].anchoredPosition = new Vector2(left, -top);
+                    }
                 }
                 if (_chartLabels[i] != null)
                 {
-                    int night = currentNight - (SevenNightCount - 1 - i);
-                    UiLookup.SetText(_chartLabels[i], has && night > 0 ? night.ToString(System.Globalization.CultureInfo.InvariantCulture) : "");
+                    int night = slot.Night;
+                    UiLookup.SetText(_chartLabels[i], night > 0
+                        ? night.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        : "");
                 }
             }
+        }
+
+        // --- 7-gece grafiği saf yardımcıları (EditMode testleri) ---
+
+        /// <summary>Negatif net çubuk rengi (VP7-13: kırmızı; pozitif yeşil, güncel altın).</summary>
+        public static readonly Color ChartNegativeColor = new Color32(0xE5, 0x48, 0x3F, 0xFF);
+
+        /// <summary>Çubuk yüksekliği: maxAbs'e oranla 0..ChartMaxBarHeight; sıfır/boş 0.</summary>
+        public static float ChartBarHeight(int value, int maxAbs)
+        {
+            if (value == 0 || maxAbs <= 0) return 0f;
+            float proportional = Math.Abs(value) / (float)maxAbs * ChartMaxBarHeight;
+            return Mathf.Min(ChartMaxBarHeight, Mathf.Max(4f, proportional));
+        }
+
+        /// <summary>Grafik üstü kısa değer: +$57, -$253, +$1.2k, $0.</summary>
+        public static string FormatChartValue(int value)
+        {
+            if (value == 0) return "$0";
+            string sign = value > 0 ? "+" : "-";
+            long abs = Math.Abs((long)value);
+            if (abs >= 1000)
+            {
+                double thousands = abs / 1000.0;
+                string number = thousands.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                return sign + "$" + number + "k";
+            }
+            return sign + "$" + abs.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Son 7 gece penceresi: currentNight-6 .. currentNight; eksik geceler HasData=false.</summary>
+        public static SevenNightSlot[] BuildSevenNightSlots(IReadOnlyList<NightNetPoint> history, int currentNight)
+        {
+            var slots = new SevenNightSlot[SevenNightCount];
+            for (int i = 0; i < SevenNightCount; i++)
+            {
+                int night = currentNight - (SevenNightCount - 1 - i);
+                var slot = new SevenNightSlot { Night = night, HasData = false, Value = 0 };
+                if (night > 0 && history != null)
+                {
+                    for (int h = 0; h < history.Count; h++)
+                    {
+                        if (history[h].Night == night)
+                        {
+                            slot.Value = history[h].Value;
+                            slot.HasData = true;
+                            break;
+                        }
+                    }
+                }
+                slots[i] = slot;
+            }
+            return slots;
+        }
+
+        /// <summary>Aynı gece tekrar raporlanırsa çoğaltmaz; geçmişi en fazla 7 gece tutar.</summary>
+        public static void RecordNightHistory(List<NightNetPoint> history, int nightNumber, int net)
+        {
+            if (history == null) return;
+            if (nightNumber <= 1) history.Clear();
+            history.RemoveAll(delegate (NightNetPoint p) { return p.Night >= nightNumber; });
+            history.Add(new NightNetPoint { Night = nightNumber, Value = net });
+            history.Sort(delegate (NightNetPoint a, NightNetPoint b) { return a.Night.CompareTo(b.Night); });
+            while (history.Count > SevenNightCount) history.RemoveAt(0);
+        }
+
+        private static List<NightNetPoint> ResolveNightHistory(string mode, string saveId)
+        {
+            string key = mode + "|" + (string.IsNullOrEmpty(saveId) ? "default" : saveId);
+            List<NightNetPoint> history;
+            if (!NightHistories.TryGetValue(key, out history))
+            {
+                history = new List<NightNetPoint>();
+                NightHistories[key] = history;
+            }
+            return history;
         }
 
         // ------------------------------------------------------------------

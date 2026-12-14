@@ -186,6 +186,11 @@ namespace HouseEdge.UI
             OutfitDefinitionData definition = entry.Definition;
             var row = new GameObject("Row", typeof(RectTransform), typeof(Image), typeof(Button));
             row.transform.SetParent(_listContent, false);
+            var rowRect = row.GetComponent<RectTransform>();
+            rowRect.anchorMin = new Vector2(0f, 1f);
+            rowRect.anchorMax = new Vector2(1f, 1f);
+            rowRect.pivot = new Vector2(0.5f, 1f);
+            rowRect.sizeDelta = new Vector2(0f, RowHeight);
             var layout = row.AddComponent<LayoutElement>();
             layout.preferredHeight = RowHeight;
             layout.minHeight = RowHeight;
@@ -468,7 +473,10 @@ namespace HouseEdge.UI
             TextMeshProUGUI[] texts = GetComponentsInChildren<TextMeshProUGUI>(true);
             for (int i = 0; i < texts.Length; i++)
             {
-                if (texts[i] != title) UiFontRegistry.ApplyBody(texts[i]);
+                if (texts[i] == title) continue;
+                UiFontRegistry.ApplyBody(texts[i]);
+                // Krem/altin buton etiketleri koyu, lacivert panel metinleri acik
+                // kalsin; ApplyBody yalniz font ailesini degistirir.
             }
         }
     }

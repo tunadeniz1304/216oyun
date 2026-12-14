@@ -24,6 +24,7 @@ namespace HouseEdge.UI
         private RivalManager _rivalManager;
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
+        private GameObject _emptyStateRoot;
         private GameObject _panelRoot;
         private GameObject _modalDim;
         private WeeklyRankSnapshotState _pendingSnapshot;
@@ -45,6 +46,8 @@ namespace HouseEdge.UI
         {
             _titleText = UiLookup.FindText(transform, "TitleText");
             _bodyText = UiLookup.FindText(transform, "BodyText");
+            _emptyStateRoot = UiLookup.FindObject(transform, "RankingPanelRoot/EmptyStateRoot");
+            if (_emptyStateRoot == null) _emptyStateRoot = UiLookup.FindObject(transform, "EmptyStateRoot");
             UiFontRegistry.ApplyTitle(_titleText);
             UiFontRegistry.ApplyBody(_bodyText);
             UiLookup.FindButton(transform, "CloseButton", delegate
@@ -208,6 +211,17 @@ namespace HouseEdge.UI
             string body = FormatSnapshot(snapshot);
             LastBodyText = body;
             UiLookup.SetText(_bodyText, body);
+            SetEmptyState(false);
+        }
+
+        private void SetEmptyState(bool empty)
+        {
+            if (_emptyStateRoot == null)
+                _emptyStateRoot = UiLookup.FindObject(transform, "EmptyStateRoot");
+            if (_emptyStateRoot != null && _emptyStateRoot.activeSelf != empty)
+                _emptyStateRoot.SetActive(empty);
+            if (_bodyText != null && _bodyText.gameObject.activeSelf == empty)
+                _bodyText.gameObject.SetActive(!empty);
         }
 
         private void RefreshLatest(bool activate)
@@ -219,7 +233,8 @@ namespace HouseEdge.UI
                 UiLookup.SetText(_titleText, "City rankings");
                 string body = "No weekly ranking yet — the first table is taken on night 7.";
                 LastBodyText = body;
-                UiLookup.SetText(_bodyText, body);
+                UiLookup.SetText(_bodyText, "");
+                SetEmptyState(true);
                 if (activate)
                 {
                     _pendingSnapshot = null;
