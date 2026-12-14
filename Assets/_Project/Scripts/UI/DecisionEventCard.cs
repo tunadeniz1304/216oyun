@@ -19,6 +19,7 @@ namespace HouseEdge.UI
         private EventManager _eventManager;
         private NightController _nightController;
 
+        private bool _showRequested;
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
         private TextMeshProUGUI _speakerText;
@@ -43,7 +44,7 @@ namespace HouseEdge.UI
             _speakerText = UiLookup.FindText(transform, "CardPanel/SpeakerText");
             _choicesRoot = UiLookup.FindChild(transform, "CardPanel/ChoicesRoot");
             UiFontRegistry.ApplyTitle(_titleText);
-            gameObject.SetActive(false);
+            if (!_showRequested) gameObject.SetActive(false);
         }
 
         private void OnEnable()
@@ -74,6 +75,10 @@ namespace HouseEdge.UI
         public void Show(ExtendedEventDefinitionData definition)
         {
             if (definition == null) return;
+            // Inaktif kurulan panelde Awake ilk aktivasyonda calisir; once
+            // aktive edip alanlari doldurt, sonra metinleri yaz.
+            _showRequested = true;
+            gameObject.SetActive(true);
             CurrentEventId = definition.Id;
             UiLookup.SetText(_titleText, definition.TitleEn ?? "");
             UiLookup.SetText(_bodyText, definition.BodyEn ?? "");
@@ -100,6 +105,7 @@ namespace HouseEdge.UI
 
         public void Hide()
         {
+            _showRequested = false;
             gameObject.SetActive(false);
             IsShowing = false;
             CurrentEventId = "";
