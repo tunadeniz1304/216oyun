@@ -1,0 +1,733 @@
+#!/usr/bin/env python3
+"""Process a supplier art delivery ZIP into game-ready sprites.
+
+Usage:
+    python tools/art/process_delivery.py --zip P2_teslim.zip --package P2
+
+The ZIP is treated as untrusted: only image files (png/jpg/jpeg/webp) are
+extracted, path traversal / absolute paths are rejected, and nothing in
+the archive is executed. Expected IDs + file names are parsed from the
+package prompt list (references/out/packages/<P>/prompts.txt).
+
+Processing contract (existing placeholders win):
+  * target canvas size = same-named placeholder size when present
+  * itm_* items: background keyed out, cropped to the object bbox and
+    contain-fitted into the existing placeholder alpha bbox, bottom
+    aligned to it; the placeholder pivot (pivots.json) is unchanged
+    (same PPU / pivot contract, object base sits at the pivot row)
+  * chr_* layers and wrd_* accessories: background keyed out only,
+    canvas untouched (layer registration must be preserved)
+  * portraits: background keyed out, cropped to head-and-shoulders,
+    contain-fitted onto the placeholder canvas
+  * rom_* room pieces: background keyed out, whole canvas resized to
+    the placeholder size (centre pivot kept)
+  * bgd_/map_/cut_/scr_ full scenes: no keying, resized only
+  * icon_*: keyed out, cropped, normalised to 88% of a 512 canvas
+
+Only numpy + Pillow are required. Existing .meta files are never touched.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import shutil
+import sys
+import zipfile
+from collections import deque
+from pathlib import Path, PurePosixPath
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+FLAT_BG = np.array([230, 230, 230])  # #E6E6E6
+
+
+# ---------------------------------------------------------------- parsing
+
+def parse_prompts(text: str):
+    """Return [{id, file, ratio (w,h), min_size (w,h)|None}] from prompts.txt."""
+    rows = []
+    for block in re.split(r"(?m)^###\s+", text)[1:]:
+        m_id = re.match(r"([A-Z]+-\d+)", block)
+        m_file = re.search(r"Dosya ad[ıi]:\s*(\S+)", block)
+        if not (m_id and m_file):
+            continue
+        m_ratio = re.search(r"Oran:\s*(\d+)\s*:\s*(\d+)", block)
+        m_min = re.search(r"en az\s*(\d+)[×xX](\d+)", block)
+        rows.append({
+            "id": m_id.group(1),
+            "file": m_file.group(1).strip(),
+            "ratio": (int(m_ratio.group(1)), int(m_ratio.group(2))) if m_ratio else None,
+            "min_size": (int(m_min.group(1)), int(m_min.group(2))) if m_min else None,
+        })
+    return rows
+
+
+def normalize_stem(stem: str) -> str:
+    s = stem.lower().strip()
+    s = re.sub(r"\(\d+\)\s*$", "", s)          # trailing (1), (2), ...
+    s = re.sub(r"[\s\-]+", "_", s)
+    s = re.sub(r"_+", "_", s).strip("_")
+    s = re.sub(r"_(copy|kopya)$", "", s)
+    return s
+
+
+def match_files(expected, incoming_names):
+    """Match incoming file names to expected rows.
+
+    Priority per expected row: exact name -> case-insensitive name ->
+    stem with different extension -> normalized stem -> ID-named file.
+    Returns (rows_with_match, leftover_incoming). Each incoming file is
+    used at most once; >1 candidate at the best stage is reported as
+    ambiguous and not guessed.
+    """
+    incoming = [n for n in incoming_names if PurePosixPath(n).suffix.lower() in IMAGE_EXTS]
+    by_exact = {}
+    by_lower_name = {}
+    by_stem = {}
+    by_norm = {}
+    by_id = {}
+    for n in incoming:
+        p = PurePosixPath(n)
+        by_exact.setdefault(n, []).append(n)
+        by_lower_name.setdefault(n.lower(), []).append(n)
+        by_stem.setdefault(p.stem.lower(), []).append(n)
+        by_norm.setdefault(normalize_stem(p.stem), []).append(n)
+        key = re.sub(r"[^A-Z0-9]", "", p.stem.upper())
+        by_id.setdefault(key, []).append(n)
+    used = set()
+    results = []
+    for row in expected:
+        fname = row["file"]
+        stem = PurePosixPath(fname).stem
+        stages = [
+            ("exact", by_exact.get(fname, [])),
+            ("case", by_lower_name.get(fname.lower(), [])),
+            ("stem", by_stem.get(stem.lower(), [])),
+            ("normalized", by_norm.get(normalize_stem(stem), [])),
+            ("id", by_id.get(re.sub(r"[^A-Z0-9]", "", row["id"].upper()), [])
+                   + [n for n in incoming if PurePosixPath(n).stem.upper().startswith(row["id"].upper())]),
+        ]
+        chosen, how, ambiguous = None, None, []
+        for label, cands in stages:
+            cands = [c for c in dict.fromkeys(cands) if c not in used]
+            if not cands:
+                continue
+            if len(cands) > 1:
+                ambiguous = cands
+                tag = "multiple"
+            else:
+                chosen, how = cands[0], label
+                tag = "OK" if label == "exact" else "renamed"
+            break
+        else:
+            tag = "missing"
+        if chosen:
+            used.add(chosen)
+        results.append({**row, "incoming": chosen, "match": how or tag,
+                        "status": tag, "candidates": ambiguous})
+    leftover = [n for n in incoming if n not in used]
+    return results, leftover
+
+
+# ------------------------------------------------------------ safe extract
+
+def safe_extract(zip_path: Path, dest: Path):
+    dest.mkdir(parents=True, exist_ok=True)
+    dest_res = dest.resolve()
+    extracted, skipped = [], []
+    with zipfile.ZipFile(zip_path) as zf:
+        for info in zf.infolist():
+            name = info.filename
+            if info.is_dir():
+                skipped.append({"name": name, "reason": "directory"})
+                continue
+            if "\\" in name or ":" in name:
+                skipped.append({"name": name, "reason": "unsafe-path"})
+                continue
+            p = PurePosixPath(name)
+            if p.is_absolute() or ".." in p.parts:
+                skipped.append({"name": name, "reason": "unsafe-path"})
+                continue
+            if p.suffix.lower() not in IMAGE_EXTS:
+                skipped.append({"name": name, "reason": "non-image"})
+                continue
+            target = (dest_res / p.name).resolve()
+            if target.parent != dest_res:
+                skipped.append({"name": name, "reason": "escapes-dest"})
+                continue
+            if target.exists():
+                skipped.append({"name": name, "reason": "name-collision"})
+                continue
+            with zf.open(info) as src, open(target, "wb") as out:
+                shutil.copyfileobj(src, out, length=1024 * 1024)
+            extracted.append(p.name)
+    return extracted, skipped
+
+
+# ------------------------------------------------------------------- QC
+
+def edge_median_and_dist(arr_rgb: np.ndarray):
+    h, w, _ = arr_rgb.shape
+    b = max(2, int(min(h, w) * 0.01))
+    strips = np.concatenate([
+        arr_rgb[:b].reshape(-1, 3), arr_rgb[-b:].reshape(-1, 3),
+        arr_rgb[:, :b].reshape(-1, 3), arr_rgb[:, -b:].reshape(-1, 3)])
+    median = np.median(strips, axis=0)
+    dist = np.linalg.norm(strips.astype(float) - FLAT_BG.astype(float), axis=1)
+    return median, float(dist.mean())
+
+
+def non_bg_bbox(arr_rgb: np.ndarray):
+    diff = np.max(np.abs(arr_rgb.astype(int) - FLAT_BG.astype(int)), axis=2)
+    mask = diff > 30
+    ys, xs = np.where(mask)
+    if len(xs) == 0:
+        return None
+    return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+
+def classify(row):
+    fname = row["file"].lower()
+    prefix = row["id"].split("-")[0]
+    if prefix in ("BGD", "MAP", "CUT", "SCR") or fname.startswith(("bgd_", "map_", "cut_", "scr_")):
+        return "full_scene"
+    if "portrait" in fname:
+        return "portrait"
+    if fname.startswith("itm_"):
+        return "item"
+    if fname.startswith("rom_"):
+        return "room_piece"
+    if fname.startswith("icon_"):
+        return "icon"
+    if fname.startswith(("chr_", "wrd_")):
+        return "layer"
+    return "generic"
+
+
+def qc_image(path: Path, row, kind):
+    with Image.open(path) as im:
+        im.load()
+        w, h = im.size
+        arr = np.array(im.convert("RGB"))
+    median, edge_mean = edge_median_and_dist(arr)
+    bbox = non_bg_bbox(arr)
+    warnings = []
+    result = {
+        "id": row["id"], "file": row["file"], "size": [w, h],
+        "edge_median": [round(float(x), 1) for x in median],
+        "edge_dist_mean": round(edge_mean, 2),
+    }
+    if row.get("ratio"):
+        rw, rh = row["ratio"]
+        if abs(w / h - rw / rh) / (rw / rh) > 0.02:
+            warnings.append("ratio_mismatch")
+    if row.get("min_size") and (w < row["min_size"][0] or h < row["min_size"][1]):
+        warnings.append("below_min_size")
+    if kind != "full_scene":
+        if edge_mean > 8:
+            warnings.append("edge_bg_far")
+        if bbox:
+            x0, y0, x1, y1 = bbox
+            fill_w, fill_h = (x1 - x0 + 1) / w, (y1 - y0 + 1) / h
+            result["fill_w"], result["fill_h"] = round(fill_w, 3), round(fill_h, 3)
+            fill_max = max(fill_w, fill_h)
+            result["bbox"] = [x0, y0, x1, y1]
+            margins = [x0 / w, y0 / h, 1 - (x1 + 1) / w, 1 - (y1 + 1) / h]
+            result["margins"] = [round(m, 4) for m in margins]
+            if min(margins) < 0.005:
+                warnings.append("touch_edge")
+            if kind in ("item", "room_piece", "icon"):
+                if fill_max < 0.60:
+                    warnings.append("fill_low")
+                elif fill_max > 0.92:
+                    warnings.append("fill_high")
+    result["warnings"] = warnings
+    return result
+
+
+# -------------------------------------------------------------- keying out
+
+def flood_from_edges(cand: np.ndarray) -> np.ndarray:
+    """4-connected flood of True from the image borders (scanline runs)."""
+    h, w = cand.shape
+    flood = np.zeros((h, w), bool)
+    stack = []
+    for x in range(w):
+        if cand[0, x]:
+            stack.append((x, 0))
+        if cand[h - 1, x]:
+            stack.append((x, h - 1))
+    for y in range(h):
+        if cand[y, 0]:
+            stack.append((0, y))
+        if cand[y, w - 1]:
+            stack.append((w - 1, y))
+    while stack:
+        x, y = stack.pop()
+        if flood[y, x] or not cand[y, x]:
+            continue
+        x0 = x
+        while x0 >= 0 and cand[y, x0] and not flood[y, x0]:
+            x0 -= 1
+        x0 += 1
+        x1 = x
+        while x1 < w and cand[y, x1] and not flood[y, x1]:
+            x1 += 1
+        x1 -= 1
+        flood[y, x0:x1 + 1] = True
+        for ny in (y - 1, y + 1):
+            if 0 <= ny < h:
+                in_seg = False
+                for xx in range(max(0, x0 - 1), min(w, x1 + 2)):
+                    if cand[ny, xx] and not flood[ny, xx]:
+                        if not in_seg:
+                            stack.append((xx, ny))
+                            in_seg = True
+                    else:
+                        in_seg = False
+    return flood
+
+
+def _clear_enclosed_bg(flood: np.ndarray, diff: np.ndarray,
+                       arr: np.ndarray, bg: np.ndarray) -> np.ndarray:
+    """Clear enclosed flat-bg components (negative spaces / lenses).
+
+    A component of near-bg pixels (max channel diff <= 12) that the
+    border flood could not reach is cleared only when it is uniformly
+    background: mean diff <= 5.5, 95th percentile diff <= 10, and mean
+    colour not brighter than the background (+1.5 per channel). The
+    brightness guard keeps interior whites (casings, sclera, shirt)
+    and skin highlights opaque.
+    """
+    h, w = diff.shape
+    hole = (diff <= 12) & ~flood
+    if not hole.any():
+        return flood
+    min_size = max(300, int(h * w * 0.00008))
+    visited = np.zeros((h, w), bool)
+    out = flood.copy()
+    ys, xs = np.where(hole)
+    for sy, sx in zip(ys.tolist(), xs.tolist()):
+        if visited[sy, sx]:
+            continue
+        # Scanline flood of this one component.
+        runs = []
+        stack = [(sx, sy)]
+        pixels = []
+        while stack:
+            x, y = stack.pop()
+            if visited[y, x]:
+                continue
+            x0 = x
+            while x0 >= 0 and hole[y, x0] and not visited[y, x0]:
+                visited[y, x0] = True
+                x0 -= 1
+            x0 += 1
+            x1 = x + 1
+            while x1 < w and hole[y, x1] and not visited[y, x1]:
+                visited[y, x1] = True
+                x1 += 1
+            x1 -= 1
+            runs.append((y, x0, x1))
+            pixels.extend((y, xx) for xx in range(x0, x1 + 1))
+            for ny in (y - 1, y + 1):
+                if 0 <= ny < h:
+                    in_seg = False
+                    for xx in range(max(0, x0 - 1), min(w, x1 + 2)):
+                        if hole[ny, xx] and not visited[ny, xx]:
+                            if not in_seg:
+                                stack.append((xx, ny))
+                                in_seg = True
+                        else:
+                            in_seg = False
+        if len(pixels) < min_size:
+            continue
+        yy = np.fromiter((p[0] for p in pixels), dtype=int, count=len(pixels))
+        xx = np.fromiter((p[1] for p in pixels), dtype=int, count=len(pixels))
+        dvals = diff[yy, xx]
+        mean_rgb = arr[yy, xx].mean(axis=0)
+        if (float(dvals.mean()) <= 5.5
+                and float(np.percentile(dvals, 95)) <= 10
+                and bool(np.all(mean_rgb <= bg.astype(float) + 1.5))):
+            out[yy, xx] = True
+    return out
+
+
+def key_out_bg(im: Image.Image, tol: int = 28, band: int = 4) -> Image.Image:
+    """Make the flat border background transparent via flood fill.
+
+    Enclosed areas keep their colour (interior greys/whites enclosed by
+    the dark outline are preserved), except enclosed flat-background
+    negative spaces (e.g. the window between table legs, spectacle
+    lenses): components whose colour is uniformly at or below the
+    background level are cleared too. Brighter interior whites and
+    highlights stay opaque. A soft-alpha band a few px wide around
+    the flood boundary handles anti-aliased edges.
+    """
+    rgb = im.convert("RGB")
+    arr = np.array(rgb).astype(np.int16)
+    h, w, _ = arr.shape
+    b = max(2, int(min(h, w) * 0.01))
+    strips = np.concatenate([
+        arr[:b].reshape(-1, 3), arr[-b:].reshape(-1, 3),
+        arr[:, :b].reshape(-1, 3), arr[:, -b:].reshape(-1, 3)])
+    bg = np.median(strips, axis=0)
+    diff = np.max(np.abs(arr - bg.astype(np.int16)), axis=2)
+    flood = flood_from_edges(diff <= tol)
+    flood = _clear_enclosed_bg(flood, diff, arr, bg)
+    alpha = np.full((h, w), 255, np.uint8)
+    alpha[flood] = 0
+    dil = flood.copy()
+    for _ in range(band):
+        d = dil.copy()
+        d[1:, :] |= dil[:-1, :]
+        d[:-1, :] |= dil[1:, :]
+        d[:, 1:] |= dil[:, :-1]
+        d[:, :-1] |= dil[:, 1:]
+        dil = d
+    band_mask = dil & ~flood
+    alpha[band_mask] = np.clip(
+        diff[band_mask].astype(float) / 160.0 * 255, 0, 255).astype(np.uint8)
+    out = np.dstack([np.array(rgb), alpha])
+    out[flood] = np.concatenate([bg, [0]]).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def alpha_bbox(im: Image.Image, thresh: int = 10):
+    alpha = np.array(im.convert("RGBA"))[:, :, 3]
+    ys, xs = np.where(alpha > thresh)
+    if len(xs) == 0:
+        return None
+    return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+
+def pad_crop(im: Image.Image, bbox, pad_frac: float = 0.02) -> Image.Image:
+    x0, y0, x1, y1 = bbox
+    w, h = im.size
+    pad = int(max(x1 - x0, y1 - y0) * pad_frac) + 2
+    x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
+    x1, y1 = min(w - 1, x1 + pad), min(h - 1, y1 + pad)
+    return im.crop((x0, y0, x1 + 1, y1 + 1))
+
+
+def contain_resize(im: Image.Image, box_w: int, box_h: int) -> Image.Image:
+    scale = min(box_w / im.size[0], box_h / im.size[1])
+    nw = max(1, round(im.size[0] * scale))
+    nh = max(1, round(im.size[1] * scale))
+    return im.resize((nw, nh), Image.LANCZOS)
+
+
+def paste_centred(canvas_size, sprite):
+    canvas = Image.new("RGBA", canvas_size, (0, 0, 0, 0))
+    x = (canvas_size[0] - sprite.size[0]) // 2
+    y = (canvas_size[1] - sprite.size[1]) // 2
+    canvas.alpha_composite(sprite, (x, y))
+    return canvas
+
+
+# ------------------------------------------------------------ placeholders
+
+def snapshot_placeholders(generated: Path):
+    """Map file name -> {path, size, bbox, pivot} BEFORE any writes."""
+    pivots = {}
+    piv_path = generated / "Items" / "pivots.json"
+    if piv_path.is_file():
+        try:
+            pivots = json.loads(piv_path.read_text(encoding="utf-8"))
+        except Exception:
+            pivots = {}
+    snaps = {}
+    if generated.is_dir():
+        for p in generated.rglob("*.png"):
+            info = {"path": p, "size": None, "bbox": None,
+                    "pivot": pivots.get(p.stem)}
+            try:
+                with Image.open(p) as im:
+                    info["size"] = im.size
+                    if im.mode in ("RGBA", "LA") or "A" in im.getbands():
+                        info["bbox"] = alpha_bbox(im)
+            except Exception:
+                pass
+            snaps[p.name] = info
+    return snaps, piv_path
+
+
+def target_canvas(row, snaps):
+    ph = snaps.get(row["file"])
+    if ph and ph["size"]:
+        return ph["size"]
+    if row.get("min_size"):
+        return row["min_size"]
+    if row.get("ratio"):
+        rw, rh = row["ratio"]
+        return (1024 * rw // math.gcd(rw, rh), 1024 * rh // math.gcd(rw, rh))
+    return (512, 512)
+
+
+def destination_for(row, kind, snaps, generated: Path) -> Path:
+    ph = snaps.get(row["file"])
+    if ph:
+        return ph["path"]
+    sub = "Items" if kind in ("item", "room_piece") else ""
+    return generated / sub / row["file"] if sub else generated / row["file"]
+
+
+# -------------------------------------------------------------- processing
+
+def process_image(raw_path: Path, row, kind, snaps, generated: Path):
+    """Return (processed PIL image, destination path)."""
+    dest = destination_for(row, kind, snaps, generated)
+    with Image.open(raw_path) as im:
+        im.load()
+        src = im.copy()
+    # Already-transparent source: keep its alpha, skip keying.
+    has_alpha = False
+    if src.mode in ("RGBA", "LA"):
+        a = np.array(src.convert("RGBA"))[:, :, 3]
+        has_alpha = float((a < 250).mean()) > 0.001
+
+    if kind == "full_scene":
+        size = target_canvas(row, snaps)
+        return src.convert("RGB").resize(size, Image.LANCZOS), dest
+
+    keyed = src.convert("RGBA") if has_alpha else key_out_bg(src)
+    canvas = target_canvas(row, snaps)
+    ph = snaps.get(row["file"])
+
+    if kind == "layer":
+        # No cropping: layer registration on the source canvas is kept.
+        return keyed.resize(canvas, Image.LANCZOS), dest
+
+    if kind == "room_piece":
+        return keyed.resize(canvas, Image.LANCZOS), dest
+
+    bbox = alpha_bbox(keyed)
+    if bbox is None:
+        return keyed.resize(canvas, Image.LANCZOS), dest
+    cropped = pad_crop(keyed, bbox, 0.015)
+
+    if kind == "portrait":
+        fit = contain_resize(cropped, canvas[0], canvas[1])
+        return paste_centred(canvas, fit), dest
+
+    if kind == "icon":
+        side = 512 if not ph else canvas[0]
+        fit = contain_resize(cropped, int(side * 0.88), int(side * 0.88))
+        return paste_centred((side, side), fit), dest
+
+    if kind == "item":
+        if ph and ph["bbox"] and ph["size"] == canvas:
+            bx0, by0, bx1, by1 = ph["bbox"]
+            box_w, box_h = bx1 - bx0 + 1, by1 - by0 + 1
+            fit = contain_resize(cropped, box_w, box_h)
+            canvas_im = Image.new("RGBA", canvas, (0, 0, 0, 0))
+            cx = (bx0 + bx1) // 2
+            left = max(0, min(canvas[0] - fit.size[0], cx - fit.size[0] // 2))
+            top = max(0, min(canvas[1] - fit.size[1], by1 - fit.size[1] + 1))
+            canvas_im.alpha_composite(fit, (left, top))
+            return canvas_im, dest
+        # No usable placeholder bbox: fit 80% of canvas, sit on pivot row.
+        fit = contain_resize(cropped, int(canvas[0] * 0.8), int(canvas[1] * 0.8))
+        canvas_im = Image.new("RGBA", canvas, (0, 0, 0, 0))
+        pivot = (ph or {}).get("pivot") or [0.5, 0.12]
+        px = int(pivot[0] * canvas[0])
+        py_top = int(canvas[1] - pivot[1] * canvas[1])
+        left = max(0, min(canvas[0] - fit.size[0], px - fit.size[0] // 2))
+        top = max(0, min(canvas[1] - fit.size[1], py_top - fit.size[1]))
+        canvas_im.alpha_composite(fit, (left, top))
+        return canvas_im, dest
+
+    # generic: fit 80% centred
+    fit = contain_resize(cropped, int(canvas[0] * 0.8), int(canvas[1] * 0.8))
+    return paste_centred(canvas, fit), dest
+
+
+# ------------------------------------------------------------ contact sheet
+
+def load_font(size):
+    for p in (r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\arial.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(p, size)
+        except Exception:
+            continue
+    return ImageFont.load_default()
+
+
+def make_contact_sheet(entries, out_path: Path, cols: int = 5):
+    """entries: [{label, image_path|None, sub, warn}]"""
+    tile_w, tile_h, label_h = 360, 400, 64
+    rows = max(1, math.ceil(len(entries) / cols))
+    sheet = Image.new("RGB", (cols * tile_w, rows * tile_h), (245, 245, 245))
+    draw = ImageDraw.Draw(sheet)
+    f_small = load_font(15)
+    for i, e in enumerate(entries):
+        x, y = (i % cols) * tile_w, (i // cols) * tile_h
+        draw.rectangle([x + 2, y + 2, x + tile_w - 3, y + tile_h - 3],
+                       outline=(180, 180, 180))
+        if e.get("image_path") and Path(e["image_path"]).is_file():
+            with Image.open(e["image_path"]) as im:
+                thumb = im.convert("RGB")
+                thumb.thumbnail((tile_w - 16, tile_h - label_h - 16))
+                sheet.paste(thumb, (x + (tile_w - thumb.width) // 2, y + 8))
+        else:
+            draw.text((x + 16, y + 40), "EKSIK / MISSING", font=load_font(24),
+                      fill=(200, 30, 30))
+        if e.get("warn"):
+            draw.rectangle([x + tile_w - 118, y + 8, x + tile_w - 10, y + 34],
+                           fill=(230, 180, 0))
+            draw.text((x + tile_w - 110, y + 12), "! WARN", font=f_small, fill=(0, 0, 0))
+        draw.text((x + 8, y + tile_h - label_h + 4), e["label"][:44], font=f_small, fill=(0, 0, 0))
+        sub = e.get("sub", "")
+        if sub:
+            draw.text((x + 8, y + tile_h - label_h + 26), sub[:52], font=f_small, fill=(60, 60, 60))
+        if e.get("warn_text"):
+            draw.text((x + 8, y + tile_h - label_h + 46), e["warn_text"][:52],
+                      font=f_small, fill=(180, 0, 0))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path)
+    return out_path
+
+
+# -------------------------------------------------------------------- main
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Process a supplier art ZIP into game sprites")
+    ap.add_argument("--zip", required=True, help="delivery ZIP (untrusted)")
+    ap.add_argument("--package", required=True, help="package id, e.g. P2")
+    ap.add_argument("--prompts", default=None,
+                    help="prompts.txt path (default: references/out/packages/<P>/prompts.txt)")
+    ap.add_argument("--repo-root", default=None,
+                    help="repo root (default: two levels above this script)")
+    ap.add_argument("--work-dir", default=None,
+                    help="extraction dir (default: <temp>/art_delivery/<P>_raw)")
+    ap.add_argument("--generated-dir", default=None,
+                    help="Art/Generated dir (default: <repo>/Assets/_Project/Art/Generated)")
+    ap.add_argument("--raw-copy-dir", default=None,
+                    help="where to copy raw files under correct names "
+                         "(default: <repo>/art_inbox/<P>)")
+    ap.add_argument("--contact-sheet", default=None,
+                    help="contact sheet PNG path (default: <work-dir>/../<P>_contact.png)")
+    ap.add_argument("--only", default=None, help="comma-separated IDs to process (testing)")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="extract + match + QC + contact sheet only; write nothing else")
+    args = ap.parse_args(argv)
+
+    script_repo = Path(__file__).resolve().parents[2]
+    repo = Path(args.repo_root).resolve() if args.repo_root else script_repo
+    pkg = args.package.upper()
+    prompts_path = Path(args.prompts) if args.prompts else \
+        repo / "references" / "out" / "packages" / pkg / "prompts.txt"
+    if not prompts_path.is_file():
+        print(f"ERROR: prompts file not found: {prompts_path}\n"
+              f"Pass --prompts explicitly (references/out is not tracked in git).",
+              file=sys.stderr)
+        return 2
+    generated = Path(args.generated_dir) if args.generated_dir else \
+        repo / "Assets" / "_Project" / "Art" / "Generated"
+    raw_copy_dir = Path(args.raw_copy_dir) if args.raw_copy_dir else \
+        repo / "art_inbox" / pkg
+    import tempfile
+    work_dir = Path(args.work_dir) if args.work_dir else \
+        Path(tempfile.gettempdir()) / "art_delivery" / f"{pkg}_raw"
+    contact = Path(args.contact_sheet) if args.contact_sheet else \
+        work_dir.parent / f"{pkg}_contact.png"
+
+    expected_all = parse_prompts(prompts_path.read_text(encoding="utf-8"))
+    only = {s.strip().upper() for s in args.only.split(",")} if args.only else None
+    expected = [r for r in expected_all if only is None or r["id"].upper() in only]
+    print(f"package {pkg}: {len(expected_all)} expected"
+          + (f", processing subset {sorted(only)}" if only else ""))
+
+    extracted, skipped = safe_extract(Path(args.zip), work_dir)
+    print(f"extracted {len(extracted)} images -> {work_dir}")
+    for s in skipped:
+        print(f"  skipped: {s['name']} ({s['reason']})")
+
+    matched, leftover = match_files(expected_all, extracted)
+    if only:
+        matched = [m for m in matched if m["id"].upper() in only]
+    counts = {}
+    for m in matched:
+        counts[m["status"]] = counts.get(m["status"], 0) + 1
+    print(f"match summary: {counts}; leftover={len(leftover)}")
+    for m in matched:
+        print(f"  {m['id']:8s} {m['file']:45s} -> {m['incoming'] or '-':45s} {m['status']}")
+    for name in leftover:
+        print(f"  EXTRA    {name}")
+
+    snaps, _piv = snapshot_placeholders(generated)
+
+    # QC on raw files
+    qc_by_id = {}
+    for m in matched:
+        if m["incoming"]:
+            kind = classify(m)
+            qc_by_id[m["id"]] = qc_image(work_dir / m["incoming"], m, kind)
+
+    contact_entries = []
+    for m in matched:
+        qc = qc_by_id.get(m["id"], {})
+        warns = qc.get("warnings", [])
+        contact_entries.append({
+            "label": f"{m['id']} {m['file']}",
+            "image_path": str(work_dir / m["incoming"]) if m["incoming"] else None,
+            "sub": f"{qc.get('size', ['?', '?'])[0]}x{qc.get('size', ['?', '?'])[1]} "
+                   f"fill={qc.get('fill_max', qc.get('fill_w', ''))} edge={qc.get('edge_median', '')}",
+            "warn": bool(warns) or m["status"] != "OK",
+            "warn_text": "; ".join(warns + ([] if m["status"] == "OK" else [m["status"]])),
+        })
+    for name in leftover:
+        contact_entries.append({"label": f"EXTRA {name}",
+                                "image_path": str(work_dir / name),
+                                "sub": "not in expected list", "warn": True,
+                                "warn_text": "extra/unrecognised"})
+    make_contact_sheet(contact_entries, contact)
+    print(f"contact sheet: {contact}")
+
+    processed = []
+    if not args.dry_run:
+        for m in matched:
+            if m["status"] in ("missing", "multiple") or not m["incoming"]:
+                continue
+            kind = classify(m)
+            img, dest = process_image(work_dir / m["incoming"], m, kind, snaps, generated)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if img.mode == "RGB":
+                img.save(dest, format="PNG", optimize=True)
+            else:
+                img.save(dest, format="PNG", optimize=False)
+            processed.append({"id": m["id"], "file": m["file"], "kind": kind,
+                              "dest": str(dest), "size": list(img.size),
+                              "placeholder_existed": m["file"] in snaps})
+            print(f"  wrote {dest} {img.size} ({kind})")
+        # Raw backup copies under correct names (extras keep their name).
+        raw_copy_dir.mkdir(parents=True, exist_ok=True)
+        for m in matched:
+            if m["incoming"]:
+                shutil.copyfile(work_dir / m["incoming"], raw_copy_dir / m["file"])
+        for name in leftover:
+            shutil.copyfile(work_dir / name, raw_copy_dir / name)
+        print(f"raw copies -> {raw_copy_dir}")
+    else:
+        print("dry-run: no generated/raw writes")
+
+    report = {
+        "package": pkg, "zip": str(args.zip), "skipped_zip_entries": skipped,
+        "matches": [{k: m.get(k) for k in ("id", "file", "incoming", "status", "match")}
+                    for m in matched],
+        "leftover": leftover, "qc": qc_by_id, "processed": processed,
+        "contact_sheet": str(contact),
+    }
+    report_path = work_dir.parent / f"{pkg}_report.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"report: {report_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
