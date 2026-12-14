@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using HouseEdge.Core.Contracts;
+
+namespace HouseEdge.Simulation
+{
+    [Serializable]
+    public class StreetNightReport
+    {
+        public int NightNumber = 0;
+        public int HandsPlayedTonight = 0;
+        public int CashEarnedTonight = 0;
+        public int NetChangeTonight = 0;
+        public int CashAfter = 0;
+        public bool CityMapUnlockedNow = false;
+        public List<string> ClosedGameIds = new List<string>();
+    }
+
+    // Sokak gecesi akışı (saf mantık): nokta (oyun) başına el ve bahis sınırları,
+    // gece içi kasa defteri, yakalanma cezası, gece sonu raporu ve harita eşiği.
+    // GameState yazımı: Street alanı StreetNightController'a aittir (§2.5);
+    // gece içi el sonuçları Resources.Cash'e anında işlenir (tek yazar, sokak Open fazı).
+    // Gece numarası ilerlemesi ve autosave bu sınıfta değildir (WP1/WP8 entegrasyonu).
+    public class StreetNightFlow
+    {
+        private readonly IStreetNightCalculator _calculator;
+        private readonly Dictionary<GameKind, int> _handsPerGame = new Dictionary<GameKind, int>();
+        private readonly Dictionary<GameKind, int> _netWonPerGame = new Dictionary<GameKind, int>();
+        private BalanceConfigData _balance;
+        private int _cashAtNightStart;
+        private bool _begun;
+
+        public int LastCaughtPenalty { get; private set; }
+        public bool LastCheatIncreasedSkill { get; private set; }
+
+        public StreetNightFlow(IStreetNightCalculator calculator)
+        {
+            _calculator = calculator != null ? calculator : new StreetNightCalculator();
+        }
+
+        public StreetNightReport BeginStreetNight(GameState state, BalanceConfigData balance)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            _balance = balance != null ? balance : new BalanceConfigData();
+            state.CurrentMode = NightMode.Street;
+            state.Street.CashEarnedTonight = 0;
+            state.Street.HandsPlayedTonight = 0;
+            if (state.Street.ClosedGameIds == null) state.Street.ClosedGameIds = new List<string>();
+            // Kapanma "bir gece" sürer: yeni gece başladıysa dünkü kapanmalar açılır.
+            if (state.NightNumber > state.Street.ClosedUntilNight)
+            {
+                state.Street.ClosedGameIds.Clear();
+                state.Street.ClosedUntilNight = 0;
+            }
+            _handsPerGame.Clear();
+            _netWonPerGame.Clear();
+            _cashAtNightStart = state.Resources.Cash;
+            LastCaughtPenalty = 0;
+            LastCheatIncreasedSkill = false;
+            _begun = true;
+            return BuildReport(state, false);
+        }
+
+        public bool CanPlayGame(GameState state, GameKind kind, int bet, out string reasonCode)
+        {
+            reasonCode = "";
+            if (state == null) { reasonCode = "state_missing"; return false; }
+            if (!_begun) { reasonCode = "night_not_begun"; return false; }
+            if (state.CurrentMode != NightMode.Street) { reasonCode = "not_street_mode"; return false; }
+            if (!StreetGameRules.IsStreetGame(kind)) { reasonCode = "invalid_street_game"; return false; }
+            if (StreetNightCalculator.IsGameClosed(state, kind)) { reasonCode = "game_closed_tonight"; return false; }
+            if (bet < StreetGameRules.MinBet) { reasonCode = "bet_below_minimum"; return false; }
+            if (bet > GetMaxBet(state)) { reasonCode = "bet_above_limit"; return false; }
+            if (GetHandsPlayed(kind) >= StreetGameRules.MaxHandsPerGamePerNight) { reasonCode = "hand_limit_reached"; return false; }
+            return true;
+        }
+
+        public int GetMaxBet(GameState state)
+        {
+            int cool = state != null && state.Player != null && state.Player.Attributes != null
+                ? state.Player.Attributes.Cool : 1;
+            return StreetGameRules.GetMaxBet(cool);
+        }
+
+        public int GetHandsPlayed(GameKind kind)
+        {
+            int v;
+            return _handsPerGame.TryGetValue(kind, out v) ? v : 0;
+        }
+
+        // Oyun başına gece net kârı (ceza hesabının girdisi); negatif olabilir.
+        public int GetNetWon(GameKind kind)
+        {
+            int v;
+            return _netWonPerGame.TryGetValue(kind, out v) ? v : 0;
+        }
+
+        public void RecordHandResult(GameState state, GameKind kind, MiniGameRoundResult result)
+        {
+            if (state == null || result == null) return;
+            state.Resources.Cash += result.NetProfit;
+            _handsPerGame[kind] = GetHandsPlayed(kind) + 1;
+            _netWonPerGame[kind] = GetNetWon(kind) + result.NetProfit;
+            state.Street.HandsPlayedTonight = TotalHands();
+            state.Street.CashEarnedTonight = TotalPositiveNet();
+        }
+
+        // Hile çözümünü uygular: yakalanırsa ceza + nokta kapanması, değilse sayaçlar.
+        // Hile becerisi her 3 başarılı hilede +1 artar (üst sınır 5); milestone #2 ödülü
+        // WP7 tarafından ayrıca verilir, tavan ikisini de korur (MASTER sokak bölümü).
+        public StreetCheatResolution ResolveCheatAndApply(GameState state, GameKind kind, StreetCheatInput input, IGameRandom rng)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            input.Kind = kind;
+            StreetCheatResolution resolution = _calculator.ResolveCheat(state, input, rng);
+            LastCheatIncreasedSkill = false;
+            if (resolution.Caught)
+            {
+                ApplyCaught(state, kind, input.Bet);
+            }
+            else
+            {
+                state.Career.SuccessfulStreetCheats++;
+                if (state.Career.SuccessfulStreetCheats % 3 == 0 && state.Player.CheatSkill < 5)
+                {
+                    state.Player.CheatSkill++;
+                    LastCheatIncreasedSkill = true;
+                }
+            }
+            return resolution;
+        }
+
+        // Yakalanma sonucunu doğrudan uygular (rng'siz yol; testler ve controller kullanır).
+        public int ApplyCaughtPenalty(GameState state, GameKind kind, int bet)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return ApplyCaught(state, kind, bet);
+        }
+
+        private int ApplyCaught(GameState state, GameKind kind, int bet)
+        {
+            int penalty = _calculator.CalculateCaughtPenalty(bet, GetNetWon(kind), _balance);
+            state.Resources.Cash -= penalty;
+            _netWonPerGame[kind] = 0;
+            state.Street.CashEarnedTonight = TotalPositiveNet();
+            _calculator.CloseGameForNight(state, kind);
+            state.Career.StreetTimesCaught++;
+            LastCaughtPenalty = penalty;
+            return penalty;
+        }
+
+        public StreetNightReport CompleteStreetNight(GameState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            bool unlockedNow = false;
+            int threshold = _balance != null ? _balance.CityMapUnlockCash : 500;
+            if (!state.Street.IsCityMapUnlocked && state.Resources.Cash >= threshold)
+            {
+                state.Street.IsCityMapUnlocked = true;
+                unlockedNow = true;
+                if (!state.UnlockedFeatureIds.Contains(StreetGameRules.CityMapFeatureId))
+                    state.UnlockedFeatureIds.Add(StreetGameRules.CityMapFeatureId);
+            }
+            _begun = false;
+            return BuildReport(state, unlockedNow);
+        }
+
+        private int TotalHands()
+        {
+            int total = 0;
+            foreach (KeyValuePair<GameKind, int> pair in _handsPerGame) total += pair.Value;
+            return total;
+        }
+
+        private int TotalPositiveNet()
+        {
+            int total = 0;
+            foreach (KeyValuePair<GameKind, int> pair in _netWonPerGame)
+                if (pair.Value > 0) total += pair.Value;
+            return total;
+        }
+
+        private StreetNightReport BuildReport(GameState state, bool unlockedNow)
+        {
+            var report = new StreetNightReport();
+            report.NightNumber = state.NightNumber;
+            report.HandsPlayedTonight = state.Street.HandsPlayedTonight;
+            report.CashEarnedTonight = state.Street.CashEarnedTonight;
+            report.NetChangeTonight = state.Resources.Cash - _cashAtNightStart;
+            report.CashAfter = state.Resources.Cash;
+            report.CityMapUnlockedNow = unlockedNow;
+            report.ClosedGameIds = new List<string>(state.Street.ClosedGameIds);
+            return report;
+        }
+    }
+}

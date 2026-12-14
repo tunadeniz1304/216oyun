@@ -1,0 +1,98 @@
+using System;
+using System.Text;
+using UnityEngine;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Simulation;
+
+namespace HouseEdge.UI
+{
+    // Klavye refleks görünümü iskeleti (§5.5, §9.3): saf IReflexChallengeSession'ı
+    // (WP3 çekirdeği) IKeyboardReflexInputSource ile sürer. Zamanlama yalnızca
+    // görünümde ilerler; puanlama saf katmandadır.
+    public class ReflexKeyboardView : MonoBehaviour
+    {
+        [SerializeField] private float _barPeriodSeconds = StreetCheatTiming.HiLoBarPeriodSeconds;
+        [SerializeField] private float _barTargetPosition = StreetCheatTiming.HiLoBarTargetPosition;
+
+        public event Action<ReflexResult> ChallengeCompleted;
+
+        public float ElapsedSeconds { get; private set; }
+        public float BarPosition01 { get; private set; }
+        public bool IsRunning { get; private set; }
+
+        private IReflexChallengeSession _session;
+        private IKeyboardReflexInputSource _input;
+        private ReflexChallengeConfig _config;
+        private readonly StringBuilder _sequence = new StringBuilder();
+
+        public void Configure(IReflexChallengeSession session, IKeyboardReflexInputSource input, ReflexChallengeConfig config)
+        {
+            _session = session;
+            _input = input;
+            _config = config;
+        }
+
+        public void StartChallenge()
+        {
+            if (_session == null || _input == null || _config == null) return;
+            _session.Start(_config);
+            _input.Reset();
+            _sequence.Clear();
+            ElapsedSeconds = 0f;
+            BarPosition01 = 0f;
+            IsRunning = true;
+        }
+
+        private void Update()
+        {
+            if (!IsRunning || _session == null || _input == null || _config == null) return;
+            ElapsedSeconds += Time.deltaTime;
+            float period = _barPeriodSeconds > 0f ? _barPeriodSeconds : 2f;
+            BarPosition01 = (ElapsedSeconds % period) / period;
+
+            if (_config.Kind == ReflexKind.SequenceKeys)
+            {
+                _sequence.Append(_input.ConsumeTypedText());
+                if (_sequence.Length >= Math.Max(1, _config.SequenceLength))
+                {
+                    var sub = new ReflexSubmission();
+                    sub.EnteredSequence = _sequence.ToString();
+                    Finish(sub);
+                }
+                return;
+            }
+
+            if (!_input.ConsumeConfirmPressed()) return;
+            // Refleks penceresinde işaretten önce basmak tepki değildir; erken basış yoksayılır
+            // (aksi halde ReactionSeconds 0'a kırpılıp kusursuz sayılırdı).
+            if (_config.Kind == ReflexKind.ReflexWindow && ElapsedSeconds < _config.TargetSeconds) return;
+            var submission = new ReflexSubmission();
+            switch (_config.Kind)
+            {
+                case ReflexKind.TimingBar:
+                    submission.TimingErrorSeconds =
+                        Math.Abs(BarPosition01 - _barTargetPosition) * period;
+                    break;
+                case ReflexKind.ReflexWindow:
+                    submission.ReactionSeconds = Math.Max(0f, ElapsedSeconds - _config.TargetSeconds);
+                    break;
+                default: // TimingStopwatch
+                    submission.TimingErrorSeconds = Math.Abs(ElapsedSeconds - _config.TargetSeconds);
+                    break;
+            }
+            Finish(submission);
+        }
+
+        private void OnDisable()
+        {
+            IsRunning = false;
+        }
+
+        private void Finish(ReflexSubmission submission)
+        {
+            IsRunning = false;
+            ReflexResult result = _session.Submit(submission);
+            if (ChallengeCompleted != null) ChallengeCompleted(result);
+        }
+    }
+}
