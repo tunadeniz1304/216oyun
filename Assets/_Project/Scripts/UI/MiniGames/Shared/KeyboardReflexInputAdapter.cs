@@ -1,6 +1,7 @@
 using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace HouseEdge.UI
 {
@@ -18,10 +19,10 @@ namespace HouseEdge.UI
             if (keyboard == null) return;
             if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame)
                 _confirmBuffered = true;
-            foreach (Key key in keyboard.allKeys)
+            foreach (KeyControl keyControl in keyboard.allKeys)
             {
-                if (!key.wasPressedThisFrame) continue;
-                char c = MapKey(key);
+                if (!keyControl.wasPressedThisFrame) continue;
+                char c = MapKey(keyControl.keyCode);
                 if (c != '\0') _typed.Append(c);
             }
         }
