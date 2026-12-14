@@ -721,10 +721,16 @@ namespace HouseEdge.Simulation
             debt.TotalInterestRate = debtEffect.InterestRatePercent / 100f;
             debt.TermNights = debtEffect.DurationNights;
             debt.StartNight = state.NightNumber;
-            debt.NextDueNight = debtEffect.DurationNights > 0 ? state.NightNumber + 1 : state.NightNumber;
+            // Vade semantiği WP7 DebtCalculator ile aynı: ilk taksit alındığı
+            // gecenin sonunda ödenir (NextDueNight = StartNight); taksit tutarı
+            // toplamın vadeye taban bölümü (son taksitte kalan kapanır).
+            // Kayıt burada kurulur çünkü JSON tutar/faiz/vade ve net nakit
+            // etkisi zaten pakettedir; WP7 CreateDebt neması (cash dağıtımı)
+            // çift sayım yaratırdı.
+            debt.NextDueNight = state.NightNumber;
             int total = (int)Math.Round(debtEffect.Amount * (1f + debt.TotalInterestRate));
             debt.InstallmentAmount = debtEffect.DurationNights > 0
-                ? (int)Math.Ceiling(total / (double)debtEffect.DurationNights)
+                ? Math.Max(1, total / debtEffect.DurationNights)
                 : total;
             debt.CollateralVenueInstanceId = state.ActiveVenueInstanceId ?? "";
             state.Debts.Add(debt);

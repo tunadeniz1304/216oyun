@@ -241,8 +241,8 @@ namespace HouseEdge.Tests
             Assert.AreEqual(900, debt.Principal);
             Assert.AreEqual(0.10f, debt.TotalInterestRate);
             Assert.AreEqual(7, debt.TermNights);
-            Assert.AreEqual(142, debt.InstallmentAmount, "990/7 tavana yuvarlanir");
-            Assert.AreEqual(6, debt.NextDueNight);
+            Assert.AreEqual(141, debt.InstallmentAmount, "990/7 taban bolme (WP7 DebtCalculator semantiği)");
+            Assert.AreEqual(5, debt.NextDueNight, "ilk taksit alindigi gecenin sonunda (WP7 semantiği)");
         }
 
         [Test]
