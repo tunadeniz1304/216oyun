@@ -227,6 +227,17 @@ risk = taban(oyun) × (1 + bahis/250) × kaliteÇarpanı × dikkat × beceri × 
 Şehir haritası $500'de açılır (D-07); mekân alımı yukarıdaki eşik
 dolunca yapılır (Bölüm 14'teki varsayıma bakınız).
 
+Birleşik doğrulama (UX-B sokak sahnesiyle birlikte, 400 koşu, dört oyunlu
+rotasyon, bahis kasanın %15'i, gece 12 el): başarılı refleksde hile eli
+garanti kazandırır (barbut +1× bahis, üç kâğıt +2×, Hi-Lo/yüksek kart
+çoğunluk yönü çarpanı); başarısız refleksde el dürüst oynanır, yakalanma
+riski yine de atılır ve sayaç/beceri artmaz. Sonuç: $500 medyanı 2. gece
+(Soğukkanlılık 2'de de 2), $1.900 paketi 3.--4. gece, $3.000 hazır kasa
+4.--5. gece; ilk mekân gecesi P3'ün 4--7 aralığındadır. Kilit yalnız
+başarılı refleksde uygulanır (`StreetPlayPanel.OnReflexCompleted` kapısı +
+`StreetNightFlow.ResolveCheatAndApply(..., reflexSucceeded)` sayaç kapısı);
+kapısız varyant $500 medyanını 1. geceye indirirdi.
+
 ---
 
 ## 4. Eşya kataloğu
