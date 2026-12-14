@@ -53,6 +53,19 @@ namespace HouseEdge.Editor
         private static readonly Color TextColor = new Color(0.95f, 0.92f, 0.82f, 1f);
         private static readonly Color DimColor = new Color(0.75f, 0.72f, 0.65f, 1f);
 
+        // BUG-11/12/R2-04/R3: HUD toplam yuksekligi (ana kutucuk satiri + ince
+        // ikinci satir). Sag yan paneller (Plan, CityMap) ve StreetPanel bu
+        // yukseklik + 8px bosluk altindan baslar; hicbir HUD etiketi panel
+        // altinda kalmaz.
+        private const float HudTotalHeight = 88f;
+        private const float HudBottomOffset = HudTotalHeight + 8f;
+
+        // Venue oda icerigi (Grid/Items/Rooms/Customers kokleri) PlanPanel'in
+        // (640px, sagda) solundaki gorunur alana ortalanir: 1920 referans
+        // genisliginde gorunur merkez 632px, kamera genisligi (ortho 5,
+        // 16:9) 17.78 birim oldugundan kaydirma -328/1920*17.78 = -3.04.
+        private const float VenueContentOffsetX = -3.04f;
+
         private class BuilderContext
         {
             public ContentCatalog Catalog;
@@ -351,6 +364,13 @@ namespace HouseEdge.Editor
             var tmp = labelObj.AddComponent<TextMeshProUGUI>();
             tmp.text = label;
             tmp.fontSize = fontSize;
+            // BUG-R3-05: sabit yukseklikli butonda uzun metin tasmasin;
+            // TMP otomatik kucultur (en az 18pt), gerekirse tek satir kirpar.
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = Mathf.Min(18f, fontSize);
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = TextColor;
             if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
@@ -376,8 +396,13 @@ namespace HouseEdge.Editor
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = width <= 0f ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.offsetMin = new Vector2(0f, -top);
-            rect.offsetMax = new Vector2(width, -top - height);
+            // BUG-11/12 kok neden: offsetMin/Max y yonleri terse yazilmisti;
+            // rect negatif yukseklige donup uste capali cocuklar (HUD
+            // kutucuklari) top+height kadar asagiya kayiyordu ve yan
+            // paneller HUD'un ustune biniyordu. StretchTop ile ayni duzen:
+            // min = alt kenar (-top-height), max = ust kenar (-top).
+            rect.offsetMin = new Vector2(0f, -top - height);
+            rect.offsetMax = new Vector2(width, -top);
             return rect;
         }
 
@@ -427,36 +452,57 @@ namespace HouseEdge.Editor
         // Panel tanımları (isim sözleşmesi ilgili C# bileşenleriyle bire bir)
         // ------------------------------------------------------------------
 
-        // BUG-14: ust cubuk iki satirli. Satir 1: solda buyuk Nakit kutusu +
-        // esit genislik/ aralıklı 4 ana kaynak kutusu (ikon + deger) + Tables.
-        // Satir 2: gece (ay ikonu) + basamak/mahalle solda; komiser ve kredi
-        // kutulari saga dayali. Metinler TopBar'in dogrudan cocuklaridir;
+        // BUG-14: ust cubuk ana satir + ince satir. Satir 1: esit genislikli
+        // yedi kaynak kutusu (Cash/Reputation/Heat/Trust/Last night/
+        // Commissioner/Credit).
+        // Ince satirda Night/Phase/Location + Tables (asagida kurulur).
+        // Satir 2: gece + konum solda, Tables saga dayali. Metinler TopBar'in
+        // dogrudan cocuklaridir;
         // HudController'in "TopBar/<Ad>" yolu aynen calismaya devam eder.
         private static void BuildHudPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<HudController>();
-            var topBar = StretchTopLeft(root, "TopBar", 0f, 96f);
+            var topBar = StretchTopLeft(root, "TopBar", 0f, HudTotalHeight);
             topBar.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.95f);
 
-            MakeHudChip(ctx, topBar, "cash", "CashText", "$0", 16f, 26f, 248f, 44f, 30f);
-            MakeHudChip(ctx, topBar, "star-medal", "ReputationText", "Reputation 20/100", 280f, 26f, 330f, 44f, 24f);
-            MakeHudChip(ctx, topBar, "flame", "HeatText", "Heat 0/100", 626f, 26f, 330f, 44f, 24f);
-            MakeHudChip(ctx, topBar, "thumb-up", "TrustText", "Trust 50/100", 972f, 26f, 330f, 44f, 24f);
-            MakeHudChip(ctx, topBar, "meeple-group", "SatisfactionText", "Last night 50/100", 1318f, 26f, 330f, 44f, 24f);
+            // BUG-11/12/R2-04/R3: ana satirda ekran genisligine sigan 7 esit
+            // kutucuk (16px kenar, 9px aralik, 262px genislik): Cash,
+            // Reputation, Heat, Trust, Satisfaction (Last night),
+            // Commissioner, Credit. Ince ikinci satir: Night/Phase/Location
+            // + saga dayali Tables dugmesi. Toplam yukseklik HudTotalHeight.
+            string[] chipIcons =
+            {
+                "cash", "star-medal", "flame", "thumb-up", "meeple-group", "police-badge", "credits-currency"
+            };
+            string[] chipNames =
+            {
+                "CashText", "ReputationText", "HeatText", "TrustText", "SatisfactionText", "CommissionerText", "CreditText"
+            };
+            string[] chipTexts =
+            {
+                "$0", "Reputation 20/100", "Heat 0/100", "Trust 50/100", "Last night 50/100", "Commissioner 20/100", "Credit 50"
+            };
+            float[] chipFonts = { 28f, 22f, 22f, 22f, 22f, 22f, 22f };
+            const float chipWidth = 262f;
+            const float chipGap = 9f;
+            for (int i = 0; i < chipNames.Length; i++)
+            {
+                float x = 16f + i * (chipWidth + chipGap);
+                MakeHudChip(ctx, topBar, chipIcons[i], chipNames[i], chipTexts[i], x, 24f, chipWidth, 40f, chipFonts[i]);
+            }
 
-            var miniGameButton = MakeButton(ctx, topBar, "MiniGameButton", "Tables", 24f);
-            PlaceHudRect(miniGameButton.gameObject, 1664f, 26f, 240f, 48f);
+            MakeHudIcon(ctx, topBar, "NightIcon", "moon", 16f, 66f, 24f);
+            MakeText(ctx, topBar, "NightText", "Night 1 / 60", 20f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "NightText"), 44f, 280f, 66f);
+            FindTextObj(topBar, "NightText").GetComponent<RectTransform>().sizeDelta = new Vector2(280f, 28f);
+            MakeText(ctx, topBar, "TierText", "Street", 20f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "TierText"), 332f, 1404f, 66f);
+            FindTextObj(topBar, "TierText").GetComponent<RectTransform>().sizeDelta = new Vector2(1404f, 28f);
 
-            MakeHudIcon(ctx, topBar, "NightIcon", "moon", 16f, 70f, 32f);
-            MakeText(ctx, topBar, "NightText", "Night 1 / 60", 24f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "NightText"), 56f, 300f, 70f);
-            MakeText(ctx, topBar, "TierText", "Street", 24f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "TierText"), 368f, 780f, 70f);
+            var miniGameButton = MakeButton(ctx, topBar, "MiniGameButton", "Tables", 18f);
+            PlaceHudRect(miniGameButton.gameObject, 1744f, 66f, 160f, 28f);
 
-            MakeHudChip(ctx, topBar, "police-badge", "CommissionerText", "Commissioner 20/100", 1164f, 70f, 340f, 40f, 24f);
-            MakeHudChip(ctx, topBar, "credits-currency", "CreditText", "Credit 50", 1520f, 70f, 384f, 40f, 24f);
-
-            var goals = StretchTopLeft(root, "GoalsPanel", 104f, 124f, 760f);
+            var goals = StretchTopLeft(root, "GoalsPanel", HudBottomOffset, 124f, 760f);
             goals.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.85f);
             MakeText(ctx, goals, "Goal1Text", "", 24f, TextAlignmentOptions.TopLeft, false);
             PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 4f, 720f, 36f);
@@ -539,6 +585,13 @@ namespace HouseEdge.Editor
 
             var label = MakeText(ctx, topBar, textName, text, fontSize, TextAlignmentOptions.Left, false);
             label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            // Esit kutucukta uzun etiketler (Commissioner/Credit) tasmasin:
+            // TMP otomatik kucultur, tek satirda kirpar.
+            label.fontSizeMax = fontSize;
+            label.fontSizeMin = 14f;
+            label.enableAutoSizing = true;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
             PlaceInTopBar(label.transform, x + 52f, width - 60f, centreY);
             label.rectTransform.sizeDelta = new Vector2(width - 60f, height - 4f);
         }
@@ -818,12 +871,13 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<PlanPanelController>();
             root.gameObject.AddComponent<BuildPanelController>();
             var panel = PanelRoot(ctx, root, "PlanPanel", new Vector2(1f, 0f), new Vector2(1f, 1f),
-                new Vector2(-656f, 92f), new Vector2(-16f, -108f));
+                new Vector2(-656f, 92f), new Vector2(-16f, -HudBottomOffset));
 
             // Liste bant yukseklikleri katalog sayimlarindan: sabit bantlar
             // yetersiz kalip (9 oyun esyasi / 9 oda / 6 tadilat) alt bolumlerin
             // ustune biniyordu; kaydirma icerigi de buna gore uzar.
             int itemCount = 0;
+            int furnitureCount = 0;
             int roomCount = 0;
             int renovationCount = 0;
             if (ctx.Catalog != null)
@@ -833,7 +887,9 @@ namespace HouseEdge.Editor
                     for (int i = 0; i < ctx.Catalog.Items.Count; i++)
                     {
                         ItemDefinitionData item = ctx.Catalog.Items[i];
-                        if (item != null && item.Category == ItemCategory.Game) itemCount++;
+                        if (item == null || item.Category == ItemCategory.None) continue;
+                        if (item.Category == ItemCategory.Game) itemCount++;
+                        else furnitureCount++;
                     }
                 }
                 if (ctx.Catalog.Rooms != null)
@@ -851,16 +907,42 @@ namespace HouseEdge.Editor
                 && ctx.Catalog.Balance.CandidateCountDefault > 0
                 ? ctx.Catalog.Balance.CandidateCountDefault : 3;
             float itemHeight = PlanListHeight(itemCount);
+            float furnitureHeight = PlanListHeight(furnitureCount);
             float roomHeight = PlanListHeight(roomCount);
             float renovationHeight = PlanListHeight(renovationCount);
             float candidateHeight = PlanListHeight(candidateCount);
-            float itemsTop = 266f;
-            float roomsTop = itemsTop + itemHeight + 6f;
-            float roomsBottom = roomsTop + Mathf.Max(roomHeight, renovationHeight);
-            float staffTop = roomsBottom + 8f;
-            float candidatesTop = staffTop + 68f;
+            // BUG-R3-05: her bolum tek sutun, basliklar alt alta siralanir.
+            // Rooms ve Renovation artik yan yana degil; hicbir liste ayni
+            // dikey bantta cakismaz. Games -> Furniture -> Rooms ->
+            // Renovation -> Staff -> Finance sirasiyla imlec ilerler.
+            const float headingHeight = 36f;
+            const float headingGap = 6f;
+            float cursor = 252f;
+            float gamesHeadingTop = cursor;
+            cursor += headingHeight + headingGap;
+            float itemsTop = cursor;
+            cursor += itemHeight + 8f;
+            float furnitureHeadingTop = cursor;
+            cursor += headingHeight + headingGap;
+            float furnitureTop = cursor;
+            cursor += furnitureHeight + 8f;
+            float roomsHeadingTop = cursor;
+            cursor += headingHeight + headingGap;
+            float roomsTop = cursor;
+            cursor += roomHeight + 8f;
+            float renovationHeadingTop = cursor;
+            cursor += headingHeight + headingGap;
+            float renovationsTop = cursor;
+            cursor += renovationHeight + 8f;
+            float staffHeadingTop = cursor;
+            cursor += headingHeight + headingGap;
+            float staffTop = cursor;
+            float candidatesTop = staffTop + 66f;
             float refreshY = candidatesTop + candidateHeight + 8f;
-            float creditTop = refreshY + 56f;
+            cursor = refreshY + 56f;
+            float financeHeadingTop = cursor;
+            cursor += headingHeight + headingGap;
+            float creditTop = cursor;
             float loanY = creditTop + 68f;
             float loanButtonsY = loanY + 106f;
             float bribeTop = loanButtonsY + 60f;
@@ -878,25 +960,37 @@ namespace HouseEdge.Editor
             MakeButton(ctx, content, "OpenNightButton", "Open the night", 24f);
             PlaceFixed(content.transform.Find("OpenNightButton").gameObject, 320f, 136f, 280f, 52f);
 
-            // Insa bolumu
+            // Insa bolumu: her liste tam genislikte tek sutun (BUG-R3-05).
             MakeText(ctx, content, "BuildSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
             StretchTop(content.transform.Find("BuildSummaryText"), 200f, 60f);
+
+            MakePlanHeading(ctx, content, "GamesHeadingText", "Games", gamesHeadingTop);
             AddVerticalList(content, "BuildSection/ItemButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(24f, -(itemsTop + itemHeight)), new Vector2(-24f, -itemsTop));
-            AddVerticalList(content, "BuildSection/RoomButtonsRoot", new Vector2(0f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(24f, -(roomsTop + roomHeight)), new Vector2(-6f, -roomsTop));
-            AddVerticalList(content, "BuildSection/RenovationButtonsRoot", new Vector2(0.5f, 1f), new Vector2(1f, 1f),
-                new Vector2(6f, -(roomsTop + renovationHeight)), new Vector2(-24f, -roomsTop));
+
+            MakePlanHeading(ctx, content, "FurnitureHeadingText", "Furniture", furnitureHeadingTop);
+            AddVerticalList(content, "BuildSection/FurnitureButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -(furnitureTop + furnitureHeight)), new Vector2(-24f, -furnitureTop));
+
+            MakePlanHeading(ctx, content, "RoomsHeadingText", "Rooms", roomsHeadingTop);
+            AddVerticalList(content, "BuildSection/RoomButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -(roomsTop + roomHeight)), new Vector2(-24f, -roomsTop));
+
+            MakePlanHeading(ctx, content, "RenovationHeadingText", "Renovation", renovationHeadingTop);
+            AddVerticalList(content, "BuildSection/RenovationButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -(renovationsTop + renovationHeight)), new Vector2(-24f, -renovationsTop));
 
             // Personel bolumu
+            MakePlanHeading(ctx, content, "StaffHeadingText", "Staff", staffHeadingTop);
             MakeText(ctx, content, "StaffSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
             StretchTop(content.transform.Find("StaffSummaryText"), staffTop, 60f);
             AddVerticalList(content, "StaffSection/CandidateButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(24f, -(candidatesTop + candidateHeight)), new Vector2(-24f, -candidatesTop));
             MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 24f);
-            PlaceFixed(content.transform.Find("RefreshCandidatesButton").gameObject, 320f, refreshY, 280f, 48f);
+            PlaceFixed(content.transform.Find("RefreshCandidatesButton").gameObject, 24f, refreshY, 280f, 48f);
 
             // Borc / rusvet bolumu (kredi dugmeleri giris alaninin altindan baslar)
+            MakePlanHeading(ctx, content, "FinanceHeadingText", "Finance", financeHeadingTop);
             MakeText(ctx, content, "CreditText", "", 24f, TextAlignmentOptions.TopLeft, false);
             StretchTop(content.transform.Find("CreditText"), creditTop, 60f);
             MakeIdentityRowOnPanel(ctx, content, "LoanAmountInput", "Loan amount", 24f, loanY, 576f);
@@ -907,13 +1001,26 @@ namespace HouseEdge.Editor
             MakeText(ctx, content, "BribeText", "", 24f, TextAlignmentOptions.TopLeft, false);
             StretchTop(content.transform.Find("BribeText"), bribeTop, 60f);
             MakeButton(ctx, content, "BribeButton", "Pay bribe step", 24f);
-            PlaceFixed(content.transform.Find("BribeButton").gameObject, 320f, bribeButtonY, 280f, 52f);
+            PlaceFixed(content.transform.Find("BribeButton").gameObject, 24f, bribeButtonY, 280f, 52f);
         }
 
         // Liste satiri 44px + 6px bosluk (UiLookup.CreateListButton / VerticalLayoutGroup).
         private static float PlanListHeight(int count)
         {
             return Mathf.Max(1, count) * 50f - 6f;
+        }
+
+        // BUG-R3-05: tek sutun bolum basliklari (Games/Furniture/Rooms/
+        // Renovation/Staff/Finance). Sabit 36px bant, otomatik kucultme.
+        private static void MakePlanHeading(BuilderContext ctx, Transform content, string name, string text, float top)
+        {
+            var heading = MakeText(ctx, content, name, text, 26f, TextAlignmentOptions.TopLeft, false);
+            heading.fontSizeMax = 26f;
+            heading.fontSizeMin = 18f;
+            heading.enableAutoSizing = true;
+            heading.textWrappingMode = TextWrappingModes.NoWrap;
+            heading.overflowMode = TextOverflowModes.Ellipsis;
+            StretchTop(content.transform.Find(name), top, 36f);
         }
 
         // Yan panelin kaydirilabilir govdesi: Viewport + Mask + Content +
@@ -1037,13 +1144,17 @@ namespace HouseEdge.Editor
         private static void BuildInstantEventBar(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<InstantEventBar>();
+            // BUG-R3-03: bar artik 96x96 kare ikon + altinda etiketi tasiyacak
+            // kadar yuksek (144px). Yatay duzen ikon kapsayicilarini
+            // (112x144, InstantEventBar.CreateIcon) yan yana dizer; eski
+            // 56px yukseklik + kontrolsuz genislik etiketi dikey eziyordu.
             var bar = Child(root, "InstantBar", typeof(RectTransform));
             var rect = bar.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0f, 0f);
             rect.anchorMax = new Vector2(0f, 0f);
             rect.pivot = new Vector2(0f, 0f);
             rect.anchoredPosition = new Vector2(16f, 84f);
-            rect.sizeDelta = new Vector2(1200f, 56f);
+            rect.sizeDelta = new Vector2(1200f, 144f);
             var iconsObj = Child(bar.transform, "IconsRoot", typeof(RectTransform));
             var icons = iconsObj.GetComponent<RectTransform>();
             icons.anchorMin = Vector2.zero;
@@ -1052,8 +1163,11 @@ namespace HouseEdge.Editor
             icons.offsetMax = Vector2.zero;
             var layout = iconsObj.AddComponent<HorizontalLayoutGroup>();
             layout.spacing = 8f;
-            layout.childControlHeight = false;
-            layout.childControlWidth = false;
+            layout.childControlHeight = true;
+            layout.childControlWidth = true;
+            layout.childForceExpandHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childAlignment = TextAnchor.LowerLeft;
         }
 
         private static void BuildDecisionCard(BuilderContext ctx, Transform root)
@@ -1158,11 +1272,11 @@ namespace HouseEdge.Editor
         private static void BuildStreetPlayPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<StreetPlayPanel>();
-            // BUG-R2-04: panel ustte HUD cubugunun (96px) tam altinda baslar
-            // (112px ust bosluk = HUD yuksekligi + 16px pay); alt kenar
+            // BUG-R2-04: panel ustte HUD cubugunun tam altinda baslar
+            // (ust bosluk = HUD yuksekligi + 8px); alt kenar
             // ekranin 16px uzerinde biter, panel dikeyde esner.
             var panel = PanelRoot(ctx, root, "StreetPanel", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f),
-                new Vector2(-560f, 16f), new Vector2(560f, -112f));
+                new Vector2(-560f, 16f), new Vector2(560f, -HudBottomOffset));
             MakeText(ctx, panel, "TitleText", "STREET GAMES", 40f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 14f, 54f);
             MakeText(ctx, panel, "CashText", "", 26f, TextAlignmentOptions.Center, false);
@@ -1239,11 +1353,12 @@ namespace HouseEdge.Editor
         private static void BuildCityMapPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<CityMapPanel>();
-            // BUG-11: panel HUD cubugunun (96px) altinda baslar; baslik/ozet/
-            // liste birbirinden ayri bantlardadir (liste koku artik panelin
+            // BUG-11: panel HUD cubugunun (HudBottomOffset = HUD yuksekligi
+            // + 8) altinda, ust kenara capali baslar; baslik/ozet/liste
+            // birbirinden ayri bantlardadir (liste koku artik panelin
             // tamamini doldurmaz - bkz. AddVerticalList fixi).
-            var panel = PanelRoot(ctx, root, "CityMapPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-620f, -400f), new Vector2(620f, 400f));
+            var panel = PanelRoot(ctx, root, "CityMapPanel", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(-620f, -(HudBottomOffset + 800f)), new Vector2(620f, -HudBottomOffset));
             MakeText(ctx, panel, "TitleText", "CITY MAP", 44f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 16f, 60f);
             MakeText(ctx, panel, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
@@ -1598,9 +1713,14 @@ namespace HouseEdge.Editor
             grid.cellSize = new Vector3(1f, 0.5f, 0f);
             grid.cellGap = Vector3.zero;
 
-            CreateWorldRoot(scene, "RoomsRoot");
-            CreateWorldRoot(scene, "ItemsRoot");
-            CreateWorldRoot(scene, "CustomersRoot");
+            // PlanPanel odanin sagini ortuyordu: oda icerigi (izgara + kokler)
+            // panelin solundaki gorunur alana ortalanir. ItemsRoot altindaki
+            // esyalar panelin altinda kalmaz (VenueContentOffsetX turetilisi
+            // sabit tanimindaki yorumda).
+            gridObj.transform.position = new Vector3(VenueContentOffsetX, 0f, 0f);
+            CreateWorldRoot(scene, "RoomsRoot").transform.position = new Vector3(VenueContentOffsetX, 0f, 0f);
+            CreateWorldRoot(scene, "ItemsRoot").transform.position = new Vector3(VenueContentOffsetX, 0f, 0f);
+            CreateWorldRoot(scene, "CustomersRoot").transform.position = new Vector3(VenueContentOffsetX, 0f, 0f);
 
             Sprite bg = FindSprite(ctx, "bgd_tier1_room_ruined", "bg_venue_main", "venue_main", "bg_venue");
             if (bg != null)
@@ -1608,8 +1728,10 @@ namespace HouseEdge.Editor
                 var bgObj = new GameObject("VenueBackground", typeof(SpriteRenderer));
                 SceneManager.MoveGameObjectToScene(bgObj, scene);
                 bgObj.GetComponent<SpriteRenderer>().sprite = bg;
-                bgObj.transform.position = new Vector3(0f, 0f, 5f);
-                FitBackgroundToCamera(bgObj, bg);
+                bgObj.transform.position = new Vector3(VenueContentOffsetX, 0f, 5f);
+                // Kaydirilmis merkez tum gorunumu kaplasin diye hedef yukseklik
+                // genisletilir: (17.78 + 2*3.04) / 1.78 = 13.42 birim.
+                FitBackgroundToCamera(bgObj, bg, 13.42f);
             }
             else
             {
@@ -1653,9 +1775,14 @@ namespace HouseEdge.Editor
         // birim) sigdirir; placeholder'lar farkli PPU/boyutta olabilir.
         private static void FitBackgroundToCamera(GameObject bgObj, Sprite bg)
         {
+            FitBackgroundToCamera(bgObj, bg, 10f);
+        }
+
+        private static void FitBackgroundToCamera(GameObject bgObj, Sprite bg, float targetHeight)
+        {
             float heightWorld = bg.rect.height / Mathf.Max(1f, bg.pixelsPerUnit);
             if (heightWorld <= 0f) return;
-            float scale = 10f / heightWorld;
+            float scale = targetHeight / heightWorld;
             bgObj.transform.localScale = new Vector3(scale, scale, 1f);
         }
 
@@ -1688,10 +1815,11 @@ namespace HouseEdge.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CreateWorldRoot(Scene scene, string name)
+        private static GameObject CreateWorldRoot(Scene scene, string name)
         {
             var obj = new GameObject(name);
             SceneManager.MoveGameObjectToScene(obj, scene);
+            return obj;
         }
 
         private static void AssignEventCards(EventManager eventManager)

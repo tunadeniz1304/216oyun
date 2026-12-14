@@ -30,6 +30,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _bribeText;
         private TMP_InputField _loanAmountInput;
         private Transform _itemButtonsRoot;
+        private Transform _furnitureButtonsRoot;
         private Transform _roomButtonsRoot;
         private Transform _renovationButtonsRoot;
         private Transform _candidateButtonsRoot;
@@ -165,7 +166,8 @@ namespace HouseEdge.UI
             UiLookup.SetText(_creditText, CreditSummary(state, catalog));
             UiLookup.SetText(_bribeText, BribeSummary(state, catalog));
 
-            RebuildItemButtons(state, catalog);
+            RebuildItemButtons(state, catalog, _itemButtonsRoot, true);
+            RebuildItemButtons(state, catalog, _furnitureButtonsRoot, false);
             RebuildRoomButtons(state, catalog);
             RebuildRenovationButtons(state, catalog);
             RebuildCandidateButtons(state);
@@ -182,21 +184,25 @@ namespace HouseEdge.UI
                 + " · Concealment " + venue.Metrics.Concealment;
         }
 
-        private void RebuildItemButtons(GameState state, IContentCatalog catalog)
+        // BUG-R3-05: Games ve Furniture ayri tek-sutun bolumlerdir; ayni
+        // uretim yolu iki listeyi de besler, yalniz kategori filtresi degisir.
+        private void RebuildItemButtons(GameState state, IContentCatalog catalog, Transform root, bool gameItems)
         {
-            UiLookup.ClearChildren(_itemButtonsRoot);
+            UiLookup.ClearChildren(root);
             // BUG-R2-03: yonetici henuz cozulebilmis olmasa bile katalog
             // butonlari listelenir; tiklama aninda tembel cozulur/toast'lanir.
-            if (catalog == null || catalog.Items == null) return;
+            if (root == null || catalog == null || catalog.Items == null) return;
             var items = catalog.Items;
             for (int i = 0; i < items.Count; i++)
             {
                 ItemDefinitionData item = items[i];
-                if (item == null || item.Category != ItemCategory.Game) continue;
+                if (item == null) continue;
+                if (gameItems ? item.Category != ItemCategory.Game
+                    : item.Category == ItemCategory.Game || item.Category == ItemCategory.None) continue;
                 ItemDefinitionData capturedItem = item;
                 string label = item.DisplayNameEn + " — " + HudTextFormatter.FormatCash(item.PriceStandard)
                     + " (" + item.WidthCells + "x" + item.HeightCells + ")";
-                UiLookup.CreateListButton(_itemButtonsRoot, label, delegate
+                UiLookup.CreateListButton(root, label, delegate
                 {
                     AudioManager.Click();
                     BuyAndPlace(capturedItem);
@@ -264,7 +270,7 @@ namespace HouseEdge.UI
                 RoomDefinitionData room = rooms[i];
                 if (room == null) continue;
                 string roomId = room.Id;
-                string label = "Open room: " + room.Kind + " — " + HudTextFormatter.FormatCash(room.InstallCost);
+                string label = "Open room: " + RoomDisplayName(room) + " — " + HudTextFormatter.FormatCash(room.InstallCost);
                 UiLookup.CreateListButton(_roomButtonsRoot, label, delegate
                 {
                     AudioManager.Click();
@@ -287,7 +293,7 @@ namespace HouseEdge.UI
                 RenovationDefinitionData renovation = renovations[i];
                 if (renovation == null) continue;
                 string renovationId = renovation.Id;
-                string label = renovation.Kind + " — " + HudTextFormatter.FormatCash(renovation.Cost);
+                string label = RenovationDisplayName(renovation) + " — " + HudTextFormatter.FormatCash(renovation.Cost);
                 UiLookup.CreateListButton(_renovationButtonsRoot, label, delegate
                 {
                     AudioManager.Click();
@@ -521,6 +527,51 @@ namespace HouseEdge.UI
             return venue.Rooms[0];
         }
 
+        // BUG-R3-05: enum adi (MainHall/FrontParavan/...) butona oldugu gibi
+        // yaziliyordu. Oda tanimi goruntu adini oncelikli kullanir; bilinen
+        // turler okunakli karsiliklariyla eslenir, gerisi PascalCase bolunur.
+        private static string RoomDisplayName(RoomDefinitionData room)
+        {
+            if (room == null) return "";
+            switch (room.Kind)
+            {
+                case RoomKind.MainHall: return "Main Hall";
+                case RoomKind.FrontParavan: return "Front (Cover Business)";
+                case RoomKind.ToiletCloakroom: return "Toilet & Cloakroom";
+            }
+            if (!string.IsNullOrEmpty(room.DisplayNameEn)) return room.DisplayNameEn;
+            return HumanizeEnumName(room.Kind.ToString());
+        }
+
+        private static string RenovationDisplayName(RenovationDefinitionData renovation)
+        {
+            if (renovation == null) return "";
+            if (!string.IsNullOrEmpty(renovation.DisplayNameEn)) return renovation.DisplayNameEn;
+            return HumanizeEnumName(renovation.Kind.ToString());
+        }
+
+        // "TrashCleanup" -> "Trash Cleanup", "VIPRoom" -> "VIP Room".
+        private static string HumanizeEnumName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            var builder = new System.Text.StringBuilder(name.Length + 4);
+            for (int i = 0; i < name.Length; i++)
+            {
+                char c = name[i];
+                if (i > 0 && char.IsUpper(c))
+                {
+                    char prev = name[i - 1];
+                    bool nextIsLower = i + 1 < name.Length && char.IsLower(name[i + 1]);
+                    if (char.IsLower(prev) || char.IsDigit(prev) || (char.IsUpper(prev) && nextIsLower))
+                    {
+                        builder.Append(' ');
+                    }
+                }
+                builder.Append(c);
+            }
+            return builder.ToString();
+        }
+
         private void Toast(string message)
         {
             if (_session != null) _session.ShowToast(message);
@@ -535,6 +586,7 @@ namespace HouseEdge.UI
             _bribeText = UiLookup.FindText(transform, "BribeText");
             _loanAmountInput = UiLookup.FindInput(transform, "LoanAmountInput");
             _itemButtonsRoot = UiLookup.FindChild(transform, "BuildSection/ItemButtonsRoot");
+            _furnitureButtonsRoot = UiLookup.FindChild(transform, "BuildSection/FurnitureButtonsRoot");
             _roomButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RoomButtonsRoot");
             _renovationButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RenovationButtonsRoot");
             _candidateButtonsRoot = UiLookup.FindChild(transform, "StaffSection/CandidateButtonsRoot");

@@ -142,7 +142,7 @@ namespace HouseEdge.UI
             UiLookup.SetText(_trustText, "Trust " + HudTextFormatter.FormatPercent(state.Resources.CustomerTrust));
             UiLookup.SetText(_satisfactionText, "Last night " + Mathf.RoundToInt(state.Resources.LastNightSatisfaction) + "/100");
             UiLookup.SetText(_commissionerText, "Commissioner " + HudTextFormatter.FormatPercent(state.Secondary.CommissionerRelation));
-            UiLookup.SetText(_creditText, "Credit " + state.Secondary.CreditScore + " (limit "
+            UiLookup.SetText(_creditText, "Credit " + state.Secondary.CreditScore + " ("
                 + HudTextFormatter.FormatCash(state.Secondary.CreditLimit) + ")");
             UiLookup.SetText(_nightText, HudTextFormatter.FormatNight(state.NightNumber, state.TotalNights)
                 + " · " + state.CurrentPhase);
