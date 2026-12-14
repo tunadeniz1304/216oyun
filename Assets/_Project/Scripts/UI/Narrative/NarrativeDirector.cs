@@ -31,6 +31,12 @@ namespace HouseEdge.UI
         private NightReport _pendingReport;
         private bool _wired;
         private bool _showing;
+        // Baska modal (gece raporu / karar karti / siralama paneli) acikken
+        // parca baslatilmaz; modal kapaninca Update kuyrugu surdurur (tek modal).
+        private bool _waitingForModal;
+        private NightReportPanel _reportPanel;
+        private DecisionEventCard _decisionCard;
+        private RankingPanel _rankingPanel;
 
         public int QueuedCount
         {
@@ -175,9 +181,40 @@ namespace HouseEdge.UI
             ShowNext();
         }
 
+        private void Update()
+        {
+            if (_waitingForModal && !_showing && !AnyBlockingModalOpen())
+            {
+                _waitingForModal = false;
+                ShowNext();
+            }
+        }
+
+        /// <summary>Gece raporu, karar karti veya siralama paneli acikken anlatim parcasi baslatilmaz.</summary>
+        private bool AnyBlockingModalOpen()
+        {
+            if (_reportPanel == null)
+                _reportPanel = FindAnyObjectByType<NightReportPanel>(FindObjectsInactive.Include);
+            if (_reportPanel != null && _reportPanel.IsVisible) return true;
+            if (_decisionCard == null)
+                _decisionCard = FindAnyObjectByType<DecisionEventCard>(FindObjectsInactive.Include);
+            if (_decisionCard != null && _decisionCard.IsShowing) return true;
+            if (_rankingPanel == null)
+                _rankingPanel = FindAnyObjectByType<RankingPanel>(FindObjectsInactive.Include);
+            return _rankingPanel != null && _rankingPanel.IsVisible;
+        }
+
         private void ShowNext()
         {
             if (_showing) return;
+            if (_queue.Count > 0 && AnyBlockingModalOpen())
+            {
+                // Kuyrukta parca beklerken engelleyici modal var: hicbir parcayi
+                // baslatma (MarkSeen yalniz gercek gosterimde atilir), modal
+                // kapaninca Update ayni kuyruktan surdurur.
+                _waitingForModal = true;
+                return;
+            }
             if (_session == null) _session = GameSession.Instance;
             GameState state = _session != null ? _session.State : null;
 

@@ -29,6 +29,7 @@ namespace HouseEdge.UI
         private WeeklyRankSnapshotState _pendingSnapshot;
         private NightReportPanel _reportPanel;
         private DecisionEventCard _decisionCard;
+        private NarrativeDirector _narrativeDirector;
 
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
@@ -118,7 +119,7 @@ namespace HouseEdge.UI
             Show(snapshot);
         }
 
-        /// <summary>Gece raporu veya karar kartı açıkken sıralama paneli bekler (tek modal sırası).</summary>
+        /// <summary>Gece raporu, karar kartı veya anlatım parçası açıkken sıralama paneli bekler (tek modal sırası).</summary>
         private bool AnyBlockingModalOpen()
         {
             if (_reportPanel == null)
@@ -126,7 +127,10 @@ namespace HouseEdge.UI
             if (_reportPanel != null && _reportPanel.IsVisible) return true;
             if (_decisionCard == null)
                 _decisionCard = FindAnyObjectByType<DecisionEventCard>(FindObjectsInactive.Include);
-            return _decisionCard != null && _decisionCard.IsShowing;
+            if (_decisionCard != null && _decisionCard.IsShowing) return true;
+            if (_narrativeDirector == null)
+                _narrativeDirector = FindAnyObjectByType<NarrativeDirector>(FindObjectsInactive.Include);
+            return _narrativeDirector != null && _narrativeDirector.IsShowing;
         }
 
         private void ResolveVisuals()
