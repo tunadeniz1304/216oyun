@@ -51,7 +51,14 @@ def check_item(json_path):
 
     pivots = set()
     for rec in files:
-        path = os.path.join(d, rec.get("file", ""))
+        rec_file = rec.get("file", "")
+        # Generated JSONs list bare file names; refuse anything that would
+        # resolve outside this item's own folder (defends against a crafted
+        # *_iso.json pointing the verifier at unrelated local files).
+        if not rec_file or os.path.basename(rec_file) != rec_file:
+            failures.append(f"{rec_file}: unsafe or empty file path in JSON")
+            continue
+        path = os.path.join(d, rec_file)
         piv = rec.get("pivot_px_from_top_left")
         if piv:
             pivots.add(tuple(piv))

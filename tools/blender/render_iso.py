@@ -162,6 +162,29 @@ def parse_footprint(s):
     return int(w), int(d)
 
 
+# Windows device names can never be used as a plain file/folder component.
+_RESERVED_STEMS = {"CON", "PRN", "AUX", "NUL"} | \
+    {f"{p}{n}" for p in ("COM", "LPT") for n in range(1, 10)}
+
+
+def _sanitise_id(raw):
+    """Make a manifest id / output stem safe to use as one path component.
+
+    Path separators and Windows-illegal characters become '_', leading and
+    trailing dots/spaces are dropped (so '.'/'..' can never escape the
+    output root via os.path.join), and reserved device names are prefixed.
+    """
+    illegal = '/\\<>:"|?*'
+    s = "".join("_" if (ch in illegal or ord(ch) < 32) else ch
+                for ch in str(raw))
+    s = s.strip(" .")
+    if not s:
+        return "item"
+    if s.split(".")[0].upper() in _RESERVED_STEMS:
+        s = "_" + s
+    return s
+
+
 # --------------------------------------------------------------------- materials
 def principled_base(mat):
     """Return (default_rgba, link_from_socket_or_None, principled_node_or_None)."""
@@ -423,7 +446,19 @@ def render_one(args):
     """
     t0 = time.time()
     fw, fd = parse_footprint(args.footprint)
+    if fw <= 0 or fd <= 0:
+        raise ValueError(f"footprint must be positive tiles, got {args.footprint!r}")
+    try:
+        args.size = int(args.size)
+        args.tile_px = int(args.tile_px)
+    except (TypeError, ValueError) as e:
+        raise ValueError(f"size/tile-px must be integers: {e}") from e
+    if args.size <= 0 or args.tile_px <= 0:
+        raise ValueError(f"size and tile-px must be positive, got "
+                         f"size={args.size} tile_px={args.tile_px}")
     directions = [int(d) for d in args.directions]
+    if not directions:
+        raise ValueError("at least one direction is required")
     rotation_offset = float(getattr(args, "rotation_offset", 0.0) or 0.0)
     scale_extra = float(getattr(args, "scale", 1.0) or 1.0)
     os.makedirs(args.output, exist_ok=True)
@@ -433,9 +468,18 @@ def render_one(args):
         stem = args.input.split(":", 1)[1]
     # explicit batch id / output_name wins over the file stem
     stem = getattr(args, "output_name", None) or getattr(args, "item_id", None) or stem
-    stem = "model" if stem in ("", ".", "..") else stem
+    # Stem becomes a file name inside args.output: keep it a single safe
+    # path component (no separators, no '.'/'..' escape) in every mode.
+    stem = _sanitise_id(stem)
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    # Defence in depth alongside the --disable-autoexec CLI flag: scripts or
+    # drivers embedded in an imported file must never auto-run in this
+    # session, even if the caller forgot the flag.
+    try:
+        bpy.context.preferences.filepaths.use_scripts_auto_execute = False
+    except Exception:
+        pass
     sc = bpy.context.scene
 
     # --- import (data only; caller passes --disable-autoexec) -----------------
@@ -478,7 +522,11 @@ def render_one(args):
     # --- world + sun (world-fixed light: model rotates under it) -------------
     world = bpy.data.worlds.new("ISO_world") if sc.world is None else sc.world
     sc.world = world
-    world.use_nodes = True if world.node_tree is None else world.use_nodes
+    if world.node_tree is None:
+        try:
+            world.use_nodes = True
+        except Exception:
+            pass
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if bg:
         bg.inputs["Color"].default_value = (1, 1, 1, 1)
@@ -588,9 +636,15 @@ def render_one(args):
     try:
         sc.view_settings.view_transform = "Standard"
         sc.view_settings.look = "None"
-        sc.view_settings.dither_intensity = 0.0  # flat sprite colours must stay exact
     except Exception as e:
         print(f"[render] view_transform Standard unavailable ({e}); keeping default")
+    # Flat sprite colours must stay exact; Blender >= 5.2 has no
+    # dither_intensity property any more, so only set it where it exists.
+    if hasattr(sc.view_settings, "dither_intensity"):
+        try:
+            sc.view_settings.dither_intensity = 0.0
+        except Exception:
+            pass
 
     styles = ["flat", "toon"] if args.style == "both" else [args.style]
     results = []
@@ -804,11 +858,6 @@ def load_batch(path):
         return (mdir, data.get("defaults") or {}, data.get("items") or [],
                 data.get("output"))
     raise SystemExit(f"batch manifest must be a list or an object with 'items': {path}")
-
-
-def _sanitise_id(raw):
-    s = str(raw).replace("/", "_").replace("\\", "_").strip()
-    return s or "item"
 
 
 def run_batch(args):

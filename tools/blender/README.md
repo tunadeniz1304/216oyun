@@ -29,7 +29,13 @@ eşya için pixel + normalize **pivot JSON**'ı. Varsayılan stil **toon**
 - `rulet_iso.json` — pivot, footprint köşeleri, alpha bbox, normalize bilgisi
 
 `-b --factory-startup --disable-autoexec` zorunlu: güvenilmeyen modellerin
-içindeki driver/script'ler çalışmaz, model sadece içe aktarılır.
+içindeki driver/script'ler çalışmaz, model sadece içe aktarılır. Script
+ayrıca factory reset sonrasında autoexec tercihini açıkça kapatır
+(savunma derinliği; bayrak unutulsa bile içe aktarma sırasında gömülü
+script/driver çalışmaz). Batch manifestindeki `id` / `output_name`
+değerleri tek bir yol bileşeni olacak şekilde temizlenir: yol
+ayırıcıları ve Windows'ta geçersiz karakterler değiştirilir, `.` / `..`
+gibi değerler çıktı kökünden dışarı taşamaz.
 
 Builtin test objeleri de vardır: `--input builtin:cube`,
 `--input builtin:tile2x2`, `--input builtin:texturedcube`
