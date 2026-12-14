@@ -96,7 +96,7 @@ namespace HouseEdge.Editor
             var heatCell = Child(capsule.transform, "HeatCell", typeof(RectTransform));
             PlaceTopLeft(heatCell.transform, HudLayout.CapsuleCellWidth * 2f, 0f, HudLayout.CapsuleCellWidth, HudLayout.CapsuleHeight);
             MakeHudCellIcon(ctx, heatCell.transform, "HeatIcon", UiTheme.HudHeatIconKey, 12f, 27f);
-            MakeHudCellLabel(ctx, heatCell.transform, "HeatLabel", HudLayout.CellLabels[2], 52f, 8f, 146f, "HeatLabel");
+            MakeHudCellLabel(ctx, heatCell.transform, "HeatLabel", HudLayout.CellLabels[2], 52f, 8f, 146f);
             var heatTrack = Child(heatCell.transform, "HeatBarTrack", typeof(RectTransform), typeof(Image));
             ApplyPillStyle(ctx, heatTrack.GetComponent<Image>(), UiTheme.CreamLine);
             heatTrack.GetComponent<Image>().color = UiTheme.CreamLine;

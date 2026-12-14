@@ -118,6 +118,26 @@ namespace HouseEdge.SmokeTest
             // --- 1. MainMenu ---
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu", 20f, "mainmenu scene");
             yield return Capture("01_mainmenu.png");
+            // r7: ayarlar paneli karesi (ana menuden ac/kapat).
+            {
+                bool setClicked = ClickButtonNamed("SettingsButton");
+                yield return new WaitForSecondsRealtime(0.7f);
+                var pausePanel = FindInScene<PauseSettingsPanel>();
+                FileLog("settings panel: clicked=" + setClicked + " found=" + (pausePanel != null)
+                    + " active=" + (pausePanel != null && pausePanel.gameObject.activeInHierarchy));
+                yield return Capture("27_settings.png");
+                if (pausePanel != null)
+                {
+                    // RP2 ayar paneli kapanisi RESUME dugmesiyle.
+                    if (!ClickButtonIn(pausePanel.transform, "ResumeButton"))
+                    {
+                        if (!ClickButtonIn(pausePanel.transform, "HeaderCloseButton"))
+                            ClickButtonIn(pausePanel.transform, "CloseButton");
+                    }
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    FileLog("settings panel after close: active=" + pausePanel.gameObject.activeInHierarchy);
+                }
+            }
             bool newGameOk = ClickButtonNamed("NewGameButton");
             Step("mainmenu NewGame click", newGameOk, "");
 
@@ -804,6 +824,15 @@ namespace HouseEdge.SmokeTest
             // --- 6. Geceyi ac (gercek dugme), HUD hiz/duraklatma + Space, mini oyunlar ---
             int cashBeforeVenueNight = CashOf(session1);
             FileLog("ECONOMY venue night1 start cash=" + cashBeforeVenueNight);
+            {
+                var hostPre = FindInScene<MiniGamePlayerHost>();
+                if (hostPre != null && hostPre.IsOpen)
+                {
+                    FileLog("host open before night; closing so crowd/decision are visible");
+                    if (!ClickButtonIn(hostPre.transform, "CloseButton")) hostPre.Close();
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
             ClickButtonNamed("OpenNightButton");
             yield return new WaitForSecondsRealtime(1f);
             var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
@@ -811,6 +840,15 @@ namespace HouseEdge.SmokeTest
             FileLog("venue night opened=" + nightOpened + " phase="
                 + (nc != null && nc.Flow != null && nc.Flow.State != null ? nc.Flow.State.CurrentPhase.ToString() : "?"));
             yield return DismissNarrative("night-open");
+            {
+                var hostNight = FindInScene<MiniGamePlayerHost>();
+                if (hostNight != null && hostNight.IsOpen)
+                {
+                    FileLog("host open at night start; closing so crowd/decision visible");
+                    if (!ClickButtonIn(hostNight.transform, "CloseButton")) hostNight.Close();
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
             bool speedOk = false;
             bool pauseOk = false;
             if (nc != null && nc.Flow != null)
@@ -862,7 +900,7 @@ namespace HouseEdge.SmokeTest
             string instantLabel = "";
             float instantWaited = 0f;
             int instantIconsSeen = 0;
-            while (instantWaited < 35f)
+            while (instantWaited < 9f)
             {
                 instantBar = FindInScene<InstantEventBar>();
                 yield return HandleDecisionCardCo();
@@ -1088,6 +1126,16 @@ namespace HouseEdge.SmokeTest
                     FileLog("manual slot save (API): SaveToSlot(1)=" + savedOk + " saves=" + string.Join(", ", ListSaveFiles()));
                     Step("manual slot save via API", savedOk, "slot1");
                 }
+                // r7: tier2 + tier3 debug tasinma/geceleri (kalabalik hedefleri 20/25).
+                FileLog("tierflow top-up t2: " + CashTopUpTo(30000, "tier2"));
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return RelocateCo("Depot", "24_relocate_confirm_t2.png", "tier2");
+                yield return RunTierNightCo("tier2", "25_tier2_night.png");
+                FileLog("tierflow top-up t3: " + CashTopUpTo(90000, "tier3"));
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return RelocateCo("Basement", null, "tier3");
+                yield return RunTierNightCo("tier3", "26_tier3_night.png");
+
                 bool mapClicked = ClickButtonNamed("CityMapButton");
                 FileLog("venue CityMapButton clicked=" + mapClicked);
                 if (mapClicked)
@@ -1516,6 +1564,223 @@ namespace HouseEdge.SmokeTest
                 yield return Capture("19_decision_card.png");
             }
             TryHandleDecisionCard();
+        }
+
+        // r7: tier2/tier3 debug akislari icin yardimcilar.
+        private static string CashTopUpTo(int target, string context)
+        {
+            GameSession s = GameSession.Instance;
+            int cur = CashOf(s);
+            if (s != null && s.State != null && cur < target && s.ResourceEffects != null)
+            {
+                s.ResourceEffects.ApplyDelta(s.State, ResourceKind.Cash, target - cur);
+                FileLog("DEBUGCASH[" + context + "] top-up: cash " + cur + " -> " + CashOf(s));
+                return "cash " + cur + " -> " + CashOf(s);
+            }
+            return "cash=" + cur + " (top-up gerekmedi)";
+        }
+
+        private IEnumerator PlaceHiLoViaModeCo(string context)
+        {
+            var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+            Button hiloButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Hi-Lo Table");
+            if (hiloButton == null)
+            {
+                FileLog("tierflow[" + context + "] Hi-Lo katalog dugmesi yok");
+                yield break;
+            }
+            hiloButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.7f);
+            var plc = FindInScene<PlacementModeController>();
+            yield return MoveVirtualMouseToCenter();
+            yield return new WaitForSecondsRealtime(0.4f);
+            if (plc != null) plc.RotateByInput();
+            int before = CountPlacements(GameSession.Instance);
+            bool placed = false;
+            if (plc != null)
+            {
+                for (int y = 0; y <= 5 && !placed; y++)
+                {
+                    for (int x = 0; x <= 5 && !placed; x++)
+                    {
+                        plc.HandleCellClick(x, y);
+                        yield return new WaitForSecondsRealtime(0.15f);
+                        placed = CountPlacements(GameSession.Instance) > before;
+                    }
+                }
+            }
+            FileLog("tierflow[" + context + "] place Hi-Lo via mode=" + placed + " placements=" + CountPlacements(GameSession.Instance));
+            if (!placed)
+            {
+                var bm = FindInScene<BuildManager>();
+                GameSession s = GameSession.Instance;
+                VenueInstanceState av = s != null ? s.GetActiveVenue() : null;
+                if (bm != null && av != null && av.Rooms != null && av.Rooms.Count > 0)
+                {
+                    var r = bm.TryBuyAndPlace(av.Rooms[0], "hilo_table", ItemQuality.Standard, 0, 0, 0);
+                    FileLog("BUGCTX tierflow direct TryBuyAndPlace success=" + (r != null && r.Success) + " reason=" + (r != null ? r.ReasonCode : "null"));
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
+        }
+
+        private IEnumerator HireDealerCo(string context)
+        {
+            var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+            Button candidate = null;
+            for (int attempt = 0; attempt < 5 && candidate == null; attempt++)
+            {
+                ClickButtonNamed("RefreshCandidatesButton");
+                yield return new WaitForSecondsRealtime(0.7f);
+                Transform candRoot = planPanel != null
+                    ? UiLookup.FindChild(planPanel.transform, "StaffSection/CandidateButtonsRoot") : null;
+                if (candRoot != null)
+                {
+                    foreach (var b in candRoot.GetComponentsInChildren<Button>(true))
+                    {
+                        string lbl = ButtonLabel(b);
+                        if (lbl.Contains("Dealer") && !lbl.Contains("Assign dealer")) { candidate = b; break; }
+                    }
+                }
+            }
+            GameSession s = GameSession.Instance;
+            if (candidate != null)
+            {
+                string lbl = ButtonLabel(candidate);
+                candidate.onClick.Invoke();
+                yield return new WaitForSecondsRealtime(0.5f);
+                FileLog("tierflow[" + context + "] hired via plan: " + lbl);
+                yield break;
+            }
+            var sm = FindInScene<StaffManager>();
+            if (sm != null && s != null && s.State != null && s.State.PendingCandidates.Count > 0)
+            {
+                string cid = null;
+                foreach (var pc in s.State.PendingCandidates)
+                    if (pc != null && pc.RoleKind == StaffRoleKind.Dealer) { cid = pc.CandidateId; break; }
+                if (cid == null) cid = s.State.PendingCandidates[0].CandidateId;
+                string vid = s.GetActiveVenue() != null ? s.GetActiveVenue().InstanceId : "";
+                bool ok = sm.HireCandidate(cid, vid, "");
+                FileLog("BUGCTX tierflow direct HireCandidate=" + ok + " cid=" + cid);
+                yield return new WaitForSecondsRealtime(0.4f);
+            }
+        }
+
+        private IEnumerator RelocateCo(string pinLabelContains, string confirmCapture, string context)
+        {
+            bool clicked = ClickButtonNamed("CityMapButton");
+            FileLog("tierflow[" + context + "] CityMapButton=" + clicked);
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f, "tierflow citymap " + context);
+            yield return new WaitForSecondsRealtime(0.8f);
+            var cityMapPanel = FindAnyObjectByType<CityMapPanel>(FindObjectsInactive.Include);
+            Button pin = null;
+            if (cityMapPanel != null)
+            {
+                Transform pinsRoot = UiLookup.FindChild(cityMapPanel.transform, "PinsRoot");
+                if (pinsRoot != null)
+                {
+                    foreach (Button b in pinsRoot.GetComponentsInChildren<Button>(true))
+                    {
+                        string allText = "";
+                        foreach (TextMeshProUGUI t in b.GetComponentsInChildren<TextMeshProUGUI>(true))
+                            allText += " " + (t.text ?? "");
+                        FileLog("tierflow[" + context + "] pin: " + ButtonLabel(b) + " | all:'" + allText.Trim() + "'");
+                        if (pin == null && allText.IndexOf(pinLabelContains, StringComparison.OrdinalIgnoreCase) >= 0)
+                            pin = b;
+                    }
+                }
+            }
+            if (pin != null) pin.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.7f);
+            FileLog("tierflow[" + context + "] pin clicked=" + (pin != null) + " detailBody='" + TextOfObjectNamed("DetailBodyText") + "' lock='" + TextOfObjectNamed("DetailLockText") + "'");
+            Transform confirmRoot = cityMapPanel != null ? UiLookup.FindChild(cityMapPanel.transform, "RelocationConfirmPanel") : null;
+            bool confirmOpen = confirmRoot != null && confirmRoot.gameObject.activeInHierarchy;
+            if (!confirmOpen)
+            {
+                // Aktif mekan varken Buy/Relocate onay panelini acar.
+                bool buyClicked = ClickButtonNamed("BuyButton");
+                FileLog("tierflow[" + context + "] BuyButton clicked=" + buyClicked);
+                float waitedConfirm = 0f;
+                while (waitedConfirm < 4f && !confirmOpen)
+                {
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    waitedConfirm += 0.4f;
+                    confirmOpen = confirmRoot != null && confirmRoot.gameObject.activeInHierarchy;
+                }
+            }
+            FileLog("tierflow[" + context + "] relocation confirm open=" + confirmOpen
+                + " confirmBody='" + TextOfObjectNamed("BodyText") + "'");
+            if (confirmOpen)
+            {
+                if (!string.IsNullOrEmpty(confirmCapture)) yield return Capture(confirmCapture);
+                ClickButtonIn(confirmRoot, "ConfirmButton");
+            }
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 20f, "tierflow venue " + context);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return DismissNarrative("tierflow-" + context);
+        }
+
+        private IEnumerator RunTierNightCo(string tag, string crowdCapture)
+        {
+            yield return PlaceHiLoViaModeCo(tag);
+            yield return HireDealerCo(tag);
+            var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+            ClickButtonNamed("CleanTrashButton");
+            yield return new WaitForSecondsRealtime(0.5f);
+            FileLog("tierflow[" + tag + "] readiness='" + TextOfObjectNamed("ReadinessText") + "' estimate='" + TextOfObjectNamed("TonightEstimateText") + "'");
+            int cashBefore = CashOf(GameSession.Instance);
+            {
+                var hostPre2 = FindInScene<MiniGamePlayerHost>();
+                if (hostPre2 != null && hostPre2.IsOpen)
+                {
+                    FileLog("tierflow[" + tag + "] host open before night; closing");
+                    if (!ClickButtonIn(hostPre2.transform, "CloseButton")) hostPre2.Close();
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
+            ClickButtonNamed("OpenNightButton");
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return DismissNarrative("tierflow-night-" + tag);
+            {
+                var hostNight2 = FindInScene<MiniGamePlayerHost>();
+                if (hostNight2 != null && hostNight2.IsOpen)
+                {
+                    FileLog("tierflow[" + tag + "] host open at night start; closing");
+                    if (!ClickButtonIn(hostNight2.transform, "CloseButton")) hostNight2.Close();
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
+            var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+            FileLog("tierflow[" + tag + "] night opened=" + (nc != null && nc.IsNightOpen) + " cashBefore=" + cashBefore);
+            ClickButtonNamed("Speed3Button");
+            yield return new WaitForSecondsRealtime(5f);
+            yield return Capture(crowdCapture);
+            float waited = 0f;
+            while (waited < 70f && !ReportVisible())
+            {
+                yield return HandleDecisionCardCo();
+                yield return DismissNarrative("tierflow-report-wait-" + tag);
+                yield return new WaitForSecondsRealtime(0.5f);
+                waited += 0.5f;
+            }
+            var rp = FindInScene<NightReportPanel>();
+            FileLog("tierflow[" + tag + "] report shown=" + ReportVisible() + " bodyFirstLines='"
+                + (rp != null ? FirstLines(rp.LastBodyText, 6) : "?") + "' cashAfter=" + CashOf(GameSession.Instance));
+            if (ReportVisible())
+            {
+                ClickButtonIn(rp.transform, "ContinueButton");
+                yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
+                    && GameSession.Instance != null && GameSession.Instance.State != null
+                    && GameSession.Instance.State.CurrentPhase == NightPhase.Plan, 25f, "tierflow next plan " + tag);
+            }
+        }
+
+        private static string FirstLines(string text, int count)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            var parts = text.Split('\n');
+            int n = Math.Min(count, parts.Length);
+            return string.Join(" / ", parts, 0, n);
         }
 
         // r5 demo elleri: barbut (Over/Under + Roll) ve uc kagit (kupa tikla).

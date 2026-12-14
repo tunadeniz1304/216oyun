@@ -91,7 +91,7 @@ namespace HouseEdge.Editor
             captionRect.pivot = new Vector2(0.5f, 0.5f);
             captionRect.anchoredPosition = new Vector2(-640f, 500f);
             captionRect.sizeDelta = new Vector2(420f, 56f);
-            var captionText = MakeTextRole(ctx, column, "TitleCaptionText", "HOUSE EDGE", TextRole.H3,
+            var captionText = MakeTextRole(ctx, captionPill.transform, "TitleCaptionText", "HOUSE EDGE", TextRole.H3,
                 TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
             captionText.characterSpacing = 6f;
             captionText.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -120,7 +120,7 @@ namespace HouseEdge.Editor
             ButtonVariant[] variants =
             {
                 ButtonVariant.Primary, ButtonVariant.Secondary, ButtonVariant.Secondary,
-                ButtonVariant.Secondary, ButtonVariant.Secondary, ButtonVariant.GoldGhost
+                ButtonVariant.Secondary, ButtonVariant.Secondary, ButtonVariant.Secondary
             };
             float topY = 40f;
             float step = UiTheme.MenuButtonHeight + UiTheme.ButtonSpacing;
