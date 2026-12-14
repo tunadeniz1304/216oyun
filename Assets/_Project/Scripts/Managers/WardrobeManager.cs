@@ -94,8 +94,14 @@ namespace HouseEdge.Managers
         public int GrantStarterOutfits()
         {
             EnsureBound();
+            int equippedBefore = _state.Player != null && _state.Player.EquippedOutfitIds != null
+                ? _state.Player.EquippedOutfitIds.Count
+                : 0;
             int granted = CharacterWardrobe.GrantStarterOutfits(_state, _catalog);
-            if (granted > 0) NotifyChanged();
+            int equippedAfter = _state.Player != null && _state.Player.EquippedOutfitIds != null
+                ? _state.Player.EquippedOutfitIds.Count
+                : 0;
+            if (granted > 0 || equippedAfter != equippedBefore) NotifyChanged();
             return granted;
         }
 

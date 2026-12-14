@@ -231,6 +231,11 @@ namespace HouseEdge.Simulation
                 errorCode = WardrobeErrorCodes.GenderMismatch;
                 return false;
             }
+            if (!IsUnlocked(state.Player, definition))
+            {
+                errorCode = WardrobeErrorCodes.TitleLocked;
+                return false;
+            }
             if (!definition.IsStarter && !IsOwned(state.Player, definition.Id))
             {
                 errorCode = WardrobeErrorCodes.NotOwned;

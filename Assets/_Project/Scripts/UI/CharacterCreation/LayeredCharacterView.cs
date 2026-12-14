@@ -12,20 +12,23 @@ namespace HouseEdge.UI
     /// CharacterAppearanceSet'ten, sac/kiyafet Outfit SO'larindan
     /// (LayerSprite). Tum katmanlar ayni 3:4 canvas'ta ust uste biner
     /// (ART_REQUESTS chr_player_*). Sorting order sabittir:
-    /// base(tint=ten) &lt; face &lt; hair &lt; bottom &lt; fullbody &lt; top &lt;
-    /// shoes &lt; hat &lt; eyewear &lt; accessory.
+    /// base(tint=ten) &lt; bottom &lt; fullbody &lt; top &lt; shoes &lt; face &lt;
+    /// hair &lt; hat &lt; eyewear &lt; accessory. Kiyafet yakasi/etegi yuz
+    /// ozelliklerinin altinda kalir (yaka cene/agzi kapatmaz); sac
+    /// alna ve omuzlara dokulen on tutamlariyla kiyafetin ustundedir;
+    /// sapka sacin, gozluk yuz/sacin ustunde kalir.
     /// Ten tint'i base renderer.color ile uygulanir; deri piksellerine
     /// ozel tint import asamasinin isidir (baz sprite su an orta tondadir).
     /// </summary>
     public class LayeredCharacterView : MonoBehaviour
     {
         public const int BaseSortingOrder = 0;
-        public const int FaceSortingOrder = 1;
-        public const int HairSortingOrder = 2;
-        public const int BottomSortingOrder = 3;
-        public const int FullBodySortingOrder = 4;
-        public const int TopSortingOrder = 5;
-        public const int ShoesSortingOrder = 6;
+        public const int BottomSortingOrder = 1;
+        public const int FullBodySortingOrder = 2;
+        public const int TopSortingOrder = 3;
+        public const int ShoesSortingOrder = 4;
+        public const int FaceSortingOrder = 5;
+        public const int HairSortingOrder = 6;
         public const int HatSortingOrder = 7;
         public const int EyewearSortingOrder = 8;
         public const int AccessorySortingOrder = 9;
@@ -62,12 +65,12 @@ namespace HouseEdge.UI
         public void EnsureRenderers()
         {
             baseRenderer = EnsureChild("Base", BaseSortingOrder, baseRenderer);
-            faceRenderer = EnsureChild("Face", FaceSortingOrder, faceRenderer);
-            hairRenderer = EnsureChild("Hair", HairSortingOrder, hairRenderer);
             bottomRenderer = EnsureChild("Bottom", BottomSortingOrder, bottomRenderer);
             outfitRenderer = EnsureChild("Outfit", FullBodySortingOrder, outfitRenderer);
             topRenderer = EnsureChild("Top", TopSortingOrder, topRenderer);
             shoesRenderer = EnsureChild("Shoes", ShoesSortingOrder, shoesRenderer);
+            faceRenderer = EnsureChild("Face", FaceSortingOrder, faceRenderer);
+            hairRenderer = EnsureChild("Hair", HairSortingOrder, hairRenderer);
             hatRenderer = EnsureChild("Hat", HatSortingOrder, hatRenderer);
             eyewearRenderer = EnsureChild("Eyewear", EyewearSortingOrder, eyewearRenderer);
             accessoryRenderer = EnsureChild("Accessory", AccessorySortingOrder, accessoryRenderer);
