@@ -1414,7 +1414,7 @@ namespace HouseEdge.Editor
             {
                 if (pair.Key.StartsWith("chr_staff_")) staffKeys.Add(pair.Key);
             }
-            staffKeys.Sort(StringComparison.Ordinal);
+            staffKeys.Sort(StringComparer.Ordinal);
             for (int i = 0; i < staffKeys.Count; i++) staffSprites.Add(ctx.Sprites[staffKeys[i]]);
             SetSerializedSpriteArray(panelComponent, "staffSprites", staffSprites);
         }
