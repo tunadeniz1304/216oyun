@@ -44,6 +44,12 @@ namespace HouseEdge.UI
         private Image _cardImage;
         private UnityEngine.UI.Button _startButton;
 
+        [SerializeField] private Sprite[] cardSprites;
+        [SerializeField] private Sprite cardBackSprite;
+
+        private VisualMiniGameViews _visuals;
+        private TextMeshProUGUI _cardLabelText;
+
         private IMiniGameSession _activeSession;
         private GameKind _selectedKind = GameKind.HiLo;
         private bool _settled;
@@ -70,6 +76,144 @@ namespace HouseEdge.UI
             _blackjackView = blackjackView;
         }
 
+        /// <summary>Kart arkası sprite'ı (blackjack delikli kartı için).</summary>
+        public Sprite CardBackSprite { get { return cardBackSprite; } }
+
+        /// <summary>Art/Cards anahtarlarıyla kart sprite'ı çözer (H-10 düzeltmesi).</summary>
+        public Sprite ResolveCardSprite(CardState card)
+        {
+            return FindCardSprite(card);
+        }
+
+        /// <summary>Bahis fişi: tavan kasadır (UX-C/H-08 mekân karşılığı).</summary>
+        public void OnBetChipClicked(int amount)
+        {
+            AudioManager.Click();
+            SetBetAmount(MiniGameVisualPlanner.ApplyChip(ParseBet(), amount, MaxBet()));
+        }
+
+        /// <summary>+/− bahis adımı.</summary>
+        public void OnBetStepClicked(int delta)
+        {
+            AudioManager.Click();
+            SetBetAmount(MiniGameVisualPlanner.AdjustBet(ParseBet(), delta, MaxBet()));
+        }
+
+        private int MaxBet()
+        {
+            GameState state = _session != null ? _session.State : null;
+            return MiniGameVisualPlanner.MaxBetForCash(state != null && state.Resources != null ? state.Resources.Cash : 0);
+        }
+
+        private void SetBetAmount(int amount)
+        {
+            if (_betInput != null) _betInput.text = amount.ToString();
+        }
+
+        private void MergeSerializedCardSprites()
+        {
+            if (CardSpritesByCode == null) CardSpritesByCode = new Dictionary<string, Sprite>();
+            if (cardSprites != null)
+            {
+                for (int i = 0; i < cardSprites.Length; i++)
+                {
+                    Sprite sprite = cardSprites[i];
+                    if (sprite != null && !string.IsNullOrEmpty(sprite.name))
+                    {
+                        CardSpritesByCode[sprite.name.ToLowerInvariant()] = sprite;
+                    }
+                }
+            }
+            if (cardBackSprite != null)
+            {
+                CardSpritesByCode["card_back"] = cardBackSprite;
+                CardSpritesByCode["playing_card_back"] = cardBackSprite;
+            }
+        }
+
+        // Görsel katman (UX-C): SceneBuilder şablonu yeni öğeleri kurar; eski
+        // prefab'da eksiklerse host açılışında kodla kurulur ve ana öğeler
+        // görsel şerit için kanonik konumlara alınır.
+        private void EnsureVisuals()
+        {
+            // SceneBuilder atölye sahnesinde bileşen panelden önce eklenir;
+            // öğeler henüz yokken kurulum yapma (prefab'a sahipsiz kök yazma).
+            if (_tableText == null && _cardImage == null && _titleText == null) return;
+            Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
+            if (panelRoot == null) panelRoot = transform;
+
+            if (_cardImage != null)
+            {
+                PlaceTopLeft(_cardImage.rectTransform, 40f, 495f, 120f, 160f);
+                EnsureCardLabel();
+            }
+            if (_tableText != null) PlaceTopLeft(_tableText.rectTransform, 200f, 415f, 720f, 72f);
+            if (_resultText != null) PlaceTopLeft(_resultText.rectTransform, 40f, 738f, 880f, 44f);
+            if (_actionsRoot != null)
+            {
+                var actionsRect = _actionsRoot.GetComponent<RectTransform>();
+                if (actionsRect != null)
+                {
+                    actionsRect.anchorMin = new Vector2(0f, 1f);
+                    actionsRect.anchorMax = new Vector2(1f, 1f);
+                    actionsRect.offsetMin = new Vector2(200f, -730f);
+                    actionsRect.offsetMax = new Vector2(-240f, -665f);
+                }
+            }
+
+            _visuals = GetComponentInChildren<VisualMiniGameViews>(true);
+            if (_visuals == null) _visuals = gameObject.AddComponent<VisualMiniGameViews>();
+            _visuals.Bind(this);
+            _visuals.EnsureElements(panelRoot);
+            _visuals.ShowForKind(_selectedKind);
+            RefreshCash();
+        }
+
+        private void EnsureCardLabel()
+        {
+            if (_cardLabelText != null || _cardImage == null) return;
+            _cardLabelText = UiLookup.FindText(_cardImage.transform, "CardLabelText");
+            if (_cardLabelText != null) return;
+            var labelObject = new GameObject("CardLabelText", typeof(RectTransform));
+            labelObject.transform.SetParent(_cardImage.transform, false);
+            var rect = labelObject.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(6f, 6f);
+            rect.offsetMax = new Vector2(-6f, -6f);
+            _cardLabelText = labelObject.AddComponent<TextMeshProUGUI>();
+            _cardLabelText.alignment = TextAlignmentOptions.Center;
+            _cardLabelText.fontSize = 30f;
+            _cardLabelText.fontSizeMax = 30f;
+            _cardLabelText.fontSizeMin = 18f;
+            _cardLabelText.enableAutoSizing = true;
+            UiFontRegistry.ApplyBody(_cardLabelText);
+        }
+
+        private static void PlaceTopLeft(RectTransform rect, float x, float y, float width, float height)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private void RefreshVisualsForCurrent()
+        {
+            if (_visuals == null) return;
+            if (_activeSession != null)
+            {
+                _visuals.RefreshVisuals(_activeSession);
+            }
+            else
+            {
+                _visuals.ShowForKind(_selectedKind);
+                _visuals.RefreshVisuals(null);
+            }
+        }
+
         private void Awake()
         {
             _titleText = UiLookup.FindText(transform, "TitleText");
@@ -90,6 +234,8 @@ namespace HouseEdge.UI
             _rouletteView = _rouletteView != null ? _rouletteView : GetComponentInChildren<RouletteView>();
             _slotView = _slotView != null ? _slotView : GetComponentInChildren<SlotView>();
             _blackjackView = _blackjackView != null ? _blackjackView : GetComponentInChildren<BlackjackView>();
+            MergeSerializedCardSprites();
+            EnsureVisuals();
             gameObject.SetActive(false);
         }
 
@@ -107,7 +253,9 @@ namespace HouseEdge.UI
             RefreshCash();
             UiLookup.SetText(_tableText, "Pick a game and place a bet.");
             UiLookup.SetText(_resultText, "");
+            UiLookup.SetText(_cardLabelText, "");
             RefreshStartVisibility();
+            RefreshVisualsForCurrent();
         }
 
         public void Close()
@@ -157,6 +305,7 @@ namespace HouseEdge.UI
             }
             UiLookup.SetText(_titleText, name);
             UiLookup.SetActive(transform, "RouletteBetSection", kind == GameKind.Roulette);
+            RefreshVisualsForCurrent();
         }
 
         private void OnStartClicked()
@@ -221,6 +370,7 @@ namespace HouseEdge.UI
             {
                 UiLookup.SetText(_tableText, "Pick a game and place a bet.");
                 RefreshStartVisibility();
+                RefreshVisualsForCurrent();
                 return;
             }
 
@@ -246,6 +396,7 @@ namespace HouseEdge.UI
             }
             RefreshCash();
             RefreshStartVisibility();
+            RefreshVisualsForCurrent();
         }
 
         private bool IsRouletteSpinBlocked(string actionId)
@@ -349,6 +500,7 @@ namespace HouseEdge.UI
             var blackjack = session as BlackjackSession;
             if (blackjack != null)
             {
+                ShowCardBack();
                 builder.Append("\nYou: ").Append(HandLabel(blackjack.PlayerHand))
                     .Append(" (").Append(blackjack.PlayerEvaluation.Total).Append(")");
                 builder.Append("\nDealer: ").Append(blackjack.IsDealerHoleHidden
@@ -363,6 +515,7 @@ namespace HouseEdge.UI
             var roulette = session as RouletteSession;
             if (roulette != null)
             {
+                ShowCardBack();
                 builder.Append("\nBet: ").Append(string.IsNullOrEmpty(roulette.CurrentBetType) ? "—" : roulette.CurrentBetType)
                     .Append(" · last pocket: ").Append(string.IsNullOrEmpty(roulette.LastPocketLabel) ? "—" : roulette.LastPocketLabel);
                 return builder.ToString();
@@ -370,6 +523,7 @@ namespace HouseEdge.UI
             var slot = session as SlotSession;
             if (slot != null)
             {
+                ShowCardBack();
                 builder.Append("\nReels: ").Append(slot.ReelSymbolIds != null
                     ? string.Join(" ", slot.ReelSymbolIds) : "—");
                 return builder.ToString();
@@ -410,44 +564,47 @@ namespace HouseEdge.UI
             return rank + suit;
         }
 
+        // Hi-Lo dışı oyunlarda sol kart alanında önceki elin kartı kalmasın.
+        private void ShowCardBack()
+        {
+            if (_cardImage == null) return;
+            MergeSerializedCardSprites();
+            _cardImage.sprite = cardBackSprite;
+            _cardImage.enabled = cardBackSprite != null;
+            _cardImage.color = Color.white;
+            UiLookup.SetText(_cardLabelText, "");
+        }
+
         private void UpdateCardImage(CardState card)
         {
             if (_cardImage == null) return;
             Sprite sprite = FindCardSprite(card);
             _cardImage.sprite = sprite;
-            _cardImage.enabled = sprite != null;
+            // Sprite yoksa krem blok + rank/suit etiketi kartı yine gösterir (H-10).
+            _cardImage.enabled = true;
+            _cardImage.color = sprite != null
+                ? Color.white
+                : new Color(0.93f, 0.91f, 0.85f, 1f);
+            if (_cardLabelText != null)
+            {
+                _cardLabelText.text = sprite != null ? "" : CardLabel(card);
+                _cardLabelText.color = (card.Suit == Suit.Hearts || card.Suit == Suit.Diamonds)
+                    ? new Color(0.75f, 0.12f, 0.12f, 1f)
+                    : new Color(0.12f, 0.12f, 0.18f, 1f);
+            }
         }
 
         private Sprite FindCardSprite(CardState card)
         {
             if (CardSpritesByCode == null) return null;
-            string rankWord = RankWord(card.Rank);
-            string suitWord = card.Suit.ToString().ToLowerInvariant();
-            string[] candidates =
-            {
-                rankWord + "_of_" + suitWord,
-                rankWord + suitWord,
-                card.Suit.ToString().ToLowerInvariant() + rankWord,
-                "card_" + rankWord + "_" + suitWord
-            };
-            for (int i = 0; i < candidates.Length; i++)
+            MergeSerializedCardSprites();
+            var candidates = MiniGameVisualPlanner.CardSpriteCandidates(card.Rank, card.Suit);
+            for (int i = 0; i < candidates.Count; i++)
             {
                 Sprite sprite;
                 if (CardSpritesByCode.TryGetValue(candidates[i], out sprite)) return sprite;
             }
             return null;
-        }
-
-        private static string RankWord(int rank)
-        {
-            switch (rank)
-            {
-                case 1: return "ace";
-                case 11: return "jack";
-                case 12: return "queen";
-                case 13: return "king";
-                default: return rank.ToString();
-            }
         }
 
         private void PlayStartSound(GameKind kind)
@@ -491,6 +648,10 @@ namespace HouseEdge.UI
             GameState state = _session != null ? _session.State : null;
             UiLookup.SetText(_cashText, state != null
                 ? "Cash " + HudTextFormatter.FormatCash(state.Resources.Cash) : "");
+            if (_visuals != null)
+            {
+                _visuals.SetMaxBet(state != null && state.Resources != null ? state.Resources.Cash : 0);
+            }
         }
 
         private void Toast(string message)

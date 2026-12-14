@@ -48,8 +48,14 @@ namespace HouseEdge.UI
             {
                 if (aSprite != null) _renderer.sprite = aSprite;
                 _renderer.flipX = IsMirroredQuarterTurn(placement.RotationQuarterTurns);
-                _renderer.sortingOrder = IsometricGridMath.GetSortingOrder(
-                    placement.GridX, placement.GridY, placement.WidthCells, placement.HeightCells);
+                // BUG-R4-01: dünya sprite'ı UI Canvas'ının altında kalmalı.
+                // Canvas ScreenSpaceOverlay kurulur; ScreenSpaceCamera'ya
+                // çevrilen görüntülerde de sortingOrder karşılaştırmasında
+                // UI (VenueSorting.UiCanvasOrder) önde çizilsin diye dünya
+                // düzeni taban ofsetiyle, UI'ın altında kelepçelenir.
+                _renderer.sortingLayerName = "Default";
+                _renderer.sortingOrder = VenueSorting.ItemOrder(IsometricGridMath.GetSortingOrder(
+                    placement.GridX, placement.GridY, placement.WidthCells, placement.HeightCells));
             }
         }
 

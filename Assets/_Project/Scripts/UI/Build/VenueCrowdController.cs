@@ -1,0 +1,484 @@
+using System;
+using System.Collections.Generic;
+using HouseEdge.Core;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Data;
+using HouseEdge.Managers;
+using HouseEdge.Simulation;
+using UnityEngine;
+
+namespace HouseEdge.UI
+{
+    /// <summary>
+    /// Mekân gecesinin görsel kalabalığı (UX-C / P5, H-12; BUG-R4-01 ile birlikte):
+    /// NightFlow dilim sonuçlarındaki kümülatif müşteri sayısı
+    /// VenueCrowdPlanner ile koltuklara eşlenir; müşteriler kapıdan boş oyun
+    /// noktasına kayar, krupiye masasının arkasında / garson-barmen bar yanında
+    /// görünür, masa durum balonları (aktif / krupiyesiz / arıza) gösterilir.
+    /// Gece sonunda müşteriler kapıya döner, personel ve balonlar temizlenir.
+    /// Sprite'lar SceneBuilder tarafından doldurulur; yoksa renkli yer tutucu.
+    /// </summary>
+    public class VenueCrowdController : MonoBehaviour
+    {
+        [SerializeField] private Sprite[] customerSprites;
+        [SerializeField] private Sprite[] staffSprites;
+
+        private static Sprite _placeholderSprite;
+
+        private BuildManager _buildManager;
+        private NightController _nightController;
+        private NightFlow _subscribedFlow;
+        private Transform _customersRoot;
+        private Transform _crowdRoot;
+
+        private readonly Dictionary<string, Sprite> _spritesByKey = new Dictionary<string, Sprite>();
+        private readonly Dictionary<int, CustomerView> _customersByIndex = new Dictionary<int, CustomerView>();
+        private readonly Dictionary<string, StaffView> _staffById = new Dictionary<string, StaffView>();
+        private readonly Dictionary<string, VenueStatusBalloonView> _balloonsByPlacement = new Dictionary<string, VenueStatusBalloonView>();
+
+        private VenueNightSnapshot _snapshot;
+        private bool _snapshotReady;
+        private bool _nightActive;
+        private int _sliceCustomersAccumulated;
+        private int _nightNumber;
+
+        private void OnEnable()
+        {
+            ResolveAll();
+            EnsureWiring();
+            if (_buildManager != null)
+            {
+                _buildManager.BuildChanged -= OnBuildChanged;
+                _buildManager.BuildChanged += OnBuildChanged;
+            }
+            RefreshSnapshotAndBalloons(false);
+        }
+
+        private void Start()
+        {
+            ResolveAll();
+            EnsureWiring();
+            RefreshSnapshotAndBalloons(false);
+        }
+
+        private void OnDisable()
+        {
+            if (_buildManager != null) _buildManager.BuildChanged -= OnBuildChanged;
+            UnsubscribeFlow();
+        }
+
+        private void OnDestroy()
+        {
+            ClearCrowd(instant: true);
+            if (_crowdRoot != null) Destroy(_crowdRoot.gameObject);
+        }
+
+        private void Update()
+        {
+            EnsureWiring();
+            GameState state = SessionState();
+            if (state == null) return;
+            bool open = state.CurrentMode == NightMode.Venue && state.CurrentPhase == NightPhase.Open && !_nightActive;
+            bool isOpen = state.CurrentMode == NightMode.Venue && state.CurrentPhase == NightPhase.Open;
+            if (open)
+            {
+                BeginNightVisuals(state);
+            }
+            else if (_nightActive && !isOpen)
+            {
+                EndNightVisuals(state);
+            }
+
+            if (_nightActive && isOpen)
+            {
+                int desired = DesiredCustomers();
+                SyncCustomers(desired, state);
+            }
+        }
+
+        // ---------------------------------------------------------------- gece
+
+        private void BeginNightVisuals(GameState state)
+        {
+            _nightActive = true;
+            _sliceCustomersAccumulated = 0;
+            _nightNumber = state.NightNumber;
+            ClearCrowd(instant: true);
+            RefreshSnapshot(force: true);
+            VenueCrowdPlan plan = VenueCrowdPlanner.BuildPlan(_snapshot, 0, _nightNumber, nightOpen: true);
+            SpawnStaff(plan);
+            SyncBalloons(nightOpen: true);
+            int desired = DesiredCustomers();
+            if (desired > 0) SyncCustomers(desired, state);
+        }
+
+        private void EndNightVisuals(GameState state)
+        {
+            _nightActive = false;
+            // Personel gece vardiyası biter; müşteriler kapıya kayar (ayrılış tween'i).
+            ClearStaff();
+            var exiting = new List<CustomerView>(_customersByIndex.Values);
+            for (int i = 0; i < exiting.Count; i++)
+            {
+                if (exiting[i] != null) exiting[i].BeginExit();
+            }
+            // Az sonra yeni arıza/krupiyesiz durumu balonlara yansır.
+            RefreshSnapshot(force: true);
+            SyncBalloons(nightOpen: false);
+            _sliceCustomersAccumulated = 0;
+        }
+
+        private int DesiredCustomers()
+        {
+            int fromSim = 0;
+            NightFlow flow = _nightController != null ? _nightController.Flow : null;
+            if (flow != null && flow.Sim != null) fromSim = flow.Sim.CustomersArrived;
+            return Math.Max(fromSim, _sliceCustomersAccumulated);
+        }
+
+        private void SyncCustomers(int desired, GameState state)
+        {
+            if (state != null) _nightNumber = state.NightNumber;
+            VenueCrowdPlan plan = VenueCrowdPlanner.BuildPlan(_snapshot, desired, _nightNumber, nightOpen: true);
+            for (int i = 0; i < plan.Customers.Count; i++)
+            {
+                VenueCustomerAssignment assignment = plan.Customers[i];
+                if (_customersByIndex.ContainsKey(assignment.CustomerIndex)) continue;
+                CustomerView view = SpawnCustomer(assignment);
+                if (view != null) _customersByIndex[assignment.CustomerIndex] = view;
+            }
+            PruneArrivedCustomers();
+        }
+
+        private CustomerView SpawnCustomer(VenueCustomerAssignment assignment)
+        {
+            EnsureCrowdRoot();
+            var obj = new GameObject("Customer_" + assignment.CustomerIndex + "_" + assignment.SpriteKey);
+            obj.transform.SetParent(_crowdRoot, false);
+            obj.AddComponent<SpriteRenderer>();
+            CustomerView view = obj.AddComponent<CustomerView>();
+            view.ArrivedAtDoor += OnCustomerArrivedAtDoor;
+            Sprite sprite = ResolveSprite(assignment.SpriteKey);
+            bool placeholder = sprite == null;
+            if (placeholder) sprite = GetPlaceholderSprite();
+            Color tint = placeholder ? ArchetypeTint(assignment.Archetype) : Color.white;
+            Vector3 origin = RoomOrigin();
+            Vector3 door = origin + new Vector3(VenueCrowdPlanner.DoorOffsetX, VenueCrowdPlanner.DoorOffsetY, 0f);
+            Vector3 seat = origin + new Vector3(assignment.SeatWorldX, assignment.SeatWorldY, 0f);
+            view.Configure(assignment.CustomerIndex, assignment.SpriteKey, sprite, tint, door, seat, assignment.SortingOrder);
+            return view;
+        }
+
+        private void OnCustomerArrivedAtDoor(CustomerView view)
+        {
+            if (view == null) return;
+            _customersByIndex.Remove(view.CustomerIndex);
+            Destroy(view.gameObject);
+        }
+
+        private void PruneArrivedCustomers()
+        {
+            var arrived = new List<int>();
+            foreach (KeyValuePair<int, CustomerView> pair in _customersByIndex)
+            {
+                if (pair.Value != null && pair.Value.HasArrivedAtDoor) arrived.Add(pair.Key);
+            }
+            for (int i = 0; i < arrived.Count; i++)
+            {
+                CustomerView view;
+                if (_customersByIndex.TryGetValue(arrived[i], out view))
+                {
+                    _customersByIndex.Remove(arrived[i]);
+                    if (view != null) Destroy(view.gameObject);
+                }
+            }
+        }
+
+        private void SpawnStaff(VenueCrowdPlan plan)
+        {
+            if (plan == null) return;
+            EnsureCrowdRoot();
+            Vector3 origin = RoomOrigin();
+            for (int i = 0; i < plan.Staff.Count; i++)
+            {
+                VenueStaffAssignment assignment = plan.Staff[i];
+                string key = string.IsNullOrEmpty(assignment.StaffId)
+                    ? assignment.SpriteKey + "_" + i
+                    : assignment.StaffId;
+                if (_staffById.ContainsKey(key)) continue;
+                var obj = new GameObject("Staff_" + assignment.RoleKind + "_" + key);
+                obj.transform.SetParent(_crowdRoot, false);
+                obj.AddComponent<SpriteRenderer>();
+                StaffView view = obj.AddComponent<StaffView>();
+                Sprite sprite = ResolveSprite(assignment.SpriteKey);
+                bool placeholder = sprite == null;
+                if (placeholder) sprite = GetPlaceholderSprite();
+                Color tint = placeholder ? StaffTint(assignment.RoleKind) : Color.white;
+                Vector3 position = origin + new Vector3(assignment.WorldX, assignment.WorldY, 0f);
+                bool faceLeft = assignment.OffsetX < -0.05f;
+                view.Configure(assignment.StaffId, assignment.SpriteKey, sprite, tint, position, assignment.SortingOrder, faceLeft);
+                _staffById[key] = view;
+            }
+        }
+
+        private void SyncBalloons(bool nightOpen)
+        {
+            if (_snapshot == null) return;
+            List<VenueSeatSlot> slots = VenueCrowdPlanner.BuildSlots(_snapshot);
+            List<VenueTableStatusInfo> statuses = VenueCrowdPlanner.BuildTableStatuses(slots, nightOpen);
+            var alive = new HashSet<string>();
+            Vector3 origin = RoomOrigin();
+            for (int i = 0; i < statuses.Count; i++)
+            {
+                VenueTableStatusInfo info = statuses[i];
+                alive.Add(info.PlacementId);
+                VenueStatusBalloonView view;
+                if (!_balloonsByPlacement.TryGetValue(info.PlacementId, out view) || view == null)
+                {
+                    EnsureCrowdRoot();
+                    var obj = new GameObject("StatusBalloon_" + info.PlacementId);
+                    obj.transform.SetParent(_crowdRoot, false);
+                    obj.AddComponent<SpriteRenderer>();
+                    view = obj.AddComponent<VenueStatusBalloonView>();
+                    _balloonsByPlacement[info.PlacementId] = view;
+                }
+                view.Configure(info.PlacementId, info.Status,
+                    origin + new Vector3(info.WorldX, info.WorldY, 0f), info.SortingOrder);
+            }
+            var stale = new List<string>();
+            foreach (KeyValuePair<string, VenueStatusBalloonView> pair in _balloonsByPlacement)
+            {
+                if (!alive.Contains(pair.Key)) stale.Add(pair.Key);
+            }
+            for (int i = 0; i < stale.Count; i++)
+            {
+                VenueStatusBalloonView view = _balloonsByPlacement[stale[i]];
+                _balloonsByPlacement.Remove(stale[i]);
+                if (view != null) Destroy(view.gameObject);
+            }
+        }
+
+        // ---------------------------------------------------------------- temizlik
+
+        private void ClearStaff()
+        {
+            foreach (KeyValuePair<string, StaffView> pair in _staffById)
+            {
+                if (pair.Value != null) Destroy(pair.Value.gameObject);
+            }
+            _staffById.Clear();
+        }
+
+        private void ClearCrowd(bool instant)
+        {
+            ClearStaff();
+            var customers = new List<CustomerView>(_customersByIndex.Values);
+            for (int i = 0; i < customers.Count; i++)
+            {
+                if (customers[i] == null) continue;
+                customers[i].ArrivedAtDoor -= OnCustomerArrivedAtDoor;
+                Destroy(customers[i].gameObject);
+            }
+            _customersByIndex.Clear();
+            foreach (KeyValuePair<string, VenueStatusBalloonView> pair in _balloonsByPlacement)
+            {
+                if (pair.Value != null) Destroy(pair.Value.gameObject);
+            }
+            _balloonsByPlacement.Clear();
+        }
+
+        // ---------------------------------------------------------------- wiring
+
+        private void OnBuildChanged()
+        {
+            _snapshotReady = false;
+            if (!_nightActive)
+            {
+                RefreshSnapshotAndBalloons(false);
+            }
+        }
+
+        private void OnSliceCompleted(NightSliceResult result)
+        {
+            if (result != null) _sliceCustomersAccumulated += Math.Max(0, result.CustomersArrivedThisSlice);
+        }
+
+        private void EnsureWiring()
+        {
+            ResolveAll();
+            NightFlow flow = _nightController != null ? _nightController.Flow : null;
+            if (flow != null && !object.ReferenceEquals(flow, _subscribedFlow))
+            {
+                UnsubscribeFlow();
+                _subscribedFlow = flow;
+                _subscribedFlow.SliceCompleted += OnSliceCompleted;
+            }
+        }
+
+        private void UnsubscribeFlow()
+        {
+            if (_subscribedFlow != null) _subscribedFlow.SliceCompleted -= OnSliceCompleted;
+            _subscribedFlow = null;
+        }
+
+        private void RefreshSnapshotAndBalloons(bool nightOpen)
+        {
+            RefreshSnapshot(force: false);
+            if (_snapshot != null) SyncBalloons(nightOpen);
+        }
+
+        private void RefreshSnapshot(bool force)
+        {
+            if (!force && _snapshotReady && _snapshot != null) return;
+            _snapshot = null;
+            _snapshotReady = false;
+            GameState state = SessionState();
+            if (state == null) return;
+            ResolveAll();
+            VenueInstanceState venue = _buildManager != null ? _buildManager.ActiveVenue : null;
+            if (venue == null) return;
+            IContentCatalog catalog = SessionCatalog();
+            _snapshot = VenueSnapshotCalculator.Calculate(state, venue, catalog);
+            _snapshotReady = _snapshot != null;
+        }
+
+        private void ResolveAll()
+        {
+            EnsureSpriteMap();
+            ResolveCustomersRoot();
+            ResolveManagers();
+        }
+
+        private void ResolveCustomersRoot()
+        {
+            if (_customersRoot == null)
+            {
+                GameObject root = GameObject.Find("CustomersRoot");
+                _customersRoot = root != null ? root.transform : transform;
+            }
+        }
+
+        private void EnsureCrowdRoot()
+        {
+            ResolveCustomersRoot();
+            if (_crowdRoot == null)
+            {
+                var obj = new GameObject("VenueCrowdRoot");
+                obj.transform.SetParent(_customersRoot, false);
+                _crowdRoot = obj.transform;
+            }
+        }
+
+        private Vector3 RoomOrigin()
+        {
+            ResolveCustomersRoot();
+            return _customersRoot != null ? _customersRoot.position : transform.position;
+        }
+
+        private void ResolveManagers()
+        {
+            if (_buildManager == null)
+            {
+                _buildManager = GetComponent<BuildManager>();
+                if (_buildManager == null)
+                    _buildManager = FindAnyObjectByType<BuildManager>(FindObjectsInactive.Include);
+            }
+            if (_buildManager != null)
+            {
+                _buildManager.BuildChanged -= OnBuildChanged;
+                _buildManager.BuildChanged += OnBuildChanged;
+                if ((_buildManager.State == null || _buildManager.Catalog == null)
+                    && GameSession.Instance != null && GameSession.Instance.State != null)
+                {
+                    IContentCatalog catalog = GameBootstrap.SnapshotOf(GameSession.Instance);
+                    if (catalog != null) _buildManager.Initialize(GameSession.Instance.State, catalog);
+                }
+            }
+            if (_nightController == null)
+            {
+                _nightController = GetComponent<NightController>();
+                if (_nightController == null)
+                    _nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+            }
+        }
+
+        private GameState SessionState()
+        {
+            GameSession session = GameSession.Instance;
+            return session != null ? session.State : null;
+        }
+
+        private IContentCatalog SessionCatalog()
+        {
+            GameSession session = GameSession.Instance;
+            if (session == null || session.Catalog == null) return null;
+            var content = session.Catalog as ContentCatalog;
+            return content != null ? content.TakeSnapshot() : session.Catalog;
+        }
+
+        // ---------------------------------------------------------------- sprite/renk
+
+        private void EnsureSpriteMap()
+        {
+            if (_spritesByKey.Count > 0) return;
+            AddSprites(customerSprites);
+            AddSprites(staffSprites);
+        }
+
+        private void AddSprites(Sprite[] sprites)
+        {
+            if (sprites == null) return;
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                Sprite sprite = sprites[i];
+                if (sprite != null && !string.IsNullOrEmpty(sprite.name))
+                {
+                    _spritesByKey[sprite.name.ToLowerInvariant()] = sprite;
+                }
+            }
+        }
+
+        private Sprite ResolveSprite(string spriteKey)
+        {
+            if (string.IsNullOrEmpty(spriteKey)) return null;
+            EnsureSpriteMap();
+            Sprite sprite;
+            return _spritesByKey.TryGetValue(spriteKey.ToLowerInvariant(), out sprite) ? sprite : null;
+        }
+
+        private static Sprite GetPlaceholderSprite()
+        {
+            if (_placeholderSprite != null) return _placeholderSprite;
+            var texture = new Texture2D(16, 32, TextureFormat.RGBA32, false);
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 16; x++)
+                    texture.SetPixel(x, y, Color.white);
+            texture.Apply();
+            _placeholderSprite = Sprite.Create(texture, new Rect(0, 0, 16, 32), new Vector2(0.5f, 0.5f), 32f);
+            return _placeholderSprite;
+        }
+
+        private static Color ArchetypeTint(CustomerArchetypeKind archetype)
+        {
+            switch (archetype)
+            {
+                case CustomerArchetypeKind.Tourist: return new Color(0.35f, 0.75f, 0.7f, 1f);
+                case CustomerArchetypeKind.Gambler: return new Color(0.62f, 0.4f, 0.85f, 1f);
+                case CustomerArchetypeKind.Cheat: return new Color(0.8f, 0.3f, 0.28f, 1f);
+                case CustomerArchetypeKind.UndercoverCop: return new Color(0.45f, 0.55f, 0.8f, 1f);
+                case CustomerArchetypeKind.Whale: return new Color(0.95f, 0.8f, 0.3f, 1f);
+                default: return new Color(0.72f, 0.55f, 0.35f, 1f);
+            }
+        }
+
+        private static Color StaffTint(StaffRoleKind roleKind)
+        {
+            switch (roleKind)
+            {
+                case StaffRoleKind.Bartender: return new Color(0.35f, 0.6f, 0.8f, 1f);
+                case StaffRoleKind.Waiter: return new Color(0.85f, 0.75f, 0.45f, 1f);
+                default: return new Color(0.3f, 0.35f, 0.55f, 1f);
+            }
+        }
+    }
+}
