@@ -42,6 +42,9 @@ namespace HouseEdge.Managers
 
         public bool IsConfigured { get { return _state != null && _balance != null && _rng != null; } }
 
+        /// <summary>Bu gecenin sokak akışı başladı mı (henüz kapatılmadı mı)?</summary>
+        public bool IsNightBegun { get { return Flow != null && Flow.IsBegun; } }
+
         public StreetNightReport BeginStreetNight()
         {
             if (!IsConfigured) return null;
@@ -53,6 +56,9 @@ namespace HouseEdge.Managers
             session = null;
             reasonCode = "";
             if (!IsConfigured || StreetFactory == null) { reasonCode = "not_configured"; return false; }
+            // Sahne açılışında geceyi açan çağrı ıskalansa bile panel eli
+            // başlatabilmeli; BeginStreetNight idempotenttir, gece ortasında resetlemez.
+            if (!IsNightBegun) BeginStreetNight();
             string why;
             if (!Flow.CanPlayGame(_state, kind, bet, out why))
             {
@@ -97,7 +103,7 @@ namespace HouseEdge.Managers
         {
             if (!IsConfigured) return null;
             StreetNightReport report = Flow.CompleteStreetNight(_state);
-            if (NightCompleted != null) NightCompleted(report);
+            if (report != null && NightCompleted != null) NightCompleted(report);
             return report;
         }
     }

@@ -33,6 +33,9 @@ namespace HouseEdge.Simulation
         public int LastCaughtPenalty { get; private set; }
         public bool LastCheatIncreasedSkill { get; private set; }
 
+        /// <summary>Bu sokak gecesi başladı mı (henüz kapatılmadı mı)?</summary>
+        public bool IsBegun { get { return _begun; } }
+
         public StreetNightFlow(IStreetNightCalculator calculator)
         {
             _calculator = calculator != null ? calculator : new StreetNightCalculator();
@@ -41,6 +44,9 @@ namespace HouseEdge.Simulation
         public StreetNightReport BeginStreetNight(GameState state, BalanceConfigData balance)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
+            // Idempotent: aynı gece ikinci çağrı sayaçları ve gece başı kasayı
+            // sıfırlamaz (sahne açılışı + panelin el başlatması üst üste binebilir).
+            if (_begun) return BuildReport(state, false);
             _balance = balance != null ? balance : new BalanceConfigData();
             state.CurrentMode = NightMode.Street;
             state.Street.CashEarnedTonight = 0;
@@ -153,6 +159,9 @@ namespace HouseEdge.Simulation
         public StreetNightReport CompleteStreetNight(GameState state)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
+            // Başlamamış (ya da zaten kapatılmış) gecede rapor üretilmez: ikinci
+            // "End night" çağrısı sahte raporla geceyi/autosave'i tekrar ilerletmez.
+            if (!_begun) return null;
             bool unlockedNow = false;
             int threshold = _balance != null ? _balance.CityMapUnlockCash : 500;
             if (!state.Street.IsCityMapUnlocked && state.Resources.Cash >= threshold)

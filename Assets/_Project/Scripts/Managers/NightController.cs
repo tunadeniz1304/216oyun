@@ -58,6 +58,11 @@ namespace HouseEdge.Managers
             _flow.PostNightProcessor = ApplyPostNight;
             _flow.StreetPostNightProcessor = ApplyStreetPostNight;
             ConfigureFlow();
+            // Sokak sahnesinde gece kendiliginden baslar (ARCH §4.3): Plan fazi
+            // sokakta interaktif degildir, oyuncu dogrudan eli oynar. Bootstrap
+            // -50 sirayla bizden once kosar; acilisi kendi Awake'imizden yapariz.
+            GameState state = SessionState();
+            if (state != null && state.CurrentMode == NightMode.Street) OpenStreetNight();
         }
 
         private void OnDestroy()
@@ -156,7 +161,10 @@ namespace HouseEdge.Managers
             EnsureStreetConfigured();
             if (streetController == null) return false;
             if (streetController.BeginStreetNight() == null) return false;
-            if (!_flow.BeginStreetOpen())
+            // Idempotent: gece zaten acikken tekrar cagrilmak (bootstrap/panel
+            // guvenlik aglari) geceyi resetlemez, hata toast'i da basmaz.
+            bool alreadyOpen = _flow.State != null && _flow.State.CurrentPhase == NightPhase.Open;
+            if (!alreadyOpen && !_flow.BeginStreetOpen())
             {
                 WarnToast("Cannot open the street night.");
                 return false;
@@ -398,7 +406,11 @@ namespace HouseEdge.Managers
             if (milestoneManager == null) milestoneManager = FindAnyObjectByType<MilestoneManager>();
             if (debtManager == null) debtManager = FindAnyObjectByType<DebtManager>();
             if (rivalManager == null) rivalManager = FindAnyObjectByType<RivalManager>();
-            if (streetController == null) streetController = FindAnyObjectByType<StreetNightController>();
+            if (streetController == null)
+            {
+                var found = FindObjectsByType<StreetNightController>(FindObjectsInactive.Include);
+                streetController = found != null && found.Length > 0 ? found[0] : null;
+            }
         }
 
         private GameSession Session()

@@ -86,6 +86,15 @@ namespace HouseEdge.UI
             RefreshTableIdle();
         }
 
+        private void Start()
+        {
+            // Sokak gecesi sahne girisinde baslar; acilis hicbir yonden
+            // (bootstrap/controller Awake) gelmemisse burada telafi edilir.
+            // OpenNight idempotenttir, acik geceyi resetlemez.
+            if (_nightController != null) _nightController.OpenNight();
+            RefreshCash();
+        }
+
         private void OnEnable()
         {
             Subscribe();
