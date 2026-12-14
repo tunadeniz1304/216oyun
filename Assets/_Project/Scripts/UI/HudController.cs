@@ -1,0 +1,238 @@
+using System.Collections.Generic;
+using System.Text;
+using HouseEdge.Core;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Managers;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HouseEdge.UI
+{
+    /// <summary>
+    /// HUD (D-02): 5 ana kaynak + komiser ilişkisi + kredi notu/limiti +
+    /// gece/basamak + hız düğmeleri + aktif 2–3 kilometre taşı hedefi.
+    /// GameSession.StateChanged sonrası GameState'i çekip okur (ARCH §7);
+    /// hiçbir değeri kendisi hesaplamaz.
+    /// </summary>
+    public class HudController : MonoBehaviour
+    {
+        private TextMeshProUGUI _cashText;
+        private TextMeshProUGUI _reputationText;
+        private TextMeshProUGUI _heatText;
+        private TextMeshProUGUI _trustText;
+        private TextMeshProUGUI _satisfactionText;
+        private TextMeshProUGUI _commissionerText;
+        private TextMeshProUGUI _creditText;
+        private TextMeshProUGUI _nightText;
+        private TextMeshProUGUI _tierText;
+        private TextMeshProUGUI _speedStateText;
+        private TextMeshProUGUI _timeLeftText;
+        private TextMeshProUGUI _goal1Text;
+        private TextMeshProUGUI _goal2Text;
+        private TextMeshProUGUI _goal3Text;
+
+        private GameSession _session;
+        private NightController _nightController;
+        private MilestoneManager _milestoneManager;
+
+        public void Bind(GameSession session, NightController nightController, MilestoneManager milestoneManager)
+        {
+            Unsubscribe();
+            _session = session;
+            _nightController = nightController;
+            _milestoneManager = milestoneManager;
+            Subscribe();
+            Refresh();
+        }
+
+        private void Awake()
+        {
+            ResolveTexts();
+            UiLookup.FindButton(transform, "SpeedControls/PauseButton", delegate { AudioManager.Click(); if (_nightController != null) _nightController.TogglePause(); });
+            UiLookup.FindButton(transform, "SpeedControls/Speed1Button", delegate { AudioManager.Click(); if (_nightController != null) _nightController.SetSpeedKey(1); });
+            UiLookup.FindButton(transform, "SpeedControls/Speed2Button", delegate { AudioManager.Click(); if (_nightController != null) _nightController.SetSpeedKey(2); });
+            UiLookup.FindButton(transform, "SpeedControls/Speed3Button", delegate { AudioManager.Click(); if (_nightController != null) _nightController.SetSpeedKey(3); });
+            UiLookup.FindButton(transform, "TopBar/MiniGameButton", delegate
+            {
+                AudioManager.Click();
+                var host = FindAnyObjectByType<MiniGamePlayerHost>();
+                if (host != null) host.Open();
+                else if (_session != null) _session.ShowToast("No tables here.");
+            });
+        }
+
+        private void OnEnable()
+        {
+            if (_session == null) _session = GameSession.Instance;
+            Subscribe();
+        }
+
+        private void OnDisable()
+        {
+            Unsubscribe();
+        }
+
+        private void Update()
+        {
+            if (_nightController != null && _nightController.Flow != null
+                && _nightController.Flow.State != null
+                && _nightController.Flow.State.CurrentPhase == NightPhase.Open)
+            {
+                UiLookup.SetText(_timeLeftText, HudTextFormatter.FormatTimeRemaining(
+                    _nightController.Flow.RemainingOpenSeconds));
+            }
+        }
+
+        private void Subscribe()
+        {
+            if (_session == null) return;
+            _session.StateChanged += Refresh;
+            _session.PhaseChanged += OnPhaseChanged;
+            _session.MilestoneCompleted += OnMilestoneCompleted;
+            if (_nightController != null) _nightController.SpeedChanged += OnSpeedChanged;
+        }
+
+        private void Unsubscribe()
+        {
+            if (_session == null) return;
+            _session.StateChanged -= Refresh;
+            _session.PhaseChanged -= OnPhaseChanged;
+            _session.MilestoneCompleted -= OnMilestoneCompleted;
+            if (_nightController != null) _nightController.SpeedChanged -= OnSpeedChanged;
+        }
+
+        private void OnPhaseChanged(NightPhase previous, NightPhase next)
+        {
+            Refresh();
+        }
+
+        private void OnMilestoneCompleted(MilestoneCompletionInfo info)
+        {
+            Refresh();
+        }
+
+        private void OnSpeedChanged(NightSpeed speed, bool paused)
+        {
+            RefreshSpeedText();
+        }
+
+        public void Refresh()
+        {
+            GameState state = _session != null ? _session.State : null;
+            if (state == null) return;
+
+            UiLookup.SetText(_cashText, HudTextFormatter.FormatCash(state.Resources.Cash));
+            UiLookup.SetText(_reputationText, "Reputation " + HudTextFormatter.FormatPercent(state.Resources.Reputation));
+            UiLookup.SetText(_heatText, "Heat " + HudTextFormatter.FormatPercent(state.Resources.Heat));
+            UiLookup.SetText(_trustText, "Trust " + HudTextFormatter.FormatPercent(state.Resources.CustomerTrust));
+            UiLookup.SetText(_satisfactionText, "Last night " + Mathf.RoundToInt(state.Resources.LastNightSatisfaction) + "/100");
+            UiLookup.SetText(_commissionerText, "Commissioner " + HudTextFormatter.FormatPercent(state.Secondary.CommissionerRelation));
+            UiLookup.SetText(_creditText, "Credit " + state.Secondary.CreditScore + " (limit "
+                + HudTextFormatter.FormatCash(state.Secondary.CreditLimit) + ")");
+            UiLookup.SetText(_nightText, HudTextFormatter.FormatNight(state.NightNumber, state.TotalNights)
+                + " · " + state.CurrentPhase);
+            UiLookup.SetText(_tierText, TierLabel(state));
+            RefreshSpeedText();
+            RefreshGoals(state);
+        }
+
+        private string TierLabel(GameState state)
+        {
+            VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+            if (venue == null) return "Street";
+            return "Tier " + (int)venue.Tier + " · " + venue.DisplayName;
+        }
+
+        private void RefreshSpeedText()
+        {
+            if (_nightController == null || _nightController.Flow == null)
+            {
+                UiLookup.SetText(_speedStateText, "");
+                return;
+            }
+            var flow = _nightController.Flow;
+            if (flow.State == null || flow.State.CurrentPhase != NightPhase.Open)
+            {
+                UiLookup.SetText(_speedStateText, "");
+                UiLookup.SetText(_timeLeftText, "");
+                return;
+            }
+            if (flow.IsPaused) UiLookup.SetText(_speedStateText, "Paused");
+            else if (flow.IsEffectivelyPaused) UiLookup.SetText(_speedStateText, "Held");
+            else UiLookup.SetText(_speedStateText, ((int)flow.Speed) + "x");
+        }
+
+        private void RefreshGoals(GameState state)
+        {
+            var lines = new List<string>();
+            if (_milestoneManager != null && _session != null && _session.Catalog != null)
+            {
+                IReadOnlyList<MilestoneDefinitionData> goals =
+                    _milestoneManager.GetActiveGoals(state, _session.Catalog);
+                if (goals != null)
+                {
+                    for (int i = 0; i < goals.Count && lines.Count < 3; i++)
+                    {
+                        MilestoneDefinitionData goal = goals[i];
+                        if (goal == null || IsCompleted(state, goal.Id)) continue;
+                        lines.Add(FormatGoal(state, goal));
+                    }
+                }
+            }
+            UiLookup.SetText(_goal1Text, lines.Count > 0 ? lines[0] : "");
+            UiLookup.SetText(_goal2Text, lines.Count > 1 ? lines[1] : "");
+            UiLookup.SetText(_goal3Text, lines.Count > 2 ? lines[2] : "");
+        }
+
+        private static bool IsCompleted(GameState state, string milestoneId)
+        {
+            for (int i = 0; i < state.Milestones.Count; i++)
+            {
+                if (state.Milestones[i].MilestoneId == milestoneId) return state.Milestones[i].IsCompleted;
+            }
+            return false;
+        }
+
+        private static string FormatGoal(GameState state, MilestoneDefinitionData goal)
+        {
+            float current = 0f;
+            for (int i = 0; i < state.Milestones.Count; i++)
+            {
+                if (state.Milestones[i].MilestoneId == goal.Id) current = state.Milestones[i].CurrentValue;
+            }
+            var builder = new StringBuilder();
+            builder.Append("Goal: ").Append(goal.DisplayNameEn);
+            builder.Append(" (").Append(FormatGoalValue(current)).Append(" / ")
+                .Append(FormatGoalValue(goal.Threshold)).Append(")");
+            return builder.ToString();
+        }
+
+        private static string FormatGoalValue(float value)
+        {
+            if (value >= 1000f) return "$" + ((long)value).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            return ((long)Mathf.Round(value)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private void ResolveTexts()
+        {
+            _cashText = UiLookup.FindText(transform, "TopBar/CashText");
+            _reputationText = UiLookup.FindText(transform, "TopBar/ReputationText");
+            _heatText = UiLookup.FindText(transform, "TopBar/HeatText");
+            _trustText = UiLookup.FindText(transform, "TopBar/TrustText");
+            _satisfactionText = UiLookup.FindText(transform, "TopBar/SatisfactionText");
+            _commissionerText = UiLookup.FindText(transform, "TopBar/CommissionerText");
+            _creditText = UiLookup.FindText(transform, "TopBar/CreditText");
+            _nightText = UiLookup.FindText(transform, "TopBar/NightText");
+            _tierText = UiLookup.FindText(transform, "TopBar/TierText");
+            _speedStateText = UiLookup.FindText(transform, "SpeedControls/SpeedStateText");
+            _timeLeftText = UiLookup.FindText(transform, "SpeedControls/TimeLeftText");
+            _goal1Text = UiLookup.FindText(transform, "GoalsPanel/Goal1Text");
+            _goal2Text = UiLookup.FindText(transform, "GoalsPanel/Goal2Text");
+            _goal3Text = UiLookup.FindText(transform, "GoalsPanel/Goal3Text");
+
+            TextMeshProUGUI[] all = GetComponentsInChildren<TextMeshProUGUI>(true);
+            for (int i = 0; i < all.Length; i++) UiFontRegistry.ApplyBody(all[i]);
+        }
+    }
+}

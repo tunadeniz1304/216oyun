@@ -1,0 +1,424 @@
+using System;
+using HouseEdge.Core;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Managers;
+using HouseEdge.Simulation;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HouseEdge.UI
+{
+    /// <summary>
+    /// Plan fazı paneli: eşya kataloğu/yerleştirme (WP4 BuildManager üzerinden),
+    /// 3 adaydan personel işe alma (WP5 StaffManager), tadilat + çöp temizliği,
+    /// borç/kredi (WP7 DebtManager) ve rüşvet kararı. Hiçbir hesabı kendisi
+    /// yapmaz; tüm kurallar sahiplerindeki yöneticilerdedir.
+    /// </summary>
+    public class PlanPanelController : MonoBehaviour
+    {
+        private GameSession _session;
+        private NightController _nightController;
+        private BuildManager _buildManager;
+        private StaffManager _staffManager;
+        private DebtManager _debtManager;
+
+        private TextMeshProUGUI _summaryText;
+        private TextMeshProUGUI _buildSummaryText;
+        private TextMeshProUGUI _staffSummaryText;
+        private TextMeshProUGUI _creditText;
+        private TextMeshProUGUI _bribeText;
+        private TMP_InputField _loanAmountInput;
+        private Transform _itemButtonsRoot;
+        private Transform _roomButtonsRoot;
+        private Transform _renovationButtonsRoot;
+        private Transform _candidateButtonsRoot;
+        private Button _openNightButton;
+
+        public void Bind(GameSession session, NightController nightController, BuildManager buildManager,
+            StaffManager staffManager, DebtManager debtManager)
+        {
+            Unsubscribe();
+            _session = session;
+            _nightController = nightController;
+            _buildManager = buildManager;
+            _staffManager = staffManager;
+            _debtManager = debtManager;
+            Subscribe();
+            Refresh();
+        }
+
+        private void Awake()
+        {
+            Resolve();
+            UiLookup.FindButton(transform, "OpenNightButton", delegate
+            {
+                AudioManager.Click();
+                if (_nightController != null) _nightController.OpenNight();
+            });
+            UiLookup.FindButton(transform, "CleanTrashButton", OnCleanTrashClicked);
+            UiLookup.FindButton(transform, "RefreshCandidatesButton", OnRefreshCandidatesClicked);
+            UiLookup.FindButton(transform, "BankLoanButton", delegate { AudioManager.Click(); TakeLoan(DebtSource.Bank); });
+            UiLookup.FindButton(transform, "LoanSharkButton", delegate { AudioManager.Click(); TakeLoan(DebtSource.LoanShark); });
+            UiLookup.FindButton(transform, "BribeButton", delegate { AudioManager.Click(); PayBribe(); });
+            _openNightButton = UiLookup.FindComponent<Button>(transform, "OpenNightButton");
+            if (_session == null) _session = GameSession.Instance;
+            Subscribe();
+        }
+
+        private void OnEnable()
+        {
+            if (_session == null) _session = GameSession.Instance;
+            Subscribe();
+        }
+
+        private void OnDisable()
+        {
+            Unsubscribe();
+        }
+
+        private void Subscribe()
+        {
+            if (_session != null)
+            {
+                _session.StateChanged -= Refresh;
+                _session.StateChanged += Refresh;
+            }
+            if (_buildManager != null)
+            {
+                _buildManager.BuildChanged -= Refresh;
+                _buildManager.BuildChanged += Refresh;
+            }
+            if (_staffManager != null)
+            {
+                _staffManager.StaffChanged -= Refresh;
+                _staffManager.StaffChanged += Refresh;
+            }
+        }
+
+        private void Unsubscribe()
+        {
+            if (_session != null) _session.StateChanged -= Refresh;
+            if (_buildManager != null) _buildManager.BuildChanged -= Refresh;
+            if (_staffManager != null) _staffManager.StaffChanged -= Refresh;
+        }
+
+        public void Refresh()
+        {
+            GameState state = _session != null ? _session.State : null;
+            if (state == null) return;
+            IContentCatalog catalog = _session.Catalog;
+
+            bool inPlan = state.CurrentPhase == NightPhase.Plan;
+            if (_openNightButton != null) _openNightButton.interactable = inPlan;
+            UiLookup.SetText(_summaryText, inPlan
+                ? "Plan — prepare the venue, then open the night."
+                : "The night is running. (" + state.CurrentPhase + ")");
+
+            UiLookup.SetText(_buildSummaryText, BuildSummary(state));
+            UiLookup.SetText(_staffSummaryText, StaffSummary(state));
+            UiLookup.SetText(_creditText, CreditSummary(state, catalog));
+            UiLookup.SetText(_bribeText, BribeSummary(state, catalog));
+
+            RebuildItemButtons(state, catalog);
+            RebuildRoomButtons(state, catalog);
+            RebuildRenovationButtons(state, catalog);
+            RebuildCandidateButtons(state);
+        }
+
+        private string BuildSummary(GameState state)
+        {
+            VenueInstanceState venue = _session.GetActiveVenue();
+            if (venue == null || venue.Metrics == null) return "No venue yet.";
+            return "Attraction " + venue.Metrics.Attraction
+                + " · Comfort " + venue.Metrics.Comfort
+                + " · Capacity " + venue.Metrics.Capacity
+                + " · Security " + venue.Metrics.Security
+                + " · Concealment " + venue.Metrics.Concealment;
+        }
+
+        private void RebuildItemButtons(GameState state, IContentCatalog catalog)
+        {
+            UiLookup.ClearChildren(_itemButtonsRoot);
+            if (catalog == null || _buildManager == null) return;
+            RoomInstanceState room = FirstRoom(state);
+            var items = catalog.Items;
+            for (int i = 0; i < items.Count; i++)
+            {
+                ItemDefinitionData item = items[i];
+                if (item == null || item.Category != ItemCategory.Game) continue;
+                string itemId = item.Id;
+                string label = item.DisplayNameEn + " — " + HudTextFormatter.FormatCash(item.PriceStandard)
+                    + " (" + item.WidthCells + "x" + item.HeightCells + ")";
+                UiLookup.CreateListButton(_itemButtonsRoot, label, delegate
+                {
+                    AudioManager.Click();
+                    BuyAndPlace(room, item);
+                }, null);
+            }
+        }
+
+        private void BuyAndPlace(RoomInstanceState room, ItemDefinitionData item)
+        {
+            if (room == null || _buildManager == null || item == null) return;
+            GameState state = _session.State;
+            for (int y = 0; y < room.GridHeight; y++)
+            {
+                for (int x = 0; x < room.GridWidth; x++)
+                {
+                    var probe = new ItemPlacementState();
+                    probe.ItemDefinitionId = item.Id;
+                    probe.GameKind = item.GameKind;
+                    probe.GridX = x;
+                    probe.GridY = y;
+                    probe.WidthCells = item.WidthCells;
+                    probe.HeightCells = item.HeightCells;
+                    PlacementValidationResult check = _buildManager.ValidatePlacement(room, probe);
+                    if (check != null && check.IsValid)
+                    {
+                        BuildOperationResult result = _buildManager.TryBuyAndPlace(
+                            room, item.Id, ItemQuality.Standard, x, y, 0);
+                        if (result != null && result.Success)
+                        {
+                            Toast("Placed " + item.DisplayNameEn + ".");
+                        }
+                        else
+                        {
+                            Toast("Could not place " + item.DisplayNameEn + ".");
+                        }
+                        if (_session != null) _session.RaiseStateChanged();
+                        return;
+                    }
+                }
+            }
+            Toast("No free space for " + item.DisplayNameEn + " in the first room.");
+        }
+
+        private void RebuildRoomButtons(GameState state, IContentCatalog catalog)
+        {
+            UiLookup.ClearChildren(_roomButtonsRoot);
+            if (catalog == null || _buildManager == null) return;
+            var rooms = catalog.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomDefinitionData room = rooms[i];
+                if (room == null) continue;
+                string roomId = room.Id;
+                string label = "Open room: " + room.Kind + " — " + HudTextFormatter.FormatCash(room.InstallCost);
+                UiLookup.CreateListButton(_roomButtonsRoot, label, delegate
+                {
+                    AudioManager.Click();
+                    BuildOperationResult result = _buildManager.TryOpenRoom(roomId);
+                    Toast(result != null && result.Success ? "Room opened." : "Could not open the room.");
+                    if (_session != null) _session.RaiseStateChanged();
+                }, null);
+            }
+        }
+
+        private void RebuildRenovationButtons(GameState state, IContentCatalog catalog)
+        {
+            UiLookup.ClearChildren(_renovationButtonsRoot);
+            if (catalog == null || _buildManager == null) return;
+            RoomInstanceState room = FirstRoom(state);
+            var renovations = catalog.Renovations;
+            for (int i = 0; i < renovations.Count; i++)
+            {
+                RenovationDefinitionData renovation = renovations[i];
+                if (renovation == null) continue;
+                string renovationId = renovation.Id;
+                string label = renovation.Kind + " — " + HudTextFormatter.FormatCash(renovation.Cost);
+                UiLookup.CreateListButton(_renovationButtonsRoot, label, delegate
+                {
+                    AudioManager.Click();
+                    if (room == null) { Toast("No room yet."); return; }
+                    BuildOperationResult result = _buildManager.TryCompleteRenovation(room, renovationId);
+                    Toast(result != null && result.Success ? "Renovation complete." : "Renovation not possible now.");
+                    if (_session != null) _session.RaiseStateChanged();
+                }, null);
+            }
+        }
+
+        private void OnCleanTrashClicked()
+        {
+            if (_buildManager == null) return;
+            RoomInstanceState room = FirstRoom(_session.State);
+            if (room == null || room.BlockedCells == null || room.BlockedCells.Count == 0)
+            {
+                Toast("No trash piles to clean.");
+                return;
+            }
+            GridCellState cell = room.BlockedCells[0];
+            BuildOperationResult result = _buildManager.TryCleanTrashPile(room, cell.X, cell.Y);
+            Toast(result != null && result.Success ? "Trash cleared." : "Could not clear the trash.");
+            if (_session != null) _session.RaiseStateChanged();
+        }
+
+        private void RebuildCandidateButtons(GameState state)
+        {
+            UiLookup.ClearChildren(_candidateButtonsRoot);
+            if (_staffManager == null) return;
+            var candidates = state.PendingCandidates;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                StaffCandidateState candidate = candidates[i];
+                if (candidate == null) continue;
+                string candidateId = candidate.CandidateId;
+                string label = candidate.DisplayName + " · " + candidate.RoleKind
+                    + " · Skill " + candidate.Skill + " · Loyalty " + candidate.Loyalty
+                    + " · " + HudTextFormatter.FormatCash(candidate.WagePerNight) + "/night";
+                UiLookup.CreateListButton(_candidateButtonsRoot, label, delegate
+                {
+                    AudioManager.Click();
+                    VenueInstanceState venue = _session.GetActiveVenue();
+                    string venueId = venue != null ? venue.InstanceId : "";
+                    bool hired = _staffManager.HireCandidate(candidateId, venueId, "");
+                    Toast(hired ? "Hired." : "Could not hire this candidate.");
+                    if (_session != null) _session.RaiseStateChanged();
+                }, null);
+            }
+        }
+
+        private void OnRefreshCandidatesClicked()
+        {
+            if (_staffManager == null || _nightController == null || _session == null) return;
+            int count = 3;
+            if (_session.Catalog != null && _session.Catalog.Balance != null)
+            {
+                count = _session.Catalog.Balance.CandidateCountDefault;
+            }
+            _staffManager.RefreshCandidates(_nightController.CreateNightRng(), count);
+            if (_session != null) _session.RaiseStateChanged();
+        }
+
+        private string StaffSummary(GameState state)
+        {
+            int onLeave = 0;
+            var builder = new System.Text.StringBuilder();
+            builder.Append("Staff on the floor: ").Append(state.Staff.Count);
+            for (int i = 0; i < state.Staff.Count; i++)
+            {
+                StaffMemberState member = state.Staff[i];
+                if (member.IsOnLeaveTonight) onLeave++;
+            }
+            builder.Append(" (").Append(onLeave).Append(" on leave tonight)");
+            if (state.Staff.Count > 0)
+            {
+                builder.Append(" — ");
+                for (int i = 0; i < state.Staff.Count; i++)
+                {
+                    StaffMemberState member = state.Staff[i];
+                    if (i > 0) builder.Append(", ");
+                    builder.Append(member.DisplayName).Append(" (").Append(member.RoleKind).Append(")");
+                }
+            }
+            return builder.ToString();
+        }
+
+        private string CreditSummary(GameState state, IContentCatalog catalog)
+        {
+            int active = 0;
+            int owed = 0;
+            for (int i = 0; i < state.Debts.Count; i++)
+            {
+                if (state.Debts[i].Status == DebtStatus.Active)
+                {
+                    active++;
+                    owed += state.Debts[i].RemainingPrincipal;
+                }
+            }
+            int limit = _debtManager != null && catalog != null
+                ? _debtManager.GetCreditLimit(state, catalog)
+                : state.Secondary.CreditLimit;
+            return "Credit score " + state.Secondary.CreditScore
+                + " · limit " + HudTextFormatter.FormatCash(limit)
+                + " · active loans " + active
+                + (active > 0 ? " · owed " + HudTextFormatter.FormatCash(owed) : "");
+        }
+
+        private string BribeSummary(GameState state, IContentCatalog catalog)
+        {
+            int cost = BribeStepCost(catalog);
+            return "Commissioner relation " + Mathf.RoundToInt(state.Secondary.CommissionerRelation) + "/100"
+                + " · bribe step " + HudTextFormatter.FormatCash(cost)
+                + " · paid tonight " + HudTextFormatter.FormatCash(state.TonightPlan.BribePaidTonight);
+        }
+
+        private int BribeStepCost(IContentCatalog catalog)
+        {
+            if (catalog == null || catalog.Balance == null) return 200;
+            return catalog.Balance.BribeCashPerHeatReductionPoint
+                * Math.Max(1, (int)catalog.Balance.BribeHeatReductionPerStep);
+        }
+
+        private void TakeLoan(DebtSource source)
+        {
+            if (_debtManager == null || _session == null || _session.State == null) return;
+            int amount = ParseAmount();
+            string reason;
+            bool ok = source == DebtSource.Bank
+                ? _debtManager.TryTakeBankLoan(_session.State, _session.Catalog, amount, out reason)
+                : _debtManager.TryTakeLoanShark(_session.State, _session.Catalog, amount, out reason);
+            Toast(ok ? "Loan approved: " + HudTextFormatter.FormatCash(amount)
+                : "Loan refused (" + reason + ").");
+            if (_session != null) _session.RaiseStateChanged();
+        }
+
+        private void PayBribe()
+        {
+            GameState state = _session != null ? _session.State : null;
+            if (state == null || _session.ResourceEffects == null) return;
+            int cost = BribeStepCost(_session.Catalog);
+            if (state.Resources.Cash < cost)
+            {
+                Toast("Not enough cash for a bribe step.");
+                return;
+            }
+            _session.ResourceEffects.ApplyDelta(state, ResourceKind.Cash, -cost);
+            _session.ResourceEffects.ApplyDelta(state, ResourceKind.CommissionerRelation, 2f);
+            state.TonightPlan.BribePaidTonight += cost;
+            Toast("Bribe paid. The commissioner remembers tonight.");
+            _session.RaiseStateChanged();
+        }
+
+        private int ParseAmount()
+        {
+            if (_loanAmountInput == null) return 500;
+            int amount;
+            if (!int.TryParse(_loanAmountInput.text, out amount) || amount <= 0) return 500;
+            return amount;
+        }
+
+        private RoomInstanceState FirstRoom(GameState state)
+        {
+            VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+            if (venue == null || venue.Rooms.Count == 0) return null;
+            return venue.Rooms[0];
+        }
+
+        private void Toast(string message)
+        {
+            if (_session != null) _session.ShowToast(message);
+        }
+
+        private void Resolve()
+        {
+            _summaryText = UiLookup.FindText(transform, "SummaryText");
+            _buildSummaryText = UiLookup.FindText(transform, "BuildSummaryText");
+            _staffSummaryText = UiLookup.FindText(transform, "StaffSummaryText");
+            _creditText = UiLookup.FindText(transform, "CreditText");
+            _bribeText = UiLookup.FindText(transform, "BribeText");
+            _loanAmountInput = UiLookup.FindInput(transform, "LoanAmountInput");
+            _itemButtonsRoot = UiLookup.FindChild(transform, "BuildSection/ItemButtonsRoot");
+            _roomButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RoomButtonsRoot");
+            _renovationButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RenovationButtonsRoot");
+            _candidateButtonsRoot = UiLookup.FindChild(transform, "StaffSection/CandidateButtonsRoot");
+            TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
+            UiFontRegistry.ApplyTitle(title);
+            TextMeshProUGUI[] texts = GetComponentsInChildren<TextMeshProUGUI>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i] != title) UiFontRegistry.ApplyBody(texts[i]);
+            }
+        }
+    }
+}
