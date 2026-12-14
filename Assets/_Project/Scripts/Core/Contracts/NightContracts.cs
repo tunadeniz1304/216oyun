@@ -3,6 +3,21 @@ using System.Collections.Generic;
 
 namespace HouseEdge.Core.Contracts
 {
+    /// <summary>
+    /// Çözülen bir karar olayının gece raporuna giden kaydı (Dalga 2a): hangi
+    /// olay, hangi seçim ve sonucun oyuncuya gösterilen metni. Rapor satırını
+    /// HC basar; bu kayıt verinin tek kaynağıdır.
+    /// </summary>
+    [Serializable]
+    public class DecisionResolutionState
+    {
+        public string EventId = "";
+        public string ChoiceId = "";
+        public string TitleEn = "";
+        public string ChoiceLabelEn = "";
+        public string OutcomeTextEn = "";
+    }
+
     [Serializable]
     public class NightPlanState
     {
@@ -26,6 +41,9 @@ namespace HouseEdge.Core.Contracts
         public float EventHeatDeltaTonight = 0f;
         public float EventReputationDeltaTonight = 0f;
         public float EventTrustDeltaTonight = 0f;
+
+        /// <summary>Bu gece çözülen karar olayları (Dalga 2a); gece sonunda rapora kopyalanır.</summary>
+        public List<DecisionResolutionState> DecisionResolutionsTonight = new List<DecisionResolutionState>();
     }
 
     [Serializable]
@@ -118,6 +136,8 @@ namespace HouseEdge.Core.Contracts
         public int CashAfter = 0;
         public List<string> MilestoneIdsCompleted = new List<string>();
         public List<string> MajorEventIds = new List<string>();
+        /// <summary>Bu gecenin çözülen karar olayları (Dalga 2a); rapor satırı HC'nindir.</summary>
+        public List<DecisionResolutionState> DecisionResolutions = new List<DecisionResolutionState>();
 
         /// <summary>Isı eşiği aşıldı; simülatör oyunu bitirmez, baskın kartı ve mühürleme WP6/WP8 tarafındadır.</summary>
         public bool RaidTriggered = false;

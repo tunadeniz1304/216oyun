@@ -87,6 +87,7 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
   - **Dalga 3: 6 özel yüksek bahisli oyun** ve havuzu ~50'ye tamamlayan ek olaylar.
   - 2. basamak koşullu anlık olaylar, koşul sağlanana kadar (örn. ilgili masa/makine veya oda mekânda yokken) tetiklenmez.
 - **Uygulama notu:** Her `EventCard` ScriptableObject'i olay türünü (anlık / karar / özel yüksek bahisli), dalgasını ve tetiklenme koşulunu taşır. `EventManager`, gece boyunca yalnızca o an geçerli koşullara uyan olayları havuza alır.
+- **Durum notu (Dalga 2a, 2026-12-14):** 34 karar olayı oyuna açıldı (`DecisionEventsEnabled=true`, dalga 2). Zamanlama: yalnızca tier ≥ 1 mekânda, gece başına 0–2 kart (1d6: 6'da iki, 3–5'te bir), kartlar gece ortasına yayılmış dilimlerde açılır ve seçim boyunca gece durur; seçim sonrası sonuç metni gösterilip gece sürer. **Onboarding muafiyeti:** oyuncunun ilk 2 mekân gecesinde karar kartı planlanmaz (tamamlanan mekân gecesi sayısı kalıcı sayaçta; özellik öncesi kayıtlarda sayaç 0'dan başlar, yani iki muafiyet gecesi daha tanınır). Seçenekler etki önizlemesi gösterir; gereksinimi tutmayan seçenek pasiftir ve nedeni yazar. Çözülen kararlar gece raporuna veri olarak eklenir; rapor satırları `NightReportPanel`'de "Decisions tonight:" altında basılır (HC bağlaması). Tırmanmayla gelen karar kartları (örn. kavga → masa kavgası) Dalga 1'deki gibi bayraktan bağımsız açılır.
 
 ### D-07 — Para ölçeği: dijital tablo geçerli
 

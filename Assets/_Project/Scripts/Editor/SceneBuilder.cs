@@ -1233,11 +1233,24 @@ namespace HouseEdge.Editor
             StretchTop(card.transform.Find("TitleText"), 16f, 52f);
             MakeText(ctx, card, "SpeakerText", "", 24f, TextAlignmentOptions.Center, false, DimColor);
             StretchTop(card.transform.Find("SpeakerText"), 72f, 32f);
+            // Dalga 2a: portre (EventCard.PortraitSprite runtime'da baglanir;
+            // sprite yoksa FallbackText kategori monogramini gosterir).
+            var portrait = Child(card, "PortraitImage", typeof(RectTransform), typeof(Image));
+            PlaceFixed(portrait, 32f, 116f, 120f, 120f);
+            var portraitImage = portrait.GetComponent<Image>();
+            portraitImage.color = new Color(0.35f, 0.28f, 0.16f, 1f);
+            portraitImage.preserveAspect = true;
+            MakeText(ctx, portrait.transform, "FallbackText", "?", 44f, TextAlignmentOptions.Center, true);
+            var fallback = portrait.transform.Find("FallbackText").GetComponent<RectTransform>();
+            fallback.anchorMin = Vector2.zero;
+            fallback.anchorMax = Vector2.one;
+            fallback.offsetMin = Vector2.zero;
+            fallback.offsetMax = Vector2.zero;
             MakeText(ctx, card, "BodyText", "", 24f, TextAlignmentOptions.TopLeft, false);
             var body = card.transform.Find("BodyText").GetComponent<RectTransform>();
             body.anchorMin = new Vector2(0f, 1f);
             body.anchorMax = new Vector2(1f, 1f);
-            body.offsetMin = new Vector2(32f, -330f);
+            body.offsetMin = new Vector2(168f, -330f);
             body.offsetMax = new Vector2(-32f, -116f);
             AddVerticalList(card, "ChoicesRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(32f, -600f), new Vector2(-32f, -340f));
@@ -2241,7 +2254,9 @@ namespace HouseEdge.Editor
                 systems.AddComponent<BuildManager>();
                 systems.AddComponent<StaffManager>();
                 var events = systems.AddComponent<EventManager>();
-                events.DecisionEventsEnabled = false;
+                // Dalga 2a: karar olaylari aktif (tier/onboarding EventManager'da).
+                events.DecisionEventsEnabled = true;
+                events.CurrentWave = 2;
                 AssignEventCards(events);
                 systems.AddComponent<DebtManager>();
                 systems.AddComponent<MilestoneManager>();

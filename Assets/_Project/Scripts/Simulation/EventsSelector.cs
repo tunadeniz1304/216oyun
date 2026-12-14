@@ -7,8 +7,10 @@ namespace HouseEdge.Simulation
     // IEventSelector uygulanisi (saf). Secim katmani: kosul + dalga + cooldown
     // + agirlikli RNG. Zamanlama/gosterim EventManager'dadir (§6.1, §1.2).
     //
-    // Feature flag: DecisionEventsEnabled varsayilan false (Dalga 1). Kapaliyken
-    // Select/RollDecisionEvents RNG tuketmeden bos doner. Tırmanmayla gelen
+    // Feature flag: DecisionEventsEnabled varsayilan false (saf katman sozlesmesi).
+    // Kapaliyken Select/RollDecisionEvents RNG tuketmeden bos doner. Dalga 2a'da
+    // EventManager bayragi acar ve dalgayi 2 yapar; tier/onboarding zamanlamasi
+    // DecisionNightScheduler + EventManager'dadir. Tırmanmayla gelen
     // karar kartlari bu flag'e takilmaz (EventsLifecycle dogrudan dogurur).
     // CurrentWave: oyun dalgasi Gate'i (varsayilan 1). Karar olaylarinin
     // dalgasi 2 oldugu icin flag acilsa bile dalga ilerlemeden havuza girmezler.

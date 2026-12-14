@@ -21,9 +21,9 @@ namespace HouseEdge.Managers
         public List<EventCard> EventCards = new List<EventCard>();
         public MonoBehaviour CatalogBehaviour;
 
-        [Tooltip("Dalga 2: gece basina 0-2 rastgele karar olayi. Kapaliyken tirmanma kartlari yine dogar.")]
-        public bool DecisionEventsEnabled = false;
-        public int CurrentWave = 1;
+        [Tooltip("Dalga 2a: gece basina 0-2 rastgele karar olayi (tier >= 1 mekanda, ilk 2 mekan gecesi muaf). Kapaliyken tirmanma kartlari yine dogar.")]
+        public bool DecisionEventsEnabled = true;
+        public int CurrentWave = 2;
         public float InstantRollChance = EventsSelector.DefaultInstantRollChance;
         [Tooltip("Gercek zamanli zar araligi (saniye); gece dilimi suresine gore ayarlanir.")]
         public float RollIntervalSeconds = 15f;
@@ -44,6 +44,7 @@ namespace HouseEdge.Managers
         private readonly Dictionary<string, ExtendedEventDefinitionData> _byId = new Dictionary<string, ExtendedEventDefinitionData>();
         private readonly List<string> _shownDecisionTonight = new List<string>();
         private readonly Queue<string> _pendingDecisionQueue = new Queue<string>();
+        private readonly DecisionNightScheduler _decisionScheduler = new DecisionNightScheduler();
         private float _rollTimer = 0f;
         private float _openElapsed = 0f;
         private bool _warnedMissingDependencies = false;
@@ -56,6 +57,22 @@ namespace HouseEdge.Managers
         public GameState State
         {
             get { return _state; }
+        }
+
+        /// <summary>Bu gece için planlanmış, henüz açılmamış karar kartları.</summary>
+        public IReadOnlyList<ScheduledDecisionCard> PlannedDecisionsTonight
+        {
+            get { return _decisionScheduler.Planned; }
+        }
+
+        public int QueuedDecisionCount
+        {
+            get { return _pendingDecisionQueue.Count; }
+        }
+
+        public bool HasPendingDecision
+        {
+            get { return _state != null && !string.IsNullOrEmpty(_state.PendingDecisionEventId); }
         }
 
         public void Configure(GameState state, IContentCatalog catalog, IGameRandom rng)
@@ -101,7 +118,15 @@ namespace HouseEdge.Managers
         private void SyncSelectorSettings()
         {
             _selector.DecisionEventsEnabled = DecisionEventsEnabled;
-            _selector.CurrentWave = CurrentWave;
+            // Dalga 2a: karar olayları dalga 2 içeriktir; kayıt dalgası daha
+            // küçükken bile Wave 2 havuzu açılır (GameState.CurrentWave ileride
+            // 3+ olursa o esas alınır).
+            int wave = CurrentWave;
+            if (_state != null)
+            {
+                wave = Math.Max(wave, _state.CurrentWave);
+            }
+            _selector.CurrentWave = wave;
             _selector.InstantRollChance = InstantRollChance;
         }
 
@@ -115,8 +140,23 @@ namespace HouseEdge.Managers
         {
             _shownDecisionTonight.Clear();
             _pendingDecisionQueue.Clear();
+            _decisionScheduler.Clear();
             _rollTimer = 0f;
             _openElapsed = 0f;
+            if (_state != null && _state.TonightPlan != null)
+            {
+                if (_state.TonightPlan.DecisionResolutionsTonight == null)
+                {
+                    _state.TonightPlan.DecisionResolutionsTonight = new List<DecisionResolutionState>();
+                }
+                else
+                {
+                    _state.TonightPlan.DecisionResolutionsTonight.Clear();
+                }
+            }
+            // Dalga 2a: bu gecenin 0-2 karar kartını planla; TickOpen açılış
+            // aralıkları doldukça geceyi durdurup kartı gösterir.
+            RequestDecisionsForTonight();
             CollectNightEscalations();
         }
 
@@ -145,6 +185,7 @@ namespace HouseEdge.Managers
                 RaiseResolution(result);
                 RaiseResolved(instance);
             }
+            _decisionScheduler.Clear();
             CollectNightEscalations();
         }
 
@@ -194,6 +235,26 @@ namespace HouseEdge.Managers
             {
                 _rollTimer %= interval;
                 RollInstantNow(null);
+            }
+            TickDecisionSchedule(interval);
+        }
+
+        // Planlanan karar kartlarının açılış aralığı dolduysa kartı doğurur;
+        // DecisionRequested ile kart açılır ve NightFlow geceyi durdurur.
+        // Kart doluysa kuyruğa girer (HandleSpawnedInstance) ve seçim sonrası
+        // ShowNextQueuedDecision ile gösterilir.
+        private void TickDecisionSchedule(float intervalSeconds)
+        {
+            if (_state == null || _decisionScheduler.RemainingCount == 0)
+            {
+                return;
+            }
+            int completedIntervals = Mathf.FloorToInt(_openElapsed / Mathf.Max(0.01f, intervalSeconds));
+            ExtendedEventDefinitionData due;
+            while (_decisionScheduler.TryTakeDue(completedIntervals, out due))
+            {
+                EventInstanceState spawned = EventsLifecycle.SpawnDecision(due, _state);
+                HandleSpawnedInstance(spawned);
             }
         }
 
@@ -389,6 +450,13 @@ namespace HouseEdge.Managers
             HandleSpawnedInstance(spawned);
         }
 
+        /// <summary>
+        /// Bu gecenin 0-2 karar kartını seçip açılış aralıklarına planlar
+        /// (Dalga 2a). Kartlar hemen doğmaz; TickOpen aralıkları doldukça
+        /// SpawnDecision + DecisionRequested ile açılır. Tier &lt; 1'de ve
+        /// ilk 2 mekân gecesinde (onboarding) hiç planlanmaz, RNG tüketilmez.
+        /// Dönüş değeri planlanan kartlardır (BeginNight bunu çağırır).
+        /// </summary>
         public IReadOnlyList<ExtendedEventDefinitionData> RequestDecisionsForTonight()
         {
             List<ExtendedEventDefinitionData> result = new List<ExtendedEventDefinitionData>();
@@ -396,15 +464,20 @@ namespace HouseEdge.Managers
             {
                 return result;
             }
+            if (!DecisionEventsEnabled || !DecisionNightScheduler.CanScheduleTonight(_state))
+            {
+                return result;
+            }
             SyncSelectorSettings();
             IReadOnlyList<ExtendedEventDefinitionData> picks = _selector.RollDecisionEvents(
                 _state, _definitions, _catalog, _rng, _shownDecisionTonight);
+            _decisionScheduler.PlanTonight(picks);
             for (int i = 0; i < picks.Count; i++)
             {
-                ExtendedEventDefinitionData definition = picks[i];
-                result.Add(definition);
-                EventInstanceState spawned = EventsLifecycle.SpawnDecision(definition, _state);
-                HandleSpawnedInstance(spawned);
+                if (picks[i] != null)
+                {
+                    result.Add(picks[i]);
+                }
             }
             return result;
         }
@@ -432,14 +505,19 @@ namespace HouseEdge.Managers
                 return result;
             }
 
+            // Seçilen sonuç gece raporuna veri olarak işlenir (satırı HC basar).
+            DecisionNightScheduler.RecordResolution(
+                _state, definition, EventsLifecycle.FindChoice(definition, choiceId));
             _state.PendingDecisionEventId = "";
             _state.PendingDecisionEventInstanceId = "";
             RaiseResolution(result);
-            ShowNextQueuedDecision();
+            // Kuyruktaki sıradaki kart burada ATILMAZ: kart önce outcomeTextEn'i
+            // gösterir, Continue ile kapanınca ShowNextQueuedDecision çağırır.
             return result;
         }
 
-        private void ShowNextQueuedDecision()
+        /// <summary>Kart outcome ekranından devam edince kuyruktaki sıradaki kararı gösterir.</summary>
+        public void ShowNextQueuedDecision()
         {
             if (_state == null || !string.IsNullOrEmpty(_state.PendingDecisionEventId))
             {

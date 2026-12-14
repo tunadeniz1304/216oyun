@@ -182,8 +182,10 @@ namespace HouseEdge.Tests.WP8
         [Test]
         public void DecisionEvent_FlagOffNeverOpens_AndFlagOnPausesFlows()
         {
+            // Dalga 2a: varsayılan açık; kapı testi bayrağı açıkça kapatır.
             GameState offState = VenueState(1, 0);
-            NightFlow offFlow = MakeFlow(offState);
+            NightFlow offFlow = MakeFlow(offState,
+                new NightFlowSettings { SliceSeconds = 15f, DecisionEventsEnabled = false });
             Assert.IsTrue(offFlow.TryOpenNight(out _));
             Assert.IsFalse(offFlow.TryEnterDecisionEvent());
             Assert.AreEqual(NightPhase.Open, offState.CurrentPhase);
