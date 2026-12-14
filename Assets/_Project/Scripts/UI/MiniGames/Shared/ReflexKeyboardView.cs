@@ -45,7 +45,7 @@ namespace HouseEdge.UI
 
         private void Update()
         {
-            if (!IsRunning || _session == null || _input == null) return;
+            if (!IsRunning || _session == null || _input == null || _config == null) return;
             ElapsedSeconds += Time.deltaTime;
             float period = _barPeriodSeconds > 0f ? _barPeriodSeconds : 2f;
             BarPosition01 = (ElapsedSeconds % period) / period;
@@ -63,6 +63,9 @@ namespace HouseEdge.UI
             }
 
             if (!_input.ConsumeConfirmPressed()) return;
+            // Refleks penceresinde işaretten önce basmak tepki değildir; erken basış yoksayılır
+            // (aksi halde ReactionSeconds 0'a kırpılıp kusursuz sayılırdı).
+            if (_config.Kind == ReflexKind.ReflexWindow && ElapsedSeconds < _config.TargetSeconds) return;
             var submission = new ReflexSubmission();
             switch (_config.Kind)
             {
