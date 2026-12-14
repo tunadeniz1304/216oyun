@@ -57,12 +57,14 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(7, store.LastLoadedSavedNight);
             AssertLoadedRichState(loaded);
 
-            // Yeniden serileştirme aynı JSON'ı üretmelidir (derin eşitlik).
+            // Yeniden serileştirme derin esitlik uretmelidir. W3: zarf artik
+            // SavedAtUtc tasir (her kayitta guncellenir) bu yuzden bayt bayt
+            // esitlik yerine ikinci tur yuklemede alan alan dogrulama yapilir.
             SaveFileStore secondStore = new SaveFileStore(Path.Combine(_directory, "second.json"), _serializer);
             Assert.IsTrue(secondStore.TrySave(loaded), secondStore.LastError);
-            Assert.AreEqual(
-                File.ReadAllText(_path),
-                File.ReadAllText(Path.Combine(_directory, "second.json")));
+            GameState reloaded;
+            Assert.IsTrue(secondStore.TryLoad(out reloaded), secondStore.LastError);
+            AssertLoadedRichState(reloaded);
         }
 
         [Test]
@@ -191,7 +193,8 @@ namespace HouseEdge.Tests.WP1
 
             GameState loaded;
             Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
-            Assert.AreEqual(1, loaded.SchemaVersion);
+            // W3: v1->v2 yerlesik migrasyonu zinciri tamamlar (0->1 ozel + 1->2 yerlesik).
+            Assert.AreEqual(SaveSchema.CurrentVersion, loaded.SchemaVersion);
             Assert.AreEqual("LegacyName", loaded.Player.Nickname);
         }
 

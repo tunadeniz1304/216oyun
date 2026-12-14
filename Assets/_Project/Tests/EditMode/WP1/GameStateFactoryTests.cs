@@ -13,7 +13,7 @@ namespace HouseEdge.Tests.WP1
         {
             GameState state = GameStateFactory.CreateNewGame(null, new BalanceConfigData());
 
-            Assert.AreEqual(1, state.SchemaVersion);
+            Assert.AreEqual(SaveSchema.CurrentVersion, state.SchemaVersion);
             Assert.AreEqual(1, state.NightNumber);
             Assert.AreEqual(60, state.TotalNights);
             Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);

@@ -21,24 +21,60 @@ namespace HouseEdge.UI
         private GameSession _session;
         private CharacterCreationPanel _creationPanel;
         private PauseSettingsPanel _settingsPanel;
+        private SaveSlotsPanel _slotsPanel;
         private Button _continueButton;
 
         public bool HasSave
         {
-            get { return _session != null && _session.HasAutosave(); }
+            get { return _session != null && _session.HasAnySlot(); }
         }
 
         public void Bind(GameSession session, CharacterCreationPanel creationPanel, PauseSettingsPanel settingsPanel)
         {
+            Bind(session, creationPanel, settingsPanel, null);
+        }
+
+        public void Bind(GameSession session, CharacterCreationPanel creationPanel, PauseSettingsPanel settingsPanel, SaveSlotsPanel slotsPanel)
+        {
             _session = session;
             _creationPanel = creationPanel;
             _settingsPanel = settingsPanel;
+            if (slotsPanel != null)
+            {
+                _slotsPanel = slotsPanel;
+            }
+            if (_slotsPanel == null)
+            {
+                _slotsPanel = FindAnyObjectByType<SaveSlotsPanel>(FindObjectsInactive.Include);
+            }
+            if (_slotsPanel != null)
+            {
+                _slotsPanel.Bind(session);
+                _slotsPanel.SlotPicked -= OnSlotPicked;
+                _slotsPanel.SlotPicked += OnSlotPicked;
+                _slotsPanel.Closed -= OnSlotsClosed;
+                _slotsPanel.Closed += OnSlotsClosed;
+            }
             if (_creationPanel != null)
             {
                 _creationPanel.Hidden -= OnCreationHidden;
                 _creationPanel.Hidden += OnCreationHidden;
             }
             RefreshContinue();
+        }
+
+        private void OnSlotsClosed()
+        {
+            gameObject.SetActive(true);
+            RefreshContinue();
+        }
+
+        private void OnSlotPicked(int slotId)
+        {
+            if (_session == null) return;
+            if (!_session.TryLoadSlot(slotId)) { RefreshContinue(); return; }
+            if (_slotsPanel != null) _slotsPanel.Close();
+            RouteToLoadedGame(_session.State);
         }
 
         private void OnCreationHidden()
@@ -51,6 +87,13 @@ namespace HouseEdge.UI
         private void Awake()
         {
             _session = GameSession.Instance;
+            _slotsPanel = FindAnyObjectByType<SaveSlotsPanel>(FindObjectsInactive.Include);
+            if (_slotsPanel != null)
+            {
+                _slotsPanel.Bind(_session);
+                _slotsPanel.SlotPicked += OnSlotPicked;
+                _slotsPanel.Closed += OnSlotsClosed;
+            }
             UiLookup.FindButton(transform, "NewGameButton", OnNewGameClicked);
             _continueButton = UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
             UiLookup.FindButton(transform, "SettingsButton", delegate
@@ -103,6 +146,23 @@ namespace HouseEdge.UI
         {
             AudioManager.Click();
             if (_session == null) return;
+            // W3: coklu slot paneli varsa Continue kartlari acar; yoksa
+            // eski tek-slot autosave davranisi korunur (eski sahne varliklari).
+            if (_slotsPanel == null)
+            {
+                _slotsPanel = FindAnyObjectByType<SaveSlotsPanel>(FindObjectsInactive.Include);
+            }
+            if (_slotsPanel != null)
+            {
+                _slotsPanel.Bind(_session);
+                _slotsPanel.SlotPicked -= OnSlotPicked;
+                _slotsPanel.SlotPicked += OnSlotPicked;
+                _slotsPanel.Closed -= OnSlotsClosed;
+                _slotsPanel.Closed += OnSlotsClosed;
+                _slotsPanel.Open();
+                gameObject.SetActive(false);
+                return;
+            }
             if (!_session.TryLoadAutosave()) { RefreshContinue(); return; }
             RouteToLoadedGame(_session.State);
         }

@@ -109,6 +109,42 @@ namespace HouseEdge.Core
                 return false;
             }
 
+            return AdoptLoadedState(loaded);
+        }
+
+        /// <summary>W3 coklu slot yuklemesi (0 = autosave, 1..3 manuel).</summary>
+        public bool TryLoadSlot(int slotId)
+        {
+            if (!SaveSlots.IsValid(slotId))
+            {
+                ShowToast("That save slot does not exist.");
+                return false;
+            }
+
+            if (slotId == SaveSlots.Autosave)
+            {
+                return TryLoadAutosave();
+            }
+
+            ISlotSaveManager slotManager = SaveManager as ISlotSaveManager;
+            if (slotManager == null)
+            {
+                ShowToast("Multi-slot saves are not available in this build.");
+                return false;
+            }
+
+            GameState loaded;
+            if (!slotManager.TryLoadSlot(slotId, out loaded) || loaded == null)
+            {
+                ShowToast("Saved game could not be loaded.");
+                return false;
+            }
+
+            return AdoptLoadedState(loaded);
+        }
+
+        private bool AdoptLoadedState(GameState loaded)
+        {
             GameStateValidationResult validation = GameStateValidator.Validate(loaded, Catalog);
             if (!validation.IsValid)
             {
@@ -131,6 +167,88 @@ namespace HouseEdge.Core
         public bool HasAutosave()
         {
             return SaveManager != null && SaveManager.HasAutosave();
+        }
+
+        // --- Coklu slot sarmalayicilari (W3). Slot destegi olmayan
+        // ISaveManager uygulamalarinda guvenli bos donusler yapilir. ---
+
+        public bool HasSlot(int slotId)
+        {
+            ISlotSaveManager slotManager = SaveManager as ISlotSaveManager;
+            if (slotManager != null) return slotManager.HasSlot(slotId);
+            return slotId == SaveSlots.Autosave && HasAutosave();
+        }
+
+        public bool HasAnySlot()
+        {
+            ISlotSaveManager slotManager = SaveManager as ISlotSaveManager;
+            if (slotManager != null) return slotManager.HasAnySlot();
+            return HasAutosave();
+        }
+
+        public bool SaveToSlot(int slotId)
+        {
+            if (State == null || SaveManager == null || !SaveSlots.IsValid(slotId))
+            {
+                return false;
+            }
+
+            if (slotId == SaveSlots.Autosave)
+            {
+                return SaveNightEnd();
+            }
+
+            ISlotSaveManager slotManager = SaveManager as ISlotSaveManager;
+            if (slotManager == null)
+            {
+                ShowToast("Multi-slot saves are not available in this build.");
+                return false;
+            }
+
+            slotManager.SaveToSlot(slotId, State);
+            return true;
+        }
+
+        public void DeleteSlot(int slotId)
+        {
+            if (SaveManager == null || !SaveSlots.IsValid(slotId)) return;
+
+            if (slotId == SaveSlots.Autosave)
+            {
+                SaveManager.DeleteAutosave();
+                return;
+            }
+
+            ISlotSaveManager slotManager = SaveManager as ISlotSaveManager;
+            if (slotManager != null)
+            {
+                slotManager.DeleteSlot(slotId);
+            }
+        }
+
+        /// <summary>Autosave dahil tum slotlarin kart ozetleri (sira: 0,1,2,3).</summary>
+        public System.Collections.Generic.List<SaveSlotSummary> GetSlotSummaries()
+        {
+            var summaries = new System.Collections.Generic.List<SaveSlotSummary>();
+            ISlotSaveManager slotManager = SaveManager as ISlotSaveManager;
+            for (int slotId = SaveSlots.Autosave; slotId <= SaveSlots.LastManual; slotId++)
+            {
+                SaveSlotSummary summary;
+                if (slotManager != null && slotManager.TryGetSlotSummary(slotId, out summary) && summary != null)
+                {
+                    summaries.Add(summary);
+                }
+                else
+                {
+                    SaveSlotSummary empty = SaveSlotSummary.Empty(slotId);
+                    if (slotManager == null && slotId == SaveSlots.Autosave && HasAutosave())
+                    {
+                        empty.FileExists = true;
+                    }
+                    summaries.Add(empty);
+                }
+            }
+            return summaries;
         }
 
         // Gece sonu autosave (D-10). Faz geçişi ve NightNumber
