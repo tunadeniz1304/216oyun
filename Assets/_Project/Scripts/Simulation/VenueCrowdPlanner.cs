@@ -1,0 +1,607 @@
+using System;
+using System.Collections.Generic;
+using HouseEdge.Core.Contracts;
+
+namespace HouseEdge.Simulation
+{
+    /// <summary>
+    /// Dünya sprite'ları ile UI Canvas sıralaması (BUG-R4-01).
+    /// Canvas ScreenSpaceOverlay olsa da duman sürücüsünün yaptığı gibi
+    /// ScreenSpaceCamera'ya çevrildiğinde sıralama sortingOrder'a döner;
+    /// bu yüzden tüm dünya düzenleri UI düzeninin çok altında tutulur ve
+    /// Canvas, SceneBuilder'da UiCanvasOrder ile kurulur.
+    /// </summary>
+    public static class VenueSorting
+    {
+        public const int BackgroundOrder = -2000;
+        public const int FloorOrder = -1500;
+        public const int WorldBaseOrder = -1000;
+        public const int UiCanvasOrder = 1000;
+
+        /// <summary>Eşya düzeni: footprint düzenine dünya tabanı eklenir, UI'ın altında kelepçelenir.</summary>
+        public static int ItemOrder(int footprintSortingOrder)
+        {
+            return ClampBelowUi(WorldBaseOrder + footprintSortingOrder);
+        }
+
+        /// <summary>İnsan düzeni: masanın footprint düzeninden küçük bir ofsetle önde/arkada.</summary>
+        public static int PersonOrder(int footprintSortingOrder, int offset)
+        {
+            return ClampBelowUi(WorldBaseOrder + footprintSortingOrder + offset);
+        }
+
+        /// <summary>Balon düzeni: ait olduğu nesnenin hemen üstünde, yine UI altında.</summary>
+        public static int BalloonOrder(int ownerWorldOrder)
+        {
+            return ClampBelowUi(ownerWorldOrder + 6);
+        }
+
+        public static int ClampBelowUi(int order)
+        {
+            if (order >= UiCanvasOrder) return UiCanvasOrder - 1;
+            return order;
+        }
+    }
+
+    /// <summary>Masa üstü durum balonu durumu (H-12 görselleştirme).</summary>
+    public enum VenueTableStatus
+    {
+        Idle = 0,
+        Active = 1,
+        NoDealer = 2,
+        Broken = 3
+    }
+
+    /// <summary>Personel konum çapa türü.</summary>
+    public enum VenueStaffAnchorKind
+    {
+        DealerTable = 0,
+        Bar = 1,
+        Door = 2
+    }
+
+    /// <summary>Bir oyun noktasının görsel yuvası (saf veri).</summary>
+    public class VenueSeatSlot
+    {
+        public string PlacementId = "";
+        public string ItemDefinitionId = "";
+        public GameKind GameKind = GameKind.None;
+        public int GridX;
+        public int GridY;
+        public int WidthCells = 1;
+        public int HeightCells = 1;
+        public int Capacity;
+        public bool IsGame;
+        public bool IsBar;
+        public bool IsBroken;
+        public bool IsActiveGame;
+        public bool RequiresDealer;
+        public bool HasDealer;
+        public string DealerStaffId = "";
+        public float CenterX;
+        public float CenterY;
+        public int FootprintSortingOrder;
+    }
+
+    /// <summary>Görsel müşterinin koltuk ataması (oda köküne göre dünya konumu).</summary>
+    public class VenueCustomerAssignment
+    {
+        public int CustomerIndex;
+        public int SlotIndex = -1;
+        public string PlacementId = "";
+        public int SeatIndexWithinSlot;
+        public CustomerArchetypeKind Archetype;
+        public string SpriteKey = "";
+        public float SeatOffsetX;
+        public float SeatOffsetY;
+        public float SeatWorldX;
+        public float SeatWorldY;
+        public int SortingOrder;
+    }
+
+    /// <summary>Görsel personelin görev yeri ataması.</summary>
+    public class VenueStaffAssignment
+    {
+        public string StaffId = "";
+        public StaffRoleKind RoleKind = StaffRoleKind.Dealer;
+        public string SpriteKey = "";
+        public int VariantIndex = 1;
+        public VenueStaffAnchorKind AnchorKind = VenueStaffAnchorKind.Door;
+        public string PlacementId = "";
+        public float OffsetX;
+        public float OffsetY;
+        public float WorldX;
+        public float WorldY;
+        public int SortingOrder;
+    }
+
+    /// <summary>Bir masa için durum balonu kararı.</summary>
+    public class VenueTableStatusInfo
+    {
+        public string PlacementId = "";
+        public VenueTableStatus Status = VenueTableStatus.Idle;
+        public string Glyph = "";
+        public float WorldX;
+        public float WorldY;
+        public int SortingOrder;
+    }
+
+    /// <summary>Gecenin görsel kalabalık planı (saf, deterministik).</summary>
+    public class VenueCrowdPlan
+    {
+        public List<VenueSeatSlot> Slots = new List<VenueSeatSlot>();
+        public List<VenueCustomerAssignment> Customers = new List<VenueCustomerAssignment>();
+        public List<VenueStaffAssignment> Staff = new List<VenueStaffAssignment>();
+        public List<VenueTableStatusInfo> TableStatuses = new List<VenueTableStatusInfo>();
+        public int TotalSeatCapacity;
+        public int VisibleCustomerCount;
+        public int QueuedCustomerCount;
+        public float DoorX;
+        public float DoorY;
+    }
+
+    /// <summary>
+    /// Mekân gecesi görselleştirmesinin saf planlayıcısı (UX-C / P5, H-12):
+    /// NightSimulator dilimlerinden gelen kümülatif müşteri sayısı ve
+    /// VenueNightSnapshot, deterministik koltuk/personel/balon atamalarına
+    /// çevrilir. Yol bulma yoktur (MASTER): müşteri kapıdan boş koltuğa kayar.
+    /// Aynı girdiler her zaman aynı planı üretir (string.GetHashCode kullanılmaz).
+    /// </summary>
+    public static class VenueCrowdPlanner
+    {
+        /// <summary>Kapı ofseti (oda köküne göre): sol kenar girişi.</summary>
+        public const float DoorOffsetX = -3.4f;
+        public const float DoorOffsetY = 0.7f;
+
+        private static readonly float[] SeatOffsetX =
+        {
+            0f, -0.72f, 0.72f, -1.12f, 1.12f, 0f, -0.45f, 0.45f
+        };
+
+        private static readonly float[] SeatOffsetY =
+        {
+            -0.62f, -0.38f, -0.38f, -0.05f, -0.05f, -0.98f, -0.88f, -0.88f
+        };
+
+        /// <summary>Deterministik FNV-1a 32-bit hash (süreçler arası aynı sonuç).</summary>
+        public static uint StableHash(string value)
+        {
+            unchecked
+            {
+                uint hash = 2166136261u;
+                string text = value ?? "";
+                for (int i = 0; i < text.Length; i++)
+                {
+                    hash ^= text[i];
+                    hash *= 16777619u;
+                }
+                return hash;
+            }
+        }
+
+        public static VenueCrowdPlan BuildPlan(VenueNightSnapshot snapshot, int desiredCustomers, int nightNumber, bool nightOpen)
+        {
+            var plan = new VenueCrowdPlan();
+            plan.DoorX = DoorOffsetX;
+            plan.DoorY = DoorOffsetY;
+            plan.Slots = BuildSlots(snapshot);
+
+            var activeSlots = new List<int>();
+            for (int i = 0; i < plan.Slots.Count; i++)
+            {
+                VenueSeatSlot slot = plan.Slots[i];
+                if (slot.IsGame && slot.IsActiveGame && slot.Capacity > 0)
+                {
+                    activeSlots.Add(i);
+                    plan.TotalSeatCapacity += slot.Capacity;
+                }
+            }
+
+            int desired = Math.Max(0, desiredCustomers);
+            int visible = Math.Min(desired, plan.TotalSeatCapacity);
+            plan.VisibleCustomerCount = visible;
+            plan.QueuedCustomerCount = Math.Max(0, desired - visible);
+
+            if (activeSlots.Count > 0 && visible > 0)
+            {
+                var seatCounts = new Dictionary<int, int>();
+                int cursor = 0;
+                for (int customerIndex = 0; customerIndex < visible; customerIndex++)
+                {
+                    // Sırayla dağıt: önce her aktif masaya birer müşteri, sonra ikinci koltuklar;
+                    // kapasitesi dolan masa atlanır (toplam tavan tek başına masa tavanını korumaz).
+                    int slotIndex = -1;
+                    for (int tries = 0; tries < activeSlots.Count; tries++)
+                    {
+                        int candidate = activeSlots[(cursor + tries) % activeSlots.Count];
+                        int taken;
+                        if (!seatCounts.TryGetValue(candidate, out taken)) taken = 0;
+                        if (taken < plan.Slots[candidate].Capacity)
+                        {
+                            slotIndex = candidate;
+                            cursor = (cursor + tries + 1) % activeSlots.Count;
+                            break;
+                        }
+                    }
+                    if (slotIndex < 0) break;
+                    int seatIndex;
+                    if (!seatCounts.TryGetValue(slotIndex, out seatIndex)) seatIndex = 0;
+                    seatCounts[slotIndex] = seatIndex + 1;
+
+                    VenueSeatSlot slot = plan.Slots[slotIndex];
+                    var assignment = new VenueCustomerAssignment();
+                    assignment.CustomerIndex = customerIndex;
+                    assignment.SlotIndex = slotIndex;
+                    assignment.PlacementId = slot.PlacementId;
+                    assignment.SeatIndexWithinSlot = seatIndex;
+                    assignment.Archetype = PickArchetype(customerIndex, nightNumber, snapshot);
+                    assignment.SpriteKey = SpriteKeyForArchetype(assignment.Archetype);
+                    float[] offset = SeatOffset(seatIndex, slot);
+                    assignment.SeatOffsetX = offset[0];
+                    assignment.SeatOffsetY = offset[1];
+                    assignment.SeatWorldX = slot.CenterX + offset[0];
+                    assignment.SeatWorldY = slot.CenterY + offset[1];
+                    assignment.SortingOrder = VenueSorting.PersonOrder(slot.FootprintSortingOrder, 3);
+                    plan.Customers.Add(assignment);
+                }
+            }
+
+            plan.Staff = BuildStaffAssignments(snapshot, plan.Slots);
+            plan.TableStatuses = BuildTableStatuses(plan.Slots, nightOpen);
+            return plan;
+        }
+
+        /// <summary>Snapshot'tan deterministik sırada yuva listesi (önce ön köşe, sonra PlacementId).</summary>
+        public static List<VenueSeatSlot> BuildSlots(VenueNightSnapshot snapshot)
+        {
+            var slots = new List<VenueSeatSlot>();
+            if (snapshot == null) return slots;
+            List<VenuePlacementSnapshot> source = snapshot.AllPlacements != null && snapshot.AllPlacements.Count > 0
+                ? snapshot.AllPlacements
+                : snapshot.ActiveGamePlacements;
+            if (source == null) return slots;
+
+            for (int i = 0; i < source.Count; i++)
+            {
+                VenuePlacementSnapshot ps = source[i];
+                if (ps == null || ps.Placement == null) continue;
+                ItemPlacementState placement = ps.Placement;
+                var slot = new VenueSeatSlot();
+                slot.PlacementId = placement.PlacementId ?? "";
+                slot.ItemDefinitionId = placement.ItemDefinitionId ?? "";
+                slot.GameKind = ps.GameKind != GameKind.None ? ps.GameKind
+                    : (placement.GameKind != GameKind.None ? placement.GameKind
+                    : (ps.Item != null ? ps.Item.GameKind : GameKind.None));
+                slot.GridX = placement.GridX;
+                slot.GridY = placement.GridY;
+                slot.WidthCells = Math.Max(1, placement.WidthCells);
+                slot.HeightCells = Math.Max(1, placement.HeightCells);
+                slot.IsBroken = placement.IsBroken;
+                slot.IsActiveGame = ps.IsActiveGame;
+                slot.HasDealer = ps.Dealer != null;
+                slot.DealerStaffId = ps.Dealer != null ? (ps.Dealer.StaffId ?? "") : "";
+                slot.RequiresDealer = RequiresDealer(ps);
+                slot.IsBar = ps.Item != null && IsBarItem(ps.Item);
+                slot.IsGame = ps.Item != null && ps.Item.Category == ItemCategory.Game;
+                slot.Capacity = ps.Item != null ? Math.Max(0, ps.Item.Capacity) : 0;
+                IsoWorldPosition center = IsometricGridMath.FootprintCenterToWorld(
+                    slot.GridX, slot.GridY, slot.WidthCells, slot.HeightCells);
+                slot.CenterX = center.X;
+                slot.CenterY = center.Y;
+                slot.FootprintSortingOrder = IsometricGridMath.GetSortingOrder(
+                    slot.GridX, slot.GridY, slot.WidthCells, slot.HeightCells);
+                slots.Add(slot);
+            }
+
+            slots.Sort(delegate (VenueSeatSlot a, VenueSeatSlot b)
+            {
+                int diagA = a.GridX + a.GridY;
+                int diagB = b.GridX + b.GridY;
+                if (diagA != diagB) return diagA.CompareTo(diagB);
+                if (a.GridX != b.GridX) return a.GridX.CompareTo(b.GridX);
+                return string.CompareOrdinal(a.PlacementId ?? "", b.PlacementId ?? "");
+            });
+            return slots;
+        }
+
+        public static bool RequiresDealer(VenuePlacementSnapshot ps)
+        {
+            if (ps == null) return false;
+            if (ps.Item != null && ps.Item.RequiresDealer) return true;
+            if (ps.Item != null) return false;
+            return VenueSnapshotCalculator.IsDealerGameKind(ps.GameKind);
+        }
+
+        public static bool IsBarItem(ItemDefinitionData item)
+        {
+            return item != null
+                && item.Category == ItemCategory.Service
+                && !string.IsNullOrEmpty(item.Id)
+                && item.Id.IndexOf("bar", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>Koltuk ofseti: ön cephe yayı; büyük footprint'te ölçeklenir.</summary>
+        public static float[] SeatOffset(int seatIndexWithinSlot, VenueSeatSlot slot)
+        {
+            int index = seatIndexWithinSlot;
+            if (index < 0) index = 0;
+            if (index >= SeatOffsetX.Length) index = SeatOffsetX.Length - 1;
+            float scale = 1f;
+            if (slot != null)
+            {
+                int span = Math.Max(slot.WidthCells, slot.HeightCells);
+                scale = 0.85f + 0.2f * span;
+            }
+            return new[] { SeatOffsetX[index] * scale, SeatOffsetY[index] * scale };
+        }
+
+        /// <summary>Müşteri arşetipi: (gece, sıra) hash'inden deterministik seçim.</summary>
+        public static CustomerArchetypeKind PickArchetype(int customerIndex, int nightNumber, VenueNightSnapshot snapshot)
+        {
+            uint roll = StableHash("customer|" + nightNumber + "|" + customerIndex) % 100u;
+            if (roll < 45u) return CustomerArchetypeKind.LocalRegular;
+            if (roll < 70u) return CustomerArchetypeKind.Tourist;
+            if (roll < 92u) return CustomerArchetypeKind.Gambler;
+            if (roll < 97u) return CustomerArchetypeKind.Cheat;
+            if (snapshot != null && snapshot.Tier == VenueTier.Tier3) return CustomerArchetypeKind.Whale;
+            return CustomerArchetypeKind.UndercoverCop;
+        }
+
+        public static string SpriteKeyForArchetype(CustomerArchetypeKind archetype)
+        {
+            switch (archetype)
+            {
+                case CustomerArchetypeKind.Tourist: return "chr_customer_tourist_01";
+                case CustomerArchetypeKind.Gambler: return "chr_customer_gambler_01";
+                case CustomerArchetypeKind.Cheat: return "chr_customer_cheat_01";
+                case CustomerArchetypeKind.UndercoverCop: return "chr_customer_undercover_01";
+                case CustomerArchetypeKind.Whale: return "chr_customer_whale_01";
+                default: return "chr_customer_shopkeeper_01";
+            }
+        }
+
+        /// <summary>
+        /// Personel varyantı (1 veya 2): personel kimliğine göre deterministik;
+        /// aynı kişi her gece aynı sprite'ı alır. Varyantı olmayan rolde hep 1.
+        /// </summary>
+        public static int PickStaffVariantIndex(string staffId, StaffRoleKind roleKind)
+        {
+            int count = StaffVariantCount(roleKind);
+            if (count <= 1) return 1;
+            string seed = string.IsNullOrEmpty(staffId) ? roleKind.ToString() : staffId;
+            uint roll = StableHash(seed + "|" + roleKind) % (uint)count;
+            return (int)roll + 1;
+        }
+
+        public static int StaffVariantCount(StaffRoleKind roleKind)
+        {
+            switch (roleKind)
+            {
+                case StaffRoleKind.Dealer:
+                case StaffRoleKind.Waiter:
+                case StaffRoleKind.Bartender:
+                case StaffRoleKind.Security:
+                case StaffRoleKind.Technician:
+                    return 2;
+                default:
+                    return 1;
+            }
+        }
+
+        public static string StaffSpritePrefix(StaffRoleKind roleKind)
+        {
+            switch (roleKind)
+            {
+                case StaffRoleKind.Dealer: return "chr_staff_dealer";
+                case StaffRoleKind.Security: return "chr_staff_security";
+                case StaffRoleKind.Waiter: return "chr_staff_waiter";
+                case StaffRoleKind.Bartender: return "chr_staff_bartender";
+                case StaffRoleKind.Technician: return "chr_staff_technician";
+                case StaffRoleKind.Cleaner: return "chr_staff_cleaner";
+                case StaffRoleKind.Doorman: return "chr_staff_doorkeeper";
+                case StaffRoleKind.Accountant: return "chr_staff_accountant";
+                case StaffRoleKind.Manager: return "chr_staff_manager";
+                case StaffRoleKind.Artist: return "chr_staff_performer";
+                default: return "chr_staff_dealer";
+            }
+        }
+
+        public static string PickStaffSpriteKey(string staffId, StaffRoleKind roleKind)
+        {
+            return StaffSpritePrefix(roleKind) + "_0" + PickStaffVariantIndex(staffId, roleKind);
+        }
+
+        /// <summary>Masa durumu: arıza &gt; krupiyesiz &gt; aktif (yalnız gece açıkken) &gt; boşta.</summary>
+        public static VenueTableStatus GetTableStatus(VenueSeatSlot slot, bool nightOpen)
+        {
+            if (slot == null || !slot.IsGame) return VenueTableStatus.Idle;
+            if (slot.IsBroken) return VenueTableStatus.Broken;
+            if (slot.RequiresDealer && !slot.HasDealer && !slot.IsActiveGame) return VenueTableStatus.NoDealer;
+            if (nightOpen && slot.IsActiveGame) return VenueTableStatus.Active;
+            return VenueTableStatus.Idle;
+        }
+
+        public static string StatusGlyph(VenueTableStatus status)
+        {
+            switch (status)
+            {
+                case VenueTableStatus.Broken: return "!";
+                case VenueTableStatus.NoDealer: return "!";
+                case VenueTableStatus.Active: return "●";
+                default: return "";
+            }
+        }
+
+        public static List<VenueTableStatusInfo> BuildTableStatuses(List<VenueSeatSlot> slots, bool nightOpen)
+        {
+            var result = new List<VenueTableStatusInfo>();
+            if (slots == null) return result;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                VenueSeatSlot slot = slots[i];
+                VenueTableStatus status = GetTableStatus(slot, nightOpen);
+                if (status == VenueTableStatus.Idle) continue;
+                var info = new VenueTableStatusInfo();
+                info.PlacementId = slot.PlacementId;
+                info.Status = status;
+                info.Glyph = StatusGlyph(status);
+                info.WorldX = slot.CenterX;
+                info.WorldY = slot.CenterY + 0.95f;
+                info.SortingOrder = VenueSorting.BalloonOrder(VenueSorting.ItemOrder(slot.FootprintSortingOrder));
+                result.Add(info);
+            }
+            return result;
+        }
+
+        private static List<VenueStaffAssignment> BuildStaffAssignments(VenueNightSnapshot snapshot, List<VenueSeatSlot> slots)
+        {
+            var result = new List<VenueStaffAssignment>();
+            if (snapshot == null || snapshot.WorkingStaff == null) return result;
+
+            VenueSeatSlot barSlot = null;
+            VenueSeatSlot firstActiveSlot = null;
+            var slotByPlacement = new Dictionary<string, VenueSeatSlot>();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                slotByPlacement[slots[i].PlacementId] = slots[i];
+                if (barSlot == null && slots[i].IsBar) barSlot = slots[i];
+                if (firstActiveSlot == null && slots[i].IsGame && slots[i].IsActiveGame) firstActiveSlot = slots[i];
+            }
+
+            // Krupiyeler önce snapshot'ın masa->krupiye eşlemesinden (atanmış + yedek);
+            // aynı kişi iki masaya yazılmaz.
+            var addedDealers = new HashSet<string>();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                VenueSeatSlot slot = slots[i];
+                if (!slot.HasDealer || string.IsNullOrEmpty(slot.DealerStaffId)) continue;
+                if (!addedDealers.Add(slot.DealerStaffId)) continue;
+                StaffMemberState dealerMember = FindStaff(snapshot, slot.DealerStaffId);
+                var dealerAssignment = dealerMember != null
+                    ? NewStaffAssignment(dealerMember, StaffSeed(dealerMember))
+                    : NewStaffAssignment(new StaffMemberState { StaffId = slot.DealerStaffId, RoleKind = StaffRoleKind.Dealer }, slot.DealerStaffId);
+                dealerAssignment.AnchorKind = VenueStaffAnchorKind.DealerTable;
+                dealerAssignment.PlacementId = slot.PlacementId;
+                dealerAssignment.OffsetX = 0f;
+                dealerAssignment.OffsetY = 0.62f;
+                dealerAssignment.WorldX = slot.CenterX + dealerAssignment.OffsetX;
+                dealerAssignment.WorldY = slot.CenterY + dealerAssignment.OffsetY;
+                dealerAssignment.SortingOrder = VenueSorting.PersonOrder(slot.FootprintSortingOrder, -2);
+                result.Add(dealerAssignment);
+            }
+
+            int bartenders = 0;
+            int waiters = 0;
+            for (int i = 0; i < snapshot.WorkingStaff.Count; i++)
+            {
+                StaffMemberState member = snapshot.WorkingStaff[i];
+                if (member == null) continue;
+                string seedId = StaffSeed(member);
+
+                if (member.RoleKind == StaffRoleKind.Dealer)
+                {
+                    // Yukarıda snapshot eşlemesiyle yazılmadıysa açık atama üzerinden ekle.
+                    if (!string.IsNullOrEmpty(member.StaffId) && addedDealers.Contains(member.StaffId)) continue;
+                    VenueSeatSlot slot;
+                    if (string.IsNullOrEmpty(member.AssignedPlacementId)
+                        || !slotByPlacement.TryGetValue(member.AssignedPlacementId, out slot) || slot == null)
+                    {
+                        continue;
+                    }
+                    if (!string.IsNullOrEmpty(member.StaffId)) addedDealers.Add(member.StaffId);
+                    var dealerAssignment = NewStaffAssignment(member, seedId);
+                    dealerAssignment.AnchorKind = VenueStaffAnchorKind.DealerTable;
+                    dealerAssignment.PlacementId = slot.PlacementId;
+                    dealerAssignment.OffsetX = 0f;
+                    dealerAssignment.OffsetY = 0.62f;
+                    dealerAssignment.WorldX = slot.CenterX + dealerAssignment.OffsetX;
+                    dealerAssignment.WorldY = slot.CenterY + dealerAssignment.OffsetY;
+                    dealerAssignment.SortingOrder = VenueSorting.PersonOrder(slot.FootprintSortingOrder, -2);
+                    result.Add(dealerAssignment);
+                }
+                else if (member.RoleKind == StaffRoleKind.Bartender)
+                {
+                    var assignment = NewStaffAssignment(member, seedId);
+                    if (barSlot != null)
+                    {
+                        assignment.AnchorKind = VenueStaffAnchorKind.Bar;
+                        assignment.PlacementId = barSlot.PlacementId;
+                        float side = bartenders % 2 == 0 ? 0.85f : -0.85f;
+                        assignment.OffsetX = side;
+                        assignment.OffsetY = 0.25f;
+                        assignment.WorldX = barSlot.CenterX + side;
+                        assignment.WorldY = barSlot.CenterY + 0.25f;
+                        assignment.SortingOrder = VenueSorting.PersonOrder(barSlot.FootprintSortingOrder, 1);
+                    }
+                    else
+                    {
+                        assignment.AnchorKind = VenueStaffAnchorKind.Door;
+                        assignment.WorldX = DoorOffsetX + 0.9f;
+                        assignment.WorldY = DoorOffsetY;
+                        assignment.OffsetX = assignment.WorldX;
+                        assignment.OffsetY = assignment.WorldY;
+                        assignment.SortingOrder = VenueSorting.PersonOrder(0, 30);
+                    }
+                    bartenders++;
+                    result.Add(assignment);
+                }
+                else if (member.RoleKind == StaffRoleKind.Waiter)
+                {
+                    var assignment = NewStaffAssignment(member, seedId);
+                    VenueSeatSlot anchor = barSlot != null ? barSlot : firstActiveSlot;
+                    if (anchor != null)
+                    {
+                        assignment.AnchorKind = VenueStaffAnchorKind.Bar;
+                        assignment.PlacementId = anchor.PlacementId;
+                        float side = waiters % 2 == 0 ? -0.85f : 0.85f;
+                        assignment.OffsetX = side;
+                        assignment.OffsetY = barSlot != null ? 0.25f : -1.05f;
+                        assignment.WorldX = anchor.CenterX + side;
+                        assignment.WorldY = anchor.CenterY + assignment.OffsetY;
+                        assignment.SortingOrder = VenueSorting.PersonOrder(anchor.FootprintSortingOrder, 2);
+                    }
+                    else
+                    {
+                        assignment.AnchorKind = VenueStaffAnchorKind.Door;
+                        assignment.WorldX = DoorOffsetX + 1.4f;
+                        assignment.WorldY = DoorOffsetY - 0.3f;
+                        assignment.OffsetX = assignment.WorldX;
+                        assignment.OffsetY = assignment.WorldY;
+                        assignment.SortingOrder = VenueSorting.PersonOrder(0, 31);
+                    }
+                    waiters++;
+                    result.Add(assignment);
+                }
+                // Diğer roller görsel kalabalığa eklenmez (kapı/kasa sahnesi ayrı paketlerin konusu).
+            }
+            return result;
+        }
+
+        private static VenueStaffAssignment NewStaffAssignment(StaffMemberState member, string seedId)
+        {
+            var assignment = new VenueStaffAssignment();
+            assignment.StaffId = member.StaffId ?? "";
+            assignment.RoleKind = member.RoleKind;
+            assignment.VariantIndex = PickStaffVariantIndex(seedId, member.RoleKind);
+            assignment.SpriteKey = StaffSpritePrefix(member.RoleKind) + "_0" + assignment.VariantIndex;
+            return assignment;
+        }
+
+        private static string StaffSeed(StaffMemberState member)
+        {
+            if (member == null) return "";
+            return !string.IsNullOrEmpty(member.StaffId) ? member.StaffId : (member.DisplayName ?? "");
+        }
+
+        private static StaffMemberState FindStaff(VenueNightSnapshot snapshot, string staffId)
+        {
+            if (snapshot == null || snapshot.WorkingStaff == null || string.IsNullOrEmpty(staffId)) return null;
+            for (int i = 0; i < snapshot.WorkingStaff.Count; i++)
+            {
+                StaffMemberState member = snapshot.WorkingStaff[i];
+                if (member != null && member.StaffId == staffId) return member;
+            }
+            return null;
+        }
+    }
+}

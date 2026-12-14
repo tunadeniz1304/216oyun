@@ -1245,18 +1245,72 @@ namespace HouseEdge.Editor
             PlaceFixed(panel.transform.Find("CloseButton").gameObject, 940f, 700f, 180f, 52f);
 
             var cardObj = Child(panel, "CardImage", typeof(RectTransform), typeof(Image));
-            PlaceFixed(cardObj, 40f, 430f, 150f, 210f);
+            PlaceFixed(cardObj, 40f, 495f, 120f, 160f);
             var cardImage = cardObj.GetComponent<Image>();
             cardImage.color = new Color(0.92f, 0.90f, 0.84f, 1f);
             Sprite cardBack = FindSprite(ctx, "card_back", "playing_card_back");
             if (cardBack != null) cardImage.sprite = cardBack;
 
             MakeText(ctx, panel, "TableText", "", 26f, TextAlignmentOptions.TopLeft, false);
-            PlaceSectionText(panel.transform.Find("TableText"), 220f, 415f, 700f, 140f);
+            PlaceSectionText(panel.transform.Find("TableText"), 200f, 415f, 720f, 72f);
+
+            // UX-C görsel masa şeridi: host açılışında VisualMiniGameViews
+            // bu köklerin altına kart/çark/makara öğelerini kurar.
+            var visualRoot = Child(panel, "VisualTableRoot", typeof(RectTransform));
+            PlaceFixed(visualRoot, 200f, 495f, 720f, 160f);
+            visualRoot.AddComponent<VisualMiniGameViews>();
+            var chipsRoot = Child(panel, "BetChipsRoot", typeof(RectTransform));
+            PlaceFixed(chipsRoot, 340f, 260f, 600f, 52f);
+
             AddVerticalList(panel, "ActionsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(220f, -650f), new Vector2(-240f, -565f));
+                new Vector2(200f, -730f), new Vector2(-240f, -665f));
             MakeText(ctx, panel, "ResultText", "", 26f, TextAlignmentOptions.TopLeft, false, new Color(0.65f, 1f, 0.75f));
-            PlaceSectionText(panel.transform.Find("ResultText"), 40f, 660f, 880f, 44f);
+            PlaceSectionText(panel.transform.Find("ResultText"), 40f, 738f, 880f, 44f);
+
+            FillMiniGameCardSprites(root.GetComponent<MiniGamePlayerHost>());
+        }
+
+        // H-10: kart sprite'ları Art/Cards klasöründen host'un seri alanına yazılır
+        // (çalışma anı sözlüğü prefab'da kaybolduğu için dizi kalıcı taşınır).
+        private static void FillMiniGameCardSprites(MiniGamePlayerHost host)
+        {
+            if (host == null) return;
+            const string cardsFolder = "Assets/_Project/Art/Cards";
+            if (!AssetDatabase.IsValidFolder(cardsFolder))
+            {
+                Debug.LogWarning("[SceneBuilder] Kart klasörü yok: " + cardsFolder);
+                return;
+            }
+            string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { cardsFolder });
+            var sprites = new List<UnityEngine.Object>();
+            Sprite back = null;
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite == null) continue;
+                sprites.Add(sprite);
+                if (sprite.name == "card_back") back = sprite;
+            }
+            sprites.Sort(delegate (UnityEngine.Object a, UnityEngine.Object b)
+            {
+                return string.Compare(a.name, b.name, StringComparison.Ordinal);
+            });
+            var serialized = new SerializedObject(host);
+            SerializedProperty property = serialized.FindProperty("cardSprites");
+            if (property == null)
+            {
+                Debug.LogWarning("[SceneBuilder] MiniGamePlayerHost.cardSprites alanı bulunamadı.");
+                return;
+            }
+            property.arraySize = sprites.Count;
+            for (int i = 0; i < sprites.Count; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+            }
+            SerializedProperty backProperty = serialized.FindProperty("cardBackSprite");
+            if (backProperty != null) backProperty.objectReferenceValue = back;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static TextMeshProUGUI MakeInputText(BuilderContext ctx, Transform parent)
@@ -1575,6 +1629,10 @@ namespace HouseEdge.Editor
             SceneManager.MoveGameObjectToScene(obj, scene);
             var canvas = obj.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            // BUG-R4-01: UI, dünya sprite'larının her zaman üstünde. Overlay
+            // modda zaten öndedir; sortingOrder, ScreenSpaceCamera'ya çevrilen
+            // görüntülerde de UI'ın önde çizilmesini garanti eder.
+            canvas.sortingOrder = VenueSorting.UiCanvasOrder;
             var scaler = obj.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -1717,6 +1775,13 @@ namespace HouseEdge.Editor
             grid.cellLayout = GridLayout.CellLayout.Isometric;
             grid.cellSize = new Vector3(1f, 0.5f, 0f);
             grid.cellGap = Vector3.zero;
+            // BUG-R4-01: zemin/Yerleşim katmanı UI altında, eşyaların altında.
+            var tilemapRenderer = gridObj.GetComponent<TilemapRenderer>();
+            if (tilemapRenderer != null)
+            {
+                tilemapRenderer.sortingLayerName = "Default";
+                tilemapRenderer.sortingOrder = VenueSorting.FloorOrder;
+            }
 
             // PlanPanel odanin sagini ortuyordu: oda icerigi (izgara + kokler)
             // panelin solundaki gorunur alana ortalanir. ItemsRoot altindaki
@@ -1732,7 +1797,10 @@ namespace HouseEdge.Editor
             {
                 var bgObj = new GameObject("VenueBackground", typeof(SpriteRenderer));
                 SceneManager.MoveGameObjectToScene(bgObj, scene);
-                bgObj.GetComponent<SpriteRenderer>().sprite = bg;
+                var bgRenderer = bgObj.GetComponent<SpriteRenderer>();
+                bgRenderer.sprite = bg;
+                bgRenderer.sortingLayerName = "Default";
+                bgRenderer.sortingOrder = VenueSorting.BackgroundOrder;
                 bgObj.transform.position = new Vector3(VenueContentOffsetX, 0f, 5f);
                 // Kaydirilmis merkez tum gorunumu kaplasin diye hedef yukseklik
                 // genisletilir: (17.78 + 2*3.04) / 1.78 = 13.42 birim.
@@ -1756,15 +1824,22 @@ namespace HouseEdge.Editor
                 systems.AddComponent<RelocationManager>();
                 systems.AddComponent<NightController>();
                 systems.AddComponent<VenuePlacementSync>();
+                systems.AddComponent<VenueCrowdController>();
             });
 
             VenuePlacementSync sync = null;
+            VenueCrowdController crowd = null;
             GameObject[] roots = scene.GetRootGameObjects();
             for (int i = 0; i < roots.Length; i++)
             {
-                if (roots[i].name == "Systems") sync = roots[i].GetComponent<VenuePlacementSync>();
+                if (roots[i].name == "Systems")
+                {
+                    sync = roots[i].GetComponent<VenuePlacementSync>();
+                    crowd = roots[i].GetComponent<VenueCrowdController>();
+                }
             }
             if (sync != null) FillVenueItemAssets(sync);
+            if (crowd != null) FillVenueCrowdSprites(crowd);
 
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "PlanPanel", canvas);
@@ -1816,6 +1891,54 @@ namespace HouseEdge.Editor
             for (int i = 0; i < assets.Count; i++)
             {
                 property.GetArrayElementAtIndex(i).objectReferenceValue = assets[i];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // UX-C: chibi müşteri/personel sprite'ları Art/Generated'dan kalabalık
+        // denetleyicisinin seri dizilerine yazılır (yoksa çalışma anı yer tutucu).
+        private static void FillVenueCrowdSprites(VenueCrowdController crowd)
+        {
+            var customers = new List<UnityEngine.Object>();
+            var staff = new List<UnityEngine.Object>();
+            CollectCharacterSprites("chr_customer_", customers);
+            CollectCharacterSprites("chr_staff_", staff);
+            SetSerializedSpriteArray(crowd, "customerSprites", customers);
+            SetSerializedSpriteArray(crowd, "staffSprites", staff);
+        }
+
+        private static void CollectCharacterSprites(string prefix, List<UnityEngine.Object> target)
+        {
+            if (!AssetDatabase.IsValidFolder(ArtGeneratedFolder)) return;
+            string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { ArtGeneratedFolder });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite != null && sprite.name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    target.Add(sprite);
+                }
+            }
+            target.Sort(delegate (UnityEngine.Object a, UnityEngine.Object b)
+            {
+                return string.Compare(a.name, b.name, StringComparison.Ordinal);
+            });
+        }
+
+        private static void SetSerializedSpriteArray(UnityEngine.Object target, string propertyName, List<UnityEngine.Object> sprites)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(propertyName);
+            if (property == null)
+            {
+                Debug.LogWarning("[SceneBuilder] " + target.GetType().Name + "." + propertyName + " alanı bulunamadı.");
+                return;
+            }
+            property.arraySize = sprites.Count;
+            for (int i = 0; i < sprites.Count; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }

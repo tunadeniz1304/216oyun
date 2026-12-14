@@ -78,7 +78,9 @@ namespace HouseEdge.UI
                 {
                     var obj = new GameObject("Item_" + placement.ItemDefinitionId + "_" + placement.PlacementId);
                     obj.transform.SetParent(_itemsRoot, false);
-                    obj.AddComponent<SpriteRenderer>();
+                    var itemRenderer = obj.AddComponent<SpriteRenderer>();
+                    // BUG-R4-01: dünya sprite'ı Default katmanında, UI altında.
+                    itemRenderer.sortingLayerName = "Default";
                     view = obj.AddComponent<ItemPlacementView>();
                     _viewsById[placement.PlacementId] = view;
                 }
