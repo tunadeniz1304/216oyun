@@ -572,13 +572,15 @@ namespace HouseEdge.Editor
                 ItemCatalogEntry entry = entries[i];
                 if (entry == null || entry.Data == null || string.IsNullOrEmpty(entry.Data.Id)) continue;
                 string stem = string.IsNullOrEmpty(entry.SpriteStem) ? entry.Data.Id : entry.SpriteStem;
+                // Gercek itm_* sprite'i oncelikli (RP-ART teslimi aynen yansir);
+                // ui_rp3_card_* kirpilmis kopyalar yalniz yedek.
                 Sprite sprite = FindSprite(ctx,
-                    "ui_rp3_card_" + entry.Data.Id + "_a",
-                    "ui_rp3_card_" + entry.Data.Id,
                     "itm_" + stem + "_standard_a",
                     "itm_" + stem + "_a",
                     "itm_" + entry.Data.Id + "_standard_a",
-                    "itm_" + entry.Data.Id + "_a");
+                    "itm_" + entry.Data.Id + "_a",
+                    "ui_rp3_card_" + entry.Data.Id + "_a",
+                    "ui_rp3_card_" + entry.Data.Id);
                 ids.Add(entry.Data.Id);
                 sprites.Add(sprite);
             }
