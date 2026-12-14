@@ -1,0 +1,1340 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using HouseEdge.Core;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Data;
+using HouseEdge.Managers;
+using HouseEdge.MiniGames;
+using HouseEdge.UI;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
+using UnityEngine.UI;
+
+namespace HouseEdge.Editor
+{
+    /// <summary>
+    /// Sahne/prefab kurulumunu kodla yapan idempotent builder (menü:
+    /// House Edge/Build/Rebuild All Scenes). Bilinen kökler (Canvas,
+    /// EventSystem, Systems, Main Camera, Global Light 2D) her koşuda
+    /// silinip yeniden kurulur; UI prefab'ları Assets/_Project/Prefabs/UI/
+    /// altında aynı isimlerle yenilenir. Katalog, fontlar, sprite ve ses
+    /// klipleri AssetDatabase yolundan bulunur; bulunamazsa uyarı verilir
+    /// ama kurulum çökmeden tamamlanır.
+    ///
+    /// Canvas: 1920×1080 referans, ScaleWithScreenSize, match 0.5 (D-17).
+    /// EventSystem: InputSystemUIInputModule (yeni Input System).
+    /// Venue ızgarası: Grid cellSize (1, 0.5) izometrik taban.
+    /// </summary>
+    public static class SceneBuilder
+    {
+        private const string ScenesFolder = "Assets/_Project/Scenes";
+        private const string PrefabsFolder = "Assets/_Project/Prefabs/UI";
+        private const string CatalogPath = "Assets/_Project/ScriptableObjects/ContentCatalog.asset";
+        private const string ArtGeneratedFolder = "Assets/_Project/Art/Generated";
+        private const string FontsFolder = "Assets/_Project/Art/Fonts";
+        private const string AudioFolder = "Assets/_Project/Audio";
+
+        private static readonly Color PanelColor = new Color(0.09f, 0.08f, 0.13f, 0.97f);
+        private static readonly Color ButtonColor = new Color(0.32f, 0.24f, 0.10f, 1f);
+        private static readonly Color TextColor = new Color(0.95f, 0.92f, 0.82f, 1f);
+        private static readonly Color DimColor = new Color(0.75f, 0.72f, 0.65f, 1f);
+
+        private class BuilderContext
+        {
+            public ContentCatalog Catalog;
+            public TMP_FontAsset TitleFont;
+            public TMP_FontAsset BodyFont;
+            public readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
+            public readonly Dictionary<SfxKind, AudioClip> Sfx = new Dictionary<SfxKind, AudioClip>();
+            public AudioClip RainClip;
+            public Scene WorkshopScene;
+        }
+
+        [MenuItem("House Edge/Build/Rebuild All Scenes")]
+        public static void RebuildAllScenes()
+        {
+            var ctx = new BuilderContext();
+            try
+            {
+                EnsureFolder("Assets/_Project/Prefabs");
+                EnsureFolder(PrefabsFolder);
+                EnsureFolder("Assets/_Project/ScriptableObjects");
+                ctx.Catalog = EnsureCatalog();
+                LoadFonts(ctx);
+                LoadSprites(ctx);
+                LoadAudioClips(ctx);
+                BuildPrefabs(ctx);
+                BuildScenes(ctx);
+                UpdateBuildSettings();
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+                Debug.Log("[HouseEdge] SceneBuilder: all scenes and UI prefabs rebuilt.");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[HouseEdge] SceneBuilder failed: " + ex);
+            }
+            finally
+            {
+                if (ctx.WorkshopScene.IsValid() && ctx.WorkshopScene.isLoaded)
+                {
+                    EditorSceneManager.CloseScene(ctx.WorkshopScene, true);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Varlık çözümü (bulamazsa uyarı, çökme yok)
+        // ------------------------------------------------------------------
+
+        private static void EnsureFolder(string folderPath)
+        {
+            if (AssetDatabase.IsValidFolder(folderPath)) return;
+            string parent = Path.GetDirectoryName(folderPath)?.Replace('\\', '/');
+            string leaf = Path.GetFileName(folderPath);
+            if (!string.IsNullOrEmpty(parent) && parent != "Assets" && !AssetDatabase.IsValidFolder(parent))
+            {
+                EnsureFolder(parent);
+            }
+            if (!AssetDatabase.IsValidFolder(folderPath))
+            {
+                AssetDatabase.CreateFolder(parent ?? "Assets", leaf);
+            }
+        }
+
+        private static ContentCatalog EnsureCatalog()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(CatalogPath);
+            if (catalog != null) return catalog;
+            string[] guids = AssetDatabase.FindAssets("t:ContentCatalog", new[] { "Assets/_Project/ScriptableObjects" });
+            if (guids.Length > 0)
+            {
+                catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(AssetDatabase.GUIDToAssetPath(guids[0]));
+                if (catalog != null) return catalog;
+            }
+            Debug.LogWarning("[SceneBuilder] ContentCatalog bulunamadı; boş katalog oluşturuluyor: " + CatalogPath);
+            catalog = ScriptableObject.CreateInstance<ContentCatalog>();
+            AssetDatabase.CreateAsset(catalog, CatalogPath);
+            return catalog;
+        }
+
+        private static void LoadFonts(BuilderContext ctx)
+        {
+            string[] guids = new List<string>(AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { FontsFolder }))
+                .Concat(AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { "Assets/_Project/Art" }))
+                .ToArray();
+            var seen = new HashSet<string>();
+            for (int i = 0; i < guids.Length; i++)
+            {
+                if (!seen.Add(guids[i])) continue;
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
+                if (font == null) continue;
+                string name = font.name.ToLowerInvariant();
+                if (ctx.TitleFont == null && name.Contains("limelight")) ctx.TitleFont = font;
+                else if (ctx.BodyFont == null && name.Contains("barlow")) ctx.BodyFont = font;
+            }
+            if (ctx.TitleFont == null) Debug.LogWarning("[SceneBuilder] Limelight TMP font asset bulunamadı (Assets/_Project/Art/Fonts). Başlıklar TMP varsayılanıyla kurulur.");
+            if (ctx.BodyFont == null) Debug.LogWarning("[SceneBuilder] Barlow TMP font asset bulunamadı (Assets/_Project/Art/Fonts). Gövde TMP varsayılanıyla kurulur.");
+        }
+
+        private static void LoadSprites(BuilderContext ctx)
+        {
+            if (!AssetDatabase.IsValidFolder(ArtGeneratedFolder))
+            {
+                Debug.LogWarning("[SceneBuilder] Placeholder klasörü yok: " + ArtGeneratedFolder + " (paneller sprite'sız kurulur).");
+                return;
+            }
+            string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { ArtGeneratedFolder });
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite == null) continue;
+                string key = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                if (!ctx.Sprites.ContainsKey(key)) ctx.Sprites[key] = sprite;
+            }
+            Debug.Log("[SceneBuilder] " + ctx.Sprites.Count + " placeholder sprite bulundu.");
+        }
+
+        private static Sprite FindSprite(BuilderContext ctx, params string[] names)
+        {
+            for (int i = 0; i < names.Length; i++)
+            {
+                Sprite sprite;
+                string key = names[i].ToLowerInvariant();
+                if (key.EndsWith(".png")) key = key.Substring(0, key.Length - 4);
+                if (ctx.Sprites.TryGetValue(key, out sprite)) return sprite;
+            }
+            return null;
+        }
+
+        private static void LoadAudioClips(BuilderContext ctx)
+        {
+            if (!AssetDatabase.IsValidFolder(AudioFolder)) return;
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder });
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clip == null) continue;
+                string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                if (name.Contains("jackpot")) ctx.Sfx[SfxKind.Jackpot] = clip;
+                else if (name.Contains("card")) ctx.Sfx[SfxKind.CardDeal] = clip;
+                else if (name.Contains("dice")) ctx.Sfx[SfxKind.DiceRoll] = clip;
+                else if (name.Contains("chip")) ctx.Sfx[SfxKind.ChipStack] = clip;
+                else if (name.Contains("slot")) ctx.Sfx[SfxKind.SlotSpin] = clip;
+                else if (name.Contains("cash") || name.Contains("register")) ctx.Sfx[SfxKind.CashRegister] = clip;
+                else if (name.Contains("click") || name.Contains("ui")) ctx.Sfx[SfxKind.UiClick] = clip;
+                else if (name.Contains("rain")) ctx.RainClip = clip;
+            }
+        }
+
+        private static void ApplyAudioClips(BuilderContext ctx, AudioManager audio)
+        {
+            if (audio == null) return;
+            foreach (var pair in ctx.Sfx) audio.SetClip(pair.Key, pair.Value);
+            if (ctx.RainClip != null) audio.SetAmbienceClip(AmbienceKind.StreetRain, ctx.RainClip);
+        }
+
+        // ------------------------------------------------------------------
+        // Prefab kurucusu (Workshop sahnesinde kur, prefab kaydet, sahneyi kapat)
+        // ------------------------------------------------------------------
+
+        private static void BuildPrefabs(BuilderContext ctx)
+        {
+            ctx.WorkshopScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            ctx.WorkshopScene.name = "PrefabWorkshop";
+
+            SavePrefab(ctx, "HudPanel", delegate (Transform root) { BuildHudPanel(ctx, root); });
+            SavePrefab(ctx, "MainMenuPanel", delegate (Transform root) { BuildMainMenuPanel(ctx, root); });
+            SavePrefab(ctx, "CharacterCreationPanel", delegate (Transform root) { BuildCharacterCreationPanel(ctx, root); });
+            SavePrefab(ctx, "PlanPanel", delegate (Transform root) { BuildPlanPanel(ctx, root); });
+            SavePrefab(ctx, "NightReportPanel", delegate (Transform root) { BuildNightReportPanel(ctx, root); });
+            SavePrefab(ctx, "InstantEventBar", delegate (Transform root) { BuildInstantEventBar(ctx, root); });
+            SavePrefab(ctx, "DecisionEventCard", delegate (Transform root) { BuildDecisionCard(ctx, root); });
+            SavePrefab(ctx, "MiniGameHostPanel", delegate (Transform root) { BuildMiniGameHostPanel(ctx, root); });
+            SavePrefab(ctx, "StreetPlayPanel", delegate (Transform root) { BuildStreetPlayPanel(ctx, root); });
+            SavePrefab(ctx, "CityMapPanel", delegate (Transform root) { BuildCityMapPanel(ctx, root); });
+            SavePrefab(ctx, "CareerSummaryPanel", delegate (Transform root) { BuildCareerSummaryPanel(ctx, root); });
+            SavePrefab(ctx, "PauseSettingsPanel", delegate (Transform root) { BuildPauseSettingsPanel(ctx, root); });
+            SavePrefab(ctx, "ToastView", delegate (Transform root) { BuildToastView(ctx, root); });
+        }
+
+        private delegate void PanelBuilder(Transform root);
+
+        private static void SavePrefab(BuilderContext ctx, string prefabName, PanelBuilder builder)
+        {
+            var rootObject = new GameObject(prefabName, typeof(RectTransform));
+            SceneManager.MoveGameObjectToScene(rootObject, ctx.WorkshopScene);
+            var root = rootObject.transform;
+            builder(root);
+            string path = PrefabsFolder + "/" + prefabName + ".prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)
+            {
+                AssetDatabase.DeleteAsset(path);
+            }
+            PrefabUtility.SaveAsPrefabAsset(rootObject, path);
+            UnityEngine.Object.DestroyImmediate(rootObject);
+        }
+
+        private static RectTransform AddRect(GameObject obj, Transform parent, string name,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            obj.name = name;
+            var rect = obj.GetComponent<RectTransform>();
+            if (rect == null) rect = obj.AddComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = offsetMin;
+            rect.offsetMax = offsetMax;
+            return rect;
+        }
+
+        private static GameObject Child(Transform parent, string name, params Type[] components)
+        {
+            var obj = new GameObject(name, components);
+            obj.transform.SetParent(parent, false);
+            return obj;
+        }
+
+        private static RectTransform PanelRoot(BuilderContext ctx, Transform root, string name,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var obj = Child(root, name, typeof(RectTransform), typeof(Image));
+            var image = obj.GetComponent<Image>();
+            image.color = PanelColor;
+            Sprite sprite = FindSprite(ctx, "ui_panel_bg", "panel_bg");
+            if (sprite != null) image.sprite = sprite;
+            return AddRect(obj, root, name, anchorMin, anchorMax, offsetMin, offsetMax);
+        }
+
+        private static TextMeshProUGUI MakeText(BuilderContext ctx, Transform parent, string name, string text,
+            float size, TextAlignmentOptions alignment, bool title, Color? color = null)
+        {
+            var obj = Child(parent, name, typeof(RectTransform));
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text ?? "";
+            tmp.fontSize = size;
+            tmp.alignment = alignment;
+            tmp.color = color ?? TextColor;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            TMP_FontAsset font = title ? ctx.TitleFont : ctx.BodyFont;
+            if (font != null) tmp.font = font;
+            return tmp;
+        }
+
+        private static Button MakeButton(BuilderContext ctx, Transform parent, string name, string label, float fontSize = 24f)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
+            var image = obj.GetComponent<Image>();
+            image.color = ButtonColor;
+            Sprite sprite = FindSprite(ctx, "ui_button", "button_bg");
+            if (sprite != null) image.sprite = sprite;
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            var labelObj = Child(obj.transform, "Label", typeof(RectTransform));
+            var rect = labelObj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(8f, 2f);
+            rect.offsetMax = new Vector2(-8f, -2f);
+            var tmp = labelObj.AddComponent<TextMeshProUGUI>();
+            tmp.text = label;
+            tmp.fontSize = fontSize;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = TextColor;
+            if (ctx.BodyFont != null) tmp.font = ctx.BodyFont;
+            return button;
+        }
+
+        private static RectTransform FixedRect(Transform parent, string name, Vector2 anchoredPos, Vector2 size)
+        {
+            var obj = Child(parent, name, typeof(RectTransform));
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = anchoredPos;
+            rect.sizeDelta = size;
+            return rect;
+        }
+
+        private static RectTransform StretchTopLeft(Transform parent, string name, float top, float height, float width = 0f)
+        {
+            var obj = Child(parent, name, typeof(RectTransform));
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = width <= 0f ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.offsetMin = new Vector2(0f, -top);
+            rect.offsetMax = new Vector2(width, -top - height);
+            return rect;
+        }
+
+        private static void AddVerticalList(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            // "BuildSection/ItemButtonsRoot" gibi yollar: ara düğümü kur, yaprağı içine yerleştir.
+            Transform holder = parent;
+            string leafName = name;
+            int slash = name.IndexOf('/');
+            if (slash >= 0)
+            {
+                var holderObj = Child(parent, name.Substring(0, slash), typeof(RectTransform));
+                AddRect(holderObj, parent, holderObj.name, anchorMin, anchorMax, offsetMin, offsetMax);
+                holder = holderObj.transform;
+                leafName = name.Substring(slash + 1);
+            }
+            var obj = Child(holder, leafName, typeof(RectTransform));
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            rect.gameObject.AddComponent<VerticalLayoutGroup>();
+            var layout = rect.gameObject.GetComponent<VerticalLayoutGroup>();
+            layout.spacing = 6f;
+            layout.childControlHeight = false;
+            layout.childControlWidth = true;
+            layout.childForceExpandHeight = false;
+        }
+
+        // ------------------------------------------------------------------
+        // Panel tanımları (isim sözleşmesi ilgili C# bileşenleriyle bire bir)
+        // ------------------------------------------------------------------
+
+        private static void BuildHudPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<HudController>();
+            var topBar = StretchTopLeft(root, "TopBar", 0f, 64f);
+            topBar.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.92f);
+
+            MakeText(ctx, topBar, "CashText", "$0", 30f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "CashText"), 16f, 460f);
+            MakeText(ctx, topBar, "ReputationText", "Reputation 20/100", 20f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "ReputationText"), 480f, 240f);
+            MakeText(ctx, topBar, "HeatText", "Heat 0/100", 20f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "HeatText"), 724f, 200f);
+            MakeText(ctx, topBar, "TrustText", "Trust 50/100", 20f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "TrustText"), 928f, 200f);
+            MakeText(ctx, topBar, "SatisfactionText", "Last night 50/100", 20f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "SatisfactionText"), 1132f, 240f);
+            MakeText(ctx, topBar, "CommissionerText", "Commissioner 20/100", 20f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "CommissionerText"), 1376f, 270f);
+            MakeText(ctx, topBar, "CreditText", "Credit 50", 20f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "CreditText"), 1650f, 150f);
+
+            MakeText(ctx, topBar, "NightText", "Night 1 / 60", 22f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "NightText"), 16f, 300f, -18f);
+            MakeText(ctx, topBar, "TierText", "Street", 22f, TextAlignmentOptions.Left, false);
+            PlaceInTopBar(FindTextObj(topBar, "TierText"), 324f, 320f, -18f);
+            var miniGameButton = MakeButton(ctx, topBar, "MiniGameButton", "Tables", 20f);
+            PlaceFixed(miniGameButton.gameObject, 1756f, 10f, 150f, 44f);
+
+            var goals = StretchTopLeft(root, "GoalsPanel", 72f, 110f, 640f);
+            MakeText(ctx, goals, "Goal1Text", "", 20f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 0f, 640f, 32f);
+            MakeText(ctx, goals, "Goal2Text", "", 20f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(goals.transform.Find("Goal2Text").gameObject, 16f, 36f, 640f, 32f);
+            MakeText(ctx, goals, "Goal3Text", "", 20f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(goals.transform.Find("Goal3Text").gameObject, 16f, 72f, 640f, 32f);
+
+            var speedObj = Child(root, "SpeedControls", typeof(RectTransform));
+            var speed = speedObj.GetComponent<RectTransform>();
+            speed.anchorMin = new Vector2(1f, 0f);
+            speed.anchorMax = new Vector2(1f, 0f);
+            speed.pivot = new Vector2(1f, 0f);
+            speed.sizeDelta = new Vector2(560f, 64f);
+            speed.anchoredPosition = new Vector2(-16f, 16f);
+            speedObj.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.92f);
+
+            MakeButton(ctx, speed, "PauseButton", "II", 22f);
+            PlaceFixed(speed.transform.Find("PauseButton").gameObject, 36f, 10f, 64f, 44f);
+            MakeButton(ctx, speed, "Speed1Button", "1x", 22f);
+            PlaceFixed(speed.transform.Find("Speed1Button").gameObject, 104f, 10f, 60f, 44f);
+            MakeButton(ctx, speed, "Speed2Button", "2x", 22f);
+            PlaceFixed(speed.transform.Find("Speed2Button").gameObject, 168f, 10f, 60f, 44f);
+            MakeButton(ctx, speed, "Speed3Button", "3x", 22f);
+            PlaceFixed(speed.transform.Find("Speed3Button").gameObject, 232f, 10f, 60f, 44f);
+            MakeText(ctx, speed, "SpeedStateText", "", 22f, TextAlignmentOptions.Left, false);
+            PlaceFixed(speed.transform.Find("SpeedStateText").gameObject, 300f, 10f, 120f, 44f);
+            MakeText(ctx, speed, "TimeLeftText", "", 22f, TextAlignmentOptions.Left, false);
+            PlaceFixed(speed.transform.Find("TimeLeftText").gameObject, 424f, 10f, 120f, 44f);
+        }
+
+        private static Transform FindTextObj(Transform parent, string name)
+        {
+            return parent.Find(name);
+        }
+
+        private static void PlaceInTopBar(Transform child, float x, float width, float yOffset = 0f)
+        {
+            var rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, -32f + yOffset);
+            rect.sizeDelta = new Vector2(width, 40f);
+        }
+
+        private static void PlaceFixed(GameObject obj, float x, float y, float width, float height)
+        {
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void BuildMainMenuPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<MainMenuController>();
+            MakeText(ctx, root, "TitleText", "HOUSE EDGE", 96f, TextAlignmentOptions.Center, true);
+            StretchCenter(root.transform.Find("TitleText"), 0f, 300f, 1100f, 130f);
+            MakeText(ctx, root, "ResponsibilityText", MainMenuController.ResponsibilityNote, 22f, TextAlignmentOptions.Center, false, DimColor);
+            StretchCenter(root.transform.Find("ResponsibilityText"), 0f, 150f, 1100f, 40f);
+
+            string[] buttons = { "NewGameButton", "ContinueButton", "SettingsButton", "QuitButton" };
+            string[] labels = { "New Game", "Continue", "Settings", "Quit" };
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                MakeButton(ctx, root, buttons[i], labels[i], 30f);
+                StretchCenter(root.transform.Find(buttons[i]), 0f, -40f - i * 84f, 420f, 64f);
+            }
+        }
+
+        private static void StretchCenter(Transform child, float x, float y, float width, float height)
+        {
+            var rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void BuildCharacterCreationPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<CharacterCreationController>();
+            root.gameObject.AddComponent<CharacterCreationPanel>();
+
+            var panel = PanelRoot(ctx, root, "CreationPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-560f, -420f), new Vector2(560f, 420f));
+
+            MakeText(ctx, panel, "TitleText", "CREATE YOUR CHARACTER", 44f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 18f, 60f);
+            MakeText(ctx, panel, "StepText", "", 26f, TextAlignmentOptions.Center, false);
+            StretchTop(panel.transform.Find("StepText"), 84f, 36f);
+            MakeText(ctx, panel, "SummaryText", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            StretchTop(panel.transform.Find("SummaryText"), 122f, 40f);
+
+            var gender = Section(panel, "GenderSection", 180f, 150f);
+            MakeText(ctx, gender, "GenderLabel", "You are:", 26f, TextAlignmentOptions.Left, false);
+            PlaceFixed(gender.transform.Find("GenderLabel").gameObject, 120f, 40f, 300f, 40f);
+            MakeButton(ctx, gender, "GenderMaleButton", "Male", 26f);
+            PlaceFixed(gender.transform.Find("GenderMaleButton").gameObject, 140f, 100f, 240f, 56f);
+            MakeButton(ctx, gender, "GenderFemaleButton", "Female", 26f);
+            PlaceFixed(gender.transform.Find("GenderFemaleButton").gameObject, 420f, 100f, 240f, 56f);
+
+            var appearance = Section(panel, "AppearanceSection", 180f, 330f);
+            string[][] rows =
+            {
+                new[] { "Hair", "HairPrevButton", "HairNextButton" },
+                new[] { "Face", "FacePrevButton", "FaceNextButton" },
+                new[] { "Skin tone", "SkinPrevButton", "SkinNextButton" },
+                new[] { "Starter outfit", "OutfitPrevButton", "OutfitNextButton" }
+            };
+            for (int i = 0; i < rows.Length; i++)
+            {
+                float y = 40f + i * 78f;
+                MakeText(ctx, appearance, rows[i][0] + "Label", rows[i][0], 26f, TextAlignmentOptions.Left, false);
+                PlaceFixed(appearance.transform.Find(rows[i][0] + "Label").gameObject, 120f, y + 20f, 300f, 36f);
+                MakeButton(ctx, appearance, rows[i][1], "<", 28f);
+                PlaceFixed(appearance.transform.Find(rows[i][1]).gameObject, 440f, y + 36f, 64f, 48f);
+                MakeButton(ctx, appearance, rows[i][2], ">", 28f);
+                PlaceFixed(appearance.transform.Find(rows[i][2]).gameObject, 520f, y + 36f, 64f, 48f);
+            }
+
+            var identity = Section(panel, "IdentitySection", 180f, 280f);
+            MakeIdentityRow(ctx, identity, "NameInput", "Your name", 40f);
+            MakeIdentityRow(ctx, identity, "NicknameInput", "Street nickname", 130f);
+            MakeIdentityRow(ctx, identity, "VenueNameInput", "Venue sign", 220f);
+
+            var attributes = Section(panel, "AttributesSection", 180f, 330f);
+            string[] attrNames = { "Charisma", "StreetSmarts", "Cool" };
+            for (int i = 0; i < attrNames.Length; i++)
+            {
+                float y = 50f + i * 80f;
+                MakeText(ctx, attributes, attrNames[i] + "Label", attrNames[i], 26f, TextAlignmentOptions.Left, false);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "Label").gameObject, 120f, y + 20f, 320f, 36f);
+                MakeButton(ctx, attributes, attrNames[i] + "MinusButton", "-", 28f);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "MinusButton").gameObject, 460f, y + 36f, 56f, 48f);
+                MakeText(ctx, attributes, attrNames[i] + "ValueText", "1", 30f, TextAlignmentOptions.Center, false);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "ValueText").gameObject, 524f, y + 36f, 64f, 48f);
+                MakeButton(ctx, attributes, attrNames[i] + "PlusButton", "+", 28f);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "PlusButton").gameObject, 596f, y + 36f, 56f, 48f);
+            }
+            MakeText(ctx, attributes, "PointsText", "Unspent points: 2", 24f, TextAlignmentOptions.Center, false);
+            PlaceFixed(attributes.transform.Find("PointsText").gameObject, 0f, 300f, 1120f, 36f);
+
+            var confirm = Section(panel, "ConfirmSection", 180f, 150f);
+            MakeText(ctx, confirm, "ConfirmText", "Ready to hit the street?", 28f, TextAlignmentOptions.Center, false);
+            StretchTop(confirm.transform.Find("ConfirmText"), 20f, 44f);
+
+            MakeButton(ctx, panel, "BackButton", "Back", 26f);
+            PlaceFixed(panel.transform.Find("BackButton").gameObject, 60f, 770f, 220f, 60f);
+            MakeButton(ctx, panel, "NextButton", "Next", 26f);
+            PlaceFixed(panel.transform.Find("NextButton").gameObject, 840f, 770f, 220f, 60f);
+            MakeButton(ctx, panel, "ConfirmButton", "Hit the street", 26f);
+            PlaceFixed(panel.transform.Find("ConfirmButton").gameObject, 840f, 770f, 220f, 60f);
+            MakeButton(ctx, panel, "CancelButton", "Cancel", 26f);
+            PlaceFixed(panel.transform.Find("CancelButton").gameObject, 300f, 770f, 220f, 60f);
+            MakeText(ctx, panel, "ValidationText", "", 22f, TextAlignmentOptions.Center, false, new Color(1f, 0.55f, 0.45f));
+            StretchTop(panel.transform.Find("ValidationText"), 700f, 36f);
+        }
+
+        private static Transform Section(RectTransform panel, string name, float top, float height)
+        {
+            var obj = Child(panel, name, typeof(RectTransform));
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(0f, -top - height);
+            rect.offsetMax = new Vector2(0f, -top);
+            return obj.transform;
+        }
+
+        private static void StretchTop(Transform child, float top, float height)
+        {
+            var rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.offsetMin = new Vector2(24f, -top - height);
+            rect.offsetMax = new Vector2(-24f, -top);
+        }
+
+        private static void MakeIdentityRow(BuilderContext ctx, Transform section, string inputName, string label, float y)
+        {
+            MakeText(ctx, section, inputName + "Label", label, 26f, TextAlignmentOptions.Left, false);
+            PlaceFixed(section.transform.Find(inputName + "Label").gameObject, 120f, y + 20f, 320f, 36f);
+            var inputObj = Child(section, inputName, typeof(RectTransform), typeof(Image));
+            PlaceFixed(inputObj, 460f, y + 56f, 520f, 52f);
+            inputObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
+            var input = inputObj.AddComponent<TMP_InputField>();
+            var textObj = Child(inputObj.transform, "Text", typeof(RectTransform));
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(12f, 4f);
+            textRect.offsetMax = new Vector2(-12f, -4f);
+            var tmp = textObj.AddComponent<TextMeshProUGUI>();
+            tmp.fontSize = 26f;
+            tmp.color = TextColor;
+            if (ctx.BodyFont != null) tmp.font = ctx.BodyFont;
+            input.textComponent = tmp;
+        }
+
+        private static void BuildPlanPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<PlanPanelController>();
+            root.gameObject.AddComponent<BuildPanelController>();
+            var panel = PanelRoot(ctx, root, "PlanPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-940f, -500f), new Vector2(940f, 470f));
+
+            MakeText(ctx, panel, "TitleText", "PLAN", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 12f, 52f);
+            MakeText(ctx, panel, "SummaryText", "", 22f, TextAlignmentOptions.Center, false);
+            StretchTop(panel.transform.Find("SummaryText"), 68f, 32f);
+            MakeButton(ctx, panel, "OpenNightButton", "Open the night", 26f);
+            PlaceFixed(panel.transform.Find("OpenNightButton").gameObject, 1640f, 56f, 240f, 52f);
+
+            // İnşa sütunu (sol)
+            MakeText(ctx, panel, "BuildSummaryText", "", 20f, TextAlignmentOptions.TopLeft, false);
+            StretchTop(panel.transform.Find("BuildSummaryText"), 112f, 32f);
+            AddVerticalList(panel, "BuildSection/ItemButtonsRoot", new Vector2(0f, 1f), new Vector2(0.45f, 1f),
+                new Vector2(24f, -760f), new Vector2(-12f, -150f));
+            AddVerticalList(panel, "BuildSection/RoomButtonsRoot", new Vector2(0.45f, 1f), new Vector2(0.45f, 1f),
+                new Vector2(8f, -300f), new Vector2(230f, -150f));
+            AddVerticalList(panel, "BuildSection/RenovationButtonsRoot", new Vector2(0.45f, 1f), new Vector2(0.45f, 1f),
+                new Vector2(8f, -760f), new Vector2(230f, -310f));
+            MakeButton(ctx, panel, "CleanTrashButton", "Clean trash", 22f);
+            PlaceFixed(panel.transform.Find("CleanTrashButton").gameObject, 870f, 190f, 220f, 48f);
+
+            // Personel sütunu (sağ üst)
+            MakeText(ctx, panel, "StaffSummaryText", "", 20f, TextAlignmentOptions.TopLeft, false);
+            PlaceSectionText(panel.transform.Find("StaffSummaryText"), 1120f, 120f, 720f, 60f);
+            AddVerticalList(panel, "StaffSection/CandidateButtonsRoot", new Vector2(0.58f, 1f), new Vector2(1f, 1f),
+                new Vector2(12f, -420f), new Vector2(-24f, -190f));
+            MakeButton(ctx, panel, "RefreshCandidatesButton", "New candidates (3)", 20f);
+            PlaceFixed(panel.transform.Find("RefreshCandidatesButton").gameObject, 1640f, 460f, 240f, 48f);
+
+            // Borç / rüşvet (sağ alt)
+            MakeText(ctx, panel, "CreditText", "", 20f, TextAlignmentOptions.TopLeft, false);
+            PlaceSectionText(panel.transform.Find("CreditText"), 1120f, 530f, 720f, 60f);
+            MakeIdentityRowOnPanel(ctx, panel, "LoanAmountInput", "Loan amount", 1120f, 600f, 380f);
+            MakeButton(ctx, panel, "BankLoanButton", "Bank loan", 22f);
+            PlaceFixed(panel.transform.Find("BankLoanButton").gameObject, 1120f, 700f, 220f, 52f);
+            MakeButton(ctx, panel, "LoanSharkButton", "Loan shark", 22f);
+            PlaceFixed(panel.transform.Find("LoanSharkButton").gameObject, 1360f, 700f, 220f, 52f);
+            MakeText(ctx, panel, "BribeText", "", 20f, TextAlignmentOptions.TopLeft, false);
+            PlaceSectionText(panel.transform.Find("BribeText"), 1120f, 770f, 500f, 60f);
+            MakeButton(ctx, panel, "BribeButton", "Pay bribe step", 22f);
+            PlaceFixed(panel.transform.Find("BribeButton").gameObject, 1640f, 770f, 240f, 52f);
+        }
+
+        private static void PlaceSectionText(Transform child, float x, float top, float width, float height)
+        {
+            var rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -top);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void MakeIdentityRowOnPanel(BuilderContext ctx, Transform panel, string inputName, string label, float x, float y, float width)
+        {
+            MakeText(ctx, panel, inputName + "Label", label, 22f, TextAlignmentOptions.Left, false);
+            PlaceFixed(panel.transform.Find(inputName + "Label").gameObject, x, y + 18f, 200f, 32f);
+            var inputObj = Child(panel, inputName, typeof(RectTransform), typeof(Image));
+            PlaceFixed(inputObj, x + 210f, y + 50f, width - 210f, 48f);
+            inputObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
+            var input = inputObj.AddComponent<TMP_InputField>();
+            var textObj = Child(inputObj.transform, "Text", typeof(RectTransform));
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(12f, 4f);
+            textRect.offsetMax = new Vector2(-12f, -4f);
+            var tmp = textObj.AddComponent<TextMeshProUGUI>();
+            tmp.fontSize = 24f;
+            tmp.color = TextColor;
+            if (ctx.BodyFont != null) tmp.font = ctx.BodyFont;
+            input.textComponent = tmp;
+        }
+
+        private static void BuildNightReportPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<NightReportPanel>();
+            var panel = PanelRoot(ctx, root, "ReportPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-480f, -360f), new Vector2(480f, 360f));
+            MakeText(ctx, panel, "TitleText", "Night report", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 16f, 56f);
+            MakeText(ctx, panel, "BodyText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            var body = panel.transform.Find("BodyText").GetComponent<RectTransform>();
+            body.anchorMin = new Vector2(0f, 1f);
+            body.anchorMax = new Vector2(1f, 1f);
+            body.offsetMin = new Vector2(36f, -610f);
+            body.offsetMax = new Vector2(-36f, -84f);
+            MakeButton(ctx, panel, "ContinueButton", "Continue", 26f);
+            PlaceFixed(panel.transform.Find("ContinueButton").gameObject, 564f, 650f, 360f, 60f);
+        }
+
+        private static void BuildInstantEventBar(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<InstantEventBar>();
+            var bar = Child(root, "InstantBar", typeof(RectTransform));
+            var rect = bar.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(16f, 84f);
+            rect.sizeDelta = new Vector2(1200f, 56f);
+            var iconsObj = Child(bar.transform, "IconsRoot", typeof(RectTransform));
+            var icons = iconsObj.GetComponent<RectTransform>();
+            icons.anchorMin = Vector2.zero;
+            icons.anchorMax = Vector2.one;
+            icons.offsetMin = Vector2.zero;
+            icons.offsetMax = Vector2.zero;
+            var layout = iconsObj.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 8f;
+            layout.childControlHeight = false;
+            layout.childControlWidth = false;
+        }
+
+        private static void BuildDecisionCard(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<DecisionEventCard>();
+            var card = PanelRoot(ctx, root, "CardPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-420f, -320f), new Vector2(420f, 320f));
+            MakeText(ctx, card, "TitleText", "", 36f, TextAlignmentOptions.Center, true);
+            StretchTop(card.transform.Find("TitleText"), 16f, 52f);
+            MakeText(ctx, card, "SpeakerText", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            StretchTop(card.transform.Find("SpeakerText"), 72f, 32f);
+            MakeText(ctx, card, "BodyText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            var body = card.transform.Find("BodyText").GetComponent<RectTransform>();
+            body.anchorMin = new Vector2(0f, 1f);
+            body.anchorMax = new Vector2(1f, 1f);
+            body.offsetMin = new Vector2(32f, -330f);
+            body.offsetMax = new Vector2(-32f, -116f);
+            AddVerticalList(card, "ChoicesRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(32f, -600f), new Vector2(-32f, -340f));
+        }
+
+        private static void BuildMiniGameHostPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<MiniGamePlayerHost>();
+            Child(root, "HiLoView", typeof(RectTransform)).AddComponent<HiLoView>();
+            Child(root, "RouletteView", typeof(RectTransform)).AddComponent<RouletteView>();
+            Child(root, "SlotView", typeof(RectTransform)).AddComponent<SlotView>();
+            Child(root, "BlackjackView", typeof(RectTransform)).AddComponent<BlackjackView>();
+
+            var panel = PanelRoot(ctx, root, "MiniGamePanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-580f, -400f), new Vector2(580f, 400f));
+            MakeText(ctx, panel, "TitleText", "Hi-Lo", 38f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 14f, 52f);
+            MakeText(ctx, panel, "CashText", "", 24f, TextAlignmentOptions.Right, false);
+            PlaceSectionText(panel.transform.Find("CashText"), 820f, 20f, 320f, 40f);
+
+            string[] kinds = { "KindHiLoButton", "KindRouletteButton", "KindSlotButton", "KindBlackjackButton" };
+            string[] kindLabels = { "Hi-Lo", "Roulette", "Slot", "Blackjack" };
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                MakeButton(ctx, panel, kinds[i], kindLabels[i], 24f);
+                PlaceFixed(panel.transform.Find(kinds[i]).gameObject, 40f + i * 200f, 130f, 180f, 52f);
+            }
+
+            MakeText(ctx, panel, "BetLabel", "Bet", 24f, TextAlignmentOptions.Left, false);
+            PlaceFixed(panel.transform.Find("BetLabel").gameObject, 40f, 220f, 80f, 40f);
+            var betObj = Child(panel, "BetInput", typeof(RectTransform), typeof(Image));
+            PlaceFixed(betObj, 130f, 260f, 200f, 52f);
+            betObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
+            var betInput = betObj.AddComponent<TMP_InputField>();
+            betInput.text = "50";
+            betInput.textComponent = MakeInputText(ctx, betObj.transform);
+
+            var rouletteSection = Section(panel, "RouletteBetSection", 285f, 115f);
+            MakeText(ctx, rouletteSection, "RouletteBetLabel", "Roulette bet (red, black, even, odd, 17...)", 22f, TextAlignmentOptions.Left, false);
+            PlaceFixed(rouletteSection.transform.Find("RouletteBetLabel").gameObject, 360f, 40f, 560f, 36f);
+            var rbObj = Child(rouletteSection, "RouletteBetInput", typeof(RectTransform), typeof(Image));
+            PlaceFixed(rbObj, 360f, 84f, 320f, 48f);
+            rbObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
+            var rbInput = rbObj.AddComponent<TMP_InputField>();
+            rbInput.text = "red";
+            rbInput.textComponent = MakeInputText(ctx, rbObj.transform);
+
+            MakeButton(ctx, panel, "StartButton", "Sit down", 24f);
+            PlaceFixed(panel.transform.Find("StartButton").gameObject, 940f, 260f, 180f, 52f);
+            MakeButton(ctx, panel, "CloseButton", "Leave table", 24f);
+            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 940f, 700f, 180f, 52f);
+
+            var cardObj = Child(panel, "CardImage", typeof(RectTransform), typeof(Image));
+            PlaceFixed(cardObj, 40f, 430f, 150f, 210f);
+            var cardImage = cardObj.GetComponent<Image>();
+            cardImage.color = new Color(0.92f, 0.90f, 0.84f, 1f);
+            Sprite cardBack = FindSprite(ctx, "card_back", "playing_card_back");
+            if (cardBack != null) cardImage.sprite = cardBack;
+
+            MakeText(ctx, panel, "TableText", "", 26f, TextAlignmentOptions.TopLeft, false);
+            PlaceSectionText(panel.transform.Find("TableText"), 220f, 415f, 700f, 140f);
+            AddVerticalList(panel, "ActionsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(220f, -650f), new Vector2(-240f, -565f));
+            MakeText(ctx, panel, "ResultText", "", 26f, TextAlignmentOptions.TopLeft, false, new Color(0.65f, 1f, 0.75f));
+            PlaceSectionText(panel.transform.Find("ResultText"), 40f, 660f, 1080f, 44f);
+        }
+
+        private static TextMeshProUGUI MakeInputText(BuilderContext ctx, Transform parent)
+        {
+            var obj = Child(parent, "Text", typeof(RectTransform));
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(12f, 4f);
+            rect.offsetMax = new Vector2(-12f, -4f);
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.fontSize = 26f;
+            tmp.color = TextColor;
+            if (ctx.BodyFont != null) tmp.font = ctx.BodyFont;
+            return tmp;
+        }
+
+        private static void BuildStreetPlayPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<StreetPlayPanel>();
+            var panel = PanelRoot(ctx, root, "StreetPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-560f, -430f), new Vector2(560f, 430f));
+            MakeText(ctx, panel, "TitleText", "STREET GAMES", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 14f, 54f);
+            MakeText(ctx, panel, "CashText", "", 26f, TextAlignmentOptions.Center, false);
+            StretchTop(panel.transform.Find("CashText"), 74f, 36f);
+
+            string[] games = { "GameHiLoButton", "GameCrapsButton", "GameShellButton", "GameHighCardButton" };
+            string[] labels = { "Hi-Lo cards", "Street craps", "Shell game", "High card" };
+            for (int i = 0; i < games.Length; i++)
+            {
+                MakeButton(ctx, panel, games[i], labels[i], 22f);
+                PlaceFixed(panel.transform.Find(games[i]).gameObject, 40f + i * 270f, 180f, 250f, 56f);
+            }
+
+            MakeText(ctx, panel, "BetLabel", "Bet ($10+)", 24f, TextAlignmentOptions.Left, false);
+            PlaceFixed(panel.transform.Find("BetLabel").gameObject, 40f, 260f, 160f, 40f);
+            var betObj = Child(panel, "BetInput", typeof(RectTransform), typeof(Image));
+            PlaceFixed(betObj, 210f, 300f, 180f, 52f);
+            betObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
+            var betInput = betObj.AddComponent<TMP_InputField>();
+            betInput.text = "20";
+            betInput.textComponent = MakeInputText(ctx, betObj.transform);
+
+            MakeButton(ctx, panel, "StartHandButton", "Start hand", 24f);
+            PlaceFixed(panel.transform.Find("StartHandButton").gameObject, 420f, 300f, 220f, 52f);
+            MakeButton(ctx, panel, "CheatButton", "Cheat (keyboard)", 24f);
+            PlaceFixed(panel.transform.Find("CheatButton").gameObject, 660f, 300f, 260f, 52f);
+
+            MakeText(ctx, panel, "TableText", "", 26f, TextAlignmentOptions.TopLeft, false);
+            PlaceSectionText(panel.transform.Find("TableText"), 40f, 330f, 1040f, 80f);
+            AddVerticalList(panel, "ActionsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(40f, -620f), new Vector2(-40f, -420f));
+
+            var reflexObj = Child(panel, "ReflexViewRoot", typeof(RectTransform));
+            PlaceFixed(reflexObj, 40f, 800f, 1040f, 60f);
+            reflexObj.AddComponent<KeyboardReflexInputAdapter>();
+            reflexObj.AddComponent<ReflexKeyboardView>();
+            MakeText(ctx, reflexObj.transform, "ReflexHintText", "Timing bar: press Space in the zone.", 20f, TextAlignmentOptions.Left, false, DimColor);
+            StretchTop(reflexObj.transform.Find("ReflexHintText"), 0f, 36f);
+
+            MakeText(ctx, panel, "ResultText", "", 26f, TextAlignmentOptions.TopLeft, false, new Color(0.65f, 1f, 0.75f));
+            PlaceSectionText(panel.transform.Find("ResultText"), 40f, 630f, 1040f, 44f);
+            MakeButton(ctx, panel, "EndNightButton", "End night", 26f);
+            PlaceFixed(panel.transform.Find("EndNightButton").gameObject, 880f, 800f, 240f, 56f);
+
+            var caught = Child(panel, "CaughtPanel", typeof(RectTransform));
+            var caughtRect = caught.GetComponent<RectTransform>();
+            caughtRect.anchorMin = Vector2.zero;
+            caughtRect.anchorMax = Vector2.one;
+            caughtRect.offsetMin = Vector2.zero;
+            caughtRect.offsetMax = Vector2.zero;
+            MakeBand(caught.transform, "TopBand", true);
+            MakeBand(caught.transform, "BottomBand", false);
+            MakeText(ctx, caught.transform, "CaughtText", "CAUGHT!", 64f, TextAlignmentOptions.Center, true, new Color(1f, 0.45f, 0.4f));
+            StretchCenter(caught.transform.Find("CaughtText"), 0f, 40f, 800f, 100f);
+            MakeButton(ctx, caught.transform, "CaughtContinueButton", "Walk it off", 26f);
+            StretchCenter(caught.transform.Find("CaughtContinueButton"), 0f, -120f, 320f, 60f);
+            caught.SetActive(false);
+        }
+
+        private static void MakeBand(Transform parent, string name, bool top)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            obj.GetComponent<Image>().color = Color.black;
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, top ? 1f : 0f);
+            rect.anchorMax = new Vector2(1f, top ? 1f : 0f);
+            rect.pivot = new Vector2(0.5f, top ? 1f : 0f);
+            rect.sizeDelta = new Vector2(0f, 140f);
+        }
+
+        private static void BuildCityMapPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<CityMapPanel>();
+            var panel = PanelRoot(ctx, root, "CityMapPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-620f, -420f), new Vector2(620f, 420f));
+            MakeText(ctx, panel, "TitleText", "CITY MAP", 44f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 16f, 60f);
+            MakeText(ctx, panel, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
+            StretchTop(panel.transform.Find("SummaryText"), 84f, 40f);
+            AddVerticalList(panel, "VenuesRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(48f, -660f), new Vector2(-48f, -140f));
+            MakeButton(ctx, panel, "LeaveButton", "Back", 26f);
+            PlaceFixed(panel.transform.Find("LeaveButton").gameObject, 980f, 770f, 220f, 60f);
+        }
+
+        private static void BuildCareerSummaryPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<CareerSummaryPanel>();
+            var panel = PanelRoot(ctx, root, "SummaryPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-560f, -420f), new Vector2(560f, 420f));
+            MakeText(ctx, panel, "TitleText", "CAREER SUMMARY", 48f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 18f, 64f);
+            MakeText(ctx, panel, "BodyText", "", 26f, TextAlignmentOptions.TopLeft, false);
+            var body = panel.transform.Find("BodyText").GetComponent<RectTransform>();
+            body.anchorMin = new Vector2(0f, 1f);
+            body.anchorMax = new Vector2(1f, 1f);
+            body.offsetMin = new Vector2(48f, -640f);
+            body.offsetMax = new Vector2(-48f, -100f);
+            MakeButton(ctx, panel, "EndlessButton", "Keep going (endless)", 26f);
+            PlaceFixed(panel.transform.Find("EndlessButton").gameObject, 60f, 770f, 360f, 60f);
+            MakeButton(ctx, panel, "MenuButton", "Main menu", 26f);
+            PlaceFixed(panel.transform.Find("MenuButton").gameObject, 440f, 770f, 280f, 60f);
+            MakeButton(ctx, panel, "QuitButton", "Quit", 26f);
+            PlaceFixed(panel.transform.Find("QuitButton").gameObject, 740f, 770f, 280f, 60f);
+        }
+
+        private static void BuildPauseSettingsPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<PauseSettingsPanel>();
+            var panel = PanelRoot(ctx, root, "SettingsPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-420f, -320f), new Vector2(420f, 320f));
+            MakeText(ctx, panel, "TitleText", "SETTINGS", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 16f, 56f);
+
+            MakeSliderRow(ctx, panel, "MasterVolumeSlider", "Master volume", 120f);
+            MakeSliderRow(ctx, panel, "SfxVolumeSlider", "Effects volume", 210f);
+
+            var toggleObj = Child(panel, "FullscreenToggle", typeof(RectTransform), typeof(Image), typeof(Toggle));
+            PlaceFixed(toggleObj, 60f, 340f, 48f, 48f);
+            toggleObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
+            MakeText(ctx, panel, "FullscreenLabel", "Fullscreen", 26f, TextAlignmentOptions.Left, false);
+            PlaceFixed(panel.transform.Find("FullscreenLabel").gameObject, 130f, 364f, 360f, 44f);
+
+            MakeButton(ctx, panel, "Resolution1920Button", "1920 x 1080", 24f);
+            PlaceFixed(panel.transform.Find("Resolution1920Button").gameObject, 60f, 440f, 300f, 56f);
+            MakeButton(ctx, panel, "Resolution720Button", "1280 x 720", 24f);
+            PlaceFixed(panel.transform.Find("Resolution720Button").gameObject, 380f, 440f, 300f, 56f);
+            MakeButton(ctx, panel, "ResumeButton", "Resume", 26f);
+            PlaceFixed(panel.transform.Find("ResumeButton").gameObject, 260f, 540f, 320f, 60f);
+        }
+
+        private static void MakeSliderRow(BuilderContext ctx, Transform panel, string sliderName, string label, float y)
+        {
+            MakeText(ctx, panel, sliderName + "Label", label, 24f, TextAlignmentOptions.Left, false);
+            PlaceFixed(panel.transform.Find(sliderName + "Label").gameObject, 60f, y + 22f, 320f, 36f);
+            var obj = Child(panel, sliderName, typeof(RectTransform), typeof(Slider));
+            PlaceFixed(obj, 60f, y + 70f, 720f, 36f);
+            var slider = obj.GetComponent<Slider>();
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 1f;
+        }
+
+        private static void BuildToastView(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<ToastView>();
+            var toast = Child(root, "ToastPanel", typeof(RectTransform), typeof(Image));
+            toast.GetComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.94f);
+            var rect = toast.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, 170f);
+            rect.sizeDelta = new Vector2(900f, 64f);
+            MakeText(ctx, toast.transform, "ToastText", "", 26f, TextAlignmentOptions.Center, false);
+            var textRect = toast.transform.Find("ToastText").GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(16f, 6f);
+            textRect.offsetMax = new Vector2(-16f, -6f);
+        }
+
+        // ------------------------------------------------------------------
+        // Sahne kurulumu
+        // ------------------------------------------------------------------
+
+        private static readonly string[] AllScenes = { "MainMenu", "Street", "CityMap", "Venue", "CareerSummary" };
+
+        private static void BuildScenes(BuilderContext ctx)
+        {
+            for (int i = 0; i < AllScenes.Length; i++)
+            {
+                string sceneName = AllScenes[i];
+                try
+                {
+                    BuildScene(ctx, sceneName);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError("[SceneBuilder] Scene failed: " + sceneName + " — " + ex.Message);
+                }
+            }
+        }
+
+        private static void BuildScene(BuilderContext ctx, string sceneName)
+        {
+            string path = ScenesFolder + "/" + sceneName + ".unity";
+            Scene scene;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null)
+            {
+                scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            }
+            else
+            {
+                scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                scene.name = sceneName;
+            }
+
+            DeleteRoot(scene, "Canvas");
+            DeleteRoot(scene, "EventSystem");
+            DeleteRoot(scene, "Systems");
+            DeleteRoot(scene, "GameSession");
+            DeleteRoot(scene, "Main Camera");
+            DeleteRoot(scene, "Global Light 2D");
+            DeleteRoot(scene, "Grid");
+            DeleteRoot(scene, "RoomsRoot");
+            DeleteRoot(scene, "ItemsRoot");
+            DeleteRoot(scene, "CustomersRoot");
+            DeleteRoot(scene, "VenueBackground");
+            DeleteRoot(scene, "StreetBackground");
+
+            CreateCamera(scene);
+            CreateGlobalLight(scene);
+            CreateEventSystem(scene);
+            Transform canvas = CreateCanvas(scene);
+
+            switch (sceneName)
+            {
+                case "MainMenu": BuildMainMenuScene(ctx, scene, canvas); break;
+                case "Street": BuildStreetScene(ctx, scene, canvas); break;
+                case "CityMap": BuildCityMapScene(ctx, scene, canvas); break;
+                case "Venue": BuildVenueScene(ctx, scene, canvas); break;
+                case "CareerSummary": BuildCareerSummaryScene(ctx, scene, canvas); break;
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, path);
+            Debug.Log("[SceneBuilder] Built scene: " + path);
+        }
+
+        private static void DeleteRoot(Scene scene, string name)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].name == name)
+                {
+                    UnityEngine.Object.DestroyImmediate(roots[i]);
+                }
+            }
+        }
+
+        private static void CreateCamera(Scene scene)
+        {
+            var obj = new GameObject("Main Camera");
+            SceneManager.MoveGameObjectToScene(obj, scene);
+            obj.tag = "MainCamera";
+            obj.transform.position = new Vector3(0f, 0f, -10f);
+            var camera = obj.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 100f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.08f, 0.08f, 0.12f, 1f);
+            obj.AddComponent<AudioListener>();
+            var data = obj.AddComponent<UniversalAdditionalCameraData>();
+            data.renderType = CameraRenderType.Base;
+        }
+
+        private static void CreateGlobalLight(Scene scene)
+        {
+            var obj = new GameObject("Global Light 2D");
+            SceneManager.MoveGameObjectToScene(obj, scene);
+            var light = obj.AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Global;
+        }
+
+        private static void CreateEventSystem(Scene scene)
+        {
+            var obj = new GameObject("EventSystem");
+            SceneManager.MoveGameObjectToScene(obj, scene);
+            obj.AddComponent<EventSystem>();
+            obj.AddComponent<InputSystemUIInputModule>();
+            var standalone = obj.GetComponent<StandaloneInputModule>();
+            if (standalone != null) UnityEngine.Object.DestroyImmediate(standalone);
+        }
+
+        private static Transform CreateCanvas(Scene scene)
+        {
+            var obj = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            SceneManager.MoveGameObjectToScene(obj, scene);
+            var canvas = obj.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = obj.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            return obj.transform;
+        }
+
+        private static GameObject CreateSystems(Scene scene, BuilderContext ctx, Action<GameObject> configure)
+        {
+            var obj = new GameObject("Systems");
+            SceneManager.MoveGameObjectToScene(obj, scene);
+            var audio = obj.AddComponent<AudioManager>();
+            ApplyAudioClips(ctx, audio);
+            var bootstrap = obj.AddComponent<GameBootstrap>();
+            SetSerializedRef(bootstrap, "catalogAsset", ctx.Catalog);
+            SetSerializedRef(bootstrap, "titleFontAsset", ctx.TitleFont);
+            SetSerializedRef(bootstrap, "bodyFontAsset", ctx.BodyFont);
+            if (configure != null) configure(obj);
+            return obj;
+        }
+
+        private static void SetSerializedRef(UnityEngine.Object target, string propertyName, UnityEngine.Object value)
+        {
+            if (target == null || value == null) return;
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(propertyName);
+            if (property == null)
+            {
+                Debug.LogWarning("[SceneBuilder] Serialized alan bulunamadı: " + propertyName + " (" + target.GetType().Name + ")");
+                return;
+            }
+            property.objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void InstantiatePanel(BuilderContext ctx, string prefabName, Transform canvas, bool active = true)
+        {
+            string path = PrefabsFolder + "/" + prefabName + ".prefab";
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (asset == null)
+            {
+                Debug.LogWarning("[SceneBuilder] Prefab bulunamadı: " + path);
+                return;
+            }
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(asset, canvas.gameObject.scene);
+            instance.transform.SetParent(canvas, false);
+            var rect = instance.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+            }
+            instance.SetActive(active);
+        }
+
+        private static void BuildMainMenuScene(BuilderContext ctx, Scene scene, Transform canvas)
+        {
+            var sessionRoot = new GameObject("GameSession");
+            SceneManager.MoveGameObjectToScene(sessionRoot, scene);
+            var saveManager = sessionRoot.AddComponent<SaveManager>();
+            var session = sessionRoot.AddComponent<GameSession>();
+            SetSerializedRef(session, "catalogAsset", ctx.Catalog);
+            SetSerializedRef(session, "saveManagerBehaviour", saveManager);
+
+            CreateSystems(scene, ctx, null);
+            InstantiatePanel(ctx, "MainMenuPanel", canvas);
+            InstantiatePanel(ctx, "CharacterCreationPanel", canvas, false);
+            InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "ToastView", canvas);
+        }
+
+        private static void BuildStreetScene(BuilderContext ctx, Scene scene, Transform canvas)
+        {
+            CreateSystems(scene, ctx, delegate (GameObject systems)
+            {
+                systems.AddComponent<StreetNightController>();
+                systems.AddComponent<NightController>();
+            });
+            Sprite bg = FindSprite(ctx, "bg_street_night", "street_night", "bg_street");
+            if (bg != null)
+            {
+                var bgObj = new GameObject("StreetBackground", typeof(SpriteRenderer));
+                SceneManager.MoveGameObjectToScene(bgObj, scene);
+                bgObj.GetComponent<SpriteRenderer>().sprite = bg;
+                bgObj.transform.position = new Vector3(0f, 0f, 5f);
+            }
+            else
+            {
+                Debug.LogWarning("[SceneBuilder] Sokak arka plan sprite'ı bulunamadı (bg_street_night).");
+            }
+            InstantiatePanel(ctx, "HudPanel", canvas);
+            InstantiatePanel(ctx, "StreetPlayPanel", canvas);
+            InstantiatePanel(ctx, "NightReportPanel", canvas);
+            InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "ToastView", canvas);
+        }
+
+        private static void BuildCityMapScene(BuilderContext ctx, Scene scene, Transform canvas)
+        {
+            CreateSystems(scene, ctx, delegate (GameObject systems)
+            {
+                systems.AddComponent<RelocationManager>();
+                systems.AddComponent<CityMapController>();
+            });
+            InstantiatePanel(ctx, "HudPanel", canvas);
+            InstantiatePanel(ctx, "CityMapPanel", canvas);
+            InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "ToastView", canvas);
+        }
+
+        private static void BuildVenueScene(BuilderContext ctx, Scene scene, Transform canvas)
+        {
+            var gridObj = new GameObject("Grid", typeof(Grid), typeof(Tilemap), typeof(TilemapRenderer));
+            SceneManager.MoveGameObjectToScene(gridObj, scene);
+            var grid = gridObj.GetComponent<Grid>();
+            grid.cellSize = new Vector3(1f, 0.5f, 0f);
+            grid.cellGap = Vector3.zero;
+
+            CreateWorldRoot(scene, "RoomsRoot");
+            CreateWorldRoot(scene, "ItemsRoot");
+            CreateWorldRoot(scene, "CustomersRoot");
+
+            Sprite bg = FindSprite(ctx, "bg_venue_main", "venue_main", "bg_venue");
+            if (bg != null)
+            {
+                var bgObj = new GameObject("VenueBackground", typeof(SpriteRenderer));
+                SceneManager.MoveGameObjectToScene(bgObj, scene);
+                bgObj.GetComponent<SpriteRenderer>().sprite = bg;
+                bgObj.transform.position = new Vector3(0f, 0f, 5f);
+            }
+            else
+            {
+                Debug.LogWarning("[SceneBuilder] Mekân arka plan sprite'ı bulunamadı (bg_venue_main).");
+            }
+
+            CreateSystems(scene, ctx, delegate (GameObject systems)
+            {
+                systems.AddComponent<BuildManager>();
+                systems.AddComponent<StaffManager>();
+                var events = systems.AddComponent<EventManager>();
+                events.DecisionEventsEnabled = false;
+                AssignEventCards(events);
+                systems.AddComponent<DebtManager>();
+                systems.AddComponent<MilestoneManager>();
+                systems.AddComponent<RivalManager>();
+                systems.AddComponent<RelocationManager>();
+                systems.AddComponent<NightController>();
+            });
+
+            InstantiatePanel(ctx, "HudPanel", canvas);
+            InstantiatePanel(ctx, "PlanPanel", canvas);
+            InstantiatePanel(ctx, "NightReportPanel", canvas);
+            InstantiatePanel(ctx, "InstantEventBar", canvas);
+            InstantiatePanel(ctx, "DecisionEventCard", canvas, false);
+            InstantiatePanel(ctx, "MiniGameHostPanel", canvas);
+            InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "ToastView", canvas);
+        }
+
+        private static void CreateWorldRoot(Scene scene, string name)
+        {
+            var obj = new GameObject(name);
+            SceneManager.MoveGameObjectToScene(obj, scene);
+        }
+
+        private static void AssignEventCards(EventManager eventManager)
+        {
+            string[] guids = AssetDatabase.FindAssets("t:EventCard", new[] { "Assets/_Project/ScriptableObjects" });
+            if (guids.Length == 0)
+            {
+                Debug.LogWarning("[SceneBuilder] EventCard asset'i bulunamadı; anlık olay listesi boş kurulur.");
+                return;
+            }
+            var cards = new List<EventCard>();
+            for (int i = 0; i < guids.Length; i++)
+            {
+                var card = AssetDatabase.LoadAssetAtPath<EventCard>(AssetDatabase.GUIDToAssetPath(guids[i]));
+                if (card != null) cards.Add(card);
+            }
+            var serialized = new SerializedObject(eventManager);
+            SerializedProperty list = serialized.FindProperty("EventCards");
+            if (list == null || !list.isArray) return;
+            list.arraySize = cards.Count;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = cards[i];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildCareerSummaryScene(BuilderContext ctx, Scene scene, Transform canvas)
+        {
+            CreateSystems(scene, ctx, delegate (GameObject systems)
+            {
+                systems.AddComponent<MilestoneManager>();
+            });
+            InstantiatePanel(ctx, "CareerSummaryPanel", canvas);
+            InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "ToastView", canvas);
+        }
+
+        private static void UpdateBuildSettings()
+        {
+            var wanted = new HashSet<string>();
+            var scenes = new List<EditorBuildSettingsScene>();
+            for (int i = 0; i < AllScenes.Length; i++)
+            {
+                string path = ScenesFolder + "/" + AllScenes[i] + ".unity";
+                wanted.Add(path);
+                scenes.Add(new EditorBuildSettingsScene(path, true));
+            }
+            EditorBuildSettingsScene[] existing = EditorBuildSettings.scenes;
+            for (int i = 0; i < existing.Length; i++)
+            {
+                if (!wanted.Contains(existing[i].path))
+                {
+                    scenes.Add(existing[i]);
+                }
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+    }
+}
+#endif
