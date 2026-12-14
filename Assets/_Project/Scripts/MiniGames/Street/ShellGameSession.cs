@@ -24,12 +24,16 @@ namespace HouseEdge.MiniGames
         public MiniGameRoundResult Result { get; private set; }
         public int RevealedPosition { get; private set; }
 
+        /// <summary>Sokak hilesiyle işaretlenen kupa konumu (-1 = işaret yok). Görünüm bu işareti çizer.</summary>
+        public int CheatMarkedPosition { get; private set; }
+
         public ShellGameSession(GameDefinitionData definition)
         {
             _definition = definition;
             State = MiniGameSessionState.NotStarted;
             RuleVariantId = "";
             RevealedPosition = -1;
+            CheatMarkedPosition = -1;
         }
 
         public void StartRound(int bet, string ruleVariantId, float targetRtp, IGameRandom rng)
@@ -41,6 +45,7 @@ namespace HouseEdge.MiniGames
             CurrentMultiplier = 0f;
             Result = null;
             RevealedPosition = rng.NextInt(0, 3);
+            CheatMarkedPosition = -1;
             State = MiniGameSessionState.AwaitingAction;
         }
 
@@ -95,6 +100,19 @@ namespace HouseEdge.MiniGames
 
         public void Tick(float deltaSeconds) { }
         public int GetCashOutAmount() { return 0; }
+
+        /// <summary>
+        /// Sokak hilesi (H-05/H-07): karıştırma anında doğru kupayı işaretler.
+        /// İşaret = bilgi avantajı; oyuncu yine de kupayı seçmelidir, yanlış kupa
+        /// her zaman kaybettirir (topun yeri değişmez).
+        /// </summary>
+        public bool ApplyCheatMark()
+        {
+            if (State != MiniGameSessionState.AwaitingAction) return false;
+            if (RevealedPosition < 0 || RevealedPosition > 2) return false;
+            CheatMarkedPosition = RevealedPosition;
+            return true;
+        }
 
         public float ResolveMultiplier()
         {

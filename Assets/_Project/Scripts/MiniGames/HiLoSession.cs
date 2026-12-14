@@ -109,6 +109,7 @@ namespace HouseEdge.MiniGames
         private float _houseEdge = 0.05f;
         private bool _tieLoses = true;
         private float _multiplier = 1f;
+        private CardState? _riggedNextCard;
 
         /// <param name="definition">Game definition; null or missing variants fall back to MiniGameDefaults.HiLo().</param>
         /// <param name="riggedDrawOrder">
@@ -133,6 +134,31 @@ namespace HouseEdge.MiniGames
         public float HouseEdge => _houseEdge;
 
         public int RemainingCardCount => _remaining.Count;
+
+        /// <summary>Sokak hilesiyle kilitlenen sıradaki kart (henüz çekilmedi); yoksa null.</summary>
+        public CardState? RiggedNextCard { get { return _riggedNextCard; } }
+
+        /// <summary>
+        /// Sokak hilesi (H-05): sıradaki çekilişi mevcut kartın üstünde (veya altında)
+        /// bir kartla kilitler. Destede o yönde kart yoksa değiştirmez ve false döner.
+        /// Kilitleme, kartın desteden çıkarılmasıdır; aynı kart iki kez çekilemez.
+        /// </summary>
+        public bool TryRigNextCardTowards(bool higher)
+        {
+            if (State != MiniGameSessionState.AwaitingAction) return false;
+            if (_riggedDrawOrder != null && _remaining.Count == 0) return false;
+            EnsureRemainingForGuess();
+            for (int i = 0; i < _remaining.Count; i++)
+            {
+                int rank = _remaining[i].Rank;
+                bool fits = higher ? rank > CurrentCard.Rank : rank < CurrentCard.Rank;
+                if (!fits) continue;
+                _riggedNextCard = _remaining[i];
+                _remaining.RemoveAt(i);
+                return true;
+            }
+            return false;
+        }
 
         public override float CurrentMultiplier => _multiplier;
 
@@ -173,6 +199,7 @@ namespace HouseEdge.MiniGames
 
             _multiplier = 1f;
             CorrectGuesses = 0;
+            _riggedNextCard = null;
             _remaining = _riggedDrawOrder != null
                 ? new List<CardState>(_riggedDrawOrder)
                 : HiLoMath.BuildDeck();
@@ -229,6 +256,12 @@ namespace HouseEdge.MiniGames
 
         private CardState DrawNext()
         {
+            if (_riggedNextCard.HasValue)
+            {
+                CardState rigged = _riggedNextCard.Value;
+                _riggedNextCard = null;
+                return rigged;
+            }
             if (_riggedDrawOrder != null)
             {
                 if (_remaining.Count == 0)

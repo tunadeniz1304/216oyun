@@ -207,11 +207,22 @@ namespace HouseEdge.SmokeTest
                         if (!streetCtrl.Flow.CanPlayGame(GameSession.Instance.State, GameKind.HiLo, bet, out why))
                             FileLog("street CanPlayGame night=" + night + " hand=" + hand + " bet=" + bet + " cap=" + cap + " why=" + why);
                     }
-                    ClickButtonNamed("GameHiLoButton");
-                    SetInputNamed("BetInput", bet.ToString());
+                    // UX-B: noktaya tıklanır, bahis serbest kutu yerine fiş rayıyla ayarlanır (H-08).
+                    ClickButtonNamed("HiLoSpot");
+                    streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                    for (int step = 0; step < 40 && streetPanel != null
+                        && streetPanel.SelectedBet > StreetGameRules.MinBet; step++)
+                        ClickButtonNamed("BetMinusButton");
+                    for (int step = 0; step < 40 && streetPanel != null
+                        && streetPanel.SelectedBet < bet; step++)
+                    {
+                        int now = streetPanel.SelectedBet;
+                        if (now + 10 <= bet) ClickButtonNamed("Chip10Button");
+                        else if (now + StreetBetChips.StepAmount <= bet) ClickButtonNamed("BetPlusButton");
+                        else break;
+                    }
                     ClickButtonNamed("StartHandButton");
                     yield return new WaitForSecondsRealtime(0.8f);
-                    streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
                     bool handStarted = streetPanel != null && streetPanel.ActiveSession != null;
                     if (night == 1 && hand == 1)
                     {
@@ -249,13 +260,14 @@ namespace HouseEdge.SmokeTest
                             ClickButtonNamed("CaughtContinueButton");
                             yield return new WaitForSecondsRealtime(0.4f);
                         }
-                        else if (streetPanel.ActiveSession == null)
+                        else if (streetPanel.ActiveSession != null)
                         {
-                            FileLog("street cheat outcome: el hile ile cozuldu (session null)");
+                            // UX-B: başarılı hile eli çözmez, kartı kilitler; akıllı düğmelerle sürülür.
+                            FileLog("street cheat outcome: hile uygulandi/kilitlendi, akilli dugmelerle devam");
                         }
                         else
                         {
-                            FileLog("street cheat outcome: Space enjeksiyonu refleksi bitirmedi, akilli dugmelerle devam");
+                            FileLog("street cheat outcome: el hile ile cozuldu (session null)");
                         }
                         Step("street cheat attempt", cheatClicked, "caught=" + caughtPanel);
                     }
