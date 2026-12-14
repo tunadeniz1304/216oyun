@@ -4933,3 +4933,16 @@ Kaynak: `docs/qa/ART_SUITABILITY_AUDIT.md` ?5. ?retim kurallar?: STYLE BLOCK v3 
 | P8-22 | `roulette_mini_wheel_a.png` | 3B ah?ap render'dan d?z vekt?r rulet ?ark?na indir (R-21): k?rm?z?/siyah cepler, ye?il 0, pirin? top, tek g?lge, kal?n kontur. |
 | P8-23 | `itm_stage_platform_standard_a.png`, `itm_trash_pile_v1/v2_a.png`, `itm_broken_furniture_a.png` | Boyamal?/?ok tonlu g?r?n?m? d?z renk + tek g?lgeye indir; reframe. |
 | P8-24 | T?m `Items/itm_*.png` (ortak) | Toplu reframe: her e?ya tuvalin %60?75'ini doldursun, ayn? t?r varyantlar? ayn? bbox'ta; `ItemsPixelsPerUnit` 128?320 ile birlikte (RP-1). |
+
+
+## RP-4 Sehir Haritasi Yer Tutuculari (Art/Generated)
+
+| Anahtar | Dosya | Boyut | Not |
+|---|---|---|---|
+| ui_pin_casino_a | ui_pin_casino_a.png | 128x160 RGBA | Altin casino damla pini (RP-ART ART-UI-06 gelene kadar yer tutucu, plakasiz) |
+| ui_pin_club_a | ui_pin_club_a.png | 128x160 RGBA | Kirmizi kulup damla pini (yer tutucu) |
+| ui_pin_dice_a | ui_pin_dice_a.png | 128x160 RGBA | Mor zar damla pini (yer tutucu) |
+| ui_pin_breeze_a | ui_pin_breeze_a.png | 128x160 RGBA | Mavi breeze damla pini (yer tutucu) |
+| ui_pin_you_a | ui_pin_you_a.png | 192x64 RGBA | Altin YOU balonu zemini (metinsiz; yer tutucu) |
+
+map_city_overview.png (1920x1080, opak RGB) mevcut ve tam oranda kullanilir. P6 (PR #66) Items/map_pin_venue_a.png teslim edilirse detay kartinda mekan gorseli olarak otomatik baglanir.

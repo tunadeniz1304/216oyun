@@ -43,6 +43,28 @@ namespace HouseEdge.Managers
             return evaluator.SelectActiveGoals(state, catalog);
         }
 
+        /// <summary>Şehir haritası CITY MILESTONES kartı için salt okunur özet (ham ID yok).</summary>
+        public IReadOnlyList<MilestoneCardEntry> GetCityMilestones(GameState state, IContentCatalog catalog, int maxRows = 3)
+        {
+            return MilestoneDefinitions.BuildCityMilestones(state, catalog, maxRows);
+        }
+
+        /// <summary>Rapor/harita metinleri için ham milestone ID'sini insan-okur ada çevirir.</summary>
+        public static string ResolveMilestoneName(string milestoneId, IContentCatalog catalog)
+        {
+            return MilestoneDefinitions.ResolveDisplayName(milestoneId, catalog);
+        }
+
+        public static string ResolveMilestoneDescription(string milestoneId, IContentCatalog catalog)
+        {
+            return MilestoneDefinitions.ResolveDescription(milestoneId, catalog);
+        }
+
+        public static IReadOnlyList<string> ResolveMilestoneNames(IReadOnlyList<string> milestoneIds, IContentCatalog catalog)
+        {
+            return MilestoneDefinitions.ResolveDisplayNames(milestoneIds, catalog);
+        }
+
         public CareerSummaryData BuildCareerSummary(GameState state, IContentCatalog catalog)
         {
             return CareerSummaryBuilder.Build(state, catalog);

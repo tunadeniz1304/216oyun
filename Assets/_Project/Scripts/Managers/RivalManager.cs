@@ -64,6 +64,19 @@ namespace HouseEdge.Managers
             RivalDefaults.EnsureDefaultRivals(state);
         }
 
+        /// <summary>CityMap liderlik kartı için salt okunur satırlar (state'e yazmaz).</summary>
+        public IReadOnlyList<RivalLeaderboardRow> GetLeaderboard(GameState state, IContentCatalog catalog,
+            int maxRows = RivalLeaderboard.DefaultMaxRows)
+        {
+            return RivalLeaderboard.Build(state, catalog, maxRows);
+        }
+
+        public static IReadOnlyList<RivalLeaderboardRow> BuildLeaderboard(GameState state, IContentCatalog catalog,
+            int maxRows = RivalLeaderboard.DefaultMaxRows)
+        {
+            return RivalLeaderboard.Build(state, catalog, maxRows);
+        }
+
         public void SimulateNight(GameState state, IContentCatalog catalog, IGameRandom rng)
         {
             Simulator.SimulateNight(state, catalog, rng);
