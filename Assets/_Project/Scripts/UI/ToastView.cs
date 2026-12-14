@@ -269,7 +269,7 @@ namespace HouseEdge.UI
                 TextMeshProUGUI text = UiLookup.FindText(transform, names[i]);
                 if (text != null)
                 {
-                    UiFontRegistry.ApplyBody(text);
+                    UiFontRegistry.ApplySemiBold(text);
                     _slots.Add(text);
                 }
             }
@@ -306,15 +306,19 @@ namespace HouseEdge.UI
             return false;
         }
 
-        /// <summary>Türün HTML rengi (test edilebilir saf değer).</summary>
+        /// <summary>
+        /// Türün HTML rengi (test edilebilir saf değer). RP-2: krem kart üstü
+        /// okunaklı mürekkep tonları (info koyu mürekkep, uyarı altın-koyu,
+        /// hata kırmızı-koyu, başarı yeşil-koyu — hepsi AA üzeri).
+        /// </summary>
         public static string KindColorHex(ToastKind kind)
         {
             switch (kind)
             {
-                case ToastKind.Warning: return "#FFB84D";
-                case ToastKind.Error: return "#FF6B6B";
-                case ToastKind.Success: return "#7BE495";
-                default: return "#EDEDED";
+                case ToastKind.Warning: return "#8A5E14";
+                case ToastKind.Error: return "#8E2A26";
+                case ToastKind.Success: return "#1B6E45";
+                default: return "#1E2B3A";
             }
         }
 

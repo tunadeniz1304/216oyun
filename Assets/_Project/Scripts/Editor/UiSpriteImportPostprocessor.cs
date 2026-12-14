@@ -5,10 +5,11 @@ using UnityEngine;
 namespace HouseEdge.Editor
 {
     /// <summary>
-    /// UI panel/buton sprite'larının içe aktarma ayarlarını otomatik uygular:
-    /// Sprite (2D and UI), sıkıştırma kapalı, 9-slice sınırı UiTheme'deki
-    /// saf eşlemeden (panel 36, buton 52). Yalnız Art/Generated altındaki
-    /// ui_panel_frame_* / ui_button_* PNG'lerine dokunur.
+    /// UI panel/buton/kapsül/kart sprite'larının içe aktarma ayarlarını otomatik
+    /// uygular: Sprite (2D and UI), sıkıştırma kapalı, mipmap kapalı ve 9-slice
+    /// sınırı UiTheme'deki saf eşlemeden (panel 36, buton 52, kapsül 32, kart 20).
+    /// Yalnız Art/Generated altındaki ui_panel_frame_* / ui_button_* /
+    /// ui_pill_* / ui_card_cream_* PNG'lerine dokunur; ikonlara dokunmaz.
     /// </summary>
     public class UiSpriteImportPostprocessor : AssetPostprocessor
     {
@@ -29,6 +30,7 @@ namespace HouseEdge.Editor
             importer.filterMode = FilterMode.Bilinear;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);

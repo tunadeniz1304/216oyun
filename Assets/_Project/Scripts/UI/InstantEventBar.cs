@@ -4,6 +4,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,16 +12,23 @@ using UnityEngine.UI;
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Anlık olay ikon çubuğu (MASTER "anlık olaylar (ikonla)"): EventManager
-    /// ikon spawn ettiğinde buton çıkar; tıklama hazırlıklı aksiyonu uygular
-    /// (teknisyen/fedai varsa otomatik çözülmüş olur, yoksa varsayılan çözüm).
-    /// Oyun durmaz — gece gerçek zamanlı akmaya devam eder.
+    /// Anlık olay günlüğü (RP-2, R-15): sol üstte OBJECTIVES altındaki krem
+    /// EVENT LOG kartı. EventManager ikon spawn ettiğinde satır çıkar
+    /// (ikon 28 px + olay metni 18 px + kalan süre); satıra tıklama hazırlıklı
+    /// aksiyonu uygular (teknisyen/fedai varsa otomatik çözülmüş olur, yoksa
+    /// varsayılan çözüm). Oyun durmaz — gece gerçek zamanlı akmaya devam eder.
     /// </summary>
     public class InstantEventBar : MonoBehaviour
     {
+        private const float RowWidth = HudLayout.EventLogWidth - 24f;
+        private const float RowHeight = 38f;
+        private const float RowSpacing = 4f;
+        private const float CardBaseHeight = 56f;
+
         private GameSession _session;
         private EventManager _eventManager;
         private Transform _iconsRoot;
+        private GameObject _cardObject;
         private readonly Dictionary<string, GameObject> _iconByInstance = new Dictionary<string, GameObject>();
 
         public int VisibleIconCount { get { return _iconByInstance.Count; } }
@@ -36,9 +44,20 @@ namespace HouseEdge.UI
 
         private void Awake()
         {
-            _iconsRoot = UiLookup.FindChild(transform, "IconsRoot");
+            ResolveRoots();
             if (_session == null) _session = GameSession.Instance;
             Subscribe();
+        }
+
+        private void ResolveRoots()
+        {
+            if (_iconsRoot == null) _iconsRoot = UiLookup.FindChild(transform, "IconsRoot");
+            if (_cardObject == null)
+            {
+                Transform card = UiLookup.FindChild(transform, "EventLogCard");
+                if (card == null && _iconsRoot != null) card = _iconsRoot.parent;
+                _cardObject = card != null ? card.gameObject : null;
+            }
         }
 
         private void OnEnable()
@@ -85,9 +104,10 @@ namespace HouseEdge.UI
             Refresh();
         }
 
-        /// <summary>State.ActiveInstantEvents'i ikonlarla eşitler (pull modeli, ARCH §7).</summary>
+        /// <summary>State.ActiveInstantEvents'i EVENT LOG satırlarıyla eşitler (pull modeli, ARCH §7).</summary>
         public void Refresh()
         {
+            ResolveRoots();
             GameState state = _session != null ? _session.State : null;
             if (state == null || _iconsRoot == null) return;
 
@@ -101,6 +121,11 @@ namespace HouseEdge.UI
                 {
                     CreateIcon(instance);
                 }
+                else
+                {
+                    // Kalan süre etiketi her yenilemede güncellenir.
+                    UpdateCaption(_iconByInstance[instance.InstanceId], instance);
+                }
             }
 
             var stale = new List<string>();
@@ -110,47 +135,60 @@ namespace HouseEdge.UI
             }
             for (int i = 0; i < stale.Count; i++)
             {
-                Destroy(_iconByInstance[stale[i]]);
+                if (_iconByInstance[stale[i]] != null) Destroy(_iconByInstance[stale[i]]);
                 _iconByInstance.Remove(stale[i]);
             }
-        }
 
-        // BUG-R3-03: ikon artik liste satiri degil; her olay sabit 112x144'luk
-        // bir kapsayicida 96x96 kare dugme + altinda en fazla 2 satirlik kisa
-        // etiket tasir. Boylece etiket dikey ezilmez, dugme her zaman tiklanabilir.
-        private const float ItemWidth = 112f;
-        private const float ItemHeight = 144f;
-        private const float IconButtonSize = 96f;
+            if (_cardObject != null)
+            {
+                bool any = _iconByInstance.Count > 0;
+                if (_cardObject.activeSelf != any) _cardObject.SetActive(any);
+                if (any)
+                {
+                    int rows = Mathf.Min(_iconByInstance.Count, 5);
+                    var rect = _cardObject.GetComponent<RectTransform>();
+                    if (rect != null)
+                    {
+                        rect.sizeDelta = new Vector2(HudLayout.EventLogWidth,
+                            CardBaseHeight + rows * RowHeight + (rows - 1) * RowSpacing + 10f);
+                    }
+                }
+            }
+        }
 
         private void CreateIcon(EventInstanceState instance)
         {
             string instanceId = instance.InstanceId;
             string label = LabelFor(instance);
 
-            var itemObj = new GameObject("InstantIcon", typeof(RectTransform));
-            itemObj.transform.SetParent(_iconsRoot, false);
-            var itemRect = itemObj.GetComponent<RectTransform>();
-            itemRect.sizeDelta = new Vector2(ItemWidth, ItemHeight);
-            var element = itemObj.AddComponent<LayoutElement>();
-            element.preferredWidth = ItemWidth;
-            element.minWidth = ItemWidth;
-            element.preferredHeight = ItemHeight;
-            element.minHeight = ItemHeight;
+            // Satır: krem kapsül içinde ikon + kısa olay metni; tamamı tıklanabilir.
+            var rowObj = new GameObject("InstantIcon", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            rowObj.transform.SetParent(_iconsRoot, false);
+            var rowRect = rowObj.GetComponent<RectTransform>();
+            rowRect.sizeDelta = new Vector2(RowWidth, RowHeight);
+            var element = rowObj.GetComponent<LayoutElement>();
+            element.preferredWidth = RowWidth;
+            element.minWidth = RowWidth;
+            element.preferredHeight = RowHeight;
+            element.minHeight = RowHeight;
             element.flexibleWidth = 0f;
             element.flexibleHeight = 0f;
 
-            var buttonObj = new GameObject("IconButton", typeof(RectTransform), typeof(Image), typeof(Button));
-            buttonObj.transform.SetParent(itemObj.transform, false);
-            var buttonRect = buttonObj.GetComponent<RectTransform>();
-            buttonRect.anchorMin = new Vector2(0.5f, 1f);
-            buttonRect.anchorMax = new Vector2(0.5f, 1f);
-            buttonRect.pivot = new Vector2(0.5f, 1f);
-            buttonRect.anchoredPosition = Vector2.zero;
-            buttonRect.sizeDelta = new Vector2(IconButtonSize, IconButtonSize);
-            var image = buttonObj.GetComponent<Image>();
-            image.color = new Color(0.55f, 0.42f, 0.20f, 1f);
-            var button = buttonObj.GetComponent<Button>();
+            var image = rowObj.GetComponent<Image>();
+            image.color = UiTheme.Cream200;
+            var button = rowObj.GetComponent<Button>();
             button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1f, 0.98f, 0.92f, 1f),
+                pressedColor = new Color(0.90f, 0.87f, 0.80f, 1f),
+                selectedColor = new Color(1f, 0.98f, 0.92f, 1f),
+                disabledColor = new Color(0.8f, 0.8f, 0.8f, 0.8f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
             button.onClick.AddListener(delegate
             {
                 AudioManager.Click();
@@ -158,67 +196,73 @@ namespace HouseEdge.UI
                 if (_session != null) _session.RaiseStateChanged();
                 Refresh();
             });
+            rowObj.AddComponent<UiButtonHover>();
 
-            var markObj = new GameObject("Label", typeof(RectTransform));
-            markObj.transform.SetParent(buttonObj.transform, false);
-            var markRect = markObj.GetComponent<RectTransform>();
-            markRect.anchorMin = Vector2.zero;
-            markRect.anchorMax = Vector2.one;
-            markRect.offsetMin = new Vector2(4f, 2f);
-            markRect.offsetMax = new Vector2(-4f, -2f);
-            var mark = markObj.AddComponent<TextMeshProUGUI>();
-            mark.text = "!";
-            mark.fontSize = 56f;
-            mark.fontSizeMax = 56f;
-            mark.fontSizeMin = 18f;
-            mark.enableAutoSizing = true;
-            mark.alignment = TextAlignmentOptions.Center;
-            mark.verticalAlignment = VerticalAlignmentOptions.Middle;
-            mark.color = new Color(0.95f, 0.92f, 0.82f, 1f);
-            UiFontRegistry.ApplyBody(mark);
-
-            // Olay ikonu (EventCard.IconSprite): varsa kare butonda goster,
-            // "!" metin yedegini gizle; yoksa metin yedegi kalir.
+            // İkon (28 px, AI olay ikonu) veya "!" yedeği.
             Sprite iconSprite = ResolveIconSprite(instance);
+            var iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            iconObj.transform.SetParent(rowObj.transform, false);
+            var iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0f, 0.5f);
+            iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.pivot = new Vector2(0f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(4f, 0f);
+            iconRect.sizeDelta = new Vector2(28f, 28f);
+            var iconImage = iconObj.GetComponent<Image>();
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
             if (iconSprite != null)
             {
-                markObj.SetActive(false);
-                var iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-                iconObj.transform.SetParent(buttonObj.transform, false);
-                var iconRect = iconObj.GetComponent<RectTransform>();
-                iconRect.anchorMin = Vector2.zero;
-                iconRect.anchorMax = Vector2.one;
-                iconRect.offsetMin = new Vector2(8f, 8f);
-                iconRect.offsetMax = new Vector2(-8f, -8f);
-                var iconImage = iconObj.GetComponent<Image>();
                 iconImage.sprite = iconSprite;
-                iconImage.preserveAspect = true;
-                iconImage.raycastTarget = false;
                 iconImage.color = Color.white;
+            }
+            else
+            {
+                iconImage.color = UiTheme.Gold400;
+                var markObj = new GameObject("Mark", typeof(RectTransform));
+                markObj.transform.SetParent(iconObj.transform, false);
+                var markRect = markObj.GetComponent<RectTransform>();
+                markRect.anchorMin = Vector2.zero;
+                markRect.anchorMax = Vector2.one;
+                markRect.offsetMin = Vector2.zero;
+                markRect.offsetMax = Vector2.zero;
+                var mark = markObj.AddComponent<TextMeshProUGUI>();
+                mark.text = "!";
+                mark.fontSize = 22f;
+                mark.alignment = TextAlignmentOptions.Center;
+                mark.verticalAlignment = VerticalAlignmentOptions.Middle;
+                mark.color = UiTheme.Ink900;
+                UiFontRegistry.ApplyBold(mark);
             }
 
             var captionObj = new GameObject("Caption", typeof(RectTransform));
-            captionObj.transform.SetParent(itemObj.transform, false);
+            captionObj.transform.SetParent(rowObj.transform, false);
             var captionRect = captionObj.GetComponent<RectTransform>();
-            captionRect.anchorMin = new Vector2(0f, 1f);
-            captionRect.anchorMax = new Vector2(1f, 1f);
-            captionRect.offsetMin = new Vector2(4f, -(IconButtonSize + 44f));
-            captionRect.offsetMax = new Vector2(-4f, -(IconButtonSize + 4f));
+            captionRect.anchorMin = Vector2.zero;
+            captionRect.anchorMax = Vector2.one;
+            captionRect.offsetMin = new Vector2(38f, 0f);
+            captionRect.offsetMax = new Vector2(-6f, 0f);
             var caption = captionObj.AddComponent<TextMeshProUGUI>();
             caption.text = label;
-            caption.fontSize = 20f;
-            caption.fontSizeMax = 20f;
-            caption.fontSizeMin = 12f;
+            caption.fontSize = 18f;
+            caption.fontSizeMax = 18f;
+            caption.fontSizeMin = 14f;
             caption.enableAutoSizing = true;
-            caption.textWrappingMode = TextWrappingModes.Normal;
+            caption.textWrappingMode = TextWrappingModes.NoWrap;
             caption.overflowMode = TextOverflowModes.Ellipsis;
-            caption.maxVisibleLines = 2;
-            caption.alignment = TextAlignmentOptions.Center;
-            caption.verticalAlignment = VerticalAlignmentOptions.Top;
-            caption.color = new Color(0.95f, 0.92f, 0.82f, 1f);
-            UiFontRegistry.ApplyBody(caption);
+            caption.alignment = TextAlignmentOptions.Left;
+            caption.verticalAlignment = VerticalAlignmentOptions.Middle;
+            caption.color = UiTheme.Ink900;
+            UiFontRegistry.ApplySemiBold(caption);
 
-            _iconByInstance[instanceId] = itemObj;
+            _iconByInstance[instanceId] = rowObj;
+        }
+
+        private void UpdateCaption(GameObject row, EventInstanceState instance)
+        {
+            if (row == null) return;
+            TextMeshProUGUI caption = row.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (caption != null) caption.text = LabelFor(instance);
         }
 
         // EventManager.EventCards SO listesinde olay kartini bulup baglanmis

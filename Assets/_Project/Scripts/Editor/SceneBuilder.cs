@@ -60,7 +60,8 @@ namespace HouseEdge.Editor
         // ikinci satir). Sag yan paneller (Plan, CityMap) ve StreetPanel bu
         // yukseklik + 8px bosluk altindan baslar; hicbir HUD etiketi panel
         // altinda kalmaz.
-        private const float HudTotalHeight = 88f;
+        // RP-2: üst ortada 88 px kapsül + 14 px üst boşluk = 102 px HUD bandı.
+        private const float HudTotalHeight = 102f;
         private const float HudBottomOffset = HudTotalHeight + 8f;
 
         // Venue oda icerigi (Grid/Items/Rooms/Customers kokleri) PlanPanel'in
@@ -72,8 +73,13 @@ namespace HouseEdge.Editor
         private class BuilderContext
         {
             public ContentCatalog Catalog;
+            /// <summary>Limelight: yalnız logo yedeği, gazete manşeti, kesit başlığı (≥40 px).</summary>
             public TMP_FontAsset TitleFont;
+            /// <summary>Geriye uyum: Barlow Regular (deterministik gövde fontu).</summary>
             public TMP_FontAsset BodyFont;
+            public TMP_FontAsset BodyRegularFont;
+            public TMP_FontAsset BodySemiBoldFont;
+            public TMP_FontAsset BodyBoldFont;
             public readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
             public readonly Dictionary<SfxKind, AudioClip> Sfx = new Dictionary<SfxKind, AudioClip>();
             public AudioClip RainClip;
@@ -150,24 +156,73 @@ namespace HouseEdge.Editor
             return catalog;
         }
 
+        // RP-2 tipografi: AD-13. Eski davranış "barlow içeren ilk TMP font
+        // asset'i" gövde seçiyordu (Regular/SemiBold/Bold sırası garanti
+        // değildi, HUD bazen Bold bazen Regular oluyordu). Artık üç Barlow
+        // ağırlığı adlarına göre ayrı ve deterministik yüklenir: Regular
+        // gövde/açıklama, SemiBold etiket/buton, Bold başlık/değer. Limelight
+        // yalnız logo yedeği, gazete manşeti ve kesit başlığında kullanılır.
         private static void LoadFonts(BuilderContext ctx)
         {
-            string[] guids = new List<string>(AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { FontsFolder }))
-                .Concat(AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { "Assets/_Project/Art" }))
-                .ToArray();
-            var seen = new HashSet<string>();
-            for (int i = 0; i < guids.Length; i++)
+            var paths = new SortedDictionary<string, TMP_FontAsset>(StringComparer.Ordinal);
+            string[] folders = { FontsFolder, "Assets/_Project/Art" };
+            for (int f = 0; f < folders.Length; f++)
             {
-                if (!seen.Add(guids[i])) continue;
-                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
-                var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
-                if (font == null) continue;
-                string name = font.name.ToLowerInvariant();
-                if (ctx.TitleFont == null && name.Contains("limelight")) ctx.TitleFont = font;
-                else if (ctx.BodyFont == null && name.Contains("barlow")) ctx.BodyFont = font;
+                string[] guids = AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { folders[f] });
+                for (int i = 0; i < guids.Length; i++)
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                    if (string.IsNullOrEmpty(path) || paths.ContainsKey(path)) continue;
+                    var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
+                    if (font != null) paths[path] = font;
+                }
             }
-            if (ctx.TitleFont == null) Debug.LogWarning("[SceneBuilder] Limelight TMP font asset bulunamadı (Assets/_Project/Art/Fonts). Başlıklar TMP varsayılanıyla kurulur.");
+            foreach (var pair in paths)
+            {
+                TMP_FontAsset font = pair.Value;
+                string name = (font.name ?? "").ToLowerInvariant().Replace('_', '-').Replace(' ', '-');
+                if (name.Contains("limelight"))
+                {
+                    if (ctx.TitleFont == null) ctx.TitleFont = font;
+                }
+                else if (name.Contains("barlow"))
+                {
+                    if (name.Contains("bold") && !name.Contains("semibold"))
+                    {
+                        if (ctx.BodyBoldFont == null) ctx.BodyBoldFont = font;
+                    }
+                    else if (name.Contains("semibold"))
+                    {
+                        if (ctx.BodySemiBoldFont == null) ctx.BodySemiBoldFont = font;
+                    }
+                    else if (name.Contains("regular") || name.Contains("medium"))
+                    {
+                        if (ctx.BodyRegularFont == null) ctx.BodyRegularFont = font;
+                    }
+                }
+            }
+            if (ctx.BodyBoldFont == null) ctx.BodyBoldFont = ctx.BodySemiBoldFont ?? ctx.BodyRegularFont;
+            if (ctx.BodySemiBoldFont == null) ctx.BodySemiBoldFont = ctx.BodyBoldFont ?? ctx.BodyRegularFont;
+            if (ctx.BodyRegularFont == null) ctx.BodyRegularFont = ctx.BodySemiBoldFont ?? ctx.BodyBoldFont;
+            ctx.BodyFont = ctx.BodyRegularFont;
+            if (ctx.TitleFont == null) Debug.LogWarning("[SceneBuilder] Limelight TMP font asset bulunamadı (Assets/_Project/Art/Fonts). Görsel başlıklar Barlow Bold ile kurulur.");
             if (ctx.BodyFont == null) Debug.LogWarning("[SceneBuilder] Barlow TMP font asset bulunamadı (Assets/_Project/Art/Fonts). Gövde TMP varsayılanıyla kurulur.");
+        }
+
+        // Font ağırlığı seçimi: 0 Regular, 1 SemiBold, 2 Bold. Bulunamazsa
+        // mevcut ağırlığa düşer; hiçbiri yoksa null (TMP varsayılanı kalır).
+        private static TMP_FontAsset FontForWeight(BuilderContext ctx, int weight)
+        {
+            if (weight >= 2) return ctx.BodyBoldFont ?? ctx.BodySemiBoldFont ?? ctx.BodyRegularFont;
+            if (weight == 1) return ctx.BodySemiBoldFont ?? ctx.BodyBoldFont ?? ctx.BodyRegularFont;
+            return ctx.BodyRegularFont ?? ctx.BodySemiBoldFont ?? ctx.BodyBoldFont;
+        }
+
+        private static void ApplyFont(TextMeshProUGUI tmp, TMP_FontAsset font)
+        {
+            if (tmp == null || font == null) return;
+            tmp.font = font;
+            if (font.material != null) tmp.material = font.material;
         }
 
         // UIS: ana menü Credits paneli Resources/Credits metnini okur.
@@ -367,25 +422,91 @@ namespace HouseEdge.Editor
             return obj;
         }
 
+        // RP-2 panel varyantları:
+        //  Cream (varsayılan): ui_panel_frame_ai_a (krem + altın iç çizgi, 9-slice 36), tintsiz.
+        //  Navy: ui_panel_frame_ai_dark (#1C2D3F gövde + #C9A45C altın çerçeve, 9-slice 36).
+        //  Paper: ui_card_cream_a (krem kart, 9-slice 20).
+        // Sprite bulunamazsa varyantın düz rengi kullanılır.
         private static RectTransform PanelRoot(BuilderContext ctx, Transform root, string name,
-            Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
+            PanelVariant variant = PanelVariant.Cream)
         {
             var obj = Child(root, name, typeof(RectTransform), typeof(Image));
             var image = obj.GetComponent<Image>();
-            // UIS tema: koyu lacivert türevi çerçeve, 9-slice. Krem orijinal
-            // bulunursa koyu tint ile; sprite yoksa düz panel rengi.
-            Sprite sprite = FindSprite(ctx, UiTheme.PanelSpriteKey, UiTheme.PanelSpriteFallbackKey, "ui_panel_bg", "panel_bg");
+            ApplyPanelStyle(ctx, image, variant);
+            return AddRect(obj, root, name, anchorMin, anchorMax, offsetMin, offsetMax);
+        }
+
+        private static void ApplyPanelStyle(BuilderContext ctx, Image image, PanelVariant variant)
+        {
+            if (image == null) return;
+            string key = UiTheme.PanelSpriteKeyFor(variant);
+            string fallback = UiTheme.PanelFallbackSpriteKeyFor(variant);
+            Sprite sprite = FindSprite(ctx, key, fallback, "ui_panel_frame_ai_a", "ui_panel_bg", "panel_bg");
             if (sprite != null)
             {
                 image.sprite = sprite;
                 image.type = Image.Type.Sliced;
-                image.color = sprite.name.Contains("dark") ? Color.white : UiTheme.PanelTint;
+                image.color = Color.white;
             }
             else
             {
-                image.color = PanelColor;
+                image.sprite = null;
+                image.color = UiTheme.PanelColorFor(variant);
             }
-            return AddRect(obj, root, name, anchorMin, anchorMax, offsetMin, offsetMax);
+        }
+
+        // Krem kapsül (HUD kapsülü, rozetler, hız barı, sokak gece paneli):
+        // ui_pill_bg_a 9-slice 32; yoksa krem düz renk.
+        private static Image ApplyPillStyle(BuilderContext ctx, Image image, Color? fallbackColor = null)
+        {
+            if (image == null) return null;
+            Sprite sprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                image.color = Color.white;
+            }
+            else
+            {
+                image.color = fallbackColor ?? UiTheme.Cream100;
+            }
+            return image;
+        }
+
+        // Krem kart (OBJECTIVES, EVENT LOG, tooltip, seçenek kartları):
+        // ui_card_cream_a 9-slice 20; yoksa krem düz renk.
+        private static Image ApplyCardStyle(BuilderContext ctx, Image image, Color? fallbackColor = null)
+        {
+            if (image == null) return null;
+            Sprite sprite = FindSprite(ctx, UiTheme.CardSpriteKey, UiTheme.PillSpriteKey);
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                image.color = Color.white;
+            }
+            else
+            {
+                image.color = fallbackColor ?? UiTheme.Cream100;
+            }
+            return image;
+        }
+
+        private static Image MakePill(BuilderContext ctx, Transform parent, string name, Color? fallbackColor = null)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            ApplyPillStyle(ctx, obj.GetComponent<Image>(), fallbackColor);
+            obj.GetComponent<Image>().raycastTarget = false;
+            return obj.GetComponent<Image>();
+        }
+
+        private static Image MakeCard(BuilderContext ctx, Transform parent, string name)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            ApplyCardStyle(ctx, obj.GetComponent<Image>());
+            return obj.GetComponent<Image>();
         }
 
         // Modal panellerin ortak arkasi: tam ekran %60 karartma (BUG-09/15/16).
@@ -415,6 +536,9 @@ namespace HouseEdge.Editor
             rect.offsetMax = new Vector2(560f, 240f);
         }
 
+        // Eski imza (diğer partial'lar kullanır): title=true başlık → Barlow
+        // Bold + koyu mürekkep; title=false gövde → Barlow Regular. Limelight
+        // gereken yerler MakeDisplayText kullanır.
         private static TextMeshProUGUI MakeText(BuilderContext ctx, Transform parent, string name, string text,
             float size, TextAlignmentOptions alignment, bool title, Color? color = null)
         {
@@ -426,28 +550,81 @@ namespace HouseEdge.Editor
             tmp.color = color ?? (title ? UiTheme.TitleColor : UiTheme.TextColor);
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
-            TMP_FontAsset font = title ? ctx.TitleFont : ctx.BodyFont;
-            if (font != null) { tmp.font = font; if (font.material != null) tmp.material = font.material; }
+            ApplyFont(tmp, FontForWeight(ctx, title ? 2 : 0));
             return tmp;
         }
 
-        private static Button MakeButton(BuilderContext ctx, Transform parent, string name, string label, float fontSize = 24f)
+        // RP-2 rol tabanlı metin: boyut + ağırlık + harf aralığı + yüzey rengi
+        // UiTheme.TextRole tablosundan gelir. uppercase null ise rolün
+        // varsayılanı (H1/H2/H3/HudLabel büyük harf) uygulanır.
+        private static TextMeshProUGUI MakeTextRole(BuilderContext ctx, Transform parent, string name, string text,
+            TextRole role, TextAlignmentOptions alignment, PanelVariant surface = PanelVariant.Cream,
+            Color? color = null, bool? uppercase = null)
+        {
+            var obj = Child(parent, name, typeof(RectTransform));
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            bool upper = uppercase ?? UiTheme.IsUppercaseRole(role);
+            string value = text ?? "";
+            tmp.text = upper ? value.ToUpperInvariant() : value;
+            tmp.fontSize = UiTheme.FontSizeFor(role);
+            tmp.characterSpacing = UiTheme.CharacterSpacingFor(role);
+            tmp.alignment = alignment;
+            tmp.color = color ?? UiTheme.TextColorFor(surface);
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            ApplyFont(tmp, FontForWeight(ctx, UiTheme.FontWeightFor(role)));
+            return tmp;
+        }
+
+        // Limelight yalnız logo yedeği, gazete manşeti ve kesit başlığı için
+        // (≥40 px). Diğer tüm başlıklar Barlow Bold'dur.
+        private static TextMeshProUGUI MakeDisplayText(BuilderContext ctx, Transform parent, string name, string text,
+            float size, TextAlignmentOptions alignment, Color? color = null)
+        {
+            var obj = Child(parent, name, typeof(RectTransform));
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text ?? "";
+            tmp.fontSize = size;
+            tmp.alignment = alignment;
+            tmp.color = color ?? UiTheme.TitleColor;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            ApplyFont(tmp, ctx.TitleFont ?? FontForWeight(ctx, 2));
+            return tmp;
+        }
+
+        // RP-2 buton sınıfları (UiTheme.ButtonVariant): Primary altın (varsayılan),
+        // Secondary krem, Success yeşil, Danger kırmızı, GoldGhost şeffaf+altın,
+        // NavySecondary lacivert+altın çerçeve. 9-slice sprite + ColorBlock +
+        // UiButtonHover (1.03/0.97). Metin rengi sınıfa göre UiTheme'den gelir.
+        private static Button MakeButton(BuilderContext ctx, Transform parent, string name, string label,
+            float fontSize = 24f, ButtonVariant variant = ButtonVariant.Primary)
         {
             var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
             var image = obj.GetComponent<Image>();
-            // UIS tema: altın buton sprite'ı 9-slice; hover/pressed/disabled
-            // geçişleri UiTheme ColorBlock'ından, hover ölçeği UiButtonHover'dan.
-            Sprite sprite = FindSprite(ctx, UiTheme.ButtonSpriteKey, UiTheme.ButtonSpriteFallbackKey, "button_bg");
-            bool hasSprite = sprite != null;
-            if (hasSprite)
+            string key = UiTheme.ButtonSpriteKeyFor(variant);
+            string fallbackKey = UiTheme.ButtonFallbackSpriteKeyFor(variant);
+            Sprite primary = key != null ? FindSprite(ctx, key) : null;
+            Sprite sprite = primary;
+            if (sprite == null && fallbackKey != null && key != null) sprite = FindSprite(ctx, fallbackKey);
+            if (variant == ButtonVariant.Primary && sprite == null) sprite = FindSprite(ctx, UiTheme.ButtonSpriteFallbackKey, "button_bg");
+            bool hasSprite = sprite != null && variant != ButtonVariant.GoldGhost && variant != ButtonVariant.NavySecondary;
+            if (variant == ButtonVariant.NavySecondary)
+            {
+                image.color = UiTheme.Navy700;
+                image.sprite = null;
+            }
+            else if (hasSprite)
             {
                 image.sprite = sprite;
                 image.type = Image.Type.Sliced;
-                image.color = Color.white;
+                bool tintedFallback = primary == null && (variant == ButtonVariant.Success || variant == ButtonVariant.Danger || variant == ButtonVariant.Secondary);
+                image.color = tintedFallback ? UiTheme.ButtonColorFor(variant) : Color.white;
             }
             else
             {
-                image.color = ButtonColor;
+                image.sprite = null;
+                image.color = UiTheme.ButtonColorFor(variant);
             }
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;
@@ -467,8 +644,9 @@ namespace HouseEdge.Editor
             var rect = labelObj.GetComponent<RectTransform>();
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(8f, 2f);
-            rect.offsetMax = new Vector2(-8f, -2f);
+            float padX = variant == ButtonVariant.NavySecondary ? 14f : 10f;
+            rect.offsetMin = new Vector2(padX, 4f);
+            rect.offsetMax = new Vector2(-padX, -4f);
             var tmp = labelObj.AddComponent<TextMeshProUGUI>();
             tmp.text = label;
             tmp.fontSize = fontSize;
@@ -480,9 +658,119 @@ namespace HouseEdge.Editor
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = hasSprite ? UiTheme.ButtonTextColor : UiTheme.ButtonTextFallbackColor;
-            if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.color = UiTheme.ButtonTextColorFor(variant);
+            tmp.characterSpacing = 1.5f;
+            ApplyFont(tmp, FontForWeight(ctx, 2));
             return button;
+        }
+
+        /// <summary>
+        /// Buton sınıfını çalışma anında değiştirir (örn. seçili hız düğmesi yeşil
+        /// kapsül). Sprite/renk/metin rengini UiTheme'den uygular.
+        /// </summary>
+        private static void ApplyButtonVariant(BuilderContext ctx, Button button, ButtonVariant variant)
+        {
+            if (button == null) return;
+            var image = button.GetComponent<Image>();
+            if (image == null) return;
+            string key = UiTheme.ButtonSpriteKeyFor(variant);
+            string fallbackKey = UiTheme.ButtonFallbackSpriteKeyFor(variant);
+            Sprite primary = key != null ? FindSprite(ctx, key) : null;
+            Sprite sprite = primary;
+            if (sprite == null && fallbackKey != null && key != null) sprite = FindSprite(ctx, fallbackKey);
+            if (variant == ButtonVariant.NavySecondary)
+            {
+                image.sprite = null;
+                image.color = UiTheme.Navy700;
+            }
+            else if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                bool tintedFallback = primary == null && (variant == ButtonVariant.Success || variant == ButtonVariant.Danger || variant == ButtonVariant.Secondary);
+                image.color = tintedFallback ? UiTheme.ButtonColorFor(variant) : Color.white;
+            }
+            else
+            {
+                image.sprite = null;
+                image.color = UiTheme.ButtonColorFor(variant);
+            }
+            TextMeshProUGUI label = UiLookup.FindText(button.transform, "Label");
+            if (label != null) label.color = UiTheme.ButtonTextColorFor(variant);
+        }
+
+        /// <summary>
+        /// Lacivert modal başlık şeridi (R-09/R-14/R-21 ortak dil): 60 px
+        /// yüksekliğinde #162132 şerit, 2 px altın alt çizgi, 32 px ikon,
+        /// Barlow Bold 32 px BÜYÜK HARF açık başlık, isteğe bağlı 40×40 X.
+        /// Dönüş: başlık şeridinin RectTransform'u.
+        /// </summary>
+        private static RectTransform AddModalHeader(BuilderContext ctx, RectTransform panel, string title,
+            string iconKey = null, bool withCloseButton = false, string titleName = "TitleText")
+        {
+            var headerObj = Child(panel, "Header", typeof(RectTransform), typeof(Image));
+            var headerImage = headerObj.GetComponent<Image>();
+            headerImage.color = UiTheme.ModalHeaderColor;
+            var header = headerObj.GetComponent<RectTransform>();
+            header.anchorMin = new Vector2(0f, 1f);
+            header.anchorMax = new Vector2(1f, 1f);
+            header.pivot = new Vector2(0.5f, 1f);
+            header.offsetMin = new Vector2(14f, -14f - 60f);
+            header.offsetMax = new Vector2(-14f, -14f);
+
+            float textLeft = 24f;
+            if (!string.IsNullOrEmpty(iconKey))
+            {
+                Sprite icon = FindSprite(ctx, iconKey);
+                if (icon != null)
+                {
+                    var iconObj = Child(header, "HeaderIcon", typeof(RectTransform), typeof(Image));
+                    var iconImage = iconObj.GetComponent<Image>();
+                    iconImage.sprite = icon;
+                    iconImage.preserveAspect = true;
+                    iconImage.raycastTarget = false;
+                    var iconRect = iconObj.GetComponent<RectTransform>();
+                    iconRect.anchorMin = new Vector2(0f, 0.5f);
+                    iconRect.anchorMax = new Vector2(0f, 0.5f);
+                    iconRect.pivot = new Vector2(0f, 0.5f);
+                    iconRect.anchoredPosition = new Vector2(20f, 0f);
+                    iconRect.sizeDelta = new Vector2(34f, 34f);
+                    textLeft = 64f;
+                }
+            }
+            var titleText = MakeTextRole(ctx, header, titleName, title, TextRole.H2,
+                TextAlignmentOptions.Left, PanelVariant.Navy, UiTheme.Light100);
+            titleText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            titleText.fontSize = 32f;
+            titleText.overflowMode = TextOverflowModes.Ellipsis;
+            var titleRect = titleText.rectTransform;
+            titleRect.anchorMin = new Vector2(0f, 0f);
+            titleRect.anchorMax = new Vector2(1f, 1f);
+            titleRect.offsetMin = new Vector2(textLeft, 2f);
+            titleRect.offsetMax = new Vector2(withCloseButton ? -68f : -20f, -2f);
+
+            var accentObj = Child(header, "HeaderAccent", typeof(RectTransform), typeof(Image));
+            accentObj.GetComponent<Image>().color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.85f);
+            accentObj.GetComponent<Image>().raycastTarget = false;
+            var accent = accentObj.GetComponent<RectTransform>();
+            accent.anchorMin = new Vector2(0f, 0f);
+            accent.anchorMax = new Vector2(1f, 0f);
+            accent.pivot = new Vector2(0.5f, 0f);
+            accent.offsetMin = new Vector2(8f, 0f);
+            accent.offsetMax = new Vector2(-8f, 2f);
+
+            if (withCloseButton)
+            {
+                var close = MakeButton(ctx, header, "HeaderCloseButton", "X", 22f, ButtonVariant.Secondary);
+                var closeRect = close.GetComponent<RectTransform>();
+                closeRect.anchorMin = new Vector2(1f, 0.5f);
+                closeRect.anchorMax = new Vector2(1f, 0.5f);
+                closeRect.pivot = new Vector2(1f, 0.5f);
+                closeRect.anchoredPosition = new Vector2(-10f, 0f);
+                closeRect.sizeDelta = new Vector2(40f, 40f);
+            }
+            return header;
         }
 
         private static RectTransform FixedRect(Transform parent, string name, Vector2 anchoredPos, Vector2 size)
@@ -700,7 +988,8 @@ namespace HouseEdge.Editor
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 100f;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.08f, 0.08f, 0.12f, 1f);
+            // Referans R-16/R-17/R-20: diorama çevresi slate lacivert zemin (#2A3949).
+            camera.backgroundColor = UiTheme.SceneSlate;
             obj.AddComponent<AudioListener>();
             var data = obj.AddComponent<UniversalAdditionalCameraData>();
             data.renderType = CameraRenderType.Base;
@@ -766,6 +1055,10 @@ namespace HouseEdge.Editor
             SetSerializedRef(tutorial, "portraitNeutral", FindSprite(ctx, "chr_kara_necmi_portrait_neutral"));
             SetSerializedRef(tutorial, "portraitTeasing", FindSprite(ctx, "chr_kara_necmi_portrait_teasing"));
             SetSerializedRef(tutorial, "portraitSerious", FindSprite(ctx, "chr_kara_necmi_portrait_serious"));
+            // RP-2: krem konuşma balonu + altın/krem buton sprite'ları (9-slice).
+            SetSerializedRef(tutorial, "bubbleSprite", FindSprite(ctx, UiTheme.CardSpriteKey, UiTheme.PillSpriteKey));
+            SetSerializedRef(tutorial, "goldButtonSprite", FindSprite(ctx, UiTheme.ButtonSpriteKey));
+            SetSerializedRef(tutorial, "creamButtonSprite", FindSprite(ctx, UiTheme.ButtonCreamSpriteKey, UiTheme.ButtonCreamFallbackKey));
             if (configure != null) configure(obj);
             return obj;
         }

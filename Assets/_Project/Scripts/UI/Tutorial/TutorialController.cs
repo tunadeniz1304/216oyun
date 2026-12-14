@@ -3,6 +3,7 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -27,6 +28,17 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite portraitNeutral;
         [SerializeField] private Sprite portraitTeasing;
         [SerializeField] private Sprite portraitSerious;
+        // RP-2: krem konuşma balonu (ui_card_cream_a 9-slice) + altın/krem buton sprite'ları.
+        [SerializeField] private Sprite bubbleSprite;
+        [SerializeField] private Sprite goldButtonSprite;
+        [SerializeField] private Sprite creamButtonSprite;
+
+        private RectTransform _bubbleRect;
+        private RectTransform _portraitRect;
+        private RectTransform _nameRect;
+        private RectTransform _hintRect;
+        private RectTransform _nextRect;
+        private RectTransform _skipRect;
 
         private NecmiTutorialSession _tutorial;
         private GameSession _session;
@@ -411,11 +423,65 @@ namespace HouseEdge.UI
             {
                 _portraitImage.sprite = portrait;
                 _portraitImage.enabled = portrait != null;
+                _portraitImage.color = portrait != null ? Color.white : UiTheme.Gold400;
             }
             if (_portraitFallbackText != null) _portraitFallbackText.gameObject.SetActive(portrait == null);
             UiLookup.SetText(_bodyText, step.TextEn);
             UiLookup.SetText(_hintText, step.HintEn);
             if (_nextButton != null) _nextButton.gameObject.SetActive(step.AllowManualNext);
+            ApplyBubbleLayout(IsBlockingModalOpen());
+        }
+
+        // BUG-R5-06: mini masa / mini oyun modalı açıkken balon modalin
+        // altındaki ince şeride (sağda araç çubuğunun yanına) taşınır; böylece
+        // sonuç metni, masa düğmeleri ve olay günlüğü balonun altında kalmaz.
+        private bool IsBlockingModalOpen()
+        {
+            StreetMiniTableView table = FindAnyObjectByType<StreetMiniTableView>(FindObjectsInactive.Include);
+            if (table != null && table.IsTableOpen) return true;
+            MiniGamePlayerHost host = FindAnyObjectByType<MiniGamePlayerHost>(FindObjectsInactive.Include);
+            if (host != null && host.IsOpen) return true;
+            return false;
+        }
+
+        private void ApplyBubbleLayout(bool compact)
+        {
+            if (_bubbleRect == null) return;
+            if (!compact)
+            {
+                // Varsayılan: sol alt, araç çubuğunun (y 1000) üstünde 860×226.
+                _bubbleRect.anchoredPosition = new Vector2(24f, 92f);
+                _bubbleRect.sizeDelta = new Vector2(860f, 226f);
+                if (_portraitRect != null) Place(_portraitRect, new Vector2(20f, 50f), new Vector2(118f, 140f));
+                if (_nameRect != null) Place(_nameRect, new Vector2(154f, 186f), new Vector2(500f, 30f));
+                if (_bodyText != null) Place(_bodyText.rectTransform, new Vector2(154f, 76f), new Vector2(500f, 108f));
+                if (_hintRect != null) Place(_hintRect, new Vector2(154f, 14f), new Vector2(500f, 56f));
+                if (_nextRect != null) Place(_nextRect, new Vector2(676f, 132f), new Vector2(164f, 48f));
+                if (_skipRect != null) Place(_skipRect, new Vector2(676f, 76f), new Vector2(164f, 44f));
+            }
+            else
+            {
+                // Modal açık: modalın (alt 940) altında, araç çubuğunun sağında 1080×124.
+                _bubbleRect.anchoredPosition = new Vector2(420f, 8f);
+                _bubbleRect.sizeDelta = new Vector2(1080f, 124f);
+                if (_portraitRect != null) Place(_portraitRect, new Vector2(10f, 14f), new Vector2(94f, 96f));
+                if (_nameRect != null) Place(_nameRect, new Vector2(116f, 92f), new Vector2(520f, 26f));
+                if (_bodyText != null)
+                {
+                    Place(_bodyText.rectTransform, new Vector2(116f, 10f), new Vector2(620f, 80f));
+                    _bodyText.fontSize = 17f;
+                    _bodyText.maxVisibleLines = 4;
+                }
+                if (_hintRect != null) Place(_hintRect, new Vector2(748f, 12f), new Vector2(170f, 100f));
+                if (_nextRect != null) Place(_nextRect, new Vector2(930f, 64f), new Vector2(140f, 46f));
+                if (_skipRect != null) Place(_skipRect, new Vector2(930f, 12f), new Vector2(140f, 42f));
+                return;
+            }
+            if (_bodyText != null)
+            {
+                _bodyText.fontSize = 20f;
+                _bodyText.maxVisibleLines = 4;
+            }
         }
 
         private Sprite ResolvePortrait(string portraitId)
@@ -460,39 +526,61 @@ namespace HouseEdge.UI
             scaler.matchWidthOrHeight = 0.5f;
             _overlayRoot = canvasObj;
 
+            // R-11/R-08 dili: krem yuvarlak konuşma kartı, koyu mürekkep metin,
+            // altın "Got it" + krem "Skip tutorial"; ipucu ve düğmeler ayrı sütunlarda.
             var bubble = NewRect("NecmiBubble", canvasObj.transform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(24f, 24f), new Vector2(820f, 224f), new Color(0.07f, 0.06f, 0.10f, 0.96f));
+                new Vector2(24f, 92f), new Vector2(860f, 226f), UiTheme.Cream100);
+            var bubbleImage = bubble.GetComponent<Image>();
+            if (bubbleSprite != null)
+            {
+                bubbleImage.sprite = bubbleSprite;
+                bubbleImage.type = Image.Type.Sliced;
+                bubbleImage.color = Color.white;
+            }
             _bubbleRoot = bubble.gameObject;
+            _bubbleRect = bubble;
+            var bubbleShadow = NewRect("NecmiBubbleShadow", bubble.transform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(0f, -6f), new Vector2(860f, 226f), new Color(0f, 0f, 0f, 0f));
+            bubbleShadow.SetAsFirstSibling();
+            bubbleShadow.gameObject.SetActive(false);
 
             var portraitObj = NewRect("Portrait", bubble.transform, Vector2.zero, Vector2.zero,
-                new Vector2(16f, 36f), new Vector2(150f, 172f), new Color(0.85f, 0.72f, 0.42f, 1f));
+                new Vector2(20f, 50f), new Vector2(118f, 140f), UiTheme.Gold400);
             // NewRect altin arka plan Image'ini kullan: ikinci bir Image ayni
             // objede arka planda kalip portreyi gizler (QA r5 bulgusu).
             _portraitImage = portraitObj.gameObject.GetComponent<Image>();
             _portraitImage.preserveAspect = true;
+            _portraitRect = portraitObj;
             TextMeshProUGUI fallback = MakeText(portraitObj.transform, "PortraitFallback", "KN", 44f,
-                TextAlignmentOptions.Center, new Color(0.10f, 0.09f, 0.12f));
+                TextAlignmentOptions.Center, UiTheme.Ink900);
             Stretch(fallback.rectTransform);
             _portraitFallbackText = fallback;
 
-            TextMeshProUGUI nameText = MakeText(bubble.transform, "NameText", "Kara Necmi", 28f,
-                TextAlignmentOptions.TopLeft, new Color(0.98f, 0.84f, 0.45f));
-            Place(nameText.rectTransform, new Vector2(186f, 168f), new Vector2(560f, 40f));
+            TextMeshProUGUI nameText = MakeText(bubble.transform, "NameText", "Kara Necmi", 22f,
+                TextAlignmentOptions.TopLeft, UiTheme.InkGold);
+            nameText.fontStyle = FontStyles.Bold;
+            UiFontRegistry.ApplyBold(nameText);
+            Place(nameText.rectTransform, new Vector2(154f, 186f), new Vector2(500f, 30f));
+            _nameRect = nameText.rectTransform;
 
-            _bodyText = MakeText(bubble.transform, "BodyText", "", 25f, TextAlignmentOptions.TopLeft,
-                new Color(0.95f, 0.92f, 0.82f));
-            Place(_bodyText.rectTransform, new Vector2(186f, 74f), new Vector2(604f, 92f));
+            _bodyText = MakeText(bubble.transform, "BodyText", "", 20f, TextAlignmentOptions.TopLeft, UiTheme.Ink900);
+            Place(_bodyText.rectTransform, new Vector2(154f, 76f), new Vector2(500f, 108f));
             _bodyText.textWrappingMode = TextWrappingModes.Normal;
             _bodyText.overflowMode = TextOverflowModes.Overflow;
+            _bodyText.maxVisibleLines = 4;
 
-            _hintText = MakeText(bubble.transform, "HintText", "", 21f, TextAlignmentOptions.TopLeft,
-                new Color(0.72f, 0.72f, 0.78f));
-            Place(_hintText.rectTransform, new Vector2(186f, 34f), new Vector2(430f, 34f));
+            _hintText = MakeText(bubble.transform, "HintText", "", 17f, TextAlignmentOptions.TopLeft, UiTheme.Ink600);
+            Place(_hintText.rectTransform, new Vector2(154f, 14f), new Vector2(500f, 56f));
+            _hintText.textWrappingMode = TextWrappingModes.Normal;
+            _hintText.overflowMode = TextOverflowModes.Truncate;
+            _hintRect = _hintText.rectTransform;
 
-            _nextButton = MakeButton(bubble.transform, "NextButton", "Got it", new Vector2(636f, 24f), new Vector2(150f, 44f));
+            _nextButton = MakeButton(bubble.transform, "NextButton", "GOT IT", new Vector2(676f, 132f), new Vector2(164f, 48f), true);
             _nextButton.onClick.AddListener(OnNextClicked);
-            _skipButton = MakeButton(bubble.transform, "SkipButton", "Skip tutorial", new Vector2(470f, 24f), new Vector2(150f, 44f));
+            _nextRect = _nextButton.GetComponent<RectTransform>();
+            _skipButton = MakeButton(bubble.transform, "SkipButton", "SKIP TUTORIAL", new Vector2(676f, 76f), new Vector2(164f, 44f), false);
             _skipButton.onClick.AddListener(OnSkipClicked);
+            _skipRect = _skipButton.GetComponent<RectTransform>();
 
             _bubbleRoot.SetActive(false);
         }
@@ -541,23 +629,50 @@ namespace HouseEdge.UI
             tmp.color = color;
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
-            if (UiFontRegistry.BodyFont != null) UiFontRegistry.ApplyBody(tmp);
+            tmp.raycastTarget = false;
+            UiFontRegistry.ApplyBody(tmp);
             return tmp;
         }
 
-        private static Button MakeButton(Transform parent, string name, string label, Vector2 anchoredPos, Vector2 size)
+        private Button MakeButton(Transform parent, string name, string label, Vector2 anchoredPos, Vector2 size, bool primary)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
             var image = obj.GetComponent<Image>();
-            image.color = new Color(0.22f, 0.16f, 0.30f, 1f);
+            Sprite sprite = primary ? goldButtonSprite : creamButtonSprite;
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                image.color = Color.white;
+                image.pixelsPerUnitMultiplier = 1.6f;
+            }
+            else
+            {
+                image.color = primary ? UiTheme.Gold400 : UiTheme.Cream100;
+            }
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = UiTheme.ButtonNormalColor,
+                highlightedColor = UiTheme.ButtonHighlightedColor,
+                pressedColor = UiTheme.ButtonPressedColor,
+                selectedColor = UiTheme.ButtonSelectedColor,
+                disabledColor = UiTheme.ButtonDisabledColor,
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            obj.AddComponent<UiButtonHover>();
             Place(obj.GetComponent<RectTransform>(), anchoredPos, size);
-            TextMeshProUGUI text = MakeText(obj.transform, "Label", label, 22f,
-                TextAlignmentOptions.Center, new Color(0.95f, 0.92f, 0.82f));
+            TextMeshProUGUI text = MakeText(obj.transform, "Label", label, 18f,
+                TextAlignmentOptions.Center, UiTheme.Ink900);
             Stretch(text.rectTransform);
             text.verticalAlignment = VerticalAlignmentOptions.Middle;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            UiFontRegistry.ApplyBold(text);
             return button;
         }
     }
