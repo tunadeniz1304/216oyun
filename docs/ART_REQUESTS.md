@@ -4902,3 +4902,34 @@ Asagidaki dosyalar RP-2 tarafindan Art/Generated altina sik ve referans paletine
 | icon_ai_tool_finance_a.png | 256x256 RGBA | - | Araç çubuğu: para (FINANCE) - ART-UI-10 |
 | icon_ai_tool_stats_a.png | 256x256 RGBA | - | Araç çubuğu: grafik (STATS) - ART-UI-10 |
 | icon_ai_tool_team_a.png | 256x256 RGBA | - | Araç çubuğu: ekip (TEAM) - ART-UI-10 |
+
+## P8 ? Sanat Uygunluk Revizyonlar? (g?rsel d?zeltme paketi)
+
+Kaynak: `docs/qa/ART_SUITABILITY_AUDIT.md` ?5. ?retim kurallar?: STYLE BLOCK v3 (d?z renk + tek g?lge + ince koyu kontur `#29202B`), ?effaf RGBA PNG, i?erik tuvalin %70?80'i, metin/plaka yok. Her madde ayn? dosya ad?yla `Assets/_Project/Art/Generated/` ?zerine yaz?l?r; kabul `docs/qa/VISUAL_GATE.md` (a) doluluk/alfa + audit kriterleri.
+
+| ID | Dosya(lar) | Revizyon notu |
+|---|---|---|
+| P8-01 | `itm_street_hilo_case_a.png` | Sokak tezg?h?: kahve tonlar?n? a?, ah?ap dokusunu azalt, tek g?lge; 1024 tuvalde %75?80 doluluk; koyu zeminde 240 px'te okunan net sil?et + s?cak ampul vurgusu. |
+| P8-02 | `itm_street_craps_wall_a.png` | Tu?la duvar + tezg?h: daha parlak tu?la, tek g?lge, %78 doluluk; da??n?k kopuk kenarlar? sadele?tir. |
+| P8-03 | `itm_street_shell_box_a.png` | Tahta tezg?h/kasa: d?z ah?ap, d???k detay, tek g?lge; fazla ?v?r z?v?r? azalt; %78 doluluk. |
+| P8-04 | `itm_street_highcard_lamp_a.png` | Sokak lambas? + sehpa: g?vdeyi kal?nla?t?r/a??kla?t?r (L?50), yatayda %45?55 yer kapla, s?cak ampul havuzu ekle. |
+| P8-05 | `itm_shell_cup_a.png` | Kupa: parlak boya kovas? g?r?n?m?n? kald?r; mat krem kupa + geni? k?rm?z? bant, 2 d?z ton + kal?n koyu kontur. |
+| P8-06 | `chip_stack_10_a.png` | 10 fi?i: mavi `#4A6FA5` + beyaz kenar bloklar?, 25/50/100 ile ayn? aile, 512 RGBA ?effaf, %40?47 doluluk, plaka yok (dosya h?l? `STR-008` placeholder). |
+| P8-07 | `chr_customer_whale_sit_01.png` | `chr_customer_whale_01` ile ayn? y?z/sa?/k?yafetle oturan s?r?m; 768?1024, ayaklar g?r?n?r. |
+| P8-08 | `map_pin_locked_a.png` | Kilitli mek?n pini: `map_pin_venue_a` ile ayn? diorama dili, gri/?elik + asma kilit. |
+| P8-09 | `wrd_watch_01.png`, `wrd_watch_02.png` | ?izim iyi; tuvali 512?512 yap (i?erik %70?80), saat orta-sol e?ikli?ini koru. |
+| P8-10 | `itm_bar_counter_palace_a.png` | 3?1 d?z bar tezg?h? (di?er 6 tezg?hla ayn? perspektif/oran); kutu de?il; k?rm?z? kadife + alt?n ?er?eve. |
+| P8-11 | `itm_chandelier_cheap_a.png` | Simetrik tam kollu (sa? kollar eksik/e?ri, ampul sark?k); koyu demir 5 kol + mum ampuller. |
+| P8-12 | `itm_chandelier_luxury_a.png` | Dallar? kal?nla?t?r, koyu kontur ekle (`dark` ?%10), d?z alt?n + tek g?lge; ince tel g?r?n?m? yok. |
+| P8-13 | `itm_toilet_sink_standard_a.png`, `_luxury_a.png`, `_cheap_a.png` | Koyu kontur ve kontrast ekle (?u an neredeyse kontursuz beyaz); a??k gri g?lge, mavi-beyaz porselen; %70?75 doluluk. |
+| P8-14 | `itm_security_camera_standard_a.png`, `_luxury_a.png`, `_cheap_a.png` | Hava f?r?as? gradyan?n? kald?r: kal?n kontur, d?z krem/beyaz g?vde + koyu lens, tek g?lge; %70 doluluk. |
+| P8-15 | `itm_sofa_set_coffeehouse_a.png`, `_neonclub_a.png`, `_vegas_a.png`, `_palace_a.png` | Yeni 4 kanepenin tonunu eski standart kanepeyle ayn? parlakl?k band?na ?ek, kontur kal?nl???n? e?itle. |
+| P8-16 | `itm_sofa_set_standard_a.png`, `_luxury_a.png`, `_cheap_a.png` | Blender/3B g?r?n?ml? bordo kanepeleri P3f diline yeniden ?ret; kalite fark? g?r?n?r; %70+ doluluk. |
+| P8-17 | `itm_neon_sign_standard_a.png`, `_cheap_a.png`, `_luxury_a.png` | Koyu tablet de?il ger?ek neon: parlak boru + glow, koyu panel, R-05 "WIN" tabelas? gibi okunur; %65+ doluluk. |
+| P8-18 | `chr_player_m_hair_03.png` + `chr_player_face_01..03.png` | `hair_03` sar? kask g?r?n?m?nden ??kar (k?sa asker t?ra??, sa? ?izgisi); y?z katmanlar? daha kal?n ka?/g?z, ayn? ?izgi dili. |
+| P8-19 | `chr_player_{m,f}_body_base`, `chr_player_*_outfit_01/02` | Boyamal? gradyanlar? d?z iki tona indir (stil sayfas? gibi), konturu koyula?t?r; katman hizalar? korunur. |
+| P8-20 | `chr_commissioner_haydar_portrait_neutral/angry`, `chr_kara_necmi_portrait_neutral/serious/teasing` | Chibi portre ailesine ?evir (rival/Hasan gibi iri kafa, sade y?z, d?z g?lge, koyu kontur); yar? ger?ek?i doku yok. |
+| P8-21 | `chr_customer_gambler_sit_01`, `chr_customer_tourist_sit_01` | Ayakta duran s?r?mlerin oturan h?li: ayn? y?z, sa?, k?yafet, renk; taburede, ayaklar g?r?n?r. |
+| P8-22 | `roulette_mini_wheel_a.png` | 3B ah?ap render'dan d?z vekt?r rulet ?ark?na indir (R-21): k?rm?z?/siyah cepler, ye?il 0, pirin? top, tek g?lge, kal?n kontur. |
+| P8-23 | `itm_stage_platform_standard_a.png`, `itm_trash_pile_v1/v2_a.png`, `itm_broken_furniture_a.png` | Boyamal?/?ok tonlu g?r?n?m? d?z renk + tek g?lgeye indir; reframe. |
+| P8-24 | T?m `Items/itm_*.png` (ortak) | Toplu reframe: her e?ya tuvalin %60?75'ini doldursun, ayn? t?r varyantlar? ayn? bbox'ta; `ItemsPixelsPerUnit` 128?320 ile birlikte (RP-1). |
