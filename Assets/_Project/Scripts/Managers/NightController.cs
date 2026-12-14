@@ -58,11 +58,8 @@ namespace HouseEdge.Managers
             _flow.PostNightProcessor = ApplyPostNight;
             _flow.StreetPostNightProcessor = ApplyStreetPostNight;
             ConfigureFlow();
-            // Sokak sahnesinde gece kendiliginden baslar (ARCH §4.3): Plan fazi
-            // sokakta interaktif degildir, oyuncu dogrudan eli oynar. Bootstrap
-            // -50 sirayla bizden once kosar; acilisi kendi Awake'imizden yapariz.
-            GameState state = SessionState();
-            if (state != null && state.CurrentMode == NightMode.Street) OpenStreetNight();
+            // Sokak gecesi burada acilmaz: tek yetkili baslatici GameBootstrap.Start
+            // (tum Awake'lerden sonra kosar; bkz. GameBootstrap).
         }
 
         private void OnDestroy()
