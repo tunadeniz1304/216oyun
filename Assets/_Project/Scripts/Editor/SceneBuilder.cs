@@ -8,6 +8,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Managers;
 using HouseEdge.MiniGames;
+using HouseEdge.Simulation;
 using HouseEdge.UI;
 using TMPro;
 using UnityEditor;
@@ -646,17 +647,21 @@ namespace HouseEdge.Editor
             MakeText(ctx, panel, "TitleText", "CREATE YOUR CHARACTER", 44f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 18f, 60f);
             MakeText(ctx, panel, "StepText", "", 26f, TextAlignmentOptions.Center, false);
-            StretchTop(panel.transform.Find("StepText"), 84f, 36f);
+            StretchTop(panel.transform.Find("StepText"), 80f, 34f);
+            MakeText(ctx, panel, "StepIndicatorText", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            StretchTop(panel.transform.Find("StepIndicatorText"), 114f, 28f);
             MakeText(ctx, panel, "SummaryText", "", 24f, TextAlignmentOptions.Center, false, DimColor);
-            StretchTop(panel.transform.Find("SummaryText"), 122f, 40f);
+            StretchTop(panel.transform.Find("SummaryText"), 142f, 34f);
 
             var gender = Section(panel, "GenderSection", 180f, 150f);
             MakeText(ctx, gender, "GenderLabel", "You are:", 26f, TextAlignmentOptions.Left, false);
-            PlaceFixed(gender.transform.Find("GenderLabel").gameObject, 120f, 40f, 300f, 40f);
-            MakeButton(ctx, gender, "GenderMaleButton", "Male", 26f);
-            PlaceFixed(gender.transform.Find("GenderMaleButton").gameObject, 140f, 100f, 240f, 56f);
-            MakeButton(ctx, gender, "GenderFemaleButton", "Female", 26f);
-            PlaceFixed(gender.transform.Find("GenderFemaleButton").gameObject, 420f, 100f, 240f, 56f);
+            PlaceFixed(gender.transform.Find("GenderLabel").gameObject, 120f, 20f, 300f, 40f);
+            MakeText(ctx, gender, "GenderHintText", "Pick a look — you can dress up later.", 21f, TextAlignmentOptions.Left, false, DimColor);
+            PlaceFixed(gender.transform.Find("GenderHintText").gameObject, 120f, 58f, 560f, 32f);
+            MakeButton(ctx, gender, "GenderMaleButton", "Male", 28f);
+            PlaceFixed(gender.transform.Find("GenderMaleButton").gameObject, 120f, 96f, 280f, 64f);
+            MakeButton(ctx, gender, "GenderFemaleButton", "Female", 28f);
+            PlaceFixed(gender.transform.Find("GenderFemaleButton").gameObject, 440f, 96f, 280f, 64f);
 
             var appearance = Section(panel, "AppearanceSection", 180f, 330f);
             string[][] rows =
@@ -668,13 +673,28 @@ namespace HouseEdge.Editor
             };
             for (int i = 0; i < rows.Length; i++)
             {
-                float y = 40f + i * 78f;
+                float y = 24f + i * 64f;
                 MakeText(ctx, appearance, rows[i][0] + "Label", rows[i][0], 26f, TextAlignmentOptions.Left, false);
-                PlaceFixed(appearance.transform.Find(rows[i][0] + "Label").gameObject, 120f, y + 20f, 300f, 36f);
+                PlaceFixed(appearance.transform.Find(rows[i][0] + "Label").gameObject, 40f, y + 12f, 220f, 36f);
                 MakeButton(ctx, appearance, rows[i][1], "<", 28f);
-                PlaceFixed(appearance.transform.Find(rows[i][1]).gameObject, 440f, y + 36f, 64f, 48f);
+                PlaceFixed(appearance.transform.Find(rows[i][1]).gameObject, 272f, y + 20f, 56f, 44f);
                 MakeButton(ctx, appearance, rows[i][2], ">", 28f);
-                PlaceFixed(appearance.transform.Find(rows[i][2]).gameObject, 520f, y + 36f, 64f, 48f);
+                PlaceFixed(appearance.transform.Find(rows[i][2]).gameObject, 340f, y + 20f, 56f, 44f);
+            }
+            // UX-F: ten tonu renk ornekleri (D-11 hex degerleri).
+            Color[] skinSwatches =
+            {
+                new Color(0.949f, 0.788f, 0.627f, 1f),
+                new Color(0.812f, 0.604f, 0.373f, 1f),
+                new Color(0.553f, 0.353f, 0.200f, 1f)
+            };
+            string[] skinNames = { "Light", "Medium", "Dark" };
+            for (int s = 0; s < skinSwatches.Length; s++)
+            {
+                string swatchName = "SkinToneSwatch" + s;
+                MakeButton(ctx, appearance, swatchName, skinNames[s], 16f);
+                PlaceFixed(appearance.transform.Find(swatchName).gameObject, 416f + s * 58f, 172f, 52f, 44f);
+                appearance.transform.Find(swatchName).GetComponent<Image>().color = skinSwatches[s];
             }
 
             // BUG-10: gorunum onizlemesi. Satir kontrollerinin sagindaki bos
@@ -690,17 +710,25 @@ namespace HouseEdge.Editor
 
             var attributes = Section(panel, "AttributesSection", 180f, 330f);
             string[] attrNames = { "Charisma", "StreetSmarts", "Cool" };
+            string[] attrDescs =
+            {
+                "Charisma — better deals, easier bribes, happier customers.",
+                "Street Smarts — spot cheats, traps and hot corners sooner.",
+                "Cool — calm under pressure; raises your street bet limit."
+            };
             for (int i = 0; i < attrNames.Length; i++)
             {
-                float y = 50f + i * 80f;
+                float y = 30f + i * 84f;
                 MakeText(ctx, attributes, attrNames[i] + "Label", attrNames[i], 26f, TextAlignmentOptions.Left, false);
-                PlaceFixed(attributes.transform.Find(attrNames[i] + "Label").gameObject, 120f, y + 20f, 320f, 36f);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "Label").gameObject, 120f, y + 8f, 320f, 36f);
+                MakeText(ctx, attributes, attrNames[i] + "DescText", attrDescs[i], 20f, TextAlignmentOptions.Left, false, DimColor);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "DescText").gameObject, 120f, y + 44f, 640f, 28f);
                 MakeButton(ctx, attributes, attrNames[i] + "MinusButton", "-", 28f);
-                PlaceFixed(attributes.transform.Find(attrNames[i] + "MinusButton").gameObject, 460f, y + 36f, 56f, 48f);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "MinusButton").gameObject, 780f, y + 16f, 56f, 48f);
                 MakeText(ctx, attributes, attrNames[i] + "ValueText", "1", 30f, TextAlignmentOptions.Center, false);
-                PlaceFixed(attributes.transform.Find(attrNames[i] + "ValueText").gameObject, 524f, y + 36f, 64f, 48f);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "ValueText").gameObject, 844f, y + 16f, 64f, 48f);
                 MakeButton(ctx, attributes, attrNames[i] + "PlusButton", "+", 28f);
-                PlaceFixed(attributes.transform.Find(attrNames[i] + "PlusButton").gameObject, 596f, y + 36f, 56f, 48f);
+                PlaceFixed(attributes.transform.Find(attrNames[i] + "PlusButton").gameObject, 916f, y + 16f, 56f, 48f);
             }
             MakeText(ctx, attributes, "PointsText", "Unspent points: 2", 24f, TextAlignmentOptions.Center, false);
             PlaceFixed(attributes.transform.Find("PointsText").gameObject, 0f, 300f, 1120f, 36f);
@@ -717,6 +745,8 @@ namespace HouseEdge.Editor
             PlaceFixed(panel.transform.Find("ConfirmButton").gameObject, 840f, 770f, 220f, 60f);
             MakeButton(ctx, panel, "CancelButton", "Cancel", 26f);
             PlaceFixed(panel.transform.Find("CancelButton").gameObject, 300f, 770f, 220f, 60f);
+            MakeButton(ctx, panel, "RandomizeButton", "Randomize", 26f);
+            PlaceFixed(panel.transform.Find("RandomizeButton").gameObject, 540f, 770f, 260f, 60f);
             MakeText(ctx, panel, "ValidationText", "", 24f, TextAlignmentOptions.Center, false, new Color(1f, 0.55f, 0.45f));
             StretchTop(panel.transform.Find("ValidationText"), 700f, 36f);
         }
@@ -729,7 +759,8 @@ namespace HouseEdge.Editor
         {
             var previewObj = Child(appearance, "PreviewRoot", typeof(RectTransform), typeof(Image));
             previewObj.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 1f);
-            PlaceFixed(previewObj, 620f, 8f, 460f, 314f);
+            // UX-F: buyuk onizleme kutusu (tum katmanlar ayni 3:4 canvas).
+            PlaceFixed(previewObj, 600f, 0f, 500f, 330f);
 
             var view = previewObj.AddComponent<LayeredCharacterView>();
 
@@ -1413,17 +1444,58 @@ namespace HouseEdge.Editor
         {
             root.gameObject.AddComponent<CityMapPanel>();
             // BUG-11: panel HUD cubugunun (HudBottomOffset = HUD yuksekligi
-            // + 8) altinda, ust kenara capali baslar; baslik/ozet/liste
-            // birbirinden ayri bantlardadir (liste koku artik panelin
-            // tamamini doldurmaz - bkz. AddVerticalList fixi).
+            // + 8) altinda, ust kenara capali baslar.
+            // UX-E (H-18): solda map_city gorseli + mahalle bolgeleri + pinler,
+            // sagda secili mekan detay karti (Buy/Relocate + kilit nedeni).
             var panel = PanelRoot(ctx, root, "CityMapPanel", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(-620f, -(HudBottomOffset + 800f)), new Vector2(620f, -HudBottomOffset));
             MakeText(ctx, panel, "TitleText", "CITY MAP", 44f, TextAlignmentOptions.Center, true);
-            StretchTop(panel.transform.Find("TitleText"), 16f, 60f);
+            StretchTop(panel.transform.Find("TitleText"), 12f, 56f);
             MakeText(ctx, panel, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
-            StretchTop(panel.transform.Find("SummaryText"), 84f, 40f);
-            AddVerticalList(panel, "VenuesRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(48f, -640f), new Vector2(-48f, -150f));
+            StretchTop(panel.transform.Find("SummaryText"), 72f, 36f);
+
+            var mapRoot = Child(panel, "MapRoot", typeof(RectTransform), typeof(Image));
+            mapRoot.GetComponent<Image>().color = new Color(0.10f, 0.12f, 0.18f, 1f);
+            PlaceFixed(mapRoot, 36f, 120f, 760f, 528f);
+            var mapImageObj = Child(mapRoot.transform, "MapImage", typeof(RectTransform), typeof(Image));
+            UiLookup.Stretch(mapImageObj.GetComponent<RectTransform>());
+            var mapImage = mapImageObj.GetComponent<Image>();
+            mapImage.color = Color.white;
+            Sprite mapSprite = FindSprite(ctx, "map_city_overview", "map_city");
+            if (mapSprite != null) mapImage.sprite = mapSprite;
+            else Debug.LogWarning("[SceneBuilder] City map sprite bulunamadi (map_city_overview/map_city).");
+
+            string[] hoodButtons = { "NeighborhoodHarborButton", "NeighborhoodMarketButton", "NeighborhoodSeasideButton" };
+            string[] hoodLabels = { "Harbor", "Market", "Seaside" };
+            for (int i = 0; i < hoodButtons.Length; i++)
+            {
+                MakeButton(ctx, mapRoot.transform, hoodButtons[i], hoodLabels[i], 22f);
+                PlaceFixed(mapRoot.transform.Find(hoodButtons[i]).gameObject, 16f + i * 258f, 10f, 220f, 42f);
+                mapRoot.transform.Find(hoodButtons[i]).GetComponent<Image>().color = new Color(0.08f, 0.09f, 0.14f, 0.72f);
+            }
+
+            var pinsRoot = Child(mapRoot.transform, "PinsRoot", typeof(RectTransform));
+            UiLookup.Stretch(pinsRoot.GetComponent<RectTransform>());
+
+            // Eski liste yolu icin gorunmez uyumluluk koku.
+            var venuesRoot = Child(panel, "VenuesRoot", typeof(RectTransform));
+            PlaceFixed(venuesRoot, 0f, 0f, 1f, 1f);
+            venuesRoot.gameObject.SetActive(false);
+
+            var detail = Child(panel, "DetailCard", typeof(RectTransform), typeof(Image));
+            detail.GetComponent<Image>().color = new Color(0.13f, 0.12f, 0.20f, 1f);
+            PlaceFixed(detail, 816f, 120f, 388f, 528f);
+            MakeText(ctx, detail.transform, "DetailTitleText", "Select a pin", 27f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(detail.transform.Find("DetailTitleText").gameObject, 20f, 14f, 348f, 68f);
+            MakeText(ctx, detail.transform, "DetailBodyText", "", 22f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(detail.transform.Find("DetailBodyText").gameObject, 20f, 84f, 348f, 300f);
+            MakeText(ctx, detail.transform, "DetailLockText", "", 22f, TextAlignmentOptions.TopLeft, false, new Color(1f, 0.55f, 0.45f));
+            PlaceFixed(detail.transform.Find("DetailLockText").gameObject, 20f, 392f, 348f, 64f);
+            MakeButton(ctx, detail.transform, "BuyButton", "Buy venue", 26f);
+            PlaceFixed(detail.transform.Find("BuyButton").gameObject, 60f, 456f, 268f, 60f);
+
+            MakeText(ctx, panel, "MapHintText", "Tap a neighborhood or a pin for details.", 21f, TextAlignmentOptions.Center, false, DimColor);
+            PlaceFixed(panel.transform.Find("MapHintText").gameObject, 36f, 656f, 760f, 34f);
             MakeButton(ctx, panel, "LeaveButton", "Back", 26f);
             PlaceFixed(panel.transform.Find("LeaveButton").gameObject, 980f, 700f, 220f, 60f);
         }
@@ -1468,12 +1540,29 @@ namespace HouseEdge.Editor
             MakeText(ctx, panel, "FullscreenLabel", "Fullscreen", 26f, TextAlignmentOptions.Left, false);
             PlaceFixed(panel.transform.Find("FullscreenLabel").gameObject, 130f, 364f, 360f, 44f);
 
+            var tutorialToggleObj = Child(panel, "TutorialToggle", typeof(RectTransform), typeof(Image), typeof(Toggle));
+            PlaceFixed(tutorialToggleObj, 60f, 408f, 48f, 48f);
+            tutorialToggleObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
+            var tutorialToggle = tutorialToggleObj.GetComponent<Toggle>();
+            tutorialToggle.targetGraphic = tutorialToggleObj.GetComponent<Image>();
+            var tutorialCheckObj = Child(tutorialToggleObj.transform, "Checkmark", typeof(RectTransform), typeof(Image));
+            tutorialCheckObj.GetComponent<Image>().color = new Color(0.98f, 0.84f, 0.45f, 1f);
+            var tutorialCheckRect = tutorialCheckObj.GetComponent<RectTransform>();
+            tutorialCheckRect.anchorMin = new Vector2(0.25f, 0.25f);
+            tutorialCheckRect.anchorMax = new Vector2(0.75f, 0.75f);
+            tutorialCheckRect.offsetMin = Vector2.zero;
+            tutorialCheckRect.offsetMax = Vector2.zero;
+            tutorialToggle.graphic = tutorialCheckObj.GetComponent<Image>();
+            tutorialToggle.isOn = true;
+            MakeText(ctx, panel, "TutorialLabel", "Kara Necmi tips", 26f, TextAlignmentOptions.Left, false);
+            PlaceFixed(panel.transform.Find("TutorialLabel").gameObject, 130f, 412f, 460f, 44f);
+
             MakeButton(ctx, panel, "Resolution1920Button", "1920 x 1080", 24f);
-            PlaceFixed(panel.transform.Find("Resolution1920Button").gameObject, 60f, 440f, 300f, 56f);
+            PlaceFixed(panel.transform.Find("Resolution1920Button").gameObject, 60f, 472f, 300f, 56f);
             MakeButton(ctx, panel, "Resolution720Button", "1280 x 720", 24f);
-            PlaceFixed(panel.transform.Find("Resolution720Button").gameObject, 380f, 440f, 300f, 56f);
+            PlaceFixed(panel.transform.Find("Resolution720Button").gameObject, 380f, 472f, 300f, 56f);
             MakeButton(ctx, panel, "ResumeButton", "Resume", 26f);
-            PlaceFixed(panel.transform.Find("ResumeButton").gameObject, 260f, 540f, 320f, 60f);
+            PlaceFixed(panel.transform.Find("ResumeButton").gameObject, 260f, 556f, 320f, 60f);
         }
 
         private static void MakeSliderRow(BuilderContext ctx, Transform panel, string sliderName, string label, float y)
@@ -1659,6 +1748,12 @@ namespace HouseEdge.Editor
             SetSerializedRef(bootstrap, "catalogAsset", ReloadCatalogIfUnloaded(ctx));
             SetSerializedRef(bootstrap, "titleFontAsset", ctx.TitleFont);
             SetSerializedRef(bootstrap, "bodyFontAsset", ctx.BodyFont);
+            // UX-D: Kara Necmi ogretici overlay'i her sahnede Systems kokunde;
+            // balon kendi Canvas'ini kurar, diger panellere bagimli degildir.
+            var tutorial = obj.AddComponent<TutorialController>();
+            SetSerializedRef(tutorial, "portraitNeutral", FindSprite(ctx, "chr_kara_necmi_portrait_neutral"));
+            SetSerializedRef(tutorial, "portraitTeasing", FindSprite(ctx, "chr_kara_necmi_portrait_teasing"));
+            SetSerializedRef(tutorial, "portraitSerious", FindSprite(ctx, "chr_kara_necmi_portrait_serious"));
             if (configure != null) configure(obj);
             return obj;
         }

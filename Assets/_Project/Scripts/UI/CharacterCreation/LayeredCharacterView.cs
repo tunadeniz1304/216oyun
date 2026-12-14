@@ -158,6 +158,23 @@ namespace HouseEdge.UI
             return new Color(option.TintR, option.TintG, option.TintB, 1f);
         }
 
+        /// <summary>
+        /// Yaratma ekranindaki ten renk ornegi (swatch) icin gercek ten rengi;
+        /// tint carpani degil ART_REQUESTS hex'i doner.
+        /// </summary>
+        public static Color GetSkinToneSwatchColor(int skinToneIndex)
+        {
+            SkinToneOption option = CharacterOptionCatalog.GetSkinTone(skinToneIndex);
+            Color color;
+            if (!string.IsNullOrEmpty(option.Hex)
+                && ColorUtility.TryParseHtmlString("#" + option.Hex, out color))
+            {
+                color.a = 1f;
+                return color;
+            }
+            return Color.white;
+        }
+
         public static Sprite FindOutfitSprite(IReadOnlyList<Outfit> outfitAssets, string outfitId)
         {
             Outfit outfit = FindOutfit(outfitAssets, outfitId);

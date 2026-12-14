@@ -1,0 +1,94 @@
+{
+  "speaker": "Kara Necmi",
+  "portrait_prefix": "chr_kara_necmi_portrait_",
+  "steps": [
+    {
+      "id": "welcome",
+      "trigger": "manual_next",
+      "portrait_id": "chr_kara_necmi_portrait_neutral",
+      "allow_manual_next": true,
+      "text_en": "Welcome to the wet end of the harbor, kid. I'm Kara Necmi. Around here, luck finds the brave — and the quick.",
+      "hint_en": "Press Got it, then pick a corner game."
+    },
+    {
+      "id": "pick_spot",
+      "trigger": "game_selected",
+      "portrait_id": "chr_kara_necmi_portrait_teasing",
+      "allow_manual_next": false,
+      "text_en": "See those corners? Cards, craps, shells, high card. Pick one and step up like you own the pavement.",
+      "hint_en": "Click a street game, then set your bet."
+    },
+    {
+      "id": "place_bet",
+      "trigger": "bet_placed",
+      "portrait_id": "chr_kara_necmi_portrait_neutral",
+      "allow_manual_next": false,
+      "text_en": "Good. Now the part where money gets brave. Set a bet you can afford to lose — small bets keep you in tonight's story.",
+      "hint_en": "Type a bet and press Start hand."
+    },
+    {
+      "id": "cheat_space",
+      "trigger": "cheat_attempted",
+      "portrait_id": "chr_kara_necmi_portrait_serious",
+      "allow_manual_next": false,
+      "text_en": "Now the harbor trick: during a hand, hit Cheat and tap Space when the marker hits the zone. Clean hands pay less. Dirty hands pay rent — if you aren't caught.",
+      "hint_en": "Start a hand, press Cheat, then Space in the zone."
+    },
+    {
+      "id": "end_night",
+      "trigger": "night_ended",
+      "portrait_id": "chr_kara_necmi_portrait_neutral",
+      "allow_manual_next": false,
+      "text_en": "Enough for one lesson. End the night and see what the corner taught your wallet.",
+      "hint_en": "Press End night when you're done playing."
+    },
+    {
+      "id": "chase_500",
+      "trigger": "city_map_goal",
+      "portrait_id": "chr_kara_necmi_portrait_serious",
+      "allow_manual_next": false,
+      "text_en": "Here's the ladder, kid: reach $500 and the city map cracks open. Not glory yet — a door. Doors matter.",
+      "hint_en": "Keep playing the street corners until your cash reaches $500."
+    },
+    {
+      "id": "open_map",
+      "trigger": "city_map_opened",
+      "portrait_id": "chr_kara_necmi_portrait_teasing",
+      "allow_manual_next": false,
+      "text_en": "There it is — the whole dirty city on one sheet. Harbor, Market, Seaside. Pick a neighborhood with room to dream.",
+      "hint_en": "Tap a neighborhood pin on the city map."
+    },
+    {
+      "id": "get_venue",
+      "trigger": "venue_owned",
+      "portrait_id": "chr_kara_necmi_portrait_neutral",
+      "allow_manual_next": false,
+      "text_en": "Buy a place and you're no longer a rumor on the corner. You're a landlord of bad decisions. Congratulations.",
+      "hint_en": "Select a for-sale venue, check the price, then press Buy."
+    },
+    {
+      "id": "table_and_dealer",
+      "trigger": "table_and_dealer_ready",
+      "portrait_id": "chr_kara_necmi_portrait_serious",
+      "allow_manual_next": false,
+      "text_en": "A venue without a table is just a damp room with opinions. Place a game table, then put a dealer on it before you open.",
+      "hint_en": "In Plan: place a table and assign a dealer to it."
+    },
+    {
+      "id": "open_night",
+      "trigger": "venue_night_opened",
+      "portrait_id": "chr_kara_necmi_portrait_teasing",
+      "allow_manual_next": false,
+      "text_en": "Now we play landlord. Open the night, watch the money walk in... and try not to smile like a shark.",
+      "hint_en": "Press Open the night in the Plan panel."
+    },
+    {
+      "id": "read_report",
+      "trigger": "report_shown",
+      "portrait_id": "chr_kara_necmi_portrait_neutral",
+      "allow_manual_next": true,
+      "text_en": "Last lesson: read the report. Every dollar tells you who fed you and who nicked you. Now go make the harbor rich — starting with yourself.",
+      "hint_en": "Skim the night report, then press Got it."
+    }
+  ]
+}

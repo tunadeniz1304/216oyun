@@ -1,0 +1,163 @@
+using System.Collections.Generic;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Simulation;
+using HouseEdge.Tests.WP4;
+using NUnit.Framework;
+
+namespace HouseEdge.Tests.UXDEF
+{
+    [TestFixture]
+    public class CityMapPinsTests
+    {
+        private static CityMapPin FindPin(IReadOnlyList<CityMapPin> pins, string venueId)
+        {
+            for (int i = 0; i < pins.Count; i++)
+            {
+                if (pins[i] != null && pins[i].VenueId == venueId) return pins[i];
+            }
+            return null;
+        }
+
+        private static CityMapPin FindRival(IReadOnlyList<CityMapPin> pins, string rivalId)
+        {
+            for (int i = 0; i < pins.Count; i++)
+            {
+                if (pins[i] != null && pins[i].Rival != null && pins[i].Rival.RivalId == rivalId) return pins[i];
+            }
+            return null;
+        }
+
+        [Test]
+        public void LockedMap_PinReasonSaysNeed500()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(400, false);
+
+            IReadOnlyList<CityMapPin> pins = CityMapPinCatalog.GetPins(state, catalog);
+            CityMapPin pin = FindPin(pins, "venue_tier1_harbor");
+
+            Assert.That(pin, Is.Not.Null);
+            Assert.That(pin.CanBuy, Is.False);
+            Assert.That(pin.LockReasonEn, Is.EqualTo("Need $500 to open the city map."));
+            Assert.That(pin.ShortLabelEn, Does.Contain("$1,500"));
+        }
+
+        [Test]
+        public void UnlockedButPoor_PinReasonSaysNeedPrice()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(600, false);
+
+            CityMapPin pin = FindPin(CityMapPinCatalog.GetPins(state, catalog), "venue_tier1_harbor");
+
+            Assert.That(pin, Is.Not.Null);
+            Assert.That(pin.CanBuy, Is.False);
+            Assert.That(pin.LockReasonEn, Is.EqualTo("Need $1,500."));
+            string detail = CityMapPinCatalog.DescribePinEn(pin, state);
+            Assert.That(detail, Does.Contain("Need $1,500."));
+            Assert.That(detail, Does.Contain("Harbor"));
+        }
+
+        [Test]
+        public void RichEnough_PinIsBuyableWithoutLockReason()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(2000, true);
+
+            CityMapPin pin = FindPin(CityMapPinCatalog.GetPins(state, catalog), "venue_tier1_harbor");
+
+            Assert.That(pin, Is.Not.Null);
+            Assert.That(pin.CanBuy, Is.True);
+            Assert.That(pin.LockReasonEn, Is.Empty);
+        }
+
+        [Test]
+        public void NoVenueYet_Tier2PreviewSaysTierLocked()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(2000, true);
+
+            CityMapPin pin = FindPin(CityMapPinCatalog.GetPins(state, catalog), "venue_tier2_market");
+
+            Assert.That(pin, Is.Not.Null);
+            Assert.That(pin.Kind, Is.EqualTo(CityMapPinKind.LockedTier));
+            Assert.That(pin.CanBuy, Is.False);
+            Assert.That(pin.LockReasonEn, Is.EqualTo("Tier locked — own a Tier 1 venue first."));
+        }
+
+        [Test]
+        public void ActiveTier1_Tier2BuyableTier3LockedAndOwnedPinShown()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStateWithVenue(catalog, "venue_tier1_harbor", 10000);
+
+            IReadOnlyList<CityMapPin> pins = CityMapPinCatalog.GetPins(state, catalog);
+
+            CityMapPin tier2 = FindPin(pins, "venue_tier2_market");
+            Assert.That(tier2, Is.Not.Null);
+            Assert.That(tier2.Kind, Is.EqualTo(CityMapPinKind.ForSale));
+            Assert.That(tier2.CanBuy, Is.True, tier2.LockReasonEn);
+
+            CityMapPin tier3 = FindPin(pins, "venue_tier3_seaside");
+            Assert.That(tier3, Is.Not.Null);
+            Assert.That(tier3.Kind, Is.EqualTo(CityMapPinKind.LockedTier));
+            Assert.That(tier3.LockReasonEn, Is.EqualTo("Tier locked — own a Tier 2 venue first."));
+
+            CityMapPin owned = FindPin(pins, "venue_tier1_harbor");
+            Assert.That(owned, Is.Not.Null);
+            Assert.That(owned.Kind, Is.EqualTo(CityMapPinKind.Owned));
+            Assert.That(owned.ShortLabelEn, Is.EqualTo("Your venue"));
+        }
+
+        [Test]
+        public void RivalPins_ShowDefaultRivalNamesAndCannotBuy()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(2000, true);
+
+            IReadOnlyList<CityMapPin> pins = CityMapPinCatalog.GetPins(state, catalog);
+
+            Assert.That(FindRival(pins, "golden_palace").TitleEn, Is.EqualTo("Golden Palace"));
+            Assert.That(FindRival(pins, "velvet_club").TitleEn, Is.EqualTo("Velvet Club"));
+            Assert.That(FindRival(pins, "harbor_coffee").TitleEn, Is.EqualTo("Harbor Coffee"));
+            CityMapPin rival = FindRival(pins, "golden_palace");
+            Assert.That(rival.CanBuy, Is.False);
+            Assert.That(rival.LockReasonEn, Is.EqualTo("Rival venue — not for sale."));
+            Assert.That(rival.ShortLabelEn, Does.Contain("Golden Palace"));
+        }
+
+        [Test]
+        public void NeighborhoodBlurbs_AreEnglishAndDistinct()
+        {
+            string harbor = CityMapPinCatalog.GetNeighborhoodBlurbEn(Neighborhood.Harbor);
+            string market = CityMapPinCatalog.GetNeighborhoodBlurbEn(Neighborhood.Market);
+            string seaside = CityMapPinCatalog.GetNeighborhoodBlurbEn(Neighborhood.Seaside);
+
+            Assert.That(harbor, Does.Contain("Harbor"));
+            Assert.That(market, Does.Contain("Market"));
+            Assert.That(seaside, Does.Contain("Seaside"));
+            Assert.That(harbor, Is.Not.EqualTo(market));
+            Assert.That(market, Is.Not.EqualTo(seaside));
+        }
+
+        [Test]
+        public void FormatCash_UsesCommaGrouping()
+        {
+            Assert.That(CityMapPinCatalog.FormatCash(0), Is.EqualTo("$0"));
+            Assert.That(CityMapPinCatalog.FormatCash(500), Is.EqualTo("$500"));
+            Assert.That(CityMapPinCatalog.FormatCash(1500), Is.EqualTo("$1,500"));
+            Assert.That(CityMapPinCatalog.FormatCash(15000), Is.EqualTo("$15,000"));
+        }
+
+        [Test]
+        public void GetLockReason_AlreadyOwned()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStateWithVenue(catalog, "venue_tier1_harbor", 10000);
+            VenueDefinitionData def;
+            catalog.TryGetVenue("venue_tier1_harbor", out def);
+
+            Assert.That(CityMapPinCatalog.GetLockReasonEn(state, def, catalog), Is.EqualTo("Already yours."));
+        }
+    }
+}

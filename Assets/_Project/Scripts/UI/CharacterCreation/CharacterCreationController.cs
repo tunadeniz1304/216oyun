@@ -148,6 +148,30 @@ namespace HouseEdge.UI
             return ok;
         }
 
+        /// <summary>
+        /// "Randomize" (UX-F): gorunum + bos isimler + attribute dagilimini
+        /// verilen RNG ile yeniden secer; adim degismez, yazilmis isimler
+        /// korunur. Ayni seed ayni taslagi uretir (deterministik).
+        /// </summary>
+        public CharacterCreationDraft RandomizeDraft(IGameRandom rng)
+        {
+            EnsureSession();
+            int totalPoints = CharacterRandomizer.TotalAttributePoints(Draft);
+            CharacterCreationDraft draft = CharacterRandomizer.RandomizeDraft(Draft, rng, totalPoints);
+            NotifyDraftChanged();
+            return draft;
+        }
+
+        public CharacterCreationDraft Randomize()
+        {
+            return RandomizeDraft(new SystemRandomSource(UnityEngine.Random.Range(int.MinValue, int.MaxValue)));
+        }
+
+        public CharacterCreationDraft RandomizeWithSeed(int seed)
+        {
+            return RandomizeDraft(new SystemRandomSource(seed));
+        }
+
         // --- Akis ---
         public bool GoNext(out CharacterValidationResult result)
         {
