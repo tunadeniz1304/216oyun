@@ -1,0 +1,257 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7333e77088839b542b3dae5ea38901e3, type: 3}
+  m_Name: instant_drunken_customer
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.EventCard
+  Id: instant_drunken_customer
+  Category: 
+  TitleEn: Drunken Customer
+  BodyEn: 
+  DescriptionEn: A drunk guest is getting loud at the bar. Send a waiter or your bouncer to settle him down.
+  SpeakerNameEn: 
+  PortraitId: 
+  IconId: bottle
+  ActionLabelEn: Send staff to calm him down
+  DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek.
+  Kind: 0
+  Timing: 0
+  Incident: 7
+  Wave: 1
+  MinTier: 1
+  MaxTier: 3
+  Weight: 15
+  CooldownNights: 3
+  Condition:
+    HasMinTier: 1
+    MinTier: 1
+    HasMaxTier: 0
+    MaxTier: 0
+    HasNightMin: 0
+    NightMin: 0
+    HasNightMax: 0
+    NightMax: 0
+    HasCashMin: 0
+    CashMin: 0
+    HasCashMax: 0
+    CashMax: 0
+    HasReputationMin: 0
+    ReputationMin: 0
+    HasReputationMax: 0
+    ReputationMax: 0
+    HasHeatMin: 0
+    HeatMin: 0
+    HasHeatMax: 0
+    HeatMax: 0
+    HasTrustMin: 0
+    TrustMin: 0
+    HasTrustMax: 0
+    TrustMax: 0
+    HasSatisfactionMin: 0
+    SatisfactionMin: 0
+    HasSatisfactionMax: 0
+    SatisfactionMax: 0
+    HasCommissionerRelationMin: 0
+    CommissionerRelationMin: 0
+    HasCommissionerRelationMax: 0
+    CommissionerRelationMax: 0
+    HasCreditScoreMin: 0
+    CreditScoreMin: 0
+    HasCreditScoreMax: 0
+    CreditScoreMax: 0
+    HasDebtCondition: 0
+    HasDebt: 0
+    RequiredItems: []
+    RequiredRooms:
+    - bar
+    RequiredStaffRoles: []
+    RequiredItemTypes: []
+    RequiredFlags: []
+    ForbiddenFlags: []
+    RequiredAttributes: []
+    RequiredStaffRolesAbsent: []
+    RequiredAnyOf:
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredFlags: []
+      RequiredAttributes: []
+    HasItemDurabilityMax: 0
+    ItemDurabilityMax: 0
+    RequiresCapacityFull: 0
+    HasStormyNightChanceMultiplier: 0
+    StormyNightChanceMultiplier: 0
+    RequiresRiggedItemInPlay: 0
+    RequiresHighAlcoholSales: 1
+  Choices:
+  - Id: action
+    LabelEn: Send staff to calm him down
+    Effects:
+    - Resource: 3
+      Amount: 2
+      CashPercent: 0
+    SetFlagKey: 
+    SetFlagValue: 0
+    RequirementFlagKey: 
+    RequirementFlagValue: 0
+    HasRequirement: 0
+    RequiredStaffRoleId: 
+    RequiredRoomId: 
+    OutcomeTextEn: 
+    HasSuccessChance: 0
+    SuccessChance: 1
+  ExtendedChoices: []
+  ActionEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 1
+    Satisfaction: 2
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet:
+    - drunken_customer_being_calmed
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: 
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  IgnoredEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 1
+    Satisfaction: -4
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet:
+    - drunken_customer_active
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: 
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  AutoEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 1
+    Satisfaction: 0
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet: []
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: A bouncer or waiter on duty may settle him before you click (prep automates, MASTER).
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  HasTargetItemCategory: 0
+  TargetItemCategory: 0
+  TargetGameKind: 0
+  HasAutoResolveStaffRole: 1
+  AutoResolveStaffRoleKind: 1
+  AutoResolveStaffRoleKey: bouncer
+  AutoResolveItemKey: 
+  EscalatesToEventId: instant_fight_starting
+  EscalationSeconds: 30
+  HasEscalatesAfterNights: 0
+  EscalatesAfterNights: 0
+  EscalationNoteEn: Ignored for about 30 seconds, it escalates into a starting fight. 30 seconds is a design placeholder.

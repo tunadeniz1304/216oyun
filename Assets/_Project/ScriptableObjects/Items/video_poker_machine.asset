@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1788e89983c1bc458e0f408a900243c, type: 3}
+  m_Name: video_poker_machine
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.Item
+  Id: video_poker_machine
+  DisplayNameEn: Video Poker Machine
+  Category: 1
+  GameKind: 11
+  PriceStandard: 900
+  NightlyUpkeep: 15
+  WidthCells: 1
+  HeightCells: 1
+  Capacity: 1
+  Attraction: 2
+  Comfort: 0
+  Security: 0
+  Concealment: 0
+  CanBreak: 1
+  IsMachine: 1
+  RequiresDealer: 0
+  DurabilityLossPerNight: 4
+  HandleFactor: 9
+  HandleCapPerCustomer: 4000
+  JackpotAmount: 0
+  MinTier: 3
+  Wave: 2
+  Theme: 0

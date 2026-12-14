@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b29316102b70d7e4bad3dfa26a2627fe, type: 3}
+  m_Name: paint_and_signage
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.Renovation
+  Id: paint_and_signage
+  DisplayNameEn: Paint and Signage
+  Kind: 5
+  Cost: 200
+  MinTier: 1
+  Wave: 1
+  IsPerTrashPile: 0
+  IsRepeatablePerRoom: 1
+  ComfortBonus: 0
+  AttractionBonus: 3
+  ConcealmentBonus: 0
+  UnlocksFeatureId: 

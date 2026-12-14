@@ -1,0 +1,665 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7333e77088839b542b3dae5ea38901e3, type: 3}
+  m_Name: decision_rival_poaching_best_dealer
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.EventCard
+  Id: decision_rival_poaching_best_dealer
+  Category: staff
+  TitleEn: A Rival Wants Your Best Dealer
+  BodyEn: Your finest dealer lets slip that the Golden Palace across town has offered him double pay, better hours and a suit with his name in the lining. He is too loyal to quit quietly - he came to you first. The whole floor is listening through the office door.
+  DescriptionEn: 
+  SpeakerNameEn: 
+  PortraitId: rival_boss_generic
+  IconId: 
+  ActionLabelEn: 
+  DesignNote: Vicdan - ve Isi + MASTER'dan (trust -8, heat +8); tutarlar yer tutucu.MASTER saysi vermiyor; tutarlar denge yer tutucusudur, BALANCE'ta kalibre edilecek.
+  Kind: 1
+  Timing: 1
+  Incident: 0
+  Wave: 2
+  MinTier: 2
+  MaxTier: 3
+  Weight: 8
+  CooldownNights: 14
+  Condition:
+    HasMinTier: 1
+    MinTier: 2
+    HasMaxTier: 0
+    MaxTier: 0
+    HasNightMin: 0
+    NightMin: 0
+    HasNightMax: 0
+    NightMax: 0
+    HasCashMin: 0
+    CashMin: 0
+    HasCashMax: 0
+    CashMax: 0
+    HasReputationMin: 0
+    ReputationMin: 0
+    HasReputationMax: 0
+    ReputationMax: 0
+    HasHeatMin: 0
+    HeatMin: 0
+    HasHeatMax: 0
+    HeatMax: 0
+    HasTrustMin: 0
+    TrustMin: 0
+    HasTrustMax: 0
+    TrustMax: 0
+    HasSatisfactionMin: 0
+    SatisfactionMin: 0
+    HasSatisfactionMax: 0
+    SatisfactionMax: 0
+    HasCommissionerRelationMin: 0
+    CommissionerRelationMin: 0
+    HasCommissionerRelationMax: 0
+    CommissionerRelationMax: 0
+    HasCreditScoreMin: 0
+    CreditScoreMin: 0
+    HasCreditScoreMax: 0
+    CreditScoreMax: 0
+    HasDebtCondition: 0
+    HasDebt: 0
+    RequiredItems: []
+    RequiredRooms: []
+    RequiredStaffRoles:
+    - dealer
+    RequiredItemTypes: []
+    RequiredFlags: []
+    ForbiddenFlags: []
+    RequiredAttributes: []
+    RequiredStaffRolesAbsent: []
+    RequiredAnyOf:
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredFlags: []
+      RequiredAttributes: []
+    HasItemDurabilityMax: 0
+    ItemDurabilityMax: 0
+    RequiresCapacityFull: 0
+    HasStormyNightChanceMultiplier: 0
+    StormyNightChanceMultiplier: 1
+    RequiresRiggedItemInPlay: 0
+    RequiresHighAlcoholSales: 0
+  Choices:
+  - Id: choice_1
+    LabelEn: Make a counter-offer
+    Effects:
+    - Resource: 0
+      Amount: -200
+      CashPercent: 0
+    SetFlagKey: dealer_poach_blocked
+    SetFlagValue: 1
+    RequirementFlagKey: 
+    RequirementFlagValue: 0
+    HasRequirement: 0
+    RequiredStaffRoleId: 
+    RequiredRoomId: 
+    OutcomeTextEn: You beat the offer and shake his hand in front of the staff. The Golden Palace gets a polite no, and your floor keeps its star.
+    HasSuccessChance: 0
+    SuccessChance: 1
+  - Id: choice_2
+    LabelEn: Let him go
+    Effects:
+    - Resource: 1
+      Amount: -4
+      CashPercent: 0
+    - Resource: 3
+      Amount: -4
+      CashPercent: 0
+    SetFlagKey: best_dealer_left_to_rival
+    SetFlagValue: 1
+    RequirementFlagKey: 
+    RequirementFlagValue: 0
+    HasRequirement: 0
+    RequiredStaffRoleId: 
+    RequiredRoomId: 
+    OutcomeTextEn: You wish him luck and watch your best hands walk under their neon. Regulars will ask for him by name for weeks.
+    HasSuccessChance: 0
+    SuccessChance: 1
+  - Id: choice_3
+    LabelEn: Threaten him to stay
+    Effects:
+    - Resource: 1
+      Amount: -3
+      CashPercent: 0
+    - Resource: 2
+      Amount: 8
+      CashPercent: 0
+    - Resource: 4
+      Amount: -8
+      CashPercent: 0
+    SetFlagKey: dealer_threatened
+    SetFlagValue: 1
+    RequirementFlagKey: 
+    RequirementFlagValue: 0
+    HasRequirement: 0
+    RequiredStaffRoleId: 
+    RequiredRoomId: 
+    OutcomeTextEn: You make it clear that leaving has a price. He stays - and works the rest of the month like a man serving a sentence.
+    HasSuccessChance: 0
+    SuccessChance: 1
+  ExtendedChoices:
+  - Id: choice_1
+    LabelEn: Make a counter-offer
+    OutcomeTextEn: You beat the offer and shake his hand in front of the staff. The Golden Palace gets a polite no, and your floor keeps its star.
+    Effects:
+      HasCash: 1
+      Cash: -200
+      HasCashPercent: 0
+      CashPercent: 0
+      HasReputation: 0
+      Reputation: 0
+      HasHeat: 0
+      Heat: 0
+      HasSatisfaction: 0
+      Satisfaction: 0
+      HasTrust: 0
+      Trust: 0
+      HasCommissionerRelation: 0
+      CommissionerRelation: 0
+      HasCreditScore: 0
+      CreditScore: 0
+      HasPrestige: 0
+      Prestige: 0
+      FlagsSet:
+      - dealer_poach_blocked
+      FlagsCleared: []
+      StaffEffects:
+      - RoleKey: dealer
+        Employment: retained
+        HasMoraleDelta: 1
+        MoraleDelta: 8
+        HasLoyaltyDelta: 1
+        LoyaltyDelta: 1
+        HasSkillDelta: 0
+        SkillDelta: 0
+        HasSalaryDeltaPerNight: 1
+        SalaryDeltaPerNight: 20
+        HasFatigueDelta: 0
+        FatigueDelta: 0
+        HiddenTraitKey: 
+      CustomerEffects: []
+      ItemEffects: []
+      VenueEffects: []
+      DebtEffects:
+        LenderKey: 
+        Amount: 0
+        InterestRatePercent: 0
+        DurationNights: 0
+      AttributeEffects:
+        HasCharismaDelta: 0
+        CharismaDelta: 0
+        HasStreetSmartsDelta: 0
+        StreetSmartsDelta: 0
+        HasComposureDelta: 0
+        ComposureDelta: 0
+        HasCheatSkillDelta: 0
+        CheatSkillDelta: 0
+      RivalEffects: []
+      NoteEn: 
+      HasRepairCostPercentOfItemPrice: 0
+      RepairCostPercentOfItemPrice: 0
+      JackpotPayoutAmountKey: 
+    Requirements:
+      HasMinTier: 0
+      MinTier: 0
+      HasMaxTier: 0
+      MaxTier: 0
+      HasNightMin: 0
+      NightMin: 0
+      HasNightMax: 0
+      NightMax: 0
+      HasCashMin: 0
+      CashMin: 0
+      HasCashMax: 0
+      CashMax: 0
+      HasReputationMin: 0
+      ReputationMin: 0
+      HasReputationMax: 0
+      ReputationMax: 0
+      HasHeatMin: 0
+      HeatMin: 0
+      HasHeatMax: 0
+      HeatMax: 0
+      HasTrustMin: 0
+      TrustMin: 0
+      HasTrustMax: 0
+      TrustMax: 0
+      HasSatisfactionMin: 0
+      SatisfactionMin: 0
+      HasSatisfactionMax: 0
+      SatisfactionMax: 0
+      HasCommissionerRelationMin: 0
+      CommissionerRelationMin: 0
+      HasCommissionerRelationMax: 0
+      CommissionerRelationMax: 0
+      HasCreditScoreMin: 0
+      CreditScoreMin: 0
+      HasCreditScoreMax: 0
+      CreditScoreMax: 0
+      HasDebtCondition: 0
+      HasDebt: 0
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredItemTypes: []
+      RequiredFlags: []
+      ForbiddenFlags: []
+      RequiredAttributes: []
+      RequiredStaffRolesAbsent: []
+      RequiredAnyOf:
+        RequiredItems: []
+        RequiredRooms: []
+        RequiredStaffRoles: []
+        RequiredFlags: []
+        RequiredAttributes: []
+      HasItemDurabilityMax: 0
+      ItemDurabilityMax: 0
+      RequiresCapacityFull: 0
+      HasStormyNightChanceMultiplier: 0
+      StormyNightChanceMultiplier: 1
+      RequiresRiggedItemInPlay: 0
+      RequiresHighAlcoholSales: 0
+    HasSuccessChance: 0
+    SuccessChance: 1
+  - Id: choice_2
+    LabelEn: Let him go
+    OutcomeTextEn: You wish him luck and watch your best hands walk under their neon. Regulars will ask for him by name for weeks.
+    Effects:
+      HasCash: 0
+      Cash: 0
+      HasCashPercent: 0
+      CashPercent: 0
+      HasReputation: 1
+      Reputation: -4
+      HasHeat: 0
+      Heat: 0
+      HasSatisfaction: 1
+      Satisfaction: -4
+      HasTrust: 0
+      Trust: 0
+      HasCommissionerRelation: 0
+      CommissionerRelation: 0
+      HasCreditScore: 0
+      CreditScore: 0
+      HasPrestige: 0
+      Prestige: 0
+      FlagsSet:
+      - best_dealer_left_to_rival
+      FlagsCleared: []
+      StaffEffects:
+      - RoleKey: dealer
+        Employment: left
+        HasMoraleDelta: 0
+        MoraleDelta: 0
+        HasLoyaltyDelta: 0
+        LoyaltyDelta: 0
+        HasSkillDelta: 0
+        SkillDelta: 0
+        HasSalaryDeltaPerNight: 0
+        SalaryDeltaPerNight: 0
+        HasFatigueDelta: 0
+        FatigueDelta: 0
+        HiddenTraitKey: 
+      CustomerEffects: []
+      ItemEffects: []
+      VenueEffects: []
+      DebtEffects:
+        LenderKey: 
+        Amount: 0
+        InterestRatePercent: 0
+        DurationNights: 0
+      AttributeEffects:
+        HasCharismaDelta: 0
+        CharismaDelta: 0
+        HasStreetSmartsDelta: 0
+        StreetSmartsDelta: 0
+        HasComposureDelta: 0
+        ComposureDelta: 0
+        HasCheatSkillDelta: 0
+        CheatSkillDelta: 0
+      RivalEffects: []
+      NoteEn: 
+      HasRepairCostPercentOfItemPrice: 0
+      RepairCostPercentOfItemPrice: 0
+      JackpotPayoutAmountKey: 
+    Requirements:
+      HasMinTier: 0
+      MinTier: 0
+      HasMaxTier: 0
+      MaxTier: 0
+      HasNightMin: 0
+      NightMin: 0
+      HasNightMax: 0
+      NightMax: 0
+      HasCashMin: 0
+      CashMin: 0
+      HasCashMax: 0
+      CashMax: 0
+      HasReputationMin: 0
+      ReputationMin: 0
+      HasReputationMax: 0
+      ReputationMax: 0
+      HasHeatMin: 0
+      HeatMin: 0
+      HasHeatMax: 0
+      HeatMax: 0
+      HasTrustMin: 0
+      TrustMin: 0
+      HasTrustMax: 0
+      TrustMax: 0
+      HasSatisfactionMin: 0
+      SatisfactionMin: 0
+      HasSatisfactionMax: 0
+      SatisfactionMax: 0
+      HasCommissionerRelationMin: 0
+      CommissionerRelationMin: 0
+      HasCommissionerRelationMax: 0
+      CommissionerRelationMax: 0
+      HasCreditScoreMin: 0
+      CreditScoreMin: 0
+      HasCreditScoreMax: 0
+      CreditScoreMax: 0
+      HasDebtCondition: 0
+      HasDebt: 0
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredItemTypes: []
+      RequiredFlags: []
+      ForbiddenFlags: []
+      RequiredAttributes: []
+      RequiredStaffRolesAbsent: []
+      RequiredAnyOf:
+        RequiredItems: []
+        RequiredRooms: []
+        RequiredStaffRoles: []
+        RequiredFlags: []
+        RequiredAttributes: []
+      HasItemDurabilityMax: 0
+      ItemDurabilityMax: 0
+      RequiresCapacityFull: 0
+      HasStormyNightChanceMultiplier: 0
+      StormyNightChanceMultiplier: 1
+      RequiresRiggedItemInPlay: 0
+      RequiresHighAlcoholSales: 0
+    HasSuccessChance: 0
+    SuccessChance: 1
+  - Id: choice_3
+    LabelEn: Threaten him to stay
+    OutcomeTextEn: You make it clear that leaving has a price. He stays - and works the rest of the month like a man serving a sentence.
+    Effects:
+      HasCash: 0
+      Cash: 0
+      HasCashPercent: 0
+      CashPercent: 0
+      HasReputation: 1
+      Reputation: -3
+      HasHeat: 1
+      Heat: 8
+      HasSatisfaction: 0
+      Satisfaction: 0
+      HasTrust: 1
+      Trust: -8
+      HasCommissionerRelation: 0
+      CommissionerRelation: 0
+      HasCreditScore: 0
+      CreditScore: 0
+      HasPrestige: 0
+      Prestige: 0
+      FlagsSet:
+      - dealer_threatened
+      FlagsCleared: []
+      StaffEffects:
+      - RoleKey: dealer
+        Employment: retained
+        HasMoraleDelta: 1
+        MoraleDelta: -8
+        HasLoyaltyDelta: 1
+        LoyaltyDelta: -2
+        HasSkillDelta: 0
+        SkillDelta: 0
+        HasSalaryDeltaPerNight: 0
+        SalaryDeltaPerNight: 0
+        HasFatigueDelta: 0
+        FatigueDelta: 0
+        HiddenTraitKey: 
+      CustomerEffects: []
+      ItemEffects: []
+      VenueEffects: []
+      DebtEffects:
+        LenderKey: 
+        Amount: 0
+        InterestRatePercent: 0
+        DurationNights: 0
+      AttributeEffects:
+        HasCharismaDelta: 0
+        CharismaDelta: 0
+        HasStreetSmartsDelta: 0
+        StreetSmartsDelta: 0
+        HasComposureDelta: 0
+        ComposureDelta: 0
+        HasCheatSkillDelta: 0
+        CheatSkillDelta: 0
+      RivalEffects: []
+      NoteEn: 
+      HasRepairCostPercentOfItemPrice: 0
+      RepairCostPercentOfItemPrice: 0
+      JackpotPayoutAmountKey: 
+    Requirements:
+      HasMinTier: 0
+      MinTier: 0
+      HasMaxTier: 0
+      MaxTier: 0
+      HasNightMin: 0
+      NightMin: 0
+      HasNightMax: 0
+      NightMax: 0
+      HasCashMin: 0
+      CashMin: 0
+      HasCashMax: 0
+      CashMax: 0
+      HasReputationMin: 0
+      ReputationMin: 0
+      HasReputationMax: 0
+      ReputationMax: 0
+      HasHeatMin: 0
+      HeatMin: 0
+      HasHeatMax: 0
+      HeatMax: 0
+      HasTrustMin: 0
+      TrustMin: 0
+      HasTrustMax: 0
+      TrustMax: 0
+      HasSatisfactionMin: 0
+      SatisfactionMin: 0
+      HasSatisfactionMax: 0
+      SatisfactionMax: 0
+      HasCommissionerRelationMin: 0
+      CommissionerRelationMin: 0
+      HasCommissionerRelationMax: 0
+      CommissionerRelationMax: 0
+      HasCreditScoreMin: 0
+      CreditScoreMin: 0
+      HasCreditScoreMax: 0
+      CreditScoreMax: 0
+      HasDebtCondition: 0
+      HasDebt: 0
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredItemTypes: []
+      RequiredFlags: []
+      ForbiddenFlags: []
+      RequiredAttributes: []
+      RequiredStaffRolesAbsent: []
+      RequiredAnyOf:
+        RequiredItems: []
+        RequiredRooms: []
+        RequiredStaffRoles: []
+        RequiredFlags: []
+        RequiredAttributes: []
+      HasItemDurabilityMax: 0
+      ItemDurabilityMax: 0
+      RequiresCapacityFull: 0
+      HasStormyNightChanceMultiplier: 0
+      StormyNightChanceMultiplier: 1
+      RequiresRiggedItemInPlay: 0
+      RequiresHighAlcoholSales: 0
+    HasSuccessChance: 0
+    SuccessChance: 1
+  ActionEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 0
+    Satisfaction: 0
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet: []
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: 
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  IgnoredEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 0
+    Satisfaction: 0
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet: []
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: 
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  AutoEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 0
+    Satisfaction: 0
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet: []
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: 
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  HasTargetItemCategory: 0
+  TargetItemCategory: 0
+  TargetGameKind: 0
+  HasAutoResolveStaffRole: 0
+  AutoResolveStaffRoleKind: 4
+  AutoResolveStaffRoleKey: 
+  AutoResolveItemKey: 
+  EscalatesToEventId: 
+  EscalationSeconds: -1
+  HasEscalatesAfterNights: 0
+  EscalatesAfterNights: 0
+  EscalationNoteEn: 

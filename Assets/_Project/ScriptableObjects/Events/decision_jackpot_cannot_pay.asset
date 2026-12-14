@@ -1,0 +1,657 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7333e77088839b542b3dae5ea38901e3, type: 3}
+  m_Name: decision_jackpot_cannot_pay
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.EventCard
+  Id: decision_jackpot_cannot_pay
+  Category: customer
+  TitleEn: The Jackpot Is Big and the Safe Is Short
+  BodyEn: The machine is screaming lights and the winner is standing on a chair waving his ticket at the whole room. You open the safe and count - wages, rent and a leaky roof have left you short. Five hundred people are watching to see if this house pays.
+  DescriptionEn: 
+  SpeakerNameEn: 
+  PortraitId: jackpot_winner
+  IconId: 
+  ActionLabelEn: 
+  DesignNote: 'Ornek tutarlar: $1.500 ikramiye, $900 borc varsayimi. MASTER cazibe + der; ana kaynak olmadigi icin reputation''a cevrildi (D-02). Vicdan - -> trust.'
+  Kind: 1
+  Timing: 1
+  Incident: 0
+  Wave: 2
+  MinTier: 1
+  MaxTier: 3
+  Weight: 10
+  CooldownNights: 10
+  Condition:
+    HasMinTier: 1
+    MinTier: 1
+    HasMaxTier: 0
+    MaxTier: 0
+    HasNightMin: 0
+    NightMin: 0
+    HasNightMax: 0
+    NightMax: 0
+    HasCashMin: 0
+    CashMin: 0
+    HasCashMax: 0
+    CashMax: 0
+    HasReputationMin: 0
+    ReputationMin: 0
+    HasReputationMax: 0
+    ReputationMax: 0
+    HasHeatMin: 0
+    HeatMin: 0
+    HasHeatMax: 0
+    HeatMax: 0
+    HasTrustMin: 0
+    TrustMin: 0
+    HasTrustMax: 0
+    TrustMax: 0
+    HasSatisfactionMin: 0
+    SatisfactionMin: 0
+    HasSatisfactionMax: 0
+    SatisfactionMax: 0
+    HasCommissionerRelationMin: 0
+    CommissionerRelationMin: 0
+    HasCommissionerRelationMax: 0
+    CommissionerRelationMax: 0
+    HasCreditScoreMin: 0
+    CreditScoreMin: 0
+    HasCreditScoreMax: 0
+    CreditScoreMax: 0
+    HasDebtCondition: 0
+    HasDebt: 0
+    RequiredItems:
+    - slot_machine
+    RequiredRooms: []
+    RequiredStaffRoles: []
+    RequiredItemTypes: []
+    RequiredFlags: []
+    ForbiddenFlags: []
+    RequiredAttributes: []
+    RequiredStaffRolesAbsent: []
+    RequiredAnyOf:
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredFlags: []
+      RequiredAttributes: []
+    HasItemDurabilityMax: 0
+    ItemDurabilityMax: 0
+    RequiresCapacityFull: 0
+    HasStormyNightChanceMultiplier: 0
+    StormyNightChanceMultiplier: 1
+    RequiresRiggedItemInPlay: 0
+    RequiresHighAlcoholSales: 0
+  Choices:
+  - Id: choice_1
+    LabelEn: Borrow and pay him in full
+    Effects:
+    - Resource: 0
+      Amount: -600
+      CashPercent: 0
+    - Resource: 1
+      Amount: 5
+      CashPercent: 0
+    - Resource: 3
+      Amount: 5
+      CashPercent: 0
+    - Resource: 4
+      Amount: 8
+      CashPercent: 0
+    - Resource: 6
+      Amount: 2
+      CashPercent: 0
+    SetFlagKey: jackpot_paid_with_debt
+    SetFlagValue: 1
+    RequirementFlagKey: 
+    RequirementFlagValue: 0
+    HasRequirement: 0
+    RequiredStaffRoleId: 
+    RequiredRoomId: 
+    OutcomeTextEn: You borrow against the house and pay every cent with a smile. The room erupts - and your ledger quietly groans.
+    HasSuccessChance: 0
+    SuccessChance: 1
+  - Id: choice_2
+    LabelEn: Claim the machine was faulty
+    Effects:
+    - Resource: 1
+      Amount: -10
+      CashPercent: 0
+    - Resource: 2
+      Amount: 3
+      CashPercent: 0
+    - Resource: 3
+      Amount: -10
+      CashPercent: 0
+    - Resource: 4
+      Amount: -15
+      CashPercent: 0
+    SetFlagKey: jackpot_refused_fraud_claim
+    SetFlagValue: 1
+    RequirementFlagKey: 
+    RequirementFlagValue: 0
+    HasRequirement: 0
+    RequiredStaffRoleId: 
+    RequiredRoomId: 
+    OutcomeTextEn: You tell him the machine malfunctioned and the ticket means nothing. He leaves to a silent room that will remember this for years.
+    HasSuccessChance: 0
+    SuccessChance: 1
+  - Id: choice_3
+    LabelEn: Pay him in installments
+    Effects:
+    - Resource: 0
+      Amount: -400
+      CashPercent: 0
+    - Resource: 1
+      Amount: -2
+      CashPercent: 0
+    - Resource: 3
+      Amount: -2
+      CashPercent: 0
+    - Resource: 4
+      Amount: -3
+      CashPercent: 0
+    SetFlagKey: jackpot_installments_agreed
+    SetFlagValue: 1
+    RequirementFlagKey: 
+    RequirementFlagValue: 0
+    HasRequirement: 0
+    RequiredStaffRoleId: 
+    RequiredRoomId: 
+    OutcomeTextEn: You pay part tonight and sign for the rest. He leaves with most of his prize still on your books - and his patience.
+    HasSuccessChance: 0
+    SuccessChance: 1
+  ExtendedChoices:
+  - Id: choice_1
+    LabelEn: Borrow and pay him in full
+    OutcomeTextEn: You borrow against the house and pay every cent with a smile. The room erupts - and your ledger quietly groans.
+    Effects:
+      HasCash: 1
+      Cash: -600
+      HasCashPercent: 0
+      CashPercent: 0
+      HasReputation: 1
+      Reputation: 5
+      HasHeat: 0
+      Heat: 0
+      HasSatisfaction: 1
+      Satisfaction: 5
+      HasTrust: 1
+      Trust: 8
+      HasCommissionerRelation: 0
+      CommissionerRelation: 0
+      HasCreditScore: 1
+      CreditScore: 2
+      HasPrestige: 0
+      Prestige: 0
+      FlagsSet:
+      - jackpot_paid_with_debt
+      FlagsCleared: []
+      StaffEffects: []
+      CustomerEffects: []
+      ItemEffects: []
+      VenueEffects: []
+      DebtEffects:
+        LenderKey: bank
+        Amount: 900
+        InterestRatePercent: 10
+        DurationNights: 7
+      AttributeEffects:
+        HasCharismaDelta: 0
+        CharismaDelta: 0
+        HasStreetSmartsDelta: 0
+        StreetSmartsDelta: 0
+        HasComposureDelta: 0
+        ComposureDelta: 0
+        HasCheatSkillDelta: 0
+        CheatSkillDelta: 0
+      RivalEffects: []
+      NoteEn: 
+      HasRepairCostPercentOfItemPrice: 0
+      RepairCostPercentOfItemPrice: 0
+      JackpotPayoutAmountKey: 
+    Requirements:
+      HasMinTier: 0
+      MinTier: 0
+      HasMaxTier: 0
+      MaxTier: 0
+      HasNightMin: 0
+      NightMin: 0
+      HasNightMax: 0
+      NightMax: 0
+      HasCashMin: 0
+      CashMin: 0
+      HasCashMax: 0
+      CashMax: 0
+      HasReputationMin: 0
+      ReputationMin: 0
+      HasReputationMax: 0
+      ReputationMax: 0
+      HasHeatMin: 0
+      HeatMin: 0
+      HasHeatMax: 0
+      HeatMax: 0
+      HasTrustMin: 0
+      TrustMin: 0
+      HasTrustMax: 0
+      TrustMax: 0
+      HasSatisfactionMin: 0
+      SatisfactionMin: 0
+      HasSatisfactionMax: 0
+      SatisfactionMax: 0
+      HasCommissionerRelationMin: 0
+      CommissionerRelationMin: 0
+      HasCommissionerRelationMax: 0
+      CommissionerRelationMax: 0
+      HasCreditScoreMin: 0
+      CreditScoreMin: 0
+      HasCreditScoreMax: 0
+      CreditScoreMax: 0
+      HasDebtCondition: 0
+      HasDebt: 0
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredItemTypes: []
+      RequiredFlags: []
+      ForbiddenFlags: []
+      RequiredAttributes: []
+      RequiredStaffRolesAbsent: []
+      RequiredAnyOf:
+        RequiredItems: []
+        RequiredRooms: []
+        RequiredStaffRoles: []
+        RequiredFlags: []
+        RequiredAttributes: []
+      HasItemDurabilityMax: 0
+      ItemDurabilityMax: 0
+      RequiresCapacityFull: 0
+      HasStormyNightChanceMultiplier: 0
+      StormyNightChanceMultiplier: 1
+      RequiresRiggedItemInPlay: 0
+      RequiresHighAlcoholSales: 0
+    HasSuccessChance: 0
+    SuccessChance: 1
+  - Id: choice_2
+    LabelEn: Claim the machine was faulty
+    OutcomeTextEn: You tell him the machine malfunctioned and the ticket means nothing. He leaves to a silent room that will remember this for years.
+    Effects:
+      HasCash: 0
+      Cash: 0
+      HasCashPercent: 0
+      CashPercent: 0
+      HasReputation: 1
+      Reputation: -10
+      HasHeat: 1
+      Heat: 3
+      HasSatisfaction: 1
+      Satisfaction: -10
+      HasTrust: 1
+      Trust: -15
+      HasCommissionerRelation: 0
+      CommissionerRelation: 0
+      HasCreditScore: 0
+      CreditScore: 0
+      HasPrestige: 0
+      Prestige: 0
+      FlagsSet:
+      - jackpot_refused_fraud_claim
+      FlagsCleared: []
+      StaffEffects: []
+      CustomerEffects: []
+      ItemEffects: []
+      VenueEffects: []
+      DebtEffects:
+        LenderKey: 
+        Amount: 0
+        InterestRatePercent: 0
+        DurationNights: 0
+      AttributeEffects:
+        HasCharismaDelta: 0
+        CharismaDelta: 0
+        HasStreetSmartsDelta: 0
+        StreetSmartsDelta: 0
+        HasComposureDelta: 0
+        ComposureDelta: 0
+        HasCheatSkillDelta: 0
+        CheatSkillDelta: 0
+      RivalEffects: []
+      NoteEn: 
+      HasRepairCostPercentOfItemPrice: 0
+      RepairCostPercentOfItemPrice: 0
+      JackpotPayoutAmountKey: 
+    Requirements:
+      HasMinTier: 0
+      MinTier: 0
+      HasMaxTier: 0
+      MaxTier: 0
+      HasNightMin: 0
+      NightMin: 0
+      HasNightMax: 0
+      NightMax: 0
+      HasCashMin: 0
+      CashMin: 0
+      HasCashMax: 0
+      CashMax: 0
+      HasReputationMin: 0
+      ReputationMin: 0
+      HasReputationMax: 0
+      ReputationMax: 0
+      HasHeatMin: 0
+      HeatMin: 0
+      HasHeatMax: 0
+      HeatMax: 0
+      HasTrustMin: 0
+      TrustMin: 0
+      HasTrustMax: 0
+      TrustMax: 0
+      HasSatisfactionMin: 0
+      SatisfactionMin: 0
+      HasSatisfactionMax: 0
+      SatisfactionMax: 0
+      HasCommissionerRelationMin: 0
+      CommissionerRelationMin: 0
+      HasCommissionerRelationMax: 0
+      CommissionerRelationMax: 0
+      HasCreditScoreMin: 0
+      CreditScoreMin: 0
+      HasCreditScoreMax: 0
+      CreditScoreMax: 0
+      HasDebtCondition: 0
+      HasDebt: 0
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredItemTypes: []
+      RequiredFlags: []
+      ForbiddenFlags: []
+      RequiredAttributes: []
+      RequiredStaffRolesAbsent: []
+      RequiredAnyOf:
+        RequiredItems: []
+        RequiredRooms: []
+        RequiredStaffRoles: []
+        RequiredFlags: []
+        RequiredAttributes: []
+      HasItemDurabilityMax: 0
+      ItemDurabilityMax: 0
+      RequiresCapacityFull: 0
+      HasStormyNightChanceMultiplier: 0
+      StormyNightChanceMultiplier: 1
+      RequiresRiggedItemInPlay: 0
+      RequiresHighAlcoholSales: 0
+    HasSuccessChance: 0
+    SuccessChance: 1
+  - Id: choice_3
+    LabelEn: Pay him in installments
+    OutcomeTextEn: You pay part tonight and sign for the rest. He leaves with most of his prize still on your books - and his patience.
+    Effects:
+      HasCash: 1
+      Cash: -400
+      HasCashPercent: 0
+      CashPercent: 0
+      HasReputation: 1
+      Reputation: -2
+      HasHeat: 0
+      Heat: 0
+      HasSatisfaction: 1
+      Satisfaction: -2
+      HasTrust: 1
+      Trust: -3
+      HasCommissionerRelation: 0
+      CommissionerRelation: 0
+      HasCreditScore: 0
+      CreditScore: 0
+      HasPrestige: 0
+      Prestige: 0
+      FlagsSet:
+      - jackpot_installments_agreed
+      FlagsCleared: []
+      StaffEffects: []
+      CustomerEffects:
+      - CustomerRef: jackpot_winner
+        ArchetypeKey: 
+        HasBanned: 0
+        Banned: 0
+        HasBecomesRegular: 0
+        BecomesRegular: 0
+        HasVipStatus: 0
+        VipStatus: 0
+        HasDebtIouAmount: 1
+        DebtIouAmount: 1100
+      ItemEffects: []
+      VenueEffects: []
+      DebtEffects:
+        LenderKey: jackpot_winner
+        Amount: 1100
+        InterestRatePercent: 0
+        DurationNights: 5
+      AttributeEffects:
+        HasCharismaDelta: 0
+        CharismaDelta: 0
+        HasStreetSmartsDelta: 0
+        StreetSmartsDelta: 0
+        HasComposureDelta: 0
+        ComposureDelta: 0
+        HasCheatSkillDelta: 0
+        CheatSkillDelta: 0
+      RivalEffects: []
+      NoteEn: 
+      HasRepairCostPercentOfItemPrice: 0
+      RepairCostPercentOfItemPrice: 0
+      JackpotPayoutAmountKey: 
+    Requirements:
+      HasMinTier: 0
+      MinTier: 0
+      HasMaxTier: 0
+      MaxTier: 0
+      HasNightMin: 0
+      NightMin: 0
+      HasNightMax: 0
+      NightMax: 0
+      HasCashMin: 0
+      CashMin: 0
+      HasCashMax: 0
+      CashMax: 0
+      HasReputationMin: 0
+      ReputationMin: 0
+      HasReputationMax: 0
+      ReputationMax: 0
+      HasHeatMin: 0
+      HeatMin: 0
+      HasHeatMax: 0
+      HeatMax: 0
+      HasTrustMin: 0
+      TrustMin: 0
+      HasTrustMax: 0
+      TrustMax: 0
+      HasSatisfactionMin: 0
+      SatisfactionMin: 0
+      HasSatisfactionMax: 0
+      SatisfactionMax: 0
+      HasCommissionerRelationMin: 0
+      CommissionerRelationMin: 0
+      HasCommissionerRelationMax: 0
+      CommissionerRelationMax: 0
+      HasCreditScoreMin: 0
+      CreditScoreMin: 0
+      HasCreditScoreMax: 0
+      CreditScoreMax: 0
+      HasDebtCondition: 0
+      HasDebt: 0
+      RequiredItems: []
+      RequiredRooms: []
+      RequiredStaffRoles: []
+      RequiredItemTypes: []
+      RequiredFlags: []
+      ForbiddenFlags: []
+      RequiredAttributes: []
+      RequiredStaffRolesAbsent: []
+      RequiredAnyOf:
+        RequiredItems: []
+        RequiredRooms: []
+        RequiredStaffRoles: []
+        RequiredFlags: []
+        RequiredAttributes: []
+      HasItemDurabilityMax: 0
+      ItemDurabilityMax: 0
+      RequiresCapacityFull: 0
+      HasStormyNightChanceMultiplier: 0
+      StormyNightChanceMultiplier: 1
+      RequiresRiggedItemInPlay: 0
+      RequiresHighAlcoholSales: 0
+    HasSuccessChance: 0
+    SuccessChance: 1
+  ActionEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 0
+    Satisfaction: 0
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet: []
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: 
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  IgnoredEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 0
+    Satisfaction: 0
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet: []
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: 
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  AutoEffects:
+    HasCash: 0
+    Cash: 0
+    HasCashPercent: 0
+    CashPercent: 0
+    HasReputation: 0
+    Reputation: 0
+    HasHeat: 0
+    Heat: 0
+    HasSatisfaction: 0
+    Satisfaction: 0
+    HasTrust: 0
+    Trust: 0
+    HasCommissionerRelation: 0
+    CommissionerRelation: 0
+    HasCreditScore: 0
+    CreditScore: 0
+    HasPrestige: 0
+    Prestige: 0
+    FlagsSet: []
+    FlagsCleared: []
+    StaffEffects: []
+    CustomerEffects: []
+    ItemEffects: []
+    VenueEffects: []
+    DebtEffects:
+      LenderKey: 
+      Amount: 0
+      InterestRatePercent: 0
+      DurationNights: 0
+    AttributeEffects:
+      HasCharismaDelta: 0
+      CharismaDelta: 0
+      HasStreetSmartsDelta: 0
+      StreetSmartsDelta: 0
+      HasComposureDelta: 0
+      ComposureDelta: 0
+      HasCheatSkillDelta: 0
+      CheatSkillDelta: 0
+    RivalEffects: []
+    NoteEn: 
+    HasRepairCostPercentOfItemPrice: 0
+    RepairCostPercentOfItemPrice: 0
+    JackpotPayoutAmountKey: 
+  HasTargetItemCategory: 0
+  TargetItemCategory: 0
+  TargetGameKind: 0
+  HasAutoResolveStaffRole: 0
+  AutoResolveStaffRoleKind: 4
+  AutoResolveStaffRoleKey: 
+  AutoResolveItemKey: 
+  EscalatesToEventId: 
+  EscalationSeconds: -1
+  HasEscalatesAfterNights: 0
+  EscalatesAfterNights: 0
+  EscalationNoteEn: 

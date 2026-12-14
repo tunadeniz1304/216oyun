@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfa965c3bd3513f4fa103d4364133315, type: 3}
+  m_Name: artist
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.StaffRole
+  Id: artist
+  Kind: 9
+  DisplayNameEn: Artist
+  WageMin: 150
+  WageMax: 400
+  HasRequiredRoom: 1
+  RequiredRoomKind: 9
+  MinTier: 3
+  Wave: 2
+  IsAvailableAtStart: 0

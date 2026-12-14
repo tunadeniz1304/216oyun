@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af67a4e308f5a9542ab47ed35a8ec34f, type: 3}
+  m_Name: street_craps
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.GameType
+  Id: street_craps
+  Kind: 2
+  DisplayNameEn: Street Craps
+  MinTier: 0
+  Wave: 2
+  IsStreetGame: 1
+  RequiresDealer: 0
+  CanBeRigged: 0
+  CanPlayerPlay: 1
+  MinRtp: 0.8333333
+  MaxRtp: 0.9166667
+  DefaultRtp: 0.9166667
+  StreetCheatSuccessChance: 0.75
+  StreetCatchChancePerAttempt: 0.02
+  RuleVariants:
+  - Id: seven_house_wins
+    DisplayNameEn: Seven loses to the house
+    HouseEdge: 0.16666667
+    PayoutMultiplierOverride: 0
+    DealerHitsSoft17: 0
+  - Id: seven_half_refund
+    DisplayNameEn: Seven refunds half
+    HouseEdge: 0.083333336
+    PayoutMultiplierOverride: 0
+    DealerHitsSoft17: 0
+  SlotSymbols: []
+  WheelSlices: []
