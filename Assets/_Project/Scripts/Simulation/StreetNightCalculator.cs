@@ -40,8 +40,9 @@ namespace HouseEdge.Simulation
         public StreetCheatResolution ResolveCheat(GameState state, StreetCheatInput input, IGameRandom rng)
         {
             // state okunmaz: CheatSkill girdinin içindedir; çözüm saf ve yan etkisizdir.
+            if (rng == null) throw new ArgumentNullException(nameof(rng));
             float risk = CalculateCatchRisk(input);
-            bool caught = rng != null && rng.NextBool(risk);
+            bool caught = rng.NextBool(risk);
             var resolution = new StreetCheatResolution();
             resolution.Caught = caught;
             resolution.CatchRisk = risk;

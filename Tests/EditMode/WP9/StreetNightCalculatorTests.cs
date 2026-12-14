@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
@@ -103,6 +104,13 @@ namespace HouseEdge.Tests.WP9
             Assert.IsFalse(safe.Caught);
             Assert.AreEqual(caught.CatchRisk, safe.CatchRisk, 0.0001f);
             Assert.AreEqual("street_not_caught", safe.EndReasonCode);
+        }
+
+        [Test]
+        public void ResolveCheat_NullRngThrowsInsteadOfAutoSafe()
+        {
+            var calc = new StreetNightCalculator();
+            Assert.Throws<ArgumentNullException>(() => calc.ResolveCheat(new GameState(), MidInput(), null));
         }
 
         [Test]
