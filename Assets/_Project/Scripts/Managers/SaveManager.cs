@@ -51,20 +51,23 @@ namespace HouseEdge.Managers
         }
     }
 
-    // D-10: gece sonu otomatik kayıt, tek slot. Dosya
-    // Application.persistentDataPath altında tek dosyadır; şema,
-    // migrasyon, doğrulama ve atomik yazma SaveFileStore'dadır.
-    // Singleton değildir ve barındırdığı GameObject'i yok etmez (BUG-R2-01
-    // taraması): kalıcılığı, GameSession kökünün DontDestroyOnLoad'u ile gelir.
-    public class SaveManager : MonoBehaviour, ISaveManager
+    // D-10 + W3: gece sonu otomatik kayıt autosave slotuna (0), oyuncu
+    // slotları 1..3 manuel. Dosyalar Application.persistentDataPath
+    // altındadır; şema, migrasyon, doğrulama ve atomik yazma
+    // SaveFileStore'dadır. Singleton değildir ve barındırdığı
+    // GameObject'i yok etmez (BUG-R2-01 taraması): kalıcılığı,
+    // GameSession kökünün DontDestroyOnLoad'u ile gelir.
+    // Eski v1 tek-slot kaydi ilk erisimde slot 1'e tasinir.
+    public class SaveManager : MonoBehaviour, ISlotSaveManager
     {
         [SerializeField] private string saveFileName = "houseedge_autosave.json";
 
-        private SaveFileStore _store;
+        private readonly Dictionary<int, SaveFileStore> _stores = new Dictionary<int, SaveFileStore>();
         private readonly JsonUtilitySaveSerializer _serializer = new JsonUtilitySaveSerializer();
         // Migrasyonlar yol değişiminde de korunur; aksi halde
         // ConfigureSavePath sonrası kayıtlı migrasyonlar sessizce kaybolurdu.
         private readonly Dictionary<int, SaveMigration> _migrations = new Dictionary<int, SaveMigration>();
+        private bool _legacyEnsured;
 
         public string AutosavePath
         {
@@ -105,6 +108,66 @@ namespace HouseEdge.Managers
             GetStore().DeleteAutosave();
         }
 
+        // --- Coklu slot (W3) ---
+
+        public bool SaveToSlot(int slotId, GameState state)
+        {
+            if (!SaveSlots.IsValid(slotId))
+            {
+                Debug.LogError("[SaveManager] Invalid save slot: " + slotId);
+                return false;
+            }
+            bool saved = GetStore().TrySave(state, slotId);
+            if (!saved)
+            {
+                Debug.LogError("[SaveManager] Save to slot " + slotId + " failed: " + GetStore().LastError);
+            }
+            return saved;
+        }
+
+        public bool TryLoadSlot(int slotId, out GameState state)
+        {
+            if (!SaveSlots.IsValid(slotId))
+            {
+                state = null;
+                Debug.LogWarning("[SaveManager] Invalid save slot: " + slotId);
+                return false;
+            }
+            bool loaded = GetStore().TryLoadSlot(slotId, out state);
+            if (!loaded)
+            {
+                Debug.LogWarning("[SaveManager] Load from slot " + slotId + " failed: " + GetStore().LastError);
+            }
+            return loaded;
+        }
+
+        public bool HasSlot(int slotId)
+        {
+            if (!SaveSlots.IsValid(slotId)) return false;
+            return GetStore().HasSlot(slotId);
+        }
+
+        public void DeleteSlot(int slotId)
+        {
+            if (!SaveSlots.IsValid(slotId)) return;
+            GetStore().DeleteSlot(slotId);
+        }
+
+        public bool TryGetSlotSummary(int slotId, out SaveSlotSummary summary)
+        {
+            if (!SaveSlots.IsValid(slotId))
+            {
+                summary = SaveSlotSummary.Empty(slotId);
+                return false;
+            }
+            return GetStore().TryGetSlotSummary(slotId, out summary);
+        }
+
+        public bool HasAnySlot()
+        {
+            return GetStore().HasAnySlot();
+        }
+
         public void RegisterMigration(int fromVersion, SaveMigration migration)
         {
             if (migration == null)
@@ -113,30 +176,50 @@ namespace HouseEdge.Managers
             }
 
             _migrations[fromVersion] = migration;
-            GetStore().RegisterMigration(fromVersion, migration);
+            foreach (KeyValuePair<int, SaveFileStore> pair in _stores)
+            {
+                pair.Value.RegisterMigration(fromVersion, migration);
+            }
         }
 
         // Yolun elle ayarlanması (Editor/test/bootstrap): boş değer
-        // varsayılan persistentDataPath konumuna döner.
+        // varsayılan persistentDataPath konumuna döner. Yeni yolda eski
+        // v1 kaydi slot 1'e tasima yeniden degerlendirilir.
         public void ConfigureSavePath(string absolutePath)
         {
+            _stores.Clear();
+            _legacyEnsured = false;
             if (string.IsNullOrEmpty(absolutePath))
             {
-                _store = null;
                 return;
             }
 
-            _store = new SaveFileStore(absolutePath, _serializer, _migrations);
+            _storeOverridePath = absolutePath;
         }
+
+        private string _storeOverridePath;
 
         private SaveFileStore GetStore()
         {
-            if (_store == null)
+            SaveFileStore store;
+            if (_stores.TryGetValue(SaveSlots.Autosave, out store))
             {
-                _store = new SaveFileStore(GetDefaultPath(), _serializer, _migrations);
+                return store;
             }
 
-            return _store;
+            string path = !string.IsNullOrEmpty(_storeOverridePath)
+                ? _storeOverridePath
+                : GetDefaultPath();
+            store = new SaveFileStore(path, _serializer, _migrations);
+            _stores[SaveSlots.Autosave] = store;
+
+            if (!_legacyEnsured)
+            {
+                _legacyEnsured = true;
+                store.EnsureLegacyMigratedToSlot1();
+            }
+
+            return store;
         }
 
         private string GetDefaultPath()

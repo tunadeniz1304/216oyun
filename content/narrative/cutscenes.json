@@ -1,0 +1,136 @@
+{
+  "cutscenes": [
+    {
+      "id": "first_opening",
+      "trigger": "first_venue",
+      "title_en": "Opening Night",
+      "frames": [
+        {
+          "image_id": "cut_opening_night_tier1",
+          "caption_en": "One borrowed key, one dusty room, and a sign that buzzes like a hornet.",
+          "speaker_en": ""
+        },
+        {
+          "image_id": "cut_opening_night_tier1",
+          "caption_en": "Kara Necmi leans on the doorframe. \"Light the lamps, kid. The harbor is watching.\"",
+          "speaker_en": "Kara Necmi"
+        },
+        {
+          "image_id": "cut_opening_night_tier1",
+          "caption_en": "Somewhere down the wet street a bass note rolls in. The night has started.",
+          "speaker_en": ""
+        }
+      ]
+    },
+    {
+      "id": "tier2_opening",
+      "trigger": "venue_tier2_opening",
+      "title_en": "The Club Opens",
+      "frames": [
+        {
+          "image_id": "cut_opening_club_tier2",
+          "caption_en": "A bigger room, a brighter sign, and a door that finally means something.",
+          "speaker_en": ""
+        },
+        {
+          "image_id": "cut_opening_club_tier2",
+          "caption_en": "\"Twice the tables, twice the trouble,\" Necmi says, grinning at the new rent.",
+          "speaker_en": "Kara Necmi"
+        },
+        {
+          "image_id": "cut_opening_club_tier2",
+          "caption_en": "The harbor notices. The harbor always notices.",
+          "speaker_en": ""
+        }
+      ]
+    },
+    {
+      "id": "tier3_opening",
+      "trigger": "venue_tier3_opening",
+      "title_en": "The Casino Opens",
+      "frames": [
+        {
+          "image_id": "cut_opening_casino_tier3",
+          "caption_en": "Glass, brass and a carpet thick enough to bury a loud argument.",
+          "speaker_en": ""
+        },
+        {
+          "image_id": "cut_opening_casino_tier3",
+          "caption_en": "\"You built this out of corner money and nerve,\" Necmi whispers.",
+          "speaker_en": "Kara Necmi"
+        },
+        {
+          "image_id": "cut_opening_casino_tier3",
+          "caption_en": "Every lamp on the waterfront seems to lean a little closer.",
+          "speaker_en": ""
+        }
+      ]
+    },
+    {
+      "id": "first_raid",
+      "trigger": "raid",
+      "title_en": "The First Raid",
+      "frames": [
+        {
+          "image_id": "cut_first_raid",
+          "caption_en": "Boots on wet stone. Torches in the fog. The till goes very quiet.",
+          "speaker_en": ""
+        },
+        {
+          "image_id": "cut_first_raid",
+          "caption_en": "\"Everyone stay where I can see you. Ledger first, questions later.\"",
+          "speaker_en": "Commissioner Haydar"
+        },
+        {
+          "image_id": "cut_first_raid",
+          "caption_en": "By dawn the lamps are out and the harbor has a new story.",
+          "speaker_en": ""
+        }
+      ]
+    },
+    {
+      "id": "foreclosure",
+      "trigger": "foreclosure",
+      "title_en": "Seized at Dawn",
+      "frames": [
+        {
+          "image_id": "cut_foreclosure",
+          "caption_en": "They came before the gulls. Tags, seals, and a truck idling in the fog.",
+          "speaker_en": ""
+        },
+        {
+          "image_id": "cut_foreclosure",
+          "caption_en": "\"Most valuable first,\" the collector says, almost kindly.",
+          "speaker_en": "Riza's men"
+        },
+        {
+          "image_id": "cut_foreclosure",
+          "caption_en": "A dark room full of echoes. The ledger closes — for now.",
+          "speaker_en": ""
+        }
+      ]
+    },
+    {
+      "id": "rank_one",
+      "trigger": "rank_one",
+      "title_en": "King of the Harbor",
+      "frames": [
+        {
+          "image_id": "cut_rank_one",
+          "caption_en": "The weekly ledger goes up on the board. One name sits at the top.",
+          "speaker_en": ""
+        },
+        {
+          "image_id": "cut_rank_one",
+          "caption_en": "\"King of the Harbor,\" Necmi says, and buys the first round.",
+          "speaker_en": "Kara Necmi"
+        },
+        {
+          "image_id": "cut_rank_one",
+          "caption_en": "Neon on wet stone. The crown is made of light tonight.",
+          "speaker_en": ""
+        }
+      ]
+    }
+  ]
+}

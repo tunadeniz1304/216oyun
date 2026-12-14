@@ -255,6 +255,12 @@ namespace HouseEdge.Editor
             SavePrefab(ctx, "ToastView", delegate (Transform root) { BuildToastView(ctx, root); });
             SavePrefab(ctx, "RankingPanel", delegate (Transform root) { BuildRankingPanel(ctx, root); });
             SavePrefab(ctx, "ThemeSetBadge", delegate (Transform root) { BuildThemeSetBadge(ctx, root); });
+            // W3 (D-10/D-20): coklu kayit slotlari + anlatim panelleri.
+            SavePrefab(ctx, "SaveSlotsPanel", delegate (Transform root) { BuildSaveSlotsPanel(ctx, root); });
+            SavePrefab(ctx, "NewspaperPanel", delegate (Transform root) { BuildNewspaperPanel(ctx, root); });
+            SavePrefab(ctx, "PhoneCallPanel", delegate (Transform root) { BuildPhoneCallPanel(ctx, root); });
+            SavePrefab(ctx, "CutscenePanel", delegate (Transform root) { BuildCutscenePanel(ctx, root); });
+            SavePrefab(ctx, "NarrativeDirectorPanel", delegate (Transform root) { BuildNarrativeDirectorPanel(ctx, root); });
         }
 
         private delegate void PanelBuilder(Transform root);
@@ -1963,6 +1969,139 @@ namespace HouseEdge.Editor
             slider.value = 1f;
         }
 
+        // ------------------------------------------------------------------
+        // W3 anlatim + kayit slotlari (D-10/D-18/D-20). Isim sozlesmeleri
+        // UI/Saves/SaveSlotsPanel ve UI/Narrative panelleriyle bire bir.
+        // ------------------------------------------------------------------
+
+        private static void BuildSaveSlotsPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<SaveSlotsPanel>();
+            AddModalDim(root);
+            var panel = PanelRoot(ctx, root, "SlotsPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-620f, -400f), new Vector2(620f, 400f));
+
+            MakeText(ctx, panel, "TitleText", "LOAD GAME", 44f, TextAlignmentOptions.Center, true);
+            StretchTop(panel.transform.Find("TitleText"), 18f, 60f);
+
+            AddVerticalList(panel, "CardsRoot", new Vector2(0f, 0f), new Vector2(1f, 1f),
+                new Vector2(32f, 104f), new Vector2(-32f, -96f));
+
+            MakeButton(ctx, panel, "CloseButton", "Back", 26f);
+            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 520f, 712f, 200f, 56f);
+        }
+
+        private static void BuildNewspaperPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<NewspaperPanel>();
+            AddModalDim(root);
+            var panel = PanelRoot(ctx, root, "NewspaperSheet", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-520f, -380f), new Vector2(520f, 380f));
+
+            // ui_newspaper_template sablonu tum sayfayi kaplar; metinler ustune biner.
+            var template = Child(panel, "TemplateImage", typeof(RectTransform), typeof(Image));
+            var templateImage = template.GetComponent<Image>();
+            Sprite sprite = FindSprite(ctx, "ui_newspaper_template");
+            if (sprite != null) templateImage.sprite = sprite;
+            AddRect(template, panel, "TemplateImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            MakeText(ctx, panel, "HeadlineText", "", 50f, TextAlignmentOptions.Center, true);
+            PlaceFixed(panel.transform.Find("HeadlineText").gameObject, 40f, 40f, 960f, 150f);
+            MakeText(ctx, panel, "SubheadlineText", "", 26f, TextAlignmentOptions.Center, false);
+            PlaceFixed(panel.transform.Find("SubheadlineText").gameObject, 40f, 200f, 960f, 44f);
+            MakeText(ctx, panel, "BodyText", "", 24f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(panel.transform.Find("BodyText").gameObject, 64f, 264f, 912f, 320f);
+
+            MakeButton(ctx, panel, "CloseButton", "Continue", 26f);
+            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 400f, 656f, 240f, 56f);
+        }
+
+        private static void BuildPhoneCallPanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<PhoneCallPanel>();
+            AddModalDim(root);
+            var panel = PanelRoot(ctx, root, "PhoneSheet", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-560f, -340f), new Vector2(560f, 340f));
+
+            var template = Child(panel, "TemplateImage", typeof(RectTransform), typeof(Image));
+            var templateImage = template.GetComponent<Image>();
+            Sprite sprite = FindSprite(ctx, "ui_phone_template");
+            if (sprite != null) templateImage.sprite = sprite;
+            AddRect(template, panel, "TemplateImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            var portrait = Child(panel, "PortraitImage", typeof(RectTransform), typeof(Image));
+            var portraitImage = portrait.GetComponent<Image>();
+            portraitImage.preserveAspect = true;
+            Sprite portraitSprite = FindSprite(ctx, "chr_commissioner_haydar_portrait_neutral");
+            if (portraitSprite != null) portraitImage.sprite = portraitSprite;
+            PlaceFixed(portrait, 48f, 64f, 300f, 300f);
+
+            MakeText(ctx, panel, "CallerText", "", 34f, TextAlignmentOptions.Left, true);
+            PlaceFixed(panel.transform.Find("CallerText").gameObject, 384f, 64f, 680f, 48f);
+            MakeText(ctx, panel, "LineText", "", 28f, TextAlignmentOptions.TopLeft, false);
+            PlaceFixed(panel.transform.Find("LineText").gameObject, 384f, 128f, 680f, 260f);
+            MakeText(ctx, panel, "SubLineText", "", 22f, TextAlignmentOptions.TopLeft, false, DimColor);
+            PlaceFixed(panel.transform.Find("SubLineText").gameObject, 384f, 404f, 680f, 80f);
+
+            MakeButton(ctx, panel, "CloseButton", "Hang up", 26f);
+            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 780f, 584f, 260f, 56f);
+        }
+
+        private static void BuildCutscenePanel(BuilderContext ctx, Transform root)
+        {
+            root.gameObject.AddComponent<CutscenePlayer>();
+
+            var blackout = Child(root, "Blackout", typeof(RectTransform), typeof(Image));
+            blackout.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.96f);
+            AddRect(blackout, root, "Blackout", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            var frame = Child(root, "FrameImage", typeof(RectTransform), typeof(Image));
+            var frameImage = frame.GetComponent<Image>();
+            Sprite sprite = FindSprite(ctx, "cut_opening_night_tier1");
+            if (sprite != null) frameImage.sprite = sprite;
+            var frameRect = frame.GetComponent<RectTransform>();
+            frameRect.anchorMin = new Vector2(0.5f, 0.5f);
+            frameRect.anchorMax = new Vector2(0.5f, 0.5f);
+            frameRect.pivot = new Vector2(0.5f, 0.5f);
+            frameRect.anchoredPosition = new Vector2(0f, 10f);
+            frameRect.sizeDelta = new Vector2(1240f, 660f);
+
+            // Siyah bantlar: ustte baslik, altta konusmacı + altyazi.
+            var topBar = Child(root, "TopBar", typeof(RectTransform), typeof(Image));
+            topBar.GetComponent<Image>().color = Color.black;
+            AddRect(topBar, root, "TopBar", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -150f), new Vector2(0f, 0f));
+
+            var bottomBar = Child(root, "BottomBar", typeof(RectTransform), typeof(Image));
+            bottomBar.GetComponent<Image>().color = Color.black;
+            AddRect(bottomBar, root, "BottomBar", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 150f));
+
+            MakeText(ctx, root, "TitleText", "", 32f, TextAlignmentOptions.Center, true);
+            AddRect(root.transform.Find("TitleText").gameObject, root, "TitleText", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(80f, -92f), new Vector2(-80f, -36f));
+
+            MakeText(ctx, root, "SpeakerText", "", 20f, TextAlignmentOptions.Center, false, DimColor);
+            AddRect(root.transform.Find("SpeakerText").gameObject, root, "SpeakerText", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(80f, 104f), new Vector2(-80f, 134f));
+
+            MakeText(ctx, root, "CaptionText", "", 26f, TextAlignmentOptions.Center, false);
+            AddRect(root.transform.Find("CaptionText").gameObject, root, "CaptionText", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(120f, 36f), new Vector2(-240f, 100f));
+
+            MakeText(ctx, root, "ProgressText", "", 18f, TextAlignmentOptions.Right, false, DimColor);
+            AddRect(root.transform.Find("ProgressText").gameObject, root, "ProgressText", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-320f, 108f), new Vector2(-24f, 134f));
+
+            MakeButton(ctx, root, "SkipButton", "Skip >", 22f);
+            var skipRect = root.transform.Find("SkipButton").GetComponent<RectTransform>();
+            skipRect.anchorMin = new Vector2(1f, 0f);
+            skipRect.anchorMax = new Vector2(1f, 0f);
+            skipRect.pivot = new Vector2(1f, 0f);
+            skipRect.anchoredPosition = new Vector2(-24f, 20f);
+            skipRect.sizeDelta = new Vector2(180f, 48f);
+        }
+
+        private static void BuildNarrativeDirectorPanel(BuilderContext ctx, Transform root)
+        {
+            // Director gorsel degil; panelleri bulup kuyrugu yonetimden sorumlu.
+            root.gameObject.AddComponent<NarrativeDirector>();
+        }
+
         private static void BuildToastView(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<ToastView>();
@@ -2211,6 +2350,7 @@ namespace HouseEdge.Editor
             CreateSystems(scene, ctx, null);
             InstantiatePanel(ctx, "MainMenuPanel", canvas);
             InstantiatePanel(ctx, "CharacterCreationPanel", canvas, false);
+            InstantiatePanel(ctx, "SaveSlotsPanel", canvas, false);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
         }
@@ -2247,6 +2387,7 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "NightReportPanel", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
+            InstantiateNarrativePanels(ctx, canvas);
         }
 
         private static void BuildCityMapScene(BuilderContext ctx, Scene scene, Transform canvas)
@@ -2358,6 +2499,7 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "ThemeSetBadge", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
+            InstantiateNarrativePanels(ctx, canvas);
         }
 
         // Arka plan sprite'ini kamera gorunur yuksekligine (orthoSize 5 -> 10
@@ -2493,6 +2635,17 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "CareerSummaryPanel", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
+            InstantiateNarrativePanels(ctx, canvas);
+        }
+
+        // W3: anlatim panelleri gece sonu / buyuk an sahnelerinde kurulur.
+        // Paneller kendi Awake'inde kapanir; director kok aktif kalir.
+        private static void InstantiateNarrativePanels(BuilderContext ctx, Transform canvas)
+        {
+            InstantiatePanel(ctx, "NewspaperPanel", canvas, false);
+            InstantiatePanel(ctx, "PhoneCallPanel", canvas, false);
+            InstantiatePanel(ctx, "CutscenePanel", canvas, false);
+            InstantiatePanel(ctx, "NarrativeDirectorPanel", canvas);
         }
 
         private static void UpdateBuildSettings()

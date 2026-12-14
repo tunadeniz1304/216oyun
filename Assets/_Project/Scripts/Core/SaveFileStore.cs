@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using HouseEdge.Core.Contracts;
@@ -8,7 +9,13 @@ namespace HouseEdge.Core
 {
     public static class SaveSchema
     {
-        public const int CurrentVersion = 1;
+        /// <summary>
+        /// v2 (W3/D-10 genisletmesi): coklu slot. v1 zarfa SlotId ve
+        /// SavedAtUtc alanlari eklendi; v1->v2 yerlesik migrasyonu
+        /// SaveFileStore'da kayitlidir, alanlar eksikse guvenli varsayilanlar
+        /// dokunulur (tarih bos kalir, slot kimligi dosya yolundan alinir).
+        /// </summary>
+        public const int CurrentVersion = 2;
     }
 
     // JsonUtility (Unity) ile test ortamları (dotnet) arasındaki köprü.
@@ -25,15 +32,19 @@ namespace HouseEdge.Core
     // yükleyici tarafından hata sayılır (sonsuz döngü koruması).
     public delegate bool SaveMigration(SaveEnvelope envelope);
 
-    // D-10 kayıt mantığının saf çekirdeği: tek slot, gece sonu autosave,
-    // şema sürümü + migrasyon kancası, bozuk dosyada güvenli düşüş,
-    // atomik yazma (temp dosya + replace). Unity yol/JsonUtility
-    // kararları SaveManager'dadır; dosya yolu buraya parametre gelir.
+    // D-10 kayıt mantığının saf çekirdeği: çoklu slot (0 = autosave,
+    // 1..3 = manuel), gece sonu autosave, şema sürümü + migrasyon kancası,
+    // bozuk dosyada güvenli düşüş, atomik yazma (temp dosya + replace).
+    // Unity yol/JsonUtility kararları SaveManager'dadır; dosya yolu buraya
+    // parametre gelir. Temel yol autosave dosyasidir; manuel slotlar
+    // SaveSlots.PathForSlot ile turetilir. Eski v1 tek-slot kaydi ilk
+    // erisimde slot 1'e tasinir (EnsureLegacyMigratedToSlot1).
     public class SaveFileStore
     {
         private readonly string _savePath;
         private readonly ISaveJsonSerializer _serializer;
         private readonly Dictionary<int, SaveMigration> _migrations;
+        private readonly Func<DateTime> _utcNow;
 
         public string SavePath
         {
@@ -45,11 +56,17 @@ namespace HouseEdge.Core
         public int LastLoadedSavedNight { get; private set; }
 
         public SaveFileStore(string savePath, ISaveJsonSerializer serializer)
-            : this(savePath, serializer, null)
+            : this(savePath, serializer, null, null)
         {
         }
 
         public SaveFileStore(string savePath, ISaveJsonSerializer serializer, IDictionary<int, SaveMigration> migrations)
+            : this(savePath, serializer, migrations, null)
+        {
+        }
+
+        public SaveFileStore(string savePath, ISaveJsonSerializer serializer,
+            IDictionary<int, SaveMigration> migrations, Func<DateTime> utcNow)
         {
             if (string.IsNullOrEmpty(savePath))
             {
@@ -63,7 +80,11 @@ namespace HouseEdge.Core
 
             _savePath = savePath;
             _serializer = serializer;
+            _utcNow = utcNow ?? delegate { return DateTime.UtcNow; };
             _migrations = new Dictionary<int, SaveMigration>();
+            // Yerlesik migrasyonlar once kayitlanir; cagiran ayni surumden
+            // kendi migrasyonunu verirse o ustune yazar (RegisterMigration).
+            RegisterMigration(1, Migrate1To2);
             if (migrations != null)
             {
                 foreach (KeyValuePair<int, SaveMigration> pair in migrations)
@@ -76,6 +97,32 @@ namespace HouseEdge.Core
             LastLoadedSavedNight = 0;
         }
 
+        /// <summary>
+        /// v1 -> v2: zarf alanlari (SlotId/SavedAtUtc) v1 dosyada yoktur;
+        /// JsonUtility/dotnet serilestirici bunlari varsayilan birakir.
+        /// Slot kimligi yukleyicide dosya yolundan atanir, tarih bilinmez
+        /// (bos kalir; kart "Unknown date" gosterir). Durum semasi guncellenir.
+        /// </summary>
+        public static bool Migrate1To2(SaveEnvelope envelope)
+        {
+            if (envelope == null || envelope.State == null)
+            {
+                return false;
+            }
+
+            envelope.SchemaVersion = 2;
+            envelope.State.SchemaVersion = 2;
+            if (envelope.SavedAtUtc == null)
+            {
+                envelope.SavedAtUtc = "";
+            }
+            if (!SaveSlots.IsValid(envelope.SlotId))
+            {
+                envelope.SlotId = SaveSlots.Autosave;
+            }
+            return true;
+        }
+
         public void RegisterMigration(int fromVersion, SaveMigration migration)
         {
             if (migration == null)
@@ -86,11 +133,22 @@ namespace HouseEdge.Core
             _migrations[fromVersion] = migration;
         }
 
+        public string PathForSlot(int slotId)
+        {
+            return SaveSlots.PathForSlot(_savePath, slotId);
+        }
+
         public bool HasAutosave()
+        {
+            return HasSlot(SaveSlots.Autosave);
+        }
+
+        public bool HasSlot(int slotId)
         {
             try
             {
-                return File.Exists(_savePath);
+                if (!SaveSlots.IsValid(slotId)) return false;
+                return File.Exists(PathForSlot(slotId));
             }
             catch (Exception)
             {
@@ -98,9 +156,28 @@ namespace HouseEdge.Core
             }
         }
 
+        public bool HasAnySlot()
+        {
+            for (int slotId = SaveSlots.Autosave; slotId <= SaveSlots.LastManual; slotId++)
+            {
+                if (HasSlot(slotId)) return true;
+            }
+            return false;
+        }
+
         public bool TrySave(GameState state)
         {
+            return TrySave(state, SaveSlots.Autosave);
+        }
+
+        public bool TrySave(GameState state, int slotId)
+        {
             LastError = null;
+            if (!SaveSlots.IsValid(slotId))
+            {
+                LastError = "Invalid save slot: " + slotId;
+                return false;
+            }
             if (state == null)
             {
                 LastError = "Cannot save a null state.";
@@ -119,11 +196,15 @@ namespace HouseEdge.Core
             // sonunda alınır, gece raporu sonrası sonraki gecenin
             // Plan'ına geçilir. NightNumber ilerletme zamanlaması
             // çağıranın (NightController) sorumluluğundadır.
+            // Not: manuel slot kaydi da ayni gecis davranisini izler;
+            // slot karti gece sayisini zarftan okur.
             state.CurrentPhase = NightPhase.Plan;
 
             SaveEnvelope envelope = new SaveEnvelope();
             envelope.SchemaVersion = SaveSchema.CurrentVersion;
             envelope.SavedNight = state.NightNumber;
+            envelope.SlotId = slotId;
+            envelope.SavedAtUtc = _utcNow().ToString("o", CultureInfo.InvariantCulture);
             envelope.State = state;
 
             string json;
@@ -143,13 +224,18 @@ namespace HouseEdge.Core
                 return false;
             }
 
-            return WriteAtomically(json);
+            return WriteAtomically(json, PathForSlot(slotId));
         }
 
         public bool TryLoad(out GameState state)
         {
+            return TryLoadSlot(SaveSlots.Autosave, out state);
+        }
+
+        public bool TryLoadSlot(int slotId, out GameState state)
+        {
             SaveEnvelope envelope;
-            if (TryLoadEnvelope(out envelope))
+            if (TryLoadEnvelope(slotId, out envelope))
             {
                 state = envelope.State;
                 return true;
@@ -161,29 +247,41 @@ namespace HouseEdge.Core
 
         public bool TryLoadEnvelope(out SaveEnvelope envelope)
         {
+            return TryLoadEnvelope(SaveSlots.Autosave, out envelope);
+        }
+
+        public bool TryLoadEnvelope(int slotId, out SaveEnvelope envelope)
+        {
             LastError = null;
             envelope = null;
 
-            if (!HasAutosave())
+            if (!SaveSlots.IsValid(slotId))
             {
-                LastError = "No autosave found.";
+                LastError = "Invalid save slot: " + slotId;
+                return false;
+            }
+
+            string path = PathForSlot(slotId);
+            if (!HasSlot(slotId))
+            {
+                LastError = "No save found in slot " + slotId + ".";
                 return false;
             }
 
             string json;
             try
             {
-                json = File.ReadAllText(_savePath, Encoding.UTF8);
+                json = File.ReadAllText(path, Encoding.UTF8);
             }
             catch (Exception ex)
             {
-                LastError = "Could not read autosave: " + ex.Message;
+                LastError = "Could not read save: " + ex.Message;
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(json))
             {
-                LastError = "Autosave is empty.";
+                LastError = "Save is empty.";
                 return false;
             }
 
@@ -193,19 +291,19 @@ namespace HouseEdge.Core
             {
                 if (!_serializer.TryDeserialize(json, out loaded, out deserializeError))
                 {
-                    LastError = "Autosave is corrupted: " + deserializeError;
+                    LastError = "Save is corrupted: " + deserializeError;
                     return false;
                 }
             }
             catch (Exception ex)
             {
-                LastError = "Autosave is corrupted: " + ex.Message;
+                LastError = "Save is corrupted: " + ex.Message;
                 return false;
             }
 
             if (loaded == null || loaded.State == null)
             {
-                LastError = "Autosave is corrupted: missing state.";
+                LastError = "Save is corrupted: missing state.";
                 return false;
             }
 
@@ -216,12 +314,15 @@ namespace HouseEdge.Core
 
             loaded.SchemaVersion = SaveSchema.CurrentVersion;
             loaded.State.SchemaVersion = SaveSchema.CurrentVersion;
+            // Slot kimligi dosya yolundan gelir: eski v1 kayit slot 1'e
+            // tasindiginda zarftaki alan (yok/0) yolu ezemez.
+            loaded.SlotId = slotId;
             GameStateValidator.Normalize(loaded.State);
 
             GameStateValidationResult validation = GameStateValidator.Validate(loaded.State);
             if (!validation.IsValid)
             {
-                LastError = "Autosave failed validation: " + string.Join("; ", validation.Errors);
+                LastError = "Save failed validation: " + string.Join("; ", validation.Errors);
                 return false;
             }
 
@@ -230,17 +331,61 @@ namespace HouseEdge.Core
             return true;
         }
 
+        /// <summary>
+        /// Slot ozeti (kart verisi). Donus true ise ozet gecerli bir kayittan
+        /// uretildi; false ise ozet bos/damaged durumunu tasir (FileExists
+        /// ile ayirt edilir) ve cagiran karti buna gore doldurur.
+        /// </summary>
+        public bool TryGetSlotSummary(int slotId, out SaveSlotSummary summary)
+        {
+            summary = SaveSlotSummary.Empty(slotId);
+            if (!SaveSlots.IsValid(slotId))
+            {
+                LastError = "Invalid save slot: " + slotId;
+                return false;
+            }
+
+            if (!HasSlot(slotId))
+            {
+                return false;
+            }
+
+            SaveEnvelope envelope;
+            if (!TryLoadEnvelope(slotId, out envelope))
+            {
+                summary.FileExists = true;
+                return false;
+            }
+
+            summary = SaveSlotSummary.FromEnvelope(envelope);
+            summary.SlotId = slotId;
+            summary.SlotLabel = SaveSlots.DisplayName(slotId);
+            return true;
+        }
+
         public void DeleteAutosave()
         {
+            DeleteSlot(SaveSlots.Autosave);
+        }
+
+        public void DeleteSlot(int slotId)
+        {
             LastError = null;
+            if (!SaveSlots.IsValid(slotId))
+            {
+                LastError = "Invalid save slot: " + slotId;
+                return;
+            }
+
             try
             {
-                if (File.Exists(_savePath))
+                string path = PathForSlot(slotId);
+                if (File.Exists(path))
                 {
-                    File.Delete(_savePath);
+                    File.Delete(path);
                 }
 
-                string tempPath = GetTempPath();
+                string tempPath = path + ".tmp";
                 if (File.Exists(tempPath))
                 {
                     File.Delete(tempPath);
@@ -248,7 +393,66 @@ namespace HouseEdge.Core
             }
             catch (Exception ex)
             {
-                LastError = "Could not delete autosave: " + ex.Message;
+                LastError = "Could not delete save: " + ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// D-10/W3 gecisi: eski tek-slot (v1) autosave dosyasi slot 1'e
+        /// TASINIR (kopyalanmaz). Sartlar: autosave dosyasi var, slot 1
+        /// bos, dosya okunabiliyor ve sema surumu guncel surumden eski.
+        /// Tasimadan once orijinal dosyanin ".bak" yedegi alinir; yedek
+        /// alinamazsa tasima yapilmaz (veri kaybi penceresi acilmaz).
+        /// Yeni v2 autosave'e dokunulmaz; bozuk dosyaya dokunulmaz (asıl
+        /// hata yuklemede raporlanir). Islem idempotenttir. Donus: tasindi mi.
+        /// </summary>
+        public bool EnsureLegacyMigratedToSlot1()
+        {
+            try
+            {
+                string legacyPath = _savePath;
+                string slot1Path = PathForSlot(SaveSlots.FirstManual);
+                if (legacyPath == slot1Path) return false;
+                if (!File.Exists(legacyPath)) return false;
+                if (File.Exists(slot1Path)) return false;
+
+                string json = File.ReadAllText(legacyPath, Encoding.UTF8);
+                if (string.IsNullOrWhiteSpace(json)) return false;
+
+                SaveEnvelope peek;
+                string error;
+                if (!_serializer.TryDeserialize(json, out peek, out error) || peek == null)
+                {
+                    return false;
+                }
+
+                if (peek.SchemaVersion >= SaveSchema.CurrentVersion)
+                {
+                    return false;
+                }
+
+                string directory = Path.GetDirectoryName(slot1Path);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                // Once yedek: tasma sonrasi slot 1 bozulsa bile orijinal
+                // v1 dosyasi ".bak" olarak durur. Kopya basarisizsa exception
+                // yolu tasimayi engeller (orijinal yerinde kalir).
+                File.Copy(legacyPath, legacyPath + ".bak", true);
+                File.Move(legacyPath, slot1Path);
+                string staleTemp = legacyPath + ".tmp";
+                if (File.Exists(staleTemp))
+                {
+                    File.Delete(staleTemp);
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LastError = "Could not migrate legacy save to slot 1: " + ex.Message;
+                return false;
             }
         }
 
@@ -257,13 +461,13 @@ namespace HouseEdge.Core
             int version = envelope.SchemaVersion;
             if (version < 0)
             {
-                LastError = "Autosave has an invalid schema version: " + version;
+                LastError = "Save has an invalid schema version: " + version;
                 return false;
             }
 
             if (version > SaveSchema.CurrentVersion)
             {
-                LastError = "Autosave schema version " + version + " is newer than supported " + SaveSchema.CurrentVersion + ".";
+                LastError = "Save schema version " + version + " is newer than supported " + SaveSchema.CurrentVersion + ".";
                 return false;
             }
 
@@ -275,7 +479,7 @@ namespace HouseEdge.Core
                 guard++;
                 if (guard > 32)
                 {
-                    LastError = "Autosave migration chain is too long.";
+                    LastError = "Save migration chain is too long.";
                     return false;
                 }
 
@@ -321,12 +525,12 @@ namespace HouseEdge.Core
             return true;
         }
 
-        private bool WriteAtomically(string json)
+        private bool WriteAtomically(string json, string targetPath)
         {
-            string tempPath = GetTempPath();
+            string tempPath = targetPath + ".tmp";
             try
             {
-                string directory = Path.GetDirectoryName(_savePath);
+                string directory = Path.GetDirectoryName(targetPath);
                 if (!string.IsNullOrEmpty(directory))
                 {
                     Directory.CreateDirectory(directory);
@@ -339,20 +543,20 @@ namespace HouseEdge.Core
                     stream.Flush();
                 }
 
-                if (File.Exists(_savePath))
+                if (File.Exists(targetPath))
                 {
-                    File.Replace(tempPath, _savePath, null);
+                    File.Replace(tempPath, targetPath, null);
                 }
                 else
                 {
-                    File.Move(tempPath, _savePath);
+                    File.Move(tempPath, targetPath);
                 }
 
                 return true;
             }
             catch (Exception ex)
             {
-                LastError = "Could not write autosave: " + ex.Message;
+                LastError = "Could not write save: " + ex.Message;
                 try
                 {
                     if (File.Exists(tempPath))
@@ -369,9 +573,5 @@ namespace HouseEdge.Core
             }
         }
 
-        private string GetTempPath()
-        {
-            return _savePath + ".tmp";
-        }
     }
 }

@@ -1,0 +1,52 @@
+{
+  "newspapers": [
+    {
+      "id": "first_venue",
+      "trigger": "first_venue",
+      "headline_en": "NEW CLUB LIGHTS UP THE HARBOR!",
+      "subheadline_en": "{venue} opens its doors on the docks",
+      "body_en": "A fresh set of lamps burned through the fog last night as {venue} welcomed its first guests. Old harbor hands raised a glass and muttered that the docks had not seen a door worth knocking on in years.",
+      "image_id": "ui_newspaper_template"
+    },
+    {
+      "id": "rank_changed",
+      "trigger": "rank_changed",
+      "headline_en": "RANK SHAKE-UP ON THE WATERFRONT!",
+      "subheadline_en": "The league table turns again — {player} climbs to #{rank}",
+      "body_en": "The weekly ledger was nailed to the harbor board at dawn and half the waterfront is arguing over it. {player} now sits at number {rank}, and the bookmakers are already sharpening their pencils.",
+      "image_id": "ui_newspaper_template"
+    },
+    {
+      "id": "rank_one",
+      "trigger": "rank_one",
+      "headline_en": "KING OF THE HARBOR CROWNED!",
+      "subheadline_en": "{player} takes the top spot on the docks",
+      "body_en": "There is a new name at the top of the harbor ledger. {player} outlasted the old houses, the loud rivals and the wettest nights of the season. The crown, around here, is made of neon — and tonight it fits.",
+      "image_id": "ui_newspaper_template"
+    },
+    {
+      "id": "raid",
+      "trigger": "raid",
+      "headline_en": "DAWN RAID ROCKS THE DOCKS!",
+      "subheadline_en": "Sirens, seals and one very bad morning at the harbor",
+      "body_en": "Boots on wet stone before sunrise. Inspectors swept the floor, counted the till and left a fresh wax seal and a longer silence behind them. The harbor is talking, and nobody is talking loudly.",
+      "image_id": "ui_newspaper_template"
+    },
+    {
+      "id": "big_jackpot",
+      "trigger": "big_jackpot",
+      "headline_en": "JACKPOT! FORTUNE SMILES ON THE HARBOR!",
+      "subheadline_en": "A ${amount} win lights up the night",
+      "body_en": "The lamps seemed to burn brighter when the reels finally agreed. A ${amount} jackpot landed on the docks last night, and by the time the fog lifted every bar stool on the waterfront had a new millionaire story.",
+      "image_id": "ui_newspaper_template"
+    },
+    {
+      "id": "foreclosure",
+      "trigger": "foreclosure",
+      "headline_en": "SEALED AT DAWN!",
+      "subheadline_en": "The locks go on {venue}",
+      "body_en": "Credit collectors came with the milk trucks. By the time the gulls settled, {venue} stood dark behind fresh seals and a paper notice nobody wanted to read twice. The harbor remembers, and so do the ledgers.",
+      "image_id": "ui_newspaper_template"
+    }
+  ]
+}
