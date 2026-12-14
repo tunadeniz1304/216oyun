@@ -152,6 +152,12 @@ namespace HouseEdge.UI
             if (_session == null) _session = GameSession.Instance;
             if (_session == null) { UiLookup.SetText(_validationText, "No game session."); return; }
 
+            // Once dogrula: gecersiz taslakta StartNewGame calismasin.
+            CharacterCreationSession session = Controller().Session;
+            if (session == null) { UiLookup.SetText(_validationText, "No creation session."); return; }
+            CharacterValidationResult precheck = session.ValidateStep(CharacterCreationStep.Confirm);
+            if (precheck == null || !precheck.IsValid) { ShowValidation(precheck); return; }
+
             CharacterCreationDraft draft = Controller().Draft;
             var options = new NewGameOptions();
             options.PlayerDisplayName = draft.DisplayName;

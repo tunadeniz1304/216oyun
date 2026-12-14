@@ -111,6 +111,9 @@ namespace HouseEdge.Managers
             {
                 eventManager.AutoDriveFromUpdate = false;
                 eventManager.Configure(state, catalog, CreateRng(9001));
+                // Anlik olay zari tek kaynaktan (EventManager.TickOpen) atilir;
+                // zar araligi gece dilimi suresiyle eslenir (cift zar yok).
+                eventManager.RollIntervalSeconds = _flow.Settings.SliceSeconds;
             }
         }
 
@@ -281,10 +284,9 @@ namespace HouseEdge.Managers
 
         private void OnFlowSliceCompleted(NightSliceResult result)
         {
-            if (eventManager != null && _flow.Sim != null)
-            {
-                eventManager.OnSlice(_flow.Sim);
-            }
+            // Bilerek bos: anlik olay zarini yalnizca Update'teki
+            // eventManager.TickOpen atar. Burada da OnSlice cagirmak ayni dilimde
+            // ikinci zar attirmak olurdu (iki ayri ikon, iki ayri etki).
         }
 
         private void OnFlowNightCompleted(NightReport report)

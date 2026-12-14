@@ -2,6 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Managers;
@@ -287,7 +289,7 @@ namespace HouseEdge.Editor
             tmp.fontSize = size;
             tmp.alignment = alignment;
             tmp.color = color ?? TextColor;
-            tmp.enableWordWrapping = true;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
             TMP_FontAsset font = title ? ctx.TitleFont : ctx.BodyFont;
             if (font != null) tmp.font = font;
@@ -1154,7 +1156,7 @@ namespace HouseEdge.Editor
                 Debug.LogWarning("[SceneBuilder] Prefab bulunamadı: " + path);
                 return;
             }
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(asset, canvas.scene);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(asset, canvas.gameObject.scene);
             instance.transform.SetParent(canvas, false);
             var rect = instance.GetComponent<RectTransform>();
             if (rect != null)

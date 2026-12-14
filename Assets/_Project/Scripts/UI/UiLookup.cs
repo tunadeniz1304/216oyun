@@ -31,10 +31,49 @@ namespace HouseEdge.UI
                         break;
                     }
                 }
-                if (next == null) return null;
+                if (next == null) return FindDeep(root, parts);
                 current = next;
             }
             return current;
+        }
+
+        // SceneBuilder bazi panelleri ara bir kokun (orn. "PlanPanel",
+        // "CreationPanel") altina kurar; panel bileşenleri kokten tek
+        // segmentle arar. Tam yol bulunamazsa son segment derinde aranir;
+        // onceki segmentlerin ardil zinciriyle eslesen aday oncelikli secilir.
+        private static Transform FindDeep(Transform root, string[] parts)
+        {
+            Transform first = null;
+            Transform best = null;
+            SearchDeep(root, parts, root, ref first, ref best);
+            return best != null ? best : first;
+        }
+
+        private static void SearchDeep(Transform current, string[] parts, Transform root,
+            ref Transform first, ref Transform best)
+        {
+            string leaf = parts[parts.Length - 1];
+            for (int i = 0; i < current.childCount; i++)
+            {
+                Transform child = current.GetChild(i);
+                if (child.name == leaf)
+                {
+                    if (first == null) first = child;
+                    if (best == null && ChainMatches(child, parts, root)) best = child;
+                }
+                SearchDeep(child, parts, root, ref first, ref best);
+            }
+        }
+
+        private static bool ChainMatches(Transform candidate, string[] parts, Transform root)
+        {
+            Transform current = candidate;
+            for (int i = parts.Length - 1; i >= 0; i--)
+            {
+                if (current == null || current == root || current.name != parts[i]) return false;
+                current = current.parent;
+            }
+            return true;
         }
 
         public static GameObject FindObject(Transform root, string path)

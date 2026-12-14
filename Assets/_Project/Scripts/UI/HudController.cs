@@ -56,7 +56,7 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "TopBar/MiniGameButton", delegate
             {
                 AudioManager.Click();
-                var host = FindAnyObjectByType<MiniGamePlayerHost>();
+                var host = FindAnyObjectByType<MiniGamePlayerHost>(FindObjectsInactive.Include);
                 if (host != null) host.Open();
                 else if (_session != null) _session.ShowToast("No tables here.");
             });

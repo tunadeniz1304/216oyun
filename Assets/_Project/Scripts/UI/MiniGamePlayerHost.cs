@@ -5,6 +5,7 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.MiniGames;
+using HouseEdge.Simulation;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -214,6 +215,11 @@ namespace HouseEdge.UI
         private void ActOnSession(string actionId, bool requiresKeyboard)
         {
             if (_activeSession == null) return;
+            if (requiresKeyboard)
+            {
+                Toast("This action needs the keyboard challenge.");
+                return;
+            }
             var action = new MiniGameAction();
             action.ActionId = actionId;
             if (actionId == "place_bet")
@@ -403,7 +409,8 @@ namespace HouseEdge.UI
         private IGameRandom CreatePlayerRng()
         {
             if (_nightController != null) return _nightController.CreateNightRng();
-            return new FallbackPlayerRng();
+            GameState state = _session != null ? _session.State : null;
+            return new SystemRandomSource(state != null ? state.MasterSeed : 12345);
         }
 
         private int ParseBet()
@@ -423,43 +430,6 @@ namespace HouseEdge.UI
         private void Toast(string message)
         {
             if (_session != null) _session.ShowToast(message);
-        }
-
-        /// <summary>Bootstrap öncesi panel tek başına açılırsa bile çökmeyen yedek zar.</summary>
-        private sealed class FallbackPlayerRng : IGameRandom
-        {
-            private uint _state = 1234567u;
-
-            private uint NextUInt()
-            {
-                unchecked { _state = _state * 1664525u + 1013904223u; }
-                return _state;
-            }
-
-            public int NextInt(int minInclusive, int maxExclusive)
-            {
-                if (maxExclusive <= minInclusive) return minInclusive;
-                return minInclusive + (int)(NextUInt() % (uint)(maxExclusive - minInclusive));
-            }
-
-            public float NextFloat() { return (NextUInt() >> 8) * (1f / 16777216f); }
-
-            public bool NextBool(float probability)
-            {
-                return probability >= 1f || (probability > 0f && NextFloat() < probability);
-            }
-
-            public void Shuffle<T>(IList<T> items)
-            {
-                if (items == null) return;
-                for (int i = items.Count - 1; i > 0; i--)
-                {
-                    int j = NextInt(0, i + 1);
-                    T tmp = items[i];
-                    items[i] = items[j];
-                    items[j] = tmp;
-                }
-            }
         }
     }
 }

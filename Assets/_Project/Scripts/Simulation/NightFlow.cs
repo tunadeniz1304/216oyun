@@ -301,6 +301,9 @@ namespace HouseEdge.Simulation
         public NightFlowOutcome CompleteStreetNight(StreetNightReport report)
         {
             if (State == null || report == null) { Outcome = NightFlowOutcome.None; return Outcome; }
+            // Yalnizca acik sokak gecesi kapatilabilir; ikinci cagri (cift tiklama)
+            // geceyi/kar kariyeri yeniden ilerletmez.
+            if (State.CurrentPhase != NightPhase.Open) return Outcome;
             LastStreetReport = report;
             if (StreetPostNightProcessor != null) StreetPostNightProcessor(report);
 

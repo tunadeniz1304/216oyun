@@ -163,6 +163,25 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
+        public void StreetNight_SecondCompleteCall_DoesNotAdvanceAgain()
+        {
+            GameState state = StreetState(600);
+            NightFlow flow = MakeFlow(state);
+            Assert.IsTrue(flow.BeginStreetOpen());
+
+            var report = new StreetNightReport();
+            report.NetChangeTonight = 500;
+            report.CashAfter = 600;
+            flow.CompleteStreetNight(report);
+            flow.CompleteStreetNight(report);
+
+            Assert.AreEqual(2, state.NightNumber);
+            Assert.AreEqual(1, state.Career.NightsPlayed);
+            Assert.AreEqual(500, state.Career.TotalProfitLifetime);
+            Assert.AreEqual(1, _autosaves);
+        }
+
+        [Test]
         public void SixtiethNight_CompletesCareer_AndSummaryShouldShow()
         {
             GameState state = VenueState(60, 59);

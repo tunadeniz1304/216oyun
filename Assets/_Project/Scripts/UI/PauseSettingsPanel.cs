@@ -16,6 +16,7 @@ namespace HouseEdge.UI
         private Slider _masterSlider;
         private Slider _sfxSlider;
         private Toggle _fullscreenToggle;
+        private GameObject _panelObject;
 
         public bool IsOpen { get; private set; }
 
@@ -47,8 +48,16 @@ namespace HouseEdge.UI
             UiFontRegistry.ApplyTitle(title);
 
             SyncFromAudio();
-            gameObject.SetActive(false);
+            // Kok aktif kalir (Esc Update'i islemeli); gizlenen kismi paneldir.
+            _panelObject = UiLookup.FindObject(transform, "SettingsPanel");
+            SetPanelVisible(false);
             IsOpen = false;
+        }
+
+        private void SetPanelVisible(bool visible)
+        {
+            if (_panelObject != null) _panelObject.SetActive(visible);
+            else gameObject.SetActive(visible);
         }
 
         private void Update()
@@ -64,13 +73,13 @@ namespace HouseEdge.UI
         public void Open()
         {
             SyncFromAudio();
-            gameObject.SetActive(true);
+            SetPanelVisible(true);
             IsOpen = true;
         }
 
         public void Close()
         {
-            gameObject.SetActive(false);
+            SetPanelVisible(false);
             IsOpen = false;
         }
 
