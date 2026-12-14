@@ -192,7 +192,7 @@ Kural: **Tek yazar prensibi.** İki sistem aynı alanı yazarsa, yazan sistem bu
 | `Rooms` | `List<RoomInstanceState>` | §2.6.1 |
 | `CompletedRenovationIds` | `List<string>` | Mekân geneli tadilatlar (duvar, zemin, elektrik, su, boya). |
 | `Metrics` | `VenueMetrics` | Beş ölçülebilir değer önbelleği: `Attraction/Comfort/Capacity/Security/Concealment`. **Kaynak yerleştirme listesidir**; metrikler her yerleşimde yeniden hesaplanır (stale kalması hata sayılır). |
-| `ManagerStaffId` | `string` | Atanmış müdür (pasif mekân şartı, D-12). |
+| `ManagerStaffId` | `string` | Atanmış müdür (pasif mekân şartı, D-12). **Kaynak bu alandır**; `StaffMemberState.AssignedVenueInstanceId` aynasıdır, taşınma kararı bu alandan okunur. |
 | `LastPassiveNetCash`, `LastPassiveHeatDelta`, `SoldPrice`, `SoldNight` | `int` | Rapor ve kariyer özeti girdileri. |
 | `ElectricalInstalled`, `PlumbingInstalled` | `bool` | Oda bazlı tadilatın mekân geneli aynası (yetki: tadilat bittiğinde `BuildManager` setler). |
 
@@ -359,7 +359,7 @@ NightReport CompleteNight(GameState state, NightSimulationState sim, IContentCat
 
 ### 4.3 Sokak gecesi varyantı
 
-Mekân yokken (`CurrentMode=Street`) `Plan` fazında oyuncu sokak oyununu seçer; `Open` fazında müşteri simülasyonu **yoktur** — oyuncu dört sokak oyunundan (Hi-Lo, Street Craps/barbut, Üç Kâğıt, Yüksek Kart/yazı-tura) birini bizzat oynar (§5.4 hile dahil). `StreetNightController` el başına en fazla 4 el kuralını, bahis sınırını (`$10–50 × Soğukkanlılık` üst sınırı) ve kapanan oyunları yönetir. Gece sonunda `Cash ≥ CityMapUnlockCash (500)` ise şehir haritası açılır; olay kartı ve rapor fazı mekân gecesiyle aynıdır. Sokak gecesinin `NightReport`'unda sunucu geliri sıfırdır, `CashEarnedTonight` ceza hesabına girer.
+Mekân yokken (`CurrentMode=Street`) `Plan` fazında oyuncu sokak oyununu seçer; `Open` fazında müşteri simülasyonu **yoktur** — oyuncu dört sokak oyunundan (Hi-Lo, Street Craps/barbut, Üç Kâğıt, Yüksek Kart/yazı-tura) birini bizzat oynar (§5.5 hile dahil). `StreetNightController` el başına en fazla 4 el kuralını, bahis sınırını (`$10–50 × Soğukkanlılık` üst sınırı) ve kapanan oyunları yönetir. Gece sonunda `Cash ≥ CityMapUnlockCash (500)` ise şehir haritası açılır; olay kartı ve rapor fazı mekân gecesiyle aynıdır. Sokak gecesinin `NightReport`'unda sunucu geliri sıfırdır, `CashEarnedTonight` ceza hesabına girer.
 
 ### 4.4 Akış sahipleri (`GameFlow` / `SceneFlow`)
 
@@ -408,6 +408,7 @@ Ortak kurallar:
 
 - Host (sahne denetleyicisi) bahsi, bakiyeyi ve bahis limitini doğrular; oturum yalnızca kuralı uygular. Oturum `StartRound` sonrası `State=Resolved` olana dek `AvailableActions` üzerinden ilerler.
 - Her oyun sınıfı kendi action Id tablosunu bu dokümana uygun tutar (§5.3); view, `AvailableActions`'taki `LabelEn` metinleriyle buton üretir. Zamanlama aksiyonlarında `RequiresKeyboard=true` işaretlenir ve mouse devre dışıdır (D-08).
+- **İnşa:** Host somut sınıf bilmez; oturumu ve odds modelini `IMiniGameFactory.CreateSession(kind, definition)` / `GetOddsModel(kind, definition)` ile alır (`definition`, `IContentCatalog`'dan gelir; desteklenmeyen `GameKind` için `null` döner, host turu başlatmaz). Mekân oyunlarının factory'si WP3'e, sokak oyunlarınınki WP9'a aittir.
 
 ### 5.3 Oyun başına oturum tasarımı
 
@@ -418,10 +419,12 @@ Ortak kurallar:
 | `RouletteSession` | `place_bet` (`StringValue`: renk/sayı aralığı) → `spin`. | Çark gözü ödeme tablosu. | Avrupa %2,7 / Amerikan %5,26. |
 | `WheelSession` | `spin` (tek adım). | Dilim ağırlıklarına göre. | %10–%20 dilim dağılımı. |
 | `SlotSession` | `spin` (tek adım). Semboller `GameType.SlotSymbols` ağırlıklarından; 3 aynı sembol öder. | Sembol ödeme çarpanları, RTP kaydırıcısı ağırlıkları ölçekler. | RTP kaydırıcısı %85–95. |
-| `CrashSession` | `Tick(dt)` ile çarpan büyür, refleks anı `cashout`. Patlama çarpanı `StartRound`'da önceden çekilir: `P(B > m) = RTP/m` dağılımından (m ≥ 1). | Çıkış anındaki çarpan; patlarsa Lost/Busted. | RTP kaydırıcısı %92–97. |
+| `CrashSession` | `Tick(dt)` ile çarpan büyür, refleks anı `cashout` (`RequiresKeyboard=true`, D-08). Patlama çarpanı `StartRound`'da önceden çekilir: `P(B > m) = RTP/m` dağılımından (m ≥ 1). | Çıkış anındaki çarpan; patlarsa Lost/Busted. | RTP kaydırıcısı %92–97. |
 | `MinesSession` | 5×5 ızgara; `reveal_cell` (`IntValue` = 0–24), `cashout`. Mayın sayısı RTP'den; her güvenli hücre çarpanı büyütür, mayın Lost. | Açılan hücre sayısına göre çarpan. | RTP kaydırıcısı %92–97 (mayın sayısı/sembol tablosu SO'da). |
-| `VideoPokerSession` | `deal` → `hold_0..4` (tutulanlar `StringValue`'da virgüllü) → `draw`. Jacks or Better eli ödeme tablosuyla puanlanır. | Tam ödeme tablosu SO verisidir. | 9/6 %0,5 / 8/5 %2,7 / 6/5 ~%5 tablosu. |
-| `StreetCrapsSession` (sokak) | Zar atışı; mekândaki zar masası da aynı çekirdeği kullanır, fark bahis/hile katmanındadır (§5.4). | 7'nin altı/üstü ve kural varyantı: 7'de ev %16,7 / yarı iade %8,3. | Kural seçimi. |
+| `VideoPokerSession` | `deal` → `hold_0..4` (her biri ilgili kartın tutulma durumunu çevirir) → `draw`. Jacks or Better eli ödeme tablosuyla puanlanır. | Tam ödeme tablosu SO verisidir. | 9/6 %0,5 / 8/5 %2,7 / 6/5 ~%5 tablosu. |
+| `StreetCrapsSession` (sokak) | `roll` (`StringValue`: `under_7` / `over_7`, tek adım zar atışı); mekândaki zar masası da aynı çekirdeği kullanır, fark bahis/hile katmanındadır (§5.5). | 7'nin altı/üstü ve kural varyantı: 7'de ev %16,7 / yarı iade %8,3. | Kural seçimi. |
+| `ShellGameSession` (sokak) | `pick_0`, `pick_1`, `pick_2` ile izlenen konum tahmin edilir; yanlış seçim Lost. | Doğru konumda bahis × kural çarpanı (odds modeli tablosu). | Sokak oyunu (ev kenarı yok; hile §5.5). |
+| `HighCardSession` (sokak) | `guess_high`, `guess_low` (tek adım; eşit kartta Pushed). | Kazanan tahminde bahis × kural çarpanı (odds modeli tablosu). | Sokak oyunu (hile §5.5). |
 
 Saf mantık sınıfları ayrıca **güçlü tipli durum** sunar (`HiLoSession.CurrentCard`, `BlackjackSession.PlayerHand`, `MinesSession.RevealedCells`, `CrashSession.CurrentMultiplier`); eşleşen view sınıfı kendi oyununda tip güvenli cast ile okur. Host köprüsü yalnızca arayüzü kullanır.
 
@@ -514,7 +517,7 @@ public interface IRelocationCalculator
 ```
 
 - Elektrik tadilatı yoksa makine sayısı `MaxMachinesWithoutElectrical` (2) ile sınırlıdır; validator `PowerLimitExceeded` döndürür.
-- D-12: 1→2 geçişinde eski mekân değerin %60'ına satılır. 2→3 ve sonrasında müdür atanmışsa eski mekân **elde tutulur** (`Status=Passive`, basitleştirilmiş pasif hesap `IPassiveVenueSimulator`: pasif verimlilik × (kazanç−gider) + basamak başına ısı); müdür yoksa satış zorunludur. Eşyalar taşınırsa nakliye eşya değerinin %10'u; itibar korunur, ısı yarıya iner, personelin morali bir gece düşer.
+- D-12: 1→2 geçişinde eski mekân değerin %60'ına satılır (`RelocationSaleRatioEarly`). 2→3 ve sonrasında müdür atanmışsa eski mekân **elde tutulur** (`Status=Passive`, basitleştirilmiş pasif hesap `IPassiveVenueSimulator`: pasif verimlilik × (kazanç−gider) + basamak başına ısı); müdür yoksa satış zorunludur (oran `RelocationSaleRatioLate`). Eşyalar taşınırsa nakliye eşya değerinin %10'u; itibar korunur, ısı yarıya iner, personelin morali bir gece düşer.
 
 ### 6.4 Borç, kredi ve haciz
 
@@ -547,7 +550,7 @@ public interface ISaveManager
 ```
 
 - Milestone değerlendirmesi: sayaçlar `MilestoneMetric` ile okunur (örn. `BestNightProfit`, `SuccessfulStreetCheats`, `CityRankNumber`); eşik aşılınca ödül uygulanır (`RewardKind` + `State.Player`/`UnlockedFeatureIds`/`Resources`), HUD'da aktif 2–3 hedef gösterilir. Görmezden gelmenin cezası yoktur.
-- Kayıt (D-10): **tek slot, her gece sonunda otomatik kayıt, Dalga 1'de.** `SaveManager` (Unity, WP1) `SaveEnvelope{SchemaVersion, SavedNight, State}`'i JSON olarak `Application.persistentDataPath` altındaki tek dosyaya yazar; açılışta aynı slotu yükler. Çoklu slot Dalga 3'tedir ama envelope yapısı şimdiden slot alanına genişletilebilir bırakılır — Dalga 1'de tek slot kullanılır (yeni alan gerekirse WP0 değişikliği).
+- Kayıt (D-10): **tek slot, her gece sonunda otomatik kayıt, Dalga 1'de.** `SaveManager` (Unity, WP1) `SaveEnvelope{SchemaVersion, SavedNight, State}`'i `JsonUtility` ile (§1.4) JSON olarak `Application.persistentDataPath` altındaki tek dosyaya yazar; açılışta aynı slotu yükler. Çoklu slot Dalga 3'tedir ama envelope yapısı şimdiden slot alanına genişletilebilir bırakılır — Dalga 1'de tek slot kullanılır (yeni alan gerekirse WP0 değişikliği).
 - Şema sürümü: `SaveEnvelope.SchemaVersion` ve `GameState.SchemaVersion` birlikte düşünülür; sürüm uyumsuzsa WP1 migrasyon fonksiyonu (eski alanı yenisine taşır) çalışır, migrasyon yoksa kayıt bozuk sayılır ve oyuncu yeni oyuna yönlendirilir (sessiz veri kaybı yok, log var).
 
 ### 6.6 Prestij, kıyafet ve kredi (görünür ikincil değerler)
@@ -624,11 +627,11 @@ Her paket bir daldan (branch) PR ile gelir, `main`'e yalnızca WP0 birleştikten
 | **WP1 — Core/GameState + Save** | `Scripts/Core/` (Contracts hariç: `GameSession`, `SceneFlow`), `Scripts/Managers/SaveManager.cs`, `Scripts/Data/ContentCatalog.cs` (§9.3), `Scripts/Editor/CatalogValidator.cs`, `Tests/EditMode/WP1/` | WP0 (`GameState`, `ISaveManager`, `IGameEventSource`, `IContentCatalog`) | Yeni oyun varsayılanları D-03/D-04'e uygun; gece sonu autosave JSON round-trip; yüklemede invariant kontrolü; katalogda benzersiz Id doğrulaması. |
 | **WP2 — Economy + NightSimulator** | `Scripts/Simulation/` (ekonomi, gece, müşteri, pasif mekân, `SeedMixer`, `SystemRandomSource`), `docs/BALANCE.md`, `Tests/EditMode/WP2/`, `Tests/EditMode/Fakes/FakeContentCatalog.cs` | WP0 (`INightSimulator`, `IEconomyCalculator`, `IPassiveVenueSimulator`, DTO'lar) | D-04 formülleri tabloyla birebir; aynı seed ⇒ aynı rapor; 5 gider kalemli rapor; D-03 ilk gece kâr aralığı. |
 | **WP3 — MiniGames logic (Dalga 1 oyunları)** | `Scripts/MiniGames/` mantık + view: Hi-Lo, Rulet, Slot, Blackjack oturumları ve odds modelleri, `ReflexChallengeSession` (saf), `Scripts/MiniGames/Views/` (bu 4 oyun), `Assets/_Project/ScriptableObjects/Games/` (bu 4 oyun), `Tests/EditMode/WP3/` | WP0 (`IMiniGameSession`, `IGameOddsModel`, `IReflexChallengeSession`) | 4 oyunun oturumu + odds modeli; D-09 Monte Carlo RTP hedef aralıkta; klavye-only refleks bileşeni hazır. Diğer 5 oyun (craps, çark, crash, mines, video poker) aynı arayüzle sonraki dalga paketidir. |
-| **WP4 — Build/Grid (+ taşınma hesabı)** | `Scripts/Simulation/Build*`, `Scripts/Managers/BuildManager.cs`, `Scripts/Managers/RelocationManager.cs`, `Scripts/UI/Build/`, `Scripts/Data/` SO sınıfları: `Item`, `Room`, `Renovation`, `Venue` (+ asset'leri), `Tests/EditMode/WP4/` | WP0 (`IGridValidator`, `IRelocationCalculator`) | Çöp/tadilat kapıları, elektrik limiti, oda sınırı; D-12/D-13 taşınma hesabı testleri; metrikler yerleştirmeden yeniden hesaplanır. |
+| **WP4 — Build/Grid (+ taşınma hesabı)** | `Scripts/Simulation/Build*`, `Scripts/Simulation/GridValidator.cs`, `Scripts/Managers/BuildManager.cs`, `Scripts/Managers/RelocationManager.cs`, `Scripts/UI/Build/`, `Scripts/UI/CityMap/` + sahne `CityMap` (Dalga 1 minimal ilk-mekân seçimi; taşınma genişlemesi Dalga 2), `Scripts/Data/` SO sınıfları: `Item`, `Room`, `Renovation`, `Venue` (+ asset'leri), `Tests/EditMode/WP4/` | WP0 (`IGridValidator`, `IRelocationCalculator`) | Çöp/tadilat kapıları, elektrik limiti, oda sınırı; D-12/D-13 taşınma hesabı testleri; metrikler yerleştirmeden yeniden hesaplanır. |
 | **WP5 — Staff** | `Scripts/Simulation/Staff*`, `Scripts/Managers/StaffManager.cs`, `Scripts/Data/StaffRole.cs` (+ 10 rol asset'i), `Tests/EditMode/WP5/` | WP0 (`IStaffGenerator`, `IStaffNightCalculator`) | D-05 (barmen + teknisyen açık); aday üretimi aralıkları, trait ortaya çıkışı, moral/yorgunluk/izin gece hesabı. |
 | **WP6 — Instant events** | `Scripts/Simulation/Events*`, `Scripts/Managers/EventManager.cs` (anlık ikon yaşam döngüsü + tırmanma), `Scripts/Data/EventCard.cs` (+ Dalga 1 13 anlık asset), `Tests/EditMode/WP6/` | WP0 (`IEventSelector`, `EventCard` DTO) | 13 anlık olay koşullu havuzda; hazırlık otomatik çözünürlüğü; ihmalde tırmanma. Karar kartı UI WP8'indir. |
 | **WP7 — Debt / Milestones / Rivals** | `Scripts/Simulation/Debt*`, `Milestone*`, `Rival*`, `Scripts/Managers/DebtManager.cs`, `MilestoneManager.cs`, `RivalManager.cs`, `Scripts/Data/Milestone.cs` (+ 14 asset), `Tests/EditMode/WP7/` | WP0 (`IDebtCalculator`, `IMilestoneEvaluator`, `IRivalSimulator`) | Taksit takvimi, D-16 haciz sırası, kredi notu/limiti; 14 milestone ödül akışı; her 7 gecede snapshot. D-15 nihai model bu paketin kabul kriteri değildir (§6.7). |
-| **WP8 — UI / HUD** | `Scripts/UI/` (HUD, rapor, olay kartı, paneller, `MiniGamePlayerHost`), `Scripts/Managers/NightController.cs`, `Scripts/Managers/AudioManager.cs` (D-19 temel efektler), `Prefabs/UI/`, sahneler: `MainMenu`, `Venue`, `CareerSummary` | WP0 (DTO'lar, `IGameEventSource`), WP1 (`GameSession`), WP2 (`NightReport`) | 5 kaynak HUD'da (D-02); hız kontrolleri; 1920×1080 + 1280×720 ölçek (D-17); rapor 5 gider kalemiyle; `GameSession` prefab'ını sahnelere yerleştirir (WP1 üretir, WP8 yerleştirir). |
+| **WP8 — UI / HUD** | `Scripts/UI/` (HUD, rapor, olay kartı, paneller, `MiniGamePlayerHost`), `Scripts/Managers/NightController.cs`, `Scripts/Managers/AudioManager.cs` (D-19 temel efektler), `Prefabs/UI/`, sahneler: `MainMenu`, `Venue`, `CareerSummary` | WP0 (DTO'lar, `IGameEventSource`, `IMiniGameFactory`), WP1 (`GameSession`), WP3 (mekân factory/oturum entegrasyonu) | 5 kaynak HUD'da (D-02); hız kontrolleri; 1920×1080 + 1280×720 ölçek (D-17); rapor 5 gider kalemiyle; `GameSession` prefab'ını sahnelere yerleştirir (WP1 üretir, WP8 yerleştirir). |
 | **WP9 — Street night** | `Scripts/Managers/StreetNightController.cs`, `Scripts/Simulation/Street*`, `Scripts/UI/MiniGames/Street/` (+ refleks görünümü paylaşımı WP3 ile §9.3), sokak oyunlarının saf oturumları (`StreetCrapsSession`, `ShellGameSession`, `HighCardSession`) ve sokak sarmalayıcıları (Hi-Lo oturumu WP3'ten), sahne: `Street` | WP0 (`IStreetNightCalculator`, `IMiniGameSession`, `IReflexChallengeSession`), WP3 oturumları (Hi-Lo, refleks) | 4 sokak oyunu + hile zinciri (klavye), yakalanma cezası/kapanan oyun, $500 harita açılışı; dayak ara sahnesi tetiği. |
 | **WP10 — Character creation** | `Scripts/Managers/WardrobeManager.cs`, `Scripts/UI/CharacterCreation/`, `Scripts/Data/Outfit.cs` (+ Dalga 1 seti), `Scripts/Simulation/Character*` (prestij hesabı), `Tests/EditMode/WP10/` | WP0 (`IPrestigeCalculator`, `PlayerState`) | D-11 Dalga 1 seti cinsiyete göre; attribute dağıtımı (2 puan); prestij kıyafet+unvan toplamıyla değişir ve panele yansır. |
 
@@ -637,9 +640,11 @@ Paralellik: WP0 sonrası WP1, WP2, WP3, WP4, WP5, WP6, WP7, WP10 **birbirinden b
 ### 9.3 Paylaşılan dosyalar ve sahne sahipliği
 
 - `Data/ContentCatalog.cs` tek entegrasyon dosyasıdır: her SO sınıfı kendi `ToData()`'sını kendi paketinde yazar; katalog listesine ekleme WP1 (veya entegrasyon PR'ını açan) tarafından yapılır. Paketler katalog dosyasına dokunmaz; gerekli listeyi PR açıklamasında bildirir.
-- Sahne sahipleri: `MainMenu` → WP8, `Venue` → WP8, `CareerSummary` → WP8, `Street` → WP9, `CityMap` → WP4 (Dalga 2). D-22 gereği "bir sahne bir sahip" ekip kuralı yoktur; buradaki sahiplik yalnızca YAML çakışmasını önlemek içindir.
+- Sahne sahipleri: `MainMenu` → WP8, `Venue` → WP8, `CareerSummary` → WP8, `Street` → WP9, `CityMap` → WP4 (Dalga 1 minimal ilk-mekân seçimi; taşınma genişlemesi Dalga 2). D-22 gereği "bir sahne bir sahip" ekip kuralı yoktur; buradaki sahiplik yalnızca YAML çakışmasını önlemek içindir.
 - Refleks görünümü: saf `ReflexChallengeSession` WP3'indir; klavye görünümü bileşeni WP9 üretir, WP3/WP8 mekân oyunları gerekirse aynı prefab'ı kullanır (kopyalamaz).
 - `FakeContentCatalog` (test) WP2'nindir; diğer paketler testlerinde kullanır, değiştirmez — eksik DTO tablosu gerekirse WP2'ye PR açılır.
+- Klasör sahipliği ön-ek/alt klasör düzeyindedir ve genel klasör sahipliğini deler: `Scripts/Simulation/` altında `Build*`+`GridValidator.cs` (WP4), `Staff*` (WP5), `Events*` (WP6), `Debt*`/`Milestone*`/`Rival*` (WP7), `Street*` (WP9), `Character*` (WP10); WP2 yalnızca tabloda listelenen ekonomi/gece dosyalarına sahiptir. `Scripts/UI/` altında `Build/` (WP4), `MiniGames/Street/` ve `MiniGames/Shared/` (WP9), `CharacterCreation/` (WP10) WP8'in genel UI sahipliğinin dışındadır. `Scripts/MiniGames/Street/` alt klasörü (sokak oturumları + sokak factory'si) WP9'undur; `Scripts/MiniGames/` kalanı WP3'ündür.
+- Kalan SO sınıflarının sahipleri: `Data/GameType.cs` → WP3, `Data/CustomerArchetype.cs` ve `Data/BalanceConfig.cs` → WP2, `Data/Theme.cs` → WP4, `Data/Perk.cs` → WP10 (her sahip kendi `ToData()`'sını yazar).
 
 ### 9.4 Entegrasyon sırası
 

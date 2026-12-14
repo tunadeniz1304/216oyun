@@ -36,6 +36,7 @@ namespace HouseEdge.Core.Contracts
         public float ConcealmentMaxHeatReductionRatio = 0.5f;
         public float RelocationHeatRatio = 0.5f;
         public float RelocationSaleRatioEarly = 0.6f;
+        public float RelocationSaleRatioLate = 0.6f;
         public float ItemTransportCostRatio = 0.10f;
         public float QualityPriceMultiplierCheap = 0.6f;
         public float QualityPriceMultiplierStandard = 1.0f;

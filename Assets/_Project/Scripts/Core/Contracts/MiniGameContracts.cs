@@ -80,6 +80,12 @@ namespace HouseEdge.Core.Contracts
         float GetCashOutProbabilityAtMultiplier(float multiplier, MiniGamePlayerPolicy policy);
     }
 
+    public interface IMiniGameFactory
+    {
+        IMiniGameSession CreateSession(GameKind kind, GameDefinitionData definition);
+        IGameOddsModel GetOddsModel(GameKind kind, GameDefinitionData definition);
+    }
+
     [Serializable]
     public class ReflexChallengeConfig
     {
