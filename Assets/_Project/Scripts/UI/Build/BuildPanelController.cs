@@ -82,6 +82,16 @@ namespace HouseEdge.UI
                 builder.Append(" | Security: ").Append(venue.Metrics.Security);
                 builder.Append(" | Concealment: ").Append(venue.Metrics.Concealment);
                 builder.Append(" | NightlyRent: $").Append(buildManager.GetNightlyRent());
+                // H-20 ozeti: Plan panelindeki tam kontrol listesi/tahmin
+                // PlanPanelController'dadir; burada tek satirlik hazirlik bilgisi.
+                if (buildManager.Catalog != null)
+                {
+                    PlanReadinessResult readiness = PlanReadinessChecker.Evaluate(state, venue, buildManager.Catalog);
+                    builder.Append(" | Ready: ").Append(readiness.CanOpenNight ? "yes" : "no");
+                    builder.Append(" | Tonight: ")
+                        .Append(TonightEstimateCalculator.Format(
+                            TonightEstimateCalculator.Calculate(state, venue, buildManager.Catalog)));
+                }
             }
 
             SummaryText = builder.ToString();

@@ -24,6 +24,7 @@ namespace HouseEdge.UI
         private Transform _itemsRoot;
         private readonly Dictionary<string, Item> _itemsById = new Dictionary<string, Item>();
         private readonly Dictionary<string, ItemPlacementView> _viewsById = new Dictionary<string, ItemPlacementView>();
+        private string _selectedPlacementId = "";
 
         private void Start()
         {
@@ -90,6 +91,8 @@ namespace HouseEdge.UI
                 // merkezde arka plandan 3.04 sagda cizilir. Kok bulunamazsa
                 // transform (Systems) konumu 0 oldugundan davranis eskisiyle ayni.
                 view.Configure(placement, _itemsRoot.position, ResolveSprite(placement, room));
+                // H-25: seçili eşya altın tonla işaretlenir (PlacementModeController).
+                view.SetSelected(placement.PlacementId == _selectedPlacementId);
             }
 
             var stale = new List<string>();
@@ -103,6 +106,29 @@ namespace HouseEdge.UI
                 _viewsById.Remove(stale[i]);
                 if (view != null) Destroy(view.gameObject);
             }
+        }
+
+        /// <summary>H-25: seçili yerleşimi vurgular; boş kimlik vurguyu kaldırır.</summary>
+        public void SetSelectedPlacementId(string placementId)
+        {
+            _selectedPlacementId = placementId ?? "";
+            foreach (KeyValuePair<string, ItemPlacementView> pair in _viewsById)
+            {
+                if (pair.Value != null) pair.Value.SetSelected(pair.Key == _selectedPlacementId);
+            }
+        }
+
+        /// <summary>H-25 hayalet önizlemesi için tanım/kalite/tema sprite'ı.</summary>
+        public Sprite ResolveSpriteFor(string itemDefinitionId, ItemQuality quality, ThemeKind theme)
+        {
+            EnsureItemMap();
+            Item item;
+            if (!string.IsNullOrEmpty(itemDefinitionId)
+                && _itemsById.TryGetValue(itemDefinitionId, out item) && item != null)
+            {
+                return item.GetSprite(quality, theme);
+            }
+            return null;
         }
 
         private Sprite ResolveSprite(ItemPlacementState placement, RoomInstanceState room)

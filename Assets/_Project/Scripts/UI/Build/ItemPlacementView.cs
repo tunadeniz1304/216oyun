@@ -24,8 +24,15 @@ namespace HouseEdge.UI
 
         private SpriteRenderer _renderer;
         private BoxCollider2D _collider;
+        private int _gridX;
+        private int _gridY;
+        private int _widthCells = 1;
+        private int _heightCells = 1;
 
         public string PlacementId { get; private set; }
+        public bool IsSelected { get; private set; }
+        public int GridX { get { return _gridX; } }
+        public int GridY { get { return _gridY; } }
 
         private void Awake()
         {
@@ -72,6 +79,10 @@ namespace HouseEdge.UI
             if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
 
             PlacementId = placement.PlacementId;
+            _gridX = placement.GridX;
+            _gridY = placement.GridY;
+            _widthCells = placement.WidthCells;
+            _heightCells = placement.HeightCells;
             IsoWorldPosition center = IsometricGridMath.FootprintCenterToWorld(
                 placement.GridX, placement.GridY, placement.WidthCells, placement.HeightCells);
             transform.position = roomOriginWorld + new Vector3(center.X, center.Y, 0f);
@@ -89,6 +100,36 @@ namespace HouseEdge.UI
                     placement.GridX, placement.GridY, placement.WidthCells, placement.HeightCells));
             }
             FitColliderToSprite();
+        }
+
+        /// <summary>H-25: seçili eşya altın ton alır; seçim kalkınca nötr beyaza döner.</summary>
+        public void SetSelected(bool selected)
+        {
+            IsSelected = selected;
+            if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
+            if (_renderer != null)
+            {
+                _renderer.color = selected
+                    ? new Color(1f, 0.88f, 0.45f, 1f)
+                    : Color.white;
+            }
+        }
+
+        /// <summary>Bu görünümün footprint'i verilen hücreyi kapsıyor mu?</summary>
+        public bool ContainsCell(int cellX, int cellY)
+        {
+            return ContainsCell(_gridX, _gridY, _widthCells, _heightCells, cellX, cellY);
+        }
+
+        public static bool ContainsCell(int gridX, int gridY, int widthCells, int heightCells, int cellX, int cellY)
+        {
+            return cellX >= gridX && cellX < gridX + Math_Max1(widthCells)
+                && cellY >= gridY && cellY < gridY + Math_Max1(heightCells);
+        }
+
+        private static int Math_Max1(int value)
+        {
+            return value < 1 ? 1 : value;
         }
 
         /// <summary>D-25: çeyrek dönüş 1/3 (90°/270°) ise «A» yatay aynalıdır.</summary>

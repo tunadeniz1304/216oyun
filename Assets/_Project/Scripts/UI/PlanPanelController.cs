@@ -26,6 +26,9 @@ namespace HouseEdge.UI
 
         private TextMeshProUGUI _summaryText;
         private TextMeshProUGUI _buildSummaryText;
+        private TextMeshProUGUI _readinessText;
+        private TextMeshProUGUI _estimateText;
+        private TextMeshProUGUI _placementHintText;
         private TextMeshProUGUI _staffSummaryText;
         private TextMeshProUGUI _creditText;
         private TextMeshProUGUI _bribeText;
@@ -35,7 +38,14 @@ namespace HouseEdge.UI
         private Transform _roomButtonsRoot;
         private Transform _renovationButtonsRoot;
         private Transform _candidateButtonsRoot;
+        private Transform _selectedButtonsRoot;
         private Button _openNightButton;
+        private Button _cancelPlacementButton;
+        private Button _qualityButton;
+        private PlacementModeController _placementController;
+        private PlanReadinessResult _lastReadiness;
+        // H-25 kalite secimi: katalog tiklamasi bu kaliteyle hayalet onizlemeyi acar.
+        private ItemQuality _selectedQuality = ItemQuality.Standard;
         private ScrollRect _scrollRect;
         // Plan'da secilen dekor temasi: None = otomatik (odanin aktif temasi,
         // yoksa esya taniminin temasi). Furniture listesinin ustundeki dugme
@@ -87,15 +97,42 @@ namespace HouseEdge.UI
             return _staffManager;
         }
 
+        // H-25: PlacementModeController Systems kokundedir (Venue sahnesi);
+        // eski sahnede (rebuild oncesi) bulunamazsa katalog eski otomatik
+        // yerlestirmeye duser.
+        private PlacementModeController EnsurePlacementController()
+        {
+            if (_placementController == null)
+            {
+                _placementController = FindAnyObjectByType<PlacementModeController>(FindObjectsInactive.Include);
+                if (_placementController != null)
+                {
+                    _placementController.ModeChanged -= Refresh;
+                    _placementController.ModeChanged += Refresh;
+                }
+            }
+            return _placementController;
+        }
+
         private void Awake()
         {
             Resolve();
             UiLookup.FindButton(transform, "OpenNightButton", delegate
             {
                 AudioManager.Click();
-                if (_nightController == null)
-                    _nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
-                if (_nightController != null) _nightController.OpenNight();
+                OnOpenNightClicked();
+            });
+            // H-25: kalite dongusu (Cheap -> Standard -> Luxury) ve yerlestirme iptali.
+            UiLookup.FindButton(transform, "QualityButton", delegate
+            {
+                AudioManager.Click();
+                _selectedQuality = PlacementLogic.NextQuality(_selectedQuality);
+                if (_session != null) _session.RaiseStateChanged();
+            });
+            UiLookup.FindButton(transform, "CancelPlacementButton", delegate
+            {
+                AudioManager.Click();
+                if (EnsurePlacementController() != null) EnsurePlacementController().CancelPlacement();
             });
             UiLookup.FindButton(transform, "CleanTrashButton", OnCleanTrashClicked);
             // H-14 (D-12/D-13): mekândan şehir haritasına dönüş yolu.
@@ -147,6 +184,7 @@ namespace HouseEdge.UI
                 _staffManager.StaffChanged -= Refresh;
                 _staffManager.StaffChanged += Refresh;
             }
+            EnsurePlacementController();
         }
 
         private void Unsubscribe()
@@ -154,12 +192,14 @@ namespace HouseEdge.UI
             if (_session != null) _session.StateChanged -= Refresh;
             if (_buildManager != null) _buildManager.BuildChanged -= Refresh;
             if (_staffManager != null) _staffManager.StaffChanged -= Refresh;
+            if (_placementController != null) _placementController.ModeChanged -= Refresh;
         }
 
         public void Refresh()
         {
             EnsureBuildManager();
             EnsureStaffManager();
+            EnsurePlacementController();
             GameState state = _session != null ? _session.State : null;
             if (state == null) return;
             // Kaydirma ilk acilista en ustte baslasin; sonraki Refresh'lerde
@@ -178,12 +218,29 @@ namespace HouseEdge.UI
                 : "The night is running. (" + state.CurrentPhase + ")");
 
             UiLookup.SetText(_buildSummaryText, BuildSummary(state));
+            // H-20: hazir-olus kontrol listesi + bu gece tahmini (saf mantik,
+            // PlacementModeController'daki PlanReadinessChecker/TonightEstimateCalculator).
+            VenueInstanceState activeVenue = _session.GetActiveVenue();
+            _lastReadiness = PlanReadinessChecker.Evaluate(state, activeVenue, catalog);
+            UiLookup.SetText(_readinessText, PlanReadinessChecker.FormatChecklist(_lastReadiness));
+            UiLookup.SetText(_estimateText, TonightEstimateCalculator.Format(
+                TonightEstimateCalculator.Calculate(state, activeVenue, catalog)));
+            UiLookup.SetText(_placementHintText, _placementController != null
+                ? _placementController.HintText
+                : "Pick an item from the catalog, then click a cell on the grid to place it.");
+            UpdateQualityButtonLabel();
+            if (_cancelPlacementButton != null)
+            {
+                _cancelPlacementButton.interactable = _placementController != null
+                    && _placementController.Mode != PlacementInteractionMode.None;
+            }
             UiLookup.SetText(_staffSummaryText, StaffSummary(state));
             UiLookup.SetText(_creditText, CreditSummary(state, catalog));
             UiLookup.SetText(_bribeText, BribeSummary(state, catalog));
 
             RebuildItemButtons(state, catalog, _itemButtonsRoot, true);
             RebuildItemButtons(state, catalog, _furnitureButtonsRoot, false);
+            RebuildSelectedItemButtons(state);
             RebuildRoomButtons(state, catalog);
             RebuildRenovationButtons(state, catalog);
             RebuildCandidateButtons(state);
@@ -270,6 +327,8 @@ namespace HouseEdge.UI
                 }, null);
             }
             var items = catalog.Items;
+            VenueInstanceState venue = _session.GetActiveVenue();
+            int venueTier = venue != null ? (int)venue.Tier : (int)VenueTier.Tier1;
             for (int i = 0; i < items.Count; i++)
             {
                 ItemDefinitionData item = items[i];
@@ -277,14 +336,136 @@ namespace HouseEdge.UI
                 if (gameItems ? item.Category != ItemCategory.Game
                     : item.Category == ItemCategory.Game || item.Category == ItemCategory.None) continue;
                 ItemDefinitionData capturedItem = item;
-                string label = item.DisplayNameEn + " — " + HudTextFormatter.FormatCash(item.PriceStandard)
-                    + " (" + item.WidthCells + "x" + item.HeightCells + ")";
-                UiLookup.CreateListButton(root, label, delegate
+                // H-20/H-25: basamak rozeti + uc kalite fiyati + etki ozeti;
+                // basamak kilitli esya tiklanamaz gorunur.
+                string label = PlacementLogic.ItemListLabel(item, venueTier,
+                    catalog.Balance);
+                Button row = UiLookup.CreateListButton(root, label, delegate
                 {
                     AudioManager.Click();
-                    BuyAndPlace(capturedItem);
+                    BeginPlacementFromCatalog(capturedItem);
                 }, null);
+                if (row != null && PlacementLogic.IsTierLocked(item, venueTier))
+                {
+                    row.interactable = false;
+                }
             }
+        }
+
+        // H-25: katalog tiklamasi artik otomatik yerlestirmez; secili
+        // kaliteyle hayalet onizleme modunu acar (tikla=yerlestir, R=dondur,
+        // Esc=iptal). Denetleyici yoksa (rebuild oncesi sahne) eski otomatik
+        // yol yedek olarak kalir.
+        private void BeginPlacementFromCatalog(ItemDefinitionData item)
+        {
+            if (item == null) return;
+            PlacementModeController controller = EnsurePlacementController();
+            if (controller == null)
+            {
+                BuyAndPlace(item);
+                return;
+            }
+            GameState state = _session != null ? _session.State : null;
+            RoomInstanceState room = state != null ? FirstRoom(state) : null;
+            if (room == null)
+            {
+                Toast("No venue room yet — buy a venue on the city map first.");
+                return;
+            }
+            ThemeKind themeArg = ThemeKind.None;
+            if (item.Category != ItemCategory.Game)
+            {
+                themeArg = _selectedDecorTheme;
+            }
+            controller.BeginBuyPlacement(item, _selectedQuality, themeArg);
+        }
+
+        private void UpdateQualityButtonLabel()
+        {
+            if (_qualityButton == null) return;
+            TextMeshProUGUI label = _qualityButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (label != null)
+            {
+                label.text = "Quality: " + PlacementLogic.QualityDisplayName(_selectedQuality)
+                    + " — tap to change";
+            }
+        }
+
+        // H-20 kapisi: mekânsizken ya da hic masa yokken gece acilmaz (liste
+        // gerekceyi soyler); krupiye/cop uyarilari NightController'in mevcut
+        // uyarisi gibi acilisi engellemez. Hayalet aktifken once iptal edilir.
+        private void OnOpenNightClicked()
+        {
+            if (EnsurePlacementController() != null
+                && (_placementController.Mode == PlacementInteractionMode.Buying
+                    || _placementController.Mode == PlacementInteractionMode.Moving))
+            {
+                _placementController.CancelPlacement();
+            }
+            GameState state = _session != null ? _session.State : null;
+            if (state != null && state.CurrentMode == NightMode.Venue)
+            {
+                VenueInstanceState venue = _session.GetActiveVenue();
+                PlanReadinessResult readiness = PlanReadinessChecker.Evaluate(
+                    state, venue, _session.Catalog);
+                _lastReadiness = readiness;
+                if (!readiness.CanOpenNight)
+                {
+                    PlanReadinessItem failure = readiness.FirstBlockingFailure();
+                    Toast(failure != null
+                        ? "Not ready: " + failure.Label + " — " + failure.Detail
+                        : "Not ready to open the night yet.");
+                    Refresh();
+                    return;
+                }
+            }
+            if (_nightController == null)
+                _nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+            if (_nightController != null) _nightController.OpenNight();
+        }
+
+        // H-25 secimi: Move / Rotate / Sell (%50) / Assign dealer dugmeleri.
+        private void RebuildSelectedItemButtons(GameState state)
+        {
+            UiLookup.ClearChildren(_selectedButtonsRoot);
+            if (_selectedButtonsRoot == null || state == null) return;
+            PlacementModeController controller = EnsurePlacementController();
+            if (controller == null) return;
+
+            if (controller.Mode == PlacementInteractionMode.Buying)
+            {
+                UiLookup.CreateListButton(_selectedButtonsRoot,
+                    "Cancel placement (click a cell to place · R rotate · Esc)",
+                    delegate { AudioManager.Click(); controller.CancelPlacement(); }, null);
+                return;
+            }
+            if (controller.Mode == PlacementInteractionMode.Moving)
+            {
+                UiLookup.CreateListButton(_selectedButtonsRoot,
+                    "Cancel move (click a cell to drop · R rotate · Esc)",
+                    delegate { AudioManager.Click(); controller.CancelOrDeselect(); }, null);
+                return;
+            }
+            if (controller.Mode != PlacementInteractionMode.Selected || controller.SelectedPlacement == null)
+            {
+                return;
+            }
+
+            string placementId = controller.SelectedPlacement.PlacementId;
+            string itemName = controller.SelectedPlacementName();
+            if (string.IsNullOrEmpty(itemName)) itemName = controller.SelectedPlacement.ItemDefinitionId;
+            int sellValue = controller.SelectedSellValue();
+            StaffMemberState dealer = StaffManager.GetAssignedDealer(state, placementId);
+            UiLookup.CreateListButton(_selectedButtonsRoot, "Move " + itemName,
+                delegate { AudioManager.Click(); controller.BeginMoveSelected(); }, null);
+            UiLookup.CreateListButton(_selectedButtonsRoot, "Rotate " + itemName + " (R)",
+                delegate { AudioManager.Click(); controller.RotateSelected(); }, null);
+            UiLookup.CreateListButton(_selectedButtonsRoot,
+                "Sell " + itemName + " (+" + HudTextFormatter.FormatCash(sellValue) + " · 50%)",
+                delegate { AudioManager.Click(); controller.SellSelected(); }, null);
+            UiLookup.CreateListButton(_selectedButtonsRoot,
+                "Assign dealer — " + (dealer != null ? dealer.DisplayName : "none"),
+                delegate { AudioManager.Click(); controller.AssignDealerToSelected(); }, null);
         }
 
         private void BuyAndPlace(ItemDefinitionData item)
@@ -713,6 +894,9 @@ namespace HouseEdge.UI
         {
             _summaryText = UiLookup.FindText(transform, "SummaryText");
             _buildSummaryText = UiLookup.FindText(transform, "BuildSummaryText");
+            _readinessText = UiLookup.FindText(transform, "ReadinessText");
+            _estimateText = UiLookup.FindText(transform, "TonightEstimateText");
+            _placementHintText = UiLookup.FindText(transform, "PlacementHintText");
             _staffSummaryText = UiLookup.FindText(transform, "StaffSummaryText");
             _creditText = UiLookup.FindText(transform, "CreditText");
             _bribeText = UiLookup.FindText(transform, "BribeText");
@@ -722,6 +906,9 @@ namespace HouseEdge.UI
             _roomButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RoomButtonsRoot");
             _renovationButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RenovationButtonsRoot");
             _candidateButtonsRoot = UiLookup.FindChild(transform, "StaffSection/CandidateButtonsRoot");
+            _selectedButtonsRoot = UiLookup.FindChild(transform, "PlacementSection/SelectedItemButtonsRoot");
+            _cancelPlacementButton = UiLookup.FindComponent<Button>(transform, "CancelPlacementButton");
+            _qualityButton = UiLookup.FindComponent<Button>(transform, "QualityButton");
             _scrollRect = GetComponentInChildren<ScrollRect>(true);
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
