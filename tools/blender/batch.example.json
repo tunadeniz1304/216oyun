@@ -1,0 +1,30 @@
+{
+  "output": "out",
+  "defaults": {
+    "footprint": "1x1",
+    "style": "toon",
+    "size": 512,
+    "tile_px": 128
+  },
+  "items": [
+    {
+      "id": "rulet",
+      "input": "models/european_roulette_wheel.glb",
+      "footprint": "2x2"
+    },
+    {
+      "id": "dolap",
+      "input": "models/wardrobe.fbx",
+      "footprint": "1x2",
+      "saturation": 1.35,
+      "rotation_offset_deg": 0
+    },
+    {
+      "id": "masa",
+      "input": "models/table.obj",
+      "footprint": "2x1",
+      "scale": 0.9,
+      "tint": "#FFD9B0"
+    }
+  ]
+}
