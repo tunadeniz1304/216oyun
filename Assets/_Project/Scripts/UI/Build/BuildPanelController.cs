@@ -14,6 +14,29 @@ namespace HouseEdge.UI
     {
         [SerializeField] private BuildManager buildManager;
 
+        /// <summary>Bootstrap atamasi (reflection yerine acik setter); ozet tazelenir.</summary>
+        public BuildManager BuildManager
+        {
+            get { return buildManager; }
+            set
+            {
+                if (buildManager != null)
+                {
+                    buildManager.BuildChanged -= Refresh;
+                    buildManager.OperationFailed -= OnOperationFailed;
+                }
+                buildManager = value;
+                if (buildManager != null && gameObject.activeInHierarchy)
+                {
+                    buildManager.BuildChanged -= Refresh;
+                    buildManager.BuildChanged += Refresh;
+                    buildManager.OperationFailed -= OnOperationFailed;
+                    buildManager.OperationFailed += OnOperationFailed;
+                }
+                Refresh();
+            }
+        }
+
         public string SummaryText { get; private set; }
         public string LastFailureReason { get; private set; }
 
@@ -21,7 +44,9 @@ namespace HouseEdge.UI
         {
             if (buildManager != null)
             {
+                buildManager.BuildChanged -= Refresh;
                 buildManager.BuildChanged += Refresh;
+                buildManager.OperationFailed -= OnOperationFailed;
                 buildManager.OperationFailed += OnOperationFailed;
             }
 

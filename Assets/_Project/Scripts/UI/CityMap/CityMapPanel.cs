@@ -59,10 +59,23 @@ namespace HouseEdge.UI
             if (_controller != null) _controller.VenueSelected -= OnVenueSelected;
         }
 
+        private CityMapController EnsureController()
+        {
+            if (_controller == null)
+                _controller = FindAnyObjectByType<CityMapController>(FindObjectsInactive.Include);
+            if (_controller != null)
+            {
+                // OnDisable aboneligi kaldirmis olabilir; -/+ ile her zaman tek abonelik.
+                _controller.VenueSelected -= OnVenueSelected;
+                _controller.VenueSelected += OnVenueSelected;
+            }
+            return _controller;
+        }
+
         public void Refresh()
         {
             UiLookup.ClearChildren(_venuesRoot);
-            if (_controller == null)
+            if (EnsureController() == null)
             {
                 UiLookup.SetText(_summaryText, "City map is unavailable.");
                 return;
@@ -93,7 +106,15 @@ namespace HouseEdge.UI
 
         private void SelectVenue(string venueDefinitionId)
         {
-            if (_controller == null) return;
+            if (EnsureController() == null)
+            {
+                // Sessiz donme (BUG-03 belirti) yerine neden hem gorunur hem loglu olsun.
+                LastFailureReason = "missing_manager";
+                Debug.LogWarning("[CityMapPanel] CityMapController bulunamadi; mekan secimi yapilamadi.");
+                Toast("Cannot take this venue (missing_manager).");
+                Refresh();
+                return;
+            }
             bool ok = _controller.SelectVenue(venueDefinitionId, RelocationItemHandling.TransportItems);
             LastFailureReason = _controller.LastFailureReason;
             if (!ok)

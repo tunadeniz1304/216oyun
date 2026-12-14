@@ -45,6 +45,13 @@ namespace HouseEdge.Simulation
 
         public bool CanRelocate(GameState state, VenueDefinitionData target, out string reasonCode)
         {
+            return CanRelocate(state, target,
+                _catalog != null ? _catalog.Balance : null, out reasonCode);
+        }
+
+        private bool CanRelocate(GameState state, VenueDefinitionData target,
+            BalanceConfigData balance, out string reasonCode)
+        {
             reasonCode = "";
             if (state == null || target == null)
             {
@@ -53,7 +60,10 @@ namespace HouseEdge.Simulation
             }
 
             VenueInstanceState activeVenue = FindActiveVenue(state);
-            bool cityMapUnlocked = state.Street != null && state.Street.IsCityMapUnlocked;
+            // Acilis kurali harita listesiyle ayni olmali (D-07): bayrak VEYA
+            // nakit esigi (BuildCityMapService.IsUnlocked). Yalniz bayraga
+            // bakmak, nakitle haritaya yonlendirilmis oyuncuyu kilitliyordu.
+            bool cityMapUnlocked = BuildCityMapService.IsUnlocked(state, balance);
             if (activeVenue == null && !cityMapUnlocked)
             {
                 reasonCode = "city_map_locked";
@@ -245,7 +255,7 @@ namespace HouseEdge.Simulation
             }
 
             string reason;
-            if (!CanRelocate(state, target, out reason))
+            if (!CanRelocate(state, target, catalog.Balance, out reason))
             {
                 result.ReasonCode = reason;
                 return false;

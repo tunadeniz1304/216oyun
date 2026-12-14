@@ -1,4 +1,5 @@
 using HouseEdge.Simulation;
+using HouseEdge.UI;
 using NUnit.Framework;
 
 namespace HouseEdge.Tests.WP4
@@ -68,6 +69,18 @@ namespace HouseEdge.Tests.WP4
             Assert.AreEqual(0, IsometricGridMath.GetSortingOrder(0, 0));
             Assert.AreEqual(10, IsometricGridMath.GetSortingOrder(1, 0));
             Assert.AreEqual(20, IsometricGridMath.GetSortingOrder(0, 2));
+        }
+
+        [Test]
+        public void ItemSpriteMirror_D25QuarterTurns()
+        {
+            // D-25: 0/180 derece A goreli, 90/270 yatay ayna (flipX).
+            Assert.IsFalse(ItemPlacementView.IsMirroredQuarterTurn(0));
+            Assert.IsTrue(ItemPlacementView.IsMirroredQuarterTurn(1));
+            Assert.IsFalse(ItemPlacementView.IsMirroredQuarterTurn(2));
+            Assert.IsTrue(ItemPlacementView.IsMirroredQuarterTurn(3));
+            Assert.IsTrue(ItemPlacementView.IsMirroredQuarterTurn(-1));
+            Assert.IsFalse(ItemPlacementView.IsMirroredQuarterTurn(4));
         }
 
         [Test]

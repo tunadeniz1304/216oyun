@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Managers;
@@ -113,25 +114,43 @@ namespace HouseEdge.UI
 
         private void ResolveBuildManager()
         {
-            if (_buildManager != null) return;
-            // BuildManager bu bileşenle aynı Systems kökündedir; önce kökte
-            // ara, sonra inaktifleri de içeren küresel aramaya düş (BUG-08).
-            _buildManager = GetComponent<BuildManager>();
+            EnsureItemMap();
             if (_buildManager == null)
-                _buildManager = FindAnyObjectByType<BuildManager>(FindObjectsInactive.Include);
+            {
+                // BuildManager bu bileşenle aynı Systems kökündedir; önce kökte
+                // ara, sonra inaktifleri de içeren küresel aramaya düş (BUG-08).
+                _buildManager = GetComponent<BuildManager>();
+                if (_buildManager == null)
+                    _buildManager = FindAnyObjectByType<BuildManager>(FindObjectsInactive.Include);
+            }
             if (_buildManager != null)
             {
                 _buildManager.BuildChanged -= Refresh;
                 _buildManager.BuildChanged += Refresh;
-            }
-            if (itemAssets != null)
-            {
-                _itemsById.Clear();
-                for (int i = 0; i < itemAssets.Length; i++)
+                // Bootstrap yoneticiyi baslatamadiysa (durum/katalog bos)
+                // oturumdan kendiliginden baslat; yerlesimler aksi halde
+                // hicbir zaman gorunur olmaz (BUG-04 sprite adimi).
+                if ((_buildManager.State == null || _buildManager.Catalog == null)
+                    && GameSession.Instance != null && GameSession.Instance.State != null)
                 {
-                    Item asset = itemAssets[i];
-                    if (asset != null && !string.IsNullOrEmpty(asset.Id)) _itemsById[asset.Id] = asset;
+                    IContentCatalog catalog = GameBootstrap.SnapshotOf(GameSession.Instance);
+                    if (catalog != null)
+                    {
+                        _buildManager.Initialize(GameSession.Instance.State, catalog);
+                    }
                 }
+            }
+        }
+
+        private void EnsureItemMap()
+        {
+            if (itemAssets == null) return;
+            if (_itemsById.Count == itemAssets.Length && _itemsById.Count > 0) return;
+            _itemsById.Clear();
+            for (int i = 0; i < itemAssets.Length; i++)
+            {
+                Item asset = itemAssets[i];
+                if (asset != null && !string.IsNullOrEmpty(asset.Id)) _itemsById[asset.Id] = asset;
             }
         }
     }
