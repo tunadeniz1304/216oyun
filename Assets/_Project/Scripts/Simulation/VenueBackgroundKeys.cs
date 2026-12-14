@@ -16,6 +16,24 @@ namespace HouseEdge.Simulation
         public const string Tier2Renovated = "bgd_tier2_room_renovated";
         public const string Tier3Luxury = "bgd_tier3_room_luxury";
 
+        public const string ThemeCoffeehouse = "bgd_theme_wall_coffeehouse";
+        public const string ThemeNeonClub = "bgd_theme_wall_neonclub";
+        public const string ThemeRetroLasVegas = "bgd_theme_wall_vegas";
+        public const string ThemePalaceLuxury = "bgd_theme_wall_palace";
+
+        /// <summary>Tema duvarı arka plan anahtarı; tema yoksa null (basamak arka planı kullanılır).</summary>
+        public static string GetThemeSpriteKey(ThemeKind theme)
+        {
+            switch (theme)
+            {
+                case ThemeKind.Coffeehouse: return ThemeCoffeehouse;
+                case ThemeKind.NeonClub: return ThemeNeonClub;
+                case ThemeKind.RetroLasVegas: return ThemeRetroLasVegas;
+                case ThemeKind.PalaceLuxury: return ThemePalaceLuxury;
+                default: return null;
+            }
+        }
+
         public static string GetSpriteKey(VenueTier tier, bool hasCompletedRenovation)
         {
             switch (tier)

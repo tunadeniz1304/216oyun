@@ -443,7 +443,16 @@ namespace HouseEdge.UI
             if (string.IsNullOrEmpty(spriteKey)) return null;
             EnsureSpriteMap();
             Sprite sprite;
-            return _spritesByKey.TryGetValue(spriteKey.ToLowerInvariant(), out sprite) ? sprite : null;
+            if (_spritesByKey.TryGetValue(spriteKey.ToLowerInvariant(), out sprite)) return sprite;
+            // Varyant dosyası eksikse aynı rolün 01 varyantına düş (renkli yer tutucu yerine gerçek sprite).
+            string key = spriteKey.ToLowerInvariant();
+            if (key.Length > 3 && key[key.Length - 3] == '_' && key[key.Length - 2] == '0'
+                && key[key.Length - 1] >= '1' && key[key.Length - 1] <= '9')
+            {
+                string baseKey = key.Substring(0, key.Length - 1) + "1";
+                if (_spritesByKey.TryGetValue(baseKey, out sprite)) return sprite;
+            }
+            return null;
         }
 
         private static Sprite GetPlaceholderSprite()
