@@ -1,4 +1,5 @@
 using System;
+using HouseEdge.Simulation;
 using UnityEngine;
 
 namespace HouseEdge.UI
@@ -8,14 +9,21 @@ namespace HouseEdge.UI
     /// Yol bulma yoktur: kapı konumundan koltuğa düz tween ile ilerler,
     /// varınca oturur; gece sonunda kapıya dönüp yok olur (controller temizler).
     /// Hareket yönüne göre flipX D-25 ile uyumludur (sol/sağ ayna).
+    /// RP-1: görünür chibi boyu 1.10 wu (≈90 px @1080p), ayak tabanı koltuk
+    /// noktasına oturur ve altına temas gölgesi düşer.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class CustomerView : MonoBehaviour
     {
         [SerializeField] private float moveSpeed = 1.9f;
-        [SerializeField] private float targetHeight = 0.95f;
+        // Görünür (alfa bbox) chibi boyu; sprite tuvalinin ~%75'i dolu.
+        [SerializeField] private float targetHeight = 1.05f;
+
+        public const float VisibleHeightFraction = 0.75f;
+        public const float FootBottomFraction = 0.10f;
 
         private SpriteRenderer _renderer;
+        private SpriteRenderer _shadow;
         private Vector3 _seatPosition;
         private Vector3 _doorPosition;
         private bool _exiting;
@@ -62,11 +70,17 @@ namespace HouseEdge.UI
                 }
                 else
                 {
-                    transform.localScale = new Vector3(0.5f, targetHeight, 1f);
+                    transform.localScale = new Vector3(0.18f, 0.62f, 1f);
                 }
             }
-            transform.position = doorPosition + CharacterLift(sprite);
+            EnsureShadow(sortingOrder);
+            transform.position = doorPosition + CharacterLift();
             UpdateFlip(doorPosition, seatPosition);
+        }
+
+        public void SetFacing(bool faceLeft)
+        {
+            if (_renderer != null) _renderer.flipX = faceLeft;
         }
 
         public void BeginExit()
@@ -79,7 +93,7 @@ namespace HouseEdge.UI
         private void Update()
         {
             Vector3 target = _exiting ? _doorPosition : _seatPosition;
-            Vector3 lift = CharacterLift(_renderer != null ? _renderer.sprite : null);
+            Vector3 lift = CharacterLift();
             Vector3 goal = target + lift;
             Vector3 toGoal = goal - transform.position;
             float distance = toGoal.magnitude;
@@ -114,11 +128,19 @@ namespace HouseEdge.UI
             else if (dx > 0.05f) _renderer.flipX = false;
         }
 
-        // Sprite merkezi genelde görselin ortasıdır; ayakların koltuk noktasına
-        // oturması için gövdeyi hedef yüksekliğin yarısı kadar yukarı kaldır.
-        private Vector3 CharacterLift(Sprite sprite)
+        // Sprite pivotu merkezdedir; ayak tabanı tuvalin altından ~%10
+        // içeridedir. Taban noktası hedefe otursun diye gövde o kadar yukarı
+        // kaldırılır (ölçeklenmiş yerel birim).
+        private Vector3 CharacterLift()
         {
-            return new Vector3(0f, targetHeight * 0.42f, 0f);
+            float canvasWorld = 8f;
+            float scale = Mathf.Abs(transform.localScale.y);
+            if (_renderer != null && _renderer.sprite != null && _renderer.sprite.pixelsPerUnit > 0f)
+            {
+                canvasWorld = _renderer.sprite.rect.height / _renderer.sprite.pixelsPerUnit;
+            }
+            float lift = (0.5f - FootBottomFraction) * canvasWorld * scale;
+            return new Vector3(0f, lift, 0f);
         }
 
         private void ApplySpriteScale(Sprite sprite)
@@ -126,8 +148,30 @@ namespace HouseEdge.UI
             if (sprite == null) return;
             float heightWorld = sprite.rect.height / Mathf.Max(1f, sprite.pixelsPerUnit);
             if (heightWorld <= 0f) return;
-            float scale = targetHeight / heightWorld;
+            float visibleWorld = heightWorld * VisibleHeightFraction;
+            float scale = targetHeight / visibleWorld;
             transform.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        private void EnsureShadow(int sortingOrder)
+        {
+            if (_shadow == null)
+            {
+                var obj = new GameObject("Shadow");
+                obj.transform.SetParent(transform, false);
+                _shadow = obj.AddComponent<SpriteRenderer>();
+                _shadow.sprite = ItemPlacementView.GetContactShadowSprite();
+                _shadow.sortingLayerName = "Default";
+            }
+            if (_shadow.sprite == null) _shadow.sprite = ItemPlacementView.GetContactShadowSprite();
+            float scale = Mathf.Max(0.01f, Mathf.Abs(transform.localScale.y));
+            const float worldWidth = 0.62f;
+            float worldHeight = worldWidth * 0.5f;
+            _shadow.transform.localScale = new Vector3(worldWidth / scale, worldHeight / 0.5f / scale, 1f);
+            // Taban dünyada hedef noktada; yerel karşılığı -lift/scale.
+            _shadow.transform.localPosition = new Vector3(0f, -CharacterLift().y / scale, 0f);
+            _shadow.color = new Color(0f, 0f, 0f, 0.32f);
+            _shadow.sortingOrder = VenueSorting.ClampBelowUi(sortingOrder - 1);
         }
     }
 }

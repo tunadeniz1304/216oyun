@@ -515,15 +515,26 @@ namespace HouseEdge.Editor
         private static List<Room> GenerateRooms()
         {
             var list = new List<Room>();
-            AddRoom(list, "main_hall", "Main Hall", RoomKind.MainHall, 0, 0, 6, 4, 1, 0, 0, 0, 0, 0);
-            AddRoom(list, "front_paravan", "Front (Paravan)", RoomKind.FrontParavan, 500, 10, 4, 3, 1, 0, 0, 0, 5, 0);
-            AddRoom(list, "toilet_cloakroom", "Toilet and Cloakroom", RoomKind.ToiletCloakroom, 600, 15, 3, 3, 1, 0, 4, 0, 0, 0);
-            AddRoom(list, "bar", "Bar", RoomKind.Bar, 1200, 40, 4, 4, 1, 0, 0, 0, 0, 0);
-            AddRoom(list, "slot_salon", "Slot Salon", RoomKind.SlotSalon, 2500, 80, 6, 6, 2, 3, 0, 0, 0, 0);
-            AddRoom(list, "cash_office", "Cash Office", RoomKind.CashOffice, 2000, 30, 4, 4, 2, 0, 0, 5, 0, 0);
-            AddRoom(list, "hidden_entrance", "Hidden Entrance", RoomKind.HiddenEntrance, 1800, 20, 3, 3, 2, 0, 0, 0, 8, 0);
-            AddRoom(list, "vip_room", "VIP Room", RoomKind.VipRoom, 6000, 200, 5, 5, 2, 0, 0, 0, 0, 0);
-            AddRoom(list, "stage", "Stage", RoomKind.Stage, 4000, 120, 6, 4, 3, 10, 0, 0, 0, 0);
+            // RP-1: cok odali kesit icin kanonik oda boyutlari (VenueLayoutDefaults).
+            int w, h;
+            VenueLayoutDefaults.CanonicalSize(RoomKind.MainHall, out w, out h);
+            AddRoom(list, "main_hall", "Main Hall", RoomKind.MainHall, 0, 0, w, h, 1, 0, 0, 0, 0, 0);
+            VenueLayoutDefaults.CanonicalSize(RoomKind.FrontParavan, out w, out h);
+            AddRoom(list, "front_paravan", "Front (Paravan)", RoomKind.FrontParavan, 500, 10, w, h, 1, 0, 0, 0, 5, 0);
+            VenueLayoutDefaults.CanonicalSize(RoomKind.ToiletCloakroom, out w, out h);
+            AddRoom(list, "toilet_cloakroom", "Toilet and Cloakroom", RoomKind.ToiletCloakroom, 600, 15, w, h, 1, 0, 4, 0, 0, 0);
+            VenueLayoutDefaults.CanonicalSize(RoomKind.Bar, out w, out h);
+            AddRoom(list, "bar", "Bar", RoomKind.Bar, 1200, 40, w, h, 1, 0, 0, 0, 0, 0);
+            VenueLayoutDefaults.CanonicalSize(RoomKind.SlotSalon, out w, out h);
+            AddRoom(list, "slot_salon", "Slot Salon", RoomKind.SlotSalon, 2500, 80, w, h, 2, 3, 0, 0, 0, 0);
+            VenueLayoutDefaults.CanonicalSize(RoomKind.CashOffice, out w, out h);
+            AddRoom(list, "cash_office", "Cash Office", RoomKind.CashOffice, 2000, 30, w, h, 2, 0, 0, 5, 0, 0);
+            VenueLayoutDefaults.CanonicalSize(RoomKind.HiddenEntrance, out w, out h);
+            AddRoom(list, "hidden_entrance", "Hidden Entrance", RoomKind.HiddenEntrance, 1800, 20, w, h, 2, 0, 0, 0, 8, 0);
+            VenueLayoutDefaults.CanonicalSize(RoomKind.VipRoom, out w, out h);
+            AddRoom(list, "vip_room", "VIP Room", RoomKind.VipRoom, 6000, 200, w, h, 2, 0, 0, 0, 0, 0);
+            VenueLayoutDefaults.CanonicalSize(RoomKind.Stage, out w, out h);
+            AddRoom(list, "stage", "Stage", RoomKind.Stage, 4000, 120, w, h, 3, 10, 0, 0, 0, 0);
             return list;
         }
 
@@ -551,30 +562,38 @@ namespace HouseEdge.Editor
             list.Add(asset);
         }
 
-        // Oda SO'larina rom_* placeholder referanslari (zemin + sol/sag
-        // duvar; basamaga gore t1/t2/t3 varyantlari). Idempotent: dosya
-        // yoksa mevcut referans korunur.
+        // Oda SO'larina rom_* oda karo seti referanslarini baglar (zemin +
+        // hasarli/boyali/saglam sol-sag duvar + kapi/pencere/kasa/gizli kapi;
+        // basamaga gore t1/t2/t3 varyantlari). Idempotent: dosya yoksa mevcut
+        // referans korunur.
         private static void BindRoomSprites(Room asset)
         {
-            int tier = Math.Max(1, Math.Min(3, asset.MinTier));
-            Sprite floor = LoadItemSprite(RoomFloorFile(asset.Kind));
+            int tier = RoomTileSet.ClampTier(asset.MinTier);
+            Sprite floor = LoadItemSprite(RoomTileSet.FloorFileName(asset.Kind));
             if (floor != null) asset.FloorSprite = floor;
-            Sprite left = LoadItemSprite("rom_wall_left_t" + tier + "_solid_a");
-            if (left != null) asset.WallLeftSprite = left;
-            Sprite right = LoadItemSprite("rom_wall_right_t" + tier + "_solid_a");
-            if (right != null) asset.WallRightSprite = right;
-        }
 
-        private static string RoomFloorFile(RoomKind kind)
-        {
-            switch (kind)
-            {
-                case RoomKind.Bar: return "rom_floor_wood_a";
-                case RoomKind.SlotSalon: return "rom_floor_tile_a";
-                case RoomKind.VipRoom:
-                case RoomKind.Stage: return "rom_floor_carpet_a";
-                default: return "rom_floor_concrete_a";
-            }
+            Sprite leftSolid = LoadItemSprite(RoomTileSet.WallFileName(true, tier, RoomTileSet.StateSolid));
+            if (leftSolid != null) asset.WallLeftSprite = leftSolid;
+            Sprite leftPainted = LoadItemSprite(RoomTileSet.WallFileName(true, tier, RoomTileSet.StatePainted));
+            if (leftPainted != null) asset.WallLeftPaintedSprite = leftPainted;
+            Sprite leftDamaged = LoadItemSprite(RoomTileSet.WallFileName(true, tier, RoomTileSet.StateDamaged));
+            if (leftDamaged != null) asset.WallLeftDamagedSprite = leftDamaged;
+
+            Sprite rightSolid = LoadItemSprite(RoomTileSet.WallFileName(false, tier, RoomTileSet.StateSolid));
+            if (rightSolid != null) asset.WallRightSprite = rightSolid;
+            Sprite rightPainted = LoadItemSprite(RoomTileSet.WallFileName(false, tier, RoomTileSet.StatePainted));
+            if (rightPainted != null) asset.WallRightPaintedSprite = rightPainted;
+            Sprite rightDamaged = LoadItemSprite(RoomTileSet.WallFileName(false, tier, RoomTileSet.StateDamaged));
+            if (rightDamaged != null) asset.WallRightDamagedSprite = rightDamaged;
+
+            Sprite door = LoadItemSprite(RoomTileSet.DoorFileName(tier));
+            if (door != null) asset.DoorSprite = door;
+            Sprite window = LoadItemSprite(RoomTileSet.WindowBoard);
+            if (window != null) asset.WindowSprite = window;
+            Sprite vault = LoadItemSprite(RoomTileSet.VaultDoor);
+            if (vault != null) asset.VaultDoorSprite = vault;
+            Sprite secret = LoadItemSprite(RoomTileSet.SecretDoor);
+            if (secret != null) asset.SecretDoorSprite = secret;
         }
 
         // BALANCE.md Bolum 5 tadilat tablosu.

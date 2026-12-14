@@ -57,16 +57,19 @@ namespace HouseEdge.Editor
             // Yerlesim (1920x1080, ekran merkezli): hedef paneli ustte 96..248;
             // Necmi balonu sol altta 24..844 x, 248 yukseklikte. Noktalar bu
             // bantlara girmesin diye: HighCard 250..490, HiLo 490..830 (ustten).
+            // RP-1 yerleşim/ölçek: noktalar bgd_street_corner dioramasının
+            // (ortho 6.6'da ~%68 genişlik/yükseklik) içine oturacak şekilde
+            // daraltıldı; prop 240x240, NPC 96x128.
             MakeStreetSpot(ctx, spotsRoot.transform, "HiLoSpot", GameKind.HiLo, "Hi-Lo case",
-                "itm_street_hilo_case_a", "chr_staff_dealer_01", new Vector2(-570f, -120f), new Vector2(370f, 340f));
+                "itm_street_hilo_case_a", "chr_staff_dealer_01", new Vector2(-400f, -95f), new Vector2(290f, 280f));
             MakeStreetSpot(ctx, spotsRoot.transform, "CrapsSpot", GameKind.StreetCraps, "Barbut wall",
-                "itm_street_craps_wall_a", "chr_operator_craps_01", new Vector2(650f, 185f), new Vector2(370f, 340f),
+                "itm_street_craps_wall_a", "chr_operator_craps_01", new Vector2(425f, 120f), new Vector2(290f, 280f),
                 "chr_staff_dealer_02");
             MakeStreetSpot(ctx, spotsRoot.transform, "ShellSpot", GameKind.ShellGame, "Shell box",
-                "itm_street_shell_box_a", "chr_operator_shell_01", new Vector2(520f, -165f), new Vector2(350f, 330f),
+                "itm_street_shell_box_a", "chr_operator_shell_01", new Vector2(380f, -120f), new Vector2(280f, 270f),
                 "chr_customer_cheat_01");
             MakeStreetSpot(ctx, spotsRoot.transform, "HighCardSpot", GameKind.HighCard, "High-card lamp",
-                "itm_street_highcard_lamp_a", "chr_customer_gambler_01", new Vector2(-660f, 170f), new Vector2(330f, 240f));
+                "itm_street_highcard_lamp_a", "chr_customer_gambler_01", new Vector2(-430f, 120f), new Vector2(270f, 270f));
 
             // Kara Necmi rehber NPC'si (UX-D öğreticisi bu noktaya balon bağlar).
             var necmi = Child(spotsRoot.transform, "NecmiNpc", typeof(RectTransform), typeof(Image));
@@ -75,9 +78,9 @@ namespace HouseEdge.Editor
             Sprite necmiSprite = FindPreferredSprite(ctx, "chr_kara_necmi_fullbody_teasing_a",
                 "chr_kara_necmi_portrait_teasing", "chr_kara_necmi_portrait_neutral");
             if (necmiSprite != null) { necmiImage.sprite = necmiSprite; necmiImage.preserveAspect = true; }
-            StretchCenter(necmi.transform, -360f, 205f, 105f, 145f);
+            StretchCenter(necmi.transform, -250f, 170f, 96f, 128f);
             MakeText(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi", 20f, TextAlignmentOptions.Center, false, DimColor);
-            StretchCenter(spotsRoot.transform.Find("NecmiLabel"), -360f, 118f, 180f, 32f);
+            StretchCenter(spotsRoot.transform.Find("NecmiLabel"), -250f, 88f, 180f, 32f);
 
             // R-18: ipucu krem kapsül içinde koyu mürekkep (üst HUD kapsülünün altında).
             var hintPill = MakePill(ctx, root, "HintPill");
@@ -238,7 +241,7 @@ namespace HouseEdge.Editor
             var propImage = propObj.GetComponent<Image>();
             Sprite propSprite = FindSprite(ctx, propSpriteName);
             if (propSprite != null) { propImage.sprite = propSprite; propImage.preserveAspect = true; }
-            StretchCenter(propObj.transform, 0f, 18f, size.x - 36f, size.y - 84f);
+            StretchCenter(propObj.transform, 0f, 18f, 240f, 240f);
 
             var npcObj = Child(spotObj.transform, "NpcImage", typeof(RectTransform), typeof(Image));
             var npcImage = npcObj.GetComponent<Image>();
@@ -247,23 +250,24 @@ namespace HouseEdge.Editor
                 ? FindPreferredSprite(ctx, npcSpriteName, npcFallbackSpriteName)
                 : FindSprite(ctx, npcSpriteName);
             if (npcSprite != null) { npcImage.sprite = npcSprite; npcImage.preserveAspect = true; }
-            StretchCenter(npcObj.transform, size.x * 0.5f - 62f, -size.y * 0.5f + 104f, 108f, 148f);
+            StretchCenter(npcObj.transform, size.x * 0.5f - 78f, -size.y * 0.5f + 112f, 96f, 128f);
 
             // R-18: "PLAY HI-LO" tarzı krem kapsül etiket (koyu mürekkep, 22 px Bold).
             var namePill = MakePill(ctx, spotObj.transform, "NamePill");
-            StretchCenter(namePill.transform, 0f, -size.y * 0.5f + 27f, Mathf.Min(260f, size.x - 20f), 42f);
+            StretchCenter(namePill.transform, 0f, -size.y * 0.5f + 16f, Mathf.Min(260f, size.x - 20f), 42f);
             var nameText = MakeTextRole(ctx, spotObj.transform, "NameText", label, TextRole.BodyL,
                 TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
             nameText.fontSize = 22f;
             nameText.textWrappingMode = TextWrappingModes.NoWrap;
             nameText.overflowMode = TextOverflowModes.Ellipsis;
             nameText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            StretchCenter(nameText.transform, 0f, -size.y * 0.5f + 27f, Mathf.Min(240f, size.x - 40f), 42f);
+            StretchCenter(nameText.transform, 0f, -size.y * 0.5f + 16f, Mathf.Min(240f, size.x - 40f), 42f);
+            // Konum RP-1 ölçeğine göre: pil NPC tabanının (96x128) altında, spot dibinde.
 
             var dimObj = Child(spotObj.transform, "DimImage", typeof(RectTransform), typeof(Image));
             dimObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
             dimObj.GetComponent<Image>().raycastTarget = false;
-            StretchCenter(dimObj.transform, 0f, 18f, size.x - 36f, size.y - 84f);
+            StretchCenter(dimObj.transform, 0f, 18f, 240f, 240f);
             dimObj.SetActive(false);
 
             var bandObj = Child(spotObj.transform, "ClosedBand", typeof(RectTransform), typeof(Image));
@@ -488,8 +492,19 @@ namespace HouseEdge.Editor
                 // altındaki UI Image'larıdır, böylece her zaman üstte çizilir.
                 bgRenderer.sortingLayerName = "Default";
                 bgRenderer.sortingOrder = VenueSorting.BackgroundOrder;
+                // RP-1: sokak dioraması kenarlarda slate zemin payıyla
+                // (~%68 ekran) görünür; kamera ortho 6.6.
+                Camera streetCamera = Camera.main;
+                if (streetCamera != null)
+                {
+                    streetCamera.orthographic = true;
+                    streetCamera.orthographicSize = VenueLayoutDefaults.BaseOrthoSize;
+                    streetCamera.transform.position = new Vector3(0f, 0f, -10f);
+                    streetCamera.clearFlags = CameraClearFlags.SolidColor;
+                    streetCamera.backgroundColor = new Color(0.165f, 0.223f, 0.286f, 1f);
+                }
                 bgObj.transform.position = new Vector3(0f, 0f, 5f);
-                FitBackgroundToCamera(bgObj, bg);
+                FitBackgroundToCamera(bgObj, bg, 9.0f);
             }
             else
             {

@@ -15,6 +15,10 @@ namespace HouseEdge.UI
     /// 0° ve 180° = «A» (flipX kapalı), 90° ve 270° = «A» flipX. Konum
     /// rotasyonda değişmez; dikdörtgen footprint'te W↔D takası yerleşim
     /// verisinde (WidthCells/HeightCells) tutulur.
+    ///
+    /// RP-1: eşya ölçeği footprint'e göre referans hedeflerine çekilir
+    /// (2x2 masa ~1.95 wu görünür genişlik, 2x1 bar ~1.5 wu, 1x1 slot
+    /// ~0.7x1.2 wu) ve altına zemine oturan yumuşak temas gölgesi eklenir.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class ItemPlacementView : MonoBehaviour
@@ -22,17 +26,24 @@ namespace HouseEdge.UI
         /// <summary>Eşyaya tıklanınca yayımlanır (H-11: masaya oturma dinleyicileri).</summary>
         public static event Action<ItemPlacementView> Clicked;
 
+        public const float ScaleSquareLarge = 1.38f;
+        public const float ScaleWide = 1.70f;
+        public const float ScaleSmall = 1.0f;
+
         private SpriteRenderer _renderer;
         private BoxCollider2D _collider;
+        private SpriteRenderer _shadow;
         private int _gridX;
         private int _gridY;
         private int _widthCells = 1;
         private int _heightCells = 1;
+        private float _appliedScale = 1f;
 
         public string PlacementId { get; private set; }
         public bool IsSelected { get; private set; }
         public int GridX { get { return _gridX; } }
         public int GridY { get { return _gridY; } }
+        public float AppliedScale { get { return _appliedScale; } }
 
         private void Awake()
         {
@@ -67,10 +78,16 @@ namespace HouseEdge.UI
 
         public void Configure(ItemPlacementState placement, Vector3 roomOriginWorld)
         {
-            Configure(placement, roomOriginWorld, null);
+            Configure(placement, roomOriginWorld, null, 0);
         }
 
         public void Configure(ItemPlacementState placement, Vector3 roomOriginWorld, Sprite aSprite)
+        {
+            Configure(placement, roomOriginWorld, aSprite, 0);
+        }
+
+        /// <summary>Çok odalı mekân: roomSortingOffset oda diyagonal ofsetidir.</summary>
+        public void Configure(ItemPlacementState placement, Vector3 roomOriginWorld, Sprite aSprite, int roomSortingOffset)
         {
             if (placement == null)
             {
@@ -81,11 +98,13 @@ namespace HouseEdge.UI
             PlacementId = placement.PlacementId;
             _gridX = placement.GridX;
             _gridY = placement.GridY;
-            _widthCells = placement.WidthCells;
-            _heightCells = placement.HeightCells;
+            _widthCells = Mathf.Max(1, placement.WidthCells);
+            _heightCells = Mathf.Max(1, placement.HeightCells);
             IsoWorldPosition center = IsometricGridMath.FootprintCenterToWorld(
-                placement.GridX, placement.GridY, placement.WidthCells, placement.HeightCells);
+                _gridX, _gridY, _widthCells, _heightCells);
             transform.position = roomOriginWorld + new Vector3(center.X, center.Y, 0f);
+            _appliedScale = ScaleForFootprint(_widthCells, _heightCells);
+            transform.localScale = new Vector3(_appliedScale, _appliedScale, 1f);
             if (_renderer != null)
             {
                 if (aSprite != null) _renderer.sprite = aSprite;
@@ -96,10 +115,82 @@ namespace HouseEdge.UI
                 // UI (VenueSorting.UiCanvasOrder) önde çizilsin diye dünya
                 // düzeni taban ofsetiyle, UI'ın altında kelepçelenir.
                 _renderer.sortingLayerName = "Default";
-                _renderer.sortingOrder = VenueSorting.ItemOrder(IsometricGridMath.GetSortingOrder(
-                    placement.GridX, placement.GridY, placement.WidthCells, placement.HeightCells));
+                _renderer.sortingOrder = VenueSorting.ItemOrder(
+                    IsometricGridMath.GetSortingOrder(_gridX, _gridY, _widthCells, _heightCells)
+                    + roomSortingOffset);
             }
+            EnsureShadow(roomSortingOffset);
             FitColliderToSprite();
+        }
+
+        /// <summary>
+        /// RP-1 eşya ölçek hedefi: 2x2 oyun masası 1.38x (≈1.95 wu genişlik),
+        /// 2x1 bar/oturma seti 1.70x (≈1.5 wu), 1x1 slot/dekor 1.0x.
+        /// Hayalet önizleme de aynı değeri kullanır (VenuePlacementSync).
+        /// </summary>
+        public static float ScaleForFootprint(int widthCells, int heightCells)
+        {
+            int w = Mathf.Max(1, widthCells);
+            int h = Mathf.Max(1, heightCells);
+            int max = Mathf.Max(w, h);
+            int min = Mathf.Min(w, h);
+            if (max <= 1) return ScaleSmall;
+            if (min >= 2) return ScaleSquareLarge;
+            return ScaleWide;
+        }
+
+        private void EnsureShadow(int roomSortingOffset)
+        {
+            if (_shadow == null)
+            {
+                var obj = new GameObject("Shadow");
+                obj.transform.SetParent(transform, false);
+                _shadow = obj.AddComponent<SpriteRenderer>();
+                _shadow.sprite = GetContactShadowSprite();
+                _shadow.sortingLayerName = "Default";
+            }
+            if (_shadow.sprite == null) _shadow.sprite = GetContactShadowSprite();
+            float scale = Mathf.Max(0.01f, _appliedScale);
+            int area = _widthCells * _heightCells;
+            float worldWidth = area >= 4 ? 1.65f : (area >= 2 ? 1.30f : 0.85f);
+            float worldHeight = worldWidth * 0.5f;
+            // Gölge sprite'ı dünya 1x0.5 wu (PPU 64); ebeveyn ölçeğini geri al.
+            _shadow.transform.localScale = new Vector3(worldWidth / scale, worldHeight / 0.5f / scale, 1f);
+            _shadow.transform.localPosition = new Vector3(0f, -0.05f / scale, 0f);
+            _shadow.color = new Color(0f, 0f, 0f, 0.30f);
+            int ownerOrder = _renderer != null ? _renderer.sortingOrder : VenueSorting.ItemOrder(0);
+            _shadow.sortingOrder = VenueSorting.ClampBelowUi(ownerOrder - 1);
+        }
+
+        private static Sprite _contactShadowSprite;
+
+        /// <summary>Yumuşak elips temas gölgesi (dünya 1x0.5 wu, merkez pivot).</summary>
+        public static Sprite GetContactShadowSprite()
+        {
+            if (_contactShadowSprite != null) return _contactShadowSprite;
+            const int width = 64;
+            const int height = 32;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float dx = (x + 0.5f - width * 0.5f) / (width * 0.5f);
+                    float dy = (y + 0.5f - height * 0.5f) / (height * 0.5f);
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = d >= 1f ? 0f : Mathf.Pow(1f - d, 1.4f);
+                    pixels[y * width + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _contactShadowSprite = Sprite.Create(texture, new Rect(0, 0, width, height),
+                new Vector2(0.5f, 0.5f), 64f);
+            _contactShadowSprite.name = "ContactShadow";
+            return _contactShadowSprite;
         }
 
         /// <summary>H-25: seçili eşya altın ton alır; seçim kalkınca nötr beyaza döner.</summary>

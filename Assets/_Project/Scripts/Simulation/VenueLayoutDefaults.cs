@@ -1,0 +1,422 @@
+using System;
+using System.Collections.Generic;
+using HouseEdge.Core.Contracts;
+
+namespace HouseEdge.Simulation
+{
+    /// <summary>Tek odanin izometrik hucre izgarasindaki yerlesimi.</summary>
+    public struct RoomLayout
+    {
+        public RoomKind Kind;
+        public string RoomDefinitionId;
+        public int GridX;
+        public int GridY;
+        public int Width;
+        public int Height;
+
+        public RoomLayout(RoomKind kind, string roomDefinitionId, int gridX, int gridY, int width, int height)
+        {
+            Kind = kind;
+            RoomDefinitionId = roomDefinitionId;
+            GridX = gridX;
+            GridY = gridY;
+            Width = width;
+            Height = height;
+        }
+    }
+
+    /// <summary>Bir basamagin cok odali mekan yerlesimi ve dunya sinirlari.</summary>
+    public class VenueLayout
+    {
+        public VenueTier Tier;
+        public RoomLayout[] Rooms = new RoomLayout[0];
+        public int MinU;
+        public int MaxU;
+        public int MinV;
+        public int MaxV;
+        public float MinX;
+        public float MaxX;
+        public float MinY;
+        public float MaxY;
+        public float WidthWorld;
+        public float HeightWorld;
+
+        public bool TryGetRoom(RoomKind kind, out RoomLayout room)
+        {
+            for (int i = 0; i < Rooms.Length; i++)
+            {
+                if (Rooms[i].Kind == kind)
+                {
+                    room = Rooms[i];
+                    return true;
+                }
+            }
+            room = default(RoomLayout);
+            return false;
+        }
+
+        public IsoWorldPosition OriginOffset(RoomKind kind)
+        {
+            RoomLayout room;
+            if (!TryGetRoom(kind, out room)) return new IsoWorldPosition(0f, 0f);
+            return IsometricGridMath.GridCellCenterToWorld(room.GridX, room.GridY);
+        }
+    }
+
+    /// <summary>Kamera cerceveleme sonucu (Venue sahnesi, ortho 2D).</summary>
+    public struct VenueCameraFraming
+    {
+        public float CenterX;
+        public float CenterY;
+        public float OrthoSize;
+        public float ViewWidth;
+        public float ViewHeight;
+        public float PanelShiftX;
+    }
+
+    /// <summary>
+    /// Cok odali mekanin mantiksal yerlesimi, kamera cercevelemesi ve eski
+    /// kayit boyut gocu. Saf C# (UnityEngine yok): EditMode testlerinde
+    /// dogrudan cagrilir.
+    ///
+    /// Koordinat kurali: hucre (x, y) merkezi IsometricGridMath ile aynidir;
+    /// ana salon (main_hall) her zaman (0,0)'dadir. Boylece ItemsRoot /
+    /// PlacementModeController'in tek-izgara dunya koordinati ana salonun
+    /// gercek zeminiyle bire bir hizalanir; diger odalar kendi hucre
+    /// ofsetleriyle cizilir.
+    /// </summary>
+    public static class VenueLayoutDefaults
+    {
+        // Sokak sahnesi / eski referans taban ortho degeri.
+        public const float BaseOrthoSize = 6.6f;
+        public const float WallHeightWorld = 1.9f;
+        // RP-1 hedefi: diorama ekranin ~%72-76 genisligi, %78-80 yuksekligi
+        // (kenarlarda slate arka plan payi, ust/alt HUD icin nefes alani).
+        public const float WidthFill = 0.74f;
+        public const float HeightFill = 0.80f;
+        public const float MinOrthoSize = 5.2f;
+        // Plan paneli acikken gorunur alanin merkez orani (1920'de x~632px).
+        public const float PanelVisibleCenterFraction = 0.3292f;
+        // Ust HUD (92px) + alt hiz cubugu (56px) dengesi icin kucuk kaydirma.
+        public const float VerticalBias = 0.22f;
+
+        public const string MainHallId = "main_hall";
+        public const string FrontParavanId = "front_paravan";
+        public const string ToiletCloakroomId = "toilet_cloakroom";
+        public const string BarId = "bar";
+        public const string SlotSalonId = "slot_salon";
+        public const string CashOfficeId = "cash_office";
+        public const string HiddenEntranceId = "hidden_entrance";
+        public const string VipRoomId = "vip_room";
+        public const string StageId = "stage";
+
+        private static readonly VenueLayout Tier1Layout = BuildTier1();
+        private static readonly VenueLayout Tier2Layout = BuildTier2();
+        private static readonly VenueLayout Tier3Layout = BuildTier3();
+
+        public static VenueTier NormalizeTier(VenueTier tier)
+        {
+            if (tier == VenueTier.Tier2) return VenueTier.Tier2;
+            if (tier == VenueTier.Tier3) return VenueTier.Tier3;
+            return VenueTier.Tier1;
+        }
+
+        public static string DefinitionIdFor(RoomKind kind)
+        {
+            switch (kind)
+            {
+                case RoomKind.MainHall: return MainHallId;
+                case RoomKind.FrontParavan: return FrontParavanId;
+                case RoomKind.ToiletCloakroom: return ToiletCloakroomId;
+                case RoomKind.Bar: return BarId;
+                case RoomKind.SlotSalon: return SlotSalonId;
+                case RoomKind.CashOffice: return CashOfficeId;
+                case RoomKind.HiddenEntrance: return HiddenEntranceId;
+                case RoomKind.VipRoom: return VipRoomId;
+                case RoomKind.Stage: return StageId;
+                default: return "";
+            }
+        }
+
+        public static RoomKind KindFromDefinitionId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return RoomKind.None;
+            if (id == MainHallId) return RoomKind.MainHall;
+            if (id == FrontParavanId) return RoomKind.FrontParavan;
+            if (id == ToiletCloakroomId) return RoomKind.ToiletCloakroom;
+            if (id == BarId) return RoomKind.Bar;
+            if (id == SlotSalonId) return RoomKind.SlotSalon;
+            if (id == CashOfficeId) return RoomKind.CashOffice;
+            if (id == HiddenEntranceId) return RoomKind.HiddenEntrance;
+            if (id == VipRoomId) return RoomKind.VipRoom;
+            if (id == StageId) return RoomKind.Stage;
+            return RoomKind.None;
+        }
+
+        public static RoomKind ResolveRoomKind(RoomInstanceState room)
+        {
+            if (room == null) return RoomKind.None;
+            if (room.Kind != RoomKind.None) return room.Kind;
+            return KindFromDefinitionId(room.RoomDefinitionId);
+        }
+
+        public static VenueLayout GetLayout(VenueTier tier)
+        {
+            switch (tier)
+            {
+                case VenueTier.Tier2: return Tier2Layout;
+                case VenueTier.Tier3: return Tier3Layout;
+                default: return Tier1Layout;
+            }
+        }
+
+        public static bool TryGetRoomLayout(VenueTier tier, RoomKind kind, out RoomLayout room)
+        {
+            return GetLayout(tier).TryGetRoom(kind, out room);
+        }
+
+        /// <summary>Yeni oyun / yeni oda icin kanonik hucre boyutu.</summary>
+        public static void CanonicalSize(RoomKind kind, out int width, out int height)
+        {
+            switch (kind)
+            {
+                case RoomKind.MainHall: width = 10; height = 8; return;
+                case RoomKind.FrontParavan: width = 5; height = 4; return;
+                case RoomKind.ToiletCloakroom: width = 4; height = 4; return;
+                case RoomKind.Bar: width = 6; height = 5; return;
+                case RoomKind.SlotSalon: width = 8; height = 8; return;
+                case RoomKind.CashOffice: width = 5; height = 5; return;
+                case RoomKind.HiddenEntrance: width = 4; height = 4; return;
+                case RoomKind.VipRoom: width = 6; height = 6; return;
+                case RoomKind.Stage: width = 8; height = 6; return;
+                default: width = 1; height = 1; return;
+            }
+        }
+
+        /// <summary>RP-1 oncesi Room SO / kayit varsayilan boyutlari (goc icin).</summary>
+        public static void LegacySize(RoomKind kind, out int width, out int height)
+        {
+            switch (kind)
+            {
+                case RoomKind.MainHall: width = 6; height = 4; return;
+                case RoomKind.FrontParavan: width = 4; height = 3; return;
+                case RoomKind.ToiletCloakroom: width = 3; height = 3; return;
+                case RoomKind.Bar: width = 4; height = 4; return;
+                case RoomKind.SlotSalon: width = 6; height = 6; return;
+                case RoomKind.CashOffice: width = 4; height = 4; return;
+                case RoomKind.HiddenEntrance: width = 3; height = 3; return;
+                case RoomKind.VipRoom: width = 5; height = 5; return;
+                case RoomKind.Stage: width = 6; height = 4; return;
+                default: width = 1; height = 1; return;
+            }
+        }
+
+        /// <summary>
+        /// Eski kayittaki kucuk oda boyutunu kanonik boyuta yukseltir; tum
+        /// yerlesimler yeni sinirlara sigiyorsa uygular (veri kaybi yok,
+        /// sema degismez). Yeni oyunlar zaten kanonik boyutta gelir.
+        /// </summary>
+        public static bool TryUpgradeLegacyRoom(RoomInstanceState room)
+        {
+            if (room == null) return false;
+            RoomKind kind = ResolveRoomKind(room);
+            int canonW, canonH, legacyW, legacyH;
+            CanonicalSize(kind, out canonW, out canonH);
+            LegacySize(kind, out legacyW, out legacyH);
+            bool matchesLegacy = room.GridWidth == legacyW && room.GridHeight == legacyH;
+            if (!matchesLegacy || (room.GridWidth == canonW && room.GridHeight == canonH)) return false;
+            if (room.GridWidth > canonW || room.GridHeight > canonH) return false;
+            if (!PlacementsFit(room.Placements, canonW, canonH)) return false;
+            if (!CellsFit(room.BlockedCells, canonW, canonH)) return false;
+            room.GridWidth = canonW;
+            room.GridHeight = canonH;
+            return true;
+        }
+
+        public static bool TryUpgradeLegacyRooms(VenueInstanceState venue)
+        {
+            if (venue == null || venue.Rooms == null) return false;
+            bool changed = false;
+            for (int i = 0; i < venue.Rooms.Count; i++)
+            {
+                if (TryUpgradeLegacyRoom(venue.Rooms[i])) changed = true;
+            }
+            return changed;
+        }
+
+        private static bool PlacementsFit(List<ItemPlacementState> placements, int width, int height)
+        {
+            if (placements == null) return true;
+            for (int i = 0; i < placements.Count; i++)
+            {
+                ItemPlacementState p = placements[i];
+                if (p == null) continue;
+                int w = Math.Max(1, p.WidthCells);
+                int h = Math.Max(1, p.HeightCells);
+                if (p.GridX < 0 || p.GridY < 0 || p.GridX + w > width || p.GridY + h > height) return false;
+            }
+            return true;
+        }
+
+        private static bool CellsFit(List<GridCellState> cells, int width, int height)
+        {
+            if (cells == null) return true;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                GridCellState c = cells[i];
+                if (c == null) continue;
+                if (c.X < 0 || c.Y < 0 || c.X >= width || c.Y >= height) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Verilen basamakta cizilecek tum oda yuvalari (sahiplik disi kabuklar dahil).</summary>
+        public static RoomLayout[] RoomSlots(VenueTier tier)
+        {
+            return GetLayout(tier).Rooms;
+        }
+
+        /// <summary>Musteri/personel kapisi: ana salonun on-sol Kenar hucre merkezi.</summary>
+        public static IsoWorldPosition EntranceWorldPosition(VenueLayout layout)
+        {
+            if (layout == null) return new IsoWorldPosition(-3.4f, 0.7f);
+            RoomLayout main;
+            if (!layout.TryGetRoom(RoomKind.MainHall, out main))
+            {
+                return new IsoWorldPosition(-3.4f, 0.7f);
+            }
+            int localX = main.Width / 2;
+            int localY = main.Height - 1;
+            return IsometricGridMath.RoomCellCenterToWorld(main.GridX, main.GridY, localX, localY);
+        }
+
+        /// <summary>Basamaga gore kamera ortho boyutu (min 6.6; buyuk mekan sigdirir).</summary>
+        public static float CameraOrthoSize(VenueTier tier, float aspect)
+        {
+            return ComputeCameraFraming(tier, aspect, false).OrthoSize;
+        }
+
+        public static VenueCameraFraming ComputeCameraFraming(VenueTier tier, float aspect, bool panelOpen)
+        {
+            return ComputeCameraFraming(GetLayout(tier), aspect, panelOpen);
+        }
+
+        public static VenueCameraFraming ComputeCameraFraming(VenueLayout layout, float aspect, bool panelOpen)
+        {
+            if (aspect < 0.1f) aspect = 16f / 9f;
+            float contentWidth = layout != null ? layout.WidthWorld : 0f;
+            float contentHeight = layout != null ? layout.HeightWorld : 0f;
+            float ortho = MinOrthoSize;
+            if (contentHeight > 0f)
+            {
+                float fitHeight = contentHeight / (2f * HeightFill);
+                if (fitHeight > ortho) ortho = fitHeight;
+            }
+            if (contentWidth > 0f)
+            {
+                float fitWidth = contentWidth / (2f * aspect * WidthFill);
+                if (fitWidth > ortho) ortho = fitWidth;
+            }
+
+            var framing = new VenueCameraFraming();
+            framing.OrthoSize = ortho;
+            framing.ViewHeight = ortho * 2f;
+            framing.ViewWidth = framing.ViewHeight * aspect;
+            float centerX = layout != null ? (layout.MinX + layout.MaxX) * 0.5f : 0f;
+            float centerY = layout != null ? (layout.MinY + layout.MaxY) * 0.5f : 0f;
+            framing.PanelShiftX = panelOpen
+                ? (0.5f - PanelVisibleCenterFraction) * framing.ViewWidth
+                : 0f;
+            framing.CenterX = centerX + framing.PanelShiftX;
+            framing.CenterY = centerY + VerticalBias;
+            return framing;
+        }
+
+        // ---------------------------------------------------------------- kurulum
+
+        private static VenueLayout BuildTier1()
+        {
+            return Build(VenueTier.Tier1, new[]
+            {
+                Room(RoomKind.MainHall, 0, 0),
+                Room(RoomKind.ToiletCloakroom, 10, 2),
+                Room(RoomKind.Bar, 14, 1),
+                Room(RoomKind.FrontParavan, 10, 7)
+            });
+        }
+
+        private static VenueLayout BuildTier2()
+        {
+            return Build(VenueTier.Tier2, new[]
+            {
+                Room(RoomKind.MainHall, 0, 0),
+                Room(RoomKind.FrontParavan, -4, 8),
+                Room(RoomKind.HiddenEntrance, 1, 8),
+                Room(RoomKind.VipRoom, 0, 18),
+                Room(RoomKind.Bar, 0, 12),
+                Room(RoomKind.ToiletCloakroom, -4, 13),
+                Room(RoomKind.SlotSalon, 6, 9),
+                Room(RoomKind.CashOffice, 6, 17)
+            });
+        }
+
+        private static VenueLayout BuildTier3()
+        {
+            return Build(VenueTier.Tier3, new[]
+            {
+                Room(RoomKind.MainHall, 0, 0),
+                Room(RoomKind.HiddenEntrance, -4, 0),
+                Room(RoomKind.VipRoom, -5, -6),
+                Room(RoomKind.Stage, 7, -6),
+                Room(RoomKind.CashOffice, 1, -5),
+                Room(RoomKind.ToiletCloakroom, -9, -5),
+                Room(RoomKind.FrontParavan, -4, -10),
+                Room(RoomKind.SlotSalon, 1, -14),
+                Room(RoomKind.Bar, 1, 8)
+            });
+        }
+
+        private static RoomLayout Room(RoomKind kind, int gridX, int gridY)
+        {
+            int width, height;
+            CanonicalSize(kind, out width, out height);
+            return new RoomLayout(kind, DefinitionIdFor(kind), gridX, gridY, width, height);
+        }
+
+        private static VenueLayout Build(VenueTier tier, RoomLayout[] rooms)
+        {
+            var layout = new VenueLayout();
+            layout.Tier = tier;
+            layout.Rooms = rooms;
+            ComputeBounds(layout);
+            return layout;
+        }
+
+        private static void ComputeBounds(VenueLayout layout)
+        {
+            int minU = int.MaxValue, maxU = int.MinValue, minV = int.MaxValue, maxV = int.MinValue;
+            for (int i = 0; i < layout.Rooms.Length; i++)
+            {
+                RoomLayout room = layout.Rooms[i];
+                int u1 = room.GridX - (room.GridY + room.Height - 1);
+                int u2 = room.GridX + room.Width - 1 - room.GridY;
+                int v1 = room.GridX + room.GridY;
+                int v2 = room.GridX + room.Width - 1 + room.GridY + room.Height - 1;
+                if (u1 < minU) minU = u1;
+                if (u2 > maxU) maxU = u2;
+                if (v1 < minV) minV = v1;
+                if (v2 > maxV) maxV = v2;
+            }
+            layout.MinU = minU;
+            layout.MaxU = maxU;
+            layout.MinV = minV;
+            layout.MaxV = maxV;
+            layout.MinX = minU * 0.5f - 0.5f;
+            layout.MaxX = maxU * 0.5f + 0.5f;
+            layout.MinY = -maxV * 0.25f - 0.25f;
+            layout.MaxY = -minV * 0.25f + 0.25f + WallHeightWorld;
+            layout.WidthWorld = layout.MaxX - layout.MinX;
+            layout.HeightWorld = layout.MaxY - layout.MinY;
+        }
+    }
+}

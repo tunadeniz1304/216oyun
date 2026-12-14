@@ -22,12 +22,20 @@ namespace HouseEdge.Data
         public int ConcealmentBonus = 0;
         public int CapacityBonus = 0;
 
-        // Sunum alanlari (DTO'ya gitmez): rom_* placeholder sprite'lari
-        // (Assets/_Project/Art/Generated/Items/). Nihai Nano Banana
-        // gorselleri gelince ayni alanlar guncellenir.
+        // Sunum alanlari (DTO'ya gitmez): rom_* oda karo seti sprite'lari
+        // (Assets/_Project/Art/Generated/Items/). RP-1: zemin + hasarli/
+        // boyali/saglam duvar varyantlari + kapi/pencere/kasa/gizli kapi.
         public Sprite FloorSprite;
         public Sprite WallLeftSprite;
         public Sprite WallRightSprite;
+        public Sprite WallLeftPaintedSprite;
+        public Sprite WallLeftDamagedSprite;
+        public Sprite WallRightPaintedSprite;
+        public Sprite WallRightDamagedSprite;
+        public Sprite DoorSprite;
+        public Sprite WindowSprite;
+        public Sprite VaultDoorSprite;
+        public Sprite SecretDoorSprite;
 
         public RoomDefinitionData ToData()
         {
