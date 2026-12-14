@@ -1,0 +1,1021 @@
+[
+  {
+    "id": "instant_machine_breakdown",
+    "nameEn": "Machine Breakdown",
+    "iconKey": "wrench_red",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [
+        "machine"
+      ],
+      "weight": 30,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": 30,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Repair the machine",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "itemEffects": [
+            {
+              "itemKey": "breakable_machine",
+              "broken": false,
+              "durabilityDelta": 60
+            }
+          ]
+        },
+        "repairCostPercentOfItemPrice": 20
+      },
+      "ignored": {
+        "effects": {
+          "satisfaction": -5,
+          "itemEffects": [
+            {
+              "itemKey": "breakable_machine",
+              "broken": true
+            }
+          ]
+        }
+      },
+      "auto": {
+        "effects": {
+          "itemEffects": [
+            {
+              "itemKey": "breakable_machine",
+              "broken": false,
+              "durabilityDelta": 60
+            }
+          ]
+        },
+        "noteEn": "A technician on duty repairs it automatically (MASTER)."
+      }
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": null,
+      "noteEn": "No decision escalation; the machine stays closed for the rest of the night."
+    },
+    "descriptionEn": "A placed machine has stopped with a red wrench icon. Click it to pay the repair and switch it back on.",
+    "designNote": "Tamir bedeli MASTER'daki gibi item fiyatinin ~%20'si; dayaniklilik 30 alti esigi MASTER'dan."
+  },
+  {
+    "id": "instant_roulette_wheel_drifting",
+    "nameEn": "Roulette Wheel Drifting",
+    "iconKey": "warning_yellow",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [
+        "roulette_table"
+      ],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 10,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": 30,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Calibrate the wheel",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "itemEffects": [
+            {
+              "itemKey": "roulette_table",
+              "calibrated": true,
+              "durabilityDelta": 20
+            }
+          ]
+        }
+      },
+      "ignored": {
+        "effects": {
+          "satisfaction": -2,
+          "flagsSet": [
+            "roulette_drift_uncalibrated"
+          ]
+        }
+      },
+      "auto": null
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": 3,
+      "escalatesToDecisionId": "decision_roulette_wheel_skewed",
+      "escalatesToInstantId": null,
+      "noteEn": "If left uncalibrated for a few nights it escalates to the skewed-wheel decision event (MASTER)."
+    },
+    "descriptionEn": "The roulette wheel is drifting off true. Calibrate it before regulars start noticing.",
+    "designNote": "Kalibrasyon bedeli ve +20 dayaniklilik bu dosyada uyduruldu; 3 gece suresi MASTER'in 'birkaç gece' ifadesinden yorumlandi. Rulet masasinin varligi kosulu; D-21 uyarisi README'de."
+  },
+  {
+    "id": "instant_power_outage",
+    "nameEn": "Power Outage",
+    "iconKey": "power_dark",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 5,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": 4,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Light candles and play on",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "satisfaction": -3
+        }
+      },
+      "ignored": {
+        "effects": {
+          "satisfaction": -10
+        }
+      },
+      "auto": {
+        "effects": {
+          "satisfaction": -2
+        },
+        "noteEn": "A working generator covers the outage automatically (MASTER)."
+      }
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": null,
+      "noteEn": "No decision escalation."
+    },
+    "descriptionEn": "The lights die and the machines stop. Light candles to keep the room alive, unless your generator kicks in.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. MASTER'in 'erken kapat' alternatifi tek aksiyon sinirina sigmadigi icin alinmadi (README sapmalar)."
+  },
+  {
+    "id": "instant_plumbing_burst",
+    "nameEn": "Burst Pipe",
+    "iconKey": "water_drop",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 5,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Call an emergency plumber",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "cash": -150,
+          "venueEffects": [
+            {
+              "roomKey": "affected_room",
+              "roomClosedTonight": false
+            }
+          ]
+        }
+      },
+      "ignored": {
+        "effects": {
+          "satisfaction": -8,
+          "venueEffects": [
+            {
+              "roomKey": "affected_room",
+              "roomClosedTonight": true
+            }
+          ]
+        }
+      },
+      "auto": null
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": null,
+      "noteEn": "No decision escalation; the room stays closed for the rest of the night."
+    },
+    "descriptionEn": "A pipe has burst and water is spreading across the floor. An emergency plumber can save the room.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek."
+  },
+  {
+    "id": "instant_mess_on_the_floor",
+    "nameEn": "Mess on the Floor",
+    "iconKey": "trash_pile",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 20,
+      "requiredStaffRolesAbsent": [
+        "cleaner"
+      ],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Send the cleaner over",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "satisfaction": 3,
+          "venueEffects": [
+            {
+              "roomKey": "main_hall",
+              "cleanlinessDelta": 10
+            }
+          ]
+        }
+      },
+      "ignored": {
+        "effects": {
+          "satisfaction": -6,
+          "reputation": -2
+        }
+      },
+      "auto": null
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": null,
+      "noteEn": "No decision escalation."
+    },
+    "descriptionEn": "Spilled drinks and litter are piling up where guests walk. Send your cleaner before comfort drops.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek."
+  },
+  {
+    "id": "instant_queue_at_the_door",
+    "nameEn": "Queue at the Door",
+    "iconKey": "crowd_bubble",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 15,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": true,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Offer waiting guests a drink at the bar",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "cash": 40,
+          "satisfaction": 2
+        }
+      },
+      "ignored": {
+        "effects": {
+          "cash": -50,
+          "satisfaction": -5,
+          "reputation": -3
+        }
+      },
+      "auto": null
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": null,
+      "noteEn": "No decision escalation."
+    },
+    "descriptionEn": "The door is packed and newcomers are queuing with nowhere to sit. Offer them the bar while a table frees up.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. MASTER'in 'bos masa ac' alternatifi tek aksiyon siniri yuzunden secilmedi."
+  },
+  {
+    "id": "instant_drunken_customer",
+    "nameEn": "Drunken Customer",
+    "iconKey": "bottle",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [
+        "bar"
+      ],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 15,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": true
+    },
+    "actionLabelEn": "Send staff to calm him down",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "satisfaction": 2,
+          "flagsSet": [
+            "drunken_customer_being_calmed"
+          ]
+        }
+      },
+      "ignored": {
+        "effects": {
+          "satisfaction": -4,
+          "flagsSet": [
+            "drunken_customer_active"
+          ]
+        }
+      },
+      "auto": {
+        "effects": {
+          "satisfaction": 0
+        },
+        "noteEn": "A bouncer or waiter on duty may settle him before you click (prep automates, MASTER)."
+      }
+    },
+    "escalation": {
+      "ignoreSeconds": 30,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": "instant_fight_starting",
+      "noteEn": "Ignored for about 30 seconds, it escalates into a starting fight. 30 seconds is a design placeholder."
+    },
+    "descriptionEn": "A drunk guest is getting loud at the bar. Send a waiter or your bouncer to settle him down.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek."
+  },
+  {
+    "id": "instant_fight_starting",
+    "nameEn": "Fight Starting",
+    "iconKey": "fist",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 12,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Send security to break it up",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "satisfaction": 3,
+          "reputation": 1
+        }
+      },
+      "ignored": {
+        "effects": {
+          "heat": 8,
+          "satisfaction": -10,
+          "reputation": -3,
+          "trust": -5,
+          "flagsSet": [
+            "fight_escalated"
+          ]
+        }
+      },
+      "auto": {
+        "effects": {
+          "satisfaction": 2
+        },
+        "noteEn": "A bouncer on duty breaks it up automatically (MASTER)."
+      }
+    },
+    "escalation": {
+      "ignoreSeconds": 20,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": "decision_table_fight",
+      "escalatesToInstantId": null,
+      "noteEn": "MASTER's own example: ignored for 20 seconds, the fight grows into the Table Fight decision card."
+    },
+    "descriptionEn": "Voices are rising and fists are about to fly. Send security in before glasses and tempers start breaking.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek."
+  },
+  {
+    "id": "instant_cheater_suspected",
+    "nameEn": "Suspected Cheat",
+    "iconKey": "eye",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 12,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [
+          "security_camera"
+        ],
+        "requiredStaffRoles": [
+          "bouncer"
+        ],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Catch the suspected cheat",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "trust": 3,
+          "flagsSet": [
+            "cheater_caught_pending_decision"
+          ]
+        }
+      },
+      "ignored": {
+        "effects": {
+          "cash": -80,
+          "trust": -3
+        }
+      },
+      "auto": null
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": "decision_cheater_caught",
+      "escalatesToInstantId": null,
+      "noteEn": "The decision card opens when you catch them, not on a timer. Ignored, they keep skimming money from the table."
+    },
+    "descriptionEn": "The camera (or your bouncer) has flagged a guest palming chips. Catch them in the act.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. Isaretleme kosulu MASTER'daki 'kamera veya guvenlik' ifadesinden requiredAnyOf olarak modellendi."
+  },
+  {
+    "id": "instant_plainclothes_officer_spotted",
+    "nameEn": "Plainclothes Officer Spotted",
+    "iconKey": "badge",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 2,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 8,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [
+          "door_attendant"
+        ],
+        "requiredAttributes": {
+          "streetSmarts": 3
+        }
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Switch rigged tables to honest mode",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "flagsSet": [
+            "rigged_tables_paused_tonight"
+          ]
+        }
+      },
+      "ignored": {
+        "effects": {
+          "heat": 15,
+          "flagsSet": [
+            "plainclothes_officer_at_rigged_table"
+          ]
+        }
+      },
+      "auto": null
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": null,
+      "noteEn": "No decision escalation; if he plays a rigged table, heat rises by 15 (MASTER archetype table)."
+    },
+    "descriptionEn": "Your door attendant (or your street sense) spots a plainclothes officer heading for the tables. Flip every rigged table to honest mode, fast.",
+    "designNote": "Isi +15 ve tetik kosullari (kapı gorevlisi ya da Sokak Zekası >=3) MASTER'dan aynen alindi."
+  },
+  {
+    "id": "instant_vip_arrived",
+    "nameEn": "VIP Arrived",
+    "iconKey": "star",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 2,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": 50,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 8,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Greet the VIP and seat them in the VIP room",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "cash": 100,
+          "reputation": 3,
+          "satisfaction": 5
+        }
+      },
+      "ignored": {
+        "effects": {
+          "satisfaction": -2
+        }
+      },
+      "auto": null
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": null,
+      "noteEn": "No decision escalation; ignored, the VIP plays like an ordinary guest and the bonus is lost (MASTER)."
+    },
+    "descriptionEn": "A VIP has just walked in under the neon. Greet them personally and take them straight to the VIP room.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. Itibar 50 esigi MASTER kilometre tasi #8'den yorumlandi; VIP oda 2. basamakta aciliyor."
+  },
+  {
+    "id": "instant_jackpot",
+    "nameEn": "Jackpot",
+    "iconKey": "jackpot_burst",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": null,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [
+        "machine"
+      ],
+      "weight": 6,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Pay the winner",
+    "resolutionEffects": {
+      "action": {
+        "effects": {},
+        "jackpotPayoutAmount": "machine_jackpot_amount"
+      },
+      "ignored": null,
+      "auto": {
+        "effects": {},
+        "jackpotPayoutAmount": "machine_jackpot_amount",
+        "noteEn": "Paid automatically (MASTER); the click is only a confirmation. If the safe is short, the jackpot decision card opens."
+      }
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": "decision_jackpot_cannot_pay",
+      "escalatesToInstantId": null,
+      "noteEn": "Escalates only if your cash cannot cover the payout."
+    },
+    "descriptionEn": "Lights are flashing and bells are ringing - somebody just hit the jackpot. Pay them before the whole room loses its mind.",
+    "designNote": "Odeme tutari makinenin jackpot miktaridir (degisken); duz nakit tutari yazilmadi, bkz. README."
+  },
+  {
+    "id": "instant_robbery_attempt",
+    "nameEn": "Robbery Attempt",
+    "iconKey": "alarm",
+    "wave": 1,
+    "triggerConditions": {
+      "minTier": 1,
+      "maxTier": null,
+      "nightMin": null,
+      "nightMax": null,
+      "cashMin": 1000,
+      "cashMax": null,
+      "reputationMin": null,
+      "reputationMax": null,
+      "heatMin": null,
+      "heatMax": null,
+      "trustMin": null,
+      "trustMax": null,
+      "satisfactionMin": null,
+      "satisfactionMax": null,
+      "commissionerRelationMin": null,
+      "commissionerRelationMax": null,
+      "creditScoreMin": null,
+      "creditScoreMax": null,
+      "hasDebt": null,
+      "requiredItems": [],
+      "requiredRooms": [],
+      "requiredStaffRoles": [],
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "requiredAttributes": {},
+      "requiredItemTypes": [],
+      "weight": 5,
+      "requiredStaffRolesAbsent": [],
+      "requiredAnyOf": {
+        "requiredItems": [],
+        "requiredStaffRoles": [],
+        "requiredAttributes": {}
+      },
+      "itemDurabilityMax": null,
+      "requiresCapacityFull": false,
+      "stormyNightChanceMultiplier": null,
+      "requiresRiggedItemInPlay": false,
+      "requiresHighAlcoholSales": false
+    },
+    "actionLabelEn": "Call the police",
+    "resolutionEffects": {
+      "action": {
+        "effects": {
+          "heat": 5,
+          "satisfaction": -3
+        }
+      },
+      "ignored": {
+        "effects": {
+          "cashPercent": -30,
+          "satisfaction": -10,
+          "trust": -5
+        }
+      },
+      "auto": {
+        "effects": {
+          "satisfaction": -2,
+          "flagsSet": [
+            "robbery_prevented_by_security"
+          ]
+        },
+        "noteEn": "Security on duty stops the attempt automatically (MASTER)."
+      }
+    },
+    "escalation": {
+      "ignoreSeconds": null,
+      "escalatesAfterNights": null,
+      "escalatesToDecisionId": null,
+      "escalatesToInstantId": null,
+      "noteEn": "No decision escalation; ignored, you lose 30% of the cash (MASTER)."
+    },
+    "descriptionEn": "A masked figure is forcing the safe room. Your security may handle it - otherwise calling the police helps, and raises the heat.",
+    "designNote": "MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. Kasa esigi $1.000 uyduruldu; %30 kayip ve otomatik engelleme MASTER'dan."
+  }
+]
