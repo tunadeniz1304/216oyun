@@ -466,7 +466,10 @@ namespace HouseEdge.UI
 
             var portraitObj = NewRect("Portrait", bubble.transform, Vector2.zero, Vector2.zero,
                 new Vector2(16f, 36f), new Vector2(150f, 172f), new Color(0.85f, 0.72f, 0.42f, 1f));
-            _portraitImage = portraitObj.gameObject.AddComponent<Image>();
+            // NewRect altin arka plan Image'ini kullan: ikinci bir Image ayni
+            // objede arka planda kalip portreyi gizler (QA r5 bulgusu).
+            _portraitImage = portraitObj.gameObject.GetComponent<Image>();
+            _portraitImage.preserveAspect = true;
             TextMeshProUGUI fallback = MakeText(portraitObj.transform, "PortraitFallback", "KN", 44f,
                 TextAlignmentOptions.Center, new Color(0.10f, 0.09f, 0.12f));
             Stretch(fallback.rectTransform);

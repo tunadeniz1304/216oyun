@@ -67,8 +67,19 @@ namespace HouseEdge.UI
         private static readonly Color SelectedGuessColor = new Color(0.62f, 0.48f, 0.16f, 1f);
         private static readonly Color UnselectedGuessColor = new Color(0.32f, 0.24f, 0.10f, 1f);
 
+        private bool _initialized;
+
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        // MiniTableRoot prefab'da inaktif kaydedilirse Awake ertelenir ve _root
+        // null kalir; ShowFor/Hide ilk cagridan tembel kurulum yapar (QA r5).
+        private void EnsureInitialized()
+        {
+            if (_initialized) return;
+            _initialized = true;
             _root = transform.parent != null ? transform.parent.gameObject : gameObject;
             _titleText = UiLookup.FindText(transform, "TitleText");
             _infoText = UiLookup.FindText(transform, "InfoText");
@@ -129,10 +140,18 @@ namespace HouseEdge.UI
             if (button != null) button.onClick.AddListener(onClick);
         }
 
-        public bool IsTableOpen { get { return _root != null && _root.activeSelf; } }
+        public bool IsTableOpen
+        {
+            get
+            {
+                if (_root == null) EnsureInitialized();
+                return _root != null && _root.activeSelf;
+            }
+        }
 
         public void ShowFor(GameKind kind, string displayName)
         {
+            EnsureInitialized();
             if (_root != null) _root.SetActive(true);
             UiLookup.SetText(_titleText, displayName);
             SetResult("", true);
@@ -145,6 +164,7 @@ namespace HouseEdge.UI
 
         public void Hide()
         {
+            EnsureInitialized();
             StopShuffle();
             if (_root != null) _root.SetActive(false);
         }
