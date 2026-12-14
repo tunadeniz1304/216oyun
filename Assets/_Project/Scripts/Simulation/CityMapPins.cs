@@ -43,15 +43,16 @@ namespace HouseEdge.Simulation
 
     public static class CityMapPinCatalog
     {
-        // map_city_overview.png: sari nokta (Harbor) sol, mor nokta (Market)
-        // merkez-alt, kirmizi nokta (Seaside) sag-ust.
+        // map_city_overview.png: vurgulanan arsalar/iskele bolgesi.
+        // Harbor = sol-alt liman, Market = ust-orta arsa, Seaside = sag sahil.
+        // Koordinatlar 0-1 normalize (Unity: sol-alt kok).
         private static void VenuePoint(Neighborhood neighborhood, out float x, out float y)
         {
             switch (neighborhood)
             {
-                case Neighborhood.Market: x = 0.55f; y = 0.42f; return;
-                case Neighborhood.Seaside: x = 0.80f; y = 0.68f; return;
-                default: x = 0.24f; y = 0.64f; return;
+                case Neighborhood.Market: x = 0.54f; y = 0.69f; return;
+                case Neighborhood.Seaside: x = 0.79f; y = 0.56f; return;
+                default: x = 0.26f; y = 0.57f; return;
             }
         }
 
@@ -60,16 +61,19 @@ namespace HouseEdge.Simulation
             switch (neighborhood)
             {
                 case Neighborhood.Market: x = 0.48f; y = 0.56f; return;
-                case Neighborhood.Seaside: x = 0.73f; y = 0.55f; return;
+                case Neighborhood.Seaside: x = 0.72f; y = 0.54f; return;
                 default: x = 0.31f; y = 0.50f; return;
             }
         }
 
         private static void LockedPoint(Neighborhood neighborhood, out float x, out float y)
         {
-            VenuePoint(neighborhood, out x, out y);
-            x = Clamp01(x - 0.055f);
-            y = Clamp01(y + 0.11f);
+            switch (neighborhood)
+            {
+                case Neighborhood.Market: x = 0.49f; y = 0.80f; return;
+                case Neighborhood.Seaside: x = 0.68f; y = 0.67f; return;
+                default: x = 0.18f; y = 0.66f; return;
+            }
         }
 
         private static float Clamp01(float value)
@@ -312,8 +316,10 @@ namespace HouseEdge.Simulation
                         Neighborhood = rival.Neighborhood,
                         Tier = rival.Tier,
                         Price = rival.VenueValue,
-                        TitleEn = string.IsNullOrEmpty(rival.DisplayName) ? rival.RivalId : rival.DisplayName,
-                        ShortLabelEn = "Rival: " + (string.IsNullOrEmpty(rival.DisplayName) ? rival.RivalId : rival.DisplayName),
+                        TitleEn = string.IsNullOrEmpty(rival.DisplayName)
+                            ? MilestoneDefinitions.HumanizeId(rival.RivalId) : rival.DisplayName,
+                        ShortLabelEn = "Rival: " + (string.IsNullOrEmpty(rival.DisplayName)
+                            ? MilestoneDefinitions.HumanizeId(rival.RivalId) : rival.DisplayName),
                         LockReasonEn = "Rival venue — not for sale.",
                         CanBuy = false,
                         NormalizedX = rx,
@@ -354,6 +360,22 @@ namespace HouseEdge.Simulation
             return !string.IsNullOrEmpty(venue.DisplayNameEn) ? venue.DisplayNameEn : venue.Id;
         }
 
+        /// <summary>Harita üzerindeki yüzen pin etiketi (ad + kilit ibaresi; ham ID yok).</summary>
+        public static string GetPinLabelEn(CityMapPin pin)
+        {
+            if (pin == null) return "";
+            string name = pin.Rival != null
+                ? pin.TitleEn
+                : (pin.Venue != null && !string.IsNullOrEmpty(pin.Venue.DisplayNameEn) ? pin.Venue.DisplayNameEn : pin.TitleEn);
+            if (string.IsNullOrEmpty(name)) name = pin.ShortLabelEn;
+            if (pin.Kind == CityMapPinKind.LockedTier
+                || (pin.Kind == CityMapPinKind.ForSale && !pin.CanBuy))
+            {
+                name = name + " · LOCKED";
+            }
+            return name;
+        }
+
         /// <summary>Secili pin detay karti metni (Ingilizce, cok satirli).</summary>
         public static string DescribePinEn(CityMapPin pin, GameState state)
         {
@@ -374,11 +396,9 @@ namespace HouseEdge.Simulation
                 return string.Join("\n", lines.ToArray());
             }
             lines.Add(pin.TitleEn);
-            lines.Add("Price " + FormatCash(pin.Price) + " · Your cash " + FormatCash(cash));
-            if (pin.Venue != null && !string.IsNullOrEmpty(pin.Venue.ParavanNameEn))
-            {
-                lines.Add("Front: " + pin.Venue.ParavanNameEn);
-            }
+            lines.Add("Price " + FormatCash(pin.Price) + " · Rent " + FormatCash(pin.Venue != null ? pin.Venue.BaseRentPerNight : 0) + "/night");
+            lines.Add("Your cash " + FormatCash(cash) + (pin.Venue != null && !string.IsNullOrEmpty(pin.Venue.ParavanNameEn)
+                ? " · Front: " + pin.Venue.ParavanNameEn : ""));
             lines.Add(GetNeighborhoodBlurbEn(pin.Neighborhood));
             if (pin.Kind == CityMapPinKind.Owned)
             {
@@ -395,6 +415,333 @@ namespace HouseEdge.Simulation
                     : "Ready to buy.");
             }
             return string.Join("\n", lines.ToArray());
+        }
+    }
+
+    /// <summary>Harita pininin yerleşim sonucu (piksel, sol-üst kok; MapRoot 1380x776 referans).</summary>
+    public struct CityMapPinMarker
+    {
+        public float PinCenterX;
+        public float PinCenterY;
+        public float LabelCenterX;
+        public float LabelCenterY;
+        public float LabelWidth;
+        public float LabelHeight;
+    }
+
+    /// <summary>Harita üzerinde pin/etiketlerin altında kalmaması gereken dikdörtgen (sol-üst kok).</summary>
+    public struct CityMapPinRect
+    {
+        public float X;
+        public float Y;
+        public float Width;
+        public float Height;
+    }
+
+    /// <summary>
+    /// Deterministik pin/etiket yerleşimi (BUG-R5-07): pin ikonları harita
+    /// noktasına oturur; aynı noktaya düşen pinler hafif kaydırılır; etiket
+    /// kapsülleri önceki etiket/pin kutularıyla çakışmayacak adaya taşınır ve
+    /// harita sınırları içinde kalır. Saf C#, EditMode'da test edilir.
+    /// </summary>
+    public static class CityMapPinLayout
+    {
+        public const float DefaultPinWidth = 64f;
+        public const float DefaultPinHeight = 80f;
+        public const float DefaultLabelHeight = 34f;
+        public const float MinLabelWidth = 120f;
+        public const float MaxLabelWidth = 230f;
+        private const float EdgeMargin = 8f;
+        private const float LabelGap = 4f;
+        private const float OverlapPadding = 4f;
+
+        public static float EstimateLabelWidth(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return MinLabelWidth;
+            float width = 22f;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == ' ') width += 4.6f;
+                else if (c == '·' || c == 'i' || c == 'l' || c == 'I' || c == '1') width += 5.2f;
+                else if (char.IsUpper(c)) width += 10.2f;
+                else width += 8.4f;
+            }
+            if (width < MinLabelWidth) return MinLabelWidth;
+            if (width > MaxLabelWidth) return MaxLabelWidth;
+            return width;
+        }
+
+        private static int Priority(CityMapPin pin)
+        {
+            if (pin == null) return 99;
+            switch (pin.Kind)
+            {
+                case CityMapPinKind.Owned: return 0;
+                case CityMapPinKind.ForSale: return 1;
+                case CityMapPinKind.Rival: return 2;
+                default: return 3;
+            }
+        }
+
+        private struct Rect
+        {
+            public float X;
+            public float Y;
+            public float Width;
+            public float Height;
+
+            public float CenterX { get { return X + Width * 0.5f; } }
+            public float CenterY { get { return Y + Height * 0.5f; } }
+        }
+
+        private static float OverlapArea(Rect a, Rect b, float padding)
+        {
+            float left = Math.Max(a.X, b.X - padding);
+            float right = Math.Min(a.X + a.Width, b.X + b.Width + padding);
+            float top = Math.Max(a.Y, b.Y - padding);
+            float bottom = Math.Min(a.Y + a.Height, b.Y + b.Height + padding);
+            if (right <= left || bottom <= top) return 0f;
+            return (right - left) * (bottom - top);
+        }
+
+        private static Rect MakePinRect(float cx, float cy, float pinW, float pinH)
+        {
+            Rect r = new Rect();
+            r.X = cx - pinW * 0.5f;
+            r.Y = cy - pinH * 0.5f;
+            r.Width = pinW;
+            r.Height = pinH;
+            return r;
+        }
+
+        private static Rect MakeLabelRect(float cx, float cy, float labelW, float labelH, float mapW, float mapH)
+        {
+            float clampedX = cx;
+            float clampedY = cy;
+            if (labelW + EdgeMargin * 2f >= mapW) clampedX = mapW * 0.5f;
+            else clampedX = Math.Max(EdgeMargin + labelW * 0.5f, Math.Min(mapW - EdgeMargin - labelW * 0.5f, cx));
+            if (labelH + EdgeMargin * 2f >= mapH) clampedY = mapH * 0.5f;
+            else clampedY = Math.Max(EdgeMargin + labelH * 0.5f, Math.Min(mapH - EdgeMargin - labelH * 0.5f, cy));
+            Rect r = new Rect();
+            r.X = clampedX - labelW * 0.5f;
+            r.Y = clampedY - labelH * 0.5f;
+            r.Width = labelW;
+            r.Height = labelH;
+            return r;
+        }
+
+        public static IReadOnlyList<CityMapPinMarker> Compute(IReadOnlyList<CityMapPin> pins,
+            float mapWidth, float mapHeight, float pinWidth = DefaultPinWidth,
+            float pinHeight = DefaultPinHeight, float labelHeight = DefaultLabelHeight,
+            IReadOnlyList<CityMapPinRect> avoidRects = null)
+        {
+            CityMapPinMarker[] results = new CityMapPinMarker[pins != null ? pins.Count : 0];
+            if (pins == null || pins.Count == 0 || mapWidth <= 0f || mapHeight <= 0f) return results;
+            if (pinWidth <= 0f) pinWidth = DefaultPinWidth;
+            if (pinHeight <= 0f) pinHeight = DefaultPinHeight;
+            if (labelHeight <= 0f) labelHeight = DefaultLabelHeight;
+
+            List<int> order = new List<int>();
+            for (int i = 0; i < pins.Count; i++)
+            {
+                if (pins[i] != null) order.Add(i);
+            }
+            order.Sort(delegate (int a, int b)
+            {
+                int byPriority = Priority(pins[a]).CompareTo(Priority(pins[b]));
+                if (byPriority != 0) return byPriority;
+                return a.CompareTo(b);
+            });
+
+            List<Rect> obstacles = new List<Rect>();
+            if (avoidRects != null)
+            {
+                for (int i = 0; i < avoidRects.Count; i++)
+                {
+                    CityMapPinRect r = avoidRects[i];
+                    if (r.Width <= 0f || r.Height <= 0f) continue;
+                    Rect obstacle = new Rect();
+                    obstacle.X = r.X;
+                    obstacle.Y = r.Y;
+                    obstacle.Width = r.Width;
+                    obstacle.Height = r.Height;
+                    obstacles.Add(obstacle);
+                }
+            }
+            List<Rect> placedPins = new List<Rect>();
+            List<Rect> placedLabels = new List<Rect>();
+
+            for (int o = 0; o < order.Count; o++)
+            {
+                int index = order[o];
+                CityMapPin pin = pins[index];
+                float nx = Math.Max(0f, Math.Min(1f, pin.NormalizedX));
+                float ny = Math.Max(0f, Math.Min(1f, pin.NormalizedY));
+                float anchorX = nx * mapWidth;
+                float anchorY = (1f - ny) * mapHeight;
+
+                // Pin ikonu: uc noktasi harita noktasinda; ayni noktaya dusen pinler kaydirilir.
+                float baseX = anchorX;
+                float baseY = anchorY - pinHeight * 0.5f;
+                float pinCenterX;
+                float pinCenterY;
+                ChoosePinCenter(baseX, baseY, pinWidth, pinHeight, mapWidth, mapHeight, placedPins, obstacles,
+                    out pinCenterX, out pinCenterY);
+                Rect pinRect = MakePinRect(pinCenterX, pinCenterY, pinWidth, pinHeight);
+
+                string labelText = CityMapPinCatalog.GetPinLabelEn(pin);
+                float labelW = EstimateLabelWidth(labelText);
+                float labelH = labelHeight;
+
+                List<Rect> candidates = BuildLabelCandidates(pinCenterX, pinCenterY, pinWidth, pinHeight,
+                    labelW, labelH, mapWidth, mapHeight);
+                Rect chosen = candidates.Count > 0 ? candidates[0] : MakeLabelRect(pinCenterX, pinCenterY, labelW, labelH, mapWidth, mapHeight);
+                float bestOverlap = float.MaxValue;
+                for (int c = 0; c < candidates.Count; c++)
+                {
+                    Rect candidate = candidates[c];
+                    float overlap = 0f;
+                    for (int l = 0; l < placedLabels.Count; l++)
+                        overlap += OverlapArea(candidate, placedLabels[l], OverlapPadding);
+                    for (int p = 0; p < placedPins.Count; p++)
+                        overlap += OverlapArea(candidate, placedPins[p], OverlapPadding * 0.5f);
+                    for (int ob = 0; ob < obstacles.Count; ob++)
+                        overlap += OverlapArea(candidate, obstacles[ob], OverlapPadding);
+                    if (overlap <= 0f)
+                    {
+                        chosen = candidate;
+                        bestOverlap = 0f;
+                        break;
+                    }
+                    if (overlap < bestOverlap)
+                    {
+                        bestOverlap = overlap;
+                        chosen = candidate;
+                    }
+                }
+
+                placedPins.Add(pinRect);
+                placedLabels.Add(chosen);
+
+                CityMapPinMarker marker = new CityMapPinMarker();
+                marker.PinCenterX = pinCenterX;
+                marker.PinCenterY = pinCenterY;
+                marker.LabelCenterX = chosen.CenterX;
+                marker.LabelCenterY = chosen.CenterY;
+                marker.LabelWidth = labelW;
+                marker.LabelHeight = labelH;
+                results[index] = marker;
+            }
+            return results;
+        }
+
+        private static void ChoosePinCenter(float baseX, float baseY, float pinW, float pinH,
+            float mapW, float mapH, List<Rect> placedPins, List<Rect> obstacles,
+            out float centerX, out float centerY)
+        {
+            float minX = EdgeMargin + pinW * 0.5f;
+            float maxX = mapW - EdgeMargin - pinW * 0.5f;
+            float minY = EdgeMargin + pinH * 0.5f;
+            float maxY = mapH - EdgeMargin - pinH * 0.5f;
+            float clampedX = Math.Max(minX, Math.Min(maxX, baseX));
+            float clampedY = Math.Max(minY, Math.Min(maxY, baseY));
+
+            float[] offsets =
+            {
+                0f, 0f,
+                0f, -(pinH * 0.72f),
+                pinW * 0.95f, 0f,
+                -(pinW * 0.95f), 0f,
+                0f, pinH * 0.72f,
+                pinW * 0.85f, -(pinH * 0.62f),
+                -(pinW * 0.85f), -(pinH * 0.62f),
+                pinW * 0.85f, pinH * 0.62f,
+                -(pinW * 0.85f), pinH * 0.62f,
+                0f, -(pinH * 1.45f),
+                pinW * 1.6f, 0f,
+                -(pinW * 1.6f), 0f,
+                0f, pinH * 1.45f
+            };
+            float bestOverlap = float.MaxValue;
+            centerX = clampedX;
+            centerY = clampedY;
+            for (int i = 0; i < offsets.Length; i += 2)
+            {
+                float cx = Math.Max(minX, Math.Min(maxX, clampedX + offsets[i]));
+                float cy = Math.Max(minY, Math.Min(maxY, clampedY + offsets[i + 1]));
+                Rect candidate = MakePinRect(cx, cy, pinW, pinH);
+                float overlap = 0f;
+                for (int p = 0; p < placedPins.Count; p++)
+                    overlap += OverlapArea(candidate, placedPins[p], 6f);
+                for (int ob = 0; ob < obstacles.Count; ob++)
+                    overlap += OverlapArea(candidate, obstacles[ob], 4f);
+                if (overlap <= 0f)
+                {
+                    centerX = cx;
+                    centerY = cy;
+                    return;
+                }
+                if (overlap < bestOverlap)
+                {
+                    bestOverlap = overlap;
+                    centerX = cx;
+                    centerY = cy;
+                }
+            }
+        }
+
+        private static List<Rect> BuildLabelCandidates(float pinX, float pinY, float pinW, float pinH,
+            float labelW, float labelH, float mapW, float mapH)
+        {
+            List<Rect> list = new List<Rect>();
+            float sideX = pinW * 0.5f + 8f + labelW * 0.5f;
+            float sideY = pinH * 0.5f + LabelGap + labelH * 0.5f;
+            float yStep = labelH + 8f;
+            float xStep = labelW + 10f;
+
+            // 1) Tercih sirasi: alt, ust, sag, sol, sonra caprazlar.
+            AddCandidate(list, pinX, pinY + sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX, pinY - sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX + sideX, pinY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX - sideX, pinY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX + pinW * 0.5f + 8f + labelW * 0.5f, pinY + sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX - pinW * 0.5f - 8f - labelW * 0.5f, pinY + sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX + pinW * 0.5f + 8f + labelW * 0.5f, pinY - sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX - pinW * 0.5f - 8f - labelW * 0.5f, pinY - sideY, labelW, labelH, mapW, mapH);
+
+            // 2) Genisleyen halkalar: dikey/yatay kaydirma + spiral tarama.
+            for (int ring = 1; ring <= 4; ring++)
+            {
+                AddCandidate(list, pinX, pinY + sideY + ring * yStep, labelW, labelH, mapW, mapH);
+                AddCandidate(list, pinX, pinY - sideY - ring * yStep, labelW, labelH, mapW, mapH);
+                AddCandidate(list, pinX + sideX + ring * xStep * 0.55f, pinY, labelW, labelH, mapW, mapH);
+                AddCandidate(list, pinX - sideX - ring * xStep * 0.55f, pinY, labelW, labelH, mapW, mapH);
+            }
+            for (int ring = 1; ring <= 3; ring++)
+            {
+                float radius = 64f + ring * 56f;
+                for (int step = 0; step < 12; step++)
+                {
+                    double angle = step * Math.PI / 6.0 + ring * 0.26;
+                    float cx = pinX + (float)Math.Cos(angle) * (radius + labelW * 0.25f);
+                    float cy = pinY + (float)Math.Sin(angle) * radius;
+                    AddCandidate(list, cx, cy, labelW, labelH, mapW, mapH);
+                }
+            }
+            return list;
+        }
+
+        private static void AddCandidate(List<Rect> list, float cx, float cy, float labelW, float labelH,
+            float mapW, float mapH)
+        {
+            Rect rect = MakeLabelRect(cx, cy, labelW, labelH, mapW, mapH);
+            // Ayni dikdortgeni tekrar ekleme (kenara kenetlenen adaylar).
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (Math.Abs(list[i].X - rect.X) < 0.5f && Math.Abs(list[i].Y - rect.Y) < 0.5f) return;
+            }
+            list.Add(rect);
         }
     }
 }

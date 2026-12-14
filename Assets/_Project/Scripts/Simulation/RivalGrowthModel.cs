@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
 
@@ -95,6 +96,100 @@ namespace HouseEdge.Simulation
             rival.CustomersLastNight = 0;
             rival.Rank = 0;
             return rival;
+        }
+    }
+
+    /// <summary>Şehir haritası CITY LEADERBOARD satırı (salt okunur görünüm).</summary>
+    public class RivalLeaderboardRow
+    {
+        public int Rank = 0;
+        public string Name = "";
+        public bool IsPlayer = false;
+        public int VenueValue = 0;
+        public int WeeklyValue = 0;
+        public float Reputation = 0f;
+        public float RatingOutOfFive = 0f;
+        public int PreviousRank = 0;
+    }
+
+    /// <summary>
+    /// CityMap liderlik tablosu için saf, salt okunur görünüm. Resmi haftalık
+    /// snapshot varsa onu (D-14); yoksa canlı mekân değeri sıralamasını okur.
+    /// State üzerinde yazma yapmaz, yeni rakip üretmez.
+    /// </summary>
+    public static class RivalLeaderboard
+    {
+        public const int DefaultMaxRows = 5;
+
+        public static List<RivalLeaderboardRow> Build(GameState state, IContentCatalog catalog, int maxRows = DefaultMaxRows)
+        {
+            List<RivalLeaderboardRow> rows = new List<RivalLeaderboardRow>();
+            if (state == null || maxRows <= 0) return rows;
+
+            WeeklyRankSnapshotState snapshot = state.LatestRankSnapshot;
+            if (snapshot != null && snapshot.Entries != null && snapshot.Entries.Count > 0)
+            {
+                for (int i = 0; i < snapshot.Entries.Count; i++)
+                {
+                    RankEntryState entry = snapshot.Entries[i];
+                    if (entry == null) continue;
+                    rows.Add(MakeRow(entry.Rank, entry.Name, entry.IsPlayer, entry.Value,
+                        entry.WeeklyIncome, entry.Reputation, entry.PreviousRank));
+                }
+                rows.Sort(delegate (RivalLeaderboardRow a, RivalLeaderboardRow b)
+                {
+                    int byRank = a.Rank.CompareTo(b.Rank);
+                    if (byRank != 0) return byRank;
+                    int byName = string.CompareOrdinal(a.Name ?? "", b.Name ?? "");
+                    if (byName != 0) return byName;
+                    return b.IsPlayer.CompareTo(a.IsPlayer);
+                });
+                if (rows.Count > maxRows) rows.RemoveRange(maxRows, rows.Count - maxRows);
+                return rows;
+            }
+
+            int playerValue = DebtCalculator.CalculateTotalVenueValue(state, catalog);
+            float playerReputation = state.Resources != null ? state.Resources.Reputation : 0f;
+            rows.Add(MakeRow(0, RivalSimulator.GetPlayerDisplayName(state), true, playerValue,
+                state.WeeklyPlayerIncome, playerReputation, 0));
+            if (state.Rivals != null)
+            {
+                for (int i = 0; i < state.Rivals.Count; i++)
+                {
+                    RivalState rival = state.Rivals[i];
+                    if (rival == null) continue;
+                    string name = !string.IsNullOrEmpty(rival.DisplayName)
+                        ? rival.DisplayName : MilestoneDefinitions.HumanizeId(rival.RivalId);
+                    rows.Add(MakeRow(0, name, false, rival.VenueValue,
+                        rival.WeeklyRevenue, rival.Reputation, 0));
+                }
+            }
+            rows.Sort(delegate (RivalLeaderboardRow a, RivalLeaderboardRow b)
+            {
+                int byValue = b.VenueValue.CompareTo(a.VenueValue);
+                if (byValue != 0) return byValue;
+                int byName = string.CompareOrdinal(a.Name ?? "", b.Name ?? "");
+                if (byName != 0) return byName;
+                return b.IsPlayer.CompareTo(a.IsPlayer);
+            });
+            for (int i = 0; i < rows.Count; i++) rows[i].Rank = i + 1;
+            if (rows.Count > maxRows) rows.RemoveRange(maxRows, rows.Count - maxRows);
+            return rows;
+        }
+
+        private static RivalLeaderboardRow MakeRow(int rank, string name, bool isPlayer, int venueValue,
+            int weeklyValue, float reputation, int previousRank)
+        {
+            RivalLeaderboardRow row = new RivalLeaderboardRow();
+            row.Rank = rank;
+            row.Name = string.IsNullOrEmpty(name) ? "?" : name;
+            row.IsPlayer = isPlayer;
+            row.VenueValue = venueValue;
+            row.WeeklyValue = weeklyValue;
+            row.Reputation = reputation;
+            row.RatingOutOfFive = Math.Max(0f, Math.Min(5f, reputation / 20f));
+            row.PreviousRank = previousRank;
+            return row;
         }
     }
 }
