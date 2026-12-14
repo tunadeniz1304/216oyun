@@ -33,6 +33,18 @@ namespace HouseEdge.UI
             _session = session;
             _creationPanel = creationPanel;
             _settingsPanel = settingsPanel;
+            if (_creationPanel != null)
+            {
+                _creationPanel.Hidden -= OnCreationHidden;
+                _creationPanel.Hidden += OnCreationHidden;
+            }
+            RefreshContinue();
+        }
+
+        private void OnCreationHidden()
+        {
+            // BUG-09: yaratma paneli kapaninca ana menu geri doner.
+            gameObject.SetActive(true);
             RefreshContinue();
         }
 
@@ -77,6 +89,9 @@ namespace HouseEdge.UI
                 {
                     RouteAfterNewGame(state);
                 });
+                // BUG-09: yaratma acilinca ana menu gizlenir (panel arkasinda
+                // hayalet gorunmez); Hide durumunda OnCreationHidden geri acar.
+                gameObject.SetActive(false);
             }
             else
             {

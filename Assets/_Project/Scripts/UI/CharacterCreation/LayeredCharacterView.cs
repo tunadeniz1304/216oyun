@@ -3,6 +3,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Simulation;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
@@ -45,6 +46,20 @@ namespace HouseEdge.UI
         [SerializeField] private SpriteRenderer hatRenderer;
         [SerializeField] private SpriteRenderer eyewearRenderer;
         [SerializeField] private SpriteRenderer accessoryRenderer;
+
+        // Arayuz (uGUI) onizlemesi: Canvas altindaki katman Image'lari.
+        // Atanirsa ayni sprite secimi Image'lara da yazilir; atanmazsa
+        // yalnizca SpriteRenderer katmanlari kullanilir (dunya gorunumu).
+        [SerializeField] private Image baseImage;
+        [SerializeField] private Image faceImage;
+        [SerializeField] private Image hairImage;
+        [SerializeField] private Image bottomImage;
+        [SerializeField] private Image outfitImage;
+        [SerializeField] private Image topImage;
+        [SerializeField] private Image shoesImage;
+        [SerializeField] private Image hatImage;
+        [SerializeField] private Image eyewearImage;
+        [SerializeField] private Image accessoryImage;
 
         public CharacterAppearanceSet AppearanceSet
         {
@@ -130,6 +145,7 @@ namespace HouseEdge.UI
             SetSprite(hatRenderer, null);
             SetSprite(eyewearRenderer, null);
             SetSprite(accessoryRenderer, null);
+            SyncImages();
         }
 
         public static Color ComputeSkinTintColor(string skinToneId)
@@ -181,6 +197,7 @@ namespace HouseEdge.UI
             SetSprite(eyewearRenderer, null);
             SetSprite(accessoryRenderer, null);
 
+            SyncImages();
             if (equippedOutfitIds == null) return;
             foreach (string outfitId in equippedOutfitIds)
             {
@@ -214,6 +231,35 @@ namespace HouseEdge.UI
                         break;
                 }
             }
+            SyncImages();
+        }
+
+        // SpriteRenderer katmanlarindaki secimi atanmis UI Image'larina yazar.
+        private void SyncImages()
+        {
+            SetImage(baseImage, baseRenderer);
+            SetImage(faceImage, faceRenderer);
+            SetImage(hairImage, hairRenderer);
+            SetImage(bottomImage, bottomRenderer);
+            SetImage(outfitImage, outfitRenderer);
+            SetImage(topImage, topRenderer);
+            SetImage(shoesImage, shoesRenderer);
+            SetImage(hatImage, hatRenderer);
+            SetImage(eyewearImage, eyewearRenderer);
+            SetImage(accessoryImage, accessoryRenderer);
+        }
+
+        private static void SetImage(Image image, SpriteRenderer renderer)
+        {
+            if (image == null) return;
+            image.sprite = renderer != null ? renderer.sprite : null;
+            image.color = renderer != null ? renderer.color : Color.white;
+            image.enabled = image.sprite != null;
+            // UI onizlemesinde SpriteRenderer dunya katmani olarak cizilmesin;
+            // sprite/color yalnizca yukarida Image'a tasinir. Gorunumu yalnizca
+            // Image atanmis ornekte (onizleme) kapatilir; dunya avatarinda
+            // Image'lar bos oldugundan renderer davranisi degismez.
+            if (renderer != null) renderer.enabled = false;
         }
 
         private SpriteRenderer EnsureChild(string layerName, int sortingOrder, SpriteRenderer existing)
