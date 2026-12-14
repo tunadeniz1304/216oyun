@@ -208,26 +208,26 @@ namespace HouseEdge.Simulation
         private static ThemeKind GetPlacementTheme(ItemPlacementState placement, IContentCatalog catalog)
         {
             ItemDefinitionData definition;
-            if (catalog.TryGetItem(placement.ItemDefinitionId, out definition) && definition != null)
+            bool hasDefinition = catalog.TryGetItem(placement.ItemDefinitionId, out definition)
+                && definition != null;
+            if (hasDefinition && definition.Category != ItemCategory.Decor)
             {
-                if (definition.Category != ItemCategory.Decor)
-                {
-                    return ThemeKind.None;
-                }
-
-                if (definition.Theme != ThemeKind.None)
-                {
-                    return definition.Theme;
-                }
+                return ThemeKind.None;
             }
 
+            // Yerleşimin açık teması (Plan panelinde seçilen) tanımın
+            // varsayılan temasının önüne geçer; VenueSnapshotCalculator
+            // ile aynı öncelik. Aksi hâlde tema değiştirerek yerleştirilen
+            // dekor set bonusuna sayılmazdı.
             ThemeKind parsed;
-            if (Enum.TryParse(placement.ThemeKindId, out parsed))
+            if (!string.IsNullOrEmpty(placement.ThemeKindId)
+                && Enum.TryParse(placement.ThemeKindId, out parsed)
+                && parsed != ThemeKind.None)
             {
                 return parsed;
             }
 
-            return ThemeKind.None;
+            return hasDefinition ? definition.Theme : ThemeKind.None;
         }
     }
 }

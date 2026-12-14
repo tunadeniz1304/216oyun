@@ -249,11 +249,63 @@ dayanıklılık kaybı 8 puan/gece; standart ×1,0 / ×1,0 / 4 puan; lüks ×2,0
 | `steelSafe` | Çelik kasa | 1.500 | 0 | 0 | 0 | 0 | +3 | 0 | – | – | Hayır | Hayır | 1x1 | 1 |
 | `generator` | Jeneratör | 1.200 | 15 | 0 | 0 | 0 | 0 | 0 | – | – | Hayır | Evet | 1x1 | 1 |
 | `jukebox` | Müzik kutusu | 800 | 10 | 0 | +3 | +2 | 0 | 0 | – | – | Hayır | Evet | 1x1 | 1 |
+| `barStool` | Bar taburesi | 150 | 0 | 0 | 0 | +1 | 0 | 0 | – | – | Hayır | Hayır | 1x1 | 1 |
+| `chair` | Sandalye | 100 | 0 | 0 | 0 | +1 | 0 | 0 | – | – | Hayır | Hayır | 1x1 | 1 |
+| `stagePlatform` | Sahne platformu | 2.500 | 20 | 0 | +8 | 0 | 0 | 0 | – | – | Hayır | Hayır | 2x2 | 3 |
+| `vipLoungeTable` | VIP masa | 900 | 0 | 0 | +3 | +2 | 0 | 0 | – | – | Hayır | Hayır | 1x1 | 2 |
+| `coatRack` | Vestiyer (paltoluk) | 200 | 0 | 0 | +1 | +1 | 0 | 0 | – | – | Hayır | Hayır | 1x1 | 1 |
+| `toiletSink` | Lavabo / WC | 350 | 5 | 0 | 0 | +2 | 0 | 0 | – | – | Hayır | Evet | 1x1 | 1 |
+| `cashRegister` | Yazar kasa | 450 | 0 | 0 | 0 | 0 | +2 | 0 | – | – | Hayır | Hayır | 1x1 | 1 |
+| `payphone` | Jetonlu telefon | 250 | 5 | 0 | +1 | 0 | 0 | +1 | – | – | Hayır | Evet | 1x1 | 1 |
+| `crtTv` | Tüplü TV | 400 | 10 | 0 | +2 | +1 | 0 | 0 | – | – | Hayır | Evet | 1x1 | 1 |
+| `cassetteRadio` | Kasetli radyo | 200 | 5 | 0 | +1 | +1 | 0 | 0 | – | – | Hayır | Evet | 1x1 | 1 |
 
 Eşyaların varsayılan kural/ev avantajları Bölüm 10'da oyun oyun tanımlıdır
 (örn. slot varsayılanı RTP %90, blackjack varsayılanı 6:5, video poker
 varsayılanı 6/5 tablosu). Cazibe–gizlilik takası: neon tabela cazibeyi
 artırırken gizliliği düşürür.
+
+### 4.1 Katalog genişlemesi — sprite aileleri (2026-12-14)
+
+`Art/Generated/Items/` altındaki her `itm_*` dosya ailesi artık katalogda
+bir eşya girdisine bağlıdır (toplam 31 satış eşyası + 5 prop girdisi).
+İlk 21 satırın değerleri MASTER/BALANCE'ın mevcut değerleridir; yeni 10
+satır (`barStool` … `cassetteRadio`) bu bölümde tanımlanan **yeni
+önerilerdir** ve playtest'te kalibre edilir. Gerekçe ölçekleri: dönem
+detayları (payphone, crtTv, cassetteRadio, cashRegister) bitki (150$) /
+tablo (300$) zümresinde düşük cazibeli dekor-hizmet eşyasıdır;
+`vipLoungeTable` VIP oda (6.000$) ve saray teması ölçeğinde 900$,
+cazibe +3 / konfor +2'dir; `stagePlatform` sahne odasının (4.000$,
+cazibe +10) eşya karşılığı olarak 2.500$, cazibe +8, en erken 3.
+basamaktır; `barStool`/`chair`/`coatRack`/`toiletSink` koltuk takımı
+(400$, konfor +3, 2x1) ölçeğinin altında tekil konfor eşyalarıdır.
+Yeni eşyaların ayak izleri `docs/ART_REQUESTS.md` Batch 1E/2E
+tablolarındandır (1x1; stagePlatform 2x2).
+
+Prop girdileri (satış listesinde yok, Category=None katalog kaydı):
+`brokenFurniture` (kırık mobilya, -1/-1), `cardboardBoxes` (karton
+kutular, konfor -1), `toolbox` (alet çantası, etkisiz), `trashPile`
+(çöp yığını v1/v2, 2x2, -2/-2; asıl çöp hâli BlockedCells üzerinden
+`trashCleanup` tadilatıdır, bu girdi sprite ailesinin kaydıdır) ve
+`tablePropsSheet` (kırpılacak masa üstü prop sayfası; yerleştirilebilir
+eşya değildir). Ucuz spritelı dönem detayları kalite zinciriyle
+standart'a düşer; prop ailelerinde tekil dosya standart yerine geçer.
+
+Tema sprite'ları: tema setindeki altı eşya (`seatSet` = sofa_set,
+chandelier, painting = wall_painting, rug, plant, barCounter) her biri
+dört tema dosyasına (`itm_<stem>_<coffeehouse|neonclub|vegas|palace>_a`)
+sahiptir. Eşya bir temayla yerleştirildiğinde (Plan panelinde seçilen
+tema, yoksa odanın aktif teması, yoksa tanım teması) o temanın sprite'ı
+kullanılır; set bonusu kuralı değişmez (aynı temadan ≥5 dekor + boya ve
+tabela şartı). `seatSet`'in sprite stem'i bu genişlemeyle eski `chair`
+dosyasından `sofa_set` ailesine alındı (BALANCE 2x1 ayak iziyle
+uyumlu); `chair` ayrı tekil eşya olarak eklendi.
+
+Ayak izi notu (önceden var olan fark): mevcut 21 eşyada bu tablodaki
+BALANCE ayak izleri geçerlidir ve değiştirilmedi. `ART_REQUESTS.md`
+açı şablonlarının tile boyutları üretim kılavuzudur; bazı eşyalarda
+denge tablosundan farklıdır (örn. hilo_table şablonu 2x1, denge 2x2;
+rug şablonu 2x2, denge 1x1). Farkın giderilmesi ayrı denge kararıdır.
 
 ---
 

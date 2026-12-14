@@ -37,6 +37,10 @@ namespace HouseEdge.UI
         private Transform _candidateButtonsRoot;
         private Button _openNightButton;
         private ScrollRect _scrollRect;
+        // Plan'da secilen dekor temasi: None = otomatik (odanin aktif temasi,
+        // yoksa esya taniminin temasi). Furniture listesinin ustundeki dugme
+        // donguler; yerlestirme bu temayla yapilir (tema sprite'i + set bonusu).
+        private ThemeKind _selectedDecorTheme = ThemeKind.None;
         private bool _scrollResetDone;
         // Staff bandi tasmasinda kaydirilacak ogelerin SceneBuilder taban
         // konumlari (ilk Refresh'te yakalanir; her Refresh tabandan hesaplar).
@@ -246,6 +250,19 @@ namespace HouseEdge.UI
             // BUG-R2-03: yonetici henuz cozulebilmis olmasa bile katalog
             // butonlari listelenir; tiklama aninda tembel cozulur/toast'lanir.
             if (root == null || catalog == null || catalog.Items == null) return;
+            if (!gameItems)
+            {
+                // Minimal tema secimi: furniture listesinin ustunde tek dugme;
+                // tiklayinca tema dongusu ilerler (None = otomatik).
+                string themeLabel = "Decor theme: " + DecorThemeDisplayName(_selectedDecorTheme)
+                    + " — tap to change";
+                UiLookup.CreateListButton(root, themeLabel, delegate
+                {
+                    AudioManager.Click();
+                    _selectedDecorTheme = NextDecorTheme(_selectedDecorTheme);
+                    if (_session != null) _session.RaiseStateChanged();
+                }, null);
+            }
             var items = catalog.Items;
             for (int i = 0; i < items.Count; i++)
             {
@@ -295,8 +312,22 @@ namespace HouseEdge.UI
                     PlacementValidationResult check = _buildManager.ValidatePlacement(room, probe);
                     if (check != null && check.IsValid)
                     {
-                        BuildOperationResult result = _buildManager.TryBuyAndPlace(
-                            room, item.Id, ItemQuality.Standard, x, y, 0);
+                        BuildOperationResult result;
+                        if (item.Category == ItemCategory.Game)
+                        {
+                            result = _buildManager.TryBuyAndPlace(
+                                room, item.Id, ItemQuality.Standard, x, y, 0);
+                        }
+                        else
+                        {
+                            // Tema onceligi: panelde secilen tema > odanin
+                            // aktif temasi > esya taniminin temasi.
+                            ThemeKind effectiveTheme = _selectedDecorTheme != ThemeKind.None
+                                ? _selectedDecorTheme
+                                : (room.ActiveTheme != ThemeKind.None ? room.ActiveTheme : item.Theme);
+                            result = _buildManager.TryBuyAndPlace(
+                                room, item.Id, ItemQuality.Standard, x, y, 0, effectiveTheme);
+                        }
                         if (result != null && result.Success)
                         {
                             Toast("Placed " + item.DisplayNameEn + ".");
@@ -602,6 +633,32 @@ namespace HouseEdge.UI
             if (renovation == null) return "";
             if (!string.IsNullOrEmpty(renovation.DisplayNameEn)) return renovation.DisplayNameEn;
             return HumanizeEnumName(renovation.Kind.ToString());
+        }
+
+        // Tema dugmesi dongusu: otomatik -> kahvehane -> neon kulup ->
+        // retro Las Vegas -> saray lüksü -> otomatik.
+        private static ThemeKind NextDecorTheme(ThemeKind theme)
+        {
+            switch (theme)
+            {
+                case ThemeKind.None: return ThemeKind.Coffeehouse;
+                case ThemeKind.Coffeehouse: return ThemeKind.NeonClub;
+                case ThemeKind.NeonClub: return ThemeKind.RetroLasVegas;
+                case ThemeKind.RetroLasVegas: return ThemeKind.PalaceLuxury;
+                default: return ThemeKind.None;
+            }
+        }
+
+        private static string DecorThemeDisplayName(ThemeKind theme)
+        {
+            switch (theme)
+            {
+                case ThemeKind.Coffeehouse: return "Coffeehouse";
+                case ThemeKind.NeonClub: return "Neon Club";
+                case ThemeKind.RetroLasVegas: return "Retro Las Vegas";
+                case ThemeKind.PalaceLuxury: return "Palace Luxury";
+                default: return "Automatic";
+            }
         }
 
         // "TrashCleanup" -> "Trash Cleanup", "VIPRoom" -> "VIP Room".

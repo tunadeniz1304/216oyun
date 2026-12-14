@@ -29,6 +29,21 @@ namespace HouseEdge.Simulation
             RoomInstanceState room, string itemDefinitionId, ItemQuality quality, int gridX, int gridY,
             int rotationQuarterTurns, IContentCatalog catalog)
         {
+            return TryBuyAndPlace(state, venue, room, itemDefinitionId, quality, gridX, gridY,
+                rotationQuarterTurns, ThemeKind.None, catalog);
+        }
+
+        /// <summary>
+        /// Tema parametreli satın alma/yerleştirme: placementTheme,
+        /// ThemeKind.None dışında verilirse yerleşimin teması olarak yazılır
+        /// (Plan panelinde seçilen tema / odanın aktif teması). None verilirse
+        /// tanımın varsayılan teması (ItemDefinitionData.Theme) kullanılır.
+        /// Tema sprite seçimi ve set bonusu sayımı bu değeri okur.
+        /// </summary>
+        public static BuildOperationResult TryBuyAndPlace(GameState state, VenueInstanceState venue,
+            RoomInstanceState room, string itemDefinitionId, ItemQuality quality, int gridX, int gridY,
+            int rotationQuarterTurns, ThemeKind placementTheme, IContentCatalog catalog)
+        {
             var result = new BuildOperationResult();
             if (state == null || venue == null || room == null || catalog == null)
             {
@@ -61,7 +76,9 @@ namespace HouseEdge.Simulation
                 Durability = 100,
                 IsBroken = false,
                 IsRigged = false,
-                ThemeKindId = definition.Theme == ThemeKind.None ? "" : definition.Theme.ToString()
+                ThemeKindId = placementTheme != ThemeKind.None
+                    ? placementTheme.ToString()
+                    : (definition.Theme == ThemeKind.None ? "" : definition.Theme.ToString())
             };
 
             PlacementValidationResult validation = Validator.Validate(state, venue, room, proposed, catalog);
