@@ -21,14 +21,19 @@ namespace HouseEdge.Tests.WP4
         [Test]
         public void CanRelocate_WithoutVenueRequiresCityMapUnlock()
         {
-            GameState locked = Wp4TestData.MakeStreetState(1000, false);
+            // Acilis: bayrak VEYA $500 nakit esigi (D-07, IsUnlocked ile ayni).
+            GameState locked = Wp4TestData.MakeStreetState(499, false);
             string reason;
             Assert.IsFalse(_calculator.CanRelocate(locked,
                 Wp4TestData.GetVenueDef(_catalog, "venue_tier1_harbor"), out reason));
             Assert.AreEqual("city_map_locked", reason);
 
-            GameState unlocked = Wp4TestData.MakeStreetState(0, true);
-            Assert.IsTrue(_calculator.CanRelocate(unlocked,
+            GameState cashUnlocked = Wp4TestData.MakeStreetState(500, false);
+            Assert.IsTrue(_calculator.CanRelocate(cashUnlocked,
+                Wp4TestData.GetVenueDef(_catalog, "venue_tier1_harbor"), out reason));
+
+            GameState flagUnlocked = Wp4TestData.MakeStreetState(0, true);
+            Assert.IsTrue(_calculator.CanRelocate(flagUnlocked,
                 Wp4TestData.GetVenueDef(_catalog, "venue_tier1_harbor"), out reason));
         }
 
@@ -125,7 +130,7 @@ namespace HouseEdge.Tests.WP4
         [Test]
         public void Execute_FirstPurchaseLockedFailsWithoutMutation()
         {
-            GameState state = Wp4TestData.MakeStreetState(2000, false);
+            GameState state = Wp4TestData.MakeStreetState(499, false);
             RelocationExecutionResult result;
             bool ok = _calculator.ExecuteRelocation(state,
                 Wp4TestData.GetVenueDef(_catalog, "venue_tier1_harbor"),
@@ -134,7 +139,55 @@ namespace HouseEdge.Tests.WP4
             Assert.IsFalse(ok);
             Assert.AreEqual("city_map_locked", result.ReasonCode);
             Assert.AreEqual(0, state.Venues.Count);
-            Assert.AreEqual(2000, state.Resources.Cash);
+            Assert.AreEqual(499, state.Resources.Cash);
+        }
+
+        [Test]
+        public void Execute_FirstPurchaseByCashThresholdWithoutFlagSucceeds()
+        {
+            // Duman testi senaryosu (BUG-03): nakit $3,200, bayrak henuz yok
+            // (sokak gecesi kestirmeyle gecildi) ama harita esigi asildi.
+            GameState state = Wp4TestData.MakeStreetState(3200, false);
+            RelocationExecutionResult result;
+            bool ok = _calculator.ExecuteRelocation(state,
+                Wp4TestData.GetVenueDef(_catalog, "venue_tier1_harbor"),
+                RelocationItemHandling.TransportItems, _catalog, out result);
+
+            Assert.IsTrue(ok, result.ReasonCode);
+            Assert.AreEqual(1700, state.Resources.Cash);
+            Assert.AreEqual(1, state.Venues.Count);
+            Assert.AreEqual(VenueStatus.Active, state.Venues[0].Status);
+            Assert.AreEqual(state.Venues[0].InstanceId, state.ActiveVenueInstanceId);
+        }
+
+        [Test]
+        public void Execute_FirstPurchaseThenPlaceItem_ChargesCashAndRejectsOverlap()
+        {
+            // BUG-03 -> BUG-04 zinciri: alim sonrasi ilk odaya esya yerlesir,
+            // nakit duser; ayni hucreye ikinci deneme ucretsiz reddedilir.
+            GameState state = Wp4TestData.MakeStreetState(3200, false);
+            RelocationExecutionResult buy;
+            Assert.IsTrue(_calculator.ExecuteRelocation(state,
+                Wp4TestData.GetVenueDef(_catalog, "venue_tier1_harbor"),
+                RelocationItemHandling.TransportItems, _catalog, out buy), buy.ReasonCode);
+
+            VenueInstanceState venue = RelocationCalculator.FindActiveVenue(state);
+            RoomInstanceState room = venue.Rooms[0];
+            // Ilk iki hucre cop: Hi-Lo (2x1) (2,0)'dan yerlesir, $400 duser.
+            BuildOperationResult placed = BuildVenueService.TryBuyAndPlace(state, venue, room,
+                "hilo_table", ItemQuality.Standard, 2, 0, 0, _catalog);
+            Assert.IsTrue(placed.Success, placed.ReasonCode);
+            Assert.AreEqual(400, placed.CashCharged);
+            Assert.AreEqual(1300, state.Resources.Cash);
+            Assert.AreEqual(1, room.Placements.Count);
+            Assert.AreEqual(4, venue.Metrics.Capacity);
+
+            BuildOperationResult overlap = BuildVenueService.TryBuyAndPlace(state, venue, room,
+                "hilo_table", ItemQuality.Standard, 2, 0, 0, _catalog);
+            Assert.IsFalse(overlap.Success);
+            Assert.AreEqual("overlap", overlap.ReasonCode);
+            Assert.AreEqual(1300, state.Resources.Cash);
+            Assert.AreEqual(1, room.Placements.Count);
         }
 
         [Test]

@@ -36,6 +36,13 @@ namespace HouseEdge.Simulation
             }
 
             VenueInstanceState activeVenue = RelocationCalculator.FindActiveVenue(state);
+            // Harita kilitliyken (D-07 esigi asilmadi, bayrak yok) ilk-alim
+            // listesi bos; aktif mekan varken tasinma listesi kilitten bagimsiz.
+            if (activeVenue == null && !IsUnlocked(state, catalog.Balance))
+            {
+                return result;
+            }
+
             int desiredTier = activeVenue != null ? (int)activeVenue.Tier + 1 : (int)VenueTier.Tier1;
 
             var byNeighborhood = new Dictionary<Neighborhood, VenueDefinitionData>();

@@ -25,6 +25,29 @@ namespace HouseEdge.Tests.WP4
         }
 
         [Test]
+        public void GetAvailableVenues_LockedByCashShowsNone()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(499, false);
+
+            IReadOnlyList<VenueDefinitionData> available = BuildCityMapService.GetAvailableVenues(state, catalog);
+
+            Assert.AreEqual(0, available.Count);
+        }
+
+        [Test]
+        public void GetAvailableVenues_CashThresholdShowsTier1WithoutFlag()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(500, false);
+
+            IReadOnlyList<VenueDefinitionData> available = BuildCityMapService.GetAvailableVenues(state, catalog);
+
+            Assert.AreEqual(1, available.Count);
+            Assert.AreEqual("venue_tier1_harbor", available[0].Id);
+        }
+
+        [Test]
         public void GetAvailableVenues_NoVenueShowsOnlyTier1()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();

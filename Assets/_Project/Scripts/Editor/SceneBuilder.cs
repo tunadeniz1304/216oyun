@@ -359,10 +359,24 @@ namespace HouseEdge.Editor
             }
             var obj = Child(holder, leafName, typeof(RectTransform));
             var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            if (slash >= 0)
+            {
+                // Geometri ara dugume verildi; yaprak onu doldurur.
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                // Yapragin kendisi konumlanir. Onceden parametreler yok
+                // sayilip tam panel yayiliyordu; ilk satirlar baslik ve
+                // ozet metinlerinin ustune biniyordu (BUG-11).
+                rect.anchorMin = anchorMin;
+                rect.anchorMax = anchorMax;
+                rect.offsetMin = offsetMin;
+                rect.offsetMax = offsetMax;
+            }
             rect.gameObject.AddComponent<VerticalLayoutGroup>();
             var layout = rect.gameObject.GetComponent<VerticalLayoutGroup>();
             layout.spacing = 6f;

@@ -44,8 +44,19 @@ namespace HouseEdge.UI
             _buildManager = buildManager;
             _staffManager = staffManager;
             _debtManager = debtManager;
+            EnsureBuildManager();
             Subscribe();
             Refresh();
+        }
+
+        private BuildManager EnsureBuildManager()
+        {
+            if (_buildManager == null)
+            {
+                _buildManager = FindAnyObjectByType<BuildManager>(FindObjectsInactive.Include);
+                if (_buildManager != null) Subscribe();
+            }
+            return _buildManager;
         }
 
         private void Awake()
@@ -66,12 +77,17 @@ namespace HouseEdge.UI
             _openNightButton = UiLookup.FindComponent<Button>(transform, "OpenNightButton");
             if (_session == null) _session = GameSession.Instance;
             Subscribe();
+            // Bootstrap Bind'i Awake'ten once cagirmis olabilir: o ilk
+            // Refresh'te liste kokleri henuz cozulmemisti. Resolve sonrasi
+            // tekrar tazele ki katalog butonlari ilk acilista dolsun.
+            Refresh();
         }
 
         private void OnEnable()
         {
             if (_session == null) _session = GameSession.Instance;
             Subscribe();
+            Refresh();
         }
 
         private void OnDisable()
@@ -107,6 +123,7 @@ namespace HouseEdge.UI
 
         public void Refresh()
         {
+            EnsureBuildManager();
             GameState state = _session != null ? _session.State : null;
             if (state == null) return;
             IContentCatalog catalog = _session.Catalog;
@@ -142,28 +159,40 @@ namespace HouseEdge.UI
         private void RebuildItemButtons(GameState state, IContentCatalog catalog)
         {
             UiLookup.ClearChildren(_itemButtonsRoot);
-            if (catalog == null || _buildManager == null) return;
-            RoomInstanceState room = FirstRoom(state);
+            if (catalog == null || _buildManager == null || catalog.Items == null) return;
             var items = catalog.Items;
             for (int i = 0; i < items.Count; i++)
             {
                 ItemDefinitionData item = items[i];
                 if (item == null || item.Category != ItemCategory.Game) continue;
-                string itemId = item.Id;
+                ItemDefinitionData capturedItem = item;
                 string label = item.DisplayNameEn + " — " + HudTextFormatter.FormatCash(item.PriceStandard)
                     + " (" + item.WidthCells + "x" + item.HeightCells + ")";
                 UiLookup.CreateListButton(_itemButtonsRoot, label, delegate
                 {
                     AudioManager.Click();
-                    BuyAndPlace(room, item);
+                    BuyAndPlace(capturedItem);
                 }, null);
             }
         }
 
-        private void BuyAndPlace(RoomInstanceState room, ItemDefinitionData item)
+        private void BuyAndPlace(ItemDefinitionData item)
         {
-            if (room == null || _buildManager == null || item == null) return;
-            GameState state = _session.State;
+            if (item == null) return;
+            if (EnsureBuildManager() == null)
+            {
+                Toast("Build manager is unavailable.");
+                return;
+            }
+            // Oda liste uretilirken degil tiklama aninda cozunur (bayat
+            // referans / henuz mekân yokken sessiz donme yerine toast).
+            GameState state = _session != null ? _session.State : null;
+            RoomInstanceState room = state != null ? FirstRoom(state) : null;
+            if (room == null)
+            {
+                Toast("No venue room yet — buy a venue on the city map first.");
+                return;
+            }
             for (int y = 0; y < room.GridHeight; y++)
             {
                 for (int x = 0; x < room.GridWidth; x++)
@@ -186,7 +215,8 @@ namespace HouseEdge.UI
                         }
                         else
                         {
-                            Toast("Could not place " + item.DisplayNameEn + ".");
+                            Toast("Could not place " + item.DisplayNameEn + " ("
+                                + (result != null ? result.ReasonCode : "unknown") + ").");
                         }
                         if (_session != null) _session.RaiseStateChanged();
                         return;

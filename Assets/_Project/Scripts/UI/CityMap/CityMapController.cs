@@ -18,6 +18,17 @@ namespace HouseEdge.UI
     {
         [SerializeField] private RelocationManager relocationManager;
 
+        /// <summary>Bootstrap atamasi (reflection yerine acik setter); liste tazelenir.</summary>
+        public RelocationManager RelocationManager
+        {
+            get { return relocationManager; }
+            set
+            {
+                relocationManager = value;
+                Refresh();
+            }
+        }
+
         public IReadOnlyList<VenueDefinitionData> AvailableVenues { get; private set; }
         public string SummaryText { get; private set; }
         public string LastFailureReason { get; private set; }
@@ -42,6 +53,10 @@ namespace HouseEdge.UI
         {
             AvailableVenues = new List<VenueDefinitionData>();
             SummaryText = "";
+            // Ayni Systems objesindeki yonetici hicbir zaman baglanamadiysa
+            // (sahne kurulumu) buradan yakala; durum/katalog henuz yoksa
+            // asagidaki koruma yine bos liste birakir.
+            if (relocationManager == null) relocationManager = GetComponent<RelocationManager>();
             if (relocationManager == null || relocationManager.State == null || relocationManager.Catalog == null)
             {
                 return;
@@ -64,6 +79,7 @@ namespace HouseEdge.UI
 
         public bool SelectVenue(string venueDefinitionId, RelocationItemHandling handling)
         {
+            if (relocationManager == null) relocationManager = GetComponent<RelocationManager>();
             if (relocationManager == null || relocationManager.Catalog == null)
             {
                 LastFailureReason = "missing_manager";

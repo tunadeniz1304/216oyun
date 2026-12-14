@@ -1,4 +1,3 @@
-using System.Reflection;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
@@ -108,7 +107,7 @@ namespace HouseEdge.UI
             var cityMapController = FindInScene<CityMapController>();
             if (cityMapController != null && relocationManager != null)
             {
-                SetPrivateField(cityMapController, "relocationManager", relocationManager);
+                cityMapController.RelocationManager = relocationManager;
             }
 
             var rivalManager = FindInScene<RivalManager>();
@@ -127,7 +126,7 @@ namespace HouseEdge.UI
             var buildPanel = FindInScene<BuildPanelController>();
             if (buildPanel != null && buildManager != null)
             {
-                SetPrivateField(buildPanel, "buildManager", buildManager);
+                buildPanel.BuildManager = buildManager;
             }
         }
 
@@ -219,20 +218,16 @@ namespace HouseEdge.UI
         // sahnede öyle kurar); önce kökte ara — küresel find'ın Awake sırası /
         // aktiflik tuhaflıklarına takılmadan yönetici bulunur. Paneller için
         // inaktifleri de içeren küresel aramaya düş (CharacterCreationPanel /
-        // NightReportPanel / MiniGamePlayerHost Awake'te kapanır).
+        // NightReportPanel / MiniGamePlayerHost Awake'te kapanır; Include
+        // aktif bileşenleri de kapsar). Eski FindObjectsByType<T>(
+        // FindObjectsInactive, FindObjectsSortMode) aşırı yüklemesi Unity
+        // 6.7'de kullanılmıyor; duman testinde aktif Systems bileşenlerinde
+        // null döndüğü görüldü (BUG-03/BUG-08).
         private T FindInScene<T>() where T : Component
         {
             T onRoot = GetComponent<T>();
             if (onRoot != null) return onRoot;
             return FindAnyObjectByType<T>(FindObjectsInactive.Include);
-        }
-
-        private static void SetPrivateField(object target, string fieldName, object value)
-        {
-            if (target == null || value == null) return;
-            FieldInfo field = target.GetType().GetField(fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            if (field != null) field.SetValue(target, value);
         }
     }
 }
