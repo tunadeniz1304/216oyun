@@ -151,7 +151,7 @@ namespace HouseEdge.Tests.WP3
         [Test]
         public void Factory_CreatesSupportedSessionsAndOddsModels()
         {
-            foreach (GameKind kind in new[] { GameKind.HiLo, GameKind.Roulette, GameKind.Slot, GameKind.Blackjack })
+            foreach (GameKind kind in new[] { GameKind.HiLo, GameKind.Roulette, GameKind.Slot, GameKind.Blackjack, GameKind.StreetCraps, GameKind.Wheel, GameKind.Crash, GameKind.Mines, GameKind.VideoPoker })
             {
                 var definition = MiniGameDefaults.ForKind(kind);
                 var session = _factory.CreateSession(kind, definition);
@@ -166,7 +166,9 @@ namespace HouseEdge.Tests.WP3
         [Test]
         public void Factory_ReturnsNull_ForUnsupportedKinds()
         {
-            foreach (GameKind kind in new[] { GameKind.None, GameKind.Crash, GameKind.Mines, GameKind.VideoPoker, GameKind.Wheel, GameKind.StreetCraps, GameKind.ShellGame, GameKind.HighCard })
+            // Wave-2 venue games (craps table, wheel, crash, mines, video poker) joined the factory in
+            // WP3b; only street-only games and None stay unsupported here (WP9 street factory owns them).
+            foreach (GameKind kind in new[] { GameKind.None, GameKind.ShellGame, GameKind.HighCard })
             {
                 Assert.That(_factory.CreateSession(kind, null), Is.Null, kind.ToString());
                 Assert.That(_factory.GetOddsModel(kind, null), Is.Null, kind.ToString());
