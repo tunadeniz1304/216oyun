@@ -64,6 +64,8 @@ namespace HouseEdge.Core.Contracts
         public VenueTier Tier = VenueTier.Street;
         public Neighborhood Neighborhood = Neighborhood.Harbor;
         public string DisplayName = "";
+        public string SignColorId = "";
+        public string SignSymbolId = "";
         public VenueStatus Status = VenueStatus.Active;
         public int ParavanLevel = 0;
         public bool FullGridUnlocked = false;
@@ -71,6 +73,12 @@ namespace HouseEdge.Core.Contracts
         public List<string> CompletedRenovationIds = new List<string>();
         public VenueMetrics Metrics = new VenueMetrics();
         public string ManagerStaffId = "";
+        /// <summary>
+        /// Son aktif gecelerin ortalama brüt geliri ($; BALANCE Bölüm 9 pasif
+        /// formülü girdisi, örn. son 7 gece). Pasif dönemde güncellenmez.
+        /// </summary>
+        public int LastActiveGrossAverage = 0;
+
         public int LastPassiveNetCash = 0;
         public int LastPassiveHeatDelta = 0;
         public int SoldPrice = 0;

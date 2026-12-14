@@ -124,8 +124,8 @@ namespace HouseEdge.Simulation
         public const int PassiveHeatTier3 = 3;
 
         // Pasif mekân gider payları (BALANCE Bölüm 9): kira %100, işletme %30, iskelet maaş %40.
-        // Verimlilik BalanceConfigData.PassiveVenueIncomeRatio'dadır (BALANCE 0,60; DTO varsayılanı
-        // 0,5 bir WP0 uyumsuzluğudur, bkz. BALANCE §16.5). Müdür maaşı bu paya girmez: WP5 merkezi
+        // Verimlilik BalanceConfigData.PassiveVenueIncomeRatio'dadır (BALANCE 0,60; v2 ile DTO
+        // varsayılanı da 0,60). Müdür maaşı bu paya girmez: WP5 merkezi
         // maaş hesabıyla ana giderde ayrıca yazılır (BALANCE Bölüm 9 notu).
         public const float PassiveVenueRentFraction = 1.0f;
         public const float PassiveVenueUpkeepFraction = 0.30f;

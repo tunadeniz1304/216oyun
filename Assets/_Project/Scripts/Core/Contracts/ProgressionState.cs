@@ -10,6 +10,8 @@ namespace HouseEdge.Core.Contracts
         public DebtSource Source = DebtSource.Bank;
         public DebtStatus Status = DebtStatus.Active;
         public int Principal = 0;
+
+        /// <summary>Kalan anapara bakiyesi ($); faiz taksitlere eşit dağıtılır, hacizde el konan değer bu bakiyeden düşülür.</summary>
         public int RemainingPrincipal = 0;
         public float TotalInterestRate = 0.10f;
         public int TermNights = 7;

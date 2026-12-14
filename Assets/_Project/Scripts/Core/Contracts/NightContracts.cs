@@ -8,6 +8,11 @@ namespace HouseEdge.Core.Contracts
     {
         public NightMode Mode = NightMode.Street;
         public List<string> StaffOnLeaveIds = new List<string>();
+
+        /// <summary>
+        /// Bu gece rüşvet tutarı ($); plan fazında nakitten ayrıca düşülmez,
+        /// CompleteNight'ta Agreements gideri olarak tek noktada düşülür.
+        /// </summary>
         public int BribePaidTonight = 0;
         public bool DisableRiggingTonight = false;
         public List<string> SpecialModifierFlagKeys = new List<string>();
@@ -88,6 +93,8 @@ namespace HouseEdge.Core.Contracts
         public int CashAfter = 0;
         public List<string> MilestoneIdsCompleted = new List<string>();
         public List<string> MajorEventIds = new List<string>();
+
+        /// <summary>Isı eşiği aşıldı; simülatör oyunu bitirmez, baskın kartı ve mühürleme WP6/WP8 tarafındadır.</summary>
         public bool RaidTriggered = false;
         public bool ForeclosureTriggered = false;
         public string EndReasonCode = "";

@@ -23,6 +23,7 @@ namespace HouseEdge.Data
         public bool IsSequential = true;
         public MilestoneRewardKind RewardKind = MilestoneRewardKind.None;
         public int RewardCash = 0;
+        public int RewardCommissionerRelation = 0;
         public int RewardAttributePoints = 0;
         public int RewardCheatSkill = 0;
         public string RewardFeatureId = "";
@@ -42,6 +43,7 @@ namespace HouseEdge.Data
             data.IsSequential = IsSequential;
             data.RewardKind = RewardKind;
             data.RewardCash = RewardCash;
+            data.RewardCommissionerRelation = RewardCommissionerRelation;
             data.RewardAttributePoints = RewardAttributePoints;
             data.RewardCheatSkill = RewardCheatSkill;
             data.RewardFeatureId = RewardFeatureId;
@@ -72,6 +74,7 @@ namespace HouseEdge.Data
             IsSequential = data.IsSequential;
             RewardKind = data.RewardKind;
             RewardCash = data.RewardCash;
+            RewardCommissionerRelation = data.RewardCommissionerRelation;
             RewardAttributePoints = data.RewardAttributePoints;
             RewardCheatSkill = data.RewardCheatSkill;
             RewardFeatureId = data.RewardFeatureId;

@@ -32,7 +32,7 @@ namespace HouseEdge.Core.Contracts
     [Serializable]
     public class ResourceState
     {
-        public int Cash = 100;
+        public int Cash = 200;
         public float Reputation = 20f;
         public float Heat = 0f;
         public float CustomerTrust = 50f;
@@ -96,6 +96,9 @@ namespace HouseEdge.Core.Contracts
         public bool IsEndless = false;
         public NightPhase CurrentPhase = NightPhase.Plan;
         public NightMode CurrentMode = NightMode.Street;
+
+        /// <summary>Güncel oyun dalgası (1 = Dalga 1); içerik kilitleri buradan okunur.</summary>
+        public int CurrentWave = 1;
         public Neighborhood CurrentNeighborhood = Neighborhood.Harbor;
         public string ActiveVenueInstanceId = "";
         public PlayerState Player = new PlayerState();

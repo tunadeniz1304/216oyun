@@ -148,7 +148,8 @@ namespace HouseEdge.Core.Contracts
     public enum DebtSource
     {
         Bank = 0,
-        LoanShark = 1
+        LoanShark = 1,
+        IOU = 2
     }
 
     public enum DebtStatus
@@ -286,7 +287,8 @@ namespace HouseEdge.Core.Contracts
         Title = 6,
         IncreaseCandidateCount = 7,
         UnlockStaffRole = 8,
-        UnlockFeature = 9
+        UnlockFeature = 9,
+        CommissionerRelation = 10
     }
 
     public enum Suit

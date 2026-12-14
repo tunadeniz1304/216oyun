@@ -23,7 +23,10 @@ namespace HouseEdge.Data
         public bool CanBreak = false;
         public bool IsMachine = false;
         public bool RequiresDealer = false;
-        public float DurabilityLossPerNight = 5f;
+        public float DurabilityLossPerNight = 4f;
+        public float HandleFactor = 1.0f;
+        public int HandleCapPerCustomer = 0;
+        public int JackpotAmount = 0;
         public int MinTier = 1;
         public int Wave = 1;
         public ThemeKind Theme = ThemeKind.None;
@@ -49,6 +52,9 @@ namespace HouseEdge.Data
                 IsMachine = IsMachine,
                 RequiresDealer = RequiresDealer,
                 DurabilityLossPerNight = DurabilityLossPerNight,
+                HandleFactor = HandleFactor,
+                HandleCapPerCustomer = HandleCapPerCustomer,
+                JackpotAmount = JackpotAmount,
                 MinTier = MinTier,
                 Wave = Wave,
                 Theme = Theme

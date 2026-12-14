@@ -101,6 +101,7 @@ Kanıt (source of truth) dosyalar: `Contracts/GameState.cs`, `VenueState.cs`, `P
 | `IsEndless` | `bool` | 60. gece kariyer özeti sonrası sınırsız devam işaretli mi. |
 | `CurrentPhase` | `NightPhase` | `Plan/Open/DecisionEvent/Report` (§4). Kayıtta her zaman `Plan` olarak saklanır (autosave gece sonunda alınır). |
 | `CurrentMode` | `NightMode` | `Street` (mekân yokken) / `Venue`. |
+| `CurrentWave` | `int` (=1) | **v2:** güncel oyun dalgası; içerik kilitleri (dalga kapıları) buradan okunur (WP5/WP6 türetmesi yerine). |
 | `CurrentNeighborhood` | `Neighborhood` | Sokak fazındayken başlangıç mahallesi (`Harbor`). Mekân sonrası **kaynak** aktif mekânın mahallesidir; bu alan aynasıdır ve her mekân değişiminde güncellenir. |
 | `ActiveVenueInstanceId` | `string` | Aktif mekânın `InstanceId`'si; sokakta boş. `Venues` listesindeki aktif mekânla eşleşmelidir (WP1 invariant kontrolü). |
 | `Player` | `PlayerState` | §2.2 |
@@ -186,6 +187,7 @@ Kural: **Tek yazar prensibi.** İki sistem aynı alanı yazarsa, yazan sistem bu
 | `InstanceId`, `VenueDefinitionId` | `string` | Örnek kimliği ve SO kimliği (D-13: mahalle başına tek satılık mekân tanımı). |
 | `Tier`, `Neighborhood` | enum | Basamak atlanamaz: hedef basamak = aktif basamak + 1 (D-13). |
 | `DisplayName` | `string` | Oyuncunun mekâna verdiği isim. |
+| `SignColorId`, `SignSymbolId` | `string` | **v2 (WP10):** tabela rengi/sembolü seçimleri. |
 | `Status` | `VenueStatus` | `Active` / `Passive` (müdürle çalışmaya devam eden, D-12) / `Sold`. |
 | `ParavanLevel` | `int` | Paravan işletme yükseltme seviyesi; banka kredisini ve gizliliği etkiler. |
 | `FullGridUnlocked` | `bool` | Milestone #4 ("ızgaranın tamamı açılır"). |
@@ -194,6 +196,7 @@ Kural: **Tek yazar prensibi.** İki sistem aynı alanı yazarsa, yazan sistem bu
 | `Metrics` | `VenueMetrics` | Beş ölçülebilir değer önbelleği: `Attraction/Comfort/Capacity/Security/Concealment`. **Kaynak yerleştirme listesidir**; metrikler her yerleşimde yeniden hesaplanır (stale kalması hata sayılır). |
 | `ManagerStaffId` | `string` | Atanmış müdür (pasif mekân şartı, D-12). **Kaynak bu alandır**; `StaffMemberState.AssignedVenueInstanceId` aynasıdır, taşınma kararı bu alandan okunur. |
 | `LastPassiveNetCash`, `LastPassiveHeatDelta`, `SoldPrice`, `SoldNight` | `int` | Rapor ve kariyer özeti girdileri. |
+| `LastActiveGrossAverage` | `int` | **v2 (WP2):** son aktif gecelerin ortalama brüt geliri ($); BALANCE Bölüm 9 pasif formülünün girdisi. |
 | `ElectricalInstalled`, `PlumbingInstalled` | `bool` | Oda bazlı tadilatın mekân geneli aynası (yetki: tadilat bittiğinde `BuildManager` setler). |
 
 #### 2.6.1 Oda ve yerleştirme
@@ -324,6 +327,8 @@ Tek SO sınıfı; türü `Kind` belirler (D-06: Dalga 1 = 13 anlık, Dalga 2 = 3
 `Perk`: `Id, DisplayNameEn, DescriptionEn, Code, Wave`. Kodlar (örn. `bargain_hunter` eşya %10 ucuz, `police_friend` rüşvet +%25) ilgili hesap noktasında `PlayerState.PerkIds` contains kontrolüyle okunur; merkezi perk servisi yoktur (sahiplik tablosu §2.5'e göre hesap sahibindedir).
 
 `BalanceConfig` (tek SO asset, `BalanceConfigData` DTO'su): başlangıç değerleri, gece dilimi sayısı/süresi, basamak tabanları 8/14/22 (D-04), ısı katsayıları, kalite çarpanları, hile riskleri (%5/%12/%25), borç şartları, aday adetleri, moral/yorgunluk eşikleri, sıralama aralığı (7), taşınma oranları (satış %60 erken basamakta D-12, nakliye %10), tamir oranı (%20), sokak yakalanma cezası oranı (%5). Yeni denge sabiti gerektiğinde önce bu DTO'ya alan eklenir (WP0 değişikliği), sonra SO'ya yansıtılır.
+
+**v2 eklemeleri (Contracts):** `BALANCE.md` Bölüm 16 yeni-alan önerilerinin tamamı eklendi (talep/memnuniyet/sokak/ısı/borç/pasif katsayıları, oyun ve eşya başına alanlar); değer farkları BALANCE lehine çekildi (`StartingCash` 200, konfor bonusu 0,25, pasif verimlilik 0,60, standart dayanıklılık kaybı 4, basamak-1 kira yer tutucusu 20). WP paketlerinden additive alanlar: WP2 adapter katsayıları, WP9 yakalanma/zamanlama katsayıları, `RelocationMoraleDrop`, personel yorgunluk ve kredi kapıları. Yeni tipler/değerler: `TitleDefinitionData` (+`PrestigeValue`), `MilestoneRewardKind.CommissionerRelation`, `DebtSource.IOU`. Eski kayıtlarda yeni alanlar varsayılanlarına düşer; şema sürümü değişmez.
 
 ---
 
@@ -644,7 +649,7 @@ Paralellik: WP0 sonrası WP1, WP2, WP3, WP4, WP5, WP6, WP7, WP10 **birbirinden b
 - Refleks görünümü: saf `ReflexChallengeSession` WP3'indir; klavye görünümü bileşeni WP9 üretir, WP3/WP8 mekân oyunları gerekirse aynı prefab'ı kullanır (kopyalamaz).
 - `FakeContentCatalog` (test) WP2'nindir; diğer paketler testlerinde kullanır, değiştirmez — eksik DTO tablosu gerekirse WP2'ye PR açılır.
 - Klasör sahipliği ön-ek/alt klasör düzeyindedir ve genel klasör sahipliğini deler: `Scripts/Simulation/` altında `Build*`+`GridValidator.cs` (WP4), `Staff*` (WP5), `Events*` (WP6), `Debt*`/`Milestone*`/`Rival*` (WP7), `Street*` (WP9), `Character*` (WP10); WP2 yalnızca tabloda listelenen ekonomi/gece dosyalarına sahiptir. `Scripts/UI/` altında `Build/` (WP4), `MiniGames/Street/` ve `MiniGames/Shared/` (WP9), `CharacterCreation/` (WP10) WP8'in genel UI sahipliğinin dışındadır. `Scripts/MiniGames/Street/` alt klasörü (sokak oturumları + sokak factory'si) WP9'undur; `Scripts/MiniGames/` kalanı WP3'ündür.
-- Kalan SO sınıflarının sahipleri: `Data/GameType.cs` → WP3, `Data/CustomerArchetype.cs` ve `Data/BalanceConfig.cs` → WP2, `Data/Theme.cs` → WP4, `Data/Perk.cs` → WP10 (her sahip kendi `ToData()`'sını yazar).
+- Kalan SO sınıflarının sahipleri: `Data/GameType.cs` → WP3, `Data/CustomerArchetype.cs` ve `Data/BalanceConfig.cs` → WP2, `Data/Theme.cs` → WP4, `Data/Perk.cs` → WP10, `Data/CharacterAppearance.cs` → WP10 (her sahip kendi `ToData()`'sını yazar).
 
 ### 9.4 Entegrasyon sırası
 

@@ -19,7 +19,7 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
             Assert.AreEqual(NightMode.Street, state.CurrentMode);
             Assert.AreEqual(Neighborhood.Harbor, state.CurrentNeighborhood);
-            Assert.AreEqual(100, state.Resources.Cash);
+            Assert.AreEqual(200, state.Resources.Cash);
             Assert.AreEqual(20f, state.Resources.Reputation);
             Assert.AreEqual(0f, state.Resources.Heat);
             Assert.AreEqual(50f, state.Resources.CustomerTrust);
@@ -257,6 +257,7 @@ namespace HouseEdge.Tests.WP1
         public void ResourceEffects_ClampBoundedResourcesAndAllowNegativeCash()
         {
             GameState state = GameStateFactory.CreateNewGame();
+            state.Resources.Cash = 100;
             ResourceEffectApplier applier = new ResourceEffectApplier();
 
             applier.ApplyDelta(state, ResourceKind.Cash, -250f);

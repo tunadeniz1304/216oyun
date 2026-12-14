@@ -26,6 +26,8 @@ namespace HouseEdge.Data
         public float MinRtp = 0.85f;
         public float MaxRtp = 0.97f;
         public float DefaultRtp = 0.90f;
+        public float StreetCheatSuccessChance = 0.72f;
+        public float StreetCatchChancePerAttempt = 0.025f;
         public List<RuleVariantData> RuleVariants = new List<RuleVariantData>();
         public List<SlotSymbolData> SlotSymbols = new List<SlotSymbolData>();
         public List<WheelSliceData> WheelSlices = new List<WheelSliceData>();
@@ -47,6 +49,8 @@ namespace HouseEdge.Data
                 MinRtp = MinRtp,
                 MaxRtp = MaxRtp,
                 DefaultRtp = DefaultRtp,
+                StreetCheatSuccessChance = StreetCheatSuccessChance,
+                StreetCatchChancePerAttempt = StreetCatchChancePerAttempt,
                 RuleVariants = new List<RuleVariantData>(),
                 SlotSymbols = new List<SlotSymbolData>(),
                 WheelSlices = new List<WheelSliceData>()
@@ -62,7 +66,8 @@ namespace HouseEdge.Data
                         Id = variant.Id,
                         DisplayNameEn = variant.DisplayNameEn,
                         HouseEdge = variant.HouseEdge,
-                        PayoutMultiplierOverride = variant.PayoutMultiplierOverride
+                        PayoutMultiplierOverride = variant.PayoutMultiplierOverride,
+                        DealerHitsSoft17 = variant.DealerHitsSoft17
                     });
                 }
             }

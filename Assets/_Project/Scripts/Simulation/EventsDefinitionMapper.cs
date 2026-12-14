@@ -6,11 +6,10 @@ namespace HouseEdge.Simulation
 {
     // ExtendedEventDefinitionData <-> Contracts/EventDefinitionData adapter.
     //
-    // Contracts DTO'su JSON'un kayıplı alt kümesidir (sözleşmede değişen alan
-    // yok; eksikler PR'da öneri olarak raporlanır):
-    //  - cashPercent, staff/item/venue/debt/attribute/rival/customer efektleri,
-    //    outcomeTextEn, çoklu koşul bayrakları ve requiredAnyOf DTO'da yoktur;
-    //    DTO dönüşümünde yalnızca skaler kaynak efektleri ve ilk bayrak/rol/oda
+    // Contracts DTO'su JSON'un kayıplı alt kümesidir:
+    //  - staff/item/venue/debt/attribute/rival/customer efektleri, çoklu koşul
+    //    bayrakları ve requiredAnyOf DTO'da yoktur; DTO dönüşümünde yalnızca
+    //    skaler kaynak efektleri (cashPercent dahil) ve ilk bayrak/rol/oda
     //    taşınır. Motorun tamamı Extended modelle çalışır.
     //  - Karar seçimlerinin JSON'da id'si yoktur; sözleşmedeki Id alanı için
     //    "choice_1", "choice_2", ... üretilir (sıra tabanlı, deterministik).
@@ -83,6 +82,9 @@ namespace HouseEdge.Simulation
             EventChoiceData choice = new EventChoiceData();
             choice.Id = extChoice.Id ?? "";
             choice.LabelEn = extChoice.LabelEn ?? "";
+            choice.OutcomeTextEn = extChoice.OutcomeTextEn ?? "";
+            choice.HasSuccessChance = extChoice.HasSuccessChance;
+            choice.SuccessChance = extChoice.SuccessChance;
             choice.Effects = ToContractEffects(extChoice.Effects);
 
             if (extChoice.Effects != null && extChoice.Effects.FlagsSet != null && extChoice.Effects.FlagsSet.Count > 0)
@@ -130,7 +132,14 @@ namespace HouseEdge.Simulation
             AddScalar(result, ResourceKind.CommissionerRelation, bundle.HasCommissionerRelation, bundle.CommissionerRelation);
             AddScalar(result, ResourceKind.CreditScore, bundle.HasCreditScore, bundle.CreditScore);
             AddScalar(result, ResourceKind.Prestige, bundle.HasPrestige, bundle.Prestige);
-            // cashPercent DTO'da temsil edilemez (bkz. sınıf notu).
+            if (bundle.HasCashPercent)
+            {
+                ResourceEffectData percentEffect = new ResourceEffectData();
+                percentEffect.Resource = ResourceKind.Cash;
+                percentEffect.Amount = 0f;
+                percentEffect.CashPercent = bundle.CashPercent;
+                result.Add(percentEffect);
+            }
             return result;
         }
 
@@ -162,7 +171,18 @@ namespace HouseEdge.Simulation
                 }
                 switch (effect.Resource)
                 {
-                    case ResourceKind.Cash: bundle.HasCash = true; bundle.Cash += effect.Amount; break;
+                    case ResourceKind.Cash:
+                        if (effect.CashPercent != 0f)
+                        {
+                            bundle.HasCashPercent = true;
+                            bundle.CashPercent += effect.CashPercent;
+                        }
+                        else
+                        {
+                            bundle.HasCash = true;
+                            bundle.Cash += effect.Amount;
+                        }
+                        break;
                     case ResourceKind.Reputation: bundle.HasReputation = true; bundle.Reputation += effect.Amount; break;
                     case ResourceKind.Heat: bundle.HasHeat = true; bundle.Heat += effect.Amount; break;
                     case ResourceKind.Satisfaction: bundle.HasSatisfaction = true; bundle.Satisfaction += effect.Amount; break;
@@ -234,6 +254,9 @@ namespace HouseEdge.Simulation
                     ExtendedEventChoiceData choice = new ExtendedEventChoiceData();
                     choice.Id = source.Id ?? "";
                     choice.LabelEn = source.LabelEn ?? "";
+                    choice.OutcomeTextEn = source.OutcomeTextEn ?? "";
+                    choice.HasSuccessChance = source.HasSuccessChance;
+                    choice.SuccessChance = source.SuccessChance;
                     choice.Effects = BundleFromContractEffects(source.Effects);
                     if (!string.IsNullOrEmpty(source.SetFlagKey) && source.SetFlagValue)
                     {
