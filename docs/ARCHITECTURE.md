@@ -668,3 +668,23 @@ Paralellik: WP0 sonrası WP1, WP2, WP3, WP4, WP5, WP6, WP7, WP10 **birbirinden b
 | Isı/baskın kalibrasyonu (K30) | Değerler `BalanceConfigData`'dadır; playtest sonrası ayarlanır, formül yapısı §4.2'de kilitlidir. | Paper playtest → WP2 |
 | Milestone #6 yeni ödülü | Teknisyen kilidi kaldırıldı (D-05); ödül alanı boş bırakılabilir (`RewardKind=None`). | Sonraki DESIGN kararı |
 | Konfor tavanı / memnuniyet katsayıları | Fonksiyon yapısı §3.4 + formül girdilerindedir; katsayılar `BalanceConfigData`. | `BALANCE.md` → WP2 |
+
+---
+
+## 11. SceneBuilder partial dosya haritası (RP-1…RP-5 ön koşulu)
+
+Assets/_Project/Scripts/Editor/SceneBuilder.cs (HouseEdge.Editor.SceneBuilder, public static partial class) davranış değişikliği olmadan aynı klasörde aşağıdaki partial dosyalara bölünmüştür. Tüm dosyalar aynı namespace'i kullanır; ortak alanlar, sabitler (BuilderContext, renkler, HudTotalHeight, HudBottomOffset, VenueContentOffsetX) ve yardımcılar Core dosyasındadır.
+
+| Dosya | Sorumluluk |
+| --- | --- |
+| SceneBuilder.cs (Core) | Menü girişi RebuildAllScenes, ortak alanlar/sabitler, font/sprite/ses yükleme, prefab ve panel/buton/metin oluşturucular, tema renkleri (UiTheme), ortak yerleşim yardımcıları (PlaceFixed, StretchTop, StretchCenter, StretchTopLeft, Section, PlaceSectionText vb.), sahne kurulum iskeleti (BuildScenes, BuildScene, CreateCanvas/CreateCamera/…, InstantiatePanel, FitBackgroundToCamera, UpdateBuildSettings) ve SetSerializedSpriteArray |
+| SceneBuilder.Hud.cs | HUD paneli (BuildHudPanel) ve HUD çip/ikon/konum yardımcıları (MakeHudChip, MakeHudIcon, PlaceHudRect, PlaceInTopBar, FindTextObj, LegacyHudIconKey) |
+| SceneBuilder.MainMenu.cs | Ana menü paneli, Credits paneli, MainMenu sahnesi |
+| SceneBuilder.Modals.cs | Modal ve panel tanımları: gece raporu, anlık olay çubuğu, karar kartı, karakter yaratma ve önizleme, kıyafet mağazası/personel, sıralama, tema seti rozeti, kariyer özeti, pause/ayarlar, kayıt slotları, gazete/telefon/cutscene/anlatım yöneticisi, toast; CareerSummary sahnesi ve anlatım panelleri |
+| SceneBuilder.Build.cs | Plan/Build/yerleştirme paneli (BuildPlanPanel) ve plan listesi yardımcıları (PlanListHeight, MakePlanHeading, AddPlanScrollContent, MakeIdentityRowOnPanel) |
+| SceneBuilder.MiniGames.cs | Mini oyun host paneli (BuildMiniGameHostPanel), kart sprite doldurma, giriş metni |
+| SceneBuilder.Street.cs | Sokak oynanış paneli, sokak görselleri/masaları/zamanlama çubuğu, Street sahnesi |
+| SceneBuilder.Venue.cs | Venue sahnesi, arka plan/oda yerleşim asset doldurma (FillVenueItemAssets, FillVenueCrowdSprites, CollectCharacterSprites) ve olay kartı ataması |
+| SceneBuilder.CityMap.cs | Şehir haritası paneli (BuildCityMapPanel) ve CityMap sahnesi |
+
+**Sahiplik kuralı (RP-1…RP-5):** Her RP paketi yalnız kendi partial dosyasına yazar; başka paketin partial dosyasını düzenlemez. Ortak yardımcı eklemesi/değişikliği Core'a (SceneBuilder.cs) yalnız **RP-2** tarafından yapılır; diğer paketler Core'da değişiklik gerekiyorsa RP-2 ile koordine eder veya kendi partial'larında yerel yardımcı ekler. Yeni bir panel ilgili partial'a eklenir; mevcut metodun imzası/gövdesi paket sahibi tarafından bozulmaz.
