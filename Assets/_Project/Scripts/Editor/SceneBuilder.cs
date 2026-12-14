@@ -1246,12 +1246,15 @@ namespace HouseEdge.Editor
             PlacePanelRect(closeButton.gameObject, 1136f, 14f, 120f, 44f);
 
             // Sol-alt acma dugmesi (panel kapaliyken gorevde; acikken de kapatir).
+            // Y=256: Necmi ogretici balonu sol altta 24..844 x, 24..248 y bandini
+            // kaplar (TutorialController); dugme balonun ustunde kalir / balon
+            // gorunurken de tiklanabilir olur.
             var opener = MakeButton(ctx, root, "WardrobeButton", "Wardrobe", 22f);
             var openerRect = opener.GetComponent<RectTransform>();
             openerRect.anchorMin = Vector2.zero;
             openerRect.anchorMax = Vector2.zero;
             openerRect.pivot = Vector2.zero;
-            openerRect.anchoredPosition = new Vector2(16f, 16f);
+            openerRect.anchoredPosition = new Vector2(16f, 256f);
             openerRect.sizeDelta = new Vector2(170f, 46f);
         }
 
@@ -1394,13 +1397,14 @@ namespace HouseEdge.Editor
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f);
             PlacePanelRect(closeButton.gameObject, 1296f, 14f, 120f, 44f);
 
-            // Sol-alt acma dugmesi (Wardrobe dugmesinin yaninda).
+            // Sol-alt acma dugmesi (Wardrobe dugmesinin yaninda; ayni balon bandi
+            // gerekcesiyle Wardrobe dugmesiyle ayni yuksiklikte, balon ustunde).
             var opener = MakeButton(ctx, root, "StaffButton", "Staff", 22f);
             var openerRect = opener.GetComponent<RectTransform>();
             openerRect.anchorMin = Vector2.zero;
             openerRect.anchorMax = Vector2.zero;
             openerRect.pivot = Vector2.zero;
-            openerRect.anchoredPosition = new Vector2(196f, 16f);
+            openerRect.anchoredPosition = new Vector2(196f, 256f);
             openerRect.sizeDelta = new Vector2(170f, 46f);
 
             // chr_staff_* portreleri panelin staffSprites dizisine (VenueCrowd ile ayni havuz).
