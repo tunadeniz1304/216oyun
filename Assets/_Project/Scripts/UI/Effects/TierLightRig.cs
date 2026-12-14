@@ -730,7 +730,7 @@ namespace HouseEdge.UI
                     else bounds.Encapsulate(renderer.bounds);
                 }
             }
-            ItemPlacementView[] views = FindObjectsByType<ItemPlacementView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            ItemPlacementView[] views = FindObjectsByType<ItemPlacementView>(FindObjectsInactive.Exclude);
             for (int i = 0; i < views.Length; i++)
             {
                 if (views[i] == null) continue;
@@ -800,7 +800,7 @@ namespace HouseEdge.UI
             if (itemsRoot != null) itemsOrigin = itemsRoot.transform.position;
 
             var matched = new HashSet<string>();
-            ItemPlacementView[] views = FindObjectsByType<ItemPlacementView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            ItemPlacementView[] views = FindObjectsByType<ItemPlacementView>(FindObjectsInactive.Exclude);
             int index = 0;
             for (int i = 0; i < views.Length; i++)
             {
@@ -1088,7 +1088,7 @@ namespace HouseEdge.UI
         private void RefreshLitMaterialCache()
         {
             _litScratch.Clear();
-            ItemPlacementView[] items = FindObjectsByType<ItemPlacementView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            ItemPlacementView[] items = FindObjectsByType<ItemPlacementView>(FindObjectsInactive.Exclude);
             for (int i = 0; i < items.Length; i++)
             {
                 if (items[i] == null) continue;
@@ -1097,14 +1097,14 @@ namespace HouseEdge.UI
                 SpriteRenderer[] children = items[i].GetComponentsInChildren<SpriteRenderer>(true);
                 for (int c = 0; c < children.Length; c++) _litScratch.Add(children[c]);
             }
-            CustomerView[] customers = FindObjectsByType<CustomerView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            CustomerView[] customers = FindObjectsByType<CustomerView>(FindObjectsInactive.Exclude);
             for (int i = 0; i < customers.Length; i++)
             {
                 if (customers[i] == null) continue;
                 SpriteRenderer r = customers[i].GetComponent<SpriteRenderer>();
                 if (r != null) _litScratch.Add(r);
             }
-            StaffView[] staff = FindObjectsByType<StaffView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            StaffView[] staff = FindObjectsByType<StaffView>(FindObjectsInactive.Exclude);
             for (int i = 0; i < staff.Length; i++)
             {
                 if (staff[i] == null) continue;
