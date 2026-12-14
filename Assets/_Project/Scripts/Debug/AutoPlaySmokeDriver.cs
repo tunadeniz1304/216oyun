@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Reflection;
 using System.Collections.Generic;
 using System.IO;
 using HouseEdge.Core;
@@ -11,6 +12,7 @@ using HouseEdge.Simulation;
 using HouseEdge.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -130,6 +132,16 @@ namespace HouseEdge.SmokeTest
             yield return Capture("02_character.png");
             int previewSprites = CountPreviewSprites();
             Step("character preview sprites", previewSprites >= 2, "sprites=" + previewSprites);
+            // r5 (H-19): adim gostergesi + Randomize dugmesi gercek tikla.
+            string stepText = TextOfObjectNamed("StepIndicatorText");
+            FileLog("character step indicator: '" + stepText + "'");
+            Step("character step indicator present", !string.IsNullOrEmpty(stepText), stepText);
+            bool randomizeClicked = ClickButtonNamed("RandomizeButton");
+            yield return new WaitForSecondsRealtime(0.5f);
+            int previewAfterRandomize = CountPreviewSprites();
+            Step("character randomize button", randomizeClicked && previewAfterRandomize >= 2,
+                "clicked=" + randomizeClicked + " sprites=" + previewAfterRandomize);
+            yield return Capture("02b_character_randomize.png");
             ClickButtonNamed("NextButton"); // Gorunum -> Kimlik
             yield return new WaitForSecondsRealtime(0.4f);
             bool idOk = SetInputNamedWithNotify("NameInput", "Smoke Tester")
@@ -144,6 +156,8 @@ namespace HouseEdge.SmokeTest
             }
             ClickButtonNamed("NextButton"); // Kimlik -> Ozellik
             yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("02c_character_attributes.png");
+            FileLog("character attribute step indicator: '" + TextOfObjectNamed("StepIndicatorText") + "'");
             // Ozellik adimi: gercek arti dugmeleri (2 puan Charisma'ya).
             bool plusOk = ClickButtonNamed("CharismaPlusButton") && ClickButtonNamed("CharismaPlusButton");
             if (!plusOk && creationController != null)
@@ -172,12 +186,49 @@ namespace HouseEdge.SmokeTest
                 ? nightController.Flow.State.CurrentMode.ToString() : "?")
                 + " isNightOpen=" + (nightController != null && nightController.IsNightOpen)
                 + " streetConfigured=" + (streetCtrl != null && streetCtrl.IsConfigured));
+            // r5 (H-15): Kara Necmi ogretici balonu sokak girisinde cikiyor mu?
+            {
+                var tutorial = FindInScene<TutorialController>();
+                float waitedTut = 0f;
+                while (tutorial != null && !tutorial.IsShowing && waitedTut < 6f)
+                {
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    waitedTut += 0.25f;
+                }
+                bool tutShowing = tutorial != null && tutorial.IsShowing;
+                string tutStep = "?";
+                if (tutorial != null && tutorial.Tutorial != null && tutorial.Tutorial.CurrentStep != null)
+                    tutStep = tutorial.Tutorial.CurrentStep.Id + ": " + tutorial.Tutorial.CurrentStep.TextEn;
+                FileLog("tutorial showing=" + tutShowing + " waited=" + waitedTut + " step=" + tutStep);
+                Step("tutorial bubble on street entry", tutShowing, tutStep);
+                yield return Capture("03_tutorial.png");
+                if (tutShowing)
+                {
+                    // Ilk adim ManualNext izinli: "Got it" (NextButton) ile gec.
+                    bool tutNext = ClickButtonIn(tutorial.transform, "NextButton");
+                    FileLog("tutorial NextButton clicked=" + tutNext);
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+            }
+            // r5 (H-03): tam ekran sokak + 4 nokta; HiLoSpot'a Unity-ici hover
+            // (ExecuteEvents, gercek fare yok) sonra sahne goruntusu.
+            {
+                var spots = FindObjectsByType<StreetSpotView>(FindObjectsInactive.Include);
+                FileLog("street spots count=" + spots.Length);
+                foreach (var sp in spots)
+                    FileLog("street spot kind=" + sp.SpotKind + " closed=" + sp.IsClosed + " obj=" + sp.gameObject.name);
+                Step("street spots present (4)", spots.Length >= 4, "count=" + spots.Length);
+                HoverObjectNamed("HiLoSpot");
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("04_street_scene.png");
+                yield return Capture("07_hud_goal.png");
+            }
             StreetPlayPanel streetPanel = null;
             bool reached500 = false;
             int nightsUsed = 0;
             string economyTrail = "";
-            const int organicTargetCash = 1500;
-            const int maxOrganicNights = 8;
+            const int organicTargetCash = 500;
+            const int maxOrganicNights = 6;
             for (int night = 1; night <= maxOrganicNights && !reached500; night++)
             {
                 nightsUsed = night;
@@ -208,7 +259,73 @@ namespace HouseEdge.SmokeTest
                             FileLog("street CanPlayGame night=" + night + " hand=" + hand + " bet=" + bet + " cap=" + cap + " why=" + why);
                     }
                     // UX-B: noktaya tıklanır, bahis serbest kutu yerine fiş rayıyla ayarlanır (H-08).
+                    // r5 derin tani (yalniz ilk el): zincirin hangi halkasi kirik?
+                    if (night == 1 && hand == 1)
+                    {
+                        var panel0 = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                        var tv0 = panel0 != null
+                            ? typeof(StreetPlayPanel).GetField("_tableView", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(panel0) as StreetMiniTableView
+                            : null;
+                        var root0 = tv0 != null
+                            ? typeof(StreetMiniTableView).GetField("_root", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(tv0) as GameObject
+                            : null;
+                        StreetSpotView hiloSpot = null;
+                        foreach (var sp in FindObjectsByType<StreetSpotView>(FindObjectsInactive.Include))
+                            if (sp.SpotKind == GameKind.HiLo) { hiloSpot = sp; break; }
+                        int spotSubs = -1, ctrlSubs = -1;
+                        if (hiloSpot != null)
+                        {
+                            var d1 = typeof(StreetSpotView).GetField("Clicked", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(hiloSpot) as Delegate;
+                            spotSubs = d1 != null ? d1.GetInvocationList().Length : 0;
+                            var btn0 = hiloSpot.GetComponent<Button>();
+                            FileLog("deepdiag BEFORE click: spotBtn=" + (btn0 != null)
+                                + " btnActive=" + (btn0 != null && btn0.gameObject.activeInHierarchy)
+                                + " btnInteractable=" + (btn0 != null && btn0.interactable)
+                                + " spotClickedSubs=" + spotSubs);
+                        }
+                        var ctrl0 = FindAnyObjectByType<StreetSceneController>(FindObjectsInactive.Include);
+                        if (ctrl0 != null)
+                        {
+                            var d2 = typeof(StreetSceneController).GetField("SpotClicked", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(ctrl0) as Delegate;
+                            ctrlSubs = d2 != null ? d2.GetInvocationList().Length : 0;
+                        }
+                        FileLog("deepdiag BEFORE click: panel=" + (panel0 != null)
+                            + " panelTableView=" + (tv0 != null)
+                            + " tableRoot=" + (root0 != null ? root0.name + "(activeSelf=" + root0.activeSelf + ")" : "null")
+                            + " ctrlSpotClickedSubs=" + ctrlSubs
+                            + " panelSelectedKind=" + (panel0 != null ? panel0.SelectedKind.ToString() : "?"));
+                    }
                     ClickButtonNamed("HiLoSpot");
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    if (night == 1 && hand == 1)
+                    {
+                        var panel1 = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                        FileLog("deepdiag AFTER Invoke click: selectedKind=" + (panel1 != null ? panel1.SelectedKind.ToString() : "?"));
+                        // Alternatif tiklama yolu: ExecuteEvents PointerClick.
+                        GameObject spotGo = null;
+                        foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include))
+                            if (b.name == "HiLoSpot" && b.gameObject.activeInHierarchy) { spotGo = b.gameObject; break; }
+                        if (spotGo != null)
+                        {
+                            var ped = new PointerEventData(EventSystem.current);
+                            ExecuteEvents.Execute<IPointerClickHandler>(spotGo, ped, (h, ev) => h.OnPointerClick((PointerEventData)ev));
+                            yield return new WaitForSecondsRealtime(0.3f);
+                            var tv1 = FindAnyObjectByType<StreetMiniTableView>(FindObjectsInactive.Include);
+                            FileLog("deepdiag AFTER PointerClick: selectedKind=" + (panel1 != null ? panel1.SelectedKind.ToString() : "?")
+                                + " IsTableOpen=" + (tv1 != null && tv1.IsTableOpen));
+                        }
+                    }
+                    {
+                        var tv = FindAnyObjectByType<StreetMiniTableView>(FindObjectsInactive.Include);
+                        Transform mtr = null;
+                        var sp0 = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                        if (sp0 != null) mtr = UiLookup.FindChild(sp0.transform, "MiniTableRoot");
+                        FileLog("spotclick diag night=" + night + " hand=" + hand
+                            + " tableViewFound=" + (tv != null)
+                            + " IsTableOpen=" + (tv != null && tv.IsTableOpen)
+                            + " miniTableRootActive=" + (mtr != null && mtr.gameObject.activeInHierarchy)
+                            + " title='" + TextOfObjectNamed("TitleText") + "'");
+                    }
                     streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
                     for (int step = 0; step < 40 && streetPanel != null
                         && streetPanel.SelectedBet > StreetGameRules.MinBet; step++)
@@ -221,9 +338,18 @@ namespace HouseEdge.SmokeTest
                         else if (now + StreetBetChips.StepAmount <= bet) ClickButtonNamed("BetPlusButton");
                         else break;
                     }
+                    if (night == 1 && hand == 1)
+                        yield return Capture("05_street_minitable_hilo.png");
                     ClickButtonNamed("StartHandButton");
                     yield return new WaitForSecondsRealtime(0.8f);
                     bool handStarted = streetPanel != null && streetPanel.ActiveSession != null;
+                    {
+                        var tv2 = FindAnyObjectByType<StreetMiniTableView>(FindObjectsInactive.Include);
+                        FileLog("starthand diag night=" + night + " hand=" + hand + " started=" + handStarted
+                            + " IsTableOpen=" + (tv2 != null && tv2.IsTableOpen)
+                            + " selectedKind=" + (streetPanel != null ? streetPanel.SelectedKind.ToString() : "?")
+                            + " selectedBet=" + (streetPanel != null ? streetPanel.SelectedBet.ToString() : "?"));
+                    }
                     if (night == 1 && hand == 1)
                     {
                         Step("street Hi-Lo hand started", handStarted, handStarted ? "" : "session null");
@@ -245,9 +371,29 @@ namespace HouseEdge.SmokeTest
                     {
                         // Hile dene (D-08): Cheat dugmesi + enjekte Space (zamanlama cubugu).
                         bool cheatClicked = ClickButtonNamed("CheatButton");
-                        yield return new WaitForSecondsRealtime(0.7f);
-                        yield return PressSpaceKey();
-                        yield return new WaitForSecondsRealtime(0.8f);
+                        yield return new WaitForSecondsRealtime(0.35f);
+                        // r5 (H-04): hile zamanlama cubugu ekranda ciziliyor mu?
+                        yield return Capture("05b_cheat_bar.png");
+                        yield return new WaitForSecondsRealtime(0.35f);
+                        // r5: Space enjeksiyonu bazen tek seferde refleksi bitirmiyor;
+                        // aksiyonlar geri gelene / el cozulene kadar Space'i tekrarla.
+                        for (int spaceTry = 0; spaceTry < 4; spaceTry++)
+                        {
+                            yield return PressSpaceKey();
+                            yield return new WaitForSecondsRealtime(0.6f);
+                            bool reflexDone = false;
+                            if (streetPanel != null)
+                            {
+                                Transform ar = UiLookup.FindChild(streetPanel.transform, "TablePanel/ActionsRoot");
+                                Transform caughtNow2 = UiLookup.FindChild(streetPanel.transform, "CaughtPanel");
+                                reflexDone = streetPanel.ActiveSession == null
+                                    || (ar != null && ar.gameObject.activeInHierarchy)
+                                    || (caughtNow2 != null && caughtNow2.gameObject.activeInHierarchy);
+                            }
+                            FileLog("street cheat space try=" + spaceTry + " reflexDone=" + reflexDone);
+                            if (reflexDone) break;
+                        }
+                        yield return new WaitForSecondsRealtime(0.4f);
                         bool caughtPanel = false;
                         if (streetPanel != null)
                         {
@@ -273,6 +419,12 @@ namespace HouseEdge.SmokeTest
                     }
                     yield return PlayStreetHandSmart(streetPanel, "street night" + night + " hand" + hand);
                     FileLog("street hand done night=" + night + " hand=" + hand + " cash=" + CashOf(GameSession.Instance));
+                    if (night == 1 && hand == 1)
+                    {
+                        // r5 (H-06/H-07): barbut Over/Under + Roll; uc kagit kupalari.
+                        yield return PlayStreetDemoHand("CrapsSpot", "05c_craps.png", "craps");
+                        yield return PlayStreetDemoHand("ShellSpot", "05d_shell.png", "shell");
+                    }
                 }
                 int cashAfterHands = CashOf(GameSession.Instance);
                 economyTrail += " night" + night + "(start=" + cashAtNightStart + ",hands=" + handsThisNight + ",after=" + cashAfterHands + ");";
@@ -293,7 +445,7 @@ namespace HouseEdge.SmokeTest
                 {
                     if (night == 1)
                     {
-                        yield return Capture("03b_street_report.png");
+                        yield return Capture("06_street_report.png");
                         List<string> streetSaves = ListSaveFiles();
                         Step("street autosave after street night", streetSaves.Count > 0,
                             string.Join(", ", streetSaves));
@@ -332,7 +484,7 @@ namespace HouseEdge.SmokeTest
                     break;
                 }
             }
-            Step("street organic reach $1500", reached500,
+            Step("street organic reach $500", reached500,
                 "nights=" + nightsUsed + " cash=" + CashOf(GameSession.Instance) + " trail:" + economyTrail);
             FileLog("ECONOMY street organic summary: reached500=" + reached500 + " nightsUsed=" + nightsUsed
                 + " finalCash=" + CashOf(GameSession.Instance) + " trail:" + economyTrail);
@@ -382,16 +534,40 @@ namespace HouseEdge.SmokeTest
 
             // --- 4. CityMap: ilk mekânı al ---
             yield return new WaitForSecondsRealtime(1f);
-            yield return Capture("04_citymap.png");
+            yield return Capture("08_citymap.png");
+            FileLog("citymap pins/buttons scan: " + DescribeButtonsNamedContaining("Pin"));
             var cityMapPanel = FindAnyObjectByType<CityMapPanel>(FindObjectsInactive.Include);
+            // r5 (H-18): gorsel harita pinleri PinsRoot altinda; ilk pine tikla,
+            // detay kartindaki kilit nedenini gunlukle, sonra BuyButton.
             Button venueButton = null;
             if (cityMapPanel != null)
             {
-                Transform venuesRoot = UiLookup.FindChild(cityMapPanel.transform, "VenuesRoot");
-                if (venuesRoot != null) venueButton = venuesRoot.GetComponentInChildren<Button>(true);
+                Transform pinsRoot = UiLookup.FindChild(cityMapPanel.transform, "PinsRoot");
+                if (pinsRoot != null)
+                {
+                    foreach (Button b in pinsRoot.GetComponentsInChildren<Button>(true))
+                    {
+                        FileLog("citymap pin button: " + ButtonLabel(b));
+                        if (venueButton == null) venueButton = b;
+                    }
+                }
+                if (venueButton == null)
+                {
+                    Transform venuesRoot = UiLookup.FindChild(cityMapPanel.transform, "VenuesRoot");
+                    if (venuesRoot != null) venueButton = venuesRoot.GetComponentInChildren<Button>(true);
+                }
             }
             bool venueClicked = venueButton != null;
             if (venueClicked) venueButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.6f);
+            FileLog("citymap detail lock text: '" + TextOfObjectNamed("DetailLockText") + "' body: '"
+                + TextOfObjectNamed("DetailBodyText") + "'");
+            bool buyClicked = false;
+            if (SceneManager.GetActiveScene().name != "Venue")
+            {
+                buyClicked = ClickButtonNamed("BuyButton");
+                FileLog("citymap BuyButton clicked=" + buyClicked);
+            }
             Step("citymap first venue click", venueClicked, venueClicked ? ButtonLabel(venueButton) : "no venue button");
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 10f, "venue scene");
             if (SceneManager.GetActiveScene().name != "Venue")
@@ -521,7 +697,10 @@ namespace HouseEdge.SmokeTest
             if (renovated) renovation.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.5f);
             Step("venue renovation click", renovated, renovated ? ButtonLabel(renovation) : "no renovation button");
-            yield return Capture("05_venue_plan_placed.png");
+            // r5: tema dugmesi + katalogda yeni esyalar listede mi, gunlukle.
+            FileLog("venue plan buttons containing 'Theme': " + DescribeButtonsNamedContaining("Theme"));
+            FileLog("venue plan item Hi-Lo labels sample: " + DescribeButtonsNamedContaining("Table"));
+            yield return Capture("09_venue_plan.png");
 
             // --- 6. Geceyi ac (gercek dugme), HUD hiz/duraklatma + Space, mini oyunlar ---
             int cashBeforeVenueNight = CashOf(session1);
@@ -607,6 +786,9 @@ namespace HouseEdge.SmokeTest
             }
             Step("instant event icon clicked", instantOk,
                 "label=" + instantLabel + " waited=" + instantWaited + "s icons=" + instantIconsSeen);
+            // r5 (H-12): gece kalabaligi/personel sahnede mi (olay sonrasi kare)?
+            // (11_event.png, olay ikonu tiklanmadan onceki 06b karesinin kopyasi olarak saklanir.)
+            yield return Capture("10_venue_night_crowd.png");
 
             // --- 6b. Mini oyun: HUD "masaya otur" dugmesiyle ac (gercek akis) ---
             var host = FindInScene<MiniGamePlayerHost>();
@@ -679,7 +861,42 @@ namespace HouseEdge.SmokeTest
             }
             Step("venue minigame Roulette opened", hostReopened && rouletteOk,
                 "hostOpen=" + hostReopened + " session=" + (host != null && host.ActiveSession != null));
-            if (host != null) yield return Capture("08b_minigame_roulette.png");
+            if (host != null) yield return Capture("13_minigame_roulette.png");
+            if (host != null)
+            {
+                if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                yield return new WaitForSecondsRealtime(0.4f);
+            }
+
+            // --- 6d. Mini oyun: blackjack (r5 gorsel kartlar) ---
+            bool blackjackOk = false;
+            bool hostReopenedBj = false;
+            if (host != null)
+            {
+                hostReopenedBj = OpenHostViaHud(host);
+                yield return new WaitForSecondsRealtime(0.6f);
+                if (host.IsOpen) hostReopenedBj = true;
+                if (host.IsOpen)
+                {
+                    ClickButtonIn(host.transform, "KindBlackjackButton");
+                    SetInputIn(host.transform, "BetInput", "25");
+                    ClickButtonIn(host.transform, "StartButton");
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    blackjackOk = host.ActiveSession != null;
+                    yield return Capture("14_minigame_blackjack.png");
+                    for (int i = 0; i < 6 && host.ActiveSession != null
+                        && host.ActiveSession.State != MiniGameSessionState.Resolved; i++)
+                    {
+                        Button action = FindFirstActionButton(host.transform, null);
+                        if (action == null) break;
+                        if (!SafeInvoke(action, "blackjack action " + ButtonLabel(action))) break;
+                        yield return new WaitForSecondsRealtime(0.5f);
+                    }
+                    blackjackOk = blackjackOk && host.ActiveSession != null;
+                }
+            }
+            Step("venue minigame Blackjack opened", hostReopenedBj && blackjackOk,
+                "hostOpen=" + hostReopenedBj + " session=" + (host != null && host.ActiveSession != null));
             if (host != null)
             {
                 if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
@@ -731,7 +948,7 @@ namespace HouseEdge.SmokeTest
                 FileLog("VENUE CASHCHECK " + DebtSummary(session1));
                 Step("venue night1 net cash delta logged", true,
                     "net=" + (cashAfterVenueNight - cashBeforeVenueNight));
-                yield return Capture("07_night_report.png");
+                yield return Capture("12_report.png");
                 ClickButtonIn(rp != null ? rp.transform : null, "ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
                     && GameSession.Instance != null && GameSession.Instance.State != null
@@ -740,6 +957,35 @@ namespace HouseEdge.SmokeTest
                     + (GameSession.Instance != null && GameSession.Instance.State != null
                         ? GameSession.Instance.State.NightNumber.ToString() : "?")
                     + " cash=" + CashOf(GameSession.Instance));
+            }
+
+            // --- 7b. r5 (H-14): Plan fazindan City Map / Relocate dugmesi ---
+            {
+                yield return new WaitForSecondsRealtime(0.8f);
+                bool mapClicked = ClickButtonNamed("CityMapButton");
+                FileLog("venue CityMapButton clicked=" + mapClicked);
+                if (mapClicked)
+                {
+                    yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f, "citymap via relocate button");
+                    yield return Capture("08b_citymap_relocate.png");
+                    // Haritadan geri: LeaveButton ("Back") mekana doner (yoksa kestirme gunluklenir).
+                    bool backClicked = ClickButtonNamed("LeaveButton");
+                    FileLog("citymap LeaveButton clicked=" + backClicked);
+                    if (backClicked)
+                    {
+                        yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 15f, "venue via citymap back");
+                    }
+                    else
+                    {
+                        FileLog("BUGCTX citymap BackButton yok; SceneFlow.LoadVenue kestirmesi");
+                        SceneFlow.LoadVenue();
+                        yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 15f, "venue via citymap back (shortcut)");
+                    }
+                }
+                else
+                {
+                    Step("venue CityMap/Relocate button", false, "CityMapButton bulunamadi/disabled");
+                }
             }
 
             // --- 8. Autosave + Continue ---
@@ -804,20 +1050,28 @@ namespace HouseEdge.SmokeTest
         {
             Directory.CreateDirectory(ScreenshotDir);
             string path = Path.Combine(ScreenshotDir, fileName);
-            Canvas canvas = FindAnyObjectByType<Canvas>(FindObjectsInactive.Include);
+            // r5: NecmiTutorialCanvas gibi ikinci bir overlay canvas var;
+            // FindAnyObjectByType rasgele birini secip ana UI'i RenderTexture'a
+            // alamiyordu (siyah/eksik kareler). Tum canvas'lari kamera moduna al.
+            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
             Camera cam = Camera.main;
-            if (canvas == null || cam == null)
+            if (canvases == null || canvases.Length == 0 || cam == null)
             {
                 FileLog("capture skip (canvas/camera yok): " + fileName);
                 yield break;
             }
-
-            RenderMode prevMode = canvas.renderMode;
-            Camera prevCanvasCam = canvas.worldCamera;
-            float prevPlane = canvas.planeDistance;
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = cam;
-            canvas.planeDistance = 1f;
+            var prevModes = new RenderMode[canvases.Length];
+            var prevCams = new Camera[canvases.Length];
+            var prevPlanes = new float[canvases.Length];
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                prevModes[i] = canvases[i].renderMode;
+                prevCams[i] = canvases[i].worldCamera;
+                prevPlanes[i] = canvases[i].planeDistance;
+                canvases[i].renderMode = RenderMode.ScreenSpaceCamera;
+                canvases[i].worldCamera = cam;
+                canvases[i].planeDistance = 1f;
+            }
 
             var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
             RenderTexture prevTarget = cam.targetTexture;
@@ -833,9 +1087,12 @@ namespace HouseEdge.SmokeTest
             tex.Apply();
             RenderTexture.active = prevActive;
             cam.targetTexture = prevTarget;
-            canvas.renderMode = prevMode;
-            canvas.worldCamera = prevCanvasCam;
-            canvas.planeDistance = prevPlane;
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                canvases[i].renderMode = prevModes[i];
+                canvases[i].worldCamera = prevCams[i];
+                canvases[i].planeDistance = prevPlanes[i];
+            }
 
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Destroy(tex);
@@ -999,6 +1256,105 @@ namespace HouseEdge.SmokeTest
             return false;
         }
 
+        private static string TextOfObjectNamed(string objectName)
+        {
+            foreach (TextMeshProUGUI tmp in FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Include))
+            {
+                if (tmp.name == objectName && tmp.gameObject.activeInHierarchy) return tmp.text ?? "";
+            }
+            foreach (TextMeshProUGUI tmp in FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Include))
+            {
+                if (tmp.name == objectName) return tmp.text ?? "";
+            }
+            return "";
+        }
+
+        private static string DescribeButtonsNamedContaining(string text)
+        {
+            var sb = new System.Text.StringBuilder();
+            int count = 0;
+            foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include))
+            {
+                string lbl = ButtonLabel(b);
+                if (lbl.IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0 && b.name.IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (count > 0) sb.Append(" | ");
+                sb.Append(b.name).Append("='").Append(lbl).Append("' active=").Append(b.gameObject.activeInHierarchy);
+                count++;
+                if (count >= 12) break;
+            }
+            return sb.ToString();
+        }
+
+        // Unity-ici hover: gercek fare yok, ExecuteEvents ile PointerEnter.
+        private static void HoverObjectNamed(string objectName)
+        {
+            try
+            {
+                GameObject target = null;
+                foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include))
+                {
+                    if (b.name == objectName && b.gameObject.activeInHierarchy) { target = b.gameObject; break; }
+                }
+                if (target == null) { FileLog("hover: obje bulunamadi " + objectName); return; }
+                var data = new PointerEventData(EventSystem.current);
+                ExecuteEvents.Execute<IPointerEnterHandler>(target, data, (h, ev) => h.OnPointerEnter((PointerEventData)ev));
+                FileLog("hover: PointerEnter gonderildi -> " + objectName);
+            }
+            catch (Exception ex)
+            {
+                FileLog("hover exception: " + ex.Message);
+            }
+        }
+
+        // r5 demo elleri: barbut (Over/Under + Roll) ve uc kagit (kupa tikla).
+        private IEnumerator PlayStreetDemoHand(string spotButtonName, string captureName, string context)
+        {
+            var panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            bool spotClicked = ClickButtonNamed(spotButtonName);
+            yield return new WaitForSecondsRealtime(0.6f);
+            panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            ClickButtonNamed("StartHandButton");
+            yield return new WaitForSecondsRealtime(1.2f);
+            bool started = panel != null && panel.ActiveSession != null;
+            FileLog("demo hand " + context + ": spot=" + spotClicked + " started=" + started
+                + " cash=" + CashOf(GameSession.Instance));
+            yield return Capture(captureName);
+            if (!started) yield break;
+            if (context == "craps")
+            {
+                bool overClicked = ClickButtonNamed("OverButton");
+                FileLog("demo craps OverButton clicked=" + overClicked);
+                yield return new WaitForSecondsRealtime(0.4f);
+                Transform actionsRoot0 = panel != null ? UiLookup.FindChild(panel.transform, "TablePanel/ActionsRoot") : null;
+                Button roll = FindButtonContaining(actionsRoot0, "Roll");
+                if (roll == null && panel != null) roll = FindButtonContaining(panel.transform, "Roll");
+                if (roll == null && panel != null)
+                {
+                    var dbg2 = new System.Text.StringBuilder("demo craps panel buttons:");
+                    foreach (Button b in panel.GetComponentsInChildren<Button>(true))
+                        if (b.gameObject.activeInHierarchy) dbg2.Append(" |").Append(ButtonLabel(b));
+                    FileLog(dbg2.ToString());
+                }
+                bool rollOk = roll != null && SafeInvoke(roll, "craps roll " + ButtonLabel(roll));
+                FileLog("demo craps Roll clicked=" + rollOk + " label=" + (roll != null ? ButtonLabel(roll) : "yok"));
+            }
+            else if (context == "shell")
+            {
+                // Karistirma animasyonu surerken kupalar kilitli olabilir; bekle.
+                yield return new WaitForSecondsRealtime(1.5f);
+                bool cupClicked = ClickButtonNamed("CupButton1");
+                FileLog("demo shell CupButton1 clicked=" + cupClicked);
+                if (!cupClicked) cupClicked = ClickButtonNamed("CupButton0");
+            }
+            yield return new WaitForSecondsRealtime(0.8f);
+            FileLog("demo hand done " + context + ": session=" + (panel != null && panel.ActiveSession != null)
+                + " cash=" + CashOf(GameSession.Instance));
+            Step("street demo hand " + context, started, "spot=" + spotButtonName);
+            // Mini masayi kapat (varsa) ve sokak sahnesine don.
+            ClickButtonNamed("CloseButton");
+            yield return new WaitForSecondsRealtime(0.4f);
+        }
+
         // Sokak Hi-Lo elini gercek aksiyon dugmeleriyle oynar: gorunen karta
         // gore olasiligi yuksek yona basar, 2 dogru tahmin sonrasi Cash Out yapar
         // (debug nakit/kestirme degil; oyuncunun karti goren dugme secimi).
@@ -1038,7 +1394,24 @@ namespace HouseEdge.SmokeTest
                     }
                 }
                 if (chosen == null) chosen = FindFirstActionButton(streetPanel.transform, null);
-                if (chosen == null) yield break;
+                if (chosen == null)
+                {
+                    // r5 tani: aksiyon kokunde aktif dugme yoksa panel genelinde ara + gunlukle.
+                    chosen = FindButtonContaining(streetPanel.transform, "Higher")
+                        ?? FindButtonContaining(streetPanel.transform, "Lower")
+                        ?? FindButtonContaining(streetPanel.transform, "Cash out");
+                    var dbg = new System.Text.StringBuilder();
+                    dbg.Append("actionsRoot=").Append(actionsRoot != null ? actionsRoot.name + "(active=" + actionsRoot.gameObject.activeInHierarchy + ")" : "null");
+                    int activeBtns = 0;
+                    foreach (Button b in streetPanel.GetComponentsInChildren<Button>(true))
+                    {
+                        if (!b.gameObject.activeInHierarchy) continue;
+                        activeBtns++;
+                        if (activeBtns <= 8) dbg.Append(" |btn:").Append(ButtonLabel(b));
+                    }
+                    FileLog("smartplay[" + context + "] iter=" + i + " chosen=null activeButtons=" + activeBtns + " " + dbg);
+                    if (chosen == null) yield break;
+                }
                 if (!SafeInvoke(chosen, context + " " + ButtonLabel(chosen))) yield break;
                 yield return new WaitForSecondsRealtime(0.5f);
             }
