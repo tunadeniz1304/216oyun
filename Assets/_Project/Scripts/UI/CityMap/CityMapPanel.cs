@@ -239,6 +239,8 @@ namespace HouseEdge.UI
             // RP-2 HUD'u bunlari baska adlarla eklerse sol alt MAP ZOOM kapsulu
             // ve sag alt aksiyon cubuguyla cakismasin.
             HideChildIfPresent(hud, "BottomToolbar");
+            // RP-2 HUD hiz kapsulu "SpeedControls" adli; eski prefab adi "SpeedBar" yedek tutulur.
+            HideChildIfPresent(hud, "SpeedControls");
             HideChildIfPresent(hud, "SpeedBar");
         }
 
