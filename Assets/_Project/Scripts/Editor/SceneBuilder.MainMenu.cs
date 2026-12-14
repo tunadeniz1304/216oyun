@@ -26,24 +26,17 @@ namespace HouseEdge.Editor
 {
     /// <summary>
     /// Sahne/prefab kurulumunu kodla yapan idempotent builder (menü:
-    /// House Edge/Build/Rebuild All Scenes). Bilinen kökler (Canvas,
-    /// EventSystem, Systems, Main Camera, Global Light 2D) her koşuda
-    /// silinip yeniden kurulur; UI prefab'ları Assets/_Project/Prefabs/UI/
-    /// altında aynı isimlerle yenilenir. Katalog, fontlar, sprite ve ses
-    /// klipleri AssetDatabase yolundan bulunur; bulunamazsa uyarı verilir
-    /// ama kurulum çökmeden tamamlanır.
+    /// House Edge/Build/Rebuild All Scenes).
     ///
-    /// Canvas: 1920×1080 referans, ScaleWithScreenSize, match 0.5 (D-17).
-    /// EventSystem: InputSystemUIInputModule (yeni Input System).
-    /// Venue ızgarası: Grid cellSize (1, 0.5) izometrik taban.
+    /// RP-2 ana menü (referans R-11 dili): bg_menu_main + slate overlay,
+    /// solda logo (yoksa Limelight yedek başlık) ve krem/altın buton sütunu:
+    /// NEW GAME altın birincil, CONTINUE / LOAD / SETTINGS / CREDITS krem
+    /// ikincil, QUIT altın hayalet. Continue pasifken belirgin gri ton +
+    /// "No save yet" ipucu (BUG-09). Sağ altta krem bilgi kapsülü
+    /// (sorumluluk notu + sürüm). Credits paneli lacivert+altın modaldır.
     /// </summary>
     public static partial class SceneBuilder
     {
-
-        // UIS ana menu: tam ekran illüstrasyon + hafif karartma, solda logo
-        // ve dikey buton sütunu, sağ altta sürüm/sorumluluk, açılış fade'i
-        // (MainMenuController) ve kaydırılabilir Credits paneli. Load
-        // düğmesi W3 slot panelini arar, yoksa Continue'a düşer (denetleyici).
         private static void BuildMainMenuPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<MainMenuController>();
@@ -53,7 +46,7 @@ namespace HouseEdge.Editor
             var bgImage = bgObj.GetComponent<Image>();
             Sprite bgSprite = FindSprite(ctx, UiTheme.MenuBackgroundKey);
             if (bgSprite != null) bgImage.sprite = bgSprite;
-            else bgImage.color = UiTheme.PanelColor;
+            else bgImage.color = UiTheme.SceneSlate;
             bgImage.preserveAspect = false;
             bgImage.raycastTarget = false;
             AddRect(bgObj, root, "BackgroundImage", Vector2.zero, Vector2.one,
@@ -65,22 +58,22 @@ namespace HouseEdge.Editor
             dimImage.raycastTarget = false;
             AddRect(dimObj, root, "MenuDim", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            // Sol sütunu sakinleştiren gölge + altın ayraç çizgisi.
+            // Sol sütunu krem butonlar için sakinleştiren slate gölge + altın ayraç.
             var shadeObj = Child(root, "LeftShade", typeof(RectTransform), typeof(Image));
             var shadeImage = shadeObj.GetComponent<Image>();
             shadeImage.color = UiTheme.MenuSideShadeColor;
             shadeImage.raycastTarget = false;
             AddRect(shadeObj, root, "LeftShade", new Vector2(0f, 0f), new Vector2(0f, 1f),
-                Vector2.zero, new Vector2(640f, 0f));
+                Vector2.zero, new Vector2(700f, 0f));
 
             var dividerObj = Child(root, "LeftDivider", typeof(RectTransform), typeof(Image));
             var dividerImage = dividerObj.GetComponent<Image>();
-            Color dividerColor = UiTheme.AccentGold;
-            dividerColor.a = 0.45f;
+            Color dividerColor = UiTheme.GoldBorder;
+            dividerColor.a = 0.85f;
             dividerImage.color = dividerColor;
             dividerImage.raycastTarget = false;
             AddRect(dividerObj, root, "LeftDivider", new Vector2(0f, 0f), new Vector2(0f, 1f),
-                new Vector2(637f, 0f), new Vector2(640f, 0f));
+                new Vector2(697f, 0f), new Vector2(700f, 0f));
 
             // Fade-in grubu: logo + butonlar.
             var columnObj = Child(root, "MenuColumn", typeof(RectTransform));
@@ -88,32 +81,84 @@ namespace HouseEdge.Editor
             columnObj.AddComponent<CanvasGroup>();
             Transform column = columnObj.transform;
 
+            // Üst krem kapsül başlık (referans R-11 "CREATE YOUR BOSS" dili).
+            var captionPill = MakePill(ctx, column, "TitlePill", UiTheme.Cream100);
+            var captionImage = captionPill.GetComponent<Image>();
+            captionImage.color = Color.white;
+            var captionRect = captionPill.rectTransform;
+            captionRect.anchorMin = new Vector2(0.5f, 0.5f);
+            captionRect.anchorMax = new Vector2(0.5f, 0.5f);
+            captionRect.pivot = new Vector2(0.5f, 0.5f);
+            captionRect.anchoredPosition = new Vector2(-640f, 500f);
+            captionRect.sizeDelta = new Vector2(420f, 56f);
+            var captionText = MakeTextRole(ctx, column, "TitleCaptionText", "HOUSE EDGE", TextRole.H3,
+                TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
+            captionText.characterSpacing = 6f;
+            captionText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            var captionTextRect = captionText.rectTransform;
+            captionTextRect.anchorMin = Vector2.zero;
+            captionTextRect.anchorMax = Vector2.one;
+            captionTextRect.offsetMin = new Vector2(12f, 2f);
+            captionTextRect.offsetMax = new Vector2(-12f, -2f);
+
             var logoObj = Child(column, "LogoImage", typeof(RectTransform), typeof(Image));
             var logoImage = logoObj.GetComponent<Image>();
             Sprite logoSprite = FindSprite(ctx, UiTheme.LogoSpriteKey);
             if (logoSprite != null) logoImage.sprite = logoSprite;
             logoImage.preserveAspect = true;
             logoImage.raycastTarget = false;
-            StretchCenter(logoObj.transform, -640f, 285f, 780f, 439f);
+            StretchCenter(logoObj.transform, -640f, 250f, 620f, 349f);
 
-            // Logo sprite'ı yoksa TMP başlığı aynı noktada yedek durur.
-            MakeText(ctx, column, "TitleText", "HOUSE EDGE", UiTheme.TitleLargeFontSize, TextAlignmentOptions.Center, true);
-            StretchCenter(column.Find("TitleText"), -640f, 285f, 640f, 110f);
+            // Logo sprite'ı yoksa Limelight başlık aynı noktada yedek durur.
+            var titleText = MakeDisplayText(ctx, column, "TitleText", "HOUSE EDGE", UiTheme.TitleLargeFontSize,
+                TextAlignmentOptions.Center, UiTheme.Cream100);
+            StretchCenter(titleText.transform, -640f, 250f, 640f, 120f);
             if (logoSprite != null) column.Find("TitleText").gameObject.SetActive(false);
 
             string[] buttons = { "NewGameButton", "ContinueButton", "LoadButton", "SettingsButton", "CreditsButton", "QuitButton" };
-            string[] labels = { "New Game", "Continue", "Load Game", "Settings", "Credits", "Quit" };
+            string[] labels = { "NEW GAME", "CONTINUE", "LOAD GAME", "SETTINGS", "CREDITS", "QUIT" };
+            ButtonVariant[] variants =
+            {
+                ButtonVariant.Primary, ButtonVariant.Secondary, ButtonVariant.Secondary,
+                ButtonVariant.Secondary, ButtonVariant.Secondary, ButtonVariant.GoldGhost
+            };
+            float topY = 40f;
+            float step = UiTheme.MenuButtonHeight + UiTheme.ButtonSpacing;
             for (int i = 0; i < buttons.Length; i++)
             {
-                MakeButton(ctx, column, buttons[i], labels[i], 26f);
-                float y = 95f - i * (UiTheme.MenuButtonHeight + UiTheme.ButtonSpacing);
+                MakeButton(ctx, column, buttons[i], labels[i], 24f, variants[i]);
+                float y = topY - i * step;
                 StretchCenter(column.Find(buttons[i]), -640f, y, UiTheme.MenuButtonWidth, UiTheme.MenuButtonHeight);
             }
+            // Continue pasifken ayırt edilebilir ipucu (BUG-09).
+            var continueHint = MakeText(ctx, column, "ContinueHintText", "No save yet", 18f,
+                TextAlignmentOptions.Center, false, UiTheme.WithAlpha(UiTheme.Cream100, 0.78f));
+            StretchCenter(continueHint.transform, -640f,
+                topY - (UiTheme.MenuButtonHeight + UiTheme.ButtonSpacing) - 38f, 360f, 24f);
 
-            MakeText(ctx, root, "ResponsibilityText", MainMenuController.ResponsibilityNote, 17f, TextAlignmentOptions.Right, false, UiTheme.DimTextColor);
-            PlaceBottomRight(root.transform.Find("ResponsibilityText"), 760f, 28f, -24f, 58f);
-            MakeText(ctx, root, "VersionText", "v" + Application.version, 18f, TextAlignmentOptions.Right, false, UiTheme.TextColor);
-            PlaceBottomRight(root.transform.Find("VersionText"), 320f, 26f, -24f, 24f);
+            // Sağ alt: krem bilgi kapsülü (sorumluluk notu + sürüm).
+            var infoPill = MakePill(ctx, column, "InfoPill", UiTheme.Cream100);
+            var infoRect = infoPill.rectTransform;
+            infoRect.anchorMin = new Vector2(1f, 0f);
+            infoRect.anchorMax = new Vector2(1f, 0f);
+            infoRect.pivot = new Vector2(1f, 0f);
+            infoRect.anchoredPosition = new Vector2(-24f, 22f);
+            infoRect.sizeDelta = new Vector2(660f, 52f);
+            MakeText(ctx, infoPill.transform, "ResponsibilityText", MainMenuController.ResponsibilityNote, 17f,
+                TextAlignmentOptions.Left, false, UiTheme.Ink600);
+            var noteRect = infoPill.transform.Find("ResponsibilityText").GetComponent<RectTransform>();
+            noteRect.anchorMin = new Vector2(0f, 0f);
+            noteRect.anchorMax = new Vector2(1f, 1f);
+            noteRect.offsetMin = new Vector2(20f, 4f);
+            noteRect.offsetMax = new Vector2(-120f, -4f);
+            MakeText(ctx, infoPill.transform, "VersionText", "v" + Application.version, 18f,
+                TextAlignmentOptions.Right, false, UiTheme.Ink900);
+            var versionRect = infoPill.transform.Find("VersionText").GetComponent<RectTransform>();
+            versionRect.anchorMin = new Vector2(1f, 0f);
+            versionRect.anchorMax = new Vector2(1f, 1f);
+            versionRect.pivot = new Vector2(1f, 0.5f);
+            versionRect.sizeDelta = new Vector2(100f, 40f);
+            versionRect.anchoredPosition = new Vector2(-16f, 0f);
 
             BuildMenuCreditsPanel(ctx, root);
 
@@ -122,16 +167,6 @@ namespace HouseEdge.Editor
             fadeObj.GetComponent<Image>().raycastTarget = false;
             AddRect(fadeObj, root, "FadeOverlay", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             fadeObj.SetActive(false);
-        }
-
-        private static void PlaceBottomRight(Transform child, float width, float height, float offsetX, float offsetY)
-        {
-            var rect = child.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(1f, 0f);
-            rect.anchorMax = new Vector2(1f, 0f);
-            rect.pivot = new Vector2(1f, 0f);
-            rect.sizeDelta = new Vector2(width, height);
-            rect.anchoredPosition = new Vector2(offsetX, offsetY);
         }
 
         private static void BuildMenuCreditsPanel(BuilderContext ctx, Transform root)
@@ -145,17 +180,21 @@ namespace HouseEdge.Editor
             AddRect(dimObj, container, "CreditsDim", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             var card = PanelRoot(ctx, container, "CreditsCard", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-460f, -330f), new Vector2(460f, 330f));
-
-            MakeText(ctx, card, "TitleText", "CREDITS", 40f, TextAlignmentOptions.Center, true);
-            StretchTop(card.transform.Find("TitleText"), 16f, 52f);
+                new Vector2(-460f, -330f), new Vector2(460f, 330f), PanelVariant.Navy);
+            AddModalHeader(ctx, card, "CREDITS", UiTheme.HudCreditIconKey, true);
+            UiLookup.FindButton(card, "Header/HeaderCloseButton", delegate
+            {
+                AudioManager.Click();
+                MainMenuController menu = root.GetComponent<MainMenuController>();
+                if (menu != null) menu.CloseCredits();
+            });
 
             var viewportObj = Child(card, "CreditsViewport", typeof(RectTransform), typeof(Image));
             var viewportImage = viewportObj.GetComponent<Image>();
-            viewportImage.color = new Color(0.05f, 0.05f, 0.10f, 0.55f);
+            viewportImage.color = UiTheme.Navy900;
             viewportObj.AddComponent<RectMask2D>();
             var viewportRect = AddRect(viewportObj, card, "CreditsViewport",
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -548f), new Vector2(-24f, -84f));
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -584f), new Vector2(-28f, -96f));
 
             var contentObj = Child(viewportObj.transform, "Content", typeof(RectTransform));
             var contentRect = contentObj.GetComponent<RectTransform>();
@@ -167,12 +206,12 @@ namespace HouseEdge.Editor
 
             string creditsText = ReadCreditsSourceText()
                 ?? "House Edge includes third-party assets listed in CREDITS.md.";
-            MakeText(ctx, contentObj.transform, "CreditsText", creditsText, 19f, TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
+            MakeText(ctx, contentObj.transform, "CreditsText", creditsText, 19f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalText);
             var creditsRect = contentObj.transform.Find("CreditsText").GetComponent<RectTransform>();
             creditsRect.anchorMin = Vector2.zero;
             creditsRect.anchorMax = Vector2.one;
-            creditsRect.offsetMin = new Vector2(10f, -10f);
-            creditsRect.offsetMax = new Vector2(-10f, 10f);
+            creditsRect.offsetMin = new Vector2(14f, -14f);
+            creditsRect.offsetMax = new Vector2(-14f, 14f);
 
             var scrollRect = viewportObj.AddComponent<ScrollRect>();
             scrollRect.content = contentRect;
@@ -182,8 +221,8 @@ namespace HouseEdge.Editor
             scrollRect.movementType = ScrollRect.MovementType.Clamped;
             scrollRect.scrollSensitivity = 28f;
 
-            MakeButton(ctx, card, "CreditsCloseButton", "Close", 24f);
-            PlaceFixed(card.transform.Find("CreditsCloseButton").gameObject, 330f, 572f, 260f, 56f);
+            MakeButton(ctx, card, "CreditsCloseButton", "CLOSE", 24f, ButtonVariant.Primary);
+            PlaceFixed(card.transform.Find("CreditsCloseButton").gameObject, 636f, 590f, 240f, 48f);
 
             containerObj.SetActive(false);
         }

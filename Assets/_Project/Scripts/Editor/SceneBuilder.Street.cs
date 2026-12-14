@@ -79,25 +79,48 @@ namespace HouseEdge.Editor
             MakeText(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi", 20f, TextAlignmentOptions.Center, false, DimColor);
             StretchCenter(spotsRoot.transform.Find("NecmiLabel"), -360f, 118f, 180f, 32f);
 
-            MakeText(ctx, root, "HintText", "Pick a corner — cards, dice and cups are waiting.", 24f,
-                TextAlignmentOptions.Center, false, DimColor);
-            StretchTop(root.transform.Find("HintText"), 112f, 36f);
+            // R-18: ipucu krem kapsül içinde koyu mürekkep (üst HUD kapsülünün altında).
+            var hintPill = MakePill(ctx, root, "HintPill");
+            hintPill.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            hintPill.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            hintPill.rectTransform.pivot = new Vector2(0.5f, 1f);
+            hintPill.rectTransform.anchoredPosition = new Vector2(0f, -114f);
+            hintPill.rectTransform.sizeDelta = new Vector2(720f, 46f);
+            var hintText = MakeTextRole(ctx, root, "HintText", "Pick a corner — cards, dice and cups are waiting.",
+                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
+            hintText.fontSize = 22f;
+            hintText.textWrappingMode = TextWrappingModes.NoWrap;
+            hintText.overflowMode = TextOverflowModes.Ellipsis;
+            hintText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            var hintRect = hintText.rectTransform;
+            hintRect.anchorMin = new Vector2(0.5f, 1f);
+            hintRect.anchorMax = new Vector2(0.5f, 1f);
+            hintRect.pivot = new Vector2(0.5f, 1f);
+            hintRect.anchoredPosition = new Vector2(0f, -114f);
+            hintRect.sizeDelta = new Vector2(700f, 46f);
 
-            // --- Gece paneli: sağ alt (hedef çubuğundan ayrı köşe) ---
-            var nightObj = Child(root, "NightPanel", typeof(RectTransform), typeof(Image));
-            nightObj.GetComponent<Image>().color = PanelColor;
+            // --- Gece paneli: sağ alt krem kart (R-03/R-18) ---
+            var nightObj = MakePill(ctx, root, "NightPanel").gameObject;
             var nightRect = nightObj.GetComponent<RectTransform>();
             nightRect.anchorMin = new Vector2(1f, 0f);
             nightRect.anchorMax = new Vector2(1f, 0f);
             nightRect.pivot = new Vector2(1f, 0f);
-            nightRect.anchoredPosition = new Vector2(-16f, 16f);
-            nightRect.sizeDelta = new Vector2(350f, 124f);
-            MakeText(ctx, nightObj.transform, "NightText", "", 24f, TextAlignmentOptions.Left, false);
-            StretchTop(nightObj.transform.Find("NightText"), 10f, 36f);
-            MakeText(ctx, nightObj.transform, "NightCashText", "", 22f, TextAlignmentOptions.Left, false);
-            StretchTop(nightObj.transform.Find("NightCashText"), 48f, 34f);
-            MakeButton(ctx, nightObj.transform, "EndNightButton", "End night", 22f);
-            PlaceFixed(nightObj.transform.Find("EndNightButton").gameObject, 190f, 86f, 140f, 34f);
+            nightRect.anchoredPosition = new Vector2(-21f, 22f);
+            nightRect.sizeDelta = new Vector2(360f, 128f);
+            var nightText = MakeTextRole(ctx, nightObj.transform, "NightText", "", TextRole.BodyL,
+                TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
+            nightText.fontSize = 22f;
+            nightText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(nightText.transform, 18f, 12f, 324f, 32f);
+            var nightCash = MakeText(ctx, nightObj.transform, "NightCashText", "", 18f, TextAlignmentOptions.Left,
+                false, UiTheme.Ink600);
+            ApplyFont(nightCash, ctx.BodySemiBoldFont ?? ctx.BodyFont);
+            nightCash.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(nightCash.transform, 18f, 46f, 324f, 28f);
+            var endNight = MakeButton(ctx, nightObj.transform, "EndNightButton", "END NIGHT", 22f, ButtonVariant.Primary);
+            var endNightImage = endNight.GetComponent<Image>();
+            if (endNightImage != null) endNightImage.pixelsPerUnitMultiplier = 1.8f;
+            PlaceTopLeft(endNight.transform, 18f, 78f, 324f, 40f);
 
             // --- Mini masa (ortalanmış modal) ---
             var tableRootObj = Child(root, "MiniTableRoot", typeof(RectTransform));
@@ -107,49 +130,55 @@ namespace HouseEdge.Editor
             AddRect(dimObj, tableRootObj.transform, "DimImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             var tablePanel = PanelRoot(ctx, tableRootObj.transform, "TablePanel", new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(-590f, -400f), new Vector2(590f, 400f));
+                new Vector2(0.5f, 0.5f), new Vector2(-590f, -400f), new Vector2(590f, 400f), PanelVariant.Navy);
             var tableView = tablePanel.gameObject.AddComponent<StreetMiniTableView>();
 
-            MakeText(ctx, tablePanel, "TitleText", "STREET GAME", 36f, TextAlignmentOptions.Center, true);
-            StretchTop(tablePanel.transform.Find("TitleText"), 12f, 48f);
-            MakeButton(ctx, tablePanel, "CloseButton", "X", 26f);
-            PlaceFixed(tablePanel.transform.Find("CloseButton").gameObject, 1104f, 14f, 60f, 48f);
-            MakeText(ctx, tablePanel, "InfoText", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            var streetTitle = MakeTextRole(ctx, tablePanel, "TitleText", "STREET GAME", TextRole.H1,
+                TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Light100);
+            streetTitle.fontSize = 34f;
+            streetTitle.characterSpacing = 4f;
+            StretchTop(streetTitle.transform, 14f, 48f);
+            MakeButton(ctx, tablePanel, "CloseButton", "X", 22f, ButtonVariant.Secondary);
+            PlaceFixed(tablePanel.transform.Find("CloseButton").gameObject, 1104f, 14f, 56f, 48f);
+            MakeText(ctx, tablePanel, "InfoText", "", 22f, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
             StretchTop(tablePanel.transform.Find("InfoText"), 64f, 34f);
 
             var visualRoot = Child(tablePanel, "VisualRoot", typeof(RectTransform));
             PlaceFixed(visualRoot, 40f, 106f, 1100f, 292f);
             BuildStreetVisuals(ctx, visualRoot.transform);
 
-            MakeText(ctx, tablePanel, "ResultText", "", 25f, TextAlignmentOptions.TopLeft, false, new Color(0.65f, 1f, 0.75f));
+            MakeText(ctx, tablePanel, "ResultText", "", 24f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalSuccess);
+            ApplyFont(tablePanel.transform.Find("ResultText").GetComponent<TextMeshProUGUI>(), ctx.BodyBoldFont ?? ctx.BodyFont);
             PlaceSectionText(tablePanel.transform.Find("ResultText"), 40f, 406f, 1100f, 38f);
 
             // Bahis rayı (H-08): fişler + ince adım, tavan gösterimi; sayı kutusu yok.
-            MakeButton(ctx, tablePanel, "BetMinusButton", "-", 28f);
+            MakeButton(ctx, tablePanel, "BetMinusButton", "-", 24f, ButtonVariant.Secondary);
             PlaceFixed(tablePanel.transform.Find("BetMinusButton").gameObject, 40f, 452f, 56f, 56f);
-            MakeText(ctx, tablePanel, "BetText", "Bet $10", 26f, TextAlignmentOptions.Center, false);
-            PlaceFixed(tablePanel.transform.Find("BetText").gameObject, 104f, 452f, 180f, 56f);
-            MakeButton(ctx, tablePanel, "BetPlusButton", "+", 28f);
+            var betText = MakeText(ctx, tablePanel, "BetText", "Bet $10", 24f, TextAlignmentOptions.Center, false, UiTheme.Light100);
+            ApplyFont(betText, ctx.BodyBoldFont ?? ctx.BodyFont);
+            betText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceFixed(betText.gameObject, 104f, 452f, 180f, 56f);
+            MakeButton(ctx, tablePanel, "BetPlusButton", "+", 24f, ButtonVariant.Secondary);
             PlaceFixed(tablePanel.transform.Find("BetPlusButton").gameObject, 292f, 452f, 56f, 56f);
             string[] chipNames = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button" };
             string[] chipLabels = { "$10", "$25", "$50", "$100" };
             string[] chipSprites = { "chip_stack_10_a", "chip_stack_25_a", "chip_stack_50_a", "chip_stack_100_a" };
             for (int i = 0; i < chipNames.Length; i++)
             {
-                MakeButton(ctx, tablePanel, chipNames[i], chipLabels[i], 24f);
+                MakeButton(ctx, tablePanel, chipNames[i], chipLabels[i], 22f, ButtonVariant.Secondary);
                 PlaceFixed(tablePanel.transform.Find(chipNames[i]).gameObject, 360f + i * 92f, 452f, 84f, 56f);
                 Sprite chipSprite = FindSprite(ctx, chipSprites[i]);
                 Image chipImage = tablePanel.transform.Find(chipNames[i]).GetComponent<Image>();
-                if (chipSprite != null && chipImage != null) chipImage.sprite = chipSprite;
+                if (chipSprite != null && chipImage != null) { chipImage.sprite = chipSprite; chipImage.color = Color.white; }
             }
-            MakeButton(ctx, tablePanel, "StartHandButton", "Start hand", 26f);
+            MakeButton(ctx, tablePanel, "StartHandButton", "START HAND", 24f, ButtonVariant.Success);
             PlaceFixed(tablePanel.transform.Find("StartHandButton").gameObject, 830f, 452f, 310f, 56f);
 
-            MakeText(ctx, tablePanel, "MaxBetText", "", 22f, TextAlignmentOptions.Left, false, DimColor);
+            MakeText(ctx, tablePanel, "MaxBetText", "", 20f, TextAlignmentOptions.Left, false, UiTheme.ModalMuted);
             PlaceFixed(tablePanel.transform.Find("MaxBetText").gameObject, 40f, 516f, 760f, 36f);
-            MakeButton(ctx, tablePanel, "CheatButton", "Cheat (keyboard)", 24f);
+            MakeButton(ctx, tablePanel, "CheatButton", "CHEAT (KEYBOARD)", 22f, ButtonVariant.Danger);
             PlaceFixed(tablePanel.transform.Find("CheatButton").gameObject, 830f, 516f, 310f, 56f);
-            MakeText(ctx, tablePanel, "CheatHintText", "", 22f, TextAlignmentOptions.Left, false, DimColor);
+            MakeText(ctx, tablePanel, "CheatHintText", "", 20f, TextAlignmentOptions.Left, false, UiTheme.ModalMuted);
             PlaceFixed(tablePanel.transform.Find("CheatHintText").gameObject, 40f, 556f, 1100f, 34f);
 
             AddVerticalList(tablePanel, "ActionsRoot", new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -170,21 +199,23 @@ namespace HouseEdge.Editor
             MakeBand(caught.transform, "TopBand", true);
             MakeBand(caught.transform, "BottomBand", false);
             var caughtCard = PanelRoot(ctx, caught.transform, "CaughtCard", new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(-330f, -235f), new Vector2(330f, 195f));
+                new Vector2(0.5f, 0.5f), new Vector2(-330f, -235f), new Vector2(330f, 195f), PanelVariant.Navy);
             var portraitObj = Child(caughtCard, "CaughtPortrait", typeof(RectTransform), typeof(Image));
             var portraitImage = portraitObj.GetComponent<Image>();
             portraitImage.raycastTarget = false;
             Sprite necmiPortrait = FindSprite(ctx, "chr_kara_necmi_portrait_serious", "chr_kara_necmi_portrait_teasing");
             if (necmiPortrait != null) { portraitImage.sprite = necmiPortrait; portraitImage.preserveAspect = true; }
             StretchCenter(portraitObj.transform, -205f, 45f, 210f, 260f);
-            MakeText(ctx, caughtCard, "CaughtTitle", "CAUGHT!", 52f, TextAlignmentOptions.Left, true, new Color(1f, 0.45f, 0.4f));
-            PlaceFixed(caughtCard.transform.Find("CaughtTitle").gameObject, 120f, 24f, 380f, 64f);
+            var caughtTitle = MakeTextRole(ctx, caughtCard, "CaughtTitle", "CAUGHT!", TextRole.H1,
+                TextAlignmentOptions.Left, PanelVariant.Navy, UiTheme.ModalDanger);
+            caughtTitle.fontSize = 46f;
+            PlaceFixed(caughtTitle.gameObject, 120f, 24f, 380f, 64f);
             MakeText(ctx, caughtCard, "CaughtText",
                 "The operator folds your cards, keeps the stake for the trouble,\nand points at the door.\nNo hard feelings — walk it off.\nThis corner is closed tonight.",
-                24f, TextAlignmentOptions.TopLeft, false);
-            PlaceFixed(caughtCard.transform.Find("CaughtText").gameObject, 120f, 100f, 380f, 190f);
-            MakeButton(ctx, caughtCard, "CaughtContinueButton", "Walk it off", 26f);
-            PlaceFixed(caughtCard.transform.Find("CaughtContinueButton").gameObject, 140f, 330f, 380f, 60f);
+                20f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalText);
+            PlaceFixed(caughtCard.transform.Find("CaughtText").gameObject, 120f, 96f, 380f, 200f);
+            MakeButton(ctx, caughtCard, "CaughtContinueButton", "WALK IT OFF", 24f, ButtonVariant.Primary);
+            PlaceFixed(caughtCard.transform.Find("CaughtContinueButton").gameObject, 140f, 330f, 380f, 56f);
             caught.SetActive(false);
         }
 
@@ -218,8 +249,16 @@ namespace HouseEdge.Editor
             if (npcSprite != null) { npcImage.sprite = npcSprite; npcImage.preserveAspect = true; }
             StretchCenter(npcObj.transform, size.x * 0.5f - 62f, -size.y * 0.5f + 104f, 108f, 148f);
 
-            MakeText(ctx, spotObj.transform, "NameText", label, 26f, TextAlignmentOptions.Center, true);
-            StretchCenter(spotObj.transform.Find("NameText"), 0f, -size.y * 0.5f + 26f, size.x - 20f, 42f);
+            // R-18: "PLAY HI-LO" tarzı krem kapsül etiket (koyu mürekkep, 22 px Bold).
+            var namePill = MakePill(ctx, spotObj.transform, "NamePill");
+            StretchCenter(namePill.transform, 0f, -size.y * 0.5f + 27f, Mathf.Min(260f, size.x - 20f), 42f);
+            var nameText = MakeTextRole(ctx, spotObj.transform, "NameText", label, TextRole.BodyL,
+                TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
+            nameText.fontSize = 22f;
+            nameText.textWrappingMode = TextWrappingModes.NoWrap;
+            nameText.overflowMode = TextOverflowModes.Ellipsis;
+            nameText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            StretchCenter(nameText.transform, 0f, -size.y * 0.5f + 27f, Mathf.Min(240f, size.x - 40f), 42f);
 
             var dimObj = Child(spotObj.transform, "DimImage", typeof(RectTransform), typeof(Image));
             dimObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
@@ -231,24 +270,27 @@ namespace HouseEdge.Editor
             bandObj.GetComponent<Image>().color = new Color(0.55f, 0.12f, 0.10f, 0.95f);
             bandObj.GetComponent<Image>().raycastTarget = false;
             StretchCenter(bandObj.transform, 0f, 18f, size.x - 70f, 58f);
-            MakeText(ctx, bandObj.transform, "ClosedText", "Closed tonight", 28f, TextAlignmentOptions.Center, true);
-            var closedTextRect = bandObj.transform.Find("ClosedText").GetComponent<RectTransform>();
+            var closedText = MakeText(ctx, bandObj.transform, "ClosedText", "Closed tonight", 24f, TextAlignmentOptions.Center, true, UiTheme.Cream100);
+            ApplyFont(closedText, ctx.BodyBoldFont ?? ctx.BodyFont);
+            var closedTextRect = closedText.rectTransform;
             closedTextRect.anchorMin = Vector2.zero;
             closedTextRect.anchorMax = Vector2.one;
             closedTextRect.offsetMin = new Vector2(8f, 4f);
             closedTextRect.offsetMax = new Vector2(-8f, -4f);
+            closedText.verticalAlignment = VerticalAlignmentOptions.Middle;
             bandObj.SetActive(false);
 
-            var tipObj = Child(spotObj.transform, "TooltipPanel", typeof(RectTransform), typeof(Image));
-            tipObj.GetComponent<Image>().color = new Color(0.06f, 0.06f, 0.10f, 0.96f);
+            // R-18: tooltip krem kart (koyu mürekkep metin), düz koyu kutu değil.
+            var tipObj = MakeCard(ctx, spotObj.transform, "TooltipPanel").gameObject;
             tipObj.GetComponent<Image>().raycastTarget = false;
-            StretchCenter(tipObj.transform, 0f, size.y * 0.5f + 64f, 340f, 112f);
-            MakeText(ctx, tipObj.transform, "TooltipText", "", 21f, TextAlignmentOptions.TopLeft, false);
-            var tipTextRect = tipObj.transform.Find("TooltipText").GetComponent<RectTransform>();
+            StretchCenter(tipObj.transform, 0f, size.y * 0.5f + 64f, 320f, 112f);
+            var tipText = MakeText(ctx, tipObj.transform, "TooltipText", "", 19f, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
+            tipText.textWrappingMode = TextWrappingModes.Normal;
+            var tipTextRect = tipText.rectTransform;
             tipTextRect.anchorMin = Vector2.zero;
             tipTextRect.anchorMax = Vector2.one;
-            tipTextRect.offsetMin = new Vector2(14f, 8f);
-            tipTextRect.offsetMax = new Vector2(-14f, -8f);
+            tipTextRect.offsetMin = new Vector2(16f, 10f);
+            tipTextRect.offsetMax = new Vector2(-16f, -10f);
             tipObj.SetActive(false);
         }
 
@@ -261,11 +303,12 @@ namespace HouseEdge.Editor
             AddRect(hiloObj, visualRoot, "HiLoVisual", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             MakeStreetCardImage(hiloObj.transform, "OpenCardImage", cardBack, -230f, 12f);
             MakeStreetCardImage(hiloObj.transform, "NextCardImage", cardBack, 230f, 12f);
-            MakeText(ctx, hiloObj.transform, "PotText", "", 26f, TextAlignmentOptions.Center, false);
-            StretchCenter(hiloObj.transform.Find("PotText"), 0f, 128f, 840f, 40f);
-            MakeText(ctx, hiloObj.transform, "OpenCardLabel", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            var potText = MakeText(ctx, hiloObj.transform, "PotText", "", 26f, TextAlignmentOptions.Center, false, UiTheme.Gold400);
+            ApplyFont(potText, ctx.BodyBoldFont ?? ctx.BodyFont);
+            StretchCenter(potText.transform, 0f, 128f, 840f, 40f);
+            MakeText(ctx, hiloObj.transform, "OpenCardLabel", "", 22f, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
             StretchCenter(hiloObj.transform.Find("OpenCardLabel"), -230f, -118f, 320f, 36f);
-            MakeText(ctx, hiloObj.transform, "NextCardLabel", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            MakeText(ctx, hiloObj.transform, "NextCardLabel", "", 22f, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
             StretchCenter(hiloObj.transform.Find("NextCardLabel"), 230f, -118f, 320f, 36f);
 
             // Barbut: iki zar + tahmin seçimi (H-06).
@@ -273,11 +316,12 @@ namespace HouseEdge.Editor
             AddRect(crapsObj, visualRoot, "CrapsVisual", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             MakeStreetDiceImage(crapsObj.transform, "Dice1Image", -150f, 52f);
             MakeStreetDiceImage(crapsObj.transform, "Dice2Image", 150f, 52f);
-            MakeText(ctx, crapsObj.transform, "DiceSumText", "", 26f, TextAlignmentOptions.Center, false);
-            StretchCenter(crapsObj.transform.Find("DiceSumText"), 0f, -48f, 840f, 42f);
-            MakeButton(ctx, crapsObj.transform, "UnderButton", "Under 7", 26f);
+            var diceSum = MakeText(ctx, crapsObj.transform, "DiceSumText", "", 26f, TextAlignmentOptions.Center, false, UiTheme.Light100);
+            ApplyFont(diceSum, ctx.BodyBoldFont ?? ctx.BodyFont);
+            StretchCenter(diceSum.transform, 0f, -48f, 840f, 42f);
+            MakeButton(ctx, crapsObj.transform, "UnderButton", "UNDER 7", 24f, ButtonVariant.Secondary);
             StretchCenter(crapsObj.transform.Find("UnderButton"), -175f, -112f, 320f, 60f);
-            MakeButton(ctx, crapsObj.transform, "OverButton", "Over 7", 26f);
+            MakeButton(ctx, crapsObj.transform, "OverButton", "OVER 7", 24f, ButtonVariant.Secondary);
             StretchCenter(crapsObj.transform.Find("OverButton"), 175f, -112f, 320f, 60f);
 
             // Üç kâğıt: üç kupa (H-07).
@@ -304,11 +348,11 @@ namespace HouseEdge.Editor
             AddRect(highObj, visualRoot, "HighCardVisual", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             MakeStreetCardImage(highObj.transform, "PlayerCardImage", cardBack, -200f, 12f);
             MakeStreetCardImage(highObj.transform, "DrawnCardImage", cardBack, 200f, 12f);
-            MakeText(ctx, highObj.transform, "VersusText", "vs", 40f, TextAlignmentOptions.Center, true, DimColor);
+            MakeText(ctx, highObj.transform, "VersusText", "VS", 32f, TextAlignmentOptions.Center, true, UiTheme.ModalMuted);
             StretchCenter(highObj.transform.Find("VersusText"), 0f, 12f, 120f, 60f);
-            MakeText(ctx, highObj.transform, "PlayerCardLabel", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            MakeText(ctx, highObj.transform, "PlayerCardLabel", "", 22f, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
             StretchCenter(highObj.transform.Find("PlayerCardLabel"), -200f, -118f, 320f, 36f);
-            MakeText(ctx, highObj.transform, "DrawnCardLabel", "", 22f, TextAlignmentOptions.Center, false, DimColor);
+            MakeText(ctx, highObj.transform, "DrawnCardLabel", "", 22f, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
             StretchCenter(highObj.transform.Find("DrawnCardLabel"), 200f, -118f, 320f, 36f);
         }
 
@@ -353,12 +397,12 @@ namespace HouseEdge.Editor
             markerObj.GetComponent<Image>().color = Color.white;
             markerObj.GetComponent<Image>().raycastTarget = false;
 
-            MakeText(ctx, trackRoot.transform, "SpaceLabel", "SPACE", 24f, TextAlignmentOptions.Center, true, TextColor);
+            MakeText(ctx, trackRoot.transform, "SpaceLabel", "SPACE", 22f, TextAlignmentOptions.Center, true, UiTheme.Amber300);
             StretchCenter(trackRoot.transform.Find("SpaceLabel"), 0f, -52f, 320f, 34f);
 
             var seqObj = Child(timingObj.transform, "SequenceRoot", typeof(RectTransform));
             AddRect(seqObj, timingObj.transform, "SequenceRoot", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            MakeText(ctx, seqObj.transform, "SeqLabel", "Type the sequence:", 24f, TextAlignmentOptions.Left, false);
+            MakeText(ctx, seqObj.transform, "SeqLabel", "Type the sequence:", 24f, TextAlignmentOptions.Left, false, UiTheme.Light100);
             StretchCenter(seqObj.transform.Find("SeqLabel"), -430f, 0f, 340f, 48f);
             for (int i = 0; i < 4; i++)
             {

@@ -26,169 +26,429 @@ namespace HouseEdge.Editor
 {
     /// <summary>
     /// Sahne/prefab kurulumunu kodla yapan idempotent builder (menü:
-    /// House Edge/Build/Rebuild All Scenes). Bilinen kökler (Canvas,
-    /// EventSystem, Systems, Main Camera, Global Light 2D) her koşuda
-    /// silinip yeniden kurulur; UI prefab'ları Assets/_Project/Prefabs/UI/
-    /// altında aynı isimlerle yenilenir. Katalog, fontlar, sprite ve ses
-    /// klipleri AssetDatabase yolundan bulunur; bulunamazsa uyarı verilir
-    /// ama kurulum çökmeden tamamlanır.
+    /// House Edge/Build/Rebuild All Scenes).
     ///
-    /// Canvas: 1920×1080 referans, ScaleWithScreenSize, match 0.5 (D-17).
-    /// EventSystem: InputSystemUIInputModule (yeni Input System).
-    /// Venue ızgarası: Grid cellSize (1, 0.5) izometrik taban.
+    /// RP-2 HUD (AD-05, referans R-02/R-16/R-17/R-20):
+    ///  - Üst ortada 5 hücreli krem kapsül (1032×88 @ üst 14) — CASH, REPUTATION
+    ///    (5 yıldız + ondalık), HEAT METER (bar + %), CUSTOMER TRUST (%), NIGHT.
+    ///  - Sol üst LICENSED rozeti (219×92 @ 21,21) + basamak satırı.
+    ///  - Sağ üst City Rank rozeti (219×73 @ 1680,21).
+    ///  - Sol üst altında krem OBJECTIVES kartı (339 px, 3 satır + yeşil bar).
+    ///  - Sol alt ikon araç çubuğu (5 öğe, krem kapsül 380×58).
+    ///  - Sağ alt krem hız kapsülü (287×56; II/1x/2x/3x + süre, seçili yeşil,
+    ///    üstte kırmızı PAUSED etiketi).
+    /// Tüm ölçüler HudLayout'tan gelir; etiketler 22 px, değerler 32–34 px Bold.
     /// </summary>
     public static partial class SceneBuilder
     {
-
-        // ------------------------------------------------------------------
-        // Panel tanımları (isim sözleşmesi ilgili C# bileşenleriyle bire bir)
-        // ------------------------------------------------------------------
-
-        // BUG-14: ust cubuk ana satir + ince satir. Satir 1: esit genislikli
-        // yedi kaynak kutusu (Cash/Reputation/Heat/Trust/Last night/
-        // Commissioner/Credit).
-        // Ince satirda Night/Phase/Location + Tables (asagida kurulur).
-        // Satir 2: gece + konum solda, Tables saga dayali. Metinler TopBar'in
-        // dogrudan cocuklaridir;
-        // HudController'in "TopBar/<Ad>" yolu aynen calismaya devam eder.
         private static void BuildHudPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<HudController>();
-            var topBar = StretchTopLeft(root, "TopBar", 0f, HudTotalHeight);
-            topBar.gameObject.AddComponent<Image>().color = UiTheme.BarColor;
 
-            // BUG-11/12/R2-04/R3: ana satirda ekran genisligine sigan 7 esit
-            // kutucuk (16px kenar, 9px aralik, 262px genislik): Cash,
-            // Reputation, Heat, Trust, Satisfaction (Last night),
-            // Commissioner, Credit. Ince ikinci satir: Night/Phase/Location
-            // + saga dayali Tables dugmesi. Toplam yukseklik HudTotalHeight.
-            // UIS: AIH ikon kümesi (game-icons yerine). Trust varsayılanı orta
-            // seviye kalkan; düşük/yüksek anahtarları UiTheme'de hazır.
-            string[] chipIcons =
+            // --- Üst ortada 5 hücreli krem kapsül ---
+            var capsuleShadow = Child(root, "HudCapsuleShadow", typeof(RectTransform), typeof(Image));
+            ApplyPillStyle(ctx, capsuleShadow.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.28f));
+            capsuleShadow.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.28f);
+            AnchorTopCenter(capsuleShadow, 0f, -HudLayout.CapsuleTop - 4f, HudLayout.CapsuleWidth, HudLayout.CapsuleHeight);
+            PlaceAt(capsuleShadow, HudLayout.CapsuleLeft, HudLayout.CapsuleTop, HudLayout.CapsuleWidth, HudLayout.CapsuleHeight);
+
+            var capsule = MakePill(ctx, root, "HudCapsule");
+            PlaceTopLeft(capsule.transform, HudLayout.CapsuleLeft, HudLayout.CapsuleTop,
+                HudLayout.CapsuleWidth, HudLayout.CapsuleHeight);
+
+            // 4 dikey ayırıcı (1 px cream-line).
+            for (int i = 1; i < HudLayout.CapsuleCellCount; i++)
             {
-                UiTheme.HudCashIconKey, UiTheme.HudReputationIconKey, UiTheme.HudHeatIconKey,
-                UiTheme.HudTrustMedIconKey, UiTheme.HudSatisfactionIconKey, UiTheme.HudCommissionerIconKey,
-                UiTheme.HudCreditIconKey
-            };
-            string[] chipNames =
-            {
-                "CashText", "ReputationText", "HeatText", "TrustText", "SatisfactionText", "CommissionerText", "CreditText"
-            };
-            string[] chipTexts =
-            {
-                "$0", "Reputation 20/100", "Heat 0/100", "Trust 50/100", "Satisfaction (last night) 50/100", "Commissioner 20/100", "Credit 50"
-            };
-            // H-17: ikincil çipler (Commissioner/Credit) ana kaynakların
-            // gerisinde, daha küçük puntoyla yarışmaz.
-            float[] chipFonts = { 28f, 22f, 22f, 22f, 22f, 18f, 18f };
-            const float chipWidth = 262f;
-            const float chipGap = 9f;
-            for (int i = 0; i < chipNames.Length; i++)
-            {
-                float x = 16f + i * (chipWidth + chipGap);
-                MakeHudChip(ctx, topBar, chipIcons[i], chipNames[i], chipTexts[i], x, 24f, chipWidth, 40f, chipFonts[i]);
+                var divider = Child(capsule.transform, "CellDivider" + i, typeof(RectTransform), typeof(Image));
+                divider.GetComponent<Image>().color = UiTheme.CreamLine;
+                divider.GetComponent<Image>().raycastTarget = false;
+                float x = i * HudLayout.CapsuleCellWidth;
+                PlaceTopLeft(divider.transform, x, 18f, HudLayout.CapsuleDividerWidth, HudLayout.CapsuleHeight - 36f);
             }
 
-            MakeHudIcon(ctx, topBar, "NightIcon", "moon", 16f, 66f, 24f);
-            MakeText(ctx, topBar, "NightText", "Night 1 / 60", 20f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "NightText"), 44f, 280f, 66f);
-            FindTextObj(topBar, "NightText").GetComponent<RectTransform>().sizeDelta = new Vector2(280f, 28f);
-            MakeText(ctx, topBar, "TierText", "Street", 20f, TextAlignmentOptions.Left, false);
-            PlaceInTopBar(FindTextObj(topBar, "TierText"), 332f, 1404f, 66f);
-            FindTextObj(topBar, "TierText").GetComponent<RectTransform>().sizeDelta = new Vector2(1404f, 28f);
+            // Hücre 0 — CASH
+            var cashCell = Child(capsule.transform, "CashCell", typeof(RectTransform));
+            PlaceTopLeft(cashCell.transform, 0f, 0f, HudLayout.CapsuleCellWidth, HudLayout.CapsuleHeight);
+            MakeHudCellIcon(ctx, cashCell.transform, "CashIcon", UiTheme.HudCashIconKey, 12f, 26f);
+            MakeHudCellLabel(ctx, cashCell.transform, "CashLabel", HudLayout.CellLabels[0], 52f, 8f, 146f);
+            var cashValue = MakeHudCellValue(ctx, cashCell.transform, "CashText", "$0", 52f, 34f, 146f, 34f);
+            cashValue.characterSpacing = -0.5f;
 
-            var miniGameButton = MakeButton(ctx, topBar, "MiniGameButton", "Tables", 18f);
-            PlaceHudRect(miniGameButton.gameObject, 1744f, 66f, 160f, 28f);
+            // Hücre 1 — REPUTATION (5 yıldız + ondalık değer)
+            var repCell = Child(capsule.transform, "ReputationCell", typeof(RectTransform));
+            PlaceTopLeft(repCell.transform, HudLayout.CapsuleCellWidth, 0f, HudLayout.CapsuleCellWidth, HudLayout.CapsuleHeight);
+            MakeHudCellIcon(ctx, repCell.transform, "ReputationIcon", UiTheme.HudReputationIconKey, 12f, 30f);
+            MakeHudCellLabel(ctx, repCell.transform, "ReputationLabel", HudLayout.CellLabels[1], 52f, 8f, 146f);
+            Sprite starSprite = FindSprite(ctx, UiTheme.HudReputationIconKey, "star-medal");
+            for (int s = 0; s < 5; s++)
+            {
+                var star = Child(repCell.transform, "ReputationStar" + s, typeof(RectTransform), typeof(Image));
+                var starImage = star.GetComponent<Image>();
+                if (starSprite != null) starImage.sprite = starSprite;
+                starImage.preserveAspect = true;
+                starImage.raycastTarget = false;
+                starImage.color = UiTheme.Gold400;
+                PlaceTopLeft(star.transform, 52f + s * 18f, 50f, 17f, 17f);
+            }
+            MakeHudCellValue(ctx, repCell.transform, "ReputationText", "1.0", 146f, 40f, 52f, 28f);
 
-            var goals = StretchTopLeft(root, "GoalsPanel", HudBottomOffset, 152f, 760f);
-            goals.gameObject.AddComponent<Image>().color = UiTheme.BarColor;
-            MakeText(ctx, goals, "Goal1Text", "", 24f, TextAlignmentOptions.TopLeft, false);
-            PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 4f, 720f, 36f);
-            MakeText(ctx, goals, "Goal2Text", "", 24f, TextAlignmentOptions.TopLeft, false);
-            PlaceFixed(goals.transform.Find("Goal2Text").gameObject, 16f, 44f, 720f, 36f);
-            MakeText(ctx, goals, "Goal3Text", "", 24f, TextAlignmentOptions.TopLeft, false);
-            PlaceFixed(goals.transform.Find("Goal3Text").gameObject, 16f, 84f, 720f, 36f);
-            // H-01 ilerleme çubuğu: $500 harita eşiğine dolum (HudController doldurur).
-            var goalBarBg = Child(goals, "GoalProgressBarBg", typeof(RectTransform), typeof(Image));
-            goalBarBg.GetComponent<Image>().color = UiTheme.BarTrackColor;
-            PlaceFixed(goalBarBg, 16f, 126f, 720f, 14f);
-            var goalBarFill = Child(goals, "GoalProgressFill", typeof(RectTransform), typeof(Image));
+            // Hücre 2 — HEAT METER (bar + %)
+            var heatCell = Child(capsule.transform, "HeatCell", typeof(RectTransform));
+            PlaceTopLeft(heatCell.transform, HudLayout.CapsuleCellWidth * 2f, 0f, HudLayout.CapsuleCellWidth, HudLayout.CapsuleHeight);
+            MakeHudCellIcon(ctx, heatCell.transform, "HeatIcon", UiTheme.HudHeatIconKey, 12f, 27f);
+            MakeHudCellLabel(ctx, heatCell.transform, "HeatLabel", HudLayout.CellLabels[2], 52f, 8f, 146f, "HeatLabel");
+            var heatTrack = Child(heatCell.transform, "HeatBarTrack", typeof(RectTransform), typeof(Image));
+            ApplyPillStyle(ctx, heatTrack.GetComponent<Image>(), UiTheme.CreamLine);
+            heatTrack.GetComponent<Image>().color = UiTheme.CreamLine;
+            heatTrack.GetComponent<Image>().raycastTarget = false;
+            PlaceTopLeft(heatTrack.transform, 52f, 52f, 96f, 12f);
+            var heatFillObj = Child(heatTrack.transform, "HeatBarFill", typeof(RectTransform), typeof(Image));
+            var heatFill = heatFillObj.GetComponent<Image>();
+            heatFill.color = UiTheme.Green500;
+            heatFill.type = Image.Type.Filled;
+            heatFill.fillMethod = Image.FillMethod.Horizontal;
+            heatFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            heatFill.fillAmount = 0f;
+            heatFill.raycastTarget = false;
+            var heatFillRect = heatFillObj.GetComponent<RectTransform>();
+            heatFillRect.anchorMin = new Vector2(4f, 0f);
+            heatFillRect.anchorMax = new Vector2(1f, 1f);
+            heatFillRect.offsetMin = Vector2.zero;
+            heatFillRect.offsetMax = Vector2.zero;
+            MakeHudCellValue(ctx, heatCell.transform, "HeatText", "0%", 154f, 40f, 52f, 26f);
+
+            // Hücre 3 — CUSTOMER TRUST (%)
+            var trustCell = Child(capsule.transform, "TrustCell", typeof(RectTransform));
+            PlaceTopLeft(trustCell.transform, HudLayout.CapsuleCellWidth * 3f, 0f, HudLayout.CapsuleCellWidth, HudLayout.CapsuleHeight);
+            MakeHudCellIcon(ctx, trustCell.transform, "TrustIcon", UiTheme.HudTrustMedIconKey, 12f, 26f);
+            MakeHudCellLabel(ctx, trustCell.transform, "TrustLabel", HudLayout.CellLabels[3], 52f, 8f, 146f);
+            MakeHudCellValue(ctx, trustCell.transform, "TrustText", "50%", 52f, 40f, 146f, 32f);
+
+            // Hücre 4 — NIGHT
+            var nightCell = Child(capsule.transform, "NightCell", typeof(RectTransform));
+            PlaceTopLeft(nightCell.transform, HudLayout.CapsuleCellWidth * 4f, 0f, HudLayout.CapsuleCellWidth, HudLayout.CapsuleHeight);
+            MakeHudCellIcon(ctx, nightCell.transform, "NightIcon", LegacyModeIconKey(ctx), 12f, 26f);
+            MakeHudCellLabel(ctx, nightCell.transform, "NightLabel", HudLayout.CellLabels[4], 52f, 8f, 146f);
+            MakeHudCellValue(ctx, nightCell.transform, "NightText", "1", 52f, 40f, 146f, 34f);
+
+            // --- Sol üst LICENSED rozeti (219×92 @ 21,21) ---
+            var licensed = MakePill(ctx, root, "LicensedBadge");
+            PlaceTopLeft(licensed.transform, HudLayout.LicensedLeft, HudLayout.LicensedTop,
+                HudLayout.LicensedWidth, HudLayout.LicensedHeight);
+            var licenseIcon = Child(licensed.transform, "LicensedIcon", typeof(RectTransform), typeof(Image));
+            var licenseImage = licenseIcon.GetComponent<Image>();
+            Sprite badgeSprite = FindSprite(ctx, UiTheme.HudLicensedIconKey, UiTheme.HudTrustHighIconKey, "police-badge");
+            if (badgeSprite != null) licenseImage.sprite = badgeSprite;
+            licenseImage.preserveAspect = true;
+            licenseImage.raycastTarget = false;
+            PlaceTopLeft(licenseIcon.transform, 12f, 20f, 50f, 50f);
+            var licensedText = MakeTextRole(ctx, licensed.transform, "LicensedText", "LICENSED", TextRole.H3,
+                TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
+            licensedText.fontSize = 23f;
+            licensedText.characterSpacing = 1f;
+            licensedText.enableAutoSizing = true;
+            licensedText.fontSizeMax = 23f;
+            licensedText.fontSizeMin = 18f;
+            licensedText.textWrappingMode = TextWrappingModes.NoWrap;
+            licensedText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(licensedText.transform, 66f, 16f, 145f, 32f);
+            var tierText = MakeTextRole(ctx, licensed.transform, "TierText", "STREET", TextRole.Caption,
+                TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.InkGold);
+            tierText.enableAutoSizing = true;
+            tierText.fontSizeMax = UiTheme.CaptionFontSize;
+            tierText.fontSizeMin = 12f;
+            tierText.textWrappingMode = TextWrappingModes.NoWrap;
+            tierText.overflowMode = TextOverflowModes.Ellipsis;
+            tierText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(tierText.transform, 66f, 48f, 145f, 24f);
+
+            // --- Sağ üst City Rank rozeti (219×73 @ 1680,21) ---
+            var rank = MakePill(ctx, root, "CityRankBadge");
+            PlaceTopLeft(rank.transform, HudLayout.CityRankLeft, HudLayout.CityRankTop,
+                HudLayout.CityRankWidth, HudLayout.CityRankHeight);
+            var rankIcon = Child(rank.transform, "CityRankIcon", typeof(RectTransform), typeof(Image));
+            var rankImage = rankIcon.GetComponent<Image>();
+            Sprite trophy = FindSprite(ctx, UiTheme.HudRankIconKey, UiTheme.HudReputationIconKey);
+            if (trophy != null) rankImage.sprite = trophy;
+            rankImage.preserveAspect = true;
+            rankImage.raycastTarget = false;
+            PlaceTopLeft(rankIcon.transform, 12f, 15f, 42f, 42f);
+            var rankLabel = MakeTextRole(ctx, rank.transform, "CityRankLabel", "CITY RANK", TextRole.HudLabel,
+                TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink600);
+            rankLabel.fontSize = 20f;
+            rankLabel.characterSpacing = 1f;
+            rankLabel.enableAutoSizing = true;
+            rankLabel.fontSizeMax = 20f;
+            rankLabel.fontSizeMin = 15f;
+            rankLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            rankLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(rankLabel.transform, 62f, 8f, 148f, 24f);
+            var rankValue = MakeTextRole(ctx, rank.transform, "CityRankText", "#1", TextRole.HudValueSmall,
+                TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
+            rankValue.fontSize = 30f;
+            rankValue.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(rankValue.transform, 62f, 32f, 148f, 34f);
+
+            // --- OBJECTIVES krem kartı (339 px @ 26,128) ---
+            float objectivesHeight = HudLayout.ObjectivesHeight(HudLayout.ObjectivesMaxRows);
+            var goals = MakeCard(ctx, root, "GoalsPanel").gameObject;
+            PlaceTopLeft(goals.transform, HudLayout.ObjectivesLeft, HudLayout.ObjectivesTop,
+                HudLayout.ObjectivesWidth, objectivesHeight);
+            var objectivesTitle = MakeTextRole(ctx, goals.transform, "ObjectivesTitle", "OBJECTIVES", TextRole.H3,
+                TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
+            objectivesTitle.fontSize = 24f;
+            objectivesTitle.characterSpacing = 2f;
+            objectivesTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(objectivesTitle.transform, HudLayout.ObjectivesPadding, HudLayout.ObjectivesPadding,
+                HudLayout.ObjectivesWidth - HudLayout.ObjectivesPadding * 2f, HudLayout.ObjectivesTitleHeight);
+            var titleAccent = Child(goals.transform, "ObjectivesAccent", typeof(RectTransform), typeof(Image));
+            titleAccent.GetComponent<Image>().color = UiTheme.Gold400;
+            titleAccent.GetComponent<Image>().raycastTarget = false;
+            PlaceTopLeft(titleAccent.transform, HudLayout.ObjectivesPadding, HudLayout.ObjectivesPadding + 29f,
+                44f, 3f);
+            float firstRowY = HudLayout.ObjectivesPadding + HudLayout.ObjectivesTitleHeight + 4f;
+            for (int r = 0; r < HudLayout.ObjectivesMaxRows; r++)
+            {
+                float rowY = firstRowY + r * HudLayout.ObjectivesRowHeight;
+                var bullet = Child(goals.transform, "GoalBullet" + (r + 1), typeof(RectTransform), typeof(Image));
+                var bulletImage = bullet.GetComponent<Image>();
+                bulletImage.color = UiTheme.Gold400;
+                bulletImage.raycastTarget = false;
+                PlaceTopLeft(bullet.transform, HudLayout.ObjectivesPadding, rowY + 9f, 12f, 12f);
+                var goal = MakeTextRole(ctx, goals.transform, "Goal" + (r + 1) + "Text", "", TextRole.Small,
+                    TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
+                goal.fontSize = 20f;
+                goal.enableAutoSizing = true;
+                goal.fontSizeMax = 20f;
+                goal.fontSizeMin = 15f;
+                goal.textWrappingMode = TextWrappingModes.NoWrap;
+                goal.overflowMode = TextOverflowModes.Ellipsis;
+                goal.verticalAlignment = VerticalAlignmentOptions.Middle;
+                PlaceTopLeft(goal.transform, HudLayout.ObjectivesPadding + 20f, rowY,
+                    HudLayout.ObjectivesWidth - HudLayout.ObjectivesPadding * 2f - 20f, HudLayout.ObjectivesRowHeight - 2f);
+            }
+            float barY = objectivesHeight - HudLayout.ObjectivesPadding - HudLayout.ObjectivesBarHeight;
+            float barWidth = HudLayout.ObjectivesWidth - HudLayout.ObjectivesPadding * 2f;
+            var goalBarBg = Child(goals.transform, "GoalProgressBarBg", typeof(RectTransform), typeof(Image));
+            ApplyPillStyle(ctx, goalBarBg.GetComponent<Image>(), UiTheme.CreamLine);
+            goalBarBg.GetComponent<Image>().color = UiTheme.CreamLine;
+            goalBarBg.GetComponent<Image>().raycastTarget = false;
+            PlaceTopLeft(goalBarBg.transform, HudLayout.ObjectivesPadding, barY, barWidth, HudLayout.ObjectivesBarHeight);
+            var goalBarFill = Child(goals.transform, "GoalProgressFill", typeof(RectTransform), typeof(Image));
             var goalBarFillImage = goalBarFill.GetComponent<Image>();
             goalBarFillImage.type = Image.Type.Filled;
             goalBarFillImage.fillMethod = Image.FillMethod.Horizontal;
             goalBarFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
             goalBarFillImage.color = UiTheme.BarFillColor;
             goalBarFillImage.fillAmount = 0f;
-            PlaceFixed(goalBarFill, 16f, 126f, 720f, 14f);
+            goalBarFillImage.raycastTarget = false;
+            PlaceTopLeft(goalBarFill.transform, HudLayout.ObjectivesPadding, barY, barWidth, HudLayout.ObjectivesBarHeight);
+            // Okunabilir kart yüksekliği: satırlar 3 ise 204, yalnız 2 ise kısaltılır (HudController).
+            goals.name = "GoalsPanel";
 
+            // --- Sol alt ikon araç çubuğu (380×58 @ 21,1000) ---
+            var toolbar = MakePill(ctx, root, "BottomToolbar");
+            PlaceTopLeft(toolbar.transform, HudLayout.ToolbarLeft, HudLayout.ToolbarTop,
+                HudLayout.ToolbarWidth, HudLayout.ToolbarHeight);
+            // 5. öğe "Tables" (MiniGameButton): mekân gecesinde masa host'unu açar;
+            // AutoPlaySmoke/mevcut akış bu isimle butonu arar.
+            string[] toolNames = { "ToolbarBuildButton", "ToolbarHireButton", "ToolbarFinanceButton", "ToolbarStatsButton", "MiniGameButton" };
+            string[] toolIcons = { UiTheme.HudToolBuildIconKey, UiTheme.HudToolHireIconKey, UiTheme.HudToolFinanceIconKey, UiTheme.HudToolStatsIconKey, "icon_ai_event_roulette_a" };
+            string[] toolFallbacks = { "icon_ai_event_wrench_a", "icon_ai_handshake_a", "icon_ai_cash_a", "icon_ai_star_a", "icon_ai_card_a" };
+            string[] toolLabels = { "Build", "Hire", "Finance", "Stats", "Tables" };
+            for (int i = 0; i < toolNames.Length; i++)
+            {
+                var toolObj = Child(toolbar.transform, toolNames[i], typeof(RectTransform), typeof(Image), typeof(Button));
+                var toolImage = toolObj.GetComponent<Image>();
+                toolImage.color = new Color(1f, 1f, 1f, 0f);
+                var toolButton = toolObj.GetComponent<Button>();
+                toolButton.targetGraphic = toolImage;
+                toolButton.transition = Button.Transition.ColorTint;
+                toolButton.colors = new ButtonColors(UiTheme.ButtonNormalColor, UiTheme.ButtonHighlightedColor,
+                    UiTheme.ButtonPressedColor, UiTheme.ButtonSelectedColor, UiTheme.ButtonDisabledColor).ToBlock();
+                toolObj.AddComponent<UiButtonHover>();
+                PlaceTopLeft(toolObj.transform, i * HudLayout.ToolbarItemWidth + 4f, 5f,
+                    HudLayout.ToolbarItemWidth - 8f, HudLayout.ToolbarHeight - 10f);
+                Sprite icon = FindSprite(ctx, toolIcons[i], toolFallbacks[i]);
+                var iconObj = Child(toolObj.transform, "Icon", typeof(RectTransform), typeof(Image));
+                var iconImage = iconObj.GetComponent<Image>();
+                if (icon != null) iconImage.sprite = icon;
+                iconImage.preserveAspect = true;
+                iconImage.raycastTarget = false;
+                PlaceTopLeft(iconObj.transform, (HudLayout.ToolbarItemWidth - 8f - 34f) * 0.5f, 7f, 34f, 34f);
+                var tip = MakeText(ctx, toolObj.transform, "Tooltip", toolLabels[i].ToUpperInvariant(), 14f,
+                    TextAlignmentOptions.Center, false, UiTheme.Ink600);
+                tip.enableAutoSizing = true;
+                tip.fontSizeMax = 14f;
+                tip.fontSizeMin = 10f;
+                tip.textWrappingMode = TextWrappingModes.NoWrap;
+                tip.gameObject.SetActive(false);
+            }
+
+            // --- Sağ alt hız kapsülü (287×56 @ 1603,1009) ---
             var speedObj = Child(root, "SpeedControls", typeof(RectTransform));
+            var speedBg = speedObj.AddComponent<Image>();
+            ApplyPillStyle(ctx, speedBg);
+            speedBg.raycastTarget = false;
             var speed = speedObj.GetComponent<RectTransform>();
             speed.anchorMin = new Vector2(1f, 0f);
             speed.anchorMax = new Vector2(1f, 0f);
             speed.pivot = new Vector2(1f, 0f);
-            speed.sizeDelta = new Vector2(560f, 64f);
-            speed.anchoredPosition = new Vector2(-16f, 16f);
-            speedObj.AddComponent<Image>().color = UiTheme.BarColor;
+            speed.sizeDelta = new Vector2(HudLayout.SpeedWidth, HudLayout.SpeedHeight);
+            speed.anchoredPosition = new Vector2(-HudLayout.SpeedRight, HudLayout.SpeedBottom);
 
-            MakeButton(ctx, speed, "PauseButton", "II", 24f);
-            PlaceFixed(speed.transform.Find("PauseButton").gameObject, 36f, 10f, 64f, 44f);
-            MakeButton(ctx, speed, "Speed1Button", "1x", 24f);
-            PlaceFixed(speed.transform.Find("Speed1Button").gameObject, 104f, 10f, 60f, 44f);
-            MakeButton(ctx, speed, "Speed2Button", "2x", 24f);
-            PlaceFixed(speed.transform.Find("Speed2Button").gameObject, 168f, 10f, 60f, 44f);
-            MakeButton(ctx, speed, "Speed3Button", "3x", 24f);
-            PlaceFixed(speed.transform.Find("Speed3Button").gameObject, 232f, 10f, 60f, 44f);
-            MakeText(ctx, speed, "SpeedStateText", "", 24f, TextAlignmentOptions.Left, false);
-            PlaceFixed(speed.transform.Find("SpeedStateText").gameObject, 300f, 10f, 120f, 44f);
-            MakeText(ctx, speed, "TimeLeftText", "", 24f, TextAlignmentOptions.Left, false);
-            PlaceFixed(speed.transform.Find("TimeLeftText").gameObject, 424f, 10f, 120f, 44f);
+            string[] speedButtons = { "PauseButton", "Speed1Button", "Speed2Button", "Speed3Button" };
+            string[] speedLabels = { "II", "1x", "2x", "3x" };
+            for (int i = 0; i < speedButtons.Length; i++)
+            {
+                Button b = MakeButton(ctx, speed, speedButtons[i], speedLabels[i], 22f, ButtonVariant.Secondary);
+                var bImage = b.GetComponent<Image>();
+                if (bImage != null) bImage.pixelsPerUnitMultiplier = 2f; // 9-slice 52 → 26: 42×46 düğmeye sığar
+                PlaceFixed(b.gameObject, 5f + i * 46f, 5f, 42f, 46f);
+            }
+            MakeTextRole(ctx, speed, "TimeLeftText", "16s", TextRole.BodyL,
+                TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900).fontSize = 22f;
+            var timeLeft = speed.Find("TimeLeftText").GetComponent<TextMeshProUGUI>();
+            timeLeft.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceFixed(timeLeft.gameObject, 190f, 5f, 90f, 46f);
+            MakeText(ctx, speed, "SpeedStateText", "", 14f, TextAlignmentOptions.Center, false, UiTheme.DimTextColor)
+                .gameObject.SetActive(false);
+
+            // PAUSED kırmızı kapsülü hız barının üstünde (R-15/R-17).
+            var paused = MakePill(ctx, root, "PausedBadge");
+            paused.color = Color.white;
+            Sprite pillSprite = FindSprite(ctx, UiTheme.PillSpriteKey);
+            if (pillSprite != null)
+            {
+                paused.sprite = pillSprite;
+                paused.type = Image.Type.Sliced;
+                paused.color = UiTheme.Red600;
+            }
+            else
+            {
+                paused.color = UiTheme.Red600;
+            }
+            PlaceTopLeft(paused.transform, HudLayout.SpeedLeft + (HudLayout.SpeedWidth - HudLayout.SpeedPausedWidth) * 0.5f,
+                HudLayout.SpeedTop - HudLayout.SpeedPausedHeight - 2f, HudLayout.SpeedPausedWidth, HudLayout.SpeedPausedHeight);
+            var pausedText = MakeText(ctx, paused.transform, "PausedText", "PAUSED", 22f, TextAlignmentOptions.Center,
+                false, UiTheme.Cream100);
+            ApplyFont(pausedText, ctx.BodyBoldFont ?? ctx.BodyFont);
+            pausedText.characterSpacing = 1.5f;
+            pausedText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            StretchFull(pausedText.rectTransform, 6f, 1f, -6f, -1f);
+            paused.gameObject.SetActive(false);
         }
 
-        private static Transform FindTextObj(Transform parent, string name)
+        private struct ButtonColors
         {
-            return parent.Find(name);
+            public Color Normal, Highlighted, Pressed, Selected, Disabled;
+            public ButtonColors(Color n, Color h, Color p, Color s, Color d)
+            {
+                Normal = n; Highlighted = h; Pressed = p; Selected = s; Disabled = d;
+            }
+            public ColorBlock ToBlock()
+            {
+                return new ColorBlock
+                {
+                    normalColor = Normal, highlightedColor = Highlighted, pressedColor = Pressed,
+                    selectedColor = Selected, disabledColor = Disabled, colorMultiplier = 1f,
+                    fadeDuration = UiTheme.ButtonFadeDuration
+                };
+            }
         }
 
-        // centreY: cubugun ust kenarindan asagi merkez uzakligi.
-        private static void PlaceInTopBar(Transform child, float x, float width, float centreY)
+        private static string LegacyModeIconKey(BuilderContext ctx)
+        {
+            // Ay ikonu: AI ikon kümesinde ay yoksa eski game-icons "moon" yedeği kullanılır.
+            if (FindSprite(ctx, "moon") != null) return "moon";
+            return UiTheme.HudCreditIconKey;
+        }
+
+        private static void PlaceTopLeft(Transform child, float x, float y, float width, float height)
         {
             var rect = child.GetComponent<RectTransform>();
+            if (rect == null) rect = child.gameObject.AddComponent<RectTransform>();
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(x, -centreY);
-            rect.sizeDelta = new Vector2(width, 40f);
-        }
-
-        private static void PlaceHudRect(GameObject obj, float x, float centreY, float width, float height)
-        {
-            var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(x, -centreY);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
             rect.sizeDelta = new Vector2(width, height);
         }
 
-        private static void MakeHudIcon(BuilderContext ctx, Transform topBar, string iconName, string spriteKey,
-            float x, float centreY, float size)
+        private static void PlaceAt(GameObject obj, float x, float y, float width, float height)
         {
-            var obj = Child(topBar, iconName, typeof(RectTransform), typeof(Image));
+            PlaceTopLeft(obj.transform, x, y, width, height);
+        }
+
+        private static void AnchorTopCenter(GameObject obj, float x, float y, float width, float height)
+        {
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void StretchFull(RectTransform rect, float left, float bottom, float right, float top)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, bottom);
+            rect.offsetMax = new Vector2(right, top);
+        }
+
+        private static void MakeHudCellIcon(BuilderContext ctx, Transform cell, string name, string spriteKey,
+            float x, float y)
+        {
+            var obj = Child(cell, name, typeof(RectTransform), typeof(Image));
             var image = obj.GetComponent<Image>();
             image.preserveAspect = true;
             image.raycastTarget = false;
             Sprite sprite = FindSprite(ctx, spriteKey);
             if (sprite == null)
             {
-                // AI ikon bulunamazsa eski game-icons karşılığına düş.
                 string legacy = LegacyHudIconKey(spriteKey);
                 if (legacy != null) sprite = FindSprite(ctx, legacy);
             }
             if (sprite != null) image.sprite = sprite;
-            PlaceHudRect(obj, x, centreY, size, size);
+            PlaceTopLeft(obj.transform, x, y, 34f, 34f);
         }
 
-        // AIH ikonu eksikse eski game-icons dosya adı (yedek zinciri).
+        private static TextMeshProUGUI MakeHudCellLabel(BuilderContext ctx, Transform cell, string name, string text,
+            float x, float y, float width, string uppercaseText = null, float minSize = 15f)
+        {
+            var label = MakeTextRole(ctx, cell, name, uppercaseText ?? text, TextRole.HudLabel,
+                TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink600);
+            label.fontSize = UiTheme.HudLabelFontSize;
+            label.fontSizeMax = UiTheme.HudLabelFontSize;
+            label.fontSizeMin = minSize;
+            label.enableAutoSizing = true;
+            label.characterSpacing = 1.2f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(label.transform, x, y, width, 27f);
+            return label;
+        }
+
+        private static TextMeshProUGUI MakeHudCellValue(BuilderContext ctx, Transform cell, string name, string text,
+            float x, float y, float width, float fontSize)
+        {
+            var value = MakeTextRole(ctx, cell, name, text, TextRole.HudValue,
+                TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
+            value.fontSize = fontSize;
+            value.fontSizeMax = fontSize;
+            value.fontSizeMin = 20f;
+            value.enableAutoSizing = true;
+            value.textWrappingMode = TextWrappingModes.NoWrap;
+            value.overflowMode = TextOverflowModes.Ellipsis;
+            value.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceTopLeft(value.transform, x, y, width, 40f);
+            return value;
+        }
+
+        // Geriye uyum: AIH ikonu eksikse eski game-icons dosya adı (yedek zinciri).
         private static string LegacyHudIconKey(string spriteKey)
         {
             switch (spriteKey)
@@ -204,30 +464,6 @@ namespace HouseEdge.Editor
                 case UiTheme.HudCreditIconKey: return "credits-currency";
                 default: return null;
             }
-        }
-
-        // Esit aralıklı kaynak kutucugu: arka plan + ikon (Art/Icons) + deger
-        // metni. Metin TopBar cocugu kalir (HudController yolu bozulmaz).
-        private static void MakeHudChip(BuilderContext ctx, Transform topBar, string iconSpriteKey, string textName,
-            string text, float x, float centreY, float width, float height, float fontSize)
-        {
-            var chip = Child(topBar, textName + "Chip", typeof(RectTransform), typeof(Image));
-            chip.GetComponent<Image>().color = UiTheme.ChipColor;
-            PlaceHudRect(chip, x, centreY, width, height);
-
-            MakeHudIcon(ctx, topBar, textName + "Icon", iconSpriteKey, x + 8f, centreY, height - 8f);
-
-            var label = MakeText(ctx, topBar, textName, text, fontSize, TextAlignmentOptions.Left, false);
-            label.verticalAlignment = VerticalAlignmentOptions.Middle;
-            // Esit kutucukta uzun etiketler (Commissioner/Credit) tasmasin:
-            // TMP otomatik kucultur, tek satirda kirpar.
-            label.fontSizeMax = fontSize;
-            label.fontSizeMin = 14f;
-            label.enableAutoSizing = true;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceInTopBar(label.transform, x + 52f, width - 60f, centreY);
-            label.rectTransform.sizeDelta = new Vector2(width - 60f, height - 4f);
         }
     }
 }

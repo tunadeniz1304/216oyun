@@ -48,6 +48,75 @@ namespace HouseEdge.UI
             return "Night " + nightNumber;
         }
 
+        // --- RP-2 kısa HUD biçimleri (AD-24, referans kapsül değerleri) ---
+
+        /// <summary>İtibar 0–100 → 5 üzerinden puan (ör. 96 → 4.8).</summary>
+        public static float ReputationRating(float reputation0To100)
+        {
+            float clamped = Math.Max(0f, Math.Min(100f, reputation0To100));
+            return clamped * 5f / 100f;
+        }
+
+        /// <summary>İtibar puanının ondalıklı gösterimi: 4.8 (InvariantCulture).</summary>
+        public static string FormatReputationDecimal(float reputation0To100)
+        {
+            return ReputationRating(reputation0To100).ToString("0.0", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Dolu yıldız sayısı 0..5 (4.8 → 4; 5.0 → 5).</summary>
+        public static int FilledStarCount(float reputation0To100)
+        {
+            float rating = ReputationRating(reputation0To100);
+            int filled = (int)Math.Floor(rating + 0.0001f);
+            if (filled < 0) filled = 0;
+            if (filled > 5) filled = 5;
+            return filled;
+        }
+
+        /// <summary>Kapsül yüzde değeri: 94 → "94%" (eski "94/100" yerine).</summary>
+        public static string FormatPercentShort(float value)
+        {
+            int rounded = (int)Math.Round(value);
+            return rounded.ToString(CultureInfo.InvariantCulture) + "%";
+        }
+
+        /// <summary>Kalkan risk etiketi: LOW / MED / HIGH RISK (ısı 0–100).</summary>
+        public static string FormatHeatRisk(float heat)
+        {
+            if (heat < 34f) return "LOW RISK";
+            if (heat < 67f) return "MED RISK";
+            return "HIGH RISK";
+        }
+
+        /// <summary>Kapsül gece değeri: yalnız sayı ("42"); etiket ayrı hücrededir.</summary>
+        public static string FormatNightValue(int nightNumber)
+        {
+            return nightNumber.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Haftalık sıralama anlık görüntüsünde oyuncunun sırası (0 = kayıt yok).</summary>
+        public static int FindPlayerRank(WeeklyRankSnapshotState snapshot)
+        {
+            if (snapshot == null || snapshot.Entries == null) return 0;
+            for (int i = 0; i < snapshot.Entries.Count; i++)
+            {
+                RankEntryState entry = snapshot.Entries[i];
+                if (entry != null && entry.IsPlayer && entry.Rank > 0) return entry.Rank;
+            }
+            return 0;
+        }
+
+        /// <summary>City Rank rozeti: "#1"; kayıt yoksa başlangıç sırası "#1".</summary>
+        public static string FormatCityRank(int rank)
+        {
+            return "#" + (rank > 0 ? rank : 1).ToString(CultureInfo.InvariantCulture);
+        }
+
+        public static string FormatCityRank(WeeklyRankSnapshotState snapshot)
+        {
+            return FormatCityRank(FindPlayerRank(snapshot));
+        }
+
         /// <summary>
         /// Konum etiketi (BUG-R2-02): aktif mekân varsa mekân adı + mahalle,
         /// yoksa aktif sahne adı (Street/CityMap/Venue). Aktif mekân yokken

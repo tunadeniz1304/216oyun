@@ -37,6 +37,8 @@ namespace HouseEdge.UI
         private SaveSlotsPanel _slotsPanel;
         private Button _continueButton;
         private Button _loadButton;
+        private TextMeshProUGUI _continueLabel;
+        private GameObject _continueHintObject;
         private GameObject _creditsPanelObject;
         private TextMeshProUGUI _creditsText;
         private Image _backgroundImage;
@@ -143,15 +145,25 @@ namespace HouseEdge.UI
                 CloseCredits();
             });
 
+            _continueLabel = UiLookup.FindText(transform, "ContinueButton/Label");
+            if (_continueLabel == null && _continueButton != null)
+                _continueLabel = UiLookup.FindText(_continueButton.transform, "Label");
+            _continueHintObject = UiLookup.FindObject(transform, "ContinueHintText");
+
             TextMeshProUGUI note = UiLookup.FindText(transform, "ResponsibilityText");
             UiLookup.SetText(note, ResponsibilityNote);
             UiFontRegistry.ApplyBody(note);
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
-            UiFontRegistry.ApplyTitle(title);
+            TMP_FontAsset displayFont = UiFontRegistry.ResolveTitle();
+            if (title != null && displayFont != null)
+            {
+                title.font = displayFont;
+                if (displayFont.material != null) title.material = displayFont.material;
+            }
 
             TextMeshProUGUI version = UiLookup.FindText(transform, "VersionText");
             UiLookup.SetText(version, "v" + Application.version);
-            UiFontRegistry.ApplyBody(version);
+            UiFontRegistry.ApplySemiBold(version);
 
             _backgroundImage = UiLookup.FindImage(transform, "BackgroundImage");
             if (_backgroundImage != null)
@@ -203,6 +215,19 @@ namespace HouseEdge.UI
             if (_session == null) _session = GameSession.Instance;
             bool hasSave = HasSave;
             if (_continueButton != null) _continueButton.interactable = hasSave;
+            // BUG-09 / QA r5: Continue pasifken diğer krem butonlardan ayırt
+            // edilebilsin — etiket soluk mürekkebe çekilir ve "No save yet"
+            // ipucu görünür olur; kayıt varsa ipucu gizlenir.
+            if (_continueLabel != null)
+            {
+                // Pasif etiket: krem-gri zemin (#D9D4C7) üzerinde AA için koyu çelik tonu.
+                _continueLabel.color = hasSave ? UiTheme.ButtonTextColorFor(ButtonVariant.Secondary) : UiTheme.Hex("465362");
+            }
+            if (_continueHintObject != null)
+            {
+                bool hintActive = !hasSave;
+                if (_continueHintObject.activeSelf != hintActive) _continueHintObject.SetActive(hintActive);
+            }
             if (_loadButton != null) _loadButton.interactable = hasSave || ResolveSlotsPanel() != null;
         }
 

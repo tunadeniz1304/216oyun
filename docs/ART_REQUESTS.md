@@ -4885,3 +4885,20 @@ Not: `ui_panel_frame_ai_a.png` (mevcut krem panel, 1024×702) 9-slice **36**; `u
 - **Oda parçaları (`rom_*`):** 1024×1024 RGBA; `rom_wall_glass_t2_a`/`t3_a` → `angle_2x1_tall.png` açı/footprint/yükseklik + `rom_wall_left_t2_painted_a.png` kadrajı; `rom_stage_curtain_a` → `angle_3x1_tall.png`; mevcut tier oda karoları/kapıları (`rom_wall_*_t1/t2/t3`, `rom_door_t1/t2/t3`, `rom_window_boarded`, `rom_floor_*`) aynı 2:1 izometrik açıyı ve duvar yüksekliğini paylaşır; açı şablonlarının şekilleri kopyalanmaz. `process_delivery.py` bu dosyaları `room_piece` olarak işler, tuvali korur (kırpmaz).
 - **UI kiti (`ui_*`, `icon_ai_tool_*`, `card_faces_ai_sheet_a`):** `process_delivery.py` yeni `ui` türüyle işler: yalnız arka planı temizler, **kırpmaz ve 9-slice/atlas konumunu bozmaz**, hedef tuvali manifestteki boyuta getirir; 9-slice kenar paylarını `<paket>_nine_slice.json` ve rapora yazar. `ui_glow_*` ve `ui_newspaper_template_a` gerçek alfa kanallı şeffaf PNG bekler (glow'da düz #E6E6E6 zemin QC uyarısı verir).
 - **Tam sahne arka planları (`bgd_street_plaza_a.png`, `bg_city_overview_night_a.png`):** 1920×1080 opak RGB; `process_delivery.py` `full_scene` olarak işler, anahtar/alfa uygulamaz.
+
+## RP-2 UI yer tutuculari (14 Aralik 2026)
+
+Asagidaki dosyalar RP-2 tarafindan Art/Generated altina sik ve referans paletine uygun (krem #F4F1E8, altin #F6C34E, yesil #4AB16C, kirmizi #B8413A) gecici yer tutucu olarak eklendi; RP-ART gercek AI teslimiyle ayni adla degistirecek. Boyutlar 9-slice kenar paylariyla birlikte:
+
+| Dosya | Boyut | 9-slice border (S,A,S,U) | Amac |
+|---|---|---|---|
+| ui_pill_bg_a.png | 512x160 RGBA | 32 | Krem kapsul (HUD kapsulu, rozetler, hiz bari, sokak gece paneli) - ART-UI-01 |
+| ui_button_cream_a.png | 1024x263 RGBA | 52 | Krem ikincil buton - ART-UI-02 |
+| ui_button_green_a.png | 1024x263 RGBA | 52 | Yesil CTA (BUY/HIRE/SPIN/DONE) - ART-UI-03 |
+| ui_button_red_a.png | 1024x263 RGBA | 52 | Kirmizi tehlike butonu (LOWER/Cheat) - ART-UI-04 |
+| ui_card_cream_a.png | 512x512 RGBA | 20 | Krem kart yuzeyi (OBJECTIVES, EVENT LOG, konusma balonu, tooltip) - ART-UI-05 |
+| icon_ai_tool_build_a.png | 256x256 RGBA | - | Araç çubuğu: çekiç (BUILD) - ART-UI-10 |
+| icon_ai_tool_hire_a.png | 256x256 RGBA | - | Araç çubuğu: kişi (HIRE) - ART-UI-10 |
+| icon_ai_tool_finance_a.png | 256x256 RGBA | - | Araç çubuğu: para (FINANCE) - ART-UI-10 |
+| icon_ai_tool_stats_a.png | 256x256 RGBA | - | Araç çubuğu: grafik (STATS) - ART-UI-10 |
+| icon_ai_tool_team_a.png | 256x256 RGBA | - | Araç çubuğu: ekip (TEAM) - ART-UI-10 |

@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,10 +14,12 @@ using UnityEngine.UI;
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// HUD (D-02): 5 ana kaynak + komiser ilişkisi + kredi notu/limiti +
-    /// gece/basamak + hız düğmeleri + aktif 2–3 kilometre taşı hedefi.
+    /// HUD (RP-2, AD-05/AD-24): üst ortada 5 hücreli krem kapsül (Cash,
+    /// Reputation ★+ondalık, Heat bar+%, Customer Trust %, Night), sol üst
+    /// LICENSED + basamak, sağ üst City Rank, krem OBJECTIVES kartı, sol alt
+    /// ikon araç çubuğu, sağ alt krem hız kapsülü + PAUSED etiketi.
     /// GameSession.StateChanged sonrası GameState'i çekip okur (ARCH §7);
-    /// hiçbir değeri kendisi hesaplamaz.
+    /// hiçbir değeri kendisi hesaplamaz. Tüm ölçüler HudLayout'tan gelir.
     /// </summary>
     public class HudController : MonoBehaviour
     {
@@ -23,20 +27,31 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _reputationText;
         private TextMeshProUGUI _heatText;
         private TextMeshProUGUI _trustText;
-        private TextMeshProUGUI _satisfactionText;
-        private TextMeshProUGUI _commissionerText;
-        private TextMeshProUGUI _creditText;
         private TextMeshProUGUI _nightText;
         private TextMeshProUGUI _tierText;
+        private TextMeshProUGUI _rankText;
         private TextMeshProUGUI _speedStateText;
         private TextMeshProUGUI _timeLeftText;
         private TextMeshProUGUI _goal1Text;
         private TextMeshProUGUI _goal2Text;
         private TextMeshProUGUI _goal3Text;
         private Image _goalProgressFill;
-        // H-17: hız kontrolleri ve Tables yalnız mekân gecesinde görünür.
+        private Image _heatFill;
+        private Image[] _reputationStars;
+        private Image[] _speedImages;
+        private TextMeshProUGUI[] _speedLabels;
+        private Image[] _goalBullets;
+        private Image _trustIcon;
+        private Image _nightIcon;
+        private GameObject _pausedBadgeObject;
+        // H-17: hız kontrolleri + Tables (araç çubuğu 5. öğesi) yalnız mekân
+        // gecesi açıkken görünür/etkin; sokak ve CityMap'te gizlenir.
         private GameObject _speedControlsObject;
         private GameObject _tablesButtonObject;
+        private Button _pauseButton;
+        private Button _speed1Button;
+        private Button _speed2Button;
+        private Button _speed3Button;
 
         private GameSession _session;
         private NightController _nightController;
@@ -65,7 +80,7 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "SpeedControls/Speed1Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(1); });
             UiLookup.FindButton(transform, "SpeedControls/Speed2Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(2); });
             UiLookup.FindButton(transform, "SpeedControls/Speed3Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(3); });
-            UiLookup.FindButton(transform, "TopBar/MiniGameButton", delegate
+            UiLookup.FindButton(transform, "MiniGameButton", delegate
             {
                 if (!IsVenueNightOpen()) return;
                 AudioManager.Click();
@@ -73,6 +88,68 @@ namespace HouseEdge.UI
                 if (host != null) host.Open();
                 else if (_session != null) _session.ShowToast("No tables here.");
             });
+            UiLookup.FindButton(transform, "BottomToolbar/ToolbarBuildButton", OnBuildClicked);
+            UiLookup.FindButton(transform, "BottomToolbar/ToolbarHireButton", OnHireClicked);
+            UiLookup.FindButton(transform, "BottomToolbar/ToolbarFinanceButton", OnFinanceClicked);
+            UiLookup.FindButton(transform, "BottomToolbar/ToolbarStatsButton", OnStatsClicked);
+        }
+
+        private void OnBuildClicked()
+        {
+            AudioManager.Click();
+            PlanPanelController plan = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+            if (plan != null)
+            {
+                plan.gameObject.SetActive(!plan.gameObject.activeSelf);
+                return;
+            }
+            Toast("Build: open your venue to plan and place items.");
+        }
+
+        private void OnHireClicked()
+        {
+            AudioManager.Click();
+            StaffPanel staff = FindAnyObjectByType<StaffPanel>(FindObjectsInactive.Include);
+            if (staff != null)
+            {
+                if (staff.IsOpen) staff.Close();
+                else staff.Open();
+                return;
+            }
+            Toast("Hire staff from the plan panel inside your venue.");
+        }
+
+        private void OnFinanceClicked()
+        {
+            AudioManager.Click();
+            GameState state = _session != null ? _session.State : null;
+            if (state == null || state.Secondary == null) return;
+            string credit = "Credit " + state.Secondary.CreditScore.ToString(CultureInfo.InvariantCulture)
+                + " (" + HudTextFormatter.FormatCash(state.Secondary.CreditLimit) + ")";
+            string commissioner = "Commissioner " + HudTextFormatter.FormatPercentShort(state.Secondary.CommissionerRelation);
+            string lastNight = HudTextFormatter.FormatSatisfaction(state.Resources.LastNightSatisfaction);
+            Toast(credit + " · " + commissioner + " · " + lastNight);
+        }
+
+        private void OnStatsClicked()
+        {
+            AudioManager.Click();
+            RankingPanel ranking = FindAnyObjectByType<RankingPanel>(FindObjectsInactive.Include);
+            if (ranking != null)
+            {
+                ranking.ShowLatest();
+                return;
+            }
+            GameState state = _session != null ? _session.State : null;
+            if (state == null) return;
+            Toast("City rank " + HudTextFormatter.FormatCityRank(state.LatestRankSnapshot)
+                + " · Reputation " + HudTextFormatter.FormatReputationDecimal(state.Resources.Reputation)
+                + " · Trust " + HudTextFormatter.FormatPercentShort(state.Resources.CustomerTrust));
+        }
+
+        private void Toast(string message)
+        {
+            if (_session != null) _session.ShowToast(message);
         }
 
         private bool IsVenueNightOpen()
@@ -157,16 +234,17 @@ namespace HouseEdge.UI
             if (state == null) return;
 
             UiLookup.SetText(_cashText, HudTextFormatter.FormatCash(state.Resources.Cash));
-            UiLookup.SetText(_reputationText, "Reputation " + HudTextFormatter.FormatPercent(state.Resources.Reputation));
-            UiLookup.SetText(_heatText, "Heat " + HudTextFormatter.FormatPercent(state.Resources.Heat));
-            UiLookup.SetText(_trustText, "Trust " + HudTextFormatter.FormatPercent(state.Resources.CustomerTrust));
-            UiLookup.SetText(_satisfactionText, HudTextFormatter.FormatSatisfaction(state.Resources.LastNightSatisfaction));
-            UiLookup.SetText(_commissionerText, "Commissioner " + HudTextFormatter.FormatPercent(state.Secondary.CommissionerRelation));
-            UiLookup.SetText(_creditText, "Credit " + state.Secondary.CreditScore + " ("
-                + HudTextFormatter.FormatCash(state.Secondary.CreditLimit) + ")");
-            UiLookup.SetText(_nightText, HudTextFormatter.FormatNight(state.NightNumber, state.TotalNights)
-                + " · " + state.CurrentPhase);
-            UiLookup.SetText(_tierText, LocationLabel(state));
+            UiLookup.SetText(_reputationText, HudTextFormatter.FormatReputationDecimal(state.Resources.Reputation));
+            UiLookup.SetText(_heatText, HudTextFormatter.FormatPercentShort(state.Resources.Heat));
+            UiLookup.SetText(_trustText, HudTextFormatter.FormatPercentShort(state.Resources.CustomerTrust));
+            UiLookup.SetText(_nightText, HudTextFormatter.FormatNightValue(state.NightNumber));
+            UiLookup.SetText(_tierText, TierLabel(state));
+            UiLookup.SetText(_rankText, HudTextFormatter.FormatCityRank(state.LatestRankSnapshot));
+
+            RefreshReputationStars(state.Resources.Reputation);
+            RefreshHeat(state.Resources.Heat);
+            RefreshTrustIcon(state.Resources.CustomerTrust);
+
             // H-17: hız kontrolleri + Tables yalnız mekân gecesinde.
             bool showControls = HudTextFormatter.ShowVenueNightControls(
                 state.CurrentMode, state.CurrentPhase);
@@ -176,12 +254,53 @@ namespace HouseEdge.UI
             RefreshGoals(state);
         }
 
-        private string LocationLabel(GameState state)
+        private void RefreshReputationStars(float reputation)
+        {
+            if (_reputationStars == null) return;
+            int filled = HudTextFormatter.FilledStarCount(reputation);
+            for (int i = 0; i < _reputationStars.Length; i++)
+            {
+                if (_reputationStars[i] == null) continue;
+                _reputationStars[i].color = i < filled
+                    ? Color.white
+                    : new Color(1f, 1f, 1f, 0.24f);
+            }
+        }
+
+        private void RefreshHeat(float heat)
+        {
+            if (_heatFill != null)
+            {
+                _heatFill.fillAmount = Mathf.Clamp01(heat / 100f);
+                _heatFill.color = heat >= 67f ? UiTheme.Red600 : (heat >= 34f ? UiTheme.Gold500 : UiTheme.Green500);
+            }
+            if (_heatText != null)
+            {
+                _heatText.color = heat >= 67f ? UiTheme.Red700 : (heat >= 34f ? UiTheme.InkGold : UiTheme.Ink900);
+            }
+        }
+
+        private void RefreshTrustIcon(float trust)
+        {
+            // Varsayılan kalkan ikonu; güven düşükse boş kalkan görünümü için renk soluklaştırılır.
+            if (_trustIcon != null)
+            {
+                _trustIcon.color = trust < 34f ? new Color(1f, 1f, 1f, 0.55f) : Color.white;
+            }
+        }
+
+        private string TierLabel(GameState state)
         {
             VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+            if (venue != null && venue.Tier != VenueTier.Street)
+            {
+                return "TIER " + (int)venue.Tier + " · " + venue.Neighborhood.ToString().ToUpperInvariant();
+            }
             string sceneName = SceneManager.GetActiveScene().name;
-            NightMode mode = state != null ? state.CurrentMode : NightMode.Street;
-            return HudTextFormatter.FormatLocation(venue, sceneName, mode);
+            if (sceneName == "CityMap" || sceneName == "CityMapScene") return "CITY MAP · " + state.CurrentPhase.ToString().ToUpperInvariant();
+            if (sceneName == "Venue" || sceneName == "VenueScene") return "VENUE · " + state.CurrentPhase.ToString().ToUpperInvariant();
+            if (sceneName == "CareerSummary") return "CAREER SUMMARY";
+            return "STREET · " + state.CurrentPhase.ToString().ToUpperInvariant();
         }
 
         private static void SetObjectActive(GameObject obj, bool active)
@@ -191,30 +310,53 @@ namespace HouseEdge.UI
 
         private void RefreshSpeedText()
         {
-            if (_nightController == null || _nightController.Flow == null)
+            bool showControls = false;
+            bool paused = false;
+            int speed = 1;
+            if (_nightController != null && _nightController.Flow != null && _nightController.Flow.State != null)
             {
-                UiLookup.SetText(_speedStateText, "");
-                return;
+                var flow = _nightController.Flow;
+                showControls = HudTextFormatter.ShowVenueNightControls(
+                    flow.State.CurrentMode, flow.State.CurrentPhase);
+                paused = flow.IsPaused;
+                speed = (int)flow.Speed;
             }
-            var flow = _nightController.Flow;
-            if (flow.State == null || !HudTextFormatter.ShowVenueNightControls(
-                    flow.State.CurrentMode, flow.State.CurrentPhase))
+            if (!showControls)
             {
                 UiLookup.SetText(_speedStateText, "");
                 UiLookup.SetText(_timeLeftText, "");
+                SetObjectActive(_pausedBadgeObject, false);
                 return;
             }
-            if (flow.IsPaused) UiLookup.SetText(_speedStateText, "Paused");
-            else if (flow.IsEffectivelyPaused) UiLookup.SetText(_speedStateText, "Held");
-            else UiLookup.SetText(_speedStateText, ((int)flow.Speed) + "x");
+            SetObjectActive(_pausedBadgeObject, paused);
+            // Seçili hız düğmesi yeşil kapsül (Success rengi), diğerleri krem;
+            // duraklatılmışken Pause düğmesi kırmızı ve PAUSED etiketi görünür.
+            ApplySpeedButtonState(0, paused, paused);
+            ApplySpeedButtonState(1, !paused && speed == 1, false);
+            ApplySpeedButtonState(2, !paused && speed == 2, false);
+            ApplySpeedButtonState(3, !paused && speed == 3, false);
+            bool held = _nightController != null && _nightController.Flow != null && _nightController.Flow.IsEffectivelyPaused;
+            UiLookup.SetText(_speedStateText, paused ? "Paused" : (held ? "Held" : ""));
+        }
+
+        private void ApplySpeedButtonState(int index, bool selected, bool danger)
+        {
+            if (_speedImages != null && index >= 0 && index < _speedImages.Length && _speedImages[index] != null)
+            {
+                _speedImages[index].color = danger ? UiTheme.Red600 : (selected ? UiTheme.Green500 : Color.white);
+            }
+            if (_speedLabels != null && index >= 0 && index < _speedLabels.Length && _speedLabels[index] != null)
+            {
+                _speedLabels[index].color = danger ? UiTheme.Cream100 : UiTheme.Ink900;
+            }
         }
 
         private void RefreshGoals(GameState state)
         {
             var lines = new List<string>();
-            // H-01/H-02 (D-27): ilk mekân alınmadan önce $500 harita eşiği ve
-            // ilk mekân paketi her sahnede görünür; MilestoneManager sahnede
-            // olmasa da (eski sahne/prefab) hedefler kasadan üretilir.
+            var bulletColors = new List<Color>();
+            float fill = _goalProgressFill != null ? _goalProgressFill.fillAmount : 0f;
+            bool firstRowComplete = false;
             IContentCatalog catalog = _session != null ? _session.Catalog : null;
             BalanceConfigData balance = catalog != null ? catalog.Balance : null;
             int threshold = GoalProgress.GetCityMapUnlockCash(balance);
@@ -222,17 +364,34 @@ namespace HouseEdge.UI
             bool hasVenue = GoalProgress.HasOwnedVenue(state);
             if (!hasVenue)
             {
+                // Kompakt satırlar (339 px krem kart, BUG-R5-07 taşma düzeltmesi):
+                // "$200 / $500 · $300 to go" / "First venue: $1,700 to go".
                 bool unlocked = BuildCityMapService.IsUnlocked(state, balance);
-                lines.Add(GoalProgress.FormatCityMapProgress(cash, threshold, unlocked));
-                lines.Add(GoalProgress.FormatFirstVenuePackage(cash,
-                    GoalProgress.GetFirstVenuePriceCash(catalog),
-                    GoalProgress.GetFirstTablePriceCash(catalog)));
-                if (_goalProgressFill != null)
-                    _goalProgressFill.fillAmount = GoalProgress.ProgressFraction(cash, threshold);
+                string progress = HudTextFormatter.FormatCash(Mathf.Max(0, cash)) + " / " + HudTextFormatter.FormatCash(threshold);
+                if (unlocked)
+                {
+                    lines.Add(progress + " · OPEN");
+                    bulletColors.Add(UiTheme.Green700);
+                    firstRowComplete = true;
+                }
+                else
+                {
+                    int toGo = Mathf.Max(0, threshold - cash);
+                    lines.Add(progress + " · " + HudTextFormatter.FormatCash(toGo) + " to go");
+                    bulletColors.Add(UiTheme.Gold500);
+                }
+                int venueTarget = GoalProgress.GetFirstVenuePriceCash(catalog) + GoalProgress.GetFirstTablePriceCash(catalog);
+                int venueToGo = Mathf.Max(0, venueTarget - cash);
+                lines.Add(venueToGo <= 0
+                    ? "First venue: READY"
+                    : "First venue: " + HudTextFormatter.FormatCash(venueToGo) + " to go");
+                bulletColors.Add(venueToGo <= 0 ? UiTheme.Green700 : UiTheme.Gold500);
+                fill = GoalProgress.ProgressFraction(cash, threshold);
             }
-            else if (_goalProgressFill != null)
+            else
             {
-                _goalProgressFill.fillAmount = 1f;
+                fill = 1f;
+                firstRowComplete = true;
             }
             if (_milestoneManager != null && catalog != null)
             {
@@ -240,19 +399,54 @@ namespace HouseEdge.UI
                     _milestoneManager.GetActiveGoals(state, catalog);
                 if (goals != null)
                 {
-                    for (int i = 0; i < goals.Count && lines.Count < 3; i++)
+                    for (int i = 0; i < goals.Count && lines.Count < HudLayout.ObjectivesMaxRows; i++)
                     {
                         MilestoneDefinitionData goal = goals[i];
                         if (goal == null || IsCompleted(state, goal.Id)) continue;
                         // $500 taşı GoalProgress satırıyla aynı bilgidir; tekrarlama.
                         if (!hasVenue && goal.Id == MilestoneDefinitions.IdCash500) continue;
-                        lines.Add(FormatGoal(state, goal));
+                        float current = CurrentGoalValue(state, goal.Id);
+                        string name = string.IsNullOrEmpty(goal.DisplayNameEn)
+                            ? HudTextFormatter.HumanizeId(goal.Id) : goal.DisplayNameEn;
+                        lines.Add(name + " " + FormatGoalValue(current) + "/" + FormatGoalValue(goal.Threshold));
+                        bulletColors.Add(UiTheme.Gold500);
+                        if (lines.Count == 1 && !hasVenue)
+                        {
+                            // İlk satır milestone ise bar o hedefin ilerlemesini gösterir.
+                        }
+                        else if (lines.Count == 1 && hasVenue)
+                        {
+                            fill = goal.Threshold > 0f ? Mathf.Clamp01(current / goal.Threshold) : 0f;
+                            firstRowComplete = false;
+                        }
                     }
                 }
             }
             UiLookup.SetText(_goal1Text, lines.Count > 0 ? lines[0] : "");
             UiLookup.SetText(_goal2Text, lines.Count > 1 ? lines[1] : "");
             UiLookup.SetText(_goal3Text, lines.Count > 2 ? lines[2] : "");
+            if (_goalBullets != null)
+            {
+                for (int i = 0; i < _goalBullets.Length; i++)
+                {
+                    if (_goalBullets[i] == null) continue;
+                    _goalBullets[i].color = i < bulletColors.Count ? bulletColors[i] : UiTheme.CreamLine;
+                }
+            }
+            if (_goalProgressFill != null)
+            {
+                _goalProgressFill.fillAmount = Mathf.Clamp01(fill);
+                _goalProgressFill.color = firstRowComplete ? UiTheme.Green500 : UiTheme.Green500;
+            }
+        }
+
+        private static float CurrentGoalValue(GameState state, string goalId)
+        {
+            for (int i = 0; i < state.Milestones.Count; i++)
+            {
+                if (state.Milestones[i].MilestoneId == goalId) return state.Milestones[i].CurrentValue;
+            }
+            return 0f;
         }
 
         private static bool IsCompleted(GameState state, string milestoneId)
@@ -264,50 +458,77 @@ namespace HouseEdge.UI
             return false;
         }
 
-        private static string FormatGoal(GameState state, MilestoneDefinitionData goal)
-        {
-            float current = 0f;
-            for (int i = 0; i < state.Milestones.Count; i++)
-            {
-                if (state.Milestones[i].MilestoneId == goal.Id) current = state.Milestones[i].CurrentValue;
-            }
-            var builder = new StringBuilder();
-            builder.Append("Goal: ").Append(goal.DisplayNameEn);
-            builder.Append(" (").Append(FormatGoalValue(current)).Append(" / ")
-                .Append(FormatGoalValue(goal.Threshold)).Append(")");
-            return builder.ToString();
-        }
-
         private static string FormatGoalValue(float value)
         {
-            if (value >= 1000f) return "$" + ((long)value).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-            return ((long)Mathf.Round(value)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (value >= 1000f) return HudTextFormatter.FormatCash((int)System.Math.Min(value, int.MaxValue));
+            return ((long)Mathf.Round(value)).ToString(CultureInfo.InvariantCulture);
         }
 
         private void ResolveTexts()
         {
-            _cashText = UiLookup.FindText(transform, "TopBar/CashText");
-            _reputationText = UiLookup.FindText(transform, "TopBar/ReputationText");
-            _heatText = UiLookup.FindText(transform, "TopBar/HeatText");
-            _trustText = UiLookup.FindText(transform, "TopBar/TrustText");
-            _satisfactionText = UiLookup.FindText(transform, "TopBar/SatisfactionText");
-            _commissionerText = UiLookup.FindText(transform, "TopBar/CommissionerText");
-            _creditText = UiLookup.FindText(transform, "TopBar/CreditText");
-            _nightText = UiLookup.FindText(transform, "TopBar/NightText");
-            _tierText = UiLookup.FindText(transform, "TopBar/TierText");
+            _cashText = UiLookup.FindText(transform, "HudCapsule/CashCell/CashText");
+            _reputationText = UiLookup.FindText(transform, "HudCapsule/ReputationCell/ReputationText");
+            _heatText = UiLookup.FindText(transform, "HudCapsule/HeatCell/HeatText");
+            _trustText = UiLookup.FindText(transform, "HudCapsule/TrustCell/TrustText");
+            _nightText = UiLookup.FindText(transform, "HudCapsule/NightCell/NightText");
+            _tierText = UiLookup.FindText(transform, "LicensedBadge/TierText");
+            _rankText = UiLookup.FindText(transform, "CityRankBadge/CityRankText");
             _speedStateText = UiLookup.FindText(transform, "SpeedControls/SpeedStateText");
             _timeLeftText = UiLookup.FindText(transform, "SpeedControls/TimeLeftText");
             _goal1Text = UiLookup.FindText(transform, "GoalsPanel/Goal1Text");
             _goal2Text = UiLookup.FindText(transform, "GoalsPanel/Goal2Text");
             _goal3Text = UiLookup.FindText(transform, "GoalsPanel/Goal3Text");
             _goalProgressFill = UiLookup.FindImage(transform, "GoalsPanel/GoalProgressFill");
+            _heatFill = UiLookup.FindImage(transform, "HudCapsule/HeatCell/HeatBarTrack/HeatBarFill");
+            _trustIcon = UiLookup.FindImage(transform, "HudCapsule/TrustCell/TrustIcon");
+            _nightIcon = UiLookup.FindImage(transform, "HudCapsule/NightCell/NightIcon");
+
+            if (_reputationStars == null || _reputationStars.Length == 0)
+            {
+                _reputationStars = new Image[5];
+                for (int i = 0; i < _reputationStars.Length; i++)
+                {
+                    _reputationStars[i] = UiLookup.FindImage(transform, "HudCapsule/ReputationCell/ReputationStar" + i);
+                }
+            }
+            if (_goalBullets == null || _goalBullets.Length != HudLayout.ObjectivesMaxRows)
+            {
+                _goalBullets = new Image[HudLayout.ObjectivesMaxRows];
+                for (int i = 0; i < _goalBullets.Length; i++)
+                {
+                    _goalBullets[i] = UiLookup.FindImage(transform, "GoalsPanel/GoalBullet" + (i + 1));
+                }
+            }
+            if (_speedImages == null || _speedImages.Length != 4)
+            {
+                string[] buttonNames = { "PauseButton", "Speed1Button", "Speed2Button", "Speed3Button" };
+                _speedImages = new Image[4];
+                _speedLabels = new TextMeshProUGUI[4];
+                for (int i = 0; i < buttonNames.Length; i++)
+                {
+                    Transform button = UiLookup.FindChild(transform, "SpeedControls/" + buttonNames[i]);
+                    if (button == null) continue;
+                    _speedImages[i] = button.GetComponent<Image>();
+                    _speedLabels[i] = UiLookup.FindText(button, "Label");
+                }
+            }
+            _pauseButton = UiLookup.FindComponent<Button>(transform, "SpeedControls/PauseButton");
+            _speed1Button = UiLookup.FindComponent<Button>(transform, "SpeedControls/Speed1Button");
+            _speed2Button = UiLookup.FindComponent<Button>(transform, "SpeedControls/Speed2Button");
+            _speed3Button = UiLookup.FindComponent<Button>(transform, "SpeedControls/Speed3Button");
             _speedControlsObject = UiLookup.FindChild(transform, "SpeedControls") != null
                 ? UiLookup.FindChild(transform, "SpeedControls").gameObject : null;
-            Transform tables = UiLookup.FindChild(transform, "TopBar/MiniGameButton");
+            _pausedBadgeObject = UiLookup.FindObject(transform, "PausedBadge");
+            Transform tables = UiLookup.FindChild(transform, "BottomToolbar/MiniGameButton");
             _tablesButtonObject = tables != null ? tables.gameObject : null;
 
             TextMeshProUGUI[] all = GetComponentsInChildren<TextMeshProUGUI>(true);
-            for (int i = 0; i < all.Length; i++) UiFontRegistry.ApplyBody(all[i]);
+            for (int i = 0; i < all.Length; i++)
+            {
+                // Prefab'da font ağırlıkları zaten serileşmiştir; yalnız boş
+                // kalan TMP fontlarını gövde regular'a çek (punto bozulmaz).
+                if (all[i].font == null) UiFontRegistry.ApplyBody(all[i]);
+            }
         }
     }
 }

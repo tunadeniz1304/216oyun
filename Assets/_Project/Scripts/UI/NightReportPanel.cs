@@ -5,8 +5,10 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
@@ -18,9 +20,48 @@ namespace HouseEdge.UI
     /// </summary>
     public class NightReportPanel : MonoBehaviour
     {
+        /// <summary>Rapor sütun satırı (etiket + biçimli değer + ham tutar).</summary>
+        public struct ReportRow
+        {
+            public string Label;
+            public string Value;
+            public int Amount;
+
+            public ReportRow(string label, string value, int amount)
+            {
+                Label = label;
+                Value = value;
+                Amount = amount;
+            }
+        }
+
+        public const int MaxIncomeRows = 5;
+        public const int MaxExpenseRows = 8;
+        public const int SevenNightCount = 7;
+
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
         private NightController _nightController;
+
+        private TextMeshProUGUI _netLabel;
+        private TextMeshProUGUI _netText;
+        private TextMeshProUGUI[] _incomeLabels;
+        private TextMeshProUGUI[] _incomeValues;
+        private TextMeshProUGUI[] _expenseLabels;
+        private TextMeshProUGUI[] _expenseValues;
+        private TextMeshProUGUI _incomeTotal;
+        private TextMeshProUGUI _expenseTotal;
+        private TextMeshProUGUI _customersText;
+        private TextMeshProUGUI[] _metricValues;
+        private RectTransform[] _chartBars;
+        private Image[] _chartBarImages;
+        private TextMeshProUGUI[] _chartLabels;
+        private GameObject _loanStrip;
+        private TextMeshProUGUI _loanText;
+        private TextMeshProUGUI _notesText;
+        private TextMeshProUGUI _totalCashText;
+        private readonly List<int> _venueHistory = new List<int>();
+        private readonly List<int> _streetHistory = new List<int>();
 
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
@@ -34,38 +75,89 @@ namespace HouseEdge.UI
         {
             _titleText = UiLookup.FindText(transform, "TitleText");
             _bodyText = UiLookup.FindText(transform, "BodyText");
-            UiFontRegistry.ApplyTitle(_titleText);
-            UiFontRegistry.ApplyBody(_bodyText);
-            // BUG-R3-04 satirlari govdeyi uzatir: autosize govde dikdortgenine
-            // sigdirir (panel SceneBuilder'da da buyutuldu; eski prefab'da
-            // bile metin Continue dugmesinin ustune tasmaz).
-            if (_bodyText != null)
-            {
-                _bodyText.fontSizeMax = 24f;
-                _bodyText.fontSizeMin = 18f;
-                _bodyText.enableAutoSizing = true;
-            }
-            UiLookup.FindButton(transform, "ContinueButton", delegate
-            {
-                AudioManager.Click();
-                Hide();
-                if (_nightController != null) _nightController.AdvanceAfterReport();
-            });
+            ResolveReportNodes();
+            UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
+            UiLookup.FindButton(transform, "Header/HeaderCloseButton", OnContinueClicked);
             gameObject.SetActive(false);
+        }
+
+        private void OnContinueClicked()
+        {
+            AudioManager.Click();
+            Hide();
+            if (_nightController != null) _nightController.AdvanceAfterReport();
+        }
+
+        private void ResolveReportNodes()
+        {
+            _netLabel = UiLookup.FindText(transform, "NetProfitCard/NetProfitLabel");
+            _netText = UiLookup.FindText(transform, "NetProfitCard/NetProfitText");
+            if (_incomeLabels == null || _incomeLabels.Length != MaxIncomeRows)
+            {
+                _incomeLabels = new TextMeshProUGUI[MaxIncomeRows];
+                _incomeValues = new TextMeshProUGUI[MaxIncomeRows];
+                for (int i = 0; i < MaxIncomeRows; i++)
+                {
+                    _incomeLabels[i] = UiLookup.FindText(transform, "IncomeColumn/IncomeRow" + i + "Label");
+                    _incomeValues[i] = UiLookup.FindText(transform, "IncomeColumn/IncomeRow" + i + "Value");
+                }
+            }
+            if (_expenseLabels == null || _expenseLabels.Length != MaxExpenseRows)
+            {
+                _expenseLabels = new TextMeshProUGUI[MaxExpenseRows];
+                _expenseValues = new TextMeshProUGUI[MaxExpenseRows];
+                for (int i = 0; i < MaxExpenseRows; i++)
+                {
+                    _expenseLabels[i] = UiLookup.FindText(transform, "ExpensesColumn/ExpenseRow" + i + "Label");
+                    _expenseValues[i] = UiLookup.FindText(transform, "ExpensesColumn/ExpenseRow" + i + "Value");
+                }
+            }
+            _incomeTotal = UiLookup.FindText(transform, "IncomeColumn/TotalIncomeValue");
+            _expenseTotal = UiLookup.FindText(transform, "ExpensesColumn/TotalExpensesValue");
+            _customersText = UiLookup.FindText(transform, "IncomeColumn/CustomersText");
+            if (_metricValues == null || _metricValues.Length != 3)
+            {
+                string[] keys = { "Reputation", "Heat", "Trust" };
+                _metricValues = new TextMeshProUGUI[3];
+                for (int i = 0; i < 3; i++)
+                {
+                    _metricValues[i] = UiLookup.FindText(transform, "KeyMetricsCard/Metric" + keys[i] + "Value");
+                }
+            }
+            if (_chartBars == null || _chartBars.Length != SevenNightCount)
+            {
+                _chartBars = new RectTransform[SevenNightCount];
+                _chartBarImages = new Image[SevenNightCount];
+                _chartLabels = new TextMeshProUGUI[SevenNightCount];
+                for (int i = 0; i < SevenNightCount; i++)
+                {
+                    Transform bar = UiLookup.FindChild(transform, "SevenNightChart/ChartBar" + i);
+                    _chartBars[i] = bar != null ? bar.GetComponent<RectTransform>() : null;
+                    _chartBarImages[i] = bar != null ? bar.GetComponent<Image>() : null;
+                    _chartLabels[i] = UiLookup.FindText(transform, "SevenNightChart/ChartLabel" + i);
+                }
+            }
+            Transform loan = UiLookup.FindChild(transform, "LoanReminder");
+            _loanStrip = loan != null ? loan.gameObject : null;
+            _loanText = UiLookup.FindText(transform, "LoanReminder/LoanReminderText");
+            _notesText = UiLookup.FindText(transform, "ReportNotesText");
+            _totalCashText = UiLookup.FindText(transform, "TotalCashText");
         }
 
         public void Show(NightReport report)
         {
             if (report == null) return;
-            UiLookup.SetText(_titleText, "Night " + report.NightNumber + " report");
+            ResolveReportNodes();
+            UiLookup.SetText(_titleText, "END OF NIGHT " + report.NightNumber + " REPORT");
             // H-21: milestone/olay adları katalogdan, hırsız ismi güncel
             // personelden çözülür (rapor sözleşmesinde bu alanlar yok).
             GameSession session = GameSession.Instance;
-            string body = FormatVenueReport(report,
-                session != null ? session.Catalog : null,
-                session != null ? session.State : null);
+            IContentCatalog catalog = session != null ? session.Catalog : null;
+            GameState state = session != null ? session.State : null;
+            string body = FormatVenueReport(report, catalog, state);
             LastBodyText = body;
-            UiLookup.SetText(_bodyText, body);
+            UiLookup.SetText(_bodyText, "");
+            FillVenue(report, catalog, state);
             gameObject.SetActive(true);
             IsVisible = true;
         }
@@ -73,10 +165,12 @@ namespace HouseEdge.UI
         public void ShowStreet(StreetNightReport report)
         {
             if (report == null) return;
-            UiLookup.SetText(_titleText, "Night " + report.NightNumber + " — street report");
+            ResolveReportNodes();
+            UiLookup.SetText(_titleText, "NIGHT " + report.NightNumber + " STREET REPORT");
             string body = FormatStreetReport(report);
             LastBodyText = body;
-            UiLookup.SetText(_bodyText, body);
+            UiLookup.SetText(_bodyText, "");
+            FillStreet(report);
             gameObject.SetActive(true);
             IsVisible = true;
         }
@@ -85,6 +179,302 @@ namespace HouseEdge.UI
         {
             gameObject.SetActive(false);
             IsVisible = false;
+        }
+
+        private void FillVenue(NightReport report, IContentCatalog catalog, GameState state)
+        {
+            List<ReportRow> income = BuildIncomeRows(report);
+            List<ReportRow> expenses = BuildExpenseRows(report);
+            FillRows(_incomeLabels, _incomeValues, income);
+            FillRows(_expenseLabels, _expenseValues, expenses);
+            int totalIncome = SumAmounts(income);
+            int totalExpenses = SumAmounts(expenses);
+            UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(totalIncome));
+            UiLookup.SetText(_expenseTotal, totalExpenses > 0 ? HudTextFormatter.FormatCash(-totalExpenses) : HudTextFormatter.FormatCash(0));
+            UiLookup.SetText(_customersText,
+                "Customers served: " + report.CustomersServed + " · Total bets: " + HudTextFormatter.FormatCash(report.TotalBet));
+
+            SetNetResult(report.NetProfit, "NET PROFIT", "NET LOSS");
+            SetMetric(0, FormatSignedDecimal(report.ReputationDelta, 1), report.ReputationDelta >= 0f);
+            SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
+            SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
+
+            _venueHistory.Add(report.NetProfit);
+            FillSevenNightChart(PushSevenNightHistory(_venueHistory, report.NetProfit), report.NightNumber);
+
+            string reminder = FormatLoanReminder(state, report.NightNumber);
+            if (_loanStrip != null) _loanStrip.SetActive(!string.IsNullOrEmpty(reminder));
+            UiLookup.SetText(_loanText, reminder);
+            UiLookup.SetText(_notesText, FormatReportNotes(report, catalog, state));
+            UiLookup.SetText(_totalCashText, "Total Cash: " + HudTextFormatter.FormatCash(report.CashAfter));
+        }
+
+        private void FillStreet(StreetNightReport report)
+        {
+            var income = new List<ReportRow>();
+            income.Add(new ReportRow("Won on the street", HudTextFormatter.FormatSignedCash(report.CashEarnedTonight), report.CashEarnedTonight));
+            if (report.LoanFromKaraNecmi > 0)
+            {
+                income.Add(new ReportRow("Loan from Kara Necmi", HudTextFormatter.FormatSignedCash(report.LoanFromKaraNecmi), report.LoanFromKaraNecmi));
+            }
+            var expenses = new List<ReportRow>();
+            FillRows(_incomeLabels, _incomeValues, income);
+            FillRows(_expenseLabels, _expenseValues, expenses);
+            UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(SumAmounts(income)));
+            UiLookup.SetText(_expenseTotal, HudTextFormatter.FormatCash(0));
+            UiLookup.SetText(_customersText, "Hands played: " + report.HandsPlayedTonight);
+
+            SetNetResult(report.NetChangeTonight, "NET PROFIT", "NET LOSS");
+            string dash = "-";
+            SetMetricRaw(0, dash, UiTheme.ModalMuted);
+            SetMetricRaw(1, dash, UiTheme.ModalMuted);
+            SetMetricRaw(2, dash, UiTheme.ModalMuted);
+
+            _streetHistory.Add(report.NetChangeTonight);
+            FillSevenNightChart(PushSevenNightHistory(_streetHistory, report.NetChangeTonight), report.NightNumber);
+
+            if (_loanStrip != null) _loanStrip.SetActive(false);
+            UiLookup.SetText(_loanText, "");
+            string goal = GoalProgress.FormatStreetReportGoal(
+                report.CashAfter,
+                report.CityMapUnlockCash,
+                report.IsCityMapUnlocked || report.CityMapUnlockedNow,
+                report.FirstVenuePriceCash,
+                report.FirstTablePriceCash);
+            var notes = new StringBuilder();
+            if (!string.IsNullOrEmpty(goal)) notes.Append(goal);
+            if (report.ClosedGameIds != null && report.ClosedGameIds.Count > 0)
+            {
+                if (notes.Length > 0) notes.AppendLine();
+                notes.Append("Closed tonight: ").Append(string.Join(", ", report.ClosedGameIds));
+            }
+            if (report.CityMapUnlockedNow)
+            {
+                int threshold = report.CityMapUnlockCash > 0
+                    ? report.CityMapUnlockCash
+                    : GoalProgress.DefaultCityMapUnlockCash;
+                if (notes.Length > 0) notes.AppendLine();
+                notes.Append("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
+            }
+            UiLookup.SetText(_notesText, notes.ToString());
+            UiLookup.SetText(_totalCashText, "Total Cash: " + HudTextFormatter.FormatCash(report.CashAfter));
+        }
+
+        private static void FillRows(TextMeshProUGUI[] labels, TextMeshProUGUI[] values, List<ReportRow> rows)
+        {
+            if (labels == null || values == null) return;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                bool has = rows != null && i < rows.Count;
+                UiLookup.SetText(labels[i], has ? rows[i].Label : "");
+                UiLookup.SetText(values[i], has ? rows[i].Value : "");
+                if (labels[i] != null) labels[i].gameObject.SetActive(has);
+                if (values[i] != null) values[i].gameObject.SetActive(has);
+            }
+        }
+
+        private void SetNetResult(int amount, string profitLabel, string lossLabel)
+        {
+            bool loss = amount < 0;
+            UiLookup.SetText(_netLabel, loss ? lossLabel : profitLabel);
+            UiLookup.SetText(_netText, HudTextFormatter.FormatSignedCash(amount));
+            if (_netText != null)
+            {
+                _netText.color = loss ? UiTheme.ModalDanger : (amount > 0 ? UiTheme.ModalSuccess : UiTheme.Light100);
+            }
+            if (_netLabel != null) _netLabel.color = loss ? UiTheme.ModalDanger : UiTheme.ModalSuccess;
+        }
+
+        private void SetMetric(int index, string text, bool positive)
+        {
+            SetMetricRaw(index, text, positive ? UiTheme.ModalSuccess : UiTheme.ModalDanger);
+        }
+
+        private void SetMetricRaw(int index, string text, Color color)
+        {
+            if (_metricValues == null || index < 0 || index >= _metricValues.Length || _metricValues[index] == null) return;
+            UiLookup.SetText(_metricValues[index], text);
+            _metricValues[index].color = color;
+        }
+
+        private void FillSevenNightChart(IReadOnlyList<int> series, int currentNight)
+        {
+            if (series == null || _chartBars == null) return;
+            int maxAbs = 1;
+            for (int i = 0; i < series.Count; i++)
+            {
+                int abs = Math.Abs(series[i]);
+                if (abs > maxAbs) maxAbs = abs;
+            }
+            int offset = SevenNightCount - series.Count;
+            for (int i = 0; i < SevenNightCount; i++)
+            {
+                int seriesIndex = i - offset;
+                bool has = seriesIndex >= 0 && seriesIndex < series.Count;
+                int value = has ? series[seriesIndex] : 0;
+                if (_chartBars[i] != null)
+                {
+                    float height = has ? Mathf.Clamp(Math.Abs(value) / (float)maxAbs * 64f, 4f, 64f) : 0f;
+                    Vector2 size = _chartBars[i].sizeDelta;
+                    size.y = height;
+                    _chartBars[i].sizeDelta = size;
+                    _chartBars[i].gameObject.SetActive(has);
+                }
+                if (_chartBarImages[i] != null)
+                {
+                    bool last = i == SevenNightCount - 1;
+                    _chartBarImages[i].color = value < 0 ? UiTheme.ModalDanger : (last ? UiTheme.Gold400 : UiTheme.Teal500);
+                }
+                if (_chartLabels[i] != null)
+                {
+                    int night = currentNight - (SevenNightCount - 1 - i);
+                    UiLookup.SetText(_chartLabels[i], has && night > 0 ? night.ToString(System.Globalization.CultureInfo.InvariantCulture) : "");
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // RP-2 saf görünüm yardımcıları (EditMode testlerinde doğrulanır)
+        // ------------------------------------------------------------------
+
+        /// <summary>Gelir sütunu satırları (en fazla 5): oyun, içki, pasif mekânlar, pozitif olay/diğer nakit.</summary>
+        public static List<ReportRow> BuildIncomeRows(NightReport report)
+        {
+            var rows = new List<ReportRow>();
+            if (report == null) return rows;
+            if (report.GrossGamingRevenue != 0)
+                rows.Add(new ReportRow("Gaming revenue", HudTextFormatter.FormatSignedCash(report.GrossGamingRevenue), report.GrossGamingRevenue));
+            if (report.DrinkRevenue != 0)
+                rows.Add(new ReportRow("Drink revenue", HudTextFormatter.FormatSignedCash(report.DrinkRevenue), report.DrinkRevenue));
+            if (report.PassiveNetTotal > 0)
+                rows.Add(new ReportRow("Held venues net", HudTextFormatter.FormatSignedCash(report.PassiveNetTotal), report.PassiveNetTotal));
+            if (report.EventsCashDelta > 0)
+                rows.Add(new ReportRow("Events", HudTextFormatter.FormatSignedCash(report.EventsCashDelta), report.EventsCashDelta));
+            if (report.OtherCashDelta > 0)
+                rows.Add(new ReportRow("Other cash", HudTextFormatter.FormatSignedCash(report.OtherCashDelta), report.OtherCashDelta));
+            if (rows.Count == 0)
+                rows.Add(new ReportRow("Gaming revenue", HudTextFormatter.FormatSignedCash(0), 0));
+            while (rows.Count > MaxIncomeRows) rows.RemoveAt(rows.Count - 1);
+            return rows;
+        }
+
+        /// <summary>Gider sütunu satırları (en fazla 8): kira, maaş, elektrik, bakım, anlaşmalar + hırsızlık/negatif olay.</summary>
+        public static List<ReportRow> BuildExpenseRows(NightReport report)
+        {
+            var rows = new List<ReportRow>();
+            if (report == null) return rows;
+            if (report.Expenses != null)
+            {
+                AddExpense(rows, "Rent", report.Expenses.Rent);
+                AddExpense(rows, "Wages", report.Expenses.Wages);
+                AddExpense(rows, "Electricity", report.Expenses.Electricity);
+                AddExpense(rows, "Maintenance", report.Expenses.Maintenance);
+                AddExpense(rows, "Agreements", report.Expenses.Agreements);
+            }
+            AddExpense(rows, "Theft", report.TheftAmount);
+            if (report.PassiveNetTotal < 0) AddExpense(rows, "Held venues net", -report.PassiveNetTotal);
+            if (report.EventsCashDelta < 0) AddExpense(rows, "Events", -report.EventsCashDelta);
+            if (report.OtherCashDelta < 0) AddExpense(rows, "Other cash", -report.OtherCashDelta);
+            while (rows.Count > MaxExpenseRows) rows.RemoveAt(rows.Count - 1);
+            return rows;
+        }
+
+        private static void AddExpense(List<ReportRow> rows, string label, int amount)
+        {
+            if (amount == 0) return;
+            int cost = Math.Abs(amount);
+            rows.Add(new ReportRow(label, HudTextFormatter.FormatCash(-cost), cost));
+        }
+
+        public static int SumAmounts(IReadOnlyList<ReportRow> rows)
+        {
+            int total = 0;
+            if (rows == null) return total;
+            for (int i = 0; i < rows.Count; i++) total += rows[i].Amount;
+            return total;
+        }
+
+        /// <summary>İşaretli ondalık: +0.2 / -1.4 (InvariantCulture).</summary>
+        public static string FormatSignedDecimal(float value, int decimals)
+        {
+            return HudTextFormatter.FormatSignedFloat(value, decimals);
+        }
+
+        /// <summary>Yüzde puanı değişimi: +2% / -4% / 0%.</summary>
+        public static string FormatHeatDelta(float delta)
+        {
+            int rounded = (int)Math.Round(delta);
+            string sign = rounded > 0 ? "+" : (rounded < 0 ? "-" : "");
+            return sign + Math.Abs(rounded).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+        }
+
+        /// <summary>
+        /// Son 7 gece net dizisi: önceki + yeni değer, en fazla 7 kalacak şekilde kırpılır.
+        /// </summary>
+        public static List<int> PushSevenNightHistory(IReadOnlyList<int> previous, int netProfit)
+        {
+            var result = new List<int>(SevenNightCount);
+            if (previous != null)
+            {
+                for (int i = 0; i < previous.Count; i++) result.Add(previous[i]);
+            }
+            result.Add(netProfit);
+            while (result.Count > SevenNightCount) result.RemoveAt(0);
+            return result;
+        }
+
+        /// <summary>
+        /// Aktif borçların en yakın vadesi için amber şerit metni; borç yoksa boş.
+        /// Örn. "LOAN REMINDER: $5,000 due in 3 nights".
+        /// </summary>
+        public static string FormatLoanReminder(GameState state, int currentNight)
+        {
+            if (state == null || state.Debts == null) return "";
+            DebtState nearest = null;
+            for (int i = 0; i < state.Debts.Count; i++)
+            {
+                DebtState debt = state.Debts[i];
+                if (debt == null || debt.Status != DebtStatus.Active) continue;
+                if (nearest == null || debt.NextDueNight < nearest.NextDueNight) nearest = debt;
+            }
+            if (nearest == null) return "";
+            int amount = nearest.InstallmentAmount > 0 ? nearest.InstallmentAmount : nearest.RemainingPrincipal;
+            int dueIn = nearest.NextDueNight - currentNight;
+            string dueText = dueIn <= 0 ? "due now" : "due in " + dueIn + (dueIn == 1 ? " night" : " nights");
+            return "LOAN REMINDER: " + HudTextFormatter.FormatCash(amount) + " " + dueText;
+        }
+
+        /// <summary>
+        /// Sağ sütun notları: milestone adları (ham ID asla), olaylar, karar
+        /// sonuçları, pasif mekânlar, hırsızlık nedeni, borç taksiti, kapatma/baskın.
+        /// </summary>
+        public static string FormatReportNotes(NightReport report, IContentCatalog catalog, GameState state)
+        {
+            if (report == null) return "";
+            var lines = new List<string>();
+            if (report.MilestoneIdsCompleted != null && report.MilestoneIdsCompleted.Count > 0)
+            {
+                lines.Add("Milestones: " + string.Join(", ", FormatMilestoneNames(report.MilestoneIdsCompleted, catalog)));
+            }
+            List<string> eventNames = ResolveEventNames(report, catalog, state);
+            if (eventNames.Count > 0) lines.Add("Events: " + string.Join(", ", eventNames));
+            List<string> decisions = FormatDecisionResolutionLines(report);
+            if (decisions.Count > 0) lines.Add("Decisions: " + string.Join("; ", decisions));
+            List<string> passive = FormatPassiveVenueLines(report, state);
+            if (passive.Count > 0) lines.Add("Held venues: " + string.Join("; ", passive));
+            if (report.TheftAmount > 0)
+            {
+                lines.Add("Theft: " + HudTextFormatter.FormatCash(-report.TheftAmount) + " (" + FormatTheftReason(state) + ")");
+            }
+            if (report.DebtInstallmentPaid > 0)
+            {
+                lines.Add("Debt installments: " + HudTextFormatter.FormatCash(-report.DebtInstallmentPaid));
+            }
+            string nextGoal = FormatNextGoal(state, catalog);
+            if (!string.IsNullOrEmpty(nextGoal)) lines.Add(nextGoal);
+            if (report.ForeclosureTriggered) lines.Add("Foreclosure — the venue was seized.");
+            if (report.RaidTriggered) lines.Add("Raid — the venue was sealed.");
+            return string.Join("\n", lines);
         }
 
         /// <summary>Saf biçimlendirme (test edilebilir): beş gider kalemi ayrı satırlardadır.</summary>

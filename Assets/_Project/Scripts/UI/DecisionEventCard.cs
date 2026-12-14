@@ -3,6 +3,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -60,7 +61,26 @@ namespace HouseEdge.UI
             _choicesRoot = UiLookup.FindChild(transform, "CardPanel/ChoicesRoot");
             _portraitImage = UiLookup.FindImage(transform, "CardPanel/PortraitImage");
             _portraitFallbackText = UiLookup.FindText(transform, "CardPanel/PortraitImage/FallbackText");
-            UiFontRegistry.ApplyTitle(_titleText);
+            // R-14 tipografisi: başlık Barlow Bold 32, konuşmacı sekmesi Bold 22,
+            // alıntı gövdesi Barlow Regular 22 (Limelight kullanılmaz).
+            if (_titleText != null)
+            {
+                _titleText.fontSize = 32f;
+                _titleText.color = UiTheme.Light100;
+                UiFontRegistry.ApplyBold(_titleText);
+            }
+            if (_speakerText != null)
+            {
+                _speakerText.fontSize = 22f;
+                _speakerText.color = UiTheme.Light100;
+                UiFontRegistry.ApplyBold(_speakerText);
+            }
+            if (_bodyText != null)
+            {
+                _bodyText.fontSize = 22f;
+                _bodyText.color = UiTheme.ModalBodyText;
+                UiFontRegistry.ApplyBody(_bodyText);
+            }
             EnsurePortraitSlot();
             if (!_showRequested) gameObject.SetActive(false);
         }
@@ -127,6 +147,13 @@ namespace HouseEdge.UI
             if (definition.Choices == null || _choicesRoot == null) return;
             GameState state = _session != null ? _session.State : null;
             IContentCatalog catalog = _session != null ? _session.Catalog : null;
+            int count = 0;
+            for (int i = 0; i < definition.Choices.Count; i++)
+            {
+                if (definition.Choices[i] != null) count++;
+            }
+            // R-14: seçenek satırları 920×68 hedefi; 3–4 seçenek 280 px alana sığar.
+            float rowHeight = count <= 0 ? 68f : Mathf.Clamp((280f - (count - 1) * 8f) / count, 58f, 76f);
             for (int i = 0; i < definition.Choices.Count; i++)
             {
                 ExtendedEventChoiceData choice = definition.Choices[i];
@@ -136,7 +163,7 @@ namespace HouseEdge.UI
                     : DecisionEffectPreview.DescribeUnmetRequirement(choice, state, catalog);
                 string previewRich = usable
                     ? DecisionEffectPreview.FormatRichLine(choice.Effects)
-                    : "<color=#ff8a7a>" + reason + "</color>";
+                    : "<color=#FF8C73>" + reason + "</color>";
                 string choiceId = choice.Id;
                 CreateChoiceButton(choice.LabelEn ?? "", previewRich, usable, delegate
                 {
@@ -145,48 +172,60 @@ namespace HouseEdge.UI
                     // basarisizlikta (kosul yarisi) kart secenekleriyle kalir.
                     if (_eventManager != null) _eventManager.ResolvePendingDecision(choiceId);
                     if (_session != null) _session.RaiseStateChanged();
-                });
+                }, rowHeight);
             }
         }
 
-        private Button CreateChoiceButton(string label, string previewRich, bool usable, UnityAction onClick)
+        private Button CreateChoiceButton(string label, string previewRich, bool usable, UnityAction onClick,
+            float height = 68f)
         {
-            float height = string.IsNullOrEmpty(previewRich) ? 52f : 76f;
             var row = new GameObject("ChoiceButton", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             row.transform.SetParent(_choicesRoot, false);
             var element = row.GetComponent<LayoutElement>();
             element.preferredHeight = height;
             element.minHeight = height;
             element.flexibleHeight = 0f;
+            row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
             var image = row.GetComponent<Image>();
-            image.color = usable ? new Color(0.16f, 0.13f, 0.20f, 1f) : new Color(0.10f, 0.09f, 0.12f, 1f);
+            image.color = usable ? UiTheme.Navy700 : UiTheme.Navy900;
             var button = row.GetComponent<Button>();
             button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.22f, 1.22f, 1.26f, 1f), // #2C3949 → #38495C hover
+                pressedColor = new Color(0.88f, 0.88f, 0.92f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.78f, 0.78f, 0.82f, 1f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
             button.interactable = usable;
             if (onClick != null) button.onClick.AddListener(onClick);
 
+            bool hasPreview = !string.IsNullOrEmpty(previewRich);
             var labelObj = new GameObject("Label", typeof(RectTransform));
             labelObj.transform.SetParent(row.transform, false);
             var labelRect = labelObj.GetComponent<RectTransform>();
-            labelRect.anchorMin = new Vector2(0f, 1f);
+            labelRect.anchorMin = new Vector2(0f, 0f);
             labelRect.anchorMax = new Vector2(1f, 1f);
-            labelRect.pivot = new Vector2(0.5f, 1f);
-            labelRect.anchoredPosition = new Vector2(0f, -6f);
-            labelRect.sizeDelta = new Vector2(-24f, 34f);
+            labelRect.offsetMin = new Vector2(18f, hasPreview ? 30f : 2f);
+            labelRect.offsetMax = new Vector2(-18f, hasPreview ? -4f : -2f);
             var labelText = labelObj.AddComponent<TextMeshProUGUI>();
             labelText.text = label ?? "";
             labelText.alignment = TextAlignmentOptions.Left;
-            labelText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            labelText.fontSize = 24f;
-            labelText.fontSizeMax = 24f;
-            labelText.fontSizeMin = 18f;
+            labelText.verticalAlignment = hasPreview ? VerticalAlignmentOptions.Bottom : VerticalAlignmentOptions.Middle;
+            labelText.fontSize = 20f;
+            labelText.fontSizeMax = 20f;
+            labelText.fontSizeMin = 16f;
             labelText.enableAutoSizing = true;
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.overflowMode = TextOverflowModes.Ellipsis;
-            labelText.color = usable ? new Color(0.95f, 0.92f, 0.82f, 1f) : new Color(0.55f, 0.52f, 0.48f, 1f);
-            UiFontRegistry.ApplyBody(labelText);
+            labelText.color = usable ? UiTheme.Light100 : UiTheme.ModalMuted;
+            UiFontRegistry.ApplyBold(labelText);
 
-            if (!string.IsNullOrEmpty(previewRich))
+            if (hasPreview)
             {
                 var previewObj = new GameObject("Preview", typeof(RectTransform));
                 previewObj.transform.SetParent(row.transform, false);
@@ -195,18 +234,18 @@ namespace HouseEdge.UI
                 previewRect.anchorMax = new Vector2(1f, 0f);
                 previewRect.pivot = new Vector2(0.5f, 0f);
                 previewRect.anchoredPosition = new Vector2(0f, 6f);
-                previewRect.sizeDelta = new Vector2(-24f, 28f);
+                previewRect.sizeDelta = new Vector2(-36f, 24f);
                 var previewText = previewObj.AddComponent<TextMeshProUGUI>();
                 previewText.text = previewRich;
                 previewText.alignment = TextAlignmentOptions.Left;
                 previewText.verticalAlignment = VerticalAlignmentOptions.Middle;
-                previewText.fontSize = 20f;
-                previewText.fontSizeMax = 20f;
-                previewText.fontSizeMin = 16f;
+                previewText.fontSize = 16f;
+                previewText.fontSizeMax = 16f;
+                previewText.fontSizeMin = 13f;
                 previewText.enableAutoSizing = true;
                 previewText.textWrappingMode = TextWrappingModes.NoWrap;
                 previewText.overflowMode = TextOverflowModes.Ellipsis;
-                UiFontRegistry.ApplyBody(previewText);
+                UiFontRegistry.ApplySemiBold(previewText);
             }
             return button;
         }
@@ -222,13 +261,13 @@ namespace HouseEdge.UI
             }
             UiLookup.SetText(_bodyText, outcome);
             UiLookup.ClearChildren(_choicesRoot);
-            CreateChoiceButton("Continue", "", true, delegate
+            CreateChoiceButton("CONTINUE", "", true, delegate
             {
                 AudioManager.Click();
                 Hide();
                 if (_eventManager != null) _eventManager.ShowNextQueuedDecision();
                 if (_session != null) _session.RaiseStateChanged();
-            });
+            }, 56f);
             gameObject.SetActive(true);
             IsShowing = true;
         }
@@ -317,10 +356,10 @@ namespace HouseEdge.UI
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(32f, -116f);
-            rect.sizeDelta = new Vector2(120f, 120f);
+            rect.anchoredPosition = new Vector2(40f, -100f);
+            rect.sizeDelta = new Vector2(220f, 300f);
             var image = portraitObj.GetComponent<Image>();
-            image.color = new Color(0.35f, 0.28f, 0.16f, 1f);
+            image.color = UiTheme.Navy700;
             _portraitImage = image;
 
             var fallbackObj = new GameObject("FallbackText", typeof(RectTransform));
@@ -331,16 +370,16 @@ namespace HouseEdge.UI
             fallbackRect.offsetMin = Vector2.zero;
             fallbackRect.offsetMax = Vector2.zero;
             _portraitFallbackText = fallbackObj.AddComponent<TextMeshProUGUI>();
-            _portraitFallbackText.fontSize = 44f;
+            _portraitFallbackText.fontSize = 64f;
             _portraitFallbackText.alignment = TextAlignmentOptions.Center;
             _portraitFallbackText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            _portraitFallbackText.color = new Color(0.95f, 0.92f, 0.82f, 1f);
-            UiFontRegistry.ApplyTitle(_portraitFallbackText);
+            _portraitFallbackText.color = UiTheme.Light100;
+            UiFontRegistry.ApplyBold(_portraitFallbackText);
 
             if (_bodyText != null)
             {
                 RectTransform bodyRect = _bodyText.rectTransform;
-                bodyRect.offsetMin = new Vector2(168f, bodyRect.offsetMin.y);
+                bodyRect.offsetMin = new Vector2(300f, bodyRect.offsetMin.y);
             }
         }
 
@@ -361,14 +400,14 @@ namespace HouseEdge.UI
         {
             switch ((category ?? "").ToLowerInvariant())
             {
-                case "staff": return new Color(0.45f, 0.35f, 0.15f, 1f);
-                case "customer": return new Color(0.20f, 0.35f, 0.45f, 1f);
-                case "venue": return new Color(0.30f, 0.40f, 0.25f, 1f);
-                case "police": return new Color(0.25f, 0.30f, 0.50f, 1f);
-                case "underworld": return new Color(0.40f, 0.20f, 0.30f, 1f);
-                case "rival": return new Color(0.50f, 0.30f, 0.20f, 1f);
-                case "opportunity": return new Color(0.20f, 0.45f, 0.40f, 1f);
-                default: return new Color(0.35f, 0.28f, 0.16f, 1f);
+                case "staff": return UiTheme.Navy700;
+                case "customer": return UiTheme.Navy700;
+                case "venue": return UiTheme.Navy700;
+                case "police": return UiTheme.Navy800;
+                case "underworld": return UiTheme.Navy700;
+                case "rival": return UiTheme.Navy700;
+                case "opportunity": return UiTheme.NetProfitCard;
+                default: return UiTheme.Navy700;
             }
         }
 

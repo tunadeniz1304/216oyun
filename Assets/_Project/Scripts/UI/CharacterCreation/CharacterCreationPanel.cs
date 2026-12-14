@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -247,15 +249,20 @@ namespace HouseEdge.UI
             CharacterCreationDraft draft = controller.Draft;
             CharacterCreationStep step = controller.CurrentStep;
 
-            UiLookup.SetText(_stepText, CharacterCreationCopy.FormatStepLabel(step));
-            UiLookup.SetText(_stepIndicatorText, CharacterCreationCopy.FormatStepIndicator(step));
+            // BUG-R5-04: adım metni iki kez yazılmasın — StepText yalnız adım
+            // adını ("APPEARANCE"), StepIndicatorText yalnız [x][>] noktalarını taşır.
+            UiLookup.SetText(_stepText, CharacterCreationCopy.StepNameEn(step).ToUpperInvariant());
+            UiLookup.SetText(_stepIndicatorText, FormatStepPips(step));
             RefreshGenderAndSkinHighlights(draft);
             SyncIdentityInputs(draft);
-            UiLookup.SetActive(transform, "GenderSection", step == CharacterCreationStep.Gender);
-            UiLookup.SetActive(transform, "AppearanceSection", step == CharacterCreationStep.Appearance);
+            // R-11: sol APPEARANCE kartı (cinsiyet + görünüm) her adımda görünür;
+            // sağ kart adıma göre kimlik / nitelik / onay / ipucu gösterir.
+            UiLookup.SetActive(transform, "GenderSection", true);
+            UiLookup.SetActive(transform, "AppearanceSection", true);
             UiLookup.SetActive(transform, "IdentitySection", step == CharacterCreationStep.Identity);
             UiLookup.SetActive(transform, "AttributesSection", step == CharacterCreationStep.Attributes);
             UiLookup.SetActive(transform, "ConfirmSection", step == CharacterCreationStep.Confirm);
+            UiLookup.SetActive(transform, "StepHintSection", step == CharacterCreationStep.Gender || step == CharacterCreationStep.Appearance);
             UiLookup.SetActive(transform, "NextButton", step != CharacterCreationStep.Confirm);
             UiLookup.SetActive(transform, "ConfirmButton", step == CharacterCreationStep.Confirm);
             UiLookup.SetActive(transform, "BackButton", controller.Session != null && controller.Session.CanGoBack);
@@ -285,11 +292,11 @@ namespace HouseEdge.UI
             bool male = draft.Gender == CharacterGender.Male;
             if (_genderMaleImage != null)
             {
-                _genderMaleImage.color = male ? new Color(0.88f, 0.66f, 0.25f) : new Color(0.36f, 0.34f, 0.44f);
+                _genderMaleImage.color = male ? UiTheme.Gold400 : Color.white;
             }
             if (_genderFemaleImage != null)
             {
-                _genderFemaleImage.color = male ? new Color(0.36f, 0.34f, 0.44f) : new Color(0.88f, 0.66f, 0.25f);
+                _genderFemaleImage.color = male ? Color.white : UiTheme.Gold400;
             }
             if (_skinSwatchImages != null)
             {
@@ -300,11 +307,31 @@ namespace HouseEdge.UI
                     Color baseColor = LayeredCharacterView.GetSkinToneSwatchColor(i);
                     bool selected = draft.SkinToneIndex == i;
                     swatch.color = selected
-                        ? new Color(Mathf.Min(1f, baseColor.r * 1.3f), Mathf.Min(1f, baseColor.g * 1.3f), Mathf.Min(1f, baseColor.b * 1.3f))
+                        ? new Color(Mathf.Min(1f, baseColor.r * 1.15f), Mathf.Min(1f, baseColor.g * 1.15f), Mathf.Min(1f, baseColor.b * 1.15f))
                         : baseColor;
-                    swatch.rectTransform.localScale = selected ? new Vector3(1.18f, 1.18f, 1f) : Vector3.one;
+                    swatch.rectTransform.localScale = selected ? new Vector3(1.06f, 1.06f, 1f) : Vector3.one;
+                    // Açık ten tonunda koyu mürekkep, koyu ten tonunda krem etiket.
+                    TextMeshProUGUI label = swatch.GetComponentInChildren<TextMeshProUGUI>(true);
+                    if (label != null)
+                    {
+                        label.color = UiTheme.RelativeLuminance(baseColor) < 0.32f ? UiTheme.Cream100 : UiTheme.Ink900;
+                    }
                 }
             }
+        }
+
+        /// <summary>Adım noktaları: [x] geçildi, [>] mevcut, [ ] sırada. Etiket yazmaz.</summary>
+        private static string FormatStepPips(CharacterCreationStep step)
+        {
+            int current = (int)step;
+            var parts = new List<string>(CharacterCreationCopy.StepCount);
+            for (int i = 0; i < CharacterCreationCopy.StepCount; i++)
+            {
+                if (i < current) parts.Add("[x]");
+                else if (i == current) parts.Add("[>]");
+                else parts.Add("[ ]");
+            }
+            return string.Join(" ", parts.ToArray());
         }
 
         // Randomize bos isimleri doldurunca input metinleri de guncellenir;
