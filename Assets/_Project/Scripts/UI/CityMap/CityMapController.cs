@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
@@ -30,10 +29,15 @@ namespace HouseEdge.UI
         }
 
         public IReadOnlyList<VenueDefinitionData> AvailableVenues { get; private set; }
+        public IReadOnlyList<CityMapPin> Pins { get; private set; }
+        public CityMapPin SelectedPin { get; private set; }
         public string SummaryText { get; private set; }
         public string LastFailureReason { get; private set; }
+        /// <summary>Secili pin alinamazsa Ingilizce neden (panel detay kartinda gosterilir).</summary>
+        public string LastLockReasonEn { get; private set; }
 
         public event Action<RelocationExecutionResult> VenueSelected;
+        public event Action<CityMapPin> PinSelected;
 
         private void OnEnable()
         {
@@ -52,6 +56,7 @@ namespace HouseEdge.UI
         public void Refresh()
         {
             AvailableVenues = new List<VenueDefinitionData>();
+            Pins = new List<CityMapPin>();
             SummaryText = "";
             // Ayni Systems objesindeki yonetici hicbir zaman baglanamadiysa
             // (sahne kurulumu) buradan yakala; durum/katalog henuz yoksa
@@ -62,19 +67,75 @@ namespace HouseEdge.UI
                 return;
             }
 
-            AvailableVenues = BuildCityMapService.GetAvailableVenues(
-                relocationManager.State, relocationManager.Catalog);
+            GameState state = relocationManager.State;
+            IContentCatalog catalog = relocationManager.Catalog;
+            AvailableVenues = BuildCityMapService.GetAvailableVenues(state, catalog);
+            Pins = CityMapPinCatalog.GetPins(state, catalog);
+            RestoreSelection();
 
-            var builder = new StringBuilder();
-            builder.Append(IsUnlocked ? "City map open" : "City map locked ($500)");
-            foreach (VenueDefinitionData definition in AvailableVenues)
+            int cash = state.Resources != null ? state.Resources.Cash : 0;
+            int requiredCash = catalog.Balance != null ? catalog.Balance.CityMapUnlockCash : 500;
+            if (!IsUnlocked && RelocationCalculator.FindActiveVenue(state) == null)
             {
-                builder.Append(" | ").Append(definition.Neighborhood)
-                    .Append(" tier ").Append((int)definition.Tier)
-                    .Append(" $").Append(definition.PurchasePrice);
+                SummaryText = "City map locked — reach " + HudTextFormatter.FormatCash(requiredCash)
+                    + " on the street. You have " + HudTextFormatter.FormatCash(cash) + ".";
             }
+            else
+            {
+                SummaryText = "Cash " + HudTextFormatter.FormatCash(cash)
+                    + " · Select a pin, then Buy or Relocate.";
+            }
+        }
 
-            SummaryText = builder.ToString();
+        private void RestoreSelection()
+        {
+            string previousVenueId = SelectedPin != null ? SelectedPin.VenueId : "";
+            SelectedPin = null;
+            if (Pins == null) return;
+            CityMapPin firstForSale = null;
+            for (int i = 0; i < Pins.Count; i++)
+            {
+                CityMapPin pin = Pins[i];
+                if (pin == null) continue;
+                if (firstForSale == null && pin.Kind == CityMapPinKind.ForSale) firstForSale = pin;
+                if (!string.IsNullOrEmpty(previousVenueId) && pin.VenueId == previousVenueId
+                    && pin.Kind != CityMapPinKind.Rival)
+                {
+                    SelectedPin = pin;
+                }
+            }
+            if (SelectedPin == null) SelectedPin = firstForSale != null ? firstForSale : (Pins.Count > 0 ? Pins[0] : null);
+        }
+
+        /// <summary>Pini secer (satilik/kilitli/rakip hepsi secilebilir; alim ayrica dogrulanir).</summary>
+        public void SelectPin(CityMapPin pin)
+        {
+            SelectedPin = pin;
+            LastLockReasonEn = pin != null ? (pin.LockReasonEn ?? "") : "";
+            if (PinSelected != null) PinSelected(pin);
+        }
+
+        public bool TryBuyPin(CityMapPin pin)
+        {
+            if (pin == null || pin.Kind == CityMapPinKind.Rival || pin.Kind == CityMapPinKind.Owned)
+            {
+                LastFailureReason = pin != null && pin.Kind == CityMapPinKind.Rival ? "rival_venue" : "invalid_argument";
+                LastLockReasonEn = pin != null ? (pin.LockReasonEn ?? "") : "";
+                return false;
+            }
+            if (!pin.CanBuy)
+            {
+                LastFailureReason = "locked";
+                LastLockReasonEn = pin.LockReasonEn ?? "";
+                return false;
+            }
+            LastLockReasonEn = "";
+            return SelectVenue(pin.VenueId, RelocationItemHandling.TransportItems);
+        }
+
+        public bool TryBuySelectedPin()
+        {
+            return TryBuyPin(SelectedPin);
         }
 
         public bool SelectVenue(string venueDefinitionId, RelocationItemHandling handling)

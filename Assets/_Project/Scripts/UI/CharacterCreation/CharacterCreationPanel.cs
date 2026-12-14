@@ -32,6 +32,16 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _charismaText;
         private TextMeshProUGUI _streetSmartsText;
         private TextMeshProUGUI _coolText;
+        private TextMeshProUGUI _stepIndicatorText;
+        private TextMeshProUGUI _charismaDescText;
+        private TextMeshProUGUI _streetSmartsDescText;
+        private TextMeshProUGUI _coolDescText;
+        private TMP_InputField _nameInput;
+        private TMP_InputField _nicknameInput;
+        private TMP_InputField _venueNameInput;
+        private Image _genderMaleImage;
+        private Image _genderFemaleImage;
+        private Image[] _skinSwatchImages;
 
         public void Bind(CharacterCreationController controller, GameSession session)
         {
@@ -46,15 +56,36 @@ namespace HouseEdge.UI
             _session = GameSession.Instance;
 
             _stepText = UiLookup.FindText(transform, "StepText");
+            _stepIndicatorText = UiLookup.FindText(transform, "StepIndicatorText");
             _summaryText = UiLookup.FindText(transform, "SummaryText");
             _validationText = UiLookup.FindText(transform, "ValidationText");
             _pointsText = UiLookup.FindText(transform, "AttributesSection/PointsText");
             _charismaText = UiLookup.FindText(transform, "AttributesSection/CharismaValueText");
             _streetSmartsText = UiLookup.FindText(transform, "AttributesSection/StreetSmartsValueText");
             _coolText = UiLookup.FindText(transform, "AttributesSection/CoolValueText");
+            _charismaDescText = UiLookup.FindText(transform, "AttributesSection/CharismaDescText");
+            _streetSmartsDescText = UiLookup.FindText(transform, "AttributesSection/StreetSmartsDescText");
+            _coolDescText = UiLookup.FindText(transform, "AttributesSection/CoolDescText");
+            UiLookup.SetText(_charismaDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Charisma));
+            UiLookup.SetText(_streetSmartsDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.StreetSmarts));
+            UiLookup.SetText(_coolDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Cool));
 
+            _genderMaleImage = UiLookup.FindComponent<Image>(transform, "GenderSection/GenderMaleButton");
+            _genderFemaleImage = UiLookup.FindComponent<Image>(transform, "GenderSection/GenderFemaleButton");
             UiLookup.FindButton(transform, "GenderSection/GenderMaleButton", delegate { AudioManager.Click(); Controller().SelectGender(CharacterGender.Male); });
             UiLookup.FindButton(transform, "GenderSection/GenderFemaleButton", delegate { AudioManager.Click(); Controller().SelectGender(CharacterGender.Female); });
+
+            _skinSwatchImages = new Image[CharacterOptionCatalog.SkinToneCount];
+            for (int i = 0; i < _skinSwatchImages.Length; i++)
+            {
+                int skinIndex = i;
+                _skinSwatchImages[i] = UiLookup.FindComponent<Image>(transform, "AppearanceSection/SkinToneSwatch" + i);
+                UiLookup.FindButton(transform, "AppearanceSection/SkinToneSwatch" + i, delegate
+                {
+                    AudioManager.Click();
+                    Controller().SetSkinToneIndex(skinIndex);
+                });
+            }
 
             WireCycle("AppearanceSection/HairPrevButton", "AppearanceSection/HairNextButton", CharacterOptionCatalog.HairOptionCount,
                 delegate (int i) { Controller().SetHairIndex(i); }, delegate { return Controller().Draft.HairIndex; });
@@ -65,6 +96,9 @@ namespace HouseEdge.UI
             WireCycle("AppearanceSection/OutfitPrevButton", "AppearanceSection/OutfitNextButton", CharacterOptionCatalog.StarterOutfitOptionCount,
                 delegate (int i) { Controller().SetOutfitIndex(i); }, delegate { return Controller().Draft.OutfitIndex; });
 
+            _nameInput = UiLookup.FindInput(transform, "IdentitySection/NameInput");
+            _nicknameInput = UiLookup.FindInput(transform, "IdentitySection/NicknameInput");
+            _venueNameInput = UiLookup.FindInput(transform, "IdentitySection/VenueNameInput");
             WireInput("IdentitySection/NameInput", delegate (string v) { Controller().SetDisplayName(v); });
             WireInput("IdentitySection/NicknameInput", delegate (string v) { Controller().SetNickname(v); });
             WireInput("IdentitySection/VenueNameInput", delegate (string v) { Controller().SetVenueName(v); });
@@ -73,6 +107,11 @@ namespace HouseEdge.UI
             WireAttribute("AttributesSection/StreetSmartsMinusButton", "AttributesSection/StreetSmartsPlusButton", PlayerAttributeKind.StreetSmarts);
             WireAttribute("AttributesSection/CoolMinusButton", "AttributesSection/CoolPlusButton", PlayerAttributeKind.Cool);
 
+            UiLookup.FindButton(transform, "RandomizeButton", delegate
+            {
+                AudioManager.Click();
+                Controller().Randomize();
+            });
             UiLookup.FindButton(transform, "BackButton", OnBackClicked);
             UiLookup.FindButton(transform, "NextButton", OnNextClicked);
             UiLookup.FindButton(transform, "ConfirmButton", OnConfirmClicked);
@@ -208,7 +247,10 @@ namespace HouseEdge.UI
             CharacterCreationDraft draft = controller.Draft;
             CharacterCreationStep step = controller.CurrentStep;
 
-            UiLookup.SetText(_stepText, "Create your character — " + step);
+            UiLookup.SetText(_stepText, CharacterCreationCopy.FormatStepLabel(step));
+            UiLookup.SetText(_stepIndicatorText, CharacterCreationCopy.FormatStepIndicator(step));
+            RefreshGenderAndSkinHighlights(draft);
+            SyncIdentityInputs(draft);
             UiLookup.SetActive(transform, "GenderSection", step == CharacterCreationStep.Gender);
             UiLookup.SetActive(transform, "AppearanceSection", step == CharacterCreationStep.Appearance);
             UiLookup.SetActive(transform, "IdentitySection", step == CharacterCreationStep.Identity);
@@ -221,6 +263,9 @@ namespace HouseEdge.UI
             UiLookup.SetText(_charismaText, draft.Charisma.ToString());
             UiLookup.SetText(_streetSmartsText, draft.StreetSmarts.ToString());
             UiLookup.SetText(_coolText, draft.Cool.ToString());
+            UiLookup.SetText(_charismaDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Charisma));
+            UiLookup.SetText(_streetSmartsDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.StreetSmarts));
+            UiLookup.SetText(_coolDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Cool));
             UiLookup.SetText(_pointsText, "Unspent points: " + draft.UnspentPoints);
 
             UiLookup.SetText(_summaryText,
@@ -233,6 +278,50 @@ namespace HouseEdge.UI
                 + " · Outfit " + (draft.OutfitIndex + 1) + "/2"
                 + (string.IsNullOrEmpty(draft.VenueName) ? "" : " · Venue: " + draft.VenueName));
             controller.RefreshPreview();
+        }
+
+        private void RefreshGenderAndSkinHighlights(CharacterCreationDraft draft)
+        {
+            bool male = draft.Gender == CharacterGender.Male;
+            if (_genderMaleImage != null)
+            {
+                _genderMaleImage.color = male ? new Color(0.88f, 0.66f, 0.25f) : new Color(0.36f, 0.34f, 0.44f);
+            }
+            if (_genderFemaleImage != null)
+            {
+                _genderFemaleImage.color = male ? new Color(0.36f, 0.34f, 0.44f) : new Color(0.88f, 0.66f, 0.25f);
+            }
+            if (_skinSwatchImages != null)
+            {
+                for (int i = 0; i < _skinSwatchImages.Length; i++)
+                {
+                    Image swatch = _skinSwatchImages[i];
+                    if (swatch == null) continue;
+                    Color baseColor = LayeredCharacterView.GetSkinToneSwatchColor(i);
+                    bool selected = draft.SkinToneIndex == i;
+                    swatch.color = selected
+                        ? new Color(Mathf.Min(1f, baseColor.r * 1.3f), Mathf.Min(1f, baseColor.g * 1.3f), Mathf.Min(1f, baseColor.b * 1.3f))
+                        : baseColor;
+                    swatch.rectTransform.localScale = selected ? new Vector3(1.18f, 1.18f, 1f) : Vector3.one;
+                }
+            }
+        }
+
+        // Randomize bos isimleri doldurunca input metinleri de guncellenir;
+        // kullanicinin yazdigi metinle ayni degerdeyse dokunulmaz.
+        private void SyncIdentityInputs(CharacterCreationDraft draft)
+        {
+            SetInputWithoutNotify(_nameInput, draft.DisplayName);
+            SetInputWithoutNotify(_nicknameInput, draft.Nickname);
+            SetInputWithoutNotify(_venueNameInput, draft.VenueName);
+        }
+
+        private static void SetInputWithoutNotify(TMP_InputField input, string value)
+        {
+            if (input == null) return;
+            string wanted = value ?? "";
+            if (input.text == wanted) return;
+            input.SetTextWithoutNotify(wanted);
         }
 
         private void WireCycle(string prevPath, string nextPath, int count, Action<int> set, Func<int> get)

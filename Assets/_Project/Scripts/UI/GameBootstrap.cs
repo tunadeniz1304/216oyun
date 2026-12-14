@@ -26,6 +26,7 @@ namespace HouseEdge.UI
             UiFontRegistry.TitleFont = titleFontAsset;
             UiFontRegistry.BodyFont = bodyFontAsset;
 
+            EnsureTutorialController();
             GameSession session = EnsureSession();
             if (session == null || session.State == null) return;
 
@@ -87,6 +88,17 @@ namespace HouseEdge.UI
                 session.StartNewGame(new NewGameOptions());
             }
             return session;
+        }
+
+        // UX-D: yeni sahnelerde TutorialController Systems kokunde kurulur
+        // (SceneBuilder.CreateSystems). Eski/y yeniden kurulmamis sahnelerde
+        // overlay kendi Canvas'ini kuran bir runtime ornegiyle acilir.
+        private void EnsureTutorialController()
+        {
+            if (FindAnyObjectByType<TutorialController>(FindObjectsInactive.Include) != null) return;
+            if (GetComponent<TutorialController>() != null) return;
+            var obj = new GameObject("NecmiTutorialRuntime");
+            obj.AddComponent<TutorialController>();
         }
 
         private void InitializeManagers(GameSession session, GameState state, IContentCatalog catalog)

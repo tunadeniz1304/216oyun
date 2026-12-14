@@ -4,13 +4,15 @@ using HouseEdge.Managers;
 using HouseEdge.Simulation;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Şehir haritası ekranı (D-13: mahalle başına bir satılık mekân, basamak
-    /// atlanamaz). Liste WP4 CityMapController/BuildCityMapService'den gelir;
-    /// seçim RelocationManager üzerinden ilk alım veya taşınmayı yapar.
+    /// Şehir haritası ekranı (UX-E / H-18, D-13): map_city görseli üzerinde
+    /// 3 mahalle bölgesi, satılık/kilitli basamak ve rakip pinleri; seçili pin
+    /// detay kartı + Buy/Relocate. Alınamayan pinde neden kartta yazılıdır.
+    /// Yeni nesneler yoksa (eski prefab) VenuesRoot liste davranışına düşer.
     /// </summary>
     public class CityMapPanel : MonoBehaviour
     {
@@ -19,6 +21,13 @@ namespace HouseEdge.UI
 
         private TextMeshProUGUI _summaryText;
         private Transform _venuesRoot;
+        private Transform _pinsRoot;
+        private bool _isMapLayout;
+        private TextMeshProUGUI _detailTitleText;
+        private TextMeshProUGUI _detailBodyText;
+        private TextMeshProUGUI _detailLockText;
+        private Button _buyButton;
+        private TextMeshProUGUI _buyLabel;
 
         public string LastFailureReason { get; private set; }
 
@@ -38,6 +47,17 @@ namespace HouseEdge.UI
         {
             _summaryText = UiLookup.FindText(transform, "SummaryText");
             _venuesRoot = UiLookup.FindChild(transform, "VenuesRoot");
+            _pinsRoot = UiLookup.FindChild(transform, "PinsRoot");
+            _isMapLayout = _pinsRoot != null;
+            if (_pinsRoot == null) _pinsRoot = _venuesRoot;
+            _detailTitleText = UiLookup.FindText(transform, "DetailTitleText");
+            _detailBodyText = UiLookup.FindText(transform, "DetailBodyText");
+            _detailLockText = UiLookup.FindText(transform, "DetailLockText");
+            _buyButton = UiLookup.FindButton(transform, "BuyButton", OnBuyClicked);
+            _buyLabel = UiLookup.FindText(transform, "BuyButton/Label");
+            UiLookup.FindButton(transform, "NeighborhoodHarborButton", delegate { AudioManager.Click(); SelectNeighborhood(Neighborhood.Harbor); });
+            UiLookup.FindButton(transform, "NeighborhoodMarketButton", delegate { AudioManager.Click(); SelectNeighborhood(Neighborhood.Market); });
+            UiLookup.FindButton(transform, "NeighborhoodSeasideButton", delegate { AudioManager.Click(); SelectNeighborhood(Neighborhood.Seaside); });
             UiLookup.FindButton(transform, "LeaveButton", delegate
             {
                 AudioManager.Click();
@@ -74,37 +94,177 @@ namespace HouseEdge.UI
 
         public void Refresh()
         {
-            UiLookup.ClearChildren(_venuesRoot);
             if (EnsureController() == null)
             {
                 UiLookup.SetText(_summaryText, "City map is unavailable.");
+                RefreshDetail();
                 return;
             }
             _controller.Refresh();
             UiLookup.SetText(_summaryText, _controller.SummaryText ?? "");
-            var venues = _controller.AvailableVenues;
-            if (venues == null) return;
-            for (int i = 0; i < venues.Count; i++)
+            RefreshPins();
+            RefreshDetail();
+        }
+
+        private void RefreshPins()
+        {
+            if (_pinsRoot == null) return;
+            UiLookup.ClearChildren(_pinsRoot);
+            var pins = _controller != null ? _controller.Pins : null;
+            if (pins == null) return;
+            for (int i = 0; i < pins.Count; i++)
             {
-                VenueDefinitionData venue = venues[i];
-                if (venue == null) continue;
-                string venueId = venue.Id;
-                string label = venue.Neighborhood + " · Tier " + (int)venue.Tier
-                    + " · " + (string.IsNullOrEmpty(venue.DisplayNameEn) ? venue.Id : venue.DisplayNameEn)
-                    + " · " + HudTextFormatter.FormatCash(venue.PurchasePrice);
-                UiLookup.CreateListButton(_venuesRoot, label, delegate
+                CityMapPin pin = pins[i];
+                if (pin == null) continue;
+                CityMapPin captured = pin;
+                string label = _isMapLayout ? pin.ShortLabelEn : PinListLabel(pin);
+                Button button = UiLookup.CreateListButton(_pinsRoot, label, delegate
                 {
                     AudioManager.Click();
-                    SelectVenue(venueId);
+                    OnPinClicked(captured);
                 }, null);
+                if (button == null) continue;
+                Image image = button.GetComponent<Image>();
+                if (image != null) image.color = PinColor(pin);
+                if (_isMapLayout)
+                {
+                    var rect = button.GetComponent<RectTransform>();
+                    rect.anchorMin = new Vector2(pin.NormalizedX, pin.NormalizedY);
+                    rect.anchorMax = new Vector2(pin.NormalizedX, pin.NormalizedY);
+                    rect.pivot = new Vector2(0.5f, 0.5f);
+                    rect.anchoredPosition = Vector2.zero;
+                    rect.sizeDelta = new Vector2(228f, 52f);
+                    LayoutElement element = button.GetComponent<LayoutElement>();
+                    if (element != null) element.enabled = false;
+                }
             }
-            if (venues.Count == 0 && _controller.IsUnlocked)
+            if (pins.Count == 0)
             {
                 UiLookup.SetText(_summaryText, "No venue available right now.");
             }
         }
 
-        private void SelectVenue(string venueDefinitionId)
+        private static string PinListLabel(CityMapPin pin)
+        {
+            string label = pin.TitleEn + " · " + CityMapPinCatalog.FormatCash(pin.Price);
+            if (!string.IsNullOrEmpty(pin.LockReasonEn)) label += " — " + pin.LockReasonEn;
+            return label;
+        }
+
+        private Color PinColor(CityMapPin pin)
+        {
+            bool selected = _controller != null && ReferenceEquals(_controller.SelectedPin, pin);
+            switch (pin.Kind)
+            {
+                case CityMapPinKind.Rival:
+                    return selected ? new Color(0.62f, 0.28f, 0.24f, 0.98f) : new Color(0.34f, 0.18f, 0.20f, 0.95f);
+                case CityMapPinKind.Owned:
+                    return selected ? new Color(0.30f, 0.62f, 0.34f, 0.98f) : new Color(0.16f, 0.36f, 0.22f, 0.95f);
+                case CityMapPinKind.LockedTier:
+                    return selected ? new Color(0.45f, 0.42f, 0.38f, 0.98f) : new Color(0.26f, 0.25f, 0.26f, 0.95f);
+                default:
+                    if (pin.CanBuy)
+                    {
+                        return selected ? new Color(0.88f, 0.66f, 0.22f, 0.98f) : new Color(0.52f, 0.40f, 0.16f, 0.95f);
+                    }
+                    return selected ? new Color(0.52f, 0.46f, 0.32f, 0.98f) : new Color(0.30f, 0.27f, 0.20f, 0.95f);
+            }
+        }
+
+        private void OnPinClicked(CityMapPin pin)
+        {
+            if (EnsureController() == null || pin == null) return;
+            _controller.SelectPin(pin);
+            if (!_isMapLayout && _buyButton == null && pin.CanBuy)
+            {
+                // Eski prefabda detay karti yok: liste davranisi korunur.
+                BuySelectedPin();
+                return;
+            }
+            RefreshPins();
+            RefreshDetail();
+        }
+
+        private void SelectNeighborhood(Neighborhood neighborhood)
+        {
+            if (EnsureController() == null) return;
+            CityMapPin chosen = null;
+            CityMapPinKind[] preference =
+            {
+                CityMapPinKind.ForSale, CityMapPinKind.Owned,
+                CityMapPinKind.LockedTier, CityMapPinKind.Rival
+            };
+            var pins = _controller.Pins;
+            if (pins != null)
+            {
+                for (int p = 0; p < preference.Length && chosen == null; p++)
+                {
+                    for (int i = 0; i < pins.Count; i++)
+                    {
+                        if (pins[i] != null && pins[i].Neighborhood == neighborhood
+                            && pins[i].Kind == preference[p])
+                        {
+                            chosen = pins[i];
+                            break;
+                        }
+                    }
+                }
+            }
+            if (chosen != null) _controller.SelectPin(chosen);
+            RefreshPins();
+            RefreshDetail();
+        }
+
+        private void RefreshDetail()
+        {
+            CityMapPin pin = _controller != null ? _controller.SelectedPin : null;
+            GameState state = _session != null ? _session.State : null;
+            UiLookup.SetText(_detailTitleText, pin != null ? pin.TitleEn : "City Map");
+            string body = CityMapPinCatalog.DescribePinEn(pin, state);
+            string lockReason = pin != null ? (pin.LockReasonEn ?? "") : "";
+            if (!string.IsNullOrEmpty(lockReason) && body.EndsWith(lockReason))
+            {
+                body = body.Substring(0, body.Length - lockReason.Length).TrimEnd();
+            }
+            UiLookup.SetText(_detailBodyText, body);
+            UiLookup.SetText(_detailLockText, lockReason);
+
+            if (_buyButton == null) return;
+            bool hasActiveVenue = state != null && RelocationCalculator.FindActiveVenue(state) != null;
+            if (pin == null)
+            {
+                _buyButton.interactable = false;
+                UiLookup.SetText(_buyLabel, "Buy venue");
+            }
+            else if (pin.Kind == CityMapPinKind.Rival)
+            {
+                _buyButton.interactable = false;
+                UiLookup.SetText(_buyLabel, "Rival venue");
+            }
+            else if (pin.Kind == CityMapPinKind.Owned)
+            {
+                _buyButton.interactable = false;
+                UiLookup.SetText(_buyLabel, "Your venue");
+            }
+            else if (!pin.CanBuy)
+            {
+                _buyButton.interactable = false;
+                UiLookup.SetText(_buyLabel, "Locked");
+            }
+            else
+            {
+                _buyButton.interactable = true;
+                UiLookup.SetText(_buyLabel, hasActiveVenue ? "Relocate here" : "Buy venue");
+            }
+        }
+
+        private void OnBuyClicked()
+        {
+            AudioManager.Click();
+            BuySelectedPin();
+        }
+
+        private void BuySelectedPin()
         {
             if (EnsureController() == null)
             {
@@ -115,13 +275,37 @@ namespace HouseEdge.UI
                 Refresh();
                 return;
             }
-            bool ok = _controller.SelectVenue(venueDefinitionId, RelocationItemHandling.TransportItems);
+            bool ok = _controller.TryBuySelectedPin();
             LastFailureReason = _controller.LastFailureReason;
             if (!ok)
             {
-                Toast("Cannot take this venue (" + LastFailureReason + ").");
+                string reason = !string.IsNullOrEmpty(_controller.LastLockReasonEn)
+                    ? _controller.LastLockReasonEn
+                    : LastFailureReason;
+                Toast("Cannot take this venue (" + reason + ").");
                 Refresh();
             }
+        }
+
+        private void SelectVenue(string venueDefinitionId)
+        {
+            if (EnsureController() == null)
+            {
+                LastFailureReason = "missing_manager";
+                Debug.LogWarning("[CityMapPanel] CityMapController bulunamadi; mekan secimi yapilamadi.");
+                Toast("Cannot take this venue (missing_manager).");
+                Refresh();
+                return;
+            }
+            if (_controller.Pins != null)
+            {
+                for (int i = 0; i < _controller.Pins.Count; i++)
+                {
+                    CityMapPin pin = _controller.Pins[i];
+                    if (pin != null && pin.VenueId == venueDefinitionId) _controller.SelectPin(pin);
+                }
+            }
+            BuySelectedPin();
         }
 
         private void OnVenueSelected(RelocationExecutionResult result)
