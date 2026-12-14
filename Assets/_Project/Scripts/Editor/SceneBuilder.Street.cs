@@ -171,8 +171,20 @@ namespace HouseEdge.Editor
                 MakeButton(ctx, tablePanel, chipNames[i], chipLabels[i], 22f, ButtonVariant.Secondary);
                 PlaceFixed(tablePanel.transform.Find(chipNames[i]).gameObject, 360f + i * 92f, 452f, 84f, 56f);
                 Sprite chipSprite = FindSprite(ctx, chipSprites[i]);
-                Image chipImage = tablePanel.transform.Find(chipNames[i]).GetComponent<Image>();
-                if (chipSprite != null && chipImage != null) { chipImage.sprite = chipSprite; chipImage.color = Color.white; }
+                Transform chipBtn = tablePanel.transform.Find(chipNames[i]);
+                if (chipSprite != null && chipBtn != null)
+                {
+                    // Cip sprite'i dugme Image'ina degil kucuk cocuk ikona koy:
+                    // acik zeminli sprite dugmeyi tamamen kaplarsa yapistirilmis
+                    // kart gorunumu olusur (QA r7 kapisi (a)).
+                    var chipObj = Child(chipBtn, "ChipImage", typeof(RectTransform), typeof(Image));
+                    var chipImage = chipObj.GetComponent<Image>();
+                    chipImage.sprite = chipSprite;
+                    chipImage.preserveAspect = true;
+                    chipImage.raycastTarget = false;
+                    StretchCenter(chipObj.transform, 0f, 0f, 44f, 44f);
+                    chipObj.transform.SetSiblingIndex(0);
+                }
             }
             MakeButton(ctx, tablePanel, "StartHandButton", "START HAND", 24f, ButtonVariant.Success);
             PlaceFixed(tablePanel.transform.Find("StartHandButton").gameObject, 830f, 452f, 310f, 56f);
