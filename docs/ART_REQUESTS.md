@@ -3953,3 +3953,12 @@ Aileler: Eşya ailesi: Bar tezgahı (`bar_counter`, 7 istek); Eşya ailesi: Hal�
 | WRD-010 | `wrd_ring_02.png` |
 
 Ortak referanslar (her pakete gönderilir): `style_sheet_v01.png` (stil çapası, STY-001 çıktısı) + REF-A (`WhatsApp Image 2026-12-11 at 19.11.44.jpeg`) + REF-B (`WhatsApp Image 2026-12-11 at 19.11.44 (6).jpeg`) + REF-C (`WhatsApp Image 2026-12-11 at 19.11.44 (5).jpeg`). Eşya isteklerinde ayrıca o paketin klasöründeki ilgili `angle_<WxD>_<low|tall>.png` dosyaları (açı şablonu; yalnız açı/footprint/yükseklik içindir, şekilleri kopyalanmaz) verilir; hangi pakette hangi açı şablonlarının ve hangi ek WhatsApp referanslarının olduğu `prompts.txt` başında listelenir. Eşyalarda açı şablonu sadece açı içindir; tasarımı prompt'taki betimleme belirler.
+
+## UI 9-slice border notları
+
+P4 teslimindeki UI görselleri için Unity Sprite Editor 9-slice border önerileri (alan sırası: Sol, Alt, Sağ, Üst):
+
+- `ui_panel_frame_ai_a.png` (1024x702): Sol 36, Alt 36, Sağ 36, Üst 36.
+- `ui_button_ai_a.png` (1024x263): Sol 52, Alt 52, Sağ 52, Üst 52.
+
+Panelde 36; koyu dış kontur, krem iç pay, altın iç trim ve köşe yarıçapını köşe parçalarında tutar; iç alan düz krem olduğu için ortası sorunsuz esnetilebilir. Butonda 52; üst kenardaki açık vurgu bandını ve köşe yarıçapını kenar parçalarında tutar; orta alan düz altın olduğundan yatayda sorunsuz esnetilir, üst vurgu bandı üst kenar parçasında sabit kalır.
