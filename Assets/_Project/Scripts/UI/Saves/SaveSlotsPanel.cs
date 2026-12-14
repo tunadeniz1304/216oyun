@@ -36,8 +36,19 @@ namespace HouseEdge.UI
             _session = session;
         }
 
+        private bool _initialized;
+
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        // Panel inaktif kurulursa Awake ertelenir ve ilk Open() kendini
+        // gizlerdi; tembel kurulum bunu onler (QA r6).
+        private void EnsureInitialized()
+        {
+            if (_initialized) return;
+            _initialized = true;
             _cardsRoot = UiLookup.FindChild(transform, "CardsRoot");
             UiLookup.FindButton(transform, "CloseButton", delegate
             {
@@ -57,6 +68,7 @@ namespace HouseEdge.UI
 
         public void Open()
         {
+            EnsureInitialized();
             if (_session == null) _session = GameSession.Instance;
             _armedDeleteSlot = -1;
             gameObject.SetActive(true);

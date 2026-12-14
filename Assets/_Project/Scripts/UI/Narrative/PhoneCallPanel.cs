@@ -26,8 +26,19 @@ namespace HouseEdge.UI
             get { return gameObject.activeSelf; }
         }
 
+        private bool _initialized;
+
         private void Awake()
         {
+            EnsureInitialized();
+        }
+
+        // Panel inaktif kurulursa Awake ertelenir ve ilk Show() kendini
+        // gizlerdi; tembel kurulum bunu onler (QA r6).
+        private void EnsureInitialized()
+        {
+            if (_initialized) return;
+            _initialized = true;
             _caller = UiLookup.FindText(transform, "CallerText");
             _line = UiLookup.FindText(transform, "LineText");
             _subLine = UiLookup.FindText(transform, "SubLineText");
@@ -45,6 +56,7 @@ namespace HouseEdge.UI
 
         public void Show(PhoneCallEntry entry)
         {
+            EnsureInitialized();
             if (entry == null)
             {
                 Close();

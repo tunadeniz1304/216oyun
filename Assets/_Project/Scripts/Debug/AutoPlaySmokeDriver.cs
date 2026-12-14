@@ -55,6 +55,11 @@ namespace HouseEdge.SmokeTest
         private readonly List<string> _results = new List<string>();
         private int _failures;
         private bool _started;
+        // r6: anlatı/karar panelleri ilk gorunumde bir kez karelenir.
+        private bool _shotNewspaper;
+        private bool _shotPhone;
+        private bool _shotCutscene;
+        private bool _shotDecision;
 
         private static string LogPath
         {
@@ -536,6 +541,22 @@ namespace HouseEdge.SmokeTest
             yield return new WaitForSecondsRealtime(1f);
             yield return Capture("08_citymap.png");
             FileLog("citymap pins/buttons scan: " + DescribeButtonsNamedContaining("Pin"));
+            // r6 (W2c): Rankings dugmesi -> siralama paneli karesi.
+            {
+                bool rankClicked = ClickButtonNamed("RankingsButton");
+                yield return new WaitForSecondsRealtime(0.7f);
+                var ranking = FindInScene<RankingPanel>();
+                bool rankingOpen = ranking != null && ranking.gameObject.activeInHierarchy;
+                FileLog("citymap RankingsButton clicked=" + rankClicked + " panelOpen=" + rankingOpen
+                    + " body='" + TextOfObjectNamed("BodyText") + "'");
+                if (rankingOpen) yield return Capture("18_ranking.png");
+                if (ranking != null)
+                {
+                    ClickButtonIn(ranking.transform, "CloseButton");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
+            yield return DismissNarrative("citymap");
             var cityMapPanel = FindAnyObjectByType<CityMapPanel>(FindObjectsInactive.Include);
             // r5 (H-18): gorsel harita pinleri PinsRoot altinda; ilk pine tikla,
             // detay kartindaki kilit nedenini gunlukle, sonra BuyButton.
@@ -586,6 +607,7 @@ namespace HouseEdge.SmokeTest
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 8f, "venue scene (shortcut)");
             }
             yield return new WaitForSecondsRealtime(1.2f);
+            yield return DismissNarrative("venue-buy");
 
             // --- 5. Venue Plan: eşya + personel + tadilat ---
             var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
@@ -594,6 +616,46 @@ namespace HouseEdge.SmokeTest
             if (hiloClicked) hiloButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.8f);
             GameSession session1 = GameSession.Instance;
+            // r6 (H-25): katalog tiklamasi artik hayalet yerlestirme modunu acar.
+            // Sanal fare ile merkez hucreye hayalet dusur, R ile dondur, sonra
+            // PlacementModeController.HandleCellClick ile gercek hucreye yerlestir.
+            {
+                var plc = FindInScene<PlacementModeController>();
+                FileLog("placement mode after catalog click: controller=" + (plc != null)
+                    + " mode=" + (plc != null ? plc.Mode.ToString() : "?")
+                    + " hint='" + (plc != null ? plc.HintText : "?") + "'"
+                    + " readiness='" + TextOfObjectNamed("ReadinessText") + "'"
+                    + " estimate='" + TextOfObjectNamed("TonightEstimateText") + "'");
+                yield return MoveVirtualMouseToCenter();
+                yield return new WaitForSecondsRealtime(0.5f);
+                if (plc != null)
+                {
+                    FileLog("placement ghost: hasCell=" + plc.HasGhostCell
+                        + " rotation=" + plc.GhostRotationQuarterTurns
+                        + " ghostValid=" + (plc.CurrentGhost != null && plc.CurrentGhost.IsValid)
+                        + " ghostCell=(" + (plc.CurrentGhost != null ? plc.CurrentGhost.GridX.ToString() : "?") + "," + (plc.CurrentGhost != null ? plc.CurrentGhost.GridY.ToString() : "?") + ")");
+                    yield return Capture("15_placement_ghost.png");
+                    bool rotated = plc.RotateByInput();
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    FileLog("placement rotate(R): ok=" + rotated + " rotationNow=" + plc.GhostRotationQuarterTurns
+                        + " ghostValid=" + (plc.CurrentGhost != null && plc.CurrentGhost.IsValid));
+                }
+                int beforePlace = CountPlacements(session1);
+                bool placedViaMode = false;
+                if (plc != null)
+                {
+                    int[,] cells = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 }, { 0, 2 }, { 1, 2 }, { 2, 2 } };
+                    for (int ci = 0; ci < cells.GetLength(0) && !placedViaMode; ci++)
+                    {
+                        plc.HandleCellClick(cells[ci, 0], cells[ci, 1]);
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        placedViaMode = CountPlacements(session1) > beforePlace;
+                        FileLog("placement HandleCellClick(" + cells[ci, 0] + "," + cells[ci, 1] + ") placed=" + placedViaMode);
+                    }
+                }
+                Step("venue placement-mode Hi-Lo table", placedViaMode || CountPlacements(session1) > beforePlace,
+                    "viaMode=" + placedViaMode + " placements=" + CountPlacements(session1));
+            }
             int placementCount = CountPlacements(session1);
             Step("venue place Hi-Lo table", hiloClicked && placementCount > 0, "placements=" + placementCount);
             if (placementCount == 0)
@@ -702,6 +764,43 @@ namespace HouseEdge.SmokeTest
             FileLog("venue plan item Hi-Lo labels sample: " + DescribeButtonsNamedContaining("Table"));
             yield return Capture("09_venue_plan.png");
 
+            // r6 (W2b): gardırop ve personel panellerini ac/karele/kapat.
+            {
+                bool wClicked = ClickButtonNamed("WardrobeButton");
+                yield return new WaitForSecondsRealtime(0.7f);
+                var wardrobe = FindInScene<WardrobeShopPanel>();
+                FileLog("wardrobe button clicked=" + wClicked + " panelFound=" + (wardrobe != null)
+                    + " active=" + (wardrobe != null && wardrobe.gameObject.activeInHierarchy));
+                yield return Capture("16_wardrobe.png");
+                if (wardrobe != null)
+                {
+                    // Ilk giyilebilir esya satirini secmeyi dene (varsa), sonra kapat.
+                    Transform shopRoot = UiLookup.FindChild(wardrobe.transform, "ShopListRoot");
+                    if (shopRoot != null)
+                    {
+                        Button firstItem = shopRoot.GetComponentInChildren<Button>(true);
+                        FileLog("wardrobe first item button in ShopListRoot: " + (firstItem != null ? ButtonLabel(firstItem) : "yok"));
+                    }
+                    ClickButtonIn(wardrobe.transform, "CloseButton");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
+            {
+                bool sClicked = ClickButtonNamed("StaffButton");
+                yield return new WaitForSecondsRealtime(0.7f);
+                var staffPanel = FindInScene<StaffPanel>();
+                FileLog("staff panel button clicked=" + sClicked + " panelFound=" + (staffPanel != null)
+                    + " active=" + (staffPanel != null && staffPanel.gameObject.activeInHierarchy));
+                yield return Capture("17_staff_panel.png");
+                if (staffPanel != null)
+                {
+                    if (!ClickButtonIn(staffPanel.transform, "CloseButton"))
+                        ClickButtonNamed("StaffButton");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
+            yield return DismissNarrative("venue-plan");
+
             // --- 6. Geceyi ac (gercek dugme), HUD hiz/duraklatma + Space, mini oyunlar ---
             int cashBeforeVenueNight = CashOf(session1);
             FileLog("ECONOMY venue night1 start cash=" + cashBeforeVenueNight);
@@ -711,6 +810,7 @@ namespace HouseEdge.SmokeTest
             bool nightOpened = nc != null && nc.IsNightOpen;
             FileLog("venue night opened=" + nightOpened + " phase="
                 + (nc != null && nc.Flow != null && nc.Flow.State != null ? nc.Flow.State.CurrentPhase.ToString() : "?"));
+            yield return DismissNarrative("night-open");
             bool speedOk = false;
             bool pauseOk = false;
             if (nc != null && nc.Flow != null)
@@ -765,7 +865,8 @@ namespace HouseEdge.SmokeTest
             while (instantWaited < 35f)
             {
                 instantBar = FindInScene<InstantEventBar>();
-                TryHandleDecisionCard();
+                yield return HandleDecisionCardCo();
+                yield return DismissNarrative("venue-night-wait");
                 if (instantBar != null)
                 {
                     instantIconsSeen = instantBar.VisibleIconCount;
@@ -859,8 +960,16 @@ namespace HouseEdge.SmokeTest
                     rouletteOk = rouletteOk && host.ActiveSession != null;
                 }
             }
-            Step("venue minigame Roulette opened", hostReopened && rouletteOk,
-                "hostOpen=" + hostReopened + " session=" + (host != null && host.ActiveSession != null));
+            // r6 (H-11 duzeltmesi): rulet masasi yoksa dugme pasif olmali (koltuk kapisi).
+            bool rouletteGated = false;
+            if (host != null)
+            {
+                Button rb = UiLookup.FindComponent<Button>(host.transform, "KindRouletteButton");
+                rouletteGated = rb != null && !rb.interactable;
+                FileLog("roulette seat gate: buttonInteractable=" + (rb != null && rb.interactable) + " gated=" + rouletteGated);
+            }
+            Step("venue minigame Roulette opened", hostReopened && (rouletteOk || rouletteGated),
+                "hostOpen=" + hostReopened + " session=" + (host != null && host.ActiveSession != null) + " seatGated=" + rouletteGated);
             if (host != null) yield return Capture("13_minigame_roulette.png");
             if (host != null)
             {
@@ -895,8 +1004,15 @@ namespace HouseEdge.SmokeTest
                     blackjackOk = blackjackOk && host.ActiveSession != null;
                 }
             }
-            Step("venue minigame Blackjack opened", hostReopenedBj && blackjackOk,
-                "hostOpen=" + hostReopenedBj + " session=" + (host != null && host.ActiveSession != null));
+            bool blackjackGated = false;
+            if (host != null)
+            {
+                Button bb = UiLookup.FindComponent<Button>(host.transform, "KindBlackjackButton");
+                blackjackGated = bb != null && !bb.interactable;
+                FileLog("blackjack seat gate: buttonInteractable=" + (bb != null && bb.interactable) + " gated=" + blackjackGated);
+            }
+            Step("venue minigame Blackjack opened", hostReopenedBj && (blackjackOk || blackjackGated),
+                "hostOpen=" + hostReopenedBj + " session=" + (host != null && host.ActiveSession != null) + " seatGated=" + blackjackGated);
             if (host != null)
             {
                 if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
@@ -910,7 +1026,8 @@ namespace HouseEdge.SmokeTest
             {
                 if (ReportVisible()) { reportShown = true; break; }
                 // Karar karti acilirsa ilk secenegi gercek dugmeyle uygula.
-                TryHandleDecisionCard();
+                yield return HandleDecisionCardCo();
+                yield return DismissNarrative("report-wait");
                 yield return new WaitForSecondsRealtime(0.5f);
                 waited += 0.5f;
             }
@@ -962,6 +1079,15 @@ namespace HouseEdge.SmokeTest
             // --- 7b. r5 (H-14): Plan fazindan City Map / Relocate dugmesi ---
             {
                 yield return new WaitForSecondsRealtime(0.8f);
+                // r6 (W3): manuel slota kaydet. UI'da manuel kayit dugmesi
+                // bulunmadigi icin gercek GameSession.SaveToSlot API'si kullanilir
+                // (gunluklu; slot yukleme asagida panelden gercek dugmeyle yapilir).
+                {
+                    GameSession sSave = GameSession.Instance;
+                    bool savedOk = sSave != null && sSave.SaveToSlot(1);
+                    FileLog("manual slot save (API): SaveToSlot(1)=" + savedOk + " saves=" + string.Join(", ", ListSaveFiles()));
+                    Step("manual slot save via API", savedOk, "slot1");
+                }
                 bool mapClicked = ClickButtonNamed("CityMapButton");
                 FileLog("venue CityMapButton clicked=" + mapClicked);
                 if (mapClicked)
@@ -1006,15 +1132,54 @@ namespace HouseEdge.SmokeTest
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu", 20f, "back to main menu");
             yield return new WaitForSecondsRealtime(1f);
             yield return Capture("09_continue.png");
+            yield return DismissNarrative("main-menu-return");
             var menu = FindAnyObjectByType<MainMenuController>(FindObjectsInactive.Include);
             Button continueButton = FindButtonNamed("ContinueButton");
             bool continueOk = menu != null && menu.HasSave && continueButton != null && continueButton.interactable;
             Step("main menu Continue available", continueOk,
                 continueButton != null ? "interactable=" + continueButton.interactable : "button missing");
-            if (continueOk) continueButton.onClick.Invoke();
-            yield return WaitFor(() => SceneManager.GetActiveScene().name != "MainMenu", 20f, "continue loads game scene");
-            Step("continue loaded scene", SceneManager.GetActiveScene().name != "MainMenu",
-                "scene=" + SceneManager.GetActiveScene().name);
+            // r6 (W3): once Load dugmesiyle slot panelinden yukle.
+            bool loadedViaSlots = false;
+            {
+                bool loadClicked = ClickButtonNamed("LoadButton");
+                yield return new WaitForSecondsRealtime(0.8f);
+                var slotsPanel = FindInScene<SaveSlotsPanel>();
+                bool slotsOpen = slotsPanel != null && slotsPanel.IsOpen;
+                FileLog("slots panel: LoadButton clicked=" + loadClicked + " found=" + (slotsPanel != null) + " isOpen=" + slotsOpen);
+                if (slotsOpen)
+                {
+                    yield return Capture("23_save_slots.png");
+                    Transform cardsRoot = UiLookup.FindChild(slotsPanel.transform, "CardsRoot");
+                    Button firstLoad = null;
+                    if (cardsRoot != null)
+                    {
+                        foreach (Button b in cardsRoot.GetComponentsInChildren<Button>(true))
+                        {
+                            FileLog("slot card button: name=" + b.name + " label='" + ButtonLabel(b) + "' interactable=" + b.interactable + " active=" + b.gameObject.activeInHierarchy);
+                            if (firstLoad == null && b.name == "LoadButton" && b.interactable && b.gameObject.activeInHierarchy)
+                                firstLoad = b;
+                        }
+                    }
+                    if (firstLoad != null)
+                    {
+                        firstLoad.onClick.Invoke();
+                        yield return WaitFor(() => SceneManager.GetActiveScene().name != "MainMenu", 20f, "slot load loads game scene");
+                        loadedViaSlots = SceneManager.GetActiveScene().name != "MainMenu";
+                        Step("slot panel load", loadedViaSlots, "scene=" + SceneManager.GetActiveScene().name);
+                    }
+                    else
+                    {
+                        FileLog("BUGCTX slots panelde interactable LoadButton yok; Continue'a dusuluyor");
+                    }
+                }
+            }
+            if (!loadedViaSlots)
+            {
+                if (continueOk) continueButton.onClick.Invoke();
+                yield return WaitFor(() => SceneManager.GetActiveScene().name != "MainMenu", 20f, "continue loads game scene");
+                Step("continue loaded scene", SceneManager.GetActiveScene().name != "MainMenu",
+                    "scene=" + SceneManager.GetActiveScene().name);
+            }
 
             // --- Özet ---
             UnityEngine.Debug.Log("[AutoPlaySmoke] ===== OZET: " + _results.Count + " adim, hata=" + _failures + " =====");
@@ -1306,6 +1471,53 @@ namespace HouseEdge.SmokeTest
             }
         }
 
+        // r6: NarrativeDirector kuyrugundaki panelleri gorunur oldukca karele
+        // ve gercek kapatma dugmesiyle kapat (gazete/telefon/ara sahne).
+        private IEnumerator DismissNarrative(string context)
+        {
+            for (int guard = 0; guard < 6; guard++)
+            {
+                bool acted = false;
+                var newspaper = FindInScene<NewspaperPanel>();
+                if (newspaper != null && newspaper.IsOpen)
+                {
+                    if (!_shotNewspaper) { _shotNewspaper = true; yield return Capture("20_newspaper.png"); }
+                    FileLog("narrative[" + context + "]: newspaper kapatiliyor");
+                    acted = ClickButtonIn(newspaper.transform, "CloseButton") || ClickButtonNamed("CloseButton");
+                }
+                var phone = FindInScene<PhoneCallPanel>();
+                if (phone != null && phone.IsOpen)
+                {
+                    if (!_shotPhone) { _shotPhone = true; yield return Capture("21_phone.png"); }
+                    FileLog("narrative[" + context + "]: phone kapatiliyor");
+                    acted = ClickButtonIn(phone.transform, "CloseButton") || acted;
+                }
+                var cutscene = FindInScene<CutscenePlayer>();
+                if (cutscene != null && cutscene.IsPlaying)
+                {
+                    if (!_shotCutscene) { _shotCutscene = true; yield return Capture("22_cutscene.png"); }
+                    FileLog("narrative[" + context + "]: cutscene atlaniyor");
+                    acted = ClickButtonIn(cutscene.transform, "SkipButton") || acted;
+                    if (!acted) { cutscene.Skip(); acted = true; }
+                }
+                if (!acted) yield break;
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+        }
+
+        // r6: karar karti ilk cikinca karele, sonra ilk secenegi uygula.
+        private IEnumerator HandleDecisionCardCo()
+        {
+            var card = FindInScene<DecisionEventCard>();
+            if (card == null || !card.gameObject.activeInHierarchy) yield break;
+            if (!_shotDecision)
+            {
+                _shotDecision = true;
+                yield return Capture("19_decision_card.png");
+            }
+            TryHandleDecisionCard();
+        }
+
         // r5 demo elleri: barbut (Over/Under + Roll) ve uc kagit (kupa tikla).
         private IEnumerator PlayStreetDemoHand(string spotButtonName, string captureName, string context)
         {
@@ -1444,6 +1656,32 @@ namespace HouseEdge.SmokeTest
             yield return null;
             yield return null;
             UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+        }
+
+        // r6: hayalet onizleme icin sanal fareyi ekran merkezine al (gercek fare YOK).
+        private static IEnumerator MoveVirtualMouseToCenter()
+        {
+            Mouse mouse = null;
+            try
+            {
+                mouse = Mouse.current;
+                if (mouse == null)
+                {
+                    mouse = UnityEngine.InputSystem.InputSystem.AddDevice<Mouse>();
+                    FileLog("MOUSE: Mouse.current null -> sanal fare cihazi eklendi");
+                }
+            }
+            catch (Exception ex)
+            {
+                FileLog("MOUSE exception: " + ex.Message);
+            }
+            if (mouse == null) { FileLog("MOUSE: cihaz yok"); yield break; }
+            var center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            var mouseState = new MouseState();
+            mouseState.position = center;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, mouseState);
+            yield return null;
             yield return null;
         }
 
