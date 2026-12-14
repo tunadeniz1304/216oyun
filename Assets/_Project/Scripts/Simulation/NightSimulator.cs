@@ -70,6 +70,16 @@ namespace HouseEdge.Simulation
                 state.Resources.TonightSatisfaction = EconomyBalanceDefaults.SatisfactionBase;
             }
 
+            // BUG-R3-04: olay günlüğü gece başında sıfırlanır; gece boyunca
+            // EventsEffectApplier tarafından doldurulur.
+            if (state.TonightPlan != null)
+            {
+                state.TonightPlan.EventCashDeltaTonight = 0;
+                state.TonightPlan.EventHeatDeltaTonight = 0f;
+                state.TonightPlan.EventReputationDeltaTonight = 0f;
+                state.TonightPlan.EventTrustDeltaTonight = 0f;
+            }
+
             _context = CreateContext(state, sim, catalog, rng, 0);
             return sim;
         }
@@ -161,18 +171,23 @@ namespace HouseEdge.Simulation
                 // edilmiş DebtCalculator çağrılır; taksiti nakitten kendisi düşer, burada
                 // ikinci kez düşülmez.
                 report.AverageSatisfaction = state.Resources != null ? state.Resources.TonightSatisfaction : 50f;
+                report.CashBeforeNight = ctx.CashAtNightStart;
                 if (_debtCalculator != null)
                 {
                     IGameRandom streetDebtRng = new SystemRandomSource(
                         SeedMixer.Derive(state.MasterSeed, StreamIds.Debt, sim.NightNumber, 0, 0));
                     DebtNightResult streetDebtResult = _debtCalculator.ApplyNight(state, catalog, streetDebtRng);
-                    if (streetDebtResult != null && streetDebtResult.ForeclosureTriggered)
+                    if (streetDebtResult != null)
                     {
-                        report.ForeclosureTriggered = true;
-                        report.MajorEventIds.Add("foreclosure");
-                        report.EndReasonCode = "foreclosed";
-                        state.IsGameOver = true;
-                        state.EndReason = GameEndReason.Foreclosed;
+                        report.DebtInstallmentPaid = streetDebtResult.PaidAmount;
+                        if (streetDebtResult.ForeclosureTriggered)
+                        {
+                            report.ForeclosureTriggered = true;
+                            report.MajorEventIds.Add("foreclosure");
+                            report.EndReasonCode = "foreclosed";
+                            state.IsGameOver = true;
+                            state.EndReason = GameEndReason.Foreclosed;
+                        }
                     }
                 }
                 report.CashAfter = state.Resources != null ? state.Resources.Cash : 0;
@@ -224,13 +239,24 @@ namespace HouseEdge.Simulation
 
             int incidentCount = Math.Max(0, sim.IncidentCount) + caughtCount;
 
+            // BUG-R3-04: gece içindeki dış nakit hareketi (olaylar + oyuncunun
+            // masa oyunları) simülatör hareketlerinden ÖNCE ölçülür. Olay
+            // payı applier günlüğünden gelir; kalanı gece içi masa oyunudur.
+            int externalCashDelta = (state.Resources != null ? state.Resources.Cash : 0) - ctx.CashAtNightStart;
+            int eventsCashDelta = state.TonightPlan != null ? state.TonightPlan.EventCashDeltaTonight : 0;
+            float eventsHeatDelta = state.TonightPlan != null ? state.TonightPlan.EventHeatDeltaTonight : 0f;
+            float eventsReputationDelta = state.TonightPlan != null ? state.TonightPlan.EventReputationDeltaTonight : 0f;
+            float eventsTrustDelta = state.TonightPlan != null ? state.TonightPlan.EventTrustDeltaTonight : 0f;
+
             // Nakit sırası (ARCH §4.1 Report, §4.2, §6.2, §6.4):
             // 1) Bu gecenin geliri önce nakde yazılır (maaş/borç ödeme kararları güncel bakiyeyi görür).
             // 2) WP5 StaffNightCalculator nakde dokunmaz; WagesPaid + TheftAmount burada tek seferde düşülür.
             // 3) Diğer dört gider kalemi + pasif net yazılır.
             // 4) WP7 DebtCalculator.ApplyNight taksiti nakitten KENDİSİ düşer; PaidAmount burada
-            //    tekrar düşülmez (çift ödeme olurdu). Borç, beş gider kaleminden biri değildir;
-            //    NetProfit işletme kârıdır, taksit CashAfter'a DebtCalculator üzerinden yansır.
+            //    tekrar düşülmez (çift ödeme olurdu). Borç taksiti rapora ayrı
+            //    satır (DebtInstallmentPaid) olarak girer, nete girmez.
+            // NetProfit = işletme neti + dış nakit hareketi (olaylar dahil):
+            // CashAfter - CashBeforeNight == NetProfit - DebtInstallmentPaid.
             if (state.Resources != null)
             {
                 state.Resources.Cash += sim.GrossGamingRevenue + sim.DrinkRevenue;
@@ -255,6 +281,7 @@ namespace HouseEdge.Simulation
             }
 
             bool foreclosure = false;
+            int debtInstallmentPaid = 0;
             if (_debtCalculator != null)
             {
                 IGameRandom debtRng = new SystemRandomSource(
@@ -263,12 +290,13 @@ namespace HouseEdge.Simulation
                 if (debtResult != null)
                 {
                     // PaidAmount yalnızca bilgilendirme içindir; DebtCalculator nakdi zaten düşmüştür.
+                    debtInstallmentPaid = debtResult.PaidAmount;
                     foreclosure = debtResult.ForeclosureTriggered;
                 }
             }
 
             int activeNet = sim.GrossGamingRevenue + sim.DrinkRevenue - theftAmount - expenses.Total;
-            int netProfit = activeNet + passiveNet;
+            int netProfit = activeNet + passiveNet + externalCashDelta;
 
             if (_staffCalculator == null)
             {
@@ -331,9 +359,15 @@ namespace HouseEdge.Simulation
             float appliedHeatDelta = (state.Resources != null ? state.Resources.Heat : heatBefore) - heatBefore;
             bool raid = state.Resources != null && state.Resources.Heat >= 100f;
 
+            int milestoneCashDelta = 0;
             if (_milestoneEvaluator != null)
             {
+                // Kilometre taşı ödülü nakdi evaluator tarafından kasaya
+                // yazılır; rapor değişmezliğini korumak için farkı
+                // NetProfit/OtherCashDelta'ya al (CashAfter aşağıda güncelden okunur).
+                int cashBeforeMilestone = state.Resources != null ? state.Resources.Cash : 0;
                 IReadOnlyList<MilestoneCompletionInfo> infos = _milestoneEvaluator.Evaluate(state, catalog);
+                milestoneCashDelta = (state.Resources != null ? state.Resources.Cash : cashBeforeMilestone) - cashBeforeMilestone;
                 if (infos != null)
                 {
                     for (int i = 0; i < infos.Count; i++)
@@ -341,6 +375,18 @@ namespace HouseEdge.Simulation
                         if (infos[i] != null && !string.IsNullOrEmpty(infos[i].MilestoneId))
                         {
                             report.MilestoneIdsCompleted.Add(infos[i].MilestoneId);
+                        }
+                    }
+                }
+                if (milestoneCashDelta != 0)
+                {
+                    netProfit += milestoneCashDelta;
+                    if (state.Career != null)
+                    {
+                        state.Career.TotalProfitLifetime += milestoneCashDelta;
+                        if (netProfit > state.Career.BestSingleNightProfit)
+                        {
+                            state.Career.BestSingleNightProfit = netProfit;
                         }
                     }
                 }
@@ -355,9 +401,19 @@ namespace HouseEdge.Simulation
             report.Expenses = expenses;
             report.PassiveNetTotal = passiveNet;
             report.NetProfit = netProfit;
-            report.ReputationDelta = appliedRepDelta;
-            report.HeatDelta = appliedHeatDelta;
-            report.CustomerTrustDelta = appliedTrustDelta;
+            // Olay kaynak değişimleri de toplam gece değişimine girer
+            // (olaylar CompleteNight'tan önce uygulandığı için "applied"
+            // değerler yalnızca kapanış payını ölçer).
+            report.EventsCashDelta = eventsCashDelta;
+            report.OtherCashDelta = externalCashDelta - eventsCashDelta + milestoneCashDelta;
+            report.EventsHeatDelta = eventsHeatDelta;
+            report.EventsReputationDelta = eventsReputationDelta;
+            report.EventsTrustDelta = eventsTrustDelta;
+            report.DebtInstallmentPaid = debtInstallmentPaid;
+            report.CashBeforeNight = ctx.CashAtNightStart;
+            report.ReputationDelta = appliedRepDelta + eventsReputationDelta;
+            report.HeatDelta = appliedHeatDelta + eventsHeatDelta;
+            report.CustomerTrustDelta = appliedTrustDelta + eventsTrustDelta;
             report.CashAfter = state.Resources != null ? state.Resources.Cash : 0;
             report.RaidTriggered = raid;
             report.ForeclosureTriggered = foreclosure;
@@ -429,6 +485,7 @@ namespace HouseEdge.Simulation
             ctx.NightNumber = sim.NightNumber != 0 ? sim.NightNumber : state.NightNumber;
             ctx.MasterSeed = state.MasterSeed;
             ctx.IsStreet = state.CurrentMode == NightMode.Street;
+            ctx.CashAtNightStart = state.Resources != null ? state.Resources.Cash : 0;
 
             VenueInstanceState active = VenueSnapshotCalculator.FindActiveVenue(state);
             ctx.VenueInstanceId = active != null ? (active.InstanceId ?? "") : "";
@@ -715,6 +772,7 @@ namespace HouseEdge.Simulation
             public int SeedBase;
             public string VenueInstanceId = "";
             public bool IsStreet;
+            public int CashAtNightStart;
             public VenueNightSnapshot Snapshot;
             public List<NightCustomerRecord> Customers = new List<NightCustomerRecord>();
             public int NextCustomerIndex;

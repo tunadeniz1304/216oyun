@@ -97,6 +97,18 @@ namespace HouseEdge.UI
             {
                 builder.Append("Held venues net: ").Append(HudTextFormatter.FormatSignedCash(report.PassiveNetTotal)).AppendLine();
             }
+            if (report.EventsCashDelta != 0)
+            {
+                builder.Append("Events: ").Append(HudTextFormatter.FormatSignedCash(report.EventsCashDelta)).AppendLine();
+            }
+            if (report.OtherCashDelta != 0)
+            {
+                builder.Append("Other cash changes: ").Append(HudTextFormatter.FormatSignedCash(report.OtherCashDelta)).AppendLine();
+            }
+            if (report.DebtInstallmentPaid > 0)
+            {
+                builder.Append("Debt installments: ").Append(HudTextFormatter.FormatCash(-report.DebtInstallmentPaid)).AppendLine();
+            }
             builder.Append("Net profit: ").Append(HudTextFormatter.FormatSignedCash(report.NetProfit)).AppendLine();
             builder.Append("Satisfaction: ").Append((int)Math.Round(report.AverageSatisfaction)).Append("/100").AppendLine();
             builder.Append("Reputation ").Append(HudTextFormatter.FormatSignedFloat(report.ReputationDelta, 1))
@@ -119,6 +131,10 @@ namespace HouseEdge.UI
             builder.Append("Hands played: ").Append(report.HandsPlayedTonight).AppendLine();
             builder.Append("Won on the street: ").Append(HudTextFormatter.FormatCash(report.CashEarnedTonight)).AppendLine();
             builder.Append("Net change: ").Append(HudTextFormatter.FormatSignedCash(report.NetChangeTonight)).AppendLine();
+            if (report.LoanFromKaraNecmi > 0)
+            {
+                builder.Append("Loan from Kara Necmi: ").Append(HudTextFormatter.FormatSignedCash(report.LoanFromKaraNecmi)).AppendLine();
+            }
             builder.Append("Cash on hand: ").Append(HudTextFormatter.FormatCash(report.CashAfter)).AppendLine();
             if (report.ClosedGameIds != null && report.ClosedGameIds.Count > 0)
             {

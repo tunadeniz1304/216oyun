@@ -66,6 +66,126 @@ namespace HouseEdge.Tests
             Assert.AreEqual("venue1", member.AssignedVenueInstanceId);
         }
 
+        // BUG-R3-01 (a): masa önce yerleştirilmiş, krupiye sonra işe alınıyor;
+        // yerleştirme kimliği verilmeden de masaya otomatik atanmalı.
+        [Test]
+        public void HireDealer_WithoutPlacement_AutoAssignsToEmptyDealerlessTable()
+        {
+            GameState state = State();
+            ItemPlacementState table = AddTable(state, "p1");
+            state.PendingCandidates.Add(Candidate("c1", StaffRoleKind.Dealer));
+
+            Assert.IsTrue(StaffManager.HireCandidate(state, "c1", "", ""));
+
+            StaffMemberState member = state.Staff[0];
+            Assert.AreEqual("p1", member.AssignedPlacementId);
+            Assert.AreEqual(member.StaffId, table.AssignedDealerStaffId);
+        }
+
+        [Test]
+        public void HireDealer_NoDealerlessTable_StaysUnassigned()
+        {
+            GameState state = State();
+            state.PendingCandidates.Add(Candidate("c1", StaffRoleKind.Dealer));
+
+            Assert.IsTrue(StaffManager.HireCandidate(state, "c1", "", ""));
+            Assert.AreEqual("", state.Staff[0].AssignedPlacementId);
+        }
+
+        // BUG-R3-01 (c): Plan paneli döngüsü. İki krupiyeden biri masadaysa
+        // sıradaki boşta krupiyeye geçer; boşta yoksa mevcut korunur.
+        [Test]
+        public void CycleDealerAssignment_RotatesAmongIdleDealers()
+        {
+            GameState state = State();
+            ItemPlacementState table = AddTable(state, "p1");
+            StaffMemberState first = StaffTestStateFactory.MakeStaff("d1", StaffRoleKind.Dealer, StaffTrait.Honest);
+            StaffMemberState second = StaffTestStateFactory.MakeStaff("d2", StaffRoleKind.Dealer, StaffTrait.Honest);
+            state.Staff.Add(first);
+            state.Staff.Add(second);
+
+            Assert.IsTrue(StaffManager.CycleDealerAssignment(state, "p1"));
+            Assert.AreEqual("d1", table.AssignedDealerStaffId);
+
+            Assert.IsTrue(StaffManager.CycleDealerAssignment(state, "p1"));
+            Assert.AreEqual("d2", table.AssignedDealerStaffId);
+            Assert.AreEqual("", first.AssignedPlacementId);
+            Assert.AreEqual("p1", second.AssignedPlacementId);
+
+            Assert.IsTrue(StaffManager.CycleDealerAssignment(state, "p1"));
+            Assert.AreEqual("d1", table.AssignedDealerStaffId);
+            Assert.AreEqual("", second.AssignedPlacementId);
+        }
+
+        [Test]
+        public void CycleDealerAssignment_NoOtherIdleDealer_KeepsCurrent()
+        {
+            GameState state = State();
+            ItemPlacementState table = AddTable(state, "p1");
+            StaffMemberState only = StaffTestStateFactory.MakeStaff("d1", StaffRoleKind.Dealer, StaffTrait.Honest);
+            state.Staff.Add(only);
+            Assert.IsTrue(StaffManager.CycleDealerAssignment(state, "p1"));
+
+            Assert.IsFalse(StaffManager.CycleDealerAssignment(state, "p1"));
+            Assert.AreEqual("d1", table.AssignedDealerStaffId);
+            Assert.AreEqual("p1", only.AssignedPlacementId);
+        }
+
+        // İzinli krupiye otomatik/döngüsel atamaya giremez; sıradaki
+        // izinli olmayan boşta krupiye seçilir.
+        [Test]
+        public void CycleDealerAssignment_SkipsOnLeaveDealer()
+        {
+            GameState state = State();
+            ItemPlacementState table = AddTable(state, "p1");
+            StaffMemberState first = StaffTestStateFactory.MakeStaff("d1", StaffRoleKind.Dealer, StaffTrait.Honest);
+            StaffMemberState onLeave = StaffTestStateFactory.MakeStaff("d2", StaffRoleKind.Dealer, StaffTrait.Honest);
+            StaffMemberState third = StaffTestStateFactory.MakeStaff("d3", StaffRoleKind.Dealer, StaffTrait.Honest);
+            state.Staff.Add(first);
+            state.Staff.Add(onLeave);
+            state.Staff.Add(third);
+            Assert.IsTrue(StaffManager.CycleDealerAssignment(state, "p1"));
+            Assert.AreEqual("d1", table.AssignedDealerStaffId);
+
+            Assert.IsTrue(StaffManager.SetOnLeave(state, "d2", true));
+            Assert.IsTrue(StaffManager.CycleDealerAssignment(state, "p1"));
+            Assert.AreEqual("d3", table.AssignedDealerStaffId);
+            Assert.AreEqual("", onLeave.AssignedPlacementId);
+        }
+
+        [Test]
+        public void TryAutoAssignDealer_OnLeaveDealer_ReturnsFalse()
+        {
+            GameState state = State();
+            AddTable(state, "p1");
+            StaffMemberState dealer = StaffTestStateFactory.MakeStaff("d1", StaffRoleKind.Dealer, StaffTrait.Honest);
+            dealer.IsOnLeaveTonight = true;
+            state.Staff.Add(dealer);
+
+            Assert.IsFalse(StaffManager.TryAutoAssignDealer(state, dealer, null));
+            Assert.AreEqual("", dealer.AssignedPlacementId);
+        }
+
+        // Aynı krupiyeyi iki masa aynası da iddia ediyorsa (bayat kayıt)
+        // açık atama diğer masadaki aynayı temizler.
+        [Test]
+        public void AssignDealer_StaleMirrorOnOtherTable_Cleared()
+        {
+            GameState state = State();
+            ItemPlacementState first = AddTable(state, "p1");
+            ItemPlacementState second = AddTable(state, "p2");
+            StaffMemberState dealer = StaffTestStateFactory.MakeStaff("d1", StaffRoleKind.Dealer, StaffTrait.Honest);
+            dealer.AssignedPlacementId = "p1";
+            first.AssignedDealerStaffId = "d1";
+            second.AssignedDealerStaffId = "d1";
+            state.Staff.Add(dealer);
+
+            Assert.IsTrue(StaffManager.AssignDealer(state, "d1", "p2"));
+            Assert.AreEqual("", first.AssignedDealerStaffId);
+            Assert.AreEqual("d1", second.AssignedDealerStaffId);
+            Assert.AreEqual("p2", dealer.AssignedPlacementId);
+        }
+
         [Test]
         public void HireUnknownCandidate_ReturnsFalse()
         {

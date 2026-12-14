@@ -45,6 +45,15 @@ namespace HouseEdge.Simulation
                 return;
             }
 
+            // BUG-R3-04 günlüğü: uygulanan gerçek değişim (clamp sonrası)
+            // gece raporunun "Events" satırına girer. Paket içinden gelen
+            // nakit değişimi ApplyBundle ayrıca ölçer; burada paket dışı
+            // tekil deltalar (ve paketin nakit dışı kaynakları) günlüğe girer.
+            int cashBefore = state.Resources.Cash;
+            float heatBefore = state.Resources.Heat;
+            float reputationBefore = state.Resources.Reputation;
+            float trustBefore = state.Resources.CustomerTrust;
+
             switch (resource)
             {
                 case ResourceKind.Cash:
@@ -71,6 +80,27 @@ namespace HouseEdge.Simulation
                 case ResourceKind.Prestige:
                     state.Secondary.Prestige = Math.Max(0, state.Secondary.Prestige + (int)Math.Round(amount));
                     break;
+            }
+
+            NightPlanState plan = state.TonightPlan;
+            if (plan != null)
+            {
+                if (resource == ResourceKind.Cash && state.Resources.Cash != cashBefore)
+                {
+                    plan.EventCashDeltaTonight += state.Resources.Cash - cashBefore;
+                }
+                else if (resource == ResourceKind.Heat)
+                {
+                    plan.EventHeatDeltaTonight += state.Resources.Heat - heatBefore;
+                }
+                else if (resource == ResourceKind.Reputation)
+                {
+                    plan.EventReputationDeltaTonight += state.Resources.Reputation - reputationBefore;
+                }
+                else if (resource == ResourceKind.CustomerTrust)
+                {
+                    plan.EventTrustDeltaTonight += state.Resources.CustomerTrust - trustBefore;
+                }
             }
         }
 
@@ -134,6 +164,15 @@ namespace HouseEdge.Simulation
             ApplyVenueEffects(state, bundle.VenueEffects, context);
             ApplyDebtEffects(state, bundle.DebtEffects);
             ApplyRivalEffects(state, bundle.RivalEffects);
+
+            // BUG-R3-04: paketin toplam nakit etkisi (yüzde, sabit, onarım,
+            // jackpot) gece günlüğüne tek seferde girer. Paket içindeki
+            // ApplyDelta çağrıları nakit dışı kaynakları ayrıca günlüğe yazar.
+            if (state.TonightPlan != null && state.Resources != null
+                && state.Resources.Cash != cashAtStart)
+            {
+                state.TonightPlan.EventCashDeltaTonight += state.Resources.Cash - cashAtStart;
+            }
         }
 
         private static bool BundleHasJackpotKey(EventEffectBundleData bundle)

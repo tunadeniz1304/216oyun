@@ -85,6 +85,22 @@ namespace HouseEdge.Simulation
             }
 
             room.Placements.Add(proposed);
+            // BUG-R3-01 (b): krupiye gerektiren masa yerleştirildiğinde
+            // mekânda boşta krupiye varsa otomatik ata (ters sıra da çalışır:
+            // krupiye önce işe alındıysa burada bağlanır).
+            if (definition.RequiresDealer)
+            {
+                AssignIdleDealer(state, venue, proposed);
+            }
+            else
+            {
+                GameDefinitionData gameDef;
+                if (catalog.TryGetGameByKind(definition.GameKind, out gameDef)
+                    && gameDef != null && gameDef.RequiresDealer)
+                {
+                    AssignIdleDealer(state, venue, proposed);
+                }
+            }
             BuildMetricsCalculator.Recalculate(venue, catalog);
 
             result.Success = true;
@@ -92,6 +108,27 @@ namespace HouseEdge.Simulation
             result.RoomInstanceId = room.RoomInstanceId;
             result.CashCharged = price;
             return result;
+        }
+
+        /// <summary>Boşta (başka masası olmayan, izinli olmayan) ilk mekân krupiyesini masaya bağlar.</summary>
+        private static void AssignIdleDealer(GameState state, VenueInstanceState venue, ItemPlacementState placement)
+        {
+            if (state == null || state.Staff == null || venue == null || placement == null) return;
+            for (int i = 0; i < state.Staff.Count; i++)
+            {
+                StaffMemberState s = state.Staff[i];
+                if (s == null || s.RoleKind != StaffRoleKind.Dealer) continue;
+                if (!string.IsNullOrEmpty(s.AssignedPlacementId)) continue;
+                if (!string.IsNullOrEmpty(s.AssignedVenueInstanceId)
+                    && s.AssignedVenueInstanceId != venue.InstanceId) continue;
+                if (s.IsOnLeaveTonight) continue;
+                if (state.TonightPlan != null && state.TonightPlan.StaffOnLeaveIds != null
+                    && state.TonightPlan.StaffOnLeaveIds.Contains(s.StaffId)) continue;
+                placement.AssignedDealerStaffId = s.StaffId;
+                s.AssignedPlacementId = placement.PlacementId;
+                s.AssignedVenueInstanceId = venue.InstanceId;
+                return;
+            }
         }
 
         public static BuildOperationResult TryMoveItem(GameState state, VenueInstanceState venue,

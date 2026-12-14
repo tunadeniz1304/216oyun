@@ -16,6 +16,16 @@ namespace HouseEdge.Core.Contracts
         public int BribePaidTonight = 0;
         public bool DisableRiggingTonight = false;
         public List<string> SpecialModifierFlagKeys = new List<string>();
+
+        /// <summary>
+        /// Bu gece olay efektleriyle uygulanan kaynak değişimlerinin günlüğü
+        /// (BUG-R3-04). EventsEffectApplier yazar; NightSimulator.BeginNight
+        /// sıfırlar, gece raporu "Events" satırını buradan okur.
+        /// </summary>
+        public int EventCashDeltaTonight = 0;
+        public float EventHeatDeltaTonight = 0f;
+        public float EventReputationDeltaTonight = 0f;
+        public float EventTrustDeltaTonight = 0f;
     }
 
     [Serializable]
@@ -86,6 +96,21 @@ namespace HouseEdge.Core.Contracts
         public ExpenseBreakdown Expenses = new ExpenseBreakdown();
         public int PassiveNetTotal = 0;
         public int NetProfit = 0;
+
+        /// <summary>
+        /// Gece başı kasası ve gece içindeki olay nakit etkisi (BUG-R3-04).
+        /// Değişmezlik: CashAfter - CashBeforeNight ==
+        /// NetProfit - DebtInstallmentPaid. NetProfit olay nakit etkisini
+        /// içerir; borç taksiti ayrı satırdır, nete girmez.
+        /// </summary>
+        public int CashBeforeNight = 0;
+        public int EventsCashDelta = 0;
+        /// <summary>Olay dışı gece içi nakit hareketi (örn. oyuncunun kendi masa oyunu).</summary>
+        public int OtherCashDelta = 0;
+        public float EventsHeatDelta = 0f;
+        public float EventsReputationDelta = 0f;
+        public float EventsTrustDelta = 0f;
+        public int DebtInstallmentPaid = 0;
         public float ReputationDelta = 0f;
         public float HeatDelta = 0f;
         public float CustomerTrustDelta = 0f;

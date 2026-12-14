@@ -12,6 +12,8 @@ namespace HouseEdge.Simulation
         public int CashEarnedTonight = 0;
         public int NetChangeTonight = 0;
         public int CashAfter = 0;
+        /// <summary>Bu gece Kara Necmi'den alınan faizsiz IOU tutarı (D-26); 0 = borç yok.</summary>
+        public int LoanFromKaraNecmi = 0;
         public bool CityMapUnlockedNow = false;
         public List<string> ClosedGameIds = new List<string>();
     }
@@ -85,7 +87,35 @@ namespace HouseEdge.Simulation
         {
             int cool = state != null && state.Player != null && state.Player.Attributes != null
                 ? state.Player.Attributes.Cool : 1;
-            return StreetGameRules.GetMaxBet(cool);
+            int cap = StreetGameRules.GetMaxBet(cool);
+            if (_balance != null)
+            {
+                if (_balance.StreetBetPerCoolPoint > 0)
+                {
+                    int clampedCool = cool < 1 ? 1 : (cool > 5 ? 5 : cool);
+                    cap = Math.Min(cap, _balance.StreetBetPerCoolPoint * clampedCool);
+                }
+                // D-26 / BALANCE Bölüm 3: sokak bahis üst sınırı kasanın
+                // StreetBetFractionOfBankroll oranıyla sınırlanır; tek kötü
+                // gecede kasa min bahsin altına tek seferde düşemez.
+                if (state != null && state.Resources != null && _balance.StreetBetFractionOfBankroll > 0f)
+                {
+                    int bankrollCap = (int)Math.Floor(Math.Max(0, state.Resources.Cash) * _balance.StreetBetFractionOfBankroll);
+                    // Kasa min bahsi karşılıyorsa tavan min bahsin altına
+                    // inmez; aksi hâlde $10-39 arası kasayla hiç oyun
+                    // oynanamaz ve gece/sonrası kilitlenir (D-26 tabanı).
+                    if (state.Resources.Cash >= StreetGameRules.MinBet && bankrollCap < StreetGameRules.MinBet)
+                    {
+                        bankrollCap = StreetGameRules.MinBet;
+                    }
+                    cap = Math.Min(cap, bankrollCap);
+                }
+                if (_balance.StreetBetMax > 0)
+                {
+                    cap = Math.Min(cap, _balance.StreetBetMax);
+                }
+            }
+            return Math.Max(0, cap);
         }
 
         public int GetHandsPlayed(GameKind kind)
@@ -162,6 +192,26 @@ namespace HouseEdge.Simulation
             // Başlamamış (ya da zaten kapatılmış) gecede rapor üretilmez: ikinci
             // "End night" çağrısı sahte raporla geceyi/autosave'i tekrar ilerletmez.
             if (!_begun) return null;
+            // D-26 ekonomi tabanı: sokak gecesi sonunda kasa min bahsin
+            // altındaysa Kara Necmi faizsiz IOU verir ($100, 5 gecelik
+            // vade). İlk taksit bir sonraki gecenin sonundadır; borç gece
+            // kapanışında doğduğu için bu gece tahsil edilmez. Sınır: açık
+            // (aktif) IOU varken yenisi verilmez; böylece her gece yeni
+            // $100 ile iflas sonsuza ertelenemez.
+            int loanAmount = 0;
+            int minBet = _balance != null && _balance.StreetBetMin > 0
+                ? _balance.StreetBetMin : StreetGameRules.MinBet;
+            if (state.CurrentMode == NightMode.Street && !state.IsGameOver
+                && state.Resources.Cash < minBet && !DebtCalculator.HasOpenIou(state))
+            {
+                DebtState loan = new DebtCalculator().CreateDebt(
+                    state, null, DebtSource.IOU, StreetGameRules.KaraNecmiLoanAmount, null);
+                if (loan != null)
+                {
+                    loan.NextDueNight = state.NightNumber + 1;
+                    loanAmount = loan.Principal;
+                }
+            }
             bool unlockedNow = false;
             int threshold = _balance != null ? _balance.CityMapUnlockCash : 500;
             if (!state.Street.IsCityMapUnlocked && state.Resources.Cash >= threshold)
@@ -172,7 +222,9 @@ namespace HouseEdge.Simulation
                     state.UnlockedFeatureIds.Add(StreetGameRules.CityMapFeatureId);
             }
             _begun = false;
-            return BuildReport(state, unlockedNow);
+            StreetNightReport report = BuildReport(state, unlockedNow);
+            report.LoanFromKaraNecmi = loanAmount;
+            return report;
         }
 
         private int TotalHands()

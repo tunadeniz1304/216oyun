@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
@@ -158,6 +159,16 @@ namespace HouseEdge.Managers
                 return OpenStreetNight();
             }
 
+            // BUG-R3-01 (d): krupiyesiz masalar bu gece kapalı kalır; oyuncuyu
+            // açılışta uyar (gece yine de açılır).
+            List<string> dealerless = StaffManager.FindDealerlessPlacementIds(state, SessionCatalog());
+            if (dealerless.Count > 0)
+            {
+                WarnToast("Warning: " + dealerless.Count
+                    + " table(s) have no dealer and will stay closed tonight. "
+                    + "Assign a dealer in the Plan panel.");
+            }
+
             string reason;
             bool opened = _flow.TryOpenNight(out reason);
             if (!opened)
@@ -313,7 +324,29 @@ namespace HouseEdge.Managers
 
         private void OnFlowNightCompleted(NightReport report)
         {
-            if (eventManager != null) eventManager.OnNightEnded();
+            if (eventManager != null)
+            {
+                // BUG-R3-04: gece sonunda çözülen (ihmal/tırmanma) olayların
+                // nakit/kaynak etkisi rapor kesinleştikten sonra uygulanır;
+                // farkı rapora işle ki rapor kasayla tutsun.
+                GameState state = SessionState();
+                NightPlanState plan = state != null ? state.TonightPlan : null;
+                int cashLedgerBefore = plan != null ? plan.EventCashDeltaTonight : 0;
+                float heatLedgerBefore = plan != null ? plan.EventHeatDeltaTonight : 0f;
+                float repLedgerBefore = plan != null ? plan.EventReputationDeltaTonight : 0f;
+                float trustLedgerBefore = plan != null ? plan.EventTrustDeltaTonight : 0f;
+                eventManager.OnNightEnded();
+                if (report != null && plan != null)
+                {
+                    int cashDelta = plan.EventCashDeltaTonight - cashLedgerBefore;
+                    report.EventsCashDelta += cashDelta;
+                    report.NetProfit += cashDelta;
+                    report.CashAfter += cashDelta;
+                    report.HeatDelta += plan.EventHeatDeltaTonight - heatLedgerBefore;
+                    report.ReputationDelta += plan.EventReputationDeltaTonight - repLedgerBefore;
+                    report.CustomerTrustDelta += plan.EventTrustDeltaTonight - trustLedgerBefore;
+                }
+            }
             AudioManager audio = AudioManager.Instance;
             if (audio != null) audio.PlayCashRegister();
             if (NightFinished != null) NightFinished(report);
@@ -341,17 +374,28 @@ namespace HouseEdge.Managers
             if (debtManager != null)
             {
                 DebtNightResult debt = debtManager.ApplyNight(state, catalog, CreateRng(4101));
-                if (debt != null && debt.ForeclosureTriggered)
+                if (debt != null)
                 {
-                    report.ForeclosureTriggered = true;
-                    if (string.IsNullOrEmpty(report.EndReasonCode)) report.EndReasonCode = "foreclosed";
-                    state.IsGameOver = true;
-                    state.EndReason = GameEndReason.Foreclosed;
+                    // BUG-R3-04: taksit nakitten düştü; raporun borç satırına
+                    // ve CashAfter'a yansıt (net kâr taksiti içermez).
+                    report.DebtInstallmentPaid += debt.PaidAmount;
+                    report.CashAfter -= debt.PaidAmount;
+                    if (debt.ForeclosureTriggered)
+                    {
+                        report.ForeclosureTriggered = true;
+                        if (string.IsNullOrEmpty(report.EndReasonCode)) report.EndReasonCode = "foreclosed";
+                        state.IsGameOver = true;
+                        state.EndReason = GameEndReason.Foreclosed;
+                    }
                 }
             }
 
             if (milestoneManager != null)
             {
+                // Milestone ödül nakdi Evaluate içinde kasaya yazılır; rapor
+                // değişmezliği için farkı rapora işle (taksit gibi nete giren
+                // ama gider olmayan nakit hareketi: OtherCashDelta).
+                int cashBeforeMilestone = state.Resources != null ? state.Resources.Cash : 0;
                 var completions = milestoneManager.Evaluate(state, catalog);
                 GameSession session = Session();
                 if (session != null && completions != null)
@@ -364,6 +408,13 @@ namespace HouseEdge.Managers
                             report.MilestoneIdsCompleted.Add(completions[i].MilestoneId);
                         }
                     }
+                }
+                int milestoneCashDelta = (state.Resources != null ? state.Resources.Cash : cashBeforeMilestone) - cashBeforeMilestone;
+                if (milestoneCashDelta != 0)
+                {
+                    report.NetProfit += milestoneCashDelta;
+                    report.OtherCashDelta += milestoneCashDelta;
+                    report.CashAfter += milestoneCashDelta;
                 }
             }
 
@@ -379,20 +430,50 @@ namespace HouseEdge.Managers
             if (debtManager != null)
             {
                 DebtNightResult debt = debtManager.ApplyNight(state, catalog, CreateRng(4102));
-                if (debt != null && debt.ForeclosureTriggered)
+                if (debt != null)
                 {
-                    state.IsGameOver = true;
-                    state.EndReason = GameEndReason.Foreclosed;
+                    // Taksit, sokak raporu kurulduktan sonra kasadan düşer;
+                    // raporu güncel kasayla tut (yeni IOU bu gece doğduğu için
+                    // ilk taksiti gelecek gecedir, burada tahsil edilmez).
+                    if (report != null && debt.PaidAmount != 0)
+                    {
+                        report.CashAfter -= debt.PaidAmount;
+                        report.NetChangeTonight -= debt.PaidAmount;
+                    }
+                    if (debt.ForeclosureTriggered)
+                    {
+                        state.IsGameOver = true;
+                        state.EndReason = GameEndReason.Foreclosed;
+                    }
                 }
             }
 
             if (milestoneManager != null)
             {
+                int cashBeforeMilestone = state.Resources != null ? state.Resources.Cash : 0;
                 var completions = milestoneManager.Evaluate(state, catalog);
                 GameSession session = Session();
                 if (session != null && completions != null)
                 {
                     for (int i = 0; i < completions.Count; i++) session.NotifyMilestoneCompleted(completions[i]);
+                }
+                int milestoneCashDelta = (state.Resources != null ? state.Resources.Cash : cashBeforeMilestone) - cashBeforeMilestone;
+                if (report != null && milestoneCashDelta != 0)
+                {
+                    report.CashAfter += milestoneCashDelta;
+                    report.NetChangeTonight += milestoneCashDelta;
+                }
+            }
+
+            // D-26: Kara Necmi taban borcu StreetNightFlow'da doğdu; oyuncuya
+            // toast ile bildir (rapor satırı StreetNightReport'tadır).
+            if (report != null && report.LoanFromKaraNecmi > 0)
+            {
+                GameSession session = Session();
+                if (session != null)
+                {
+                    session.ShowToast("Kara Necmi lends you $"
+                        + report.LoanFromKaraNecmi + ". Do not make him regret it.");
                 }
             }
         }

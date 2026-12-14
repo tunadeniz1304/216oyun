@@ -343,6 +343,53 @@ namespace HouseEdge.UI
                     if (_session != null) _session.RaiseStateChanged();
                 }, null);
             }
+            RebuildDealerAssignmentButtons(state);
+        }
+
+        // BUG-R3-01 (c): her krupiye gerektiren masanın yanında mevcut
+        // krupiye ve "Assign dealer" düğmesi. Tıklama, boştaki krupiyeler
+        // arasında sıradakini atar (StaffManager.CycleDealerAssignment).
+        // Yeni sahne kökü açılmaz; aday listesinin kökü yeniden kullanılır.
+        private void RebuildDealerAssignmentButtons(GameState state)
+        {
+            if (_candidateButtonsRoot == null || state == null) return;
+            VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+            if (venue == null || venue.Rooms == null) return;
+            IContentCatalog catalog = _session.Catalog;
+            for (int r = 0; r < venue.Rooms.Count; r++)
+            {
+                RoomInstanceState room = venue.Rooms[r];
+                if (room == null || room.Placements == null) continue;
+                for (int p = 0; p < room.Placements.Count; p++)
+                {
+                    ItemPlacementState placement = room.Placements[p];
+                    if (placement == null || placement.IsBroken) continue;
+                    if (!VenueSnapshotCalculator.PlacementRequiresDealer(placement, catalog)) continue;
+                    string placementId = placement.PlacementId;
+                    StaffMemberState dealer = StaffManager.GetAssignedDealer(state, placementId);
+                    string tableName = placement.GameKind.ToString();
+                    ItemDefinitionData item;
+                    if (catalog != null && catalog.TryGetItem(placement.ItemDefinitionId, out item)
+                        && item != null && !string.IsNullOrEmpty(item.DisplayNameEn))
+                    {
+                        tableName = item.DisplayNameEn;
+                    }
+                    string label = tableName + " · Dealer: "
+                        + (dealer != null ? dealer.DisplayName : "none")
+                        + " — Assign dealer";
+                    UiLookup.CreateListButton(_candidateButtonsRoot, label, delegate
+                    {
+                        AudioManager.Click();
+                        if (_staffManager == null)
+                            _staffManager = FindAnyObjectByType<StaffManager>(FindObjectsInactive.Include);
+                        bool ok = _staffManager != null
+                            ? _staffManager.CycleDealerAssignment(placementId)
+                            : StaffManager.CycleDealerAssignment(state, placementId);
+                        Toast(ok ? "Dealer assigned." : "No idle dealer to assign.");
+                        if (_session != null) _session.RaiseStateChanged();
+                    }, null);
+                }
+            }
         }
 
         private void OnRefreshCandidatesClicked()

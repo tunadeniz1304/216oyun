@@ -61,7 +61,8 @@ namespace HouseEdge.Tests.WP9
         public void CanPlayGame_EnforcesBetLimitsByCool()
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
-            GameState state = NewStreetState(500, 1, 1);
+            // Kasa yüksek tutuldu: %25 kasa tavanı (D-26) soğukkanlılık tavanını gölgelesin.
+            GameState state = NewStreetState(1000, 1, 1);
             flow.BeginStreetNight(state, new BalanceConfigData());
             string reason;
             Assert.IsTrue(flow.CanPlayGame(state, GameKind.HiLo, 50, out reason));
@@ -73,6 +74,110 @@ namespace HouseEdge.Tests.WP9
             state.Player.Attributes.Cool = 3;
             Assert.AreEqual(150, flow.GetMaxBet(state));
             Assert.IsTrue(flow.CanPlayGame(state, GameKind.HiLo, 150, out reason));
+        }
+
+        // D-26: bahis üst sınırı kasanın %25'i (BALANCE streetBetFractionOfBankroll).
+        [Test]
+        public void GetMaxBet_CappedAtQuarterBankroll()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(200, 5, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+
+            Assert.AreEqual(50, flow.GetMaxBet(state));
+            string reason;
+            Assert.IsFalse(flow.CanPlayGame(state, GameKind.HiLo, 51, out reason));
+            Assert.AreEqual("bet_above_limit", reason);
+            Assert.IsTrue(flow.CanPlayGame(state, GameKind.HiLo, 50, out reason));
+
+            state.Resources.Cash = 100;
+            Assert.AreEqual(25, flow.GetMaxBet(state));
+        }
+
+        // D-26: sokak gecesi sonunda kasa min bahsin altındaysa Kara Necmi
+        // bir kez/gece $100 faizsiz IOU verir; ertesi gece tekrar gerekirse
+        // yeniden verebilir ama aynı gece ikinci kez veremez.
+        [Test]
+        public void CompleteStreetNight_CashBelowMin_GrantsKaraNecmiIouOncePerNight()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(200, 1, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            for (int i = 0; i < 4; i++)
+            {
+                flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 50, 0));
+            }
+            Assert.AreEqual(0, state.Resources.Cash);
+
+            StreetNightReport report = flow.CompleteStreetNight(state);
+            Assert.IsNotNull(report);
+            Assert.AreEqual(100, report.LoanFromKaraNecmi);
+            Assert.AreEqual(100, report.CashAfter);
+            Assert.AreEqual(-100, report.NetChangeTonight);
+            Assert.AreEqual(1, state.Debts.Count);
+            DebtState loan = state.Debts[0];
+            Assert.AreEqual(DebtSource.IOU, loan.Source);
+            Assert.AreEqual(100, loan.Principal);
+            Assert.AreEqual(100, loan.RemainingPrincipal);
+            Assert.AreEqual(0f, loan.TotalInterestRate, 0.001f);
+            Assert.AreEqual(5, loan.TermNights);
+            Assert.AreEqual(20, loan.InstallmentAmount);
+            Assert.AreEqual(1, loan.StartNight);
+            Assert.AreEqual(2, loan.NextDueNight);
+
+            // Aynı gece ikinci kapanış borç vermez (rapor zaten yok).
+            Assert.IsNull(flow.CompleteStreetNight(state));
+            Assert.AreEqual(1, state.Debts.Count);
+
+            // Ertesi gece kasa yeterliyse borç yok.
+            state.NightNumber = 2;
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            StreetNightReport night2 = flow.CompleteStreetNight(state);
+            Assert.AreEqual(0, night2.LoanFromKaraNecmi);
+            Assert.AreEqual(1, state.Debts.Count);
+
+            // Gece 3'te kasa yine düşerse bile ilk IOU hâlâ açıkken Necmi
+            // yenisini vermez (D-26 sınırı: en fazla bir açık IOU).
+            state.NightNumber = 3;
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 100, 5));
+            Assert.AreEqual(5, state.Resources.Cash);
+            StreetNightReport night3 = flow.CompleteStreetNight(state);
+            Assert.AreEqual(0, night3.LoanFromKaraNecmi);
+            Assert.AreEqual(1, state.Debts.Count);
+
+            // İlk IOU kapanınca (ödendi/temerrüde düştü) yeniden verebilir.
+            loan.Status = DebtStatus.PaidOff;
+            loan.RemainingPrincipal = 0;
+            state.NightNumber = 4;
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            StreetNightReport night4 = flow.CompleteStreetNight(state);
+            Assert.AreEqual(100, night4.LoanFromKaraNecmi);
+            Assert.AreEqual(2, state.Debts.Count);
+            Assert.AreEqual(4, state.Debts[1].StartNight);
+        }
+
+        // D-26: %25 tavanı, kasa min bahsi karşılarken min bahsin altına
+        // inmez; $10-39 arası kasayla oyun oynanabilir kalır. Kasa min
+        // bahsin altındaysa tavan tabana çekilmez (IOU bölgesi).
+        [Test]
+        public void GetMaxBet_QuarterBelowMinBet_FloorsToMinBetWhenCashCoversMin()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(30, 5, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+
+            Assert.AreEqual(StreetGameRules.MinBet, flow.GetMaxBet(state));
+            string reason;
+            Assert.IsTrue(flow.CanPlayGame(state, GameKind.HiLo, StreetGameRules.MinBet, out reason), reason);
+            Assert.IsFalse(flow.CanPlayGame(state, GameKind.HiLo, StreetGameRules.MinBet + 1, out reason));
+            Assert.AreEqual("bet_above_limit", reason);
+
+            state.Resources.Cash = 39;
+            Assert.AreEqual(StreetGameRules.MinBet, flow.GetMaxBet(state));
+
+            state.Resources.Cash = 9;
+            Assert.IsFalse(flow.CanPlayGame(state, GameKind.HiLo, StreetGameRules.MinBet, out reason));
         }
 
         [Test]
@@ -122,7 +227,8 @@ namespace HouseEdge.Tests.WP9
             string reason;
             Assert.IsFalse(flow.CanPlayGame(state, GameKind.HiLo, 50, out reason));
             Assert.AreEqual("game_closed_tonight", reason);
-            Assert.IsTrue(flow.CanPlayGame(state, GameKind.HighCard, 50, out reason));
+            // Kasa $95: %25 tavanı (D-26) $23; diğer nokta $20 ile açık kalır.
+            Assert.IsTrue(flow.CanPlayGame(state, GameKind.HighCard, 20, out reason));
         }
 
         [Test]
@@ -168,7 +274,8 @@ namespace HouseEdge.Tests.WP9
             flow.BeginStreetNight(state, balance);
             CollectionAssert.IsEmpty(state.Street.ClosedGameIds);
             string reason;
-            Assert.IsTrue(flow.CanPlayGame(state, GameKind.ShellGame, 50, out reason));
+            // Kasa $95: %25 tavanı (D-26) $23; $20 bahis açık noktada geçerlidir.
+            Assert.IsTrue(flow.CanPlayGame(state, GameKind.ShellGame, 20, out reason));
 
             // Geceler 2-4: dürüst kazanç; 5. gecenin ortasında $500 aşılır.
             Action<int, int, int> grind = (bet, gross, hands) =>

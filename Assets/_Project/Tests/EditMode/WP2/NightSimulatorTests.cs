@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Managers;
 using HouseEdge.Simulation;
 using HouseEdge.Tests.Fakes;
 using NUnit.Framework;
@@ -230,6 +231,164 @@ namespace HouseEdge.Tests.WP2
             venueB.Rooms[0].Placements.Add(WP2ScenarioBuilder.SlotPlacement("machine_slot_3", 2, 2));
             NightReport reportB = new NightSimulator().SimulateWholeNight(powered, catalog, null);
             Assert.AreEqual(11, reportB.CustomersServed);
+        }
+
+        private static StaffCandidateState DealerCandidate(string id)
+        {
+            return new StaffCandidateState
+            {
+                CandidateId = id,
+                RoleDefinitionId = "dealer",
+                RoleKind = StaffRoleKind.Dealer,
+                DisplayName = "Candidate " + id,
+                Skill = 3,
+                Loyalty = 3,
+                WagePerNight = 40,
+                HiddenTrait = StaffTrait.Honest,
+            };
+        }
+
+        // BUG-R3-01, yerleştir → işe al sırası: masa zaten mekândayken krupiye
+        // işe alınır; otomatik atama sonrası snapshot'ta masa aktif olmalı ve
+        // gece müşteri almalıdır (müşteri 0 engeli).
+        [Test]
+        public void DealerFlow_PlaceThenHire_TableActiveAndCustomersServed()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            state.Staff.Clear();
+            state.PendingCandidates.Add(DealerCandidate("cand_place_first"));
+            Assert.IsTrue(StaffManager.HireCandidate(state, "cand_place_first", "", ""));
+
+            StaffMemberState dealer = state.Staff[0];
+            Assert.AreEqual("table_hilo_1", dealer.AssignedPlacementId);
+
+            VenueNightSnapshot snap = VenueSnapshotCalculator.Calculate(
+                state, WP2ScenarioBuilder.ActiveVenue(state), catalog);
+            Assert.AreEqual(1, snap.ActiveGamePlacements.Count);
+            Assert.AreEqual("table_hilo_1", snap.ActiveGamePlacements[0].Placement.PlacementId);
+            Assert.IsNotNull(snap.ActiveGamePlacements[0].Dealer);
+
+            NightReport report = new NightSimulator().SimulateWholeNight(state, catalog, null);
+            Assert.Greater(report.CustomersServed, 0);
+        }
+
+        // BUG-R3-01, işe al → yerleştir sırası: krupiye önce kadroda, masa
+        // sonra konur; yerleştirme anında bağlanmalı, snapshot aktif olmalı
+        // ve gece müşteri gelmelidir.
+        [Test]
+        public void DealerFlow_HireThenPlace_TableActiveAndCustomersServed()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            VenueInstanceState venue = WP2ScenarioBuilder.ActiveVenue(state);
+            venue.Rooms[0].Placements.Clear();
+            state.Staff.Clear();
+            state.PendingCandidates.Add(DealerCandidate("cand_hire_first"));
+            Assert.IsTrue(StaffManager.HireCandidate(state, "cand_hire_first", "", ""));
+            StaffMemberState dealer = state.Staff[0];
+            Assert.AreEqual("", dealer.AssignedPlacementId);
+
+            BuildOperationResult placed = BuildVenueService.TryBuyAndPlace(
+                state, venue, venue.Rooms[0], "hi_lo_table", ItemQuality.Standard, 0, 0, 0, catalog);
+            Assert.IsTrue(placed.Success, placed.ReasonCode);
+            Assert.AreEqual(dealer.StaffId, venue.Rooms[0].Placements[0].AssignedDealerStaffId);
+            Assert.AreEqual(placed.PlacementId, dealer.AssignedPlacementId);
+
+            VenueNightSnapshot snap = VenueSnapshotCalculator.Calculate(state, venue, catalog);
+            Assert.AreEqual(1, snap.ActiveGamePlacements.Count);
+            Assert.IsNotNull(snap.ActiveGamePlacements[0].Dealer);
+
+            NightReport report = new NightSimulator().SimulateWholeNight(state, catalog, null);
+            Assert.Greater(report.CustomersServed, 0);
+        }
+
+        // BUG-R3-04 değişmezliği: gece ortasında uygulanan olay paketi
+        // (Burst Pipe -$150) rapora Events satırı olarak girer ve rapor neti
+        // kasa değişimine eşit olur (borç taksiti yokken birebir).
+        [Test]
+        public void CompleteNight_EventCashEffect_InReportNetEqualsCashChange()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            NightSimulator simulator = new NightSimulator();
+            NightSimulationState sim = simulator.BeginNight(state, catalog, null);
+            int cashBefore = state.Resources.Cash;
+
+            EventEffectBundleData burstPipe = new EventEffectBundleData();
+            burstPipe.HasCash = true;
+            burstPipe.Cash = -150f;
+            burstPipe.HasHeat = true;
+            burstPipe.Heat = 5f;
+            new EventsEffectApplier().ApplyBundle(state, burstPipe, new EventsEffectContext());
+            Assert.AreEqual(cashBefore - 150, state.Resources.Cash);
+
+            NightReport report = simulator.CompleteNight(state, sim, catalog, null);
+
+            Assert.AreEqual(-150, report.EventsCashDelta);
+            Assert.AreEqual(5f, report.EventsHeatDelta, 0.001f);
+            Assert.AreEqual(0, report.DebtInstallmentPaid);
+            Assert.AreEqual(cashBefore, report.CashBeforeNight);
+            Assert.AreEqual(report.CashAfter - report.CashBeforeNight,
+                report.NetProfit - report.DebtInstallmentPaid);
+            Assert.AreEqual(state.Resources.Cash, report.CashAfter);
+            StringAssert.Contains("Events: -$150", HouseEdge.UI.NightReportPanel.FormatVenueReport(report));
+        }
+
+        // Aynı krupiyeyi iki masa aynası da iddia ederse snapshot onu
+        // ikinci kez veremez: ikinci masa kapalı kalır, ücret bir kez sayılır.
+        [Test]
+        public void Snapshot_SameDealerClaimedByTwoTables_SecondTableStaysClosed()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            state.Staff.RemoveAll(s => s.StaffId == "dealer_2");
+            VenueInstanceState venue = WP2ScenarioBuilder.ActiveVenue(state);
+            venue.Rooms[0].Placements[1].AssignedDealerStaffId = "dealer_1";
+
+            VenueNightSnapshot snap = VenueSnapshotCalculator.Calculate(state, venue, catalog);
+
+            Assert.AreEqual(1, snap.ActiveGamePlacements.Count);
+            Assert.AreEqual("table_hilo_1", snap.ActiveGamePlacements[0].Placement.PlacementId);
+            Assert.AreEqual(1, snap.WorkingStaff.Count);
+            Assert.AreEqual(30, snap.WagesDue);
+        }
+
+        private sealed class CashPayingMilestoneEvaluator : IMilestoneEvaluator
+        {
+            public IReadOnlyList<MilestoneCompletionInfo> Evaluate(GameState state, IContentCatalog catalog)
+            {
+                state.Resources.Cash += 75;
+                return new List<MilestoneCompletionInfo>
+                {
+                    new MilestoneCompletionInfo { MilestoneId = "fake_milestone", RewardCash = 75 },
+                };
+            }
+        }
+
+        // Değişmezlik borç taksiti ve kilometre taşı nakdi varken de tutar:
+        // CashAfter - CashBeforeNight == NetProfit - DebtInstallmentPaid.
+        [Test]
+        public void CompleteNight_DebtInstallmentAndMilestoneCash_InvariantHolds()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            DebtCalculator debtCalculator = new DebtCalculator();
+            DebtState debt = debtCalculator.CreateDebt(state, catalog, DebtSource.Bank, 1000, null);
+            Assert.IsNotNull(debt);
+            state.Resources.Cash = 500;
+
+            NightSimulator simulator = new NightSimulator(
+                new EconomyCalculator(), new PassiveVenueSimulator(),
+                new StaffNightCalculator(), debtCalculator, new CashPayingMilestoneEvaluator());
+            NightReport report = simulator.SimulateWholeNight(state, catalog, null);
+
+            Assert.Greater(report.DebtInstallmentPaid, 0);
+            Assert.AreEqual(500, report.CashBeforeNight);
+            Assert.AreEqual(75, report.OtherCashDelta);
+            Assert.AreEqual(state.Resources.Cash, report.CashAfter);
+            Assert.AreEqual(report.CashAfter - report.CashBeforeNight,
+                report.NetProfit - report.DebtInstallmentPaid);
         }
 
         [Test]

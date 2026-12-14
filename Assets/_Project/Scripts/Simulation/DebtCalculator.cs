@@ -39,8 +39,10 @@ namespace HouseEdge.Simulation
     {
         public const int DefaultBankTermNights = 7;
         public const int DefaultLoanSharkTermNights = 5;
+        public const int DefaultIouTermNights = 5;
         public const float DefaultBankTotalInterestRate = 0.10f;
         public const float DefaultLoanSharkTotalInterestRate = 0.30f;
+        public const float DefaultIouTotalInterestRate = 0f;
 
         private readonly DebtCalculatorOptions options;
 
@@ -57,6 +59,8 @@ namespace HouseEdge.Simulation
 
         public static float GetTotalInterestRate(DebtSource source, BalanceConfigData balance)
         {
+            // IOU (D-26, Kara Necmi borcu): faizsiz.
+            if (source == DebtSource.IOU) return DefaultIouTotalInterestRate;
             if (source == DebtSource.LoanShark)
                 return balance != null && balance.LoanSharkTotalInterestRate > 0f
                     ? balance.LoanSharkTotalInterestRate : DefaultLoanSharkTotalInterestRate;
@@ -66,6 +70,8 @@ namespace HouseEdge.Simulation
 
         public static int GetTermNights(DebtSource source, BalanceConfigData balance)
         {
+            // IOU (D-26): 5 gecelik vade.
+            if (source == DebtSource.IOU) return DefaultIouTermNights;
             if (source == DebtSource.LoanShark)
                 return balance != null && balance.LoanSharkTermNights > 0
                     ? balance.LoanSharkTermNights : DefaultLoanSharkTermNights;
@@ -267,6 +273,27 @@ namespace HouseEdge.Simulation
                 total += Math.Max(0, debt.RemainingPrincipal);
             }
             return total;
+        }
+
+        /// <summary>
+        /// Açık (aktif, kalan bakiyeli) IOU borcu var mı? D-26 sınırı: aynı
+        /// anda en fazla bir açık IOU; yenisi ancak öncekisi kapanınca verilir.
+        /// (Temerrüde düşmüş/kapanmış IOU açık sayılmaz; WP7 sokak haczi
+        /// mekânsız temerrütte oyunu bitirmez.)
+        /// </summary>
+        public static bool HasOpenIou(GameState state)
+        {
+            if (state == null || state.Debts == null) return false;
+            for (int i = 0; i < state.Debts.Count; i++)
+            {
+                DebtState debt = state.Debts[i];
+                if (debt != null && debt.Source == DebtSource.IOU
+                    && debt.Status == DebtStatus.Active && debt.RemainingPrincipal > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public bool HasDefaultedHistory(GameState state)

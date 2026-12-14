@@ -86,6 +86,8 @@ namespace HouseEdge.Simulation
             snap.Concealment += EconomyBalanceDefaults.VenueBasePrivacy(snap.Tier);
 
             HashSet<string> onLeave = BuildOnLeaveSet(state);
+            // Aynı krupiye birden çok masanın yedeği sayılamaz (BUG-R3-01 yedeği).
+            HashSet<string> claimedDealers = new HashSet<string>();
             ClassifyStaff(state, venue, onLeave, snap);
             ApplyStaffScores(snap);
             snap.WagesDue = SumWages(snap.WorkingStaff);
@@ -115,7 +117,7 @@ namespace HouseEdge.Simulation
                         {
                             continue;
                         }
-                        VenuePlacementSnapshot ps = BuildPlacementSnapshot(state, venue, room, placement, catalog, balance, snap, onLeave);
+                        VenuePlacementSnapshot ps = BuildPlacementSnapshot(state, venue, room, placement, catalog, balance, snap, onLeave, claimedDealers);
                         snap.AllPlacements.Add(ps);
                         if (ps.Item != null && !placement.IsBroken && IsDecor(ps.Item))
                         {
@@ -169,7 +171,7 @@ namespace HouseEdge.Simulation
         private static VenuePlacementSnapshot BuildPlacementSnapshot(
             GameState state, VenueInstanceState venue, RoomInstanceState room,
             ItemPlacementState placement, IContentCatalog catalog, BalanceConfigData balance,
-            VenueNightSnapshot snap, HashSet<string> onLeave)
+            VenueNightSnapshot snap, HashSet<string> onLeave, HashSet<string> claimedDealers)
         {
             VenuePlacementSnapshot ps = new VenuePlacementSnapshot();
             ps.Placement = placement;
@@ -216,9 +218,9 @@ namespace HouseEdge.Simulation
             if (item.Category == ItemCategory.Game && item.Capacity > 0)
             {
                 GameDefinitionData gameDef = FindGameDef(placement, item, catalog);
-                bool requiresDealer = item.RequiresDealer || (gameDef != null && gameDef.RequiresDealer);
+                bool requiresDealer = PlacementRequiresDealer(placement, item, catalog);
                 StaffMemberState dealer = requiresDealer
-                    ? FindDealer(state, venue, placement, snap.WorkingStaff) : null;
+                    ? FindDealer(state, venue, placement, snap.WorkingStaff, claimedDealers) : null;
 
                 if (!requiresDealer || dealer != null)
                 {
@@ -310,7 +312,47 @@ namespace HouseEdge.Simulation
             return null;
         }
 
-        private static StaffMemberState FindDealer(GameState state, VenueInstanceState venue, ItemPlacementState placement, List<StaffMemberState> workingStaff)
+        /// <summary>Krupiye gerektiren masa oyunu türleri (katalogsuz yedek denetim).</summary>
+        public static bool IsDealerGameKind(GameKind kind)
+        {
+            return kind == GameKind.HiLo || kind == GameKind.StreetCraps
+                || kind == GameKind.Roulette || kind == GameKind.Blackjack;
+        }
+
+        /// <summary>
+        /// Yerleştirme krupiye gerektiriyor mu? Katalog varsa eşya/oyun
+        /// tanımından, yoksa masa oyunu türünden bakılır (BUG-R3-01).
+        /// </summary>
+        public static bool PlacementRequiresDealer(ItemPlacementState placement, ItemDefinitionData item, IContentCatalog catalog)
+        {
+            if (placement == null) return false;
+            if (item != null && item.RequiresDealer) return true;
+            GameKind kind = placement.GameKind != GameKind.None
+                ? placement.GameKind : (item != null ? item.GameKind : GameKind.None);
+            if (catalog != null)
+            {
+                GameDefinitionData gameDef;
+                if (catalog.TryGetGameByKind(kind, out gameDef) && gameDef != null && gameDef.RequiresDealer)
+                {
+                    return true;
+                }
+                if (item != null) return false;
+            }
+            return IsDealerGameKind(kind);
+        }
+
+        public static bool PlacementRequiresDealer(ItemPlacementState placement, IContentCatalog catalog)
+        {
+            if (placement == null) return false;
+            ItemDefinitionData item = null;
+            if (catalog != null)
+            {
+                catalog.TryGetItem(placement.ItemDefinitionId, out item);
+            }
+            return PlacementRequiresDealer(placement, item, catalog);
+        }
+
+        private static StaffMemberState FindDealer(GameState state, VenueInstanceState venue, ItemPlacementState placement, List<StaffMemberState> workingStaff, HashSet<string> claimedDealers)
         {
             for (int i = 0; i < workingStaff.Count; i++)
             {
@@ -319,14 +361,44 @@ namespace HouseEdge.Simulation
                 {
                     continue;
                 }
+                // Açık atama aynası da olsa aynı krupiye ikinci masaya
+                // verilemez; bu masa sıradaki boşta krupiyeye (yedek) düşer.
+                if (claimedDealers.Contains(s.StaffId))
+                {
+                    continue;
+                }
                 if (!string.IsNullOrEmpty(placement.AssignedDealerStaffId) && s.StaffId == placement.AssignedDealerStaffId)
                 {
+                    claimedDealers.Add(s.StaffId);
                     return s;
                 }
                 if (!string.IsNullOrEmpty(s.AssignedPlacementId) && s.AssignedPlacementId == placement.PlacementId)
                 {
+                    claimedDealers.Add(s.StaffId);
                     return s;
                 }
+            }
+            // BUG-R3-01 yedeği: masaya atanmamış ama bu mekânda çalışan bir
+            // krupiye varsa gece onu kullanır; aynı krupiye iki masaya
+            // yedeklenemez. Asıl düzeltme atamanın kendisidir (StaffManager /
+            // BuildVenueService); bu yol eski kayıtları kurtarır.
+            for (int i = 0; i < workingStaff.Count; i++)
+            {
+                StaffMemberState s = workingStaff[i];
+                if (s.RoleKind != StaffRoleKind.Dealer || !string.IsNullOrEmpty(s.AssignedPlacementId))
+                {
+                    continue;
+                }
+                if (s.AssignedVenueInstanceId != venue.InstanceId
+                    && !string.IsNullOrEmpty(s.AssignedVenueInstanceId))
+                {
+                    continue;
+                }
+                if (!claimedDealers.Add(s.StaffId))
+                {
+                    continue;
+                }
+                return s;
             }
             return null;
         }

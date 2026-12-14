@@ -8,6 +8,9 @@ namespace HouseEdge.Simulation
     public static class StreetGameRules
     {
         public const int MinBet = 10;
+
+        /// <summary>Kara Necmi'nin sokak tabanı IOU borcu tutarı (D-26); gece başına en fazla bir kez.</summary>
+        public const int KaraNecmiLoanAmount = 100;
         public const int BetPerCoolPoint = 50;
         public const int MaxHandsPerGamePerNight = 4;
         public const string CityMapFeatureId = "city_map";
