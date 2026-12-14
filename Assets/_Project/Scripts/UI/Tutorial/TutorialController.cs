@@ -46,6 +46,18 @@ namespace HouseEdge.UI
         private NightController _nightController;
         private NightFlow _flow;
         private StreetPlayPanel _streetPanel;
+        private MiniGamePlayerHost _host;
+        private NightReportPanel _nightReport;
+        private CutscenePlayer _cutscene;
+        private DecisionEventCard _decisionCard;
+        private PauseSettingsPanel _pausePanel;
+        private WardrobeShopPanel _wardrobePanel;
+        private StaffPanel _staffPanel;
+        private SaveSlotsPanel _saveSlotsPanel;
+        private NewspaperPanel _newspaperPanel;
+        private PhoneCallPanel _phonePanel;
+        private RankingPanel _rankingPanel;
+        private CityMapPanel _cityMapPanel;
         private bool _evaluating;
         private float _pollTimer;
 
@@ -403,6 +415,17 @@ namespace HouseEdge.UI
 
         // --- Balon gorseli ---
 
+        /// <summary>
+        /// Balon görünürlük kuralı (BUG-R7-06): onaylı sahnede, adım varken ve
+        /// engelleyen bir modal/host/ara sahne/detay kartı açık değilken görünür.
+        /// </summary>
+        public static bool ShouldShowBubble(bool approvedScene, bool hasStep, bool tutorialComplete,
+            bool disabledInSettings, bool enabledInState, bool blockingOverlayOpen)
+        {
+            return approvedScene && hasStep && !tutorialComplete
+                && !disabledInSettings && enabledInState && !blockingOverlayOpen;
+        }
+
         private void RefreshBubble()
         {
             if (_bubbleRoot == null) return;
@@ -412,9 +435,14 @@ namespace HouseEdge.UI
                 || sceneName == SceneNames.CityMap
                 || sceneName == SceneNames.Venue;
             NecmiTutorialStep step = _tutorial != null ? _tutorial.CurrentStep : null;
-            bool show = approvedScene && state != null && step != null
-                && !_tutorial.IsComplete && !IsDisabledInSettings
-                && NecmiTutorialSession.IsEnabled(state);
+            bool hasStep = state != null && step != null;
+            bool enabled = state != null && NecmiTutorialSession.IsEnabled(state);
+            // BUG-R7-06: etkileşimli etiket/buton/sonuç metni/altyazı/detay kartı
+            // üzerine balon gelmesin. Modal/host/ara sahne açıkken balon tamamen
+            // gizlenir (ertelenir); kapandığında 0.25 sn içinde geri gelir.
+            bool blocking = IsBlockingOverlayOpen();
+            bool show = ShouldShowBubble(approvedScene, hasStep,
+                _tutorial != null && _tutorial.IsComplete, IsDisabledInSettings, enabled, blocking);
             _bubbleRoot.SetActive(show);
             if (!show) return;
 
@@ -429,59 +457,85 @@ namespace HouseEdge.UI
             UiLookup.SetText(_bodyText, step.TextEn);
             UiLookup.SetText(_hintText, step.HintEn);
             if (_nextButton != null) _nextButton.gameObject.SetActive(step.AllowManualNext);
-            ApplyBubbleLayout(IsBlockingModalOpen());
+            ApplyBubbleLayout();
         }
 
-        // BUG-R5-06: mini masa / mini oyun modalı açıkken balon modalin
-        // altındaki ince şeride (sağda araç çubuğunun yanına) taşınır; böylece
-        // sonuç metni, masa düğmeleri ve olay günlüğü balonun altında kalmaz.
-        private bool IsBlockingModalOpen()
+        // Hangi panelin balonu engellediğini sahnedeki kullanıcı arayüzü
+        // bileşenlerinin görünürlük durumundan okur; hiçbir panele bağımlı değildir.
+        private bool IsBlockingOverlayOpen()
         {
-            StreetMiniTableView table = FindAnyObjectByType<StreetMiniTableView>(FindObjectsInactive.Include);
-            if (table != null && table.IsTableOpen) return true;
-            MiniGamePlayerHost host = FindAnyObjectByType<MiniGamePlayerHost>(FindObjectsInactive.Include);
-            if (host != null && host.IsOpen) return true;
+            if (_streetPanel == null) ResolveStreetPanel();
+            if (_streetPanel != null)
+            {
+                StreetMiniTableView table = _streetPanel.GetComponentInChildren<StreetMiniTableView>(true);
+                if (table != null && table.IsTableOpen) return true;
+                Transform caught = _streetPanel.transform.Find("CaughtPanel");
+                if (caught != null && caught.gameObject.activeInHierarchy) return true;
+            }
+            if (_host == null) _host = FindAnyObjectByType<MiniGamePlayerHost>(FindObjectsInactive.Include);
+            if (_host != null && _host.IsOpen) return true;
+            if (_cutscene == null) _cutscene = FindAnyObjectByType<CutscenePlayer>(FindObjectsInactive.Include);
+            if (_cutscene != null && _cutscene.IsPlaying) return true;
+            if (_nightReport == null) _nightReport = FindAnyObjectByType<NightReportPanel>(FindObjectsInactive.Include);
+            if (_nightReport != null && _nightReport.IsVisible) return true;
+            if (_decisionCard == null) _decisionCard = FindAnyObjectByType<DecisionEventCard>(FindObjectsInactive.Include);
+            if (_decisionCard != null && _decisionCard.IsShowing) return true;
+            if (_rankingPanel == null) _rankingPanel = FindAnyObjectByType<RankingPanel>(FindObjectsInactive.Include);
+            if (_rankingPanel != null && _rankingPanel.IsVisible) return true;
+            if (_pausePanel == null) _pausePanel = FindAnyObjectByType<PauseSettingsPanel>(FindObjectsInactive.Include);
+            if (_pausePanel != null && _pausePanel.IsOpen) return true;
+            if (_wardrobePanel == null) _wardrobePanel = FindAnyObjectByType<WardrobeShopPanel>(FindObjectsInactive.Include);
+            if (_wardrobePanel != null && _wardrobePanel.IsOpen) return true;
+            if (_staffPanel == null) _staffPanel = FindAnyObjectByType<StaffPanel>(FindObjectsInactive.Include);
+            if (_staffPanel != null && _staffPanel.IsOpen) return true;
+            if (_saveSlotsPanel == null) _saveSlotsPanel = FindAnyObjectByType<SaveSlotsPanel>(FindObjectsInactive.Include);
+            if (_saveSlotsPanel != null && _saveSlotsPanel.IsOpen) return true;
+            if (_newspaperPanel == null) _newspaperPanel = FindAnyObjectByType<NewspaperPanel>(FindObjectsInactive.Include);
+            if (_newspaperPanel != null && _newspaperPanel.IsOpen) return true;
+            if (_phonePanel == null) _phonePanel = FindAnyObjectByType<PhoneCallPanel>(FindObjectsInactive.Include);
+            if (_phonePanel != null && _phonePanel.IsOpen) return true;
+            if (_cityMapPanel == null) _cityMapPanel = FindAnyObjectByType<CityMapPanel>(FindObjectsInactive.Include);
+            if (_cityMapPanel != null && _cityMapPanel.gameObject.activeInHierarchy)
+            {
+                // Haritada seçili pinin detay kartı (sol alt) balonun alanına girer;
+                // kart görünürken balon gizlenir (BUG-R7-06 / 08_citymap).
+                GameObject detailCard = UiLookup.FindObject(_cityMapPanel.transform, "DetailCard");
+                if (detailCard == null || detailCard.activeInHierarchy) return true;
+            }
             return false;
         }
 
-        private void ApplyBubbleLayout(bool compact)
+        private void ApplyBubbleLayout()
         {
             if (_bubbleRect == null) return;
-            if (!compact)
-            {
-                // Varsayılan: sol alt, araç çubuğunun (y 1000) üstünde 860×226.
-                _bubbleRect.anchoredPosition = new Vector2(24f, 92f);
-                _bubbleRect.sizeDelta = new Vector2(860f, 226f);
-                if (_portraitRect != null) Place(_portraitRect, new Vector2(20f, 50f), new Vector2(118f, 140f));
-                if (_nameRect != null) Place(_nameRect, new Vector2(154f, 186f), new Vector2(500f, 30f));
-                if (_bodyText != null) Place(_bodyText.rectTransform, new Vector2(154f, 76f), new Vector2(500f, 108f));
-                if (_hintRect != null) Place(_hintRect, new Vector2(154f, 14f), new Vector2(500f, 56f));
-                if (_nextRect != null) Place(_nextRect, new Vector2(676f, 132f), new Vector2(164f, 48f));
-                if (_skipRect != null) Place(_skipRect, new Vector2(676f, 76f), new Vector2(164f, 44f));
-            }
-            else
-            {
-                // Modal açık: modalın (alt 940) altında, araç çubuğunun sağında 1080×124.
-                _bubbleRect.anchoredPosition = new Vector2(420f, 8f);
-                _bubbleRect.sizeDelta = new Vector2(1080f, 124f);
-                if (_portraitRect != null) Place(_portraitRect, new Vector2(10f, 14f), new Vector2(94f, 96f));
-                if (_nameRect != null) Place(_nameRect, new Vector2(116f, 92f), new Vector2(520f, 26f));
-                if (_bodyText != null)
-                {
-                    Place(_bodyText.rectTransform, new Vector2(116f, 10f), new Vector2(620f, 80f));
-                    _bodyText.fontSize = 17f;
-                    _bodyText.maxVisibleLines = 4;
-                }
-                if (_hintRect != null) Place(_hintRect, new Vector2(748f, 12f), new Vector2(170f, 100f));
-                if (_nextRect != null) Place(_nextRect, new Vector2(930f, 64f), new Vector2(140f, 46f));
-                if (_skipRect != null) Place(_skipRect, new Vector2(930f, 12f), new Vector2(140f, 42f));
-                return;
-            }
+            // Varsayılan: sol alt, araç çubuğunun (y 1000) üstünde 860×226.
+            _bubbleRect.anchoredPosition = new Vector2(24f, 92f);
+            _bubbleRect.sizeDelta = new Vector2(860f, 226f);
+            if (_portraitRect != null) Place(_portraitRect, new Vector2(20f, 50f), new Vector2(118f, 140f));
+            if (_nameRect != null) Place(_nameRect, new Vector2(154f, 186f), new Vector2(500f, 30f));
             if (_bodyText != null)
             {
-                _bodyText.fontSize = 20f;
-                _bodyText.maxVisibleLines = 4;
+                Place(_bodyText.rectTransform, new Vector2(154f, 76f), new Vector2(500f, 108f));
+                // Gövde 22 px taban; uzun adımlar (ör. read_report/cheat_space) taşmasın diye
+                // TMP otomatik sığdırma yalnız gerektiğinde 18 px'e kadar küçülür.
+                _bodyText.enableAutoSizing = true;
+                _bodyText.fontSize = 22f;
+                _bodyText.fontSizeMax = 22f;
+                _bodyText.fontSizeMin = 18f;
+                _bodyText.maxVisibleLines = 0;
+                _bodyText.overflowMode = TextOverflowModes.Overflow;
             }
+            if (_hintRect != null)
+            {
+                Place(_hintRect, new Vector2(154f, 14f), new Vector2(500f, 56f));
+                if (_hintText != null)
+                {
+                    _hintText.fontSize = 18f;
+                    _hintText.overflowMode = TextOverflowModes.Truncate;
+                }
+            }
+            if (_nextRect != null) Place(_nextRect, new Vector2(676f, 132f), new Vector2(164f, 48f));
+            if (_skipRect != null) Place(_skipRect, new Vector2(676f, 76f), new Vector2(164f, 44f));
         }
 
         private Sprite ResolvePortrait(string portraitId)
@@ -563,13 +617,12 @@ namespace HouseEdge.UI
             Place(nameText.rectTransform, new Vector2(154f, 186f), new Vector2(500f, 30f));
             _nameRect = nameText.rectTransform;
 
-            _bodyText = MakeText(bubble.transform, "BodyText", "", 20f, TextAlignmentOptions.TopLeft, UiTheme.Ink900);
+            _bodyText = MakeText(bubble.transform, "BodyText", "", 22f, TextAlignmentOptions.TopLeft, UiTheme.Ink900);
             Place(_bodyText.rectTransform, new Vector2(154f, 76f), new Vector2(500f, 108f));
             _bodyText.textWrappingMode = TextWrappingModes.Normal;
             _bodyText.overflowMode = TextOverflowModes.Overflow;
-            _bodyText.maxVisibleLines = 4;
 
-            _hintText = MakeText(bubble.transform, "HintText", "", 17f, TextAlignmentOptions.TopLeft, UiTheme.Ink600);
+            _hintText = MakeText(bubble.transform, "HintText", "", 18f, TextAlignmentOptions.TopLeft, UiTheme.Ink600);
             Place(_hintText.rectTransform, new Vector2(154f, 14f), new Vector2(500f, 56f));
             _hintText.textWrappingMode = TextWrappingModes.Normal;
             _hintText.overflowMode = TextOverflowModes.Truncate;

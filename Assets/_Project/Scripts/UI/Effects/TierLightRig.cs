@@ -78,22 +78,24 @@ namespace HouseEdge.UI
         public const int HardLightBudget = 24; // global + nokta ışıkları (Light2D) toplamı
         public const int AdditiveBlendStyleIndex = 1;
 
+        // BUG-R7-10 / VP7-08: sokak lambası ışık profili — sıcak sarı havuz (zemin
+        // #F6D58A), düşük yoğunluk ve ince halo; beyaza klip yok, diorama detayı görünür.
         private static readonly TierLightProfile StreetProfile = new TierLightProfile
         {
             Kind = AtmosphereSceneKind.Street,
             Label = "Street",
             GlobalColor = Rgb(0xBFD2F2),
             GlobalIntensity = 0.82f,
-            PointColor = Rgb(0xFFD08A),
-            AccentColor = Rgb(0xFFD08A),
+            PointColor = Rgb(0xF6D58A),
+            AccentColor = Rgb(0xF6D58A),
             DustColor = Rgb(0xBFD4F2),
-            PointIntensity = 1.5f,
-            PointOuterRadius = 4.5f,
-            PointInnerRadius = 0.5f,
-            Falloff = 0.6f,
-            GlowDiameter = 3.4f,
-            GlowAlpha = 0.34f,
-            FlickerAmplitude = 0.06f,
+            PointIntensity = 0.65f,
+            PointOuterRadius = 4.2f,
+            PointInnerRadius = 0.8f,
+            Falloff = 0.55f,
+            GlowDiameter = 2.4f,
+            GlowAlpha = 0.16f,
+            FlickerAmplitude = 0.05f,
             FlickerSpeed = 1f,
             NeonBurstFlicker = false,
             AmbientLightCount = 1,
@@ -110,12 +112,12 @@ namespace HouseEdge.UI
             PointColor = Rgb(0xFFC85C),
             AccentColor = Rgb(0xFDD67B),
             DustColor = Rgb(0xFDD67B),
-            PointIntensity = 1.4f,
+            PointIntensity = 0.85f,
             PointOuterRadius = 4.2f,
-            PointInnerRadius = 0.6f,
-            Falloff = 0.6f,
-            GlowDiameter = 3.2f,
-            GlowAlpha = 0.35f,
+            PointInnerRadius = 0.8f,
+            Falloff = 0.75f,
+            GlowDiameter = 2.6f,
+            GlowAlpha = 0.22f,
             FlickerAmplitude = 0.06f,
             FlickerSpeed = 1f,
             NeonBurstFlicker = false,
@@ -133,12 +135,12 @@ namespace HouseEdge.UI
             PointColor = Rgb(0xB563F5),
             AccentColor = Rgb(0xFF5CA8),
             DustColor = Rgb(0xB563F5),
-            PointIntensity = 1.8f,
+            PointIntensity = 0.95f,
             PointOuterRadius = 5.0f,
-            PointInnerRadius = 0.6f,
-            Falloff = 0.55f,
-            GlowDiameter = 4.2f,
-            GlowAlpha = 0.38f,
+            PointInnerRadius = 0.8f,
+            Falloff = 0.70f,
+            GlowDiameter = 3.2f,
+            GlowAlpha = 0.24f,
             FlickerAmplitude = 0.02f,
             FlickerSpeed = 1f,
             NeonBurstFlicker = true,
@@ -156,12 +158,12 @@ namespace HouseEdge.UI
             PointColor = Rgb(0xFFB84D),
             AccentColor = Rgb(0xFF6B5E),
             DustColor = Rgb(0xFFD27A),
-            PointIntensity = 1.2f,
+            PointIntensity = 0.80f,
             PointOuterRadius = 3.0f,
-            PointInnerRadius = 0.45f,
-            Falloff = 0.6f,
-            GlowDiameter = 2.8f,
-            GlowAlpha = 0.36f,
+            PointInnerRadius = 0.6f,
+            Falloff = 0.75f,
+            GlowDiameter = 2.3f,
+            GlowAlpha = 0.22f,
             FlickerAmplitude = 0.04f,
             FlickerSpeed = 1f,
             NeonBurstFlicker = false,
@@ -251,31 +253,31 @@ namespace HouseEdge.UI
             {
                 case VenueFixtureLightKind.Chandelier:
                     color = scene == AtmosphereSceneKind.Tier3 ? Rgb(0xFFD27A) : profile.PointColor;
-                    intensityScale = 1.35f;
+                    intensityScale = 1.15f;
                     radiusScale = 1.05f;
-                    glowScale = 1.25f;
+                    glowScale = 1.1f;
                     flickerMode = FlickerMode.SconceGlow;
                     flickerAmplitude = 0.03f;
                     return true;
                 case VenueFixtureLightKind.Neon:
                     color = scene == AtmosphereSceneKind.Tier2 ? Rgb(0xB563F5) : profile.AccentColor;
-                    intensityScale = 1.0f;
+                    intensityScale = 0.85f;
                     radiusScale = 1.0f;
-                    glowScale = 1.15f;
+                    glowScale = 1.05f;
                     flickerMode = FlickerMode.NeonBurst;
                     flickerAmplitude = 0.02f;
                     return true;
                 case VenueFixtureLightKind.WarmBulb:
                     color = scene == AtmosphereSceneKind.Tier2 ? Rgb(0xFFD08A) : Rgb(0xFFC85C);
-                    intensityScale = 1.0f;
+                    intensityScale = 0.9f;
                     radiusScale = 1.0f;
-                    glowScale = 1.0f;
+                    glowScale = 0.9f;
                     flickerMode = FlickerMode.BulbWarm;
                     flickerAmplitude = 0.06f;
                     return true;
                 case VenueFixtureLightKind.BarGlow:
                     color = Rgb(0xFFB067);
-                    intensityScale = 0.8f;
+                    intensityScale = 0.75f;
                     radiusScale = 0.82f;
                     glowScale = 0.95f;
                     flickerMode = FlickerMode.SconceGlow;
@@ -284,9 +286,9 @@ namespace HouseEdge.UI
                 case VenueFixtureLightKind.StageGlow:
                     color = scene == AtmosphereSceneKind.Tier2 ? Rgb(0xFF6B8E)
                         : scene == AtmosphereSceneKind.Tier3 ? Rgb(0xFFB84D) : Rgb(0xFFC85C);
-                    intensityScale = 1.1f;
+                    intensityScale = 0.95f;
                     radiusScale = 1.0f;
-                    glowScale = 1.15f;
+                    glowScale = 1.05f;
                     flickerMode = FlickerMode.SconceGlow;
                     flickerAmplitude = 0.05f;
                     return true;
@@ -394,6 +396,15 @@ namespace HouseEdge.UI
     {
         private const string RoomsRootName = "RoomsRoot";
         private const string ItemsRootName = "ItemsRoot";
+
+        // Sokak lambası altındaki yumuşak sıcak havuz (ek elips glow): düşük alfa,
+        // geniş yayılım; merkezde beyaz klip oluşturmaz (BUG-R7-10 / VP7-08).
+        public const float StreetLampPoolDiameter = 4.4f;
+        public const float StreetLampPoolVerticalScale = 0.42f;
+        public const float StreetLampPoolAlpha = 0.10f;
+        public static readonly Color StreetLampPoolColor = new Color(1f, 0.86f, 0.55f, 1f);
+        public static readonly Vector2 StreetLampViewport = new Vector2(0.582f, 0.432f);
+        public static readonly Vector2 StreetLampPoolViewport = new Vector2(0.563f, 0.286f);
 
         [SerializeField] private Light2D globalLight;
         [SerializeField] private AtmosphereSceneKind sceneKind = AtmosphereSceneKind.Tier1;
@@ -1039,14 +1050,15 @@ namespace HouseEdge.UI
             Camera cam = _camera != null ? _camera : Camera.main;
             _camera = cam;
             // Işık konumu kamera görüntü alanı oranından gelir (bgd_street_corner lambası).
-            Vector3 lampPosition = ViewportToWorld(new Vector2(0.582f, 0.432f));
+            Vector3 lampPosition = ViewportToWorld(StreetLampViewport);
             CreatePointLight(0, lampPosition, _profile.PointColor,
                 _profile.PointIntensity, _profile.PointInnerRadius, _profile.PointOuterRadius,
                 _profile.Falloff, _profile.GlowDiameter, _profile.GlowAlpha,
-                FlickerMode.BulbWarm, 0.06f, 1f, 0.71f);
+                FlickerMode.BulbWarm, _profile.FlickerAmplitude, _profile.FlickerSpeed, 0.71f);
 
-            // Lambanın altındaki sıcak ışık havuzu (yumuşak elips), hafif nabızla.
-            SpriteRenderer pool = CreateGlow(_lightsRoot, _profile.PointColor, 5.4f, 0.24f, 0.36f);
+            // Lambanın altındaki sıcak ışık havuzu (yumuşak elips), düşük alfa.
+            SpriteRenderer pool = CreateGlow(_lightsRoot, StreetLampPoolColor,
+                StreetLampPoolDiameter, StreetLampPoolAlpha, StreetLampPoolVerticalScale);
             if (pool != null)
             {
                 var poolRoot = new GameObject("StreetLampPool");
@@ -1062,14 +1074,17 @@ namespace HouseEdge.UI
             if (cam == null) return;
             if (_spawnedLights.Count > 0 && _spawnedLights[0] != null)
             {
-                Vector3 lamp = ViewportToWorld(new Vector2(0.582f, 0.432f));
+                Vector3 lamp = ViewportToWorld(StreetLampViewport);
                 _spawnedLights[0].transform.position = new Vector3(lamp.x, lamp.y, -0.05f);
             }
             if (_streetPoolGlow != null)
             {
-                Vector3 pool = ViewportToWorld(new Vector2(0.568f, 0.285f));
+                Vector3 pool = ViewportToWorld(StreetLampPoolViewport);
                 _streetPoolGlow.transform.position = new Vector3(pool.x, pool.y, 0.02f);
-                _streetPoolGlow.transform.localScale = new Vector3(5.4f / Mathf.Max(0.01f, _streetPoolGlow.sprite != null ? _streetPoolGlow.sprite.bounds.size.x : 2.56f), 0.36f * (5.4f / Mathf.Max(0.01f, _streetPoolGlow.sprite != null ? _streetPoolGlow.sprite.bounds.size.x : 2.56f)), 1f);
+                float natural = Mathf.Max(0.01f, _streetPoolGlow.sprite != null
+                    ? _streetPoolGlow.sprite.bounds.size.x : 2.56f);
+                float scale = StreetLampPoolDiameter / natural;
+                _streetPoolGlow.transform.localScale = new Vector3(scale, scale * StreetLampPoolVerticalScale, 1f);
             }
         }
 

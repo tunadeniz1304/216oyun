@@ -1,9 +1,268 @@
 using System;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
+using UnityEngine;
 
 namespace HouseEdge.UI
 {
+    /// <summary>Sokak noktasının 1920x1080 referans ekranındaki ölçülmüş yerleşimi (sol-üst orijin).</summary>
+    public struct StreetSpotLayout
+    {
+        public GameKind Kind;
+        public string PropSpriteKey;
+        public string MainNpcSpriteKey;
+        public string FallbackNpcSpriteKey;
+        public Vector2 PropGround;
+        public Vector2 NpcGround;
+        public Rect ClickRect;
+        public Rect PropShadowRect;
+        public Rect PropRect;
+        public Rect PropVisibleRect;
+        public Rect NpcShadowRect;
+        public Rect NpcRect;
+        public Rect NpcVisibleRect;
+        public Rect LabelRect;
+        public Rect TooltipRect;
+    }
+
+    /// <summary>
+    /// Sokak sahnesi yerleşim sabitleri (BUG-R7-06/10/11). Tüm dikdörtgenler
+    /// 1920x1080 referans ekranında sol-üst orijinlidir (x sağa, y aşağı).
+    /// SceneBuilder.Street bu değerleri bire bir uygular; EditMode testleri
+    /// etiket/tooltip/balon/HUD çakışmalarını ve ayak-zemin hizasını buradan doğrular.
+    /// </summary>
+    public static class StreetLayout
+    {
+        public const float ReferenceWidth = 1920f;
+        public const float ReferenceHeight = 1080f;
+
+        // P6 karakter tuvalleri: 768x1024, gövde merkezi x=384, nominal ayak çizgisi y=933.
+        public const float CharacterCanvasWidth = 768f;
+        public const float CharacterCanvasHeight = 1024f;
+        public const float CharacterCenterX = 384f;
+        public const float CharacterNominalFootLineY = 933f;
+        public const float CharacterDisplayWidth = 96f;
+        public const float CharacterDisplayHeight = 128f;
+
+        // Sokak arka planı: bgd_street_corner 1920x1080; kamera ortho 6.6 (görünür
+        // yükseklik 13.2 birim). Kenar rengi, kameranın düz zemin rengiyle eşleşir.
+        public const float BackgroundSpritePixelWidth = 1920f;
+        public const float BackgroundSpritePixelHeight = 1080f;
+        public static readonly Color BackgroundClearColor = new Color(33f / 255f, 42f / 255f, 54f / 255f, 1f);
+
+        // Üst HUD kapsülü (y 14..102) altında değil, sol sütunda OBJECTIVES'ın (y 128..294)
+        // altında tek satırlık sade ipucu; çatı tepesini/HUD'ı kapatmaz.
+        public static readonly Rect HintRect = new Rect(26f, 310f, 339f, 44f);
+        // Varsayılan öğretici balonu (HudLayout.TutorialBubbleDefaultRect ile aynı):
+        // sol alt, araç çubuğunun üstünde; Hi-Lo etiketinin 9 px üstünde biter.
+        public static readonly Rect BubbleRect = new Rect(24f, 762f, 860f, 226f);
+        public static readonly Rect NightPanelRect = new Rect(1539f, 930f, 360f, 128f);
+
+        // Sokak mini masa başlığı: 9-slice lacivert panelin 36 px'lik altın çerçevesi
+        // başlık glyph'lerinin üstünden geçmesin diye başlık şeridi içeri alındı.
+        public const float TableFrameBorder = 36f;
+        public const float TableTitleTop = 30f;
+        public const float TableTitleHeight = 42f;
+        public const float TableInfoTop = 72f;
+        public const float TableInfoHeight = 32f;
+
+        public const float TooltipWidth = 360f;
+        public const float TooltipHeight = 132f;
+        public static readonly Rect NecmiLabelRect = new Rect(911f, 520f, 200f, 42f);
+        public static readonly Rect NecmiShadowRect;
+        public static readonly Rect NecmiNpcRect;
+        public static readonly Rect NecmiNpcVisibleRect;
+
+        private static readonly StreetSpotLayout HiLoSpot;
+        private static readonly StreetSpotLayout CrapsSpot;
+        private static readonly StreetSpotLayout ShellSpot;
+        private static readonly StreetSpotLayout HighCardSpot;
+
+        static StreetLayout()
+        {
+            float foot;
+            NecmiNpcRect = AnchoredCharacter("chr_kara_necmi_fullbody_teasing_a", 1011f, 690f,
+                out NecmiNpcVisibleRect, out foot);
+            NecmiShadowRect = Ellipse(1011f, 688f, 62f, 22f);
+
+            HiLoSpot = BuildSpot(GameKind.HiLo, "itm_street_hilo_case_a",
+                "chr_staff_dealer_01", null,
+                740f, 695f, 230f, 230f, 150f,
+                868f, 700f,
+                new Rect(665f, 711f, 190f, 42f),
+                new Rect(880f, 352f, TooltipWidth, TooltipHeight),
+                new Rect(660f, 500f, 240f, 254f));
+
+            // Barbut duvarı sağ alt kaldırımda (ikinci kat cephesinde değil), operatörü
+            // yanında; tooltip küme üstünde, etiket/krem pil ve Necmi'den ayrık.
+            CrapsSpot = BuildSpot(GameKind.StreetCraps, "itm_street_craps_wall_a",
+                "chr_operator_craps_01", "chr_staff_dealer_02",
+                1578f, 700f, 230f, 230f, 150f,
+                1688f, 710f,
+                new Rect(1500f, 722f, 200f, 42f),
+                new Rect(1400f, 360f, TooltipWidth, TooltipHeight),
+                new Rect(1498f, 512f, 236f, 260f));
+
+            ShellSpot = BuildSpot(GameKind.ShellGame, "itm_street_shell_box_a",
+                "chr_operator_shell_01", "chr_customer_cheat_01",
+                1300f, 860f, 230f, 230f, 160f,
+                1425f, 870f,
+                new Rect(1240f, 892f, 180f, 42f),
+                new Rect(1119f, 540f, TooltipWidth, TooltipHeight),
+                new Rect(1205f, 682f, 255f, 258f));
+
+            HighCardSpot = BuildSpot(GameKind.HighCard, "itm_street_highcard_lamp_a",
+                "chr_customer_gambler_01", null,
+                500f, 600f, 172.5f, 230f, 56f,
+                600f, 610f,
+                new Rect(425f, 630f, 220f, 42f),
+                new Rect(384f, 258f, TooltipWidth, TooltipHeight),
+                new Rect(405f, 400f, 245f, 282f));
+        }
+
+        public static StreetSpotLayout For(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.StreetCraps: return CrapsSpot;
+                case GameKind.ShellGame: return ShellSpot;
+                case GameKind.HighCard: return HighCardSpot;
+                default: return HiLoSpot;
+            }
+        }
+
+        /// <summary>
+        /// Arka plan sprite'ını kamerayı tamamen kaplayacak şekilde ölçekler
+        /// (16:9'da 1.0; ultra-genişte genişlikten, dikeyde yükseklikten büyütür).
+        /// Böylece diorama çevresinde dikdörtgen çerçeve/boş slate bant kalmaz.
+        /// </summary>
+        public static float CoverScale(float spriteWidth, float spriteHeight, float viewWidth, float viewHeight)
+        {
+            if (spriteWidth <= 0.0001f || spriteHeight <= 0.0001f) return 1f;
+            float sx = viewWidth / spriteWidth;
+            float sy = viewHeight / spriteHeight;
+            return sx > sy ? sx : sy;
+        }
+
+        /// <summary>Bir karakterin görünür ayak tabanı (alfa alt sınırı) oranı; 0..1 arası.</summary>
+        public static float CharacterFootFraction(string spriteKey)
+        {
+            float xMin, xMax, yMin, yMax;
+            CharacterBounds(spriteKey, out xMin, out xMax, out yMin, out yMax);
+            return yMax / CharacterCanvasHeight;
+        }
+
+        private static StreetSpotLayout BuildSpot(GameKind kind, string propKey,
+            string npcKey, string fallbackNpcKey,
+            float propGroundX, float propGroundY, float propWidth, float propHeight, float propShadowWidth,
+            float npcGroundX, float npcGroundY,
+            Rect labelRect, Rect tooltipRect, Rect clickRect)
+        {
+            Rect propVisible;
+            Rect propRect = AnchoredProp(propKey, propGroundX, propGroundY, propWidth, propHeight, out propVisible);
+            Rect npcVisible;
+            float foot;
+            Rect npcRect = AnchoredCharacter(npcKey, npcGroundX, npcGroundY, out npcVisible, out foot);
+            return new StreetSpotLayout
+            {
+                Kind = kind,
+                PropSpriteKey = propKey,
+                MainNpcSpriteKey = npcKey,
+                FallbackNpcSpriteKey = fallbackNpcKey,
+                PropGround = new Vector2(propGroundX, propGroundY),
+                NpcGround = new Vector2(npcGroundX, npcGroundY),
+                ClickRect = clickRect,
+                PropShadowRect = Ellipse(propGroundX, propGroundY - 2f, propShadowWidth, 28f),
+                PropRect = propRect,
+                PropVisibleRect = propVisible,
+                NpcShadowRect = Ellipse(npcGroundX, npcGroundY - 2f, 62f, 22f),
+                NpcRect = npcRect,
+                NpcVisibleRect = npcVisible,
+                LabelRect = labelRect,
+                TooltipRect = tooltipRect
+            };
+        }
+
+        private static Rect AnchoredCharacter(string spriteKey, float groundX, float groundY,
+            out Rect visible, out float footFraction)
+        {
+            float xMin, xMax, yMin, yMax;
+            CharacterBounds(spriteKey, out xMin, out xMax, out yMin, out yMax);
+            float width = CharacterDisplayWidth;
+            float height = CharacterDisplayHeight;
+            float left = groundX - width * 0.5f;
+            float top = groundY - (yMax / CharacterCanvasHeight) * height;
+            Rect full = new Rect(left, top, width, height);
+            float vx0 = left + (xMin / CharacterCanvasWidth) * width;
+            float vx1 = left + (xMax / CharacterCanvasWidth) * width;
+            float vy0 = top + (yMin / CharacterCanvasHeight) * height;
+            float vy1 = top + (yMax / CharacterCanvasHeight) * height;
+            visible = new Rect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+            footFraction = yMax / CharacterCanvasHeight;
+            return full;
+        }
+
+        private static Rect AnchoredProp(string spriteKey, float groundX, float groundY,
+            float displayWidth, float displayHeight, out Rect visible)
+        {
+            float canvasW, canvasH, xMin, xMax, yMin, yMax;
+            PropBounds(spriteKey, out canvasW, out canvasH, out xMin, out xMax, out yMin, out yMax);
+            float left = groundX - displayWidth * 0.5f;
+            float top = groundY - (yMax / canvasH) * displayHeight;
+            Rect full = new Rect(left, top, displayWidth, displayHeight);
+            float vx0 = left + (xMin / canvasW) * displayWidth;
+            float vx1 = left + (xMax / canvasW) * displayWidth;
+            float vy0 = top + (yMin / canvasH) * displayHeight;
+            float vy1 = top + (yMax / canvasH) * displayHeight;
+            visible = new Rect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+            return full;
+        }
+
+        private static Rect Ellipse(float centerX, float centerY, float width, float height)
+        {
+            return new Rect(centerX - width * 0.5f, centerY - height * 0.5f, width, height);
+        }
+
+        // Ölçülen alfa sınır kutuları (768x1024 tuvallerde piksel; P6 sprite ailesi).
+        private static void CharacterBounds(string spriteKey, out float xMin, out float xMax,
+            out float yMin, out float yMax)
+        {
+            switch (spriteKey)
+            {
+                case "chr_staff_dealer_01":
+                    xMin = 215f; xMax = 553f; yMin = 237f; yMax = 935f; return;
+                case "chr_operator_craps_01":
+                case "chr_staff_dealer_02":
+                    xMin = 197f; xMax = 670f; yMin = 89f; yMax = 935f; return;
+                case "chr_operator_shell_01":
+                    xMin = 201f; xMax = 566f; yMin = 88f; yMax = 935f; return;
+                case "chr_customer_gambler_01":
+                    xMin = 201f; xMax = 564f; yMin = 141f; yMax = 886f; return;
+                case "chr_customer_cheat_01":
+                    xMin = 182f; xMax = 565f; yMin = 129f; yMax = 901f; return;
+                default: // chr_kara_necmi_fullbody_teasing_a ve tam boy P6 karakterleri
+                    xMin = 181f; xMax = 581f; yMin = 89f; yMax = 935f; return;
+            }
+        }
+
+        // Ölçülen alfa sınır kutuları (1024x1024 veya 768x1024 tuvallerde piksel).
+        private static void PropBounds(string spriteKey, out float canvasW, out float canvasH,
+            out float xMin, out float xMax, out float yMin, out float yMax)
+        {
+            switch (spriteKey)
+            {
+                case "itm_street_craps_wall_a":
+                    canvasW = 1024f; canvasH = 1024f; xMin = 200f; xMax = 823f; yMin = 94f; yMax = 888f; return;
+                case "itm_street_shell_box_a":
+                    canvasW = 1024f; canvasH = 1024f; xMin = 115f; xMax = 909f; yMin = 129f; yMax = 888f; return;
+                case "itm_street_highcard_lamp_a":
+                    canvasW = 768f; canvasH = 1024f; xMin = 291f; xMax = 477f; yMin = 94f; yMax = 888f; return;
+                default: // itm_street_hilo_case_a
+                    canvasW = 1024f; canvasH = 1024f; xMin = 209f; xMax = 814f; yMin = 94f; yMax = 888f; return;
+            }
+        }
+    }
+
     /// <summary>
     /// Sokak sahnesinin nokta katmanı (H-03): dört tıklanabilir oyun noktasının
     /// kapalı/açık durumu ve hover ipucu metinlerini (oyun adı, bahis aralığı,
@@ -74,9 +333,10 @@ namespace HouseEdge.UI
                 int handsCap = StreetGameRules.MaxHandsPerGamePerNight;
                 float risk;
                 string band = CatchRiskBand(kind, minBet, cheatSkill, out risk);
-                string text = GetDisplayName(kind) + "\n"
+                // VP7-10: 360×132 lacivert-altın kart; 22 px altın başlık + 18 px üç satır.
+                string text = "<color=#F6C34E><size=22><b>" + GetDisplayName(kind) + "</b></size></color>\n"
                     + "$" + minBet + "–$" + maxBet + " · Catch risk: " + band
-                    + "\nHands here tonight: " + playedHere + "/" + handsCap
+                    + "\nHands tonight: " + playedHere + "/" + handsCap
                     + (closed ? "\nClosed tonight — try another corner." : "\nClick to play.");
                 spot.SetTooltipText(text);
             }

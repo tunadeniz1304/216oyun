@@ -163,9 +163,12 @@ namespace HouseEdge.UI
             if (targetLight != null) targetLight.intensity = Mathf.Max(0f, _baseIntensity * multiplier);
             if (glowRenderer != null)
             {
-                float alpha = Mathf.Clamp01(_baseGlowAlpha * Mathf.Lerp(1f, multiplier, 0.75f));
+                // Glow alfası taban değerin üstüne çıkmaz (üst sınır = _baseGlowAlpha);
+                // titreme yalnız aşağı doğru nefes alır, parlak tepe klip yapmaz.
+                float alpha = Mathf.Clamp(_baseGlowAlpha * Mathf.Lerp(1f, multiplier, 0.75f),
+                    0f, Mathf.Max(0f, _baseGlowAlpha));
                 glowRenderer.color = new Color(glowTint.r, glowTint.g, glowTint.b, alpha);
-                float pulse = Mathf.Lerp(1f, multiplier, 0.5f);
+                float pulse = Mathf.Lerp(0.97f, 1f, Mathf.Clamp01(multiplier));
                 glowRenderer.transform.localScale = new Vector3(_baseGlowScale.x * pulse, _baseGlowScale.y * pulse, 1f);
             }
         }
