@@ -1,0 +1,182 @@
+using HouseEdge.Core.Contracts;
+
+namespace HouseEdge.Simulation
+{
+    /// <summary>
+    /// WP2 adapter katsayıları. BalanceConfigData'da karşılığı olmayan sabitler burada
+    /// tek noktada durur; değerler docs/BALANCE.md taslağıyla hizalıdır ve BALANCE.md /
+    /// WP0 sözleşme güncellemesinde BalanceConfigData'ya taşınmaları önerilir (bkz. PR).
+    /// Kod içine dağılmış denge sabiti yoktur.
+    /// </summary>
+    public static class EconomyBalanceDefaults
+    {
+        // Talep: çarpan = min(1 + cazibe * puanBaşı, tavan). Cazibe (Dekor) = cazibe puanı toplamı (D-04).
+        // (1 + Dekor) doğrudan uygulanırsa ilk masada bile talep katlanır; BALANCE ölçeklemesi budur.
+        public const float AttractionDemandPerPoint = 0.12f;
+        public const float AttractionDemandFactorCap = 3.2f;
+
+        // Mahalle bütçe çarpanları (Liman / Çarşı / Sahil).
+        public static float NeighborhoodBudgetMultiplier(Neighborhood hood)
+        {
+            switch (hood)
+            {
+                case Neighborhood.Market: return 1.0f;
+                case Neighborhood.Seaside: return 1.15f;
+                default: return 0.9f;
+            }
+        }
+
+        // Basamak kabuk değerleri: güvenlik / gizlilik tabanı (BALANCE Bölüm 1 ve 6).
+        public static int VenueBaseSecurity(VenueTier tier)
+        {
+            switch (tier)
+            {
+                case VenueTier.Tier3: return 25;
+                case VenueTier.Tier2: return 15;
+                case VenueTier.Tier1: return 5;
+                default: return 0;
+            }
+        }
+
+        public static int VenueBasePrivacy(VenueTier tier)
+        {
+            switch (tier)
+            {
+                case VenueTier.Tier3: return 20;
+                case VenueTier.Tier2: return 12;
+                case VenueTier.Tier1: return 5;
+                default: return 0;
+            }
+        }
+
+        // Gizlilik ısı indirimi: puan başına %2, en fazla %50 (tavan BalanceConfigData'dadır).
+        public const float PrivacyHeatReductionPerPoint = 0.02f;
+
+        // Oyun başına müşteri hacmi: bahis = min(bütçe * mahalle * risk * handleFactor, handleCap).
+        // BALANCE Bölüm 5 tablosu; ItemDefinitionData'ya alan önerisi PR'dadır.
+        public static float HandleFactorFor(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.HiLo: return 1.2f;
+                case GameKind.StreetCraps: return 2.2f;
+                case GameKind.Slot: return 7.5f;
+                case GameKind.Wheel: return 3.6f;
+                case GameKind.Roulette: return 9.5f;
+                case GameKind.Blackjack: return 11.0f;
+                case GameKind.Crash: return 9.5f;
+                case GameKind.Mines: return 7.5f;
+                case GameKind.VideoPoker: return 9.0f;
+                default: return 1.0f;
+            }
+        }
+
+        public static int HandleCapPerCustomerFor(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.HiLo: return 800;
+                case GameKind.StreetCraps: return 1500;
+                case GameKind.Slot: return 2500;
+                case GameKind.Wheel: return 2000;
+                case GameKind.Roulette: return 5000;
+                case GameKind.Blackjack: return 6000;
+                case GameKind.Crash: return 4000;
+                case GameKind.Mines: return 4000;
+                case GameKind.VideoPoker: return 4000;
+                default: return int.MaxValue;
+            }
+        }
+
+        // Memnuniyet (BALANCE 2.5): taban, tavan/taban ve bonus katsayıları.
+        public const float SatisfactionBase = 80f;
+        public const float SatisfactionFloor = 5f;
+        public const float SatisfactionCeiling = 95f;
+        public const float ComfortBonusCap = 10f;
+        public const float GenerosityBonusPerPercentPoint = 1.5f;
+        public const float GenerosityBonusCap = 8f;
+        public const float DealerSkillSatisfactionBonusPerPoint = 1.5f;
+        public const float BarServiceSatisfactionBonus = 2f;
+
+        // Krupiye kaybı: (5 - Skill) * puan başına (BALANCE 2.2: yetenek 1..5 -> %4/%3/%2/%1/%0).
+        public const float DealerLossPerMissingSkillPoint = 0.01f;
+
+        // Dayanıklılık: standart kayıp ItemDefinitionData'dan gelir (BALANCE: ucuz 8, standart 4, lüks 2).
+        public const float CheapDurabilityLossMultiplier = 2.0f;
+        public const float LuxuryDurabilityLossMultiplier = 0.5f;
+        public const int DurabilityRiskThreshold = 30;
+        public const float BreakChanceAtZeroDurability = 0.5f;
+        public const float TechnicianBreakChanceMultiplier = 0.4f;
+        public const float TechnicianRepairCostMultiplier = 0.8f;
+
+        // Bar: oda + tezgâh + barmen şartı; garson geliri %10 artırır.
+        public const float BarGrossSpendPerCustomer = 14f;
+        public const float BarNetMarginFraction = 0.60f;
+        public const float WaiterBarMultiplier = 1.10f;
+
+        // Muhasebeci varsa kira + işletme giderinde indirim (BALANCE 2.3).
+        public const float AccountantExpenseDiscountFraction = 0.05f;
+
+        // Rüşvet etkinliğinde "ilişki iyi" sayılan komiser ilişkisi eşiği.
+        public const float BribeGoodRelationThreshold = 50f;
+
+        // Pasif mekân ısısı: BalanceConfigData'da 1. ve 2. basamak alanları var; 3. basamak türetilir.
+        public const int PassiveHeatTier3 = 3;
+
+        // Sahne + sanatçı cazibe bonusu (BALANCE Bölüm 6).
+        public const int PerformerAttractionBonus = 15;
+
+        // Yedek personel ilerletmesi (WP5 gelene kadar): çalışılan gece başına yorgunluk.
+        public const int FatiguePerNight = 12;
+
+        // Olay başına ısı şiddeti puanı (MASTER kavga/polisl vakası +5..+15 aralığının alt ucu).
+        public const int IncidentHeatSeverityPerIncident = 5;
+
+        // Kural varyantı bulunamazsa kullanılan Hi-Lo ev avantajı (%5).
+        public const float FallbackHouseEdge = 0.05f;
+
+        /// <summary>
+        /// Basamağa göre arşetip karışımı (BALANCE 2.4, archetypeMixByTier).
+        /// Balina yalnızca VIP oda varken karışımda yer alır. Bilinmeyen basamakta
+        /// arşetipin kendi Weight alanı yedek olarak kullanılır.
+        /// </summary>
+        public static float ArchetypeWeightFor(VenueTier tier, CustomerArchetypeKind kind, float fallbackWeight, bool hasVipRoom)
+        {
+            switch (tier)
+            {
+                case VenueTier.Tier1:
+                    switch (kind)
+                    {
+                        case CustomerArchetypeKind.LocalRegular: return 35f;
+                        case CustomerArchetypeKind.Tourist: return 25f;
+                        case CustomerArchetypeKind.Gambler: return 40f;
+                        default: return 0f;
+                    }
+                case VenueTier.Tier2:
+                    switch (kind)
+                    {
+                        case CustomerArchetypeKind.LocalRegular: return 25f;
+                        case CustomerArchetypeKind.Tourist: return 20f;
+                        case CustomerArchetypeKind.Gambler: return 35f;
+                        case CustomerArchetypeKind.Cheat: return 15f;
+                        case CustomerArchetypeKind.UndercoverCop: return 5f;
+                        case CustomerArchetypeKind.Whale: return hasVipRoom ? 4f : 0f;
+                        default: return fallbackWeight;
+                    }
+                case VenueTier.Tier3:
+                    switch (kind)
+                    {
+                        case CustomerArchetypeKind.LocalRegular: return 16f;
+                        case CustomerArchetypeKind.Tourist: return 22f;
+                        case CustomerArchetypeKind.Gambler: return 34f;
+                        case CustomerArchetypeKind.Cheat: return 11f;
+                        case CustomerArchetypeKind.UndercoverCop: return 9f;
+                        case CustomerArchetypeKind.Whale: return hasVipRoom ? 8f : 0f;
+                        default: return fallbackWeight;
+                    }
+                default:
+                    return fallbackWeight;
+            }
+        }
+    }
+}
