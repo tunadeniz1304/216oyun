@@ -132,6 +132,20 @@ namespace HouseEdge.Managers
             return result;
         }
 
+        /// <summary>H-25: odadaki yerleşimi kimliğine göre bulur (seçim/taşıma).</summary>
+        public ItemPlacementState FindPlacement(RoomInstanceState room, string placementId)
+        {
+            return BuildVenueService.FindPlacement(room, placementId);
+        }
+
+        /// <summary>H-25: satış değeri (kalite ayarlı değerin %50'si, BuildPricing).</summary>
+        public int GetSellValue(RoomInstanceState room, string placementId)
+        {
+            ItemPlacementState placement = FindPlacement(room, placementId);
+            if (placement == null || Catalog == null) return 0;
+            return BuildPricing.GetSellValue(placement, Catalog, Catalog.Balance);
+        }
+
         public int GetNightlyRent()
         {
             VenueInstanceState venue = ActiveVenue;

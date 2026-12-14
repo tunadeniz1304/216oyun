@@ -973,7 +973,9 @@ namespace HouseEdge.Editor
             // Renovation -> Staff -> Finance sirasiyla imlec ilerler.
             const float headingHeight = 36f;
             const float headingGap = 6f;
-            float cursor = 252f;
+            // H-20/H-25: hazir-olus + tahmin + yerlestirme blogu uste eklendi;
+            // Games basligi bu cursor'dan asagi kayar (icerik kaydirilir).
+            float cursor = 816f;
             float gamesHeadingTop = cursor;
             cursor += headingHeight + headingGap;
             float itemsTop = cursor;
@@ -1019,9 +1021,35 @@ namespace HouseEdge.Editor
             MakeButton(ctx, content, "CityMapButton", "City Map / Relocate", 20f);
             PlaceFixed(content.transform.Find("CityMapButton").gameObject, 420f, 136f, 186f, 52f);
 
+            // H-20: gece acmadan once hazir-olus kontrol listesi + tahmin.
+            var readinessText = MakeText(ctx, content, "ReadinessText", "", 21f, TextAlignmentOptions.TopLeft, false);
+            readinessText.fontSizeMax = 21f;
+            readinessText.fontSizeMin = 16f;
+            readinessText.enableAutoSizing = true;
+            StretchTop(content.transform.Find("ReadinessText"), 196f, 150f);
+            var estimateText = MakeText(ctx, content, "TonightEstimateText", "", 21f, TextAlignmentOptions.TopLeft, false);
+            estimateText.fontSizeMax = 21f;
+            estimateText.fontSizeMin = 16f;
+            estimateText.enableAutoSizing = true;
+            StretchTop(content.transform.Find("TonightEstimateText"), 352f, 56f);
+
             // Insa bolumu: her liste tam genislikte tek sutun (BUG-R3-05).
             MakeText(ctx, content, "BuildSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(content.transform.Find("BuildSummaryText"), 200f, 60f);
+            StretchTop(content.transform.Find("BuildSummaryText"), 414f, 44f);
+
+            // H-25: kalite secimi + yerlestirme iptali + ipucu + secili esya aksiyonlari.
+            MakeButton(ctx, content, "QualityButton", "Quality: Standard — tap to change", 20f);
+            PlaceFixed(content.transform.Find("QualityButton").gameObject, 24f, 464f, 300f, 52f);
+            MakeButton(ctx, content, "CancelPlacementButton", "Cancel placement", 20f);
+            PlaceFixed(content.transform.Find("CancelPlacementButton").gameObject, 336f, 464f, 264f, 52f);
+            var placementHint = MakeText(ctx, content, "PlacementHintText", "", 21f, TextAlignmentOptions.TopLeft, false);
+            placementHint.fontSizeMax = 21f;
+            placementHint.fontSizeMin = 16f;
+            placementHint.enableAutoSizing = true;
+            StretchTop(content.transform.Find("PlacementHintText"), 522f, 44f);
+            MakePlanHeading(ctx, content, "PlacementHeadingText", "Placed item", 572f);
+            AddVerticalList(content, "PlacementSection/SelectedItemButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(24f, -(614f + PlanListHeight(4))), new Vector2(-24f, -614f));
 
             MakePlanHeading(ctx, content, "GamesHeadingText", "Games", gamesHeadingTop);
             AddVerticalList(content, "BuildSection/ItemButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
@@ -2717,6 +2745,8 @@ namespace HouseEdge.Editor
                 systems.AddComponent<RelocationManager>();
                 systems.AddComponent<NightController>();
                 systems.AddComponent<VenuePlacementSync>();
+                // H-25: hayalet yerlestirme/seçim denetleyicisi (dünya giridi).
+                systems.AddComponent<PlacementModeController>();
                 systems.AddComponent<VenueCrowdController>();
             });
 
