@@ -481,9 +481,11 @@ namespace HouseEdge.Editor
             };
             string[] chipTexts =
             {
-                "$0", "Reputation 20/100", "Heat 0/100", "Trust 50/100", "Last night 50/100", "Commissioner 20/100", "Credit 50"
+                "$0", "Reputation 20/100", "Heat 0/100", "Trust 50/100", "Satisfaction (last night) 50/100", "Commissioner 20/100", "Credit 50"
             };
-            float[] chipFonts = { 28f, 22f, 22f, 22f, 22f, 22f, 22f };
+            // H-17: ikincil çipler (Commissioner/Credit) ana kaynakların
+            // gerisinde, daha küçük puntoyla yarışmaz.
+            float[] chipFonts = { 28f, 22f, 22f, 22f, 22f, 18f, 18f };
             const float chipWidth = 262f;
             const float chipGap = 9f;
             for (int i = 0; i < chipNames.Length; i++)
@@ -1900,13 +1902,19 @@ namespace HouseEdge.Editor
             rect.anchorMax = new Vector2(0.5f, 0f);
             rect.pivot = new Vector2(0.5f, 0f);
             rect.anchoredPosition = new Vector2(0f, 170f);
-            rect.sizeDelta = new Vector2(900f, 64f);
-            MakeText(ctx, toast.transform, "ToastText", "", 26f, TextAlignmentOptions.Center, false);
-            var textRect = toast.transform.Find("ToastText").GetComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(16f, 6f);
-            textRect.offsetMax = new Vector2(-16f, -6f);
+            // H-24: panel 3 toast satırı taşır (eski tek satır 64px yerine
+            // 3 x 60px + aralıklar); ToastView kuyruktan doldurur.
+            rect.sizeDelta = new Vector2(900f, 188f);
+            string[] slotNames = { "ToastText", "ToastText2", "ToastText3" };
+            for (int i = 0; i < slotNames.Length; i++)
+            {
+                MakeText(ctx, toast.transform, slotNames[i], "", 26f, TextAlignmentOptions.Center, false);
+                var textRect = toast.transform.Find(slotNames[i]).GetComponent<RectTransform>();
+                textRect.anchorMin = new Vector2(0f, 1f);
+                textRect.anchorMax = new Vector2(1f, 1f);
+                textRect.offsetMin = new Vector2(16f, -(i * 64f + 60f));
+                textRect.offsetMax = new Vector2(-16f, -(i * 64f));
+            }
         }
 
         // ------------------------------------------------------------------

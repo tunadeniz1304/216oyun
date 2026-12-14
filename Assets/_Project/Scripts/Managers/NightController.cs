@@ -291,14 +291,23 @@ namespace HouseEdge.Managers
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null) return;
             if (IsTextInputFocused()) return;
-            if (_flow.State == null || _flow.State.CurrentPhase != NightPhase.Open) return;
-            // H-23: dışarıdan durdurulmuşken (sokak hile refleksi Space ister) hız tuşları yenmez.
-            if (_flow.IsExternalPause) return;
+            if (_flow.State == null) return;
+            // H-23: Space/1/2/3 yalnız mekân gecesinin Open fazında işler;
+            // sokak gecesinde Space hile refleksine aittir, mini masa
+            // açıkken (dış duraklatma) hız tuşları masa girdisini yemez.
+            if (!ShouldHandleSpeedKeys(_flow.State.CurrentMode,
+                    _flow.State.CurrentPhase, _flow.IsExternalPause)) return;
 
             if (keyboard.spaceKey.wasPressedThisFrame) TogglePause();
             else if (keyboard.digit1Key.wasPressedThisFrame) SetSpeedKey(1);
             else if (keyboard.digit2Key.wasPressedThisFrame) SetSpeedKey(2);
             else if (keyboard.digit3Key.wasPressedThisFrame) SetSpeedKey(3);
+        }
+
+        /// <summary>H-23 hız tuşu kapısı (saf; EditMode testlerinde doğrulanır).</summary>
+        public static bool ShouldHandleSpeedKeys(NightMode mode, NightPhase phase, bool externalPause)
+        {
+            return mode == NightMode.Venue && phase == NightPhase.Open && !externalPause;
         }
 
         private static bool IsTextInputFocused()

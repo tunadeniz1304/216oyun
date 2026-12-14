@@ -1,18 +1,158 @@
+using System;
+using System.Collections.Generic;
 using HouseEdge.Core;
 using TMPro;
 using UnityEngine;
 
 namespace HouseEdge.UI
 {
+    /// <summary>Toast türü (H-24): her türün kendi rengi vardır.</summary>
+    public enum ToastKind
+    {
+        Info = 0,
+        Warning = 1,
+        Error = 2,
+        Success = 3
+    }
+
+    /// <summary>
+    /// H-24: ardışık toast'lar birbirini ezmez; FIFO kuyrukta sıralanır,
+    /// en çok <see cref="MaxVisible"/> mesaj görünür, her biri ekrana
+    /// geldiği andan itibaren <see cref="DisplaySeconds"/> saniye kalır.
+    /// Saf C# sınıfı: Unity bağımlılığı yoktur, EditMode testlerinde
+    /// sahte zamanla doğrudan sürülür.
+    /// </summary>
+    public class ToastQueue
+    {
+        public const int MaxVisible = 3;
+        public const float DisplaySeconds = 3.5f;
+        public const int MaxQueued = 12;
+
+        private sealed class Entry
+        {
+            public string Text;
+            public ToastKind Kind;
+            public float ShownAt = -1f; // -1: henüz görünür değil (kuyrukta)
+        }
+
+        private readonly List<Entry> _entries = new List<Entry>();
+
+        public int Count { get { return _entries.Count; } }
+
+        /// <summary>Kuyrukta (görünür olmayan) bekleyen mesaj sayısı.</summary>
+        public int PendingCount
+        {
+            get { return Math.Max(0, _entries.Count - VisibleCount); }
+        }
+
+        public int VisibleCount
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < _entries.Count; i++)
+                {
+                    if (_entries[i].ShownAt >= 0f) n++;
+                    else break;
+                }
+                return n;
+            }
+        }
+
+        /// <summary>Mesajı kuyruğa ekler; boş metin yok sayılır. Boşluk varsa hemen görünür olur.</summary>
+        public void Enqueue(string message, ToastKind kind, float now)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            Tick(now);
+            _entries.Add(new Entry { Text = message, Kind = kind });
+            // Koruma: sınırsız yığılma olmasın; en eski bekleyen mesaj düşer.
+            while (_entries.Count > MaxQueued)
+            {
+                int drop = VisibleCount;
+                if (drop >= _entries.Count) break;
+                _entries.RemoveAt(drop);
+            }
+            Promote(now);
+        }
+
+        /// <summary>Süresi dolan görünür mesajları kaldırır, sıradakileri ekrana alır.</summary>
+        public void Tick(float now)
+        {
+            for (int i = 0; i < _entries.Count;)
+            {
+                Entry e = _entries[i];
+                if (e.ShownAt >= 0f && now - e.ShownAt >= DisplaySeconds)
+                {
+                    _entries.RemoveAt(i);
+                }
+                else
+                {
+                    i++;
+                }
+            }
+            Promote(now);
+        }
+
+        private void Promote(float now)
+        {
+            int visible = VisibleCount;
+            for (int i = 0; i < _entries.Count && visible < MaxVisible; i++)
+            {
+                if (_entries[i].ShownAt < 0f)
+                {
+                    _entries[i].ShownAt = now;
+                    visible++;
+                }
+            }
+        }
+
+        /// <summary>Görünür mesajlar (en eski önce). Tick(now) sonrası çağrılır.</summary>
+        public List<ToastQueueItem> Visible(float now)
+        {
+            Tick(now);
+            var result = new List<ToastQueueItem>();
+            for (int i = 0; i < _entries.Count && _entries[i].ShownAt >= 0f; i++)
+            {
+                result.Add(new ToastQueueItem(_entries[i].Text, _entries[i].Kind));
+            }
+            return result;
+        }
+
+        public void Clear()
+        {
+            _entries.Clear();
+        }
+    }
+
+    /// <summary>Görünür bir toast mesajı (metin + tür).</summary>
+    public struct ToastQueueItem
+    {
+        public readonly string Text;
+        public readonly ToastKind Kind;
+
+        public ToastQueueItem(string text, ToastKind kind)
+        {
+            Text = text;
+            Kind = kind;
+        }
+    }
+
     /// <summary>
     /// GameSession.ToastRequested metinlerini ekranda gösterir (ARCH §7).
-    /// Metinler hazır İngilizcedir; görünüm süre sonunda gizlenir.
+    /// H-24: mesajlar <see cref="ToastQueue"/> ile sıralıdır (en çok 3
+    /// görünür); tür rengi metne uygulanır. GameSession yalnız düz metin
+    /// yayınladığı için tür metinden sınıflanır (<see cref="Classify"/>);
+    /// doğrudan çağıranlar <see cref="Show(string, ToastKind)"/> kullanabilir.
     /// </summary>
     public class ToastView : MonoBehaviour
     {
-        private TextMeshProUGUI _text;
-        private float _hideAt;
+        private readonly List<TextMeshProUGUI> _slots = new List<TextMeshProUGUI>();
+        private readonly ToastQueue _queue = new ToastQueue();
+        private GameObject _panel;
         private GameSession _session;
+        private bool _subscribed;
+
+        public ToastQueue Queue { get { return _queue; } }
 
         public void Bind(GameSession session)
         {
@@ -23,31 +163,38 @@ namespace HouseEdge.UI
 
         private void Awake()
         {
-            _text = UiLookup.FindText(transform, "ToastText");
-            if (_text != null) UiFontRegistry.ApplyBody(_text);
-            gameObject.SetActive(false);
+            ResolveSlots();
+            // Kökü kapatmak OnDisable ile aboneliği de düşürür; yalnız
+            // görsel panel gizlenir, kök aktif kalır (Update kuyruğu sürer).
+            SetPanelVisible(false);
         }
 
         private void OnEnable()
         {
             if (_session == null) _session = GameSession.Instance;
+            ResolveSlots();
             Subscribe();
+            RefreshView();
         }
 
         private void OnDisable()
         {
             Unsubscribe();
+            _queue.Clear();
         }
 
         private void Update()
         {
-            if (gameObject.activeSelf && Time.unscaledTime >= _hideAt)
+            float now = Time.unscaledTime;
+            int before = _queue.Count;
+            _queue.Tick(now);
+            if (_queue.Count == 0)
             {
-                gameObject.SetActive(false);
+                SetPanelVisible(false);
+                return;
             }
+            if (_queue.Count != before) RefreshView();
         }
-
-        private bool _subscribed;
 
         private void Subscribe()
         {
@@ -65,9 +212,117 @@ namespace HouseEdge.UI
 
         public void Show(string message)
         {
-            UiLookup.SetText(_text, message ?? "");
-            gameObject.SetActive(true);
-            _hideAt = Time.unscaledTime + 3.5f;
+            Show(message, Classify(message));
+        }
+
+        public void Show(string message, ToastKind kind)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            ResolveSlots();
+            _queue.Enqueue(message, kind, Time.unscaledTime);
+            RefreshView();
+        }
+
+        private void RefreshView()
+        {
+            List<ToastQueueItem> visible = _queue.Visible(Time.unscaledTime);
+            if (visible.Count == 0)
+            {
+                SetPanelVisible(false);
+                return;
+            }
+            SetPanelVisible(true);
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                TextMeshProUGUI slot = _slots[i];
+                if (slot == null) continue;
+                if (i < visible.Count)
+                {
+                    UiLookup.SetText(slot, visible[i].Text);
+                    slot.color = KindColor(visible[i].Kind);
+                    slot.gameObject.SetActive(true);
+                }
+                else
+                {
+                    UiLookup.SetText(slot, "");
+                    slot.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        private void SetPanelVisible(bool visible)
+        {
+            if (_panel == null)
+            {
+                Transform panel = UiLookup.FindChild(transform, "ToastPanel");
+                _panel = panel != null ? panel.gameObject : gameObject;
+            }
+            if (_panel != null && _panel.activeSelf != visible) _panel.SetActive(visible);
+        }
+
+        private void ResolveSlots()
+        {
+            if (_slots.Count > 0) return;
+            string[] names = { "ToastText", "ToastText2", "ToastText3" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                TextMeshProUGUI text = UiLookup.FindText(transform, names[i]);
+                if (text != null)
+                {
+                    UiFontRegistry.ApplyBody(text);
+                    _slots.Add(text);
+                }
+            }
+        }
+
+        // --- Tür sınıflama ve renkleri (saf; test edilebilir) ---
+
+        /// <summary>
+        /// Düz toast metninden tür çıkarır. Öncelik: açık "Warning:" öneki,
+        /// hata kalıpları, uyarı kalıpları, başarı kalıpları, yoksa bilgi.
+        /// </summary>
+        public static ToastKind Classify(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return ToastKind.Info;
+            string m = message.ToLowerInvariant();
+            if (m.StartsWith("warning")) return ToastKind.Warning;
+            if (ContainsAny(m, "cannot", "could not", "failed", "error", "caught cheating",
+                    "foreclosure", "no tables", "not enough", "invalid", "no free space"))
+                return ToastKind.Error;
+            if (ContainsAny(m, "warning", "watch out", "careful", "danger", "at risk",
+                    "will stay closed", "heads up"))
+                return ToastKind.Warning;
+            if (ContainsAny(m, "milestone complete", "placed ", "is open", "saved", "unlocked", "you won"))
+                return ToastKind.Success;
+            return ToastKind.Info;
+        }
+
+        private static bool ContainsAny(string text, params string[] needles)
+        {
+            for (int i = 0; i < needles.Length; i++)
+            {
+                if (text.IndexOf(needles[i], StringComparison.Ordinal) >= 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Türün HTML rengi (test edilebilir saf değer).</summary>
+        public static string KindColorHex(ToastKind kind)
+        {
+            switch (kind)
+            {
+                case ToastKind.Warning: return "#FFB84D";
+                case ToastKind.Error: return "#FF6B6B";
+                case ToastKind.Success: return "#7BE495";
+                default: return "#EDEDED";
+            }
+        }
+
+        public static Color KindColor(ToastKind kind)
+        {
+            Color color;
+            return ColorUtility.TryParseHtmlString(KindColorHex(kind), out color)
+                ? color : Color.white;
         }
     }
 }

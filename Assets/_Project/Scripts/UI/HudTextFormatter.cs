@@ -91,6 +91,52 @@ namespace HouseEdge.UI
             return seconds + "s";
         }
 
+        /// <summary>
+        /// H-17/H-23: hız kontrolleri ve "Tables" düğmesi yalnız mekân
+        /// gecesi (Venue + Open) görünür/etkin; sokakta gece paneli vardır,
+        /// hız tuşları orada hile refleksiyle (Space) çakışır.
+        /// </summary>
+        public static bool ShowVenueNightControls(NightMode mode, NightPhase phase)
+        {
+            return mode == NightMode.Venue && phase == NightPhase.Open;
+        }
+
+        /// <summary>H-17: "Last night" etiketi memnuniyet ortalaması olduğunu söyler.</summary>
+        public static string FormatSatisfaction(float satisfaction)
+        {
+            return "Satisfaction (last night) " + (int)Math.Round(satisfaction) + "/100";
+        }
+
+        /// <summary>
+        /// Ham ID'yi okunur İngilizceye çevirir ("cash_500_street" →
+        /// "Cash 500 street"). Katalogda tanım yoksa rapor/HUD bunu kullanır.
+        /// </summary>
+        public static string HumanizeId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "";
+            string[] parts = id.Split(new[] { '_' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return id;
+            parts[0] = Capitalize(parts[0]);
+            return string.Join(" ", parts);
+        }
+
+        private static string Capitalize(string word)
+        {
+            if (string.IsNullOrEmpty(word)) return "";
+            return char.ToUpperInvariant(word[0]) + word.Substring(1);
+        }
+
+        /// <summary>
+        /// H-21: raporun en üstündeki net sonuç; büyük ve renklidir
+        /// (kâr yeşili, zarar kırmızısı, başabaş gri). TMP zengin metni.
+        /// </summary>
+        public static string FormatNetResult(int netAmount, string label)
+        {
+            string color = netAmount > 0 ? "#63D67E" : (netAmount < 0 ? "#FF6B6B" : "#B8B8B8");
+            string text = (string.IsNullOrEmpty(label) ? "Net" : label) + ": " + FormatSignedCash(netAmount);
+            return "<color=" + color + "><size=150%><b>" + text + "</b></size></color>";
+        }
+
         private static string FormatAbs(long amount)
         {
             string digits = amount.ToString(CultureInfo.InvariantCulture);
