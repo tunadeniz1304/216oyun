@@ -430,8 +430,56 @@ namespace HouseEdge.Editor
             asset.MinTier = minTier;
             asset.Wave = wave;
             asset.Theme = theme;
+            BindItemSprites(asset);
             EditorUtility.SetDirty(asset);
             list.Add(asset);
+        }
+
+        // Esya SO'larina kalite bazli "A" sprite referanslari
+        // (Art/Generated/Items/itm_<stem>_<kalite>_a.png; D-25'te diger yon
+        // ayni sprite'in flipX'idir). Idempotent: dosya yoksa mevcut
+        // referans korunur.
+        private static readonly Dictionary<string, string> ItemSpriteStems = new Dictionary<string, string>
+        {
+            { "hilo_table", "hilo_table" },
+            { "street_craps_table", "craps_table" },
+            { "slot_machine", "slot_machine" },
+            { "wheel_of_fortune", "wheel_of_fortune" },
+            { "roulette_table", "roulette_table" },
+            { "blackjack_table", "blackjack_table" },
+            { "crash_machine", "crash_arcade" },
+            { "mines_machine", "mines_machine" },
+            { "video_poker_machine", "video_poker_machine" },
+            { "bar_counter", "bar_counter" },
+            { "air_conditioner", "air_conditioner" },
+            { "seat_set", "chair" },
+            { "chandelier", "chandelier" },
+            { "neon_sign", "neon_sign" },
+            { "plant", "plant" },
+            { "painting", "wall_painting" },
+            { "rug", "rug" },
+            { "security_camera", "security_camera" },
+            { "steel_safe", "steel_safe" },
+            { "generator", "generator" },
+            { "jukebox", "jukebox" }
+        };
+
+        private static void BindItemSprites(Item asset)
+        {
+            string stem;
+            if (!ItemSpriteStems.TryGetValue(asset.Id, out stem)) return;
+            Sprite cheap = LoadItemSprite("itm_" + stem + "_cheap_a");
+            if (cheap != null) asset.SpriteCheap = cheap;
+            Sprite standard = LoadItemSprite("itm_" + stem + "_standard_a");
+            if (standard != null) asset.SpriteStandard = standard;
+            Sprite luxury = LoadItemSprite("itm_" + stem + "_luxury_a");
+            if (luxury != null) asset.SpriteLuxury = luxury;
+        }
+
+        private static Sprite LoadItemSprite(string fileNameWithoutExtension)
+        {
+            string path = GeneratedArtRoot + "/Items/" + fileNameWithoutExtension + ".png";
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         // BALANCE.md Bolum 5 oda tablosu.
@@ -469,8 +517,35 @@ namespace HouseEdge.Editor
             asset.SecurityBonus = securityBonus;
             asset.ConcealmentBonus = concealmentBonus;
             asset.CapacityBonus = capacityBonus;
+            BindRoomSprites(asset);
             EditorUtility.SetDirty(asset);
             list.Add(asset);
+        }
+
+        // Oda SO'larina rom_* placeholder referanslari (zemin + sol/sag
+        // duvar; basamaga gore t1/t2/t3 varyantlari). Idempotent: dosya
+        // yoksa mevcut referans korunur.
+        private static void BindRoomSprites(Room asset)
+        {
+            int tier = Math.Max(1, Math.Min(3, asset.MinTier));
+            Sprite floor = LoadItemSprite(RoomFloorFile(asset.Kind));
+            if (floor != null) asset.FloorSprite = floor;
+            Sprite left = LoadItemSprite("rom_wall_left_t" + tier + "_solid_a");
+            if (left != null) asset.WallLeftSprite = left;
+            Sprite right = LoadItemSprite("rom_wall_right_t" + tier + "_solid_a");
+            if (right != null) asset.WallRightSprite = right;
+        }
+
+        private static string RoomFloorFile(RoomKind kind)
+        {
+            switch (kind)
+            {
+                case RoomKind.Bar: return "rom_floor_wood_a";
+                case RoomKind.SlotSalon: return "rom_floor_tile_a";
+                case RoomKind.VipRoom:
+                case RoomKind.Stage: return "rom_floor_carpet_a";
+                default: return "rom_floor_concrete_a";
+            }
         }
 
         // BALANCE.md Bolum 5 tadilat tablosu.
@@ -818,6 +893,25 @@ namespace HouseEdge.Editor
                     created++;
                 }
                 fontAsset.TryAddCharacters(characterSet);
+                // Atlas dokusu + materyal sub-asset olarak gomulmezse listener
+                // kayda gecmez ve runtime'da "Font Atlas Texture is missing"
+                // uyarisiyla hicbir metin cizilmez (TMP Font Asset Creator da
+                // ayni AddObjectToAsset adimlarini yapar).
+                if (fontAsset.atlasTextures != null)
+                {
+                    for (int i = 0; i < fontAsset.atlasTextures.Length; i++)
+                    {
+                        Texture2D atlas = fontAsset.atlasTextures[i];
+                        if (atlas != null && AssetDatabase.GetAssetPath(atlas) != assetPath)
+                        {
+                            AssetDatabase.AddObjectToAsset(atlas, fontAsset);
+                        }
+                    }
+                }
+                if (fontAsset.material != null && AssetDatabase.GetAssetPath(fontAsset.material) != assetPath)
+                {
+                    AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+                }
                 EditorUtility.SetDirty(fontAsset);
             }
             AssetDatabase.SaveAssets();

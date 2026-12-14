@@ -26,3 +26,6 @@ MonoBehaviour:
   SecurityBonus: 0
   ConcealmentBonus: 0
   CapacityBonus: 0
+  FloorSprite: {fileID: 21300000, guid: f2db52d40dd07d840b0e933f51ee0df6, type: 3}
+  WallLeftSprite: {fileID: 21300000, guid: 0058315f85cf9214b866783e19b6ac68, type: 3}
+  WallRightSprite: {fileID: 21300000, guid: 751369c4617c34546ad5ecaf2460f835, type: 3}
