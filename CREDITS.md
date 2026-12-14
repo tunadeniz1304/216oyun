@@ -21,6 +21,7 @@ sprites are actually imported; staging sources are tracked in
 
 - "Playing Cards Pack" (large card set) by Kenney — CC0 — https://kenney.nl/assets/playing-cards-pack — in `Assets/_Project/Art/Cards/`
 - "UI Pack" (Blue/Default basic buttons and slides, plus a small Extra subset) by Kenney — CC0 — https://kenney.nl/assets/ui-pack — in `Assets/_Project/Art/UI/`
+- AI-generated art (Nano Banana 3), produced for House Edge — in `Assets/_Project/Art/Generated/`
 
 Temporary placeholder images are generated locally with the placeholder
 tool (see Tools) and are replaced by the final artwork. They live in
