@@ -1,0 +1,207 @@
+# House Edge — Tasarım Kararları
+
+> Bu dosya `MASTER.md`'deki çelişki/boşluklar için proje sahibinin verdiği kararları içerir; `MASTER.md` ile çelişirse bu dosya geçerlidir.
+
+`MASTER.md` oyunun temel konsept belgesi olarak kalır. Bu dosyadaki kararlar, `MASTER.md` metnindeki birbirleriyle çelişen ifadeleri, tanımsız formül boşluklarını ve dalga kapsamındaki farkları giderir. Her kararın altında ilgili `MASTER.md` bölümü/sorunu, kararın kendisi ve hangi sistem veya ScriptableObject'i etkileyeceği (`Uygulama notu`) verilmiştir.
+
+Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olasılık tabloları ve benzeri değerler `docs/BALANCE.md` dosyasında tutulacaktır. Tek istisna **D-15**'tir: rakip büyüme modeli öneri aşamasındadır ve **onay beklemektedir**.
+
+| ID | Konu | Durum |
+| --- | --- | --- |
+| D-01 | Oyun süresi: 60 gece | Yürürlükte |
+| D-02 | Ana kaynaklar: 5, hepsi HUD'da | Yürürlükte |
+| D-03 | Erken oyunda küçük kâr | Yürürlükte |
+| D-04 | Formül boşluklarının doldurulması | Yürürlükte |
+| D-05 | Barmen Dalga 1'de, teknisyen baştan açık | Yürürlükte |
+| D-06 | Olayların dalgalara dağılımı | Yürürlükte |
+| D-07 | Para ölçeği: dijital tablo geçerli | Yürürlükte |
+| D-08 | Kontroller: fare + klavye ile zamanlama | Yürürlükte |
+| D-09 | Mini oyun olasılık tabloları ve Monte Carlo doğrulama | Yürürlükte |
+| D-10 | Kayıt: gecelik otomatik tek slot, Dalga 1 | Yürürlükte |
+| D-11 | Karakter yaratma seçenekleri | Yürürlükte |
+| D-12 | Taşınma ve eski mekânın elde tutulması | Yürürlükte |
+| D-13 | Harita: mahalle başına bir satılık mekân, basamak atlanamaz | Yürürlükte |
+| D-14 | Haftalık sıralama: her 7 gecede bir | Yürürlükte |
+| D-15 | Rakip büyüme modeli (ortak müşteri pazarı) | **Onay bekliyor** |
+| D-16 | Haciz sırası | Yürürlükte |
+| D-17 | Ekran çözünürlüğü ve fontlar | Yürürlükte |
+| D-18 | Oyun içi metin dili: İngilizce | Yürürlükte |
+| D-19 | Ses efektleri Dalga 1'de, müzik backlog'da | Yürürlükte |
+| D-20 | Anlatım: ara sahne, gazete, telefon; çizgi roman en sonda | Yürürlükte |
+| D-21 | Çelişmede dalga listesi esas alınır | Yürürlükte |
+| D-22 | Ekip: tek kişi | Yürürlükte |
+| D-23 | Teknik temel: Unity 6.7 LTS, URP 2D, yeni Input System, Git LFS | Yürürlükte |
+| D-24 | Sanat hattı: Blender render sprite'lar + görsel üretim | Yürürlükte |
+
+---
+
+### D-01 — Oyun süresi 60 gece
+
+- **İlgili MASTER.md bölümü / sorun:** "Çekirdek döngüler" bölümünde meta döngünün süresi "30 gecelik ilerleme" olarak yazılmış; belgenin geri kalanı (Oyun konsepti tablosu, "Oyun yapısı ve ilerleme", "Oyun sonu", K7) oyunun 60 gece sürdüğünde hemfikirdir. 30 gece ifadesi yazım hatasıdır.
+- **Karar:** Oyun süresi **60 gecedir**. 60. gecenin sonunda kariyer özeti gösterilir; oyuncu isterse ardından sınırsız devam eder.
+- **Uygulama notu:** `GameState` içindeki toplam gece sayısı ve oyun sonu koşulu 60'a ayarlanır. "Tempo planı" tablosundaki 1–5 / 6–20 / 21–40 / 41–60 aralıkları geçerliliğini korur; "30 gecelik ilerleme" ifadesi kullanılmaz.
+
+### D-02 — Ana kaynaklar 5'tir ve hepsi görünürdür
+
+- **İlgili MASTER.md bölümü / sorun:** "Mekan yönetimi ve ekonomi" bölümü metin olarak "dört kaynak" derken tabloda beş kaynak listeler (Nakit, İtibar, Isı, Memnuniyet, Müşteri Güveni). Olay tablolarında ayrıca "Vicdan" ve "Korku" etkileri geçer; komiser ilişkisi, kredi notu ve prestijin ekranda nasıl görüneceği tanımsızdır (K27 "hepsi kalsın" der, müşteri güveninin gösterimi K34'te ikon ile sınırlıdır).
+- **Karar:**
+  - Ana kaynaklar **5 tanedir: Nakit, İtibar, Isı, Memnuniyet, Müşteri Güveni**. Beşi de HUD'da görünür.
+  - Olaylardaki **"Vicdan" etkileri doğrudan Müşteri Güveni'ne yazılır**; ayrı bir vicdan sayacı yoktur.
+  - **"Korku" kaldırıldı.** Olaylarda geçtiği yerde, bağlama göre **Isı'ya veya Müşteri Güveni'ne** çevrilir.
+  - **Komiser ilişkisi** ve **kredi notu** gizli değerler değildir; ilgili panellerde (komiser/rüşvet ve borç/kredi panelleri) görünür ikincil değerlerdir.
+  - **Prestij** görünür bir değerdir; giyilen kıyafet ve aksesuarların değeri ile kazanılan unvanlardan hesaplanır.
+- **Uygulama notu:** `GameState` kaynak alanları ve HUD (`UIManager`) beş ana kaynağı gösterir. `EventCard` ScriptableObject'lerindeki etki alanlarında Vicdan/Korku tanımlı olmaz; eski olay metinlerindeki "Vicdan −" ifadeleri Güven değişimine, "korku +" ifadeleri bağlamına göre Isı veya Güven değişimine çevrilir. Komiser ilişkisi ve kredi notu ilgili panellerden okunur. Prestij, `WardrobeManager`'daki kıyafet değerleri ve unvan listesi (`Milestone`/unvan verisi) üzerinden hesaplanıp karakter panelinde gösterilir.
+
+### D-03 — Erken oyunda küçük kârlılık
+
+- **İlgili MASTER.md bölümü / sorun:** "Örnek gece (1. basamak, 7. gece)" −$101 sonuçla kapanır ve gider kalemlerinden biri tabloların hiçbirinde tanımlı olmayan $100 kirayı kullanır. Bu, P3 (Flow) hedefiyle ve "ilk mekanda oyuncu zarar mı etmeli?" sorusuyla çelişir.
+- **Karar:** 1. basamak mekânda ilk geceler **küçük kârla (~$20–60 net)** kapanacak şekilde kira, maaşlar ve taban müşteri sayısı ayarlanır. `MASTER.md`'deki örnek gecenin −$101 sonucu ve tabloda olmayan $100 kira **geçersizdir**.
+- **Uygulama notu:** Bu değerlerin hiçbiri kodda sabitlenmez; kira (`Venue`/basamak ScriptableObject'i), personel maaş aralıkları (`StaffRole` ScriptableObject'i) ve taban müşteri sayısı tek bir denge kaynağından (`BALANCE.md` ve karşılığı denge ayarı) okunur. Örnek gece, yeni değerlerle elektronik tabloda yeniden hesaplanır.
+
+### D-04 — Ekonomi formüllerindeki boşluklar
+
+- **İlgili MASTER.md bölümü / sorun:** Gece simülasyonu formülündeki `Taban_{seviye}` ve `Dekor` değişkenleri tanımsızdır; kapasite sınırı `4 × MasaSayısı` makineleri hesaba katmaz; memnuniyet düşüşü yalnızca nitel olarak tarif edilmiştir ("tolerans aşılınca hızla düşer").
+- **Karar:**
+  - Taban müşteri sayısı basamağa göre: **8 / 14 / 22** (basamak 1 / 2 / 3).
+  - **Dekor = cazibe puanı**, yani yerleştirilmiş eşyaların cazibe puanlarının toplamı.
+  - Her eşyanın **kendi kapasitesi** vardır (ör. slot makinesi 1, Hi-Lo masası 4, rulet masası 6; kesin değerler `BALANCE.md`'de).
+  - Müşteri formülü **makineleri de sayar**: kapasite sınırı, yerleştirilmiş tüm oyun eşyalarının kapasiteleri toplamıdır.
+  - Memnuniyet düşüşü, arşetip toleransına göre sayısal bir fonksiyonla tanımlanır (fonksiyon ve katsayılar `BALANCE.md`'de).
+- **Uygulama notu:** `NightSimulator` bu tanımlarla çalışır. Taban müşteri (`VenueTier` ScriptableObject'i), eşya cazibe ve kapasitesi (`Item` ScriptableObject'i), arşetip toleransı ve duyarlılığı (`CustomerArchetype` ScriptableObject'i) Inspector'dan ayarlanır; hiçbir denge değeri koda gömülmez. Elektronik tablo ile Unity sonuçları bire bir uyuşmalıdır.
+
+### D-05 — Barmen Dalga 1'de; teknisyen baştan açık
+
+- **İlgili MASTER.md bölümü / sorun:** Dalga 1 personel listesi krupiye, güvenlik, garson ve teknisyeni içerir ama barmeni içermez; buna karşın bar odası 1. basamaktadır ve barmen gerektirir. Kilometre taşı #6 ("İlk slot makinesini koy") ödülü teknisyen rolünün açılmasıdır; teknisyen Dalga 1'de zaten açıkken bu ödül çelişir.
+- **Karar:** **Barmen Dalga 1'e alınır.** **Teknisyen oyun başından açıktır.** 6. kilometre taşından teknisyen kilidi çıkarılmıştır; o kilometre taşının yeni ödülü `BALANCE.md`/sonraki bir kararla yeniden belirlenecektir.
+- **Uygulama notu:** `StaffRole` ScriptableObject'lerindeki açılış koşulları (dalga/basamak) buna göre düzenlenir; barmen ve teknisyen aday havuzları Dalga 1'de açıktır. `Milestone` ScriptableObject'inde #6'nın ödül alanı yenisi belirlenene kadar teknisyen kilidi içermez.
+
+### D-06 — Olayların dalgalara dağılımı
+
+- **İlgili MASTER.md bölümü / sorun:** Belge, olay havuzunun tamamının (~50 olay) ilk sürüme gireceğini söylerken (K36 ve Dalga 3 tanımı) hangi olayın hangi dalgada geleceğini ayırmaz. Anlık olayların bir kısmı yalnızca belirli eşya/oda/basamak varken anlamlıdır.
+- **Karar:**
+  - **Dalga 1: 13 anlık olay** (Dalga 1 eşya ve odalarıyla çalışanlar).
+  - **Dalga 2: 34 karar olayı.**
+  - **Dalga 3: 6 özel yüksek bahisli oyun** ve havuzu ~50'ye tamamlayan ek olaylar.
+  - 2. basamak koşullu anlık olaylar, koşul sağlanana kadar (örn. ilgili masa/makine veya oda mekânda yokken) tetiklenmez.
+- **Uygulama notu:** Her `EventCard` ScriptableObject'i olay türünü (anlık / karar / özel yüksek bahisli), dalgasını ve tetiklenme koşulunu taşır. `EventManager`, gece boyunca yalnızca o an geçerli koşullara uyan olayları havuza alır.
+
+### D-07 — Para ölçeği: dijital tablo geçerli
+
+- **İlgili MASTER.md bölümü / sorun:** Mekan basamağı tablosu dijital ölçeği verirken (harita $500, basamak 1 $1.500, basamak 2 $6.000, basamak 3 $15.000), paper prototip ve kural kâğıdı farklı rakamlar kullanır (ilk mekan $800, 2. basamağa taşınma $2.500).
+- **Karar:** Dijital tablodaki ölçek geçerlidir: **şehir haritası $500'de açılır, basamak 1 $1.500, basamak 2 $6.000, basamak 3 $15.000**. Paper prototip rakamları dijital sürüme aktarılmaz, yok sayılır.
+- **Uygulama notu:** Fiyatlar `Venue` ScriptableObject'lerinden ve kilometre taşı #1'den ($500'de harita açılır) okunur. Paper kural kâğıdındaki kira, bahis ve taşınma rakamları dijital dengeye kaynaklık etmez (bkz. D-03).
+
+### D-08 — Kontroller: fare oyunu, klavye ile zamanlama
+
+- **İlgili MASTER.md bölümü / sorun:** Platform "fare ile oynanır" olarak tanımlanmıştır; ancak sokak hileleri (kart değiştirme zamanlaması, zar güç/bırakma zamanlaması, üç kâğıt tuş dizisi, yüksek kart gözcü refleksi) fare tıklamasıyla tarif edilir. Gece fazının duraklat/hız kısayolları tanımsızdır.
+- **Karar:** Oyun **fare ile oynanır**. Ancak refleks ve zamanlama tabanlı **tüm mini oyun ve hile etkileşimleri yalnızca klavye tuşlarıyla yapılır** (kart değiştirme zamanlaması, zar güç/bırakma anı, üç kâğıt dizisi girişi, yüksek kart gözcü refleksi vb.). Ek kısayollar: **Space = duraklat/devam, 1/2/3 = hız**.
+- **Uygulama notu:** Yeni Input System aksiyon haritalarında mini oyun zamanlama etkileşimleri yalnızca klavye bağlamalarıyla tanımlanır, bu etkileşimlerde fare girdisi devre dışıdır. Gece döngüsü kontrolü Space ve 1/2/3 kısayollarını `NightController` üzerinden işler. Ortak zamanlama bileşeni tüm mini oyunlarda aynı klavye sözleşmesini kullanır.
+
+### D-09 — Mini oyun olasılık tabloları
+
+- **İlgili MASTER.md bölümü / sorun:** Oyun katalogunda ev avantajı aralıkları (slot RTP %85–95, crash/mines RTP %92–97, çark %10–20 vb.) ve ödeme formülü verilir ama somut olasılık tabloları (slot sembol ağırlıkları, mines mayın sayıları, crash patlama dağılımı, çark dilimleri, video poker ödeme tabloları) hesaplanmamıştır.
+- **Karar:** Tüm mini oyun olasılık tabloları, `MASTER.md`'deki RTP/ev avantajı aralıklarına (%85–97 bandı ve oyun bazlı seçenekler) uyacak şekilde hesaplanır, **Monte Carlo simülasyonlarıyla doğrulanır** ve `docs/BALANCE.md`'ye yazılır.
+- **Uygulama notu:** Slot sembol ağırlığı/ödemesi, mines ızgara ve mayın sayısı/çarpanları, crash patlama dağılımı, çark dilim ödemeleri ve video poker tam ödeme tabloları ayrı ScriptableObject verisi olarak tutulur. Kabul ölçütü teorik RTP ile Monte Carlo ortalamasının uyumu ve hedef aralığın içinde kalmasıdır; tablonun son hâli `BALANCE.md`'dedir.
+
+### D-10 — Kayıt: gecelik otomatik tek slot (Dalga 1)
+
+- **İlgili MASTER.md bölümü / sorun:** Kayıt/yükleme Dalga 3'te tanımlıdır; oysa Dalga 1'in "başı ve sonu olan oynanabilir oyun" olması her gece sonunda kalıcı durum gerektirir. Çoklu kayıt slotu kapsama alınmamıştır.
+- **Karar:** **Her gece sonunda otomatik kayıt alınır, tek slot kullanılır; bu Dalga 1'e alınır.** Çoklu kayıt slotu Dalga 3 işidir.
+- **Uygulama notu:** `SaveManager`, gece sonu fazında `GameState`'in kalıcı özetini tek dosyaya yazar ve açılışta aynı slotu yükler. Slot kavramı Dalga 3'te çoklu slota genişletilebilecek şekilde tasarlanır ama Dalga 1'de tek slot kullanılır.
+
+### D-11 — Karakter yaratma
+
+- **İlgili MASTER.md bölümü / sorun:** Görünüm 3 katman (saç, yüz, kıyafet) olarak tanımlıdır ama seçenek sayıları ve cinsiyet seçimi yoktur; kıyafet mağazasının kapsamı belirsizdir.
+- **Karar:**
+  - **Dalga 1:** cinsiyet seçimi (erkek/kadın) + **4 saç + 3 yüz + 3 ten rengi + 2 başlangıç kıyafeti**. Saç ve kıyafet seçenekleri cinsiyete göre ayrı setler olabilir.
+  - **Dalga 2:** kıyafet mağazasında **6 parça × 2–3 varyant**.
+- **Uygulama notu:** Karakter yaratma seçenekleri cinsiyete göre gruplandırılmış `Outfit`/görünüm ScriptableObject listelerinden beslenir; `WardrobeManager` başlangıç kıyafetlerini buradan atar. Dalga 2 mağaza kataloğu aynı veriye parça/varyant olarak eklenir.
+
+### D-12 — Taşınma ve eski mekânın elde tutulması
+
+- **İlgili MASTER.md bölümü / sorun:** Taşınma önerisi eşyaların taşınmasını/satılmasını ve eski mekânın satılabileceğini söyler ama satış oranını ve mekânın elde tutularak çalıştırılmasını tanımlamaz. Müdür rolü yalnızca plan otomasyonu olarak tarif edilmiştir.
+- **Karar:**
+  - Erken basamaklarda (**1→2**), eski mekân değerinin **%60'ına satılır**.
+  - İleri basamaklarda (**2→3 ve sonrası**), eski mekâna **Müdür atanmışsa** mekân satılmak yerine **elde tutulabilir ve otomatik çalışmaya devam eder** (pasif gelir/gider + ısı etkisi; verimlilik ve kurallar `BALANCE.md`'de).
+  - Müdür yoksa satış zorunludur; elde tutma seçeneği yoktur.
+- **Uygulama notu:** `RelocationManager`, taşınma anında eski mekâna atanmış bir Müdür olup olmadığına bakar. Elde tutulan mekânlar pasif mekân listesinde tutulur; gecelik pasif gelir/gider ve ısı etkisi `NightSimulator`'dan ayrı basitleştirilmiş bir hesapla uygulanır. Satış ve pasif çalışma değerleri `BALANCE.md`'den okunur.
+
+### D-13 — Harita: mahalle başına bir satılık mekân
+
+- **İlgili MASTER.md bölümü / sorun:** Şehir haritasında her mahallede "satılık veya kiralık mekânlar" olduğu söylenir ama mekân sayısı ve basamak atlanıp atlanamayacağı belirsizdir.
+- **Karar:** Her mahallede (Liman, Çarşı, Sahil) **bir satılık mekân** bulunur. **Basamak atlanamaz**; ilerleme 1→2→3 sırasıyla olur.
+- **Uygulama notu:** `CityMap` verisi her mahalle için basamağı tanımlı tek `Venue` ScriptableObject'i içerir. `RelocationManager`, hedef mekânın basamağının mevcut basamağın bir fazlası olduğunu doğrular.
+
+### D-14 — Haftalık sıralama
+
+- **İlgili MASTER.md bölümü / sorun:** Rakip sıralamasının "haftalık bir tabloda" gösterildiği söylenir ama haftanın hangi gecede güncelleneceği tanımsızdır.
+- **Karar:** Şehir sıralaması **her 7 gecede bir** güncellenir.
+- **Uygulama notu:** Sıralama anlık görüntüsü gece sonunda, gece sayısı 7'nin katı olduğunda alınır ve bir sonraki güncellemeye kadar harita üzerindeki tabloda gösterilir. Hesap, rakip mekanların o anki değerlerine dayanır (bkz. D-15).
+
+### D-15 — Rakip büyüme modeli (öneri, onay bekliyor)
+
+- **İlgili MASTER.md bölümü / sorun:** Rakiplerin her gece "basit bir formülle" büyüdüğü söylenir; bu yaklaşım, oyuncunun hamleleriyle ilişkisiz ve ekonomisizdir.
+- **Karar — ÖNERİ (ONAY BEKLİYOR):** Basit "sabit oran + rastgele" büyüme modeli **reddedildi**. Önerilen model **ortak müşteri pazarıdır**:
+  - Her mahallenin sabit bir müşteri havuzu vardır; rakipler ve oyuncu bu havuzu **cazibe/itibar oranına göre** paylaşır.
+  - Rakip geliri pazar payından gelir; rakip, gelirinin bir kısmını yeniden yatırır (büyüme rakibin kendi ekonomisinden doğar).
+  - **Lastik bant:** sıralamada oyuncunun çok önündeki rakip daha temkinli, çok gerisindeki daha agresif yatırım yapar.
+  - Rakipler oyuncunun hamlelerine tepki verir: ısısı yüksek rakip baskın yiyip geriler; oyuncu güçlendikçe personel ayartma / fiyat kırma olayları tetiklenir.
+- **Uygulama notu:** Bu model proje sahibi onayına sunulmuştur; onaylanmadan nihai rakip büyüme kuralı olarak uygulanmaz. Onaylanırsa `RivalManager` her mahalle havuzunu cazibe/itibar ağırlıklarıyla böler, rakip gelirini ve yeniden yatırımını buna bağlar, lastik bant katsayılarını uygular ve tetiklenen rakip olaylarını `EventManager` koşullarına bağlar. Katsayılar `BALANCE.md`'de tutulur.
+
+### D-16 — Haciz sırası
+
+- **İlgili MASTER.md bölümü / sorun:** Hacizde "en değerli eşyalara el konur" denir ama eşyaların hangi sırayla alınacağı tanımsızdır.
+- **Karar:** Hacizde eşyalar **en pahalı eşyadan başlanarak** alınır.
+- **Uygulama notu:** Borç/haciz mantığı, mekândaki eşya örneklerini o anki değerine göre azalan sırayla dizer ve el koymayı bu sıradan uygular. Mekânın tamamının alınması oyun sonunu tetikler (`MASTER.md`'deki başarısızlık koşulu korunur).
+
+### D-17 — Ekran ve fontlar
+
+- **İlgili MASTER.md bölümü / sorun:** Referans çözünürlük, pencere/tam ekran davranışı ve font seçimi tanımlı değildir.
+- **Karar:** Referans çözünürlük **1920×1080 (16:9)**; oyun **pencere ve tam ekran** modlarını destekler, UI **1280×720'ye kadar ölçeklenir** ve bu çözünürlükte de kullanılabilir kalır. Font olarak 80'ler hissinde, ücretsiz ve OFL lisanslı bir Google Font (başlık) ile okunabilir bir gövde fontu kullanılır.
+- **Uygulama notu:** PlayerSettings varsayılan çözünürlüğü 1920×1080'dir; Canvas ölçekleyici 1920×1080 referansıyla ve 1280×720'de kullanılabilir olacak şekilde ayarlanır. Başlık ve gövde fontları TextMeshPro font asset'i olarak eklenir, OFL lisans metinleri fontların yanında tutulur ve `CREDITS.md`'ye işlenir. Font ailelerinin kesin seçimi bu kararla sabitlenmez.
+
+### D-18 — Oyun içi metin dili İngilizce
+
+- **İlgili MASTER.md bölümü / sorun:** Teslim belgelerinin dili İngilizcedir (K5) ama oyun içi metinlerin (olay kartları, gazete, diyalog, arayüz) dili belirtilmemiştir; `MASTER.md` örnekleri Türkçedir.
+- **Karar:** **Oyun içi tüm metinler İngilizcedir.** Belgeler Türkçe kalabilir.
+- **Uygulama notu:** Arayüz etiketleri, `EventCard` başlık/seçenek metinleri, gazete ve telefon ekranları, ara sahne replikleri ve öğretici metinler İngilizce yazılır; `MASTER.md`'deki Türkçe olay örnekleri şablon olarak kullanılır, oyun metni olarak kopyalanmaz.
+
+### D-19 — Ses efektleri Dalga 1'de; müzik backlog'da
+
+- **İlgili MASTER.md bölümü / sorun:** Ses efektleri Dalga 3'e aittir; oysa kart, zar, slot ve jackpot sesleri çekirdek hissiyatın parçasıdır. Müziğin kapsamı tanımsızdır.
+- **Karar:** Efektler Kenney casino ses paketi (CC0) vb. ücretsiz kaynaklardan gelir; **temel sesler (kart, zar, slot, jackpot) Dalga 1'de** bulunur. Müzik backlog işidir (bkz. `docs/BACKLOG.md`).
+- **Uygulama notu:** `AudioManager` bir ses kataloğundan (ScriptableObject liste) çalar; Dalga 1 paketine yalnızca temel efektler girer. Kaynak lisansları `CREDITS.md`'ye işlenir.
+
+### D-20 — Anlatım araçları
+
+- **İlgili MASTER.md bölümü / sorun:** Anlatım dört katmanla tarif edilir ve çizgi roman sayfaları da öneriler arasındadır (K10); uygulamada hepsinin aynı öncelikle yapılması, özellikle çizgi romanların ek sanat yükü doğurur.
+- **Karar:** **Siyah bantlı kısa ara sahneler, gazete manşetleri ve telefon ekranları** anlatımın ana araçlarıdır. **Çizgi roman sayfaları en sona bırakılır** (zaman kalırsa).
+- **Uygulama notu:** `CutscenePlayer` (siyah bantlı kısa sahne), gazete ekranı ve telefon ekranı bileşenleri oyun akışına bağlanır. Çizgi roman sayfaları backlog'da tutulur ve büyük anlara ancak zaman kalırsa eklenir.
+
+### D-21 — Çelişmede dalga listesi esas alınır
+
+- **İlgili MASTER.md bölümü / sorun:** Mekân basamağı tablosu rulet ve blackjack'i 2. basamağa bağlarken Dalga 1 listesi bu oyunları içerir. İki tanım arasında öncelik belirtilmemiştir.
+- **Karar:** **Dalga listesi esastır.** `MASTER.md`'deki mekân basamağı tablosuyla çelişilirse dalga listesi kazanır (örnek: rulet ve blackjack Dalga 1'dedir).
+- **Uygulama notu:** İçerik uygunluk verisi (eşya/oyun için dalga alanı) kaynak kabul edilir; basamak tablosundaki açılış ifadeleri dalga listesiyle çeliştiği yerde devre dışıdır. `BuildManager` katalog filtrelemesi dalga uygunluğunu temel alır.
+
+### D-22 — Ekip: tek kişi
+
+- **İlgili MASTER.md bölümü / sorun:** Belge bir ekip varsayımıyla yazılmıştır; rol dağılımı ve "bir sahne = bir sahip" kuralı (Git) tanımlıdır (K6 geçici olarak tek kişilik planlamadan söz etse de metin bunu uygulamaya dönüştürmez).
+- **Karar:** Ekip **tek kişidir**. **"Bir sahne bir sahip" kuralı ve rol dağılımı uygulanmaz.**
+- **Uygulama notu:** Bu, süreç kararıdır; sahne sahipliği veya rol atamasına dayalı hiçbir adım planlamaya girmez. `MASTER.md`'deki ekip/rol ifadeleri bu karara göre okunur.
+
+### D-23 — Teknik temel
+
+- **İlgili MASTER.md bölümü / sorun:** Belge tek bir LTS sürümünün sabitleneceğini söyler ama sürüm numarasını, render hattını ve girdi sistemini belirtmez; Git LFS yalnızca büyük dosyalar için genel olarak anılır.
+- **Karar:** **Unity 6000.7.0f1 (6.7 LTS) sürümünde sabitlenmiştir** ve yükseltilmez. Render hattı **URP (2D Renderer)**, girdi **yeni Input System**'dir. **Git LFS**, büyük sanat ve ses dosyaları için kullanılır.
+- **Uygulama notu:** `ProjectVersion.txt` bu sürümü gösterir. Projede URP 2D Renderer ve yeni Input System paketlerinin eklenmesi ile LFS izleme kurallarının (`.gitattributes`) tanımlanması bu kararın uygulama adımlarıdır; sürüm değişikliği yeni bir karar gerektirir.
+
+### D-24 — Sanat hattı
+
+- **İlgili MASTER.md bölümü / sorun:** Sanat kaynağı "hazır asset'ler araştırılır, yapay zekâ ile stile uygun hâle getirilir" genel ifadesiyle tanımlıdır; eşya görsellerinin nasıl üretileceği, karakter/portrelerin kaynağı ve kaynak öncelik sırası yoktur.
+- **Karar:**
+  - **Eşyalar** (masa, makine, bar vb.) ücretsiz 3D modellerden **Blender'da sabit izometrik ortografik kamerayla render edilip sprite'a çevrilir**; üretim hattı boyunca tutarlı açı korunur.
+  - **Chibi karakterler, portreler ve UI görselleri yapay zekâ görsel üretimiyle** yapılır. `references/` klasörü yalnızca stil referansıdır, üretim varlığı kaynağı değildir.
+  - Asset kaynak önceliği: **Poly Haven, Kenney, OpenGameArt**; **Sketchfab yedek** kaynaktır (ağdan S3 erişim sorunu nedeniyle).
+  - **Her asset `CREDITS.md`'ye işlenir.**
+- **Uygulama notu:** Blender render sahnesi tek bir sabit ortografik izometrik kamera ve ölçeğiyle şablonlanır; sprite içe aktarma ayarları tüm eşyalarda aynıdır. Kaynak seçimi `docs/ASSET_SOURCES.md`'deki öncelik ve lisans politikasına göre yapılır; lisans kaydı (`CREDITS.md`) olmadan hiçbir asset projeye girmez.
