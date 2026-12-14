@@ -634,6 +634,8 @@ namespace HouseEdge.Data
                 return false;
             }
 
+            EnsureLists();
+
             if (data is GameDefinitionData) { games.Add((GameDefinitionData)(object)data); return true; }
             if (data is ItemDefinitionData) { items.Add((ItemDefinitionData)(object)data); return true; }
             if (data is RoomDefinitionData) { rooms.Add((RoomDefinitionData)(object)data); return true; }
@@ -829,6 +831,24 @@ namespace HouseEdge.Data
         public bool TryGetMilestone(string id, out MilestoneDefinitionData data)
         {
             return FindById(milestones, id, delegate(MilestoneDefinitionData d) { return d.Id; }, out data);
+        }
+
+        // Unity serileştirme sonrası liste alanları null kalabilir;
+        // ekleme öncesi güvenli başlama (TryGet* yolları zaten null-güvenli).
+        private void EnsureLists()
+        {
+            if (games == null) games = new List<GameDefinitionData>();
+            if (items == null) items = new List<ItemDefinitionData>();
+            if (rooms == null) rooms = new List<RoomDefinitionData>();
+            if (renovations == null) renovations = new List<RenovationDefinitionData>();
+            if (venues == null) venues = new List<VenueDefinitionData>();
+            if (archetypes == null) archetypes = new List<CustomerArchetypeData>();
+            if (staffRoles == null) staffRoles = new List<StaffRoleData>();
+            if (themes == null) themes = new List<ThemeDefinitionData>();
+            if (perks == null) perks = new List<PerkDefinitionData>();
+            if (outfits == null) outfits = new List<OutfitDefinitionData>();
+            if (eventCards == null) eventCards = new List<EventDefinitionData>();
+            if (milestones == null) milestones = new List<MilestoneDefinitionData>();
         }
 
         private static bool FindById<T>(List<T> list, string id, Func<T, string> idSelector, out T data)

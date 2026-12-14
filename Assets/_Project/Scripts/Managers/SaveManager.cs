@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
@@ -59,6 +60,9 @@ namespace HouseEdge.Managers
 
         private SaveFileStore _store;
         private readonly JsonUtilitySaveSerializer _serializer = new JsonUtilitySaveSerializer();
+        // Migrasyonlar yol değişiminde de korunur; aksi halde
+        // ConfigureSavePath sonrası kayıtlı migrasyonlar sessizce kaybolurdu.
+        private readonly Dictionary<int, SaveMigration> _migrations = new Dictionary<int, SaveMigration>();
 
         public string AutosavePath
         {
@@ -101,6 +105,12 @@ namespace HouseEdge.Managers
 
         public void RegisterMigration(int fromVersion, SaveMigration migration)
         {
+            if (migration == null)
+            {
+                throw new ArgumentNullException("migration");
+            }
+
+            _migrations[fromVersion] = migration;
             GetStore().RegisterMigration(fromVersion, migration);
         }
 
@@ -114,14 +124,14 @@ namespace HouseEdge.Managers
                 return;
             }
 
-            _store = new SaveFileStore(absolutePath, _serializer);
+            _store = new SaveFileStore(absolutePath, _serializer, _migrations);
         }
 
         private SaveFileStore GetStore()
         {
             if (_store == null)
             {
-                _store = new SaveFileStore(GetDefaultPath(), _serializer);
+                _store = new SaveFileStore(GetDefaultPath(), _serializer, _migrations);
             }
 
             return _store;
