@@ -54,6 +54,7 @@ namespace HouseEdge.Simulation
         private Func<IGameRandom> _rngFactory;
         private float _sliceAccumulator;
         private bool _externalPause;
+        private bool _streetNightConsumed;
         private NightSpeed _speedBeforePause = NightSpeed.Normal;
 
         public GameState State { get; private set; }
@@ -140,6 +141,7 @@ namespace HouseEdge.Simulation
             Outcome = NightFlowOutcome.None;
             _sliceAccumulator = 0f;
             _externalPause = false;
+            _streetNightConsumed = false;
             IsPaused = false;
             Speed = NightSpeed.Normal;
         }
@@ -189,6 +191,7 @@ namespace HouseEdge.Simulation
             if (State.CurrentPhase != NightPhase.Plan) return false;
             Sim = null;
             _sliceAccumulator = 0f;
+            _streetNightConsumed = false;
             Outcome = NightFlowOutcome.None;
             SetPhase(NightPhase.Open);
             return true;
@@ -301,9 +304,12 @@ namespace HouseEdge.Simulation
         public NightFlowOutcome CompleteStreetNight(StreetNightReport report)
         {
             if (State == null || report == null) { Outcome = NightFlowOutcome.None; return Outcome; }
-            // Yalnizca acik sokak gecesi kapatilabilir; ikinci cagri (cift tiklama)
-            // geceyi/kar kariyeri yeniden ilerletmez.
-            if (State.CurrentPhase != NightPhase.Open) return Outcome;
+            // Rapor yalnizca baslanmis sokak gecesinden uretilir (StreetNightFlow
+            // baslamamis/kapatilmis gecede null doner): Open fazi hic acilmamissa
+            // bile (kurulum desync'i) rapor + autosave sessizce yutulmaz. Ikinci
+            // cagri (cift tiklama) ayni raporu yeniden ilerletmez.
+            if (_streetNightConsumed) return Outcome;
+            _streetNightConsumed = true;
             LastStreetReport = report;
             if (StreetPostNightProcessor != null) StreetPostNightProcessor(report);
 

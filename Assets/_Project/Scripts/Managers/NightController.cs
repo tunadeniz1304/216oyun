@@ -58,6 +58,8 @@ namespace HouseEdge.Managers
             _flow.PostNightProcessor = ApplyPostNight;
             _flow.StreetPostNightProcessor = ApplyStreetPostNight;
             ConfigureFlow();
+            // Sokak gecesi burada acilmaz: tek yetkili baslatici GameBootstrap.Start
+            // (tum Awake'lerden sonra kosar; bkz. GameBootstrap).
         }
 
         private void OnDestroy()
@@ -156,7 +158,10 @@ namespace HouseEdge.Managers
             EnsureStreetConfigured();
             if (streetController == null) return false;
             if (streetController.BeginStreetNight() == null) return false;
-            if (!_flow.BeginStreetOpen())
+            // Idempotent: gece zaten acikken tekrar cagrilmak (bootstrap/panel
+            // guvenlik aglari) geceyi resetlemez, hata toast'i da basmaz.
+            bool alreadyOpen = _flow.State != null && _flow.State.CurrentPhase == NightPhase.Open;
+            if (!alreadyOpen && !_flow.BeginStreetOpen())
             {
                 WarnToast("Cannot open the street night.");
                 return false;
@@ -398,7 +403,11 @@ namespace HouseEdge.Managers
             if (milestoneManager == null) milestoneManager = FindAnyObjectByType<MilestoneManager>();
             if (debtManager == null) debtManager = FindAnyObjectByType<DebtManager>();
             if (rivalManager == null) rivalManager = FindAnyObjectByType<RivalManager>();
-            if (streetController == null) streetController = FindAnyObjectByType<StreetNightController>();
+            if (streetController == null)
+            {
+                var found = FindObjectsByType<StreetNightController>(FindObjectsInactive.Include);
+                streetController = found != null && found.Length > 0 ? found[0] : null;
+            }
         }
 
         private GameSession Session()

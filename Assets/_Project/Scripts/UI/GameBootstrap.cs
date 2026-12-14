@@ -38,6 +38,21 @@ namespace HouseEdge.UI
             WirePanels(session, state, catalog);
         }
 
+        private void Start()
+        {
+            // Sokak sahnesi acildiginda gece baslar (ARCH §4.3): tek yetkili
+            // baslatici burasidir. Start tum Awake'lerden sonra kosar; yoneticiler
+            // Awake'te kurulmus, paneller baglanmis olur. OpenNight idempotenttir,
+            // ikinci cagri (ornegin duman testinde) geceyi resetlemez. Mekanda
+            // (Venue) kosul saglanmaz: Plan fazi korunur, gece yalniz Plan
+            // panelindeki dugmeyle acilir.
+            GameSession session = GameSession.Instance;
+            GameState state = session != null ? session.State : null;
+            if (state == null || state.CurrentMode != NightMode.Street) return;
+            var nightController = FindInScene<NightController>();
+            if (nightController != null) nightController.OpenNight();
+        }
+
         public static IContentCatalog SnapshotOf(GameSession session)
         {
             if (session == null || session.Catalog == null) return null;

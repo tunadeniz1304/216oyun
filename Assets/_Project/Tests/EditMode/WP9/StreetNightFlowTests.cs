@@ -217,5 +217,50 @@ namespace HouseEdge.Tests.WP9
             Assert.IsFalse(report.CityMapUnlockedNow);
             Assert.IsFalse(state.Street.IsCityMapUnlocked);
         }
+
+        [Test]
+        public void BeginStreetNight_SecondCallWhileBegun_DoesNotResetTonight()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(100, 3, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 50, 150));
+            Assert.AreEqual(200, state.Resources.Cash);
+
+            // Sahne acilisi + panelin el baslatmasi ust uste binebilir: ikinci
+            // Begin gece basi kasayi/sayaclari sifirlarsa el ve rapor bozulur.
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            Assert.IsTrue(flow.IsBegun);
+            Assert.AreEqual(200, state.Resources.Cash);
+            Assert.AreEqual(1, state.Street.HandsPlayedTonight);
+            Assert.AreEqual(100, flow.GetNetWon(GameKind.HiLo));
+            string reason;
+            Assert.IsTrue(flow.CanPlayGame(state, GameKind.HiLo, 50, out reason), reason);
+        }
+
+        [Test]
+        public void CompleteStreetNight_WhenNotBegun_ReturnsNull()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(100, 3, 1);
+            Assert.IsFalse(flow.IsBegun);
+            Assert.IsNull(flow.CompleteStreetNight(state),
+                "Baslamamis gecede sahte rapor uretilmemeli (BUG-02).");
+        }
+
+        [Test]
+        public void CompleteStreetNight_SecondCallReturnsNull()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(100, 3, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 50, 150));
+            StreetNightReport first = flow.CompleteStreetNight(state);
+            Assert.IsNotNull(first);
+            Assert.AreEqual(100, first.NetChangeTonight);
+            // Cift "End night": ikinci rapor yok, gece ikinci kez kapanamaz.
+            Assert.IsNull(flow.CompleteStreetNight(state));
+            Assert.IsFalse(flow.IsBegun);
+        }
     }
 }

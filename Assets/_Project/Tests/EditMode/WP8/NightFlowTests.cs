@@ -260,5 +260,114 @@ namespace HouseEdge.Tests.WP8
             StringAssert.Contains("Maintenance: -$3", text);
             StringAssert.Contains("Agreements: -$2", text);
         }
+
+        // BUG-01/02/07 ucundan uca: sahne acilisi (Begin+Open) -> el -> End night
+        // -> sokak raporu event'i (ShowStreet aboneligi) -> autosave (fake SaveManager).
+        [Test]
+        public void StreetFlow_BeginHandEnd_ReportShownAndAutosavedOnce()
+        {
+            GameState state = StreetState(450);
+            NightFlow flow = MakeFlow(state);
+            var fakeSave = new FakeSaveManager();
+            // NightController.OnFlowAutosave'in yaptigi kupon: autosave istegi SaveManager'a.
+            flow.AutosaveRequested += delegate { fakeSave.SaveNightEnd(state); };
+            StreetNightReport shown = null;
+            flow.StreetNightCompleted += delegate (StreetNightReport r) { shown = r; };
+
+            var streetFlow = new StreetNightFlow(new StreetNightCalculator());
+            streetFlow.BeginStreetNight(state, _catalog.Balance);
+            // Panel/bootstrap ikinci kez baslatsa bile gece resetlenmez.
+            streetFlow.BeginStreetNight(state, _catalog.Balance);
+            Assert.IsTrue(flow.BeginStreetOpen());
+            Assert.AreEqual(NightPhase.Open, state.CurrentPhase);
+
+            string reason;
+            Assert.IsTrue(streetFlow.CanPlayGame(state, GameKind.HiLo, 50, out reason), reason);
+            var hand = new MiniGameRoundResult();
+            hand.Kind = GameKind.HiLo;
+            hand.Bet = 50;
+            hand.GrossPayout = 150;
+            hand.NetProfit = 100;
+            hand.Outcome = MiniGameOutcome.Won;
+            streetFlow.RecordHandResult(state, GameKind.HiLo, hand);
+            Assert.AreEqual(550, state.Resources.Cash);
+
+            StreetNightReport report = streetFlow.CompleteStreetNight(state);
+            Assert.IsNotNull(report);
+            Assert.IsTrue(report.CityMapUnlockedNow);
+            NightFlowOutcome outcome = flow.CompleteStreetNight(report);
+
+            Assert.AreEqual(NightFlowOutcome.CityMapUnlocked, outcome);
+            Assert.AreSame(report, shown, "Sokak raporu paneli tetiklenmeli (BUG-02).");
+            Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
+            Assert.AreEqual(2, state.NightNumber);
+            Assert.AreEqual(1, fakeSave.SaveNightEndCalls, "Gece sonu autosave yazilmali (BUG-07).");
+            Assert.AreEqual(2, fakeSave.LastSavedNightNumber, "Autosave sonraki geceyi tasimali.");
+            Assert.AreEqual(NightPhase.Plan, fakeSave.LastSavedPhase);
+
+            // Ikinci "End night": rapor yok, gece/autosave ikinci kez ilerlemez.
+            Assert.IsNull(streetFlow.CompleteStreetNight(state));
+            flow.CompleteStreetNight(report);
+            Assert.AreEqual(2, state.NightNumber);
+            Assert.AreEqual(1, fakeSave.SaveNightEndCalls);
+        }
+
+        // Desync guvenligi: sokak gecesi baslayip NightFlow Open fazi acilmamissa
+        // bile End night raporu ve autosave'i sessizce yutmaz (BUG-02/07 kok neden).
+        [Test]
+        public void StreetNight_CompleteWithoutOpenPhase_StillClosesOutOnce()
+        {
+            GameState state = StreetState(200);
+            NightFlow flow = MakeFlow(state);
+            var fakeSave = new FakeSaveManager();
+            flow.AutosaveRequested += delegate { fakeSave.SaveNightEnd(state); };
+            StreetNightReport shown = null;
+            flow.StreetNightCompleted += delegate (StreetNightReport r) { shown = r; };
+
+            var streetFlow = new StreetNightFlow(new StreetNightCalculator());
+            streetFlow.BeginStreetNight(state, _catalog.Balance);
+            Assert.AreEqual(NightPhase.Plan, state.CurrentPhase, "Open fazi bilerek acilmadi.");
+            string reason;
+            Assert.IsTrue(streetFlow.CanPlayGame(state, GameKind.HiLo, 50, out reason), reason);
+            var hand = new MiniGameRoundResult();
+            hand.Kind = GameKind.HiLo;
+            hand.Bet = 50;
+            hand.GrossPayout = 100;
+            hand.NetProfit = 50;
+            hand.Outcome = MiniGameOutcome.Won;
+            streetFlow.RecordHandResult(state, GameKind.HiLo, hand);
+
+            StreetNightReport report = streetFlow.CompleteStreetNight(state);
+            Assert.IsNotNull(report);
+            NightFlowOutcome outcome = flow.CompleteStreetNight(report);
+
+            Assert.AreEqual(NightFlowOutcome.ContinueNextNight, outcome);
+            Assert.AreSame(report, shown);
+            Assert.AreEqual(2, state.NightNumber);
+            Assert.AreEqual(1, fakeSave.SaveNightEndCalls);
+            flow.CompleteStreetNight(report);
+            Assert.AreEqual(2, state.NightNumber);
+            Assert.AreEqual(1, fakeSave.SaveNightEndCalls);
+        }
+
+        private sealed class FakeSaveManager : ISaveManager
+        {
+            public int SaveNightEndCalls;
+            public int LastSavedNightNumber;
+            public NightPhase LastSavedPhase;
+
+            public string AutosavePath { get { return "fake_autosave.json"; } }
+            public bool HasAutosave() { return SaveNightEndCalls > 0; }
+
+            public void SaveNightEnd(GameState state)
+            {
+                SaveNightEndCalls++;
+                LastSavedNightNumber = state.NightNumber;
+                LastSavedPhase = state.CurrentPhase;
+            }
+
+            public bool TryLoad(out GameState state) { state = null; return false; }
+            public void DeleteAutosave() { }
+        }
     }
 }
