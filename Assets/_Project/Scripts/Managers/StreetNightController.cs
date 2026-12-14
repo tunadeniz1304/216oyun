@@ -85,6 +85,13 @@ namespace HouseEdge.Managers
 
         public StreetCheatResolution ApplyCheat(GameKind kind, int bet, float reflexQuality, float opponentAttention)
         {
+            // Geriye dönük: çağıran refleks başarısını zaten kapıladıysa sayar.
+            return ApplyCheat(kind, bet, reflexQuality, opponentAttention, true);
+        }
+
+        /// <summary>Yakalanma her denemede atılır; sayaç/beceri yalnız başarılı refleksde artar.</summary>
+        public StreetCheatResolution ApplyCheat(GameKind kind, int bet, float reflexQuality, float opponentAttention, bool reflexSucceeded)
+        {
             if (!IsConfigured) return null;
             var input = new StreetCheatInput();
             input.Kind = kind;
@@ -93,7 +100,7 @@ namespace HouseEdge.Managers
             input.OpponentAttention = opponentAttention;
             input.ReflexQuality = reflexQuality;
             input.GameDifficulty = StreetGameRules.GetDifficulty(kind);
-            StreetCheatResolution resolution = Flow.ResolveCheatAndApply(_state, kind, input, _rng);
+            StreetCheatResolution resolution = Flow.ResolveCheatAndApply(_state, kind, input, _rng, reflexSucceeded);
             if (resolution != null && resolution.Caught && CaughtCutsceneRequested != null)
                 CaughtCutsceneRequested("street_caught_cutscene");
             return resolution;

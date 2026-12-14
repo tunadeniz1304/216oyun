@@ -118,6 +118,34 @@ namespace HouseEdge.MiniGames
         public void Tick(float deltaSeconds) { }
         public int GetCashOutAmount() { return 0; }
 
+        /// <summary>
+        /// H-06: panelin zar tahminini aksiyona gömen tek üretici. Tahminsiz/geçersiz
+        /// "roll" aksiyonu oturumu kilitlerdi; burası geçersiz tahminde null döner,
+        /// panel Roll düğmesini tahminsiz etkinleştirmez.
+        /// </summary>
+        public static MiniGameAction CreateRollAction(string guess)
+        {
+            if (guess != GuessUnder && guess != GuessOver) return null;
+            var action = new MiniGameAction();
+            action.ActionId = ActionRoll;
+            action.StringValue = guess;
+            return action;
+        }
+
+        /// <summary>
+        /// Sokak hilesi (H-05): bekleyen elin zarlarını seçili tahminin kazanan
+        /// kombinasyonuna kilitler (7 altı → 1+2, 7 üstü → 5+6). Roll henüz
+        /// yapılmamışsa uygulanır; tahmin geçersizse varsayılan 7 üstüdür.
+        /// </summary>
+        public bool RigDiceForGuess(string guess)
+        {
+            if (State != MiniGameSessionState.AwaitingAction) return false;
+            if (guess == GuessUnder) { Die1 = 1; Die2 = 2; }
+            else { Die1 = 5; Die2 = 6; }
+            LastSum = Die1 + Die2;
+            return true;
+        }
+
         public float GetHouseEdgeForVariant(string variantId)
         {
             RuleVariantData variant = FindVariant(variantId);

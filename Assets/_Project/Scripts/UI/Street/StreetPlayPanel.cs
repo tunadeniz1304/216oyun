@@ -1,4 +1,4 @@
-using System.Text;
+using System;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
@@ -11,11 +11,14 @@ using UnityEngine.UI;
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Sokak gecesi paneli: dört sokak oyunu (Hi-Lo, zar, üç kâğıt, yüksek
-    /// kart), bahis, klavye ile hile zamanlama çubuğu (D-08: refleks yalnızca
-    /// klavye, fare bu ekranda devre dışı). El hesabı StreetNightController'a,
-    /// gece kapanışı NightController'a (autosave + harita kapısı) delege edilir.
-    /// Yakalanma ara sahnesi siyah bantlı kısa uyarıdır (D-20, şiddetsiz).
+    /// Sokak gecesi sahnesi sunucusu (H-03…H-09): tam ekran sokak üstünde dört
+    /// tıklanabilir oyun noktası; tıklayınca ortalanmış görsel mini masa açılır.
+    /// Bahis fiş rayıyla seçilir (serbest sayı kutusu yok, H-08); Hi-Lo'da
+    /// olasılık/çarpan/cash-out tutarı gösterilir (H-09); barbut tahmini
+    /// aksiyona gömülür (H-06); üç kâğıtta hile dizisi ekranda belirir (H-07).
+    /// Hile refleksi yalnızca klavyedir (D-08) ve zamanlama çubuğu masada
+    /// çizilir (H-04); başarılı hile eli gerçekten kilitler (H-05).
+    /// El hesabı StreetNightController'a, gece kapanışı NightController'a delege.
     /// </summary>
     public class StreetPlayPanel : MonoBehaviour
     {
@@ -25,19 +28,33 @@ namespace HouseEdge.UI
         private ReflexKeyboardView _reflexView;
         private KeyboardReflexInputAdapter _keyboardAdapter;
 
-        private TextMeshProUGUI _titleText;
-        private TextMeshProUGUI _cashText;
-        private TextMeshProUGUI _tableText;
-        private TextMeshProUGUI _resultText;
-        private TMP_InputField _betInput;
+        private StreetSceneController _sceneController;
+        private StreetMiniTableView _tableView;
+        private StreetTimingBarView _timingView;
+        private TextMeshProUGUI _nightText;
+        private TextMeshProUGUI _nightCashText;
         private Transform _actionsRoot;
 
         private GameKind _selectedKind = GameKind.HiLo;
         private IMiniGameSession _activeSession;
         private int _activeBet;
+        private int _bet = StreetGameRules.MinBet;
+        private string _pendingCrapsGuess = "";
+        private bool _externalPauseHeld;
+        // Başarılı hile bu el adımının sonucunu kilitledi; adım çözülene dek
+        // ikinci hile kapalıdır (aynı elde sayaç/beceri kasılamaz).
+        private bool _cheatLockActive;
+
+        // Öğretici köprüsü (UX-D): olay tabanlı sokak adımları bu yayından beslenir.
+        public event Action<GameKind> SpotSelected;
+        public event Action<int> BetPlaced;
+        public event Action CheatAttempted;
 
         public IMiniGameSession ActiveSession { get { return _activeSession; } }
         public GameKind SelectedKind { get { return _selectedKind; } }
+
+        /// <summary>Fiş rayında seçili bahis (sonraki el için; duman sürücüsü/test erişimi).</summary>
+        public int SelectedBet { get { return _bet; } }
 
         public void Bind(GameSession session, StreetNightController streetController,
             NightController nightController, ReflexKeyboardView reflexView,
@@ -49,41 +66,60 @@ namespace HouseEdge.UI
             _nightController = nightController;
             _reflexView = reflexView;
             _keyboardAdapter = keyboardAdapter;
+            if (_timingView != null && _reflexView != null) _timingView.Configure(_reflexView);
             Subscribe();
             RefreshCash();
+            RefreshSpots();
         }
 
         private void Awake()
         {
-            _titleText = UiLookup.FindText(transform, "TitleText");
-            _cashText = UiLookup.FindText(transform, "CashText");
-            _tableText = UiLookup.FindText(transform, "TableText");
-            _resultText = UiLookup.FindText(transform, "ResultText");
-            _betInput = UiLookup.FindInput(transform, "BetInput");
-            _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
-            UiFontRegistry.ApplyTitle(_titleText);
+            _sceneController = GetComponentInChildren<StreetSceneController>(true);
+            _tableView = GetComponentInChildren<StreetMiniTableView>(true);
+            _timingView = GetComponentInChildren<StreetTimingBarView>(true);
+            _nightText = UiLookup.FindText(transform, "NightPanel/NightText");
+            _nightCashText = UiLookup.FindText(transform, "NightPanel/NightCashText");
+            _actionsRoot = UiLookup.FindChild(transform, "TablePanel/ActionsRoot");
+            if (_actionsRoot == null) _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
 
-            UiLookup.FindButton(transform, "GameHiLoButton", delegate { SelectKind(GameKind.HiLo); });
-            UiLookup.FindButton(transform, "GameCrapsButton", delegate { SelectKind(GameKind.StreetCraps); });
-            UiLookup.FindButton(transform, "GameShellButton", delegate { SelectKind(GameKind.ShellGame); });
-            UiLookup.FindButton(transform, "GameHighCardButton", delegate { SelectKind(GameKind.HighCard); });
-            UiLookup.FindButton(transform, "StartHandButton", OnStartHandClicked);
-            UiLookup.FindButton(transform, "CheatButton", OnCheatClicked);
-            UiLookup.FindButton(transform, "EndNightButton", OnEndNightClicked);
+            UiLookup.FindButton(transform, "NightPanel/EndNightButton", OnEndNightClicked);
+            UiLookup.FindButton(transform, "TablePanel/CloseButton", OnCloseTableClicked);
+            UiLookup.FindButton(transform, "TablePanel/StartHandButton", OnStartHandClicked);
+            UiLookup.FindButton(transform, "TablePanel/CheatButton", OnCheatClicked);
             UiLookup.FindButton(transform, "CaughtPanel/CaughtContinueButton", delegate
             {
                 AudioManager.Click();
                 UiLookup.SetActive(transform, "CaughtPanel", false);
-                _activeSession = null;
-                RefreshTableIdle();
+                RefreshSpots();
+                RefreshCash();
             });
+
+            UiLookup.FindButton(transform, "TablePanel/BetMinusButton", delegate { ChangeBet(StreetBetChips.StepDown(_bet, MinBetNow(), MaxBetNow())); });
+            UiLookup.FindButton(transform, "TablePanel/BetPlusButton", delegate { ChangeBet(StreetBetChips.StepUp(_bet, MinBetNow(), MaxBetNow())); });
+            UiLookup.FindButton(transform, "TablePanel/Chip10Button", delegate { ChangeBet(StreetBetChips.AddChip(_bet, 10, MinBetNow(), MaxBetNow())); });
+            UiLookup.FindButton(transform, "TablePanel/Chip25Button", delegate { ChangeBet(StreetBetChips.AddChip(_bet, 25, MinBetNow(), MaxBetNow())); });
+            UiLookup.FindButton(transform, "TablePanel/Chip50Button", delegate { ChangeBet(StreetBetChips.AddChip(_bet, 50, MinBetNow(), MaxBetNow())); });
+
+            if (_sceneController != null) _sceneController.SpotClicked += OnSpotClicked;
+            if (_tableView != null)
+            {
+                _tableView.CrapsGuessSelected += OnCrapsGuessSelected;
+                _tableView.CupClicked += OnCupClicked;
+            }
 
             if (_reflexView == null) _reflexView = GetComponentInChildren<ReflexKeyboardView>();
             if (_keyboardAdapter == null) _keyboardAdapter = GetComponentInChildren<KeyboardReflexInputAdapter>();
+            if (_timingView != null && _reflexView != null) _timingView.Configure(_reflexView);
             if (_session == null) _session = GameSession.Instance;
+            if (_tableView != null) _tableView.Hide();
             Subscribe();
             RefreshCash();
-            RefreshTableIdle();
+        }
+
+        private void Start()
+        {
+            RefreshCash();
+            RefreshSpots();
         }
 
         private void OnEnable()
@@ -94,6 +130,7 @@ namespace HouseEdge.UI
         private void OnDisable()
         {
             Unsubscribe();
+            CancelChallengeSilently();
         }
 
         private void Subscribe()
@@ -128,19 +165,99 @@ namespace HouseEdge.UI
             if (_session != null) _session.StateChanged -= RefreshCash;
         }
 
-        private void SelectKind(GameKind kind)
+        // ------------------------------------------------------------ Noktalar
+
+        private void OnSpotClicked(GameKind kind)
         {
+            GameState state = CurrentState();
+            if (state != null && StreetNightCalculator.IsGameClosed(state, kind))
+            {
+                Toast(StreetSceneController.GetDisplayName(kind) + " is closed tonight.");
+                return;
+            }
             AudioManager.Click();
             _selectedKind = kind;
-            UiLookup.SetText(_titleText, "Street games — " + kind);
-            if (_betInput != null && string.IsNullOrEmpty(_betInput.text)) _betInput.text = "20";
+            _pendingCrapsGuess = "";
+            _bet = StreetBetChips.Clamp(_bet, MinBetNow(), MaxBetNow());
+            if (_tableView != null)
+            {
+                _tableView.ShowFor(kind, StreetSceneController.GetDisplayName(kind));
+                _tableView.SetCrapsGuess("");
+                _tableView.SetCupMark(-1);
+            }
+            RefreshTableIdle();
+            RefreshSpots();
+            if (SpotSelected != null) SpotSelected(kind);
         }
+
+        private void OnCloseTableClicked()
+        {
+            if (_reflexView != null && _reflexView.IsRunning) CancelChallengeSilently();
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction)
+            {
+                Toast("Finish this hand first — or cheat your way out of it.");
+                return;
+            }
+            AudioManager.Click();
+            _activeSession = null;
+            _cheatLockActive = false;
+            _pendingCrapsGuess = "";
+            if (_tableView != null) _tableView.Hide();
+        }
+
+        // ------------------------------------------------------------ Bahis
+
+        private BalanceConfigData BalanceNow()
+        {
+            if (_session != null && _session.Catalog != null && _session.Catalog.Balance != null)
+                return _session.Catalog.Balance;
+            return new BalanceConfigData();
+        }
+
+        private int MinBetNow()
+        {
+            BalanceConfigData balance = BalanceNow();
+            return balance.StreetBetMin > 0 ? balance.StreetBetMin : StreetGameRules.MinBet;
+        }
+
+        private int MaxBetNow()
+        {
+            GameState state = CurrentState();
+            if (_streetController != null && _streetController.Flow != null && state != null)
+            {
+                // Tavan GetMaxBet'tir (kasa oranı dahil); 0 ise de kural tavanına
+                // geri düşülmez, fiş rayı ve başlangıç kapısı aynı tavanı görür.
+                return _streetController.Flow.GetMaxBet(state);
+            }
+            int cool = state != null && state.Player != null && state.Player.Attributes != null
+                ? state.Player.Attributes.Cool : 1;
+            return StreetGameRules.GetMaxBet(cool);
+        }
+
+        private void ChangeBet(int newBet)
+        {
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction) return;
+            _bet = StreetBetChips.Clamp(newBet, MinBetNow(), MaxBetNow());
+            RefreshBetRail();
+        }
+
+        private void RefreshBetRail()
+        {
+            GameState state = CurrentState();
+            int cash = state != null ? state.Resources.Cash : 0;
+            bool handActive = _activeSession != null
+                && _activeSession.State == MiniGameSessionState.AwaitingAction;
+            if (_tableView != null)
+                _tableView.SetBetInfo(_bet, MinBetNow(), MaxBetNow(), cash, !handActive);
+        }
+
+        // ------------------------------------------------------------ El akışı
 
         private void OnStartHandClicked()
         {
             AudioManager.Click();
             if (_streetController == null) { Toast("Street controller is not ready."); return; }
-            int bet = ParseBet();
+            int bet = StreetBetChips.Clamp(_bet, MinBetNow(), MaxBetNow());
             string reason;
             IMiniGameSession session;
             if (!_streetController.TryStartSession(_selectedKind, bet, out session, out reason))
@@ -150,16 +267,297 @@ namespace HouseEdge.UI
             }
             _activeSession = session;
             _activeBet = bet;
-            UiLookup.SetText(_resultText, "");
+            _bet = bet;
+            _cheatLockActive = false;
+            _pendingCrapsGuess = "";
+            if (_tableView != null)
+            {
+                _tableView.SetResult("", true);
+                _tableView.SetCrapsGuess("");
+                _tableView.SetCupMark(-1);
+                if (_selectedKind == GameKind.ShellGame)
+                {
+                    _tableView.StartShuffle();
+                    _tableView.SetCupsPlayable(true);
+                }
+                if (_selectedKind == GameKind.HighCard) _tableView.SetCupsPlayable(false);
+            }
             PlayStartSound(_selectedKind);
             RefreshTable();
+            RefreshCash();
+            RefreshSpots();
+            if (BetPlaced != null) BetPlaced(bet);
         }
+
+        private void RefreshTableIdle()
+        {
+            GameState state = CurrentState();
+            int cheatSkill = state != null && state.Player != null ? state.Player.CheatSkill : 1;
+            float risk;
+            string band = StreetSceneController.CatchRiskBand(_selectedKind, _bet, cheatSkill, out risk);
+            if (_tableView != null)
+            {
+                _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
+                    + " · bet $" + MinBetNow() + "–$" + MaxBetNow()
+                    + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
+                _tableView.SetCheatHint(CheatHintText(_selectedKind));
+            }
+            RefreshBetRail();
+            ClearActions();
+            SetCheatButtonEnabled(false);
+            if (_selectedKind == GameKind.HiLo && _tableView != null)
+                _tableView.SetHiLoCards(null, "", _tableView.CardBackSprite, "Next card", "");
+            if (_selectedKind == GameKind.StreetCraps && _tableView != null)
+                _tableView.HideDiceFaces("Pick under or over 7.");
+            if (_selectedKind == GameKind.HighCard && _tableView != null)
+                _tableView.SetHighCards(null, "", _tableView.CardBackSprite, "");
+        }
+
+        private void RefreshTable()
+        {
+            RefreshBetRail();
+            if (_activeSession == null) { RefreshTableIdle(); return; }
+            ClearActions();
+            bool challengeRunning = _reflexView != null && _reflexView.IsRunning;
+            if (_actionsRoot != null) _actionsRoot.gameObject.SetActive(!challengeRunning);
+            SetCheatButtonEnabled(_activeSession.State == MiniGameSessionState.AwaitingAction
+                && !challengeRunning && !_cheatLockActive);
+
+            switch (_selectedKind)
+            {
+                case GameKind.HiLo: RefreshHiLoTable(); break;
+                case GameKind.StreetCraps: RefreshCrapsTable(); break;
+                case GameKind.ShellGame: RefreshShellTable(); break;
+                case GameKind.HighCard: RefreshHighCardTable(); break;
+            }
+        }
+
+        private void RefreshHiLoTable()
+        {
+            HiLoSession hiLo = StreetCheatEffects.UnwrapHiLo(_activeSession);
+            if (hiLo == null || _tableView == null) return;
+            HiLoProbabilities probs = hiLo.CurrentProbabilities;
+            string openLabel = StreetMiniTableView.CardLabel(hiLo.CurrentCard);
+            Sprite nextSprite = _tableView.CardBackSprite;
+            string nextLabel = "Next card";
+            if (hiLo.RiggedNextCard.HasValue)
+            {
+                nextSprite = _tableView.GetCardSprite(hiLo.RiggedNextCard.Value);
+                nextLabel = "Peeked: " + StreetMiniTableView.CardLabel(hiLo.RiggedNextCard.Value);
+            }
+            int cashOut = _activeSession.GetCashOutAmount();
+            _tableView.SetHiLoCards(
+                _tableView.GetCardSprite(hiLo.CurrentCard), openLabel,
+                nextSprite, nextLabel,
+                "Pot x" + _activeSession.CurrentMultiplier.ToString("0.00")
+                + " · Cash out $" + cashOut);
+
+            var actions = _activeSession.AvailableActions;
+            if (actions == null) return;
+            for (int i = 0; i < actions.Count; i++)
+            {
+                MiniGameActionDefinition def = actions[i];
+                if (def == null || !def.Enabled) continue;
+                string label = def.LabelEn;
+                if (def.ActionId == MiniGameActionIds.GuessHigh)
+                    label = "Higher " + Percent(probs.PHigh) + " x" + probs.FactorHigh.ToString("0.00");
+                else if (def.ActionId == MiniGameActionIds.GuessLow)
+                    label = "Lower " + Percent(probs.PLow) + " x" + probs.FactorLow.ToString("0.00");
+                else if (def.ActionId == MiniGameActionIds.CashOut)
+                    label = "Cash out $" + cashOut;
+                string actionId = def.ActionId;
+                UiLookup.CreateListButton(_actionsRoot, label, delegate
+                {
+                    AudioManager.Click();
+                    Act(new MiniGameAction { ActionId = actionId });
+                }, null);
+            }
+        }
+
+        private void RefreshCrapsTable()
+        {
+            var craps = _activeSession as StreetCrapsSession;
+            if (craps == null || _tableView == null) return;
+            bool resolved = craps.State == MiniGameSessionState.Resolved;
+            if (resolved)
+            {
+                _tableView.SetDiceFaces(craps.Die1, craps.Die2,
+                    "Rolled " + craps.LastSum + (craps.LastSum == 7 ? " — seven!" : ""));
+            }
+            else
+            {
+                _tableView.HideDiceFaces(string.IsNullOrEmpty(_pendingCrapsGuess)
+                    ? "Pick under or over 7, then roll."
+                    : (_pendingCrapsGuess == StreetCrapsSession.GuessUnder ? "Under 7 chosen — roll!" : "Over 7 chosen — roll!"));
+            }
+            _tableView.SetCrapsGuess(_pendingCrapsGuess);
+            if (!resolved)
+            {
+                string guess = _pendingCrapsGuess;
+                UiLookup.CreateListButton(_actionsRoot, "Roll dice", delegate
+                {
+                    AudioManager.Click();
+                    MiniGameAction action = StreetCrapsSession.CreateRollAction(guess);
+                    if (action == null)
+                    {
+                        Toast("Pick Under 7 or Over 7 first.");
+                        return;
+                    }
+                    Act(action);
+                }, null);
+            }
+        }
+
+        private void OnCrapsGuessSelected(string guess)
+        {
+            if (_selectedKind != GameKind.StreetCraps) return;
+            _pendingCrapsGuess = guess;
+            if (_tableView != null) _tableView.SetCrapsGuess(guess);
+            if (_activeSession != null) RefreshTable();
+        }
+
+        private void RefreshShellTable()
+        {
+            var shell = _activeSession as ShellGameSession;
+            if (shell == null || _tableView == null) return;
+            if (shell.State == MiniGameSessionState.Resolved)
+            {
+                _tableView.SetCupMark(shell.RevealedPosition);
+                _tableView.SetCupsPlayable(false);
+            }
+            else
+            {
+                _tableView.SetCupMark(shell.CheatMarkedPosition);
+                _tableView.SetCupsPlayable(true);
+            }
+        }
+
+        private void OnCupClicked(int index)
+        {
+            if (_selectedKind != GameKind.ShellGame || _activeSession == null) return;
+            if (_tableView != null && _tableView.IsShuffling) return;
+            AudioManager.Click();
+            Act(new MiniGameAction { ActionId = ShellGameSession.ActionPickPrefix + index });
+        }
+
+        private void RefreshHighCardTable()
+        {
+            var high = _activeSession as HighCardSession;
+            if (high == null || _tableView == null) return;
+            bool resolved = high.State == MiniGameSessionState.Resolved;
+            Sprite drawnSprite = resolved
+                ? _tableView.GetCardSprite(new CardState(high.DrawnRank == 14 ? 1 : high.DrawnRank, Suit.Spades))
+                : _tableView.CardBackSprite;
+            _tableView.SetHighCards(
+                _tableView.GetCardSprite(new CardState(high.PlayerRank == 14 ? 1 : high.PlayerRank, Suit.Spades)),
+                "Your card: " + RankLabel(high.PlayerRank),
+                drawnSprite,
+                resolved ? "Drawn: " + RankLabel(high.DrawnRank) : "Drawn card");
+
+            if (resolved) return;
+            var actions = _activeSession.AvailableActions;
+            if (actions == null) return;
+            for (int i = 0; i < actions.Count; i++)
+            {
+                MiniGameActionDefinition def = actions[i];
+                if (def == null || !def.Enabled) continue;
+                bool guessHigh = def.ActionId == HighCardSession.ActionGuessHigh;
+                float pWin = HighCardSession.WinProbability(high.PlayerRank, guessHigh);
+                float mult = pWin > 0f
+                    ? Mathf.Max(0f, (1f - high.ResolveHouseEdge() - HighCardSession.TieProbability) / pWin)
+                    : 0f;
+                string label = (guessHigh ? "Higher " : "Lower ") + Percent(pWin)
+                    + " x" + mult.ToString("0.00");
+                string actionId = def.ActionId;
+                UiLookup.CreateListButton(_actionsRoot, label, delegate
+                {
+                    AudioManager.Click();
+                    Act(new MiniGameAction { ActionId = actionId });
+                }, null);
+            }
+        }
+
+        private void Act(MiniGameAction action)
+        {
+            if (_streetController == null || _activeSession == null || action == null) return;
+            MiniGameRoundResult result;
+            try
+            {
+                result = _streetController.ResolveStreetHand(_selectedKind, _activeSession, action);
+            }
+            catch (System.InvalidOperationException ex)
+            {
+                Toast("That move is not available: " + ex.Message);
+                RefreshTable();
+                return;
+            }
+            if (result != null)
+            {
+                ShowHandResult(result);
+            }
+            else
+            {
+                // Hi-Lo zinciri sürüyor: kilitli kart çekildiyse hile yeni kart
+                // için yeniden açılabilir; sürüyorsa (tahmin kilidi tüketmedi)
+                // kapalı kalır. Yeni açık kart ve olasılıklarla tazele (H-09).
+                HiLoSession hiLo = StreetCheatEffects.UnwrapHiLo(_activeSession);
+                if (hiLo != null && !hiLo.RiggedNextCard.HasValue) _cheatLockActive = false;
+                RefreshTable();
+            }
+            RefreshCash();
+        }
+
+        private void ShowHandResult(MiniGameRoundResult result)
+        {
+            if (result == null) return;
+            bool favourable = result.NetProfit > 0 || result.Outcome == MiniGameOutcome.CashedOut;
+            bool bad = result.NetProfit < 0;
+            string text = "Result: " + result.Outcome
+                + " · payout " + HudTextFormatter.FormatCash(result.GrossPayout)
+                + " · net " + HudTextFormatter.FormatSignedCash(result.NetProfit);
+            if (_tableView != null) _tableView.SetResult(text, !bad);
+            if (favourable && AudioManager.Instance != null) AudioManager.Instance.PlayChip();
+
+            // Görsel son durumu bir kez daha boya (zar yüzleri / çekilen kart / kupa).
+            var session = _activeSession;
+            _activeSession = null;
+            _cheatLockActive = false;
+            _pendingCrapsGuess = "";
+            ClearActions();
+            RefreshBetRail();
+            if (session != null && _tableView != null)
+            {
+                var craps = session as StreetCrapsSession;
+                if (craps != null)
+                    _tableView.SetDiceFaces(craps.Die1, craps.Die2, "Rolled " + craps.LastSum);
+                var high = session as HighCardSession;
+                if (high != null)
+                {
+                    _tableView.SetHighCards(
+                        _tableView.GetCardSprite(new CardState(high.PlayerRank == 14 ? 1 : high.PlayerRank, Suit.Spades)),
+                        "Your card: " + RankLabel(high.PlayerRank),
+                        _tableView.GetCardSprite(new CardState(high.DrawnRank == 14 ? 1 : high.DrawnRank, Suit.Spades)),
+                        "Drawn: " + RankLabel(high.DrawnRank));
+                }
+                var shell = session as ShellGameSession;
+                if (shell != null) _tableView.SetCupMark(shell.RevealedPosition);
+            }
+            SetCheatButtonEnabled(false);
+            RefreshSpots();
+        }
+
+        // ------------------------------------------------------------ Hile
 
         private void OnCheatClicked()
         {
-            if (_activeSession == null)
+            if (_activeSession == null || _activeSession.State != MiniGameSessionState.AwaitingAction)
             {
                 Toast("Start a hand first, then cheat.");
+                return;
+            }
+            if (_cheatLockActive)
+            {
+                Toast("Cheat already locked in — play this step first.");
                 return;
             }
             if (_reflexView == null || _keyboardAdapter == null)
@@ -167,130 +565,108 @@ namespace HouseEdge.UI
                 Toast("Keyboard challenge is not ready.");
                 return;
             }
-            GameState state = _session != null ? _session.State : null;
-            int cheatSkill = state != null ? state.Player.CheatSkill : 1;
+            if (_selectedKind == GameKind.StreetCraps && string.IsNullOrEmpty(_pendingCrapsGuess))
+            {
+                Toast("Pick Under 7 or Over 7 first, then cheat.");
+                return;
+            }
+            GameState state = CurrentState();
+            int cheatSkill = state != null && state.Player != null ? state.Player.CheatSkill : 1;
             ReflexChallengeConfig config = StreetGameRules.BuildReflexConfig(_selectedKind, cheatSkill);
             var challenge = new ReflexChallengeSession();
             _reflexView.Configure(challenge, _keyboardAdapter, config);
+            if (_timingView != null)
+            {
+                _timingView.Configure(_reflexView);
+                _timingView.gameObject.SetActive(true);
+            }
+            // H-23: gece hız tuşları, klavye refleksi sürerken Space'i yutmasın.
+            SetExternalPause(true);
             _reflexView.StartChallenge();
-            Toast("Watch the marker — press Space in the zone.");
+            if (_actionsRoot != null) _actionsRoot.gameObject.SetActive(false);
+            SetCheatButtonEnabled(false);
+            Toast(_selectedKind == GameKind.ShellGame
+                ? "Type the sequence on your keyboard!"
+                : "Watch the marker — press Space in the zone.");
         }
 
         private void OnReflexCompleted(ReflexResult result)
         {
+            SetExternalPause(false);
+            if (_timingView != null) _timingView.gameObject.SetActive(false);
+            if (_actionsRoot != null) _actionsRoot.gameObject.SetActive(true);
             if (_streetController == null || _activeSession == null || result == null) return;
+            if (CheatAttempted != null) CheatAttempted();
+
+            // Yakalanma riski her denemede atılır; sayaç/beceri artışı ve el
+            // kilidi yalnız başarılı refleksde uygulanır (H-05).
             StreetCheatResolution resolution = _streetController.ApplyCheat(
-                _selectedKind, _activeBet, result.Quality, 0.5f);
+                _selectedKind, _activeBet, result.Quality, 0.5f, result.IsSuccess);
             if (resolution == null) return;
 
             if (resolution.Caught)
             {
-                UiLookup.SetText(_resultText, "Caught cheating!");
+                // CaughtCutsceneRequested senkron ateşlendi; panel oradan açıldı.
+                _activeSession = null;
+                _cheatLockActive = false;
+                RefreshSpots();
+                RefreshCash();
                 return;
             }
 
-            string suffix = result.Grade.ToString();
-            UiLookup.SetText(_resultText, "Cheat landed (" + suffix + ").");
-            FinishHandWithBestAction();
-            RefreshCash();
-        }
-
-        private void FinishHandWithBestAction()
-        {
-            if (_streetController == null || _activeSession == null) return;
-            MiniGameAction chosen = null;
-            var actions = _activeSession.AvailableActions;
-            if (actions != null)
+            if (!result.IsSuccess)
             {
-                for (int i = 0; i < actions.Count; i++)
-                {
-                    if (actions[i] != null && actions[i].Enabled && actions[i].ActionId == "cashout")
-                    {
-                        chosen = new MiniGameAction { ActionId = "cashout" };
-                        break;
-                    }
-                }
-                if (chosen == null)
-                {
-                    for (int i = 0; i < actions.Count; i++)
-                    {
-                        if (actions[i] != null && actions[i].Enabled && !actions[i].RequiresKeyboard)
-                        {
-                            chosen = new MiniGameAction { ActionId = actions[i].ActionId };
-                            break;
-                        }
-                    }
-                }
-            }
-            if (chosen == null) return;
-            MiniGameRoundResult result = _streetController.ResolveStreetHand(_selectedKind, _activeSession, chosen);
-            ShowHandResult(result);
-        }
-
-        private void RefreshTable()
-        {
-            UiLookup.ClearChildren(_actionsRoot);
-            if (_activeSession == null) { RefreshTableIdle(); return; }
-            var builder = new StringBuilder();
-            builder.Append(_activeSession.Kind).Append(" · bet ")
-                .Append(HudTextFormatter.FormatCash(_activeSession.Bet));
-            if (_activeSession.CurrentMultiplier > 0f)
-            {
-                builder.Append(" · x").Append(_activeSession.CurrentMultiplier.ToString("0.00"));
-            }
-            UiLookup.SetText(_tableText, builder.ToString());
-
-            var actions = _activeSession.AvailableActions;
-            if (actions != null)
-            {
-                for (int i = 0; i < actions.Count; i++)
-                {
-                    MiniGameActionDefinition action = actions[i];
-                    if (action == null || !action.Enabled) continue;
-                    string actionId = action.ActionId;
-                    string label = string.IsNullOrEmpty(action.LabelEn) ? actionId : action.LabelEn;
-                    if (action.RequiresKeyboard) label += " [keyboard]";
-                    UiLookup.CreateListButton(_actionsRoot, label, delegate
-                    {
-                        AudioManager.Click();
-                        Act(actionId, action.RequiresKeyboard);
-                    }, null);
-                }
-            }
-        }
-
-        private void Act(string actionId, bool requiresKeyboard)
-        {
-            if (_streetController == null || _activeSession == null) return;
-            if (requiresKeyboard)
-            {
-                Toast("Use the keyboard challenge (Cheat) for timing actions.");
+                if (_tableView != null)
+                    _tableView.SetResult("Cheat fizzled (" + result.Grade + ") — play it honest.", true);
+                RefreshTable();
                 return;
             }
-            MiniGameRoundResult result = _streetController.ResolveStreetHand(
-                _selectedKind, _activeSession, new MiniGameAction { ActionId = actionId });
-            if (result != null) ShowHandResult(result);
-            else RefreshTable();
+
+            string hintCode;
+            bool applied = StreetCheatEffects.TryApplyCheatEffect(
+                _activeSession, _selectedKind, PendingGuessNow(), out hintCode);
+            if (applied) _cheatLockActive = true;
+            if (_tableView != null)
+            {
+                _tableView.SetResult(applied
+                    ? "Cheat landed (" + result.Grade + "). " + HintText(hintCode)
+                    : "Cheat landed (" + result.Grade + "), but the deck would not budge.", true);
+            }
+            RefreshTable();
             RefreshCash();
         }
 
-        private void ShowHandResult(MiniGameRoundResult result)
+        private string PendingGuessNow()
         {
-            if (result == null) return;
-            UiLookup.SetText(_resultText,
-                "Result: " + result.Outcome
-                + " · payout " + HudTextFormatter.FormatCash(result.GrossPayout)
-                + " · net " + HudTextFormatter.FormatSignedCash(result.NetProfit));
-            if (result.NetProfit > 0 && AudioManager.Instance != null) AudioManager.Instance.PlayChip();
-            _activeSession = null;
-            UiLookup.ClearChildren(_actionsRoot);
+            if (_selectedKind == GameKind.StreetCraps) return _pendingCrapsGuess;
+            return "";
         }
+
+        private void CancelChallengeSilently()
+        {
+            if (_reflexView != null && _reflexView.IsRunning) _reflexView.CancelChallenge();
+            SetExternalPause(false);
+            if (_timingView != null) _timingView.gameObject.SetActive(false);
+            if (_actionsRoot != null) _actionsRoot.gameObject.SetActive(true);
+        }
+
+        private void SetExternalPause(bool paused)
+        {
+            if (paused == _externalPauseHeld) return;
+            _externalPauseHeld = paused;
+            if (_nightController != null) _nightController.SetExternalPause(paused);
+        }
+
+        // ------------------------------------------------------------ Yakalanma / gece
 
         private void OnCaught(string code)
         {
             UiLookup.SetActive(transform, "CaughtPanel", true);
-            UiLookup.SetText(_resultText, "Caught!");
+            if (_tableView != null) _tableView.SetResult("Caught cheating!", false);
             _activeSession = null;
+            _cheatLockActive = false;
+            SetCheatButtonEnabled(false);
+            RefreshSpots();
             RefreshCash();
         }
 
@@ -298,6 +674,12 @@ namespace HouseEdge.UI
         {
             AudioManager.Click();
             if (_streetController == null || _nightController == null) return;
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction)
+            {
+                Toast("Finish this hand before ending the night.");
+                return;
+            }
+            CancelChallengeSilently();
             StreetNightReport report = _streetController.CompleteNight();
             if (report == null) { Toast("Nothing to close out."); return; }
             _nightController.CompleteStreetNight(report);
@@ -305,24 +687,44 @@ namespace HouseEdge.UI
 
         private void RefreshCash()
         {
-            GameState state = _session != null ? _session.State : null;
+            GameState state = CurrentState();
             if (state == null) return;
-            UiLookup.SetText(_cashText, "Cash " + HudTextFormatter.FormatCash(state.Resources.Cash)
-                + " · night " + state.NightNumber
-                + " · hands " + state.Street.HandsPlayedTonight);
+            BalanceConfigData balance = BalanceNow();
+            int totalHands = balance.StreetHandsPerNight > 0 ? balance.StreetHandsPerNight : 12;
+            int handsLeft = Mathf.Max(0, totalHands - state.Street.HandsPlayedTonight);
+            UiLookup.SetText(_nightText,
+                "Night " + state.NightNumber + " · Hands left " + handsLeft + "/" + totalHands);
+            UiLookup.SetText(_nightCashText,
+                "Cash " + HudTextFormatter.FormatCash(state.Resources.Cash)
+                + " · hands tonight " + state.Street.HandsPlayedTonight);
+            RefreshBetRail();
         }
 
-        private void RefreshTableIdle()
+        private void RefreshSpots()
         {
-            UiLookup.SetText(_tableText, "Pick a street game, set a bet, start a hand.\n"
-                + "Cheating is keyboard-only (Space timing).");
+            if (_sceneController == null) return;
+            GameState state = CurrentState();
+            int cheatSkill = state != null && state.Player != null ? state.Player.CheatSkill : 1;
+            _sceneController.RefreshSpots(state,
+                _streetController != null ? _streetController.Flow : null, BalanceNow(), cheatSkill);
         }
 
-        private int ParseBet()
+        // ------------------------------------------------------------ Yardımcılar
+
+        private GameState CurrentState()
         {
-            if (_betInput == null) return 20;
-            int bet;
-            return int.TryParse(_betInput.text, out bet) && bet > 0 ? bet : 20;
+            return _session != null ? _session.State : null;
+        }
+
+        private void ClearActions()
+        {
+            if (_actionsRoot != null) UiLookup.ClearChildren(_actionsRoot);
+        }
+
+        private void SetCheatButtonEnabled(bool enabled)
+        {
+            Button button = UiLookup.FindComponent<Button>(transform, "TablePanel/CheatButton");
+            if (button != null) button.interactable = enabled;
         }
 
         private void PlayStartSound(GameKind kind)
@@ -347,6 +749,50 @@ namespace HouseEdge.UI
             Toast(message);
         }
 
+        private static string Percent(float p)
+        {
+            return "%" + Mathf.RoundToInt(p * 100f);
+        }
+
+        private static string RankLabel(int rank2To14)
+        {
+            switch (rank2To14)
+            {
+                case 14: return "Ace";
+                case 13: return "King";
+                case 12: return "Queen";
+                case 11: return "Jack";
+                default: return rank2To14.ToString();
+            }
+        }
+
+        private static string CheatHintText(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.HiLo: return "Cheat: time the bar to swap the next card in your favour.";
+                case GameKind.StreetCraps: return "Cheat: stop the sweep on your call to load the dice.";
+                case GameKind.ShellGame: return "Cheat: type the shown sequence to mark the cup.";
+                case GameKind.HighCard: return "Cheat: slap Space when the spotter blinks to load the draw.";
+                default: return "Cheat: keyboard only (D-08).";
+            }
+        }
+
+        private static string HintText(string hintCode)
+        {
+            switch (hintCode)
+            {
+                case StreetCheatEffects.HintHiLoHigher: return "The next card runs higher — call it.";
+                case StreetCheatEffects.HintHiLoLower: return "The next card runs lower — call it.";
+                case StreetCheatEffects.HintCrapsUnder: return "The dice are loaded low.";
+                case StreetCheatEffects.HintCrapsOver: return "The dice are loaded high.";
+                case StreetCheatEffects.HintShellMarked: return "A chalk mark rides the right cup.";
+                case StreetCheatEffects.HintHighCardHigher: return "The draw runs high — guess higher.";
+                case StreetCheatEffects.HintHighCardLower: return "The draw runs low — guess lower.";
+                default: return "";
+            }
+        }
+
         private static string ReasonText(string reasonCode)
         {
             switch (reasonCode)
@@ -354,7 +800,7 @@ namespace HouseEdge.UI
                 case "game_closed_tonight": return "that spot is closed tonight.";
                 case "hand_limit_reached": return "hand limit reached here tonight.";
                 case "bet_below_minimum": return "minimum bet is $10.";
-                case "bet_above_limit": return "bet above your street limit.";
+                case "bet_above_limit": return "bet above your street limit (see Max).";
                 case "session_unavailable": return "game unavailable.";
                 default: return reasonCode ?? "unavailable.";
             }

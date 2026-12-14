@@ -31,6 +31,9 @@ namespace HouseEdge.MiniGames
         public int PlayerRank { get; private set; }
         public int DrawnRank { get; private set; }
 
+        // Sokak hilesiyle kilitlenen sıradaki çekiliş rütbesi (-1 = yok).
+        private int _riggedNextRank = -1;
+
         public HighCardSession(GameDefinitionData definition)
         {
             _definition = definition;
@@ -51,6 +54,7 @@ namespace HouseEdge.MiniGames
             Result = null;
             PlayerRank = rng.NextInt(2, 15);
             DrawnRank = -1;
+            _riggedNextRank = -1;
             State = MiniGameSessionState.AwaitingAction;
         }
 
@@ -81,7 +85,8 @@ namespace HouseEdge.MiniGames
             if (guessHigh && PlayerRank >= 14) return null;
             if (!guessHigh && PlayerRank <= 2) return null;
 
-            DrawnRank = _rng.NextInt(2, 15);
+            DrawnRank = _riggedNextRank >= 2 ? _riggedNextRank : _rng.NextInt(2, 15);
+            _riggedNextRank = -1;
             var result = new MiniGameRoundResult();
             result.Kind = Kind;
             result.Bet = Bet;
@@ -122,6 +127,27 @@ namespace HouseEdge.MiniGames
 
         public void Tick(float deltaSeconds) { }
         public int GetCashOutAmount() { return 0; }
+
+        /// <summary>
+        /// Sokak hilesi (H-05): sıradaki çekilişi oyuncu kartının üstüne (veya
+        /// altına) kilitler — gözcü refleksi tutarsa doğru tahmin garanti olur.
+        /// Aynı rütbe her zaman seçilemez (2'de alçak, 14'te yüksek yoksa false).
+        /// </summary>
+        public bool RigNextDrawTowards(bool higher)
+        {
+            if (State != MiniGameSessionState.AwaitingAction) return false;
+            if (higher)
+            {
+                if (PlayerRank < 2 || PlayerRank >= 14) return false;
+                _riggedNextRank = PlayerRank + 1;
+            }
+            else
+            {
+                if (PlayerRank <= 2 || PlayerRank > 14) return false;
+                _riggedNextRank = PlayerRank - 1;
+            }
+            return true;
+        }
 
         public float ResolveHouseEdge()
         {

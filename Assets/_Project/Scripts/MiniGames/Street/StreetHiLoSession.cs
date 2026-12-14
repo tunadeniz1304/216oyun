@@ -12,6 +12,9 @@ namespace HouseEdge.MiniGames
         private readonly IMiniGameSession _inner;
 
         public IMiniGameSession Inner { get { return _inner; } }
+
+        /// <summary>Çekirdek Hi-Lo oturumu (kart durumu/hile kilidi bu tipten okunur; çekirdek yoksa null).</summary>
+        public HiLoSession InnerHiLo { get { return _inner as HiLoSession; } }
         public bool HasCheatWindowOpen { get { return _inner.State == MiniGameSessionState.AwaitingAction; } }
 
         public StreetHiLoSession(IMiniGameSession inner)

@@ -292,6 +292,8 @@ namespace HouseEdge.Managers
             if (keyboard == null) return;
             if (IsTextInputFocused()) return;
             if (_flow.State == null || _flow.State.CurrentPhase != NightPhase.Open) return;
+            // H-23: dışarıdan durdurulmuşken (sokak hile refleksi Space ister) hız tuşları yenmez.
+            if (_flow.IsExternalPause) return;
 
             if (keyboard.spaceKey.wasPressedThisFrame) TogglePause();
             else if (keyboard.digit1Key.wasPressedThisFrame) SetSpeedKey(1);

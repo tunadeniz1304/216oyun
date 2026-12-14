@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using UnityEngine;
 using HouseEdge.Core.Contracts;
+using HouseEdge.MiniGames;
 using HouseEdge.Simulation;
 
 namespace HouseEdge.UI
@@ -19,6 +20,27 @@ namespace HouseEdge.UI
         public float ElapsedSeconds { get; private set; }
         public float BarPosition01 { get; private set; }
         public bool IsRunning { get; private set; }
+
+        // Görsel zamanlama çubuğu/dizi gösterimi için salt-okunur erişim (H-04/H-07).
+        public ReflexChallengeConfig ActiveConfig { get { return _config; } }
+        public float BarPeriodSeconds { get { return _barPeriodSeconds > 0f ? _barPeriodSeconds : 2f; } }
+        public float BarTargetPosition01 { get { return _barTargetPosition; } }
+        public string EnteredSequenceText { get { return _sequence.ToString(); } }
+        public string TargetSequenceText
+        {
+            get
+            {
+                var challenge = _session as ReflexChallengeSession;
+                return challenge != null ? challenge.TargetSequence : "";
+            }
+        }
+
+        /// <summary>Masa kapatılırsa/değiştirilirse çalışan meydan okumayı sessizce iptal eder.</summary>
+        public void CancelChallenge()
+        {
+            IsRunning = false;
+            _sequence.Clear();
+        }
 
         private IReflexChallengeSession _session;
         private IKeyboardReflexInputSource _input;

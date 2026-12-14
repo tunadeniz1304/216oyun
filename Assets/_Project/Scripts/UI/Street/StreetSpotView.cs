@@ -1,0 +1,87 @@
+using System;
+using HouseEdge.Core.Contracts;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace HouseEdge.UI
+{
+    /// <summary>
+    /// Sokak sahnesinde tek tıklanabilir oyun noktası (H-03): prop görseli
+    /// (STR-*), yanında NPC sprite'ı, isim etiketi, hover'da ipucu kartı ve
+    /// kapalıysa "Closed tonight" bandı. Görsel/sprite atamalarını
+    /// SceneBuilder yapar; bu bileşen yalnızca durumu sunar.
+    /// </summary>
+    public class StreetSpotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        public GameKind SpotKind;
+
+        public event Action<GameKind> Clicked;
+
+        private Image _propImage;
+        private RectTransform _propRect;
+        private GameObject _dimObject;
+        private GameObject _closedBand;
+        private GameObject _tooltip;
+        private TextMeshProUGUI _tooltipText;
+        private bool _closed;
+
+        public bool IsClosed { get { return _closed; } }
+
+        private void Awake()
+        {
+            _propImage = UiLookup.FindImage(transform, "PropImage");
+            if (_propImage != null) _propRect = _propImage.rectTransform;
+            _dimObject = UiLookup.FindObject(transform, "DimImage");
+            _closedBand = UiLookup.FindObject(transform, "ClosedBand");
+            _tooltip = UiLookup.FindObject(transform, "TooltipPanel");
+            _tooltipText = UiLookup.FindText(transform, "TooltipPanel/TooltipText");
+
+            Button button = GetComponent<Button>();
+            if (button != null)
+            {
+                if (_propImage != null) button.targetGraphic = _propImage;
+                button.onClick.AddListener(OnClicked);
+            }
+            SetClosed(_closed);
+            if (_tooltip != null) _tooltip.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            Button button = GetComponent<Button>();
+            if (button != null) button.onClick.RemoveListener(OnClicked);
+        }
+
+        private void OnClicked()
+        {
+            if (Clicked != null) Clicked(SpotKind);
+        }
+
+        public void SetClosed(bool closed)
+        {
+            _closed = closed;
+            if (_dimObject != null) _dimObject.SetActive(closed);
+            if (_closedBand != null) _closedBand.SetActive(closed);
+        }
+
+        public void SetTooltipText(string text)
+        {
+            UiLookup.SetText(_tooltipText, text ?? "");
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (_propRect != null) _propRect.localScale = new Vector3(1.06f, 1.06f, 1f);
+            if (_tooltip != null && !_closed) _tooltip.SetActive(true);
+            else if (_tooltip != null) _tooltip.SetActive(true);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (_propRect != null) _propRect.localScale = Vector3.one;
+            if (_tooltip != null) _tooltip.SetActive(false);
+        }
+    }
+}
