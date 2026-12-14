@@ -22,6 +22,14 @@ Processing contract (existing placeholders win):
   * rom_* room pieces: background keyed out, whole canvas resized to
     the placeholder size (centre pivot kept)
   * bgd_/map_/cut_/scr_ full scenes: no keying, resized only
+  * P7 map (`map_city_overview.png`): always opaque RGB 1920×1080,
+    no alpha/keying; QC warns on missing 1920×1080 or transparency
+  * P7 `ui` assets (UI kit 9-slice skins, pins, glow, icons, slot
+    reels, card faces atlas): keyed out only when opaque, canvas
+    untouched (9-slice / atlas registration preserved), 9-slice
+    borders reported in <pkg>_nine_slice.json
+  * P7 `chr_guest_*`: layer contract + QC check for feet baseline
+    y=933 and horizontal center x=384 on the 768×1024 canvas
   * icon_*: keyed out, cropped, normalised to 88% of a 512 canvas
   * logo_*: keyed out, cropped to the artwork bbox and contain-fitted
     to 80% of the placeholder canvas, centred (the delivered logo is
@@ -46,27 +54,105 @@ from PIL import Image, ImageDraw, ImageFont
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 FLAT_BG = np.array([230, 230, 230])  # #E6E6E6
+P7_MAP_FILE = "map_city_overview.png"
+P7_MAP_SIZE = (1920, 1080)
+P7_GUEST_SIZE = (768, 1024)
+P7_GUEST_CENTER_X = 384
+P7_GUEST_BASELINE_Y = 933
+
+# P7 (RP-ART reference alignment) manifest / mapping table.
+# file -> {kind, size (exact target canvas), nine_slice [L, B, R, T] or None}
+P7_MANIFEST = {
+    # UI kit (cream cards/capsules/buttons, ribbon, pins, glow, icons)
+    "ui_pill_bg_a.png": {"id": "ART-UI-01", "kind": "ui", "size": (512, 160),
+                         "nine_slice": [32, 32, 32, 32]},
+    "ui_button_cream_a.png": {"id": "ART-UI-02", "kind": "ui", "size": (1024, 263),
+                              "nine_slice": [52, 52, 52, 52]},
+    "ui_button_green_a.png": {"id": "ART-UI-03", "kind": "ui", "size": (1024, 263),
+                              "nine_slice": [52, 52, 52, 52]},
+    "ui_button_red_a.png": {"id": "ART-UI-04", "kind": "ui", "size": (1024, 263),
+                            "nine_slice": [52, 52, 52, 52]},
+    "ui_card_cream_a.png": {"id": "ART-UI-05", "kind": "ui", "size": (512, 512),
+                            "nine_slice": [20, 20, 20, 20]},
+    "ui_pin_casino_a.png": {"id": "ART-UI-06", "kind": "ui", "size": (128, 160), "nine_slice": None},
+    "ui_pin_club_a.png": {"id": "ART-UI-06", "kind": "ui", "size": (128, 160), "nine_slice": None},
+    "ui_pin_dice_a.png": {"id": "ART-UI-06", "kind": "ui", "size": (128, 160), "nine_slice": None},
+    "ui_pin_breeze_a.png": {"id": "ART-UI-06", "kind": "ui", "size": (128, 160), "nine_slice": None},
+    "ui_pin_you_a.png": {"id": "ART-UI-07", "kind": "ui", "size": (192, 64), "nine_slice": None},
+    "ui_glow_radial_a.png": {"id": "ART-UI-08", "kind": "ui", "size": (256, 256), "nine_slice": None},
+    "ui_glow_edge_a.png": {"id": "ART-UI-08", "kind": "ui", "size": (300, 1080), "nine_slice": None},
+    "ui_newspaper_template_a.png": {"id": "ART-UI-09", "kind": "ui", "size": (1152, 1536),
+                                    "nine_slice": None},
+    "icon_ai_tool_build_a.png": {"id": "ART-UI-10", "kind": "ui", "size": (256, 256), "nine_slice": None},
+    "icon_ai_tool_hire_a.png": {"id": "ART-UI-10", "kind": "ui", "size": (256, 256), "nine_slice": None},
+    "icon_ai_tool_finance_a.png": {"id": "ART-UI-10", "kind": "ui", "size": (256, 256), "nine_slice": None},
+    "icon_ai_tool_stats_a.png": {"id": "ART-UI-10", "kind": "ui", "size": (256, 256), "nine_slice": None},
+    "icon_ai_tool_team_a.png": {"id": "ART-UI-10", "kind": "ui", "size": (256, 256), "nine_slice": None},
+    "ui_build_mode_ribbon_a.png": {"id": "ART-UI-11", "kind": "ui", "size": (360, 56),
+                                   "nine_slice": [24, 16, 24, 16]},
+    "ui_report_room_illustration_a.png": {"id": "ART-UI-12", "kind": "ui", "size": (320, 140),
+                                           "nine_slice": None},
+    # Mini-game surfaces + card faces atlas (all preserve canvas/atlas layout)
+    "ui_roulette_wheel_ai_a.png": {"id": "ART-MG-01", "kind": "ui", "size": (1024, 1024),
+                                   "nine_slice": None},
+    "ui_roulette_felt_a.png": {"id": "ART-MG-02", "kind": "ui", "size": (1240, 660),
+                               "nine_slice": None},
+    "ui_slot_cabinet_a.png": {"id": "ART-MG-03", "kind": "ui", "size": (1200, 1300),
+                              "nine_slice": None},
+    "ui_slot_symbols_a.png": {"id": "ART-MG-04", "kind": "ui", "size": (768, 256),
+                              "nine_slice": None},
+    "ui_table_felt_hilo_a.png": {"id": "ART-MG-05", "kind": "ui", "size": (1080, 720),
+                                 "nine_slice": None},
+    "card_faces_ai_sheet_a.png": {"id": "ART-CRD-01", "kind": "ui", "size": (2184, 960),
+                                  "nine_slice": None},
+    # Room pieces (tile-angle locked, whole canvas resized)
+    "rom_wall_glass_t2_a.png": {"id": "ART-ROM-01", "kind": "room_piece", "size": (1024, 1024),
+                                "nine_slice": None},
+    "rom_wall_glass_t3_a.png": {"id": "ART-ROM-01", "kind": "room_piece", "size": (1024, 1024),
+                                "nine_slice": None},
+    "rom_stage_curtain_a.png": {"id": "ART-ROM-02", "kind": "room_piece", "size": (1024, 1024),
+                                "nine_slice": None},
+    # Full scenes (opaque RGB 1920×1080)
+    "bgd_street_plaza_a.png": {"id": "ART-BG-01", "kind": "full_scene", "size": (1920, 1080),
+                               "nine_slice": None},
+    "bg_city_overview_night_a.png": {"id": "ART-BG-02", "kind": "full_scene", "size": (1920, 1080),
+                                     "nine_slice": None},
+    P7_MAP_FILE: {"id": "ART-BG-03", "kind": "full_scene", "size": P7_MAP_SIZE,
+                  "nine_slice": None, "opaque_map": True},
+    # NPC guest layers (768×1024, center x=384, feet baseline y=933)
+    **{f"chr_guest_{i:02d}.png": {"id": f"ART-CHR-{i:02d}", "kind": "layer",
+                                  "size": P7_GUEST_SIZE, "nine_slice": None,
+                                  "guest_layer": True}
+       for i in range(1, 9)},
+}
 
 
 # ---------------------------------------------------------------- parsing
 
 def parse_prompts(text: str):
-    """Return [{id, file, ratio (w,h), min_size (w,h)|None}] from prompts.txt."""
+    """Return [{id, file, ratio (w,h), min_size (w,h)|None, nine_slice}]."""
     rows = []
     for block in re.split(r"(?m)^###\s+", text)[1:]:
         # IDs may carry a letter suffix (STR-003b) or a sub-index
-        # (STR-007/1 for the six dice faces in P6).
-        m_id = re.match(r"([A-Z]+-\d+[a-z]?(?:/\d+)?)", block)
+        # (STR-007/1 for the six dice faces in P6). P7 multi-segment IDs
+        # (ART-UI-01, ART-MG-02) may be prefixed by a sequence number
+        # ("### 01 — ART-UI-01 — ...").
+        m_id = re.match(
+            r"(?:\d+\s*[.\-–—·:]\s*)?([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+[a-z]?(?:/\d+)?)",
+            block)
         m_file = re.search(r"Dosya ad[ıi]:\s*(\S+)", block)
         if not (m_id and m_file):
             continue
         m_ratio = re.search(r"Oran:\s*(\d+)\s*:\s*(\d+)", block)
         m_min = re.search(r"en az\s*(\d+)[×xX](\d+)", block)
+        m_nine = re.search(
+            r"9-slice[^:\n]*:\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", block)
         rows.append({
             "id": m_id.group(1),
             "file": m_file.group(1).strip(),
             "ratio": (int(m_ratio.group(1)), int(m_ratio.group(2))) if m_ratio else None,
             "min_size": (int(m_min.group(1)), int(m_min.group(2))) if m_min else None,
+            "nine_slice": [int(m_nine.group(i)) for i in range(1, 5)] if m_nine else None,
         })
     return rows
 
@@ -204,6 +290,14 @@ def classify(row):
         return "item"
     if fname.startswith(("dice_face_", "chip_stack_", "roulette_mini_wheel_", "ui_timing_")):
         return "generic"
+    # P7 reference-alignment manifest / mapping table.
+    manifest = P7_MANIFEST.get(fname)
+    if manifest:
+        return manifest["kind"]
+    if fname.startswith("chr_guest_"):
+        return "layer"
+    if row["id"].startswith("ART-") and fname.startswith(("ui_", "icon_ai_tool_", "card_faces_")):
+        return "ui"
     if prefix in ("BGD", "MAP", "CUT", "SCR") or fname.startswith(("bgd_", "map_", "cut_", "scr_")):
         return "full_scene"
     if "portrait" in fname:
@@ -225,22 +319,73 @@ def qc_image(path: Path, row, kind):
     with Image.open(path) as im:
         im.load()
         w, h = im.size
-        arr = np.array(im.convert("RGB"))
+        orig_mode = im.mode
+        has_alpha_channel = (orig_mode in ("RGBA", "LA")
+                             or (orig_mode == "P" and "transparency" in im.info))
+        alpha_arr = None
+        if has_alpha_channel:
+            rgba = im.convert("RGBA")
+            alpha_arr = np.array(rgba)[:, :, 3]
+            # Composite on the flat key colour for edge/bbox QC so
+            # transparent deliveries are judged on visible pixels only.
+            bg_im = Image.new("RGBA", (w, h), (230, 230, 230, 255))
+            bg_im.alpha_composite(rgba)
+            arr = np.array(bg_im.convert("RGB"))
+        else:
+            arr = np.array(im.convert("RGB"))
     median, edge_mean = edge_median_and_dist(arr)
     bbox = non_bg_bbox(arr)
     warnings = []
     result = {
         "id": row["id"], "file": row["file"], "size": [w, h],
+        "mode": orig_mode,
+        "has_alpha_channel": has_alpha_channel,
         "edge_median": [round(float(x), 1) for x in median],
         "edge_dist_mean": round(edge_mean, 2),
     }
+    fname = row["file"].lower()
     if row.get("ratio"):
         rw, rh = row["ratio"]
         if abs(w / h - rw / rh) / (rw / rh) > 0.02:
             warnings.append("ratio_mismatch")
     if row.get("min_size") and (w < row["min_size"][0] or h < row["min_size"][1]):
         warnings.append("below_min_size")
-    if kind != "full_scene":
+    if fname == P7_MAP_FILE:
+        # 1920×1080 opaque map contract
+        if (w, h) != P7_MAP_SIZE:
+            warnings.append("map_not_1920x1080")
+        if has_alpha_channel and alpha_arr is not None and int(alpha_arr.min()) < 255:
+            warnings.append("map_not_opaque")
+        result["opaque_map"] = True
+    if kind == "ui":
+        # 9-slice / atlas / positioned UI skins: only ratio/size and
+        # transparency contracts apply; no fill/touch-edge heuristics.
+        if fname.startswith("ui_glow_"):
+            if not has_alpha_channel or alpha_arr is None or int(alpha_arr.min()) == 255:
+                warnings.append("needs_true_transparency")
+        if fname in P7_MANIFEST and P7_MANIFEST[fname].get("nine_slice"):
+            result["nine_slice"] = P7_MANIFEST[fname]["nine_slice"]
+    if kind == "layer" and fname.startswith("chr_guest_"):
+        # Guest layer registration check: center x=384, feet baseline y=933.
+        if alpha_arr is not None:
+            ys, xs = np.where(alpha_arr > 10)
+            lbbox = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())) if len(xs) else None
+        else:
+            lbbox = bbox
+        if lbbox:
+            x0, y0, x1, y1 = lbbox
+            center_x = (x0 + x1) / 2.0
+            result["guest_center_x"] = round(center_x, 1)
+            result["guest_bottom_y"] = y1
+            scale_x = w / P7_GUEST_SIZE[0]
+            scale_y = h / P7_GUEST_SIZE[1]
+            if abs(center_x - P7_GUEST_CENTER_X * scale_x) > 25 * scale_x:
+                warnings.append("guest_off_center")
+            if abs(y1 - P7_GUEST_BASELINE_Y * scale_y) > 25 * scale_y:
+                warnings.append("guest_feet_off_baseline")
+        else:
+            warnings.append("guest_empty")
+    if kind not in ("full_scene", "ui"):
         if edge_mean > 8:
             warnings.append("edge_bg_far")
         if bbox:
@@ -473,6 +618,12 @@ def snapshot_placeholders(generated: Path):
 
 
 def target_canvas(row, snaps):
+    fname = row["file"].lower()
+    if fname == P7_MAP_FILE:
+        return P7_MAP_SIZE
+    manifest = P7_MANIFEST.get(fname)
+    if manifest and manifest.get("size"):
+        return manifest["size"]
     ph = snaps.get(row["file"])
     if ph and ph["size"]:
         return ph["size"]
@@ -508,11 +659,21 @@ def process_image(raw_path: Path, row, kind, snaps, generated: Path):
 
     if kind == "full_scene":
         size = target_canvas(row, snaps)
-        return src.convert("RGB").resize(size, Image.LANCZOS), dest
+        rgb = src.convert("RGB")
+        if rgb.size != size:
+            rgb = rgb.resize(size, Image.LANCZOS)
+        return rgb, dest
 
     keyed = src.convert("RGBA") if has_alpha else key_out_bg(src)
     canvas = target_canvas(row, snaps)
     ph = snaps.get(row["file"])
+
+    if kind == "ui":
+        # 9-slice / atlas / positioned UI skins: key background only when
+        # the delivery is opaque, never crop or re-layout the canvas.
+        if keyed.size != canvas:
+            keyed = keyed.resize(canvas, Image.LANCZOS)
+        return keyed, dest
 
     if kind == "layer":
         # No cropping: layer registration on the source canvas is kept.
@@ -674,6 +835,16 @@ def main(argv=None) -> int:
         for one in pkgs:
             pp = repo / "references" / "out" / "packages" / one / "prompts.txt"
             if not pp.is_file():
+                pkg_root = repo / "references" / "out" / "packages"
+                found = None
+                if pkg_root.is_dir():
+                    for cand in pkg_root.iterdir():
+                        if cand.is_dir() and cand.name.upper() == one:
+                            found = cand / "prompts.txt"
+                            break
+                if found and found.is_file():
+                    pp = found
+            if not pp.is_file():
                 print(f"ERROR: prompts file not found: {pp}\n"
                       f"Pass --prompts explicitly (references/out is not "
                       f"tracked in git), or copy the package prompts into "
@@ -783,12 +954,28 @@ def main(argv=None) -> int:
     else:
         print("dry-run: no generated/raw writes")
 
+    # P7 UI 9-slice borders (file -> [Left, Bottom, Right, Top]) for Unity import.
+    nine_slice_map = {}
+    for m in matched:
+        fname = m["file"].lower()
+        ns = m.get("nine_slice") or (P7_MANIFEST.get(fname) or {}).get("nine_slice")
+        if ns:
+            nine_slice_map[m["file"]] = ns
+    if nine_slice_map:
+        nine_path = work_dir.parent / f"{pkg_label}_nine_slice.json"
+        nine_path.write_text(json.dumps(nine_slice_map, ensure_ascii=False, indent=1),
+                             encoding="utf-8")
+        print(f"nine-slice borders: {nine_path}")
+
     report = {
         "package": pkg, "zip": str(args.zip), "skipped_zip_entries": skipped,
         "matches": [{k: m.get(k) for k in ("id", "file", "incoming", "status", "match")}
+                    | {"nine_slice": m.get("nine_slice")
+                       or (P7_MANIFEST.get(m["file"].lower()) or {}).get("nine_slice")}
                     for m in matched],
         "leftover": leftover, "qc": qc_by_file, "processed": processed,
         "excluded": [m["file"] for m in matched if is_excluded(m)],
+        "nine_slice": nine_slice_map,
         "contact_sheet": str(contact),
     }
     report_path = work_dir.parent / f"{pkg_label}_report.json"
