@@ -10,6 +10,7 @@ using HouseEdge.Managers;
 using HouseEdge.MiniGames;
 using HouseEdge.Simulation;
 using HouseEdge.UI;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -46,13 +47,14 @@ namespace HouseEdge.Editor
         private const string FontsFolder = "Assets/_Project/Art/Fonts";
         private const string AudioFolder = "Assets/_Project/Audio";
 
-        // BUG-09/15: paneller tam opak; yari saydam arka plan arkadaki
-        // ekranlari hayalet gibi gosteriyordu.
-        private static readonly Color PanelColor = new Color(0.09f, 0.08f, 0.13f, 1f);
-        private static readonly Color ModalDimColor = new Color(0f, 0f, 0f, 0.6f);
-        private static readonly Color ButtonColor = new Color(0.32f, 0.24f, 0.10f, 1f);
-        private static readonly Color TextColor = new Color(0.95f, 0.92f, 0.82f, 1f);
-        private static readonly Color DimColor = new Color(0.75f, 0.72f, 0.65f, 1f);
+        // UIS tema: renkler UiTheme'den gelir (tek merkez). BUG-09/15:
+        // paneller tam opak; yari saydam arka plan arkadaki ekranlari
+        // hayalet gibi gosteriyordu.
+        private static readonly Color PanelColor = UiTheme.PanelColor;
+        private static readonly Color ModalDimColor = UiTheme.ModalDimColor;
+        private static readonly Color ButtonColor = UiTheme.ButtonSolidColor;
+        private static readonly Color TextColor = UiTheme.TextColor;
+        private static readonly Color DimColor = UiTheme.DimTextColor;
 
         // BUG-11/12/R2-04/R3: HUD toplam yuksekligi (ana kutucuk satiri + ince
         // ikinci satir). Sag yan paneller (Plan, CityMap) ve StreetPanel bu
@@ -87,6 +89,8 @@ namespace HouseEdge.Editor
                 EnsureFolder("Assets/_Project/Prefabs");
                 EnsureFolder(PrefabsFolder);
                 EnsureFolder("Assets/_Project/ScriptableObjects");
+                EnsureFolder("Assets/_Project/Resources");
+                EnsureCreditsTextAsset();
                 ctx.Catalog = EnsureCatalog();
                 LoadFonts(ctx);
                 LoadSprites(ctx);
@@ -164,6 +168,37 @@ namespace HouseEdge.Editor
             }
             if (ctx.TitleFont == null) Debug.LogWarning("[SceneBuilder] Limelight TMP font asset bulunamadı (Assets/_Project/Art/Fonts). Başlıklar TMP varsayılanıyla kurulur.");
             if (ctx.BodyFont == null) Debug.LogWarning("[SceneBuilder] Barlow TMP font asset bulunamadı (Assets/_Project/Art/Fonts). Gövde TMP varsayılanıyla kurulur.");
+        }
+
+        // UIS: ana menü Credits paneli Resources/Credits metnini okur.
+        // Kök CREDITS.md her rebuild'de Resources kopyasına senkronlanır.
+        private static void EnsureCreditsTextAsset()
+        {
+            string source = ReadCreditsSourceText();
+            if (source == null) return;
+            string destPath = Application.dataPath + "/_Project/Resources/Credits.txt";
+            bool stale = true;
+            if (File.Exists(destPath))
+            {
+                try { stale = File.ReadAllText(destPath) != source; }
+                catch { stale = false; }
+            }
+            if (!stale) return;
+            File.WriteAllText(destPath, source);
+            AssetDatabase.ImportAsset("Assets/_Project/Resources/Credits.txt", ImportAssetOptions.ForceUpdate);
+        }
+
+        private static string ReadCreditsSourceText()
+        {
+            string root = Path.GetDirectoryName(Application.dataPath);
+            if (string.IsNullOrEmpty(root)) return null;
+            string path = Path.Combine(root, "CREDITS.md");
+            if (!File.Exists(path))
+            {
+                Debug.LogWarning("[SceneBuilder] CREDITS.md bulunamadı; Credits paneli gömülü metni kullanır.");
+                return null;
+            }
+            return File.ReadAllText(path);
         }
 
         private static void LoadSprites(BuilderContext ctx)
@@ -309,9 +344,19 @@ namespace HouseEdge.Editor
         {
             var obj = Child(root, name, typeof(RectTransform), typeof(Image));
             var image = obj.GetComponent<Image>();
-            image.color = PanelColor;
-            Sprite sprite = FindSprite(ctx, "ui_panel_bg", "panel_bg");
-            if (sprite != null) image.sprite = sprite;
+            // UIS tema: koyu lacivert türevi çerçeve, 9-slice. Krem orijinal
+            // bulunursa koyu tint ile; sprite yoksa düz panel rengi.
+            Sprite sprite = FindSprite(ctx, UiTheme.PanelSpriteKey, UiTheme.PanelSpriteFallbackKey, "ui_panel_bg", "panel_bg");
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                image.color = sprite.name.Contains("dark") ? Color.white : UiTheme.PanelTint;
+            }
+            else
+            {
+                image.color = PanelColor;
+            }
             return AddRect(obj, root, name, anchorMin, anchorMax, offsetMin, offsetMax);
         }
 
@@ -350,7 +395,7 @@ namespace HouseEdge.Editor
             tmp.text = text ?? "";
             tmp.fontSize = size;
             tmp.alignment = alignment;
-            tmp.color = color ?? TextColor;
+            tmp.color = color ?? (title ? UiTheme.TitleColor : UiTheme.TextColor);
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
             TMP_FontAsset font = title ? ctx.TitleFont : ctx.BodyFont;
@@ -362,11 +407,34 @@ namespace HouseEdge.Editor
         {
             var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
             var image = obj.GetComponent<Image>();
-            image.color = ButtonColor;
-            Sprite sprite = FindSprite(ctx, "ui_button", "button_bg");
-            if (sprite != null) image.sprite = sprite;
+            // UIS tema: altın buton sprite'ı 9-slice; hover/pressed/disabled
+            // geçişleri UiTheme ColorBlock'ından, hover ölçeği UiButtonHover'dan.
+            Sprite sprite = FindSprite(ctx, UiTheme.ButtonSpriteKey, UiTheme.ButtonSpriteFallbackKey, "button_bg");
+            bool hasSprite = sprite != null;
+            if (hasSprite)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                image.color = Color.white;
+            }
+            else
+            {
+                image.color = ButtonColor;
+            }
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = UiTheme.ButtonNormalColor,
+                highlightedColor = UiTheme.ButtonHighlightedColor,
+                pressedColor = UiTheme.ButtonPressedColor,
+                selectedColor = UiTheme.ButtonSelectedColor,
+                disabledColor = UiTheme.ButtonDisabledColor,
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            obj.AddComponent<UiButtonHover>();
             var labelObj = Child(obj.transform, "Label", typeof(RectTransform));
             var rect = labelObj.GetComponent<RectTransform>();
             rect.anchorMin = Vector2.zero;
@@ -384,7 +452,7 @@ namespace HouseEdge.Editor
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = TextColor;
+            tmp.color = hasSprite ? UiTheme.ButtonTextColor : UiTheme.ButtonTextFallbackColor;
             if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
             return button;
         }
@@ -475,16 +543,20 @@ namespace HouseEdge.Editor
         {
             root.gameObject.AddComponent<HudController>();
             var topBar = StretchTopLeft(root, "TopBar", 0f, HudTotalHeight);
-            topBar.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.95f);
+            topBar.gameObject.AddComponent<Image>().color = UiTheme.BarColor;
 
             // BUG-11/12/R2-04/R3: ana satirda ekran genisligine sigan 7 esit
             // kutucuk (16px kenar, 9px aralik, 262px genislik): Cash,
             // Reputation, Heat, Trust, Satisfaction (Last night),
             // Commissioner, Credit. Ince ikinci satir: Night/Phase/Location
             // + saga dayali Tables dugmesi. Toplam yukseklik HudTotalHeight.
+            // UIS: AIH ikon kümesi (game-icons yerine). Trust varsayılanı orta
+            // seviye kalkan; düşük/yüksek anahtarları UiTheme'de hazır.
             string[] chipIcons =
             {
-                "cash", "star-medal", "flame", "thumb-up", "meeple-group", "police-badge", "credits-currency"
+                UiTheme.HudCashIconKey, UiTheme.HudReputationIconKey, UiTheme.HudHeatIconKey,
+                UiTheme.HudTrustMedIconKey, UiTheme.HudSatisfactionIconKey, UiTheme.HudCommissionerIconKey,
+                UiTheme.HudCreditIconKey
             };
             string[] chipNames =
             {
@@ -517,7 +589,7 @@ namespace HouseEdge.Editor
             PlaceHudRect(miniGameButton.gameObject, 1744f, 66f, 160f, 28f);
 
             var goals = StretchTopLeft(root, "GoalsPanel", HudBottomOffset, 152f, 760f);
-            goals.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.85f);
+            goals.gameObject.AddComponent<Image>().color = UiTheme.BarColor;
             MakeText(ctx, goals, "Goal1Text", "", 24f, TextAlignmentOptions.TopLeft, false);
             PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 4f, 720f, 36f);
             MakeText(ctx, goals, "Goal2Text", "", 24f, TextAlignmentOptions.TopLeft, false);
@@ -526,14 +598,14 @@ namespace HouseEdge.Editor
             PlaceFixed(goals.transform.Find("Goal3Text").gameObject, 16f, 84f, 720f, 36f);
             // H-01 ilerleme çubuğu: $500 harita eşiğine dolum (HudController doldurur).
             var goalBarBg = Child(goals, "GoalProgressBarBg", typeof(RectTransform), typeof(Image));
-            goalBarBg.GetComponent<Image>().color = new Color(0.25f, 0.25f, 0.30f, 0.9f);
+            goalBarBg.GetComponent<Image>().color = UiTheme.BarTrackColor;
             PlaceFixed(goalBarBg, 16f, 126f, 720f, 14f);
             var goalBarFill = Child(goals, "GoalProgressFill", typeof(RectTransform), typeof(Image));
             var goalBarFillImage = goalBarFill.GetComponent<Image>();
             goalBarFillImage.type = Image.Type.Filled;
             goalBarFillImage.fillMethod = Image.FillMethod.Horizontal;
             goalBarFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
-            goalBarFillImage.color = new Color(0.85f, 0.65f, 0.20f, 1f);
+            goalBarFillImage.color = UiTheme.BarFillColor;
             goalBarFillImage.fillAmount = 0f;
             PlaceFixed(goalBarFill, 16f, 126f, 720f, 14f);
 
@@ -544,7 +616,7 @@ namespace HouseEdge.Editor
             speed.pivot = new Vector2(1f, 0f);
             speed.sizeDelta = new Vector2(560f, 64f);
             speed.anchoredPosition = new Vector2(-16f, 16f);
-            speedObj.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.92f);
+            speedObj.AddComponent<Image>().color = UiTheme.BarColor;
 
             MakeButton(ctx, speed, "PauseButton", "II", 24f);
             PlaceFixed(speed.transform.Find("PauseButton").gameObject, 36f, 10f, 64f, 44f);
@@ -594,8 +666,32 @@ namespace HouseEdge.Editor
             image.preserveAspect = true;
             image.raycastTarget = false;
             Sprite sprite = FindSprite(ctx, spriteKey);
+            if (sprite == null)
+            {
+                // AI ikon bulunamazsa eski game-icons karşılığına düş.
+                string legacy = LegacyHudIconKey(spriteKey);
+                if (legacy != null) sprite = FindSprite(ctx, legacy);
+            }
             if (sprite != null) image.sprite = sprite;
             PlaceHudRect(obj, x, centreY, size, size);
+        }
+
+        // AIH ikonu eksikse eski game-icons dosya adı (yedek zinciri).
+        private static string LegacyHudIconKey(string spriteKey)
+        {
+            switch (spriteKey)
+            {
+                case UiTheme.HudCashIconKey: return "cash";
+                case UiTheme.HudReputationIconKey: return "star-medal";
+                case UiTheme.HudHeatIconKey: return "flame";
+                case UiTheme.HudTrustLowIconKey:
+                case UiTheme.HudTrustMedIconKey:
+                case UiTheme.HudTrustHighIconKey: return "thumb-up";
+                case UiTheme.HudSatisfactionIconKey: return "meeple-group";
+                case UiTheme.HudCommissionerIconKey: return "police-badge";
+                case UiTheme.HudCreditIconKey: return "credits-currency";
+                default: return null;
+            }
         }
 
         // Esit aralıklı kaynak kutucugu: arka plan + ikon (Art/Icons) + deger
@@ -604,7 +700,7 @@ namespace HouseEdge.Editor
             string text, float x, float centreY, float width, float height, float fontSize)
         {
             var chip = Child(topBar, textName + "Chip", typeof(RectTransform), typeof(Image));
-            chip.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 0.95f);
+            chip.GetComponent<Image>().color = UiTheme.ChipColor;
             PlaceHudRect(chip, x, centreY, width, height);
 
             MakeHudIcon(ctx, topBar, textName + "Icon", iconSpriteKey, x + 8f, centreY, height - 8f);
@@ -632,21 +728,152 @@ namespace HouseEdge.Editor
             rect.sizeDelta = new Vector2(width, height);
         }
 
+        // UIS ana menu: tam ekran illüstrasyon + hafif karartma, solda logo
+        // ve dikey buton sütunu, sağ altta sürüm/sorumluluk, açılış fade'i
+        // (MainMenuController) ve kaydırılabilir Credits paneli. Load
+        // düğmesi W3 slot panelini arar, yoksa Continue'a düşer (denetleyici).
         private static void BuildMainMenuPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<MainMenuController>();
-            MakeText(ctx, root, "TitleText", "HOUSE EDGE", 96f, TextAlignmentOptions.Center, true);
-            StretchCenter(root.transform.Find("TitleText"), 0f, 300f, 1100f, 130f);
-            MakeText(ctx, root, "ResponsibilityText", MainMenuController.ResponsibilityNote, 24f, TextAlignmentOptions.Center, false, DimColor);
-            StretchCenter(root.transform.Find("ResponsibilityText"), 0f, 150f, 1100f, 40f);
 
-            string[] buttons = { "NewGameButton", "ContinueButton", "SettingsButton", "QuitButton" };
-            string[] labels = { "New Game", "Continue", "Settings", "Quit" };
+            // Arka plan illüstrasyonu (paralaks için küçük taşma payı).
+            var bgObj = Child(root, "BackgroundImage", typeof(RectTransform), typeof(Image));
+            var bgImage = bgObj.GetComponent<Image>();
+            Sprite bgSprite = FindSprite(ctx, UiTheme.MenuBackgroundKey);
+            if (bgSprite != null) bgImage.sprite = bgSprite;
+            else bgImage.color = UiTheme.PanelColor;
+            bgImage.preserveAspect = false;
+            bgImage.raycastTarget = false;
+            AddRect(bgObj, root, "BackgroundImage", Vector2.zero, Vector2.one,
+                new Vector2(-60f, -34f), new Vector2(60f, 34f));
+
+            var dimObj = Child(root, "MenuDim", typeof(RectTransform), typeof(Image));
+            var dimImage = dimObj.GetComponent<Image>();
+            dimImage.color = UiTheme.MenuDimColor;
+            dimImage.raycastTarget = false;
+            AddRect(dimObj, root, "MenuDim", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // Sol sütunu sakinleştiren gölge + altın ayraç çizgisi.
+            var shadeObj = Child(root, "LeftShade", typeof(RectTransform), typeof(Image));
+            var shadeImage = shadeObj.GetComponent<Image>();
+            shadeImage.color = UiTheme.MenuSideShadeColor;
+            shadeImage.raycastTarget = false;
+            AddRect(shadeObj, root, "LeftShade", new Vector2(0f, 0f), new Vector2(0f, 1f),
+                Vector2.zero, new Vector2(640f, 0f));
+
+            var dividerObj = Child(root, "LeftDivider", typeof(RectTransform), typeof(Image));
+            var dividerImage = dividerObj.GetComponent<Image>();
+            Color dividerColor = UiTheme.AccentGold;
+            dividerColor.a = 0.45f;
+            dividerImage.color = dividerColor;
+            dividerImage.raycastTarget = false;
+            AddRect(dividerObj, root, "LeftDivider", new Vector2(0f, 0f), new Vector2(0f, 1f),
+                new Vector2(637f, 0f), new Vector2(640f, 0f));
+
+            // Fade-in grubu: logo + butonlar.
+            var columnObj = Child(root, "MenuColumn", typeof(RectTransform));
+            AddRect(columnObj, root, "MenuColumn", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            columnObj.AddComponent<CanvasGroup>();
+            Transform column = columnObj.transform;
+
+            var logoObj = Child(column, "LogoImage", typeof(RectTransform), typeof(Image));
+            var logoImage = logoObj.GetComponent<Image>();
+            Sprite logoSprite = FindSprite(ctx, UiTheme.LogoSpriteKey);
+            if (logoSprite != null) logoImage.sprite = logoSprite;
+            logoImage.preserveAspect = true;
+            logoImage.raycastTarget = false;
+            StretchCenter(logoObj.transform, -640f, 285f, 780f, 439f);
+
+            // Logo sprite'ı yoksa TMP başlığı aynı noktada yedek durur.
+            MakeText(ctx, column, "TitleText", "HOUSE EDGE", UiTheme.TitleLargeFontSize, TextAlignmentOptions.Center, true);
+            StretchCenter(column.Find("TitleText"), -640f, 285f, 640f, 110f);
+            if (logoSprite != null) column.Find("TitleText").gameObject.SetActive(false);
+
+            string[] buttons = { "NewGameButton", "ContinueButton", "LoadButton", "SettingsButton", "CreditsButton", "QuitButton" };
+            string[] labels = { "New Game", "Continue", "Load Game", "Settings", "Credits", "Quit" };
             for (int i = 0; i < buttons.Length; i++)
             {
-                MakeButton(ctx, root, buttons[i], labels[i], 30f);
-                StretchCenter(root.transform.Find(buttons[i]), 0f, -40f - i * 84f, 420f, 64f);
+                MakeButton(ctx, column, buttons[i], labels[i], 26f);
+                float y = 95f - i * (UiTheme.MenuButtonHeight + UiTheme.ButtonSpacing);
+                StretchCenter(column.Find(buttons[i]), -640f, y, UiTheme.MenuButtonWidth, UiTheme.MenuButtonHeight);
             }
+
+            MakeText(ctx, root, "ResponsibilityText", MainMenuController.ResponsibilityNote, 17f, TextAlignmentOptions.Right, false, UiTheme.DimTextColor);
+            PlaceBottomRight(root.transform.Find("ResponsibilityText"), 760f, 28f, -24f, 58f);
+            MakeText(ctx, root, "VersionText", "v" + Application.version, 18f, TextAlignmentOptions.Right, false, UiTheme.TextColor);
+            PlaceBottomRight(root.transform.Find("VersionText"), 320f, 26f, -24f, 24f);
+
+            BuildMenuCreditsPanel(ctx, root);
+
+            var fadeObj = Child(root, "FadeOverlay", typeof(RectTransform), typeof(Image));
+            fadeObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+            fadeObj.GetComponent<Image>().raycastTarget = false;
+            AddRect(fadeObj, root, "FadeOverlay", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            fadeObj.SetActive(false);
+        }
+
+        private static void PlaceBottomRight(Transform child, float width, float height, float offsetX, float offsetY)
+        {
+            var rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(1f, 0f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(offsetX, offsetY);
+        }
+
+        private static void BuildMenuCreditsPanel(BuilderContext ctx, Transform root)
+        {
+            var containerObj = Child(root, "CreditsPanel", typeof(RectTransform));
+            AddRect(containerObj, root, "CreditsPanel", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Transform container = containerObj.transform;
+
+            var dimObj = Child(container, "CreditsDim", typeof(RectTransform), typeof(Image));
+            dimObj.GetComponent<Image>().color = UiTheme.ModalDimColor;
+            AddRect(dimObj, container, "CreditsDim", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            var card = PanelRoot(ctx, container, "CreditsCard", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-460f, -330f), new Vector2(460f, 330f));
+
+            MakeText(ctx, card, "TitleText", "CREDITS", 40f, TextAlignmentOptions.Center, true);
+            StretchTop(card.transform.Find("TitleText"), 16f, 52f);
+
+            var viewportObj = Child(card, "CreditsViewport", typeof(RectTransform), typeof(Image));
+            var viewportImage = viewportObj.GetComponent<Image>();
+            viewportImage.color = new Color(0.05f, 0.05f, 0.10f, 0.55f);
+            viewportObj.AddComponent<RectMask2D>();
+            var viewportRect = AddRect(viewportObj, card, "CreditsViewport",
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -548f), new Vector2(-24f, -84f));
+
+            var contentObj = Child(viewportObj.transform, "Content", typeof(RectTransform));
+            var contentRect = contentObj.GetComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0f, 1f);
+            contentRect.anchorMax = new Vector2(1f, 1f);
+            contentRect.pivot = new Vector2(0f, 1f);
+            contentRect.offsetMin = new Vector2(0f, -1500f);
+            contentRect.offsetMax = new Vector2(0f, 0f);
+
+            string creditsText = ReadCreditsSourceText()
+                ?? "House Edge includes third-party assets listed in CREDITS.md.";
+            MakeText(ctx, contentObj.transform, "CreditsText", creditsText, 19f, TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
+            var creditsRect = contentObj.transform.Find("CreditsText").GetComponent<RectTransform>();
+            creditsRect.anchorMin = Vector2.zero;
+            creditsRect.anchorMax = Vector2.one;
+            creditsRect.offsetMin = new Vector2(10f, -10f);
+            creditsRect.offsetMax = new Vector2(-10f, 10f);
+
+            var scrollRect = viewportObj.AddComponent<ScrollRect>();
+            scrollRect.content = contentRect;
+            scrollRect.viewport = viewportRect;
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
+            scrollRect.scrollSensitivity = 28f;
+
+            MakeButton(ctx, card, "CreditsCloseButton", "Close", 24f);
+            PlaceFixed(card.transform.Find("CreditsCloseButton").gameObject, 330f, 572f, 260f, 56f);
+
+            containerObj.SetActive(false);
         }
 
         private static void StretchCenter(Transform child, float x, float y, float width, float height)

@@ -1,4 +1,5 @@
 using System;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -131,7 +132,7 @@ namespace HouseEdge.UI
             var row = new GameObject("Row", typeof(RectTransform), typeof(Image), typeof(Button));
             row.transform.SetParent(parent, false);
             var image = row.GetComponent<Image>();
-            image.color = new Color(0.13f, 0.13f, 0.20f, 0.95f);
+            image.color = UiTheme.ChipColor;
             var button = row.GetComponent<Button>();
             button.targetGraphic = image;
 
@@ -151,7 +152,7 @@ namespace HouseEdge.UI
             label.enableAutoSizing = true;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Ellipsis;
-            label.color = new Color(0.95f, 0.92f, 0.82f, 1f);
+            label.color = UiTheme.TextColor;
             if (fonts != null) fonts.ApplyBody(label);
             if (onClick != null) button.onClick.AddListener(onClick);
             var layout = row.GetComponent<RectTransform>();

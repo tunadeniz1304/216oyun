@@ -1,7 +1,9 @@
+using System.Collections;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,8 +11,13 @@ using UnityEngine.UI;
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Ana menü: New Game (karakter yaratma panelini açar) / Continue
-    /// (autosave yükleyip doğru sahneye gider) / Settings / Quit.
+    /// Ana menü (UIS yenilemesi): tam ekran illüstrasyon arka plan (hafif
+    /// paralaks + neon soluklanma), sol sütunda logo ve dikey butonlar
+    /// (New Game / Continue / Load / Settings / Credits / Quit), sağ altta
+    /// sürüm + sorumluluk notu, açılışta fade-in. Load paneli W3'ün kayıt
+    /// slotlarıdır; bulunursa açılır, bulunmazsa Continue ile aynı kapıya
+    /// gider. Credits paneli Resources/Credits metnini kaydırılabilir
+    /// listede gösterir. Menü ambiyansı AudioManager üzerinden (varsa).
     /// Sorumluluk notu D-18/D-20'ye uygun sabit İngilizce metindir.
     /// </summary>
     public class MainMenuController : MonoBehaviour
@@ -18,15 +25,40 @@ namespace HouseEdge.UI
         public const string ResponsibilityNote =
             "This game is fiction and does not promote real gambling.";
 
+        /// <summary>Resources altındaki credits metni (SceneBuilder CREDITS.md'den senkronlar).</summary>
+        public const string CreditsResourceKey = "Credits";
+
+        /// <summary>W3 kayıt slotu paneli aday adları (sırayla aranır).</summary>
+        private static readonly string[] LoadPanelCandidateNames =
+        {
+            "LoadPanel", "LoadGamePanel", "SaveSlotPanel", "SaveSlotsPanel", "SlotsPanel"
+        };
+
         private GameSession _session;
         private CharacterCreationPanel _creationPanel;
         private PauseSettingsPanel _settingsPanel;
         private SaveSlotsPanel _slotsPanel;
         private Button _continueButton;
+        private Button _loadButton;
+        private GameObject _creditsPanelObject;
+        private TextMeshProUGUI _creditsText;
+        private Image _backgroundImage;
+        private Image _logoImage;
+        private Image _fadeOverlay;
+        private CanvasGroup _columnGroup;
+        private Vector2 _backgroundBasePosition;
+        private bool _creditsOpen;
+        private bool _ambienceStarted;
+        private Coroutine _fadeRoutine;
 
         public bool HasSave
         {
             get { return _session != null && _session.HasAnySlot(); }
+        }
+
+        public bool IsCreditsOpen
+        {
+            get { return _creditsOpen; }
         }
 
         public void Bind(GameSession session, CharacterCreationPanel creationPanel, PauseSettingsPanel settingsPanel)
@@ -96,18 +128,50 @@ namespace HouseEdge.UI
             }
             UiLookup.FindButton(transform, "NewGameButton", OnNewGameClicked);
             _continueButton = UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
+            _loadButton = UiLookup.FindButton(transform, "LoadButton", OnLoadClicked);
+            UiLookup.FindButton(transform, "CreditsButton", delegate
+            {
+                AudioManager.Click();
+                OpenCredits();
+            });
             UiLookup.FindButton(transform, "SettingsButton", delegate
             {
                 AudioManager.Click();
                 if (_settingsPanel != null) _settingsPanel.Open();
             });
             UiLookup.FindButton(transform, "QuitButton", OnQuitClicked);
+            UiLookup.FindButton(transform, "CreditsCloseButton", delegate
+            {
+                AudioManager.Click();
+                CloseCredits();
+            });
 
             TextMeshProUGUI note = UiLookup.FindText(transform, "ResponsibilityText");
             UiLookup.SetText(note, ResponsibilityNote);
             UiFontRegistry.ApplyBody(note);
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
+
+            TextMeshProUGUI version = UiLookup.FindText(transform, "VersionText");
+            UiLookup.SetText(version, "v" + Application.version);
+            UiFontRegistry.ApplyBody(version);
+
+            _backgroundImage = UiLookup.FindImage(transform, "BackgroundImage");
+            if (_backgroundImage != null)
+            {
+                _backgroundBasePosition = _backgroundImage.rectTransform.anchoredPosition;
+            }
+            _logoImage = UiLookup.FindImage(transform, "LogoImage");
+            _fadeOverlay = UiLookup.FindImage(transform, "FadeOverlay");
+            Transform column = UiLookup.FindChild(transform, "MenuColumn");
+            _columnGroup = column != null ? column.GetComponent<CanvasGroup>() : null;
+
+            _creditsPanelObject = UiLookup.FindObject(transform, "CreditsPanel");
+            _creditsText = UiLookup.FindText(transform, "CreditsPanel/CreditsText");
+            if (_creditsText == null) _creditsText = UiLookup.FindText(transform, "CreditsText");
+            LoadCreditsText();
+            CloseCredits();
+
             RefreshContinue();
         }
 
@@ -115,13 +179,39 @@ namespace HouseEdge.UI
         {
             if (_session == null) _session = GameSession.Instance;
             RefreshContinue();
+            StartFadeIn();
+        }
+
+        private void Start()
+        {
+            StartMenuAmbience();
+        }
+
+        private void OnDisable()
+        {
+            if (_fadeRoutine != null)
+            {
+                StopCoroutine(_fadeRoutine);
+                _fadeRoutine = null;
+            }
+        }
+
+        private void Update()
+        {
+            UpdateMenuMotion();
         }
 
         public void RefreshContinue()
         {
             if (_session == null) _session = GameSession.Instance;
-            if (_continueButton != null) _continueButton.interactable = HasSave;
+            bool hasSave = HasSave;
+            if (_continueButton != null) _continueButton.interactable = hasSave;
+            if (_loadButton != null) _loadButton.interactable = hasSave || TryFindLoadPanel() != null;
         }
+
+        // ------------------------------------------------------------------
+        // Butonlar
+        // ------------------------------------------------------------------
 
         private void OnNewGameClicked()
         {
@@ -145,6 +235,24 @@ namespace HouseEdge.UI
         private void OnContinueClicked()
         {
             AudioManager.Click();
+            ContinueInternal();
+        }
+
+        private void OnLoadClicked()
+        {
+            AudioManager.Click();
+            GameObject loadPanel = TryFindLoadPanel();
+            if (loadPanel != null)
+            {
+                loadPanel.SetActive(true);
+                return;
+            }
+            // W3 slot paneli henuz yok: Continue ile ayni kapiya git.
+            ContinueInternal();
+        }
+
+        private void ContinueInternal()
+        {
             if (_session == null) return;
             // W3: coklu slot paneli varsa Continue kartlari acar; yoksa
             // eski tek-slot autosave davranisi korunur (eski sahne varliklari).
@@ -176,6 +284,127 @@ namespace HouseEdge.UI
             Application.Quit();
 #endif
         }
+
+        /// <summary>W3 kayıt panelini aday adlarla arar (Canvas altındaki kardeşler dahil). Bulamazsa null.</summary>
+        private GameObject TryFindLoadPanel()
+        {
+            Transform searchRoot = transform.parent != null ? transform.parent : transform;
+            for (int i = 0; i < LoadPanelCandidateNames.Length; i++)
+            {
+                GameObject found = UiLookup.FindObject(searchRoot, LoadPanelCandidateNames[i]);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------------
+        // Credits
+        // ------------------------------------------------------------------
+
+        public void OpenCredits()
+        {
+            LoadCreditsText();
+            if (_creditsPanelObject != null) _creditsPanelObject.SetActive(true);
+            _creditsOpen = true;
+        }
+
+        public void CloseCredits()
+        {
+            if (_creditsPanelObject != null) _creditsPanelObject.SetActive(false);
+            _creditsOpen = false;
+        }
+
+        private void LoadCreditsText()
+        {
+            if (_creditsText == null) return;
+            TextAsset asset = Resources.Load<TextAsset>(CreditsResourceKey);
+            if (asset != null && !string.IsNullOrEmpty(asset.text))
+            {
+                UiLookup.SetText(_creditsText, asset.text);
+            }
+            // Bulunamazsa SceneBuilder'ın prefab'a yazdığı gömülü metin kalır.
+        }
+
+        // ------------------------------------------------------------------
+        // Açılış / arka plan hareketi
+        // ------------------------------------------------------------------
+
+        private void StartFadeIn()
+        {
+            if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
+            _fadeRoutine = StartCoroutine(FadeInRoutine());
+        }
+
+        private IEnumerator FadeInRoutine()
+        {
+            float duration = UiTheme.FadeDurationSeconds;
+            if (_columnGroup != null) _columnGroup.alpha = 0f;
+            if (_fadeOverlay != null)
+            {
+                _fadeOverlay.gameObject.SetActive(true);
+                _fadeOverlay.raycastTarget = false;
+                Color c = _fadeOverlay.color;
+                c.a = 1f;
+                _fadeOverlay.color = c;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float k = duration > 0f ? Mathf.Clamp01(elapsed / duration) : 1f;
+                if (_columnGroup != null) _columnGroup.alpha = k;
+                if (_fadeOverlay != null)
+                {
+                    Color c = _fadeOverlay.color;
+                    c.a = 1f - k;
+                    _fadeOverlay.color = c;
+                }
+                yield return null;
+            }
+
+            if (_columnGroup != null) _columnGroup.alpha = 1f;
+            if (_fadeOverlay != null) _fadeOverlay.gameObject.SetActive(false);
+            _fadeRoutine = null;
+        }
+
+        // Ucuz ve tahsissiz: arka plan yavaş paralaks + neon soluklanma titremesi.
+        private void UpdateMenuMotion()
+        {
+            float t = Time.unscaledTime;
+            if (_backgroundImage != null)
+            {
+                Vector2 offset = _backgroundBasePosition;
+                offset.x += Mathf.Sin(t * 0.12f) * 10f;
+                offset.y += Mathf.Cos(t * 0.09f) * 6f;
+                _backgroundImage.rectTransform.anchoredPosition = offset;
+
+                float flicker = 0.97f + 0.03f * (0.5f + 0.5f * Mathf.Sin(t * 1.7f) * Mathf.Sin(t * 0.23f));
+                _backgroundImage.color = new Color(flicker, flicker, flicker, 1f);
+            }
+            if (_logoImage != null)
+            {
+                float pulse = 0.94f + 0.06f * (0.5f + 0.5f * Mathf.Sin(t * 1.3f));
+                Color c = _logoImage.color;
+                c.a = pulse;
+                _logoImage.color = c;
+            }
+        }
+
+        private void StartMenuAmbience()
+        {
+            if (_ambienceStarted) return;
+            _ambienceStarted = true;
+            AudioManager audio = AudioManager.Instance;
+            if (audio != null && audio.HasAmbienceClip(AmbienceKind.StreetRain))
+            {
+                audio.StartAmbience(AmbienceKind.StreetRain);
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Yönlendirme
+        // ------------------------------------------------------------------
 
         private void RouteAfterNewGame(GameState state)
         {
