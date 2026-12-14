@@ -136,15 +136,48 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(0, night2.LoanFromKaraNecmi);
             Assert.AreEqual(1, state.Debts.Count);
 
-            // Gece 3'te kasa yine düşerse Necmi bir kez daha verir.
+            // Gece 3'te kasa yine düşerse bile ilk IOU hâlâ açıkken Necmi
+            // yenisini vermez (D-26 sınırı: en fazla bir açık IOU).
             state.NightNumber = 3;
             flow.BeginStreetNight(state, new BalanceConfigData());
             flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 100, 5));
             Assert.AreEqual(5, state.Resources.Cash);
             StreetNightReport night3 = flow.CompleteStreetNight(state);
-            Assert.AreEqual(100, night3.LoanFromKaraNecmi);
+            Assert.AreEqual(0, night3.LoanFromKaraNecmi);
+            Assert.AreEqual(1, state.Debts.Count);
+
+            // İlk IOU kapanınca (ödendi/temerrüde düştü) yeniden verebilir.
+            loan.Status = DebtStatus.PaidOff;
+            loan.RemainingPrincipal = 0;
+            state.NightNumber = 4;
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            StreetNightReport night4 = flow.CompleteStreetNight(state);
+            Assert.AreEqual(100, night4.LoanFromKaraNecmi);
             Assert.AreEqual(2, state.Debts.Count);
-            Assert.AreEqual(3, state.Debts[1].StartNight);
+            Assert.AreEqual(4, state.Debts[1].StartNight);
+        }
+
+        // D-26: %25 tavanı, kasa min bahsi karşılarken min bahsin altına
+        // inmez; $10-39 arası kasayla oyun oynanabilir kalır. Kasa min
+        // bahsin altındaysa tavan tabana çekilmez (IOU bölgesi).
+        [Test]
+        public void GetMaxBet_QuarterBelowMinBet_FloorsToMinBetWhenCashCoversMin()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(30, 5, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+
+            Assert.AreEqual(StreetGameRules.MinBet, flow.GetMaxBet(state));
+            string reason;
+            Assert.IsTrue(flow.CanPlayGame(state, GameKind.HiLo, StreetGameRules.MinBet, out reason), reason);
+            Assert.IsFalse(flow.CanPlayGame(state, GameKind.HiLo, StreetGameRules.MinBet + 1, out reason));
+            Assert.AreEqual("bet_above_limit", reason);
+
+            state.Resources.Cash = 39;
+            Assert.AreEqual(StreetGameRules.MinBet, flow.GetMaxBet(state));
+
+            state.Resources.Cash = 9;
+            Assert.IsFalse(flow.CanPlayGame(state, GameKind.HiLo, StreetGameRules.MinBet, out reason));
         }
 
         [Test]

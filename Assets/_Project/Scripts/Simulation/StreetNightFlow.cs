@@ -101,6 +101,13 @@ namespace HouseEdge.Simulation
                 if (state != null && state.Resources != null && _balance.StreetBetFractionOfBankroll > 0f)
                 {
                     int bankrollCap = (int)Math.Floor(Math.Max(0, state.Resources.Cash) * _balance.StreetBetFractionOfBankroll);
+                    // Kasa min bahsi karşılıyorsa tavan min bahsin altına
+                    // inmez; aksi hâlde $10-39 arası kasayla hiç oyun
+                    // oynanamaz ve gece/sonrası kilitlenir (D-26 tabanı).
+                    if (state.Resources.Cash >= StreetGameRules.MinBet && bankrollCap < StreetGameRules.MinBet)
+                    {
+                        bankrollCap = StreetGameRules.MinBet;
+                    }
                     cap = Math.Min(cap, bankrollCap);
                 }
                 if (_balance.StreetBetMax > 0)
@@ -186,14 +193,16 @@ namespace HouseEdge.Simulation
             // "End night" çağrısı sahte raporla geceyi/autosave'i tekrar ilerletmez.
             if (!_begun) return null;
             // D-26 ekonomi tabanı: sokak gecesi sonunda kasa min bahsin
-            // altındaysa Kara Necmi bir kez/gece faizsiz IOU verir ($100,
-            // 5 gecelik vade). İlk taksit bir sonraki gecenin sonundadır;
-            // borç gece kapanışında doğduğu için bu gece tahsil edilmez.
+            // altındaysa Kara Necmi faizsiz IOU verir ($100, 5 gecelik
+            // vade). İlk taksit bir sonraki gecenin sonundadır; borç gece
+            // kapanışında doğduğu için bu gece tahsil edilmez. Sınır: açık
+            // (aktif) IOU varken yenisi verilmez; böylece her gece yeni
+            // $100 ile iflas sonsuza ertelenemez.
             int loanAmount = 0;
             int minBet = _balance != null && _balance.StreetBetMin > 0
                 ? _balance.StreetBetMin : StreetGameRules.MinBet;
             if (state.CurrentMode == NightMode.Street && !state.IsGameOver
-                && state.Resources.Cash < minBet && !HasKaraNecmiLoanTonight(state))
+                && state.Resources.Cash < minBet && !DebtCalculator.HasOpenIou(state))
             {
                 DebtState loan = new DebtCalculator().CreateDebt(
                     state, null, DebtSource.IOU, StreetGameRules.KaraNecmiLoanAmount, null);
@@ -216,20 +225,6 @@ namespace HouseEdge.Simulation
             StreetNightReport report = BuildReport(state, unlockedNow);
             report.LoanFromKaraNecmi = loanAmount;
             return report;
-        }
-
-        private static bool HasKaraNecmiLoanTonight(GameState state)
-        {
-            if (state == null || state.Debts == null) return false;
-            for (int i = 0; i < state.Debts.Count; i++)
-            {
-                DebtState debt = state.Debts[i];
-                if (debt != null && debt.Source == DebtSource.IOU && debt.StartNight == state.NightNumber)
-                {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private int TotalHands()

@@ -373,18 +373,14 @@ namespace HouseEdge.Managers
                 return false;
             }
             StaffMemberState previous = FindStaff(state, placement.AssignedDealerStaffId);
-            if (previous != null)
+            if (previous != null && previous.AssignedPlacementId == placementId)
             {
                 previous.AssignedPlacementId = "";
             }
-            ItemPlacementState oldPlacement;
-            VenueInstanceState oldVenue;
-            if (!string.IsNullOrEmpty(member.AssignedPlacementId)
-                && (oldPlacement = FindPlacement(state, member.AssignedPlacementId, out oldVenue)) != null
-                && oldPlacement.AssignedDealerStaffId == staffId)
-            {
-                oldPlacement.AssignedDealerStaffId = "";
-            }
+            // Aynı krupiye iki masada birden gösterilemez: üye aynasından
+            // bağımsız olarak bu krupiyeyi iddia eden tüm masa aynaları
+            // temizlenir (eski/bayat kayıtlar dahil).
+            ClearDealerMirrors(state, staffId);
             placement.AssignedDealerStaffId = staffId;
             member.AssignedPlacementId = placementId;
             member.AssignedVenueInstanceId = venue.InstanceId;
@@ -421,7 +417,9 @@ namespace HouseEdge.Managers
         public static bool TryAutoAssignDealer(GameState state, StaffMemberState member, IContentCatalog catalog)
         {
             if (state == null || member == null || member.RoleKind != StaffRoleKind.Dealer
-                || !string.IsNullOrEmpty(member.AssignedPlacementId))
+                || !string.IsNullOrEmpty(member.AssignedPlacementId)
+                || IsOnLeaveTonight(state, member)
+                || IsDealerBusyElsewhere(state, member, ""))
             {
                 return false;
             }
@@ -494,8 +492,16 @@ namespace HouseEdge.Managers
                 if (index >= dealers.Count) index -= dealers.Count * (index / Math.Max(1, dealers.Count));
                 StaffMemberState candidate = dealers[index];
                 if (candidate.StaffId == (current != null ? current.StaffId : "")) continue;
+                if (IsOnLeaveTonight(state, candidate))
+                {
+                    continue;
+                }
                 if (!string.IsNullOrEmpty(candidate.AssignedPlacementId)
                     && candidate.AssignedPlacementId != placementId)
+                {
+                    continue;
+                }
+                if (IsDealerBusyElsewhere(state, candidate, placementId))
                 {
                     continue;
                 }
@@ -524,6 +530,72 @@ namespace HouseEdge.Managers
                 result.Add(ps.Placement.PlacementId);
             }
             return result;
+        }
+
+        /// <summary>Personel bu gece izinli mi? (üye bayrağı ya da TonightPlan izin listesi)</summary>
+        public static bool IsOnLeaveTonight(GameState state, StaffMemberState member)
+        {
+            if (member == null) return false;
+            if (member.IsOnLeaveTonight) return true;
+            return state != null && state.TonightPlan != null && state.TonightPlan.StaffOnLeaveIds != null
+                && !string.IsNullOrEmpty(member.StaffId)
+                && state.TonightPlan.StaffOnLeaveIds.Contains(member.StaffId);
+        }
+
+        /// <summary>Krupiyeyi hedef masa dışında bir yerleştirme iddia ediyor mu? (üye ya da masa aynası)</summary>
+        private static bool IsDealerBusyElsewhere(GameState state, StaffMemberState member, string exceptPlacementId)
+        {
+            if (state == null || member == null) return false;
+            if (!string.IsNullOrEmpty(member.AssignedPlacementId)
+                && member.AssignedPlacementId != exceptPlacementId)
+            {
+                return true;
+            }
+            if (state.Venues != null)
+            {
+                for (int v = 0; v < state.Venues.Count; v++)
+                {
+                    VenueInstanceState venue = state.Venues[v];
+                    if (venue == null || venue.Rooms == null) continue;
+                    for (int r = 0; r < venue.Rooms.Count; r++)
+                    {
+                        RoomInstanceState room = venue.Rooms[r];
+                        if (room == null || room.Placements == null) continue;
+                        for (int p = 0; p < room.Placements.Count; p++)
+                        {
+                            ItemPlacementState placement = room.Placements[p];
+                            if (placement != null && placement.AssignedDealerStaffId == member.StaffId
+                                && placement.PlacementId != exceptPlacementId)
+                            {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static void ClearDealerMirrors(GameState state, string staffId)
+        {
+            if (state == null || state.Venues == null || string.IsNullOrEmpty(staffId)) return;
+            for (int v = 0; v < state.Venues.Count; v++)
+            {
+                VenueInstanceState venue = state.Venues[v];
+                if (venue == null || venue.Rooms == null) continue;
+                for (int r = 0; r < venue.Rooms.Count; r++)
+                {
+                    RoomInstanceState room = venue.Rooms[r];
+                    if (room == null || room.Placements == null) continue;
+                    for (int p = 0; p < room.Placements.Count; p++)
+                    {
+                        if (room.Placements[p] != null && room.Placements[p].AssignedDealerStaffId == staffId)
+                        {
+                            room.Placements[p].AssignedDealerStaffId = "";
+                        }
+                    }
+                }
+            }
         }
 
         public static void ClearAssignments(GameState state, string staffId)

@@ -335,6 +335,62 @@ namespace HouseEdge.Tests.WP2
             StringAssert.Contains("Events: -$150", HouseEdge.UI.NightReportPanel.FormatVenueReport(report));
         }
 
+        // Aynı krupiyeyi iki masa aynası da iddia ederse snapshot onu
+        // ikinci kez veremez: ikinci masa kapalı kalır, ücret bir kez sayılır.
+        [Test]
+        public void Snapshot_SameDealerClaimedByTwoTables_SecondTableStaysClosed()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            state.Staff.RemoveAll(s => s.StaffId == "dealer_2");
+            VenueInstanceState venue = WP2ScenarioBuilder.ActiveVenue(state);
+            venue.Rooms[0].Placements[1].AssignedDealerStaffId = "dealer_1";
+
+            VenueNightSnapshot snap = VenueSnapshotCalculator.Calculate(state, venue, catalog);
+
+            Assert.AreEqual(1, snap.ActiveGamePlacements.Count);
+            Assert.AreEqual("table_hilo_1", snap.ActiveGamePlacements[0].Placement.PlacementId);
+            Assert.AreEqual(1, snap.WorkingStaff.Count);
+            Assert.AreEqual(30, snap.WagesDue);
+        }
+
+        private sealed class CashPayingMilestoneEvaluator : IMilestoneEvaluator
+        {
+            public IReadOnlyList<MilestoneCompletionInfo> Evaluate(GameState state, IContentCatalog catalog)
+            {
+                state.Resources.Cash += 75;
+                return new List<MilestoneCompletionInfo>
+                {
+                    new MilestoneCompletionInfo { MilestoneId = "fake_milestone", RewardCash = 75 },
+                };
+            }
+        }
+
+        // Değişmezlik borç taksiti ve kilometre taşı nakdi varken de tutar:
+        // CashAfter - CashBeforeNight == NetProfit - DebtInstallmentPaid.
+        [Test]
+        public void CompleteNight_DebtInstallmentAndMilestoneCash_InvariantHolds()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            DebtCalculator debtCalculator = new DebtCalculator();
+            DebtState debt = debtCalculator.CreateDebt(state, catalog, DebtSource.Bank, 1000, null);
+            Assert.IsNotNull(debt);
+            state.Resources.Cash = 500;
+
+            NightSimulator simulator = new NightSimulator(
+                new EconomyCalculator(), new PassiveVenueSimulator(),
+                new StaffNightCalculator(), debtCalculator, new CashPayingMilestoneEvaluator());
+            NightReport report = simulator.SimulateWholeNight(state, catalog, null);
+
+            Assert.Greater(report.DebtInstallmentPaid, 0);
+            Assert.AreEqual(500, report.CashBeforeNight);
+            Assert.AreEqual(75, report.OtherCashDelta);
+            Assert.AreEqual(state.Resources.Cash, report.CashAfter);
+            Assert.AreEqual(report.CashAfter - report.CashBeforeNight,
+                report.NetProfit - report.DebtInstallmentPaid);
+        }
+
         [Test]
         public void DealerlessTableDoesNotOpenButOnLeaveDealerIsStillPaid()
         {

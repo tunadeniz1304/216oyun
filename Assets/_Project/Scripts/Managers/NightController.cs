@@ -392,6 +392,10 @@ namespace HouseEdge.Managers
 
             if (milestoneManager != null)
             {
+                // Milestone ödül nakdi Evaluate içinde kasaya yazılır; rapor
+                // değişmezliği için farkı rapora işle (taksit gibi nete giren
+                // ama gider olmayan nakit hareketi: OtherCashDelta).
+                int cashBeforeMilestone = state.Resources != null ? state.Resources.Cash : 0;
                 var completions = milestoneManager.Evaluate(state, catalog);
                 GameSession session = Session();
                 if (session != null && completions != null)
@@ -404,6 +408,13 @@ namespace HouseEdge.Managers
                             report.MilestoneIdsCompleted.Add(completions[i].MilestoneId);
                         }
                     }
+                }
+                int milestoneCashDelta = (state.Resources != null ? state.Resources.Cash : cashBeforeMilestone) - cashBeforeMilestone;
+                if (milestoneCashDelta != 0)
+                {
+                    report.NetProfit += milestoneCashDelta;
+                    report.OtherCashDelta += milestoneCashDelta;
+                    report.CashAfter += milestoneCashDelta;
                 }
             }
 
@@ -419,20 +430,38 @@ namespace HouseEdge.Managers
             if (debtManager != null)
             {
                 DebtNightResult debt = debtManager.ApplyNight(state, catalog, CreateRng(4102));
-                if (debt != null && debt.ForeclosureTriggered)
+                if (debt != null)
                 {
-                    state.IsGameOver = true;
-                    state.EndReason = GameEndReason.Foreclosed;
+                    // Taksit, sokak raporu kurulduktan sonra kasadan düşer;
+                    // raporu güncel kasayla tut (yeni IOU bu gece doğduğu için
+                    // ilk taksiti gelecek gecedir, burada tahsil edilmez).
+                    if (report != null && debt.PaidAmount != 0)
+                    {
+                        report.CashAfter -= debt.PaidAmount;
+                        report.NetChangeTonight -= debt.PaidAmount;
+                    }
+                    if (debt.ForeclosureTriggered)
+                    {
+                        state.IsGameOver = true;
+                        state.EndReason = GameEndReason.Foreclosed;
+                    }
                 }
             }
 
             if (milestoneManager != null)
             {
+                int cashBeforeMilestone = state.Resources != null ? state.Resources.Cash : 0;
                 var completions = milestoneManager.Evaluate(state, catalog);
                 GameSession session = Session();
                 if (session != null && completions != null)
                 {
                     for (int i = 0; i < completions.Count; i++) session.NotifyMilestoneCompleted(completions[i]);
+                }
+                int milestoneCashDelta = (state.Resources != null ? state.Resources.Cash : cashBeforeMilestone) - cashBeforeMilestone;
+                if (report != null && milestoneCashDelta != 0)
+                {
+                    report.CashAfter += milestoneCashDelta;
+                    report.NetChangeTonight += milestoneCashDelta;
                 }
             }
 

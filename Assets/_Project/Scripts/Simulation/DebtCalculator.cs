@@ -275,6 +275,27 @@ namespace HouseEdge.Simulation
             return total;
         }
 
+        /// <summary>
+        /// Açık (aktif, kalan bakiyeli) IOU borcu var mı? D-26 sınırı: aynı
+        /// anda en fazla bir açık IOU; yenisi ancak öncekisi kapanınca verilir.
+        /// (Temerrüde düşmüş/kapanmış IOU açık sayılmaz; WP7 sokak haczi
+        /// mekânsız temerrütte oyunu bitirmez.)
+        /// </summary>
+        public static bool HasOpenIou(GameState state)
+        {
+            if (state == null || state.Debts == null) return false;
+            for (int i = 0; i < state.Debts.Count; i++)
+            {
+                DebtState debt = state.Debts[i];
+                if (debt != null && debt.Source == DebtSource.IOU
+                    && debt.Status == DebtStatus.Active && debt.RemainingPrincipal > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public bool HasDefaultedHistory(GameState state)
         {
             if (state == null || state.Debts == null) return false;

@@ -359,9 +359,15 @@ namespace HouseEdge.Simulation
             float appliedHeatDelta = (state.Resources != null ? state.Resources.Heat : heatBefore) - heatBefore;
             bool raid = state.Resources != null && state.Resources.Heat >= 100f;
 
+            int milestoneCashDelta = 0;
             if (_milestoneEvaluator != null)
             {
+                // Kilometre taşı ödülü nakdi evaluator tarafından kasaya
+                // yazılır; rapor değişmezliğini korumak için farkı
+                // NetProfit/OtherCashDelta'ya al (CashAfter aşağıda güncelden okunur).
+                int cashBeforeMilestone = state.Resources != null ? state.Resources.Cash : 0;
                 IReadOnlyList<MilestoneCompletionInfo> infos = _milestoneEvaluator.Evaluate(state, catalog);
+                milestoneCashDelta = (state.Resources != null ? state.Resources.Cash : cashBeforeMilestone) - cashBeforeMilestone;
                 if (infos != null)
                 {
                     for (int i = 0; i < infos.Count; i++)
@@ -369,6 +375,18 @@ namespace HouseEdge.Simulation
                         if (infos[i] != null && !string.IsNullOrEmpty(infos[i].MilestoneId))
                         {
                             report.MilestoneIdsCompleted.Add(infos[i].MilestoneId);
+                        }
+                    }
+                }
+                if (milestoneCashDelta != 0)
+                {
+                    netProfit += milestoneCashDelta;
+                    if (state.Career != null)
+                    {
+                        state.Career.TotalProfitLifetime += milestoneCashDelta;
+                        if (netProfit > state.Career.BestSingleNightProfit)
+                        {
+                            state.Career.BestSingleNightProfit = netProfit;
                         }
                     }
                 }
@@ -387,7 +405,7 @@ namespace HouseEdge.Simulation
             // (olaylar CompleteNight'tan önce uygulandığı için "applied"
             // değerler yalnızca kapanış payını ölçer).
             report.EventsCashDelta = eventsCashDelta;
-            report.OtherCashDelta = externalCashDelta - eventsCashDelta;
+            report.OtherCashDelta = externalCashDelta - eventsCashDelta + milestoneCashDelta;
             report.EventsHeatDelta = eventsHeatDelta;
             report.EventsReputationDelta = eventsReputationDelta;
             report.EventsTrustDelta = eventsTrustDelta;

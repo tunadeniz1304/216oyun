@@ -361,6 +361,12 @@ namespace HouseEdge.Simulation
                 {
                     continue;
                 }
+                // Açık atama aynası da olsa aynı krupiye ikinci masaya
+                // verilemez; bu masa sıradaki boşta krupiyeye (yedek) düşer.
+                if (claimedDealers.Contains(s.StaffId))
+                {
+                    continue;
+                }
                 if (!string.IsNullOrEmpty(placement.AssignedDealerStaffId) && s.StaffId == placement.AssignedDealerStaffId)
                 {
                     claimedDealers.Add(s.StaffId);
