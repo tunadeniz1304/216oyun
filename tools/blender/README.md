@@ -68,6 +68,11 @@ göre çözülür. Öncelik: eşya alanı > `defaults` > CLI > yerleşik varsay�
 | `scale` | hayır | Footprint'e sığdırdıktan sonra ek uniform ölçek çarpanı (varsayılan 1.0) |
 | `rotation_offset_deg` | hayır | Tüm yön açılarına eklenen derece (alias: `rotation_deg`, `rotation`) |
 | `tint` / `color` | hayır | Renk çarpanı: `"#RRGGBB"` veya `[r,g,b]` (0..1); baz rengi/texture'ı çarpar. Alias: `color_override` |
+| `fit` | hayır | `footprint` (varsayılan): model footprint'e sığdırılır. `real`: model birimi metre kabul edilir, **normalize edilmez** (bkz. Ölçek kuralı) |
+| `real_scale` | hayır | Sadece `fit: "real"`: model birimini metreye çeviren çarpan (varsayılan 1.0). Birimi yanlış modelde hedef metre boyutu / ölçülen bbox boyutudur, örn. 0.47 birimlik sandalye 0.9 m olacaksa `1.9149` |
+| `tint_material` / `tint_materials` | hayır | Tek materyale renk: `{"carpet": "#074218"}` veya `["carpet=#074218"]`. İsim materyal adında büyük/küçük harf duyarsız **altstring** olarak eşleşir; eşleşen materyalin baz rengi bu renkle **değiştirilir**, diğer materyaller/global tint etkilenmez. CLI karşılığı: `--tint-material carpet=#074218` (tekrarlanabilir) |
+| `keep_largest_component` | hayır | `true` ise içe aktarma sonrası yalnızca en büyük uzamsal bağlantılı mesh kümesi kalır (dünya bbox'ları kesişen objeler bir küme; puan: toplam vertex). İki üniteli tarama modellerinde tek ünite için |
+| `table_prop` | hayır | `true`: masa üstü prop işareti (bilgi amaçlı; render davranışını değiştirmez, JSON'a yazılır). Bu tür proplar genelde `fit: "footprint"` + `scale: 0.5` ile ~yarım tile boyutta render edilir |
 | `solid_color` | hayır | Baz rengi/texture yerine geçen katı renk: `"#RRGGBB"` veya `[r,g,b]` |
 | `saturation` | hayır | Doygunluk çarpanı (toon): 1.0 normal, >1 canlı, 0 gri (bkz. Kalite) |
 | `style` | hayır | `toon` (varsayılan) / `flat` / `both` |
@@ -90,6 +95,20 @@ göre çözülür. Öncelik: eşya alanı > `defaults` > CLI > yerleşik varsay�
   (128 px) genişliktedir → tüm eşya/yönler aynı px/birimdedir. Canvas
   `--size` büyütülse bile tile px sabit kalır (büyük footprint'te
   taşma uyarısı basılır).
+- **`--fit real` (gerçek ölçek):** `--fit footprint` modeli her zaman
+  footprint'e doldurduğu için gerçek oranlar bozulur (1x1'deki sandalye
+  2x1'deki masadan büyük çıkar). `fit: "real"` modunda model birimi
+  **metre** sayılır (`real_scale` çarpanıyla): 1 tile = 1 m, model
+  normalize edilmez; yalnızca taban z=0'a ve footprint merkezine
+  hizalanır. Böylece tüm eşyalar birbirine göre gerçek boyuttadır
+  (sandalye ~0.9 m, masa ~0.75 m, arcade ~1.7 m; karakter ~1.6 m).
+  Model footprint'ten taşarsa boyut korunur ve konsola + JSON'a
+  (`normalization.warnings`, `footprint_overflow`) uyarı yazılır;
+  taşma otomatik küçültülmez. Birimi cm/inç/keyfi olan modellerde
+  `real_scale` = hedef metre boyutu / ölçülen bbox boyutu (önce
+  bounding box ölçülür). Masa üstü proplar (zar, kart destesi, fiş
+  yığını) gerçek ölçekte görünmez derecede küçük kalacağından bunlarda
+  `fit: "footprint"` + `scale: 0.5` + `table_prop: true` kalıbı önerilir.
 - **Eksenler (pivot'tan px/birim):** Blender **+X sol-aşağı** (-64,-32),
   **+Y sağ-aşağı** (+64,-32), **+Z yukarı** (0,+78.4). Unity
   Grid-Isometric +X'i sağ-aşağı çizdiğinden eksen etiketleri takas
@@ -115,6 +134,22 @@ göre çözülür. Öncelik: eşya alanı > `defaults` > CLI > yerleşik varsay�
   çizer — sprite ızgaraya oturuyor mu diye bakmak için. **Varsayılan
   kapalı**; açıksa kılavuz PNG'nin parçasıdır (alpha bbox'a girer),
   üretim sprite'larında kullanmayın.
+- `--tint-material NAME=#RRGGBB` (tekrarlanabilir): yalnızca adı NAME
+  içeren (büyük/küçük harf duyarsız altstring) materyallerin baz rengini
+  verilen renkle değiştirir; doygunluk/global tint o materyallere
+  uygulanmaz, örn. masa örtüsü materyalini yeşil yapmak için
+  `--tint-material carpet=#074218`. Eşleşen materyal adları loglanır;
+  hiçbiri eşleşmezse uyarı basılır. **Renk konvansiyonu:** hex,
+  mevcut `--tint` gibi ham (linear) değer olarak shader'a girer;
+  Standard görünüm transformu görüntüyü sRGB'ye çevirdiği için
+  ekranda görünen renk daha açık çıkar. Ekranda belirli bir sRGB
+  hedefi isteniyorsa hex, hedefin linear karşılığı yazılmalıdır
+  (örn. görünen `#2E8B57` için ham `#074218`, görünen `#6B2E2E`
+  için ham `#250707`).
+- `--keep-largest-component`: içe aktarma sonrası yalnızca en büyük
+  uzamsal bağlantılı mesh kümesini tutar (iki dış ünite içeren klima
+  taraması gibi modellerde tek ünite bırakmak için; manifestte
+  `keep_largest_component: true`).
 - Texture'lı modeller: toon, texture kaynağını korur (düğüm zincirinde
   `TEX_IMAGE` aynen kalır). GLB/GLTF/FBX/OBJ texture'lı içe aktarım
   yolları `builtin:texturedcube` + üretilmiş texture'lı test modelleriyle

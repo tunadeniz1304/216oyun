@@ -45,6 +45,16 @@ Scale rule (invariant across every item / footprint / direction):
   1x1 cube top = 128 px wide and a 2x2 top = 256 px wide, always.
   Canvas size --size stays fixed per run; tile pixels never depend on it.
 
+  --fit footprint (default): scale = min(W/size.x, D/size.y) so the model
+  fills the footprint rectangle as much as its aspect ratio allows.  This
+  destroys real-world proportions between items of different footprints
+  (a chair in a 1x1 tile ends up taller than a table in a 2x1 tile).
+  --fit real: the model unit is treated as metres (times --real-scale) and
+  is NOT normalised to the footprint; only aligned (base z=0, centred on
+  the footprint).  Items then keep true relative sizes (1 tile = 1 m).
+  If a real-size model overflows its footprint a warning is logged (and
+  recorded in the JSON) but the size is kept.
+
 Styles:
   flat : Workbench, SOLID shading, FLAT light (no gradients), colour from
          material diffuse / texture.   ("flat workbench" variant)
@@ -74,7 +84,8 @@ AZIMUTH_DEG = 45.0     # camera at +X+Y quadrant
 
 # --------------------------------------------------------------------------- io
 BUILTIN_DEFAULTS = {"size": 512, "tile_px": 128, "style": "toon",
-                    "saturation": 1.0, "footprint": "2x2"}
+                    "saturation": 1.0, "footprint": "2x2",
+                    "fit": "footprint", "real_scale": 1.0}
 
 
 def parse_color(value, what="color"):
@@ -96,6 +107,59 @@ def parse_color(value, what="color"):
     if any(v > 1.0 for v in vals):
         vals = [v / 255.0 for v in vals]
     return tuple(min(max(v, 0.0), 1.0) for v in vals)
+
+
+def parse_tint_materials(value, what="tint_material"):
+    """Parse --tint-material specs into {material_name: (r,g,b)}.
+
+    Accepted shapes: "NAME=#RRGGBB" (one CLI flag), a list of such strings,
+    or a manifest dict {"NAME": "#RRGGBB", ...}.  NAME is later matched
+    case-insensitively as a substring of the Blender material name.
+    """
+    out = {}
+    if value is None:
+        return out
+    if isinstance(value, dict):
+        for name, col in value.items():
+            out[str(name).strip()] = parse_color(col, f"{what}[{name}]")
+        return out
+    if isinstance(value, str):
+        value = [value]
+    for entry in value:
+        s = str(entry).strip()
+        if not s:
+            continue
+        if "=" in s:
+            name, col = s.rsplit("=", 1)
+        elif ":" in s:
+            name, col = s.split(":", 1)
+        else:
+            raise ValueError(f"{what}: expected NAME=#RRGGBB, got {entry!r}")
+        name = name.strip()
+        if not name:
+            raise ValueError(f"{what}: empty material name in {entry!r}")
+        out[name] = parse_color(col.strip(), f"{what} {name}")
+    return out
+
+
+def match_tint_material(mat_name, tint_materials):
+    """Return the replacement tint for a material, or None.
+
+    Match rule: exact name first, then case-insensitive substring
+    (key inside material name). Deterministic: exact wins over substring.
+    """
+    if not tint_materials or not mat_name:
+        return None
+    if mat_name in tint_materials:
+        return tint_materials[mat_name]
+    low = mat_name.lower()
+    for key, col in tint_materials.items():
+        if key.lower() == low:
+            return col
+    for key, col in tint_materials.items():
+        if key.lower() in low:
+            return col
+    return None
 
 
 def parse_args(argv):
@@ -131,6 +195,26 @@ def parse_args(argv):
                    help="extra uniform scale AFTER footprint fitting (default 1.0)")
     p.add_argument("--rotation-offset", type=float, default=0.0,
                    help="extra Z rotation in degrees added to every direction")
+    p.add_argument("--fit", choices=["footprint", "real"], default=None,
+                   help="footprint (default): normalise model to the footprint "
+                        "rectangle. real: model unit = 1 metre x --real-scale, "
+                        "no normalisation (true relative sizes between items).")
+    p.add_argument("--real-scale", dest="real_scale", type=float, default=None,
+                   help="--fit real only: multiply model units to get metres "
+                        "(default 1.0; e.g. a 0.47-unit chair that should be "
+                        "0.9 m tall gets --real-scale 1.915)")
+    p.add_argument("--tint-material", dest="tint_material", action="append",
+                   default=None, metavar="NAME=#RRGGBB",
+                   help="replace ONE material's base colour with the given "
+                        "colour (repeatable); NAME matches material names "
+                        "case-insensitively as a substring. e.g. to paint a "
+                        "tablecloth green: --tint-material carpet=#2E8B57")
+    p.add_argument("--keep-largest-component", dest="keep_largest_component",
+                   action="store_true", default=False,
+                   help="after import keep only the largest spatially-connected "
+                        "cluster of mesh objects (objects whose world bboxes "
+                        "intersect/touch). For multi-unit models (e.g. an "
+                        "air-conditioner scan containing two units).")
     p.add_argument("--tint", help="toon only: multiply base colour/texture by "
                                   "'#RRGGBB' or 'r,g,b'")
     p.add_argument("--solid-color", dest="solid_color",
@@ -151,6 +235,15 @@ def resolve_cli_defaults(args):
         args.directions = [int(x) for x in args.directions.split(",") if x.strip() != ""]
     args.tint = parse_color(getattr(args, "tint", None), "--tint")
     args.solid_color = parse_color(getattr(args, "solid_color", None), "--solid-color")
+    args.tint_materials = parse_tint_materials(getattr(args, "tint_material", None),
+                                               "--tint-material")
+    if getattr(args, "fit", None):
+        args.fit = str(args.fit).lower()
+    if args.fit not in ("footprint", "real"):
+        raise SystemExit(f"--fit must be 'footprint' or 'real', got {args.fit!r}")
+    if args.real_scale is not None and not float(args.real_scale) > 0:
+        raise SystemExit(f"--real-scale must be > 0, got {args.real_scale!r}")
+    args.table_prop = bool(getattr(args, "table_prop", False))
     args.item_id = None
     args.output_name = None
     return args
@@ -232,14 +325,20 @@ def capture_materials():
 
 
 def rebuild_toon_materials(infos, shadow_factor, threshold, saturation=1.0,
-                           tint=None, solid_color=None):
+                           tint=None, solid_color=None, tint_materials=None):
     """Replace each material's shading with a 2-tone toon (EEVEE ShaderToRGB).
 
     Optional chain on the base-colour source (texture preserved):
       solid_color -> replace source | saturation -> Hue/Saturation node |
       tint        -> multiply by a constant colour.
+      tint_materials {name: colour} (from --tint-material): materials whose
+      name matches get their base colour REPLACED by that colour (the
+      saturation/global-tint chain is skipped for those materials only),
+      e.g. only the tablecloth material of a table is painted green.
+    Returns the list of material names that a tint_materials entry matched.
     """
     thr = min(max(threshold, 0.05), 0.95)
+    matched = []
     done = set()
     for info in infos:
         mat = info["mat"]
@@ -255,7 +354,14 @@ def rebuild_toon_materials(infos, shadow_factor, threshold, saturation=1.0,
             if lk.to_node == out and lk.to_socket.name == "Surface":
                 nt.links.remove(lk)
         # base-colour source: original socket (texture/mix/...) or RGB node
-        if solid_color is not None:
+        mat_tint = match_tint_material(mat.name, tint_materials)
+        if mat_tint is not None:
+            matched.append(mat.name)
+        if mat_tint is not None:
+            rgb = nt.nodes.new("ShaderNodeRGB")
+            rgb.outputs["Color"].default_value = tuple(mat_tint) + (1.0,)
+            base_src = rgb.outputs["Color"]
+        elif solid_color is not None:
             rgb = nt.nodes.new("ShaderNodeRGB")
             rgb.outputs["Color"].default_value = tuple(solid_color) + (1.0,)
             base_src = rgb.outputs["Color"]
@@ -265,7 +371,8 @@ def rebuild_toon_materials(infos, shadow_factor, threshold, saturation=1.0,
             rgb = nt.nodes.new("ShaderNodeRGB")
             rgb.outputs["Color"].default_value = info["default"]
             base_src = rgb.outputs["Color"]
-        if saturation is not None and abs(float(saturation) - 1.0) > 1e-6:
+        if (mat_tint is None and saturation is not None
+                and abs(float(saturation) - 1.0) > 1e-6):
             hs = nt.nodes.new("ShaderNodeHueSaturation")
             hs.inputs["Hue"].default_value = 0.5
             hs.inputs["Saturation"].default_value = float(saturation)
@@ -273,7 +380,7 @@ def rebuild_toon_materials(infos, shadow_factor, threshold, saturation=1.0,
             hs.inputs["Fac"].default_value = 1.0
             nt.links.new(base_src, hs.inputs["Color"])
             base_src = hs.outputs["Color"]
-        if tint is not None:
+        if mat_tint is None and tint is not None:
             mul = nt.nodes.new("ShaderNodeMix")
             mul.data_type = "RGBA"
             mul.blend_type = "MULTIPLY"
@@ -307,6 +414,7 @@ def rebuild_toon_materials(infos, shadow_factor, threshold, saturation=1.0,
             mix.inputs[7].default_value = info["default"]
         nt.links.new(mix.outputs[2], emit.inputs["Color"])
         nt.links.new(emit.outputs[0], out.inputs["Surface"])
+    return matched
 
 
 # ------------------------------------------------------------------------ scene
@@ -384,6 +492,76 @@ def combined_bbox():
     if not meshes:
         raise SystemExit("no mesh objects found after import")
     return mn, mx
+
+
+def keep_largest_component_cluster():
+    """Keep only the largest spatially-connected cluster of mesh objects.
+
+    Two mesh objects belong to one cluster when their world bounding boxes
+    intersect (expanded by 1% of the overall diagonal), transitively.  The
+    cluster with the most vertices wins (tie: larger bbox volume, then
+    first imported); every mesh object outside it is removed.  For models
+    that ship several copies of one unit side by side (e.g. a PolyHaven
+    air-conditioner scan with two outdoor units) this leaves a single unit.
+    Returns (kept_names, removed_names).
+    """
+    bpy.context.view_layer.update()
+    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    if len(meshes) <= 1:
+        return [o.name for o in meshes], []
+    boxes = {}
+    for o in meshes:
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        boxes[o.name] = (Vector((min(p.x for p in pts), min(p.y for p in pts),
+                                 min(p.z for p in pts))),
+                         Vector((max(p.x for p in pts), max(p.y for p in pts),
+                                 max(p.z for p in pts))))
+    mn, mx = combined_bbox()
+    eps = max(0.005, 0.01 * (mx - mn).length)
+
+    def overlaps(a, b):
+        return all(a[0][i] - eps <= b[1][i] and b[0][i] - eps <= a[1][i]
+                   for i in range(3))
+
+    parent = {o.name: o.name for o in meshes}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, a in enumerate(meshes):
+        for b in meshes[i + 1:]:
+            if overlaps(boxes[a.name], boxes[b.name]):
+                ra, rb = find(a.name), find(b.name)
+                if ra != rb:
+                    parent[rb] = ra
+    clusters = {}
+    for o in meshes:
+        clusters.setdefault(find(o.name), []).append(o)
+
+    def score(cluster):
+        verts = sum(len(o.data.vertices) for o in cluster)
+        vol = 0.0
+        for o in cluster:
+            lo, hi = boxes[o.name]
+            vol += max(hi.x - lo.x, 0) * max(hi.y - lo.y, 0) * max(hi.z - lo.z, 0)
+        return (verts, vol)
+
+    best = max(clusters.values(), key=score)
+    kept = [o.name for o in best]
+    removed = []
+    for cluster in clusters.values():
+        if cluster is best:
+            continue
+        for o in cluster:
+            removed.append(o.name)
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.context.view_layer.update()
+    print(f"[keep-largest] kept cluster {kept} "
+          f"({score(best)[0]} verts); removed {removed}")
+    return kept, removed
 
 
 def setup_freestyle(thickness):
@@ -492,14 +670,45 @@ def render_one(args):
         if ob.type in ("CAMERA", "LIGHT"):
             bpy.data.objects.remove(ob, do_unlink=True)
 
+    kept_component, removed_component = ([], [])
+    if getattr(args, "keep_largest_component", False):
+        kept_component, removed_component = keep_largest_component_cluster()
+
+    fit_mode = str(getattr(args, "fit", "footprint") or "footprint").lower()
+    if fit_mode not in ("footprint", "real"):
+        raise ValueError(f"fit must be 'footprint' or 'real', got {fit_mode!r}")
+    real_scale = float(getattr(args, "real_scale", 1.0) or 1.0)
+    if not real_scale > 0:
+        raise ValueError(f"real_scale must be > 0, got {real_scale!r}")
+
     mn, mx = combined_bbox()
     size = mx - mn
     centre = (mn + mx) / 2
-    scale = min(fw / size.x if size.x > 1e-9 else 1e9,
-                fd / size.y if size.y > 1e-9 else 1e9)
-    height_world = size.z * scale * scale_extra
-    print(f"[norm] bbox size={tuple(round(v,4) for v in size)} scale={scale:.6f} "
-          f"x extra {scale_extra:g} -> footprint {fw}x{fd}, height={height_world:.4f} tiles")
+    warnings = []
+    if fit_mode == "real":
+        scale = real_scale
+    else:
+        scale = min(fw / size.x if size.x > 1e-9 else 1e9,
+                    fd / size.y if size.y > 1e-9 else 1e9)
+    eff_scale_pre = scale * scale_extra
+    height_world = size.z * eff_scale_pre
+    footprint_overflow = False
+    if fit_mode == "real":
+        # footprint axes at the rotation_offset orientation: a 90/270 deg
+        # offset swaps which model axis lies along footprint W/D.
+        swapped = int(round(rotation_offset)) % 180 == 90
+        dim_w = (size.y if swapped else size.x) * eff_scale_pre
+        dim_d = (size.x if swapped else size.y) * eff_scale_pre
+        if dim_w > fw + 1e-3 or dim_d > fd + 1e-3:
+            footprint_overflow = True
+            msg = (f"fit=real size {dim_w:.3f}x{dim_d:.3f} tiles (at "
+                   f"rotation_offset {rotation_offset:g} deg) overflows "
+                   f"footprint {fw}x{fd}; keeping real size")
+            warnings.append(msg)
+            print(f"[norm] WARNING {stem}: {msg}")
+    print(f"[norm] fit={fit_mode} bbox size={tuple(round(v,4) for v in size)} "
+          f"scale={scale:.6f} x extra {scale_extra:g} -> footprint {fw}x{fd}, "
+          f"height={height_world:.4f} tiles")
 
     # --- placement hierarchy: OUTER(place, per-dir offset) -> INNER(rot+scale)
     outer = bpy.data.objects.new("ISO_PLACE", None)
@@ -674,6 +883,7 @@ def render_one(args):
             sh.type = "SOLID"
             sh.light = "FLAT"
             solid = getattr(args, "solid_color", None)
+            tint_mats = getattr(args, "tint_materials", None) or {}
             if solid is not None:  # flat honours solid override via diffuse colour
                 sh.color_type = "MATERIAL"
                 for info in mat_infos:
@@ -681,6 +891,15 @@ def render_one(args):
                         info["mat"].diffuse_color = tuple(solid) + (1.0,)
                     except Exception:
                         pass
+            elif tint_mats:  # per-material replacement, same rule as toon
+                sh.color_type = "MATERIAL"
+                for info in mat_infos:
+                    col = match_tint_material(info["mat"].name, tint_mats)
+                    if col is not None:
+                        try:
+                            info["mat"].diffuse_color = tuple(col) + (1.0,)
+                        except Exception:
+                            pass
             else:
                 # NOTE: --saturation/--tint are toon-only (Workbench ignores node trees)
                 sh.color_type = "TEXTURE" if any_texture else "MATERIAL"
@@ -690,10 +909,22 @@ def render_one(args):
             except Exception:
                 pass
         else:
-            rebuild_toon_materials(mat_infos, args.shadow_factor, args.toon_threshold,
-                                   saturation=getattr(args, "saturation", 1.0),
-                                   tint=getattr(args, "tint", None),
-                                   solid_color=getattr(args, "solid_color", None))
+            tint_matched = rebuild_toon_materials(
+                mat_infos, args.shadow_factor, args.toon_threshold,
+                saturation=getattr(args, "saturation", 1.0),
+                tint=getattr(args, "tint", None),
+                solid_color=getattr(args, "solid_color", None),
+                tint_materials=getattr(args, "tint_materials", None))
+            tint_mats = getattr(args, "tint_materials", None) or {}
+            if tint_mats:
+                print(f"[toon] --tint-material matched materials: {tint_matched}")
+                for key in tint_mats:
+                    if match_tint_material(key, {m: (1, 1, 1) for m in tint_matched}) is None \
+                            and not any(key.lower() in m.lower() or m.lower() == key.lower()
+                                        for m in tint_matched):
+                        warnings.append(f"tint-material '{key}' matched no material")
+                        print(f"[toon] WARNING --tint-material '{key}' matched "
+                              f"no material (have: {[i['mat'].name for i in mat_infos]})")
             sc.render.engine = "BLENDER_EEVEE"
             try:
                 sc.eevee.taa_render_samples = 32
@@ -743,7 +974,13 @@ def render_one(args):
         "options": {
             "saturation": getattr(args, "saturation", 1.0),
             "tint": list(args.tint) if getattr(args, "tint", None) else None,
+            "tint_materials": {k: list(v) for k, v in
+                               (getattr(args, "tint_materials", None) or {}).items()} or None,
             "solid_color": list(args.solid_color) if getattr(args, "solid_color", None) else None,
+            "fit": fit_mode,
+            "real_scale": real_scale if fit_mode == "real" else None,
+            "keep_largest_component": bool(getattr(args, "keep_largest_component", False)),
+            "table_prop": bool(getattr(args, "table_prop", False)),
             "scale_extra": scale_extra,
             "rotation_offset_deg": rotation_offset,
             "tile_guide": bool(getattr(args, "tile_guide", False)),
@@ -764,8 +1001,16 @@ def render_one(args):
                     "(Blender+Y = Unity grid X, Blender+X = Unity grid Y).",
         },
         "normalization": {
+            "fit": fit_mode,
+            "real_scale": real_scale if fit_mode == "real" else None,
+            "footprint_overflow": bool(footprint_overflow),
+            "warnings": warnings,
+            "kept_component": kept_component,
+            "removed_component": removed_component,
             "original_bbox_size": [round(v, 6) for v in size],
+            "original_bbox_min": [round(v, 6) for v in mn],
             "scale": round(scale, 6),
+            "effective_scale": round(scale * scale_extra, 6),
             "scale_extra": scale_extra,
             "normalized_size_tiles": [round(size.x * scale * scale_extra, 4),
                                      round(size.y * scale * scale_extra, 4),
@@ -816,6 +1061,11 @@ _MANIFEST_KEYS = {
     "scale": ("scale", "scale_extra", "scaleExtra"),
     "rotation_offset": ("rotation_offset_deg", "rotation_offset", "rotation_deg", "rotation"),
     "tint": ("tint", "color", "color_override", "colour"),
+    "tint_materials": ("tint_materials", "tint_material", "tintMaterials"),
+    "fit": ("fit", "fit_mode", "fitMode"),
+    "real_scale": ("real_scale", "realScale"),
+    "keep_largest_component": ("keep_largest_component", "keepLargestComponent"),
+    "table_prop": ("table_prop", "tableProp", "is_table_prop"),
     "solid_color": ("solid_color", "solidColor"),
     "tile_guide": ("tile_guide", "tileGuide", "guide"),
     "output_name": ("output_name", "outputName", "output"),
@@ -838,7 +1088,17 @@ def _apply_manifest_layer(cfg, layer):
             continue
         if attr in ("tint", "solid_color"):
             val = parse_color(val, attr)
-        elif attr == "tile_guide":
+        elif attr == "tint_materials":
+            val = parse_tint_materials(val, attr)
+        elif attr == "fit":
+            val = str(val).lower()
+            if val not in ("footprint", "real"):
+                raise ValueError(f"manifest fit must be 'footprint' or 'real', got {val!r}")
+        elif attr == "real_scale":
+            val = float(val)
+            if not val > 0:
+                raise ValueError(f"manifest real_scale must be > 0, got {val!r}")
+        elif attr in ("tile_guide", "keep_largest_component", "table_prop"):
             val = bool(val)
         elif attr == "directions" and isinstance(val, str):
             val = [int(x) for x in val.split(",") if x.strip() != ""]
@@ -902,12 +1162,18 @@ def run_batch(args):
                 if not os.path.exists(cfg.input):
                     raise FileNotFoundError(f"input not found: {cfg.input}")
             print(f"[batch] ({idx + 1}/{len(items)}) id={item_id} input={cfg.input} "
-                  f"footprint={cfg.footprint} style={cfg.style}")
+                  f"footprint={cfg.footprint} fit={getattr(cfg, 'fit', 'footprint')} "
+                  f"style={cfg.style}")
             meta = render_one(cfg)
             files = [f["file"] for f in meta["files"]]
             summary["items"].append({
                 "index": idx, "id": item_id, "status": "OK", "input": cfg.input,
-                "footprint": cfg.footprint, "style": cfg.style,
+                "footprint": cfg.footprint,
+                "fit": meta.get("options", {}).get("fit"),
+                "real_scale": meta.get("options", {}).get("real_scale"),
+                "footprint_overflow": meta.get("normalization", {}).get("footprint_overflow"),
+                "warnings": meta.get("normalization", {}).get("warnings"),
+                "style": cfg.style,
                 "output_dir": cfg.output, "files": files,
                 "json": meta.get("_json_path"),
                 "seconds": round(time.time() - t_item, 2)})
