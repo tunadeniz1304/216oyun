@@ -17,7 +17,12 @@ namespace HouseEdge.Simulation
     /// Career.TotalWagesPaid += WagesPaid buradadır. Muhbir ısısı bu simülatörce
     /// StaffNightModifiers.InformantHeatPerNight üzerinden uygulanır.
     /// Açıkça null enjekte edilirse maaşlar Snapshot'tan düşülür (test kısayolu yedeği).
-    /// IDebtCalculator / IMilestoneEvaluator enjekte edilirse benzer tek-düşüm varsayımları geçerlidir.
+    /// Borç entegrasyonu (WP7 ile sabit): DebtCalculator.ApplyNight taksiti NAKİTTEN
+    /// KENDİSİ düşer (ARCH §2.5 borç gece hesabı yazarıdır) ve PaidAmount'u yalnızca
+    /// raporlama için döner. CompleteNight geliri ve maaşları yazdıktan SONRA
+    /// ApplyNight'ı çağırır ama PaidAmount'u İKİNCİ KEZ DÜŞMEZ; düşerse taksit çift
+    /// ödenir. MilestoneEvaluator da ödül nakdini kendisi yazar; burada yalnızca
+    /// tamamlanan kimlikler rapora işlenir.
     /// </summary>
     public class NightSimulator : INightSimulator
     {
@@ -151,8 +156,25 @@ namespace HouseEdge.Simulation
 
             if (ctx.IsStreet || ctx.Snapshot == null)
             {
-                // Sokak gecesi WP9'undur; mekân simülatörü sokakta nakit/ısı değiştirmez.
+                // Sokak gecesi WP9'undur; mekân simülatörü sokakta gelir/gider/ısı değiştirmez.
+                // Borç vadesi sokakta da gelebilir (tefeci şartsızdır, BALANCE §8): enjekte
+                // edilmiş DebtCalculator çağrılır; taksiti nakitten kendisi düşer, burada
+                // ikinci kez düşülmez.
                 report.AverageSatisfaction = state.Resources != null ? state.Resources.TonightSatisfaction : 50f;
+                if (_debtCalculator != null)
+                {
+                    IGameRandom streetDebtRng = new SystemRandomSource(
+                        SeedMixer.Derive(state.MasterSeed, StreamIds.Debt, sim.NightNumber, 0, 0));
+                    DebtNightResult streetDebtResult = _debtCalculator.ApplyNight(state, catalog, streetDebtRng);
+                    if (streetDebtResult != null && streetDebtResult.ForeclosureTriggered)
+                    {
+                        report.ForeclosureTriggered = true;
+                        report.MajorEventIds.Add("foreclosure");
+                        report.EndReasonCode = "foreclosed";
+                        state.IsGameOver = true;
+                        state.EndReason = GameEndReason.Foreclosed;
+                    }
+                }
                 report.CashAfter = state.Resources != null ? state.Resources.Cash : 0;
                 FinishContext(ctx, sim, report);
                 return report;
@@ -200,30 +222,21 @@ namespace HouseEdge.Simulation
             List<VenuePlacementSnapshot> newlyBroken = ApplyDurability(state, ctx);
             expenses.Maintenance += RepairCostFor(state, ctx, newlyBroken, balance);
 
-            int debtPaid = 0;
-            bool foreclosure = false;
-            if (_debtCalculator != null)
-            {
-                IGameRandom debtRng = new SystemRandomSource(
-                    SeedMixer.Derive(state.MasterSeed, StreamIds.Debt, sim.NightNumber, 0, 0));
-                DebtNightResult debtResult = _debtCalculator.ApplyNight(state, catalog, debtRng);
-                if (debtResult != null)
-                {
-                    debtPaid = Math.Max(0, debtResult.PaidAmount);
-                    foreclosure = debtResult.ForeclosureTriggered;
-                }
-            }
-
             int incidentCount = Math.Max(0, sim.IncidentCount) + caughtCount;
 
+            // Nakit sırası (ARCH §4.1 Report, §4.2, §6.2, §6.4):
+            // 1) Bu gecenin geliri önce nakde yazılır (maaş/borç ödeme kararları güncel bakiyeyi görür).
+            // 2) WP5 StaffNightCalculator nakde dokunmaz; WagesPaid + TheftAmount burada tek seferde düşülür.
+            // 3) Diğer dört gider kalemi + pasif net yazılır.
+            // 4) WP7 DebtCalculator.ApplyNight taksiti nakitten KENDİSİ düşer; PaidAmount burada
+            //    tekrar düşülmez (çift ödeme olurdu). Borç, beş gider kaleminden biri değildir;
+            //    NetProfit işletme kârıdır, taksit CashAfter'a DebtCalculator üzerinden yansır.
+            if (state.Resources != null)
+            {
+                state.Resources.Cash += sim.GrossGamingRevenue + sim.DrinkRevenue;
+            }
             if (_staffCalculator != null)
             {
-                // WP5 tek-düşüm sırası: önce bu gecenin geliri nakde yazılır (ödeme kararı
-                // güncel bakiyeyi görür), ApplyNight hesaplar, tutar burada tek seferde düşülür.
-                if (state.Resources != null)
-                {
-                    state.Resources.Cash += sim.GrossGamingRevenue + sim.DrinkRevenue;
-                }
                 IGameRandom staffRng = rng ?? new SystemRandomSource(
                     SeedMixer.Derive(ctx.SeedBase, StreamIds.Staff, sim.NightNumber, 0, 0));
                 StaffNightResult staffResult = _staffCalculator.ApplyNight(state, catalog, staffRng);
@@ -232,22 +245,30 @@ namespace HouseEdge.Simulation
                     expenses.Wages = Math.Max(0, staffResult.WagesPaid);
                     theftAmount += Math.Max(0, staffResult.TheftAmount);
                 }
-                if (state.Resources != null)
+            }
+            if (state.Resources != null)
+            {
+                state.Resources.Cash -= expenses.Wages + theftAmount;
+                state.Resources.Cash -= expenses.Rent + expenses.Electricity
+                    + expenses.Maintenance + expenses.Agreements;
+                state.Resources.Cash += passiveNet;
+            }
+
+            bool foreclosure = false;
+            if (_debtCalculator != null)
+            {
+                IGameRandom debtRng = new SystemRandomSource(
+                    SeedMixer.Derive(state.MasterSeed, StreamIds.Debt, sim.NightNumber, 0, 0));
+                DebtNightResult debtResult = _debtCalculator.ApplyNight(state, catalog, debtRng);
+                if (debtResult != null)
                 {
-                    state.Resources.Cash -= expenses.Wages + theftAmount;
-                    state.Resources.Cash -= expenses.Rent + expenses.Electricity
-                        + expenses.Maintenance + expenses.Agreements;
-                    state.Resources.Cash += passiveNet - debtPaid;
+                    // PaidAmount yalnızca bilgilendirme içindir; DebtCalculator nakdi zaten düşmüştür.
+                    foreclosure = debtResult.ForeclosureTriggered;
                 }
             }
 
             int activeNet = sim.GrossGamingRevenue + sim.DrinkRevenue - theftAmount - expenses.Total;
             int netProfit = activeNet + passiveNet;
-
-            if (_staffCalculator == null && state.Resources != null)
-            {
-                state.Resources.Cash += netProfit - debtPaid;
-            }
 
             if (_staffCalculator == null)
             {

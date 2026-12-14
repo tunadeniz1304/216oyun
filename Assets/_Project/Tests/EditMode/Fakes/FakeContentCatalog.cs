@@ -194,6 +194,8 @@ namespace HouseEdge.Tests.Fakes
         {
             // BALANCE 2.5 konfor puanı katsayısı; sözleşme varsayılanı 0,4'tür.
             Balance.SatisfactionComfortBonusPerPoint = 0.25f;
+            // BALANCE Bölüm 9 pasif verimliliği 0,60; sözleşme varsayılanı 0,5'tir (bkz. BALANCE §16.5).
+            Balance.PassiveVenueIncomeRatio = 0.60f;
             PopulateGames();
             PopulateItems();
             PopulateRooms();

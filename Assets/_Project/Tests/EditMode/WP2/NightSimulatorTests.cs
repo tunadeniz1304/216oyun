@@ -419,6 +419,114 @@ namespace HouseEdge.Tests.WP2
             Assert.LessOrEqual(slot.Durability, 100);
         }
 
+        [Test]
+        public void DebtInstallment_IsDeductedOnceByDebtCalculatorItself()
+        {
+            // WP7 DebtCalculator sozlesmesi: ApplyNight taksiti nakitten KENDISI dusurur,
+            // PaidAmount yalnizca raporlama icindir. NightSimulator ikinci kez duserse
+            // taksit cift odenir. Stub bu davranisi taklit eder.
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            int cashBefore = state.Resources.Cash;
+            SelfDeductingDebtStub debtStub = new SelfDeductingDebtStub();
+            debtStub.Due = 100;
+            NightSimulator simulator = new NightSimulator(
+                new EconomyCalculator(), new PassiveVenueSimulator(), new StaffNightCalculator(), debtStub, null);
+
+            NightReport report = simulator.SimulateWholeNight(state, catalog, null);
+
+            Assert.AreEqual(1, debtStub.Calls);
+            // Isletme kari (NetProfit) borcu icermez; nakit = onceki + NetProfit - tek taksit.
+            Assert.AreEqual(cashBefore + report.NetProfit - 100, report.CashAfter);
+            Assert.AreEqual(report.CashAfter, state.Resources.Cash);
+        }
+
+        [Test]
+        public void DebtInstallment_StreetNightAlsoAppliedOnceWhenInjected()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = new GameState();
+            state.MasterSeed = 123;
+            state.NightNumber = 1;
+            state.CurrentMode = NightMode.Street;
+            state.Resources.Cash = 100;
+            SelfDeductingDebtStub debtStub = new SelfDeductingDebtStub();
+            debtStub.Due = 100;
+            NightSimulator simulator = new NightSimulator(
+                new EconomyCalculator(), new PassiveVenueSimulator(), new StaffNightCalculator(), debtStub, null);
+
+            NightReport report = simulator.SimulateWholeNight(state, catalog, null);
+
+            Assert.AreEqual(1, debtStub.Calls);
+            Assert.AreEqual(0, report.CashAfter);
+            Assert.AreEqual(0, state.Resources.Cash);
+        }
+
+        [Test]
+        public void PassiveVenue_BalanceSection9FractionsApplied()
+        {
+            // BALANCE Bolum 9: net = brut*0,60 - kira*%100 - isletme*%30 - iskelet maas*%40.
+            // Senaryo: pasif 2. basamak Carsı, 1 slot (RTP %90), kira $90, isletme $15, personel yok.
+            // Beklenen brut $232 (asagidaki ayrinti PassiveVenueSimulator beklenen-deger hesabindan):
+            // net = 232*0,60 - 90 - 15*0,30 = 44,7 -> $45.
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(2024);
+            VenueInstanceState passive = new VenueInstanceState();
+            passive.InstanceId = "venue_passive_1";
+            passive.VenueDefinitionId = "venue_tier2_market";
+            passive.Tier = VenueTier.Tier2;
+            passive.Neighborhood = Neighborhood.Market;
+            passive.Status = VenueStatus.Passive;
+            RoomInstanceState room = new RoomInstanceState();
+            room.RoomInstanceId = "room_passive_main";
+            room.RoomDefinitionId = "main_hall";
+            room.Kind = RoomKind.MainHall;
+            room.Placements.Add(WP2ScenarioBuilder.SlotPlacement("machine_passive_slot", 0, 0));
+            passive.Rooms.Add(room);
+            state.Venues.Add(passive);
+
+            PassiveVenueResult direct = new PassiveVenueSimulator().SimulatePassiveNight(state, passive, catalog, null);
+            Assert.AreEqual(45, direct.NetCash);
+            Assert.AreEqual(2f, direct.HeatDelta, 0.001f);
+
+            // Mudur maasi iskelet tabanina girmez (WP5 merkezi hesabinda ayrica dusulur).
+            StaffMemberState manager = new StaffMemberState();
+            manager.StaffId = "manager_passive";
+            manager.RoleDefinitionId = "manager";
+            manager.RoleKind = StaffRoleKind.Manager;
+            manager.Skill = 4;
+            manager.WagePerNight = 160;
+            manager.AssignedVenueInstanceId = "venue_passive_1";
+            state.Staff.Add(manager);
+            passive.ManagerStaffId = "manager_passive";
+
+            PassiveVenueResult withManager = new PassiveVenueSimulator().SimulatePassiveNight(state, passive, catalog, null);
+            Assert.AreEqual(45, withManager.NetCash);
+        }
+
+        // WP7 DebtCalculator davranisinin taklidi: taksiti nakitten kendisi dusurur.
+        private class SelfDeductingDebtStub : IDebtCalculator
+        {
+            public int Due = 0;
+            public int Calls = 0;
+
+            public int CalculateInstallment(int principal, DebtSource source, BalanceConfigData balance) { return 0; }
+            public int CalculateMaxBankLoan(GameState state, IContentCatalog catalog) { return 0; }
+            public int CalculateCreditLimit(GameState state, IContentCatalog catalog) { return 0; }
+
+            public DebtNightResult ApplyNight(GameState state, IContentCatalog catalog, IGameRandom rng)
+            {
+                Calls++;
+                DebtNightResult result = new DebtNightResult();
+                if (state != null && state.Resources != null && state.Resources.Cash >= Due)
+                {
+                    state.Resources.Cash -= Due;
+                    result.PaidAmount = Due;
+                }
+                return result;
+            }
+        }
+
         private static void AssertReportsEqual(NightReport a, NightReport b)
         {
             Assert.AreEqual(a.NightNumber, b.NightNumber);

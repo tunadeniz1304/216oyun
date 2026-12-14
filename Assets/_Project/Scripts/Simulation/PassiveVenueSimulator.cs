@@ -4,8 +4,13 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.Simulation
 {
     /// <summary>
-    /// Pasif (müdürlü) mekânların basitleştirilmiş gece hesabı (D-12, ARCH §6.3):
-    /// Net = (beklenen kazanç - kira/bakım) * PassiveVenueIncomeRatio, ısı basamak başına.
+    /// Pasif (müdürlü) mekânların basitleştirilmiş gece hesabı (D-12, BALANCE Bölüm 9):
+    /// Net = brüt * verimlilik - kira * %100 - işletme * %30 - iskelet maaş * %40, ısı basamak başına.
+    /// Verimlilik BalanceConfigData.PassiveVenueIncomeRatio'dır (BALANCE 0,60).
+    /// Brüt için sözleşmede son-7-gece geçmişi alanı olmadığından snapshot beklenen brütü
+    /// vekil değerdir (bilinen sınırlama). İskelet maaş payının tabanı, pasif mekâna atanmış
+    /// müdür dışındaki çalışanların maaşlarıdır; müdür maaşı WP5 merkezi hesabıyla ana
+    /// giderde ayrıca düşülür (BALANCE Bölüm 9 notu), burada ikinci kez sayılmaz.
     /// Beklenen değer kullanılır; RNG tüketilmez, sonuç deterministiktir.
     /// </summary>
     public class PassiveVenueSimulator : IPassiveVenueSimulator
@@ -57,11 +62,15 @@ namespace HouseEdge.Simulation
                 float revenuePerCustomer = capSum > 0 ? weightedReturn / capSum : 0f;
                 gross = (int)Math.Round(customers * revenuePerCustomer);
             }
-            // Müdür ücreti pasif giderin içindedir (aktif mekân maaşlarına ayrıca yazılmaz).
-            // Oyun kapasitesi olmasa da kira/maaş gideri yarı verimle yansır.
-            int expenses = snap.Rent + snap.Electricity + snap.Maintenance + snap.WagesDue;
-            float ratio = Clamp(balance.PassiveVenueIncomeRatio, 0f, 1f);
-            result.NetCash = (int)Math.Round((gross - expenses) * ratio);
+            // BALANCE Bölüm 9 payları: kira %100, işletme %30, iskelet maaş %40.
+            // Müdür maaşı taban dışıdır (WP5 merkezi maaş hesabında ayrıca düşülür).
+            float efficiency = Clamp(balance.PassiveVenueIncomeRatio, 0f, 1f);
+            int skeletonWageBase = Math.Max(0, snap.WagesDue - ManagerWage(snap, venue));
+            float net = gross * efficiency
+                - snap.Rent * EconomyBalanceDefaults.PassiveVenueRentFraction
+                - snap.Electricity * EconomyBalanceDefaults.PassiveVenueUpkeepFraction
+                - skeletonWageBase * EconomyBalanceDefaults.PassiveVenueWageFraction;
+            result.NetCash = (int)Math.Round(net);
 
             result.HeatDelta = PassiveHeatForTier(snap.Tier, balance);
             result.ReputationDelta = 0f;
@@ -78,6 +87,25 @@ namespace HouseEdge.Simulation
                 case VenueTier.Tier1: return b.PassiveHeatPerTier1;
                 default: return 0f;
             }
+        }
+
+        private static int ManagerWage(VenueNightSnapshot snap, VenueInstanceState venue)
+        {
+            if (snap == null || snap.WorkingStaff == null || venue == null
+                || string.IsNullOrEmpty(venue.ManagerStaffId))
+            {
+                return 0;
+            }
+            int total = 0;
+            for (int i = 0; i < snap.WorkingStaff.Count; i++)
+            {
+                StaffMemberState s = snap.WorkingStaff[i];
+                if (s != null && s.StaffId == venue.ManagerStaffId)
+                {
+                    total += Math.Max(0, s.WagePerNight);
+                }
+            }
+            return total;
         }
 
         private static float ExpectedBetPerCustomer(IContentCatalog catalog, VenueTier tier, bool hasVipRoom)
