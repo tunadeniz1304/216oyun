@@ -10,53 +10,12 @@ This file lists only assets actually copied into `Assets/` (Wave 1 content
 integration). Staged but not imported packs are intentionally not credited
 here; add a line only when files are actually shipped.
 
-## 3D Models (rendered sprites) — pending import
+## 3D Models (rendered sprites) — not yet imported
 
-> Pending import: the 3D models below are staged for the Blender isometric
-> sprite pipeline, but no rendered item sprites from them are imported into
-> `Assets/` yet. Item sprite placeholders / final `itm_<id>_<quality>_a.png`
-> files will arrive in a separate step. Keep this section as drafted until
-> that import happens, then prune entries that are not shipped.
-
-### CC BY (attribution required)
-
-- "Table" by Darwin Yamamoto — CC BY 3.0 — https://poly.pizza/m/2UW71XCeyGh — Modifications: rendered/recoloured for House Edge.
-- "Vending Machine" by J-Toastie — CC BY 3.0 — https://poly.pizza/m/ZhziWexNWk — Modifications: rendered/recoloured for House Edge.
-- "Round Table" by CMHT Oculus — CC BY 3.0 — https://poly.pizza/m/3paLEqUfSyb — Modifications: rendered/recoloured for House Edge.
-- "Wood Wheel" by Oliver Herklotz — CC BY 3.0 — https://poly.pizza/m/eZecf2B-FAe — Modifications: rendered/recoloured for House Edge.
-- "Arcade Machine" by J-Toastie — CC BY 3.0 — https://poly.pizza/m/GLDkMhiynM — Modifications: rendered/recoloured for House Edge.
-- "Arcade Machine" by Gabriel Valdivia — CC BY 3.0 — https://poly.pizza/m/bWFSJHIs8uI — Modifications: rendered/recoloured for House Edge.
-- "Arcade Cabinet" by Chris Ross — CC BY 3.0 — https://poly.pizza/m/b9lf-ax7x99 — Modifications: rendered/recoloured for House Edge.
-- "Electronic Game" by burunduk — CC BY 3.0 — https://poly.pizza/m/QIJoiNqjrk — Modifications: rendered/recoloured for House Edge.
-
-### CC0 (attribution not required, listed as a courtesy)
-
-- Furniture Kit models (kitchenBar, kitchenBarEnd, stoolBar, loungeSofa, loungeSofaCorner, loungeSofaOttoman, pottedPlant, rugRectangle, rugRound, coatRack, coatRackStanding, bathroomSink, toilet, bathroomSinkSquare, toiletSquare, tableCoffee, tableCloth, table, tableCrossCloth, tableRound, chair, chairDesk) by Kenney — CC0 1.0 — https://kenney.nl/assets/furniture-kit
-- "Bar Chair Round 01" by Dairon Sanchez — CC0 — https://polyhaven.com/a/bar_chair_round_01
-- "Sofa 03" by Fran Calvente — CC0 — https://polyhaven.com/a/sofa_03
-- "Chandelier 01" by Kirill Sannikov — CC0 — https://polyhaven.com/a/Chandelier_01
-- "Chandelier 02" by Kirill Sannikov — CC0 — https://polyhaven.com/a/Chandelier_02
-- "Potted Plant 01" by Rico Cilliers — CC0 — https://polyhaven.com/a/potted_plant_01
-- "Fancy Picture Frame 01" by Rob Tuytel and Rico Cilliers — CC0 — https://polyhaven.com/a/fancy_picture_frame_01
-- "Hanging Picture Frame 02" by James Ray Cock — CC0 — https://polyhaven.com/a/hanging_picture_frame_02
-- "Coffee Table Round 01" by Ulan Cabanilla — CC0 — https://polyhaven.com/a/coffee_table_round_01
-- "Exterior Aircon Unit" by Monsta3D — CC0 — https://polyhaven.com/a/exterior_aircon_unit
-- "Wooden Table 02" by Serhii Khromov — CC0 — https://polyhaven.com/a/wooden_table_02
-- "Cardboard Box 01" by Rahul Chaudhary — CC0 — https://polyhaven.com/a/cardboard_box_01
-- "Cash Register 01" by Joe Seabuhr — CC0 — https://polyhaven.com/a/CashRegister_01
-- "Boombox" by Thomas Paul Mouilleron — CC0 — https://polyhaven.com/a/boombox
-- "Portable Cassette Player" by Mateusz Sadek — CC0 — https://polyhaven.com/a/portable_cassette_player
-- "Television 02" by Benny Weimer — CC0 — https://polyhaven.com/a/television_02
-- "Portable Generator" by James Ray Cock — CC0 — https://polyhaven.com/a/portable_generator
-- "Korean Public Payphone 01" by UM JOORIN — CC0 — https://polyhaven.com/a/korean_public_payphone_01
-- "Security Camera 01" by Alexander Otterbeck and Yann Kervran — CC0 — https://polyhaven.com/a/security_camera_01
-- "Metal Toolbox" by Mateusz Sadek — CC0 — https://polyhaven.com/a/metal_toolbox
-- "Trashbag" by Benny Weimer — CC0 — https://polyhaven.com/a/trashbag
-- "Low Poly Simple Roulette Wheel" by oceancucumber — CC0 — https://opengameart.org/content/low-poly-simple-roulette-wheel
-- "Roulette Wheel and Board" by klooverice — CC0 — https://opengameart.org/content/roulette-wheel-and-board
-
-Stage Platform and Microphone Stand — original procedural model created in
-Blender for House Edge. No third-party model is used for this item.
+No third-party 3D models are included in `Assets/` yet. Models staged for
+the Blender isometric sprite pipeline will be credited here when rendered
+sprites are actually imported; staging sources are tracked in
+`docs/ASSET_SOURCES.md`.
 
 ## 2D Art & UI
 
@@ -72,7 +31,7 @@ tool (see Tools) and are replaced by the final artwork. They live in
 ### CC BY (attribution required)
 
 - HUD icons by Lorc (cash, fireball, punch, fist, eyeball, drop, key, hazard-sign, auto-repair, moon, poker-hand) — CC BY 3.0 — https://game-icons.net — Modifications: 512x512 PNGs resized to 256x256 for House Edge.
-- HUD icons by Delapouite (money-stack, coins-pile, star-medal, thumb-up, shaking-hands, police-car, bank, credits-currency, piggy-bank, beer-bottle, wine-bottle, ringing-alarm, trash-can, meeple-group, three-friends, trophy-cup, handcuffed, perspective-dice-six) — CC BY 3.0 — https://game-icons.net — Modifications: 512x512 PNGs resized to 256x256 for House Edge.
+- HUD icons by Delapouite (money-stack, coins-pile, star-medal, thumb-up, shaking-hands, police-car, bank, credits-currency, piggy-bank, beer-bottle, wine-bottle, ringing-alarm, trash-can, meeple-group, three-friends, trophy-cup, handcuffed, perspective-dice-six (file: dice-six)) — CC BY 3.0 — https://game-icons.net — Modifications: 512x512 PNGs resized to 256x256 for House Edge.
 - HUD icons by Carl Olsen (flame) — CC BY 3.0 — https://game-icons.net — Modifications: 512x512 PNG resized to 256x256 for House Edge.
 - HUD icons by Andy Meneely (police-badge) — CC BY 3.0 — https://game-icons.net — Modifications: 512x512 PNG resized to 256x256 for House Edge.
 - HUD icons by Sbed (wrench) — CC BY 3.0 — https://game-icons.net — Modifications: 512x512 PNG resized to 256x256 for House Edge.
