@@ -244,6 +244,7 @@ namespace HouseEdge.UI
             obj.transform.SetParent(_crowdRoot, false);
             obj.AddComponent<SpriteRenderer>();
             CustomerView view = obj.AddComponent<CustomerView>();
+            obj.AddComponent<CrowdIdleBob>(); obj.AddComponent<CrowdWinBalloon>(); // RP-5: idle bob + oturma salınımı + kazanma balonu
             view.ArrivedAtDoor += OnCustomerArrivedAtDoor;
             Sprite sprite = ResolveSprite(assignment.SpriteKey);
             bool placeholder = sprite == null;
@@ -297,6 +298,7 @@ namespace HouseEdge.UI
                 obj.transform.SetParent(_crowdRoot, false);
                 obj.AddComponent<SpriteRenderer>();
                 StaffView view = obj.AddComponent<StaffView>();
+                obj.AddComponent<CrowdIdleBob>(); // RP-5: personel idle bob
                 Sprite sprite = ResolveSprite(assignment.SpriteKey);
                 bool placeholder = sprite == null;
                 if (placeholder) sprite = GetPlaceholderSprite();

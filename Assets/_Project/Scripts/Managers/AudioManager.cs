@@ -13,7 +13,18 @@ namespace HouseEdge.Managers
         SlotSpin = 3,
         Jackpot = 4,
         UiClick = 5,
-        CashRegister = 6
+        CashRegister = 6,
+        // RP-5 juice tetikleri (mevcut numaralar korunur, yeni türler sona eklenir).
+        Coin = 8,
+        WinJingle = 9,
+        Error = 10,
+        Confirm = 11,
+        Open = 12,
+        Close = 13,
+        Select = 14,
+        Siren = 15,
+        CardPlace = 16,
+        ChipLay = 17
     }
 
     public enum AmbienceKind
@@ -44,6 +55,17 @@ namespace HouseEdge.Managers
         [SerializeField] private AudioClip uiClickClip;
         [SerializeField] private AudioClip cashRegisterClip;
         [SerializeField] private AudioClip streetRainClip;
+        // RP-5 juice ses yuvaları (SceneBuilder'ın atmosfer kurulumu doldurur; boşsa sessiz).
+        [SerializeField] private AudioClip coinClip;
+        [SerializeField] private AudioClip winJingleClip;
+        [SerializeField] private AudioClip errorClip;
+        [SerializeField] private AudioClip confirmClip;
+        [SerializeField] private AudioClip openClip;
+        [SerializeField] private AudioClip closeClip;
+        [SerializeField] private AudioClip selectClip;
+        [SerializeField] private AudioClip sirenClip;
+        [SerializeField] private AudioClip cardPlaceClip;
+        [SerializeField] private AudioClip chipLayClip;
 
         [SerializeField] private float masterVolume = 1f;
         [SerializeField] private float sfxVolume = 1f;
@@ -117,6 +139,22 @@ namespace HouseEdge.Managers
         public void PlayJackpot() { PlaySfx(SfxKind.Jackpot); }
         public void PlayUiClick() { PlaySfx(SfxKind.UiClick); }
         public void PlayCashRegister() { PlaySfx(SfxKind.CashRegister); }
+        // RP-5 tetik kancaları: metin/efekt bileşenleri sese doğrudan buradan erişir.
+        public void PlayCoin() { PlaySfx(SfxKind.Coin); }
+        public void PlayWinJingle() { PlaySfx(SfxKind.WinJingle); }
+        public void PlayError() { PlaySfx(SfxKind.Error); }
+        public void PlayConfirm() { PlaySfx(SfxKind.Confirm); }
+        public void PlayOpen() { PlaySfx(SfxKind.Open); }
+        public void PlayClose() { PlaySfx(SfxKind.Close); }
+        public void PlaySelect() { PlaySfx(SfxKind.Select); }
+        public void PlaySiren() { PlaySfx(SfxKind.Siren); }
+        public void PlayCardPlace() { PlaySfx(SfxKind.CardPlace); }
+        public void PlayChipLay() { PlaySfx(SfxKind.ChipLay); }
+
+        public bool HasClip(SfxKind kind)
+        {
+            return GetClip(kind) != null;
+        }
 
         public void StartAmbience(AmbienceKind kind)
         {
@@ -148,6 +186,16 @@ namespace HouseEdge.Managers
                 case SfxKind.Jackpot: return jackpotClip;
                 case SfxKind.UiClick: return uiClickClip;
                 case SfxKind.CashRegister: return cashRegisterClip;
+                case SfxKind.Coin: return coinClip;
+                case SfxKind.WinJingle: return winJingleClip;
+                case SfxKind.Error: return errorClip;
+                case SfxKind.Confirm: return confirmClip;
+                case SfxKind.Open: return openClip;
+                case SfxKind.Close: return closeClip;
+                case SfxKind.Select: return selectClip;
+                case SfxKind.Siren: return sirenClip;
+                case SfxKind.CardPlace: return cardPlaceClip;
+                case SfxKind.ChipLay: return chipLayClip;
                 default: return null;
             }
         }
@@ -164,6 +212,16 @@ namespace HouseEdge.Managers
                 case SfxKind.Jackpot: jackpotClip = clip; break;
                 case SfxKind.UiClick: uiClickClip = clip; break;
                 case SfxKind.CashRegister: cashRegisterClip = clip; break;
+                case SfxKind.Coin: coinClip = clip; break;
+                case SfxKind.WinJingle: winJingleClip = clip; break;
+                case SfxKind.Error: errorClip = clip; break;
+                case SfxKind.Confirm: confirmClip = clip; break;
+                case SfxKind.Open: openClip = clip; break;
+                case SfxKind.Close: closeClip = clip; break;
+                case SfxKind.Select: selectClip = clip; break;
+                case SfxKind.Siren: sirenClip = clip; break;
+                case SfxKind.CardPlace: cardPlaceClip = clip; break;
+                case SfxKind.ChipLay: chipLayClip = clip; break;
             }
         }
 
@@ -202,6 +260,29 @@ namespace HouseEdge.Managers
         public static void Click()
         {
             if (Instance != null) Instance.PlayUiClick();
+        }
+    }
+
+    /// <summary>
+    /// RP-5 buton hover tetiği (yalnız "select" sesi): mevcut tıklama seslerini
+    /// (HudController vb. AudioManager.Click çağrıları) ikiye katlamamak için
+    /// yalnız pointer girişinde çalar. SceneBuilder'ın atmosfer kurulumu mekân ve
+    /// sokak sahnelerindeki Canvas düğmelerine ekler; kısa soğuma çift sesi önler.
+    /// </summary>
+    public class UiButtonSound : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler
+    {
+        [SerializeField] private float cooldownSeconds = 0.05f;
+
+        private static float _lastPlayedTime = -10f;
+
+        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            if (AudioManager.Instance == null) return;
+            UnityEngine.UI.Selectable selectable = GetComponent<UnityEngine.UI.Selectable>();
+            if (selectable != null && !selectable.interactable) return;
+            if (Time.unscaledTime - _lastPlayedTime < cooldownSeconds) return;
+            _lastPlayedTime = Time.unscaledTime;
+            AudioManager.Instance.PlaySelect();
         }
     }
 }

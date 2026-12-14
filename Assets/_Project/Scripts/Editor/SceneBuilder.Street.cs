@@ -518,7 +518,21 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
             InstantiateNarrativePanels(ctx, canvas);
+            BuildStreetAtmosphere(ctx, scene, canvas); // RP-5: sokak lambası, yağmur, vinyet, strobe, HUD pop/coin
         }
+
+        #region RP-5 Sokak atmosferi (ışık/FX kurulum çağrıları)
+
+        private static void BuildStreetAtmosphere(BuilderContext ctx, Scene scene, Transform canvas)
+        {
+            ConfigureAtmosphereRig(ctx, AtmosphereSceneKind.Street, true);
+            AddAtmosphereCanvasFx(ctx, canvas, 0.24f);
+            AttachHudAtmosphereEffects(ctx, canvas);
+            AttachButtonSounds(canvas);
+            ApplyAtmosphereAudioClips(scene);
+        }
+
+        #endregion
     }
 }
 #endif

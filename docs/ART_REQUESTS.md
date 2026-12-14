@@ -4946,3 +4946,13 @@ Kaynak: `docs/qa/ART_SUITABILITY_AUDIT.md` ?5. ?retim kurallar?: STYLE BLOCK v3 
 | ui_pin_you_a | ui_pin_you_a.png | 192x64 RGBA | Altin YOU balonu zemini (metinsiz; yer tutucu) |
 
 map_city_overview.png (1920x1080, opak RGB) mevcut ve tam oranda kullanilir. P6 (PR #66) Items/map_pin_venue_a.png teslim edilirse detay kartinda mekan gorseli olarak otomatik baglanir.
+
+## RP-5 Atmosfer yer tutucuları (Python+Pillow, 14 Aralık 2026)
+
+Assets/_Project/Art/Generated altına eklendi; SYT-001 (ART-UI-08) gerçek AI teslimi gelene kadar RP-5 ışık/FX kaplamalarını besler (özel shader yok):
+
+| Kod | Dosya | Boyut | İçerik |
+| --- | --- | --- | --- |
+| ART-UI-08a | `ui_glow_radial_a.png` | 256x256 RGBA | Beyaz merkezden şeffafa yumuşak radyal ışıma (ampul/neon/sokak lambası glow'u, altın parçacık sprite'ı) |
+| ART-UI-08b | `ui_glow_edge_a.png` | 300x1080 RGBA | Sol kenarda güçlü, sağa doğru azalan, üst/alt uçları yumuşak kenar ışıması (polis strobu; sağ kenar için aynalanır) |
+| ART-UI-08c | `ui_vignette_a.png` | 512x512 RGBA | Merkez şeffaf → köşe koyu vinyet alfası (koyu lacivert tint ile ScreenVignette / yüksek ısı kırmızı vinyet) |
