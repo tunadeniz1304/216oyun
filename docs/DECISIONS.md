@@ -196,6 +196,7 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
 - **İlgili MASTER.md bölümü / sorun:** Belge tek bir LTS sürümünün sabitleneceğini söyler ama sürüm numarasını, render hattını ve girdi sistemini belirtmez; Git LFS yalnızca büyük dosyalar için genel olarak anılır.
 - **Karar:** **Unity 6000.7.0f1 (6.7 LTS) sürümünde sabitlenmiştir** ve yükseltilmez. Render hattı **URP (2D Renderer)**, girdi **yeni Input System**'dir. **Git LFS**, büyük sanat ve ses dosyaları için kullanılır.
 - **Uygulama notu:** `ProjectVersion.txt` bu sürümü gösterir. Projede URP 2D Renderer ve yeni Input System paketlerinin eklenmesi ile LFS izleme kurallarının (`.gitattributes`) tanımlanması bu kararın uygulama adımlarıdır; sürüm değişikliği yeni bir karar gerektirir.
+- **Not (uygulama, 2026-12-14):** Git LFS bu geliştirme ağında çalışmıyor (GitHub LFS API'sine ulaşılsa da `github-cloud.s3.amazonaws.com` depolama ucuna PUT bağlantıları zaman aşımına uğruyor). Bu yüzden LFS projeden kaldırıldı; asset'ler normal git blob'ları olarak saklanıyor (toplam ~5 MB, dosya başına küçük). Ağ erişimi düzelirse LFS'e dönüş ayrı bir kararla değerlendirilir.
 
 ### D-24 — Sanat hattı
 
