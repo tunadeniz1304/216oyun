@@ -35,14 +35,15 @@ namespace HouseEdge.Editor
         // altta sonuç şeridi + fiş rayı + aksiyon düğmeleri.
         private const float MiniGamePanelWidth = 1360f;
         private const float MiniGamePanelHeight = 840f;
-        private static readonly Color ModalNavy = new Color32(0x1C, 0x2D, 0x3F, 0xFF);
-        private static readonly Color ModalHeader = new Color32(0x16, 0x21, 0x32, 0xFF);
-        private static readonly Color ModalRow = new Color32(0x2C, 0x39, 0x49, 0xFF);
-        private static readonly Color ModalTextColor = new Color32(0xEA, 0xF0, 0xF4, 0xFF);
-        private static readonly Color ModalMutedColor = new Color32(0xA9, 0xB7, 0xC4, 0xFF);
-        private static readonly Color ModalGoldColor = new Color32(0xC9, 0xA4, 0x5C, 0xFF);
-        private static readonly Color ModalGoldBright = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
-        private static readonly Color ModalSuccessColor = new Color32(0x4A, 0xB1, 0x6C, 0xFF);
+        // RP-2 sonrası: modal renkleri UiTheme tek kaynağından (değerler bire bir aynı).
+        private static readonly Color ModalNavy = UiTheme.Navy800;
+        private static readonly Color ModalHeader = UiTheme.Navy900;
+        private static readonly Color ModalRow = UiTheme.Navy700;
+        private static readonly Color ModalTextColor = UiTheme.Light100;
+        private static readonly Color ModalMutedColor = UiTheme.Light400;
+        private static readonly Color ModalGoldColor = UiTheme.GoldBorder;
+        private static readonly Color ModalGoldBright = UiTheme.Gold400;
+        private static readonly Color ModalSuccessColor = UiTheme.Green500;
 
         private static void BuildMiniGameHostPanel(BuilderContext ctx, Transform root)
         {

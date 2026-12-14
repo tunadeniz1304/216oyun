@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using HouseEdge.Core.Contracts;
 using HouseEdge.MiniGames;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,31 +12,32 @@ namespace HouseEdge.UI
 {
     /// <summary>
     /// Mini oyun modalinin (lacivert + altın) ortak görsel dili: renkler,
-    /// sekme/aksiyon butonu üreticileri. RP-2 sonrası UiTheme modal sabitleri
-    /// eklendiğinde bu sabitler oraya bağlanacak.
+    /// sekme/aksiyon butonu üreticileri. Renkler RP-2 UiTheme tek kaynağından
+    /// bağlanır (değerler bire bir aynı); UiTheme'de karşılığı olmayan
+    /// cep/keçe tonları yereldir.
     /// </summary>
     public static class MiniGameUiStyle
     {
-        public static readonly Color Navy = new Color32(0x1C, 0x2D, 0x3F, 0xFF);
-        public static readonly Color Header = new Color32(0x16, 0x21, 0x32, 0xFF);
-        public static readonly Color Row = new Color32(0x2C, 0x39, 0x49, 0xFF);
-        public static readonly Color RowHover = new Color32(0x38, 0x49, 0x5C, 0xFF);
-        public static readonly Color Text = new Color32(0xEA, 0xF0, 0xF4, 0xFF);
-        public static readonly Color Muted = new Color32(0xA9, 0xB7, 0xC4, 0xFF);
-        public static readonly Color Gold = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
-        public static readonly Color GoldBorder = new Color32(0xC9, 0xA4, 0x5C, 0xFF);
-        public static readonly Color GoldDeep = new Color32(0xE7, 0xA2, 0x4A, 0xFF);
-        public static readonly Color Success = new Color32(0x4A, 0xB1, 0x6C, 0xFF);
-        public static readonly Color SuccessText = new Color32(0x7E, 0xD9, 0xA0, 0xFF);
-        public static readonly Color Danger = new Color32(0xB8, 0x41, 0x3A, 0xFF);
-        public static readonly Color DangerText = new Color32(0xFF, 0x8C, 0x73, 0xFF);
-        public static readonly Color Felt = new Color32(0x26, 0x5F, 0x3E, 0xFF);
+        public static readonly Color Navy = UiTheme.Navy800;
+        public static readonly Color Header = UiTheme.Navy900;
+        public static readonly Color Row = UiTheme.Navy700;
+        public static readonly Color RowHover = UiTheme.Navy600;
+        public static readonly Color Text = UiTheme.Light100;
+        public static readonly Color Muted = UiTheme.Light400;
+        public static readonly Color Gold = UiTheme.Gold400;
+        public static readonly Color GoldBorder = UiTheme.GoldBorder;
+        public static readonly Color GoldDeep = UiTheme.Gold500;
+        public static readonly Color Success = UiTheme.Green500;
+        public static readonly Color SuccessText = UiTheme.ModalSuccess;
+        public static readonly Color Danger = UiTheme.Red600;
+        public static readonly Color DangerText = UiTheme.ModalDanger;
+        public static readonly Color Felt = UiTheme.Felt700;
         public static readonly Color FeltDark = new Color32(0x1C, 0x4E, 0x33, 0xFF);
-        public static readonly Color Wood = new Color32(0x8B, 0x64, 0x45, 0xFF);
+        public static readonly Color Wood = UiTheme.Wood600;
         public static readonly Color WoodDark = new Color32(0x5A, 0x3E, 0x2A, 0xFF);
-        public static readonly Color Ink = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
-        public static readonly Color Cream = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
-        public static readonly Color RedPocket = new Color32(0xB8, 0x41, 0x3A, 0xFF);
+        public static readonly Color Ink = UiTheme.Ink900;
+        public static readonly Color Cream = UiTheme.Cream100;
+        public static readonly Color RedPocket = UiTheme.Red600;
         public static readonly Color GreenPocket = new Color32(0x2E, 0x9E, 0x58, 0xFF);
         public static readonly Color BlackPocket = new Color32(0x22, 0x28, 0x31, 0xFF);
 
