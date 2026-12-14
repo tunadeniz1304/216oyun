@@ -37,6 +37,14 @@ Processing contract (existing placeholders win):
     `WRD-009/010`): exact target canvases from P7_MANIFEST; item/room
     piece/layer contracts as before; prompts are verbatim copies of
     P5_followup/prompts.txt blocks
+  * P8 art-suitability rework (`P8_MANIFEST`, 19 IDs / 47 files):
+    items (itm_*, wrd_watch_*) 512×512 with `reframe: True` (old tiny
+    placeholder bbox ignored, processed sprite contain-fitted into 80%
+    of the canvas centred); player layers + seated customers 768×1024
+    (`layer`; seated customers get the x=384 / y=933 guest QC);
+    portraits 768×1024 (`portrait`, crop + contain); roulette wheel
+    1024×1024 (`generic`). P7-conflicting files (P8-06/07/08/10) are
+    not in the manifest; P8-24 bulk reframe is not a per-file prompt
   * icon_*: keyed out, cropped, normalised to 88% of a 512 canvas
   * logo_*: keyed out, cropped to the artwork bbox and contain-fitted
     to 80% of the placeholder canvas, centred (the delivered logo is
@@ -173,6 +181,80 @@ P7_MANIFEST = {
     "itm_steel_safe_cheap_a.png": {"id": "ITM-040", "kind": "item", "size": (512, 512),
                                    "nine_slice": None},
 }
+
+# P8 (art suitability rework, docs/qa/ART_SUITABILITY_AUDIT.md §5).
+# P7-conflicting rows (P8-06 chip_stack_10_a, P8-07 whale_sit, P8-08
+# map_pin_locked_a, P8-10 bar_counter_palace_a) are intentionally NOT
+# here: they are requested by P7. P8-24 bulk reframe is optional and not a
+# per-file prompt. `reframe: True` items ignore the old tiny placeholder
+# alpha bbox and are contain-fitted into 80% of the target canvas, centred.
+P8_MANIFEST = {
+    # P8-19 — player base bodies + outfits (layers, 768×1024)
+    "chr_player_m_body_base.png": {"id": "P8-19", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    "chr_player_f_body_base.png": {"id": "P8-19", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    "chr_player_m_outfit_01.png": {"id": "P8-19", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    "chr_player_m_outfit_02.png": {"id": "P8-19", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    "chr_player_f_outfit_01.png": {"id": "P8-19", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    "chr_player_f_outfit_02.png": {"id": "P8-19", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    # P8-18 — player hair_03 + face layers (layers, 768×1024)
+    "chr_player_m_hair_03.png": {"id": "P8-18", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    "chr_player_face_01.png": {"id": "P8-18", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    "chr_player_face_02.png": {"id": "P8-18", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    "chr_player_face_03.png": {"id": "P8-18", "kind": "layer", "size": (768, 1024), "nine_slice": None},
+    # P8-20 — Haydar + Necmi chibi portraits (portrait, 768×1024)
+    "chr_commissioner_haydar_portrait_neutral.png": {"id": "P8-20", "kind": "portrait", "size": (768, 1024), "nine_slice": None},
+    "chr_commissioner_haydar_portrait_angry.png": {"id": "P8-20", "kind": "portrait", "size": (768, 1024), "nine_slice": None},
+    "chr_kara_necmi_portrait_neutral.png": {"id": "P8-20", "kind": "portrait", "size": (768, 1024), "nine_slice": None},
+    "chr_kara_necmi_portrait_serious.png": {"id": "P8-20", "kind": "portrait", "size": (768, 1024), "nine_slice": None},
+    "chr_kara_necmi_portrait_teasing.png": {"id": "P8-20", "kind": "portrait", "size": (768, 1024), "nine_slice": None},
+    # P8-21 — seated customers (guests: center x=384 / baseline y=933 QC)
+    "chr_customer_gambler_sit_01.png": {"id": "P8-21", "kind": "layer", "size": (768, 1024), "nine_slice": None, "guest_layer": True},
+    "chr_customer_tourist_sit_01.png": {"id": "P8-21", "kind": "layer", "size": (768, 1024), "nine_slice": None, "guest_layer": True},
+    # P8-01…05 — street props + shell cup (items, 512×512, reframe)
+    "itm_street_hilo_case_a.png": {"id": "P8-01", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_street_craps_wall_a.png": {"id": "P8-02", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_street_shell_box_a.png": {"id": "P8-03", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_street_highcard_lamp_a.png": {"id": "P8-04", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_shell_cup_a.png": {"id": "P8-05", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    # P8-15 — new theme sofas (items, 512×512, reframe)
+    "itm_sofa_set_coffeehouse_a.png": {"id": "P8-15", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_sofa_set_neonclub_a.png": {"id": "P8-15", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_sofa_set_vegas_a.png": {"id": "P8-15", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_sofa_set_palace_a.png": {"id": "P8-15", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    # P8-16 — old sofa family rework (items, 512×512, reframe)
+    "itm_sofa_set_standard_a.png": {"id": "P8-16", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_sofa_set_luxury_a.png": {"id": "P8-16", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_sofa_set_cheap_a.png": {"id": "P8-16", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    # P8-11/12 — chandeliers (items, 512×512, reframe)
+    "itm_chandelier_cheap_a.png": {"id": "P8-11", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_chandelier_luxury_a.png": {"id": "P8-12", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    # P8-13 — bathroom sinks (items, 512×512, reframe)
+    "itm_toilet_sink_standard_a.png": {"id": "P8-13", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_toilet_sink_luxury_a.png": {"id": "P8-13", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_toilet_sink_cheap_a.png": {"id": "P8-13", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    # P8-14 — security cameras (items, 512×512, reframe)
+    "itm_security_camera_standard_a.png": {"id": "P8-14", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_security_camera_luxury_a.png": {"id": "P8-14", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_security_camera_cheap_a.png": {"id": "P8-14", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    # P8-17 — neon signs (items, 512×512, reframe)
+    "itm_neon_sign_standard_a.png": {"id": "P8-17", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_neon_sign_cheap_a.png": {"id": "P8-17", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_neon_sign_luxury_a.png": {"id": "P8-17", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    # P8-22 — roulette wheel (generic 1024×1024; crop + 80% centred fit)
+    "roulette_mini_wheel_a.png": {"id": "P8-22", "kind": "generic", "size": (1024, 1024), "nine_slice": None},
+    # P8-09 — wardrobe watches (512×512, reframe)
+    "wrd_watch_01.png": {"id": "P8-09", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "wrd_watch_02.png": {"id": "P8-09", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    # P8-23 — stage / trash / broken furniture (items, 512×512, reframe)
+    "itm_stage_platform_standard_a.png": {"id": "P8-23", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_trash_pile_v1_a.png": {"id": "P8-23", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_trash_pile_v2_a.png": {"id": "P8-23", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+    "itm_broken_furniture_a.png": {"id": "P8-23", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
+}
+
+# Combined lookup used by classify/target_canvas/QC/report. P7 and P8
+# file sets are disjoint (P7-conflicting rows were removed from P8).
+DELIVERY_MANIFEST = {**P7_MANIFEST, **P8_MANIFEST}
 
 
 # ---------------------------------------------------------------- parsing
@@ -339,7 +421,7 @@ def classify(row):
     if fname.startswith(("dice_face_", "chip_stack_", "roulette_mini_wheel_", "ui_timing_")):
         return "generic"
     # P7 reference-alignment manifest / mapping table.
-    manifest = P7_MANIFEST.get(fname)
+    manifest = DELIVERY_MANIFEST.get(fname)
     if manifest:
         return manifest["kind"]
     if fname.startswith("chr_guest_"):
@@ -411,10 +493,10 @@ def qc_image(path: Path, row, kind):
         if fname.startswith("ui_glow_"):
             if not has_alpha_channel or alpha_arr is None or int(alpha_arr.min()) == 255:
                 warnings.append("needs_true_transparency")
-        if fname in P7_MANIFEST and P7_MANIFEST[fname].get("nine_slice"):
-            result["nine_slice"] = P7_MANIFEST[fname]["nine_slice"]
+        if fname in DELIVERY_MANIFEST and DELIVERY_MANIFEST[fname].get("nine_slice"):
+            result["nine_slice"] = DELIVERY_MANIFEST[fname]["nine_slice"]
     is_guest_layer = (fname.startswith("chr_guest_")
-                      or bool((P7_MANIFEST.get(fname) or {}).get("guest_layer")))
+                      or bool((DELIVERY_MANIFEST.get(fname) or {}).get("guest_layer")))
     if kind == "layer" and is_guest_layer:
         # Guest layer registration check: center x=384, feet baseline y=933.
         if alpha_arr is not None:
@@ -671,7 +753,7 @@ def target_canvas(row, snaps):
     fname = row["file"].lower()
     if fname == P7_MAP_FILE:
         return P7_MAP_SIZE
-    manifest = P7_MANIFEST.get(fname)
+    manifest = DELIVERY_MANIFEST.get(fname)
     if manifest and manifest.get("size"):
         return manifest["size"]
     ph = snaps.get(row["file"])
@@ -753,6 +835,12 @@ def process_image(raw_path: Path, row, kind, snaps, generated: Path):
         return paste_centred(canvas, fit), dest
 
     if kind == "item":
+        # P8 rework items intentionally rescale old art that was tiny in
+        # its canvas: ignore the old placeholder alpha bbox and fit the
+        # processed sprite into 80% of the target canvas, centred.
+        if (P8_MANIFEST.get(row["file"].lower()) or {}).get("reframe"):
+            fit = contain_resize(cropped, int(canvas[0] * 0.8), int(canvas[1] * 0.8))
+            return paste_centred(canvas, fit), dest
         # A placeholder whose alpha bbox covers (nearly) the whole canvas
         # is a full-bleed colour block, not a silhouette: fitting into
         # its bbox would stretch the art edge-to-edge. Fall through to
@@ -1008,7 +1096,7 @@ def main(argv=None) -> int:
     nine_slice_map = {}
     for m in matched:
         fname = m["file"].lower()
-        ns = m.get("nine_slice") or (P7_MANIFEST.get(fname) or {}).get("nine_slice")
+        ns = m.get("nine_slice") or (DELIVERY_MANIFEST.get(fname) or {}).get("nine_slice")
         if ns:
             nine_slice_map[m["file"]] = ns
     if nine_slice_map:
@@ -1021,7 +1109,7 @@ def main(argv=None) -> int:
         "package": pkg, "zip": str(args.zip), "skipped_zip_entries": skipped,
         "matches": [{k: m.get(k) for k in ("id", "file", "incoming", "status", "match")}
                     | {"nine_slice": m.get("nine_slice")
-                       or (P7_MANIFEST.get(m["file"].lower()) or {}).get("nine_slice")}
+                       or (DELIVERY_MANIFEST.get(m["file"].lower()) or {}).get("nine_slice")}
                     for m in matched],
         "leftover": leftover, "qc": qc_by_file, "processed": processed,
         "excluded": [m["file"] for m in matched if is_excluded(m)],
