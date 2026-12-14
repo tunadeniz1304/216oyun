@@ -426,7 +426,8 @@ namespace HouseEdge.Tests.WP8
             streetFlow.BeginStreetNight(state, _catalog.Balance);
             Assert.AreEqual(NightPhase.Plan, state.CurrentPhase, "Open fazi bilerek acilmadi.");
             string reason;
-            Assert.IsTrue(streetFlow.CanPlayGame(state, GameKind.HiLo, 50, out reason), reason);
+            // Kasa $200, %15 tavanı (D-27) $30'dur.
+            Assert.IsTrue(streetFlow.CanPlayGame(state, GameKind.HiLo, 30, out reason), reason);
             var hand = new MiniGameRoundResult();
             hand.Kind = GameKind.HiLo;
             hand.Bet = 50;

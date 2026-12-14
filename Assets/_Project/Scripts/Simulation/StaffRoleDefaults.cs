@@ -12,7 +12,8 @@ namespace HouseEdge.Simulation
         {
             return new List<StaffRoleData>
             {
-                Make("dealer", StaffRoleKind.Dealer, "Dealer", 30, 80, false, RoomKind.None, 1, 1, true),
+                // D-27: krupiye maaş tavanı $80 -> $65.
+                Make("dealer", StaffRoleKind.Dealer, "Dealer", 30, 65, false, RoomKind.None, 1, 1, true),
                 Make("security", StaffRoleKind.Security, "Security", 40, 90, false, RoomKind.None, 1, 1, true),
                 Make("waiter", StaffRoleKind.Waiter, "Waiter", 20, 45, false, RoomKind.None, 1, 1, true),
                 // D-05: barmen Dalga 1'de; bar odasi gerekli.

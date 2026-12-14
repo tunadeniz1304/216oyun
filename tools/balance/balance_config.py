@@ -97,7 +97,7 @@ def expected_handle_per_customer(tier, neighborhood_budget_multiplier=None):
 ITEMS = {
     "hiLoTable": dict(price=400, nightlyOperatingCost=0, capacity=4,
                       attraction=2, comfort=0, security=0, privacy=0,
-                      handleFactor=1.2, houseEdgeDefault=0.05,
+                      handleFactor=1.8, houseEdgeDefault=0.05,
                       requiresDealer=True, breakable=False, minTier=1,
                       footprint="2x2"),
     "streetCrapsTable": dict(price=300, nightlyOperatingCost=0, capacity=6,
@@ -264,7 +264,7 @@ STAFF_ROLES = {
     "manager": dict(salaryMin=100, salaryMax=200, minTier=2),  # bkz D-12 notu
     "performer": dict(salaryMin=150, salaryMax=400, minTier=3),
 }
-dealerSalaryBySkill = {1: 30, 2: 38, 3: 50, 4: 62, 5: 75}
+dealerSalaryBySkill = {1: 30, 2: 38, 3: 50, 4: 62, 5: 65}
 dealerLossRateBySkill = {1: 0.04, 2: 0.03, 3: 0.02, 4: 0.01, 5: 0.0}
 # Krupiye kaybi formulu: (5 - Yetenek) * dealerLossPerSkillPoint
 dealerLossPerSkillPoint = 0.01
@@ -338,7 +338,8 @@ relocationHeatHalving = 0.5
 # -------------------------------------------------------------- sokak fazi
 # Basitlestirilmis sokak hilesi parametreleri (bkz BALANCE.md bolum 3)
 streetHandsPerNight = 12
-streetBetFractionOfBankroll = 0.25
+cityMapUnlockCash = 500
+streetBetFractionOfBankroll = 0.15
 streetBetMin = 10
 streetBetMax = 400
 streetCheatSuccessChance = 0.72

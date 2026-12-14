@@ -109,7 +109,7 @@ namespace HouseEdge.Core.Contracts
         // Bölüm 16.3: sokak fazı simülasyon sabitleri (WP9 hesap katsayılarıyla birlikte).
         public int StreetVenueReadyCash = 3000;
         public int StreetHandsPerNight = 12;
-        public float StreetBetFractionOfBankroll = 0.25f;
+        public float StreetBetFractionOfBankroll = 0.15f;
         public int StreetBetMin = 10;
         public int StreetBetMax = 400;
         public float StreetCheatSuccessChance = 0.72f;
@@ -119,7 +119,7 @@ namespace HouseEdge.Core.Contracts
         public float StreetCatchAttentionRiskMax = 0.15f;
         public float StreetCatchSkillReductionMax = 0.12f;
         public float StreetCatchReflexReductionMax = 0.10f;
-        public float StreetCatchFailSpike = 0.10f;
+        public float StreetCatchFailSpike = 0.06f;
         public float StreetCatchMinRisk = 0.01f;
         public float StreetCatchMaxRisk = 0.85f;
         public int StreetBetPerCoolPoint = 50;

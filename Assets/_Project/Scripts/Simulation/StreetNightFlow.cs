@@ -15,6 +15,11 @@ namespace HouseEdge.Simulation
         /// <summary>Bu gece Kara Necmi'den alınan faizsiz IOU tutarı (D-26); 0 = borç yok.</summary>
         public int LoanFromKaraNecmi = 0;
         public bool CityMapUnlockedNow = false;
+        /// <summary>Rapor sonrası harita durumu ve eşik tutarları (H-01/H-02 rapor satırı).</summary>
+        public bool IsCityMapUnlocked = false;
+        public int CityMapUnlockCash = GoalProgress.DefaultCityMapUnlockCash;
+        public int FirstVenuePriceCash = GoalProgress.DefaultFirstVenuePriceCash;
+        public int FirstTablePriceCash = GoalProgress.DefaultFirstTablePriceCash;
         public List<string> ClosedGameIds = new List<string>();
     }
 
@@ -80,6 +85,9 @@ namespace HouseEdge.Simulation
             if (bet < StreetGameRules.MinBet) { reasonCode = "bet_below_minimum"; return false; }
             if (bet > GetMaxBet(state)) { reasonCode = "bet_above_limit"; return false; }
             if (GetHandsPlayed(kind) >= StreetGameRules.MaxHandsPerGamePerNight) { reasonCode = "hand_limit_reached"; return false; }
+            // D-27: gece toplam el tavanı (StreetHandsPerNight) gerçekten uygulanır;
+            // oyun başına tavan ayrıca korunur.
+            if (TotalHands() >= GetNightHandCap()) { reasonCode = "night_hand_limit_reached"; return false; }
             return true;
         }
 
@@ -122,6 +130,18 @@ namespace HouseEdge.Simulation
         {
             int v;
             return _handsPerGame.TryGetValue(kind, out v) ? v : 0;
+        }
+
+        public int GetTotalHandsPlayed()
+        {
+            return TotalHands();
+        }
+
+        public int GetNightHandCap()
+        {
+            return _balance != null && _balance.StreetHandsPerNight > 0
+                ? _balance.StreetHandsPerNight
+                : 12;
         }
 
         // Oyun başına gece net kârı (ceza hesabının girdisi); negatif olabilir.
@@ -262,6 +282,11 @@ namespace HouseEdge.Simulation
             report.NetChangeTonight = state.Resources.Cash - _cashAtNightStart;
             report.CashAfter = state.Resources.Cash;
             report.CityMapUnlockedNow = unlockedNow;
+            report.IsCityMapUnlocked = state.Street != null && state.Street.IsCityMapUnlocked;
+            int threshold = _balance != null ? _balance.CityMapUnlockCash : 0;
+            report.CityMapUnlockCash = threshold > 0 ? threshold : GoalProgress.DefaultCityMapUnlockCash;
+            report.FirstVenuePriceCash = GoalProgress.DefaultFirstVenuePriceCash;
+            report.FirstTablePriceCash = GoalProgress.DefaultFirstTablePriceCash;
             report.ClosedGameIds = new List<string>(state.Street.ClosedGameIds);
             return report;
         }

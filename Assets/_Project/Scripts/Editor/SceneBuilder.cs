@@ -503,7 +503,7 @@ namespace HouseEdge.Editor
             var miniGameButton = MakeButton(ctx, topBar, "MiniGameButton", "Tables", 18f);
             PlaceHudRect(miniGameButton.gameObject, 1744f, 66f, 160f, 28f);
 
-            var goals = StretchTopLeft(root, "GoalsPanel", HudBottomOffset, 124f, 760f);
+            var goals = StretchTopLeft(root, "GoalsPanel", HudBottomOffset, 152f, 760f);
             goals.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.85f);
             MakeText(ctx, goals, "Goal1Text", "", 24f, TextAlignmentOptions.TopLeft, false);
             PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 4f, 720f, 36f);
@@ -511,6 +511,18 @@ namespace HouseEdge.Editor
             PlaceFixed(goals.transform.Find("Goal2Text").gameObject, 16f, 44f, 720f, 36f);
             MakeText(ctx, goals, "Goal3Text", "", 24f, TextAlignmentOptions.TopLeft, false);
             PlaceFixed(goals.transform.Find("Goal3Text").gameObject, 16f, 84f, 720f, 36f);
+            // H-01 ilerleme çubuğu: $500 harita eşiğine dolum (HudController doldurur).
+            var goalBarBg = Child(goals, "GoalProgressBarBg", typeof(RectTransform), typeof(Image));
+            goalBarBg.GetComponent<Image>().color = new Color(0.25f, 0.25f, 0.30f, 0.9f);
+            PlaceFixed(goalBarBg, 16f, 126f, 720f, 14f);
+            var goalBarFill = Child(goals, "GoalProgressFill", typeof(RectTransform), typeof(Image));
+            var goalBarFillImage = goalBarFill.GetComponent<Image>();
+            goalBarFillImage.type = Image.Type.Filled;
+            goalBarFillImage.fillMethod = Image.FillMethod.Horizontal;
+            goalBarFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            goalBarFillImage.color = new Color(0.85f, 0.65f, 0.20f, 1f);
+            goalBarFillImage.fillAmount = 0f;
+            PlaceFixed(goalBarFill, 16f, 126f, 720f, 14f);
 
             var speedObj = Child(root, "SpeedControls", typeof(RectTransform));
             var speed = speedObj.GetComponent<RectTransform>();
@@ -987,9 +999,12 @@ namespace HouseEdge.Editor
             MakeText(ctx, content, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
             StretchTop(content.transform.Find("SummaryText"), 68f, 60f);
             MakeButton(ctx, content, "CleanTrashButton", "Clean trash", 24f);
-            PlaceFixed(content.transform.Find("CleanTrashButton").gameObject, 24f, 136f, 280f, 52f);
+            PlaceFixed(content.transform.Find("CleanTrashButton").gameObject, 24f, 136f, 186f, 52f);
             MakeButton(ctx, content, "OpenNightButton", "Open the night", 24f);
-            PlaceFixed(content.transform.Find("OpenNightButton").gameObject, 320f, 136f, 280f, 52f);
+            PlaceFixed(content.transform.Find("OpenNightButton").gameObject, 222f, 136f, 186f, 52f);
+            // H-14: mekândan haritaya yol (D-12/D-13 kapısı PlanPanelController'dadır).
+            MakeButton(ctx, content, "CityMapButton", "City Map / Relocate", 20f);
+            PlaceFixed(content.transform.Find("CityMapButton").gameObject, 420f, 136f, 186f, 52f);
 
             // Insa bolumu: her liste tam genislikte tek sutun (BUG-R3-05).
             MakeText(ctx, content, "BuildSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
@@ -1373,14 +1388,17 @@ namespace HouseEdge.Editor
             var spotsRoot = Child(root, "SpotsRoot", typeof(RectTransform));
             AddRect(spotsRoot, root, "SpotsRoot", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             spotsRoot.gameObject.AddComponent<StreetSceneController>();
+            // Yerlesim (1920x1080, ekran merkezli): hedef paneli ustte 96..248;
+            // Necmi balonu sol altta 24..844 x, 248 yukseklikte. Noktalar bu
+            // bantlara girmesin diye: HighCard 250..490, HiLo 490..830 (ustten).
             MakeStreetSpot(ctx, spotsRoot.transform, "HiLoSpot", GameKind.HiLo, "Hi-Lo case",
-                "itm_street_hilo_case_a", "chr_staff_dealer_01", new Vector2(-570f, -185f), new Vector2(370f, 340f));
+                "itm_street_hilo_case_a", "chr_staff_dealer_01", new Vector2(-570f, -120f), new Vector2(370f, 340f));
             MakeStreetSpot(ctx, spotsRoot.transform, "CrapsSpot", GameKind.StreetCraps, "Barbut wall",
                 "itm_street_craps_wall_a", "chr_operator_craps_01", new Vector2(650f, 185f), new Vector2(370f, 340f));
             MakeStreetSpot(ctx, spotsRoot.transform, "ShellSpot", GameKind.ShellGame, "Shell box",
                 "itm_street_shell_box_a", "chr_operator_shell_01", new Vector2(520f, -165f), new Vector2(350f, 330f));
             MakeStreetSpot(ctx, spotsRoot.transform, "HighCardSpot", GameKind.HighCard, "High-card lamp",
-                "itm_street_highcard_lamp_a", "chr_customer_gambler_01", new Vector2(-660f, 175f), new Vector2(330f, 390f));
+                "itm_street_highcard_lamp_a", "chr_customer_gambler_01", new Vector2(-660f, 170f), new Vector2(330f, 240f));
 
             // Kara Necmi rehber NPC'si (UX-D öğreticisi bu noktaya balon bağlar).
             var necmi = Child(spotsRoot.transform, "NecmiNpc", typeof(RectTransform), typeof(Image));
@@ -1745,11 +1763,13 @@ namespace HouseEdge.Editor
             MakeText(ctx, panel, "TitleText", "CITY MAP", 44f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 12f, 56f);
             MakeText(ctx, panel, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
-            StretchTop(panel.transform.Find("SummaryText"), 72f, 36f);
+            // UX-A ozet satiri ikinci satir ekler: yukseklik 68 (72..140);
+            // harita/detay karti 148'de baslar, 620'de biter (asagidaki bantlar).
+            StretchTop(panel.transform.Find("SummaryText"), 72f, 68f);
 
             var mapRoot = Child(panel, "MapRoot", typeof(RectTransform), typeof(Image));
             mapRoot.GetComponent<Image>().color = new Color(0.10f, 0.12f, 0.18f, 1f);
-            PlaceFixed(mapRoot, 36f, 120f, 760f, 528f);
+            PlaceFixed(mapRoot, 36f, 148f, 760f, 472f);
             var mapImageObj = Child(mapRoot.transform, "MapImage", typeof(RectTransform), typeof(Image));
             UiLookup.Stretch(mapImageObj.GetComponent<RectTransform>());
             var mapImage = mapImageObj.GetComponent<Image>();
@@ -1777,18 +1797,18 @@ namespace HouseEdge.Editor
 
             var detail = Child(panel, "DetailCard", typeof(RectTransform), typeof(Image));
             detail.GetComponent<Image>().color = new Color(0.13f, 0.12f, 0.20f, 1f);
-            PlaceFixed(detail, 816f, 120f, 388f, 528f);
+            PlaceFixed(detail, 816f, 148f, 388f, 472f);
             MakeText(ctx, detail.transform, "DetailTitleText", "Select a pin", 27f, TextAlignmentOptions.TopLeft, false);
             PlaceFixed(detail.transform.Find("DetailTitleText").gameObject, 20f, 14f, 348f, 68f);
             MakeText(ctx, detail.transform, "DetailBodyText", "", 22f, TextAlignmentOptions.TopLeft, false);
-            PlaceFixed(detail.transform.Find("DetailBodyText").gameObject, 20f, 84f, 348f, 300f);
+            PlaceFixed(detail.transform.Find("DetailBodyText").gameObject, 20f, 84f, 348f, 238f);
             MakeText(ctx, detail.transform, "DetailLockText", "", 22f, TextAlignmentOptions.TopLeft, false, new Color(1f, 0.55f, 0.45f));
-            PlaceFixed(detail.transform.Find("DetailLockText").gameObject, 20f, 392f, 348f, 64f);
+            PlaceFixed(detail.transform.Find("DetailLockText").gameObject, 20f, 330f, 348f, 56f);
             MakeButton(ctx, detail.transform, "BuyButton", "Buy venue", 26f);
-            PlaceFixed(detail.transform.Find("BuyButton").gameObject, 60f, 456f, 268f, 60f);
+            PlaceFixed(detail.transform.Find("BuyButton").gameObject, 60f, 396f, 268f, 60f);
 
             MakeText(ctx, panel, "MapHintText", "Tap a neighborhood or a pin for details.", 21f, TextAlignmentOptions.Center, false, DimColor);
-            PlaceFixed(panel.transform.Find("MapHintText").gameObject, 36f, 656f, 760f, 34f);
+            PlaceFixed(panel.transform.Find("MapHintText").gameObject, 36f, 628f, 760f, 34f);
             MakeButton(ctx, panel, "LeaveButton", "Back", 26f);
             PlaceFixed(panel.transform.Find("LeaveButton").gameObject, 980f, 700f, 220f, 60f);
         }
@@ -2122,6 +2142,7 @@ namespace HouseEdge.Editor
             {
                 systems.AddComponent<StreetNightController>();
                 systems.AddComponent<NightController>();
+                systems.AddComponent<MilestoneManager>();
             });
             Sprite bg = FindSprite(ctx, "bgd_street_corner", "bg_street_night", "street_night", "bg_street");
             if (bg != null)
@@ -2155,6 +2176,7 @@ namespace HouseEdge.Editor
             {
                 systems.AddComponent<RelocationManager>();
                 systems.AddComponent<CityMapController>();
+                systems.AddComponent<MilestoneManager>();
             });
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "CityMapPanel", canvas);

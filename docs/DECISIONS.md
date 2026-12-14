@@ -33,7 +33,8 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
 | D-23 | Teknik temel: Unity 6.7 LTS, URP 2D, yeni Input System, Git LFS | Yürürlükte |
 | D-24 | Sanat hattı: Blender render sprite'lar + görsel üretim | Kısmen geçersiz (eşya maddesi D-25 ile değişti) |
 | D-25 | Tüm oyun görselleri Nano Banana 3 ile; 3D render'lar yalnız kılavuz; eşyalar 2 yönlü («A» + flipX) | Yürürlükte |
-| D-26 | Sokak ekonomi tabanı: %25 bahis tavanı + Kara Necmi IOU borcu | Yürürlükte |
+| D-26 | Sokak ekonomi tabanı: %25 bahis tavanı + Kara Necmi IOU borcu | Yürürlükte (bahis oranı D-27 ile %15) |
+| D-27 | Wave1 ekonomi ayarı: hedef görünürlüğü + sokak/mekân sayıları | Yürürlükte |
 
 ---
 
@@ -225,3 +226,13 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
 - **İlgili sorun:** D-03 erken oyunda iflası istemez; oysa $200 başlangıçtan $50×4 el tek kötü gecede kasayı $0'a indirip oyunu kilitliyordu (min bahis $10'un altı).
 - **Karar:** Sokak bahis üst sınırı kasanın %25'iyle sınırlanır (`StreetBetFractionOfBankroll`, BALANCE Bölüm 3). Sokak gecesi sonunda kasa min bahsin altındaysa Kara Necmi (rehber) $100 faizsiz IOU borç verir (5 gecelik vade, ilk taksit sonraki gece); toast + raporda "Loan from Kara Necmi" satırı görünür.
 - **Uygulama notu:** Tavan `StreetNightFlow.GetMaxBet`'tedir (Soğukkanlılık tavanı ve `StreetBetMax` ile birlikte en küçüğü); kasa min bahsi karşılıyorsa tavan min bahsin altına inmez ($40 altı kasada kilitlenme olmasın diye $10 tabanı). Borç `DebtCalculator` IOU kaynağındadır (faiz %0, vade 5 gece). **Sınır:** açık (aktif) IOU varken yenisi verilmez (en fazla bir açık IOU) — her gece yeni $100 ile iflasın sonsuza ertelenmesi engellenir; temerrüde düşmüş IOU açık sayılmaz, ancak yeni alım için üç kaçırılan taksit ve temerrüt (kredi notu/haciz sonucu) gerekir. Haciz WP7 genel sırasındadır: sokakta mekân yoksa borç temerrüde düşer (oyun bitmez), mekân varsa genel haciz uygulanır.
+
+### D-27 — Wave1 ekonomi ayarı ve hedef görünürlüğü
+
+- **İlgili sorun:** Heuristik inceleme (Dalga 1, H-01/H-02/H-05/H-13/H-14): sokak ve harita sahnelerinde hedef paneli boştu; $500 harita eşiği ile fiilen mekân almaya yarayan kasa arasındaki ikinci eşik yazılı değildi; mekândan haritaya dönüş yolu UI'da yoktu; sokak ekonomisi negatif beklenen değerdeydi ve ilk mekân gecesi D-03 hedefinin altında kapanıyordu.
+- **Karar:**
+  - **Görünürlük:** Sokak ve CityMap sahnelerine `MilestoneManager` eklenir; HUD ilk mekân alınmadan önce her sahnede "City map: $X / $500" ilerlemesini ve ikinci eşiği ("First venue: $1.500 + table ($1.900)") gösterir, eşik aşılınca "Open city map" çağrısı çıkar. Sokak gece raporu "Map unlocks at $500 — $X to go" / sonraki hedef satırını yazar. Hesap tek kaynaktadır (`GoalProgress`); HUD, yönetici olmayan sahnede de kasadan üretir.
+  - **Mekândan haritaya:** Plan panelinde "City Map / Relocate" butonu vardır; yalnızca Plan fazında, aktif mekân varken ve bir üst basamak mekân varken açılır (D-12/D-13 taşınma kuralları CityMap/Relocation tarafında uygulanır; basamak atlanamaz).
+  - **Sokak:** bahis oranı %25 → **%15** (`StreetBetFractionOfBankroll`, D-26'nın oranı bu karar ile değişir; IOU tabanı aynen kalır); gece toplam el tavanı $12 (`StreetHandsPerNight`) oyun başına 4 ile birlikte gerçekten uygulanır; yakalanma riski BALANCE oyun-bazlı tabanlarına bağlanır (Hi-Lo %2,5 · Barbut %2,0 · Üç kâğıt %4,5 · Yüksek kart %1,5; bahis/kalite çarpanlarıyla, `StreetNightCalculator`).
+  - **Mekân:** Hi-Lo `handleFactor` 1,2 → **1,8**; krupiye maaş tavanı $80 → **$65**; hırsızlık maaşın %15–35'i (eski %30–70) ve yeni personelin ilk 2 çalışma gecesi muaf.
+- **Uygulama notu:** Değerler `BalanceConfig`/`BalanceConfigData`, `EconomyBalanceDefaults`, `StreetNightCalculator`, `StaffRoleDefaults` (ve üretilen katalog asset'leri) ile `docs/BALANCE.md` Bölüm 3/4/6/11/13'te birlikte tutulur; `tools/balance/` simülasyonları aynı sabitlerle koşulur (200 koşu: $500 medyanı 3. gece, $1.900 paketi medyanı 8. gece; tek-masa örnek gecesi +$28,43 ile D-03 aralığında). Hile akışının garanti-kazanç onarımı ve sokak sahnesi görselleştirmesi bu kararın dışındadır (ayrı iş paketleri). UX-B birleşik doğrulaması (400 koşu, dört oyunlu rotasyon): $500 medyanı 2. gece, $1.900 paketi 3.--4. gece; el kilidi ve sayaç yalnız başarılı refleksde işlediği için bu kararın taban/catch katsayıları ayrıca değiştirilmedi (ayrıntı BALANCE Bölüm 3).

@@ -127,8 +127,8 @@ namespace HouseEdge.Tests
         {
             StaffRoleData dealer = StaffRoleDefaults.GetByKind(StaffRoleKind.Dealer);
             Assert.AreEqual(30, StaffGenerator.CalculateWage(dealer, 1, 1));
-            Assert.AreEqual(80, StaffGenerator.CalculateWage(dealer, 5, 5));
-            Assert.AreEqual(55, StaffGenerator.CalculateWage(dealer, 3, 3));
+            Assert.AreEqual(65, StaffGenerator.CalculateWage(dealer, 5, 5));
+            Assert.AreEqual(48, StaffGenerator.CalculateWage(dealer, 3, 3));
             Assert.Less(StaffGenerator.CalculateWage(dealer, 1, 1), StaffGenerator.CalculateWage(dealer, 5, 1));
             Assert.Less(StaffGenerator.CalculateWage(dealer, 5, 1), StaffGenerator.CalculateWage(dealer, 5, 5));
         }
@@ -152,7 +152,7 @@ namespace HouseEdge.Tests
         [Test]
         public void RoleDefaults_MatchMasterWagesAndD05()
         {
-            AssertRole(StaffRoleKind.Dealer, 30, 80, 1, 1);
+            AssertRole(StaffRoleKind.Dealer, 30, 65, 1, 1);
             AssertRole(StaffRoleKind.Security, 40, 90, 1, 1);
             AssertRole(StaffRoleKind.Waiter, 20, 45, 1, 1);
             AssertRole(StaffRoleKind.Bartender, 25, 60, 1, 1);

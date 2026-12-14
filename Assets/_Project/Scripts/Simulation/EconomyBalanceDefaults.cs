@@ -58,7 +58,7 @@ namespace HouseEdge.Simulation
         {
             switch (kind)
             {
-                case GameKind.HiLo: return 1.2f;
+                case GameKind.HiLo: return 1.8f; // D-27: 1,2 -> 1,8 (ilk mekân gecesi D-03)
                 case GameKind.StreetCraps: return 2.2f;
                 case GameKind.Slot: return 7.5f;
                 case GameKind.Wheel: return 3.6f;
@@ -97,6 +97,12 @@ namespace HouseEdge.Simulation
         public const float GenerosityBonusCap = 8f;
         public const float DealerSkillSatisfactionBonusPerPoint = 1.5f;
         public const float BarServiceSatisfactionBonus = 2f;
+
+        // Hırsızlık (D-27): maaşın %15-35'i; yeni personelin ilk 2 çalışma gecesi muaf
+        // (gizli özellik açıklanmadan ceza yok, BALANCE Bölüm 6).
+        public const int TheftMinPercent = 15;
+        public const int TheftMaxPercent = 35;
+        public const int TheftExemptEmployedNights = 2;
 
         // Krupiye kaybı: (5 - Skill) * puan başına (BALANCE 2.2: yetenek 1..5 -> %4/%3/%2/%1/%0).
         public const float DealerLossPerMissingSkillPoint = 0.01f;

@@ -237,6 +237,12 @@ namespace HouseEdge.Simulation
             {
                 return 0;
             }
+            // D-27: yeni personelin ilk 2 çalışma gecesi hırsızlıktan muaf
+            // (NightsEmployed ApplyNight başında artırılır: ilk gece 1 olur).
+            if (member.NightsEmployed <= EconomyBalanceDefaults.TheftExemptEmployedNights)
+            {
+                return 0;
+            }
             float chance = 0f;
             if (member.HiddenTrait == StaffTrait.LightFingers)
             {
@@ -252,7 +258,8 @@ namespace HouseEdge.Simulation
             {
                 return 0;
             }
-            int percent = rng.NextInt(30, 71);
+            int percent = rng.NextInt(EconomyBalanceDefaults.TheftMinPercent,
+                EconomyBalanceDefaults.TheftMaxPercent + 1);
             int amount = member.WagePerNight * percent / 100;
             return amount < 1 ? 1 : amount;
         }
