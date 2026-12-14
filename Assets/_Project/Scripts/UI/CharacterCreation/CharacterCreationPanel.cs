@@ -19,6 +19,17 @@ namespace HouseEdge.UI
     /// </summary>
     public class CharacterCreationPanel : MonoBehaviour
     {
+        // R7: R-11 adim gostergesi — yuvarlak/kapsul noktalar (metin glif satiri yok).
+        public const int StepCount = CharacterCreationCopy.StepCount;
+        public const float StepPipSlot = 34f;
+        public const float StepPipCurrentWidth = 32f;
+        public const float StepPipDoneWidth = 20f;
+        public const float StepPipUpcomingWidth = 16f;
+        public const float StepPipHeight = 10f;
+        public static readonly Color StepPipCurrentColor = UiTheme.Gold400;
+        public static readonly Color StepPipDoneColor = UiTheme.GoldBorder;
+        public static readonly Color StepPipUpcomingColor = UiTheme.Hex("4A5C70");
+
         private CharacterCreationController _controller;
         private GameSession _session;
         private Action<GameState> _onConfirmed;
@@ -38,6 +49,13 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _charismaDescText;
         private TextMeshProUGUI _streetSmartsDescText;
         private TextMeshProUGUI _coolDescText;
+        private readonly Image[] _stepPipImages = new Image[StepCount];
+        private readonly RectTransform[] _stepPipRects = new RectTransform[StepCount];
+        private TextMeshProUGUI _hintCharismaValueText;
+        private TextMeshProUGUI _hintStreetSmartsValueText;
+        private TextMeshProUGUI _hintCoolValueText;
+        private TextMeshProUGUI _hintPointsText;
+        private TextMeshProUGUI _confirmSummaryText;
         private TMP_InputField _nameInput;
         private TMP_InputField _nicknameInput;
         private TMP_InputField _venueNameInput;
@@ -71,6 +89,16 @@ namespace HouseEdge.UI
             UiLookup.SetText(_charismaDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Charisma));
             UiLookup.SetText(_streetSmartsDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.StreetSmarts));
             UiLookup.SetText(_coolDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Cool));
+            for (int p = 0; p < StepCount; p++)
+            {
+                _stepPipImages[p] = UiLookup.FindComponent<Image>(transform, "StepPips/StepPip" + p);
+                _stepPipRects[p] = _stepPipImages[p] != null ? _stepPipImages[p].rectTransform : null;
+            }
+            _hintCharismaValueText = UiLookup.FindText(transform, "StepHintSection/HintCharismaValueText");
+            _hintStreetSmartsValueText = UiLookup.FindText(transform, "StepHintSection/HintStreetSmartsValueText");
+            _hintCoolValueText = UiLookup.FindText(transform, "StepHintSection/HintCoolValueText");
+            _hintPointsText = UiLookup.FindText(transform, "StepHintSection/HintPointsText");
+            _confirmSummaryText = UiLookup.FindText(transform, "ConfirmSection/ConfirmSummaryText");
 
             _genderMaleImage = UiLookup.FindComponent<Image>(transform, "GenderSection/GenderMaleButton");
             _genderFemaleImage = UiLookup.FindComponent<Image>(transform, "GenderSection/GenderFemaleButton");
@@ -250,9 +278,11 @@ namespace HouseEdge.UI
             CharacterCreationStep step = controller.CurrentStep;
 
             // BUG-R5-04: adım metni iki kez yazılmasın — StepText yalnız adım
-            // adını ("APPEARANCE"), StepIndicatorText yalnız [x][>] noktalarını taşır.
+            // adını ("APPEARANCE"), StepPips + StepIndicatorText yalnız
+            // "2 / 5" sayacını ve kapsül noktaları taşır (R7).
             UiLookup.SetText(_stepText, CharacterCreationCopy.StepNameEn(step).ToUpperInvariant());
-            UiLookup.SetText(_stepIndicatorText, FormatStepPips(step));
+            UiLookup.SetText(_stepIndicatorText, FormatStepCounter(step));
+            RefreshStepPips(step);
             RefreshGenderAndSkinHighlights(draft);
             SyncIdentityInputs(draft);
             // R-11: sol APPEARANCE kartı (cinsiyet + görünüm) her adımda görünür;
@@ -274,17 +304,75 @@ namespace HouseEdge.UI
             UiLookup.SetText(_streetSmartsDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.StreetSmarts));
             UiLookup.SetText(_coolDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Cool));
             UiLookup.SetText(_pointsText, "Unspent points: " + draft.UnspentPoints);
+            UiLookup.SetText(_hintCharismaValueText, draft.Charisma.ToString());
+            UiLookup.SetText(_hintStreetSmartsValueText, draft.StreetSmarts.ToString());
+            UiLookup.SetText(_hintCoolValueText, draft.Cool.ToString());
+            UiLookup.SetText(_hintPointsText, "Unspent points: " + draft.UnspentPoints + " — spend on Attributes.");
+            UiLookup.SetText(_confirmSummaryText, FormatConfirmSummary(draft));
 
-            UiLookup.SetText(_summaryText,
-                (string.IsNullOrEmpty(draft.DisplayName) ? "Unnamed" : draft.DisplayName)
-                + " \"" + (string.IsNullOrEmpty(draft.Nickname) ? "?" : draft.Nickname) + "\""
-                + " · " + draft.Gender
-                + " · Hair " + (draft.HairIndex + 1) + "/4"
-                + " · Face " + (draft.FaceIndex + 1) + "/3"
-                + " · Skin " + (draft.SkinToneIndex + 1) + "/3"
-                + " · Outfit " + (draft.OutfitIndex + 1) + "/2"
-                + (string.IsNullOrEmpty(draft.VenueName) ? "" : " · Venue: " + draft.VenueName));
+            UiLookup.SetText(_summaryText, FormatSummaryLine(draft));
             controller.RefreshPreview();
+        }
+
+        /// <summary>Onay adımındaki BOSS PROFILE özeti (R7) — boş alan yerine boss kartı.</summary>
+        public static string FormatConfirmSummary(CharacterCreationDraft draft)
+        {
+            if (draft == null) return "";
+            string name = SanitizeVisibleName(draft.DisplayName, "No name yet", false);
+            string nickname = string.IsNullOrWhiteSpace(draft.Nickname)
+                ? "No nickname" : "\"" + SanitizeVisibleName(draft.Nickname, "Tony", false) + "\"";
+            string venue = SanitizeVisibleName(draft.VenueName, "No sign yet", true);
+            return "Name: " + name
+                + "\nNickname: " + nickname
+                + "\nVenue sign: " + venue
+                + "\n\nCharisma " + draft.Charisma + " · Street Smarts " + draft.StreetSmarts + " · Cool " + draft.Cool
+                + "\n" + draft.Gender + " · Hair " + (draft.HairIndex + 1) + "/" + CharacterOptionCatalog.HairOptionCount
+                + " · Face " + (draft.FaceIndex + 1) + "/" + CharacterOptionCatalog.FaceOptionCount
+                + " · Skin " + (draft.SkinToneIndex + 1) + "/" + CharacterOptionCatalog.SkinToneCount
+                + " · Outfit " + (draft.OutfitIndex + 1) + "/" + CharacterOptionCatalog.StarterOutfitOptionCount;
+        }
+
+        /// <summary>Adım sayacı: "2 / 5" (R7; eski [x][>] glif satırı kaldırıldı).</summary>
+        public static string FormatStepCounter(CharacterCreationStep step)
+        {
+            int current = (int)step;
+            if (current < 0) current = 0;
+            if (current >= StepCount) current = StepCount - 1;
+            return (current + 1) + " / " + StepCount;
+        }
+
+        /// <summary>
+        /// R7/VP7-49: QA/test profil adlari ("Smoke Tester", "Smoke", "Smoke Club",
+        /// "Unnamed") arayuzde gorunmesin; yalniz gorsel fallback, veri degismez.
+        /// </summary>
+        public static string SanitizeVisibleName(string value, string fallback, bool venue)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return fallback;
+            string trimmed = value.Trim();
+            string lower = trimmed.ToLowerInvariant();
+            if (lower == "unnamed" || lower == "smoke tester" || lower == "smoke")
+                return venue ? "Back Room" : (lower == "smoke" && !venue ? "Tony" : "Lucky Tony");
+            if (venue && (lower == "smoke club" || lower == "smoke")) return "Back Room";
+            return trimmed;
+        }
+
+        /// <summary>
+        /// R7 ozet satiri: isim yoksa "No name yet", lakap yoksa tirnak/"? "
+        /// uretmez; tasmasiz tek satir. Saf C#, test edilebilir.
+        /// </summary>
+        public static string FormatSummaryLine(CharacterCreationDraft draft)
+        {
+            if (draft == null) return "";
+            string name = SanitizeVisibleName(draft.DisplayName, "No name yet", false);
+            string line = name;
+            if (!string.IsNullOrWhiteSpace(draft.Nickname)) line += " \"" + SanitizeVisibleName(draft.Nickname, "Tony", false) + "\"";
+            line += " · " + draft.Gender
+                + " · Hair " + (draft.HairIndex + 1) + "/" + CharacterOptionCatalog.HairOptionCount
+                + " · Face " + (draft.FaceIndex + 1) + "/" + CharacterOptionCatalog.FaceOptionCount
+                + " · Skin " + (draft.SkinToneIndex + 1) + "/" + CharacterOptionCatalog.SkinToneCount
+                + " · Outfit " + (draft.OutfitIndex + 1) + "/" + CharacterOptionCatalog.StarterOutfitOptionCount;
+            if (!string.IsNullOrWhiteSpace(draft.VenueName)) line += " · Venue: " + SanitizeVisibleName(draft.VenueName, "Back Room", true);
+            return line;
         }
 
         private void RefreshGenderAndSkinHighlights(CharacterCreationDraft draft)
@@ -320,18 +408,25 @@ namespace HouseEdge.UI
             }
         }
 
-        /// <summary>Adım noktaları: [x] geçildi, [>] mevcut, [ ] sırada. Etiket yazmaz.</summary>
-        private static string FormatStepPips(CharacterCreationStep step)
+        /// <summary>
+        /// R7 adım noktaları: geçilen altın-çerçeve, mevcut geniş altın kapsül,
+        /// sıradaki koyu çelik kapsül. Eski [x][>] metin satırı yerine görsel.
+        /// </summary>
+        private void RefreshStepPips(CharacterCreationStep step)
         {
             int current = (int)step;
-            var parts = new List<string>(CharacterCreationCopy.StepCount);
-            for (int i = 0; i < CharacterCreationCopy.StepCount; i++)
+            for (int i = 0; i < StepCount; i++)
             {
-                if (i < current) parts.Add("[x]");
-                else if (i == current) parts.Add("[>]");
-                else parts.Add("[ ]");
+                Image pip = _stepPipImages[i];
+                RectTransform rect = _stepPipRects[i];
+                if (pip == null || rect == null) continue;
+                bool done = i < current;
+                bool now = i == current;
+                float width = now ? StepPipCurrentWidth : (done ? StepPipDoneWidth : StepPipUpcomingWidth);
+                pip.color = now ? StepPipCurrentColor : (done ? StepPipDoneColor : StepPipUpcomingColor);
+                rect.sizeDelta = new Vector2(width, StepPipHeight);
+                rect.anchoredPosition = new Vector2(i * StepPipSlot + 17f, -8f);
             }
-            return string.Join(" ", parts.ToArray());
         }
 
         // Randomize bos isimleri doldurunca input metinleri de guncellenir;

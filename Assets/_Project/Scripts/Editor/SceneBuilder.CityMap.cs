@@ -96,7 +96,7 @@ namespace HouseEdge.Editor
                 image.color = navy ? UiTheme.ModalDimColor : UiTheme.PanelColor;
             }
             PlaceFixed(obj, x, y, width, height);
-            CityMapAddShadow(obj, 0.38f, -5f);
+            CityMapAddShadow(obj, 0.42f, -6f);
             return image;
         }
 
@@ -175,7 +175,9 @@ namespace HouseEdge.Editor
                 highlightedColor = UiTheme.ButtonHighlightedColor,
                 pressedColor = UiTheme.ButtonPressedColor,
                 selectedColor = UiTheme.ButtonSelectedColor,
-                disabledColor = UiTheme.ButtonDisabledColor,
+                // R7: Pasif secenek butonu koyu metinle okunur kalacak kadar
+                // acik krem-gri kalir (eski 0.72 gri + %80 alfa kontrasti dusuruyordu).
+                disabledColor = new Color(0.80f, 0.79f, 0.75f, 0.96f),
                 colorMultiplier = 1f,
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
@@ -308,39 +310,40 @@ namespace HouseEdge.Editor
 
             TextMeshProUGUI titleText = CityMapText(ctx, canvasRoot, "TitleText",
                 "CITY OVERVIEW: HARBOR BAY", 34f, TextAlignmentOptions.MidlineLeft, Color.white, true);
-            CityMapPlace(titleText, 72f, 116f, 620f, 44f, true, false, true, 24f);
+            CityMapPlace(titleText, 72f, 116f, 600f, 44f, true, false, true, 24f);
             titleText.characterSpacing = 4f;
 
             TextMeshProUGUI summaryText = CityMapText(ctx, canvasRoot, "SummaryText", "",
-                14f, TextAlignmentOptions.TopRight, CityMapAlpha(Color.white, 0.78f), false);
-            CityMapPlace(summaryText, 700f, 104f, 700f, 58f, false, true, false);
-            summaryText.lineSpacing = 2f;
+                17f, TextAlignmentOptions.TopRight, CityMapAlpha(Color.white, 0.94f), false);
+            CityMapPlace(summaryText, 684f, 102f, 720f, 58f, false, true, false);
+            summaryText.lineSpacing = 0f;
 
             // ------------------------------------------------------------
             // 3) Sol alt: MAP ZOOM / VIEW kapsulu + mahalle dugmeleri
+            //    (x=24..744, y=984..1056; sag aksiyon cubugu ile ayni hizada)
             // ------------------------------------------------------------
             Image footer = CityMapRoundedImage(ctx, canvasRoot, "MapFooterBar",
                 "ui_pill_bg_a", "ui_card_cream_a", "ui_panel_frame_ai_a");
-            PlaceFixed(footer.gameObject, 24f, 992f, 720f, 60f);
+            PlaceFixed(footer.gameObject, 24f, 984f, 720f, 72f);
             CityMapAddShadow(footer.gameObject, 0.34f, -4f);
 
             TextMeshProUGUI mapInfo = CityMapText(ctx, footer.transform, "MapInfoText",
                 "MAP ZOOM: 100%  |  VIEW: CASINO VENUES", 17f,
                 TextAlignmentOptions.MidlineLeft, UiTheme.TextColor, false);
-            CityMapPlace(mapInfo, 20f, 0f, 350f, 60f, true, false, false);
+            CityMapPlace(mapInfo, 18f, 0f, 352f, 72f, true, false, false);
 
             string[] hoodButtons = { "NeighborhoodHarborButton", "NeighborhoodMarketButton", "NeighborhoodSeasideButton" };
             string[] hoodLabels = { "HARBOR", "MARKET", "SEASIDE" };
             for (int i = 0; i < hoodButtons.Length; i++)
             {
-                Button hoodButton = MakeButton(ctx, footer.transform, hoodButtons[i], hoodLabels[i], 16f);
-                PlaceFixed(hoodButton.gameObject, 376f + i * 112f, 9f, 106f, 42f);
+                Button hoodButton = MakeButton(ctx, footer.transform, hoodButtons[i], hoodLabels[i], 17f);
+                PlaceFixed(hoodButton.gameObject, 380f + i * 104f, 14f, 96f, 44f);
             }
 
             TextMeshProUGUI mapHint = CityMapText(ctx, canvasRoot, "MapHintText",
-                "Tap a neighborhood or a pin for details.", 15f,
-                TextAlignmentOptions.MidlineLeft, CityMapAlpha(Color.white, 0.62f), false);
-            CityMapPlace(mapHint, 28f, 936f, 700f, 24f, true, true, false);
+                "Tap a neighborhood or a pin for details.", 16f,
+                TextAlignmentOptions.MidlineLeft, CityMapAlpha(Color.white, 0.82f), false);
+            CityMapPlace(mapHint, 28f, 940f, 700f, 24f, true, true, false);
 
             // ------------------------------------------------------------
             // 4) Secili pin detay karti (krem, harita sol-alt ustunde)
@@ -357,30 +360,33 @@ namespace HouseEdge.Editor
                 icon.sprite = venuePinSprite;
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
-                PlaceFixed(iconObj, 418f, 12f, 84f, 84f);
+                PlaceFixed(iconObj, 416f, 12f, 84f, 84f);
             }
-            float detailTextWidth = hasVenueIcon ? 376f : 482f;
+            float detailTextWidth = hasVenueIcon ? 384f : 480f;
             TextMeshProUGUI detailTitle = CityMapText(ctx, detail, "DetailTitleText", "Select a pin",
-                23f, TextAlignmentOptions.MidlineLeft, UiTheme.TextColor, true);
-            CityMapPlace(detailTitle, 18f, 10f, detailTextWidth, 34f, true, true, true, 15f);
+                24f, TextAlignmentOptions.MidlineLeft, UiTheme.TextColor, true);
+            CityMapPlace(detailTitle, 20f, 10f, detailTextWidth, 34f, true, true, true, 16f);
 
+            // R7: govde 16px soluk #56677A yerine 18px koyu lacivert-gri (~8.9:1);
+            // satirlar kisaltildi (baslik tekrari ve aksiyon satiri govdeden cikar).
+            Color detailInk = UiTheme.Hex("2D3E50");
             TextMeshProUGUI detailBody = CityMapText(ctx, detail, "DetailBodyText", "",
-                16f, TextAlignmentOptions.TopLeft, UiTheme.DimTextColor, false);
-            CityMapPlace(detailBody, 18f, 46f, detailTextWidth, 122f, false, true, false);
-            detailBody.lineSpacing = 1f;
+                18f, TextAlignmentOptions.TopLeft, detailInk, false);
+            CityMapPlace(detailBody, 20f, 48f, detailTextWidth, 108f, false, true, false);
+            detailBody.lineSpacing = -4f;
 
             TextMeshProUGUI detailLock = CityMapText(ctx, detail, "DetailLockText", "",
-                16f, TextAlignmentOptions.MidlineLeft, UiTheme.DangerColor, true);
-            CityMapPlace(detailLock, 18f, 170f, 482f, 26f, false, true, true, 12f);
+                17f, TextAlignmentOptions.MidlineLeft, UiTheme.DangerTextOnCream, true);
+            CityMapPlace(detailLock, 20f, 158f, 480f, 28f, true, true, true, 14f);
 
-            Button buyButton = CityMapButton(ctx, detail, "BuyButton", "Buy venue", 20f, CityMapButtonKind.Green);
-            PlaceFixed(buyButton.gameObject, 18f, 206f, 200f, 46f);
+            Button buyButton = CityMapButton(ctx, detail, "BuyButton", "Buy venue", 21f, CityMapButtonKind.Green);
+            PlaceFixed(buyButton.gameObject, 20f, 196f, 224f, 52f);
             CityMapAddShadow(buyButton.gameObject, 0.28f, -3f);
 
             // ------------------------------------------------------------
             // 5) Sag sutun: CITY LEADERBOARD (navy + altin cerceve)
             // ------------------------------------------------------------
-            float leaderboardHeight = 424f;
+            float leaderboardHeight = 432f;
             Image leaderboardCard = CityMapCard(ctx, canvasRoot, "CityLeaderboardCard", true,
                 CityMapRightX, CityMapTopY, CityMapRightWidth, leaderboardHeight);
             Transform leaderboard = leaderboardCard.transform;
@@ -393,7 +399,7 @@ namespace HouseEdge.Editor
                 icon.sprite = trophySprite;
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
-                PlaceFixed(iconObj, 18f, 16f, 28f, 28f);
+                PlaceFixed(iconObj, 18f, 15f, 28f, 28f);
                 cardTitleX = 54f;
             }
             TextMeshProUGUI leaderboardTitle = CityMapText(ctx, leaderboard, "LeaderboardTitleText",
@@ -408,50 +414,50 @@ namespace HouseEdge.Editor
             lrRect.offsetMax = Vector2.zero;
             for (int i = 0; i < 5; i++)
             {
-                float rowY = 58f + i * 70f;
+                float rowY = 54f + i * 66f;
                 GameObject row = Child(leaderboardRows.transform, "LeaderboardRow" + (i + 1), typeof(RectTransform));
-                PlaceFixed(row, 16f, rowY, 428f, 64f);
+                PlaceFixed(row, 16f, rowY, 428f, 60f);
 
                 Image rowBorder = CityMapRoundedImage(ctx, row.transform, "RowBorder",
                     "ui_card_cream_a", "ui_pill_bg_a");
                 rowBorder.color = CityMapAlpha(UiTheme.AccentGold, 0.8f);
-                PlaceFixed(rowBorder.gameObject, 0f, 0f, 428f, 64f);
+                PlaceFixed(rowBorder.gameObject, 0f, 0f, 428f, 60f);
                 CityMapAddShadow(rowBorder.gameObject, 0.25f, -2f);
 
                 Image rowFill = CityMapRoundedImage(ctx, row.transform, "RowFill",
                     "ui_card_cream_a", "ui_pill_bg_a");
                 rowFill.color = UiTheme.ModalDimColor;
-                PlaceFixed(rowFill.gameObject, 2f, 2f, 424f, 60f);
+                PlaceFixed(rowFill.gameObject, 2f, 2f, 424f, 56f);
 
                 TextMeshProUGUI rankText = CityMapText(ctx, row.transform, "RankText", "#" + (i + 1),
                     22f, TextAlignmentOptions.MidlineLeft, UiTheme.AccentGold, true);
-                CityMapPlace(rankText, 12f, 8f, 46f, 44f, true, false, true, 16f);
+                CityMapPlace(rankText, 12f, 6f, 42f, 44f, true, false, true, 17f);
 
                 TextMeshProUGUI nameText = CityMapText(ctx, row.transform, "NameText", "",
-                    19f, TextAlignmentOptions.MidlineLeft, Color.white, true);
-                CityMapPlace(nameText, 58f, 6f, 184f, 28f, true, true, true, 13f);
+                    20f, TextAlignmentOptions.MidlineLeft, Color.white, true);
+                CityMapPlace(nameText, 56f, 4f, 180f, 27f, true, true, true, 15f);
 
                 TextMeshProUGUI weeklyText = CityMapText(ctx, row.transform, "WeeklyText", "",
-                    16f, TextAlignmentOptions.MidlineRight, Color.white, true);
-                CityMapPlace(weeklyText, 242f, 6f, 176f, 28f, true, true, true, 11f);
+                    17f, TextAlignmentOptions.MidlineRight, Color.white, true);
+                CityMapPlace(weeklyText, 244f, 4f, 172f, 27f, true, true, true, 13f);
 
                 TextMeshProUGUI metaText = CityMapText(ctx, row.transform, "MetaText", "",
-                    14f, TextAlignmentOptions.MidlineLeft, CityMapAlpha(Color.white, 0.82f), false);
-                CityMapPlace(metaText, 58f, 33f, 356f, 22f, true, true, true, 10f);
+                    16f, TextAlignmentOptions.MidlineLeft, CityMapAlpha(Color.white, 0.94f), false);
+                CityMapPlace(metaText, 56f, 29f, 356f, 21f, true, true, true, 12.5f);
 
-                CityMapProgressBar(ctx, row.transform, "ProgressBg", 58f, 55f, 354f, 5f,
-                    CityMapAlpha(Color.white, 0.18f), UiTheme.AccentGold);
+                CityMapProgressBar(ctx, row.transform, "ProgressBg", 56f, 51f, 356f, 5f,
+                    CityMapAlpha(Color.white, 0.20f), UiTheme.AccentGold);
             }
             TextMeshProUGUI leaderboardFooter = CityMapText(ctx, leaderboard, "LeaderboardFooterText", "",
-                15f, TextAlignmentOptions.Center, CityMapAlpha(Color.white, 0.75f), false);
-            CityMapPlace(leaderboardFooter, 16f, 338f, 428f, 64f, false, true, false);
-            leaderboardFooter.lineSpacing = 4f;
+                17f, TextAlignmentOptions.Center, CityMapAlpha(Color.white, 0.88f), false);
+            CityMapPlace(leaderboardFooter, 16f, 380f, 428f, 46f, false, true, false);
+            leaderboardFooter.lineSpacing = -2f;
 
             // ------------------------------------------------------------
             // 6) Sag sutun: CITY MILESTONES (navy kart + 3 krem satir)
             // ------------------------------------------------------------
             float milestonesTop = CityMapTopY + leaderboardHeight + CityMapCardGap;
-            float milestonesHeight = 360f;
+            float milestonesHeight = 332f;
             Image milestonesCard = CityMapCard(ctx, canvasRoot, "CityMilestonesCard", true,
                 CityMapRightX, milestonesTop, CityMapRightWidth, milestonesHeight);
             Transform milestones = milestonesCard.transform;
@@ -463,7 +469,7 @@ namespace HouseEdge.Editor
                 icon.sprite = milestoneIconSprite;
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
-                PlaceFixed(iconObj, 18f, 15f, 28f, 28f);
+                PlaceFixed(iconObj, 18f, 14f, 28f, 28f);
             }
             float milestonesTitleX = milestoneIconSprite != null ? 54f : 20f;
             TextMeshProUGUI milestonesTitle = CityMapText(ctx, milestones, "MilestonesTitleText",
@@ -476,70 +482,77 @@ namespace HouseEdge.Editor
             msRect.anchorMax = Vector2.one;
             msRect.offsetMin = Vector2.zero;
             msRect.offsetMax = Vector2.zero;
+            Color milestoneInk = UiTheme.Hex("2D3E50");
+            Color milestoneMutedInk = UiTheme.Hex("34465A");
             for (int i = 0; i < 3; i++)
             {
-                float rowY = 52f + i * 98f;
+                float rowY = 52f + i * 92f;
                 Image row = CityMapRoundedImage(ctx, milestonesRoot.transform, "MilestoneRow" + (i + 1),
                     "ui_card_cream_a", "ui_panel_frame_ai_a");
                 if (row.sprite == null) row.color = UiTheme.PanelColor;
-                PlaceFixed(row.gameObject, 16f, rowY, 428f, 92f);
+                PlaceFixed(row.gameObject, 16f, rowY, 428f, 88f);
                 CityMapAddShadow(row.gameObject, 0.26f, -3f);
 
                 TextMeshProUGUI tickText = CityMapText(ctx, row.transform, "TickText", "•",
-                    13f, TextAlignmentOptions.Center, UiTheme.BarFillColor, true);
-                CityMapPlace(tickText, 10f, 9f, 30f, 24f, true, false, true, 9f);
+                    15f, TextAlignmentOptions.Center, UiTheme.InkGold, true);
+                CityMapPlace(tickText, 8f, 6f, 30f, 22f, true, false, true, 12f);
 
                 TextMeshProUGUI nameText = CityMapText(ctx, row.transform, "NameText", "",
-                    17f, TextAlignmentOptions.MidlineLeft, UiTheme.TextColor, true);
-                CityMapPlace(nameText, 42f, 7f, 236f, 24f, true, true, true, 12f);
+                    18f, TextAlignmentOptions.MidlineLeft, UiTheme.Ink900, true);
+                CityMapPlace(nameText, 46f, 4f, 226f, 24f, true, true, true, 14f);
 
+                // R7: 13px soluk aciklama/odul yerine 16px koyu lacivert-gri (~8.9:1).
                 TextMeshProUGUI descText = CityMapText(ctx, row.transform, "DescText", "",
-                    13f, TextAlignmentOptions.TopLeft, UiTheme.DimTextColor, false);
-                CityMapPlace(descText, 42f, 29f, 236f, 34f, false, true, true, 10f);
+                    16f, TextAlignmentOptions.TopLeft, milestoneInk, false);
+                CityMapPlace(descText, 46f, 26f, 226f, 36f, false, true, true, 14f);
+                descText.lineSpacing = -6f;
 
                 TextMeshProUGUI rewardText = CityMapText(ctx, row.transform, "RewardText", "",
-                    12f, TextAlignmentOptions.MidlineLeft, UiTheme.DimTextColor, false);
-                CityMapPlace(rewardText, 42f, 62f, 236f, 18f, true, true, true, 9f);
+                    16f, TextAlignmentOptions.MidlineLeft, milestoneMutedInk, false);
+                CityMapPlace(rewardText, 46f, 63f, 220f, 19f, true, true, true, 13f);
+                rewardText.lineSpacing = -6f;
 
-                CityMapProgressBar(ctx, row.transform, "ProgressBg", 42f, 81f, 236f, 5f,
-                    CityMapAlpha(UiTheme.DimTextColor, 0.28f), UiTheme.BarFillColor);
+                CityMapProgressBar(ctx, row.transform, "ProgressBg", 46f, 84f, 224f, 4f,
+                    CityMapAlpha(UiTheme.DimTextColor, 0.28f), UiTheme.Green700);
 
                 Image badgeBg = CityMapRoundedImage(ctx, row.transform, "BadgeBg",
                     "ui_pill_bg_a", "ui_card_cream_a");
-                badgeBg.color = CityMapAlpha(UiTheme.AccentGold, 0.55f);
-                PlaceFixed(badgeBg.gameObject, 286f, 26f, 128f, 40f);
+                badgeBg.color = CityMapAlpha(UiTheme.AccentGold, 0.72f);
+                PlaceFixed(badgeBg.gameObject, 280f, 24f, 136f, 40f);
                 TextMeshProUGUI badgeText = CityMapText(ctx, badgeBg.transform, "BadgeText", "",
-                    12f, TextAlignmentOptions.Center, UiTheme.TextColor, true);
+                    15f, TextAlignmentOptions.Center, UiTheme.Ink900, true);
                 RectTransform badgeTextRect = badgeText.GetComponent<RectTransform>();
                 badgeTextRect.anchorMin = Vector2.zero;
                 badgeTextRect.anchorMax = Vector2.one;
-                badgeTextRect.offsetMin = new Vector2(4f, 0f);
-                badgeTextRect.offsetMax = new Vector2(-4f, 0f);
+                badgeTextRect.offsetMin = new Vector2(5f, 1f);
+                badgeTextRect.offsetMax = new Vector2(-5f, -1f);
+                badgeText.alignment = TextAlignmentOptions.Center;
+                badgeText.verticalAlignment = VerticalAlignmentOptions.Middle;
                 badgeText.textWrappingMode = TextWrappingModes.NoWrap;
                 badgeText.overflowMode = TextOverflowModes.Ellipsis;
                 badgeText.enableAutoSizing = true;
-                badgeText.fontSizeMax = 12f;
-                badgeText.fontSizeMin = 8.5f;
+                badgeText.fontSizeMax = 15f;
+                badgeText.fontSizeMin = 11f;
             }
 
             // ------------------------------------------------------------
             // 7) Sag alt: krem aksiyon cubugu icinde altin RETURN TO CASINO
             //    + krem WORLD STATS (referans R-04 alt sag panel)
             // ------------------------------------------------------------
-            float actionBarY = 980f;
+            float actionBarY = 984f;
             Image actionBar = CityMapRoundedImage(ctx, canvasRoot, "ActionBar",
                 "ui_pill_bg_a", "ui_card_cream_a", "ui_panel_frame_ai_a");
             if (actionBar.sprite == null) actionBar.color = UiTheme.PanelColor;
-            PlaceFixed(actionBar.gameObject, CityMapRightX, actionBarY, CityMapRightWidth, 80f);
+            PlaceFixed(actionBar.gameObject, CityMapRightX, actionBarY, CityMapRightWidth, 72f);
             CityMapAddShadow(actionBar.gameObject, 0.4f, -4f);
 
             Button leaveButton = CityMapButton(ctx, actionBar.transform, "LeaveButton", "RETURN TO CASINO", 22f,
                 CityMapButtonKind.Gold);
-            PlaceFixed(leaveButton.gameObject, 14f, 12f, 260f, 56f);
+            PlaceFixed(leaveButton.gameObject, 12f, 10f, 250f, 52f);
             CityMapAddShadow(leaveButton.gameObject, 0.24f, -3f);
             Button rankingsButton = CityMapButton(ctx, actionBar.transform, "RankingsButton", "WORLD STATS", 20f,
                 CityMapButtonKind.Cream);
-            PlaceFixed(rankingsButton.gameObject, 286f, 12f, 160f, 56f);
+            PlaceFixed(rankingsButton.gameObject, 272f, 10f, 176f, 52f);
             CityMapAddShadow(rankingsButton.gameObject, 0.22f, -3f);
 
             // Eski liste yolu icin gorunmez uyumluluk koku.
@@ -554,10 +567,16 @@ namespace HouseEdge.Editor
             // ------------------------------------------------------------
             // 8) W2c taşınma onay penceresi (lacivert+altin modal)
             // ------------------------------------------------------------
+            // R7: Onay kutusu dengeli: 30px ic bosluk, baslik + altin ayrac,
+            // 21px okunur govde, secenek butonlari ve alt aksiyonlar esit aralik.
+            float confirmX = 600f;
+            float confirmY = 250f;
+            float confirmW = 720f;
+            float confirmH = 580f;
             var confirm = Child(canvasRoot, "RelocationConfirmPanel", typeof(RectTransform), typeof(Image));
             Image confirmHit = confirm.GetComponent<Image>();
             confirmHit.color = Color.clear;
-            PlaceFixed(confirm, 600f, 230f, 720f, 620f);
+            PlaceFixed(confirm, confirmX, confirmY, confirmW, confirmH);
 
             GameObject confirmDimObj = Child(confirm.transform, "ConfirmDim", typeof(RectTransform), typeof(Image));
             Image confirmDim = confirmDimObj.GetComponent<Image>();
@@ -565,35 +584,43 @@ namespace HouseEdge.Editor
             RectTransform confirmDimRect = confirmDimObj.GetComponent<RectTransform>();
             confirmDimRect.anchorMin = Vector2.zero;
             confirmDimRect.anchorMax = Vector2.one;
-            confirmDimRect.offsetMin = new Vector2(-600f, -230f);
-            confirmDimRect.offsetMax = new Vector2(600f, 230f);
+            confirmDimRect.offsetMin = new Vector2(-confirmX, -confirmY);
+            confirmDimRect.offsetMax = new Vector2(1920f - confirmX - confirmW, 1080f - confirmY - confirmH);
 
             Image dialogBg = CityMapRoundedImage(ctx, confirm.transform, "DialogBg",
                 "ui_panel_frame_ai_dark");
-            if (dialogBg.sprite == null) dialogBg.color = UiTheme.ModalDimColor;
-            PlaceFixed(dialogBg.gameObject, 0f, 0f, 720f, 620f);
+            if (dialogBg.sprite == null) dialogBg.color = UiTheme.Navy800;
+            PlaceFixed(dialogBg.gameObject, 0f, 0f, confirmW, confirmH);
+            CityMapAddShadow(dialogBg.gameObject, 0.46f, -8f);
 
             TextMeshProUGUI confirmTitle = CityMapText(ctx, confirm.transform, "TitleText", "Relocate?",
-                30f, TextAlignmentOptions.MidlineLeft, Color.white, true);
-            CityMapPlace(confirmTitle, 24f, 18f, 672f, 48f, true, true, false);
+                30f, TextAlignmentOptions.MidlineLeft, UiTheme.Light100, true);
+            CityMapPlace(confirmTitle, 32f, 26f, 656f, 44f, true, true, true, 24f);
+
+            Image confirmRule = CityMapRoundedImage(ctx, confirm.transform, "TitleRule");
+            confirmRule.sprite = null;
+            confirmRule.color = CityMapAlpha(UiTheme.GoldBorder, 0.65f);
+            PlaceFixed(confirmRule.gameObject, 32f, 80f, 656f, 2f);
 
             TextMeshProUGUI confirmBody = CityMapText(ctx, confirm.transform, "BodyText", "",
-                21f, TextAlignmentOptions.TopLeft, CityMapAlpha(Color.white, 0.92f), false);
-            CityMapPlace(confirmBody, 24f, 78f, 672f, 258f, false, true, false);
-            confirmBody.lineSpacing = 6f;
+                20f, TextAlignmentOptions.TopLeft, UiTheme.Light100, false);
+            CityMapPlace(confirmBody, 32f, 92f, 656f, 192f, false, true, false);
+            confirmBody.lineSpacing = 2f;
 
             Button itemsModeButton = CityMapButton(ctx, confirm.transform, "ItemsModeButton",
-                "Items: move (unfitting sold)", 20f, CityMapButtonKind.Cream);
-            PlaceFixed(itemsModeButton.gameObject, 24f, 350f, 672f, 54f);
+                "Items: move (unfitting sold)", 21f, CityMapButtonKind.Cream);
+            PlaceFixed(itemsModeButton.gameObject, 32f, 294f, 656f, 54f);
             Button oldVenueButton = CityMapButton(ctx, confirm.transform, "OldVenueButton",
-                "Old venue: sold", 20f, CityMapButtonKind.Cream);
-            PlaceFixed(oldVenueButton.gameObject, 24f, 414f, 672f, 54f);
+                "Old venue: sold", 21f, CityMapButtonKind.Cream);
+            PlaceFixed(oldVenueButton.gameObject, 32f, 360f, 656f, 54f);
             Button confirmButton = CityMapButton(ctx, confirm.transform, "ConfirmButton",
                 "Confirm relocation", 22f, CityMapButtonKind.Gold);
-            PlaceFixed(confirmButton.gameObject, 24f, 518f, 328f, 64f);
+            PlaceFixed(confirmButton.gameObject, 32f, 478f, 316f, 64f);
+            CityMapAddShadow(confirmButton.gameObject, 0.3f, -3f);
             Button cancelButton = CityMapButton(ctx, confirm.transform, "CancelButton",
                 "Cancel", 22f, CityMapButtonKind.Cream);
-            PlaceFixed(cancelButton.gameObject, 368f, 518f, 328f, 64f);
+            PlaceFixed(cancelButton.gameObject, 372f, 478f, 316f, 64f);
+            CityMapAddShadow(cancelButton.gameObject, 0.24f, -3f);
             confirm.SetActive(false);
 
             // Pin gorselleri prefab'a seri referans olarak baglanir (runtime sprite yuklemesi yok).
@@ -606,6 +633,7 @@ namespace HouseEdge.Editor
             // cerceve 34-40px kapsulde bozulmasin); yoksa duz krem renk yedegi.
             SetSerializedRef(panelComponent, "pinLabelSprite",
                 FindSprite(ctx, "ui_pill_bg_a", "ui_card_cream_a"));
+            SetSerializedRef(panelComponent, "pinGlowSprite", FindSprite(ctx, "ui_glow_radial_a"));
         }
 
         private static void BuildCityMapScene(BuilderContext ctx, Scene scene, Transform canvas)
