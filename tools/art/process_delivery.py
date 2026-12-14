@@ -305,9 +305,11 @@ def _clear_enclosed_bg(flood: np.ndarray, diff: np.ndarray,
     A component of near-bg pixels (max channel diff <= 12) that the
     border flood could not reach is cleared only when it is uniformly
     background: mean diff <= 5.5, 95th percentile diff <= 10, and mean
-    colour not brighter than the background (+1.5 per channel). The
-    brightness guard keeps interior whites (casings, sclera, shirt)
-    and skin highlights opaque.
+    luminance not brighter than the background (+2.0). The luminance
+    guard (per-channel guards reject genuine negative spaces whose
+    local paper tint differs slightly from the global edge median,
+    e.g. the last "E" counter of the HOUSE EDGE logo) keeps interior
+    whites (casings, sclera, shirt) and skin highlights opaque.
     """
     h, w = diff.shape
     hole = (diff <= 12) & ~flood
@@ -358,7 +360,7 @@ def _clear_enclosed_bg(flood: np.ndarray, diff: np.ndarray,
         mean_rgb = arr[yy, xx].mean(axis=0)
         if (float(dvals.mean()) <= 5.5
                 and float(np.percentile(dvals, 95)) <= 10
-                and bool(np.all(mean_rgb <= bg.astype(float) + 1.5))):
+                and float(mean_rgb.mean()) <= float(bg.astype(float).mean()) + 2.0):
             out[yy, xx] = True
     return out
 
@@ -610,7 +612,10 @@ def make_contact_sheet(entries, out_path: Path, cols: int = 5):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Process a supplier art ZIP into game sprites")
     ap.add_argument("--zip", required=True, help="delivery ZIP (untrusted)")
-    ap.add_argument("--package", required=True, help="package id, e.g. P2")
+    ap.add_argument("--package", required=True,
+                    help="package id, or comma-separated ids for a multi-part "
+                         "delivery whose prompts.txt files are merged, "
+                         "e.g. P2 or P2_followup_part1,P2_followup_part2")
     ap.add_argument("--prompts", default=None,
                     help="prompts.txt path (default: references/out/packages/<P>/prompts.txt)")
     ap.add_argument("--repo-root", default=None,
@@ -631,25 +636,42 @@ def main(argv=None) -> int:
 
     script_repo = Path(__file__).resolve().parents[2]
     repo = Path(args.repo_root).resolve() if args.repo_root else script_repo
-    pkg = args.package.upper()
-    prompts_path = Path(args.prompts) if args.prompts else \
-        repo / "references" / "out" / "packages" / pkg / "prompts.txt"
-    if not prompts_path.is_file():
-        print(f"ERROR: prompts file not found: {prompts_path}\n"
-              f"Pass --prompts explicitly (references/out is not tracked in git).",
-              file=sys.stderr)
+    pkgs = [p.strip().upper() for p in args.package.split(",") if p.strip()]
+    if not pkgs:
+        print("ERROR: empty --package", file=sys.stderr)
         return 2
+    pkg = ",".join(pkgs)
+    pkg_label = "_".join(pkgs)
+    if args.prompts:
+        prompts_path = Path(args.prompts)
+        if not prompts_path.is_file():
+            print(f"ERROR: prompts file not found: {prompts_path}",
+                  file=sys.stderr)
+            return 2
+        prompts_text = prompts_path.read_text(encoding="utf-8")
+    else:
+        texts = []
+        for one in pkgs:
+            pp = repo / "references" / "out" / "packages" / one / "prompts.txt"
+            if not pp.is_file():
+                print(f"ERROR: prompts file not found: {pp}\n"
+                      f"Pass --prompts explicitly (references/out is not "
+                      f"tracked in git), or copy the package prompts into "
+                      f"the repo first.", file=sys.stderr)
+                return 2
+            texts.append(pp.read_text(encoding="utf-8"))
+        prompts_text = "\n\n".join(texts)
     generated = Path(args.generated_dir) if args.generated_dir else \
         repo / "Assets" / "_Project" / "Art" / "Generated"
     raw_copy_dir = Path(args.raw_copy_dir) if args.raw_copy_dir else \
-        repo / "art_inbox" / pkg
+        repo / "art_inbox" / pkg_label
     import tempfile
     work_dir = Path(args.work_dir) if args.work_dir else \
-        Path(tempfile.gettempdir()) / "art_delivery" / f"{pkg}_raw"
+        Path(tempfile.gettempdir()) / "art_delivery" / f"{pkg_label}_raw"
     contact = Path(args.contact_sheet) if args.contact_sheet else \
-        work_dir.parent / f"{pkg}_contact.png"
+        work_dir.parent / f"{pkg_label}_contact.png"
 
-    expected_all = parse_prompts(prompts_path.read_text(encoding="utf-8"))
+    expected_all = parse_prompts(prompts_text)
     only = {s.strip().upper() for s in args.only.split(",")} if args.only else None
     expected = [r for r in expected_all if only is None or r["id"].upper() in only]
     print(f"package {pkg}: {len(expected_all)} expected"
@@ -735,7 +757,7 @@ def main(argv=None) -> int:
         "leftover": leftover, "qc": qc_by_id, "processed": processed,
         "contact_sheet": str(contact),
     }
-    report_path = work_dir.parent / f"{pkg}_report.json"
+    report_path = work_dir.parent / f"{pkg_label}_report.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"report: {report_path}")
     return 0
