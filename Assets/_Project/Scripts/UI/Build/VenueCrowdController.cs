@@ -35,6 +35,13 @@ namespace HouseEdge.UI
         private readonly Dictionary<int, CustomerView> _customersByIndex = new Dictionary<int, CustomerView>();
         private readonly Dictionary<string, StaffView> _staffById = new Dictionary<string, StaffView>();
         private readonly Dictionary<string, VenueStatusBalloonView> _balloonsByPlacement = new Dictionary<string, VenueStatusBalloonView>();
+        // RP-1: dekoratif (ekonomiden bağımsız) kalabalık — ayrı sözlük, gece
+        // temizliğinden etkilenmez.
+        private readonly Dictionary<string, GameObject> _ambientViews = new Dictionary<string, GameObject>();
+        private bool _ambientDirty = true;
+        private int _lastAmbientCount = -1;
+        private VenueTier _lastAmbientTier = VenueTier.Street;
+        private int _lastAmbientNight = -1;
 
         private VenueNightSnapshot _snapshot;
         private bool _snapshotReady;
@@ -52,6 +59,7 @@ namespace HouseEdge.UI
                 _buildManager.BuildChanged += OnBuildChanged;
             }
             RefreshSnapshotAndBalloons(false);
+            _ambientDirty = true;
         }
 
         private void Start()
@@ -59,6 +67,7 @@ namespace HouseEdge.UI
             ResolveAll();
             EnsureWiring();
             RefreshSnapshotAndBalloons(false);
+            _ambientDirty = true;
         }
 
         private void OnDisable()
@@ -70,6 +79,7 @@ namespace HouseEdge.UI
         private void OnDestroy()
         {
             ClearCrowd(instant: true);
+            ClearAmbient();
             if (_crowdRoot != null) Destroy(_crowdRoot.gameObject);
         }
 
@@ -94,6 +104,83 @@ namespace HouseEdge.UI
                 int desired = DesiredCustomers();
                 SyncCustomers(desired, state);
             }
+            // RP-1: Plan ve Open fazlarında dekoratif kalabalık her zaman
+            // görünür; gerçek müşteri/personel arttıkça toplam hedefe tamamlar.
+            SyncAmbient(state);
+        }
+
+        private VenueTier ResolveAmbientTier(GameState state)
+        {
+            if (_snapshot != null && _snapshot.Tier != VenueTier.Street)
+            {
+                return VenueLayoutDefaults.NormalizeTier(_snapshot.Tier);
+            }
+            VenueInstanceState venue = state != null ? RelocationCalculator.FindActiveVenue(state) : null;
+            if (venue != null) return VenueLayoutDefaults.NormalizeTier(venue.Tier);
+            return VenueTier.Tier1;
+        }
+
+        private void SyncAmbient(GameState state)
+        {
+            VenueTier tier = ResolveAmbientTier(state);
+            int night = state != null ? state.NightNumber : 1;
+            int realCustomers = _customersByIndex.Count;
+            int realStaff = _staffById.Count;
+            int count = VenueCrowdPlanner.AmbientCountFor(tier, realCustomers, realStaff);
+            if (!_ambientDirty && count == _lastAmbientCount && tier == _lastAmbientTier && night == _lastAmbientNight)
+            {
+                return;
+            }
+            _ambientDirty = false;
+            _lastAmbientCount = count;
+            _lastAmbientTier = tier;
+            _lastAmbientNight = night;
+            RebuildAmbient(tier, night, count);
+        }
+
+        private void RebuildAmbient(VenueTier tier, int nightNumber, int count)
+        {
+            ClearAmbient();
+            if (count <= 0) return;
+            EnsureCrowdRoot();
+            Vector3 origin = RoomOrigin();
+            List<VenueAmbientAssignment> assignments =
+                VenueCrowdPlanner.BuildAmbientAssignments(_snapshot, tier, nightNumber, count);
+            for (int i = 0; i < assignments.Count; i++)
+            {
+                VenueAmbientAssignment a = assignments[i];
+                if (a == null) continue;
+                var obj = new GameObject("Ambient_" + a.Key + "_" + a.SpriteKey);
+                obj.transform.SetParent(_crowdRoot, false);
+                obj.AddComponent<SpriteRenderer>();
+                Sprite sprite = ResolveSprite(a.SpriteKey);
+                bool placeholder = sprite == null;
+                if (placeholder) sprite = GetPlaceholderSprite();
+                Vector3 pos = origin + new Vector3(a.WorldX, a.WorldY, 0f);
+                if (a.IsStaff)
+                {
+                    StaffView view = obj.AddComponent<StaffView>();
+                    Color tint = placeholder ? StaffTint(a.RoleKind) : Color.white;
+                    view.Configure(a.Key, a.SpriteKey, sprite, tint, pos, a.SortingOrder, a.FaceLeft);
+                }
+                else
+                {
+                    CustomerView view = obj.AddComponent<CustomerView>();
+                    Color tint = placeholder ? new Color(0.72f, 0.55f, 0.35f, 1f) : Color.white;
+                    view.Configure(100000 + i, a.SpriteKey, sprite, tint, pos, pos, a.SortingOrder);
+                    view.SetFacing(a.FaceLeft);
+                }
+                _ambientViews[a.Key] = obj;
+            }
+        }
+
+        private void ClearAmbient()
+        {
+            foreach (KeyValuePair<string, GameObject> pair in _ambientViews)
+            {
+                if (pair.Value != null) Destroy(pair.Value);
+            }
+            _ambientViews.Clear();
         }
 
         // ---------------------------------------------------------------- gece
@@ -292,6 +379,7 @@ namespace HouseEdge.UI
         private void OnBuildChanged()
         {
             _snapshotReady = false;
+            _ambientDirty = true;
             if (!_nightActive)
             {
                 RefreshSnapshotAndBalloons(false);

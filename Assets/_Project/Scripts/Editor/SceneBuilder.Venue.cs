@@ -42,6 +42,10 @@ namespace HouseEdge.Editor
 
         private static void BuildVenueScene(BuilderContext ctx, Scene scene, Transform canvas)
         {
+            // RP-1: çok odalı kesit — tüm dünya kökleri (0,0)'dadır; ana salon
+            // (main_hall) hücre (0,0)'da olduğundan mantıksal ızgara, çizilen
+            // oda zeminiyle birebir hizalıdır. Kamera basamağa göre
+            // VenueRoomRenderer tarafından çerçevelenir.
             var gridObj = new GameObject("Grid", typeof(Grid), typeof(Tilemap), typeof(TilemapRenderer));
             SceneManager.MoveGameObjectToScene(gridObj, scene);
             var grid = gridObj.GetComponent<Grid>();
@@ -55,16 +59,33 @@ namespace HouseEdge.Editor
                 tilemapRenderer.sortingLayerName = "Default";
                 tilemapRenderer.sortingOrder = VenueSorting.FloorOrder;
             }
+            gridObj.transform.position = Vector3.zero;
 
-            // PlanPanel odanin sagini ortuyordu: oda icerigi (izgara + kokler)
-            // panelin solundaki gorunur alana ortalanir. ItemsRoot altindaki
-            // esyalar panelin altinda kalmaz (VenueContentOffsetX turetilisi
-            // sabit tanimindaki yorumda).
-            gridObj.transform.position = new Vector3(VenueContentOffsetX, 0f, 0f);
-            CreateWorldRoot(scene, "RoomsRoot").transform.position = new Vector3(VenueContentOffsetX, 0f, 0f);
-            CreateWorldRoot(scene, "ItemsRoot").transform.position = new Vector3(VenueContentOffsetX, 0f, 0f);
-            CreateWorldRoot(scene, "CustomersRoot").transform.position = new Vector3(VenueContentOffsetX, 0f, 0f);
+            GameObject roomsRoot = CreateWorldRoot(scene, "RoomsRoot");
+            roomsRoot.transform.position = Vector3.zero;
+            var roomRenderer = roomsRoot.AddComponent<VenueRoomRenderer>();
+            FillVenueRoomTiles(ctx, roomRenderer);
 
+            CreateWorldRoot(scene, "ItemsRoot").transform.position = Vector3.zero;
+            CreateWorldRoot(scene, "CustomersRoot").transform.position = Vector3.zero;
+
+            // Kamera: tier1 kadrajı (ortho >= 6.6, diorama ekranın ~%75'i).
+            VenueCameraFraming tier1Frame = VenueLayoutDefaults.ComputeCameraFraming(
+                VenueTier.Tier1, 16f / 9f, panelOpen: false);
+            Camera venueCamera = Camera.main;
+            if (venueCamera != null)
+            {
+                venueCamera.orthographic = true;
+                venueCamera.orthographicSize = tier1Frame.OrthoSize;
+                venueCamera.transform.position = new Vector3(tier1Frame.CenterX, tier1Frame.CenterY, -10f);
+                // Referans slate zemin (#2A3949).
+                venueCamera.clearFlags = CameraClearFlags.SolidColor;
+                venueCamera.backgroundColor = new Color(0.165f, 0.223f, 0.286f, 1f);
+            }
+
+            // bgd_* artık mekân zemini değil yalnız dış/atmosfer arka planı:
+            // koyu slate tonda, kamerayı her zaman kaplayacak kadar büyük ve
+            // en arkada. Zemin/duvar/eşyalar rom_* ve sprite'lardan gelir.
             Sprite bg = FindSprite(ctx, "bgd_tier1_room_ruined", "bg_venue_main", "venue_main", "bg_venue");
             if (bg != null)
             {
@@ -74,11 +95,12 @@ namespace HouseEdge.Editor
                 bgRenderer.sprite = bg;
                 bgRenderer.sortingLayerName = "Default";
                 bgRenderer.sortingOrder = VenueSorting.BackgroundOrder;
-                bgObj.transform.position = new Vector3(VenueContentOffsetX, 0f, 5f);
-                // Kaydirilmis merkez tum gorunumu kaplasin diye hedef yukseklik
-                // genisletilir: (17.78 + 2*3.04) / 1.78 = 13.42 birim.
-                FitBackgroundToCamera(bgObj, bg, 13.42f);
-                // W2c: basamağa göre arka plan seçimi (yalnız sprite; tier2 worn/renovated, tier3 luxury).
+                // Cok dusuk alfa: referans slate zeminin uzerinde yalnizca
+                // hafif bir doku/atmosfer izi kalir; sahne "yapistirilmis" durmaz.
+                bgRenderer.color = new Color(0.32f, 0.37f, 0.45f, 0.28f);
+                bgObj.transform.position = new Vector3(tier1Frame.CenterX, tier1Frame.CenterY, 5f);
+                FitBackgroundToCamera(bgObj, bg, 18f);
+                // W2c: basamağa göre arka plan seçimi (yalnız dış arka plan tonu).
                 var bgView = bgObj.AddComponent<VenueBackgroundView>();
                 SetSerializedRef(bgView, "tier1Ruined", FindSprite(ctx, "bgd_tier1_room_ruined"));
                 SetSerializedRef(bgView, "tier1Renovated", FindSprite(ctx, "bgd_tier1_room_renovated"));
@@ -93,7 +115,7 @@ namespace HouseEdge.Editor
             }
             else
             {
-                Debug.LogWarning("[SceneBuilder] Mekân arka plan sprite'ı bulunamadı (bgd_tier1_room_ruined).");
+                Debug.LogWarning("[SceneBuilder] Mekân dış arka plan sprite'ı bulunamadı (bgd_tier1_room_ruined).");
             }
 
             CreateSystems(scene, ctx, delegate (GameObject systems)
@@ -145,6 +167,43 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
             InstantiateNarrativePanels(ctx, canvas);
+        }
+
+        // RP-1: rom_* oda karo seti sprite'larını VenueRoomRenderer'a bağlar
+        // (zeminler, 3 basamak x 3 asinma durumu sol/sag duvarlar, kapılar,
+        // pencere/kasa/gizli kapı). Dosya bulunamazsa null kalır; renderer
+        // o ogeleri atlar.
+        private static void FillVenueRoomTiles(BuilderContext ctx, VenueRoomRenderer renderer)
+        {
+            if (renderer == null) return;
+            SetSerializedRef(renderer, "floorWood", FindSprite(ctx, RoomTileSet.FloorWood));
+            SetSerializedRef(renderer, "floorCarpet", FindSprite(ctx, RoomTileSet.FloorCarpet));
+            SetSerializedRef(renderer, "floorTile", FindSprite(ctx, RoomTileSet.FloorTile));
+            SetSerializedRef(renderer, "floorConcrete", FindSprite(ctx, RoomTileSet.FloorConcrete));
+
+            var left = new List<UnityEngine.Object>();
+            var right = new List<UnityEngine.Object>();
+            for (int tier = RoomTileSet.MinTier; tier <= RoomTileSet.MaxTier; tier++)
+            {
+                for (int state = RoomTileSet.StateDamaged; state <= RoomTileSet.StateSolid; state++)
+                {
+                    left.Add(FindSprite(ctx, RoomTileSet.WallFileName(true, tier, state)));
+                    right.Add(FindSprite(ctx, RoomTileSet.WallFileName(false, tier, state)));
+                }
+            }
+            SetSerializedSpriteArray(renderer, "wallLeft", left);
+            SetSerializedSpriteArray(renderer, "wallRight", right);
+
+            var doors = new List<UnityEngine.Object>();
+            for (int tier = RoomTileSet.MinTier; tier <= RoomTileSet.MaxTier; tier++)
+            {
+                doors.Add(FindSprite(ctx, RoomTileSet.DoorFileName(tier)));
+            }
+            SetSerializedSpriteArray(renderer, "doors", doors);
+
+            SetSerializedRef(renderer, "windowBoarded", FindSprite(ctx, RoomTileSet.WindowBoard));
+            SetSerializedRef(renderer, "vaultDoor", FindSprite(ctx, RoomTileSet.VaultDoor));
+            SetSerializedRef(renderer, "secretDoor", FindSprite(ctx, RoomTileSet.SecretDoor));
         }
 
         private static void FillVenueItemAssets(VenuePlacementSync sync)

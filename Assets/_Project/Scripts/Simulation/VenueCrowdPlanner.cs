@@ -36,6 +36,15 @@ namespace HouseEdge.Simulation
             return ClampBelowUi(ownerWorldOrder + 6);
         }
 
+        /// <summary>
+        /// Duvar düzeni: arka duvar kendi odasının ilk sıra eşyalarının
+        /// arkasında kalır (diyagonal * 10 - 6); eşyalar/karakterler önde.
+        /// </summary>
+        public static int WallOrder(int gridDiagonalSum)
+        {
+            return ClampBelowUi(WorldBaseOrder + gridDiagonalSum * 10 - 6);
+        }
+
         public static int ClampBelowUi(int order)
         {
             if (order >= UiCanvasOrder) return UiCanvasOrder - 1;
@@ -81,6 +90,25 @@ namespace HouseEdge.Simulation
         public float CenterX;
         public float CenterY;
         public int FootprintSortingOrder;
+        // RP-1: çok odalı yerleşim — eşyanın ait olduğu odanın ızgara köşesi.
+        public int RoomGridX;
+        public int RoomGridY;
+        public RoomKind RoomKind = RoomKind.None;
+        public float LocalCenterX;
+        public float LocalCenterY;
+    }
+
+    /// <summary>Dekoratif (ekonomiden bağımsız) kalabalık üyesi (RP-1).</summary>
+    public class VenueAmbientAssignment
+    {
+        public string Key = "";
+        public string SpriteKey = "";
+        public bool IsStaff;
+        public StaffRoleKind RoleKind = StaffRoleKind.Dealer;
+        public float WorldX;
+        public float WorldY;
+        public int SortingOrder;
+        public bool FaceLeft;
     }
 
     /// <summary>Görsel müşterinin koltuk ataması (oda köküne göre dünya konumu).</summary>
@@ -182,8 +210,9 @@ namespace HouseEdge.Simulation
         public static VenueCrowdPlan BuildPlan(VenueNightSnapshot snapshot, int desiredCustomers, int nightNumber, bool nightOpen)
         {
             var plan = new VenueCrowdPlan();
-            plan.DoorX = DoorOffsetX;
-            plan.DoorY = DoorOffsetY;
+            IsoWorldPosition door = EntryPoint(snapshot);
+            plan.DoorX = door.X;
+            plan.DoorY = door.Y;
             plan.Slots = BuildSlots(snapshot);
 
             var activeSlots = new List<int>();
@@ -251,6 +280,55 @@ namespace HouseEdge.Simulation
             return plan;
         }
 
+        private static IsoWorldPosition EntryPoint(VenueNightSnapshot snapshot)
+        {
+            if (snapshot == null || snapshot.Venue == null)
+            {
+                return new IsoWorldPosition(DoorOffsetX, DoorOffsetY);
+            }
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(snapshot.Tier);
+            IsoWorldPosition entrance = VenueLayoutDefaults.EntranceWorldPosition(layout);
+            return entrance;
+        }
+
+        private static void ResolvePlacementRoom(VenueNightSnapshot snapshot, ItemPlacementState placement,
+            out RoomLayout roomLayout)
+        {
+            roomLayout = default(RoomLayout);
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(snapshot != null ? snapshot.Tier : VenueTier.Tier1);
+            RoomKind kind = RoomKind.None;
+            if (snapshot != null && snapshot.Venue != null && snapshot.Venue.Rooms != null && placement != null)
+            {
+                for (int r = 0; r < snapshot.Venue.Rooms.Count; r++)
+                {
+                    RoomInstanceState room = snapshot.Venue.Rooms[r];
+                    if (room == null || room.Placements == null) continue;
+                    for (int p = 0; p < room.Placements.Count; p++)
+                    {
+                        if (object.ReferenceEquals(room.Placements[p], placement)
+                            || (!string.IsNullOrEmpty(placement.PlacementId)
+                                && room.Placements[p] != null
+                                && room.Placements[p].PlacementId == placement.PlacementId))
+                        {
+                            kind = VenueLayoutDefaults.ResolveRoomKind(room);
+                            break;
+                        }
+                    }
+                    if (kind != RoomKind.None) break;
+                }
+            }
+            if (kind != RoomKind.None && layout.TryGetRoom(kind, out roomLayout))
+            {
+                return;
+            }
+            // Bilinmeyen/oda dışı yerleşim: ana salon (0,0) kabul edilir (eski testler).
+            if (layout.TryGetRoom(RoomKind.MainHall, out roomLayout))
+            {
+                roomLayout.GridX = 0;
+                roomLayout.GridY = 0;
+            }
+        }
+
         /// <summary>Snapshot'tan deterministik sırada yuva listesi (önce ön köşe, sonra PlacementId).</summary>
         public static List<VenueSeatSlot> BuildSlots(VenueNightSnapshot snapshot)
         {
@@ -284,12 +362,21 @@ namespace HouseEdge.Simulation
                 slot.IsBar = ps.Item != null && IsBarItem(ps.Item);
                 slot.IsGame = ps.Item != null && ps.Item.Category == ItemCategory.Game;
                 slot.Capacity = ps.Item != null ? Math.Max(0, ps.Item.Capacity) : 0;
-                IsoWorldPosition center = IsometricGridMath.FootprintCenterToWorld(
+                IsoWorldPosition localCenter = IsometricGridMath.FootprintCenterToWorld(
                     slot.GridX, slot.GridY, slot.WidthCells, slot.HeightCells);
-                slot.CenterX = center.X;
-                slot.CenterY = center.Y;
+                slot.LocalCenterX = localCenter.X;
+                slot.LocalCenterY = localCenter.Y;
+                RoomLayout roomLayout;
+                ResolvePlacementRoom(snapshot, placement, out roomLayout);
+                slot.RoomGridX = roomLayout.GridX;
+                slot.RoomGridY = roomLayout.GridY;
+                slot.RoomKind = roomLayout.Kind;
+                IsoWorldPosition origin = IsometricGridMath.GridCellCenterToWorld(roomLayout.GridX, roomLayout.GridY);
+                slot.CenterX = origin.X + localCenter.X;
+                slot.CenterY = origin.Y + localCenter.Y;
                 slot.FootprintSortingOrder = IsometricGridMath.GetSortingOrder(
-                    slot.GridX, slot.GridY, slot.WidthCells, slot.HeightCells);
+                    slot.GridX, slot.GridY, slot.WidthCells, slot.HeightCells)
+                    + IsometricGridMath.RoomSortingOffset(roomLayout.GridX, roomLayout.GridY);
                 slots.Add(slot);
             }
 
@@ -602,6 +689,239 @@ namespace HouseEdge.Simulation
                 if (member != null && member.StaffId == staffId) return member;
             }
             return null;
+        }
+
+        // ---------------------------------------------------------------- ambient kalabalık (RP-1)
+
+        private static readonly string[] GuestSpriteKeys =
+        {
+            "chr_customer_shopkeeper_01",
+            "chr_customer_tourist_01",
+            "chr_customer_gambler_01",
+            "chr_customer_cheat_01",
+            "chr_customer_undercover_01",
+            "chr_customer_whale_01"
+        };
+
+        /// <summary>Basamağa göre hedef toplam chibi (gerçek müşteri + personel + ambient).</summary>
+        public static int AmbientTargetTotal(VenueTier tier)
+        {
+            switch (VenueLayoutDefaults.NormalizeTier(tier))
+            {
+                case VenueTier.Tier2: return 20;
+                case VenueTier.Tier3: return 25;
+                default: return 11;
+            }
+        }
+
+        public static int AmbientMinimum(VenueTier tier)
+        {
+            switch (VenueLayoutDefaults.NormalizeTier(tier))
+            {
+                case VenueTier.Tier2: return 5;
+                case VenueTier.Tier3: return 7;
+                default: return 3;
+            }
+        }
+
+        /// <summary>
+        /// Gerçek müşteri/personel sayısına göre eklenecek dekoratif chibi sayısı:
+        /// toplam hedefe tamamlar, tabanın altına düşmez (boş oda olmaz).
+        /// </summary>
+        public static int AmbientCountFor(VenueTier tier, int realCustomerCount, int realStaffCount)
+        {
+            int target = AmbientTargetTotal(tier);
+            int minimum = AmbientMinimum(tier);
+            int count = target - Math.Max(0, realCustomerCount) - Math.Max(0, realStaffCount);
+            if (count < minimum) count = minimum;
+            if (count > target) count = target;
+            return count;
+        }
+
+        /// <summary>
+        /// Deterministik dekoratif kalabalık: sahip olunan odaların boş
+        /// hücrelerine (öncelikle kenar/köşe) yerleştirilir; olay/ekonomi
+        /// etkisi yoktur. Aynı (snapshot, gece, sayı) her zaman aynı sonucu verir.
+        /// </summary>
+        public static List<VenueAmbientAssignment> BuildAmbientAssignments(
+            VenueNightSnapshot snapshot, VenueTier tier, int nightNumber, int count)
+        {
+            var result = new List<VenueAmbientAssignment>();
+            if (count <= 0) return result;
+            VenueTier normalized = VenueLayoutDefaults.NormalizeTier(tier);
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(normalized);
+            var rooms = new List<RoomKind>();
+            var occupied = new HashSet<string>();
+            if (snapshot != null && snapshot.Venue != null && snapshot.Venue.Rooms != null)
+            {
+                for (int r = 0; r < snapshot.Venue.Rooms.Count; r++)
+                {
+                    RoomInstanceState room = snapshot.Venue.Rooms[r];
+                    if (room == null) continue;
+                    RoomKind kind = VenueLayoutDefaults.ResolveRoomKind(room);
+                    if (kind == RoomKind.None || rooms.Contains(kind)) continue;
+                    RoomLayout layoutRoom;
+                    if (!layout.TryGetRoom(kind, out layoutRoom)) continue;
+                    rooms.Add(kind);
+                    if (room.Placements != null)
+                    {
+                        for (int p = 0; p < room.Placements.Count; p++)
+                        {
+                            ItemPlacementState placement = room.Placements[p];
+                            if (placement == null) continue;
+                            int w = Math.Max(1, placement.WidthCells);
+                            int h = Math.Max(1, placement.HeightCells);
+                            for (int dx = 0; dx < w; dx++)
+                                for (int dy = 0; dy < h; dy++)
+                                    occupied.Add(kind + "|" + (placement.GridX + dx) + "|" + (placement.GridY + dy));
+                        }
+                    }
+                    if (room.BlockedCells != null)
+                    {
+                        for (int b = 0; b < room.BlockedCells.Count; b++)
+                        {
+                            GridCellState cell = room.BlockedCells[b];
+                            if (cell != null) occupied.Add(kind + "|" + cell.X + "|" + cell.Y);
+                        }
+                    }
+                }
+            }
+            if (rooms.Count == 0)
+            {
+                // Snapshot'ta mekan yoksa bile ana salon tabanı kullanılır.
+                rooms.Add(RoomKind.MainHall);
+            }
+            // Ana salon önce gelsin (eski bağlantı/tutarlılık).
+            rooms.Sort(delegate (RoomKind a, RoomKind b)
+            {
+                if (a == RoomKind.MainHall) return -1;
+                if (b == RoomKind.MainHall) return 1;
+                return a.CompareTo(b);
+            });
+
+            // Rol planı: sahip olunan bara barmen+garson, sahneye performansçı.
+            var plannedRoles = new List<KeyValuePair<RoomKind, StaffRoleKind>>();
+            if (rooms.Contains(RoomKind.Bar))
+            {
+                plannedRoles.Add(new KeyValuePair<RoomKind, StaffRoleKind>(RoomKind.Bar, StaffRoleKind.Bartender));
+                plannedRoles.Add(new KeyValuePair<RoomKind, StaffRoleKind>(RoomKind.Bar, StaffRoleKind.Waiter));
+            }
+            if (rooms.Contains(RoomKind.Stage))
+            {
+                plannedRoles.Add(new KeyValuePair<RoomKind, StaffRoleKind>(RoomKind.Stage, StaffRoleKind.Artist));
+            }
+            if (rooms.Contains(RoomKind.MainHall) && count >= 6)
+            {
+                plannedRoles.Add(new KeyValuePair<RoomKind, StaffRoleKind>(RoomKind.MainHall, StaffRoleKind.Security));
+            }
+
+            var usedCells = new HashSet<string>();
+            int index = 0;
+            // 1) Rol personeli
+            for (int r = 0; r < plannedRoles.Count && index < count; r++)
+            {
+                RoomKind kind = plannedRoles[r].Key;
+                StaffRoleKind role = plannedRoles[r].Value;
+                RoomLayout roomLayout;
+                if (!layout.TryGetRoom(kind, out roomLayout)) continue;
+                int cx, cy;
+                if (!PickAmbientCell(roomLayout, kind, nightNumber, index, occupied, usedCells, true, out cx, out cy))
+                {
+                    continue;
+                }
+                var assignment = BuildAmbientAt(layout, roomLayout, kind, cx, cy, index, nightNumber);
+                assignment.IsStaff = true;
+                assignment.RoleKind = role;
+                assignment.SpriteKey = PickAmbientStaffSpriteKey(role, StableHash("amb|" + nightNumber + "|" + kind + "|" + role));
+                assignment.Key = "amb_" + index;
+                result.Add(assignment);
+                index++;
+            }
+            // 2) Misafirler: odalar arasında alan ağırlıklı sıra ile dağıtılır.
+            var roomOrder = new List<RoomLayout>();
+            for (int r = 0; r < rooms.Count; r++)
+            {
+                RoomLayout roomLayout;
+                if (layout.TryGetRoom(rooms[r], out roomLayout)) roomOrder.Add(roomLayout);
+            }
+            int guard = 0;
+            int roomCursor = 0;
+            while (index < count && guard < count * 8)
+            {
+                guard++;
+                if (roomOrder.Count == 0) break;
+                RoomLayout roomLayout = roomOrder[roomCursor % roomOrder.Count];
+                roomCursor++;
+                int cx, cy;
+                if (!PickAmbientCell(roomLayout, roomLayout.Kind, nightNumber, index, occupied, usedCells, false, out cx, out cy))
+                {
+                    continue;
+                }
+                var assignment = BuildAmbientAt(layout, roomLayout, roomLayout.Kind, cx, cy, index, nightNumber);
+                uint hash = StableHash("guest|" + nightNumber + "|" + normalized + "|" + index);
+                int maxGuest = normalized == VenueTier.Tier3 ? GuestSpriteKeys.Length : GuestSpriteKeys.Length - 1;
+                assignment.SpriteKey = GuestSpriteKeys[(int)(hash % (uint)Math.Max(1, maxGuest))];
+                assignment.Key = "amb_" + index;
+                result.Add(assignment);
+                index++;
+            }
+            return result;
+        }
+
+        private static bool PickAmbientCell(RoomLayout roomLayout, RoomKind kind, int nightNumber, int index,
+            HashSet<string> occupied, HashSet<string> usedCells, bool preferBackEdge,
+            out int cellX, out int cellY)
+        {
+            cellX = 0;
+            cellY = 0;
+            int bestScore = int.MaxValue;
+            bool found = false;
+            for (int y = 0; y < roomLayout.Height; y++)
+            {
+                for (int x = 0; x < roomLayout.Width; x++)
+                {
+                    string key = kind + "|" + x + "|" + y;
+                    if (occupied.Contains(key) || usedCells.Contains(key)) continue;
+                    bool border = x == 0 || y == 0 || x == roomLayout.Width - 1 || y == roomLayout.Height - 1;
+                    // Kenar hücreleri önce; deterministik karıştırma hash ile.
+                    uint h = StableHash("cell|" + nightNumber + "|" + index + "|" + key);
+                    int score = ((border ? 0 : 100000) + (preferBackEdge && y == 0 ? -5000 : 0)) + (int)(h % 997u);
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        cellX = x;
+                        cellY = y;
+                        found = true;
+                    }
+                }
+            }
+            if (found) usedCells.Add(kind + "|" + cellX + "|" + cellY);
+            return found;
+        }
+
+        private static VenueAmbientAssignment BuildAmbientAt(VenueLayout layout, RoomLayout roomLayout,
+            RoomKind kind, int cellX, int cellY, int index, int nightNumber)
+        {
+            var assignment = new VenueAmbientAssignment();
+            IsoWorldPosition world = IsometricGridMath.RoomCellCenterToWorld(
+                roomLayout.GridX, roomLayout.GridY, cellX, cellY);
+            uint jitter = StableHash("jitter|" + nightNumber + "|" + kind + "|" + cellX + "|" + cellY);
+            float jx = (((jitter % 1000u) / 1000f) - 0.5f) * 0.24f;
+            float jy = ((((jitter / 1000u) % 1000u) / 1000f) - 0.5f) * 0.10f;
+            assignment.WorldX = world.X + jx;
+            assignment.WorldY = world.Y + jy;
+            int diag = (roomLayout.GridX + cellX) + (roomLayout.GridY + cellY);
+            assignment.SortingOrder = VenueSorting.PersonOrder(diag * IsometricGridMath.SortingOrderPerDiagonal, 1);
+            assignment.FaceLeft = ((jitter / 1000000u) & 1u) == 0u;
+            return assignment;
+        }
+
+        private static string PickAmbientStaffSpriteKey(StaffRoleKind role, uint hash)
+        {
+            string prefix = StaffSpritePrefix(role);
+            int variants = StaffVariantCount(role);
+            int variant = variants <= 1 ? 1 : (int)(hash % (uint)variants) + 1;
+            return prefix + "_0" + variant;
         }
     }
 }

@@ -52,6 +52,43 @@ namespace HouseEdge.Simulation
                 -(centerGridX + centerGridY) * CellSizeY * 0.5f);
         }
 
+        /// <summary>
+        /// Çok odalı mekân: oda kökünün (oda ızgarasındaki GridX/GridY hücresi)
+        /// dünya ofseti. Ana salon (0,0) için (0,0) döner.
+        /// </summary>
+        public static IsoWorldPosition RoomOriginOffset(int roomGridX, int roomGridY)
+        {
+            return GridCellCenterToWorld(roomGridX, roomGridY);
+        }
+
+        /// <summary>Oda içi yerel hücre merkezinin dünya konumu.</summary>
+        public static IsoWorldPosition RoomCellCenterToWorld(int roomGridX, int roomGridY, int localX, int localY)
+        {
+            return new IsoWorldPosition(
+                (roomGridX + localX - (roomGridY + localY)) * CellSizeX * 0.5f,
+                -(roomGridX + localX + roomGridY + localY) * CellSizeY * 0.5f);
+        }
+
+        /// <summary>Oda içi footprint merkezinin dünya konumu.</summary>
+        public static IsoWorldPosition RoomFootprintCenterToWorld(int roomGridX, int roomGridY,
+            int gridX, int gridY, int widthCells, int heightCells)
+        {
+            float centerGridX = gridX + (widthCells - 1) * 0.5f;
+            float centerGridY = gridY + (heightCells - 1) * 0.5f;
+            return new IsoWorldPosition(
+                (roomGridX + centerGridX - roomGridY - centerGridY) * CellSizeX * 0.5f,
+                -(roomGridX + centerGridX + roomGridY + centerGridY) * CellSizeY * 0.5f);
+        }
+
+        /// <summary>
+        /// Çok odalı sıralama ofseti: oda kökünün (GridX+GridY) diyagonal
+        /// katkısı. Yerel sıralama değerine eklenir; ana salon için 0'dır.
+        /// </summary>
+        public static int RoomSortingOffset(int roomGridX, int roomGridY)
+        {
+            return (roomGridX + roomGridY) * SortingOrderPerDiagonal;
+        }
+
         /// <summary>Dünya konumundan (kesirli) ızgara koordinatları.</summary>
         public static void WorldToGrid(float worldX, float worldY, out float gridX, out float gridY)
         {

@@ -1,0 +1,358 @@
+using System.Collections.Generic;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Data;
+using HouseEdge.Simulation;
+using HouseEdge.UI;
+using NUnit.Framework;
+
+namespace HouseEdge.Tests.RP1
+{
+    /// <summary>
+    /// RP-1 çok odalı mekân yerleşimi, ızgara hizalaması, kamera çerçevelemesi,
+    /// oda karo seti adları, eski kayıt boyut göçü ve ambient kalabalık testleri.
+    /// </summary>
+    [TestFixture]
+    public class VenueLayoutMathTests
+    {
+        private static readonly VenueTier[] AllTiers = { VenueTier.Tier1, VenueTier.Tier2, VenueTier.Tier3 };
+
+        [Test]
+        public void Layouts_HaveFourSixPlusNineRooms_AndMainHallAtOrigin()
+        {
+            VenueLayout t1 = VenueLayoutDefaults.GetLayout(VenueTier.Tier1);
+            Assert.AreEqual(4, t1.Rooms.Length, "Tier1 dört oda: main_hall, bar, front_paravan, toilet_cloakroom.");
+            RoomLayout main;
+            Assert.IsTrue(t1.TryGetRoom(RoomKind.MainHall, out main));
+            Assert.AreEqual(0, main.GridX);
+            Assert.AreEqual(0, main.GridY);
+            Assert.AreEqual(10, main.Width);
+            Assert.AreEqual(8, main.Height);
+
+            Assert.IsTrue(t1.TryGetRoom(RoomKind.Bar, out _));
+            Assert.IsTrue(t1.TryGetRoom(RoomKind.FrontParavan, out _));
+            Assert.IsTrue(t1.TryGetRoom(RoomKind.ToiletCloakroom, out _));
+
+            VenueLayout t2 = VenueLayoutDefaults.GetLayout(VenueTier.Tier2);
+            Assert.GreaterOrEqual(t2.Rooms.Length, 6);
+            Assert.IsTrue(t2.TryGetRoom(RoomKind.SlotSalon, out _));
+            Assert.IsTrue(t2.TryGetRoom(RoomKind.CashOffice, out _));
+            Assert.IsTrue(t2.TryGetRoom(RoomKind.HiddenEntrance, out _));
+
+            VenueLayout t3 = VenueLayoutDefaults.GetLayout(VenueTier.Tier3);
+            Assert.AreEqual(9, t3.Rooms.Length);
+            Assert.IsTrue(t3.TryGetRoom(RoomKind.Stage, out _));
+            Assert.IsTrue(t3.TryGetRoom(RoomKind.VipRoom, out _));
+        }
+
+        [Test]
+        public void Layouts_RoomsAreDisjoint_AndConnectedToMain()
+        {
+            foreach (VenueTier tier in AllTiers)
+            {
+                VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
+                var occupied = new HashSet<int>();
+                for (int r = 0; r < layout.Rooms.Length; r++)
+                {
+                    RoomLayout room = layout.Rooms[r];
+                    for (int y = 0; y < room.Height; y++)
+                    {
+                        for (int x = 0; x < room.Width; x++)
+                        {
+                            int key = (room.GridX + x) * 1000 + (room.GridY + y);
+                            Assert.IsTrue(occupied.Add(key), "Odalar çakışmamalı: " + tier + " " + room.Kind);
+                        }
+                    }
+                }
+                // BFS: odalar köşe/kenar komşuluğuyla (en fazla 1 hücre boşluk) bağlı olmalı.
+                var reached = new HashSet<RoomKind>();
+                reached.Add(RoomKind.MainHall);
+                bool changed = true;
+                while (changed)
+                {
+                    changed = false;
+                    for (int i = 0; i < layout.Rooms.Length; i++)
+                    {
+                        RoomLayout candidate = layout.Rooms[i];
+                        if (reached.Contains(candidate.Kind)) continue;
+                        foreach (RoomKind known in reached)
+                        {
+                            RoomLayout other;
+                            if (!layout.TryGetRoom(known, out other)) continue;
+                            int dx = System.Math.Max(0, System.Math.Max(other.GridX - (candidate.GridX + candidate.Width),
+                                candidate.GridX - (other.GridX + other.Width)));
+                            int dy = System.Math.Max(0, System.Math.Max(other.GridY - (candidate.GridY + candidate.Height),
+                                candidate.GridY - (other.GridY + other.Height)));
+                            if (dx <= 1 && dy <= 1)
+                            {
+                                reached.Add(candidate.Kind);
+                                changed = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                Assert.AreEqual(layout.Rooms.Length, reached.Count, "Tüm odalar ana salona bağlı olmalı: " + tier);
+            }
+        }
+
+        [Test]
+        public void CameraFraming_FitsDioramaToTargetFill_AndOrthoScalesByTier()
+        {
+            foreach (VenueTier tier in AllTiers)
+            {
+                VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
+                VenueCameraFraming frame = VenueLayoutDefaults.ComputeCameraFraming(tier, 16f / 9f, false);
+                Assert.GreaterOrEqual(frame.OrthoSize, VenueLayoutDefaults.MinOrthoSize);
+                float widthFraction = layout.WidthWorld / frame.ViewWidth;
+                float heightFraction = layout.HeightWorld / frame.ViewHeight;
+                Assert.That(widthFraction, Is.InRange(0.65f, 0.82f), "Diorama genişliği ekranın %65-82'si: " + tier);
+                Assert.That(heightFraction, Is.InRange(0.72f, 0.86f), "Diorama yüksekliği ekranın %72-86'sı: " + tier);
+                // İçerik görünür alanın dışına taşmamalı.
+                Assert.LessOrEqual(layout.MaxX, frame.CenterX + frame.ViewWidth * 0.5f + 0.001f);
+                Assert.GreaterOrEqual(layout.MinX, frame.CenterX - frame.ViewWidth * 0.5f - 0.001f);
+                Assert.LessOrEqual(layout.MaxY, frame.CenterY + frame.ViewHeight * 0.5f + 0.001f);
+                Assert.GreaterOrEqual(layout.MinY, frame.CenterY - frame.ViewHeight * 0.5f - 0.001f);
+            }
+            float ortho1 = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier1, 16f / 9f, false).OrthoSize;
+            float ortho3 = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier3, 16f / 9f, false).OrthoSize;
+            Assert.GreaterOrEqual(ortho3, ortho1, "Büyük mekân daha uzaktan çerçevelenir.");
+        }
+
+        [Test]
+        public void CameraFraming_PanelOpenShiftsContentToVisibleAreaCenter()
+        {
+            VenueCameraFraming open = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier1, 16f / 9f, false);
+            VenueCameraFraming panel = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier1, 16f / 9f, true);
+            Assert.AreEqual(0f, open.PanelShiftX, 0.0001f);
+            Assert.Greater(panel.PanelShiftX, 0f, "Sağ panel açıkken kamera içeriği sola kaydırır.");
+            Assert.Greater(panel.CenterX, open.CenterX + 1.5f);
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(VenueTier.Tier1);
+            // Görünür alanın merkezi (ekranın ~%33'ü) içerik merkezine denk gelir.
+            float contentCenterX = (layout.MinX + layout.MaxX) * 0.5f;
+            float visibleCenterFraction = 0.5f - (panel.CenterX - contentCenterX) / panel.ViewWidth;
+            Assert.AreEqual(VenueLayoutDefaults.PanelVisibleCenterFraction, visibleCenterFraction, 0.01f);
+        }
+
+        [Test]
+        public void GridRoomAlignment_MainHallAtOrigin_OtherRoomsOffsetConsistently()
+        {
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(VenueTier.Tier1);
+            IsoWorldPosition mainOrigin = layout.OriginOffset(RoomKind.MainHall);
+            Assert.AreEqual(0f, mainOrigin.X, 0.0001f);
+            Assert.AreEqual(0f, mainOrigin.Y, 0.0001f);
+
+            RoomLayout bar;
+            Assert.IsTrue(layout.TryGetRoom(RoomKind.Bar, out bar));
+            IsoWorldPosition barOrigin = layout.OriginOffset(RoomKind.Bar);
+
+            // Bar içindeki yerel (0,0) hücresi = odanın global hücresi.
+            IsoWorldPosition global = IsometricGridMath.RoomCellCenterToWorld(bar.GridX, bar.GridY, 0, 0);
+            IsoWorldPosition local = IsometricGridMath.GridCellCenterToWorld(0, 0);
+            Assert.AreEqual(barOrigin.X + local.X, global.X, 0.0001f);
+            Assert.AreEqual(barOrigin.Y + local.Y, global.Y, 0.0001f);
+
+            // Footprint merkezi + dünya->hücre turu yerel hücreyi verir.
+            IsoWorldPosition localCell = IsometricGridMath.RoomCellCenterToWorld(
+                bar.GridX, bar.GridY, 1, 1);
+            int cx, cy;
+            IsometricGridMath.WorldToCell(localCell.X - barOrigin.X, localCell.Y - barOrigin.Y, out cx, out cy);
+            Assert.AreEqual(1, cx);
+            Assert.AreEqual(1, cy);
+            // 2x2 footprint merkezi = oda ofseti + yerel footprint merkezi.
+            IsoWorldPosition footprint = IsometricGridMath.RoomFootprintCenterToWorld(
+                bar.GridX, bar.GridY, 1, 1, 2, 2);
+            IsoWorldPosition localFootprint = IsometricGridMath.FootprintCenterToWorld(1, 1, 2, 2);
+            Assert.AreEqual(barOrigin.X + localFootprint.X, footprint.X, 0.0001f);
+            Assert.AreEqual(barOrigin.Y + localFootprint.Y, footprint.Y, 0.0001f);
+
+            // Ana salon (0,0) yerleşimi: oda-ofsetli footprint merkezi tek-ızgara
+            // formülüyle birebir aynıdır (yerleştirme ızgarası zemine oturur).
+            IsoWorldPosition itemWorld = IsometricGridMath.FootprintCenterToWorld(2, 3, 2, 2);
+            IsoWorldPosition roomItemWorld = IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 2, 3, 2, 2);
+            Assert.AreEqual(itemWorld.X, roomItemWorld.X, 0.0001f);
+            Assert.AreEqual(itemWorld.Y, roomItemWorld.Y, 0.0001f);
+
+            // Oda diyagonal sıralama ofseti ana salonda 0, diğer odalarda kayar.
+            Assert.AreEqual(0, IsometricGridMath.RoomSortingOffset(0, 0));
+            Assert.AreEqual((bar.GridX + bar.GridY) * IsometricGridMath.SortingOrderPerDiagonal,
+                IsometricGridMath.RoomSortingOffset(bar.GridX, bar.GridY));
+        }
+
+        [Test]
+        public void LegacyRoomSizes_UpgradeToCanonical_KeepPlacements_AndRejectOverflow()
+        {
+            var room = new RoomInstanceState
+            {
+                RoomDefinitionId = "main_hall",
+                Kind = RoomKind.MainHall,
+                GridWidth = 6,
+                GridHeight = 4,
+                Placements = new List<ItemPlacementState>
+                {
+                    new ItemPlacementState { PlacementId = "p1", GridX = 4, GridY = 2, WidthCells = 2, HeightCells = 2 }
+                }
+            };
+            Assert.IsTrue(VenueLayoutDefaults.TryUpgradeLegacyRoom(room));
+            Assert.AreEqual(10, room.GridWidth);
+            Assert.AreEqual(8, room.GridHeight);
+            Assert.AreEqual(1, room.Placements.Count);
+            // İkinci çağrı idempotent.
+            Assert.IsFalse(VenueLayoutDefaults.TryUpgradeLegacyRoom(room));
+
+            var overflow = new RoomInstanceState
+            {
+                Kind = RoomKind.MainHall,
+                GridWidth = 6,
+                GridHeight = 4,
+                Placements = new List<ItemPlacementState>
+                {
+                    new ItemPlacementState { PlacementId = "p2", GridX = 9, GridY = 7, WidthCells = 2, HeightCells = 2 }
+                }
+            };
+            Assert.IsFalse(VenueLayoutDefaults.TryUpgradeLegacyRoom(overflow));
+            Assert.AreEqual(6, overflow.GridWidth);
+            Assert.AreEqual(4, overflow.GridHeight);
+        }
+
+        [Test]
+        public void RoomTileSet_MatchesRomAssetNames()
+        {
+            Assert.AreEqual("rom_floor_wood_a", RoomTileSet.FloorFileName(RoomKind.MainHall));
+            Assert.AreEqual("rom_floor_wood_a", RoomTileSet.FloorFileName(RoomKind.Bar));
+            Assert.AreEqual("rom_floor_tile_a", RoomTileSet.FloorFileName(RoomKind.SlotSalon));
+            Assert.AreEqual("rom_floor_tile_a", RoomTileSet.FloorFileName(RoomKind.ToiletCloakroom));
+            Assert.AreEqual("rom_floor_carpet_a", RoomTileSet.FloorFileName(RoomKind.Stage));
+            Assert.AreEqual("rom_floor_carpet_a", RoomTileSet.FloorFileName(RoomKind.VipRoom));
+            Assert.AreEqual("rom_floor_concrete_a", RoomTileSet.FloorFileName(RoomKind.CashOffice));
+            Assert.AreEqual("rom_floor_concrete_a", RoomTileSet.FloorFileName(RoomKind.HiddenEntrance));
+            Assert.AreEqual("rom_floor_concrete_a", RoomTileSet.FloorFileName(RoomKind.FrontParavan));
+
+            Assert.AreEqual("rom_wall_left_t1_damaged_a", RoomTileSet.WallFileName(true, 1, 0));
+            Assert.AreEqual("rom_wall_left_t2_painted_a", RoomTileSet.WallFileName(true, 2, 1));
+            Assert.AreEqual("rom_wall_right_t3_solid_a", RoomTileSet.WallFileName(false, 3, 2));
+            Assert.AreEqual("rom_door_t2_a", RoomTileSet.DoorFileName(2));
+            Assert.AreEqual("rom_window_boarded_a", RoomTileSet.WindowBoard);
+            Assert.AreEqual("rom_vault_door_a", RoomTileSet.VaultDoor);
+            Assert.AreEqual("rom_secret_door_bookshelf_a", RoomTileSet.SecretDoor);
+            for (int tier = 1; tier <= 3; tier++)
+            {
+                for (int state = 0; state <= 2; state++)
+                {
+                    Assert.IsTrue(RoomTileSet.IsKnownWallFileName(RoomTileSet.WallFileName(true, tier, state)));
+                    Assert.IsTrue(RoomTileSet.IsKnownWallFileName(RoomTileSet.WallFileName(false, tier, state)));
+                }
+            }
+            Assert.IsTrue(RoomTileSet.IsKnownFloorFileName(RoomTileSet.FloorWood));
+            Assert.IsFalse(RoomTileSet.IsKnownWallFileName("rom_wall_left_t9_solid_a"));
+        }
+
+        [Test]
+        public void ItemScale_FootprintTargets()
+        {
+            Assert.AreEqual(ItemPlacementView.ScaleSquareLarge, ItemPlacementView.ScaleForFootprint(2, 2), 0.0001f);
+            Assert.AreEqual(ItemPlacementView.ScaleWide, ItemPlacementView.ScaleForFootprint(2, 1), 0.0001f);
+            Assert.AreEqual(ItemPlacementView.ScaleWide, ItemPlacementView.ScaleForFootprint(1, 2), 0.0001f);
+            Assert.AreEqual(ItemPlacementView.ScaleSmall, ItemPlacementView.ScaleForFootprint(1, 1), 0.0001f);
+            // 2x2 masa görünür genişlik hedefi ~1.9-2.1 wu (0.36 x 4 x 1.38 ≈ 1.99 wu).
+            Assert.That(4f * 0.36f * ItemPlacementView.ScaleSquareLarge, Is.InRange(1.8f, 2.1f));
+        }
+
+        private static VenueNightSnapshot MultiRoomSnapshot()
+        {
+            var venue = new VenueInstanceState();
+            venue.Tier = VenueTier.Tier1;
+            venue.Rooms = new List<RoomInstanceState>
+            {
+                new RoomInstanceState
+                {
+                    RoomInstanceId = "r-main", RoomDefinitionId = "main_hall", Kind = RoomKind.MainHall,
+                    GridWidth = 10, GridHeight = 8,
+                    Placements = new List<ItemPlacementState>
+                    {
+                        new ItemPlacementState { PlacementId = "p_main", ItemDefinitionId = "roulette_table", GridX = 2, GridY = 1, WidthCells = 2, HeightCells = 2 }
+                    }
+                },
+                new RoomInstanceState
+                {
+                    RoomInstanceId = "r-bar", RoomDefinitionId = "bar", Kind = RoomKind.Bar,
+                    GridWidth = 6, GridHeight = 5,
+                    Placements = new List<ItemPlacementState>
+                    {
+                        new ItemPlacementState { PlacementId = "p_bar", ItemDefinitionId = "bar_counter", GridX = 0, GridY = 0, WidthCells = 2, HeightCells = 1 }
+                    }
+                }
+            };
+            var snap = new VenueNightSnapshot { Venue = venue, Tier = VenueTier.Tier1 };
+            snap.WorkingStaff = new List<StaffMemberState>();
+            snap.AllPlacements = new List<VenuePlacementSnapshot>
+            {
+                new VenuePlacementSnapshot
+                {
+                    Placement = venue.Rooms[0].Placements[0],
+                    Item = new ItemDefinitionData { Id = "roulette_table", Category = ItemCategory.Game, GameKind = GameKind.Roulette, Capacity = 6 },
+                    GameKind = GameKind.Roulette, IsActiveGame = true
+                },
+                new VenuePlacementSnapshot
+                {
+                    Placement = venue.Rooms[1].Placements[0],
+                    Item = new ItemDefinitionData { Id = "bar_counter", Category = ItemCategory.Service },
+                    GameKind = GameKind.None
+                }
+            };
+            snap.ActiveGamePlacements = new List<VenuePlacementSnapshot> { snap.AllPlacements[0] };
+            return snap;
+        }
+
+        [Test]
+        public void CrowdPlanner_OffsetsSeatsByRoomLayout()
+        {
+            VenueNightSnapshot snap = MultiRoomSnapshot();
+            List<VenueSeatSlot> slots = VenueCrowdPlanner.BuildSlots(snap);
+            VenueSeatSlot barSlot = null;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i].PlacementId == "p_bar") barSlot = slots[i];
+            }
+            Assert.IsNotNull(barSlot);
+            RoomLayout barLayout;
+            VenueLayoutDefaults.TryGetRoomLayout(VenueTier.Tier1, RoomKind.Bar, out barLayout);
+            IsoWorldPosition expected = IsometricGridMath.RoomFootprintCenterToWorld(
+                barLayout.GridX, barLayout.GridY, 0, 0, 2, 1);
+            Assert.AreEqual(barLayout.GridX, barSlot.RoomGridX);
+            Assert.AreEqual(barLayout.GridY, barSlot.RoomGridY);
+            Assert.AreEqual(expected.X, barSlot.CenterX, 0.0001f);
+            Assert.AreEqual(expected.Y, barSlot.CenterY, 0.0001f);
+            Assert.Greater(barSlot.FootprintSortingOrder, 0);
+        }
+
+        [Test]
+        public void CrowdPlanner_AmbientCrowd_TierTargets_AndDeterminism()
+        {
+            Assert.GreaterOrEqual(VenueCrowdPlanner.AmbientCountFor(VenueTier.Tier1, 0, 0), 8);
+            Assert.LessOrEqual(VenueCrowdPlanner.AmbientCountFor(VenueTier.Tier1, 0, 0), 12);
+            Assert.That(VenueCrowdPlanner.AmbientCountFor(VenueTier.Tier2, 0, 0), Is.InRange(16, 22));
+            Assert.That(VenueCrowdPlanner.AmbientCountFor(VenueTier.Tier3, 0, 0), Is.InRange(22, 28));
+            Assert.GreaterOrEqual(VenueCrowdPlanner.AmbientCountFor(VenueTier.Tier1, 40, 10), 1);
+
+            VenueNightSnapshot snap = MultiRoomSnapshot();
+            List<VenueAmbientAssignment> first = VenueCrowdPlanner.BuildAmbientAssignments(snap, VenueTier.Tier1, 7, 8);
+            List<VenueAmbientAssignment> second = VenueCrowdPlanner.BuildAmbientAssignments(snap, VenueTier.Tier1, 7, 8);
+            Assert.AreEqual(8, first.Count);
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(VenueTier.Tier1);
+            var seen = new HashSet<string>();
+            for (int i = 0; i < first.Count; i++)
+            {
+                Assert.AreEqual(first[i].Key, second[i].Key);
+                Assert.AreEqual(first[i].SpriteKey, second[i].SpriteKey);
+                Assert.AreEqual(first[i].WorldX, second[i].WorldX, 0.0001f);
+                Assert.AreEqual(first[i].WorldY, second[i].WorldY, 0.0001f);
+                Assert.IsTrue(first[i].SpriteKey.StartsWith("chr_customer_") || first[i].SpriteKey.StartsWith("chr_staff_"),
+                    "Ambient sprite anahtarı: " + first[i].SpriteKey);
+                Assert.GreaterOrEqual(first[i].WorldX, layout.MinX - 0.2f);
+                Assert.LessOrEqual(first[i].WorldX, layout.MaxX + 0.2f);
+                Assert.That(first[i].SortingOrder, Is.LessThan(VenueSorting.UiCanvasOrder));
+                Assert.IsTrue(seen.Add(first[i].WorldX.ToString("0.000") + "|" + first[i].WorldY.ToString("0.000")));
+            }
+        }
+    }
+}

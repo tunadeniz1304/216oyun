@@ -4,17 +4,19 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Managers;
+using HouseEdge.Simulation;
 using UnityEngine;
 
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Venue sahnesindeki esya gorunumlerini BuildManager durumuyla
-    /// senkronlar: BuildChanged'de ilk odanin yerlesimlerinden
-    /// ItemPlacementView'leri olusturur/gunceller/kaldirir. Sprite secimi
-    /// Item SO'sunun kalite bazli "A" referansindan gelir (D-25 donusumu
-    /// ItemPlacementView uygular). Cok odali guncellemede diger odalar
-    /// kendi origin'leriyle ayrica senkronlanir (sahip: odalar adlariyla).
+    /// Venue sahnesindeki eşya görünümlerini BuildManager durumuyla
+    /// senkronlar: BuildChanged'de TÜM odaların yerleşimlerinden
+    /// ItemPlacementView'leri oluşturur/günceller/kaldırır. Her oda kendi
+    /// 2B ızgara köşesinin (VenueLayoutDefaults) dünya ofsetiyle çizilir;
+    /// ana salon (0,0)'da olduğu için PlacementModeController'ın tek-ızgara
+    /// dünya koordinatı ana salon zeminiyle bire bir hizalıdır. Sprite seçimi
+    /// Item SO'sunun kalite/tema bazlı "A" referansından gelir (D-25).
     /// </summary>
     public class VenuePlacementSync : MonoBehaviour
     {
@@ -24,6 +26,7 @@ namespace HouseEdge.UI
         private Transform _itemsRoot;
         private readonly Dictionary<string, Item> _itemsById = new Dictionary<string, Item>();
         private readonly Dictionary<string, ItemPlacementView> _viewsById = new Dictionary<string, ItemPlacementView>();
+        private readonly Dictionary<string, Sprite> _scaledSpriteByKey = new Dictionary<string, Sprite>();
         private string _selectedPlacementId = "";
 
         private void Start()
@@ -59,40 +62,61 @@ namespace HouseEdge.UI
             if (_buildManager == null || _itemsRoot == null) return;
 
             VenueInstanceState venue = _buildManager.ActiveVenue;
-            RoomInstanceState room = null;
-            List<ItemPlacementState> placements = null;
-            if (venue != null && venue.Rooms != null && venue.Rooms.Count > 0)
+            if (venue != null)
             {
-                room = venue.Rooms[0];
-                placements = room.Placements;
+                VenueLayoutDefaults.TryUpgradeLegacyRooms(venue);
             }
-            if (placements == null) placements = new List<ItemPlacementState>();
+            VenueTier tier = venue != null ? VenueLayoutDefaults.NormalizeTier(venue.Tier) : VenueTier.Tier1;
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
 
             var alive = new HashSet<string>();
-            for (int i = 0; i < placements.Count; i++)
+            if (venue != null && venue.Rooms != null)
             {
-                ItemPlacementState placement = placements[i];
-                if (placement == null || string.IsNullOrEmpty(placement.PlacementId)) continue;
-                alive.Add(placement.PlacementId);
-                ItemPlacementView view;
-                if (!_viewsById.TryGetValue(placement.PlacementId, out view) || view == null)
+                for (int r = 0; r < venue.Rooms.Count; r++)
                 {
-                    var obj = new GameObject("Item_" + placement.ItemDefinitionId + "_" + placement.PlacementId);
-                    obj.transform.SetParent(_itemsRoot, false);
-                    var itemRenderer = obj.AddComponent<SpriteRenderer>();
-                    // BUG-R4-01: dünya sprite'ı Default katmanında, UI altında.
-                    itemRenderer.sortingLayerName = "Default";
-                    view = obj.AddComponent<ItemPlacementView>();
-                    _viewsById[placement.PlacementId] = view;
+                    RoomInstanceState room = venue.Rooms[r];
+                    if (room == null || room.Placements == null) continue;
+                    RoomKind kind = VenueLayoutDefaults.ResolveRoomKind(room);
+                    RoomLayout roomLayout;
+                    int roomOriginOffsetX = 0;
+                    int roomOriginOffsetY = 0;
+                    int sortingOffset = 0;
+                    if (kind != RoomKind.None && layout.TryGetRoom(kind, out roomLayout))
+                    {
+                        roomOriginOffsetX = roomLayout.GridX;
+                        roomOriginOffsetY = roomLayout.GridY;
+                        sortingOffset = IsometricGridMath.RoomSortingOffset(roomLayout.GridX, roomLayout.GridY);
+                    }
+                    Vector3 origin = _itemsRoot.position;
+                    for (int i = 0; i < room.Placements.Count; i++)
+                    {
+                        ItemPlacementState placement = room.Placements[i];
+                        if (placement == null || string.IsNullOrEmpty(placement.PlacementId)) continue;
+                        string key = RoomScopedKey(room, placement);
+                        alive.Add(key);
+                        ItemPlacementView view;
+                        if (!_viewsById.TryGetValue(key, out view) || view == null)
+                        {
+                            var obj = new GameObject("Item_" + placement.ItemDefinitionId + "_" + placement.PlacementId);
+                            obj.transform.SetParent(_itemsRoot, false);
+                            var itemRenderer = obj.AddComponent<SpriteRenderer>();
+                            // BUG-R4-01: dünya sprite'ı Default katmanında, UI altında.
+                            itemRenderer.sortingLayerName = "Default";
+                            view = obj.AddComponent<ItemPlacementView>();
+                            _viewsById[key] = view;
+                        }
+                        // Oda kökü dünya ofseti: oda ızgarasındaki (GridX, GridY)
+                        // köşe hücresinin merkezine karşılık gelen kaydırma.
+                        // Ana salon (0,0) olduğundan eski tek-oda davranışıyla aynıdır.
+                        IsoWorldPosition roomOffset = IsometricGridMath.GridCellCenterToWorld(
+                            roomOriginOffsetX, roomOriginOffsetY);
+                        Vector3 roomOriginWorld = new Vector3(
+                            origin.x + roomOffset.X, origin.y + roomOffset.Y, origin.z);
+                        view.Configure(placement, roomOriginWorld, ResolveSprite(placement, room), sortingOffset);
+                        // H-25: seçili eşya altın tonla işaretlenir (PlacementModeController).
+                        view.SetSelected(placement.PlacementId == _selectedPlacementId);
+                    }
                 }
-                // BUG-R3B-venue: SceneBuilder oda koklerini (Grid/ItemsRoot/...)
-                // -3.04 kaydirir; Configure dunya konumu atadigindan origin
-                // ItemsRoot'un dunya konumu olmali, yoksa esyalar kaydirilmamis
-                // merkezde arka plandan 3.04 sagda cizilir. Kok bulunamazsa
-                // transform (Systems) konumu 0 oldugundan davranis eskisiyle ayni.
-                view.Configure(placement, _itemsRoot.position, ResolveSprite(placement, room));
-                // H-25: seçili eşya altın tonla işaretlenir (PlacementModeController).
-                view.SetSelected(placement.PlacementId == _selectedPlacementId);
             }
 
             var stale = new List<string>();
@@ -108,17 +132,31 @@ namespace HouseEdge.UI
             }
         }
 
+        private static string RoomScopedKey(RoomInstanceState room, ItemPlacementState placement)
+        {
+            string roomId = room != null ? (room.RoomInstanceId ?? "") : "";
+            return roomId + "|" + placement.PlacementId;
+        }
+
         /// <summary>H-25: seçili yerleşimi vurgular; boş kimlik vurguyu kaldırır.</summary>
         public void SetSelectedPlacementId(string placementId)
         {
             _selectedPlacementId = placementId ?? "";
             foreach (KeyValuePair<string, ItemPlacementView> pair in _viewsById)
             {
-                if (pair.Value != null) pair.Value.SetSelected(pair.Key == _selectedPlacementId);
+                if (pair.Value != null)
+                {
+                    string storedId = pair.Value.PlacementId ?? "";
+                    pair.Value.SetSelected(storedId == _selectedPlacementId);
+                }
             }
         }
 
-        /// <summary>H-25 hayalet önizlemesi için tanım/kalite/tema sprite'ı.</summary>
+        /// <summary>
+        /// H-25 hayalet önizlemesi için tanım/kalite/tema sprite'ı. RP-1:
+        /// yerleşmiş eşyayla aynı ölçekte görünsün diye footprint ölçeği
+        /// sprite'ın PPU'suna yansıtılmış türetilmiş sprite döner.
+        /// </summary>
         public Sprite ResolveSpriteFor(string itemDefinitionId, ItemQuality quality, ThemeKind theme)
         {
             EnsureItemMap();
@@ -126,9 +164,31 @@ namespace HouseEdge.UI
             if (!string.IsNullOrEmpty(itemDefinitionId)
                 && _itemsById.TryGetValue(itemDefinitionId, out item) && item != null)
             {
-                return item.GetSprite(quality, theme);
+                Sprite sprite = item.GetSprite(quality, theme);
+                float scale = ItemPlacementView.ScaleForFootprint(
+                    item.WidthCells, item.HeightCells);
+                return GetPresentationSprite(sprite, scale);
             }
             return null;
+        }
+
+        private Sprite GetPresentationSprite(Sprite sprite, float scale)
+        {
+            if (sprite == null) return null;
+            if (Mathf.Abs(scale - 1f) < 0.001f) return sprite;
+            int scaleKey = Mathf.RoundToInt(scale * 1000f);
+            string key = sprite.name + "|" + scaleKey;
+            Sprite scaled;
+            if (_scaledSpriteByKey.TryGetValue(key, out scaled) && scaled != null) return scaled;
+            Rect rect = sprite.rect;
+            Vector2 pivot = rect.width > 0f && rect.height > 0f
+                ? new Vector2(sprite.pivot.x / rect.width, sprite.pivot.y / rect.height)
+                : new Vector2(0.5f, 0.5f);
+            float ppu = Mathf.Max(1f, sprite.pixelsPerUnit) / scale;
+            scaled = Sprite.Create(sprite.texture, rect, pivot, ppu, 0, SpriteMeshType.FullRect);
+            scaled.name = sprite.name + "_x" + scale.ToString("0.00");
+            _scaledSpriteByKey[key] = scaled;
+            return scaled;
         }
 
         private Sprite ResolveSprite(ItemPlacementState placement, RoomInstanceState room)
@@ -136,8 +196,8 @@ namespace HouseEdge.UI
             Item item;
             if (placement != null && _itemsById.TryGetValue(placement.ItemDefinitionId, out item) && item != null)
             {
-                // Tema onceligi: yerlesimin acik temasi (Plan'da secilen) >
-                // odanin aktif temasi > tanim temasi (GetSprite zinciri).
+                // Tema önceliği: yerleşimin açık teması (Plan'da seçilen) >
+                // odanın aktif teması > tanım teması (GetSprite zinciri).
                 ThemeKind theme = ThemeKind.None;
                 ThemeKind parsed;
                 if (!string.IsNullOrEmpty(placement.ThemeKindId)
@@ -176,9 +236,9 @@ namespace HouseEdge.UI
             {
                 _buildManager.BuildChanged -= Refresh;
                 _buildManager.BuildChanged += Refresh;
-                // Bootstrap yoneticiyi baslatamadiysa (durum/katalog bos)
-                // oturumdan kendiliginden baslat; yerlesimler aksi halde
-                // hicbir zaman gorunur olmaz (BUG-04 sprite adimi).
+                // Bootstrap yöneticiyi başlatamadıysa (durum/katalog boş)
+                // oturumdan kendiliğinden başlat; yerleşimler aksi halde
+                // hiçbir zaman görünür olmaz (BUG-04 sprite adımı).
                 if ((_buildManager.State == null || _buildManager.Catalog == null)
                     && GameSession.Instance != null && GameSession.Instance.State != null)
                 {
