@@ -215,12 +215,16 @@ namespace HouseEdge.UI
             if (toast != null) toast.Bind(session);
         }
 
-        // Inaktif panelleri de bulur (CharacterCreationPanel/NightReportPanel/
-        // MiniGamePlayerHost Awake'te kapanir; FindAnyObjectByType bunlari kacirir).
-        private static T FindInScene<T>() where T : UnityEngine.Object
+        // Yöneticiler bu bileşenle aynı Systems kökündedir (SceneBuilder her
+        // sahnede öyle kurar); önce kökte ara — küresel find'ın Awake sırası /
+        // aktiflik tuhaflıklarına takılmadan yönetici bulunur. Paneller için
+        // inaktifleri de içeren küresel aramaya düş (CharacterCreationPanel /
+        // NightReportPanel / MiniGamePlayerHost Awake'te kapanır).
+        private T FindInScene<T>() where T : Component
         {
-            T[] found = FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            return found != null && found.Length > 0 ? found[0] : null;
+            T onRoot = GetComponent<T>();
+            if (onRoot != null) return onRoot;
+            return FindAnyObjectByType<T>(FindObjectsInactive.Include);
         }
 
         private static void SetPrivateField(object target, string fieldName, object value)

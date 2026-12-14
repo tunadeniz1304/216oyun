@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
+using HouseEdge.Tests.Fakes;
+using HouseEdge.Tests.WP2;
 using HouseEdge.UI;
 using NUnit.Framework;
 
@@ -74,6 +77,80 @@ namespace HouseEdge.Tests.WP8
             Assert.AreEqual(1042, state.Resources.Cash);
             Assert.AreEqual(1, _autosaves);
             Assert.AreEqual(NightFlowOutcome.ContinueNextNight, flow.Outcome);
+        }
+
+        // BUG-06 tam dongu (gercek NightSimulator ile): Plan -> Open (dis
+        // duraklatma kalici takilmamali) -> 3x ile gercek-zaman dilimleri ->
+        // Report (bes gider kalemi) -> Plan + sonraki gece + autosave; ikinci
+        // gece de ayni akistan ayni sekilde kapanmali.
+        [Test]
+        public void VenueNight_RealSimulator_FullCycle_ReportNextNightAndAutosave()
+        {
+            FakeContentCatalog catalog = new FakeContentCatalog();
+            GameState state = WP2ScenarioBuilder.CreateTier1VenueState(12345);
+            state.CurrentPhase = NightPhase.Plan;
+            int startingNight = state.NightNumber;
+            int startingCash = state.Resources.Cash;
+
+            NightFlow flow = new NightFlow(NightFlowSettings.FromBalance(catalog.Balance));
+            flow.Configure(state, catalog, new NightSimulator(),
+                delegate { return new SystemRandomSource(999); });
+            NightReport captured = null;
+            int autosaves = 0;
+            var transitions = new List<string>();
+            flow.NightCompleted += delegate (NightReport r) { captured = r; };
+            flow.AutosaveRequested += delegate { autosaves++; };
+            flow.PhaseChanged += delegate (NightPhase from, NightPhase to)
+            {
+                transitions.Add(from + "->" + to);
+            };
+
+            Assert.IsTrue(flow.TryOpenNight(out string reason), reason);
+            Assert.AreEqual(NightPhase.Open, state.CurrentPhase);
+
+            flow.SetExternalPause(true);
+            flow.Tick(120f);
+            Assert.IsNull(captured, "Dis duraklatmada gece raporu uretmemeli.");
+            Assert.AreEqual(0, flow.Sim.SliceIndex);
+            flow.SetExternalPause(false);
+
+            flow.SetSpeedKey(3);
+            flow.Tick(10f); // 3x ile 30 oyun saniyesi = 2 dilim
+            Assert.IsNull(captured, "Gece 60 oyun saniyesinden once bitmemeli.");
+            Assert.AreEqual(2, flow.Sim.SliceIndex);
+
+            flow.Tick(10f);
+            Assert.IsNotNull(captured, "60 oyun saniyesinde rapor uretilmeli.");
+            Assert.AreEqual(startingNight, captured.NightNumber);
+            Assert.IsNotNull(captured.Expenses);
+            Assert.AreEqual(20, captured.Expenses.Rent, "Tier1 Harbor kirasi $20 olmali.");
+            Assert.Greater(captured.Expenses.Wages, 0, "Iki krupiyenin maasi giderde olmali.");
+            Assert.AreEqual(captured.CashAfter, state.Resources.Cash);
+            Assert.AreNotEqual(startingCash, state.Resources.Cash);
+
+            string body = NightReportPanel.FormatVenueReport(captured);
+            StringAssert.Contains("Rent:", body);
+            StringAssert.Contains("Wages:", body);
+            StringAssert.Contains("Electricity:", body);
+            StringAssert.Contains("Maintenance:", body);
+            StringAssert.Contains("Agreements:", body);
+
+            Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
+            Assert.AreEqual(startingNight + 1, state.NightNumber);
+            Assert.AreEqual(1, autosaves);
+            Assert.AreEqual(NightFlowOutcome.ContinueNextNight, flow.Outcome);
+            CollectionAssert.Contains(transitions, "Open->Report");
+            CollectionAssert.Contains(transitions, "Report->Plan");
+
+            // Sonraki gece ayni akistan acilip kapanmali (hiz korunur).
+            captured = null;
+            Assert.IsTrue(flow.TryOpenNight(out reason), reason);
+            flow.Tick(20f); // 3x ile 60 oyun saniyesi
+            Assert.IsNotNull(captured, "Ikinci gece de organik tamamlanmali.");
+            Assert.AreEqual(startingNight + 1, captured.NightNumber);
+            Assert.AreEqual(startingNight + 2, state.NightNumber);
+            Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
+            Assert.AreEqual(2, autosaves);
         }
 
         [Test]

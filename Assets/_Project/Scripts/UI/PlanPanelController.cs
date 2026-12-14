@@ -54,6 +54,8 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "OpenNightButton", delegate
             {
                 AudioManager.Click();
+                if (_nightController == null)
+                    _nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
                 if (_nightController != null) _nightController.OpenNight();
             });
             UiLookup.FindButton(transform, "CleanTrashButton", OnCleanTrashClicked);
@@ -256,7 +258,9 @@ namespace HouseEdge.UI
         private void RebuildCandidateButtons(GameState state)
         {
             UiLookup.ClearChildren(_candidateButtonsRoot);
-            if (_staffManager == null) return;
+            // Aday listesi doğrudan durumdan çizilir; yönetici bağı yoksa bile
+            // liste görünmeli (işe alma tıklamada tembel çözülür).
+            if (state.PendingCandidates == null) return;
             var candidates = state.PendingCandidates;
             for (int i = 0; i < candidates.Count; i++)
             {
@@ -269,9 +273,12 @@ namespace HouseEdge.UI
                 UiLookup.CreateListButton(_candidateButtonsRoot, label, delegate
                 {
                     AudioManager.Click();
-                    VenueInstanceState venue = _session.GetActiveVenue();
+                    if (_staffManager == null)
+                        _staffManager = FindAnyObjectByType<StaffManager>(FindObjectsInactive.Include);
+                    if (_session == null) _session = GameSession.Instance;
+                    VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
                     string venueId = venue != null ? venue.InstanceId : "";
-                    bool hired = _staffManager.HireCandidate(candidateId, venueId, "");
+                    bool hired = _staffManager != null && _staffManager.HireCandidate(candidateId, venueId, "");
                     Toast(hired ? "Hired." : "Could not hire this candidate.");
                     if (_session != null) _session.RaiseStateChanged();
                 }, null);
@@ -280,13 +287,25 @@ namespace HouseEdge.UI
 
         private void OnRefreshCandidatesClicked()
         {
+            // Bootstrap bağı kaçırmışsa (bkz. BUG-08) tıklamada tembel çöz:
+            // sessiz hiçlik yerine ya adaylar gelir ya da neden toast'lanır.
+            if (_session == null) _session = GameSession.Instance;
+            if (_staffManager == null)
+                _staffManager = FindAnyObjectByType<StaffManager>(FindObjectsInactive.Include);
+            if (_nightController == null)
+                _nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
             if (_staffManager == null || _nightController == null || _session == null) return;
             int count = 3;
             if (_session.Catalog != null && _session.Catalog.Balance != null)
             {
                 count = _session.Catalog.Balance.CandidateCountDefault;
             }
-            _staffManager.RefreshCandidates(_nightController.CreateNightRng(), count);
+            var generated = _staffManager.RefreshCandidates(_nightController.CreateNightRng(), count);
+            if (generated == null || generated.Count == 0)
+            {
+                // Sokak fazı / aktif mekân yokken üretim bilerek boştur (ARCH §3.5-1).
+                Toast("No candidates available right now.");
+            }
             if (_session != null) _session.RaiseStateChanged();
         }
 

@@ -49,6 +49,16 @@ namespace HouseEdge.Managers
         private void Awake()
         {
             AutoFind();
+            EnsureFlow();
+            ConfigureFlow();
+        }
+
+        // Akışı bir kez kurar. GameBootstrap (-50) bu bileşenin Awake'inden
+        // önce ConfigureFromSession çağırabilir; akış o anda yoksa kurulum
+        // sessizce atlanıp gece hiç yapılandırılmamış kalıyordu.
+        private void EnsureFlow()
+        {
+            if (_flow != null) return;
             _flow = new NightFlow(NightFlowSettings.FromBalance(SessionBalance()));
             _flow.PhaseChanged += OnFlowPhaseChanged;
             _flow.SliceCompleted += OnFlowSliceCompleted;
@@ -57,9 +67,10 @@ namespace HouseEdge.Managers
             _flow.AutosaveRequested += OnFlowAutosave;
             _flow.PostNightProcessor = ApplyPostNight;
             _flow.StreetPostNightProcessor = ApplyStreetPostNight;
-            ConfigureFlow();
             // Sokak gecesi burada acilmaz: tek yetkili baslatici GameBootstrap.Start
-            // (tum Awake'lerden sonra kosar; bkz. GameBootstrap).
+            // (tum Awake'lerden sonra kosar; bkz. GameBootstrap). Yapilandirma
+            // Awake/ConfigureFromSession tarafindan ayrica cagrilir; burada
+            // yalniz akis kurulur (EnsureFlow idempotenttir).
         }
 
         private void OnDestroy()
@@ -99,11 +110,13 @@ namespace HouseEdge.Managers
         public void ConfigureFromSession()
         {
             AutoFind();
+            EnsureFlow();
             ConfigureFlow();
         }
 
         private void ConfigureFlow()
         {
+            EnsureFlow();
             GameState state = SessionState();
             if (state == null || _flow == null) return;
             IContentCatalog catalog = SessionCatalog();
@@ -133,6 +146,10 @@ namespace HouseEdge.Managers
         /// <summary>Geceyi açar. Mekân gecesi: Plan → Open. Sokak gecesi street controller'a delege edilir.</summary>
         public bool OpenNight()
         {
+            // Bootstrap/Awake anında katalog veya yönetici henüz çözülememiş
+            // olabilir; açılışta bir kez daha dene (sessiz "not_configured"
+            // yerine yapılandırma burada tamamlanır).
+            if (_flow == null || !_flow.IsConfigured) ConfigureFromSession();
             GameState state = SessionState();
             if (state == null || _flow == null) return false;
 
@@ -399,15 +416,20 @@ namespace HouseEdge.Managers
         private void AutoFind()
         {
             if (gameSession == null) gameSession = GameSession.Instance;
-            if (eventManager == null) eventManager = FindAnyObjectByType<EventManager>();
-            if (milestoneManager == null) milestoneManager = FindAnyObjectByType<MilestoneManager>();
-            if (debtManager == null) debtManager = FindAnyObjectByType<DebtManager>();
-            if (rivalManager == null) rivalManager = FindAnyObjectByType<RivalManager>();
-            if (streetController == null)
-            {
-                var found = FindObjectsByType<StreetNightController>(FindObjectsInactive.Include);
-                streetController = found != null && found.Length > 0 ? found[0] : null;
-            }
+            if (eventManager == null) eventManager = FindManager<EventManager>();
+            if (milestoneManager == null) milestoneManager = FindManager<MilestoneManager>();
+            if (debtManager == null) debtManager = FindManager<DebtManager>();
+            if (rivalManager == null) rivalManager = FindManager<RivalManager>();
+            if (streetController == null) streetController = FindManager<StreetNightController>();
+        }
+
+        // Yöneticiler bu bileşenle aynı Systems kökündedir; önce kökte ara,
+        // sonra inaktifleri de içeren küresel aramaya düş (bkz. BUG-08).
+        private T FindManager<T>() where T : Component
+        {
+            T onRoot = GetComponent<T>();
+            if (onRoot != null) return onRoot;
+            return FindAnyObjectByType<T>(FindObjectsInactive.Include);
         }
 
         private GameSession Session()

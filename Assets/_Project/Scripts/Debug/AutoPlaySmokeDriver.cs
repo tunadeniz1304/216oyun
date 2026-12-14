@@ -110,7 +110,7 @@ namespace HouseEdge.SmokeTest
             // --- 3. Street: Hi-Lo eli + debug nakit ---
             yield return new WaitForSecondsRealtime(1f);
             yield return Capture("03_street.png");
-            var nightController = FindAnyObjectByType<NightController>();
+            var nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
             if (nightController != null) nightController.OpenNight();
             var streetCtrl = FindInScene<StreetNightController>();
             if (streetCtrl != null)
@@ -122,7 +122,7 @@ namespace HouseEdge.SmokeTest
             SetInputNamed("BetInput", "50");
             ClickButtonNamed("StartHandButton");
             yield return new WaitForSecondsRealtime(0.8f);
-            var streetPanel = FindAnyObjectByType<StreetPlayPanel>();
+            var streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
             bool handStarted = streetPanel != null && streetPanel.ActiveSession != null;
             Step("street Hi-Lo hand started", handStarted, handStarted ? "" : "session null");
             for (int i = 0; i < 12 && handStarted; i++)
@@ -202,7 +202,7 @@ namespace HouseEdge.SmokeTest
             // --- 4. CityMap: ilk mekânı al ---
             yield return new WaitForSecondsRealtime(1f);
             yield return Capture("04_citymap.png");
-            var cityMapPanel = FindAnyObjectByType<CityMapPanel>();
+            var cityMapPanel = FindAnyObjectByType<CityMapPanel>(FindObjectsInactive.Include);
             Button venueButton = null;
             if (cityMapPanel != null)
             {
@@ -231,7 +231,7 @@ namespace HouseEdge.SmokeTest
             yield return new WaitForSecondsRealtime(1.2f);
 
             // --- 5. Venue Plan: eşya + personel + tadilat ---
-            var planPanel = FindAnyObjectByType<PlanPanelController>();
+            var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
             Button hiloButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Hi-Lo Table");
             bool hiloClicked = hiloButton != null;
             if (hiloClicked) hiloButton.onClick.Invoke();
@@ -292,7 +292,7 @@ namespace HouseEdge.SmokeTest
             // --- 6. Geceyi aç, hız/duraklat, mini oyun ---
             ClickButtonNamed("OpenNightButton");
             yield return new WaitForSecondsRealtime(1f);
-            var nc = FindAnyObjectByType<NightController>();
+            var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
             if (nc != null)
             {
                 nc.SetSpeedKey(3);
@@ -380,7 +380,7 @@ namespace HouseEdge.SmokeTest
             SceneFlow.LoadMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu", 20f, "back to main menu");
             yield return new WaitForSecondsRealtime(1f);
-            var menu = FindAnyObjectByType<MainMenuController>();
+            var menu = FindAnyObjectByType<MainMenuController>(FindObjectsInactive.Include);
             Button continueButton = FindButtonNamed("ContinueButton");
             bool continueOk = menu != null && menu.HasSave && continueButton != null && continueButton.interactable;
             Step("main menu Continue available", continueOk,
@@ -424,7 +424,7 @@ namespace HouseEdge.SmokeTest
         {
             Directory.CreateDirectory(ScreenshotDir);
             string path = Path.Combine(ScreenshotDir, fileName);
-            Canvas canvas = FindAnyObjectByType<Canvas>();
+            Canvas canvas = FindAnyObjectByType<Canvas>(FindObjectsInactive.Include);
             Camera cam = Camera.main;
             if (canvas == null || cam == null)
             {
@@ -475,8 +475,7 @@ namespace HouseEdge.SmokeTest
 
         private static T FindInScene<T>() where T : UnityEngine.Object
         {
-            T[] found = FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            return found != null && found.Length > 0 ? found[0] : null;
+            return FindAnyObjectByType<T>(FindObjectsInactive.Include);
         }
 
         private static bool ReportVisible()
@@ -535,7 +534,7 @@ namespace HouseEdge.SmokeTest
         private static Button FindButtonNamed(string objectName)
         {
             Button best = null;
-            foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include))
             {
                 if (b.name != objectName) continue;
                 if (b.gameObject.activeInHierarchy) return b;
@@ -563,7 +562,7 @@ namespace HouseEdge.SmokeTest
 
         private static void SetInputNamed(string objectName, string value)
         {
-            foreach (TMP_InputField input in FindObjectsByType<TMP_InputField>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (TMP_InputField input in FindObjectsByType<TMP_InputField>(FindObjectsInactive.Include))
             {
                 if (input.name == objectName && input.gameObject.activeInHierarchy)
                 {

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
+using HouseEdge.Simulation;
 
 namespace HouseEdge.Tests
 {
@@ -195,6 +196,46 @@ namespace HouseEdge.Tests
             Assert.AreEqual("", first.AssignedPlacementId);
             Assert.AreEqual("p1", second.AssignedPlacementId);
             Assert.AreEqual("d2", table.AssignedDealerStaffId);
+        }
+
+        // BUG-05 zinciri: aktif Tier1 mekanda (yalniz MainHall) uretec
+        // "New candidates (3)" adayini vermeli; ise alma personele eklemeli ve
+        // aday krupiye ayni akista masaya atanabilmeli.
+        [Test]
+        public void VenueFlow_GeneratesThreeCandidates_HireAddsStaff_DealerAssignsToTable()
+        {
+            GameState state = StaffTestStateFactory.MakeVenueState(VenueTier.Tier1, RoomKind.MainHall);
+            ItemPlacementState table = AddTable(state, "p1");
+            StaffGenerator generator = new StaffGenerator();
+            StaffTestCatalog catalog = new StaffTestCatalog();
+
+            IReadOnlyList<StaffCandidateState> batch =
+                generator.GenerateCandidates(state, catalog, new StaffTestRandom(2026), 0);
+            Assert.AreEqual(3, batch.Count, "CandidateCountDefault kadar aday gelmeli.");
+            state.PendingCandidates = new List<StaffCandidateState>(batch);
+
+            StaffCandidateState first = state.PendingCandidates[0];
+            Assert.IsTrue(StaffManager.HireCandidate(state, first.CandidateId, "", ""));
+            Assert.AreEqual(1, state.Staff.Count);
+            Assert.AreEqual(2, state.PendingCandidates.Count);
+            Assert.AreEqual(first.CandidateId, state.Staff[0].StaffId.Substring("staff_".Length));
+
+            // Krupiye adayi uret ve ayni işe alma yolundan masaya bagla.
+            IReadOnlyList<StaffCandidateState> many =
+                generator.GenerateCandidates(state, catalog, new StaffTestRandom(77), 60);
+            StaffCandidateState dealerCandidate = null;
+            for (int i = 0; i < many.Count; i++)
+            {
+                if (many[i].RoleKind == StaffRoleKind.Dealer) { dealerCandidate = many[i]; break; }
+            }
+            Assert.IsNotNull(dealerCandidate, "60 adayda krupiye gelmeli.");
+            state.PendingCandidates = new List<StaffCandidateState> { dealerCandidate };
+
+            Assert.IsTrue(StaffManager.HireCandidate(state, dealerCandidate.CandidateId, "", "p1"));
+            StaffMemberState dealer = StaffManager.FindStaff(state, "staff_" + dealerCandidate.CandidateId);
+            Assert.IsNotNull(dealer);
+            Assert.AreEqual("p1", dealer.AssignedPlacementId);
+            Assert.AreEqual(dealer.StaffId, table.AssignedDealerStaffId);
         }
 
         [Test]
