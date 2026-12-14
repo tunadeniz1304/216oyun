@@ -113,7 +113,7 @@ MonoBehaviour:
     StreetBetPerCoolPoint: 50
     StreetMaxHandsPerGamePerNight: 4
     StreetCheatPerfectBaseSeconds: 0.05
-    StreetCheatGoodBaseSeconds: 0.2
+    StreetCheatGoodBaseSeconds: 0.35
     StreetCheatWindowScalePerSkill: 0.25
     QualityEffectMultiplierCheap: 0.7
     QualityEffectMultiplierStandard: 1

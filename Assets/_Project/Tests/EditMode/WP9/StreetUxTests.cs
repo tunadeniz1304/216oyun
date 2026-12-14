@@ -311,8 +311,8 @@ namespace HouseEdge.Tests.WP9
                 ReflexKind.TimingBar, config,
                 StreetCheatTiming.HiLoBarPeriodSeconds, StreetCheatTiming.HiLoBarTargetPosition);
             Assert.AreEqual(StreetCheatTiming.HiLoBarTargetPosition, zones.Target01, 0.0001f);
-            Assert.AreEqual(0.9f - 0.20f / 2f, zones.GoodMin, 0.0001f);
-            Assert.AreEqual(0.9f + 0.20f / 2f, zones.GoodMax, 0.0001f);
+            Assert.AreEqual(0.9f - config.GoodWindowSeconds / 2f, zones.GoodMin, 0.0001f);
+            Assert.AreEqual(System.Math.Min(1f, 0.9f + config.GoodWindowSeconds / 2f), zones.GoodMax, 0.0001f);
             Assert.Less(zones.PerfectMin, zones.PerfectMax);
             Assert.GreaterOrEqual(zones.PerfectMin, zones.GoodMin);
             Assert.LessOrEqual(zones.PerfectMax, zones.GoodMax);
@@ -323,7 +323,7 @@ namespace HouseEdge.Tests.WP9
         {
             ReflexChallengeConfig config = StreetGameRules.BuildReflexConfig(GameKind.StreetCraps, 1);
             float sweep = StreetTimingBarModel.SweepDuration(config);
-            Assert.AreEqual(1.5f + 0.2f * 3f, sweep, 0.0001f);
+            Assert.AreEqual(1.5f + config.GoodWindowSeconds * 3f, sweep, 0.0001f);
 
             float position = StreetTimingBarModel.SweepPosition(
                 ReflexKind.TimingStopwatch, sweep * 0.5f, 0f, config, 2f);

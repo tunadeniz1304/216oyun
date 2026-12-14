@@ -197,6 +197,7 @@ Mekân açılışı için gerekli kasa eşiği:
 | `streetBetMax` | $400 | En büyük sokak bahsi. |
 | `streetCheatSuccessChance` | 0,72 | Hi-Lo'da hile zamanlamasının tutma şansı (Bölüm kabulünde oyuncu becerisiyle ölçeklenir). |
 | `streetCheatCatchChancePerAttempt` | 0,025 | Başarılı hile denemesi başına yakalanma şansı (Hi-Lo). |
+| `streetCheatGoodBaseSeconds` | 0,35 sn | Hile Good zamanlama penceresi tabanı (Perfect tabanı 0,05 sn korunur; beceri ölçeğiyle genişler). Eski 0,20 sn çok dardı (HB paketi, H-05 kalanı). |
 | `streetCatchPenaltyStakeFraction` | 0,05 | Yakalanınca ana paranın kaybı oranı (MASTER kuralı: o gece kazanılanların tamamı + ana paranın %5'i). |
 
 Oyun bazında başlangıç değerleri (tasarım önerisi; tempo simülasyonu
@@ -555,7 +556,7 @@ toplam dönüş 2,00'dir.
 | Ev kazanır | Bahis gider | %83,33 | %16,67 |
 | Yarısı iade | Bahsin yarısı geri | %91,67 | %8,33 |
 
-Varsayılan masa kuralı `houseEdgeDefault` = 1/12 (yarı iade).
+Varsayılan masa kuralı `houseEdgeDefault` = 1/12 (yarı iade). Sokak barbutunda da varsayılan varyant yarı iadedir (`seven_half_refund`); ev kazanır varyantı yalnız açık seçimde kullanılır (HB paketi, H-05 kalanı).
 
 ### 10.3 Slot (`slotMachine`, RTP kaydırıcısı %85–95)
 

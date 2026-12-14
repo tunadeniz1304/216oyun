@@ -46,6 +46,10 @@ namespace HouseEdge.UI
 
         private bool _ensured;
 
+        // H-16: büyük kazançta kısa ölçek nabzı.
+        private const float PulseDurationSeconds = 0.45f;
+        private float _pulseElapsed = PulseDurationSeconds;
+
         private class CardSlot
         {
             public GameObject Root;
@@ -56,6 +60,27 @@ namespace HouseEdge.UI
         public void Bind(MiniGamePlayerHost host)
         {
             _host = host;
+        }
+
+        /// <summary>Büyük kazançta görsel masa kökünü kısa süre nabızlandırır (H-16).</summary>
+        public void PulseResult()
+        {
+            _pulseElapsed = 0f;
+        }
+
+        private void Update()
+        {
+            if (_visualRoot == null) return;
+            if (_pulseElapsed >= PulseDurationSeconds)
+            {
+                if (_visualRoot.localScale != Vector3.one) _visualRoot.localScale = Vector3.one;
+                return;
+            }
+            _pulseElapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(_pulseElapsed / PulseDurationSeconds);
+            float scale = 1f + 0.07f * Mathf.Sin(t * Mathf.PI);
+            _visualRoot.localScale = new Vector3(scale, scale, 1f);
+            if (t >= 1f) _visualRoot.localScale = Vector3.one;
         }
 
         /// <summary>Paneldeki görsel kökleri bulur veya kurar (eski prefab'da da çalışsın diye).</summary>

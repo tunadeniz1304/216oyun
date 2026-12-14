@@ -1,3 +1,4 @@
+using System;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
 using UnityEngine;
@@ -18,13 +19,43 @@ namespace HouseEdge.UI
     [RequireComponent(typeof(SpriteRenderer))]
     public class ItemPlacementView : MonoBehaviour
     {
+        /// <summary>Eşyaya tıklanınca yayımlanır (H-11: masaya oturma dinleyicileri).</summary>
+        public static event Action<ItemPlacementView> Clicked;
+
         private SpriteRenderer _renderer;
+        private BoxCollider2D _collider;
 
         public string PlacementId { get; private set; }
 
         private void Awake()
         {
             _renderer = GetComponent<SpriteRenderer>();
+            // OnMouseDown için tıklama alanı (sprite sınırından beslenir).
+            _collider = GetComponent<BoxCollider2D>();
+            if (_collider == null) _collider = gameObject.AddComponent<BoxCollider2D>();
+            FitColliderToSprite();
+        }
+
+        private void OnMouseDown()
+        {
+            Action<ItemPlacementView> handler = Clicked;
+            if (handler != null) handler(this);
+        }
+
+        private void FitColliderToSprite()
+        {
+            if (_collider == null || _renderer == null || _renderer.sprite == null) return;
+            Bounds bounds = _renderer.bounds;
+            Vector3 lossy = transform.lossyScale;
+            float scaleX = Mathf.Approximately(lossy.x, 0f) ? 1f : Mathf.Abs(lossy.x);
+            float scaleY = Mathf.Approximately(lossy.y, 0f) ? 1f : Mathf.Abs(lossy.y);
+            float width = Mathf.Max(0.1f, bounds.extents.x * 2f / scaleX);
+            float height = Mathf.Max(0.1f, bounds.extents.y * 2f / scaleY);
+            _collider.size = new Vector2(width, height);
+            // Sprite pivotu genelde taban merkezidir: görünüm transform
+            // merkezinin üstünde durur, collider offseti bunu taşımalıdır.
+            Vector3 delta = bounds.center - transform.position;
+            _collider.offset = new Vector2(delta.x / scaleX, delta.y / scaleY);
         }
 
         public void Configure(ItemPlacementState placement, Vector3 roomOriginWorld)
@@ -57,6 +88,7 @@ namespace HouseEdge.UI
                 _renderer.sortingOrder = VenueSorting.ItemOrder(IsometricGridMath.GetSortingOrder(
                     placement.GridX, placement.GridY, placement.WidthCells, placement.HeightCells));
             }
+            FitColliderToSprite();
         }
 
         /// <summary>D-25: çeyrek dönüş 1/3 (90°/270°) ise «A» yatay aynalıdır.</summary>
