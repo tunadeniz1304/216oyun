@@ -55,7 +55,7 @@ namespace HouseEdge.UI
                 if (labelRenderer != null)
                 {
                     labelRenderer.sortingLayerName = "Default";
-                    labelRenderer.sortingOrder = sortingOrder + 1;
+                    labelRenderer.sortingOrder = VenueSorting.ClampBelowUi(sortingOrder + 1);
                 }
             }
         }

@@ -205,10 +205,25 @@ namespace HouseEdge.Simulation
             if (activeSlots.Count > 0 && visible > 0)
             {
                 var seatCounts = new Dictionary<int, int>();
+                int cursor = 0;
                 for (int customerIndex = 0; customerIndex < visible; customerIndex++)
                 {
-                    // Sırayla dağıt: önce her aktif masaya birer müşteri, sonra ikinci koltuklar.
-                    int slotIndex = activeSlots[customerIndex % activeSlots.Count];
+                    // Sırayla dağıt: önce her aktif masaya birer müşteri, sonra ikinci koltuklar;
+                    // kapasitesi dolan masa atlanır (toplam tavan tek başına masa tavanını korumaz).
+                    int slotIndex = -1;
+                    for (int tries = 0; tries < activeSlots.Count; tries++)
+                    {
+                        int candidate = activeSlots[(cursor + tries) % activeSlots.Count];
+                        int taken;
+                        if (!seatCounts.TryGetValue(candidate, out taken)) taken = 0;
+                        if (taken < plan.Slots[candidate].Capacity)
+                        {
+                            slotIndex = candidate;
+                            cursor = (cursor + tries + 1) % activeSlots.Count;
+                            break;
+                        }
+                    }
+                    if (slotIndex < 0) break;
                     int seatIndex;
                     if (!seatCounts.TryGetValue(slotIndex, out seatIndex)) seatIndex = 0;
                     seatCounts[slotIndex] = seatIndex + 1;

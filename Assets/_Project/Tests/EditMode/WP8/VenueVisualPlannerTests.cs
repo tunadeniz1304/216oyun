@@ -137,6 +137,32 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
+        public void Plan_UnevenCapacitiesNeverExceedPerTableCapacity()
+        {
+            var snap = new VenueNightSnapshot();
+            snap.Tier = VenueTier.Tier1;
+            snap.WorkingStaff = new List<StaffMemberState>();
+            snap.AllPlacements = new List<VenuePlacementSnapshot>
+            {
+                MakePlacement("place_small", 0, 0, 1, 1, "slot_machine", ItemCategory.Game, GameKind.Slot, 1, false, false, true, null),
+                MakePlacement("place_big", 2, 0, 2, 2, "roulette_table", ItemCategory.Game, GameKind.Roulette, 6, true, false, true, null),
+            };
+            snap.ActiveGamePlacements = snap.AllPlacements;
+            VenueCrowdPlan plan = VenueCrowdPlanner.BuildPlan(snap, 7, 3, nightOpen: true);
+            Assert.AreEqual(7, plan.Customers.Count);
+            var perPlacement = new Dictionary<string, int>();
+            for (int i = 0; i < plan.Customers.Count; i++)
+            {
+                string id = plan.Customers[i].PlacementId;
+                perPlacement[id] = perPlacement.ContainsKey(id) ? perPlacement[id] + 1 : 1;
+                Assert.Less(plan.Customers[i].SeatIndexWithinSlot, id == "place_small" ? 1 : 6,
+                    "Müşteri masa kapasitesini aşan koltuğa oturtulamaz: " + id);
+            }
+            Assert.AreEqual(1, perPlacement["place_small"]);
+            Assert.AreEqual(6, perPlacement["place_big"]);
+        }
+
+        [Test]
         public void Plan_ZeroDesiredOrNoActiveTablesYieldsNoCustomers()
         {
             VenueCrowdPlan empty = VenueCrowdPlanner.BuildPlan(MakeSnapshot(), 0, 7, nightOpen: true);
