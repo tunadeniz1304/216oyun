@@ -58,3 +58,7 @@ Thumbs.db
 
 *.slnx
 references/*.zip
+
+# Yerel çalışma klasörleri (commitlenmez)
+art_inbox/
+references/out/
