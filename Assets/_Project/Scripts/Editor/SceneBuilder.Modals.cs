@@ -1684,73 +1684,234 @@ namespace HouseEdge.Editor
 
         private static void BuildNewspaperPanel(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<NewspaperPanel>();
-            AddModalDim(root);
-            var panel = PanelRoot(ctx, root, "NewspaperSheet", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-520f, -380f), new Vector2(520f, 380f), PanelVariant.Paper);
+            var newspaper = root.gameObject.AddComponent<NewspaperPanel>();
 
-            // ui_newspaper_template sablonu tum sayfayi kaplar; metinler ustune biner.
-            var template = Child(panel, "TemplateImage", typeof(RectTransform), typeof(Image));
+            // Tam ekran yari saydam lacivert backdrop; arka sahne karartilir.
+            var backdrop = Child(root, "Backdrop", typeof(RectTransform), typeof(Image));
+            var backdropImage = backdrop.GetComponent<Image>();
+            backdropImage.color = new Color(0.043f, 0.078f, 0.125f, 0.88f);
+            backdropImage.raycastTarget = true;
+            AddRect(backdrop, root, "Backdrop", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            Sprite vignetteSprite = FindSprite(ctx, "ui_vignette_a");
+            if (vignetteSprite != null)
+            {
+                var vig = Child(root, "BackdropVignette", typeof(RectTransform), typeof(Image));
+                var vigImage = vig.GetComponent<Image>();
+                vigImage.sprite = vignetteSprite;
+                // ui_vignette_a beyaz alfa maskesidir; lacivert tonla karartilir.
+                vigImage.color = new Color(0.02f, 0.03f, 0.055f, 0.85f);
+                vigImage.raycastTarget = false;
+                AddRect(vig, root, "BackdropVignette", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            }
+
+            // Kagit yigini: ince golge + hafif donuk arka sayfa + ana krem kagit.
+            var shadow = Child(root, "PaperShadow", typeof(RectTransform), typeof(Image));
+            var shadowImage = shadow.GetComponent<Image>();
+            ApplyCardStyle(ctx, shadowImage, new Color(0f, 0f, 0f, 0.28f));
+            shadowImage.color = shadowImage.sprite != null
+                ? new Color(0f, 0f, 0f, 0.34f)
+                : new Color(0f, 0f, 0f, 0.28f);
+            shadowImage.raycastTarget = false;
+            StretchCenter(shadow.transform, 0f, -14f, 1094f, 794f);
+
+            var backSheet = Child(root, "PaperBackSheet", typeof(RectTransform), typeof(Image));
+            var backImage = backSheet.GetComponent<Image>();
+            ApplyCardStyle(ctx, backImage, new Color(0.86f, 0.82f, 0.72f, 1f));
+            backImage.color = backImage.sprite != null
+                ? new Color(0.88f, 0.84f, 0.74f, 1f)
+                : new Color(0.86f, 0.82f, 0.72f, 1f);
+            backImage.raycastTarget = false;
+            StretchCenter(backSheet.transform, 10f, -10f, 1080f, 780f);
+            backSheet.transform.localRotation = Quaternion.Euler(0f, 0f, -1.1f);
+
+            var paper = PanelRoot(ctx, root, "NewspaperSheet", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-540f, -390f), new Vector2(540f, 390f), PanelVariant.Paper);
+            var paperImage = paper.GetComponent<Image>();
+            paperImage.color = paperImage.sprite != null
+                ? new Color(0.985f, 0.965f, 0.905f, 1f)
+                : new Color(0.937f, 0.902f, 0.808f, 1f);
+            paper.gameObject.AddComponent<RectMask2D>();
+
+            // Birincil zemin: P7 seffaf sablonu (ui_newspaper_template_a) geldiginde
+            // odur (duz renkli seffaf UI dosyalari 64 KB altinda kalabildigi icin
+            // FindPreferredSprite'in placeholder boyut esigi burada kullanilmaz).
+            // Yedek: asagidaki kod cizimi krem kagit dekoru. Eski opak gri
+            // ui_newspaper_template bilerek zincire alinmaz.
+            Sprite templateSprite = FindSprite(ctx, "ui_newspaper_template_a");
+            var template = Child(paper, "TemplateImage", typeof(RectTransform), typeof(Image));
             var templateImage = template.GetComponent<Image>();
-            Sprite sprite = FindSprite(ctx, "ui_newspaper_template");
-            if (sprite != null) templateImage.sprite = sprite;
-            AddRect(template, panel, "TemplateImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            templateImage.sprite = templateSprite;
+            templateImage.type = Image.Type.Simple;
+            templateImage.preserveAspect = false;
+            templateImage.raycastTarget = false;
+            AddRect(template, paper, "TemplateImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            template.SetActive(templateSprite != null);
 
-            // R-07: sablonun bos kutulariyla birebir hizali gazete duzeni.
-            // Mazgal (ust kutu), manset (orta buyuk kutu), alt baslik (ince
-            // serit), govde (sag sutun) — metinler sablon cizgilerinin uzerine
-            // tasmaz, kesilmez (BUG-R7 gazete taşmasi).
-            var masthead = MakeText(ctx, panel, "MastheadText", "THE DAILY CHRONICLE", 22f,
-                TextAlignmentOptions.Center, true, UiTheme.Ink900);
-            masthead.characterSpacing = 4f;
-            masthead.textWrappingMode = TextWrappingModes.NoWrap;
-            masthead.overflowMode = TextOverflowModes.Ellipsis;
+            Color ink = UiTheme.PaperInk;
+            Color inkSoft = UiTheme.PaperMuted;
+            Color ruleStrong = new Color(ink.r, ink.g, ink.b, 0.85f);
+            Color ruleSoft = new Color(ink.r, ink.g, ink.b, 0.35f);
+
+            // --- Kod cizimi gazete dekoru (cetvel, cerceve, ayiricilar) ---
+            var decor = Child(paper, "PaperDecor", typeof(RectTransform));
+            AddRect(decor, paper, "PaperDecor", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            AddNewspaperRule(decor.transform, "MastheadTopRule", 40f, 22f, 1000f, 2f, ruleStrong);
+            AddNewspaperRule(decor.transform, "MastheadLeftRule", 40f, 57f, 148f, 2f, ruleSoft);
+            AddNewspaperRule(decor.transform, "MastheadRightRule", 892f, 57f, 148f, 2f, ruleSoft);
+            AddNewspaperRule(decor.transform, "MastheadRuleWide", 40f, 120f, 1000f, 3f, ruleStrong);
+            AddNewspaperRule(decor.transform, "MastheadRuleFine", 40f, 126f, 1000f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SectionRule", 40f, 310f, 1000f, 2f, ruleStrong);
+            AddNewspaperRule(decor.transform, "ColumnDivider", 712f, 318f, 1.5f, 424f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SideHeaderRule", 734f, 350f, 306f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SideRule1", 734f, 432f, 306f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SideRule2", 734f, 514f, 306f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SideRule3", 734f, 596f, 306f, 1f, ruleSoft);
+
+            // Foto cercevesi (bos gri kutu degil: gercek gorsel + koyu cerceve).
+            AddNewspaperRule(paper, "PhotoFrame", 32f, 318f, 464f, 268f, new Color(0.09f, 0.13f, 0.18f, 1f));
+            AddNewspaperRule(paper, "PhotoFrameInner", 36f, 322f, 456f, 260f, new Color(0.18f, 0.22f, 0.27f, 1f));
+
+            // Kose alintisi kutusu (fotografin saginda, ana kolon icinde).
+            AddNewspaperRule(decor.transform, "QuoteBoxBorder", 508f, 318f, 192f, 268f, ruleSoft);
+            AddNewspaperRule(decor.transform, "QuoteBoxFill", 509.5f, 319.5f, 189f, 265f, new Color(0.91f, 0.87f, 0.78f, 0.62f));
+            AddNewspaperRule(decor.transform, "QuoteBoxAccent", 572f, 340f, 64f, 3f, UiTheme.InkGold);
+
+            // --- Masthead + tarih/fiyat seridi ---
+            var masthead = MakeDisplayText(ctx, paper, "MastheadText", "THE DAILY CHRONICLE", 38f,
+                TextAlignmentOptions.Center, ink);
             masthead.enableAutoSizing = true;
-            masthead.fontSizeMax = 22f;
-            masthead.fontSizeMin = 14f;
+            masthead.fontSizeMax = 38f;
+            masthead.fontSizeMin = 24f;
+            masthead.characterSpacing = 1f;
+            masthead.textWrappingMode = TextWrappingModes.NoWrap;
+            masthead.overflowMode = TextOverflowModes.Truncate;
             masthead.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(masthead.gameObject, 240f, 108f, 560f, 36f);
+            PlaceFixed(masthead.gameObject, 190f, 28f, 700f, 56f);
 
-            var headline = MakeDisplayText(ctx, panel, "HeadlineText", "", 44f, TextAlignmentOptions.Center, UiTheme.Ink900);
+            var dateLeft = MakeText(ctx, paper, "DateLeftText", "VOL. 42  -  EDITION 11", 15f,
+                TextAlignmentOptions.Left, true, inkSoft);
+            dateLeft.textWrappingMode = TextWrappingModes.NoWrap;
+            dateLeft.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(dateLeft.gameObject, 40f, 92f, 330f, 24f);
+            var dateCenter = MakeText(ctx, paper, "DateCenterText", "HARBOR CITY  -  MORNING EDITION", 15f,
+                TextAlignmentOptions.Center, true, inkSoft);
+            dateCenter.textWrappingMode = TextWrappingModes.NoWrap;
+            dateCenter.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(dateCenter.gameObject, 370f, 92f, 340f, 24f);
+            var dateRight = MakeText(ctx, paper, "DateRightText", "PRICE: 5 CENTS", 15f,
+                TextAlignmentOptions.Right, true, inkSoft);
+            dateRight.textWrappingMode = TextWrappingModes.NoWrap;
+            dateRight.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(dateRight.gameObject, 710f, 92f, 330f, 24f);
+
+            // --- Manset + alt baslik ---
+            var headline = MakeDisplayText(ctx, paper, "HeadlineText", "", 46f, TextAlignmentOptions.Center, ink);
             headline.enableAutoSizing = true;
-            headline.fontSizeMax = 44f;
+            headline.fontSizeMax = 46f;
             headline.fontSizeMin = 26f;
-            headline.lineSpacing = -8f;
+            headline.lineSpacing = -6f;
+            headline.characterSpacing = 0.5f;
             headline.textWrappingMode = TextWrappingModes.Normal;
-            headline.overflowMode = TextOverflowModes.Ellipsis;
+            headline.overflowMode = TextOverflowModes.Truncate;
             headline.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(headline.gameObject, 128f, 190f, 784f, 96f);
+            PlaceFixed(headline.gameObject, 40f, 138f, 1000f, 108f);
 
-            var subhead = MakeText(ctx, panel, "SubheadlineText", "", 17f, TextAlignmentOptions.Center, false, UiTheme.Ink900);
-            ApplyFont(subhead, ctx.BodySemiBoldFont ?? ctx.BodyFont);
-            subhead.textWrappingMode = TextWrappingModes.NoWrap;
-            subhead.overflowMode = TextOverflowModes.Ellipsis;
+            var subhead = MakeText(ctx, paper, "SubheadlineText", "", 24f, TextAlignmentOptions.Center, false, inkSoft);
+            UiFontRegistry.ApplySemiBold(subhead);
             subhead.enableAutoSizing = true;
-            subhead.fontSizeMax = 17f;
-            subhead.fontSizeMin = 12f;
+            subhead.fontSizeMax = 24f;
+            subhead.fontSizeMin = 15f;
+            subhead.textWrappingMode = TextWrappingModes.Normal;
+            subhead.overflowMode = TextOverflowModes.Truncate;
             subhead.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(subhead.gameObject, 128f, 300f, 784f, 22f);
+            PlaceFixed(subhead.gameObject, 80f, 254f, 920f, 44f);
 
-            // Sag sutundaki dekoratif kutulari temiz kagit tonuyla orterek
-            // govdeyi tek bir okunur metin sutununa al.
-            var bodyBacking = Child(panel, "BodyBacking", typeof(RectTransform), typeof(Image));
-            var bodyBackingImage = bodyBacking.GetComponent<Image>();
-            bodyBackingImage.color = new Color(245f / 255f, 238f / 255f, 221f / 255f, 1f);
-            bodyBackingImage.raycastTarget = false;
-            PlaceFixed(bodyBacking, 612f, 330f, 326f, 322f);
+            // --- Fotograf + alt yazi ---
+            var photo = Child(paper, "PhotoImage", typeof(RectTransform), typeof(Image));
+            var photoImage = photo.GetComponent<Image>();
+            photoImage.sprite = FindSprite(ctx, "cut_opening_night_tier1");
+            if (photoImage.sprite == null) photoImage.sprite = FindSprite(ctx, "bgd_street_corner");
+            photoImage.preserveAspect = true;
+            photoImage.raycastTarget = false;
+            PlaceFixed(photo, 40f, 326f, 448f, 252f);
 
-            var body = MakeText(ctx, panel, "BodyText", "", 22f, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
+            var photoCaption = MakeText(ctx, paper, "PhotoCaptionText", "Harbor Bay - morning edition photograph",
+                15f, TextAlignmentOptions.Left, false, inkSoft);
+            photoCaption.fontStyle = FontStyles.Italic;
+            photoCaption.textWrappingMode = TextWrappingModes.NoWrap;
+            photoCaption.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(photoCaption.gameObject, 40f, 594f, 660f, 22f);
+
+            // --- Alinti kutusu metni ---
+            var quote = MakeText(ctx, decor.transform, "QuoteText",
+                "\"The harbor never sleeps.\nIt just counts.\"", 18f, TextAlignmentOptions.Center, false, ink);
+            quote.fontStyle = FontStyles.Italic;
+            quote.enableAutoSizing = true;
+            quote.fontSizeMax = 18f;
+            quote.fontSizeMin = 13f;
+            quote.lineSpacing = 4f;
+            quote.textWrappingMode = TextWrappingModes.Normal;
+            quote.overflowMode = TextOverflowModes.Truncate;
+            quote.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceFixed(quote.gameObject, 520f, 368f, 168f, 140f);
+            var quoteBy = MakeText(ctx, decor.transform, "QuoteByText", "- Old Docks Proverb", 13f,
+                TextAlignmentOptions.Center, false, inkSoft);
+            quoteBy.textWrappingMode = TextWrappingModes.NoWrap;
+            quoteBy.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(quoteBy.gameObject, 520f, 520f, 168f, 32f);
+
+            // --- Govde metni (21 px, rahat satir araligi) ---
+            var body = MakeText(ctx, paper, "BodyText", "", 21f, TextAlignmentOptions.TopLeft, false, ink);
+            body.enableAutoSizing = true;
+            body.fontSizeMax = 21f;
+            body.fontSizeMin = 16f;
             body.lineSpacing = 4f;
             body.textWrappingMode = TextWrappingModes.Normal;
-            body.overflowMode = TextOverflowModes.Ellipsis;
-            body.enableAutoSizing = true;
-            body.fontSizeMax = 22f;
-            body.fontSizeMin = 15f;
-            body.verticalAlignment = VerticalAlignmentOptions.Top;
-            PlaceFixed(body.gameObject, 628f, 342f, 294f, 298f);
+            body.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(body.gameObject, 40f, 624f, 660f, 122f);
 
-            MakeButton(ctx, panel, "CloseButton", "CONTINUE", 24f, ButtonVariant.Primary);
-            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 400f, 664f, 240f, 56f);
+            // --- Sag kenar: kisa yan haberler ---
+            var sideHeader = MakeText(ctx, paper, "SideHeaderText", "ALSO INSIDE", 17f,
+                TextAlignmentOptions.Left, true, UiTheme.InkGold);
+            sideHeader.characterSpacing = 2f;
+            sideHeader.textWrappingMode = TextWrappingModes.NoWrap;
+            sideHeader.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(sideHeader.gameObject, 734f, 320f, 306f, 26f);
+
+            AddNewspaperSideItem(ctx, paper, 1, 360f, "Harbor rents climb",
+                "Dockland landlords raise the weekly rate again.", ink, inkSoft);
+            AddNewspaperSideItem(ctx, paper, 2, 442f, "Ferry schedule shifts",
+                "Morning crossings move to the half hour.", ink, inkSoft);
+            AddNewspaperSideItem(ctx, paper, 3, 524f, "Late fog warning",
+                "Lamplighters keep the waterfront lit until dawn.", ink, inkSoft);
+            AddNewspaperSideItem(ctx, paper, 4, 606f, "Patrols step up",
+                "Police add a second beat along the pier.", ink, inkSoft);
+
+            AddNewspaperRule(paper, "WeatherBox", 734f, 680f, 306f, 58f, new Color(0.91f, 0.87f, 0.78f, 0.62f));
+            var weather = MakeText(ctx, paper, "WeatherText", "WEATHER  -  Fog at dawn, clearing by noon.", 14f,
+                TextAlignmentOptions.Center, true, inkSoft);
+            weather.textWrappingMode = TextWrappingModes.NoWrap;
+            weather.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(weather.gameObject, 742f, 680f, 290f, 58f);
+
+            // --- Devam dugmesi kagidin altinda, altin kapsul ---
+            MakeButton(ctx, root, "CloseButton", "CONTINUE", 24f, ButtonVariant.Primary);
+            var closeRect = root.transform.Find("CloseButton").GetComponent<RectTransform>();
+            closeRect.anchorMin = new Vector2(0.5f, 0f);
+            closeRect.anchorMax = new Vector2(0.5f, 0f);
+            closeRect.pivot = new Vector2(0.5f, 0f);
+            closeRect.anchoredPosition = new Vector2(0f, 54f);
+            closeRect.sizeDelta = new Vector2(280f, 56f);
+
+            // Her gazete olayina uygun gercek gorsel (bos cerceve / gri kutu yok).
+            SetSerializedRef(newspaper, "photoDefault", FindSprite(ctx, "bgd_street_corner"));
+            SetSerializedRef(newspaper, "photoFirstVenue", FindSprite(ctx, "cut_opening_night_tier1"));
+            SetSerializedRef(newspaper, "photoRankChanged", FindSprite(ctx, "bgd_street_corner"));
+            SetSerializedRef(newspaper, "photoRankOne", FindSprite(ctx, "cut_rank_one"));
+            SetSerializedRef(newspaper, "photoRaid", FindSprite(ctx, "cut_first_raid"));
+            SetSerializedRef(newspaper, "photoBigJackpot", FindSprite(ctx, "cut_opening_casino_tier3"));
+            SetSerializedRef(newspaper, "photoForeclosure", FindSprite(ctx, "cut_foreclosure"));
         }
 
         private static void BuildPhoneCallPanel(BuilderContext ctx, Transform root)
@@ -1786,52 +1947,134 @@ namespace HouseEdge.Editor
 
         private static void BuildCutscenePanel(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<CutscenePlayer>();
+            var player = root.gameObject.AddComponent<CutscenePlayer>();
+            var rootRect = root.GetComponent<RectTransform>();
+            if (rootRect != null)
+            {
+                rootRect.anchorMin = Vector2.zero;
+                rootRect.anchorMax = Vector2.one;
+                rootRect.offsetMin = Vector2.zero;
+                rootRect.offsetMax = Vector2.zero;
+            }
 
+            // Tam opak gece zemini: arkadaki sahne/paneller sizamaz.
             var blackout = Child(root, "Blackout", typeof(RectTransform), typeof(Image));
-            blackout.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.96f);
+            var blackoutImage = blackout.GetComponent<Image>();
+            blackoutImage.color = new Color(0.031f, 0.043f, 0.063f, 1f);
+            blackoutImage.raycastTarget = true;
             AddRect(blackout, root, "Blackout", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // Ust baslik bandi (110 px) + alt altyazi bandi (180 px).
+            Color bandColor = new Color(0.055f, 0.078f, 0.11f, 1f);
+            Color accent = new Color(UiTheme.GoldBorder.r, UiTheme.GoldBorder.g, UiTheme.GoldBorder.b, 0.55f);
+            var topBar = Child(root, "TopBar", typeof(RectTransform), typeof(Image));
+            topBar.GetComponent<Image>().color = bandColor;
+            topBar.GetComponent<Image>().raycastTarget = false;
+            AddRect(topBar, root, "TopBar", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -110f), new Vector2(0f, 0f));
+            var topAccent = Child(topBar.transform, "TopAccent", typeof(RectTransform), typeof(Image));
+            topAccent.GetComponent<Image>().color = accent;
+            topAccent.GetComponent<Image>().raycastTarget = false;
+            AddRect(topAccent, topBar.transform, "TopAccent", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 2f));
+
+            var bottomBar = Child(root, "BottomBar", typeof(RectTransform), typeof(Image));
+            bottomBar.GetComponent<Image>().color = bandColor;
+            bottomBar.GetComponent<Image>().raycastTarget = false;
+            AddRect(bottomBar, root, "BottomBar", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 180f));
+            var bottomAccent = Child(bottomBar.transform, "BottomAccent", typeof(RectTransform), typeof(Image));
+            bottomAccent.GetComponent<Image>().color = accent;
+            bottomAccent.GetComponent<Image>().raycastTarget = false;
+            AddRect(bottomAccent, bottomBar.transform, "BottomAccent", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -2f), new Vector2(0f, 0f));
+
+            // 16:9 kesit gorseli: ince altin cerceve icinde 1344x756.
+            var frameBackdrop = Child(root, "FrameBackdrop", typeof(RectTransform), typeof(Image));
+            var frameBackdropImage = frameBackdrop.GetComponent<Image>();
+            frameBackdropImage.color = accent;
+            frameBackdropImage.raycastTarget = false;
+            StretchCenter(frameBackdrop.transform, 0f, 35f, 1360f, 772f);
 
             var frame = Child(root, "FrameImage", typeof(RectTransform), typeof(Image));
             var frameImage = frame.GetComponent<Image>();
             Sprite sprite = FindSprite(ctx, "cut_opening_night_tier1");
             if (sprite != null) frameImage.sprite = sprite;
-            var frameRect = frame.GetComponent<RectTransform>();
-            frameRect.anchorMin = new Vector2(0.5f, 0.5f);
-            frameRect.anchorMax = new Vector2(0.5f, 0.5f);
-            frameRect.pivot = new Vector2(0.5f, 0.5f);
-            frameRect.anchoredPosition = new Vector2(0f, 10f);
-            frameRect.sizeDelta = new Vector2(1240f, 660f);
+            frameImage.preserveAspect = true;
+            frameImage.raycastTarget = false;
+            StretchCenter(frame.transform, 0f, 35f, 1344f, 756f);
 
-            // Siyah bantlar: ustte baslik, altta konusmacı + altyazi.
-            var topBar = Child(root, "TopBar", typeof(RectTransform), typeof(Image));
-            topBar.GetComponent<Image>().color = Color.black;
-            AddRect(topBar, root, "TopBar", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -150f), new Vector2(0f, 0f));
+            // Ust bant: kesit basligi (Limelight 42 px krem, tasmaz).
+            var cutTitle = MakeDisplayText(ctx, root, "TitleText", "", 42f, TextAlignmentOptions.Center, UiTheme.Light100);
+            cutTitle.enableAutoSizing = true;
+            cutTitle.fontSizeMax = 42f;
+            cutTitle.fontSizeMin = 28f;
+            cutTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            cutTitle.overflowMode = TextOverflowModes.Truncate;
+            cutTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
+            AddRect(cutTitle.gameObject, root, "TitleText", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(160f, -86f), new Vector2(-160f, -22f));
 
-            var bottomBar = Child(root, "BottomBar", typeof(RectTransform), typeof(Image));
-            bottomBar.GetComponent<Image>().color = Color.black;
-            AddRect(bottomBar, root, "BottomBar", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 150f));
+            // Alt bant: konusmaci ust satir, altyazi guvenli alanda (24 px, 2 satira kadar).
+            var speaker = MakeText(ctx, root, "SpeakerText", "", 20f, TextAlignmentOptions.Left, true, UiTheme.Amber300);
+            speaker.textWrappingMode = TextWrappingModes.NoWrap;
+            speaker.overflowMode = TextOverflowModes.Truncate;
+            speaker.verticalAlignment = VerticalAlignmentOptions.Middle;
+            AddRect(speaker.gameObject, root, "SpeakerText", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(160f, 106f), new Vector2(-380f, 136f));
 
-            // R-08: kesit başlığı Limelight (≥40 px) krem, altyazı krem.
-            var cutTitle = MakeDisplayText(ctx, root, "TitleText", "", 44f, TextAlignmentOptions.Center, UiTheme.Light100);
-            AddRect(cutTitle.gameObject, root, "TitleText", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(80f, -96f), new Vector2(-80f, -28f));
+            var caption = MakeText(ctx, root, "CaptionText", "", 24f, TextAlignmentOptions.Left, false, UiTheme.Light100);
+            caption.enableAutoSizing = true;
+            caption.fontSizeMax = 24f;
+            caption.fontSizeMin = 18f;
+            caption.lineSpacing = 6f;
+            caption.textWrappingMode = TextWrappingModes.Normal;
+            caption.overflowMode = TextOverflowModes.Truncate;
+            caption.verticalAlignment = VerticalAlignmentOptions.Middle;
+            AddRect(caption.gameObject, root, "CaptionText", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(160f, 34f), new Vector2(-380f, 100f));
 
-            MakeText(ctx, root, "SpeakerText", "", 22f, TextAlignmentOptions.Center, false, UiTheme.Amber300);
-            AddRect(root.transform.Find("SpeakerText").gameObject, root, "SpeakerText", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(80f, 104f), new Vector2(-80f, 138f));
-
-            MakeText(ctx, root, "CaptionText", "", 24f, TextAlignmentOptions.Center, false, UiTheme.Light100);
-            AddRect(root.transform.Find("CaptionText").gameObject, root, "CaptionText", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(120f, 36f), new Vector2(-240f, 100f));
-
-            MakeText(ctx, root, "ProgressText", "", 18f, TextAlignmentOptions.Right, false, UiTheme.ModalMuted);
-            AddRect(root.transform.Find("ProgressText").gameObject, root, "ProgressText", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-320f, 108f), new Vector2(-24f, 134f));
+            var progress = MakeText(ctx, root, "ProgressText", "", 16f, TextAlignmentOptions.Right, false, UiTheme.Light400);
+            progress.textWrappingMode = TextWrappingModes.NoWrap;
+            progress.overflowMode = TextOverflowModes.Truncate;
+            AddRect(progress.gameObject, root, "ProgressText", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-310f, 98f), new Vector2(-160f, 124f));
 
             MakeButton(ctx, root, "SkipButton", "SKIP >", 20f, ButtonVariant.Secondary);
             var skipRect = root.transform.Find("SkipButton").GetComponent<RectTransform>();
             skipRect.anchorMin = new Vector2(1f, 0f);
             skipRect.anchorMax = new Vector2(1f, 0f);
             skipRect.pivot = new Vector2(1f, 0f);
-            skipRect.anchoredPosition = new Vector2(-24f, 20f);
-            skipRect.sizeDelta = new Vector2(180f, 48f);
+            skipRect.anchoredPosition = new Vector2(-160f, 40f);
+            skipRect.sizeDelta = new Vector2(150f, 48f);
+
+            SetSerializedRef(player, "frameOpeningTier1", FindSprite(ctx, "cut_opening_night_tier1"));
+            SetSerializedRef(player, "frameOpeningTier2", FindSprite(ctx, "cut_opening_club_tier2"));
+            SetSerializedRef(player, "frameOpeningTier3", FindSprite(ctx, "cut_opening_casino_tier3"));
+            SetSerializedRef(player, "frameRaid", FindSprite(ctx, "cut_first_raid"));
+            SetSerializedRef(player, "frameForeclosure", FindSprite(ctx, "cut_foreclosure"));
+            SetSerializedRef(player, "frameRankOne", FindSprite(ctx, "cut_rank_one"));
+        }
+
+        private static Image AddNewspaperRule(Transform parent, string name, float x, float y,
+            float width, float height, Color color)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            var image = obj.GetComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            PlaceFixed(obj, x, y, width, height);
+            return image;
+        }
+
+        private static void AddNewspaperSideItem(BuilderContext ctx, Transform paper, int index,
+            float y, string title, string blurb, Color ink, Color inkSoft)
+        {
+            var titleText = MakeText(ctx, paper, "SideTitle" + index + "Text", title, 19f,
+                TextAlignmentOptions.Left, true, ink);
+            titleText.textWrappingMode = TextWrappingModes.NoWrap;
+            titleText.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(titleText.gameObject, 734f, y, 306f, 26f);
+            var bodyText = MakeText(ctx, paper, "SideBody" + index + "Text", blurb, 16f,
+                TextAlignmentOptions.TopLeft, false, inkSoft);
+            bodyText.enableAutoSizing = true;
+            bodyText.fontSizeMax = 16f;
+            bodyText.fontSizeMin = 13f;
+            bodyText.textWrappingMode = TextWrappingModes.Normal;
+            bodyText.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(bodyText.gameObject, 734f, y + 26f, 306f, 42f);
         }
 
         private static void BuildNarrativeDirectorPanel(BuilderContext ctx, Transform root)
