@@ -121,7 +121,10 @@ def parse_tint_materials(value, what="tint_material"):
         return out
     if isinstance(value, dict):
         for name, col in value.items():
-            out[str(name).strip()] = parse_color(col, f"{what}[{name}]")
+            key = str(name).strip()
+            if not key:
+                raise ValueError(f"{what}: empty material name")
+            out[key] = parse_color(col, f"{what}[{name}]")
         return out
     if isinstance(value, str):
         value = [value]
@@ -157,7 +160,7 @@ def match_tint_material(mat_name, tint_materials):
         if key.lower() == low:
             return col
     for key, col in tint_materials.items():
-        if key.lower() in low:
+        if key and key.lower() in low:
             return col
     return None
 
@@ -208,7 +211,9 @@ def parse_args(argv):
                    help="replace ONE material's base colour with the given "
                         "colour (repeatable); NAME matches material names "
                         "case-insensitively as a substring. e.g. to paint a "
-                        "tablecloth green: --tint-material carpet=#2E8B57")
+                        "tablecloth green: --tint-material carpet=#074218. "
+                        "Hex is raw/linear like --tint (see README for the "
+                        "linear value that displays as a given sRGB colour)")
     p.add_argument("--keep-largest-component", dest="keep_largest_component",
                    action="store_true", default=False,
                    help="after import keep only the largest spatially-connected "
