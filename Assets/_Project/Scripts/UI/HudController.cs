@@ -34,6 +34,9 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _goal2Text;
         private TextMeshProUGUI _goal3Text;
         private Image _goalProgressFill;
+        // H-17: hız kontrolleri ve Tables yalnız mekân gecesinde görünür.
+        private GameObject _speedControlsObject;
+        private GameObject _tablesButtonObject;
 
         private GameSession _session;
         private NightController _nightController;
@@ -56,17 +59,30 @@ namespace HouseEdge.UI
         private void Awake()
         {
             ResolveTexts();
-            UiLookup.FindButton(transform, "SpeedControls/PauseButton", delegate { AudioManager.Click(); if (_nightController != null) _nightController.TogglePause(); });
-            UiLookup.FindButton(transform, "SpeedControls/Speed1Button", delegate { AudioManager.Click(); if (_nightController != null) _nightController.SetSpeedKey(1); });
-            UiLookup.FindButton(transform, "SpeedControls/Speed2Button", delegate { AudioManager.Click(); if (_nightController != null) _nightController.SetSpeedKey(2); });
-            UiLookup.FindButton(transform, "SpeedControls/Speed3Button", delegate { AudioManager.Click(); if (_nightController != null) _nightController.SetSpeedKey(3); });
+            // H-17/H-23: düğmeler yalnız mekân gecesinde (Venue + Open)
+            // etkin; görünmezken tıklama da iş görmez (savunma kapısı).
+            UiLookup.FindButton(transform, "SpeedControls/PauseButton", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.TogglePause(); });
+            UiLookup.FindButton(transform, "SpeedControls/Speed1Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(1); });
+            UiLookup.FindButton(transform, "SpeedControls/Speed2Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(2); });
+            UiLookup.FindButton(transform, "SpeedControls/Speed3Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(3); });
             UiLookup.FindButton(transform, "TopBar/MiniGameButton", delegate
             {
+                if (!IsVenueNightOpen()) return;
                 AudioManager.Click();
                 var host = FindAnyObjectByType<MiniGamePlayerHost>(FindObjectsInactive.Include);
                 if (host != null) host.Open();
                 else if (_session != null) _session.ShowToast("No tables here.");
             });
+        }
+
+        private bool IsVenueNightOpen()
+        {
+            GameState state = _nightController != null && _nightController.Flow != null
+                && _nightController.Flow.State != null
+                ? _nightController.Flow.State
+                : (_session != null ? _session.State : null);
+            if (state == null) return false;
+            return HudTextFormatter.ShowVenueNightControls(state.CurrentMode, state.CurrentPhase);
         }
 
         private void OnEnable()
@@ -93,7 +109,9 @@ namespace HouseEdge.UI
         {
             if (_nightController != null && _nightController.Flow != null
                 && _nightController.Flow.State != null
-                && _nightController.Flow.State.CurrentPhase == NightPhase.Open)
+                && HudTextFormatter.ShowVenueNightControls(
+                    _nightController.Flow.State.CurrentMode,
+                    _nightController.Flow.State.CurrentPhase))
             {
                 UiLookup.SetText(_timeLeftText, HudTextFormatter.FormatTimeRemaining(
                     _nightController.Flow.RemainingOpenSeconds));
@@ -142,13 +160,18 @@ namespace HouseEdge.UI
             UiLookup.SetText(_reputationText, "Reputation " + HudTextFormatter.FormatPercent(state.Resources.Reputation));
             UiLookup.SetText(_heatText, "Heat " + HudTextFormatter.FormatPercent(state.Resources.Heat));
             UiLookup.SetText(_trustText, "Trust " + HudTextFormatter.FormatPercent(state.Resources.CustomerTrust));
-            UiLookup.SetText(_satisfactionText, "Last night " + Mathf.RoundToInt(state.Resources.LastNightSatisfaction) + "/100");
+            UiLookup.SetText(_satisfactionText, HudTextFormatter.FormatSatisfaction(state.Resources.LastNightSatisfaction));
             UiLookup.SetText(_commissionerText, "Commissioner " + HudTextFormatter.FormatPercent(state.Secondary.CommissionerRelation));
             UiLookup.SetText(_creditText, "Credit " + state.Secondary.CreditScore + " ("
                 + HudTextFormatter.FormatCash(state.Secondary.CreditLimit) + ")");
             UiLookup.SetText(_nightText, HudTextFormatter.FormatNight(state.NightNumber, state.TotalNights)
                 + " · " + state.CurrentPhase);
             UiLookup.SetText(_tierText, LocationLabel(state));
+            // H-17: hız kontrolleri + Tables yalnız mekân gecesinde.
+            bool showControls = HudTextFormatter.ShowVenueNightControls(
+                state.CurrentMode, state.CurrentPhase);
+            SetObjectActive(_speedControlsObject, showControls);
+            SetObjectActive(_tablesButtonObject, showControls);
             RefreshSpeedText();
             RefreshGoals(state);
         }
@@ -161,6 +184,11 @@ namespace HouseEdge.UI
             return HudTextFormatter.FormatLocation(venue, sceneName, mode);
         }
 
+        private static void SetObjectActive(GameObject obj, bool active)
+        {
+            if (obj != null && obj.activeSelf != active) obj.SetActive(active);
+        }
+
         private void RefreshSpeedText()
         {
             if (_nightController == null || _nightController.Flow == null)
@@ -169,7 +197,8 @@ namespace HouseEdge.UI
                 return;
             }
             var flow = _nightController.Flow;
-            if (flow.State == null || flow.State.CurrentPhase != NightPhase.Open)
+            if (flow.State == null || !HudTextFormatter.ShowVenueNightControls(
+                    flow.State.CurrentMode, flow.State.CurrentPhase))
             {
                 UiLookup.SetText(_speedStateText, "");
                 UiLookup.SetText(_timeLeftText, "");
@@ -272,6 +301,10 @@ namespace HouseEdge.UI
             _goal2Text = UiLookup.FindText(transform, "GoalsPanel/Goal2Text");
             _goal3Text = UiLookup.FindText(transform, "GoalsPanel/Goal3Text");
             _goalProgressFill = UiLookup.FindImage(transform, "GoalsPanel/GoalProgressFill");
+            _speedControlsObject = UiLookup.FindChild(transform, "SpeedControls") != null
+                ? UiLookup.FindChild(transform, "SpeedControls").gameObject : null;
+            Transform tables = UiLookup.FindChild(transform, "TopBar/MiniGameButton");
+            _tablesButtonObject = tables != null ? tables.gameObject : null;
 
             TextMeshProUGUI[] all = GetComponentsInChildren<TextMeshProUGUI>(true);
             for (int i = 0; i < all.Length; i++) UiFontRegistry.ApplyBody(all[i]);

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
+using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
@@ -56,7 +58,12 @@ namespace HouseEdge.UI
         {
             if (report == null) return;
             UiLookup.SetText(_titleText, "Night " + report.NightNumber + " report");
-            string body = FormatVenueReport(report);
+            // H-21: milestone/olay adları katalogdan, hırsız ismi güncel
+            // personelden çözülür (rapor sözleşmesinde bu alanlar yok).
+            GameSession session = GameSession.Instance;
+            string body = FormatVenueReport(report,
+                session != null ? session.Catalog : null,
+                session != null ? session.State : null);
             LastBodyText = body;
             UiLookup.SetText(_bodyText, body);
             gameObject.SetActive(true);
@@ -83,15 +90,29 @@ namespace HouseEdge.UI
         /// <summary>Saf biçimlendirme (test edilebilir): beş gider kalemi ayrı satırlardadır.</summary>
         public static string FormatVenueReport(NightReport report)
         {
+            return FormatVenueReport(report, null, null);
+        }
+
+        /// <summary>
+        /// H-21: katalog/durum verilirse milestone ve olay adları okunur
+        /// İngilizce basılır, hırsızlık satırı nedeni (eli uzun personel)
+        /// söyler, en üstte büyük renkli net sonuç ve sonda "Next goal"
+        /// satırı yer alır. Verilmezse ham ID'ler insanlaştırılır.
+        /// </summary>
+        public static string FormatVenueReport(NightReport report, IContentCatalog catalog, GameState state)
+        {
             if (report == null) return "";
             var builder = new StringBuilder();
+            // H-21: net sonuç en üstte, büyük ve renkli.
+            builder.Append(HudTextFormatter.FormatNetResult(report.NetProfit, "Net profit")).AppendLine();
             builder.Append("Customers served: ").Append(report.CustomersServed).AppendLine();
             builder.Append("Total bets: ").Append(HudTextFormatter.FormatCash(report.TotalBet)).AppendLine();
             builder.Append("Gaming revenue: ").Append(HudTextFormatter.FormatCash(report.GrossGamingRevenue)).AppendLine();
             builder.Append("Drink revenue: ").Append(HudTextFormatter.FormatCash(report.DrinkRevenue)).AppendLine();
             if (report.TheftAmount > 0)
             {
-                builder.Append("Theft: ").Append(HudTextFormatter.FormatCash(-report.TheftAmount)).AppendLine();
+                builder.Append("Theft: ").Append(HudTextFormatter.FormatCash(-report.TheftAmount));
+                builder.Append(" (").Append(FormatTheftReason(state)).Append(")").AppendLine();
             }
             builder.AppendLine("— Nightly expenses —");
             if (report.Expenses != null)
@@ -106,9 +127,23 @@ namespace HouseEdge.UI
             {
                 builder.Append("Held venues net: ").Append(HudTextFormatter.FormatSignedCash(report.PassiveNetTotal)).AppendLine();
             }
+            List<string> eventNames = ResolveEventNames(report, catalog, state);
             if (report.EventsCashDelta != 0)
             {
-                builder.Append("Events: ").Append(HudTextFormatter.FormatSignedCash(report.EventsCashDelta)).AppendLine();
+                if (eventNames.Count > 0)
+                {
+                    builder.Append("Events — ").Append(string.Join(", ", eventNames))
+                        .Append(": ").Append(HudTextFormatter.FormatSignedCash(report.EventsCashDelta)).AppendLine();
+                }
+                else
+                {
+                    builder.Append("Events: ").Append(HudTextFormatter.FormatSignedCash(report.EventsCashDelta)).AppendLine();
+                }
+            }
+            else if (eventNames.Count > 0
+                && (report.EventsHeatDelta != 0f || report.EventsReputationDelta != 0f || report.EventsTrustDelta != 0f))
+            {
+                builder.Append("Events tonight: ").Append(string.Join(", ", eventNames)).AppendLine();
             }
             if (report.OtherCashDelta != 0)
             {
@@ -118,7 +153,6 @@ namespace HouseEdge.UI
             {
                 builder.Append("Debt installments: ").Append(HudTextFormatter.FormatCash(-report.DebtInstallmentPaid)).AppendLine();
             }
-            builder.Append("Net profit: ").Append(HudTextFormatter.FormatSignedCash(report.NetProfit)).AppendLine();
             builder.Append("Satisfaction: ").Append((int)Math.Round(report.AverageSatisfaction)).Append("/100").AppendLine();
             builder.Append("Reputation ").Append(HudTextFormatter.FormatSignedFloat(report.ReputationDelta, 1))
                 .Append(" · Heat ").Append(HudTextFormatter.FormatSignedFloat(report.HeatDelta, 1))
@@ -126,20 +160,156 @@ namespace HouseEdge.UI
             builder.Append("Cash on hand: ").Append(HudTextFormatter.FormatCash(report.CashAfter)).AppendLine();
             if (report.MilestoneIdsCompleted != null && report.MilestoneIdsCompleted.Count > 0)
             {
-                builder.Append("Milestones: ").Append(string.Join(", ", report.MilestoneIdsCompleted)).AppendLine();
+                builder.Append("Milestones: ")
+                    .Append(string.Join(", ", FormatMilestoneNames(report.MilestoneIdsCompleted, catalog)))
+                    .AppendLine();
             }
+            string nextGoal = FormatNextGoal(state, catalog);
+            if (!string.IsNullOrEmpty(nextGoal)) builder.Append(nextGoal).AppendLine();
             if (report.ForeclosureTriggered) builder.AppendLine("Foreclosure — the venue was seized.");
             if (report.RaidTriggered) builder.AppendLine("Raid — the venue was sealed.");
             return builder.ToString().TrimEnd();
+        }
+
+        /// <summary>
+        /// H-21 hırsızlık nedeni: kasadan yalnız "eli uzun" (LightFingers)
+        /// personel çalabilir (StaffNightCalculator.RollTheft). İsimler
+        /// güncel personelden çözülür; bulunamazsa genel neden yazılır.
+        /// </summary>
+        public static string FormatTheftReason(GameState state)
+        {
+            List<string> names = new List<string>();
+            if (state != null && state.Staff != null)
+            {
+                for (int i = 0; i < state.Staff.Count; i++)
+                {
+                    StaffMemberState member = state.Staff[i];
+                    if (member == null || member.HiddenTrait != StaffTrait.LightFingers) continue;
+                    string name = !string.IsNullOrEmpty(member.DisplayName) ? member.DisplayName : member.StaffId;
+                    if (!string.IsNullOrEmpty(name) && !names.Contains(name)) names.Add(name);
+                }
+            }
+            return names.Count > 0
+                ? "Light-fingered staff: " + string.Join(", ", names)
+                : "Light-fingered staff";
+        }
+
+        /// <summary>Milestone ID'lerini katalog DisplayNameEn ile (yoksa insanlaştırarak) çözer.</summary>
+        public static List<string> FormatMilestoneNames(IReadOnlyList<string> milestoneIds, IContentCatalog catalog)
+        {
+            var names = new List<string>();
+            if (milestoneIds == null) return names;
+            for (int i = 0; i < milestoneIds.Count; i++)
+            {
+                string id = milestoneIds[i];
+                if (string.IsNullOrEmpty(id)) continue;
+                MilestoneDefinitionData def;
+                if (catalog != null && catalog.TryGetMilestone(id, out def)
+                    && def != null && !string.IsNullOrEmpty(def.DisplayNameEn))
+                {
+                    names.Add(def.DisplayNameEn);
+                }
+                else
+                {
+                    names.Add(HudTextFormatter.HumanizeId(id));
+                }
+            }
+            return names;
+        }
+
+        /// <summary>
+        /// Bu geceki olay adları: aktif anlık olaylar + bekleyen karar olayı
+        /// (katalog TitleEn) ve rapordaki ana olay kodları. Foreclosure/Raid
+        /// kendi satırlarına sahip olduğundan burada tekrarlanmaz.
+        /// </summary>
+        public static List<string> ResolveEventNames(NightReport report, IContentCatalog catalog, GameState state)
+        {
+            var names = new List<string>();
+            if (state != null && state.ActiveInstantEvents != null)
+            {
+                for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
+                {
+                    EventInstanceState instance = state.ActiveInstantEvents[i];
+                    if (instance == null || string.IsNullOrEmpty(instance.EventDefinitionId)) continue;
+                    AddEventName(names, instance.EventDefinitionId, catalog);
+                }
+            }
+            if (state != null && !string.IsNullOrEmpty(state.PendingDecisionEventId))
+            {
+                AddEventName(names, state.PendingDecisionEventId, catalog);
+            }
+            if (report != null && report.MajorEventIds != null)
+            {
+                for (int i = 0; i < report.MajorEventIds.Count; i++)
+                {
+                    string code = report.MajorEventIds[i];
+                    if (string.IsNullOrEmpty(code)) continue;
+                    if (code == "foreclosure" || code == "raid_triggered") continue;
+                    AddEventName(names, code, catalog);
+                }
+            }
+            return names;
+        }
+
+        private static void AddEventName(List<string> names, string eventId, IContentCatalog catalog)
+        {
+            EventDefinitionData def;
+            string name = catalog != null && catalog.TryGetEvent(eventId, out def)
+                && def != null && !string.IsNullOrEmpty(def.TitleEn)
+                ? def.TitleEn
+                : HudTextFormatter.HumanizeId(eventId);
+            if (!string.IsNullOrEmpty(name) && !names.Contains(name)) names.Add(name);
+        }
+
+        /// <summary>
+        /// H-21/H-02: sıradaki tamamlanmamış milestone (katalog sırası).
+        /// Durum/katalog yoksa boş döner.
+        /// </summary>
+        public static string FormatNextGoal(GameState state, IContentCatalog catalog)
+        {
+            if (state == null || catalog == null || catalog.Milestones == null) return "";
+            for (int i = 0; i < catalog.Milestones.Count; i++)
+            {
+                MilestoneDefinitionData def = catalog.Milestones[i];
+                if (def == null || string.IsNullOrEmpty(def.Id)) continue;
+                float current = 0f;
+                bool completed = false;
+                if (state.Milestones != null)
+                {
+                    for (int j = 0; j < state.Milestones.Count; j++)
+                    {
+                        MilestoneProgressState progress = state.Milestones[j];
+                        if (progress != null && progress.MilestoneId == def.Id)
+                        {
+                            current = progress.CurrentValue;
+                            completed = progress.IsCompleted;
+                        }
+                    }
+                }
+                if (completed) continue;
+                string name = !string.IsNullOrEmpty(def.DisplayNameEn)
+                    ? def.DisplayNameEn : HudTextFormatter.HumanizeId(def.Id);
+                return "Next goal: " + name + " (" + FormatGoalValue(current)
+                    + " / " + FormatGoalValue(def.Threshold) + ")";
+            }
+            return "";
+        }
+
+        private static string FormatGoalValue(float value)
+        {
+            long rounded = (long)Math.Round(value);
+            if (rounded >= 1000) return HudTextFormatter.FormatCash((int)Math.Min(rounded, int.MaxValue));
+            return rounded.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         public static string FormatStreetReport(StreetNightReport report)
         {
             if (report == null) return "";
             var builder = new StringBuilder();
+            // H-21: sokak raporunda da net sonuç en üstte, büyük ve renkli.
+            builder.Append(HudTextFormatter.FormatNetResult(report.NetChangeTonight, "Net change")).AppendLine();
             builder.Append("Hands played: ").Append(report.HandsPlayedTonight).AppendLine();
             builder.Append("Won on the street: ").Append(HudTextFormatter.FormatCash(report.CashEarnedTonight)).AppendLine();
-            builder.Append("Net change: ").Append(HudTextFormatter.FormatSignedCash(report.NetChangeTonight)).AppendLine();
             if (report.LoanFromKaraNecmi > 0)
             {
                 builder.Append("Loan from Kara Necmi: ").Append(HudTextFormatter.FormatSignedCash(report.LoanFromKaraNecmi)).AppendLine();
