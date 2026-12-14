@@ -26,19 +26,23 @@ namespace HouseEdge.Editor
 {
     /// <summary>
     /// Sahne/prefab kurulumunu kodla yapan idempotent builder (menü:
-    /// House Edge/Build/Rebuild All Scenes). Bilinen kökler (Canvas,
-    /// EventSystem, Systems, Main Camera, Global Light 2D) her koşuda
-    /// silinip yeniden kurulur; UI prefab'ları Assets/_Project/Prefabs/UI/
-    /// altında aynı isimlerle yenilenir. Katalog, fontlar, sprite ve ses
-    /// klipleri AssetDatabase yolundan bulunur; bulunamazsa uyarı verilir
-    /// ama kurulum çökmeden tamamlanır.
-    ///
-    /// Canvas: 1920×1080 referans, ScaleWithScreenSize, match 0.5 (D-17).
-    /// EventSystem: InputSystemUIInputModule (yeni Input System).
-    /// Venue ızgarası: Grid cellSize (1, 0.5) izometrik taban.
+    /// House Edge/Build/Rebuild All Scenes).
     /// </summary>
     public static partial class SceneBuilder
     {
+        // RP-3 referans R-12/R-13/R-21: 1360x840 lacivert+altın modal,
+        // üstte 4 oyun sekmesi, ortada illüstratif masa (VisualTableRoot),
+        // altta sonuç şeridi + fiş rayı + aksiyon düğmeleri.
+        private const float MiniGamePanelWidth = 1360f;
+        private const float MiniGamePanelHeight = 840f;
+        private static readonly Color ModalNavy = new Color32(0x1C, 0x2D, 0x3F, 0xFF);
+        private static readonly Color ModalHeader = new Color32(0x16, 0x21, 0x32, 0xFF);
+        private static readonly Color ModalRow = new Color32(0x2C, 0x39, 0x49, 0xFF);
+        private static readonly Color ModalTextColor = new Color32(0xEA, 0xF0, 0xF4, 0xFF);
+        private static readonly Color ModalMutedColor = new Color32(0xA9, 0xB7, 0xC4, 0xFF);
+        private static readonly Color ModalGoldColor = new Color32(0xC9, 0xA4, 0x5C, 0xFF);
+        private static readonly Color ModalGoldBright = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
+        private static readonly Color ModalSuccessColor = new Color32(0x4A, 0xB1, 0x6C, 0xFF);
 
         private static void BuildMiniGameHostPanel(BuilderContext ctx, Transform root)
         {
@@ -50,69 +54,265 @@ namespace HouseEdge.Editor
 
             // BUG-16: modal karartma + opak panel (plan yazilari sizmaz).
             AddModalDim(root);
-            var panel = PanelRoot(ctx, root, "MiniGamePanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-580f, -400f), new Vector2(580f, 400f));
-            MakeText(ctx, panel, "TitleText", "Hi-Lo", 40f, TextAlignmentOptions.Center, true);
-            StretchTop(panel.transform.Find("TitleText"), 14f, 52f);
-            MakeText(ctx, panel, "CashText", "", 24f, TextAlignmentOptions.Right, false);
-            PlaceSectionText(panel.transform.Find("CashText"), 820f, 20f, 320f, 40f);
+            RectTransform panel = MakeMiniGamePanel(ctx, root);
 
+            // --- Başlık şeridi ---
+            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "HI-LO MINI-GAME", 30f,
+                TextAlignmentOptions.Center, false, ModalTextColor);
+            title.fontStyle = FontStyles.Bold;
+            title.characterSpacing = 2f;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            title.enableAutoSizing = true;
+            title.fontSizeMax = 30f;
+            title.fontSizeMin = 18f;
+            PlaceFixed(title.gameObject, 300f, 8f, 760f, 44f);
+
+            MakeModalFlatButton(ctx, panel, "CloseButton", "X", 1296f, 10f, 48f, 40f, 22f,
+                ModalRow, ModalTextColor, ModalGoldColor);
+
+            TextMeshProUGUI cash = MakeText(ctx, panel, "CashText", "", 20f,
+                TextAlignmentOptions.Left, false, ModalMutedColor);
+            cash.fontStyle = FontStyles.Bold;
+            PlaceFixed(cash.gameObject, 24f, 12f, 270f, 36f);
+
+            // --- 4 oyun sekmesi (üstte, altın seçili) ---
             string[] kinds = { "KindHiLoButton", "KindRouletteButton", "KindSlotButton", "KindBlackjackButton" };
-            string[] kindLabels = { "Hi-Lo", "Roulette", "Slot", "Blackjack" };
+            string[] kindLabels = { "HI-LO", "ROULETTE", "SLOT", "BLACKJACK" };
+            const float tabWidth = 180f;
+            const float tabHeight = 44f;
+            const float tabGap = 10f;
+            float tabsStartX = (MiniGamePanelWidth - (kinds.Length * tabWidth + (kinds.Length - 1) * tabGap)) * 0.5f;
             for (int i = 0; i < kinds.Length; i++)
             {
-                MakeButton(ctx, panel, kinds[i], kindLabels[i], 24f);
-                PlaceFixed(panel.transform.Find(kinds[i]).gameObject, 40f + i * 200f, 130f, 180f, 52f);
+                MakeModalFlatButton(ctx, panel, kinds[i], kindLabels[i],
+                    tabsStartX + i * (tabWidth + tabGap), 64f, tabWidth, tabHeight, 19f,
+                    ModalRow, ModalTextColor, ModalGoldColor);
             }
 
-            MakeText(ctx, panel, "BetLabel", "Bet", 24f, TextAlignmentOptions.Left, false);
-            PlaceFixed(panel.transform.Find("BetLabel").gameObject, 40f, 220f, 80f, 40f);
-            var betObj = Child(panel, "BetInput", typeof(RectTransform), typeof(Image));
-            PlaceFixed(betObj, 130f, 260f, 200f, 52f);
-            betObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
-            var betInput = betObj.AddComponent<TMP_InputField>();
-            betInput.text = "50";
-            betInput.textComponent = MakeInputText(ctx, betObj.transform);
-
-            var rouletteSection = Section(panel, "RouletteBetSection", 285f, 115f);
-            MakeText(ctx, rouletteSection, "RouletteBetLabel", "Roulette bet (red, black, even, odd, 17...)", 24f, TextAlignmentOptions.Left, false);
-            PlaceFixed(rouletteSection.transform.Find("RouletteBetLabel").gameObject, 360f, 40f, 560f, 36f);
-            var rbObj = Child(rouletteSection, "RouletteBetInput", typeof(RectTransform), typeof(Image));
-            PlaceFixed(rbObj, 360f, 84f, 320f, 48f);
-            rbObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
-            var rbInput = rbObj.AddComponent<TMP_InputField>();
-            rbInput.text = "red";
-            rbInput.textComponent = MakeInputText(ctx, rbObj.transform);
-
-            MakeButton(ctx, panel, "StartButton", "Sit down", 24f);
-            PlaceFixed(panel.transform.Find("StartButton").gameObject, 940f, 260f, 180f, 52f);
-            MakeButton(ctx, panel, "CloseButton", "Leave table", 24f);
-            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 940f, 700f, 180f, 52f);
-
-            var cardObj = Child(panel, "CardImage", typeof(RectTransform), typeof(Image));
-            PlaceFixed(cardObj, 40f, 495f, 120f, 160f);
-            var cardImage = cardObj.GetComponent<Image>();
-            cardImage.color = new Color(0.92f, 0.90f, 0.84f, 1f);
-            Sprite cardBack = FindSprite(ctx, "card_back_ai_a", "card_back", "playing_card_back");
-            if (cardBack != null) cardImage.sprite = cardBack;
-
-            MakeText(ctx, panel, "TableText", "", 26f, TextAlignmentOptions.TopLeft, false);
-            PlaceSectionText(panel.transform.Find("TableText"), 200f, 415f, 720f, 72f);
-
-            // UX-C görsel masa şeridi: host açılışında VisualMiniGameViews
-            // bu köklerin altına kart/çark/makara öğelerini kurar.
+            // --- Görsel masa alanı ---
             var visualRoot = Child(panel, "VisualTableRoot", typeof(RectTransform));
-            PlaceFixed(visualRoot, 200f, 495f, 720f, 160f);
-            visualRoot.AddComponent<VisualMiniGameViews>();
-            var chipsRoot = Child(panel, "BetChipsRoot", typeof(RectTransform));
-            PlaceFixed(chipsRoot, 340f, 260f, 600f, 52f);
+            PlaceFixed(visualRoot, 24f, 116f, 1312f, 416f);
+            var visuals = visualRoot.AddComponent<VisualMiniGameViews>();
+            FillMiniGameVisualSprites(ctx, visuals);
 
-            AddVerticalList(panel, "ActionsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(200f, -730f), new Vector2(-240f, -665f));
-            MakeText(ctx, panel, "ResultText", "", 26f, TextAlignmentOptions.TopLeft, false, new Color(0.65f, 1f, 0.75f));
-            PlaceSectionText(panel.transform.Find("ResultText"), 40f, 738f, 880f, 44f);
+            // --- Sonuç şeridi (balon altında kalmayan güvenli bant) ---
+            var resultCard = Child(panel, "ResultBanner", typeof(RectTransform), typeof(Image), typeof(Outline));
+            PlaceFixed(resultCard, 24f, 540f, 1312f, 44f);
+            resultCard.GetComponent<Image>().color = ModalHeader;
+            var resultOutline = resultCard.GetComponent<Outline>();
+            resultOutline.effectDistance = new Vector2(1f, -1f);
+            resultOutline.effectColor = new Color(ModalGoldColor.r, ModalGoldColor.g, ModalGoldColor.b, 0.45f);
+            TextMeshProUGUI resultText = MakeText(ctx, resultCard.transform, "ResultText", "", 22f,
+                TextAlignmentOptions.Center, false, ModalTextColor);
+            resultText.fontStyle = FontStyles.Bold;
+            resultText.textWrappingMode = TextWrappingModes.NoWrap;
+            resultText.overflowMode = TextOverflowModes.Ellipsis;
+            resultText.enableAutoSizing = true;
+            resultText.fontSizeMax = 22f;
+            resultText.fontSizeMin = 14f;
+            var resultRect = resultText.rectTransform;
+            resultRect.anchorMin = new Vector2(0f, 1f);
+            resultRect.anchorMax = new Vector2(1f, 1f);
+            resultRect.pivot = new Vector2(0.5f, 1f);
+            resultRect.offsetMin = new Vector2(16f, -42f);
+            resultRect.offsetMax = new Vector2(-16f, -2f);
+
+            // --- Bahis rayı (fiş seçimi + mevcut bahis + SIT DOWN) ---
+            var betRail = Child(panel, "BetRailCard", typeof(RectTransform), typeof(Image), typeof(Outline));
+            PlaceFixed(betRail, 24f, 592f, 1312f, 54f);
+            betRail.GetComponent<Image>().color = ModalHeader;
+            var betOutline = betRail.GetComponent<Outline>();
+            betOutline.effectDistance = new Vector2(1f, -1f);
+            betOutline.effectColor = new Color(ModalGoldColor.r, ModalGoldColor.g, ModalGoldColor.b, 0.35f);
+
+            TextMeshProUGUI betLabel = MakeText(ctx, betRail.transform, "BetLabel", "BET", 13f,
+                TextAlignmentOptions.Left, false, ModalMutedColor);
+            betLabel.fontStyle = FontStyles.Bold;
+            betLabel.characterSpacing = 1.5f;
+            PlaceFixed(betLabel.gameObject, 14f, 17f, 44f, 24f);
+
+            TextMeshProUGUI betAmount = MakeText(ctx, betRail.transform, "BetAmountText", "$50", 24f,
+                TextAlignmentOptions.Left, false, ModalGoldBright);
+            betAmount.fontStyle = FontStyles.Bold;
+            PlaceFixed(betAmount.gameObject, 56f, 8f, 112f, 38f);
+
+            // 200x52 metin kutusu görsel olarak kaldırıldı: Bahis yalnızca fiş
+            // rayından seçilir. Eski BetInput alanı değer taşıyıcı olarak
+            // görünmez biçimde korunur (host.ParseBet buradan okur).
+            BuildHiddenMiniGameInput(ctx, betRail.transform, "BetInput", "50", 0f, 0f);
+
+            var chipsRoot = Child(betRail.transform, "BetChipsRoot", typeof(RectTransform));
+            PlaceFixed(chipsRoot, 182f, 4f, 590f, 46f);
+
+            TextMeshProUGUI maxBet = MakeText(ctx, betRail.transform, "MaxBetText", "Max $0", 15f,
+                TextAlignmentOptions.Left, false, ModalMutedColor);
+            PlaceFixed(maxBet.gameObject, 790f, 16f, 170f, 26f);
+
+            Button startButton = MakeModalFlatButton(ctx, betRail.transform, "StartButton", "SIT DOWN",
+                1118f, 4f, 182f, 46f, 20f, ModalSuccessColor, new Color32(0x14, 0x26, 0x1C, 0xFF), ModalSuccessColor);
+            var startImage = startButton.GetComponent<Image>();
+            Sprite greenSprite = FindSprite(ctx, "ui_button_green_a", "ui_rp3_button_green_a");
+            if (greenSprite != null)
+            {
+                startImage.sprite = greenSprite;
+                startImage.type = Image.Type.Sliced;
+                startImage.color = Color.white;
+            }
+            var startLabel = UiLookup.FindText(startButton.transform, "Label");
+            if (startLabel != null) startLabel.color = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+
+            // --- Oturum aksiyon düğmeleri (host çalışma anında doldurur) ---
+            var actionsRoot = Child(panel, "ActionsRoot", typeof(RectTransform));
+            PlaceFixed(actionsRoot, 24f, 654f, 1312f, 56f);
+
+            // --- Rulet: çuha üzerindeki hücreler gizli bet kodunu yazar ---
+            var rouletteSection = Child(panel, "RouletteBetSection", typeof(RectTransform));
+            PlaceFixed(rouletteSection, 0f, 0f, 10f, 10f);
+            BuildHiddenMiniGameInput(ctx, rouletteSection.transform, "RouletteBetInput", "red", 0f, 0f);
+
+            // Eski tablo metni görünmez kalır (host hâlâ yazar; erişilebilirlik
+            // için mantıksal düğüm korunur).
+            TextMeshProUGUI tableText = MakeText(ctx, panel, "TableText", "", 8f,
+                TextAlignmentOptions.TopLeft, false, new Color(0f, 0f, 0f, 0f));
+            tableText.raycastTarget = false;
+            PlaceFixed(tableText.gameObject, 0f, 0f, 8f, 8f);
 
             FillMiniGameCardSprites(root.GetComponent<MiniGamePlayerHost>());
+        }
+
+        private static RectTransform MakeMiniGamePanel(BuilderContext ctx, Transform root)
+        {
+            var obj = Child(root, "MiniGamePanel", typeof(RectTransform), typeof(Image), typeof(Outline));
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(MiniGamePanelWidth, MiniGamePanelHeight);
+            var image = obj.GetComponent<Image>();
+            Sprite navy = FindSprite(ctx, "ui_panel_frame_ai_dark");
+            if (navy != null)
+            {
+                image.sprite = navy;
+                image.type = Image.Type.Sliced;
+                image.color = Color.white;
+            }
+            else
+            {
+                image.color = ModalNavy;
+            }
+            var outline = obj.GetComponent<Outline>();
+            outline.effectDistance = new Vector2(2f, -2f);
+            outline.effectColor = new Color(ModalGoldColor.r, ModalGoldColor.g, ModalGoldColor.b, 0.85f);
+            return rect;
+        }
+
+        private static Button MakeModalFlatButton(BuilderContext ctx, Transform parent, string name, string label,
+            float x, float y, float width, float height, float fontSize, Color background, Color foreground,
+            Color outlineColor)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
+            PlaceFixed(obj, x, y, width, height);
+            var image = obj.GetComponent<Image>();
+            image.color = background;
+            var outline = obj.GetComponent<Outline>();
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectColor = new Color(outlineColor.r, outlineColor.g, outlineColor.b, 0.75f);
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
+                pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.6f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            obj.AddComponent<UiButtonHover>();
+            var labelObj = Child(obj.transform, "Label", typeof(RectTransform));
+            var rect = labelObj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(6f, 2f);
+            rect.offsetMax = new Vector2(-6f, -2f);
+            var tmp = labelObj.AddComponent<TextMeshProUGUI>();
+            tmp.text = label;
+            tmp.fontSize = fontSize;
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = Mathf.Min(12f, fontSize);
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.color = foreground;
+            tmp.fontStyle = FontStyles.Bold;
+            if (ctx.BodyFont != null)
+            {
+                tmp.font = ctx.BodyFont;
+                if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material;
+            }
+            return button;
+        }
+
+        private static void BuildHiddenMiniGameInput(BuilderContext ctx, Transform parent, string name,
+            string initialText, float x, float y)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            PlaceFixed(obj, x, y, 10f, 10f);
+            var image = obj.GetComponent<Image>();
+            image.color = new Color(0f, 0f, 0f, 0f);
+            image.raycastTarget = false;
+            var input = obj.AddComponent<TMP_InputField>();
+            input.text = initialText;
+            var textObj = Child(obj.transform, "Text", typeof(RectTransform));
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            var tmp = textObj.AddComponent<TextMeshProUGUI>();
+            tmp.fontSize = 10f;
+            tmp.color = new Color(0f, 0f, 0f, 0f);
+            tmp.raycastTarget = false;
+            if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
+            input.textComponent = tmp;
+        }
+
+        private static void FillMiniGameVisualSprites(BuilderContext ctx, VisualMiniGameViews visuals)
+        {
+            if (visuals == null) return;
+            SetSerializedRef(visuals, "rouletteWheelSprite", FindSprite(ctx, "ui_roulette_wheel_ai_a"));
+            SetSerializedRef(visuals, "rouletteFeltSprite", FindSprite(ctx, "ui_roulette_felt_a"));
+            SetSerializedRef(visuals, "slotCabinetSprite", FindSprite(ctx, "ui_slot_cabinet_a"));
+            SetSerializedRef(visuals, "hiLoFeltSprite", FindSprite(ctx, "ui_table_felt_hilo_a"));
+            SetSerializedRef(visuals, "chipBlankSprite", FindSprite(ctx, "ui_rp3_chip_a"));
+            var sprites = new List<UnityEngine.Object>();
+            string atlasPath = ArtGeneratedFolder + "/ui_slot_symbols_a.png";
+            UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(atlasPath);
+            string[] names = { "slot_cherry", "slot_lemon", "slot_bell", "slot_bar", "slot_seven", "slot_diamond" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                Sprite found = null;
+                if (assets != null)
+                {
+                    for (int a = 0; a < assets.Length; a++)
+                    {
+                        var sprite = assets[a] as Sprite;
+                        if (sprite != null && sprite.name == names[i])
+                        {
+                            found = sprite;
+                            break;
+                        }
+                    }
+                }
+                sprites.Add(found);
+            }
+            SetSerializedSpriteArray(visuals, "slotSymbolSprites", sprites);
         }
 
         // H-10: kart sprite'ları Art/Cards klasöründen host'un seri alanına yazılır

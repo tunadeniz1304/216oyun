@@ -26,204 +26,586 @@ namespace HouseEdge.Editor
 {
     /// <summary>
     /// Sahne/prefab kurulumunu kodla yapan idempotent builder (menü:
-    /// House Edge/Build/Rebuild All Scenes). Bilinen kökler (Canvas,
-    /// EventSystem, Systems, Main Camera, Global Light 2D) her koşuda
-    /// silinip yeniden kurulur; UI prefab'ları Assets/_Project/Prefabs/UI/
-    /// altında aynı isimlerle yenilenir. Katalog, fontlar, sprite ve ses
-    /// klipleri AssetDatabase yolundan bulunur; bulunamazsa uyarı verilir
-    /// ama kurulum çökmeden tamamlanır.
-    ///
-    /// Canvas: 1920×1080 referans, ScaleWithScreenSize, match 0.5 (D-17).
-    /// EventSystem: InputSystemUIInputModule (yeni Input System).
-    /// Venue ızgarası: Grid cellSize (1, 0.5) izometrik taban.
+    /// House Edge/Build/Rebuild All Scenes).
     /// </summary>
     public static partial class SceneBuilder
     {
+        // RP-3 referans R-19/R-05: sağda 520px krem panel (sekmeli kart ızgarası),
+        // altta ortada aksiyon çubuğu, HUD altında BUILD MODE kurdelesi.
+        private const float BuildPanelWidth = 520f;
+        private static float BuildPanelTopValue { get { return Mathf.Max(HudBottomOffset + 20f, 116f); } }
+        private const float BuildPanelBottom = 96f;
+        private const float BuildPanelInnerWidth = 488f;
+        private const float BuildTabsTop = 204f;
+        private const float BuildSecondaryTabsTop = 306f;
+        private const float BuildViewportTop = 350f;
+        private const float BuildViewportHeight = 466f;
+        private const float BuildBarWidth = 1100f;
+        private const float BuildBarHeight = 72f;
+        private const float BuildBarBottom = 16f;
 
-        // BUG-12/13: Plan artik tam ekran karartan bir katman degil; ekranin
-        // saginda, HUD'in altinda ve hiz dugmelerinin ustunde duran bir yan
-        // paneldir. Oda (VenueBackground + izgara) solda gorunur kalir.
-        // Icerik tek sutundur ve panel kendi icinde dikey kaydirilir; boylece
-        // uzun esya/personel listeleri kenardan tasmaz, alt bolumlere
-        // kaydirarak ulasilir. Tum cocuk/bolum adlari ve bulma yollari
-        // (BuildSection/..., StaffSection/...) aynen korunur.
+        private static readonly Color BuildRibbonInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+        private static readonly Color BuildSuccessGreen = new Color32(0x4A, 0xB1, 0x6C, 0xFF);
+
         private static void BuildPlanPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<PlanPanelController>();
             root.gameObject.AddComponent<BuildPanelController>();
+            var catalogView = root.gameObject.AddComponent<BuildCatalogView>();
+
             var panel = PanelRoot(ctx, root, "PlanPanel", new Vector2(1f, 0f), new Vector2(1f, 1f),
-                new Vector2(-656f, 92f), new Vector2(-16f, -HudBottomOffset));
+                new Vector2(-16f - BuildPanelWidth, BuildPanelBottom), new Vector2(-16f, -BuildPanelTopValue));
 
-            // Liste bant yukseklikleri katalog sayimlarindan: sabit bantlar
-            // yetersiz kalip (9 oyun esyasi / 9 oda / 6 tadilat) alt bolumlerin
-            // ustune biniyordu; kaydirma icerigi de buna gore uzar.
-            int itemCount = 0;
-            int furnitureCount = 0;
-            int roomCount = 0;
-            int renovationCount = 0;
-            if (ctx.Catalog != null)
-            {
-                if (ctx.Catalog.Items != null)
-                {
-                    for (int i = 0; i < ctx.Catalog.Items.Count; i++)
-                    {
-                        ItemDefinitionData item = ctx.Catalog.Items[i];
-                        if (item == null || item.Category == ItemCategory.None) continue;
-                        if (item.Category == ItemCategory.Game) itemCount++;
-                        else furnitureCount++;
-                    }
-                }
-                if (ctx.Catalog.Rooms != null)
-                {
-                    for (int i = 0; i < ctx.Catalog.Rooms.Count; i++)
-                        if (ctx.Catalog.Rooms[i] != null) roomCount++;
-                }
-                if (ctx.Catalog.Renovations != null)
-                {
-                    for (int i = 0; i < ctx.Catalog.Renovations.Count; i++)
-                        if (ctx.Catalog.Renovations[i] != null) renovationCount++;
-                }
-            }
-            int candidateCount = ctx.Catalog != null && ctx.Catalog.Balance != null
-                && ctx.Catalog.Balance.CandidateCountDefault > 0
-                ? ctx.Catalog.Balance.CandidateCountDefault : 3;
-            float itemHeight = PlanListHeight(itemCount);
-            float furnitureHeight = PlanListHeight(furnitureCount);
-            float roomHeight = PlanListHeight(roomCount);
-            float renovationHeight = PlanListHeight(renovationCount);
-            float candidateHeight = PlanListHeight(candidateCount);
-            // BUG-R3-05: her bolum tek sutun, basliklar alt alta siralanir.
-            // Rooms ve Renovation artik yan yana degil; hicbir liste ayni
-            // dikey bantta cakismaz. Games -> Furniture -> Rooms ->
-            // Renovation -> Staff -> Finance sirasiyla imlec ilerler.
-            const float headingHeight = 36f;
-            const float headingGap = 6f;
-            // H-20/H-25: hazir-olus + tahmin + yerlestirme blogu uste eklendi;
-            // Games basligi bu cursor'dan asagi kayar (icerik kaydirilir).
-            float cursor = 816f;
-            float gamesHeadingTop = cursor;
-            cursor += headingHeight + headingGap;
-            float itemsTop = cursor;
-            cursor += itemHeight + 8f;
-            float furnitureHeadingTop = cursor;
-            cursor += headingHeight + headingGap;
-            float furnitureTop = cursor;
-            cursor += furnitureHeight + 8f;
-            float roomsHeadingTop = cursor;
-            cursor += headingHeight + headingGap;
-            float roomsTop = cursor;
-            cursor += roomHeight + 8f;
-            float renovationHeadingTop = cursor;
-            cursor += headingHeight + headingGap;
-            float renovationsTop = cursor;
-            cursor += renovationHeight + 8f;
-            float staffHeadingTop = cursor;
-            cursor += headingHeight + headingGap;
-            float staffTop = cursor;
-            float candidatesTop = staffTop + 66f;
-            float refreshY = candidatesTop + candidateHeight + 8f;
-            cursor = refreshY + 56f;
-            float financeHeadingTop = cursor;
-            cursor += headingHeight + headingGap;
-            float creditTop = cursor;
-            float loanY = creditTop + 68f;
-            float loanButtonsY = loanY + 106f;
-            float bribeTop = loanButtonsY + 60f;
-            float bribeButtonY = bribeTop + 68f;
-            float contentHeight = bribeButtonY + 60f;
+            // --- Başlık satırı: PLAN + Open the night ---
+            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "PLAN", 28f, TextAlignmentOptions.Left, false);
+            title.fontStyle = FontStyles.Bold;
+            title.characterSpacing = 4f;
+            PlaceFixed(panel.transform.Find("TitleText").gameObject, 16f, 10f, 180f, 44f);
 
-            var content = AddPlanScrollContent(panel, contentHeight);
+            MakeButton(ctx, panel, "OpenNightButton", "OPEN NIGHT", 20f);
+            PlaceFixed(panel.transform.Find("OpenNightButton").gameObject,
+                16f + BuildPanelInnerWidth - 184f, 10f, 184f, 44f);
 
-            MakeText(ctx, content, "TitleText", "PLAN", 40f, TextAlignmentOptions.Center, true);
-            StretchTop(content.transform.Find("TitleText"), 12f, 52f);
-            MakeText(ctx, content, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
-            StretchTop(content.transform.Find("SummaryText"), 68f, 60f);
-            MakeButton(ctx, content, "CleanTrashButton", "Clean trash", 24f);
-            PlaceFixed(content.transform.Find("CleanTrashButton").gameObject, 24f, 136f, 186f, 52f);
-            MakeButton(ctx, content, "OpenNightButton", "Open the night", 24f);
-            PlaceFixed(content.transform.Find("OpenNightButton").gameObject, 222f, 136f, 186f, 52f);
-            // H-14: mekândan haritaya yol (D-12/D-13 kapısı PlanPanelController'dadır).
-            MakeButton(ctx, content, "CityMapButton", "City Map / Relocate", 20f);
-            PlaceFixed(content.transform.Find("CityMapButton").gameObject, 420f, 136f, 186f, 52f);
+            // --- Durum kartı: özet + hazırlık listesi + bu gece tahmini + ipucu ---
+            Color statusColor = Color.Lerp(UiTheme.PanelColor, UiTheme.TextColor, 0.07f);
+            var statusObj = Child(panel, "StatusCard", typeof(RectTransform), typeof(Image), typeof(Outline));
+            PlaceFixed(statusObj, 16f, 62f, BuildPanelInnerWidth, 134f);
+            statusObj.GetComponent<Image>().color = statusColor;
+            var statusOutline = statusObj.GetComponent<Outline>();
+            statusOutline.effectDistance = new Vector2(1f, -1f);
+            statusOutline.effectColor = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g,
+                UiTheme.DimTextColor.b, 0.35f);
 
-            // H-20: gece acmadan once hazir-olus kontrol listesi + tahmin.
-            var readinessText = MakeText(ctx, content, "ReadinessText", "", 21f, TextAlignmentOptions.TopLeft, false);
-            readinessText.fontSizeMax = 21f;
-            readinessText.fontSizeMin = 16f;
-            readinessText.enableAutoSizing = true;
-            StretchTop(content.transform.Find("ReadinessText"), 196f, 150f);
-            var estimateText = MakeText(ctx, content, "TonightEstimateText", "", 21f, TextAlignmentOptions.TopLeft, false);
-            estimateText.fontSizeMax = 21f;
-            estimateText.fontSizeMin = 16f;
-            estimateText.enableAutoSizing = true;
-            StretchTop(content.transform.Find("TonightEstimateText"), 352f, 56f);
+            TextMeshProUGUI summary = MakeText(ctx, statusObj.transform, "SummaryText", "", 14f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
+            summary.fontSizeMax = 14f;
+            summary.fontSizeMin = 9f;
+            summary.enableAutoSizing = true;
+            summary.textWrappingMode = TextWrappingModes.NoWrap;
+            summary.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(summary.gameObject, 10f, 4f, BuildPanelInnerWidth - 20f, 19f);
 
-            // Insa bolumu: her liste tam genislikte tek sutun (BUG-R3-05).
-            MakeText(ctx, content, "BuildSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(content.transform.Find("BuildSummaryText"), 414f, 44f);
+            TextMeshProUGUI readiness = MakeText(ctx, statusObj.transform, "ReadinessText", "", 11.5f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
+            readiness.fontSizeMax = 11.5f;
+            readiness.fontSizeMin = 7.5f;
+            readiness.enableAutoSizing = true;
+            readiness.lineSpacing = -18f;
+            PlaceFixed(readiness.gameObject, 10f, 23f, BuildPanelInnerWidth - 20f, 70f);
 
-            // H-25: kalite secimi + yerlestirme iptali + ipucu + secili esya aksiyonlari.
-            MakeButton(ctx, content, "QualityButton", "Quality: Standard — tap to change", 20f);
-            PlaceFixed(content.transform.Find("QualityButton").gameObject, 24f, 464f, 300f, 52f);
-            MakeButton(ctx, content, "CancelPlacementButton", "Cancel placement", 20f);
-            PlaceFixed(content.transform.Find("CancelPlacementButton").gameObject, 336f, 464f, 264f, 52f);
-            var placementHint = MakeText(ctx, content, "PlacementHintText", "", 21f, TextAlignmentOptions.TopLeft, false);
-            placementHint.fontSizeMax = 21f;
-            placementHint.fontSizeMin = 16f;
-            placementHint.enableAutoSizing = true;
-            StretchTop(content.transform.Find("PlacementHintText"), 522f, 44f);
-            MakePlanHeading(ctx, content, "PlacementHeadingText", "Placed item", 572f);
-            AddVerticalList(content, "PlacementSection/SelectedItemButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -(614f + PlanListHeight(4))), new Vector2(-24f, -614f));
+            TextMeshProUGUI estimate = MakeText(ctx, statusObj.transform, "TonightEstimateText", "", 12f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
+            estimate.fontSizeMax = 12f;
+            estimate.fontSizeMin = 8f;
+            estimate.enableAutoSizing = true;
+            estimate.textWrappingMode = TextWrappingModes.NoWrap;
+            estimate.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(estimate.gameObject, 10f, 94f, BuildPanelInnerWidth - 20f, 18f);
 
-            MakePlanHeading(ctx, content, "GamesHeadingText", "Games", gamesHeadingTop);
-            AddVerticalList(content, "BuildSection/ItemButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -(itemsTop + itemHeight)), new Vector2(-24f, -itemsTop));
+            TextMeshProUGUI hint = MakeText(ctx, statusObj.transform, "PlacementHintText", "", 12f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
+            hint.fontSizeMax = 12f;
+            hint.fontSizeMin = 8f;
+            hint.enableAutoSizing = true;
+            hint.textWrappingMode = TextWrappingModes.NoWrap;
+            hint.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(hint.gameObject, 10f, 112f, BuildPanelInnerWidth - 20f, 18f);
 
-            MakePlanHeading(ctx, content, "FurnitureHeadingText", "Furniture", furnitureHeadingTop);
-            AddVerticalList(content, "BuildSection/FurnitureButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -(furnitureTop + furnitureHeight)), new Vector2(-24f, -furnitureTop));
+            // --- 5 birincil sekme (GAMES / COMFORT / DECOR / SECURITY / INFRASTRUCTURE) ---
+            float tabGap = 8f;
+            float row1Width = (BuildPanelInnerWidth - 2f * tabGap) / 3f;
+            MakeCatalogTab(ctx, panel, "TabGamesButton", "GAMES", 16f, BuildTabsTop, row1Width, 44f, 20f);
+            MakeCatalogTab(ctx, panel, "TabComfortButton", "COMFORT", 16f + row1Width + tabGap, BuildTabsTop, row1Width, 44f, 20f);
+            MakeCatalogTab(ctx, panel, "TabDecorButton", "DECOR", 16f + 2f * (row1Width + tabGap), BuildTabsTop, row1Width, 44f, 20f);
+            float row2Width = (BuildPanelInnerWidth - tabGap) / 2f;
+            MakeCatalogTab(ctx, panel, "TabSecurityButton", "SECURITY", 16f, BuildTabsTop + 50f, row2Width, 44f, 20f);
+            MakeCatalogTab(ctx, panel, "TabInfrastructureButton", "INFRASTRUCTURE", 16f + row2Width + tabGap, BuildTabsTop + 50f, row2Width, 44f, 20f);
 
-            MakePlanHeading(ctx, content, "RoomsHeadingText", "Rooms", roomsHeadingTop);
-            AddVerticalList(content, "BuildSection/RoomButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -(roomsTop + roomHeight)), new Vector2(-24f, -roomsTop));
+            // --- İkincil sekmeler: ROOMS / RENOVATE / STAFF / FINANCE / CITY MAP ---
+            float secondaryGap = 6f;
+            float secondaryWidth = (BuildPanelInnerWidth - 4f * secondaryGap) / 5f;
+            MakeCatalogTab(ctx, panel, "TabRoomsButton", "ROOMS", 16f, BuildSecondaryTabsTop, secondaryWidth, 36f, 14f);
+            MakeCatalogTab(ctx, panel, "TabRenovationButton", "RENOVATE", 16f + (secondaryWidth + secondaryGap), BuildSecondaryTabsTop, secondaryWidth, 36f, 14f);
+            MakeCatalogTab(ctx, panel, "TabStaffButton", "STAFF", 16f + 2f * (secondaryWidth + secondaryGap), BuildSecondaryTabsTop, secondaryWidth, 36f, 14f);
+            MakeCatalogTab(ctx, panel, "TabFinanceButton", "FINANCE", 16f + 3f * (secondaryWidth + secondaryGap), BuildSecondaryTabsTop, secondaryWidth, 36f, 14f);
+            // Map butonu eski isim sözleşmesiyle (PlanPanelController.Awake bağlar).
+            MakeFlatButton(ctx, panel, "CityMapButton", "CITY MAP", 14f, UiTheme.ChipColor, UiTheme.TextColor,
+                new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+            PlaceFixed(panel.transform.Find("CityMapButton").gameObject,
+                16f + 4f * (secondaryWidth + secondaryGap), BuildSecondaryTabsTop, secondaryWidth, 36f);
 
-            MakePlanHeading(ctx, content, "RenovationHeadingText", "Renovation", renovationHeadingTop);
-            AddVerticalList(content, "BuildSection/RenovationButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -(renovationsTop + renovationHeight)), new Vector2(-24f, -renovationsTop));
+            // --- Kart ızgarası (viewport + mask + scroll) ---
+            var viewportObj = Child(panel, "CatalogViewport", typeof(RectTransform), typeof(Image),
+                typeof(RectMask2D), typeof(ScrollRect));
+            // 4 px görsel taşma payı: seçili kartın altın çerçevesi (Outline)
+            // maske tarafından kırpılmasın (içerik 488 px, viewport 496 px).
+            PlaceFixed(viewportObj, 12f, BuildViewportTop, BuildPanelInnerWidth + 8f, BuildViewportHeight);
+            var viewportImage = viewportObj.GetComponent<Image>();
+            viewportImage.color = new Color(0f, 0f, 0f, 0f);
+            viewportImage.raycastTarget = false;
+            var viewportRect = viewportObj.GetComponent<RectTransform>();
 
-            // Personel bolumu
-            MakePlanHeading(ctx, content, "StaffHeadingText", "Staff", staffHeadingTop);
-            MakeText(ctx, content, "StaffSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(content.transform.Find("StaffSummaryText"), staffTop, 60f);
-            AddVerticalList(content, "StaffSection/CandidateButtonsRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -(candidatesTop + candidateHeight)), new Vector2(-24f, -candidatesTop));
-            MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 24f);
-            PlaceFixed(content.transform.Find("RefreshCandidatesButton").gameObject, 24f, refreshY, 280f, 48f);
+            var contentObj = Child(viewportObj.transform, "Content", typeof(RectTransform));
+            var content = contentObj.GetComponent<RectTransform>();
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.offsetMin = new Vector2(4f, -BuildViewportHeight - 4f);
+            content.offsetMax = new Vector2(-4f, -4f);
 
-            // Borc / rusvet bolumu (kredi dugmeleri giris alaninin altindan baslar)
-            MakePlanHeading(ctx, content, "FinanceHeadingText", "Finance", financeHeadingTop);
-            MakeText(ctx, content, "CreditText", "", 24f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(content.transform.Find("CreditText"), creditTop, 60f);
-            MakeIdentityRowOnPanel(ctx, content, "LoanAmountInput", "Loan amount", 24f, loanY, 576f);
-            MakeButton(ctx, content, "BankLoanButton", "Bank loan", 24f);
-            PlaceFixed(content.transform.Find("BankLoanButton").gameObject, 24f, loanButtonsY, 280f, 52f);
-            MakeButton(ctx, content, "LoanSharkButton", "Loan shark", 24f);
-            PlaceFixed(content.transform.Find("LoanSharkButton").gameObject, 320f, loanButtonsY, 280f, 52f);
-            MakeText(ctx, content, "BribeText", "", 24f, TextAlignmentOptions.TopLeft, false);
-            StretchTop(content.transform.Find("BribeText"), bribeTop, 60f);
-            MakeButton(ctx, content, "BribeButton", "Pay bribe step", 24f);
-            PlaceFixed(content.transform.Find("BribeButton").gameObject, 24f, bribeButtonY, 280f, 52f);
+            var scroll = viewportObj.GetComponent<ScrollRect>();
+            scroll.viewport = viewportRect;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+            scroll.verticalNormalizedPosition = 1f;
+
+            BuildCatalogScrollbar(panel, scroll);
+
+            BuildCatalogSections(ctx, content);
+
+            TextMeshProUGUI emptyText = MakeText(ctx, viewportObj.transform, "EmptyText",
+                "No entries in this category.", 18f, TextAlignmentOptions.Center, false, UiTheme.DimTextColor);
+            emptyText.gameObject.SetActive(false);
+            var emptyRect = emptyText.rectTransform;
+            emptyRect.anchorMin = new Vector2(0f, 1f);
+            emptyRect.anchorMax = new Vector2(1f, 1f);
+            emptyRect.pivot = new Vector2(0.5f, 1f);
+            emptyRect.offsetMin = new Vector2(0f, -60f);
+            emptyRect.offsetMax = new Vector2(0f, -20f);
+
+            // --- Alt bağlam satırı: kalite + iptal ---
+            MakeFlatButton(ctx, panel, "QualityButton", "QUALITY: STANDARD", 15f, UiTheme.ChipColor,
+                UiTheme.TextColor, new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+            PlaceFixed(panel.transform.Find("QualityButton").gameObject, 16f, 824f, 300f, 36f);
+            MakeFlatButton(ctx, panel, "CancelPlacementButton", "CANCEL", 15f, UiTheme.ChipColor,
+                UiTheme.TextColor, new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+            PlaceFixed(panel.transform.Find("CancelPlacementButton").gameObject, 324f, 824f, 180f, 36f);
+
+            // --- BUILD MODE kurdelesi (HUD altı, üst orta) ---
+            BuildModeRibbon(ctx, root);
+
+            // --- Alt aksiyon çubuğu (ROTATE/MOVE/SELL/NIGHTLY UPKEEP/DONE) ---
+            BuildActionBar(ctx, root);
+
+            FillCatalogItemSprites(ctx, catalogView);
         }
 
-        // Liste satiri 44px + 6px bosluk (UiLookup.CreateListButton / VerticalLayoutGroup).
+        private static void BuildCatalogScrollbar(RectTransform panel, ScrollRect scroll)
+        {
+            var trackObj = Child(panel, "CatalogScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            PlaceFixed(trackObj, 510f, BuildViewportTop, 5f, BuildViewportHeight);
+            var trackImage = trackObj.GetComponent<Image>();
+            trackImage.color = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.22f);
+            var trackRect = trackObj.GetComponent<RectTransform>();
+            var scrollbar = trackObj.GetComponent<Scrollbar>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+
+            var handleArea = Child(trackObj.transform, "SlidingArea", typeof(RectTransform));
+            var areaRect = handleArea.GetComponent<RectTransform>();
+            areaRect.anchorMin = Vector2.zero;
+            areaRect.anchorMax = Vector2.one;
+            areaRect.offsetMin = Vector2.zero;
+            areaRect.offsetMax = Vector2.zero;
+
+            var handle = Child(handleArea.transform, "Handle", typeof(RectTransform), typeof(Image));
+            var handleImage = handle.GetComponent<Image>();
+            handleImage.color = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.65f);
+            var handleRect = handle.GetComponent<RectTransform>();
+            handleRect.anchorMin = new Vector2(0f, 0f);
+            handleRect.anchorMax = new Vector2(1f, 0f);
+            handleRect.pivot = new Vector2(0.5f, 0.5f);
+            handleRect.sizeDelta = new Vector2(0f, 120f);
+            scrollbar.handleRect = handleRect;
+            scrollbar.targetGraphic = handleImage;
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+        }
+
+        private static void BuildCatalogSections(BuilderContext ctx, RectTransform content)
+        {
+            // BuildSection: ItemButtonsRoot / RoomButtonsRoot / RenovationButtonsRoot (+ CleanTrashButton)
+            var buildSection = MakeTopLeftRect(ctx, content, "BuildSection", BuildPanelInnerWidth, 10f);
+            MakeTopLeftRect(ctx, buildSection, "ItemButtonsRoot", BuildPanelInnerWidth, 10f);
+            MakeTopLeftRect(ctx, buildSection, "RoomButtonsRoot", BuildPanelInnerWidth, 10f);
+            MakeTopLeftRect(ctx, buildSection, "RenovationButtonsRoot", BuildPanelInnerWidth, 10f);
+
+            MakeFlatButton(ctx, buildSection, "CleanTrashButton", "CLEAN TRASH", 16f, UiTheme.ChipColor,
+                UiTheme.TextColor, new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+            PlaceFixed(buildSection.transform.Find("CleanTrashButton").gameObject, 0f, 0f, 200f, 38f);
+
+            // StaffSection: özet + yeni adaylar + aday/atama kartları
+            var staffSection = MakeTopLeftRect(ctx, content, "StaffSection", BuildPanelInnerWidth, 10f);
+            TextMeshProUGUI staffSummary = MakeText(ctx, staffSection, "StaffSummaryText", "", 13.5f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
+            staffSummary.fontSizeMax = 13.5f;
+            staffSummary.fontSizeMin = 9f;
+            staffSummary.enableAutoSizing = true;
+            PlaceFixed(staffSummary.gameObject, 0f, 0f, BuildPanelInnerWidth, 36f);
+            MakeButton(ctx, staffSection, "RefreshCandidatesButton", "NEW CANDIDATES", 16f);
+            PlaceFixed(staffSection.transform.Find("RefreshCandidatesButton").gameObject, 0f, 40f, 220f, 40f);
+            MakeTopLeftRect(ctx, staffSection, "CandidateButtonsRoot", BuildPanelInnerWidth, 10f);
+            var candidateRoot = staffSection.transform.Find("CandidateButtonsRoot");
+            if (candidateRoot != null)
+            {
+                var rect = candidateRoot.GetComponent<RectTransform>();
+                rect.anchoredPosition = new Vector2(0f, -88f);
+                rect.sizeDelta = new Vector2(BuildPanelInnerWidth, 10f);
+            }
+
+            // FinanceSection: kredi/borç ve rüşvet (mevcut mantık aynen bağlanır)
+            var financeSection = MakeTopLeftRect(ctx, content, "FinanceSection", BuildPanelInnerWidth, 340f);
+            TextMeshProUGUI creditText = MakeText(ctx, financeSection, "CreditText", "", 15f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
+            creditText.fontSizeMax = 15f;
+            creditText.fontSizeMin = 10f;
+            creditText.enableAutoSizing = true;
+            PlaceFixed(creditText.gameObject, 0f, 0f, BuildPanelInnerWidth, 50f);
+
+            TextMeshProUGUI loanLabel = MakeText(ctx, financeSection, "LoanAmountInputLabel", "Loan amount", 15f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
+            PlaceFixed(loanLabel.gameObject, 0f, 58f, 220f, 24f);
+
+            Color inputBg = IsLightSurface(UiTheme.PanelColor)
+                ? Color.Lerp(UiTheme.PanelColor, Color.white, 0.75f)
+                : Color.Lerp(UiTheme.PanelColor, UiTheme.TextColor, 0.14f);
+            BuildPanelInput(ctx, financeSection, "LoanAmountInput", 0f, 88f, 260f, 44f, inputBg);
+
+            MakeButton(ctx, financeSection, "BankLoanButton", "BANK LOAN", 19f);
+            PlaceFixed(financeSection.transform.Find("BankLoanButton").gameObject, 0f, 148f, 230f, 44f);
+            MakeButton(ctx, financeSection, "LoanSharkButton", "LOAN SHARK", 19f);
+            PlaceFixed(financeSection.transform.Find("LoanSharkButton").gameObject, 246f, 148f, 230f, 44f);
+
+            TextMeshProUGUI bribeText = MakeText(ctx, financeSection, "BribeText", "", 15f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
+            bribeText.fontSizeMax = 15f;
+            bribeText.fontSizeMin = 10f;
+            bribeText.enableAutoSizing = true;
+            PlaceFixed(bribeText.gameObject, 0f, 208f, BuildPanelInnerWidth, 48f);
+
+            MakeButton(ctx, financeSection, "BribeButton", "PAY BRIBE STEP", 19f);
+            PlaceFixed(financeSection.transform.Find("BribeButton").gameObject, 0f, 268f, 230f, 44f);
+        }
+
+        private static RectTransform MakeTopLeftRect(BuilderContext ctx, Transform parent, string name, float width, float height)
+        {
+            var obj = Child(parent, name, typeof(RectTransform));
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(width, height);
+            return rect;
+        }
+
+        private static Button MakeCatalogTab(BuilderContext ctx, Transform parent, string name, string label,
+            float x, float y, float width, float height, float fontSize)
+        {
+            Button button = MakeFlatButton(ctx, parent, name, label, fontSize, UiTheme.ChipColor,
+                UiTheme.TextColor, new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+            PlaceFixed(parent.Find(name).gameObject, x, y, width, height);
+            return button;
+        }
+
+        private static Button MakeFlatButton(BuilderContext ctx, Transform parent, string name, string label,
+            float fontSize, Color background, Color foreground, Color outlineColor)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
+            var image = obj.GetComponent<Image>();
+            image.color = background;
+            var outline = obj.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectColor = outlineColor;
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = UiTheme.ButtonNormalColor,
+                highlightedColor = UiTheme.ButtonHighlightedColor,
+                pressedColor = UiTheme.ButtonPressedColor,
+                selectedColor = UiTheme.ButtonSelectedColor,
+                disabledColor = UiTheme.ButtonDisabledColor,
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            obj.AddComponent<UiButtonHover>();
+            var labelObj = Child(obj.transform, "Label", typeof(RectTransform));
+            var rect = labelObj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(6f, 2f);
+            rect.offsetMax = new Vector2(-6f, -2f);
+            var tmp = labelObj.AddComponent<TextMeshProUGUI>();
+            tmp.text = label;
+            tmp.fontSize = fontSize;
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = Mathf.Min(10f, fontSize);
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.color = foreground;
+            tmp.characterSpacing = 1.5f;
+            if (ctx.BodyFont != null)
+            {
+                tmp.font = ctx.BodyFont;
+                if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material;
+            }
+            return button;
+        }
+
+        private static bool IsLightSurface(Color color)
+        {
+            return (color.r + color.g + color.b) / 3f > 0.5f;
+        }
+
+        private static void BuildPanelInput(BuilderContext ctx, Transform parent, string name,
+            float x, float y, float width, float height, Color background)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            PlaceFixed(obj, x, y, width, height);
+            obj.GetComponent<Image>().color = background;
+            var outline = obj.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectColor = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.5f);
+            var input = obj.AddComponent<TMP_InputField>();
+            var textObj = Child(obj.transform, "Text", typeof(RectTransform));
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(12f, 4f);
+            textRect.offsetMax = new Vector2(-12f, -4f);
+            var tmp = textObj.AddComponent<TextMeshProUGUI>();
+            tmp.fontSize = 20f;
+            tmp.color = UiTheme.TextColor;
+            tmp.alignment = TextAlignmentOptions.Left;
+            if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
+            input.textComponent = tmp;
+        }
+
+        private static void BuildModeRibbon(BuilderContext ctx, Transform root)
+        {
+            var ribbonObj = Child(root, "BuildRibbon", typeof(RectTransform), typeof(Image));
+            var rect = ribbonObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -Mathf.Max(HudBottomOffset + 12f, 108f));
+            rect.sizeDelta = new Vector2(300f, 50f);
+            var image = ribbonObj.GetComponent<Image>();
+            Sprite ribbonSprite = FindSprite(ctx, "ui_build_mode_ribbon_a");
+            if (ribbonSprite != null)
+            {
+                image.sprite = ribbonSprite;
+                image.preserveAspect = false;
+                image.color = Color.white;
+            }
+            else
+            {
+                image.color = BuildSuccessGreen;
+            }
+            image.raycastTarget = false;
+
+            TextMeshProUGUI label = MakeText(ctx, ribbonObj.transform, "BuildRibbonText", "BUILD MODE",
+                23f, TextAlignmentOptions.Center, false, BuildRibbonInk);
+            var labelRect = label.rectTransform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(24f, 4f);
+            labelRect.offsetMax = new Vector2(-24f, -2f);
+            label.fontStyle = FontStyles.Bold;
+            label.characterSpacing = 3f;
+            label.fontSizeMax = 23f;
+            label.fontSizeMin = 14f;
+            label.enableAutoSizing = true;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.raycastTarget = false;
+        }
+
+        private static void BuildActionBar(BuilderContext ctx, Transform root)
+        {
+            var barObj = Child(root, "BuildActionBar", typeof(RectTransform), typeof(Image), typeof(Outline));
+            var barRect = barObj.GetComponent<RectTransform>();
+            barRect.anchorMin = new Vector2(0.5f, 0f);
+            barRect.anchorMax = new Vector2(0.5f, 0f);
+            barRect.pivot = new Vector2(0.5f, 0f);
+            barRect.anchoredPosition = new Vector2(0f, BuildBarBottom);
+            barRect.sizeDelta = new Vector2(BuildBarWidth, BuildBarHeight);
+            var barImage = barObj.GetComponent<Image>();
+            barImage.color = UiTheme.ChipColor;
+            var barOutline = barObj.GetComponent<Outline>();
+            barOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            barOutline.effectColor = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g,
+                UiTheme.DimTextColor.b, 0.45f);
+
+            MakeBarAction(ctx, barObj.transform, "BuildRotateButton", "ROTATE", "R", 16f, 164f);
+            MakeBarAction(ctx, barObj.transform, "BuildMoveButton", "MOVE", "M", 184f, 148f);
+            MakeBarAction(ctx, barObj.transform, "BuildSellButton", "SELL", "S", 336f, 148f);
+
+            var divider = Child(barObj.transform, "Divider", typeof(RectTransform), typeof(Image));
+            PlaceFixed(divider, 498f, 14f, 2f, 44f);
+            divider.GetComponent<Image>().color = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g,
+                UiTheme.DimTextColor.b, 0.45f);
+            divider.GetComponent<Image>().raycastTarget = false;
+
+            TextMeshProUGUI upkeepLabel = MakeText(ctx, barObj.transform, "UpkeepLabel", "NIGHTLY UPKEEP",
+                12f, TextAlignmentOptions.Left, false, UiTheme.DimTextColor);
+            upkeepLabel.characterSpacing = 1.5f;
+            upkeepLabel.fontStyle = FontStyles.Bold;
+            PlaceFixed(upkeepLabel.gameObject, 516f, 12f, 260f, 18f);
+
+            TextMeshProUGUI upkeepValue = MakeText(ctx, barObj.transform, "UpkeepValueText", "$0",
+                24f, TextAlignmentOptions.Left, false, UiTheme.TextColor);
+            upkeepValue.fontStyle = FontStyles.Bold;
+            PlaceFixed(upkeepValue.gameObject, 516f, 31f, 260f, 32f);
+
+            MakeDoneButton(ctx, barObj.transform, "BuildDoneButton", "DONE", "EXIT BUILD", 908f, 12f, 172f, 48f);
+        }
+
+        private static void MakeBarAction(BuilderContext ctx, Transform parent, string name, string label,
+            string key, float x, float width)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
+            PlaceFixed(obj, x, 12f, width, 48f);
+            var image = obj.GetComponent<Image>();
+            image.color = new Color(1f, 1f, 1f, 0.001f);
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f),
+                pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.5f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            obj.AddComponent<UiButtonHover>();
+
+            TextMeshProUGUI labelText = MakeText(ctx, obj.transform, "Label", label, 19f,
+                TextAlignmentOptions.Left, false, UiTheme.TextColor);
+            labelText.fontStyle = FontStyles.Bold;
+            labelText.characterSpacing = 1.5f;
+            PlaceFixed(labelText.gameObject, 10f, 6f, width - 52f, 36f);
+            labelText.textWrappingMode = TextWrappingModes.NoWrap;
+            labelText.fontSizeMax = 19f;
+            labelText.fontSizeMin = 11f;
+            labelText.enableAutoSizing = true;
+
+            var keyObj = Child(obj.transform, "KeyBadge", typeof(RectTransform), typeof(Image));
+            PlaceFixed(keyObj, width - 38f, 11f, 28f, 26f);
+            keyObj.GetComponent<Image>().color = UiTheme.TextColor;
+            keyObj.GetComponent<Image>().raycastTarget = false;
+            TextMeshProUGUI keyText = MakeText(ctx, keyObj.transform, "KeyText", key, 15f,
+                TextAlignmentOptions.Center, false, UiTheme.PanelColor);
+            var keyRect = keyText.rectTransform;
+            keyRect.anchorMin = Vector2.zero;
+            keyRect.anchorMax = Vector2.one;
+            keyRect.offsetMin = Vector2.zero;
+            keyRect.offsetMax = Vector2.zero;
+            keyText.fontStyle = FontStyles.Bold;
+            keyText.raycastTarget = false;
+        }
+
+        private static void MakeDoneButton(BuilderContext ctx, Transform parent, string name, string label,
+            string sublabel, float x, float y, float width, float height)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
+            PlaceFixed(obj, x, y, width, height);
+            var image = obj.GetComponent<Image>();
+            Sprite sprite = FindSprite(ctx, "ui_button_green_a", "ui_rp3_button_green_a");
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                image.color = Color.white;
+            }
+            else
+            {
+                image.color = BuildSuccessGreen;
+            }
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f),
+                pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.7f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            obj.AddComponent<UiButtonHover>();
+            TextMeshProUGUI labelText = MakeText(ctx, obj.transform, "Label", label, 22f,
+                TextAlignmentOptions.Center, false, UiTheme.ButtonTextColor);
+            labelText.fontStyle = FontStyles.Bold;
+            PlaceFixed(labelText.gameObject, 4f, 4f, width - 8f, 26f);
+            labelText.textWrappingMode = TextWrappingModes.NoWrap;
+            labelText.enableAutoSizing = true;
+            labelText.fontSizeMax = 22f;
+            labelText.fontSizeMin = 12f;
+            TextMeshProUGUI subText = MakeText(ctx, obj.transform, "SubLabel", sublabel, 11f,
+                TextAlignmentOptions.Center, false, UiTheme.ButtonTextColor);
+            subText.characterSpacing = 1.5f;
+            subText.fontStyle = FontStyles.Bold;
+            PlaceFixed(subText.gameObject, 4f, 28f, width - 8f, 16f);
+            subText.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+
+        private static void FillCatalogItemSprites(BuilderContext ctx, BuildCatalogView view)
+        {
+            if (view == null) return;
+            List<ItemCatalogEntry> entries = ItemCatalogDefaults.CreateAll();
+            var ids = new List<string>();
+            var sprites = new List<Sprite>();
+            for (int i = 0; i < entries.Count; i++)
+            {
+                ItemCatalogEntry entry = entries[i];
+                if (entry == null || entry.Data == null || string.IsNullOrEmpty(entry.Data.Id)) continue;
+                string stem = string.IsNullOrEmpty(entry.SpriteStem) ? entry.Data.Id : entry.SpriteStem;
+                Sprite sprite = FindSprite(ctx,
+                    "ui_rp3_card_" + entry.Data.Id + "_a",
+                    "ui_rp3_card_" + entry.Data.Id,
+                    "itm_" + stem + "_standard_a",
+                    "itm_" + stem + "_a",
+                    "itm_" + entry.Data.Id + "_standard_a",
+                    "itm_" + entry.Data.Id + "_a");
+                ids.Add(entry.Data.Id);
+                sprites.Add(sprite);
+            }
+            var serialized = new SerializedObject(view);
+            SerializedProperty idsProperty = serialized.FindProperty("itemIds");
+            SerializedProperty spritesProperty = serialized.FindProperty("itemSprites");
+            if (idsProperty == null || spritesProperty == null)
+            {
+                Debug.LogWarning("[SceneBuilder] BuildCatalogView.itemIds/itemSprites alanları bulunamadı.");
+                return;
+            }
+            idsProperty.arraySize = ids.Count;
+            spritesProperty.arraySize = sprites.Count;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                idsProperty.GetArrayElementAtIndex(i).stringValue = ids[i];
+                spritesProperty.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Eski yardımcılar (geriye uyum için korunur; yeni panel kullanmaz).
         private static float PlanListHeight(int count)
         {
             return Mathf.Max(1, count) * 50f - 6f;
         }
 
-        // BUG-R3-05: tek sutun bolum basliklari (Games/Furniture/Rooms/
-        // Renovation/Staff/Finance). Sabit 36px bant, otomatik kucultme.
         private static void MakePlanHeading(BuilderContext ctx, Transform content, string name, string text, float top)
         {
             var heading = MakeText(ctx, content, name, text, 26f, TextAlignmentOptions.TopLeft, false);
@@ -235,13 +617,8 @@ namespace HouseEdge.Editor
             StretchTop(content.transform.Find(name), top, 36f);
         }
 
-        // Yan panelin kaydirilabilir govdesi: Viewport + Mask + Content +
-        // dikey ScrollRect. Content yuksekligi tum bolumleri kapsar.
         private static RectTransform AddPlanScrollContent(RectTransform panel, float contentHeight)
         {
-            // BUG-R2-03: Viewport goruntusu saydam (alpha 0) oldugundan
-            // stencil Mask icerigi tamamen gomuyordu (bos siyah kutu).
-            // RectMask2D alfa'ya bakmadan dikdortgenle kirpar.
             var viewportObj = Child(panel, "Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             viewportObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
             viewportObj.GetComponent<Image>().raycastTarget = false;
@@ -266,40 +643,8 @@ namespace HouseEdge.Editor
             scroll.vertical = true;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 24f;
-            // Icerik en ustten baslar (BUG-R2-03); yukseklik bolumlerin
-            // toplamini kapsar, panel yuksekliginden uzunsa kaydirilir.
             scroll.verticalNormalizedPosition = 1f;
             content.anchoredPosition = Vector2.zero;
-
-            var trackObj = Child(panel, "VerticalScrollbar", typeof(RectTransform), typeof(Image));
-            trackObj.GetComponent<Image>().color = new Color(0.30f, 0.26f, 0.18f, 0.9f);
-            var track = trackObj.GetComponent<RectTransform>();
-            track.anchorMin = new Vector2(1f, 0f);
-            track.anchorMax = new Vector2(1f, 1f);
-            track.pivot = new Vector2(1f, 0.5f);
-            track.offsetMin = new Vector2(-14f, 12f);
-            track.offsetMax = new Vector2(0f, -12f);
-            var scrollbar = trackObj.AddComponent<Scrollbar>();
-            scrollbar.direction = Scrollbar.Direction.BottomToTop;
-
-            var handleObj = Child(trackObj.transform, "SlidingArea", typeof(RectTransform));
-            var sliding = handleObj.GetComponent<RectTransform>();
-            sliding.anchorMin = Vector2.zero;
-            sliding.anchorMax = Vector2.one;
-            sliding.offsetMin = Vector2.zero;
-            sliding.offsetMax = Vector2.zero;
-            var handle = Child(handleObj.transform, "Handle", typeof(RectTransform), typeof(Image));
-            handle.GetComponent<Image>().color = new Color(0.55f, 0.42f, 0.20f, 1f);
-            var handleRect = handle.GetComponent<RectTransform>();
-            handleRect.anchorMin = new Vector2(0f, 0f);
-            handleRect.anchorMax = new Vector2(1f, 0f);
-            handleRect.offsetMin = Vector2.zero;
-            handleRect.offsetMax = Vector2.zero;
-            handleRect.sizeDelta = new Vector2(0f, 120f);
-            scrollbar.handleRect = handleRect;
-            scrollbar.targetGraphic = handle.GetComponent<Image>();
-            scroll.verticalScrollbar = scrollbar;
-            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
             return content;
         }
 

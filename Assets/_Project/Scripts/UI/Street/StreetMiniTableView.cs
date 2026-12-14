@@ -67,6 +67,25 @@ namespace HouseEdge.UI
         private static readonly Color SelectedGuessColor = new Color(0.62f, 0.48f, 0.16f, 1f);
         private static readonly Color UnselectedGuessColor = new Color(0.32f, 0.24f, 0.10f, 1f);
 
+        // RP-3 görünüm paleti (streette lacivert/altın + ahşap/çuha masası).
+        private static readonly Color StreetWood = new Color32(0x8B, 0x64, 0x45, 0xFF);
+        private static readonly Color StreetWoodDark = new Color32(0x5A, 0x3E, 0x2A, 0xFF);
+        private static readonly Color StreetFelt = new Color32(0x26, 0x5F, 0x3E, 0xFF);
+        private static readonly Color StreetGold = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
+        private static readonly Color StreetGoldBorder = new Color32(0xC9, 0xA4, 0x5C, 0xFF);
+        private static readonly Color StreetNavy = new Color32(0x1C, 0x2D, 0x3F, 0xFF);
+        private static readonly Color StreetRow = new Color32(0x2C, 0x39, 0x49, 0xFF);
+        private static readonly Color StreetInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+        private static readonly Color StreetCream = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
+        private static readonly Color StreetSuccess = new Color32(0x4A, 0xB1, 0x6C, 0xFF);
+        private static readonly Color StreetDanger = new Color32(0xB8, 0x41, 0x3A, 0xFF);
+        private static readonly Color StreetSuccessText = new Color32(0x7E, 0xD9, 0xA0, 0xFF);
+        private static readonly Color StreetDangerText = new Color32(0xFF, 0x8C, 0x73, 0xFF);
+
+        private Transform _actionsRoot;
+        private Transform _visualRoot;
+        private string _actionsSignature = "";
+        private bool _viewSkinApplied;
         private bool _initialized;
 
         private void Awake()
@@ -132,6 +151,245 @@ namespace HouseEdge.UI
             _drawnCardImage = UiLookup.FindImage(transform, "HighCardVisual/DrawnCardImage");
             _playerCardLabel = UiLookup.FindText(transform, "HighCardVisual/PlayerCardLabel");
             _drawnCardLabel = UiLookup.FindText(transform, "HighCardVisual/DrawnCardLabel");
+            _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
+            _visualRoot = UiLookup.FindChild(transform, "VisualRoot");
+            ApplyViewSkin();
+        }
+
+        // RP-3 (yalnız görünüm): sokak mini masası referans R-13 diline yaklaşır
+        // — ahşap çerçeveli yeşil çuha zemin, lacivert sonuç şeridi (metin
+        // kesilmez) ve sağ-alt bölgede tek parça aksiyon düğmeleri. Mantık
+        // StreetPlayPanel'dedir; buton adları/etiketleri korunur.
+        private void ApplyViewSkin()
+        {
+            if (_viewSkinApplied) return;
+            _viewSkinApplied = true;
+
+            if (_visualRoot != null && transform.Find("StreetFeltBackdrop") == null)
+            {
+                var backdrop = new GameObject("StreetFeltBackdrop", typeof(RectTransform), typeof(Image), typeof(Outline));
+                backdrop.transform.SetParent(transform, false);
+                var backdropRect = backdrop.GetComponent<RectTransform>();
+                backdropRect.anchorMin = new Vector2(0f, 1f);
+                backdropRect.anchorMax = new Vector2(0f, 1f);
+                backdropRect.pivot = new Vector2(0f, 1f);
+                backdropRect.anchoredPosition = new Vector2(28f, -94f);
+                backdropRect.sizeDelta = new Vector2(1124f, 316f);
+                var backdropImage = backdrop.GetComponent<Image>();
+                backdropImage.color = StreetWoodDark;
+                backdropImage.raycastTarget = false;
+                var backdropOutline = backdrop.GetComponent<Outline>();
+                backdropOutline.effectDistance = new Vector2(2f, -2f);
+                backdropOutline.effectColor = StreetGoldBorder;
+
+                var felt = new GameObject("StreetFelt", typeof(RectTransform), typeof(Image), typeof(Outline));
+                felt.transform.SetParent(backdrop.transform, false);
+                var feltRect = felt.GetComponent<RectTransform>();
+                feltRect.anchorMin = Vector2.zero;
+                feltRect.anchorMax = Vector2.one;
+                feltRect.offsetMin = new Vector2(10f, 10f);
+                feltRect.offsetMax = new Vector2(-10f, -10f);
+                var feltImage = felt.GetComponent<Image>();
+                feltImage.color = StreetFelt;
+                feltImage.raycastTarget = false;
+                var feltOutline = felt.GetComponent<Outline>();
+                feltOutline.effectDistance = new Vector2(1f, -1f);
+                feltOutline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.55f);
+
+                // Görsel katmanın arkasına yerleştir.
+                backdrop.transform.SetSiblingIndex(_visualRoot.GetSiblingIndex());
+            }
+
+            if (_resultText != null && transform.Find("ResultBar") == null)
+            {
+                var bar = new GameObject("ResultBar", typeof(RectTransform), typeof(Image), typeof(Outline));
+                bar.transform.SetParent(transform, false);
+                var barRect = bar.GetComponent<RectTransform>();
+                barRect.anchorMin = new Vector2(0f, 1f);
+                barRect.anchorMax = new Vector2(0f, 1f);
+                barRect.pivot = new Vector2(0f, 1f);
+                barRect.anchoredPosition = new Vector2(40f, -398f);
+                barRect.sizeDelta = new Vector2(1100f, 46f);
+                var barImage = bar.GetComponent<Image>();
+                barImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.94f);
+                barImage.raycastTarget = false;
+                var barOutline = bar.GetComponent<Outline>();
+                barOutline.effectDistance = new Vector2(1f, -1f);
+                barOutline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.5f);
+                bar.transform.SetSiblingIndex(_resultText.transform.GetSiblingIndex());
+
+                var resultRect = _resultText.rectTransform;
+                resultRect.anchorMin = new Vector2(0f, 1f);
+                resultRect.anchorMax = new Vector2(0f, 1f);
+                resultRect.pivot = new Vector2(0f, 1f);
+                resultRect.anchoredPosition = new Vector2(54f, -403f);
+                resultRect.sizeDelta = new Vector2(1072f, 36f);
+                _resultText.alignment = TextAlignmentOptions.Center;
+                _resultText.fontSizeMax = 23f;
+                _resultText.fontSizeMin = 14f;
+                _resultText.enableAutoSizing = true;
+                _resultText.textWrappingMode = TextWrappingModes.NoWrap;
+                _resultText.overflowMode = TextOverflowModes.Ellipsis;
+                if (_resultText.fontStyle == FontStyles.Normal) _resultText.fontStyle = FontStyles.Bold;
+            }
+
+            if (_actionsRoot != null)
+            {
+                var actionsRect = _actionsRoot.GetComponent<RectTransform>();
+                actionsRect.anchorMin = new Vector2(0f, 1f);
+                actionsRect.anchorMax = new Vector2(0f, 1f);
+                actionsRect.pivot = new Vector2(0f, 1f);
+                // Sağ-alt bant: Necmi öğretici balonu (sol-alt 24..844 x
+                // 24..248) düğmeleri kesmez.
+                actionsRect.anchoredPosition = new Vector2(490f, -590f);
+                actionsRect.sizeDelta = new Vector2(650f, 96f);
+            }
+        }
+
+        private void Update()
+        {
+            if (_root != null && _root.activeSelf)
+            {
+                ApplyViewSkin();
+                RefreshActionStylesIfChanged();
+            }
+            if (!_shuffling) return;
+            _shuffleSeconds += Time.deltaTime;
+            const float duration = 1.2f;
+            float phase = _shuffleSeconds / duration;
+            if (phase >= 1f)
+            {
+                StopShuffle();
+                SetCupsInteractable(_cupsPlayable);
+                return;
+            }
+            for (int i = 0; i < _cupRects.Length; i++)
+            {
+                if (_cupRects[i] == null) continue;
+                float wave = Mathf.Sin(phase * Mathf.PI * 4f + i * 2.094f);
+                float lift = Mathf.Abs(Mathf.Sin(phase * Mathf.PI * 4f + i * 2.094f)) * 26f;
+                _cupRects[i].anchoredPosition = new Vector2(
+                    _cupBasePositions[i].x + wave * 85f,
+                    _cupBasePositions[i].y + lift);
+            }
+        }
+
+        private void RefreshActionStylesIfChanged()
+        {
+            if (_actionsRoot == null) return;
+            var signature = new System.Text.StringBuilder();
+            Button[] buttons = _actionsRoot.GetComponentsInChildren<Button>(false);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] == null) continue;
+                var label = buttons[i].GetComponentInChildren<TextMeshProUGUI>(true);
+                signature.Append(label != null ? label.text : buttons[i].name).Append('|');
+            }
+            string sig = signature.ToString();
+            if (sig == _actionsSignature) return;
+            _actionsSignature = sig;
+            StyleStreetActions(buttons);
+        }
+
+        private static void StyleStreetActions(Button[] buttons)
+        {
+            int count = 0;
+            for (int i = 0; i < buttons.Length; i++) if (buttons[i] != null) count++;
+            if (count == 0) return;
+            int index = 0;
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Button button = buttons[i];
+                if (button == null) continue;
+                string labelText = "";
+                TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (label != null) labelText = label.text ?? "";
+                string lower = labelText.ToLowerInvariant();
+                bool isRoll = lower.Contains("roll");
+                Color bg;
+                Color fg;
+                if (isRoll || lower.Contains("higher") || lower.Contains("cash"))
+                {
+                    bg = StreetSuccess;
+                    fg = StreetInk;
+                }
+                else if (lower.Contains("lower"))
+                {
+                    bg = StreetDanger;
+                    fg = StreetCream;
+                }
+                else
+                {
+                    bg = StreetRow;
+                    fg = StreetCream;
+                }
+                if (lower.Contains("cash"))
+                {
+                    // Cash out altın CTA (referans R-13)
+                    bg = StreetGold;
+                    fg = StreetInk;
+                }
+
+                var rect = button.GetComponent<RectTransform>();
+                float width;
+                float height;
+                float x;
+                float y;
+                if (isRoll && count == 1)
+                {
+                    width = 420f;
+                    height = 66f;
+                    x = (650f - width) * 0.5f;
+                    y = 14f;
+                }
+                else
+                {
+                    float gap = 10f;
+                    width = count == 1 ? 420f : Mathf.Min(210f, (650f - (count - 1) * gap) / count);
+                    height = 62f;
+                    float total = count * width + (count - 1) * gap;
+                    x = (650f - total) * 0.5f + index * (width + gap);
+                    y = 16f;
+                }
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.anchoredPosition = new Vector2(x, -y);
+                rect.sizeDelta = new Vector2(width, height);
+
+                var layoutElement = button.GetComponent<LayoutElement>();
+                if (layoutElement != null) layoutElement.ignoreLayout = true;
+
+                var image = button.GetComponent<Image>();
+                if (image != null)
+                {
+                    image.color = bg;
+                    image.sprite = null;
+                    image.type = Image.Type.Simple;
+                }
+                var outline = button.GetComponent<Outline>();
+                if (outline == null) outline = button.gameObject.AddComponent<Outline>();
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+                outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.65f);
+
+                if (label != null)
+                {
+                    label.color = fg;
+                    label.fontStyle = FontStyles.Bold;
+                    label.alignment = TextAlignmentOptions.Center;
+                    label.fontSizeMax = isRoll ? 26f : 21f;
+                    label.fontSizeMin = 12f;
+                    label.enableAutoSizing = true;
+                    label.textWrappingMode = TextWrappingModes.NoWrap;
+                    label.overflowMode = TextOverflowModes.Ellipsis;
+                    var labelRect = label.rectTransform;
+                    labelRect.anchorMin = Vector2.zero;
+                    labelRect.anchorMax = Vector2.one;
+                    labelRect.offsetMin = new Vector2(8f, 2f);
+                    labelRect.offsetMax = new Vector2(-8f, -2f);
+                }
+                index++;
+            }
         }
 
         private void WireButton(string path, UnityEngine.Events.UnityAction onClick)
@@ -183,9 +441,7 @@ namespace HouseEdge.UI
         {
             UiLookup.SetText(_resultText, text ?? "");
             if (_resultText != null)
-                _resultText.color = favourable
-                    ? new Color(0.55f, 1f, 0.65f, 1f)
-                    : new Color(1f, 0.55f, 0.45f, 1f);
+                _resultText.color = favourable ? StreetSuccessText : StreetDangerText;
         }
 
         public void SetBetInfo(int bet, int minBet, int maxBet, int cash, bool editable)
@@ -353,29 +609,6 @@ namespace HouseEdge.UI
             if (_cupRects == null) return;
             for (int i = 0; i < _cupRects.Length; i++)
                 if (_cupRects[i] != null) _cupRects[i].anchoredPosition = _cupBasePositions[i];
-        }
-
-        private void Update()
-        {
-            if (!_shuffling) return;
-            _shuffleSeconds += Time.deltaTime;
-            const float duration = 1.2f;
-            float phase = _shuffleSeconds / duration;
-            if (phase >= 1f)
-            {
-                StopShuffle();
-                SetCupsInteractable(_cupsPlayable);
-                return;
-            }
-            for (int i = 0; i < _cupRects.Length; i++)
-            {
-                if (_cupRects[i] == null) continue;
-                float wave = Mathf.Sin(phase * Mathf.PI * 4f + i * 2.094f);
-                float lift = Mathf.Abs(Mathf.Sin(phase * Mathf.PI * 4f + i * 2.094f)) * 26f;
-                _cupRects[i].anchoredPosition = new Vector2(
-                    _cupBasePositions[i].x + wave * 85f,
-                    _cupBasePositions[i].y + lift);
-            }
         }
 
         // ---------------------------------------------------------- Yüksek kart

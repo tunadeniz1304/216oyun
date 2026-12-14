@@ -15,6 +15,8 @@ namespace HouseEdge.UI
     /// 3 adaydan personel işe alma (WP5 StaffManager), tadilat + çöp temizliği,
     /// borç/kredi (WP7 DebtManager) ve rüşvet kararı. Hiçbir hesabı kendisi
     /// yapmaz; tüm kurallar sahiplerindeki yöneticilerdedir.
+    /// RP-3: görünüm sekmeli krem panel + 2 sütunlu kart ızgarası + alt aksiyon
+    /// çubuğu (BuildCatalogView) olarak yenilendi; mantık yolu aynen korunur.
     /// </summary>
     public class PlanPanelController : MonoBehaviour
     {
@@ -33,12 +35,6 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _creditText;
         private TextMeshProUGUI _bribeText;
         private TMP_InputField _loanAmountInput;
-        private Transform _itemButtonsRoot;
-        private Transform _furnitureButtonsRoot;
-        private Transform _roomButtonsRoot;
-        private Transform _renovationButtonsRoot;
-        private Transform _candidateButtonsRoot;
-        private Transform _selectedButtonsRoot;
         private Button _openNightButton;
         private Button _cancelPlacementButton;
         private Button _qualityButton;
@@ -46,17 +42,20 @@ namespace HouseEdge.UI
         private PlanReadinessResult _lastReadiness;
         // H-25 kalite secimi: katalog tiklamasi bu kaliteyle hayalet onizlemeyi acar.
         private ItemQuality _selectedQuality = ItemQuality.Standard;
-        private ScrollRect _scrollRect;
+        private BuildCatalogView _catalogView;
+        private BuildCatalogTab _activeTab = BuildCatalogTab.Games;
+        private bool _catalogViewPrepared;
+        private bool _subscribedPanel;
         // Plan'da secilen dekor temasi: None = otomatik (odanin aktif temasi,
-        // yoksa esya taniminin temasi). Furniture listesinin ustundeki dugme
-        // donguler; yerlestirme bu temayla yapilir (tema sprite'i + set bonusu).
+        // yoksa esya taniminin temasi). Dekor sekmesindeki tema karti donguler.
         private ThemeKind _selectedDecorTheme = ThemeKind.None;
-        private bool _scrollResetDone;
-        // Staff bandi tasmasinda kaydirilacak ogelerin SceneBuilder taban
-        // konumlari (ilk Refresh'te yakalanir; her Refresh tabandan hesaplar).
-        private readonly Dictionary<RectTransform, Vector2> _staffOverflowBase = new Dictionary<RectTransform, Vector2>();
-        private float _contentBaseOffsetMinY;
-        private bool _contentBaseCaptured;
+
+        private static readonly Color PastelNeutral = new Color32(0xE9, 0xEF, 0xF3, 0xFF);
+        private static readonly Color PastelComfort = new Color32(0xF7, 0xEE, 0xDC, 0xFF);
+        private static readonly Color PastelDecor = new Color32(0xF3, 0xE6, 0xEC, 0xFF);
+        private static readonly Color PastelSecurity = new Color32(0xE3, 0xEE, 0xF2, 0xFF);
+        private static readonly Color PastelInfrastructure = new Color32(0xEF, 0xE6, 0xD6, 0xFF);
+        private static readonly Color PastelStaff = new Color32(0xEC, 0xE8, 0xF5, 0xFF);
 
         public void Bind(GameSession session, NightController nightController, BuildManager buildManager,
             StaffManager staffManager, DebtManager debtManager)
@@ -73,6 +72,7 @@ namespace HouseEdge.UI
             Resolve();
             EnsureBuildManager();
             EnsureStaffManager();
+            EnsureCatalogView();
             Subscribe();
             Refresh();
         }
@@ -114,6 +114,39 @@ namespace HouseEdge.UI
             return _placementController;
         }
 
+        private BuildCatalogView EnsureCatalogView()
+        {
+            if (_catalogView == null)
+            {
+                _catalogView = GetComponent<BuildCatalogView>();
+                if (_catalogView == null) _catalogView = FindAnyObjectByType<BuildCatalogView>(FindObjectsInactive.Include);
+            }
+            if (_catalogView != null)
+            {
+                _catalogView.EnsureBound();
+                if (!_subscribedPanel)
+                {
+                    _subscribedPanel = true;
+                    _catalogView.TabSelected -= OnCatalogTabSelected;
+                    _catalogView.TabSelected += OnCatalogTabSelected;
+                    _catalogView.RotateRequested -= OnRotateRequested;
+                    _catalogView.RotateRequested += OnRotateRequested;
+                    _catalogView.MoveRequested -= OnMoveRequested;
+                    _catalogView.MoveRequested += OnMoveRequested;
+                    _catalogView.SellRequested -= OnSellRequested;
+                    _catalogView.SellRequested += OnSellRequested;
+                    _catalogView.DoneRequested -= OnDoneRequested;
+                    _catalogView.DoneRequested += OnDoneRequested;
+                }
+                if (!_catalogViewPrepared)
+                {
+                    _catalogViewPrepared = true;
+                    _catalogView.SetActiveTab(_activeTab);
+                }
+            }
+            return _catalogView;
+        }
+
         private void Awake()
         {
             Resolve();
@@ -147,6 +180,7 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "BribeButton", delegate { AudioManager.Click(); PayBribe(); });
             _openNightButton = UiLookup.FindComponent<Button>(transform, "OpenNightButton");
             if (_session == null) _session = GameSession.Instance;
+            EnsureCatalogView();
             Subscribe();
             // Bootstrap Bind'i Awake'ten once cagirmis olabilir: o ilk
             // Refresh'te liste kokleri henuz cozulmemisti. Resolve sonrasi
@@ -158,6 +192,7 @@ namespace HouseEdge.UI
         {
             if (_session == null) _session = GameSession.Instance;
             Resolve();
+            EnsureCatalogView();
             Subscribe();
             Refresh();
         }
@@ -202,13 +237,6 @@ namespace HouseEdge.UI
             EnsurePlacementController();
             GameState state = _session != null ? _session.State : null;
             if (state == null) return;
-            // Kaydirma ilk acilista en ustte baslasin; sonraki Refresh'lerde
-            // kullanicinin kaydirma konumuna dokunulmaz (BUG-R2-03).
-            if (!_scrollResetDone)
-            {
-                _scrollResetDone = true;
-                if (_scrollRect != null) _scrollRect.verticalNormalizedPosition = 1f;
-            }
             IContentCatalog catalog = _session.Catalog;
 
             bool inPlan = state.CurrentPhase == NightPhase.Plan;
@@ -238,60 +266,84 @@ namespace HouseEdge.UI
             UiLookup.SetText(_creditText, CreditSummary(state, catalog));
             UiLookup.SetText(_bribeText, BribeSummary(state, catalog));
 
-            RebuildItemButtons(state, catalog, _itemButtonsRoot, true);
-            RebuildItemButtons(state, catalog, _furnitureButtonsRoot, false);
-            RebuildSelectedItemButtons(state);
-            RebuildRoomButtons(state, catalog);
-            RebuildRenovationButtons(state, catalog);
-            RebuildCandidateButtons(state);
-            AdjustStaffSectionOverflow();
+            int venueTier = activeVenue != null ? (int)activeVenue.Tier : (int)VenueTier.Tier1;
+            BuildCatalogView view = EnsureCatalogView();
+            if (view != null)
+            {
+                view.BeginRebuild();
+                if (IsItemTab(_activeTab))
+                {
+                    BuildItemCards(state, catalog, activeVenue, venueTier, _activeTab);
+                }
+                BuildRoomCards(catalog);
+                BuildRenovationCards(state, catalog);
+                BuildCandidateCards(state, catalog);
+                view.EndRebuild();
+                view.SetBuildChromeVisible(inPlan);
+                view.SetNightlyUpkeep(NightlyUpkeep(activeVenue, catalog));
+                UpdateActionBarState(view);
+            }
         }
 
-        // Aday bandi SceneBuilder'da yalniz CandidateCountDefault satiri
-        // kadar yer ayirir; R3a krupiye atama satirlari ayni kokte buyur ve
-        // bandi asarsa Refresh/Finance ogelerinin ustune biner. Tasma kadar
-        // (satir basina 50px: 44 + 6 bosluk) alt ogeleri ve kaydirma
-        // icerigini asagi iter; her Refresh taban konumdan yeniden hesaplar.
-        private void AdjustStaffSectionOverflow()
+        private static bool IsItemTab(BuildCatalogTab tab)
         {
-            if (_candidateButtonsRoot == null) return;
-            int reserved = 3;
-            if (_session != null && _session.Catalog != null && _session.Catalog.Balance != null
-                && _session.Catalog.Balance.CandidateCountDefault > 0)
+            return BuildCatalogRules.IsItemTab(tab);
+        }
+
+        private void UpdateActionBarState(BuildCatalogView view)
+        {
+            PlacementModeController controller = EnsurePlacementController();
+            bool active = controller != null && controller.Mode != PlacementInteractionMode.None;
+            bool selected = controller != null && controller.Mode == PlacementInteractionMode.Selected
+                && controller.SelectedPlacement != null;
+            view.SetActionStates(active, selected, selected, true);
+        }
+
+        private void OnCatalogTabSelected(BuildCatalogTab tab)
+        {
+            _activeTab = tab;
+            Refresh();
+        }
+
+        private void OnRotateRequested()
+        {
+            AudioManager.Click();
+            PlacementModeController controller = EnsurePlacementController();
+            if (controller != null && controller.Mode != PlacementInteractionMode.None) controller.RotateByInput();
+            Refresh();
+        }
+
+        private void OnMoveRequested()
+        {
+            AudioManager.Click();
+            PlacementModeController controller = EnsurePlacementController();
+            if (controller != null && controller.Mode == PlacementInteractionMode.Selected)
             {
-                reserved = _session.Catalog.Balance.CandidateCountDefault;
+                controller.BeginMoveSelected();
             }
-            float overflow = Mathf.Max(0, _candidateButtonsRoot.childCount - reserved) * 50f;
-            string[] belowNames =
+            Refresh();
+        }
+
+        private void OnSellRequested()
+        {
+            AudioManager.Click();
+            PlacementModeController controller = EnsurePlacementController();
+            if (controller != null && controller.Mode == PlacementInteractionMode.Selected)
             {
-                "RefreshCandidatesButton", "FinanceHeadingText", "CreditText",
-                "LoanAmountInputLabel", "LoanAmountInput", "BankLoanButton",
-                "LoanSharkButton", "BribeText", "BribeButton"
-            };
-            for (int i = 0; i < belowNames.Length; i++)
-            {
-                Transform found = UiLookup.FindChild(transform, belowNames[i]);
-                RectTransform rect = found != null ? found as RectTransform : null;
-                if (rect == null) continue;
-                Vector2 basePos;
-                if (!_staffOverflowBase.TryGetValue(rect, out basePos))
-                {
-                    basePos = rect.anchoredPosition;
-                    _staffOverflowBase[rect] = basePos;
-                }
-                rect.anchoredPosition = new Vector2(basePos.x, basePos.y - overflow);
+                controller.SellSelected();
             }
-            if (_scrollRect != null && _scrollRect.content != null)
+            Refresh();
+        }
+
+        private void OnDoneRequested()
+        {
+            AudioManager.Click();
+            PlacementModeController controller = EnsurePlacementController();
+            if (controller != null && controller.Mode != PlacementInteractionMode.None)
             {
-                if (!_contentBaseCaptured)
-                {
-                    _contentBaseOffsetMinY = _scrollRect.content.offsetMin.y;
-                    _contentBaseCaptured = true;
-                }
-                Vector2 offsetMin = _scrollRect.content.offsetMin;
-                offsetMin.y = _contentBaseOffsetMinY - overflow;
-                _scrollRect.content.offsetMin = offsetMin;
+                controller.CancelPlacement();
             }
+            Refresh();
         }
 
         private string BuildSummary(GameState state)
@@ -305,51 +357,157 @@ namespace HouseEdge.UI
                 + " · Concealment " + venue.Metrics.Concealment;
         }
 
-        // BUG-R3-05: Games ve Furniture ayri tek-sutun bolumlerdir; ayni
-        // uretim yolu iki listeyi de besler, yalniz kategori filtresi degisir.
-        private void RebuildItemButtons(GameState state, IContentCatalog catalog, Transform root, bool gameItems)
+        private int NightlyUpkeep(VenueInstanceState venue, IContentCatalog catalog)
         {
-            UiLookup.ClearChildren(root);
-            // BUG-R2-03: yonetici henuz cozulebilmis olmasa bile katalog
-            // butonlari listelenir; tiklama aninda tembel cozulur/toast'lanir.
-            if (root == null || catalog == null || catalog.Items == null) return;
-            if (!gameItems)
+            if (venue == null || venue.Rooms == null || catalog == null) return 0;
+            int total = 0;
+            for (int r = 0; r < venue.Rooms.Count; r++)
             {
-                // Minimal tema secimi: furniture listesinin ustunde tek dugme;
-                // tiklayinca tema dongusu ilerler (None = otomatik).
-                string themeLabel = "Decor theme: " + DecorThemeDisplayName(_selectedDecorTheme)
-                    + " — tap to change";
-                UiLookup.CreateListButton(root, themeLabel, delegate
+                RoomInstanceState room = venue.Rooms[r];
+                if (room == null || room.Placements == null) continue;
+                for (int p = 0; p < room.Placements.Count; p++)
                 {
-                    AudioManager.Click();
-                    _selectedDecorTheme = NextDecorTheme(_selectedDecorTheme);
-                    if (_session != null) _session.RaiseStateChanged();
-                }, null);
+                    ItemPlacementState placement = room.Placements[p];
+                    if (placement == null) continue;
+                    ItemDefinitionData item;
+                    if (catalog.TryGetItem(placement.ItemDefinitionId, out item) && item != null)
+                    {
+                        total += Math.Max(0, item.NightlyUpkeep);
+                    }
+                }
             }
+            return total;
+        }
+
+        // ---------------------------------------------------------------- Katalog kartları
+
+        private void BuildItemCards(GameState state, IContentCatalog catalog, VenueInstanceState venue,
+            int venueTier, BuildCatalogTab tab)
+        {
+            BuildCatalogView view = _catalogView;
+            if (view == null || catalog == null || catalog.Items == null) return;
+            PlacementModeController controller = EnsurePlacementController();
+
+            if (tab == BuildCatalogTab.Decor)
+            {
+                string themeLabel = "Theme: " + DecorThemeDisplayName(_selectedDecorTheme);
+                view.AddItemCard("DecorThemeCard", null, "TH", themeLabel, "", "",
+                    "Tap to change the decor theme", "DECOR", false, false, PastelDecor, delegate
+                    {
+                        AudioManager.Click();
+                        _selectedDecorTheme = NextDecorTheme(_selectedDecorTheme);
+                        if (_session != null) _session.RaiseStateChanged();
+                    });
+            }
+
             var items = catalog.Items;
-            VenueInstanceState venue = _session.GetActiveVenue();
-            int venueTier = venue != null ? (int)venue.Tier : (int)VenueTier.Tier1;
             for (int i = 0; i < items.Count; i++)
             {
                 ItemDefinitionData item = items[i];
-                if (item == null) continue;
-                if (gameItems ? item.Category != ItemCategory.Game
-                    : item.Category == ItemCategory.Game || item.Category == ItemCategory.None) continue;
+                if (item == null || item.Category == ItemCategory.None) continue;
+                if (!MatchesTab(item.Category, tab)) continue;
                 ItemDefinitionData capturedItem = item;
-                // H-20/H-25: basamak rozeti + uc kalite fiyati + etki ozeti;
-                // basamak kilitli esya tiklanamaz gorunur.
-                string label = PlacementLogic.ItemListLabel(item, venueTier,
-                    catalog.Balance);
-                Button row = UiLookup.CreateListButton(root, label, delegate
-                {
-                    AudioManager.Click();
-                    BeginPlacementFromCatalog(capturedItem);
-                }, null);
-                if (row != null && PlacementLogic.IsTierLocked(item, venueTier))
-                {
-                    row.interactable = false;
-                }
+                bool locked = PlacementLogic.IsTierLocked(item, venueTier);
+                string displayName = string.IsNullOrEmpty(item.DisplayNameEn)
+                    ? HumanizeEnumName(item.Id) : item.DisplayNameEn;
+                int price = PlacementLogic.PriceFor(item, _selectedQuality, catalog.Balance);
+                string priceText = HudTextFormatter.FormatCash(price);
+                string upkeepText = item.NightlyUpkeep > 0
+                    ? "-" + HudTextFormatter.FormatCash(item.NightlyUpkeep) + "/n" : "$0/n";
+                string effect = EffectSummary(item);
+                string badge = locked
+                    ? "LOCKED"
+                    : (item.MinTier > 1 ? "T" + Math.Max(1, item.MinTier) : "");
+                bool selected = controller != null && controller.Mode == PlacementInteractionMode.Buying
+                    && controller.PendingItem != null && controller.PendingItem.Id == item.Id;
+                Button card = view.AddItemCard("ItemCard_" + item.Id, view.ResolveItemSprite(item.Id),
+                    Monogram(displayName), displayName, priceText, upkeepText, effect, badge, locked, selected,
+                    CategoryPastel(item.Category), delegate
+                    {
+                        AudioManager.Click();
+                        BeginPlacementFromCatalog(capturedItem);
+                    });
+                if (card != null && locked) card.interactable = false;
             }
+        }
+
+        private static bool MatchesTab(ItemCategory category, BuildCatalogTab tab)
+        {
+            return BuildCatalogRules.MatchesTab(category, tab);
+        }
+
+        private static Color CategoryPastel(ItemCategory category)
+        {
+            switch (category)
+            {
+                case ItemCategory.Comfort:
+                case ItemCategory.Service:
+                    return PastelComfort;
+                case ItemCategory.Decor:
+                case ItemCategory.Entertainment:
+                    return PastelDecor;
+                case ItemCategory.Security:
+                    return PastelSecurity;
+                case ItemCategory.Infrastructure:
+                    return PastelInfrastructure;
+                default:
+                    return PastelNeutral;
+            }
+        }
+
+        private static string EffectSummary(ItemDefinitionData item)
+        {
+            if (item == null) return "";
+            var parts = new List<string>();
+            if (item.Capacity != 0) parts.Add("+" + item.Capacity + " Cap.");
+            if (item.Attraction != 0) parts.Add(Signed(item.Attraction) + " Att.");
+            if (item.Comfort != 0) parts.Add(Signed(item.Comfort) + " Com.");
+            if (item.Security != 0) parts.Add(Signed(item.Security) + " Sec.");
+            if (item.Concealment != 0) parts.Add(Signed(item.Concealment) + " Con.");
+            if (parts.Count == 0) parts.Add(item.WidthCells + "x" + item.HeightCells);
+            return string.Join("  ", parts.ToArray());
+        }
+
+        private static string RoomEffectSummary(RoomDefinitionData room)
+        {
+            if (room == null) return "";
+            var parts = new List<string>();
+            if (room.CapacityBonus != 0) parts.Add("+" + room.CapacityBonus + " Cap.");
+            if (room.AttractionBonus != 0) parts.Add(Signed(room.AttractionBonus) + " Att.");
+            if (room.ComfortBonus != 0) parts.Add(Signed(room.ComfortBonus) + " Com.");
+            if (room.SecurityBonus != 0) parts.Add(Signed(room.SecurityBonus) + " Sec.");
+            if (room.ConcealmentBonus != 0) parts.Add(Signed(room.ConcealmentBonus) + " Con.");
+            if (parts.Count == 0) parts.Add(room.GridWidth + "x" + room.GridHeight + " grid");
+            return string.Join("  ", parts.ToArray());
+        }
+
+        private static string RenovationEffectSummary(RenovationDefinitionData renovation)
+        {
+            if (renovation == null) return "";
+            var parts = new List<string>();
+            if (renovation.AttractionBonus != 0) parts.Add(Signed(renovation.AttractionBonus) + " Att.");
+            if (renovation.ComfortBonus != 0) parts.Add(Signed(renovation.ComfortBonus) + " Com.");
+            if (renovation.ConcealmentBonus != 0) parts.Add(Signed(renovation.ConcealmentBonus) + " Con.");
+            if (parts.Count == 0) parts.Add("One-time upgrade");
+            return string.Join("  ", parts.ToArray());
+        }
+
+        private static string Signed(int value)
+        {
+            return value > 0 ? "+" + value : value.ToString();
+        }
+
+        private static string Monogram(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "?";
+            string[] words = text.Split(new[] { ' ', '-', '&', '/', '·' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length >= 2)
+            {
+                return (char.ToUpperInvariant(words[0][0]).ToString()
+                    + char.ToUpperInvariant(words[1][0])).ToUpperInvariant();
+            }
+            string single = words.Length == 1 ? words[0] : text;
+            return single.Length >= 2 ? single.Substring(0, 2).ToUpperInvariant() : single.ToUpperInvariant();
         }
 
         // H-25: katalog tiklamasi artik otomatik yerlestirmez; secili
@@ -386,8 +544,7 @@ namespace HouseEdge.UI
             TextMeshProUGUI label = _qualityButton.GetComponentInChildren<TextMeshProUGUI>(true);
             if (label != null)
             {
-                label.text = "Quality: " + PlacementLogic.QualityDisplayName(_selectedQuality)
-                    + " — tap to change";
+                label.text = "QUALITY: " + PlacementLogic.QualityDisplayName(_selectedQuality).ToUpperInvariant();
             }
         }
 
@@ -422,50 +579,6 @@ namespace HouseEdge.UI
             if (_nightController == null)
                 _nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
             if (_nightController != null) _nightController.OpenNight();
-        }
-
-        // H-25 secimi: Move / Rotate / Sell (%50) / Assign dealer dugmeleri.
-        private void RebuildSelectedItemButtons(GameState state)
-        {
-            UiLookup.ClearChildren(_selectedButtonsRoot);
-            if (_selectedButtonsRoot == null || state == null) return;
-            PlacementModeController controller = EnsurePlacementController();
-            if (controller == null) return;
-
-            if (controller.Mode == PlacementInteractionMode.Buying)
-            {
-                UiLookup.CreateListButton(_selectedButtonsRoot,
-                    "Cancel placement (click a cell to place · R rotate · Esc)",
-                    delegate { AudioManager.Click(); controller.CancelPlacement(); }, null);
-                return;
-            }
-            if (controller.Mode == PlacementInteractionMode.Moving)
-            {
-                UiLookup.CreateListButton(_selectedButtonsRoot,
-                    "Cancel move (click a cell to drop · R rotate · Esc)",
-                    delegate { AudioManager.Click(); controller.CancelOrDeselect(); }, null);
-                return;
-            }
-            if (controller.Mode != PlacementInteractionMode.Selected || controller.SelectedPlacement == null)
-            {
-                return;
-            }
-
-            string placementId = controller.SelectedPlacement.PlacementId;
-            string itemName = controller.SelectedPlacementName();
-            if (string.IsNullOrEmpty(itemName)) itemName = controller.SelectedPlacement.ItemDefinitionId;
-            int sellValue = controller.SelectedSellValue();
-            StaffMemberState dealer = StaffManager.GetAssignedDealer(state, placementId);
-            UiLookup.CreateListButton(_selectedButtonsRoot, "Move " + itemName,
-                delegate { AudioManager.Click(); controller.BeginMoveSelected(); }, null);
-            UiLookup.CreateListButton(_selectedButtonsRoot, "Rotate " + itemName + " (R)",
-                delegate { AudioManager.Click(); controller.RotateSelected(); }, null);
-            UiLookup.CreateListButton(_selectedButtonsRoot,
-                "Sell " + itemName + " (+" + HudTextFormatter.FormatCash(sellValue) + " · 50%)",
-                delegate { AudioManager.Click(); controller.SellSelected(); }, null);
-            UiLookup.CreateListButton(_selectedButtonsRoot,
-                "Assign dealer — " + (dealer != null ? dealer.DisplayName : "none"),
-                delegate { AudioManager.Click(); controller.AssignDealerToSelected(); }, null);
         }
 
         private void BuyAndPlace(ItemDefinitionData item)
@@ -532,32 +645,36 @@ namespace HouseEdge.UI
             Toast("No free space for " + item.DisplayNameEn + " in the first room.");
         }
 
-        private void RebuildRoomButtons(GameState state, IContentCatalog catalog)
+        private void BuildRoomCards(IContentCatalog catalog)
         {
-            UiLookup.ClearChildren(_roomButtonsRoot);
-            if (catalog == null || catalog.Rooms == null) return;
+            BuildCatalogView view = _catalogView;
+            if (view == null || catalog == null || catalog.Rooms == null) return;
             var rooms = catalog.Rooms;
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomDefinitionData room = rooms[i];
                 if (room == null) continue;
                 string roomId = room.Id;
-                string label = "Open room: " + RoomDisplayName(room) + " — " + HudTextFormatter.FormatCash(room.InstallCost);
-                UiLookup.CreateListButton(_roomButtonsRoot, label, delegate
-                {
-                    AudioManager.Click();
-                    if (EnsureBuildManager() == null) { Toast("Build manager is unavailable."); return; }
-                    BuildOperationResult result = _buildManager.TryOpenRoom(roomId);
-                    Toast(result != null && result.Success ? "Room opened." : "Could not open the room.");
-                    if (_session != null) _session.RaiseStateChanged();
-                }, null);
+                string title = RoomDisplayName(room);
+                string rentText = room.NightlyRentIncrease > 0
+                    ? "+" + HudTextFormatter.FormatCash(room.NightlyRentIncrease) + "/n" : "";
+                view.AddRoomCard("RoomCard_" + roomId, null, Monogram(title), title,
+                    HudTextFormatter.FormatCash(room.InstallCost), rentText, RoomEffectSummary(room),
+                    "ROOM", false, PastelNeutral, delegate
+                    {
+                        AudioManager.Click();
+                        if (EnsureBuildManager() == null) { Toast("Build manager is unavailable."); return; }
+                        BuildOperationResult result = _buildManager.TryOpenRoom(roomId);
+                        Toast(result != null && result.Success ? "Room opened." : "Could not open the room.");
+                        if (_session != null) _session.RaiseStateChanged();
+                    });
             }
         }
 
-        private void RebuildRenovationButtons(GameState state, IContentCatalog catalog)
+        private void BuildRenovationCards(GameState state, IContentCatalog catalog)
         {
-            UiLookup.ClearChildren(_renovationButtonsRoot);
-            if (catalog == null || catalog.Renovations == null) return;
+            BuildCatalogView view = _catalogView;
+            if (view == null || catalog == null || catalog.Renovations == null) return;
             RoomInstanceState room = FirstRoom(state);
             var renovations = catalog.Renovations;
             for (int i = 0; i < renovations.Count; i++)
@@ -565,16 +682,18 @@ namespace HouseEdge.UI
                 RenovationDefinitionData renovation = renovations[i];
                 if (renovation == null) continue;
                 string renovationId = renovation.Id;
-                string label = RenovationDisplayName(renovation) + " — " + HudTextFormatter.FormatCash(renovation.Cost);
-                UiLookup.CreateListButton(_renovationButtonsRoot, label, delegate
-                {
-                    AudioManager.Click();
-                    if (EnsureBuildManager() == null) { Toast("Build manager is unavailable."); return; }
-                    if (room == null) { Toast("No room yet."); return; }
-                    BuildOperationResult result = _buildManager.TryCompleteRenovation(room, renovationId);
-                    Toast(result != null && result.Success ? "Renovation complete." : "Renovation not possible now.");
-                    if (_session != null) _session.RaiseStateChanged();
-                }, null);
+                string title = RenovationDisplayName(renovation);
+                view.AddRenovationCard("RenovationCard_" + renovationId, null, Monogram(title), title,
+                    HudTextFormatter.FormatCash(renovation.Cost), "", RenovationEffectSummary(renovation),
+                    "UPGRADE", false, PastelDecor, delegate
+                    {
+                        AudioManager.Click();
+                        if (EnsureBuildManager() == null) { Toast("Build manager is unavailable."); return; }
+                        if (room == null) { Toast("No room yet."); return; }
+                        BuildOperationResult result = _buildManager.TryCompleteRenovation(room, renovationId);
+                        Toast(result != null && result.Success ? "Renovation complete." : "Renovation not possible now.");
+                        if (_session != null) _session.RaiseStateChanged();
+                    });
             }
         }
 
@@ -608,44 +727,47 @@ namespace HouseEdge.UI
             if (_session != null) _session.RaiseStateChanged();
         }
 
-        private void RebuildCandidateButtons(GameState state)
+        private void BuildCandidateCards(GameState state, IContentCatalog catalog)
         {
-            UiLookup.ClearChildren(_candidateButtonsRoot);
-            // Aday listesi doğrudan durumdan çizilir; yönetici bağı yoksa bile
-            // liste görünmeli (işe alma tıklamada tembel çözülür).
-            if (state.PendingCandidates == null) return;
-            var candidates = state.PendingCandidates;
-            for (int i = 0; i < candidates.Count; i++)
+            BuildCatalogView view = _catalogView;
+            if (view == null) return;
+            if (state.PendingCandidates != null)
             {
-                StaffCandidateState candidate = candidates[i];
-                if (candidate == null) continue;
-                string candidateId = candidate.CandidateId;
-                string label = candidate.DisplayName + " · " + candidate.RoleKind
-                    + " · Skill " + candidate.Skill + " · Loyalty " + candidate.Loyalty
-                    + " · " + HudTextFormatter.FormatCash(candidate.WagePerNight) + "/night";
-                UiLookup.CreateListButton(_candidateButtonsRoot, label, delegate
+                var candidates = state.PendingCandidates;
+                for (int i = 0; i < candidates.Count; i++)
                 {
-                    AudioManager.Click();
-                    if (_staffManager == null)
-                        _staffManager = FindAnyObjectByType<StaffManager>(FindObjectsInactive.Include);
-                    if (_session == null) _session = GameSession.Instance;
-                    VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
-                    string venueId = venue != null ? venue.InstanceId : "";
-                    bool hired = _staffManager != null && _staffManager.HireCandidate(candidateId, venueId, "");
-                    Toast(hired ? "Hired." : "Could not hire this candidate.");
-                    if (_session != null) _session.RaiseStateChanged();
-                }, null);
+                    StaffCandidateState candidate = candidates[i];
+                    if (candidate == null) continue;
+                    string candidateId = candidate.CandidateId;
+                    string title = candidate.DisplayName + " · " + candidate.RoleKind;
+                    string meta = "Skill " + candidate.Skill + " · Loyalty " + candidate.Loyalty + " · Tap to hire";
+                    view.AddCandidateCard("CandidateCard_" + candidateId, null,
+                        Monogram(candidate.DisplayName), title,
+                        HudTextFormatter.FormatCash(candidate.WagePerNight) + "/night", "", meta,
+                        "CANDIDATE", false, PastelStaff, delegate
+                        {
+                            AudioManager.Click();
+                            if (_staffManager == null)
+                                _staffManager = FindAnyObjectByType<StaffManager>(FindObjectsInactive.Include);
+                            if (_session == null) _session = GameSession.Instance;
+                            VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+                            string venueId = venue != null ? venue.InstanceId : "";
+                            bool hired = _staffManager != null && _staffManager.HireCandidate(candidateId, venueId, "");
+                            Toast(hired ? "Hired." : "Could not hire this candidate.");
+                            if (_session != null) _session.RaiseStateChanged();
+                        });
+                }
             }
-            RebuildDealerAssignmentButtons(state);
+            RebuildDealerAssignmentCards(state);
         }
 
-        // BUG-R3-01 (c): her krupiye gerektiren masanın yanında mevcut
-        // krupiye ve "Assign dealer" düğmesi. Tıklama, boştaki krupiyeler
-        // arasında sıradakini atar (StaffManager.CycleDealerAssignment).
-        // Yeni sahne kökü açılmaz; aday listesinin kökü yeniden kullanılır.
-        private void RebuildDealerAssignmentButtons(GameState state)
+        // BUG-R3-01 (c): her krupiye gerektiren masanin yaninda mevcut
+        // krupiye ve "Assign dealer" karti. Tiklama, boştaki krupiyeler
+        // arasinda siradakini atar (StaffManager.CycleDealerAssignment).
+        private void RebuildDealerAssignmentCards(GameState state)
         {
-            if (_candidateButtonsRoot == null || state == null) return;
+            BuildCatalogView view = _catalogView;
+            if (view == null || state == null) return;
             VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
             if (venue == null || venue.Rooms == null) return;
             IContentCatalog catalog = _session.Catalog;
@@ -667,20 +789,20 @@ namespace HouseEdge.UI
                     {
                         tableName = item.DisplayNameEn;
                     }
-                    string label = tableName + " · Dealer: "
-                        + (dealer != null ? dealer.DisplayName : "none")
-                        + " — Assign dealer";
-                    UiLookup.CreateListButton(_candidateButtonsRoot, label, delegate
-                    {
-                        AudioManager.Click();
-                        if (_staffManager == null)
-                            _staffManager = FindAnyObjectByType<StaffManager>(FindObjectsInactive.Include);
-                        bool ok = _staffManager != null
-                            ? _staffManager.CycleDealerAssignment(placementId)
-                            : StaffManager.CycleDealerAssignment(state, placementId);
-                        Toast(ok ? "Dealer assigned." : "No idle dealer to assign.");
-                        if (_session != null) _session.RaiseStateChanged();
-                    }, null);
+                    string dealerName = dealer != null ? dealer.DisplayName : "none";
+                    string title = tableName + " · Dealer: " + dealerName + " — Assign dealer";
+                    view.AddCandidateCard("DealerAssignCard_" + placementId, null, "DL", title, "", "",
+                        "Tap to cycle dealer", "DEALER", false, PastelSecurity, delegate
+                        {
+                            AudioManager.Click();
+                            if (_staffManager == null)
+                                _staffManager = FindAnyObjectByType<StaffManager>(FindObjectsInactive.Include);
+                            bool ok = _staffManager != null
+                                ? _staffManager.CycleDealerAssignment(placementId)
+                                : StaffManager.CycleDealerAssignment(state, placementId);
+                            Toast(ok ? "Dealer assigned." : "No idle dealer to assign.");
+                            if (_session != null) _session.RaiseStateChanged();
+                        });
                 }
             }
         }
@@ -703,7 +825,7 @@ namespace HouseEdge.UI
             var generated = _staffManager.RefreshCandidates(_nightController.CreateNightRng(), count);
             if (generated == null || generated.Count == 0)
             {
-                // Sokak fazı / aktif mekân yokken üretim bilerek boştur (ARCH §3.5-1).
+                // Sokak fazi / aktif mekân yokken uretim bilerek boştur (ARCH §3.5-1).
                 Toast("No candidates available right now.");
             }
             if (_session != null) _session.RaiseStateChanged();
@@ -901,21 +1023,12 @@ namespace HouseEdge.UI
             _creditText = UiLookup.FindText(transform, "CreditText");
             _bribeText = UiLookup.FindText(transform, "BribeText");
             _loanAmountInput = UiLookup.FindInput(transform, "LoanAmountInput");
-            _itemButtonsRoot = UiLookup.FindChild(transform, "BuildSection/ItemButtonsRoot");
-            _furnitureButtonsRoot = UiLookup.FindChild(transform, "BuildSection/FurnitureButtonsRoot");
-            _roomButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RoomButtonsRoot");
-            _renovationButtonsRoot = UiLookup.FindChild(transform, "BuildSection/RenovationButtonsRoot");
-            _candidateButtonsRoot = UiLookup.FindChild(transform, "StaffSection/CandidateButtonsRoot");
-            _selectedButtonsRoot = UiLookup.FindChild(transform, "PlacementSection/SelectedItemButtonsRoot");
             _cancelPlacementButton = UiLookup.FindComponent<Button>(transform, "CancelPlacementButton");
             _qualityButton = UiLookup.FindComponent<Button>(transform, "QualityButton");
-            _scrollRect = GetComponentInChildren<ScrollRect>(true);
-            TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
-            UiFontRegistry.ApplyTitle(title);
             TextMeshProUGUI[] texts = GetComponentsInChildren<TextMeshProUGUI>(true);
             for (int i = 0; i < texts.Length; i++)
             {
-                if (texts[i] != title) UiFontRegistry.ApplyBody(texts[i]);
+                UiFontRegistry.ApplyBody(texts[i]);
             }
         }
     }

@@ -38,6 +38,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _tableText;
         private TextMeshProUGUI _resultText;
         private TextMeshProUGUI _cashText;
+        private TextMeshProUGUI _betAmountText;
         private TMP_InputField _betInput;
         private TMP_InputField _rouletteBetInput;
         private Transform _actionsRoot;
@@ -115,9 +116,39 @@ namespace HouseEdge.UI
             return MiniGameVisualPlanner.MaxBetForCash(state != null && state.Resources != null ? state.Resources.Cash : 0);
         }
 
+        /// <summary>Rulet çuhasından seçilen bahis kodu (red/black/.../straight:N).</summary>
+        public string SelectedRouletteBetCode
+        {
+            get
+            {
+                if (_rouletteBetInput != null && !string.IsNullOrWhiteSpace(_rouletteBetInput.text))
+                {
+                    return _rouletteBetInput.text.Trim();
+                }
+                return "red";
+            }
+        }
+
+        /// <summary>Rulet çuhasındaki hücreye tıklanınca bahis kodunu yazar (görünmez alan).</summary>
+        public void OnRouletteBetSelected(string betCode)
+        {
+            if (string.IsNullOrWhiteSpace(betCode)) return;
+            AudioManager.Click();
+            if (_rouletteBetInput != null) _rouletteBetInput.text = betCode.Trim();
+            RefreshVisualsForCurrent();
+        }
+
         private void SetBetAmount(int amount)
         {
             if (_betInput != null) _betInput.text = amount.ToString();
+            UpdateBetDisplay();
+        }
+
+        private void UpdateBetDisplay()
+        {
+            if (_betAmountText == null) return;
+            int bet = ParseBet();
+            _betAmountText.text = HudTextFormatter.FormatCash(bet);
         }
 
         private void MergeSerializedCardSprites()
@@ -141,9 +172,9 @@ namespace HouseEdge.UI
             }
         }
 
-        // Görsel katman (UX-C): SceneBuilder şablonu yeni öğeleri kurar; eski
-        // prefab'da eksiklerse host açılışında kodla kurulur ve ana öğeler
-        // görsel şerit için kanonik konumlara alınır.
+        // Görsel katman (UX-C / RP-3): SceneBuilder şablonu yeni düzeni kurar
+        // (1360x840 lacivert modal, VisualTableRoot, sonuç şeridi, fiş rayı,
+        // aksiyon satırı). Eski prefab konumları artık dayatılmaz.
         private void EnsureVisuals()
         {
             // SceneBuilder atölye sahnesinde bileşen panelden önce eklenir;
@@ -152,31 +183,34 @@ namespace HouseEdge.UI
             Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
             if (panelRoot == null) panelRoot = transform;
 
-            if (_cardImage != null)
-            {
-                PlaceTopLeft(_cardImage.rectTransform, 40f, 495f, 120f, 160f);
-                EnsureCardLabel();
-            }
-            if (_tableText != null) PlaceTopLeft(_tableText.rectTransform, 200f, 415f, 720f, 72f);
-            if (_resultText != null) PlaceTopLeft(_resultText.rectTransform, 40f, 738f, 880f, 44f);
-            if (_actionsRoot != null)
-            {
-                var actionsRect = _actionsRoot.GetComponent<RectTransform>();
-                if (actionsRect != null)
-                {
-                    actionsRect.anchorMin = new Vector2(0f, 1f);
-                    actionsRect.anchorMax = new Vector2(1f, 1f);
-                    actionsRect.offsetMin = new Vector2(200f, -730f);
-                    actionsRect.offsetMax = new Vector2(-240f, -665f);
-                }
-            }
-
             _visuals = GetComponentInChildren<VisualMiniGameViews>(true);
             if (_visuals == null) _visuals = gameObject.AddComponent<VisualMiniGameViews>();
             _visuals.Bind(this);
             _visuals.EnsureElements(panelRoot);
             _visuals.ShowForKind(_selectedKind);
             RefreshCash();
+            UpdateBetDisplay();
+            StyleKindTabs(_selectedKind);
+        }
+
+        private static string KindTitle(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.HiLo: return "STREET HI-LO MINI-GAME";
+                case GameKind.Roulette: return "ROULETTE MINI-GAME";
+                case GameKind.Slot: return "LUCKY SLOTS MINI-GAME";
+                case GameKind.Blackjack: return "BLACKJACK MINI-GAME";
+                default: return kind.ToString().ToUpperInvariant() + " MINI-GAME";
+            }
+        }
+
+        private void StyleKindTabs(GameKind selected)
+        {
+            foreach (KeyValuePair<GameKind, UnityEngine.UI.Button> pair in _kindButtons)
+            {
+                MiniGameUiStyle.StyleTab(pair.Value, pair.Key == selected);
+            }
         }
 
         private void EnsureCardLabel()
@@ -230,6 +264,7 @@ namespace HouseEdge.UI
             _tableText = UiLookup.FindText(transform, "TableText");
             _resultText = UiLookup.FindText(transform, "ResultText");
             _cashText = UiLookup.FindText(transform, "CashText");
+            _betAmountText = UiLookup.FindText(transform, "BetAmountText");
             _betInput = UiLookup.FindInput(transform, "BetInput");
             _rouletteBetInput = UiLookup.FindInput(transform, "RouletteBetInput");
             _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
@@ -390,14 +425,17 @@ namespace HouseEdge.UI
             if (_nightController != null) _nightController.SetExternalPause(true);
             RefreshSeats();
             RefreshCash();
+            UiLookup.SetText(_titleText, KindTitle(_selectedKind));
+            StyleKindTabs(_selectedKind);
             bool noSeats = HasSeatGateActive() && _seatedPlacement == null;
             UiLookup.SetText(_tableText, noSeats
                 ? "No playable tables here — place a table and assign a dealer first."
                 : "Pick a game and place a bet.");
             UiLookup.SetText(_resultText, "");
-            if (_resultText != null) _resultText.color = new Color(0.95f, 0.92f, 0.82f, 1f);
+            if (_resultText != null) _resultText.color = MiniGameUiStyle.Text;
             ResetResultPulse();
             UiLookup.SetText(_cardLabelText, "");
+            UpdateBetDisplay();
             RefreshStartVisibility();
             RefreshVisualsForCurrent();
         }
@@ -452,6 +490,16 @@ namespace HouseEdge.UI
             if (_startButton != null) _startButton.gameObject.SetActive(showStart);
             if (_betInput != null) _betInput.interactable = showStart;
             if (_rouletteBetInput != null) _rouletteBetInput.interactable = showStart;
+            // Bahis fişleri yalnız el başlamamışken etkindir (metin kutusu yok).
+            Transform chipsRoot = UiLookup.FindChild(transform, "BetChipsRoot");
+            if (chipsRoot != null)
+            {
+                UnityEngine.UI.Button[] chipButtons = chipsRoot.GetComponentsInChildren<UnityEngine.UI.Button>(true);
+                for (int i = 0; i < chipButtons.Length; i++)
+                {
+                    if (chipButtons[i] != null) chipButtons[i].interactable = showStart;
+                }
+            }
         }
 
         private void SelectKind(GameKind kind)
@@ -464,15 +512,8 @@ namespace HouseEdge.UI
             }
             _selectedKind = kind;
             _seatedPlacement = FirstSeatForKind(PlayablePlacements(), kind);
-            GameDefinitionData definition;
-            string name = kind.ToString();
-            if (_session != null && _session.Catalog != null
-                && _session.Catalog.TryGetGameByKind(kind, out definition) && definition != null
-                && !string.IsNullOrEmpty(definition.DisplayNameEn))
-            {
-                name = definition.DisplayNameEn;
-            }
-            UiLookup.SetText(_titleText, name);
+            UiLookup.SetText(_titleText, KindTitle(kind));
+            StyleKindTabs(kind);
             UiLookup.SetActive(transform, "RouletteBetSection", kind == GameKind.Roulette);
             RefreshVisualsForCurrent();
         }
@@ -557,20 +598,37 @@ namespace HouseEdge.UI
 
             UiLookup.SetText(_tableText, DescribeSession(_activeSession));
             var actions = _activeSession.AvailableActions;
-            if (actions != null)
+            if (actions != null && _actionsRoot != null)
             {
+                var enabled = new List<MiniGameActionDefinition>();
                 for (int i = 0; i < actions.Count; i++)
                 {
                     MiniGameActionDefinition action = actions[i];
-                    if (action == null || !action.Enabled) continue;
+                    if (action != null && action.Enabled) enabled.Add(action);
+                }
+                const float availableWidth = 1280f;
+                const float gap = 14f;
+                const float height = 56f;
+                float width = enabled.Count > 0
+                    ? Mathf.Min(280f, (availableWidth - (enabled.Count - 1) * gap) / enabled.Count)
+                    : 240f;
+                float total = enabled.Count * width + Mathf.Max(0, enabled.Count - 1) * gap;
+                float startX = (1312f - total) * 0.5f;
+                for (int i = 0; i < enabled.Count; i++)
+                {
+                    MiniGameActionDefinition action = enabled[i];
                     string actionId = action.ActionId;
                     string label = string.IsNullOrEmpty(action.LabelEn) ? actionId : action.LabelEn;
                     if (action.RequiresKeyboard) label += " [keyboard]";
-                    var button = UiLookup.CreateListButton(_actionsRoot, label, delegate
-                    {
-                        AudioManager.Click();
-                        ActOnSession(actionId, action.RequiresKeyboard);
-                    }, null);
+                    Color bg;
+                    Color fg;
+                    ActionStyleFor(actionId, out bg, out fg);
+                    Button button = MiniGameUiStyle.CreateSolidButton(_actionsRoot, "Action_" + actionId, label.ToUpperInvariant(),
+                        bg, fg, startX + i * (width + gap), 0f, width, height, 21f, delegate
+                        {
+                            AudioManager.Click();
+                            ActOnSession(actionId, action.RequiresKeyboard);
+                        });
                     // BUG-R2-06: bahissiz rulet spin'i pasif buton olsun.
                     if (button != null && IsRouletteSpinBlocked(actionId)) button.interactable = false;
                 }
@@ -580,10 +638,48 @@ namespace HouseEdge.UI
             RefreshVisualsForCurrent();
         }
 
+        private void ActionStyleFor(string actionId, out Color background, out Color foreground)
+        {
+            if (actionId == MiniGameActionIds.GuessHigh || actionId == MiniGameActionIds.Hit
+                || actionId == MiniGameActionIds.Roll)
+            {
+                background = MiniGameUiStyle.Success;
+                foreground = MiniGameUiStyle.Ink;
+                return;
+            }
+            if (actionId == MiniGameActionIds.GuessLow || actionId == MiniGameActionIds.Stand)
+            {
+                background = MiniGameUiStyle.Danger;
+                foreground = MiniGameUiStyle.Cream;
+                return;
+            }
+            if (actionId == MiniGameActionIds.CashOut)
+            {
+                background = MiniGameUiStyle.Gold;
+                foreground = MiniGameUiStyle.Ink;
+                return;
+            }
+            if (actionId == MiniGameActionIds.Spin)
+            {
+                bool slot = _selectedKind == GameKind.Slot;
+                background = slot ? MiniGameUiStyle.Gold : MiniGameUiStyle.Success;
+                foreground = MiniGameUiStyle.Ink;
+                return;
+            }
+            if (actionId == MiniGameActionIds.DoubleDown)
+            {
+                background = MiniGameUiStyle.Gold;
+                foreground = MiniGameUiStyle.Ink;
+                return;
+            }
+            background = MiniGameUiStyle.Row;
+            foreground = MiniGameUiStyle.Text;
+        }
+
         private bool IsRouletteSpinBlocked(string actionId)
         {
             var roulette = _activeSession as RouletteSession;
-            return roulette != null && actionId == MiniGameActionIds.Spin && !roulette.CanSpin(null);
+            return roulette != null && actionId == MiniGameActionIds.Spin && !roulette.CanSpin(SelectedRouletteBetCode);
         }
 
         private void ActOnSession(string actionId, bool requiresKeyboard)
@@ -596,10 +692,18 @@ namespace HouseEdge.UI
             }
             var action = new MiniGameAction();
             action.ActionId = actionId;
-            if (actionId == "place_bet")
+            if (actionId == MiniGameActionIds.PlaceBet)
             {
-                action.StringValue = _rouletteBetInput != null && !string.IsNullOrEmpty(_rouletteBetInput.text)
-                    ? _rouletteBetInput.text.Trim() : "red";
+                action.StringValue = SelectedRouletteBetCode;
+            }
+            else if (actionId == MiniGameActionIds.Spin)
+            {
+                // Referans R-21: çuhada seçili bahis tek adımda SPIN ile oynanır.
+                var activeRoulette = _activeSession as RouletteSession;
+                if (activeRoulette != null && string.IsNullOrEmpty(activeRoulette.CurrentBetType))
+                {
+                    action.StringValue = SelectedRouletteBetCode;
+                }
             }
             // BUG-R2-06: bahissiz spin oturum istisnasini disari tasimaz;
             // kullaniciya toast doner ve panel tazelenir.
@@ -672,19 +776,19 @@ namespace HouseEdge.UI
                 if (_visuals != null) _visuals.PulseResult();
             }
             UiLookup.SetText(_resultText,
-                "Result: " + result.Outcome
-                + " · payout " + HudTextFormatter.FormatCash(result.GrossPayout)
-                + " · net " + HudTextFormatter.FormatSignedCash(result.NetProfit));
+                "RESULT: " + result.Outcome.ToString().ToUpperInvariant()
+                + "  ·  PAYOUT " + HudTextFormatter.FormatCash(result.GrossPayout)
+                + "  ·  NET " + HudTextFormatter.FormatSignedCash(result.NetProfit));
         }
 
         private static Color ResultColorFor(int netProfit, int bet)
         {
             switch (MiniGameVisualPlanner.ResultColorToken(netProfit, bet))
             {
-                case "gold": return new Color(1f, 0.82f, 0.25f, 1f);
-                case "green": return new Color(0.45f, 1f, 0.55f, 1f);
-                case "red": return new Color(1f, 0.35f, 0.3f, 1f);
-                default: return new Color(0.95f, 0.92f, 0.82f, 1f);
+                case "gold": return MiniGameUiStyle.Gold;
+                case "green": return MiniGameUiStyle.SuccessText;
+                case "red": return MiniGameUiStyle.DangerText;
+                default: return MiniGameUiStyle.Text;
             }
         }
 

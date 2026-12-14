@@ -29,6 +29,11 @@ namespace HouseEdge.UI
         public const float ScaleSquareLarge = 1.38f;
         public const float ScaleWide = 1.70f;
         public const float ScaleSmall = 1.0f;
+        // RP-3 referans R-19 hayalet önizleme renkleri: geçerli yeşil #4AB16C
+        // %55, geçersiz kırmızı #B8413A %55. Görünüm sabitleri; yerleştirme
+        // mantığına dokunmaz.
+        public static readonly Color GhostValidColor = new Color(0.290f, 0.694f, 0.424f, 0.55f);
+        public static readonly Color GhostInvalidColor = new Color(0.722f, 0.255f, 0.227f, 0.55f);
 
         private SpriteRenderer _renderer;
         private BoxCollider2D _collider;
