@@ -804,6 +804,175 @@ namespace HouseEdge.Tests
             AssertContrastAtLeast(UiTheme.Ink900, UiTheme.PaperColor, 4.5f, "ink on newspaper paper");
         }
 
+        // --- VP7-13: 7-gece grafiği (düz çubuklar, 7 gece geçmişi, boş günler) ---
+
+        [Test]
+        public void SevenNightChartSlotsCoverSevenNightsWithEmptyDays()
+        {
+            var history = new List<NightReportPanel.NightNetPoint>
+            {
+                new NightReportPanel.NightNetPoint { Night = 7, Value = 120 },
+                new NightReportPanel.NightNetPoint { Night = 8, Value = -253 }
+            };
+            NightReportPanel.SevenNightSlot[] slots = NightReportPanel.BuildSevenNightSlots(history, 8);
+            Assert.AreEqual(7, slots.Length);
+            Assert.AreEqual(2, slots[0].Night);
+            Assert.AreEqual(8, slots[6].Night);
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.IsFalse(slots[i].HasData, "missing night #" + slots[i].Night);
+                Assert.AreEqual(0, slots[i].Value);
+            }
+            Assert.IsTrue(slots[5].HasData);
+            Assert.AreEqual(7, slots[5].Night);
+            Assert.AreEqual(120, slots[5].Value);
+            Assert.IsTrue(slots[6].HasData);
+            Assert.AreEqual(-253, slots[6].Value);
+
+            // Geçmiş yokken tüm yuvalar boş/0.
+            NightReportPanel.SevenNightSlot[] empty = NightReportPanel.BuildSevenNightSlots(null, 3);
+            for (int i = 0; i < empty.Length; i++)
+            {
+                Assert.IsFalse(empty[i].HasData);
+                Assert.AreEqual(0, empty[i].Value);
+            }
+            Assert.AreEqual(-3, empty[0].Night);
+            Assert.AreEqual(3, empty[6].Night);
+        }
+
+        [Test]
+        public void SevenNightHistoryRecordsOncePerNightAndKeepsLastSeven()
+        {
+            var history = new List<NightReportPanel.NightNetPoint>();
+            NightReportPanel.RecordNightHistory(history, 8, -253);
+            NightReportPanel.RecordNightHistory(history, 8, -100); // aynı gece tekrarı çoğaltmaz
+            Assert.AreEqual(1, history.Count);
+            Assert.AreEqual(-100, history[0].Value);
+            for (int night = 9; night <= 15; night++) NightReportPanel.RecordNightHistory(history, night, night * 10);
+            Assert.AreEqual(7, history.Count);
+            Assert.AreEqual(9, history[0].Night);
+            Assert.AreEqual(15, history[6].Night);
+            NightReportPanel.RecordNightHistory(history, 1, 50); // yeni oyun/1. gece sıfırlar
+            Assert.AreEqual(1, history.Count);
+            Assert.AreEqual(1, history[0].Night);
+        }
+
+        [Test]
+        public void SevenNightBarsAreProportionalFlatAndReadable()
+        {
+            Assert.AreEqual(0f, NightReportPanel.ChartBarHeight(0, 100), 0.001f);
+            Assert.AreEqual(NightReportPanel.ChartMaxBarHeight, NightReportPanel.ChartBarHeight(100, 100), 0.001f);
+            Assert.AreEqual(NightReportPanel.ChartMaxBarHeight * 0.5f,
+                NightReportPanel.ChartBarHeight(-50, 100), 0.001f);
+            Assert.AreEqual(NightReportPanel.ChartMaxBarHeight * 0.25f,
+                NightReportPanel.ChartBarHeight(25, 100), 0.001f);
+            Assert.GreaterOrEqual(NightReportPanel.ChartBarHeight(1, 100000), 4f);
+            Assert.AreEqual("$0", NightReportPanel.FormatChartValue(0));
+            Assert.AreEqual("+$57", NightReportPanel.FormatChartValue(57));
+            Assert.AreEqual("-$253", NightReportPanel.FormatChartValue(-253));
+            Assert.AreEqual("+$1.2k", NightReportPanel.FormatChartValue(1234));
+            Assert.AreEqual("-$1k", NightReportPanel.FormatChartValue(-1000));
+            Assert.AreEqual(7, NightReportPanel.SevenNightCount);
+            Assert.Greater(NightReportPanel.ChartBaselineY, NightReportPanel.ChartMaxBarHeight);
+            // Değer etiketi çubuk tepesinin üstünde kalır; en yüksek çubukta bile başlıkla çakışmaz.
+            float highestLabelTop = NightReportPanel.ChartBaselineY - NightReportPanel.ChartMaxBarHeight
+                - NightReportPanel.ChartValueGap - NightReportPanel.ChartValueLabelHeight;
+            Assert.GreaterOrEqual(highestLabelTop, 8f + 26f + 8f);
+        }
+
+        [Test]
+        public void ReportFooterAndRightColumnShareEdges()
+        {
+            Assert.AreEqual(NightReportPanel.FooterButtonCenterY(), NightReportPanel.TotalCashCenterY(), 0.01f);
+            Assert.AreEqual(721f, NightReportPanel.FooterButtonCenterY(), 0.01f);
+            Assert.AreEqual(1160f, NightReportPanel.RightColumnRight(), 0.01f);
+            // İç altın çerçeveden en az 16 px içeride (panel 1200).
+            Assert.LessOrEqual(NightReportPanel.RightColumnRight(), NightReportPanel.ReportPanelWidth - 40f);
+            Assert.LessOrEqual(NightReportPanel.TotalCashTop + NightReportPanel.TotalCashHeight,
+                780f - 24f);
+            Assert.GreaterOrEqual(NightReportPanel.FooterButtonLeft, 0f);
+            Assert.LessOrEqual(NightReportPanel.FooterButtonLeft + NightReportPanel.FooterButtonWidth,
+                NightReportPanel.RightColumnLeft - 8f);
+        }
+
+        // --- VP7-16: kayıt paneli başlık bandı / kart boşlukları ---
+
+        [Test]
+        public void SaveSlotsCardsClearHeaderAndCloseButton()
+        {
+            Assert.GreaterOrEqual(SaveSlotsPanel.CardsTopGap - SaveSlotsPanel.HeaderBottom, 8f);
+            Assert.IsTrue(SaveSlotsPanel.CardsClearHeader(1));
+            Assert.IsTrue(SaveSlotsPanel.CardsClearHeader(4));
+            Assert.IsFalse(SaveSlotsPanel.CardsClearHeader(8));
+            Assert.LessOrEqual(SaveSlotsPanel.CloseButtonTop + SaveSlotsPanel.CloseButtonHeight,
+                SaveSlotsPanel.PanelHeight - 8f);
+            Assert.GreaterOrEqual(SaveSlotsPanel.CardSpacing, 8f);
+        }
+
+        // --- VP7: karar kartı 1920x1080 sınır kutusu ---
+
+        [Test]
+        public void DecisionCardFitsScreenAndInsideElementsDoNotOverlap()
+        {
+            Rect panel = DecisionEventCard.PanelRect();
+            Rect tab = DecisionEventCard.SpeakerTabRect();
+            Rect portrait = DecisionEventCard.PortraitFrameRect();
+            Rect title = DecisionEventCard.TitleRect();
+            Rect body = DecisionEventCard.BodyRect();
+            Rect choices = DecisionEventCard.ChoicesRootRect();
+            Assert.IsTrue(HudLayout.IsOnScreen(panel, 16f));
+            Assert.IsTrue(HudLayout.IsOnScreen(tab, 16f));
+            Assert.IsFalse(HudLayout.Overlaps(tab, HudLayout.CapsuleGroupRect()), "tab x HUD kapsulu");
+            Assert.IsFalse(HudLayout.Overlaps(tab, HudLayout.CityRankBadgeRect()));
+            Rect[] inside = { portrait, title, body, choices };
+            for (int i = 0; i < inside.Length; i++)
+            {
+                Assert.GreaterOrEqual(inside[i].x, panel.x + 8f, "left #" + i);
+                Assert.GreaterOrEqual(inside[i].y, panel.y + 8f, "top #" + i);
+                Assert.LessOrEqual(inside[i].x + inside[i].width, panel.x + panel.width - 8f, "right #" + i);
+                Assert.LessOrEqual(inside[i].y + inside[i].height, panel.y + panel.height - 8f, "bottom #" + i);
+                for (int j = i + 1; j < inside.Length; j++)
+                {
+                    Assert.IsFalse(HudLayout.Overlaps(inside[i], inside[j]), "decision inner #" + i + " x #" + j);
+                }
+            }
+            Assert.GreaterOrEqual(body.y - (title.y + title.height), 8f);
+            Assert.GreaterOrEqual(choices.y - (body.y + body.height), 8f);
+            Assert.GreaterOrEqual(choices.x - (portrait.x + portrait.width), 8f);
+            Assert.GreaterOrEqual(panel.y + panel.height - (choices.y + choices.height), 8f);
+            // İçerikte en fazla 3 seçenek var; 1..5 seçenek 284 px alana sığar.
+            for (int count = 1; count <= 5; count++)
+            {
+                Assert.IsTrue(DecisionEventCard.ChoiceRowsFit(count), "choice rows fit #" + count);
+                Assert.GreaterOrEqual(DecisionEventCard.ChoiceRowHeight(count), DecisionEventCard.ChoiceMinHeight);
+                Assert.LessOrEqual(DecisionEventCard.ChoiceRowHeight(count), DecisionEventCard.ChoiceMaxHeight);
+            }
+            Assert.AreEqual(65f, DecisionEventCard.ChoiceRowHeight(4), 0.01f);
+            Assert.AreEqual(76f, DecisionEventCard.ChoiceRowHeight(3), 0.01f);
+        }
+
+        // --- VP7-05 / FIX-1, FIX-2, FIX-5: toast modal adları ---
+
+        [Test]
+        public void ToastModalRootNamesIncludeHostCutsceneAndNewspaperPanels()
+        {
+            string[] required =
+            {
+                "ShopPanel", "StaffPanel", "ReportPanel", "CardPanel", "RankingPanelRoot",
+                "SlotsPanel", "SettingsPanel", "SummaryPanel",
+                "MiniGameHostPanel", "MiniGamePanel", "TablePanel",
+                "CutscenePanel", "NewspaperPanel", "NewspaperSheet",
+                "PhoneCallPanel", "PhoneSheet"
+            };
+            for (int i = 0; i < required.Length; i++)
+            {
+                Assert.IsTrue(ToastView.IsModalRootName(required[i]), "missing modal root " + required[i]);
+            }
+            Assert.IsFalse(ToastView.IsModalRootName("ToastPanel"));
+            Assert.IsFalse(ToastView.IsModalRootName("HudPanel"));
+            Assert.IsFalse(ToastView.IsModalRootName(null));
+        }
+
         private static void AssertContrastAtLeast(Color foreground, Color background, float minimum, string label)
         {
             float ratio = UiTheme.ContrastRatio(foreground, background);

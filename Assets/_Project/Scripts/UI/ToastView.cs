@@ -148,12 +148,30 @@ namespace HouseEdge.UI
     public class ToastView : MonoBehaviour
     {
         // Modal/kart açıkken toast sağdaki güvenli şeride çekilir (BUG-R7-03).
+        // Adlar mevcut prefab/scriptlerden doğrulandı:
+        //  - FIX-1 host: prefab kökü "MiniGameHostPanel", panel çocuğu "MiniGamePanel"
+        //  - FIX-2 cutscene: prefab kökü "CutscenePanel" (CutscenePlayer kökte, panel çocuğu yok)
+        //  - FIX-5 gazete/telefon: "NewspaperPanel"/"NewspaperSheet", "PhoneCallPanel"/"PhoneSheet"
+        //  - sokak mini masası: "TablePanel"; diğer modallar: ShopPanel, StaffPanel, ReportPanel,
+        //    CardPanel, RankingPanelRoot, SlotsPanel, SettingsPanel, SummaryPanel.
         private static readonly string[] ModalRootNames =
         {
             "ShopPanel", "StaffPanel", "ReportPanel", "CardPanel", "RankingPanelRoot",
-            "SlotsPanel", "SettingsPanel", "MiniGamePanel", "TablePanel",
-            "NewspaperSheet", "PhoneSheet", "SummaryPanel"
+            "SlotsPanel", "SettingsPanel", "SummaryPanel",
+            "MiniGameHostPanel", "MiniGamePanel", "TablePanel",
+            "CutscenePanel", "NewspaperPanel", "NewspaperSheet",
+            "PhoneCallPanel", "PhoneSheet"
         };
+
+        public static bool IsModalRootName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            for (int i = 0; i < ModalRootNames.Length; i++)
+            {
+                if (ModalRootNames[i] == name) return true;
+            }
+            return false;
+        }
 
         private readonly List<TextMeshProUGUI> _slots = new List<TextMeshProUGUI>();
         private readonly ToastQueue _queue = new ToastQueue();
@@ -294,11 +312,7 @@ namespace HouseEdge.UI
             for (int i = 0; i < all.Length; i++)
             {
                 if (all[i] == null) continue;
-                string name = all[i].name;
-                for (int m = 0; m < ModalRootNames.Length; m++)
-                {
-                    if (name == ModalRootNames[m]) return true;
-                }
+                if (IsModalRootName(all[i].name)) return true;
             }
             return false;
         }

@@ -108,10 +108,26 @@ namespace HouseEdge.UI
             return summaries;
         }
 
+        public const float PanelHeight = 720f;
+        public const float HeaderBottom = 74f;
         public const float CardHeight = 118f;
         public const float CardSpacing = 12f;
-        public const float CardsTopGap = 104f;
-        public const float CardsBottomGap = 100f;
+        public const float CardsTopGap = 120f;
+        public const float CardsBottomGap = 72f;
+        public const float CloseButtonTop = 640f;
+        public const float CloseButtonHeight = 56f;
+
+        /// <summary>Kart alanı ilk kartın üstünü başlık bandının altına güvenli payla koyar.</summary>
+        public static bool CardsClearHeader(float cardCount)
+        {
+            float firstCardTop = CardsTopGap;
+            float titleBandBottom = HeaderBottom;
+            float cardBlock = cardCount * CardHeight + Mathf.Max(0f, cardCount - 1f) * CardSpacing;
+            float closeTop = CloseButtonTop;
+            return firstCardTop - titleBandBottom >= 8f
+                && firstCardTop + cardBlock <= closeTop - 8f
+                && closeTop + CloseButtonHeight <= PanelHeight - 8f;
+        }
 
         private void BuildCard(Transform parent, SaveSlotSummary summary)
         {

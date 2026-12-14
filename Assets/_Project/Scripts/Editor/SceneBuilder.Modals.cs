@@ -892,12 +892,16 @@ namespace HouseEdge.Editor
             for (int i = 0; i < 5; i++)
             {
                 float y = 74f + i * 46f;
-                var dot = Child(income.transform, "IncomeRow" + i + "Dot", typeof(RectTransform), typeof(Image));
-                ApplyCardStyle(ctx, dot.GetComponent<Image>());
-                dot.GetComponent<Image>().color = UiTheme.Gold400;
-                dot.GetComponent<Image>().raycastTarget = false;
-                PlaceTopLeft(dot.transform, 20f, y + 9f, 16f, 16f);
-                var label = MakeText(ctx, income.transform, "IncomeRow" + i + "Label", "", 20f,
+                // VP7-12: satır kökü — boş slotta kök, nokta ve metinler birlikte kapanır.
+                var rowObj = Child(income.transform, "IncomeRow" + i, typeof(RectTransform));
+                PlaceTopLeft(rowObj.transform, 0f, y, 356f, 36f);
+                var dot = Child(rowObj.transform, "IncomeRow" + i + "Dot", typeof(RectTransform), typeof(Image));
+                var dotImage = dot.GetComponent<Image>();
+                ApplyCardStyle(ctx, dotImage);
+                dotImage.color = UiTheme.Gold400;
+                dotImage.raycastTarget = false;
+                PlaceTopLeft(dot.transform, 20f, 10f, 16f, 16f);
+                var label = MakeText(ctx, rowObj.transform, "IncomeRow" + i + "Label", "", 20f,
                     TextAlignmentOptions.Left, false, UiTheme.Light100);
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.overflowMode = TextOverflowModes.Ellipsis;
@@ -906,12 +910,12 @@ namespace HouseEdge.Editor
                 label.fontSizeMin = 14f;
                 label.verticalAlignment = VerticalAlignmentOptions.Middle;
                 // Etiket 44..208, tutar 216..336: arada 8 px nefes payi.
-                PlaceTopLeft(label.transform, 44f, y, 164f, 36f);
-                var value = MakeText(ctx, income.transform, "IncomeRow" + i + "Value", "", 20f,
+                PlaceTopLeft(label.transform, 44f, 0f, 164f, 36f);
+                var value = MakeText(ctx, rowObj.transform, "IncomeRow" + i + "Value", "", 20f,
                     TextAlignmentOptions.Right, false, UiTheme.ModalSuccess);
                 ApplyFont(value, ctx.BodyBoldFont ?? ctx.BodyFont);
                 value.verticalAlignment = VerticalAlignmentOptions.Middle;
-                PlaceTopLeft(value.transform, 216f, y, 120f, 36f);
+                PlaceTopLeft(value.transform, 216f, 0f, 120f, 36f);
             }
             TextMeshProUGUI incomeEmpty = MakeText(ctx, income.transform, "IncomeEmptyText", "No income tonight", 18f,
                 TextAlignmentOptions.Left, false, UiTheme.ModalMuted);
@@ -953,12 +957,15 @@ namespace HouseEdge.Editor
             for (int i = 0; i < 8; i++)
             {
                 float y = 72f + i * 38f;
-                var dot = Child(expenses.transform, "ExpenseRow" + i + "Dot", typeof(RectTransform), typeof(Image));
-                ApplyCardStyle(ctx, dot.GetComponent<Image>());
-                dot.GetComponent<Image>().color = UiTheme.ModalDanger;
-                dot.GetComponent<Image>().raycastTarget = false;
-                PlaceTopLeft(dot.transform, 20f, y + 8f, 14f, 14f);
-                var label = MakeText(ctx, expenses.transform, "ExpenseRow" + i + "Label", "", 20f,
+                var rowObj = Child(expenses.transform, "ExpenseRow" + i, typeof(RectTransform));
+                PlaceTopLeft(rowObj.transform, 0f, y, 356f, 32f);
+                var dot = Child(rowObj.transform, "ExpenseRow" + i + "Dot", typeof(RectTransform), typeof(Image));
+                var dotImage = dot.GetComponent<Image>();
+                ApplyCardStyle(ctx, dotImage);
+                dotImage.color = UiTheme.ModalDanger;
+                dotImage.raycastTarget = false;
+                PlaceTopLeft(dot.transform, 20f, 9f, 14f, 14f);
+                var label = MakeText(ctx, rowObj.transform, "ExpenseRow" + i + "Label", "", 20f,
                     TextAlignmentOptions.Left, false, UiTheme.Light100);
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.overflowMode = TextOverflowModes.Ellipsis;
@@ -966,12 +973,12 @@ namespace HouseEdge.Editor
                 label.fontSizeMax = 20f;
                 label.fontSizeMin = 14f;
                 label.verticalAlignment = VerticalAlignmentOptions.Middle;
-                PlaceTopLeft(label.transform, 42f, y, 166f, 32f);
-                var value = MakeText(ctx, expenses.transform, "ExpenseRow" + i + "Value", "", 20f,
+                PlaceTopLeft(label.transform, 42f, 0f, 166f, 32f);
+                var value = MakeText(ctx, rowObj.transform, "ExpenseRow" + i + "Value", "", 20f,
                     TextAlignmentOptions.Right, false, UiTheme.ModalDanger);
                 ApplyFont(value, ctx.BodyBoldFont ?? ctx.BodyFont);
                 value.verticalAlignment = VerticalAlignmentOptions.Middle;
-                PlaceTopLeft(value.transform, 216f, y, 120f, 32f);
+                PlaceTopLeft(value.transform, 216f, 0f, 120f, 32f);
             }
             TextMeshProUGUI expenseEmpty = MakeText(ctx, expenses.transform, "ExpensesEmptyText", "No expenses tonight", 18f,
                 TextAlignmentOptions.Left, false, UiTheme.ModalMuted);
@@ -994,8 +1001,10 @@ namespace HouseEdge.Editor
             PlaceTopLeft(totalExpenseValue.transform, 190f, 410f, 146f, 36f);
 
             // Sağ sütun: NET PROFIT + KEY METRICS + 7-NIGHT PERFORMANCE + LOAN REMINDER
+            // x=760, genişlik 400 -> sağ kenar 1160 (iç altın çerçeveden 18 px pay;
+            // VP7-14: Total Cash çerçeveye dayanmaz, NET kartıyla sağa hizalanır).
             var netCard = MakeNavySubCard(ctx, panel, "NetProfitCard", UiTheme.NetProfitCard);
-            PlaceTopLeft(netCard.transform, 764f, 88f, 408f, 108f);
+            PlaceTopLeft(netCard.transform, 760f, 88f, 400f, 108f);
             var netOutline = netCard.gameObject.AddComponent<Outline>();
             netOutline.effectColor = UiTheme.NetProfitBorder;
             netOutline.effectDistance = new Vector2(1.5f, -1.5f);
@@ -1016,10 +1025,10 @@ namespace HouseEdge.Editor
             if (coinIcon != null) netIcon.sprite = coinIcon;
             netIcon.preserveAspect = true;
             netIcon.raycastTarget = false;
-            PlaceTopLeft(netIconObj.transform, 328f, 18f, 64f, 64f);
+            PlaceTopLeft(netIconObj.transform, 320f, 18f, 64f, 64f);
 
             var metrics = MakeNavySubCard(ctx, panel, "KeyMetricsCard", UiTheme.Navy700);
-            PlaceTopLeft(metrics.transform, 764f, 208f, 408f, 132f);
+            PlaceTopLeft(metrics.transform, 760f, 208f, 400f, 132f);
             var metricsTitle = MakeTextRole(ctx, metrics.transform, "KeyMetricsTitle", "KEY METRICS", TextRole.Caption,
                 TextAlignmentOptions.Left, PanelVariant.Navy, UiTheme.Light100);
             metricsTitle.fontSize = 18f;
@@ -1044,11 +1053,11 @@ namespace HouseEdge.Editor
                     TextAlignmentOptions.Right, false, UiTheme.ModalSuccess);
                 ApplyFont(mValue, ctx.BodyBoldFont ?? ctx.BodyFont);
                 mValue.verticalAlignment = VerticalAlignmentOptions.Middle;
-                PlaceTopLeft(mValue.transform, 216f, y, 176f, 26f);
+                PlaceTopLeft(mValue.transform, 216f, y, 168f, 26f);
             }
 
             var chart = MakeNavySubCard(ctx, panel, "SevenNightChart", UiTheme.Navy700);
-            PlaceTopLeft(chart.transform, 764f, 352f, 408f, 150f);
+            PlaceTopLeft(chart.transform, 760f, 352f, 400f, 150f);
             var chartTitle = MakeTextRole(ctx, chart.transform, "SevenNightTitle", "7-NIGHT PERFORMANCE", TextRole.Caption,
                 TextAlignmentOptions.Left, PanelVariant.Navy, UiTheme.Light100);
             chartTitle.fontSize = 18f;
@@ -1056,36 +1065,62 @@ namespace HouseEdge.Editor
             chartTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
             PlaceTopLeft(chartTitle.transform, 16f, 8f, 340f, 26f);
             // 7 çubuk: taban çizgisi y=122 (kart içi), 24 px genişlik, 46 px adım.
+            float chartSlotWidth = NightReportPanel.ChartInnerWidth / NightReportPanel.SevenNightCount;
             var chartBase = Child(chart.transform, "ChartBaseLine", typeof(RectTransform), typeof(Image));
-            chartBase.GetComponent<Image>().color = UiTheme.WithAlpha(UiTheme.Light100, 0.18f);
-            chartBase.GetComponent<Image>().raycastTarget = false;
-            PlaceTopLeft(chartBase.transform, 30f, 122f, 350f, 1f);
+            var chartBaseImage = chartBase.GetComponent<Image>();
+            chartBaseImage.sprite = null;
+            chartBaseImage.color = UiTheme.WithAlpha(UiTheme.Light100, 0.30f);
+            chartBaseImage.raycastTarget = false;
+            PlaceTopLeft(chartBase.transform, NightReportPanel.ChartInnerLeft, NightReportPanel.ChartBaselineY,
+                NightReportPanel.ChartInnerWidth, 1f);
             for (int i = 0; i < 7; i++)
             {
+                float slotLeft = NightReportPanel.ChartInnerLeft + i * chartSlotWidth;
+                float barLeft = slotLeft + (chartSlotWidth - NightReportPanel.ChartBarWidth) * 0.5f;
                 var bar = Child(chart.transform, "ChartBar" + i, typeof(RectTransform), typeof(Image));
-                ApplyCardStyle(ctx, bar.GetComponent<Image>());
-                bar.GetComponent<Image>().color = i == 6 ? UiTheme.Gold400 : UiTheme.Teal500;
-                bar.GetComponent<Image>().raycastTarget = false;
+                var barImage = bar.GetComponent<Image>();
+                // Düz dikdörtgen: krem kart sprite'ı/9-slice yok (yumurta görünümü yok).
+                barImage.sprite = null;
+                barImage.type = Image.Type.Simple;
+                barImage.color = i == 6 ? UiTheme.Gold400 : UiTheme.Green500;
+                barImage.raycastTarget = false;
                 var barRect = bar.GetComponent<RectTransform>();
                 barRect.anchorMin = new Vector2(0f, 1f);
                 barRect.anchorMax = new Vector2(0f, 1f);
                 barRect.pivot = new Vector2(0f, 0f);
-                barRect.anchoredPosition = new Vector2(38f + i * 46f, -122f);
-                barRect.sizeDelta = new Vector2(24f, 4f);
+                barRect.anchoredPosition = new Vector2(barLeft, -NightReportPanel.ChartBaselineY);
+                barRect.sizeDelta = new Vector2(NightReportPanel.ChartBarWidth, NightReportPanel.ChartMaxBarHeight * 0.6f);
+
+                var valueLbl = MakeText(ctx, chart.transform, "ChartValue" + i, "", 14f,
+                    TextAlignmentOptions.Center, false, UiTheme.ModalSuccess);
+                ApplyFont(valueLbl, ctx.BodyBoldFont ?? ctx.BodyFont);
+                valueLbl.enableAutoSizing = true;
+                valueLbl.fontSizeMax = 14f;
+                valueLbl.fontSizeMin = 8f;
+                valueLbl.textWrappingMode = TextWrappingModes.NoWrap;
+                valueLbl.overflowMode = TextOverflowModes.Ellipsis;
+                valueLbl.verticalAlignment = VerticalAlignmentOptions.Middle;
+                PlaceTopLeft(valueLbl.transform, slotLeft - 6f,
+                    NightReportPanel.ChartBaselineY - NightReportPanel.ChartMaxBarHeight * 0.6f
+                    - NightReportPanel.ChartValueGap - NightReportPanel.ChartValueLabelHeight,
+                    chartSlotWidth + 12f, NightReportPanel.ChartValueLabelHeight);
+
                 var lbl = MakeText(ctx, chart.transform, "ChartLabel" + i, "", 16f,
                     TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
-                PlaceTopLeft(lbl.transform, 34f + i * 46f, 124f, 32f, 20f);
+                lbl.verticalAlignment = VerticalAlignmentOptions.Middle;
+                PlaceTopLeft(lbl.transform, slotLeft - 6f, NightReportPanel.ChartBaselineY + 2f,
+                    chartSlotWidth + 12f, 20f);
             }
 
             var loanStrip = MakeNavySubCard(ctx, panel, "LoanReminder", UiTheme.Amber300);
-            PlaceTopLeft(loanStrip.transform, 764f, 514f, 408f, 36f);
+            PlaceTopLeft(loanStrip.transform, 760f, 514f, 400f, 36f);
             var loanText = MakeText(ctx, loanStrip.transform, "LoanReminderText", "", 18f,
                 TextAlignmentOptions.Left, false, UiTheme.Ink900);
             ApplyFont(loanText, ctx.BodyBoldFont ?? ctx.BodyFont);
             loanText.verticalAlignment = VerticalAlignmentOptions.Middle;
             loanText.textWrappingMode = TextWrappingModes.NoWrap;
             loanText.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceTopLeft(loanText.transform, 14f, 0f, 380f, 36f);
+            PlaceTopLeft(loanText.transform, 14f, 0f, 372f, 36f);
             loanStrip.gameObject.SetActive(false);
 
             var notesText = MakeText(ctx, panel, "ReportNotesText", "", 16f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalMuted);
@@ -1094,16 +1129,18 @@ namespace HouseEdge.Editor
             notesText.enableAutoSizing = true;
             notesText.fontSizeMax = 16f;
             notesText.fontSizeMin = 11f;
-            PlaceTopLeft(notesText.transform, 764f, 554f, 408f, 138f);
+            PlaceTopLeft(notesText.transform, 760f, 554f, 400f, 138f);
 
-            // Alt şerit: altın NEXT NIGHT + Total Cash.
+            // Alt şerit: NEXT NIGHT (x 450..750, dikey merkez 721) ile
+            // Total Cash (x 760..1160, dikey merkez 721) aynı hizada; sağ
+            // kenar NET PROFIT kartıyla aynı (1160).
             MakeButton(ctx, panel, "ContinueButton", "NEXT NIGHT", 24f, ButtonVariant.Primary);
             PlaceTopLeft(panel.transform.Find("ContinueButton"), 450f, 692f, 300f, 58f);
             var totalCash = MakeText(ctx, panel, "TotalCashText", "Total Cash: $0", 24f,
                 TextAlignmentOptions.Right, false, UiTheme.Light100);
             ApplyFont(totalCash, ctx.BodyBoldFont ?? ctx.BodyFont);
             totalCash.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceTopLeft(totalCash.transform, 764f, 702f, 408f, 38f);
+            PlaceTopLeft(totalCash.transform, 760f, 702f, 400f, 38f);
         }
 
         // Lacivert modal içi yuvarlak alt kart (krem kart sprite'ı lacivert tonuyla).
@@ -1171,7 +1208,8 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<DecisionEventCard>();
             AddModalDim(root);
             var card = PanelRoot(ctx, root, "CardPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-520f, -350f), new Vector2(520f, 350f), PanelVariant.Navy);
+                new Vector2(-DecisionEventCard.PanelWidth * 0.5f, -DecisionEventCard.PanelHeight * 0.5f),
+                new Vector2(DecisionEventCard.PanelWidth * 0.5f, DecisionEventCard.PanelHeight * 0.5f), PanelVariant.Navy);
 
             // Üstte altın çerçeveli sekme: dış altın, iç lacivert.
             var tabOuter = Child(card, "SpeakerTab", typeof(RectTransform), typeof(Image));
@@ -1188,7 +1226,7 @@ namespace HouseEdge.Editor
             tabRect.anchorMax = new Vector2(0.5f, 1f);
             tabRect.pivot = new Vector2(0.5f, 0.5f);
             tabRect.anchoredPosition = new Vector2(0f, -2f);
-            tabRect.sizeDelta = new Vector2(560f, 56f);
+            tabRect.sizeDelta = new Vector2(DecisionEventCard.SpeakerTabWidth, DecisionEventCard.SpeakerTabHeight);
             var tabInner = Child(tabOuter.transform, "SpeakerTabInner", typeof(RectTransform), typeof(Image));
             var tabInnerImage = tabInner.GetComponent<Image>();
             if (cardSprite != null)
@@ -1216,7 +1254,8 @@ namespace HouseEdge.Editor
                 frameImage.type = Image.Type.Sliced;
             }
             frameImage.color = UiTheme.GoldBorder;
-            PlaceTopLeft(portraitFrame.transform, 32f, 96f, 260f, 372f);
+            PlaceTopLeft(portraitFrame.transform, DecisionEventCard.PortraitLeft, DecisionEventCard.PortraitTop,
+                DecisionEventCard.PortraitWidth, DecisionEventCard.PortraitHeight);
             var portraitBackdrop = Child(portraitFrame.transform, "PortraitBackdrop", typeof(RectTransform), typeof(Image));
             portraitBackdrop.GetComponent<Image>().color = UiTheme.Navy900;
             StretchFull(portraitBackdrop.GetComponent<RectTransform>(), 4f, 4f, -4f, -4f);
@@ -1237,15 +1276,20 @@ namespace HouseEdge.Editor
             title.fontSize = 32f;
             title.characterSpacing = 2f;
             title.textWrappingMode = TextWrappingModes.Normal;
-            PlaceTopLeft(title.transform, 316f, 100f, 692f, 84f);
+            float decisionContentWidth = DecisionEventCard.PanelWidth - DecisionEventCard.ContentLeft
+                - DecisionEventCard.ContentRightGap;
+            PlaceTopLeft(title.transform, DecisionEventCard.ContentLeft, DecisionEventCard.TitleTop,
+                decisionContentWidth, DecisionEventCard.TitleHeight);
             var body = MakeText(ctx, card, "BodyText", "", 22f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalBodyText);
             body.textWrappingMode = TextWrappingModes.Normal;
             body.lineSpacing = 6f;
-            PlaceTopLeft(body.transform, 316f, 192f, 692f, 196f);
+            PlaceTopLeft(body.transform, DecisionEventCard.ContentLeft, DecisionEventCard.BodyTop,
+                decisionContentWidth, DecisionEventCard.BodyHeight);
 
             var choicesObj = Child(card, "ChoicesRoot", typeof(RectTransform));
             AddRect(choicesObj, card, "ChoicesRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(316f, -680f), new Vector2(-32f, -396f));
+                new Vector2(DecisionEventCard.ContentLeft, -DecisionEventCard.ChoicesBottom),
+                new Vector2(-DecisionEventCard.ContentRightGap, -DecisionEventCard.ChoicesTop));
             var choicesLayout = choicesObj.AddComponent<VerticalLayoutGroup>();
             choicesLayout.spacing = 8f;
             choicesLayout.childControlHeight = false;
@@ -1595,8 +1639,10 @@ namespace HouseEdge.Editor
             dim.GetComponent<Image>().color = new Color(10f / 255f, 18f / 255f, 32f / 255f, 0.52f);
             AddRect(dim, root, "ModalDim", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
+            // VP7-16: 1240x720 panel (y 180..900); başlık bandı 14..74, kart
+            // alanı 120'den başlar (46 px pay), 4 kart + 12 px aralık + alt buton.
             var panel = PanelRoot(ctx, root, "SlotsPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-620f, -400f), new Vector2(620f, 400f), PanelVariant.Navy);
+                new Vector2(-620f, -360f), new Vector2(620f, 360f), PanelVariant.Navy);
             AddModalHeader(ctx, panel, "LOAD GAME", UiTheme.HudCreditIconKey, false);
             TextMeshProUGUI slotsTitle = UiLookup.FindText(panel, "TitleText");
             if (slotsTitle != null)
@@ -1613,9 +1659,9 @@ namespace HouseEdge.Editor
                 titleRect.offsetMax = new Vector2(-150f, -2f);
             }
 
-            // Baslik seridinin (14..74) altinda 30 px bosluk; kartlar arasi 12 px.
+            // Baslik seridinin (14..74) altinda 46 px bosluk; kartlar arasi 12 px.
             AddVerticalList(panel, "CardsRoot", new Vector2(0f, 0f), new Vector2(1f, 1f),
-                new Vector2(32f, 100f), new Vector2(-32f, -104f));
+                new Vector2(32f, 72f), new Vector2(-32f, -120f));
             Transform cardsRoot = panel.Find("CardsRoot");
             if (cardsRoot != null)
             {
@@ -1633,7 +1679,7 @@ namespace HouseEdge.Editor
             }
 
             MakeButton(ctx, panel, "CloseButton", "Back", 26f);
-            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 520f, 712f, 200f, 56f);
+            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 520f, 640f, 200f, 56f);
         }
 
         private static void BuildNewspaperPanel(BuilderContext ctx, Transform root)
