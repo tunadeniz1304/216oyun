@@ -6,12 +6,285 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.MiniGames;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
+    /// <summary>1920x1080 referans çözünürlüğünde sol-üst orijinli sınır kutusu (saf).</summary>
+    public struct UiLayoutRect
+    {
+        public float X;
+        public float Y;
+        public float Width;
+        public float Height;
+
+        public UiLayoutRect(float x, float y, float width, float height)
+        {
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+        }
+
+        public float Right { get { return X + Width; } }
+        public float Bottom { get { return Y + Height; } }
+        public float Area { get { return Math.Max(0f, Width) * Math.Max(0f, Height); } }
+
+        public bool Intersects(UiLayoutRect other)
+        {
+            return X < other.Right - 0.01f && other.X < Right - 0.01f
+                && Y < other.Bottom - 0.01f && other.Y < Bottom - 0.01f;
+        }
+
+        public bool Inside(UiLayoutRect outer)
+        {
+            const float eps = 0.01f;
+            return X >= outer.X - eps && Y >= outer.Y - eps
+                && Right <= outer.Right + eps && Bottom <= outer.Bottom + eps;
+        }
+
+        public UiLayoutRect Offset(float dx, float dy)
+        {
+            return new UiLayoutRect(X + dx, Y + dy, Width, Height);
+        }
+    }
+
+    /// <summary>
+    /// Mini oyun hostu (R-21 / R-13 / R-12) tek yerleşim kaynağı. Hem SceneBuilder
+    /// (prefab kurulumu) hem MiniGamePlayerHost (eski prefab normalizasyonu) hem de
+    /// EditMode yerleşim/çakışma testleri bu sabitleri kullanır.
+    /// Panel 1360x800, ekran merkezli: (280,140)-(1640,940). Alt kenar 940,
+    /// kompakt Necmi balonu (üst 948) ile 8 px nefes payı bırakır.
+    /// İçerik lacivert çerçevenin altın iç çizgisinin (≈26 px) altından başlar.
+    /// </summary>
+    public static class MiniGameHostLayout
+    {
+        public const float ScreenWidth = 1920f;
+        public const float ScreenHeight = 1080f;
+        public const float PanelWidth = 1360f;
+        public const float PanelHeight = 800f;
+        public const float PanelLeft = (ScreenWidth - PanelWidth) * 0.5f;   // 280
+        public const float PanelTop = (ScreenHeight - PanelHeight) * 0.5f;   // 140
+        public const float TutorialCompactTop = 948f;
+
+        public static UiLayoutRect PanelScreen
+        {
+            get { return new UiLayoutRect(PanelLeft, PanelTop, PanelWidth, PanelHeight); }
+        }
+
+        public static UiLayoutRect ToScreen(UiLayoutRect local)
+        {
+            return new UiLayoutRect(PanelLeft + local.X, PanelTop + local.Y, local.Width, local.Height);
+        }
+
+        public static UiLayoutRect RelativeTo(UiLayoutRect child, UiLayoutRect parent)
+        {
+            return new UiLayoutRect(child.X - parent.X, child.Y - parent.Y, child.Width, child.Height);
+        }
+
+        // Çerçevenin altın iç çizgisi ~26 px içeride; güvenli içerik alanı 28 px marjla.
+        public static readonly UiLayoutRect SafeContent = new UiLayoutRect(28f, 28f, 1304f, 744f);
+
+        // --- Üst şerit ---
+        public static readonly UiLayoutRect HeaderBand = new UiLayoutRect(28f, 30f, 1304f, 54f);
+        public static readonly UiLayoutRect Title = new UiLayoutRect(300f, 34f, 760f, 46f);
+        public static readonly UiLayoutRect Cash = new UiLayoutRect(44f, 40f, 244f, 34f);
+        public static readonly UiLayoutRect CloseButton = new UiLayoutRect(1284f, 35f, 44f, 42f);
+
+        // --- Sekmeler (4x196 + 3x10 = 814; BLACKJACK 18 px sabit tam sığar) ---
+        public const int TabCount = 4;
+        public const float TabsTop = 92f;
+        public const float TabWidth = 196f;
+        public const float TabHeight = 44f;
+        public const float TabGap = 10f;
+        public const float TabsStartX = (PanelWidth - (TabCount * TabWidth + (TabCount - 1) * TabGap)) * 0.5f; // 273
+
+        public static UiLayoutRect TabRect(int index)
+        {
+            return new UiLayoutRect(TabsStartX + index * (TabWidth + TabGap), TabsTop, TabWidth, TabHeight);
+        }
+
+        // --- Masa / sonuç / bahis / aksiyon ---
+        public static readonly UiLayoutRect VisualTable = new UiLayoutRect(30f, 144f, 1300f, 442f);
+        public static readonly UiLayoutRect ResultBanner = new UiLayoutRect(30f, 594f, 1300f, 42f);
+        public static readonly UiLayoutRect ResultText = new UiLayoutRect(46f, 596f, 1268f, 38f);
+        public static readonly UiLayoutRect BetRail = new UiLayoutRect(30f, 644f, 1300f, 56f);
+        public static readonly UiLayoutRect BetLabel = new UiLayoutRect(46f, 660f, 40f, 24f);
+        public static readonly UiLayoutRect BetAmount = new UiLayoutRect(94f, 652f, 120f, 38f);
+        public static readonly UiLayoutRect BetChipsRoot = new UiLayoutRect(222f, 650f, 620f, 44f);
+        public static readonly UiLayoutRect MaxBet = new UiLayoutRect(850f, 659f, 170f, 26f);
+        public static readonly UiLayoutRect StartButton = new UiLayoutRect(1118f, 650f, 196f, 44f);
+        public static readonly UiLayoutRect ActionsRoot = new UiLayoutRect(30f, 708f, 1300f, 52f);
+
+        // --- Yazı boyutları (tümü >= 18 px) ---
+        public const float TitleFontSize = 26f;
+        public const float TitleFontSizeMin = 22f;
+        public const float CashFontSize = 22f;
+        public const float CloseFontSize = 22f;
+        public const float TabFontSize = 18f;
+        public const float TabFontSizeMin = 18f;
+        public const float ResultFontSize = 22f;
+        public const float ResultFontSizeMin = 18f;
+        public const float BetLabelFontSize = 18f;
+        public const float BetAmountFontSize = 24f;
+        public const float MaxBetFontSize = 18f;
+        public const float StartFontSize = 20f;
+        public const float StartFontSizeMin = 18f;
+        public const float ActionFontSize = 22f;
+        public const float ActionFontSizeMin = 18f;
+        public const float ActionHeight = 52f;
+        public const float ChipFontSize = 18f;
+        public const float StepFontSize = 22f;
+        public const float TableCaptionFontSize = 18f;
+
+        /// <summary>Bahis rayındaki tek tek fiş/adım düğmesi (BetChipsRoot'a göre).</summary>
+        public static UiLayoutRect BetChipItemRect(int index)
+        {
+            if (index == 0) return new UiLayoutRect(0f, 1f, 38f, 42f);
+            if (index >= 1 && index <= 5) return new UiLayoutRect(46f + (index - 1) * 52f, 0f, 44f, 44f);
+            if (index == 6) return new UiLayoutRect(306f, 1f, 38f, 42f);
+            return new UiLayoutRect(0f, 0f, 0f, 0f);
+        }
+
+        public static UiLayoutRect BetChipItemPanelRect(int index)
+        {
+            return BetChipItemRect(index).Offset(BetChipsRoot.X, BetChipsRoot.Y);
+        }
+
+        public static readonly UiLayoutRect[] HostContentBands =
+        {
+            HeaderBand, TabRect(0), TabRect(1), TabRect(2), TabRect(3),
+            VisualTable, ResultBanner, BetRail, ActionsRoot
+        };
+
+        /// <summary>İçerik bantlarının panel alanına oranı (boş alan = 1 - oran).</summary>
+        public static float ContentCoverageRatio()
+        {
+            float covered = 0f;
+            for (int i = 0; i < HostContentBands.Length; i++) covered += HostContentBands[i].Area;
+            return covered / (PanelWidth * PanelHeight);
+        }
+
+        public static float EmptySpaceRatio()
+        {
+            return 1f - ContentCoverageRatio();
+        }
+    }
+
+    public enum MiniGameHostCloseReason
+    {
+        None = 0,
+        NoActiveVenue = 1,
+        WrongMode = 2,
+        WrongPhase = 3,
+        PlacementModeActive = 4,
+        DecisionCardShowing = 5,
+        NightReportVisible = 6,
+        RankingVisible = 7,
+        NarrativeShowing = 8,
+        PauseOpen = 9,
+        StaffOpen = 10,
+        WardrobeOpen = 11
+    }
+
+    public struct MiniGameHostContext
+    {
+        public NightMode Mode;
+        public NightPhase Phase;
+        public bool HasActiveVenue;
+        public bool PlacementModeActive;
+        public bool DecisionCardShowing;
+        public bool NightReportVisible;
+        public bool RankingVisible;
+        public bool NarrativeShowing;
+        public bool PauseOpen;
+        public bool StaffOpen;
+        public bool WardrobeOpen;
+    }
+
+    /// <summary>
+    /// Host görünürlük kapısı (BUG-R7-01) ve tür/görsel tutarlılığı (BUG-R7-02)
+    /// için saf karar katmanı. Unity'ye dokunmaz; EditMode'da doğrulanır.
+    /// Host yalnızca mekân + gece Open fazında, aktif mekân varken ve yerleştirme /
+    /// karar kartı / rapor / sıralama / anlatı / duraklatma / personel / gardırop
+    /// gibi engelleyici modaller kapalıyken açık kalabilir.
+    /// </summary>
+    public static class MiniGameHostState
+    {
+        public static GameKind SanitizeKind(GameKind kind)
+        {
+            return MiniGameVisualPlanner.IsHostGameKind(kind) ? kind : GameKind.HiLo;
+        }
+
+        public static string KindTitle(GameKind kind)
+        {
+            switch (SanitizeKind(kind))
+            {
+                case GameKind.Roulette: return "ROULETTE MINI-GAME";
+                case GameKind.Slot: return "LUCKY SLOTS MINI-GAME";
+                case GameKind.Blackjack: return "BLACKJACK MINI-GAME";
+                default: return "STREET HI-LO MINI-GAME";
+            }
+        }
+
+        public static bool IsPhaseEligible(NightMode mode, NightPhase phase)
+        {
+            return mode == NightMode.Venue && phase == NightPhase.Open;
+        }
+
+        /// <summary>Aktif oturum (varsa) seçili türle aynı mı? Değilse yanlış state sıfırlanır.</summary>
+        public static bool IsSessionCompatible(GameKind selectedKind, GameKind? sessionKind)
+        {
+            if (!sessionKind.HasValue) return true;
+            return sessionKind.Value == SanitizeKind(selectedKind);
+        }
+
+        /// <summary>Seçili sekme ile görsel kök aynı türü mü gösteriyor?</summary>
+        public static bool IsVisualKindConsistent(GameKind selectedKind, GameKind shownVisualKind)
+        {
+            return SanitizeKind(selectedKind) == shownVisualKind;
+        }
+
+        public static MiniGameHostCloseReason Evaluate(MiniGameHostContext ctx)
+        {
+            if (!ctx.HasActiveVenue) return MiniGameHostCloseReason.NoActiveVenue;
+            if (ctx.Mode != NightMode.Venue) return MiniGameHostCloseReason.WrongMode;
+            if (ctx.Phase != NightPhase.Open) return MiniGameHostCloseReason.WrongPhase;
+            if (ctx.PlacementModeActive) return MiniGameHostCloseReason.PlacementModeActive;
+            if (ctx.DecisionCardShowing) return MiniGameHostCloseReason.DecisionCardShowing;
+            if (ctx.NightReportVisible) return MiniGameHostCloseReason.NightReportVisible;
+            if (ctx.RankingVisible) return MiniGameHostCloseReason.RankingVisible;
+            if (ctx.NarrativeShowing) return MiniGameHostCloseReason.NarrativeShowing;
+            if (ctx.PauseOpen) return MiniGameHostCloseReason.PauseOpen;
+            if (ctx.StaffOpen) return MiniGameHostCloseReason.StaffOpen;
+            if (ctx.WardrobeOpen) return MiniGameHostCloseReason.WardrobeOpen;
+            return MiniGameHostCloseReason.None;
+        }
+
+        public static bool ShouldStayOpen(MiniGameHostContext ctx)
+        {
+            return Evaluate(ctx) == MiniGameHostCloseReason.None;
+        }
+
+        public static bool CanOpen(MiniGameHostContext ctx)
+        {
+            return Evaluate(ctx) == MiniGameHostCloseReason.None;
+        }
+
+        /// <summary>
+        /// Host çizilir mi? IsOpen tek doğruluk kaynağıdır: dışarıdan aktif
+        /// bırakılmış bayat panel (activeSelf true, IsOpen false) veya bağlamı
+        /// bozulmuş panel asla görünür kalmaz (BUG-R7-01 / YENİ-5).
+        /// </summary>
+        public static bool ShouldRender(bool activeSelf, bool isOpen, MiniGameHostContext ctx)
+        {
+            return activeSelf && isOpen && ShouldStayOpen(ctx);
+        }
+    }
+
     /// <summary>
     /// Oyuncunun masaya oturduğu mini oyun paneli (ARCH §5.2 inşa kuralı):
     /// oturum IMiniGameFactory'den alınır, WP3 View bileşenlerine bağlanır,
@@ -20,8 +293,9 @@ namespace HouseEdge.UI
     /// (ara durumda bakiye negatife düşmez). Panel açıkken gece dışarıdan
     /// duraklatılır (NightController.SetExternalPause).
     ///
-    /// Kart görselleri: SceneBuilder, Kenney Playing Cards sprite'larını isim
-    /// anahtarlarıyla bu bileşene aktarır; sprite yoksa kart metinle gösterilir.
+    /// Görünürlük faz/bağlam kapısına bağlıdır (BUG-R7-01): Plan, yerleştirme,
+    /// karar kartı, gece raporu, sıralama, anlatı veya başka bir modal açılınca
+    /// panel kapanır; dışarıdan aktifleştirilse bile kendini gizler.
     /// </summary>
     public class MiniGamePlayerHost : MonoBehaviour
     {
@@ -65,11 +339,28 @@ namespace HouseEdge.UI
         private const float ResultPulseDurationSeconds = 0.45f;
         private float _resultPulseElapsed = ResultPulseDurationSeconds;
 
+        // BUG-R7-01: faz/bağlam kapısı ve modal kuyruğu gözlemcileri.
+        private PlacementModeController _placementController;
+        private DecisionEventCard _decisionCard;
+        private NightReportPanel _nightReportPanel;
+        private RankingPanel _rankingPanel;
+        private NarrativeDirector _narrativeDirector;
+        private PauseSettingsPanel _pausePanel;
+        private StaffPanel _staffPanel;
+        private WardrobeShopPanel _wardrobePanel;
+        private bool _openTransition;
+        private bool _frameworkEnsured;
+        private PlanPanelController _planPanel;
+        private bool _planPanelHiddenByHost;
+
         /// <summary>Dosya adı kökü (örn. "ace_of_spades") → sprite. SceneBuilder doldurur.</summary>
         public Dictionary<string, Sprite> CardSpritesByCode { get; private set; }
 
         public IMiniGameSession ActiveSession { get { return _activeSession; } }
         public bool IsOpen { get; private set; }
+
+        /// <summary>Test/tanı için son kapanış nedeni.</summary>
+        public MiniGameHostCloseReason LastCloseReason { get; private set; }
 
         public MiniGamePlayerHost()
         {
@@ -79,12 +370,32 @@ namespace HouseEdge.UI
         public void Bind(GameSession session, NightController nightController,
             HiLoView hiLoView, RouletteView rouletteView, SlotView slotView, BlackjackView blackjackView)
         {
+            UnsubscribeSession();
             _session = session;
             _nightController = nightController;
             _hiLoView = hiLoView;
             _rouletteView = rouletteView;
             _slotView = slotView;
             _blackjackView = blackjackView;
+            SubscribeSession();
+        }
+
+        private void SubscribeSession()
+        {
+            if (_session == null) return;
+            _session.PhaseChanged -= OnGamePhaseChanged;
+            _session.PhaseChanged += OnGamePhaseChanged;
+        }
+
+        private void UnsubscribeSession()
+        {
+            if (_session == null) return;
+            _session.PhaseChanged -= OnGamePhaseChanged;
+        }
+
+        private void OnGamePhaseChanged(NightPhase previous, NightPhase next)
+        {
+            ReconcileVisibilityAndPhase();
         }
 
         /// <summary>Kart arkası sprite'ı (blackjack delikli kartı için).</summary>
@@ -172,122 +483,138 @@ namespace HouseEdge.UI
             }
         }
 
-        // Görsel katman (UX-C / RP-3): SceneBuilder şablonu yeni düzeni kurar
-        // (1360x840 lacivert modal, VisualTableRoot, sonuç şeridi, fiş rayı,
-        // aksiyon satırı). Eski prefab konumları artık dayatılmaz.
-        private void EnsureVisuals()
-        {
-            // SceneBuilder atölye sahnesinde bileşen panelden önce eklenir;
-            // öğeler henüz yokken kurulum yapma (prefab'a sahipsiz kök yazma).
-            if (_tableText == null && _cardImage == null && _titleText == null) return;
-            Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
-            if (panelRoot == null) panelRoot = transform;
+        // ------------------------------------------------------------ görünürlük kapısı
 
-            _visuals = GetComponentInChildren<VisualMiniGameViews>(true);
-            if (_visuals == null) _visuals = gameObject.AddComponent<VisualMiniGameViews>();
-            _visuals.Bind(this);
-            _visuals.EnsureElements(panelRoot);
-            _visuals.ShowForKind(_selectedKind);
-            RefreshCash();
-            UpdateBetDisplay();
-            StyleKindTabs(_selectedKind);
+        private static T FindCached<T>(ref T field) where T : UnityEngine.Object
+        {
+            if (field == null) field = UnityEngine.Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
+            return field;
         }
 
-        private static string KindTitle(GameKind kind)
+        private MiniGameHostContext BuildContext()
         {
-            switch (kind)
+            GameState state = _session != null ? _session.State : null;
+            bool hasVenue = state != null && GameStateAccess.GetActiveVenue(state) != null;
+            var ctx = new MiniGameHostContext
             {
-                case GameKind.HiLo: return "STREET HI-LO MINI-GAME";
-                case GameKind.Roulette: return "ROULETTE MINI-GAME";
-                case GameKind.Slot: return "LUCKY SLOTS MINI-GAME";
-                case GameKind.Blackjack: return "BLACKJACK MINI-GAME";
-                default: return kind.ToString().ToUpperInvariant() + " MINI-GAME";
+                HasActiveVenue = hasVenue,
+                Mode = state != null ? state.CurrentMode : NightMode.Street,
+                Phase = state != null ? state.CurrentPhase : NightPhase.Plan
+            };
+            if (!hasVenue) return ctx;
+
+            PlacementModeController placement = FindCached(ref _placementController);
+            ctx.PlacementModeActive = placement != null && placement.Mode != PlacementInteractionMode.None;
+            DecisionEventCard card = FindCached(ref _decisionCard);
+            ctx.DecisionCardShowing = card != null && card.IsShowing;
+            NightReportPanel report = FindCached(ref _nightReportPanel);
+            ctx.NightReportVisible = report != null && report.IsVisible;
+            RankingPanel ranking = FindCached(ref _rankingPanel);
+            ctx.RankingVisible = ranking != null && ranking.IsVisible;
+            NarrativeDirector narrative = FindCached(ref _narrativeDirector);
+            ctx.NarrativeShowing = narrative != null && narrative.IsShowing;
+            PauseSettingsPanel pause = FindCached(ref _pausePanel);
+            ctx.PauseOpen = pause != null && pause.IsOpen;
+            StaffPanel staff = FindCached(ref _staffPanel);
+            ctx.StaffOpen = staff != null && staff.IsOpen;
+            WardrobeShopPanel wardrobe = FindCached(ref _wardrobePanel);
+            ctx.WardrobeOpen = wardrobe != null && wardrobe.IsOpen;
+            return ctx;
+        }
+
+        /// <summary>Host şu anda açık kalabilir mi? (saf kapı + Unity bağlamı)</summary>
+        public bool CanStayOpenNow()
+        {
+            return MiniGameHostState.ShouldStayOpen(BuildContext());
+        }
+
+        private void ReconcileVisibilityAndPhase()
+        {
+            if (_openTransition) return;
+            if (IsOpen)
+            {
+                MiniGameHostCloseReason reason = MiniGameHostState.Evaluate(BuildContext());
+                if (reason != MiniGameHostCloseReason.None)
+                {
+                    LastCloseReason = reason;
+                    Close();
+                }
+                return;
+            }
+            if (gameObject.activeSelf)
+            {
+                // Dışarıdan aktifleştirilmiş bayat panel görünür kalmasın (BUG-R7-01).
+                gameObject.SetActive(false);
             }
         }
 
-        private void StyleKindTabs(GameKind selected)
+        private void ApplyContextPause(bool paused)
         {
-            foreach (KeyValuePair<GameKind, UnityEngine.UI.Button> pair in _kindButtons)
-            {
-                MiniGameUiStyle.StyleTab(pair.Value, pair.Key == selected);
-            }
+            if (_nightController != null) _nightController.SetExternalPause(paused);
         }
 
-        private void EnsureCardLabel()
-        {
-            if (_cardLabelText != null || _cardImage == null) return;
-            _cardLabelText = UiLookup.FindText(_cardImage.transform, "CardLabelText");
-            if (_cardLabelText != null) return;
-            var labelObject = new GameObject("CardLabelText", typeof(RectTransform));
-            labelObject.transform.SetParent(_cardImage.transform, false);
-            var rect = labelObject.GetComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(6f, 6f);
-            rect.offsetMax = new Vector2(-6f, -6f);
-            _cardLabelText = labelObject.AddComponent<TextMeshProUGUI>();
-            _cardLabelText.alignment = TextAlignmentOptions.Center;
-            _cardLabelText.fontSize = 30f;
-            _cardLabelText.fontSizeMax = 30f;
-            _cardLabelText.fontSizeMin = 18f;
-            _cardLabelText.enableAutoSizing = true;
-            UiFontRegistry.ApplyBody(_cardLabelText);
-        }
-
-        private static void PlaceTopLeft(RectTransform rect, float x, float y, float width, float height)
-        {
-            if (rect == null) return;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(x, -y);
-            rect.sizeDelta = new Vector2(width, height);
-        }
-
-        private void RefreshVisualsForCurrent()
-        {
-            if (_visuals == null) return;
-            if (_activeSession != null)
-            {
-                _visuals.RefreshVisuals(_activeSession);
-            }
-            else
-            {
-                _visuals.ShowForKind(_selectedKind);
-                _visuals.RefreshVisuals(null);
-            }
-        }
+        // ------------------------------------------------------------ kurulum
 
         private void Awake()
         {
-            _titleText = UiLookup.FindText(transform, "TitleText");
-            _tableText = UiLookup.FindText(transform, "TableText");
-            _resultText = UiLookup.FindText(transform, "ResultText");
-            _cashText = UiLookup.FindText(transform, "CashText");
-            _betAmountText = UiLookup.FindText(transform, "BetAmountText");
-            _betInput = UiLookup.FindInput(transform, "BetInput");
-            _rouletteBetInput = UiLookup.FindInput(transform, "RouletteBetInput");
-            _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
-            _cardImage = UiLookup.FindImage(transform, "CardImage");
-            StoreKindButton(GameKind.HiLo, UiLookup.FindButton(transform, "KindHiLoButton", delegate { SelectKind(GameKind.HiLo); }));
-            StoreKindButton(GameKind.Roulette, UiLookup.FindButton(transform, "KindRouletteButton", delegate { SelectKind(GameKind.Roulette); }));
-            StoreKindButton(GameKind.Slot, UiLookup.FindButton(transform, "KindSlotButton", delegate { SelectKind(GameKind.Slot); }));
-            StoreKindButton(GameKind.Blackjack, UiLookup.FindButton(transform, "KindBlackjackButton", delegate { SelectKind(GameKind.Blackjack); }));
+            if (_session == null) _session = GameSession.Instance;
+            SubscribeSession();
             ItemPlacementView.Clicked += OnPlacementViewClicked;
-            _startButton = UiLookup.FindButton(transform, "StartButton", OnStartClicked);
-            UiLookup.FindButton(transform, "CloseButton", delegate { AudioManager.Click(); Close(); });
-            _hiLoView = _hiLoView != null ? _hiLoView : GetComponentInChildren<HiLoView>();
-            _rouletteView = _rouletteView != null ? _rouletteView : GetComponentInChildren<RouletteView>();
-            _slotView = _slotView != null ? _slotView : GetComponentInChildren<SlotView>();
-            _blackjackView = _blackjackView != null ? _blackjackView : GetComponentInChildren<BlackjackView>();
+            EnsurePanelFramework();
+            ResolveReferences();
+            WireButtons();
+            _hiLoView = _hiLoView != null ? _hiLoView : GetComponentInChildren<HiLoView>(true);
+            _rouletteView = _rouletteView != null ? _rouletteView : GetComponentInChildren<RouletteView>(true);
+            _slotView = _slotView != null ? _slotView : GetComponentInChildren<SlotView>(true);
+            _blackjackView = _blackjackView != null ? _blackjackView : GetComponentInChildren<BlackjackView>(true);
             MergeSerializedCardSprites();
             EnsureVisuals();
-            gameObject.SetActive(false);
+            if (!IsOpen) gameObject.SetActive(false);
+        }
+
+        private void OnEnable()
+        {
+            if (_openTransition) return;
+            if (!IsOpen || !MiniGameHostState.ShouldStayOpen(BuildContext()))
+            {
+                if (gameObject.activeSelf) gameObject.SetActive(false);
+            }
         }
 
         private void OnDestroy()
         {
+            UnsubscribeSession();
             ItemPlacementView.Clicked -= OnPlacementViewClicked;
+        }
+
+        private void ResolveReferences()
+        {
+            Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
+            if (panelRoot == null) panelRoot = transform;
+
+            _titleText = UiLookup.FindText(panelRoot, "TitleText");
+            _tableText = UiLookup.FindText(panelRoot, "TableText");
+            _resultText = UiLookup.FindText(panelRoot, "ResultText");
+            _cashText = UiLookup.FindText(panelRoot, "CashText");
+            _betAmountText = UiLookup.FindText(panelRoot, "BetAmountText");
+            _betInput = UiLookup.FindInput(panelRoot, "BetInput");
+            _rouletteBetInput = UiLookup.FindInput(panelRoot, "RouletteBetInput");
+            _actionsRoot = UiLookup.FindChild(panelRoot, "ActionsRoot");
+            // Yeni düzende tek kart görseli VisualMiniGameViews içindedir; eski
+            // prefabın CardImage'ı gizlenir (çift/üst üste kart olmasın).
+            Transform legacyCard = UiLookup.FindChild(panelRoot, "CardImage");
+            if (legacyCard != null) legacyCard.gameObject.SetActive(false);
+            _cardImage = null;
+        }
+
+        private void WireButtons()
+        {
+            StoreKindButton(GameKind.HiLo, UiLookup.FindButton(transform, "KindHiLoButton", delegate { SelectKind(GameKind.HiLo); }));
+            StoreKindButton(GameKind.Roulette, UiLookup.FindButton(transform, "KindRouletteButton", delegate { SelectKind(GameKind.Roulette); }));
+            StoreKindButton(GameKind.Slot, UiLookup.FindButton(transform, "KindSlotButton", delegate { SelectKind(GameKind.Slot); }));
+            StoreKindButton(GameKind.Blackjack, UiLookup.FindButton(transform, "KindBlackjackButton", delegate { SelectKind(GameKind.Blackjack); }));
+            _startButton = UiLookup.FindButton(transform, "StartButton", OnStartClicked);
+            UiLookup.FindButton(transform, "CloseButton", delegate { AudioManager.Click(); Close(); });
         }
 
         private void StoreKindButton(GameKind kind, UnityEngine.UI.Button button)
@@ -362,8 +689,8 @@ namespace HouseEdge.UI
 
             if (_seatedPlacement != null && SeatStillPlayable(playable, _seatedPlacement))
             {
-                _selectedKind = MiniGameVisualPlanner.ResolvePlacementKind(
-                    _seatedPlacement, _session != null ? _session.Catalog : null);
+                _selectedKind = MiniGameHostState.SanitizeKind(MiniGameVisualPlanner.ResolvePlacementKind(
+                    _seatedPlacement, _session != null ? _session.Catalog : null));
                 return;
             }
             _seatedPlacement = FirstSeatForKind(playable, _selectedKind);
@@ -376,15 +703,101 @@ namespace HouseEdge.UI
             }
             if (_seatedPlacement != null)
             {
-                _selectedKind = MiniGameVisualPlanner.ResolvePlacementKind(
-                    _seatedPlacement, _session != null ? _session.Catalog : null);
+                _selectedKind = MiniGameHostState.SanitizeKind(MiniGameVisualPlanner.ResolvePlacementKind(
+                    _seatedPlacement, _session != null ? _session.Catalog : null));
             }
         }
 
-        // Tek tıklama mekanizması (HB + HA birleşimi): Plan fazında / yerleştirme
-        // modu aktifken tık seçime aittir (PlacementModeController); koltuk yalnız
-        // gece Open fazında ve yerleştirme kapalıyken açılır.
-        private PlacementModeController _placementController;
+        // Görsel katman (UX-C / RP-3): SceneBuilder şablonu yeni düzeni kurar
+        // (1360x800 lacivert modal, VisualTableRoot, sonuç şeridi, fiş rayı,
+        // aksiyon satırı). Eski prefablar da çalışma anında aynı düzene çekilir.
+        private void EnsureVisuals()
+        {
+            Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
+            if (panelRoot == null) panelRoot = transform;
+
+            _visuals = GetComponentInChildren<VisualMiniGameViews>(true);
+            if (_visuals == null)
+            {
+                Transform visualRoot = UiLookup.FindChild(panelRoot, "VisualTableRoot");
+                if (visualRoot == null)
+                {
+                    var visualObj = new GameObject("VisualTableRoot", typeof(RectTransform));
+                    visualObj.transform.SetParent(panelRoot, false);
+                    visualRoot = visualObj.transform;
+                }
+                _visuals = visualRoot.GetComponent<VisualMiniGameViews>();
+                if (_visuals == null) _visuals = visualRoot.gameObject.AddComponent<VisualMiniGameViews>();
+            }
+            _visuals.Bind(this);
+            _visuals.EnsureElements(panelRoot);
+            _visuals.ShowForKind(_selectedKind);
+            RefreshCash();
+            UpdateBetDisplay();
+            StyleKindTabs(_selectedKind);
+        }
+
+        private static string KindTitle(GameKind kind)
+        {
+            return MiniGameHostState.KindTitle(kind);
+        }
+
+        private void StyleKindTabs(GameKind selected)
+        {
+            foreach (KeyValuePair<GameKind, UnityEngine.UI.Button> pair in _kindButtons)
+            {
+                MiniGameUiStyle.StyleTab(pair.Value, pair.Key == selected);
+            }
+        }
+
+        /// <summary>Tek kaynak: seçili tür; başlık, sekmeler, rulet bölümü ve görsel kök aynı türü gösterir.</summary>
+        private void EnsureKindPresentation()
+        {
+            _selectedKind = MiniGameHostState.SanitizeKind(_selectedKind);
+            UiLookup.SetText(_titleText, KindTitle(_selectedKind));
+            StyleKindTabs(_selectedKind);
+            UiLookup.SetActive(transform, "RouletteBetSection", _selectedKind == GameKind.Roulette);
+            if (_visuals != null) _visuals.ShowForKind(_selectedKind);
+        }
+
+        private static void PlaceTopLeft(RectTransform rect, float x, float y, float width, float height)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private void NormalizeSessionAgainstKind()
+        {
+            if (_activeSession != null && _activeSession.Kind != _selectedKind)
+            {
+                ResetActiveSession();
+            }
+        }
+
+        private void ResetActiveSession()
+        {
+            _activeSession = null;
+            _settled = false;
+            UiLookup.ClearChildren(_actionsRoot);
+            UiLookup.SetText(_resultText, "");
+            if (_resultText != null) _resultText.color = MiniGameUiStyle.Text;
+            ResetResultPulse();
+            UiLookup.SetText(_cardLabelText, "");
+        }
+
+        private void RefreshVisualsForCurrent()
+        {
+            NormalizeSessionAgainstKind();
+            if (_visuals == null) return;
+            _visuals.ShowForKind(_selectedKind);
+            _visuals.RefreshVisuals(_activeSession);
+        }
+
+        // ------------------------------------------------------------ faz/bağlam yaşam döngüsü
 
         private void OnPlacementViewClicked(ItemPlacementView view)
         {
@@ -393,6 +806,7 @@ namespace HouseEdge.UI
             GameState state = _session != null ? _session.State : null;
             if (state == null || GameStateAccess.GetActiveVenue(state) == null) return;
             if (state.CurrentPhase != NightPhase.Open) return;
+            if (!MiniGameHostState.ShouldStayOpen(BuildContext())) return;
             if (_placementController == null)
                 _placementController = FindAnyObjectByType<PlacementModeController>(FindObjectsInactive.Include);
             if (_placementController != null
@@ -403,7 +817,7 @@ namespace HouseEdge.UI
             if (seat != null)
             {
                 _seatedPlacement = seat;
-                _selectedKind = MiniGameVisualPlanner.ResolvePlacementKind(seat, catalog);
+                _selectedKind = MiniGameHostState.SanitizeKind(MiniGameVisualPlanner.ResolvePlacementKind(seat, catalog));
                 Open();
                 return;
             }
@@ -415,40 +829,62 @@ namespace HouseEdge.UI
         public void Open()
         {
             if (_session == null) _session = GameSession.Instance;
-            // Panel Close() disinda kapanmissa (OnDisable yolu) onceki el
-            // cozulmus kaldiysa bayat oturum yeni acilisi kilitlemesin.
-            if (_activeSession != null && _activeSession.State == MiniGameSessionState.Resolved)
-                _activeSession = null;
-            gameObject.SetActive(true);
-            IsOpen = true;
-            _settled = false;
-            if (_nightController != null) _nightController.SetExternalPause(true);
-            RefreshSeats();
-            RefreshCash();
-            UiLookup.SetText(_titleText, KindTitle(_selectedKind));
-            StyleKindTabs(_selectedKind);
-            bool noSeats = HasSeatGateActive() && _seatedPlacement == null;
-            UiLookup.SetText(_tableText, noSeats
-                ? "No playable tables here — place a table and assign a dealer first."
-                : "Pick a game and place a bet.");
-            UiLookup.SetText(_resultText, "");
-            if (_resultText != null) _resultText.color = MiniGameUiStyle.Text;
-            ResetResultPulse();
-            UiLookup.SetText(_cardLabelText, "");
-            UpdateBetDisplay();
-            RefreshStartVisibility();
-            RefreshVisualsForCurrent();
+            MiniGameHostCloseReason reason = MiniGameHostState.Evaluate(BuildContext());
+            if (reason != MiniGameHostCloseReason.None) return;
+
+            _openTransition = true;
+            try
+            {
+                if (_activeSession != null && _activeSession.State == MiniGameSessionState.Resolved)
+                    _activeSession = null;
+                _selectedKind = MiniGameHostState.SanitizeKind(_selectedKind);
+                if (_activeSession != null && _activeSession.Kind != _selectedKind) ResetActiveSession();
+                IsOpen = true;
+                LastCloseReason = MiniGameHostCloseReason.None;
+                _settled = false;
+                if (!gameObject.activeSelf) gameObject.SetActive(true);
+                ApplyContextPause(true);
+                // Host açıkken arkadaki Plan paneli modalı kirletmesin (VP7-01).
+                PlanPanelController plan = FindCached(ref _planPanel);
+                if (plan != null && plan.gameObject.activeSelf)
+                {
+                    _planPanelHiddenByHost = true;
+                    plan.gameObject.SetActive(false);
+                }
+                RefreshSeats();
+                NormalizeSessionAgainstKind();
+                EnsureKindPresentation();
+                RefreshCash();
+                UiLookup.SetText(_resultText, "");
+                if (_resultText != null) _resultText.color = MiniGameUiStyle.Text;
+                ResetResultPulse();
+                UiLookup.SetText(_cardLabelText, "");
+                UpdateBetDisplay();
+                RefreshStartVisibility();
+                Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
+                UiLookup.SetText(_tableText, "");
+                // Görsel masa ve aksiyon durumunu türle senkron kur.
+                RefreshVisualsForCurrent();
+                if (panelRoot != null) ApplyHostLayout(panelRoot);
+            }
+            finally
+            {
+                _openTransition = false;
+            }
         }
 
         public void Close()
         {
-            gameObject.SetActive(false);
+            bool wasActive = gameObject.activeSelf;
             IsOpen = false;
             _activeSession = null;
             _seatedPlacement = null;
             _settled = false;
             ResetResultPulse();
-            if (_nightController != null) _nightController.SetExternalPause(false);
+            ApplyContextPause(false);
+            if (_planPanelHiddenByHost && _planPanel != null) _planPanel.gameObject.SetActive(true);
+            _planPanelHiddenByHost = false;
+            if (wasActive) gameObject.SetActive(false);
         }
 
         private void ResetResultPulse()
@@ -459,6 +895,20 @@ namespace HouseEdge.UI
 
         private void Update()
         {
+            if (!_openTransition)
+            {
+                if (!IsOpen)
+                {
+                    if (gameObject.activeSelf) gameObject.SetActive(false);
+                    return;
+                }
+                if (!CanStayOpenNow())
+                {
+                    LastCloseReason = MiniGameHostState.Evaluate(BuildContext());
+                    Close();
+                    return;
+                }
+            }
             if (_resultPulseElapsed >= ResultPulseDurationSeconds || _resultText == null) return;
             _resultPulseElapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(_resultPulseElapsed / ResultPulseDurationSeconds);
@@ -467,19 +917,24 @@ namespace HouseEdge.UI
             if (t >= 1f) _resultText.rectTransform.localScale = Vector3.one;
         }
 
-        // Panel Close() dışında kapanırsa (sahne/baska yol) dış duraklatma
+        // Panel Close() dışında kapanırsa (sahne/başka yol) dış duraklatma
         // gece akışını kalıcı durdurmasın.
         private void OnDisable()
         {
             if (IsOpen)
             {
                 IsOpen = false;
-                if (_nightController != null) _nightController.SetExternalPause(false);
+                _activeSession = null;
+                _seatedPlacement = null;
+                _settled = false;
+                ApplyContextPause(false);
             }
+            if (_planPanelHiddenByHost && _planPanel != null) _planPanel.gameObject.SetActive(true);
+            _planPanelHiddenByHost = false;
         }
 
-        // BUG-16: "Sit down" yalnizca el baslamamisken gorunur; el surerken ve
-        // sonuc gosterilirken gizlenir (sonuc metniyle ayni anda aktif kalmaz).
+        // BUG-16: "Sit down" yalnız el başlamamışken görünür; el sürerken ve
+        // sonuç gösterilirken gizlenir (sonuç metniyle aynı anda aktif kalmaz).
         private void RefreshStartVisibility()
         {
             bool resolved = _settled || (_activeSession != null
@@ -490,7 +945,6 @@ namespace HouseEdge.UI
             if (_startButton != null) _startButton.gameObject.SetActive(showStart);
             if (_betInput != null) _betInput.interactable = showStart;
             if (_rouletteBetInput != null) _rouletteBetInput.interactable = showStart;
-            // Bahis fişleri yalnız el başlamamışken etkindir (metin kutusu yok).
             Transform chipsRoot = UiLookup.FindChild(transform, "BetChipsRoot");
             if (chipsRoot != null)
             {
@@ -504,31 +958,40 @@ namespace HouseEdge.UI
 
         private void SelectKind(GameKind kind)
         {
+            if (!IsOpen) return;
             AudioManager.Click();
+            if (!MiniGameVisualPlanner.IsHostGameKind(kind)) return;
             if (HasSeatGateActive() && FirstSeatForKind(PlayablePlacements(), kind) == null)
             {
-                Toast("No ready table for that game here.");
+                // Sekme pasifken (koltuk yokken) tür değişmez; başlık/içerik korunur.
+                ShowStatus("No ready table for that game here.");
                 return;
             }
+            if (_activeSession != null && _activeSession.State != MiniGameSessionState.Resolved)
+            {
+                ShowStatus("Finish the hand first.");
+                return;
+            }
+            if (kind != _selectedKind || _activeSession != null) ResetActiveSession();
             _selectedKind = kind;
             _seatedPlacement = FirstSeatForKind(PlayablePlacements(), kind);
-            UiLookup.SetText(_titleText, KindTitle(kind));
-            StyleKindTabs(kind);
-            UiLookup.SetActive(transform, "RouletteBetSection", kind == GameKind.Roulette);
-            RefreshVisualsForCurrent();
+            EnsureKindPresentation();
+            RefreshTable();
         }
 
         private void OnStartClicked()
         {
+            if (!IsOpen) return;
             AudioManager.Click();
             GameState state = _session != null ? _session.State : null;
-            if (state == null) { Toast("No active game."); return; }
+            if (state == null) { ShowStatus("No active game."); return; }
+            if (!CanStayOpenNow()) { Close(); return; }
 
             int bet = ParseBet();
-            if (bet <= 0) { Toast("Enter a bet amount."); return; }
+            if (bet <= 0) { ShowStatus("Enter a bet amount."); return; }
             if (bet > state.Resources.Cash)
             {
-                Toast("Not enough cash for that bet.");
+                ShowStatus("Not enough cash for that bet.");
                 return;
             }
 
@@ -553,7 +1016,7 @@ namespace HouseEdge.UI
                 }
                 if (seat == null)
                 {
-                    Toast("No ready table for that game here.");
+                    ShowStatus("No ready table for that game here.");
                     return;
                 }
                 _seatedPlacement = seat;
@@ -562,7 +1025,7 @@ namespace HouseEdge.UI
             _activeSession = _factory.CreateSession(_selectedKind, definition);
             if (_activeSession == null)
             {
-                Toast("This game is not available here yet.");
+                ShowStatus("This game is not available here yet.");
                 return;
             }
             _settled = false;
@@ -570,6 +1033,7 @@ namespace HouseEdge.UI
             BindConcreteView(_activeSession);
             PlayStartSound(_selectedKind);
             UiLookup.SetText(_resultText, "");
+            if (_resultText != null) _resultText.color = MiniGameUiStyle.Text;
             RefreshTable();
         }
 
@@ -587,11 +1051,13 @@ namespace HouseEdge.UI
 
         private void RefreshTable()
         {
+            if (_activeSession != null && _activeSession.Kind != _selectedKind) ResetActiveSession();
             UiLookup.ClearChildren(_actionsRoot);
             if (_activeSession == null)
             {
-                UiLookup.SetText(_tableText, "Pick a game and place a bet.");
+                UiLookup.SetText(_tableText, "");
                 RefreshStartVisibility();
+                EnsureKindPresentation();
                 RefreshVisualsForCurrent();
                 return;
             }
@@ -606,14 +1072,14 @@ namespace HouseEdge.UI
                     MiniGameActionDefinition action = actions[i];
                     if (action != null && action.Enabled) enabled.Add(action);
                 }
-                const float availableWidth = 1280f;
+                const float availableWidth = 1300f;
                 const float gap = 14f;
-                const float height = 56f;
+                const float height = MiniGameHostLayout.ActionHeight;
                 float width = enabled.Count > 0
-                    ? Mathf.Min(280f, (availableWidth - (enabled.Count - 1) * gap) / enabled.Count)
+                    ? Mathf.Min(300f, (availableWidth - (enabled.Count - 1) * gap) / enabled.Count)
                     : 240f;
                 float total = enabled.Count * width + Mathf.Max(0, enabled.Count - 1) * gap;
-                float startX = (1312f - total) * 0.5f;
+                float startX = (availableWidth - total) * 0.5f;
                 for (int i = 0; i < enabled.Count; i++)
                 {
                     MiniGameActionDefinition action = enabled[i];
@@ -624,7 +1090,7 @@ namespace HouseEdge.UI
                     Color fg;
                     ActionStyleFor(actionId, out bg, out fg);
                     Button button = MiniGameUiStyle.CreateSolidButton(_actionsRoot, "Action_" + actionId, label.ToUpperInvariant(),
-                        bg, fg, startX + i * (width + gap), 0f, width, height, 21f, delegate
+                        bg, fg, startX + i * (width + gap), 0f, width, height, MiniGameHostLayout.ActionFontSize, delegate
                         {
                             AudioManager.Click();
                             ActOnSession(actionId, action.RequiresKeyboard);
@@ -635,6 +1101,7 @@ namespace HouseEdge.UI
             }
             RefreshCash();
             RefreshStartVisibility();
+            EnsureKindPresentation();
             RefreshVisualsForCurrent();
         }
 
@@ -687,7 +1154,7 @@ namespace HouseEdge.UI
             if (_activeSession == null) return;
             if (requiresKeyboard)
             {
-                Toast("This action needs the keyboard challenge.");
+                ShowStatus("This action needs the keyboard challenge.");
                 return;
             }
             var action = new MiniGameAction();
@@ -706,10 +1173,10 @@ namespace HouseEdge.UI
                 }
             }
             // BUG-R2-06: bahissiz spin oturum istisnasini disari tasimaz;
-            // kullaniciya toast doner ve panel tazelenir.
+            // kullaniciya durum doner ve panel tazelenir.
             if (IsRouletteSpinBlocked(actionId))
             {
-                Toast("Place a roulette bet first.");
+                ShowStatus("Place a roulette bet first.");
                 RefreshTable();
                 return;
             }
@@ -720,13 +1187,13 @@ namespace HouseEdge.UI
             }
             catch (InvalidOperationException ex)
             {
-                Toast(string.IsNullOrEmpty(ex.Message) ? "That move is not possible right now." : ex.Message);
+                ShowStatus(string.IsNullOrEmpty(ex.Message) ? "That move is not possible right now." : ex.Message);
                 RefreshTable();
                 return;
             }
             catch (ArgumentException ex)
             {
-                Toast(string.IsNullOrEmpty(ex.Message) ? "That move is not possible right now." : ex.Message);
+                ShowStatus(string.IsNullOrEmpty(ex.Message) ? "That move is not possible right now." : ex.Message);
                 RefreshTable();
                 return;
             }
@@ -961,9 +1428,455 @@ namespace HouseEdge.UI
             }
         }
 
+        private void ShowStatus(string message)
+        {
+            UiLookup.SetText(_resultText, message ?? "");
+            if (_resultText != null) _resultText.color = MiniGameUiStyle.DangerText;
+            ResetResultPulse();
+        }
+
         private void Toast(string message)
         {
             if (_session != null) _session.ShowToast(message);
+        }
+
+        // ------------------------------------------------------------ panel iskeleti + düzen normalizasyonu
+
+        private RectTransform EnsureRectNode(Transform parent, string name)
+        {
+            Transform found = UiLookup.FindChild(parent, name);
+            if (found == null)
+            {
+                var obj = new GameObject(name, typeof(RectTransform));
+                obj.transform.SetParent(parent, false);
+                return obj.GetComponent<RectTransform>();
+            }
+            return found.GetComponent<RectTransform>();
+        }
+
+        private Image EnsureImageNode(Transform parent, string name, Color color, bool withOutline,
+            Color outlineColor, float outlineAlpha)
+        {
+            Transform found = UiLookup.FindChild(parent, name);
+            GameObject obj = found != null ? found.gameObject : null;
+            if (obj == null)
+            {
+                obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(parent, false);
+            }
+            Image image = obj.GetComponent<Image>();
+            if (image == null) image = obj.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            Outline outline = obj.GetComponent<Outline>();
+            if (withOutline)
+            {
+                if (outline == null) outline = obj.AddComponent<Outline>();
+                outline.effectDistance = new Vector2(1f, -1f);
+                outline.effectColor = new Color(outlineColor.r, outlineColor.g, outlineColor.b, outlineAlpha);
+            }
+            return image;
+        }
+
+        private TextMeshProUGUI EnsureTextNode(Transform parent, string name, string defaultText,
+            float fontSize, float minFontSize, Color color, TextAlignmentOptions alignment, FontStyles style)
+        {
+            Transform found = UiLookup.FindChild(parent, name);
+            TextMeshProUGUI text = found != null ? found.GetComponent<TextMeshProUGUI>() : null;
+            if (text == null)
+            {
+                var obj = new GameObject(name, typeof(RectTransform));
+                obj.transform.SetParent(parent, false);
+                text = obj.AddComponent<TextMeshProUGUI>();
+                text.text = defaultText ?? "";
+                UiFontRegistry.ApplyBody(text);
+            }
+            StyleHostText(text, fontSize, minFontSize, color, alignment, style);
+            return text;
+        }
+
+        private static void StyleHostText(TextMeshProUGUI text, float fontSize, float minFontSize,
+            Color color, TextAlignmentOptions alignment, FontStyles style)
+        {
+            if (text == null) return;
+            text.fontSize = fontSize;
+            text.fontSizeMax = fontSize;
+            text.fontSizeMin = Mathf.Min(minFontSize, fontSize);
+            text.enableAutoSizing = true;
+            text.alignment = alignment;
+            text.verticalAlignment = VerticalAlignmentOptions.Middle;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.color = color;
+            text.fontStyle = style;
+            text.raycastTarget = false;
+        }
+
+        private Button EnsureButtonNode(Transform parent, string name, string label, Color background,
+            Color foreground, Color outlineColor, float fontSize, float minFontSize)
+        {
+            Transform found = UiLookup.FindChild(parent, name);
+            GameObject obj = found != null ? found.gameObject : null;
+            if (obj == null)
+            {
+                obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
+                obj.transform.SetParent(parent, false);
+            }
+            Image image = obj.GetComponent<Image>();
+            if (image == null) image = obj.AddComponent<Image>();
+            image.color = background;
+            Outline outline = obj.GetComponent<Outline>();
+            if (outline == null) outline = obj.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectColor = new Color(outlineColor.r, outlineColor.g, outlineColor.b, 0.75f);
+            Button button = obj.GetComponent<Button>();
+            if (button == null) button = obj.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
+                pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.72f, 0.72f, 0.72f, 0.85f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            if (obj.GetComponent<UiButtonHover>() == null) obj.AddComponent<UiButtonHover>();
+            TextMeshProUGUI labelText = UiLookup.FindText(obj.transform, "Label");
+            if (labelText == null)
+            {
+                var labelObj = new GameObject("Label", typeof(RectTransform));
+                labelObj.transform.SetParent(obj.transform, false);
+                labelText = labelObj.AddComponent<TextMeshProUGUI>();
+                labelText.text = label ?? "";
+                UiFontRegistry.ApplyBody(labelText);
+            }
+            if (labelText.font == null) UiFontRegistry.ApplyBody(labelText);
+            if (!string.IsNullOrEmpty(label)) labelText.text = label;
+            StyleHostText(labelText, fontSize, minFontSize, foreground, TextAlignmentOptions.Center, FontStyles.Bold);
+            StretchChild(labelText.rectTransform, 6f, 2f);
+            return button;
+        }
+
+        private static void StretchChild(RectTransform rect, float horizontal, float vertical)
+        {
+            if (rect == null) return;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(horizontal, vertical);
+            rect.offsetMax = new Vector2(-horizontal, -vertical);
+        }
+
+        private void EnsureHiddenInput(Transform parent, string name, string initialText, float x, float y)
+        {
+            Transform found = UiLookup.FindChild(parent, name);
+            TMP_InputField input = found != null ? found.GetComponent<TMP_InputField>() : null;
+            if (input == null)
+            {
+                var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(parent, false);
+                var image = obj.GetComponent<Image>();
+                image.color = new Color(0f, 0f, 0f, 0f);
+                image.raycastTarget = false;
+                input = obj.AddComponent<TMP_InputField>();
+                input.text = initialText ?? "";
+                var textObj = new GameObject("Text", typeof(RectTransform));
+                textObj.transform.SetParent(obj.transform, false);
+                var tmp = textObj.AddComponent<TextMeshProUGUI>();
+                tmp.fontSize = 10f;
+                tmp.color = new Color(0f, 0f, 0f, 0f);
+                tmp.raycastTarget = false;
+                UiFontRegistry.ApplyBody(tmp);
+                input.textComponent = tmp;
+                PlaceTopLeft(obj.GetComponent<RectTransform>(), x, y, 10f, 10f);
+                return;
+            }
+            // Eski prefabda görünür input kutusu olabilir: tamamen saydam + 10x10.
+            Image existingImage = input.GetComponent<Image>();
+            if (existingImage != null)
+            {
+                existingImage.color = new Color(0f, 0f, 0f, 0f);
+                existingImage.raycastTarget = false;
+            }
+            if (input.textComponent != null)
+            {
+                input.textComponent.color = new Color(0f, 0f, 0f, 0f);
+                input.textComponent.raycastTarget = false;
+            }
+            if (input.placeholder != null)
+            {
+                input.placeholder.color = new Color(0f, 0f, 0f, 0f);
+            }
+            PlaceTopLeft(input.GetComponent<RectTransform>(), x, y, 10f, 10f);
+        }
+
+        private static void StyleTabLabel(TextMeshProUGUI label)
+        {
+            if (label == null) return;
+            // YP7-04: BLACKJACK 18 px sabit; otomatik küçültme/ellipsis harf düşürmesin.
+            label.fontSize = MiniGameHostLayout.TabFontSize;
+            label.fontSizeMin = MiniGameHostLayout.TabFontSize;
+            label.fontSizeMax = MiniGameHostLayout.TabFontSize;
+            label.enableAutoSizing = false;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Overflow;
+            label.alignment = TextAlignmentOptions.Center;
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            label.characterSpacing = 1.0f;
+            label.fontStyle = FontStyles.Bold;
+            StretchChild(label.rectTransform, 4f, 1f);
+        }
+
+        private static void ReparentIfFound(Transform scope, Transform newParent, string childName)
+        {
+            if (scope == null || newParent == null || string.IsNullOrEmpty(childName)) return;
+            Transform existing = UiLookup.FindChild(scope, childName);
+            if (existing == null || existing == newParent || existing.parent == newParent) return;
+            existing.SetParent(newParent, false);
+        }
+
+        private void EnsurePanelFramework()
+        {
+            if (_frameworkEnsured) return;
+            _frameworkEnsured = true;
+
+            Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
+            GameObject panelObj;
+            if (panelRoot == null)
+            {
+                panelObj = new GameObject("MiniGamePanel", typeof(RectTransform), typeof(Image), typeof(Outline));
+                panelObj.transform.SetParent(transform, false);
+                panelRoot = panelObj.transform;
+                var image = panelObj.GetComponent<Image>();
+                image.color = UiTheme.Navy800;
+                var outline = panelObj.GetComponent<Outline>();
+                outline.effectDistance = new Vector2(2f, -2f);
+                outline.effectColor = new Color(UiTheme.GoldBorder.r, UiTheme.GoldBorder.g, UiTheme.GoldBorder.b, 0.85f);
+            }
+
+            // ModalDim eski prefabda varsa korunur; yoksa eklenir.
+            if (UiLookup.FindChild(transform, "ModalDim") == null && transform != panelRoot)
+            {
+                var dim = new GameObject("ModalDim", typeof(RectTransform), typeof(Image));
+                dim.transform.SetParent(transform, false);
+                dim.transform.SetAsFirstSibling();
+                var dimImage = dim.GetComponent<Image>();
+                dimImage.color = UiTheme.ModalDimColor;
+                dimImage.raycastTarget = false;
+                var dimRect = dim.GetComponent<RectTransform>();
+                dimRect.anchorMin = Vector2.zero;
+                dimRect.anchorMax = Vector2.one;
+                dimRect.offsetMin = Vector2.zero;
+                dimRect.offsetMax = Vector2.zero;
+            }
+
+            EnsureImageNode(panelRoot, "HeaderBand", MiniGameUiStyle.Header, true,
+                MiniGameUiStyle.GoldBorder, 0.30f).transform.SetAsFirstSibling();
+
+            TextMeshProUGUI titleText = EnsureTextNode(panelRoot, "TitleText", "STREET HI-LO MINI-GAME",
+                MiniGameHostLayout.TitleFontSize, MiniGameHostLayout.TitleFontSizeMin,
+                MiniGameUiStyle.Text, TextAlignmentOptions.Center, FontStyles.Bold);
+            titleText.characterSpacing = 1.5f;
+            titleText.overflowMode = TextOverflowModes.Overflow;
+            EnsureTextNode(panelRoot, "CashText", "", MiniGameHostLayout.CashFontSize, 18f,
+                MiniGameUiStyle.Muted, TextAlignmentOptions.Left, FontStyles.Bold);
+            EnsureButtonNode(panelRoot, "CloseButton", "X", MiniGameUiStyle.Row, MiniGameUiStyle.Text,
+                MiniGameUiStyle.GoldBorder, MiniGameHostLayout.CloseFontSize, 18f);
+
+            string[] kindNames = { "KindHiLoButton", "KindRouletteButton", "KindSlotButton", "KindBlackjackButton" };
+            string[] kindLabels = { "HI-LO", "ROULETTE", "SLOT", "BLACKJACK" };
+            for (int i = 0; i < kindNames.Length; i++)
+            {
+                Button tab = EnsureButtonNode(panelRoot, kindNames[i], kindLabels[i], MiniGameUiStyle.Row,
+                    MiniGameUiStyle.Text, MiniGameUiStyle.GoldBorder, MiniGameHostLayout.TabFontSize,
+                    MiniGameHostLayout.TabFontSizeMin);
+                TextMeshProUGUI label = UiLookup.FindText(tab.transform, "Label");
+                if (label != null)
+                {
+                    label.text = kindLabels[i];
+                    StyleTabLabel(label);
+                }
+            }
+
+            EnsureRectNode(panelRoot, "VisualTableRoot");
+
+            Image resultBanner = EnsureImageNode(panelRoot, "ResultBanner", MiniGameUiStyle.Header, true,
+                MiniGameUiStyle.GoldBorder, 0.45f);
+            ReparentIfFound(panelRoot, resultBanner.transform, "ResultText");
+            EnsureTextNode(resultBanner.transform, "ResultText", "",
+                MiniGameHostLayout.ResultFontSize, MiniGameHostLayout.ResultFontSizeMin,
+                MiniGameUiStyle.Text, TextAlignmentOptions.Center, FontStyles.Bold);
+
+            Image betRail = EnsureImageNode(panelRoot, "BetRailCard", MiniGameUiStyle.Header, true,
+                MiniGameUiStyle.GoldBorder, 0.35f);
+            ReparentIfFound(panelRoot, betRail.transform, "BetLabel");
+            ReparentIfFound(panelRoot, betRail.transform, "BetAmountText");
+            ReparentIfFound(panelRoot, betRail.transform, "BetChipsRoot");
+            ReparentIfFound(panelRoot, betRail.transform, "MaxBetText");
+            ReparentIfFound(panelRoot, betRail.transform, "StartButton");
+            ReparentIfFound(panelRoot, betRail.transform, "BetInput");
+            EnsureTextNode(betRail.transform, "BetLabel", "BET",
+                MiniGameHostLayout.BetLabelFontSize, 18f, MiniGameUiStyle.Muted,
+                TextAlignmentOptions.Left, FontStyles.Bold);
+            EnsureTextNode(betRail.transform, "BetAmountText", "$50",
+                MiniGameHostLayout.BetAmountFontSize, 18f, MiniGameUiStyle.Gold,
+                TextAlignmentOptions.Left, FontStyles.Bold);
+            EnsureRectNode(betRail.transform, "BetChipsRoot");
+            EnsureTextNode(betRail.transform, "MaxBetText", "Max $0",
+                MiniGameHostLayout.MaxBetFontSize, 18f, MiniGameUiStyle.Muted,
+                TextAlignmentOptions.Left, FontStyles.Bold);
+            EnsureButtonNode(betRail.transform, "StartButton", "SIT DOWN",
+                MiniGameUiStyle.Success, MiniGameUiStyle.Ink, MiniGameUiStyle.Success,
+                MiniGameHostLayout.StartFontSize, MiniGameHostLayout.StartFontSizeMin);
+            EnsureHiddenInput(betRail.transform, "BetInput", "50", 0f, 0f);
+
+            EnsureRectNode(panelRoot, "ActionsRoot");
+
+            RectTransform rouletteSection = EnsureRectNode(panelRoot, "RouletteBetSection");
+            for (int i = rouletteSection.childCount - 1; i >= 0; i--)
+            {
+                Transform child = rouletteSection.GetChild(i);
+                if (child.name != "RouletteBetInput") child.gameObject.SetActive(false);
+            }
+            Transform legacyRouletteLabel = UiLookup.FindChild(panelRoot, "RouletteBetLabel");
+            if (legacyRouletteLabel != null) legacyRouletteLabel.gameObject.SetActive(false);
+            EnsureHiddenInput(rouletteSection, "RouletteBetInput", "red", 0f, 0f);
+
+            TextMeshProUGUI tableText = EnsureTextNode(panelRoot, "TableText", "",
+                MiniGameHostLayout.TableCaptionFontSize, 18f, new Color(0f, 0f, 0f, 0f),
+                TextAlignmentOptions.TopLeft, FontStyles.Normal);
+            tableText.raycastTarget = false;
+
+            ApplyHostLayout(panelRoot);
+        }
+
+        private static void ApplyHostLayout(Transform panelRoot)
+        {
+            if (panelRoot == null) return;
+            var panelRect = panelRoot.GetComponent<RectTransform>();
+            if (panelRect != null)
+            {
+                panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+                panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+                panelRect.pivot = new Vector2(0.5f, 0.5f);
+                panelRect.anchoredPosition = Vector2.zero;
+                panelRect.sizeDelta = new Vector2(MiniGameHostLayout.PanelWidth, MiniGameHostLayout.PanelHeight);
+            }
+
+            PlaceNode(panelRoot, "HeaderBand", MiniGameHostLayout.HeaderBand);
+            PlaceNode(panelRoot, "TitleText", MiniGameHostLayout.Title);
+            PlaceNode(panelRoot, "CashText", MiniGameHostLayout.Cash);
+            PlaceNode(panelRoot, "CloseButton", MiniGameHostLayout.CloseButton);
+            string[] kindNames = { "KindHiLoButton", "KindRouletteButton", "KindSlotButton", "KindBlackjackButton" };
+            string[] kindLabels = { "HI-LO", "ROULETTE", "SLOT", "BLACKJACK" };
+            for (int i = 0; i < kindNames.Length; i++)
+            {
+                PlaceNode(panelRoot, kindNames[i], MiniGameHostLayout.TabRect(i));
+                Transform tab = UiLookup.FindChild(panelRoot, kindNames[i]);
+                if (tab == null) continue;
+                TextMeshProUGUI label = UiLookup.FindText(tab, "Label");
+                if (label != null)
+                {
+                    if (string.IsNullOrEmpty(label.text)) label.text = kindLabels[i];
+                    StyleTabLabel(label);
+                }
+            }
+            Transform titleNode = UiLookup.FindChild(panelRoot, "TitleText");
+            if (titleNode != null)
+            {
+                TextMeshProUGUI title = titleNode.GetComponent<TextMeshProUGUI>();
+                if (title != null)
+                {
+                    StyleHostText(title, MiniGameHostLayout.TitleFontSize, MiniGameHostLayout.TitleFontSizeMin,
+                        MiniGameUiStyle.Text, TextAlignmentOptions.Center, FontStyles.Bold);
+                    title.characterSpacing = 1.5f;
+                    title.overflowMode = TextOverflowModes.Overflow;
+                }
+            }
+
+            Transform visualRoot = UiLookup.FindChild(panelRoot, "VisualTableRoot");
+            PlaceNode(panelRoot, "VisualTableRoot", MiniGameHostLayout.VisualTable);
+
+            Transform resultBanner = UiLookup.FindChild(panelRoot, "ResultBanner");
+            PlaceNode(panelRoot, "ResultBanner", MiniGameHostLayout.ResultBanner);
+            if (resultBanner != null)
+            {
+                Transform st = resultBanner.Find("ResultText");
+                TextMeshProUGUI resultText = st != null ? st.GetComponent<TextMeshProUGUI>() : null;
+                if (resultText != null)
+                {
+                    UiLayoutRect rel = MiniGameHostLayout.RelativeTo(MiniGameHostLayout.ResultText, MiniGameHostLayout.ResultBanner);
+                    PlaceFixedRect(resultText.rectTransform, rel);
+                }
+            }
+
+            Transform betRail = UiLookup.FindChild(panelRoot, "BetRailCard");
+            PlaceNode(panelRoot, "BetRailCard", MiniGameHostLayout.BetRail);
+            if (betRail != null)
+            {
+                PlaceRelative(betRail, "BetLabel", MiniGameHostLayout.BetLabel, MiniGameHostLayout.BetRail);
+                PlaceRelative(betRail, "BetAmountText", MiniGameHostLayout.BetAmount, MiniGameHostLayout.BetRail);
+                PlaceRelative(betRail, "BetChipsRoot", MiniGameHostLayout.BetChipsRoot, MiniGameHostLayout.BetRail);
+                PlaceRelative(betRail, "MaxBetText", MiniGameHostLayout.MaxBet, MiniGameHostLayout.BetRail);
+                PlaceRelative(betRail, "StartButton", MiniGameHostLayout.StartButton, MiniGameHostLayout.BetRail);
+                PlaceRelative(betRail, "BetInput", new UiLayoutRect(0f, 0f, 10f, 10f), MiniGameHostLayout.BetRail);
+            }
+
+            PlaceNode(panelRoot, "ActionsRoot", MiniGameHostLayout.ActionsRoot);
+
+            Transform rouletteSection = UiLookup.FindChild(panelRoot, "RouletteBetSection");
+            if (rouletteSection != null)
+            {
+                PlaceFixedRect(rouletteSection.GetComponent<RectTransform>(), new UiLayoutRect(0f, 0f, 10f, 10f));
+                Transform input = rouletteSection.Find("RouletteBetInput");
+                if (input != null) PlaceFixedRect(input.GetComponent<RectTransform>(), new UiLayoutRect(0f, 0f, 10f, 10f));
+            }
+            Transform tableText = UiLookup.FindChild(panelRoot, "TableText");
+            if (tableText != null)
+            {
+                PlaceFixedRect(tableText.GetComponent<RectTransform>(), new UiLayoutRect(0f, 0f, 8f, 8f));
+                TextMeshProUGUI tmp = tableText.GetComponent<TextMeshProUGUI>();
+                if (tmp != null) tmp.color = new Color(0f, 0f, 0f, 0f);
+                tableText.gameObject.SetActive(false);
+            }
+            if (visualRoot != null)
+            {
+                RectTransform vr = visualRoot.GetComponent<RectTransform>();
+                if (vr != null)
+                {
+                    vr.anchorMin = new Vector2(0f, 1f);
+                    vr.anchorMax = new Vector2(0f, 1f);
+                    vr.pivot = new Vector2(0f, 1f);
+                    vr.anchoredPosition = new Vector2(MiniGameHostLayout.VisualTable.X, -MiniGameHostLayout.VisualTable.Y);
+                    vr.sizeDelta = new Vector2(MiniGameHostLayout.VisualTable.Width, MiniGameHostLayout.VisualTable.Height);
+                }
+            }
+        }
+
+        private static void PlaceNode(Transform panelRoot, string childName, UiLayoutRect localRect)
+        {
+            Transform child = UiLookup.FindChild(panelRoot, childName);
+            if (child == null) return;
+            PlaceFixedRect(child.GetComponent<RectTransform>(), localRect);
+        }
+
+        private static void PlaceRelative(Transform parent, string childName, UiLayoutRect absRect, UiLayoutRect parentAbs)
+        {
+            Transform child = UiLookup.FindChild(parent, childName);
+            if (child == null) return;
+            PlaceFixedRect(child.GetComponent<RectTransform>(), MiniGameHostLayout.RelativeTo(absRect, parentAbs));
+        }
+
+        private static void PlaceFixedRect(RectTransform rect, UiLayoutRect r)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(r.X, -r.Y);
+            rect.sizeDelta = new Vector2(r.Width, r.Height);
         }
     }
 }

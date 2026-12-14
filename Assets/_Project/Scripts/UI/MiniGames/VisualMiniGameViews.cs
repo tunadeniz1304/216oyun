@@ -13,8 +13,7 @@ namespace HouseEdge.UI
     /// <summary>
     /// Mini oyun modalinin (lacivert + altın) ortak görsel dili: renkler,
     /// sekme/aksiyon butonu üreticileri. Renkler RP-2 UiTheme tek kaynağından
-    /// bağlanır (değerler bire bir aynı); UiTheme'de karşılığı olmayan
-    /// cep/keçe tonları yereldir.
+    /// bağlanır (değerler bire bir aynı).
     /// </summary>
     public static class MiniGameUiStyle
     {
@@ -38,22 +37,88 @@ namespace HouseEdge.UI
         public static readonly Color Ink = UiTheme.Ink900;
         public static readonly Color Cream = UiTheme.Cream100;
         public static readonly Color RedPocket = UiTheme.Red600;
-        public static readonly Color GreenPocket = new Color32(0x2E, 0x9E, 0x58, 0xFF);
+        public static readonly Color GreenPocket = UiTheme.Green700;
         public static readonly Color BlackPocket = new Color32(0x22, 0x28, 0x31, 0xFF);
+        public static readonly Color FeltText = UiTheme.Amber300;
+        public static readonly Color OnFelt = UiTheme.Light100;
+
+        // --- Sekme renkleri (seçili = altın zemin + koyu mürekkep; pasif okunur) ---
+
+        public static Color TabBackground(bool selected, bool interactable)
+        {
+            if (selected && interactable) return Gold;
+            if (selected) return RowHover;
+            if (interactable) return Row;
+            return Navy;
+        }
+
+        public static Color TabForeground(bool selected, bool interactable)
+        {
+            if (selected && interactable) return Ink;
+            if (selected) return Text;
+            if (interactable) return Text;
+            return Muted;
+        }
+
+        public static Color TabBorder(bool selected, bool interactable)
+        {
+            if (selected && interactable) return UiTheme.Amber300;
+            if (selected) return GoldBorder;
+            if (interactable) return new Color(GoldBorder.r, GoldBorder.g, GoldBorder.b, 0.75f);
+            return new Color(UiTheme.Navy600.r, UiTheme.Navy600.g, UiTheme.Navy600.b, 0.9f);
+        }
 
         public static void StyleTab(Button button, bool selected)
         {
             if (button == null) return;
+            bool interactable = button.interactable;
             var image = button.GetComponent<Image>();
-            if (image != null) image.color = selected ? Gold : Row;
+            if (image != null)
+            {
+                image.color = TabBackground(selected, interactable);
+                image.sprite = null;
+            }
             var outline = button.GetComponent<Outline>();
             if (outline != null)
             {
-                Color border = selected ? Gold : GoldBorder;
-                outline.effectColor = new Color(border.r, border.g, border.b, selected ? 1f : 0.75f);
+                outline.effectColor = TabBorder(selected, interactable);
+                outline.effectDistance = selected ? new Vector2(2f, -2f) : new Vector2(1f, -1f);
+                outline.useGraphicAlpha = true;
             }
+            // Buton ColorTint pasif rengiyle seçili altını kirletmesin.
+            ColorBlock colors = button.colors;
+            colors.disabledColor = Color.white;
+            button.colors = colors;
             TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
-            if (label != null) label.color = selected ? Ink : Text;
+            if (label != null)
+            {
+                label.color = TabForeground(selected, interactable);
+                label.fontStyle = FontStyles.Bold;
+            }
+        }
+
+        // --- Rulet hücre/geçmiş renkleri (beyaz placeholder yok) ---
+
+        public static Color CellHighlightColor(bool selected)
+        {
+            return selected ? new Color(Gold.r, Gold.g, Gold.b, 0.34f) : new Color(0f, 0f, 0f, 0f);
+        }
+
+        public static Color CellFrameColor(bool selected)
+        {
+            return selected ? UiTheme.Amber300 : new Color(Gold.r, Gold.g, Gold.b, 0f);
+        }
+
+        public static Color HistoryRowColor { get { return UiTheme.Navy700; } }
+        public static Color HistoryEmptyChipColor { get { return UiTheme.Navy600; } }
+        public static Color HistoryEmptyTextColor { get { return UiTheme.Light400; } }
+
+        public static Color PocketTextColor(string pocketLabel)
+        {
+            string token = MiniGameVisualPlanner.RoulettePocketColorLabel(pocketLabel);
+            if (token == "red") return DangerText;
+            if (token == "green") return SuccessText;
+            return Text;
         }
 
         public static Button CreateSolidButton(Transform parent, string name, string label, Color background,
@@ -65,8 +130,8 @@ namespace HouseEdge.UI
             var image = obj.GetComponent<Image>();
             image.color = background;
             var outline = obj.GetComponent<Outline>();
-            outline.effectDistance = new Vector2(1f, -1f);
-            outline.effectColor = new Color(GoldBorder.r, GoldBorder.g, GoldBorder.b, 0.55f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectColor = new Color(GoldBorder.r, GoldBorder.g, GoldBorder.b, 0.65f);
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;
             button.transition = Button.Transition.ColorTint;
@@ -85,11 +150,12 @@ namespace HouseEdge.UI
             text.fontStyle = FontStyles.Bold;
             Stretch(text.rectTransform, 8f, 2f);
             text.alignment = TextAlignmentOptions.Center;
+            text.verticalAlignment = VerticalAlignmentOptions.Middle;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Ellipsis;
             text.enableAutoSizing = true;
             text.fontSizeMax = fontSize;
-            text.fontSizeMin = Mathf.Min(13f, fontSize);
+            text.fontSizeMin = Mathf.Min(18f, fontSize);
             if (onClick != null)
             {
                 button.onClick.AddListener(delegate { onClick(); });
@@ -106,11 +172,12 @@ namespace HouseEdge.UI
             tmp.fontSize = size;
             tmp.color = color;
             tmp.fontSizeMax = size;
-            tmp.fontSizeMin = Mathf.Min(10f, size);
+            tmp.fontSizeMin = Mathf.Min(18f, size);
             tmp.enableAutoSizing = true;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Overflow;
             tmp.raycastTarget = false;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
             UiFontRegistry.ApplyBody(tmp);
             return tmp;
         }
@@ -180,14 +247,16 @@ namespace HouseEdge.UI
 
     /// <summary>
     /// Mekân mini oyunlarının görsel masa katmanı (UX-C / P5, H-10, RP-3):
-    /// Hi-Lo ahşap+çuha masa (büyük kart, pot, önceki kartlar), rulet
-    /// (UI çark + çuha ızgarası tıklanabilir hücreler + LAST NUMBERS), slot
-    /// kabini (3 makara + ödeme tablosu) ve blackjack (çuha + kart elleri).
-    /// Kararların saf kısmı MiniGameVisualPlanner'dadır; bu sınıf yalnızca
-    /// görünümü kurar/boyar.
+    /// Her tür kendi çerçeveli masasını (ahşap + çuha) doldurur: Hi-Lo kart
+    /// masası, rulet çarkı + çuha ızgarası + LAST NUMBERS, slot kabini ve
+    /// blackjack çuhası. Kararların saf kısmı MiniGameVisualPlanner'dadır.
+    /// Görünürlük ve tür seçimi host'un tek kaynağından (ShowForKind) gelir.
     /// </summary>
     public class VisualMiniGameViews : MonoBehaviour
     {
+        public const float TableWidth = 1300f;
+        public const float TableHeight = 442f;
+
         private const int MaxHandSlots = 7;
         private const int MaxHiLoHistory = 5;
         private const int MaxRouletteHistory = 7;
@@ -203,6 +272,8 @@ namespace HouseEdge.UI
         private Transform _visualRoot;
         private Transform _betChipsRoot;
         private TextMeshProUGUI _maxBetText;
+
+        public GameKind ShownKind { get; private set; }
 
         // Hi-Lo
         private GameObject _hiLoRoot;
@@ -231,6 +302,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _rouletteWinNumText;
         private TextMeshProUGUI _rouletteLastBetText;
         private TextMeshProUGUI _rouletteTotalWinText;
+        private TextMeshProUGUI _lastNumbersEmptyText;
         private readonly List<RouletteCellRef> _rouletteCells = new List<RouletteCellRef>();
         private readonly List<RouletteHistoryRow> _rouletteHistoryRows = new List<RouletteHistoryRow>();
         private readonly List<string> _rouletteHistory = new List<string>();
@@ -261,6 +333,7 @@ namespace HouseEdge.UI
         {
             public string Code;
             public Image Highlight;
+            public Outline HighlightOutline;
             public Image Chip;
         }
 
@@ -298,20 +371,23 @@ namespace HouseEdge.UI
             if (t >= 1f) _visualRoot.localScale = Vector3.one;
         }
 
-        /// <summary>Paneldeki görsel kökleri bulur veya kurar (eski prefab'da da çalışsın diye).</summary>
+        /// <summary>Paneldeki görsel kökleri bulur veya kurar.</summary>
         public void EnsureElements(Transform panelRoot)
         {
             if (_ensured || panelRoot == null) return;
             _ensured = true;
+            if (hiLoFeltSprite != null && hiLoFeltSprite.name.Length == 0) hiLoFeltSprite = null;
 
             _visualRoot = UiLookup.FindChild(panelRoot, "VisualTableRoot");
             if (_visualRoot == null)
             {
                 var visualObj = new GameObject("VisualTableRoot", typeof(RectTransform));
                 visualObj.transform.SetParent(panelRoot, false);
-                MiniGameUiStyle.PlaceFixed(visualObj, 24f, 116f, 1312f, 416f);
                 _visualRoot = visualObj.transform;
             }
+            MiniGameUiStyle.PlaceFixed(_visualRoot.gameObject,
+                MiniGameHostLayout.VisualTable.X, MiniGameHostLayout.VisualTable.Y,
+                TableWidth, TableHeight);
 
             EnsureHiLoRoot();
             EnsureBlackjackRoot();
@@ -323,6 +399,7 @@ namespace HouseEdge.UI
 
         public void ShowForKind(GameKind kind)
         {
+            ShownKind = kind;
             if (_hiLoRoot != null) _hiLoRoot.SetActive(kind == GameKind.HiLo);
             if (_blackjackRoot != null) _blackjackRoot.SetActive(kind == GameKind.Blackjack);
             if (_rouletteRoot != null) _rouletteRoot.SetActive(kind == GameKind.Roulette);
@@ -358,60 +435,61 @@ namespace HouseEdge.UI
             if (slot != null) RefreshSlot(slot);
         }
 
+        // ---------------------------------------------------------------- ortak masa çerçevesi
+
+        private static Transform CreateTableFrame(Transform root, string prefix)
+        {
+            Image outer = MiniGameUiStyle.CreatePanel(root, prefix + "TableFrame", MiniGameUiStyle.WoodDark,
+                MiniGameUiStyle.GoldBorder, 0f, 0f, TableWidth, TableHeight, 0.95f);
+            Image felt = MiniGameUiStyle.CreatePanel(outer.transform, prefix + "Felt", MiniGameUiStyle.Felt,
+                MiniGameUiStyle.GoldBorder, 10f, 10f, TableWidth - 20f, TableHeight - 20f, 0.55f);
+            return felt.transform;
+        }
+
         // ---------------------------------------------------------------- Hi-Lo
 
         private void EnsureHiLoRoot()
         {
             _hiLoRoot = FindOrCreateRoot("HiLoVisualRoot");
-            if (_hiLoRoot.transform.Find("HiLoFelt") == null)
+            Transform root = _hiLoRoot.transform;
+            if (root.Find("HiLoTableFrame") == null)
             {
-                Transform root = _hiLoRoot.transform;
-                const float tableW = 624f;
-                const float tableH = 416f;
-                float tableX = (1312f - tableW) * 0.5f;
-                var tableObj = new GameObject("HiLoTable", typeof(RectTransform));
-                tableObj.transform.SetParent(root, false);
-                MiniGameUiStyle.PlaceFixed(tableObj, tableX, 0f, tableW, tableH);
-                Transform table = tableObj.transform;
-
-                Image felt = MiniGameUiStyle.CreateImage(table, "HiLoFelt", hiLoFeltSprite,
-                    hiLoFeltSprite != null ? Color.white : MiniGameUiStyle.Felt,
-                    0f, 0f, tableW, tableH, hiLoFeltSprite != null);
-                if (hiLoFeltSprite == null)
-                {
-                    var feltOutline = felt.gameObject.AddComponent<Outline>();
-                    feltOutline.effectDistance = new Vector2(3f, -3f);
-                    feltOutline.effectColor = MiniGameUiStyle.Wood;
-                }
+                Transform table = CreateTableFrame(root, "HiLo");
 
                 TextMeshProUGUI currentLabel = MiniGameUiStyle.CreateText(table, "CurrentCardLabel",
-                    "CURRENT\nCARD", 12f, MiniGameUiStyle.Muted);
+                    "CURRENT\nCARD", MiniGameHostLayout.TableCaptionFontSize, MiniGameUiStyle.FeltText);
                 currentLabel.alignment = TextAlignmentOptions.Center;
                 currentLabel.fontStyle = FontStyles.Bold;
-                currentLabel.characterSpacing = 1.2f;
-                MiniGameUiStyle.PlaceFixed(currentLabel.gameObject, 14f, 168f, 96f, 46f);
+                currentLabel.textWrappingMode = TextWrappingModes.Normal;
+                MiniGameUiStyle.PlaceFixed(currentLabel.gameObject, 26f, 156f, 104f, 54f);
 
                 // Arka kart yığını (hafif eğik) + öndeki büyük kart.
                 Image backCard = MiniGameUiStyle.CreateImage(table, "HiLoCardBack", null,
-                    new Color(0.95f, 0.92f, 0.84f, 0.85f), 286f, 104f, 150f, 210f, false);
+                    new Color(0.95f, 0.92f, 0.84f, 0.88f), 0f, 0f, 164f, 226f, false);
+                backCard.rectTransform.anchorMin = new Vector2(0f, 1f);
+                backCard.rectTransform.anchorMax = new Vector2(0f, 1f);
+                backCard.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                backCard.rectTransform.anchoredPosition = new Vector2(252f, -184f);
                 backCard.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -7f);
-                backCard.rectTransform.anchoredPosition = new Vector2(134f + 75f, -(94f + 105f));
 
-                var cardObj = new GameObject("HiLoCardImage", typeof(RectTransform), typeof(Image));
+                var cardObj = new GameObject("HiLoCardImage", typeof(RectTransform), typeof(Image), typeof(Outline));
                 cardObj.transform.SetParent(table, false);
                 var cardImage = cardObj.GetComponent<Image>();
                 cardImage.color = MiniGameUiStyle.Cream;
                 cardImage.preserveAspect = true;
                 cardImage.raycastTarget = false;
-                MiniGameUiStyle.PlaceCentered(cardObj, 140f, 90f, 150f, 210f);
+                var cardOutline = cardObj.GetComponent<Outline>();
+                cardOutline.effectDistance = new Vector2(2f, -2f);
+                cardOutline.effectColor = new Color(0f, 0f, 0f, 0.35f);
+                MiniGameUiStyle.PlaceCentered(cardObj, 150f, 64f, 164f, 226f);
                 _hiLoCardImage = cardImage;
-                _hiLoCardLabel = MiniGameUiStyle.CreateText(cardObj.transform, "HiLoCardLabel", "", 34f, MiniGameUiStyle.Ink);
+                _hiLoCardLabel = MiniGameUiStyle.CreateText(cardObj.transform, "HiLoCardLabel", "", 36f, MiniGameUiStyle.Ink);
                 _hiLoCardLabel.fontStyle = FontStyles.Bold;
                 _hiLoCardLabel.alignment = TextAlignmentOptions.Center;
                 MiniGameUiStyle.Stretch(_hiLoCardLabel.rectTransform, 6f, 6f);
 
                 Image potBack = MiniGameUiStyle.CreatePanel(table, "HiLoPotCapsule", MiniGameUiStyle.Header,
-                    MiniGameUiStyle.Gold, 376f, 26f, 220f, 46f, 0.9f);
+                    MiniGameUiStyle.Gold, 460f, 58f, 280f, 54f, 0.9f);
                 _hiLoPotText = MiniGameUiStyle.CreateText(potBack.transform, "HiLoPotText", "POT: $0", 22f,
                     MiniGameUiStyle.Gold);
                 _hiLoPotText.fontStyle = FontStyles.Bold;
@@ -419,26 +497,27 @@ namespace HouseEdge.UI
                 MiniGameUiStyle.Stretch(_hiLoPotText.rectTransform, 8f, 2f);
 
                 _hiLoInfoText = MiniGameUiStyle.CreateText(table, "HiLoInfoText", "Place your bet and press SIT DOWN",
-                    20f, MiniGameUiStyle.Text);
+                    20f, MiniGameUiStyle.OnFelt);
                 _hiLoInfoText.fontStyle = FontStyles.Bold;
                 _hiLoInfoText.alignment = TextAlignmentOptions.Center;
                 _hiLoInfoText.textWrappingMode = TextWrappingModes.Normal;
-                MiniGameUiStyle.PlaceFixed(_hiLoInfoText.gameObject, 344f, 92f, 252f, 72f);
+                _hiLoInfoText.overflowMode = TextOverflowModes.Ellipsis;
+                MiniGameUiStyle.PlaceFixed(_hiLoInfoText.gameObject, 400f, 130f, 420f, 84f);
 
-                MiniGameUiStyle.CreateImage(table, "HiLoDivider", null, new Color(1f, 1f, 1f, 0.14f),
-                    38f, 296f, 548f, 2f);
+                MiniGameUiStyle.CreateImage(table, "HiLoDivider", null, new Color(1f, 1f, 1f, 0.18f),
+                    40f, 306f, 1220f, 2f);
 
                 TextMeshProUGUI prevLabel = MiniGameUiStyle.CreateText(table, "PreviousCardsLabel",
-                    "PREVIOUS CARDS", 12f, MiniGameUiStyle.GoldBorder);
+                    "PREVIOUS CARDS", MiniGameHostLayout.TableCaptionFontSize, MiniGameUiStyle.FeltText);
                 prevLabel.fontStyle = FontStyles.Bold;
                 prevLabel.alignment = TextAlignmentOptions.Center;
-                prevLabel.characterSpacing = 1.5f;
-                MiniGameUiStyle.PlaceFixed(prevLabel.gameObject, 162f, 300f, 300f, 18f);
+                prevLabel.characterSpacing = 1.2f;
+                MiniGameUiStyle.PlaceFixed(prevLabel.gameObject, 400f, 314f, 500f, 24f);
 
-                const float miniW = 58f;
-                const float miniH = 81f;
-                const float miniGap = 10f;
-                float startX = (tableW - (MaxHiLoHistory * miniW + (MaxHiLoHistory - 1) * miniGap)) * 0.5f;
+                const float miniW = 64f;
+                const float miniH = 84f;
+                const float miniGap = 12f;
+                float startX = (TableWidth - (MaxHiLoHistory * miniW + (MaxHiLoHistory - 1) * miniGap)) * 0.5f;
                 for (int i = 0; i < MaxHiLoHistory; i++)
                 {
                     var slotObj = new GameObject("PrevCard" + i, typeof(RectTransform), typeof(Image));
@@ -447,8 +526,8 @@ namespace HouseEdge.UI
                     slotImage.color = new Color(0.95f, 0.92f, 0.84f, 0.35f);
                     slotImage.preserveAspect = true;
                     slotImage.raycastTarget = false;
-                    MiniGameUiStyle.PlaceCentered(slotObj, startX + i * (miniW + miniGap), 322f, miniW, miniH);
-                    var label = MiniGameUiStyle.CreateText(slotObj.transform, "Label", "", 16f, MiniGameUiStyle.Ink);
+                    MiniGameUiStyle.PlaceCentered(slotObj, startX + i * (miniW + miniGap), 346f, miniW, miniH);
+                    var label = MiniGameUiStyle.CreateText(slotObj.transform, "Label", "", 18f, MiniGameUiStyle.Ink);
                     label.fontStyle = FontStyles.Bold;
                     label.alignment = TextAlignmentOptions.Center;
                     MiniGameUiStyle.Stretch(label.rectTransform, 2f, 2f);
@@ -553,9 +632,14 @@ namespace HouseEdge.UI
             _hiLoCardImage.color = sprite != null ? Color.white : MiniGameUiStyle.Cream;
             if (_hiLoCardLabel != null)
             {
-                if (sprite != null || showBack)
+                if (sprite != null)
                 {
                     _hiLoCardLabel.text = "";
+                }
+                else if (showBack)
+                {
+                    _hiLoCardLabel.text = "?";
+                    _hiLoCardLabel.color = MiniGameUiStyle.Ink;
                 }
                 else if (card.HasValue)
                 {
@@ -615,42 +699,36 @@ namespace HouseEdge.UI
             Transform root = _blackjackRoot.transform;
             if (root.Find("DealerCardsRoot") == null)
             {
-                // Tek parça çuha masası: ahşap dış çerçeve + yeşil çuha.
-                var outer = new GameObject("BjTableFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
-                outer.transform.SetParent(root, false);
-                var outerImage = outer.GetComponent<Image>();
-                outerImage.color = MiniGameUiStyle.WoodDark;
-                outerImage.raycastTarget = false;
-                var outerOutline = outer.GetComponent<Outline>();
-                outerOutline.effectDistance = new Vector2(2f, -2f);
-                outerOutline.effectColor = MiniGameUiStyle.GoldBorder;
-                MiniGameUiStyle.PlaceFixed(outer, 150f, 4f, 1012f, 408f);
+                Transform felt = CreateTableFrame(root, "Bj");
 
-                var felt = MiniGameUiStyle.CreatePanel(root, "BjFelt", MiniGameUiStyle.Felt,
-                    MiniGameUiStyle.GoldBorder, 160f, 14f, 992f, 388f, 0.8f);
-                felt.raycastTarget = false;
-
-                _dealerLabel = MiniGameUiStyle.CreateText(root, "DealerHandLabel", "Dealer", 22f, MiniGameUiStyle.Text);
+                _dealerLabel = MiniGameUiStyle.CreateText(felt, "DealerHandLabel", "Dealer", 22f, MiniGameUiStyle.OnFelt);
                 _dealerLabel.fontStyle = FontStyles.Bold;
                 _dealerLabel.alignment = TextAlignmentOptions.Left;
-                MiniGameUiStyle.PlaceFixed(_dealerLabel.gameObject, 196f, 28f, 420f, 32f);
+                MiniGameUiStyle.PlaceFixed(_dealerLabel.gameObject, 42f, 20f, 420f, 32f);
 
                 var dealerRow = new GameObject("DealerCardsRoot", typeof(RectTransform));
-                dealerRow.transform.SetParent(root, false);
-                MiniGameUiStyle.PlaceFixed(dealerRow, 0f, 0f, 1312f, 416f);
+                dealerRow.transform.SetParent(felt, false);
+                MiniGameUiStyle.Stretch(dealerRow.GetComponent<RectTransform>(), 0f, 0f);
                 for (int i = 0; i < MaxHandSlots; i++)
-                    _dealerSlots.Add(CreateCardSlot(dealerRow.transform, i, 68f));
+                    _dealerSlots.Add(CreateCardSlot(dealerRow.transform, i));
 
-                _playerLabel = MiniGameUiStyle.CreateText(root, "PlayerHandLabel", "You", 22f, MiniGameUiStyle.Text);
+                _playerLabel = MiniGameUiStyle.CreateText(felt, "PlayerHandLabel", "You", 22f, MiniGameUiStyle.OnFelt);
                 _playerLabel.fontStyle = FontStyles.Bold;
                 _playerLabel.alignment = TextAlignmentOptions.Left;
-                MiniGameUiStyle.PlaceFixed(_playerLabel.gameObject, 196f, 206f, 420f, 32f);
+                MiniGameUiStyle.PlaceFixed(_playerLabel.gameObject, 42f, 202f, 420f, 32f);
 
                 var playerRow = new GameObject("PlayerCardsRoot", typeof(RectTransform));
-                playerRow.transform.SetParent(root, false);
-                MiniGameUiStyle.PlaceFixed(playerRow, 0f, 0f, 1312f, 416f);
+                playerRow.transform.SetParent(felt, false);
+                MiniGameUiStyle.Stretch(playerRow.GetComponent<RectTransform>(), 0f, 0f);
                 for (int i = 0; i < MaxHandSlots; i++)
-                    _playerSlots.Add(CreateCardSlot(playerRow.transform, i, 246f));
+                    _playerSlots.Add(CreateCardSlot(playerRow.transform, i));
+
+                TextMeshProUGUI rule = MiniGameUiStyle.CreateText(felt, "BjRuleLabel",
+                    "BLACKJACK PAYS 3 TO 2  ·  DEALER STANDS ON 17", MiniGameHostLayout.TableCaptionFontSize,
+                    MiniGameUiStyle.FeltText);
+                rule.fontStyle = FontStyles.Bold;
+                rule.alignment = TextAlignmentOptions.Center;
+                MiniGameUiStyle.PlaceFixed(rule.gameObject, 300f, 390f, 700f, 26f);
             }
             else
             {
@@ -662,7 +740,7 @@ namespace HouseEdge.UI
             RefreshBlackjack(null);
         }
 
-        private CardSlot CreateCardSlot(Transform row, int index, float top)
+        private CardSlot CreateCardSlot(Transform row, int index)
         {
             var obj = new GameObject("CardSlot" + index, typeof(RectTransform), typeof(Image), typeof(Outline));
             obj.transform.SetParent(row, false);
@@ -675,7 +753,7 @@ namespace HouseEdge.UI
             var outline = obj.GetComponent<Outline>();
             outline.effectDistance = new Vector2(1f, -1f);
             outline.effectColor = new Color(0f, 0f, 0f, 0.35f);
-            MiniGameUiStyle.PlaceFixed(obj, 300f, top, 86f, 118f);
+            MiniGameUiStyle.PlaceFixed(obj, 0f, 56f, 96f, 132f);
             slot.Label = MiniGameUiStyle.CreateText(obj.transform, "CardLabel", "", 20f, MiniGameUiStyle.Ink);
             slot.Label.fontStyle = FontStyles.Bold;
             slot.Label.alignment = TextAlignmentOptions.Center;
@@ -700,14 +778,14 @@ namespace HouseEdge.UI
             int playerCount = Mathf.Min(session.PlayerHand.Count, _playerSlots.Count);
             for (int i = 0; i < playerCount; i++)
                 FillCardSlot(_playerSlots[i], session.PlayerHand[i]);
-            LayoutBlackjackRow(_playerSlots, playerCount, 248f);
+            LayoutBlackjackRow(_playerSlots, playerCount, 242f);
 
             if (session.IsDealerHoleHidden)
             {
                 UiLookup.SetText(_dealerLabel, "Dealer");
                 if (_dealerSlots.Count > 0) FillCardSlot(_dealerSlots[0], session.DealerUpCard);
                 if (_dealerSlots.Count > 1) FillBackSlot(_dealerSlots[1]);
-                LayoutBlackjackRow(_dealerSlots, 2, 66f);
+                LayoutBlackjackRow(_dealerSlots, 2, 58f);
             }
             else
             {
@@ -715,22 +793,22 @@ namespace HouseEdge.UI
                 int dealerCount = Mathf.Min(session.DealerHand.Count, _dealerSlots.Count);
                 for (int i = 0; i < dealerCount; i++)
                     FillCardSlot(_dealerSlots[i], session.DealerHand[i]);
-                LayoutBlackjackRow(_dealerSlots, dealerCount, 66f);
+                LayoutBlackjackRow(_dealerSlots, dealerCount, 58f);
             }
         }
 
         private static void LayoutBlackjackRow(List<CardSlot> slots, int count, float top)
         {
             if (slots == null || count <= 0) return;
-            const float cardW = 86f;
+            const float cardW = 96f;
             const float gap = 10f;
             count = Mathf.Min(count, slots.Count);
             float total = count * cardW + (count - 1) * gap;
-            float startX = (1312f - total) * 0.5f;
+            float startX = (TableWidth - total) * 0.5f;
             for (int i = 0; i < count; i++)
             {
                 if (slots[i] == null || slots[i].Root == null) continue;
-                MiniGameUiStyle.PlaceFixed(slots[i].Root, startX + i * (cardW + gap), top, cardW, 118f);
+                MiniGameUiStyle.PlaceFixed(slots[i].Root, startX + i * (cardW + gap), top, cardW, 132f);
             }
         }
 
@@ -762,7 +840,11 @@ namespace HouseEdge.UI
                 slot.Image.sprite = back;
                 slot.Image.color = back != null ? Color.white : new Color(0.55f, 0.12f, 0.18f, 1f);
             }
-            if (slot.Label != null) slot.Label.text = back != null ? "" : "?";
+            if (slot.Label != null)
+            {
+                slot.Label.text = back != null ? "" : "?";
+                slot.Label.color = MiniGameUiStyle.Cream;
+            }
         }
 
         private static void ClearSlots(List<CardSlot> slots)
@@ -781,11 +863,12 @@ namespace HouseEdge.UI
             Transform root = _rouletteRoot.transform;
             if (root.Find("WheelRoot") == null)
             {
-                // Sol: büyük çark + göbek göstergesi + 3 istatistik kutusu
+                Transform table = CreateTableFrame(root, "Roulette");
+
+                // Sol: büyük çark + göbek göstergesi
                 var wheelObj = new GameObject("WheelRoot", typeof(RectTransform));
-                wheelObj.transform.SetParent(root, false);
-                MiniGameUiStyle.PlaceFixed(wheelObj, 36f, 10f, 336f, 336f);
-                var wheelRect = wheelObj.GetComponent<RectTransform>();
+                wheelObj.transform.SetParent(table, false);
+                MiniGameUiStyle.PlaceFixed(wheelObj, 43f, 22f, 322f, 322f);
                 var wheelImageObj = new GameObject("WheelImage", typeof(RectTransform), typeof(Image));
                 wheelImageObj.transform.SetParent(wheelObj.transform, false);
                 MiniGameUiStyle.Stretch(wheelImageObj.GetComponent<RectTransform>(), 0f, 0f);
@@ -793,27 +876,26 @@ namespace HouseEdge.UI
                 _wheelImage.sprite = rouletteWheelSprite;
                 _wheelImage.preserveAspect = true;
                 _wheelImage.raycastTarget = false;
-                if (rouletteWheelSprite == null)
-                {
-                    _wheelImage.color = MiniGameUiStyle.WoodDark;
-                }
+                _wheelImage.color = rouletteWheelSprite != null ? Color.white : MiniGameUiStyle.WoodDark;
 
                 // Üst işaretçi (altın elmas)
                 var marker = MiniGameUiStyle.CreateImage(wheelObj.transform, "WheelMarker", null,
-                    MiniGameUiStyle.Gold, 160f, -4f, 16f, 16f);
+                    MiniGameUiStyle.Gold, 153f, -4f, 16f, 16f);
                 marker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
 
                 // Göbek: koyu daire + son sayı
-                Image hub = null;
+                Image hub;
+                const float hubSize = 84f;
+                float hubPos = (322f - hubSize) * 0.5f;
                 if (chipBlankSprite != null)
                 {
                     hub = MiniGameUiStyle.CreateImage(wheelObj.transform, "RouletteHub", chipBlankSprite,
-                        MiniGameUiStyle.Header, 168f - 42f, 168f - 42f, 84f, 84f);
+                        MiniGameUiStyle.Header, hubPos, hubPos, hubSize, hubSize);
                 }
                 else
                 {
                     hub = MiniGameUiStyle.CreatePanel(wheelObj.transform, "RouletteHub", MiniGameUiStyle.Header,
-                        MiniGameUiStyle.Gold, 168f - 42f, 168f - 42f, 84f, 84f, 0.9f);
+                        MiniGameUiStyle.Gold, hubPos, hubPos, hubSize, hubSize, 0.9f);
                 }
                 _rouletteCenterText = MiniGameUiStyle.CreateText(hub.transform, "RoulettePocketText", "—", 28f,
                     MiniGameUiStyle.Gold);
@@ -821,24 +903,25 @@ namespace HouseEdge.UI
                 _rouletteCenterText.alignment = TextAlignmentOptions.Center;
                 MiniGameUiStyle.Stretch(_rouletteCenterText.rectTransform, 2f, 2f);
 
-                string[] statLabels = { "WINNING NUMBER", "LAST BET", "TOTAL WIN" };
-                float statW = 106f;
-                float statGap = 9f;
+                // Sol alt: 3 istatistik kutusu (etiket 18 px, değer 20 px)
+                string[] statLabels = { "WINNING", "LAST BET", "TOTAL WIN" };
+                const float statW = 108f;
+                const float statH = 68f;
+                const float statGap = 10f;
                 for (int i = 0; i < 3; i++)
                 {
-                    Image box = MiniGameUiStyle.CreatePanel(root, "RouletteStat" + i, MiniGameUiStyle.Header,
-                        MiniGameUiStyle.GoldBorder, 36f + i * (statW + statGap), 352f, statW, 54f, 0.55f);
-                    TextMeshProUGUI lab = MiniGameUiStyle.CreateText(box.transform, "Label", statLabels[i], 9f,
+                    Image box = MiniGameUiStyle.CreatePanel(table, "RouletteStat" + i, MiniGameUiStyle.Header,
+                        MiniGameUiStyle.GoldBorder, 40f + i * (statW + statGap), 352f, statW, statH, 0.55f);
+                    TextMeshProUGUI lab = MiniGameUiStyle.CreateText(box.transform, "Label", statLabels[i], 18f,
                         MiniGameUiStyle.Muted);
                     lab.fontStyle = FontStyles.Bold;
                     lab.alignment = TextAlignmentOptions.Center;
-                    lab.characterSpacing = 0.8f;
-                    MiniGameUiStyle.PlaceFixed(lab.gameObject, 2f, 5f, statW - 4f, 16f);
-                    TextMeshProUGUI val = MiniGameUiStyle.CreateText(box.transform, "Value", "—", 17f,
+                    MiniGameUiStyle.PlaceFixed(lab.gameObject, 2f, 6f, statW - 4f, 24f);
+                    TextMeshProUGUI val = MiniGameUiStyle.CreateText(box.transform, "Value", "—", 20f,
                         MiniGameUiStyle.Text);
                     val.fontStyle = FontStyles.Bold;
                     val.alignment = TextAlignmentOptions.Center;
-                    MiniGameUiStyle.PlaceFixed(val.gameObject, 4f, 22f, statW - 8f, 26f);
+                    MiniGameUiStyle.PlaceFixed(val.gameObject, 4f, 32f, statW - 8f, 30f);
                     if (i == 0) _rouletteWinNumText = val;
                     else if (i == 1) _rouletteLastBetText = val;
                     else _rouletteTotalWinText = val;
@@ -846,8 +929,8 @@ namespace HouseEdge.UI
 
                 // Orta: yeşil çuha ızgarası (tıklanabilir hücre katmanı ile)
                 var feltObj = new GameObject("RouletteFelt", typeof(RectTransform), typeof(Image));
-                feltObj.transform.SetParent(root, false);
-                MiniGameUiStyle.PlaceFixed(feltObj, 392f, 8f, 680f, 362f);
+                feltObj.transform.SetParent(table, false);
+                MiniGameUiStyle.PlaceFixed(feltObj, 392f, 10f, 740f, 390f);
                 var feltImage = feltObj.GetComponent<Image>();
                 feltImage.sprite = rouletteFeltSprite;
                 feltImage.preserveAspect = true;
@@ -855,45 +938,54 @@ namespace HouseEdge.UI
                 feltImage.color = rouletteFeltSprite != null ? Color.white : MiniGameUiStyle.Felt;
                 BuildRouletteCells(feltObj.transform);
 
-                _rouletteInfoText = MiniGameUiStyle.CreateText(root, "RouletteInfoText",
-                    "Pick a bet on the felt, then SPIN", 17f, MiniGameUiStyle.GoldBorder);
+                _rouletteInfoText = MiniGameUiStyle.CreateText(table, "RouletteInfoText",
+                    "Pick a bet on the felt, then SPIN", MiniGameHostLayout.TableCaptionFontSize,
+                    MiniGameUiStyle.OnFelt);
                 _rouletteInfoText.fontStyle = FontStyles.Bold;
                 _rouletteInfoText.alignment = TextAlignmentOptions.Center;
-                MiniGameUiStyle.PlaceFixed(_rouletteInfoText.gameObject, 392f, 378f, 680f, 28f);
+                MiniGameUiStyle.PlaceFixed(_rouletteInfoText.gameObject, 392f, 402f, 740f, 28f);
 
-                // Sağ: LAST NUMBERS dikey şeridi
-                Image lastPanel = MiniGameUiStyle.CreatePanel(root, "LastNumbersPanel", MiniGameUiStyle.Header,
-                    MiniGameUiStyle.GoldBorder, 1088f, 8f, 170f, 362f, 0.55f);
+                // Sağ: LAST NUMBERS dikey şeridi (150x420, beyaz placeholder yok)
+                Image lastPanel = MiniGameUiStyle.CreatePanel(table, "LastNumbersPanel", MiniGameUiStyle.Header,
+                    MiniGameUiStyle.GoldBorder, 1140f, 10f, 150f, 420f, 0.55f);
                 TextMeshProUGUI lastTitle = MiniGameUiStyle.CreateText(lastPanel.transform, "LastNumbersTitle",
-                    "LAST\nNUMBERS", 12f, MiniGameUiStyle.Gold);
+                    "LAST NUMBERS", 18f, MiniGameUiStyle.Gold);
                 lastTitle.fontStyle = FontStyles.Bold;
                 lastTitle.alignment = TextAlignmentOptions.Center;
-                lastTitle.characterSpacing = 1.2f;
-                MiniGameUiStyle.PlaceFixed(lastTitle.gameObject, 8f, 8f, 154f, 34f);
+                MiniGameUiStyle.PlaceFixed(lastTitle.gameObject, 6f, 12f, 138f, 26f);
+
+                _lastNumbersEmptyText = MiniGameUiStyle.CreateText(lastPanel.transform, "LastNumbersEmptyText",
+                    "No spins yet", 18f, MiniGameUiStyle.HistoryEmptyTextColor);
+                _lastNumbersEmptyText.fontStyle = FontStyles.Bold;
+                _lastNumbersEmptyText.alignment = TextAlignmentOptions.Center;
+                _lastNumbersEmptyText.textWrappingMode = TextWrappingModes.Normal;
+                _lastNumbersEmptyText.overflowMode = TextOverflowModes.Ellipsis;
+                MiniGameUiStyle.PlaceFixed(_lastNumbersEmptyText.gameObject, 10f, 180f, 130f, 60f);
+
                 for (int i = 0; i < MaxRouletteHistory; i++)
                 {
                     var rowObj = new GameObject("HistoryRow" + i, typeof(RectTransform), typeof(Image));
                     rowObj.transform.SetParent(lastPanel.transform, false);
                     var rowImage = rowObj.AddComponent<Image>();
-                    rowImage.color = new Color32(0x2C, 0x39, 0x49, 0xFF);
+                    rowImage.color = MiniGameUiStyle.HistoryRowColor;
                     rowImage.raycastTarget = false;
-                    MiniGameUiStyle.PlaceFixed(rowObj, 12f, 46f + i * 43f, 146f, 38f);
+                    MiniGameUiStyle.PlaceFixed(rowObj, 10f, 48f + i * 52f, 130f, 44f);
                     var row = new RouletteHistoryRow();
                     row.Root = rowObj;
                     row.Chip = chipBlankSprite != null
                         ? MiniGameUiStyle.CreateImage(rowObj.transform, "Chip", chipBlankSprite,
-                            MiniGameUiStyle.RedPocket, 4f, 4f, 30f, 30f)
+                            MiniGameUiStyle.RedPocket, 5f, 5f, 34f, 34f)
                         : MiniGameUiStyle.CreatePanel(rowObj.transform, "Chip", MiniGameUiStyle.RedPocket,
-                            MiniGameUiStyle.GoldBorder, 4f, 4f, 30f, 30f, 0.4f);
-                    row.Number = MiniGameUiStyle.CreateText(row.Chip.transform, "Number", "0", 13f, Color.white);
+                            MiniGameUiStyle.GoldBorder, 5f, 5f, 34f, 34f, 0.4f);
+                    row.Number = MiniGameUiStyle.CreateText(row.Chip.transform, "Number", "0", 18f, Color.white);
                     row.Number.fontStyle = FontStyles.Bold;
                     row.Number.alignment = TextAlignmentOptions.Center;
                     MiniGameUiStyle.Stretch(row.Number.rectTransform, 0f, 0f);
-                    row.ColorName = MiniGameUiStyle.CreateText(rowObj.transform, "ColorName", "", 12f,
-                        MiniGameUiStyle.Muted);
+                    row.ColorName = MiniGameUiStyle.CreateText(rowObj.transform, "ColorName", "", 18f,
+                        MiniGameUiStyle.Text);
                     row.ColorName.fontStyle = FontStyles.Bold;
                     row.ColorName.alignment = TextAlignmentOptions.Left;
-                    MiniGameUiStyle.PlaceFixed(row.ColorName.gameObject, 40f, 9f, 102f, 20f);
+                    MiniGameUiStyle.PlaceFixed(row.ColorName.gameObject, 44f, 10f, 82f, 24f);
                     rowObj.SetActive(false);
                     _rouletteHistoryRows.Add(row);
                 }
@@ -905,6 +997,7 @@ namespace HouseEdge.UI
                 _rouletteWinNumText = UiLookup.FindText(root, "RouletteStat0/Value");
                 _rouletteLastBetText = UiLookup.FindText(root, "RouletteStat1/Value");
                 _rouletteTotalWinText = UiLookup.FindText(root, "RouletteStat2/Value");
+                _lastNumbersEmptyText = UiLookup.FindText(root, "LastNumbersEmptyText");
             }
             RefreshRoulette(null);
         }
@@ -919,10 +1012,7 @@ namespace HouseEdge.UI
             rootRect.offsetMin = Vector2.zero;
             rootRect.offsetMax = Vector2.zero;
 
-            // Çuha sprite'ı 1240x660 tasarım koordinatlarıyla birebir eşleşir
-            // (ui_roulette_felt_a.png: 0 hücresi x24..82 y60..432, sayılar
-            // x82..1162 y60..432 12x3, 2to1 x1162..1216, düzineler y432..492,
-            // dış bahisler y492..552).
+            // Çuha sprite'ı 1240x660 tasarım koordinatlarıyla birebir eşleşir.
             const float designW = 1240f;
             const float designH = 660f;
 
@@ -975,7 +1065,7 @@ namespace HouseEdge.UI
                 RefreshRouletteSelection();
             });
 
-            var highlightObj = new GameObject("Highlight", typeof(RectTransform), typeof(Image));
+            var highlightObj = new GameObject("Highlight", typeof(RectTransform), typeof(Image), typeof(Outline));
             highlightObj.transform.SetParent(obj.transform, false);
             var highlightRect = highlightObj.GetComponent<RectTransform>();
             highlightRect.anchorMin = Vector2.zero;
@@ -983,8 +1073,11 @@ namespace HouseEdge.UI
             highlightRect.offsetMin = new Vector2(1f, 1f);
             highlightRect.offsetMax = new Vector2(-1f, -1f);
             var highlight = highlightObj.GetComponent<Image>();
-            highlight.color = new Color(MiniGameUiStyle.Gold.r, MiniGameUiStyle.Gold.g, MiniGameUiStyle.Gold.b, 0f);
+            highlight.color = MiniGameUiStyle.CellHighlightColor(false);
             highlight.raycastTarget = false;
+            var highlightOutline = highlightObj.GetComponent<Outline>();
+            highlightOutline.effectDistance = new Vector2(2f, -2f);
+            highlightOutline.effectColor = MiniGameUiStyle.CellFrameColor(false);
 
             Image chip = null;
             if (chipBlankSprite != null)
@@ -1003,7 +1096,13 @@ namespace HouseEdge.UI
                 chipRect.anchoredPosition = Vector2.zero;
                 chipObj.SetActive(false);
             }
-            _rouletteCells.Add(new RouletteCellRef { Code = code, Highlight = highlight, Chip = chip });
+            _rouletteCells.Add(new RouletteCellRef
+            {
+                Code = code,
+                Highlight = highlight,
+                HighlightOutline = highlightOutline,
+                Chip = chip
+            });
         }
 
         private void RefreshRoulette(RouletteSession session)
@@ -1017,7 +1116,6 @@ namespace HouseEdge.UI
                 _rouletteLastNet = 0;
             }
             string pocket = session != null ? session.LastPocketLabel : "";
-            string colorLabel = MiniGameVisualPlanner.RoulettePocketColorLabel(pocket);
             if (session != null && !string.IsNullOrEmpty(pocket) && pocket != _lastPocketSeen)
             {
                 _lastPocketSeen = pocket;
@@ -1033,20 +1131,19 @@ namespace HouseEdge.UI
             if (_rouletteWinNumText != null)
             {
                 _rouletteWinNumText.text = string.IsNullOrEmpty(pocket) ? "—" : pocket;
-                _rouletteWinNumText.color = PocketColor(pocket);
-                if (_rouletteWinNumText.color.r < 0.3f && _rouletteWinNumText.color.g < 0.3f)
-                    _rouletteWinNumText.color = MiniGameUiStyle.Text;
+                _rouletteWinNumText.color = string.IsNullOrEmpty(pocket)
+                    ? MiniGameUiStyle.Text : MiniGameUiStyle.PocketTextColor(pocket);
             }
             string bet = session != null && !string.IsNullOrEmpty(session.CurrentBetType)
                 ? session.CurrentBetType : "";
             if (string.IsNullOrEmpty(bet) && _host != null) bet = _host.SelectedRouletteBetCode;
             string betLabel = BetDisplayLabel(bet);
-            if (_rouletteLastBetText != null) _rouletteLastBetText.text = string.IsNullOrEmpty(betLabel) ? "—" : betLabel;
+            if (_rouletteLastBetText != null)
+                _rouletteLastBetText.text = string.IsNullOrEmpty(betLabel) ? "—" : betLabel;
             if (_rouletteTotalWinText != null)
             {
-                _rouletteTotalWinText.text = _rouletteLastNet > 0
-                    ? HudTextFormatter.FormatSignedCash(_rouletteLastNet)
-                    : (_rouletteLastNet < 0 ? HudTextFormatter.FormatSignedCash(_rouletteLastNet) : "—");
+                _rouletteTotalWinText.text = _rouletteLastNet != 0
+                    ? HudTextFormatter.FormatSignedCash(_rouletteLastNet) : "—";
                 _rouletteTotalWinText.color = _rouletteLastNet > 0 ? MiniGameUiStyle.SuccessText
                     : (_rouletteLastNet < 0 ? MiniGameUiStyle.DangerText : MiniGameUiStyle.Text);
             }
@@ -1074,8 +1171,11 @@ namespace HouseEdge.UI
                 bool selected = cell.Code == code;
                 if (cell.Highlight != null)
                 {
-                    cell.Highlight.color = new Color(MiniGameUiStyle.Gold.r, MiniGameUiStyle.Gold.g,
-                        MiniGameUiStyle.Gold.b, selected ? 0.38f : 0f);
+                    cell.Highlight.color = MiniGameUiStyle.CellHighlightColor(selected);
+                }
+                if (cell.HighlightOutline != null)
+                {
+                    cell.HighlightOutline.effectColor = MiniGameUiStyle.CellFrameColor(selected);
                 }
                 if (cell.Chip != null) cell.Chip.gameObject.SetActive(selected);
             }
@@ -1083,6 +1183,8 @@ namespace HouseEdge.UI
 
         private void RefreshRouletteHistory()
         {
+            bool hasHistory = _rouletteHistory.Count > 0;
+            if (_lastNumbersEmptyText != null) _lastNumbersEmptyText.gameObject.SetActive(!hasHistory);
             for (int i = 0; i < _rouletteHistoryRows.Count; i++)
             {
                 RouletteHistoryRow row = _rouletteHistoryRows[i];
@@ -1090,9 +1192,12 @@ namespace HouseEdge.UI
                 if (row.Root != null) row.Root.SetActive(show);
                 if (!show) continue;
                 string pocket = _rouletteHistory[i];
-                Color color = PocketColor(pocket);
-                if (row.Chip != null) row.Chip.color = color;
-                if (row.Number != null) row.Number.text = pocket;
+                if (row.Chip != null) row.Chip.color = PocketColor(pocket);
+                if (row.Number != null)
+                {
+                    row.Number.text = pocket;
+                    row.Number.color = MiniGameUiStyle.Text;
+                }
                 if (row.ColorName != null)
                 {
                     string token = MiniGameVisualPlanner.RoulettePocketColorLabel(pocket);
@@ -1160,44 +1265,44 @@ namespace HouseEdge.UI
             {
                 // Sol: ödeme tablosu kartı
                 Image paytable = MiniGameUiStyle.CreatePanel(root, "PaytableCard", MiniGameUiStyle.Header,
-                    MiniGameUiStyle.GoldBorder, 24f, 16f, 286f, 384f, 0.55f);
+                    MiniGameUiStyle.GoldBorder, 20f, 10f, 290f, 422f, 0.55f);
                 TextMeshProUGUI payTitle = MiniGameUiStyle.CreateText(paytable.transform, "PaytableTitle",
                     "PAYTABLE", 18f, MiniGameUiStyle.Gold);
                 payTitle.fontStyle = FontStyles.Bold;
                 payTitle.alignment = TextAlignmentOptions.Center;
                 payTitle.characterSpacing = 1.5f;
-                MiniGameUiStyle.PlaceFixed(payTitle.gameObject, 8f, 12f, 270f, 28f);
+                MiniGameUiStyle.PlaceFixed(payTitle.gameObject, 8f, 14f, 274f, 28f);
                 string[] symbolIds = { "seven", "bar", "bell", "lemon", "cherry", "diamond" };
                 string[] labels = { "7 · 7 · 7", "BAR", "BELL", "LEMON", "CHERRY", "DIAMOND" };
                 string[] payouts = { "x120", "x50", "x20", "x12", "x8", "x800" };
                 for (int i = 0; i < symbolIds.Length; i++)
                 {
-                    float rowY = 52f + i * 48f;
+                    float rowY = 54f + i * 58f;
                     MiniGameUiStyle.CreatePanel(paytable.transform, "PayRow" + i, MiniGameUiStyle.Row,
-                        MiniGameUiStyle.GoldBorder, 12f, rowY, 262f, 40f, 0.25f);
+                        MiniGameUiStyle.GoldBorder, 10f, rowY, 270f, 48f, 0.25f);
                     Sprite sym = ResolveSlotSymbol(symbolIds[i]);
                     if (sym != null)
                     {
                         MiniGameUiStyle.CreateImage(paytable.transform, "PayIcon" + i, sym, Color.white,
-                            18f, rowY + 4f, 32f, 32f, true);
+                            16f, rowY + 7f, 34f, 34f, true);
                     }
                     TextMeshProUGUI label = MiniGameUiStyle.CreateText(paytable.transform, "PayLabel" + i,
-                        labels[i], 14f, MiniGameUiStyle.Text);
+                        labels[i], 18f, MiniGameUiStyle.Text);
                     label.fontStyle = FontStyles.Bold;
                     label.alignment = TextAlignmentOptions.Left;
-                    MiniGameUiStyle.PlaceFixed(label.gameObject, sym != null ? 56f : 20f, rowY + 9f, 120f, 24f);
+                    MiniGameUiStyle.PlaceFixed(label.gameObject, sym != null ? 54f : 18f, rowY + 11f, 120f, 26f);
                     TextMeshProUGUI pay = MiniGameUiStyle.CreateText(paytable.transform, "PayValue" + i,
-                        payouts[i], 15f, MiniGameUiStyle.Gold);
+                        payouts[i], 20f, MiniGameUiStyle.Gold);
                     pay.fontStyle = FontStyles.Bold;
                     pay.alignment = TextAlignmentOptions.Right;
-                    MiniGameUiStyle.PlaceFixed(pay.gameObject, 168f, rowY + 9f, 96f, 24f);
+                    MiniGameUiStyle.PlaceFixed(pay.gameObject, 166f, rowY + 10f, 104f, 28f);
                 }
 
-                // Orta: slot kabini (1200x1300) + 3 makara sembolü
-                const float cabX = 464f;
-                const float cabY = 0f;
-                const float cabW = 384f;
-                const float cabH = 416f;
+                // Orta: slot kabini + 3 makara sembolü (1200x1300 oranı korunur)
+                const float cabX = 456f;
+                const float cabY = 10f;
+                const float cabW = 388f;
+                const float cabH = 420f;
                 Image cabinet = MiniGameUiStyle.CreateImage(root, "SlotCabinet", slotCabinetSprite,
                     slotCabinetSprite != null ? Color.white : new Color32(0x66, 0x27, 0x25, 0xFF),
                     cabX, cabY, cabW, cabH, slotCabinetSprite != null);
@@ -1218,7 +1323,7 @@ namespace HouseEdge.UI
                     float centerX = cabX + cabW * reelCentersX[i];
                     float centerY = cabY + cabH * reelCenterY;
                     reelRect.anchoredPosition = new Vector2(centerX, -centerY);
-                    reelRect.sizeDelta = new Vector2(88f, 88f);
+                    reelRect.sizeDelta = new Vector2(92f, 92f);
                     _reelImages.Add(reelImage);
                     var label = MiniGameUiStyle.CreateText(reelObj.transform, "SymbolText", "•", 22f,
                         MiniGameUiStyle.Ink);
@@ -1230,22 +1335,28 @@ namespace HouseEdge.UI
 
                 // Sağ: sonuç/bilgi kartı
                 Image info = MiniGameUiStyle.CreatePanel(root, "SlotInfoCard", MiniGameUiStyle.Header,
-                    MiniGameUiStyle.GoldBorder, 880f, 16f, 408f, 384f, 0.55f);
+                    MiniGameUiStyle.GoldBorder, 880f, 10f, 400f, 422f, 0.55f);
                 TextMeshProUGUI infoTitle = MiniGameUiStyle.CreateText(info.transform, "SlotTitle",
                     "LUCKY SLOTS", 24f, MiniGameUiStyle.Gold);
                 infoTitle.fontStyle = FontStyles.Bold;
                 infoTitle.alignment = TextAlignmentOptions.Center;
                 infoTitle.characterSpacing = 2f;
-                MiniGameUiStyle.PlaceFixed(infoTitle.gameObject, 12f, 18f, 384f, 34f);
+                MiniGameUiStyle.PlaceFixed(infoTitle.gameObject, 12f, 24f, 376f, 34f);
 
-                CreateSlotInfoRow(info.transform, "WIN", 74f, MiniGameUiStyle.SuccessText, out _slotWinText);
-                CreateSlotInfoRow(info.transform, "BET", 146f, MiniGameUiStyle.Gold, out _slotBetText);
+                CreateSlotInfoRow(info.transform, "WIN", 88f, MiniGameUiStyle.SuccessText, out _slotWinText);
+                CreateSlotInfoRow(info.transform, "BET", 162f, MiniGameUiStyle.Gold, out _slotBetText);
                 _slotInfoText = MiniGameUiStyle.CreateText(info.transform, "SlotInfoText",
-                    "Choose a bet and press SPIN", 19f, MiniGameUiStyle.Text);
+                    "Choose a bet and press SPIN", 20f, MiniGameUiStyle.Text);
                 _slotInfoText.fontStyle = FontStyles.Bold;
                 _slotInfoText.alignment = TextAlignmentOptions.Center;
                 _slotInfoText.textWrappingMode = TextWrappingModes.Normal;
-                MiniGameUiStyle.PlaceFixed(_slotInfoText.gameObject, 20f, 250f, 368f, 86f);
+                _slotInfoText.overflowMode = TextOverflowModes.Ellipsis;
+                MiniGameUiStyle.PlaceFixed(_slotInfoText.gameObject, 20f, 254f, 360f, 100f);
+                TextMeshProUGUI footnote = MiniGameUiStyle.CreateText(info.transform, "SlotFootnote",
+                    "MATCH 3 SYMBOLS TO WIN", MiniGameHostLayout.TableCaptionFontSize, MiniGameUiStyle.Muted);
+                footnote.fontStyle = FontStyles.Bold;
+                footnote.alignment = TextAlignmentOptions.Center;
+                MiniGameUiStyle.PlaceFixed(footnote.gameObject, 12f, 380f, 376f, 26f);
             }
             else
             {
@@ -1269,17 +1380,17 @@ namespace HouseEdge.UI
             out TextMeshProUGUI valueText)
         {
             Image row = MiniGameUiStyle.CreatePanel(parent, "SlotRow" + label, MiniGameUiStyle.Row,
-                MiniGameUiStyle.GoldBorder, 20f, top, 368f, 56f, 0.25f);
-            TextMeshProUGUI lab = MiniGameUiStyle.CreateText(row.transform, "Label", label, 15f,
+                MiniGameUiStyle.GoldBorder, 16f, top, 368f, 60f, 0.25f);
+            TextMeshProUGUI lab = MiniGameUiStyle.CreateText(row.transform, "Label", label, 18f,
                 MiniGameUiStyle.Muted);
             lab.fontStyle = FontStyles.Bold;
-            lab.characterSpacing = 1.5f;
+            lab.characterSpacing = 1.2f;
             lab.alignment = TextAlignmentOptions.Left;
-            MiniGameUiStyle.PlaceFixed(lab.gameObject, 14f, 16f, 110f, 24f);
+            MiniGameUiStyle.PlaceFixed(lab.gameObject, 14f, 18f, 100f, 24f);
             valueText = MiniGameUiStyle.CreateText(row.transform, "Slot" + label + "Value", "—", 26f, valueColor);
             valueText.fontStyle = FontStyles.Bold;
             valueText.alignment = TextAlignmentOptions.Right;
-            MiniGameUiStyle.PlaceFixed(valueText.gameObject, 120f, 10f, 234f, 36f);
+            MiniGameUiStyle.PlaceFixed(valueText.gameObject, 112f, 10f, 242f, 40f);
         }
 
         private Sprite ResolveSlotSymbol(string symbolId)
@@ -1378,7 +1489,9 @@ namespace HouseEdge.UI
             {
                 var chipsObj = new GameObject("BetChipsRoot", typeof(RectTransform));
                 chipsObj.transform.SetParent(panelRoot, false);
-                MiniGameUiStyle.PlaceFixed(chipsObj, 182f, 596f, 590f, 46f);
+                MiniGameUiStyle.PlaceFixed(chipsObj,
+                    MiniGameHostLayout.BetChipsRoot.X, MiniGameHostLayout.BetChipsRoot.Y,
+                    MiniGameHostLayout.BetChipsRoot.Width, MiniGameHostLayout.BetChipsRoot.Height);
                 _betChipsRoot = chipsObj.transform;
             }
             _maxBetText = UiLookup.FindText(panelRoot, "MaxBetText");
@@ -1392,7 +1505,7 @@ namespace HouseEdge.UI
                 for (int i = 0; i < denominations.Length; i++)
                 {
                     int amount = denominations[i];
-                    x = MakeChipButton(_betChipsRoot, "BetChip" + amount + "Button", "$" + amount, x, ChipColor(amount),
+                    x = MakeChipButton(_betChipsRoot, "BetChip" + amount + "Button", amount.ToString(), x, ChipColor(amount),
                         delegate { if (_host != null) _host.OnBetChipClicked(amount); }) + 8f;
                 }
                 x = MakeStepButton(_betChipsRoot, "BetPlusButton", "+", x,
@@ -1414,11 +1527,12 @@ namespace HouseEdge.UI
             const float size = 44f;
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
-            MiniGameUiStyle.PlaceFixed(obj, x, 1f, size, size);
+            MiniGameUiStyle.PlaceFixed(obj, x, 0f, size, size);
             var image = obj.GetComponent<Image>();
             if (chipBlankSprite != null)
             {
                 image.sprite = chipBlankSprite;
+                image.preserveAspect = true;
                 image.color = color;
             }
             else
@@ -1439,10 +1553,15 @@ namespace HouseEdge.UI
                 fadeDuration = 0.1f
             };
             obj.AddComponent<Theme.UiButtonHover>();
-            TextMeshProUGUI text = MiniGameUiStyle.CreateText(obj.transform, "Label", label, 13f, Color.white);
+            TextMeshProUGUI text = MiniGameUiStyle.CreateText(obj.transform, "Label", label,
+                MiniGameHostLayout.ChipFontSize, MiniGameUiStyle.Text);
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
-            MiniGameUiStyle.Stretch(text.rectTransform, 2f, 2f);
+            text.enableAutoSizing = false;
+            text.fontSize = MiniGameHostLayout.ChipFontSize;
+            text.fontSizeMin = MiniGameHostLayout.ChipFontSize;
+            text.fontSizeMax = MiniGameHostLayout.ChipFontSize;
+            MiniGameUiStyle.Stretch(text.rectTransform, 1f, 1f);
             if (onClick != null) button.onClick.AddListener(delegate { onClick(); });
             return x + size;
         }
@@ -1452,7 +1571,7 @@ namespace HouseEdge.UI
             const float width = 38f;
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
             obj.transform.SetParent(parent, false);
-            MiniGameUiStyle.PlaceFixed(obj, x, 2f, width, 42f);
+            MiniGameUiStyle.PlaceFixed(obj, x, 1f, width, 42f);
             var image = obj.GetComponent<Image>();
             image.color = MiniGameUiStyle.Row;
             var outline = obj.GetComponent<Outline>();
@@ -1461,7 +1580,8 @@ namespace HouseEdge.UI
                 MiniGameUiStyle.GoldBorder.b, 0.7f);
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;
-            TextMeshProUGUI text = MiniGameUiStyle.CreateText(obj.transform, "Label", label, 22f, MiniGameUiStyle.Text);
+            TextMeshProUGUI text = MiniGameUiStyle.CreateText(obj.transform, "Label", label, MiniGameHostLayout.StepFontSize,
+                MiniGameUiStyle.Text);
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
             MiniGameUiStyle.Stretch(text.rectTransform, 0f, 0f);
