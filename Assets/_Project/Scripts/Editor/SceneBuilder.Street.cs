@@ -131,9 +131,9 @@ namespace HouseEdge.Editor
             PlaceFixed(tablePanel.transform.Find("BetText").gameObject, 104f, 452f, 180f, 56f);
             MakeButton(ctx, tablePanel, "BetPlusButton", "+", 28f);
             PlaceFixed(tablePanel.transform.Find("BetPlusButton").gameObject, 292f, 452f, 56f, 56f);
-            string[] chipNames = { "Chip10Button", "Chip25Button", "Chip50Button" };
-            string[] chipLabels = { "$10", "$25", "$50" };
-            string[] chipSprites = { "chip_stack_10_a", "chip_stack_25_a", "chip_stack_50_a" };
+            string[] chipNames = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button" };
+            string[] chipLabels = { "$10", "$25", "$50", "$100" };
+            string[] chipSprites = { "chip_stack_10_a", "chip_stack_25_a", "chip_stack_50_a", "chip_stack_100_a" };
             for (int i = 0; i < chipNames.Length; i++)
             {
                 MakeButton(ctx, tablePanel, chipNames[i], chipLabels[i], 24f);

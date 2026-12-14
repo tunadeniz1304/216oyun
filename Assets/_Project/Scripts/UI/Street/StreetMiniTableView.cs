@@ -198,6 +198,7 @@ namespace HouseEdge.UI
             SetButtonInteractable("Chip10Button", editable);
             SetButtonInteractable("Chip25Button", editable);
             SetButtonInteractable("Chip50Button", editable);
+            SetButtonInteractable("Chip100Button", editable);
             SetButtonInteractable("StartHandButton", editable);
         }
 

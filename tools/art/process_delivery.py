@@ -54,7 +54,9 @@ def parse_prompts(text: str):
     """Return [{id, file, ratio (w,h), min_size (w,h)|None}] from prompts.txt."""
     rows = []
     for block in re.split(r"(?m)^###\s+", text)[1:]:
-        m_id = re.match(r"([A-Z]+-\d+)", block)
+        # IDs may carry a letter suffix (STR-003b) or a sub-index
+        # (STR-007/1 for the six dice faces in P6).
+        m_id = re.match(r"([A-Z]+-\d+[a-z]?(?:/\d+)?)", block)
         m_file = re.search(r"Dosya ad[ıi]:\s*(\S+)", block)
         if not (m_id and m_file):
             continue
@@ -196,6 +198,12 @@ def non_bg_bbox(arr_rgb: np.ndarray):
 def classify(row):
     fname = row["file"].lower()
     prefix = row["id"].split("-")[0]
+    # P6 map pins are keyed-out object sprites, NOT full-scene maps:
+    # without this they would keep their opaque #E6E6E6 card (BUG-R5-03).
+    if fname.startswith("map_pin_"):
+        return "item"
+    if fname.startswith(("dice_face_", "chip_stack_", "roulette_mini_wheel_", "ui_timing_")):
+        return "generic"
     if prefix in ("BGD", "MAP", "CUT", "SCR") or fname.startswith(("bgd_", "map_", "cut_", "scr_")):
         return "full_scene"
     if "portrait" in fname:
@@ -534,8 +542,17 @@ def process_image(raw_path: Path, row, kind, snaps, generated: Path):
         return paste_centred(canvas, fit), dest
 
     if kind == "item":
-        if ph and ph["bbox"] and ph["size"] == canvas:
-            bx0, by0, bx1, by1 = ph["bbox"]
+        # A placeholder whose alpha bbox covers (nearly) the whole canvas
+        # is a full-bleed colour block, not a silhouette: fitting into
+        # its bbox would stretch the art edge-to-edge. Fall through to
+        # the 80%-of-canvas fit below instead (P6 street placeholders).
+        ph_bbox = ph["bbox"] if ph else None
+        bbox_usable = (
+            ph_bbox and ph["size"] == canvas
+            and (ph_bbox[2] - ph_bbox[0] + 1) < canvas[0] * 0.99
+            and (ph_bbox[3] - ph_bbox[1] + 1) < canvas[1] * 0.99)
+        if bbox_usable:
+            bx0, by0, bx1, by1 = ph_bbox
             box_w, box_h = bx1 - bx0 + 1, by1 - by0 + 1
             fit = contain_resize(cropped, box_w, box_h)
             canvas_im = Image.new("RGBA", canvas, (0, 0, 0, 0))
@@ -630,6 +647,9 @@ def main(argv=None) -> int:
     ap.add_argument("--contact-sheet", default=None,
                     help="contact sheet PNG path (default: <work-dir>/../<P>_contact.png)")
     ap.add_argument("--only", default=None, help="comma-separated IDs to process (testing)")
+    ap.add_argument("--exclude", default=None,
+                    help="comma-separated file names (or IDs) that match/QC "
+                         "normally but are NOT written out (review rejects)")
     ap.add_argument("--dry-run", action="store_true",
                     help="extract + match + QC + contact sheet only; write nothing else")
     args = ap.parse_args(argv)
@@ -696,24 +716,34 @@ def main(argv=None) -> int:
 
     snaps, _piv = snapshot_placeholders(generated)
 
-    # QC on raw files
-    qc_by_id = {}
+    exclude = ({s.strip().lower() for s in args.exclude.split(",") if s.strip()}
+               if args.exclude else set())
+
+    def is_excluded(m):
+        return (m["file"].lower() in exclude
+                or m["id"].lower() in exclude)
+
+    # QC on raw files. Keyed by file name: several expected rows can
+    # share one ID (P6 STR-008 chip stacks, STR-010 seated variants).
+    qc_by_file = {}
     for m in matched:
         if m["incoming"]:
             kind = classify(m)
-            qc_by_id[m["id"]] = qc_image(work_dir / m["incoming"], m, kind)
+            qc_by_file[m["file"]] = qc_image(work_dir / m["incoming"], m, kind)
 
     contact_entries = []
     for m in matched:
-        qc = qc_by_id.get(m["id"], {})
+        qc = qc_by_file.get(m["file"], {})
         warns = qc.get("warnings", [])
+        rejected = is_excluded(m)
         contact_entries.append({
             "label": f"{m['id']} {m['file']}",
             "image_path": str(work_dir / m["incoming"]) if m["incoming"] else None,
             "sub": f"{qc.get('size', ['?', '?'])[0]}x{qc.get('size', ['?', '?'])[1]} "
                    f"fill={qc.get('fill_max', qc.get('fill_w', ''))} edge={qc.get('edge_median', '')}",
-            "warn": bool(warns) or m["status"] != "OK",
-            "warn_text": "; ".join(warns + ([] if m["status"] == "OK" else [m["status"]])),
+            "warn": bool(warns) or m["status"] != "OK" or rejected,
+            "warn_text": "; ".join(warns + ([] if m["status"] == "OK" else [m["status"]])
+                                   + (["EXCLUDED/REJECT"] if rejected else [])),
         })
     for name in leftover:
         contact_entries.append({"label": f"EXTRA {name}",
@@ -727,6 +757,9 @@ def main(argv=None) -> int:
     if not args.dry_run:
         for m in matched:
             if m["status"] in ("missing", "multiple") or not m["incoming"]:
+                continue
+            if is_excluded(m):
+                print(f"  EXCLUDED (reject, not written): {m['file']}")
                 continue
             kind = classify(m)
             img, dest = process_image(work_dir / m["incoming"], m, kind, snaps, generated)
@@ -754,7 +787,8 @@ def main(argv=None) -> int:
         "package": pkg, "zip": str(args.zip), "skipped_zip_entries": skipped,
         "matches": [{k: m.get(k) for k in ("id", "file", "incoming", "status", "match")}
                     for m in matched],
-        "leftover": leftover, "qc": qc_by_id, "processed": processed,
+        "leftover": leftover, "qc": qc_by_file, "processed": processed,
+        "excluded": [m["file"] for m in matched if is_excluded(m)],
         "contact_sheet": str(contact),
     }
     report_path = work_dir.parent / f"{pkg_label}_report.json"
