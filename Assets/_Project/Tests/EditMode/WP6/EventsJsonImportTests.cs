@@ -231,6 +231,48 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void YinelenenJsonAnahtariReddedilir()
+        {
+            EventsJsonParseResult parsed = EventsJsonParser.Parse("{\"a\":1,\"a\":2}");
+            Assert.IsFalse(parsed.Success);
+            Assert.IsTrue(parsed.Errors.Exists(delegate (string e) { return e.Contains("Yinelenen anahtar"); }),
+                string.Join(" | ", parsed.Errors));
+        }
+
+        [Test]
+        public void DerinIcIceJsonReddedilirCokmeYok()
+        {
+            System.Text.StringBuilder deep = new System.Text.StringBuilder();
+            for (int i = 0; i < 5000; i++) { deep.Append('['); }
+            EventsJsonParseResult parsed = EventsJsonParser.Parse(deep.ToString());
+            Assert.IsFalse(parsed.Success);
+            Assert.IsTrue(parsed.Errors.Exists(delegate (string e) { return e.Contains("derin"); }),
+                string.Join(" | ", parsed.Errors));
+        }
+
+        [Test]
+        public void IzinliListeDisiAnahtarlarReddedilir()
+        {
+            // README attributeEffects izinli listesinde "cool" yok (dogru ad: composure).
+            string coolJson = "[{\"id\":\"decision_bad\",\"category\":\"staff\",\"titleEn\":\"T\",\"portraitKey\":\"x\",\"wave\":2," +
+                              "\"bodyEn\":\"B.\",\"conditions\":{},\"weight\":1,\"cooldownNights\":1," +
+                              "\"choices\":[{\"labelEn\":\"A\",\"effects\":{\"attributeEffects\":{\"cool\":1}},\"outcomeTextEn\":\"O\"}," +
+                              "{\"labelEn\":\"B\",\"effects\":{},\"outcomeTextEn\":\"O\"}],\"designNote\":\"n\"}]";
+            EventsImportResult cool = EventsJsonImporter.ParseDecisionEvents(coolJson);
+            Assert.IsTrue(cool.Errors.Exists(delegate (string e) { return e.Contains("cool"); }),
+                string.Join(" | ", cool.Errors));
+
+            // README requirements alt kumesi disinda anahtar (heatMin) reddedilir.
+            string reqJson = "[{\"id\":\"decision_bad\",\"category\":\"staff\",\"titleEn\":\"T\",\"portraitKey\":\"x\",\"wave\":2," +
+                             "\"bodyEn\":\"B.\",\"conditions\":{},\"weight\":1,\"cooldownNights\":1," +
+                             "\"choices\":[{\"labelEn\":\"A\",\"effects\":{},\"outcomeTextEn\":\"O\",\"requirements\":{\"heatMin\":10}}," +
+                             "{\"labelEn\":\"B\",\"effects\":{},\"outcomeTextEn\":\"O\"}],\"designNote\":\"n\"}]";
+            EventsImportResult req = EventsJsonImporter.ParseDecisionEvents(reqJson);
+            Assert.IsTrue(req.Errors.Exists(delegate (string e) { return e.Contains("heatMin"); }),
+                string.Join(" | ", req.Errors));
+        }
+
+        [Test]
         public void TirmanmaHedefleriMevcutIdlereIsaretEder()
         {
             Dictionary<string, ExtendedEventDefinitionData> byId = new Dictionary<string, ExtendedEventDefinitionData>();

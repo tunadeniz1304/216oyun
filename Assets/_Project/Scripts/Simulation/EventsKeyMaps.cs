@@ -163,7 +163,6 @@ namespace HouseEdge.Simulation
                 case "charisma":
                 case "streetsmarts":
                 case "street_smarts":
-                case "cool":
                 case "composure":
                 case "cheatskill":
                 case "cheat_skill":

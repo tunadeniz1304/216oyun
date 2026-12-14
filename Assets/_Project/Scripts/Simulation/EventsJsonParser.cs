@@ -173,9 +173,13 @@ namespace HouseEdge.Simulation
 
         private class Parser
         {
+            // Derin ic ice nesne/dizi yigin tasmasi yaratmamali (icerik ~6 derinlikte).
+            private const int MaxDepth = 100;
+
             private readonly string _text;
             private readonly List<string> _errors;
             private int _pos;
+            private int _depth = 0;
 
             public Parser(string text, List<string> errors)
             {
@@ -220,13 +224,18 @@ namespace HouseEdge.Simulation
                 }
 
                 char c = _text[_pos];
-                if (c == '{')
+                if (c == '{' || c == '[')
                 {
-                    return ParseObject();
-                }
-                if (c == '[')
-                {
-                    return ParseArray();
+                    if (_depth >= MaxDepth)
+                    {
+                        Error("JSON cok derin (konum " + _pos + ").");
+                        _pos++;
+                        return EventsJsonValue.Null();
+                    }
+                    _depth++;
+                    EventsJsonValue nested = c == '{' ? ParseObject() : ParseArray();
+                    _depth--;
+                    return nested;
                 }
                 if (c == '"')
                 {
@@ -279,7 +288,12 @@ namespace HouseEdge.Simulation
                     }
                     _pos++;
                     EventsJsonValue value = ParseValue();
-                    if (!result.ObjectValue.ContainsKey(key))
+                    if (result.ObjectValue.ContainsKey(key))
+                    {
+                        // Yinelenen anahtar sessizce ezilmez; ithal hata ile reddedilir.
+                        Error("Yinelenen anahtar '" + key + "' (konum " + _pos + ").");
+                    }
+                    else
                     {
                         result.ObjectKeys.Add(key);
                     }
@@ -401,6 +415,10 @@ namespace HouseEdge.Simulation
                     }
                     else
                     {
+                        if (c < 0x20)
+                        {
+                            Error("Metinde kacissiz kontrol karakteri (konum " + (_pos - 1) + ").");
+                        }
                         builder.Append(c);
                     }
                 }

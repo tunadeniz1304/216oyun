@@ -443,18 +443,12 @@ namespace HouseEdge.Simulation
             }
             if (isRequirements)
             {
-                // Seçim requirements alt kümesi (README): tam koşul anahtarları
-                // kabul edilir ama yalnızca alt küme alanları anlamlıdır.
+                // Seçim requirements alt kümesi (README, bire bir): yalnızca
+                // bu altı anahtar kabul edilir.
                 allowed = new List<string>(new[]
                 {
                     "requiredItems", "requiredRooms", "requiredStaffRoles",
-                    "requiredFlags", "requiredAttributes", "cashMin",
-                    "minTier", "maxTier", "nightMin", "nightMax", "cashMax",
-                    "reputationMin", "reputationMax", "heatMin", "heatMax",
-                    "trustMin", "trustMax", "satisfactionMin", "satisfactionMax",
-                    "commissionerRelationMin", "commissionerRelationMax",
-                    "creditScoreMin", "creditScoreMax", "hasDebt",
-                    "requiredItemTypes", "forbiddenFlags"
+                    "requiredFlags", "requiredAttributes", "cashMin"
                 });
             }
             CheckUnknownKeys(node, context, allowed.ToArray(), result.Errors);
@@ -616,18 +610,11 @@ namespace HouseEdge.Simulation
             if (attributes != null && !attributes.IsNull && attributes.Kind == EventsJsonKind.Object)
             {
                 CheckUnknownKeys(attributes, context + ".attributeEffects",
-                    new[] { "charisma", "streetSmarts", "composure", "cool", "cheatSkill" }, result.Errors);
+                    new[] { "charisma", "streetSmarts", "composure", "cheatSkill" }, result.Errors);
                 EventAttributeEffectData attributeEffect = new EventAttributeEffectData();
                 attributeEffect.HasCharismaDelta = ReadNullableInt(attributes, "charisma", out attributeEffect.CharismaDelta);
                 attributeEffect.HasStreetSmartsDelta = ReadNullableInt(attributes, "streetSmarts", out attributeEffect.StreetSmartsDelta);
-                bool hasComposure = ReadNullableInt(attributes, "composure", out attributeEffect.ComposureDelta);
-                int coolDelta;
-                bool hasCool = ReadNullableInt(attributes, "cool", out coolDelta);
-                if (hasCool && !hasComposure)
-                {
-                    attributeEffect.HasComposureDelta = true;
-                    attributeEffect.ComposureDelta = coolDelta;
-                }
+                attributeEffect.HasComposureDelta = ReadNullableInt(attributes, "composure", out attributeEffect.ComposureDelta);
                 attributeEffect.HasCheatSkillDelta = ReadNullableInt(attributes, "cheatSkill", out attributeEffect.CheatSkillDelta);
                 bundle.AttributeEffects = attributeEffect;
             }
