@@ -21,7 +21,8 @@ namespace HouseEdge.UI
     public class TutorialController : MonoBehaviour
     {
         public const string DisabledPlayerPrefKey = "houseedge_tutorial_disabled";
-        public const int OverlaySortingOrder = 1000;
+        // UI Canvas'i (VenueSorting.UiCanvasOrder = 1000) ustunde: balon tum panellerin onunde.
+        public const int OverlaySortingOrder = VenueSorting.UiCanvasOrder + 100;
 
         [SerializeField] private Sprite portraitNeutral;
         [SerializeField] private Sprite portraitTeasing;

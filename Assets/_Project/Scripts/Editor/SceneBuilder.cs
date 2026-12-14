@@ -8,6 +8,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Managers;
 using HouseEdge.MiniGames;
+using HouseEdge.Simulation;
 using HouseEdge.UI;
 using TMPro;
 using UnityEditor;
