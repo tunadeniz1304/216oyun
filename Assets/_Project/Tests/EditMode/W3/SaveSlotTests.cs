@@ -156,6 +156,7 @@ namespace HouseEdge.Tests.W3
         public void LegacyV1Save_MovesToSlot1OnFirstEnsure()
         {
             WriteLegacyV1Envelope(_autosavePath, 7, "LegacyPlayer", 777);
+            string originalJson = File.ReadAllText(_autosavePath);
             string slot1Path = SaveSlots.PathForSlot(_autosavePath, 1);
             Assert.IsFalse(File.Exists(slot1Path));
 
@@ -163,6 +164,9 @@ namespace HouseEdge.Tests.W3
             Assert.IsTrue(store.EnsureLegacyMigratedToSlot1());
             Assert.IsTrue(File.Exists(slot1Path));
             Assert.IsFalse(File.Exists(_autosavePath));
+            // Tasima oncesi .bak yedegi: orijinal v1 icerigi bire bir durur.
+            Assert.IsTrue(File.Exists(_autosavePath + ".bak"));
+            Assert.AreEqual(originalJson, File.ReadAllText(_autosavePath + ".bak"));
 
             GameState loaded;
             Assert.IsTrue(store.TryLoadSlot(1, out loaded), store.LastError);

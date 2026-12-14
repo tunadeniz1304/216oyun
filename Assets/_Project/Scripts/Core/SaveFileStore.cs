@@ -401,6 +401,8 @@ namespace HouseEdge.Core
         /// D-10/W3 gecisi: eski tek-slot (v1) autosave dosyasi slot 1'e
         /// TASINIR (kopyalanmaz). Sartlar: autosave dosyasi var, slot 1
         /// bos, dosya okunabiliyor ve sema surumu guncel surumden eski.
+        /// Tasimadan once orijinal dosyanin ".bak" yedegi alinir; yedek
+        /// alinamazsa tasima yapilmaz (veri kaybi penceresi acilmaz).
         /// Yeni v2 autosave'e dokunulmaz; bozuk dosyaya dokunulmaz (asıl
         /// hata yuklemede raporlanir). Islem idempotenttir. Donus: tasindi mi.
         /// </summary>
@@ -435,6 +437,10 @@ namespace HouseEdge.Core
                     Directory.CreateDirectory(directory);
                 }
 
+                // Once yedek: tasma sonrasi slot 1 bozulsa bile orijinal
+                // v1 dosyasi ".bak" olarak durur. Kopya basarisizsa exception
+                // yolu tasimayi engeller (orijinal yerinde kalir).
+                File.Copy(legacyPath, legacyPath + ".bak", true);
                 File.Move(legacyPath, slot1Path);
                 string staleTemp = legacyPath + ".tmp";
                 if (File.Exists(staleTemp))
