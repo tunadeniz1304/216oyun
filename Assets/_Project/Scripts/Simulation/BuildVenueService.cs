@@ -312,6 +312,19 @@ namespace HouseEdge.Simulation
             bool roomScoped = room != null
                 && (definition.IsRepeatablePerRoom || definition.Kind == RenovationKind.PaintAndSignage);
             List<string> completedIds = roomScoped ? room.CompletedRenovationIds : venue.CompletedRenovationIds;
+
+            if (completedIds != null && completedIds.Contains(definition.Id))
+            {
+                result.ReasonCode = "already_completed";
+                return result;
+            }
+
+            if (state.Resources.Cash < definition.Cost)
+            {
+                result.ReasonCode = "insufficient_cash";
+                return result;
+            }
+
             if (completedIds == null)
             {
                 completedIds = new List<string>();
@@ -323,18 +336,6 @@ namespace HouseEdge.Simulation
                 {
                     venue.CompletedRenovationIds = completedIds;
                 }
-            }
-
-            if (completedIds.Contains(definition.Id))
-            {
-                result.ReasonCode = "already_completed";
-                return result;
-            }
-
-            if (state.Resources.Cash < definition.Cost)
-            {
-                result.ReasonCode = "insufficient_cash";
-                return result;
             }
 
             state.Resources.Cash -= definition.Cost;

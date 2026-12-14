@@ -249,6 +249,21 @@ namespace HouseEdge.Tests.WP4
         }
 
         [Test]
+        public void Renovation_InsufficientCashLeavesStateUntouched()
+        {
+            _venue.CompletedRenovationIds = null;
+            _state.Resources.Cash = 100;
+
+            BuildOperationResult result = BuildVenueService.TryCompleteRenovation(_state, _venue, null,
+                "wall_repair", _catalog);
+
+            Assert.IsFalse(result.Success);
+            Assert.AreEqual("insufficient_cash", result.ReasonCode);
+            Assert.AreEqual(100, _state.Resources.Cash);
+            Assert.IsNull(_venue.CompletedRenovationIds);
+        }
+
+        [Test]
         public void Renovation_ElectricalSetsMirrorAndLiftsMachineLimit()
         {
             BuildVenueService.TryBuyAndPlace(_state, _venue, _room,

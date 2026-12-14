@@ -1,5 +1,4 @@
 using System;
-using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
 using UnityEngine;
@@ -8,28 +7,47 @@ namespace HouseEdge.Managers
 {
     /// <summary>
     /// İnşa yöneticisi (Plan fazı): tüm yazma işlemlerini saf BuildVenueService'e
-    /// devreder, başarılı işlemde BuildChanged fırlatır. Sahne kurulumu:
-    /// session alanına GameSession objesini, catalogBehaviour alanına
-    /// IContentCatalog uygulayan ContentCatalog MonoBehaviour'unu bağlayın.
+    /// devreder, başarılı işlemde BuildChanged fırlatır. GameSession (WP1) henüz
+    /// main'de olmadığı için bu sınıf somut oturum tipine bağımlı değildir:
+    /// entegrasyonda WP1/WP8, Initialize(session.State, catalog) çağırarak bağlar.
+    /// catalogBehaviour alanına IContentCatalog uygulayan bir MonoBehaviour da
+    /// (örn. ContentCatalog) Inspector'dan bağlanabilir.
     /// </summary>
     public class BuildManager : MonoBehaviour
     {
-        [SerializeField] private GameSession session;
         [SerializeField] private MonoBehaviour catalogBehaviour;
 
         private readonly GridValidator _validator = new GridValidator();
+        private GameState _state;
+        private IContentCatalog _catalog;
 
         public event Action BuildChanged;
         public event Action<string> OperationFailed;
 
         public GameState State
         {
-            get { return session != null ? session.State : null; }
+            get { return _state; }
+            set { _state = value; }
         }
 
         public IContentCatalog Catalog
         {
-            get { return catalogBehaviour != null ? catalogBehaviour as IContentCatalog : null; }
+            get
+            {
+                if (_catalog != null)
+                {
+                    return _catalog;
+                }
+
+                return catalogBehaviour != null ? catalogBehaviour as IContentCatalog : null;
+            }
+            set { _catalog = value; }
+        }
+
+        public void Initialize(GameState state, IContentCatalog catalog)
+        {
+            _state = state;
+            _catalog = catalog;
         }
 
         public VenueInstanceState ActiveVenue

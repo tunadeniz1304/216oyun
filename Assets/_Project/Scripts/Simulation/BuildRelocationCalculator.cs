@@ -369,6 +369,7 @@ namespace HouseEdge.Simulation
                 return;
             }
 
+            var departedStaffIds = new HashSet<string>();
             foreach (StaffMemberState staff in state.Staff)
             {
                 if (staff == null)
@@ -386,6 +387,14 @@ namespace HouseEdge.Simulation
                         ? newVenue.InstanceId
                         : "";
                     staff.Morale = Math.Max(0, staff.Morale - RelocationMoraleDrop);
+
+                    if (passive)
+                    {
+                        // Eşyalar pasif mekânda kalır; oyuncuyla giden personelin
+                        // eski mekândaki yerleştirmeye bağı taşınamaz (§2.9-5).
+                        staff.AssignedPlacementId = "";
+                        departedStaffIds.Add(staff.StaffId);
+                    }
                 }
 
                 if (!passive && handling == RelocationItemHandling.SellItems
@@ -393,6 +402,18 @@ namespace HouseEdge.Simulation
                     && disposedPlacementIds.Contains(staff.AssignedPlacementId))
                 {
                     staff.AssignedPlacementId = "";
+                }
+            }
+
+            if (passive && departedStaffIds.Count > 0)
+            {
+                foreach (ItemPlacementState placement in EnumeratePlacements(oldVenue))
+                {
+                    if (!string.IsNullOrEmpty(placement.AssignedDealerStaffId)
+                        && departedStaffIds.Contains(placement.AssignedDealerStaffId))
+                    {
+                        placement.AssignedDealerStaffId = "";
+                    }
                 }
             }
         }

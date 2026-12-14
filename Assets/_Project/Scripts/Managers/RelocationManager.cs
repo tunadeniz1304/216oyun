@@ -1,5 +1,4 @@
 using System;
-using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
 using UnityEngine;
@@ -9,24 +8,46 @@ namespace HouseEdge.Managers
     /// <summary>
     /// Taşınma ve ilk mekân alımının Unity tarafı. Hesabın tamamı saf
     /// RelocationCalculator'dadır; bu bileşen yalnızca durumu bağlar ve
-    /// RelocationCompleted fırlatır. Sahne kurulumu BuildManager ile aynıdır.
+    /// RelocationCompleted fırlatır. GameSession (WP1) henüz main'de olmadığı
+    /// için somut oturum tipine bağımlı değildir: entegrasyonda WP1/WP8,
+    /// Initialize(session.State, catalog) çağırarak bağlar. catalogBehaviour
+    /// alanına IContentCatalog uygulayan bir MonoBehaviour da Inspector'dan
+    /// bağlanabilir.
     /// </summary>
     public class RelocationManager : MonoBehaviour
     {
-        [SerializeField] private GameSession session;
         [SerializeField] private MonoBehaviour catalogBehaviour;
+
+        private GameState _state;
+        private IContentCatalog _catalog;
 
         public event Action<RelocationExecutionResult> RelocationCompleted;
         public event Action<string> RelocationFailed;
 
         public GameState State
         {
-            get { return session != null ? session.State : null; }
+            get { return _state; }
+            set { _state = value; }
         }
 
         public IContentCatalog Catalog
         {
-            get { return catalogBehaviour != null ? catalogBehaviour as IContentCatalog : null; }
+            get
+            {
+                if (_catalog != null)
+                {
+                    return _catalog;
+                }
+
+                return catalogBehaviour != null ? catalogBehaviour as IContentCatalog : null;
+            }
+            set { _catalog = value; }
+        }
+
+        public void Initialize(GameState state, IContentCatalog catalog)
+        {
+            _state = state;
+            _catalog = catalog;
         }
 
         public bool CanRelocate(VenueDefinitionData target, out string reasonCode)

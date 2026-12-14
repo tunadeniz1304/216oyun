@@ -239,6 +239,38 @@ namespace HouseEdge.Tests.WP4
         }
 
         [Test]
+        public void Execute_LatePassiveRelocationClearsDepartedDealerPlacementLink()
+        {
+            GameState state = Wp4TestData.MakeStateWithVenue(_catalog, "venue_tier2_market", 20000);
+            VenueInstanceState oldVenue = state.Venues[0];
+            oldVenue.ManagerStaffId = "manager_1";
+            ItemPlacementState placement = Wp4TestData.MakePlacement("slot_machine", 0, 1, 0, 1, 1);
+            placement.AssignedDealerStaffId = "dealer_1";
+            oldVenue.Rooms[0].Placements.Add(placement);
+            var dealer = new StaffMemberState
+            {
+                StaffId = "dealer_1", Morale = 80,
+                AssignedVenueInstanceId = oldVenue.InstanceId,
+                AssignedPlacementId = placement.PlacementId
+            };
+            state.Staff.Add(dealer);
+
+            RelocationExecutionResult result;
+            bool ok = _calculator.ExecuteRelocation(state,
+                Wp4TestData.GetVenueDef(_catalog, "venue_tier3_seaside"),
+                RelocationItemHandling.TransportItems, _catalog, out result);
+
+            Assert.IsTrue(ok);
+            Assert.IsTrue(result.OldVenueKeptAsPassive);
+            VenueInstanceState newVenue = RelocationCalculator.FindActiveVenue(state);
+            Assert.AreEqual(newVenue.InstanceId, dealer.AssignedVenueInstanceId);
+            Assert.AreEqual("", dealer.AssignedPlacementId);
+            Assert.AreEqual("", placement.AssignedDealerStaffId);
+            Assert.AreEqual(VenueStatus.Passive, oldVenue.Status);
+            Assert.AreEqual(1, oldVenue.Rooms[0].Placements.Count);
+        }
+
+        [Test]
         public void Execute_LateRelocationWithoutManagerSellsOldVenue()
         {
             GameState state = Wp4TestData.MakeStateWithVenue(_catalog, "venue_tier2_market", 20000);
