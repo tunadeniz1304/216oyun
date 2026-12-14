@@ -451,25 +451,67 @@ namespace HouseEdge.Simulation
         public const float DefaultLabelHeight = 34f;
         public const float MinLabelWidth = 120f;
         public const float MaxLabelWidth = 230f;
+        /// <summary>YOU balonunun kapsul olcusu (CityMapPanel.CreateYouBubble ile ayni).</summary>
+        public const float YouBubbleWidth = 112f;
+        public const float YouBubbleHeight = 36f;
+        /// <summary>YOU balonu ile pin ustu arasindaki bosluk.</summary>
+        public const float YouBubbleGap = 4f;
         private const float EdgeMargin = 8f;
-        private const float LabelGap = 4f;
-        private const float OverlapPadding = 4f;
+        private const float LabelGap = 8f;
+        private const float LabelSideGap = 10f;
+        private const float OverlapPadding = 6f;
 
         public static float EstimateLabelWidth(string text)
         {
             if (string.IsNullOrEmpty(text)) return MinLabelWidth;
-            float width = 22f;
+            float width = 24f;
             for (int i = 0; i < text.Length; i++)
             {
                 char c = text[i];
-                if (c == ' ') width += 4.6f;
-                else if (c == '·' || c == 'i' || c == 'l' || c == 'I' || c == '1') width += 5.2f;
-                else if (char.IsUpper(c)) width += 10.2f;
-                else width += 8.4f;
+                if (c == ' ') width += 4.8f;
+                else if (c == '·' || c == 'i' || c == 'l' || c == 'I' || c == '1') width += 5.6f;
+                else if (char.IsUpper(c)) width += 10.8f;
+                else width += 8.8f;
             }
             if (width < MinLabelWidth) return MinLabelWidth;
             if (width > MaxLabelWidth) return MaxLabelWidth;
             return width;
+        }
+
+        /// <summary>YOU balonunun pin merkezine gore dikdortgeni (sol-ust kok, harita koordinati).</summary>
+        public static CityMapPinRect YouBubbleRect(float pinCenterX, float pinCenterY, float pinHeight = DefaultPinHeight)
+        {
+            float centerY = pinCenterY - (pinHeight * 0.5f + YouBubbleGap + YouBubbleHeight * 0.5f);
+            return new CityMapPinRect
+            {
+                X = pinCenterX - YouBubbleWidth * 0.5f,
+                Y = centerY - YouBubbleHeight * 0.5f,
+                Width = YouBubbleWidth,
+                Height = YouBubbleHeight
+            };
+        }
+
+        public static CityMapPinRect PinRect(float pinCenterX, float pinCenterY,
+            float pinWidth = DefaultPinWidth, float pinHeight = DefaultPinHeight)
+        {
+            return new CityMapPinRect
+            {
+                X = pinCenterX - pinWidth * 0.5f,
+                Y = pinCenterY - pinHeight * 0.5f,
+                Width = pinWidth,
+                Height = pinHeight
+            };
+        }
+
+        public static CityMapPinRect LabelRect(CityMapPinMarker marker)
+        {
+            return new CityMapPinRect
+            {
+                X = marker.LabelCenterX - marker.LabelWidth * 0.5f,
+                Y = marker.LabelCenterY - marker.LabelHeight * 0.5f,
+                Width = marker.LabelWidth,
+                Height = marker.LabelHeight
+            };
         }
 
         private static int Priority(CityMapPin pin)
@@ -534,7 +576,7 @@ namespace HouseEdge.Simulation
         public static IReadOnlyList<CityMapPinMarker> Compute(IReadOnlyList<CityMapPin> pins,
             float mapWidth, float mapHeight, float pinWidth = DefaultPinWidth,
             float pinHeight = DefaultPinHeight, float labelHeight = DefaultLabelHeight,
-            IReadOnlyList<CityMapPinRect> avoidRects = null)
+            IReadOnlyList<CityMapPinRect> avoidRects = null, int youPinIndex = -1)
         {
             CityMapPinMarker[] results = new CityMapPinMarker[pins != null ? pins.Count : 0];
             if (pins == null || pins.Count == 0 || mapWidth <= 0f || mapHeight <= 0f) return results;
@@ -571,24 +613,35 @@ namespace HouseEdge.Simulation
             }
             List<Rect> placedPins = new List<Rect>();
             List<Rect> placedLabels = new List<Rect>();
+            List<Rect> placedBubbles = new List<Rect>();
 
             for (int o = 0; o < order.Count; o++)
             {
                 int index = order[o];
                 CityMapPin pin = pins[index];
+                bool isYou = youPinIndex >= 0 && index == youPinIndex;
                 float nx = Math.Max(0f, Math.Min(1f, pin.NormalizedX));
                 float ny = Math.Max(0f, Math.Min(1f, pin.NormalizedY));
                 float anchorX = nx * mapWidth;
                 float anchorY = (1f - ny) * mapHeight;
 
                 // Pin ikonu: uc noktasi harita noktasinda; ayni noktaya dusen pinler kaydirilir.
+                // Aday pinler onceki pinler, etiketler, YOU balonlari ve kacindirilan
+                // dikdortgenlerle (detay karti) cakismayacak sekilde secilir.
                 float baseX = anchorX;
                 float baseY = anchorY - pinHeight * 0.5f;
                 float pinCenterX;
                 float pinCenterY;
-                ChoosePinCenter(baseX, baseY, pinWidth, pinHeight, mapWidth, mapHeight, placedPins, obstacles,
-                    out pinCenterX, out pinCenterY);
+                ChoosePinCenter(baseX, baseY, pinWidth, pinHeight, mapWidth, mapHeight, placedPins,
+                    placedLabels, placedBubbles, obstacles, isYou, out pinCenterX, out pinCenterY);
                 Rect pinRect = MakePinRect(pinCenterX, pinCenterY, pinWidth, pinHeight);
+                Rect ownBubbleRect = default(Rect);
+                bool hasOwnBubble = isYou;
+                if (hasOwnBubble)
+                {
+                    CityMapPinRect bubble = YouBubbleRect(pinCenterX, pinCenterY, pinHeight);
+                    ownBubbleRect = MakeRect(bubble.X, bubble.Y, bubble.Width, bubble.Height);
+                }
 
                 string labelText = CityMapPinCatalog.GetPinLabelEn(pin);
                 float labelW = EstimateLabelWidth(labelText);
@@ -602,10 +655,15 @@ namespace HouseEdge.Simulation
                 {
                     Rect candidate = candidates[c];
                     float overlap = 0f;
+                    // Etiket kendi pinine de binmesin (ozellikle capraz adaylar).
+                    overlap += OverlapArea(candidate, pinRect, 2f);
+                    if (hasOwnBubble) overlap += OverlapArea(candidate, ownBubbleRect, OverlapPadding);
                     for (int l = 0; l < placedLabels.Count; l++)
                         overlap += OverlapArea(candidate, placedLabels[l], OverlapPadding);
                     for (int p = 0; p < placedPins.Count; p++)
                         overlap += OverlapArea(candidate, placedPins[p], OverlapPadding * 0.5f);
+                    for (int b = 0; b < placedBubbles.Count; b++)
+                        overlap += OverlapArea(candidate, placedBubbles[b], OverlapPadding);
                     for (int ob = 0; ob < obstacles.Count; ob++)
                         overlap += OverlapArea(candidate, obstacles[ob], OverlapPadding);
                     if (overlap <= 0f)
@@ -622,6 +680,7 @@ namespace HouseEdge.Simulation
                 }
 
                 placedPins.Add(pinRect);
+                if (hasOwnBubble) placedBubbles.Add(ownBubbleRect);
                 placedLabels.Add(chosen);
 
                 CityMapPinMarker marker = new CityMapPinMarker();
@@ -636,9 +695,19 @@ namespace HouseEdge.Simulation
             return results;
         }
 
+        private static Rect MakeRect(float x, float y, float width, float height)
+        {
+            Rect r = new Rect();
+            r.X = x;
+            r.Y = y;
+            r.Width = width;
+            r.Height = height;
+            return r;
+        }
+
         private static void ChoosePinCenter(float baseX, float baseY, float pinW, float pinH,
-            float mapW, float mapH, List<Rect> placedPins, List<Rect> obstacles,
-            out float centerX, out float centerY)
+            float mapW, float mapH, List<Rect> placedPins, List<Rect> placedLabels, List<Rect> placedBubbles,
+            List<Rect> obstacles, bool isYou, out float centerX, out float centerY)
         {
             float minX = EdgeMargin + pinW * 0.5f;
             float maxX = mapW - EdgeMargin - pinW * 0.5f;
@@ -661,7 +730,9 @@ namespace HouseEdge.Simulation
                 0f, -(pinH * 1.45f),
                 pinW * 1.6f, 0f,
                 -(pinW * 1.6f), 0f,
-                0f, pinH * 1.45f
+                0f, pinH * 1.45f,
+                pinW * 1.6f, -(pinH * 0.8f),
+                -(pinW * 1.6f), -(pinH * 0.8f)
             };
             float bestOverlap = float.MaxValue;
             centerX = clampedX;
@@ -674,8 +745,25 @@ namespace HouseEdge.Simulation
                 float overlap = 0f;
                 for (int p = 0; p < placedPins.Count; p++)
                     overlap += OverlapArea(candidate, placedPins[p], 6f);
+                for (int l = 0; l < placedLabels.Count; l++)
+                    overlap += OverlapArea(candidate, placedLabels[l], 0f);
+                for (int b = 0; b < placedBubbles.Count; b++)
+                    overlap += OverlapArea(candidate, placedBubbles[b], 4f);
                 for (int ob = 0; ob < obstacles.Count; ob++)
                     overlap += OverlapArea(candidate, obstacles[ob], 4f);
+                if (isYou && overlap <= 0f)
+                {
+                    CityMapPinRect bubble = YouBubbleRect(cx, cy, pinH);
+                    Rect bubbleRect = MakeRect(bubble.X, bubble.Y, bubble.Width, bubble.Height);
+                    for (int p = 0; p < placedPins.Count; p++)
+                        overlap += OverlapArea(bubbleRect, placedPins[p], 4f);
+                    for (int l = 0; l < placedLabels.Count; l++)
+                        overlap += OverlapArea(bubbleRect, placedLabels[l], 4f);
+                    for (int b = 0; b < placedBubbles.Count; b++)
+                        overlap += OverlapArea(bubbleRect, placedBubbles[b], 4f);
+                    for (int ob = 0; ob < obstacles.Count; ob++)
+                        overlap += OverlapArea(bubbleRect, obstacles[ob], 4f);
+                }
                 if (overlap <= 0f)
                 {
                     centerX = cx;
@@ -695,7 +783,7 @@ namespace HouseEdge.Simulation
             float labelW, float labelH, float mapW, float mapH)
         {
             List<Rect> list = new List<Rect>();
-            float sideX = pinW * 0.5f + 8f + labelW * 0.5f;
+            float sideX = pinW * 0.5f + LabelSideGap + labelW * 0.5f;
             float sideY = pinH * 0.5f + LabelGap + labelH * 0.5f;
             float yStep = labelH + 8f;
             float xStep = labelW + 10f;
@@ -705,10 +793,10 @@ namespace HouseEdge.Simulation
             AddCandidate(list, pinX, pinY - sideY, labelW, labelH, mapW, mapH);
             AddCandidate(list, pinX + sideX, pinY, labelW, labelH, mapW, mapH);
             AddCandidate(list, pinX - sideX, pinY, labelW, labelH, mapW, mapH);
-            AddCandidate(list, pinX + pinW * 0.5f + 8f + labelW * 0.5f, pinY + sideY, labelW, labelH, mapW, mapH);
-            AddCandidate(list, pinX - pinW * 0.5f - 8f - labelW * 0.5f, pinY + sideY, labelW, labelH, mapW, mapH);
-            AddCandidate(list, pinX + pinW * 0.5f + 8f + labelW * 0.5f, pinY - sideY, labelW, labelH, mapW, mapH);
-            AddCandidate(list, pinX - pinW * 0.5f - 8f - labelW * 0.5f, pinY - sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX + pinW * 0.5f + LabelSideGap + labelW * 0.5f, pinY + sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX - pinW * 0.5f - LabelSideGap - labelW * 0.5f, pinY + sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX + pinW * 0.5f + LabelSideGap + labelW * 0.5f, pinY - sideY, labelW, labelH, mapW, mapH);
+            AddCandidate(list, pinX - pinW * 0.5f - LabelSideGap - labelW * 0.5f, pinY - sideY, labelW, labelH, mapW, mapH);
 
             // 2) Genisleyen halkalar: dikey/yatay kaydirma + spiral tarama.
             for (int ring = 1; ring <= 4; ring++)

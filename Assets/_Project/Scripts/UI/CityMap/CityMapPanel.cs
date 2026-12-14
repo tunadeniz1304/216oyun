@@ -29,13 +29,20 @@ namespace HouseEdge.UI
         public const float MapHeight = 776f;
         private const int LeaderboardRowCount = 5;
         private const int MilestoneRowCount = 3;
-        private const float MilestoneBarWidth = 236f;
-        private const float LeaderboardBarWidth = 354f;
+        private const float MilestoneBarWidth = 224f;
+        private const float LeaderboardBarWidth = 356f;
         // SceneBuilder.CityMap detay karti: global (44, 636) 520x268; harita koku (24, 152).
         private const float DetailCardOverlayX = 20f;
         private const float DetailCardOverlayY = 484f;
         private const float DetailCardOverlayWidth = 520f;
         private const float DetailCardOverlayHeight = 268f;
+
+        // R7: krem kart uzerinde okunur koyu lacivert-gri metin (kontrast >7:1).
+        public static readonly Color CreamBodyInk = UiTheme.Hex("2D3E50");
+        public static readonly Color CreamMutedInk = UiTheme.Hex("34465A");
+        // Secili pin halkasi/parlamasi olculeri.
+        private const float SelectedRingInset = 10f;
+        private const float SelectedGlowSize = 172f;
 
         [SerializeField] private Sprite pinCasinoSprite;
         [SerializeField] private Sprite pinClubSprite;
@@ -43,6 +50,7 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite pinBreezeSprite;
         [SerializeField] private Sprite pinYouSprite;
         [SerializeField] private Sprite pinLabelSprite;
+        [SerializeField] private Sprite pinGlowSprite;
 
         private GameSession _session;
         private CityMapController _controller;
@@ -66,6 +74,8 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _leaderboardFooterText;
 
         // Taşınma onay penceresi (W2c): haritadan 2./3. basamak seçiminde açılır.
+        private TutorialController _suppressedTutorial;
+        private GameObject _suppressedTutorialCanvas;
         private GameObject _confirmRoot;
         private TextMeshProUGUI _confirmTitleText;
         private TextMeshProUGUI _confirmBodyText;
@@ -255,12 +265,42 @@ namespace HouseEdge.UI
         {
             if (_session == null) _session = GameSession.Instance;
             HideConflictingHudCards();
+            SuppressTutorialWhileMapOpen();
             Refresh();
         }
 
         private void OnDisable()
         {
             if (_controller != null) _controller.VenueSelected -= OnVenueSelected;
+            RestoreTutorialAfterMap();
+        }
+
+        // R7 / VP7-11: Sehir haritasi acikken Necmi ogretici karti haritanin ve
+        // detay kartinin uzerine binmesin. Harita kapaninca (veya sahne
+        // degisince yeni TutorialController geldiginde) ogretici normale doner.
+        private void SuppressTutorialWhileMapOpen()
+        {
+            if (_suppressedTutorial != null) return;
+            TutorialController tutorial = FindAnyObjectByType<TutorialController>(FindObjectsInactive.Include);
+            if (tutorial == null) return;
+            _suppressedTutorial = tutorial;
+            Canvas overlayCanvas = tutorial.GetComponentInChildren<Canvas>(true);
+            if (overlayCanvas != null)
+            {
+                _suppressedTutorialCanvas = overlayCanvas.gameObject;
+                if (_suppressedTutorialCanvas.activeSelf) _suppressedTutorialCanvas.SetActive(false);
+            }
+            if (_suppressedTutorial.enabled) _suppressedTutorial.enabled = false;
+        }
+
+        private void RestoreTutorialAfterMap()
+        {
+            if (_suppressedTutorial != null && _suppressedTutorial.enabled == false)
+                _suppressedTutorial.enabled = true;
+            if (_suppressedTutorialCanvas != null && !_suppressedTutorialCanvas.activeSelf)
+                _suppressedTutorialCanvas.SetActive(true);
+            _suppressedTutorial = null;
+            _suppressedTutorialCanvas = null;
         }
 
         private CityMapController EnsureController()
@@ -323,28 +363,37 @@ namespace HouseEdge.UI
                     Width = DetailCardOverlayWidth,
                     Height = DetailCardOverlayHeight
                 });
+                int youIndex = FindYouPinIndex(pins);
                 IReadOnlyList<CityMapPinMarker> placements = CityMapPinLayout.Compute(
                     pins, MapWidth, MapHeight, CityMapPinLayout.DefaultPinWidth,
-                    CityMapPinLayout.DefaultPinHeight, CityMapPinLayout.DefaultLabelHeight, avoidRects);
-                int youIndex = FindYouPinIndex(pins);
+                    CityMapPinLayout.DefaultPinHeight, CityMapPinLayout.DefaultLabelHeight, avoidRects, youIndex);
                 GameState state = _session != null ? _session.State : null;
                 IContentCatalog catalog = _session != null ? _session.Catalog : null;
                 int playerRank = RivalSimulator.CalculateLivePlayerRank(state, catalog);
                 if (playerRank <= 0) playerRank = 1;
+
+                // 1) Secili pinin altin halkasi + yumusak parlamasi en altta cizilir.
                 for (int i = 0; i < pins.Count; i++)
                 {
                     CityMapPin pin = pins[i];
                     if (pin == null) continue;
-                    CityMapPinMarker marker = i < placements.Count ? placements[i] : new CityMapPinMarker
-                    {
-                        PinCenterX = pin.NormalizedX * MapWidth,
-                        PinCenterY = (1f - pin.NormalizedY) * MapHeight - CityMapPinLayout.DefaultPinHeight * 0.5f,
-                        LabelCenterX = pin.NormalizedX * MapWidth,
-                        LabelCenterY = (1f - pin.NormalizedY) * MapHeight + 20f,
-                        LabelWidth = 160f,
-                        LabelHeight = CityMapPinLayout.DefaultLabelHeight
-                    };
-                    CreatePinButton(pin, marker, i, i == youIndex, playerRank);
+                    bool selected = _controller != null && ReferenceEquals(_controller.SelectedPin, pin);
+                    if (selected) CreateSelectedHighlight(PinMarkerFor(i, placements, pin));
+                }
+                // 2) Pin-ok bagi (ince krem/altin cizgi + koyu kontur) pinlerin altinda.
+                for (int i = 0; i < pins.Count; i++)
+                {
+                    CityMapPin pin = pins[i];
+                    if (pin == null) continue;
+                    bool selected = _controller != null && ReferenceEquals(_controller.SelectedPin, pin);
+                    CreatePinConnector(PinMarkerFor(i, placements, pin), i, selected);
+                }
+                // 3) Pinler + etiket kapsulleri + YOU balonu.
+                for (int i = 0; i < pins.Count; i++)
+                {
+                    CityMapPin pin = pins[i];
+                    if (pin == null) continue;
+                    CreatePinButton(pin, PinMarkerFor(i, placements, pin), i, i == youIndex, playerRank);
                 }
             }
             else if (!_isMapLayout)
@@ -370,18 +419,138 @@ namespace HouseEdge.UI
             }
         }
 
-        private int FindYouPinIndex(IReadOnlyList<CityMapPin> pins)
+        private static CityMapPinMarker PinMarkerFor(int index, IReadOnlyList<CityMapPinMarker> placements, CityMapPin pin)
         {
-            if (pins == null || pins.Count == 0) return -1;
-            for (int i = 0; i < pins.Count; i++)
-                if (pins[i] != null && pins[i].Kind == CityMapPinKind.Owned) return i;
-            Neighborhood current = _session != null && _session.State != null
-                ? _session.State.CurrentNeighborhood : Neighborhood.Harbor;
-            for (int i = 0; i < pins.Count; i++)
-                if (pins[i] != null && pins[i].Kind == CityMapPinKind.ForSale && pins[i].Neighborhood == current) return i;
-            for (int i = 0; i < pins.Count; i++)
-                if (pins[i] != null && pins[i].Kind == CityMapPinKind.ForSale) return i;
-            return 0;
+            if (placements != null && index < placements.Count) return placements[index];
+            return new CityMapPinMarker
+            {
+                PinCenterX = pin.NormalizedX * MapWidth,
+                PinCenterY = (1f - pin.NormalizedY) * MapHeight - CityMapPinLayout.DefaultPinHeight * 0.5f,
+                LabelCenterX = pin.NormalizedX * MapWidth,
+                LabelCenterY = (1f - pin.NormalizedY) * MapHeight + 20f,
+                LabelWidth = 160f,
+                LabelHeight = CityMapPinLayout.DefaultLabelHeight
+            };
+        }
+
+        private static void PlaceMapChild(GameObject obj, float x, float y, float width, float height)
+        {
+            RectTransform rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static Image MapFlatImage(Transform parent, string name, Color color, float x, float y,
+            float width, float height)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(parent, false);
+            Image image = obj.GetComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            PlaceMapChild(obj, x, y, width, height);
+            return image;
+        }
+
+        private void CreateRingEdges(string prefix, float left, float top, float right, float bottom,
+            float thickness, Color color)
+        {
+            MapFlatImage(_pinsRoot, prefix + "_Top", color, left, top, right - left, thickness);
+            MapFlatImage(_pinsRoot, prefix + "_Bottom", color, left, bottom - thickness, right - left, thickness);
+            MapFlatImage(_pinsRoot, prefix + "_Left", color, left, top, thickness, bottom - top);
+            MapFlatImage(_pinsRoot, prefix + "_Right", color, right - thickness, top, thickness, bottom - top);
+        }
+
+        private void CreateSelectedHighlight(CityMapPinMarker marker)
+        {
+            // Yumusak altin parlama (radyal sprite; yoksa kapsul fallback).
+            GameObject glowObj = new GameObject("SelectedGlow", typeof(RectTransform), typeof(Image));
+            glowObj.transform.SetParent(_pinsRoot, false);
+            Image glow = glowObj.GetComponent<Image>();
+            if (pinGlowSprite != null)
+            {
+                glow.sprite = pinGlowSprite;
+                glow.type = Image.Type.Simple;
+                glow.color = WithAlpha(UiTheme.AccentGold, 0.62f);
+            }
+            else
+            {
+                glow.sprite = pinLabelSprite;
+                glow.type = pinLabelSprite != null ? Image.Type.Sliced : Image.Type.Simple;
+                glow.color = WithAlpha(UiTheme.AccentGold, 0.38f);
+            }
+            glow.raycastTarget = false;
+            PlaceMapChild(glowObj, marker.PinCenterX - SelectedGlowSize * 0.5f,
+                marker.PinCenterY - SelectedGlowSize * 0.5f, SelectedGlowSize, SelectedGlowSize);
+
+            // Net altin halka: koyu kontur + altin cerceve (pinin arkasinda).
+            float halfW = CityMapPinLayout.DefaultPinWidth * 0.5f + SelectedRingInset;
+            float halfH = CityMapPinLayout.DefaultPinHeight * 0.5f + SelectedRingInset;
+            CreateRingEdges("SelectedRingOuter", marker.PinCenterX - halfW - 2f, marker.PinCenterY - halfH - 2f,
+                marker.PinCenterX + halfW + 2f, marker.PinCenterY + halfH + 2f, 8f,
+                WithAlpha(UiTheme.Navy900, 0.72f));
+            CreateRingEdges("SelectedRing", marker.PinCenterX - halfW, marker.PinCenterY - halfH,
+                marker.PinCenterX + halfW, marker.PinCenterY + halfH, 4f, UiTheme.Gold400);
+        }
+
+        private void CreatePinConnector(CityMapPinMarker marker, int index, bool selected)
+        {
+            float pinBottomY = marker.PinCenterY + CityMapPinLayout.DefaultPinHeight * 0.5f - 2f;
+            float startX = marker.PinCenterX;
+            float labelLeft = marker.LabelCenterX - marker.LabelWidth * 0.5f;
+            float labelRight = marker.LabelCenterX + marker.LabelWidth * 0.5f;
+            float labelTop = marker.LabelCenterY - marker.LabelHeight * 0.5f;
+            float labelBottom = marker.LabelCenterY + marker.LabelHeight * 0.5f;
+
+            float endX;
+            float endY;
+            if (pinBottomY <= labelTop + 1f)
+            {
+                endX = Mathf.Clamp(startX, labelLeft + 12f, labelRight - 12f);
+                endY = labelTop;
+            }
+            else if (pinBottomY >= labelBottom - 1f)
+            {
+                endX = Mathf.Clamp(startX, labelLeft + 12f, labelRight - 12f);
+                endY = labelBottom;
+            }
+            else
+            {
+                endX = startX < marker.LabelCenterX ? labelLeft : labelRight;
+                endY = Mathf.Clamp(pinBottomY, labelTop + 8f, labelBottom - 8f);
+            }
+
+            float dx = endX - startX;
+            float dyDown = endY - pinBottomY;
+            float length = Mathf.Sqrt(dx * dx + dyDown * dyDown);
+            if (length < 2f) return;
+            float midX = (startX + endX) * 0.5f;
+            float midY = (pinBottomY + endY) * 0.5f;
+            float angle = Mathf.Atan2(-dyDown, dx) * Mathf.Rad2Deg;
+
+            Color fill = selected ? UiTheme.AccentGold : UiTheme.Cream100;
+            CreateConnectorLine("PinStemOutline_" + index, midX, midY, length + 3f, 6f, angle, WithAlpha(UiTheme.Navy900, 0.75f));
+            CreateConnectorLine("PinStem_" + index, midX, midY, length + 1f, 2.5f, angle, WithAlpha(fill, 0.95f));
+        }
+
+        private void CreateConnectorLine(string name, float midX, float midY, float length, float thickness,
+            float angle, Color color)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(_pinsRoot, false);
+            RectTransform rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(midX, -midY);
+            rect.sizeDelta = new Vector2(length, thickness);
+            rect.localEulerAngles = new Vector3(0f, 0f, angle);
+            Image image = obj.GetComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
         }
 
         private void CreatePinButton(CityMapPin pin, CityMapPinMarker marker, int index, bool isYou, int playerRank)
@@ -413,8 +582,9 @@ namespace HouseEdge.UI
                     ? WithAlpha(Color.Lerp(UiTheme.AccentGold, Color.gray, 0.7f), 0.72f)
                     : PinFallbackColor(pin);
             }
-            if (selected) root.transform.localScale = new Vector3(1.07f, 1.07f, 1f);
-
+            // R7: Secili pin olcegini buyutmek yerine altin halka + parlama +
+            // altin etiket kapsulu ile vurgulanir; boylece pin-ok baglantisi
+            // ve etiket hizasi tam kalir (UiButtonHover hover'da buyutur).
             Button button = root.GetComponent<Button>();
             button.targetGraphic = pinImage;
             button.transition = Button.Transition.ColorTint;
@@ -436,26 +606,7 @@ namespace HouseEdge.UI
                 OnPinClicked(captured);
             });
 
-            if (selected)
-            {
-                // Secili pinin arkasina altin halka/parıltı: pinin altinda cizilsin diye kardes olarak once eklenir.
-                GameObject glowObj = new GameObject("SelectedGlow", typeof(RectTransform), typeof(Image));
-                glowObj.transform.SetParent(_pinsRoot, false);
-                glowObj.transform.SetSiblingIndex(root.transform.GetSiblingIndex());
-                RectTransform glowRect = glowObj.GetComponent<RectTransform>();
-                glowRect.anchorMin = new Vector2(0f, 1f);
-                glowRect.anchorMax = new Vector2(0f, 1f);
-                glowRect.pivot = new Vector2(0.5f, 0.5f);
-                glowRect.anchoredPosition = new Vector2(marker.PinCenterX, -marker.PinCenterY);
-                glowRect.sizeDelta = new Vector2(88f, 88f);
-                Image glow = glowObj.GetComponent<Image>();
-                glow.sprite = pinLabelSprite;
-                glow.type = pinLabelSprite != null ? Image.Type.Sliced : Image.Type.Simple;
-                glow.color = WithAlpha(UiTheme.AccentGold, 0.55f);
-                glow.raycastTarget = false;
-            }
-
-            // Krem etiket kapsülü (çakışma önleme yerleşiminden gelen konum).
+            // Krem etiket kapsulu (cakisma onleme yerlesiminden gelen konum).
             GameObject labelObj = new GameObject("LabelBubble", typeof(RectTransform), typeof(Image));
             labelObj.transform.SetParent(root.transform, false);
             RectTransform labelRect = labelObj.GetComponent<RectTransform>();
@@ -473,23 +624,28 @@ namespace HouseEdge.UI
                 ? (selected ? UiTheme.AccentGold : Color.white)
                 : (selected ? UiTheme.AccentGold : UiTheme.PanelColor);
             labelImage.raycastTarget = false;
+            Shadow labelShadow = labelObj.AddComponent<Shadow>();
+            labelShadow.effectColor = WithAlpha(UiTheme.Navy900, 0.32f);
+            labelShadow.effectDistance = new Vector2(0f, -2f);
+            labelShadow.useGraphicAlpha = true;
 
             GameObject labelTextObj = new GameObject("LabelText", typeof(RectTransform));
             labelTextObj.transform.SetParent(labelObj.transform, false);
             RectTransform textRect = labelTextObj.GetComponent<RectTransform>();
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(8f, 0f);
-            textRect.offsetMax = new Vector2(-8f, 0f);
+            textRect.offsetMin = new Vector2(10f, 0f);
+            textRect.offsetMax = new Vector2(-10f, 0f);
             TextMeshProUGUI labelText = labelTextObj.AddComponent<TextMeshProUGUI>();
             labelText.text = CityMapPinCatalog.GetPinLabelEn(pin);
             labelText.fontSize = 18f;
             labelText.fontSizeMax = 18f;
-            labelText.fontSizeMin = 11f;
+            labelText.fontSizeMin = 13f;
             labelText.enableAutoSizing = true;
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.overflowMode = TextOverflowModes.Ellipsis;
             labelText.alignment = TextAlignmentOptions.Center;
+            labelText.verticalAlignment = VerticalAlignmentOptions.Middle;
             labelText.fontStyle = FontStyles.Bold;
             labelText.color = selected ? UiTheme.ButtonTextColor : UiTheme.TextColor;
             labelText.raycastTarget = false;
@@ -509,26 +665,32 @@ namespace HouseEdge.UI
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, CityMapPinLayout.DefaultPinHeight * 0.5f + 22f);
-            rect.sizeDelta = new Vector2(112f, 36f);
+            rect.anchoredPosition = new Vector2(0f,
+                CityMapPinLayout.DefaultPinHeight * 0.5f + CityMapPinLayout.YouBubbleGap
+                + CityMapPinLayout.YouBubbleHeight * 0.5f);
+            rect.sizeDelta = new Vector2(CityMapPinLayout.YouBubbleWidth, CityMapPinLayout.YouBubbleHeight);
             Image image = bubble.GetComponent<Image>();
             image.sprite = pinYouSprite;
             image.type = pinYouSprite != null ? Image.Type.Simple : Image.Type.Simple;
             image.color = pinYouSprite != null ? Color.white : UiTheme.AccentGold;
             image.raycastTarget = false;
+            Shadow bubbleShadow = bubble.AddComponent<Shadow>();
+            bubbleShadow.effectColor = WithAlpha(UiTheme.Navy900, 0.34f);
+            bubbleShadow.effectDistance = new Vector2(0f, -2f);
+            bubbleShadow.useGraphicAlpha = true;
 
             GameObject textObj = new GameObject("YouText", typeof(RectTransform));
             textObj.transform.SetParent(bubble.transform, false);
             RectTransform textRect = textObj.GetComponent<RectTransform>();
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(6f, 3f);
-            textRect.offsetMax = new Vector2(-6f, -7f);
+            textRect.offsetMin = new Vector2(6f, 2f);
+            textRect.offsetMax = new Vector2(-6f, -6f);
             TextMeshProUGUI text = textObj.AddComponent<TextMeshProUGUI>();
             text.text = "YOU (#" + playerRank + ")";
-            text.fontSize = 14f;
-            text.fontSizeMax = 14f;
-            text.fontSizeMin = 10f;
+            text.fontSize = 15f;
+            text.fontSizeMax = 15f;
+            text.fontSizeMin = 11f;
             text.enableAutoSizing = true;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Ellipsis;
@@ -537,6 +699,20 @@ namespace HouseEdge.UI
             text.color = UiTheme.ButtonTextColor;
             text.raycastTarget = false;
             UiFontRegistry.ApplyBody(text);
+        }
+
+        private int FindYouPinIndex(IReadOnlyList<CityMapPin> pins)
+        {
+            if (pins == null || pins.Count == 0) return -1;
+            for (int i = 0; i < pins.Count; i++)
+                if (pins[i] != null && pins[i].Kind == CityMapPinKind.Owned) return i;
+            Neighborhood current = _session != null && _session.State != null
+                ? _session.State.CurrentNeighborhood : Neighborhood.Harbor;
+            for (int i = 0; i < pins.Count; i++)
+                if (pins[i] != null && pins[i].Kind == CityMapPinKind.ForSale && pins[i].Neighborhood == current) return i;
+            for (int i = 0; i < pins.Count; i++)
+                if (pins[i] != null && pins[i].Kind == CityMapPinKind.ForSale) return i;
+            return 0;
         }
 
         private Sprite PinSpriteFor(CityMapPin pin)
@@ -670,14 +846,17 @@ namespace HouseEdge.UI
             CityMapPin pin = _controller != null ? _controller.SelectedPin : null;
             GameState state = _session != null ? _session.State : null;
             UiLookup.SetText(_detailTitleText, pin != null ? pin.TitleEn : "City Map");
-            string body = CityMapPinCatalog.DescribePinEn(pin, state);
-            string lockReason = pin != null ? (pin.LockReasonEn ?? "") : "";
-            if (!string.IsNullOrEmpty(lockReason) && body.EndsWith(lockReason))
-            {
-                body = body.Substring(0, body.Length - lockReason.Length).TrimEnd();
-            }
+            string body = FormatDetailBodyEn(pin, state);
+            string status = FormatDetailStatusEn(pin, state);
             UiLookup.SetText(_detailBodyText, body);
-            UiLookup.SetText(_detailLockText, lockReason);
+            UiLookup.SetText(_detailLockText, status);
+            if (_detailLockText != null)
+            {
+                if (pin == null) _detailLockText.color = CreamBodyInk;
+                else if (pin.Kind == CityMapPinKind.Owned) _detailLockText.color = UiTheme.InkGold;
+                else if (IsLockStatus(pin)) _detailLockText.color = UiTheme.DangerTextOnCream;
+                else _detailLockText.color = UiTheme.SuccessTextOnCream;
+            }
             RefreshNeighborhoodHighlight(pin != null ? pin.Neighborhood : state != null ? state.CurrentNeighborhood : Neighborhood.Harbor);
 
             if (_buyButton == null) return;
@@ -707,6 +886,62 @@ namespace HouseEdge.UI
                 _buyButton.interactable = true;
                 UiLookup.SetText(_buyLabel, hasActiveVenue ? "Relocate here" : "Buy venue");
             }
+        }
+
+        private static bool IsLockStatus(CityMapPin pin)
+        {
+            if (pin == null) return false;
+            if (pin.Kind == CityMapPinKind.Rival || pin.Kind == CityMapPinKind.LockedTier) return true;
+            return pin.Kind == CityMapPinKind.ForSale && !pin.CanBuy;
+        }
+
+        private static string ActionLineFor(CityMapPin pin, GameState state)
+        {
+            if (pin == null) return "";
+            if (pin.Kind == CityMapPinKind.Owned) return "This is your current venue.";
+            if (state != null && RelocationCalculator.FindActiveVenue(state) != null)
+                return "Relocating sells your current venue first.";
+            if (pin.Kind == CityMapPinKind.Rival || pin.Kind == CityMapPinKind.LockedTier || !pin.CanBuy)
+                return "";
+            return "Ready to buy.";
+        }
+
+        /// <summary>
+        /// R7: Detay karti govdesi — baslikla ayni ilk satir ve alt durum satiri
+        /// govdeden cikarilir (tekrar yok, tasma yok). Saf C#, test edilebilir.
+        /// </summary>
+        public static string FormatDetailBodyEn(CityMapPin pin, GameState state)
+        {
+            if (pin == null) return "Select a pin on the map.";
+            string raw = CityMapPinCatalog.DescribePinEn(pin, state) ?? "";
+            raw = raw.Replace("\r\n", "\n");
+            string[] lines = raw.Split('\n');
+            string title = pin.TitleEn ?? "";
+            string lockReason = pin.LockReasonEn ?? "";
+            string actionLine = ActionLineFor(pin, state);
+            var kept = new List<string>();
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                if (line.Length == 0) continue;
+                if (i == 0 && line == title) continue;
+                if (line == title && kept.Count == 0) continue;
+                if (!string.IsNullOrEmpty(lockReason) && line == lockReason) continue;
+                if (!string.IsNullOrEmpty(actionLine) && line == actionLine) continue;
+                kept.Add(line);
+            }
+            return string.Join("\n", kept.ToArray());
+        }
+
+        /// <summary>
+        /// R7: Detay karti durum satiri — kilit nedeni kirmizi, sahiplenilen
+        /// mekan altin, hazir alim/tasinma yesil gosterilir.
+        /// </summary>
+        public static string FormatDetailStatusEn(CityMapPin pin, GameState state)
+        {
+            if (pin == null) return "";
+            if (!string.IsNullOrEmpty(pin.LockReasonEn)) return pin.LockReasonEn;
+            return ActionLineFor(pin, state);
         }
 
         private void RefreshNeighborhoodHighlight(Neighborhood selected)
@@ -756,23 +991,29 @@ namespace HouseEdge.UI
                 }
                 if (view.Background != null)
                 {
-                    view.Background.color = WithAlpha(Color.Lerp(baseDark, accent, row.IsPlayer ? 0.44f : 0.28f), 1f);
+                    view.Background.color = WithAlpha(Color.Lerp(baseDark, accent, row.IsPlayer ? 0.42f : 0.24f), 1f);
                 }
                 if (view.RankText != null)
                 {
                     view.RankText.text = "#" + row.Rank;
-                    view.RankText.color = Color.Lerp(accent, Color.white, 0.30f);
+                    view.RankText.color = Color.Lerp(accent, Color.white, row.IsPlayer ? 0.16f : 0.48f);
                 }
-                if (view.NameText != null) view.NameText.text = row.Name + (row.IsPlayer ? " (YOU)" : "");
+                if (view.NameText != null)
+                {
+                    string shownName = row.IsPlayer ? SanitizePlayerDisplayName(row.Name) : row.Name;
+                    view.NameText.text = shownName + (row.IsPlayer ? " (YOU)" : "");
+                    view.NameText.color = Color.white;
+                }
                 if (view.WeeklyText != null)
                 {
                     view.WeeklyText.text = HudTextFormatter.FormatCash(row.WeeklyValue) + "/wk";
-                    view.WeeklyText.color = row.IsPlayer ? Color.white : Color.Lerp(accent, Color.white, 0.55f);
+                    view.WeeklyText.color = Color.Lerp(accent, Color.white, row.IsPlayer ? 0.25f : 0.74f);
                 }
                 if (view.MetaText != null)
                 {
                     view.MetaText.text = "Rating " + row.RatingOutOfFive.ToString("0.0", CultureInfo.InvariantCulture)
                         + " · Venue " + HudTextFormatter.FormatCash(row.VenueValue);
+                    view.MetaText.color = WithAlpha(Color.white, 0.94f);
                 }
                 if (view.ProgressFill != null)
                 {
@@ -791,16 +1032,30 @@ namespace HouseEdge.UI
             }
         }
 
+        /// <summary>
+        /// R7/VP7-49: Test/QA profil adlari liderlik tablosunda gorunmesin
+        /// (yalniz gorsel fallback; kayitli veri degismez).
+        /// </summary>
+        public static string SanitizePlayerDisplayName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "Lucky Tony";
+            string trimmed = name.Trim();
+            string lower = trimmed.ToLowerInvariant();
+            if (lower == "unnamed" || lower == "smoke tester" || lower == "smoke") return "Lucky Tony";
+            if (lower.StartsWith("smoke tester")) return "Lucky Tony" + trimmed.Substring("Smoke Tester".Length);
+            return trimmed;
+        }
+
         private static Color LeaderboardRowAccent(int rank, bool isPlayer)
         {
             if (isPlayer) return UiTheme.AccentGold;
             switch (rank)
             {
                 case 1: return UiTheme.AccentGold;
-                case 2: return UiTheme.DimTextColor;
-                case 3: return UiTheme.DangerColor;
+                case 2: return UiTheme.Hex("6FA8DC");
+                case 3: return UiTheme.Hex("E06C60");
                 case 4: return UiTheme.AccentNeon;
-                default: return UiTheme.BarTrackColor;
+                default: return UiTheme.Hex("8A9AB0");
             }
         }
 
@@ -846,20 +1101,37 @@ namespace HouseEdge.UI
                 if (view.TickText != null)
                 {
                     view.TickText.text = entry.IsCompleted ? "OK" : (entry.IsActive ? "•" : "LOCK");
+                    // Krem zemin uzerinde okunur koyu tonlar (>=4.5:1).
                     view.TickText.color = entry.IsCompleted
-                        ? UiTheme.BarFillColor
-                        : (entry.IsActive ? UiTheme.AccentGold : UiTheme.DimTextColor);
+                        ? UiTheme.SuccessTextOnCream
+                        : (entry.IsActive ? UiTheme.InkGold : CreamBodyInk);
                 }
-                if (view.NameText != null) view.NameText.text = entry.DisplayNameEn;
-                if (view.DescriptionText != null) view.DescriptionText.text = entry.DescriptionEn;
-                if (view.RewardText != null) view.RewardText.text = entry.RewardLabelEn;
-                if (view.BadgeText != null) view.BadgeText.text = entry.BadgeLabelEn;
+                if (view.NameText != null)
+                {
+                    view.NameText.text = entry.DisplayNameEn;
+                    view.NameText.color = UiTheme.Ink900;
+                }
+                if (view.DescriptionText != null)
+                {
+                    view.DescriptionText.text = entry.DescriptionEn;
+                    view.DescriptionText.color = CreamBodyInk;
+                }
+                if (view.RewardText != null)
+                {
+                    view.RewardText.text = entry.RewardLabelEn;
+                    view.RewardText.color = CreamMutedInk;
+                }
+                if (view.BadgeText != null)
+                {
+                    view.BadgeText.text = entry.BadgeLabelEn;
+                    view.BadgeText.color = UiTheme.Ink900;
+                }
                 if (view.BadgeBackground != null)
                 {
                     Color badgeAccent = entry.IsCompleted
-                        ? UiTheme.BarFillColor
-                        : (entry.IsActive ? UiTheme.AccentGold : UiTheme.DimTextColor);
-                    view.BadgeBackground.color = WithAlpha(badgeAccent, entry.IsActive ? 0.62f : 0.32f);
+                        ? UiTheme.Green500
+                        : (entry.IsActive ? UiTheme.AccentGold : UiTheme.Hex("8A9AB0"));
+                    view.BadgeBackground.color = WithAlpha(badgeAccent, entry.IsCompleted ? 0.58f : (entry.IsActive ? 0.72f : 0.30f));
                 }
                 if (view.ProgressFill != null)
                 {
@@ -867,7 +1139,7 @@ namespace HouseEdge.UI
                     Vector2 size = view.ProgressFill.rectTransform.sizeDelta;
                     size.x = MilestoneBarWidth * ratio;
                     view.ProgressFill.rectTransform.sizeDelta = size;
-                    view.ProgressFill.color = entry.IsUnlocked ? UiTheme.BarFillColor : UiTheme.DimTextColor;
+                    view.ProgressFill.color = entry.IsUnlocked ? UiTheme.SuccessTextOnCream : UiTheme.Hex("8A9AB0");
                 }
             }
         }

@@ -28,6 +28,43 @@ namespace HouseEdge.UI
         /// <summary>Resources altındaki credits metni (SceneBuilder CREDITS.md'den senkronlar).</summary>
         public const string CreditsResourceKey = "Credits";
 
+        /// <summary>R7: CONTINUE pasif (kayıt yok) buton tinti — krem butonlardan belirgin soluk.</summary>
+        public static readonly Color ContinueDisabledTint = new Color(0.78f, 0.77f, 0.74f, 0.86f);
+
+        /// <summary>R7: CONTINUE pasif etiket rengi — gri-krem zemin üzerinde ≥4.5:1 kontrast.</summary>
+        public static readonly Color ContinueDisabledTextColor = UiTheme.Hex("283544");
+
+        // R7: Menü sütunu geometrisi (merkez-origin, 1920×1080 referans) — kurucu
+        // ve çakışma testleri aynı kaynağı kullanır.
+        public const float MenuColumnCenterX = -640f;
+        public const float MenuFirstButtonY = 40f;
+        public const float ContinueHintWidth = 164f;
+        public const float ContinueHintHeight = 36f;
+        public const float ContinueHintGap = 14f;
+
+        public static Vector2 MenuButtonCenter(int index)
+        {
+            return new Vector2(MenuColumnCenterX,
+                MenuFirstButtonY - index * (UiTheme.MenuButtonHeight + UiTheme.ButtonSpacing));
+        }
+
+        public static Rect MenuButtonRect(int index)
+        {
+            Vector2 center = MenuButtonCenter(index);
+            return new Rect(center.x - UiTheme.MenuButtonWidth * 0.5f,
+                center.y - UiTheme.MenuButtonHeight * 0.5f,
+                UiTheme.MenuButtonWidth, UiTheme.MenuButtonHeight);
+        }
+
+        /// <summary>CONTINUE satırının sağındaki "NO SAVE YET" kapsülü (merkez-origin).</summary>
+        public static Rect ContinueHintRect()
+        {
+            Vector2 continueCenter = MenuButtonCenter(1);
+            float x = continueCenter.x + UiTheme.MenuButtonWidth * 0.5f + ContinueHintGap;
+            return new Rect(x, continueCenter.y - ContinueHintHeight * 0.5f,
+                ContinueHintWidth, ContinueHintHeight);
+        }
+
         // W3 kayıt slotu paneli tip güvenli çözülür (bkz. ResolveSlotsPanel);
         // isim tabanlı arama yok.
 
@@ -214,14 +251,26 @@ namespace HouseEdge.UI
         {
             if (_session == null) _session = GameSession.Instance;
             bool hasSave = HasSave;
-            if (_continueButton != null) _continueButton.interactable = hasSave;
+            if (_continueButton != null)
+            {
+                _continueButton.interactable = hasSave;
+                if (!hasSave)
+                {
+                    // R7: eski prefab'larda kurucudan gelen varsayilan disabled
+                    // tint yetmiyordu; pasif buton acik gri-krem ve soluk kalir.
+                    ColorBlock colors = _continueButton.colors;
+                    colors.disabledColor = ContinueDisabledTint;
+                    _continueButton.colors = colors;
+                }
+            }
             // BUG-09 / QA r5: Continue pasifken diğer krem butonlardan ayırt
-            // edilebilsin — etiket soluk mürekkebe çekilir ve "No save yet"
-            // ipucu görünür olur; kayıt varsa ipucu gizlenir.
+            // edilebilsin — etiket soluk mürekkebe çekilir ve "NO SAVE YET"
+            // kapsülü görünür olur; kayıt varsa ipucu gizlenir.
             if (_continueLabel != null)
             {
-                // Pasif etiket: krem-gri zemin (#D9D4C7) üzerinde AA için koyu çelik tonu.
-                _continueLabel.color = hasSave ? UiTheme.ButtonTextColorFor(ButtonVariant.Secondary) : UiTheme.Hex("465362");
+                _continueLabel.color = hasSave
+                    ? UiTheme.ButtonTextColorFor(ButtonVariant.Secondary)
+                    : ContinueDisabledTextColor;
             }
             if (_continueHintObject != null)
             {

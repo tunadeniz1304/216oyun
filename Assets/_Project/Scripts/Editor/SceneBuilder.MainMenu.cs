@@ -58,22 +58,10 @@ namespace HouseEdge.Editor
             dimImage.raycastTarget = false;
             AddRect(dimObj, root, "MenuDim", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            // Sol sütunu krem butonlar için sakinleştiren slate gölge + altın ayraç.
-            var shadeObj = Child(root, "LeftShade", typeof(RectTransform), typeof(Image));
-            var shadeImage = shadeObj.GetComponent<Image>();
-            shadeImage.color = UiTheme.MenuSideShadeColor;
-            shadeImage.raycastTarget = false;
-            AddRect(shadeObj, root, "LeftShade", new Vector2(0f, 0f), new Vector2(0f, 1f),
-                Vector2.zero, new Vector2(700f, 0f));
-
-            var dividerObj = Child(root, "LeftDivider", typeof(RectTransform), typeof(Image));
-            var dividerImage = dividerObj.GetComponent<Image>();
-            Color dividerColor = UiTheme.GoldBorder;
-            dividerColor.a = 0.85f;
-            dividerImage.color = dividerColor;
-            dividerImage.raycastTarget = false;
-            AddRect(dividerObj, root, "LeftDivider", new Vector2(0f, 0f), new Vector2(0f, 1f),
-                new Vector2(697f, 0f), new Vector2(700f, 0f));
+            // R7: Sol sütunu sakinlestiren slate gölge yumusak degrade ile
+            // erimeli; eski tek parca dikdortgen + altin ayrac ekranin
+            // ortasinda x~700'de dikey dikis/cizgi gibi gorunuyordu.
+            BuildMenuLeftShade(root);
 
             // Fade-in grubu: logo + butonlar.
             var columnObj = Child(root, "MenuColumn", typeof(RectTransform));
@@ -81,25 +69,8 @@ namespace HouseEdge.Editor
             columnObj.AddComponent<CanvasGroup>();
             Transform column = columnObj.transform;
 
-            // Üst krem kapsül başlık (referans R-11 "CREATE YOUR BOSS" dili).
-            var captionPill = MakePill(ctx, column, "TitlePill", UiTheme.Cream100);
-            var captionImage = captionPill.GetComponent<Image>();
-            captionImage.color = Color.white;
-            var captionRect = captionPill.rectTransform;
-            captionRect.anchorMin = new Vector2(0.5f, 0.5f);
-            captionRect.anchorMax = new Vector2(0.5f, 0.5f);
-            captionRect.pivot = new Vector2(0.5f, 0.5f);
-            captionRect.anchoredPosition = new Vector2(-640f, 500f);
-            captionRect.sizeDelta = new Vector2(420f, 56f);
-            var captionText = MakeTextRole(ctx, captionPill.transform, "TitleCaptionText", "HOUSE EDGE", TextRole.H3,
-                TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
-            captionText.characterSpacing = 6f;
-            captionText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            var captionTextRect = captionText.rectTransform;
-            captionTextRect.anchorMin = Vector2.zero;
-            captionTextRect.anchorMax = Vector2.one;
-            captionTextRect.offsetMin = new Vector2(12f, 2f);
-            captionTextRect.offsetMax = new Vector2(-12f, -2f);
+            // R7: Ustteki tekrar eden "HOUSE EDGE" krem kapsulu kaldirildi;
+            // logo zaten buyuk baslik.
 
             var logoObj = Child(column, "LogoImage", typeof(RectTransform), typeof(Image));
             var logoImage = logoObj.GetComponent<Image>();
@@ -122,43 +93,71 @@ namespace HouseEdge.Editor
                 ButtonVariant.Primary, ButtonVariant.Secondary, ButtonVariant.Secondary,
                 ButtonVariant.Secondary, ButtonVariant.Secondary, ButtonVariant.Secondary
             };
-            float topY = 40f;
-            float step = UiTheme.MenuButtonHeight + UiTheme.ButtonSpacing;
             for (int i = 0; i < buttons.Length; i++)
             {
-                MakeButton(ctx, column, buttons[i], labels[i], 24f, variants[i]);
-                float y = topY - i * step;
-                StretchCenter(column.Find(buttons[i]), -640f, y, UiTheme.MenuButtonWidth, UiTheme.MenuButtonHeight);
+                Button menuButton = MakeButton(ctx, column, buttons[i], labels[i], 24f, variants[i]);
+                Vector2 center = MainMenuController.MenuButtonCenter(i);
+                StretchCenter(column.Find(buttons[i]), center.x, center.y,
+                    UiTheme.MenuButtonWidth, UiTheme.MenuButtonHeight);
+                // R7: Butonlar zemine otursun; yumusak alt golge "yapistirilmis"
+                // hissini kirar ve hover hareketiyle birlikte derinlik verir.
+                MenuAddShadow(menuButton.gameObject, 0.42f, -5f);
             }
-            // Continue pasifken ayırt edilebilir ipucu (BUG-09).
-            var continueHint = MakeText(ctx, column, "ContinueHintText", "No save yet", 18f,
-                TextAlignmentOptions.Center, false, UiTheme.WithAlpha(UiTheme.Cream100, 0.78f));
-            StretchCenter(continueHint.transform, -640f,
-                topY - (UiTheme.MenuButtonHeight + UiTheme.ButtonSpacing) - 38f, 360f, 24f);
+            // R7: CONTINUE pasifken (kayit yokken) diger krem butonlardan belirgin
+            // sekilde soluk/pasif gorunsun: gri-krem tint + soluk ama okunur etiket.
+            Button continueMenuButton = column.Find("ContinueButton") != null
+                ? column.Find("ContinueButton").GetComponent<Button>() : null;
+            if (continueMenuButton != null)
+            {
+                ColorBlock continueColors = continueMenuButton.colors;
+                continueColors.disabledColor = MainMenuController.ContinueDisabledTint;
+                continueMenuButton.colors = continueColors;
+            }
+            // Continue pasifken ayirt edilebilir ipucu (BUG-09): butonla ayni
+            // hizada, saginda kucuk lacivert kapsul; "Load Game" satirina binmez.
+            Rect continueHintRect = MainMenuController.ContinueHintRect();
+            Image continueHintPill = MakePill(ctx, column, "ContinueHintText", UiTheme.Navy800);
+            continueHintPill.color = UiTheme.Navy800;
+            MenuAddShadow(continueHintPill.gameObject, 0.35f, -3f);
+            StretchCenter(continueHintPill.transform,
+                continueHintRect.x + continueHintRect.width * 0.5f,
+                continueHintRect.y + continueHintRect.height * 0.5f,
+                continueHintRect.width, continueHintRect.height);
+            TextMeshProUGUI continueHintLabel = MakeText(ctx, continueHintPill.transform, "ContinueHintLabel",
+                "NO SAVE YET", 16f, TextAlignmentOptions.Center, false, UiTheme.Cream100);
+            continueHintLabel.characterSpacing = 1.5f;
+            continueHintLabel.fontStyle = FontStyles.Bold;
+            continueHintLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            StretchFull(continueHintLabel.rectTransform, 8f, 1f, -8f, -1f);
 
-            // Sağ alt: krem bilgi kapsülü (sorumluluk notu + sürüm).
+            // Sag alt: krem bilgi kapsulu (sorumluluk notu + surum).
             var infoPill = MakePill(ctx, column, "InfoPill", UiTheme.Cream100);
             var infoRect = infoPill.rectTransform;
             infoRect.anchorMin = new Vector2(1f, 0f);
             infoRect.anchorMax = new Vector2(1f, 0f);
             infoRect.pivot = new Vector2(1f, 0f);
-            infoRect.anchoredPosition = new Vector2(-24f, 22f);
-            infoRect.sizeDelta = new Vector2(660f, 52f);
-            MakeText(ctx, infoPill.transform, "ResponsibilityText", MainMenuController.ResponsibilityNote, 17f,
-                TextAlignmentOptions.Left, false, UiTheme.Ink600);
-            var noteRect = infoPill.transform.Find("ResponsibilityText").GetComponent<RectTransform>();
+            infoRect.anchoredPosition = new Vector2(-24f, 20f);
+            infoRect.sizeDelta = new Vector2(660f, 56f);
+            MenuAddShadow(infoPill.gameObject, 0.36f, -4f);
+            TextMeshProUGUI responsibility = MakeText(ctx, infoPill.transform, "ResponsibilityText",
+                MainMenuController.ResponsibilityNote, 18f, TextAlignmentOptions.Left, false,
+                UiTheme.Hex("2E3D4C"));
+            responsibility.verticalAlignment = VerticalAlignmentOptions.Middle;
+            var noteRect = responsibility.rectTransform;
             noteRect.anchorMin = new Vector2(0f, 0f);
             noteRect.anchorMax = new Vector2(1f, 1f);
-            noteRect.offsetMin = new Vector2(20f, 4f);
-            noteRect.offsetMax = new Vector2(-120f, -4f);
-            MakeText(ctx, infoPill.transform, "VersionText", "v" + Application.version, 18f,
-                TextAlignmentOptions.Right, false, UiTheme.Ink900);
-            var versionRect = infoPill.transform.Find("VersionText").GetComponent<RectTransform>();
+            noteRect.offsetMin = new Vector2(22f, 4f);
+            noteRect.offsetMax = new Vector2(-124f, -4f);
+            TextMeshProUGUI versionLabel = MakeText(ctx, infoPill.transform, "VersionText",
+                "v" + Application.version, 20f, TextAlignmentOptions.Right, false, UiTheme.Ink900);
+            versionLabel.fontStyle = FontStyles.Bold;
+            versionLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            var versionRect = versionLabel.rectTransform;
             versionRect.anchorMin = new Vector2(1f, 0f);
             versionRect.anchorMax = new Vector2(1f, 1f);
             versionRect.pivot = new Vector2(1f, 0.5f);
-            versionRect.sizeDelta = new Vector2(100f, 40f);
-            versionRect.anchoredPosition = new Vector2(-16f, 0f);
+            versionRect.sizeDelta = new Vector2(104f, 40f);
+            versionRect.anchoredPosition = new Vector2(-18f, 0f);
 
             BuildMenuCreditsPanel(ctx, root);
 
@@ -167,6 +166,45 @@ namespace HouseEdge.Editor
             fadeObj.GetComponent<Image>().raycastTarget = false;
             AddRect(fadeObj, root, "FadeOverlay", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             fadeObj.SetActive(false);
+        }
+
+        // R7: Sol sutun golgesi yumusak degrade ile sonlanir (x=0..940 tam,
+        // 940..1260 smoothstep ile seffaf). Dikis/cizgi yok.
+        private static void BuildMenuLeftShade(Transform root)
+        {
+            var shadeRoot = Child(root, "LeftShade", typeof(RectTransform));
+            AddRect(shadeRoot, root, "LeftShade",
+                new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(1260f, 0f));
+            Color baseShade = UiTheme.MenuSideShadeColor;
+            const int strips = 30;
+            const float totalWidth = 1260f;
+            const float solidWidth = 900f;
+            float stripWidth = totalWidth / strips;
+            for (int i = 0; i < strips; i++)
+            {
+                float x0 = i * stripWidth;
+                float t = Mathf.Clamp01((x0 + stripWidth * 0.5f - solidWidth) / (totalWidth - solidWidth));
+                float alpha = baseShade.a * (1f - t * t * (3f - 2f * t));
+                var strip = Child(shadeRoot.transform, "ShadeStrip" + i, typeof(RectTransform), typeof(Image));
+                Image stripImage = strip.GetComponent<Image>();
+                stripImage.color = new Color(baseShade.r, baseShade.g, baseShade.b, alpha);
+                stripImage.raycastTarget = false;
+                RectTransform stripRect = strip.GetComponent<RectTransform>();
+                stripRect.anchorMin = new Vector2(0f, 0f);
+                stripRect.anchorMax = new Vector2(0f, 1f);
+                stripRect.pivot = new Vector2(0f, 0.5f);
+                stripRect.anchoredPosition = new Vector2(x0, 0f);
+                stripRect.sizeDelta = new Vector2(stripWidth + 0.75f, 0f);
+            }
+        }
+
+        private static void MenuAddShadow(GameObject obj, float alpha, float yOffset)
+        {
+            if (obj == null) return;
+            Shadow shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, alpha);
+            shadow.effectDistance = new Vector2(0f, yOffset);
+            shadow.useGraphicAlpha = true;
         }
 
         private static void BuildMenuCreditsPanel(BuilderContext ctx, Transform root)
