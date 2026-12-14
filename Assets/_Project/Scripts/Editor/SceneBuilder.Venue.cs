@@ -167,6 +167,7 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
             InstantiateNarrativePanels(ctx, canvas);
+            BuildVenueAtmosphere(ctx, scene, canvas); // RP-5: ışıklar, vinyet, strobe, HUD pop/coin, ses eşlemesi
         }
 
         // RP-1: rom_* oda karo seti sprite'larını VenueRoomRenderer'a bağlar
@@ -290,6 +291,247 @@ namespace HouseEdge.Editor
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        #region RP-5 Atmosfer (ışık/FX kurulum çağrıları ve özel yardımcılar)
+
+        private const string SpriteLitMaterialPath = "Assets/_Project/Settings/SpriteLitDefault.mat";
+
+        private static void BuildVenueAtmosphere(BuilderContext ctx, Scene scene, Transform canvas)
+        {
+            ConfigureAtmosphereRig(ctx, AtmosphereSceneKind.Tier1, false);
+            AddAtmosphereCanvasFx(ctx, canvas, 0.28f);
+            AttachHudAtmosphereEffects(ctx, canvas);
+            AttachButtonSounds(canvas);
+            ApplyAtmosphereAudioClips(scene);
+        }
+
+        // Canvas altındaki tüm düğmelere hover "select" tetiğini ekler (idempotent).
+        private static void AttachButtonSounds(Transform canvas)
+        {
+            if (canvas == null) return;
+            Button[] buttons = canvas.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] == null) continue;
+                if (buttons[i].GetComponent<UiButtonSound>() == null) buttons[i].gameObject.AddComponent<UiButtonSound>();
+            }
+        }
+
+        // "Global Light 2D" kökü Core tarafından her Rebuild'de silinip yeniden kurulur;
+        // TierLightRig ve çocukları bu köke bağlanır (kök silinince kendiliğinden temizlenir).
+        private static void ConfigureAtmosphereRig(BuilderContext ctx, AtmosphereSceneKind kind, bool withRain)
+        {
+            GameObject lightRoot = GameObject.Find("Global Light 2D");
+            if (lightRoot == null)
+            {
+                Debug.LogWarning("[SceneBuilder] Global Light 2D bulunamadı; RP-5 atmosfer ışıkları kurulamadı.");
+                return;
+            }
+            var rig = lightRoot.GetComponent<TierLightRig>();
+            if (rig == null) rig = lightRoot.AddComponent<TierLightRig>();
+            SetSerializedRef(rig, "globalLight", lightRoot.GetComponent<Light2D>());
+            SetSerializedRef(rig, "glowSprite", FindSprite(ctx, "ui_glow_radial_a"));
+            SetSerializedRef(rig, "dustSprite", FindSprite(ctx, "ui_glow_radial_a"));
+            Material litMaterial = AssetDatabase.LoadAssetAtPath<Material>(SpriteLitMaterialPath);
+            if (litMaterial != null) SetSerializedRef(rig, "litSpriteMaterial", litMaterial);
+            SetSerializedPropertyInt(rig, "sceneKind", (int)kind);
+            if (withRain && lightRoot.transform.Find("RainOverlay") == null)
+            {
+                var rainObj = new GameObject("RainOverlay");
+                rainObj.transform.SetParent(lightRoot.transform, false);
+                rainObj.AddComponent<RainOverlay>();
+            }
+        }
+
+        private static void AddAtmosphereCanvasFx(BuilderContext ctx, Transform canvas, float vignetteStrength)
+        {
+            if (canvas == null) return;
+            Sprite vignetteSprite = FindSprite(ctx, "ui_vignette_a");
+            Sprite edgeSprite = FindSprite(ctx, "ui_glow_edge_a");
+
+            Transform oldVignette = canvas.Find("ScreenVignette");
+            if (oldVignette != null) UnityEngine.Object.DestroyImmediate(oldVignette.gameObject);
+            var vigObj = Child(canvas, "ScreenVignette", typeof(RectTransform), typeof(Image));
+            var vigImage = vigObj.GetComponent<Image>();
+            vigImage.sprite = vignetteSprite;
+            vigImage.raycastTarget = false;
+            vigImage.color = new Color(0.039f, 0.055f, 0.102f, 0f);
+            var vigRect = vigObj.GetComponent<RectTransform>();
+            vigRect.anchorMin = Vector2.zero;
+            vigRect.anchorMax = Vector2.one;
+            vigRect.offsetMin = Vector2.zero;
+            vigRect.offsetMax = Vector2.zero;
+            var vignette = vigObj.AddComponent<ScreenVignette>();
+            SetSerializedRef(vignette, "vignetteImage", vigImage);
+            SetSerializedPropertyFloat(vignette, "strength", vignetteStrength);
+            vigObj.transform.SetAsFirstSibling();
+
+            Transform oldStrobe = canvas.Find("PoliceStrobeOverlay");
+            if (oldStrobe != null) UnityEngine.Object.DestroyImmediate(oldStrobe.gameObject);
+            var strobeObj = Child(canvas, "PoliceStrobeOverlay", typeof(RectTransform));
+            var strobeRect = strobeObj.GetComponent<RectTransform>();
+            strobeRect.anchorMin = Vector2.zero;
+            strobeRect.anchorMax = Vector2.one;
+            strobeRect.offsetMin = Vector2.zero;
+            strobeRect.offsetMax = Vector2.zero;
+            var strobe = strobeObj.AddComponent<PoliceStrobeOverlay>();
+            Image leftGlow = edgeSprite != null ? MakeEdgeGlow(strobeObj.transform, "EdgeLeft", edgeSprite, false) : null;
+            Image rightGlow = edgeSprite != null ? MakeEdgeGlow(strobeObj.transform, "EdgeRight", edgeSprite, true) : null;
+            Image redVignette = null;
+            if (vignetteSprite != null)
+            {
+                redVignette = MakeFullScreenOverlay(strobeObj.transform, "RedVignette", vignetteSprite);
+                redVignette.enabled = false;
+            }
+            SetSerializedRef(strobe, "leftGlow", leftGlow);
+            SetSerializedRef(strobe, "rightGlow", rightGlow);
+            SetSerializedRef(strobe, "redVignette", redVignette);
+            strobeRect.SetSiblingIndex(1); // vinyetin üstünde, HUD panellerinin altında
+        }
+
+        private static Image MakeFullScreenOverlay(Transform parent, string name, Sprite sprite)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            var image = obj.GetComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            image.color = new Color(1f, 1f, 1f, 0f);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return image;
+        }
+
+        private static Image MakeEdgeGlow(Transform parent, string name, Sprite sprite, bool rightSide)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            var image = obj.GetComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            image.color = new Color(1f, 1f, 1f, 0f);
+            var rect = obj.GetComponent<RectTransform>();
+            if (rightSide)
+            {
+                rect.anchorMin = new Vector2(1f, 0f);
+                rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(1f, 0.5f);
+                rect.anchoredPosition = Vector2.zero;
+                rect.sizeDelta = new Vector2(360f, 0f);
+                rect.localScale = new Vector3(-1f, 1f, 1f); // sağ kenara aynala
+            }
+            else
+            {
+                rect.anchorMin = new Vector2(0f, 0f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 0.5f);
+                rect.anchoredPosition = Vector2.zero;
+                rect.sizeDelta = new Vector2(360f, 0f);
+            }
+            return image;
+        }
+
+        // HUD Cash metnine para değişimi popu + altın parçacık patlaması bağlar. Yol adı
+        // RP-2 sonrası değişirse "cash" içeren ilk sayısal TMP metnine düşer.
+        private static void AttachHudAtmosphereEffects(BuilderContext ctx, Transform canvas)
+        {
+            if (canvas == null) return;
+            TextMeshProUGUI cashText = UiLookup.FindText(canvas, "TopBar/CashText");
+            if (cashText == null)
+            {
+                TextMeshProUGUI[] all = canvas.GetComponentsInChildren<TextMeshProUGUI>(true);
+                for (int i = 0; i < all.Length; i++)
+                {
+                    string name = all[i].name.ToLowerInvariant();
+                    if (!name.Contains("cash")) continue;
+                    bool numeric = !string.IsNullOrEmpty(all[i].text)
+                        && (all[i].text.Contains("$") || all[i].text.IndexOfAny(new[] { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' }) >= 0);
+                    if (numeric) { cashText = all[i]; break; }
+                    if (cashText == null) cashText = all[i];
+                }
+            }
+            if (cashText == null) return;
+            GameObject cashObj = cashText.gameObject;
+            if (cashObj.GetComponent<UiPopTween>() == null) cashObj.AddComponent<UiPopTween>();
+            CoinBurst burst = cashObj.GetComponent<CoinBurst>();
+            if (burst == null) burst = cashObj.AddComponent<CoinBurst>();
+            Sprite glow = FindSprite(ctx, "ui_glow_radial_a");
+            if (glow != null) SetSerializedRef(burst, "particleSprite", glow);
+            NumericPop numericPop = cashObj.GetComponent<NumericPop>();
+            if (numericPop == null) numericPop = cashObj.AddComponent<NumericPop>();
+            SetSerializedRef(numericPop, "targetText", cashText);
+        }
+
+        // Ses klipleri Core'daki LoadAudioClips kapsamı dışında kalan RP-5 SfxKind'larına
+        // (coin, win_jingle, siren, arayüz select/confirm/open/close/error, kart/çip) atanır.
+        private static void ApplyAtmosphereAudioClips(Scene scene)
+        {
+            AudioManager audio = null;
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].name == "Audio") audio = roots[i].GetComponent<AudioManager>();
+            }
+            if (audio == null) return;
+            if (!AssetDatabase.IsValidFolder(AudioFolder)) return;
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder });
+            var byName = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clip == null) continue;
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (!byName.ContainsKey(name)) byName[name] = clip;
+            }
+            AssignAtmosphereClip(audio, byName, SfxKind.Coin, "coin");
+            AssignAtmosphereClip(audio, byName, SfxKind.WinJingle, "win_jingle");
+            AssignAtmosphereClip(audio, byName, SfxKind.Error, "error_001");
+            AssignAtmosphereClip(audio, byName, SfxKind.Confirm, "confirmation_001");
+            AssignAtmosphereClip(audio, byName, SfxKind.Open, "open_001");
+            AssignAtmosphereClip(audio, byName, SfxKind.Close, "close_001");
+            AssignAtmosphereClip(audio, byName, SfxKind.Select, "select_001");
+            AssignAtmosphereClip(audio, byName, SfxKind.Siren, "siren");
+            AssignAtmosphereClip(audio, byName, SfxKind.CardPlace, "card-place-1");
+            AssignAtmosphereClip(audio, byName, SfxKind.ChipLay, "chip-lay-1");
+        }
+
+        private static void AssignAtmosphereClip(AudioManager audio, Dictionary<string, AudioClip> byName, SfxKind kind, string clipName)
+        {
+            AudioClip clip;
+            if (byName.TryGetValue(clipName, out clip) && clip != null) audio.SetClip(kind, clip);
+        }
+
+        private static void SetSerializedPropertyInt(UnityEngine.Object target, string propertyName, int value)
+        {
+            if (target == null) return;
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(propertyName);
+            if (property == null)
+            {
+                Debug.LogWarning("[SceneBuilder] Serialized alan bulunamadı: " + propertyName + " (" + target.GetType().Name + ")");
+                return;
+            }
+            property.intValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetSerializedPropertyFloat(UnityEngine.Object target, string propertyName, float value)
+        {
+            if (target == null) return;
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(propertyName);
+            if (property == null)
+            {
+                Debug.LogWarning("[SceneBuilder] Serialized alan bulunamadı: " + propertyName + " (" + target.GetType().Name + ")");
+                return;
+            }
+            property.floatValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        #endregion
     }
 }
 #endif
