@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
@@ -37,6 +38,11 @@ namespace HouseEdge.UI
         private Button _openNightButton;
         private ScrollRect _scrollRect;
         private bool _scrollResetDone;
+        // Staff bandi tasmasinda kaydirilacak ogelerin SceneBuilder taban
+        // konumlari (ilk Refresh'te yakalanir; her Refresh tabandan hesaplar).
+        private readonly Dictionary<RectTransform, Vector2> _staffOverflowBase = new Dictionary<RectTransform, Vector2>();
+        private float _contentBaseOffsetMinY;
+        private bool _contentBaseCaptured;
 
         public void Bind(GameSession session, NightController nightController, BuildManager buildManager,
             StaffManager staffManager, DebtManager debtManager)
@@ -171,6 +177,54 @@ namespace HouseEdge.UI
             RebuildRoomButtons(state, catalog);
             RebuildRenovationButtons(state, catalog);
             RebuildCandidateButtons(state);
+            AdjustStaffSectionOverflow();
+        }
+
+        // Aday bandi SceneBuilder'da yalniz CandidateCountDefault satiri
+        // kadar yer ayirir; R3a krupiye atama satirlari ayni kokte buyur ve
+        // bandi asarsa Refresh/Finance ogelerinin ustune biner. Tasma kadar
+        // (satir basina 50px: 44 + 6 bosluk) alt ogeleri ve kaydirma
+        // icerigini asagi iter; her Refresh taban konumdan yeniden hesaplar.
+        private void AdjustStaffSectionOverflow()
+        {
+            if (_candidateButtonsRoot == null) return;
+            int reserved = 3;
+            if (_session != null && _session.Catalog != null && _session.Catalog.Balance != null
+                && _session.Catalog.Balance.CandidateCountDefault > 0)
+            {
+                reserved = _session.Catalog.Balance.CandidateCountDefault;
+            }
+            float overflow = Mathf.Max(0, _candidateButtonsRoot.childCount - reserved) * 50f;
+            string[] belowNames =
+            {
+                "RefreshCandidatesButton", "FinanceHeadingText", "CreditText",
+                "LoanAmountInputLabel", "LoanAmountInput", "BankLoanButton",
+                "LoanSharkButton", "BribeText", "BribeButton"
+            };
+            for (int i = 0; i < belowNames.Length; i++)
+            {
+                Transform found = UiLookup.FindChild(transform, belowNames[i]);
+                RectTransform rect = found != null ? found as RectTransform : null;
+                if (rect == null) continue;
+                Vector2 basePos;
+                if (!_staffOverflowBase.TryGetValue(rect, out basePos))
+                {
+                    basePos = rect.anchoredPosition;
+                    _staffOverflowBase[rect] = basePos;
+                }
+                rect.anchoredPosition = new Vector2(basePos.x, basePos.y - overflow);
+            }
+            if (_scrollRect != null && _scrollRect.content != null)
+            {
+                if (!_contentBaseCaptured)
+                {
+                    _contentBaseOffsetMinY = _scrollRect.content.offsetMin.y;
+                    _contentBaseCaptured = true;
+                }
+                Vector2 offsetMin = _scrollRect.content.offsetMin;
+                offsetMin.y = _contentBaseOffsetMinY - overflow;
+                _scrollRect.content.offsetMin = offsetMin;
+            }
         }
 
         private string BuildSummary(GameState state)

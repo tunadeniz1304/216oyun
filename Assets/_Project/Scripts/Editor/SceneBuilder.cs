@@ -1127,18 +1127,23 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<NightReportPanel>();
             // BUG-15: modal karartma + opak panel; arkadaki plan yazilari sizmaz.
             AddModalDim(root);
+            // BUG-R3-04 satirlari (Events/Other/Debt + Loan): govde en kotu
+            // durumda ~20 satir tasir; eski 720px panelin 526px govdesi bunu
+            // Continue dugmesinin ustune tasiriyordu. Panel 880px'e cikar,
+            // govde 666px olur; NightReportPanel Awake'te autosize ile de
+            // sigdirir (eski prefab'da bile).
             var panel = PanelRoot(ctx, root, "ReportPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-480f, -360f), new Vector2(480f, 360f));
+                new Vector2(-480f, -440f), new Vector2(480f, 440f));
             MakeText(ctx, panel, "TitleText", "Night report", 44f, TextAlignmentOptions.Center, true);
             StretchTop(panel.transform.Find("TitleText"), 16f, 56f);
             MakeText(ctx, panel, "BodyText", "", 24f, TextAlignmentOptions.TopLeft, false);
             var body = panel.transform.Find("BodyText").GetComponent<RectTransform>();
             body.anchorMin = new Vector2(0f, 1f);
             body.anchorMax = new Vector2(1f, 1f);
-            body.offsetMin = new Vector2(36f, -610f);
+            body.offsetMin = new Vector2(36f, -750f);
             body.offsetMax = new Vector2(-36f, -84f);
             MakeButton(ctx, panel, "ContinueButton", "Continue", 26f);
-            PlaceFixed(panel.transform.Find("ContinueButton").gameObject, 564f, 650f, 360f, 60f);
+            PlaceFixed(panel.transform.Find("ContinueButton").gameObject, 564f, 800f, 360f, 60f);
         }
 
         private static void BuildInstantEventBar(BuilderContext ctx, Transform root)
