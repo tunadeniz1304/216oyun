@@ -19,12 +19,13 @@ namespace HouseEdge.Simulation
     /// <summary>
     /// Gece durum makinesi ayarları. Dilim süresi BalanceConfigData'dan gelir;
     /// varsayılan 4 dilim × 15 sn = 60 sn (MASTER gece döngüsü: 60–90 sn).
-    /// Karar kartları Dalga 1'de kapalıdır (D-06 dalga listesi); Dalga 2'de açılır.
+    /// Karar kartları Dalga 2a'da aktiftir (D-06); zamanlama/onboarding kapısı
+    /// EventManager + DecisionNightScheduler'dadır, bu ayar faz kapısını sürer.
     /// </summary>
     public class NightFlowSettings
     {
         public float SliceSeconds = 15f;
-        public bool DecisionEventsEnabled = false;
+        public bool DecisionEventsEnabled = true;
 
         public static NightFlowSettings FromBalance(BalanceConfigData balance)
         {
@@ -246,8 +247,9 @@ namespace HouseEdge.Simulation
         }
 
         /// <summary>
-        /// Karar kartı kapısı. Dalga 1'de DecisionEventsEnabled=false olduğundan
-        /// kart hiç açılmaz; Dalga 2'de bayrak açılınca Open → DecisionEvent.
+        /// Karar kartı kapısı (Dalga 2a aktif). Bayrak kapalıyken kart hiç
+        /// açılmaz; açıkken Open → DecisionEvent ve gece seçim boyunca durur.
+        /// Hangi gecede kart planlanacağı EventManager'dadır (tier/onboarding).
         /// </summary>
         public bool TryEnterDecisionEvent()
         {
@@ -361,6 +363,11 @@ namespace HouseEdge.Simulation
                 report = new NightReport();
                 LastReport = report;
             }
+
+            // Dalga 2a: bu gece çözülen kararlar rapora veri olarak girer ve
+            // tamamlanan mekân gecesi sayacı onboarding muafiyetini ilerletir.
+            DecisionNightScheduler.CopyResolutionsToReport(State, report);
+            DecisionNightScheduler.MarkVenueNightCompleted(State);
 
             if (PostNightProcessor != null) PostNightProcessor(report);
 

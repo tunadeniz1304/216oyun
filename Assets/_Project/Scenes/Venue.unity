@@ -1845,8 +1845,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 701fb28ce0157954d9e77c0f32ecee1c, type: 2}
   - {fileID: 11400000, guid: 9d30c08dea5f6a549974b4f2f8ac98e9, type: 2}
   CatalogBehaviour: {fileID: 0}
-  DecisionEventsEnabled: 0
-  CurrentWave: 1
+  DecisionEventsEnabled: 1
+  CurrentWave: 2
   InstantRollChance: 0.35
   RollIntervalSeconds: 15
   AutoDriveFromUpdate: 1
