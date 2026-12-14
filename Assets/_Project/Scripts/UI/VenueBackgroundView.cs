@@ -17,6 +17,10 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite tier2Worn;
         [SerializeField] private Sprite tier2Renovated;
         [SerializeField] private Sprite tier3Luxury;
+        [SerializeField] private Sprite themeCoffeehouse;
+        [SerializeField] private Sprite themeNeonClub;
+        [SerializeField] private Sprite themeRetroLasVegas;
+        [SerializeField] private Sprite themePalaceLuxury;
         [SerializeField] private SpriteRenderer targetRenderer;
 
         private GameSession _session;
@@ -53,6 +57,15 @@ namespace HouseEdge.UI
             if (venue == null) return;
 
             string key = VenueBackgroundKeys.GetSpriteKey(venue.Tier, VenueBackgroundKeys.HasCompletedRenovation(venue));
+            // Aktif tema seti (boya tamam + gerekli dekor) varsa tema duvarı arka planı basamağın yerini alır.
+            ThemeSetProgress theme = _session != null && _session.Catalog != null
+                ? BuildMetricsCalculator.GetBestThemeProgress(venue, _session.Catalog)
+                : null;
+            if (theme != null && theme.IsActive)
+            {
+                string themeKey = VenueBackgroundKeys.GetThemeSpriteKey(theme.Theme);
+                if (themeKey != null && PickSprite(themeKey) != null) key = themeKey;
+            }
             CurrentSpriteKey = key;
             Sprite sprite = PickSprite(key);
             if (sprite != null && targetRenderer != null) targetRenderer.sprite = sprite;
@@ -66,6 +79,10 @@ namespace HouseEdge.UI
                 case VenueBackgroundKeys.Tier2Worn: return tier2Worn;
                 case VenueBackgroundKeys.Tier2Renovated: return tier2Renovated != null ? tier2Renovated : tier2Worn;
                 case VenueBackgroundKeys.Tier3Luxury: return tier3Luxury;
+                case VenueBackgroundKeys.ThemeCoffeehouse: return themeCoffeehouse;
+                case VenueBackgroundKeys.ThemeNeonClub: return themeNeonClub;
+                case VenueBackgroundKeys.ThemeRetroLasVegas: return themeRetroLasVegas;
+                case VenueBackgroundKeys.ThemePalaceLuxury: return themePalaceLuxury;
                 default: return tier1Ruined;
             }
         }

@@ -238,6 +238,34 @@ namespace HouseEdge.Editor
             return null;
         }
 
+        // Sokak placeholder PNG'leri (STR-* plakali, opak #E6E6E6) 6-26 KB duz cizimlerdir;
+        // gercek Nano Banana chr_* teslimleri 200 KB uzerindedir. Birincil sprite placeholder
+        // boyutundaysa yedek gercek sprite kullanilir; teslim gelince (dosya ayni adla buyur)
+        // birincil kendiliginden devreye girer.
+        private const long PlaceholderFileMaxBytes = 64 * 1024;
+
+        private static bool IsPlaceholderFile(Sprite sprite)
+        {
+            if (sprite == null) return false;
+            string assetPath = AssetDatabase.GetAssetPath(sprite);
+            if (string.IsNullOrEmpty(assetPath)) return false;
+            string root = Path.GetDirectoryName(Application.dataPath);
+            if (string.IsNullOrEmpty(root)) return false;
+            string fullPath = Path.Combine(root, assetPath.Replace('/', Path.DirectorySeparatorChar));
+            var info = new FileInfo(fullPath);
+            return info.Exists && info.Length < PlaceholderFileMaxBytes;
+        }
+
+        private static Sprite FindPreferredSprite(BuilderContext ctx, string primaryName, params string[] fallbackNames)
+        {
+            Sprite primary = FindSprite(ctx, primaryName);
+            if (primary != null && !IsPlaceholderFile(primary)) return primary;
+            Sprite fallback = fallbackNames != null && fallbackNames.Length > 0
+                ? FindSprite(ctx, fallbackNames)
+                : null;
+            return fallback != null ? fallback : primary;
+        }
+
         private static void LoadAudioClips(BuilderContext ctx)
         {
             if (!AssetDatabase.IsValidFolder(AudioFolder)) return;
@@ -1813,7 +1841,7 @@ namespace HouseEdge.Editor
             PlaceFixed(cardObj, 40f, 495f, 120f, 160f);
             var cardImage = cardObj.GetComponent<Image>();
             cardImage.color = new Color(0.92f, 0.90f, 0.84f, 1f);
-            Sprite cardBack = FindSprite(ctx, "card_back", "playing_card_back");
+            Sprite cardBack = FindSprite(ctx, "card_back_ai_a", "card_back", "playing_card_back");
             if (cardBack != null) cardImage.sprite = cardBack;
 
             MakeText(ctx, panel, "TableText", "", 26f, TextAlignmentOptions.TopLeft, false);
@@ -1861,6 +1889,9 @@ namespace HouseEdge.Editor
             {
                 return string.Compare(a.name, b.name, StringComparison.Ordinal);
             });
+            // AI kart arkasi (840x1200) varsa Kenney 64px yerine onu kullan.
+            var aiBack = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Generated/card_back_ai_a.png");
+            if (aiBack != null) back = aiBack;
             var serialized = new SerializedObject(host);
             SerializedProperty property = serialized.FindProperty("cardSprites");
             if (property == null)
@@ -1913,9 +1944,11 @@ namespace HouseEdge.Editor
             MakeStreetSpot(ctx, spotsRoot.transform, "HiLoSpot", GameKind.HiLo, "Hi-Lo case",
                 "itm_street_hilo_case_a", "chr_staff_dealer_01", new Vector2(-570f, -120f), new Vector2(370f, 340f));
             MakeStreetSpot(ctx, spotsRoot.transform, "CrapsSpot", GameKind.StreetCraps, "Barbut wall",
-                "itm_street_craps_wall_a", "chr_operator_craps_01", new Vector2(650f, 185f), new Vector2(370f, 340f));
+                "itm_street_craps_wall_a", "chr_operator_craps_01", new Vector2(650f, 185f), new Vector2(370f, 340f),
+                "chr_staff_dealer_02");
             MakeStreetSpot(ctx, spotsRoot.transform, "ShellSpot", GameKind.ShellGame, "Shell box",
-                "itm_street_shell_box_a", "chr_operator_shell_01", new Vector2(520f, -165f), new Vector2(350f, 330f));
+                "itm_street_shell_box_a", "chr_operator_shell_01", new Vector2(520f, -165f), new Vector2(350f, 330f),
+                "chr_customer_cheat_01");
             MakeStreetSpot(ctx, spotsRoot.transform, "HighCardSpot", GameKind.HighCard, "High-card lamp",
                 "itm_street_highcard_lamp_a", "chr_customer_gambler_01", new Vector2(-660f, 170f), new Vector2(330f, 240f));
 
@@ -1923,7 +1956,8 @@ namespace HouseEdge.Editor
             var necmi = Child(spotsRoot.transform, "NecmiNpc", typeof(RectTransform), typeof(Image));
             var necmiImage = necmi.GetComponent<Image>();
             necmiImage.raycastTarget = false;
-            Sprite necmiSprite = FindSprite(ctx, "chr_kara_necmi_fullbody_teasing_a");
+            Sprite necmiSprite = FindPreferredSprite(ctx, "chr_kara_necmi_fullbody_teasing_a",
+                "chr_kara_necmi_portrait_teasing", "chr_kara_necmi_portrait_neutral");
             if (necmiSprite != null) { necmiImage.sprite = necmiSprite; necmiImage.preserveAspect = true; }
             StretchCenter(necmi.transform, -360f, 205f, 105f, 145f);
             MakeText(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi", 20f, TextAlignmentOptions.Center, false, DimColor);
@@ -2039,7 +2073,8 @@ namespace HouseEdge.Editor
         }
 
         private static void MakeStreetSpot(BuilderContext ctx, Transform parent, string name, GameKind kind,
-            string label, string propSpriteName, string npcSpriteName, Vector2 center, Vector2 size)
+            string label, string propSpriteName, string npcSpriteName, Vector2 center, Vector2 size,
+            string npcFallbackSpriteName = null)
         {
             var spotObj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
             var spotRect = spotObj.GetComponent<RectTransform>();
@@ -2061,7 +2096,9 @@ namespace HouseEdge.Editor
             var npcObj = Child(spotObj.transform, "NpcImage", typeof(RectTransform), typeof(Image));
             var npcImage = npcObj.GetComponent<Image>();
             npcImage.raycastTarget = false;
-            Sprite npcSprite = FindSprite(ctx, npcSpriteName);
+            Sprite npcSprite = npcFallbackSpriteName != null
+                ? FindPreferredSprite(ctx, npcSpriteName, npcFallbackSpriteName)
+                : FindSprite(ctx, npcSpriteName);
             if (npcSprite != null) { npcImage.sprite = npcSprite; npcImage.preserveAspect = true; }
             StretchCenter(npcObj.transform, size.x * 0.5f - 62f, -size.y * 0.5f + 104f, 108f, 148f);
 
@@ -2101,7 +2138,7 @@ namespace HouseEdge.Editor
 
         private static void BuildStreetVisuals(BuilderContext ctx, Transform visualRoot)
         {
-            Sprite cardBack = FindSprite(ctx, "card_back");
+            Sprite cardBack = FindSprite(ctx, "card_back_ai_a", "card_back");
 
             // Hi-Lo: açık kart + sıradaki kartın arkası (H-09).
             var hiloObj = Child(visualRoot, "HiLoVisual", typeof(RectTransform));
@@ -2245,7 +2282,7 @@ namespace HouseEdge.Editor
                 }
             }
             SerializedProperty back = serialized.FindProperty("_cardBackSprite");
-            if (back != null) back.objectReferenceValue = FindSprite(ctx, "card_back");
+            if (back != null) back.objectReferenceValue = FindSprite(ctx, "card_back_ai_a", "card_back");
             SerializedProperty dice = serialized.FindProperty("_diceFaceSprites");
             if (dice != null)
             {
@@ -2391,6 +2428,14 @@ namespace HouseEdge.Editor
         private static void BuildCareerSummaryPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<CareerSummaryPanel>();
+            var bgObj = Child(root, "BackgroundImage", typeof(RectTransform), typeof(Image));
+            var bgImage = bgObj.GetComponent<Image>();
+            Sprite bgSprite = FindSprite(ctx, "bg_career_summary");
+            if (bgSprite != null) bgImage.sprite = bgSprite;
+            else bgImage.color = UiTheme.PanelColor;
+            bgImage.preserveAspect = false;
+            bgImage.raycastTarget = false;
+            AddRect(bgObj, root, "BackgroundImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var panel = PanelRoot(ctx, root, "SummaryPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-560f, -420f), new Vector2(560f, 420f));
             MakeText(ctx, panel, "TitleText", "CAREER SUMMARY", 48f, TextAlignmentOptions.Center, true);
@@ -2949,6 +2994,10 @@ namespace HouseEdge.Editor
                 SetSerializedRef(bgView, "tier2Worn", FindSprite(ctx, "bgd_tier2_room_worn"));
                 SetSerializedRef(bgView, "tier2Renovated", FindSprite(ctx, "bgd_tier2_room_renovated"));
                 SetSerializedRef(bgView, "tier3Luxury", FindSprite(ctx, "bgd_tier3_room_luxury"));
+                SetSerializedRef(bgView, "themeCoffeehouse", FindSprite(ctx, "bgd_theme_wall_coffeehouse"));
+                SetSerializedRef(bgView, "themeNeonClub", FindSprite(ctx, "bgd_theme_wall_neonclub"));
+                SetSerializedRef(bgView, "themeRetroLasVegas", FindSprite(ctx, "bgd_theme_wall_vegas"));
+                SetSerializedRef(bgView, "themePalaceLuxury", FindSprite(ctx, "bgd_theme_wall_palace"));
                 SetSerializedRef(bgView, "targetRenderer", bgRenderer);
             }
             else
