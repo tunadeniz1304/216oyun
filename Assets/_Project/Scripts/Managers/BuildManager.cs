@@ -69,6 +69,20 @@ namespace HouseEdge.Managers
             return result;
         }
 
+        /// <summary>
+        /// Tema parametreli satın alma/yerleştirme (bkz.
+        /// BuildVenueService.TryBuyAndPlace tema aşırı yüklemesi): Plan
+        /// panelinin seçtiği dekor temasını yerleşime yazar.
+        /// </summary>
+        public BuildOperationResult TryBuyAndPlace(RoomInstanceState room, string itemDefinitionId,
+            ItemQuality quality, int gridX, int gridY, int rotationQuarterTurns, ThemeKind placementTheme)
+        {
+            BuildOperationResult result = BuildVenueService.TryBuyAndPlace(State, ActiveVenue, room,
+                itemDefinitionId, quality, gridX, gridY, rotationQuarterTurns, placementTheme, Catalog);
+            Notify(result);
+            return result;
+        }
+
         public BuildOperationResult TryMoveItem(RoomInstanceState room, string placementId,
             int newGridX, int newGridY, int newRotationQuarterTurns)
         {

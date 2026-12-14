@@ -366,115 +366,140 @@ namespace HouseEdge.Editor
             list.Add(asset);
         }
 
-        // BALANCE.md Bolum 4 esya tablosu (standart kalite fiyatlari).
+        // Esya katalog tablosu ItemCatalogDefaults'ta tek kaynaktan gelir
+        // (BALANCE.md Bolum 4 + Bolum 4.1 genislemesi); burasi yalniz SO'ya
+        // cevirir ve sprite'lari Items klasorundeki gercek dosya adlarindan
+        // kurulan indeksle baglar (elle stem listesi tutulmaz).
         private static List<Item> GenerateItems()
         {
             var list = new List<Item>();
-            AddItem(list, "hilo_table", "Hi-Lo Table", ItemCategory.Game, GameKind.HiLo, 400, 0, 2, 2, 4, 2, 0, 0, 0, false, false, true, 1, 1, ThemeKind.None);
-            AddItem(list, "street_craps_table", "Street Craps Table", ItemCategory.Game, GameKind.StreetCraps, 300, 0, 2, 2, 6, 2, 0, 0, 0, false, false, true, 1, 2, ThemeKind.None);
-            AddItem(list, "slot_machine", "Slot Machine", ItemCategory.Game, GameKind.Slot, 800, 15, 1, 1, 1, 2, 0, 0, 0, true, true, false, 1, 1, ThemeKind.None);
-            AddItem(list, "wheel_of_fortune", "Wheel of Fortune", ItemCategory.Game, GameKind.Wheel, 1000, 5, 2, 2, 4, 3, 0, 0, 0, true, true, false, 1, 2, ThemeKind.None);
-            AddItem(list, "roulette_table", "Roulette Table", ItemCategory.Game, GameKind.Roulette, 3000, 0, 2, 2, 6, 6, 0, 0, 0, true, false, true, 1, 1, ThemeKind.None);
-            AddItem(list, "blackjack_table", "Blackjack Table", ItemCategory.Game, GameKind.Blackjack, 1500, 0, 2, 2, 5, 4, 0, 0, 0, false, false, true, 1, 1, ThemeKind.None);
-            AddItem(list, "crash_machine", "Rocket (Crash Machine)", ItemCategory.Game, GameKind.Crash, 1200, 20, 1, 1, 1, 4, 0, 0, 0, true, true, false, 2, 2, ThemeKind.None);
-            AddItem(list, "mines_machine", "Mines Machine", ItemCategory.Game, GameKind.Mines, 1000, 15, 1, 1, 1, 3, 0, 0, 0, true, true, false, 2, 2, ThemeKind.None);
-            AddItem(list, "video_poker_machine", "Video Poker Machine", ItemCategory.Game, GameKind.VideoPoker, 900, 15, 1, 1, 1, 2, 0, 0, 0, true, true, false, 3, 2, ThemeKind.None);
-            AddItem(list, "bar_counter", "Bar Counter", ItemCategory.Service, GameKind.None, 900, 10, 2, 1, 0, 1, 5, 0, 0, false, false, false, 1, 1, ThemeKind.None);
-            AddItem(list, "air_conditioner", "Air Conditioner", ItemCategory.Comfort, GameKind.None, 700, 25, 1, 1, 0, 0, 6, 0, 0, true, false, false, 1, 1, ThemeKind.None);
-            AddItem(list, "seat_set", "Seat Set", ItemCategory.Comfort, GameKind.None, 400, 0, 2, 1, 0, 0, 3, 0, 0, false, false, false, 1, 1, ThemeKind.None);
-            AddItem(list, "chandelier", "Chandelier", ItemCategory.Decor, GameKind.None, 1200, 10, 1, 1, 0, 5, 1, 0, 0, false, false, false, 1, 1, ThemeKind.PalaceLuxury);
-            AddItem(list, "neon_sign", "Neon Sign", ItemCategory.Decor, GameKind.None, 600, 10, 1, 1, 0, 6, 0, 0, -4, true, false, false, 1, 1, ThemeKind.NeonClub);
-            AddItem(list, "plant", "Plant", ItemCategory.Decor, GameKind.None, 150, 0, 1, 1, 0, 1, 1, 0, 0, false, false, false, 1, 1, ThemeKind.Coffeehouse);
-            AddItem(list, "painting", "Painting", ItemCategory.Decor, GameKind.None, 300, 0, 1, 1, 0, 2, 1, 0, 0, false, false, false, 1, 1, ThemeKind.RetroLasVegas);
-            AddItem(list, "rug", "Rug", ItemCategory.Decor, GameKind.None, 500, 0, 1, 1, 0, 3, 2, 0, 0, false, false, false, 1, 1, ThemeKind.PalaceLuxury);
-            AddItem(list, "security_camera", "Security Camera", ItemCategory.Security, GameKind.None, 900, 10, 1, 1, 0, 0, 0, 5, 0, true, false, false, 1, 1, ThemeKind.None);
-            AddItem(list, "steel_safe", "Steel Safe", ItemCategory.Security, GameKind.None, 1500, 0, 1, 1, 0, 0, 0, 3, 0, false, false, false, 1, 1, ThemeKind.None);
-            AddItem(list, "generator", "Generator", ItemCategory.Infrastructure, GameKind.None, 1200, 15, 1, 1, 0, 0, 0, 0, 0, true, false, false, 1, 1, ThemeKind.None);
-            AddItem(list, "jukebox", "Jukebox", ItemCategory.Entertainment, GameKind.None, 800, 10, 1, 1, 0, 3, 2, 0, 0, true, false, false, 1, 1, ThemeKind.NeonClub);
+            Dictionary<string, List<ItemSpriteFile>> spriteIndex = LoadItemSpriteIndex();
+            var knownStems = new HashSet<string>();
+            foreach (ItemCatalogEntry entry in ItemCatalogDefaults.CreateAll())
+            {
+                if (entry == null || entry.Data == null) continue;
+                knownStems.Add(entry.SpriteStem);
+                AddItem(list, entry, spriteIndex);
+            }
+            foreach (string stem in spriteIndex.Keys)
+            {
+                if (!knownStems.Contains(stem))
+                {
+                    Debug.LogWarning("[ContentAssetGenerator] Katalog kaydi olmayan esya sprite ailesi: itm_"
+                        + stem + "_* (ItemCatalogDefaults'a ekleyin).");
+                }
+            }
             return list;
         }
 
-        private static void AddItem(List<Item> list, string id, string displayNameEn, ItemCategory category,
-            GameKind gameKind, int price, int upkeep, int width, int height, int capacity,
-            int attraction, int comfort, int security, int concealment,
-            bool canBreak, bool isMachine, bool requiresDealer, int minTier, int wave, ThemeKind theme)
+        private static void AddItem(List<Item> list, ItemCatalogEntry entry,
+            Dictionary<string, List<ItemSpriteFile>> spriteIndex)
         {
-            Item asset = GetOrCreate<Item>("Items", id);
-            asset.Id = id;
-            asset.DisplayNameEn = displayNameEn;
-            asset.Category = category;
-            asset.GameKind = gameKind;
-            asset.PriceStandard = price;
-            asset.NightlyUpkeep = upkeep;
-            asset.WidthCells = width;
-            asset.HeightCells = height;
-            asset.Capacity = capacity;
-            asset.Attraction = attraction;
-            asset.Comfort = comfort;
-            asset.Security = security;
-            asset.Concealment = concealment;
-            asset.CanBreak = canBreak;
-            asset.IsMachine = isMachine;
-            asset.RequiresDealer = requiresDealer;
-            asset.DurabilityLossPerNight = 4f;
-            if (category == ItemCategory.Game)
+            ItemDefinitionData data = entry.Data;
+            Item asset = GetOrCreate<Item>("Items", data.Id);
+            asset.Id = data.Id;
+            asset.DisplayNameEn = data.DisplayNameEn;
+            asset.Category = data.Category;
+            asset.GameKind = data.GameKind;
+            asset.PriceStandard = data.PriceStandard;
+            asset.NightlyUpkeep = data.NightlyUpkeep;
+            asset.WidthCells = data.WidthCells;
+            asset.HeightCells = data.HeightCells;
+            asset.Capacity = data.Capacity;
+            asset.Attraction = data.Attraction;
+            asset.Comfort = data.Comfort;
+            asset.Security = data.Security;
+            asset.Concealment = data.Concealment;
+            asset.CanBreak = data.CanBreak;
+            asset.IsMachine = data.IsMachine;
+            asset.RequiresDealer = data.RequiresDealer;
+            asset.DurabilityLossPerNight = data.DurabilityLossPerNight;
+            if (data.Category == ItemCategory.Game)
             {
-                asset.HandleFactor = EconomyBalanceDefaults.HandleFactorFor(gameKind);
-                asset.HandleCapPerCustomer = EconomyBalanceDefaults.HandleCapPerCustomerFor(gameKind);
+                asset.HandleFactor = EconomyBalanceDefaults.HandleFactorFor(data.GameKind);
+                asset.HandleCapPerCustomer = EconomyBalanceDefaults.HandleCapPerCustomerFor(data.GameKind);
             }
             else
             {
                 asset.HandleFactor = 1.0f;
                 asset.HandleCapPerCustomer = 0;
             }
-            asset.JackpotAmount = 0;
-            asset.MinTier = minTier;
-            asset.Wave = wave;
-            asset.Theme = theme;
-            BindItemSprites(asset);
+            asset.JackpotAmount = data.JackpotAmount;
+            asset.MinTier = data.MinTier;
+            asset.Wave = data.Wave;
+            asset.Theme = data.Theme;
+            asset.SpriteStem = string.IsNullOrEmpty(entry.SpriteStem) ? data.Id : entry.SpriteStem;
+            BindItemSprites(asset, spriteIndex);
             EditorUtility.SetDirty(asset);
             list.Add(asset);
         }
 
-        // Esya SO'larina kalite bazli "A" sprite referanslari
-        // (Art/Generated/Items/itm_<stem>_<kalite>_a.png; D-25'te diger yon
-        // ayni sprite'in flipX'idir). Idempotent: dosya yoksa mevcut
-        // referans korunur.
-        private static readonly Dictionary<string, string> ItemSpriteStems = new Dictionary<string, string>
+        // Items klasorundeki gercek dosya adlarindan stem dizini kurar:
+        // AssetDatabase indeksindeki dokular + disk listesi (henuz import
+        // edilmemis dosyalar da gorunsun diye birlesim; BuildIndex yineleneni
+        // tekler). itm_ olmayanlar (rom_*) ayristiricida elenir.
+        private static Dictionary<string, List<ItemSpriteFile>> LoadItemSpriteIndex()
         {
-            { "hilo_table", "hilo_table" },
-            { "street_craps_table", "craps_table" },
-            { "slot_machine", "slot_machine" },
-            { "wheel_of_fortune", "wheel_of_fortune" },
-            { "roulette_table", "roulette_table" },
-            { "blackjack_table", "blackjack_table" },
-            { "crash_machine", "crash_arcade" },
-            { "mines_machine", "mines_machine" },
-            { "video_poker_machine", "video_poker_machine" },
-            { "bar_counter", "bar_counter" },
-            { "air_conditioner", "air_conditioner" },
-            { "seat_set", "chair" },
-            { "chandelier", "chandelier" },
-            { "neon_sign", "neon_sign" },
-            { "plant", "plant" },
-            { "painting", "wall_painting" },
-            { "rug", "rug" },
-            { "security_camera", "security_camera" },
-            { "steel_safe", "steel_safe" },
-            { "generator", "generator" },
-            { "jukebox", "jukebox" }
-        };
+            var names = new List<string>();
+            string folder = GeneratedArtRoot + "/Items";
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { folder });
+            if (guids != null)
+            {
+                foreach (string guid in guids)
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (!string.IsNullOrEmpty(path)) names.Add(Path.GetFileName(path));
+                }
+            }
+            string diskFolder = Path.Combine(Application.dataPath, "..", folder);
+            if (Directory.Exists(diskFolder))
+            {
+                foreach (string path in Directory.GetFiles(diskFolder, "*.png"))
+                {
+                    names.Add(Path.GetFileName(path));
+                }
+            }
+            return ItemSpriteFiles.BuildIndex(names);
+        }
 
-        private static void BindItemSprites(Item asset)
+        private static void BindItemSprites(Item asset, Dictionary<string, List<ItemSpriteFile>> spriteIndex)
         {
-            string stem;
-            if (!ItemSpriteStems.TryGetValue(asset.Id, out stem)) return;
-            Sprite cheap = LoadItemSprite("itm_" + stem + "_cheap_a");
+            string stem = asset.SpriteStem;
+            Sprite cheap = LoadResolvedItemSprite(spriteIndex, stem, ItemQuality.Cheap);
             if (cheap != null) asset.SpriteCheap = cheap;
-            Sprite standard = LoadItemSprite("itm_" + stem + "_standard_a");
+            Sprite standard = LoadResolvedItemSprite(spriteIndex, stem, ItemQuality.Standard);
             if (standard != null) asset.SpriteStandard = standard;
-            Sprite luxury = LoadItemSprite("itm_" + stem + "_luxury_a");
+            Sprite luxury = LoadResolvedItemSprite(spriteIndex, stem, ItemQuality.Luxury);
             if (luxury != null) asset.SpriteLuxury = luxury;
+
+            // Tema varyantlari her calistirmada yeniden kurulur (idempotent;
+            // eski girdi birikmez). Eksik kalite/tema dosyasi oncekinin
+            // yerine gecmez: cozumleme standart'a duser, tema yoksa girdi
+            // hic eklenmez.
+            var themeSprites = new List<ItemThemeSpriteEntry>();
+            for (int i = 0; i < ItemSpriteFiles.AllThemes.Length; i++)
+            {
+                ThemeKind theme = ItemSpriteFiles.AllThemes[i];
+                string fileName = ItemSpriteFiles.FindExactThemeFileName(spriteIndex, stem, theme);
+                if (fileName == null) continue;
+                Sprite sprite = LoadItemSpriteFile(fileName);
+                if (sprite == null) continue;
+                themeSprites.Add(new ItemThemeSpriteEntry { Theme = theme, Sprite = sprite });
+            }
+            asset.ThemeSprites = themeSprites;
+        }
+
+        private static Sprite LoadResolvedItemSprite(
+            Dictionary<string, List<ItemSpriteFile>> spriteIndex, string stem, ItemQuality quality)
+        {
+            string fileName = ItemSpriteFiles.ResolveFileName(spriteIndex, stem, quality, ThemeKind.None);
+            return fileName == null ? null : LoadItemSpriteFile(fileName);
+        }
+
+        private static Sprite LoadItemSpriteFile(string fileName)
+        {
+            string path = GeneratedArtRoot + "/Items/" + fileName;
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         private static Sprite LoadItemSprite(string fileNameWithoutExtension)

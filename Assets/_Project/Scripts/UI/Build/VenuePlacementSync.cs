@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
@@ -57,10 +58,12 @@ namespace HouseEdge.UI
             if (_buildManager == null || _itemsRoot == null) return;
 
             VenueInstanceState venue = _buildManager.ActiveVenue;
+            RoomInstanceState room = null;
             List<ItemPlacementState> placements = null;
             if (venue != null && venue.Rooms != null && venue.Rooms.Count > 0)
             {
-                placements = venue.Rooms[0].Placements;
+                room = venue.Rooms[0];
+                placements = room.Placements;
             }
             if (placements == null) placements = new List<ItemPlacementState>();
 
@@ -84,7 +87,7 @@ namespace HouseEdge.UI
                 // ItemsRoot'un dunya konumu olmali, yoksa esyalar kaydirilmamis
                 // merkezde arka plandan 3.04 sagda cizilir. Kok bulunamazsa
                 // transform (Systems) konumu 0 oldugundan davranis eskisiyle ayni.
-                view.Configure(placement, _itemsRoot.position, ResolveSprite(placement));
+                view.Configure(placement, _itemsRoot.position, ResolveSprite(placement, room));
             }
 
             var stale = new List<string>();
@@ -100,12 +103,25 @@ namespace HouseEdge.UI
             }
         }
 
-        private Sprite ResolveSprite(ItemPlacementState placement)
+        private Sprite ResolveSprite(ItemPlacementState placement, RoomInstanceState room)
         {
             Item item;
             if (placement != null && _itemsById.TryGetValue(placement.ItemDefinitionId, out item) && item != null)
             {
-                return item.GetSprite(placement.Quality);
+                // Tema onceligi: yerlesimin acik temasi (Plan'da secilen) >
+                // odanin aktif temasi > tanim temasi (GetSprite zinciri).
+                ThemeKind theme = ThemeKind.None;
+                ThemeKind parsed;
+                if (!string.IsNullOrEmpty(placement.ThemeKindId)
+                    && Enum.TryParse(placement.ThemeKindId, out parsed))
+                {
+                    theme = parsed;
+                }
+                if (theme == ThemeKind.None && room != null)
+                {
+                    theme = room.ActiveTheme;
+                }
+                return item.GetSprite(placement.Quality, theme);
             }
             return null;
         }

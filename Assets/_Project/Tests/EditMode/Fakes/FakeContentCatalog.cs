@@ -259,6 +259,20 @@ namespace HouseEdge.Tests.Fakes
             AddItem(Item("steel_safe", "Steel Safe", ItemCategory.Security, GameKind.None, 1500, 0, 0, 0, 0, 3, 0, false, false, false, 2));
             AddItem(Item("generator", "Generator", ItemCategory.Infrastructure, GameKind.None, 1200, 15, 0, 0, 0, 0, 0, true, false, false, 1));
             AddItem(Item("jukebox", "Jukebox", ItemCategory.Entertainment, GameKind.None, 800, 10, 0, 3, 2, 0, 0, true, false, false, 1));
+            // BALANCE Bolum 4.1 katalog genislemesi (satinalinabilir yeni esyalar;
+            // degerler ItemCatalogDefaults ile ayni). Prop aileleri (Category=None,
+            // Plan'da satilmaz) sahte katalogda tutulmaz; katalog kayitlari
+            // ItemCatalogDefaults + ContentCatalog SO'sundadir.
+            AddItem(Item("bar_stool", "Bar Stool", ItemCategory.Comfort, GameKind.None, 150, 0, 0, 0, 1, 0, 0, false, false, false, 1));
+            AddItem(Item("chair", "Chair", ItemCategory.Comfort, GameKind.None, 100, 0, 0, 0, 1, 0, 0, false, false, false, 1));
+            AddItem(Item("stage_platform", "Stage Platform", ItemCategory.Entertainment, GameKind.None, 2500, 20, 0, 8, 0, 0, 0, false, false, false, 3));
+            AddItem(Item("vip_lounge_table", "VIP Lounge Table", ItemCategory.Decor, GameKind.None, 900, 0, 0, 3, 2, 0, 0, false, false, false, 2));
+            AddItem(Item("coat_rack", "Coat Rack", ItemCategory.Comfort, GameKind.None, 200, 0, 0, 1, 1, 0, 0, false, false, false, 1));
+            AddItem(Item("toilet_sink", "Toilet & Sink", ItemCategory.Comfort, GameKind.None, 350, 5, 0, 0, 2, 0, 0, true, false, false, 1));
+            AddItem(Item("cash_register", "Cash Register", ItemCategory.Service, GameKind.None, 450, 0, 0, 0, 0, 2, 0, false, false, false, 1));
+            AddItem(Item("payphone", "Payphone", ItemCategory.Decor, GameKind.None, 250, 5, 0, 1, 0, 0, 1, true, false, false, 1));
+            AddItem(Item("crt_tv", "CRT TV", ItemCategory.Entertainment, GameKind.None, 400, 10, 0, 2, 1, 0, 0, true, false, false, 1));
+            AddItem(Item("cassette_radio", "Cassette Radio", ItemCategory.Entertainment, GameKind.None, 200, 5, 0, 1, 1, 0, 0, true, false, false, 1));
         }
 
         private void PopulateRooms()

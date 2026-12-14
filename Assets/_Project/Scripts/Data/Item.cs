@@ -1,8 +1,25 @@
+using System;
+using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
 using UnityEngine;
 
 namespace HouseEdge.Data
 {
+    /// <summary>
+    /// Tema bazlı sprite girdisi (yalnız sunum; DTO'ya gitmez). Dosya:
+    /// itm_&lt;stem&gt;_&lt;coffeehouse|neonclub|vegas|palace&gt;_a.png —
+    /// standart kalitenin temalı yeniden çizimi (ART_REQUESTS Batch 2E).
+    /// Yerleşim bir temayla konulduğunda (ItemPlacementState.ThemeKindId)
+    /// ya da odanın aktif teması söz konusuysa kalite sprite'ı yerine bu
+    /// girdi kullanılır; girdisi olmayan temada kalite zincirine düşülür.
+    /// </summary>
+    [Serializable]
+    public class ItemThemeSpriteEntry
+    {
+        public ThemeKind Theme = ThemeKind.None;
+        public Sprite Sprite;
+    }
+
     /// <summary>Eşya tanımı SO'su (ARCH §3.2). Alanlar ItemDefinitionData ile bire bir aynıdır.</summary>
     [CreateAssetMenu(fileName = "NewItem", menuName = "House Edge/Item")]
     public class Item : ScriptableObject
@@ -33,10 +50,19 @@ namespace HouseEdge.Data
 
         // Sunum alanlari (DTO'ya gitmez): kalite bazli "A" yonu sprite'lari
         // (D-25: diger yon ayni sprite'in flipX'i). Dosyalar
-        // Assets/_Project/Art/Generated/Items/ altinda itm_<id>_<kalite>_a.png.
+        // Assets/_Project/Art/Generated/Items/ altinda itm_<stem>_<kalite>_a.png.
+        // Stem, Generator tarafindan ItemCatalogDefaults'tan yazilir
+        // (cogunlukla Id ile ayni; painting -> wall_painting gibi).
+        public string SpriteStem = "";
         public Sprite SpriteCheap;
         public Sprite SpriteStandard;
         public Sprite SpriteLuxury;
+
+        // Tema varyantlari (DTO'ya gitmez): itm_<stem>_<tema>_a.png.
+        // Generator dosya sisteminden doldurur; yerlesim temasi (bkz.
+        // GetSprite kalite+tema asiri yuklemesi) kalite sprite'inin onune
+        // gecer, tema sprite'i yoksa kalite zincirine dusulur.
+        public List<ItemThemeSpriteEntry> ThemeSprites = new List<ItemThemeSpriteEntry>();
 
         /// <summary>Kaliteye gore "A" sprite'i; yoksa diger kalitelere duser.</summary>
         public Sprite GetSprite(ItemQuality quality)
@@ -47,6 +73,37 @@ namespace HouseEdge.Data
             if (SpriteStandard != null) return SpriteStandard;
             if (SpriteCheap != null) return SpriteCheap;
             return SpriteLuxury;
+        }
+
+        /// <summary>
+        /// Tema + kalite sprite'i: tema sprite'i varsa o (tema, standart
+        /// kalitenin temali cizimidir), yoksa kalite zinciri.
+        /// </summary>
+        public Sprite GetSprite(ItemQuality quality, ThemeKind theme)
+        {
+            Sprite themed = GetThemeSprite(theme);
+            if (themed != null) return themed;
+            return GetSprite(quality);
+        }
+
+        /// <summary>Temaya ait sprite; girdi yoksa ya da sprite yuklenememisse null.</summary>
+        public Sprite GetThemeSprite(ThemeKind theme)
+        {
+            if (theme == ThemeKind.None || ThemeSprites == null) return null;
+            for (int i = 0; i < ThemeSprites.Count; i++)
+            {
+                ItemThemeSpriteEntry entry = ThemeSprites[i];
+                if (entry != null && entry.Theme == theme && entry.Sprite != null)
+                {
+                    return entry.Sprite;
+                }
+            }
+            return null;
+        }
+
+        public bool HasThemeSprite(ThemeKind theme)
+        {
+            return GetThemeSprite(theme) != null;
         }
 
         public ItemDefinitionData ToData()
