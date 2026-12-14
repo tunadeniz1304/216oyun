@@ -214,6 +214,9 @@ namespace HouseEdge.Tests
                 dealer.Loyalty = 1;
                 dealer.Morale = 10;
                 dealer.WagePerNight = 100;
+                // D-27: ilk 2 çalışma gecesi muaf; muafiyet sonrası geceyi dene
+                // (ApplyNight NightsEmployed'ı artırır: 2 -> bu gece 3. gece).
+                dealer.NightsEmployed = 2;
                 state.Staff.Add(dealer);
 
                 StaffNightResult result = new StaffNightCalculator().ApplyNight(state, new StaffTestCatalog(), new StaffTestRandom(seed));
@@ -221,7 +224,7 @@ namespace HouseEdge.Tests
                 if (result.TheftAmount > 0)
                 {
                     sawTheft = true;
-                    Assert.That(result.TheftAmount, Is.InRange(30, 70));
+                    Assert.That(result.TheftAmount, Is.InRange(15, 35));
                 }
                 // Hirsizlik ve maas nakitten hesap tarafindan DUSULMEZ; tutarlar
                 // sonuc ile doner (WagesPaid 100, TheftAmount yukarida), dusum
@@ -230,6 +233,26 @@ namespace HouseEdge.Tests
                 Assert.AreEqual(100, result.WagesPaid);
             }
             Assert.IsTrue(sawTheft, "LightFingers never stole in 40 seeded nights");
+        }
+
+        // D-27: yeni personelin ilk 2 çalışma gecesi hırsızlık muafiyeti.
+        [Test]
+        public void LightFingers_NewHireExemptForFirstTwoNights()
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                GameState state = StateWith(10000);
+                StaffMemberState dealer = StaffTestStateFactory.MakeStaff("s1", StaffRoleKind.Dealer, StaffTrait.LightFingers);
+                dealer.Loyalty = 1;
+                dealer.Morale = 10;
+                dealer.WagePerNight = 100;
+                state.Staff.Add(dealer);
+                var calculator = new StaffNightCalculator();
+                Assert.AreEqual(0, calculator.ApplyNight(state, new StaffTestCatalog(), new StaffTestRandom(seed)).TheftAmount,
+                    "ilk çalışma gecesi çaldı, seed " + seed);
+                Assert.AreEqual(0, calculator.ApplyNight(state, new StaffTestCatalog(), new StaffTestRandom(seed)).TheftAmount,
+                    "ikinci çalışma gecesi çaldı, seed " + seed);
+            }
         }
 
         [Test]

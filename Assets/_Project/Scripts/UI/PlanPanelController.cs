@@ -98,6 +98,12 @@ namespace HouseEdge.UI
                 if (_nightController != null) _nightController.OpenNight();
             });
             UiLookup.FindButton(transform, "CleanTrashButton", OnCleanTrashClicked);
+            // H-14 (D-12/D-13): mekândan şehir haritasına dönüş yolu.
+            UiLookup.FindButton(transform, "CityMapButton", delegate
+            {
+                AudioManager.Click();
+                OnCityMapClicked();
+            });
             UiLookup.FindButton(transform, "RefreshCandidatesButton", OnRefreshCandidatesClicked);
             UiLookup.FindButton(transform, "BankLoanButton", delegate { AudioManager.Click(); TakeLoan(DebtSource.Bank); });
             UiLookup.FindButton(transform, "LoanSharkButton", delegate { AudioManager.Click(); TakeLoan(DebtSource.LoanShark); });
@@ -389,6 +395,21 @@ namespace HouseEdge.UI
                     if (_session != null) _session.RaiseStateChanged();
                 }, null);
             }
+        }
+
+        // H-14: harita kapısı GoalProgress'tedir (Plan fazı + aktif mekân +
+        // bir üst basamak, D-13); taşınma kuralları CityMap/Relocation'dadır.
+        private void OnCityMapClicked()
+        {
+            if (_session == null) _session = GameSession.Instance;
+            GameState state = _session != null ? _session.State : null;
+            string reason;
+            if (!GoalProgress.CanOpenCityMapFromVenue(state, out reason))
+            {
+                Toast(reason);
+                return;
+            }
+            SceneFlow.LoadCityMap();
         }
 
         private void OnCleanTrashClicked()

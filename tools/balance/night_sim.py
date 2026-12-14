@@ -679,6 +679,10 @@ class VenueNightRun:
                 break
             if self.phase == "street":
                 caught = self.street_night()
+                if "cityMapNight" not in self.milestones and self.cash >= cfg.cityMapUnlockCash:
+                    self.milestones["cityMapNight"] = night
+                if "venuePackageNight" not in self.milestones and self.cash >= 1900:
+                    self.milestones["venuePackageNight"] = night
                 self.reputation = clamp(
                     self.reputation + (-2.0 if caught else 2.0), 0.0, 100.0)
                 self.history.append({
@@ -726,6 +730,8 @@ def main():
     args = parser.parse_args()
 
     purchase_nights = []
+    citymap_nights = []
+    package_nights = []
     tier2_nights = []
     tier3_nights = []
     final_cash = []
@@ -739,6 +745,8 @@ def main():
         run = VenueNightRun(rng).run_all()
         m = run.milestones
         purchase_nights.append(m.get("venuePurchaseNight"))
+        citymap_nights.append(m.get("cityMapNight"))
+        package_nights.append(m.get("venuePackageNight"))
         tier2_nights.append(m.get("tier2FirstNight"))
         tier3_nights.append(m.get("tier3FirstNight"))
         final_cash.append(run.cash)
@@ -753,6 +761,8 @@ def main():
 
     print("House Edge tempo simulasyonu: %d kosu, seed=%d" % (args.runs, args.seed))
     print("-" * 72)
+    print("$500 cityMap acilis gecesi: " + summarize(citymap_nights))
+    print("$1.900 ilk mekan paketi gecesi: " + summarize(package_nights))
     print("Ilk mekan alim gecesi (sokak fazi bitisi): " + summarize(purchase_nights))
     print("  ilk mekan gecesi = alim+1; 4-7 araliginda olma orani: %.1f"
           % within([ (v + 1) if v is not None else None for v in purchase_nights], 4, 7))

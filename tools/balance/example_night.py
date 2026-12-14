@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
-"""D-03 ornek gecesi: 1. basamak, 2 Hi-Lo masasi, 2 krupiye, itibar 40.
+"""D-03 ornek gecesi: 1. basamak, 1 Hi-Lo masasi, yetenek 3 krupiye, itibar 40.
 
-MASTER.md'deki eski ornek gece -$101 ile kapaniyordu ve D-03 bunu gecersiz
-saydi. Bu script BALANCE.md'deki guncel sabitlerle ayni hesabi adim adim
-yazar ve net karin $20-$60 araliginda oldugunu gosterir.
+D-27 ile Hi-Lo handleFactor 1,2 -> 1,8 oldu; acilis senaryosu ilk mekân
+paketindeki (mekan + ilk masa) tek masadir. MASTER'daki eski ornek gece
+-$101 ile kapaniyordu ve D-03 bunu gecersiz saydi. Bu script BALANCE.md'deki
+guncel sabitlerle ayni hesabi adim adim yazar ve net karin $20-$60
+araliginda oldugunu gosterir.
 
 Calistirma: python tools/balance/example_night.py
 """
@@ -13,11 +15,11 @@ import balance_config as cfg
 def main():
     tier = 1
     reputation = 40
-    tables = 2
-    dealer_skill = 1
-    dealer_salary = cfg.dealerSalaryBySkill[dealer_skill]  # 30
+    tables = 1
+    dealer_skill = 3
+    dealer_salary = cfg.dealerSalaryBySkill[dealer_skill]  # 50
     house_edge = cfg.ITEMS["hiLoTable"]["houseEdgeDefault"]  # %5
-    handle_factor = cfg.ITEMS["hiLoTable"]["handleFactor"]  # 1.2
+    handle_factor = cfg.ITEMS["hiLoTable"]["handleFactor"]  # 1.8 (D-27)
 
     attraction = tables * cfg.ITEMS["hiLoTable"]["attraction"]
     demand_factor = 1.0 + attraction * cfg.attractionDemandPerPoint
@@ -44,16 +46,16 @@ def main():
     expenses = rent + salaries + operating
     net = gross_revenue - expenses
 
-    print("D-03 ORNEK GECESI (1. basamak, 2 Hi-Lo masasi, itibar 40)")
+    print("D-03 ORNEK GECESI (1. basamak, 1 Hi-Lo masasi, itibar 40)")
     print("-" * 64)
     print("Adim 1 - Talep:")
     print("  taban musteri (basamak 1)      = %d" % cfg.baseCustomersByTier[tier])
-    print("  itibar carpani 0.5+40/100      = %.2f" % (0.5 + reputation / 100.0))
-    print("  cazibe puani (2 masa x +2)     = %d" % attraction)
-    print("  cazibe carpani 1+4x%.2f       = %.2f"
-          % (cfg.attractionDemandPerPoint, demand_factor))
+    print("  itibar carpani 0.5+%d/100      = %.2f" % (reputation, 0.5 + reputation / 100.0))
+    print("  cazibe puani (%d masa x +2)     = %d" % (tables, attraction))
+    print("  cazibe carpani 1+%dx%.2f       = %.2f"
+          % (attraction, cfg.attractionDemandPerPoint, demand_factor))
     print("  ham talep                      = %.2f" % demand_raw)
-    print("  kapasite (2 masa x 4)          = %d" % total_capacity)
+    print("  kapasite (%d masa x 4)          = %d" % (tables, total_capacity))
     print("  gelen musteri                  = %d" % customers)
     print("Adim 2 - Musteri basina bahis hacmi:")
     for key, share in mix.items():
@@ -77,7 +79,7 @@ def main():
           % (total_handle, house_edge * 100, 1.0 - dealer_loss, gross_revenue))
     print("Adim 4 - Gider:")
     print("  kira (basamak 1 taban)         = $%d" % rent)
-    print("  maas (2 krupiye x $%d)        = $%d" % (dealer_salary, salaries))
+    print("  maas (%d krupiye x $%d)        = $%d" % (tables, dealer_salary, salaries))
     print("  isletme gideri (Hi-Lo masasi)  = $%d" % operating)
     print("  toplam gider                   = $%.0f" % expenses)
     print("-" * 64)

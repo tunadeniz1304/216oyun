@@ -97,7 +97,7 @@ MonoBehaviour:
     WaiterBarMultiplier: 1.1
     StreetVenueReadyCash: 3000
     StreetHandsPerNight: 12
-    StreetBetFractionOfBankroll: 0.25
+    StreetBetFractionOfBankroll: 0.15
     StreetBetMin: 10
     StreetBetMax: 400
     StreetCheatSuccessChance: 0.72
@@ -107,7 +107,7 @@ MonoBehaviour:
     StreetCatchAttentionRiskMax: 0.15
     StreetCatchSkillReductionMax: 0.12
     StreetCatchReflexReductionMax: 0.1
-    StreetCatchFailSpike: 0.1
+    StreetCatchFailSpike: 0.06
     StreetCatchMinRisk: 0.01
     StreetCatchMaxRisk: 0.85
     StreetBetPerCoolPoint: 50
@@ -1343,7 +1343,7 @@ MonoBehaviour:
     Kind: 0
     DisplayNameEn: Dealer
     WageMin: 30
-    WageMax: 80
+    WageMax: 65
     HasRequiredRoom: 0
     RequiredRoomKind: 0
     MinTier: 1

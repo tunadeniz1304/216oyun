@@ -190,9 +190,9 @@ Mekân açılışı için gerekli kasa eşiği:
 
 | Anahtar | Değer | Açıklama |
 | --- | --- | --- |
-| `streetVenueReadyCash` | $3.000 | Mekân $1.500 + 2 Hi-Lo masası $800 + çöp temizliği $120 + ilk genişleme (barbut masası) $300 + yedek. |
-| `streetHandsPerNight` | 12 | Bir sokak gecesinde oynanan el sayısı (simülasyon varsayımı). |
-| `streetBetFractionOfBankroll` | 0,25 | El başına bahsin kasaya oranı. |
+| `streetVenueReadyCash` | $3.000 | Mekân $1.500 + 2 Hi-Lo masası $800 + çöp temizliği $120 + ilk genişleme (barbut masası) $300 + yedek. İlk mekân paketi göstergesi ayrıca $1.900'dür ($1.500 mekân + $400 ilk masa; H-02). |
+| `streetHandsPerNight` | 12 | Bir sokak gecesinde toplam el tavanı (D-27: oyun başına 4 tavanıyla birlikte uygulanır). |
+| `streetBetFractionOfBankroll` | 0,15 | El başına bahsin kasaya oranı (D-27: 0,25 → 0,15). |
 | `streetBetMin` | $10 | En küçük sokak bahsi. |
 | `streetBetMax` | $400 | En büyük sokak bahsi. |
 | `streetCheatSuccessChance` | 0,72 | Hi-Lo'da hile zamanlamasının tutma şansı (Bölüm kabulünde oyuncu becerisiyle ölçeklenir). |
@@ -210,10 +210,22 @@ Hi-Lo kullanır, diğerleri oyun içi ayar tablosuna bu değerlerle girer):
 | Yüksek kart / yazı-tura (`highCardFlip`) | 0,80 | 0,015 |
 
 Yakalanma şansı oyunun zorluğu, karşı tarafın dikkati ve bahis büyüklüğüyle
-artar; hile becerisiyle azalır (MASTER kuralı). Simülasyonda sabit değer
-kullanılır. Yakalanınca o sokak noktası o gece kapanır. Şehir haritası
-$500'de açılır (D-07); mekân alımı yukarıdaki eşik dolunca yapılır
-(Bölüm 14'teki varsayıma bakınız).
+artar; hile becerisiyle azalır (MASTER kuralı). D-27 ile canlı formül
+(`StreetNightCalculator`) bu tabanlara bağlanır:
+
+```
+risk = taban(oyun) × (1 + bahis/250) × kaliteÇarpanı × dikkat × beceri × zorluk
+  taban: Hi-Lo 0,025 · Barbut 0,020 · Üç kâğıt 0,045 · Yüksek kart 0,015
+  kalite: Perfect ×0,85 · Good ×1,15 · Poor ×2,2 + 0,06
+  nötr düzeltmeler: dikkat 0,5 → ×1,0 · beceri 3 → ×1,0 · oyun zorluğu → ×1,0
+  (dikkat/beceri/zorluk oyun zorluğu ve karşı dikkatle monoton ölçeklenir)
+```
+
+Örnek ($50 bahis, nötr düzeltmeler): Hi-Lo Perfect %2,6 · Good %3,5;
+üç kâğıt Perfect %4,6 · Good %6,2. Tempo simülasyonunda Hi-Lo tabanı
+(%2,5) sabit kullanılır. Yakalanınca o sokak noktası o gece kapanır.
+Şehir haritası $500'de açılır (D-07); mekân alımı yukarıdaki eşik
+dolunca yapılır (Bölüm 14'teki varsayıma bakınız).
 
 ---
 
@@ -228,7 +240,7 @@ dayanıklılık kaybı 8 puan/gece; standart ×1,0 / ×1,0 / 4 puan; lüks ×2,0
 
 | Anahtar | Eşya | Fiyat ($) | Gece gideri ($) | Kapasite | Cazibe | Konfor | Güvenlik | Gizlilik | `handleFactor` | `handleCapPerCustomer` ($) | Krupiye | Bozulur | Ayak izi | En erken |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `hiLoTable` | Hi-Lo masası | 400 | 0 | 4 | +2 | 0 | 0 | 0 | 1,2 | 800 | Evet | Hayır | 2x2 | 1 |
+| `hiLoTable` | Hi-Lo masası | 400 | 0 | 4 | +2 | 0 | 0 | 0 | 1,8 | 800 | Evet | Hayır | 2x2 | 1 |
 | `streetCrapsTable` | Barbut masası | 300 | 0 | 6 | +2 | 0 | 0 | 0 | 2,2 | 1.500 | Evet | Hayır | 2x2 | 1 |
 | `slotMachine` | Slot makinesi | 800 | 15 | 1 | +2 | 0 | 0 | 0 | 7,5 | 2.500 | Hayır | Evet | 1x1 | 1 |
 | `wheelOfFortune` | Çarkıfelek | 1.000 | 5 | 4 | +3 | 0 | 0 | 0 | 3,6 | 2.000 | Hayır | Evet | 2x2 | 1 |
@@ -346,7 +358,7 @@ tablosu varsayılan stratejinin örnek seçimleridir.
 
 | Anahtar | Rol | Maaş aralığı ($/gece) | `dealerSalaryBySkill` ve varsayılan işe alımlar | Etki (sayısal) |
 | --- | --- | --- | --- | --- |
-| `dealer` | Krupiye | 30–80 | Yetenek 1–5 → 30 / 38 / 50 / 62 / 75 | Masa başına 1 kişi. Kayıp oranı yeteneğe göre %4 / %3 / %2 / %1 / %0. |
+| `dealer` | Krupiye | 30–65 | Yetenek 1–5 → 30 / 38 / 50 / 62 / 65 | Masa başına 1 kişi. Kayıp oranı yeteneğe göre %4 / %3 / %2 / %1 / %0. (Tavan D-27 ile $80 → $65.) |
 | `security` | Güvenlik / fedai | 40–90 | Varsayılan (3, $60) | Güvenlik skoruna yetenek×2 ekler; kavga şansını düşürür. 15 müşteriye 1 önerilir. |
 | `waiter` | Garson | 20–45 | Varsayılan (2, $32) | Bar geliri ×1,10. 10 müşteriye 1 önerilir. |
 | `bartender` | Barmen | 25–60 | Varsayılan (3, $42) | Barın açık olması için gerekli (Dalga 1, D-05). |
@@ -369,6 +381,9 @@ Personel durumu (tasarım sabitleri; tempo simülasyonunda basitleştirilmiştir
 - Yorgunluk 0–100: çalışılan her gece +12; 80 üstünde krupiye kaybı
   2 katına çıkar. İzinli işaretlemek yorgunluğu 0'a çeker; her çalışan
   yaklaşık 4–5 gecede bir izin ister.
+- Hırsızlık (D-27): eli uzun personel maaşın %15–35'ini çalabilir
+  (eski aralık %30–70 idi); yeni personelin ilk 2 çalışma gecesi
+  muaftır — gizli özellik ortaya çıkmadan ceza uygulanmaz.
 
 ---
 
@@ -684,19 +699,19 @@ kartlar); ayrıntısı `vp_decide_hold` fonksiyonundadır.
 
 ## 11. Örnek gece (D-03 doğrulaması)
 
-Senaryo: 1. basamak, 2 Hi-Lo masası, 2 krupiye (yetenek 1, $30/gece),
-itibar 40, ev avantajı %5, başka eşya yok. `tools/balance/example_night.py`
-çıktısı birebir:
+Senaryo (D-27 açılışı): 1. basamak, ilk mekân paketindeki 1 Hi-Lo masası,
+1 krupiye (yetenek 3, $50/gece), itibar 40, ev avantajı %5, başka eşya yok.
+`tools/balance/example_night.py` çıktısı birebir:
 
 ```
 Adım 1 - Talep:
   taban müşteri (basamak 1)       = 8
   itibar çarpanı 0,5+40/100       = 0,90
-  cazibe puanı (2 masa × +2)      = 4
-  cazibe çarpanı 1+4×0,12         = 1,48
-  ham talep                       = 10,66
-  kapasite (2 masa × 4)           = 8
-  gelen müşteri                   = 8
+  cazibe puanı (1 masa × +2)      = 2
+  cazibe çarpanı 1+2×0,12         = 1,24
+  ham talep                       = 8,93
+  kapasite (1 masa × 4)           = 4
+  gelen müşteri                   = 4
 
 Adım 2 - Müşteri başına bahis hacmi:
   esnaf payı %35, ort bütçe $100 × risk 1,0 = $100
@@ -704,29 +719,30 @@ Adım 2 - Müşteri başına bahis hacmi:
   kumarbaz payı %40, ort bütçe $250 × risk 2,0 = $500
   ağırlıklı ortalama (bütçe × risk)  = $310
   Liman bütçe çarpanı 0,90           = $279
-  Hi-Lo hacim çarpanı 1,2            = $335 / müşteri
-  toplam bahis hacmi                 = 8 × $335 = $2.678
+  Hi-Lo hacim çarpanı 1,8            = $502 / müşteri
+  toplam bahis hacmi                 = 4 × $502 = $2.009
 
 Adım 3 - Gelir:
   ev avantajı (eşit kartta ev)    = %5
-  krupiye kaybı (yetenek 1)       = %4
-  brüt gelir = $2.678 × %5 × 0,96 = $128,56
+  krupiye kaybı (yetenek 3)       = %2
+  brüt gelir = $2.009 × %5 × 0,98 = $98,43
 
 Adım 4 - Gider:
   kira (basamak 1 taban)          = $20
-  maaş (2 krupiye × $30)          = $60
+  maaş (1 krupiye × $50)          = $50
   işletme gideri (Hi-Lo masası)   = $0
-  toplam gider                    = $80
+  toplam gider                    = $70
 
-NET KÂR = $128,56 − $80 = $48,56     (D-03 aralığı $20–$60 içinde)
+NET KÂR = $98,43 − $70 = $28,43     (D-03 aralığı $20–$60 içinde)
 ```
 
-Duyarlılık: aynı senaryoda krupiyeler yetenek 3 ($50) olursa brüt gelir
-$131,24, toplam gider $120 ve net kâr $11,24 olur; yani ilk gecelerin
-kârı ucuz krupiye bulmaya bağlıdır. İtibar 20 olursa ham talep 10,66'dan
-8,29'a iner ama kapasite (8) hâlâ bağlayıcı olduğundan gelen müşteri ve
-net kâr değişmez; talep kapasitenin altına ancak itibar yaklaşık 13'ün
-altına inince düşer.
+Duyarlılık (aynı formüller, itibar 20, Liman ×0,9, ev %5): 1 masa yetenek 1
+krupiye ($30) → +$46; 1 masa yetenek 3 krupiye ($55) → +$23; 2 masa
+yetenek 3 krupiye ($55) ×2 → yaklaşık +$67 (erken genişleme ödülü, kapasite 8'e
+çıktığı için D-03'ün tek-masa açılış aralığının üstüne taşar); yetenek 5
+krupiye ($65 tavan, D-27) tek masada kârı yemez. Talep 1 masada kapasitenin
+(4) üstünde kaldığından itibar yaklaşık 20'ye inse de gelen müşteri
+değişmez.
 MASTER'daki eski örnek gecenin −$101 sonucu bu değerlerle geçerliliğini
 yitirmiştir (D-03).
 
@@ -784,8 +800,8 @@ Yöntem: `tools/balance/night_sim.py`, seed `20261214`, 200 koşu. Her koşu
 
 Varsayılan oyuncu stratejisi:
 
-1. Sokak fazında Hi-Lo hilesiyle bahsi kasanın %25'i (en az $10, en fazla
-   $400) olarak 12 el oynar; kasa $3.000'a ulaşınca mekânı alır. İlk iki
+1. Sokak fazında Hi-Lo hilesiyle bahsi kasanın %15'i (en az $10, en fazla
+   $400; D-27) olarak 12 el oynar; kasa $3.000'a ulaşınca mekânı alır. İlk iki
    mekan gecesinde yalnız açılıştaki 2 Hi-Lo masası çalışır (D-03'teki
    küçük kâr başlangıcı); genişleme alımları 3. geceden başlar.
 2. Alım sırası: barbut masası, boya/tabela, çarkıfelek, zemin, slot,
@@ -808,31 +824,41 @@ Sonuçlar (200 koşu):
 
 | Ölçü | Ortalama | Medyan | p25 | p75 | Min | Maks |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mekân alım gecesi (sokak fazı sonu) | 6,2 | 6 | 5 | 7 | 3 | 13 |
-| 2. basamak ilk gecesi | 30,2 | 30 | 28 | 32 | 22 | 40 |
-| 3. basamak ilk gecesi | 44,3 | 44 | 42 | 46 | 37 | 54 |
-| 60. gecede kasadaki para ($) | 57.951 | 58.691 | 48.320 | 69.047 | 10.447 | 94.803 |
+| $500 şehir haritası açılış gecesi | 3,7 | 3 | 3 | 4 | 1 | 9 |
+| İlk mekân paketi ($1.900) gecesi | 7,7 | 8 | 6 | 9 | 3 | 14 |
+| Mekân alım gecesi (sokak fazı sonu, $3.000 hazır kasa) | 8,8 | 9 | 7 | 10 | 4 | 14 |
+| 2. basamak ilk gecesi | 30,2 | 30 | 28 | 32 | 24 | 36 |
+| 3. basamak ilk gecesi | 43,8 | 44 | 41 | 46 | 37 | 51 |
+| 60. gecede kasadaki para ($) | 62.759 | 63.101 | 52.324 | 73.397 | 19.897 | 103.151 |
 
-- İlk mekân gecesi = alım + 1; medyan 7. gece, koşuların %61,5'inde
-  4–7 aralığındadır. **P3 hedefi (ilk mekân 4–7. gece) sağlanır.**
+D-27 doğrulaması (200 koşu, aynı tohum): $500 medyanı **3. gece**
+(2–5 aralığında), ilk mekân paketi ($1.900) medyanı 8. gece.
+- İlk mekân gecesi = alım + 1; medyan 10. gece, koşuların %13'ünde
+  4–7 aralığındadır. Simülasyon stratejisi $3.000 hazır kasayı beklediği
+  için P3 hedefinin (ilk mekân 4–7. gece) gerisindedir; oyuncu $1.500
+  mekân + $400 masa paketini medyan 8. gecede alabilir. Dört oyunlu
+  sokak rotasyonu bu basitleştirilmiş Hi-Lo-only simden hızlıdır
+  (inceleme Bölüm 6'daki Monte Carlo: $1.500 medyanı 4–6. gece).
 - 2. basamak: medyan 30. gece. `~20` hedefine göre yaklaşık 10 gece
   geridedir; ancak MASTER tempo planındaki 2. basamak faz penceresi
-  (21–40. geceler) içindedir. 18–22 aralığında olma oranı %0,5'tir.
+  (21–40. geceler) içindedir. 18–22 aralığında olma oranı %0'dır.
 - 3. basamak: medyan 44. gece. `~40` hedefine göre yaklaşık 4 gece
-  geridedir; koşuların %31,5'i 38–42 aralığındadır.
+  geridedir; koşuların %33'ü 38–42 aralığındadır.
 - İflas/oyun sonu (baskın veya haciz): **0/200**. Kasa eksiye düşen ve
   borç alan koşu: **0/200**.
 
-İlk koşunun kilometre taşları: mekân alımı 5. gece, ilk mekân gecesi 6,
-2. basamak 27. gece, 3. basamak 41. gece. İlk iki mekan gecesinin net
-kârı izde $56 ve $50'dir (D-03 aralığında).
+İlk koşunun kilometre taşları: $500 3. gece, ilk mekân paketi 7. gece,
+mekân alımı 8. gece, ilk mekân gecesi 9, 2. basamak 26. gece,
+3. basamak 39. gece. Simülasyon açılışı (2 masa, yetenek 1 krupiye)
+ilk iki mekân gecesinde izde +$93 ve +$46 yazar; D-03'ün tek-masalı
+açılış senaryosu Bölüm 11'dedir (+$28,43).
 
 Kalan gecikmenin nedeni aritmetiktir: 2. basamağa taşınma $6.000 bedel
 artı yaklaşık $6.000'lik ilk yatırım demektir; itibar ve talep ilk
 gecelerden itibaren ancak kademeli büyür. Bu boşluğu kapatmanın
 kaldıraçları `handleFactor`, `attractionDemandPerPoint` ve alım sırasıdır;
 ancak bunlar geç oyunda kasanın gereğinden hızlı büyümesine yol açar
-(60. gece medyan kasa $58.691). Bu dokümandaki değerler bu takası bilerek
+(60. gece medyan kasa $63.101). Bu dokümandaki değerler bu takası bilerek
 seçer: tempo hedeflerinin faz pencereleri içinde kalınır, iki eşik de
 hedefin bir miktar gerisindedir. Playtest sonrası düzeltme istenirse ilk
 bakılacak yer `attractionDemandPerPoint` ve erken oyun
@@ -851,12 +877,12 @@ bakılacak yer `attractionDemandPerPoint` ve erken oyun
 3. **Hacim çarpanları ve tavanlar:** `handleFactor` oyunun tur sayısı ve
    ortalama bahsini birleştirir; `handleCapPerCustomer` tek gecede tek
    müşterinin çevirebileceği tutarı sınırlar. MASTER formülündeki
-   `bütçe × risk` tabanı Hi-Lo'da çarpansız (1,2 ile) korunur; örnek gece
+   `bütçe × risk` tabanı Hi-Lo'da D-27 ile 1,8 çarpanıyla korunur; örnek gece
    bu tabanla hesaplanır.
 4. **Bar geliri:** müşteri başına $14 brüt harcama ve %60 net pay,
    garsonla %10 artış. MASTER barın içki geliri verdiğini söyler, tutarı
    vermez.
-5. **Sokak fazı:** el sayısı (12), bahis oranı (%25) ve hile başarı/
+5. **Sokak fazı:** el sayısı (12), bahis oranı (%15, D-27) ve hile başarı/
    yakalanma şansları bu dokümanın ayar değerleridir. Simülasyonda yalnız
    Hi-Lo oynanır; diğer sokak oyunları için oyun bazında değerler
    Bölüm 3'teki tabloda öneri olarak verilir. Oyun içi yakalanma şansı
@@ -973,7 +999,7 @@ değil içerik `Id`'leridir; karşılıkları tabloda alan bazında verilmiştir
 | --- | --- | --- |
 | `streetVenueReadyCash` | — | ✚ yeni alan önerisi: `StreetVenueReadyCash` (3.000; simülasyon eşiği, oyun içinde mekân bedeli + açılış giderlerinden türetilir) |
 | `streetHandsPerNight` | — | ✚ yeni alan önerisi: `StreetHandsPerNight` (12; simülasyon varsayımı, Bölüm 14/5) |
-| `streetBetFractionOfBankroll` | — | ✚ yeni alan önerisi: `StreetBetFractionOfBankroll` (0,25; simülasyon varsayımı) |
+| `streetBetFractionOfBankroll` | — | ✚ yeni alan önerisi: `StreetBetFractionOfBankroll` (0,15; D-27, simülasyon varsayımı) |
 | `streetBetMin` | — (WP9 `StreetGameRules.MinBet`=10, const) | ✚ yeni alan önerisi: `StreetBetMin` (10; değer aynı, DTO'ya taşınmalı) |
 | `streetBetMax` | — | ✚ yeni alan önerisi: `StreetBetMax` (400; ⚠ WP9 üst sınırı 50×Soğukkanlılık, en çok $250 — model farkı) |
 | `streetCheatSuccessChance` | — | ✚ yeni alan önerisi: `StreetCheatSuccessChance` (0,72; simülasyonun sabit şansı, WP9 kalite modelini kullanır) |

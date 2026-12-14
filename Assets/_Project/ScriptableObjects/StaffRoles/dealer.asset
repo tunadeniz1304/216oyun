@@ -16,7 +16,7 @@ MonoBehaviour:
   Kind: 0
   DisplayNameEn: Dealer
   WageMin: 30
-  WageMax: 80
+  WageMax: 65
   HasRequiredRoom: 0
   RequiredRoomKind: 0
   MinTier: 1

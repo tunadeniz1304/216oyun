@@ -3,6 +3,7 @@ using System.Text;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
+using HouseEdge.Simulation;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -32,6 +33,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _goal1Text;
         private TextMeshProUGUI _goal2Text;
         private TextMeshProUGUI _goal3Text;
+        private Image _goalProgressFill;
 
         private GameSession _session;
         private NightController _nightController;
@@ -181,16 +183,40 @@ namespace HouseEdge.UI
         private void RefreshGoals(GameState state)
         {
             var lines = new List<string>();
-            if (_milestoneManager != null && _session != null && _session.Catalog != null)
+            // H-01/H-02 (D-27): ilk mekân alınmadan önce $500 harita eşiği ve
+            // ilk mekân paketi her sahnede görünür; MilestoneManager sahnede
+            // olmasa da (eski sahne/prefab) hedefler kasadan üretilir.
+            IContentCatalog catalog = _session != null ? _session.Catalog : null;
+            BalanceConfigData balance = catalog != null ? catalog.Balance : null;
+            int threshold = GoalProgress.GetCityMapUnlockCash(balance);
+            int cash = state.Resources != null ? state.Resources.Cash : 0;
+            bool hasVenue = GoalProgress.HasOwnedVenue(state);
+            if (!hasVenue)
+            {
+                bool unlocked = BuildCityMapService.IsUnlocked(state, balance);
+                lines.Add(GoalProgress.FormatCityMapProgress(cash, threshold, unlocked));
+                lines.Add(GoalProgress.FormatFirstVenuePackage(cash,
+                    GoalProgress.GetFirstVenuePriceCash(catalog),
+                    GoalProgress.GetFirstTablePriceCash(catalog)));
+                if (_goalProgressFill != null)
+                    _goalProgressFill.fillAmount = GoalProgress.ProgressFraction(cash, threshold);
+            }
+            else if (_goalProgressFill != null)
+            {
+                _goalProgressFill.fillAmount = 1f;
+            }
+            if (_milestoneManager != null && catalog != null)
             {
                 IReadOnlyList<MilestoneDefinitionData> goals =
-                    _milestoneManager.GetActiveGoals(state, _session.Catalog);
+                    _milestoneManager.GetActiveGoals(state, catalog);
                 if (goals != null)
                 {
                     for (int i = 0; i < goals.Count && lines.Count < 3; i++)
                     {
                         MilestoneDefinitionData goal = goals[i];
                         if (goal == null || IsCompleted(state, goal.Id)) continue;
+                        // $500 taşı GoalProgress satırıyla aynı bilgidir; tekrarlama.
+                        if (!hasVenue && goal.Id == MilestoneDefinitions.IdCash500) continue;
                         lines.Add(FormatGoal(state, goal));
                     }
                 }
@@ -245,6 +271,7 @@ namespace HouseEdge.UI
             _goal1Text = UiLookup.FindText(transform, "GoalsPanel/Goal1Text");
             _goal2Text = UiLookup.FindText(transform, "GoalsPanel/Goal2Text");
             _goal3Text = UiLookup.FindText(transform, "GoalsPanel/Goal3Text");
+            _goalProgressFill = UiLookup.FindImage(transform, "GoalsPanel/GoalProgressFill");
 
             TextMeshProUGUI[] all = GetComponentsInChildren<TextMeshProUGUI>(true);
             for (int i = 0; i < all.Length; i++) UiFontRegistry.ApplyBody(all[i]);

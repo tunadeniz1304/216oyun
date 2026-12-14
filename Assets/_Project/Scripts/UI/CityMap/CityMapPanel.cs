@@ -96,12 +96,12 @@ namespace HouseEdge.UI
         {
             if (EnsureController() == null)
             {
-                UiLookup.SetText(_summaryText, "City map is unavailable.");
+                UiLookup.SetText(_summaryText, AppendFirstVenuePackageLine("City map is unavailable."));
                 RefreshDetail();
                 return;
             }
             _controller.Refresh();
-            UiLookup.SetText(_summaryText, _controller.SummaryText ?? "");
+            UiLookup.SetText(_summaryText, AppendFirstVenuePackageLine(_controller.SummaryText ?? ""));
             RefreshPins();
             RefreshDetail();
         }
@@ -140,8 +140,30 @@ namespace HouseEdge.UI
             }
             if (pins.Count == 0)
             {
-                UiLookup.SetText(_summaryText, "No venue available right now.");
+                UiLookup.SetText(_summaryText,
+                    AppendFirstVenuePackageLine("No venue available right now."));
             }
+        }
+
+        // H-02 (UX-A): $500 haritayı açar ama ilk mekân paketi (mekân + ilk masa)
+        // ayrıca yazılıdır. Mekân zaten varsa satır gizlenir (taşınma bağlamı).
+        // UX-E görsel harita paneliyle aynı özet alanında ikinci satırdır.
+        private string AppendFirstVenuePackageLine(string summary)
+        {
+            string line = FormatFirstVenuePackageLine(
+                _session != null ? _session.State : null,
+                _session != null ? _session.Catalog : null);
+            if (string.IsNullOrEmpty(line)) return summary ?? "";
+            return string.IsNullOrEmpty(summary) ? line : summary + "\n" + line;
+        }
+
+        public static string FormatFirstVenuePackageLine(GameState state, IContentCatalog catalog)
+        {
+            if (state == null || GoalProgress.HasOwnedVenue(state)) return "";
+            int cash = state.Resources != null ? state.Resources.Cash : 0;
+            return GoalProgress.FormatFirstVenuePackage(cash,
+                GoalProgress.GetFirstVenuePriceCash(catalog),
+                GoalProgress.GetFirstTablePriceCash(catalog));
         }
 
         private static string PinListLabel(CityMapPin pin)

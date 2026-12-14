@@ -42,9 +42,10 @@ namespace HouseEdge.Tests.WP9
             float maxRisk = StreetNightCalculator.CalculateCatchRisk(riskiest);
             Assert.AreEqual(StreetNightCalculator.MaxCatchRisk, maxRisk, 0.0001f);
             Assert.Greater(maxRisk, minRisk);
-            // Gerçekçi üst uç (zorluk 20): 0,225+0,20+0,15+0,10 = 0,675 ve tavanın altında.
+            // D-27 çarpansal formülde $10.000 bahis tavanı aşar (1 + bahis/250).
             riskiest.GameDifficulty = 20;
-            Assert.AreEqual(0.675f, StreetNightCalculator.CalculateCatchRisk(riskiest), 0.001f);
+            Assert.AreEqual(StreetNightCalculator.MaxCatchRisk,
+                StreetNightCalculator.CalculateCatchRisk(riskiest), 0.0001f);
         }
 
         [Test]
@@ -85,6 +86,30 @@ namespace HouseEdge.Tests.WP9
             Assert.Greater(gap, StreetNightCalculator.FailSpike - 0.001f);
             Assert.Less(StreetNightCalculator.CalculateCatchRisk(MidInput()),
                 StreetNightCalculator.CalculateCatchRisk(failed));
+        }
+
+        // D-27: nötr girdide (dikkat 0,5; beceri 3; oyun zorluğu) risk
+        // BALANCE Bölüm 3 tabanlarından üretilir: taban × (1 + 50/250) × kalite.
+        [Test]
+        public void CatchRisk_NeutralMatchesBalanceBases()
+        {
+            StreetCheatInput hiLoGood = MidInput();
+            Assert.AreEqual(0.025f * 1.2f * 1.15f,
+                StreetNightCalculator.CalculateCatchRisk(hiLoGood), 0.0005f);
+
+            StreetCheatInput hiLoPerfect = MidInput();
+            hiLoPerfect.ReflexQuality = 1f;
+            Assert.AreEqual(0.025f * 1.2f * 0.85f,
+                StreetNightCalculator.CalculateCatchRisk(hiLoPerfect), 0.0005f);
+
+            StreetCheatInput shellGood = MidInput();
+            shellGood.Kind = GameKind.ShellGame;
+            shellGood.GameDifficulty = StreetGameRules.DifficultyShellGame;
+            Assert.AreEqual(0.045f * 1.2f * 1.15f,
+                StreetNightCalculator.CalculateCatchRisk(shellGood), 0.0005f);
+
+            Assert.AreEqual(0.020f, StreetNightCalculator.GetCatchBase(GameKind.StreetCraps), 0.0001f);
+            Assert.AreEqual(0.015f, StreetNightCalculator.GetCatchBase(GameKind.HighCard), 0.0001f);
         }
 
         [Test]

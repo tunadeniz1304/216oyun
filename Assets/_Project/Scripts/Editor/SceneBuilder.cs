@@ -503,7 +503,7 @@ namespace HouseEdge.Editor
             var miniGameButton = MakeButton(ctx, topBar, "MiniGameButton", "Tables", 18f);
             PlaceHudRect(miniGameButton.gameObject, 1744f, 66f, 160f, 28f);
 
-            var goals = StretchTopLeft(root, "GoalsPanel", HudBottomOffset, 124f, 760f);
+            var goals = StretchTopLeft(root, "GoalsPanel", HudBottomOffset, 152f, 760f);
             goals.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.85f);
             MakeText(ctx, goals, "Goal1Text", "", 24f, TextAlignmentOptions.TopLeft, false);
             PlaceFixed(goals.transform.Find("Goal1Text").gameObject, 16f, 4f, 720f, 36f);
@@ -511,6 +511,18 @@ namespace HouseEdge.Editor
             PlaceFixed(goals.transform.Find("Goal2Text").gameObject, 16f, 44f, 720f, 36f);
             MakeText(ctx, goals, "Goal3Text", "", 24f, TextAlignmentOptions.TopLeft, false);
             PlaceFixed(goals.transform.Find("Goal3Text").gameObject, 16f, 84f, 720f, 36f);
+            // H-01 ilerleme çubuğu: $500 harita eşiğine dolum (HudController doldurur).
+            var goalBarBg = Child(goals, "GoalProgressBarBg", typeof(RectTransform), typeof(Image));
+            goalBarBg.GetComponent<Image>().color = new Color(0.25f, 0.25f, 0.30f, 0.9f);
+            PlaceFixed(goalBarBg, 16f, 126f, 720f, 14f);
+            var goalBarFill = Child(goals, "GoalProgressFill", typeof(RectTransform), typeof(Image));
+            var goalBarFillImage = goalBarFill.GetComponent<Image>();
+            goalBarFillImage.type = Image.Type.Filled;
+            goalBarFillImage.fillMethod = Image.FillMethod.Horizontal;
+            goalBarFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            goalBarFillImage.color = new Color(0.85f, 0.65f, 0.20f, 1f);
+            goalBarFillImage.fillAmount = 0f;
+            PlaceFixed(goalBarFill, 16f, 126f, 720f, 14f);
 
             var speedObj = Child(root, "SpeedControls", typeof(RectTransform));
             var speed = speedObj.GetComponent<RectTransform>();
@@ -987,9 +999,12 @@ namespace HouseEdge.Editor
             MakeText(ctx, content, "SummaryText", "", 24f, TextAlignmentOptions.Center, false);
             StretchTop(content.transform.Find("SummaryText"), 68f, 60f);
             MakeButton(ctx, content, "CleanTrashButton", "Clean trash", 24f);
-            PlaceFixed(content.transform.Find("CleanTrashButton").gameObject, 24f, 136f, 280f, 52f);
+            PlaceFixed(content.transform.Find("CleanTrashButton").gameObject, 24f, 136f, 186f, 52f);
             MakeButton(ctx, content, "OpenNightButton", "Open the night", 24f);
-            PlaceFixed(content.transform.Find("OpenNightButton").gameObject, 320f, 136f, 280f, 52f);
+            PlaceFixed(content.transform.Find("OpenNightButton").gameObject, 222f, 136f, 186f, 52f);
+            // H-14: mekândan haritaya yol (D-12/D-13 kapısı PlanPanelController'dadır).
+            MakeButton(ctx, content, "CityMapButton", "City Map / Relocate", 20f);
+            PlaceFixed(content.transform.Find("CityMapButton").gameObject, 420f, 136f, 186f, 52f);
 
             // Insa bolumu: her liste tam genislikte tek sutun (BUG-R3-05).
             MakeText(ctx, content, "BuildSummaryText", "", 24f, TextAlignmentOptions.TopLeft, false);
@@ -2122,6 +2137,7 @@ namespace HouseEdge.Editor
             {
                 systems.AddComponent<StreetNightController>();
                 systems.AddComponent<NightController>();
+                systems.AddComponent<MilestoneManager>();
             });
             Sprite bg = FindSprite(ctx, "bgd_street_corner", "bg_street_night", "street_night", "bg_street");
             if (bg != null)
@@ -2155,6 +2171,7 @@ namespace HouseEdge.Editor
             {
                 systems.AddComponent<RelocationManager>();
                 systems.AddComponent<CityMapController>();
+                systems.AddComponent<MilestoneManager>();
             });
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "CityMapPanel", canvas);

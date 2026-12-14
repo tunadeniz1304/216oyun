@@ -145,13 +145,23 @@ namespace HouseEdge.UI
                 builder.Append("Loan from Kara Necmi: ").Append(HudTextFormatter.FormatSignedCash(report.LoanFromKaraNecmi)).AppendLine();
             }
             builder.Append("Cash on hand: ").Append(HudTextFormatter.FormatCash(report.CashAfter)).AppendLine();
+            // H-01/H-02: sıradaki eşik her sokak raporunda yazılıdır.
+            builder.Append(GoalProgress.FormatStreetReportGoal(
+                report.CashAfter,
+                report.CityMapUnlockCash,
+                report.IsCityMapUnlocked || report.CityMapUnlockedNow,
+                report.FirstVenuePriceCash,
+                report.FirstTablePriceCash)).AppendLine();
             if (report.ClosedGameIds != null && report.ClosedGameIds.Count > 0)
             {
                 builder.Append("Closed tonight: ").Append(string.Join(", ", report.ClosedGameIds)).AppendLine();
             }
             if (report.CityMapUnlockedNow)
             {
-                builder.AppendLine("The city map is open — $500 reached.");
+                int threshold = report.CityMapUnlockCash > 0
+                    ? report.CityMapUnlockCash
+                    : GoalProgress.DefaultCityMapUnlockCash;
+                builder.AppendLine("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
             }
             return builder.ToString().TrimEnd();
         }
