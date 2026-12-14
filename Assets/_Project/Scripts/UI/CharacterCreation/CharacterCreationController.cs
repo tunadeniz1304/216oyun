@@ -1,0 +1,210 @@
+using System;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Data;
+using HouseEdge.Simulation;
+using UnityEngine;
+
+namespace HouseEdge.UI
+{
+    /// <summary>
+    /// Karakter yaratma denetleyicisi iskeleti (WP10). Adim akisi:
+    /// cinsiyet -> gorunum -> isim/mekan -> attribute -> onay
+    /// (saf akis CharacterCreationSession'dadir). Prefab/UI baglantisini
+    /// WP8 sahne entegrasyonu yapar: butonlar bu metotlari cagirir,
+    /// StepChanged/DraftChanged ile gorunum tazelenir. uGUI bagimliligi
+    /// yoktur; onayda CreationConfirmed yayimlanir, GameSession (WP1)
+    /// GameState'i baglar.
+    /// </summary>
+    public class CharacterCreationController : MonoBehaviour
+    {
+        [SerializeField] private LayeredCharacterView previewView;
+
+        // Dalga 1 Outfit SO seti (sac + baslangic kiyafetleri); entegrasyonda
+        // prefaba atanir. Bos ise onizleme katman sprite'lari gorunmez kalir.
+        [SerializeField] private Outfit[] outfitAssets;
+
+        private CharacterCreationSession _session;
+
+        public event Action StepChanged;
+        public event Action DraftChanged;
+        public event Action<CharacterCreationDraft> CreationConfirmed;
+
+        public CharacterCreationSession Session => _session;
+        public CharacterCreationDraft Draft => _session != null ? _session.Draft : null;
+        public CharacterCreationStep CurrentStep => _session != null
+            ? _session.Step
+            : CharacterCreationStep.Gender;
+
+        private void Awake()
+        {
+            StartNew();
+        }
+
+        public void StartNew()
+        {
+            _session = new CharacterCreationSession();
+            RefreshPreview();
+            if (StepChanged != null) StepChanged.Invoke();
+            if (DraftChanged != null) DraftChanged.Invoke();
+        }
+
+        public void StartNew(int attributePointsAtStart)
+        {
+            CharacterCreationDraft draft = CharacterOptionCatalog.CreateDefaultDraft();
+            draft.UnspentPoints = Math.Max(0, attributePointsAtStart);
+            _session = new CharacterCreationSession(draft, attributePointsAtStart);
+            RefreshPreview();
+            if (StepChanged != null) StepChanged.Invoke();
+            if (DraftChanged != null) DraftChanged.Invoke();
+        }
+
+        // --- Adim 1: cinsiyet ---
+        public void SelectGender(CharacterGender gender)
+        {
+            EnsureSession();
+            _session.SelectGender(gender);
+            NotifyDraftChanged();
+        }
+
+        // --- Adim 2: gorunum (D-11 indeksleri) ---
+        public void SetHairIndex(int index)
+        {
+            EnsureSession();
+            Draft.HairIndex = ClampIndex(index, CharacterOptionCatalog.HairOptionCount);
+            NotifyDraftChanged();
+        }
+
+        public void SetFaceIndex(int index)
+        {
+            EnsureSession();
+            Draft.FaceIndex = ClampIndex(index, CharacterOptionCatalog.FaceOptionCount);
+            NotifyDraftChanged();
+        }
+
+        public void SetSkinToneIndex(int index)
+        {
+            EnsureSession();
+            Draft.SkinToneIndex = ClampIndex(index, CharacterOptionCatalog.SkinToneCount);
+            NotifyDraftChanged();
+        }
+
+        public void SetOutfitIndex(int index)
+        {
+            EnsureSession();
+            Draft.OutfitIndex = ClampIndex(index, CharacterOptionCatalog.StarterOutfitOptionCount);
+            NotifyDraftChanged();
+        }
+
+        // --- Adim 3: isim / lakap / mekan + tabela ---
+        public void SetDisplayName(string value)
+        {
+            EnsureSession();
+            Draft.DisplayName = value ?? "";
+            NotifyDraftChanged();
+        }
+
+        public void SetNickname(string value)
+        {
+            EnsureSession();
+            Draft.Nickname = value ?? "";
+            NotifyDraftChanged();
+        }
+
+        public void SetVenueName(string value)
+        {
+            EnsureSession();
+            Draft.VenueName = value ?? "";
+            NotifyDraftChanged();
+        }
+
+        public void SetSignColorId(string signColorId)
+        {
+            EnsureSession();
+            Draft.SignColorId = signColorId ?? "";
+            NotifyDraftChanged();
+        }
+
+        public void SetSignSymbolId(string signSymbolId)
+        {
+            EnsureSession();
+            Draft.SignSymbolId = signSymbolId ?? "";
+            NotifyDraftChanged();
+        }
+
+        // --- Adim 4: attribute dagitimi ---
+        public bool TrySpendPoint(PlayerAttributeKind kind)
+        {
+            EnsureSession();
+            bool ok = _session.TrySpendPoint(kind);
+            if (ok) NotifyDraftChanged();
+            return ok;
+        }
+
+        public bool TryRefundPoint(PlayerAttributeKind kind)
+        {
+            EnsureSession();
+            bool ok = _session.TryRefundPoint(kind);
+            if (ok) NotifyDraftChanged();
+            return ok;
+        }
+
+        // --- Akis ---
+        public bool GoNext(out CharacterValidationResult result)
+        {
+            EnsureSession();
+            bool ok = _session.TryAdvance(out result);
+            if (ok && StepChanged != null) StepChanged.Invoke();
+            return ok;
+        }
+
+        public bool GoBack()
+        {
+            EnsureSession();
+            bool ok = _session.GoBack();
+            if (ok && StepChanged != null) StepChanged.Invoke();
+            return ok;
+        }
+
+        /// <summary>
+        /// Adim 5 (onay): taslagi state.Player'a yazar; basarida
+        /// CreationConfirmed yayimlar (WP1/WP8 GameSession'a baglar).
+        /// </summary>
+        public bool TryConfirm(GameState state, out CharacterValidationResult result)
+        {
+            EnsureSession();
+            bool ok = _session.TryConfirm(state, out result);
+            if (ok)
+            {
+                RefreshPreview();
+                if (CreationConfirmed != null) CreationConfirmed.Invoke(Draft);
+            }
+            return ok;
+        }
+
+        public void RefreshPreview()
+        {
+            if (previewView != null && Draft != null)
+            {
+                previewView.ApplyDraft(Draft, outfitAssets);
+            }
+        }
+
+        private void NotifyDraftChanged()
+        {
+            RefreshPreview();
+            if (DraftChanged != null) DraftChanged.Invoke();
+        }
+
+        private void EnsureSession()
+        {
+            if (_session == null) _session = new CharacterCreationSession();
+        }
+
+        private static int ClampIndex(int index, int count)
+        {
+            if (index < 0) return 0;
+            if (index >= count) return count - 1;
+            return index;
+        }
+    }
+}
