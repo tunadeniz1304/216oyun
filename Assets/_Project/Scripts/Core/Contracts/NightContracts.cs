@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+
+namespace HouseEdge.Core.Contracts
+{
+    [Serializable]
+    public class NightPlanState
+    {
+        public NightMode Mode = NightMode.Street;
+        public List<string> StaffOnLeaveIds = new List<string>();
+        public int BribePaidTonight = 0;
+        public bool DisableRiggingTonight = false;
+        public List<string> SpecialModifierFlagKeys = new List<string>();
+    }
+
+    [Serializable]
+    public class ArchetypeCountState
+    {
+        public CustomerArchetypeKind Kind = CustomerArchetypeKind.LocalRegular;
+        public int CustomerCount = 0;
+        public int TotalBet = 0;
+    }
+
+    [Serializable]
+    public class NightSimulationState
+    {
+        public int NightNumber = 0;
+        public NightMode Mode = NightMode.Street;
+        public int SliceIndex = 0;
+        public int TotalSlicesPlanned = 4;
+        public int CustomersArrived = 0;
+        public int TotalBetAmount = 0;
+        public int GrossGamingRevenue = 0;
+        public int DrinkRevenue = 0;
+        public int TheftAmount = 0;
+        public int IncidentCount = 0;
+        public float SatisfactionSum = 0f;
+        public int SatisfactionSamples = 0;
+        public List<ArchetypeCountState> ArchetypeCounts = new List<ArchetypeCountState>();
+    }
+
+    [Serializable]
+    public class NightSliceResult
+    {
+        public int SliceIndex = 0;
+        public int CustomersArrivedThisSlice = 0;
+        public int GrossRevenueThisSlice = 0;
+        public float SatisfactionAverageThisSlice = 50f;
+        public int IncidentCountThisSlice = 0;
+        public List<string> IncidentEventIdsSpawned = new List<string>();
+        public List<string> MessageCodes = new List<string>();
+        public bool IsLastSlice = false;
+    }
+
+    [Serializable]
+    public class ExpenseBreakdown
+    {
+        public int Rent = 0;
+        public int Wages = 0;
+        public int Electricity = 0;
+        public int Maintenance = 0;
+        public int Agreements = 0;
+
+        public int Total
+        {
+            get { return Rent + Wages + Electricity + Maintenance + Agreements; }
+        }
+    }
+
+    [Serializable]
+    public class NightReport
+    {
+        public int NightNumber = 0;
+        public NightMode Mode = NightMode.Street;
+        public int CustomersServed = 0;
+        public int TotalBet = 0;
+        public int GrossGamingRevenue = 0;
+        public int DrinkRevenue = 0;
+        public int TheftAmount = 0;
+        public int IncidentCount = 0;
+        public ExpenseBreakdown Expenses = new ExpenseBreakdown();
+        public int PassiveNetTotal = 0;
+        public int NetProfit = 0;
+        public float ReputationDelta = 0f;
+        public float HeatDelta = 0f;
+        public float CustomerTrustDelta = 0f;
+        public float AverageSatisfaction = 50f;
+        public int CashAfter = 0;
+        public List<string> MilestoneIdsCompleted = new List<string>();
+        public List<string> MajorEventIds = new List<string>();
+        public bool RaidTriggered = false;
+        public bool ForeclosureTriggered = false;
+        public string EndReasonCode = "";
+    }
+
+    [Serializable]
+    public class PassiveVenueResult
+    {
+        public string VenueInstanceId = "";
+        public int NetCash = 0;
+        public float HeatDelta = 0f;
+        public float ReputationDelta = 0f;
+    }
+
+    [Serializable]
+    public class StreetCheatInput
+    {
+        public GameKind Kind = GameKind.HiLo;
+        public int Bet = 0;
+        public int CheatSkill = 1;
+        public float OpponentAttention = 0.5f;
+        public float ReflexQuality = 0f;
+        public int GameDifficulty = 2;
+    }
+
+    [Serializable]
+    public class StreetCheatResolution
+    {
+        public bool Caught = false;
+        public float CatchRisk = 0f;
+        public float ReflexQuality = 0f;
+        public string EndReasonCode = "";
+    }
+
+    public interface INightSimulator
+    {
+        NightSimulationState BeginNight(GameState state, IContentCatalog catalog, IGameRandom rng);
+        NightSliceResult SimulateSlice(GameState state, NightSimulationState sim, IContentCatalog catalog, IGameRandom rng);
+        NightReport CompleteNight(GameState state, NightSimulationState sim, IContentCatalog catalog, IGameRandom rng);
+    }
+
+    public interface IEconomyCalculator
+    {
+        int CalculateCustomerCount(VenueTier tier, float reputation, int attraction, int totalCapacity, BalanceConfigData balance);
+        int CalculateGamingRevenue(int totalBet, float houseEdge, float dealerLossRatio);
+        float CalculateSatisfaction(CustomerArchetypeData archetype, float houseEdge, int comfort, int security, BalanceConfigData balance);
+        float CalculateHeatDelta(GameState state, BalanceConfigData balance, float nightlyProfit, int riggedTableCount, int incidentSeverity);
+    }
+
+    public interface IPassiveVenueSimulator
+    {
+        PassiveVenueResult SimulatePassiveNight(GameState state, VenueInstanceState venue, IContentCatalog catalog, IGameRandom rng);
+    }
+
+    public interface IStreetNightCalculator
+    {
+        StreetCheatResolution ResolveCheat(GameState state, StreetCheatInput input, IGameRandom rng);
+        int CalculateCaughtPenalty(int bet, int streetCashWonTonight, BalanceConfigData balance);
+        void CloseGameForNight(GameState state, GameKind kind);
+    }
+}
