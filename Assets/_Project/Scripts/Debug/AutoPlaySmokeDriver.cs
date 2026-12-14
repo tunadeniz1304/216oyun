@@ -169,15 +169,15 @@ namespace HouseEdge.SmokeTest
             yield return Capture("02b_character_randomize.png");
             ClickButtonNamed("NextButton"); // Gorunum -> Kimlik
             yield return new WaitForSecondsRealtime(0.4f);
-            bool idOk = SetInputNamedWithNotify("NameInput", "Smoke Tester")
-                && SetInputNamedWithNotify("NicknameInput", "Smoke")
-                && SetInputNamedWithNotify("VenueNameInput", "Smoke Club");
+            bool idOk = SetInputNamedWithNotify("NameInput", "Lucky Tony")
+                && SetInputNamedWithNotify("NicknameInput", "Tony")
+                && SetInputNamedWithNotify("VenueNameInput", "Harbor Lounge");
             if (!idOk && creationController != null)
             {
                 FileLog("BUGCTX identity inputlari bulunamadi; controller kestirmesi");
-                creationController.SetDisplayName("Smoke Tester");
-                creationController.SetNickname("Smoke");
-                creationController.SetVenueName("Smoke Club");
+                creationController.SetDisplayName("Lucky Tony");
+                creationController.SetNickname("Tony");
+                creationController.SetVenueName("Harbor Lounge");
             }
             ClickButtonNamed("NextButton"); // Kimlik -> Ozellik
             yield return new WaitForSecondsRealtime(0.4f);
