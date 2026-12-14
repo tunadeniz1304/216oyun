@@ -1,0 +1,494 @@
+{
+ "itm_air_conditioner_cheap_a": [
+  0.500001,
+  0.420094
+ ],
+ "itm_air_conditioner_luxury_a": [
+  0.500001,
+  0.420094
+ ],
+ "itm_air_conditioner_standard_a": [
+  0.500001,
+  0.420094
+ ],
+ "itm_bar_counter_cheap_a": [
+  0.500001,
+  0.417331
+ ],
+ "itm_bar_counter_coffeehouse_a": [
+  0.500001,
+  0.417331
+ ],
+ "itm_bar_counter_luxury_a": [
+  0.500001,
+  0.417331
+ ],
+ "itm_bar_counter_neonclub_a": [
+  0.500001,
+  0.417331
+ ],
+ "itm_bar_counter_palace_a": [
+  0.500001,
+  0.417331
+ ],
+ "itm_bar_counter_standard_a": [
+  0.500001,
+  0.417331
+ ],
+ "itm_bar_counter_vegas_a": [
+  0.500001,
+  0.417331
+ ],
+ "itm_bar_stool_cheap_a": [
+  0.500001,
+  0.442591
+ ],
+ "itm_bar_stool_luxury_a": [
+  0.500001,
+  0.442591
+ ],
+ "itm_bar_stool_standard_a": [
+  0.500001,
+  0.442591
+ ],
+ "itm_blackjack_table_cheap_a": [
+  0.500001,
+  0.444099
+ ],
+ "itm_blackjack_table_luxury_a": [
+  0.500001,
+  0.444099
+ ],
+ "itm_blackjack_table_standard_a": [
+  0.500001,
+  0.444099
+ ],
+ "itm_broken_furniture_a": [
+  0.500001,
+  0.438798
+ ],
+ "itm_cardboard_boxes_a": [
+  0.500001,
+  0.473836
+ ],
+ "itm_cash_register_cheap_a": [
+  0.500001,
+  0.461731
+ ],
+ "itm_cash_register_luxury_a": [
+  0.500001,
+  0.461731
+ ],
+ "itm_cash_register_standard_a": [
+  0.500001,
+  0.461731
+ ],
+ "itm_cassette_radio_cheap_a": [
+  0.500001,
+  0.464015
+ ],
+ "itm_cassette_radio_luxury_a": [
+  0.500001,
+  0.464015
+ ],
+ "itm_cassette_radio_standard_a": [
+  0.500001,
+  0.464015
+ ],
+ "itm_chair_cheap_a": [
+  0.500001,
+  0.431108
+ ],
+ "itm_chair_luxury_a": [
+  0.500001,
+  0.431108
+ ],
+ "itm_chair_standard_a": [
+  0.500001,
+  0.431108
+ ],
+ "itm_chandelier_cheap_a": [
+  0.500001,
+  0.440056
+ ],
+ "itm_chandelier_coffeehouse_a": [
+  0.500001,
+  0.440056
+ ],
+ "itm_chandelier_luxury_a": [
+  0.500001,
+  0.440056
+ ],
+ "itm_chandelier_neonclub_a": [
+  0.500001,
+  0.440056
+ ],
+ "itm_chandelier_palace_a": [
+  0.500001,
+  0.440056
+ ],
+ "itm_chandelier_standard_a": [
+  0.500001,
+  0.440056
+ ],
+ "itm_chandelier_vegas_a": [
+  0.500001,
+  0.440056
+ ],
+ "itm_coat_rack_cheap_a": [
+  0.500001,
+  0.362214
+ ],
+ "itm_coat_rack_luxury_a": [
+  0.500001,
+  0.362214
+ ],
+ "itm_coat_rack_standard_a": [
+  0.500001,
+  0.362214
+ ],
+ "itm_craps_table_cheap_a": [
+  0.500001,
+  0.423727
+ ],
+ "itm_craps_table_luxury_a": [
+  0.500001,
+  0.423727
+ ],
+ "itm_craps_table_standard_a": [
+  0.500001,
+  0.423727
+ ],
+ "itm_crash_arcade_cheap_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_crash_arcade_luxury_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_crash_arcade_standard_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_crt_tv_cheap_a": [
+  0.500001,
+  0.468508
+ ],
+ "itm_crt_tv_luxury_a": [
+  0.500001,
+  0.468508
+ ],
+ "itm_crt_tv_standard_a": [
+  0.500001,
+  0.468508
+ ],
+ "itm_generator_cheap_a": [
+  0.500001,
+  0.455839
+ ],
+ "itm_generator_luxury_a": [
+  0.500001,
+  0.455839
+ ],
+ "itm_generator_standard_a": [
+  0.500001,
+  0.455839
+ ],
+ "itm_hilo_table_cheap_a": [
+  0.500001,
+  0.444099
+ ],
+ "itm_hilo_table_luxury_a": [
+  0.500001,
+  0.444099
+ ],
+ "itm_hilo_table_standard_a": [
+  0.500001,
+  0.444099
+ ],
+ "itm_jukebox_cheap_a": [
+  0.500001,
+  0.385946
+ ],
+ "itm_jukebox_luxury_a": [
+  0.500001,
+  0.385946
+ ],
+ "itm_jukebox_standard_a": [
+  0.500001,
+  0.385946
+ ],
+ "itm_mines_machine_cheap_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_mines_machine_luxury_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_mines_machine_standard_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_neon_sign_cheap_a": [
+  0.500001,
+  0.399801
+ ],
+ "itm_neon_sign_luxury_a": [
+  0.500001,
+  0.399801
+ ],
+ "itm_neon_sign_standard_a": [
+  0.500001,
+  0.399801
+ ],
+ "itm_payphone_cheap_a": [
+  0.500001,
+  0.443376
+ ],
+ "itm_payphone_luxury_a": [
+  0.500001,
+  0.443376
+ ],
+ "itm_payphone_standard_a": [
+  0.500001,
+  0.443376
+ ],
+ "itm_plant_cheap_a": [
+  0.500001,
+  0.40814
+ ],
+ "itm_plant_coffeehouse_a": [
+  0.500001,
+  0.40814
+ ],
+ "itm_plant_luxury_a": [
+  0.500001,
+  0.40814
+ ],
+ "itm_plant_neonclub_a": [
+  0.500001,
+  0.40814
+ ],
+ "itm_plant_palace_a": [
+  0.500001,
+  0.40814
+ ],
+ "itm_plant_standard_a": [
+  0.500001,
+  0.40814
+ ],
+ "itm_plant_vegas_a": [
+  0.500001,
+  0.40814
+ ],
+ "itm_roulette_table_cheap_a": [
+  0.500001,
+  0.422147
+ ],
+ "itm_roulette_table_luxury_a": [
+  0.500001,
+  0.422147
+ ],
+ "itm_roulette_table_standard_a": [
+  0.500001,
+  0.422147
+ ],
+ "itm_rug_cheap_a": [
+  0.500001,
+  0.499025
+ ],
+ "itm_rug_coffeehouse_a": [
+  0.500001,
+  0.499025
+ ],
+ "itm_rug_luxury_a": [
+  0.500001,
+  0.499025
+ ],
+ "itm_rug_neonclub_a": [
+  0.500001,
+  0.499025
+ ],
+ "itm_rug_palace_a": [
+  0.500001,
+  0.499025
+ ],
+ "itm_rug_standard_a": [
+  0.500001,
+  0.499025
+ ],
+ "itm_rug_vegas_a": [
+  0.500001,
+  0.499025
+ ],
+ "itm_security_camera_cheap_a": [
+  0.500001,
+  0.478104
+ ],
+ "itm_security_camera_luxury_a": [
+  0.500001,
+  0.478104
+ ],
+ "itm_security_camera_standard_a": [
+  0.500001,
+  0.478104
+ ],
+ "itm_slot_machine_cheap_a": [
+  0.500001,
+  0.384491
+ ],
+ "itm_slot_machine_luxury_a": [
+  0.500001,
+  0.384491
+ ],
+ "itm_slot_machine_standard_a": [
+  0.500001,
+  0.384491
+ ],
+ "itm_sofa_set_cheap_a": [
+  0.500001,
+  0.434936
+ ],
+ "itm_sofa_set_coffeehouse_a": [
+  0.500001,
+  0.434936
+ ],
+ "itm_sofa_set_luxury_a": [
+  0.500001,
+  0.434936
+ ],
+ "itm_sofa_set_neonclub_a": [
+  0.500001,
+  0.434936
+ ],
+ "itm_sofa_set_palace_a": [
+  0.500001,
+  0.434936
+ ],
+ "itm_sofa_set_standard_a": [
+  0.500001,
+  0.434936
+ ],
+ "itm_sofa_set_vegas_a": [
+  0.500001,
+  0.434936
+ ],
+ "itm_stage_platform_cheap_a": [
+  0.500001,
+  0.349584
+ ],
+ "itm_stage_platform_luxury_a": [
+  0.500001,
+  0.349584
+ ],
+ "itm_stage_platform_standard_a": [
+  0.500001,
+  0.349584
+ ],
+ "itm_steel_safe_cheap_a": [
+  0.500001,
+  0.413502
+ ],
+ "itm_steel_safe_luxury_a": [
+  0.500001,
+  0.413502
+ ],
+ "itm_steel_safe_standard_a": [
+  0.500001,
+  0.413502
+ ],
+ "itm_table_props_sheet_a": [
+  0.500001,
+  0.495073
+ ],
+ "itm_toilet_sink_cheap_a": [
+  0.500001,
+  0.434933
+ ],
+ "itm_toilet_sink_luxury_a": [
+  0.500001,
+  0.434933
+ ],
+ "itm_toilet_sink_standard_a": [
+  0.500001,
+  0.434933
+ ],
+ "itm_toolbox_a": [
+  0.500001,
+  0.47343
+ ],
+ "itm_trash_pile_v1_a": [
+  0.500001,
+  0.424411
+ ],
+ "itm_trash_pile_v2_a": [
+  0.500001,
+  0.424411
+ ],
+ "itm_video_poker_machine_cheap_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_video_poker_machine_luxury_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_video_poker_machine_standard_a": [
+  0.500001,
+  0.36834
+ ],
+ "itm_vip_lounge_table_cheap_a": [
+  0.500001,
+  0.473364
+ ],
+ "itm_vip_lounge_table_luxury_a": [
+  0.500001,
+  0.473364
+ ],
+ "itm_vip_lounge_table_standard_a": [
+  0.500001,
+  0.473364
+ ],
+ "itm_wall_painting_cheap_a": [
+  0.500001,
+  0.452866
+ ],
+ "itm_wall_painting_coffeehouse_a": [
+  0.500001,
+  0.452866
+ ],
+ "itm_wall_painting_luxury_a": [
+  0.500001,
+  0.452866
+ ],
+ "itm_wall_painting_neonclub_a": [
+  0.500001,
+  0.452866
+ ],
+ "itm_wall_painting_palace_a": [
+  0.500001,
+  0.452866
+ ],
+ "itm_wall_painting_standard_a": [
+  0.500001,
+  0.452866
+ ],
+ "itm_wall_painting_vegas_a": [
+  0.500001,
+  0.452866
+ ],
+ "itm_wheel_of_fortune_cheap_a": [
+  0.500001,
+  0.323943
+ ],
+ "itm_wheel_of_fortune_luxury_a": [
+  0.500001,
+  0.323943
+ ],
+ "itm_wheel_of_fortune_standard_a": [
+  0.500001,
+  0.323943
+ ]
+}

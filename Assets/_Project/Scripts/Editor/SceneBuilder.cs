@@ -292,7 +292,7 @@ namespace HouseEdge.Editor
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
             TMP_FontAsset font = title ? ctx.TitleFont : ctx.BodyFont;
-            if (font != null) tmp.font = font;
+            if (font != null) { tmp.font = font; if (font.material != null) tmp.material = font.material; }
             return tmp;
         }
 
@@ -316,7 +316,7 @@ namespace HouseEdge.Editor
             tmp.fontSize = fontSize;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = TextColor;
-            if (ctx.BodyFont != null) tmp.font = ctx.BodyFont;
+            if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
             return button;
         }
 
@@ -604,7 +604,7 @@ namespace HouseEdge.Editor
             var tmp = textObj.AddComponent<TextMeshProUGUI>();
             tmp.fontSize = 26f;
             tmp.color = TextColor;
-            if (ctx.BodyFont != null) tmp.font = ctx.BodyFont;
+            if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
             input.textComponent = tmp;
         }
 
@@ -683,7 +683,7 @@ namespace HouseEdge.Editor
             var tmp = textObj.AddComponent<TextMeshProUGUI>();
             tmp.fontSize = 24f;
             tmp.color = TextColor;
-            if (ctx.BodyFont != null) tmp.font = ctx.BodyFont;
+            if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
             input.textComponent = tmp;
         }
 
@@ -818,7 +818,7 @@ namespace HouseEdge.Editor
             var tmp = obj.AddComponent<TextMeshProUGUI>();
             tmp.fontSize = 26f;
             tmp.color = TextColor;
-            if (ctx.BodyFont != null) tmp.font = ctx.BodyFont;
+            if (ctx.BodyFont != null) { tmp.font = ctx.BodyFont; if (ctx.BodyFont.material != null) tmp.material = ctx.BodyFont.material; }
             return tmp;
         }
 
@@ -1126,11 +1126,23 @@ namespace HouseEdge.Editor
             var audio = obj.AddComponent<AudioManager>();
             ApplyAudioClips(ctx, audio);
             var bootstrap = obj.AddComponent<GameBootstrap>();
-            SetSerializedRef(bootstrap, "catalogAsset", ctx.Catalog);
+            SetSerializedRef(bootstrap, "catalogAsset", ReloadCatalogIfUnloaded(ctx));
             SetSerializedRef(bootstrap, "titleFontAsset", ctx.TitleFont);
             SetSerializedRef(bootstrap, "bodyFontAsset", ctx.BodyFont);
             if (configure != null) configure(obj);
             return obj;
+        }
+
+        // EditorSceneManager.OpenScene (Single) kullanilmayan asset'leri
+        // bosaltir; LoadAssetAtPath ile bellekte tutulan katalog referansi
+        // sahte-null'a duser. Kullanim aninda yeniden yukleyip ctx'i guncelleriz.
+        private static ContentCatalog ReloadCatalogIfUnloaded(BuilderContext ctx)
+        {
+            if (ctx.Catalog == null)
+            {
+                ctx.Catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(CatalogPath);
+            }
+            return ctx.Catalog;
         }
 
         private static void SetSerializedRef(UnityEngine.Object target, string propertyName, UnityEngine.Object value)
@@ -1175,7 +1187,7 @@ namespace HouseEdge.Editor
             SceneManager.MoveGameObjectToScene(sessionRoot, scene);
             var saveManager = sessionRoot.AddComponent<SaveManager>();
             var session = sessionRoot.AddComponent<GameSession>();
-            SetSerializedRef(session, "catalogAsset", ctx.Catalog);
+            SetSerializedRef(session, "catalogAsset", ReloadCatalogIfUnloaded(ctx));
             SetSerializedRef(session, "saveManagerBehaviour", saveManager);
 
             CreateSystems(scene, ctx, null);
@@ -1192,17 +1204,18 @@ namespace HouseEdge.Editor
                 systems.AddComponent<StreetNightController>();
                 systems.AddComponent<NightController>();
             });
-            Sprite bg = FindSprite(ctx, "bg_street_night", "street_night", "bg_street");
+            Sprite bg = FindSprite(ctx, "bgd_street_corner", "bg_street_night", "street_night", "bg_street");
             if (bg != null)
             {
                 var bgObj = new GameObject("StreetBackground", typeof(SpriteRenderer));
                 SceneManager.MoveGameObjectToScene(bgObj, scene);
                 bgObj.GetComponent<SpriteRenderer>().sprite = bg;
                 bgObj.transform.position = new Vector3(0f, 0f, 5f);
+                FitBackgroundToCamera(bgObj, bg);
             }
             else
             {
-                Debug.LogWarning("[SceneBuilder] Sokak arka plan sprite'ı bulunamadı (bg_street_night).");
+                Debug.LogWarning("[SceneBuilder] Sokak arka plan sprite'ı bulunamadı (bgd_street_corner).");
             }
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "StreetPlayPanel", canvas);
@@ -1229,6 +1242,7 @@ namespace HouseEdge.Editor
             var gridObj = new GameObject("Grid", typeof(Grid), typeof(Tilemap), typeof(TilemapRenderer));
             SceneManager.MoveGameObjectToScene(gridObj, scene);
             var grid = gridObj.GetComponent<Grid>();
+            grid.cellLayout = GridLayout.CellLayout.Isometric;
             grid.cellSize = new Vector3(1f, 0.5f, 0f);
             grid.cellGap = Vector3.zero;
 
@@ -1236,17 +1250,18 @@ namespace HouseEdge.Editor
             CreateWorldRoot(scene, "ItemsRoot");
             CreateWorldRoot(scene, "CustomersRoot");
 
-            Sprite bg = FindSprite(ctx, "bg_venue_main", "venue_main", "bg_venue");
+            Sprite bg = FindSprite(ctx, "bgd_tier1_room_ruined", "bg_venue_main", "venue_main", "bg_venue");
             if (bg != null)
             {
                 var bgObj = new GameObject("VenueBackground", typeof(SpriteRenderer));
                 SceneManager.MoveGameObjectToScene(bgObj, scene);
                 bgObj.GetComponent<SpriteRenderer>().sprite = bg;
                 bgObj.transform.position = new Vector3(0f, 0f, 5f);
+                FitBackgroundToCamera(bgObj, bg);
             }
             else
             {
-                Debug.LogWarning("[SceneBuilder] Mekân arka plan sprite'ı bulunamadı (bg_venue_main).");
+                Debug.LogWarning("[SceneBuilder] Mekân arka plan sprite'ı bulunamadı (bgd_tier1_room_ruined).");
             }
 
             CreateSystems(scene, ctx, delegate (GameObject systems)
@@ -1261,7 +1276,16 @@ namespace HouseEdge.Editor
                 systems.AddComponent<RivalManager>();
                 systems.AddComponent<RelocationManager>();
                 systems.AddComponent<NightController>();
+                systems.AddComponent<VenuePlacementSync>();
             });
+
+            VenuePlacementSync sync = null;
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].name == "Systems") sync = roots[i].GetComponent<VenuePlacementSync>();
+            }
+            if (sync != null) FillVenueItemAssets(sync);
 
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "PlanPanel", canvas);
@@ -1271,6 +1295,45 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "MiniGameHostPanel", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
             InstantiatePanel(ctx, "ToastView", canvas);
+        }
+
+        // Arka plan sprite'ini kamera gorunur yuksekligine (orthoSize 5 -> 10
+        // birim) sigdirir; placeholder'lar farkli PPU/boyutta olabilir.
+        private static void FitBackgroundToCamera(GameObject bgObj, Sprite bg)
+        {
+            float heightWorld = bg.rect.height / Mathf.Max(1f, bg.pixelsPerUnit);
+            if (heightWorld <= 0f) return;
+            float scale = 10f / heightWorld;
+            bgObj.transform.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        private static void FillVenueItemAssets(VenuePlacementSync sync)
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Item", new[] { "Assets/_Project/ScriptableObjects/Items" });
+            var assets = new List<UnityEngine.Object>();
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var item = AssetDatabase.LoadAssetAtPath<HouseEdge.Data.Item>(path);
+                if (item != null) assets.Add(item);
+            }
+            assets.Sort(delegate (UnityEngine.Object a, UnityEngine.Object b)
+            {
+                return string.Compare(a.name, b.name, StringComparison.Ordinal);
+            });
+            var serialized = new SerializedObject(sync);
+            SerializedProperty property = serialized.FindProperty("itemAssets");
+            if (property == null)
+            {
+                Debug.LogWarning("[SceneBuilder] VenuePlacementSync.itemAssets alanı bulunamadı.");
+                return;
+            }
+            property.arraySize = assets.Count;
+            for (int i = 0; i < assets.Count; i++)
+            {
+                property.GetArrayElementAtIndex(i).objectReferenceValue = assets[i];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void CreateWorldRoot(Scene scene, string name)

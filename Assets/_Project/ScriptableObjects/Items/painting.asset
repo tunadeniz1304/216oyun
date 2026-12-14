@@ -35,3 +35,6 @@ MonoBehaviour:
   MinTier: 1
   Wave: 1
   Theme: 3
+  SpriteCheap: {fileID: 21300000, guid: 2c995d1d0a4519f47ab3cb50ae236dfa, type: 3}
+  SpriteStandard: {fileID: 21300000, guid: 93610d95bceb49d4682aef886a52d7c6, type: 3}
+  SpriteLuxury: {fileID: 21300000, guid: f5251b506a0a20742a5f4ce0cc53b868, type: 3}

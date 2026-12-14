@@ -20,6 +20,7 @@ namespace HouseEdge.UI
         private CharacterCreationController _controller;
         private GameSession _session;
         private Action<GameState> _onConfirmed;
+        private bool _showRequested;
 
         private TextMeshProUGUI _stepText;
         private TextMeshProUGUI _summaryText;
@@ -76,7 +77,10 @@ namespace HouseEdge.UI
 
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
-            gameObject.SetActive(false);
+            // Panel prefab'i inaktif kurulur; Awake ilk aktivasyonda calisir.
+            // Show() bu bayragi onceden set ettiginden yalnizca dogrudan
+            // (Show'suz) aktivasyonlarda kendini gizler.
+            if (!_showRequested) gameObject.SetActive(false);
         }
 
         private void OnEnable()
@@ -103,6 +107,7 @@ namespace HouseEdge.UI
         /// <summary>Paneli açar; onayda onConfirmed yeni GameState ile çağrılır.</summary>
         public void Show(Action<GameState> onConfirmed)
         {
+            _showRequested = true;
             _onConfirmed = onConfirmed;
             if (_session == null) _session = GameSession.Instance;
             int points = 2;
@@ -117,6 +122,7 @@ namespace HouseEdge.UI
 
         public void Hide()
         {
+            _showRequested = false;
             gameObject.SetActive(false);
         }
 

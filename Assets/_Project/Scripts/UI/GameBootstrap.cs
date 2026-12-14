@@ -77,39 +77,39 @@ namespace HouseEdge.UI
 
         private void InitializeManagers(GameSession session, GameState state, IContentCatalog catalog)
         {
-            var buildManager = FindAnyObjectByType<BuildManager>();
+            var buildManager = FindInScene<BuildManager>();
             if (buildManager != null) buildManager.Initialize(state, catalog);
 
-            var relocationManager = FindAnyObjectByType<RelocationManager>();
+            var relocationManager = FindInScene<RelocationManager>();
             if (relocationManager != null) relocationManager.Initialize(state, catalog);
 
-            var staffManager = FindAnyObjectByType<StaffManager>();
+            var staffManager = FindInScene<StaffManager>();
             if (staffManager != null)
             {
                 staffManager.State = state;
                 staffManager.Catalog = catalog;
             }
 
-            var cityMapController = FindAnyObjectByType<CityMapController>();
+            var cityMapController = FindInScene<CityMapController>();
             if (cityMapController != null && relocationManager != null)
             {
                 SetPrivateField(cityMapController, "relocationManager", relocationManager);
             }
 
-            var rivalManager = FindAnyObjectByType<RivalManager>();
+            var rivalManager = FindInScene<RivalManager>();
             if (rivalManager != null) rivalManager.EnsureDefaultRivals(state);
 
-            var nightController = FindAnyObjectByType<NightController>();
+            var nightController = FindInScene<NightController>();
             if (nightController != null) nightController.ConfigureFromSession();
 
-            var streetController = FindAnyObjectByType<StreetNightController>();
+            var streetController = FindInScene<StreetNightController>();
             if (streetController != null && nightController != null && !streetController.IsConfigured)
             {
                 streetController.Configure(state, catalog.Balance, nightController.CreateNightRng(),
                     new StreetMiniGameFactory(new MiniGameFactory()));
             }
 
-            var buildPanel = FindAnyObjectByType<BuildPanelController>();
+            var buildPanel = FindInScene<BuildPanelController>();
             if (buildPanel != null && buildManager != null)
             {
                 SetPrivateField(buildPanel, "buildManager", buildManager);
@@ -118,24 +118,24 @@ namespace HouseEdge.UI
 
         private void WirePanels(GameSession session, GameState state, IContentCatalog catalog)
         {
-            var nightController = FindAnyObjectByType<NightController>();
-            var milestoneManager = FindAnyObjectByType<MilestoneManager>();
-            var eventManager = FindAnyObjectByType<EventManager>();
-            var streetController = FindAnyObjectByType<StreetNightController>();
+            var nightController = FindInScene<NightController>();
+            var milestoneManager = FindInScene<MilestoneManager>();
+            var eventManager = FindInScene<EventManager>();
+            var streetController = FindInScene<StreetNightController>();
 
-            var hud = FindAnyObjectByType<HudController>();
+            var hud = FindInScene<HudController>();
             if (hud != null) hud.Bind(session, nightController, milestoneManager);
 
-            var planPanel = FindAnyObjectByType<PlanPanelController>();
+            var planPanel = FindInScene<PlanPanelController>();
             if (planPanel != null)
             {
                 planPanel.Bind(session, nightController,
-                    FindAnyObjectByType<BuildManager>(),
-                    FindAnyObjectByType<StaffManager>(),
-                    FindAnyObjectByType<DebtManager>());
+                    FindInScene<BuildManager>(),
+                    FindInScene<StaffManager>(),
+                    FindInScene<DebtManager>());
             }
 
-            var reportPanel = FindAnyObjectByType<NightReportPanel>();
+            var reportPanel = FindInScene<NightReportPanel>();
             if (reportPanel != null)
             {
                 reportPanel.Bind(nightController);
@@ -148,56 +148,64 @@ namespace HouseEdge.UI
                 }
             }
 
-            var instantBar = FindAnyObjectByType<InstantEventBar>();
+            var instantBar = FindInScene<InstantEventBar>();
             if (instantBar != null) instantBar.Bind(session, eventManager);
 
-            var decisionCard = FindAnyObjectByType<DecisionEventCard>();
+            var decisionCard = FindInScene<DecisionEventCard>();
             if (decisionCard != null) decisionCard.Bind(session, eventManager, nightController);
 
-            var miniGameHost = FindAnyObjectByType<MiniGamePlayerHost>();
+            var miniGameHost = FindInScene<MiniGamePlayerHost>();
             if (miniGameHost != null)
             {
                 miniGameHost.Bind(session, nightController,
-                    FindAnyObjectByType<HiLoView>(),
-                    FindAnyObjectByType<RouletteView>(),
-                    FindAnyObjectByType<SlotView>(),
-                    FindAnyObjectByType<BlackjackView>());
+                    FindInScene<HiLoView>(),
+                    FindInScene<RouletteView>(),
+                    FindInScene<SlotView>(),
+                    FindInScene<BlackjackView>());
             }
 
-            var streetPanel = FindAnyObjectByType<StreetPlayPanel>();
+            var streetPanel = FindInScene<StreetPlayPanel>();
             if (streetPanel != null)
             {
                 streetPanel.Bind(session, streetController, nightController,
-                    FindAnyObjectByType<ReflexKeyboardView>(),
-                    FindAnyObjectByType<KeyboardReflexInputAdapter>());
+                    FindInScene<ReflexKeyboardView>(),
+                    FindInScene<KeyboardReflexInputAdapter>());
             }
 
-            var cityMapPanel = FindAnyObjectByType<CityMapPanel>();
+            var cityMapPanel = FindInScene<CityMapPanel>();
             if (cityMapPanel != null)
             {
-                cityMapPanel.Bind(session, FindAnyObjectByType<CityMapController>());
+                cityMapPanel.Bind(session, FindInScene<CityMapController>());
             }
 
-            var careerPanel = FindAnyObjectByType<CareerSummaryPanel>();
+            var careerPanel = FindInScene<CareerSummaryPanel>();
             if (careerPanel != null) careerPanel.Bind(session, milestoneManager);
 
-            var pausePanel = FindAnyObjectByType<PauseSettingsPanel>();
+            var pausePanel = FindInScene<PauseSettingsPanel>();
 
-            var creationPanel = FindAnyObjectByType<CharacterCreationPanel>();
+            var creationPanel = FindInScene<CharacterCreationPanel>();
             if (creationPanel != null)
             {
-                creationPanel.Bind(FindAnyObjectByType<CharacterCreationController>(), session);
+                creationPanel.Bind(FindInScene<CharacterCreationController>(), session);
             }
 
-            var mainMenu = FindAnyObjectByType<MainMenuController>();
+            var mainMenu = FindInScene<MainMenuController>();
             if (mainMenu != null)
             {
                 mainMenu.Bind(session, creationPanel, pausePanel);
                 mainMenu.RefreshContinue();
             }
 
-            var toast = FindAnyObjectByType<ToastView>();
+            var toast = FindInScene<ToastView>();
             if (toast != null) toast.Bind(session);
+        }
+
+        // Inaktif panelleri de bulur (CharacterCreationPanel/NightReportPanel/
+        // MiniGamePlayerHost Awake'te kapanir; FindAnyObjectByType bunlari kacirir).
+        private static T FindInScene<T>() where T : UnityEngine.Object
+        {
+            T[] found = FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            return found != null && found.Length > 0 ? found[0] : null;
         }
 
         private static void SetPrivateField(object target, string fieldName, object value)

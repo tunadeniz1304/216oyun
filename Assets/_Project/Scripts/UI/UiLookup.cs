@@ -177,12 +177,22 @@ namespace HouseEdge.UI
 
         public void ApplyTitle(TextMeshProUGUI text)
         {
-            if (text != null && Title != null) text.font = Title;
+            if (text != null && Title != null) ApplyFont(text, Title);
         }
 
         public void ApplyBody(TextMeshProUGUI text)
         {
-            if (text != null && Body != null) text.font = Body;
+            if (text != null && Body != null) ApplyFont(text, Body);
+        }
+
+        // Prefab'a kayitli paylasilan materyal baska fontun atlasina isaret
+        // edebilir (build sirasinda font.material henuz olusmadiysa TMP
+        // varsayilan font materyalini yazar); font degisiminde materyali de
+        // acikca ayni fonta cekmek gerekir yoksa glifler gorunmez.
+        private static void ApplyFont(TextMeshProUGUI text, TMP_FontAsset font)
+        {
+            text.font = font;
+            if (font.material != null) text.material = font.material;
         }
     }
 
@@ -197,12 +207,18 @@ namespace HouseEdge.UI
 
         public static void ApplyTitle(TextMeshProUGUI text)
         {
-            if (text != null && TitleFont != null) text.font = TitleFont;
+            if (text != null && TitleFont != null) ApplyFont(text, TitleFont);
         }
 
         public static void ApplyBody(TextMeshProUGUI text)
         {
-            if (text != null && BodyFont != null) text.font = BodyFont;
+            if (text != null && BodyFont != null) ApplyFont(text, BodyFont);
+        }
+
+        private static void ApplyFont(TextMeshProUGUI text, TMP_FontAsset font)
+        {
+            text.font = font;
+            if (font.material != null) text.material = font.material;
         }
     }
 }

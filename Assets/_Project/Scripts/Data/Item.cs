@@ -31,6 +31,24 @@ namespace HouseEdge.Data
         public int Wave = 1;
         public ThemeKind Theme = ThemeKind.None;
 
+        // Sunum alanlari (DTO'ya gitmez): kalite bazli "A" yonu sprite'lari
+        // (D-25: diger yon ayni sprite'in flipX'i). Dosyalar
+        // Assets/_Project/Art/Generated/Items/ altinda itm_<id>_<kalite>_a.png.
+        public Sprite SpriteCheap;
+        public Sprite SpriteStandard;
+        public Sprite SpriteLuxury;
+
+        /// <summary>Kaliteye gore "A" sprite'i; yoksa diger kalitelere duser.</summary>
+        public Sprite GetSprite(ItemQuality quality)
+        {
+            Sprite wanted = quality == ItemQuality.Cheap ? SpriteCheap
+                : quality == ItemQuality.Luxury ? SpriteLuxury : SpriteStandard;
+            if (wanted != null) return wanted;
+            if (SpriteStandard != null) return SpriteStandard;
+            if (SpriteCheap != null) return SpriteCheap;
+            return SpriteLuxury;
+        }
+
         public ItemDefinitionData ToData()
         {
             return new ItemDefinitionData
