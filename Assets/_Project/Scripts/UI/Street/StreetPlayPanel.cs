@@ -99,6 +99,7 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "TablePanel/Chip10Button", delegate { ChangeBet(StreetBetChips.AddChip(_bet, 10, MinBetNow(), MaxBetNow())); });
             UiLookup.FindButton(transform, "TablePanel/Chip25Button", delegate { ChangeBet(StreetBetChips.AddChip(_bet, 25, MinBetNow(), MaxBetNow())); });
             UiLookup.FindButton(transform, "TablePanel/Chip50Button", delegate { ChangeBet(StreetBetChips.AddChip(_bet, 50, MinBetNow(), MaxBetNow())); });
+            UiLookup.FindButton(transform, "TablePanel/Chip100Button", delegate { ChangeBet(StreetBetChips.AddChip(_bet, 100, MinBetNow(), MaxBetNow())); });
 
             if (_sceneController != null) _sceneController.SpotClicked += OnSpotClicked;
             if (_tableView != null)

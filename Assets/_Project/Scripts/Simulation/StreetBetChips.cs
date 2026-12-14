@@ -4,13 +4,13 @@ namespace HouseEdge.Simulation
 {
     /// <summary>
     /// Sokak bahis fiş rayı modeli (H-08): serbest sayı kutusu yerine fişler
-    /// ($10/$25/$50) ve +/− adımları; tavan her işlemde kırpılır.
+    /// ($10/$25/$50/$100, P6 STR-008) ve +/− adımları; tavan her işlemde kırpılır.
     /// Tavan hesabı StreetNightFlow.GetMaxBet'tedir (sayılara dokunulmaz);
     /// burası yalnızca kırpma/aritmetiği tek noktada tutar. Saf mantık.
     /// </summary>
     public static class StreetBetChips
     {
-        public static readonly int[] ChipValues = { 10, 25, 50 };
+        public static readonly int[] ChipValues = { 10, 25, 50, 100 };
 
         /// <summary>+ / − düğmelerinin ince adım tutarı.</summary>
         public const int StepAmount = 5;
