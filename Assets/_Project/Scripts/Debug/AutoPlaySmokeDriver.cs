@@ -157,11 +157,12 @@ namespace HouseEdge.SmokeTest
             ClickButtonNamed("ConfirmButton");
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "Street", 20f, "street scene after confirm");
 
-            // --- 3. Street (r3): organik cok-gece dongusu. Hi-Lo elleri gercek
+            // --- 3. Street (r4): organik cok-gece dongusu. Hi-Lo elleri gercek
             // dugmelerle oynanir (akilli secim: olasiliga gore Higher/Lower, 2 dogru
-            // sonrasi Cash Out); 1. gece 1. elde hile + sanal Space. $500 CityMap
-            // esigine en fazla 10 gecede ulasilamazsa ekonomi bulgusu kaydedilip
-            // debug nakit tamamlama yalniz o durumda (ve yetersizse) kullanilir.
+            // sonrasi Cash Out); 1. gece 1. elde hile + sanal Space. Sokakta
+            // $1,500 ilk mekana en fazla 8 gecede ulasilamazsa ekonomi bulgusu
+            // kaydedilip debug nakit tamamlama yalniz o durumda kullanilir.
+            // Kasa biterse Kara Necmi (IOU) borcu olusup olusmadigi gunluklenir.
             yield return new WaitForSecondsRealtime(1f);
             var nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
             var streetCtrl = FindInScene<StreetNightController>();
@@ -175,8 +176,8 @@ namespace HouseEdge.SmokeTest
             bool reached500 = false;
             int nightsUsed = 0;
             string economyTrail = "";
-            const int organicTargetCash = 500;
-            const int maxOrganicNights = 10;
+            const int organicTargetCash = 1500;
+            const int maxOrganicNights = 8;
             for (int night = 1; night <= maxOrganicNights && !reached500; night++)
             {
                 nightsUsed = night;
@@ -195,6 +196,17 @@ namespace HouseEdge.SmokeTest
                         break;
                     }
                     int bet = cashNow < 50 ? cashNow : 50;
+                    // r4: sokak bahis tavani kasanin orani ($197'de $49 gibi);
+                    // sabit $50 tavani asarsa el acilmaz. Tavana gore kis.
+                    if (streetCtrl != null && streetCtrl.Flow != null
+                        && GameSession.Instance != null && GameSession.Instance.State != null)
+                    {
+                        int cap = streetCtrl.Flow.GetMaxBet(GameSession.Instance.State);
+                        if (cap > 0 && bet > cap) bet = cap;
+                        string why;
+                        if (!streetCtrl.Flow.CanPlayGame(GameSession.Instance.State, GameKind.HiLo, bet, out why))
+                            FileLog("street CanPlayGame night=" + night + " hand=" + hand + " bet=" + bet + " cap=" + cap + " why=" + why);
+                    }
                     ClickButtonNamed("GameHiLoButton");
                     SetInputNamed("BetInput", bet.ToString());
                     ClickButtonNamed("StartHandButton");
@@ -253,7 +265,8 @@ namespace HouseEdge.SmokeTest
                 int cashAfterHands = CashOf(GameSession.Instance);
                 economyTrail += " night" + night + "(start=" + cashAtNightStart + ",hands=" + handsThisNight + ",after=" + cashAfterHands + ");";
                 FileLog("ECONOMY street night " + night + " hands done: startCash=" + cashAtNightStart
-                    + " afterHandsCash=" + cashAfterHands + " hands=" + handsThisNight);
+                    + " afterHandsCash=" + cashAfterHands + " hands=" + handsThisNight
+                    + " " + DebtSummary(GameSession.Instance));
                 ClickButtonNamed("EndNightButton");
                 yield return WaitFor(() => ReportVisible(), 8f, "street night report night " + night);
                 if (!ReportVisible() && streetCtrl != null)
@@ -288,7 +301,8 @@ namespace HouseEdge.SmokeTest
                 }
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap" || SceneManager.GetActiveScene().name == "Street", 15f, "after street report night " + night);
                 int cashAfterNight = CashOf(GameSession.Instance);
-                FileLog("ECONOMY street night " + night + " after report: cash=" + cashAfterNight + " scene=" + SceneManager.GetActiveScene().name);
+                FileLog("ECONOMY street night " + night + " after report: cash=" + cashAfterNight + " scene=" + SceneManager.GetActiveScene().name
+                    + " " + DebtSummary(GameSession.Instance));
                 if (SceneManager.GetActiveScene().name == "CityMap" || cashAfterNight >= organicTargetCash)
                 {
                     reached500 = true;
@@ -306,13 +320,13 @@ namespace HouseEdge.SmokeTest
                     break;
                 }
             }
-            Step("street organic reach $500", reached500,
+            Step("street organic reach $1500", reached500,
                 "nights=" + nightsUsed + " cash=" + CashOf(GameSession.Instance) + " trail:" + economyTrail);
             FileLog("ECONOMY street organic summary: reached500=" + reached500 + " nightsUsed=" + nightsUsed
                 + " finalCash=" + CashOf(GameSession.Instance) + " trail:" + economyTrail);
-            // Bloklanma kestirmesi (yalnizca gerekliyse): $500 esigi tek basina ilk
-            // mekân ($1,500) + Hi-Lo masasi ($400) icin yetmez; kasa yetersizse ya da
-            // $500'e ulasilamadiysa debug nakitle $3,000'a tamamla ve devam et.
+            // Bloklanma kestirmesi (yalnizca gerekliyse): 8 gecede $1,500'e
+            // ulasilamadiysa ya da ilk mekan ($1,500) + Hi-Lo masasi ($400) icin
+            // kasa yetersizse debug nakitle $3,000'a tamamla ve devam et.
             {
                 GameSession sTop = GameSession.Instance;
                 int cashTop = CashOf(sTop);
@@ -411,11 +425,23 @@ namespace HouseEdge.SmokeTest
             // Krupiye (Dealer) adayi bulana kadar en fazla 3 kez tazele; yoksa
             // ilk adayi ise al ve bunu gunluge dusur.
             Button candidate = null;
-            for (int attempt = 0; attempt < 3 && candidate == null; attempt++)
+            for (int attempt = 0; attempt < 5 && candidate == null; attempt++)
             {
                 ClickButtonNamed("RefreshCandidatesButton");
                 yield return new WaitForSecondsRealtime(0.8f);
-                candidate = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Dealer");
+                // r4: panelde "Assign dealer" satiri da "Dealer" icerir; aday
+                // dugmesi yalniz CandidateButtonsRoot icinde ve o satir haric aranir.
+                Transform candRoot = planPanel != null
+                    ? UiLookup.FindChild(planPanel.transform, "StaffSection/CandidateButtonsRoot") : null;
+                if (candRoot != null)
+                {
+                    foreach (var b in candRoot.GetComponentsInChildren<Button>(true))
+                    {
+                        string lbl = ButtonLabel(b);
+                        if (lbl.Contains("Dealer") && !lbl.Contains("Assign dealer"))
+                        { candidate = b; break; }
+                    }
+                }
                 FileLog("hire attempt " + attempt + ": dealerButton=" + (candidate != null ? ButtonLabel(candidate) : "yok"));
             }
             if (candidate == null)
@@ -431,12 +457,33 @@ namespace HouseEdge.SmokeTest
             int staffCount = session1 != null && session1.State != null && session1.State.Staff != null
                 ? session1.State.Staff.Count : -1;
             Step("venue hire staff", hired && staffCount > 0, "staff=" + staffCount + " hired=" + hiredLabel);
+            // r4: krupiye masaya otomatik atandi mi? (placement.AssignedDealerStaffId /
+            // staff.AssignedPlacementId eslesmesi) gunlukle.
+            if (session1 != null && session1.State != null)
+            {
+                var av2 = session1.GetActiveVenue();
+                if (av2 != null && av2.Rooms != null && session1.State.Staff != null)
+                {
+                    foreach (var room in av2.Rooms)
+                    {
+                        if (room.Placements == null) continue;
+                        foreach (var pl in room.Placements)
+                            FileLog("DEALERASSIGN placement item=" + pl.ItemDefinitionId + " assignedDealer='" + pl.AssignedDealerStaffId + "'");
+                    }
+                    foreach (var st in session1.State.Staff)
+                        FileLog("DEALERASSIGN staff id=" + st.StaffId + " role=" + st.RoleKind + " assignedPlacement='" + st.AssignedPlacementId + "' venue='" + st.AssignedVenueInstanceId + "'");
+                }
+            }
             if (staffCount == 0)
             {
                 var sm = FindInScene<StaffManager>();
                 if (sm != null && session1 != null && session1.State != null && session1.State.PendingCandidates.Count > 0)
                 {
-                    string cid = session1.State.PendingCandidates[0].CandidateId;
+                    // Yedek de krupiye (Dealer) adayini alir; ilk aday temizlikci olabilir.
+                    string cid = null;
+                    foreach (var pc in session1.State.PendingCandidates)
+                        if (pc != null && pc.RoleKind == StaffRoleKind.Dealer) { cid = pc.CandidateId; break; }
+                    if (cid == null) cid = session1.State.PendingCandidates[0].CandidateId;
                     string vid = session1.GetActiveVenue() != null ? session1.GetActiveVenue().InstanceId : "";
                     bool ok = sm.HireCandidate(cid, vid, "");
                     FileLog("BUGCTX direct HireCandidate=" + ok + " cid=" + cid);
@@ -667,6 +714,9 @@ namespace HouseEdge.SmokeTest
                     + " afterCash=" + cashAfterVenueNight
                     + " net=" + (cashAfterVenueNight - cashBeforeVenueNight)
                     + " bodyFirstLine=" + (rp != null ? FirstLine(rp.LastBodyText) : "?"));
+                FileLog("VENUE REPORT BODY: " + (rp != null && rp.LastBodyText != null
+                    ? rp.LastBodyText.Replace("\n", " / ") : "?"));
+                FileLog("VENUE CASHCHECK " + DebtSummary(session1));
                 Step("venue night1 net cash delta logged", true,
                     "net=" + (cashAfterVenueNight - cashBeforeVenueNight));
                 yield return Capture("07_night_report.png");
@@ -808,6 +858,17 @@ namespace HouseEdge.SmokeTest
                 ? session.State.Resources.Cash : -1;
         }
 
+        private static string DebtSummary(GameSession session)
+        {
+            if (session == null || session.State == null || session.State.Debts == null) return "debts=?";
+            var sb = new System.Text.StringBuilder();
+            sb.Append("debts=").Append(session.State.Debts.Count);
+            foreach (var d in session.State.Debts)
+                sb.Append(" [").Append(d.Source).Append("/").Append(d.Status)
+                  .Append(" principal=").Append(d.Principal).Append(" id=").Append(d.DebtId).Append("]");
+            return sb.ToString();
+        }
+
         private static int CountPlacements(GameSession session)
         {
             if (session == null || session.State == null) return -1;
@@ -942,7 +1003,11 @@ namespace HouseEdge.SmokeTest
                     yield break;
                 }
                 Transform actionsRoot = UiLookup.FindChild(streetPanel.transform, "ActionsRoot");
-                var hilo = streetPanel.ActiveSession as HiLoSession;
+                // r4: sokak oturumu StreetHiLoSession sarmalayicisidir; olasiliklar
+                // ic oturumdan okunur (dogrudan cast null donup akilli secimi kapatirdi).
+                var streetHilo = streetPanel.ActiveSession as StreetHiLoSession;
+                var hilo = streetHilo != null ? streetHilo.Inner as HiLoSession
+                    : streetPanel.ActiveSession as HiLoSession;
                 Button chosen = null;
                 if (hilo != null)
                 {

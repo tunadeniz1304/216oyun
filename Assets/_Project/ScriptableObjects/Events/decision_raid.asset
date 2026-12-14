@@ -19,8 +19,9 @@ MonoBehaviour:
   DescriptionEn: 
   SpeakerNameEn: Commissioner Haydar
   PortraitId: commissioner_haydar
-  PortraitSprite: {fileID: 21300000, guid: 0e7b737c4b3304741818fb59d0df7afc, type: 3}
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 21300000, guid: 0e7b737c4b3304741818fb59d0df7afc, type: 3}
   ActionLabelEn: 
   DesignNote: 'MASTER: rusvet nakdin yarisi (cashPercent -50 olarak modellendi), gizli giris, avukat pahali ama kesin. Avukat tutari ve esi etkisi yer tutucu. Weight 0: otomatik olay, havuzdan cekilmez. Hicbir secenek Mumkun degilse oyun biter (README).'
   Kind: 1

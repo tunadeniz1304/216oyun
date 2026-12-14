@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: jackpot_winner
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'Ornek tutarlar: $1.500 ikramiye, $900 borc varsayimi. MASTER cazibe + der; ana kaynak olmadigi icin reputation''a cevrildi (D-02). Vicdan - -> trust.'
   Kind: 1

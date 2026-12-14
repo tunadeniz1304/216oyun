@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: businessman_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: kabul buyuk gelir Isi ++ Vicdan -; reddet. Vicdan - -> trust -12 (D-02). Tutarlar yer tutucu.'
   Kind: 1

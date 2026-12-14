@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: star
   IconSprite: {fileID: 21300000, guid: 5cb51560eaf3f4e4f9dc5ecbc871e309, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Greet the VIP and seat them in the VIP room
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. Itibar 50 esigi MASTER kilometre tasi #8'den yorumlandi; VIP oda 2. basamakta aciliyor.
   Kind: 0

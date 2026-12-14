@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: landlord_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: kabul / pazarlik (Karizma) / binayi satin alma teklifi. Karizma esigi, kira artisi miktarlari ve satin alma bedeli yer tutucu.'
   Kind: 1

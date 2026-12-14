@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: rival_boss_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: Vicdan - ve Isi + MASTER'dan (trust -8, heat +8); tutarlar yer tutucu.MASTER saysi vermiyor; tutarlar denge yer tutucusudur, BALANCE'ta kalibre edilecek.
   Kind: 1

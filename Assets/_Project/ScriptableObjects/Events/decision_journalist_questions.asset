@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: journalist_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: 'MASTER: roportaj (cazibe +, Isi +) / sustur / ''kapi dosur''. Son ifade anlamsiz oldugundan ''kapidan nazikce cevir'' olarak yorumlandi (README sapmalar). Cazibe -> reputation.'
   Kind: 1

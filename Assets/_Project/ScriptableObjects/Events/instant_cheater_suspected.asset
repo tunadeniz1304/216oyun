@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: eye
   IconSprite: {fileID: 21300000, guid: 16d4b1de2bf57f9479f5cd0b85cad8ef, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Catch the suspected cheat
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. Isaretleme kosulu MASTER'daki 'kamera veya guvenlik' ifadesinden requiredAnyOf olarak modellendi.
   Kind: 0

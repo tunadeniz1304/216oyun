@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: caught_cheater
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: Secenekler MASTER'dan; tutarlar ve 'kendi adamin' yorumunun krupiye olarak modellenmesi yer tutucu.MASTER saysi vermiyor; tutarlar denge yer tutucusudur, BALANCE'ta kalibre edilecek.
   Kind: 1

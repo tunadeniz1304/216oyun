@@ -21,6 +21,7 @@ MonoBehaviour:
   PortraitId: 
   IconId: crowd_bubble
   IconSprite: {fileID: 21300000, guid: 211b84f582e896f4ca4f4ead3aa75dc9, type: 3}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: Offer waiting guests a drink at the bar
   DesignNote: MASTER sayi vermiyor; agirlik/bekleme ve tutarlar denge icin makul yer tutucudur, BALANCE'ta kalibre edilecek. MASTER'in 'bos masa ac' alternatifi tek aksiyon siniri yuzunden secilmedi.
   Kind: 0

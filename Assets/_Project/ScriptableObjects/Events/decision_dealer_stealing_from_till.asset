@@ -20,6 +20,8 @@ MonoBehaviour:
   SpeakerNameEn: 
   PortraitId: dealer_generic
   IconId: 
+  IconSprite: {fileID: 0}
+  PortraitSprite: {fileID: 0}
   ActionLabelEn: 
   DesignNote: Sadakat +2 MASTER'dan aynen; $15/gece zam ve diger tutarlar yer tutucu. MASTER'in 4. secenegi (kamera varsa delille polise ver) 3 secenek siniri yuzunden alinmadi - bkz. README sapmalar.
   Kind: 1
