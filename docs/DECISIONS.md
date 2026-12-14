@@ -31,7 +31,8 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
 | D-21 | Çelişmede dalga listesi esas alınır | Yürürlükte |
 | D-22 | Ekip: tek kişi | Yürürlükte |
 | D-23 | Teknik temel: Unity 6.7 LTS, URP 2D, yeni Input System, Git LFS | Yürürlükte |
-| D-24 | Sanat hattı: Blender render sprite'lar + görsel üretim | Yürürlükte |
+| D-24 | Sanat hattı: Blender render sprite'lar + görsel üretim | Kısmen geçersiz (eşya maddesi D-25 ile değişti) |
+| D-25 | Tüm oyun görselleri Nano Banana 3 ile; 3D render'lar yalnız kılavuz; eşyalar 2 yönlü («A» + flipX) | Yürürlükte |
 
 ---
 
@@ -205,3 +206,14 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
   - Asset kaynak önceliği: **Poly Haven, Kenney, OpenGameArt**; **Sketchfab yedek** kaynaktır (ağdan S3 erişim sorunu nedeniyle).
   - **Her asset `CREDITS.md`'ye işlenir.**
 - **Uygulama notu:** Blender render sahnesi tek bir sabit ortografik izometrik kamera ve ölçeğiyle şablonlanır; sprite içe aktarma ayarları tüm eşyalarda aynıdır. Kaynak seçimi `docs/ASSET_SOURCES.md`'deki öncelik ve lisans politikasına göre yapılır; lisans kaydı (`CREDITS.md`) olmadan hiçbir asset projeye girmez.
+- **Durum notu:** Eşya maddesi D-25 ile geçersiz kılınmıştır; karakter/portre/UI maddesi ve lisans kuralı aynen geçerlidir.
+
+### D-25 — Tüm oyun görselleri Nano Banana 3 ile; 3D render'lar yalnız kılavuz; eşyalar 2 yönlü
+
+- **İlgili MASTER.md / D-24 bölümü / sorun:** D-24 eşyaların Blender render'ı ile sprite'a çevrilmesini öngörüyordu. Proje sahibi yeni kararla tüm oyun görsellerinin Google Gemini "Nano Banana 3" ile üretilmesine karar verdi; eşya listesi beş kişiye bölünüp ürettirilecektir.
+- **Karar:**
+  - **Oyundaki tüm görseller Google Gemini "Nano Banana 3" ile üretilir — eşyalar dahil.** Blender 3D render'ları oyunda **kullanılmaz**; yalnız **açı/ölçek kılavuzu** olarak referans verilir (geçici placeholder kullanımı hariç). Kılavuz görseller, şeffaf arka planı düz #E6E6E6'ya çevrilmiş ve altına 2:1 izometrik ızgara footprint elması çizilmiş render'lardır (`references/out/guides/guide_<id>.png`); üretim promptu kılavuzun açı/footprint/oranlarına birebir uymayı, çizimde stil sayfasının düz chibi dilini ister. Kılavuz seçimi: yalnız `wheel_of_fortune` için Sketchfab render'ı; zar/kart/fiş için footprint-fit prosedürel önizlemeler; diğer eşyalar için prosedürel (`out_v2`) render'lar.
+  - **Eşyalar 2 yönlü üretilir:** «A» yönü = ön yüz sol-aşağıya (kameraya göre sağ-ön çapraz) bakan izometrik görünüm; diğer yön, A'nın **yatay aynasıdır** (Unity'de flipX ile elde edilir). **Arka yüz görünümleri yoktur; döndürme 2 yönle sınırlıdır.**
+  - **WP4'teki 4 yön rotasyon mantığı bozulmaz:** rotasyon durumu (0/90/180/270°) aynen kalır, yalnız sprite eşlemesi değişir: **0° ve 180° = «A» görseli, 90° ve 270° = «A»nın yatay aynası (flipX)**. Dikdörtgen footprint'te doluluk takası (W↔D) eskisi gibi rotasyona göre uygulanır; sprite dosyası konumu/pivotu değiştirmez.
+  - D-24'ün eşya maddesi geçersizdir; D-24'ün karakter/portre/UI ve lisans (`CREDITS.md`) maddeleri aynen geçerlidir. Tek metin istisnası Batch 2E'deki ROKET marquee yazısıdır.
+- **Uygulama notu:** Eşya sprite'ları `docs/ART_REQUESTS.md` Batch 1E/2E/1R altında `itm_<id>_<kalite>_a.png` / `rom_<parça>_a.png` adlarıyla istenir; kılavuz render'lar placeholder olarak geçici süre kullanılabilir. Unity tarafında eşya rotasyonu sprite değiştirerek değil yukarıdaki eşlemeyle (0/180 → A, 90/270 → A flipX) karşılanır. Üretim, ART_REQUESTS.md'deki P1–P5 paketleriyle beş kişiye bölünür.
