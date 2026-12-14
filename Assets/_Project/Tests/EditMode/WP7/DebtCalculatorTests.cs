@@ -155,6 +155,43 @@ namespace HouseEdge.Tests.WP7
         }
 
         [Test]
+        public void PartialForeclosure_RemainingScheduleContinuesWithoutDoubleCharging()
+        {
+            GameState state = StateWithValuedItems(100);
+            DebtState debt = calc.CreateDebt(state, catalog, DebtSource.Bank, 1000, "d1");
+            state.Resources.Cash = 0;
+            for (int night = 1; night <= 3; night++)
+            {
+                state.NightNumber = night;
+                calc.ApplyNight(state, catalog, null);
+            }
+            // 900'lük eşya anaparadan düşüldü (1000 - 900 = 100); kalan bakiye 7 vadeye yapılandırıldı.
+            Assert.AreEqual(100, debt.RemainingPrincipal);
+            Assert.AreEqual(100, debt.Principal);
+            Assert.AreEqual(7, debt.TermNights);
+            Assert.AreEqual(0, debt.InstallmentsPaid);
+            Assert.AreEqual(15, debt.InstallmentAmount); // 110 / 7
+            Assert.AreEqual(4, debt.NextDueNight);
+
+            state.Resources.Cash = 10000;
+            int totalPaidAfterSeizure = 0;
+            for (int night = 4; night <= 10; night++)
+            {
+                state.NightNumber = night;
+                DebtNightResult result = calc.ApplyNight(state, catalog, null);
+                totalPaidAfterSeizure += result.PaidAmount;
+                if (night == 4)
+                    Assert.AreEqual(86, debt.RemainingPrincipal); // 100 - round(100/7); eski anaparadan geri yükselmez
+            }
+            // Hacizde alınan 900 + sonrasında ödenen 110 = orijinal 1100 toplam; çift tahsilat yok.
+            Assert.AreEqual(110, totalPaidAfterSeizure);
+            Assert.AreEqual(DebtStatus.PaidOff, debt.Status);
+            Assert.AreEqual(0, debt.RemainingPrincipal);
+            Assert.AreEqual(2, DebtCalculator.CollectPlacements(state.Venues[0]).Count);
+            Assert.IsFalse(state.IsGameOver);
+        }
+
+        [Test]
         public void ThirdMiss_AllItemsSeizedAndDebtUncovered_GameOverForeclosed()
         {
             GameState state = StateWithValuedItems(100);
@@ -278,6 +315,41 @@ namespace HouseEdge.Tests.WP7
             ItemPlacementState luxury = Wp7Factory.MakePlacement("p1", "item_table", ItemQuality.Luxury, GameKind.HiLo);
             Assert.AreEqual(800, DebtCalculator.CalculatePlacementValue(luxury, catalog));
             Assert.AreEqual(400, calc.CalculateItemSaleValue(luxury, catalog));
+        }
+
+        [Test]
+        public void CreateDebt_NoDebtId_GeneratesDeterministicUniqueIds()
+        {
+            GameState first = StateWithVenue(0, 50);
+            GameState second = StateWithVenue(0, 50);
+            DebtState a = calc.CreateDebt(first, catalog, DebtSource.Bank, 700, null);
+            DebtState b = calc.CreateDebt(second, catalog, DebtSource.Bank, 700, null);
+            Assert.AreEqual("debt_bank_1_1", a.DebtId);
+            Assert.AreEqual(a.DebtId, b.DebtId); // aynı durum + aynı girdi = aynı kimlik
+
+            DebtState c = calc.CreateDebt(first, catalog, DebtSource.Bank, 700, null);
+            Assert.AreEqual("debt_bank_1_2", c.DebtId);
+            Assert.AreNotEqual(a.DebtId, c.DebtId);
+        }
+
+        [Test]
+        public void TryTakeDebt_NonPositivePrincipalRejectedForBothSources()
+        {
+            GameState state = StateWithVenue(0, 100);
+            DebtState debt;
+            string reason;
+            Assert.IsFalse(calc.TryTakeDebt(state, catalog, DebtSource.Bank, 0, "x", out debt, out reason));
+            Assert.AreEqual("invalid_principal", reason);
+            Assert.IsFalse(calc.TryTakeDebt(state, catalog, DebtSource.LoanShark, -100, "y", out debt, out reason));
+            Assert.AreEqual("invalid_principal", reason);
+            Assert.AreEqual(0, state.Debts.Count);
+        }
+
+        [Test]
+        public void TotalRepayable_HugePrincipalClampedNoOverflow()
+        {
+            Assert.AreEqual(int.MaxValue, DebtCalculator.CalculateTotalRepayable(int.MaxValue, DebtSource.LoanShark, catalog.Balance));
+            Assert.AreEqual(int.MaxValue, DebtCalculator.CalculateTotalRepayable(int.MaxValue, DebtSource.Bank, catalog.Balance));
         }
 
         [Test]

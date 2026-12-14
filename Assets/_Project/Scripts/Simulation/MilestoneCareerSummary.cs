@@ -100,10 +100,10 @@ namespace HouseEdge.Simulation
             if (state != null) state.CareerSummaryShown = true;
         }
 
-        /// <summary>Özet sonrası sınırsız devam. Kaybetmiş oyun sürdürülemez.</summary>
+        /// <summary>Özet sonrası sınırsız devam. Kaybetmiş oyun ve süresi dolmamış kariyer sürdürülemez.</summary>
         public static bool ContinueEndless(GameState state)
         {
-            if (state == null || state.IsGameOver) return false;
+            if (state == null || state.IsGameOver || !IsCareerTimeComplete(state)) return false;
             state.IsEndless = true;
             state.CareerSummaryShown = true;
             return true;

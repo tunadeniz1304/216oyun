@@ -18,7 +18,7 @@ namespace HouseEdge.Tests.WP7
             venue.Rooms[0].Placements.Add(Wp7Factory.MakePlacement("p1", "item_table", ItemQuality.Standard, GameKind.HiLo));
             state.Venues.Add(venue);
             state.ActiveVenueInstanceId = "v1";
-            state.Player.TitleIds.Add(MilestoneDefinitions.TitleFirstVenueOwner);
+            state.Player.TitleIds.Add(MilestoneDefinitions.TitleBackRoomOwner);
             state.Player.TitleIds.Add(MilestoneDefinitions.TitleClubBoss);
             state.Career.TotalProfitLifetime = 12345;
             state.Career.TotalCustomersServed = 777;
@@ -71,6 +71,16 @@ namespace HouseEdge.Tests.WP7
             Assert.IsFalse(GameEndChecker.ShouldShowCareerSummary(state));
             Assert.IsTrue(GameEndChecker.ContinueEndless(state));
             Assert.IsTrue(state.IsEndless);
+        }
+
+        [Test]
+        public void ContinueEndless_BeforeCareerComplete_IsRejected()
+        {
+            GameState state = Wp7Factory.MakeState(10, 0);
+            state.Career.NightsPlayed = 9;
+            Assert.IsFalse(GameEndChecker.ContinueEndless(state));
+            Assert.IsFalse(state.IsEndless);
+            Assert.IsFalse(state.CareerSummaryShown);
         }
 
         [Test]

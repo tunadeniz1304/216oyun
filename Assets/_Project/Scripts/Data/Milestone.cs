@@ -49,6 +49,15 @@ namespace HouseEdge.Data
             return data;
         }
 
+        private void OnValidate()
+        {
+            if (Wave < 1) Wave = 1;
+            if (RequiredTier < 0) RequiredTier = 0;
+            if (Threshold < 0f) Threshold = 0f;
+            if (RewardAttributePoints < 0) RewardAttributePoints = 0;
+            if (RewardCheatSkill < 0) RewardCheatSkill = 0;
+        }
+
         public void CopyFromData(MilestoneDefinitionData data)
         {
             if (data == null) return;

@@ -40,6 +40,10 @@ namespace HouseEdge.Tests.WP7
             Assert.IsTrue(defs[13].LowerIsBetter);
             Assert.AreEqual(1f, defs[13].Threshold);
             Assert.AreEqual(MilestoneDefinitions.TitleKingOfTheHarbor, defs[13].RewardTitleId);
+            // #3 unvanı MASTER'daki "Arka Oda Sahibi"nin İngilizce karşılığıdır (D-18).
+            Assert.AreEqual("Back Room Owner", defs[2].DisplayNameEn);
+            Assert.AreEqual(MilestoneDefinitions.TitleBackRoomOwner, defs[2].RewardTitleId);
+            Assert.AreEqual(MilestoneRewardKind.Title, defs[2].RewardKind);
         }
 
         [Test]
@@ -107,7 +111,7 @@ namespace HouseEdge.Tests.WP7
             // Aynı turda zincir: #3 biter, #4 açılır ve biter.
             evaluator.Evaluate(state, catalog);
             Assert.IsTrue(renovation.IsCompleted);
-            CollectionAssert.Contains(state.Player.TitleIds, MilestoneDefinitions.TitleFirstVenueOwner);
+            CollectionAssert.Contains(state.Player.TitleIds, MilestoneDefinitions.TitleBackRoomOwner);
             CollectionAssert.Contains(state.UnlockedFeatureIds, MilestoneDefinitions.FeatureFullGrid);
             Assert.IsTrue(venue.FullGridUnlocked);
         }

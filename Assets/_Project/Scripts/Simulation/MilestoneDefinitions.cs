@@ -26,7 +26,7 @@ namespace HouseEdge.Simulation
         public const string IdMoveTier3 = "move_to_tier3_casino";
         public const string IdCityRank1 = "city_rank_1";
 
-        public const string TitleFirstVenueOwner = "title_first_venue_owner";
+        public const string TitleBackRoomOwner = "title_back_room_owner";
         public const string TitleClubBoss = "title_club_boss";
         public const string TitleCasinoBaron = "title_casino_baron";
         public const string TitleKingOfTheHarbor = "title_king_of_the_harbor";
@@ -44,7 +44,7 @@ namespace HouseEdge.Simulation
             List<MilestoneDefinitionData> list = new List<MilestoneDefinitionData>();
             list.Add(Make(IdCash500, "First $500", "Hold $500 in cash to unlock the city map.", MilestoneMetric.CashOnHand, 500f, false, 0, MilestoneRewardKind.UnlockCityMap, 0, 0, 0, FeatureCityMap, ""));
             list.Add(Make(IdStreetCheats3, "Clean Fingers", "Pull off 3 street cheats without getting caught.", MilestoneMetric.SuccessfulStreetCheats, 3f, false, 0, MilestoneRewardKind.CheatSkill, 0, 0, 1, "", ""));
-            list.Add(Make(IdFirstVenue, "Venue Owner", "Buy your first venue.", MilestoneMetric.FirstVenueOwned, 1f, false, 0, MilestoneRewardKind.Title, 0, 0, 0, "", TitleFirstVenueOwner));
+            list.Add(Make(IdFirstVenue, "Back Room Owner", "Buy your first venue.", MilestoneMetric.FirstVenueOwned, 1f, false, 0, MilestoneRewardKind.Title, 0, 0, 0, "", TitleBackRoomOwner));
             list.Add(Make(IdFirstRenovation, "Fixer-Upper", "Clean up and complete your first renovation.", MilestoneMetric.TotalRenovations, 1f, false, 1, MilestoneRewardKind.UnlockFullGrid, 0, 0, 0, FeatureFullGrid, ""));
             list.Add(Make(IdFirstStaff, "First Hire", "Hire your first staff member.", MilestoneMetric.FirstStaffHired, 1f, false, 1, MilestoneRewardKind.IncreaseCandidateCount, 0, 0, 0, FeatureCandidateCountMax, ""));
             // D-05: teknisyen kilidi bu taştan çıkarıldı; ödül şimdilik yok.

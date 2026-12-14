@@ -25,12 +25,15 @@ namespace HouseEdge.Simulation
     }
 
     /// <summary>
-    /// Banka kredisi / tefecı taksit takvimi, kredi notu ve limiti, D-16 haciz sırası.
+    /// Banka kredisi / tefeci taksit takvimi, kredi notu ve limiti, D-16 haciz sırası.
     ///
     /// Muhasebe tanımı: <see cref="DebtState.RemainingPrincipal"/> kalan *anapara*
     /// bakiyesidir; faiz taksitlere eşit dağıtılır ve son taksitte kuruş düzeltmesi
     /// yapılır. Toplam geri ödeme = round(Principal * (1 + TotalInterestRate)).
     /// Taksit tutarı borç anında dondurulur (ARCH §2.8); son taksit kalan toplamdır.
+    /// Kısmi hacizde el konan değer anapara bakiyesinden düşülür ve kalan bakiye
+    /// kalan vadeye yeniden yapılandırılır; böylece el konan değer ayrıca nakit
+    /// taksit olarak ikinci kez tahsil edilmez.
     /// </summary>
     public class DebtCalculator : IDebtCalculator
     {
@@ -70,10 +73,18 @@ namespace HouseEdge.Simulation
                 ? balance.BankTermNights : DefaultBankTermNights;
         }
 
+        /// <summary>Para hesabını [0, int.MaxValue] aralığına sıkıştırır (taşma koruması).</summary>
+        private static int RoundMoneyClamped(double value)
+        {
+            if (value <= 0d) return 0;
+            if (value >= int.MaxValue) return int.MaxValue;
+            return (int)Math.Round(value);
+        }
+
         public static int CalculateTotalRepayable(int principal, DebtSource source, BalanceConfigData balance)
         {
             if (principal <= 0) return 0;
-            return (int)Math.Round(principal * (1f + GetTotalInterestRate(source, balance)));
+            return RoundMoneyClamped(principal * (1d + GetTotalInterestRate(source, balance)));
         }
 
         /// <summary>Düzenli taksit tutarı (son taksit hariç). Küçük borçta en az 1.</summary>
@@ -99,14 +110,14 @@ namespace HouseEdge.Simulation
         public static int CalculateRemainingTotal(DebtState debt)
         {
             if (debt == null || debt.Principal <= 0) return 0;
-            int total = (int)Math.Round(debt.Principal * (1f + debt.TotalInterestRate));
-            int paid;
+            int total = RoundMoneyClamped(debt.Principal * (1d + debt.TotalInterestRate));
+            long paid;
             if (debt.InstallmentsPaid >= debt.TermNights)
                 paid = total;
             else
-                paid = debt.InstallmentAmount * debt.InstallmentsPaid;
-            int remaining = total - paid;
-            return remaining < 0 ? 0 : remaining;
+                paid = (long)debt.InstallmentAmount * debt.InstallmentsPaid;
+            if (paid >= total) return 0;
+            return total - (int)paid;
         }
 
         private static int RemainingPrincipalAfterPayments(DebtState debt)
@@ -140,15 +151,15 @@ namespace HouseEdge.Simulation
             ItemDefinitionData def;
             if (catalog == null || !catalog.TryGetItem(placement.ItemDefinitionId, out def) || def == null) return 0;
             float mult = QualityMultiplier(placement.Quality, catalog.Balance);
-            return (int)Math.Round(def.PriceStandard * mult);
+            return RoundMoneyClamped(def.PriceStandard * (double)mult);
         }
 
         public static int CalculateVenueValue(VenueInstanceState venue, IContentCatalog catalog)
         {
             if (venue == null || venue.Status == VenueStatus.Sold) return 0;
-            int value = 0;
+            long value = 0;
             VenueDefinitionData def;
-            if (catalog != null && catalog.TryGetVenue(venue.VenueDefinitionId, out def) && def != null)
+            if (catalog != null && catalog.TryGetVenue(venue.VenueDefinitionId, out def) && def != null && def.PurchasePrice > 0)
                 value += def.PurchasePrice;
             if (venue.Rooms != null)
             {
@@ -159,16 +170,16 @@ namespace HouseEdge.Simulation
                         value += CalculatePlacementValue(placement, catalog);
                 }
             }
-            return value;
+            return value >= int.MaxValue ? int.MaxValue : (int)value;
         }
 
         public static int CalculateTotalVenueValue(GameState state, IContentCatalog catalog)
         {
             if (state == null || state.Venues == null) return 0;
-            int total = 0;
+            long total = 0;
             foreach (VenueInstanceState venue in state.Venues)
                 total += CalculateVenueValue(venue, catalog);
-            return total;
+            return total >= int.MaxValue ? int.MaxValue : (int)total;
         }
 
         public static VenueInstanceState GetActiveVenue(GameState state)
@@ -184,7 +195,7 @@ namespace HouseEdge.Simulation
         /// <summary>Eşya satışı değeri: anlık değerin %50'si (MASTER "eşya satışı").</summary>
         public int CalculateItemSaleValue(ItemPlacementState placement, IContentCatalog catalog)
         {
-            return (int)Math.Round(CalculatePlacementValue(placement, catalog) * options.ItemSaleRatio);
+            return RoundMoneyClamped(CalculatePlacementValue(placement, catalog) * (double)options.ItemSaleRatio);
         }
 
         /// <summary>Haciz sırası (D-16): en pahalıdan başlayarak; eşitlikte PlacementId sözlük sırası.</summary>
@@ -214,7 +225,8 @@ namespace HouseEdge.Simulation
         public static void ApplyCreditScoreDelta(GameState state, int delta)
         {
             if (state == null || state.Secondary == null) return;
-            state.Secondary.CreditScore = ClampCreditScore(state.Secondary.CreditScore + delta);
+            long next = (long)ClampCreditScore(state.Secondary.CreditScore) + delta;
+            state.Secondary.CreditScore = next < 0 ? 0 : next > 100 ? 100 : (int)next;
         }
 
         /// <summary>
@@ -231,8 +243,13 @@ namespace HouseEdge.Simulation
                 return 0;
             }
             int venueValue = CalculateVenueValue(venue, catalog);
-            if (venueValue <= 0) return 0;
-            float scoreFactor = ClampCreditScore(state.Secondary.CreditScore) / 100f;
+            if (venueValue <= 0)
+            {
+                if (state.Secondary != null) state.Secondary.CreditLimit = 0;
+                return 0;
+            }
+            int currentScore = state.Secondary != null ? state.Secondary.CreditScore : 0;
+            float scoreFactor = ClampCreditScore(currentScore) / 100f;
             float paravanFactor = 1f + Math.Max(0, venue.ParavanLevel) * options.ParavanLimitBonusPerLevel;
             int limit = (int)Math.Floor(venueValue * options.VenueValueForBankRatio * scoreFactor * paravanFactor);
             if (state.Secondary != null) state.Secondary.CreditLimit = limit;
@@ -280,11 +297,15 @@ namespace HouseEdge.Simulation
             VenueInstanceState venue = GetActiveVenue(state);
             if (venue == null) { reasonCode = "no_venue"; return false; }
             if (HasDefaultedHistory(state)) { reasonCode = "defaulted_history"; return false; }
-            if (state.Secondary.CreditScore < options.MinCreditScoreForBank) { reasonCode = "credit_score_too_low"; return false; }
-            foreach (DebtState debt in state.Debts)
+            int currentScore = state.Secondary != null ? state.Secondary.CreditScore : 0;
+            if (currentScore < options.MinCreditScoreForBank) { reasonCode = "credit_score_too_low"; return false; }
+            if (state.Debts != null)
             {
-                if (debt != null && debt.Source == DebtSource.Bank && debt.Status == DebtStatus.Active && debt.ConsecutiveMissed > 0)
-                { reasonCode = "missed_installments"; return false; }
+                foreach (DebtState debt in state.Debts)
+                {
+                    if (debt != null && debt.Source == DebtSource.Bank && debt.Status == DebtStatus.Active && debt.ConsecutiveMissed > 0)
+                    { reasonCode = "missed_installments"; return false; }
+                }
             }
             int limit = CalculateCreditLimit(state, catalog);
             maxAmount = Math.Max(0, limit - GetOutstandingPrincipal(state, DebtSource.Bank));
@@ -310,6 +331,26 @@ namespace HouseEdge.Simulation
 
         // ---------------------------------------------------------------- borç oluşturma
 
+        /// <summary>Deterministik borç kimliği: aynı durum + aynı girdi aynı kimliği üretir (ARCH §0.7/§1.3).</summary>
+        private static string GenerateDebtId(GameState state, DebtSource source)
+        {
+            int suffix = state.Debts != null ? state.Debts.Count + 1 : 1;
+            while (true)
+            {
+                string candidate = "debt_" + source.ToString().ToLowerInvariant() + "_" + state.NightNumber + "_" + suffix;
+                bool exists = false;
+                if (state.Debts != null)
+                {
+                    foreach (DebtState existing in state.Debts)
+                    {
+                        if (existing != null && existing.DebtId == candidate) { exists = true; break; }
+                    }
+                }
+                if (!exists) return candidate;
+                suffix++;
+            }
+        }
+
         /// <summary>
         /// Borcu kaydeder, anaparayı nakde ekler ve kredi limiti önbelleğini günceller.
         /// İlk taksit vadesi: alındığı gecenin sonu (NextDueNight = StartNight).
@@ -318,11 +359,11 @@ namespace HouseEdge.Simulation
         /// </summary>
         public DebtState CreateDebt(GameState state, IContentCatalog catalog, DebtSource source, int principal, string debtId)
         {
-            if (state == null || principal <= 0) return null;
+            if (state == null || state.Debts == null || state.Resources == null || principal <= 0) return null;
             BalanceConfigData balance = catalog != null ? catalog.Balance : null;
             VenueInstanceState venue = GetActiveVenue(state);
             DebtState debt = new DebtState();
-            debt.DebtId = string.IsNullOrEmpty(debtId) ? Guid.NewGuid().ToString("N") : debtId;
+            debt.DebtId = string.IsNullOrEmpty(debtId) ? GenerateDebtId(state, source) : debtId;
             debt.Source = source;
             debt.Status = DebtStatus.Active;
             debt.Principal = principal;
@@ -336,7 +377,8 @@ namespace HouseEdge.Simulation
             debt.NextDueNight = state.NightNumber;
             debt.CollateralVenueInstanceId = venue != null ? venue.InstanceId : "";
             state.Debts.Add(debt);
-            state.Resources.Cash += principal;
+            long cashAfterLoan = (long)state.Resources.Cash + principal;
+            state.Resources.Cash = cashAfterLoan >= int.MaxValue ? int.MaxValue : (int)cashAfterLoan;
             CalculateCreditLimit(state, catalog);
             return debt;
         }
@@ -346,6 +388,7 @@ namespace HouseEdge.Simulation
             debt = null;
             reasonCode = "";
             if (state == null) { reasonCode = "invalid_state"; return false; }
+            if (principal <= 0) { reasonCode = "invalid_principal"; return false; }
             if (source == DebtSource.Bank)
             {
                 int max;
@@ -361,7 +404,7 @@ namespace HouseEdge.Simulation
         public DebtNightResult ApplyNight(GameState state, IContentCatalog catalog, IGameRandom rng)
         {
             DebtNightResult result = new DebtNightResult();
-            if (state == null || state.Debts == null) return result;
+            if (state == null || state.Debts == null || state.Resources == null) return result;
             int night = state.NightNumber;
             // Liste kopyası: hacizde durum değişse de yineleme bozulmaz.
             List<DebtState> snapshot = new List<DebtState>(state.Debts);
@@ -420,9 +463,9 @@ namespace HouseEdge.Simulation
             ApplyCreditScoreDelta(state, options.ForeclosureScoreDelta);
             result.NewlyDefaultedDebtIds.Add(debt.DebtId);
 
-            int overdue = amountDue * debt.ConsecutiveMissed;
+            long overdue = (long)amountDue * debt.ConsecutiveMissed;
             int remainingTotal = CalculateRemainingTotal(debt);
-            int target = Math.Min(overdue, remainingTotal);
+            int target = (int)Math.Min(overdue, (long)remainingTotal);
 
             VenueInstanceState venue = FindVenue(state, debt.CollateralVenueInstanceId);
             if (venue == null) venue = GetActiveVenue(state);
@@ -450,12 +493,12 @@ namespace HouseEdge.Simulation
 
             List<ItemPlacementState> ordered = OrderPlacementsByValueDesc(placements, catalog);
             List<ItemPlacementState> seized = new List<ItemPlacementState>();
-            int seizedValue = 0;
+            long seizedValueLong = 0;
             foreach (ItemPlacementState placement in ordered)
             {
-                if (seizedValue >= target) break;
+                if (seizedValueLong >= target) break;
                 seized.Add(placement);
-                seizedValue += CalculatePlacementValue(placement, catalog);
+                seizedValueLong += CalculatePlacementValue(placement, catalog);
             }
             foreach (ItemPlacementState placement in seized)
             {
@@ -463,7 +506,7 @@ namespace HouseEdge.Simulation
                 result.SeizedPlacementIds.Add(placement.PlacementId);
             }
 
-            if (seizedValue >= remainingTotal && remainingTotal > 0)
+            if (seizedValueLong >= remainingTotal && remainingTotal > 0)
             {
                 debt.Status = DebtStatus.PaidOff;
                 debt.RemainingPrincipal = 0;
@@ -472,6 +515,8 @@ namespace HouseEdge.Simulation
                 return;
             }
 
+            // Burada seizedValueLong < remainingTotal (<= int.MaxValue) olduğu için dönüşüm güvenlidir.
+            int seizedValue = (int)seizedValueLong;
             debt.RemainingPrincipal = Math.Max(0, debt.RemainingPrincipal - seizedValue);
             if (CollectPlacements(venue).Count == 0)
             {
@@ -484,7 +529,26 @@ namespace HouseEdge.Simulation
                 return;
             }
 
-            // El koyma kaçırılan seriyi kapatır; borç kalan bakiyeyle sürer.
+            if (debt.RemainingPrincipal <= 0)
+            {
+                debt.Status = DebtStatus.PaidOff;
+                debt.NextDueNight = -1;
+                debt.ConsecutiveMissed = 0;
+                return;
+            }
+
+            // Kısmi haciz: el konan değer anaparadan düşüldü; kalan bakiyeyi kalan
+            // vadeye yeniden yapılandır. Aksi halde taksit takvimi eski toplamı
+            // yeniden tahsil eder ve RemainingPrincipal sonraki ödemede eski
+            // anaparadan türetilerek bakiye yeniden yükselir (çift tahsilat).
+            int remainingTerm = debt.TermNights - debt.InstallmentsPaid;
+            if (remainingTerm < 1) remainingTerm = 1;
+            debt.Principal = debt.RemainingPrincipal;
+            debt.TermNights = remainingTerm;
+            debt.InstallmentsPaid = 0;
+            int restructuredTotal = RoundMoneyClamped(debt.Principal * (1d + debt.TotalInterestRate));
+            int restructuredInstallment = restructuredTotal / remainingTerm;
+            debt.InstallmentAmount = restructuredInstallment < 1 ? 1 : restructuredInstallment;
             debt.ConsecutiveMissed = 0;
             debt.NextDueNight = night + 1;
         }

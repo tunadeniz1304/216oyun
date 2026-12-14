@@ -4,7 +4,7 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.Simulation
 {
     /// <summary>
-    /// Rakip büyüme stratejisi (D-15 ON017 bekliyor). Sözleşmedeki IRivalSimulator
+    /// Rakip büyüme stratejisi (D-15 onay bekliyor). Sözleşmedeki IRivalSimulator
     /// bu arayüzün üzerine kurulu ince bir sarmalayıcıdır; onay gelirse varsayılan
     /// model değişir, arayüz değişmez.
     /// </summary>
