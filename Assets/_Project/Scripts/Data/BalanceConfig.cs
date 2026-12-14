@@ -111,6 +111,7 @@ namespace HouseEdge.Data
             d.StreetBetFractionOfBankroll = s.StreetBetFractionOfBankroll;
             d.StreetBetMin = s.StreetBetMin;
             d.StreetBetMax = s.StreetBetMax;
+            d.StreetNightStipendCash = s.StreetNightStipendCash;
             d.StreetCheatSuccessChance = s.StreetCheatSuccessChance;
             d.StreetCheatCatchChancePerAttempt = s.StreetCheatCatchChancePerAttempt;
             d.StreetCatchDifficultyRiskPerPoint = s.StreetCatchDifficultyRiskPerPoint;

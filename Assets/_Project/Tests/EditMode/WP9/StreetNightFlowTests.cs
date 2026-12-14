@@ -334,6 +334,43 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(1, count);
         }
 
+        // D-28: Necmi'nin ufak işleri — o gece en az 6 el oynandıysa gece sonunda
+        // sabit ödeme; daha az elde ödeme yok (el oynamadan gece kapatmak farm'lanamaz).
+        [Test]
+        public void CompleteStreetNight_PaysNecmiOddJobsAtSixHands()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(200, 2, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            for (int i = 0; i < StreetGameRules.NecmiOddJobMinHands; i++)
+                flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 10));
+            Assert.AreEqual(200, state.Resources.Cash);
+
+            StreetNightReport report = flow.CompleteStreetNight(state);
+            Assert.IsNotNull(report);
+            Assert.AreEqual(30, report.NecmiOddJobCash);
+            Assert.AreEqual(230, report.CashAfter);
+            Assert.AreEqual(30, report.NetChangeTonight);
+        }
+
+        [Test]
+        public void CompleteStreetNight_NoNecmiOddJobsBelowSixHands()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(200, 2, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            for (int i = 0; i < StreetGameRules.NecmiOddJobMinHands - 1; i++)
+                flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 10));
+
+            StreetNightReport report = flow.CompleteStreetNight(state);
+            Assert.IsNotNull(report);
+            Assert.AreEqual(0, report.NecmiOddJobCash);
+            Assert.AreEqual(200, report.CashAfter);
+            // İkinci kapanışta da ödeme yok (rapor zaten yok).
+            Assert.IsNull(flow.CompleteStreetNight(state));
+            Assert.AreEqual(200, state.Resources.Cash);
+        }
+
         [Test]
         public void CompleteStreetNight_DoesNotUnlockBelowThreshold()
         {

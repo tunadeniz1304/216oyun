@@ -100,6 +100,7 @@ MonoBehaviour:
     StreetBetFractionOfBankroll: 0.15
     StreetBetMin: 10
     StreetBetMax: 400
+    StreetNightStipendCash: 30
     StreetCheatSuccessChance: 0.72
     StreetCheatCatchChancePerAttempt: 0.025
     StreetCatchDifficultyRiskPerPoint: 0.015
@@ -177,6 +178,11 @@ MonoBehaviour:
     - Id: hilo_tie_push
       DisplayNameEn: Tie refunds the stake
       HouseEdge: 0
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: street_standard
+      DisplayNameEn: Street table — regulars' odds
+      HouseEdge: -0.05
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []
@@ -468,8 +474,8 @@ MonoBehaviour:
     CanBeRigged: 0
     CanPlayerPlay: 1
     MinRtp: 0.8333333
-    MaxRtp: 0.9166667
-    DefaultRtp: 0.9166667
+    MaxRtp: 1
+    DefaultRtp: 1
     StreetCheatSuccessChance: 0.75
     StreetCatchChancePerAttempt: 0.02
     RuleVariants:
@@ -483,6 +489,11 @@ MonoBehaviour:
       HouseEdge: 0.083333336
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
+    - Id: seven_full_refund
+      DisplayNameEn: Seven refunds the stake
+      HouseEdge: 0
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
     SlotSymbols: []
     WheelSlices: []
   - Id: shell_game
@@ -494,16 +505,16 @@ MonoBehaviour:
     RequiresDealer: 0
     CanBeRigged: 0
     CanPlayerPlay: 1
-    MinRtp: 1
-    MaxRtp: 1
-    DefaultRtp: 1
+    MinRtp: 1.05
+    MaxRtp: 1.05
+    DefaultRtp: 1.05
     StreetCheatSuccessChance: 0.6
     StreetCatchChancePerAttempt: 0.045
     RuleVariants:
     - Id: fair
-      DisplayNameEn: Fair (3x)
-      HouseEdge: 0
-      PayoutMultiplierOverride: 3
+      DisplayNameEn: Street odds (x3.15)
+      HouseEdge: -0.05
+      PayoutMultiplierOverride: 3.15
       DealerHitsSoft17: 0
     SlotSymbols: []
     WheelSlices: []
@@ -516,15 +527,15 @@ MonoBehaviour:
     RequiresDealer: 0
     CanBeRigged: 0
     CanPlayerPlay: 1
-    MinRtp: 0.95
-    MaxRtp: 0.95
-    DefaultRtp: 0.95
+    MinRtp: 1.05
+    MaxRtp: 1.05
+    DefaultRtp: 1.05
     StreetCheatSuccessChance: 0.8
     StreetCatchChancePerAttempt: 0.015
     RuleVariants:
     - Id: standard
       DisplayNameEn: Standard
-      HouseEdge: 0.05
+      HouseEdge: -0.05
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []

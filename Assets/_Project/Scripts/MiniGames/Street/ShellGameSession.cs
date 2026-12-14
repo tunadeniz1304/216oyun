@@ -7,11 +7,12 @@ namespace HouseEdge.MiniGames
     // Üç kâğıt / bardak altı (saf oturum, ARCHITECTURE §5.3):
     // pick_0/pick_1/pick_2 ile izlenen konum tahmin edilir.
     // Top konumu StartRound'da çekilir; view yalnızca Resolved sonrası okur.
-    // Yanlış seçim Lost. Ödeme kural çarpanından gelir (tanım yoksa adil 3x).
+    // Yanlış seçim Lost. Ödeme kural çarpanından gelir (tanım yoksa D-28 sokak 3,15x).
     public class ShellGameSession : IMiniGameSession
     {
         public const string ActionPickPrefix = "pick_";
-        public const float DefaultFairMultiplier = 3f;
+        /// <summary>D-28 sokak ödemesi: doğru kupa 3,15x (RTP %105); tanım yoksa bu değer.</summary>
+        public const float DefaultStreetMultiplier = 3.15f;
 
         private readonly GameDefinitionData _definition;
 
@@ -118,7 +119,7 @@ namespace HouseEdge.MiniGames
         {
             RuleVariantData variant = FindVariant(RuleVariantId);
             if (variant != null && variant.PayoutMultiplierOverride > 0f) return variant.PayoutMultiplierOverride;
-            return DefaultFairMultiplier;
+            return DefaultStreetMultiplier;
         }
 
         public static bool TryParsePick(string actionId, out int pick)

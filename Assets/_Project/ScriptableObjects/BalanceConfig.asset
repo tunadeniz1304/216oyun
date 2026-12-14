@@ -100,6 +100,7 @@ MonoBehaviour:
     StreetBetFractionOfBankroll: 0.15
     StreetBetMin: 10
     StreetBetMax: 400
+    StreetNightStipendCash: 30
     StreetCheatSuccessChance: 0.72
     StreetCheatCatchChancePerAttempt: 0.025
     StreetCatchDifficultyRiskPerPoint: 0.015

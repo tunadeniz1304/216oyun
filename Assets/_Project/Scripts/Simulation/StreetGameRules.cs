@@ -1,4 +1,5 @@
 using HouseEdge.Core.Contracts;
+using HouseEdge.MiniGames;
 
 namespace HouseEdge.Simulation
 {
@@ -13,6 +14,11 @@ namespace HouseEdge.Simulation
         public const int KaraNecmiLoanAmount = 100;
         public const int BetPerCoolPoint = 50;
         public const int MaxHandsPerGamePerNight = 4;
+
+        /// <summary>D-28: Kara Necmi'nin ufak işleri ödemesi için o gece oynanması gereken
+        /// en az el sayısı (tutar BalanceConfigData.StreetNightStipendCash). El oynamadan
+        /// gece kapatıp ödemeyi farm'lamak engellenir.</summary>
+        public const int NecmiOddJobMinHands = 6;
         public const string CityMapFeatureId = "city_map";
 
         // Bahis büyüklüğü riskinin normalizasyon referansı: Soğukkanlılık 5'te üst sınır ($250).
@@ -58,10 +64,12 @@ namespace HouseEdge.Simulation
         {
             switch (kind)
             {
-                // H-05 kalanı: sokak barbut varsayılanı BALANCE Bölüm 10.2'deki
-                // gibi yarı iade (ev %8,3) olmalı; ev kazanır varyantı yalnız
-                // açık seçimde kullanılır.
-                case GameKind.StreetCraps: return "seven_half_refund";
+                // D-28: sokak barbutunda yedi bahsi tam iade eder (RTP %100);
+                // yarı iade ve ev kazanır varyantları katalogda açık seçim olarak kalır.
+                case GameKind.StreetCraps: return MiniGameVariantIds.CrapsSevenFullRefund;
+                // D-28: sokak Hi-Lo'su kendi varyantıyla oynanır (kenar −%5, RTP %105/adım);
+                // mekân Hi-Lo'su hilo_tie_house'ta (%5) kalır.
+                case GameKind.HiLo: return MiniGameVariantIds.HiLoStreetStandard;
                 case GameKind.ShellGame: return "fair";
                 default: return "standard";
             }

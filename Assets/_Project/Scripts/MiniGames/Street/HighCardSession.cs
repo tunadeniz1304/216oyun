@@ -14,7 +14,8 @@ namespace HouseEdge.MiniGames
     {
         public const string ActionGuessHigh = "guess_high";
         public const string ActionGuessLow = "guess_low";
-        public const float DefaultHouseEdge = 0.05f;
+        /// <summary>D-28: sokak kenarı −%5 (beraberlik iadesiyle RTP %105); yalnız sokak oyunu.</summary>
+        public const float DefaultHouseEdge = -0.05f;
         // Aynı rütbe çekme olasılığı: 13 rütbede 1 (2..14).
         public const float TieProbability = 1f / 13f;
 

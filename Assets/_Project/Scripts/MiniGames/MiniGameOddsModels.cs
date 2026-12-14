@@ -37,7 +37,7 @@ namespace HouseEdge.MiniGames
         {
             var variant = MiniGameHelpers.ResolveVariant(
                 _definition, MiniGameDefaults.HiLo(), ruleVariantId, MiniGameVariantIds.HiLoTieHouse);
-            return variant != null ? MiniGameHelpers.Clamp01(variant.HouseEdge) : 0.05f;
+            return variant != null ? MiniGameHelpers.ClampHouseEdge(variant.HouseEdge) : 0.05f;
         }
 
         public float GetExpectedRtp(string ruleVariantId, float targetRtp)

@@ -14,6 +14,8 @@ namespace HouseEdge.MiniGames
         public const string GuessOver = "over_7";
         public const string VariantSevenHouseWins = "seven_house_wins";
         public const string VariantSevenHalfRefund = "seven_half_refund";
+        /// <summary>D-28 sokak varsayılanı: yedide bahis tam iade.</summary>
+        public const string VariantSevenFullRefund = "seven_full_refund";
 
         private readonly GameDefinitionData _definition;
         private IGameRandom _rng;
@@ -42,8 +44,8 @@ namespace HouseEdge.MiniGames
             if (rng == null) throw new ArgumentNullException(nameof(rng));
             _rng = rng;
             Bet = bet;
-            // Boş varyant BALANCE Bölüm 10.2 varsayılanına (yarı iade, ev 1/12) düşer.
-            RuleVariantId = string.IsNullOrEmpty(ruleVariantId) ? VariantSevenHalfRefund : ruleVariantId;
+            // Boş varyant D-28 sokak varsayılanına (yedide tam iade) düşer.
+            RuleVariantId = string.IsNullOrEmpty(ruleVariantId) ? VariantSevenFullRefund : ruleVariantId;
             TargetRtp = targetRtp;
             CurrentMultiplier = 0f;
             Result = null;
@@ -76,9 +78,16 @@ namespace HouseEdge.MiniGames
             result.Kind = Kind;
             result.Bet = Bet;
             bool sevenHalf = RuleVariantId == VariantSevenHalfRefund;
+            bool sevenFull = RuleVariantId == VariantSevenFullRefund;
             if (LastSum == 7)
             {
-                if (sevenHalf)
+                if (sevenFull)
+                {
+                    result.GrossPayout = Bet;
+                    result.Outcome = MiniGameOutcome.Pushed;
+                    result.EndReasonCode = "craps_seven_full_refund";
+                }
+                else if (sevenHalf)
                 {
                     result.GrossPayout = Bet / 2;
                     result.Outcome = MiniGameOutcome.Pushed;
@@ -151,6 +160,7 @@ namespace HouseEdge.MiniGames
         {
             RuleVariantData variant = FindVariant(variantId);
             if (variant != null) return variant.HouseEdge;
+            if (variantId == VariantSevenFullRefund) return 0f;
             return variantId == VariantSevenHalfRefund ? 1f / 12f : 1f / 6f;
         }
 

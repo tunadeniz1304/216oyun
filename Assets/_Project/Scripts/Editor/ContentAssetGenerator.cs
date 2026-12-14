@@ -111,14 +111,16 @@ namespace HouseEdge.Editor
                 CanBeRigged = false,
                 CanPlayerPlay = true,
                 MinRtp = 1f - 1f / 6f,
-                MaxRtp = 1f - 1f / 12f,
-                DefaultRtp = 1f - 1f / 12f,
+                MaxRtp = 1f,
+                DefaultRtp = 1f,
                 StreetCheatSuccessChance = 0.75f,
                 StreetCatchChancePerAttempt = 0.020f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     new RuleVariantData { Id = StreetCrapsSession.VariantSevenHouseWins, DisplayNameEn = "Seven loses to the house", HouseEdge = 1f / 6f },
-                    new RuleVariantData { Id = StreetCrapsSession.VariantSevenHalfRefund, DisplayNameEn = "Seven refunds half", HouseEdge = 1f / 12f }
+                    new RuleVariantData { Id = StreetCrapsSession.VariantSevenHalfRefund, DisplayNameEn = "Seven refunds half", HouseEdge = 1f / 12f },
+                    // D-28: sokak varsayılanı (StreetGameRules) — yedide tam iade, RTP %100.
+                    new RuleVariantData { Id = StreetCrapsSession.VariantSevenFullRefund, DisplayNameEn = "Seven refunds the stake", HouseEdge = 0f }
                 }
             };
         }
@@ -136,14 +138,15 @@ namespace HouseEdge.Editor
                 RequiresDealer = false,
                 CanBeRigged = false,
                 CanPlayerPlay = true,
-                MinRtp = 1f,
-                MaxRtp = 1f,
-                DefaultRtp = 1f,
+                MinRtp = 1.05f,
+                MaxRtp = 1.05f,
+                DefaultRtp = 1.05f,
                 StreetCheatSuccessChance = 0.60f,
                 StreetCatchChancePerAttempt = 0.045f,
                 RuleVariants = new List<RuleVariantData>
                 {
-                    new RuleVariantData { Id = "fair", DisplayNameEn = "Fair (3x)", HouseEdge = 0f, PayoutMultiplierOverride = 3f }
+                    // D-28: sokak ödemesi 3,15x (RTP %105).
+                    new RuleVariantData { Id = "fair", DisplayNameEn = "Street odds (x3.15)", HouseEdge = -0.05f, PayoutMultiplierOverride = ShellGameSession.DefaultStreetMultiplier }
                 }
             };
         }
@@ -161,9 +164,9 @@ namespace HouseEdge.Editor
                 RequiresDealer = false,
                 CanBeRigged = false,
                 CanPlayerPlay = true,
-                MinRtp = 0.95f,
-                MaxRtp = 0.95f,
-                DefaultRtp = 0.95f,
+                MinRtp = 1f - HighCardSession.DefaultHouseEdge,
+                MaxRtp = 1f - HighCardSession.DefaultHouseEdge,
+                DefaultRtp = 1f - HighCardSession.DefaultHouseEdge,
                 StreetCheatSuccessChance = 0.80f,
                 StreetCatchChancePerAttempt = 0.015f,
                 RuleVariants = new List<RuleVariantData>

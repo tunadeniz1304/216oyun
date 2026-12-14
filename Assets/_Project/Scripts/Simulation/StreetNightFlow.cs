@@ -14,6 +14,8 @@ namespace HouseEdge.Simulation
         public int CashAfter = 0;
         /// <summary>Bu gece Kara Necmi'den alınan faizsiz IOU tutarı (D-26); 0 = borç yok.</summary>
         public int LoanFromKaraNecmi = 0;
+        /// <summary>D-28: bu gece Necmi'nin ufak işlerinden alınan sabit ödeme; 0 = koşul yok.</summary>
+        public int NecmiOddJobCash = 0;
         public bool CityMapUnlockedNow = false;
         /// <summary>Rapor sonrası harita durumu ve eşik tutarları (H-01/H-02 rapor satırı).</summary>
         public bool IsCityMapUnlocked = false;
@@ -223,6 +225,17 @@ namespace HouseEdge.Simulation
             // Başlamamış (ya da zaten kapatılmış) gecede rapor üretilmez: ikinci
             // "End night" çağrısı sahte raporla geceyi/autosave'i tekrar ilerletmez.
             if (!_begun) return null;
+            // D-28: Necmi'nin ufak işleri — o gece en az NecmiOddJobMinHands el
+            // oynandıysa gece sonunda sabit ödeme. IOU kontrolünden önce ödenir:
+            // geceyi çalışan oyuncunun kasası ödemeyle min bahsin üstüne çıkabilir.
+            int stipendAmount = 0;
+            if (state.CurrentMode == NightMode.Street && !state.IsGameOver
+                && _balance != null && _balance.StreetNightStipendCash > 0
+                && state.Street.HandsPlayedTonight >= StreetGameRules.NecmiOddJobMinHands)
+            {
+                stipendAmount = _balance.StreetNightStipendCash;
+                state.Resources.Cash += stipendAmount;
+            }
             // D-26 ekonomi tabanı: sokak gecesi sonunda kasa min bahsin
             // altındaysa Kara Necmi faizsiz IOU verir ($100, 5 gecelik
             // vade). İlk taksit bir sonraki gecenin sonundadır; borç gece
@@ -255,6 +268,7 @@ namespace HouseEdge.Simulation
             _begun = false;
             StreetNightReport report = BuildReport(state, unlockedNow);
             report.LoanFromKaraNecmi = loanAmount;
+            report.NecmiOddJobCash = stipendAmount;
             return report;
         }
 

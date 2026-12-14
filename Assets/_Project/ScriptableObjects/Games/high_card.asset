@@ -21,15 +21,15 @@ MonoBehaviour:
   RequiresDealer: 0
   CanBeRigged: 0
   CanPlayerPlay: 1
-  MinRtp: 0.95
-  MaxRtp: 0.95
-  DefaultRtp: 0.95
+  MinRtp: 1.05
+  MaxRtp: 1.05
+  DefaultRtp: 1.05
   StreetCheatSuccessChance: 0.8
   StreetCatchChancePerAttempt: 0.015
   RuleVariants:
   - Id: standard
     DisplayNameEn: Standard
-    HouseEdge: 0.05
+    HouseEdge: -0.05
     PayoutMultiplierOverride: 0
     DealerHitsSoft17: 0
   SlotSymbols: []
