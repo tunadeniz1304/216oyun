@@ -146,6 +146,17 @@ namespace HouseEdge.Simulation
         // WP7 tarafından ayrıca verilir, tavan ikisini de korur (MASTER sokak bölümü).
         public StreetCheatResolution ResolveCheatAndApply(GameState state, GameKind kind, StreetCheatInput input, IGameRandom rng)
         {
+            // Geriye dönük: çağıran refleks başarısını zaten kapıladıysa sayar.
+            return ResolveCheatAndApply(state, kind, input, rng, true);
+        }
+
+        /// <summary>
+        /// Yakalanma riski her denemede zar atılır (başarısız deneme de yakalanabilir);
+        /// sayaç/beceri artışı yalnız refleksi başarılı denemede yükselir. Böylece
+        /// umutsuz denemeler beceri kasamasına dönüşmez (kalıcı kazanç exploit'i yok).
+        /// </summary>
+        public StreetCheatResolution ResolveCheatAndApply(GameState state, GameKind kind, StreetCheatInput input, IGameRandom rng, bool reflexSucceeded)
+        {
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (input == null) throw new ArgumentNullException(nameof(input));
             input.Kind = kind;
@@ -155,7 +166,7 @@ namespace HouseEdge.Simulation
             {
                 ApplyCaught(state, kind, input.Bet);
             }
-            else
+            else if (reflexSucceeded)
             {
                 state.Career.SuccessfulStreetCheats++;
                 if (state.Career.SuccessfulStreetCheats % 3 == 0 && state.Player.CheatSkill < 5)

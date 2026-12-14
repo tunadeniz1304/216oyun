@@ -198,6 +198,74 @@ namespace HouseEdge.Tests.WP9
             Assert.IsTrue(session.RigNextDrawTowards(false));
         }
 
+        // ------------------------------------------------------------ H-05 sayaç kapısı
+
+        private static GameState CheatCounterState()
+        {
+            var state = new GameState();
+            state.NightNumber = 1;
+            state.CurrentMode = NightMode.Street;
+            state.Resources.Cash = 500;
+            state.Player.Attributes.Cool = 3;
+            state.Player.CheatSkill = 1;
+            return state;
+        }
+
+        private static StreetCheatInput CounterInput(float quality)
+        {
+            var input = new StreetCheatInput();
+            input.Kind = GameKind.HiLo;
+            input.Bet = 50;
+            input.CheatSkill = 1;
+            input.OpponentAttention = 0.5f;
+            input.ReflexQuality = quality;
+            input.GameDifficulty = StreetGameRules.GetDifficulty(GameKind.HiLo);
+            return input;
+        }
+
+        [Test]
+        public void FailedCheat_DoesNotCountTowardSkillOrMilestone()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = CheatCounterState();
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            var rng = new StubGameRandom();
+            rng.EnqueueFloats(0.999f, 0.999f, 0.999f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                StreetCheatResolution res = flow.ResolveCheatAndApply(
+                    state, GameKind.HiLo, CounterInput(0.2f), rng, false);
+                Assert.IsFalse(res.Caught, "zar yakalanmadı; risk yine de atıldı");
+            }
+
+            Assert.AreEqual(0, state.Career.SuccessfulStreetCheats,
+                "başarısız deneme sayaç/beceri kasamaz");
+            Assert.AreEqual(1, state.Player.CheatSkill);
+            Assert.IsFalse(flow.LastCheatIncreasedSkill);
+        }
+
+        [Test]
+        public void SuccessfulCheat_StillCountsTowardSkill()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = CheatCounterState();
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            var rng = new StubGameRandom();
+            rng.EnqueueFloats(0.999f, 0.999f, 0.999f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                StreetCheatResolution res = flow.ResolveCheatAndApply(
+                    state, GameKind.HiLo, CounterInput(0.9f), rng, true);
+                Assert.IsFalse(res.Caught);
+            }
+
+            Assert.AreEqual(3, state.Career.SuccessfulStreetCheats);
+            Assert.AreEqual(2, state.Player.CheatSkill);
+            Assert.IsTrue(flow.LastCheatIncreasedSkill);
+        }
+
         // ------------------------------------------------------------ H-07 dizi gösterimi
 
         [Test]

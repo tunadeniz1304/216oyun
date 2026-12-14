@@ -1,3 +1,4 @@
+using System;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
@@ -40,6 +41,14 @@ namespace HouseEdge.UI
         private int _bet = StreetGameRules.MinBet;
         private string _pendingCrapsGuess = "";
         private bool _externalPauseHeld;
+        // Başarılı hile bu el adımının sonucunu kilitledi; adım çözülene dek
+        // ikinci hile kapalıdır (aynı elde sayaç/beceri kasılamaz).
+        private bool _cheatLockActive;
+
+        // Öğretici köprüsü (UX-D): olay tabanlı sokak adımları bu yayından beslenir.
+        public event Action<GameKind> SpotSelected;
+        public event Action<int> BetPlaced;
+        public event Action CheatAttempted;
 
         public IMiniGameSession ActiveSession { get { return _activeSession; } }
         public GameKind SelectedKind { get { return _selectedKind; } }
@@ -178,6 +187,7 @@ namespace HouseEdge.UI
             }
             RefreshTableIdle();
             RefreshSpots();
+            if (SpotSelected != null) SpotSelected(kind);
         }
 
         private void OnCloseTableClicked()
@@ -190,6 +200,7 @@ namespace HouseEdge.UI
             }
             AudioManager.Click();
             _activeSession = null;
+            _cheatLockActive = false;
             _pendingCrapsGuess = "";
             if (_tableView != null) _tableView.Hide();
         }
@@ -214,8 +225,9 @@ namespace HouseEdge.UI
             GameState state = CurrentState();
             if (_streetController != null && _streetController.Flow != null && state != null)
             {
-                int max = _streetController.Flow.GetMaxBet(state);
-                if (max > 0) return max;
+                // Tavan GetMaxBet'tir (kasa oranı dahil); 0 ise de kural tavanına
+                // geri düşülmez, fiş rayı ve başlangıç kapısı aynı tavanı görür.
+                return _streetController.Flow.GetMaxBet(state);
             }
             int cool = state != null && state.Player != null && state.Player.Attributes != null
                 ? state.Player.Attributes.Cool : 1;
@@ -256,6 +268,7 @@ namespace HouseEdge.UI
             _activeSession = session;
             _activeBet = bet;
             _bet = bet;
+            _cheatLockActive = false;
             _pendingCrapsGuess = "";
             if (_tableView != null)
             {
@@ -273,6 +286,7 @@ namespace HouseEdge.UI
             RefreshTable();
             RefreshCash();
             RefreshSpots();
+            if (BetPlaced != null) BetPlaced(bet);
         }
 
         private void RefreshTableIdle()
@@ -306,7 +320,8 @@ namespace HouseEdge.UI
             ClearActions();
             bool challengeRunning = _reflexView != null && _reflexView.IsRunning;
             if (_actionsRoot != null) _actionsRoot.gameObject.SetActive(!challengeRunning);
-            SetCheatButtonEnabled(_activeSession.State == MiniGameSessionState.AwaitingAction && !challengeRunning);
+            SetCheatButtonEnabled(_activeSession.State == MiniGameSessionState.AwaitingAction
+                && !challengeRunning && !_cheatLockActive);
 
             switch (_selectedKind)
             {
@@ -482,7 +497,11 @@ namespace HouseEdge.UI
             }
             else
             {
-                // Hi-Lo zinciri sürüyor: yeni açık kart ve olasılıklarla tazele (H-09).
+                // Hi-Lo zinciri sürüyor: kilitli kart çekildiyse hile yeni kart
+                // için yeniden açılabilir; sürüyorsa (tahmin kilidi tüketmedi)
+                // kapalı kalır. Yeni açık kart ve olasılıklarla tazele (H-09).
+                HiLoSession hiLo = StreetCheatEffects.UnwrapHiLo(_activeSession);
+                if (hiLo != null && !hiLo.RiggedNextCard.HasValue) _cheatLockActive = false;
                 RefreshTable();
             }
             RefreshCash();
@@ -502,6 +521,7 @@ namespace HouseEdge.UI
             // Görsel son durumu bir kez daha boya (zar yüzleri / çekilen kart / kupa).
             var session = _activeSession;
             _activeSession = null;
+            _cheatLockActive = false;
             _pendingCrapsGuess = "";
             ClearActions();
             RefreshBetRail();
@@ -533,6 +553,11 @@ namespace HouseEdge.UI
             if (_activeSession == null || _activeSession.State != MiniGameSessionState.AwaitingAction)
             {
                 Toast("Start a hand first, then cheat.");
+                return;
+            }
+            if (_cheatLockActive)
+            {
+                Toast("Cheat already locked in — play this step first.");
                 return;
             }
             if (_reflexView == null || _keyboardAdapter == null)
@@ -571,15 +596,19 @@ namespace HouseEdge.UI
             if (_timingView != null) _timingView.gameObject.SetActive(false);
             if (_actionsRoot != null) _actionsRoot.gameObject.SetActive(true);
             if (_streetController == null || _activeSession == null || result == null) return;
+            if (CheatAttempted != null) CheatAttempted();
 
+            // Yakalanma riski her denemede atılır; sayaç/beceri artışı ve el
+            // kilidi yalnız başarılı refleksde uygulanır (H-05).
             StreetCheatResolution resolution = _streetController.ApplyCheat(
-                _selectedKind, _activeBet, result.Quality, 0.5f);
+                _selectedKind, _activeBet, result.Quality, 0.5f, result.IsSuccess);
             if (resolution == null) return;
 
             if (resolution.Caught)
             {
                 // CaughtCutsceneRequested senkron ateşlendi; panel oradan açıldı.
                 _activeSession = null;
+                _cheatLockActive = false;
                 RefreshSpots();
                 RefreshCash();
                 return;
@@ -596,6 +625,7 @@ namespace HouseEdge.UI
             string hintCode;
             bool applied = StreetCheatEffects.TryApplyCheatEffect(
                 _activeSession, _selectedKind, PendingGuessNow(), out hintCode);
+            if (applied) _cheatLockActive = true;
             if (_tableView != null)
             {
                 _tableView.SetResult(applied
@@ -634,6 +664,7 @@ namespace HouseEdge.UI
             UiLookup.SetActive(transform, "CaughtPanel", true);
             if (_tableView != null) _tableView.SetResult("Caught cheating!", false);
             _activeSession = null;
+            _cheatLockActive = false;
             SetCheatButtonEnabled(false);
             RefreshSpots();
             RefreshCash();
