@@ -114,7 +114,11 @@ namespace HouseEdge.UI
         private void ResolveBuildManager()
         {
             if (_buildManager != null) return;
-            _buildManager = FindAnyObjectByType<BuildManager>();
+            // BuildManager bu bileşenle aynı Systems kökündedir; önce kökte
+            // ara, sonra inaktifleri de içeren küresel aramaya düş (BUG-08).
+            _buildManager = GetComponent<BuildManager>();
+            if (_buildManager == null)
+                _buildManager = FindAnyObjectByType<BuildManager>(FindObjectsInactive.Include);
             if (_buildManager != null)
             {
                 _buildManager.BuildChanged -= Refresh;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
 
@@ -33,6 +34,7 @@ namespace HouseEdge.Managers
 
         public IReadOnlyList<StaffCandidateState> RefreshCandidates(IGameRandom rng, int count)
         {
+            EnsureStateAndCatalog();
             if (State == null || Catalog == null || rng == null)
             {
                 return new List<StaffCandidateState>();
@@ -46,6 +48,7 @@ namespace HouseEdge.Managers
 
         public bool HireCandidate(string candidateId, string venueInstanceId, string placementId)
         {
+            EnsureStateAndCatalog();
             bool ok = HireCandidate(State, candidateId, venueInstanceId, placementId);
             if (ok) RaiseStaffChanged();
             else RaiseToast("Staff could not be hired.");
@@ -100,6 +103,7 @@ namespace HouseEdge.Managers
         // NightSimulator.CompleteNight'dir (bkz. StaffNightCalculator basligi).
         public StaffNightResult ApplyNight(IGameRandom rng)
         {
+            EnsureStateAndCatalog();
             if (State == null)
             {
                 return new StaffNightResult();
@@ -113,6 +117,19 @@ namespace HouseEdge.Managers
         public StaffNightModifiers GetTonightModifiers()
         {
             return StaffNightModifiers.Compute(State);
+        }
+
+        // Bootstrap bu yöneticiyi bulamaz/erken aşamada bağlayamazsa State ve
+        // Catalog boş kalıyordu; aday üretimi ve işe alma sessizce sonuçsuz
+        // oluyordu. Oturum hazırsa buradan tembel tamamla (bootstrap ataması
+        // her sahne yüklemesinde zaten öncelikli yoldur).
+        private void EnsureStateAndCatalog()
+        {
+            if (State != null && Catalog != null) return;
+            GameSession session = GameSession.Instance;
+            if (session == null) return;
+            if (State == null) State = session.State;
+            if (Catalog == null) Catalog = session.Catalog;
         }
 
         private void RaiseStaffChanged()

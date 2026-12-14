@@ -111,6 +111,17 @@ namespace HouseEdge.UI
             if (_nightController != null) _nightController.SetExternalPause(false);
         }
 
+        // Panel Close() dışında kapanırsa (sahne/baska yol) dış duraklatma
+        // gece akışını kalıcı durdurmasın.
+        private void OnDisable()
+        {
+            if (IsOpen)
+            {
+                IsOpen = false;
+                if (_nightController != null) _nightController.SetExternalPause(false);
+            }
+        }
+
         private void SelectKind(GameKind kind)
         {
             AudioManager.Click();
