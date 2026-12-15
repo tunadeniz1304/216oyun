@@ -1125,7 +1125,8 @@ namespace HouseEdge.UI
                         }
                         if (result != null && result.Success)
                         {
-                            Toast("Placed " + item.DisplayNameEn + ".");
+                            Toast(PlacementFeedback.Placed(item.DisplayNameEn,
+                                PlacementLogic.QualityDisplayName(ItemQuality.Standard)));
                         }
                         else
                         {

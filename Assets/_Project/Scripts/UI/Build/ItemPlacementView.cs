@@ -13,14 +13,44 @@ namespace HouseEdge.UI
     /// </summary>
     public static class PlacementFeedback
     {
+        // R15 (BUG-R15-02): yerleştirme mesajları kısaltıldı; her biri 330 px toast
+        // kartında en fazla 2 satıra sığar (18 px Barlow SemiBold, 272 px metin alanı).
+        // Toast metni ile tek kaynak: bu sabitler/değerler PlacementModeController
+        // tarafından doğrudan gösterilir, başka yerde kopyası tutulmaz.
         public const string BlockedByTrash = "Blocked by trash — clean it up first";
-        public const string Occupied = "This spot is occupied — rotate or move";
+        public const string Occupied = "Blocked: overlap — rotate (R) or cancel (Esc)";
         public const string OutOfBounds = "Outside the room — pick a spot inside";
         public const string TierLocked = "Locked — upgrade your venue first";
-        public const string PowerLimit = "Power limit reached — install electrical first";
+        public const string PowerLimit = "Power limit — install electrical first";
         public const string NotEnoughCash = "Not enough cash for that";
         public const string PlacementGeneric = "Can't place here — try another spot";
         public const string MoveGeneric = "Can't move there — try another spot";
+
+        /// <summary>Başarılı yerleştirme bildirimi (ör. "Placed Hi-Lo Table (Standard).").</summary>
+        public static string Placed(string itemName, string qualityName)
+        {
+            string name = string.IsNullOrEmpty(itemName) ? "that item" : itemName;
+            return "Placed " + name + " (" + (string.IsNullOrEmpty(qualityName) ? "Standard" : qualityName) + ").";
+        }
+
+        /// <summary>Başarılı taşıma bildirimi (ör. "Moved Hi-Lo Table.").</summary>
+        public static string Moved(string itemName)
+        {
+            return "Moved " + (string.IsNullOrEmpty(itemName) ? "that item" : itemName) + ".";
+        }
+
+        /// <summary>Başarılı döndürme bildirimi.</summary>
+        public static string Rotated(string itemName)
+        {
+            return "Rotated " + (string.IsNullOrEmpty(itemName) ? "that item" : itemName) + ".";
+        }
+
+        /// <summary>Başarılı satış bildirimi (ör. "Sold Chair for $60 (50%).").</summary>
+        public static string Sold(string itemName, int refundCash)
+        {
+            return "Sold " + (string.IsNullOrEmpty(itemName) ? "that item" : itemName)
+                + " for " + HudTextFormatter.FormatCash(refundCash) + " (50%).";
+        }
 
         /// <summary>Ham doğrulama nedeni anahtarı mı? (küçük harf + alt çizgi)</summary>
         public static bool LooksLikeReasonCode(string text)

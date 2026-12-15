@@ -127,14 +127,14 @@ namespace HouseEdge.Tests.WP8
             var queue = new ToastQueue();
             queue.Enqueue("old queued one", ToastKind.Info, 0f);
             queue.Enqueue("old queued two", ToastKind.Info, 0f);
-            queue.EnqueueReplacement("Blocked by trash — clean it up first", ToastKind.Info, 0f,
+            queue.EnqueueReplacement(PlacementFeedback.BlockedByTrash, ToastKind.Info, 0f,
                 HudLayout.SingleToastDuration);
-            queue.EnqueueReplacement("This spot is occupied — rotate or move", ToastKind.Info, 0.4f,
+            queue.EnqueueReplacement(PlacementFeedback.Occupied, ToastKind.Info, 0.4f,
                 HudLayout.SingleToastDuration);
 
             List<ToastQueueItem> visible = queue.Visible(0.5f);
             Assert.AreEqual(1, visible.Count, "kuyruk birikmez, tek mesaj görünür");
-            Assert.AreEqual("This spot is occupied — rotate or move", visible[0].Text, "son mesaj öncekini değiştirir");
+            Assert.AreEqual(PlacementFeedback.Occupied, visible[0].Text, "son mesaj öncekini değiştirir");
             Assert.AreEqual(0, queue.PendingCount);
             Assert.AreEqual(1, queue.Visible(3.39f).Count);
             Assert.AreEqual(0, queue.Visible(3.41f).Count, "3 saniye sonra kaybolur");
@@ -162,18 +162,20 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
-        public void SingleToastCard_IsEighteenPixelsAndContentSizedWithinThreeLines()
+        public void SingleToastCard_IsEighteenPixelsAndContentSizedWithinTwoLines()
         {
+            // R15 (BUG-R15-02): tek kart da en fazla 2 satır; uzun metin kesilmez,
+            // kart satır sayısına göre büyür (1 satır 56, 2 satır 62 px).
             Assert.AreEqual(18f, HudLayout.SingleToastFontSize);
             Assert.AreEqual(3f, HudLayout.SingleToastDuration);
             float blocked = HudLayout.SingleToastHeight("Blocked by trash — clean it up first");
             Assert.GreaterOrEqual(blocked, 60f);
             Assert.AreEqual(2, HudLayout.SingleToastLineCount("Blocked by trash — clean it up first"));
+            Assert.AreEqual(HudLayout.SingleToastHeight("Hired."), 56f, 0.01f, "tek satır kart 56 px");
             float longMessage = HudLayout.SingleToastHeight(new string('x', 300));
-            Assert.AreEqual(3, HudLayout.SingleToastLineCount(new string('x', 300)));
-            Assert.LessOrEqual(longMessage,
-                HudLayout.SingleToastVerticalPadding + 3f * HudLayout.SingleToastLineHeight, "en çok 3 satır yüksekliği");
-            Assert.Greater(longMessage, blocked);
+            Assert.AreEqual(2, HudLayout.SingleToastLineCount(new string('x', 300)), "en çok 2 satır");
+            Assert.AreEqual(blocked, longMessage, 0.01f, "2 satırlık tavan yükseklik");
+            Assert.LessOrEqual(longMessage, HudLayout.ToastRowTwoLineHeight + HudLayout.ToastPaddingY * 2f);
             // Yerleşim: tek mesaj kartı sol sütunda (PLAN paneliyle çakışmaz) ve etkileşimi engellemez.
             Rect rect = HudLayout.ToastRect(HudLayout.ToastPlacement.LeftColumn);
             Assert.IsFalse(HudLayout.Overlaps(rect, HudLayout.PlanPanelRect()));
@@ -192,18 +194,26 @@ namespace HouseEdge.Tests.WP8
                 Assert.IsFalse(string.IsNullOrEmpty(failure));
                 Assert.IsFalse(invalid.Contains("_"), "ham anahtar yok: " + invalid);
                 Assert.IsFalse(failure.Contains("_"), "ham anahtar yok: " + failure);
-                Assert.IsFalse(invalid.Contains("("), "ham kod parantezi yok: " + invalid);
-                Assert.IsFalse(failure.Contains("("), "ham kod parantezi yok: " + failure);
+                // R15: kısayol parantezleri ("(R)", "(Esc)") serbest; ham neden kodu yasak.
+                Assert.IsFalse(invalid.Contains("(" + codes[i] + ")"), "ham kod parantezi yok: " + invalid);
+                Assert.IsFalse(failure.Contains("(" + codes[i] + ")"), "ham kod parantezi yok: " + failure);
+                Assert.IsFalse(invalid.ToLowerInvariant().Contains("blocked_by_trash"));
             }
             Assert.AreEqual("Blocked by trash — clean it up first",
                 PlacementFeedback.ForInvalidPlacement("blocked_by_trash", false));
-            Assert.AreEqual("This spot is occupied — rotate or move",
+            Assert.AreEqual("Blocked: overlap — rotate (R) or cancel (Esc)",
                 PlacementFeedback.ForInvalidPlacement("overlap", false));
             Assert.AreEqual(PlacementFeedback.Occupied, PlacementFeedback.ForInvalidPlacement("overlap", true));
             Assert.AreEqual("Not enough cash for Hi-Lo Table",
                 PlacementFeedback.ForFailure("insufficient_cash", "Hi-Lo Table", false));
             Assert.AreEqual("Outside the room — pick a spot inside",
                 PlacementFeedback.ForInvalidPlacement("out_of_bounds", false));
+            Assert.AreEqual("Power limit — install electrical first",
+                PlacementFeedback.ForInvalidPlacement("power_limit_exceeded", false));
+            Assert.AreEqual("Placed Hi-Lo Table (Standard).", PlacementFeedback.Placed("Hi-Lo Table", "Standard"));
+            Assert.AreEqual("Moved Hi-Lo Table.", PlacementFeedback.Moved("Hi-Lo Table"));
+            Assert.AreEqual("Rotated Hi-Lo Table.", PlacementFeedback.Rotated("Hi-Lo Table"));
+            Assert.AreEqual("Sold Hi-Lo Table for $60 (50%).", PlacementFeedback.Sold("Hi-Lo Table", 60));
             Assert.IsTrue(PlacementFeedback.LooksLikeReasonCode("blocked_by_trash"));
             Assert.IsFalse(PlacementFeedback.LooksLikeReasonCode("Blocked by trash"));
         }
