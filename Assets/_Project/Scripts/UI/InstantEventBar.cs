@@ -635,6 +635,27 @@ namespace HouseEdge.UI
             Vector3 origin = _itemsRoot != null ? _itemsRoot.position : Vector3.zero;
             VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
             float cameraZ = _pinCamera != null ? Mathf.Abs(_pinCamera.transform.position.z) : 10f;
+            // FIX-25c (r15): WorldToScreenPoint, kameranın hedef dokusuna/RenderTexture'a
+            // (ör. 1920x1080 yakalama) veya ekrana (ör. 1024x576 Game view) göre piksel
+            // döndürür. Referans 1920x1080'e çevirirken Screen.width/height yerine
+            // kameranın gerçek piksel dikdörtgeni kullanılmalı; aksi halde hedef
+            // (729,443) iken pin (1367,-114)'e kayıp PLAN paneli soluna itiliyordu.
+            Rect camPixelRect = new Rect(0f, 0f, Screen.width, Screen.height);
+            if (_pinCamera != null)
+            {
+                if (_pinCamera.targetTexture != null)
+                {
+                    camPixelRect = new Rect(0f, 0f, _pinCamera.targetTexture.width,
+                        _pinCamera.targetTexture.height);
+                }
+                else
+                {
+                    Rect pr = _pinCamera.pixelRect;
+                    camPixelRect = pr.width > 0.5f && pr.height > 0.5f
+                        ? pr
+                        : new Rect(0f, 0f, Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
+                }
+            }
             RectTransform pinRootRect = _pinsRoot as RectTransform;
             Rect rootRect = pinRootRect != null ? pinRootRect.rect : new Rect(0f, 0f,
                 HudLayout.ReferenceWidth, HudLayout.ReferenceHeight);
@@ -660,14 +681,20 @@ namespace HouseEdge.UI
                 if (!pinRect.gameObject.activeSelf) pinRect.gameObject.SetActive(true);
                 float sx = HudLayout.ReferenceWidth * 0.5f;
                 float sy = HudLayout.ReferenceHeight * 0.42f;
+                Vector3 rawScreen = Vector3.zero;
+                bool haveProjection = false;
                 if (canProject)
                 {
                     Vector3 world = PinWorldPosition(instance, venue, origin);
                     Vector3 screen = _pinCamera.WorldToScreenPoint(new Vector3(world.x, world.y, cameraZ));
                     if (!float.IsNaN(screen.x) && !float.IsNaN(screen.y))
                     {
-                        sx = screen.x * (HudLayout.ReferenceWidth / Mathf.Max(1f, Screen.width));
-                        sy = (Screen.height - screen.y) * (HudLayout.ReferenceHeight / Mathf.Max(1f, Screen.height));
+                        rawScreen = screen;
+                        haveProjection = true;
+                        Vector2 refPoint = InstantEventPinLayout.CameraScreenToReference(
+                            new Vector2(screen.x, screen.y), camPixelRect);
+                        sx = refPoint.x;
+                        sy = refPoint.y;
                     }
                 }
                 Rect rect = InstantEventPinLayout.ResolveRect(sx, sy);
@@ -683,8 +710,13 @@ namespace HouseEdge.UI
                         + " active=" + pinRect.gameObject.activeInHierarchy
                         + " rootActive=" + _pinsRoot.gameObject.activeInHierarchy
                         + " anchored=" + local.x.ToString("0") + "," + local.y.ToString("0")
-                        + " refCenter=" + (rect.x + rect.width * 0.5f).ToString("0") + ","
+                        + " targetRef=" + sx.ToString("0") + "," + sy.ToString("0")
+                        + " finalRef=" + (rect.x + rect.width * 0.5f).ToString("0") + ","
                         + (rect.y + rect.height * 0.5f).ToString("0")
+                        + " camPixels=" + camPixelRect.width.ToString("0") + "x"
+                        + camPixelRect.height.ToString("0")
+                        + " rawScreen=" + (haveProjection
+                            ? rawScreen.x.ToString("0") + "," + rawScreen.y.ToString("0") : "none")
                         + " size=" + WorldPinSize + " rootRect=" + rootRect.width.ToString("0") + "x"
                         + rootRect.height.ToString("0")
                         + " sprite=" + (pinImage != null && pinImage.sprite != null)
@@ -1007,6 +1039,52 @@ namespace HouseEdge.UI
             float y = Mathf.Clamp((1f - centerRefY / refH) * rootHeight, half,
                 Mathf.Max(half, rootHeight - half));
             return new Vector2(x, y);
+        }
+
+        /// <summary>
+        /// FIX-25c (r15): Kameranın WorldToScreenPoint çıktısını (piksel, sol-alt
+        /// orijinli) 1920x1080 referans ekranına (sol-üst orijinli) çevirir.
+        /// Ölçek için Screen.width/height değil kameranın gerçek piksel dikdörtgeni
+        /// (RenderTexture hedefi veya pixelRect) kullanılır; böylece yakalama
+        /// RenderTexture'ı ile Game view çözünürlüğü farklıyken de hedef nokta
+        /// aynı referans koordinata düşer.
+        /// </summary>
+        public static Vector2 CameraScreenToReference(Vector2 cameraScreenPoint, Rect cameraPixelRect)
+        {
+            float w = cameraPixelRect.width > 0.5f ? cameraPixelRect.width : HudLayout.ReferenceWidth;
+            float h = cameraPixelRect.height > 0.5f ? cameraPixelRect.height : HudLayout.ReferenceHeight;
+            float nx = (cameraScreenPoint.x - cameraPixelRect.x) / w;
+            float ny = (cameraScreenPoint.y - cameraPixelRect.y) / h;
+            return new Vector2(nx * HudLayout.ReferenceWidth, (1f - ny) * HudLayout.ReferenceHeight);
+        }
+
+        /// <summary>
+        /// FIX-25c (r15): RootLocalPosition'ın tersi — pin anchoredPosition
+        /// değerinden 1920x1080 referans ekranında pin dikdörtgenini geri üretir.
+        /// Birim testte ekran koordinatı = hedef koordinatı kanıtı için kullanılır.
+        /// </summary>
+        public static Rect ReferenceRectFromRootLocal(Rect rootRect, Vector2 anchoredPosition, float pinSize)
+        {
+            float rootWidth = rootRect.width > 0.5f ? rootRect.width : HudLayout.ReferenceWidth;
+            float rootHeight = rootRect.height > 0.5f ? rootRect.height : HudLayout.ReferenceHeight;
+            float cx = anchoredPosition.x / rootWidth * HudLayout.ReferenceWidth;
+            float cyTop = (1f - anchoredPosition.y / rootHeight) * HudLayout.ReferenceHeight;
+            return new Rect(cx - pinSize * 0.5f, cyTop - pinSize * 0.5f, pinSize, pinSize);
+        }
+
+        /// <summary>
+        /// Ortografik kamera için dünya noktasını 1920x1080 referans ekranına
+        /// (sol-üst orijinli) yansıtır; kamera dikdörtgeni piksel çözünürlüğünden
+        /// bağımsızdır. Birim testlerde gerçek kamera ayarlarıyla hedef doğrulaması.
+        /// </summary>
+        public static Vector2 OrthographicWorldToReference(Vector3 world, Vector3 cameraPosition,
+            float orthographicSize, float aspect)
+        {
+            float halfHeight = Mathf.Max(0.001f, orthographicSize);
+            float halfWidth = halfHeight * Mathf.Max(0.001f, aspect);
+            float nx = (world.x - cameraPosition.x) / (halfWidth * 2f) + 0.5f;
+            float ny = (world.y - cameraPosition.y) / (halfHeight * 2f) + 0.5f;
+            return new Vector2(nx * HudLayout.ReferenceWidth, (1f - ny) * HudLayout.ReferenceHeight);
         }
 
         public static Rect Resolve(Rect desired, Rect[] blockers)
