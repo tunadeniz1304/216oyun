@@ -54,6 +54,13 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite windowBoarded;
         [SerializeField] private Sprite vaultDoor;
         [SerializeField] private Sprite secretDoor;
+        // FIX-16: Tier3 bos odalarda varsayilan dekor onizlemesi (mevcut
+        // ItemCatalog palace/luxury sprite'lari; oyun mekanigine yazilmaz).
+        [SerializeField] private Sprite tier3StagePlatform;
+        [SerializeField] private Sprite tier3BarCounter;
+        [SerializeField] private Sprite tier3BarStool;
+        [SerializeField] private Sprite tier3Chandelier;
+        [SerializeField] private Sprite tier3VipTable;
 
         private static readonly Color ShellFloorTint = new Color(0.36f, 0.41f, 0.50f, 0.92f);
         private static readonly Color ShellWallTint = new Color(0.48f, 0.52f, 0.60f, 0.92f);
@@ -178,7 +185,8 @@ namespace HouseEdge.UI
                     if (room == null) continue;
                     RoomKind kind = VenueLayoutDefaults.ResolveRoomKind(room);
                     sb.Append((int)kind).Append(':').Append(room.GridWidth).Append('x').Append(room.GridHeight)
-                        .Append(':').Append(RoomTileSet.RenovationLevel(room, venue)).Append(',');
+                        .Append(':').Append(RoomTileSet.RenovationLevel(room, venue))
+                        .Append(':').Append(room.Placements != null ? room.Placements.Count : 0).Append(',');
                 }
             }
             return sb.ToString();
@@ -248,11 +256,15 @@ namespace HouseEdge.UI
                 Color floorTint = isOwned ? Color.white : ShellFloorTint;
                 Color wallTint = isOwned ? Color.white : ShellWallTint;
 
-                BuildRoomFloors(slot, width, height, floorTint);
+                BuildRoomFloors(slot, width, height, tierNumber, floorTint);
                 BuildRoomWalls(slot, width, height, tierNumber, state, wallTint, isOwned);
                 if (isOwned)
                 {
                     BuildRoomOpenings(slot, width, height, tierNumber, state);
+                    if (tierNumber == RoomTileSet.MaxTier)
+                    {
+                        BuildTier3DefaultDecor(slot, owned);
+                    }
                 }
             }
         }
@@ -269,29 +281,37 @@ namespace HouseEdge.UI
             return null;
         }
 
-        private Sprite FloorSpriteFor(RoomKind kind)
+        private Sprite FloorSpriteFor(RoomKind kind, int tier)
         {
-            string file = RoomTileSet.FloorFileName(kind);
+            string file = RoomTileSet.FloorFileName(kind, tier);
             if (file == RoomTileSet.FloorWood) return floorWood;
             if (file == RoomTileSet.FloorCarpet) return floorCarpet;
             if (file == RoomTileSet.FloorTile) return floorTile;
             return floorConcrete;
         }
 
-        private static float FloorScaleFor(RoomKind kind)
+        private static float FloorScaleFor(RoomKind kind, int tier)
         {
-            string file = RoomTileSet.FloorFileName(kind);
+            string file = RoomTileSet.FloorFileName(kind, tier);
             if (file == RoomTileSet.FloorWood) return FloorScaleWood;
             if (file == RoomTileSet.FloorCarpet) return FloorScaleCarpet;
             if (file == RoomTileSet.FloorTile) return FloorScaleTile;
             return FloorScaleConcrete;
         }
 
-        private void BuildRoomFloors(RoomLayout slot, int width, int height, Color tint)
+        private static Color FloorTintFor(RoomKind kind, int tier)
         {
-            Sprite sprite = FloorSpriteFor(slot.Kind);
+            uint rgb = RoomTileSet.FloorTintRgb(kind, tier);
+            return new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+        }
+
+        private void BuildRoomFloors(RoomLayout slot, int width, int height, int tier, Color tint)
+        {
+            Sprite sprite = FloorSpriteFor(slot.Kind, tier);
             if (sprite == null) return;
-            float scale = FloorScaleFor(slot.Kind);
+            float scale = FloorScaleFor(slot.Kind, tier);
+            Color tierTint = FloorTintFor(slot.Kind, tier);
+            Color effectiveTint = new Color(tint.r * tierTint.r, tint.g * tierTint.g, tint.b * tierTint.b, tint.a);
             var floorParent = new GameObject("Floor_" + slot.Kind);
             floorParent.transform.SetParent(_tileRoot, false);
             for (int y = 0; y < height; y++)
@@ -306,12 +326,63 @@ namespace HouseEdge.UI
                     obj.transform.localScale = new Vector3(scale, scale, 1f);
                     var sr = obj.AddComponent<SpriteRenderer>();
                     sr.sprite = sprite;
-                    sr.color = tint;
+                    sr.color = effectiveTint;
                     sr.sortingLayerName = "Default";
                     int diag = (slot.GridX + x) + (slot.GridY + y);
                     sr.sortingOrder = VenueSorting.FloorOrder + diag;
                 }
             }
+        }
+
+        /// <summary>
+        /// FIX-16: Tier3 odasinda oyuncu yerlesimi yoksa mevcut ItemCatalog
+        /// sprite'lariyla varsayilan dekor onizlemesi cizer (sahne platformu,
+        /// bar tezgahi + tabure, VIP masa + avize). State'e yazmaz; ilk esya
+        /// yerlestiginde oda yerlesimi dolu oldugundan onizleme kalkar.
+        /// </summary>
+        private void BuildTier3DefaultDecor(RoomLayout slot, RoomInstanceState owned)
+        {
+            if (owned != null && owned.Placements != null && owned.Placements.Count > 0) return;
+            List<Tier3DecorSpec> specs = VenueLayoutDefaults.Tier3DefaultDecorFor(slot.Kind);
+            if (specs == null || specs.Count == 0) return;
+            var decorParent = new GameObject("Tier3Decor_" + slot.Kind);
+            decorParent.transform.SetParent(_tileRoot, false);
+            for (int i = 0; i < specs.Count; i++)
+            {
+                Tier3DecorSpec spec = specs[i];
+                Sprite sprite = Tier3DecorSprite(spec.SpriteKey);
+                if (sprite == null) continue;
+                if (spec.GridX < 0 || spec.GridY < 0
+                    || spec.GridX + Mathf.Max(1, spec.WidthCells) > slot.Width
+                    || spec.GridY + Mathf.Max(1, spec.HeightCells) > slot.Height) continue;
+                int w = Mathf.Max(1, spec.WidthCells);
+                int h = Mathf.Max(1, spec.HeightCells);
+                IsoWorldPosition world = IsometricGridMath.RoomFootprintCenterToWorld(
+                    slot.GridX, slot.GridY, spec.GridX, spec.GridY, w, h);
+                var obj = new GameObject("Decor_" + spec.SpriteKey + "_" + i);
+                obj.transform.SetParent(decorParent.transform, false);
+                obj.transform.position = new Vector3(world.X, world.Y, 0f);
+                float scale = spec.Scale > 0f ? spec.Scale : 1f;
+                obj.transform.localScale = new Vector3(scale, scale, 1f);
+                var sr = obj.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+                sr.color = Color.white;
+                sr.sortingLayerName = "Default";
+                int order = IsometricGridMath.GetSortingOrder(spec.GridX, spec.GridY, w, h)
+                    + IsometricGridMath.RoomSortingOffset(slot.GridX, slot.GridY)
+                    + spec.SortingBias;
+                sr.sortingOrder = VenueSorting.ItemOrder(order);
+            }
+        }
+
+        private Sprite Tier3DecorSprite(string key)
+        {
+            if (key == VenueLayoutDefaults.Tier3StageSprite) return tier3StagePlatform;
+            if (key == VenueLayoutDefaults.Tier3BarCounterSprite) return tier3BarCounter;
+            if (key == VenueLayoutDefaults.Tier3BarStoolSprite) return tier3BarStool;
+            if (key == VenueLayoutDefaults.Tier3ChandelierSprite) return tier3Chandelier;
+            if (key == VenueLayoutDefaults.Tier3VipTableSprite) return tier3VipTable;
+            return null;
         }
 
         private void BuildRoomWalls(RoomLayout slot, int width, int height, int tier, int state,

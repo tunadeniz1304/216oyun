@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
@@ -40,6 +41,14 @@ namespace HouseEdge.UI
         public const float EmptyTitleWidth = 888f;
         public const float EmptyTitleHeight = 40f;
         public const float EmptyTitleFontSize = 32f;
+        // FIX-16 (r10): bos durum basligi + gercek rakip adlari iceren 4 satir
+        // onizleme; gri isim barlari kaldirildi, tum metinler >= 16 px.
+        public const string EmptyTitleText = "First ranking table opens on Night 7";
+        public const float EmptyMinFontSize = 16f;
+        public const float EmptyVenueNameFontSize = 17f;
+        public const float EmptyVenueNameLeft = 82f;
+        public const float EmptyVenueNameWidth = 322f;
+        public const string BackgroundLeaderboardNodeName = "CityLeaderboardCard";
         public const float EmptySubtitleTop = 232f;
         public const float EmptySubtitleHeight = 28f;
         public const float EmptySubtitleFontSize = 20f;
@@ -81,6 +90,74 @@ namespace HouseEdge.UI
         public static readonly Color EmptyTableBarColor = UiTheme.Hex("3B4B60");
         public static readonly Color EmptyTitleColor = UiTheme.Gold400;
         public static readonly Color EmptyBodyColor = UiTheme.ModalBodyText;
+        public static readonly Color EmptyVenueNameColor = UiTheme.Light100;
+        public static readonly Color EmptyPlayerNameColor = UiTheme.Gold400;
+
+        /// <summary>Bos durum onizleme satiri (saf veri; EditMode testleri).</summary>
+        public struct RankingPreviewRow
+        {
+            public int Rank;
+            public string RankText;
+            public string Name;
+            public string Value;
+            public string Weekly;
+            public string Reputation;
+            public bool IsPlayer;
+            public bool HasData;
+        }
+
+        /// <summary>
+        /// Bos durum onizleme tablosu: resmi haftalik snapshot yoksa canli
+        /// liderlik tablosu (gercek rakip adlari + degerler); veri yoksa "—".
+        /// </summary>
+        public static List<RankingPreviewRow> BuildPreviewRows(GameState state, IContentCatalog catalog, int maxRows)
+        {
+            var rows = new List<RankingPreviewRow>();
+            int count = maxRows > 0 ? maxRows : EmptyTableRowCount;
+            List<RivalLeaderboardRow> live = state != null
+                ? RivalLeaderboard.Build(state, catalog, count)
+                : new List<RivalLeaderboardRow>();
+            for (int i = 0; i < count; i++)
+            {
+                var row = new RankingPreviewRow();
+                row.Rank = i + 1;
+                row.RankText = "#" + (i + 1);
+                if (i < live.Count && live[i] != null)
+                {
+                    RivalLeaderboardRow source = live[i];
+                    row.HasData = true;
+                    row.IsPlayer = source.IsPlayer;
+                    string name = string.IsNullOrEmpty(source.Name) ? "—" : source.Name;
+                    row.Name = source.IsPlayer ? name + " (YOU)" : name;
+                    row.Value = HudTextFormatter.FormatCash(source.VenueValue);
+                    row.Weekly = HudTextFormatter.FormatCash(source.WeeklyValue) + "/wk";
+                    row.Reputation = ((int)Math.Round(source.Reputation)).ToString(
+                        System.Globalization.CultureInfo.InvariantCulture);
+                }
+                else
+                {
+                    row.HasData = false;
+                    row.Name = "—";
+                    row.Value = "—";
+                    row.Weekly = "—";
+                    row.Reputation = "—";
+                }
+                rows.Add(row);
+            }
+            return rows;
+        }
+
+        /// <summary>Bos durum alt basligi: gece 7 kuralina gore net aciklama.</summary>
+        public static string EmptySubtitleFor(int nightNumber, int intervalNights, bool hasSnapshot)
+        {
+            if (hasSnapshot) return "";
+            int interval = intervalNights > 0 ? intervalNights : 7;
+            if (nightNumber >= interval)
+            {
+                return "Live standings shown below — weekly tables post every " + interval + " nights.";
+            }
+            return "The first city ranking is posted on night " + interval + ".";
+        }
 
         public static Rect PanelScreenRect()
         {
@@ -148,6 +225,10 @@ namespace HouseEdge.UI
         private GameObject _emptyStateRoot;
         private GameObject _panelRoot;
         private GameObject _modalDim;
+        private Transform _tablePreview;
+        private TextMeshProUGUI _emptyTitleText;
+        private TextMeshProUGUI _emptySubtitleText;
+        private readonly List<GameObject> _hiddenBackgroundNodes = new List<GameObject>();
         private WeeklyRankSnapshotState _pendingSnapshot;
         private NightReportPanel _reportPanel;
         private DecisionEventCard _decisionCard;
@@ -176,6 +257,7 @@ namespace HouseEdge.UI
                 AudioManager.Click();
                 Hide();
             });
+            PrepareEmptyStateChrome();
             ResolveVisuals();
             if (_session == null) _session = GameSession.Instance;
             AttachManager(_rivalManager != null ? _rivalManager : FindAnyObjectByType<RivalManager>(FindObjectsInactive.Include));
@@ -196,7 +278,158 @@ namespace HouseEdge.UI
         {
             IsVisible = false;
             _pendingSnapshot = null;
+            RestoreBackgroundNodes();
             DetachManager();
+        }
+
+        /// <summary>
+        /// FIX-16: prefab eski ad barlariyla kurulmus olsa bile bos durum
+        /// kompozisyonu tek yerde guclendirilir: gri NameBar'lar kapatilir,
+        /// yerine gercek rakip adi icin TMP metin eklenir; baslik/alt baslik
+        /// ve font alt siniri (>=16 px) ayarlanir.
+        /// </summary>
+        private void PrepareEmptyStateChrome()
+        {
+            if (_emptyStateRoot == null)
+                _emptyStateRoot = UiLookup.FindObject(transform, "RankingPanelRoot/EmptyStateRoot");
+            if (_emptyStateRoot == null) return;
+            Transform emptyRoot = _emptyStateRoot.transform;
+            _emptyTitleText = UiLookup.FindText(emptyRoot, "EmptyTitle");
+            _emptySubtitleText = UiLookup.FindText(emptyRoot, "EmptySubtitle");
+            if (_emptyTitleText != null)
+            {
+                _emptyTitleText.text = EmptyTitleText;
+                _emptyTitleText.characterSpacing = 1f;
+                _emptyTitleText.color = EmptyTitleColor;
+            }
+            Transform table = UiLookup.FindChild(emptyRoot, "TablePreview");
+            _tablePreview = table;
+            if (_tablePreview != null)
+            {
+                for (int r = 0; r < EmptyTableRowCount; r++)
+                {
+                    Transform row = _tablePreview.Find("PreviewRow" + (r + 1));
+                    if (row == null) continue;
+                    Transform nameBar = row.Find("NameBar");
+                    if (nameBar != null) nameBar.gameObject.SetActive(false);
+                    if (row.Find("VenueNameText") != null) continue;
+                    Transform rankTransform = row.Find("RankText");
+                    TextMeshProUGUI rankText = rankTransform != null
+                        ? rankTransform.GetComponent<TextMeshProUGUI>() : null;
+                    var nameObj = new GameObject("VenueNameText", typeof(RectTransform));
+                    nameObj.transform.SetParent(row, false);
+                    var nameText = nameObj.AddComponent<TextMeshProUGUI>();
+                    if (rankText != null && rankText.font != null)
+                    {
+                        nameText.font = rankText.font;
+                        nameText.fontSharedMaterial = rankText.fontSharedMaterial;
+                    }
+                    else
+                    {
+                        UiFontRegistry.ApplySemiBold(nameText);
+                    }
+                    nameText.fontSize = EmptyVenueNameFontSize;
+                    nameText.color = EmptyVenueNameColor;
+                    nameText.alignment = TextAlignmentOptions.Left;
+                    nameText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                    nameText.textWrappingMode = TextWrappingModes.NoWrap;
+                    nameText.overflowMode = TextOverflowModes.Ellipsis;
+                    nameText.raycastTarget = false;
+                    var rect = nameObj.GetComponent<RectTransform>();
+                    rect.anchorMin = new Vector2(0f, 1f);
+                    rect.anchorMax = new Vector2(0f, 1f);
+                    rect.pivot = new Vector2(0f, 1f);
+                    rect.anchoredPosition = new Vector2(EmptyVenueNameLeft, 0f);
+                    rect.sizeDelta = new Vector2(EmptyVenueNameWidth, EmptyTableRowHeight);
+                }
+            }
+            TextMeshProUGUI[] texts = _emptyStateRoot.GetComponentsInChildren<TextMeshProUGUI>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                TextMeshProUGUI t = texts[i];
+                if (t == null) continue;
+                if (t.enableAutoSizing && t.fontSizeMin < EmptyMinFontSize) t.fontSizeMin = EmptyMinFontSize;
+                if (t.fontSize < EmptyMinFontSize) t.fontSize = EmptyMinFontSize;
+                if (t.enableAutoSizing && t.fontSizeMax < EmptyMinFontSize) t.fontSizeMax = EmptyMinFontSize;
+            }
+        }
+
+        private void RefreshEmptyStateContent(GameState state)
+        {
+            if (_emptyStateRoot == null) return;
+            if (_tablePreview == null)
+            {
+                Transform table = _emptyStateRoot.transform.Find("TablePreview");
+                if (table != null) _tablePreview = table;
+            }
+            int night = state != null ? state.NightNumber : 0;
+            int interval = RivalSimulator.GetRankInterval(_session != null ? _session.Catalog : null);
+            if (_emptySubtitleText != null)
+            {
+                _emptySubtitleText.text = EmptySubtitleFor(night, interval, false);
+            }
+            if (_tablePreview == null) return;
+            List<RankingPreviewRow> rows = BuildPreviewRows(
+                state, _session != null ? _session.Catalog : null, EmptyTableRowCount);
+            for (int r = 0; r < EmptyTableRowCount; r++)
+            {
+                Transform row = _tablePreview.Find("PreviewRow" + (r + 1));
+                if (row == null) continue;
+                RankingPreviewRow data = r < rows.Count ? rows[r] : new RankingPreviewRow
+                {
+                    Rank = r + 1, RankText = "#" + (r + 1), Name = "—", Value = "—", Weekly = "—", Reputation = "—"
+                };
+                SetChildText(row, "RankText", data.RankText);
+                SetChildText(row, "VenueNameText", data.Name);
+                TextMeshProUGUI nameText = UiLookup.FindText(row, "VenueNameText");
+                if (nameText != null)
+                {
+                    nameText.color = data.IsPlayer ? EmptyPlayerNameColor : EmptyVenueNameColor;
+                }
+                SetChildText(row, "Value0", data.Value);
+                SetChildText(row, "Value1", data.Weekly);
+                SetChildText(row, "Value2", data.Reputation);
+                var rowImage = row.GetComponent<UnityEngine.UI.Image>();
+                if (rowImage != null)
+                {
+                    rowImage.color = data.IsPlayer ? EmptyTablePlayerRowSurface : EmptyTableRowSurface;
+                }
+            }
+        }
+
+        private static void SetChildText(Transform parent, string childName, string value)
+        {
+            if (parent == null) return;
+            Transform child = parent.Find(childName);
+            if (child == null) return;
+            TextMeshProUGUI text = child.GetComponent<TextMeshProUGUI>();
+            if (text != null) text.text = value ?? "";
+        }
+
+        /// <summary>
+        /// FIX-16: modal acikken arkadaki sehir leaderboard karti gizlenir;
+        /// boylece ekranda tek leaderboard olur (harita paneli sizintisi yok).
+        /// </summary>
+        private void HideBackgroundNodes()
+        {
+            if (_hiddenBackgroundNodes.Count > 0) return;
+            GameObject leaderboard = GameObject.Find(BackgroundLeaderboardNodeName);
+            if (leaderboard == null) return;
+            if (leaderboard.activeSelf)
+            {
+                leaderboard.SetActive(false);
+                _hiddenBackgroundNodes.Add(leaderboard);
+            }
+        }
+
+        private void RestoreBackgroundNodes()
+        {
+            for (int i = 0; i < _hiddenBackgroundNodes.Count; i++)
+            {
+                GameObject node = _hiddenBackgroundNodes[i];
+                if (node != null) node.SetActive(true);
+            }
+            _hiddenBackgroundNodes.Clear();
         }
 
         private void Update()
@@ -313,6 +546,7 @@ namespace HouseEdge.UI
         {
             _pendingSnapshot = null;
             FillSnapshotTexts(snapshot);
+            HideBackgroundNodes();
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             SetVisualsVisible(true);
             IsVisible = true;
@@ -321,6 +555,7 @@ namespace HouseEdge.UI
         public void Hide()
         {
             _pendingSnapshot = null;
+            RestoreBackgroundNodes();
             SetVisualsVisible(false);
             if (gameObject.activeSelf) gameObject.SetActive(false);
             IsVisible = false;
@@ -356,9 +591,11 @@ namespace HouseEdge.UI
                 LastBodyText = body;
                 UiLookup.SetText(_bodyText, "");
                 SetEmptyState(true);
+                RefreshEmptyStateContent(state);
                 if (activate)
                 {
                     _pendingSnapshot = null;
+                    HideBackgroundNodes();
                     if (!gameObject.activeSelf) gameObject.SetActive(true);
                     SetVisualsVisible(true);
                     IsVisible = true;

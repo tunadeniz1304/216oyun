@@ -63,6 +63,37 @@ namespace HouseEdge.Simulation
         }
     }
 
+    /// <summary>
+    /// FIX-16: Tier3 odasinda henüz oyuncu yerlesimi yokken cizilen varsayilan
+    /// dekor onizlemesi (sahne platformu, bar tezgahi + tabure, avize, VIP masa).
+    /// Oyun mekanigine yazmaz; yalnizca gorsel onizleme. GridX/GridY oda
+    /// icindeki yerel hucre koordinatidir.
+    /// </summary>
+    public struct Tier3DecorSpec
+    {
+        public RoomKind Room;
+        public string SpriteKey;
+        public int GridX;
+        public int GridY;
+        public int WidthCells;
+        public int HeightCells;
+        public float Scale;
+        public int SortingBias;
+
+        public Tier3DecorSpec(RoomKind room, string spriteKey, int gridX, int gridY,
+            int widthCells, int heightCells, float scale, int sortingBias)
+        {
+            Room = room;
+            SpriteKey = spriteKey;
+            GridX = gridX;
+            GridY = gridY;
+            WidthCells = widthCells;
+            HeightCells = heightCells;
+            Scale = scale;
+            SortingBias = sortingBias;
+        }
+    }
+
     /// <summary>Kamera cerceveleme sonucu (Venue sahnesi, ortho 2D).</summary>
     public struct VenueCameraFraming
     {
@@ -124,6 +155,42 @@ namespace HouseEdge.Simulation
         private static readonly VenueLayout Tier1Layout = BuildTier1();
         private static readonly VenueLayout Tier2Layout = BuildTier2();
         private static readonly VenueLayout Tier3Layout = BuildTier3();
+
+        // FIX-16: Tier3 varsayilan dekor onizlemesi (mevcut ItemCatalog
+        // sprite'lari: itm_*_a). Oda bosken gosterilir; ilk esya yerlesince
+        // VenueRoomRenderer onizlemeyi kaldirir.
+        public const string Tier3StageSprite = "itm_stage_platform_luxury_a";
+        public const string Tier3BarCounterSprite = "itm_bar_counter_palace_a";
+        public const string Tier3BarStoolSprite = "itm_bar_stool_luxury_a";
+        public const string Tier3ChandelierSprite = "itm_chandelier_palace_a";
+        public const string Tier3VipTableSprite = "itm_vip_lounge_table_luxury_a";
+
+        private static readonly Tier3DecorSpec[] Tier3Decor =
+        {
+            new Tier3DecorSpec(RoomKind.Stage, Tier3StageSprite, 3, 2, 2, 2, 1.38f, 0),
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarCounterSprite, 2, 1, 2, 1, 1.70f, 0),
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 2, 2, 1, 1, 1.05f, 0),
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 3, 2, 1, 1, 1.05f, 0),
+            new Tier3DecorSpec(RoomKind.VipRoom, Tier3VipTableSprite, 2, 2, 1, 1, 1.25f, 0),
+            new Tier3DecorSpec(RoomKind.VipRoom, Tier3ChandelierSprite, 3, 3, 1, 1, 1.40f, 100)
+        };
+
+        /// <summary>Tier3 varsayilan dekor onizleme listesi (salt okunur kullanim icin).</summary>
+        public static Tier3DecorSpec[] Tier3DefaultDecor()
+        {
+            return Tier3Decor;
+        }
+
+        /// <summary>Belirli bir Tier3 odasi icin dekor onizlemeleri.</summary>
+        public static List<Tier3DecorSpec> Tier3DefaultDecorFor(RoomKind kind)
+        {
+            var result = new List<Tier3DecorSpec>();
+            for (int i = 0; i < Tier3Decor.Length; i++)
+            {
+                if (Tier3Decor[i].Room == kind) result.Add(Tier3Decor[i]);
+            }
+            return result;
+        }
 
         public static VenueTier NormalizeTier(VenueTier tier)
         {
