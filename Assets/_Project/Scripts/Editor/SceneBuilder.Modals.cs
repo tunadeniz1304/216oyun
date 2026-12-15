@@ -1284,8 +1284,9 @@ namespace HouseEdge.Editor
             previewLabel.fontSizeMax = 16f;
             previewLabel.fontSizeMin = 14f;
             Rect previewPlate = WardrobeShopPanel.PreviewPlateScreenRect();
-            PlacePanelRect(previewLabel.gameObject, previewPlate.x - WardrobeShopPanel.PanelScreenX,
-                previewPlate.y - WardrobeShopPanel.PanelScreenY, previewPlate.width, previewPlate.height);
+            PlacePanelRect(previewLabel.gameObject, previewPlate.x - WardrobeShopPanel.PanelScreenX
+                - WardrobeShopPanel.PreviewX, previewPlate.y - WardrobeShopPanel.PanelScreenY
+                - WardrobeShopPanel.PreviewTop, previewPlate.width, previewPlate.height);
 
             var detailCard = MakeNavySubCard(ctx, panel, "DetailCard", UiTheme.Hex("1C2D3F"));
             detailCard.raycastTarget = false;
@@ -1499,7 +1500,8 @@ namespace HouseEdge.Editor
             statusText.enableAutoSizing = true;
             statusText.fontSizeMax = 16f;
             statusText.fontSizeMin = 14f;
-            PlacePanelRect(statusText.gameObject, padX, WardrobeShopPanel.DetailStatusTop, innerWidth, 34f);
+            PlacePanelRect(statusText.gameObject, padX, WardrobeShopPanel.DetailStatusTop, innerWidth,
+                WardrobeShopPanel.DetailStatusHeight);
 
             AddStageBar(card, "DetailDividerB", padX, WardrobeShopPanel.DetailDividerBTop, innerWidth, 1f);
 
@@ -1547,7 +1549,8 @@ namespace HouseEdge.Editor
             if (label != null)
             {
                 var labelRect = label.GetComponent<RectTransform>();
-                labelRect.offsetMin = new Vector2(30f, labelRect.offsetMin.y);
+                labelRect.offsetMin = new Vector2(12f + size + 6f, labelRect.offsetMin.y);
+                labelRect.offsetMax = new Vector2(-8f, labelRect.offsetMax.y);
             }
         }
 

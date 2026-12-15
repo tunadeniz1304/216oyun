@@ -146,19 +146,21 @@ namespace HouseEdge.UI
         public const float CardMedallionX = 16f;
         public const float CardMedallionTop = 23f;
         public const float CardNightTop = 12f;
-        public const float CardNightX = 136f;
+        public const float CardNightX = 148f;
         public const float CardNameTop = 6f;
         public const float CardNameHeight = 40f;
-        public const float CardNameX = 240f;
+        public const float CardNameX = 288f;
         public const float CardChipTop = 46f;
         public const float CardChipHeight = 26f;
         public const float CardDateTop = 78f;
         public const float CardDateHeight = 24f;
         public const float CardDateFontSize = 16f;
-        public const float CardRibbonWidth = 116f;
+        public const float CardRibbonWidth = 124f;
         public const float CardRibbonHeight = 24f;
         public const float CardRibbonTop = -10f;
         public const float CardTextRightLimit = CardButtonX - 8f;
+        /// <summary>Sağ üstteki "SLOT n" etiketi için ad satırında ayrılan pay.</summary>
+        public const float CardSlotTagReserve = 112f;
 
         public static readonly Color CardBackgroundColor = UiTheme.WithAlpha(UiTheme.Navy700, 0.96f);
         public static readonly Color CardTitleColor = UiTheme.Cream100;
@@ -255,7 +257,8 @@ namespace HouseEdge.UI
         /// <summary>Oyuncu adı satırı (24 px) — slot etiketi çipine yer bırakır.</summary>
         public static Rect CardNameRect()
         {
-            return new Rect(CardNameX, CardNameTop, CardTextRightLimit - CardNameX - 96f, CardNameHeight);
+            return new Rect(CardNameX, CardNameTop,
+                CardTextRightLimit - CardNameX - CardSlotTagReserve, CardNameHeight);
         }
 
         /// <summary>Mekân çipi (genişlik metne göre; burada üst sınır).</summary>
@@ -361,11 +364,13 @@ namespace HouseEdge.UI
 
             Rect medallion = CardMedallionRect();
             GameIcon glyph = autosave ? GameIcon.Moon : (empty || damaged ? GameIcon.Lock : GameIcon.Building);
-            RectTransform medallionContent = UiGameCards.Medallion(card.transform, "SlotMedallion",
+            RectTransform medallionContent;
+            RectTransform medallionRoot = UiGameCards.Medallion(card.transform, "SlotMedallion",
                 CardMedallionSize, UiGameCards.CardInset,
-                autosave ? UiTheme.Gold400 : (empty ? UiTheme.GoldBorder : UiGameCards.RimCream), glyph,
+                autosave ? UiTheme.Gold400 : (empty ? UiTheme.GoldBorder : UiGameCards.RimCream),
+                out medallionContent, glyph,
                 autosave ? UiTheme.Gold400 : (empty ? UiTheme.GoldBorder : UiTheme.Cream100));
-            UiGameCards.Place(medallionContent.parent as RectTransform, medallion.x, medallion.y,
+            UiGameCards.Place(medallionRoot, medallion.x, medallion.y,
                 CardMedallionSize, CardMedallionSize);
 
             // Gece rozeti (altın çip).
@@ -451,7 +456,8 @@ namespace HouseEdge.UI
         {
             RectTransform ribbon = UiGameCards.Chip(card, "AutosaveRibbon", GameIcon.Moon, "AUTOSAVE",
                 ChipTone.Gold, 16f, CardRibbonHeight, CardRibbonWidth);
-            UiGameCards.Place(ribbon, 14f, CardRibbonTop, CardRibbonWidth, CardRibbonHeight);
+            float ribbonWidth = Mathf.Max(CardRibbonWidth, ribbon.sizeDelta.x);
+            UiGameCards.Place(ribbon, 14f, CardRibbonTop, ribbonWidth, CardRibbonHeight);
             UiGameCards.AddShadow(ribbon.GetComponent<Image>(), 0.35f, -2f);
         }
 

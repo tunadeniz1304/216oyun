@@ -91,7 +91,7 @@ namespace HouseEdge.UI
         public const float CardTextLeft = 88f;
         public const float CardNameWidth = 250f;
         public const float CardRoleChipX = 346f;
-        public const float CardTraitChipX = 470f;
+        public const float CardTraitChipX = 510f;
         public const float CardNameTop = 7f;
         public const float CardNameHeight = 26f;
         public const float CardChipTop = 40f;
@@ -120,6 +120,19 @@ namespace HouseEdge.UI
         public const float RosterRibbonWidth = 240f;
         public const float CandidatesRibbonWidth = 300f;
         public const float HeadingCountChipWidth = 44f;
+        public const float HeadingCountChipHeight = 22f;
+        // Atama satirlari (krem-altin cip dili, lacivert zeminde yumusak).
+        public const float AssignmentIconSize = 28f;
+        public const float AssignmentIconX = 10f;
+        public const float AssignmentTextLeft = 48f;
+        public const float AssignmentPillWidth = 78f;
+        public const float AssignmentPillHeight = 28f;
+        public const float AssignmentPillRight = 10f;
+        public const float AssignmentFontSize = 18f;
+        // Varsayilan (kaydirmasiz) ilk gorunum: 3+ kadro satirinda en fazla 2
+        // aday karti tam gorunur; 3. aday tamamen altinda kalir (yarim satir yok).
+        public const int DefaultVisibleCandidateRows = 2;
+        public const float DefaultViewportBreath = 6f;
 
         public static readonly Color RowBackgroundColor = UiTheme.Hex("243A50");
         public static readonly Color PortraitBackgroundColor = UiTheme.Hex("162132");
@@ -188,6 +201,8 @@ namespace HouseEdge.UI
         private Image _candidatesRibbon;
         private TextMeshProUGUI _rosterCountText;
         private TextMeshProUGUI _candidateCountText;
+        private RectTransform _rosterCountChip;
+        private RectTransform _candidateCountChip;
         private int _rosterRowCount;
         private int _candidateRowCount;
         private int _assignmentRowCount;
@@ -564,9 +579,9 @@ namespace HouseEdge.UI
             PlaceRect(_rosterHeading, layout.RosterHeading);
             PlaceRect(_rosterRoot, layout.RosterList);
             PlaceRect(_candidatesHeading, layout.CandidatesHeading);
-            PlaceHeadingRibbon(_rosterRibbon, layout.RosterHeading, RosterRibbonWidth, _rosterCountText);
+            PlaceHeadingRibbon(_rosterRibbon, layout.RosterHeading, RosterRibbonWidth, _rosterCountChip);
             PlaceHeadingRibbon(_candidatesRibbon, layout.CandidatesHeading, CandidatesRibbonWidth,
-                _candidateCountText);
+                _candidateCountChip);
             PlaceFixedWidth(_refreshButton, layout.RefreshButton);
             PlaceRect(_candidateRoot, layout.CandidateList);
             PlaceRect(_assignmentsHeading, layout.AssignmentsHeading);
@@ -577,7 +592,10 @@ namespace HouseEdge.UI
             // tasan icerik icin alt bosluk, son kaydirma durusu da temiz bir satir
             // sinirina oturacak sekilde hesaplanir. Boylece hicbir durusta yarim
             // kart/satir gorunmez.
-            float viewportHeight = ChooseViewportHeight(layout, ViewportHeight);
+            // UI-G1 r13: 3+ kadro satirinda ilk gorunum en fazla 2 aday karti
+            // gosterir; 3. aday tamamen viewport altinda kalir (yarim satir yok).
+            float viewportCap = Mathf.Min(ViewportHeight, DefaultViewportCap(layout));
+            float viewportHeight = ChooseViewportHeight(layout, viewportCap);
             float tailPadding = ComputeTailPadding(layout, viewportHeight);
             _activeViewportHeight = viewportHeight;
             float panelHeight = PanelHeight;
@@ -751,6 +769,20 @@ namespace HouseEdge.UI
         /// sinira oturtulabilen en buyuk viewport yuksekligi (maxHeight'a kadar).
         /// Tipik r10 (3 personel + 3 aday + 1 atama + 8 kilitli satir) icin 608 px.
         /// </summary>
+        /// <summary>
+        /// Varsayilan ilk gorunumun ust siniri: 3+ kadro satirinda en fazla
+        /// <see cref="DefaultVisibleCandidateRows"/> aday karti tam gorunur,
+        /// sonraki aday tamamen altinda kalir; 3. aday icin "Scroll for more"
+        /// gorunur. Sinir yoksa float.MaxValue doner.
+        /// </summary>
+        public static float DefaultViewportCap(SectionLayout layout)
+        {
+            if (layout.RosterRows < 3 || layout.CandidateRows <= DefaultVisibleCandidateRows)
+                return float.MaxValue;
+            return layout.CandidateList.y + DefaultVisibleCandidateRows * CandidateRowHeight
+                + (DefaultVisibleCandidateRows - 1) * RowSpacing + DefaultViewportBreath;
+        }
+
         public static float ChooseViewportHeight(SectionLayout layout, float maxHeight = ViewportHeight)
         {
             float topHeight = Mathf.Min(maxHeight, Mathf.Max(1f, layout.ContentHeight));
@@ -921,14 +953,14 @@ namespace HouseEdge.UI
         /// </summary>
         private void EnsureHeadingRibbons()
         {
-            _rosterRibbon = EnsureHeadingRibbon(_rosterHeading, "RosterHeadingRibbon", RosterRibbonWidth,
-                "RosterCountText", "STAFF", ref _rosterCountText);
+            _rosterRibbon = EnsureHeadingRibbon(_rosterHeading, "RosterHeadingRibbon", "RosterCountText",
+                "STAFF", ref _rosterCountText, ref _rosterCountChip);
             _candidatesRibbon = EnsureHeadingRibbon(_candidatesHeading, "CandidatesHeadingRibbon",
-                CandidatesRibbonWidth, "CandidatesCountText", "(0)", ref _candidateCountText);
+                "CandidatesCountText", "(0)", ref _candidateCountText, ref _candidateCountChip);
         }
 
-        private Image EnsureHeadingRibbon(Transform heading, string ribbonName, float width, string countName,
-            string defaultCount, ref TextMeshProUGUI countText)
+        private Image EnsureHeadingRibbon(Transform heading, string ribbonName, string countName,
+            string defaultCount, ref TextMeshProUGUI countText, ref RectTransform countChip)
         {
             if (heading == null || heading.parent == null) return null;
             Transform parent = heading.parent;
@@ -968,26 +1000,33 @@ namespace HouseEdge.UI
             Transform existingCount = parent.Find(countName);
             if (existingCount == null)
             {
-                RectTransform chip = UiGameCards.Chip(parent, countName, null, defaultCount, ChipTone.Gold,
-                    16f, 22f, HeadingCountChipWidth);
-                chip.SetParent(parent, false);
-                countText = UiLookup.FindText(chip, "Label");
+                countChip = UiGameCards.Chip(parent, countName, null, defaultCount, ChipTone.Gold,
+                    16f, HeadingCountChipHeight, HeadingCountChipWidth);
+                countText = UiLookup.FindText(countChip, "Label");
             }
             else
             {
+                countChip = existingCount as RectTransform;
                 countText = existingCount.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+            if (countChip != null && countText != null)
+            {
+                // Sayac degisken uzunlukta ("(3)", "(12)"); cip icinde ortalanir.
+                countText.alignment = TextAlignmentOptions.Center;
+                UiGameCards.Place(countText.rectTransform, 0f, 1f, HeadingCountChipWidth,
+                    HeadingCountChipHeight);
             }
             return ribbon;
         }
 
-        private static void PlaceHeadingRibbon(Image ribbon, Rect heading, float width, TextMeshProUGUI count)
+        private static void PlaceHeadingRibbon(Image ribbon, Rect heading, float width, RectTransform countChip)
         {
             if (ribbon == null) return;
             UiGameCards.Place(ribbon.rectTransform, heading.x - 8f, heading.y + 2f, width, HeadingRibbonHeight);
-            if (count != null)
+            if (countChip != null)
             {
-                UiGameCards.Place(count.rectTransform, heading.x - 8f + width - HeadingCountChipWidth - 6f,
-                    heading.y + 4f, HeadingCountChipWidth, 22f);
+                UiGameCards.Place(countChip, heading.x - 8f + width - HeadingCountChipWidth - 6f,
+                    heading.y + 4f, HeadingCountChipWidth, HeadingCountChipHeight);
             }
         }
 
@@ -1033,9 +1072,9 @@ namespace HouseEdge.UI
             accentImage.raycastTarget = false;
 
             // Altın çerçeveli 64 px portre madalyonu + sağ-alt köşede rol rozeti.
-            RectTransform portrait = UiGameCards.Medallion(row.transform, "Portrait", PortraitSizeRoster,
-                PortraitBackgroundColor, UiGameCards.RimCream);
-            var portraitRoot = portrait.parent as RectTransform;
+            RectTransform portrait;
+            RectTransform portraitRoot = UiGameCards.Medallion(row.transform, "Portrait", PortraitSizeRoster,
+                PortraitBackgroundColor, UiGameCards.RimCream, out portrait);
             UiGameCards.Place(portraitRoot, CardPadX, PortraitTop, PortraitSizeRoster, PortraitSizeRoster);
             AddPortraitSprite(portrait, PortraitKey(member.StaffId, member.RoleKind), PortraitSizeRoster - 6f);
             UiGameCards.RoleBadge(portraitRoot, "RoleBadge", RoleBadgeSize, RoleIcon(member.RoleKind),
@@ -1047,7 +1086,7 @@ namespace HouseEdge.UI
             UiGameCards.Place(nameLabel.rectTransform, CardTextLeft, CardNameTop, CardNameWidth, CardNameHeight);
 
             RectTransform roleChip = UiGameCards.Chip(row.transform, "RoleChip", RoleIcon(member.RoleKind),
-                roleName.ToUpperInvariant(), ChipTone.Navy, 16f, CardChipHeight);
+                roleName, ChipTone.Navy, 16f, CardChipHeight);
             UiGameCards.Place(roleChip, CardRoleChipX, CardNameTop, roleChip.sizeDelta.x, CardChipHeight);
 
             // Gizli ozellik: acik ise adi, kapali ise altin "?" rozeti.
@@ -1242,9 +1281,9 @@ namespace HouseEdge.UI
             UiGameCards.ApplyPill(accentImage, UiGameCards.RimCream);
             accentImage.raycastTarget = false;
 
-            RectTransform portrait = UiGameCards.Medallion(row.transform, "Portrait", PortraitSizeCandidate,
-                PortraitBackgroundColor, UiGameCards.RimCream);
-            var portraitRoot = portrait.parent as RectTransform;
+            RectTransform portrait;
+            RectTransform portraitRoot = UiGameCards.Medallion(row.transform, "Portrait", PortraitSizeCandidate,
+                PortraitBackgroundColor, UiGameCards.RimCream, out portrait);
             UiGameCards.Place(portraitRoot, CardPadX, 12f, PortraitSizeCandidate, PortraitSizeCandidate);
             AddPortraitSprite(portrait, PortraitKey(candidate.CandidateId, candidate.RoleKind),
                 PortraitSizeCandidate - 6f);
@@ -1257,7 +1296,7 @@ namespace HouseEdge.UI
             UiGameCards.Place(nameLabel.rectTransform, CardTextLeft, 5f, CardNameWidth, CardNameHeight);
 
             RectTransform roleChip = UiGameCards.Chip(row.transform, "RoleChip", RoleIcon(candidate.RoleKind),
-                roleName.ToUpperInvariant(), ChipTone.Navy, 16f, CardChipHeight);
+                roleName, ChipTone.Navy, 16f, CardChipHeight);
             UiGameCards.Place(roleChip, CardRoleChipX - 10f, 6f, roleChip.sizeDelta.x, CardChipHeight);
 
             float cursor = CardTextLeft;
@@ -1322,18 +1361,16 @@ namespace HouseEdge.UI
                             if (!VenueSnapshotCalculator.PlacementRequiresDealer(placement, catalog)) continue;
                             string placementId = placement.PlacementId;
                             StaffMemberState dealer = StaffManager.GetAssignedDealer(state, placementId);
-                            string label = TableDisplayName(placement, catalog) + " · Dealer: "
-                                + (dealer != null ? dealer.DisplayName : "none")
-                                + " — Assign next idle dealer";
-                            Button assignmentButton = UiLookup.CreateListButton(_assignmentRoot, label, delegate
+                            string primary = TableDisplayName(placement, catalog);
+                            string secondary = "Dealer: " + (dealer != null ? dealer.DisplayName : "none");
+                            CreateAssignmentRow(_assignmentRoot, primary, secondary, GameIcon.Table, delegate
                             {
                                 AudioManager.Click();
                                 bool ok = EnsureStaffManager() != null
                                     ? EnsureStaffManager().CycleDealerAssignment(placementId)
                                     : StaffManager.CycleDealerAssignment(state, placementId);
                                 StaffOk(ok, "Dealer assigned.");
-                            }, null);
-                            FixListRowRect(assignmentButton, AssignmentRowHeight);
+                            });
                             _assignmentRowCount++;
                         }
                     }
@@ -1350,18 +1387,16 @@ namespace HouseEdge.UI
                     string venueId = venue.InstanceId;
                     StaffMemberState manager = FindManagerOf(state, venue);
                     string kind = venue.Status == VenueStatus.Passive ? "passive" : "active";
-                    string label = VenueDisplayName(venue) + " (" + kind + ") · Manager: "
-                        + (manager != null ? manager.DisplayName : "none")
-                        + " — Assign next manager";
-                    Button assignmentButton = UiLookup.CreateListButton(_assignmentRoot, label, delegate
+                    string primary = VenueDisplayName(venue) + " (" + kind + ")";
+                    string secondary = "Manager: " + (manager != null ? manager.DisplayName : "none");
+                    CreateAssignmentRow(_assignmentRoot, primary, secondary, GameIcon.Building, delegate
                     {
                         AudioManager.Click();
                         bool ok = EnsureStaffManager() != null
                             ? EnsureStaffManager().CycleManagerAssignment(venueId)
                             : StaffManager.CycleManagerAssignment(state, venueId);
                         StaffOk(ok, "Manager assignment updated.");
-                    }, null);
-                    FixListRowRect(assignmentButton, AssignmentRowHeight);
+                    });
                     _assignmentRowCount++;
                 }
             }
@@ -1447,6 +1482,71 @@ namespace HouseEdge.UI
             TextMeshProUGUI label = CreateText(row.transform, text, 20f, 16f);
             label.alignment = TextAlignmentOptions.Left;
             label.fontStyle = FontStyles.Normal;
+        }
+
+        /// <summary>
+        /// Atama satiri: lacivert zeminde yumusak kart — solda altin ikon
+        /// madalyonu, ortada "Hi-Lo Table · Dealer: X" (birincil acik, ikincil
+        /// soluk), sagda krem "Assign" kapsulu. Satirin tamami tiklanir.
+        /// </summary>
+        private static Button CreateAssignmentRow(Transform parent, string primary, string secondary,
+            GameIcon icon, UnityAction onClick)
+        {
+            const float height = AssignmentRowHeight;
+            var row = new GameObject("Row", typeof(RectTransform), typeof(Image), typeof(Button));
+            row.transform.SetParent(parent, false);
+            var rect = row.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(0f, height);
+            var layout = row.AddComponent<LayoutElement>();
+            layout.preferredHeight = height;
+            layout.minHeight = height;
+            layout.flexibleHeight = 0f;
+            layout.flexibleWidth = 1f;
+
+            Color surface = UiGameCards.CardSurface;
+            var image = row.GetComponent<Image>();
+            UiGameCards.ApplyPill(image, surface);
+            var button = row.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.05f, 1.05f, 1.05f, 1f),
+                pressedColor = new Color(0.90f, 0.88f, 0.84f, 1f),
+                selectedColor = Color.white,
+                disabledColor = UiRoundedStyle.DisabledButtonTint,
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            if (onClick != null) button.onClick.AddListener(onClick);
+            Image frame = UiGameCards.Frame(row.transform, "HoverFrame", Color.clear, 1.5f);
+            UiGameCards.AddHover(row, image, surface, UiGameCards.CardSurfaceHover, rect, frame, UiTheme.Gold400);
+
+            RectTransform glyph;
+            RectTransform medallion = UiGameCards.Medallion(row.transform, "Icon", AssignmentIconSize,
+                UiTheme.Gold400, UiGameCards.RimCream, out glyph, icon, UiTheme.Ink900);
+            UiGameCards.Place(medallion, AssignmentIconX, (height - AssignmentIconSize) * 0.5f,
+                AssignmentIconSize, AssignmentIconSize);
+
+            Color muted = UiTheme.Light400;
+            string hex = UiTheme.ToHex(muted);
+            TextMeshProUGUI label = UiGameCards.Label(row.transform, "Label",
+                primary + "  <color=" + hex + ">·  " + secondary + "</color>",
+                AssignmentFontSize, UiTheme.Light100, false);
+            label.richText = true;
+            UiGameCards.Place(label.rectTransform, AssignmentTextLeft, 2f,
+                Mathf.Max(120f, CardRightEdge - AssignmentTextLeft - AssignmentPillWidth
+                    - AssignmentPillRight - 16f), height - 4f);
+
+            RectTransform pill = UiGameCards.Chip(row.transform, "AssignPill", null, "Assign", ChipTone.Cream,
+                16f, AssignmentPillHeight, AssignmentPillWidth);
+            UiGameCards.PlaceRight(pill, AssignmentPillRight, (height - AssignmentPillHeight) * 0.5f,
+                AssignmentPillWidth, AssignmentPillHeight);
+            return button;
         }
 
         private static void FixListRowRect(Button button, float height)
