@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Simulation;
 
 namespace HouseEdge.Core
 {
@@ -102,6 +103,8 @@ namespace HouseEdge.Core
             state.Player.PerkIds = NullToEmpty(state.Player.PerkIds);
             state.Player.DisplayName = NullToEmpty(state.Player.DisplayName);
             state.Player.Nickname = NullToEmpty(state.Player.Nickname);
+            // FIX-19: eski kayitlarda OriginId yoktur/bostur -> varsayilan koken.
+            state.Player.OriginId = CharacterOriginCatalog.NormalizeId(state.Player.OriginId);
             state.Player.HairId = NullToEmpty(state.Player.HairId);
             state.Player.FaceId = NullToEmpty(state.Player.FaceId);
             state.Player.SkinToneId = NullToEmpty(state.Player.SkinToneId);

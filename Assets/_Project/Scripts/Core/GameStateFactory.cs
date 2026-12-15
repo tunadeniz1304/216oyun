@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Simulation;
 
 namespace HouseEdge.Core
 {
@@ -12,6 +13,7 @@ namespace HouseEdge.Core
     {
         public string PlayerDisplayName = "";
         public string PlayerNickname = "";
+        public string OriginId = "";
         public CharacterGender Gender = CharacterGender.Male;
         public string HairId = "";
         public string FaceId = "";
@@ -74,6 +76,7 @@ namespace HouseEdge.Core
 
             state.Player.DisplayName = displayName;
             state.Player.Nickname = nickname;
+            state.Player.OriginId = CharacterOriginCatalog.NormalizeId(options.OriginId);
             state.Player.Gender = SanitizeGender(options.Gender);
             state.Player.HairId = Clean(options.HairId);
             state.Player.FaceId = Clean(options.FaceId);

@@ -161,6 +161,11 @@ namespace HouseEdge.SmokeTest
             yield return WaitFor(() => FindInScene<CharacterCreationPanel>() != null
                 && FindInScene<CharacterCreationPanel>().gameObject.activeInHierarchy, 15f, "character panel open");
             var creationController = FindInScene<CharacterCreationController>();
+            // FIX-19: ust-orta isim alani gercek TMP_InputField; QA karelerinde
+            // dolu gorunmesi icin adi en basta yaz (gercek klavye yok).
+            bool topNameOk = SetInputNamedWithNotify("TopNameInput", "Lucky Tony");
+            if (!topNameOk && creationController != null) creationController.SetDisplayName("Lucky Tony");
+            yield return new WaitForSecondsRealtime(0.2f);
             // Gercek akis adim sirasi: Cinsiyet -> Gorunum -> Kimlik -> Ozellik -> Onay.
             bool genderClicked = ClickButtonNamed("GenderMaleButton");
             if (!genderClicked && creationController != null)
@@ -173,6 +178,10 @@ namespace HouseEdge.SmokeTest
             yield return Capture("02_character.png");
             int previewSprites = CountPreviewSprites();
             Step("character preview sprites", previewSprites >= 2, "sprites=" + previewSprites);
+            string nameDraft = creationController != null && creationController.Draft != null
+                ? creationController.Draft.DisplayName : "";
+            Step("character name field", topNameOk && nameDraft == "Lucky Tony",
+                "input=" + topNameOk + " draft='" + nameDraft + "'");
             // r5 (H-19): adim gostergesi + Randomize dugmesi gercek tikla.
             string stepText = TextOfObjectNamed("StepIndicatorText");
             FileLog("character step indicator: '" + stepText + "'");

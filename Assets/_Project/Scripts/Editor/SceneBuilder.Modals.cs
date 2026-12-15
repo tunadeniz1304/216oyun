@@ -74,23 +74,27 @@ namespace HouseEdge.Editor
 
             // Üst ortada krem kapsül başlık.
             var titlePill = MakePill(ctx, root, "TitlePill");
-            PlaceFixed(titlePill.gameObject, 690f, 16f, 540f, 56f);
+            PlaceFixed(titlePill.gameObject, 690f, 4f, 540f, 46f);
             var titleText = MakeTextRole(ctx, titlePill.transform, "TitleText", "CREATE YOUR BOSS", TextRole.H2,
                 TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
-            titleText.fontSize = 28f;
+            titleText.fontSize = 26f;
             titleText.characterSpacing = 3f;
             titleText.verticalAlignment = VerticalAlignmentOptions.Middle;
             StretchFull(titleText.rectTransform, 12f, 2f, -12f, -2f);
+
+            // FIX-19 (VP8-20 / VP9-19): R-11 referansindaki gibi baslik altinda
+            // gercek isim girisi (TMP_InputField, 420x44, krem kapsul + "NAME" oneki).
+            BuildTopNameField(ctx, root);
 
             // Tek adim adi + yuvarlak adim noktalari (R7: metin glif satiri
             // "[x][>][ ][ ]" yerine 5 kapsul nokta ve "2 / 5" sayaci).
             var stepText = MakeTextRole(ctx, root, "StepText", "GENDER", TextRole.H3,
                 TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Gold400);
-            stepText.fontSize = 24f;
+            stepText.fontSize = 22f;
             stepText.characterSpacing = 4f;
-            PlaceFixed(stepText.gameObject, 660f, 78f, 600f, 34f);
+            PlaceFixed(stepText.gameObject, 660f, 98f, 600f, 26f);
             var stepPips = Child(root, "StepPips", typeof(RectTransform));
-            PlaceFixed(stepPips, 822f, 114f, 168f, 18f);
+            PlaceFixed(stepPips, 822f, 120f, 168f, 18f);
             Sprite pipSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
             for (int p = 0; p < CharacterCreationPanel.StepCount; p++)
             {
@@ -118,15 +122,15 @@ namespace HouseEdge.Editor
             }
             var stepIndicator = MakeTextRole(ctx, root, "StepIndicatorText", "1 / 5", TextRole.Body,
                 TextAlignmentOptions.MidlineLeft, PanelVariant.Navy, UiTheme.Light100);
-            stepIndicator.fontSize = 20f;
+            stepIndicator.fontSize = 18f;
             stepIndicator.characterSpacing = 2f;
             stepIndicator.fontStyle = FontStyles.Bold;
             stepIndicator.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(stepIndicator.gameObject, 1004f, 108f, 90f, 30f);
+            PlaceFixed(stepIndicator.gameObject, 1004f, 116f, 90f, 26f);
             var summaryText = MakeText(ctx, root, "SummaryText", "", 18f, TextAlignmentOptions.Center, false, UiTheme.Light100);
             summaryText.textWrappingMode = TextWrappingModes.NoWrap;
             summaryText.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(summaryText.gameObject, 400f, 142f, 1120f, 26f);
+            PlaceFixed(summaryText.gameObject, 400f, 144f, 1120f, 24f);
 
             // --- Sol kart: APPEARANCE ---
             var leftCard = PanelRoot(ctx, root, "AppearanceCard", new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -205,39 +209,49 @@ namespace HouseEdge.Editor
                 CharacterCreationPanel.RightCardWidth, CharacterCreationPanel.CardHeight);
             MakeCardTab(ctx, profileCard, "ProfileTab", "BOSS PROFILE", 230f);
 
-            // R7/R8: BOSS PROFILE sag karti bos durmaz — "BUILD YOUR LOOK" altinda
-            // karakterin baslangic nitelikleri (mevcut taslaktan canli) ve
-            // RANDOMIZE / NEXT ipucu; icerik ferah satir araliklariyla kart
-            // sinirlari icinde kalir (sag ic bosluk 32 px, alt bosluk >= 24 px).
+            // R7/R8 + FIX-19: BOSS PROFILE sag karti bos durmaz — "BUILD YOUR LOOK"
+            // altinda kisa yonlendirme ve baslangic nitelikleri (koken bonusu dahil
+            // canli); alt bolumde her adimda secilebilir 3 koken karti durur.
             var stepHint = Section(profileCard, "StepHintSection",
                 CharacterCreationPanel.CardContentTop, CharacterCreationPanel.SectionHeight);
             var hintTitle = MakeTextRole(ctx, stepHint, "StepHintTitle", "BUILD YOUR LOOK", TextRole.H3,
                 TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
             hintTitle.fontSize = 24f;
-            PlaceFixed(hintTitle.gameObject, CharacterCreationPanel.RightContentLeft, 8f,
-                CharacterCreationPanel.ContentWidth, 32f);
+            PlaceFixed(hintTitle.gameObject, CharacterCreationPanel.RightContentLeft, CharacterCreationPanel.HintTitleTopY,
+                CharacterCreationPanel.ContentWidth, CharacterCreationPanel.HintTitleHeight);
             var hintBody = MakeText(ctx, stepHint, "StepHintBody",
-                "Use < and > on the left to cycle hair, face, skin tone and starter outfit. Every change updates the preview instantly.",
-                17f, TextAlignmentOptions.TopLeft, false, UiTheme.Hex("2D3E50"));
+                "Use < and > on the left to change your look. The preview updates live.",
+                16f, TextAlignmentOptions.TopLeft, false, UiTheme.Hex("2D3E50"));
             hintBody.textWrappingMode = TextWrappingModes.Normal;
-            hintBody.lineSpacing = 4f;
-            PlaceFixed(hintBody.gameObject, CharacterCreationPanel.RightContentLeft, 46f,
-                CharacterCreationPanel.ContentWidth, 82f);
+            hintBody.lineSpacing = 2f;
+            PlaceFixed(hintBody.gameObject, CharacterCreationPanel.RightContentLeft, CharacterCreationPanel.HintBodyTopY,
+                CharacterCreationPanel.ContentWidth, CharacterCreationPanel.HintBodyHeight);
 
             var hintRuleObj = Child(stepHint, "HintRule", typeof(RectTransform), typeof(Image));
             var hintRule = hintRuleObj.GetComponent<Image>();
             hintRule.color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.7f);
             hintRule.raycastTarget = false;
-            PlaceFixed(hintRuleObj, CharacterCreationPanel.RightContentLeft, 138f,
+            PlaceFixed(hintRuleObj, CharacterCreationPanel.RightContentLeft, CharacterCreationPanel.HintRuleTopY,
                 CharacterCreationPanel.ContentWidth, 2f);
 
             var hintStatsTitle = MakeText(ctx, stepHint, "HintStatsTitle",
                 CharacterCreationPanel.StartingAttributesTitle, 18f,
-                TextAlignmentOptions.Left, false, UiTheme.InkGold);
+                TextAlignmentOptions.MidlineLeft, false, UiTheme.InkGold);
             hintStatsTitle.fontStyle = FontStyles.Bold;
-            hintStatsTitle.characterSpacing = 1.5f;
-            PlaceFixed(hintStatsTitle.gameObject, CharacterCreationPanel.RightContentLeft, 152f,
-                CharacterCreationPanel.ContentWidth, 26f);
+            hintStatsTitle.characterSpacing = 1f;
+            hintStatsTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            hintStatsTitle.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(hintStatsTitle.gameObject, CharacterCreationPanel.RightContentLeft,
+                CharacterCreationPanel.HintStatsTitleTopY, 228f, CharacterCreationPanel.HintStatsTitleHeight);
+
+            var hintPoints = MakeText(ctx, stepHint, "HintPointsText", "Unspent: 2", 16f,
+                TextAlignmentOptions.MidlineRight, false, UiTheme.InkGold);
+            hintPoints.fontStyle = FontStyles.Bold;
+            hintPoints.textWrappingMode = TextWrappingModes.NoWrap;
+            hintPoints.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(hintPoints.gameObject, CharacterCreationPanel.HintPointsX,
+                CharacterCreationPanel.HintPointsTopY, CharacterCreationPanel.HintPointsWidth,
+                CharacterCreationPanel.HintPointsHeight);
 
             string[] hintStatNames = { "Charisma", "StreetSmarts", "Cool" };
             string[] hintStatFields = { "HintCharismaValueText", "HintStreetSmartsValueText", "HintCoolValueText" };
@@ -248,71 +262,53 @@ namespace HouseEdge.Editor
             };
             for (int h = 0; h < hintStatNames.Length; h++)
             {
-                float y = 190f + h * 86f;
+                float y = CharacterCreationPanel.HintRowStartY + h * CharacterCreationPanel.HintRowStepY;
                 var hintName = MakeText(ctx, stepHint, hintStatNames[h] + "HintLabel", hintStatNames[h], 20f,
                     TextAlignmentOptions.MidlineLeft, false, UiTheme.Ink900);
                 hintName.fontStyle = FontStyles.Bold;
-                PlaceFixed(hintName.gameObject, CharacterCreationPanel.RightContentLeft, y, 250f, 28f);
+                PlaceFixed(hintName.gameObject, CharacterCreationPanel.RightContentLeft, y, 250f,
+                    CharacterCreationPanel.HintRowNameHeight);
                 var hintValue = MakeText(ctx, stepHint, hintStatFields[h], "1", 20f,
                     TextAlignmentOptions.MidlineRight, false, UiTheme.Ink900);
                 hintValue.fontStyle = FontStyles.Bold;
                 hintValue.textWrappingMode = TextWrappingModes.NoWrap;
                 hintValue.overflowMode = TextOverflowModes.Overflow;
                 PlaceFixed(hintValue.gameObject, CharacterCreationPanel.HintValueX, y,
-                    CharacterCreationPanel.HintValueWidth, 28f);
+                    CharacterCreationPanel.HintValueWidth, CharacterCreationPanel.HintRowNameHeight);
                 var hintDesc = MakeText(ctx, stepHint, hintStatDescs[h],
                     CharacterCreationCopy.GetAttributeDescriptionEn(hintKinds[h]), 16f,
                     TextAlignmentOptions.TopLeft, false, UiTheme.Hex("34465A"));
                 hintDesc.textWrappingMode = TextWrappingModes.Normal;
-                hintDesc.lineSpacing = 2f;
-                PlaceFixed(hintDesc.gameObject, CharacterCreationPanel.RightContentLeft, y + 30f,
-                    CharacterCreationPanel.ContentWidth, 44f);
+                hintDesc.lineSpacing = 0f;
+                PlaceFixed(hintDesc.gameObject, CharacterCreationPanel.RightContentLeft,
+                    y + CharacterCreationPanel.HintRowDescOffset, CharacterCreationPanel.ContentWidth,
+                    CharacterCreationPanel.HintRowDescHeight);
             }
-            var hintPoints = MakeText(ctx, stepHint, "HintPointsText",
-                "Unspent points: 2 — spend them on Attributes.", 16f,
-                TextAlignmentOptions.MidlineLeft, false, UiTheme.InkGold);
-            hintPoints.fontStyle = FontStyles.Bold;
-            hintPoints.textWrappingMode = TextWrappingModes.NoWrap;
-            hintPoints.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(hintPoints.gameObject, CharacterCreationPanel.RightContentLeft, 448f,
-                CharacterCreationPanel.ContentWidth, 26f);
-
-            Image hintTipCard = MakeCard(ctx, stepHint, "HintTipCard");
-            hintTipCard.raycastTarget = false;
-            PlaceFixed(hintTipCard.gameObject, CharacterCreationPanel.RightContentLeft,
-                CharacterCreationPanel.HintTipTopY, CharacterCreationPanel.ContentWidth,
-                CharacterCreationPanel.HintTipHeight);
-            var hintTipText = MakeText(ctx, hintTipCard.transform, "HintTipText",
-                "Press RANDOMIZE for a surprise, or NEXT when you are happy with your look. You can change outfits later in the Wardrobe.",
-                16f, TextAlignmentOptions.TopLeft, false, UiTheme.Hex("2D3E50"));
-            hintTipText.textWrappingMode = TextWrappingModes.Normal;
-            hintTipText.lineSpacing = 2f;
-            RectTransform hintTipRect = hintTipText.rectTransform;
-            hintTipRect.anchorMin = Vector2.zero;
-            hintTipRect.anchorMax = Vector2.one;
-            hintTipRect.offsetMin = new Vector2(18f, 12f);
-            hintTipRect.offsetMax = new Vector2(-18f, -12f);
 
             var identity = Section(profileCard, "IdentitySection",
                 CharacterCreationPanel.CardContentTop, CharacterCreationPanel.SectionHeight);
-            MakeIdentityRow(ctx, identity, "NameInput", "YOUR NAME", 6f);
-            MakeIdentityRow(ctx, identity, "NicknameInput", "STREET NICKNAME", 116f);
-            MakeIdentityRow(ctx, identity, "VenueNameInput", "VENUE SIGN", 226f);
+            string[] identityInputs = { "NameInput", "NicknameInput", "VenueNameInput" };
+            string[] identityLabels = { "YOUR NAME", "STREET NICKNAME", "VENUE SIGN" };
+            for (int r = 0; r < identityInputs.Length; r++)
+            {
+                MakeIdentityRow(ctx, identity, identityInputs[r], identityLabels[r],
+                    CharacterCreationPanel.IdentityRowStartY + r * CharacterCreationPanel.IdentityRowStepY);
+            }
             Image identityTipCard = MakeCard(ctx, identity, "IdentityTipCard");
             identityTipCard.raycastTarget = false;
             PlaceFixed(identityTipCard.gameObject, CharacterCreationPanel.RightContentLeft,
                 CharacterCreationPanel.IdentityTipTopY, CharacterCreationPanel.ContentWidth,
                 CharacterCreationPanel.IdentityTipHeight);
             var identityTipText = MakeText(ctx, identityTipCard.transform, "IdentityTipText",
-                "Name 2-16 characters · Nickname 2-12 · Venue sign 3-24. RANDOMIZE can fill blank fields for you.",
+                "Name 2-16 letters · Nickname 2-12 · Venue 3-24. RANDOMIZE fills blanks.",
                 16f, TextAlignmentOptions.TopLeft, false, UiTheme.Hex("2D3E50"));
             identityTipText.textWrappingMode = TextWrappingModes.Normal;
             identityTipText.lineSpacing = 2f;
             RectTransform identityTipRect = identityTipText.rectTransform;
             identityTipRect.anchorMin = Vector2.zero;
             identityTipRect.anchorMax = Vector2.one;
-            identityTipRect.offsetMin = new Vector2(18f, 12f);
-            identityTipRect.offsetMax = new Vector2(-18f, -12f);
+            identityTipRect.offsetMin = new Vector2(16f, 8f);
+            identityTipRect.offsetMax = new Vector2(-16f, -8f);
 
             var attributes = Section(profileCard, "AttributesSection",
                 CharacterCreationPanel.CardContentTop, CharacterCreationPanel.SectionHeight);
@@ -328,8 +324,9 @@ namespace HouseEdge.Editor
             pointsText.fontSize = 22f;
             pointsText.characterSpacing = 2f;
             pointsText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(pointsText.gameObject, CharacterCreationPanel.RightContentLeft, 4f,
-                CharacterCreationPanel.ContentWidth, 34f);
+            PlaceFixed(pointsText.gameObject, CharacterCreationPanel.RightContentLeft,
+                CharacterCreationPanel.AttributePointsTopY, CharacterCreationPanel.ContentWidth,
+                CharacterCreationPanel.AttributePointsHeight);
             for (int i = 0; i < attrNames.Length; i++)
             {
                 float y = CharacterCreationPanel.AttributeRowStartY + i * CharacterCreationPanel.AttributeRowStepY;
@@ -360,64 +357,60 @@ namespace HouseEdge.Editor
                 var desc = MakeText(ctx, attributes, attrNames[i] + "DescText", attrDescs[i], 16f,
                     TextAlignmentOptions.TopLeft, false, UiTheme.Hex("2D3E50"));
                 desc.textWrappingMode = TextWrappingModes.Normal;
-                desc.lineSpacing = 2f;
+                desc.lineSpacing = 0f;
                 PlaceFixed(desc.gameObject, CharacterCreationPanel.RightContentLeft,
                     y + CharacterCreationPanel.AttributeDescTopOffset, CharacterCreationPanel.ContentWidth,
                     CharacterCreationPanel.AttributeDescHeight);
             }
-            Image attrTipCard = MakeCard(ctx, attributes, "AttributesTipCard");
-            attrTipCard.raycastTarget = false;
-            PlaceFixed(attrTipCard.gameObject, CharacterCreationPanel.RightContentLeft,
-                CharacterCreationPanel.AttributeTipTopY, CharacterCreationPanel.ContentWidth,
-                CharacterCreationPanel.AttributeTipHeight);
-            var attrTipText = MakeText(ctx, attrTipCard.transform, "AttributesTipText",
-                "Spend all points with + before pressing NEXT. Use - to take a point back.",
-                16f, TextAlignmentOptions.TopLeft, false, UiTheme.Hex("2D3E50"));
-            attrTipText.textWrappingMode = TextWrappingModes.Normal;
-            attrTipText.lineSpacing = 2f;
-            RectTransform attrTipRect = attrTipText.rectTransform;
-            attrTipRect.anchorMin = Vector2.zero;
-            attrTipRect.anchorMax = Vector2.one;
-            attrTipRect.offsetMin = new Vector2(18f, 12f);
-            attrTipRect.offsetMax = new Vector2(-18f, -12f);
 
             var confirm = Section(profileCard, "ConfirmSection",
                 CharacterCreationPanel.CardContentTop, CharacterCreationPanel.SectionHeight);
             var confirmText = MakeTextRole(ctx, confirm, "ConfirmText", "READY TO HIT THE STREET?", TextRole.H3,
                 TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
-            confirmText.fontSize = 26f;
-            confirmText.fontSizeMax = 26f;
-            confirmText.fontSizeMin = 20f;
+            confirmText.fontSize = 24f;
+            confirmText.fontSizeMax = 24f;
+            confirmText.fontSizeMin = 18f;
             confirmText.enableAutoSizing = true;
             confirmText.characterSpacing = 2f;
-            confirmText.textWrappingMode = TextWrappingModes.Normal;
+            confirmText.textWrappingMode = TextWrappingModes.NoWrap;
+            confirmText.overflowMode = TextOverflowModes.Ellipsis;
             PlaceFixed(confirmText.gameObject, CharacterCreationPanel.RightContentLeft,
-                CharacterCreationPanel.ConfirmTitleTopY, CharacterCreationPanel.ContentWidth, 64f);
+                CharacterCreationPanel.ConfirmTitleTopY, CharacterCreationPanel.ContentWidth,
+                CharacterCreationPanel.ConfirmTitleHeight);
             var confirmSub = MakeText(ctx, confirm, "ConfirmSubText",
                 "Check your boss card before you hit the street.", 16f,
                 TextAlignmentOptions.Center, false, UiTheme.Ink600);
-            confirmSub.textWrappingMode = TextWrappingModes.Normal;
-            PlaceFixed(confirmSub.gameObject, CharacterCreationPanel.RightContentLeft, 90f,
-                CharacterCreationPanel.ContentWidth, 40f);
+            confirmSub.textWrappingMode = TextWrappingModes.NoWrap;
+            confirmSub.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(confirmSub.gameObject, CharacterCreationPanel.RightContentLeft,
+                CharacterCreationPanel.ConfirmSubTopY, CharacterCreationPanel.ContentWidth,
+                CharacterCreationPanel.ConfirmSubHeight);
             Image confirmCard = MakeCard(ctx, confirm, "ConfirmSummaryCard");
             confirmCard.raycastTarget = false;
             PlaceFixed(confirmCard.gameObject, CharacterCreationPanel.RightContentLeft,
                 CharacterCreationPanel.ConfirmSummaryCardTopY, CharacterCreationPanel.ContentWidth,
                 CharacterCreationPanel.ConfirmSummaryCardHeight);
-            var confirmSummary = MakeText(ctx, confirm, "ConfirmSummaryText", "", 18f,
+            var confirmSummary = MakeText(ctx, confirm, "ConfirmSummaryText", "",
+                CharacterCreationPanel.ConfirmSummaryFontSize,
                 TextAlignmentOptions.TopLeft, false, UiTheme.Hex("2D3E50"));
             confirmSummary.textWrappingMode = TextWrappingModes.Normal;
-            confirmSummary.lineSpacing = 6f;
-            PlaceFixed(confirmSummary.gameObject, CharacterCreationPanel.RightContentLeft + 20f,
-                CharacterCreationPanel.ConfirmSummaryCardTopY + 18f, CharacterCreationPanel.ContentWidth - 40f,
-                CharacterCreationPanel.ConfirmSummaryCardHeight - 36f);
+            confirmSummary.lineSpacing = 2f;
+            PlaceFixed(confirmSummary.gameObject,
+                CharacterCreationPanel.RightContentLeft + CharacterCreationPanel.ConfirmSummaryInnerPadX,
+                CharacterCreationPanel.ConfirmSummaryCardTopY + CharacterCreationPanel.ConfirmSummaryInnerPadY,
+                CharacterCreationPanel.ContentWidth - 2f * CharacterCreationPanel.ConfirmSummaryInnerPadX,
+                CharacterCreationPanel.ConfirmSummaryCardHeight - 2f * CharacterCreationPanel.ConfirmSummaryInnerPadY);
             var confirmNote = MakeText(ctx, confirm, "ConfirmNoteText",
                 "You can change outfits later in the Wardrobe.", 16f,
                 TextAlignmentOptions.Center, false, UiTheme.Ink600);
-            confirmNote.textWrappingMode = TextWrappingModes.Normal;
+            confirmNote.textWrappingMode = TextWrappingModes.NoWrap;
+            confirmNote.overflowMode = TextOverflowModes.Ellipsis;
             PlaceFixed(confirmNote.gameObject, CharacterCreationPanel.RightContentLeft,
                 CharacterCreationPanel.ConfirmNoteTopY, CharacterCreationPanel.ContentWidth,
                 CharacterCreationPanel.ConfirmNoteHeight);
+
+            // FIX-19: sag kartin altinda her adimda gorunen 3 koken karti.
+            BuildOriginSection(ctx, profileCard);
 
             // --- Alt bar ---
             MakeButton(ctx, root, "BackButton", "BACK", 24f, ButtonVariant.Secondary);
@@ -436,6 +429,218 @@ namespace HouseEdge.Editor
             var validationFont = ctx.BodyBoldFont ?? ctx.BodyFont;
             ApplyFont(validation, validationFont);
             PlaceFixed(validation.gameObject, 600f, 932f, 760f, 36f);
+        }
+
+        // FIX-19: ust-orta isim alani — R-11'daki krem isim kutusu. TMP_InputField
+        // (yeni Input System UI modulu ile uyumlu), 16 karakter siniri, "NAME"
+        // oneki ve "Enter your name" placeholder'i. Metin rengi/kontrasti krem
+        // uzerinde yuksek; gercek baglama CharacterCreationPanel'de yapilir.
+        private static TMP_InputField BuildTopNameField(BuilderContext ctx, Transform root)
+        {
+            // Nesne adi "TopNameInput": panel UiLookup.FindInput ve QA smoke
+            // SetInputNamedWithNotify ayni adi kullanir.
+            var fieldObj = Child(root, "TopNameInput", typeof(RectTransform), typeof(Image));
+            PlaceFixed(fieldObj, CharacterCreationPanel.TopNameX, CharacterCreationPanel.TopNameY,
+                CharacterCreationPanel.TopNameWidth, CharacterCreationPanel.TopNameHeight);
+            var fieldImage = fieldObj.GetComponent<Image>();
+            ApplyCardStyle(ctx, fieldImage, UiTheme.Cream100);
+            fieldImage.raycastTarget = true;
+            var input = fieldObj.AddComponent<TMP_InputField>();
+            input.targetGraphic = fieldImage;
+            input.transition = Selectable.Transition.ColorTint;
+            input.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1f, 0.985f, 0.95f, 1f),
+                pressedColor = new Color(0.95f, 0.93f, 0.88f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.75f, 0.75f, 0.74f, 0.8f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            input.caretColor = UiTheme.Ink900;
+            input.selectionColor = UiTheme.WithAlpha(UiTheme.Gold400, 0.55f);
+            input.characterLimit = CharacterCreationPanel.MaxPlayerNameLength;
+            input.lineType = TMP_InputField.LineType.SingleLine;
+            input.contentType = TMP_InputField.ContentType.Standard;
+            input.restoreOriginalTextOnEscape = false;
+            input.shouldHideMobileInput = false;
+
+            var prefix = MakeText(ctx, fieldObj.transform, "NamePrefixLabel", "NAME",
+                CharacterCreationPanel.TopNamePrefixFontSize, TextAlignmentOptions.MidlineLeft, false, UiTheme.Ink600);
+            prefix.fontStyle = FontStyles.Bold;
+            prefix.characterSpacing = 2f;
+            prefix.verticalAlignment = VerticalAlignmentOptions.Middle;
+            prefix.textWrappingMode = TextWrappingModes.NoWrap;
+            prefix.raycastTarget = false;
+            PlaceFixed(prefix.gameObject, 14f, 0f, CharacterCreationPanel.TopNamePrefixWidth,
+                CharacterCreationPanel.TopNameHeight);
+
+            var dividerObj = Child(fieldObj.transform, "NameDivider", typeof(RectTransform), typeof(Image));
+            var divider = dividerObj.GetComponent<Image>();
+            divider.color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.85f);
+            divider.raycastTarget = false;
+            PlaceFixed(dividerObj, CharacterCreationPanel.TopNameDividerX, 10f, 2f,
+                CharacterCreationPanel.TopNameHeight - 20f);
+
+            float textWidth = CharacterCreationPanel.TopNameWidth - CharacterCreationPanel.TopNameTextX - 18f;
+            var textObj = Child(fieldObj.transform, "Text", typeof(RectTransform));
+            PlaceFixed(textObj, CharacterCreationPanel.TopNameTextX, 0f, textWidth,
+                CharacterCreationPanel.TopNameHeight);
+            var tmp = textObj.AddComponent<TextMeshProUGUI>();
+            tmp.text = "";
+            tmp.fontSize = CharacterCreationPanel.TopNameFontSize;
+            tmp.color = UiTheme.Ink900;
+            tmp.alignment = TextAlignmentOptions.MidlineLeft;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.raycastTarget = false;
+            ApplyFont(tmp, ctx.BodyBoldFont ?? ctx.BodySemiBoldFont ?? ctx.BodyFont);
+            input.textComponent = tmp;
+
+            var placeholderObj = Child(fieldObj.transform, "Placeholder", typeof(RectTransform));
+            PlaceFixed(placeholderObj, CharacterCreationPanel.TopNameTextX, 0f, textWidth,
+                CharacterCreationPanel.TopNameHeight);
+            var placeholder = placeholderObj.AddComponent<TextMeshProUGUI>();
+            placeholder.text = CharacterCreationPanel.NamePlaceholder;
+            placeholder.fontSize = CharacterCreationPanel.TopNamePlaceholderFontSize;
+            placeholder.color = CharacterCreationPanel.NamePlaceholderColor;
+            placeholder.alignment = TextAlignmentOptions.MidlineLeft;
+            placeholder.verticalAlignment = VerticalAlignmentOptions.Middle;
+            placeholder.textWrappingMode = TextWrappingModes.NoWrap;
+            placeholder.overflowMode = TextOverflowModes.Ellipsis;
+            placeholder.raycastTarget = false;
+            ApplyFont(placeholder, ctx.BodySemiBoldFont ?? ctx.BodyFont);
+            input.placeholder = placeholder;
+            return input;
+        }
+
+        // FIX-19: sag kartin alt bolumu — "CHOOSE ORIGIN" + 3 secilebilir kart.
+        // Kartlar adim iceriklerinin altinda (y 350..590) her adimda görünür.
+        private static void BuildOriginSection(BuilderContext ctx, RectTransform profileCard)
+        {
+            var originSection = Section(profileCard, "OriginSection",
+                CharacterCreationPanel.CardContentTop, CharacterCreationPanel.SectionHeight);
+            var title = MakeText(ctx, originSection, "OriginTitle", "CHOOSE ORIGIN",
+                CharacterCreationPanel.OriginTitleFontSize, TextAlignmentOptions.MidlineLeft, false, UiTheme.InkGold);
+            title.fontStyle = FontStyles.Bold;
+            title.characterSpacing = 1.5f;
+            title.verticalAlignment = VerticalAlignmentOptions.Middle;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            title.raycastTarget = false;
+            PlaceFixed(title.gameObject, CharacterCreationPanel.RightContentLeft,
+                CharacterCreationPanel.OriginTitleTopY, CharacterCreationPanel.ContentWidth,
+                CharacterCreationPanel.OriginTitleHeight);
+            for (int i = 0; i < CharacterOriginCatalog.Count; i++)
+            {
+                MakeOriginCard(ctx, originSection, CharacterOriginCatalog.Get(i), i);
+            }
+        }
+
+        private static void MakeOriginCard(BuilderContext ctx, Transform parent, CharacterOriginOption option, int index)
+        {
+            if (option == null) return;
+            var root = Child(parent, "OriginCard" + index, typeof(RectTransform), typeof(Image), typeof(Button));
+            PlaceFixed(root, CharacterCreationPanel.RightContentLeft, CharacterCreationPanel.OriginCardY(index),
+                CharacterCreationPanel.ContentWidth, CharacterCreationPanel.OriginCardHeight);
+            var frame = root.GetComponent<Image>();
+            frame.color = CharacterCreationPanel.OriginUnselectedFrameColor;
+            frame.raycastTarget = true;
+            var button = root.GetComponent<Button>();
+            button.targetGraphic = frame;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1f, 0.98f, 0.93f, 1f),
+                pressedColor = new Color(0.92f, 0.90f, 0.85f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.75f, 0.75f, 0.74f, 0.8f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            root.AddComponent<UiButtonHover>();
+
+            var surfaceObj = Child(root.transform, "Surface", typeof(RectTransform), typeof(Image));
+            var surface = surfaceObj.GetComponent<Image>();
+            ApplyCardStyle(ctx, surface, CharacterCreationPanel.OriginUnselectedSurfaceColor);
+            surface.color = CharacterCreationPanel.OriginUnselectedSurfaceColor;
+            surface.raycastTarget = false;
+            PlaceFixed(surfaceObj, 3f, 3f, CharacterCreationPanel.ContentWidth - 6f,
+                CharacterCreationPanel.OriginCardHeight - 6f);
+
+            Sprite pill = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            var iconBackObj = Child(root.transform, "IconBack", typeof(RectTransform), typeof(Image));
+            var iconBack = iconBackObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                iconBack.sprite = pill;
+                iconBack.type = Image.Type.Sliced;
+                iconBack.pixelsPerUnitMultiplier = 2f;
+            }
+            iconBack.color = UiTheme.Hex("F1E4C6");
+            iconBack.raycastTarget = false;
+            PlaceFixed(iconBackObj, 12f, 17f, 42f, 42f);
+
+            var iconObj = Child(root.transform, "Icon", typeof(RectTransform), typeof(Image));
+            var icon = iconObj.GetComponent<Image>();
+            icon.sprite = FindSprite(ctx, option.IconKey, "star-medal");
+            icon.preserveAspect = true;
+            icon.color = UiTheme.Ink900;
+            icon.raycastTarget = false;
+            PlaceFixed(iconObj, 19f, 24f, 28f, 28f);
+
+            var title = MakeText(ctx, root.transform, "TitleText", option.Title,
+                CharacterCreationPanel.OriginCardTitleFontSize, TextAlignmentOptions.MidlineLeft, false, UiTheme.Ink900);
+            title.fontStyle = FontStyles.Bold;
+            title.verticalAlignment = VerticalAlignmentOptions.Middle;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            title.raycastTarget = false;
+            PlaceFixed(title.gameObject, 62f, 2f, 264f, 24f);
+
+            var desc = MakeText(ctx, root.transform, "DescText", option.Description,
+                CharacterCreationPanel.OriginCardDescFontSize, TextAlignmentOptions.MidlineLeft, false, UiTheme.Hex("2D3E50"));
+            desc.verticalAlignment = VerticalAlignmentOptions.Middle;
+            desc.textWrappingMode = TextWrappingModes.NoWrap;
+            desc.overflowMode = TextOverflowModes.Ellipsis;
+            desc.raycastTarget = false;
+            PlaceFixed(desc.gameObject, 62f, 27f, 294f, 19f);
+
+            var bonus = MakeText(ctx, root.transform, "BonusText",
+                CharacterOriginCatalog.FormatBonusEn(option.Id), CharacterCreationPanel.OriginCardBonusFontSize,
+                TextAlignmentOptions.MidlineLeft, false, CharacterCreationPanel.OriginBonusColor);
+            bonus.fontStyle = FontStyles.Bold;
+            bonus.verticalAlignment = VerticalAlignmentOptions.Middle;
+            bonus.textWrappingMode = TextWrappingModes.NoWrap;
+            bonus.overflowMode = TextOverflowModes.Ellipsis;
+            bonus.raycastTarget = false;
+            PlaceFixed(bonus.gameObject, 62f, 49f, 294f, 22f);
+
+            var badgeObj = Child(root.transform, "CheckBadge", typeof(RectTransform), typeof(Image));
+            var badge = badgeObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                badge.sprite = pill;
+                badge.type = Image.Type.Sliced;
+                badge.pixelsPerUnitMultiplier = 2f;
+            }
+            badge.color = CharacterCreationPanel.OriginCheckBadgeColor;
+            badge.raycastTarget = false;
+            PlaceFixed(badgeObj, 334f, 2f, 24f, 24f);
+
+            var checkObj = Child(badgeObj.transform, "Checkmark", typeof(RectTransform), typeof(Image));
+            var check = checkObj.GetComponent<Image>();
+            Sprite checkSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/UI/icon_checkmark.png");
+            if (checkSprite == null) checkSprite = FindSprite(ctx, "icon_ai_shield_check_a", "star-medal");
+            check.sprite = checkSprite;
+            check.preserveAspect = true;
+            check.color = CharacterCreationPanel.OriginCheckmarkColor;
+            check.raycastTarget = false;
+            PlaceFixed(checkObj, 3f, 3f, 18f, 18f);
+            badgeObj.SetActive(false);
         }
 
         // Kart üstüne binen krem sekme kapsülü ("APPEARANCE", "BOSS PROFILE").
@@ -466,6 +671,25 @@ namespace HouseEdge.Editor
                 CharacterCreationPanel.CardTop, CharacterCreationPanel.PreviewWidth,
                 CharacterCreationPanel.CardHeight);
             var previewObj = previewRect.gameObject;
+
+            // FIX-19: podyum kartinin altinda girilen adi gosteren isim levhasi
+            // (R-11'deki podyum kompozisyonu; ad aninda burada da gorunur).
+            var namePlate = MakePill(ctx, previewRect, "PreviewNamePlate");
+            namePlate.color = UiTheme.WithAlpha(UiTheme.Navy900, 0.6f);
+            PlaceTopLeft(namePlate.transform, CharacterCreationPanel.PreviewNamePlateX,
+                CharacterCreationPanel.PreviewNamePlateY, CharacterCreationPanel.PreviewNamePlateWidth,
+                CharacterCreationPanel.PreviewNamePlateHeight);
+            var previewName = MakeText(ctx, previewRect, "PreviewNameText",
+                CharacterCreationPanel.DefaultPlayerName, CharacterCreationPanel.PreviewNameFontSize,
+                TextAlignmentOptions.Center, false, UiTheme.Light100);
+            previewName.fontStyle = FontStyles.Bold;
+            previewName.verticalAlignment = VerticalAlignmentOptions.Middle;
+            previewName.textWrappingMode = TextWrappingModes.NoWrap;
+            previewName.overflowMode = TextOverflowModes.Ellipsis;
+            previewName.raycastTarget = false;
+            PlaceTopLeft(previewName.transform, CharacterCreationPanel.PreviewNamePlateX,
+                CharacterCreationPanel.PreviewNamePlateY + 2f, CharacterCreationPanel.PreviewNamePlateWidth,
+                CharacterCreationPanel.PreviewNamePlateHeight - 4f);
 
             // Altın podium (elips) + gölgesi.
             // R7: Podyum — arkada sicak isik halesi + altin halka, ustte parlak
@@ -600,7 +824,8 @@ namespace HouseEdge.Editor
             return assets.ToArray();
         }
 
-        // Sağ krem kart içinde etiket + krem-beyaz input satırı (56 px).
+        // Sağ krem kart içinde etiket + krem-beyaz input satırı (FIX-19: 44 px,
+        // koken kartlarina yer acmak icin sikistirildi; satir araligi 76 px).
         private static void MakeIdentityRow(BuilderContext ctx, Transform section, string inputName, string label, float y)
         {
             var rowLabel = MakeTextRole(ctx, section, inputName + "Label", label, TextRole.HudLabel,
@@ -609,10 +834,11 @@ namespace HouseEdge.Editor
             rowLabel.characterSpacing = 2f;
             rowLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
             PlaceFixed(rowLabel.gameObject, CharacterCreationPanel.RightContentLeft, y,
-                CharacterCreationPanel.ContentWidth, 28f);
+                CharacterCreationPanel.ContentWidth, CharacterCreationPanel.IdentityLabelHeight);
             var inputObj = Child(section, inputName, typeof(RectTransform), typeof(Image));
-            PlaceFixed(inputObj, CharacterCreationPanel.RightContentLeft, y + 30f,
-                CharacterCreationPanel.ContentWidth, 56f);
+            PlaceFixed(inputObj, CharacterCreationPanel.RightContentLeft,
+                y + CharacterCreationPanel.IdentityInputOffsetY,
+                CharacterCreationPanel.ContentWidth, CharacterCreationPanel.IdentityInputHeight);
             var bgImage = inputObj.GetComponent<Image>();
             bgImage.color = UiTheme.Hex("FFFFFF");
             var input = inputObj.AddComponent<TMP_InputField>();
@@ -623,14 +849,15 @@ namespace HouseEdge.Editor
             var textRect = textObj.GetComponent<RectTransform>();
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(16f, 4f);
-            textRect.offsetMax = new Vector2(-16f, -4f);
+            textRect.offsetMin = new Vector2(14f, 2f);
+            textRect.offsetMax = new Vector2(-14f, -2f);
             var tmp = textObj.AddComponent<TextMeshProUGUI>();
-            tmp.fontSize = 24f;
+            tmp.fontSize = 21f;
             tmp.color = UiTheme.Ink900;
             tmp.alignment = TextAlignmentOptions.Left;
             tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
             ApplyFont(tmp, ctx.BodySemiBoldFont ?? ctx.BodyFont);
             input.textComponent = tmp;
         }

@@ -92,6 +92,18 @@ namespace HouseEdge.Simulation
                     }
                 }
             }
+
+            // FIX-19: koken bonusu dagitim puanindan ayridir; rastgele dagitim
+            // base 1'den yapilir ve secili kokenin +1'i en son geri uygulanir.
+            CharacterOriginOption origin = CharacterOriginCatalog.Find(draft.OriginId);
+            if (origin != null)
+            {
+                int value = CharacterOriginCatalog.GetAttribute(draft, origin.BonusAttribute);
+                if (value < CharacterValidator.MaxAttributeValue)
+                {
+                    CharacterOriginCatalog.SetAttribute(draft, origin.BonusAttribute, value + 1);
+                }
+            }
             return draft;
         }
 
