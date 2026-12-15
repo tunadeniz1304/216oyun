@@ -1128,7 +1128,7 @@ namespace HouseEdge.Editor
             var panel = PanelRoot(ctx, root, "ShopPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f),
                 new Vector2(panelWidth * 0.5f, panelHeight * 0.5f), PanelVariant.Navy);
-            AddModalHeader(ctx, panel, "CLOTHING SHOP", UiTheme.HudCreditIconKey, false);
+            AddModalHeader(ctx, panel, "CLOTHING SHOP", "icon_ai_event_vipstar_a", false);
             TextMeshProUGUI shopTitle = UiLookup.FindText(panel, "TitleText");
             if (shopTitle != null)
             {
@@ -1142,8 +1142,25 @@ namespace HouseEdge.Editor
                 RectTransform titleRect = shopTitle.rectTransform;
                 titleRect.anchorMin = new Vector2(0f, 0f);
                 titleRect.anchorMax = new Vector2(1f, 1f);
+                // UI-G1: başlık şeridinin sağı kategori sekmelerine ayrılır.
                 titleRect.offsetMin = new Vector2(64f, 4f);
-                titleRect.offsetMax = new Vector2(-180f, -4f);
+                titleRect.offsetMax = new Vector2(-938f, -4f);
+            }
+
+            // UI-G1: başlık şeridinde ikonlu kategori sekmeleri (butik vitrini
+            // bölümleri). Sekme ikonları ve etiketleri WardrobeShopPanel
+            // tarafından çalışma anında çizilir (runtime ikon seti).
+            float tabsTotal = WardrobeShopPanel.CategoryTabCount * WardrobeShopPanel.CategoryTabWidth
+                + (WardrobeShopPanel.CategoryTabCount - 1) * WardrobeShopPanel.CategoryTabGap;
+            float tabsX = WardrobeShopPanel.CloseButtonX - 10f - tabsTotal;
+            for (int i = 0; i < WardrobeShopPanel.CategoryTabCount; i++)
+            {
+                var category = (ShopCategory)i;
+                Button tabButton = MakeButton(ctx, panel, WardrobeShopPanel.CategoryTabName(category),
+                    WardrobeShopPanel.CategoryLabel(category), WardrobeShopPanel.CategoryTabFontSize);
+                PlacePanelRect(tabButton.gameObject, tabsX + i * (WardrobeShopPanel.CategoryTabWidth
+                    + WardrobeShopPanel.CategoryTabGap), 20f,
+                    WardrobeShopPanel.CategoryTabWidth, WardrobeShopPanel.CategoryTabHeight);
             }
 
             // Ust satir: Prestige + Cash (sol) · Quality cipi (sag). FIX-22 / VP10-08:
@@ -1251,44 +1268,45 @@ namespace HouseEdge.Editor
             PlacePanelText(hintObj.transform, WardrobeShopPanel.ViewportX, WardrobeShopPanel.ScrollHintTop,
                 WardrobeShopPanel.ScrollHintWidth, 24f);
 
-            // Sag: prova karti + secili parca detay karti.
+            // Sag: prova sahnesi (ayna + spot + zemin) + secili parca detay karti.
             var previewCard = MakeNavySubCard(ctx, panel, "PreviewRoot", UiTheme.Hex("162132"));
             previewCard.raycastTarget = false;
             PlacePanelRect(previewCard.gameObject, WardrobeShopPanel.PreviewX, WardrobeShopPanel.PreviewTop,
                 WardrobeShopPanel.PreviewWidth, WardrobeShopPanel.PreviewHeight);
+            BuildWardrobeStage(ctx, previewCard.transform);
             BuildWardrobePreview(ctx, panelComponent, previewCard.transform);
+
+            var previewLabel = MakeText(ctx, previewCard.transform, "PreviewLabel", "FITTING ROOM", 16f,
+                TextAlignmentOptions.Center, false, UiTheme.Gold400);
+            previewLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            previewLabel.overflowMode = TextOverflowModes.Ellipsis;
+            previewLabel.enableAutoSizing = true;
+            previewLabel.fontSizeMax = 16f;
+            previewLabel.fontSizeMin = 14f;
+            Rect previewPlate = WardrobeShopPanel.PreviewPlateScreenRect();
+            PlacePanelRect(previewLabel.gameObject, previewPlate.x - WardrobeShopPanel.PanelScreenX,
+                previewPlate.y - WardrobeShopPanel.PanelScreenY, previewPlate.width, previewPlate.height);
 
             var detailCard = MakeNavySubCard(ctx, panel, "DetailCard", UiTheme.Hex("1C2D3F"));
             detailCard.raycastTarget = false;
             PlacePanelRect(detailCard.gameObject, WardrobeShopPanel.DetailX, WardrobeShopPanel.DetailTop,
                 WardrobeShopPanel.DetailWidth, WardrobeShopPanel.DetailHeight);
-            var detailObj = MakeText(ctx, detailCard.transform, "DetailText", "", WardrobeShopPanel.DetailFontSize,
-                TextAlignmentOptions.TopLeft, false, UiTheme.Light100);
-            detailObj.richText = true;
-            detailObj.lineSpacing = 6f;
-            detailObj.textWrappingMode = TextWrappingModes.Normal;
-            detailObj.overflowMode = TextOverflowModes.Ellipsis;
-            detailObj.enableAutoSizing = true;
-            detailObj.fontSizeMax = WardrobeShopPanel.DetailFontSize;
-            detailObj.fontSizeMin = WardrobeShopPanel.DetailFontSizeMin;
-            detailObj.verticalAlignment = VerticalAlignmentOptions.Top;
-            var detailRect = detailObj.rectTransform;
-            detailRect.anchorMin = Vector2.zero;
-            detailRect.anchorMax = Vector2.one;
-            detailRect.offsetMin = new Vector2(14f, 14f);
-            detailRect.offsetMax = new Vector2(-14f, -14f);
+            BuildWardrobeDetailCard(ctx, detailCard.transform);
 
             float buyX = WardrobeShopPanel.PreviewX;
             var buyButton = MakeButton(ctx, panel, "BuyButton", "Buy", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Success);
             PlacePanelRect(buyButton.gameObject, buyX, WardrobeShopPanel.ButtonTop,
                 WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
+            AddButtonIcon(ctx, buyButton, UiTheme.HudCashIconKey, UiTheme.Ink900, 22f);
             var equipButton = MakeButton(ctx, panel, "EquipButton", "Wear", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Secondary);
             PlacePanelRect(equipButton.gameObject, buyX + WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap,
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
+            AddButtonIcon(ctx, equipButton, UiTheme.HudTrustHighIconKey, UiTheme.Ink900, 22f);
             var unequipButton = MakeButton(ctx, panel, "UnequipButton", "Remove", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Danger);
             PlacePanelRect(unequipButton.gameObject,
                 buyX + 2f * (WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap),
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
+            AddButtonIcon(ctx, unequipButton, "icon_ai_event_trash_a", UiTheme.Cream100, 22f);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, WardrobeShopPanel.CloseButtonX, WardrobeShopPanel.CloseButtonTop,
@@ -1337,11 +1355,213 @@ namespace HouseEdge.Editor
             image.color = color;
         }
 
+        // UI-G1: prova sahnesi — ayna çerçevesi, spot ışığı halkası ve
+        // karakter zemini. Düz koyu kutu yerine "prova odası" hissi verir.
+        private static void BuildWardrobeStage(BuilderContext ctx, Transform card)
+        {
+            // Geniş altın spot parıltısı (karakterin arkasında).
+            var glowObj = Child(card, "StageGlow", typeof(RectTransform), typeof(Image));
+            PlacePanelRect(glowObj, 10f, 8f, WardrobeShopPanel.PreviewWidth - 20f, 430f);
+            var glow = glowObj.GetComponent<Image>();
+            Sprite glowSprite = FindSprite(ctx, "ui_glow_radial_a", "ui_glow_edge_a");
+            if (glowSprite != null)
+            {
+                glow.sprite = glowSprite;
+                glow.type = Image.Type.Simple;
+            }
+            glow.color = new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0.16f);
+            glow.raycastTarget = false;
+
+            // Ayna içi: soğuk lacivert cam.
+            var mirror = MakeNavySubCard(ctx, card, "MirrorInterior", UiTheme.Hex("0E1B2A"));
+            mirror.raycastTarget = false;
+            PlacePanelRect(mirror.gameObject, 18f, WardrobeShopPanel.MirrorTop,
+                WardrobeShopPanel.MirrorWidth, WardrobeShopPanel.MirrorHeight);
+
+            // Krem-altın ayna çerçevesi (4 ince çubuk).
+            float frameTop = WardrobeShopPanel.MirrorTop;
+            float frameBottom = WardrobeShopPanel.MirrorTop + WardrobeShopPanel.MirrorHeight + 3f;
+            AddStageBar(card, "MirrorTop", 15f, frameTop - 4f, WardrobeShopPanel.MirrorWidth + 6f, 3f);
+            AddStageBar(card, "MirrorBottom", 15f, frameBottom, WardrobeShopPanel.MirrorWidth + 6f, 3f);
+            AddStageBar(card, "MirrorLeft", 15f, frameTop - 4f, 3f, WardrobeShopPanel.MirrorHeight + 7f);
+            AddStageBar(card, "MirrorRight", 18f + WardrobeShopPanel.MirrorWidth, frameTop - 4f, 3f,
+                WardrobeShopPanel.MirrorHeight + 7f);
+
+            // Zemin: koyu oval podyum + altın ışık havuzu.
+            var floor = Child(card, "StageFloor", typeof(RectTransform), typeof(Image));
+            PlacePanelRect(floor, 28f, WardrobeShopPanel.FloorTop, WardrobeShopPanel.FloorWidth,
+                WardrobeShopPanel.FloorHeight);
+            var floorImage = floor.GetComponent<Image>();
+            ApplyPillStyle(ctx, floorImage, UiTheme.Hex("0B1522"));
+            floorImage.color = UiTheme.Hex("0B1522");
+            floorImage.raycastTarget = false;
+
+            var pool = Child(card, "StagePool", typeof(RectTransform), typeof(Image));
+            PlacePanelRect(pool, 62f, WardrobeShopPanel.FloorTop + 8f, 176f, 18f);
+            var poolImage = pool.GetComponent<Image>();
+            ApplyPillStyle(ctx, poolImage, UiTheme.Gold400);
+            poolImage.color = new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0.22f);
+            poolImage.raycastTarget = false;
+        }
+
+        private static void AddStageBar(Transform card, string name, float x, float top, float width, float height)
+        {
+            var bar = Child(card, name, typeof(RectTransform), typeof(Image));
+            PlacePanelRect(bar, x, top, width, height);
+            var image = bar.GetComponent<Image>();
+            image.color = UiTheme.GoldBorder;
+            image.raycastTarget = false;
+        }
+
+        // UI-G1: detay kartı — ad, parça çipi, büyük altın prestij sayısı,
+        // coin ikonlu fiyat, sahiplik durumu ve açıklama. Metinler panel
+        // tarafından Refresh'te doldurulur (DetailNameText vb.).
+        private static void BuildWardrobeDetailCard(BuilderContext ctx, Transform card)
+        {
+            const float padX = WardrobeShopPanel.DetailPadX;
+            float innerWidth = WardrobeShopPanel.DetailInnerWidth;
+
+            var slotChip = Child(card, "DetailSlotChip", typeof(RectTransform), typeof(Image));
+            PlacePanelRect(slotChip, padX, WardrobeShopPanel.DetailSlotTop, 84f, 24f);
+            ApplyPillStyle(ctx, slotChip.GetComponent<Image>(), UiTheme.Hex("152232"));
+            slotChip.GetComponent<Image>().color = UiTheme.Hex("152232");
+            slotChip.GetComponent<Image>().raycastTarget = false;
+            var slotText = MakeText(ctx, slotChip.transform, "DetailSlotText", "SUIT", 16f,
+                TextAlignmentOptions.Center, false, UiTheme.Gold400);
+            ApplyFont(slotText, ctx.BodyBoldFont ?? ctx.BodyFont);
+            slotText.textWrappingMode = TextWrappingModes.NoWrap;
+            slotText.overflowMode = TextOverflowModes.Ellipsis;
+            slotText.enableAutoSizing = true;
+            slotText.fontSizeMax = 16f;
+            slotText.fontSizeMin = 14f;
+            PlacePanelRect(slotText.gameObject, 0f, 0f, 84f, 24f);
+
+            var nameText = MakeText(ctx, card, "DetailNameText", "", WardrobeShopPanel.DetailNameFontSize,
+                TextAlignmentOptions.TopLeft, true, UiTheme.Light100);
+            ApplyFont(nameText, ctx.BodyBoldFont ?? ctx.BodyFont);
+            nameText.textWrappingMode = TextWrappingModes.Normal;
+            nameText.overflowMode = TextOverflowModes.Ellipsis;
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMax = WardrobeShopPanel.DetailNameFontSize;
+            nameText.fontSizeMin = 16f;
+            nameText.verticalAlignment = VerticalAlignmentOptions.Top;
+            nameText.lineSpacing = -6f;
+            PlacePanelRect(nameText.gameObject, padX, WardrobeShopPanel.DetailNameTop, innerWidth,
+                WardrobeShopPanel.DetailNameHeight);
+
+            AddStageBar(card, "DetailDividerA", padX, WardrobeShopPanel.DetailDividerATop, innerWidth, 1f);
+
+            var prestigeValue = MakeText(ctx, card, "DetailPrestigeValueText", "", 40f,
+                TextAlignmentOptions.Left, true, UiTheme.Gold400);
+            ApplyFont(prestigeValue, ctx.BodyBoldFont ?? ctx.BodyFont);
+            prestigeValue.textWrappingMode = TextWrappingModes.NoWrap;
+            prestigeValue.overflowMode = TextOverflowModes.Ellipsis;
+            prestigeValue.enableAutoSizing = true;
+            prestigeValue.fontSizeMax = WardrobeShopPanel.DetailPrestigeValueFontSize;
+            prestigeValue.fontSizeMin = 24f;
+            PlacePanelRect(prestigeValue.gameObject, padX, WardrobeShopPanel.DetailPrestigeTop, innerWidth, 48f);
+
+            var prestigeLabel = MakeText(ctx, card, "DetailPrestigeLabelText", "PRESTIGE", 16f,
+                TextAlignmentOptions.Left, false, UiTheme.Light400);
+            prestigeLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            prestigeLabel.overflowMode = TextOverflowModes.Ellipsis;
+            prestigeLabel.enableAutoSizing = true;
+            prestigeLabel.fontSizeMax = WardrobeShopPanel.DetailPrestigeLabelFontSize;
+            prestigeLabel.fontSizeMin = 14f;
+            PlacePanelRect(prestigeLabel.gameObject, padX, WardrobeShopPanel.DetailPrestigeLabelTop, innerWidth, 18f);
+
+            var coin = Child(card, "DetailCoinIcon", typeof(RectTransform), typeof(Image));
+            PlacePanelRect(coin, padX, WardrobeShopPanel.DetailPriceTop + 4f, 20f, 20f);
+            var coinImage = coin.GetComponent<Image>();
+            Sprite cashSprite = FindSprite(ctx, UiTheme.HudCashIconKey);
+            if (cashSprite != null)
+            {
+                coinImage.sprite = cashSprite;
+                coinImage.preserveAspect = true;
+                coinImage.color = Color.white;
+            }
+            coinImage.raycastTarget = false;
+
+            var priceText = MakeText(ctx, card, "DetailPriceText", "", WardrobeShopPanel.DetailPriceFontSize,
+                TextAlignmentOptions.Left, true, UiTheme.Cream100);
+            ApplyFont(priceText, ctx.BodyBoldFont ?? ctx.BodyFont);
+            priceText.textWrappingMode = TextWrappingModes.NoWrap;
+            priceText.overflowMode = TextOverflowModes.Ellipsis;
+            priceText.enableAutoSizing = true;
+            priceText.fontSizeMax = WardrobeShopPanel.DetailPriceFontSize;
+            priceText.fontSizeMin = 16f;
+            PlacePanelRect(priceText.gameObject, padX + 26f, WardrobeShopPanel.DetailPriceTop, innerWidth - 26f, 28f);
+
+            var statusText = MakeText(ctx, card, "DetailStatusText", "", 16f,
+                TextAlignmentOptions.Left, false, UiTheme.ModalBodyText);
+            statusText.textWrappingMode = TextWrappingModes.Normal;
+            statusText.overflowMode = TextOverflowModes.Ellipsis;
+            statusText.enableAutoSizing = true;
+            statusText.fontSizeMax = 16f;
+            statusText.fontSizeMin = 14f;
+            PlacePanelRect(statusText.gameObject, padX, WardrobeShopPanel.DetailStatusTop, innerWidth, 34f);
+
+            AddStageBar(card, "DetailDividerB", padX, WardrobeShopPanel.DetailDividerBTop, innerWidth, 1f);
+
+            var descText = MakeText(ctx, card, "DetailDescText", "", WardrobeShopPanel.DetailDescFontSize,
+                TextAlignmentOptions.TopLeft, false, UiTheme.Light400);
+            descText.textWrappingMode = TextWrappingModes.Normal;
+            descText.overflowMode = TextOverflowModes.Ellipsis;
+            descText.enableAutoSizing = true;
+            descText.fontSizeMax = WardrobeShopPanel.DetailDescFontSize;
+            descText.fontSizeMin = 14f;
+            descText.verticalAlignment = VerticalAlignmentOptions.Top;
+            PlacePanelRect(descText.gameObject, padX, WardrobeShopPanel.DetailDescTop, innerWidth, 170f);
+
+            // Eski tek metin detayı (sahne eski kurulduysa yedek olarak kalır).
+            var legacy = MakeText(ctx, card, "DetailText", "", WardrobeShopPanel.DetailFontSize,
+                TextAlignmentOptions.TopLeft, false, UiTheme.Light100);
+            legacy.richText = true;
+            legacy.textWrappingMode = TextWrappingModes.Normal;
+            legacy.overflowMode = TextOverflowModes.Ellipsis;
+            PlacePanelRect(legacy.gameObject, padX, WardrobeShopPanel.DetailDescTop, innerWidth, 170f);
+            legacy.gameObject.SetActive(false);
+        }
+
+        // Butona sol tarafta ikon ekler ve etiketi sağa kaydırır.
+        private static void AddButtonIcon(BuilderContext ctx, Button button, string spriteKey, Color color,
+            float size)
+        {
+            if (button == null) return;
+            Sprite sprite = FindSprite(ctx, spriteKey);
+            if (sprite == null) return;
+            var iconObj = Child(button.transform, "Icon", typeof(RectTransform), typeof(Image));
+            var iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0f, 0.5f);
+            iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.pivot = new Vector2(0f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(12f, 0f);
+            iconRect.sizeDelta = new Vector2(size, size);
+            var iconImage = iconObj.GetComponent<Image>();
+            iconImage.sprite = sprite;
+            iconImage.preserveAspect = true;
+            iconImage.color = color;
+            iconImage.raycastTarget = false;
+
+            Transform label = button.transform.Find("Label");
+            if (label != null)
+            {
+                var labelRect = label.GetComponent<RectTransform>();
+                labelRect.offsetMin = new Vector2(30f, labelRect.offsetMin.y);
+            }
+        }
+
         // Magaza prova onizlemesi: CharacterCreation onizlemesiyle ayni katman
         // Image duzeni; panelin outfitAssets + previewView alanlari doldurulur.
         private static void BuildWardrobePreview(BuilderContext ctx, WardrobeShopPanel shopPanel, Transform previewRoot)
         {
-            var view = previewRoot.gameObject.AddComponent<LayeredCharacterView>();
+            // UI-G1: karakter ayna sahnesinin içinde, kartın ortasında ve
+            // öncekinden ~%25 daha büyük durur (şeffaf sprite payı taşar).
+            var character = Child(previewRoot, "Character", typeof(RectTransform));
+            PlacePanelRect(character, (WardrobeShopPanel.PreviewWidth - WardrobeShopPanel.StageCharacterWidth) * 0.5f,
+                WardrobeShopPanel.StageCharacterTop, WardrobeShopPanel.StageCharacterWidth,
+                WardrobeShopPanel.StageCharacterHeight);
+            var view = character.AddComponent<LayeredCharacterView>();
 
             string[] layerNames =
             {
@@ -1361,7 +1581,7 @@ namespace HouseEdge.Editor
             var images = new Image[layerNames.Length];
             for (int i = 0; i < layerNames.Length; i++)
             {
-                var layerObj = Child(previewRoot, layerNames[i], typeof(RectTransform), typeof(Image));
+                var layerObj = Child(character.transform, layerNames[i], typeof(RectTransform), typeof(Image));
                 var rect = layerObj.GetComponent<RectTransform>();
                 rect.anchorMin = Vector2.zero;
                 rect.anchorMax = Vector2.one;
@@ -1427,7 +1647,7 @@ namespace HouseEdge.Editor
             var panel = PanelRoot(ctx, root, "StaffPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f - panelShiftY),
                 new Vector2(panelWidth * 0.5f, panelHeight * 0.5f - panelShiftY), PanelVariant.Navy);
-            AddModalHeader(ctx, panel, "STAFF", UiTheme.HudCommissionerIconKey, false);
+            AddModalHeader(ctx, panel, "STAFF", UiTheme.HudToolTeamIconKey, false);
             TextMeshProUGUI staffTitle = UiLookup.FindText(panel, "TitleText");
             if (staffTitle != null)
             {
@@ -1524,6 +1744,7 @@ namespace HouseEdge.Editor
             PlaceSectionText(content.transform.Find("CandidatesHeadingText"), 24f, 190f, 400f, 34f);
             var refreshButton = MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 20f);
             PlaceSectionText(refreshButton.transform, 940f, 190f, StaffPanel.RefreshButtonWidth, StaffPanel.RefreshButtonHeight);
+            AddButtonIcon(ctx, refreshButton, "icon_ai_tool_hire_a", UiTheme.Ink900, 18f);
             AddVerticalList(content, "CandidateListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(24f, -520f), new Vector2(-24f, -242f));
 

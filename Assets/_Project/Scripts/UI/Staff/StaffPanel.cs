@@ -82,11 +82,44 @@ namespace HouseEdge.UI
         public const float ActionButtonFontSize = 18f;
         public const float LockedRolesFontSize = 18f;
 
-        public const float PortraitSizeRoster = 92f;
-        public const float PortraitSizeCandidate = 74f;
-        public const float RosterButtonHeight = 36f;
-        public const float CandidateHireWidth = 132f;
-        public const float CandidateHireHeight = 42f;
+        // UI-G1: "kadro kartı" ölçüleri. Personel kartı 110 px (FIX-25 aralığı
+        // korunur), aday kartı 88 px; portreler altın çerçeveli 64 px madalyon.
+        public const float PortraitSizeRoster = 64f;
+        public const float PortraitSizeCandidate = 64f;
+        public const float PortraitTop = 12f;
+        public const float CardPadX = 12f;
+        public const float CardTextLeft = 88f;
+        public const float CardNameWidth = 250f;
+        public const float CardRoleChipX = 346f;
+        public const float CardTraitChipX = 470f;
+        public const float CardNameTop = 7f;
+        public const float CardNameHeight = 26f;
+        public const float CardChipTop = 40f;
+        public const float CardChipHeight = 24f;
+        public const float CardBarTop = 70f;
+        public const float CardBarHeight = 22f;
+        public const float MeterLabelWidth = 60f;
+        public const float MeterValueWidth = 30f;
+        public const float MeterWidth = MeterLabelWidth + BarWidth + MeterValueWidth;
+        public const float CardFatigueX = 250f;
+        public const float CardActionLeft = 600f;
+        public const float CardActionTop = 62f;
+        public const float CardActionHeight = 40f;
+        public const float CardActionGap = 6f;
+        public const float CardActionIconSize = 16f;
+        public const float CardActionFontSize = 18f;
+        public const float CardActionFontSizeMin = 16f;
+        public const float RoleBadgeSize = 26f;
+        public const float PipSize = 11f;
+        public const float RosterButtonHeight = 40f;
+        public const float CandidateHireWidth = 160f;
+        public const float CandidateHireHeight = 44f;
+        public const float CardTitleFontSize = 20f;
+        public const float CardTitleFontSizeMin = 16f;
+        public const float HeadingRibbonHeight = 26f;
+        public const float RosterRibbonWidth = 240f;
+        public const float CandidatesRibbonWidth = 300f;
+        public const float HeadingCountChipWidth = 44f;
 
         public static readonly Color RowBackgroundColor = UiTheme.Hex("243A50");
         public static readonly Color PortraitBackgroundColor = UiTheme.Hex("162132");
@@ -104,6 +137,9 @@ namespace HouseEdge.UI
         public static readonly Color ActionButtonColor = UiTheme.Cream100;
         public static readonly Color ActionButtonTextColor = UiTheme.Ink900;
         public static readonly Color LockedRolesColor = UiTheme.ModalBodyText;
+        public static readonly Color HeadingRibbonColor = UiTheme.Hex("F0E4C8");
+        public static readonly Color HeadingRibbonTextColor = UiTheme.Ink900;
+        public static readonly Color HeadingCountColor = UiTheme.Hex("8A5E14");
 
         /// <summary>Kaydirma icerigindeki bolum dikdortgenleri (sol-ust orijin).</summary>
         public struct SectionLayout
@@ -148,6 +184,10 @@ namespace HouseEdge.UI
         private Transform _candidateRoot;
         private Transform _assignmentRoot;
         private Transform _refreshButton;
+        private Image _rosterRibbon;
+        private Image _candidatesRibbon;
+        private TextMeshProUGUI _rosterCountText;
+        private TextMeshProUGUI _candidateCountText;
         private int _rosterRowCount;
         private int _candidateRowCount;
         private int _assignmentRowCount;
@@ -207,6 +247,66 @@ namespace HouseEdge.UI
         {
             return "Skill " + skill + "/5 · Loyalty " + loyalty + "/5 · "
                 + HudTextFormatter.FormatCash(wagePerNight) + "/night · Joined night " + joinedNight;
+        }
+
+        /// <summary>Rol rozeti ikonu: Dealer=fiş, Security=kalkan, Bartender=kokteyl, Manager=masa.</summary>
+        public static GameIcon RoleIcon(StaffRoleKind kind)
+        {
+            switch (kind)
+            {
+                case StaffRoleKind.Dealer: return GameIcon.Chip;
+                case StaffRoleKind.Security:
+                case StaffRoleKind.Doorman: return GameIcon.Shield;
+                case StaffRoleKind.Bartender: return GameIcon.Cocktail;
+                case StaffRoleKind.Manager: return GameIcon.Table;
+                case StaffRoleKind.Accountant: return GameIcon.Coin;
+                case StaffRoleKind.Waiter: return GameIcon.Gift;
+                case StaffRoleKind.Technician: return GameIcon.Bag;
+                case StaffRoleKind.Artist: return GameIcon.Star;
+                default: return GameIcon.Sparkle;
+            }
+        }
+
+        /// <summary>Masa/mekân ataması çipi için kısa metin ("Hi-Lo Table").</summary>
+        public static string BuildAssignmentChip(StaffMemberState member, GameState state, IContentCatalog catalog,
+            bool onLeave)
+        {
+            if (member == null) return "";
+            if (onLeave) return "On leave";
+            if (member.RoleKind == StaffRoleKind.Dealer)
+            {
+                if (string.IsNullOrEmpty(member.AssignedPlacementId)) return "No table";
+                VenueInstanceState venue;
+                ItemPlacementState placement = StaffManager.FindPlacement(state, member.AssignedPlacementId, out venue);
+                return placement != null ? TableDisplayName(placement, catalog) : "Dealing";
+            }
+            VenueInstanceState ownVenue = StaffManager.FindVenue(state, member.AssignedVenueInstanceId);
+            return ownVenue != null ? VenueDisplayName(ownVenue) : "Floater";
+        }
+
+        /// <summary>Kart eylem düğmesi genişliği: ikon + etiket + iç pay.</summary>
+        public static float ActionButtonWidth(string label)
+        {
+            return 16f + CardActionIconSize + 4f + UiGameCards.TextWidth(label, CardActionFontSize, 0.5f) + 12f;
+        }
+
+        /// <summary>Eylem satırının toplam genişliği (aralıklar dahil).</summary>
+        public static float ActionRowWidth(params string[] labels)
+        {
+            if (labels == null || labels.Length == 0) return 0f;
+            float total = 0f;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                total += ActionButtonWidth(labels[i]);
+                if (i > 0) total += CardActionGap;
+            }
+            return total;
+        }
+
+        /// <summary>Görünür kart içeriğinin sağ sınırı (kart genişliği = bölüm kutusu).</summary>
+        public static float CardRightEdge
+        {
+            get { return DefaultContentWidth - 2f * ContentPaddingX; }
         }
 
         public static string FormatScrollHint(float contentHeight)
@@ -370,6 +470,10 @@ namespace HouseEdge.UI
             RebuildRoster(state, catalog);
             RebuildCandidates(state, catalog);
             RebuildAssignments(state, catalog);
+            if (_rosterCountText != null)
+                _rosterCountText.text = (state.Staff != null ? state.Staff.Count : 0).ToString();
+            if (_candidateCountText != null)
+                _candidateCountText.text = "(" + _candidateRowCount + ")";
 
             List<string> locked = StaffManager.DescribeLockedRoles(state, catalog);
             if (locked.Count > 0)
@@ -460,6 +564,9 @@ namespace HouseEdge.UI
             PlaceRect(_rosterHeading, layout.RosterHeading);
             PlaceRect(_rosterRoot, layout.RosterList);
             PlaceRect(_candidatesHeading, layout.CandidatesHeading);
+            PlaceHeadingRibbon(_rosterRibbon, layout.RosterHeading, RosterRibbonWidth, _rosterCountText);
+            PlaceHeadingRibbon(_candidatesRibbon, layout.CandidatesHeading, CandidatesRibbonWidth,
+                _candidateCountText);
             PlaceFixedWidth(_refreshButton, layout.RefreshButton);
             PlaceRect(_candidateRoot, layout.CandidateList);
             PlaceRect(_assignmentsHeading, layout.AssignmentsHeading);
@@ -808,9 +915,84 @@ namespace HouseEdge.UI
             rt.offsetMax = new Vector2(rect.x + rect.width, -rect.y);
         }
 
-        private void RebuildRoster(GameState state, IContentCatalog catalog)
+        /// <summary>
+        /// Bölüm başlıklarını krem-altın şeride oturtur: başlık metni koyu
+        /// mürekkeple şeridin üstünde, sayaç çipi şeridin sağ ucunda.
+        /// </summary>
+        private void EnsureHeadingRibbons()
         {
-            if (_rosterRoot == null) return;
+            _rosterRibbon = EnsureHeadingRibbon(_rosterHeading, "RosterHeadingRibbon", RosterRibbonWidth,
+                "RosterCountText", "STAFF", ref _rosterCountText);
+            _candidatesRibbon = EnsureHeadingRibbon(_candidatesHeading, "CandidatesHeadingRibbon",
+                CandidatesRibbonWidth, "CandidatesCountText", "(0)", ref _candidateCountText);
+        }
+
+        private Image EnsureHeadingRibbon(Transform heading, string ribbonName, float width, string countName,
+            string defaultCount, ref TextMeshProUGUI countText)
+        {
+            if (heading == null || heading.parent == null) return null;
+            Transform parent = heading.parent;
+            Transform existing = parent.Find(ribbonName);
+            Image ribbon;
+            if (existing == null)
+            {
+                var obj = new GameObject(ribbonName, typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(parent, false);
+                ribbon = obj.GetComponent<Image>();
+                UiGameCards.ApplyPill(ribbon, HeadingRibbonColor);
+                ribbon.raycastTarget = false;
+                var outline = obj.AddComponent<Outline>();
+                outline.effectColor = UiTheme.GoldBorder;
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+                obj.transform.SetSiblingIndex(heading.GetSiblingIndex());
+            }
+            else
+            {
+                ribbon = existing.GetComponent<Image>();
+            }
+
+            var label = heading.GetComponent<TextMeshProUGUI>();
+            if (label != null)
+            {
+                label.text = (label.text ?? "").ToUpperInvariant();
+                label.color = HeadingRibbonTextColor;
+                label.fontStyle = FontStyles.Bold;
+                label.fontSize = 22f;
+                label.fontSizeMax = 22f;
+                label.fontSizeMin = 18f;
+                label.enableAutoSizing = true;
+                label.characterSpacing = 2f;
+                UiFontRegistry.ApplyBold(label);
+            }
+
+            Transform existingCount = parent.Find(countName);
+            if (existingCount == null)
+            {
+                RectTransform chip = UiGameCards.Chip(parent, countName, null, defaultCount, ChipTone.Gold,
+                    16f, 22f, HeadingCountChipWidth);
+                chip.SetParent(parent, false);
+                countText = UiLookup.FindText(chip, "Label");
+            }
+            else
+            {
+                countText = existingCount.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+            return ribbon;
+        }
+
+        private static void PlaceHeadingRibbon(Image ribbon, Rect heading, float width, TextMeshProUGUI count)
+        {
+            if (ribbon == null) return;
+            UiGameCards.Place(ribbon.rectTransform, heading.x - 8f, heading.y + 2f, width, HeadingRibbonHeight);
+            if (count != null)
+            {
+                UiGameCards.Place(count.rectTransform, heading.x - 8f + width - HeadingCountChipWidth - 6f,
+                    heading.y + 4f, HeadingCountChipWidth, 22f);
+            }
+        }
+
+        private void RebuildRoster(GameState state, IContentCatalog catalog)
+        {            if (_rosterRoot == null) return;
             UiLookup.ClearChildren(_rosterRoot);
             _rosterRowCount = 0;
             if (state.Staff == null || state.Staff.Count == 0)
@@ -835,103 +1017,191 @@ namespace HouseEdge.UI
             int raiseTo = StaffManager.SuggestRaiseWage(catalog, member);
 
             var row = CreateRow(_rosterRoot, RosterRowHeight);
-            CreatePortrait(row.transform, PortraitKey(member.StaffId, member.RoleKind), PortraitSizeRoster, 10f, 9f);
+            var rowImage = row.GetComponent<Image>();
+            UiRoundedStyle.ApplySurface(rowImage, RowBackgroundColor);
+
+            var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image));
+            accent.transform.SetParent(row.transform, false);
+            var accentRect = accent.GetComponent<RectTransform>();
+            accentRect.anchorMin = new Vector2(0f, 0.5f);
+            accentRect.anchorMax = new Vector2(0f, 0.5f);
+            accentRect.pivot = new Vector2(0f, 0.5f);
+            accentRect.anchoredPosition = new Vector2(4f, 0f);
+            accentRect.sizeDelta = new Vector2(4f, RosterRowHeight - 26f);
+            var accentImage = accent.GetComponent<Image>();
+            UiGameCards.ApplyPill(accentImage, onLeave ? UiTheme.GoldBorder : UiTheme.Gold400);
+            accentImage.raycastTarget = false;
+
+            // Altın çerçeveli 64 px portre madalyonu + sağ-alt köşede rol rozeti.
+            RectTransform portrait = UiGameCards.Medallion(row.transform, "Portrait", PortraitSizeRoster,
+                PortraitBackgroundColor, UiGameCards.RimCream);
+            var portraitRoot = portrait.parent as RectTransform;
+            UiGameCards.Place(portraitRoot, CardPadX, PortraitTop, PortraitSizeRoster, PortraitSizeRoster);
+            AddPortraitSprite(portrait, PortraitKey(member.StaffId, member.RoleKind), PortraitSizeRoster - 6f);
+            UiGameCards.RoleBadge(portraitRoot, "RoleBadge", RoleBadgeSize, RoleIcon(member.RoleKind),
+                UiTheme.Gold400, UiTheme.Ink900, 2f, 2f);
+
             string roleName = RoleDisplayName(catalog, member.RoleKind);
-            CreateStretchTopText(row.transform, "Name",
-                BuildMemberTitleLine(member.DisplayName, roleName), 126f, 12f, 3f, 26f,
-                RowTitleFontSize, 17f, RowTitleColor, true);
-            CreateStretchTopText(row.transform, "Meta",
-                BuildMemberDetailLine(member.Skill, member.Loyalty, member.WagePerNight,
-                    StaffManager.GetTraitDisplayName(member.HiddenTrait, member.TraitRevealed),
-                    member.LeaveRequested && !onLeave),
-                126f, 12f, 27f, 19f, RowBodyFontSize, 14f, RowBodyColor, false);
+            TextMeshProUGUI nameLabel = UiGameCards.Label(row.transform, "Name", member.DisplayName,
+                CardTitleFontSize, RowTitleColor, true);
+            UiGameCards.Place(nameLabel.rectTransform, CardTextLeft, CardNameTop, CardNameWidth, CardNameHeight);
 
-            RectTransform statusLine = CreateStretchRect(row.transform, "StatusLine", 126f, 12f, 46f, 22f);
-            CreateBarGroup(statusLine, "Morale", member.Morale, 0f, MoraleFillColor(member.Morale));
-            CreateBarGroup(statusLine, "Fatigue", member.Fatigue, 252f, FatigueFillColor(member.Fatigue));
-            string assignment = BuildAssignmentText(member, state, catalog);
-            if (onLeave) assignment += " · On leave tonight";
-            TextMeshProUGUI assignmentText = CreateAnchoredText(statusLine, "Assignment", assignment,
-                16f, 13f, RowBodyColor, false, 512f, 0f, 400f, 22f);
-            assignmentText.rectTransform.anchorMin = new Vector2(0f, 0f);
-            assignmentText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            assignmentText.rectTransform.offsetMin = new Vector2(512f, 0f);
-            assignmentText.rectTransform.offsetMax = new Vector2(0f, 0f);
+            RectTransform roleChip = UiGameCards.Chip(row.transform, "RoleChip", RoleIcon(member.RoleKind),
+                roleName.ToUpperInvariant(), ChipTone.Navy, 16f, CardChipHeight);
+            UiGameCards.Place(roleChip, CardRoleChipX, CardNameTop, roleChip.sizeDelta.x, CardChipHeight);
 
-            float x = 126f;
-            CreateRowButton(row.transform, onLeave ? "Back" : "Leave", x, 120f, false, delegate
+            // Gizli ozellik: acik ise adi, kapali ise altin "?" rozeti.
+            bool traitRevealed = member.TraitRevealed;
+            string traitName = StaffManager.GetTraitDisplayName(member.HiddenTrait, traitRevealed);
+            string traitText = traitRevealed && !string.IsNullOrEmpty(traitName) ? traitName : "Trait ?";
+            RectTransform traitChip = UiGameCards.Chip(row.transform, "TraitChip",
+                GameIcon.Sparkle, traitText, traitRevealed ? ChipTone.Gold : ChipTone.Muted, 16f, CardChipHeight);
+            UiGameCards.Place(traitChip, CardTraitChipX, CardNameTop, traitChip.sizeDelta.x, CardChipHeight);
+
+            // Sağ üst: masa/mekân ataması çipi; izin isteyen personelde kırmızı
+            // "Wants leave" çipine dönüşür (aynı bilgi, ayrı satır açmadan).
+            bool wantsLeave = member.LeaveRequested && !onLeave;
+            string assignment = wantsLeave ? "Wants leave" : BuildAssignmentChip(member, state, catalog, onLeave);
+            if (!string.IsNullOrEmpty(assignment))
             {
-                AudioManager.Click();
-                bool nowOnLeave = StaffManager.IsOnLeaveTonight(state, member);
-                StaffOk(EnsureStaffManager() != null && EnsureStaffManager().SetOnLeave(staffId, !nowOnLeave),
-                    nowOnLeave ? "Back on duty tonight." : "On leave tonight (fatigue resets).");
-            });
-            x += 120f + RowSpacing;
-            CreateRowButton(row.transform, "Bonus " + HudTextFormatter.FormatCash(bonusAmount), x, 140f, false, delegate
-            {
-                AudioManager.Click();
-                StaffOk(EnsureStaffManager() != null && EnsureStaffManager().GrantBonus(staffId, bonusAmount),
-                    "Bonus paid.");
-            });
-            x += 140f + RowSpacing;
-            CreateRowButton(row.transform,
-                raiseTo > 0 ? "Raise to " + HudTextFormatter.FormatCash(raiseTo) : "Raise (max)",
-                x, 160f, false, delegate
+                GameIcon assignmentIcon = wantsLeave ? GameIcon.Exit
+                    : (member.RoleKind == StaffRoleKind.Dealer ? GameIcon.Table : GameIcon.Building);
+                RectTransform assignmentChip = UiGameCards.Chip(row.transform, "AssignmentChip",
+                    assignmentIcon, assignment,
+                    wantsLeave ? ChipTone.Red : (onLeave ? ChipTone.Muted : ChipTone.Cream), 16f, CardChipHeight);
+                UiGameCards.PlaceRight(assignmentChip, CardPadX, CardNameTop,
+                    assignmentChip.sizeDelta.x, CardChipHeight);
+            }
+
+            // Nitelikler metin dokumu degil gorsel cipler: yildiz/kalp + maas.
+            RectTransform skillChip = UiGameCards.PipChip(row.transform, "SkillChip", "Skill",
+                member.Skill, 5, GameIcon.Star, UiTheme.Gold400);
+            UiGameCards.Place(skillChip, CardTextLeft, CardChipTop, skillChip.sizeDelta.x, CardChipHeight);
+            float cursor = CardTextLeft + skillChip.sizeDelta.x + UiGameCards.ChipGap;
+            RectTransform loyaltyChip = UiGameCards.PipChip(row.transform, "LoyaltyChip", "Loyalty",
+                member.Loyalty, 5, GameIcon.Heart, UiTheme.Green500);
+            UiGameCards.Place(loyaltyChip, cursor, CardChipTop, loyaltyChip.sizeDelta.x, CardChipHeight);
+            cursor += loyaltyChip.sizeDelta.x + UiGameCards.ChipGap;
+            RectTransform wageChip = UiGameCards.Chip(row.transform, "WageChip", GameIcon.Coin,
+                HudTextFormatter.FormatCash(member.WagePerNight) + "/night", ChipTone.Cream, 16f, CardChipHeight);
+            UiGameCards.Place(wageChip, cursor, CardChipTop, wageChip.sizeDelta.x, CardChipHeight);
+
+            CreateMeterRow(row.transform, "MoraleBar", "Morale", member.Morale, 0f,
+                MoraleFillColor(member.Morale));
+            CreateMeterRow(row.transform, "FatigueBar", "Fatigue", member.Fatigue, CardFatigueX,
+                FatigueFillColor(member.Fatigue));
+
+            // Eylemler: tek kompakt satir, hiyerarsik renkler (yesil/krem/kirmizi).
+            float x = CardActionLeft;
+            string leaveLabel = onLeave ? "Back" : "Leave";
+            Button leaveButton = CreateCardButton(row.transform, "LeaveButton", leaveLabel, GameIcon.Exit,
+                ChipTone.Cream, x, ActionButtonWidth(leaveLabel), delegate
+                {
+                    AudioManager.Click();
+                    bool nowOnLeave = StaffManager.IsOnLeaveTonight(state, member);
+                    StaffOk(EnsureStaffManager() != null && EnsureStaffManager().SetOnLeave(staffId, !nowOnLeave),
+                        nowOnLeave ? "Back on duty tonight." : "On leave tonight (fatigue resets).");
+                });
+            x += leaveButton.GetComponent<RectTransform>().sizeDelta.x + CardActionGap;
+
+            string bonusLabel = "Bonus " + HudTextFormatter.FormatCash(bonusAmount);
+            Button bonusButton = CreateCardButton(row.transform, "BonusButton", bonusLabel, GameIcon.Gift,
+                ChipTone.Cream, x, ActionButtonWidth(bonusLabel), delegate
+                {
+                    AudioManager.Click();
+                    StaffOk(EnsureStaffManager() != null && EnsureStaffManager().GrantBonus(staffId, bonusAmount),
+                        "Bonus paid.");
+                });
+            x += bonusButton.GetComponent<RectTransform>().sizeDelta.x + CardActionGap;
+
+            string raiseLabel = raiseTo > 0 ? "Raise " + HudTextFormatter.FormatCash(raiseTo) : "Raise";
+            Button raiseButton = CreateCardButton(row.transform, "RaiseButton", raiseLabel, GameIcon.ArrowUp,
+                ChipTone.Cream, x, ActionButtonWidth(raiseLabel), delegate
                 {
                     AudioManager.Click();
                     if (raiseTo <= 0) { Toast("Already at the top of this role's pay band."); return; }
                     StaffOk(EnsureStaffManager() != null && EnsureStaffManager().GiveRaise(staffId, raiseTo),
                         "Raise given.");
                 }, raiseTo > 0);
-            x += 160f + RowSpacing;
+            x += raiseButton.GetComponent<RectTransform>().sizeDelta.x + CardActionGap;
+
             if (member.RoleKind == StaffRoleKind.Dealer)
             {
-                CreateRowButton(row.transform, "Assign table", x, 150f, false, delegate
-                {
-                    AudioManager.Click();
-                    StaffOk(EnsureStaffManager() != null && EnsureStaffManager().TryAssignDealerToFreeTable(staffId),
-                        "Dealer seated at a free table.");
-                });
-                x += 150f + RowSpacing;
+                Button assignButton = CreateCardButton(row.transform, "AssignButton", "Table", GameIcon.Table,
+                    ChipTone.Cream, x, ActionButtonWidth("Table"), delegate
+                    {
+                        AudioManager.Click();
+                        StaffOk(EnsureStaffManager() != null && EnsureStaffManager().TryAssignDealerToFreeTable(staffId),
+                            "Dealer seated at a free table.");
+                    });
+                x += assignButton.GetComponent<RectTransform>().sizeDelta.x + CardActionGap;
             }
             else if (member.RoleKind == StaffRoleKind.Manager)
             {
-                CreateRowButton(row.transform, "Run venue", x, 150f, false, delegate
+                Button runButton = CreateCardButton(row.transform, "AssignButton", "Run", GameIcon.Building,
+                    ChipTone.Cream, x, ActionButtonWidth("Run"), delegate
+                    {
+                        AudioManager.Click();
+                        VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+                        if (venue == null) { Toast("No active venue to run."); return; }
+                        StaffOk(EnsureStaffManager() != null && EnsureStaffManager().AssignManager(staffId, venue.InstanceId),
+                            "Manager assigned to this venue.");
+                    });
+                x += runButton.GetComponent<RectTransform>().sizeDelta.x + CardActionGap;
+            }
+
+            CreateCardButton(row.transform, "FireButton", "Fire", GameIcon.Trash, ChipTone.Red, x,
+                ActionButtonWidth("Fire"), delegate
                 {
                     AudioManager.Click();
-                    VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
-                    if (venue == null) { Toast("No active venue to run."); return; }
-                    StaffOk(EnsureStaffManager() != null && EnsureStaffManager().AssignManager(staffId, venue.InstanceId),
-                        "Manager assigned to this venue.");
+                    StaffOk(EnsureStaffManager() != null && EnsureStaffManager().FireStaff(staffId), "Fired.");
                 });
-                x += 150f + RowSpacing;
-            }
-            CreateRowButton(row.transform, "Fire", x, 90f, true, delegate
-            {
-                AudioManager.Click();
-                StaffOk(EnsureStaffManager() != null && EnsureStaffManager().FireStaff(staffId), "Fired.");
-            });
         }
 
-        private static string BuildAssignmentText(StaffMemberState member, GameState state, IContentCatalog catalog)
+        /// <summary>Morale/Fatigue: 10 segmentli renkli bar + sayi.</summary>
+        private static void CreateMeterRow(Transform parent, string name, string label, int value, float x,
+            Color fillColor)
         {
-            if (member.RoleKind == StaffRoleKind.Dealer)
+            var root = new GameObject(name, typeof(RectTransform));
+            root.transform.SetParent(parent, false);
+            var rect = root.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(CardTextLeft + x, -CardBarTop);
+            rect.sizeDelta = new Vector2(MeterWidth, CardBarHeight);
+
+            TextMeshProUGUI labelText = UiGameCards.Label(root.transform, "Label", label, 16f, RowBodyColor);
+            UiGameCards.Place(labelText.rectTransform, 0f, 1f, MeterLabelWidth - 4f, CardBarHeight);
+
+            var track = new GameObject("Track", typeof(RectTransform));
+            track.transform.SetParent(root.transform, false);
+            var trackRect = track.GetComponent<RectTransform>();
+            trackRect.anchorMin = new Vector2(0f, 1f);
+            trackRect.anchorMax = new Vector2(0f, 1f);
+            trackRect.pivot = new Vector2(0f, 1f);
+            trackRect.anchoredPosition = new Vector2(MeterLabelWidth, -(CardBarHeight - BarSegmentHeight) * 0.5f);
+            trackRect.sizeDelta = new Vector2(BarWidth, BarSegmentHeight);
+            int filled = FilledSegmentCount(value);
+            for (int s = 0; s < BarSegmentCount; s++)
             {
-                if (string.IsNullOrEmpty(member.AssignedPlacementId)) return "Idle dealer — no table";
-                VenueInstanceState venue;
-                ItemPlacementState placement = StaffManager.FindPlacement(state, member.AssignedPlacementId, out venue);
-                if (placement == null) return "Dealing";
-                return "Dealing: " + TableDisplayName(placement, catalog);
+                var seg = new GameObject("Seg" + s, typeof(RectTransform), typeof(Image));
+                seg.transform.SetParent(track.transform, false);
+                var segRect = seg.GetComponent<RectTransform>();
+                segRect.anchorMin = new Vector2(0f, 1f);
+                segRect.anchorMax = new Vector2(0f, 1f);
+                segRect.pivot = new Vector2(0f, 1f);
+                segRect.anchoredPosition = new Vector2(s * (BarSegmentWidth + BarSegmentGap), 0f);
+                segRect.sizeDelta = new Vector2(BarSegmentWidth, BarSegmentHeight);
+                var img = seg.GetComponent<Image>();
+                UiGameCards.ApplyPill(img, s < filled ? fillColor : BarTrackColor);
+                img.raycastTarget = false;
             }
-            if (member.RoleKind == StaffRoleKind.Manager)
-            {
-                VenueInstanceState venue = StaffManager.FindVenue(state, member.AssignedVenueInstanceId);
-                if (venue == null) return "Manager without a venue";
-                string name = VenueDisplayName(venue);
-                return venue.Status == VenueStatus.Passive ? "Runs passive venue: " + name : "Runs venue: " + name;
-            }
-            VenueInstanceState ownVenue = StaffManager.FindVenue(state, member.AssignedVenueInstanceId);
-            return ownVenue != null ? "Venue: " + VenueDisplayName(ownVenue) : "Floater";
+
+            TextMeshProUGUI valueText = UiGameCards.Label(root.transform, "Value", value.ToString(),
+                BarLabelFontSize, RowTitleColor, true);
+            UiGameCards.Place(valueText.rectTransform, MeterLabelWidth + BarWidth + 4f, 1f, MeterValueWidth,
+                CardBarHeight);
         }
 
         private void RebuildCandidates(GameState state, IContentCatalog catalog)
@@ -957,26 +1227,75 @@ namespace HouseEdge.UI
         {
             string candidateId = candidate.CandidateId;
             var row = CreateRow(_candidateRoot, CandidateRowHeight);
-            CreatePortrait(row.transform, PortraitKey(candidate.CandidateId, candidate.RoleKind), PortraitSizeCandidate, 10f, 7f);
-            string roleName = RoleDisplayName(catalog, candidate.RoleKind);
-            CreateStretchTopText(row.transform, "Name",
-                BuildMemberTitleLine(candidate.DisplayName, roleName), 104f, 152f, 6f, 25f,
-                CandidateTitleFontSize, 16f, RowTitleColor, true);
-            CreateStretchTopText(row.transform, "Meta",
-                BuildCandidateSummaryLine(candidate.Skill, candidate.Loyalty, candidate.WagePerNight, candidate.GeneratedNight),
-                104f, 152f, 30f, 18f, RowBodyFontSize, 14f, RowBodyColor, false);
-            CreateStretchTopText(row.transform, "Trait",
-                "Hidden trait — revealed after a few nights on staff.",
-                104f, 152f, 50f, 21f, CandidateBodyFontSize, 13f, RowBodyColor, false);
+            var rowImage = row.GetComponent<Image>();
+            UiRoundedStyle.ApplySurface(rowImage, RowBackgroundColor);
 
-            CreateRightAnchoredButton(row.transform, "Hire", 132f, CandidateHireHeight, 12f, delegate
-            {
-                AudioManager.Click();
-                VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
-                string venueId = venue != null ? venue.InstanceId : "";
-                StaffOk(EnsureStaffManager() != null && EnsureStaffManager().HireCandidate(candidateId, venueId, ""),
-                    "Hired.");
-            });
+            var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image));
+            accent.transform.SetParent(row.transform, false);
+            var accentRect = accent.GetComponent<RectTransform>();
+            accentRect.anchorMin = new Vector2(0f, 0.5f);
+            accentRect.anchorMax = new Vector2(0f, 0.5f);
+            accentRect.pivot = new Vector2(0f, 0.5f);
+            accentRect.anchoredPosition = new Vector2(4f, 0f);
+            accentRect.sizeDelta = new Vector2(4f, CandidateRowHeight - 24f);
+            var accentImage = accent.GetComponent<Image>();
+            UiGameCards.ApplyPill(accentImage, UiGameCards.RimCream);
+            accentImage.raycastTarget = false;
+
+            RectTransform portrait = UiGameCards.Medallion(row.transform, "Portrait", PortraitSizeCandidate,
+                PortraitBackgroundColor, UiGameCards.RimCream);
+            var portraitRoot = portrait.parent as RectTransform;
+            UiGameCards.Place(portraitRoot, CardPadX, 12f, PortraitSizeCandidate, PortraitSizeCandidate);
+            AddPortraitSprite(portrait, PortraitKey(candidate.CandidateId, candidate.RoleKind),
+                PortraitSizeCandidate - 6f);
+            UiGameCards.RoleBadge(portraitRoot, "RoleBadge", RoleBadgeSize, RoleIcon(candidate.RoleKind),
+                UiTheme.Gold400, UiTheme.Ink900, 2f, 2f);
+
+            string roleName = RoleDisplayName(catalog, candidate.RoleKind);
+            TextMeshProUGUI nameLabel = UiGameCards.Label(row.transform, "Name", candidate.DisplayName,
+                CardTitleFontSize, RowTitleColor, true);
+            UiGameCards.Place(nameLabel.rectTransform, CardTextLeft, 5f, CardNameWidth, CardNameHeight);
+
+            RectTransform roleChip = UiGameCards.Chip(row.transform, "RoleChip", RoleIcon(candidate.RoleKind),
+                roleName.ToUpperInvariant(), ChipTone.Navy, 16f, CardChipHeight);
+            UiGameCards.Place(roleChip, CardRoleChipX - 10f, 6f, roleChip.sizeDelta.x, CardChipHeight);
+
+            float cursor = CardTextLeft;
+            RectTransform skillChip = UiGameCards.PipChip(row.transform, "SkillChip", "Skill",
+                candidate.Skill, 5, GameIcon.Star, UiTheme.Gold400);
+            UiGameCards.Place(skillChip, cursor, 34f, skillChip.sizeDelta.x, CardChipHeight);
+            cursor += skillChip.sizeDelta.x + UiGameCards.ChipGap;
+            RectTransform loyaltyChip = UiGameCards.PipChip(row.transform, "LoyaltyChip", "Loyalty",
+                candidate.Loyalty, 5, GameIcon.Heart, UiTheme.Green500);
+            UiGameCards.Place(loyaltyChip, cursor, 34f, loyaltyChip.sizeDelta.x, CardChipHeight);
+            cursor += loyaltyChip.sizeDelta.x + UiGameCards.ChipGap;
+            RectTransform wageChip = UiGameCards.Chip(row.transform, "WageChip", GameIcon.Coin,
+                HudTextFormatter.FormatCash(candidate.WagePerNight) + "/night", ChipTone.Cream, 16f, CardChipHeight);
+            UiGameCards.Place(wageChip, cursor, 34f, wageChip.sizeDelta.x, CardChipHeight);
+            cursor += wageChip.sizeDelta.x + UiGameCards.ChipGap;
+            RectTransform nightChip = UiGameCards.Chip(row.transform, "NightChip", GameIcon.Moon,
+                "Night " + candidate.GeneratedNight, ChipTone.Navy, 16f, CardChipHeight);
+            UiGameCards.Place(nightChip, cursor, 34f, nightChip.sizeDelta.x, CardChipHeight);
+
+            RectTransform traitChip = UiGameCards.Chip(row.transform, "TraitChip", GameIcon.Sparkle,
+                "Hidden trait", ChipTone.Muted, 16f, CardChipHeight);
+            UiGameCards.Place(traitChip, CardTextLeft, 62f, traitChip.sizeDelta.x, CardChipHeight);
+
+            Button hireButton = CreateCardButton(row.transform, "HireButton", "Hire", GameIcon.Check,
+                ChipTone.Green, 0f, CandidateHireWidth, delegate
+                {
+                    AudioManager.Click();
+                    VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+                    string venueId = venue != null ? venue.InstanceId : "";
+                    StaffOk(EnsureStaffManager() != null && EnsureStaffManager().HireCandidate(candidateId, venueId, ""),
+                        "Hired.");
+                });
+            var hireRect = hireButton.GetComponent<RectTransform>();
+            hireRect.anchorMin = new Vector2(1f, 0.5f);
+            hireRect.anchorMax = new Vector2(1f, 0.5f);
+            hireRect.pivot = new Vector2(1f, 0.5f);
+            hireRect.anchoredPosition = new Vector2(-CardPadX, 0f);
+            hireRect.sizeDelta = new Vector2(CandidateHireWidth, CandidateHireHeight);
         }
 
         private void RebuildAssignments(GameState state, IContentCatalog catalog)
@@ -1141,206 +1460,6 @@ namespace HouseEdge.UI
             rect.sizeDelta = new Vector2(0f, height);
         }
 
-        private static RectTransform CreateStretchRect(Transform parent, string name, float left, float right, float top, float height)
-        {
-            var obj = new GameObject(name, typeof(RectTransform));
-            obj.transform.SetParent(parent, false);
-            var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.offsetMin = new Vector2(left, -(top + height));
-            rect.offsetMax = new Vector2(-right, -top);
-            return rect;
-        }
-
-        private static TextMeshProUGUI CreateStretchTopText(Transform parent, string name, string text,
-            float left, float right, float top, float height, float fontSize, float minFontSize,
-            Color color, bool bold)
-        {
-            RectTransform rect = CreateStretchRect(parent, name, left, right, top, height);
-            var tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            tmp.text = text ?? "";
-            tmp.alignment = TextAlignmentOptions.Left;
-            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
-            tmp.fontSize = fontSize;
-            tmp.fontSizeMax = fontSize;
-            tmp.fontSizeMin = minFontSize;
-            tmp.enableAutoSizing = true;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.overflowMode = TextOverflowModes.Ellipsis;
-            tmp.color = color;
-            tmp.raycastTarget = false;
-            tmp.richText = false;
-            if (bold) tmp.fontStyle = FontStyles.Bold;
-            UiFontRegistry.ApplyBody(tmp);
-            return tmp;
-        }
-
-        private static TextMeshProUGUI CreateAnchoredText(Transform parent, string name, string text,
-            float fontSize, float minFontSize, Color color, bool bold, float x, float top, float width, float height)
-        {
-            var obj = new GameObject(name, typeof(RectTransform));
-            obj.transform.SetParent(parent, false);
-            var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(x, -top);
-            rect.sizeDelta = new Vector2(width, height);
-            var tmp = obj.AddComponent<TextMeshProUGUI>();
-            tmp.text = text ?? "";
-            tmp.alignment = TextAlignmentOptions.Left;
-            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
-            tmp.fontSize = fontSize;
-            tmp.fontSizeMax = fontSize;
-            tmp.fontSizeMin = minFontSize;
-            tmp.enableAutoSizing = true;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.overflowMode = TextOverflowModes.Ellipsis;
-            tmp.color = color;
-            tmp.raycastTarget = false;
-            if (bold) tmp.fontStyle = FontStyles.Bold;
-            UiFontRegistry.ApplyBody(tmp);
-            return tmp;
-        }
-
-        private static void CreateBarGroup(Transform parent, string label, int value, float x, Color fillColor)
-        {
-            TextMeshProUGUI labelText = CreateAnchoredText(parent, label + "Label", label,
-                BarLabelFontSize, 15f, RowTitleColor, false, x, 0f, 74f, 22f);
-            labelText.alignment = TextAlignmentOptions.Left;
-
-            var track = new GameObject(label + "Bar", typeof(RectTransform));
-            track.transform.SetParent(parent, false);
-            var trackRect = track.GetComponent<RectTransform>();
-            trackRect.anchorMin = new Vector2(0f, 1f);
-            trackRect.anchorMax = new Vector2(0f, 1f);
-            trackRect.pivot = new Vector2(0f, 1f);
-            trackRect.anchoredPosition = new Vector2(x + 74f, -5f);
-            trackRect.sizeDelta = new Vector2(BarWidth, BarSegmentHeight);
-            int filled = FilledSegmentCount(value);
-            for (int s = 0; s < BarSegmentCount; s++)
-            {
-                var seg = new GameObject("Seg" + s, typeof(RectTransform), typeof(Image));
-                seg.transform.SetParent(track.transform, false);
-                var segRect = seg.GetComponent<RectTransform>();
-                segRect.anchorMin = new Vector2(0f, 1f);
-                segRect.anchorMax = new Vector2(0f, 1f);
-                segRect.pivot = new Vector2(0f, 1f);
-                segRect.anchoredPosition = new Vector2(s * (BarSegmentWidth + BarSegmentGap), 0f);
-                segRect.sizeDelta = new Vector2(BarSegmentWidth, BarSegmentHeight);
-                var img = seg.GetComponent<Image>();
-                img.color = s < filled ? fillColor : BarTrackColor;
-                img.raycastTarget = false;
-            }
-
-            TextMeshProUGUI valueText = CreateAnchoredText(parent, label + "Value", value.ToString(),
-                BarLabelFontSize, 16f, RowTitleColor, true, x + 198f, 0f, 46f, 22f);
-            valueText.alignment = TextAlignmentOptions.Left;
-        }
-
-        private void CreatePortrait(Transform row, string spriteKey, float tileSize, float x, float yFromTop)
-        {
-            var portrait = new GameObject("Portrait", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
-            portrait.transform.SetParent(row, false);
-            var rect = portrait.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(x, -yFromTop);
-            rect.sizeDelta = new Vector2(tileSize, tileSize);
-            var image = portrait.GetComponent<Image>();
-            UiRoundedStyle.ApplySurface(image, PortraitBackgroundColor);
-            image.raycastTarget = false;
-
-            Sprite sprite = FindStaffSprite(spriteKey);
-            if (sprite == null) return;
-            const float canvasW = 768f;
-            const float canvasH = 1024f;
-            const float cropCx = 384f;
-            const float cropCy = 420f;
-            const float cropSide = 560f;
-            float width = tileSize * canvasW / cropSide;
-            float height = tileSize * canvasH / cropSide;
-            float xLocal = (cropCx / canvasW - 0.5f) * width;
-            float yLocal = (0.5f - cropCy / canvasH) * height;
-
-            var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-            icon.transform.SetParent(portrait.transform, false);
-            var iconRect = icon.GetComponent<RectTransform>();
-            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
-            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
-            iconRect.pivot = new Vector2(0.5f, 0.5f);
-            iconRect.sizeDelta = new Vector2(width, height);
-            iconRect.anchoredPosition = new Vector2(-xLocal, -yLocal);
-            var iconImage = icon.GetComponent<Image>();
-            iconImage.sprite = sprite;
-            iconImage.preserveAspect = false;
-            iconImage.color = Color.white;
-            iconImage.raycastTarget = false;
-        }
-
-        private static Button CreateRowButton(Transform parent, string labelText, float x, float width,
-            bool danger, UnityAction onClick, bool interactable = true)
-        {
-            var obj = new GameObject("RowButton", typeof(RectTransform), typeof(Image), typeof(Button));
-            obj.transform.SetParent(parent, false);
-            var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 0f);
-            rect.anchorMax = new Vector2(0f, 0f);
-            rect.pivot = new Vector2(0f, 0f);
-            rect.anchoredPosition = new Vector2(x, 6f);
-            rect.sizeDelta = new Vector2(width, RosterButtonHeight);
-            var button = obj.GetComponent<Button>();
-            button.interactable = interactable;
-            if (onClick != null) button.onClick.AddListener(onClick);
-            var label = new GameObject("Label", typeof(RectTransform));
-            label.transform.SetParent(obj.transform, false);
-            var labelRect = label.GetComponent<RectTransform>();
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(6f, 2f);
-            labelRect.offsetMax = new Vector2(-6f, -2f);
-            var tmp = label.AddComponent<TextMeshProUGUI>();
-            tmp.text = labelText ?? "";
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
-            UiRoundedStyle.ApplyButton(button,
-                danger ? FireButtonColor : ActionButtonColor,
-                danger ? FireButtonTextColor : ActionButtonTextColor,
-                ActionButtonFontSize, 16f);
-            return button;
-        }
-
-        private static Button CreateRightAnchoredButton(Transform parent, string labelText, float width,
-            float height, float rightMargin, UnityAction onClick)
-        {
-            var obj = new GameObject("RowButton", typeof(RectTransform), typeof(Image), typeof(Button));
-            obj.transform.SetParent(parent, false);
-            var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(1f, 0.5f);
-            rect.anchorMax = new Vector2(1f, 0.5f);
-            rect.pivot = new Vector2(1f, 0.5f);
-            rect.anchoredPosition = new Vector2(-rightMargin, 0f);
-            rect.sizeDelta = new Vector2(width, height);
-            var button = obj.GetComponent<Button>();
-            if (onClick != null) button.onClick.AddListener(onClick);
-            var label = new GameObject("Label", typeof(RectTransform));
-            label.transform.SetParent(obj.transform, false);
-            var labelRect = label.GetComponent<RectTransform>();
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(6f, 2f);
-            labelRect.offsetMax = new Vector2(-6f, -2f);
-            var tmp = label.AddComponent<TextMeshProUGUI>();
-            tmp.text = labelText ?? "";
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
-            UiRoundedStyle.ApplyButton(button, HireButtonColor, HireButtonTextColor, 19f, 16f);
-            return button;
-        }
-
         private static TextMeshProUGUI CreateText(Transform parent, string text, float size, float minSize)
         {
             var obj = new GameObject("Label", typeof(RectTransform));
@@ -1364,6 +1483,85 @@ namespace HouseEdge.UI
             tmp.raycastTarget = false;
             UiFontRegistry.ApplyBody(tmp);
             return tmp;
+        }
+
+        /// <summary>Portre sprite'ını madalyon içine kırpıp yerleştirir (staff_* havuzu).</summary>
+        private void AddPortraitSprite(Transform medallionContent, string spriteKey, float boxSize)
+        {
+            Sprite sprite = FindStaffSprite(spriteKey);
+            if (sprite == null) return;
+            const float canvasW = 768f;
+            const float canvasH = 1024f;
+            const float cropCx = 384f;
+            const float cropCy = 420f;
+            const float cropSide = 560f;
+            float width = boxSize * canvasW / cropSide;
+            float height = boxSize * canvasH / cropSide;
+            float xLocal = (cropCx / canvasW - 0.5f) * width;
+            float yLocal = (0.5f - cropCy / canvasH) * height;
+
+            var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            icon.transform.SetParent(medallionContent, false);
+            var iconRect = icon.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.pivot = new Vector2(0.5f, 0.5f);
+            iconRect.sizeDelta = new Vector2(width, height);
+            iconRect.anchoredPosition = new Vector2(-xLocal, -yLocal);
+            var iconImage = icon.GetComponent<Image>();
+            iconImage.sprite = sprite;
+            iconImage.preserveAspect = false;
+            iconImage.color = Color.white;
+            iconImage.raycastTarget = false;
+        }
+
+        /// <summary>
+        /// Kart eylem düğmesi: ikon + etiket, 40 px yüksek kapsül. Krem ikincil,
+        /// yeşil olumlu, kırmızı tehlike. Tümü hover'da hafif büyür.
+        /// </summary>
+        private static Button CreateCardButton(Transform parent, string name, string labelText, GameIcon icon,
+            ChipTone tone, float x, float width, UnityAction onClick, bool interactable = true)
+        {
+            var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -CardActionTop);
+            rect.sizeDelta = new Vector2(Mathf.Max(64f, width), CardActionHeight);
+
+            Color background = tone == ChipTone.Green ? HireButtonColor
+                : tone == ChipTone.Red ? FireButtonColor : ActionButtonColor;
+            Color foreground = tone == ChipTone.Green ? HireButtonTextColor
+                : tone == ChipTone.Red ? FireButtonTextColor : ActionButtonTextColor;
+
+            var image = obj.GetComponent<Image>();
+            UiGameCards.ApplyPill(image, background);
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.06f, 1.05f, 1.02f, 1f),
+                pressedColor = new Color(0.88f, 0.86f, 0.82f, 1f),
+                selectedColor = Color.white,
+                disabledColor = UiRoundedStyle.DisabledButtonTint,
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            button.interactable = interactable;
+            if (onClick != null) button.onClick.AddListener(onClick);
+            UiGameCards.AddShadow(image);
+
+            UiGameCards.IconImage(obj.transform, "Icon", icon, CardActionIconSize, foreground, 10f,
+                (CardActionHeight - CardActionIconSize) * 0.5f);
+            TextMeshProUGUI tmp = UiGameCards.Label(obj.transform, "Label", labelText, CardActionFontSize,
+                interactable ? foreground : UiTheme.InkDisabled, true);
+            UiGameCards.Place(tmp.rectTransform, 30f, 2f, Mathf.Max(20f, width - 36f), CardActionHeight - 4f);
+            if (obj.GetComponent<UiButtonHover>() == null) obj.AddComponent<UiButtonHover>();
+            return button;
         }
 
         // ---- Yardimcilar ----
@@ -1506,6 +1704,7 @@ namespace HouseEdge.UI
             _candidateRoot = UiLookup.FindChild(transform, "CandidateListRoot");
             _assignmentRoot = UiLookup.FindChild(transform, "AssignmentListRoot");
             _refreshButton = UiLookup.FindChild(transform, "RefreshCandidatesButton");
+            EnsureHeadingRibbons();
             ConfigureListSpacing(_rosterRoot);
             ConfigureListSpacing(_candidateRoot);
             ConfigureListSpacing(_assignmentRoot);

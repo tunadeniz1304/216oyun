@@ -528,15 +528,15 @@ namespace HouseEdge.Tests.UXDEF
                 Is.LessThan(UiTheme.RelativeLuminance(UiTheme.Cream100)));
             Assert.That(SaveSlotsPanel.DisabledButtonLabelColor, Is.Not.EqualTo(SaveSlotsPanel.LoadButtonTextColor));
             // Kart icerigi ve dugmeler tasmiyor.
-            Assert.IsTrue(SaveSlotsPanel.CardContentFits());
+            Assert.IsTrue(SaveSlotsPanel.CardPiecesFit());
             Assert.That(SaveSlotsPanel.CardButtonRect(false).xMax,
                 Is.LessThanOrEqualTo(SaveSlotsPanel.CardButtonRect(true).xMin));
             Assert.That(SaveSlotsPanel.CardButtonRect(true).xMax,
                 Is.LessThanOrEqualTo(SaveSlotsPanel.CardContentWidth - 24f + 0.01f));
-            // Gece/mekan/para/tarih satiri >= 16 px.
-            Assert.That(SaveSlotsPanel.CardDetailFontSize, Is.GreaterThanOrEqualTo(16f));
-            Assert.That(SaveSlotsPanel.CardDetailMinFontSize, Is.GreaterThanOrEqualTo(16f));
-            Assert.That(SaveSlotsPanel.CardTitleFontSize, Is.GreaterThan(SaveSlotsPanel.CardDetailFontSize));
+            // Tarih/meta satiri >= 16 px; kart basligi (oyuncu adi) daha buyuk.
+            Assert.That(SaveSlotsPanel.CardDateFontSize, Is.GreaterThanOrEqualTo(16f));
+            Assert.That(SaveSlotsPanel.CardChipHeight, Is.GreaterThanOrEqualTo(24f));
+            Assert.That(SaveSlotsPanel.CardTitleFontSize, Is.GreaterThan(SaveSlotsPanel.CardDateFontSize));
         }
 
         [Test]
