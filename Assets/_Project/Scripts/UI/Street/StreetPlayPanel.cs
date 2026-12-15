@@ -427,8 +427,7 @@ namespace HouseEdge.UI
             if (shell == null || _tableView == null) return;
             if (shell.State == MiniGameSessionState.Resolved)
             {
-                _tableView.SetCupMark(shell.RevealedPosition);
-                _tableView.SetCupsPlayable(false);
+                _tableView.RevealCup(shell.RevealedPosition);
             }
             else
             {
@@ -550,7 +549,7 @@ namespace HouseEdge.UI
                         "Drawn: " + RankLabel(high.DrawnRank));
                 }
                 var shell = session as ShellGameSession;
-                if (shell != null) _tableView.SetCupMark(shell.RevealedPosition);
+                if (shell != null) _tableView.RevealCup(shell.RevealedPosition);
             }
             SetCheatButtonEnabled(false);
             RefreshSpots();
@@ -672,7 +671,11 @@ namespace HouseEdge.UI
         private void OnCaught(string code)
         {
             UiLookup.SetActive(transform, "CaughtPanel", true);
-            if (_tableView != null) _tableView.SetResult("Caught cheating!", false);
+            if (_tableView != null)
+            {
+                _tableView.SetCupsPlayable(false);
+                _tableView.SetResult("Caught cheating!", false);
+            }
             _activeSession = null;
             _cheatLockActive = false;
             SetCheatButtonEnabled(false);

@@ -595,7 +595,12 @@ namespace HouseEdge.UI
                 if (_cupButtons[i] != null)
                     _cupButtons[i].onClick.AddListener(delegate { if (CupClicked != null) CupClicked(index); });
                 _cupMarks[i] = UiLookup.FindImage(transform, "ShellVisual/CupMark" + i);
-                if (_cupMarks[i] != null) _cupMarks[i].gameObject.SetActive(false);
+                if (_cupMarks[i] != null)
+                {
+                    _cupMarks[i].sprite = GetHiLoBadgeSprite();
+                    _cupMarks[i].rectTransform.anchoredPosition = _cupBasePositions[i] + Vector2.down * 64f;
+                    _cupMarks[i].gameObject.SetActive(false);
+                }
             }
             EnsureCupShadows();
 
@@ -657,10 +662,11 @@ namespace HouseEdge.UI
                 _shellInfoStrip.transform.SetSiblingIndex(_timingBarRoot.GetSiblingIndex());
         }
 
-        private static TextMeshProUGUI CreateShellInfoText(string name, string text, float fontSize, Color color,
+        private TextMeshProUGUI CreateShellInfoText(string name, string text, float fontSize, Color color,
             FontStyles style, bool bold)
         {
             var obj = new GameObject(name, typeof(RectTransform));
+            obj.transform.SetParent(_shellInfoContent.transform, false);
             var tmp = obj.AddComponent<TextMeshProUGUI>();
             tmp.text = text;
             tmp.fontSize = fontSize;
@@ -1848,7 +1854,7 @@ namespace HouseEdge.UI
             if (phase >= 1f)
             {
                 StopShuffle();
-                SetCupsInteractable(_cupsPlayable);
+                SetCupsPlayable(_cupsPlayable);
                 return;
             }
             for (int i = 0; i < _cupRects.Length; i++)
@@ -2205,6 +2211,8 @@ namespace HouseEdge.UI
         public void SetCupsPlayable(bool playable)
         {
             _cupsPlayable = playable;
+            UiLookup.SetText(_shellPromptText, _shuffling ? "Watch the cups..."
+                : playable ? "Pick a cup to lift." : "Choose a bet and press START HAND.");
             SetCupsInteractable(playable && !_shuffling);
         }
 
@@ -2218,9 +2226,25 @@ namespace HouseEdge.UI
         /// <summary>Hile işareti/ortaya çıkan kupa işareti: -1 gizler.</summary>
         public void SetCupMark(int position)
         {
+            if (position < 0 && !_shuffling)
+            {
+                ResetCupPositions();
+                if (!_cupsPlayable) SetCupsPlayable(false);
+            }
             if (_cupMarks == null) return;
             for (int i = 0; i < _cupMarks.Length; i++)
                 if (_cupMarks[i] != null) _cupMarks[i].gameObject.SetActive(i == position);
+        }
+
+        public void RevealCup(int position)
+        {
+            StopShuffle();
+            SetCupsPlayable(false);
+            SetCupMark(position);
+            if (_cupRects == null || position < 0 || position >= _cupRects.Length) return;
+            if (_cupRects[position] != null)
+                _cupRects[position].anchoredPosition = _cupBasePositions[position] + Vector2.up * 38f;
+            UiLookup.SetText(_shellPromptText, "Ball under cup " + (position + 1));
         }
 
         private void StopShuffle()
