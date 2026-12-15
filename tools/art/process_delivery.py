@@ -49,6 +49,12 @@ Processing contract (existing placeholders win):
   * logo_*: keyed out, cropped to the artwork bbox and contain-fitted
     to 80% of the placeholder canvas, centred (the delivered logo is
     already composed at ~80% width, so this preserves its layout)
+  * P9 decision-card illustrations (`P9_MANIFEST`, 8 `dec_*_a.png`):
+    kind `decision_art`, target 768×1024 RGBA. Full-bleed opaque scene:
+    no keying, no crop, only a whole-canvas resize to 768×1024. QC
+    checks exact size, RGBA + opaque alpha, the 300×400 panel cover crop
+    (3:4, must keep the full canvas) and keeps the bottom 15%
+    CategoryPlate band calm/dark.
 
 Only numpy + Pillow are required. Existing .meta files are never touched.
 """
@@ -71,6 +77,8 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 FLAT_BG = np.array([230, 230, 230])  # #E6E6E6
 P7_MAP_FILE = "map_city_overview.png"
 P7_MAP_SIZE = (1920, 1080)
+P9_DECISION_SIZE = (768, 1024)
+P9_DECISION_PANEL = (300, 400)  # decision-card safe crop (3:4)
 P7_GUEST_SIZE = (768, 1024)
 P7_GUEST_CENTER_X = 384
 P7_GUEST_BASELINE_Y = 933
@@ -252,9 +260,32 @@ P8_MANIFEST = {
     "itm_broken_furniture_a.png": {"id": "P8-23", "kind": "item", "size": (512, 512), "nine_slice": None, "reframe": True},
 }
 
-# Combined lookup used by classify/target_canvas/QC/report. P7 and P8
-# file sets are disjoint (P7-conflicting rows were removed from P8).
-DELIVERY_MANIFEST = {**P7_MANIFEST, **P8_MANIFEST}
+# P9 decision-card illustrations (docs/ART_REQUESTS.md "P9 - Karar kartı
+# illüstrasyonları", docs/qa/ART_INSCENE_AUDIT_r9.md §4). 8 opaque full-bleed
+# 768×1024 RGBA scenes; the card's left panel shows them in a 300×400 crop.
+P9_MANIFEST = {
+    "dec_bouncer_confrontation_a.png": {"id": "ART-P9-01", "kind": "decision_art",
+                                         "size": (768, 1024), "nine_slice": None},
+    "dec_police_raid_a.png": {"id": "ART-P9-02", "kind": "decision_art",
+                              "size": (768, 1024), "nine_slice": None},
+    "dec_thief_caught_a.png": {"id": "ART-P9-03", "kind": "decision_art",
+                               "size": (768, 1024), "nine_slice": None},
+    "dec_journalist_a.png": {"id": "ART-P9-04", "kind": "decision_art",
+                             "size": (768, 1024), "nine_slice": None},
+    "dec_rival_venue_a.png": {"id": "ART-P9-05", "kind": "decision_art",
+                              "size": (768, 1024), "nine_slice": None},
+    "dec_vip_customer_a.png": {"id": "ART-P9-06", "kind": "decision_art",
+                               "size": (768, 1024), "nine_slice": None},
+    "dec_health_inspector_a.png": {"id": "ART-P9-07", "kind": "decision_art",
+                                   "size": (768, 1024), "nine_slice": None},
+    "dec_debt_collector_a.png": {"id": "ART-P9-08", "kind": "decision_art",
+                                 "size": (768, 1024), "nine_slice": None},
+}
+
+# Combined lookup used by classify/target_canvas/QC/report. P7, P8 and P9
+# file sets are disjoint (P7-conflicting rows were removed from P8;
+# P9 uses the dec_* prefix that no earlier manifest claims).
+DELIVERY_MANIFEST = {**P7_MANIFEST, **P8_MANIFEST, **P9_MANIFEST}
 
 
 # ---------------------------------------------------------------- parsing
@@ -495,6 +526,43 @@ def qc_image(path: Path, row, kind):
                 warnings.append("needs_true_transparency")
         if fname in DELIVERY_MANIFEST and DELIVERY_MANIFEST[fname].get("nine_slice"):
             result["nine_slice"] = DELIVERY_MANIFEST[fname]["nine_slice"]
+    if kind == "decision_art":
+        # P9 full-bleed decision-card scene: opaque 768×1024 RGBA, shown in a
+        # 300×400 (3:4) card panel. No keying/crop; cover crop must keep the
+        # whole canvas so no face/hand inside the safe area is lost.
+        if (w, h) != P9_DECISION_SIZE:
+            warnings.append("decision_size_not_768x1024")
+        if orig_mode != "RGBA":
+            warnings.append("decision_not_rgba")
+        if alpha_arr is not None and int(alpha_arr.min()) < 250:
+            warnings.append("decision_transparent_bg")
+        panel_ar = P9_DECISION_PANEL[0] / P9_DECISION_PANEL[1]
+        src_ar = w / h if h else 0.0
+        if src_ar > panel_ar:
+            crop_w, crop_h = h * panel_ar, float(h)
+            cx0, cy0 = (w - crop_w) / 2.0, 0.0
+        else:
+            crop_w, crop_h = float(w), w / panel_ar
+            cx0, cy0 = 0.0, (h - crop_h) / 2.0
+        x0c, y0c = int(round(cx0)), int(round(cy0))
+        x1c, y1c = int(round(cx0 + crop_w)), int(round(cy0 + crop_h))
+        kept = ((x1c - x0c) * (y1c - y0c)) / float(w * h) if w and h else 0.0
+        result["panel_crop_box"] = [x0c, y0c, x1c, y1c]
+        result["panel_crop_kept"] = round(kept, 3)
+        result["safe_band_y"] = [int(round(h * 0.15)), int(round(h * 0.85))]
+        if kept < 0.98:
+            warnings.append("decision_cover_crop_cuts")
+        band_y0 = int(round(h * 0.85))
+        band = arr[band_y0:, :, :].astype(np.float32)
+        if band.size:
+            luma = 0.299 * band[:, :, 0] + 0.587 * band[:, :, 1] + 0.114 * band[:, :, 2]
+            result["plate_band_luma"] = round(float(luma.mean()), 1)
+            g = arr[band_y0:, :, :].astype(np.int16)
+            diff = np.abs(np.diff(g, axis=0)).max(axis=2) if g.shape[0] > 1 else np.zeros((1, 1), dtype=np.int16)
+            band_edge = float((diff > 18).mean()) if diff.size else 0.0
+            result["plate_band_edge"] = round(band_edge, 3)
+            if result["plate_band_luma"] > 140 or band_edge > 0.12:
+                warnings.append("decision_plate_band_busy")
     is_guest_layer = (fname.startswith("chr_guest_")
                       or bool((DELIVERY_MANIFEST.get(fname) or {}).get("guest_layer")))
     if kind == "layer" and is_guest_layer:
@@ -517,7 +585,7 @@ def qc_image(path: Path, row, kind):
                 warnings.append("guest_feet_off_baseline")
         else:
             warnings.append("guest_empty")
-    if kind not in ("full_scene", "ui"):
+    if kind not in ("full_scene", "ui", "decision_art"):
         if edge_mean > 8:
             warnings.append("edge_bg_far")
         if bbox:
@@ -795,6 +863,15 @@ def process_image(raw_path: Path, row, kind, snaps, generated: Path):
         if rgb.size != size:
             rgb = rgb.resize(size, Image.LANCZOS)
         return rgb, dest
+
+    if kind == "decision_art":
+        # P9 full-bleed opaque scene: never key, never crop; keep RGBA and
+        # only resize the whole canvas to the 768×1024 target.
+        size = target_canvas(row, snaps)
+        rgba = src.convert("RGBA")
+        if rgba.size != size:
+            rgba = rgba.resize(size, Image.LANCZOS)
+        return rgba, dest
 
     keyed = src.convert("RGBA") if has_alpha else key_out_bg(src)
     canvas = target_canvas(row, snaps)
