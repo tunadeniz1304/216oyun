@@ -28,11 +28,15 @@ namespace HouseEdge.UI
         /// <summary>Resources altındaki credits metni (SceneBuilder CREDITS.md'den senkronlar).</summary>
         public const string CreditsResourceKey = "Credits";
 
-        /// <summary>R7: CONTINUE pasif (kayıt yok) buton tinti — krem butonlardan belirgin soluk.</summary>
-        public static readonly Color ContinueDisabledTint = new Color(0.78f, 0.77f, 0.74f, 0.86f);
+        /// <summary>R8: CONTINUE pasif (kayıt yok) buton tinti — aktif kremden belirgin gri/soluk.</summary>
+        public static readonly Color ContinueDisabledTint = new Color(0.75f, 0.75f, 0.73f, 0.86f);
 
-        /// <summary>R7: CONTINUE pasif etiket rengi — gri-krem zemin üzerinde ≥4.5:1 kontrast.</summary>
-        public static readonly Color ContinueDisabledTextColor = UiTheme.Hex("283544");
+        /// <summary>R8: CONTINUE pasif etiket rengi — gri zemin üzerinde ≥4.5:1 kontrast.</summary>
+        public static readonly Color ContinueDisabledTextColor = UiTheme.Hex("1F2D3D");
+
+        /// <summary>R8: pasif CONTINUE yanındaki "NO SAVE YET" kapsülü (krem zemin + koyu metin).</summary>
+        public static readonly Color ContinueHintBackgroundColor = UiTheme.Cream100;
+        public static readonly Color ContinueHintTextColor = UiTheme.Ink900;
 
         // R7: Menü sütunu geometrisi (merkez-origin, 1920×1080 referans) — kurucu
         // ve çakışma testleri aynı kaynağı kullanır.
@@ -76,6 +80,9 @@ namespace HouseEdge.UI
         private Button _loadButton;
         private TextMeshProUGUI _continueLabel;
         private GameObject _continueHintObject;
+        private Image _continueHintImage;
+        private TextMeshProUGUI _continueHintLabel;
+        private Outline _continueOutline;
         private GameObject _creditsPanelObject;
         private TextMeshProUGUI _creditsText;
         private Image _backgroundImage;
@@ -186,6 +193,18 @@ namespace HouseEdge.UI
             if (_continueLabel == null && _continueButton != null)
                 _continueLabel = UiLookup.FindText(_continueButton.transform, "Label");
             _continueHintObject = UiLookup.FindObject(transform, "ContinueHintText");
+            if (_continueHintObject == null)
+                _continueHintObject = UiLookup.FindObject(transform, "MenuColumn/ContinueHintText");
+            _continueHintImage = _continueHintObject != null ? _continueHintObject.GetComponent<Image>() : null;
+            _continueHintLabel = _continueHintObject != null
+                ? UiLookup.FindText(_continueHintObject.transform, "ContinueHintLabel")
+                : null;
+            if (_continueHintObject != null)
+            {
+                // R8: pasif ipucu krem kapsul + koyu metin (eski prefab'da da okunur kalir).
+                if (_continueHintImage != null) _continueHintImage.color = ContinueHintBackgroundColor;
+                if (_continueHintLabel != null) _continueHintLabel.color = ContinueHintTextColor;
+            }
 
             TextMeshProUGUI note = UiLookup.FindText(transform, "ResponsibilityText");
             UiLookup.SetText(note, ResponsibilityNote);
@@ -254,18 +273,24 @@ namespace HouseEdge.UI
             if (_continueButton != null)
             {
                 _continueButton.interactable = hasSave;
-                if (!hasSave)
+                ColorBlock colors = _continueButton.colors;
+                colors.disabledColor = ContinueDisabledTint;
+                _continueButton.colors = colors;
+                if (_continueOutline == null)
                 {
-                    // R7: eski prefab'larda kurucudan gelen varsayilan disabled
-                    // tint yetmiyordu; pasif buton acik gri-krem ve soluk kalir.
-                    ColorBlock colors = _continueButton.colors;
-                    colors.disabledColor = ContinueDisabledTint;
-                    _continueButton.colors = colors;
+                    _continueOutline = _continueButton.GetComponent<Outline>();
+                    if (_continueOutline == null)
+                        _continueOutline = _continueButton.gameObject.AddComponent<Outline>();
+                    _continueOutline.effectColor = UiTheme.GoldBorder;
+                    _continueOutline.effectDistance = new Vector2(2f, -2f);
                 }
+                // R8: kayit varken CONTINUE altin cerceveyle aktif gorunur;
+                // pasifken cerceve kapali, gri ton + NO SAVE YET kapsulu.
+                _continueOutline.enabled = hasSave;
             }
-            // BUG-09 / QA r5: Continue pasifken diğer krem butonlardan ayırt
-            // edilebilsin — etiket soluk mürekkebe çekilir ve "NO SAVE YET"
-            // kapsülü görünür olur; kayıt varsa ipucu gizlenir.
+            // BUG-09 / QA r5 / R8: Continue pasifken diger krem butonlardan
+            // belirgin ayirt edilir — gri tint + koyu-gri etiket + krem
+            // "NO SAVE YET" kapsulu; kayit varsa ipucu gizlenir.
             if (_continueLabel != null)
             {
                 _continueLabel.color = hasSave
@@ -276,6 +301,11 @@ namespace HouseEdge.UI
             {
                 bool hintActive = !hasSave;
                 if (_continueHintObject.activeSelf != hintActive) _continueHintObject.SetActive(hintActive);
+                if (hintActive)
+                {
+                    if (_continueHintImage != null) _continueHintImage.color = ContinueHintBackgroundColor;
+                    if (_continueHintLabel != null) _continueHintLabel.color = ContinueHintTextColor;
+                }
             }
             if (_loadButton != null) _loadButton.interactable = hasSave || ResolveSlotsPanel() != null;
         }

@@ -1,4 +1,5 @@
 using HouseEdge.Managers;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,9 +18,17 @@ namespace HouseEdge.UI
         private Slider _sfxSlider;
         private Toggle _fullscreenToggle;
         private Toggle _tutorialToggle;
+        private Button _resolution1920Button;
+        private Button _resolution720Button;
         private GameObject _panelObject;
+        private int _selectedResolutionHeight = 1080;
 
         public bool IsOpen { get; private set; }
+
+        public static readonly Color SelectedResolutionColor = UiTheme.Gold400;
+        public static readonly Color SelectedResolutionTextColor = UiTheme.Ink900;
+        public static readonly Color UnselectedResolutionColor = UiTheme.Navy700;
+        public static readonly Color UnselectedResolutionTextColor = UiTheme.Light100;
 
         private void Awake()
         {
@@ -27,6 +36,14 @@ namespace HouseEdge.UI
             _sfxSlider = UiLookup.FindComponent<Slider>(transform, "SfxVolumeSlider");
             _fullscreenToggle = UiLookup.FindComponent<Toggle>(transform, "FullscreenToggle");
             _tutorialToggle = UiLookup.FindComponent<Toggle>(transform, "TutorialToggle");
+            _resolution1920Button = UiLookup.FindComponent<Button>(transform, "Resolution1920Button");
+            _resolution720Button = UiLookup.FindComponent<Button>(transform, "Resolution720Button");
+            _selectedResolutionHeight = (Screen.width == 1280 && Screen.height == 720) ? 720 : 1080;
+            EnsureToggleOutline("FullscreenToggle");
+            EnsureToggleOutline("TutorialToggle");
+            EnsureSliderTrackContrast("MasterVolumeSlider");
+            EnsureSliderTrackContrast("SfxVolumeSlider");
+            RefreshResolutionSelection();
             if (_tutorialToggle != null)
             {
                 _tutorialToggle.onValueChanged.AddListener(delegate (bool v)
@@ -84,6 +101,7 @@ namespace HouseEdge.UI
         {
             SyncFromAudio();
             SyncTutorialToggle();
+            RefreshResolutionSelection();
             SetPanelVisible(true);
             IsOpen = true;
         }
@@ -150,6 +168,57 @@ namespace HouseEdge.UI
             bool fullscreen = _fullscreenToggle != null && _fullscreenToggle.isOn;
             Screen.SetResolution(width, height,
                 fullscreen ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed);
+            _selectedResolutionHeight = width <= 1280 && height <= 720 ? 720 : 1080;
+            RefreshResolutionSelection();
+        }
+
+        // R8: secili cozunurluk altin zemin + koyu metin; secili olmayan lacivert
+        // + altin cerceve. Ayarlar panelinin krem/lacivert/altin diliyle tutarli.
+        private void RefreshResolutionSelection()
+        {
+            ApplyResolutionState(_resolution1920Button, _selectedResolutionHeight == 1080);
+            ApplyResolutionState(_resolution720Button, _selectedResolutionHeight == 720);
+        }
+
+        private static void ApplyResolutionState(Button button, bool selected)
+        {
+            if (button == null) return;
+            Image image = button.GetComponent<Image>();
+            if (image != null)
+                image.color = selected ? SelectedResolutionColor : UnselectedResolutionColor;
+            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (label != null)
+                label.color = selected ? SelectedResolutionTextColor : UnselectedResolutionTextColor;
+            Outline outline = button.GetComponent<Outline>();
+            if (outline != null)
+            {
+                outline.effectColor = selected
+                    ? UiTheme.Cream100
+                    : UiTheme.WithAlpha(UiTheme.GoldBorder, 0.65f);
+                outline.effectDistance = selected ? new Vector2(2f, -2f) : new Vector2(1.5f, -1.5f);
+            }
+        }
+
+        private void EnsureToggleOutline(string toggleName)
+        {
+            Transform toggle = UiLookup.FindChild(transform, toggleName);
+            if (toggle == null) return;
+            if (toggle.GetComponent<Outline>() == null)
+            {
+                Outline outline = toggle.gameObject.AddComponent<Outline>();
+                outline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.85f);
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+            }
+        }
+
+        private void EnsureSliderTrackContrast(string sliderName)
+        {
+            Transform slider = UiLookup.FindChild(transform, sliderName);
+            if (slider == null) return;
+            Transform background = slider.Find("Background");
+            if (background == null) return;
+            Image image = background.GetComponent<Image>();
+            if (image != null) image.color = UiTheme.Hex("46586D");
         }
     }
 }

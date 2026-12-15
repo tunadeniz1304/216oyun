@@ -103,8 +103,9 @@ namespace HouseEdge.Editor
                 // hissini kirar ve hover hareketiyle birlikte derinlik verir.
                 MenuAddShadow(menuButton.gameObject, 0.42f, -5f);
             }
-            // R7: CONTINUE pasifken (kayit yokken) diger krem butonlardan belirgin
-            // sekilde soluk/pasif gorunsun: gri-krem tint + soluk ama okunur etiket.
+            // R7/R8: CONTINUE pasifken (kayit yokken) diger krem butonlardan belirgin
+            // sekilde gri/pasif gorunsun: gri tint + koyu-gri etiket + krem
+            // "NO SAVE YET" kapsulu; kayit varken altin cerceve (MainMenuController).
             Button continueMenuButton = column.Find("ContinueButton") != null
                 ? column.Find("ContinueButton").GetComponent<Button>() : null;
             if (continueMenuButton != null)
@@ -113,18 +114,18 @@ namespace HouseEdge.Editor
                 continueColors.disabledColor = MainMenuController.ContinueDisabledTint;
                 continueMenuButton.colors = continueColors;
             }
-            // Continue pasifken ayirt edilebilir ipucu (BUG-09): butonla ayni
-            // hizada, saginda kucuk lacivert kapsul; "Load Game" satirina binmez.
+            // Continue pasifken ayirt edilebilir ipucu (BUG-09/R8): butonla ayni
+            // hizada, saginda krem kapsul + koyu metin; "Load Game" satirina binmez.
             Rect continueHintRect = MainMenuController.ContinueHintRect();
-            Image continueHintPill = MakePill(ctx, column, "ContinueHintText", UiTheme.Navy800);
-            continueHintPill.color = UiTheme.Navy800;
-            MenuAddShadow(continueHintPill.gameObject, 0.35f, -3f);
+            Image continueHintPill = MakePill(ctx, column, "ContinueHintText", MainMenuController.ContinueHintBackgroundColor);
+            continueHintPill.color = MainMenuController.ContinueHintBackgroundColor;
+            MenuAddShadow(continueHintPill.gameObject, 0.45f, -4f);
             StretchCenter(continueHintPill.transform,
                 continueHintRect.x + continueHintRect.width * 0.5f,
                 continueHintRect.y + continueHintRect.height * 0.5f,
                 continueHintRect.width, continueHintRect.height);
             TextMeshProUGUI continueHintLabel = MakeText(ctx, continueHintPill.transform, "ContinueHintLabel",
-                "NO SAVE YET", 16f, TextAlignmentOptions.Center, false, UiTheme.Cream100);
+                "NO SAVE YET", 16f, TextAlignmentOptions.Center, false, MainMenuController.ContinueHintTextColor);
             continueHintLabel.characterSpacing = 1.5f;
             continueHintLabel.fontStyle = FontStyles.Bold;
             continueHintLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
