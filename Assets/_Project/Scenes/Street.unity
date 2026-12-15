@@ -1596,6 +1596,7 @@ GameObject:
   - component: {fileID: 959860299}
   - component: {fileID: 959860298}
   - component: {fileID: 959860297}
+  - component: {fileID: 959860301}
   - component: {fileID: 959860296}
   - component: {fileID: 959860295}
   - component: {fileID: 959860294}
@@ -1618,6 +1619,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c37722cbb7305a54abffd8139c087779, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.WardrobeManager
+--- !u!114 &959860301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 959860293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5fd2a81988c5cb4ba9b62013eafb540, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.DebtManager
 --- !u!114 &959860295
 MonoBehaviour:
   m_ObjectHideFlags: 0

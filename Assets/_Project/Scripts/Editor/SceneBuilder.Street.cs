@@ -719,6 +719,7 @@ namespace HouseEdge.Editor
             CreateSystems(scene, ctx, delegate (GameObject systems)
             {
                 systems.AddComponent<StreetNightController>();
+                systems.AddComponent<DebtManager>();
                 systems.AddComponent<NightController>();
                 systems.AddComponent<MilestoneManager>();
                 systems.AddComponent<WardrobeManager>();
