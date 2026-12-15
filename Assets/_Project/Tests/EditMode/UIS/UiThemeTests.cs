@@ -527,6 +527,23 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void StaffAssignFailure_SaysWhyInsideThePanel()
+        {
+            // Personel paneli modal; açıkken toast katmanı gizli (FIX-17). Bu yüzden
+            // atama sonucu panelin kendi satırında ve nedeniyle gösterilir.
+            Assert.IsTrue(ToastView.IsModalRootName("StaffPanel"));
+            Assert.IsFalse(ToastView.ShouldShowToastPanel(true, true));
+            Assert.Greater(StaffPanel.FeedbackSeconds, 2f);
+
+            Assert.AreEqual("No dealer on staff — press New candidates and hire one first.",
+                StaffPanel.AssignmentFailureMessage("Dealer", 0, ""));
+            Assert.AreEqual("No manager on staff — the Manager role is locked (Tier 3 venue).",
+                StaffPanel.AssignmentFailureMessage("Manager", 0, "Tier 3 venue"));
+            Assert.AreEqual("Could not change the dealer assignment.",
+                StaffPanel.AssignmentFailureMessage("Dealer", 2, ""));
+        }
+
+        [Test]
         public void GoalProgress_FormatsByMetric_AndStopsAtTarget()
         {
             // Para hedefi: iki taraf da "$"; hedef aşıldıysa hedefte durur (eskiden "$1,000/500").

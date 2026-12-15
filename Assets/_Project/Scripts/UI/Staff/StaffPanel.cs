@@ -197,6 +197,18 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _summaryText;
         private TextMeshProUGUI _lockedRolesText;
         private TextMeshProUGUI _scrollHintText;
+        private Color _scrollHintColor;
+        private bool _scrollHintColorCaptured;
+        private string _scrollHintBase = "";
+        private string _feedbackMessage = "";
+        private float _feedbackUntil;
+
+        /// <summary>
+        /// Panel içi bildirimin alt ipucu satırında kalma süresi. Modal açıkken toast
+        /// katmanı tamamen gizlenir (FIX-17); personel düğmelerinin sonucu bu yüzden
+        /// panelin kendi satırında gösterilir.
+        /// </summary>
+        public const float FeedbackSeconds = 4f;
         private ScrollRect _scrollRect;
         private Transform _rosterHeading;
         private Transform _candidatesHeading;
@@ -444,6 +456,7 @@ namespace HouseEdge.UI
 
         public void Open()
         {
+            _feedbackMessage = "";
             EnsureStaff();
             Refresh();
             SetPanelVisible(true);
@@ -647,7 +660,8 @@ namespace HouseEdge.UI
             }
             if (_scrollHintText != null)
             {
-                UiLookup.SetText(_scrollHintText, FormatScrollHint(layout.ContentHeight, viewportHeight));
+                _scrollHintBase = FormatScrollHint(layout.ContentHeight, viewportHeight);
+                ApplyHintLine();
                 RectTransform hintRect = _scrollHintText.rectTransform;
                 hintRect.anchorMin = new Vector2(0f, 1f);
                 hintRect.anchorMax = new Vector2(0f, 1f);
@@ -876,6 +890,11 @@ namespace HouseEdge.UI
 
         private void Update()
         {
+            if (_feedbackMessage.Length > 0 && Time.unscaledTime >= _feedbackUntil)
+            {
+                _feedbackMessage = "";
+                ApplyHintLine();
+            }
             if (!_isOpen || _scrollRect == null || _scrollContent == null
                 || _scrollStops == null || _scrollStops.Length == 0) return;
             float offset = Mathf.Clamp(_scrollContent.anchoredPosition.y, 0f, _maxScrollOffset);
@@ -1387,7 +1406,8 @@ namespace HouseEdge.UI
                                 bool ok = EnsureStaffManager() != null
                                     ? EnsureStaffManager().CycleDealerAssignment(placementId)
                                     : StaffManager.CycleDealerAssignment(state, placementId);
-                                StaffOk(ok, "Dealer assigned.");
+                                StaffOk(ok, "Dealer assigned.",
+                                    ok ? null : AssignmentFailure(state, catalog, StaffRoleKind.Dealer));
                             });
                             _assignmentRowCount++;
                         }
@@ -1413,7 +1433,8 @@ namespace HouseEdge.UI
                         bool ok = EnsureStaffManager() != null
                             ? EnsureStaffManager().CycleManagerAssignment(venueId)
                             : StaffManager.CycleManagerAssignment(state, venueId);
-                        StaffOk(ok, "Manager assignment updated.");
+                        StaffOk(ok, "Manager assignment updated.",
+                            ok ? null : AssignmentFailure(state, catalog, StaffRoleKind.Manager));
                     });
                     _assignmentRowCount++;
                 }
@@ -1757,9 +1778,10 @@ namespace HouseEdge.UI
             return "Tier " + (int)venue.Tier + " venue";
         }
 
-        private void StaffOk(bool ok, string successMessage)
+        private void StaffOk(bool ok, string successMessage, string failureMessage = null)
         {
-            Toast(ok ? successMessage : "That did not work.");
+            Toast(ok ? successMessage
+                : (string.IsNullOrEmpty(failureMessage) ? "That did not work." : failureMessage));
             if (_session != null) _session.RaiseStateChanged();
             Refresh();
         }
@@ -1801,6 +1823,62 @@ namespace HouseEdge.UI
         {
             if (_session != null) _session.ShowToast(message);
             else Debug.Log(message);
+            ShowFeedback(message);
+        }
+
+        private void ShowFeedback(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            _feedbackMessage = message;
+            _feedbackUntil = Time.unscaledTime + FeedbackSeconds;
+            ApplyHintLine();
+        }
+
+        /// <summary>Alt satır: etkin bildirim varsa o (altın), yoksa kaydırma ipucu.</summary>
+        private void ApplyHintLine()
+        {
+            if (_scrollHintText == null) return;
+            if (!_scrollHintColorCaptured)
+            {
+                _scrollHintColor = _scrollHintText.color;
+                _scrollHintColorCaptured = true;
+            }
+            bool feedback = _feedbackMessage.Length > 0;
+            UiLookup.SetText(_scrollHintText, feedback ? _feedbackMessage : _scrollHintBase);
+            _scrollHintText.color = feedback ? UiTheme.Gold400 : _scrollHintColor;
+        }
+
+        /// <summary>
+        /// Atama düğmesi sonuç vermediğinde nedeni: o rolde personel yoksa ya rol
+        /// kilitlidir (kilit nedeniyle) ya da önce aday listesinden işe alınmalıdır.
+        /// Eskiden her durumda görünmeyen bir "That did not work." toast'u çıkıyordu.
+        /// </summary>
+        public static string AssignmentFailureMessage(string roleName, int staffWithRole, string roleGateReason)
+        {
+            string name = string.IsNullOrEmpty(roleName) ? "Staff" : roleName;
+            string lower = name.ToLowerInvariant();
+            if (staffWithRole > 0) return "Could not change the " + lower + " assignment.";
+            if (!string.IsNullOrEmpty(roleGateReason))
+                return "No " + lower + " on staff — the " + name + " role is locked (" + roleGateReason + ").";
+            return "No " + lower + " on staff — press New candidates and hire one first.";
+        }
+
+        private static string AssignmentFailure(GameState state, IContentCatalog catalog, StaffRoleKind kind)
+        {
+            int count = 0;
+            if (state != null && state.Staff != null)
+            {
+                for (int i = 0; i < state.Staff.Count; i++)
+                {
+                    if (state.Staff[i] != null && state.Staff[i].RoleKind == kind) count++;
+                }
+            }
+            StaffRoleData role = null;
+            if (catalog == null || !catalog.TryGetStaffRoleByKind(kind, out role) || role == null)
+                role = StaffRoleDefaults.GetByKind(kind);
+            string name = role != null && !string.IsNullOrEmpty(role.DisplayNameEn) ? role.DisplayNameEn : kind.ToString();
+            string gate = role != null ? StaffManager.GetRoleGateReason(state, catalog, role) : "";
+            return AssignmentFailureMessage(name, count, gate);
         }
 
         private void Resolve()
