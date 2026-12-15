@@ -80,6 +80,17 @@ namespace HouseEdge.Tests.UIG3
                 Assert.LessOrEqual(label.Length, 24, ids[i] + " etiketi çip genişliğini aşmamalı");
             }
 
+            // Masa yerleşti ama dealer yok: masa çipi yeşil tikle "Table placed" der,
+            // kapalılık uyarısını amber dealer çipi taşır (eskiden yeşil "Table closed").
+            var placedNoDealer = new PlanReadinessResult();
+            placedNoDealer.PlacedGameTableCount = 1;
+            placedNoDealer.DealerRequiredCount = 1;
+            placedNoDealer.MissingDealerCount = 1;
+            Assert.AreEqual("Table placed", PlanPanelController.ReadinessChipLabel("tables", placedNoDealer, 1));
+            Assert.IsTrue(PlanPanelController.ReadinessChipOk("tables", placedNoDealer));
+            Assert.AreEqual("1 need dealer", PlanPanelController.ReadinessChipLabel("dealers", placedNoDealer, 1));
+            Assert.IsFalse(PlanPanelController.ReadinessChipOk("dealers", placedNoDealer));
+
             // Mekânsız durumda da rozetler çökmeden kısa metin üretir.
             var empty = new PlanReadinessResult();
             Assert.AreEqual("No venue", PlanPanelController.ReadinessChipLabel("venue", empty, 1));

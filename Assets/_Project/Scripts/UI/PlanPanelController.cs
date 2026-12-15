@@ -654,7 +654,10 @@ namespace HouseEdge.UI
                         + " · T" + Mathf.Max(1, venueTier);
                 case "tables":
                     if (result.HasActiveTable) return result.ActiveTableCount + " tables active";
-                    return result.HasPlacedTable ? "Table closed" : "No table placed";
+                    // Çip yeşil tiki "masa yerleşti" demek (PlanReadinessItem "Table placed");
+                    // masanın bu gece kapalı olduğunu amber dealer çipi söyler. Eskiden yeşil
+                    // tikle "Table closed" yazıp kendisiyle çelişiyordu.
+                    return result.HasPlacedTable ? "Table placed" : "No table placed";
                 case "dealers":
                     if (result.MissingDealerCount <= 0)
                         return result.DealerRequiredCount > 0 ? "Dealers staffed" : "No dealer needed";
