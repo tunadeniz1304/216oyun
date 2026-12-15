@@ -47,21 +47,27 @@ namespace HouseEdge.UI
         public static readonly Color CaptionColor = UiTheme.Ink900;
         public static readonly Color FallbackGlyphColor = UiTheme.Gold400;
 
-        // FIX-23 (r10 / VP10-05): anlık olayın mekândaki dünya pini (R-15 dili):
-        // 40 px altın halkalı kırmızı ünlem rozeti, hafif nabız, tıklanınca
-        // EVENT LOG satırı vurgulanır + olay özeti toast'ı açılır. Olay bitince
-        // pin Refresh'te kaldırılır.
+        // FIX-23 (r10 / VP10-05) + FIX-25 (r11 / BUG-R11-03): anlık olayın
+        // mekândaki dünya pini — 44 px, koyu lacivert zemin + altın halka +
+        // kırmızı iç disk + krem ünlem, hafif nabız. Canvas kökünde HUD'ın
+        // altında (diorama üstünde, modal altında) durur; tıklanınca EVENT LOG
+        // satırı altın çerçeveyle vurgulanır + kısa olay özeti toast'ı açılır.
         public const string WorldPinsRootName = "WorldPinsRoot";
-        public const float WorldPinSize = 40f;
-        public const float WorldPinSizeMin = 36f;
-        public const float WorldPinSizeMax = 44f;
-        public const float WorldPinPulseAmplitude = 0.06f;
-        public const float WorldPinPulseSpeed = 4.2f;
+        public const float WorldPinSize = 44f;
+        public const float WorldPinSizeMin = 40f;
+        public const float WorldPinSizeMax = 48f;
+        public const float WorldPinPulseAmplitude = 0.05f;
+        public const float WorldPinPulseSpeed = 3.2f;
         public const float WorldPinHeightOffset = 0.85f;
         public const float WorldPinFocusSeconds = 1.8f;
-        public const int WorldPinTextureSize = 64;
+        public const int WorldPinTextureSize = 96;
+        public const float WorldPinNavyOuterRatio = 0.46f;
+        public const float WorldPinGoldRingOuterRatio = 0.45f;
+        public const float WorldPinGoldRingInnerRatio = 0.385f;
+        public const float WorldPinRedDiscRatio = 0.31f;
         public static readonly Color PinRingColor = UiTheme.Gold400;
         public static readonly Color PinFillColor = UiTheme.Red600;
+        public static readonly Color PinNavyColor = UiTheme.Navy900;
         public static readonly Color PinGlyphColor = UiTheme.Cream100;
         public static readonly Color PinHoverTint = new Color(1.12f, 1.12f, 1.12f, 1f);
 
@@ -141,33 +147,65 @@ namespace HouseEdge.UI
                 if (card == null && _iconsRoot != null) card = _iconsRoot.parent;
                 _cardObject = card != null ? card.gameObject : null;
             }
-            EnsureWorldPinsRoot();
             if (_canvasRect == null)
             {
                 Canvas canvas = GetComponentInParent<Canvas>();
                 if (canvas != null) _canvasRect = canvas.transform as RectTransform;
             }
+            EnsureWorldPinsRoot();
         }
 
+        /// <summary>
+        /// FIX-25 (BUG-R11-03): pin kökü InstantEventBar sarmalayıcısının çocuğu
+        /// olarak kalmak yerine doğrudan Canvas köküne taşınır (tam ekran gergin,
+        /// HUD'ın hemen altı sibling sırasında): diorama dünyasının üstünde,
+        /// HUD/PLAN/modal/toast katmanlarının altında kalır ve prefab sarmalayıcı
+        /// boyutundan bağımsız konumlanır.
+        /// </summary>
         private void EnsureWorldPinsRoot()
         {
-            if (_pinsRoot != null) return;
-            _pinsRoot = UiLookup.FindChild(transform, WorldPinsRootName);
+            Canvas canvas = GetComponentInParent<Canvas>();
+            Transform canvasRoot = canvas != null ? canvas.transform : transform;
+            if (canvasRoot is RectTransform && _canvasRect == null)
+                _canvasRect = canvasRoot as RectTransform;
             if (_pinsRoot == null)
             {
-                var pinsObj = new GameObject(WorldPinsRootName, typeof(RectTransform));
-                pinsObj.transform.SetParent(transform, false);
-                _pinsRoot = pinsObj.transform;
+                _pinsRoot = UiLookup.FindChild(transform, WorldPinsRootName);
+                if (_pinsRoot == null) _pinsRoot = UiLookup.FindChild(canvasRoot, WorldPinsRootName);
+                if (_pinsRoot == null)
+                {
+                    var pinsObj = new GameObject(WorldPinsRootName, typeof(RectTransform));
+                    pinsObj.transform.SetParent(canvasRoot, false);
+                    _pinsRoot = pinsObj.transform;
+                }
             }
+            if (_pinsRoot.parent != canvasRoot)
+                _pinsRoot.SetParent(canvasRoot, false);
             var rect = _pinsRoot as RectTransform;
             if (rect != null)
             {
                 rect.anchorMin = Vector2.zero;
                 rect.anchorMax = Vector2.one;
+                rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.offsetMin = Vector2.zero;
                 rect.offsetMax = Vector2.zero;
             }
-            if (_pinsRoot != null && _pinsRoot.gameObject.activeSelf) _pinsRoot.gameObject.SetActive(false);
+            // HUD'ın altında kalsın: HudPanel varsa onun sibling indeksine yerleş.
+            int hudIndex = -1;
+            for (int i = 0; i < canvasRoot.childCount; i++)
+            {
+                Transform child = canvasRoot.GetChild(i);
+                if (child != null && child != _pinsRoot && child.name == "HudPanel")
+                {
+                    hudIndex = child.GetSiblingIndex();
+                    break;
+                }
+            }
+            int currentIndex = _pinsRoot.GetSiblingIndex();
+            int targetIndex = hudIndex >= 0 ? (currentIndex < hudIndex ? hudIndex - 1 : hudIndex) : 0;
+            if (currentIndex != targetIndex)
+                _pinsRoot.SetSiblingIndex(targetIndex);
+            if (_pinsRoot.gameObject.activeSelf) _pinsRoot.gameObject.SetActive(false);
         }
 
         private void OnEnable()
@@ -418,6 +456,7 @@ namespace HouseEdge.UI
             {
                 return itemsOrigin + new Vector3(0f, WorldPinHeightOffset, 0f);
             }
+            VenueTier tier = VenueLayoutDefaults.NormalizeTier(venue.Tier);
             if (instance != null && !string.IsNullOrEmpty(instance.TargetPlacementId))
             {
                 for (int r = 0; r < venue.Rooms.Count; r++)
@@ -428,22 +467,66 @@ namespace HouseEdge.UI
                     {
                         ItemPlacementState placement = room.Placements[p];
                         if (placement == null || placement.PlacementId != instance.TargetPlacementId) continue;
-                        IsoWorldPosition center = IsometricGridMath.FootprintCenterToWorld(
-                            placement.GridX, placement.GridY,
+                        int roomGridX, roomGridY;
+                        RoomGridOrigin(venue, tier, room, out roomGridX, out roomGridY);
+                        IsoWorldPosition center = IsometricGridMath.RoomFootprintCenterToWorld(
+                            roomGridX, roomGridY, placement.GridX, placement.GridY,
                             Mathf.Max(1, placement.WidthCells), Mathf.Max(1, placement.HeightCells));
                         return itemsOrigin + new Vector3(center.X, center.Y + WorldPinHeightOffset, 0f);
                     }
                 }
             }
-            RoomInstanceState first = null;
-            for (int r = 0; r < venue.Rooms.Count; r++)
+            RoomInstanceState chosen = null;
+            if (!string.IsNullOrEmpty(instance != null ? instance.TargetRoomInstanceId : ""))
             {
-                if (venue.Rooms[r] != null) { first = venue.Rooms[r]; break; }
+                for (int r = 0; r < venue.Rooms.Count; r++)
+                {
+                    RoomInstanceState room = venue.Rooms[r];
+                    if (room != null && room.RoomInstanceId == instance.TargetRoomInstanceId) { chosen = room; break; }
+                }
             }
-            if (first == null) return itemsOrigin + new Vector3(0f, WorldPinHeightOffset, 0f);
-            IsoWorldPosition roomCenter = IsometricGridMath.FootprintCenterToWorld(
-                0, 0, Mathf.Max(1, first.GridWidth), Mathf.Max(1, first.GridHeight));
+            if (chosen == null)
+            {
+                for (int r = 0; r < venue.Rooms.Count; r++)
+                {
+                    RoomInstanceState room = venue.Rooms[r];
+                    if (room != null && VenueLayoutDefaults.ResolveRoomKind(room) == RoomKind.MainHall)
+                    {
+                        chosen = room;
+                        break;
+                    }
+                }
+            }
+            if (chosen == null)
+            {
+                for (int r = 0; r < venue.Rooms.Count; r++)
+                {
+                    if (venue.Rooms[r] != null) { chosen = venue.Rooms[r]; break; }
+                }
+            }
+            if (chosen == null) return itemsOrigin + new Vector3(0f, WorldPinHeightOffset, 0f);
+            int chosenGridX, chosenGridY;
+            RoomGridOrigin(venue, tier, chosen, out chosenGridX, out chosenGridY);
+            IsoWorldPosition roomCenter = IsometricGridMath.RoomFootprintCenterToWorld(
+                chosenGridX, chosenGridY, 0, 0,
+                Mathf.Max(1, chosen.GridWidth), Mathf.Max(1, chosen.GridHeight));
             return itemsOrigin + new Vector3(roomCenter.X, roomCenter.Y + WorldPinHeightOffset + 0.15f, 0f);
+        }
+
+        private static void RoomGridOrigin(VenueInstanceState venue, VenueTier tier, RoomInstanceState room,
+            out int gridX, out int gridY)
+        {
+            gridX = 0;
+            gridY = 0;
+            if (venue == null || room == null) return;
+            RoomKind kind = VenueLayoutDefaults.ResolveRoomKind(room);
+            if (kind == RoomKind.None) return;
+            RoomLayout layout;
+            if (VenueLayoutDefaults.TryGetRoomLayout(tier, kind, out layout))
+            {
+                gridX = layout.GridX;
+                gridY = layout.GridY;
+            }
         }
 
         private static Sprite GetPinSprite()
@@ -456,8 +539,10 @@ namespace HouseEdge.UI
             var pixels = new Color[size * size];
             float cx = size * 0.5f - 0.5f;
             float cy = size * 0.5f - 0.5f;
-            float outer = size * 0.46f;
-            float inner = size * 0.365f;
+            float outer = size * WorldPinNavyOuterRatio;
+            float ringOuter = size * WorldPinGoldRingOuterRatio;
+            float ringInner = size * WorldPinGoldRingInnerRatio;
+            float redRadius = size * WorldPinRedDiscRatio;
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
@@ -467,11 +552,20 @@ namespace HouseEdge.UI
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
                     if (dist > outer + 1f) { pixels[y * size + x] = new Color(0f, 0f, 0f, 0f); continue; }
                     float alpha = Mathf.Clamp01(outer + 0.5f - dist);
-                    Color color = dist > inner ? PinRingColor : PinFillColor;
+                    Color color = PinNavyColor;
+                    if (dist > ringOuter)
+                        color = PinNavyColor;
+                    else if (dist >= ringInner)
+                        color = PinRingColor;
+                    else if (dist <= redRadius)
+                        color = PinFillColor;
+                    else
+                        color = PinNavyColor;
                     // Ünlem işareti: dikey çubuk + nokta (krem, kırmızı üstünde ≥4.5:1).
-                    bool bar = Mathf.Abs(dx) <= 3.2f && dy >= -4f && dy <= 12f;
-                    bool dot = (dx * dx + dy * dy) <= 4.4f * 4.4f;
-                    if (bar || (dy <= -9f && dot)) color = PinGlyphColor;
+                    bool bar = Mathf.Abs(dx) <= 4.8f && dy >= -6f && dy <= 18f;
+                    float dotDy = dy + 14.5f;
+                    bool dot = (dx * dx + dotDy * dotDy) <= 6.6f * 6.6f;
+                    if (bar || dot) color = PinGlyphColor;
                     color.a = alpha;
                     pixels[y * size + x] = color;
                 }
@@ -502,7 +596,8 @@ namespace HouseEdge.UI
                 return;
             }
             if (_pinCamera == null) _pinCamera = Camera.main;
-            if (_pinCamera == null || _canvasRect == null || Screen.height <= 0) return;
+            if (_canvasRect == null) _canvasRect = _pinsRoot.parent as RectTransform;
+            bool canProject = _pinCamera != null && Screen.width > 0 && Screen.height > 0;
             if (_itemsRoot == null)
             {
                 GameObject root = GameObject.Find("ItemsRoot");
@@ -510,7 +605,7 @@ namespace HouseEdge.UI
             }
             Vector3 origin = _itemsRoot != null ? _itemsRoot.position : Vector3.zero;
             VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
-            float cameraZ = Mathf.Abs(_pinCamera.transform.position.z);
+            float cameraZ = _pinCamera != null ? Mathf.Abs(_pinCamera.transform.position.z) : 10f;
             foreach (var pair in _pinRects)
             {
                 if (pair.Value != null && pair.Value.gameObject.activeSelf)
@@ -529,19 +624,38 @@ namespace HouseEdge.UI
                 index++;
                 anyVisible = true;
                 if (!pinRect.gameObject.activeSelf) pinRect.gameObject.SetActive(true);
-                Vector3 world = PinWorldPosition(instance, venue, origin);
-                Vector3 screen = _pinCamera.WorldToScreenPoint(new Vector3(world.x, world.y, cameraZ));
-                float sx = screen.x * (HudLayout.ReferenceWidth / Mathf.Max(1f, Screen.width));
-                float sy = (Screen.height - screen.y) * (HudLayout.ReferenceHeight / Mathf.Max(1f, Screen.height));
+                float sx = HudLayout.ReferenceWidth * 0.5f;
+                float sy = HudLayout.ReferenceHeight * 0.42f;
+                if (canProject)
+                {
+                    Vector3 world = PinWorldPosition(instance, venue, origin);
+                    Vector3 screen = _pinCamera.WorldToScreenPoint(new Vector3(world.x, world.y, cameraZ));
+                    if (!float.IsNaN(screen.x) && !float.IsNaN(screen.y))
+                    {
+                        sx = screen.x * (HudLayout.ReferenceWidth / Mathf.Max(1f, Screen.width));
+                        sy = (Screen.height - screen.y) * (HudLayout.ReferenceHeight / Mathf.Max(1f, Screen.height));
+                    }
+                }
                 Rect rect = InstantEventPinLayout.ResolveRect(sx, sy);
                 float centerX = (rect.x + rect.width * 0.5f) * (Screen.width / HudLayout.ReferenceWidth);
                 float centerY = (HudLayout.ReferenceHeight - (rect.y + rect.height * 0.5f))
                     * (Screen.height / HudLayout.ReferenceHeight);
-                Vector2 local;
-                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                    _canvasRect, new Vector2(centerX, centerY), null, out local))
+                Vector2 local = Vector2.zero;
+                bool placed = false;
+                if (_canvasRect != null && Screen.width > 0 && Screen.height > 0)
+                {
+                    placed = RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                        _canvasRect, new Vector2(centerX, centerY), null, out local);
+                }
+                if (placed)
                 {
                     pinRect.anchoredPosition = local;
+                }
+                else
+                {
+                    pinRect.anchoredPosition = new Vector2(
+                        rect.x + rect.width * 0.5f - HudLayout.ReferenceWidth * 0.5f,
+                        HudLayout.ReferenceHeight * 0.5f - (rect.y + rect.height * 0.5f));
                 }
                 float pulse = 1f + WorldPinPulseAmplitude
                     * Mathf.Sin(Time.unscaledTime * WorldPinPulseSpeed + index * 0.9f);

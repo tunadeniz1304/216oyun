@@ -194,17 +194,24 @@ namespace HouseEdge.Tests.UXDEF
                 for (int j = i + 1; j < rects.Length; j++)
                     Assert.IsFalse(Overlaps(rects[i], rects[j]), "bolum #" + i + " x #" + j);
             }
-            // Ilk gorunumde 3 aday karti + atama satiri tam; kilitli roller
-            // viewport alt sinirinin altinda (boslukta kesilir, yarim kart yok).
-            Assert.LessOrEqual(layout.CandidateList.yMax, StaffPanel.ViewportHeight + 0.01f, "3 aday tam gorunur");
-            Assert.LessOrEqual(layout.AssignmentList.yMax, StaffPanel.ViewportHeight + 0.01f, "atama satiri tam");
-            Assert.GreaterOrEqual(layout.LockedRoles.yMin, StaffPanel.ViewportHeight - 0.01f,
+            // FIX-25 (r11): secilen temiz viewport'ta 3 aday karti + atama satiri
+            // tam; kilitli roller viewport alt sinirinin altinda, yarim kart yok.
+            float chosenViewport = StaffPanel.ChooseViewportHeight(layout);
+            Assert.IsTrue(StaffPanel.IsCleanScrollWindow(layout, 0f, chosenViewport, 0f),
+                "ilk gorunumde yarim satir yok");
+            Assert.LessOrEqual(layout.CandidateList.yMax, chosenViewport + 0.01f, "3 aday tam gorunur");
+            Assert.LessOrEqual(layout.AssignmentList.yMax, chosenViewport + 0.01f, "atama satiri tam");
+            Assert.GreaterOrEqual(layout.LockedRoles.yMin, chosenViewport - 0.01f,
                 "kilitli roller viewport'u yarim kesmez");
             StringAssert.Contains("Scroll", StaffPanel.FormatScrollHint(layout.ContentHeight));
 
             StaffPanel.SectionLayout full = StaffPanel.ComputeLayout(2, 3, 4, 3);
             Assert.Greater(full.ContentHeight, layout.ContentHeight);
-            Assert.LessOrEqual(panel.yMax, 960f);
+            // FIX-25: panel ust HUD (102) ile alt aksiyon cubugu (992) arasinda kalir.
+            Assert.GreaterOrEqual(panel.yMin, (float)System.Math.Round(HudLayout.CapsuleGroupRect().yMax) + 2f,
+                "ust HUD ile cakismaz");
+            Assert.LessOrEqual(panel.yMax, 992f - 8f, "alt aksiyon cubugu ile cakismaz");
+            Assert.That(StaffPanel.PanelHeight, Is.InRange(860f, 900f));
             Assert.LessOrEqual(panel.xMax, 1640f, "toast sutunu ile cakismaz");
             Assert.LessOrEqual(StaffPanel.ScrollHintTop + 22f, StaffPanel.PanelHeight - 12f,
                 "scroll ipucu panel alt cercevesine degmez");
@@ -215,8 +222,8 @@ namespace HouseEdge.Tests.UXDEF
         [Test]
         public void Staff_CardsEqualHeight_BarsAndButtonsUseReadablePalette()
         {
-            Assert.AreEqual(96, StaffPanel.CandidateRowHeight);
-            Assert.AreEqual(124, StaffPanel.RosterRowHeight);
+            Assert.AreEqual(88, StaffPanel.CandidateRowHeight);
+            Assert.That(StaffPanel.RosterRowHeight, Is.InRange(110, 116));
             Assert.GreaterOrEqual(StaffPanel.CandidateRowHeight, (int)StaffPanel.PortraitSizeCandidate + 12);
             Assert.GreaterOrEqual(StaffPanel.RosterRowHeight, (int)StaffPanel.PortraitSizeRoster + 12);
             Assert.AreEqual(10, StaffPanel.BarSegmentCount);

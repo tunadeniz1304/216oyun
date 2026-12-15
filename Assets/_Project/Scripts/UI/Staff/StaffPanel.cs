@@ -26,18 +26,21 @@ namespace HouseEdge.UI
 
         // FIX-9: bolum olculeri tek yerde; hem LayoutSections hem EditMode
         // sinir kutusu testi ayni degerleri kullanir.
-        public const int RosterRowHeight = 124;
-        public const int CandidateRowHeight = 96;
+        // FIX-25 (r11 / BUG-R11-05): varsayilan gorunumde 3 personel + 3 aday
+        // tam gorunur. Panel 1280x876 (y 106..982; ust HUD 102 alti, alt aksiyon
+        // cubugu 992 ustu ile cakismaz), personel satiri 110 px, aday satiri 88 px.
+        public const int RosterRowHeight = 110;
+        public const int CandidateRowHeight = 88;
         public const int AssignmentRowHeight = 44;
-        public const int RowSpacing = 8;
+        public const int RowSpacing = 6;
         public const float ContentPaddingX = 24f;
-        public const float ContentTopPadding = 8f;
-        public const float ContentBottomPadding = 24f;
-        public const float HeadingHeight = 34f;
-        public const float HeadingGap = 8f;
-        public const float SectionGap = 14f;
-        public const float RefreshButtonHeight = 40f;
-        public const float RefreshGap = 12f;
+        public const float ContentTopPadding = 2f;
+        public const float ContentBottomPadding = 16f;
+        public const float HeadingHeight = 30f;
+        public const float HeadingGap = 2f;
+        public const float SectionGap = 6f;
+        public const float RefreshButtonHeight = 36f;
+        public const float RefreshGap = 6f;
         public const float RefreshButtonWidth = 280f;
         public const float InfoRowHeight = 52f;
         public const float LockedLineHeight = 28f;
@@ -45,16 +48,21 @@ namespace HouseEdge.UI
         public const float DefaultContentWidth = 1244f;
 
         public const float PanelWidth = 1280f;
-        public const float PanelHeight = 820f;
+        public const float PanelHeight = 876f;
         public const float PanelScreenX = 320f;
-        public const float PanelScreenY = 130f;
+        public const float PanelScreenY = 106f;
+        public const float PanelCenterShiftY = 4f;
+        public const float SummaryTop = 78f;
+        public const float SummaryHeight = 26f;
         public const float ViewportInsetX = 18f;
-        public const float ViewportTop = 122f;
-        public const float ViewportHeight = 656f;
+        public const float ViewportTop = 108f;
+        public const float ViewportHeight = 705f;
         public const float MinViewportHeight = 420f;
-        public const float ScrollHintTop = 782f;
-        public const float ScrollHintGap = 8f;
+        public const float ScrollHintTop = 819f;
+        public const float ScrollHintGap = 6f;
         public const float ScrollHintHeight = 22f;
+        public const float ScrollbarX = 1246f;
+        public const float ScrollbarWidth = 10f;
         // FIX-18 (VP9-15 / BUG-R10-05): kaydirma tam satir/section sinirina oturur.
         public const float ScrollSnapDelaySeconds = 0.12f;
         public const float ScrollSnapSpeed = 5200f;
@@ -74,9 +82,9 @@ namespace HouseEdge.UI
         public const float ActionButtonFontSize = 18f;
         public const float LockedRolesFontSize = 18f;
 
-        public const float PortraitSizeRoster = 104f;
-        public const float PortraitSizeCandidate = 80f;
-        public const float RosterButtonHeight = 40f;
+        public const float PortraitSizeRoster = 92f;
+        public const float PortraitSizeCandidate = 74f;
+        public const float RosterButtonHeight = 36f;
         public const float CandidateHireWidth = 132f;
         public const float CandidateHireHeight = 42f;
 
@@ -209,7 +217,7 @@ namespace HouseEdge.UI
         public static string FormatScrollHint(float contentHeight, float viewportHeight)
         {
             return contentHeight > viewportHeight + 0.5f
-                ? "Scroll for assignments and locked roles below ↓"
+                ? "Scroll for more ↓"
                 : "All staff sections shown";
         }
 
@@ -482,8 +490,17 @@ namespace HouseEdge.UI
                 _scrollBarRect.anchorMin = new Vector2(0f, 1f);
                 _scrollBarRect.anchorMax = new Vector2(0f, 1f);
                 _scrollBarRect.pivot = new Vector2(0f, 1f);
-                _scrollBarRect.anchoredPosition = new Vector2(1244f, -ViewportTop);
-                _scrollBarRect.sizeDelta = new Vector2(12f, viewportHeight);
+                _scrollBarRect.anchoredPosition = new Vector2(ScrollbarX, -ViewportTop);
+                _scrollBarRect.sizeDelta = new Vector2(ScrollbarWidth, viewportHeight);
+            }
+            if (_summaryText != null)
+            {
+                RectTransform summaryRect = _summaryText.rectTransform;
+                summaryRect.anchorMin = new Vector2(0f, 1f);
+                summaryRect.anchorMax = new Vector2(1f, 1f);
+                summaryRect.pivot = new Vector2(0.5f, 0.5f);
+                summaryRect.offsetMin = new Vector2(24f, -(SummaryTop + SummaryHeight));
+                summaryRect.offsetMax = new Vector2(-24f, -SummaryTop);
             }
 
             float contentHeight = layout.ContentHeight + tailPadding;
@@ -818,18 +835,18 @@ namespace HouseEdge.UI
             int raiseTo = StaffManager.SuggestRaiseWage(catalog, member);
 
             var row = CreateRow(_rosterRoot, RosterRowHeight);
-            CreatePortrait(row.transform, PortraitKey(member.StaffId, member.RoleKind), PortraitSizeRoster, 10f, 10f);
+            CreatePortrait(row.transform, PortraitKey(member.StaffId, member.RoleKind), PortraitSizeRoster, 10f, 9f);
             string roleName = RoleDisplayName(catalog, member.RoleKind);
             CreateStretchTopText(row.transform, "Name",
-                BuildMemberTitleLine(member.DisplayName, roleName), 126f, 12f, 3f, 28f,
+                BuildMemberTitleLine(member.DisplayName, roleName), 126f, 12f, 3f, 26f,
                 RowTitleFontSize, 17f, RowTitleColor, true);
             CreateStretchTopText(row.transform, "Meta",
                 BuildMemberDetailLine(member.Skill, member.Loyalty, member.WagePerNight,
                     StaffManager.GetTraitDisplayName(member.HiddenTrait, member.TraitRevealed),
                     member.LeaveRequested && !onLeave),
-                126f, 12f, 30f, 21f, RowBodyFontSize, 14f, RowBodyColor, false);
+                126f, 12f, 27f, 19f, RowBodyFontSize, 14f, RowBodyColor, false);
 
-            RectTransform statusLine = CreateStretchRect(row.transform, "StatusLine", 126f, 12f, 52f, 22f);
+            RectTransform statusLine = CreateStretchRect(row.transform, "StatusLine", 126f, 12f, 46f, 22f);
             CreateBarGroup(statusLine, "Morale", member.Morale, 0f, MoraleFillColor(member.Morale));
             CreateBarGroup(statusLine, "Fatigue", member.Fatigue, 252f, FatigueFillColor(member.Fatigue));
             string assignment = BuildAssignmentText(member, state, catalog);
@@ -940,17 +957,17 @@ namespace HouseEdge.UI
         {
             string candidateId = candidate.CandidateId;
             var row = CreateRow(_candidateRoot, CandidateRowHeight);
-            CreatePortrait(row.transform, PortraitKey(candidate.CandidateId, candidate.RoleKind), PortraitSizeCandidate, 10f, 8f);
+            CreatePortrait(row.transform, PortraitKey(candidate.CandidateId, candidate.RoleKind), PortraitSizeCandidate, 10f, 7f);
             string roleName = RoleDisplayName(catalog, candidate.RoleKind);
             CreateStretchTopText(row.transform, "Name",
-                BuildMemberTitleLine(candidate.DisplayName, roleName), 104f, 152f, 7f, 26f,
+                BuildMemberTitleLine(candidate.DisplayName, roleName), 104f, 152f, 6f, 25f,
                 CandidateTitleFontSize, 16f, RowTitleColor, true);
             CreateStretchTopText(row.transform, "Meta",
                 BuildCandidateSummaryLine(candidate.Skill, candidate.Loyalty, candidate.WagePerNight, candidate.GeneratedNight),
-                104f, 152f, 33f, 22f, RowBodyFontSize, 14f, RowBodyColor, false);
+                104f, 152f, 30f, 18f, RowBodyFontSize, 14f, RowBodyColor, false);
             CreateStretchTopText(row.transform, "Trait",
                 "Hidden trait — revealed after a few nights on staff.",
-                104f, 152f, 57f, 24f, CandidateBodyFontSize, 13f, RowBodyColor, false);
+                104f, 152f, 50f, 21f, CandidateBodyFontSize, 13f, RowBodyColor, false);
 
             CreateRightAnchoredButton(row.transform, "Hire", 132f, CandidateHireHeight, 12f, delegate
             {

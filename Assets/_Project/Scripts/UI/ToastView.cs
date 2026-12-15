@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using HouseEdge.Core;
 using TMPro;
 using UnityEngine;
@@ -63,19 +64,50 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
+        /// FIX-25 (r11 / BUG-R11-02): iki toast aynı sayılırken büyük/küçük harf,
+        /// baştaki/sondaki ve içteki fazla boşluklar yok sayılır. Görünür veya
+        /// kuyrukta aynı normalize metin varsa yeni satır açılmaz; süre tazelenir.
+        /// </summary>
+        public static string NormalizeKey(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return "";
+            var builder = new StringBuilder(message.Length);
+            bool pendingSpace = false;
+            for (int i = 0; i < message.Length; i++)
+            {
+                char c = message[i];
+                if (char.IsWhiteSpace(c))
+                {
+                    if (builder.Length > 0) pendingSpace = true;
+                    continue;
+                }
+                if (pendingSpace)
+                {
+                    builder.Append(' ');
+                    pendingSpace = false;
+                }
+                builder.Append(char.ToLowerInvariant(c));
+            }
+            return builder.ToString();
+        }
+
+        /// <summary>
         /// Mesajı kuyruğa ekler; boş metin yok sayılır. Boşluk varsa hemen görünür olur.
-        /// FIX-17 (BUG-R10-02): aynı metin kuyrukta/ekranda varsa yeni satır açılmaz;
-        /// görünürdeki mesajın süresi baştan başlar (stale tekrar birikmez).
+        /// FIX-17 (BUG-R10-02) + FIX-25 (BUG-R11-02): normalize metin kuyrukta/ekranda
+        /// varsa yeni satır açılmaz; görünürdeki mesajın süresi baştan başlar.
         /// </summary>
         public void Enqueue(string message, ToastKind kind, float now)
         {
             if (string.IsNullOrEmpty(message)) return;
             Tick(now);
+            string key = NormalizeKey(message);
             for (int i = 0; i < _entries.Count; i++)
             {
                 Entry existing = _entries[i];
-                if (!string.Equals(existing.Text, message, StringComparison.Ordinal)) continue;
+                if (NormalizeKey(existing.Text) != key) continue;
+                existing.Text = message;
                 existing.Kind = kind;
+                existing.Duration = DisplaySeconds;
                 if (existing.ShownAt >= 0f) existing.ShownAt = now;
                 return;
             }
@@ -91,14 +123,16 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// FIX-11 (r10): tek mesaj kuralı — kuyruktaki ve görünür tüm toast'ları
-        /// atıp yalnız verilen mesajı gösterir (yerleştirme geri bildirimi üst üste
-        /// birikmez, son mesaj öncekini değiştirir). Aynı mesaj tekrar gelirse
-        /// süre baştan başlar; kart yine tek kalır.
+        /// FIX-11 (r10) + FIX-25 (r11): tek mesaj kuralı — kuyruktaki ve görünür tüm
+        /// toast'ları atıp yalnız verilen mesajı gösterir (yerleştirme geri bildirimi
+        /// üst üste birikmez, son mesaj öncekini değiştirir). Aynı normalize mesaj
+        /// tekrar gelirse kart yine tek kalır ve süre baştan başlar.
         /// </summary>
         public void EnqueueReplacement(string message, ToastKind kind, float now, float durationSeconds = DisplaySeconds)
         {
             if (string.IsNullOrEmpty(message)) return;
+            // Ayni normalize metin (buyuk/kucuk harf, bosluk farkiyla) tek satir
+            // olarak kalir; sure her cagrida bastan baslar.
             _entries.Clear();
             float duration = durationSeconds > 0f ? durationSeconds : DisplaySeconds;
             _entries.Add(new Entry { Text = message, Kind = kind, ShownAt = now, Duration = duration });

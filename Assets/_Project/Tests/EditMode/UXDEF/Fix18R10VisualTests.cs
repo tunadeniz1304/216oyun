@@ -232,14 +232,14 @@ namespace HouseEdge.Tests.UXDEF
         [Test]
         public void StaffPanel_RowsEqualHeightAndPortraitsUnclipped()
         {
-            Assert.AreEqual(96, StaffPanel.CandidateRowHeight);
-            Assert.AreEqual(124, StaffPanel.RosterRowHeight);
+            Assert.AreEqual(88, StaffPanel.CandidateRowHeight);
+            Assert.That(StaffPanel.RosterRowHeight, Is.InRange(110, 116));
             Assert.AreEqual(44, StaffPanel.AssignmentRowHeight);
             Assert.GreaterOrEqual(StaffPanel.CandidateRowHeight,
-                (int)StaffPanel.PortraitSizeCandidate + 16, "80 px aday portresi 96 px satira 8+8 nefesle sigar");
+                (int)StaffPanel.PortraitSizeCandidate + 14, "74 px aday portresi 88 px satira 7+7 nefesle sigar");
             Assert.GreaterOrEqual(StaffPanel.RosterRowHeight,
-                (int)StaffPanel.PortraitSizeRoster + 20, "104 px personel portresi 124 px satira 10+10 nefesle sigar");
-            Assert.AreEqual(StaffPanel.CandidateRowHeight, 96);
+                (int)StaffPanel.PortraitSizeRoster + 18, "92 px personel portresi 110 px satira 9+9 nefesle sigar");
+            Assert.AreEqual(StaffPanel.CandidateRowHeight, 88);
             Assert.That(StaffPanel.PortraitSizeCandidate, Is.LessThan(StaffPanel.CandidateRowHeight));
             Assert.That(StaffPanel.PortraitSizeRoster, Is.LessThan(StaffPanel.RosterRowHeight));
 
@@ -252,9 +252,9 @@ namespace HouseEdge.Tests.UXDEF
                 float rowBottom = rowTop + StaffPanel.CandidateRowHeight;
                 Assert.LessOrEqual(rowBottom, layout.CandidateList.yMax + 0.01f);
                 Assert.AreEqual(StaffPanel.CandidateRowHeight, rowBottom - rowTop, 0.01f);
-                // Portre ustten 8 px, 80 px yukseklik -> satir alt sinirindan 8 px icerde.
-                Assert.GreaterOrEqual(rowTop + 8f + StaffPanel.PortraitSizeCandidate, rowTop);
-                Assert.LessOrEqual(8f + StaffPanel.PortraitSizeCandidate, StaffPanel.CandidateRowHeight);
+                // Portre ustten 7 px, 74 px yukseklik -> satir alt sinirindan 7 px icerde.
+                Assert.GreaterOrEqual(rowTop + 7f + StaffPanel.PortraitSizeCandidate, rowTop);
+                Assert.LessOrEqual(7f + StaffPanel.PortraitSizeCandidate, StaffPanel.CandidateRowHeight);
             }
         }
 

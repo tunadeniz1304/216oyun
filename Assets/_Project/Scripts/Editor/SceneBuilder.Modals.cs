@@ -1169,14 +1169,16 @@ namespace HouseEdge.Editor
             var panelComponent = root.gameObject.AddComponent<StaffPanel>();
             AddModalDim(root);
             SetModalDimAlpha(root, 0.72f);
-            // FIX-9 (VP8-10): 1280x820 panel (y 130..950). Oranlar StaffPanel
+            // FIX-25 (r11): 1280x876 panel (y 106..982; ust HUD 102 alti, alt aksiyon
+            // cubugu 992 ustu; yatay merkez + 4 px asagi kaydirma). Oranlar StaffPanel
             // sabitlerinden gelir; 1920x1080 sinir kutusu testi ayni dikdortgenleri
             // dogrular.
             float panelWidth = StaffPanel.PanelWidth;
             float panelHeight = StaffPanel.PanelHeight;
+            float panelShiftY = StaffPanel.PanelCenterShiftY;
             var panel = PanelRoot(ctx, root, "StaffPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f),
-                new Vector2(panelWidth * 0.5f, panelHeight * 0.5f), PanelVariant.Navy);
+                new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f - panelShiftY),
+                new Vector2(panelWidth * 0.5f, panelHeight * 0.5f - panelShiftY), PanelVariant.Navy);
             AddModalHeader(ctx, panel, "STAFF", UiTheme.HudCommissionerIconKey, false);
             TextMeshProUGUI staffTitle = UiLookup.FindText(panel, "TitleText");
             if (staffTitle != null)
@@ -1206,24 +1208,26 @@ namespace HouseEdge.Editor
             var summaryRect = summaryObj.GetComponent<RectTransform>();
             summaryRect.anchorMin = new Vector2(0f, 1f);
             summaryRect.anchorMax = new Vector2(1f, 1f);
-            summaryRect.offsetMin = new Vector2(24f, -114f);
-            summaryRect.offsetMax = new Vector2(-24f, -84f);
+            summaryRect.offsetMin = new Vector2(24f, -(StaffPanel.SummaryTop + StaffPanel.SummaryHeight));
+            summaryRect.offsetMax = new Vector2(-24f, -StaffPanel.SummaryTop);
 
             var content = AddPlanScrollContent(panel, 2200f);
             // Kaydirma alani ozet satirinin altindan baslar; alt kenarda ipucu
-            // (scroll hint) icin 42 px bosluk kalir. RectMask2D viewport'u tam
+            // (scroll hint) icin bosluk kalir. RectMask2D viewport'u tam
             // satir sinirinda keser.
             var viewportRect = content.parent as RectTransform;
             if (viewportRect != null)
             {
-                viewportRect.offsetMin = new Vector2(StaffPanel.ViewportInsetX, 42f);
+                float viewportBottomInset = panelHeight - StaffPanel.ViewportTop - StaffPanel.ViewportHeight;
+                viewportRect.offsetMin = new Vector2(StaffPanel.ViewportInsetX, viewportBottomInset);
                 viewportRect.offsetMax = new Vector2(-StaffPanel.ViewportInsetX, -StaffPanel.ViewportTop);
             }
 
             var scrollbarObj = Child(panel, "ListScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
             var scrollbarTrack = scrollbarObj.GetComponent<Image>();
             scrollbarTrack.color = new Color(0.11f, 0.16f, 0.23f, 0.80f);
-            PlacePanelRect(scrollbarObj, 1244f, StaffPanel.ViewportTop, 12f, StaffPanel.ViewportHeight);
+            PlacePanelRect(scrollbarObj, StaffPanel.ScrollbarX, StaffPanel.ViewportTop, StaffPanel.ScrollbarWidth,
+                StaffPanel.ViewportHeight);
             var handleObj = Child(scrollbarObj.transform, "Handle", typeof(RectTransform), typeof(Image));
             var handleImage = handleObj.GetComponent<Image>();
             Sprite pillSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
@@ -1297,7 +1301,7 @@ namespace HouseEdge.Editor
             hintObj.enableAutoSizing = true;
             hintObj.fontSizeMax = 16f;
             hintObj.fontSizeMin = 14f;
-            PlacePanelRect(hintObj.gameObject, 24f, StaffPanel.ScrollHintTop, 900f, 22f);
+            PlacePanelRect(hintObj.gameObject, 24f, StaffPanel.ScrollHintTop, 900f, StaffPanel.ScrollHintHeight);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, 1136f, 14f, 120f, 44f);

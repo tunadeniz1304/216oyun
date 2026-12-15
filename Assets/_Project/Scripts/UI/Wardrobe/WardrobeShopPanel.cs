@@ -44,13 +44,14 @@ namespace HouseEdge.UI
         public const float PanelHeight = 820f;
         public const float PanelScreenX = 320f;
         public const float PanelScreenY = 130f;
-        // FIX-22 / VP10-08: 9-slice lacivert-altın çerçevenin görünür iç altın çizgisi
-        // panelin 25 px içinde kalır; sağ kenar metin/çiplerinden en az 24 px iç pay
-        // bırakmak için tüm sağ sütun contentRight = 1228'de (dış kenardan 52 px,
-        // altın çizgiden ~27 px) biter. "Quality: Standard" artık kırpılmaz.
+        // FIX-22 / VP10-08 + FIX-25 (r11 / BUG-R11-09): 9-slice lacivert-altın
+        // çerçevenin görünür iç altın çizgisi panelin 25 px içinde kalır; sağ kenar
+        // metin/çiplerinden en az 48 px iç pay (önceki 27 px'e göre +24 px) bırakmak
+        // için tüm sağ sütun contentRight = 1204'te (dış kenardan 76 px, altın
+        // çizgiden 51 px) biter. "Quality: Standard" panel çizgisinin içinde kalır.
         public const float VisibleFrameInset = 25f;
-        public const float MinRightInnerPadding = 24f;
-        public const float ContentRightInset = 52f;
+        public const float MinRightInnerPadding = 48f;
+        public const float ContentRightInset = 76f;
         public const float ContentRight = PanelWidth - ContentRightInset;
         public const float ViewportX = 24f;
         public const float ViewportTop = 132f;
@@ -66,7 +67,7 @@ namespace HouseEdge.UI
         public const float DetailWidth = ContentRight - DetailX;
         public const float DetailHeight = 520f;
         public const float ButtonTop = 716f;
-        public const float ButtonWidth = 164f;
+        public const float ButtonWidth = 156f;
         public const float ButtonHeight = 52f;
         public const float ButtonGap = 10f;
         public const float ButtonFontSize = 22f;
@@ -77,7 +78,7 @@ namespace HouseEdge.UI
         public const float SummaryHeight = 32f;
         public const float PrestigeX = 24f;
         public const float PrestigeWidth = 760f;
-        public const float QualityWidth = 420f;
+        public const float QualityWidth = 400f;
         public const float QualityX = ContentRight - QualityWidth;
         public const float CloseButtonX = ContentRight - 120f;
         public const float CloseButtonTop = 14f;
