@@ -1,6 +1,12 @@
-# House Edge’i Unity’de oyna ve test et
+# House Edge’i oyna ve test et
 
-## Başlangıç
+## Mac’te çift tıklayarak oyna
+
+Finder’da proje klasöründen **Builds → macOS → Release** yolunu aç ve **House Edge.app** dosyasına çift tıkla. Unity kapalıyken de oynayabilirsin. Ana menüden **New Game** ile başla.
+
+Uygulama Git’e eklenmez. Dosya yoksa veya yeni kodu oyuna almak istiyorsan Unity’de Play modundan çıkıp **House Edge → Build → macOS (Release)** seç. Derleme bitince aynı klasördeki `build_report.txt` dosyasında sonucu kontrol edebilirsin.
+
+## Unity editöründe başlat
 
 1. Unity Hub’da `216oyun` projesini Unity **6000.7.0f1** ile aç. Editör zaten açıksa derleme ve içe aktarma işlemlerinin bitmesini bekle.
 2. Project penceresinde `Assets/_Project/Scenes/MainMenu.unity` dosyasına çift tıkla. Sahne dışarıdan değişti uyarısı gelirse kendi kaydedilmemiş düzenlemelerini koruyarak diskteki güncel sahneyi aç.
