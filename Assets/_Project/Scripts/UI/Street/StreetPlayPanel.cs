@@ -548,7 +548,7 @@ namespace HouseEdge.UI
             if (result == null) return;
             bool favourable = result.NetProfit > 0 || result.Outcome == MiniGameOutcome.CashedOut;
             bool bad = result.NetProfit < 0;
-            string text = "Result: " + result.Outcome
+            string text = "Result: " + OutcomeLabel(result.Outcome)
                 + " · payout " + HudTextFormatter.FormatCash(result.GrossPayout)
                 + " · net " + HudTextFormatter.FormatSignedCash(result.NetProfit);
             if (_tableView != null) _tableView.SetResult(text, !bad);
@@ -783,6 +783,20 @@ namespace HouseEdge.UI
         private void Toast(string message)
         {
             if (_session != null) _session.ShowToast(message);
+        }
+
+        /// <summary>El sonucu satırındaki sonuç adı; enum adı (ör. "CashedOut") oyuncuya gösterilmez.</summary>
+        public static string OutcomeLabel(MiniGameOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case MiniGameOutcome.Won: return "Won";
+                case MiniGameOutcome.Lost: return "Lost";
+                case MiniGameOutcome.Pushed: return "Push";
+                case MiniGameOutcome.CashedOut: return "Cashed out";
+                case MiniGameOutcome.Busted: return "Busted";
+                default: return "In play";
+            }
         }
 
         private static string Percent(float p)

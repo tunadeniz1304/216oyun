@@ -151,6 +151,20 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
+        public void HandResultLine_ShowsReadableOutcome_NotEnumName()
+        {
+            Assert.AreEqual("Cashed out", StreetPlayPanel.OutcomeLabel(MiniGameOutcome.CashedOut));
+            Assert.AreEqual("Push", StreetPlayPanel.OutcomeLabel(MiniGameOutcome.Pushed));
+            foreach (MiniGameOutcome outcome in System.Enum.GetValues(typeof(MiniGameOutcome)))
+            {
+                string label = StreetPlayPanel.OutcomeLabel(outcome);
+                Assert.IsFalse(string.IsNullOrEmpty(label), outcome.ToString());
+                Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(label, "[a-z][A-Z]"),
+                    outcome + " -> '" + label + "' birleşik enum adı gibi görünüyor");
+            }
+        }
+
+        [Test]
         public void CrapsCashFloat_StartsBesideDiceTray_NotOverRollText()
         {
             UiLayoutRect root = StreetMiniTableLayout.VisualRoot;
