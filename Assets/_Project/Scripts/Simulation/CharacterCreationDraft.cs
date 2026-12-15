@@ -22,6 +22,8 @@ namespace HouseEdge.Simulation
         public string DisplayName = "";
         public string Nickname = "";
         public string VenueName = "";
+        // FIX-19: secilen koken (CharacterOriginCatalog Id); bos ise eski akis.
+        public string OriginId = "";
 
         public string SignColorId = "sign_gold";
         public string SignSymbolId = "symbol_star";
@@ -65,6 +67,7 @@ namespace HouseEdge.Simulation
 
             player.DisplayName = CharacterValidator.NormalizeName(DisplayName);
             player.Nickname = CharacterValidator.NormalizeName(Nickname);
+            player.OriginId = CharacterOriginCatalog.NormalizeId(OriginId);
             player.Gender = Gender;
             player.HairId = ResolvedHairId;
             player.FaceId = ResolvedFaceId;

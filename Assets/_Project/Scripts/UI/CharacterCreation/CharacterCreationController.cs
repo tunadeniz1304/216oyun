@@ -43,6 +43,7 @@ namespace HouseEdge.UI
         public void StartNew()
         {
             _session = new CharacterCreationSession();
+            ApplyStartDefaults();
             RefreshPreview();
             if (StepChanged != null) StepChanged.Invoke();
             if (DraftChanged != null) DraftChanged.Invoke();
@@ -53,9 +54,19 @@ namespace HouseEdge.UI
             CharacterCreationDraft draft = CharacterOptionCatalog.CreateDefaultDraft();
             draft.UnspentPoints = Math.Max(0, attributePointsAtStart);
             _session = new CharacterCreationSession(draft, attributePointsAtStart);
+            ApplyStartDefaults();
             RefreshPreview();
             if (StepChanged != null) StepChanged.Invoke();
             if (DraftChanged != null) DraftChanged.Invoke();
+        }
+
+        // FIX-19: yeni yaratmada varsayilan ad "Tony" ve ilk koken karti
+        // (Dock Rat) secili gelir; boylece +1 bonus basta uygulanir.
+        private void ApplyStartDefaults()
+        {
+            if (_session == null || _session.Draft == null) return;
+            _session.Draft.DisplayName = CharacterCreationPanel.DefaultPlayerName;
+            _session.SelectOrigin(CharacterOriginCatalog.DefaultOriginId);
         }
 
         // --- Adim 1: cinsiyet ---
@@ -101,6 +112,21 @@ namespace HouseEdge.UI
             EnsureSession();
             Draft.DisplayName = value ?? "";
             NotifyDraftChanged();
+        }
+
+        // --- FIX-19: koken (origin) secimi ---
+        public bool SelectOrigin(string originId)
+        {
+            EnsureSession();
+            bool ok = _session.SelectOrigin(originId);
+            if (ok) NotifyDraftChanged();
+            return ok;
+        }
+
+        public bool SelectOrigin(int originIndex)
+        {
+            CharacterOriginOption option = CharacterOriginCatalog.Get(originIndex);
+            return option != null && SelectOrigin(option.Id);
         }
 
         public void SetNickname(string value)
@@ -156,8 +182,11 @@ namespace HouseEdge.UI
         public CharacterCreationDraft RandomizeDraft(IGameRandom rng)
         {
             EnsureSession();
-            int totalPoints = CharacterRandomizer.TotalAttributePoints(Draft);
-            CharacterCreationDraft draft = CharacterRandomizer.RandomizeDraft(Draft, rng, totalPoints);
+            // FIX-19: koken bonusu dagitim puanina karismaz; rastgele dagitim
+            // yalnizca harcanabilir baslangic puani uzerinden yapilir, koken
+            // +1'i Randomizer sonunda yeniden uygular.
+            int basePoints = Math.Max(0, _session.TotalGrantedPoints - _session.OriginBonusPoints);
+            CharacterCreationDraft draft = CharacterRandomizer.RandomizeDraft(Draft, rng, basePoints);
             NotifyDraftChanged();
             return draft;
         }

@@ -193,7 +193,9 @@ namespace HouseEdge.Tests.UXDEF
         {
             CharacterCreationDraft draft = CharacterOptionCatalog.CreateDefaultDraft();
             string empty = CharacterCreationPanel.FormatSummaryLine(draft);
-            Assert.That(empty, Does.StartWith("No name yet · "));
+            // FIX-19: "No name yet" kaldirildi; bos isim varsayilan "Tony" gosterir.
+            Assert.That(empty, Does.StartWith("Tony · "));
+            Assert.That(empty, Does.Not.Contain("No name yet"));
             Assert.That(empty, Does.Not.Contain("Unnamed"));
             Assert.That(empty, Does.Not.Contain("?"));
             Assert.That(empty, Does.Contain("Hair 1/4"));
@@ -201,7 +203,7 @@ namespace HouseEdge.Tests.UXDEF
 
             draft.DisplayName = "  ";
             draft.Nickname = "  ";
-            Assert.That(CharacterCreationPanel.FormatSummaryLine(draft), Does.StartWith("No name yet · "));
+            Assert.That(CharacterCreationPanel.FormatSummaryLine(draft), Does.StartWith("Tony · "));
 
             // QA/test profil adlari gorunmez (VP7-49).
             draft.DisplayName = "Smoke Tester";
@@ -227,7 +229,7 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(confirm, Does.Contain("Nickname: \"Joker\""));
             Assert.That(confirm, Does.Contain("Charisma "));
             Assert.That(CharacterCreationPanel.FormatConfirmSummary(CharacterOptionCatalog.CreateDefaultDraft()),
-                Does.Contain("Name: No name yet"));
+                Does.Contain("Name: Tony"));
         }
 
         [Test]
@@ -356,47 +358,63 @@ namespace HouseEdge.Tests.UXDEF
         {
             const float eps = 0.01f;
             int rightFailures = 0;
-            // StepHint (Gender/Appearance adimlari).
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 8f, 368f, 32f));
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 46f, 368f, 82f));
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 138f, 368f, 2f));
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 152f, 368f, 26f));
+            // StepHint (Gender/Appearance adimlari) — FIX-19: koken kartlarina
+            // yer acmak icin 0..320 araligina sikistirildi.
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.HintTitleTopY,
+                368f, CharacterCreationPanel.HintTitleHeight));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.HintBodyTopY,
+                368f, CharacterCreationPanel.HintBodyHeight));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.HintRuleTopY, 368f, 2f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.HintStatsTitleTopY,
+                228f, CharacterCreationPanel.HintStatsTitleHeight));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(CharacterCreationPanel.HintPointsX,
+                CharacterCreationPanel.HintPointsTopY, CharacterCreationPanel.HintPointsWidth,
+                CharacterCreationPanel.HintPointsHeight));
             for (int h = 0; h < 3; h++)
             {
-                float y = 190f + h * 86f;
-                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y, 250f, 28f), "hint name " + h);
+                float y = CharacterCreationPanel.HintRowStartY + h * CharacterCreationPanel.HintRowStepY;
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y, 250f, CharacterCreationPanel.HintRowNameHeight),
+                    "hint name " + h);
                 Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(
-                    CharacterCreationPanel.HintValueX, y, CharacterCreationPanel.HintValueWidth, 28f), "hint value " + h);
-                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y + 30f, 368f, 44f), "hint desc " + h);
+                    CharacterCreationPanel.HintValueX, y, CharacterCreationPanel.HintValueWidth,
+                    CharacterCreationPanel.HintRowNameHeight), "hint value " + h);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y + CharacterCreationPanel.HintRowDescOffset,
+                    368f, CharacterCreationPanel.HintRowDescHeight), "hint desc " + h);
                 if (!CharacterCreationPanel.RightCardRectFits(
-                    CharacterCreationPanel.HintValueX, y, CharacterCreationPanel.HintValueWidth, 28f)) rightFailures++;
+                    CharacterCreationPanel.HintValueX, y, CharacterCreationPanel.HintValueWidth,
+                    CharacterCreationPanel.HintRowNameHeight)) rightFailures++;
             }
             Assert.That(rightFailures, Is.EqualTo(0));
-            Assert.That(190f + 2f * 86f + 30f + 44f,
-                Is.EqualTo(CharacterCreationPanel.HintValueBottom).Within(eps));
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 448f, 368f, 26f));
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.HintTipTopY,
-                368f, CharacterCreationPanel.HintTipHeight));
-            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.HintTipTopY
-                + CharacterCreationPanel.HintTipHeight,
-                Is.LessThanOrEqualTo(CharacterCreationPanel.CardHeight - CharacterCreationPanel.CardBottomPadding + eps));
+            Assert.That(CharacterCreationPanel.HintRowStartY + 2f * CharacterCreationPanel.HintRowStepY
+                + CharacterCreationPanel.HintRowDescOffset + CharacterCreationPanel.HintRowDescHeight,
+                Is.EqualTo(CharacterCreationPanel.HintLastDescBottom).Within(eps));
+            Assert.That(CharacterCreationPanel.HintLastDescBottom,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.StepContentMaxBottom + eps));
 
             // Identity adimi.
-            float[] identityRows = { 6f, 116f, 226f };
+            float[] identityRows = { 4f, 80f, 156f };
             for (int i = 0; i < identityRows.Length; i++)
             {
                 float y = identityRows[i];
-                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y, 368f, 28f), "identity label " + i);
-                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y + 30f, 368f, 56f), "identity input " + i);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y, 368f,
+                    CharacterCreationPanel.IdentityLabelHeight), "identity label " + i);
+                Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f,
+                    y + CharacterCreationPanel.IdentityInputOffsetY, 368f,
+                    CharacterCreationPanel.IdentityInputHeight), "identity input " + i);
             }
+            Assert.That(CharacterCreationPanel.IdentityRowStartY, Is.EqualTo(4f).Within(eps));
+            Assert.That(CharacterCreationPanel.IdentityRowStepY, Is.EqualTo(76f).Within(eps));
+            Assert.That(CharacterCreationPanel.IdentityRowStartY + 2f * CharacterCreationPanel.IdentityRowStepY
+                + CharacterCreationPanel.IdentityInputOffsetY + CharacterCreationPanel.IdentityInputHeight,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.IdentityTipTopY + eps));
             Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.IdentityTipTopY,
                 368f, CharacterCreationPanel.IdentityTipHeight));
-            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.IdentityTipTopY
-                + CharacterCreationPanel.IdentityTipHeight,
-                Is.LessThanOrEqualTo(CharacterCreationPanel.CardHeight - CharacterCreationPanel.CardBottomPadding + eps));
+            Assert.That(CharacterCreationPanel.IdentityTipTopY + CharacterCreationPanel.IdentityTipHeight,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.StepContentMaxBottom + eps));
 
             // Attributes adimi.
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 4f, 368f, 34f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.AttributePointsTopY,
+                368f, CharacterCreationPanel.AttributePointsHeight));
             for (int i = 0; i < 3; i++)
             {
                 float y = CharacterCreationPanel.AttributeRowStartY + i * CharacterCreationPanel.AttributeRowStepY;
@@ -410,24 +428,44 @@ namespace HouseEdge.Tests.UXDEF
                 Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, y + CharacterCreationPanel.AttributeDescTopOffset,
                     368f, CharacterCreationPanel.AttributeDescHeight), "attr desc " + i);
             }
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.AttributeTipTopY,
-                368f, CharacterCreationPanel.AttributeTipHeight));
-            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.AttributeTipTopY
-                + CharacterCreationPanel.AttributeTipHeight,
-                Is.LessThanOrEqualTo(CharacterCreationPanel.CardHeight - CharacterCreationPanel.CardBottomPadding + eps));
+            Assert.That(CharacterCreationPanel.AttributeLastDescBottom,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.StepContentMaxBottom + eps));
+            Assert.That(CharacterCreationPanel.AttributeRowStartY, Is.EqualTo(36f).Within(eps));
+            Assert.That(CharacterCreationPanel.AttributeRowStepY, Is.EqualTo(92f).Within(eps));
 
             // Confirm adimi.
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.ConfirmTitleTopY, 368f, 64f));
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, 90f, 368f, 40f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.ConfirmTitleTopY,
+                368f, CharacterCreationPanel.ConfirmTitleHeight));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.ConfirmSubTopY,
+                368f, CharacterCreationPanel.ConfirmSubHeight));
             Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.ConfirmSummaryCardTopY,
                 368f, CharacterCreationPanel.ConfirmSummaryCardHeight));
-            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(48f, CharacterCreationPanel.ConfirmSummaryCardTopY + 18f,
-                328f, CharacterCreationPanel.ConfirmSummaryCardHeight - 36f));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(48f, CharacterCreationPanel.ConfirmSummaryCardTopY
+                + CharacterCreationPanel.ConfirmSummaryInnerPadY,
+                328f, CharacterCreationPanel.ConfirmSummaryCardHeight
+                - 2f * CharacterCreationPanel.ConfirmSummaryInnerPadY));
             Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.ConfirmNoteTopY,
                 368f, CharacterCreationPanel.ConfirmNoteHeight));
-            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.ConfirmNoteTopY
-                + CharacterCreationPanel.ConfirmNoteHeight,
+            Assert.That(CharacterCreationPanel.ConfirmLastBottom,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.StepContentMaxBottom + eps));
+
+            // FIX-19: koken bolumu adim icerigiyle cakismaz ve kart siniri icindedir.
+            Assert.That(CharacterCreationPanel.StepContentMaxBottom,
+                Is.LessThanOrEqualTo(CharacterCreationPanel.OriginTitleTopY));
+            Assert.IsTrue(CharacterCreationPanel.RightCardRectFits(28f, CharacterCreationPanel.OriginTitleTopY,
+                368f, CharacterCreationPanel.OriginTitleHeight));
+            for (int o = 0; o < CharacterOriginCatalog.Count; o++)
+            {
+                Assert.IsTrue(CharacterCreationPanel.OriginCardRectFits(o), "origin card " + o);
+                Assert.That(CharacterCreationPanel.OriginCardY(o), Is.GreaterThanOrEqualTo(
+                    CharacterCreationPanel.OriginTitleTopY + CharacterCreationPanel.OriginTitleHeight));
+            }
+            Assert.That(CharacterCreationPanel.CardContentTop + CharacterCreationPanel.OriginCardY(2)
+                + CharacterCreationPanel.OriginCardHeight,
                 Is.LessThanOrEqualTo(CharacterCreationPanel.CardHeight - CharacterCreationPanel.CardBottomPadding + eps));
+            // FIX-19: ust-orta isim alani ve podyum isim levhasi sinirlar icinde.
+            Assert.IsTrue(CharacterCreationPanel.TopNameRectFits());
+            Assert.IsTrue(CharacterCreationPanel.PreviewNamePlateFits());
 
             // Sol APPEARANCE karti: cinsiyet, gorunum satirlari, swatch'lar.
             Assert.IsTrue(CharacterCreationPanel.LeftCardRectFits(24f, 0f, 180f, 28f));

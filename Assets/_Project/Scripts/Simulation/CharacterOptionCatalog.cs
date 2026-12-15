@@ -361,4 +361,154 @@ namespace HouseEdge.Simulation
             };
         }
     }
+
+    /// <summary>
+    /// FIX-19 (VP8-20 / VP9-19): karakter yaratmada secilebilir koken (origin)
+    /// karti. Her koken tek bir baslangic niteligine +1 verir; kartta baslik,
+    /// tek satir aciklama, +1 bonus ve kucuk ikon gosterilir.
+    /// </summary>
+    public sealed class CharacterOriginOption
+    {
+        public string Id;
+        public string Title;
+        public string Description;
+        public PlayerAttributeKind BonusAttribute;
+        public string IconKey;
+    }
+
+    /// <summary>
+    /// FIX-19 koken katalogu (R-11 referansindaki CHOOSE ORIGIN kartlari).
+    /// Uc koken uc farkli nitelige +1 verir; varsayilan ilk karttir (Dock Rat).
+    /// Bonus, mevcut dagitim puani dengesini bozmaz: toplam verilen puan
+    /// AttributePointsAtStart + 1 olur, harcanabilir puan (UnspentPoints) ayni kalir.
+    /// </summary>
+    public static class CharacterOriginCatalog
+    {
+        public const string DockRatId = "origin_dock_rat";
+        public const string ExBookkeeperId = "origin_ex_bookkeeper";
+        public const string StreetHustlerId = "origin_street_hustler";
+        public const string DefaultOriginId = DockRatId;
+        public const int Count = 3;
+
+        private static readonly CharacterOriginOption[] Origins =
+        {
+            new CharacterOriginOption
+            {
+                Id = DockRatId,
+                Title = "Dock Rat",
+                Description = "Dockside eye for a crooked game.",
+                BonusAttribute = PlayerAttributeKind.StreetSmarts,
+                IconKey = "eyeball"
+            },
+            new CharacterOriginOption
+            {
+                Id = ExBookkeeperId,
+                Title = "Ex-Bookkeeper",
+                Description = "Ledger brain and a silver tongue.",
+                BonusAttribute = PlayerAttributeKind.Charisma,
+                IconKey = "bank"
+            },
+            new CharacterOriginOption
+            {
+                Id = StreetHustlerId,
+                Title = "Street Hustler",
+                Description = "Poker face that never cracks.",
+                BonusAttribute = PlayerAttributeKind.Cool,
+                IconKey = "poker-hand"
+            }
+        };
+
+        public static IReadOnlyList<CharacterOriginOption> All => Origins;
+
+        public static CharacterOriginOption Get(int index)
+        {
+            if (index < 0 || index >= Origins.Length) return null;
+            return Origins[index];
+        }
+
+        public static CharacterOriginOption Find(string originId)
+        {
+            if (string.IsNullOrEmpty(originId)) return null;
+            for (int i = 0; i < Origins.Length; i++)
+            {
+                if (Origins[i].Id == originId) return Origins[i];
+            }
+            return null;
+        }
+
+        public static bool IsValidId(string originId)
+        {
+            return Find(originId) != null;
+        }
+
+        /// <summary>Bos/bilinmeyen koken (eski kayit) varsayilan karta duser.</summary>
+        public static string NormalizeId(string originId)
+        {
+            CharacterOriginOption found = Find(originId);
+            return found != null ? found.Id : DefaultOriginId;
+        }
+
+        public static int IndexOf(string originId)
+        {
+            if (string.IsNullOrEmpty(originId)) return -1;
+            for (int i = 0; i < Origins.Length; i++)
+            {
+                if (Origins[i].Id == originId) return i;
+            }
+            return -1;
+        }
+
+        public static int GetAttributeBonus(string originId, PlayerAttributeKind kind)
+        {
+            CharacterOriginOption option = Find(originId);
+            return option != null && option.BonusAttribute == kind ? 1 : 0;
+        }
+
+        public static string GetAttributeDisplayName(PlayerAttributeKind kind)
+        {
+            switch (kind)
+            {
+                case PlayerAttributeKind.Charisma: return "Charisma";
+                case PlayerAttributeKind.StreetSmarts: return "Street Smarts";
+                case PlayerAttributeKind.Cool: return "Cool";
+                default: return "";
+            }
+        }
+
+        public static string FormatBonusEn(string originId)
+        {
+            CharacterOriginOption option = Find(originId);
+            return option == null ? "" : "+1 " + GetAttributeDisplayName(option.BonusAttribute);
+        }
+
+        public static string FormatSummaryLine(string originId)
+        {
+            CharacterOriginOption option = Find(NormalizeId(originId));
+            if (option == null) return "";
+            return option.Title + " (" + FormatBonusEn(option.Id) + ")";
+        }
+
+        public static int GetAttribute(CharacterCreationDraft draft, PlayerAttributeKind kind)
+        {
+            if (draft == null) return CharacterValidator.MinAttributeValue;
+            switch (kind)
+            {
+                case PlayerAttributeKind.Charisma: return draft.Charisma;
+                case PlayerAttributeKind.StreetSmarts: return draft.StreetSmarts;
+                case PlayerAttributeKind.Cool: return draft.Cool;
+                default: return CharacterValidator.MinAttributeValue;
+            }
+        }
+
+        public static void SetAttribute(CharacterCreationDraft draft, PlayerAttributeKind kind, int value)
+        {
+            if (draft == null) return;
+            switch (kind)
+            {
+                case PlayerAttributeKind.Charisma: draft.Charisma = value; break;
+                case PlayerAttributeKind.StreetSmarts: draft.StreetSmarts = value; break;
+                case PlayerAttributeKind.Cool: draft.Cool = value; break;
+            }
+        }
+    }
 }

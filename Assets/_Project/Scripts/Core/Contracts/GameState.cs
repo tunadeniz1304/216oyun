@@ -17,6 +17,9 @@ namespace HouseEdge.Core.Contracts
     {
         public string DisplayName = "";
         public string Nickname = "";
+        // FIX-19: secilen koken Id'si. Eski kayitlarda alan yoktur; yuklemede
+        // GameStateValidator.Normalize varsayilan karta (Dock Rat) duser.
+        public string OriginId = "";
         public CharacterGender Gender = CharacterGender.Male;
         public string HairId = "";
         public string FaceId = "";

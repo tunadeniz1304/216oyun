@@ -56,33 +56,95 @@ namespace HouseEdge.UI
         public const float AppearanceButtonHeight = 40f;
         public const float AppearanceLastRowBottom = 3f * AppearanceRowStepY + 6f + 42f;
 
-        // Sag kart: adim bolumleri.
+        // FIX-19: varsayilan ad, giris sinirlari ve ust-orta isim alani.
+        public const string DefaultPlayerName = "Tony";
+        public const string NamePlaceholder = "Enter your name";
+        public const int MaxPlayerNameLength = 16;
+        public const float TopNameX = 750f;
+        public const float TopNameY = 52f;
+        public const float TopNameWidth = 420f;
+        public const float TopNameHeight = 44f;
+        public const float TopNamePrefixWidth = 60f;
+        public const float TopNameDividerX = 80f;
+        public const float TopNameTextX = 92f;
+        public const float TopNameFontSize = 22f;
+        public const float TopNamePrefixFontSize = 18f;
+        public const float TopNamePlaceholderFontSize = 22f;
+
+        // FIX-19: podyum karti altindaki isim levhasi (kart-goreli koordinat).
+        public const float PreviewNamePlateX = 70f;
+        public const float PreviewNamePlateY = 626f;
+        public const float PreviewNamePlateWidth = 320f;
+        public const float PreviewNamePlateHeight = 36f;
+        public const float PreviewNameFontSize = 20f;
+
+        // FIX-19: sag kartin altinda her adimda gorunen kompakt koken bolumu.
+        // Ustteki adim icerigi 0..320 araliginda kalir; koken basligi 322'de baslar.
+        public const float OriginTitleTopY = 322f;
+        public const float OriginTitleHeight = 24f;
+        public const float OriginCardTopY = 350f;
+        public const float OriginCardHeight = 76f;
+        public const float OriginCardGap = 6f;
+        public const float OriginCardTitleFontSize = 20f;
+        public const float OriginCardDescFontSize = 16f;
+        public const float OriginCardBonusFontSize = 16f;
+        public const float OriginTitleFontSize = 18f;
+
+        // Sag kart: adim bolumleri (FIX-19: koken bolumu icin sikistirilmis).
         public const float SectionHeight = 604f;
+        public const float StepContentMaxBottom = 320f;
+        public const float HintTitleTopY = 2f;
+        public const float HintTitleHeight = 28f;
+        public const float HintBodyTopY = 30f;
+        public const float HintBodyHeight = 40f;
+        public const float HintRuleTopY = 74f;
+        public const float HintStatsTitleTopY = 82f;
+        public const float HintStatsTitleHeight = 24f;
+        public const float HintPointsTopY = 82f;
+        public const float HintPointsX = 262f;
+        public const float HintPointsWidth = 134f;
+        public const float HintPointsHeight = 24f;
         public const float HintValueX = 316f;
         public const float HintValueWidth = 80f;
-        public const float HintValueBottom = 436f;
-        public const float HintTipTopY = 488f;
-        public const float HintTipHeight = 112f;
-        public const float IdentityTipTopY = 352f;
-        public const float IdentityTipHeight = 124f;
-        public const float AttributeRowStartY = 64f;
-        public const float AttributeRowStepY = 142f;
+        public const float HintRowStartY = 110f;
+        public const float HintRowStepY = 68f;
+        public const float HintRowNameHeight = 24f;
+        public const float HintRowDescOffset = 24f;
+        public const float HintRowDescHeight = 40f;
+        public const float HintLastDescBottom = HintRowStartY + 2f * HintRowStepY
+            + HintRowDescOffset + HintRowDescHeight;
+        public const float IdentityRowStartY = 4f;
+        public const float IdentityRowStepY = 76f;
+        public const float IdentityLabelHeight = 24f;
+        public const float IdentityInputOffsetY = 26f;
+        public const float IdentityInputHeight = 44f;
+        public const float IdentityTipTopY = 240f;
+        public const float IdentityTipHeight = 70f;
+        public const float AttributePointsTopY = 2f;
+        public const float AttributePointsHeight = 32f;
+        public const float AttributeRowStartY = 36f;
+        public const float AttributeRowStepY = 92f;
         public const float AttributeButtonSize = 42f;
         public const float AttributeMinusX = 242f;
         public const float AttributeValueX = 297f;
         public const float AttributeValueWidth = 44f;
         public const float AttributePlusX = 354f;
-        public const float AttributeDescTopOffset = 48f;
-        public const float AttributeDescHeight = 52f;
+        public const float AttributeDescTopOffset = 42f;
+        public const float AttributeDescHeight = 38f;
         public const float AttributeLastDescBottom = AttributeRowStartY + 2f * AttributeRowStepY
             + AttributeDescTopOffset + AttributeDescHeight;
-        public const float AttributeTipTopY = 474f;
-        public const float AttributeTipHeight = 116f;
-        public const float ConfirmTitleTopY = 18f;
-        public const float ConfirmSummaryCardTopY = 140f;
-        public const float ConfirmSummaryCardHeight = 340f;
-        public const float ConfirmNoteTopY = 502f;
-        public const float ConfirmNoteHeight = 44f;
+        public const float ConfirmTitleTopY = 4f;
+        public const float ConfirmTitleHeight = 34f;
+        public const float ConfirmSubTopY = 38f;
+        public const float ConfirmSubHeight = 24f;
+        public const float ConfirmSummaryCardTopY = 66f;
+        public const float ConfirmSummaryCardHeight = 216f;
+        public const float ConfirmSummaryInnerPadX = 20f;
+        public const float ConfirmSummaryInnerPadY = 12f;
+        public const float ConfirmSummaryFontSize = 16f;
+        public const float ConfirmNoteTopY = 290f;
+        public const float ConfirmNoteHeight = 22f;
+        public const float ConfirmLastBottom = ConfirmNoteTopY + ConfirmNoteHeight;
 
         /// <summary>R8: Sag kart bolum koordinatlarinin kart sinirlari icinde kaldigini dogrular.</summary>
         public static bool RightCardRectFits(float x, float y, float width, float height)
@@ -104,8 +166,48 @@ namespace HouseEdge.UI
                 && top + height <= CardHeight - CardBottomPadding + 0.01f;
         }
 
+        /// <summary>FIX-19: koken karti dikey konumu (sag kart section-goreli).</summary>
+        public static float OriginCardY(int index)
+        {
+            return OriginCardTopY + index * (OriginCardHeight + OriginCardGap);
+        }
+
+        /// <summary>FIX-19: koken karti sag kart sinirlari icinde mi?</summary>
+        public static bool OriginCardRectFits(int index)
+        {
+            if (index < 0 || index >= CharacterOriginCatalog.Count) return false;
+            return RightCardRectFits(RightContentLeft, OriginCardY(index), ContentWidth, OriginCardHeight);
+        }
+
+        /// <summary>FIX-19: ust-orta isim alani 1920x1080 sinirlari icinde mi?</summary>
+        public static bool TopNameRectFits()
+        {
+            return TopNameX >= 0f && TopNameY >= 0f
+                && TopNameX + TopNameWidth <= 1920f
+                && TopNameY + TopNameHeight <= CardTop - 0.01f
+                && TopNameX >= LeftCardX + LeftCardWidth - 0.01f
+                && TopNameX + TopNameWidth <= RightCardX + 0.01f;
+        }
+
+        /// <summary>FIX-19: podyum karti isim levhasi pano sinirlari icinde mi?</summary>
+        public static bool PreviewNamePlateFits()
+        {
+            return PreviewNamePlateX >= 0f && PreviewNamePlateY >= 0f
+                && PreviewNamePlateX + PreviewNamePlateWidth <= PreviewWidth + 0.01f
+                && PreviewNamePlateY + PreviewNamePlateHeight <= CardHeight + 0.01f
+                && PreviewNamePlateY >= 600f;
+        }
+
         /// <summary>R8: Sag ic bosluk (kart kenari - icerik sag kenari) >= 24 px.</summary>
         public static float RightInnerPadding => RightCardWidth - RightContentRight;
+        public static readonly Color OriginSelectedFrameColor = UiTheme.Gold500;
+        public static readonly Color OriginUnselectedFrameColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+        public static readonly Color OriginSelectedSurfaceColor = Color.white;
+        public static readonly Color OriginUnselectedSurfaceColor = new Color(0.955f, 0.935f, 0.895f, 1f);
+        public static readonly Color OriginCheckBadgeColor = UiTheme.Gold400;
+        public static readonly Color OriginCheckmarkColor = UiTheme.Ink900;
+        public static readonly Color OriginBonusColor = UiTheme.InkGold;
+        public static readonly Color NamePlaceholderColor = UiTheme.Hex("4F6072");
         public static readonly Color StepPipCurrentColor = UiTheme.Gold400;
         public static readonly Color StepPipDoneColor = UiTheme.GoldBorder;
         public static readonly Color StepPipUpcomingColor = UiTheme.Hex("566B80");
@@ -139,6 +241,11 @@ namespace HouseEdge.UI
         private TMP_InputField _nameInput;
         private TMP_InputField _nicknameInput;
         private TMP_InputField _venueNameInput;
+        private TMP_InputField _topNameInput;
+        private TextMeshProUGUI _previewNameText;
+        private Image[] _originFrames;
+        private Image[] _originSurfaces;
+        private Image[] _originCheckBadges;
         private Image _genderMaleImage;
         private Image _genderFemaleImage;
         private Image[] _skinSwatchImages;
@@ -179,6 +286,31 @@ namespace HouseEdge.UI
             _hintCoolValueText = UiLookup.FindText(transform, "StepHintSection/HintCoolValueText");
             _hintPointsText = UiLookup.FindText(transform, "StepHintSection/HintPointsText");
             _confirmSummaryText = UiLookup.FindText(transform, "ConfirmSection/ConfirmSummaryText");
+            _previewNameText = UiLookup.FindText(transform, "PreviewNameText");
+
+            _topNameInput = UiLookup.FindInput(transform, "TopNameInput");
+            if (_topNameInput != null)
+            {
+                _topNameInput.onValueChanged.AddListener(delegate (string v) { OnNameFieldChanged(_topNameInput, v); });
+                _topNameInput.onEndEdit.AddListener(OnNameFieldEndEdit);
+            }
+
+            _originFrames = new Image[CharacterOriginCatalog.Count];
+            _originSurfaces = new Image[CharacterOriginCatalog.Count];
+            _originCheckBadges = new Image[CharacterOriginCatalog.Count];
+            for (int o = 0; o < CharacterOriginCatalog.Count; o++)
+            {
+                int originIndex = o;
+                string cardPath = "OriginSection/OriginCard" + o;
+                _originFrames[o] = UiLookup.FindComponent<Image>(transform, cardPath);
+                _originSurfaces[o] = UiLookup.FindComponent<Image>(transform, cardPath + "/Surface");
+                _originCheckBadges[o] = UiLookup.FindComponent<Image>(transform, cardPath + "/CheckBadge");
+                UiLookup.FindButton(transform, cardPath, delegate
+                {
+                    AudioManager.Click();
+                    Controller().SelectOrigin(originIndex);
+                });
+            }
 
             _genderMaleImage = UiLookup.FindComponent<Image>(transform, "GenderSection/GenderMaleButton");
             _genderFemaleImage = UiLookup.FindComponent<Image>(transform, "GenderSection/GenderFemaleButton");
@@ -209,7 +341,11 @@ namespace HouseEdge.UI
             _nameInput = UiLookup.FindInput(transform, "IdentitySection/NameInput");
             _nicknameInput = UiLookup.FindInput(transform, "IdentitySection/NicknameInput");
             _venueNameInput = UiLookup.FindInput(transform, "IdentitySection/VenueNameInput");
-            WireInput("IdentitySection/NameInput", delegate (string v) { Controller().SetDisplayName(v); });
+            if (_nameInput != null)
+            {
+                _nameInput.onValueChanged.AddListener(delegate (string v) { OnNameFieldChanged(_nameInput, v); });
+                _nameInput.onEndEdit.AddListener(OnNameFieldEndEdit);
+            }
             WireInput("IdentitySection/NicknameInput", delegate (string v) { Controller().SetNickname(v); });
             WireInput("IdentitySection/VenueNameInput", delegate (string v) { Controller().SetVenueName(v); });
 
@@ -295,6 +431,7 @@ namespace HouseEdge.UI
         private void OnNextClicked()
         {
             AudioManager.Click();
+            CommitNameField();
             CharacterValidationResult result;
             if (!Controller().GoNext(out result))
             {
@@ -308,6 +445,7 @@ namespace HouseEdge.UI
         private void OnConfirmClicked()
         {
             AudioManager.Click();
+            CommitNameField();
             if (_session == null) _session = GameSession.Instance;
             if (_session == null) { UiLookup.SetText(_validationText, "No game session."); return; }
 
@@ -321,6 +459,7 @@ namespace HouseEdge.UI
             var options = new NewGameOptions();
             options.PlayerDisplayName = draft.DisplayName;
             options.PlayerNickname = draft.Nickname;
+            options.OriginId = draft.OriginId;
             options.Gender = draft.Gender;
             options.HairId = draft.ResolvedHairId;
             options.FaceId = draft.ResolvedFaceId;
@@ -364,6 +503,7 @@ namespace HouseEdge.UI
             UiLookup.SetText(_stepIndicatorText, FormatStepCounter(step));
             RefreshStepPips(step);
             RefreshGenderAndSkinHighlights(draft);
+            RefreshOriginCards(draft);
             SyncIdentityInputs(draft);
             // R-11: sol APPEARANCE kartı (cinsiyet + görünüm) her adımda görünür;
             // sağ kart adıma göre kimlik / nitelik / onay / ipucu gösterir.
@@ -387,29 +527,137 @@ namespace HouseEdge.UI
             UiLookup.SetText(_hintCharismaValueText, draft.Charisma.ToString());
             UiLookup.SetText(_hintStreetSmartsValueText, draft.StreetSmarts.ToString());
             UiLookup.SetText(_hintCoolValueText, draft.Cool.ToString());
-            UiLookup.SetText(_hintPointsText, "Unspent points: " + draft.UnspentPoints + " — spend on Attributes.");
+            UiLookup.SetText(_hintPointsText, "Unspent: " + draft.UnspentPoints);
             UiLookup.SetText(_confirmSummaryText, FormatConfirmSummary(draft));
 
             UiLookup.SetText(_summaryText, FormatSummaryLine(draft));
+            UiLookup.SetText(_previewNameText, FormatDisplayName(draft));
             controller.RefreshPreview();
         }
 
-        /// <summary>Onay adımındaki BOSS PROFILE özeti (R7) — boş alan yerine boss kartı.</summary>
+        /// <summary>Onay adımındaki BOSS PROFILE özeti (R7/R8) — boş alan yerine boss kartı.</summary>
         public static string FormatConfirmSummary(CharacterCreationDraft draft)
         {
             if (draft == null) return "";
-            string name = SanitizeVisibleName(draft.DisplayName, "No name yet", false);
+            string name = FormatDisplayName(draft);
             string nickname = string.IsNullOrWhiteSpace(draft.Nickname)
-                ? "No nickname" : "\"" + SanitizeVisibleName(draft.Nickname, "Tony", false) + "\"";
+                ? "No nickname" : "\"" + SanitizeVisibleName(draft.Nickname, DefaultPlayerName, false) + "\"";
             string venue = SanitizeVisibleName(draft.VenueName, "No sign yet", true);
+            string originLine = CharacterOriginCatalog.FormatSummaryLine(draft.OriginId);
             return "Name: " + name
                 + "\nNickname: " + nickname
+                + "\nOrigin: " + originLine
                 + "\nVenue sign: " + venue
                 + "\n\nCharisma " + draft.Charisma + " · Street Smarts " + draft.StreetSmarts + " · Cool " + draft.Cool
                 + "\n" + draft.Gender + " · Hair " + (draft.HairIndex + 1) + "/" + CharacterOptionCatalog.HairOptionCount
                 + " · Face " + (draft.FaceIndex + 1) + "/" + CharacterOptionCatalog.FaceOptionCount
-                + " · Skin " + (draft.SkinToneIndex + 1) + "/" + CharacterOptionCatalog.SkinToneCount
+                + "\nSkin " + (draft.SkinToneIndex + 1) + "/" + CharacterOptionCatalog.SkinToneCount
                 + " · Outfit " + (draft.OutfitIndex + 1) + "/" + CharacterOptionCatalog.StarterOutfitOptionCount;
+        }
+
+        /// <summary>FIX-19: ozet/podyum/onay icin gorunen ad (bos ise "Tony").</summary>
+        public static string FormatDisplayName(CharacterCreationDraft draft)
+        {
+            if (draft == null) return DefaultPlayerName;
+            return SanitizeVisibleName(draft.DisplayName, DefaultPlayerName, false);
+        }
+
+        /// <summary>
+        /// FIX-19: isim alani canli girdi temizligi — yalniz ASCII harf, bosluk
+        /// ve tire; ustuste bosluk/tire yok, bas bosluk/tire yok; en fazla 16
+        /// karakter. Kullanici kelime arasi bosluk yazabilsin diye sondaki tek
+        /// bosluk/tire yazim sirasinda korunur (Commit'te kirpilir).
+        /// Rakam, noktalama ve ASCII disi karakterler (Turkce harfler dahil) atilir.
+        /// </summary>
+        public static string SanitizeNameInput(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            var sb = new System.Text.StringBuilder(MaxPlayerNameLength);
+            for (int i = 0; i < raw.Length && sb.Length < MaxPlayerNameLength; i++)
+            {
+                char c = raw[i];
+                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
+                {
+                    sb.Append(c);
+                    continue;
+                }
+                if (c == ' ' || c == '-')
+                {
+                    if (sb.Length == 0) continue;
+                    char last = sb[sb.Length - 1];
+                    if (last == ' ' || last == '-') continue;
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// FIX-19: alandan cikarken / NEXT-onay oncesi son deger. Sondaki bosluk
+        /// ve tire kirpilir; bos kalirsa varsayilan "Tony" kullanilir.
+        /// </summary>
+        public static string NormalizeNameForCommit(string raw)
+        {
+            string cleaned = SanitizeNameInput(raw).Trim().TrimEnd('-').Trim();
+            return cleaned.Length == 0 ? DefaultPlayerName : cleaned;
+        }
+
+        private void OnNameFieldChanged(TMP_InputField source, string raw)
+        {
+            string sanitized = SanitizeNameInput(raw);
+            if (source != null && source.text != sanitized)
+            {
+                source.SetTextWithoutNotify(sanitized);
+                source.caretPosition = sanitized.Length;
+                source.selectionAnchorPosition = sanitized.Length;
+                source.selectionFocusPosition = sanitized.Length;
+            }
+            Controller().SetDisplayName(sanitized);
+        }
+
+        private void OnNameFieldEndEdit(string raw)
+        {
+            CharacterCreationController controller = Controller();
+            if (controller == null || controller.Draft == null) return;
+            string committed = NormalizeNameForCommit(controller.Draft.DisplayName);
+            if (committed != controller.Draft.DisplayName)
+            {
+                controller.SetDisplayName(committed);
+            }
+        }
+
+        private void CommitNameField()
+        {
+            CharacterCreationController controller = Controller();
+            if (controller == null || controller.Draft == null) return;
+            string committed = NormalizeNameForCommit(controller.Draft.DisplayName);
+            if (committed != controller.Draft.DisplayName)
+            {
+                controller.SetDisplayName(committed);
+            }
+        }
+
+        private void RefreshOriginCards(CharacterCreationDraft draft)
+        {
+            if (_originFrames == null) return;
+            string selectedId = CharacterOriginCatalog.NormalizeId(draft.OriginId);
+            for (int i = 0; i < _originFrames.Length; i++)
+            {
+                CharacterOriginOption option = CharacterOriginCatalog.Get(i);
+                bool selected = option != null && option.Id == selectedId;
+                if (_originFrames[i] != null)
+                {
+                    _originFrames[i].color = selected ? OriginSelectedFrameColor : OriginUnselectedFrameColor;
+                }
+                if (_originSurfaces != null && i < _originSurfaces.Length && _originSurfaces[i] != null)
+                {
+                    _originSurfaces[i].color = selected ? OriginSelectedSurfaceColor : OriginUnselectedSurfaceColor;
+                }
+                if (_originCheckBadges != null && i < _originCheckBadges.Length && _originCheckBadges[i] != null)
+                {
+                    _originCheckBadges[i].gameObject.SetActive(selected);
+                }
+            }
         }
 
         /// <summary>Adım sayacı: "2 / 5" (R7; eski [x][>] glif satırı kaldırıldı).</summary>
@@ -437,15 +685,16 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// R7 ozet satiri: isim yoksa "No name yet", lakap yoksa tirnak/"? "
-        /// uretmez; tasmasiz tek satir. Saf C#, test edilebilir.
+        /// R7/FIX-19 ozet satiri: girilen ad aninda gorunur; alan bos ise
+        /// varsayilan "Tony" yazilir ("No name yet" kaldirildi). Lakap yoksa
+        /// tirnak/"?" uretilmez; tasmasiz tek satir. Saf C#, test edilebilir.
         /// </summary>
         public static string FormatSummaryLine(CharacterCreationDraft draft)
         {
             if (draft == null) return "";
-            string name = SanitizeVisibleName(draft.DisplayName, "No name yet", false);
+            string name = FormatDisplayName(draft);
             string line = name;
-            if (!string.IsNullOrWhiteSpace(draft.Nickname)) line += " \"" + SanitizeVisibleName(draft.Nickname, "Tony", false) + "\"";
+            if (!string.IsNullOrWhiteSpace(draft.Nickname)) line += " \"" + SanitizeVisibleName(draft.Nickname, DefaultPlayerName, false) + "\"";
             line += " · " + draft.Gender
                 + " · Hair " + (draft.HairIndex + 1) + "/" + CharacterOptionCatalog.HairOptionCount
                 + " · Face " + (draft.FaceIndex + 1) + "/" + CharacterOptionCatalog.FaceOptionCount
@@ -510,9 +759,11 @@ namespace HouseEdge.UI
         }
 
         // Randomize bos isimleri doldurunca input metinleri de guncellenir;
-        // kullanicinin yazdigi metinle ayni degerdeyse dokunulmaz.
+        // kullanicinin yazdigi metinle ayni degerdeyse dokunulmaz. FIX-19:
+        // ust-orta isim alani ve kimlik adimi ayni DisplayName'e baglidir.
         private void SyncIdentityInputs(CharacterCreationDraft draft)
         {
+            SetInputWithoutNotify(_topNameInput, draft.DisplayName);
             SetInputWithoutNotify(_nameInput, draft.DisplayName);
             SetInputWithoutNotify(_nicknameInput, draft.Nickname);
             SetInputWithoutNotify(_venueNameInput, draft.VenueName);
