@@ -2778,7 +2778,8 @@ namespace HouseEdge.Editor
             SettingsAddShadow(resumeButton.gameObject, 0.42f, -5f);
 
             Button save = MakeButton(ctx, panel, "SaveGameButton", "SAVE GAME", 19f, ButtonVariant.GoldGhost);
-            PlaceFixed(save.gameObject, 28f, PauseSettingsPanel.ResumeTop, 212f, PauseSettingsPanel.ResumeHeight);
+            PlaceFixed(save.gameObject, PauseSettingsPanel.ContentLeft, PauseSettingsPanel.ResumeTop, 212f,
+                PauseSettingsPanel.ResumeHeight);
 
             Button back = MakeButton(ctx, panel, "BackToMenuButton", "Back to menu", 18f, ButtonVariant.GoldGhost);
             PlaceFixed(back.gameObject, (PauseSettingsPanel.PanelWidth - 240f) * 0.5f,

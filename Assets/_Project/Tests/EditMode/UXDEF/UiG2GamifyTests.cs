@@ -41,7 +41,12 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(PauseSettingsPanel.PanelHeight, Is.LessThanOrEqualTo(1080f));
             Assert.That(PauseSettingsPanel.ContentLeft + PauseSettingsPanel.ContentWidth,
                 Is.EqualTo(PauseSettingsPanel.PanelWidth - PauseSettingsPanel.ContentLeft).Within(0.01f),
-                "icerik iki yanda esit 28 px pay ile ortalanir");
+                "icerik iki yanda esit pay ile ortalanir");
+            // Icerik cercevenin altin cizgisine (kenardan 24..29 px) degmez, en az 12 px icerde.
+            Assert.That(PauseSettingsPanel.ContentLeft,
+                Is.GreaterThanOrEqualTo(PauseSettingsPanel.FrameLineInset + 12f));
+            Assert.That(PauseSettingsPanel.ResumeRect().xMin - 212f,
+                Is.GreaterThanOrEqualTo(PauseSettingsPanel.ContentLeft), "SAVE GAME, RESUME'a degmez");
 
             // Bolum basliklari (AUDIO / DISPLAY / GAMEPLAY) sirali ve ic ice degil.
             for (int i = 1; i < 3; i++)

@@ -27,8 +27,14 @@ namespace HouseEdge.UI
         // ------------------------------------------------------------------
         public const float PanelWidth = 840f;
         public const float PanelHeight = 640f;
-        public const float ContentLeft = 28f;
-        public const float ContentWidth = 784f;
+        /// <summary>
+        /// İçeriğin panel kenarından boşluğu. ui_panel_frame_ai_dark'ın altın çizgisi
+        /// kenardan 24..29 px içeride; eskiden içerik 28'den başlayıp çizgiye değiyordu
+        /// (slider, yüzde çipi, çözünürlük kartları). Çizgiden 15 px içeride başlar.
+        /// </summary>
+        public const float FrameLineInset = 29f;
+        public const float ContentLeft = 44f;
+        public const float ContentWidth = PanelWidth - 2f * ContentLeft;
         public const float HeaderHeight = 60f;
         public const float SectionTitleHeight = 26f;
         public const float AudioSectionTop = 92f;
@@ -44,25 +50,26 @@ namespace HouseEdge.UI
         public const float RowLabelHeight = 26f;
         public const float RowLabelFontSize = 21f;
         public const float SliderRowHeight = 34f;
-        public const float SliderWidth = 606f;
+        public const float SliderWidth = ContentWidth - ValueChipWidth - ValueChipGap;
+        public const float ValueChipGap = 16f;
         public const float SliderTrackHeight = 16f;
         public const float SliderKnobOuter = 32f;
         public const float SliderKnobInner = 24f;
-        public const float ValueChipX = 650f;
+        public const float ValueChipX = ContentLeft + ContentWidth - ValueChipWidth;
         public const float ValueChipWidth = 162f;
         public const float ValueChipHeight = 32f;
         public const float PercentFontSize = 20f;
 
         public const float FullscreenRowTop = 302f;
         public const float ResolutionCardTop = 344f;
-        public const float ResolutionCardWidth = 384f;
+        public const float ResolutionCardWidth = (ContentWidth - ResolutionCardGap) * 0.5f;
         public const float ResolutionCardHeight = 76f;
         public const float ResolutionCardGap = 16f;
         public const float TipsRowTop = 468f;
         public const float SwitchWidth = UiToggleSwitch.TrackWidth;
         public const float SwitchHeight = UiToggleSwitch.TrackHeight;
         public const float SwitchKnobSize = UiToggleSwitch.KnobSize;
-        public const float ToggleLabelX = 94f;
+        public const float ToggleLabelX = ContentLeft + 66f;
         public const float ToggleLabelFontSize = 21f;
         public const float ToggleRowHeight = 32f;
 
