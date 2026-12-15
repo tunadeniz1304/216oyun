@@ -275,8 +275,9 @@ namespace HouseEdge.UI
         // kenarına 0 px dayanmaz, kartlar/sekme/başlık panel kenarından kesilmez.
         // PanelRoot yüksekliği 854 px (üst 130, alt 96; HUD altı + 96 alt çubuk payı).
         // 9-slice çerçeve kalınlığı 36 px: içerik üstte 34, altta en fazla 818'de biter.
-        // FIX-11 (r10): gövde 16-18 px (eski 12-16), başlık 18-20 px; durum kartı 160 px,
-        // sekmeler 34/30 px, kart alanı 2 satır (2×196+12=404) + 8 px maske payı = 412 px.
+        // UI-G3 (r12): durum satırı yerine 2 sütunlu hazırlık rozetleri (3×32 px),
+        // 3 istatistik çipi ve seçili eşya satırı; durum kartı 180 px, sekmeler
+        // 264/336, kart alanı 368..776 (2×196 + 12 = 404 px + maske payı).
         public const float PanelWidth = 520f;
         public const float PanelHeight = 854f;
         public const float PanelPadX = 28f;
@@ -284,20 +285,20 @@ namespace HouseEdge.UI
         public const float HeaderTop = 34f;
         public const float HeaderHeight = 40f;
         public const float StatusTop = 78f;
-        public const float StatusHeight = 160f;
+        public const float StatusHeight = 180f;
         public const float StatusPadLeft = 10f;
         public const float StatusPadRight = 10f;
         public const float StatusColumnGap = 8f;
-        public const float PrimaryTabsTop = 244f;
+        public const float PrimaryTabsTop = 264f;
         public const float PrimaryTabHeight = 34f;
         public const float PrimaryTabGap = 8f;
         public const float PrimaryRowGap = 4f;
-        public const float SecondaryTabsTop = 322f;
+        public const float SecondaryTabsTop = 336f;
         public const float SecondaryTabHeight = 30f;
         public const float SecondaryTabGap = 6f;
-        public const float ViewportTop = 356f;
-        public const float ViewportHeight = 412f;
-        public const float FooterTop = 774f;
+        public const float ViewportTop = 368f;
+        public const float ViewportHeight = 408f;
+        public const float FooterTop = 776f;
         public const float FooterHeight = 40f;
         public const float StatusFontSize = 17f;
         public const float SummaryFontSize = 18f;
@@ -307,6 +308,53 @@ namespace HouseEdge.UI
         public const float SecondaryTabFontSize = 16f;
         public const float HeaderTitleFontSize = 28f;
         public const float OpenNightFontSize = 20f;
+
+        // --- UI-G3 hazırlık rozetleri (2 sütun × 3 satır) ---
+        public const int ReadinessChipCount = 5;
+        public const float ChipPadX = 10f;
+        public const float ChipGapX = 8f;
+        public const float ChipWidth = 218f;
+        public const float ChipHeight = 32f;
+        public const float ChipGapY = 4f;
+        public const float ChipRowTop = 6f;
+        public const float ChipIconSize = 18f;
+        public const float ChipIconLeft = 8f;
+        public const float ChipLabelLeft = 30f;
+        public const float ChipLabelFontSize = 16f;
+        public const float ChipAccentWidth = 3f;
+
+        // --- UI-G3 "Tonight" istatistik çipleri (kişi / gelir / net) ---
+        public const int StatChipCount = 3;
+        public const float StatRowTop = 112f;
+        public const float StatChipHeight = 34f;
+        public const float StatChipGap = 4f;
+        public const float StatGuestsWidth = 118f;
+        public const float StatRevenueWidth = 162f;
+        public const float StatNetWidth = 156f;
+        public const float StatIconSize = 16f;
+        public const float StatIconLeft = 7f;
+        public const float StatValueLeft = 27f;
+        public const float StatValueFontSize = 17f;
+
+        // --- UI-G3 seçili eşya / ipucu satırı ---
+        public const float ContextRowTop = 150f;
+        public const float ContextRowHeight = 24f;
+        public const float ContextIconSize = 18f;
+        public const float ContextTextLeft = 34f;
+        public const float ContextFontSize = 17f;
+        public const float ContextChipWidth = 142f;
+        public const float ContextChipHeight = 22f;
+        public const float ContextChipFontSize = 13f;
+
+        // --- UI-G3 katalog kartı tip rozeti / kilit ---
+        public const float CardBadgeHeight = 20f;
+        public const float CardBadgeTop = 8f;
+        public const float CardBadgeRight = 8f;
+        public const float CardBadgeFontSize = 11f;
+        public const float CardBadgeMaxWidth = 108f;
+        public const float CardBadgeIconSize = 11f;
+        public const float CardLockIconSize = 16f;
+        public const float CardLiftPixels = 3f;
 
         // FIX-11 krem paleti (E6 bandına düşmeyen sıcak krem ailesi):
         // panel #F4F1E8, durum kartı #FBF7EE, sekmeler #F5F1E8 + altın çerçeve/gölge.
@@ -319,6 +367,44 @@ namespace HouseEdge.UI
         public static float ColLeftWidth()
         {
             return (PanelInnerWidth - 2f * StatusPadLeft - StatusColumnGap) * 0.5f;
+        }
+
+        /// <summary>i. hazırlık rozetinin sol-üst köşesi (2 sütun × 3 satır).</summary>
+        public static void ReadinessChipOffset(int index, out float x, out float y)
+        {
+            int safe = Mathf.Clamp(index, 0, ReadinessChipCount - 1);
+            int col = safe % 2;
+            int row = safe / 2;
+            x = ChipPadX + col * (ChipWidth + ChipGapX);
+            y = ChipRowTop + row * (ChipHeight + ChipGapY);
+        }
+
+        /// <summary>i. "Tonight" istatistik çipinin konumu ve genişliği.</summary>
+        public static void StatChipRect(int index, out float x, out float y, out float width)
+        {
+            int safe = Mathf.Clamp(index, 0, StatChipCount - 1);
+            width = safe == 0 ? StatGuestsWidth : (safe == 1 ? StatRevenueWidth : StatNetWidth);
+            x = ChipPadX;
+            if (safe >= 1) x += StatGuestsWidth;
+            if (safe >= 2) x += StatRevenueWidth;
+            x += safe * StatChipGap;
+            y = StatRowTop;
+        }
+
+        /// <summary>
+        /// Rozet metnini kart içine sığacak şekilde kısaltır (kelime sınırında,
+        /// tek "…" ile). Katalog kartının birincil ad/tutar ellipsis kuralı
+        /// değişmez; burada yalnız küçük durum etiketi kısalır.
+        /// </summary>
+        public static string CompactChipLabel(string text, int maxChars)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            string trimmed = text.Trim();
+            if (maxChars <= 0 || trimmed.Length <= maxChars) return trimmed;
+            int cut = Mathf.Clamp(maxChars, 1, trimmed.Length);
+            int space = trimmed.LastIndexOf(' ', cut - 1);
+            if (space >= Mathf.Max(4, cut / 2)) cut = space;
+            return trimmed.Substring(0, cut).TrimEnd() + "…";
         }
 
         public static float PrimaryRow1Width()
@@ -509,6 +595,7 @@ namespace HouseEdge.UI
             AddTab("TabRenovationButton", BuildCatalogTab.Renovation, true);
             AddTab("TabStaffButton", BuildCatalogTab.Staff, true);
             AddTab("TabFinanceButton", BuildCatalogTab.Finance, true);
+            ApplyTabIcons();
 
             _spritesById.Clear();
             if (itemIds != null && itemSprites != null)
@@ -538,6 +625,72 @@ namespace HouseEdge.UI
                 Secondary = secondary
             };
             _tabs.Add(entry);
+        }
+
+        /// <summary>
+        /// UI-G3: sekmeler ikonlu (GAMES zar/kart, COMFORT koltuk, DECOR bitki,
+        /// SECURITY kalkan, INFRASTRUCTURE bina; alt sekmeler kapı/anahtar/personel/
+        /// kasa/harita). Sekme mantığı değişmez; yalnız etiketin soluna 13–15 px
+        /// ikon eklenir ve etiket aynı ölçüde sağa kayar.
+        /// </summary>
+        private void ApplyTabIcons()
+        {
+            // Yalnız çalışma anında: SceneBuilder sahneyi editörde kurarken
+            // üretilen doku sprite'ları serileşemez (sahneye null yazılırdı).
+            if (!Application.isPlaying) return;
+            for (int i = 0; i < _tabs.Count; i++)
+            {
+                TabRef tab = _tabs[i];
+                float size = tab.Secondary
+                    ? UiGameBits.SecondaryTabIconSize
+                    : UiGameBits.TabIconSize;
+                AddTabIcon(tab.Button, TabIconFor(tab.Tab), size, tab.Label);
+            }
+            Button cityMap = UiLookup.FindComponent<Button>(_panel != null ? _panel : transform, "CityMapButton");
+            TextMeshProUGUI cityMapLabel = cityMap != null ? UiLookup.FindText(cityMap.transform, "Label") : null;
+            AddTabIcon(cityMap, UiGameBits.UiGameIcon.Map, UiGameBits.SecondaryTabIconSize, cityMapLabel);
+        }
+
+        private static UiGameBits.UiGameIcon TabIconFor(BuildCatalogTab tab)
+        {
+            switch (tab)
+            {
+                case BuildCatalogTab.Games: return UiGameBits.UiGameIcon.Cards;
+                case BuildCatalogTab.Comfort: return UiGameBits.UiGameIcon.Chair;
+                case BuildCatalogTab.Decor: return UiGameBits.UiGameIcon.Plant;
+                case BuildCatalogTab.Security: return UiGameBits.UiGameIcon.Shield;
+                case BuildCatalogTab.Infrastructure: return UiGameBits.UiGameIcon.Building;
+                case BuildCatalogTab.Rooms: return UiGameBits.UiGameIcon.Door;
+                case BuildCatalogTab.Renovation: return UiGameBits.UiGameIcon.Wrench;
+                case BuildCatalogTab.Staff: return UiGameBits.UiGameIcon.Staff;
+                case BuildCatalogTab.Finance: return UiGameBits.UiGameIcon.Finance;
+                default: return UiGameBits.UiGameIcon.Sparkle;
+            }
+        }
+
+        private static void AddTabIcon(Button button, UiGameBits.UiGameIcon kind, float size,
+            TextMeshProUGUI label)
+        {
+            if (button == null) return;
+            if (button.transform.Find("TabIcon") != null) return;
+            var obj = new GameObject("TabIcon", typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(button.transform, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(6f, 0f);
+            rect.sizeDelta = new Vector2(size, size);
+            var image = obj.GetComponent<Image>();
+            image.sprite = UiGameBits.Icon(kind);
+            image.preserveAspect = true;
+            image.color = BuildCatalogRules.TabInk;
+            image.raycastTarget = false;
+            if (label != null)
+            {
+                Vector2 min = label.rectTransform.offsetMin;
+                label.rectTransform.offsetMin = new Vector2(min.x + size + 4f, min.y);
+            }
         }
 
         public void EnsureBound()
@@ -709,7 +862,7 @@ namespace HouseEdge.UI
 
         public Button AddItemCard(string cardName, Sprite sprite, string monogram, string title, string price,
             string upkeep, string effect, string badge, bool locked, bool selected, Color imageAreaColor,
-            Action onClick)
+            Action onClick, bool affordable = true, string lockHint = null)
         {
             // FIX-20 / BUG-R10-06: tema kartı "TH" monogramı yerine oda/tema
             // paleti önizlemesi kullanır; monogram hiç basılmaz.
@@ -728,7 +881,113 @@ namespace HouseEdge.UI
                 onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
             ApplyCatalogIconFraming(button, sprite, themeCard);
             PlaceCard(button, _itemCount++);
+            ApplyCardChrome(button, badge, locked, affordable, lockHint);
             return button;
+        }
+
+        /// <summary>
+        /// UI-G3 kart cilası: tip rozeti sağ üstte (TABLE/BAR/DECOR ...), kilitliyse
+        /// rozet "kilit ikonu + gereksinim" olur; para yetmiyorsa fiyat kırmızıya
+        /// değil soluk laciverte döner; hover'da kart 3 px kalkar + altın çerçeve.
+        /// </summary>
+        private void ApplyCardChrome(Button card, string badge, bool locked, bool affordable, string lockHint)
+        {
+            if (card == null) return;
+            TextMeshProUGUI legacyBadge = UiLookup.FindText(card.transform, "BadgeText");
+            Image legacyBadgeBg = UiLookup.FindImage(card.transform, "BadgeBg");
+            // Eski sol-üst rozet yerine sağ üstte tipli rozet kullanılır; eski
+            // nesneler görsel gürültü yapmasın diye kapatılır.
+            if (legacyBadge != null) legacyBadge.gameObject.SetActive(false);
+            if (legacyBadgeBg != null) legacyBadgeBg.gameObject.SetActive(false);
+
+            string label = string.IsNullOrEmpty(badge) ? "" : badge.Trim().ToUpperInvariant();
+            if (locked && !string.IsNullOrEmpty(lockHint)) label = lockHint.Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(label)) BuildCardTypeBadge(card, label, locked, legacyBadge);
+
+            if (!locked && !affordable)
+            {
+                TextMeshProUGUI price = UiLookup.FindText(card.transform, "PriceText");
+                if (price != null) price.color = UiTheme.Ink600;
+                TextMeshProUGUI upkeep = UiLookup.FindText(card.transform, "UpkeepText");
+                if (upkeep != null) upkeep.color = UiTheme.Ink600;
+            }
+            if (locked)
+            {
+                Image cardImage = card.GetComponent<Image>();
+                if (cardImage != null)
+                    cardImage.color = Color.Lerp(UiLookup.CatalogCardSurfaceColor(), UiTheme.CreamDisabled, 0.35f);
+            }
+            var lift = card.GetComponent<UiCardLift>();
+            if (lift == null) lift = card.gameObject.AddComponent<UiCardLift>();
+            lift.Configure(BuildCatalogRules.CardLiftPixels, locked);
+        }
+
+        private static void BuildCardTypeBadge(Button card, string label, bool locked, TextMeshProUGUI styleSource)
+        {
+            var badgeObj = new GameObject("TypeBadge", typeof(RectTransform), typeof(Image));
+            badgeObj.transform.SetParent(card.transform, false);
+            var badgeRect = badgeObj.GetComponent<RectTransform>();
+            float width = Mathf.Min(BuildCatalogRules.CardBadgeMaxWidth,
+                label.Length * 8.2f + (locked ? 26f : 12f));
+            badgeRect.anchorMin = new Vector2(1f, 1f);
+            badgeRect.anchorMax = new Vector2(1f, 1f);
+            badgeRect.pivot = new Vector2(1f, 1f);
+            badgeRect.anchoredPosition = new Vector2(-BuildCatalogRules.CardBadgeRight,
+                -BuildCatalogRules.CardBadgeTop);
+            badgeRect.sizeDelta = new Vector2(width, BuildCatalogRules.CardBadgeHeight);
+            var badgeImage = badgeObj.GetComponent<Image>();
+            badgeImage.sprite = UiGameBits.Rounded(7);
+            badgeImage.type = Image.Type.Sliced;
+            badgeImage.color = locked
+                ? new Color32(0xF3, 0xD9, 0xA8, 0xFF)
+                : new Color32(0xF0, 0xE7, 0xD2, 0xFF);
+            badgeImage.raycastTarget = false;
+
+            float textLeft = 6f;
+            if (locked)
+            {
+                var lockObj = new GameObject("LockIcon", typeof(RectTransform), typeof(Image));
+                lockObj.transform.SetParent(badgeObj.transform, false);
+                var lockRect = lockObj.GetComponent<RectTransform>();
+                lockRect.anchorMin = new Vector2(0f, 0.5f);
+                lockRect.anchorMax = new Vector2(0f, 0.5f);
+                lockRect.pivot = new Vector2(0f, 0.5f);
+                lockRect.anchoredPosition = new Vector2(5f, 0f);
+                lockRect.sizeDelta = new Vector2(BuildCatalogRules.CardBadgeIconSize,
+                    BuildCatalogRules.CardBadgeIconSize);
+                var lockImage = lockObj.GetComponent<Image>();
+                lockImage.sprite = UiGameBits.Icon(UiGameBits.UiGameIcon.Lock);
+                lockImage.preserveAspect = true;
+                lockImage.color = UiTheme.InkGold;
+                lockImage.raycastTarget = false;
+                textLeft = 18f;
+            }
+
+            var textObj = new GameObject("Label", typeof(RectTransform));
+            textObj.transform.SetParent(badgeObj.transform, false);
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = new Vector2(0f, 0f);
+            textRect.anchorMax = new Vector2(1f, 1f);
+            textRect.offsetMin = new Vector2(textLeft, 0f);
+            textRect.offsetMax = new Vector2(-5f, 0f);
+            var text = textObj.AddComponent<TextMeshProUGUI>();
+            if (styleSource != null && styleSource.font != null)
+            {
+                text.font = styleSource.font;
+                if (styleSource.fontSharedMaterial != null) text.fontSharedMaterial = styleSource.fontSharedMaterial;
+            }
+            text.text = label;
+            text.fontSize = 13f;
+            text.fontSizeMax = 13f;
+            text.fontSizeMin = 11f;
+            text.enableAutoSizing = true;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.alignment = TextAlignmentOptions.Center;
+            text.verticalAlignment = VerticalAlignmentOptions.Middle;
+            text.fontStyle = FontStyles.Bold;
+            text.color = locked ? UiTheme.InkGold : UiTheme.Ink900;
+            text.raycastTarget = false;
         }
 
         private void ApplyCatalogIconFraming(Button button, Sprite sprite, bool themeCard)
@@ -904,6 +1163,7 @@ namespace HouseEdge.UI
                 upkeep, effect, badge, false, selected, imageAreaColor,
                 onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
             PlaceCard(button, _roomCount++);
+            ApplyCardChrome(button, badge, false, true, null);
             return button;
         }
 
@@ -914,6 +1174,7 @@ namespace HouseEdge.UI
                 upkeep, effect, badge, false, selected, imageAreaColor,
                 onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
             PlaceCard(button, _renovationCount++);
+            ApplyCardChrome(button, badge, false, true, null);
             return button;
         }
 
@@ -924,6 +1185,7 @@ namespace HouseEdge.UI
                 upkeep, effect, badge, false, selected, imageAreaColor,
                 onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
             PlaceCard(button, _candidateCount++);
+            ApplyCardChrome(button, badge, false, true, null);
             return button;
         }
 

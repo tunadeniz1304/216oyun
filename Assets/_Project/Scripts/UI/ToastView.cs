@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using HouseEdge.Core;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -280,6 +281,19 @@ namespace HouseEdge.UI
 
         private readonly List<TextMeshProUGUI> _slots = new List<TextMeshProUGUI>();
         private readonly ToastQueue _queue = new ToastQueue();
+        // UI-G3 ikonlu bildirim satırları: her toast kendi krem kartında, solda
+        // renkli madalyon (tik/i/!/x) ve altın sol çizgi; 150 ms fade + slide.
+        private readonly List<GameObject> _rowObjects = new List<GameObject>();
+        private readonly List<RectTransform> _rowRects = new List<RectTransform>();
+        private readonly List<RectTransform> _rowSlides = new List<RectTransform>();
+        private readonly List<CanvasGroup> _rowGroups = new List<CanvasGroup>();
+        private readonly List<Image> _rowCards = new List<Image>();
+        private readonly List<Image> _rowAccents = new List<Image>();
+        private readonly List<Image> _rowMedals = new List<Image>();
+        private readonly List<Image> _rowGlyphs = new List<Image>();
+        private readonly float[] _rowShownAt = { -1f, -1f, -1f };
+        private readonly string[] _rowKeys = { "", "", "" };
+        private bool _panelImageCaptured;
         private GameObject _panel;
         private RectTransform _panelRect;
         private GameSession _session;
@@ -370,6 +384,26 @@ namespace HouseEdge.UI
             _modalWasBlocked = false;
             bool layoutChanged = UpdateLayout();
             if (_queue.Count != before || layoutChanged || justUnblocked) RefreshView();
+            UpdateRowAnimations(now);
+        }
+
+        /// <summary>Yeni satır 150 ms fade + 8 px slide ile belirir (mevcut desen).</summary>
+        private void UpdateRowAnimations(float now)
+        {
+            for (int i = 0; i < _rowObjects.Count; i++)
+            {
+                if (_rowObjects[i] == null || !_rowObjects[i].activeSelf) continue;
+                float shownAt = _rowShownAt[i];
+                if (shownAt < 0f) continue;
+                float p = Mathf.Clamp01((now - shownAt) / HudLayout.ToastFadeSeconds);
+                float eased = 1f - (1f - p) * (1f - p) * (1f - p);
+                if (_rowGroups[i] != null) _rowGroups[i].alpha = eased;
+                if (_rowSlides[i] != null)
+                {
+                    _rowSlides[i].anchoredPosition =
+                        new Vector2((1f - eased) * HudLayout.ToastSlideInPixels, 0f);
+                }
+            }
         }
 
         private void Subscribe()
@@ -437,29 +471,19 @@ namespace HouseEdge.UI
             {
                 TextMeshProUGUI slot = _slots[i];
                 if (slot == null) continue;
+                SetRowVisible(i, i < shownCount);
                 if (i < shownCount)
                 {
                     UiLookup.SetText(slot, visible[i].Text);
-                    slot.color = _singleMode ? KindColor(ToastKind.Info) : KindColor(visible[i].Kind);
-                    if (_singleMode)
-                    {
-                        slot.enableAutoSizing = false;
-                        slot.fontSize = HudLayout.SingleToastFontSize;
-                        slot.fontSizeMax = HudLayout.SingleToastFontSize;
-                        slot.fontSizeMin = HudLayout.SingleToastFontSize;
-                        slot.textWrappingMode = TextWrappingModes.Normal;
-                        slot.overflowMode = TextOverflowModes.Ellipsis;
-                        slot.alignment = TextAlignmentOptions.Left;
-                    }
-                    else if (slot.enableAutoSizing == false && slot.fontSizeMax == HudLayout.SingleToastFontSize)
-                    {
-                        // Tek mesaj modundan normal 3 satırlık kuyruk düzenine dön.
-                        slot.enableAutoSizing = true;
-                        slot.fontSize = 20f;
-                        slot.fontSizeMax = 20f;
-                        slot.fontSizeMin = 12f;
-                        slot.overflowMode = TextOverflowModes.Ellipsis;
-                    }
+                    slot.color = KindColor(_singleMode ? ToastKind.Info : visible[i].Kind);
+                    slot.enableAutoSizing = false;
+                    slot.fontSize = HudLayout.ToastRowFontSize;
+                    slot.fontSizeMax = HudLayout.ToastRowFontSize;
+                    slot.fontSizeMin = HudLayout.ToastRowFontSize;
+                    slot.textWrappingMode = TextWrappingModes.Normal;
+                    slot.overflowMode = TextOverflowModes.Ellipsis;
+                    slot.alignment = TextAlignmentOptions.Left;
+                    ApplyRowKind(i, _singleMode ? ToastKind.Info : visible[i].Kind, visible[i].Text);
                     slot.gameObject.SetActive(true);
                 }
                 else
@@ -468,6 +492,43 @@ namespace HouseEdge.UI
                     slot.gameObject.SetActive(false);
                 }
             }
+        }
+
+        /// <summary>Satırı görünür/gizli yapar; gizlenen satırın animasyonu sıfırlanır.</summary>
+        private void SetRowVisible(int index, bool visible)
+        {
+            if (index < 0 || index >= _rowObjects.Count) return;
+            GameObject row = _rowObjects[index];
+            if (row == null) return;
+            if (row.activeSelf != visible) row.SetActive(visible);
+            if (!visible)
+            {
+                _rowShownAt[index] = -1f;
+                _rowKeys[index] = "";
+            }
+        }
+
+        /// <summary>
+        /// Madalyon ikonu/rengi (başarı yeşil tik, bilgi altın i, uyarı amber !,
+        /// hata kırmızı x), altın sol çizgi ve yeni satır animasyonu.
+        /// </summary>
+        private void ApplyRowKind(int index, ToastKind kind, string text)
+        {
+            if (index < 0 || index >= _rowObjects.Count) return;
+            Color medalColor = UiGameBits.ToastMedalColor(kind);
+            if (_rowMedals[index] != null) _rowMedals[index].color = medalColor;
+            if (_rowGlyphs[index] != null)
+            {
+                _rowGlyphs[index].sprite = UiGameBits.Icon(UiGameBits.ToastIcon(kind));
+                _rowGlyphs[index].preserveAspect = true;
+                _rowGlyphs[index].color = Color.white;
+            }
+            if (_rowAccents[index] != null) _rowAccents[index].color = UiTheme.Gold400;
+            string key = kind + "|" + ToastQueue.NormalizeKey(text);
+            if (_rowKeys[index] == key) return;
+            _rowKeys[index] = key;
+            _rowShownAt[index] = Time.unscaledTime;
+            if (_rowGroups[index] != null) _rowGroups[index].alpha = 0f;
         }
 
         private void SetPanelVisible(bool visible)
@@ -552,6 +613,7 @@ namespace HouseEdge.UI
         private void ApplyLayout(HudLayout.ToastPlacement placement)
         {
             ResolvePanel();
+            EnsureRowDecor();
             ApplySiblingOrder(placement);
             if (_panelRect == null) return;
             Rect r = HudLayout.ToastRect(placement);
@@ -567,15 +629,7 @@ namespace HouseEdge.UI
                 float singleHeight = HudLayout.SingleToastHeight(_singleText);
                 _panelRect.anchoredPosition = new Vector2(r.x, -r.y);
                 _panelRect.sizeDelta = new Vector2(r.width, singleHeight);
-                if (count > 0)
-                {
-                    RectTransform slotRect = _slots[0].rectTransform;
-                    slotRect.anchorMin = new Vector2(0f, 1f);
-                    slotRect.anchorMax = new Vector2(1f, 1f);
-                    slotRect.pivot = new Vector2(0.5f, 1f);
-                    slotRect.offsetMin = new Vector2(pad, -singleHeight + pad);
-                    slotRect.offsetMax = new Vector2(-pad, -pad);
-                }
+                LayoutRow(0, pad, singleHeight - pad * 2f);
                 return;
             }
             _panelRect.anchoredPosition = new Vector2(r.x, -r.y);
@@ -586,14 +640,151 @@ namespace HouseEdge.UI
             float slotHeight = (r.height - pad * 2f - spacing * (count - 1)) / count;
             for (int i = 0; i < count; i++)
             {
-                RectTransform slotRect = _slots[i].rectTransform;
-                slotRect.anchorMin = new Vector2(0f, 1f);
-                slotRect.anchorMax = new Vector2(1f, 1f);
-                slotRect.pivot = new Vector2(0.5f, 1f);
-                float top = pad + i * (slotHeight + spacing);
-                slotRect.offsetMin = new Vector2(pad, -(top + slotHeight));
-                slotRect.offsetMax = new Vector2(-pad, -top);
+                LayoutRow(i, pad + i * (slotHeight + spacing), slotHeight);
             }
+        }
+
+        /// <summary>Satır kartını panel içine oturtur (metin/madalyon çocukları esner).</summary>
+        private void LayoutRow(int index, float top, float height)
+        {
+            if (index < 0 || index >= _rowRects.Count) return;
+            RectTransform rect = _rowRects[index];
+            if (rect == null) return;
+            float inset = HudLayout.ToastRowInset;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(inset, -(top + height - inset));
+            rect.offsetMax = new Vector2(-inset, -(top + inset));
+            if (_rowShownAt[index] < 0f)
+            {
+                if (_rowGroups[index] != null) _rowGroups[index].alpha = 1f;
+                if (index < _rowSlides.Count && _rowSlides[index] != null)
+                    _rowSlides[index].anchoredPosition = Vector2.zero;
+            }
+        }
+
+        /// <summary>
+        /// UI-G3: her toast satırı kendi krem kartı + altın sol çizgi + renkli
+        /// madalyon taşır. Mevcut ToastTextN nesnesi satırın içine taşınır; kuyruk,
+        /// dedup ve modal davranışı aynen korunur.
+        /// </summary>
+        private void EnsureRowDecor()
+        {
+            ResolvePanel();
+            if (_panel == null) return;
+            if (!_panelImageCaptured)
+            {
+                var panelImage = _panel.GetComponent<Image>();
+                if (panelImage != null)
+                {
+                    Color c = panelImage.color;
+                    panelImage.color = new Color(c.r, c.g, c.b, 0f);
+                }
+                _panelImageCaptured = true;
+            }
+            if (_rowObjects.Count >= _slots.Count) return;
+            for (int i = _rowObjects.Count; i < _slots.Count; i++) BuildRow(i);
+        }
+
+        private void BuildRow(int index)
+        {
+            var rowObj = new GameObject("ToastRow" + (index + 1), typeof(RectTransform), typeof(CanvasGroup));
+            rowObj.transform.SetParent(_panel.transform, false);
+            var rect = rowObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            var group = rowObj.GetComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+
+            var slideObj = new GameObject("Slide", typeof(RectTransform));
+            slideObj.transform.SetParent(rowObj.transform, false);
+            var slideRect = slideObj.GetComponent<RectTransform>();
+            slideRect.anchorMin = Vector2.zero;
+            slideRect.anchorMax = Vector2.one;
+            slideRect.offsetMin = Vector2.zero;
+            slideRect.offsetMax = Vector2.zero;
+
+            var cardObj = new GameObject("RowCard", typeof(RectTransform), typeof(Image), typeof(Outline));
+            cardObj.transform.SetParent(slideObj.transform, false);
+            var cardRect = cardObj.GetComponent<RectTransform>();
+            cardRect.anchorMin = Vector2.zero;
+            cardRect.anchorMax = Vector2.one;
+            cardRect.offsetMin = Vector2.zero;
+            cardRect.offsetMax = Vector2.zero;
+            var cardImage = cardObj.GetComponent<Image>();
+            cardImage.sprite = UiGameBits.Rounded(14);
+            cardImage.type = Image.Type.Sliced;
+            cardImage.color = new Color32(0xFB, 0xF7, 0xEE, 0xFF);
+            cardImage.raycastTarget = false;
+            var cardOutline = cardObj.GetComponent<Outline>();
+            cardOutline.effectDistance = new Vector2(1f, -1f);
+            cardOutline.effectColor = new Color(0.79f, 0.64f, 0.36f, 0.55f);
+            var cardShadow = cardObj.AddComponent<Shadow>();
+            cardShadow.effectColor = new Color(0.10f, 0.14f, 0.20f, 0.22f);
+            cardShadow.effectDistance = new Vector2(0f, -2f);
+
+            var accentObj = new GameObject("RowAccent", typeof(RectTransform), typeof(Image));
+            accentObj.transform.SetParent(slideObj.transform, false);
+            var accentRect = accentObj.GetComponent<RectTransform>();
+            accentRect.anchorMin = new Vector2(0f, 0f);
+            accentRect.anchorMax = new Vector2(0f, 1f);
+            accentRect.pivot = new Vector2(0f, 0.5f);
+            accentRect.anchoredPosition = new Vector2(2f, 0f);
+            accentRect.sizeDelta = new Vector2(HudLayout.ToastAccentWidth, -10f);
+            var accentImage = accentObj.GetComponent<Image>();
+            accentImage.sprite = UiGameBits.Rounded((int)HudLayout.ToastAccentWidth);
+            accentImage.type = Image.Type.Sliced;
+            accentImage.color = UiTheme.Gold400;
+            accentImage.raycastTarget = false;
+
+            var medalObj = new GameObject("RowMedal", typeof(RectTransform), typeof(Image));
+            medalObj.transform.SetParent(slideObj.transform, false);
+            var medalRect = medalObj.GetComponent<RectTransform>();
+            medalRect.anchorMin = new Vector2(0f, 0.5f);
+            medalRect.anchorMax = new Vector2(0f, 0.5f);
+            medalRect.pivot = new Vector2(0f, 0.5f);
+            medalRect.anchoredPosition = new Vector2(HudLayout.ToastIconLeft, 0f);
+            medalRect.sizeDelta = new Vector2(HudLayout.ToastIconSize, HudLayout.ToastIconSize);
+            var medalImage = medalObj.GetComponent<Image>();
+            medalImage.sprite = UiGameBits.Circle();
+            medalImage.color = UiTheme.Navy700;
+            medalImage.raycastTarget = false;
+
+            var glyphObj = new GameObject("RowGlyph", typeof(RectTransform), typeof(Image));
+            glyphObj.transform.SetParent(medalObj.transform, false);
+            var glyphRect = glyphObj.GetComponent<RectTransform>();
+            glyphRect.anchorMin = Vector2.zero;
+            glyphRect.anchorMax = Vector2.one;
+            glyphRect.offsetMin = new Vector2(6f, 6f);
+            glyphRect.offsetMax = new Vector2(-6f, -6f);
+            var glyphImage = glyphObj.GetComponent<Image>();
+            glyphImage.sprite = UiGameBits.Icon(UiGameBits.UiGameIcon.Info);
+            glyphImage.preserveAspect = true;
+            glyphImage.color = Color.white;
+            glyphImage.raycastTarget = false;
+
+            if (index < _slots.Count && _slots[index] != null)
+            {
+                RectTransform textRect = _slots[index].rectTransform;
+                textRect.SetParent(slideObj.transform, false);
+                textRect.anchorMin = Vector2.zero;
+                textRect.anchorMax = Vector2.one;
+                textRect.pivot = new Vector2(0.5f, 0.5f);
+                textRect.offsetMin = new Vector2(HudLayout.ToastTextLeft, 2f);
+                textRect.offsetMax = new Vector2(-6f, -2f);
+            }
+
+            _rowObjects.Add(rowObj);
+            _rowRects.Add(rect);
+            _rowSlides.Add(slideRect);
+            _rowGroups.Add(group);
+            _rowCards.Add(cardImage);
+            _rowAccents.Add(accentImage);
+            _rowMedals.Add(medalImage);
+            _rowGlyphs.Add(glyphImage);
         }
 
         // FIX-7: Venue/plan görünümünde (LeftColumn) toast PLAN panelinin z-sırası
@@ -661,7 +852,8 @@ namespace HouseEdge.UI
             if (ContainsAny(m, "warning", "watch out", "careful", "danger", "at risk",
                     "will stay closed", "heads up"))
                 return ToastKind.Warning;
-            if (ContainsAny(m, "milestone complete", "placed ", "is open", "saved", "unlocked", "you won"))
+            if (ContainsAny(m, "milestone complete", "placed ", "is open", "saved", "unlocked", "you won",
+                    "hired", "cleared", "assigned", "room opened", "approved", "bribe paid"))
                 return ToastKind.Success;
             return ToastKind.Info;
         }

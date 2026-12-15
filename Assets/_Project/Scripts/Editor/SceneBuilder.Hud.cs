@@ -189,62 +189,109 @@ namespace HouseEdge.Editor
             rankValue.verticalAlignment = VerticalAlignmentOptions.Middle;
             PlaceTopLeft(rankValue.transform, 62f, 32f, 148f, 34f);
 
-            // --- OBJECTIVES krem kartı (339 px @ 26,128) ---
+            // --- OBJECTIVES krem kartı (339 × 166 @ 26,128; UI-G3 ikonlu hedefler) ---
+            // Düz metin satırları kaldırıldı: her hedef kendi satırında 22 px madalyon
+            // (para çantası/yıldız/maske/bina...), 17 px metin, ince altın ilerleme
+            // çubuğu ve tamamlanınca yeşil tik taşır (ObjectivesCardView doldurur).
             float objectivesHeight = HudLayout.ObjectivesHeight(HudLayout.ObjectivesMaxRows);
-            var goals = MakeCard(ctx, root, "GoalsPanel").gameObject;
+            var goalsImage = MakeCard(ctx, root, "GoalsPanel");
+            var goals = goalsImage.gameObject;
             PlaceTopLeft(goals.transform, HudLayout.ObjectivesLeft, HudLayout.ObjectivesTop,
                 HudLayout.ObjectivesWidth, objectivesHeight);
+            var goalsShadow = goals.AddComponent<Shadow>();
+            goalsShadow.effectColor = new Color(0.10f, 0.14f, 0.20f, 0.22f);
+            goalsShadow.effectDistance = new Vector2(0f, -2f);
+            var goalsOutline = goals.AddComponent<Outline>();
+            goalsOutline.effectDistance = new Vector2(1.25f, -1.25f);
+            goalsOutline.effectColor = new Color(0.72f, 0.60f, 0.36f, 0.45f);
+            goals.AddComponent<ObjectivesCardView>();
+
             var objectivesTitle = MakeTextRole(ctx, goals.transform, "ObjectivesTitle", "OBJECTIVES", TextRole.H3,
                 TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
-            objectivesTitle.fontSize = 24f;
+            objectivesTitle.fontSize = HudLayout.ObjectivesTitleFontSize;
+            objectivesTitle.fontSizeMax = HudLayout.ObjectivesTitleFontSize;
+            objectivesTitle.fontSizeMin = HudLayout.ObjectivesTitleFontSize;
+            objectivesTitle.enableAutoSizing = false;
+            objectivesTitle.fontStyle = FontStyles.Bold;
             objectivesTitle.characterSpacing = 2f;
             objectivesTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceTopLeft(objectivesTitle.transform, HudLayout.ObjectivesPadding, HudLayout.ObjectivesPadding,
-                HudLayout.ObjectivesWidth - HudLayout.ObjectivesPadding * 2f, HudLayout.ObjectivesTitleHeight);
+            PlaceTopLeft(objectivesTitle.transform, HudLayout.ObjectivesContentInset, 10f,
+                HudLayout.ObjectivesWidth - HudLayout.ObjectivesContentInset * 2f, 24f);
             var titleAccent = Child(goals.transform, "ObjectivesAccent", typeof(RectTransform), typeof(Image));
             titleAccent.GetComponent<Image>().color = UiTheme.Gold400;
             titleAccent.GetComponent<Image>().raycastTarget = false;
-            PlaceTopLeft(titleAccent.transform, HudLayout.ObjectivesPadding, HudLayout.ObjectivesPadding + 29f,
-                44f, 3f);
-            float firstRowY = HudLayout.ObjectivesPadding + HudLayout.ObjectivesTitleHeight + 4f;
+            PlaceTopLeft(titleAccent.transform, HudLayout.ObjectivesContentInset, 33f,
+                HudLayout.ObjectivesTitleAccentWidth, HudLayout.ObjectivesTitleAccentHeight);
+
+            float rowTop = 40f;
+            float rowWidth = HudLayout.ObjectivesWidth - HudLayout.ObjectivesContentInset * 2f;
+            float textWidth = rowWidth - HudLayout.ObjectivesTextLeft
+                - HudLayout.ObjectivesTickSize - HudLayout.ObjectivesTickRight - 4f;
             for (int r = 0; r < HudLayout.ObjectivesMaxRows; r++)
             {
-                float rowY = firstRowY + r * HudLayout.ObjectivesRowHeight;
-                var bullet = Child(goals.transform, "GoalBullet" + (r + 1), typeof(RectTransform), typeof(Image));
-                var bulletImage = bullet.GetComponent<Image>();
-                bulletImage.color = UiTheme.Gold400;
-                bulletImage.raycastTarget = false;
-                PlaceTopLeft(bullet.transform, HudLayout.ObjectivesPadding, rowY + 9f, 12f, 12f);
-                var goal = MakeTextRole(ctx, goals.transform, "Goal" + (r + 1) + "Text", "", TextRole.Small,
-                    TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
-                goal.fontSize = 20f;
+                int index = r + 1;
+                float rowY = rowTop + r * HudLayout.ObjectivesRowHeight;
+                var row = Child(goals.transform, "GoalRow" + index, typeof(RectTransform));
+                PlaceTopLeft(row.transform, HudLayout.ObjectivesContentInset, rowY, rowWidth,
+                    HudLayout.ObjectivesRowHeight - 2f);
+                var medal = Child(row.transform, "GoalMedal" + index, typeof(RectTransform), typeof(Image));
+                var medalImage = medal.GetComponent<Image>();
+                medalImage.color = UiTheme.Gold500;
+                medalImage.raycastTarget = false;
+                PlaceTopLeft(medal.transform, HudLayout.ObjectivesIconLeft, 2f,
+                    HudLayout.ObjectivesIconSize, HudLayout.ObjectivesIconSize);
+                var icon = Child(row.transform, "GoalIcon" + index, typeof(RectTransform), typeof(Image));
+                var iconImage = icon.GetComponent<Image>();
+                iconImage.preserveAspect = true;
+                iconImage.raycastTarget = false;
+                PlaceTopLeft(icon.transform, HudLayout.ObjectivesIconLeft + 4f, 6f,
+                    HudLayout.ObjectivesIconSize - 8f, HudLayout.ObjectivesIconSize - 8f);
+                var goal = MakeTextRole(ctx, row.transform, "Goal" + index + "Text", "", TextRole.Small,
+                    TextAlignmentOptions.TopLeft, PanelVariant.Cream, UiTheme.Ink900);
+                goal.fontSize = HudLayout.ObjectivesRowFontSize;
+                goal.fontSizeMax = HudLayout.ObjectivesRowFontSize;
+                goal.fontSizeMin = 14f;
                 goal.enableAutoSizing = true;
-                goal.fontSizeMax = 20f;
-                goal.fontSizeMin = 15f;
                 goal.textWrappingMode = TextWrappingModes.NoWrap;
                 goal.overflowMode = TextOverflowModes.Ellipsis;
-                goal.verticalAlignment = VerticalAlignmentOptions.Middle;
-                PlaceTopLeft(goal.transform, HudLayout.ObjectivesPadding + 20f, rowY,
-                    HudLayout.ObjectivesWidth - HudLayout.ObjectivesPadding * 2f - 20f, HudLayout.ObjectivesRowHeight - 2f);
+                goal.verticalAlignment = VerticalAlignmentOptions.Top;
+                PlaceTopLeft(goal.transform, HudLayout.ObjectivesTextLeft, 1f, textWidth,
+                    HudLayout.ObjectivesRowTextHeight);
+                var barTrack = Child(row.transform, "GoalBarTrack" + index, typeof(RectTransform), typeof(Image));
+                var barTrackImage = barTrack.GetComponent<Image>();
+                Sprite barSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+                if (barSprite != null)
+                {
+                    barTrackImage.sprite = barSprite;
+                    barTrackImage.type = Image.Type.Simple;
+                }
+                barTrackImage.color = UiTheme.CreamLine;
+                barTrackImage.raycastTarget = false;
+                PlaceTopLeft(barTrack.transform, HudLayout.ObjectivesTextLeft, 25f,
+                    textWidth - HudLayout.ObjectivesTickSize - 6f, HudLayout.ObjectivesRowBarHeight);
+                var barFill = Child(barTrack.transform, "GoalBarFill" + index, typeof(RectTransform), typeof(Image));
+                var barFillImage = barFill.GetComponent<Image>();
+                if (barSprite != null) barFillImage.sprite = barSprite;
+                barFillImage.type = Image.Type.Filled;
+                barFillImage.fillMethod = Image.FillMethod.Horizontal;
+                barFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+                barFillImage.color = UiTheme.Gold400;
+                barFillImage.fillAmount = 0f;
+                barFillImage.raycastTarget = false;
+                var fillRect = barFill.GetComponent<RectTransform>();
+                fillRect.anchorMin = Vector2.zero;
+                fillRect.anchorMax = Vector2.one;
+                fillRect.offsetMin = Vector2.zero;
+                fillRect.offsetMax = Vector2.zero;
+                var tick = Child(row.transform, "GoalTick" + index, typeof(RectTransform), typeof(Image));
+                var tickImage = tick.GetComponent<Image>();
+                tickImage.preserveAspect = true;
+                tickImage.color = UiTheme.Green700;
+                tickImage.raycastTarget = false;
+                PlaceTopLeft(tick.transform, rowWidth - HudLayout.ObjectivesTickSize - HudLayout.ObjectivesTickRight,
+                    10f, HudLayout.ObjectivesTickSize, HudLayout.ObjectivesTickSize);
             }
-            float barY = objectivesHeight - HudLayout.ObjectivesPadding - HudLayout.ObjectivesBarHeight;
-            float barWidth = HudLayout.ObjectivesWidth - HudLayout.ObjectivesPadding * 2f;
-            var goalBarBg = Child(goals.transform, "GoalProgressBarBg", typeof(RectTransform), typeof(Image));
-            ApplyPillStyle(ctx, goalBarBg.GetComponent<Image>(), UiTheme.CreamLine);
-            goalBarBg.GetComponent<Image>().color = UiTheme.CreamLine;
-            goalBarBg.GetComponent<Image>().raycastTarget = false;
-            PlaceTopLeft(goalBarBg.transform, HudLayout.ObjectivesPadding, barY, barWidth, HudLayout.ObjectivesBarHeight);
-            var goalBarFill = Child(goals.transform, "GoalProgressFill", typeof(RectTransform), typeof(Image));
-            var goalBarFillImage = goalBarFill.GetComponent<Image>();
-            goalBarFillImage.type = Image.Type.Filled;
-            goalBarFillImage.fillMethod = Image.FillMethod.Horizontal;
-            goalBarFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
-            goalBarFillImage.color = UiTheme.BarFillColor;
-            goalBarFillImage.fillAmount = 0f;
-            goalBarFillImage.raycastTarget = false;
-            PlaceTopLeft(goalBarFill.transform, HudLayout.ObjectivesPadding, barY, barWidth, HudLayout.ObjectivesBarHeight);
-            // Okunabilir kart yüksekliği: satırlar 3 ise 204, yalnız 2 ise kısaltılır (HudController).
-            goals.name = "GoalsPanel";
+
 
             // --- Sol alt ikon araç çubuğu (380×58 @ 21,1000) ---
             var toolbar = MakePill(ctx, root, "BottomToolbar");
