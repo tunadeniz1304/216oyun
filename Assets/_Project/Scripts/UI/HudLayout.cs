@@ -47,17 +47,34 @@ namespace HouseEdge.UI
         public const float CityRankHeight = 73f;
         public const float CityRankLeft = ReferenceWidth - CityRankRight - CityRankWidth;
 
-        // --- Sol üst altında OBJECTIVES / MILESTONES krem kartı (339×~142 @ 26,128) ---
+        // --- Sol üst altında OBJECTIVES / MILESTONES krem kartı (339×166 @ 26,128) ---
+        // UI-G3: düz metin satırları yerine ikonlu hedef satırları (22 px madalyon +
+        // 17 px metin + satır içi ince ilerleme çubuğu + sağda tamamlandı tiki).
+        // Kart yüksekliği bilinçli olarak 166 px'te sabit: EVENT LOG (y=300) ve
+        // sokak ipucu kapsülü bu karta göre konumlanır (StreetLayout.HintRect).
         public const float ObjectivesLeft = 26f;
         public const float ObjectivesTop = 128f;
         public const float ObjectivesWidth = 339f;
         public const float ObjectivesMinHeight = 142f;
         public const float ObjectivesMaxHeight = 204f;
-        public const float ObjectivesPadding = 14f;
-        public const float ObjectivesTitleHeight = 30f;
-        public const float ObjectivesRowHeight = 30f;
+        public const float ObjectivesPadding = 12f;
+        public const float ObjectivesTitleHeight = 28f;
+        /// <summary>Kart içeriğinin 9-slice çerçeveden içeri payı (başlık/satırlar).</summary>
+        public const float ObjectivesContentInset = 14f;
+        public const float ObjectivesRowHeight = 36f;
         public const float ObjectivesBarHeight = 10f;
         public const int ObjectivesMaxRows = 3;
+        public const float ObjectivesTitleFontSize = 18f;
+        public const float ObjectivesRowFontSize = 17f;
+        public const float ObjectivesIconSize = 22f;
+        public const float ObjectivesIconLeft = 0f;
+        public const float ObjectivesTextLeft = 30f;
+        public const float ObjectivesTickSize = 16f;
+        public const float ObjectivesTickRight = 2f;
+        public const float ObjectivesRowTextHeight = 22f;
+        public const float ObjectivesRowBarHeight = 4f;
+        public const float ObjectivesTitleAccentWidth = 46f;
+        public const float ObjectivesTitleAccentHeight = 3f;
 
         // --- Sol alt ikon araç çubuğu (380×58 @ 21,1000) ---
         public const float ToolbarLeft = 21f;
@@ -146,13 +163,12 @@ namespace HouseEdge.UI
             return new Rect(ToolbarLeft + index * ToolbarItemWidth, ToolbarTop, ToolbarItemWidth, ToolbarHeight);
         }
 
-        /// <summary>OBJECTIVES kartının yüksekliği: başlık + satırlar + ilerleme çubuğu + dolgu.</summary>
+        /// <summary>OBJECTIVES kartının yüksekliği: başlık + satırlar + dolgu.</summary>
         public static float ObjectivesHeight(int rowCount)
         {
             if (rowCount < 1) rowCount = 1;
             if (rowCount > ObjectivesMaxRows) rowCount = ObjectivesMaxRows;
-            return ObjectivesPadding * 2f + ObjectivesTitleHeight + rowCount * ObjectivesRowHeight
-                + 8f + ObjectivesBarHeight;
+            return ObjectivesPadding * 2f + ObjectivesTitleHeight + rowCount * ObjectivesRowHeight + 6f;
         }
 
         // ------------------------------------------------------------------
@@ -369,11 +385,23 @@ namespace HouseEdge.UI
         public const float ToastPadding = 12f;
         public const float ToastSlotSpacing = 4f;
 
+        // UI-G3 ikonlu bildirim: her satır kendi krem kartı + solda renkli madalyon
+        // (başarı tik / bilgi i / uyarı ! / hata x) + 4 px altın sol çizgi + 18 px metin.
+        public const float ToastRowFontSize = 18f;
+        public const float ToastIconSize = 26f;
+        public const float ToastIconLeft = 12f;
+        public const float ToastTextLeft = 48f;
+        public const float ToastAccentWidth = 4f;
+        public const float ToastCardRadius = 14f;
+        public const float ToastFadeSeconds = 0.15f;
+        public const float ToastSlideInPixels = 8f;
+        public const float ToastRowInset = 2f;
+
         // FIX-11 (r10): yerleştirme geri bildirimi tek mesajlık krem kart:
         // 18 px lacivert metin, kuyruk yok, 3 saniye ömür, tıklamayı geçirir.
         public const float SingleToastFontSize = 18f;
         public const float SingleToastDuration = 3f;
-        public const int SingleToastCharsPerLine = 34;
+        public const int SingleToastCharsPerLine = 30;
         public const int SingleToastMaxLines = 3;
         public const float SingleToastMinHeight = 60f;
         public const float SingleToastLineHeight = 22f;

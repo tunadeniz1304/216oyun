@@ -4,6 +4,7 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,6 +33,29 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _readinessText2;
         private TextMeshProUGUI _estimateText;
         private TextMeshProUGUI _placementHintText;
+        // UI-G3: hazırlık rozetleri (2 sütun × 3 satır), "Tonight" istatistik
+        // çipleri ve seçili eşya satırı. Metin yerine ikon+rozet görünümü.
+        private sealed class ReadinessChipRef
+        {
+            public Image Background;
+            public Outline Outline;
+            public Image Accent;
+            public Image Icon;
+            public TextMeshProUGUI Label;
+        }
+
+        private sealed class StatChipRef
+        {
+            public Image Icon;
+            public TextMeshProUGUI Value;
+        }
+
+        private readonly List<ReadinessChipRef> _readinessChips = new List<ReadinessChipRef>();
+        private readonly List<StatChipRef> _statChips = new List<StatChipRef>();
+        private Image _contextIcon;
+        private TextMeshProUGUI _contextText;
+        private GameObject _contextChip;
+        private TextMeshProUGUI _contextChipLabel;
         private GameObject _panelObject;
         private NightReportPanel _reportPanel;
         private bool _reportHidden;
@@ -405,9 +429,15 @@ namespace HouseEdge.UI
             FormatCompactChecklist(_lastReadiness, out readinessLeft, out readinessRight);
             UiLookup.SetText(_readinessText, readinessLeft);
             UiLookup.SetText(_readinessText2, readinessRight);
-            UiLookup.SetText(_estimateText, FormatCompactEstimate(
-                TonightEstimateCalculator.Calculate(state, activeVenue, catalog)));
+            // UI-G3: durum kartı artık rozetlerle konuşur — hazırlık koşulları
+            // tek tek çip, gece tahmini 3 istatistik çipi, seçili eşya tek satır.
+            // Eski düz metin satırları (görünmez) debug günlükleri için korunur.
+            TonightEstimate estimate = TonightEstimateCalculator.Calculate(state, activeVenue, catalog);
+            UiLookup.SetText(_estimateText, FormatCompactEstimate(estimate));
             UiLookup.SetText(_placementHintText, CompactHintText());
+            ApplyReadinessChips(_lastReadiness, activeVenue);
+            ApplyEstimateChips(estimate);
+            ApplyContextRow(_placementController);
             UpdateQualityButtonLabel();
             if (_cancelPlacementButton != null)
             {
@@ -605,7 +635,243 @@ namespace HouseEdge.UI
             return total;
         }
 
-        // ---------------------------------------------------------------- Katalog kartları
+        // ---------------------------------------------------------------- UI-G3 rozetler/çipler
+
+        private static readonly string[] ReadinessChipIds = { "venue", "tables", "dealers", "trash", "renovation" };
+
+        /// <summary>Hazırlık koşulunun rozet metni (kısa, 16 px, kart içine sığar).</summary>
+        public static string ReadinessChipLabel(string id, PlanReadinessResult result, int venueTier)
+        {
+            if (result == null) return "No venue";
+            switch (id)
+            {
+                case "venue":
+                    if (!result.HasVenue) return "No venue";
+                    return BuildCatalogRules.CompactChipLabel(VenueShortName(result), 16)
+                        + " · T" + Mathf.Max(1, venueTier);
+                case "tables":
+                    if (result.HasActiveTable) return result.ActiveTableCount + " tables active";
+                    return result.HasPlacedTable ? "Table closed" : "No table placed";
+                case "dealers":
+                    if (result.MissingDealerCount <= 0)
+                        return result.DealerRequiredCount > 0 ? "Dealers staffed" : "No dealer needed";
+                    return result.MissingDealerCount + " need dealer";
+                case "trash":
+                    if (result.TrashPileCount <= 0) return "Trash cleared";
+                    return result.TrashPileCount + (result.TrashPileCount == 1 ? " pile to clean" : " piles to clean");
+                case "renovation":
+                    PlanReadinessItem renovation = FindReadinessItem(result, "renovation");
+                    if (renovation != null && !renovation.IsOk) return "Power limit";
+                    return result.CompletedRenovationCount > 0 ? "Renovations done" : "Renovation optional";
+                default:
+                    return "";
+            }
+        }
+
+        /// <summary>Hazırlık koşulu yeşil tik alır mı (aksi hâlde amber ünlem).</summary>
+        public static bool ReadinessChipOk(string id, PlanReadinessResult result)
+        {
+            if (result == null) return false;
+            switch (id)
+            {
+                case "venue": return result.HasVenue;
+                case "tables": return result.HasPlacedTable;
+                case "dealers": return result.MissingDealerCount <= 0;
+                case "trash": return result.TrashPileCount <= 0;
+                case "renovation":
+                    PlanReadinessItem renovation = FindReadinessItem(result, "renovation");
+                    return renovation == null || renovation.IsOk;
+                default:
+                    return false;
+            }
+        }
+
+        private static PlanReadinessItem FindReadinessItem(PlanReadinessResult result, string id)
+        {
+            if (result == null || result.Items == null) return null;
+            for (int i = 0; i < result.Items.Count; i++)
+            {
+                PlanReadinessItem item = result.Items[i];
+                if (item != null && item.Id == id) return item;
+            }
+            return null;
+        }
+
+        private static string VenueShortName(PlanReadinessResult result)
+        {
+            PlanReadinessItem item = FindReadinessItem(result, "venue");
+            if (item == null || string.IsNullOrEmpty(item.Detail)) return "Venue";
+            string detail = item.Detail;
+            int dot = detail.IndexOf('·');
+            if (dot > 0) detail = detail.Substring(0, dot);
+            return detail.Trim();
+        }
+
+        /// <summary>"Tonight" istatistik çiplerinin metinleri: kişi, ciro aralığı, net aralık.</summary>
+        public static void FormatEstimateChips(TonightEstimate estimate, out string guests,
+            out string revenue, out string net)
+        {
+            if (estimate == null)
+            {
+                guests = "0 guests";
+                revenue = "$0";
+                net = "$0";
+                return;
+            }
+            if (!estimate.HasActiveTables || estimate.Customers <= 0)
+            {
+                guests = "0 guests";
+                revenue = "$0";
+                net = "-" + HudTextFormatter.FormatCash(Mathf.Max(0, estimate.FixedExpenses));
+                return;
+            }
+            guests = "~" + estimate.Customers + (estimate.Customers == 1 ? " guest" : " guests");
+            revenue = CashRange(estimate.LowRevenue, estimate.HighRevenue, "-");
+            net = CashRange(estimate.LowNet, estimate.HighNet, "-");
+        }
+
+        private void ApplyReadinessChips(PlanReadinessResult result, VenueInstanceState venue)
+        {
+            if (_readinessChips.Count == 0) return;
+            int tier = venue != null ? Mathf.Max(1, (int)venue.Tier) : 1;
+            for (int i = 0; i < _readinessChips.Count && i < ReadinessChipIds.Length; i++)
+            {
+                ReadinessChipRef chip = _readinessChips[i];
+                if (chip == null) continue;
+                string id = ReadinessChipIds[i];
+                bool ok = ReadinessChipOk(id, result);
+                string label = ReadinessChipLabel(id, result, tier);
+                if (chip.Label != null)
+                {
+                    UiLookup.SetText(chip.Label, label);
+                    chip.Label.color = ok ? UiTheme.Ink900 : UiTheme.InkGold;
+                }
+                if (chip.Icon != null)
+                {
+                    chip.Icon.sprite = UiGameBits.Icon(ok
+                        ? UiGameBits.UiGameIcon.Check
+                        : UiGameBits.UiGameIcon.Warning);
+                    chip.Icon.color = ok ? UiTheme.Green700 : UiTheme.InkGold;
+                }
+                if (chip.Accent != null) chip.Accent.color = ok ? UiTheme.Green500 : UiTheme.Gold500;
+                if (chip.Background != null)
+                    chip.Background.color = ok
+                        ? new Color32(0xF6, 0xF1, 0xE4, 0xFF)
+                        : new Color32(0xFB, 0xEE, 0xD6, 0xFF);
+                if (chip.Outline != null)
+                    chip.Outline.effectColor = ok
+                        ? new Color32(0xC9, 0xA4, 0x5C, 0x66)
+                        : new Color32(0xE7, 0xA2, 0x4A, 0xCC);
+            }
+        }
+
+        private void ApplyEstimateChips(TonightEstimate estimate)
+        {
+            if (_statChips.Count < 3) return;
+            string guests;
+            string revenue;
+            string net;
+            FormatEstimateChips(estimate, out guests, out revenue, out net);
+            SetStatChip(0, UiGameBits.UiGameIcon.Guests, guests);
+            SetStatChip(1, UiGameBits.UiGameIcon.Revenue, revenue);
+            SetStatChip(2, UiGameBits.UiGameIcon.Net, net);
+        }
+
+        private void SetStatChip(int index, UiGameBits.UiGameIcon icon, string value)
+        {
+            if (index < 0 || index >= _statChips.Count) return;
+            StatChipRef chip = _statChips[index];
+            if (chip == null) return;
+            if (chip.Icon != null) chip.Icon.sprite = UiGameBits.Icon(icon);
+            if (chip.Value != null) UiLookup.SetText(chip.Value, value);
+        }
+
+        /// <summary>
+        /// Seçili eşya / yerleştirme bağlamı: küçük ikon + kısa metin + sağda altın
+        /// çerçeveli durum çipi (SELECTED / PLACING / MOVING / PREVIEW).
+        /// </summary>
+        private void ApplyContextRow(PlacementModeController controller)
+        {
+            string text = "Pick a card below, then click a cell to place it.";
+            string chip = "";
+            UiGameBits.UiGameIcon icon = UiGameBits.UiGameIcon.Sparkle;
+            if (controller != null && controller.Mode == PlacementInteractionMode.Buying
+                && controller.PendingItem != null)
+            {
+                text = "Placing " + ItemDisplayName(controller.PendingItem);
+                chip = "PLACING";
+                icon = IconForCategory(controller.PendingItem.Category);
+            }
+            else if (controller != null && controller.Mode == PlacementInteractionMode.Moving
+                && controller.SelectedPlacement != null)
+            {
+                text = "Moving " + controller.SelectedPlacementName();
+                chip = "MOVING";
+                icon = UiGameBits.UiGameIcon.Door;
+            }
+            else if (controller != null && controller.Mode == PlacementInteractionMode.Selected
+                && controller.SelectedPlacement != null)
+            {
+                text = "Selected: " + controller.SelectedPlacementName();
+                chip = "MOVE · ROTATE · SELL";
+                icon = UiGameBits.UiGameIcon.Table;
+            }
+            else if (_roomRenderer != null && _roomRenderer.HasPreviewSelection)
+            {
+                text = _roomRenderer.SelectedPreviewHint;
+                chip = "PREVIEW";
+                icon = UiGameBits.UiGameIcon.Info;
+            }
+            if (_contextText != null) UiLookup.SetText(_contextText, text);
+            if (_contextIcon != null)
+            {
+                _contextIcon.sprite = UiGameBits.Icon(icon);
+                _contextIcon.color = chip.Length > 0 ? UiTheme.Ink900 : UiTheme.Ink600;
+            }
+            if (_contextChip != null && _contextChip.activeSelf != (chip.Length > 0))
+                _contextChip.SetActive(chip.Length > 0);
+            if (_contextChipLabel != null) UiLookup.SetText(_contextChipLabel, chip);
+        }
+
+        private static string ItemDisplayName(ItemDefinitionData item)
+        {
+            if (item == null) return "";
+            return string.IsNullOrEmpty(item.DisplayNameEn) ? item.Id : item.DisplayNameEn;
+        }
+
+        private static UiGameBits.UiGameIcon IconForCategory(ItemCategory category)
+        {
+            switch (category)
+            {
+                case ItemCategory.Game: return UiGameBits.UiGameIcon.Cards;
+                case ItemCategory.Comfort: return UiGameBits.UiGameIcon.Chair;
+                case ItemCategory.Decor:
+                case ItemCategory.Entertainment: return UiGameBits.UiGameIcon.Plant;
+                case ItemCategory.Security: return UiGameBits.UiGameIcon.Shield;
+                case ItemCategory.Infrastructure: return UiGameBits.UiGameIcon.Building;
+                case ItemCategory.Service: return UiGameBits.UiGameIcon.Staff;
+                default: return UiGameBits.UiGameIcon.Sparkle;
+            }
+        }
+
+        /// <summary>Kartın sağ üstündeki küçük tip rozeti (masa/bar/dekor/...).</summary>
+        public static string ItemTypeBadge(ItemDefinitionData item)
+        {
+            if (item == null) return "";
+            switch (item.Category)
+            {
+                case ItemCategory.Game:
+                    return item.IsMachine ? "SLOT" : "TABLE";
+                case ItemCategory.Comfort: return "COMFORT";
+                case ItemCategory.Decor:
+                case ItemCategory.Entertainment: return "DECOR";
+                case ItemCategory.Security: return "SECURITY";
+                case ItemCategory.Infrastructure: return "INFRA";
+                case ItemCategory.Service: return "BAR";
+                default: return "";
+            }
+        }
+
 
         private void BuildItemCards(GameState state, IContentCatalog catalog, VenueInstanceState venue,
             int venueTier, BuildCatalogTab tab)
@@ -641,9 +907,12 @@ namespace HouseEdge.UI
                 string upkeepText = item.NightlyUpkeep > 0
                     ? "-" + HudTextFormatter.FormatCash(item.NightlyUpkeep) + "/n" : "$0/n";
                 string effect = EffectSummary(item);
-                string badge = locked
-                    ? "LOCKED"
-                    : (item.MinTier > 1 ? "T" + Math.Max(1, item.MinTier) : "");
+                // UI-G3: rozet artık sağ üstte küçük tip etiketi (TABLE/SLOT/BAR/
+                // DECOR/...); kilitliyse kilit ikonu + gereken basamak ("T2").
+                string badge = ItemTypeBadge(item);
+                string lockHint = locked ? "T" + Math.Max(2, item.MinTier) : null;
+                int cash = state != null && state.Resources != null ? state.Resources.Cash : 0;
+                bool affordable = !locked && price <= cash;
                 bool selected = controller != null && controller.Mode == PlacementInteractionMode.Buying
                     && controller.PendingItem != null && controller.PendingItem.Id == item.Id;
                 Button card = view.AddItemCard("ItemCard_" + item.Id, view.ResolveItemSprite(item.Id),
@@ -652,7 +921,7 @@ namespace HouseEdge.UI
                     {
                         AudioManager.Click();
                         BeginPlacementFromCatalog(capturedItem);
-                    });
+                    }, affordable, lockHint);
                 if (card != null && locked) card.interactable = false;
             }
         }
@@ -1365,11 +1634,51 @@ namespace HouseEdge.UI
             _loanAmountInput = UiLookup.FindInput(transform, "LoanAmountInput");
             _cancelPlacementButton = UiLookup.FindComponent<Button>(transform, "CancelPlacementButton");
             _qualityButton = UiLookup.FindComponent<Button>(transform, "QualityButton");
+            ResolveGameChips();
             TextMeshProUGUI[] texts = GetComponentsInChildren<TextMeshProUGUI>(true);
             for (int i = 0; i < texts.Length; i++)
             {
                 UiFontRegistry.ApplyBody(texts[i]);
             }
+        }
+
+        /// <summary>UI-G3: hazırlık rozetleri, istatistik çipleri ve bağlam satırı.</summary>
+        private void ResolveGameChips()
+        {
+            _readinessChips.Clear();
+            for (int i = 0; i < BuildCatalogRules.ReadinessChipCount; i++)
+            {
+                Transform chip = UiLookup.FindChild(transform,
+                    "PlanPanel/StatusCard/ReadinessChip" + (i + 1));
+                var entry = new ReadinessChipRef();
+                if (chip != null)
+                {
+                    entry.Background = chip.GetComponent<Image>();
+                    entry.Outline = chip.GetComponent<Outline>();
+                    entry.Accent = UiLookup.FindImage(chip, "ChipAccent");
+                    entry.Icon = UiLookup.FindImage(chip, "ChipIcon");
+                    entry.Label = UiLookup.FindText(chip, "ChipLabel");
+                }
+                _readinessChips.Add(entry);
+            }
+            _statChips.Clear();
+            for (int i = 0; i < BuildCatalogRules.StatChipCount; i++)
+            {
+                Transform chip = UiLookup.FindChild(transform, "PlanPanel/StatusCard/StatChip" + (i + 1));
+                var entry = new StatChipRef();
+                if (chip != null)
+                {
+                    entry.Icon = UiLookup.FindImage(chip, "ChipIcon");
+                    entry.Value = UiLookup.FindText(chip, "ChipValue");
+                }
+                _statChips.Add(entry);
+            }
+            Transform context = UiLookup.FindChild(transform, "PlanPanel/StatusCard/ContextRow");
+            _contextIcon = context != null ? UiLookup.FindImage(context, "ContextIcon") : null;
+            _contextText = context != null ? UiLookup.FindText(context, "ContextText") : null;
+            Transform chipRoot = context != null ? UiLookup.FindChild(context, "ContextChip") : null;
+            _contextChip = chipRoot != null ? chipRoot.gameObject : null;
+            _contextChipLabel = chipRoot != null ? UiLookup.FindText(chipRoot, "Label") : null;
         }
     }
 }

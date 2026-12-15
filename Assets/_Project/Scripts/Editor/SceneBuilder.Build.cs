@@ -79,9 +79,15 @@ namespace HouseEdge.Editor
                 BuildCatalogRules.HeaderTop + 2f, closeWidth, HudLayout.PlanCloseButtonHeight);
             SetButtonLabelBold(panel.transform.Find("PlanCloseButton").gameObject);
 
-            // --- Durum kartı: 18 px özet + 2 sütun 17 px hazırlık + 16 px tahmin/ipucu ---
-            // FIX-11: zemin sıcak krem #FBF7EE (E6 bandı dışı), altın ince çerçeve + gölge;
-            // satır aralığı açıldı, tahmin lacivert kalın, ipucu koyu ikincil.
+            // --- Başlık altı altın şerit (PLAN başlığını taçlandırır) ---
+            var titleAccent = Child(panel, "PlanTitleAccent", typeof(RectTransform), typeof(Image));
+            titleAccent.GetComponent<Image>().color = UiTheme.Gold400;
+            titleAccent.GetComponent<Image>().raycastTarget = false;
+            PlaceFixed(titleAccent, BuildCatalogRules.PanelPadX, BuildCatalogRules.HeaderTop + 32f, 56f, 3f);
+
+            // --- Durum kartı (UI-G3): 5 hazırlık rozeti + 3 istatistik çipi + seçili eşya satırı ---
+            // Eski iki sütun [OK]/[!] metin listesi kaldırıldı; her koşul kendi mini
+            // kartında yeşil tik / amber ünlem ikonuyla görünür (2 sütun × 3 satır).
             Color statusColor = new Color32(0xFB, 0xF7, 0xEE, 0xFF);
             var statusObj = Child(panel, "StatusCard", typeof(RectTransform), typeof(Image), typeof(Shadow), typeof(Outline));
             PlaceFixed(statusObj, BuildCatalogRules.PanelPadX, BuildCatalogRules.StatusTop,
@@ -95,52 +101,151 @@ namespace HouseEdge.Editor
             statusOutline.effectDistance = new Vector2(1.25f, -1.25f);
             statusOutline.effectColor = new Color32(0xC9, 0xA4, 0x5C, 0x9C);
 
-            float statusInnerWidth = BuildCatalogRules.PanelInnerWidth
-                - BuildCatalogRules.StatusPadLeft - BuildCatalogRules.StatusPadRight;
+            for (int i = 0; i < BuildCatalogRules.ReadinessChipCount; i++)
+            {
+                float chipX;
+                float chipY;
+                BuildCatalogRules.ReadinessChipOffset(i, out chipX, out chipY);
+                var chip = Child(statusObj.transform, "ReadinessChip" + (i + 1),
+                    typeof(RectTransform), typeof(Image), typeof(Outline));
+                PlaceFixed(chip, chipX, chipY, BuildCatalogRules.ChipWidth, BuildCatalogRules.ChipHeight);
+                var chipImage = chip.GetComponent<Image>();
+                chipImage.color = new Color32(0xF6, 0xF1, 0xE4, 0xFF);
+                chipImage.raycastTarget = false;
+                var chipOutline = chip.GetComponent<Outline>();
+                chipOutline.effectDistance = new Vector2(1f, -1f);
+                chipOutline.effectColor = new Color32(0xC9, 0xA4, 0x5C, 0x66);
+                var accent = Child(chip.transform, "ChipAccent", typeof(RectTransform), typeof(Image));
+                PlaceFixed(accent, 0f, 3f, BuildCatalogRules.ChipAccentWidth,
+                    BuildCatalogRules.ChipHeight - 6f);
+                accent.GetComponent<Image>().color = UiTheme.Green500;
+                accent.GetComponent<Image>().raycastTarget = false;
+                var icon = Child(chip.transform, "ChipIcon", typeof(RectTransform), typeof(Image));
+                PlaceFixed(icon, BuildCatalogRules.ChipIconLeft,
+                    (BuildCatalogRules.ChipHeight - BuildCatalogRules.ChipIconSize) * 0.5f,
+                    BuildCatalogRules.ChipIconSize, BuildCatalogRules.ChipIconSize);
+                var iconImage = icon.GetComponent<Image>();
+                iconImage.preserveAspect = true;
+                iconImage.raycastTarget = false;
+                TextMeshProUGUI chipLabel = MakeText(ctx, chip.transform, "ChipLabel", "",
+                    BuildCatalogRules.ChipLabelFontSize, TextAlignmentOptions.Left, false, UiTheme.Ink900);
+                chipLabel.fontStyle = FontStyles.Bold;
+                chipLabel.fontSizeMax = BuildCatalogRules.ChipLabelFontSize;
+                chipLabel.fontSizeMin = 14f;
+                chipLabel.enableAutoSizing = true;
+                chipLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                chipLabel.overflowMode = TextOverflowModes.Ellipsis;
+                chipLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+                PlaceFixed(chipLabel.gameObject, BuildCatalogRules.ChipLabelLeft, 0f,
+                    BuildCatalogRules.ChipWidth - BuildCatalogRules.ChipLabelLeft - 6f,
+                    BuildCatalogRules.ChipHeight);
+            }
+
+            for (int i = 0; i < BuildCatalogRules.StatChipCount; i++)
+            {
+                float statX;
+                float statY;
+                float statWidth;
+                BuildCatalogRules.StatChipRect(i, out statX, out statY, out statWidth);
+                var stat = Child(statusObj.transform, "StatChip" + (i + 1),
+                    typeof(RectTransform), typeof(Image), typeof(Outline));
+                PlaceFixed(stat, statX, statY, statWidth, BuildCatalogRules.StatChipHeight);
+                var statImage = stat.GetComponent<Image>();
+                statImage.color = new Color32(0xF1, 0xEC, 0xDD, 0xFF);
+                statImage.raycastTarget = false;
+                var statOutline = stat.GetComponent<Outline>();
+                statOutline.effectDistance = new Vector2(1f, -1f);
+                statOutline.effectColor = new Color32(0xC9, 0xA4, 0x5C, 0x59);
+                var statIcon = Child(stat.transform, "ChipIcon", typeof(RectTransform), typeof(Image));
+                PlaceFixed(statIcon, BuildCatalogRules.StatIconLeft,
+                    (BuildCatalogRules.StatChipHeight - BuildCatalogRules.StatIconSize) * 0.5f,
+                    BuildCatalogRules.StatIconSize, BuildCatalogRules.StatIconSize);
+                var statIconImage = statIcon.GetComponent<Image>();
+                statIconImage.preserveAspect = true;
+                statIconImage.color = UiTheme.Ink600;
+                statIconImage.raycastTarget = false;
+                TextMeshProUGUI statValue = MakeText(ctx, stat.transform, "ChipValue", "",
+                    BuildCatalogRules.StatValueFontSize, TextAlignmentOptions.Left, false, UiTheme.Ink900);
+                statValue.fontStyle = FontStyles.Bold;
+                statValue.fontSizeMax = BuildCatalogRules.StatValueFontSize;
+                statValue.fontSizeMin = 14f;
+                statValue.enableAutoSizing = true;
+                statValue.textWrappingMode = TextWrappingModes.NoWrap;
+                statValue.overflowMode = TextOverflowModes.Ellipsis;
+                statValue.verticalAlignment = VerticalAlignmentOptions.Middle;
+                PlaceFixed(statValue.gameObject, BuildCatalogRules.StatValueLeft, 0f,
+                    statWidth - BuildCatalogRules.StatValueLeft - 6f, BuildCatalogRules.StatChipHeight);
+            }
+
+            var context = Child(statusObj.transform, "ContextRow", typeof(RectTransform));
+            PlaceFixed(context, BuildCatalogRules.StatusPadLeft, BuildCatalogRules.ContextRowTop,
+                BuildCatalogRules.PanelInnerWidth - 2f * BuildCatalogRules.StatusPadLeft,
+                BuildCatalogRules.ContextRowHeight);
+            var contextIcon = Child(context.transform, "ContextIcon", typeof(RectTransform), typeof(Image));
+            PlaceFixed(contextIcon, 0f, (BuildCatalogRules.ContextRowHeight - BuildCatalogRules.ContextIconSize) * 0.5f,
+                BuildCatalogRules.ContextIconSize, BuildCatalogRules.ContextIconSize);
+            var contextIconImage = contextIcon.GetComponent<Image>();
+            contextIconImage.preserveAspect = true;
+            contextIconImage.color = UiTheme.Ink600;
+            contextIconImage.raycastTarget = false;
+            TextMeshProUGUI contextText = MakeText(ctx, context.transform, "ContextText", "",
+                BuildCatalogRules.ContextFontSize, TextAlignmentOptions.Left, false, UiTheme.Ink900);
+            contextText.fontSizeMax = BuildCatalogRules.ContextFontSize;
+            contextText.fontSizeMin = 15f;
+            contextText.enableAutoSizing = true;
+            contextText.textWrappingMode = TextWrappingModes.NoWrap;
+            contextText.overflowMode = TextOverflowModes.Ellipsis;
+            contextText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceFixed(contextText.gameObject, BuildCatalogRules.ContextTextLeft, 0f,
+                BuildCatalogRules.PanelInnerWidth - 2f * BuildCatalogRules.StatusPadLeft
+                    - BuildCatalogRules.ContextTextLeft - BuildCatalogRules.ContextChipWidth - 6f,
+                BuildCatalogRules.ContextRowHeight);
+            var contextChip = Child(context.transform, "ContextChip",
+                typeof(RectTransform), typeof(Image), typeof(Outline));
+            PlaceFixed(contextChip, BuildCatalogRules.PanelInnerWidth - 2f * BuildCatalogRules.StatusPadLeft
+                - BuildCatalogRules.ContextChipWidth,
+                (BuildCatalogRules.ContextRowHeight - BuildCatalogRules.ContextChipHeight) * 0.5f,
+                BuildCatalogRules.ContextChipWidth, BuildCatalogRules.ContextChipHeight);
+            var contextChipImage = contextChip.GetComponent<Image>();
+            contextChipImage.color = new Color32(0xF6, 0xE3, 0xB0, 0xFF);
+            contextChipImage.raycastTarget = false;
+            var contextChipOutline = contextChip.GetComponent<Outline>();
+            contextChipOutline.effectDistance = new Vector2(1.25f, -1.25f);
+            contextChipOutline.effectColor = UiTheme.Gold500;
+            TextMeshProUGUI contextChipText = MakeText(ctx, contextChip.transform, "Label", "",
+                BuildCatalogRules.ContextChipFontSize, TextAlignmentOptions.Center, false, UiTheme.Ink900);
+            contextChipText.fontStyle = FontStyles.Bold;
+            contextChipText.characterSpacing = 1f;
+            contextChipText.fontSizeMax = BuildCatalogRules.ContextChipFontSize;
+            contextChipText.fontSizeMin = 10f;
+            contextChipText.enableAutoSizing = true;
+            contextChipText.textWrappingMode = TextWrappingModes.NoWrap;
+            contextChipText.overflowMode = TextOverflowModes.Ellipsis;
+            contextChipText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceFixed(contextChipText.gameObject, 4f, 0f,
+                BuildCatalogRules.ContextChipWidth - 8f, BuildCatalogRules.ContextChipHeight);
+            contextChip.SetActive(false);
+
+            // Eski düz metin durum blokları (debug/smoke günlükleri aynı metni
+            // okuyabilsin diye korunur) görünmez; panel artık rozetlerle konuşur.
             float statusFont = BuildCatalogRules.StatusFontSize;
             TextMeshProUGUI summary = MakeText(ctx, statusObj.transform, "SummaryText", "",
                 BuildCatalogRules.SummaryFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
-            summary.fontStyle = FontStyles.Bold;
-            summary.fontSizeMax = BuildCatalogRules.SummaryFontSize;
-            summary.fontSizeMin = BuildCatalogRules.SummaryFontSize;
-            summary.enableAutoSizing = false;
-            summary.textWrappingMode = TextWrappingModes.NoWrap;
-            summary.overflowMode = TextOverflowModes.Ellipsis;
-            summary.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(summary.gameObject, BuildCatalogRules.StatusPadLeft, 8f, statusInnerWidth, 24f);
-
-            float colWidth = BuildCatalogRules.ColLeftWidth();
+            summary.gameObject.SetActive(false);
             TextMeshProUGUI readiness = MakeText(ctx, statusObj.transform, "ReadinessText", "", statusFont,
                 TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
             ConfigureStatusBlock(readiness, statusFont);
-            PlaceFixed(readiness.gameObject, BuildCatalogRules.StatusPadLeft, 34f, colWidth, 68f);
-
+            readiness.gameObject.SetActive(false);
             TextMeshProUGUI readiness2 = MakeText(ctx, statusObj.transform, "ReadinessText2", "", statusFont,
                 TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
             ConfigureStatusBlock(readiness2, statusFont);
-            PlaceFixed(readiness2.gameObject, BuildCatalogRules.StatusPadLeft + colWidth + BuildCatalogRules.StatusColumnGap,
-                34f, colWidth, 68f);
-
+            readiness2.gameObject.SetActive(false);
             TextMeshProUGUI estimate = MakeText(ctx, statusObj.transform, "TonightEstimateText", "",
                 BuildCatalogRules.EstimateFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
-            estimate.fontStyle = FontStyles.Bold;
-            estimate.fontSizeMax = BuildCatalogRules.EstimateFontSize;
-            estimate.fontSizeMin = BuildCatalogRules.EstimateFontSize;
-            estimate.enableAutoSizing = false;
-            estimate.textWrappingMode = TextWrappingModes.NoWrap;
-            estimate.overflowMode = TextOverflowModes.Ellipsis;
-            estimate.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(estimate.gameObject, BuildCatalogRules.StatusPadLeft, 104f, statusInnerWidth, 24f);
-
+            estimate.gameObject.SetActive(false);
             TextMeshProUGUI hint = MakeText(ctx, statusObj.transform, "PlacementHintText", "",
                 BuildCatalogRules.HintFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
-            hint.fontSizeMax = BuildCatalogRules.HintFontSize;
-            hint.fontSizeMin = BuildCatalogRules.HintFontSize;
-            hint.enableAutoSizing = false;
-            hint.textWrappingMode = TextWrappingModes.NoWrap;
-            hint.overflowMode = TextOverflowModes.Ellipsis;
-            hint.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(hint.gameObject, BuildCatalogRules.StatusPadLeft, 130f, statusInnerWidth, 22f);
+            hint.gameObject.SetActive(false);
 
             // --- 5 birincil sekme (GAMES / COMFORT / DECOR / SECURITY / INFRASTRUCTURE) ---
             float tabGap = BuildCatalogRules.PrimaryTabGap;
@@ -231,7 +336,7 @@ namespace HouseEdge.Editor
             // buton (168×40, lacivert metin). İkisi de E6 bandı dışındaki sıcak kremde.
             const float qualityWidth = 172f;
             const float cancelWidth = 168f;
-            MakeFlatButton(ctx, panel, "QualityButton", "QUALITY: STANDARD", 15f, BuildCatalogRules.TabCream,
+            MakeFlatButton(ctx, panel, "QualityButton", "QUALITY: STANDARD", 16f, BuildCatalogRules.TabCream,
                 UiTheme.Ink600, BuildCatalogRules.TabGoldOutline);
             PlaceFixed(panel.transform.Find("QualityButton").gameObject,
                 BuildCatalogRules.PanelPadX, BuildCatalogRules.FooterTop + 3f, qualityWidth, 34f);
