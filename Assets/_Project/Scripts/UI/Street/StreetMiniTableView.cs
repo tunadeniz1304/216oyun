@@ -3126,11 +3126,8 @@ namespace HouseEdge.UI
             }
             if (net == 0) return;
             bool won = MiniTableTheme.IsWinningResult(favourable, net);
-            float pointX = 590f;
-            if (_isShellKind && _lastClickedCup >= 0 && _lastClickedCup < MiniTableTheme.CupCount)
-                pointX = 590f + MiniTableTheme.CupCenterX[_lastClickedCup];
-            Vector2 point = new Vector2(pointX, 360f);
-            FloatingCashText.Play(transform, pointX, 372f, MiniTableTheme.SignedCashText(net),
+            Vector2 floatPoint = MiniTableTheme.CashFloatPoint(_currentKind, _lastClickedCup);
+            FloatingCashText.Play(transform, floatPoint.x, floatPoint.y, MiniTableTheme.SignedCashText(net),
                 won ? MiniGameJuice.GainGold : MiniGameJuice.LossRed, 42f);
             if (won)
             {

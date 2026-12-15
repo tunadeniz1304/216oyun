@@ -273,6 +273,27 @@ namespace HouseEdge.UI
             return net < 0;
         }
 
+        /// <summary>
+        /// "+$22" yüzen etiketinin başladığı nokta (panel, sol-üst orijin). Varsayılan
+        /// çuha ortası; üç kâğıtta tıklanan kupanın üstü. Barbutta orta nokta
+        /// Under/Over sırasına denk geliyor ve yükselirken "Rolled 5" yazısının
+        /// üstünden geçiyordu; zar tepsisinin sağındaki boş çuhadan başlar.
+        /// </summary>
+        public static Vector2 CashFloatPoint(GameKind kind, int clickedCup)
+        {
+            if (kind == GameKind.ShellGame && clickedCup >= 0 && clickedCup < CupCount)
+                return new Vector2(590f + CupCenterX[clickedCup], 372f);
+            if (kind == GameKind.StreetCraps)
+            {
+                UiLayoutRect root = StreetMiniTableLayout.VisualRoot;
+                return new Vector2(root.X + DiceTrayRect.Right + CrapsFloatGapX,
+                    root.Y + DiceTrayRect.Y + DiceTrayRect.Height * 0.5f);
+            }
+            return new Vector2(590f, 372f);
+        }
+
+        public const float CrapsFloatGapX = 110f;
+
         public static string SignedCashText(int net)
         {
             if (net > 0) return "+$" + net;

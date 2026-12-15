@@ -151,6 +151,21 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
+        public void CrapsCashFloat_StartsBesideDiceTray_NotOverRollText()
+        {
+            UiLayoutRect root = StreetMiniTableLayout.VisualRoot;
+            Vector2 p = MiniTableTheme.CashFloatPoint(GameKind.StreetCraps, -1);
+            float trayRight = root.X + MiniTableTheme.DiceTrayRect.Right;
+            Assert.Greater(p.x, trayRight + 60f, "etiket zar tepsisinin sağındaki boş çuhada başlar");
+            Assert.Less(p.x + 90f, root.X + root.Width, "etiket çuhadan taşmaz");
+            // "Rolled 5" tepsi ile Under/Over arasında; etiket bu bandın üstünde başlar.
+            Assert.Less(p.y, root.Y + StreetMiniTableLayout.UnderButton.Y - 40f);
+            // Üç kâğıt tıklanan kupanın üstünde, diğerleri çuha ortasında kalır.
+            Assert.AreEqual(590f + MiniTableTheme.CupCenterX[0], MiniTableTheme.CashFloatPoint(GameKind.ShellGame, 0).x, 0.01f);
+            Assert.AreEqual(590f, MiniTableTheme.CashFloatPoint(GameKind.HiLo, -1).x, 0.01f);
+        }
+
+        [Test]
         public void BetChips_OverTheLimitOrMidHand_AreUnavailableAndDimmed()
         {
             // Maks $22 (nakit $148): $10 eklenemez çünkü 22+10 > 22; bahis $10 iken eklenir.
