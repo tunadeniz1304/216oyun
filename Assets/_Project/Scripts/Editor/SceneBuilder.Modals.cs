@@ -1440,19 +1440,40 @@ namespace HouseEdge.Editor
             card.SetActive(false);
         }
 
-        // RP-2 / R-14 (AD-15): lacivert+altın karar kartı 1040×700.
-        // Üstte altın çerçeveli konuşmacı sekmesi (SpeakerText), solda altın
-        // çerçeveli 260×372 portre kartı, sağda başlık 32 px Bold (TitleText),
-        // alıntı gövdesi (BodyText) ve lacivert+altın çerçeveli seçenek satırları
-        // (ChoicesRoot). Ek tıklanabilir düğme yoktur (ilk seçenek doğrudan
-        // seçilebilir kalır).
+        // FIX-12 (r9): lacivert+altın karar kartı 1024x680.
+        // Solda 360x480 lacivert-altın çerçeveli illüstrasyon paneli (mekân/sokak
+        // arka planı kırpımı + kategoriye göre karakter portresi/katmanı + altın
+        // vinyet + hafif kenar parlaması), altında "KATEGORİ DECISION" plaketi;
+        // sağda başlık 28 Bold, altın ayraç, gövde 19 Regular, altın ayraç,
+        // lacivert+altın seçenek satırları ve sağ üstte kapat X. Tek harf
+        // monogram yoktur. Sprite referansları DecisionEventCard.ArtSpriteKeys
+        // üzerinden prefab'a gömülür; görsel anahtarı yoksa EventCard portresi/
+        // ikonu ve nötr dedektif silueti devreye girer.
         private static void BuildDecisionCard(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<DecisionEventCard>();
+            var decisionCard = root.gameObject.AddComponent<DecisionEventCard>();
             AddModalDim(root);
+            SetModalDimAlpha(root, 0.72f);
             var card = PanelRoot(ctx, root, "CardPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-DecisionEventCard.PanelWidth * 0.5f, -DecisionEventCard.PanelHeight * 0.5f),
                 new Vector2(DecisionEventCard.PanelWidth * 0.5f, DecisionEventCard.PanelHeight * 0.5f), PanelVariant.Navy);
+
+            if (decisionCard.artSprites == null)
+                decisionCard.artSprites = new List<DecisionEventCard.DecisionArtSpriteEntry>();
+            decisionCard.artSprites.Clear();
+            for (int i = 0; i < DecisionEventCard.ArtSpriteKeys.Length; i++)
+            {
+                string key = DecisionEventCard.ArtSpriteKeys[i];
+                Sprite art = FindSprite(ctx, key);
+                if (art != null)
+                {
+                    decisionCard.artSprites.Add(new DecisionEventCard.DecisionArtSpriteEntry
+                    {
+                        key = key,
+                        sprite = art
+                    });
+                }
+            }
 
             // Üstte altın çerçeveli sekme: dış altın, iç lacivert.
             var tabOuter = Child(card, "SpeakerTab", typeof(RectTransform), typeof(Image));
@@ -1481,14 +1502,28 @@ namespace HouseEdge.Editor
             StretchFull(tabInner.GetComponent<RectTransform>(), 3f, 3f, -3f, -3f);
             var speaker = MakeTextRole(ctx, tabInner.transform, "SpeakerText", "", TextRole.H3,
                 TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Light100);
-            speaker.fontSize = 22f;
+            speaker.fontSize = DecisionEventCard.SpeakerFontSize;
+            speaker.fontSizeMax = DecisionEventCard.SpeakerFontSize;
+            speaker.fontSizeMin = DecisionEventCard.SpeakerFontSizeMin;
+            speaker.enableAutoSizing = true;
             speaker.characterSpacing = 2f;
             speaker.verticalAlignment = VerticalAlignmentOptions.Middle;
             speaker.textWrappingMode = TextWrappingModes.NoWrap;
             speaker.overflowMode = TextOverflowModes.Ellipsis;
             StretchFull(speaker.rectTransform, 18f, 2f, -18f, -2f);
 
-            // Solda altın çerçeveli portre kartı (260×372).
+            // İllüstrasyon: hafif altın kenar parlaması (çerçevenin arkasında).
+            var glowObj = Child(card, "IllustrationGlow", typeof(RectTransform), typeof(Image));
+            var glowImage = glowObj.GetComponent<Image>();
+            glowImage.sprite = FindSprite(ctx, DecisionEventCard.GlowKey);
+            glowImage.color = glowImage.sprite != null ? Color.white : new Color(0f, 0f, 0f, 0f);
+            glowImage.preserveAspect = false;
+            glowImage.raycastTarget = false;
+            PlaceTopLeft(glowObj.transform, DecisionEventCard.PortraitLeft - 18f,
+                DecisionEventCard.PortraitTop - 18f,
+                DecisionEventCard.PortraitWidth + 36f, DecisionEventCard.PortraitHeight + 36f);
+
+            // Solda altın çerçeveli 360x480 illüstrasyon paneli.
             var portraitFrame = Child(card, "PortraitFrame", typeof(RectTransform), typeof(Image));
             var frameImage = portraitFrame.GetComponent<Image>();
             if (cardSprite != null)
@@ -1497,49 +1532,204 @@ namespace HouseEdge.Editor
                 frameImage.type = Image.Type.Sliced;
             }
             frameImage.color = UiTheme.GoldBorder;
+            frameImage.raycastTarget = false;
             PlaceTopLeft(portraitFrame.transform, DecisionEventCard.PortraitLeft, DecisionEventCard.PortraitTop,
                 DecisionEventCard.PortraitWidth, DecisionEventCard.PortraitHeight);
             var portraitBackdrop = Child(portraitFrame.transform, "PortraitBackdrop", typeof(RectTransform), typeof(Image));
-            portraitBackdrop.GetComponent<Image>().color = UiTheme.Navy900;
+            var backdropImage = portraitBackdrop.GetComponent<Image>();
+            backdropImage.color = UiTheme.Navy900;
+            backdropImage.raycastTarget = false;
             StretchFull(portraitBackdrop.GetComponent<RectTransform>(), 4f, 4f, -4f, -4f);
+            portraitBackdrop.AddComponent<RectMask2D>();
+
+            // Arka plan kırpımı (RectMask2D ile 352x472 pencereye kırpılır).
+            var bgObj = Child(portraitBackdrop.transform, "IllustrationBG", typeof(RectTransform), typeof(Image));
+            var bgImage = bgObj.GetComponent<Image>();
+            bgImage.sprite = FindSprite(ctx, "bgd_street_corner");
+            bgImage.color = Color.white;
+            bgImage.preserveAspect = false;
+            bgImage.raycastTarget = false;
+            var bgRect = bgObj.GetComponent<RectTransform>();
+            bgRect.anchorMin = new Vector2(0.5f, 0.5f);
+            bgRect.anchorMax = new Vector2(0.5f, 0.5f);
+            bgRect.pivot = new Vector2(0.5f, 0.5f);
+            bgRect.anchoredPosition = Vector2.zero;
+            bgRect.sizeDelta = new Vector2(DecisionEventCard.PortraitHeight * 16f / 9f, DecisionEventCard.PortraitHeight);
+
+            // Karakter arkasında sıcak altın hale.
+            var haloObj = Child(portraitBackdrop.transform, "IllustrationHalo", typeof(RectTransform), typeof(Image));
+            var haloImage = haloObj.GetComponent<Image>();
+            haloImage.sprite = FindSprite(ctx, "ui_glow_radial_a");
+            haloImage.color = UiTheme.WithAlpha(UiTheme.Gold400, 0.34f);
+            haloImage.preserveAspect = true;
+            haloImage.raycastTarget = false;
+            var haloRect = haloObj.GetComponent<RectTransform>();
+            haloRect.anchorMin = new Vector2(0.5f, 0.5f);
+            haloRect.anchorMax = new Vector2(0.5f, 0.5f);
+            haloRect.pivot = new Vector2(0.5f, 0.5f);
+            haloRect.anchoredPosition = new Vector2(0f, 24f);
+            haloRect.sizeDelta = new Vector2(300f, 300f);
+
+            // Karakter portresi/katmanı: alt kenara hizalı 3:4.
             var portrait = Child(portraitBackdrop.transform, "PortraitImage", typeof(RectTransform), typeof(Image));
-            PlaceTopLeft(portrait.transform, 10f, 10f, 232f, 344f);
+            var portraitRect = portrait.GetComponent<RectTransform>();
+            portraitRect.anchorMin = new Vector2(0.5f, 0f);
+            portraitRect.anchorMax = new Vector2(0.5f, 0f);
+            portraitRect.pivot = new Vector2(0.5f, 0f);
+            portraitRect.anchoredPosition = Vector2.zero;
+            portraitRect.sizeDelta = new Vector2(DecisionEventCard.PortraitWidth - 16f, DecisionEventCard.PortraitHeight - 24f);
             var portraitImage = portrait.GetComponent<Image>();
             portraitImage.color = UiTheme.Navy700;
             portraitImage.preserveAspect = true;
             portraitImage.raycastTarget = false;
-            var fallback = MakeTextRole(ctx, portrait.transform, "FallbackText", "?", TextRole.LargeNumber,
-                TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Light100);
-            fallback.verticalAlignment = VerticalAlignmentOptions.Middle;
-            StretchFull(fallback.rectTransform, 0f, 0f, 0f, 0f);
 
-            // Sağ sütun: başlık + alıntı + seçenekler.
-            var title = MakeTextRole(ctx, card, "TitleText", "", TextRole.H1,
-                TextAlignmentOptions.TopLeft, PanelVariant.Navy, UiTheme.Light100);
-            title.fontSize = 32f;
-            title.characterSpacing = 2f;
-            title.textWrappingMode = TextWrappingModes.Normal;
+            // Olay ikonu yedeği (karakter çözülemezse).
+            var iconObj = Child(portraitBackdrop.transform, "IllustrationIcon", typeof(RectTransform), typeof(Image));
+            var iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.pivot = new Vector2(0.5f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(0f, 10f);
+            iconRect.sizeDelta = new Vector2(200f, 200f);
+            var iconImage = iconObj.GetComponent<Image>();
+            iconImage.sprite = FindSprite(ctx, "icon_ai_event_alarm_a");
+            iconImage.color = Color.white;
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            iconObj.SetActive(false);
+
+            // İnce altın vinyet kaplaması.
+            var vignetteObj = Child(portraitBackdrop.transform, "IllustrationVignette", typeof(RectTransform), typeof(Image));
+            var vignetteImage = vignetteObj.GetComponent<Image>();
+            vignetteImage.sprite = FindSprite(ctx, DecisionEventCard.VignetteKey);
+            vignetteImage.color = Color.white;
+            vignetteImage.preserveAspect = false;
+            vignetteImage.raycastTarget = false;
+            StretchFull(vignetteObj.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f);
+
+            // İllüstrasyon altı kategori plaketi (boş alt-sol alanı anlamlı doldurur).
+            var plateObj = Child(card, "CategoryPlate", typeof(RectTransform), typeof(Image));
+            var plateImage = plateObj.GetComponent<Image>();
+            plateImage.color = UiTheme.Navy900;
+            plateImage.raycastTarget = false;
+            var plateOutline = plateObj.AddComponent<Outline>();
+            plateOutline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+            plateOutline.effectDistance = new Vector2(1.2f, -1.2f);
+            float plateX = DecisionEventCard.PortraitLeft
+                + (DecisionEventCard.PortraitWidth - DecisionEventCard.CategoryPlateWidth) * 0.5f;
+            PlaceTopLeft(plateObj.transform, plateX, DecisionEventCard.CategoryPlateTop,
+                DecisionEventCard.CategoryPlateWidth, DecisionEventCard.CategoryPlateHeight);
+            var categoryText = MakeText(ctx, plateObj.transform, "CategoryText", "DECISION",
+                DecisionEventCard.CategoryFontSize, TextAlignmentOptions.Center, true, UiTheme.Gold400);
+            categoryText.fontSize = DecisionEventCard.CategoryFontSize;
+            categoryText.fontSizeMax = DecisionEventCard.CategoryFontSize;
+            categoryText.fontSizeMin = 11f;
+            categoryText.enableAutoSizing = true;
+            categoryText.characterSpacing = 2.5f;
+            categoryText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            categoryText.textWrappingMode = TextWrappingModes.NoWrap;
+            categoryText.overflowMode = TextOverflowModes.Ellipsis;
+            categoryText.raycastTarget = false;
+            StretchFull(categoryText.rectTransform, 8f, 0f, -8f, 0f);
+
+            // Sağ sütun: başlık 28 Bold + altın ayraç + gövde 19 + ayraç + seçenekler.
             float decisionContentWidth = DecisionEventCard.PanelWidth - DecisionEventCard.ContentLeft
                 - DecisionEventCard.ContentRightGap;
+            var title = MakeText(ctx, card, "TitleText", "", DecisionEventCard.TitleFontSize,
+                TextAlignmentOptions.TopLeft, true, UiTheme.Light100);
+            title.fontSize = DecisionEventCard.TitleFontSize;
+            title.fontSizeMax = DecisionEventCard.TitleFontSize;
+            title.fontSizeMin = DecisionEventCard.TitleFontSizeMin;
+            title.enableAutoSizing = true;
+            title.characterSpacing = 1f;
+            title.lineSpacing = 0f;
+            title.textWrappingMode = TextWrappingModes.Normal;
+            title.overflowMode = TextOverflowModes.Ellipsis;
             PlaceTopLeft(title.transform, DecisionEventCard.ContentLeft, DecisionEventCard.TitleTop,
-                decisionContentWidth, DecisionEventCard.TitleHeight);
-            var body = MakeText(ctx, card, "BodyText", "", 22f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalBodyText);
+                DecisionEventCard.PanelWidth - DecisionEventCard.ContentLeft - DecisionEventCard.TitleRightGap,
+                DecisionEventCard.TitleHeight);
+
+            var titleDivider = Child(card, "TitleDivider", typeof(RectTransform), typeof(Image));
+            var titleDividerImage = titleDivider.GetComponent<Image>();
+            titleDividerImage.color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.62f);
+            titleDividerImage.raycastTarget = false;
+            PlaceTopLeft(titleDivider.transform, DecisionEventCard.ContentLeft, DecisionEventCard.DividerOneTop,
+                decisionContentWidth, DecisionEventCard.DividerHeight);
+
+            var body = MakeText(ctx, card, "BodyText", "", DecisionEventCard.BodyFontSize,
+                TextAlignmentOptions.TopLeft, false, UiTheme.ModalBodyText);
+            body.fontSize = DecisionEventCard.BodyFontSize;
+            body.fontSizeMax = DecisionEventCard.BodyFontSize;
+            body.fontSizeMin = DecisionEventCard.BodyFontSizeMin;
+            body.enableAutoSizing = true;
             body.textWrappingMode = TextWrappingModes.Normal;
-            body.lineSpacing = 6f;
+            body.overflowMode = TextOverflowModes.Ellipsis;
+            body.lineSpacing = 4f;
             PlaceTopLeft(body.transform, DecisionEventCard.ContentLeft, DecisionEventCard.BodyTop,
                 decisionContentWidth, DecisionEventCard.BodyHeight);
+
+            var bodyDivider = Child(card, "BodyDivider", typeof(RectTransform), typeof(Image));
+            var bodyDividerImage = bodyDivider.GetComponent<Image>();
+            bodyDividerImage.color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.62f);
+            bodyDividerImage.raycastTarget = false;
+            PlaceTopLeft(bodyDivider.transform, DecisionEventCard.ContentLeft, DecisionEventCard.DividerTwoTop,
+                decisionContentWidth, DecisionEventCard.DividerHeight);
 
             var choicesObj = Child(card, "ChoicesRoot", typeof(RectTransform));
             AddRect(choicesObj, card, "ChoicesRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(DecisionEventCard.ContentLeft, -DecisionEventCard.ChoicesBottom),
                 new Vector2(-DecisionEventCard.ContentRightGap, -DecisionEventCard.ChoicesTop));
             var choicesLayout = choicesObj.AddComponent<VerticalLayoutGroup>();
-            choicesLayout.spacing = 8f;
+            choicesLayout.spacing = DecisionEventCard.ChoiceSpacing;
             choicesLayout.childControlHeight = false;
             choicesLayout.childControlWidth = true;
             choicesLayout.childForceExpandHeight = false;
             choicesLayout.childForceExpandWidth = true;
-            choicesLayout.childAlignment = TextAnchor.UpperLeft;
+            choicesLayout.childAlignment = TextAnchor.MiddleLeft;
+
+            // Sağ üstte görünür kapat X (altın çerçeve + lacivert iç + krem X).
+            var closeObj = Child(card, "CloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            var closeImage = closeObj.GetComponent<Image>();
+            if (cardSprite != null)
+            {
+                closeImage.sprite = cardSprite;
+                closeImage.type = Image.Type.Sliced;
+            }
+            closeImage.color = UiTheme.GoldBorder;
+            var closeRect = closeObj.GetComponent<RectTransform>();
+            closeRect.anchorMin = new Vector2(1f, 1f);
+            closeRect.anchorMax = new Vector2(1f, 1f);
+            closeRect.pivot = new Vector2(1f, 1f);
+            closeRect.anchoredPosition = new Vector2(-DecisionEventCard.CloseRight, -DecisionEventCard.CloseTop);
+            closeRect.sizeDelta = new Vector2(DecisionEventCard.CloseSize, DecisionEventCard.CloseSize);
+            var closeInner = Child(closeObj.transform, "Inner", typeof(RectTransform), typeof(Image));
+            var closeInnerImage = closeInner.GetComponent<Image>();
+            closeInnerImage.color = UiTheme.Navy700;
+            closeInnerImage.raycastTarget = false;
+            StretchFull(closeInner.GetComponent<RectTransform>(), 2.5f, 2.5f, -2.5f, -2.5f);
+            var closeLabel = MakeText(ctx, closeObj.transform, "Label", "X", DecisionEventCard.CloseFontSize,
+                TextAlignmentOptions.Center, true, UiTheme.Light100);
+            closeLabel.fontSize = DecisionEventCard.CloseFontSize;
+            closeLabel.fontSizeMax = DecisionEventCard.CloseFontSize;
+            closeLabel.fontSizeMin = 14f;
+            closeLabel.enableAutoSizing = true;
+            closeLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            closeLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            closeLabel.raycastTarget = false;
+            StretchFull(closeLabel.rectTransform, 0f, 0f, 0f, 0f);
+            var closeButton = closeObj.GetComponent<Button>();
+            closeButton.targetGraphic = closeImage;
+            closeButton.transition = Selectable.Transition.ColorTint;
+            closeButton.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.18f, 1.18f, 1.16f, 1f),
+                pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.78f, 0.78f, 0.82f, 1f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
         }
 
         // W2c (D-14): haftalık şehir sıralaması paneli. Bileşen Awake'te kendini
