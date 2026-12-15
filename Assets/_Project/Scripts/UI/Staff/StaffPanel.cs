@@ -126,6 +126,9 @@ namespace HouseEdge.UI
         private int _candidateRowCount;
         private int _assignmentRowCount;
         private bool _isOpen;
+        // FIX-14: acici dugme modal kokunden alinip VenueSideChrome katmanina tasinir.
+        private Button _openerButton;
+        private bool _openerAttached;
 
         public bool IsOpen { get { return _isOpen; } }
 
@@ -195,6 +198,7 @@ namespace HouseEdge.UI
             _staffManager = staffManager;
             _nightController = nightController;
             Resolve();
+            EnsureOpener();
             EnsureStaff();
             Subscribe();
             Refresh();
@@ -204,6 +208,7 @@ namespace HouseEdge.UI
         {
             Resolve();
             WireButtons();
+            EnsureOpener();
             EnsureStaff();
             Subscribe();
             SetPanelVisible(false);
@@ -215,6 +220,7 @@ namespace HouseEdge.UI
         {
             if (_session == null) _session = GameSession.Instance;
             Resolve();
+            EnsureOpener();
             EnsureStaff();
             Subscribe();
             Refresh();
@@ -234,7 +240,27 @@ namespace HouseEdge.UI
         {
             UiLookup.FindButton(transform, "CloseButton", delegate { AudioManager.Click(); Close(); });
             UiLookup.FindButton(transform, "RefreshCandidatesButton", OnRefreshCandidatesClicked);
-            UiLookup.FindButton(transform, "StaffButton", delegate { AudioManager.Click(); Toggle(); });
+        }
+
+        // FIX-14: "Staff" kapsulu artik StaffPanel/ModalDim ile ayni kokte degil,
+        // tum modallarin altindaki VenueSideChrome katmanindadir (Wardrobe ile
+        // esit boy ve ayni taban cizgisi). Tiklama burada bir kez baglanir.
+        private void EnsureOpener()
+        {
+            if (_openerAttached) return;
+            if (_openerButton == null)
+                _openerButton = UiLookup.FindComponent<Button>(transform, VenueChromeVisibility.StaffButtonName);
+            if (_openerButton == null) return;
+            _openerButton.onClick.RemoveListener(OnOpenerClicked);
+            _openerButton.onClick.AddListener(OnOpenerClicked);
+            VenueSideChrome.Attach(transform, _openerButton, VenueSideChrome.StaffSlot);
+            _openerAttached = true;
+        }
+
+        private void OnOpenerClicked()
+        {
+            AudioManager.Click();
+            Toggle();
         }
 
         private void Subscribe()

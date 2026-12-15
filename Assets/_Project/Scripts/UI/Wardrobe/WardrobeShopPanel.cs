@@ -120,6 +120,9 @@ namespace HouseEdge.UI
         private Button _unequipButton;
         private string _selectedOutfitId = "";
         private bool _isOpen;
+        // FIX-14: acici dugme modal kokunden alinip VenueSideChrome katmanina tasinir.
+        private Button _openerButton;
+        private bool _openerAttached;
 
         public bool IsOpen { get { return _isOpen; } }
 
@@ -195,6 +198,7 @@ namespace HouseEdge.UI
             _session = session;
             _wardrobe = wardrobe;
             Resolve();
+            EnsureOpener();
             EnsureWardrobe();
             Subscribe();
             Refresh();
@@ -204,6 +208,7 @@ namespace HouseEdge.UI
         {
             Resolve();
             WireButtons();
+            EnsureOpener();
             EnsureWardrobe();
             Subscribe();
             SetPanelVisible(false);
@@ -215,6 +220,7 @@ namespace HouseEdge.UI
         {
             if (_session == null) _session = GameSession.Instance;
             Resolve();
+            EnsureOpener();
             EnsureWardrobe();
             Subscribe();
             Refresh();
@@ -236,7 +242,28 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "BuyButton", OnBuyClicked);
             UiLookup.FindButton(transform, "EquipButton", OnEquipClicked);
             UiLookup.FindButton(transform, "UnequipButton", OnUnequipClicked);
-            UiLookup.FindButton(transform, "WardrobeButton", delegate { AudioManager.Click(); Toggle(); });
+        }
+
+        // FIX-14: "Wardrobe" kapsulu artik ShopPanel/ModalDim ile ayni kokte
+        // degil, tum modallarin altindaki VenueSideChrome katmanindadir.
+        // Tiklama burada bir kez baglanir; katman her karede modal durumuna gore
+        // acip kapatir.
+        private void EnsureOpener()
+        {
+            if (_openerAttached) return;
+            if (_openerButton == null)
+                _openerButton = UiLookup.FindComponent<Button>(transform, VenueChromeVisibility.WardrobeButtonName);
+            if (_openerButton == null) return;
+            _openerButton.onClick.RemoveListener(OnOpenerClicked);
+            _openerButton.onClick.AddListener(OnOpenerClicked);
+            VenueSideChrome.Attach(transform, _openerButton, VenueSideChrome.WardrobeSlot);
+            _openerAttached = true;
+        }
+
+        private void OnOpenerClicked()
+        {
+            AudioManager.Click();
+            Toggle();
         }
 
         private void Subscribe()

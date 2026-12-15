@@ -176,7 +176,10 @@ namespace HouseEdge.UI
             "SlotsPanel", "SettingsPanel", "SummaryPanel",
             "MiniGameHostPanel", "MiniGamePanel", "TablePanel",
             "CutscenePanel", "NewspaperPanel", "NewspaperSheet",
-            "PhoneCallPanel", "PhoneSheet"
+            "PhoneCallPanel", "PhoneSheet",
+            // FIX-14: sokakta yakalanma kartı tam ekran bir panel; yan düğmeler
+            // ve toast bu açıkken de modal kuralına tabidir.
+            "CaughtPanel"
         };
 
         public static bool IsModalRootName(string name)
