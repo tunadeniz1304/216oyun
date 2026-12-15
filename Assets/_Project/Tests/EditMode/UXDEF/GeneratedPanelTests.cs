@@ -26,6 +26,49 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         /// <summary>
+        /// Şehir haritası kilometre taşı kartlarında (ui_card_cream_a, alt 7 px bombe)
+        /// ödül satırı ve ilerleme çubuğu kartın yüzünde kalmalı; eskiden 88 px kartta
+        /// 63..88 bandına yerleşip bombeye taşıyordu.
+        /// </summary>
+        [Test]
+        public void CityMilestoneRows_KeepTextAndProgressAboveCardBevel()
+        {
+            const float bevel = 7f;
+            GameObject root = PrefabUtility.LoadPrefabContents("Assets/_Project/Prefabs/UI/CityMapPanel.prefab");
+            try
+            {
+                var rootRect = root.transform as RectTransform;
+                if (rootRect != null && rootRect.anchorMin != rootRect.anchorMax)
+                {
+                    rootRect.anchorMin = rootRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    rootRect.sizeDelta = new Vector2(1920f, 1080f);
+                }
+                int rows = 0;
+                var corners = new Vector3[4];
+                foreach (RectTransform row in root.GetComponentsInChildren<RectTransform>(true))
+                {
+                    if (!row.name.StartsWith("MilestoneRow")) continue;
+                    rows++;
+                    row.GetWorldCorners(corners);
+                    float rowBottom = corners[0].y;
+                    foreach (string child in new[] { "NameText", "DescText", "RewardText", "ProgressBg", "BadgeBg" })
+                    {
+                        var rect = row.Find(child) as RectTransform;
+                        Assert.IsNotNull(rect, row.name + "/" + child);
+                        rect.GetWorldCorners(corners);
+                        Assert.GreaterOrEqual(corners[0].y - rowBottom, bevel - 0.01f,
+                            row.name + "/" + child + " kartın alt bombesine taşıyor");
+                    }
+                }
+                Assert.AreEqual(3, rows, "üç kilometre taşı satırı");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
         /// Ellipsis/Truncate kipindeki TMP metni, ilk satırın yüksekliği (ascent - descent)
         /// kutuya sığmazsa hiç çizilmez. Özellik adları, köken açıklamaları ve "Back to menu"
         /// böyle görünmez olmuştu; üretilen tüm UI prefab'larında satır kutuya sığmalı.

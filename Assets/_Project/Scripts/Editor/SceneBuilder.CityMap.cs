@@ -457,7 +457,12 @@ namespace HouseEdge.Editor
             // 6) Sag sutun: CITY MILESTONES (navy kart + 3 krem satir)
             // ------------------------------------------------------------
             float milestonesTop = CityMapTopY + leaderboardHeight + CityMapCardGap;
-            float milestonesHeight = 332f;
+            // Satır kartının alt 7 px'i bombe (ui_card_cream_a); ödül satırı ve ilerleme
+            // çubuğu yüzde kalsın diye satır 100 px, kart 372 px (alt kenar 970, aksiyon
+            // çubuğuna 14 px = CityMapCardGap).
+            const float milestoneRowHeight = 100f;
+            const float milestoneRowStep = 104f;
+            float milestonesHeight = 372f;
             Image milestonesCard = CityMapCard(ctx, canvasRoot, "CityMilestonesCard", true,
                 CityMapRightX, milestonesTop, CityMapRightWidth, milestonesHeight);
             Transform milestones = milestonesCard.transform;
@@ -486,11 +491,11 @@ namespace HouseEdge.Editor
             Color milestoneMutedInk = UiTheme.Hex("34465A");
             for (int i = 0; i < 3; i++)
             {
-                float rowY = 52f + i * 92f;
+                float rowY = 52f + i * milestoneRowStep;
                 Image row = CityMapRoundedImage(ctx, milestonesRoot.transform, "MilestoneRow" + (i + 1),
                     "ui_card_cream_a", "ui_panel_frame_ai_a");
                 if (row.sprite == null) row.color = UiTheme.PanelColor;
-                PlaceFixed(row.gameObject, 16f, rowY, 428f, 88f);
+                PlaceFixed(row.gameObject, 16f, rowY, 428f, milestoneRowHeight);
                 CityMapAddShadow(row.gameObject, 0.26f, -3f);
 
                 TextMeshProUGUI tickText = CityMapText(ctx, row.transform, "TickText", "•",
@@ -512,7 +517,7 @@ namespace HouseEdge.Editor
                 CityMapPlace(rewardText, 46f, 63f, 220f, 19f, true, true, true, 13f);
                 rewardText.lineSpacing = -6f;
 
-                CityMapProgressBar(ctx, row.transform, "ProgressBg", 46f, 84f, 224f, 4f,
+                CityMapProgressBar(ctx, row.transform, "ProgressBg", 46f, 86f, 224f, 4f,
                     CityMapAlpha(UiTheme.DimTextColor, 0.28f), UiTheme.Green700);
 
                 Image badgeBg = CityMapRoundedImage(ctx, row.transform, "BadgeBg",
