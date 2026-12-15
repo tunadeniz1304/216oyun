@@ -357,10 +357,15 @@ namespace HouseEdge.UI
                 if (isOwned)
                 {
                     BuildRoomOpenings(slot, width, height, tierNumber, state);
-                    if (tierNumber == RoomTileSet.MaxTier)
-                    {
-                        BuildTier3DefaultDecor(slot, owned);
-                    }
+                }
+                // FIX-26 (VP10-09 / BUG-R11-06): Tier3 varsayilan dekor onizlemesi
+                // (bar, sahne, avize, VIP masa) yalniz "sahip olunan bos oda" degil,
+                // Tier3 yerlesimindeki tum odalarda gorunur. Taze Tier3 mekani
+                // yalnizca Main Hall ile acildigi icin Bar/Stage/VipRoom kabuk
+                // kalıyor ve onizlemeler hic cizilmiyordu.
+                if (tierNumber == RoomTileSet.MaxTier)
+                {
+                    BuildTier3DefaultDecor(slot, owned);
                 }
             }
         }
@@ -438,7 +443,8 @@ namespace HouseEdge.UI
         /// </summary>
         private void BuildTier3DefaultDecor(RoomLayout slot, RoomInstanceState owned)
         {
-            if (owned != null && owned.Placements != null && owned.Placements.Count > 0) return;
+            int placementCount = owned != null && owned.Placements != null ? owned.Placements.Count : 0;
+            if (!Tier3DecorPreviewRules.ShouldShowDefaultDecor(owned != null, placementCount)) return;
             List<Tier3DecorSpec> specs = VenueLayoutDefaults.Tier3DefaultDecorFor(slot.Kind);
             if (specs == null || specs.Count == 0) return;
             var decorParent = new GameObject("Tier3Decor_" + slot.Kind);
@@ -670,8 +676,10 @@ namespace HouseEdge.UI
         private void EnsurePreviewTooltip()
         {
             if (_previewTooltipCanvas != null) return;
+            // FIX-26: Canvas kökünde Graphic olmamalı (aksi halde tooltip dolgusu
+            // tüm ekrana yayılıp sahneyi karartır); arka plan ayrı "Pill" çocuğu.
             var canvasObj = new GameObject("Tier3DecorPreviewTooltip",
-                typeof(RectTransform), typeof(Canvas), typeof(Image));
+                typeof(RectTransform), typeof(Canvas));
             canvasObj.transform.SetParent(transform, false);
             var canvas = canvasObj.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
@@ -684,7 +692,14 @@ namespace HouseEdge.UI
             rect.sizeDelta = new Vector2(PreviewTooltipCanvasWidth, PreviewTooltipCanvasHeight);
             rect.localScale = Vector3.one * 0.01f;
 
-            var background = canvasObj.GetComponent<Image>();
+            var pillObj = new GameObject("Pill", typeof(RectTransform), typeof(Image));
+            pillObj.transform.SetParent(canvasObj.transform, false);
+            var pillRect = pillObj.GetComponent<RectTransform>();
+            pillRect.anchorMin = Vector2.zero;
+            pillRect.anchorMax = Vector2.one;
+            pillRect.offsetMin = Vector2.zero;
+            pillRect.offsetMax = Vector2.zero;
+            var background = pillObj.GetComponent<Image>();
             background.sprite = GetPreviewTooltipPillSprite();
             background.color = Color.white;
             background.raycastTarget = false;

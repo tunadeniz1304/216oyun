@@ -1596,8 +1596,12 @@ namespace HouseEdge.UI
         private void EnsureGhostHint()
         {
             if (_ghostHintCanvas != null || _ghostRoot == null) return;
+            // FIX-26 (BUG-R11-06/26c): Canvas kökünde Graphic (Image) OLMAMALI.
+            // Aynı GameObject'te Canvas+Image root canvas'ı ScreenSpace gibi
+            // davranıp ipucu dolgusunu (Navy900) tüm ekrana yayıyor ve sahneyi
+            // karartıyordu. Arka plan ayrı bir çocuk "Pill" nesnesindedir.
             var hintObj = new GameObject("GhostHint",
-                typeof(RectTransform), typeof(Canvas), typeof(Image));
+                typeof(RectTransform), typeof(Canvas));
             hintObj.transform.SetParent(_ghostRoot.transform, false);
             _ghostHintCanvas = hintObj.GetComponent<Canvas>();
             _ghostHintCanvas.renderMode = RenderMode.WorldSpace;
@@ -1611,7 +1615,14 @@ namespace HouseEdge.UI
                 PlacementGhostHintLayout.HintWidth, PlacementGhostHintLayout.HintHeight);
 
             _ghostHintPillSprite = CreateHintPillSprite();
-            var background = hintObj.GetComponent<Image>();
+            var pillObj = new GameObject("Pill", typeof(RectTransform), typeof(Image));
+            pillObj.transform.SetParent(hintObj.transform, false);
+            var pillRect = pillObj.GetComponent<RectTransform>();
+            pillRect.anchorMin = Vector2.zero;
+            pillRect.anchorMax = Vector2.one;
+            pillRect.offsetMin = Vector2.zero;
+            pillRect.offsetMax = Vector2.zero;
+            var background = pillObj.GetComponent<Image>();
             background.sprite = _ghostHintPillSprite;
             background.type = Image.Type.Sliced;
             background.color = Color.white;

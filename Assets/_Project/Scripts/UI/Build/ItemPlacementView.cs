@@ -89,18 +89,18 @@ namespace HouseEdge.UI
         public const float ScaleSquareLarge = 1.38f;
         public const float ScaleWide = 1.70f;
         public const float ScaleSmall = 1.0f;
-        // RP-3 referans R-19 hayalet önizleme renkleri: geçerli yeşil #4AB16C
-        // %55, geçersiz kırmızı #B8413A %55. Görünüm sabitleri; yerleştirme
-        // mantığına dokunmaz.
-        public static readonly Color GhostValidColor = new Color(0.290f, 0.694f, 0.424f, 0.55f);
-        public static readonly Color GhostInvalidColor = new Color(0.722f, 0.255f, 0.227f, 0.55f);
+        // RP-3 referans R-19 hayalet önizleme renkleri: geçerli yeşil #4AB16C,
+        // geçersiz kırmızı #B8413A. FIX-26: aydınlık sahnede eşya silueti net
+        // okunsun diye alfa %55 -> %66, hücre dolgusu 0.32 -> 0.38.
+        public static readonly Color GhostValidColor = new Color(0.290f, 0.694f, 0.424f, 0.66f);
+        public static readonly Color GhostInvalidColor = new Color(0.722f, 0.255f, 0.227f, 0.66f);
 
         // FIX-23 (r10 / VP10-13): ayak izi çerçevesi parlak yeşil/kırmızı —
         // taban GhostValidColor/GhostInvalidColor değerlerinden türetilir.
         public static readonly Color GhostValidFrameColor = BrightenGhostColor(GhostValidColor);
         public static readonly Color GhostInvalidFrameColor = BrightenGhostColor(GhostInvalidColor);
-        public const float GhostFrameThickness = 0.075f;
-        public const float GhostCellFillAlpha = 0.32f;
+        public const float GhostFrameThickness = 0.085f;
+        public const float GhostCellFillAlpha = 0.38f;
 
         // İpucu pili (vp10-13): hayaletin üstünde yüzen küçük koyu lacivert-altın
         // kapsül; 16–18 px metin. Metin ve ölçüler PlacementGhostHintLayout ile

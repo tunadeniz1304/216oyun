@@ -45,13 +45,17 @@ namespace HouseEdge.UI
         public const float CardUpkeepRightMargin = 12f;
         public const float CardSidePadding = 12f;
 
-        // FIX-20 / BUG-R10-06: DECOR/Comfort kartları ui_rp3_card_* (256×256,
-        // içerik kutusun doldurur) kullanır; 290 px kutu bu sprite'larda taşırır,
-        // 122 px görsel içerik ~110 px yüksekliğe ulaşır ve 112 px görsel alanını
-        // diğer kategorilerdeki gibi doldurur.
+        // FIX-20 / BUG-R10-06: DECOR/Comfort kartları ui_rp3_card_* kullanır.
+        // FIX-26 (BUG-R11-06): 256x256 kart görsellerinin içeriği tuvalde farklı
+        // oranlarda küçük kalıyordu (avize 78x110, bitki 80x110, sahne 111x70).
+        // Kartta saydam olmayan içerik kutusu kırpılır ve yüksekliği TAM 112 px
+        // görsel alanına oturacak şekilde ölçeklenir; böylece tüm DECOR
+        // ikonları tutarlı boyda görsel alanını doldurur.
         public const float CompactCardIconSize = 122f;
-        public const float ThemePreviewIconWidth = 196f;
-        public const float ThemePreviewIconHeight = 104f;
+        public const float CardIconVisibleHeight = 112f;
+        public const float CardIconMaxWidth = 216f;
+        public const float ThemePreviewIconWidth = 204f;
+        public const float ThemePreviewIconHeight = 108f;
         public const string ThemeCardName = "DecorThemeCard";
         public const string ThemeCardMonogram = "TH";
 
@@ -74,6 +78,130 @@ namespace HouseEdge.UI
         public static float CardIconSizeForName(string spriteName)
         {
             return IsCompactCardSpriteName(spriteName) ? CompactCardIconSize : UiLookup.CatalogCardIconSize;
+        }
+
+        /// <summary>
+        /// Kırpılmış içerik kutusunun en-boy oranından 112 px görsel alanına
+        /// sığan ikon dikdörtgeni: yükseklik daima 112 px, genişlik orana göre
+        /// (en fazla 216 px; kart 224 px geniş).
+        /// </summary>
+        public static Vector2 CardIconFitSize(float contentWidth, float contentHeight)
+        {
+            if (contentWidth <= 0f || contentHeight <= 0f)
+                return new Vector2(CardIconVisibleHeight, CardIconVisibleHeight);
+            float height = CardIconVisibleHeight;
+            float width = height * (contentWidth / contentHeight);
+            if (width > CardIconMaxWidth)
+            {
+                width = CardIconMaxWidth;
+                height = width * (contentHeight / contentWidth);
+            }
+            return new Vector2(width, height);
+        }
+
+        // Sprite adı -> saydam olmayan içerik kutusu (tam dokuya göre normalize,
+        // sol-alt orijinli). ui_rp3_card_* kart görselleri (256x256) ve kaynak
+        // kart görseli olmayan DECOR eşyaları için itm_* yedekleri (512x512).
+        private static Dictionary<string, Rect> _cardArtCrops;
+
+        private static Dictionary<string, Rect> CardArtCrops()
+        {
+            if (_cardArtCrops != null) return _cardArtCrops;
+            var map = new Dictionary<string, Rect>(StringComparer.OrdinalIgnoreCase)
+            {
+                // ui_rp3_card_* (256x256)
+                { "ui_rp3_card_air_conditioner", new Rect(0.046875f, 0.136719f, 0.906250f, 0.726562f) },
+                { "ui_rp3_card_bar_counter", new Rect(0.046875f, 0.160156f, 0.906250f, 0.679688f) },
+                { "ui_rp3_card_bar_stool", new Rect(0.265625f, 0.046875f, 0.464844f, 0.906250f) },
+                { "ui_rp3_card_blackjack_table", new Rect(0.046875f, 0.136719f, 0.906250f, 0.726562f) },
+                { "ui_rp3_card_cash_register", new Rect(0.144531f, 0.046875f, 0.710938f, 0.906250f) },
+                { "ui_rp3_card_cassette_radio", new Rect(0.109375f, 0.046875f, 0.781250f, 0.906250f) },
+                { "ui_rp3_card_chair", new Rect(0.195312f, 0.046875f, 0.605469f, 0.906250f) },
+                { "ui_rp3_card_chandelier", new Rect(0.179688f, 0.046875f, 0.640625f, 0.906250f) },
+                { "ui_rp3_card_coat_rack", new Rect(0.347656f, 0.046875f, 0.300781f, 0.906250f) },
+                { "ui_rp3_card_crash_machine", new Rect(0.242188f, 0.050781f, 0.515625f, 0.902344f) },
+                { "ui_rp3_card_crt_tv", new Rect(0.109375f, 0.046875f, 0.781250f, 0.902344f) },
+                { "ui_rp3_card_generator", new Rect(0.046875f, 0.054688f, 0.906250f, 0.894531f) },
+                { "ui_rp3_card_hilo_table", new Rect(0.046875f, 0.117188f, 0.906250f, 0.769531f) },
+                { "ui_rp3_card_jukebox", new Rect(0.207031f, 0.046875f, 0.582031f, 0.906250f) },
+                { "ui_rp3_card_mines_machine", new Rect(0.230469f, 0.046875f, 0.535156f, 0.906250f) },
+                { "ui_rp3_card_neon_sign", new Rect(0.074219f, 0.046875f, 0.851562f, 0.906250f) },
+                { "ui_rp3_card_painting", new Rect(0.320312f, 0.046875f, 0.359375f, 0.906250f) },
+                { "ui_rp3_card_payphone", new Rect(0.238281f, 0.046875f, 0.523438f, 0.906250f) },
+                { "ui_rp3_card_plant", new Rect(0.171875f, 0.046875f, 0.656250f, 0.902344f) },
+                { "ui_rp3_card_roulette_table", new Rect(0.046875f, 0.183594f, 0.906250f, 0.632812f) },
+                { "ui_rp3_card_rug", new Rect(0.046875f, 0.265625f, 0.906250f, 0.472656f) },
+                { "ui_rp3_card_seat_set", new Rect(0.046875f, 0.175781f, 0.906250f, 0.648438f) },
+                { "ui_rp3_card_security_camera", new Rect(0.046875f, 0.097656f, 0.906250f, 0.804688f) },
+                { "ui_rp3_card_slot_machine", new Rect(0.246094f, 0.046875f, 0.503906f, 0.906250f) },
+                { "ui_rp3_card_stage_platform", new Rect(0.046875f, 0.214844f, 0.906250f, 0.570312f) },
+                { "ui_rp3_card_steel_safe", new Rect(0.070312f, 0.046875f, 0.855469f, 0.902344f) },
+                { "ui_rp3_card_street_craps_table", new Rect(0.046875f, 0.183594f, 0.906250f, 0.632812f) },
+                { "ui_rp3_card_toilet_sink", new Rect(0.140625f, 0.046875f, 0.714844f, 0.906250f) },
+                { "ui_rp3_card_video_poker_machine", new Rect(0.222656f, 0.046875f, 0.550781f, 0.906250f) },
+                { "ui_rp3_card_vip_lounge_table", new Rect(0.160156f, 0.046875f, 0.679688f, 0.906250f) },
+                { "ui_rp3_card_wheel_of_fortune", new Rect(0.136719f, 0.046875f, 0.722656f, 0.906250f) },
+                // itm_* DECOR yedekleri (512x512; kart görseli yoksa kırp/türet)
+                { "itm_cassette_radio_cheap_a", new Rect(0.443359f, 0.437500f, 0.109375f, 0.123047f) },
+                { "itm_cassette_radio_luxury_a", new Rect(0.443359f, 0.437500f, 0.107422f, 0.123047f) },
+                { "itm_cassette_radio_standard_a", new Rect(0.443359f, 0.435547f, 0.109375f, 0.126953f) },
+                { "itm_chandelier_cheap_a", new Rect(0.455078f, 0.414062f, 0.083984f, 0.150391f) },
+                { "itm_chandelier_coffeehouse_a", new Rect(0.439453f, 0.412109f, 0.119141f, 0.154297f) },
+                { "itm_chandelier_luxury_a", new Rect(0.441406f, 0.414062f, 0.109375f, 0.150391f) },
+                { "itm_chandelier_neonclub_a", new Rect(0.439453f, 0.412109f, 0.117188f, 0.154297f) },
+                { "itm_chandelier_palace_a", new Rect(0.439453f, 0.412109f, 0.117188f, 0.154297f) },
+                { "itm_chandelier_standard_a", new Rect(0.443359f, 0.412109f, 0.109375f, 0.154297f) },
+                { "itm_chandelier_vegas_a", new Rect(0.439453f, 0.412109f, 0.117188f, 0.154297f) },
+                { "itm_crt_tv_cheap_a", new Rect(0.458984f, 0.445312f, 0.087891f, 0.099609f) },
+                { "itm_crt_tv_luxury_a", new Rect(0.458984f, 0.445312f, 0.087891f, 0.099609f) },
+                { "itm_crt_tv_standard_a", new Rect(0.458984f, 0.445312f, 0.085938f, 0.099609f) },
+                { "itm_jukebox_cheap_a", new Rect(0.398438f, 0.345703f, 0.183594f, 0.287109f) },
+                { "itm_jukebox_luxury_a", new Rect(0.396484f, 0.341797f, 0.191406f, 0.298828f) },
+                { "itm_jukebox_standard_a", new Rect(0.396484f, 0.341797f, 0.191406f, 0.298828f) },
+                { "itm_neon_sign_cheap_a", new Rect(0.384766f, 0.343750f, 0.230469f, 0.244141f) },
+                { "itm_neon_sign_luxury_a", new Rect(0.380859f, 0.337891f, 0.242188f, 0.228516f) },
+                { "itm_neon_sign_standard_a", new Rect(0.382812f, 0.339844f, 0.238281f, 0.253906f) },
+                { "itm_payphone_cheap_a", new Rect(0.464844f, 0.427734f, 0.074219f, 0.128906f) },
+                { "itm_payphone_luxury_a", new Rect(0.462891f, 0.425781f, 0.078125f, 0.123047f) },
+                { "itm_payphone_standard_a", new Rect(0.464844f, 0.427734f, 0.074219f, 0.128906f) },
+                { "itm_plant_cheap_a", new Rect(0.462891f, 0.392578f, 0.070312f, 0.089844f) },
+                { "itm_plant_coffeehouse_a", new Rect(0.462891f, 0.392578f, 0.070312f, 0.089844f) },
+                { "itm_plant_luxury_a", new Rect(0.462891f, 0.392578f, 0.070312f, 0.089844f) },
+                { "itm_plant_neonclub_a", new Rect(0.462891f, 0.392578f, 0.070312f, 0.089844f) },
+                { "itm_plant_palace_a", new Rect(0.462891f, 0.392578f, 0.070312f, 0.089844f) },
+                { "itm_plant_standard_a", new Rect(0.462891f, 0.392578f, 0.070312f, 0.095703f) },
+                { "itm_plant_vegas_a", new Rect(0.462891f, 0.392578f, 0.070312f, 0.089844f) },
+                { "itm_rug_cheap_a", new Rect(0.310547f, 0.402344f, 0.375000f, 0.195312f) },
+                { "itm_rug_coffeehouse_a", new Rect(0.312500f, 0.402344f, 0.373047f, 0.195312f) },
+                { "itm_rug_luxury_a", new Rect(0.312500f, 0.402344f, 0.373047f, 0.195312f) },
+                { "itm_rug_neonclub_a", new Rect(0.312500f, 0.402344f, 0.373047f, 0.195312f) },
+                { "itm_rug_palace_a", new Rect(0.308594f, 0.402344f, 0.378906f, 0.195312f) },
+                { "itm_rug_standard_a", new Rect(0.312500f, 0.402344f, 0.373047f, 0.195312f) },
+                { "itm_rug_vegas_a", new Rect(0.310547f, 0.402344f, 0.375000f, 0.195312f) },
+                { "itm_stage_platform_cheap_a", new Rect(0.226562f, 0.250000f, 0.531250f, 0.355469f) },
+                { "itm_stage_platform_luxury_a", new Rect(0.226562f, 0.250000f, 0.531250f, 0.353516f) },
+                { "itm_stage_platform_standard_a", new Rect(0.226562f, 0.250000f, 0.531250f, 0.333984f) },
+                { "itm_vip_lounge_table_cheap_a", new Rect(0.439453f, 0.421875f, 0.117188f, 0.156250f) },
+                { "itm_vip_lounge_table_luxury_a", new Rect(0.439453f, 0.421875f, 0.117188f, 0.156250f) },
+                { "itm_vip_lounge_table_standard_a", new Rect(0.439453f, 0.421875f, 0.117188f, 0.156250f) },
+                { "itm_wall_painting_cheap_a", new Rect(0.468750f, 0.427734f, 0.054688f, 0.138672f) },
+                { "itm_wall_painting_coffeehouse_a", new Rect(0.468750f, 0.425781f, 0.058594f, 0.148438f) },
+                { "itm_wall_painting_luxury_a", new Rect(0.468750f, 0.427734f, 0.054688f, 0.136719f) },
+                { "itm_wall_painting_neonclub_a", new Rect(0.468750f, 0.425781f, 0.058594f, 0.148438f) },
+                { "itm_wall_painting_palace_a", new Rect(0.468750f, 0.425781f, 0.058594f, 0.148438f) },
+                { "itm_wall_painting_standard_a", new Rect(0.468750f, 0.425781f, 0.058594f, 0.148438f) },
+                { "itm_wall_painting_vegas_a", new Rect(0.468750f, 0.425781f, 0.058594f, 0.148438f) }
+            };
+            _cardArtCrops = map;
+            return map;
+        }
+
+        /// <summary>Sprite için saydam olmayan içerik kutusu (tam dokuya göre 0..1 normalize).</summary>
+        public static bool TryGetCardArtCrop(string spriteName, out Rect normalizedCrop)
+        {
+            normalizedCrop = new Rect(0f, 0f, 1f, 1f);
+            if (string.IsNullOrEmpty(spriteName)) return false;
+            return CardArtCrops().TryGetValue(spriteName, out normalizedCrop);
         }
 
         public static bool IsThemeCard(string cardName, string monogram)
@@ -292,6 +420,7 @@ namespace HouseEdge.UI
         private readonly List<TabRef> _tabs = new List<TabRef>();
         private readonly Dictionary<string, Sprite> _spritesById = new Dictionary<string, Sprite>();
         private readonly Dictionary<string, Sprite> _themePreviewSprites = new Dictionary<string, Sprite>();
+        private readonly Dictionary<string, Sprite> _croppedCardSprites = new Dictionary<string, Sprite>();
 
         private Transform _panel;
         private RectTransform _viewport;
@@ -602,7 +731,7 @@ namespace HouseEdge.UI
             return button;
         }
 
-        private static void ApplyCatalogIconFraming(Button button, Sprite sprite, bool themeCard)
+        private void ApplyCatalogIconFraming(Button button, Sprite sprite, bool themeCard)
         {
             if (button == null) return;
             Transform icon = button.transform.Find("ItemSprite");
@@ -615,11 +744,53 @@ namespace HouseEdge.UI
                     BuildCatalogRules.ThemePreviewIconHeight);
                 return;
             }
-            if (BuildCatalogRules.IsCompactCardSprite(sprite))
+            if (sprite == null) return;
+            Rect crop;
+            if (!BuildCatalogRules.TryGetCardArtCrop(sprite.name, out crop))
             {
-                float size = BuildCatalogRules.CardIconSizeFor(sprite);
-                rect.sizeDelta = new Vector2(size, size);
+                if (BuildCatalogRules.IsCompactCardSprite(sprite))
+                {
+                    float legacy = BuildCatalogRules.CardIconSizeFor(sprite);
+                    rect.sizeDelta = new Vector2(legacy, legacy);
+                }
+                return;
             }
+            var image = icon.GetComponent<Image>();
+            Sprite cropped = ResolveCroppedCardSprite(sprite, crop);
+            if (image != null && cropped != null)
+            {
+                image.sprite = cropped;
+                image.preserveAspect = true;
+                image.color = Color.white;
+            }
+            Vector2 fit = BuildCatalogRules.CardIconFitSize(crop.width, crop.height);
+            rect.sizeDelta = fit;
+        }
+
+        /// <summary>
+        /// Kart ikonunu saydam olmayan içerik kutusuna kırpar; görsel alanı
+        /// (112 px yükseklik) tutarlı doldurur. Kaynak doku okunabilir olmak
+        /// zorunda değildir (Sprite.Create alt-dikdörtgen kullanır).
+        /// </summary>
+        private Sprite ResolveCroppedCardSprite(Sprite source, Rect normalizedCrop)
+        {
+            if (source == null || source.texture == null) return source;
+            string key = source.name + "|" + Mathf.RoundToInt(source.rect.width) + "x"
+                + Mathf.RoundToInt(source.rect.height);
+            Sprite cached;
+            if (_croppedCardSprites.TryGetValue(key, out cached) && cached != null) return cached;
+            Rect src = source.rect;
+            var pixelRect = new Rect(
+                src.x + normalizedCrop.x * src.width,
+                src.y + normalizedCrop.y * src.height,
+                normalizedCrop.width * src.width,
+                normalizedCrop.height * src.height);
+            float ppu = source.pixelsPerUnit > 0f ? source.pixelsPerUnit : 100f;
+            Sprite cropped = Sprite.Create(source.texture, pixelRect, new Vector2(0.5f, 0.5f), ppu, 0,
+                SpriteMeshType.FullRect);
+            cropped.name = source.name + "_fit";
+            _croppedCardSprites[key] = cropped;
+            return cropped;
         }
 
         /// <summary>Tema kartı için oda duvar/zemin/vurgu paletini gösteren önizleme sprite'ı.</summary>

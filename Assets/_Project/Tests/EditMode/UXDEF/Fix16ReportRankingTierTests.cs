@@ -95,7 +95,7 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(night8.Length, Is.GreaterThan(10));
             StringAssert.Contains("weekly", night8);
             StringAssert.Contains("night 7", RankingPanel.EmptySubtitleFor(3, 7, false));
-            Assert.AreEqual("", RankingPanel.EmptySubtitleFor(8, 7, true));
+            StringAssert.Contains("Posted Night 7", RankingPanel.EmptySubtitleFor(8, 7, 7, true));
 
             Assert.That(RankingPanel.EmptyMinFontSize, Is.GreaterThanOrEqualTo(16f));
             Assert.That(RankingPanel.EmptyTitleFontSize, Is.GreaterThanOrEqualTo(16f));

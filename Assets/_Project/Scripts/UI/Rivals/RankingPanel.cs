@@ -163,78 +163,141 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// Bos durum (onizleme) basligi: tablo yoksa gelecek/gecmis geceye gore
-        /// "First ranking table opens on Night 7" veya "Week N live standings";
-        /// tablo varsa "Week N standings". Sabit metin canli degerlerle celismez.
+        /// FIX-26 (BUG-R11-08): siralama panelinin tum baslik/alt baslik/tablo
+        /// etiketi/rozet metinleri TEK durum kaynagindan (gece, aralik, snapshot
+        /// ve yayin gecesi) uretilir; hicbir alan digerinin soyledigi durumu
+        /// yalanlamaz.
         /// </summary>
-        public static string EmptyTitleFor(int nightNumber, int intervalNights, bool hasSnapshot)
+        public struct RankingHeaderModel
         {
-            int interval = NormalizeInterval(intervalNights);
-            int night = nightNumber > 0 ? nightNumber : 0;
-            if (hasSnapshot)
-            {
-                return "Week " + WeekNumberFor(night, interval) + " standings";
-            }
-            if (night < interval)
-            {
-                return "First ranking table opens on Night " + interval;
-            }
-            return "Week " + WeekNumberFor(night, interval) + " live standings";
-        }
-
-        /// <summary>Ust modal basligi: snapshot varsa gercek hafta, yoksa canli durum.</summary>
-        public static string RankingTitleFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
-        {
-            int interval = NormalizeInterval(intervalNights);
-            if (hasSnapshot)
-            {
-                int night = snapshotNight > 0 ? snapshotNight : nightNumber;
-                return "City rankings — Week " + WeekNumberFor(night, interval) + " standings";
-            }
-            if (nightNumber >= interval)
-            {
-                return "City rankings — Week " + WeekNumberFor(nightNumber, interval) + " live";
-            }
-            return "City rankings";
+            public int Week;
+            public int PostedNight;
+            public bool HasSnapshot;
+            public bool BeforeFirstTable;
+            public string ModalTitle;
+            public string EmptyTitle;
+            public string Subtitle;
+            public string TableTitle;
+            public string PostedLabel;
+            public string BadgeText;
         }
 
         /// <summary>
-        /// Bos durum alt basligi: tablo yoksa kalan gece sayisi dogru, tablo
-        /// varsa bos metin. Gece 7'yi gecmis ama snapshot yoksa canli onizleme
-        /// aciklamasi verir (yanlis "night 7" baskisi yok).
+        /// Tek durum kaynagi: snapshot varsa "Week N standings · posted Night M"
+        /// (tablo + rozet + alt baslik ayni hafta/geceyi soyler); yoksa gece <
+        /// aralikken kalan gece dogru yazilir ("opens on Night 7" yalniz burada),
+        /// gece >= aralikken "Week N live standings" / "LIVE · WEEK N" kullanilir
+        /// ve "Posts/Posted night 7" gibi yaniltici etiket basilmaz.
+        /// </summary>
+        public static RankingHeaderModel BuildHeader(int nightNumber, int intervalNights,
+            int snapshotNight, bool hasSnapshot)
+        {
+            int interval = NormalizeInterval(intervalNights);
+            int night = nightNumber > 0 ? nightNumber : 0;
+            var model = new RankingHeaderModel();
+            model.HasSnapshot = hasSnapshot;
+            if (hasSnapshot)
+            {
+                int posted = snapshotNight > 0 ? snapshotNight : night;
+                if (posted <= 0) posted = interval;
+                model.Week = WeekNumberFor(posted, interval);
+                model.PostedNight = posted;
+                model.BeforeFirstTable = false;
+                model.ModalTitle = "Week " + model.Week + " standings · posted Night " + posted;
+                model.EmptyTitle = model.ModalTitle;
+                model.Subtitle = "Posted Night " + posted + " · updates every " + interval + " nights";
+                model.TableTitle = WeeklyTableTitleText;
+                model.PostedLabel = "Posted night " + posted;
+                model.BadgeText = "WEEK " + model.Week + " · POSTED NIGHT " + posted;
+                return model;
+            }
+            model.PostedNight = 0;
+            model.Week = WeekNumberFor(night, interval);
+            if (night < interval)
+            {
+                model.BeforeFirstTable = true;
+                model.ModalTitle = "City rankings";
+                model.EmptyTitle = "First ranking table opens on Night " + interval;
+                int remaining = interval - night;
+                string remainingText = remaining == 1 ? "1 night" : remaining + " nights";
+                model.Subtitle = "First table opens on night " + interval + " — " + remainingText
+                    + " to go; live preview below.";
+                model.TableTitle = LiveTableTitleText;
+                model.PostedLabel = "Live · night " + night;
+                model.BadgeText = "FIRST TABLE · NIGHT " + interval;
+                return model;
+            }
+            model.BeforeFirstTable = false;
+            model.ModalTitle = "Week " + model.Week + " live standings";
+            model.EmptyTitle = "Week " + model.Week + " live standings";
+            model.Subtitle = "Live standings shown below — weekly tables post every " + interval + " nights.";
+            model.TableTitle = LiveTableTitleText;
+            model.PostedLabel = "Live · night " + night;
+            model.BadgeText = "LIVE · WEEK " + model.Week;
+            return model;
+        }
+
+        public static RankingHeaderModel BuildHeader(int nightNumber, int intervalNights, bool hasSnapshot)
+        {
+            return BuildHeader(nightNumber, intervalNights, hasSnapshot ? nightNumber : 0, hasSnapshot);
+        }
+
+        /// <summary>
+        /// Bos durum (onizleme) basligi: snapshot varsa "Week N standings · posted
+        /// Night M"; yoksa gece < aralikken "First ranking table opens on Night N",
+        /// aksi halde "Week N live standings". Sabit metin canli degerlerle celismez.
+        /// </summary>
+        public static string EmptyTitleFor(int nightNumber, int intervalNights, bool hasSnapshot)
+        {
+            return BuildHeader(nightNumber, intervalNights, hasSnapshot ? nightNumber : 0, hasSnapshot).EmptyTitle;
+        }
+
+        public static string EmptyTitleFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
+        {
+            return BuildHeader(nightNumber, intervalNights, snapshotNight, hasSnapshot).EmptyTitle;
+        }
+
+        /// <summary>Ust modal basligi: snapshot varsa gercek hafta + yayin gecesi, yoksa canli durum.</summary>
+        public static string RankingTitleFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
+        {
+            return BuildHeader(nightNumber, intervalNights, snapshotNight, hasSnapshot).ModalTitle;
+        }
+
+        /// <summary>
+        /// Bos durum alt basligi: snapshot varsa yayin gecesi/aciklama, yoksa
+        /// kalan gece sayisi dogru. Gece araligi gecmis ama snapshot yoksa canli
+        /// onizleme aciklamasi verir (yanlis "night 7" baskisi yok).
         /// </summary>
         public static string EmptySubtitleFor(int nightNumber, int intervalNights, bool hasSnapshot)
         {
-            if (hasSnapshot) return "";
-            int interval = NormalizeInterval(intervalNights);
-            int night = nightNumber > 0 ? nightNumber : 0;
-            if (night < interval)
-            {
-                int remaining = interval - night;
-                string remainingText = remaining == 1 ? "1 night" : remaining + " nights";
-                return "First table opens on night " + interval + " — " + remainingText
-                    + " to go; live standings below.";
-            }
-            return "Live standings shown below — weekly tables post every " + interval + " nights.";
+            return BuildHeader(nightNumber, intervalNights, hasSnapshot ? nightNumber : 0, hasSnapshot).Subtitle;
         }
 
-        /// <summary>Onizleme tablosu sag ust etiketi: yayinlandi / canli / sonraki gece.</summary>
+        public static string EmptySubtitleFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
+        {
+            return BuildHeader(nightNumber, intervalNights, snapshotNight, hasSnapshot).Subtitle;
+        }
+
+        /// <summary>Onizleme tablosu sag ust etiketi: yayinlandi / canli.</summary>
         public static string PostedLabelFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
         {
-            int interval = NormalizeInterval(intervalNights);
-            if (hasSnapshot && snapshotNight > 0) return "Posted night " + snapshotNight;
-            int night = nightNumber > 0 ? nightNumber : 0;
-            if (night >= interval) return "Live · night " + night;
-            return "Posts night " + interval;
+            return BuildHeader(nightNumber, intervalNights, snapshotNight, hasSnapshot).PostedLabel;
         }
 
-        /// <summary>Altin rozet: ilk tablo gecesi veya canli hafta.</summary>
+        /// <summary>Altin rozet: yayinlanmis hafta, canli hafta veya ilk tablo gecesi.</summary>
         public static string BadgeTextFor(int nightNumber, int intervalNights)
         {
-            int interval = NormalizeInterval(intervalNights);
-            int night = nightNumber > 0 ? nightNumber : 0;
-            if (night >= interval) return "LIVE · WEEK " + WeekNumberFor(night, interval);
-            return "FIRST TABLE · NIGHT " + interval;
+            return BuildHeader(nightNumber, intervalNights, 0, false).BadgeText;
+        }
+
+        public static string BadgeTextFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
+        {
+            return BuildHeader(nightNumber, intervalNights, snapshotNight, hasSnapshot).BadgeText;
+        }
+
+        public static string TableTitleFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
+        {
+            return BuildHeader(nightNumber, intervalNights, snapshotNight, hasSnapshot).TableTitle;
         }
 
         public static Rect PanelScreenRect()
@@ -388,6 +451,14 @@ namespace HouseEdge.UI
             _tableTitleText = table != null ? UiLookup.FindText(table, "TableTitle") : null;
             _tablePostedText = table != null ? UiLookup.FindText(table, "TablePostedText") : null;
             _badgeText = UiLookup.FindText(emptyRoot, "FirstTableBadge/FirstTableBadgeText");
+            if (_badgeText != null)
+            {
+                // FIX-26: snapshot rozeti ("WEEK 1 · POSTED NIGHT 7") 330 px altin
+                // kapsüle sigsin diye 20 -> 15 px otomatik kucultme.
+                _badgeText.enableAutoSizing = true;
+                _badgeText.fontSizeMax = BadgeFontSize;
+                _badgeText.fontSizeMin = 15f;
+            }
             if (_tableTitleText != null) _tableTitleText.text = LiveTableTitleText;
             if (_tablePreview != null)
             {
@@ -449,20 +520,24 @@ namespace HouseEdge.UI
             }
             int night = state != null ? state.NightNumber : 0;
             int interval = RivalSimulator.GetRankInterval(_session != null ? _session.Catalog : null);
+            WeeklyRankSnapshotState snapshot = state != null ? state.LatestRankSnapshot : null;
+            bool hasSnapshot = snapshot != null && snapshot.Entries != null && snapshot.Entries.Count > 0;
+            int snapshotNight = hasSnapshot ? snapshot.NightNumber : 0;
+            RankingHeaderModel header = BuildHeader(night, interval, snapshotNight, hasSnapshot);
             if (_emptyTitleText != null)
             {
-                _emptyTitleText.text = EmptyTitleFor(night, interval, false);
+                _emptyTitleText.text = header.EmptyTitle;
             }
             if (_emptySubtitleText != null)
             {
-                _emptySubtitleText.text = EmptySubtitleFor(night, interval, false);
+                _emptySubtitleText.text = header.Subtitle;
             }
-            if (_tableTitleText != null) _tableTitleText.text = LiveTableTitleText;
+            if (_tableTitleText != null) _tableTitleText.text = header.TableTitle;
             if (_tablePostedText != null)
             {
-                _tablePostedText.text = PostedLabelFor(night, interval, 0, false);
+                _tablePostedText.text = header.PostedLabel;
             }
-            if (_badgeText != null) _badgeText.text = BadgeTextFor(night, interval);
+            if (_badgeText != null) _badgeText.text = header.BadgeText;
             if (_tablePreview == null) return;
             List<RankingPreviewRow> rows = BuildPreviewRows(
                 state, _session != null ? _session.Catalog : null, EmptyTableRowCount);
@@ -658,9 +733,13 @@ namespace HouseEdge.UI
 
         private void FillSnapshotTexts(WeeklyRankSnapshotState snapshot)
         {
-            int snapshotNight = snapshot != null ? snapshot.NightNumber : 0;
+            GameState state = _session != null ? _session.State : null;
+            int currentNight = state != null ? state.NightNumber : 0;
+            int snapshotNight = snapshot != null ? snapshot.NightNumber : currentNight;
             int interval = RivalSimulator.GetRankInterval(_session != null ? _session.Catalog : null);
-            UiLookup.SetText(_titleText, RankingTitleFor(snapshotNight, interval, snapshotNight, true));
+            RankingHeaderModel header = BuildHeader(currentNight > 0 ? currentNight : snapshotNight,
+                interval, snapshotNight, true);
+            UiLookup.SetText(_titleText, header.ModalTitle);
             string body = FormatSnapshot(snapshot);
             LastBodyText = body;
             UiLookup.SetText(_bodyText, body);
@@ -685,7 +764,8 @@ namespace HouseEdge.UI
             {
                 int night = state != null ? state.NightNumber : 0;
                 int interval = RivalSimulator.GetRankInterval(_session != null ? _session.Catalog : null);
-                UiLookup.SetText(_titleText, RankingTitleFor(night, interval, 0, false));
+                RankingHeaderModel header = BuildHeader(night, interval, 0, false);
+                UiLookup.SetText(_titleText, header.ModalTitle);
                 string body = night < interval
                     ? "No weekly ranking yet — the first table is taken on night " + interval + "."
                     : "No weekly ranking posted yet — live standings shown below.";
