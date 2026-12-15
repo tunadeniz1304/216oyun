@@ -27,6 +27,43 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         /// <summary>
+        /// Build çubuğundaki yeşil DONE / EXIT BUILD düğmesinde iki satır da yeşil yüzde
+        /// kalmalı. ui_button_green_a'nın 52 px dilim kenarının alt 28 px'i koyu çizgi +
+        /// bombe; kenar buton yarı yüksekliğine ölçeklenir. Eskiden 48 px butonda EXIT
+        /// BUILD koyu bombenin üstünde okunmuyordu.
+        /// </summary>
+        [Test]
+        public void BuildDoneButton_KeepsBothLabelsOnTheGreenFace()
+        {
+            const float spriteBorder = 52f;
+            const float spriteRim = 28f;
+            GameObject root = PrefabUtility.LoadPrefabContents("Assets/_Project/Prefabs/UI/PlanPanel.prefab");
+            try
+            {
+                RectTransform button = null;
+                foreach (RectTransform rect in root.GetComponentsInChildren<RectTransform>(true))
+                {
+                    if (rect.name == "BuildDoneButton") button = rect;
+                }
+                Assert.IsNotNull(button, "BuildDoneButton");
+                float height = button.sizeDelta.y;
+                float border = Mathf.Min(spriteBorder, height * 0.5f);
+                float faceBottom = height - spriteRim * border / spriteBorder;
+                foreach (string child in new[] { "Label", "SubLabel" })
+                {
+                    var rect = button.Find(child) as RectTransform;
+                    Assert.IsNotNull(rect, child);
+                    float bottom = -rect.anchoredPosition.y + rect.sizeDelta.y;
+                    Assert.LessOrEqual(bottom, faceBottom + 0.01f, child + " koyu bombeye taşıyor");
+                }
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
         /// Plan panelinde eşya seçili değilken durum çipi gizli; ipucu metni çipin yerini
         /// de kullanıp en küçük yazı boyunda bile kesilmeden sığmalı (eskiden 262 px'e
         /// sıkışıp "...click a cell to pl..." oluyordu).

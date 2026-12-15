@@ -681,7 +681,7 @@ namespace HouseEdge.Editor
             upkeepValue.fontStyle = FontStyles.Bold;
             PlaceFixed(upkeepValue.gameObject, 516f, 31f, 260f, 32f);
 
-            MakeDoneButton(ctx, barObj.transform, "BuildDoneButton", "DONE", "EXIT BUILD", 908f, 12f, 172f, 48f);
+            MakeDoneButton(ctx, barObj.transform, "BuildDoneButton", "DONE", "EXIT BUILD", 908f, 8f, 172f, 56f);
         }
 
         private static void MakeBarAction(BuilderContext ctx, Transform parent, string name, string label,
@@ -765,7 +765,10 @@ namespace HouseEdge.Editor
             TextMeshProUGUI labelText = MakeText(ctx, obj.transform, "Label", label, 22f,
                 TextAlignmentOptions.Center, false, UiTheme.ButtonTextColor);
             labelText.fontStyle = FontStyles.Bold;
-            PlaceFixed(labelText.gameObject, 4f, 4f, width - 8f, 26f);
+            // ui_button_green_a: 52 px dilim kenarının alt 28 px'i koyu çizgi + bombe. 56 px
+            // butonda kenar 28 px'e ölçeklenir, alttaki ~15 px yüz değildir; iki satır yeşil
+            // yüzde (5..40) kalır. Eskiden 48 px butonda EXIT BUILD koyu bombenin üstündeydi.
+            PlaceFixed(labelText.gameObject, 4f, 5f, width - 8f, 24f);
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.enableAutoSizing = true;
             labelText.fontSizeMax = 22f;
@@ -774,7 +777,7 @@ namespace HouseEdge.Editor
                 TextAlignmentOptions.Center, false, UiTheme.ButtonTextColor);
             subText.characterSpacing = 1.5f;
             subText.fontStyle = FontStyles.Bold;
-            PlaceFixed(subText.gameObject, 4f, 28f, width - 8f, 16f);
+            PlaceFixed(subText.gameObject, 4f, 28f, width - 8f, 12f);
             subText.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
