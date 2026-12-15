@@ -906,6 +906,13 @@ namespace HouseEdge.SmokeTest
                 FileLog("staff panel button clicked=" + sClicked + " panelFound=" + (staffPanel != null)
                     + " active=" + (staffPanel != null && staffPanel.gameObject.activeInHierarchy));
                 yield return Capture("17_staff_panel.png");
+                if (_diagMode && staffPanel != null)
+                {
+                    var srStaff = staffPanel.GetComponentInChildren<ScrollRect>(true);
+                    if (srStaff != null) { srStaff.verticalNormalizedPosition = 0f; yield return new WaitForSecondsRealtime(0.6f); }
+                    yield return Capture("17b_staff_scrolled.png");
+                    if (srStaff != null) srStaff.verticalNormalizedPosition = 1f;
+                }
                 if (staffPanel != null)
                 {
                     if (!ClickButtonIn(staffPanel.transform, "CloseButton"))
@@ -1259,6 +1266,45 @@ namespace HouseEdge.SmokeTest
                 }
                 if (!foundTen) FileLog("DIAG bj10: 10'luk kart bulunamadi, 14b cekilemedi");
             }
+            // r11 diag: gorunur As/yuzlu (A/J/Q/K) kartli yeni tur yakala (14c kaniti).
+            if (_diagMode && host != null && host.IsOpen)
+            {
+                bool foundFace = false;
+                for (int attempt = 0; attempt < 12 && !foundFace; attempt++)
+                {
+                    var bj2 = host.ActiveSession as BlackjackSession;
+                    if (bj2 == null) break;
+                    bool face = HasFaceOrAce(bj2.PlayerHand);
+                    if (!face && bj2.IsDealerHoleHidden && (bj2.DealerUpCard.Rank == 1 || bj2.DealerUpCard.Rank >= 11)) face = true;
+                    if (!face && !bj2.IsDealerHoleHidden && bj2.DealerHand != null && HasFaceOrAce(bj2.DealerHand)) face = true;
+                    FileLog("DIAG bjFace attempt=" + attempt + " face=" + face);
+                    if (face && attempt > 0) { yield return Capture("14c_blackjack_faces.png"); foundFace = true; break; }
+                    Transform arBj2 = UiLookup.FindChild(host.transform, "ActionsRoot");
+                    Button standBtn2 = FindButtonContaining(arBj2, "stand") ?? FindFirstActionButton(host.transform, null);
+                    if (standBtn2 != null) SafeInvoke(standBtn2, "blackjack stand (yuz ara)");
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    Button againBtn2 = FindButtonContaining(host.transform, "PLAY AGAIN") ?? FindButtonContaining(host.transform, "Start");
+                    if (againBtn2 != null && againBtn2.interactable)
+                    {
+                        SafeInvoke(againBtn2, "blackjack new round (yuz ara)");
+                    }
+                    else
+                    {
+                        if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        OpenHostViaHud(host);
+                        yield return new WaitForSecondsRealtime(0.6f);
+                        if (host.IsOpen)
+                        {
+                            ClickButtonIn(host.transform, "KindBlackjackButton");
+                            SetInputIn(host.transform, "BetInput", "25");
+                            ClickButtonIn(host.transform, "StartButton");
+                        }
+                    }
+                    yield return new WaitForSecondsRealtime(0.9f);
+                }
+                if (!foundFace) FileLog("DIAG bjFace: As/yuzlu kart bulunamadi, 14c cekilemedi");
+            }
             bool blackjackGated = false;
             if (host != null)
             {
@@ -1333,6 +1379,49 @@ namespace HouseEdge.SmokeTest
                     + (GameSession.Instance != null && GameSession.Instance.State != null
                         ? GameSession.Instance.State.NightNumber.ToString() : "?")
                     + " cash=" + CashOf(GameSession.Instance));
+            }
+
+            // r11 diag: ikinci mekan gecesi - karar kuyrugu (10b) + zarar raporu (12b/12c).
+            if (_diagMode)
+            {
+                FileLog("DIAG loss-night top-up: " + CashTopUpTo(30000, "loss-night"));
+                int cashBeforeLoss = CashOf(GameSession.Instance);
+                ClickButtonNamed("OpenNightButton");
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return DismissNarrative("loss-night-open");
+                ClickButtonNamed("Speed3Button");
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return ForceDecisionCardCo("10b_night_decision_queue.png", 1);
+                GameSession sl = GameSession.Instance;
+                if (sl != null && sl.State != null && sl.ResourceEffects != null)
+                {
+                    sl.ResourceEffects.ApplyDelta(sl.State, ResourceKind.Cash, -40000);
+                    FileLog("DIAG loss-night debug gider: cash=" + CashOf(sl));
+                }
+                float waitedLoss = 0f;
+                bool lossShown = false;
+                while (waitedLoss < 90f)
+                {
+                    if (ReportVisible()) { lossShown = true; break; }
+                    yield return HandleDecisionCardCo();
+                    yield return DismissNarrative("loss-report-wait");
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    waitedLoss += 0.5f;
+                }
+                FileLog("DIAG loss-night reportShown=" + lossShown + " waited=" + waitedLoss
+                    + " cashBefore=" + cashBeforeLoss + " cashNow=" + CashOf(GameSession.Instance));
+                if (lossShown)
+                {
+                    yield return Capture("12c_after_decision.png");
+                    yield return new WaitForSecondsRealtime(3f);
+                    yield return Capture("12b_report_loss.png");
+                    var rpLoss = FindInScene<NightReportPanel>();
+                    FileLog("DIAG loss report body: " + (rpLoss != null && rpLoss.LastBodyText != null ? rpLoss.LastBodyText.Replace("\n", " / ") : "?"));
+                    ClickButtonIn(rpLoss != null ? rpLoss.transform : null, "ContinueButton");
+                    yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
+                        && GameSession.Instance != null && GameSession.Instance.State != null
+                        && GameSession.Instance.State.CurrentPhase == NightPhase.Plan, 25f, "loss-night next plan");
+                }
             }
 
             // --- 7b. r5 (H-14): Plan fazindan City Map / Relocate dugmesi ---
@@ -1810,6 +1899,14 @@ namespace HouseEdge.SmokeTest
             FileLog("DIAG decision-over-report sonrasi aktif=" + (left != null && left.gameObject.activeInHierarchy));
         }
 
+        // r11 diag: elde gorunur As/yuzlu (A/J/Q/K) var mi?
+        private static bool HasFaceOrAce(System.Collections.Generic.IReadOnlyList<CardState> hand)
+        {
+            if (hand == null) return false;
+            for (int i = 0; i < hand.Count; i++) if (hand[i].Rank == 1 || hand[i].Rank >= 11) return true;
+            return false;
+        }
+
         // r10 diag: elde 10'luk (10/J/Q/K) var mi?
         private static bool HasTenValue(System.Collections.Generic.IReadOnlyList<CardState> hand)
         {
@@ -1838,15 +1935,27 @@ namespace HouseEdge.SmokeTest
         }
 
         // r8 diag: secekli ilk tanimla karar kartini gercekten goster, kare cek, ilk secenegi uygula.
-        private IEnumerator ForceDecisionCardCo()
+        private IEnumerator ForceDecisionCardCo(string captureName = "19_decision_card.png", int defIndex = 0)
         {
             var em = FindInScene<EventManager>();
             var card = FindInScene<DecisionEventCard>();
             if (em == null || card == null) { FileLog("DIAG decision force: EventManager/DecisionEventCard yok"); yield break; }
             ExtendedEventDefinitionData def = null;
+            int seenDefs = 0;
             foreach (var d in em.Definitions)
             {
-                if (d != null && d.Choices != null && d.Choices.Count >= 2) { def = d; break; }
+                if (d != null && d.Choices != null && d.Choices.Count >= 2)
+                {
+                    if (seenDefs == defIndex) { def = d; break; }
+                    seenDefs++;
+                }
+            }
+            if (def == null)
+            {
+                foreach (var d in em.Definitions)
+                {
+                    if (d != null && d.Choices != null && d.Choices.Count >= 2) { def = d; break; }
+                }
             }
             if (def == null) { FileLog("DIAG decision force: secenekli tanim yok definitions=" + em.Definitions.Count); yield break; }
             FileLog("DIAG decision force id=" + def.Id + " title='" + def.TitleEn + "'");
@@ -1858,7 +1967,7 @@ namespace HouseEdge.SmokeTest
                 + " active=" + (dc != null && dc.gameObject.activeInHierarchy));
             LogHostState("decision-acik");
             _shotDecision = true;
-            yield return Capture("19_decision_card.png");
+            yield return Capture(captureName);
             TryHandleDecisionCard();
             yield return new WaitForSecondsRealtime(0.6f);
             // Zorla gosterilen kart instance'siz oldugu icin secim cozumu kapanmayabilir;
@@ -2157,7 +2266,17 @@ namespace HouseEdge.SmokeTest
                     if (tag == "tier3") { ClickButtonNamed("TabDecorButton"); yield return new WaitForSecondsRealtime(0.7f); }
                     FileLog("DIAG tier plan capture " + planCapture);
                     yield return Capture(planCapture);
-                    if (tag == "tier3") { ClickButtonNamed("TabGamesButton"); yield return new WaitForSecondsRealtime(0.5f); }
+                    if (tag == "tier3")
+                    {
+                        // r11 diag: dekor kartini sec (secim halkasi + ipucu pili kaniti).
+                        Button chBtn = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Chandelier");
+                        if (chBtn != null) { SafeInvoke(chBtn, "tier3 decor select Chandelier"); yield return new WaitForSecondsRealtime(0.7f); }
+                        yield return Capture("26c_tier3_decor_selected.png");
+                        yield return PressEscapeKey();
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        ClickButtonNamed("TabGamesButton");
+                        yield return new WaitForSecondsRealtime(0.5f);
+                    }
                 }
             }
             ClickButtonNamed("OpenNightButton");
@@ -2176,6 +2295,8 @@ namespace HouseEdge.SmokeTest
             FileLog("tierflow[" + tag + "] night opened=" + (nc != null && nc.IsNightOpen) + " cashBefore=" + cashBefore);
             ClickButtonNamed("Speed3Button");
             yield return new WaitForSecondsRealtime(5f);
+            // r11 diag: organik karar karti kalabaligi kapatiyorsa once temizle (kanit karesi icin).
+            if (_diagMode) yield return ClearDecisionOverReportCo();
             yield return Capture(crowdCapture);
             float waited = 0f;
             while (waited < 70f && !ReportVisible())
@@ -2318,6 +2439,24 @@ namespace HouseEdge.SmokeTest
 
         // Gercek tus yolunu (Keyboard.current) beslemek icin InputSystem'e
         // enjekte Space durumu kuyruga alinir; bir kare sonra birakilir.
+        // r11 diag: sanal Escape (yerlestirme modunu iptal etmek icin; gercek tus YOK).
+        private static IEnumerator PressEscapeKey()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                keyboard = UnityEngine.InputSystem.InputSystem.AddDevice<Keyboard>();
+                FileLog("ESC: sanal klavye cihazi eklendi");
+            }
+            if (keyboard == null) { FileLog("ESC: klavye cihazi yok"); yield break; }
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return null;
+            yield return null;
+            yield return null;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+        }
+
         private static IEnumerator PressSpaceKey()
         {
             // Gercek donanim girdisi YOK: InputSystem test cihazi ile enjeksiyon.
