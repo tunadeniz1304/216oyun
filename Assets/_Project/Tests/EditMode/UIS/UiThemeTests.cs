@@ -526,6 +526,22 @@ namespace HouseEdge.Tests
             Assert.AreEqual("#1", HudTextFormatter.FormatCityRank((WeeklyRankSnapshotState)null));
         }
 
+        [Test]
+        public void HudCityRank_UsesLiveRankUntilFirstWeeklyTable()
+        {
+            // Haftalık tablo yokken HUD haritadaki canlı sırayı gösterir (eskiden hep "#1").
+            var state = new GameState();
+            state.Rivals.Add(new RivalState { DisplayName = "Golden Palace", VenueValue = 15000 });
+            state.Rivals.Add(new RivalState { DisplayName = "Velvet Club", VenueValue = 6000 });
+            state.Rivals.Add(new RivalState { DisplayName = "Harbor Coffee", VenueValue = 1500 });
+            Assert.AreEqual("#4", HudTextFormatter.FormatCityRank(state, null));
+
+            // Tablo geldiğinde tablodaki sıra kazanır.
+            state.LatestRankSnapshot = new WeeklyRankSnapshotState();
+            state.LatestRankSnapshot.Entries.Add(new RankEntryState { Name = "Player", Rank = 2, IsPlayer = true });
+            Assert.AreEqual("#2", HudTextFormatter.FormatCityRank(state, null));
+        }
+
         // --- Yapılandırılmış gece raporu yardımcıları (R-09) ---
 
         [Test]

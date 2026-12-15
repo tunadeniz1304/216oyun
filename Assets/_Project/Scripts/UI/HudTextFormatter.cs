@@ -118,6 +118,16 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
+        /// HUD şehir sırası: haftalık tablo varsa oradaki sıra, yoksa şehir haritasındaki
+        /// canlı sıra (mekân değerine göre). Eskiden tablo yokken "#1" yazıyor; ilk 7 gece
+        /// mekânsız oyuncu harita "YOU (#4)" derken HUD'da birinci görünüyordu.
+        /// </summary>
+        public static string FormatCityRank(GameState state, IContentCatalog catalog)
+        {
+            return FormatCityRank(HouseEdge.Simulation.RivalSimulator.CalculateLivePlayerRank(state, catalog));
+        }
+
+        /// <summary>
         /// Konum etiketi (BUG-R2-02): aktif mekân varsa mekân adı + mahalle,
         /// yoksa aktif sahne adı (Street/CityMap/Venue). Aktif mekân yokken
         /// her yerde "Street" yazmak yanlış konum gösteriyordu.
