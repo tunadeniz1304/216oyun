@@ -870,6 +870,13 @@ namespace HouseEdge.SmokeTest
                 FileLog("wardrobe button clicked=" + wClicked + " panelFound=" + (wardrobe != null)
                     + " active=" + (wardrobe != null && wardrobe.gameObject.activeInHierarchy));
                 yield return Capture("16_wardrobe.png");
+                if (_diagMode && wardrobe != null)
+                {
+                    var sr = wardrobe.GetComponentInChildren<ScrollRect>(true);
+                    if (sr != null) { sr.verticalNormalizedPosition = 0f; yield return new WaitForSecondsRealtime(0.6f); }
+                    yield return Capture("16b_wardrobe_scrolled.png");
+                    if (sr != null) sr.verticalNormalizedPosition = 1f;
+                }
                 if (wardrobe != null)
                 {
                     // Ilk giyilebilir esya satirini secmeyi dene (varsa), sonra kapat.
@@ -1105,6 +1112,30 @@ namespace HouseEdge.SmokeTest
             Step("venue minigame Roulette opened", hostReopened && (rouletteOk || rouletteGated),
                 "hostOpen=" + hostReopened + " session=" + (host != null && host.ActiveSession != null) + " seatGated=" + rouletteGated);
             if (host != null) yield return Capture("13_minigame_roulette.png");
+            // r10 diag: ek spinlerle LAST NUMBERS'i doldur (13b coklu kare).
+            if (_diagMode && host != null && host.IsOpen && host.ActiveSession != null)
+            {
+                int spins = 0;
+                for (int i = 0; i < 10 && spins < 4; i++)
+                {
+                    Transform ar2 = UiLookup.FindChild(host.transform, "ActionsRoot");
+                    Button bb2 = FindButtonContaining(ar2, "bet");
+                    if (bb2 != null && bb2.interactable)
+                    {
+                        SafeInvoke(bb2, "roulette place_bet (multi)");
+                        yield return new WaitForSecondsRealtime(0.4f);
+                    }
+                    Button spinBtn = FindButtonContaining(ar2, "spin")
+                        ?? FindButtonContaining(host.transform, "PLAY AGAIN")
+                        ?? FindFirstActionButton(host.transform, null);
+                    if (spinBtn == null) break;
+                    if (!SafeInvoke(spinBtn, "roulette multi spin " + ButtonLabel(spinBtn))) break;
+                    spins++;
+                    yield return new WaitForSecondsRealtime(0.7f);
+                }
+                FileLog("DIAG roulette multi spins=" + spins);
+                yield return Capture("13b_roulette_multi.png");
+            }
             if (host != null)
             {
                 if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
@@ -1180,6 +1211,45 @@ namespace HouseEdge.SmokeTest
                     blackjackOk = blackjackOk && host.ActiveSession != null;
                 }
             }
+            // r10 diag: 10'luk kart goruntulenene kadar yeni turlar ac (14b kaniti).
+            if (_diagMode && host != null && host.IsOpen)
+            {
+                bool foundTen = false;
+                for (int attempt = 0; attempt < 12 && !foundTen; attempt++)
+                {
+                    var bj = host.ActiveSession as BlackjackSession;
+                    if (bj == null) break;
+                    bool ten = bj.PlayerHand != null && HasTenValue(bj.PlayerHand);
+                    if (!ten && bj.IsDealerHoleHidden && bj.DealerUpCard.Rank >= 10) ten = true;
+                    if (!ten && !bj.IsDealerHoleHidden && bj.DealerHand != null && HasTenValue(bj.DealerHand)) ten = true;
+                    FileLog("DIAG bj10 attempt=" + attempt + " ten=" + ten);
+                    if (ten && attempt > 0) { yield return Capture("14b_blackjack_ten.png"); foundTen = true; break; }
+                    Transform arBj = UiLookup.FindChild(host.transform, "ActionsRoot");
+                    Button standBtn = FindButtonContaining(arBj, "stand") ?? FindFirstActionButton(host.transform, null);
+                    if (standBtn != null) SafeInvoke(standBtn, "blackjack stand (10 ara)");
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    Button againBtn = FindButtonContaining(host.transform, "PLAY AGAIN") ?? FindButtonContaining(host.transform, "Start");
+                    if (againBtn != null && againBtn.interactable)
+                    {
+                        SafeInvoke(againBtn, "blackjack new round (10 ara)");
+                    }
+                    else
+                    {
+                        if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        OpenHostViaHud(host);
+                        yield return new WaitForSecondsRealtime(0.6f);
+                        if (host.IsOpen)
+                        {
+                            ClickButtonIn(host.transform, "KindBlackjackButton");
+                            SetInputIn(host.transform, "BetInput", "25");
+                            ClickButtonIn(host.transform, "StartButton");
+                        }
+                    }
+                    yield return new WaitForSecondsRealtime(0.9f);
+                }
+                if (!foundTen) FileLog("DIAG bj10: 10'luk kart bulunamadi, 14b cekilemedi");
+            }
             bool blackjackGated = false;
             if (host != null)
             {
@@ -1243,6 +1313,8 @@ namespace HouseEdge.SmokeTest
                 FileLog("VENUE CASHCHECK " + DebtSummary(session1));
                 Step("venue night1 net cash delta logged", true,
                     "net=" + (cashAfterVenueNight - cashBeforeVenueNight));
+                // r10 diag: karar karti raporun ustune bindiyse once temizle (modal katmani kaniti ayrica gunluklenir).
+                if (_diagMode) yield return ClearDecisionOverReportCo();
                 yield return Capture("12_report.png");
                 ClickButtonIn(rp != null ? rp.transform : null, "ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
@@ -1707,6 +1779,36 @@ namespace HouseEdge.SmokeTest
             TryHandleDecisionCard();
         }
 
+        // r10 diag: rapor karesinden once uzerine binmis karar kartini secim+sonuc akisiyla kapat.
+        private IEnumerator ClearDecisionOverReportCo()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                var card = FindInScene<DecisionEventCard>();
+                if (card == null || !card.gameObject.activeInHierarchy) yield break;
+                FileLog("DIAG decision-over-report temizleniyor iter=" + i + " showing=" + card.IsShowing);
+                TryHandleDecisionCard();
+                yield return new WaitForSecondsRealtime(0.7f);
+                var card2 = FindInScene<DecisionEventCard>();
+                if (card2 != null && card2.gameObject.activeInHierarchy)
+                {
+                    Button cont = FindButtonContaining(card2.transform, "CONTINUE");
+                    if (cont != null) SafeInvoke(cont, "decision outcome continue");
+                    yield return new WaitForSecondsRealtime(0.7f);
+                }
+            }
+            var left = FindInScene<DecisionEventCard>();
+            FileLog("DIAG decision-over-report sonrasi aktif=" + (left != null && left.gameObject.activeInHierarchy));
+        }
+
+        // r10 diag: elde 10'luk (10/J/Q/K) var mi?
+        private static bool HasTenValue(System.Collections.Generic.IReadOnlyList<CardState> hand)
+        {
+            if (hand == null) return false;
+            for (int i = 0; i < hand.Count; i++) if (hand[i].Rank >= 10) return true;
+            return false;
+        }
+
         // r8 diag: hostun faz bazinda gorunurluk durumu (BUG-R8-01 kaniti).
         private void LogHostState(string context)
         {
@@ -2035,6 +2137,18 @@ namespace HouseEdge.SmokeTest
                     FileLog("tierflow[" + tag + "] host open before night; closing");
                     if (!ClickButtonIn(hostPre2.transform, "CloseButton")) hostPre2.Close();
                     yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
+            // r10 diag: tier plani acikken kare (tier3'te DECOR sekmesinde dekor onizlemesi).
+            if (_diagMode)
+            {
+                string planCapture = tag == "tier2" ? "25b_tier2_plan.png" : (tag == "tier3" ? "26b_tier3_plan.png" : null);
+                if (planCapture != null)
+                {
+                    if (tag == "tier3") { ClickButtonNamed("TabDecorButton"); yield return new WaitForSecondsRealtime(0.7f); }
+                    FileLog("DIAG tier plan capture " + planCapture);
+                    yield return Capture(planCapture);
+                    if (tag == "tier3") { ClickButtonNamed("TabGamesButton"); yield return new WaitForSecondsRealtime(0.5f); }
                 }
             }
             ClickButtonNamed("OpenNightButton");
