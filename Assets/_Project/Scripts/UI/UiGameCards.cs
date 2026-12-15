@@ -67,6 +67,12 @@ namespace HouseEdge.UI
 
         /// <summary>Metin genişliği tahmini için ortalama karakter katsayısı.</summary>
         public const float CharWidthFactor = 0.56f;
+        /// <summary>Çip metni için güvenli (BÜYÜK HARF dahil) karakter katsayısı.</summary>
+        public const float ChipTextFactor = 0.64f;
+        /// <summary>Çip kutusuna eklenen güvenli sağ pay (px).</summary>
+        public const float ChipSlack = 6f;
+        /// <summary>Çip etiketinin sağ iç payı (px).</summary>
+        public const float ChipLabelRightPad = 3f;
 
         // ---- Renkler (krem-lacivert-altın palet) ----
 
@@ -122,13 +128,59 @@ namespace HouseEdge.UI
             return text.Length * fontSize * factor;
         }
 
-        /// <summary>Çip kutusu genişliği: iç pay + opsiyonel ikon + metin.</summary>
+        /// <summary>
+        /// Çip metni için güvenli genişlik tahmini (saf): Barlow Bold BÜYÜK HARF
+        /// dizgileri 0.70 em/karaktere kadar çıkar; 0.64 + 6 px pay TMP
+        /// ölçümünden önce/sonra taşmayı önler.
+        /// </summary>
+        public static float ChipTextWidth(string text, float fontSize)
+        {
+            return TextWidth(text, fontSize, fontSize <= 15f ? 0.66f : ChipTextFactor) + ChipSlack;
+        }
+
+        /// <summary>Çip kutusu genişliği: iç pay + opsiyonel ikon + güvenli metin payı.</summary>
         public static float ChipWidth(string text, bool hasIcon, float fontSize = ChipFontSize,
             float height = ChipHeight)
         {
             float icon = hasIcon ? ChipIconSize + ChipIconGap : 0f;
-            float width = ChipPadX * 2f + icon + TextWidth(text, fontSize, fontSize <= 15f ? 0.6f : 0.56f);
+            float width = ChipPadX * 2f + icon + ChipTextWidth(text, fontSize);
             return Mathf.Max(height, width);
+        }
+
+        /// <summary>
+        /// Çip içindeki etiket kutusunun genişliği (saf): çalışma anında TMP
+        /// ölçümü taban alınır, bu fonksiyon testlerde alt sınırı doğrular.
+        /// </summary>
+        public static float ChipLabelWidth(string text, bool hasIcon, float fontSize = ChipFontSize)
+        {
+            float width = ChipWidth(text, hasIcon, fontSize);
+            float cursor = ChipPadX + (hasIcon ? ChipIconSize + ChipIconGap : 0f);
+            return Mathf.Max(8f, width - cursor - ChipLabelRightPad);
+        }
+
+        /// <summary>
+        /// TMP etiketinin gerçek tercih edilen genişliği; font hazır değilse
+        /// (sahnesiz test) 0 döner ve çağıran güvenli tahmine düşer. Ölçümden
+        /// sonra metin/punto geri yazılır (TMP iç durumu değiştirebilir).
+        /// </summary>
+        public static float TryMeasureLabel(TextMeshProUGUI label, string text, float fontSize)
+        {
+            if (label == null || string.IsNullOrEmpty(text)) return 0f;
+            float measured;
+            try
+            {
+                Vector2 size = label.GetPreferredValues(text, fontSize, 0f);
+                measured = size.x;
+            }
+            catch (System.Exception)
+            {
+                measured = 0f;
+            }
+            if (float.IsNaN(measured) || float.IsInfinity(measured) || measured <= 0.5f) return 0f;
+            label.text = text;
+            label.fontSize = fontSize;
+            label.fontSizeMax = fontSize;
+            return measured;
         }
 
         /// <summary>Ardışık çiplerin toplam genişliği (aralıklar dahil).</summary>
@@ -144,18 +196,20 @@ namespace HouseEdge.UI
             return total;
         }
 
-        /// <summary>Pip çipi (etiket + 5 yıldız/kalp) genişliği.</summary>
+        /// <summary>Pip çipi (etiket + 5 yıldız/kalp) genişliği (saf, güvenli tahmin).</summary>
         public static float PipChipWidth(string label, int pipCount, float fontSize = ChipFontSize,
             float pipSize = 11f, float pipGap = 2f)
         {
             int count = Mathf.Max(0, pipCount);
             float pips = count * pipSize + Mathf.Max(0, count - 1) * pipGap;
-            return ChipPadX * 2f + TextWidth(label, fontSize) + 6f + pips;
+            return ChipPadX * 2f + ChipTextWidth(label, fontSize) + 6f + pips;
         }
 
         /// <summary>
         /// Nitelik çipi: "Skill" etiketi + 5 yıldız/kalp. Dolu pip'ler renkli,
-        /// boş pip'ler soluk; böylece değer hem ikon hem metinle okunur.
+        /// boş pip'ler soluk; böylece değer hem ikon hem metinle okunur. Etiket
+        /// genişliği TMP'den ölçülür (yedek: güvenli tahmin), pip'ler etiketin
+        /// hemen sağından başlar.
         /// </summary>
         public static RectTransform PipChip(Transform parent, string name, string label, int filled, int max,
             GameIcon icon, Color filledColor, ChipTone tone = ChipTone.Navy,
@@ -163,30 +217,35 @@ namespace HouseEdge.UI
             float height = ChipHeight)
         {
             int count = Mathf.Max(1, max);
-            float width = PipChipWidth(label, count, fontSize, pipSize, pipGap);
             var chip = new GameObject(name, typeof(RectTransform), typeof(Image));
             chip.transform.SetParent(parent, false);
             var chipRect = chip.GetComponent<RectTransform>();
-            chipRect.sizeDelta = new Vector2(width, height);
             var image = chip.GetComponent<Image>();
             ApplyPill(image, ChipBackground(tone));
             image.raycastTarget = false;
 
             Color foreground = ChipForeground(tone);
             TextMeshProUGUI text = Label(chip.transform, "Label", label, fontSize, foreground, true);
-            float textWidth = TextWidth(label, fontSize);
-            Place(text.rectTransform, ChipPadX, 1f, textWidth + 2f, height - 2f);
+            float safe = ChipTextWidth(label, fontSize);
+            float measured = TryMeasureLabel(text, label, fontSize);
+            if (measured <= 0.5f || measured > safe * 1.5f) measured = 0f;
+            float textWidth = measured > 0f ? measured + 4f : safe;
+            Place(text.rectTransform, ChipPadX, 1f, textWidth + 1f, height - 2f);
 
-            float cursor = ChipPadX + textWidth + 6f;
+            float cursor = ChipPadX + textWidth + 5f;
+            var pips = new RectTransform[count];
             for (int i = 0; i < count; i++)
             {
                 Color pipColor = i < Mathf.Clamp(filled, 0, count)
                     ? filledColor
                     : new Color(UiTheme.Light400.r, UiTheme.Light400.g, UiTheme.Light400.b, 0.28f);
-                IconImage(chip.transform, "Pip" + i, icon, pipSize, pipColor, cursor,
+                Image pip = IconImage(chip.transform, "Pip" + i, icon, pipSize, pipColor, cursor,
                     (height - pipSize) * 0.5f);
+                pips[i] = pip.rectTransform;
                 cursor += pipSize + pipGap;
             }
+            float width = Mathf.Max(height, cursor - pipGap + ChipPadX);
+            chipRect.sizeDelta = new Vector2(width, height);
             return chipRect;
         }
 
@@ -255,18 +314,17 @@ namespace HouseEdge.UI
         // ---- Çipler ----
 
         /// <summary>
-        /// Yuvarlak çip: [ikon] + metin. Genişlik ChipWidth ile hesaplanır;
-        /// yerleşimi çağıran yapar (Place/PlaceRight).
+        /// Yuvarlak çip: [ikon] + metin. Genişlik, etiketin TMP ölçümü (yoksa
+        /// güvenli ChipWidth tahmini) + sağ pay ile belirlenir; etiket asla
+        /// kesilmez. Yerleşimi çağıran yapar (Place/PlaceRight).
         /// </summary>
         public static RectTransform Chip(Transform parent, string name, GameIcon? icon, string text,
             ChipTone tone = ChipTone.Navy, float fontSize = ChipFontSize, float height = ChipHeight,
             float minWidth = 0f)
         {
-            float width = Mathf.Max(minWidth, ChipWidth(text, icon.HasValue, fontSize, height));
             var chip = new GameObject(name, typeof(RectTransform), typeof(Image));
             chip.transform.SetParent(parent, false);
             var chipRect = chip.GetComponent<RectTransform>();
-            chipRect.sizeDelta = new Vector2(width, height);
             var image = chip.GetComponent<Image>();
             ApplyPill(image, ChipBackground(tone));
             image.raycastTarget = false;
@@ -279,8 +337,15 @@ namespace HouseEdge.UI
                 cursor += ChipIconSize + ChipIconGap;
             }
             TextMeshProUGUI label = Label(chip.transform, "Label", text, fontSize, ChipForeground(tone), true);
-            Place(label.rectTransform, cursor, 1f, Mathf.Max(8f, width - cursor - ChipPadX), height - 2f);
-            return chip.GetComponent<RectTransform>();
+            float safe = ChipTextWidth(text ?? "", fontSize);
+            float measured = TryMeasureLabel(label, text ?? "", fontSize);
+            if (measured <= 0.5f || measured > safe * 1.5f) measured = 0f;
+            float labelWidth = measured > 0f ? measured + 4f : safe + 2f;
+            float width = Mathf.Max(height, Mathf.Max(minWidth, cursor + labelWidth + ChipLabelRightPad));
+            chipRect.sizeDelta = new Vector2(width, height);
+            Place(label.rectTransform, cursor, 1f, Mathf.Max(8f, width - cursor - ChipLabelRightPad),
+                height - 2f);
+            return chipRect;
         }
 
         /// <summary>Oyuncu geri bildirimi çipi: altın çerçeveli, hafif parlak.</summary>
@@ -298,10 +363,13 @@ namespace HouseEdge.UI
 
         /// <summary>
         /// Krem-altın çerçeveli yuvarlak ikon madalyonu. Dönen RectTransform
-        /// madalyonun iç içerik alanıdır (portre/parça ikonu buraya oturur).
+        /// madalyonun KÖKÜDÜR (çağıran bunu Place ile konumlar); iç ikon/portre
+        /// alanı <paramref name="content"/> ile verilir ve dairesel Mask ile
+        /// kırpılır. (Kök ayrı döndüğü için altın halka ile iç disk aynı yerde
+        /// kalır.)
         /// </summary>
         public static RectTransform Medallion(Transform parent, string name, float size, Color surface,
-            Color ring, GameIcon? icon = null, Color? iconColor = null)
+            Color ring, out RectTransform content, GameIcon? icon = null, Color? iconColor = null)
         {
             var root = new GameObject(name, typeof(RectTransform));
             root.transform.SetParent(parent, false);
@@ -334,26 +402,27 @@ namespace HouseEdge.UI
             var mask = surfaceObj.GetComponent<Mask>();
             mask.showMaskGraphic = true;
 
-            var content = new GameObject("Content", typeof(RectTransform));
-            content.transform.SetParent(surfaceObj.transform, false);
-            var contentRect = content.GetComponent<RectTransform>();
-            Stretch(contentRect);
+            var contentObj = new GameObject("Content", typeof(RectTransform));
+            contentObj.transform.SetParent(surfaceObj.transform, false);
+            content = contentObj.GetComponent<RectTransform>();
+            Stretch(content);
 
             if (icon.HasValue)
             {
                 var iconObj = new GameObject("Glyph", typeof(RectTransform), typeof(Image));
-                iconObj.transform.SetParent(content.transform, false);
+                iconObj.transform.SetParent(content, false);
                 var iconRect = iconObj.GetComponent<RectTransform>();
                 Stretch(iconRect);
-                iconRect.offsetMin = new Vector2(size * 0.2f, size * 0.2f);
-                iconRect.offsetMax = new Vector2(-size * 0.2f, -size * 0.2f);
+                float glyph = size * 0.15f;
+                iconRect.offsetMin = new Vector2(glyph, glyph);
+                iconRect.offsetMax = new Vector2(-glyph, -glyph);
                 var iconImage = iconObj.GetComponent<Image>();
                 iconImage.sprite = IconSprite(icon.Value);
                 iconImage.color = iconColor ?? UiTheme.Cream100;
                 iconImage.preserveAspect = true;
                 iconImage.raycastTarget = false;
             }
-            return contentRect;
+            return rect;
         }
 
         /// <summary>Madalyonun alt-sağ köşesine oturan rol rozeti.</summary>
