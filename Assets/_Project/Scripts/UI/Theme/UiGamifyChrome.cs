@@ -7,8 +7,12 @@ namespace HouseEdge.UI.Theme
     /// <summary>
     /// Ayarlar ekranının gerçek anahtar (switch) görünümü: 52×28 ray, yuvarlak
     /// topuz. Kapalıda lacivert ray + krem topuz, açıkta yeşil ray + altın
-    /// topuz; topuz x konumu yumuşak lerp ile kayar. Durum Toggle'dan gelir,
-    /// tıklama/klavye davranışı standart uGUI Toggle'ındadır.
+    /// topuz; topuz x konumu 0,12 sn'lik (unscaled) yumuşak geçişle kayar.
+    ///
+    /// Tek doğruluk kaynağı <see cref="Toggle.isOn"/>'dur: görsel her karede
+    /// Toggle.isOn ile karşılaştırılır (tıklama, SetIsOnWithoutNotify ve
+    /// programatik atama aynı yoldan gelir); ilk aktivasyonda (Awake/OnEnable)
+    /// durum anında hedefe oturtulur, böylece panelin ilk karesi de doğrudur.
     /// </summary>
     public class UiToggleSwitch : MonoBehaviour
     {
@@ -16,30 +20,85 @@ namespace HouseEdge.UI.Theme
         public const float TrackHeight = 28f;
         public const float KnobSize = 22f;
         public const float KnobPadding = 3f;
+        /// <summary>Topuz/renk geçiş süresi (saniye, unscaled).</summary>
+        public const float AnimationSeconds = 0.12f;
 
         public static readonly Color OffTrackColor = UiTheme.Navy700;
         public static readonly Color OnTrackColor = UiTheme.Green500;
         public static readonly Color OffKnobColor = UiTheme.Cream100;
         public static readonly Color OnKnobColor = UiTheme.Amber300;
         public static readonly Color TrackEdgeColor = UiTheme.WithAlpha(UiTheme.Cream100, 0.45f);
+        public static readonly Color OnEdgeColor = UiTheme.WithAlpha(UiTheme.Gold400, 0.9f);
 
-        private Toggle _toggle;
-        private Image _track;
-        private RectTransform _knob;
-        private Image _knobImage;
-        private Outline _edge;
-        private float _knobTargetX;
-        private Color _trackTargetColor;
-        private Color _knobTargetColor;
-        private bool _lastIsOn;
+        // ------------------------------------------------------------------
+        // Saf durum → görsel eşlemesi (test edilebilir; UnityEngine sahnesi
+        // gerektirmez). Açık/kapalı için topuz x'i, ray/topuz/kenar rengi.
+        // ------------------------------------------------------------------
+
+        /// <summary>Topuzun ray içindeki merkez x'i: kapalı solda, açık sağda.</summary>
+        public static float KnobX(bool isOn)
+        {
+            return isOn
+                ? TrackWidth - KnobPadding - KnobSize * 0.5f
+                : KnobPadding + KnobSize * 0.5f;
+        }
+
+        public static Color TrackColor(bool isOn)
+        {
+            return isOn ? OnTrackColor : OffTrackColor;
+        }
+
+        public static Color KnobColor(bool isOn)
+        {
+            return isOn ? OnKnobColor : OffKnobColor;
+        }
+
+        public static Color EdgeColor(bool isOn)
+        {
+            return isOn ? OnEdgeColor : TrackEdgeColor;
+        }
+
+        /// <summary>0..1 ilerlemeyi yumuşak (smoothstep) eğriye çevirir.</summary>
+        public static float Ease(float progress)
+        {
+            float t = Mathf.Clamp01(progress);
+            return t * t * (3f - 2f * t);
+        }
 
         public bool IsOn
         {
             get { return _toggle != null && _toggle.isOn; }
         }
 
+        /// <summary>Şu an çizilen topuz x'i (animasyon sırasında ara değer).</summary>
+        public float CurrentKnobX
+        {
+            get { return _state.KnobX; }
+        }
+
+        public bool IsAnimating
+        {
+            get { return _state.Animating; }
+        }
+
+        private Toggle _toggle;
+        private Image _track;
+        private RectTransform _knob;
+        private Image _knobImage;
+        private Outline _edge;
+        private bool _bound;
+        private readonly UiToggleSwitchState _state = new UiToggleSwitchState();
+
         private void Awake()
         {
+            Bind();
+            ApplyState(_toggle == null || _toggle.isOn, true);
+        }
+
+        private void Bind()
+        {
+            if (_bound) return;
+            _bound = true;
             _toggle = GetComponent<Toggle>();
             _track = GetComponent<Image>();
             Transform knob = transform.Find("Knob");
@@ -50,7 +109,21 @@ namespace HouseEdge.UI.Theme
             {
                 _toggle.onValueChanged.AddListener(OnToggleValueChanged);
             }
-            Apply(_toggle == null || _toggle.isOn, true);
+        }
+
+        private void OnEnable()
+        {
+            if (!_bound) Bind();
+            // Panel her açılışta SetIsOnWithoutNotify ile senkronlanmış olabilir;
+            // ilk karede görsel doğrudan Toggle.isOn'dan oturtulur.
+            ApplyState(_toggle != null && _toggle.isOn, true);
+        }
+
+        private void OnDisable()
+        {
+            // Kapanırken animasyonu hedefe tamamla; sonraki açılış temiz başlar.
+            _state.ApplyState(_state.IsOn, true);
+            PushVisual();
         }
 
         private void OnDestroy()
@@ -58,61 +131,172 @@ namespace HouseEdge.UI.Theme
             if (_toggle != null) _toggle.onValueChanged.RemoveListener(OnToggleValueChanged);
         }
 
-        private void OnDisable()
-        {
-            Apply(_toggle != null && _toggle.isOn, true);
-        }
-
         private void OnToggleValueChanged(bool isOn)
         {
-            Apply(isOn, false);
+            _state.ApplyState(isOn, false);
+            PushVisual();
         }
 
-        /// <summary>Durumu görsele uygular; instant=true ise lerp atlanır.</summary>
-        public void Apply(bool isOn, bool instant)
+        /// <summary>Durumu görsele uygular; instant=true ise animasyon atlanır.</summary>
+        public void ApplyState(bool isOn, bool instant)
         {
-            _lastIsOn = isOn;
-            _knobTargetX = isOn ? TrackWidth - KnobPadding - KnobSize * 0.5f : KnobPadding + KnobSize * 0.5f;
-            _trackTargetColor = isOn ? OnTrackColor : OffTrackColor;
-            _knobTargetColor = isOn ? OnKnobColor : OffKnobColor;
-            if (_track != null) _track.color = _trackTargetColor;
-            if (_knobImage != null) _knobImage.color = _knobTargetColor;
-            if (_edge != null)
-            {
-                _edge.effectColor = isOn ? UiTheme.WithAlpha(UiTheme.Gold400, 0.9f) : TrackEdgeColor;
-                _edge.effectDistance = new Vector2(1.5f, -1.5f);
-            }
-            if (instant && _knob != null)
-            {
-                _knob.anchoredPosition = new Vector2(_knobTargetX, _knob.anchoredPosition.y);
-            }
+            _state.ApplyState(isOn, instant);
+            PushVisual();
         }
 
         private void Update()
         {
-            // SetIsOnWithoutNotify (ayarlar paneli senkronu) olay yaymaz; durum
-            // disaridan degistiginde gorsel de takip etsin.
-            if (_toggle != null && _toggle.isOn != _lastIsOn)
+            if (_toggle == null) return;
+            // Tek doğruluk kaynağı: Toggle.isOn. SetIsOnWithoutNotify olay
+            // yaymadığı için her karede karşılaştırılır.
+            bool isOn = _toggle.isOn;
+            if (!_state.Initialized || isOn != _state.IsOn)
             {
-                Apply(_toggle.isOn, false);
+                _state.ApplyState(isOn, false);
             }
+            _state.Advance(Time.unscaledDeltaTime);
+            PushVisual();
+        }
+
+        private void PushVisual()
+        {
             if (_knob != null)
             {
-                float x = _knob.anchoredPosition.x;
-                if (!Mathf.Approximately(x, _knobTargetX))
-                {
-                    float blend = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
-                    _knob.anchoredPosition = new Vector2(Mathf.Lerp(x, _knobTargetX, blend),
-                        _knob.anchoredPosition.y);
-                }
+                _knob.anchoredPosition = new Vector2(_state.KnobX, _knob.anchoredPosition.y);
             }
-            if (_track != null && _track.color != _trackTargetColor)
+            if (_track != null) _track.color = _state.TrackColor;
+            if (_knobImage != null) _knobImage.color = _state.KnobColor;
+            if (_edge != null)
             {
-                _track.color = Color.Lerp(_track.color, _trackTargetColor, 0.35f);
+                _edge.effectColor = _state.EdgeColor;
+                _edge.effectDistance = new Vector2(1.5f, -1.5f);
             }
-            if (_knobImage != null && _knobImage.color != _knobTargetColor)
+        }
+    }
+
+    /// <summary>
+    /// Anahtar görselinin saf durum makinesi: hedef durum (Toggle.isOn),
+    /// 0,12 sn'lik geçiş ve hedefe kesin oturma. MonoBehaviour sürümü bunu
+    /// her karede sürer; testler sınıfı doğrudan (tıklama, SetIsOnWithoutNotify
+    /// ve ilk açılış yollarıyla) çalıştırabilir.
+    /// </summary>
+    public class UiToggleSwitchState
+    {
+        public bool Initialized { get; private set; }
+        public bool IsOn { get; private set; }
+        public bool Animating { get; private set; }
+        public float ElapsedSeconds { get; private set; }
+
+        public float KnobFromX { get; private set; }
+        public float KnobTargetX { get; private set; }
+        public Color TrackFromColor { get; private set; }
+        public Color TrackTargetColor { get; private set; }
+        public Color KnobFromColor { get; private set; }
+        public Color KnobTargetColor { get; private set; }
+        public Color EdgeFromColor { get; private set; }
+        public Color EdgeTargetColor { get; private set; }
+
+        public float Progress
+        {
+            get
             {
-                _knobImage.color = Color.Lerp(_knobImage.color, _knobTargetColor, 0.35f);
+                if (UiToggleSwitch.AnimationSeconds <= 0f) return 1f;
+                return Mathf.Clamp01(ElapsedSeconds / UiToggleSwitch.AnimationSeconds);
+            }
+        }
+
+        public float KnobX
+        {
+            get
+            {
+                return Animating
+                    ? Mathf.Lerp(KnobFromX, KnobTargetX, UiToggleSwitch.Ease(Progress))
+                    : KnobTargetX;
+            }
+        }
+
+        public Color TrackColor
+        {
+            get
+            {
+                return Animating
+                    ? Color.Lerp(TrackFromColor, TrackTargetColor, UiToggleSwitch.Ease(Progress))
+                    : TrackTargetColor;
+            }
+        }
+
+        public Color KnobColor
+        {
+            get
+            {
+                return Animating
+                    ? Color.Lerp(KnobFromColor, KnobTargetColor, UiToggleSwitch.Ease(Progress))
+                    : KnobTargetColor;
+            }
+        }
+
+        public Color EdgeColor
+        {
+            get
+            {
+                return Animating
+                    ? Color.Lerp(EdgeFromColor, EdgeTargetColor, UiToggleSwitch.Ease(Progress))
+                    : EdgeTargetColor;
+            }
+        }
+
+        /// <summary>
+        /// Hedef durumu uygular. instant=true veya ilk çağrıda animasyonsuz
+        /// hedefe oturur; aksi halde mevcut çizilen değerlerden 0,12 sn'lik
+        /// geçiş başlatır. Aynı hedefe ikinci çağrı animasyonu bozmaz.
+        /// </summary>
+        public void ApplyState(bool isOn, bool instant)
+        {
+            if (instant || !Initialized)
+            {
+                Initialized = true;
+                IsOn = isOn;
+                Animating = false;
+                ElapsedSeconds = UiToggleSwitch.AnimationSeconds;
+                KnobFromX = KnobTargetX = UiToggleSwitch.KnobX(isOn);
+                TrackFromColor = TrackTargetColor = UiToggleSwitch.TrackColor(isOn);
+                KnobFromColor = KnobTargetColor = UiToggleSwitch.KnobColor(isOn);
+                EdgeFromColor = EdgeTargetColor = UiToggleSwitch.EdgeColor(isOn);
+                return;
+            }
+            if (isOn == IsOn) return;
+
+            float currentX = KnobX;
+            Color currentTrack = TrackColor;
+            Color currentKnob = KnobColor;
+            Color currentEdge = EdgeColor;
+
+            IsOn = isOn;
+            KnobFromX = currentX;
+            KnobTargetX = UiToggleSwitch.KnobX(isOn);
+            TrackFromColor = currentTrack;
+            TrackTargetColor = UiToggleSwitch.TrackColor(isOn);
+            KnobFromColor = currentKnob;
+            KnobTargetColor = UiToggleSwitch.KnobColor(isOn);
+            EdgeFromColor = currentEdge;
+            EdgeTargetColor = UiToggleSwitch.EdgeColor(isOn);
+            ElapsedSeconds = 0f;
+            Animating = true;
+        }
+
+        /// <summary>Unscaled delta ile ilerletir; süre dolunca tam hedefe oturur.</summary>
+        public void Advance(float unscaledDeltaSeconds)
+        {
+            if (!Animating) return;
+            if (unscaledDeltaSeconds > 0f) ElapsedSeconds += unscaledDeltaSeconds;
+            if (ElapsedSeconds >= UiToggleSwitch.AnimationSeconds)
+            {
+                ElapsedSeconds = UiToggleSwitch.AnimationSeconds;
+                Animating = false;
+                KnobFromX = KnobTargetX;
+                TrackFromColor = TrackTargetColor;
+                KnobFromColor = KnobTargetColor;
+                EdgeFromColor = EdgeTargetColor;
             }
         }
     }

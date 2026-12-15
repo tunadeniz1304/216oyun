@@ -152,6 +152,158 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(UiTheme.Gold400, Is.Not.EqualTo(PauseSettingsPanel.ToggleOnColor),
                 "acik durum altin degil yesil vurgu");
             Assert.That(UiToggleSwitch.TrackEdgeColor.a, Is.GreaterThan(0.2f), "krem ince kenar var");
+            // Panel sabitleri tek eslemeyi (UiToggleSwitch) birebir yansitir.
+            Assert.That(PauseSettingsPanel.ToggleOnColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)));
+            Assert.That(PauseSettingsPanel.ToggleOffColor, Is.EqualTo(UiToggleSwitch.TrackColor(false)));
+            Assert.That(PauseSettingsPanel.ToggleKnobColor, Is.EqualTo(UiToggleSwitch.KnobColor(false)));
+            Assert.That(PauseSettingsPanel.ToggleOnKnobColor, Is.EqualTo(UiToggleSwitch.KnobColor(true)));
+        }
+
+        // ------------------------------------------------------------------
+        // 2b. R15: toggle görseli Toggle.isOn'dan tek yoldan senkronlanır
+        // ------------------------------------------------------------------
+
+        [Test]
+        public void Settings_ToggleVisual_OnAndOffMapToExactKnobXAndColors()
+        {
+            // R15 kontrati: 52x28 ray, 22 px topuz, 3 px yan pay.
+            Assert.That(UiToggleSwitch.KnobX(false), Is.EqualTo(14f).Within(0.01f),
+                "kapali: topuz solda (3 + 22/2)");
+            Assert.That(UiToggleSwitch.KnobX(true), Is.EqualTo(38f).Within(0.01f),
+                "acik: topuz sagda (52 - 3 - 22/2)");
+            Assert.That(UiToggleSwitch.KnobX(true) - UiToggleSwitch.KnobX(false), Is.EqualTo(24f).Within(0.01f));
+            Assert.That(UiToggleSwitch.KnobX(false) - UiToggleSwitch.KnobSize * 0.5f,
+                Is.EqualTo(UiToggleSwitch.KnobPadding).Within(0.01f), "kapali topuz sol kenara 3 px");
+            Assert.That(UiToggleSwitch.TrackWidth - (UiToggleSwitch.KnobX(true) + UiToggleSwitch.KnobSize * 0.5f),
+                Is.EqualTo(UiToggleSwitch.KnobPadding).Within(0.01f), "acik topuz sag kenara 3 px");
+
+            Assert.That(UiToggleSwitch.TrackColor(true), Is.EqualTo(UiTheme.Green500), "acik ray yesil");
+            Assert.That(UiToggleSwitch.TrackColor(false), Is.EqualTo(UiTheme.Navy700), "kapali ray lacivert");
+            Assert.That(UiToggleSwitch.KnobColor(true), Is.EqualTo(UiTheme.Amber300), "acik topuz altin");
+            Assert.That(UiToggleSwitch.KnobColor(false), Is.EqualTo(UiTheme.Cream100), "kapali topuz krem");
+            Assert.That(UiToggleSwitch.TrackColor(true), Is.Not.EqualTo(UiToggleSwitch.TrackColor(false)));
+            Assert.That(UiToggleSwitch.KnobColor(true), Is.Not.EqualTo(UiToggleSwitch.KnobColor(false)));
+            Assert.That(UiToggleSwitch.EdgeColor(true).a, Is.GreaterThan(UiToggleSwitch.EdgeColor(false).a),
+                "acik kenar altin vurgulu");
+            Assert.That(UiToggleSwitch.EdgeColor(true), Is.EqualTo(UiToggleSwitch.OnEdgeColor));
+
+            Assert.That(UiToggleSwitch.AnimationSeconds, Is.EqualTo(0.12f).Within(0.001f),
+                "gecis 0.12 sn (unscaled)");
+            Assert.That(UiToggleSwitch.Ease(0f), Is.EqualTo(0f).Within(0.001f));
+            Assert.That(UiToggleSwitch.Ease(1f), Is.EqualTo(1f).Within(0.001f));
+            Assert.That(UiToggleSwitch.Ease(0.5f), Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(UiToggleSwitch.Ease(1.7f), Is.EqualTo(1f), "ust sinir");
+            Assert.That(UiToggleSwitch.Ease(-0.4f), Is.EqualTo(0f), "alt sinir");
+            Assert.That(UiToggleSwitch.Ease(0.25f), Is.LessThan(UiToggleSwitch.Ease(0.75f)), "monoton");
+        }
+
+        [Test]
+        public void Settings_ToggleState_ClickPath_ReachesOpenTargetIn012Seconds()
+        {
+            var state = new UiToggleSwitchState();
+            state.ApplyState(false, true);
+            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.01f));
+            Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(false)));
+            Assert.That(state.Animating, Is.False);
+
+            // Tiklama / onValueChanged(true): kisa gecis baslar.
+            state.ApplyState(true, false);
+            Assert.That(state.IsOn, Is.True);
+            Assert.That(state.Animating, Is.True);
+            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.01f), "gecis mevcut konumdan baslar");
+
+            // 0.03 sn: topuz yolda, henuz hedefte degil.
+            state.Advance(0.03f);
+            Assert.That(state.Animating, Is.True);
+            Assert.That(state.KnobX, Is.GreaterThan(14f));
+            Assert.That(state.KnobX, Is.LessThan(38f));
+            Assert.That(state.TrackColor, Is.Not.EqualTo(UiToggleSwitch.TrackColor(true)),
+                "gecis sirasinda ray henuz tam yesil degil");
+
+            // 0.03 + 0.09 = 0.12 sn: hedefe kesin oturur (asilmaz).
+            state.Advance(0.09f);
+            Assert.That(state.Animating, Is.False);
+            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f), "acik topuz sagda");
+            Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)), "ray yesil");
+            Assert.That(state.KnobColor, Is.EqualTo(UiToggleSwitch.KnobColor(true)), "topuz altin");
+            Assert.That(state.EdgeColor, Is.EqualTo(UiToggleSwitch.EdgeColor(true)));
+
+            // Sonraki kareler konumu bozmaz (overshoot yok).
+            state.Advance(0.5f);
+            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f));
+            Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)));
+
+            // Kapatma yolu da ayni hedefe doner.
+            state.ApplyState(false, false);
+            state.Advance(0.2f);
+            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.001f));
+            Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(false)));
+        }
+
+        [Test]
+        public void Settings_ToggleState_SetIsOnWithoutNotifyAndFirstOpen_SnapCorrectly()
+        {
+            // 1) Panel ilk acilis: Toggle.isOn = true, ApplyState(instant) -> ilk kare dogru.
+            var state = new UiToggleSwitchState();
+            state.ApplyState(true, true);
+            Assert.That(state.Animating, Is.False);
+            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f), "ilk karede topuz sagda");
+            Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)), "ilk karede ray yesil");
+            Assert.That(state.KnobColor, Is.EqualTo(UiToggleSwitch.KnobColor(true)));
+            Assert.That(state.Progress, Is.EqualTo(1f).Within(0.001f));
+
+            // 2) SetIsOnWithoutNotify(false): olay yayilmaz; MonoBehaviour her karede
+            //    Toggle.isOn ile karsilastirip ApplyState(false, false) cagirir.
+            state.ApplyState(false, false);
+            state.Advance(0.06f);
+            Assert.That(state.KnobX, Is.LessThan(38f));
+            Assert.That(state.KnobX, Is.GreaterThan(14f));
+            state.Advance(0.06f);
+            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.001f), "kapanma hedefe oturdu");
+            Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(false)));
+
+            // 3) Panel kapanip yeniden acilir: SyncFromAudio tercihi SetIsOnWithoutNotify
+            //    ile yazar, OnEnable ApplyState(instant) -> acik durum ilk karede gorunur.
+            state.ApplyState(true, true);
+            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f));
+            Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)));
+            Assert.That(state.IsOn, Is.True);
+        }
+
+        [Test]
+        public void Settings_ToggleState_DuplicateInvokeAndRapidToggle_EndOnFinalState()
+        {
+            var state = new UiToggleSwitchState();
+            state.ApplyState(false, true);
+
+            // QA/sozlesme: isOn = true ardindan onValueChanged.Invoke(true) ikinci kez.
+            state.ApplyState(true, false);
+            Color midTrack = state.TrackColor;
+            state.ApplyState(true, false);
+            Assert.That(state.IsOn, Is.True);
+            Assert.That(state.TrackColor, Is.EqualTo(midTrack), "ayni hedef gecisi bozmaz");
+            state.Advance(0.12f);
+            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f));
+
+            // Hizli ac-kapa-ac: son hedef acik kalir.
+            state.ApplyState(false, false);
+            state.Advance(0.04f);
+            state.ApplyState(true, false);
+            state.Advance(0.04f);
+            state.ApplyState(false, false);
+            state.Advance(0.04f);
+            state.ApplyState(true, false);
+            state.Advance(0.12f);
+            Assert.That(state.IsOn, Is.True);
+            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f));
+            Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)));
+
+            // Kapanirken (OnDisable) animasyon hedefe tamamlanir.
+            state.ApplyState(false, false);
+            state.Advance(0.05f);
+            state.ApplyState(state.IsOn, true);
+            Assert.That(state.Animating, Is.False);
+            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.001f));
         }
 
         // ------------------------------------------------------------------
