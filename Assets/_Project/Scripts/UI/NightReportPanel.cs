@@ -1144,7 +1144,13 @@ namespace HouseEdge.UI
             if (report.PassiveNetTotal < 0) AddExpense(rows, "Held venues net", -report.PassiveNetTotal);
             if (report.EventsCashDelta < 0) AddExpense(rows, "Events", -report.EventsCashDelta);
             if (report.OtherCashDelta < 0) AddExpense(rows, "Other cash", -report.OtherCashDelta);
-            while (rows.Count > MaxExpenseRows) rows.RemoveAt(rows.Count - 1);
+            if (rows.Count > MaxExpenseRows)
+            {
+                int combined = 0;
+                for (int i = MaxExpenseRows - 1; i < rows.Count; i++) combined += rows[i].Amount;
+                rows.RemoveRange(MaxExpenseRows - 1, rows.Count - MaxExpenseRows + 1);
+                AddExpense(rows, "Events & other", combined);
+            }
             return rows;
         }
 

@@ -573,6 +573,8 @@ namespace HouseEdge.Tests
             };
             List<NightReportPanel.ReportRow> expenses = NightReportPanel.BuildExpenseRows(report);
             Assert.AreEqual(NightReportPanel.MaxExpenseRows, expenses.Count);
+            Assert.AreEqual(45, NightReportPanel.SumAmounts(expenses));
+            Assert.AreEqual("-$17", expenses[expenses.Count - 1].Value);
         }
 
         [Test]
