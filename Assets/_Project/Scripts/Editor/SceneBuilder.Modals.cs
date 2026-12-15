@@ -1284,8 +1284,9 @@ namespace HouseEdge.Editor
             previewLabel.fontSizeMax = 16f;
             previewLabel.fontSizeMin = 14f;
             Rect previewPlate = WardrobeShopPanel.PreviewPlateScreenRect();
-            PlacePanelRect(previewLabel.gameObject, previewPlate.x - WardrobeShopPanel.PanelScreenX,
-                previewPlate.y - WardrobeShopPanel.PanelScreenY, previewPlate.width, previewPlate.height);
+            PlacePanelRect(previewLabel.gameObject, previewPlate.x - WardrobeShopPanel.PanelScreenX
+                - WardrobeShopPanel.PreviewX, previewPlate.y - WardrobeShopPanel.PanelScreenY
+                - WardrobeShopPanel.PreviewTop, previewPlate.width, previewPlate.height);
 
             var detailCard = MakeNavySubCard(ctx, panel, "DetailCard", UiTheme.Hex("1C2D3F"));
             detailCard.raycastTarget = false;
@@ -1297,16 +1298,16 @@ namespace HouseEdge.Editor
             var buyButton = MakeButton(ctx, panel, "BuyButton", "Buy", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Success);
             PlacePanelRect(buyButton.gameObject, buyX, WardrobeShopPanel.ButtonTop,
                 WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, buyButton, UiTheme.HudCashIconKey, UiTheme.Ink900, 22f);
+            AddButtonIcon(ctx, buyButton, UiTheme.HudCashIconKey, UiTheme.Ink900, 18f);
             var equipButton = MakeButton(ctx, panel, "EquipButton", "Wear", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Secondary);
             PlacePanelRect(equipButton.gameObject, buyX + WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap,
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, equipButton, UiTheme.HudTrustHighIconKey, UiTheme.Ink900, 22f);
+            AddButtonIcon(ctx, equipButton, UiTheme.HudTrustHighIconKey, UiTheme.Ink900, 18f);
             var unequipButton = MakeButton(ctx, panel, "UnequipButton", "Remove", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Danger);
             PlacePanelRect(unequipButton.gameObject,
                 buyX + 2f * (WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap),
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, unequipButton, "icon_ai_event_trash_a", UiTheme.Cream100, 22f);
+            AddButtonIcon(ctx, unequipButton, "icon_ai_event_trash_a", UiTheme.Cream100, 18f);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, WardrobeShopPanel.CloseButtonX, WardrobeShopPanel.CloseButtonTop,
@@ -1499,7 +1500,8 @@ namespace HouseEdge.Editor
             statusText.enableAutoSizing = true;
             statusText.fontSizeMax = 16f;
             statusText.fontSizeMin = 14f;
-            PlacePanelRect(statusText.gameObject, padX, WardrobeShopPanel.DetailStatusTop, innerWidth, 34f);
+            PlacePanelRect(statusText.gameObject, padX, WardrobeShopPanel.DetailStatusTop, innerWidth,
+                WardrobeShopPanel.DetailStatusHeight);
 
             AddStageBar(card, "DetailDividerB", padX, WardrobeShopPanel.DetailDividerBTop, innerWidth, 1f);
 
@@ -1535,7 +1537,7 @@ namespace HouseEdge.Editor
             iconRect.anchorMin = new Vector2(0f, 0.5f);
             iconRect.anchorMax = new Vector2(0f, 0.5f);
             iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(12f, 0f);
+            iconRect.anchoredPosition = new Vector2(14f, 0f);
             iconRect.sizeDelta = new Vector2(size, size);
             var iconImage = iconObj.GetComponent<Image>();
             iconImage.sprite = sprite;
@@ -1547,7 +1549,14 @@ namespace HouseEdge.Editor
             if (label != null)
             {
                 var labelRect = label.GetComponent<RectTransform>();
-                labelRect.offsetMin = new Vector2(30f, labelRect.offsetMin.y);
+                labelRect.offsetMin = new Vector2(14f + size + 8f, labelRect.offsetMin.y);
+                labelRect.offsetMax = new Vector2(-10f, labelRect.offsetMax.y);
+                var labelText = label.GetComponent<TextMeshProUGUI>();
+                if (labelText != null)
+                {
+                    labelText.characterSpacing = 0.5f;
+                    labelText.fontSizeMin = 16f;
+                }
             }
         }
 
@@ -3085,7 +3094,10 @@ namespace HouseEdge.Editor
                 colorMultiplier = 1f,
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
-            toggle.isOn = true;
+            toggle.isOn = false;
+            // Prefabda serilestirilmis durum kapali gorselle tutarli (lacivert
+            // ray + solda krem topuz); gercek durum calisma aninda
+            // SetIsOnWithoutNotify + UiToggleSwitch.ApplyState ile oturtulur.
 
             var knobObj = Child(toggleObj.transform, "Knob", typeof(RectTransform), typeof(Image));
             var knobImage = knobObj.GetComponent<Image>();

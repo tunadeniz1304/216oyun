@@ -77,7 +77,45 @@ namespace HouseEdge.UI
         public const int MaxMilestoneBadges = 4;
         public const float MilestoneStarSize = 14f;
         public const float MilestoneStarGap = 17f;
-        public const float MilestoneTextInset = 26f;
+        // R12-FIX: yıldızlar artık metnin solunda AYRI ikon grubudur; metin rect'i
+        // grup genişliği + 8 px'ten başlar (TMP margin'e güvenilmez, üst üste binmez).
+        public const float MilestoneIconPadding = 8f;
+        public const float MilestoneTextInset = MilestoneStarSize + MilestoneIconPadding;
+        public const float MilestoneNotesTop = 554f;
+        public const float MilestoneNotesHeight = 138f;
+
+        /// <summary>Rapor notları sütunu (panel içi 760,554 400x138) — sınır kutusu testleri için.</summary>
+        public static readonly UiLayoutRect NotesColumn =
+            new UiLayoutRect(RightColumnLeft, MilestoneNotesTop, RightColumnWidth, MilestoneNotesHeight);
+
+        /// <summary>Gösterilen milestone yıldızlarının toplam grup genişliği (0 ise 0).</summary>
+        public static float MilestoneIconGroupWidth(int count)
+        {
+            int shown = Mathf.Clamp(count, 0, MaxMilestoneBadges);
+            if (shown <= 0) return 0f;
+            return shown * MilestoneStarSize + (shown - 1) * (MilestoneStarGap - MilestoneStarSize);
+        }
+
+        /// <summary>Not metninin sol iç payı: ikon grubu + 8 px nefes (ikon yoksa 0).</summary>
+        public static float MilestoneTextInsetFor(int count)
+        {
+            float width = MilestoneIconGroupWidth(count);
+            return width <= 0f ? 0f : width + MilestoneIconPadding;
+        }
+
+        /// <summary>Bir yıldızın sınır kutusu (sütun sol-üst orijinli, üstten <paramref name="top"/>).</summary>
+        public static UiLayoutRect MilestoneBadgeRect(int index, int count, float left, float top)
+        {
+            return new UiLayoutRect(left + index * MilestoneStarGap, top, MilestoneStarSize, MilestoneStarSize);
+        }
+
+        /// <summary>Not metninin sınır kutusu: ikon grubunun sağından başlar, sütunun sağında biter.</summary>
+        public static UiLayoutRect MilestoneTextRect(int count, UiLayoutRect notesColumn)
+        {
+            float inset = MilestoneTextInsetFor(count);
+            return new UiLayoutRect(notesColumn.X + inset, notesColumn.Y,
+                Mathf.Max(0f, notesColumn.Width - inset), notesColumn.Height);
+        }
 
         // Alt şerit hizası (VP7-14): NEXT NIGHT düğmesi ile Total Cash aynı
         // dikey merkezde; sağ sütun / Total Cash sağ kenarı 1160 (çerçeveye 18 px pay).
@@ -164,9 +202,13 @@ namespace HouseEdge.UI
         private JuiceFlash _netGlowFlash;
         private Image _netGlow;
         private readonly List<GameObject> _milestoneStars = new List<GameObject>();
+        private GameObject _milestoneGroup;
+        private Vector2 _notesBasePosition;
+        private Vector2 _notesBaseSize;
+        private Vector4 _notesBaseMargin;
+        private bool _notesBaseCaptured;
         private readonly Dictionary<string, Vector2> _medallionBase = new Dictionary<string, Vector2>();
         private Button _continueButton;
-        private Vector4 _notesBaseMargin;
 
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
@@ -177,6 +219,7 @@ namespace HouseEdge.UI
         // aynı çağrı içinde (aynı karede) gösterilir. Rapor açıkken gelen karar
         // isteği de aynı koordinatörde kuyruğa girer, raporun üstüne çizilmez.
         private NarrativeModalCoordinator _coordinator;
+        private bool _showRequested;
         private bool _hasPendingVenueReport;
         private NightReport _pendingVenueReport;
         private bool _hasPendingStreetReport;
@@ -200,6 +243,16 @@ namespace HouseEdge.UI
             EnsureModalRegistration();
         }
 
+        /// <summary>
+        /// FIX-27b: Panel ilk Show çağrısında aktive edilirken Awake gecikmeli
+        /// çalışırsa raporu hemen kapatmamalıdır (IsVisible/_showRequested true).
+        /// Yalnız sahne yüklenirken hiç istek yokken pasif başlar.
+        /// </summary>
+        public static bool ShouldDeactivateOnAwake(bool showRequested, bool visible)
+        {
+            return !showRequested && !visible;
+        }
+
         private void Awake()
         {
             _titleText = UiLookup.FindText(transform, "TitleText");
@@ -209,7 +262,8 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "Header/HeaderCloseButton", OnContinueClicked);
             EnsureCoordinator();
             EnsureModalRegistration();
-            gameObject.SetActive(false);
+            if (ShouldDeactivateOnAwake(_showRequested, IsVisible))
+                gameObject.SetActive(false);
         }
 
         private Transform CanvasScope()
@@ -238,6 +292,7 @@ namespace HouseEdge.UI
         /// </summary>
         private void ForceDeactivateFromCoordinator()
         {
+            _showRequested = false;
             if (gameObject != null) gameObject.SetActive(false);
             IsVisible = false;
         }
@@ -512,19 +567,38 @@ namespace HouseEdge.UI
             }
         }
 
-        /// <summary>Milestone satırına küçük altın yıldız rozetleri (metin sol marjı kadar yer açar).</summary>
+        /// <summary>
+        /// R12-FIX: Milestone satırına küçük altın yıldız rozetleri — metnin İÇİNE/margin'ine
+        /// değil, solunda ayrı bir ikon grubuna ("MilestoneBadges") yerleşir. Not metninin
+        /// rect'i grup genişliği + 8 px'ten başlar; uzun liste 2+ satıra sararken de
+        /// yıldızlarla çakışmaz (metin kutusu daralır, TMP yeniden sarar).
+        /// </summary>
         private void EnsureMilestoneStars()
         {
             if (_notesText == null || _milestoneStars.Count > 0) return;
-            _notesBaseMargin = _notesText.margin;
             Transform parent = _notesText.transform.parent;
             if (parent == null) return;
-            Vector2 pos = _notesText.rectTransform.anchoredPosition;
+            var notesRect = _notesText.rectTransform;
+            _notesBasePosition = notesRect.anchoredPosition;
+            _notesBaseSize = notesRect.sizeDelta;
+            _notesBaseMargin = _notesText.margin;
+            _notesBaseCaptured = true;
+            float top = _notesBasePosition.y - 3f;
+            var groupObj = new GameObject("MilestoneBadges", typeof(RectTransform));
+            groupObj.transform.SetParent(parent, false);
+            var groupRect = groupObj.GetComponent<RectTransform>();
+            groupRect.anchorMin = new Vector2(0f, 1f);
+            groupRect.anchorMax = new Vector2(0f, 1f);
+            groupRect.pivot = new Vector2(0f, 1f);
+            groupRect.anchoredPosition = new Vector2(_notesBasePosition.x, top);
+            groupRect.sizeDelta = new Vector2(MilestoneIconGroupWidth(MaxMilestoneBadges), MilestoneStarSize);
+            groupObj.SetActive(false);
+            _milestoneGroup = groupObj;
             Sprite star = MiniGameJuiceSprites.Icon(MiniGameIconKind.Star);
             for (int i = 0; i < MaxMilestoneBadges; i++)
             {
                 var obj = new GameObject("MilestoneStar" + i, typeof(RectTransform), typeof(Image));
-                obj.transform.SetParent(parent, false);
+                obj.transform.SetParent(groupObj.transform, false);
                 var image = obj.GetComponent<Image>();
                 image.sprite = star;
                 image.color = UiTheme.Gold400;
@@ -533,7 +607,7 @@ namespace HouseEdge.UI
                 rect.anchorMin = new Vector2(0f, 1f);
                 rect.anchorMax = new Vector2(0f, 1f);
                 rect.pivot = new Vector2(0f, 1f);
-                rect.anchoredPosition = new Vector2(pos.x + 2f + i * MilestoneStarGap, pos.y - 3f);
+                rect.anchoredPosition = new Vector2(i * MilestoneStarGap, 0f);
                 rect.sizeDelta = new Vector2(MilestoneStarSize, MilestoneStarSize);
                 obj.SetActive(false);
                 _milestoneStars.Add(obj);
@@ -543,17 +617,29 @@ namespace HouseEdge.UI
         private void ApplyMilestoneBadges(IReadOnlyList<string> milestoneIds)
         {
             int count = milestoneIds != null ? milestoneIds.Count : 0;
-            int shown = Mathf.Min(count, _milestoneStars.Count);
+            int shown = Mathf.Clamp(count, 0, _milestoneStars.Count);
             for (int i = 0; i < _milestoneStars.Count; i++)
             {
                 if (_milestoneStars[i] != null) _milestoneStars[i].SetActive(i < shown);
             }
-            if (_notesText != null)
+            if (_milestoneGroup != null)
             {
-                _notesText.margin = shown > 0
-                    ? new Vector4(MilestoneTextInset, _notesBaseMargin.y, _notesBaseMargin.z, _notesBaseMargin.w)
-                    : _notesBaseMargin;
+                _milestoneGroup.SetActive(shown > 0);
+                if (shown > 0)
+                {
+                    var groupRect = _milestoneGroup.GetComponent<RectTransform>();
+                    if (groupRect != null)
+                        groupRect.sizeDelta = new Vector2(MilestoneIconGroupWidth(shown), MilestoneStarSize);
+                }
             }
+            if (_notesText == null || !_notesBaseCaptured) return;
+            // Metin kutusu ikon grubunun sağından başlar (çakışma yok); genişlik kalan alan.
+            float inset = MilestoneTextInsetFor(shown);
+            var notesRect = _notesText.rectTransform;
+            notesRect.anchoredPosition = new Vector2(_notesBasePosition.x + inset, _notesBasePosition.y);
+            notesRect.sizeDelta = new Vector2(Mathf.Max(60f, _notesBaseSize.x - inset), _notesBaseSize.y);
+            // Eski sürümün bıraktığı TMP margin kalıntısı varsa sıfırlanır.
+            _notesText.margin = _notesBaseMargin;
         }
 
         /// <summary>NEXT NIGHT altın CTA: basınca pop + açılışta kısa nabız.</summary>
@@ -689,6 +775,7 @@ namespace HouseEdge.UI
             // FIX-24 / FIX-27: sahiplik ve görünürlük aynı senkron blokta
             // işaretlenir; açık rapor en üste alınır ve karar kartı gibi başka
             // bir modal kökü etkin kalamaz.
+            _showRequested = true;
             IsVisible = true;
             gameObject.SetActive(true);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
@@ -704,6 +791,7 @@ namespace HouseEdge.UI
             UiLookup.SetText(_bodyText, "");
             FillStreet(report);
             SnapHudCashToReport(report.CashAfter);
+            _showRequested = true;
             IsVisible = true;
             gameObject.SetActive(true);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
@@ -711,6 +799,7 @@ namespace HouseEdge.UI
 
         public void Hide()
         {
+            _showRequested = false;
             gameObject.SetActive(false);
             IsVisible = false;
             _hasPendingVenueReport = false;

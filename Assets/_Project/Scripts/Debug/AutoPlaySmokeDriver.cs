@@ -134,6 +134,12 @@ namespace HouseEdge.SmokeTest
                 yield return new WaitForSecondsRealtime(1.2f);
             }
             yield return Capture("01_mainmenu.png");
+            if (_diagMode)
+            {
+                HoverObjectNamed("NewGameButton");
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture("01b_mainmenu_hover.png");
+            }
             // r7: ayarlar paneli karesi (ana menuden ac/kapat).
             {
                 bool setClicked = ClickButtonNamed("SettingsButton");
@@ -142,6 +148,38 @@ namespace HouseEdge.SmokeTest
                 FileLog("settings panel: clicked=" + setClicked + " found=" + (pausePanel != null)
                     + " active=" + (pausePanel != null && pausePanel.gameObject.activeInHierarchy));
                 yield return Capture("27_settings.png");
+                if (_diagMode && pausePanel != null)
+                {
+                    // r14: Fullscreen Toggle bilesenini gercekten cevir + onValueChanged tetikle.
+                    Toggle fsToggle = null;
+                    foreach (var t in pausePanel.GetComponentsInChildren<Toggle>(true))
+                    {
+                        if (t.gameObject.name == "FullscreenToggle") { fsToggle = t; break; }
+                    }
+                    if (fsToggle != null)
+                    {
+                        fsToggle.isOn = !fsToggle.isOn;
+                        fsToggle.onValueChanged.Invoke(fsToggle.isOn);
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        FileLog("DIAG 27b fullscreen isOn=" + fsToggle.isOn);
+                    }
+                    else FileLog("DIAG 27b FullscreenToggle bulunamadi");
+                    Button resBtn = FindButtonContaining(pausePanel.transform, "1280");
+                    if (resBtn != null) SafeInvoke(resBtn, "settings resolution 1280");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    // r15: paneli kapatip yeniden ac (toggle gorsel senkron kaniti).
+                    if (!ClickButtonIn(pausePanel.transform, "ResumeButton")) ClickButtonIn(pausePanel.transform, "CloseButton");
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    ClickButtonNamed("SettingsButton");
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    var fsToggle2 = null as Toggle;
+                    foreach (var t2 in pausePanel.GetComponentsInChildren<Toggle>(true))
+                    {
+                        if (t2.gameObject.name == "FullscreenToggle") { fsToggle2 = t2; break; }
+                    }
+                    FileLog("DIAG 27b reopen fullscreen isOn=" + (fsToggle2 != null && fsToggle2.isOn));
+                    yield return Capture("27b_settings_toggle.png");
+                }
                 if (pausePanel != null)
                 {
                     // RP2 ayar paneli kapanisi RESUME dugmesiyle.
@@ -152,6 +190,22 @@ namespace HouseEdge.SmokeTest
                     }
                     yield return new WaitForSecondsRealtime(0.4f);
                     FileLog("settings panel after close: active=" + pausePanel.gameObject.activeInHierarchy);
+                }
+            }
+            if (_diagMode)
+            {
+                // r13 diag: bos kayit slotlari kaniti (acilisda kayit yok).
+                bool loadClicked2 = ClickButtonNamed("LoadButton");
+                yield return new WaitForSecondsRealtime(0.8f);
+                var slotsEmptyPanel = FindInScene<SaveSlotsPanel>();
+                FileLog("DIAG 23b slots clicked=" + loadClicked2 + " open=" + (slotsEmptyPanel != null && slotsEmptyPanel.gameObject.activeInHierarchy));
+                yield return Capture("23b_save_slots_empty.png");
+                if (slotsEmptyPanel != null)
+                {
+                    Button backBtn = FindButtonContaining(slotsEmptyPanel.transform, "Back");
+                    if (backBtn != null) SafeInvoke(backBtn, "slots back (23b)");
+                    else ClickButtonNamed("BackButton");
+                    yield return new WaitForSecondsRealtime(0.5f);
                 }
             }
             bool newGameOk = ClickButtonNamed("NewGameButton");
@@ -208,6 +262,13 @@ namespace HouseEdge.SmokeTest
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Capture("02c_character_attributes.png");
             FileLog("character attribute step indicator: '" + TextOfObjectNamed("StepIndicatorText") + "'");
+            if (_diagMode)
+            {
+                // r13 diag: bir puan harca (nitelik cubugu/madalyon dolumu kaniti, 02d).
+                ClickButtonNamed("CharismaPlusButton");
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("02d_character_attributes.png");
+            }
             // Ozellik adimi: gercek arti dugmeleri (2 puan Charisma'ya).
             bool plusOk = ClickButtonNamed("CharismaPlusButton") && ClickButtonNamed("CharismaPlusButton");
             if (!plusOk && creationController != null)
@@ -868,8 +929,58 @@ namespace HouseEdge.SmokeTest
             // r5: tema dugmesi + katalogda yeni esyalar listede mi, gunlukle.
             FileLog("venue plan buttons containing 'Theme': " + DescribeButtonsNamedContaining("Theme"));
             FileLog("venue plan item Hi-Lo labels sample: " + DescribeButtonsNamedContaining("Table"));
+            if (_diagMode)
+            {
+                // r13 diag: uclu ikonlu toast satirlari kaniti (09b).
+                var gsToast = GameSession.Instance;
+                if (gsToast != null)
+                {
+                    gsToast.ShowToast("Trash cleared.");
+                    gsToast.ShowToast("Placed Hi-Lo Table (Standard).");
+                    gsToast.ShowToast("Hired.");
+                    yield return new WaitForSecondsRealtime(0.6f);
+                }
+                yield return Capture("09b_toast_rows.png");
+                // r15 diag: ayni mesaj 4 kez -> dedup tek satir kaniti (09c).
+                yield return new WaitForSecondsRealtime(2.5f);
+                if (gsToast != null)
+                {
+                    for (int ti = 0; ti < 4; ti++)
+                    {
+                        gsToast.ShowToast("Cannot place here (overlap). Press R to rotate or Esc to cancel.");
+                        yield return new WaitForSecondsRealtime(0.2f);
+                    }
+                    yield return new WaitForSecondsRealtime(0.8f);
+                }
+                yield return Capture("09c_toast_dedup.png");
+            }
             yield return Capture("09_venue_plan.png");
             if (_diagMode) LogHostState("plan-09");
+            if (_diagMode)
+            {
+                // r14 diag: pause uzerinden kayit slotlari (23c, mekan arka plani).
+                ClickButtonNamed("PauseButton");
+                yield return new WaitForSecondsRealtime(0.7f);
+                var pauseP = FindInScene<PauseSettingsPanel>();
+                Button loadBtn = pauseP != null ? FindButtonContaining(pauseP.transform, "Load") : null;
+                FileLog("DIAG 23c pauseLoadBtn=" + (loadBtn != null ? ButtonLabel(loadBtn) : "yok"));
+                if (loadBtn != null) SafeInvoke(loadBtn, "pause load slots (23c)");
+                yield return new WaitForSecondsRealtime(0.8f);
+                var slotsP = FindInScene<SaveSlotsPanel>();
+                FileLog("DIAG 23c slots open=" + (slotsP != null && slotsP.gameObject.activeInHierarchy));
+                yield return Capture("23c_save_slots_slot1.png");
+                if (slotsP != null)
+                {
+                    Button backBtn2 = FindButtonContaining(slotsP.transform, "Back");
+                    if (backBtn2 != null) SafeInvoke(backBtn2, "slots back (23c)");
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+                if (pauseP != null)
+                {
+                    if (!ClickButtonIn(pauseP.transform, "ResumeButton")) ClickButtonIn(pauseP.transform, "CloseButton");
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+            }
 
             // r6 (W2b): gardırop ve personel panellerini ac/karele/kapat.
             {
@@ -879,6 +990,34 @@ namespace HouseEdge.SmokeTest
                 FileLog("wardrobe button clicked=" + wClicked + " panelFound=" + (wardrobe != null)
                     + " active=" + (wardrobe != null && wardrobe.gameObject.activeInHierarchy));
                 yield return Capture("16_wardrobe.png");
+                if (_diagMode && wardrobe != null)
+                {
+                    // r13 diag: Hats sekme filtresi kaniti (16c).
+                    Button hatsBtn = FindButtonContaining(wardrobe.transform, "Hats");
+                    if (hatsBtn != null) SafeInvoke(hatsBtn, "wardrobe Hats tab");
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Capture("16c_wardrobe_filter.png");
+                    // r14 diag: kilitli satiri sec (16d kaniti: kilit nedeni cipi).
+                    Button fedoraBtn = FindButtonContaining(wardrobe.transform, "Fedora");
+                    if (fedoraBtn != null) SafeInvoke(fedoraBtn, "wardrobe Fedora row (16d)");
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    yield return Capture("16d_wardrobe_row_locked.png");
+                    // r15 diag: $1,000 satirini sec (16e fiyat cipi kaniti).
+                    Button priceBtn = null;
+                    foreach (var b in wardrobe.GetComponentsInChildren<Button>(true))
+                    {
+                        string allTxt = "";
+                        foreach (var t in b.GetComponentsInChildren<TextMeshProUGUI>(true)) allTxt += " " + (t.text ?? "");
+                        if (allTxt.IndexOf("1,000", StringComparison.Ordinal) >= 0) { priceBtn = b; break; }
+                    }
+                    FileLog("DIAG 16e priceRowFound=" + (priceBtn != null));
+                    if (priceBtn != null) SafeInvoke(priceBtn, "wardrobe $1000 row (16e)");
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Capture("16e_wardrobe_buy_1000.png");
+                    Button allBtn = FindButtonContaining(wardrobe.transform, "All");
+                    if (allBtn != null) SafeInvoke(allBtn, "wardrobe All tab");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
                 if (_diagMode && wardrobe != null)
                 {
                     var sr = wardrobe.GetComponentInChildren<ScrollRect>(true);
@@ -911,6 +1050,8 @@ namespace HouseEdge.SmokeTest
                     var srStaff = staffPanel.GetComponentInChildren<ScrollRect>(true);
                     if (srStaff != null) { srStaff.verticalNormalizedPosition = 0f; yield return new WaitForSecondsRealtime(0.6f); }
                     yield return Capture("17b_staff_scrolled.png");
+                    if (srStaff != null) { srStaff.verticalNormalizedPosition = 0.45f; yield return new WaitForSecondsRealtime(0.6f); }
+                    yield return Capture("17c_staff_assignment_card.png");
                     if (srStaff != null) srStaff.verticalNormalizedPosition = 1f;
                 }
                 if (staffPanel != null)
@@ -1031,6 +1172,14 @@ namespace HouseEdge.SmokeTest
                         Transform iconsRoot = UiLookup.FindChild(instantBar.transform, "IconsRoot");
                         Button icon = iconsRoot != null ? iconsRoot.GetComponentInChildren<Button>(true) : null;
                         instantLabel = icon != null ? ButtonLabel(icon) : "";
+                        if (_diagMode && icon != null)
+                        {
+                            var irt = icon.GetComponent<RectTransform>();
+                            FileLog("DIAG pin06 icon=" + icon.gameObject.name + " active=" + icon.gameObject.activeInHierarchy
+                                + " sibling=" + (icon.transform.parent != null ? icon.transform.GetSiblingIndex().ToString() : "-")
+                                + " screenPos=" + (irt != null ? irt.position.ToString("F0") : "?")
+                                + " sizeDelta=" + (irt != null ? irt.sizeDelta.ToString("F0") : "?"));
+                        }
                         instantOk = icon != null && SafeInvoke(icon, "instant event icon");
                         yield return new WaitForSecondsRealtime(0.6f);
                         if (_diagMode) yield return Capture("06c_event_pin_clicked.png");
@@ -1186,6 +1335,40 @@ namespace HouseEdge.SmokeTest
                     slotOk = slotOk && host.ActiveSession != null;
                 }
             }
+            // r14 diag: $10 bahisle yeniden acip kazanc cizgisi yakala (08c win kaniti).
+            if (_diagMode && host != null && host.IsOpen)
+            {
+                if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                yield return new WaitForSecondsRealtime(0.4f);
+                OpenHostViaHud(host);
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            if (_diagMode && host != null && host.IsOpen)
+            {
+                ClickButtonIn(host.transform, "KindSlotButton");
+                SetInputIn(host.transform, "BetInput", "10");
+                ClickButtonIn(host.transform, "StartButton");
+                yield return new WaitForSecondsRealtime(1f);
+                bool slotWon = false;
+                int slotSpins = 0;
+                for (int i = 0; i < 80 && !slotWon; i++)
+                {
+                    var slotSession = host.ActiveSession as SlotSession;
+                    if (slotSession != null && MiniGameVisualPlanner.SlotIsWinningLine(slotSession.ReelSymbolIds))
+                    {
+                        slotWon = true;
+                        break;
+                    }
+                    Transform arSlot = UiLookup.FindChild(host.transform, "ActionsRoot");
+                    Button spinBtn2 = FindButtonContaining(arSlot, "SPIN") ?? FindFirstActionButton(host.transform, null);
+                    if (spinBtn2 == null) break;
+                    if (!SafeInvoke(spinBtn2, "slot win spin " + ButtonLabel(spinBtn2))) break;
+                    slotSpins++;
+                    yield return new WaitForSecondsRealtime(0.7f);
+                }
+                FileLog("DIAG slot win hunt spins=" + slotSpins + " won=" + slotWon);
+                yield return Capture("08c_minigame_slot_win.png");
+            }
             bool slotGated = false;
             if (host != null)
             {
@@ -1326,9 +1509,19 @@ namespace HouseEdge.SmokeTest
             if (_diagMode) { yield return Capture("10_venue_night_crowd.png"); LogHostState("gece-10-gec"); }
             bool reportShown = false;
             float waited = 0f;
+            bool queueLoggedVenue = false;
             while (waited < 90f)
             {
                 if (ReportVisible()) { reportShown = true; break; }
+                if (_diagMode && !queueLoggedVenue)
+                {
+                    var dcq2 = FindInScene<DecisionEventCard>();
+                    if (dcq2 != null && dcq2.gameObject.activeInHierarchy)
+                    {
+                        queueLoggedVenue = true;
+                        FileLog("DIAG queue[venue1]: karar acik, rapor kuyrukta bekleniyor");
+                    }
+                }
                 // Karar karti acilirsa ilk secenegi gercek dugmeyle uygula.
                 yield return HandleDecisionCardCo();
                 yield return DismissNarrative("report-wait");
@@ -1371,6 +1564,10 @@ namespace HouseEdge.SmokeTest
                     "net=" + (cashAfterVenueNight - cashBeforeVenueNight));
                 // r10 diag: karar karti raporun ustune bindiyse once temizle (modal katmani kaniti ayrica gunluklenir).
                 if (_diagMode) yield return ClearDecisionOverReportCo();
+                yield return null;
+                yield return null;
+                var rpCheck = FindInScene<NightReportPanel>();
+                FileLog("DIAG 12 oncesi rapor aktif=" + (rpCheck != null && rpCheck.gameObject.activeInHierarchy) + " visible=" + (rpCheck != null && rpCheck.IsVisible));
                 yield return Capture("12_report.png");
                 ClickButtonIn(rp != null ? rp.transform : null, "ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
@@ -1642,6 +1839,49 @@ namespace HouseEdge.SmokeTest
             rt.Release();
             Destroy(rt);
             Step("screenshot " + fileName, File.Exists(path), path);
+            LogCaptureMeta(fileName);
+        }
+
+        // r14: her kareden hemen sonra kanit metadatasini loga yaz (kare <-> log birebir).
+        private void LogCaptureMeta(string fileName)
+        {
+            try
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.Append("CAPTUREMETA file=").Append(fileName);
+                sb.Append(" scene=").Append(SceneManager.GetActiveScene().name);
+                GameSession gs = GameSession.Instance;
+                if (gs != null && gs.State != null)
+                {
+                    sb.Append(" night=").Append(gs.State.NightNumber)
+                        .Append(" phase=").Append(gs.State.CurrentPhase)
+                        .Append(" mode=").Append(gs.State.CurrentMode)
+                        .Append(" cash=").Append(CashOf(gs));
+                }
+                var rp = FindInScene<NightReportPanel>();
+                if (rp != null && rp.IsVisible)
+                {
+                    sb.Append(" REPORT first='").Append(FirstLine(rp.LastBodyText ?? ""))
+                        .Append("' totalCashText='").Append(TextOfObjectNamed("TotalCashText")).Append("'");
+                }
+                sb.Append(" roots=[");
+                Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude);
+                foreach (var c in canvases)
+                {
+                    for (int i = 0; i < c.transform.childCount; i++)
+                    {
+                        Transform ch = c.transform.GetChild(i);
+                        if (ch != null && ch.gameObject.activeInHierarchy)
+                            sb.Append(ch.name).Append('@').Append(i).Append(';');
+                    }
+                }
+                sb.Append(']');
+                FileLog(sb.ToString());
+            }
+            catch (Exception ex)
+            {
+                FileLog("CAPTUREMETA err " + ex.Message);
+            }
         }
 
         private void Step(string name, bool passed, string detail)
@@ -2342,6 +2582,8 @@ namespace HouseEdge.SmokeTest
             {
                 // r12 diag: tier2 raporundan Wages satiri kaniti (12d).
                 if (_diagMode && tag == "tier2") yield return Capture("12d_report_wages.png");
+                // r15 diag: tier3 raporundan milestone yildizlari kaniti (12e).
+                if (_diagMode && tag == "tier3") yield return Capture("12e_report_milestones.png");
                 ClickButtonIn(rp.transform, "ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
                     && GameSession.Instance != null && GameSession.Instance.State != null

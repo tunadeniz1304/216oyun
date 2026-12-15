@@ -180,12 +180,12 @@ namespace HouseEdge.Editor
             PlaceFixed(betText.gameObject, 104f, 452f, 180f, 56f);
             MakeButton(ctx, tablePanel, "BetPlusButton", "+", 24f, ButtonVariant.Secondary);
             PlaceFixed(tablePanel.transform.Find("BetPlusButton").gameObject, 292f, 452f, 56f, 56f);
-            string[] chipNames = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button" };
-            string[] chipLabels = { "$10", "$25", "$50", "$100" };
-            string[] chipSprites = { "chip_stack_10_a", "chip_stack_25_a", "chip_stack_50_a", "chip_stack_100_a" };
+            string[] chipNames = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button", "Chip500Button" };
+            string[] chipLabels = { "$10", "$25", "$50", "$100", "$500" };
+            string[] chipSprites = { "chip_stack_10_a", "chip_stack_25_a", "chip_stack_50_a", "chip_stack_100_a", "chip_stack_500_a" };
             for (int i = 0; i < chipNames.Length; i++)
             {
-                Button chipButton = MakeButton(ctx, tablePanel, chipNames[i], chipLabels[i], 18f, ButtonVariant.Secondary);
+                Button chipButton = MakeButton(ctx, tablePanel, chipNames[i], chipLabels[i], 16f, ButtonVariant.Secondary);
                 Transform chipBtn = chipButton.transform;
                 UiLayoutRect chipRect = StreetMiniTableLayout.ChipRect(i);
                 PlaceFixed(chipButton.gameObject, chipRect.X, chipRect.Y, chipRect.Width, chipRect.Height);
@@ -194,11 +194,14 @@ namespace HouseEdge.Editor
                 // placeholder, STR-008). Placeholder/missing iken beyaz oval yerine renkli
                 // geçici fiş (mavi #4A6FA5 gövde + beyaz kenar blokları) kurulur; gerçek
                 // dosya aynı adla gelip Rebuild All Scenes çalışınca birincil sprite otomatik döner.
+                // GAMEART-1: çalışma anında tüm fişler tema sprite'larıyla (yuvarlak kumar
+                // fişi 56×56 + değer + altın seçim halkası) yeniden çizilir; burada yalnız
+                // eski prefab uyumluluğu için yedek ikon kurulur.
                 Sprite chipSprite = FindSprite(ctx, chipSprites[i]);
                 bool primaryPlaceholder = chipSprite != null && IsPlaceholderFile(chipSprite);
                 bool useFallback = StreetMiniTableView.UseChipFallback(chipSprite != null, primaryPlaceholder);
                 bool hasIcon = false;
-                if (!useFallback)
+                if (!useFallback && i < 4)
                 {
                     // Cip sprite'i dugme Image'ina degil kucuk cocuk ikona koy:
                     // acik zeminli sprite dugmeyi tamamen kaplarsa yapistirilmis
@@ -548,8 +551,8 @@ namespace HouseEdge.Editor
             // Barbut: iki zar + tahmin seçimi (H-06).
             var crapsObj = Child(visualRoot, "CrapsVisual", typeof(RectTransform));
             AddRect(crapsObj, visualRoot, "CrapsVisual", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            MakeStreetDiceImage(crapsObj.transform, "Dice1Image", -150f, 52f);
-            MakeStreetDiceImage(crapsObj.transform, "Dice2Image", 150f, 52f);
+            MakeStreetDiceImage(crapsObj.transform, "Dice1Image", -MiniTableTheme.DieSpacing, MiniTableTheme.DieCenterY);
+            MakeStreetDiceImage(crapsObj.transform, "Dice2Image", MiniTableTheme.DieSpacing, MiniTableTheme.DieCenterY);
             var diceSum = MakeText(ctx, crapsObj.transform, "DiceSumText", "", 26f, TextAlignmentOptions.Center, false, UiTheme.Light100);
             ApplyFont(diceSum, ctx.BodyBoldFont ?? ctx.BodyFont);
             StretchCenter(diceSum.transform, 0f, -48f, 840f, 42f);
@@ -572,15 +575,21 @@ namespace HouseEdge.Editor
             shellPrompt.verticalAlignment = VerticalAlignmentOptions.Middle;
             shellPrompt.raycastTarget = false;
             StretchCenter(shellPrompt.transform, 0f, 132f, 560f, 30f);
-            Sprite cupSprite = FindSprite(ctx, "itm_shell_cup_a");
+            // GAMEART-1: P8 gerçek kupa teslimi gelene kadar kendi şık kupa sprite'ımız
+            // (ui_tbl_shell_cup_a); gerçek kupa (>64 KB, eski boya kovası olmayan dosya)
+            // gelince itm_shell_cup_a otomatik tercih edilir.
+            Sprite primaryCup = FindSprite(ctx, "itm_shell_cup_a");
+            Sprite cupSprite = MiniTableTheme.PreferPrimaryCupSprite(primaryCup != null, AssetFileBytes(primaryCup))
+                ? primaryCup : FindSprite(ctx, "ui_tbl_shell_cup_a");
+            if (cupSprite == null) cupSprite = primaryCup;
             for (int i = 0; i < 3; i++)
             {
-                float x = -280f + i * 280f;
+                float x = MiniTableTheme.CupCenterX[i];
                 var cupObj = Child(shellObj.transform, "CupButton" + i, typeof(RectTransform), typeof(Image), typeof(Button));
                 var cupImage = cupObj.GetComponent<Image>();
                 if (cupSprite != null) { cupImage.sprite = cupSprite; cupImage.preserveAspect = true; }
                 cupObj.GetComponent<Button>().targetGraphic = cupImage;
-                StretchCenter(cupObj.transform, x, 0f, 156f, 196f);
+                StretchCenter(cupObj.transform, x, MiniTableTheme.CupCenterOffsetY, MiniTableTheme.CupWidth, MiniTableTheme.CupHeight);
                 var markObj = Child(shellObj.transform, "CupMark" + i, typeof(RectTransform), typeof(Image));
                 markObj.GetComponent<Image>().color = new Color(0.95f, 0.75f, 0.25f, 1f);
                 markObj.GetComponent<Image>().raycastTarget = false;
@@ -616,7 +625,7 @@ namespace HouseEdge.Editor
             var image = obj.GetComponent<Image>();
             image.raycastTarget = false;
             image.enabled = false;
-            StretchCenter(obj.transform, x, y, 140f, 140f);
+            StretchCenter(obj.transform, x, y, MiniTableTheme.DieSize, MiniTableTheme.DieSize);
         }
 
         private static void BuildStreetTimingBar(BuilderContext ctx, Transform tablePanel)
@@ -698,9 +707,65 @@ namespace HouseEdge.Editor
                 for (int face = 1; face <= 6; face++)
                     dice.GetArrayElementAtIndex(face).objectReferenceValue = FindSprite(ctx, "dice_face_" + face);
             }
+            // GAMEART-1: P8 gerçek kupa (>64 KB, eski boya kovası 115.997 bayt değil)
+            // gelene kadar _cupSprite boş kalır; çalışma anı ui_tbl_shell_cup_a kullanır.
+            Sprite primaryCup = FindSprite(ctx, "itm_shell_cup_a");
             SerializedProperty cup = serialized.FindProperty("_cupSprite");
-            if (cup != null) cup.objectReferenceValue = FindSprite(ctx, "itm_shell_cup_a");
+            if (cup != null)
+                cup.objectReferenceValue = MiniTableTheme.PreferPrimaryCupSprite(primaryCup != null, AssetFileBytes(primaryCup))
+                    ? primaryCup : null;
+
+            // Tema sprite'ları (ui_tbl_*): ahşap/çuha/kadife, fişler, kupalar, düğmeler.
+            string[,] themeSprites =
+            {
+                { "_themeSprites.ModalBg", "ui_tbl_modal_bg" },
+                { "_themeSprites.HeaderRibbon", "ui_tbl_header_ribbon" },
+                { "_themeSprites.WoodPanel", "ui_tbl_wood_panel" },
+                { "_themeSprites.FeltPanel", "ui_tbl_felt_panel" },
+                { "_themeSprites.SpotGlow", "ui_tbl_spot_glow" },
+                { "_themeSprites.RailBand", "ui_tbl_rail_band" },
+                { "_themeSprites.Plaque", "ui_tbl_plaque" },
+                { "_themeSprites.InfoCard", "ui_tbl_info_card" },
+                { "_themeSprites.BtnGreen", "ui_tbl_btn_green" },
+                { "_themeSprites.BtnRed", "ui_tbl_btn_red" },
+                { "_themeSprites.BtnGold", "ui_tbl_btn_gold" },
+                { "_themeSprites.BtnNavy", "ui_tbl_btn_navy" },
+                { "_themeSprites.BtnRound", "ui_tbl_btn_round" },
+                { "_themeSprites.CloseBtn", "ui_tbl_close_btn" },
+                { "_themeSprites.ChipBlue", "ui_tbl_chip_blue" },
+                { "_themeSprites.ChipRed", "ui_tbl_chip_red" },
+                { "_themeSprites.ChipGreen", "ui_tbl_chip_green" },
+                { "_themeSprites.ChipBlack", "ui_tbl_chip_black" },
+                { "_themeSprites.ChipGold", "ui_tbl_chip_gold" },
+                { "_themeSprites.ChipRing", "ui_tbl_chip_ring" },
+                { "_themeSprites.ChipCream", "ui_tbl_chip_cream" },
+                { "_themeSprites.ShellCup", "ui_tbl_shell_cup_a" },
+                { "_themeSprites.Pearl", "ui_tbl_shell_pearl" },
+                { "_themeSprites.DiceTray", "ui_tbl_dice_tray" },
+                { "_themeSprites.HiloTray", "ui_tbl_hilo_tray" },
+                { "_themeSprites.IconPlay", "ui_tbl_icon_play" },
+                { "_themeSprites.IconKeyboard", "ui_tbl_icon_keyboard" },
+                { "_themeSprites.Spark", "ui_tbl_spark" },
+                { "_themeSprites.GoldBurst", "ui_tbl_gold_burst" },
+                { "_themeSprites.RedVignette", "ui_tbl_vignette_red" },
+            };
+            for (int i = 0; i < themeSprites.GetLength(0); i++)
+            {
+                SerializedProperty prop = serialized.FindProperty(themeSprites[i, 0]);
+                if (prop != null) prop.objectReferenceValue = FindSprite(ctx, themeSprites[i, 1]);
+            }
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static long AssetFileBytes(Sprite sprite)
+        {
+            if (sprite == null) return 0L;
+            string assetPath = AssetDatabase.GetAssetPath(sprite);
+            if (string.IsNullOrEmpty(assetPath)) return 0L;
+            string root = Path.GetDirectoryName(Application.dataPath);
+            if (string.IsNullOrEmpty(root)) return 0L;
+            var info = new FileInfo(Path.Combine(root, assetPath.Replace('/', Path.DirectorySeparatorChar)));
+            return info.Exists ? info.Length : 0L;
         }
 
         private static void MakeBand(Transform parent, string name, bool top)

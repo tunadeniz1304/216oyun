@@ -224,6 +224,39 @@ namespace HouseEdge.UI
             }
         }
 
+        /// <summary>
+        /// FIX-27b: Koordinatör dışı bir modal (ör. gazete/ara sahne) açılırken
+        /// aktif sahibi sessizce kapatır ve sahipliği bayat bırakmaz; beklemedeki
+        /// isteklerin takılı kalmasını engeller.
+        /// </summary>
+        public bool DeactivateForExternalModal(object owner)
+        {
+            if (owner == null) return false;
+            bool found = false;
+            for (int i = 0; i < _registrations.Count; i++)
+            {
+                ModalRegistration r = _registrations[i];
+                if (r != null && ReferenceEquals(r.Owner, owner))
+                {
+                    found = true;
+                    if (r.Deactivate != null)
+                    {
+                        try { r.Deactivate(); }
+                        catch { }
+                    }
+                    break;
+                }
+            }
+            bool wasActive = ReferenceEquals(_activeOwner, owner);
+            if (wasActive)
+            {
+                _activeOwner = null;
+                _activeKey = "";
+                Pump();
+            }
+            return found || wasActive;
+        }
+
         /// <summary>Belirli bir Unity kökü kayıtlıysa koordinatör üzerinden kapatır.</summary>
         public bool TryDeactivateModalRoot(GameObject root)
         {
@@ -233,11 +266,7 @@ namespace HouseEdge.UI
                 ModalRegistration r = _registrations[i];
                 if (r != null && r.Root != null && ReferenceEquals(r.Root, root))
                 {
-                    if (r.Deactivate != null)
-                    {
-                        try { r.Deactivate(); }
-                        catch { }
-                    }
+                    DeactivateForExternalModal(r.Owner);
                     if (root.activeSelf) root.SetActive(false);
                     return true;
                 }

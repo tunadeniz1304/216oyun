@@ -123,19 +123,49 @@ namespace HouseEdge.UI
             Promote(now);
         }
 
+        /// <summary>Görünür veya kuyrukta aynı normalize metin var mı?</summary>
+        public bool ContainsNormalized(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return false;
+            string key = NormalizeKey(message);
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                if (NormalizeKey(_entries[i].Text) == key) return true;
+            }
+            return false;
+        }
+
         /// <summary>
-        /// FIX-11 (r10) + FIX-25 (r11): tek mesaj kuralı — kuyruktaki ve görünür tüm
-        /// toast'ları atıp yalnız verilen mesajı gösterir (yerleştirme geri bildirimi
-        /// üst üste birikmez, son mesaj öncekini değiştirir). Aynı normalize mesaj
-        /// tekrar gelirse kart yine tek kalır ve süre baştan başlar.
+        /// FIX-11 (r10) + FIX-25 (r11) + FIX-25b (r14 / BUG-R14-02): tek mesaj
+        /// kuralı — kuyruktaki ve görünür tüm toast'ları atıp yalnız verilen mesajı
+        /// gösterir (yerleştirme geri bildirimi üst üste birikmez, son mesaj
+        /// öncekini değiştirir). Normal kuyrukta/ekranda aynı normalize metin varsa
+        /// o kayıt birleştirilir (tek satır kalır) ve süresi baştan başlar.
         /// </summary>
         public void EnqueueReplacement(string message, ToastKind kind, float now, float durationSeconds = DisplaySeconds)
         {
             if (string.IsNullOrEmpty(message)) return;
-            // Ayni normalize metin (buyuk/kucuk harf, bosluk farkiyla) tek satir
-            // olarak kalir; sure her cagrida bastan baslar.
-            _entries.Clear();
             float duration = durationSeconds > 0f ? durationSeconds : DisplaySeconds;
+            string key = NormalizeKey(message);
+            Entry merged = null;
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                if (NormalizeKey(_entries[i].Text) == key)
+                {
+                    merged = _entries[i];
+                    break;
+                }
+            }
+            _entries.Clear();
+            if (merged != null)
+            {
+                merged.Text = message;
+                merged.Kind = kind;
+                merged.ShownAt = now;
+                merged.Duration = duration;
+                _entries.Add(merged);
+                return;
+            }
             _entries.Add(new Entry { Text = message, Kind = kind, ShownAt = now, Duration = duration });
         }
 
@@ -302,9 +332,11 @@ namespace HouseEdge.UI
         private HudLayout.ToastPlacement _lastPlacement;
         // FIX-11 (r10): yerleştirme geri bildirimi tek mesajlık kart modu.
         private bool _singleMode;
-        private bool _lastSingleMode;
-        private float _lastSingleHeight;
         private string _singleText = "";
+        // R15 (BUG-R15-02): her görünür satırın gerçek satır sayısı (1..2); kart
+        // yüksekliği buna göre büyür, metin asla ellipsis ile kesilmez.
+        private readonly int[] _lineCounts = { 1, 1, 1 };
+        private string _lastLayoutKey = "";
         private bool _modalWasBlocked;
 
         public ToastQueue Queue { get { return _queue; } }
@@ -382,7 +414,8 @@ namespace HouseEdge.UI
             }
             bool justUnblocked = _modalWasBlocked;
             _modalWasBlocked = false;
-            bool layoutChanged = UpdateLayout();
+            // R15: yerleşim anahtarı (konum + mod + satır sayıları) değişince yeniden kur.
+            bool layoutChanged = CurrentPlacement() != _lastPlacement;
             if (_queue.Count != before || layoutChanged || justUnblocked) RefreshView();
             UpdateRowAnimations(now);
         }
@@ -429,6 +462,15 @@ namespace HouseEdge.UI
         {
             if (string.IsNullOrEmpty(message)) return;
             ResolveSlots();
+            // FIX-25b (r14): aynı mesaj hem tek-mesaj (yerleştirme) yolundan hem
+            // normal kuyruktan gelirse tek satır kalır; tek-mesaj modu korunur ve
+            // süre tazelenir (kart zıplamaz, ikinci satır oluşmaz).
+            if (_singleMode && _queue.ContainsNormalized(message))
+            {
+                _queue.EnqueueReplacement(message, kind, Time.unscaledTime, ToastQueue.DisplaySeconds);
+                RefreshView();
+                return;
+            }
             _singleMode = false;
             _queue.Enqueue(message, kind, Time.unscaledTime);
             RefreshView();
@@ -464,9 +506,39 @@ namespace HouseEdge.UI
                 return;
             }
             _singleText = _singleMode && visible.Count > 0 ? visible[0].Text : "";
-            UpdateLayout();
-            SetPanelVisible(true);
             int shownCount = _singleMode ? 1 : visible.Count;
+            float panelWidth = HudLayout.ToastRect(CurrentPlacement()).width;
+            // 1) Metinleri ve türleri ata; her satırın gerçek satır sayısını TMP ile ölç.
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                TextMeshProUGUI slot = _slots[i];
+                if (slot == null) continue;
+                if (i < shownCount)
+                {
+                    string text = visible[i].Text;
+                    UiLookup.SetText(slot, text);
+                    slot.color = KindColor(_singleMode ? ToastKind.Info : visible[i].Kind);
+                    slot.fontSizeMax = HudLayout.ToastRowFontSize;
+                    slot.fontSizeMin = 12f;
+                    slot.textWrappingMode = TextWrappingModes.Normal;
+                    // Ellipsis YOK: uzun mesaj 2 satıra sarılır, kart yüksekliği büyür;
+                    // 2 satıra sığmayan aşırı uzun metin yazı boyutunu küçültür (18→12).
+                    slot.overflowMode = TextOverflowModes.Overflow;
+                    slot.alignment = TextAlignmentOptions.Left;
+                    slot.lineSpacing = 0f;
+                    _lineCounts[i] = MeasureLineCount(slot, text, panelWidth);
+                    slot.enableAutoSizing = true;
+                    slot.fontSize = HudLayout.ToastRowFontSize;
+                }
+                else
+                {
+                    UiLookup.SetText(slot, "");
+                    _lineCounts[i] = 1;
+                }
+            }
+            // 2) Panel yüksekliği + satır konumları (satır sayısına göre büyür).
+            UpdateLayout(shownCount);
+            SetPanelVisible(true);
             for (int i = 0; i < _slots.Count; i++)
             {
                 TextMeshProUGUI slot = _slots[i];
@@ -474,24 +546,35 @@ namespace HouseEdge.UI
                 SetRowVisible(i, i < shownCount);
                 if (i < shownCount)
                 {
-                    UiLookup.SetText(slot, visible[i].Text);
-                    slot.color = KindColor(_singleMode ? ToastKind.Info : visible[i].Kind);
-                    slot.enableAutoSizing = false;
-                    slot.fontSize = HudLayout.ToastRowFontSize;
-                    slot.fontSizeMax = HudLayout.ToastRowFontSize;
-                    slot.fontSizeMin = HudLayout.ToastRowFontSize;
-                    slot.textWrappingMode = TextWrappingModes.Normal;
-                    slot.overflowMode = TextOverflowModes.Ellipsis;
-                    slot.alignment = TextAlignmentOptions.Left;
                     ApplyRowKind(i, _singleMode ? ToastKind.Info : visible[i].Kind, visible[i].Text);
                     slot.gameObject.SetActive(true);
                 }
                 else
                 {
-                    UiLookup.SetText(slot, "");
                     slot.gameObject.SetActive(false);
                 }
             }
+        }
+
+        /// <summary>
+        /// Metnin 18 px Barlow SemiBold ile kartın metin alanında kaç satıra sığdığı
+        /// (1 veya 2). TMP'nin gerçek tercih edilen yüksekliği ölçülür; satır sayısı
+        /// satır kartının yüksekliğini belirler (1 satır 44, 2 satır 50 px).
+        /// </summary>
+        private int MeasureLineCount(TextMeshProUGUI slot, string text, float panelWidth)
+        {
+            if (slot == null || string.IsNullOrEmpty(text)) return 1;
+            float width = HudLayout.ToastTextWidth(panelWidth);
+            slot.enableAutoSizing = false;
+            slot.fontSize = HudLayout.ToastRowFontSize;
+            slot.textWrappingMode = TextWrappingModes.Normal;
+            slot.overflowMode = TextOverflowModes.Overflow;
+            Vector2 preferred = slot.GetPreferredValues(text, width, 0f);
+            if (preferred.y <= 0.01f) return HudLayout.ToastWrapLineCount(text);
+            Vector2 oneLine = slot.GetPreferredValues("Ag", width, 0f);
+            if (oneLine.y <= 0.01f) return HudLayout.ToastWrapLineCount(text);
+            int lines = preferred.y > oneLine.y * 1.45f ? 2 : 1;
+            return Mathf.Clamp(lines, 1, HudLayout.ToastMaxLines);
         }
 
         /// <summary>Satırı görünür/gizli yapar; gizlenen satırın animasyonu sıfırlanır.</summary>
@@ -594,23 +677,31 @@ namespace HouseEdge.UI
             return NarrativeModalChrome.IsAnyBlockingModalOpen(scope);
         }
 
-        // Toast panelini seçilen güvenli dikdörtgene oturtur; slotlar 3 satır
-        // olarak panelin içine eşit aralıkla yerleşir (BUG-R7-03).
-        private bool UpdateLayout()
+        // Toast panelini seçilen güvenli dikdörtgene oturtur; satır yükseklikleri
+        // satır sayısına göre büyür, panel yüksekliği toplamdan gelir (BUG-R15-02).
+        private bool UpdateLayout(int shownCount)
         {
             HudLayout.ToastPlacement placement = CurrentPlacement();
-            float singleHeight = _singleMode ? HudLayout.SingleToastHeight(_singleText) : 0f;
-            if (_hasLayout && placement == _lastPlacement && _singleMode == _lastSingleMode
-                && Mathf.Abs(singleHeight - _lastSingleHeight) < 0.01f) return false;
+            string key = BuildLayoutKey(placement, shownCount);
+            if (_hasLayout && key == _lastLayoutKey) return false;
+            _lastLayoutKey = key;
             _lastPlacement = placement;
-            _lastSingleMode = _singleMode;
-            _lastSingleHeight = singleHeight;
             _hasLayout = true;
-            ApplyLayout(placement);
+            ApplyLayout(placement, shownCount);
             return true;
         }
 
-        private void ApplyLayout(HudLayout.ToastPlacement placement)
+        /// <summary>Yerleşim anahtarı: konum + mod + görünür satırların satır sayıları.</summary>
+        private string BuildLayoutKey(HudLayout.ToastPlacement placement, int shownCount)
+        {
+            var builder = new StringBuilder(12);
+            builder.Append((int)placement).Append(_singleMode ? 's' : 'q');
+            int count = Mathf.Clamp(shownCount, 0, _lineCounts.Length);
+            for (int i = 0; i < count; i++) builder.Append(_lineCounts[i]);
+            return builder.ToString();
+        }
+
+        private void ApplyLayout(HudLayout.ToastPlacement placement, int shownCount)
         {
             ResolvePanel();
             EnsureRowDecor();
@@ -620,27 +711,17 @@ namespace HouseEdge.UI
             _panelRect.anchorMin = new Vector2(0f, 1f);
             _panelRect.anchorMax = new Vector2(0f, 1f);
             _panelRect.pivot = new Vector2(0f, 1f);
-            float pad = HudLayout.ToastPadding;
-            int count = _slots.Count;
-            if (_singleMode)
-            {
-                // Tek yerleştirme mesajı: kart yüksekliği metne göre, tamamı tek satır
-                // alanına; diğer iki yuva kapalı kalır.
-                float singleHeight = HudLayout.SingleToastHeight(_singleText);
-                _panelRect.anchoredPosition = new Vector2(r.x, -r.y);
-                _panelRect.sizeDelta = new Vector2(r.width, singleHeight);
-                LayoutRow(0, pad, singleHeight - pad * 2f);
-                return;
-            }
             _panelRect.anchoredPosition = new Vector2(r.x, -r.y);
-            _panelRect.sizeDelta = new Vector2(r.width, r.height);
-
+            int count = _slots.Count <= 0 ? 0 : (_singleMode ? 1 : Mathf.Clamp(shownCount, 1, _slots.Count));
+            float panelHeight = HudLayout.ToastPanelHeight(_lineCounts, count);
+            _panelRect.sizeDelta = new Vector2(r.width, panelHeight);
             if (count <= 0) return;
-            float spacing = HudLayout.ToastSlotSpacing;
-            float slotHeight = (r.height - pad * 2f - spacing * (count - 1)) / count;
+            float top = HudLayout.ToastPaddingY;
             for (int i = 0; i < count; i++)
             {
-                LayoutRow(i, pad + i * (slotHeight + spacing), slotHeight);
+                float rowHeight = HudLayout.ToastRowHeight(_lineCounts[i]);
+                LayoutRow(i, top, rowHeight);
+                top += rowHeight + HudLayout.ToastSlotSpacing;
             }
         }
 
@@ -773,8 +854,8 @@ namespace HouseEdge.UI
                 textRect.anchorMin = Vector2.zero;
                 textRect.anchorMax = Vector2.one;
                 textRect.pivot = new Vector2(0.5f, 0.5f);
-                textRect.offsetMin = new Vector2(HudLayout.ToastTextLeft, 2f);
-                textRect.offsetMax = new Vector2(-6f, -2f);
+                textRect.offsetMin = new Vector2(HudLayout.ToastTextLeft, 0f);
+                textRect.offsetMax = new Vector2(-HudLayout.ToastTextRightInset, 0f);
             }
 
             _rowObjects.Add(rowObj);

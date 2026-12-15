@@ -86,6 +86,27 @@ namespace HouseEdge.Tests.UIS
             float loyalty = UiGameCards.PipChipWidth("Loyalty", 5);
             Assert.Greater(skill, UiGameCards.ChipWidth("Skill", false), "5 pip çipi metinden geniş");
             Assert.Greater(loyalty, skill, "daha uzun etiket daha geniş çip");
+
+            // Sabit aile alt sınırları (TMP runtime ölçümü yok; genişlikler sabit
+            // tablo + glif ilerlemesinden gelir).
+            Assert.That(UiGameCards.MinPriceChip, Is.GreaterThanOrEqualTo(112f), "fiyat çipi min 112");
+            Assert.That(UiGameCards.PriceChipMinWidth("$1,000"), Is.GreaterThanOrEqualTo(124f),
+                "$1,000 fiyat çipi min 124");
+            Assert.That(UiGameCards.PriceChipMinWidth("$600"), Is.GreaterThanOrEqualTo(112f));
+            Assert.That(UiGameCards.MinPrestigeChip, Is.GreaterThanOrEqualTo(140f), "prestij çipi min 140");
+            Assert.That(UiGameCards.MinOwnedBadge, Is.GreaterThanOrEqualTo(96f), "OWNED/WORN rozeti");
+            Assert.That(UiGameCards.MinLockedBadge, Is.GreaterThanOrEqualTo(100f), "LOCKED rozeti");
+            Assert.That(UiGameCards.MinLockReasonChip, Is.GreaterThanOrEqualTo(150f), "kilit nedeni çipi");
+            Assert.That(UiGameCards.MinRoleChip, Is.GreaterThanOrEqualTo(132f), "rol çipi");
+            Assert.That(UiGameCards.MinWageChip, Is.GreaterThanOrEqualTo(128f), "maaş çipi");
+            Assert.That(UiGameCards.MinTableChip, Is.GreaterThanOrEqualTo(150f), "masa ataması çipi");
+            Assert.That(UiGameCards.MinTraitChip, Is.GreaterThanOrEqualTo(96f), "trait çipi");
+            Assert.That(UiGameCards.MinStatChip, Is.GreaterThanOrEqualTo(92f), "stat çipi tabanı");
+            Assert.That(UiGameCards.MinNightChip, Is.GreaterThanOrEqualTo(86f), "Night N çipi");
+            Assert.That(UiGameCards.MinSaveNightChip, Is.GreaterThanOrEqualTo(104f), "kayıt NIGHT rozeti");
+            Assert.That(UiGameCards.MinSaveSlotChip, Is.GreaterThanOrEqualTo(104f), "SLOT rozeti");
+            Assert.That(UiGameCards.MinSaveVenueChip, Is.GreaterThanOrEqualTo(160f), "mekân çipi");
+            Assert.That(UiGameCards.MinRibbon, Is.GreaterThanOrEqualTo(132f), "AUTOSAVE kurdelesi");
         }
 
         // ------------------------------------------------------------
@@ -102,34 +123,38 @@ namespace HouseEdge.Tests.UIS
 
             Assert.AreEqual("+80 Prestige", WardrobeShopPanel.FormatPrestigeChip(80));
             Assert.AreEqual("$600", WardrobeShopPanel.FormatPriceChip(600));
-            Assert.AreEqual("Needs Club Boss", WardrobeShopPanel.ShortLockReason("Requires title: Club Boss"));
+            Assert.AreEqual("$1,000", WardrobeShopPanel.FormatPriceChip(1000));
+            // Kilit çipi kısa unvan adını taşır (çip şeridine sığar, ellipsis yok).
+            Assert.AreEqual("Club Boss", WardrobeShopPanel.ShortLockReason("Requires title: Club Boss"));
+            Assert.AreEqual("Back Room Owner",
+                WardrobeShopPanel.ShortLockReason("Requires title: Back Room Owner"));
+            Assert.AreEqual("King of the Harbor",
+                WardrobeShopPanel.ShortLockReason("Requires title: King of the Harbor"));
             Assert.AreEqual("Other look", WardrobeShopPanel.ShortLockReason("Cut for the other look."));
             Assert.AreEqual("", WardrobeShopPanel.ShortLockReason(""));
+            Assert.AreEqual("Needs Back Room Owner",
+                WardrobeShopPanel.DetailLockText("Requires title: Back Room Owner"));
 
-            // En uzun kilit çipi (cinsiyet) bile prestij + fiyatla birlikte sığar.
-            Rect stripWorst = WardrobeShopPanel.RowChipStripScreenRect(0);
-            float worst = UiGameCards.RowWidth(
-                UiGameCards.ChipWidth(WardrobeShopPanel.FormatPrestigeChip(100), true),
-                UiGameCards.ChipWidth(WardrobeShopPanel.FormatPriceChip(9999), true),
-                UiGameCards.ChipWidth(WardrobeShopPanel.ShortLockReason("Cut for the other look."), true));
-            Assert.LessOrEqual(worst, stripWorst.width + 0.01f, "en uzun çip kombinasyonu sığar");
-
-            // Satır içi çipler (prestij + fiyat + kilit nedeni) çip şeridine sığar.
+            // Satır içi çipler çip şeridine sığar. Kilitli satırda fiyat çipi yok:
+            // prestij + kısa kilit nedeni. Alınabilir satırda prestij + fiyat.
             Rect strip = WardrobeShopPanel.RowChipStripScreenRect(0);
-            float chips = WardrobeShopPanel.FormatPrestigeChip(80) != null
-                ? UiGameCards.RowWidth(
-                    UiGameCards.ChipWidth(WardrobeShopPanel.FormatPrestigeChip(80), true),
-                    UiGameCards.ChipWidth(WardrobeShopPanel.FormatPriceChip(600), true),
-                    UiGameCards.ChipWidth(WardrobeShopPanel.ShortLockReason("Requires title: Club Boss"), true))
-                : 0f;
-            Assert.LessOrEqual(chips, strip.width + 0.01f, "üç çip çip şeridine sığar");
-            Assert.Greater(strip.width, 300f, "çip şeridi ferah");
+            float buyable = UiGameCards.RowWidth(
+                UiGameCards.ChipWidth(WardrobeShopPanel.FormatPrestigeChip(100), true),
+                UiGameCards.ChipWidth(WardrobeShopPanel.FormatPriceChip(120000), true));
+            Assert.LessOrEqual(buyable, strip.width + 0.01f, "alınabilir satır: prestij + fiyat sığar");
+            float lockedWorst = UiGameCards.RowWidth(
+                UiGameCards.ChipWidth(WardrobeShopPanel.FormatPrestigeChip(100), true),
+                UiGameCards.ChipWidth(WardrobeShopPanel.ShortLockReason("Requires title: King of the Harbor"), true));
+            Assert.LessOrEqual(lockedWorst, strip.width + 0.01f, "kilitli satır: en uzun unvan adı sığar");
+            Assert.Greater(strip.width, 400f, "çip şeridi ferah");
 
-            // OWNED/WORN rozeti sağ üstte, çip şeridiyle çakışmaz.
+            // OWNED/WORN/LOCKED rozeti sağ üstte, çip şeridiyle çakışmaz.
             Rect badge = WardrobeShopPanel.RowStatusBadgeScreenRect(0);
             Assert.IsFalse(Overlaps(strip, badge), "rozet çip şeridine binmez");
             float ownedWidth = UiGameCards.ChipWidth("OWNED", true);
+            float lockedWidth = UiGameCards.ChipWidth("LOCKED", true);
             Assert.LessOrEqual(ownedWidth, badge.width + 0.01f, "OWNED rozeti rozet kutusuna sığar");
+            Assert.LessOrEqual(lockedWidth, badge.width + 0.01f, "LOCKED rozeti rozet kutusuna sığar");
 
             // Satır metni/çipleri viewport içinde; alt sıralar da tam sınırda.
             Rect viewport = WardrobeShopPanel.ViewportScreenRect();
@@ -142,6 +167,32 @@ namespace HouseEdge.Tests.UIS
                 AssertInside(WardrobeShopPanel.RowStatusBadgeScreenRect(row), viewport, "rozet " + row);
                 Assert.GreaterOrEqual(name.width, 380f, "ad sütunu geniş (satır " + row + ")");
             }
+        }
+
+        [Test]
+        public void Wardrobe_DetailSlotChipUsesShortLabels_AndFitsCard()
+        {
+            Assert.AreEqual("SUIT", WardrobeShopPanel.SlotChipLabel(OutfitSlot.FullBody));
+            Assert.AreEqual("HAT", WardrobeShopPanel.SlotChipLabel(OutfitSlot.Hat));
+            Assert.AreEqual("GLASSES", WardrobeShopPanel.SlotChipLabel(OutfitSlot.Eyewear));
+            Assert.AreEqual("ACCESSORY", WardrobeShopPanel.SlotChipLabel(OutfitSlot.Accessory));
+            Assert.AreEqual("SHOES", WardrobeShopPanel.SlotChipLabel(OutfitSlot.Shoes));
+            OutfitSlot[] slots =
+            {
+                OutfitSlot.FullBody, OutfitSlot.Hat, OutfitSlot.Eyewear, OutfitSlot.Accessory,
+                OutfitSlot.Top, OutfitSlot.Bottom, OutfitSlot.Shoes, OutfitSlot.Hair
+            };
+            for (int i = 0; i < slots.Length; i++)
+            {
+                string label = WardrobeShopPanel.SlotChipLabel(slots[i]);
+                float width = WardrobeShopPanel.DetailSlotChipWidthFor(label);
+                Assert.LessOrEqual(width, WardrobeShopPanel.DetailInnerWidth + 0.01f,
+                    label + " çipi detay kartına sığar");
+                Assert.GreaterOrEqual(width, UiGameCards.ChipWidth(label, false, 16f, 24f) - 0.01f,
+                    label + " çipi metne göre yeterince geniş");
+            }
+            Assert.LessOrEqual(UiGameCards.TextWidth("SUIT / JACKET", 16f, 0.64f),
+                WardrobeShopPanel.DetailInnerWidth, "uzun 'SUIT / JACKET' etiketi artık kullanılmıyor");
         }
 
         [Test]
@@ -251,17 +302,35 @@ namespace HouseEdge.Tests.UIS
             float pips = UiGameCards.RowWidth(
                 UiGameCards.PipChipWidth("Skill", 5, UiGameCards.ChipFontSize, StaffPanel.PipSize),
                 UiGameCards.PipChipWidth("Loyalty", 5, UiGameCards.ChipFontSize, StaffPanel.PipSize),
-                UiGameCards.ChipWidth("$60/night", true));
+                UiGameCards.ChipWidth("$60/night", true, 16f, 24f, UiGameCards.MinWageChip));
             Assert.LessOrEqual(StaffPanel.CardTextLeft + pips, StaffPanel.CardActionLeft + 0.01f,
                 "nitelik çipleri eylem bandına binmez");
 
-            // Rol ve trait çipleri ad satırında, atama çipiyle çakışmadan.
-            float roleWidth = UiGameCards.ChipWidth("BARTENDER", true);
-            float traitWidth = UiGameCards.ChipWidth("Light Fingers", true);
-            Assert.LessOrEqual(StaffPanel.CardRoleChipX + roleWidth, StaffPanel.CardTraitChipX,
-                "rol çipi trait çipinin solunda");
+            // Rol çipleri tam rol adıyla (Dealer, Waiter, Security, Bartender...)
+            // sığar; hiçbiri trait çipine ya da atama çipine binmez.
+            string[] roles =
+            {
+                "Dealer", "Security", "Waiter", "Bartender", "Technician", "Cleaner", "Doorman",
+                "Accountant", "Manager", "Artist"
+            };
+            float widestRole = 0f;
+            for (int i = 0; i < roles.Length; i++)
+            {
+                float width = UiGameCards.ChipWidth(roles[i], true, 16f, 24f, UiGameCards.MinRoleChip);
+                widestRole = Mathf.Max(widestRole, width);
+                Assert.LessOrEqual(StaffPanel.CardRoleChipX + width, StaffPanel.CardTraitChipX + 0.01f,
+                    roles[i] + " rol çipi trait çipinin solunda kalır");
+            }
+            float traitWidth = UiGameCards.ChipWidth("Light Fingers", true, 16f, 24f, UiGameCards.MinTraitChip);
             Assert.LessOrEqual(StaffPanel.CardTraitChipX + traitWidth, StaffPanel.CardRightEdge,
                 "trait çipi kart içinde");
+            float assignmentWorst = UiGameCards.ChipWidth("Blackjack Table", true, 16f, 24f,
+                UiGameCards.MinTableChip);
+            float assignmentLeft = StaffPanel.CardRightEdge - StaffPanel.CardPadX - assignmentWorst;
+            Assert.LessOrEqual(StaffPanel.CardTraitChipX + traitWidth, assignmentLeft + 0.01f,
+                "trait çipi en uzun atama çipine binmez");
+            Assert.LessOrEqual(StaffPanel.CardTextLeft + StaffPanel.CardNameWidth,
+                StaffPanel.CardRoleChipX, "ad sütunu rol çipinin solunda kalır");
             Assert.LessOrEqual(StaffPanel.CardActionLeft
                     + StaffPanel.ActionRowWidth("Leave", "Bonus $30", "Raise $66", "Table", "Fire"),
                 StaffPanel.CardRightEdge + 0.01f, "beş eylem tek satırda");
@@ -293,8 +362,8 @@ namespace HouseEdge.Tests.UIS
             float chips = StaffPanel.CardTextLeft + UiGameCards.RowWidth(
                 UiGameCards.PipChipWidth("Skill", 5, UiGameCards.ChipFontSize, StaffPanel.PipSize),
                 UiGameCards.PipChipWidth("Loyalty", 5, UiGameCards.ChipFontSize, StaffPanel.PipSize),
-                UiGameCards.ChipWidth("$60/night", true),
-                UiGameCards.ChipWidth("Night 12", true));
+                UiGameCards.ChipWidth("$60/night", true, 16f, 24f, UiGameCards.MinWageChip),
+                UiGameCards.ChipWidth("Night 12", true, 16f, 24f, UiGameCards.MinNightChip));
             float hireLeft = StaffPanel.CardRightEdge - StaffPanel.CandidateHireWidth;
             Assert.LessOrEqual(chips, hireLeft + 0.01f, "aday çipleri Hire düğmesine binmez");
             Assert.GreaterOrEqual(StaffPanel.CandidateHireHeight, 44f, "Hire 44 px");
@@ -302,6 +371,11 @@ namespace HouseEdge.Tests.UIS
                 StaffPanel.CandidateRowHeight + 40f, "aday kartı yüksekliği eylem bandını taşımaz");
             Assert.LessOrEqual(16f + StaffPanel.CandidateHireHeight, StaffPanel.CandidateRowHeight,
                 "Hire düğmesi aday kartına sığar");
+
+            // Aday rol çipi: "Security" / "Bartender" tam sığar, Hire düğmesine binmez.
+            float candidateRoleRight = StaffPanel.CardRoleChipX - 10f
+                + UiGameCards.ChipWidth("Technician", true, 16f, 24f, UiGameCards.MinRoleChip);
+            Assert.LessOrEqual(candidateRoleRight, hireLeft + 0.01f, "aday rol çipi Hire'a binmez");
 
             // Başlık şeritleri: krem-altın şerit + sayaç çipi içerik genişliğinde.
             StaffPanel.SectionLayout layout = StaffPanel.ComputeLayout(3, 3, 1, 0);
@@ -339,11 +413,35 @@ namespace HouseEdge.Tests.UIS
             Assert.AreEqual("NIGHT 6", SaveSlotsPanel.FormatNightBadge(saved));
 
             float gap = UiGameCards.ChipGap;
-            float nightChip = UiGameCards.ChipWidth("NIGHT 6", true);
-            float venueChip = UiGameCards.ChipWidth("Hotel Basement", true);
-            float cashChip = UiGameCards.ChipWidth("$78,038", true);
+            float nightChip = UiGameCards.ChipWidth("NIGHT 6", true, 16f, 24f, UiGameCards.MinSaveNightChip);
+            float venueChip = UiGameCards.ChipWidth("Hotel Basement", true, 16f, 24f,
+                UiGameCards.MinSaveVenueChip);
+            float cashChip = UiGameCards.ChipWidth("$78,038", true, 16f, 24f, UiGameCards.MinSaveCashChip);
             Assert.LessOrEqual(SaveSlotsPanel.CardNightX + nightChip, SaveSlotsPanel.CardNameX,
                 "gece rozeti adın solunda");
+            // Autosave kurdelesi (AUTOSAVE + ay ikonu) gece rozetine binmez.
+            float ribbonWidth = Mathf.Max(UiGameCards.MinRibbon,
+                UiGameCards.ChipWidth("AUTOSAVE", true, 16f, 24f, UiGameCards.MinRibbon));
+            Assert.That(ribbonWidth, Is.GreaterThanOrEqualTo(132f), "AUTOSAVE kurdelesi 132 px");
+            Assert.LessOrEqual(14f + ribbonWidth + 8f, SaveSlotsPanel.CardNightX + 0.01f,
+                "AUTOSAVE kurdelesi gece rozetinin solunda biter");
+            Assert.GreaterOrEqual(UiGameCards.ChipLabelWidth("AUTOSAVE", true), 80f + 2f, "AUTOSAVE tam sığar");
+            // "NIGHT 12" en geniş gece rozeti; ad sütununa taşmaz.
+            Assert.LessOrEqual(SaveSlotsPanel.CardNightX
+                    + UiGameCards.ChipWidth("NIGHT 12", true, 16f, 24f, UiGameCards.MinSaveNightChip),
+                SaveSlotsPanel.CardNameX + 0.01f, "NIGHT 12 rozeti ad sütununa taşmaz");
+            Assert.LessOrEqual(UiGameCards.ChipWidth("SLOT 3", true, 16f, 24f, UiGameCards.MinSaveSlotChip),
+                SaveSlotsPanel.CardSlotTagReserve + 0.01f, "SLOT n etiketi için ayrılan pay yeter");
+            Assert.LessOrEqual(UiGameCards.ChipWidth("EMPTY", true),
+                SaveSlotsPanel.CardNameX - SaveSlotsPanel.CardNightX - 8f + 0.01f, "EMPTY rozeti sığar");
+            Assert.LessOrEqual(SaveSlotsPanel.CardMedallionRect().yMax, SaveSlotsPanel.CardHeight - 8f,
+                "72 px madalyon kart içinde");
+            Assert.LessOrEqual(SaveSlotsPanel.CardMedallionRect().xMax, SaveSlotsPanel.CardNightX,
+                "madalyon rozet/çip sütununun solunda");
+            Assert.LessOrEqual(SaveSlotsPanel.CardNightX + Mathf.Min(
+                    UiGameCards.ChipWidth("The Grand Imperial Harbor Pavilion", true, 16f, 24f, UiGameCards.MinSaveVenueChip),
+                    SaveSlotsPanel.CardVenueChipMaxWidth) + gap + cashChip,
+                SaveSlotsPanel.CardTextRightLimit + 0.01f, "en uzun mekân adı bile Load'un solunda kalır");
             Assert.LessOrEqual(SaveSlotsPanel.CardNightX + venueChip + gap + cashChip,
                 SaveSlotsPanel.CardTextRightLimit + 0.01f, "mekân + kasa çipleri Load'un solunda");
             Assert.GreaterOrEqual(SaveSlotsPanel.CardNameRect().width, 300f, "oyuncu adı için ferah alan");
@@ -358,6 +456,180 @@ namespace HouseEdge.Tests.UIS
             Assert.AreEqual(SaveSlotsPanel.SlotCardState.Empty, SaveSlotsPanel.StateFor(
                 SaveSlotSummary.Empty(2)));
             Assert.AreEqual(SaveSlotSummary.Empty(2).SlotId, 2);
+        }
+
+        // ------------------------------------------------------------
+        // r13 rötuş: çip metinleri tam sığar (ellipsis yok) — TMP ölçüm tablosu
+        // ------------------------------------------------------------
+
+        [Test]
+        public void ChipLabelWidthsCoverMeasuredBoldLabels_NoEllipsis()
+        {
+            // Barlow-Bold 16 px gerçek genişlikler (PIL, px). Çip genişliği bu
+            // ölçülerin ÜZERİNDE olmalı; runtime'da TMP preferredWidth kullanılmaz.
+            var measured = new (string Label, bool Icon, float Px)[]
+            {
+                ("$600", true, 36f), ("$900", true, 36f), ("$1,000", true, 46f), ("$9,999", true, 49f),
+                ("$120,000", true, 64f), ("+80 Prestige", true, 90f), ("+100 Prestige", true, 96f),
+                ("+120 Prestige", true, 96f), ("OWNED", true, 54f), ("WORN", true, 45f), ("LOCKED", true, 58f),
+                ("AUTOSAVE", true, 80f), ("EMPTY", true, 49f), ("SLOT 1", true, 47f), ("NIGHT 12", true, 62f),
+                ("SUIT", false, 33f), ("HAT", false, 30f), ("GLASSES", false, 69f),
+                ("ACCESSORY", false, 90f), ("Other look", true, 74f), ("Back Room Owner", true, 130f),
+                ("Club Boss", true, 70f), ("King of the Harbor", true, 128f),
+                ("Dealer", true, 46f), ("Waiter", true, 47f), ("Security", true, 61f),
+                ("Bartender", true, 72f), ("Manager", true, 60f), ("Technician", true, 79f),
+                ("Accountant", true, 85f), ("Cleaner", true, 55f), ("Doorman", true, 64f),
+                ("Artist", true, 41f), ("Hidden trait", true, 83f), ("Trait ?", true, 44f),
+                ("Unknown trait", true, 101f), ("Light Fingers", true, 94f), ("$60/night", true, 72f),
+                ("$22/night", true, 72f), ("$132/night", true, 78f), ("Night 12", true, 57f),
+                ("Hi-Lo Table", true, 81f), ("Roulette Table", true, 104f), ("Blackjack Table", true, 112f),
+                ("Wants leave", true, 86f), ("No table", true, 59f), ("Floater", true, 51f),
+                ("On leave", true, 60f), ("Hotel Basement", true, 113f), ("Back Room", true, 80f),
+                ("No save yet", true, 82f), ("Damaged save", true, 102f), ("(12)", false, 27f),
+                ("Assign", false, 49f)
+            };
+            for (int i = 0; i < measured.Length; i++)
+            {
+                var row = measured[i];
+                float icon = row.Icon ? UiGameCards.ChipIconSize + UiGameCards.ChipIconGap : 0f;
+                float needed = row.Px + 2f * UiGameCards.ChipPadX + icon + 2f;
+                float chipWidth = UiGameCards.ChipWidth(row.Label, row.Icon);
+                Assert.GreaterOrEqual(chipWidth, needed,
+                    row.Label + " çipi metne göre dar (çip " + chipWidth.ToString("0.0") + " px, gereken "
+                    + needed.ToString("0.0") + " px)");
+                Assert.GreaterOrEqual(UiGameCards.ChipLabelWidth(row.Label, row.Icon), row.Px + 2f,
+                    row.Label + " etiket kutusu gerçek genişlikten küçük (ellipsis riski)");
+                // Etiket kutusu çip içinde kalır.
+                float cursor = UiGameCards.ChipPadX + icon;
+                Assert.LessOrEqual(cursor + UiGameCards.ChipLabelWidth(row.Label, row.Icon),
+                    chipWidth + 0.01f, row.Label + " etiketi çip dışına taşar");
+            }
+            // Metin büyüdükçe çip büyür (sabit kesme yok).
+            Assert.Greater(UiGameCards.ChipWidth("$120,000", true), UiGameCards.ChipWidth("$600", true));
+            Assert.Greater(UiGameCards.ChipWidth("King of the Harbor", true),
+                UiGameCards.ChipWidth("Club Boss", true));
+            // Aile alt sınırları: efektif genişlik = max(aile, metin).
+            Assert.AreEqual(UiGameCards.MinPrestigeChip,
+                UiGameCards.ChipWidth("+80 Prestige", true, 16f, 24f, UiGameCards.MinPrestigeChip), 0.01f,
+                "+80 Prestige çipi 140 px tabanına oturur");
+            Assert.GreaterOrEqual(UiGameCards.ChipWidth("$600", true, 16f, 24f, UiGameCards.PriceChipMinWidth("$600")),
+                112f, "$600 çipi min 112 px");
+            Assert.GreaterOrEqual(UiGameCards.ChipWidth("$1,000", true, 16f, 24f, UiGameCards.PriceChipMinWidth("$1,000")),
+                124f, "$1,000 çipi min 124 px");
+            Assert.GreaterOrEqual(UiGameCards.ChipWidth("Other look", true, 16f, 24f, UiGameCards.MinLockReasonChip),
+                150f, "kilit nedeni çipi min 150 px");
+        }
+
+        [Test]
+        public void Wardrobe_ActionButtonsKeepIconOutsideTextArea()
+        {
+            Rect label = WardrobeShopPanel.ActionButtonLabelRect();
+            Assert.LessOrEqual(WardrobeShopPanel.ActionButtonIconRight + 8f, label.xMin,
+                "ikon sağ kenarı metin alanının en az 8 px solunda");
+            Assert.AreEqual(WardrobeShopPanel.ButtonTextLeft, label.xMin, 0.01f);
+            Assert.LessOrEqual(label.xMax, WardrobeShopPanel.ButtonWidth - WardrobeShopPanel.ButtonTextRightPad + 0.01f,
+                "metin alanı sağ payı korur");
+            // 22 px'te tam sığan etiketler (TMP oto-küçültme olmadan).
+            string[] fullSize = { "Buy $600", "Wear", "Remove", "Owned" };
+            for (int i = 0; i < fullSize.Length; i++)
+            {
+                float text = UiGameCards.ChipTextWidth(fullSize[i], WardrobeShopPanel.ButtonFontSize);
+                Assert.LessOrEqual(text, label.width + 0.01f,
+                    fullSize[i] + " metni ikon dışındaki alana 22 px'te sığar (" + text.ToString("0.0") + " / "
+                    + label.width.ToString("0.0") + ")");
+            }
+            // Uzun fiyatlar (22 px'te sığmazsa) en küçük punto 16'da tam sığar (ellipsis yok).
+            // (Mağaza parçaları en fazla dört haneli; $9,999 üst sınır kabul edilir.)
+            string[] shrinkable = { "Buy $1,000", "Buy $9,999" };
+            for (int i = 0; i < shrinkable.Length; i++)
+            {
+                float text = UiGameCards.ChipTextWidth(shrinkable[i], 16f);
+                Assert.LessOrEqual(text, label.width + 0.01f,
+                    shrinkable[i] + " metni 16 px'te ikon dışındaki alana sığar (" + text.ToString("0.0") + " / "
+                    + label.width.ToString("0.0") + ")");
+            }
+            foreach (int index in new[] { 0, 1, 2 })
+            {
+                Rect button = WardrobeShopPanel.ActionButtonScreenRect(index);
+                Assert.That(button.height, Is.GreaterThanOrEqualTo(44f));
+            }
+        }
+
+        [Test]
+        public void Wardrobe_RightColumnKeepsExtraRightPadding()
+        {
+            Rect panel = WardrobeShopPanel.PanelScreenRect();
+            float frameLineX = panel.xMax - WardrobeShopPanel.VisibleFrameInset;
+            Rect quality = WardrobeShopPanel.QualityTextScreenRect();
+            Rect detail = WardrobeShopPanel.DetailScreenRect();
+            Rect remove = WardrobeShopPanel.ActionButtonScreenRect(2);
+            Assert.AreEqual(quality.xMax, detail.xMax, 0.01f, "kalite çipi ve detay kartı aynı sağ hizalı");
+            Assert.AreEqual(quality.xMax, remove.xMax, 0.01f, "Remove düğmesi aynı sağ hizalı");
+            Assert.GreaterOrEqual(WardrobeShopPanel.ContentRightInset, 96f, "sağ iç pay 96 px (çerçeveden ≥ %70)");
+            Assert.GreaterOrEqual(frameLineX - quality.xMax, 70f, "Quality metni çerçeve çizgisinden ≥70 px içeride");
+            Assert.LessOrEqual(quality.xMax, panel.xMax - 90f, "panel dış kenarından ≥90 px");
+            Assert.GreaterOrEqual(WardrobeShopPanel.DetailInnerWidth, 130f, "detay kartı içeriği okunur genişlikte");
+            Rect preview = WardrobeShopPanel.PreviewScreenRect();
+            Rect viewport = WardrobeShopPanel.ViewportScreenRect();
+            Rect scrollbar = WardrobeShopPanel.ScrollbarScreenRect();
+            Assert.IsFalse(Overlaps(viewport, scrollbar), "viewport/scrollbar çakışmaz");
+            Assert.IsFalse(Overlaps(scrollbar, preview), "scrollbar/prova çakışmaz");
+            Assert.IsFalse(Overlaps(preview, detail), "prova/detay çakışmaz");
+            Assert.LessOrEqual(preview.x + preview.width, detail.x - 8f, "prova ile detay arası nefes");
+            AssertInside(preview, panel, "prova kartı");
+            AssertInside(detail, panel, "detay kartı");
+        }
+
+        [Test]
+        public void Staff_CandidateFirstViewShowsTwoRows_NoHalfRow()
+        {
+            // 3 personel + 3 aday + 1 atama + 8 kilitli rol: ilk görünüm 3 kadro +
+            // 2 aday kartını tam gösterir; 3. aday tamamen altında kalır.
+            StaffPanel.SectionLayout layout = StaffPanel.ComputeLayout(3, 3, 1, 8);
+            float cap = StaffPanel.DefaultViewportCap(layout);
+            Assert.That(cap, Is.InRange(600f, 620f), "ilk görünüm üst sınırı 2 aday satırına oturur");
+            float viewport = StaffPanel.ChooseViewportHeight(layout, Mathf.Min(StaffPanel.ViewportHeight, cap));
+            Assert.LessOrEqual(viewport, cap + 0.01f);
+            Assert.IsTrue(StaffPanel.IsCleanScrollWindow(layout, 0f, viewport, 0f), "ilk görünümde yarım satır yok");
+            float row1Bottom = layout.CandidateList.y + StaffPanel.CandidateRowHeight;
+            float row2Bottom = layout.CandidateList.y + 2f * StaffPanel.CandidateRowHeight + StaffPanel.RowSpacing;
+            float row3Top = layout.CandidateList.y + 2f * (StaffPanel.CandidateRowHeight + StaffPanel.RowSpacing);
+            Assert.LessOrEqual(row2Bottom, viewport - 2f, "2. aday kartı alt kenarda kırpılmaz (nefes payı)");
+            Assert.GreaterOrEqual(row3Top, viewport - 0.01f, "3. aday tamamen viewport altında (kesilen piksel yok)");
+            Assert.Less(row1Bottom, row2Bottom);
+            StringAssert.Contains("Scroll for more", StaffPanel.FormatScrollHint(layout.ContentHeight, viewport),
+                "3. aday için 'Scroll for more' ipucu görünür");
+            // 2 veya daha az adayda üst sınır uygulanmaz (tümü görünür).
+            StaffPanel.SectionLayout two = StaffPanel.ComputeLayout(3, 2, 1, 8);
+            Assert.AreEqual(float.MaxValue, StaffPanel.DefaultViewportCap(two));
+            // Tek kadro satırında (Fix9 senaryosu) sınır yok: 3 aday da görünür.
+            StaffPanel.SectionLayout one = StaffPanel.ComputeLayout(1, 3, 1, 8);
+            Assert.AreEqual(float.MaxValue, StaffPanel.DefaultViewportCap(one));
+            float oneViewport = StaffPanel.ChooseViewportHeight(one);
+            Assert.LessOrEqual(one.CandidateList.yMax, oneViewport + 0.01f, "tek kadroda 3 aday tam görünür");
+        }
+
+        [Test]
+        public void Staff_AssignmentRowPiecesFitContentWidth()
+        {
+            // Atama satırı: ikon madalyonu + metin + krem "Assign" kapsülü tek satırda.
+            float rightEdge = StaffPanel.CardRightEdge;
+            float pillLeft = rightEdge - StaffPanel.AssignmentPillRight - StaffPanel.AssignmentPillWidth;
+            float textWidth = rightEdge - StaffPanel.AssignmentTextLeft - StaffPanel.AssignmentPillWidth
+                - StaffPanel.AssignmentPillRight - 16f;
+            Assert.GreaterOrEqual(StaffPanel.AssignmentTextLeft,
+                StaffPanel.AssignmentIconX + StaffPanel.AssignmentIconSize + 8f, "ikon metnin solunda, 10 px nefes");
+            Assert.GreaterOrEqual(textWidth, 900f, "atama metni için geniş alan");
+            for (int i = 0; i < 6; i++)
+            {
+                float w = UiGameCards.TextWidth("Blackjack Table  ·  Dealer: Mehmet Yılmaz", StaffPanel.AssignmentFontSize, 0.62f);
+                Assert.LessOrEqual(w, textWidth + 0.01f, "uzun atama metni sığar");
+            }
+            Assert.LessOrEqual(pillLeft, rightEdge, "Assign kapsülü satır içinde");
+            Assert.LessOrEqual(UiGameCards.ChipWidth("Assign", false, 16f, StaffPanel.AssignmentPillHeight),
+                StaffPanel.AssignmentPillWidth + 0.01f, "Assign metni kapsüle sığar");
+            Assert.GreaterOrEqual(StaffPanel.AssignmentIconSize, 24f, "atama ikonu okunur");
+            Assert.LessOrEqual(StaffPanel.AssignmentRowHeight, 44f, "atama satırı kompakt (44 px)");
         }
     }
 }

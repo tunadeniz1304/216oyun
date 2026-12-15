@@ -279,8 +279,15 @@ namespace HouseEdge.UI
         private int _selectedWidth = 1920;
         private int _selectedHeight = 1080;
         private bool _syncing;
+        private bool _desiredFullscreen;
 
         public bool IsOpen { get; private set; }
+
+        /// <summary>Kullanıcının seçtiği tam ekran tercihi (Toggle.isOn ile eşitlenir).</summary>
+        public bool DesiredFullscreen
+        {
+            get { return _desiredFullscreen; }
+        }
 
         /// <summary>Seçili çözünürlük yüksekliği (1080 / 720) — QA ve testler için.</summary>
         public int SelectedResolutionHeight
@@ -290,6 +297,7 @@ namespace HouseEdge.UI
 
         private void Awake()
         {
+            _desiredFullscreen = Screen.fullScreen;
             _masterSlider = UiLookup.FindComponent<Slider>(transform, "MasterVolumeSlider");
             _sfxSlider = UiLookup.FindComponent<Slider>(transform, "SfxVolumeSlider");
             _fullscreenToggle = UiLookup.FindComponent<Toggle>(transform, "FullscreenToggle");
@@ -446,7 +454,10 @@ namespace HouseEdge.UI
                 _masterValueText.text = FormatPercent(_masterSlider != null ? _masterSlider.value : 1f);
             if (_sfxValueText != null)
                 _sfxValueText.text = FormatPercent(_sfxSlider != null ? _sfxSlider.value : 1f);
-            if (_fullscreenToggle != null) _fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
+            // Tam ekran tercihi tek modelde tutulur (_desiredFullscreen): Editor
+            // gibi Screen.fullScreen'in aninda guncellenmedigi ortamlarda da
+            // panel kapanip acildiginda anahtar secili durumu korur.
+            if (_fullscreenToggle != null) _fullscreenToggle.SetIsOnWithoutNotify(_desiredFullscreen);
             _syncing = false;
         }
 
@@ -488,15 +499,18 @@ namespace HouseEdge.UI
 
         private void OnFullscreenChanged(bool fullscreen)
         {
+            _desiredFullscreen = fullscreen;
             if (_syncing) return;
             ApplyDisplayMode();
         }
 
         private void ApplyDisplayMode()
         {
-            bool fullscreen = _fullscreenToggle != null && _fullscreenToggle.isOn;
+            // Tek dogruluk kaynagi Toggle.isOn: hangi yoldan degisirse degilsin
+            // (tik, programatik atama) ekran modu ve tercih ondan turetilir.
+            if (_fullscreenToggle != null) _desiredFullscreen = _fullscreenToggle.isOn;
             Screen.SetResolution(_selectedWidth, _selectedHeight,
-                fullscreen ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed);
+                _desiredFullscreen ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed);
         }
 
         private void SetResolution(int width, int height)

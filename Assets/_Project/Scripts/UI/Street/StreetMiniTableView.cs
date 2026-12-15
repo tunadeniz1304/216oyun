@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Managers;
 using HouseEdge.MiniGames;
 using HouseEdge.UI.Theme;
 using TMPro;
@@ -36,12 +37,14 @@ namespace HouseEdge.UI
 
         public static readonly UiLayoutRect SafeContent = new UiLayoutRect(28f, 28f, 1124f, 744f);
 
-        // FIX-13: başlık bandı altın çerçevenin (36 px) altından başlar; başlık
-        // glifleri çerçeveye/altın çizgiye binmeden bandın içinde ortalanır.
-        public static readonly UiLayoutRect HeaderBand = new UiLayoutRect(30f, 36f, 1120f, 46f);
-        public static readonly UiLayoutRect Title = new UiLayoutRect(250f, 38f, 680f, 42f);
-        public static readonly UiLayoutRect CloseButton = new UiLayoutRect(1084f, 38f, 50f, 42f);
-        public static readonly UiLayoutRect InfoText = new UiLayoutRect(30f, 88f, 1120f, 30f);
+        // GAMEART-1: başlık bandı altın çerçevenin (36 px) altından başlar; altın
+        // kurdele üzerinde oyun adı (27 px), hemen altında küçük altın alt başlık
+        // (14 px, ör. "3 CUPS · ONE PEARL"); bilgi satırı 94..116'da nefes alır.
+        public static readonly UiLayoutRect HeaderBand = new UiLayoutRect(30f, 36f, 1120f, 54f);
+        public static readonly UiLayoutRect Title = new UiLayoutRect(250f, 36f, 680f, 38f);
+        public static readonly UiLayoutRect Subtitle = new UiLayoutRect(360f, 74f, 400f, 16f);
+        public static readonly UiLayoutRect CloseButton = new UiLayoutRect(1088f, 42f, 44f, 44f);
+        public static readonly UiLayoutRect InfoText = new UiLayoutRect(30f, 94f, 1120f, 22f);
         public static readonly UiLayoutRect VisualRoot = new UiLayoutRect(30f, 126f, 1120f, 300f);
         public static readonly UiLayoutRect ResultBar = new UiLayoutRect(30f, 434f, 1120f, 44f);
         public static readonly UiLayoutRect ResultText = new UiLayoutRect(44f, 437f, 1092f, 38f);
@@ -49,17 +52,17 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect BetText = new UiLayoutRect(96f, 488f, 180f, 56f);
         public static readonly UiLayoutRect BetPlusButton = new UiLayoutRect(286f, 488f, 56f, 56f);
         public static readonly UiLayoutRect StartHandButton = new UiLayoutRect(840f, 488f, 310f, 54f);
-        public static readonly UiLayoutRect MaxBetText = new UiLayoutRect(30f, 554f, 760f, 34f);
+        public static readonly UiLayoutRect MaxBetText = new UiLayoutRect(42f, 555f, 398f, 28f);
         public static readonly UiLayoutRect CheatButton = new UiLayoutRect(840f, 554f, 310f, 52f);
         public static readonly UiLayoutRect CheatHintText = new UiLayoutRect(30f, 614f, 1120f, 30f);
         public static readonly UiLayoutRect ActionsRoot = new UiLayoutRect(30f, 654f, 1120f, 88f);
         public static readonly UiLayoutRect TimingBarRoot = new UiLayoutRect(30f, 650f, 1120f, 120f);
         public static readonly UiLayoutRect ReflexViewRoot = new UiLayoutRect(40f, 664f, 1100f, 42f);
 
-        // FIX-13: fiş düğmeleri 92×56 — solda 36 px ikon, sağda 18 px koyu mürekkep
-        // değer etiketi ($10..$100); sprite üstüne binen ikinci metin yok.
-        public const int ChipCount = 4;
-        public const float ChipWidth = 92f;
+        // GAMEART-1: 5 gerçek kumar fişi ($10/$25/$50/$100/$500). Düğme kutusu 80×56;
+        // yuvarlak fiş yüzü 56×56 (bkz. MiniTableTheme.BetChip*), seçili fiş 4 px kalkar.
+        public const int ChipCount = 5;
+        public const float ChipWidth = 80f;
         public const float ChipHeight = 56f;
         public const float ChipGap = 8f;
         public const float ChipStartX = 356f;
@@ -85,35 +88,40 @@ namespace HouseEdge.UI
         public const float ShellPromptFontSize = 20f;
         public const float ShellPromptFontSizeMin = 18f;
 
-        // FIX-20 / BUG-R10-04 + FIX-25 (r11 / BUG-R11-04): her kupanın altına
-        // belirgin yumuşak elips temas gölgesi (%28 siyah; genişliği kupa
-        // siluetini aşmaz, kupa tabanının altında yoğun çekirdek + yumuşak kenar).
-        // Kupa yükselince (karıştırma lift 0..18 px) gölge hem küçülür hem hafif
-        // solar; zemine oturunca tam boy.
-        public const float ShellShadowWidth = 96f;
-        public const float ShellShadowHeight = 24f;
-        public const float ShellShadowOffsetY = -58f;
-        public const float ShellShadowBaseAlpha = 0.28f;
-        public const float ShellShadowCoreRatio = 0.55f;
+        // FIX-20 / BUG-R10-04 + FIX-25 (r11) + FIX-25b (r14 / BUG-R14-04):
+        // kupa tabanının altında koyu, yumuşak elips temas gölgesi. Çuha düz
+        // yeşil olduğu ve doğrusal renk uzayında alfa daha zayıf okunduğu için
+        // gölge kupa tabanından geniş (132x36) ve %35 siyah çekirdeklidir;
+        // kupa yükselince (karıştırma lift 0..18 px) küçülür ve hafifçe solar.
+        public const float ShellShadowWidth = 132f;
+        public const float ShellShadowHeight = 36f;
+        public const float ShellShadowOffsetY = -66f;
+        public const float ShellShadowBaseAlpha = 0.35f;
+        public const float ShellShadowCoreRatio = 0.60f;
         public const float ShellShadowLiftShrink = 0.30f;
-        public const float ShellShadowLiftAlphaDrop = 0.08f;
+        public const float ShellShadowLiftAlphaDrop = 0.10f;
         public const float ShellCupMaxLift = 18f;
 
-        // FIX-25 (r11): üç kâğıt modalının alt boş lacivert bandını dolduran
-        // "Payouts / How to play" bilgi şeridi (4 sütun; ActionsRoot ile aynı
-        // bantta, yalnız ShellGame açıkken görünür).
+        // FIX-25b (r14): üç kâğıt modalının alt bandını dolduran ikonlu
+        // "Payouts / How to play" şeridi (4 sütun; yalnız ShellGame açıkken görünür).
         public static readonly UiLayoutRect ShellInfoStrip = new UiLayoutRect(30f, 654f, 1120f, 96f);
         public const float ShellInfoCellWidth = 280f;
         public const int ShellInfoColumnCount = 4;
-        public const float ShellInfoValueFontSize = 24f;
-        public const float ShellInfoLabelFontSize = 18f;
+        public const float ShellInfoValueFontSize = 16f;
+        public const float ShellInfoLabelFontSize = 16f;
+        public const float ShellInfoIconSize = 32f;
+        public const float ShellInfoIconFontSize = 18f;
         public static readonly string[] ShellInfoValues =
         {
             "3 CUPS", "3.15×", "0", "CHEAT"
         };
         public static readonly string[] ShellInfoLabels =
         {
-            "Pick one cup to lift", "Correct cup payout", "Wrong cup payout", "Marks the winning cup"
+            "Pick one cup", "Right cup", "Wrong cup", "Type the sequence"
+        };
+        public static readonly string[] ShellInfoIconSymbols =
+        {
+            "1", "+", "-", "!"
         };
 
         public static UiLayoutRect ShellInfoCellRect(int index)
@@ -323,15 +331,16 @@ namespace HouseEdge.UI
         }
 
         // Yazı boyutları
-        public const float TitleFontSize = 30f;
+        public const float TitleFontSize = 27f;
         public const float TitleFontSizeMin = 22f;
-        public const float CloseFontSize = 22f;
-        public const float InfoFontSize = 22f;
+        public const float SubtitleFontSize = 14f;
+        public const float CloseFontSize = 20f;
+        public const float InfoFontSize = 20f;
         public const float InfoFontSizeMin = 18f;
         public const float ResultFontSize = 22f;
         public const float ResultFontSizeMin = 18f;
-        public const float BetFontSize = 24f;
-        public const float MaxBetFontSize = 20f;
+        public const float BetFontSize = 28f;
+        public const float MaxBetFontSize = 18f;
         public const float MaxBetFontSizeMin = 18f;
         public const float CheatFontSize = 22f;
         public const float CheatHintFontSize = 20f;
@@ -348,7 +357,7 @@ namespace HouseEdge.UI
         {
             HeaderBand, VisualRoot, ResultBar,
             BetMinusButton, BetPlusButton,
-            ChipRect(0), ChipRect(1), ChipRect(2), ChipRect(3),
+            ChipRect(0), ChipRect(1), ChipRect(2), ChipRect(3), ChipRect(4),
             StartHandButton, CheatButton, ActionsRoot, ShellInfoStrip
         };
 
@@ -365,6 +374,42 @@ namespace HouseEdge.UI
         }
     }
 
+    /// <summary>GAMEART-1 ui_tbl_* tema sprite'ları (SceneBuilder.FillStreetTableSprites doldurur).</summary>
+    [Serializable]
+    public class MiniTableSpriteSet
+    {
+        public Sprite ModalBg;
+        public Sprite HeaderRibbon;
+        public Sprite WoodPanel;
+        public Sprite FeltPanel;
+        public Sprite SpotGlow;
+        public Sprite RailBand;
+        public Sprite Plaque;
+        public Sprite InfoCard;
+        public Sprite BtnGreen;
+        public Sprite BtnRed;
+        public Sprite BtnGold;
+        public Sprite BtnNavy;
+        public Sprite BtnRound;
+        public Sprite CloseBtn;
+        public Sprite ChipBlue;
+        public Sprite ChipRed;
+        public Sprite ChipGreen;
+        public Sprite ChipBlack;
+        public Sprite ChipGold;
+        public Sprite ChipRing;
+        public Sprite ChipCream;
+        public Sprite ShellCup;
+        public Sprite Pearl;
+        public Sprite DiceTray;
+        public Sprite HiloTray;
+        public Sprite IconPlay;
+        public Sprite IconKeyboard;
+        public Sprite Spark;
+        public Sprite GoldBurst;
+        public Sprite RedVignette;
+    }
+
     /// <summary>
     /// Sokak mini masası (H-03/H-06/H-07/H-09): ortalanmış modal masa; oyuna göre
     /// açık kart + sıradaki kartın arkası (Hi-Lo), iki zar (barbut), üç kupa
@@ -373,6 +418,7 @@ namespace HouseEdge.UI
     /// sprite/metin durumunu boyar ve tahmin seçimlerini yayımlar.
     /// Kart dizisi: suit sırası Spades,Hearts,Diamonds,Clubs × rütbe 1..13
     /// (SceneBuilder, Art/Cards dosya adlarından bu sırayla doldurur).
+    /// GAMEART-1: ahşap masa + koyu yeşil çuha + altın çerçeve + gerçek fişler.
     /// </summary>
     public class StreetMiniTableView : MonoBehaviour
     {
@@ -381,6 +427,7 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite _cardBackSprite;
         [SerializeField] private Sprite[] _diceFaceSprites;
         [SerializeField] private Sprite _cupSprite;
+        [SerializeField] private MiniTableSpriteSet _themeSprites = new MiniTableSpriteSet();
 
         public event Action<string> CrapsGuessSelected;
         public event Action<int> CupClicked;
@@ -450,6 +497,46 @@ namespace HouseEdge.UI
         private Image[] _hiLoRailRings;
         private TextMeshProUGUI[] _hiLoRailLabels;
         private int _selectedRailChipIndex;
+
+        // GAMEART-1 tema düğümleri ve animasyon durumu.
+        private bool _themeBuilt;
+        private GameKind _currentKind = GameKind.HiLo;
+        private Image _tblRibbon;
+        private TextMeshProUGUI _subtitleText;
+        private Image _spotGlow;
+        private Image _winBurst;
+        private JuiceFlash _winBurstFlash;
+        private Image _lossVignette;
+        private JuiceFlash _lossVignetteFlash;
+        private TableParticleFx _particleFx;
+        private Image _maxBetChip;
+        private Image _cupPearl;
+        private Image _cupPearlGlow;
+        private Image[] _cupShadowCores;
+        private bool[] _cupHovered;
+        private float[] _cupLift;
+        private float[] _cupLiftTarget;
+        private float[] _cupTilt;
+        private float[] _cupTiltTarget;
+        private float[] _cupShakeRemaining;
+        private int _lastClickedCup = -1;
+        private int _cupMarkPosition = -1;
+        private bool _revealDone;
+        private string _lastResultText = "";
+        private bool _lastResultFavourable = true;
+        private Image[] _betChipRings;
+        private Image[] _betChipGlows;
+        private Image[] _betChipFaces;
+        private RectTransform[] _betChipVisuals;
+        private int _selectedBetChipIndex;
+        private Image _diceTray;
+        private Image _dice1Shadow;
+        private Image _dice2Shadow;
+        private Image _diceSumGlow;
+        private JuiceFlash _diceSumGlowFlash;
+        private bool _dicePopActive;
+        private float _dicePopElapsed;
+        private const float SpotBaseAlpha = 0.16f;
 
         // UiTheme tek kaynağı (FIX-1: krem/lacivert tutarlılığı).
         private static readonly Color StreetWood = UiTheme.Wood600;
@@ -578,7 +665,16 @@ namespace HouseEdge.UI
             _cupBasePositions = new Vector2[3];
             _cupMarks = new Image[3];
             _cupShadows = new Image[3];
+            _cupShadowCores = new Image[3];
             _cupShadowBasePositions = new Vector2[3];
+            _cupHovered = new bool[3];
+            _cupLift = new float[3];
+            _cupLiftTarget = new float[3];
+            _cupTilt = new float[3];
+            _cupTiltTarget = new float[3];
+            _cupShakeRemaining = new float[3];
+            Sprite cupSprite = _cupSprite != null ? _cupSprite
+                : (_themeSprites != null ? _themeSprites.ShellCup : null);
             for (int i = 0; i < 3; i++)
             {
                 int index = i;
@@ -586,20 +682,28 @@ namespace HouseEdge.UI
                 Image cupImage = UiLookup.FindImage(transform, "ShellVisual/CupButton" + i);
                 if (cupImage != null)
                 {
-                    if (_cupSprite != null) cupImage.sprite = _cupSprite;
+                    if (cupSprite != null) cupImage.sprite = cupSprite;
                     cupImage.preserveAspect = true;
+                    cupImage.raycastTarget = true;
                     cupImage.rectTransform.localScale = Vector3.one;
+                    cupImage.rectTransform.localRotation = Quaternion.identity;
+                    cupImage.rectTransform.sizeDelta = new Vector2(MiniTableTheme.CupWidth, MiniTableTheme.CupHeight);
+                    cupImage.rectTransform.anchoredPosition = new Vector2(MiniTableTheme.CupCenterX[i],
+                        MiniTableTheme.CupCenterOffsetY);
                     _cupRects[i] = cupImage.rectTransform;
                     _cupBasePositions[i] = cupImage.rectTransform.anchoredPosition;
+                    TablePointerRelay relay = cupImage.GetComponent<TablePointerRelay>();
+                    if (relay == null) relay = cupImage.gameObject.AddComponent<TablePointerRelay>();
+                    relay.HoverChanged = delegate(bool on) { _cupHovered[index] = on; };
                 }
                 if (_cupButtons[i] != null)
-                    _cupButtons[i].onClick.AddListener(delegate { if (CupClicked != null) CupClicked(index); });
+                    _cupButtons[i].onClick.AddListener(delegate { OnCupButtonClicked(index); });
                 _cupMarks[i] = UiLookup.FindImage(transform, "ShellVisual/CupMark" + i);
                 if (_cupMarks[i] != null)
                 {
-                    _cupMarks[i].sprite = GetHiLoBadgeSprite();
-                    _cupMarks[i].rectTransform.anchoredPosition = _cupBasePositions[i] + Vector2.down * 64f;
                     _cupMarks[i].gameObject.SetActive(false);
+                    if (_themeSprites != null && _themeSprites.Spark != null) _cupMarks[i].sprite = _themeSprites.Spark;
+                    _cupMarks[i].rectTransform.sizeDelta = new Vector2(34f, 34f);
                 }
             }
             EnsureCupShadows();
@@ -617,20 +721,17 @@ namespace HouseEdge.UI
             UpdateShellInfoVisibility();
         }
 
-        // FIX-25 (r11): üç kâğıt alt bilgi şeridi; runtime'da bir kez kurulur,
-        // panelin alt boş lacivert bandını (y 654..750) kurallarla doldurur.
+        // GAMEART-1: üç kâğıt alt bilgi satırı — düz koyu şerit yerine 3 krem-altın
+        // mini kart (ikon + değer + etiket) ve sağda altın ünlemli CHEAT ipucu.
         private void EnsureShellInfoStrip()
         {
             if (_shellInfoStrip != null) return;
-            _shellInfoStrip = new GameObject("ShellInfoStrip", typeof(RectTransform), typeof(Image), typeof(Outline));
+            _shellInfoStrip = new GameObject("ShellInfoStrip", typeof(RectTransform), typeof(Image));
             _shellInfoStrip.transform.SetParent(transform, false);
             PlaceFixedNode(_shellInfoStrip.transform, StreetMiniTableLayout.ShellInfoStrip);
             var background = _shellInfoStrip.GetComponent<Image>();
-            background.color = UiTheme.Navy800;
+            background.color = new Color(0f, 0f, 0f, 0f);
             background.raycastTarget = false;
-            var outline = _shellInfoStrip.GetComponent<Outline>();
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-            outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.70f);
             _shellInfoContent = new GameObject("Content", typeof(RectTransform));
             _shellInfoContent.transform.SetParent(_shellInfoStrip.transform, false);
             var contentRect = _shellInfoContent.GetComponent<RectTransform>();
@@ -638,42 +739,154 @@ namespace HouseEdge.UI
             contentRect.anchorMax = Vector2.one;
             contentRect.offsetMin = Vector2.zero;
             contentRect.offsetMax = Vector2.zero;
+            int textCount = 0;
+            Sprite cardSprite = _themeSprites != null ? _themeSprites.InfoCard : null;
+            Sprite plaqueSprite = _themeSprites != null ? _themeSprites.Plaque : null;
             for (int i = 0; i < StreetMiniTableLayout.ShellInfoColumnCount; i++)
             {
-                UiLayoutRect cell = StreetMiniTableLayout.ShellInfoCellRect(i);
-                float localX = cell.X - StreetMiniTableLayout.ShellInfoStrip.X;
-                var valueObj = CreateShellInfoText("Value" + i, StreetMiniTableLayout.ShellInfoValues[i],
-                    StreetMiniTableLayout.ShellInfoValueFontSize, UiTheme.Gold400, FontStyles.Bold, true);
-                PlaceFixedNode(valueObj.transform, new UiLayoutRect(localX + 12f, 14f, cell.Width - 24f, 34f));
-                var labelObj = CreateShellInfoText("Label" + i, StreetMiniTableLayout.ShellInfoLabels[i],
-                    StreetMiniTableLayout.ShellInfoLabelFontSize, UiTheme.ModalBodyText, FontStyles.Normal, false);
-                PlaceFixedNode(labelObj.transform, new UiLayoutRect(localX + 12f, 52f, cell.Width - 24f, 30f));
-                if (i > 0)
+                UiLayoutRect cardAbs = MiniTableTheme.InfoCardRect(i);
+                UiLayoutRect card = new UiLayoutRect(cardAbs.X - StreetMiniTableLayout.ShellInfoStrip.X,
+                    cardAbs.Y - StreetMiniTableLayout.ShellInfoStrip.Y, cardAbs.Width, cardAbs.Height);
+                bool hint = i >= 3;
+                var cardObj = new GameObject(hint ? "CheatHintCard" : "InfoCard" + i,
+                    typeof(RectTransform), typeof(Image));
+                cardObj.transform.SetParent(_shellInfoContent.transform, false);
+                PlaceFixedNode(cardObj.transform, card);
+                var cardImage = cardObj.GetComponent<Image>();
+                cardImage.raycastTarget = false;
+                if (hint)
                 {
-                    var separator = new GameObject("Separator" + i, typeof(RectTransform), typeof(Image));
-                    separator.transform.SetParent(_shellInfoContent.transform, false);
-                    PlaceFixedNode(separator.transform, new UiLayoutRect(localX, 16f, 1.5f, 64f));
-                    var separatorImage = separator.GetComponent<Image>();
-                    separatorImage.color = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.35f);
-                    separatorImage.raycastTarget = false;
+                    if (plaqueSprite != null)
+                    {
+                        cardImage.sprite = plaqueSprite;
+                        cardImage.type = Image.Type.Sliced;
+                        cardImage.pixelsPerUnitMultiplier = 1f;
+                        cardImage.color = new Color(1f, 1f, 1f, 0.82f);
+                    }
+                    else
+                    {
+                        cardImage.color = new Color(0.12f, 0.16f, 0.25f, 0.78f);
+                    }
                 }
+                else if (cardSprite != null)
+                {
+                    cardImage.sprite = cardSprite;
+                    cardImage.type = Image.Type.Sliced;
+                    cardImage.pixelsPerUnitMultiplier = 1f;
+                    cardImage.color = Color.white;
+                }
+                else
+                {
+                    cardImage.sprite = UiRoundedStyle.RoundedSprite();
+                    cardImage.type = Image.Type.Sliced;
+                    cardImage.color = new Color32(0xF4, 0xE9, 0xD2, 0xFF);
+                }
+
+                float iconSize = StreetMiniTableLayout.ShellInfoIconSize;
+                float iconX = card.X + (hint ? 8f : 10f);
+                float iconY = card.Y + (card.Height - iconSize) * 0.5f;
+                var iconObj = new GameObject("Icon" + i, typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(_shellInfoContent.transform, false);
+                PlaceFixedNode(iconObj.transform, new UiLayoutRect(iconX, iconY, iconSize, iconSize));
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = GetShellInfoIconSprite();
+                iconImage.color = ShellInfoIconColor(i);
+                iconImage.raycastTarget = false;
+                var symbol = CreateShellInfoText(iconObj.transform, "Symbol", StreetMiniTableLayout.ShellInfoIconSymbols[i],
+                    StreetMiniTableLayout.ShellInfoIconFontSize, ShellInfoIconGlyphColor(i), FontStyles.Bold, true);
+                symbol.alignment = TextAlignmentOptions.Center;
+                var symbolRect = symbol.rectTransform;
+                symbolRect.anchorMin = Vector2.zero;
+                symbolRect.anchorMax = Vector2.one;
+                symbolRect.offsetMin = Vector2.zero;
+                symbolRect.offsetMax = Vector2.zero;
+                textCount++;
+
+                float textX = card.X + (hint ? 48f : MiniTableTheme.InfoCardTextLeft);
+                float textWidth = card.Width - (hint ? 54f : MiniTableTheme.InfoCardTextLeft + 6f);
+                Color valueColor = hint ? UiTheme.Gold400
+                    : (i == 1 ? UiTheme.Green700 : (i == 2 ? UiTheme.Red700 : MiniTableTheme.InfoCardInk));
+                var valueObj = CreateShellInfoText(_shellInfoContent.transform, "Value" + i,
+                    StreetMiniTableLayout.ShellInfoValues[i],
+                    StreetMiniTableLayout.ShellInfoValueFontSize, valueColor, FontStyles.Bold, true);
+                PlaceFixedNode(valueObj.transform, new UiLayoutRect(textX, card.Y + 10f, textWidth, 26f));
+                var labelObj = CreateShellInfoText(_shellInfoContent.transform, "Label" + i,
+                    StreetMiniTableLayout.ShellInfoLabels[i],
+                    StreetMiniTableLayout.ShellInfoLabelFontSize,
+                    hint ? UiTheme.Light100 : MiniTableTheme.InfoCardLabelInk, FontStyles.Normal, false);
+                PlaceFixedNode(labelObj.transform, new UiLayoutRect(textX, card.Y + 40f, textWidth, 26f));
+                textCount += 2;
+            }
+            // Güvenlik: metin yoksa boş şeridi hiç çizme.
+            if (textCount < StreetMiniTableLayout.ShellInfoColumnCount * 3)
+            {
+                Destroy(_shellInfoStrip);
+                _shellInfoStrip = null;
+                _shellInfoContent = null;
+                return;
             }
             if (_timingBarRoot != null)
                 _shellInfoStrip.transform.SetSiblingIndex(_timingBarRoot.GetSiblingIndex());
         }
 
-        private TextMeshProUGUI CreateShellInfoText(string name, string text, float fontSize, Color color,
-            FontStyles style, bool bold)
+        private static Color ShellInfoIconColor(int index)
+        {
+            switch (index)
+            {
+                case 1: return UiTheme.Green500;
+                case 2: return UiTheme.Red600;
+                default: return UiTheme.Gold400;
+            }
+        }
+
+        private static Color ShellInfoIconGlyphColor(int index)
+        {
+            return index == 2 ? UiTheme.Cream100 : UiTheme.Ink900;
+        }
+
+        private static Sprite _shellInfoIconSprite;
+
+        private static Sprite GetShellInfoIconSprite()
+        {
+            if (_shellInfoIconSprite != null) return _shellInfoIconSprite;
+            const int size = 48;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            float center = size * 0.5f - 0.5f;
+            float radius = size * 0.46f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01(radius + 0.5f - d);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _shellInfoIconSprite = Sprite.Create(texture, new Rect(0, 0, size, size),
+                new Vector2(0.5f, 0.5f), 64f);
+            _shellInfoIconSprite.name = "ShellInfoIconDisc";
+            return _shellInfoIconSprite;
+        }
+
+        private static TextMeshProUGUI CreateShellInfoText(Transform parent, string name, string text,
+            float fontSize, Color color, FontStyles style, bool bold)
         {
             var obj = new GameObject(name, typeof(RectTransform));
-            obj.transform.SetParent(_shellInfoContent.transform, false);
+            obj.transform.SetParent(parent, false);
             var tmp = obj.AddComponent<TextMeshProUGUI>();
             tmp.text = text;
             tmp.fontSize = fontSize;
             tmp.fontSizeMax = fontSize;
-            tmp.fontSizeMin = 16f;
+            tmp.fontSizeMin = Mathf.Max(13f, fontSize - 1f);
             tmp.enableAutoSizing = true;
-            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.alignment = TextAlignmentOptions.Left;
             tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
@@ -693,93 +906,17 @@ namespace HouseEdge.UI
             if (_shellInfoStrip.activeSelf != show) _shellInfoStrip.SetActive(show);
         }
 
-        // RP-3 / FIX-1 (VP7-06): sokak mini masası referans R-13 diline yaklaşır
-        // — ahşap çerçeveli yeşil çuha zemin, lacivert başlık/sonuç bantları
-        // (metin kesilmez), tek parça aksiyon düğmeleri, 18+ px tipografi.
+        // GAMEART-1 (VP: piyasa seviyesi): sokak mini masası kadife modal zemin +
+        // altın kurdele başlık + ahşap masa + koyu yeşil çuha iç panel + spot ışığı;
+        // bahis rayı ahşap bant üzerinde gerçek fişler ve altın BET yazısı.
         private void ApplyViewSkin()
         {
             if (_viewSkinApplied) return;
             _viewSkinApplied = true;
 
-            EnsureHeaderBand();
+            EnsureTableTheme();
             ApplyPanelLayout();
             ApplyVisualTextStyles();
-
-            if (_visualRoot != null && transform.Find("StreetFeltBackdrop") == null)
-            {
-                var backdrop = new GameObject("StreetFeltBackdrop", typeof(RectTransform), typeof(Image), typeof(Outline));
-                backdrop.transform.SetParent(transform, false);
-                var backdropRect = backdrop.GetComponent<RectTransform>();
-                backdropRect.anchorMin = new Vector2(0f, 1f);
-                backdropRect.anchorMax = new Vector2(0f, 1f);
-                backdropRect.pivot = new Vector2(0f, 1f);
-                var visualRect = _visualRoot as RectTransform;
-                float vx = StreetMiniTableLayout.VisualRoot.X;
-                float vy = StreetMiniTableLayout.VisualRoot.Y;
-                float vw = StreetMiniTableLayout.VisualRoot.Width;
-                float vh = StreetMiniTableLayout.VisualRoot.Height;
-                if (visualRect != null && visualRect.anchorMin == new Vector2(0f, 1f))
-                {
-                    vx = visualRect.anchoredPosition.x;
-                    vy = -visualRect.anchoredPosition.y;
-                    vw = visualRect.sizeDelta.x;
-                    vh = visualRect.sizeDelta.y;
-                }
-                backdropRect.anchoredPosition = new Vector2(vx, -vy);
-                backdropRect.sizeDelta = new Vector2(vw, vh);
-                var backdropImage = backdrop.GetComponent<Image>();
-                backdropImage.color = StreetWoodDark;
-                backdropImage.raycastTarget = false;
-                var backdropOutline = backdrop.GetComponent<Outline>();
-                backdropOutline.effectDistance = new Vector2(2f, -2f);
-                backdropOutline.effectColor = StreetGoldBorder;
-
-                var felt = new GameObject("StreetFelt", typeof(RectTransform), typeof(Image), typeof(Outline));
-                felt.transform.SetParent(backdrop.transform, false);
-                var feltRect = felt.GetComponent<RectTransform>();
-                feltRect.anchorMin = Vector2.zero;
-                feltRect.anchorMax = Vector2.one;
-                feltRect.offsetMin = new Vector2(10f, 10f);
-                feltRect.offsetMax = new Vector2(-10f, -10f);
-                var feltImage = felt.GetComponent<Image>();
-                feltImage.color = StreetFelt;
-                feltImage.raycastTarget = false;
-                var feltOutline = felt.GetComponent<Outline>();
-                feltOutline.effectDistance = new Vector2(1f, -1f);
-                feltOutline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.55f);
-
-                // Görsel katmanın arkasına yerleştir.
-                backdrop.transform.SetSiblingIndex(_visualRoot.GetSiblingIndex());
-            }
-
-            if (_resultText != null && transform.Find("ResultBar") == null)
-            {
-                var bar = new GameObject("ResultBar", typeof(RectTransform), typeof(Image), typeof(Outline));
-                bar.transform.SetParent(transform, false);
-                var barRect = bar.GetComponent<RectTransform>();
-                barRect.anchorMin = new Vector2(0f, 1f);
-                barRect.anchorMax = new Vector2(0f, 1f);
-                barRect.pivot = new Vector2(0f, 1f);
-                UiLayoutRect barLocal = StreetMiniTableLayout.ResultBar;
-                barRect.anchoredPosition = new Vector2(barLocal.X, -barLocal.Y);
-                barRect.sizeDelta = new Vector2(barLocal.Width, barLocal.Height);
-                var barImage = bar.GetComponent<Image>();
-                barImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.96f);
-                barImage.raycastTarget = false;
-                var barOutline = bar.GetComponent<Outline>();
-                barOutline.effectDistance = new Vector2(1f, -1f);
-                barOutline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.5f);
-                bar.transform.SetSiblingIndex(_resultText.transform.GetSiblingIndex());
-
-                UiLayoutRect resultLocal = StreetMiniTableLayout.ResultText;
-                var resultRect = _resultText.rectTransform;
-                resultRect.anchorMin = new Vector2(0f, 1f);
-                resultRect.anchorMax = new Vector2(0f, 1f);
-                resultRect.pivot = new Vector2(0f, 1f);
-                resultRect.anchoredPosition = new Vector2(resultLocal.X, -resultLocal.Y);
-                resultRect.sizeDelta = new Vector2(resultLocal.Width, resultLocal.Height);
-                StyleResultText();
-            }
 
             if (_actionsRoot != null)
             {
@@ -794,26 +931,253 @@ namespace HouseEdge.UI
             EnsureHiLoIdleGuide();
         }
 
+        // Eski düz lacivert başlık bandı kaldırıldı (yerine altın kurdele geldi).
         private void EnsureHeaderBand()
         {
-            if (transform.Find("StreetHeaderBand") != null) return;
-            var band = new GameObject("StreetHeaderBand", typeof(RectTransform), typeof(Image), typeof(Outline));
-            band.transform.SetParent(transform, false);
-            band.transform.SetAsFirstSibling();
-            var rect = band.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            UiLayoutRect local = StreetMiniTableLayout.HeaderBand;
-            rect.anchoredPosition = new Vector2(local.X, -local.Y);
-            rect.sizeDelta = new Vector2(local.Width, local.Height);
-            var image = band.GetComponent<Image>();
-            image.color = StreetNavy;
-            image.raycastTarget = false;
-            var outline = band.GetComponent<Outline>();
-            outline.effectDistance = new Vector2(1f, -1f);
-            outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.30f);
+            Transform legacy = transform.Find("StreetHeaderBand");
+            if (legacy != null) legacy.gameObject.SetActive(false);
         }
+
+        public static Sprite ThemeSprite(MiniTableSpriteSet set, string field)
+        {
+            if (set == null || string.IsNullOrEmpty(field)) return null;
+            switch (field)
+            {
+                case "ModalBg": return set.ModalBg;
+                case "HeaderRibbon": return set.HeaderRibbon;
+                case "WoodPanel": return set.WoodPanel;
+                case "FeltPanel": return set.FeltPanel;
+                case "SpotGlow": return set.SpotGlow;
+                case "RailBand": return set.RailBand;
+                case "Plaque": return set.Plaque;
+                case "InfoCard": return set.InfoCard;
+                case "BtnGreen": return set.BtnGreen;
+                case "BtnRed": return set.BtnRed;
+                case "BtnGold": return set.BtnGold;
+                case "BtnNavy": return set.BtnNavy;
+                case "BtnRound": return set.BtnRound;
+                case "CloseBtn": return set.CloseBtn;
+                case "ChipBlue": return set.ChipBlue;
+                case "ChipRed": return set.ChipRed;
+                case "ChipGreen": return set.ChipGreen;
+                case "ChipBlack": return set.ChipBlack;
+                case "ChipGold": return set.ChipGold;
+                case "ChipRing": return set.ChipRing;
+                case "ChipCream": return set.ChipCream;
+                case "ShellCup": return set.ShellCup;
+                case "Pearl": return set.Pearl;
+                case "DiceTray": return set.DiceTray;
+                case "HiloTray": return set.HiloTray;
+                case "IconPlay": return set.IconPlay;
+                case "IconKeyboard": return set.IconKeyboard;
+                case "Spark": return set.Spark;
+                case "GoldBurst": return set.GoldBurst;
+                case "RedVignette": return set.RedVignette;
+                default: return null;
+            }
+        }
+
+        private Sprite ThemeSprite(string field)
+        {
+            return ThemeSprite(_themeSprites, field);
+        }
+
+        private Image CreateFixedImage(string name, UiLayoutRect rect, Sprite sprite, Color fallback, bool sliced)
+        {
+            var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(transform, false);
+            PlaceFixedNode(obj.transform, rect);
+            var image = obj.GetComponent<Image>();
+            image.raycastTarget = false;
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.type = sliced ? Image.Type.Sliced : Image.Type.Simple;
+                image.pixelsPerUnitMultiplier = 1f;
+                image.color = Color.white;
+            }
+            else
+            {
+                image.sprite = UiRoundedStyle.RoundedSprite();
+                image.type = Image.Type.Sliced;
+                image.color = fallback;
+            }
+            return image;
+        }
+
+        private void EnsureTableTheme()
+        {
+            if (_themeBuilt) return;
+            _themeBuilt = true;
+            EnsureHeaderBand();
+
+            // 1) Modal zemini: koyu lacivert + kadife bordo/yeşil + sıcak spot.
+            Image selfImage = GetComponent<Image>();
+            if (selfImage != null)
+            {
+                Sprite modalBg = ThemeSprite("ModalBg");
+                if (modalBg != null)
+                {
+                    selfImage.sprite = modalBg;
+                    selfImage.type = Image.Type.Simple;
+                    selfImage.color = Color.white;
+                }
+                else
+                {
+                    selfImage.color = MiniTableTheme.PanelNavy;
+                }
+                selfImage.raycastTarget = true;
+            }
+
+            // 2) Altın kurdele + alt başlık (başlığın arkasında/altında).
+            Sprite ribbonSprite = ThemeSprite("HeaderRibbon");
+            Image ribbon = CreateFixedImage("TblHeaderRibbon", MiniTableTheme.HeaderRibbon, ribbonSprite,
+                MiniTableTheme.WineBand, true);
+            if (_titleText != null)
+                ribbon.transform.SetSiblingIndex(_titleText.transform.GetSiblingIndex());
+            else
+                ribbon.transform.SetAsFirstSibling();
+            _tblRibbon = ribbon;
+
+            if (transform.Find("TblSubtitle") == null)
+            {
+                var subObj = new GameObject("TblSubtitle", typeof(RectTransform));
+                subObj.transform.SetParent(transform, false);
+                PlaceFixedNode(subObj.transform, StreetMiniTableLayout.Subtitle);
+                _subtitleText = subObj.AddComponent<TextMeshProUGUI>();
+                _subtitleText.text = "";
+                _subtitleText.fontSize = StreetMiniTableLayout.SubtitleFontSize;
+                _subtitleText.fontSizeMax = StreetMiniTableLayout.SubtitleFontSize;
+                _subtitleText.fontSizeMin = StreetMiniTableLayout.SubtitleFontSize;
+                _subtitleText.enableAutoSizing = true;
+                _subtitleText.alignment = TextAlignmentOptions.Center;
+                _subtitleText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                _subtitleText.textWrappingMode = TextWrappingModes.NoWrap;
+                _subtitleText.overflowMode = TextOverflowModes.Overflow;
+                _subtitleText.color = MiniTableTheme.SubtitleCream;
+                _subtitleText.fontStyle = FontStyles.Bold;
+                _subtitleText.characterSpacing = 2.2f;
+                _subtitleText.raycastTarget = false;
+                UiFontRegistry.ApplyBold(_subtitleText);
+            }
+            else
+            {
+                _subtitleText = transform.Find("TblSubtitle").GetComponent<TextMeshProUGUI>();
+            }
+            if (_subtitleText != null && _titleText != null)
+                _subtitleText.transform.SetSiblingIndex(_titleText.transform.GetSiblingIndex() + 1);
+
+            // 3) Ahşap masa yüzeyi + koyu yeşil çuha iç panel + sıcak spot (görsel kökün arkasında).
+            int visualIndex = _visualRoot != null ? _visualRoot.GetSiblingIndex() : transform.childCount;
+            Image wood = CreateFixedImage("TblTableWood", MiniTableTheme.TableWood, ThemeSprite("WoodPanel"),
+                StreetWoodDark, true);
+            wood.transform.SetSiblingIndex(Mathf.Min(visualIndex, transform.childCount - 1));
+            int feltIndex = _visualRoot != null ? _visualRoot.GetSiblingIndex() : transform.childCount;
+            Image felt = CreateFixedImage("TblFeltPanel", MiniTableTheme.FeltPanel, ThemeSprite("FeltPanel"),
+                MiniTableTheme.FeltDeep, true);
+            felt.transform.SetSiblingIndex(Mathf.Min(feltIndex, transform.childCount - 1));
+            int spotIndex = _visualRoot != null ? _visualRoot.GetSiblingIndex() : transform.childCount;
+            Image spot = CreateFixedImage("TblSpotLight", MiniTableTheme.Spotlight, ThemeSprite("SpotGlow"),
+                new Color(1f, 0.9f, 0.72f, 0.35f), false);
+            spot.color = new Color(1f, 0.92f, 0.78f, SpotBaseAlpha);
+            spot.transform.SetSiblingIndex(Mathf.Min(spotIndex, transform.childCount - 1));
+            _spotGlow = spot;
+
+            // 4) Sonuç plaketi (ResultText'in altında).
+            if (_resultText != null && transform.Find("ResultBar") == null)
+            {
+                var barObj = new GameObject("ResultBar", typeof(RectTransform), typeof(Image));
+                barObj.transform.SetParent(transform, false);
+                PlaceFixedNode(barObj.transform, StreetMiniTableLayout.ResultBar);
+                barObj.transform.SetSiblingIndex(_resultText.transform.GetSiblingIndex());
+            }
+            StyleResultPlaque();
+
+            // 5) Bahis rayı ahşap bandı + kremsi maks/min/cash çipi.
+            int betIndex = transform.Find("BetMinusButton") != null
+                ? transform.Find("BetMinusButton").GetSiblingIndex() : transform.childCount;
+            Image railBand = CreateFixedImage("TblBetRailBand", MiniTableTheme.BetRailBand,
+                ThemeSprite("RailBand"), new Color32(0x2B, 0x1B, 0x14, 0xFF), true);
+            railBand.transform.SetSiblingIndex(Mathf.Min(betIndex, transform.childCount - 1));
+            int maxBetIndex = _maxBetText != null ? _maxBetText.transform.GetSiblingIndex() : transform.childCount;
+            _maxBetChip = CreateFixedImage("TblMaxBetChip", MiniTableTheme.MaxBetChip,
+                ThemeSprite("ChipCream"), new Color32(0xF4, 0xE9, 0xD2, 0xFF), true);
+            _maxBetChip.transform.SetSiblingIndex(Mathf.Min(maxBetIndex, transform.childCount - 1));
+
+            // 6) Kazanç patlaması / kayıp vinyeti / kıvılcım parçacıkları.
+            if (transform.Find("TblWinBurst") == null)
+            {
+                var burstObj = new GameObject("TblWinBurst", typeof(RectTransform), typeof(Image));
+                burstObj.transform.SetParent(transform, false);
+                PlaceFixedNode(burstObj.transform, new UiLayoutRect(410f, 166f, 360f, 220f));
+                _winBurst = burstObj.GetComponent<Image>();
+                _winBurst.sprite = ThemeSprite("GoldBurst");
+                if (_winBurst.sprite == null) _winBurst.sprite = MiniGameJuiceSprites.Glow();
+                _winBurst.color = new Color(1f, 0.88f, 0.55f, 0.85f);
+                _winBurst.raycastTarget = false;
+                _winBurstFlash = burstObj.AddComponent<JuiceFlash>();
+                burstObj.SetActive(false);
+            }
+            if (transform.Find("TblLossVignette") == null)
+            {
+                var vigObj = new GameObject("TblLossVignette", typeof(RectTransform), typeof(Image));
+                vigObj.transform.SetParent(transform, false);
+                PlaceFixedNode(vigObj.transform,
+                    new UiLayoutRect(0f, 0f, StreetMiniTableLayout.PanelWidth, StreetMiniTableLayout.PanelHeight));
+                _lossVignette = vigObj.GetComponent<Image>();
+                _lossVignette.sprite = ThemeSprite("RedVignette");
+                _lossVignette.color = new Color(1f, 1f, 1f, 0.62f);
+                _lossVignette.raycastTarget = false;
+                _lossVignetteFlash = vigObj.AddComponent<JuiceFlash>();
+                vigObj.SetActive(false);
+            }
+            if (transform.Find("TblParticles") == null)
+            {
+                var fxObj = new GameObject("TblParticles", typeof(RectTransform));
+                fxObj.transform.SetParent(transform, false);
+                PlaceFixedNode(fxObj.transform,
+                    new UiLayoutRect(0f, 0f, StreetMiniTableLayout.PanelWidth, StreetMiniTableLayout.PanelHeight));
+                _particleFx = fxObj.AddComponent<TableParticleFx>();
+                _particleFx.EnsureBuilt(ThemeSprite("Spark"));
+            }
+            else
+            {
+                _particleFx = transform.Find("TblParticles").GetComponent<TableParticleFx>();
+            }
+
+            EnsureShellDecor();
+            EnsureCrapsDecor();
+            _panelPop = UiPopTween.Ensure(gameObject);
+        }
+
+        private void StyleResultPlaque()
+        {
+            Transform bar = transform.Find("ResultBar");
+            if (bar == null) return;
+            var image = bar.GetComponent<Image>();
+            if (image != null)
+            {
+                Sprite plaque = ThemeSprite("Plaque");
+                if (plaque != null)
+                {
+                    image.sprite = plaque;
+                    image.type = Image.Type.Sliced;
+                    image.pixelsPerUnitMultiplier = 1f;
+                    image.color = Color.white;
+                }
+                else
+                {
+                    image.sprite = UiRoundedStyle.RoundedSprite();
+                    image.type = Image.Type.Sliced;
+                    image.color = new Color(0.13f, 0.10f, 0.13f, 0.92f);
+                }
+                image.raycastTarget = false;
+            }
+            Outline outline = bar.GetComponent<Outline>();
+            if (outline != null) outline.effectColor = new Color(0f, 0f, 0f, 0f);
+        }
+
+        private UiPopTween _panelPop;
 
         private static void PlaceFixedNode(Transform node, UiLayoutRect local)
         {
@@ -853,19 +1217,26 @@ namespace HouseEdge.UI
 
         private void ApplyPanelLayout()
         {
-            // Başlık, kapatma ve bilgi satırı çerçevenin altın iç çizgisinin altında.
+            // Altın kurdele üzerinde altın başlık + hemen altında küçük alt başlık.
             PlaceFixedNode(_titleText != null ? _titleText.transform : null, StreetMiniTableLayout.Title);
             StyleText(_titleText, StreetMiniTableLayout.TitleFontSize, StreetMiniTableLayout.TitleFontSizeMin,
-                TitleForeground, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
-
-            Transform close = transform.Find("CloseButton");
-            PlaceFixedNode(close, StreetMiniTableLayout.CloseButton);
-            if (close != null)
+                MiniTableTheme.GoldBright, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            if (_titleText != null)
             {
-                TextMeshProUGUI closeLabel = UiLookup.FindText(close, "Label");
-                StyleText(closeLabel, StreetMiniTableLayout.CloseFontSize, 18f, StreetInk,
-                    TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                _titleText.characterSpacing = 3f;
+                UiFontRegistry.ApplyBold(_titleText);
             }
+            if (_subtitleText != null)
+            {
+                PlaceFixedNode(_subtitleText.transform, StreetMiniTableLayout.Subtitle);
+                StyleText(_subtitleText, StreetMiniTableLayout.SubtitleFontSize,
+                    StreetMiniTableLayout.SubtitleFontSize, MiniTableTheme.SubtitleCream,
+                    TextAlignmentOptions.Center, FontStyles.Bold, false, false);
+                _subtitleText.characterSpacing = 2.2f;
+                UiFontRegistry.ApplyBold(_subtitleText);
+            }
+
+            StyleCloseButton();
 
             PlaceFixedNode(_infoText != null ? _infoText.transform : null, StreetMiniTableLayout.InfoText);
             StyleText(_infoText, StreetMiniTableLayout.InfoFontSize, StreetMiniTableLayout.InfoFontSizeMin,
@@ -881,79 +1252,366 @@ namespace HouseEdge.UI
 
             PlaceFixedNode(transform.Find("BetMinusButton"), StreetMiniTableLayout.BetMinusButton);
             PlaceFixedNode(_betText != null ? _betText.transform : null, StreetMiniTableLayout.BetText);
-            StyleText(_betText, StreetMiniTableLayout.BetFontSize, 20f, UiTheme.Light100,
+            StyleText(_betText, StreetMiniTableLayout.BetFontSize, 24f, MiniTableTheme.GoldBright,
                 TextAlignmentOptions.Left, FontStyles.Bold, false, true);
+            if (_betText != null) _betText.characterSpacing = 1.0f;
             PlaceFixedNode(transform.Find("BetPlusButton"), StreetMiniTableLayout.BetPlusButton);
+            StyleBetRailControls();
 
-            string[] chipNames = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button" };
-            for (int i = 0; i < chipNames.Length; i++)
-            {
-                Transform chip = transform.Find(chipNames[i]);
-                PlaceFixedNode(chip, StreetMiniTableLayout.ChipRect(i));
-                if (chip == null) continue;
-                Transform chipIcon = chip.Find("ChipImage");
-                if (chipIcon == null) chipIcon = chip.Find("ChipFallback");
-                bool hasIcon = chipIcon != null;
-                if (hasIcon)
-                {
-                    PlaceFixedNode(chipIcon,
-                        new UiLayoutRect(4f, (StreetMiniTableLayout.ChipHeight - StreetMiniTableLayout.ChipIconSize) * 0.5f,
-                            StreetMiniTableLayout.ChipIconSize, StreetMiniTableLayout.ChipIconSize));
-                }
-                TextMeshProUGUI label = UiLookup.FindText(chip, "Label");
-                UiLookup.SetText(label, "+" + StreetMiniTableLayout.HiLoRailChipValues[i]);
-                // FIX-13: fiş değeri açık krem düğmede koyu mürekkeple okunur (12.7:1);
-                // ikon varsa etiket ikonun sağına yerleşir, sprite üstüne binmez.
-                StyleText(label, StreetMiniTableLayout.ChipLabelFontSize, StreetMiniTableLayout.ChipLabelFontSizeMin,
-                    UiTheme.Ink900, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
-                if (label != null)
-                {
-                    var labelRect = label.rectTransform;
-                    labelRect.anchorMin = Vector2.zero;
-                    labelRect.anchorMax = Vector2.one;
-                    labelRect.offsetMin = new Vector2(hasIcon ? 42f : 4f, 2f);
-                    labelRect.offsetMax = new Vector2(-4f, -2f);
-                }
-            }
+            StyleCapsuleButton(transform.Find("StartHandButton"), ThemeSprite("BtnGreen"),
+                UiTheme.Ink900, 24f, "IconPlay", 42f, 12f, true);
             PlaceFixedNode(transform.Find("StartHandButton"), StreetMiniTableLayout.StartHandButton);
+
             PlaceFixedNode(_maxBetText != null ? _maxBetText.transform : null, StreetMiniTableLayout.MaxBetText);
             StyleText(_maxBetText, StreetMiniTableLayout.MaxBetFontSize, StreetMiniTableLayout.MaxBetFontSizeMin,
-                InfoForeground, TextAlignmentOptions.Left, FontStyles.Normal, false, true);
-            PlaceFixedNode(transform.Find("CheatButton"), StreetMiniTableLayout.CheatButton);
+                MiniTableTheme.InfoCardInk, TextAlignmentOptions.Left, FontStyles.Bold, false, true);
+            if (_maxBetText != null) UiFontRegistry.ApplySemiBold(_maxBetText);
+
+            Transform cheatButton = transform.Find("CheatButton");
+            StyleCapsuleButton(cheatButton, ThemeSprite("BtnRed"), UiTheme.Cream100, 21f, "IconKeyboard", 42f, 10f, false);
+            PlaceFixedNode(cheatButton, StreetMiniTableLayout.CheatButton);
+
             PlaceFixedNode(_cheatHintText != null ? _cheatHintText.transform : null, StreetMiniTableLayout.CheatHintText);
             StyleText(_cheatHintText, StreetMiniTableLayout.CheatHintFontSize, StreetMiniTableLayout.CheatHintFontSizeMin,
-                InfoForeground, TextAlignmentOptions.Left, FontStyles.Normal, false, true);
+                UiTheme.Light100, TextAlignmentOptions.Left, FontStyles.Normal, false, true);
 
             PlaceFixedNode(transform.Find("TimingBarRoot"), StreetMiniTableLayout.TimingBarRoot);
             PlaceFixedNode(transform.Find("ReflexViewRoot"), StreetMiniTableLayout.ReflexViewRoot);
 
-            string[] panelButtons = { "BetMinusButton", "BetPlusButton", "StartHandButton", "CheatButton" };
-            float[] buttonFonts = { 24f, 24f, 22f, 22f };
-            // Krem ikincil düğmelerde koyu mürekkep (aksi halde "-"/"+" görünmezdi),
-            // yeşil START HAND'de koyu mürekkep, kırmızı CHEAT'te krem metin.
-            Color[] buttonTextColors = { UiTheme.Ink900, UiTheme.Ink900, UiTheme.Ink900, UiTheme.Cream100 };
-            for (int i = 0; i < panelButtons.Length; i++)
+            Button startButton = transform.Find("StartHandButton") != null
+                ? transform.Find("StartHandButton").GetComponent<Button>() : null;
+            if (startButton != null)
             {
-                Transform button = transform.Find(panelButtons[i]);
-                if (button == null) continue;
-                TextMeshProUGUI label = UiLookup.FindText(button, "Label");
-                StyleText(label, buttonFonts[i], 18f, buttonTextColors[i],
-                    TextAlignmentOptions.Center, FontStyles.Bold, false, true);
-                if (panelButtons[i] == "StartHandButton")
-                {
-                    Button startButton = button.GetComponent<Button>();
-                    if (startButton != null)
-                    {
-                        ColorBlock colors = startButton.colors;
-                        colors.disabledColor = StreetMiniTableView.DisabledGreenTint;
-                        startButton.colors = colors;
-                    }
-                }
+                ColorBlock colors = startButton.colors;
+                colors.disabledColor = StreetMiniTableView.DisabledGreenTint;
+                startButton.colors = colors;
             }
 
             StyleGuessButton(_underImage, _underLabel, false);
             StyleGuessButton(_overImage, _overLabel, false);
             ApplyCrapsGuessVisual();
+        }
+
+        private void StyleCloseButton()
+        {
+            Transform close = transform.Find("CloseButton");
+            if (close == null) return;
+            PlaceFixedNode(close, StreetMiniTableLayout.CloseButton);
+            var image = close.GetComponent<Image>();
+            Sprite round = ThemeSprite("CloseBtn");
+            if (image != null)
+            {
+                if (round != null)
+                {
+                    // 44×44 dokunma hedefi; görünür koyu-altın disk 38 px.
+                    image.sprite = null;
+                    image.color = new Color(1f, 1f, 1f, 0f);
+                }
+                else
+                {
+                    image.sprite = UiRoundedStyle.RoundedSprite();
+                    image.type = Image.Type.Sliced;
+                    image.color = new Color(0.09f, 0.12f, 0.2f, 0.95f);
+                }
+                image.raycastTarget = true;
+            }
+            if (round != null && close.Find("CloseDisc") == null)
+            {
+                var discObj = new GameObject("CloseDisc", typeof(RectTransform), typeof(Image));
+                discObj.transform.SetParent(close, false);
+                var discRect = discObj.GetComponent<RectTransform>();
+                discRect.anchorMin = new Vector2(0.5f, 0.5f);
+                discRect.anchorMax = new Vector2(0.5f, 0.5f);
+                discRect.pivot = new Vector2(0.5f, 0.5f);
+                discRect.sizeDelta = new Vector2(38f, 38f);
+                discRect.anchoredPosition = Vector2.zero;
+                var discImage = discObj.GetComponent<Image>();
+                discImage.sprite = round;
+                discImage.type = Image.Type.Simple;
+                discImage.color = Color.white;
+                discImage.raycastTarget = false;
+                discObj.transform.SetAsFirstSibling();
+            }
+            TextMeshProUGUI closeLabel = UiLookup.FindText(close, "Label");
+            StyleText(closeLabel, StreetMiniTableLayout.CloseFontSize, 16f, MiniTableTheme.GoldBright,
+                TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            Button button = close.GetComponent<Button>();
+            if (button != null) UiPressPop.Attach(button);
+        }
+
+        private static void PlayUiClickSound()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUiClick();
+        }
+
+        private void StyleRoundBetButton(Transform buttonTransform)
+        {
+            if (buttonTransform == null) return;
+            var image = buttonTransform.GetComponent<Image>();
+            if (image != null)
+            {
+                Sprite round = ThemeSprite("BtnRound");
+                if (round != null)
+                {
+                    image.sprite = round;
+                    image.type = Image.Type.Simple;
+                    image.color = Color.white;
+                }
+                else
+                {
+                    image.sprite = UiRoundedStyle.RoundedSprite();
+                    image.type = Image.Type.Sliced;
+                    image.color = new Color32(0xF4, 0xE4, 0xBE, 0xFF);
+                }
+                image.raycastTarget = true;
+            }
+            TextMeshProUGUI label = UiLookup.FindText(buttonTransform, "Label");
+            StyleText(label, 30f, 24f, UiTheme.Ink900, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            Button button = buttonTransform.GetComponent<Button>();
+            if (button != null)
+            {
+                UiPressPop.Attach(button);
+                button.onClick.AddListener(PlayUiClickSound);
+            }
+        }
+
+        private Sprite BetChipSpriteFor(int index)
+        {
+            switch (index)
+            {
+                case 0: return ThemeSprite("ChipBlue");
+                case 1: return ThemeSprite("ChipRed");
+                case 2: return ThemeSprite("ChipGreen");
+                case 3: return ThemeSprite("ChipBlack");
+                default: return ThemeSprite("ChipGold");
+            }
+        }
+
+        private void StyleBetRailControls()
+        {
+            StyleRoundBetButton(transform.Find("BetMinusButton"));
+            StyleRoundBetButton(transform.Find("BetPlusButton"));
+            if (_betChipVisuals == null)
+            {
+                _betChipVisuals = new RectTransform[MiniTableTheme.BetChipCount];
+                _betChipRings = new Image[MiniTableTheme.BetChipCount];
+                _betChipGlows = new Image[MiniTableTheme.BetChipCount];
+                _betChipFaces = new Image[MiniTableTheme.BetChipCount];
+            }
+            string[] chipNames = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button", "Chip500Button" };
+            for (int i = 0; i < chipNames.Length; i++)
+            {
+                Transform chip = transform.Find(chipNames[i]);
+                if (chip == null) continue;
+                PlaceFixedNode(chip, StreetMiniTableLayout.ChipRect(i));
+                Transform legacyIcon = chip.Find("ChipImage");
+                if (legacyIcon == null) legacyIcon = chip.Find("ChipFallback");
+                if (legacyIcon != null) legacyIcon.gameObject.SetActive(false);
+                var buttonImage = chip.GetComponent<Image>();
+                if (buttonImage != null)
+                {
+                    buttonImage.sprite = null;
+                    buttonImage.color = new Color(1f, 1f, 1f, 0f);
+                    buttonImage.raycastTarget = true;
+                }
+                Transform visual = chip.Find("ChipVisual");
+                if (visual == null)
+                {
+                    var visObj = new GameObject("ChipVisual", typeof(RectTransform));
+                    visObj.transform.SetParent(chip, false);
+                    var visRect = visObj.GetComponent<RectTransform>();
+                    visRect.anchorMin = new Vector2(0.5f, 0.5f);
+                    visRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    visRect.pivot = new Vector2(0.5f, 0.5f);
+                    visRect.sizeDelta = new Vector2(MiniTableTheme.BetChipSize, MiniTableTheme.BetChipSize);
+                    visRect.anchoredPosition = Vector2.zero;
+                    visual = visObj.transform;
+
+                    var glowObj = new GameObject("Glow", typeof(RectTransform), typeof(Image));
+                    glowObj.transform.SetParent(visual, false);
+                    var glowRect = glowObj.GetComponent<RectTransform>();
+                    glowRect.anchorMin = new Vector2(0.5f, 0.5f);
+                    glowRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    glowRect.pivot = new Vector2(0.5f, 0.5f);
+                    glowRect.sizeDelta = new Vector2(MiniTableTheme.BetChipGlowSize, MiniTableTheme.BetChipGlowSize);
+                    glowRect.anchoredPosition = Vector2.zero;
+                    var glowImage = glowObj.GetComponent<Image>();
+                    glowImage.sprite = ThemeSprite("SpotGlow");
+                    if (glowImage.sprite == null) glowImage.sprite = MiniGameJuiceSprites.Glow();
+                    glowImage.color = new Color(1f, 0.82f, 0.42f, 0f);
+                    glowImage.raycastTarget = false;
+                    glowObj.SetActive(false);
+
+                    var ringObj = new GameObject("Ring", typeof(RectTransform), typeof(Image));
+                    ringObj.transform.SetParent(visual, false);
+                    var ringRect = ringObj.GetComponent<RectTransform>();
+                    ringRect.anchorMin = new Vector2(0.5f, 0.5f);
+                    ringRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    ringRect.pivot = new Vector2(0.5f, 0.5f);
+                    ringRect.sizeDelta = new Vector2(MiniTableTheme.BetChipRingSize, MiniTableTheme.BetChipRingSize);
+                    ringRect.anchoredPosition = Vector2.zero;
+                    var ringImage = ringObj.GetComponent<Image>();
+                    ringImage.sprite = ThemeSprite("ChipRing");
+                    if (ringImage.sprite == null) ringImage.sprite = GetHiLoSelectedRingSprite();
+                    ringImage.color = UiTheme.Amber300;
+                    ringImage.raycastTarget = false;
+
+                    var faceObj = new GameObject("Face", typeof(RectTransform), typeof(Image));
+                    faceObj.transform.SetParent(visual, false);
+                    var faceRect = faceObj.GetComponent<RectTransform>();
+                    faceRect.anchorMin = new Vector2(0.5f, 0.5f);
+                    faceRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    faceRect.pivot = new Vector2(0.5f, 0.5f);
+                    faceRect.sizeDelta = new Vector2(MiniTableTheme.BetChipSize, MiniTableTheme.BetChipSize);
+                    faceRect.anchoredPosition = Vector2.zero;
+                    var faceImage = faceObj.GetComponent<Image>();
+                    faceImage.raycastTarget = false;
+                    faceImage.preserveAspect = true;
+
+                    TextMeshProUGUI existingLabel = UiLookup.FindText(chip, "Label");
+                    if (existingLabel != null)
+                    {
+                        existingLabel.transform.SetParent(visual, false);
+                        existingLabel.transform.SetAsLastSibling();
+                    }
+                }
+                Image face = visual.Find("Face") != null ? visual.Find("Face").GetComponent<Image>() : null;
+                if (face != null)
+                {
+                    Sprite chipSprite = BetChipSpriteFor(i);
+                    if (chipSprite != null)
+                    {
+                        face.sprite = chipSprite;
+                        face.color = Color.white;
+                        face.enabled = true;
+                    }
+                    else
+                    {
+                        face.sprite = MiniGameJuiceSprites.Icon(MiniGameIconKind.Circle);
+                        face.color = MiniTableTheme.BetChipColor(i);
+                        face.enabled = true;
+                    }
+                }
+                TextMeshProUGUI label = UiLookup.FindText(visual, "Label");
+                StyleText(label, MiniTableTheme.BetChipLabelFontSize, MiniTableTheme.BetChipLabelFontSizeMin,
+                    MiniTableTheme.BetChipTextColor(i), TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                if (label != null)
+                {
+                    var labelRect = label.rectTransform;
+                    labelRect.anchorMin = Vector2.zero;
+                    labelRect.anchorMax = Vector2.one;
+                    labelRect.offsetMin = new Vector2(0f, 1f);
+                    labelRect.offsetMax = new Vector2(0f, -1f);
+                }
+                _betChipVisuals[i] = visual as RectTransform;
+                _betChipRings[i] = visual.Find("Ring") != null ? visual.Find("Ring").GetComponent<Image>() : null;
+                _betChipGlows[i] = visual.Find("Glow") != null ? visual.Find("Glow").GetComponent<Image>() : null;
+                _betChipFaces[i] = face;
+                Button button = chip.GetComponent<Button>();
+                if (button != null)
+                {
+                    UiPressPop.Attach(button);
+                    button.onClick.AddListener(PlayUiClickSound);
+                }
+            }
+            ApplyBetChipSelection();
+        }
+
+        private void ApplyBetChipSelection()
+        {
+            if (_betChipVisuals == null) return;
+            for (int i = 0; i < _betChipVisuals.Length; i++)
+            {
+                bool selected = i == _selectedBetChipIndex;
+                if (_betChipVisuals[i] != null)
+                    _betChipVisuals[i].anchoredPosition = new Vector2(0f, selected ? MiniTableTheme.BetChipLift : 0f);
+                if (_betChipRings[i] != null)
+                {
+                    _betChipRings[i].enabled = selected;
+                    _betChipRings[i].color = selected ? UiTheme.Amber300 : new Color(0f, 0f, 0f, 0f);
+                }
+                if (_betChipGlows[i] != null)
+                {
+                    _betChipGlows[i].gameObject.SetActive(selected);
+                    Color gc = _betChipGlows[i].color;
+                    gc.a = selected ? 0.55f : 0f;
+                    _betChipGlows[i].color = gc;
+                }
+            }
+        }
+
+        /// <summary>START HAND / CHEAT / aksiyon kapsüllerini tema sprite'ı + ikonla boyar.</summary>
+        private void StyleCapsuleButton(Transform buttonTransform, Sprite sprite, Color textColor,
+            float fontSize, string iconField, float labelLeftInset, float labelRightInset, bool hoverGlow)
+        {
+            if (buttonTransform == null) return;
+            var image = buttonTransform.GetComponent<Image>();
+            if (image != null)
+            {
+                if (sprite != null)
+                {
+                    image.sprite = sprite;
+                    image.type = Image.Type.Sliced;
+                    image.pixelsPerUnitMultiplier = 1f;
+                    image.color = Color.white;
+                }
+                image.raycastTarget = true;
+            }
+            if (hoverGlow && buttonTransform.Find("TblHoverGlow") == null)
+            {
+                var glowObj = new GameObject("TblHoverGlow", typeof(RectTransform), typeof(Image));
+                glowObj.transform.SetParent(buttonTransform, false);
+                var glowRect = glowObj.GetComponent<RectTransform>();
+                glowRect.anchorMin = new Vector2(0.5f, 0.5f);
+                glowRect.anchorMax = new Vector2(0.5f, 0.5f);
+                glowRect.pivot = new Vector2(0.5f, 0.5f);
+                glowRect.sizeDelta = new Vector2(326f, 68f);
+                glowRect.anchoredPosition = Vector2.zero;
+                var glowImage = glowObj.GetComponent<Image>();
+                glowImage.sprite = ThemeSprite("SpotGlow");
+                if (glowImage.sprite == null) glowImage.sprite = MiniGameJuiceSprites.Glow();
+                glowImage.color = new Color(1f, 0.88f, 0.5f, 0f);
+                glowImage.raycastTarget = false;
+                glowObj.transform.SetAsFirstSibling();
+                TableHoverGlow hover = buttonTransform.GetComponent<TableHoverGlow>();
+                if (hover == null) hover = buttonTransform.gameObject.AddComponent<TableHoverGlow>();
+                hover.Glow = glowImage;
+                hover.PeakAlpha = 0.5f;
+            }
+            Sprite iconSprite = ThemeSprite(iconField);
+            if (iconSprite != null && buttonTransform.Find("TblButtonIcon") == null)
+            {
+                var iconObj = new GameObject("TblButtonIcon", typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(buttonTransform, false);
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0f, 0.5f);
+                iconRect.anchorMax = new Vector2(0f, 0.5f);
+                iconRect.pivot = new Vector2(0.5f, 0.5f);
+                iconRect.sizeDelta = new Vector2(24f, 24f);
+                iconRect.anchoredPosition = new Vector2(25f, 0f);
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = iconSprite;
+                iconImage.color = textColor;
+                iconImage.raycastTarget = false;
+            }
+            Transform icon = buttonTransform.Find("TblButtonIcon");
+            if (icon != null)
+            {
+                var iconImage = icon.GetComponent<Image>();
+                if (iconImage != null) iconImage.color = textColor;
+            }
+            TextMeshProUGUI label = UiLookup.FindText(buttonTransform, "Label");
+            StyleText(label, fontSize, 18f, textColor, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            if (label != null)
+            {
+                var labelRect = label.rectTransform;
+                labelRect.anchorMin = Vector2.zero;
+                labelRect.anchorMax = Vector2.one;
+                labelRect.offsetMin = new Vector2(icon != null ? labelLeftInset : 6f, 2f);
+                labelRect.offsetMax = new Vector2(-labelRightInset, -2f);
+            }
+            Button button = buttonTransform.GetComponent<Button>();
+            if (button != null) UiPressPop.Attach(button);
         }
 
         // FIX-20 / BUG-R10-04: üç kupanın altına temas gölgesi (mevcut yumuşak
@@ -988,6 +1646,8 @@ namespace HouseEdge.UI
                 }
                 if (shadow == null) continue;
                 shadow.sprite = GetShellShadowSprite();
+                shadow.enabled = true;
+                shadow.color = new Color(0f, 0f, 0f, StreetMiniTableLayout.ShellShadowBaseAlpha);
                 var shadowRect = shadow.rectTransform;
                 shadowRect.anchorMin = new Vector2(0.5f, 0.5f);
                 shadowRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -1000,6 +1660,40 @@ namespace HouseEdge.UI
                 _cupShadowBasePositions[i] = basePos;
                 shadowRect.anchoredPosition = basePos;
                 shadow.color = new Color(0f, 0f, 0f, StreetMiniTableLayout.ShellShadowBaseAlpha);
+
+                // GAMEART-1: ikinci, daha koyu çekirdek temas gölgesi (güçlü basma hissi).
+                Image coreShadow = _cupShadowCores[i];
+                if (coreShadow == null)
+                {
+                    Transform existingCore = shell.Find("CupShadowCore" + i);
+                    if (existingCore != null)
+                    {
+                        coreShadow = existingCore.GetComponent<Image>();
+                    }
+                    else
+                    {
+                        var coreObj = new GameObject("CupShadowCore" + i, typeof(RectTransform), typeof(Image));
+                        coreObj.transform.SetParent(shell, false);
+                        coreShadow = coreObj.GetComponent<Image>();
+                        coreShadow.raycastTarget = false;
+                        coreShadow.preserveAspect = false;
+                        coreObj.transform.SetSiblingIndex(cup.GetSiblingIndex());
+                    }
+                    _cupShadowCores[i] = coreShadow;
+                }
+                if (coreShadow != null)
+                {
+                    coreShadow.sprite = GetShellShadowSprite();
+                    coreShadow.enabled = true;
+                    var coreRect = coreShadow.rectTransform;
+                    coreRect.anchorMin = new Vector2(0.5f, 0.5f);
+                    coreRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    coreRect.pivot = new Vector2(0.5f, 0.5f);
+                    coreRect.sizeDelta = new Vector2(92f, 26f);
+                    coreRect.localScale = Vector3.one;
+                    coreRect.anchoredPosition = new Vector2(basePos.x, basePos.y + 2f);
+                    coreShadow.color = new Color(0f, 0f, 0f, 0.32f);
+                }
             }
         }
 
@@ -1040,13 +1734,25 @@ namespace HouseEdge.UI
         {
             if (_cupShadows == null || index < 0 || index >= _cupShadows.Length) return;
             Image shadow = _cupShadows[index];
-            if (shadow == null) return;
-            Vector2 basePos = _cupShadowBasePositions[index];
-            var rect = shadow.rectTransform;
-            rect.anchoredPosition = new Vector2(basePos.x + offsetX, basePos.y);
             float scale = StreetMiniTableLayout.ShellShadowScaleForLift(lift);
-            rect.localScale = new Vector3(scale, scale, 1f);
-            shadow.color = new Color(0f, 0f, 0f, StreetMiniTableLayout.ShellShadowAlphaForLift(lift));
+            if (shadow != null)
+            {
+                Vector2 basePos = _cupShadowBasePositions[index];
+                var rect = shadow.rectTransform;
+                rect.anchoredPosition = new Vector2(basePos.x + offsetX, basePos.y);
+                rect.localScale = new Vector3(scale, scale, 1f);
+                shadow.color = new Color(0f, 0f, 0f, StreetMiniTableLayout.ShellShadowAlphaForLift(lift));
+            }
+            if (_cupShadowCores != null && _cupShadowCores[index] != null)
+            {
+                Image core = _cupShadowCores[index];
+                Vector2 basePos = _cupShadowBasePositions[index];
+                var coreRect = core.rectTransform;
+                coreRect.anchoredPosition = new Vector2(basePos.x + offsetX, basePos.y + 2f);
+                coreRect.localScale = new Vector3(scale, scale, 1f);
+                float t = Mathf.Clamp01(lift / StreetMiniTableLayout.ShellCupMaxLift);
+                core.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.32f, 0.16f, t));
+            }
         }
 
         private void ResetCupShadows()
@@ -1055,12 +1761,201 @@ namespace HouseEdge.UI
             for (int i = 0; i < _cupShadows.Length; i++)
             {
                 Image shadow = _cupShadows[i];
-                if (shadow == null) continue;
-                var rect = shadow.rectTransform;
-                rect.anchoredPosition = _cupShadowBasePositions[i];
-                rect.localScale = Vector3.one;
-                shadow.color = new Color(0f, 0f, 0f, StreetMiniTableLayout.ShellShadowBaseAlpha);
+                if (shadow != null)
+                {
+                    var rect = shadow.rectTransform;
+                    rect.anchoredPosition = _cupShadowBasePositions[i];
+                    rect.localScale = Vector3.one;
+                    shadow.color = new Color(0f, 0f, 0f, StreetMiniTableLayout.ShellShadowBaseAlpha);
+                }
+                if (_cupShadowCores != null && _cupShadowCores[i] != null)
+                {
+                    Image core = _cupShadowCores[i];
+                    var coreRect = core.rectTransform;
+                    coreRect.anchoredPosition = new Vector2(_cupShadowBasePositions[i].x, _cupShadowBasePositions[i].y + 2f);
+                    coreRect.localScale = Vector3.one;
+                    core.color = new Color(0f, 0f, 0f, 0.32f);
+                }
             }
+        }
+
+        // GAMEART-1: kupa kaldırılınca altında görünen inci + altın parlama.
+        private void EnsureShellDecor()
+        {
+            if (_shellVisual == null) return;
+            Transform shell = _shellVisual.transform;
+            if (_cupPearl != null) return;
+            Transform existingPearl = shell.Find("ShellPearl");
+            if (existingPearl != null)
+            {
+                _cupPearl = existingPearl.GetComponent<Image>();
+                Transform existingGlow = shell.Find("ShellPearlGlow");
+                if (existingGlow != null) _cupPearlGlow = existingGlow.GetComponent<Image>();
+                return;
+            }
+            var glowObj = new GameObject("ShellPearlGlow", typeof(RectTransform), typeof(Image));
+            glowObj.transform.SetParent(shell, false);
+            var glowRect = glowObj.GetComponent<RectTransform>();
+            glowRect.anchorMin = new Vector2(0.5f, 0.5f);
+            glowRect.anchorMax = new Vector2(0.5f, 0.5f);
+            glowRect.pivot = new Vector2(0.5f, 0.5f);
+            glowRect.sizeDelta = new Vector2(MiniTableTheme.PearlGlowSize, MiniTableTheme.PearlGlowSize);
+            glowRect.anchoredPosition = new Vector2(0f, MiniTableTheme.PearlOffsetY);
+            _cupPearlGlow = glowObj.GetComponent<Image>();
+            _cupPearlGlow.sprite = ThemeSprite("SpotGlow");
+            if (_cupPearlGlow.sprite == null) _cupPearlGlow.sprite = MiniGameJuiceSprites.Glow();
+            _cupPearlGlow.color = new Color(1f, 0.86f, 0.45f, 0.85f);
+            _cupPearlGlow.raycastTarget = false;
+            glowObj.SetActive(false);
+
+            var pearlObj = new GameObject("ShellPearl", typeof(RectTransform), typeof(Image));
+            pearlObj.transform.SetParent(shell, false);
+            var pearlRect = pearlObj.GetComponent<RectTransform>();
+            pearlRect.anchorMin = new Vector2(0.5f, 0.5f);
+            pearlRect.anchorMax = new Vector2(0.5f, 0.5f);
+            pearlRect.pivot = new Vector2(0.5f, 0.5f);
+            pearlRect.sizeDelta = new Vector2(MiniTableTheme.PearlSize, MiniTableTheme.PearlSize);
+            pearlRect.anchoredPosition = new Vector2(0f, MiniTableTheme.PearlOffsetY);
+            _cupPearl = pearlObj.GetComponent<Image>();
+            _cupPearl.sprite = ThemeSprite("Pearl");
+            if (_cupPearl.sprite == null) _cupPearl.sprite = MiniGameJuiceSprites.Icon(MiniGameIconKind.Diamond);
+            _cupPearl.preserveAspect = true;
+            _cupPearl.raycastTarget = false;
+            pearlObj.SetActive(false);
+
+            pearlObj.transform.SetAsFirstSibling();
+            glowObj.transform.SetAsFirstSibling();
+        }
+
+        private void ShowPearlAt(int cupIndex)
+        {
+            if (_cupPearl == null) return;
+            float x = MiniTableTheme.CupCenterX[Mathf.Clamp(cupIndex, 0, MiniTableTheme.CupCount - 1)];
+            var pearlRect = _cupPearl.rectTransform;
+            pearlRect.anchoredPosition = new Vector2(x, MiniTableTheme.PearlOffsetY);
+            _cupPearl.gameObject.SetActive(true);
+            if (_cupPearlGlow != null)
+            {
+                _cupPearlGlow.rectTransform.anchoredPosition = new Vector2(x, MiniTableTheme.PearlOffsetY);
+                _cupPearlGlow.color = new Color(1f, 0.86f, 0.45f, 0.85f);
+                _cupPearlGlow.gameObject.SetActive(true);
+            }
+        }
+
+        private void HidePearl()
+        {
+            if (_cupPearl != null) _cupPearl.gameObject.SetActive(false);
+            if (_cupPearlGlow != null) _cupPearlGlow.gameObject.SetActive(false);
+        }
+
+        // GAMEART-1: barbut masası — ahşap zar tepsisi, 64 px gölgeli zarlar,
+        // sonuç toplamı için altın parlama.
+        private void EnsureCrapsDecor()
+        {
+            if (_crapsVisual == null) return;
+            Transform craps = _crapsVisual.transform;
+            Transform existingTray = craps.Find("TblDiceTray");
+            if (existingTray == null)
+            {
+                var trayObj = new GameObject("TblDiceTray", typeof(RectTransform), typeof(Image));
+                trayObj.transform.SetParent(craps, false);
+                _diceTray = trayObj.GetComponent<Image>();
+                Sprite traySprite = ThemeSprite("DiceTray");
+                if (traySprite != null)
+                {
+                    _diceTray.sprite = traySprite;
+                    _diceTray.type = Image.Type.Sliced;
+                    _diceTray.pixelsPerUnitMultiplier = 1f;
+                    _diceTray.color = Color.white;
+                }
+                else
+                {
+                    _diceTray.sprite = UiRoundedStyle.RoundedSprite();
+                    _diceTray.type = Image.Type.Sliced;
+                    _diceTray.color = new Color(0.14f, 0.32f, 0.23f, 1f);
+                }
+                _diceTray.raycastTarget = false;
+                PlaceLocalNode(trayObj.transform, MiniTableTheme.DiceTrayRect);
+                trayObj.transform.SetAsFirstSibling();
+            }
+            else
+            {
+                _diceTray = existingTray.GetComponent<Image>();
+                PlaceLocalNode(existingTray, MiniTableTheme.DiceTrayRect);
+            }
+
+            _dice1Shadow = EnsureDiceShadow(craps, "TblDice1Shadow", MiniTableTheme.Dice1Rect, _dice1Image);
+            _dice2Shadow = EnsureDiceShadow(craps, "TblDice2Shadow", MiniTableTheme.Dice2Rect, _dice2Image);
+
+            if (_dice1Shadow != null) _dice1Shadow.gameObject.SetActive(false);
+            if (_dice2Shadow != null) _dice2Shadow.gameObject.SetActive(false);
+            if (_dice1Image != null)
+            {
+                PlaceCenterNode(_dice1Image.transform, -MiniTableTheme.DieSpacing, MiniTableTheme.DieCenterY,
+                    MiniTableTheme.DieSize, MiniTableTheme.DieSize);
+                _dice1Image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -7f);
+                _dice1Image.preserveAspect = true;
+            }
+            if (_dice2Image != null)
+            {
+                PlaceCenterNode(_dice2Image.transform, MiniTableTheme.DieSpacing, MiniTableTheme.DieCenterY,
+                    MiniTableTheme.DieSize, MiniTableTheme.DieSize);
+                _dice2Image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 6f);
+                _dice2Image.preserveAspect = true;
+            }
+            if (_diceSumText != null)
+                PlaceCenterNode(_diceSumText.transform, 0f, -52f, 560f, 50f);
+
+            if (craps.Find("TblDiceSumGlow") == null)
+            {
+                var glowObj = new GameObject("TblDiceSumGlow", typeof(RectTransform), typeof(Image));
+                glowObj.transform.SetParent(craps, false);
+                var glowRect = glowObj.GetComponent<RectTransform>();
+                glowRect.anchorMin = new Vector2(0.5f, 0.5f);
+                glowRect.anchorMax = new Vector2(0.5f, 0.5f);
+                glowRect.pivot = new Vector2(0.5f, 0.5f);
+                glowRect.sizeDelta = new Vector2(340f, 92f);
+                glowRect.anchoredPosition = new Vector2(0f, -52f);
+                _diceSumGlow = glowObj.GetComponent<Image>();
+                _diceSumGlow.sprite = ThemeSprite("SpotGlow");
+                if (_diceSumGlow.sprite == null) _diceSumGlow.sprite = MiniGameJuiceSprites.Glow();
+                _diceSumGlow.color = new Color(1f, 0.84f, 0.42f, 0.8f);
+                _diceSumGlow.raycastTarget = false;
+                _diceSumGlowFlash = glowObj.AddComponent<JuiceFlash>();
+                if (_diceSumText != null)
+                    glowObj.transform.SetSiblingIndex(_diceSumText.transform.GetSiblingIndex());
+                glowObj.SetActive(false);
+            }
+            else
+            {
+                Transform existingGlow = craps.Find("TblDiceSumGlow");
+                _diceSumGlow = existingGlow.GetComponent<Image>();
+                _diceSumGlowFlash = existingGlow.GetComponent<JuiceFlash>();
+            }
+        }
+
+        private Image EnsureDiceShadow(Transform craps, string name, UiLayoutRect dieRect, Image die)
+        {
+            Transform existing = craps.Find(name);
+            Image shadow;
+            if (existing != null)
+            {
+                shadow = existing.GetComponent<Image>();
+            }
+            else
+            {
+                var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(craps, false);
+                shadow = obj.GetComponent<Image>();
+                shadow.sprite = GetShellShadowSprite();
+                shadow.color = new Color(0f, 0f, 0f, 0.52f);
+                shadow.raycastTarget = false;
+                if (die != null) obj.transform.SetSiblingIndex(die.transform.GetSiblingIndex());
+            }
+            float centerX = dieRect.X + dieRect.Width * 0.5f - 560f;
+            float centerY = 150f - (dieRect.Y + dieRect.Height + 4f);
+            PlaceCenterNode(shadow.transform, centerX, centerY, 78f, 24f);
+            return shadow;
         }
 
         // FIX-22 / VP10-04: Hi-Lo çuhası R-13 kompozisyonu — üstte ipucu+pot şeridi,
@@ -1164,7 +2059,18 @@ namespace HouseEdge.UI
                     strip.transform.SetParent(hiLo, false);
                     PlaceLocalNode(strip.transform, StreetMiniTableLayout.HiLoPromptStrip);
                     var stripImage = strip.GetComponent<Image>();
-                    stripImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.94f);
+                    Sprite stripSprite = ThemeSprite("Plaque");
+                    if (stripSprite != null)
+                    {
+                        stripImage.sprite = stripSprite;
+                        stripImage.type = Image.Type.Sliced;
+                        stripImage.pixelsPerUnitMultiplier = 2f;
+                        stripImage.color = new Color(1f, 1f, 1f, 0.95f);
+                    }
+                    else
+                    {
+                        stripImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.94f);
+                    }
                     stripImage.raycastTarget = false;
                     var stripOutline = strip.GetComponent<Outline>();
                     stripOutline.effectDistance = new Vector2(1f, -1f);
@@ -1326,6 +2232,8 @@ namespace HouseEdge.UI
 
         private Sprite HiLoTileSpriteForIndex(int index)
         {
+            Sprite themed = BetChipSpriteFor(index);
+            if (themed != null) return themed;
             string[] chipButtons = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button" };
             if (index < 0 || index >= chipButtons.Length) return null;
             Transform chipIcon = transform.Find(chipButtons[index] + "/ChipImage");
@@ -1353,9 +2261,20 @@ namespace HouseEdge.UI
                     trayObj.transform.SetParent(rail.transform, false);
                     StretchToParent(trayObj.transform);
                     var tray = trayObj.GetComponent<Image>();
-                    tray.sprite = GetHiLoRailTraySprite();
-                    tray.type = Image.Type.Sliced;
-                    tray.pixelsPerUnitMultiplier = 1f;
+                    Sprite hiloTray = ThemeSprite("HiloTray");
+                    if (hiloTray != null)
+                    {
+                        tray.sprite = hiloTray;
+                        tray.type = Image.Type.Sliced;
+                        tray.pixelsPerUnitMultiplier = 1f;
+                        tray.color = Color.white;
+                    }
+                    else
+                    {
+                        tray.sprite = GetHiLoRailTraySprite();
+                        tray.type = Image.Type.Sliced;
+                        tray.pixelsPerUnitMultiplier = 1f;
+                    }
                     tray.raycastTarget = false;
 
                     var titleObj = CreateHiLoLabel(rail.transform, "RailTitle", "CHIP RAIL",
@@ -1548,14 +2467,14 @@ namespace HouseEdge.UI
                 var pillImage = pillObj.GetComponent<Image>();
                 pillImage.sprite = UiRoundedStyle.RoundedSprite();
                 pillImage.type = Image.Type.Sliced;
-                pillImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.92f);
+                pillImage.color = new Color32(0xF4, 0xE9, 0xD2, 0xFF);
                 pillImage.raycastTarget = false;
                 var outline = pillObj.GetComponent<Outline>();
-                outline.effectDistance = new Vector2(1f, -1f);
-                outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.55f);
+                outline.effectDistance = new Vector2(2f, -2f);
+                outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.9f);
                 var label = CreateHiLoLabel(pillObj.transform, "Label",
                     StreetMiniTableLayout.HiLoGuideSteps[i], StreetMiniTableLayout.HiLoGuideFontSize,
-                    StreetMiniTableLayout.HiLoGuideFontSizeMin, StreetCream,
+                    StreetMiniTableLayout.HiLoGuideFontSizeMin, UiTheme.Ink900,
                     TextAlignmentOptions.Center, FontStyles.Bold);
                 StretchToParent(label.transform);
                 var labelRect = label.rectTransform;
@@ -1796,12 +2715,13 @@ namespace HouseEdge.UI
                 StreetCream, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             StyleText(_nextCardLabel, StreetMiniTableLayout.CardLabelFontSize, StreetMiniTableLayout.CardLabelFontSizeMin,
                 StreetCream, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
-            // UI-G4: zar sonucu büyük ve altın (masanın en okunur öğesi).
-            StyleText(_diceSumText, _diceResultHighlight ? 36f : 26f, 20f,
-                _diceResultHighlight ? UiTheme.Gold400 : UiTheme.Light100,
+            // GAMEART-1: zar sonucu büyük ve altın (masanın en okunur öğesi).
+            StyleText(_diceSumText, _diceResultHighlight ? MiniTableTheme.DiceResultFontSize : 24f, 20f,
+                _diceResultHighlight ? MiniTableTheme.GoldBright : UiTheme.Cream100,
                 TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             StyleText(_shellPromptText, StreetMiniTableLayout.ShellPromptFontSize, StreetMiniTableLayout.ShellPromptFontSizeMin,
-                UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                UiTheme.Cream100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            if (_diceSumGlow != null && !_diceResultHighlight) _diceSumGlow.gameObject.SetActive(false);
             StyleText(_playerCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
                 TextAlignmentOptions.Center, FontStyles.Normal, false, true);
             StyleText(_drawnCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
@@ -1815,7 +2735,18 @@ namespace HouseEdge.UI
         {
             if (image != null)
             {
-                image.color = GuessBackground(selected);
+                Sprite themed = selected ? ThemeSprite("BtnGold") : ThemeSprite("BtnCream");
+                if (themed != null)
+                {
+                    image.sprite = themed;
+                    image.type = Image.Type.Sliced;
+                    image.pixelsPerUnitMultiplier = 1f;
+                    image.color = Color.white;
+                }
+                else
+                {
+                    image.color = GuessBackground(selected);
+                }
                 Outline outline = image.GetComponent<Outline>();
                 if (outline == null) outline = image.gameObject.AddComponent<Outline>();
                 outline.effectDistance = selected ? new Vector2(3f, -3f) : new Vector2(1.5f, -1.5f);
@@ -1846,6 +2777,8 @@ namespace HouseEdge.UI
                 RefreshActionStylesIfChanged();
                 RefreshHiLoIdleGuideVisibility();
                 UpdateShellInfoVisibility();
+                UpdateTableFx(Time.unscaledDeltaTime);
+                UpdateCupMotion(Time.unscaledDeltaTime);
             }
             if (!_shuffling) return;
             _shuffleSeconds += Time.deltaTime;
@@ -1866,7 +2799,65 @@ namespace HouseEdge.UI
                 _cupRects[i].anchoredPosition = new Vector2(
                     _cupBasePositions[i].x + wave * 85f,
                     _cupBasePositions[i].y + lift);
+                _cupRects[i].localRotation = Quaternion.Euler(0f, 0f, wave * 6f);
                 ApplyCupShadowLift(i, wave * 85f, lift);
+            }
+        }
+
+        // GAMEART-1: canlı arka plan (spot ışığı nabzı) + barbut zar popu.
+        private void UpdateTableFx(float dt)
+        {
+            if (_spotGlow != null)
+            {
+                Color c = _spotGlow.color;
+                c.a = SpotBaseAlpha + Mathf.Sin(Time.unscaledTime * 1.1f) * 0.035f;
+                _spotGlow.color = c;
+            }
+            if (_dicePopActive)
+            {
+                _dicePopElapsed += dt;
+                float t = Mathf.Clamp01(_dicePopElapsed / 0.26f);
+                float s = Mathf.Lerp(1.26f, 1f, MiniGameJuiceMath.EaseOutCubic(t));
+                if (_dice1Image != null) _dice1Image.rectTransform.localScale = new Vector3(s, s, 1f);
+                if (_dice2Image != null) _dice2Image.rectTransform.localScale = new Vector3(s, s, 1f);
+                if (t >= 1f)
+                {
+                    _dicePopActive = false;
+                    if (_dice1Image != null) _dice1Image.rectTransform.localScale = Vector3.one;
+                    if (_dice2Image != null) _dice2Image.rectTransform.localScale = Vector3.one;
+                }
+            }
+        }
+
+        // GAMEART-1: kupa hover (2 px) + seçim/kaldırma (24 px + hafif eğiklik) +
+        // yanlışta sönümlü sarsıntı. Karıştırma sırasında kupa hareketini Update'in
+        // üst bloğu yönetir.
+        private void UpdateCupMotion(float dt)
+        {
+            if (_shuffling || _cupRects == null || dt <= 0f) return;
+            for (int i = 0; i < _cupRects.Length; i++)
+            {
+                RectTransform rect = _cupRects[i];
+                if (rect == null) continue;
+                float hover = (_cupHovered != null && _cupHovered[i] && _cupsPlayable)
+                    ? MiniTableTheme.CupHoverLift : 0f;
+                float targetLift = _cupLiftTarget[i] + hover;
+                float blend = 1f - Mathf.Exp(-MiniTableTheme.CupRevealSpeed * dt);
+                _cupLift[i] = Mathf.Lerp(_cupLift[i], targetLift, blend);
+                _cupTilt[i] = Mathf.Lerp(_cupTilt[i], _cupTiltTarget[i], blend);
+                if (Mathf.Abs(_cupLift[i] - targetLift) < 0.04f) _cupLift[i] = targetLift;
+                if (Mathf.Abs(_cupTilt[i] - _cupTiltTarget[i]) < 0.04f) _cupTilt[i] = _cupTiltTarget[i];
+                float shakeX = 0f;
+                if (_cupShakeRemaining[i] > 0f)
+                {
+                    _cupShakeRemaining[i] = Mathf.Max(0f, _cupShakeRemaining[i] - dt);
+                    float progress = 1f - (_cupShakeRemaining[i] / MiniTableTheme.CupShakeDuration);
+                    shakeX = PopMath.ShakeOffset(progress, MiniTableTheme.CupShakeAmplitude);
+                }
+                rect.anchoredPosition = new Vector2(_cupBasePositions[i].x + shakeX,
+                    _cupBasePositions[i].y + _cupLift[i]);
+                rect.localRotation = Quaternion.Euler(0f, 0f, _cupTilt[i]);
+                ApplyCupShadowLift(i, shakeX, _cupLift[i]);
             }
         }
 
@@ -1933,34 +2924,49 @@ namespace HouseEdge.UI
                 var image = button.GetComponent<Image>();
                 if (image != null)
                 {
-                    Image template = null;
-                    bool tint = false;
-                    if (lower.Contains("cash"))
+                    Sprite themed = null;
+                    if (lower.Contains("cash")) themed = ThemeSprite("BtnGold");
+                    else if (lower.Contains("lower")) themed = ThemeSprite("BtnRed");
+                    else if (lower.Contains("higher") || isRoll) themed = ThemeSprite("BtnGreen");
+                    else themed = ThemeSprite("BtnNavy");
+                    if (themed != null)
                     {
-                        template = creamTemplate;
-                        tint = true;
-                    }
-                    else if (lower.Contains("lower"))
-                    {
-                        template = redTemplate;
-                    }
-                    else if (lower.Contains("higher") || isRoll)
-                    {
-                        template = greenTemplate;
-                    }
-                    Sprite pill = template != null ? template.sprite : null;
-                    if (pill != null)
-                    {
-                        image.sprite = pill;
+                        image.sprite = themed;
                         image.type = Image.Type.Sliced;
-                        image.color = tint ? bg : Color.white;
-                        if (template != null) image.pixelsPerUnitMultiplier = template.pixelsPerUnitMultiplier;
+                        image.pixelsPerUnitMultiplier = 1f;
+                        image.color = Color.white;
                     }
                     else
                     {
-                        image.sprite = null;
-                        image.type = Image.Type.Simple;
-                        image.color = bg;
+                        Image template = null;
+                        bool tint = false;
+                        if (lower.Contains("cash"))
+                        {
+                            template = creamTemplate;
+                            tint = true;
+                        }
+                        else if (lower.Contains("lower"))
+                        {
+                            template = redTemplate;
+                        }
+                        else if (lower.Contains("higher") || isRoll)
+                        {
+                            template = greenTemplate;
+                        }
+                        Sprite pill = template != null ? template.sprite : null;
+                        if (pill != null)
+                        {
+                            image.sprite = pill;
+                            image.type = Image.Type.Sliced;
+                            image.color = tint ? bg : Color.white;
+                            if (template != null) image.pixelsPerUnitMultiplier = template.pixelsPerUnitMultiplier;
+                        }
+                        else
+                        {
+                            image.sprite = null;
+                            image.type = Image.Type.Simple;
+                            image.color = bg;
+                        }
                     }
                 }
                 var outline = button.GetComponent<Outline>();
@@ -2002,22 +3008,34 @@ namespace HouseEdge.UI
         public void ShowFor(GameKind kind, string displayName)
         {
             EnsureInitialized();
+            _currentKind = kind;
+            _isShellKind = kind == GameKind.ShellGame;
             if (_root != null) _root.SetActive(true);
-            UiLookup.SetText(_titleText, displayName);
+            UiLookup.SetText(_titleText, MiniTableTheme.HeadingFor(kind));
+            if (_subtitleText != null) _subtitleText.text = MiniTableTheme.SubtitleFor(kind);
             SetResult("", true);
             if (_hiLoVisual != null) _hiLoVisual.SetActive(kind == GameKind.HiLo);
             if (_crapsVisual != null) _crapsVisual.SetActive(kind == GameKind.StreetCraps);
             if (_shellVisual != null) _shellVisual.SetActive(kind == GameKind.ShellGame);
             if (_highVisual != null) _highVisual.SetActive(kind == GameKind.HighCard);
-            _isShellKind = kind == GameKind.ShellGame;
             UpdateShellInfoVisibility();
             StopShuffle();
+            _cupMarkPosition = -1;
+            if (_cupMarks != null)
+                for (int i = 0; i < _cupMarks.Length; i++)
+                    if (_cupMarks[i] != null) _cupMarks[i].gameObject.SetActive(false);
+            ResetCupReveal();
+            if (_lossVignette != null) _lossVignette.gameObject.SetActive(false);
+            // GAMEART-1: modal açılışı 180 ms fade + scale (PopMath.PanelIntro).
+            if (_panelPop == null) _panelPop = UiPopTween.Ensure(gameObject);
+            if (_panelPop != null) _panelPop.PlayPanelIntro(0.18f, true);
         }
 
         public void Hide()
         {
             EnsureInitialized();
             StopShuffle();
+            ResetCupReveal();
             if (_root != null) _root.SetActive(false);
         }
 
@@ -2033,39 +3051,101 @@ namespace HouseEdge.UI
 
         public void SetResult(string text, bool favourable)
         {
-            UiLookup.SetText(_resultText, text ?? "");
+            string value = text ?? "";
+            _lastResultText = value;
+            _lastResultFavourable = favourable;
+            UiLookup.SetText(_resultText, value);
             if (_resultText != null)
                 _resultText.color = ResultForeground(favourable);
             // UI-G4: kazanan Hi-Lo kartı altın çerçeve + kısa parlama (host ile aynı dil).
-            bool win = favourable && !string.IsNullOrEmpty(text) && _openCardImage != null
+            bool winCard = favourable && !string.IsNullOrEmpty(value) && _openCardImage != null
                 && _openCardImage.sprite != null && _openCardImage.enabled;
             if (_openCardOutline != null)
             {
-                _openCardOutline.effectColor = win
+                _openCardOutline.effectColor = winCard
                     ? new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0.95f)
                     : new Color(0f, 0f, 0f, 0f);
             }
-            if (win && _openCardGlow != null)
+            if (winCard && _openCardGlow != null)
             {
                 _openCardGlow.gameObject.SetActive(true);
                 if (_openCardGlowFlash != null) _openCardGlowFlash.Play();
             }
+            if (string.IsNullOrEmpty(value))
+            {
+                _revealDone = false;
+                return;
+            }
+            int net;
+            if (!MiniTableTheme.TryParseNetAmount(value, out net))
+            {
+                if (value.StartsWith("Cheat", StringComparison.OrdinalIgnoreCase)) _revealDone = false;
+                return;
+            }
+            if (net == 0) return;
+            bool won = MiniTableTheme.IsWinningResult(favourable, net);
+            float pointX = 590f;
+            if (_isShellKind && _lastClickedCup >= 0 && _lastClickedCup < MiniTableTheme.CupCount)
+                pointX = 590f + MiniTableTheme.CupCenterX[_lastClickedCup];
+            Vector2 point = new Vector2(pointX, 360f);
+            FloatingCashText.Play(transform, pointX, 372f, MiniTableTheme.SignedCashText(net),
+                won ? MiniGameJuice.GainGold : MiniGameJuice.LossRed, 42f);
+            if (won)
+            {
+                if (!_isShellKind)
+                {
+                    PlayWinBurst(new Vector2(590f, 280f));
+                    if (_particleFx != null) _particleFx.Play(18, new Vector2(590f, 280f), UiTheme.Gold400, 430f);
+                    if (AudioManager.Instance != null) AudioManager.Instance.PlayCoin();
+                }
+            }
+            else if (net < 0 && !_isShellKind)
+            {
+                PlayLossVignette();
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayError();
+            }
+        }
+
+        private void PlayWinBurst(Vector2 panelPoint)
+        {
+            if (_winBurst == null) return;
+            PlaceFixedNode(_winBurst.transform,
+                new UiLayoutRect(panelPoint.x - 180f, panelPoint.y - 110f, 360f, 220f));
+            if (_particleFx != null && _particleFx.transform.parent == transform)
+                _winBurst.transform.SetSiblingIndex(_particleFx.transform.GetSiblingIndex());
+            _winBurst.gameObject.SetActive(true);
+            if (_winBurstFlash != null) _winBurstFlash.Play(0.55f);
+        }
+
+        private void PlayLossVignette()
+        {
+            if (_lossVignette == null) return;
+            _lossVignette.gameObject.SetActive(true);
+            if (_particleFx != null && _particleFx.transform.parent == transform)
+                _lossVignette.transform.SetSiblingIndex(_particleFx.transform.GetSiblingIndex());
+            if (_lossVignetteFlash != null) _lossVignetteFlash.Play(0.62f);
         }
 
         public void SetBetInfo(int bet, int minBet, int maxBet, int cash, bool editable)
         {
-            UiLookup.SetText(_betText, "Bet $" + bet);
+            UiLookup.SetText(_betText, "BET $" + bet);
             UiLookup.SetText(_maxBetText,
                 "Max $" + maxBet + " · min $" + minBet + " · cash $" + cash);
             _selectedRailChipIndex = StreetMiniTableLayout.SelectedRailChipIndex(bet);
             ApplyHiLoRailSelection();
+            _selectedBetChipIndex = MiniTableTheme.SelectedBetChipIndex(bet);
+            ApplyBetChipSelection();
             SetButtonInteractable("BetMinusButton", editable && bet > minBet);
             SetButtonInteractable("BetPlusButton", editable && bet < maxBet);
+            for (int i = 0; i < MiniTableTheme.BetChipValues.Length; i++)
+            {
+                int amount = MiniTableTheme.BetChipValues[i];
+                SetButtonInteractable("Chip" + amount + "Button", editable && bet + amount <= maxBet);
+            }
             for (int i = 0; i < StreetMiniTableLayout.HiLoRailChipValues.Length; i++)
             {
-                int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
-                SetButtonInteractable("Chip" + amount + "Button", editable && bet + amount <= maxBet);
                 if (_hiLoRailCells == null || _hiLoRailCells[i] == null) continue;
+                int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
                 bool available = editable && amount >= minBet && amount <= maxBet;
                 _hiLoRailCells[i].GetComponent<Button>().interactable = available;
                 if (_hiLoRailLabels[i] != null) _hiLoRailLabels[i].alpha = available ? 1f : 0.5f;
@@ -2168,20 +3248,55 @@ namespace HouseEdge.UI
 
         // ---------------------------------------------------------- Barbut
 
+        private int _lastDie1;
+        private int _lastDie2;
+
         public void SetDiceFaces(int die1, int die2, string sumText)
         {
+            bool changed = die1 != _lastDie1 || die2 != _lastDie2;
+            _lastDie1 = die1;
+            _lastDie2 = die2;
             SetCardImage(_dice1Image, GetDiceSprite(die1));
             SetCardImage(_dice2Image, GetDiceSprite(die2));
             _diceResultHighlight = die1 > 0 && die2 > 0;
+            if (_dice1Shadow != null) _dice1Shadow.gameObject.SetActive(_diceResultHighlight);
+            if (_dice2Shadow != null) _dice2Shadow.gameObject.SetActive(_diceResultHighlight);
             UiLookup.SetText(_diceSumText, sumText ?? "");
+            StyleText(_diceSumText, _diceResultHighlight ? MiniTableTheme.DiceResultFontSize : 24f, 20f,
+                _diceResultHighlight ? MiniTableTheme.GoldBright : UiTheme.Cream100,
+                TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            if (_diceSumGlow != null)
+            {
+                _diceSumGlow.gameObject.SetActive(_diceResultHighlight);
+                if (_diceResultHighlight && changed && _diceSumGlowFlash != null) _diceSumGlowFlash.Play(0.5f);
+            }
+            if (_diceResultHighlight && changed)
+            {
+                _dicePopActive = true;
+                _dicePopElapsed = 0f;
+                if (_dice1Image != null) _dice1Image.rectTransform.localScale = new Vector3(1.26f, 1.26f, 1f);
+                if (_dice2Image != null) _dice2Image.rectTransform.localScale = new Vector3(1.26f, 1.26f, 1f);
+                if (_particleFx != null) _particleFx.Play(10, new Vector2(590f, 324f), UiTheme.Gold400, 300f);
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayDice();
+            }
         }
 
         public void HideDiceFaces(string sumText)
         {
             SetCardImage(_dice1Image, null);
             SetCardImage(_dice2Image, null);
+            _lastDie1 = 0;
+            _lastDie2 = 0;
             _diceResultHighlight = false;
+            _dicePopActive = false;
+            if (_dice1Shadow != null) _dice1Shadow.gameObject.SetActive(false);
+            if (_dice2Shadow != null) _dice2Shadow.gameObject.SetActive(false);
+            if (_dice1Image != null) _dice1Image.rectTransform.localScale = Vector3.one;
+            if (_dice2Image != null) _dice2Image.rectTransform.localScale = Vector3.one;
             UiLookup.SetText(_diceSumText, sumText ?? "");
+            StyleText(_diceSumText, 24f, 20f, UiTheme.Cream100,
+                TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            if (_diceSumGlow != null) _diceSumGlow.gameObject.SetActive(false);
         }
 
         public void SetCrapsGuess(string guess)
@@ -2204,6 +3319,7 @@ namespace HouseEdge.UI
             _shuffleSeconds = 0f;
             _cupsPlayable = false;
             SetCupsInteractable(false);
+            ResetCupReveal();
         }
 
         public bool IsShuffling { get { return _shuffling; } }
@@ -2214,6 +3330,11 @@ namespace HouseEdge.UI
             UiLookup.SetText(_shellPromptText, _shuffling ? "Watch the cups..."
                 : playable ? "Pick a cup to lift." : "Choose a bet and press START HAND.");
             SetCupsInteractable(playable && !_shuffling);
+            if (!playable && !_shuffling && _isShellKind && !_revealDone
+                && _cupMarkPosition >= 0 && _lastClickedCup >= 0 && !string.IsNullOrEmpty(_lastResultText))
+            {
+                RevealCupOutcome(_cupMarkPosition);
+            }
         }
 
         private void SetCupsInteractable(bool interactable)
@@ -2226,24 +3347,117 @@ namespace HouseEdge.UI
         /// <summary>Hile işareti/ortaya çıkan kupa işareti: -1 gizler.</summary>
         public void SetCupMark(int position)
         {
+            _cupMarkPosition = position;
             if (position < 0 && !_shuffling)
             {
                 ResetCupPositions();
                 if (!_cupsPlayable) SetCupsPlayable(false);
             }
-            if (_cupMarks == null) return;
-            for (int i = 0; i < _cupMarks.Length; i++)
-                if (_cupMarks[i] != null) _cupMarks[i].gameObject.SetActive(i == position);
+            if (_cupMarks != null)
+            {
+                for (int i = 0; i < _cupMarks.Length; i++)
+                {
+                    if (_cupMarks[i] == null) continue;
+                    _cupMarks[i].gameObject.SetActive(i == position);
+                    _cupMarks[i].color = UiTheme.Gold400;
+                }
+            }
+            if (_isShellKind && position >= 0 && _lastClickedCup >= 0 && !_revealDone
+                && !string.IsNullOrEmpty(_lastResultText))
+            {
+                RevealCupOutcome(position);
+            }
+        }
+
+        private void OnCupButtonClicked(int index)
+        {
+            if (_shuffling || !_cupsPlayable) return;
+            _lastClickedCup = index;
+            _revealDone = false;
+            HidePearl();
+            if (_cupLiftTarget != null)
+            {
+                for (int i = 0; i < _cupLiftTarget.Length; i++)
+                {
+                    if (i == index) continue;
+                    _cupLiftTarget[i] = 0f;
+                    _cupTiltTarget[i] = 0f;
+                }
+            }
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayCard();
+            if (CupClicked != null) CupClicked(index);
+        }
+
+        private void RevealCupOutcome(int revealedPosition)
+        {
+            if (_revealDone) return;
+            if (!_isShellKind || _lastClickedCup < 0 || _lastClickedCup >= MiniTableTheme.CupCount) return;
+            if (revealedPosition < 0) return;
+            _revealDone = true;
+            _cupsPlayable = false;
+            SetCupsInteractable(false);
+            int clicked = _lastClickedCup;
+            bool correct = revealedPosition == clicked;
+            _cupLiftTarget[clicked] = MiniTableTheme.CupRevealLift;
+            _cupTiltTarget[clicked] = MiniTableTheme.CupRevealTiltFor(clicked);
+            Vector2 cupPoint = new Vector2(590f + MiniTableTheme.CupCenterX[clicked], 292f);
+            if (correct)
+            {
+                ShowPearlAt(clicked);
+                PlayWinBurst(cupPoint);
+                if (_particleFx != null) _particleFx.Play(18, cupPoint, UiTheme.Gold400, 430f);
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayCoin();
+            }
+            else
+            {
+                HidePearl();
+                _cupShakeRemaining[clicked] = MiniTableTheme.CupShakeDuration;
+                PlayLossVignette();
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayError();
+            }
+        }
+
+        private void ResetCupReveal()
+        {
+            if (_cupLift != null)
+            {
+                for (int i = 0; i < _cupLift.Length; i++)
+                {
+                    _cupLift[i] = 0f;
+                    _cupLiftTarget[i] = 0f;
+                    _cupTilt[i] = 0f;
+                    _cupTiltTarget[i] = 0f;
+                    _cupShakeRemaining[i] = 0f;
+                }
+            }
+            if (_cupRects != null && !_shuffling)
+            {
+                for (int i = 0; i < _cupRects.Length; i++)
+                {
+                    if (_cupRects[i] == null) continue;
+                    _cupRects[i].anchoredPosition = _cupBasePositions[i];
+                    _cupRects[i].localRotation = Quaternion.identity;
+                }
+            }
+            if (_cupHovered != null)
+                for (int i = 0; i < _cupHovered.Length; i++) _cupHovered[i] = false;
+            HidePearl();
+            ResetCupShadows();
+            _revealDone = false;
+            _lastClickedCup = -1;
         }
 
         public void RevealCup(int position)
         {
             StopShuffle();
-            SetCupsPlayable(false);
+            // Önce işaret: SetCupsPlayable(false) açılışı _cupMarkPosition ile tetikler.
             SetCupMark(position);
+            SetCupsPlayable(false);
             if (_cupRects == null || position < 0 || position >= _cupRects.Length) return;
-            if (_cupRects[position] != null)
-                _cupRects[position].anchoredPosition = _cupBasePositions[position] + Vector2.up * 38f;
+            // UpdateCupMotion konumu her karede yazar; kazanan kupa kaldırma hedefiyle açılır.
+            if (_cupLiftTarget != null && position < _cupLiftTarget.Length)
+                _cupLiftTarget[position] = MiniTableTheme.CupRevealLift;
+            ShowPearlAt(position);
             UiLookup.SetText(_shellPromptText, "Ball under cup " + (position + 1));
         }
 
@@ -2258,8 +3472,18 @@ namespace HouseEdge.UI
             if (_cupRects != null)
             {
                 for (int i = 0; i < _cupRects.Length; i++)
-                    if (_cupRects[i] != null) _cupRects[i].anchoredPosition = _cupBasePositions[i];
+                {
+                    if (_cupRects[i] == null) continue;
+                    _cupRects[i].anchoredPosition = _cupBasePositions[i];
+                    _cupRects[i].localRotation = Quaternion.identity;
+                }
             }
+            if (_cupLift != null)
+                for (int i = 0; i < _cupLift.Length; i++)
+                {
+                    _cupLift[i] = 0f;
+                    _cupTilt[i] = 0f;
+                }
             ResetCupShadows();
         }
 

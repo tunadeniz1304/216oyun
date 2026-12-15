@@ -205,15 +205,16 @@ namespace HouseEdge.Tests.UXDEF
         [Test]
         public void InstantEventPin_HasVisibleSizeContrastPulseAndSummary()
         {
-            Assert.AreEqual(44f, InstantEventBar.WorldPinSize, 0.01f);
+            Assert.That(InstantEventBar.WorldPinSize, Is.InRange(46f, 48f), "FIX-25b pin 46-48 px");
             Assert.GreaterOrEqual(InstantEventBar.WorldPinSize, InstantEventBar.WorldPinSizeMin);
             Assert.LessOrEqual(InstantEventBar.WorldPinSize, InstantEventBar.WorldPinSizeMax);
+            Assert.That(InstantEventBar.WorldPinSizeMin, Is.GreaterThanOrEqualTo(44f));
             Assert.AreEqual(InstantEventBar.WorldPinSize, InstantEventPinLayout.PinSize);
             Assert.That(InstantEventBar.WorldPinPulseAmplitude, Is.InRange(0.02f, 0.12f));
             Assert.LessOrEqual(InstantEventBar.WorldPinSize * (1f + InstantEventBar.WorldPinPulseAmplitude),
                 InstantEventBar.WorldPinSizeMax, "nabız üst sınırı 48 px'i aşmaz");
             Assert.GreaterOrEqual(InstantEventBar.WorldPinSize * (1f - InstantEventBar.WorldPinPulseAmplitude),
-                InstantEventBar.WorldPinSizeMin, "nabız alt sınırı 40 px'in altına düşmez");
+                InstantEventBar.WorldPinSizeMin, "nabız alt sınırı 44 px'in altına düşmez");
             Assert.Greater(InstantEventBar.WorldPinPulseSpeed, 1f);
 
             AssertContrast(InstantEventBar.PinGlyphColor, InstantEventBar.PinFillColor, 4.5f, "pin ünlem glifi");
@@ -239,8 +240,8 @@ namespace HouseEdge.Tests.UXDEF
         [Test]
         public void InstantEventPin_Fix25UsesNavyGroundGoldRingRedBadgeAndCreamGlyph()
         {
-            // FIX-25 (BUG-R11-03): 44 px pin koyu lacivert zemin + altin halka +
-            // kirmizi ic disk + krem unlem; katman yaricaplari ic ice sirali.
+            // FIX-25 + FIX-25b (BUG-R14-03): 46 px pin koyu lacivert disk + ~3 px
+            // altin halka + kirmizi ic disk + krem unlem; katman yaricaplari ic ice.
             Assert.AreEqual(UiTheme.Navy900, InstantEventBar.PinNavyColor);
             Assert.AreEqual(UiTheme.Gold400, InstantEventBar.PinRingColor);
             Assert.AreEqual(UiTheme.Red600, InstantEventBar.PinFillColor);
@@ -250,8 +251,11 @@ namespace HouseEdge.Tests.UXDEF
             Assert.Greater(InstantEventBar.WorldPinGoldRingOuterRatio, InstantEventBar.WorldPinGoldRingInnerRatio);
             Assert.Greater(InstantEventBar.WorldPinNavyOuterRatio, InstantEventBar.WorldPinGoldRingOuterRatio);
             Assert.That(InstantEventBar.WorldPinNavyOuterRatio, Is.LessThanOrEqualTo(0.48f));
+            float ringPx = (InstantEventBar.WorldPinGoldRingOuterRatio
+                - InstantEventBar.WorldPinGoldRingInnerRatio) * InstantEventBar.WorldPinSize;
+            Assert.That(ringPx, Is.InRange(2.5f, 3.5f), "altin halka ~3 px");
             Assert.That(InstantEventBar.WorldPinTextureSize, Is.GreaterThanOrEqualTo(96),
-                "yuksek cozunurluklu pin dokusu 44 px'te net cizilir");
+                "yuksek cozunurluklu pin dokusu 46 px'te net cizilir");
             AssertContrast(InstantEventBar.PinGlyphColor, InstantEventBar.PinFillColor, 4.5f, "pin ünlem");
             AssertContrast(InstantEventBar.PinRingColor, InstantEventBar.PinNavyColor, 4.5f, "altın halka / lacivert zemin");
             Assert.Greater(UiTheme.ContrastRatio(InstantEventBar.PinRingColor, InstantEventBar.PinNavyColor), 2f,
@@ -259,6 +263,93 @@ namespace HouseEdge.Tests.UXDEF
             Assert.Greater(UiTheme.ContrastRatio(InstantEventBar.PinFillColor, InstantEventBar.PinNavyColor), 2f,
                 "kirmizi disk lacivert zeminden ayrışır");
             Assert.AreEqual("WorldPinsRoot", InstantEventBar.WorldPinsRootName);
+        }
+
+        [Test]
+        public void InstantEventPin_Fix25cProjectsMainHallCenterToSameReferencePointAtAnyCameraResolution()
+        {
+            // FIX-25c (r15): "Mess on the Floor" gibi hedefsiz olay ana salon
+            // ortasına düşer. Dünya→ekran dönüşümü kamera piksel dikdörtgenine
+            // göre yapılmalı; Game view 1024x576 iken yakalama RenderTexture'ı
+            // 1920x1080 olsa da aynı referans noktaya oturmalı.
+            // Gerçek oyundaki kanonik ana salon (10x8).
+            _room.GridWidth = 10;
+            _room.GridHeight = 8;
+            var noTarget = new EventInstanceState { InstanceId = "evt-mess", Kind = EventKind.Instant };
+            Vector3 world = InstantEventBar.PinWorldPosition(noTarget, _venue, Vector3.zero);
+            VenueCameraFraming framing = VenueLayoutDefaults.ComputeCameraFraming(
+                VenueTier.Tier1, 16f / 9f, panelOpen: false);
+            Vector3 cameraPos = new Vector3(framing.CenterX, framing.CenterY, -10f);
+            Vector2 expectedRef = InstantEventPinLayout.OrthographicWorldToReference(
+                world, cameraPos, framing.OrthoSize, 16f / 9f);
+            // Ana salon ekranın üst-sağ PLAN bölgesinde değil, diorama merkezinde.
+            Assert.That(expectedRef.x, Is.InRange(620f, 850f), "hedef yatayda ana salon");
+            Assert.That(expectedRef.y, Is.InRange(380f, 540f), "hedef dikeyde ana salon");
+
+            int[][] resolutions = { new[] { 1024, 576 }, new[] { 1920, 1080 } };
+            for (int i = 0; i < resolutions.Length; i++)
+            {
+                float w = resolutions[i][0];
+                float h = resolutions[i][1];
+                float nx = expectedRef.x / HudLayout.ReferenceWidth;
+                float nyBottom = 1f - expectedRef.y / HudLayout.ReferenceHeight;
+                var camScreen = new Vector2(nx * w, nyBottom * h);
+                Vector2 mapped = InstantEventPinLayout.CameraScreenToReference(
+                    camScreen, new Rect(0f, 0f, w, h));
+                Assert.AreEqual(expectedRef.x, mapped.x, 0.01f,
+                    "kamera pikseli " + w + "x" + h + " referans X");
+                Assert.AreEqual(expectedRef.y, mapped.y, 0.01f,
+                    "kamera pikseli " + w + "x" + h + " referans Y");
+            }
+            // Eski hata: 1920x1080 RT pikselini Screen=1024x576 ölçeğiyle çarpmak
+            // hedefi (1367,-114)'e taşıyıp PLAN paneli soluna itiyordu.
+            float oldBuggyX = (expectedRef.x / HudLayout.ReferenceWidth * 1920f) * (1920f / 1024f);
+            Assert.Greater(System.Math.Abs(oldBuggyX - expectedRef.x), 400f, "eski ölçek hatası tekrarlamaz");
+
+            Rect pinRect = InstantEventPinLayout.ResolveRect(expectedRef.x, expectedRef.y);
+            Assert.AreEqual(expectedRef.x, pinRect.x + pinRect.width * 0.5f, 0.01f,
+                "pin merkezi hedef X (clamp/bloker kaydırmadı)");
+            Assert.AreEqual(expectedRef.y, pinRect.y + pinRect.height * 0.5f, 0.01f,
+                "pin merkezi hedef Y (clamp/bloker kaydırmadı)");
+            Assert.IsFalse(InstantEventPinLayout.OverlapsAny(pinRect, InstantEventPinLayout.Blockers()),
+                "ana salon merkezi HUD/PLAN engellerinin altında değil");
+            Assert.GreaterOrEqual(pinRect.width, 44f);
+
+            var root = new Rect(0f, 0f, 1920f, 1080f);
+            Vector2 local = InstantEventPinLayout.RootLocalPosition(root, pinRect, pinRect.width);
+            Rect back = InstantEventPinLayout.ReferenceRectFromRootLocal(root, local, pinRect.width);
+            float dx = (back.x + back.width * 0.5f) - expectedRef.x;
+            float dy = (back.y + back.height * 0.5f) - expectedRef.y;
+            Assert.LessOrEqual(System.Math.Abs(dx), 0.01f, "yerel→referans X ±8 px içinde (tam eşleşme)");
+            Assert.LessOrEqual(System.Math.Abs(dy), 0.01f, "yerel→referans Y ±8 px içinde (tam eşleşme)");
+
+            // Pin merkezi ana salonun ekran dikdörtgeni içinde.
+            IsoWorldPosition[] cornerWorld =
+            {
+                IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 0, 0, 1, 1),
+                IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 9, 0, 1, 1),
+                IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 0, 7, 1, 1),
+                IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 9, 7, 1, 1)
+            };
+            Vector2[] corners = new Vector2[cornerWorld.Length];
+            for (int i = 0; i < cornerWorld.Length; i++)
+            {
+                corners[i] = InstantEventPinLayout.OrthographicWorldToReference(
+                    new Vector3(cornerWorld[i].X, cornerWorld[i].Y, 0f),
+                    cameraPos, framing.OrthoSize, 16f / 9f);
+            }
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < corners.Length; i++)
+            {
+                minX = Mathf.Min(minX, corners[i].x);
+                maxX = Mathf.Max(maxX, corners[i].x);
+                minY = Mathf.Min(minY, corners[i].y);
+                maxY = Mathf.Max(maxY, corners[i].y);
+            }
+            Assert.That(expectedRef.x, Is.InRange(minX, maxX), "pin X hedef oda dikdörtgeni içinde");
+            Assert.That(expectedRef.y, Is.InRange(minY, maxY), "pin Y hedef oda dikdörtgeni içinde");
+            Assert.That(minX, Is.LessThan(expectedRef.x));
+            Assert.That(maxY, Is.GreaterThan(expectedRef.y));
         }
 
         [Test]

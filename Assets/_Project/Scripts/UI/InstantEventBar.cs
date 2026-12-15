@@ -53,10 +53,10 @@ namespace HouseEdge.UI
         // altında (diorama üstünde, modal altında) durur; tıklanınca EVENT LOG
         // satırı altın çerçeveyle vurgulanır + kısa olay özeti toast'ı açılır.
         public const string WorldPinsRootName = "WorldPinsRoot";
-        public const float WorldPinSize = 44f;
-        public const float WorldPinSizeMin = 40f;
+        public const float WorldPinSize = 46f;
+        public const float WorldPinSizeMin = 44f;
         public const float WorldPinSizeMax = 48f;
-        public const float WorldPinPulseAmplitude = 0.05f;
+        public const float WorldPinPulseAmplitude = 0.035f;
         public const float WorldPinPulseSpeed = 3.2f;
         public const float WorldPinHeightOffset = 0.85f;
         public const float WorldPinFocusSeconds = 1.8f;
@@ -85,6 +85,8 @@ namespace HouseEdge.UI
         private readonly Dictionary<string, GameObject> _hoverRingByInstance = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, RectTransform> _pinRects = new Dictionary<string, RectTransform>();
         private readonly Dictionary<string, Image> _pinImages = new Dictionary<string, Image>();
+        private readonly HashSet<string> _loggedPins = new HashSet<string>();
+        private bool _pinsHiddenLogged;
         private static Sprite _pinSprite;
 
         public int VisibleIconCount { get { return _iconByInstance.Count; } }
@@ -312,8 +314,23 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// FIX-23 (VP10-05): aktif anlık olaylar için mekânda dünya pini üretir
-        /// / kaldırır. Olay çözülünce veya listeden düşünce pin yok edilir.
+        /// FIX-25b (r14): tek olay için pin görünürlük kuralı. Olay çözülünce
+        /// veya faz pin dışıysa (Plan/Report) pin çizilmez/aktif kalmaz.
+        /// </summary>
+        public static bool ShouldShowWorldPin(EventInstanceState instance, NightPhase phase)
+        {
+            return instance != null && !instance.IsResolved && IsWorldPinPhase(phase);
+        }
+
+        /// <summary>Aktif olay yoksa veya faz pin dışıysa pin katmanı tamamen kapalıdır.</summary>
+        public static bool ShouldShowWorldPinPanel(NightPhase phase, int activeInstantEventCount)
+        {
+            return activeInstantEventCount > 0 && IsWorldPinPhase(phase);
+        }
+
+        /// <summary>
+        /// FIX-23 (VP10-05) + FIX-25b (r14): aktif anlık olaylar için mekânda dünya
+        /// pini üretir/kaldırır. Olay çözülünce veya listeden düşünce pin yok edilir.
         /// </summary>
         private void RefreshWorldPins(GameState state)
         {
@@ -323,8 +340,7 @@ namespace HouseEdge.UI
             for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
             {
                 EventInstanceState instance = state.ActiveInstantEvents[i];
-                if (instance == null || instance.IsResolved) continue;
-                if (!IsWorldPinPhase(state.CurrentPhase)) continue;
+                if (!ShouldShowWorldPin(instance, state.CurrentPhase)) continue;
                 wanted.Add(instance.InstanceId);
                 if (!_pinRects.ContainsKey(instance.InstanceId))
                 {
@@ -342,9 +358,12 @@ namespace HouseEdge.UI
                 if (_pinRects.TryGetValue(stale[i], out rect) && rect != null) Destroy(rect.gameObject);
                 _pinRects.Remove(stale[i]);
                 _pinImages.Remove(stale[i]);
+                _loggedPins.Remove(stale[i]);
             }
-            bool anyPin = _pinRects.Count > 0;
-            if (_pinsRoot.gameObject.activeSelf != anyPin) _pinsRoot.gameObject.SetActive(anyPin);
+            bool anyPin = _pinsRoot != null && _pinRects.Count > 0;
+            if (_pinsRoot != null && _pinsRoot.gameObject.activeSelf != anyPin)
+                _pinsRoot.gameObject.SetActive(anyPin);
+            if (anyPin) _pinsHiddenLogged = false;
         }
 
         private void CreateWorldPin(EventInstanceState instance)
@@ -353,13 +372,19 @@ namespace HouseEdge.UI
             var pinObj = new GameObject("InstantWorldPin", typeof(RectTransform), typeof(Image), typeof(Button));
             pinObj.transform.SetParent(_pinsRoot, false);
             var rect = pinObj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            // FIX-25b (r14 / BUG-R14-03): pin kökü tam ekran Canvas alanına
+            // gergin; çapa sol-alt (0,0). Konum ScreenPointToLocalPoint yerine
+            // kök rect boyutundan doğrudan referans-piksel eşlemesiyle verilir
+            // (Canvas kök pivotu (0,0) olduğu için eski merkez çapası pini ekran
+            // dışına taşırıyordu).
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(WorldPinSize, WorldPinSize);
             var image = pinObj.GetComponent<Image>();
             image.sprite = GetPinSprite();
             image.color = Color.white;
+            image.enabled = true;
             image.preserveAspect = true;
             image.raycastTarget = true;
             var button = pinObj.GetComponent<Button>();
@@ -588,15 +613,19 @@ namespace HouseEdge.UI
         {
             if (_pinsRoot == null || _pinRects.Count == 0) return;
             GameState state = _session != null ? _session.State : null;
-            bool show = state != null && IsWorldPinPhase(state.CurrentPhase)
-                && state.ActiveInstantEvents != null && state.ActiveInstantEvents.Count > 0;
+            bool show = state != null && state.ActiveInstantEvents != null
+                && ShouldShowWorldPinPanel(state.CurrentPhase, state.ActiveInstantEvents.Count);
             if (!show)
             {
                 if (_pinsRoot.gameObject.activeSelf) _pinsRoot.gameObject.SetActive(false);
+                if (!_pinsHiddenLogged)
+                {
+                    _pinsHiddenLogged = true;
+                    Debug.Log("[InstantEventBar] WorldPin hidden (no active event or phase)");
+                }
                 return;
             }
             if (_pinCamera == null) _pinCamera = Camera.main;
-            if (_canvasRect == null) _canvasRect = _pinsRoot.parent as RectTransform;
             bool canProject = _pinCamera != null && Screen.width > 0 && Screen.height > 0;
             if (_itemsRoot == null)
             {
@@ -606,6 +635,32 @@ namespace HouseEdge.UI
             Vector3 origin = _itemsRoot != null ? _itemsRoot.position : Vector3.zero;
             VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
             float cameraZ = _pinCamera != null ? Mathf.Abs(_pinCamera.transform.position.z) : 10f;
+            // FIX-25c (r15): WorldToScreenPoint, kameranın hedef dokusuna/RenderTexture'a
+            // (ör. 1920x1080 yakalama) veya ekrana (ör. 1024x576 Game view) göre piksel
+            // döndürür. Referans 1920x1080'e çevirirken Screen.width/height yerine
+            // kameranın gerçek piksel dikdörtgeni kullanılmalı; aksi halde hedef
+            // (729,443) iken pin (1367,-114)'e kayıp PLAN paneli soluna itiliyordu.
+            Rect camPixelRect = new Rect(0f, 0f, Screen.width, Screen.height);
+            if (_pinCamera != null)
+            {
+                if (_pinCamera.targetTexture != null)
+                {
+                    camPixelRect = new Rect(0f, 0f, _pinCamera.targetTexture.width,
+                        _pinCamera.targetTexture.height);
+                }
+                else
+                {
+                    Rect pr = _pinCamera.pixelRect;
+                    camPixelRect = pr.width > 0.5f && pr.height > 0.5f
+                        ? pr
+                        : new Rect(0f, 0f, Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
+                }
+            }
+            RectTransform pinRootRect = _pinsRoot as RectTransform;
+            Rect rootRect = pinRootRect != null ? pinRootRect.rect : new Rect(0f, 0f,
+                HudLayout.ReferenceWidth, HudLayout.ReferenceHeight);
+            if (rootRect.width <= 0.5f || rootRect.height <= 0.5f)
+                rootRect = new Rect(0f, 0f, HudLayout.ReferenceWidth, HudLayout.ReferenceHeight);
             foreach (var pair in _pinRects)
             {
                 if (pair.Value != null && pair.Value.gameObject.activeSelf)
@@ -618,7 +673,7 @@ namespace HouseEdge.UI
             for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
             {
                 EventInstanceState instance = state.ActiveInstantEvents[i];
-                if (instance == null || instance.IsResolved) continue;
+                if (!ShouldShowWorldPin(instance, state.CurrentPhase)) continue;
                 RectTransform pinRect;
                 if (!_pinRects.TryGetValue(instance.InstanceId, out pinRect) || pinRect == null) continue;
                 index++;
@@ -626,45 +681,53 @@ namespace HouseEdge.UI
                 if (!pinRect.gameObject.activeSelf) pinRect.gameObject.SetActive(true);
                 float sx = HudLayout.ReferenceWidth * 0.5f;
                 float sy = HudLayout.ReferenceHeight * 0.42f;
+                Vector3 rawScreen = Vector3.zero;
+                bool haveProjection = false;
                 if (canProject)
                 {
                     Vector3 world = PinWorldPosition(instance, venue, origin);
                     Vector3 screen = _pinCamera.WorldToScreenPoint(new Vector3(world.x, world.y, cameraZ));
                     if (!float.IsNaN(screen.x) && !float.IsNaN(screen.y))
                     {
-                        sx = screen.x * (HudLayout.ReferenceWidth / Mathf.Max(1f, Screen.width));
-                        sy = (Screen.height - screen.y) * (HudLayout.ReferenceHeight / Mathf.Max(1f, Screen.height));
+                        rawScreen = screen;
+                        haveProjection = true;
+                        Vector2 refPoint = InstantEventPinLayout.CameraScreenToReference(
+                            new Vector2(screen.x, screen.y), camPixelRect);
+                        sx = refPoint.x;
+                        sy = refPoint.y;
                     }
                 }
                 Rect rect = InstantEventPinLayout.ResolveRect(sx, sy);
-                float centerX = (rect.x + rect.width * 0.5f) * (Screen.width / HudLayout.ReferenceWidth);
-                float centerY = (HudLayout.ReferenceHeight - (rect.y + rect.height * 0.5f))
-                    * (Screen.height / HudLayout.ReferenceHeight);
-                Vector2 local = Vector2.zero;
-                bool placed = false;
-                if (_canvasRect != null && Screen.width > 0 && Screen.height > 0)
-                {
-                    placed = RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                        _canvasRect, new Vector2(centerX, centerY), null, out local);
-                }
-                if (placed)
-                {
-                    pinRect.anchoredPosition = local;
-                }
-                else
-                {
-                    pinRect.anchoredPosition = new Vector2(
-                        rect.x + rect.width * 0.5f - HudLayout.ReferenceWidth * 0.5f,
-                        HudLayout.ReferenceHeight * 0.5f - (rect.y + rect.height * 0.5f));
-                }
+                Vector2 local = InstantEventPinLayout.RootLocalPosition(rootRect, rect, WorldPinSize);
+                pinRect.anchoredPosition = local;
                 float pulse = 1f + WorldPinPulseAmplitude
                     * Mathf.Sin(Time.unscaledTime * WorldPinPulseSpeed + index * 0.9f);
                 pinRect.localScale = new Vector3(pulse, pulse, 1f);
+                if (_loggedPins.Add(instance.InstanceId))
+                {
+                    Image pinImage = pinRect.GetComponent<Image>();
+                    Debug.Log("[InstantEventBar] WorldPin placed " + instance.InstanceId
+                        + " active=" + pinRect.gameObject.activeInHierarchy
+                        + " rootActive=" + _pinsRoot.gameObject.activeInHierarchy
+                        + " anchored=" + local.x.ToString("0") + "," + local.y.ToString("0")
+                        + " targetRef=" + sx.ToString("0") + "," + sy.ToString("0")
+                        + " finalRef=" + (rect.x + rect.width * 0.5f).ToString("0") + ","
+                        + (rect.y + rect.height * 0.5f).ToString("0")
+                        + " camPixels=" + camPixelRect.width.ToString("0") + "x"
+                        + camPixelRect.height.ToString("0")
+                        + " rawScreen=" + (haveProjection
+                            ? rawScreen.x.ToString("0") + "," + rawScreen.y.ToString("0") : "none")
+                        + " size=" + WorldPinSize + " rootRect=" + rootRect.width.ToString("0") + "x"
+                        + rootRect.height.ToString("0")
+                        + " sprite=" + (pinImage != null && pinImage.sprite != null)
+                        + " alpha=" + (pinImage != null ? pinImage.color.a.ToString("0.00") : "null"));
+                }
             }
             if (_pinsRoot.gameObject.activeSelf != anyVisible)
             {
                 _pinsRoot.gameObject.SetActive(anyVisible);
             }
+            if (anyVisible) _pinsHiddenLogged = false;
         }
 
         private void UpdatePinFocus()
@@ -908,9 +971,9 @@ namespace HouseEdge.UI
     }
 
     /// <summary>
-    /// FIX-23 (r10 / VP10-05): dünya olay pini için 1920×1080 sınır kutusu.
-    /// Pin 40×40 px (36–44 aralığı), HUD/panel dikdörtgenleriyle çakışmaz.
-    /// Koordinatlar sol-üst orijinli (x sağa, y aşağı).
+    /// FIX-23 (r10 / VP10-05) + FIX-25b (r14): dünya olay pini için 1920×1080
+    /// sınır kutusu. Pin 46×46 px (44–48 nabız aralığı), HUD/panel
+    /// dikdörtgenleriyle çakışmaz. Koordinatlar sol-üst orijinli (x sağa, y aşağı).
     /// </summary>
     public static class InstantEventPinLayout
     {
@@ -954,6 +1017,74 @@ namespace HouseEdge.UI
             var desired = new Rect(anchorScreenX - PinSize * 0.5f, anchorScreenY - PinSize * 0.5f,
                 PinSize, PinSize);
             return Resolve(desired, blockers);
+        }
+
+        /// <summary>
+        /// FIX-25b (r14 / BUG-R14-03): sol-alt çapalı pin için WorldPinsRoot
+        /// yerel anchoredPosition değeri. screenRefRect 1920x1080 referans
+        /// uzayında sol-üst orijinli pin dikdörtgenidir; kök dikdörtgeni hangi
+        /// Canvas ölçeğinde olursa olsun oranla eşlenir ve pin yarım boyu kadar
+        /// içeride kalacak şekilde kırpılır (ekran dışına taşmaz).
+        /// </summary>
+        public static Vector2 RootLocalPosition(Rect rootRect, Rect screenRefRect, float pinSize)
+        {
+            float rootWidth = rootRect.width > 0.5f ? rootRect.width : HudLayout.ReferenceWidth;
+            float rootHeight = rootRect.height > 0.5f ? rootRect.height : HudLayout.ReferenceHeight;
+            float refW = HudLayout.ReferenceWidth;
+            float refH = HudLayout.ReferenceHeight;
+            float centerRefX = screenRefRect.x + screenRefRect.width * 0.5f;
+            float centerRefY = screenRefRect.y + screenRefRect.height * 0.5f;
+            float half = Mathf.Max(1f, pinSize) * 0.5f;
+            float x = Mathf.Clamp(centerRefX / refW * rootWidth, half, Mathf.Max(half, rootWidth - half));
+            float y = Mathf.Clamp((1f - centerRefY / refH) * rootHeight, half,
+                Mathf.Max(half, rootHeight - half));
+            return new Vector2(x, y);
+        }
+
+        /// <summary>
+        /// FIX-25c (r15): Kameranın WorldToScreenPoint çıktısını (piksel, sol-alt
+        /// orijinli) 1920x1080 referans ekranına (sol-üst orijinli) çevirir.
+        /// Ölçek için Screen.width/height değil kameranın gerçek piksel dikdörtgeni
+        /// (RenderTexture hedefi veya pixelRect) kullanılır; böylece yakalama
+        /// RenderTexture'ı ile Game view çözünürlüğü farklıyken de hedef nokta
+        /// aynı referans koordinata düşer.
+        /// </summary>
+        public static Vector2 CameraScreenToReference(Vector2 cameraScreenPoint, Rect cameraPixelRect)
+        {
+            float w = cameraPixelRect.width > 0.5f ? cameraPixelRect.width : HudLayout.ReferenceWidth;
+            float h = cameraPixelRect.height > 0.5f ? cameraPixelRect.height : HudLayout.ReferenceHeight;
+            float nx = (cameraScreenPoint.x - cameraPixelRect.x) / w;
+            float ny = (cameraScreenPoint.y - cameraPixelRect.y) / h;
+            return new Vector2(nx * HudLayout.ReferenceWidth, (1f - ny) * HudLayout.ReferenceHeight);
+        }
+
+        /// <summary>
+        /// FIX-25c (r15): RootLocalPosition'ın tersi — pin anchoredPosition
+        /// değerinden 1920x1080 referans ekranında pin dikdörtgenini geri üretir.
+        /// Birim testte ekran koordinatı = hedef koordinatı kanıtı için kullanılır.
+        /// </summary>
+        public static Rect ReferenceRectFromRootLocal(Rect rootRect, Vector2 anchoredPosition, float pinSize)
+        {
+            float rootWidth = rootRect.width > 0.5f ? rootRect.width : HudLayout.ReferenceWidth;
+            float rootHeight = rootRect.height > 0.5f ? rootRect.height : HudLayout.ReferenceHeight;
+            float cx = anchoredPosition.x / rootWidth * HudLayout.ReferenceWidth;
+            float cyTop = (1f - anchoredPosition.y / rootHeight) * HudLayout.ReferenceHeight;
+            return new Rect(cx - pinSize * 0.5f, cyTop - pinSize * 0.5f, pinSize, pinSize);
+        }
+
+        /// <summary>
+        /// Ortografik kamera için dünya noktasını 1920x1080 referans ekranına
+        /// (sol-üst orijinli) yansıtır; kamera dikdörtgeni piksel çözünürlüğünden
+        /// bağımsızdır. Birim testlerde gerçek kamera ayarlarıyla hedef doğrulaması.
+        /// </summary>
+        public static Vector2 OrthographicWorldToReference(Vector3 world, Vector3 cameraPosition,
+            float orthographicSize, float aspect)
+        {
+            float halfHeight = Mathf.Max(0.001f, orthographicSize);
+            float halfWidth = halfHeight * Mathf.Max(0.001f, aspect);
+            float nx = (world.x - cameraPosition.x) / (halfWidth * 2f) + 0.5f;
+            float ny = (world.y - cameraPosition.y) / (halfHeight * 2f) + 0.5f;
+            return new Vector2(nx * HudLayout.ReferenceWidth, (1f - ny) * HudLayout.ReferenceHeight);
         }
 
         public static Rect Resolve(Rect desired, Rect[] blockers)

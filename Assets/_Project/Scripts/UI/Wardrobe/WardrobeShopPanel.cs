@@ -62,33 +62,41 @@ namespace HouseEdge.UI
         // çizgiden 51 px) biter. "Quality: Standard" panel çizgisinin içinde kalır.
         public const float VisibleFrameInset = 25f;
         public const float MinRightInnerPadding = 48f;
-        public const float ContentRightInset = 76f;
+        public const float ContentRightInset = 96f;
         public const float ContentRight = PanelWidth - ContentRightInset;
         public const float ViewportX = 24f;
         public const float ViewportTop = 132f;
-        public const float ViewportWidth = 672f;
-        public const float ScrollbarX = 700f;
-        public const float ScrollbarWidth = 14f;
-        public const float PreviewX = 716f;
+        public const float ViewportWidth = 660f;
+        public const float ScrollbarX = 688f;
+        public const float ScrollbarWidth = 12f;
+        public const float PreviewX = 704f;
         public const float PreviewTop = 132f;
         public const float PreviewWidth = 300f;
         public const float PreviewHeight = 520f;
-        public const float DetailX = 1032f;
+        public const float DetailX = 1016f;
         public const float DetailTop = 132f;
         public const float DetailWidth = ContentRight - DetailX;
         public const float DetailHeight = 520f;
         public const float ButtonTop = 716f;
         public const float ButtonWidth = 156f;
         public const float ButtonHeight = 52f;
-        public const float ButtonGap = 10f;
+        public const float ButtonGap = 6f;
         public const float ButtonFontSize = 22f;
+        // Ana eylem düğmeleri: ikon solda 14 px, 18 px; 8 px boşluk; metin 40 px'ten
+        // başlar, sağda 10 px pay (ikon metne asla binmez).
+        public const float ButtonIconX = 14f;
+        public const float ButtonIconSize = 18f;
+        public const float ButtonIconGap = 8f;
+        public const float ButtonTextLeft = ButtonIconX + ButtonIconSize + ButtonIconGap;
+        public const float ButtonTextRightPad = 10f;
+        public const float ButtonCharacterSpacing = 0.5f;
         public const float ButtonFontSizeMin = 16f;
         public const float ScrollHintTop = 752f;
         public const float ScrollHintWidth = 672f;
         public const float SummaryTop = 88f;
         public const float SummaryHeight = 32f;
         public const float PrestigeX = 24f;
-        public const float PrestigeWidth = 760f;
+        public const float PrestigeWidth = 740f;
         public const float QualityWidth = 400f;
         public const float QualityX = ContentRight - QualityWidth;
         public const float CloseButtonX = ContentRight - 120f;
@@ -125,7 +133,7 @@ namespace HouseEdge.UI
         public const float StatusBadgeRight = 10f;
         public const float RowAccentWidth = 4f;
         /// <summary>Ad sütununun sağ boşluğu (durum rozeti için).</summary>
-        public const float RowStatusReserve = 120f;
+        public const float RowStatusReserve = 128f;
 
         // ---- kategori sekmeleri (başlık şeridi) ----
 
@@ -159,6 +167,8 @@ namespace HouseEdge.UI
         public const float DetailPadX = 16f;
         public const float DetailInnerWidth = DetailWidth - 2f * DetailPadX;
         public const float DetailSlotTop = 14f;
+        /// <summary>Detay kartı parça çipi başlangıç genişliği (metne göre büyür).</summary>
+        public const float DetailSlotChipWidth = 84f;
         public const float DetailNameTop = 44f;
         public const float DetailNameHeight = 72f;
         public const float DetailDividerATop = 122f;
@@ -169,9 +179,10 @@ namespace HouseEdge.UI
         public const float DetailPrestigeLabelFontSize = 16f;
         public const float DetailPriceTop = 210f;
         public const float DetailPriceFontSize = 22f;
-        public const float DetailStatusTop = 246f;
+        public const float DetailStatusTop = 244f;
+        public const float DetailStatusHeight = 40f;
         public const float DetailDividerBTop = 288f;
-        public const float DetailDescTop = 296f;
+        public const float DetailDescTop = 300f;
         public const float DetailDescFontSize = 16f;
 
         public static readonly Color SelectedRowColor = new Color(0.25f, 0.20f, 0.11f, 0.98f);
@@ -274,6 +285,18 @@ namespace HouseEdge.UI
             return new Rect(PanelScreenX + DetailX, PanelScreenY + DetailTop, DetailWidth, DetailHeight);
         }
 
+        /// <summary>Düğme ikonunun sağ kenarı (px, düğme içi).</summary>
+        public static float ActionButtonIconRight
+        {
+            get { return ButtonIconX + ButtonIconSize; }
+        }
+
+        /// <summary>Düğme metin alanının genişliği: ikon + boşluk + sağ pay düşülür.</summary>
+        public static float ActionButtonLabelWidth
+        {
+            get { return ButtonWidth - ButtonTextLeft - ButtonTextRightPad; }
+        }
+
         public static Rect ActionButtonScreenRect(int index)
         {
             float x = PreviewX + index * (ButtonWidth + ButtonGap);
@@ -296,6 +319,12 @@ namespace HouseEdge.UI
         {
             return new Rect(PanelScreenX + ViewportX, PanelScreenY + ScrollHintTop,
                 ScrollHintWidth, 24f);
+        }
+
+        /// <summary>Düğme etiketi için düğme-içi metin kutusu (sol-üst orijin).</summary>
+        public static Rect ActionButtonLabelRect()
+        {
+            return new Rect(ButtonTextLeft, 4f, ActionButtonLabelWidth, ButtonHeight - 8f);
         }
 
         public static Rect CloseButtonScreenRect()
@@ -374,7 +403,7 @@ namespace HouseEdge.UI
         public static Rect DetailSlotScreenRect()
         {
             Rect detail = DetailScreenRect();
-            return new Rect(detail.x + DetailPadX, detail.y + DetailSlotTop, 84f, 24f);
+            return new Rect(detail.x + DetailPadX, detail.y + DetailSlotTop, DetailSlotChipWidth, 24f);
         }
 
         public static Rect DetailPrestigeScreenRect()
@@ -386,7 +415,7 @@ namespace HouseEdge.UI
         public static Rect DetailStatusScreenRect()
         {
             Rect detail = DetailScreenRect();
-            return new Rect(detail.x + DetailPadX, detail.y + DetailStatusTop, DetailInnerWidth, 34f);
+            return new Rect(detail.x + DetailPadX, detail.y + DetailStatusTop, DetailInnerWidth, DetailStatusHeight);
         }
 
         public static Rect DetailDescScreenRect()
@@ -526,10 +555,43 @@ namespace HouseEdge.UI
             if (string.IsNullOrEmpty(lockReason)) return "";
             const string requiresTitle = "Requires title: ";
             if (lockReason.StartsWith(requiresTitle, System.StringComparison.Ordinal))
-                return "Needs " + lockReason.Substring(requiresTitle.Length);
+                return lockReason.Substring(requiresTitle.Length);
             if (lockReason.StartsWith("Cut for the other look", System.StringComparison.Ordinal))
                 return "Other look";
             return lockReason;
+        }
+
+        /// <summary>Detay kartındaki kilit açıklaması (çipten uzun, 2 satıra sarabilir).</summary>
+        public static string DetailLockText(string lockReason)
+        {
+            if (string.IsNullOrEmpty(lockReason)) return "";
+            const string requiresTitle = "Requires title: ";
+            if (lockReason.StartsWith(requiresTitle, System.StringComparison.Ordinal))
+                return "Needs " + lockReason.Substring(requiresTitle.Length);
+            return lockReason;
+        }
+
+        /// <summary>Detay kartı parça çipi için kısa etiket: SUIT, HAT, GLASSES, ACCESSORY...</summary>
+        public static string SlotChipLabel(OutfitSlot slot)
+        {
+            switch (slot)
+            {
+                case OutfitSlot.Hair: return "HAIR";
+                case OutfitSlot.Top: return "TOP";
+                case OutfitSlot.Bottom: return "BOTTOM";
+                case OutfitSlot.FullBody: return "SUIT";
+                case OutfitSlot.Shoes: return "SHOES";
+                case OutfitSlot.Hat: return "HAT";
+                case OutfitSlot.Eyewear: return "GLASSES";
+                case OutfitSlot.Accessory: return "ACCESSORY";
+                default: return slot.ToString().ToUpperInvariant();
+            }
+        }
+
+        public static float DetailSlotChipWidthFor(string label)
+        {
+            return Mathf.Min(DetailInnerWidth, Mathf.Max(DetailSlotChipWidth,
+                UiGameCards.ChipWidth(label ?? "", false, 16f, 24f)));
         }
 
         public static GameIcon SlotIcon(OutfitSlot slot)
@@ -865,10 +927,10 @@ namespace HouseEdge.UI
             accentImage.raycastTarget = false;
 
             Sprite sprite = FindOutfitSprite(capturedId);
-            RectTransform medallionContent = UiGameCards.Medallion(row.transform, "Medallion", RowMedallionSize,
-                UiGameCards.CardInset, selected ? UiTheme.Gold400 : UiGameCards.RimCream);
-            UiGameCards.Place(medallionContent.parent as RectTransform, RowMedallionX, RowMedallionTop,
-                RowMedallionSize, RowMedallionSize);
+            RectTransform medallionContent;
+            RectTransform medallion = UiGameCards.Medallion(row.transform, "Medallion", RowMedallionSize,
+                UiGameCards.CardInset, selected ? UiTheme.Gold400 : UiGameCards.RimCream, out medallionContent);
+            UiGameCards.Place(medallion, RowMedallionX, RowMedallionTop, RowMedallionSize, RowMedallionSize);
             CreateOutfitThumbnail(medallionContent, sprite, RowMedallionSize - 8f);
 
             if (locked)
@@ -889,19 +951,19 @@ namespace HouseEdge.UI
             if (entry.IsEquipped)
             {
                 RectTransform badge = UiGameCards.Chip(row.transform, "WornBadge", GameIcon.Check, "WORN",
-                    ChipTone.Green, 16f, RowChipHeight);
+                    ChipTone.Green, 16f, RowChipHeight, UiGameCards.MinOwnedBadge);
                 UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
             }
             else if (entry.IsOwned)
             {
                 RectTransform badge = UiGameCards.Chip(row.transform, "OwnedBadge", GameIcon.Check, "OWNED",
-                    ChipTone.Green, 16f, RowChipHeight);
+                    ChipTone.Green, 16f, RowChipHeight, UiGameCards.MinOwnedBadge);
                 UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
             }
             else if (locked)
             {
                 RectTransform badge = UiGameCards.Chip(row.transform, "LockBadge", GameIcon.Lock, "LOCKED",
-                    ChipTone.Muted, 16f, RowChipHeight);
+                    ChipTone.Muted, 16f, RowChipHeight, UiGameCards.MinLockedBadge);
                 UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
             }
 
@@ -918,14 +980,18 @@ namespace HouseEdge.UI
             float cursor = 0f;
 
             RectTransform prestigeChip = UiGameCards.Chip(row, "PrestigeChip", GameIcon.Star,
-                FormatPrestigeChip(definition.PrestigeValue), ChipTone.Gold, 16f, RowChipHeight);
+                FormatPrestigeChip(definition.PrestigeValue), ChipTone.Gold, 16f, RowChipHeight,
+                UiGameCards.MinPrestigeChip);
             UiGameCards.Place(prestigeChip, RowTextLeft + cursor, RowChipTop, prestigeChip.sizeDelta.x, RowChipHeight);
             cursor += prestigeChip.sizeDelta.x + UiGameCards.ChipGap;
 
-            if (!entry.IsOwned)
+            // Kilitli parçada fiyat gösterilmez (alınamaz); çip şeridi kısa kilit
+            // etiketine yer açar, fiyat detay kartında kalır.
+            if (!entry.IsOwned && !locked)
             {
+                string priceText = FormatPriceChip(entry.EffectivePrice);
                 RectTransform priceChip = UiGameCards.Chip(row, "PriceChip", GameIcon.Coin,
-                    FormatPriceChip(entry.EffectivePrice), ChipTone.Cream, 16f, RowChipHeight);
+                    priceText, ChipTone.Cream, 16f, RowChipHeight, UiGameCards.PriceChipMinWidth(priceText));
                 UiGameCards.Place(priceChip, RowTextLeft + cursor, RowChipTop, priceChip.sizeDelta.x, RowChipHeight);
                 cursor += priceChip.sizeDelta.x + UiGameCards.ChipGap;
             }
@@ -934,7 +1000,7 @@ namespace HouseEdge.UI
             {
                 string reason = ShortLockReason(entry.LockReason);
                 RectTransform lockChip = UiGameCards.Chip(row, "LockChip", GameIcon.Lock, reason,
-                    ChipTone.Navy, 16f, RowChipHeight);
+                    ChipTone.Navy, 16f, RowChipHeight, UiGameCards.MinLockReasonChip);
                 UiGameCards.Place(lockChip, RowTextLeft + cursor, RowChipTop, lockChip.sizeDelta.x, RowChipHeight);
             }
         }
@@ -1046,7 +1112,9 @@ namespace HouseEdge.UI
         {
             OutfitDefinitionData definition = entry.Definition;
             UiLookup.SetText(_detailNameText, definition.DisplayNameEn);
-            UiLookup.SetText(_detailSlotText, SlotDisplayName(definition.Slot).ToUpperInvariant());
+            string slotLabel = SlotChipLabel(definition.Slot);
+            UiLookup.SetText(_detailSlotText, slotLabel);
+            ResizeDetailSlotChip(slotLabel);
             UiLookup.SetText(_detailPrestigeValueText, "+" + Mathf.Max(0, definition.PrestigeValue));
             UiLookup.SetText(_detailPrestigeLabelText, "PRESTIGE");
             UiLookup.SetText(_detailPriceText, entry.IsOwned
@@ -1068,7 +1136,7 @@ namespace HouseEdge.UI
             }
             else if (entry.LockReason.Length > 0)
             {
-                status = ShortLockReason(entry.LockReason);
+                status = DetailLockText(entry.LockReason);
                 statusColor = UiTheme.Gold400;
             }
             else
@@ -1091,10 +1159,22 @@ namespace HouseEdge.UI
             if (_detailText != null && _detailText.gameObject.activeSelf) _detailText.gameObject.SetActive(false);
         }
 
+        /// <summary>Parça çipini etikete göre büyütür (SUIT / GLASSES / ACCESSORY sığar).</summary>
+        private void ResizeDetailSlotChip(string label)
+        {
+            Transform chip = _detailSlotText != null ? _detailSlotText.transform.parent : null;
+            if (chip == null || chip.name != "DetailSlotChip") return;
+            float width = DetailSlotChipWidthFor(label);
+            var rect = chip as RectTransform;
+            if (rect != null) rect.sizeDelta = new Vector2(width, 24f);
+            if (_detailSlotText != null) _detailSlotText.rectTransform.sizeDelta = new Vector2(width, 24f);
+        }
+
         private void ShowEmptyDetail()
         {
             UiLookup.SetText(_detailNameText, "Pick a piece");
             UiLookup.SetText(_detailSlotText, "SHOP");
+            ResizeDetailSlotChip("SHOP");
             UiLookup.SetText(_detailPrestigeValueText, "");
             UiLookup.SetText(_detailPrestigeLabelText, "");
             UiLookup.SetText(_detailPriceText, "");
@@ -1277,6 +1357,13 @@ namespace HouseEdge.UI
                 ViewportX, ScrollHintTop, ScrollHintWidth, 24f);
             PlaceChildRect(panel.Find("DetailCard") != null ? panel.Find("DetailCard").gameObject : null,
                 DetailX, DetailTop, DetailWidth, DetailHeight);
+            // Sahne eski kalmışsa bile sağ sütun ve liste yeni ölçülerle hizalanır.
+            PlaceChildRect(panel.Find("PreviewRoot") != null ? panel.Find("PreviewRoot").gameObject : null,
+                PreviewX, PreviewTop, PreviewWidth, PreviewHeight);
+            PlaceChildRect(panel.Find("ListViewport") != null ? panel.Find("ListViewport").gameObject : null,
+                ViewportX, ViewportTop, ViewportWidth, ViewportHeight);
+            PlaceChildRect(panel.Find("ListScrollbar") != null ? panel.Find("ListScrollbar").gameObject : null,
+                ScrollbarX, ViewportTop, ScrollbarWidth, ViewportHeight);
             PlaceChildRect(panel.Find("CloseButton") != null ? panel.Find("CloseButton").gameObject : null,
                 CloseButtonX, CloseButtonTop, CloseButtonWidth, CloseButtonHeight);
             PlaceChildRect(_buyButton != null ? _buyButton.gameObject : null,
