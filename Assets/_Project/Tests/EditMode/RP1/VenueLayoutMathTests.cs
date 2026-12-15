@@ -134,6 +134,38 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
+        public void CameraFraming_PanelOpenFitsWholeDioramaLeftOfPlanPanel()
+        {
+            // FIX-7 (r8): gece de dahil PLAN paneli sağda açıkken tüm odalar panelin
+            // solundaki görünür alana sığmalı; hiçbir oda panelin altında/ekran dışında kalmaz.
+            const float panelLeftPx = 1920f - 16f - 520f; // 1384
+            foreach (VenueTier tier in AllTiers)
+            {
+                VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
+                VenueCameraFraming frame = VenueLayoutDefaults.ComputeCameraFraming(tier, 16f / 9f, panelOpen: true);
+                float pxPerWu = 1080f / frame.ViewHeight;
+                float leftPx = 960f + (layout.MinX - frame.CenterX) * pxPerWu;
+                float rightPx = 960f + (layout.MaxX - frame.CenterX) * pxPerWu;
+                float topPx = 540f - (layout.MaxY - frame.CenterY) * pxPerWu;
+                float bottomPx = 540f - (layout.MinY - frame.CenterY) * pxPerWu;
+                Assert.GreaterOrEqual(leftPx, 0f, tier + " sol kenar ekran içinde");
+                Assert.LessOrEqual(rightPx, panelLeftPx - 4f, tier + " sağ kenar PLAN paneliyle çakışmaz");
+                Assert.GreaterOrEqual(topPx, VenueLayoutDefaults.AvailableTop - 1f, tier + " üst HUD payı");
+                Assert.LessOrEqual(bottomPx, VenueLayoutDefaults.AvailableBottom + 1f, tier + " alt HUD payı");
+                // Diorama ekranın ~%72-80'inde: genişlik panel alanı içinde ~%70-72,
+                // yükseklik %75-80 bandında.
+                float widthFraction = (rightPx - leftPx) / 1920f;
+                float heightFraction = (bottomPx - topPx) / 1080f;
+                Assert.That(widthFraction, Is.InRange(0.68f, 0.80f), tier + " genişlik oranı");
+                Assert.That(heightFraction, Is.InRange(0.72f, 0.82f), tier + " yükseklik oranı");
+            }
+            // Gece (panelOpen=true) ve plan aynı kadrajı kullanır; eski panelOpen=false
+            // kapalı panel varsayımı gece karelerinde sağ odaları panel altına sokuyordu.
+            Assert.IsTrue(VenueLayoutDefaults.PanelVisibleCenterFraction > 0.34f);
+            Assert.IsTrue(VenueLayoutDefaults.PanelVisibleWidthFill < VenueLayoutDefaults.WidthFill);
+        }
+
+        [Test]
         public void GridRoomAlignment_MainHallAtOrigin_OtherRoomsOffsetConsistently()
         {
             VenueLayout layout = VenueLayoutDefaults.GetLayout(VenueTier.Tier1);

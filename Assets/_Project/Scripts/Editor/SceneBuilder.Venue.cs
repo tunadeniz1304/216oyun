@@ -69,9 +69,10 @@ namespace HouseEdge.Editor
             CreateWorldRoot(scene, "ItemsRoot").transform.position = Vector3.zero;
             CreateWorldRoot(scene, "CustomersRoot").transform.position = Vector3.zero;
 
-            // Kamera: tier1 kadrajı (ortho >= 6.6, diorama ekranın ~%75'i).
+            // Kamera: tier1 kadrajı — PLAN paneli sağda açıkken diorama panelin
+            // solundaki görünür alana sığar (FIX-7; gece/plan aynı çerçeve).
             VenueCameraFraming tier1Frame = VenueLayoutDefaults.ComputeCameraFraming(
-                VenueTier.Tier1, 16f / 9f, panelOpen: false);
+                VenueTier.Tier1, 16f / 9f, panelOpen: true);
             Camera venueCamera = Camera.main;
             if (venueCamera != null)
             {
@@ -168,6 +169,8 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "ToastView", canvas);
             InstantiateNarrativePanels(ctx, canvas);
             BuildVenueAtmosphere(ctx, scene, canvas); // RP-5: ışıklar, vinyet, strobe, HUD pop/coin, ses eşlemesi
+            // FIX-7: toast z-sırası çalışma anında ToastView.ApplySiblingOrder ile
+            // yönetilir (sol sütunda PLAN panelinin altında, modal şeridinde üstte).
         }
 
         // RP-1: rom_* oda karo seti sprite'larını VenueRoomRenderer'a bağlar

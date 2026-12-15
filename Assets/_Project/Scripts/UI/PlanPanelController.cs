@@ -29,8 +29,12 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _summaryText;
         private TextMeshProUGUI _buildSummaryText;
         private TextMeshProUGUI _readinessText;
+        private TextMeshProUGUI _readinessText2;
         private TextMeshProUGUI _estimateText;
         private TextMeshProUGUI _placementHintText;
+        private GameObject _panelObject;
+        private NightReportPanel _reportPanel;
+        private bool _reportHidden;
         private TextMeshProUGUI _staffSummaryText;
         private TextMeshProUGUI _creditText;
         private TextMeshProUGUI _bribeText;
@@ -250,12 +254,14 @@ namespace HouseEdge.UI
             // PlacementModeController'daki PlanReadinessChecker/TonightEstimateCalculator).
             VenueInstanceState activeVenue = _session.GetActiveVenue();
             _lastReadiness = PlanReadinessChecker.Evaluate(state, activeVenue, catalog);
-            UiLookup.SetText(_readinessText, PlanReadinessChecker.FormatChecklist(_lastReadiness));
-            UiLookup.SetText(_estimateText, TonightEstimateCalculator.Format(
+            // FIX-7: 16 px durum kartina sigacak kompakt 2 sutun hazirlik + tahmin + ipucu.
+            string readinessLeft, readinessRight;
+            FormatCompactChecklist(_lastReadiness, out readinessLeft, out readinessRight);
+            UiLookup.SetText(_readinessText, readinessLeft);
+            UiLookup.SetText(_readinessText2, readinessRight);
+            UiLookup.SetText(_estimateText, FormatCompactEstimate(
                 TonightEstimateCalculator.Calculate(state, activeVenue, catalog)));
-            UiLookup.SetText(_placementHintText, _placementController != null
-                ? _placementController.HintText
-                : "Pick an item from the catalog, then click a cell on the grid to place it.");
+            UiLookup.SetText(_placementHintText, CompactHintText());
             UpdateQualityButtonLabel();
             if (_cancelPlacementButton != null)
             {
@@ -279,10 +285,43 @@ namespace HouseEdge.UI
                 BuildRenovationCards(state, catalog);
                 BuildCandidateCards(state, catalog);
                 view.EndRebuild();
-                view.SetBuildChromeVisible(inPlan);
+                bool hideForReport = IsReportVisible();
+                if (hideForReport != _reportHidden) ApplyReportBackdrop(hideForReport);
+                view.SetBuildChromeVisible(inPlan && !hideForReport);
                 view.SetNightlyUpkeep(NightlyUpkeep(activeVenue, catalog));
                 UpdateActionBarState(view);
             }
+        }
+
+        private void Update()
+        {
+            // FIX-7: rapor modali acikken PLAN paneli + BUILD MODE + DONE cubugu
+            // gizlenir (modal backdrop'i arkada yalnizca karartilmis diorama birakir);
+            // rapor kapaninca panel bir sonraki karede geri gelir.
+            bool hide = IsReportVisible();
+            if (hide != _reportHidden) ApplyReportBackdrop(hide);
+        }
+
+        private bool IsReportVisible()
+        {
+            if (_reportPanel == null)
+                _reportPanel = FindAnyObjectByType<NightReportPanel>(FindObjectsInactive.Include);
+            return _reportPanel != null && _reportPanel.IsVisible;
+        }
+
+        private void ApplyReportBackdrop(bool hide)
+        {
+            _reportHidden = hide;
+            if (_panelObject == null)
+            {
+                Transform panel = transform.Find("PlanPanel");
+                _panelObject = panel != null ? panel.gameObject : null;
+            }
+            if (_panelObject != null && _panelObject.activeSelf == hide)
+                _panelObject.SetActive(!hide);
+            if (_catalogView == null) _catalogView = GetComponent<BuildCatalogView>();
+            if (hide && _catalogView != null) _catalogView.SetBuildChromeVisible(false);
+            if (!hide) Refresh();
         }
 
         private static bool IsItemTab(BuildCatalogTab tab)
@@ -1007,6 +1046,111 @@ namespace HouseEdge.UI
             return builder.ToString();
         }
 
+        // ---------------------------------------------------------------- FIX-7 kompakt metinler
+
+        private const string FailColorOpen = "<color=#8E2A26>";
+        private const string FailColorClose = "</color>";
+
+        /// <summary>
+        /// 16 px durum kartı için 2 sütunlu kompakt hazırlık listesi (sol: mekân,
+        /// masa, krupiye; sağ: çöp, tadilat/güç). Mantık PlanReadinessChecker'ın
+        /// sonucundan gelir; yalnızca sunum kısaltılır. Başarısız satırlar kırmızıdır.
+        /// </summary>
+        public static void FormatCompactChecklist(PlanReadinessResult result, out string left, out string right)
+        {
+            left = "";
+            right = "";
+            if (result == null || result.Items == null || result.Items.Count == 0)
+            {
+                left = FailColorOpen + "[!] No venue yet" + FailColorClose;
+                return;
+            }
+            var leftLines = new List<string>();
+            var rightLines = new List<string>();
+            for (int i = 0; i < result.Items.Count; i++)
+            {
+                PlanReadinessItem item = result.Items[i];
+                if (item == null) continue;
+                string line = CompactReadinessLine(result, item);
+                if (!item.IsOk) line = FailColorOpen + line + FailColorClose;
+                if (leftLines.Count < 3) leftLines.Add(line);
+                else rightLines.Add(line);
+            }
+            left = string.Join("\n", leftLines.ToArray());
+            right = string.Join("\n", rightLines.ToArray());
+        }
+
+        private static string CompactReadinessLine(PlanReadinessResult result, PlanReadinessItem item)
+        {
+            string prefix = item.IsOk ? "[OK] " : "[!] ";
+            switch (item.Id)
+            {
+                case "venue":
+                    if (!item.IsOk) return prefix + "No venue yet";
+                    {
+                        string detail = item.Detail ?? "";
+                        return detail.Length > 0 && detail.Length <= 22 ? prefix + detail : prefix + "Venue ready";
+                    }
+                case "tables":
+                    if (result.HasActiveTable)
+                        return prefix + "Tables: " + result.ActiveTableCount + " active";
+                    return result.HasPlacedTable ? prefix + "Table closed (dealer)" : prefix + "No table placed";
+                case "dealers":
+                    if (!item.IsOk)
+                        return prefix + result.MissingDealerCount + " table(s) need dealer";
+                    return result.DealerRequiredCount > 0 ? prefix + "Dealers staffed" : prefix + "No dealer needed";
+                case "trash":
+                    return item.IsOk ? prefix + "Trash cleared" : prefix + result.TrashPileCount + " piles · Clean trash";
+                case "renovation":
+                    if (!item.IsOk) return prefix + "Power limit reached";
+                    return result.CompletedRenovationCount > 0
+                        ? prefix + result.CompletedRenovationCount + " renovation(s)"
+                        : prefix + "Renovation optional";
+                default:
+                    return prefix + item.Label;
+            }
+        }
+
+        /// <summary>Bu gece tahmini — 16 px tek satır: müşteri, ciro aralığı, net aralık.</summary>
+        public static string FormatCompactEstimate(TonightEstimate estimate)
+        {
+            if (estimate == null) return "Tonight: no estimate yet.";
+            if (!estimate.HasActiveTables || estimate.Customers <= 0)
+            {
+                return "Tonight: no active table · fixed " + HudTextFormatter.FormatCash(estimate.FixedExpenses);
+            }
+            return "Tonight: ~" + estimate.Customers + " guests · rev "
+                + CashRange(estimate.LowRevenue, estimate.HighRevenue, "-")
+                + " · net " + CashRange(estimate.LowNet, estimate.HighNet, " to ");
+        }
+
+        private static string CashRange(int low, int high, string separator)
+        {
+            if (low == high) return HudTextFormatter.FormatCash(low);
+            return HudTextFormatter.FormatCash(low) + separator + HudTextFormatter.FormatCash(high);
+        }
+
+        private string CompactHintText()
+        {
+            PlacementModeController controller = _placementController;
+            if (controller == null) return "Pick a card below, then click a cell to place it.";
+            if (controller.Mode == PlacementInteractionMode.Buying && controller.PendingItem != null)
+            {
+                string name = !string.IsNullOrEmpty(controller.PendingItem.DisplayNameEn)
+                    ? controller.PendingItem.DisplayNameEn : controller.PendingItem.Id;
+                return "Placing " + name + " · click a cell to place";
+            }
+            if (controller.Mode == PlacementInteractionMode.Moving && controller.SelectedPlacement != null)
+            {
+                return "Moving " + controller.SelectedPlacementName() + " · click a cell to drop";
+            }
+            if (controller.Mode == PlacementInteractionMode.Selected && controller.SelectedPlacement != null)
+            {
+                return "Selected: " + controller.SelectedPlacementName() + " · Move / Rotate / Sell";
+            }
+            return "Pick a card below, then click a cell to place it.";
+        }
+
         private void Toast(string message)
         {
             if (_session != null) _session.ShowToast(message);
@@ -1017,6 +1161,7 @@ namespace HouseEdge.UI
             _summaryText = UiLookup.FindText(transform, "SummaryText");
             _buildSummaryText = UiLookup.FindText(transform, "BuildSummaryText");
             _readinessText = UiLookup.FindText(transform, "ReadinessText");
+            _readinessText2 = UiLookup.FindText(transform, "ReadinessText2");
             _estimateText = UiLookup.FindText(transform, "TonightEstimateText");
             _placementHintText = UiLookup.FindText(transform, "PlacementHintText");
             _staffSummaryText = UiLookup.FindText(transform, "StaffSummaryText");

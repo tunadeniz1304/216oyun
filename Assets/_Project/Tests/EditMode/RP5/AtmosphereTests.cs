@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Simulation;
 using HouseEdge.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -34,13 +35,15 @@ namespace HouseEdge.Tests
         public void Tier1ProfileUsesWarmYellowBulbLight()
         {
             TierLightProfile p = TierLightPalette.For(AtmosphereSceneKind.Tier1);
-            AssertColorHex(0xFFE8C7, p.GlobalColor);
-            Assert.AreEqual(0.95f, p.GlobalIntensity, 0.001f);
-            AssertColorHex(0xFFC85C, p.PointColor);
-            Assert.AreEqual(0.85f, p.PointIntensity, 0.001f);
-            Assert.AreEqual(4.2f, p.PointOuterRadius, 0.001f);
-            Assert.AreEqual(0.75f, p.Falloff, 0.001f);
-            Assert.AreEqual(0.06f, p.FlickerAmplitude, 0.001f);
+            AssertColorHex(0xFFF2DE, p.GlobalColor);
+            Assert.AreEqual(0.92f, p.GlobalIntensity, 0.001f);
+            AssertColorHex(0xFFC45C, p.PointColor);
+            Assert.AreEqual(0.34f, p.PointIntensity, 0.001f);
+            Assert.AreEqual(2.4f, p.PointOuterRadius, 0.001f);
+            Assert.AreEqual(0.65f, p.Falloff, 0.001f);
+            Assert.AreEqual(1.35f, p.GlowDiameter, 0.001f);
+            Assert.AreEqual(0.10f, p.GlowAlpha, 0.001f);
+            Assert.AreEqual(0.05f, p.FlickerAmplitude, 0.001f);
             Assert.IsFalse(p.NeonBurstFlicker);
             Assert.AreEqual(12, p.DustCount);
         }
@@ -49,11 +52,13 @@ namespace HouseEdge.Tests
         public void Tier2ProfileUsesPurpleNeonWithBurstFlicker()
         {
             TierLightProfile p = TierLightPalette.For(AtmosphereSceneKind.Tier2);
-            AssertColorHex(0xCBB0FF, p.GlobalColor);
-            Assert.AreEqual(0.88f, p.GlobalIntensity, 0.001f);
+            AssertColorHex(0xE2D4FF, p.GlobalColor);
+            Assert.AreEqual(0.86f, p.GlobalIntensity, 0.001f);
             AssertColorHex(0xB563F5, p.PointColor);
-            Assert.AreEqual(0.95f, p.PointIntensity, 0.001f);
-            Assert.AreEqual(5.0f, p.PointOuterRadius, 0.001f);
+            Assert.AreEqual(0.34f, p.PointIntensity, 0.001f);
+            Assert.AreEqual(2.8f, p.PointOuterRadius, 0.001f);
+            Assert.AreEqual(1.55f, p.GlowDiameter, 0.001f);
+            Assert.AreEqual(0.11f, p.GlowAlpha, 0.001f);
             Assert.IsTrue(p.NeonBurstFlicker);
             Assert.AreEqual(40, p.DustCount);
         }
@@ -62,13 +67,43 @@ namespace HouseEdge.Tests
         public void Tier3ProfileUsesGoldAndRedAccent()
         {
             TierLightProfile p = TierLightPalette.For(AtmosphereSceneKind.Tier3);
-            AssertColorHex(0xFFD7A6, p.GlobalColor);
-            Assert.AreEqual(0.92f, p.GlobalIntensity, 0.001f);
+            AssertColorHex(0xFFEBD2, p.GlobalColor);
+            Assert.AreEqual(0.90f, p.GlobalIntensity, 0.001f);
             AssertColorHex(0xFFB84D, p.PointColor);
-            Assert.AreEqual(0.80f, p.PointIntensity, 0.001f);
-            Assert.AreEqual(3.0f, p.PointOuterRadius, 0.001f);
+            Assert.AreEqual(0.34f, p.PointIntensity, 0.001f);
+            Assert.AreEqual(2.3f, p.PointOuterRadius, 0.001f);
+            Assert.AreEqual(1.4f, p.GlowDiameter, 0.001f);
+            Assert.AreEqual(0.10f, p.GlowAlpha, 0.001f);
             AssertColorHex(0xFF6B5E, p.AccentColor);
             Assert.AreEqual(40, p.DustCount);
+        }
+
+        [Test]
+        public void VenueLightProfilesStayLocalAndDoNotWashOutDiorama()
+        {
+            // FIX-7 (r8): tier1/2/3 ışığı additive yığılıp mekânı sarı/beyaz bulutla
+            // yıkamaz. Global çarpan diorama renklerini korur; nokta ışıkları küçük
+            // havuzlar (düşük yoğunluk/yarıçap/glow); ankraj dolgusu glow çizmez.
+            foreach (AtmosphereSceneKind kind in new[]
+            {
+                AtmosphereSceneKind.Tier1, AtmosphereSceneKind.Tier2, AtmosphereSceneKind.Tier3
+            })
+            {
+                TierLightProfile p = TierLightPalette.For(kind);
+                Assert.That(p.GlobalIntensity, Is.InRange(0.84f, 0.95f), kind + " global");
+                Assert.LessOrEqual(p.PointIntensity, 0.40f, kind + " point intensity");
+                Assert.LessOrEqual(p.PointOuterRadius, 3.0f, kind + " point radius");
+                Assert.LessOrEqual(p.GlowDiameter, 1.6f, kind + " glow diameter");
+                Assert.LessOrEqual(p.GlowAlpha, 0.12f, kind + " glow alpha");
+                Assert.LessOrEqual(p.AmbientLightCount, 4, kind + " ambient count");
+            }
+            Assert.LessOrEqual(TierLightPalette.AmbientIntensityFactor, 0.5f);
+            Assert.LessOrEqual(TierLightPalette.AmbientRadiusScale, 1.5f);
+            Assert.Greater(TierLightPalette.FloorGlowSortingOrder, VenueSorting.FloorOrder,
+                "Glow zeminin üstünde çizilmeli.");
+            Assert.Less(TierLightPalette.FloorGlowSortingOrder, VenueSorting.WorldBaseOrder,
+                "Glow duvar/eşya/karakterlerin altında kalmalı (sarı bulut binmez).");
+            Assert.LessOrEqual(1 + 8, TierLightPalette.HardLightBudget);
         }
 
         [Test]

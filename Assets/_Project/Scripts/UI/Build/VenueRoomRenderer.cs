@@ -467,7 +467,10 @@ namespace HouseEdge.UI
             GameState state = SessionState();
             VenueInstanceState venue = ActiveVenue(state);
             VenueTier tier = venue != null ? VenueLayoutDefaults.NormalizeTier(venue.Tier) : VenueTier.Tier1;
-            bool panelOpen = state != null && state.CurrentPhase == NightPhase.Plan;
+            // FIX-7 (r8): PLAN paneli mekân sahnesinde gece dahil sağda açık kalır;
+            // kadraj her zaman panelin solundaki görünür alana fit edilir (aksi halde
+            // gece karelerinde sağ odalar panelin altında kalıyordu).
+            bool panelOpen = true;
             float aspect = _camera.aspect > 0.1f ? _camera.aspect : 16f / 9f;
             VenueCameraFraming framing = VenueLayoutDefaults.ComputeCameraFraming(tier, aspect, panelOpen);
             Vector3 target = new Vector3(framing.CenterX, framing.CenterY, _camera.transform.position.z);

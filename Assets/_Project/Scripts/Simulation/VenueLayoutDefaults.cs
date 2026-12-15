@@ -90,14 +90,25 @@ namespace HouseEdge.Simulation
         // Sokak sahnesi / eski referans taban ortho degeri.
         public const float BaseOrthoSize = 6.6f;
         public const float WallHeightWorld = 1.9f;
-        // RP-1 hedefi: diorama ekranin ~%72-76 genisligi, %78-80 yuksekligi
+        // RP-1/FIX-7 hedefi: diorama ekranin ~%72-80 genisligi, %75-80 yuksekligi
         // (kenarlarda slate arka plan payi, ust/alt HUD icin nefes alani).
         public const float WidthFill = 0.74f;
         public const float HeightFill = 0.80f;
         public const float MinOrthoSize = 5.2f;
-        // Plan paneli acikken gorunur alanin merkez orani (1920'de x~632px).
-        public const float PanelVisibleCenterFraction = 0.3292f;
-        // Ust HUD (92px) + alt hiz cubugu (56px) dengesi icin kucuk kaydirma.
+        // FIX-7 (r8): sagdaki PLAN paneli (520 + 16 kenar) mekan sahnesinde her
+        // zaman gorunur; kamera icerigi panelin SOLUNDA kalan alana sigdirir
+        // (tum odalar gorunur, diorama panelin altina tasmaz/kirpilmaz).
+        public const float PanelReservedWidth = 520f + 16f;
+        public const float PanelSideMargin = 8f;
+        public const float PanelVisibleWidthFill =
+            (1920f - PanelReservedWidth - 2f * PanelSideMargin) / 1920f; // 1368 px
+        // Gorunur alanin (x 8..1376) merkez orani: 692 / 1920.
+        public const float PanelVisibleCenterFraction = 692f / 1920f;
+        // Ust HUD kapsulu (alt 102) ve alt arac cubugu (ust 1000) arasindaki dikey bant.
+        public const float AvailableTop = 102f;
+        public const float AvailableBottom = 1000f;
+        public const float AvailableHeightFill = (AvailableBottom - AvailableTop) / 1080f;
+        // Eski sabit dikey kaydirma (geriye uyum icin korunur; artik kullanilmaz).
         public const float VerticalBias = 0.22f;
 
         public const string MainHallId = "main_hall";
@@ -306,15 +317,17 @@ namespace HouseEdge.Simulation
             if (aspect < 0.1f) aspect = 16f / 9f;
             float contentWidth = layout != null ? layout.WidthWorld : 0f;
             float contentHeight = layout != null ? layout.HeightWorld : 0f;
+            float fillWidth = panelOpen ? PanelVisibleWidthFill : WidthFill;
+            float fillHeight = panelOpen ? AvailableHeightFill : HeightFill;
             float ortho = MinOrthoSize;
             if (contentHeight > 0f)
             {
-                float fitHeight = contentHeight / (2f * HeightFill);
+                float fitHeight = contentHeight / (2f * fillHeight);
                 if (fitHeight > ortho) ortho = fitHeight;
             }
             if (contentWidth > 0f)
             {
-                float fitWidth = contentWidth / (2f * aspect * WidthFill);
+                float fitWidth = contentWidth / (2f * aspect * fillWidth);
                 if (fitWidth > ortho) ortho = fitWidth;
             }
 
@@ -328,7 +341,11 @@ namespace HouseEdge.Simulation
                 ? (0.5f - PanelVisibleCenterFraction) * framing.ViewWidth
                 : 0f;
             framing.CenterX = centerX + framing.PanelShiftX;
-            framing.CenterY = centerY + VerticalBias;
+            // Icerik merkezi ust HUD (102) ile alt arac cubugu (1000) arasindaki
+            // bandin ortasina (y=551 px) oturur; HUD paylari simetrik kalir.
+            float availableCenter = (AvailableTop + AvailableBottom) * 0.5f;
+            float verticalOffsetPx = availableCenter - 540f;
+            framing.CenterY = centerY + (verticalOffsetPx / 1080f) * framing.ViewHeight;
             return framing;
         }
 

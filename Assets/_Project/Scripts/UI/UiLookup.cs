@@ -196,12 +196,17 @@ namespace HouseEdge.UI
         // bakım, en altta etki satırı. Renkler tema-uyumludur: koyu temada
         // (RP-2 öncesi) koyu kart, açık krem temada (RP-2 sonrası) açık krem
         // kart; metin UiTheme.TextColor/DimTextColor'dan gelir.
-        public const float CatalogCardWidth = 236f;
-        public const float CatalogCardHeight = 220f;
+        public const float CatalogCardWidth = 224f;
+        public const float CatalogCardHeight = 208f;
         public const float CatalogCardImageHeight = 96f;
         public const float CatalogCardGap = 16f;
-        public const float CatalogCardRowGap = 14f;
+        public const float CatalogCardRowGap = 12f;
         public const float CatalogCardTextSize = 22f;
+        // FIX-7: 512 px kaynak sprite'ların opak içeriği tuvalin ~%10-38'ini
+        // kaplıyor; 82 px kutuda ikon 20-30 px'e düşüyordu. 250 px kutuda opak
+        // içerik en fazla ~95 px yükseklik / ~135 px genişlikle 96 px görsel
+        // alanına ortalanmış sığar, kart görselleri okunur boyuta gelir.
+        public const float CatalogCardIconSize = 250f;
 
         private static readonly Color CatalogInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
         private static readonly Color CatalogGreenOnCream = new Color32(0x1B, 0x6E, 0x45, 0xFF);
@@ -296,12 +301,12 @@ namespace HouseEdge.UI
             nameText.color = UiTheme.TextColor;
             nameText.fontStyle = FontStyles.Bold;
             nameText.alignment = TextAlignmentOptions.TopLeft;
-            nameText.verticalAlignment = VerticalAlignmentOptions.Top;
+            nameText.verticalAlignment = VerticalAlignmentOptions.Middle;
             // Uzun adlar (ör. "Rocket (Crash Machine)") 22 px sabit kalarak
             // iki satıra sarılır; kesilme/taşma olmaz.
             nameText.textWrappingMode = TextWrappingModes.Normal;
             nameText.overflowMode = TextOverflowModes.Ellipsis;
-            nameText.lineSpacing = -6f;
+            nameText.lineSpacing = -10f;
 
             var price = AddCardText(obj.transform, "PriceText", priceText, CatalogCardTextSize, TextAlignmentOptions.TopLeft);
             PlaceTopLeft(price.rectTransform, BuildCatalogRules.CardPriceLeft, BuildCatalogRules.CardPriceTop,
@@ -341,7 +346,7 @@ namespace HouseEdge.UI
                 iconRect.anchorMax = new Vector2(0.5f, 1f);
                 iconRect.pivot = new Vector2(0.5f, 0.5f);
                 iconRect.anchoredPosition = new Vector2(0f, -CatalogCardImageHeight * 0.5f);
-                iconRect.sizeDelta = new Vector2(82f, 82f);
+                iconRect.sizeDelta = new Vector2(CatalogCardIconSize, CatalogCardIconSize);
                 var iconImage = iconObj.GetComponent<Image>();
                 iconImage.sprite = sprite;
                 iconImage.preserveAspect = true;

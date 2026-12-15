@@ -239,6 +239,47 @@ namespace HouseEdge.UI
             return TopLeftRect(left, ReferenceHeight - bottom - height, width, height);
         }
 
+        /// <summary>
+        /// FIX-7: mekân bağlamı ipucu kartı (sol alt, kompakt). Eski 860×226 krem
+        /// kartın ölü alanı kaldırıldı; dioramanın sol alt köşesini daha az kapatır.
+        /// </summary>
+        public const float TutorialVenueBubbleWidth = 560f;
+        public const float TutorialVenueBubbleHeight = 112f;
+        public const float TutorialVenueBubbleLeft = 24f;
+        public const float TutorialVenueBubbleBottom = 92f;
+
+        public static Rect TutorialBubbleVenueCompactRect()
+        {
+            return TopLeftRect(TutorialVenueBubbleLeft,
+                ReferenceHeight - TutorialVenueBubbleBottom - TutorialVenueBubbleHeight,
+                TutorialVenueBubbleWidth, TutorialVenueBubbleHeight);
+        }
+
+        // --- Plan paneli (sağ panel) ve inşa modu çerçevesi (FIX-7) ---
+        // SceneBuilder.Build: BuildPanelTopValue = HudBottomOffset(110) + 20 = 130.
+        public const float PlanPanelLeft = 1920f - 16f - 520f; // 1384
+        public const float PlanPanelTop = 130f;
+        public const float PlanPanelBottomMargin = 96f;
+        public const float PlanPanelWidth = 520f;
+        public const float PlanPanelHeight = ReferenceHeight - PlanPanelBottomMargin - PlanPanelTop; // 854
+
+        public static Rect PlanPanelRect()
+        {
+            return TopLeftRect(PlanPanelLeft, PlanPanelTop, PlanPanelWidth, PlanPanelHeight);
+        }
+
+        /// <summary>BUILD MODE kurdelesi (üst orta, HUD altı).</summary>
+        public static Rect BuildRibbonRect()
+        {
+            return TopLeftRect(ReferenceWidth * 0.5f - 150f, 108f, 300f, 50f);
+        }
+
+        /// <summary>Alt aksiyon çubuğu (ROTATE/MOVE/SELL/UPKEEP/DONE), alt orta.</summary>
+        public static Rect BuildActionBarRect()
+        {
+            return TopLeftRect(ReferenceWidth * 0.5f - 550f, ReferenceHeight - 16f - 72f, 1100f, 72f);
+        }
+
         // --- Toast / bildirim paneli (BUG-R7-03) ---
         // Toast artık alt-orta alanda etkileşimli satırların üstüne binmez;
         // ekrana göre güvenli bir sabit köşede durur. Üç satırlık kuyruk

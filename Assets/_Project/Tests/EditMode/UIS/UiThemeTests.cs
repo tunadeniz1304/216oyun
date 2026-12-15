@@ -669,15 +669,41 @@ namespace HouseEdge.Tests
 
             // Mekan sol sutunu: OBJECTIVES + 5 satirlik EVENT LOG alti, ogretici
             // balonu ve arac cubugu ustu; plan paneli (x>=1384) ile cakismaz.
+            Rect planPanel = HudLayout.PlanPanelRect();
+            Rect buildRibbon = HudLayout.BuildRibbonRect();
+            Rect buildActionBar = HudLayout.BuildActionBarRect();
+            Rect venueBubble = HudLayout.TutorialBubbleVenueCompactRect();
+            Assert.AreEqual(1384f, planPanel.x, 0.01f);
+            Assert.AreEqual(130f, planPanel.y, 0.01f);
+            Assert.AreEqual(984f, planPanel.y + planPanel.height, 0.01f);
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, objectives));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, eventLogMax));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, toolbar));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, bubbleDefault));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, venueBubble));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, planPanel), "toast PLAN panelini kapatmamali");
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, buildRibbon));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, buildActionBar));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, speed));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, capsule));
+            Assert.IsFalse(HudLayout.Overlaps(leftColumn, HudLayout.MiniGameHostRect()));
             Assert.LessOrEqual(leftColumn.x + leftColumn.width, 1384f - 8f);
             Assert.GreaterOrEqual(leftColumn.y - (eventLogMax.y + eventLogMax.height), 8f);
             Assert.GreaterOrEqual(bubbleDefault.y - (leftColumn.y + leftColumn.height), 8f);
+
+            // FIX-7: mekân bağlamı kompakt ipucu kartı (560x112) — eski 860x226 kartın
+            // yarısından küçük; HUD/butonlar/PLAN paneliyle çakışmaz, ekran içindedir.
+            Assert.IsTrue(HudLayout.IsOnScreen(venueBubble, 16f));
+            Assert.Less(venueBubble.width * venueBubble.height, bubbleDefault.width * bubbleDefault.height * 0.5f);
+            Assert.IsFalse(HudLayout.Overlaps(venueBubble, planPanel));
+            Assert.IsFalse(HudLayout.Overlaps(venueBubble, buildActionBar));
+            Assert.IsFalse(HudLayout.Overlaps(venueBubble, buildRibbon));
+            Assert.IsFalse(HudLayout.Overlaps(venueBubble, toolbar));
+            Assert.IsFalse(HudLayout.Overlaps(venueBubble, speed));
+            Assert.IsFalse(HudLayout.Overlaps(venueBubble, objectives));
+            Assert.IsFalse(HudLayout.Overlaps(venueBubble, eventLogMax));
+            Assert.IsFalse(HudLayout.Overlaps(venueBubble, capsule));
+            Assert.GreaterOrEqual(venueBubble.y - (leftColumn.y + leftColumn.height), 8f);
 
             // Modal acikken sag serit: bilinen butun modal panelleri ve HUD
             // elemanlariyla cakismaz; host'un gercek sag kenari 1640'tir.
@@ -970,6 +996,7 @@ namespace HouseEdge.Tests
             }
             Assert.IsFalse(ToastView.IsModalRootName("ToastPanel"));
             Assert.IsFalse(ToastView.IsModalRootName("HudPanel"));
+            Assert.IsFalse(ToastView.IsModalRootName("PlanPanel"));
             Assert.IsFalse(ToastView.IsModalRootName(null));
         }
 
