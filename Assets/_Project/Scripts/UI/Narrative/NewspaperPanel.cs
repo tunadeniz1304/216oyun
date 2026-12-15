@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
 using HouseEdge.UI.Theme;
@@ -9,13 +10,167 @@ using UnityEngine.UI;
 namespace HouseEdge.UI
 {
     /// <summary>
+    /// Gazete sayfasi icin tek bir metin dugumunun yerlesim ve punto sozlesmesi.
+    /// Rect koordinatlari kagidin sol-ust kosesine gore (1080x780) verilir;
+    /// SceneBuilder hem prefabi bu tablodan kurar hem de EditMode testleri
+    /// 1920x1080 sinir kutusu / minimum punto / tekrar basim kurallarini
+    /// ayni veri uzerinden dogrular.
+    /// </summary>
+    public sealed class NewspaperTextLayout
+    {
+        public readonly string Name;
+        public readonly Rect Rect;
+        public readonly float MinFont;
+        public readonly float MaxFont;
+        public readonly string DefaultText;
+
+        public NewspaperTextLayout(string name, float x, float y, float width, float height,
+            float minFont, float maxFont, string defaultText)
+        {
+            Name = name;
+            Rect = new Rect(x, y, width, height);
+            MinFont = minFont;
+            MaxFont = maxFont;
+            DefaultText = defaultText ?? "";
+        }
+    }
+
+    /// <summary>
+    /// Gazete katman modu: P7 seffaf sablonu (_a) geldiginde tek zemin odur;
+    /// kod cizimi kagit yigini/dekoru kapatilir, boylece masthead kurallari,
+    /// arka sayfa ve golge iki kez basilmaz.
+    /// </summary>
+    public struct NewspaperLayerState
+    {
+        public bool ShowTemplate;
+        public bool ShowCodeDecor;
+        public bool ShowCodePaperStack;
+    }
+
+    /// <summary>
     /// Gazete manseti paneli (W3/D-20): krem gazete kagidi uzerine
     /// masthead + manset + alt baslik + fotograf + govde + yan haber yazar.
     /// Director Show(entry) ile acar; kapaninca Closed firlatir (kuyruktaki
     /// sonraki parca gosterilir). Acikken HUD/plan/host/ogretici gizlenir.
+    ///
+    /// Cift basim notu (r8): Masthead ve manset Limelight ile basiliyordu;
+    /// Limelight Regular TTF'inin glifleri kalin govde + kaymis ince cizgiden
+    /// olustugu icin krem kagitta "ikinci soluk kopya" gibi goruluyordu.
+    /// Gazete tipografisi bu yuzden tek cizgili Barlow Bold kullanir; TMP
+    /// underlay/outline/golge de her acilista sifirlanir.
+    ///
+    /// Sablon sozlesmesi (docs/ART_REQUESTS.md ART-UI-09): ui_newspaper_template_a
+    /// seffaf RGBA, bos masthead + cerceve/sutun cizgileri saglar, okunur metin
+    /// ICERMEZ. TemplateImage birincil zemin olur; PaperDecor (kod cetvelleri,
+    /// fotograf/alinti cerceveleri), PaperShadow/PaperBackSheet ve NewspaperSheet
+    /// dolgusu kapatilir. Okunur masthead/manset/govde TMP metinleri tek kaynak
+    /// olarak kalir. Eski opak ui_newspaper_template(_a'siz) hicbir kosulda
+    /// kullanilmaz.
     /// </summary>
     public class NewspaperPanel : MonoBehaviour
     {
+        public const float ReferenceWidth = 1920f;
+        public const float ReferenceHeight = 1080f;
+        public const float SheetWidth = 1080f;
+        public const float SheetHeight = 780f;
+        public const float MinReadableFontSize = 16f;
+        public const float MastheadMaxFontSize = 42f;
+        public const float HeadlineMaxFontSize = 46f;
+        public const string TemplateSpriteKey = "ui_newspaper_template_a";
+        public const string LegacyTemplateSpriteKey = "ui_newspaper_template";
+        public const string MastheadNodeName = "MastheadText";
+        public const string HeadlineNodeName = "HeadlineText";
+
+        // Kagidin 1920x1080 referans tuvalindeki konumu (merkezde 1080x780).
+        public static readonly Rect SheetRectOnScreen = new Rect(420f, 150f, SheetWidth, SheetHeight);
+        // CONTINUE dugmesi: alt ortada, alt kenardan 54 px yukarida 280x56.
+        public static readonly Rect ContinueRectOnScreen = new Rect(820f, 970f, 280f, 56f);
+
+        // Gazete yuzeyindeki tum TMP dugumleri (ad, rect, min/max punto, varsayilan metin).
+        // Ayni ad iki kez yer alamaz; masthead ve manset tekil dugumdur.
+        public static readonly NewspaperTextLayout[] TextLayouts =
+        {
+            new NewspaperTextLayout("MastheadText", 190f, 28f, 700f, 56f, 24f, 42f, "THE DAILY CHRONICLE"),
+            new NewspaperTextLayout("DateLeftText", 40f, 92f, 330f, 24f, 16f, 16f, "VOL. 42  -  EDITION 11"),
+            new NewspaperTextLayout("DateCenterText", 370f, 92f, 340f, 24f, 16f, 16f, "HARBOR CITY  -  MORNING EDITION"),
+            new NewspaperTextLayout("DateRightText", 710f, 92f, 330f, 24f, 16f, 16f, "PRICE: 5 CENTS"),
+            new NewspaperTextLayout("HeadlineText", 40f, 138f, 1000f, 108f, 28f, 46f, ""),
+            new NewspaperTextLayout("SubheadlineText", 80f, 254f, 920f, 44f, 16f, 24f, ""),
+            new NewspaperTextLayout("PhotoCaptionText", 40f, 592f, 660f, 24f, 16f, 16f, "Harbor Bay - morning edition photograph"),
+            new NewspaperTextLayout("QuoteText", 520f, 368f, 168f, 140f, 16f, 18f, "\"The harbor never sleeps.\nIt just counts.\""),
+            new NewspaperTextLayout("QuoteByText", 520f, 520f, 168f, 32f, 16f, 16f, "- Old Docks Proverb"),
+            new NewspaperTextLayout("BodyText", 40f, 624f, 660f, 122f, 16f, 21f, ""),
+            new NewspaperTextLayout("SideHeaderText", 734f, 320f, 306f, 26f, 17f, 17f, "ALSO INSIDE"),
+            new NewspaperTextLayout("SideTitle1Text", 734f, 360f, 306f, 26f, 19f, 19f, "Harbor rents climb"),
+            new NewspaperTextLayout("SideBody1Text", 734f, 386f, 306f, 42f, 16f, 16f, "Dockland landlords raise the weekly rate again."),
+            new NewspaperTextLayout("SideTitle2Text", 734f, 442f, 306f, 26f, 19f, 19f, "Ferry schedule shifts"),
+            new NewspaperTextLayout("SideBody2Text", 734f, 468f, 306f, 42f, 16f, 16f, "Morning crossings move to the half hour."),
+            new NewspaperTextLayout("SideTitle3Text", 734f, 524f, 306f, 26f, 19f, 19f, "Late fog warning"),
+            new NewspaperTextLayout("SideBody3Text", 734f, 550f, 306f, 42f, 16f, 16f, "Lamplighters keep the waterfront lit until dawn."),
+            new NewspaperTextLayout("SideTitle4Text", 734f, 606f, 306f, 26f, 19f, 19f, "Patrols step up"),
+            new NewspaperTextLayout("SideBody4Text", 734f, 632f, 306f, 42f, 16f, 16f, "Police add a second beat along the pier."),
+            new NewspaperTextLayout("WeatherText", 742f, 680f, 290f, 58f, 16f, 16f, "WEATHER\nFog at dawn, clearing by noon."),
+        };
+
+        public static NewspaperTextLayout TextSpec(string name)
+        {
+            for (int i = 0; i < TextLayouts.Length; i++)
+            {
+                if (string.Equals(TextLayouts[i].Name, name, StringComparison.Ordinal)) return TextLayouts[i];
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Eski opak ui_newspaper_template(_0) ve turevleri yasak; yalniz P7
+        /// seffaf _a sablonu (sprite ya da doku adi) kabul edilir.
+        /// </summary>
+        public static bool IsUsableTemplateSpriteName(string spriteName, string textureName)
+        {
+            if (string.IsNullOrEmpty(spriteName) && string.IsNullOrEmpty(textureName)) return false;
+            if (IsLegacyTemplateName(spriteName) || IsLegacyTemplateName(textureName)) return false;
+            return StartsWithTemplateKey(spriteName) || StartsWithTemplateKey(textureName);
+        }
+
+        private static bool StartsWithTemplateKey(string name)
+        {
+            return !string.IsNullOrEmpty(name)
+                && name.StartsWith(TemplateSpriteKey, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsLegacyTemplateName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (name.StartsWith(TemplateSpriteKey, StringComparison.OrdinalIgnoreCase)) return false;
+            return name.Equals(LegacyTemplateSpriteKey, StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith(LegacyTemplateSpriteKey + "_", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsUsableTemplateSprite(Sprite sprite)
+        {
+            if (sprite == null) return false;
+            string textureName = sprite.texture != null ? sprite.texture.name : null;
+            return IsUsableTemplateSpriteName(sprite.name, textureName);
+        }
+
+        /// <summary>
+        /// Limelight Regular'in kalin+ince kaymis cizgili glifleri krem kagitta
+        /// cift basim hayaleti gibi okunur; gazete basligi/manşeti bu fontu kullanmaz.
+        /// </summary>
+        public static bool IsDoublePrintFontName(string fontName)
+        {
+            return !string.IsNullOrEmpty(fontName)
+                && fontName.IndexOf("limelight", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        public static NewspaperLayerState ResolveLayers(bool hasUsableTemplate)
+        {
+            return hasUsableTemplate
+                ? new NewspaperLayerState { ShowTemplate = true, ShowCodeDecor = false, ShowCodePaperStack = false }
+                : new NewspaperLayerState { ShowTemplate = false, ShowCodeDecor = true, ShowCodePaperStack = true };
+        }
+
+        private TextMeshProUGUI _masthead;
         private TextMeshProUGUI _headline;
         private TextMeshProUGUI _subheadline;
         private TextMeshProUGUI _body;
@@ -23,7 +178,13 @@ namespace HouseEdge.UI
         private Image _templateImage;
         private Image _photoImage;
         private Image _photoFrame;
+        private Image _paperImage;
         private GameObject _paperDecor;
+        private GameObject _paperShadow;
+        private GameObject _paperBackSheet;
+        private GameObject _photoFrameInner;
+        private GameObject _weatherBox;
+        private bool _hasTemplate;
         private readonly NarrativeModalChrome _chrome = new NarrativeModalChrome();
 
         // Sahne kurucusu (SceneBuilder) gercek gorselleri baglar; kayit
@@ -61,30 +222,56 @@ namespace HouseEdge.UI
         {
             if (_initialized) return;
             _initialized = true;
-            _headline = UiLookup.FindText(transform, "HeadlineText");
+            _masthead = UiLookup.FindText(transform, MastheadNodeName);
+            _headline = UiLookup.FindText(transform, HeadlineNodeName);
             _subheadline = UiLookup.FindText(transform, "SubheadlineText");
             _body = UiLookup.FindText(transform, "BodyText");
             _photoCaption = UiLookup.FindText(transform, "PhotoCaptionText");
             _templateImage = UiLookup.FindImage(transform, "TemplateImage");
             _photoImage = UiLookup.FindImage(transform, "PhotoImage");
             _photoFrame = UiLookup.FindImage(transform, "PhotoFrame");
+            _paperImage = UiLookup.FindImage(transform, "NewspaperSheet");
             Transform decor = UiLookup.FindChild(transform, "PaperDecor");
             _paperDecor = decor != null ? decor.gameObject : null;
+            Transform shadow = UiLookup.FindChild(transform, "PaperShadow");
+            _paperShadow = shadow != null ? shadow.gameObject : null;
+            Transform backSheet = UiLookup.FindChild(transform, "PaperBackSheet");
+            _paperBackSheet = backSheet != null ? backSheet.gameObject : null;
+            Transform frameInner = UiLookup.FindChild(transform, "PhotoFrameInner");
+            _photoFrameInner = frameInner != null ? frameInner.gameObject : null;
+            Transform weatherBox = UiLookup.FindChild(transform, "WeatherBox");
+            _weatherBox = weatherBox != null ? weatherBox.gameObject : null;
 
-            TMPro.TMP_FontAsset titleFont = UiFontRegistry.ResolveTitle();
-            if (titleFont != null) UiFontRegistry.ApplyFont(_headline, titleFont);
+            // Gazete tipografisi tek cizgili Barlow Bold: Limelight'in kaymis
+            // ince cizgileri krem kagitta ikinci basim gibi gorunuyordu (r8).
+            UiFontRegistry.ApplyBold(_masthead);
+            UiFontRegistry.ApplyBold(_headline);
             UiFontRegistry.ApplySemiBold(_subheadline);
             UiFontRegistry.ApplyBody(_body);
             UiFontRegistry.ApplyBody(_photoCaption);
+            ApplyCleanInk(_masthead);
+            ApplyCleanInk(_headline);
+            ApplyCleanInk(_subheadline);
+            ApplyCleanInk(_body);
+            ApplyCleanInk(_photoCaption);
 
             Color ink = UiTheme.PaperInk;
             Color muted = UiTheme.PaperMuted;
+            if (_masthead != null)
+            {
+                _masthead.color = ink;
+                _masthead.enableAutoSizing = true;
+                _masthead.fontSizeMax = MastheadMaxFontSize;
+                _masthead.fontSizeMin = 24f;
+                _masthead.textWrappingMode = TextWrappingModes.NoWrap;
+                _masthead.overflowMode = TextOverflowModes.Truncate;
+            }
             if (_headline != null)
             {
                 _headline.color = ink;
                 _headline.enableAutoSizing = true;
-                _headline.fontSizeMax = 46f;
-                _headline.fontSizeMin = 26f;
+                _headline.fontSizeMax = HeadlineMaxFontSize;
+                _headline.fontSizeMin = 28f;
                 _headline.textWrappingMode = TextWrappingModes.Normal;
                 _headline.overflowMode = TextOverflowModes.Truncate;
             }
@@ -93,7 +280,7 @@ namespace HouseEdge.UI
                 _subheadline.color = muted;
                 _subheadline.enableAutoSizing = true;
                 _subheadline.fontSizeMax = 24f;
-                _subheadline.fontSizeMin = 15f;
+                _subheadline.fontSizeMin = 16f;
                 _subheadline.textWrappingMode = TextWrappingModes.Normal;
                 _subheadline.overflowMode = TextOverflowModes.Truncate;
             }
@@ -109,12 +296,18 @@ namespace HouseEdge.UI
             }
             if (_photoCaption != null) _photoCaption.color = muted;
 
-            // P7 seffaf gazete sablonu varsa birincil zemin odur; yoksa kod
-            // cizimi kagit dekoru gorunur (opak gri placeholder asla kullanilmaz).
-            bool hasTemplate = _templateImage != null && _templateImage.sprite != null
-                && _templateImage.sprite.name != "ui_newspaper_template";
-            if (_templateImage != null) _templateImage.gameObject.SetActive(hasTemplate);
-            if (_paperDecor != null) _paperDecor.SetActive(!hasTemplate);
+            // P7 seffaf gazete sablonu (_a) varsa birincil zemin odur; yoksa
+            // kod cizimi krem kagit dekoru gorunur. Eski opak ui_newspaper_template
+            // sprite'i adi/doku adi ne olursa olsun reddedilir.
+            _hasTemplate = _templateImage != null && IsUsableTemplateSprite(_templateImage.sprite);
+            NewspaperLayerState layers = ResolveLayers(_hasTemplate);
+            if (_templateImage != null) _templateImage.gameObject.SetActive(layers.ShowTemplate);
+            if (_paperDecor != null) _paperDecor.SetActive(layers.ShowCodeDecor);
+            if (_paperShadow != null) _paperShadow.SetActive(layers.ShowCodePaperStack);
+            if (_paperBackSheet != null) _paperBackSheet.SetActive(layers.ShowCodePaperStack);
+            if (_paperImage != null) _paperImage.enabled = layers.ShowCodePaperStack;
+            if (_photoFrameInner != null) _photoFrameInner.SetActive(!_hasTemplate);
+            if (_weatherBox != null) _weatherBox.SetActive(!_hasTemplate);
 
             UiLookup.FindButton(transform, "CloseButton", delegate
             {
@@ -122,6 +315,44 @@ namespace HouseEdge.UI
                 Close();
             });
             gameObject.SetActive(false);
+        }
+
+        // TMP underlay/outline golgesi krem kagitta ikinci basim yaratmasin:
+        // paylasilan materyal temizse dokunulmaz, degilse metne ozel kopyada sifirlanir.
+        private static void ApplyCleanInk(TextMeshProUGUI text)
+        {
+            if (text == null) return;
+            Shadow shadow = text.GetComponent<Shadow>();
+            if (shadow != null) shadow.enabled = false;
+            Outline outline = text.GetComponent<Outline>();
+            if (outline != null) outline.enabled = false;
+            Material shared = text.fontSharedMaterial;
+            if (shared == null || !NeedsUnderlayCleanup(shared)) return;
+            Material instance = text.fontMaterial;
+            if (instance == null) return;
+            ZeroUnderlay(instance);
+        }
+
+        internal static bool NeedsUnderlayCleanup(Material material)
+        {
+            if (material == null) return false;
+            return NonZero(material, "_UnderlayOffsetX") || NonZero(material, "_UnderlayOffsetY")
+                || NonZero(material, "_UnderlayDilate") || NonZero(material, "_UnderlaySoftness")
+                || NonZero(material, "_OutlineWidth");
+        }
+
+        private static bool NonZero(Material material, string property)
+        {
+            return material.HasProperty(property) && Mathf.Abs(material.GetFloat(property)) > 0.0001f;
+        }
+
+        private static void ZeroUnderlay(Material material)
+        {
+            if (material.HasProperty("_UnderlayOffsetX")) material.SetFloat("_UnderlayOffsetX", 0f);
+            if (material.HasProperty("_UnderlayOffsetY")) material.SetFloat("_UnderlayOffsetY", 0f);
+            if (material.HasProperty("_UnderlayDilate")) material.SetFloat("_UnderlayDilate", 0f);
+            if (material.HasProperty("_UnderlaySoftness")) material.SetFloat("_UnderlaySoftness", 0f);
+            if (material.HasProperty("_OutlineWidth")) material.SetFloat("_OutlineWidth", 0f);
         }
 
         public void Show(NewspaperEntry entry)
@@ -133,6 +364,7 @@ namespace HouseEdge.UI
                 return;
             }
 
+            UiLookup.SetText(_masthead, "THE DAILY CHRONICLE");
             UiLookup.SetText(_headline, entry.HeadlineEn);
             UiLookup.SetText(_subheadline, entry.SubheadlineEn);
             UiLookup.SetText(_body, entry.BodyEn);
@@ -169,7 +401,8 @@ namespace HouseEdge.UI
                     _photoImage.enabled = false;
                 }
             }
-            if (_photoFrame != null) _photoFrame.gameObject.SetActive(photo != null);
+            // Sablon modunda cerceve sablondan gelir; kod cercevesi tekrar cizilmez.
+            if (_photoFrame != null) _photoFrame.gameObject.SetActive(photo != null && !_hasTemplate);
             UiLookup.SetText(_photoCaption, CaptionFor(entry));
         }
 
