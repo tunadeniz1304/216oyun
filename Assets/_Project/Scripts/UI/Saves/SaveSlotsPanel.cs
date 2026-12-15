@@ -12,11 +12,13 @@ using UnityEngine.UI;
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Kayit slotu secim paneli (W3/D-10): autosave + 3 manuel slotun
-    /// kartlari (karakter adi, gece, mekan, kasa, tarih). Load secilen
-    /// slotu SlotPicked ile bildirir (MainMenu sahne rotasini yapar);
-    /// Delete iki tiklamali onay ister (ilki kol kurar, ikincisi siler),
-    /// sonra kartlar tazelenir. Kartlar CardsRoot altina runtime'da kurulur.
+    /// Kayıt slotu seçim paneli (W3/D-10; UI-G1 "kayıt kartı" dili): autosave +
+    /// 3 manuel slot. Her kartta solda altın çerçeveli 72 px slot madalyonu,
+    /// altın "NIGHT n" rozeti, 24 px oyuncu adı, mekân çipi, yeşil kasa çipi ve
+    /// küçük tarih satırı bulunur; autosave kartı altın "AUTOSAVE" kurdelesiyle
+    /// ayrışır, boş slotlar kesikli altın çerçeveyle "Empty slot" der. Load
+    /// seçilen slotu SlotPicked ile bildirir (MainMenu sahne rotasını yapar);
+    /// Delete iki tıklamalı onay ister (ilki kolu kurar, ikincisi siler).
     /// </summary>
     public class SaveSlotsPanel : MonoBehaviour
     {
@@ -74,6 +76,13 @@ namespace HouseEdge.UI
             _armedDeleteSlot = -1;
             gameObject.SetActive(true);
             Refresh();
+            UiPopTween tween = UiPopTween.Ensure(gameObject);
+            if (tween != null)
+            {
+                Transform panel = UiLookup.FindChild(transform, "SlotsPanel");
+                UiPopTween panelTween = panel != null ? UiPopTween.Ensure(panel.gameObject) : tween;
+                panelTween.PlayPanelIntro();
+            }
         }
 
         public void Close()
@@ -122,28 +131,34 @@ namespace HouseEdge.UI
         // R8: kart satiri olculeri (kurucu + sinir kutusu testleri ayni kaynagi kullanir).
         public const float CardsRootPaddingX = 32f;
         public const float CardContentWidth = PanelWidth - 2f * CardsRootPaddingX; // 1176
-        public const float CardTextX = 24f;
-        public const float CardTextWidth = 760f;
-        // FIX-14 (VP9-23): hiyerarsi ad -> meta. Slot adi 24 px ustte, bilgi
-        // satiri (gece/mekan/kasa/tarih) 16 px altta; dikey bosluklar dengeli
-        // (ust 24, alt 24) ve Load/Delete hizasi (y=64, 44 px) degismedi.
         public const float CardTitleFontSize = 24f;
         public const float CardTitleMinFontSize = 17f;
-        public const float CardMetaFontSize = 16f;
-        public const float CardMetaMinFontSize = 16f;
-        // Geriye uyumlu adlar (eski cagrilar/telemetri).
-        public const float CardDetailFontSize = CardMetaFontSize;
-        public const float CardDetailMinFontSize = CardMetaMinFontSize;
-        public const float CardTitleTop = 24f;
-        public const float CardTitleHeight = 38f;
-        public const float CardMetaTop = 66f;
-        public const float CardMetaHeight = 28f;
         public const float CardButtonX = 800f;
         public const float CardButtonSpacing = 12f;
         public const float CardButtonWidth = 170f;
         public const float CardButtonHeight = 44f;
         public const float CardDeleteButtonX = CardButtonX + CardButtonWidth + CardButtonSpacing; // 982
         public const float CardButtonTopY = 64f;
+
+        // ---- UI-G1 kayıt kartı ölçüleri ----
+
+        public const float CardMedallionSize = 72f;
+        public const float CardMedallionX = 16f;
+        public const float CardMedallionTop = 23f;
+        public const float CardNightTop = 12f;
+        public const float CardNightX = 136f;
+        public const float CardNameTop = 6f;
+        public const float CardNameHeight = 40f;
+        public const float CardNameX = 240f;
+        public const float CardChipTop = 46f;
+        public const float CardChipHeight = 26f;
+        public const float CardDateTop = 78f;
+        public const float CardDateHeight = 24f;
+        public const float CardDateFontSize = 16f;
+        public const float CardRibbonWidth = 116f;
+        public const float CardRibbonHeight = 24f;
+        public const float CardRibbonTop = -10f;
+        public const float CardTextRightLimit = CardButtonX - 8f;
 
         public static readonly Color CardBackgroundColor = UiTheme.WithAlpha(UiTheme.Navy700, 0.96f);
         public static readonly Color CardTitleColor = UiTheme.Cream100;
@@ -154,19 +169,109 @@ namespace HouseEdge.UI
         public static readonly Color DeleteButtonTextColor = UiTheme.Cream100;
         public static readonly Color DisabledButtonTint = new Color(0.55f, 0.58f, 0.62f, 0.38f);
         public static readonly Color DisabledButtonLabelColor = UiTheme.Hex("8C97A3");
+        public static readonly Color AutosaveSurface = UiTheme.Hex("24413F");
+        public static readonly Color EmptySurface = UiTheme.Hex("1A2634");
+        public static readonly Color CardHoverSurface = UiTheme.Hex("35485F");
+        public static readonly Color DateColor = UiTheme.Hex("93A3B3");
 
-        /// <summary>Slot adi (birincil baslik): kartin ustunde, tek gercek ad.</summary>
-        public static Rect CardTitleRect()
+        /// <summary>Kartın durumu (renk/rozet/çerçeve seçimini belirler).</summary>
+        public enum SlotCardState
         {
-            return new Rect(CardTextX, CardTitleTop, CardTextWidth, CardTitleHeight);
+            Empty = 0,
+            Damaged = 1,
+            Saved = 2,
+            Autosave = 3
         }
 
-        /// <summary>Meta satiri (gece · mekan · kasa · tarih): adin ALTINDA.</summary>
-        public static Rect CardMetaRect()
+        public static SlotCardState StateFor(SaveSlotSummary summary)
         {
-            return new Rect(CardTextX, CardMetaTop, CardTextWidth, CardMetaHeight);
+            if (summary == null) return SlotCardState.Empty;
+            if (summary.Exists) return summary.SlotId == SaveSlots.Autosave
+                ? SlotCardState.Autosave
+                : SlotCardState.Saved;
+            return summary.FileExists ? SlotCardState.Damaged : SlotCardState.Empty;
         }
 
+        /// <summary>Gece rozeti: "NIGHT 6"; kayıtlı değilse "EMPTY".</summary>
+        public static string FormatNightBadge(SaveSlotSummary summary)
+        {
+            if (summary == null || !summary.Exists || summary.NightNumber <= 0) return "EMPTY";
+            return "NIGHT " + summary.NightNumber;
+        }
+
+        /// <summary>Kasa çipi: binlik ayırıcılı ("$78,038").</summary>
+        public static string FormatCashChip(int cash)
+        {
+            return HudTextFormatter.FormatCash(cash);
+        }
+
+        /// <summary>Mekân çipi metni: kayıt varsa mekân, boşsa yönlendirme.</summary>
+        public static string FormatVenueChip(SaveSlotSummary summary)
+        {
+            if (summary == null) return "";
+            if (summary.Exists)
+            {
+                return string.IsNullOrEmpty(summary.VenueName) ? "Street" : summary.VenueName;
+            }
+            return summary.FileExists ? "Damaged save" : "No save yet";
+        }
+
+        /// <summary>Kart başlığı: kayıtta oyuncu adı, boşta "Empty slot".</summary>
+        public static string FormatCardTitle(SaveSlotSummary summary)
+        {
+            if (summary == null) return "Empty slot";
+            if (summary.Exists) return string.IsNullOrEmpty(summary.PlayerName) ? "Player" : summary.PlayerName;
+            return summary.FileExists ? "Damaged save" : "Empty slot";
+        }
+
+        /// <summary>Tarih satırı (küçük gri); bilinmeyen tarih boş kalır.</summary>
+        public static string FormatDateLine(SaveSlotSummary summary)
+        {
+            if (summary == null || !summary.Exists) return "";
+            string text = summary.SavedDateText ?? "";
+            return text == "Unknown date" ? "" : text;
+        }
+
+        /// <summary>Manuel slot etiketi ("SLOT 2"); autosave'de kurdele kullanılır.</summary>
+        public static string FormatSlotTag(SaveSlotSummary summary)
+        {
+            if (summary == null) return "";
+            if (summary.SlotId == SaveSlots.Autosave) return "";
+            return summary.SlotLabel != null ? summary.SlotLabel.ToUpperInvariant() : "";
+        }
+
+        /// <summary>Slot madalyonu (72 px altın çerçeveli ikon).</summary>
+        public static Rect CardMedallionRect()
+        {
+            return new Rect(CardMedallionX, CardMedallionTop, CardMedallionSize, CardMedallionSize);
+        }
+
+        /// <summary>"NIGHT n" altın rozeti.</summary>
+        public static Rect CardNightBadgeRect()
+        {
+            return new Rect(CardNightX, CardNightTop, 110f, CardChipHeight);
+        }
+
+        /// <summary>Oyuncu adı satırı (24 px) — slot etiketi çipine yer bırakır.</summary>
+        public static Rect CardNameRect()
+        {
+            return new Rect(CardNameX, CardNameTop, CardTextRightLimit - CardNameX - 96f, CardNameHeight);
+        }
+
+        /// <summary>Mekân çipi (genişlik metne göre; burada üst sınır).</summary>
+        public static Rect CardVenueChipRect(float width)
+        {
+            return new Rect(CardNightX, CardChipTop, Mathf.Min(width, CardTextRightLimit - CardNightX),
+                CardChipHeight);
+        }
+
+        /// <summary>Tarih satırı (küçük gri).</summary>
+        public static Rect CardDateRect()
+        {
+            return new Rect(CardNightX, CardDateTop, CardTextRightLimit - CardNightX, CardDateHeight);
+        }
+
+        /// <summary>Load (oyna) / Delete (çöp) düğmeleri: 44 px dokunma hedefi.</summary>
         public static Rect CardButtonRect(bool delete)
         {
             return new Rect(delete ? CardDeleteButtonX : CardButtonX, CardButtonTopY,
@@ -174,54 +279,33 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// FIX-14: kart basligi slot adi+oyuncu; meta satiri ayni bilgileri
-        /// tekrar etmeden gece/mekan/kasa/tarihi tasir (bos/bozuk slotlar dahil).
+        /// UI-G1: yeni kart yerleşiminin tüm parçaları kart ve içerik sınırları
+        /// içinde mi (madalyon, gece rozeti, ad, çipler, tarih, Load/Delete)?
         /// </summary>
-        public static string SlotTitleText(string slotLabel, string playerName, bool exists)
+        public static bool CardPiecesFit()
         {
-            string label = slotLabel ?? "";
-            if (!exists) return label;
-            string name = playerName ?? "";
-            if (name.Length == 0) return label;
-            return label + " — " + name;
-        }
-
-        /// <summary>
-        /// Meta satiri: kasa HudTextFormatter.FormatCash ile binlik ayiricili
-        /// yazilir; bos slot "Empty slot", bozuk dosya "Damaged save — ...".
-        /// </summary>
-        public static string SlotMetaText(bool exists, bool fileExists, int nightNumber, string venueName,
-            int cash, string savedDateText)
-        {
-            if (exists)
-            {
-                return "Night " + nightNumber + "  •  " + (venueName ?? "")
-                    + "  •  " + HudTextFormatter.FormatCash(cash)
-                    + "  •  " + (savedDateText ?? "");
-            }
-            if (fileExists) return "Damaged save — the harbor could not read this one.";
-            return "Empty slot";
-        }
-
-        /// <summary>
-        /// FIX-14: kart icindeki metin/dugme bloklari kart genisligi icinde mi
-        /// ve baslik meta satirinin gercekten ustunde mi?
-        /// </summary>
-        public static bool CardContentFits()
-        {
-            Rect title = CardTitleRect();
-            Rect meta = CardMetaRect();
+            Rect medallion = CardMedallionRect();
+            Rect night = CardNightBadgeRect();
+            Rect name = CardNameRect();
+            Rect venue = CardVenueChipRect(240f);
+            Rect date = CardDateRect();
             Rect load = CardButtonRect(false);
             Rect delete = CardButtonRect(true);
-            return CardTextX >= 0f
-                && title.yMax <= meta.yMin - 2f
-                && title.xMax <= load.xMin - 8f
-                && meta.xMax <= load.xMin - 8f
-                && title.yMin >= 16f
-                && meta.yMax <= CardHeight - 16f
-                && delete.xMax <= CardContentWidth - 24f
-                && load.xMax <= delete.xMin
-                && CardButtonTopY + CardButtonHeight <= CardHeight - 4f;
+            return InsideCard(medallion) && InsideCard(night) && InsideCard(name)
+                && InsideCard(venue) && InsideCard(date) && InsideCard(load) && InsideCard(delete)
+                && name.xMin >= night.xMin
+                && name.yMin <= night.yMin
+                && date.yMin >= venue.yMax
+                && name.xMax <= load.xMin - 8f
+                && venue.xMax <= load.xMin - 8f
+                && date.xMax <= load.xMin - 8f
+                && medallion.yMax <= CardHeight - 8f;
+        }
+
+        private static bool InsideCard(Rect rect)
+        {
+            return rect.xMin >= 0f && rect.yMin >= 0f
+                && rect.xMax <= CardContentWidth && rect.yMax <= CardHeight;
         }
 
         /// <summary>Kart alanı ilk kartın üstünü başlık bandının altına güvenli payla koyar.</summary>
@@ -247,30 +331,102 @@ namespace HouseEdge.UI
             cardRect.anchorMax = new Vector2(1f, 1f);
             cardRect.pivot = new Vector2(0.5f, 1f);
             cardRect.sizeDelta = new Vector2(0f, CardHeight);
-            card.GetComponent<Image>().color = CardBackgroundColor;
             var layout = card.AddComponent<LayoutElement>();
             layout.preferredHeight = CardHeight;
             layout.minHeight = CardHeight;
             layout.flexibleHeight = 0f;
             layout.flexibleWidth = 1f;
 
+            SlotCardState state = StateFor(summary);
+            bool empty = state == SlotCardState.Empty;
+            bool autosave = state == SlotCardState.Autosave;
+            bool damaged = state == SlotCardState.Damaged;
+
+            Color surface = autosave ? AutosaveSurface : (empty ? EmptySurface : CardBackgroundColor);
+            var cardImage = card.GetComponent<Image>();
+            UiGameCards.ApplyCard(cardImage, surface);
+            Image frame = UiGameCards.Frame(card.transform, "HoverFrame",
+                new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0f), 1.5f);
+            UiGameCards.AddHover(card, cardImage, surface, CardHoverSurface, cardRect, frame,
+                UiTheme.Gold400, 0f);
+
+            if (empty || damaged)
+            {
+                Image dashed = UiGameCards.DashedFrame(card.transform, "EmptyFrame",
+                    CardContentWidth, CardHeight, damaged ? UiTheme.Red600 : UiTheme.GoldBorder);
+                dashed.transform.SetSiblingIndex(1);
+            }
+
+            if (autosave) CreateAutosaveRibbon(card.transform);
+
+            Rect medallion = CardMedallionRect();
+            GameIcon glyph = autosave ? GameIcon.Moon : (empty || damaged ? GameIcon.Lock : GameIcon.Building);
+            RectTransform medallionContent = UiGameCards.Medallion(card.transform, "SlotMedallion",
+                CardMedallionSize, UiGameCards.CardInset,
+                autosave ? UiTheme.Gold400 : (empty ? UiTheme.GoldBorder : UiGameCards.RimCream), glyph,
+                autosave ? UiTheme.Gold400 : (empty ? UiTheme.GoldBorder : UiTheme.Cream100));
+            UiGameCards.Place(medallionContent.parent as RectTransform, medallion.x, medallion.y,
+                CardMedallionSize, CardMedallionSize);
+
+            // Gece rozeti (altın çip).
+            Rect nightRect = CardNightBadgeRect();
+            RectTransform nightChip = UiGameCards.Chip(card.transform, "NightBadge", GameIcon.Moon,
+                FormatNightBadge(summary), summary.Exists ? ChipTone.Gold : ChipTone.Muted, 16f,
+                CardChipHeight);
+            UiGameCards.Place(nightChip, nightRect.x, nightRect.y, nightChip.sizeDelta.x, CardChipHeight);
+
+            // Oyuncu adı (24 px) / "Empty slot".
+            Rect nameRect = CardNameRect();
+            TextMeshProUGUI title = UiGameCards.Label(card.transform, "CardTitleText", FormatCardTitle(summary),
+                CardTitleFontSize, state == SlotCardState.Saved || autosave
+                    ? CardTitleColor
+                    : UiTheme.Light400, true);
+            UiGameCards.Place(title.rectTransform, nameRect.x, nameRect.y, nameRect.width, nameRect.height);
+
+            string slotTag = FormatSlotTag(summary);
+            if (!string.IsNullOrEmpty(slotTag))
+            {
+                RectTransform tag = UiGameCards.Chip(card.transform, "SlotTag", GameIcon.Tag, slotTag,
+                    ChipTone.Navy, 16f, CardChipHeight);
+                UiGameCards.PlaceRight(tag, CardContentWidth - CardTextRightLimit, CardNameTop + 4f,
+                    tag.sizeDelta.x, CardChipHeight);
+            }
+
+            // Mekân çipi + kasa çipi (yeşil) aynı satırda.
+            float cursor = nightRect.x;
+            string venueText = FormatVenueChip(summary);
+            if (!string.IsNullOrEmpty(venueText))
+            {
+                RectTransform venueChip = UiGameCards.Chip(card.transform, "VenueChip",
+                    damaged ? GameIcon.Lock : GameIcon.Building, venueText,
+                    damaged ? ChipTone.Red : (empty ? ChipTone.Muted : ChipTone.Cream), 16f, CardChipHeight);
+                float width = Mathf.Min(venueChip.sizeDelta.x, 330f);
+                UiGameCards.Place(venueChip, cursor, CardChipTop, width, CardChipHeight);
+                cursor += width + UiGameCards.ChipGap;
+            }
+            if (summary.Exists)
+            {
+                RectTransform cashChip = UiGameCards.Chip(card.transform, "CashChip", GameIcon.Coin,
+                    FormatCashChip(summary.Cash), ChipTone.Green, 16f, CardChipHeight);
+                UiGameCards.Place(cashChip, cursor, CardChipTop, cashChip.sizeDelta.x, CardChipHeight);
+                cursor += cashChip.sizeDelta.x + UiGameCards.ChipGap;
+            }
+
+            string dateLine = FormatDateLine(summary);
+            if (dateLine.Length > 0)
+            {
+                Rect dateRect = CardDateRect();
+                TextMeshProUGUI date = UiGameCards.Label(card.transform, "CardDateText", dateLine,
+                    CardDateFontSize, DateColor);
+                UiGameCards.Place(date.rectTransform, dateRect.x, dateRect.y, dateRect.width,
+                    dateRect.height);
+            }
+
             int slotId = summary.SlotId;
-            string titleText = SlotTitleText(summary.SlotLabel, summary.PlayerName, summary.Exists);
-            string detailText = SlotMetaText(summary.Exists, summary.FileExists, summary.NightNumber,
-                summary.VenueName, summary.Cash, summary.SavedDateText);
-
-            // FIX-14: ad once (ustte), meta altta; eski ters sira kaldirildi.
-            Rect titleRect = CardTitleRect();
-            AddFixedText(card.transform, "TitleText", titleText, CardTitleFontSize, CardTitleMinFontSize, true,
-                new Vector2(titleRect.x, titleRect.y), new Vector2(titleRect.width, titleRect.height), CardTitleColor);
-            Rect metaRect = CardMetaRect();
-            AddFixedText(card.transform, "DetailText", detailText, CardMetaFontSize, CardMetaMinFontSize, false,
-                new Vector2(metaRect.x, metaRect.y), new Vector2(metaRect.width, metaRect.height), CardDetailColor);
-
             Rect loadRect = CardButtonRect(false);
             Button loadButton = AddFixedButton(card.transform, "LoadButton", "Load",
                 new Vector2(loadRect.x, loadRect.y), new Vector2(loadRect.width, loadRect.height),
-                LoadButtonColor, LoadButtonTextColor, summary.Exists);
+                LoadButtonColor, LoadButtonTextColor, summary.Exists, GameIcon.Play, UiTheme.Ink900);
             loadButton.onClick.AddListener(delegate
             {
                 AudioManager.Click();
@@ -282,12 +438,21 @@ namespace HouseEdge.UI
             Button deleteButton = AddFixedButton(card.transform, "DeleteButton",
                 _armedDeleteSlot == slotId ? "Sure?" : "Delete",
                 new Vector2(deleteRect.x, deleteRect.y), new Vector2(deleteRect.width, deleteRect.height),
-                DeleteButtonColor, DeleteButtonTextColor, canDelete);
+                DeleteButtonColor, DeleteButtonTextColor, canDelete, GameIcon.Trash, UiTheme.Cream100);
             deleteButton.onClick.AddListener(delegate
             {
                 AudioManager.Click();
                 OnDeleteClicked(slotId);
             });
+        }
+
+        /// <summary>Autosave kartının sol üstünde altın kurdele.</summary>
+        private static void CreateAutosaveRibbon(Transform card)
+        {
+            RectTransform ribbon = UiGameCards.Chip(card, "AutosaveRibbon", GameIcon.Moon, "AUTOSAVE",
+                ChipTone.Gold, 16f, CardRibbonHeight, CardRibbonWidth);
+            UiGameCards.Place(ribbon, 14f, CardRibbonTop, CardRibbonWidth, CardRibbonHeight);
+            UiGameCards.AddShadow(ribbon.GetComponent<Image>(), 0.35f, -2f);
         }
 
         private void OnLoadClicked(int slotId)
@@ -365,82 +530,14 @@ namespace HouseEdge.UI
             SceneFlow.LoadVenue();
         }
 
-        private static void AddFixedText(Transform parent, string name, string text, float fontSize, float minFontSize,
-            bool title, Vector2 anchoredPosition, Vector2 sizeDelta, Color color)
-        {
-            var obj = new GameObject(name, typeof(RectTransform));
-            obj.transform.SetParent(parent, false);
-            var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            // Top-left anchor/pivot: pozitif y yukari gider; satirlar kartin
-            // ustunden asagi yerlessin diye y negatiflenir (BUG-R7-08).
-            rect.anchoredPosition = new Vector2(anchoredPosition.x, -anchoredPosition.y);
-            rect.sizeDelta = sizeDelta;
-            var tmp = obj.AddComponent<TextMeshProUGUI>();
-            tmp.text = text ?? "";
-            tmp.fontSize = fontSize;
-            tmp.alignment = TextAlignmentOptions.Left;
-            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
-            tmp.fontSizeMax = fontSize;
-            tmp.fontSizeMin = minFontSize;
-            tmp.enableAutoSizing = true;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.overflowMode = TextOverflowModes.Ellipsis;
-            tmp.color = color;
-            if (title) UiFontRegistry.ApplyTitle(tmp);
-            else UiFontRegistry.ApplyBody(tmp);
-        }
-
-        private static Sprite _roundedButtonSprite;
-
-        /// <summary>
-        /// R8: krem/kirmizi dugmeler icin 9-slice yuvarlatilmis cerceve sprite'i
-        /// (runtime uretilir; harici sprite referansi gerektirmez).
-        /// </summary>
-        private static Sprite RoundedButtonSprite()
-        {
-            if (_roundedButtonSprite != null) return _roundedButtonSprite;
-            const int size = 48;
-            const float radius = 18f;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            texture.name = "save_slot_button_rounded";
-            texture.filterMode = FilterMode.Bilinear;
-            texture.wrapMode = TextureWrapMode.Clamp;
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = Mathf.Max(0f, Mathf.Max(radius - x - 0.5f, x + 0.5f - (size - radius)));
-                    float dy = Mathf.Max(0f, Mathf.Max(radius - y - 0.5f, y + 0.5f - (size - radius)));
-                    float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                    float alpha = Mathf.Clamp01(radius - distance + 0.5f);
-                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
-                }
-            }
-            texture.SetPixels32(pixels);
-            texture.Apply(false, false);
-            float border = radius + 2f;
-            _roundedButtonSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size),
-                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
-                new Vector4(border, border, border, border));
-            _roundedButtonSprite.name = "save_slot_button_rounded";
-            _roundedButtonSprite.hideFlags = HideFlags.HideAndDontSave;
-            return _roundedButtonSprite;
-        }
-
         private static Button AddFixedButton(Transform parent, string name, string label,
-            Vector2 anchoredPosition, Vector2 sizeDelta, Color buttonColor, Color textColor, bool interactable)
+            Vector2 anchoredPosition, Vector2 sizeDelta, Color buttonColor, Color textColor,
+            bool interactable, GameIcon icon, Color iconColor)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
             var image = obj.GetComponent<Image>();
-            Sprite rounded = RoundedButtonSprite();
-            image.sprite = rounded;
-            image.type = Image.Type.Sliced;
-            image.color = buttonColor;
+            UiGameCards.ApplyPill(image, buttonColor);
             var rect = obj.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
@@ -461,26 +558,15 @@ namespace HouseEdge.UI
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
             button.interactable = interactable;
-            var shadow = obj.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.30f);
-            shadow.effectDistance = new Vector2(0f, -2f);
-            shadow.useGraphicAlpha = true;
+            UiGameCards.AddShadow(image);
 
-            var labelObj = new GameObject("Label", typeof(RectTransform));
-            labelObj.transform.SetParent(obj.transform, false);
-            UiLookup.Stretch(labelObj.GetComponent<RectTransform>());
-            var tmp = labelObj.AddComponent<TextMeshProUGUI>();
-            tmp.text = label ?? "";
-            tmp.fontSize = 22f;
-            tmp.fontSizeMax = 22f;
-            tmp.fontSizeMin = 16f;
-            tmp.enableAutoSizing = true;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.overflowMode = TextOverflowModes.Ellipsis;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
-            tmp.color = interactable ? textColor : DisabledButtonLabelColor;
-            UiFontRegistry.ApplyBody(tmp);
+            UiGameCards.IconImage(obj.transform, "Icon", icon, 18f,
+                interactable ? iconColor : DisabledButtonLabelColor, 14f, (sizeDelta.y - 18f) * 0.5f);
+
+            TextMeshProUGUI tmp = UiGameCards.Label(obj.transform, "Label", label ?? "", 20f,
+                interactable ? textColor : DisabledButtonLabelColor, true, TextAlignmentOptions.Center);
+            UiGameCards.Place(tmp.rectTransform, 30f, 2f, sizeDelta.x - 36f, sizeDelta.y - 4f);
+            if (obj.GetComponent<UiButtonHover>() == null) obj.AddComponent<UiButtonHover>();
             return button;
         }
     }

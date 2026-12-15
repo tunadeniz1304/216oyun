@@ -85,11 +85,17 @@ namespace HouseEdge.Tests.UXDEF
 
             // Portreler satir icinde (ust/alt nefes), butonlar govdeye binmez.
             Assert.LessOrEqual(9f + StaffPanel.PortraitSizeRoster, StaffPanel.RosterRowHeight - 9f + 0.01f,
-                "personel portresi 92 px, 110 px satira 9+9 sigar");
+                "personel portresi satira 9+9 sigar");
             Assert.LessOrEqual(7f + StaffPanel.PortraitSizeCandidate, StaffPanel.CandidateRowHeight - 7f + 0.01f,
-                "aday portresi 74 px, 88 px satira 7+7 sigar");
-            Assert.LessOrEqual(46f + 22f, StaffPanel.RosterRowHeight - 6f - StaffPanel.RosterButtonHeight + 0.01f,
-                "durum satiri dugme bandina binmez");
+                "aday portresi satira 7+7 sigar");
+            // UI-G1: metre kolonu (moral/yorgunluk) ve eylem bandi yatayda ayrik.
+            Assert.LessOrEqual(StaffPanel.CardTextLeft + StaffPanel.CardFatigueX + StaffPanel.MeterWidth,
+                StaffPanel.CardActionLeft, "metre kolonu eylem bandina binmez");
+            Assert.LessOrEqual(StaffPanel.CardActionLeft
+                    + StaffPanel.ActionRowWidth("Leave", "Bonus $30", "Raise $66", "Table", "Fire"),
+                StaffPanel.CardRightEdge + 0.01f, "bes eylem tek satirda karta sigar");
+            Assert.LessOrEqual(StaffPanel.CardActionTop + StaffPanel.CardActionHeight,
+                StaffPanel.RosterRowHeight - 4f, "eylem bandi kart alt kenarina tasmaz");
 
             // Ince scrollbar + "Scroll for more" ipucu viewport altinda, panel icinde.
             Assert.That(StaffPanel.ScrollbarWidth, Is.InRange(6f, 14f), "ince scrollbar");

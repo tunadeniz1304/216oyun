@@ -12,13 +12,24 @@ using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
+    /// <summary>Gardırop kategorisi (üst sekmeler).</summary>
+    public enum ShopCategory
+    {
+        All = 0,
+        Suits = 1,
+        Hats = 2,
+        Accessories = 3
+    }
+
     /// <summary>
-    /// W2b kiyafet magazasi paneli (D-11 Dalga 2: 6 parca x 2 varyant).
-    /// FIX-9: 1280x820 panel; sol tarafta 7 tam satirlik kaydirmali liste
-    /// (RectMask2D + gorunur scrollbar, 68 px zoom'lu parca ikonu), sagda
-    /// prova + detay karti, altta krem yesil (Buy) / krem (Wear) / kirmizi
-    /// (Remove) 9-slice butonlar. Satir secimi onizlemeyi gunceller;
-    /// Buy/Wear/Remove WardrobeManager uzerinden gider.
+    /// W2b kıyafet mağazası paneli (UI-G1 "butik vitrini").
+    /// Sol tarafta 7 tam satırlık kaydırmalı liste: her satırda altın çerçeveli
+    /// 68 px ikon madalyonu, 20 px parça adı, altın prestij çipi, krem fiyat
+    /// çipi (coin ikonlu), yeşil OWNED/WORN rozeti ve kilitli parçalarda kilit
+    /// ikonlu neden çipi. Sağda prova sahnesi (ayna + spot + zemin + daha büyük
+    /// karakter) ve yapılandırılmış detay kartı; altta ikonlu Buy/Wear/Remove.
+    /// Satır seçimi önizlemeyi günceller; Buy/Wear/Remove WardrobeManager
+    /// üzerinden gider.
     /// </summary>
     public class WardrobeShopPanel : MonoBehaviour
     {
@@ -98,6 +109,71 @@ namespace HouseEdge.UI
         public const float ScrollHintFontSizeMin = 16f;
         public const float MinReachableIconPx = 64f;
 
+        // ---- UI-G1 "oyun kartı" satır ölçüleri ----
+
+        /// <summary>Satır ikon madalyonu (altın çerçeveli, 64–72 px hedefi).</summary>
+        public const float RowMedallionSize = 68f;
+        public const float RowMedallionX = 8f;
+        public const float RowMedallionTop = 6f;
+        /// <summary>Ad ve çiplerin sol hizası (madalyonun sağı).</summary>
+        public const float RowTextLeft = 84f;
+        public const float RowNameTop = 4f;
+        public const float RowNameHeight = 28f;
+        public const float RowChipTop = 38f;
+        public const float RowChipHeight = 24f;
+        public const float StatusBadgeTop = 7f;
+        public const float StatusBadgeRight = 10f;
+        public const float RowAccentWidth = 4f;
+        /// <summary>Ad sütununun sağ boşluğu (durum rozeti için).</summary>
+        public const float RowStatusReserve = 120f;
+
+        // ---- kategori sekmeleri (başlık şeridi) ----
+
+        public const int CategoryTabCount = 4;
+        public const float CategoryTabHeight = 34f;
+        public const float CategoryTabGap = 8f;
+        public const float CategoryTabTop = 20f;
+        public const float CategoryTabWidth = 160f;
+        public const float CategoryTabFontSize = 18f;
+        public const string CategoryTabAllName = "CategoryTabAll";
+        public const string CategoryTabSuitsName = "CategoryTabSuits";
+        public const string CategoryTabHatsName = "CategoryTabHats";
+        public const string CategoryTabAccessoriesName = "CategoryTabAccessories";
+
+        // ---- prova sahnesi (ayna + spot + zemin) ----
+
+        public const float StageCharacterWidth = 375f;
+        public const float StageCharacterHeight = 500f;
+        public const float StageCharacterTop = 4f;
+        public const float MirrorWidth = 264f;
+        public const float MirrorHeight = 436f;
+        public const float MirrorTop = 26f;
+        public const float FloorWidth = 244f;
+        public const float FloorHeight = 34f;
+        public const float FloorTop = 452f;
+        public const float PlateTop = 480f;
+        public const float PlateHeight = 30f;
+
+        // ---- detay kartı (yapılandırılmış) ----
+
+        public const float DetailPadX = 16f;
+        public const float DetailInnerWidth = DetailWidth - 2f * DetailPadX;
+        public const float DetailSlotTop = 14f;
+        public const float DetailNameTop = 44f;
+        public const float DetailNameHeight = 72f;
+        public const float DetailDividerATop = 122f;
+        public const float DetailNameFontSize = 22f;
+        public const float DetailPrestigeTop = 130f;
+        public const float DetailPrestigeLabelTop = 182f;
+        public const float DetailPrestigeValueFontSize = 40f;
+        public const float DetailPrestigeLabelFontSize = 16f;
+        public const float DetailPriceTop = 210f;
+        public const float DetailPriceFontSize = 22f;
+        public const float DetailStatusTop = 246f;
+        public const float DetailDividerBTop = 288f;
+        public const float DetailDescTop = 296f;
+        public const float DetailDescFontSize = 16f;
+
         public static readonly Color SelectedRowColor = new Color(0.25f, 0.20f, 0.11f, 0.98f);
         public static readonly Color EquippedRowColor = new Color(0.12f, 0.25f, 0.17f, 0.98f);
         public static readonly Color NormalRowColor = new Color(0.12f, 0.17f, 0.24f, 0.96f);
@@ -146,10 +222,21 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _effectsText;
         private TextMeshProUGUI _detailText;
         private TextMeshProUGUI _scrollHintText;
+        private TextMeshProUGUI _detailNameText;
+        private TextMeshProUGUI _detailSlotText;
+        private TextMeshProUGUI _detailPrestigeValueText;
+        private TextMeshProUGUI _detailPrestigeLabelText;
+        private TextMeshProUGUI _detailPriceText;
+        private TextMeshProUGUI _detailStatusText;
+        private TextMeshProUGUI _detailDescText;
+        private TextMeshProUGUI _previewLabelText;
+        private GameObject _detailCoinIcon;
         private ScrollRect _listScroll;
         private Button _buyButton;
         private Button _equipButton;
         private Button _unequipButton;
+        private readonly Button[] _categoryTabs = new Button[CategoryTabCount];
+        private ShopCategory _category = ShopCategory.All;
         private string _selectedOutfitId = "";
         private bool _isOpen;
         // FIX-14: acici dugme modal kokunden alinip VenueSideChrome katmanina tasinir.
@@ -157,6 +244,8 @@ namespace HouseEdge.UI
         private bool _openerAttached;
 
         public bool IsOpen { get { return _isOpen; } }
+
+        public ShopCategory ActiveCategory { get { return _category; } }
 
         // ---- 1920x1080 sinir kutusu yardimcilari (saf, test edilebilir) ----
 
@@ -215,12 +304,102 @@ namespace HouseEdge.UI
                 CloseButtonWidth, CloseButtonHeight);
         }
 
+        /// <summary>Kategori sekmesi (ekran uzayı): başlık şeridinde, Close'un solunda.</summary>
+        public static Rect CategoryTabScreenRect(int index)
+        {
+            float tabsTotal = CategoryTabCount * CategoryTabWidth + (CategoryTabCount - 1) * CategoryTabGap;
+            float x = CloseButtonX - 10f - tabsTotal + index * (CategoryTabWidth + CategoryTabGap);
+            return new Rect(PanelScreenX + x, PanelScreenY + CategoryTabTop, CategoryTabWidth, CategoryTabHeight);
+        }
+
         /// <summary>Satır içi metin sınırı (ekran uzayı): ad/meta için sağ iç pay 12 px.</summary>
         public static Rect RowTextScreenRect(int rowIndex, float topOffset, float height)
         {
             Rect viewport = ViewportScreenRect();
             float top = viewport.y + ListPadding + rowIndex * (RowHeight + RowSpacing) + topOffset;
-            return new Rect(viewport.x + 84f, top, ViewportWidth - 84f - 12f, height);
+            return new Rect(viewport.x + RowTextLeft, top, ViewportWidth - RowTextLeft - 12f, height);
+        }
+
+        /// <summary>Satır çip şeridi (ekran uzayı, sağda durum rozeti payı bırakır).</summary>
+        public static Rect RowChipStripScreenRect(int rowIndex)
+        {
+            Rect viewport = ViewportScreenRect();
+            float top = viewport.y + ListPadding + rowIndex * (RowHeight + RowSpacing) + RowChipTop;
+            float width = ViewportWidth - RowTextLeft - 12f - RowStatusReserve;
+            return new Rect(viewport.x + RowTextLeft, top, width, RowChipHeight);
+        }
+
+        /// <summary>Satır durum rozeti (OWNED / WORN) dikdörtgeni.</summary>
+        public static Rect RowStatusBadgeScreenRect(int rowIndex)
+        {
+            Rect viewport = ViewportScreenRect();
+            float top = viewport.y + ListPadding + rowIndex * (RowHeight + RowSpacing) + StatusBadgeTop;
+            float right = viewport.x + ViewportWidth - StatusBadgeRight;
+            return new Rect(right - RowStatusReserve + 16f, top, RowStatusReserve - 16f, RowChipHeight);
+        }
+
+        public static Rect PreviewCharacterScreenRect()
+        {
+            Rect preview = PreviewScreenRect();
+            return new Rect(preview.x + (PreviewWidth - StageCharacterWidth) * 0.5f,
+                preview.y + StageCharacterTop, StageCharacterWidth, StageCharacterHeight);
+        }
+
+        public static Rect MirrorScreenRect()
+        {
+            Rect preview = PreviewScreenRect();
+            return new Rect(preview.x + (PreviewWidth - MirrorWidth) * 0.5f,
+                preview.y + MirrorTop, MirrorWidth, MirrorHeight);
+        }
+
+        public static Rect FloorScreenRect()
+        {
+            Rect preview = PreviewScreenRect();
+            return new Rect(preview.x + (PreviewWidth - FloorWidth) * 0.5f,
+                preview.y + FloorTop, FloorWidth, FloorHeight);
+        }
+
+        public static Rect PreviewPlateScreenRect()
+        {
+            Rect preview = PreviewScreenRect();
+            return new Rect(preview.x + 24f, preview.y + PlateTop, PreviewWidth - 48f, PlateHeight);
+        }
+
+        public static Rect DetailNameScreenRect()
+        {
+            Rect detail = DetailScreenRect();
+            return new Rect(detail.x + DetailPadX, detail.y + DetailNameTop, DetailInnerWidth, DetailNameHeight);
+        }
+
+        public static Rect DetailSlotScreenRect()
+        {
+            Rect detail = DetailScreenRect();
+            return new Rect(detail.x + DetailPadX, detail.y + DetailSlotTop, 84f, 24f);
+        }
+
+        public static Rect DetailPrestigeScreenRect()
+        {
+            Rect detail = DetailScreenRect();
+            return new Rect(detail.x + DetailPadX, detail.y + DetailPrestigeTop, DetailInnerWidth, 48f);
+        }
+
+        public static Rect DetailStatusScreenRect()
+        {
+            Rect detail = DetailScreenRect();
+            return new Rect(detail.x + DetailPadX, detail.y + DetailStatusTop, DetailInnerWidth, 34f);
+        }
+
+        public static Rect DetailDescScreenRect()
+        {
+            Rect detail = DetailScreenRect();
+            float height = DetailHeight - DetailDescTop - 12f;
+            return new Rect(detail.x + DetailPadX, detail.y + DetailDescTop, DetailInnerWidth, height);
+        }
+
+        public static Rect DetailPriceScreenRect()
+        {
+            Rect detail = DetailScreenRect();
+            return new Rect(detail.x + DetailPadX, detail.y + DetailPriceTop, DetailInnerWidth, 30f);
         }
 
         public static float ContentHeightForCount(int entryCount)
@@ -253,6 +432,116 @@ namespace HouseEdge.UI
             if (totalCount > VisibleRows)
                 return "Showing " + VisibleRows + " of " + totalCount + " pieces — scroll for more";
             return "All " + totalCount + " pieces shown";
+        }
+
+        // ---- kategori (saf yardimcilar) ----
+
+        public static ShopCategory CategoryForSlot(OutfitSlot slot)
+        {
+            switch (slot)
+            {
+                case OutfitSlot.FullBody:
+                case OutfitSlot.Top:
+                case OutfitSlot.Bottom:
+                    return ShopCategory.Suits;
+                case OutfitSlot.Hat:
+                    return ShopCategory.Hats;
+                default:
+                    return ShopCategory.Accessories;
+            }
+        }
+
+        public static string CategoryLabel(ShopCategory category)
+        {
+            switch (category)
+            {
+                case ShopCategory.Suits: return "Suits";
+                case ShopCategory.Hats: return "Hats";
+                case ShopCategory.Accessories: return "Accessories";
+                default: return "All";
+            }
+        }
+
+        public static string CategoryTabName(ShopCategory category)
+        {
+            switch (category)
+            {
+                case ShopCategory.Suits: return CategoryTabSuitsName;
+                case ShopCategory.Hats: return CategoryTabHatsName;
+                case ShopCategory.Accessories: return CategoryTabAccessoriesName;
+                default: return CategoryTabAllName;
+            }
+        }
+
+        public static GameIcon CategoryIcon(ShopCategory category)
+        {
+            switch (category)
+            {
+                case ShopCategory.Suits: return GameIcon.Tag;
+                case ShopCategory.Hats: return GameIcon.Crown;
+                case ShopCategory.Accessories: return GameIcon.Sparkle;
+                default: return GameIcon.Bag;
+            }
+        }
+
+        public static List<WardrobeShopEntry> FilterEntries(List<WardrobeShopEntry> entries, ShopCategory category)
+        {
+            var result = new List<WardrobeShopEntry>();
+            if (entries == null) return result;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                WardrobeShopEntry entry = entries[i];
+                if (entry == null || entry.Definition == null) continue;
+                if (category != ShopCategory.All && CategoryForSlot(entry.Definition.Slot) != category) continue;
+                result.Add(entry);
+            }
+            return result;
+        }
+
+        /// <summary>Sekme etiketi: "All" / "Suits" / "Hats" / "Accessories".</summary>
+        public static string CategoryTabText(ShopCategory category)
+        {
+            return CategoryLabel(category);
+        }
+
+        // ---- satır çip metinleri (saf) ----
+
+        public static string FormatPrestigeChip(int prestige)
+        {
+            return "+" + Mathf.Max(0, prestige) + " Prestige";
+        }
+
+        public static string FormatPriceChip(int price)
+        {
+            return HudTextFormatter.FormatCash(price);
+        }
+
+        /// <summary>
+        /// Kilit nedenini kısa çipe indirger: "Requires title: Club Boss" → "Needs Club Boss",
+        /// "Cut for the other look." → "Other look". Cinsiyet kilidi tam cümleyle
+        /// çip şeridine sığmaz; kısa etiket + kilit ikonu aynı bilgiyi taşır.
+        /// </summary>
+        public static string ShortLockReason(string lockReason)
+        {
+            if (string.IsNullOrEmpty(lockReason)) return "";
+            const string requiresTitle = "Requires title: ";
+            if (lockReason.StartsWith(requiresTitle, System.StringComparison.Ordinal))
+                return "Needs " + lockReason.Substring(requiresTitle.Length);
+            if (lockReason.StartsWith("Cut for the other look", System.StringComparison.Ordinal))
+                return "Other look";
+            return lockReason;
+        }
+
+        public static GameIcon SlotIcon(OutfitSlot slot)
+        {
+            switch (slot)
+            {
+                case OutfitSlot.Hat: return GameIcon.Crown;
+                case OutfitSlot.Eyewear: return GameIcon.Sparkle;
+                case OutfitSlot.Accessory: return GameIcon.Sparkle;
+                case OutfitSlot.Shoes: return GameIcon.ArrowUp;
+                default: return GameIcon.Tag;
+            }
         }
 
         /// <summary>GameBootstrap/ilerideki baglayicilar icin (panel kendi kendini de cozer).</summary>
@@ -306,6 +595,27 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "BuyButton", OnBuyClicked);
             UiLookup.FindButton(transform, "EquipButton", OnEquipClicked);
             UiLookup.FindButton(transform, "UnequipButton", OnUnequipClicked);
+            for (int i = 0; i < CategoryTabCount; i++)
+            {
+                ShopCategory category = (ShopCategory)i;
+                Button tab = UiLookup.FindComponent<Button>(transform, CategoryTabName(category));
+                _categoryTabs[i] = tab;
+                if (tab == null) continue;
+                tab.onClick.RemoveAllListeners();
+                tab.onClick.AddListener(delegate
+                {
+                    AudioManager.Click();
+                    SelectCategory(category);
+                });
+            }
+        }
+
+        private void SelectCategory(ShopCategory category)
+        {
+            if (_category == category) return;
+            _category = category;
+            Refresh();
+            if (_listScroll != null) _listScroll.verticalNormalizedPosition = 1f;
         }
 
         // FIX-14: "Wardrobe" kapsulu artik ShopPanel/ModalDim ile ayni kokte
@@ -357,6 +667,8 @@ namespace HouseEdge.UI
             SetPanelVisible(true);
             _isOpen = true;
             if (_listScroll != null) _listScroll.verticalNormalizedPosition = 1f;
+            UiPopTween tween = _panelObject != null ? UiPopTween.Ensure(_panelObject) : null;
+            if (tween != null) tween.PlayPanelIntro();
         }
 
         public void Close()
@@ -394,16 +706,65 @@ namespace HouseEdge.UI
             }
 
             List<WardrobeShopEntry> entries = WardrobeShopQuery.GetEntries(state, catalog);
-            if (_selectedOutfitId.Length == 0 && entries.Count > 0)
+            List<WardrobeShopEntry> visible = FilterEntries(entries, _category);
+            if (FindEntry(visible, _selectedOutfitId) == null && visible.Count > 0)
             {
-                _selectedOutfitId = entries[0].Definition.Id;
+                _selectedOutfitId = visible[0].Definition.Id;
             }
-            UiLookup.SetText(_scrollHintText, FormatScrollHint(entries.Count));
-            RebuildRows(entries, state, catalog);
-            UpdateDetailAndPreview(entries, state, catalog);
+            UiLookup.SetText(_scrollHintText, FormatScrollHint(visible.Count));
+            RefreshCategoryTabs(entries);
+            RebuildRows(visible);
+            UpdateDetailAndPreview(visible, state, catalog);
         }
 
-        private void RebuildRows(List<WardrobeShopEntry> entries, GameState state, IContentCatalog catalog)
+        private void RefreshCategoryTabs(List<WardrobeShopEntry> entries)
+        {
+            for (int i = 0; i < CategoryTabCount; i++)
+            {
+                Button tab = _categoryTabs[i];
+                if (tab == null) continue;
+                ShopCategory category = (ShopCategory)i;
+                bool active = category == _category;
+                TextMeshProUGUI label = tab.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (label != null)
+                {
+                    label.text = CategoryTabText(category);
+                    label.color = active ? UiTheme.Ink900 : UiTheme.Light100;
+                    label.fontSize = CategoryTabFontSize;
+                    label.fontSizeMax = CategoryTabFontSize;
+                    label.fontSizeMin = 16f;
+                    label.enableAutoSizing = true;
+                }
+                var image = tab.GetComponent<Image>();
+                if (image != null) UiGameCards.ApplyPill(image, active ? UiTheme.Gold400 : UiTheme.Navy900);
+                var outline = tab.GetComponent<Outline>();
+                if (outline == null) outline = tab.gameObject.AddComponent<Outline>();
+                outline.effectColor = active ? UiTheme.Cream100 : UiTheme.GoldBorder;
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+                Image icon = UiLookup.FindImage(tab.transform, "Icon");
+                if (icon == null)
+                {
+                    icon = UiGameCards.IconImage(tab.transform, "Icon", CategoryIcon(category), 18f,
+                        UiTheme.Gold400, 12f, (CategoryTabHeight - 18f) * 0.5f);
+                    if (label != null && active)
+                    {
+                        label.alignment = TextAlignmentOptions.Left;
+                        label.rectTransform.offsetMin = new Vector2(34f, 2f);
+                        label.rectTransform.offsetMax = new Vector2(-8f, -2f);
+                    }
+                }
+                if (label != null && icon != null)
+                {
+                    label.alignment = TextAlignmentOptions.Left;
+                    label.rectTransform.offsetMin = new Vector2(34f, 2f);
+                    label.rectTransform.offsetMax = new Vector2(-8f, -2f);
+                }
+                if (icon != null) icon.color = active ? UiTheme.Ink900 : UiTheme.Gold400;
+            }
+        }
+
+        private void RebuildRows(List<WardrobeShopEntry> entries)
         {
             if (_listContent == null) return;
             UiLookup.ClearChildren(_listContent);
@@ -431,6 +792,9 @@ namespace HouseEdge.UI
         private void CreateShopRow(WardrobeShopEntry entry)
         {
             OutfitDefinitionData definition = entry.Definition;
+            bool selected = definition.Id == _selectedOutfitId;
+            bool locked = entry.LockReason.Length > 0;
+
             var row = new GameObject("Row", typeof(RectTransform), typeof(Image), typeof(Button));
             row.transform.SetParent(_listContent, false);
             var rowRect = row.GetComponent<RectTransform>();
@@ -445,7 +809,6 @@ namespace HouseEdge.UI
             layout.flexibleWidth = 1f;
 
             var image = row.GetComponent<Image>();
-            bool selected = definition.Id == _selectedOutfitId;
             Color rowColor = RowColorFor(entry, selected);
             UiRoundedStyle.ApplySurface(image, rowColor);
 
@@ -470,55 +833,125 @@ namespace HouseEdge.UI
                 Refresh();
             });
 
+            // Seçili satır: altın çerçeve + hafif parlama; hover'da çerçeve belirir.
+            Image frame = UiGameCards.Frame(row.transform, "SelectFrame", Color.clear, 1.5f);
+            if (selected)
+            {
+                frame.color = UiTheme.Gold400;
+                var glow = new GameObject("Glow", typeof(RectTransform), typeof(Image));
+                glow.transform.SetParent(row.transform, false);
+                glow.transform.SetSiblingIndex(1);
+                var glowRect = glow.GetComponent<RectTransform>();
+                UiGameCards.Stretch(glowRect);
+                glowRect.offsetMin = new Vector2(2f, 3f);
+                glowRect.offsetMax = new Vector2(-2f, -1f);
+                var glowImage = glow.GetComponent<Image>();
+                UiRoundedStyle.ApplySurface(glowImage, new Color(1f, 0.85f, 0.45f, 0.10f));
+                glowImage.raycastTarget = false;
+            }
+
             Color accentColor = entry.IsEquipped ? UiTheme.Green500
-                : selected ? UiTheme.Gold400 : new Color(0f, 0f, 0f, 0f);
+                : selected ? UiTheme.Gold400 : new Color(UiTheme.GoldBorder.r, UiTheme.GoldBorder.g, UiTheme.GoldBorder.b, 0.45f);
             var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image));
             accent.transform.SetParent(row.transform, false);
             var accentRect = accent.GetComponent<RectTransform>();
             accentRect.anchorMin = new Vector2(0f, 0.5f);
             accentRect.anchorMax = new Vector2(0f, 0.5f);
             accentRect.pivot = new Vector2(0f, 0.5f);
-            accentRect.anchoredPosition = new Vector2(5f, 0f);
-            accentRect.sizeDelta = new Vector2(4f, RowHeight - 24f);
+            accentRect.anchoredPosition = new Vector2(4f, 0f);
+            accentRect.sizeDelta = new Vector2(RowAccentWidth, RowHeight - 24f);
             var accentImage = accent.GetComponent<Image>();
-            accentImage.color = accentColor;
+            UiGameCards.ApplyPill(accentImage, accentColor);
             accentImage.raycastTarget = false;
 
             Sprite sprite = FindOutfitSprite(capturedId);
-            CreateThumbnail(row.transform, sprite, RowHeight);
+            RectTransform medallionContent = UiGameCards.Medallion(row.transform, "Medallion", RowMedallionSize,
+                UiGameCards.CardInset, selected ? UiTheme.Gold400 : UiGameCards.RimCream);
+            UiGameCards.Place(medallionContent.parent as RectTransform, RowMedallionX, RowMedallionTop,
+                RowMedallionSize, RowMedallionSize);
+            CreateOutfitThumbnail(medallionContent, sprite, RowMedallionSize - 8f);
+
+            if (locked)
+            {
+                UiGameCards.IconImage(medallionContent, "LockGlyph", GameIcon.Lock, 22f, UiTheme.Gold400, 19f, 19f);
+            }
 
             TextMeshProUGUI nameLabel = CreateRowText(row.transform, "Name", definition.DisplayNameEn,
-                RowNameFontSize, RowNameFontSizeMin, RowNameColor, true, 84f, 8f, 30f);
+                RowNameFontSize, RowNameFontSizeMin, RowNameColor, true, RowTextLeft, RowNameTop, RowNameHeight,
+                -12f - RowStatusReserve);
             nameLabel.overflowMode = TextOverflowModes.Ellipsis;
             nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            CreateRowText(row.transform, "Meta", BuildEntryMeta(entry),
-                RowMetaFontSize, RowMetaFontSizeMin, RowMetaColor, false, 84f, 39f, 33f);
+            if (locked) nameLabel.color = UiTheme.Light400;
+
+            CreateRowChips(row.transform, entry);
+
+            // Sağ üst: sahiplik / giyili durum rozeti.
+            if (entry.IsEquipped)
+            {
+                RectTransform badge = UiGameCards.Chip(row.transform, "WornBadge", GameIcon.Check, "WORN",
+                    ChipTone.Green, 16f, RowChipHeight);
+                UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
+            }
+            else if (entry.IsOwned)
+            {
+                RectTransform badge = UiGameCards.Chip(row.transform, "OwnedBadge", GameIcon.Check, "OWNED",
+                    ChipTone.Green, 16f, RowChipHeight);
+                UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
+            }
+            else if (locked)
+            {
+                RectTransform badge = UiGameCards.Chip(row.transform, "LockBadge", GameIcon.Lock, "LOCKED",
+                    ChipTone.Muted, 16f, RowChipHeight);
+                UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
+            }
+
+            Color hoverColor = selected ? UiGameCards.CardSurfaceSelectedHover : UiGameCards.CardSurfaceHover;
+            UiGameCards.AddHover(row, image, rowColor, hoverColor, rowRect, frame,
+                new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 1f), selected ? 1f : 0f);
         }
 
-        private static void CreateThumbnail(Transform row, Sprite sprite, float rowHeight)
+        /// <summary>Satır çip şeridi: prestij (altın), fiyat (krem + coin), kilit nedeni.</summary>
+        private static void CreateRowChips(Transform row, WardrobeShopEntry entry)
         {
-            var thumb = new GameObject("Thumb", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
-            thumb.transform.SetParent(row, false);
-            var thumbRect = thumb.GetComponent<RectTransform>();
-            thumbRect.anchorMin = new Vector2(0f, 0.5f);
-            thumbRect.anchorMax = new Vector2(0f, 0.5f);
-            thumbRect.pivot = new Vector2(0f, 0.5f);
-            thumbRect.anchoredPosition = new Vector2(10f, 0f);
-            thumbRect.sizeDelta = new Vector2(IconSize, IconSize);
-            var thumbImage = thumb.GetComponent<Image>();
-            UiRoundedStyle.ApplySurface(thumbImage, new Color(0.07f, 0.10f, 0.16f, 1f));
-            thumbImage.raycastTarget = false;
+            OutfitDefinitionData definition = entry.Definition;
+            bool locked = entry.LockReason.Length > 0;
+            float cursor = 0f;
 
+            RectTransform prestigeChip = UiGameCards.Chip(row, "PrestigeChip", GameIcon.Star,
+                FormatPrestigeChip(definition.PrestigeValue), ChipTone.Gold, 16f, RowChipHeight);
+            UiGameCards.Place(prestigeChip, RowTextLeft + cursor, RowChipTop, prestigeChip.sizeDelta.x, RowChipHeight);
+            cursor += prestigeChip.sizeDelta.x + UiGameCards.ChipGap;
+
+            if (!entry.IsOwned)
+            {
+                RectTransform priceChip = UiGameCards.Chip(row, "PriceChip", GameIcon.Coin,
+                    FormatPriceChip(entry.EffectivePrice), ChipTone.Cream, 16f, RowChipHeight);
+                UiGameCards.Place(priceChip, RowTextLeft + cursor, RowChipTop, priceChip.sizeDelta.x, RowChipHeight);
+                cursor += priceChip.sizeDelta.x + UiGameCards.ChipGap;
+            }
+
+            if (locked)
+            {
+                string reason = ShortLockReason(entry.LockReason);
+                RectTransform lockChip = UiGameCards.Chip(row, "LockChip", GameIcon.Lock, reason,
+                    ChipTone.Navy, 16f, RowChipHeight);
+                UiGameCards.Place(lockChip, RowTextLeft + cursor, RowChipTop, lockChip.sizeDelta.x, RowChipHeight);
+            }
+        }
+
+        /// <summary>Madalyon içine parça ikonunu kırpılmış olarak yerleştirir.</summary>
+        private static void CreateOutfitThumbnail(Transform medallionContent, Sprite sprite, float boxSize)
+        {
             if (sprite == null) return;
             Vector4 crop = GetOutfitCrop(sprite.name);
             float side = Mathf.Clamp(crop.z, 160f, SourceCanvasWidth);
-            float width = IconSize * SourceCanvasWidth / side;
-            float height = IconSize * SourceCanvasHeight / side;
+            float width = boxSize * SourceCanvasWidth / side;
+            float height = boxSize * SourceCanvasHeight / side;
             float xLocal = (crop.x / SourceCanvasWidth - 0.5f) * width;
             float yLocal = (0.5f - crop.y / SourceCanvasHeight) * height;
 
             var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-            icon.transform.SetParent(thumb.transform, false);
+            icon.transform.SetParent(medallionContent, false);
             var iconRect = icon.GetComponent<RectTransform>();
             iconRect.anchorMin = new Vector2(0.5f, 0.5f);
             iconRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -533,7 +966,8 @@ namespace HouseEdge.UI
         }
 
         private static TextMeshProUGUI CreateRowText(Transform row, string name, string text,
-            float fontSize, float minFontSize, Color color, bool bold, float left, float top, float height)
+            float fontSize, float minFontSize, Color color, bool bold, float left, float top, float height,
+            float rightInset)
         {
             var obj = new GameObject(name, typeof(RectTransform));
             obj.transform.SetParent(row, false);
@@ -542,7 +976,7 @@ namespace HouseEdge.UI
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.offsetMin = new Vector2(left, -(top + height));
-            rect.offsetMax = new Vector2(-12f, -top);
+            rect.offsetMax = new Vector2(rightInset, -top);
             var tmp = obj.AddComponent<TextMeshProUGUI>();
             tmp.text = text ?? "";
             tmp.alignment = TextAlignmentOptions.Left;
@@ -559,25 +993,6 @@ namespace HouseEdge.UI
             if (bold) tmp.fontStyle = FontStyles.Bold;
             UiFontRegistry.ApplyBody(tmp);
             return tmp;
-        }
-
-        private static string BuildEntryMeta(WardrobeShopEntry entry)
-        {
-            OutfitDefinitionData definition = entry.Definition;
-            string text = SlotDisplayName(definition.Slot)
-                + " · +" + definition.PrestigeValue + " prestige";
-            if (!entry.IsOwned)
-            {
-                text += " · " + HudTextFormatter.FormatCash(entry.EffectivePrice);
-                if (entry.EffectivePrice != definition.Price)
-                {
-                    text += " (was " + HudTextFormatter.FormatCash(definition.Price) + ")";
-                }
-            }
-            if (entry.IsEquipped) text += " · WORN";
-            else if (entry.IsOwned) text += " · Owned";
-            if (entry.LockReason.Length > 0) text += " · " + entry.LockReason;
-            return text;
         }
 
         public static string SlotDisplayName(OutfitSlot slot)
@@ -599,10 +1014,11 @@ namespace HouseEdge.UI
         private void UpdateDetailAndPreview(List<WardrobeShopEntry> entries, GameState state, IContentCatalog catalog)
         {
             WardrobeShopEntry selected = FindEntry(entries, _selectedOutfitId);
+            bool structured = _detailNameText != null;
             if (selected == null)
             {
-                UiLookup.SetText(_detailText,
-                    "<b>Pick a piece</b>\n<color=#A9B7C4>Select an item on the left to try it on your character.</color>");
+                if (structured) ShowEmptyDetail();
+                else UiLookup.SetText(_detailText, "");
                 SetButtonInteractable(_buyButton, false);
                 SetButtonInteractable(_equipButton, false);
                 SetButtonInteractable(_unequipButton, false);
@@ -611,6 +1027,86 @@ namespace HouseEdge.UI
                 return;
             }
 
+            OutfitDefinitionData definition = selected.Definition;
+            bool canAfford = state.Resources.Cash >= selected.EffectivePrice;
+            if (structured) ShowDetail(selected);
+            else ShowDetailText(selected, state);
+
+            SetButtonInteractable(_buyButton,
+                !selected.IsOwned && selected.IsTitleUnlocked && selected.IsGenderAllowed && canAfford);
+            SetButtonLabel(_buyButton, selected.IsOwned ? "Owned" : "Buy " + HudTextFormatter.FormatCash(selected.EffectivePrice));
+            SetButtonInteractable(_equipButton,
+                selected.IsOwned && !selected.IsEquipped && selected.IsTitleUnlocked && selected.IsGenderAllowed);
+            SetButtonInteractable(_unequipButton, selected.IsEquipped);
+            ApplyPreview(definition.Id, state, catalog);
+        }
+
+        /// <summary>Yapılandırılmış detay kartı (ad, parça, büyük prestij, fiyat, durum, açıklama).</summary>
+        private void ShowDetail(WardrobeShopEntry entry)
+        {
+            OutfitDefinitionData definition = entry.Definition;
+            UiLookup.SetText(_detailNameText, definition.DisplayNameEn);
+            UiLookup.SetText(_detailSlotText, SlotDisplayName(definition.Slot).ToUpperInvariant());
+            UiLookup.SetText(_detailPrestigeValueText, "+" + Mathf.Max(0, definition.PrestigeValue));
+            UiLookup.SetText(_detailPrestigeLabelText, "PRESTIGE");
+            UiLookup.SetText(_detailPriceText, entry.IsOwned
+                ? "Owned"
+                : HudTextFormatter.FormatCash(entry.EffectivePrice));
+            if (_detailCoinIcon != null) _detailCoinIcon.SetActive(!entry.IsOwned);
+
+            string status;
+            Color statusColor;
+            if (entry.IsEquipped)
+            {
+                status = "Worn right now";
+                statusColor = UiTheme.ModalSuccess;
+            }
+            else if (entry.IsOwned)
+            {
+                status = "In your wardrobe";
+                statusColor = UiTheme.ModalSuccess;
+            }
+            else if (entry.LockReason.Length > 0)
+            {
+                status = ShortLockReason(entry.LockReason);
+                statusColor = UiTheme.Gold400;
+            }
+            else
+            {
+                status = "Ready to buy";
+                statusColor = UiTheme.ModalBodyText;
+            }
+            UiLookup.SetText(_detailStatusText, status);
+            if (_detailStatusText != null) _detailStatusText.color = statusColor;
+
+            var desc = new StringBuilder();
+            desc.Append(entry.EffectivePrice != definition.Price && !entry.IsOwned
+                ? "Was " + HudTextFormatter.FormatCash(definition.Price) + " — sale price now.\n"
+                : "");
+            desc.Append(definition.Slot == OutfitSlot.FullBody
+                ? "A full suit that sets the room's tone."
+                : "A finishing piece for the look.");
+            if (!entry.IsGenderAllowed) desc.Append("\nCut for the other look.");
+            UiLookup.SetText(_detailDescText, desc.ToString());
+            if (_detailText != null && _detailText.gameObject.activeSelf) _detailText.gameObject.SetActive(false);
+        }
+
+        private void ShowEmptyDetail()
+        {
+            UiLookup.SetText(_detailNameText, "Pick a piece");
+            UiLookup.SetText(_detailSlotText, "SHOP");
+            UiLookup.SetText(_detailPrestigeValueText, "");
+            UiLookup.SetText(_detailPrestigeLabelText, "");
+            UiLookup.SetText(_detailPriceText, "");
+            UiLookup.SetText(_detailStatusText, "Nothing selected");
+            UiLookup.SetText(_detailDescText, "Select a piece on the left to try it on.");
+            if (_detailCoinIcon != null) _detailCoinIcon.SetActive(false);
+            if (_detailText != null && _detailText.gameObject.activeSelf) _detailText.gameObject.SetActive(false);
+        }
+
+        /// <summary>Eski (tek metin) detay kartı yedeği.</summary>
+        private void ShowDetailText(WardrobeShopEntry selected, GameState state)
+        {
             OutfitDefinitionData definition = selected.Definition;
             string look = state.Player.Gender == CharacterGender.Female ? "Female" : "Male";
             var detail = new StringBuilder();
@@ -633,15 +1129,6 @@ namespace HouseEdge.UI
             if (selected.IsEquipped) detail.Append("\n<color=#7ED9A0>You are wearing this.</color>");
             detail.Append("\n<color=#A9B7C4>Shown on your ").Append(look).Append(" look.</color>");
             UiLookup.SetText(_detailText, detail.ToString());
-
-            bool canAfford = state.Resources.Cash >= selected.EffectivePrice;
-            SetButtonInteractable(_buyButton,
-                !selected.IsOwned && selected.IsTitleUnlocked && selected.IsGenderAllowed && canAfford);
-            SetButtonLabel(_buyButton, selected.IsOwned ? "Owned" : "Buy " + HudTextFormatter.FormatCash(selected.EffectivePrice));
-            SetButtonInteractable(_equipButton,
-                selected.IsOwned && !selected.IsEquipped && selected.IsTitleUnlocked && selected.IsGenderAllowed);
-            SetButtonInteractable(_unequipButton, selected.IsEquipped);
-            ApplyPreview(definition.Id, state, catalog);
         }
 
         private static WardrobeShopEntry FindEntry(List<WardrobeShopEntry> entries, string outfitId)
@@ -659,7 +1146,12 @@ namespace HouseEdge.UI
 
         private void ApplyPreview(string outfitId, GameState state, IContentCatalog catalog)
         {
-            if (_preview == null || state == null || state.Player == null) return;
+            if (state == null || state.Player == null) return;
+            if (_previewLabelText != null)
+            {
+                _previewLabelText.text = (state.Player.Gender == CharacterGender.Female ? "FEMALE" : "MALE") + " LOOK";
+            }
+            if (_preview == null) return;
             var previewPlayer = new PlayerState
             {
                 Gender = state.Player.Gender,
@@ -817,6 +1309,15 @@ namespace HouseEdge.UI
             _effectsText = UiLookup.FindText(transform, "EffectsText");
             _detailText = UiLookup.FindText(transform, "DetailText");
             _scrollHintText = UiLookup.FindText(transform, "ScrollHintText");
+            _detailNameText = UiLookup.FindText(transform, "DetailNameText");
+            _detailSlotText = UiLookup.FindText(transform, "DetailSlotText");
+            _detailPrestigeValueText = UiLookup.FindText(transform, "DetailPrestigeValueText");
+            _detailPrestigeLabelText = UiLookup.FindText(transform, "DetailPrestigeLabelText");
+            _detailPriceText = UiLookup.FindText(transform, "DetailPriceText");
+            _detailStatusText = UiLookup.FindText(transform, "DetailStatusText");
+            _detailDescText = UiLookup.FindText(transform, "DetailDescText");
+            _previewLabelText = UiLookup.FindText(transform, "PreviewLabel");
+            _detailCoinIcon = UiLookup.FindObject(transform, "DetailCoinIcon");
             Transform viewport = UiLookup.FindChild(transform, "ListViewport");
             _listScroll = viewport != null ? viewport.GetComponent<ScrollRect>() : null;
             _buyButton = UiLookup.FindComponent<Button>(transform, "BuyButton");

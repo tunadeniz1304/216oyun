@@ -1,3 +1,4 @@
+using HouseEdge.Core.Contracts;
 using HouseEdge.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -115,62 +116,96 @@ namespace HouseEdge.Tests
         }
 
         // ------------------------------------------------------------
-        // 3) 23_save_slots: ad üstte, meta altta; Load/Delete hizası bozulmaz
+        // 3) 23_save_slots: kayıt kartı (madalyon + rozet + çipler) sığıyor
         // ------------------------------------------------------------
 
         [Test]
-        public void SaveSlotCard_TitleComesBeforeMeta_AndBalancedMargins()
+        public void SaveSlotCard_PiecesFitCardWithHierarchyAndTouchTargets()
         {
-            Rect title = SaveSlotsPanel.CardTitleRect();
-            Rect meta = SaveSlotsPanel.CardMetaRect();
-            Assert.LessOrEqual(title.yMax, meta.yMin - 2f, "slot adı meta satırının ÜSTÜNDE olmalı");
-            Assert.GreaterOrEqual(title.yMin, 16f, "üst boşluk dengeli");
-            Assert.LessOrEqual(meta.yMax, SaveSlotsPanel.CardHeight - 16f, "alt boşluk dengeli");
-            Assert.That(SaveSlotsPanel.CardTitleFontSize, Is.GreaterThanOrEqualTo(SaveSlotsPanel.CardMetaFontSize + 6f),
-                "ad meta'dan belirgin büyük (hiyerarşi)");
-            Assert.That(SaveSlotsPanel.CardMetaFontSize, Is.InRange(14f, 18f), "meta okunur ikincil punto");
-            Assert.LessOrEqual(SaveSlotsPanel.CardMetaHeight, SaveSlotsPanel.CardHeight - meta.yMin);
-            Assert.IsTrue(SaveSlotsPanel.CardContentFits(), "kart içi metin/buton blokları sığmalı");
-            Assert.IsTrue(SaveSlotsPanel.CardsClearHeader(4f), "4 kart başlık şeridi ve Back düğmesiyle çakışmamalı");
+            Assert.AreEqual(118f, SaveSlotsPanel.CardHeight, 0.01f, "kart yüksekliği korunur");
+            Assert.That(SaveSlotsPanel.CardSpacing, Is.InRange(12f, 14f), "kartlar arası 12–14 px");
+            Assert.That(SaveSlotsPanel.CardMedallionSize, Is.InRange(64f, 72f), "72 px slot madalyonu");
+            Assert.That(SaveSlotsPanel.CardTitleFontSize, Is.GreaterThanOrEqualTo(24f), "oyuncu adı 24 px");
+            Assert.That(SaveSlotsPanel.CardChipHeight, Is.GreaterThanOrEqualTo(24f), "çipler okunur yükseklik");
+            Assert.That(SaveSlotsPanel.CardDateFontSize, Is.GreaterThanOrEqualTo(14f), "tarih okunur punto");
+            Assert.IsTrue(SaveSlotsPanel.CardPiecesFit(), "madalyon/rozet/ad/çipler/tarih/düğmeler karta sığmalı");
 
-            // FIX-8/9 düzeni korunur: Load/Delete aynı yükseklikte, sağa hizalı.
+            Rect medallion = SaveSlotsPanel.CardMedallionRect();
+            Rect night = SaveSlotsPanel.CardNightBadgeRect();
+            Rect name = SaveSlotsPanel.CardNameRect();
+            Rect date = SaveSlotsPanel.CardDateRect();
+            Assert.LessOrEqual(medallion.xMax, name.xMin, "ad madalyonun sağında başlar");
+            Assert.Less(night.yMin, name.yMin + name.height, "gece rozeti ad satırında");
+            Assert.GreaterOrEqual(date.yMin, SaveSlotsPanel.CardChipTop + SaveSlotsPanel.CardChipHeight,
+                "tarih çip satırının altında");
+
+            // Load/Delete: 44 px dokunma hedefi, kart içinde, sağa hizalı.
             Rect load = SaveSlotsPanel.CardButtonRect(false);
             Rect delete = SaveSlotsPanel.CardButtonRect(true);
             Assert.AreEqual(new Rect(800f, 64f, 170f, 44f), load, "Load düğmesi FIX-8 düzeni");
             Assert.AreEqual(new Rect(982f, 64f, 170f, 44f), delete, "Delete düğmesi FIX-8 düzeni");
-            Assert.AreEqual(load.y, delete.y, 0.01f);
-            Assert.AreEqual(load.height, delete.height, 0.01f);
-            Assert.LessOrEqual(load.xMax, delete.xMin);
-            Assert.LessOrEqual(delete.xMax, SaveSlotsPanel.CardContentWidth - 24f);
-            Assert.LessOrEqual(load.yMin + load.height, SaveSlotsPanel.CardHeight - 4f);
-            Assert.LessOrEqual(title.xMax, load.xMin - 8f);
+            Assert.GreaterOrEqual(load.height, 44f, "dokunma hedefi");
+            Assert.GreaterOrEqual(delete.height, 44f, "dokunma hedefi");
+            Assert.IsTrue(SaveSlotsPanel.CardsClearHeader(4f), "4 kart başlık şeridi ve Back düğmesiyle çakışmamalı");
+            Assert.IsFalse(SaveSlotsPanel.CardsClearHeader(8f), "8 kart sığmaz");
         }
 
         [Test]
-        public void SaveSlotTexts_NameFirst_MetaBelow_NoDuplication_ThousandsSeparator()
+        public void SaveSlotCard_StatesAndChipTexts()
         {
-            string title = SaveSlotsPanel.SlotTitleText("Autosave", "Tony", true);
-            string meta = SaveSlotsPanel.SlotMetaText(true, true, 11, "Hotel Basement", 78187,
-                "2026-12-15 01:33 UTC");
+            var saved = new SaveSlotSummary
+            {
+                SlotId = 1,
+                Exists = true,
+                FileExists = true,
+                SlotLabel = "Slot 1",
+                PlayerName = "Tony",
+                VenueName = "Hotel Basement",
+                NightNumber = 6,
+                Cash = 78038,
+                SavedDateText = "2026-12-15 04:42 UTC"
+            };
+            var autosave = new SaveSlotSummary
+            {
+                SlotId = SaveSlots.Autosave,
+                Exists = true,
+                FileExists = true,
+                SlotLabel = "Autosave",
+                PlayerName = "Tony",
+                VenueName = "Hotel Basement",
+                NightNumber = 6,
+                Cash = 78038,
+                SavedDateText = "2026-12-15 04:42 UTC"
+            };
+            var empty = SaveSlotSummary.Empty(2);
+            var damaged = SaveSlotSummary.Empty(3);
+            damaged.FileExists = true;
 
-            Assert.AreEqual("Autosave — Tony", title);
-            Assert.AreEqual("Night 11  •  Hotel Basement  •  $78,187  •  2026-12-15 01:33 UTC", meta);
-            StringAssert.DoesNotContain("$78187", meta, "ham binliksiz kasa yazılmamalı");
-            StringAssert.Contains(HudTextFormatter.FormatCash(78187), meta);
-            Assert.AreEqual(1, Occurrences(title + "\n" + meta, "Tony"), "oyuncu adı tek kez");
-            Assert.AreEqual(1, Occurrences(title + "\n" + meta, "Hotel Basement"), "mekân tek kez");
-            Assert.AreEqual(1, Occurrences(title + "\n" + meta, "Night 11"), "gece tek kez");
-            Assert.AreEqual(1, Occurrences(title + "\n" + meta, "$78,187"), "kasa tek kez");
-            Assert.IsFalse(title.Contains("Night"), "başlıkta meta tekrarı yok");
-            Assert.IsFalse(title.Contains("•"), "başlıkta meta ayırıcı yok");
+            Assert.AreEqual(SaveSlotsPanel.SlotCardState.Saved, SaveSlotsPanel.StateFor(saved));
+            Assert.AreEqual(SaveSlotsPanel.SlotCardState.Autosave, SaveSlotsPanel.StateFor(autosave));
+            Assert.AreEqual(SaveSlotsPanel.SlotCardState.Empty, SaveSlotsPanel.StateFor(empty));
+            Assert.AreEqual(SaveSlotsPanel.SlotCardState.Damaged, SaveSlotsPanel.StateFor(damaged));
 
-            // Boş slot: ad üstte "Slot 2", meta altta "Empty slot".
-            Assert.AreEqual("Slot 2", SaveSlotsPanel.SlotTitleText("Slot 2", "", false));
-            Assert.AreEqual("Empty slot", SaveSlotsPanel.SlotMetaText(false, false, 0, "", 0, "Unknown date"));
+            Assert.AreEqual("NIGHT 6", SaveSlotsPanel.FormatNightBadge(saved));
+            Assert.AreEqual("EMPTY", SaveSlotsPanel.FormatNightBadge(empty));
+            Assert.AreEqual("$78,038", SaveSlotsPanel.FormatCashChip(78038));
+            Assert.AreEqual("Hotel Basement", SaveSlotsPanel.FormatVenueChip(saved));
+            Assert.AreEqual("No save yet", SaveSlotsPanel.FormatVenueChip(empty));
+            Assert.AreEqual("Damaged save", SaveSlotsPanel.FormatVenueChip(damaged));
+            Assert.AreEqual("Tony", SaveSlotsPanel.FormatCardTitle(saved));
+            Assert.AreEqual("Empty slot", SaveSlotsPanel.FormatCardTitle(empty));
+            Assert.AreEqual("2026-12-15 04:42 UTC", SaveSlotsPanel.FormatDateLine(saved));
+            Assert.AreEqual("", SaveSlotsPanel.FormatDateLine(empty), "boş slotta tarih satırı yok");
+            Assert.AreEqual("SLOT 1", SaveSlotsPanel.FormatSlotTag(saved));
+            Assert.AreEqual("", SaveSlotsPanel.FormatSlotTag(autosave), "autosave kurdelesi slot etiketi taşımaz");
 
-            // Bozuk dosya: ad korunur, meta tek satır uyarı verir.
-            Assert.AreEqual("Slot 3", SaveSlotsPanel.SlotTitleText("Slot 3", "Tony", false));
-            StringAssert.StartsWith("Damaged save", SaveSlotsPanel.SlotMetaText(false, true, 0, "", 0, ""));
+            string all = SaveSlotsPanel.FormatCardTitle(saved) + " " + SaveSlotsPanel.FormatNightBadge(saved)
+                + " " + SaveSlotsPanel.FormatVenueChip(saved) + " " + SaveSlotsPanel.FormatCashChip(saved.Cash)
+                + " " + SaveSlotsPanel.FormatDateLine(saved);
+            StringAssert.DoesNotContain("$78038", all, "ham binliksiz kasa yazılmamalı");
+            Assert.AreEqual(1, Occurrences(all, "Hotel Basement"), "mekân tek kez");
+            Assert.AreEqual(1, Occurrences(all, "NIGHT 6"), "gece tek kez");
+            Assert.AreEqual(1, Occurrences(all, "$78,038"), "kasa tek kez");
         }
     }
 }
