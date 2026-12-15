@@ -151,6 +151,32 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
+        public void CrapsPrompt_IdleTableStatesTheRuleAndNextStep()
+        {
+            // Boştaki masa kuralı söyler; kural sokak varsayılanıyla (D-28: yedide tam iade) tutarlı.
+            string idle = StreetPlayPanel.CrapsPrompt("", false);
+            StringAssert.Contains("2x", idle);
+            StringAssert.Contains("7 refunds", idle);
+            Assert.AreEqual(HouseEdge.MiniGames.MiniGameVariantIds.CrapsSevenFullRefund,
+                HouseEdge.Simulation.StreetGameRules.GetDefaultVariantId(GameKind.StreetCraps));
+
+            // El açılmadan yapılan seçim kabul edilir ve sıradaki adım START HAND'dir.
+            StringAssert.Contains("START HAND",
+                StreetPlayPanel.CrapsPrompt(HouseEdge.MiniGames.StreetCrapsSession.GuessUnder, false));
+            StringAssert.Contains("roll",
+                StreetPlayPanel.CrapsPrompt(HouseEdge.MiniGames.StreetCrapsSession.GuessOver, true));
+
+            string[] prompts =
+            {
+                idle,
+                StreetPlayPanel.CrapsPrompt(HouseEdge.MiniGames.StreetCrapsSession.GuessUnder, false),
+                StreetPlayPanel.CrapsPrompt("", true),
+            };
+            foreach (string prompt in prompts)
+                Assert.LessOrEqual(EstimateWidth(prompt, 24f), 560f - 16f, prompt);
+        }
+
+        [Test]
         public void HandResultLine_ShowsReadableOutcome_NotEnumName()
         {
             Assert.AreEqual("Cashed out", StreetPlayPanel.OutcomeLabel(MiniGameOutcome.CashedOut));

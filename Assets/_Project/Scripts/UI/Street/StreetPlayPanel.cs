@@ -300,11 +300,12 @@ namespace HouseEdge.UI
             _activeBet = bet;
             _bet = bet;
             _cheatLockActive = false;
-            _pendingCrapsGuess = "";
+            // Barbutta el açılmadan seçilen Under/Over korunur (seçim → START HAND → zar).
+            if (_selectedKind != GameKind.StreetCraps) _pendingCrapsGuess = "";
             if (_tableView != null)
             {
                 _tableView.SetResult("", true);
-                _tableView.SetCrapsGuess("");
+                _tableView.SetCrapsGuess(_pendingCrapsGuess);
                 _tableView.SetCupMark(-1);
                 if (_selectedKind == GameKind.ShellGame)
                 {
@@ -330,7 +331,10 @@ namespace HouseEdge.UI
             if (_selectedKind == GameKind.HiLo && _tableView != null)
                 _tableView.SetHiLoCards(null, "", _tableView.CardBackSprite, "Next card", "");
             if (_selectedKind == GameKind.StreetCraps && _tableView != null)
-                _tableView.HideDiceFaces("Pick under or over 7.");
+            {
+                _tableView.HideDiceFaces(CrapsPrompt(_pendingCrapsGuess, false));
+                _tableView.SetCrapsGuess(_pendingCrapsGuess);
+            }
             if (_selectedKind == GameKind.HighCard && _tableView != null)
                 _tableView.SetHighCards(null, "", _tableView.CardBackSprite, "");
         }
@@ -417,9 +421,7 @@ namespace HouseEdge.UI
             }
             else
             {
-                _tableView.HideDiceFaces(string.IsNullOrEmpty(_pendingCrapsGuess)
-                    ? "Pick under or over 7, then roll."
-                    : (_pendingCrapsGuess == StreetCrapsSession.GuessUnder ? "Under 7 chosen — roll!" : "Over 7 chosen — roll!"));
+                _tableView.HideDiceFaces(CrapsPrompt(_pendingCrapsGuess, true));
             }
             _tableView.SetCrapsGuess(_pendingCrapsGuess);
             if (!resolved)
@@ -442,11 +444,32 @@ namespace HouseEdge.UI
 
         private void OnCrapsGuessSelected(string guess)
         {
-            if (_selectedKind != GameKind.StreetCraps || _activeSession == null) return;
+            if (_selectedKind != GameKind.StreetCraps) return;
+            // Boştaki masa "Pick under or over 7" diyor: el açılmadan yapılan seçim
+            // de saklanır ve START HAND'den sonra zar düğmesi hemen hazır olur.
+            AudioManager.Click();
             _pendingCrapsGuess = guess;
             if (_tableView != null) _tableView.SetCrapsGuess(guess);
-            if (_activeSession != null) RefreshTable();
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction)
+                RefreshTable();
+            else if (_tableView != null)
+                _tableView.HideDiceFaces(CrapsPrompt(guess, false));
         }
+
+        /// <summary>
+        /// Barbut çuhasındaki ipucu. Boşta kuralı da söyler (D-28: Under/Over 2x öder,
+        /// 7 gelirse bahis tam iade), seçim yapıldıysa sıradaki adımı gösterir.
+        /// </summary>
+        public static string CrapsPrompt(string guess, bool handOpen)
+        {
+            string chosen = guess == StreetCrapsSession.GuessUnder ? "Under 7"
+                : guess == StreetCrapsSession.GuessOver ? "Over 7" : "";
+            if (handOpen)
+                return chosen.Length == 0 ? "Pick under or over 7, then roll." : chosen + " chosen — roll!";
+            return chosen.Length == 0 ? CrapsRulePrompt : chosen + " chosen · press START HAND.";
+        }
+
+        public const string CrapsRulePrompt = "Pick under or over 7. Pays 2x, a 7 refunds.";
 
         private void RefreshShellTable()
         {
@@ -558,7 +581,6 @@ namespace HouseEdge.UI
             var session = _activeSession;
             _activeSession = null;
             _cheatLockActive = false;
-            _pendingCrapsGuess = "";
             ClearActions();
             RefreshBetRail();
             if (session != null && _tableView != null)
