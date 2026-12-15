@@ -285,7 +285,9 @@ namespace HouseEdge.Editor
                 stripRect.anchorMax = new Vector2(0f, 1f);
                 stripRect.pivot = new Vector2(0f, 0.5f);
                 stripRect.anchoredPosition = new Vector2(x0, 0f);
-                stripRect.sizeDelta = new Vector2(stripWidth + 0.75f, 0f);
+                // Şeritler üst üste binmez: yarı saydam iki şeridin çakıştığı 0.75 px
+                // her 42 px'te koyu dikey dikiş çizgisi bırakıyordu.
+                stripRect.sizeDelta = new Vector2(stripWidth, 0f);
             }
         }
 
