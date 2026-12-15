@@ -35,6 +35,16 @@ MonoBehaviour:
   MinTier: 1
   Wave: 1
   Theme: 4
+  SpriteStem: chandelier
   SpriteCheap: {fileID: 21300000, guid: 84068ad5e1866db4ba9fc72a621a2e8e, type: 3}
   SpriteStandard: {fileID: 21300000, guid: dbd6e30911322924a876d7494a90d885, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: d791f89373bc3da49b6c7e8727b02602, type: 3}
+  ThemeSprites:
+  - Theme: 1
+    Sprite: {fileID: 21300000, guid: 292e7dbd96831f64f933082a214bb4a4, type: 3}
+  - Theme: 2
+    Sprite: {fileID: 21300000, guid: 96cd7275ea3e5644b9b273fa10335516, type: 3}
+  - Theme: 3
+    Sprite: {fileID: 21300000, guid: 2e58705977bf66243b11702a4d4555bf, type: 3}
+  - Theme: 4
+    Sprite: {fileID: 21300000, guid: d13ccfc997fcdef4a9d1d03a421345c9, type: 3}

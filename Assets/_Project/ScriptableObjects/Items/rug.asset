@@ -35,6 +35,16 @@ MonoBehaviour:
   MinTier: 1
   Wave: 1
   Theme: 4
+  SpriteStem: rug
   SpriteCheap: {fileID: 21300000, guid: 4359c66d1f9470646a54662f1e6d1680, type: 3}
   SpriteStandard: {fileID: 21300000, guid: 8eb7d7a7bbf8518458414619307f609d, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: 3a4a0542434f1a3498fa61e392e67543, type: 3}
+  ThemeSprites:
+  - Theme: 1
+    Sprite: {fileID: 21300000, guid: 4e1cbb4ec7c49ea4191808b16ddc173f, type: 3}
+  - Theme: 2
+    Sprite: {fileID: 21300000, guid: e51a941a1df460a439e5dcc524bdc33d, type: 3}
+  - Theme: 3
+    Sprite: {fileID: 21300000, guid: b63272b78d0559746b40c4bc357ecea4, type: 3}
+  - Theme: 4
+    Sprite: {fileID: 21300000, guid: e0c8b1c1d58242446a18867ab849f40d, type: 3}

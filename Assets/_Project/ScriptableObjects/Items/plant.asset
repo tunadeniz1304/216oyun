@@ -35,6 +35,16 @@ MonoBehaviour:
   MinTier: 1
   Wave: 1
   Theme: 1
+  SpriteStem: plant
   SpriteCheap: {fileID: 21300000, guid: 53fd185267e506f4c9fd3967bed459f6, type: 3}
   SpriteStandard: {fileID: 21300000, guid: 442f6a1b58beb264a8a10a58f4540959, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: 75247d6d7558f354f98350c05e6dd450, type: 3}
+  ThemeSprites:
+  - Theme: 1
+    Sprite: {fileID: 21300000, guid: 555ea2bfe1e7c1a48aa5b9a4cf479791, type: 3}
+  - Theme: 2
+    Sprite: {fileID: 21300000, guid: 7dab0706d055a594c849d4ed2f768074, type: 3}
+  - Theme: 3
+    Sprite: {fileID: 21300000, guid: c9f41b788aab47e469c07b5d479e6612, type: 3}
+  - Theme: 4
+    Sprite: {fileID: 21300000, guid: 09715e42c6385d347977d61edbbff47b, type: 3}

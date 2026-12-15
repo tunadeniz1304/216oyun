@@ -35,6 +35,8 @@ MonoBehaviour:
   MinTier: 1
   Wave: 1
   Theme: 0
+  SpriteStem: steel_safe
   SpriteCheap: {fileID: 21300000, guid: dfcbfa1bedeb85e43aa4d80fbf6d8a6f, type: 3}
   SpriteStandard: {fileID: 21300000, guid: 6c4192642fbf4254495f737a2c442a55, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: 6758628a8ef723a40990926b0c0fbcdb, type: 3}
+  ThemeSprites: []

@@ -38,7 +38,7 @@ MonoBehaviour:
     PayoutMultiplierOverride: 0
     DealerHitsSoft17: 0
   - Id: street_standard
-    DisplayNameEn: Street table — regulars' odds
+    DisplayNameEn: "Street table \u2014 regulars' odds"
     HouseEdge: -0.05
     PayoutMultiplierOverride: 0
     DealerHitsSoft17: 0

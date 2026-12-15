@@ -181,7 +181,7 @@ MonoBehaviour:
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     - Id: street_standard
-      DisplayNameEn: Street table — regulars' odds
+      DisplayNameEn: "Street table \u2014 regulars' odds"
       HouseEdge: -0.05
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
@@ -558,7 +558,7 @@ MonoBehaviour:
     IsMachine: 0
     RequiresDealer: 1
     DurabilityLossPerNight: 4
-    HandleFactor: 1.2
+    HandleFactor: 1.8
     HandleCapPerCustomer: 800
     JackpotAmount: 0
     MinTier: 1
@@ -1024,14 +1024,359 @@ MonoBehaviour:
     MinTier: 1
     Wave: 1
     Theme: 2
+  - Id: bar_stool
+    DisplayNameEn: Bar Stool
+    Category: 3
+    GameKind: 0
+    PriceStandard: 150
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 1
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: chair
+    DisplayNameEn: Chair
+    Category: 3
+    GameKind: 0
+    PriceStandard: 100
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 1
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: stage_platform
+    DisplayNameEn: Stage Platform
+    Category: 7
+    GameKind: 0
+    PriceStandard: 2500
+    NightlyUpkeep: 20
+    WidthCells: 2
+    HeightCells: 2
+    Capacity: 0
+    Attraction: 8
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 3
+    Wave: 2
+    Theme: 0
+  - Id: vip_lounge_table
+    DisplayNameEn: VIP Lounge Table
+    Category: 4
+    GameKind: 0
+    PriceStandard: 900
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 3
+    Comfort: 2
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 2
+    Wave: 2
+    Theme: 4
+  - Id: coat_rack
+    DisplayNameEn: Coat Rack
+    Category: 3
+    GameKind: 0
+    PriceStandard: 200
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 1
+    Comfort: 1
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 2
+    Theme: 0
+  - Id: toilet_sink
+    DisplayNameEn: Toilet & Sink
+    Category: 3
+    GameKind: 0
+    PriceStandard: 350
+    NightlyUpkeep: 5
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 2
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 2
+    Theme: 0
+  - Id: cash_register
+    DisplayNameEn: Cash Register
+    Category: 2
+    GameKind: 0
+    PriceStandard: 450
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 2
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 2
+    Theme: 0
+  - Id: payphone
+    DisplayNameEn: Payphone
+    Category: 4
+    GameKind: 0
+    PriceStandard: 250
+    NightlyUpkeep: 5
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 1
+    Comfort: 0
+    Security: 0
+    Concealment: 1
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 2
+    Theme: 0
+  - Id: crt_tv
+    DisplayNameEn: CRT TV
+    Category: 7
+    GameKind: 0
+    PriceStandard: 400
+    NightlyUpkeep: 10
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 2
+    Comfort: 1
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 2
+    Theme: 0
+  - Id: cassette_radio
+    DisplayNameEn: Cassette Radio
+    Category: 7
+    GameKind: 0
+    PriceStandard: 200
+    NightlyUpkeep: 5
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 1
+    Comfort: 1
+    Security: 0
+    Concealment: 0
+    CanBreak: 1
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 2
+    Theme: 0
+  - Id: broken_furniture
+    DisplayNameEn: Broken Furniture
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: -1
+    Comfort: -1
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: cardboard_boxes
+    DisplayNameEn: Cardboard Boxes
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: -1
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: toolbox
+    DisplayNameEn: Toolbox
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: trash_pile
+    DisplayNameEn: Trash Pile
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 2
+    Capacity: 0
+    Attraction: -2
+    Comfort: -2
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: table_props_sheet
+    DisplayNameEn: Table Props Sheet
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
   rooms:
   - Id: main_hall
     DisplayNameEn: Main Hall
     Kind: 1
     InstallCost: 0
     NightlyRentIncrease: 0
-    GridWidth: 6
-    GridHeight: 4
+    GridWidth: 10
+    GridHeight: 8
     MinTier: 1
     Wave: 1
     AttractionBonus: 0
@@ -1044,8 +1389,8 @@ MonoBehaviour:
     Kind: 2
     InstallCost: 500
     NightlyRentIncrease: 10
-    GridWidth: 4
-    GridHeight: 3
+    GridWidth: 5
+    GridHeight: 4
     MinTier: 1
     Wave: 1
     AttractionBonus: 0
@@ -1058,8 +1403,8 @@ MonoBehaviour:
     Kind: 3
     InstallCost: 600
     NightlyRentIncrease: 15
-    GridWidth: 3
-    GridHeight: 3
+    GridWidth: 4
+    GridHeight: 4
     MinTier: 1
     Wave: 1
     AttractionBonus: 0
@@ -1072,8 +1417,8 @@ MonoBehaviour:
     Kind: 4
     InstallCost: 1200
     NightlyRentIncrease: 40
-    GridWidth: 4
-    GridHeight: 4
+    GridWidth: 6
+    GridHeight: 5
     MinTier: 1
     Wave: 1
     AttractionBonus: 0
@@ -1086,8 +1431,8 @@ MonoBehaviour:
     Kind: 5
     InstallCost: 2500
     NightlyRentIncrease: 80
-    GridWidth: 6
-    GridHeight: 6
+    GridWidth: 8
+    GridHeight: 8
     MinTier: 2
     Wave: 1
     AttractionBonus: 3
@@ -1100,8 +1445,8 @@ MonoBehaviour:
     Kind: 6
     InstallCost: 2000
     NightlyRentIncrease: 30
-    GridWidth: 4
-    GridHeight: 4
+    GridWidth: 5
+    GridHeight: 5
     MinTier: 2
     Wave: 1
     AttractionBonus: 0
@@ -1114,8 +1459,8 @@ MonoBehaviour:
     Kind: 7
     InstallCost: 1800
     NightlyRentIncrease: 20
-    GridWidth: 3
-    GridHeight: 3
+    GridWidth: 4
+    GridHeight: 4
     MinTier: 2
     Wave: 1
     AttractionBonus: 0
@@ -1128,8 +1473,8 @@ MonoBehaviour:
     Kind: 8
     InstallCost: 6000
     NightlyRentIncrease: 200
-    GridWidth: 5
-    GridHeight: 5
+    GridWidth: 6
+    GridHeight: 6
     MinTier: 2
     Wave: 1
     AttractionBonus: 0
@@ -1142,8 +1487,8 @@ MonoBehaviour:
     Kind: 9
     InstallCost: 4000
     NightlyRentIncrease: 120
-    GridWidth: 6
-    GridHeight: 4
+    GridWidth: 8
+    GridHeight: 6
     MinTier: 3
     Wave: 1
     AttractionBonus: 10

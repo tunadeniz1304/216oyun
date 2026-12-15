@@ -35,6 +35,8 @@ MonoBehaviour:
   MinTier: 1
   Wave: 2
   Theme: 0
+  SpriteStem: wheel_of_fortune
   SpriteCheap: {fileID: 21300000, guid: d97f13da0f2c3ef4b8881527072e0984, type: 3}
   SpriteStandard: {fileID: 21300000, guid: 3adbd75a5e710fa499a190e0f04b8932, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: 1c5dc44d9b2536540b9bddcb97a46fe4, type: 3}
+  ThemeSprites: []

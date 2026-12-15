@@ -35,6 +35,8 @@ MonoBehaviour:
   MinTier: 1
   Wave: 1
   Theme: 0
+  SpriteStem: slot_machine
   SpriteCheap: {fileID: 21300000, guid: cea11ec8d3df7074bbc44c58b6080a12, type: 3}
   SpriteStandard: {fileID: 21300000, guid: ccd84604daaaaec40a524941f2a94c38, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: 71e95b71e44a85f4eb45d77288314605, type: 3}
+  ThemeSprites: []

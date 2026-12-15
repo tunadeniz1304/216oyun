@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1788e89983c1bc458e0f408a900243c, type: 3}
+  m_Name: coat_rack
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.Item
+  Id: coat_rack
+  DisplayNameEn: Coat Rack
+  Category: 3
+  GameKind: 0
+  PriceStandard: 200
+  NightlyUpkeep: 0
+  WidthCells: 1
+  HeightCells: 1
+  Capacity: 0
+  Attraction: 1
+  Comfort: 1
+  Security: 0
+  Concealment: 0
+  CanBreak: 0
+  IsMachine: 0
+  RequiresDealer: 0
+  DurabilityLossPerNight: 4
+  HandleFactor: 1
+  HandleCapPerCustomer: 0
+  JackpotAmount: 0
+  MinTier: 1
+  Wave: 2
+  Theme: 0
+  SpriteStem: coat_rack
+  SpriteCheap: {fileID: 21300000, guid: a411266e5669ccf439aa989b1c9dfce4, type: 3}
+  SpriteStandard: {fileID: 21300000, guid: 45d97b45fd766be42b5a1f8e03db9381, type: 3}
+  SpriteLuxury: {fileID: 21300000, guid: 4f7aa1a442fa3a548bc617548cdfab24, type: 3}
+  ThemeSprites: []

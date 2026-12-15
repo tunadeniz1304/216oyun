@@ -35,6 +35,8 @@ MonoBehaviour:
   MinTier: 2
   Wave: 2
   Theme: 0
+  SpriteStem: mines_machine
   SpriteCheap: {fileID: 21300000, guid: c258482c269846344bdf2e70f9143b16, type: 3}
   SpriteStandard: {fileID: 21300000, guid: 6abd874d275ac44419d130a759bbd429, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: 2bf93f2e5a24fc146b131c1d3a186d7f, type: 3}
+  ThemeSprites: []
