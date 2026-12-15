@@ -57,6 +57,7 @@ namespace HouseEdge.UI
         private Button _cancelPlacementButton;
         private Button _qualityButton;
         private PlacementModeController _placementController;
+        private VenueRoomRenderer _roomRenderer;
         private PlanReadinessResult _lastReadiness;
         // H-25 kalite secimi: katalog tiklamasi bu kaliteyle hayalet onizlemeyi acar.
         private ItemQuality _selectedQuality = ItemQuality.Standard;
@@ -198,6 +199,8 @@ namespace HouseEdge.UI
             {
                 AudioManager.Click();
                 if (EnsurePlacementController() != null) EnsurePlacementController().CancelPlacement();
+                // FIX-20: secili Tier3 dekor onizlemesi de iptalle kalkar.
+                if (EnsureRoomRenderer() != null) EnsureRoomRenderer().ClearPreviewSelection();
             });
             UiLookup.FindButton(transform, "CleanTrashButton", OnCleanTrashClicked);
             // H-14 (D-12/D-13): mekândan şehir haritasına dönüş yolu.
@@ -335,6 +338,7 @@ namespace HouseEdge.UI
                 _staffManager.StaffChanged += Refresh;
             }
             EnsurePlacementController();
+            EnsureRoomRenderer();
         }
 
         private void Unsubscribe()
@@ -343,6 +347,23 @@ namespace HouseEdge.UI
             if (_buildManager != null) _buildManager.BuildChanged -= Refresh;
             if (_staffManager != null) _staffManager.StaffChanged -= Refresh;
             if (_placementController != null) _placementController.ModeChanged -= Refresh;
+            if (_roomRenderer != null) _roomRenderer.PreviewSelectionChanged -= Refresh;
+        }
+
+        // FIX-20 / VP9-32: Tier3 dekor onizleme secimi panel ipucu satirinda
+        // "Ad — Preview — buy in catalog to place" gosterir; state'e yazilmaz.
+        private VenueRoomRenderer EnsureRoomRenderer()
+        {
+            if (_roomRenderer == null)
+            {
+                _roomRenderer = FindAnyObjectByType<VenueRoomRenderer>(FindObjectsInactive.Include);
+                if (_roomRenderer != null)
+                {
+                    _roomRenderer.PreviewSelectionChanged -= Refresh;
+                    _roomRenderer.PreviewSelectionChanged += Refresh;
+                }
+            }
+            return _roomRenderer;
         }
 
         public void Refresh()
@@ -350,6 +371,7 @@ namespace HouseEdge.UI
             EnsureBuildManager();
             EnsureStaffManager();
             EnsurePlacementController();
+            EnsureRoomRenderer();
             GameState state = _session != null ? _session.State : null;
             if (state == null) return;
             IContentCatalog catalog = _session.Catalog;
@@ -389,8 +411,9 @@ namespace HouseEdge.UI
             UpdateQualityButtonLabel();
             if (_cancelPlacementButton != null)
             {
-                _cancelPlacementButton.interactable = _placementController != null
-                    && _placementController.Mode != PlacementInteractionMode.None;
+                _cancelPlacementButton.interactable = (_placementController != null
+                    && _placementController.Mode != PlacementInteractionMode.None)
+                    || (_roomRenderer != null && _roomRenderer.HasPreviewSelection);
             }
             UiLookup.SetText(_staffSummaryText, StaffSummary(state));
             UiLookup.SetText(_creditText, CreditSummary(state, catalog));
@@ -545,6 +568,7 @@ namespace HouseEdge.UI
             {
                 controller.CancelPlacement();
             }
+            if (EnsureRoomRenderer() != null) EnsureRoomRenderer().ClearPreviewSelection();
             Refresh();
         }
 
@@ -1313,6 +1337,11 @@ namespace HouseEdge.UI
             if (controller.Mode == PlacementInteractionMode.Selected && controller.SelectedPlacement != null)
             {
                 return "Selected: " + controller.SelectedPlacementName() + " · Move / Rotate / Sell";
+            }
+            if (_roomRenderer != null && _roomRenderer.HasPreviewSelection)
+            {
+                // Salt onizleme: Move/Delete kapali; satin alip yerlestirince onizleme kalkar.
+                return _roomRenderer.SelectedPreviewHint;
             }
             return "Pick a card below, then click a cell to place it.";
         }
