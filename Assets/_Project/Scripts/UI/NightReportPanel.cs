@@ -68,6 +68,16 @@ namespace HouseEdge.UI
         public const float ChartBarWidth = 26f;
         public const float ChartInnerLeft = 20f;
         public const float ChartInnerWidth = 360f;
+        public const float ChartValueFontSize = 16f;
+
+        // UI-G4 / MR-07: NET PROFIT sayacı 0 → değer (0.5 sn). Rapor açılışında
+        // çalışır; animasyon bitince metin birebir nihai değerdir (testli).
+        public const float NetCountDurationSeconds = MiniGameJuiceMath.ReportCountDuration;
+        public const float ReportDimAlpha = 0.78f;
+        public const int MaxMilestoneBadges = 4;
+        public const float MilestoneStarSize = 14f;
+        public const float MilestoneStarGap = 17f;
+        public const float MilestoneTextInset = 26f;
 
         // Alt şerit hizası (VP7-14): NEXT NIGHT düğmesi ile Total Cash aynı
         // dikey merkezde; sağ sütun / Total Cash sağ kenarı 1160 (çerçeveye 18 px pay).
@@ -147,6 +157,16 @@ namespace HouseEdge.UI
         // (rapor sonrası LoadVenue/LoadStreet) korunur, yeni oyunda SaveId değişir.
         private static readonly Dictionary<string, List<NightNetPoint>> NightHistories =
             new Dictionary<string, List<NightNetPoint>>();
+
+        // UI-G4 juice düğümleri (çalışma anında bir kez kurulur, prefab'a yazılmaz).
+        private JuiceCountUp _netCountUp;
+        private JuiceOutlinePulse _netOutlinePulse;
+        private JuiceFlash _netGlowFlash;
+        private Image _netGlow;
+        private readonly List<GameObject> _milestoneStars = new List<GameObject>();
+        private readonly Dictionary<string, Vector2> _medallionBase = new Dictionary<string, Vector2>();
+        private Button _continueButton;
+        private Vector4 _notesBaseMargin;
 
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
@@ -289,6 +309,264 @@ namespace HouseEdge.UI
             _loanText = UiLookup.FindText(transform, "LoanReminder/LoanReminderText");
             _notesText = UiLookup.FindText(transform, "ReportNotesText");
             _totalCashText = UiLookup.FindText(transform, "TotalCashText");
+            EnsureReportJuice();
+        }
+
+        // ------------------------------------------------------------------
+        // UI-G4 oyunlaştırma katmanı: karartma, bölüm madalyonları, NET sayacı,
+        // altın CTA ve milestone yıldızları (hepsi idempotent çalışma anı kurulumu).
+        // ------------------------------------------------------------------
+
+        private void EnsureReportJuice()
+        {
+            EnsureModalDim();
+            EnsureMedallion(UiLookup.FindText(transform, "IncomeColumn/IncomeTitle"), MiniGameIconKind.Bag);
+            EnsureMedallion(UiLookup.FindText(transform, "ExpensesColumn/ExpensesTitle"), MiniGameIconKind.Receipt);
+            EnsureMedallion(UiLookup.FindText(transform, "KeyMetricsCard/KeyMetricsTitle"), MiniGameIconKind.Chart);
+            EnsureNetJuice();
+            EnsureChartValueStyle();
+            EnsureMilestoneStars();
+            EnsureContinueJuice();
+        }
+
+        /// <summary>Rapor arka planı tamamen karartılır (altındaki PLAN/HUD içeriği okunmaz).</summary>
+        private void EnsureModalDim()
+        {
+            Transform existing = UiLookup.FindChild(transform, "ModalDim");
+            Image dim;
+            if (existing != null)
+            {
+                dim = existing.GetComponent<Image>();
+            }
+            else
+            {
+                var obj = new GameObject("ModalDim", typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(transform, false);
+                dim = obj.GetComponent<Image>();
+            }
+            if (dim == null) return;
+            var rect = dim.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            rect.SetAsFirstSibling();
+            dim.color = new Color(UiTheme.Navy900.r, UiTheme.Navy900.g, UiTheme.Navy900.b, ReportDimAlpha);
+            dim.raycastTarget = true;
+        }
+
+        /// <summary>Bölüm başlığının soluna altın madalyon (INCOME çanta, EXPENSES makbuz, KEY METRICS grafik).</summary>
+        private Image EnsureMedallion(TextMeshProUGUI title, MiniGameIconKind icon)
+        {
+            if (title == null) return null;
+            Transform parent = title.transform.parent;
+            if (parent == null) return null;
+            string name = title.name + "Medallion";
+            var titleRect = title.rectTransform;
+            // Taban konum bir kez saklanır: her rapor açılışında sağa kaymaz (idempotent).
+            string key = name;
+            Vector2 basePos;
+            Vector2 baseSize;
+            if (!_medallionBase.TryGetValue(key, out basePos))
+            {
+                basePos = titleRect.anchoredPosition;
+                baseSize = titleRect.sizeDelta;
+                _medallionBase[key] = basePos;
+                _medallionBase[key + "|size"] = baseSize;
+            }
+            else
+            {
+                baseSize = _medallionBase[key + "|size"];
+            }
+            Transform found = parent.Find(name);
+            Image disc;
+            if (found != null)
+            {
+                disc = found.GetComponent<Image>();
+            }
+            else
+            {
+                var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(parent, false);
+                disc = obj.GetComponent<Image>();
+                disc.raycastTarget = false;
+                disc.sprite = MiniGameJuiceSprites.Icon(MiniGameIconKind.Circle);
+                disc.color = UiTheme.Gold400;
+                var iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(obj.transform, false);
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = MiniGameJuiceSprites.Icon(icon);
+                iconImage.color = UiTheme.Ink900;
+                iconImage.raycastTarget = false;
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = Vector2.zero;
+                iconRect.anchorMax = Vector2.one;
+                iconRect.offsetMin = new Vector2(7f, 7f);
+                iconRect.offsetMax = new Vector2(-7f, -7f);
+            }
+            if (disc == null) return null;
+            float height = Mathf.Max(28f, baseSize.y);
+            float size = Mathf.Min(36f, height + 4f);
+            var rect = disc.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            float top = -basePos.y + (height - size) * 0.5f;
+            rect.anchoredPosition = new Vector2(Mathf.Max(6f, basePos.x - 8f), -Mathf.Max(2f, top));
+            rect.sizeDelta = new Vector2(size, size);
+            // Başlık madalyonun sağına kayar; genişliği taşmaz.
+            titleRect.anchoredPosition = new Vector2(rect.anchoredPosition.x + size + 8f, basePos.y);
+            titleRect.sizeDelta = new Vector2(Mathf.Max(60f, baseSize.x - (size + 8f)), baseSize.y);
+            return disc;
+        }
+
+        /// <summary>NET kartı: altın/kırmızı parlama + altın çerçeve nabzı + sayı rulmanı.</summary>
+        private void EnsureNetJuice()
+        {
+            if (_netCardImage == null) return;
+            if (_netGlow == null)
+            {
+                Transform found = _netCardImage.transform.Find("NetProfitGlow");
+                if (found != null)
+                {
+                    _netGlow = found.GetComponent<Image>();
+                }
+                else
+                {
+                    var obj = new GameObject("NetProfitGlow", typeof(RectTransform), typeof(Image));
+                    obj.transform.SetParent(_netCardImage.transform, false);
+                    _netGlow = obj.GetComponent<Image>();
+                    _netGlow.sprite = MiniGameJuiceSprites.Glow();
+                    _netGlow.raycastTarget = false;
+                    var rect = obj.GetComponent<RectTransform>();
+                    rect.anchorMin = Vector2.zero;
+                    rect.anchorMax = Vector2.one;
+                    rect.offsetMin = new Vector2(-6f, -6f);
+                    rect.offsetMax = new Vector2(6f, 6f);
+                    obj.transform.SetAsFirstSibling();
+                }
+            }
+            if (_netGlow != null)
+            {
+                _netGlow.color = new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0.45f);
+                if (_netGlowFlash == null) _netGlowFlash = _netGlow.gameObject.GetComponent<JuiceFlash>();
+                if (_netGlowFlash == null) _netGlowFlash = _netGlow.gameObject.AddComponent<JuiceFlash>();
+            }
+            if (_netCardOutline == null) _netCardOutline = _netCardImage.GetComponent<Outline>();
+            if (_netCardOutline != null && _netOutlinePulse == null)
+                _netOutlinePulse = _netCardOutline.GetComponent<JuiceOutlinePulse>();
+            if (_netCardOutline != null && _netOutlinePulse == null)
+                _netOutlinePulse = _netCardOutline.gameObject.AddComponent<JuiceOutlinePulse>();
+            if (_netText != null && _netCountUp == null)
+            {
+                _netCountUp = _netText.GetComponent<JuiceCountUp>();
+                if (_netCountUp == null) _netCountUp = _netText.gameObject.AddComponent<JuiceCountUp>();
+            }
+        }
+
+        /// <summary>7-gece grafiği değer etiketleri okunur boyutta (16 px, otomatik küçülür).</summary>
+        private void EnsureChartValueStyle()
+        {
+            if (_chartValueLabels == null) return;
+            for (int i = 0; i < _chartValueLabels.Length; i++)
+            {
+                TextMeshProUGUI label = _chartValueLabels[i];
+                if (label == null) continue;
+                label.fontSize = ChartValueFontSize;
+                label.fontSizeMax = ChartValueFontSize;
+                label.fontSizeMin = 10f;
+                label.enableAutoSizing = true;
+                label.fontStyle = FontStyles.Bold;
+            }
+        }
+
+        /// <summary>Milestone satırına küçük altın yıldız rozetleri (metin sol marjı kadar yer açar).</summary>
+        private void EnsureMilestoneStars()
+        {
+            if (_notesText == null || _milestoneStars.Count > 0) return;
+            _notesBaseMargin = _notesText.margin;
+            Transform parent = _notesText.transform.parent;
+            if (parent == null) return;
+            Vector2 pos = _notesText.rectTransform.anchoredPosition;
+            Sprite star = MiniGameJuiceSprites.Icon(MiniGameIconKind.Star);
+            for (int i = 0; i < MaxMilestoneBadges; i++)
+            {
+                var obj = new GameObject("MilestoneStar" + i, typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(parent, false);
+                var image = obj.GetComponent<Image>();
+                image.sprite = star;
+                image.color = UiTheme.Gold400;
+                image.raycastTarget = false;
+                var rect = obj.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.anchoredPosition = new Vector2(pos.x + 2f + i * MilestoneStarGap, pos.y - 3f);
+                rect.sizeDelta = new Vector2(MilestoneStarSize, MilestoneStarSize);
+                obj.SetActive(false);
+                _milestoneStars.Add(obj);
+            }
+        }
+
+        private void ApplyMilestoneBadges(IReadOnlyList<string> milestoneIds)
+        {
+            int count = milestoneIds != null ? milestoneIds.Count : 0;
+            int shown = Mathf.Min(count, _milestoneStars.Count);
+            for (int i = 0; i < _milestoneStars.Count; i++)
+            {
+                if (_milestoneStars[i] != null) _milestoneStars[i].SetActive(i < shown);
+            }
+            if (_notesText != null)
+            {
+                _notesText.margin = shown > 0
+                    ? new Vector4(MilestoneTextInset, _notesBaseMargin.y, _notesBaseMargin.z, _notesBaseMargin.w)
+                    : _notesBaseMargin;
+            }
+        }
+
+        /// <summary>NEXT NIGHT altın CTA: basınca pop + açılışta kısa nabız.</summary>
+        private void EnsureContinueJuice()
+        {
+            if (_continueButton == null) _continueButton = UiLookup.FindComponent<Button>(transform, "ContinueButton");
+            UiPressPop.Attach(_continueButton);
+            if (_continueButton != null)
+            {
+                Image image = _continueButton.GetComponent<Image>();
+                if (image != null) image.color = UiTheme.Gold400;
+                TextMeshProUGUI label = UiLookup.FindText(_continueButton.transform, "Label");
+                if (label != null)
+                {
+                    label.color = UiTheme.Ink900;
+                    label.fontStyle = FontStyles.Bold;
+                }
+            }
+        }
+
+        private void PlayNetCelebration(int amount)
+        {
+            if (_netGlow != null)
+            {
+                bool gain = amount > 0;
+                _netGlow.color = gain
+                    ? new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0.45f)
+                    : new Color(UiTheme.ModalDanger.r, UiTheme.ModalDanger.g, UiTheme.ModalDanger.b, 0.34f);
+                if (_netGlowFlash != null) _netGlowFlash.Play();
+            }
+            if (_netOutlinePulse != null) _netOutlinePulse.Play();
+            if (amount > 0 && _netCardImage != null)
+            {
+                CoinBurst.SpawnAt(_netCardImage, true, 12);
+            }
+            else if (amount < 0 && _netGlow != null)
+            {
+                CoinBurst.SpawnAt(_netGlow, false, 8);
+            }
+        }
+
+        /// <summary>Saf sayaç biçimi: ilerleme 1'de birebir nihai NET metni (testli).</summary>
+        public static string FormatNetCountUp(string finalValue, float progress01)
+        {
+            return MiniGameJuiceMath.CountUpText(finalValue, progress01);
         }
 
         public void Show(NightReport report)
@@ -419,6 +697,7 @@ namespace HouseEdge.UI
             if (_loanStrip != null) _loanStrip.SetActive(!string.IsNullOrEmpty(reminder));
             UiLookup.SetText(_loanText, reminder);
             UiLookup.SetText(_notesText, FormatReportNotes(report, catalog, state));
+            ApplyMilestoneBadges(report.MilestoneIdsCompleted);
             UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
         }
 
@@ -475,6 +754,7 @@ namespace HouseEdge.UI
                 notes.Append("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
             }
             UiLookup.SetText(_notesText, notes.ToString());
+            ApplyMilestoneBadges(null);
             UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
         }
 
@@ -577,11 +857,16 @@ namespace HouseEdge.UI
         private void SetNetResult(int amount, string profitLabel, string lossLabel)
         {
             UiLookup.SetText(_netLabel, NetResultLabel(amount, profitLabel, lossLabel));
-            UiLookup.SetText(_netText, HudTextFormatter.FormatSignedCash(amount));
+            string netValue = HudTextFormatter.FormatSignedCash(amount);
+            UiLookup.SetText(_netText, netValue);
             if (_netText != null) _netText.color = NetResultTextColor(amount);
             if (_netLabel != null) _netLabel.color = NetResultLabelColor(amount);
             if (_netCardImage != null) _netCardImage.color = NetResultSurfaceColor(amount);
             if (_netCardOutline != null) _netCardOutline.effectColor = NetResultBorderColor(amount);
+            // UI-G4 / MR-07: NET sayısı 0 → değer rulmanı (0.5 sn), kart kısa parlar.
+            EnsureNetJuice();
+            if (_netCountUp != null) _netCountUp.Play(netValue, NetCountDurationSeconds);
+            PlayNetCelebration(amount);
         }
 
         /// <summary>
