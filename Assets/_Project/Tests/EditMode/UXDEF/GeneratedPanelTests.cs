@@ -4,6 +4,7 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TextCore;
+using HouseEdge.UI;
 
 namespace HouseEdge.Tests.UXDEF
 {
@@ -22,6 +23,37 @@ namespace HouseEdge.Tests.UXDEF
             {
                 Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject),
                     panel + "/" + child.name);
+            }
+        }
+
+        /// <summary>
+        /// Plan panelinde eşya seçili değilken durum çipi gizli; ipucu metni çipin yerini
+        /// de kullanıp en küçük yazı boyunda bile kesilmeden sığmalı (eskiden 262 px'e
+        /// sıkışıp "...click a cell to pl..." oluyordu).
+        /// </summary>
+        [Test]
+        public void PlanContextHint_FitsWhenStatusChipIsHidden()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents("Assets/_Project/Prefabs/UI/PlanPanel.prefab");
+            try
+            {
+                TextMeshProUGUI text = null;
+                foreach (TextMeshProUGUI tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))
+                {
+                    if (tmp.name == "ContextText" && tmp.transform.parent.name == "ContextRow") text = tmp;
+                }
+                Assert.IsNotNull(text, "ContextRow/ContextText");
+                text.enableAutoSizing = false;
+                text.fontSize = text.fontSizeMin;
+                float needed = text.GetPreferredValues(PlanPanelController.IdleContextHint).x;
+                Assert.LessOrEqual(needed, BuildCatalogRules.ContextTextWidth(false),
+                    "boş satır ipucu çipsiz genişliğe sığar");
+                Assert.AreEqual(BuildCatalogRules.ContextTextWidth(true),
+                    text.rectTransform.sizeDelta.x, 0.01f, "prefab çipli genişlikle kurulur");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
             }
         }
 

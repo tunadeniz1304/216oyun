@@ -33,6 +33,9 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _readinessText2;
         private TextMeshProUGUI _estimateText;
         private TextMeshProUGUI _placementHintText;
+
+        /// <summary>Hiçbir eşya seçili değilken bağlam satırında görünen ipucu.</summary>
+        public const string IdleContextHint = "Pick a card below, then click a cell to place it.";
         // UI-G3: hazırlık rozetleri (2 sütun × 3 satır), "Tonight" istatistik
         // çipleri ve seçili eşya satırı. Metin yerine ikon+rozet görünümü.
         private sealed class ReadinessChipRef
@@ -792,7 +795,7 @@ namespace HouseEdge.UI
         /// </summary>
         private void ApplyContextRow(PlacementModeController controller)
         {
-            string text = "Pick a card below, then click a cell to place it.";
+            string text = IdleContextHint;
             string chip = "";
             UiGameBits.UiGameIcon icon = UiGameBits.UiGameIcon.Sparkle;
             if (controller != null && controller.Mode == PlacementInteractionMode.Buying
@@ -822,7 +825,14 @@ namespace HouseEdge.UI
                 chip = "PREVIEW";
                 icon = UiGameBits.UiGameIcon.Info;
             }
-            if (_contextText != null) UiLookup.SetText(_contextText, text);
+            if (_contextText != null)
+            {
+                UiLookup.SetText(_contextText, text);
+                RectTransform textRect = _contextText.rectTransform;
+                float width = BuildCatalogRules.ContextTextWidth(chip.Length > 0);
+                if (!Mathf.Approximately(textRect.sizeDelta.x, width))
+                    textRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            }
             if (_contextIcon != null)
             {
                 _contextIcon.sprite = UiGameBits.Icon(icon);
@@ -1593,7 +1603,7 @@ namespace HouseEdge.UI
         private string CompactHintText()
         {
             PlacementModeController controller = _placementController;
-            if (controller == null) return "Pick a card below, then click a cell to place it.";
+            if (controller == null) return IdleContextHint;
             if (controller.Mode == PlacementInteractionMode.Buying && controller.PendingItem != null)
             {
                 string name = !string.IsNullOrEmpty(controller.PendingItem.DisplayNameEn)
@@ -1613,7 +1623,7 @@ namespace HouseEdge.UI
                 // Salt onizleme: Move/Delete kapali; satin alip yerlestirince onizleme kalkar.
                 return _roomRenderer.SelectedPreviewHint;
             }
-            return "Pick a card below, then click a cell to place it.";
+            return IdleContextHint;
         }
 
         private void Toast(string message)

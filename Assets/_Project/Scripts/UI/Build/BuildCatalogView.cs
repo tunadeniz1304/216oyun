@@ -346,6 +346,18 @@ namespace HouseEdge.UI
         public const float ContextChipHeight = 22f;
         public const float ContextChipFontSize = 13f;
 
+        /// <summary>
+        /// Bağlam metninin genişliği. Durum çipi (PLACING / MOVING / PREVIEW ...) yalnız
+        /// bir eşya seçiliyken görünür; gizliyken çipin 148 px'lik yeri de metne kalır.
+        /// Aksi halde boş satırdaki "Pick a card below, then click a cell to place it."
+        /// ipucu "...to pl..." diye kesiliyordu.
+        /// </summary>
+        public static float ContextTextWidth(bool chipVisible)
+        {
+            float width = PanelInnerWidth - 2f * StatusPadLeft - ContextTextLeft;
+            return chipVisible ? width - ContextChipWidth - 6f : width;
+        }
+
         // --- UI-G3 katalog kartı tip rozeti / kilit ---
         public const float CardBadgeHeight = 20f;
         public const float CardBadgeTop = 8f;

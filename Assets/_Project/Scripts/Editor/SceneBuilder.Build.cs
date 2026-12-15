@@ -196,10 +196,9 @@ namespace HouseEdge.Editor
             contextText.textWrappingMode = TextWrappingModes.NoWrap;
             contextText.overflowMode = TextOverflowModes.Ellipsis;
             contextText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            // Genişliği PlanPanelController çip görünürlüğüne göre ayarlar.
             PlaceFixed(contextText.gameObject, BuildCatalogRules.ContextTextLeft, 0f,
-                BuildCatalogRules.PanelInnerWidth - 2f * BuildCatalogRules.StatusPadLeft
-                    - BuildCatalogRules.ContextTextLeft - BuildCatalogRules.ContextChipWidth - 6f,
-                BuildCatalogRules.ContextRowHeight);
+                BuildCatalogRules.ContextTextWidth(true), BuildCatalogRules.ContextRowHeight);
             var contextChip = Child(context.transform, "ContextChip",
                 typeof(RectTransform), typeof(Image), typeof(Outline));
             PlaceFixed(contextChip, BuildCatalogRules.PanelInnerWidth - 2f * BuildCatalogRules.StatusPadLeft
