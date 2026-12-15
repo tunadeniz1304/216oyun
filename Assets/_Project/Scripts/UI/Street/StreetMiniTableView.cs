@@ -2341,6 +2341,11 @@ namespace HouseEdge.UI
                         int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
                         var button = cellObj.AddComponent<Button>();
                         button.targetGraphic = cellImage;
+                        // Kapalı hücre CanvasGroup ile bütün olarak söner (alt raydaki fişlerle aynı).
+                        ColorBlock cellColors = button.colors;
+                        cellColors.disabledColor = Color.white;
+                        button.colors = cellColors;
+                        EnsureCanvasGroup(cellObj.transform);
                         button.onClick.AddListener(() => ChipSelected?.Invoke(amount));
                         _hiLoRailCells[i] = cellImage;
 
@@ -3186,7 +3191,9 @@ namespace HouseEdge.UI
                 int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
                 bool available = editable && amount >= minBet && amount <= maxBet;
                 _hiLoRailCells[i].GetComponent<Button>().interactable = available;
-                if (_hiLoRailLabels[i] != null) _hiLoRailLabels[i].alpha = available ? 1f : 0.5f;
+                CanvasGroup cellGroup = _hiLoRailCells[i].GetComponent<CanvasGroup>();
+                if (cellGroup != null) cellGroup.alpha = available ? 1f : MiniTableTheme.BetControlDisabledAlpha;
+                else if (_hiLoRailLabels[i] != null) _hiLoRailLabels[i].alpha = available ? 1f : 0.5f;
             }
             UiLookup.SetActive(transform, "StartHandButton", editable);
             SetButtonInteractable("StartHandButton", editable && maxBet >= minBet
