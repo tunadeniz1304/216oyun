@@ -146,21 +146,24 @@ namespace HouseEdge.UI
         public const float CardMedallionX = 16f;
         public const float CardMedallionTop = 23f;
         public const float CardNightTop = 12f;
-        public const float CardNightX = 148f;
+        public const float CardNightX = 156f;
         public const float CardNameTop = 6f;
         public const float CardNameHeight = 40f;
-        public const float CardNameX = 288f;
+        public const float CardNameX = 296f;
         public const float CardChipTop = 46f;
         public const float CardChipHeight = 26f;
         public const float CardDateTop = 78f;
         public const float CardDateHeight = 24f;
         public const float CardDateFontSize = 16f;
-        public const float CardRibbonWidth = 124f;
+        public const float CardRibbonWidth = 132f;
         public const float CardRibbonHeight = 24f;
         public const float CardRibbonTop = -10f;
         public const float CardTextRightLimit = CardButtonX - 8f;
         /// <summary>Sağ üstteki "SLOT n" etiketi için ad satırında ayrılan pay.</summary>
         public const float CardSlotTagReserve = 112f;
+        /// <summary>Mekân çipinin kart içi üst sınırı (kasa çipi + Load için yer kalır).</summary>
+        public const float CardVenueChipMaxWidth =
+            CardTextRightLimit - CardNightX - UiGameCards.MinSaveCashChip - UiGameCards.ChipGap;
 
         public static readonly Color CardBackgroundColor = UiTheme.WithAlpha(UiTheme.Navy700, 0.96f);
         public static readonly Color CardTitleColor = UiTheme.Cream100;
@@ -377,7 +380,7 @@ namespace HouseEdge.UI
             Rect nightRect = CardNightBadgeRect();
             RectTransform nightChip = UiGameCards.Chip(card.transform, "NightBadge", GameIcon.Moon,
                 FormatNightBadge(summary), summary.Exists ? ChipTone.Gold : ChipTone.Muted, 16f,
-                CardChipHeight);
+                CardChipHeight, UiGameCards.MinSaveNightChip);
             UiGameCards.Place(nightChip, nightRect.x, nightRect.y, nightChip.sizeDelta.x, CardChipHeight);
 
             // Oyuncu adı (24 px) / "Empty slot".
@@ -392,7 +395,7 @@ namespace HouseEdge.UI
             if (!string.IsNullOrEmpty(slotTag))
             {
                 RectTransform tag = UiGameCards.Chip(card.transform, "SlotTag", GameIcon.Tag, slotTag,
-                    ChipTone.Navy, 16f, CardChipHeight);
+                    ChipTone.Navy, 16f, CardChipHeight, UiGameCards.MinSaveSlotChip);
                 UiGameCards.PlaceRight(tag, CardContentWidth - CardTextRightLimit, CardNameTop + 4f,
                     tag.sizeDelta.x, CardChipHeight);
             }
@@ -404,15 +407,20 @@ namespace HouseEdge.UI
             {
                 RectTransform venueChip = UiGameCards.Chip(card.transform, "VenueChip",
                     damaged ? GameIcon.Lock : GameIcon.Building, venueText,
-                    damaged ? ChipTone.Red : (empty ? ChipTone.Muted : ChipTone.Cream), 16f, CardChipHeight);
-                float width = Mathf.Min(venueChip.sizeDelta.x, 330f);
+                    damaged ? ChipTone.Red : (empty ? ChipTone.Muted : ChipTone.Cream), 16f, CardChipHeight,
+                    empty ? UiGameCards.MinNightChip : UiGameCards.MinSaveVenueChip);
+                // Aşırı uzun mekân adı kasa çipini/Load'u itmesin (kart içi üst sınır).
+                float maxVenue = CardTextRightLimit - CardNightX - UiGameCards.MinSaveCashChip
+                    - UiGameCards.ChipGap;
+                float width = Mathf.Min(venueChip.sizeDelta.x, maxVenue);
                 UiGameCards.Place(venueChip, cursor, CardChipTop, width, CardChipHeight);
                 cursor += width + UiGameCards.ChipGap;
             }
             if (summary.Exists)
             {
                 RectTransform cashChip = UiGameCards.Chip(card.transform, "CashChip", GameIcon.Coin,
-                    FormatCashChip(summary.Cash), ChipTone.Green, 16f, CardChipHeight);
+                    FormatCashChip(summary.Cash), ChipTone.Green, 16f, CardChipHeight,
+                    UiGameCards.MinSaveCashChip);
                 UiGameCards.Place(cashChip, cursor, CardChipTop, cashChip.sizeDelta.x, CardChipHeight);
                 cursor += cashChip.sizeDelta.x + UiGameCards.ChipGap;
             }
@@ -455,8 +463,8 @@ namespace HouseEdge.UI
         private static void CreateAutosaveRibbon(Transform card)
         {
             RectTransform ribbon = UiGameCards.Chip(card, "AutosaveRibbon", GameIcon.Moon, "AUTOSAVE",
-                ChipTone.Gold, 16f, CardRibbonHeight, CardRibbonWidth);
-            float ribbonWidth = Mathf.Max(CardRibbonWidth, ribbon.sizeDelta.x);
+                ChipTone.Gold, 16f, CardRibbonHeight, UiGameCards.MinRibbon);
+            float ribbonWidth = Mathf.Max(UiGameCards.MinRibbon, ribbon.sizeDelta.x);
             UiGameCards.Place(ribbon, 14f, CardRibbonTop, ribbonWidth, CardRibbonHeight);
             UiGameCards.AddShadow(ribbon.GetComponent<Image>(), 0.35f, -2f);
         }

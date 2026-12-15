@@ -82,6 +82,14 @@ namespace HouseEdge.UI
         public const float ButtonHeight = 52f;
         public const float ButtonGap = 6f;
         public const float ButtonFontSize = 22f;
+        // Ana eylem düğmeleri: ikon solda 14 px, 18 px; 8 px boşluk; metin 40 px'ten
+        // başlar, sağda 10 px pay (ikon metne asla binmez).
+        public const float ButtonIconX = 14f;
+        public const float ButtonIconSize = 18f;
+        public const float ButtonIconGap = 8f;
+        public const float ButtonTextLeft = ButtonIconX + ButtonIconSize + ButtonIconGap;
+        public const float ButtonTextRightPad = 10f;
+        public const float ButtonCharacterSpacing = 0.5f;
         public const float ButtonFontSizeMin = 16f;
         public const float ScrollHintTop = 752f;
         public const float ScrollHintWidth = 672f;
@@ -277,6 +285,18 @@ namespace HouseEdge.UI
             return new Rect(PanelScreenX + DetailX, PanelScreenY + DetailTop, DetailWidth, DetailHeight);
         }
 
+        /// <summary>Düğme ikonunun sağ kenarı (px, düğme içi).</summary>
+        public static float ActionButtonIconRight
+        {
+            get { return ButtonIconX + ButtonIconSize; }
+        }
+
+        /// <summary>Düğme metin alanının genişliği: ikon + boşluk + sağ pay düşülür.</summary>
+        public static float ActionButtonLabelWidth
+        {
+            get { return ButtonWidth - ButtonTextLeft - ButtonTextRightPad; }
+        }
+
         public static Rect ActionButtonScreenRect(int index)
         {
             float x = PreviewX + index * (ButtonWidth + ButtonGap);
@@ -299,6 +319,12 @@ namespace HouseEdge.UI
         {
             return new Rect(PanelScreenX + ViewportX, PanelScreenY + ScrollHintTop,
                 ScrollHintWidth, 24f);
+        }
+
+        /// <summary>Düğme etiketi için düğme-içi metin kutusu (sol-üst orijin).</summary>
+        public static Rect ActionButtonLabelRect()
+        {
+            return new Rect(ButtonTextLeft, 4f, ActionButtonLabelWidth, ButtonHeight - 8f);
         }
 
         public static Rect CloseButtonScreenRect()
@@ -925,19 +951,19 @@ namespace HouseEdge.UI
             if (entry.IsEquipped)
             {
                 RectTransform badge = UiGameCards.Chip(row.transform, "WornBadge", GameIcon.Check, "WORN",
-                    ChipTone.Green, 16f, RowChipHeight);
+                    ChipTone.Green, 16f, RowChipHeight, UiGameCards.MinOwnedBadge);
                 UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
             }
             else if (entry.IsOwned)
             {
                 RectTransform badge = UiGameCards.Chip(row.transform, "OwnedBadge", GameIcon.Check, "OWNED",
-                    ChipTone.Green, 16f, RowChipHeight);
+                    ChipTone.Green, 16f, RowChipHeight, UiGameCards.MinOwnedBadge);
                 UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
             }
             else if (locked)
             {
                 RectTransform badge = UiGameCards.Chip(row.transform, "LockBadge", GameIcon.Lock, "LOCKED",
-                    ChipTone.Muted, 16f, RowChipHeight);
+                    ChipTone.Muted, 16f, RowChipHeight, UiGameCards.MinLockedBadge);
                 UiGameCards.PlaceRight(badge, StatusBadgeRight, StatusBadgeTop, badge.sizeDelta.x, RowChipHeight);
             }
 
@@ -954,7 +980,8 @@ namespace HouseEdge.UI
             float cursor = 0f;
 
             RectTransform prestigeChip = UiGameCards.Chip(row, "PrestigeChip", GameIcon.Star,
-                FormatPrestigeChip(definition.PrestigeValue), ChipTone.Gold, 16f, RowChipHeight);
+                FormatPrestigeChip(definition.PrestigeValue), ChipTone.Gold, 16f, RowChipHeight,
+                UiGameCards.MinPrestigeChip);
             UiGameCards.Place(prestigeChip, RowTextLeft + cursor, RowChipTop, prestigeChip.sizeDelta.x, RowChipHeight);
             cursor += prestigeChip.sizeDelta.x + UiGameCards.ChipGap;
 
@@ -962,8 +989,9 @@ namespace HouseEdge.UI
             // etiketine yer açar, fiyat detay kartında kalır.
             if (!entry.IsOwned && !locked)
             {
+                string priceText = FormatPriceChip(entry.EffectivePrice);
                 RectTransform priceChip = UiGameCards.Chip(row, "PriceChip", GameIcon.Coin,
-                    FormatPriceChip(entry.EffectivePrice), ChipTone.Cream, 16f, RowChipHeight);
+                    priceText, ChipTone.Cream, 16f, RowChipHeight, UiGameCards.PriceChipMinWidth(priceText));
                 UiGameCards.Place(priceChip, RowTextLeft + cursor, RowChipTop, priceChip.sizeDelta.x, RowChipHeight);
                 cursor += priceChip.sizeDelta.x + UiGameCards.ChipGap;
             }
@@ -972,7 +1000,7 @@ namespace HouseEdge.UI
             {
                 string reason = ShortLockReason(entry.LockReason);
                 RectTransform lockChip = UiGameCards.Chip(row, "LockChip", GameIcon.Lock, reason,
-                    ChipTone.Navy, 16f, RowChipHeight);
+                    ChipTone.Navy, 16f, RowChipHeight, UiGameCards.MinLockReasonChip);
                 UiGameCards.Place(lockChip, RowTextLeft + cursor, RowChipTop, lockChip.sizeDelta.x, RowChipHeight);
             }
         }

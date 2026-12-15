@@ -67,12 +67,57 @@ namespace HouseEdge.UI
 
         /// <summary>Metin genişliği tahmini için ortalama karakter katsayısı.</summary>
         public const float CharWidthFactor = 0.56f;
-        /// <summary>Çip metni için güvenli (BÜYÜK HARF dahil) karakter katsayısı.</summary>
+        /// <summary>Çip metni için güvenli (BÜYÜK HARF dahil) karakter katsayısı (yedek).</summary>
         public const float ChipTextFactor = 0.64f;
         /// <summary>Çip kutusuna eklenen güvenli sağ pay (px).</summary>
         public const float ChipSlack = 6f;
         /// <summary>Çip etiketinin sağ iç payı (px).</summary>
         public const float ChipLabelRightPad = 3f;
+        /// <summary>Glif tablosundan hesaplanan metne eklenen güvenlik çarpanı (TMP yuvarlaması).</summary>
+        public const float ChipGlyphSafety = 1.08f;
+        /// <summary>Bilinmeyen (ASCII dışı) karakter için yedek ilerleme (em).</summary>
+        public const float ChipFallbackAdvanceEm = 0.66f;
+
+        // ---- Çip aileleri için sabit alt sınır genişlikleri (px) ----
+        // TMP runtime ölçümüne güvenilmez; her aile en az bu genişliktedir,
+        // metin daha uzunsa glif tablosu genişletir (bkz. ChipWidth).
+
+        public const float MinPriceChip = 112f;
+        public const float MinPriceChipWide = 124f;
+        public const float MinPrestigeChip = 140f;
+        public const float MinOwnedBadge = 100f;
+        public const float MinLockedBadge = 104f;
+        public const float MinLockReasonChip = 150f;
+        public const float MinRoleChip = 132f;
+        public const float MinWageChip = 128f;
+        public const float MinTableChip = 150f;
+        public const float MinTraitChip = 96f;
+        public const float MinStatChip = 92f;
+        public const float MinNightChip = 86f;
+        public const float MinSaveNightChip = 104f;
+        public const float MinSaveSlotChip = 104f;
+        public const float MinSaveVenueChip = 170f;
+        public const float MinSaveCashChip = 112f;
+        public const float MinRibbon = 132f;
+
+        /// <summary>
+        /// Barlow Bold 16 px glif ilerlemeleri (em): ASCII 32..126. PIL ile
+        /// ölçüldü; çip metni genişliği runtime'da TMP'den değil bu tablodan
+        /// hesaplanır (ilk karede/fontsuz TMP ölçümü 0 dönebiliyor).
+        /// </summary>
+        private static readonly float[] GlyphAdvanceEm =
+        {
+            0.203f, 0.344f, 0.359f, 0.688f, 0.578f, 0.828f, 0.703f, 0.172f, 0.344f, 0.344f,
+            0.406f, 0.484f, 0.266f, 0.406f, 0.266f, 0.469f, 0.562f, 0.359f, 0.562f, 0.547f,
+            0.609f, 0.547f, 0.531f, 0.500f, 0.547f, 0.531f, 0.359f, 0.312f, 0.484f, 0.484f,
+            0.484f, 0.516f, 0.812f, 0.672f, 0.625f, 0.609f, 0.625f, 0.578f, 0.562f, 0.609f,
+            0.625f, 0.266f, 0.578f, 0.625f, 0.578f, 0.719f, 0.672f, 0.625f, 0.594f, 0.594f,
+            0.609f, 0.594f, 0.578f, 0.625f, 0.625f, 0.875f, 0.625f, 0.609f, 0.562f, 0.422f,
+            0.469f, 0.422f, 0.469f, 0.516f, 0.234f, 0.531f, 0.562f, 0.531f, 0.562f, 0.547f,
+            0.391f, 0.562f, 0.547f, 0.250f, 0.250f, 0.531f, 0.250f, 0.828f, 0.547f, 0.562f,
+            0.562f, 0.562f, 0.391f, 0.500f, 0.375f, 0.547f, 0.516f, 0.781f, 0.531f, 0.500f,
+            0.453f, 0.375f, 0.203f, 0.375f, 0.531f
+        };
 
         // ---- Renkler (krem-lacivert-altın palet) ----
 
@@ -128,17 +173,34 @@ namespace HouseEdge.UI
             return text.Length * fontSize * factor;
         }
 
+        /// <summary>Metnin Barlow Bold ilerleme toplamı (em): glif tablosundan saf hesap.</summary>
+        public static float GlyphAdvanceEmSum(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 0f;
+            float total = 0f;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                total += (c >= (char)32 && c <= (char)126)
+                    ? GlyphAdvanceEm[c - 32]
+                    : ChipFallbackAdvanceEm;
+            }
+            return total;
+        }
+
         /// <summary>
-        /// Çip metni için güvenli genişlik tahmini (saf): Barlow Bold BÜYÜK HARF
-        /// dizgileri 0.70 em/karaktere kadar çıkar; 0.64 + 6 px pay TMP
-        /// ölçümünden önce/sonra taşmayı önler.
+        /// Çip metni için genişlik (px, saf): glif tablosu toplamı × punto × 1.08
+        /// güvenlik + 6 px pay. TMP ölçümü kullanılmaz; tablo PIL ile ölçülen
+        /// Barlow Bold ilerlemeleridir ve testte gerçek genişliklerin üstünde
+        /// kaldığı doğrulanır.
         /// </summary>
         public static float ChipTextWidth(string text, float fontSize)
         {
-            return TextWidth(text, fontSize, fontSize <= 15f ? 0.66f : ChipTextFactor) + ChipSlack;
+            if (string.IsNullOrEmpty(text) || fontSize <= 0f) return 0f;
+            return GlyphAdvanceEmSum(text) * fontSize * ChipGlyphSafety + ChipSlack;
         }
 
-        /// <summary>Çip kutusu genişliği: iç pay + opsiyonel ikon + güvenli metin payı.</summary>
+        /// <summary>Çip kutusu genişliği: iç pay + opsiyonel ikon + glif tabanlı metin.</summary>
         public static float ChipWidth(string text, bool hasIcon, float fontSize = ChipFontSize,
             float height = ChipHeight)
         {
@@ -147,40 +209,25 @@ namespace HouseEdge.UI
             return Mathf.Max(height, width);
         }
 
-        /// <summary>
-        /// Çip içindeki etiket kutusunun genişliği (saf): çalışma anında TMP
-        /// ölçümü taban alınır, bu fonksiyon testlerde alt sınırı doğrular.
-        /// </summary>
-        public static float ChipLabelWidth(string text, bool hasIcon, float fontSize = ChipFontSize)
+        /// <summary>Çip kutusu genişliği + aile alt sınırı (minWidth).</summary>
+        public static float ChipWidth(string text, bool hasIcon, float fontSize, float height, float minWidth)
         {
-            float width = ChipWidth(text, hasIcon, fontSize);
-            float cursor = ChipPadX + (hasIcon ? ChipIconSize + ChipIconGap : 0f);
-            return Mathf.Max(8f, width - cursor - ChipLabelRightPad);
+            return Mathf.Max(minWidth, ChipWidth(text, hasIcon, fontSize, height));
+        }
+
+        /// <summary>Fiyat çipi alt sınırı: "$600" 112, "$1,000" ve üstü 124 px.</summary>
+        public static float PriceChipMinWidth(string text)
+        {
+            int len = string.IsNullOrEmpty(text) ? 0 : text.Length;
+            return len >= 6 ? MinPriceChipWide : MinPriceChip;
         }
 
         /// <summary>
-        /// TMP etiketinin gerçek tercih edilen genişliği; font hazır değilse
-        /// (sahnesiz test) 0 döner ve çağıran güvenli tahmine düşer. Ölçümden
-        /// sonra metin/punto geri yazılır (TMP iç durumu değiştirebilir).
+        /// Çip içindeki etiket kutusunun genişliği (saf): glif tabanlı metin + 2 px.
         /// </summary>
-        public static float TryMeasureLabel(TextMeshProUGUI label, string text, float fontSize)
+        public static float ChipLabelWidth(string text, bool hasIcon, float fontSize = ChipFontSize)
         {
-            if (label == null || string.IsNullOrEmpty(text)) return 0f;
-            float measured;
-            try
-            {
-                Vector2 size = label.GetPreferredValues(text, fontSize, 0f);
-                measured = size.x;
-            }
-            catch (System.Exception)
-            {
-                measured = 0f;
-            }
-            if (float.IsNaN(measured) || float.IsInfinity(measured) || measured <= 0.5f) return 0f;
-            label.text = text;
-            label.fontSize = fontSize;
-            label.fontSizeMax = fontSize;
-            return measured;
+            return ChipTextWidth(text, fontSize) + 2f;
         }
 
         /// <summary>Ardışık çiplerin toplam genişliği (aralıklar dahil).</summary>
@@ -226,26 +273,28 @@ namespace HouseEdge.UI
 
             Color foreground = ChipForeground(tone);
             TextMeshProUGUI text = Label(chip.transform, "Label", label, fontSize, foreground, true);
-            float safe = ChipTextWidth(label, fontSize);
-            float measured = TryMeasureLabel(text, label, fontSize);
-            if (measured <= 0.5f || measured > safe * 1.5f) measured = 0f;
-            float textWidth = measured > 0f ? measured + 4f : safe;
-            Place(text.rectTransform, ChipPadX, 1f, textWidth + 1f, height - 2f);
+            // Çip etiketi: sabit genişlik + taşma modu (asla "..."; ilk karede
+            // TMP ölçümüne güvenilmez).
+            text.enableAutoSizing = false;
+            text.overflowMode = TextOverflowModes.Overflow;
+            float textWidth = ChipTextWidth(label, fontSize) + 2f;
+            float pipsWidth = count * pipSize + Mathf.Max(0, count - 1) * pipGap;
+            float contentWidth = textWidth + 5f + pipsWidth;
+            float width = Mathf.Max(MinStatChip, Mathf.Max(height, ChipPadX * 2f + contentWidth));
+            float startX = Mathf.Max(0f, (width - contentWidth) * 0.5f);
+            chipRect.sizeDelta = new Vector2(width, height);
+            Place(text.rectTransform, startX, 1f, textWidth, height - 2f);
 
-            float cursor = ChipPadX + textWidth + 5f;
-            var pips = new RectTransform[count];
+            float cursor = startX + textWidth + 5f;
             for (int i = 0; i < count; i++)
             {
                 Color pipColor = i < Mathf.Clamp(filled, 0, count)
                     ? filledColor
                     : new Color(UiTheme.Light400.r, UiTheme.Light400.g, UiTheme.Light400.b, 0.28f);
-                Image pip = IconImage(chip.transform, "Pip" + i, icon, pipSize, pipColor, cursor,
+                IconImage(chip.transform, "Pip" + i, icon, pipSize, pipColor, cursor,
                     (height - pipSize) * 0.5f);
-                pips[i] = pip.rectTransform;
                 cursor += pipSize + pipGap;
             }
-            float width = Mathf.Max(height, cursor - pipGap + ChipPadX);
-            chipRect.sizeDelta = new Vector2(width, height);
             return chipRect;
         }
 
@@ -329,22 +378,25 @@ namespace HouseEdge.UI
             ApplyPill(image, ChipBackground(tone));
             image.raycastTarget = false;
 
-            float cursor = ChipPadX;
+            // Sabit, cömert genişlik: glif tablosu + aile alt sınırı. Etiket
+            // taşma modunda çizilir (ellipsis kapalı); TMP runtime ölçümü yok.
+            // İçerik (ikon + metin) çip içinde yatayda ortalanır: aile alt sınırı
+            // genişletirse boşluk iki yana dengeli dağılır.
+            float labelWidth = ChipTextWidth(text ?? "", fontSize) + 2f;
+            float iconPart = icon.HasValue ? ChipIconSize + ChipIconGap : 0f;
+            float contentWidth = iconPart + labelWidth;
+            float width = Mathf.Max(height, Mathf.Max(minWidth, ChipPadX * 2f + contentWidth));
+            float startX = Mathf.Max(0f, (width - contentWidth) * 0.5f);
+            chipRect.sizeDelta = new Vector2(width, height);
             if (icon.HasValue)
             {
                 IconImage(chip.transform, "Icon", icon.Value, ChipIconSize, ChipForeground(tone),
-                    cursor, (height - ChipIconSize) * 0.5f);
-                cursor += ChipIconSize + ChipIconGap;
+                    startX, (height - ChipIconSize) * 0.5f);
             }
             TextMeshProUGUI label = Label(chip.transform, "Label", text, fontSize, ChipForeground(tone), true);
-            float safe = ChipTextWidth(text ?? "", fontSize);
-            float measured = TryMeasureLabel(label, text ?? "", fontSize);
-            if (measured <= 0.5f || measured > safe * 1.5f) measured = 0f;
-            float labelWidth = measured > 0f ? measured + 4f : safe + 2f;
-            float width = Mathf.Max(height, Mathf.Max(minWidth, cursor + labelWidth + ChipLabelRightPad));
-            chipRect.sizeDelta = new Vector2(width, height);
-            Place(label.rectTransform, cursor, 1f, Mathf.Max(8f, width - cursor - ChipLabelRightPad),
-                height - 2f);
+            label.enableAutoSizing = false;
+            label.overflowMode = TextOverflowModes.Overflow;
+            Place(label.rectTransform, startX + iconPart, 1f, labelWidth, height - 2f);
             return chipRect;
         }
 
