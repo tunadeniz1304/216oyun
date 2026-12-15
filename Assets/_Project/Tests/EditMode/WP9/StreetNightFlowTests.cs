@@ -225,6 +225,26 @@ namespace HouseEdge.Tests.WP9
                 "el sınırı oyun başına, diğer nokta açık kalır");
         }
 
+        // Masa paneli START HAND'i bahisten bağımsız bu nedene göre önceden kilitler.
+        [Test]
+        public void HandBlockReason_ReportsTableAndNightLimitsWithoutBet()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(5000, 5, 1);
+            Assert.AreEqual("", flow.HandBlockReason(state, GameKind.HiLo), "gece başlamadan engel yok");
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            Assert.AreEqual("", flow.HandBlockReason(state, GameKind.HiLo));
+            for (int i = 0; i < StreetGameRules.MaxHandsPerGamePerNight; i++)
+                flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 10));
+            Assert.AreEqual("hand_limit_reached", flow.HandBlockReason(state, GameKind.HiLo));
+            Assert.AreEqual("", flow.HandBlockReason(state, GameKind.ShellGame));
+            GameKind[] rest = { GameKind.StreetCraps, GameKind.ShellGame };
+            for (int k = 0; k < rest.Length; k++)
+                for (int i = 0; i < StreetGameRules.MaxHandsPerGamePerNight; i++)
+                    flow.RecordHandResult(state, rest[k], Hand(rest[k], 10, 10));
+            Assert.AreEqual("night_hand_limit_reached", flow.HandBlockReason(state, GameKind.HighCard));
+        }
+
         // D-27: StreetHandsPerNight toplam tavanı (12) oyun başına sınırdan
         // ayrı uygulanır; 3 nokta × 4 el dolunca dördüncü nokta da kapanır.
         [Test]

@@ -142,8 +142,6 @@ namespace HouseEdge.UI
             {
                 _streetController.CaughtCutsceneRequested -= OnCaught;
                 _streetController.CaughtCutsceneRequested += OnCaught;
-                _streetController.ToastRequested -= OnManagerToast;
-                _streetController.ToastRequested += OnManagerToast;
             }
             if (_reflexView != null)
             {
@@ -162,7 +160,6 @@ namespace HouseEdge.UI
             if (_streetController != null)
             {
                 _streetController.CaughtCutsceneRequested -= OnCaught;
-                _streetController.ToastRequested -= OnManagerToast;
             }
             if (_reflexView != null) _reflexView.ChallengeCompleted -= OnReflexCompleted;
             if (_session != null) _session.StateChanged -= RefreshCash;
@@ -261,7 +258,23 @@ namespace HouseEdge.UI
                 _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
                     + " · bet $" + min + "–$" + max
                     + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
+                string block = !handActive && _streetController != null
+                    ? _streetController.HandBlockReason(_selectedKind) : "";
+                _tableView.SetStartHandBlocked(BlockedStartLabel(block));
                 _tableView.SetBetInfo(_bet, min, max, cash, !handActive);
+            }
+        }
+
+        /// <summary>Kilitli START HAND düğmesinin üzerinde okunan kısa neden.</summary>
+        private static string BlockedStartLabel(string reasonCode)
+        {
+            switch (reasonCode)
+            {
+                case "hand_limit_reached": return StreetGameRules.MaxHandsPerGamePerNight + "/"
+                    + StreetGameRules.MaxHandsPerGamePerNight + " HANDS PLAYED";
+                case "night_hand_limit_reached": return "NO HANDS LEFT";
+                case "game_closed_tonight": return "CLOSED TONIGHT";
+                default: return "";
             }
         }
 
@@ -277,7 +290,10 @@ namespace HouseEdge.UI
             IMiniGameSession session;
             if (!_streetController.TryStartSession(_selectedKind, bet, out session, out reason))
             {
-                Toast("Cannot play: " + ReasonText(reason));
+                // Masa modalı açıkken toast gizlenir (FIX-17); neden masanın sonuç şeridinde okunur.
+                if (_tableView != null) _tableView.SetResult("Cannot play: " + ReasonText(reason), false);
+                else Toast("Cannot play: " + ReasonText(reason));
+                RefreshBetRail();
                 return;
             }
             _activeSession = session;
@@ -769,11 +785,6 @@ namespace HouseEdge.UI
             if (_session != null) _session.ShowToast(message);
         }
 
-        private void OnManagerToast(string message)
-        {
-            Toast(message);
-        }
-
         private static string Percent(float p)
         {
             return Mathf.RoundToInt(p * 100f) + "%";
@@ -824,6 +835,7 @@ namespace HouseEdge.UI
             {
                 case "game_closed_tonight": return "that spot is closed tonight.";
                 case "hand_limit_reached": return "hand limit reached here tonight.";
+                case "night_hand_limit_reached": return "no street hands left tonight.";
                 case "bet_below_minimum": return "minimum bet is $10.";
                 case "bet_above_limit": return "bet above your street limit (see Max).";
                 case "session_unavailable": return "game unavailable.";

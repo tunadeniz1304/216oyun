@@ -16,7 +16,6 @@ namespace HouseEdge.Managers
         public IStreetNightCalculator Calculator { get; private set; }
         public IMiniGameFactory StreetFactory { get; private set; }
 
-        public event Action<string> ToastRequested;
         public event Action<string> CaughtCutsceneRequested;
         public event Action<StreetNightReport> NightCompleted;
 
@@ -51,6 +50,13 @@ namespace HouseEdge.Managers
             return Flow.BeginStreetNight(_state, _balance);
         }
 
+        /// <summary>Seçili masada yeni el açılamıyorsa nedeni (bahisten bağımsız); yoksa "".</summary>
+        public string HandBlockReason(GameKind kind)
+        {
+            if (!IsConfigured || Flow == null) return "";
+            return Flow.HandBlockReason(_state, kind);
+        }
+
         public bool TryStartSession(GameKind kind, int bet, out IMiniGameSession session, out string reasonCode)
         {
             session = null;
@@ -63,7 +69,6 @@ namespace HouseEdge.Managers
             if (!Flow.CanPlayGame(_state, kind, bet, out why))
             {
                 reasonCode = why;
-                if (ToastRequested != null) ToastRequested(reasonCode);
                 return false;
             }
             session = StreetFactory.CreateSession(kind, null);

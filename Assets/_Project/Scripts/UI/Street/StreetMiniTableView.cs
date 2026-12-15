@@ -601,6 +601,9 @@ namespace HouseEdge.UI
         // cam gibi yarı saydam gösteriyordu. Devre dışı ton tam opak kalır.
         public static readonly Color CupDisabledTint = Color.white;
 
+        public const string StartHandLabel = "START HAND";
+        private string _startHandBlockedLabel = "";
+
         public static Color GuessBackground(bool selected)
         {
             return selected ? UiTheme.Gold400 : UiTheme.Cream100;
@@ -3186,7 +3189,24 @@ namespace HouseEdge.UI
                 if (_hiLoRailLabels[i] != null) _hiLoRailLabels[i].alpha = available ? 1f : 0.5f;
             }
             UiLookup.SetActive(transform, "StartHandButton", editable);
-            SetButtonInteractable("StartHandButton", editable && maxBet >= minBet);
+            SetButtonInteractable("StartHandButton", editable && maxBet >= minBet
+                && string.IsNullOrEmpty(_startHandBlockedLabel));
+        }
+
+        /// <summary>
+        /// Masa başı / gece el sınırı ya da kapalı masa: START HAND kilitlenir ve
+        /// etiketi nedeni söyler. Boş metin normal "START HAND"e döner. SetBetInfo'dan
+        /// önce çağrılır; etkileşim orada hesaplanır.
+        /// </summary>
+        public void SetStartHandBlocked(string blockedLabel)
+        {
+            _startHandBlockedLabel = blockedLabel ?? "";
+            Transform start = transform.Find("StartHandButton");
+            TextMeshProUGUI label = start != null ? UiLookup.FindText(start, "Label") : null;
+            UiLookup.SetText(label, _startHandBlockedLabel.Length > 0 ? _startHandBlockedLabel : StartHandLabel);
+            // Oynat oku "bas" der; kilitliyken yalnız neden okunur.
+            Transform icon = start != null ? start.Find("TblButtonIcon") : null;
+            if (icon != null) icon.gameObject.SetActive(_startHandBlockedLabel.Length == 0);
         }
 
         private void SetButtonInteractable(string path, bool interactable)

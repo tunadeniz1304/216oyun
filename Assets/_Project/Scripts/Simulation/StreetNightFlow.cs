@@ -95,11 +95,25 @@ namespace HouseEdge.Simulation
             if (StreetNightCalculator.IsGameClosed(state, kind)) { reasonCode = "game_closed_tonight"; return false; }
             if (bet < StreetGameRules.MinBet) { reasonCode = "bet_below_minimum"; return false; }
             if (bet > GetMaxBet(state)) { reasonCode = "bet_above_limit"; return false; }
-            if (GetHandsPlayed(kind) >= StreetGameRules.MaxHandsPerGamePerNight) { reasonCode = "hand_limit_reached"; return false; }
+            string block = HandBlockReason(state, kind);
+            if (block.Length > 0) { reasonCode = block; return false; }
+            return true;
+        }
+
+        /// <summary>
+        /// Bahisten bağımsız el engeli: masa bu gece kapalı, masa başı el sınırı
+        /// ya da gece el tavanı. Engel yoksa "" döner; masa paneli START HAND'i
+        /// el denenmeden önce buna göre kilitler.
+        /// </summary>
+        public string HandBlockReason(GameState state, GameKind kind)
+        {
+            if (state == null || !_begun) return "";
+            if (StreetNightCalculator.IsGameClosed(state, kind)) return "game_closed_tonight";
+            if (GetHandsPlayed(kind) >= StreetGameRules.MaxHandsPerGamePerNight) return "hand_limit_reached";
             // D-27: gece toplam el tavanı (StreetHandsPerNight) gerçekten uygulanır;
             // oyun başına tavan ayrıca korunur.
-            if (TotalHands() >= GetNightHandCap()) { reasonCode = "night_hand_limit_reached"; return false; }
-            return true;
+            if (TotalHands() >= GetNightHandCap()) return "night_hand_limit_reached";
+            return "";
         }
 
         public int GetMaxBet(GameState state)
