@@ -29,20 +29,20 @@ namespace HouseEdge.Tests.UXDEF
             float shadowCenterY = visualCenterY + StreetMiniTableLayout.ShellShadowOffsetY;
             float shadowTop = shadowCenterY - StreetMiniTableLayout.ShellShadowHeight * 0.5f;
             float shadowBottom = shadowCenterY + StreetMiniTableLayout.ShellShadowHeight * 0.5f;
-            // FIX-25 (r11 / BUG-R11-04): belirgin ama kupa siluetini asmayan elips;
-            // %25-30 koyuluk (siyah alfa 0.28).
-            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellShadowWidth, 80f, "golge kupa tabanini kapsar");
-            Assert.LessOrEqual(StreetMiniTableLayout.ShellShadowWidth, 100f, "golge kupa govdesinden genis degil");
-            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellShadowHeight, 18f, "golge yumusak elips");
-            Assert.LessOrEqual(StreetMiniTableLayout.ShellShadowHeight, 32f);
-            Assert.Less(StreetMiniTableLayout.ShellShadowOffsetY, -45f, "golge kupa merkezinin altinda");
+            // FIX-25b (r14 / BUG-R14-04): kupa tabanından geniş, koyu yumuşak elips;
+            // alfa 0.28-0.35 (0.35) ve geniş düz çekirdek çuhada ölçülebilir koyulaşma verir.
+            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellShadowWidth, 120f, "golge kupa tabanindan genis");
+            Assert.LessOrEqual(StreetMiniTableLayout.ShellShadowWidth, 150f, "golge kupa govdesinden asiri genis degil");
+            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellShadowHeight, 32f, "golge yumusak elips");
+            Assert.LessOrEqual(StreetMiniTableLayout.ShellShadowHeight, 40f);
+            Assert.Less(StreetMiniTableLayout.ShellShadowOffsetY, -55f, "golge kupa tabaninin altinda");
             Assert.GreaterOrEqual(shadowTop, StreetMiniTableLayout.ShellCupsBand.Y,
                 "golge kupa bandi icinde (ust)");
             Assert.LessOrEqual(shadowBottom, StreetMiniTableLayout.ShellCupsBand.Y
                 + StreetMiniTableLayout.ShellCupsBand.Height, "golge kupa bandi icinde (alt)");
-            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellShadowBaseAlpha, 0.25f, "temas golgesi okunur");
-            Assert.LessOrEqual(StreetMiniTableLayout.ShellShadowBaseAlpha, 0.30f, "golge %25-30 koyu");
-            Assert.That(StreetMiniTableLayout.ShellShadowCoreRatio, Is.InRange(0.4f, 0.7f),
+            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellShadowBaseAlpha, 0.28f, "temas golgesi okunur");
+            Assert.LessOrEqual(StreetMiniTableLayout.ShellShadowBaseAlpha, 0.35f, "golge %28-35 koyu");
+            Assert.That(StreetMiniTableLayout.ShellShadowCoreRatio, Is.InRange(0.5f, 0.7f),
                 "golge cekirdegi kupa tabani altinda yogun kalir");
         }
 
