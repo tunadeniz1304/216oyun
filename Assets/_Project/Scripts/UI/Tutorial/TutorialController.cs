@@ -28,12 +28,17 @@ namespace HouseEdge.UI
         // FIX-7/FIX-11 (r10): mekân bağlamı ipucu metinleri — mekân planında/gecesinde
         // sokak/harita adımları yerine kısa, bağlamsal tek satırlık yönlendirmeler.
         // Boş metin asla gösterilmez; metin yoksa kart tamamen gizlenir.
-        public const string VenuePlaceTableBody = "Place your first table.";
-        public const string VenueAssignDealerBody = "Assign a dealer to your table.";
-        public const string VenuePlanHintBody = "Open the night when ready.";
-        public const string VenueOpenHintBody = "Tap a table to sit.";
-        public const string VenueSetupHintBody = "Place your first table.";
-        public const string VenueGenericHintBody = "Tap a table to sit.";
+        public const string VenuePlaceTableBody = "Place your first table from the Plan catalog, then assign a dealer.";
+        public const string VenueAssignDealerBody = "Assign a dealer to your open table so guests can sit and play.";
+        public const string VenuePlanHintBody = "Your tables are ready. Press OPEN NIGHT in the Plan panel.";
+        public const string VenueOpenHintBody = "Night is running. Watch the tables — tap a guest or event when it appears.";
+        public const string VenueSetupHintBody = "Place your first table from the Plan catalog, then assign a dealer.";
+        public const string VenueGenericHintBody = "Tap a table to play, or open the Plan panel to check the night.";
+
+        // FIX-17 (BUG-R10-07 kök nedeni): TMP'de maxVisibleLines = 0 "hiç satır
+        // görünmez" demektir (karakter köşeleri sıfıra çekilir, gövde tamamen
+        // kaybolur). Gövde metni için büyük bir üst sınır kullanılır.
+        public const int BodyMaxVisibleLines = 99999;
 
         public static bool IsOutOfContextVenueStep(string stepId)
         {
@@ -146,6 +151,7 @@ namespace HouseEdge.UI
         private PhoneCallPanel _phonePanel;
         private RankingPanel _rankingPanel;
         private CityMapPanel _cityMapPanel;
+        private Transform _modalScope;
         private bool _evaluating;
         private float _pollTimer;
 
@@ -558,19 +564,25 @@ namespace HouseEdge.UI
             // gizlenir (ertelenir); kapandığında 0.25 sn içinde geri gelir.
             bool blocking = IsBlockingOverlayOpen();
             NightPhase phase = state != null ? state.CurrentPhase : NightPhase.Plan;
-            string body, hint;
+            string body = "";
+            string hint = "";
             bool venueCompact;
             if (sceneName == SceneNames.Venue)
             {
-                // FIX-11 (r10): mekânda her adım kısa, bağlamsal tek/üç satırlık metne
-                // çözülür (asla boş kalmaz: masa yok → "Place your first table.",
-                // krupiye yok → "Assign a dealer...", hazır → "Open the night when ready.",
-                // gece → "Tap a table to sit.").
-                bool hasPlaced = HasAnyPlacement(state);
-                bool hasDealer = state != null && NecmiTutorialSession.HasTableWithDealer(state);
-                body = FitVenueBody(ResolveVenueHintBody(step.Id, phase, hasPlaced, hasDealer, step.TextEn));
-                hint = "";
-                venueCompact = true;
+                // FIX-11/FIX-17: mekânda her adım kısa, bağlamsal 2 satırlık metne
+                // çözülür. Adım yoksa (tamamlandı/atlandı) metin hesaplanmaz; kart
+                // zaten ShouldShowBubble tarafından gizlenir.
+                if (step == null)
+                {
+                    venueCompact = true;
+                }
+                else
+                {
+                    bool hasPlaced = HasAnyPlacement(state);
+                    bool hasDealer = state != null && NecmiTutorialSession.HasTableWithDealer(state);
+                    body = FitVenueBody(ResolveVenueHintBody(step.Id, phase, hasPlaced, hasDealer, step.TextEn));
+                    venueCompact = true;
+                }
             }
             else
             {
@@ -603,6 +615,10 @@ namespace HouseEdge.UI
         // bileşenlerinin görünürlük durumundan okur; hiçbir panele bağımlı değildir.
         private bool IsBlockingOverlayOpen()
         {
+            // FIX-17: tek doğruluk kaynağı — ana Canvas'ta görünür herhangi bir
+            // modal varsa (rapor, karar, gazete, host, duraklatma...) balon gizli.
+            if (_modalScope == null) ResolveModalScope();
+            if (_modalScope != null && NarrativeModalChrome.IsAnyBlockingModalOpen(_modalScope)) return true;
             if (_streetPanel == null) ResolveStreetPanel();
             if (_streetPanel != null)
             {
@@ -644,6 +660,23 @@ namespace HouseEdge.UI
             return false;
         }
 
+        private void ResolveModalScope()
+        {
+            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                if (canvases[i] == null) continue;
+                // Ana UI Canvas'ı (VenueSorting.UiCanvasOrder); öğretici overlay'i
+                // ve dünya alanı canvas'ları bu sayılmaz.
+                if (canvases[i].renderMode == RenderMode.ScreenSpaceOverlay
+                    && canvases[i].sortingOrder == VenueSorting.UiCanvasOrder)
+                {
+                    _modalScope = canvases[i].transform;
+                    return;
+                }
+            }
+        }
+
         private void ApplyBubbleLayout(bool venueCompact = false, string body = null)
         {
             if (_bubbleRect == null) return;
@@ -676,7 +709,7 @@ namespace HouseEdge.UI
                     _bodyText.fontSizeMax = HudLayout.TutorialVenueBodyFontSize;
                     _bodyText.fontSizeMin = HudLayout.TutorialVenueBodyFontSize;
                     _bodyText.lineSpacing = -4f;
-                    _bodyText.maxVisibleLines = 0;
+                    _bodyText.maxVisibleLines = BodyMaxVisibleLines;
                     _bodyText.textWrappingMode = TextWrappingModes.Normal;
                     _bodyText.overflowMode = TextOverflowModes.Ellipsis;
                     _bodyText.color = UiTheme.Ink900;
@@ -714,7 +747,7 @@ namespace HouseEdge.UI
                 _bodyText.fontSizeMax = 22f;
                 _bodyText.fontSizeMin = 18f;
                 _bodyText.lineSpacing = 0f;
-                _bodyText.maxVisibleLines = 0;
+                _bodyText.maxVisibleLines = BodyMaxVisibleLines;
                 _bodyText.textWrappingMode = TextWrappingModes.Normal;
                 _bodyText.overflowMode = TextOverflowModes.Overflow;
             }
