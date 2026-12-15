@@ -322,6 +322,20 @@ namespace HouseEdge.UI
         private HudLayout.ToastPlacement CurrentPlacement()
         {
             string sceneName = SceneManager.GetActiveScene().name;
+            // r9 (BUG-R9-01): PLAN paneli gorunurken baska bir kokun "modal" sayilmasi
+            // toast'i sag seride (PLAN/OPEN NIGHT uzerine) tasıyordu (09/25/26 kareleri).
+            // Plan gorunurken host disinda sag serit secilmez; host aciksa modal korunur.
+            Transform scope = transform.parent != null ? transform.parent : transform;
+            for (int i = 0; i < scope.childCount; i++)
+            {
+                Transform child = scope.GetChild(i);
+                if (child != null && child.name == "PlanPanel" && child.gameObject.activeInHierarchy)
+                {
+                    Transform host = scope.Find("MiniGameHostPanel");
+                    bool hostOpen = host != null && host.gameObject.activeInHierarchy;
+                    return hostOpen ? HudLayout.ToastPlacement.ModalColumn : HudLayout.ToastPlacement.LeftColumn;
+                }
+            }
             return HudLayout.ToastPlacementFor(sceneName, IsBlockingModalOpen());
         }
 

@@ -125,6 +125,14 @@ namespace HouseEdge.SmokeTest
 
             // --- 1. MainMenu ---
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu", 20f, "mainmenu scene");
+            if (_diagMode)
+            {
+                // r9: menu Awake'i silmeden onceki kayitla hesaplandi; kayitsiz durumu
+                // (pasif CONTINUE + NO SAVE YET) kanitlamak icin sahneyi yeniden yukle.
+                FileLog("DIAG 01 oncesi menu reload (kayitsiz durum)");
+                SceneManager.LoadScene("MainMenu");
+                yield return new WaitForSecondsRealtime(1.2f);
+            }
             yield return Capture("01_mainmenu.png");
             // r7: ayarlar paneli karesi (ana menuden ac/kapat).
             {
@@ -254,7 +262,20 @@ namespace HouseEdge.SmokeTest
                 HoverObjectNamed("HiLoSpot");
                 yield return new WaitForSecondsRealtime(0.4f);
                 yield return Capture("04_street_scene.png");
-                yield return Capture("07_hud_goal.png");
+                if (_diagMode)
+                {
+                    // r9 diag: 07 bu noktada cekilmez; 2. gece basinda farkli HUD ile cekilir (asagida).
+                    FileLog("DIAG 07 karesi 2. gece basina ertelendi");
+                }
+                else
+                {
+                    foreach (var sp2 in spots)
+                    {
+                        if (sp2.gameObject.name != "HiLoSpot") { HoverObjectNamed(sp2.gameObject.name); break; }
+                    }
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    yield return Capture("07_hud_goal.png");
+                }
             }
             StreetPlayPanel streetPanel = null;
             bool reached500 = false;
@@ -267,6 +288,7 @@ namespace HouseEdge.SmokeTest
                 nightsUsed = night;
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Street", 15f, "street scene night " + night);
                 yield return new WaitForSecondsRealtime(1f);
+                if (_diagMode && night == 2) yield return Capture("07_hud_goal.png");
                 nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
                 streetCtrl = FindInScene<StreetNightController>();
                 int cashAtNightStart = CashOf(GameSession.Instance);
@@ -662,6 +684,13 @@ namespace HouseEdge.SmokeTest
                         + " rotation=" + plc.GhostRotationQuarterTurns
                         + " ghostValid=" + (plc.CurrentGhost != null && plc.CurrentGhost.IsValid)
                         + " ghostCell=(" + (plc.CurrentGhost != null ? plc.CurrentGhost.GridX.ToString() : "?") + "," + (plc.CurrentGhost != null ? plc.CurrentGhost.GridY.ToString() : "?") + ")");
+                    if (_diagMode && plc != null)
+                    {
+                        yield return MoveVirtualMouseToFraction(0.62f, 0.55f);
+                        plc.RotateByInput();
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        FileLog("15 oncesi diag ghost tasindi/donduruldu rotation=" + plc.GhostRotationQuarterTurns);
+                    }
                     yield return Capture("15_placement_ghost.png");
                     if (_diagMode) LogHostState("placement-15");
                     bool rotated = plc.RotateByInput();
@@ -992,7 +1021,8 @@ namespace HouseEdge.SmokeTest
                 "label=" + instantLabel + " waited=" + instantWaited + "s icons=" + instantIconsSeen);
             // r5 (H-12): gece kalabaligi/personel sahnede mi (olay sonrasi kare)?
             // (11_event.png, olay ikonu tiklanmadan onceki 06b karesinin kopyasi olarak saklanir.)
-            yield return Capture("10_venue_night_crowd.png");
+            if (!_diagMode) yield return Capture("10_venue_night_crowd.png");
+            else FileLog("DIAG 10 karesi gece sonuna ertelendi (06/06b ile piksel ayrim icin)");
             if (_diagMode) LogHostState("gece-10");
 
             // --- 6b. Mini oyun: HUD "masaya otur" dugmesiyle ac (gercek akis) ---
@@ -1166,6 +1196,8 @@ namespace HouseEdge.SmokeTest
             }
 
             // --- 7. Gece raporu ---
+            // r9 diag: kalabalik karesi gece sonunda (masalarda oturan kalabalik + dusuk sayaç).
+            if (_diagMode) { yield return Capture("10_venue_night_crowd.png"); LogHostState("gece-10-gec"); }
             bool reportShown = false;
             float waited = 0f;
             while (waited < 90f)
@@ -1249,7 +1281,7 @@ namespace HouseEdge.SmokeTest
                 if (mapClicked)
                 {
                     yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f, "citymap via relocate button");
-                    yield return Capture("08b_citymap_relocate.png");
+                    if (!_diagMode) yield return Capture("08b_citymap_relocate.png");
                     // Haritadan geri: LeaveButton ("Back") mekana doner (yoksa kestirme gunluklenir).
                     bool backClicked = ClickButtonNamed("LeaveButton");
                     FileLog("citymap LeaveButton clicked=" + backClicked);
@@ -1287,6 +1319,7 @@ namespace HouseEdge.SmokeTest
             SceneFlow.LoadMainMenu();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu", 20f, "back to main menu");
             yield return new WaitForSecondsRealtime(1f);
+            if (_diagMode) { HoverObjectNamed("ContinueButton"); yield return new WaitForSecondsRealtime(0.5f); }
             yield return Capture("09_continue.png");
             yield return DismissNarrative("main-menu-return");
             var menu = FindAnyObjectByType<MainMenuController>(FindObjectsInactive.Include);
@@ -1977,6 +2010,8 @@ namespace HouseEdge.SmokeTest
             if (confirmOpen)
             {
                 if (!string.IsNullOrEmpty(confirmCapture)) yield return Capture(confirmCapture);
+                // r9: 08b gercek tasinma onayini tier3 akisinda cek (tier2 24 karesinden farkli venue).
+                if (_diagMode && string.IsNullOrEmpty(confirmCapture)) yield return Capture("08b_citymap_relocate.png");
                 ClickButtonIn(confirmRoot, "ConfirmButton");
             }
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 20f, "tierflow venue " + context);
@@ -2210,6 +2245,24 @@ namespace HouseEdge.SmokeTest
             var mouseState = new MouseState();
             mouseState.position = center;
             UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, mouseState);
+            yield return null;
+            yield return null;
+        }
+
+        // r9 diag: sanal fareyi oransal konuma al (hayalet hucre kaydirmasi icin).
+        private static IEnumerator MoveVirtualMouseToFraction(float fx, float fy)
+        {
+            Mouse mouse = null;
+            try
+            {
+                mouse = Mouse.current;
+                if (mouse == null) mouse = UnityEngine.InputSystem.InputSystem.AddDevice<Mouse>();
+            }
+            catch (Exception ex) { FileLog("MOUSE exception: " + ex.Message); }
+            if (mouse == null) { FileLog("MOUSE: cihaz yok"); yield break; }
+            var state = new MouseState();
+            state.position = new Vector2(Screen.width * fx, Screen.height * fy);
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, state);
             yield return null;
             yield return null;
         }
