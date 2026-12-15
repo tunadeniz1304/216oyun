@@ -57,10 +57,25 @@ namespace HouseEdge.UI
         public const float ChoiceSpacing = 8f;
         public const float ChoiceMinHeight = 56f;
         public const float ChoiceMaxHeight = 100f;
-        public const float CloseSize = 38f;
-        public const float CloseTop = 50f;
-        public const float CloseRight = 28f;
+        // FIX-23 (r10 / VP10-12): kapatma X düğmesi 44×44 krem-altın kapsül,
+        // kartın sağ üst köşesinden 16 px iç pay; koyu lacivert 22 px X,
+        // hover'da altın dolgu (kontrast ≥4,5:1).
+        public const float CloseSize = 44f;
+        public const float CloseSizeMin = 44f;
+        public const float CloseTop = 16f;
+        public const float CloseRight = 16f;
+        public const float CloseBorderThickness = 2.2f;
         public const float DividerHeight = 2f;
+        public static readonly Color CloseSurfaceColor = UiTheme.Cream100;
+        public static readonly Color CloseHoverColor = UiTheme.Gold400;
+        public static readonly Color CloseBorderColor = UiTheme.GoldBorder;
+        public static readonly Color CloseLabelColor = UiTheme.Navy900;
+        // Button ColorTint çarpımsaldır: Cream100 × CloseHoverTint = Gold400.
+        public static readonly Color CloseHoverTint = new Color(
+            Mathf.Min(1f, CloseHoverColor.r / Mathf.Max(0.01f, CloseSurfaceColor.r)),
+            Mathf.Min(1f, CloseHoverColor.g / Mathf.Max(0.01f, CloseSurfaceColor.g)),
+            Mathf.Min(1f, CloseHoverColor.b / Mathf.Max(0.01f, CloseSurfaceColor.b)),
+            1f);
 
         // Tipografi (FIX-12): başlık 28 Bold, gövde 19 Regular, seçenek başlığı
         // 18 Bold, etkiler 15 SemiBold, konuşmacı 20 Bold, kategori 14 Bold.
@@ -75,7 +90,7 @@ namespace HouseEdge.UI
         public const float SpeakerFontSize = 20f;
         public const float SpeakerFontSizeMin = 15f;
         public const float CategoryFontSize = 14f;
-        public const float CloseFontSize = 20f;
+        public const float CloseFontSize = 22f;
         public const float FadeInSeconds = 0.15f;
 
         // İllüstrasyon kaynak anahtarları (Art/Generated ve Resources/DecisionArt).
@@ -1546,60 +1561,71 @@ namespace HouseEdge.UI
             {
                 var go = new GameObject("CloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
                 go.transform.SetParent(cardPanel, false);
-                var image = go.GetComponent<Image>();
-                image.color = UiTheme.GoldBorder;
+                close = go.transform;
+            }
+            Image target = close.GetComponent<Image>();
+            if (target == null) target = close.gameObject.AddComponent<Image>();
+            // Eski prefab'daki koyu iç kutuyu kapat; krem kapsül + altın çerçeve kullan.
+            Transform legacyInner = close.Find("Inner");
+            if (legacyInner != null) legacyInner.gameObject.SetActive(false);
+            if (target.sprite == null)
+            {
                 Transform frame = cardPanel.Find("PortraitFrame");
                 if (frame != null)
                 {
                     Image frameImage = frame.GetComponent<Image>();
                     if (frameImage != null && frameImage.sprite != null)
                     {
-                        image.sprite = frameImage.sprite;
-                        image.type = Image.Type.Sliced;
-                        image.color = UiTheme.GoldBorder;
+                        target.sprite = frameImage.sprite;
+                        target.type = Image.Type.Sliced;
                     }
                 }
-                var innerObj = new GameObject("Inner", typeof(RectTransform), typeof(Image));
-                innerObj.transform.SetParent(go.transform, false);
-                var innerImage = innerObj.GetComponent<Image>();
-                innerImage.color = UiTheme.Navy700;
-                innerImage.raycastTarget = false;
-                StretchInset(innerObj.GetComponent<RectTransform>(), 2.5f, 2.5f, 2.5f, 2.5f);
-                var labelObj = new GameObject("Label", typeof(RectTransform));
-                labelObj.transform.SetParent(go.transform, false);
-                var label = labelObj.AddComponent<TextMeshProUGUI>();
-                label.text = "X";
-                label.fontSize = CloseFontSize;
-                label.fontSizeMax = CloseFontSize;
-                label.fontSizeMin = 14f;
-                label.enableAutoSizing = true;
-                label.alignment = TextAlignmentOptions.Center;
-                label.verticalAlignment = VerticalAlignmentOptions.Middle;
-                label.color = UiTheme.Light100;
-                label.raycastTarget = false;
-                UiFontRegistry.ApplyBold(label);
-                StretchInset(label.rectTransform, 0f, 0f, 0f, 0f);
-                close = go.transform;
             }
+            target.color = CloseSurfaceColor;
+            target.raycastTarget = true;
+            Outline outline = close.GetComponent<Outline>();
+            if (outline == null) outline = close.gameObject.AddComponent<Outline>();
+            outline.effectColor = CloseBorderColor;
+            outline.effectDistance = new Vector2(CloseBorderThickness, -CloseBorderThickness);
+            outline.useGraphicAlpha = false;
+
+            Transform labelTransform = close.Find("Label");
+            if (labelTransform == null)
+            {
+                var labelObj = new GameObject("Label", typeof(RectTransform));
+                labelObj.transform.SetParent(close, false);
+                labelTransform = labelObj.transform;
+            }
+            TextMeshProUGUI label = labelTransform.GetComponent<TextMeshProUGUI>();
+            if (label == null) label = labelTransform.gameObject.AddComponent<TextMeshProUGUI>();
+            label.text = "X";
+            label.fontSize = CloseFontSize;
+            label.fontSizeMax = CloseFontSize;
+            label.fontSizeMin = 14f;
+            label.enableAutoSizing = true;
+            label.alignment = TextAlignmentOptions.Center;
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.color = CloseLabelColor;
+            label.raycastTarget = false;
+            UiFontRegistry.ApplyBold(label);
+            StretchInset(label.rectTransform, 0f, 0f, 0f, 0f);
+
             SetAnchorTopRight(close as RectTransform, CloseRight, CloseTop, CloseSize, CloseSize);
             _closeButton = close.GetComponent<Button>();
             if (_closeButton == null) _closeButton = close.gameObject.AddComponent<Button>();
-            Image target = close.GetComponent<Image>();
-            if (target != null)
+            _closeButton.targetGraphic = target;
+            _closeButton.transition = Selectable.Transition.ColorTint;
+            _closeButton.colors = new ColorBlock
             {
-                _closeButton.targetGraphic = target;
-                _closeButton.transition = Selectable.Transition.ColorTint;
-                _closeButton.colors = new ColorBlock
-                {
-                    normalColor = Color.white,
-                    highlightedColor = new Color(1.18f, 1.18f, 1.16f, 1f),
-                    pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f),
-                    selectedColor = Color.white,
-                    disabledColor = new Color(0.78f, 0.78f, 0.82f, 1f),
-                    colorMultiplier = 1f,
-                    fadeDuration = UiTheme.ButtonFadeDuration
-                };
-            }
+                normalColor = Color.white,
+                highlightedColor = CloseHoverTint,
+                pressedColor = new Color(0.88f, 0.86f, 0.82f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.78f, 0.78f, 0.82f, 1f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
             _closeButton.onClick.RemoveListener(OnCloseClicked);
             _closeButton.onClick.AddListener(OnCloseClicked);
         }

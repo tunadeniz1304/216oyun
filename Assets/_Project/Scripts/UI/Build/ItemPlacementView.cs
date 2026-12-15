@@ -95,6 +95,46 @@ namespace HouseEdge.UI
         public static readonly Color GhostValidColor = new Color(0.290f, 0.694f, 0.424f, 0.55f);
         public static readonly Color GhostInvalidColor = new Color(0.722f, 0.255f, 0.227f, 0.55f);
 
+        // FIX-23 (r10 / VP10-13): ayak izi çerçevesi parlak yeşil/kırmızı —
+        // taban GhostValidColor/GhostInvalidColor değerlerinden türetilir.
+        public static readonly Color GhostValidFrameColor = BrightenGhostColor(GhostValidColor);
+        public static readonly Color GhostInvalidFrameColor = BrightenGhostColor(GhostInvalidColor);
+        public const float GhostFrameThickness = 0.075f;
+        public const float GhostCellFillAlpha = 0.32f;
+
+        // İpucu pili (vp10-13): hayaletin üstünde yüzen küçük koyu lacivert-altın
+        // kapsül; 16–18 px metin. Metin ve ölçüler PlacementGhostHintLayout ile
+        // tek kaynaktan gelir (test: 1920×1080 sınır kutusu).
+        public const string GhostHintText = "Click to place · R rotate · Esc cancel";
+
+        private static Color BrightenGhostColor(Color baseColor)
+        {
+            return new Color(
+                Mathf.Min(1f, baseColor.r * 1.15f + 0.18f),
+                Mathf.Min(1f, baseColor.g * 1.15f + 0.18f),
+                Mathf.Min(1f, baseColor.b * 1.15f + 0.18f),
+                0.93f);
+        }
+
+        /// <summary>Geçerli konum yeşil, geçersiz konum kırmızı (GhostValidColor / GhostInvalidColor).</summary>
+        public static Color GhostTint(bool valid)
+        {
+            return valid ? GhostValidColor : GhostInvalidColor;
+        }
+
+        /// <summary>Ayak izi hücre dolgusu (aynı renk ailesi, daha düşük alfa).</summary>
+        public static Color GhostCellColor(bool valid)
+        {
+            Color baseColor = GhostTint(valid);
+            return new Color(baseColor.r, baseColor.g, baseColor.b, GhostCellFillAlpha);
+        }
+
+        /// <summary>Ayak izi dış çerçeve rengi: parlak yeşil (geçerli) / parlak kırmızı (geçersiz).</summary>
+        public static Color GhostFrameColor(bool valid)
+        {
+            return valid ? GhostValidFrameColor : GhostInvalidFrameColor;
+        }
+
         private SpriteRenderer _renderer;
         private BoxCollider2D _collider;
         private SpriteRenderer _shadow;
