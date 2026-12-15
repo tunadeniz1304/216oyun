@@ -32,46 +32,64 @@ namespace HouseEdge.UI
     public static class BuildCatalogRules
     {
         public const int GridColumnCount = 2;
-        public const float CardTextMinSize = 22f;
-        public const float CardNameTop = 96f;
-        public const float CardNameHeight = 46f;
-        public const float CardPriceTop = 144f;
-        public const float CardEffectTop = 174f;
-        public const float CardTextHeight = 28f;
+        // FIX-11 (r10): ad 19 (alt sınır 18), fiyat 17, bakım/etki 16 px; kart 224×196.
+        public const float CardTextMinSize = 16f;
+        public const float CardNameTop = 116f;
+        public const float CardNameHeight = 26f;
+        public const float CardPriceTop = 143f;
+        public const float CardEffectTop = 167f;
+        public const float CardTextHeight = 22f;
         public const float CardPriceLeft = 12f;
         public const float CardPriceWidth = 110f;
         public const float CardUpkeepLeft = 122f;
         public const float CardUpkeepRightMargin = 12f;
         public const float CardSidePadding = 12f;
 
-        // FIX-7 (r8) PLAN paneli iç yerleşimi (PanelRoot koordinatları, 520×868).
+        // FIX-7/FIX-11 PLAN paneli iç yerleşimi (PanelRoot koordinatları, 520×854).
         // İçerik yatayda 28 px içeride (464 px): 9-slice altın çerçevenin iç
         // kenarına 0 px dayanmaz, kartlar/sekme/başlık panel kenarından kesilmez.
         // PanelRoot yüksekliği 854 px (üst 130, alt 96; HUD altı + 96 alt çubuk payı).
         // 9-slice çerçeve kalınlığı 36 px: içerik üstte 34, altta en fazla 818'de biter.
+        // FIX-11 (r10): gövde 16-18 px (eski 12-16), başlık 18-20 px; durum kartı 160 px,
+        // sekmeler 34/30 px, kart alanı 2 satır (2×196+12=404) + 8 px maske payı = 412 px.
         public const float PanelWidth = 520f;
         public const float PanelHeight = 854f;
         public const float PanelPadX = 28f;
         public const float PanelInnerWidth = 464f;
         public const float HeaderTop = 34f;
-        public const float HeaderHeight = 36f;
-        public const float StatusTop = 76f;
-        public const float StatusHeight = 140f;
-        public const float StatusPadLeft = 12f;
-        public const float StatusPadRight = 12f;
-        public const float StatusColumnGap = 12f;
-        public const float PrimaryTabsTop = 222f;
-        public const float PrimaryTabHeight = 36f;
+        public const float HeaderHeight = 40f;
+        public const float StatusTop = 78f;
+        public const float StatusHeight = 160f;
+        public const float StatusPadLeft = 10f;
+        public const float StatusPadRight = 10f;
+        public const float StatusColumnGap = 8f;
+        public const float PrimaryTabsTop = 244f;
+        public const float PrimaryTabHeight = 34f;
         public const float PrimaryTabGap = 8f;
         public const float PrimaryRowGap = 4f;
-        public const float SecondaryTabsTop = 302f;
+        public const float SecondaryTabsTop = 322f;
         public const float SecondaryTabHeight = 30f;
         public const float SecondaryTabGap = 6f;
-        public const float ViewportTop = 336f;
-        public const float ViewportHeight = 438f;
-        public const float FooterTop = 780f;
-        public const float FooterHeight = 34f;
-        public const float StatusFontSize = 16f;
+        public const float ViewportTop = 356f;
+        public const float ViewportHeight = 412f;
+        public const float FooterTop = 774f;
+        public const float FooterHeight = 40f;
+        public const float StatusFontSize = 17f;
+        public const float SummaryFontSize = 18f;
+        public const float EstimateFontSize = 16f;
+        public const float HintFontSize = 16f;
+        public const float PrimaryTabFontSize = 18f;
+        public const float SecondaryTabFontSize = 16f;
+        public const float HeaderTitleFontSize = 28f;
+        public const float OpenNightFontSize = 20f;
+
+        // FIX-11 krem paleti (E6 bandına düşmeyen sıcak krem ailesi):
+        // panel #F4F1E8, durum kartı #FBF7EE, sekmeler #F5F1E8 + altın çerçeve/gölge.
+        public static readonly Color TabCream = new Color32(0xF5, 0xF1, 0xE8, 0xFF);
+        public static readonly Color TabGoldOutline = new Color32(0xC9, 0xA4, 0x5C, 0xB8);
+        public static readonly Color TabInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+        public static readonly Color TabSelected = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
+        public static readonly Color TabSelectedOutline = new Color32(0x8A, 0x5E, 0x14, 0xCC);
 
         public static float ColLeftWidth()
         {
@@ -160,8 +178,8 @@ namespace HouseEdge.UI
         public event Action SellRequested;
         public event Action DoneRequested;
 
-        private static readonly Color SelectedTabColor = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
-        private static readonly Color SelectedTabTextColor = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+        private static readonly Color SelectedTabColor = BuildCatalogRules.TabSelected;
+        private static readonly Color SelectedTabTextColor = BuildCatalogRules.TabInk;
         private static readonly Color UnselectedTextOnDark = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
 
         private class TabRef
@@ -330,6 +348,8 @@ namespace HouseEdge.UI
         private void Update()
         {
             if (!_bound) return;
+            // FIX-11 (r10): PLAN paneli gece/kapalıyken [M]/[S] kısayolları çalışmasın.
+            if (_panel != null && !_panel.gameObject.activeInHierarchy) return;
             // [M]/[S] kısayolları (ROTATE zaten PlacementModeController'da R
             // tuşuna bağlı). Metin alanı odaktaysa karışma.
             var selected = UnityEngine.EventSystems.EventSystem.current != null
@@ -362,13 +382,14 @@ namespace HouseEdge.UI
 
         private void RefreshTabVisuals()
         {
+            // FIX-11 (r10): pasif sekmeler gri-mavi krem karışımı (#EEEFEC, E6 bandı)
+            // yerine sıcak krem #F5F1E8 + altın çerçeve; seçili sekme parlak altın.
             bool lightPanel = IsLight(UiTheme.PanelColor);
-            Color unselectedBg = lightPanel
-                ? Color.Lerp(UiTheme.PanelColor, new Color32(0xE6, 0xEC, 0xF1, 0xFF), 0.45f)
-                : UiTheme.ChipColor;
-            Color unselectedText = lightPanel ? UiTheme.TextColor : UnselectedTextOnDark;
-            Color unselectedOutline = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b,
-                lightPanel ? 0.35f : 0.25f);
+            Color unselectedBg = lightPanel ? BuildCatalogRules.TabCream : UiTheme.ChipColor;
+            Color unselectedText = lightPanel ? BuildCatalogRules.TabInk : UnselectedTextOnDark;
+            Color unselectedOutline = lightPanel
+                ? BuildCatalogRules.TabGoldOutline
+                : new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.25f);
             for (int i = 0; i < _tabs.Count; i++)
             {
                 TabRef tab = _tabs[i];
@@ -382,7 +403,7 @@ namespace HouseEdge.UI
                 if (tab.Outline != null)
                 {
                     tab.Outline.effectColor = selected
-                        ? new Color(0.55f, 0.38f, 0.1f, 0.75f)
+                        ? BuildCatalogRules.TabSelectedOutline
                         : unselectedOutline;
                 }
             }

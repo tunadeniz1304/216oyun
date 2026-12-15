@@ -6,6 +6,66 @@ using UnityEngine;
 namespace HouseEdge.UI
 {
     /// <summary>
+    /// FIX-11 (r10): yerleştirme geri bildirimi metinleri. Ham doğrulama anahtarları
+    /// ("blocked_by_trash", "overlap", "out_of_bounds"...) kullanıcıya asla basılmaz;
+    /// bunlar kısa, insan dili cümlelere eşlenir (tek mesajlık toast kartı).
+    /// Saf C# — EditMode'da doğrudan test edilir.
+    /// </summary>
+    public static class PlacementFeedback
+    {
+        public const string BlockedByTrash = "Blocked by trash — clean it up first";
+        public const string Occupied = "This spot is occupied — rotate or move";
+        public const string OutOfBounds = "Outside the room — pick a spot inside";
+        public const string TierLocked = "Locked — upgrade your venue first";
+        public const string PowerLimit = "Power limit reached — install electrical first";
+        public const string NotEnoughCash = "Not enough cash for that";
+        public const string PlacementGeneric = "Can't place here — try another spot";
+        public const string MoveGeneric = "Can't move there — try another spot";
+
+        /// <summary>Ham doğrulama nedeni anahtarı mı? (küçük harf + alt çizgi)</summary>
+        public static bool LooksLikeReasonCode(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (char.IsUpper(c) || c == ' ' || c == '.') return false;
+            }
+            return text.IndexOf('_') >= 0;
+        }
+
+        /// <summary>Geçersiz hayalet tıklaması için insan dili mesajı.</summary>
+        public static string ForInvalidPlacement(string reasonCode, bool moving)
+        {
+            string code = reasonCode ?? "";
+            switch (code)
+            {
+                case "blocked_by_trash": return BlockedByTrash;
+                case "overlap": return Occupied;
+                case "out_of_bounds": return OutOfBounds;
+                case "tier_locked": return TierLocked;
+                case "power_limit_exceeded": return PowerLimit;
+                default: return moving ? MoveGeneric : PlacementGeneric;
+            }
+        }
+
+        /// <summary>BuildManager/BuildVenueService başarısız sonucu için insan dili mesajı.</summary>
+        public static string ForFailure(string reasonCode, string itemName, bool moving)
+        {
+            string code = reasonCode ?? "";
+            string name = string.IsNullOrEmpty(itemName) ? "that item" : itemName;
+            if (code == "insufficient_cash") return "Not enough cash for " + name;
+            if (code == "placement_not_found") return "That item is no longer there";
+            if (code == "blocked_by_trash" || code == "overlap" || code == "out_of_bounds"
+                || code == "tier_locked" || code == "power_limit_exceeded")
+            {
+                return ForInvalidPlacement(code, moving);
+            }
+            return moving ? "Can't move " + name + " — try another spot" : "Can't place " + name + " here";
+        }
+    }
+
+    /// <summary>
     /// Yerleştirilmiş eşyanın izometrik görünümü. Konum footprint
     /// merkezinden, sortingOrder footprint köşe hücresinden hesaplanır
     /// (sprite merkezinden değil; bkz. IsometricGridMath).

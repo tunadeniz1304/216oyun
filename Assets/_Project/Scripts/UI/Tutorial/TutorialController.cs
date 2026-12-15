@@ -25,13 +25,15 @@ namespace HouseEdge.UI
         // UI Canvas'i (VenueSorting.UiCanvasOrder = 1000) ustunde: balon tum panellerin onunde.
         public const int OverlaySortingOrder = VenueSorting.UiCanvasOrder + 100;
 
-        // FIX-7 (r8): mekân bağlamı ipucu metinleri — sokak/harita adımlarının
-        // ("Tap a neighborhood pin on the city map.") mekân gecesinde/planında
-        // bağlamsız kalmasını engeller.
-        public const string VenuePlanHintBody = "Pick a table to play — press OPEN NIGHT when ready.";
-        public const string VenueOpenHintBody = "The Night is running — watch your guests and tables.";
-        public const string VenueSetupHintBody = "Set up a table and a dealer, then open the Night.";
-        public const string VenueGenericHintBody = "Pick a table to play, then open the Night.";
+        // FIX-7/FIX-11 (r10): mekân bağlamı ipucu metinleri — mekân planında/gecesinde
+        // sokak/harita adımları yerine kısa, bağlamsal tek satırlık yönlendirmeler.
+        // Boş metin asla gösterilmez; metin yoksa kart tamamen gizlenir.
+        public const string VenuePlaceTableBody = "Place your first table.";
+        public const string VenueAssignDealerBody = "Assign a dealer to your table.";
+        public const string VenuePlanHintBody = "Open the night when ready.";
+        public const string VenueOpenHintBody = "Tap a table to sit.";
+        public const string VenueSetupHintBody = "Place your first table.";
+        public const string VenueGenericHintBody = "Tap a table to sit.";
 
         public static bool IsOutOfContextVenueStep(string stepId)
         {
@@ -52,9 +54,32 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
+        /// FIX-11: mekân plan/gece bağlamına göre kısa gövde metnini çözer. Durum
+        /// (masa var mı, krupiye atandı mı) yoksa faz varsayılanına düşer; sonuç
+        /// her zaman boş olmayan kısa bir cümledir (kart 94 px, tek satır).
+        /// </summary>
+        public static string ResolveVenueHintBody(string stepId, NightPhase phase,
+            bool hasPlacedTable, bool hasTableWithDealer, string stepText = null)
+        {
+            if (phase == NightPhase.Open || phase == NightPhase.DecisionEvent)
+                return VenueOpenHintBody;
+            if (phase == NightPhase.Report)
+            {
+                // Rapor modalı arkasında kart zaten gizlenir; metin yine boş kalmaz.
+                return string.IsNullOrEmpty(stepText) ? VenuePlanHintBody : stepText;
+            }
+            // Plan / Build fazı
+            if (stepId == "open_night")
+                return hasPlacedTable ? VenuePlanHintBody : VenuePlaceTableBody;
+            if (!hasPlacedTable) return VenuePlaceTableBody;
+            if (!hasTableWithDealer) return VenueAssignDealerBody;
+            return VenuePlanHintBody;
+        }
+
+        /// <summary>
         /// Sahne + adım + fazdan görünen ipucu metnini çözer. Mekân sahnesinde
-        /// sokak/harita adımı kalmışsa metin mekân bağlamına çevrilir ve kart
-        /// kompakt (tek mesaj) düzene geçer; diğer durumlarda adım metinleri aynen kalır.
+        /// adım metni bağlamsal kısa metne çevrilir ve kart kompakt düzene geçer;
+        /// diğer sahnelerde adım metinleri aynen kalır.
         /// </summary>
         public static void ResolveBubbleText(string sceneName, NecmiTutorialStep step, NightPhase phase,
             out string body, out string hint, out bool venueCompact)
@@ -63,18 +88,29 @@ namespace HouseEdge.UI
             hint = step != null ? step.HintEn : "";
             venueCompact = false;
             if (step == null || sceneName != SceneNames.Venue) return;
-            bool outOfContext = IsOutOfContextVenueStep(step.Id);
-            // Mekâna uygun kendi adımları (masa+krupiye, gece açma) da kompakt karta
-            // geçer; böylece 860x226 krem kartın ölü alanı kalmaz, anlatım korunur.
-            bool compactVenueStep = step.Id == "table_and_dealer" || step.Id == "open_night";
-            if (!outOfContext && !compactVenueStep) return;
             venueCompact = true;
             hint = "";
-            if (!outOfContext) return;
-            if (step.Id == "get_venue") body = VenueSetupHintBody;
-            else if (phase == NightPhase.Open) body = VenueOpenHintBody;
-            else if (phase == NightPhase.Plan) body = VenuePlanHintBody;
-            else body = VenueGenericHintBody;
+            if (phase == NightPhase.Open || phase == NightPhase.DecisionEvent)
+                body = VenueOpenHintBody;
+            else if (phase == NightPhase.Report)
+                body = VenueGenericHintBody;
+            else if (step.Id == "table_and_dealer" || step.Id == "get_venue" || step.Id == "open_night")
+                body = VenuePlaceTableBody;
+            else
+                body = VenuePlanHintBody;
+        }
+
+        /// <summary>Mekân planında/gecesinde en az bir yerleşim (masa/eşya) var mı?</summary>
+        public static bool HasAnyPlacement(GameState state)
+        {
+            VenueInstanceState venue = state != null ? RelocationCalculator.FindActiveVenue(state) : null;
+            if (venue == null || venue.Rooms == null) return false;
+            for (int r = 0; r < venue.Rooms.Count; r++)
+            {
+                RoomInstanceState room = venue.Rooms[r];
+                if (room != null && room.Placements != null && room.Placements.Count > 0) return true;
+            }
+            return false;
         }
 
         [SerializeField] private Sprite portraitNeutral;
@@ -478,6 +514,34 @@ namespace HouseEdge.UI
                 && !disabledInSettings && enabledInState && !blockingOverlayOpen;
         }
 
+        /// <summary>
+        /// FIX-11 (r10): boş gövdesi olan kocaman öğretici kartı asla gösterilmez;
+        /// metin yoksa kart tamamen gizlenir.
+        /// </summary>
+        public static bool ShouldShowBubble(bool approvedScene, bool hasStep, bool tutorialComplete,
+            bool disabledInSettings, bool enabledInState, bool blockingOverlayOpen, bool hasText)
+        {
+            return hasText && ShouldShowBubble(approvedScene, hasStep, tutorialComplete,
+                disabledInSettings, enabledInState, blockingOverlayOpen);
+        }
+
+        /// <summary>
+        /// Mekân kartı gövdesini en çok 3 satıra (3×50 karakter) sığdırır; taşan
+        /// kuyruk kelime sınırında kesilip "..." ile biter. Boş metin boş döner.
+        /// </summary>
+        public static string FitVenueBody(string body)
+        {
+            if (string.IsNullOrEmpty(body)) return "";
+            string trimmed = body.Trim();
+            if (trimmed.Length == 0) return "";
+            int maxChars = HudLayout.TutorialVenueCharsPerLine * HudLayout.TutorialVenueMaxLines;
+            if (trimmed.Length <= maxChars) return trimmed;
+            string cut = trimmed.Substring(0, maxChars - 3).TrimEnd();
+            int lastSpace = cut.LastIndexOf(' ');
+            if (lastSpace > maxChars / 2) cut = cut.Substring(0, lastSpace);
+            return cut.TrimEnd(' ', ',', '.', ';', ':') + "...";
+        }
+
         private void RefreshBubble()
         {
             if (_bubbleRoot == null) return;
@@ -493,8 +557,28 @@ namespace HouseEdge.UI
             // üzerine balon gelmesin. Modal/host/ara sahne açıkken balon tamamen
             // gizlenir (ertelenir); kapandığında 0.25 sn içinde geri gelir.
             bool blocking = IsBlockingOverlayOpen();
+            NightPhase phase = state != null ? state.CurrentPhase : NightPhase.Plan;
+            string body, hint;
+            bool venueCompact;
+            if (sceneName == SceneNames.Venue)
+            {
+                // FIX-11 (r10): mekânda her adım kısa, bağlamsal tek/üç satırlık metne
+                // çözülür (asla boş kalmaz: masa yok → "Place your first table.",
+                // krupiye yok → "Assign a dealer...", hazır → "Open the night when ready.",
+                // gece → "Tap a table to sit.").
+                bool hasPlaced = HasAnyPlacement(state);
+                bool hasDealer = state != null && NecmiTutorialSession.HasTableWithDealer(state);
+                body = FitVenueBody(ResolveVenueHintBody(step.Id, phase, hasPlaced, hasDealer, step.TextEn));
+                hint = "";
+                venueCompact = true;
+            }
+            else
+            {
+                ResolveBubbleText(sceneName, step, phase, out body, out hint, out venueCompact);
+            }
+            bool hasText = !string.IsNullOrEmpty(body) || !string.IsNullOrEmpty(hint);
             bool show = ShouldShowBubble(approvedScene, hasStep,
-                _tutorial != null && _tutorial.IsComplete, IsDisabledInSettings, enabled, blocking);
+                _tutorial != null && _tutorial.IsComplete, IsDisabledInSettings, enabled, blocking, hasText);
             _bubbleRoot.SetActive(show);
             if (!show) return;
 
@@ -506,15 +590,13 @@ namespace HouseEdge.UI
                 _portraitImage.color = portrait != null ? Color.white : UiTheme.Gold400;
             }
             if (_portraitFallbackText != null) _portraitFallbackText.gameObject.SetActive(portrait == null);
-            NightPhase phase = state != null ? state.CurrentPhase : NightPhase.Plan;
-            string body, hint;
-            bool venueCompact;
-            ResolveBubbleText(sceneName, step, phase, out body, out hint, out venueCompact);
             UiLookup.SetText(_bodyText, body);
             UiLookup.SetText(_hintText, hint);
-            if (_hintText != null) _hintText.gameObject.SetActive(!string.IsNullOrEmpty(hint));
+            if (_hintText != null) _hintText.gameObject.SetActive(!venueCompact && !string.IsNullOrEmpty(hint));
             if (_nextButton != null) _nextButton.gameObject.SetActive(step.AllowManualNext);
-            ApplyBubbleLayout(venueCompact);
+            if (_skipButton != null)
+                _skipButton.gameObject.SetActive(!(venueCompact && step.AllowManualNext));
+            ApplyBubbleLayout(venueCompact, body);
         }
 
         // Hangi panelin balonu engellediğini sahnedeki kullanıcı arayüzü
@@ -562,35 +644,55 @@ namespace HouseEdge.UI
             return false;
         }
 
-        private void ApplyBubbleLayout(bool venueCompact = false)
+        private void ApplyBubbleLayout(bool venueCompact = false, string body = null)
         {
             if (_bubbleRect == null) return;
             TextMeshProUGUI nameText = _nameRect != null ? _nameRect.GetComponent<TextMeshProUGUI>() : null;
             if (venueCompact)
             {
-                // FIX-7: mekân bağlamı kartı — kompakt 560×112, tek mesaj, ölü alan yok;
-                // dioramanın sol alt köşesini eski 860×226 karta göre çok daha az kapatır.
+                // FIX-11 (r10): mekân bağlam kartı — 560 genişlik, yükseklik içerikle
+                // 94–130 px (1–3 satır × 18 px gövde). Kartın boş alanı yok; metin yoksa
+                // RefreshBubble kartı zaten tamamen gizler. Portre solda, ad üstte,
+                // gövde 460 px sütunda, SKIP/GOT IT sağ üstte.
+                float width = HudLayout.TutorialVenueBubbleWidth;
+                float height = HudLayout.TutorialVenueBubbleHeightFor(body ?? "");
                 _bubbleRect.anchoredPosition = new Vector2(HudLayout.TutorialVenueBubbleLeft, HudLayout.TutorialVenueBubbleBottom);
-                _bubbleRect.sizeDelta = new Vector2(HudLayout.TutorialVenueBubbleWidth, HudLayout.TutorialVenueBubbleHeight);
-                if (_portraitRect != null) Place(_portraitRect, new Vector2(12f, 10f), new Vector2(76f, 92f));
+                _bubbleRect.sizeDelta = new Vector2(width, height);
+                float portraitHeight = Mathf.Min(78f, height - 16f);
+                if (_portraitRect != null)
+                    Place(_portraitRect, new Vector2(10f, (height - portraitHeight) * 0.5f), new Vector2(62f, portraitHeight));
                 if (_nameRect != null)
                 {
-                    Place(_nameRect, new Vector2(100f, 74f), new Vector2(280f, 24f));
+                    Place(_nameRect, new Vector2(88f, height - 8f - 22f), new Vector2(300f, 22f));
                     if (nameText != null) nameText.fontSize = 18f;
                 }
                 if (_bodyText != null)
                 {
-                    Place(_bodyText.rectTransform, new Vector2(100f, 10f), new Vector2(286f, 60f));
-                    _bodyText.enableAutoSizing = true;
-                    _bodyText.fontSize = 17f;
-                    _bodyText.fontSizeMax = 17f;
-                    _bodyText.fontSizeMin = 16f;
+                    float bodyTop = 34f;
+                    float bodyHeight = Mathf.Max(22f, height - bodyTop - 8f);
+                    Place(_bodyText.rectTransform, new Vector2(88f, 8f), new Vector2(width - 88f - 12f, bodyHeight));
+                    _bodyText.enableAutoSizing = false;
+                    _bodyText.fontSize = HudLayout.TutorialVenueBodyFontSize;
+                    _bodyText.fontSizeMax = HudLayout.TutorialVenueBodyFontSize;
+                    _bodyText.fontSizeMin = HudLayout.TutorialVenueBodyFontSize;
+                    _bodyText.lineSpacing = -4f;
                     _bodyText.maxVisibleLines = 0;
-                    _bodyText.overflowMode = TextOverflowModes.Overflow;
+                    _bodyText.textWrappingMode = TextWrappingModes.Normal;
+                    _bodyText.overflowMode = TextOverflowModes.Ellipsis;
+                    _bodyText.color = UiTheme.Ink900;
                 }
-                if (_hintRect != null) Place(_hintRect, new Vector2(100f, 0f), new Vector2(286f, 1f));
-                if (_nextRect != null) Place(_nextRect, new Vector2(396f, 64f), new Vector2(152f, 38f));
-                if (_skipRect != null) Place(_skipRect, new Vector2(396f, 38f), new Vector2(152f, 36f));
+                if (_hintRect != null) Place(_hintRect, new Vector2(88f, 4f), new Vector2(1f, 1f));
+                Vector2 actionPos = new Vector2(width - 12f - 152f, height - 8f - 32f);
+                if (_nextRect != null)
+                {
+                    Place(_nextRect, actionPos, new Vector2(152f, 32f));
+                    SetButtonLabelSize(_nextButton, 16f);
+                }
+                if (_skipRect != null)
+                {
+                    Place(_skipRect, actionPos, new Vector2(152f, 32f));
+                    SetButtonLabelSize(_skipButton, 15f);
+                }
                 return;
             }
             // Varsayılan: sol alt, araç çubuğunun (y 1000) üstünde 860×226.
@@ -611,7 +713,9 @@ namespace HouseEdge.UI
                 _bodyText.fontSize = 22f;
                 _bodyText.fontSizeMax = 22f;
                 _bodyText.fontSizeMin = 18f;
+                _bodyText.lineSpacing = 0f;
                 _bodyText.maxVisibleLines = 0;
+                _bodyText.textWrappingMode = TextWrappingModes.Normal;
                 _bodyText.overflowMode = TextOverflowModes.Overflow;
             }
             if (_hintRect != null)
@@ -623,8 +727,29 @@ namespace HouseEdge.UI
                     _hintText.overflowMode = TextOverflowModes.Truncate;
                 }
             }
-            if (_nextRect != null) Place(_nextRect, new Vector2(676f, 132f), new Vector2(164f, 48f));
-            if (_skipRect != null) Place(_skipRect, new Vector2(676f, 76f), new Vector2(164f, 44f));
+            if (_nextRect != null)
+            {
+                Place(_nextRect, new Vector2(676f, 132f), new Vector2(164f, 48f));
+                SetButtonLabelSize(_nextButton, 18f);
+            }
+            if (_skipRect != null)
+            {
+                Place(_skipRect, new Vector2(676f, 76f), new Vector2(164f, 44f));
+                SetButtonLabelSize(_skipButton, 18f);
+            }
+        }
+
+        private static void SetButtonLabelSize(Button button, float size)
+        {
+            if (button == null) return;
+            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (label == null) return;
+            label.fontSize = size;
+            label.fontSizeMax = size;
+            label.fontSizeMin = size;
+            label.enableAutoSizing = false;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
         private Sprite ResolvePortrait(string portraitId)

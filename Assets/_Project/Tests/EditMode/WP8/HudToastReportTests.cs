@@ -5,6 +5,7 @@ using HouseEdge.Simulation;
 using HouseEdge.Tests.Fakes;
 using HouseEdge.UI;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace HouseEdge.Tests.WP8
 {
@@ -116,6 +117,95 @@ namespace HouseEdge.Tests.WP8
                 ToastView.KindColorHex(ToastKind.Success)
             };
             Assert.AreEqual(4, hexes.Count);
+        }
+
+        // --- FIX-11 (r10): tek mesajlık yerleştirme geri bildirimi ---
+
+        [Test]
+        public void ToastQueue_Replacement_ReplacesPreviousAndNeverQueues()
+        {
+            var queue = new ToastQueue();
+            queue.Enqueue("old queued one", ToastKind.Info, 0f);
+            queue.Enqueue("old queued two", ToastKind.Info, 0f);
+            queue.EnqueueReplacement("Blocked by trash — clean it up first", ToastKind.Info, 0f,
+                HudLayout.SingleToastDuration);
+            queue.EnqueueReplacement("This spot is occupied — rotate or move", ToastKind.Info, 0.4f,
+                HudLayout.SingleToastDuration);
+
+            List<ToastQueueItem> visible = queue.Visible(0.5f);
+            Assert.AreEqual(1, visible.Count, "kuyruk birikmez, tek mesaj görünür");
+            Assert.AreEqual("This spot is occupied — rotate or move", visible[0].Text, "son mesaj öncekini değiştirir");
+            Assert.AreEqual(0, queue.PendingCount);
+            Assert.AreEqual(1, queue.Visible(3.39f).Count);
+            Assert.AreEqual(0, queue.Visible(3.41f).Count, "3 saniye sonra kaybolur");
+        }
+
+        [Test]
+        public void ToastQueue_Replacement_SameMessageStaysSingleAndRefreshesTimer()
+        {
+            var queue = new ToastQueue();
+            queue.EnqueueReplacement("Blocked by trash — clean it up first", ToastKind.Info, 0f, 3f);
+            queue.EnqueueReplacement("Blocked by trash — clean it up first", ToastKind.Info, 1f, 3f);
+            Assert.AreEqual(1, queue.Count, "aynı mesaj tekrarlansa da tek kart");
+            Assert.AreEqual(1, queue.Visible(1.2f).Count);
+            Assert.AreEqual(1, queue.Visible(3.2f).Count, "tekrar tıklama süreyi baştan başlatır");
+            Assert.AreEqual(0, queue.Visible(4.01f).Count);
+        }
+
+        [Test]
+        public void ToastQueue_NormalEnqueueStillWorksAfterReplacement()
+        {
+            var queue = new ToastQueue();
+            queue.EnqueueReplacement("Blocked by trash — clean it up first", ToastKind.Info, 0f, 3f);
+            queue.Enqueue("Placed Hi-Lo Table (Standard).", ToastKind.Success, 0f);
+            Assert.AreEqual(2, queue.Visible(0.1f).Count);
+        }
+
+        [Test]
+        public void SingleToastCard_IsEighteenPixelsAndContentSizedWithinThreeLines()
+        {
+            Assert.AreEqual(18f, HudLayout.SingleToastFontSize);
+            Assert.AreEqual(3f, HudLayout.SingleToastDuration);
+            float blocked = HudLayout.SingleToastHeight("Blocked by trash — clean it up first");
+            Assert.GreaterOrEqual(blocked, 60f);
+            Assert.AreEqual(2, HudLayout.SingleToastLineCount("Blocked by trash — clean it up first"));
+            float longMessage = HudLayout.SingleToastHeight(new string('x', 300));
+            Assert.AreEqual(3, HudLayout.SingleToastLineCount(new string('x', 300)));
+            Assert.LessOrEqual(longMessage,
+                HudLayout.SingleToastVerticalPadding + 3f * HudLayout.SingleToastLineHeight, "en çok 3 satır yüksekliği");
+            Assert.Greater(longMessage, blocked);
+            // Yerleşim: tek mesaj kartı sol sütunda (PLAN paneliyle çakışmaz) ve etkileşimi engellemez.
+            Rect rect = HudLayout.ToastRect(HudLayout.ToastPlacement.LeftColumn);
+            Assert.IsFalse(HudLayout.Overlaps(rect, HudLayout.PlanPanelRect()));
+            Assert.IsTrue(HudLayout.IsOnScreen(HudLayout.TopLeftRect(rect.x, rect.y, rect.width, blocked), 16f));
+        }
+
+        [Test]
+        public void PlacementFeedback_UsesHumanLanguageAndNeverLeaksRawKeys()
+        {
+            string[] codes = { "blocked_by_trash", "overlap", "out_of_bounds", "tier_locked", "power_limit_exceeded", "unknown_code", "" };
+            for (int i = 0; i < codes.Length; i++)
+            {
+                string invalid = PlacementFeedback.ForInvalidPlacement(codes[i], false);
+                string failure = PlacementFeedback.ForFailure(codes[i], "Hi-Lo Table", false);
+                Assert.IsFalse(string.IsNullOrEmpty(invalid));
+                Assert.IsFalse(string.IsNullOrEmpty(failure));
+                Assert.IsFalse(invalid.Contains("_"), "ham anahtar yok: " + invalid);
+                Assert.IsFalse(failure.Contains("_"), "ham anahtar yok: " + failure);
+                Assert.IsFalse(invalid.Contains("("), "ham kod parantezi yok: " + invalid);
+                Assert.IsFalse(failure.Contains("("), "ham kod parantezi yok: " + failure);
+            }
+            Assert.AreEqual("Blocked by trash — clean it up first",
+                PlacementFeedback.ForInvalidPlacement("blocked_by_trash", false));
+            Assert.AreEqual("This spot is occupied — rotate or move",
+                PlacementFeedback.ForInvalidPlacement("overlap", false));
+            Assert.AreEqual(PlacementFeedback.Occupied, PlacementFeedback.ForInvalidPlacement("overlap", true));
+            Assert.AreEqual("Not enough cash for Hi-Lo Table",
+                PlacementFeedback.ForFailure("insufficient_cash", "Hi-Lo Table", false));
+            Assert.AreEqual("Outside the room — pick a spot inside",
+                PlacementFeedback.ForInvalidPlacement("out_of_bounds", false));
+            Assert.IsTrue(PlacementFeedback.LooksLikeReasonCode("blocked_by_trash"));
+            Assert.IsFalse(PlacementFeedback.LooksLikeReasonCode("Blocked by trash"));
         }
 
         // --- H-17 / H-23 kapıları ---

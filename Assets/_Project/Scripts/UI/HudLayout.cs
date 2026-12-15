@@ -240,19 +240,55 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// FIX-7: mekân bağlamı ipucu kartı (sol alt, kompakt). Eski 860×226 krem
-        /// kartın ölü alanı kaldırıldı; dioramanın sol alt köşesini daha az kapatır.
+        /// FIX-11 (r10): mekân bağlamı ipucu kartı (sol alt, kompakt). Kart boyutu
+        /// içeriğe göre 94–130 px arasında değişir (1–3 satır, 18 px gövde); eski
+        /// 860×226 krem kartın ölü alanı ve 560×112 sabit kutudaki boşluk kalktı.
         /// </summary>
         public const float TutorialVenueBubbleWidth = 560f;
-        public const float TutorialVenueBubbleHeight = 112f;
+        public const float TutorialVenueBubbleMinHeight = 94f;
+        public const float TutorialVenueBubbleMaxHeight = 130f;
+        public const float TutorialVenueBubbleHeight = TutorialVenueBubbleMaxHeight;
         public const float TutorialVenueBubbleLeft = 24f;
         public const float TutorialVenueBubbleBottom = 92f;
+        public const float TutorialVenueBodyFontSize = 18f;
+        public const float TutorialVenueLineHeight = 22f;
+        public const int TutorialVenueCharsPerLine = 50;
+        public const int TutorialVenueMaxLines = 3;
+
+        /// <summary>Gövde metninin 18 px / 460 px sütunda kaç satır tutacağı (1–3).</summary>
+        public static int TutorialVenueLineCount(string body)
+        {
+            if (string.IsNullOrEmpty(body)) return 0;
+            string trimmed = body.Trim();
+            if (trimmed.Length == 0) return 0;
+            int lines = (trimmed.Length + TutorialVenueCharsPerLine - 1) / TutorialVenueCharsPerLine;
+            if (lines < 1) lines = 1;
+            if (lines > TutorialVenueMaxLines) lines = TutorialVenueMaxLines;
+            return lines;
+        }
+
+        /// <summary>Kart yüksekliği içerikle büyür: 1–2 satır 94 px, 3 satır 114–130 px arası.</summary>
+        public static float TutorialVenueBubbleHeightFor(string body)
+        {
+            int lines = TutorialVenueLineCount(body);
+            if (lines <= 0) return TutorialVenueBubbleMinHeight;
+            float content = 48f + lines * TutorialVenueLineHeight;
+            float height = Mathf.Max(TutorialVenueBubbleMinHeight, content);
+            return Mathf.Min(TutorialVenueBubbleMaxHeight, height);
+        }
+
+        /// <summary>Kartın ekrandaki güvenli üst-sınır dikdörtgeni (çakışma denetimleri için).</summary>
+        public static Rect TutorialVenueBubbleRectFor(float height)
+        {
+            float clamped = Mathf.Clamp(height, TutorialVenueBubbleMinHeight, TutorialVenueBubbleMaxHeight);
+            return TopLeftRect(TutorialVenueBubbleLeft,
+                ReferenceHeight - TutorialVenueBubbleBottom - clamped,
+                TutorialVenueBubbleWidth, clamped);
+        }
 
         public static Rect TutorialBubbleVenueCompactRect()
         {
-            return TopLeftRect(TutorialVenueBubbleLeft,
-                ReferenceHeight - TutorialVenueBubbleBottom - TutorialVenueBubbleHeight,
-                TutorialVenueBubbleWidth, TutorialVenueBubbleHeight);
+            return TutorialVenueBubbleRectFor(TutorialVenueBubbleMaxHeight);
         }
 
         // --- Plan paneli (sağ panel) ve inşa modu çerçevesi (FIX-7) ---
@@ -266,6 +302,23 @@ namespace HouseEdge.UI
         public static Rect PlanPanelRect()
         {
             return TopLeftRect(PlanPanelLeft, PlanPanelTop, PlanPanelWidth, PlanPanelHeight);
+        }
+
+        // FIX-11 (r10): gece/plan paneli açma düğmesi — sağ üstte, City Rank
+        // rozetinin 8 px altında küçük altın "PLAN" kapsülü. Panel açıkken ve
+        // rapor/karartma arkasında gizlenir; kapalıyken diorama tam geniş görünür.
+        public const float PlanToggleWidth = 144f;
+        public const float PlanToggleHeight = 38f;
+        public const float PlanToggleRight = 16f;
+        public const float PlanToggleTop = 102f;
+        public const float PlanCloseButtonWidth = 34f;
+        public const float PlanCloseButtonHeight = 36f;
+        public const float PlanCloseGap = 8f;
+
+        public static Rect PlanToggleRect()
+        {
+            return TopLeftRect(ReferenceWidth - PlanToggleRight - PlanToggleWidth, PlanToggleTop,
+                PlanToggleWidth, PlanToggleHeight);
         }
 
         /// <summary>BUILD MODE kurdelesi (üst orta, HUD altı).</summary>
@@ -287,6 +340,34 @@ namespace HouseEdge.UI
         public const int ToastSlotCount = 3;
         public const float ToastPadding = 12f;
         public const float ToastSlotSpacing = 4f;
+
+        // FIX-11 (r10): yerleştirme geri bildirimi tek mesajlık krem kart:
+        // 18 px lacivert metin, kuyruk yok, 3 saniye ömür, tıklamayı geçirir.
+        public const float SingleToastFontSize = 18f;
+        public const float SingleToastDuration = 3f;
+        public const int SingleToastCharsPerLine = 34;
+        public const int SingleToastMaxLines = 3;
+        public const float SingleToastMinHeight = 60f;
+        public const float SingleToastLineHeight = 22f;
+        public const float SingleToastVerticalPadding = 28f;
+
+        /// <summary>Tek mesajlık toast kartının içerik satır sayısına göre yüksekliği.</summary>
+        public static int SingleToastLineCount(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 1;
+            string trimmed = text.Trim();
+            if (trimmed.Length == 0) return 1;
+            int lines = (trimmed.Length + SingleToastCharsPerLine - 1) / SingleToastCharsPerLine;
+            if (lines < 1) lines = 1;
+            if (lines > SingleToastMaxLines) lines = SingleToastMaxLines;
+            return lines;
+        }
+
+        public static float SingleToastHeight(string text)
+        {
+            float height = SingleToastVerticalPadding + SingleToastLineCount(text) * SingleToastLineHeight;
+            return Mathf.Max(SingleToastMinHeight, height);
+        }
 
         // Varsayılan: üst-sağ, City Rank rozetinin altı (sokak/ana menü).
         public const float ToastTopRightLeft = 1560f;
