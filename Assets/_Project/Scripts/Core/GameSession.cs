@@ -205,8 +205,7 @@ namespace HouseEdge.Core
                 return false;
             }
 
-            slotManager.SaveToSlot(slotId, State);
-            return true;
+            return slotManager.SaveToSlot(slotId, State);
         }
 
         public void DeleteSlot(int slotId)
@@ -233,8 +232,10 @@ namespace HouseEdge.Core
             ISlotSaveManager slotManager = SaveManager as ISlotSaveManager;
             for (int slotId = SaveSlots.Autosave; slotId <= SaveSlots.LastManual; slotId++)
             {
-                SaveSlotSummary summary;
-                if (slotManager != null && slotManager.TryGetSlotSummary(slotId, out summary) && summary != null)
+                SaveSlotSummary summary = null;
+                // A damaged file also has a summary, even when parsing failed.
+                if (slotManager != null) slotManager.TryGetSlotSummary(slotId, out summary);
+                if (summary != null)
                 {
                     summaries.Add(summary);
                 }
@@ -261,6 +262,12 @@ namespace HouseEdge.Core
                 return false;
             }
 
+            if (SaveManager is ISlotSaveManager slots)
+            {
+                if (slots.SaveToSlot(SaveSlots.Autosave, State)) return true;
+                ShowToast("Autosave failed. Check available disk space and try again.");
+                return false;
+            }
             SaveManager.SaveNightEnd(State);
             return true;
         }
