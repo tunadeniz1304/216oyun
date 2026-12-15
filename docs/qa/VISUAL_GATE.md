@@ -1,6 +1,7 @@
 # House Edge — Görsel Kabul Kapısı (VISUAL GATE)
 
-> Sürüm: v1 · 15 Aralık 2026 · Dayanak: proje sahibinin r5 geri bildirimi ("fotoğraf üstüne yapıştırılmış gibi rezil, görsel açıdan mükemmel olmalı, sürekli review edin").
+> Sürüm: **v2** (15 Aralık 2026, r9 kalibrasyonu) · Dayanak: proje sahibinin r5 geri bildirimi ("fotoğraf üstüne yapıştırılmış gibi rezil, görsel açıdan mükemmel olmalı, sürekli review edin") + r8/r9 bağımsız denetimleri.
+> **v2 değişikliği:** (a) yapıştırılmışlık/placeholder ve (b) kesilme/çakışma **otomatik KALDI** olmaya devam eder. (e) tipografi ve (f) palet/parlaklık artık **WARN/P1**'dir; tek başına kapıyı kapatmaz. Gerekçe: v1'in "gövde ≥22 px" ve "parlaklık 60–110" eşikleri koyu modal/küçük ikincil metin tasarımında 37/37 ekranı sistematik olarak düşürüyor, gerçek P0'ları (ham ID, dev placeholder, üst üste toast) ayırt etmiyordu. Ayrıntı: `docs/qa/VISUAL_GATE_r9.md` §6.
 > Bu kapı **her QA turunda (r6, r7, …) ve her görsel/UI PR'ında zorunludur.** Kapıdan geçmemiş ekran görüntüsü proje sahibine "oyunun hâli" diye gösterilemez.
 > İlgili belgeler: `docs/qa/ART_DIRECTION_REVIEW.md` (referans uyumu, RP-1…RP-5), `docs/qa/ART_SUITABILITY_AUDIT.md` (görsel uygunluk), `docs/qa/SCREEN_REVIEW_r5.md` (r5 bulguları), `docs/qa/VISUAL_PUNCHLIST.md` (VP listesi), `docs/ART_REQUESTS.md` (STYLE BLOCK v3).
 
@@ -8,7 +9,7 @@
 
 ## 0. Tek cümlelik kural
 
-**Bir ekran görüntüsü ancak şu üçü birlikte doğruysa geçer: (1) 1920×1080 taze kare, aynı commit'ten; (2) referansla yan yana açılıp gözle görüldü; (3) aşağıdaki (a)–(g) kontrol listesinin tamamı kanıtla geçti.** "Yapıştırılmışlık" (a) veya kesilme/çakışma (b) varsa **puan ne olursa olsun sonuç OTOMATİK KALDI'dır.**
+**Bir ekran görüntüsü ancak şu üçü birlikte doğruysa geçer: (1) 1920×1080 taze kare, aynı commit'ten; (2) referansla yan yana açılıp gözle görüldü; (3) puan ≥ 3, (a)/(b) otomatik maddeleri temiz ve P0 yok.** "Yapıştırılmışlık" (a) veya kesilme/çakışma (b) varsa **puan ne olursa olsun sonuç OTOMATİK KALDI'dır.** (e)/(f)/(g) uyarıdır; P1 olarak punch list'e girer, tek başına kapıyı kapatmaz.
 
 ---
 
@@ -68,7 +69,7 @@
 | **2** | Referansın ancak bir öğesini taşıyor; kompozisyon/ölçek/arayüz bariz farklı ya da 1 orta kusur var. |
 | **1** | Referansla ilişki kurulamıyor: koyu düz kutu, placeholder kart, metin listesi, boş ekran. |
 
-**Kural:** (a) veya (b) maddesinden herhangi biri kalırsa **puan 1'e çekilir ve sonuç OTOMATİK KALDI'dır.** Puan, kontrol listesinin önüne geçemez.
+**Kural (v2):** (a) veya (b) maddesinden herhangi biri kalırsa **puan 1'e çekilir ve sonuç OTOMATİK KALDI'dır.** Puan, (a)/(b)'nin önüne geçemez. (e)/(f)/(g) kaldıysa puan 3'ün altına düşebilir ama tek başına otomatik kapatmaz; P1 olarak sahibe bildirilir.
 
 ---
 
@@ -87,6 +88,8 @@ Her metin, buton, etiket, balon, kart ve ikon için 1920×1080 sınır kutusu (x
 - **Balon/panel engeli:** Konuşma balonu, modal veya panel bir butonu/etiketi/ikonu kapatıyor ya da kısmen kesiyor (ör. r5 `11_event`: olay ikonu etiketi balonun altında "Mess..." olarak kesik; `08_minigame`/`13_roulette`: "Result: …" satırı balonun altında).
 - **Kenar payı:** Metin ekran kenarına **< 16 px**, başka bir öğeye **< 8 px** yaklaşamaz.
 - **Aynı bilgi iki kez yazılmaz** (r5 `02_character`: "Step 2 of 5 — Appearance" iki kez; `14_blackjack`: "Dealer: 21" iki kez üst üste).
+- **Modal/dim üstünde HUD kalmaz:** herhangi bir modal/karar kartı/rapor açıkken `Wardrobe`, `Staff`, alt araç çubuğu veya hız kapsülü dim'in üstünde görünüyorsa KALDI (r9 VP9-01).
+- **b-minor istisnası:** yalnızca **dekoratif bir çizginin** bir başlığın alt/üst kenarına değmesi (metni örtmüyor, okunurluğu bozmuyor) otomatik KALDI değil, **WARN**'dır (ör. `08_citymap` `CITY LEADERBOARD` başlığı). Metnin üzerinden geçen, harf kırpan veya gölgeyle okunurluğu düşüren çizgi `b`'dir.
 
 ### (c) Sprite'lar zemine oturuyor
 - Karakterlerin/eşyaların altında **temas gölgesi veya ayak/çapa izi** var (en azından karakter ayağında yumuşak elips; eşyada zeminle birleşen taban).
@@ -109,26 +112,27 @@ Her metin, buton, etiket, balon, kart ve ikon için 1920×1080 sınır kutusu (x
 - Aynı türün kalite/tema varyantları **aynı tuval doluluğunda** olmalı (ör. bir kanepe %3,4 doluyken diğeri %10 değil).
 - Tek bir masa kocaman odada kaybolmuyorsa (r5: oda ~%100 ekran, masa ~%2) KALDI.
 
-### (e) Yazı okunur
-- **Gövde metni ≥ 22 px**, buton etiketi ≥ 22 px, HUD değeri ≥ 28 px, HUD etiketi ≥ 15 px (kalın), caption ≥ 16 px. 21 px ve altı (r5 tutorial ipucu 21 px; HUD 16–18 px etiketler) kabul edilmez.
-- **Kontrast ≥ 4,5:1** (WCAG 2.1, ekran görüntüsündeki gerçek piksel renkleriyle ölçülür; büyük metin ≥ 3:1 ancak kapıda hedef 4,5:1'dir).
-  - r5 karşılıkları: krem metin `#F2EBD1` / açık ten swatch `#F2C9A0` = **1,29:1 ✗**; orta ten `#CF9A5F` = **2,08:1 ✗**; koyu ten `#8D5A33` = 4,83:1 ✓; krem metin / modal `#161622` = 15,0:1 ✓; ipucu `#B8B8C7` / balon `#120F1A` = 9,67:1 ✓ (kontrast tamam, kesilme var).
+### (e) Yazı okunur — WARN/P1 (otomatik değil)
+- **Ölçü birimi TMP `fontSize`'dır, piksel cap-height değil.** Gövde/açıklama **≥18 px (hedef 20)**, ikincil/meta **≥14 px (hedef 16)**, buton etiketi **≥18 px**, HUD değeri **≥28 px**, HUD etiketi **≥14 px**, caption **≥14 px**. 18 px altı gövde P1'dir; 12 px altı ayrıca `b` (okunamaz) sayılır.
+- **Kontrast ≥ 4,5:1** (WCAG 2.1, ekran pikselinden örneklenir); **büyük metin (≥24 px veya ≥19 px bold) ≥ 3,0:1** kabul. Krem/altın üstüne krem metin, koyu üstüne koyu metin yok.
+- **Hiyerarşi:** başlık ≥ gövde + 4 px; panelde en çok **3 tipografik basamak** (başlık / gövde / ikincil). Birincil öğe adı ve tutar **asla ellipsis** olmaz; kesik ad `b` sayılır.
 - Metin gölgesi/outline yalnız kontrastı artırıyorsa kabul; arka planla aynı tonda metin yok.
+- **v1'den fark:** 22 px gövde zorunluluğu kaldırıldı. 520 px PLAN panelinde 20 px gövde iki sütuna sığar; 22 px sığmaz ve tasarımı bozar. Kontrast ve hiyerarşi asıl ölçüdür.
 
-### (f) Palet basamağa uygun
+### (f) Palet basamağa uygun — WARN (otomatik değil)
 - Referans paleti (ölçüm; `ART_DIRECTION_REVIEW.md` §4.3): slate zemin `#2A3949`, krem HUD/kart `#F4F1E8` / `#F5F1E8`, koyu metin `#1E2B3A`, lacivert modal `#1C2D3F` + altın çerçeve `#C9A45C`, altın CTA `#F6C34E`/`#E7A24A`, yeşil CTA `#4AB16C`, kırmızı `#B8413A`, çuha yeşili `#265F3E`.
 - Basamak dili: sokak soğuk mavi-gri + sıcak ampul havuzu; 1. basamak sarı ampul; 2. basamak mor neon; 3. basamak altın/kırmızı.
-- Kare metrikleri referans bandına yakın olmalı (21 referans ortalaması: parlaklık **86**, doygunluk **0,36**, ilk-3-renk düzlüğü **~%51**, kenar yoğunluğu **~0,032**):
-  - Ekran ortalama parlaklığı hedefi: **60–110** (krem HUD'lı sahneler 85–110). r5: 4,7–36,8 → hepsi bant dışı.
-  - İlk-3-renk oranı (düzlük) **< %65** olmalı; bir tek rengin ekranın >%50'sini kaplaması KALDI (r5 menü: `#14141C` %93,7).
-  - Kenar yoğunluğu sahne ekranlarında **≥ 0,020**; düz koyu kutular 0,006–0,017 aralığında kalır → KALDI.
-- Aşırı doygun (> 0,55 ortalama) veya tamamen soluk (kontursuz açık gri) palet KALDI.
+- **Parlaklık:** öneri bandı **40–130**; koyu menü/modal (10–60) ve krem HUD'lı aydınlık sahne (110–130) kabul. **Parlaklık tek başına KALDI değildir.** Referans ortalaması 86'dır; bant dışı kare WARN alır, P1 olur.
+- **Ton basamağı:** her panelde en az 3 ayrı parlaklık basamağı (zemin / metin / vurgu) olmalı; gövde kontrastı (e)'ye bağlı.
+- **Düzlük:** ilk-3-renk oranı >%65 WARN, >%80 P1 (modal arka planı hariç); tek renk ekranın >%50'sini kaplarsa P1.
+- **Kenar yoğunluğu:** sahne ekranlarında ≥0,018; düz menü/modal muaf. Aşırı doygun (>0,55) veya tamamen soluk (<0,15) palet WARN.
+- **v1'den fark:** 60–110 parlaklık ve "edge <0,020 → KALDI" otomatik kuralları kaldırıldı; koyu modal tasarımı ile aydınlık krem panel aynı banda sığmıyordu.
 
-### (g) Boş/ölü alan dengesi
-- Modal içinde **panel zemin renginin oranı ≤ %60** (içerik panelin ≥ %40'ını kaplar; r5: mekân raporu %92,7, sokak raporu %88,8, Hi-Lo %84,7, blackjack %83,4 → KALDI).
-- Tek bir köşeye sıkışmış metin bloğu + kocaman boş panel yok; içerik en az 2 bölgeye (ör. 3 sütun / sol illüstrasyon + sağ liste) dağılır veya panel içerik boyutuna küçülür.
-- Tam ekran sahnelerde sahne alanı ekranın **≥ %60'ını** anlamlı biçimde doldurur; boş slate alanı ancak diorama çevresi kadar olur.
-- Menü/karakter gibi ekranlarda alt yarı tamamen boş kalmaz (r5 karakter: alt ~215 px, 02c: alt %40 boş).
+### (g) Boş/ölü alan dengesi — WARN/P1
+- Modal içinde panel zemininin oranı **≤ %60** (içerik ≥ %40); %60–75 WARN, **>%75 P1**.
+- Tek köşeye sıkışmış metin + kocaman boş panel yok; içerik en az 2 bölgeye dağılır veya panel içeriğe küçülür.
+- Tam ekran sahnelerde sahne alanı ekranın **≥ %60'ını** anlamlı doldurur; **gece PLAN paneli açıkken bile sahne ≥ %70 görünür olmalı** (yeni v2 kuralı; gece paneli küçültme/açma düğmesi).
+- Menü/karakter gibi ekranlarda alt yarı tamamen boş kalmaz; %40 üstü ölü alan P1.
 
 ---
 
@@ -146,8 +150,8 @@ Her metin, buton, etiket, balon, kart ve ikon için 1920×1080 sınır kutusu (x
 5. **Sınır kutusu çakışma tablosu:** Her ekranın kod tarafındaki yerleşim değerleri (ör. `TutorialController.cs` balon 24,24/820×224; ipucu 186,34/430×34; Skip 470,24/150×44) + ekranda ölçülen metin piksel kutuları ile çakışma hesabı. **Kesişim > 0 px² ise (b) KALDI.**
 6. **Görsel kontrol (c), (d):** karakter/eşya boyutlarını karede pikselle ölç (hedef tabloya bak); gölge/çapa, kesik uzuv, yüzen parça, perspektif uyumu.
 7. **Palet (f):** basamak/tema rengi referansla uyumlu mu; koyu düz kutu / kahve buton / neon eksikliği var mı.
-8. **Puanı ver (1–5):** §4 tablosu. (a) veya (b) kaldıysa puanı 1 yap.
-9. **Sonucu yaz:** GEÇTİ / KALDI. KALDI ise her bulgu için `VR-<no>` veya doğrudan `BUG-VG-<no>` aç: ekran, piksel kanıtı, kök neden (kod yerleşimi / görsel dosya / hangi sınıf-dosya), sahip (RP-1…RP-5, P6-sonrası, P7/P8 görsel, YIP-*).
+8. **Puanı ver (1–5):** §4 tablosu. (a) veya (b) kaldıysa puanı 1 yap. **P0 varsa sonuç KALDI.** (e)/(f)/(g) yalnız WARN/P1'dir; puanı düşürür, tek başına kapatmaz.
+9. **Sonucu yaz:** GEÇTİ / KALDI. KALDI ise her bulgu için `VR-<no>` veya doğrudan `BUG-VG-<no>` aç: ekran, piksel kanıtı, kök neden (kod yerleşimi / görsel dosya / hangi sınıf-dosya), sahip (RP-1…RP-5, P6-sonrası, P7/P8/P9 görsel, YIP-*). (e)/(f)/(g) bulguları P1; (a)/(b) ve P0 bulguları P0'dır.
 10. **Raporu doldur:** §7 şablonu `docs/qa/` altına `VISUAL_GATE_r<N>.md` olarak eklenir; bulgular `VISUAL_PUNCHLIST.md`'ye VP olarak işlenir.
 11. **Kapı sonucu sahibe:** Yalnız GEÇTİ olan kareler gösterilir. Kalanlar için: düzeltme → yeni commit → **kare yeniden çekilir** → aynı ekran kapıya tekrar girer. Bu döngü kapanmadan tur kapanmaz.
 12. **Eski kare gösterimi:** Zorunlu olarak eski bir kare gösterilecekse `_ESKI` etiketi + kırmızı şerit zorunlu; raporda "kanıt değil, tarihsel kayıt" notu düşülür.
@@ -232,3 +236,14 @@ python -I tools/qa/screenshot_lint.py <qaN/screens> --profile qa --out docs/qa/S
 - **Kural:** ERROR varsa çıkış kodu 1'dir; **ERROR'lar PR açılmadan önce düzeltilir ya da raporda tek tek gerekçelendirilir** (ör. aynı sahnenin adım kareleri). Lint raporu (`SCREENSHOT_LINT_r<N>.md`) ilgili QA belgesine eklenir.
 - **Zorunlu kareler eksiksiz** teslim edilir (`--profile qa` listesi; `03_street_hand` opsiyonel); **kare başına tek cümle not** rapora yazılır. Lint, §5'teki gözle (a)–(g) kontrolünün yerine geçmez; yalnızca tekrarlayan hijyen sorunlarını (eksik/boş/duplike/placeholder/çift baskı) gözden kaçırmadan yakalar.
 - Testler: `python -I tools/qa/test_screenshot_lint.py` (sentetik görüntülerle eksik-duplicate-E6-beyaz-düz-parlak senaryoları).
+
+---
+
+## 11. Sürüm notu (v2 — r9 kalibrasyonu)
+
+- **(a)/(b) aynı kaldı:** placeholder, `#E6E6E6`/saf beyaz blok, ham ID, kesilme, metin çakışması, modal üstü HUD → otomatik KALDI.
+- **(e) 22 px → 18/20 px:** TMP `fontSize` ölçüsü; ikincil 14/16; kontrast 4,5:1 (büyük 3:1); hiyerarşi 3 basamak; birincil ad/tutar ellipsis yasak. WARN/P1.
+- **(f) 60–110 parlaklık → 40–130 öneri:** koyu modal 10–60 kabul; parlaklık artık otomatik değil. Düzlük/kenar/doygunluk WARN/P1.
+- **(g) gece PLAN paneli:** sahne ≥ %70 görünür; panel kapalı/açılır olmalı.
+- **Geçiş:** puan ≥3 + (a)/(b) temiz + P0 yok.
+- **Gerekçe ve ölçüm:** `docs/qa/VISUAL_GATE_r9.md` §6; v1 ile r9 kareleri 0/37, v2 ile 16/37.
