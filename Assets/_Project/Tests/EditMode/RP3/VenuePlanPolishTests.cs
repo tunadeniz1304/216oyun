@@ -277,5 +277,36 @@ namespace HouseEdge.Tests.RP3
             Assert.IsTrue(fitted.EndsWith("..."));
             Assert.AreEqual(3, HudLayout.TutorialVenueLineCount(fitted));
         }
+
+        [Test]
+        public void PlanPanel_NewChromeBoundsStayBetweenHudAndBuildBarAndKeepCameraRules()
+        {
+            // GAMEART-2 paneli 560×872: sağ 16, üst 112, alt 984 (alt aksiyon çubuğu 992'de başlar).
+            Assert.AreEqual(560f, BuildCatalogRules.PanelWidth, 0.01f);
+            Assert.AreEqual(872f, BuildCatalogRules.PanelHeight, 0.01f);
+            var panel = new Rect(1920f - 16f - BuildCatalogRules.PanelWidth, 112f,
+                BuildCatalogRules.PanelWidth, BuildCatalogRules.PanelHeight);
+            Assert.AreEqual(1344f, panel.x, 0.01f);
+            Assert.AreEqual(1904f, panel.xMax, 0.01f);
+            Assert.AreEqual(984f, panel.yMax, 0.01f);
+            Assert.GreaterOrEqual(panel.yMin, 102f + 8f, "HUD altıyla en az 8 px nefes");
+            Assert.LessOrEqual(panel.yMax, HudLayout.BuildActionBarRect().yMin - 8f + 0.01f,
+                "alt aksiyon çubuğuyla en az 8 px nefes");
+            // İki sıra 236×208 kart (428 px) 4 px maske payıyla 432 px viewport'a tam sığar.
+            Assert.AreEqual(428f, BuildCatalogRules.GridHeight(4), 0.01f);
+            Assert.AreEqual(432f, BuildCatalogRules.ViewportHeight, 0.01f);
+            Assert.LessOrEqual(4f + BuildCatalogRules.GridHeight(4), BuildCatalogRules.ViewportHeight + 0.01f);
+            // Gizleme/kamera payı davranışı aynı kalır: gece kapalı, planda açık, raporda gizli.
+            Assert.IsTrue(PlanPanelController.ShouldShowPlanPanel(true, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowPlanPanel(true, true));
+            Assert.IsTrue(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, true, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, true, true));
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Open, true, false));
+            // Panel açık/kapalı kamera çerçevelemesi eski sözleşmeyi korur.
+            VenueCameraFraming withPanel = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier1, 16f / 9f, true);
+            VenueCameraFraming fullView = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier1, 16f / 9f, false);
+            Assert.Less(fullView.OrthoSize, withPanel.OrthoSize);
+            Assert.Greater(Mathf.Abs(withPanel.PanelShiftX), 0.1f);
+        }
     }
 }
