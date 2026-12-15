@@ -83,7 +83,9 @@ namespace HouseEdge.UI
         public const float EventLogLeft = 26f;
         public const float EventLogTop = 300f;
         public const float EventLogWidth = 339f;
-        public const float EventLogRowHeight = 34f;
+        public const float EventLogRowHeight = 48f;
+        public const float EventLogRowSpacing = 5f;
+        public const float EventLogBottomPadding = 10f;
         public const int EventLogVisibleRows = 4;
 
         // --- Tipografi alt sınırları (kullanıcı kuralı: HUD etiketleri ≥22 px) ---
@@ -186,8 +188,8 @@ namespace HouseEdge.UI
 
         public static Rect EventLogCardRect(int rows)
         {
-            int clamped = Mathf.Clamp(rows, 1, 5);
-            float height = 56f + clamped * EventLogRowHeight + (clamped - 1) * 4f + 10f;
+            int clamped = Mathf.Clamp(rows, 1, EventLogVisibleRows);
+            float height = 56f + clamped * EventLogRowHeight + (clamped - 1) * EventLogRowSpacing + EventLogBottomPadding;
             return TopLeftRect(EventLogLeft, EventLogTop, EventLogWidth, height);
         }
 

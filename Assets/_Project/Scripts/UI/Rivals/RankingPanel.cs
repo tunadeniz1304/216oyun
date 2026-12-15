@@ -44,6 +44,8 @@ namespace HouseEdge.UI
         // FIX-16 (r10): bos durum basligi + gercek rakip adlari iceren 4 satir
         // onizleme; gri isim barlari kaldirildi, tum metinler >= 16 px.
         public const string EmptyTitleText = "First ranking table opens on Night 7";
+        public const string LiveTableTitleText = "CITY LEADERBOARD · LIVE STANDINGS";
+        public const string WeeklyTableTitleText = "CITY LEADERBOARD · WEEKLY TABLE";
         public const float EmptyMinFontSize = 16f;
         public const float EmptyVenueNameFontSize = 17f;
         public const float EmptyVenueNameLeft = 82f;
@@ -147,16 +149,92 @@ namespace HouseEdge.UI
             return rows;
         }
 
-        /// <summary>Bos durum alt basligi: gece 7 kuralina gore net aciklama.</summary>
+        public static int NormalizeInterval(int intervalNights)
+        {
+            return intervalNights > 0 ? intervalNights : 7;
+        }
+
+        /// <summary>Gece numarasindan hafta (1 tabanli, yukari yuvarlanir): 1-7 -> 1, 8-14 -> 2.</summary>
+        public static int WeekNumberFor(int nightNumber, int intervalNights)
+        {
+            int interval = NormalizeInterval(intervalNights);
+            if (nightNumber <= 0) return 1;
+            return (nightNumber + interval - 1) / interval;
+        }
+
+        /// <summary>
+        /// Bos durum (onizleme) basligi: tablo yoksa gelecek/gecmis geceye gore
+        /// "First ranking table opens on Night 7" veya "Week N live standings";
+        /// tablo varsa "Week N standings". Sabit metin canli degerlerle celismez.
+        /// </summary>
+        public static string EmptyTitleFor(int nightNumber, int intervalNights, bool hasSnapshot)
+        {
+            int interval = NormalizeInterval(intervalNights);
+            int night = nightNumber > 0 ? nightNumber : 0;
+            if (hasSnapshot)
+            {
+                return "Week " + WeekNumberFor(night, interval) + " standings";
+            }
+            if (night < interval)
+            {
+                return "First ranking table opens on Night " + interval;
+            }
+            return "Week " + WeekNumberFor(night, interval) + " live standings";
+        }
+
+        /// <summary>Ust modal basligi: snapshot varsa gercek hafta, yoksa canli durum.</summary>
+        public static string RankingTitleFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
+        {
+            int interval = NormalizeInterval(intervalNights);
+            if (hasSnapshot)
+            {
+                int night = snapshotNight > 0 ? snapshotNight : nightNumber;
+                return "City rankings — Week " + WeekNumberFor(night, interval) + " standings";
+            }
+            if (nightNumber >= interval)
+            {
+                return "City rankings — Week " + WeekNumberFor(nightNumber, interval) + " live";
+            }
+            return "City rankings";
+        }
+
+        /// <summary>
+        /// Bos durum alt basligi: tablo yoksa kalan gece sayisi dogru, tablo
+        /// varsa bos metin. Gece 7'yi gecmis ama snapshot yoksa canli onizleme
+        /// aciklamasi verir (yanlis "night 7" baskisi yok).
+        /// </summary>
         public static string EmptySubtitleFor(int nightNumber, int intervalNights, bool hasSnapshot)
         {
             if (hasSnapshot) return "";
-            int interval = intervalNights > 0 ? intervalNights : 7;
-            if (nightNumber >= interval)
+            int interval = NormalizeInterval(intervalNights);
+            int night = nightNumber > 0 ? nightNumber : 0;
+            if (night < interval)
             {
-                return "Live standings shown below — weekly tables post every " + interval + " nights.";
+                int remaining = interval - night;
+                string remainingText = remaining == 1 ? "1 night" : remaining + " nights";
+                return "First table opens on night " + interval + " — " + remainingText
+                    + " to go; live standings below.";
             }
-            return "The first city ranking is posted on night " + interval + ".";
+            return "Live standings shown below — weekly tables post every " + interval + " nights.";
+        }
+
+        /// <summary>Onizleme tablosu sag ust etiketi: yayinlandi / canli / sonraki gece.</summary>
+        public static string PostedLabelFor(int nightNumber, int intervalNights, int snapshotNight, bool hasSnapshot)
+        {
+            int interval = NormalizeInterval(intervalNights);
+            if (hasSnapshot && snapshotNight > 0) return "Posted night " + snapshotNight;
+            int night = nightNumber > 0 ? nightNumber : 0;
+            if (night >= interval) return "Live · night " + night;
+            return "Posts night " + interval;
+        }
+
+        /// <summary>Altin rozet: ilk tablo gecesi veya canli hafta.</summary>
+        public static string BadgeTextFor(int nightNumber, int intervalNights)
+        {
+            int interval = NormalizeInterval(intervalNights);
+            int night = nightNumber > 0 ? nightNumber : 0;
+            if (night >= interval) return "LIVE · WEEK " + WeekNumberFor(night, interval);
+            return "FIRST TABLE · NIGHT " + interval;
         }
 
         public static Rect PanelScreenRect()
@@ -228,6 +306,9 @@ namespace HouseEdge.UI
         private Transform _tablePreview;
         private TextMeshProUGUI _emptyTitleText;
         private TextMeshProUGUI _emptySubtitleText;
+        private TextMeshProUGUI _tableTitleText;
+        private TextMeshProUGUI _tablePostedText;
+        private TextMeshProUGUI _badgeText;
         private readonly List<GameObject> _hiddenBackgroundNodes = new List<GameObject>();
         private WeeklyRankSnapshotState _pendingSnapshot;
         private NightReportPanel _reportPanel;
@@ -304,6 +385,10 @@ namespace HouseEdge.UI
             }
             Transform table = UiLookup.FindChild(emptyRoot, "TablePreview");
             _tablePreview = table;
+            _tableTitleText = table != null ? UiLookup.FindText(table, "TableTitle") : null;
+            _tablePostedText = table != null ? UiLookup.FindText(table, "TablePostedText") : null;
+            _badgeText = UiLookup.FindText(emptyRoot, "FirstTableBadge/FirstTableBadgeText");
+            if (_tableTitleText != null) _tableTitleText.text = LiveTableTitleText;
             if (_tablePreview != null)
             {
                 for (int r = 0; r < EmptyTableRowCount; r++)
@@ -364,10 +449,20 @@ namespace HouseEdge.UI
             }
             int night = state != null ? state.NightNumber : 0;
             int interval = RivalSimulator.GetRankInterval(_session != null ? _session.Catalog : null);
+            if (_emptyTitleText != null)
+            {
+                _emptyTitleText.text = EmptyTitleFor(night, interval, false);
+            }
             if (_emptySubtitleText != null)
             {
                 _emptySubtitleText.text = EmptySubtitleFor(night, interval, false);
             }
+            if (_tableTitleText != null) _tableTitleText.text = LiveTableTitleText;
+            if (_tablePostedText != null)
+            {
+                _tablePostedText.text = PostedLabelFor(night, interval, 0, false);
+            }
+            if (_badgeText != null) _badgeText.text = BadgeTextFor(night, interval);
             if (_tablePreview == null) return;
             List<RankingPreviewRow> rows = BuildPreviewRows(
                 state, _session != null ? _session.Catalog : null, EmptyTableRowCount);
@@ -563,7 +658,9 @@ namespace HouseEdge.UI
 
         private void FillSnapshotTexts(WeeklyRankSnapshotState snapshot)
         {
-            UiLookup.SetText(_titleText, "City rankings — night " + (snapshot != null ? snapshot.NightNumber : 0));
+            int snapshotNight = snapshot != null ? snapshot.NightNumber : 0;
+            int interval = RivalSimulator.GetRankInterval(_session != null ? _session.Catalog : null);
+            UiLookup.SetText(_titleText, RankingTitleFor(snapshotNight, interval, snapshotNight, true));
             string body = FormatSnapshot(snapshot);
             LastBodyText = body;
             UiLookup.SetText(_bodyText, body);
@@ -586,8 +683,12 @@ namespace HouseEdge.UI
             WeeklyRankSnapshotState snapshot = state != null ? state.LatestRankSnapshot : null;
             if (snapshot == null || snapshot.Entries == null || snapshot.Entries.Count == 0)
             {
-                UiLookup.SetText(_titleText, "City rankings");
-                string body = "No weekly ranking yet — the first table is taken on night 7.";
+                int night = state != null ? state.NightNumber : 0;
+                int interval = RivalSimulator.GetRankInterval(_session != null ? _session.Catalog : null);
+                UiLookup.SetText(_titleText, RankingTitleFor(night, interval, 0, false));
+                string body = night < interval
+                    ? "No weekly ranking yet — the first table is taken on night " + interval + "."
+                    : "No weekly ranking posted yet — live standings shown below.";
                 LastBodyText = body;
                 UiLookup.SetText(_bodyText, "");
                 SetEmptyState(true);

@@ -1411,7 +1411,7 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<InstantEventBar>();
             var card = MakeCard(ctx, root, "EventLogCard").gameObject;
             PlaceTopLeft(card.transform, HudLayout.EventLogLeft, HudLayout.EventLogTop,
-                HudLayout.EventLogWidth, 192f);
+                HudLayout.EventLogWidth, InstantEventBar.CardHeightForRows(1));
             var title = MakeTextRole(ctx, card.transform, "EventLogTitle", "EVENT LOG", TextRole.H3,
                 TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
             title.fontSize = 22f;
@@ -1429,9 +1429,11 @@ namespace HouseEdge.Editor
             icons.anchorMax = new Vector2(0f, 1f);
             icons.pivot = new Vector2(0f, 1f);
             icons.anchoredPosition = new Vector2(12f, -48f);
-            icons.sizeDelta = new Vector2(HudLayout.EventLogWidth - 24f, 132f);
+            icons.sizeDelta = new Vector2(HudLayout.EventLogWidth - 24f,
+                InstantEventBar.RowHeight * InstantEventBar.MaxVisibleRows
+                + HudLayout.EventLogRowSpacing * (InstantEventBar.MaxVisibleRows - 1));
             var layout = iconsObj.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 4f;
+            layout.spacing = HudLayout.EventLogRowSpacing;
             layout.childControlHeight = false;
             layout.childControlWidth = true;
             layout.childForceExpandHeight = false;
@@ -1823,7 +1825,7 @@ namespace HouseEdge.Editor
                 RankingPanel.EmptyTableWidth, RankingPanel.EmptyTableHeight);
             Transform tableRoot = table.transform;
 
-            var tableTitle = MakeText(ctx, tableRoot, "TableTitle", "CITY LEADERBOARD · WEEKLY TABLE",
+            var tableTitle = MakeText(ctx, tableRoot, "TableTitle", RankingPanel.LiveTableTitleText,
                 RankingPanel.EmptyTableHeaderFontSize, TextAlignmentOptions.Left, false, UiTheme.Gold400);
             ApplyFont(tableTitle, ctx.BodyBoldFont ?? ctx.BodyFont);
             tableTitle.fontStyle = FontStyles.Bold;
@@ -1836,7 +1838,7 @@ namespace HouseEdge.Editor
             tableTitle.fontSizeMin = 14f;
             PlaceFixed(tableTitle.gameObject, 18f, 8f, 500f, 24f);
 
-            var tablePosted = MakeText(ctx, tableRoot, "TablePostedText", "Posted night 7",
+            var tablePosted = MakeText(ctx, tableRoot, "TablePostedText", "Posts night 7",
                 RankingPanel.EmptyTableHeaderFontSize, TextAlignmentOptions.Right, false, UiTheme.Light100);
             ApplyFont(tablePosted, ctx.BodySemiBoldFont ?? ctx.BodyFont);
             tablePosted.verticalAlignment = VerticalAlignmentOptions.Middle;
