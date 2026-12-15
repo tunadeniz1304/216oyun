@@ -166,7 +166,18 @@ namespace HouseEdge.SmokeTest
                     else FileLog("DIAG 27b FullscreenToggle bulunamadi");
                     Button resBtn = FindButtonContaining(pausePanel.transform, "1280");
                     if (resBtn != null) SafeInvoke(resBtn, "settings resolution 1280");
-                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    // r15: paneli kapatip yeniden ac (toggle gorsel senkron kaniti).
+                    if (!ClickButtonIn(pausePanel.transform, "ResumeButton")) ClickButtonIn(pausePanel.transform, "CloseButton");
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    ClickButtonNamed("SettingsButton");
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    var fsToggle2 = null as Toggle;
+                    foreach (var t2 in pausePanel.GetComponentsInChildren<Toggle>(true))
+                    {
+                        if (t2.gameObject.name == "FullscreenToggle") { fsToggle2 = t2; break; }
+                    }
+                    FileLog("DIAG 27b reopen fullscreen isOn=" + (fsToggle2 != null && fsToggle2.isOn));
                     yield return Capture("27b_settings_toggle.png");
                 }
                 if (pausePanel != null)
@@ -930,6 +941,18 @@ namespace HouseEdge.SmokeTest
                     yield return new WaitForSecondsRealtime(0.6f);
                 }
                 yield return Capture("09b_toast_rows.png");
+                // r15 diag: ayni mesaj 4 kez -> dedup tek satir kaniti (09c).
+                yield return new WaitForSecondsRealtime(2.5f);
+                if (gsToast != null)
+                {
+                    for (int ti = 0; ti < 4; ti++)
+                    {
+                        gsToast.ShowToast("Cannot place here (overlap). Press R to rotate or Esc to cancel.");
+                        yield return new WaitForSecondsRealtime(0.2f);
+                    }
+                    yield return new WaitForSecondsRealtime(0.8f);
+                }
+                yield return Capture("09c_toast_dedup.png");
             }
             yield return Capture("09_venue_plan.png");
             if (_diagMode) LogHostState("plan-09");
@@ -979,6 +1002,18 @@ namespace HouseEdge.SmokeTest
                     if (fedoraBtn != null) SafeInvoke(fedoraBtn, "wardrobe Fedora row (16d)");
                     yield return new WaitForSecondsRealtime(0.5f);
                     yield return Capture("16d_wardrobe_row_locked.png");
+                    // r15 diag: $1,000 satirini sec (16e fiyat cipi kaniti).
+                    Button priceBtn = null;
+                    foreach (var b in wardrobe.GetComponentsInChildren<Button>(true))
+                    {
+                        string allTxt = "";
+                        foreach (var t in b.GetComponentsInChildren<TextMeshProUGUI>(true)) allTxt += " " + (t.text ?? "");
+                        if (allTxt.IndexOf("1,000", StringComparison.Ordinal) >= 0) { priceBtn = b; break; }
+                    }
+                    FileLog("DIAG 16e priceRowFound=" + (priceBtn != null));
+                    if (priceBtn != null) SafeInvoke(priceBtn, "wardrobe $1000 row (16e)");
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Capture("16e_wardrobe_buy_1000.png");
                     Button allBtn = FindButtonContaining(wardrobe.transform, "All");
                     if (allBtn != null) SafeInvoke(allBtn, "wardrobe All tab");
                     yield return new WaitForSecondsRealtime(0.4f);
@@ -2547,6 +2582,8 @@ namespace HouseEdge.SmokeTest
             {
                 // r12 diag: tier2 raporundan Wages satiri kaniti (12d).
                 if (_diagMode && tag == "tier2") yield return Capture("12d_report_wages.png");
+                // r15 diag: tier3 raporundan milestone yildizlari kaniti (12e).
+                if (_diagMode && tag == "tier3") yield return Capture("12e_report_milestones.png");
                 ClickButtonIn(rp.transform, "ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
                     && GameSession.Instance != null && GameSession.Instance.State != null
