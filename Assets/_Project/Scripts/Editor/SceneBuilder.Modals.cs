@@ -3091,7 +3091,10 @@ namespace HouseEdge.Editor
                 colorMultiplier = 1f,
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
-            toggle.isOn = true;
+            toggle.isOn = false;
+            // Prefabda serilestirilmis durum kapali gorselle tutarli (lacivert
+            // ray + solda krem topuz); gercek durum calisma aninda
+            // SetIsOnWithoutNotify + UiToggleSwitch.ApplyState ile oturtulur.
 
             var knobObj = Child(toggleObj.transform, "Knob", typeof(RectTransform), typeof(Image));
             var knobImage = knobObj.GetComponent<Image>();
