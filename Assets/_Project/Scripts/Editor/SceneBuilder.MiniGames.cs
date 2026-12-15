@@ -384,6 +384,7 @@ namespace HouseEdge.Editor
             }
             string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { cardsFolder });
             var sprites = new List<UnityEngine.Object>();
+            var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             Sprite back = null;
             foreach (string guid in guids)
             {
@@ -391,7 +392,30 @@ namespace HouseEdge.Editor
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 if (sprite == null) continue;
                 sprites.Add(sprite);
+                seenPaths.Add(path);
                 if (sprite.name == "card_back") back = sprite;
+            }
+            // FIX-21: FindAssets beklenmedik şekilde bir kartı atlarsa 52 kartın
+            // tamamını dosya adıyla açıkça yükle (özellikle A/J/Q/K face kartları).
+            var suits = new[] { Suit.Spades, Suit.Hearts, Suit.Diamonds, Suit.Clubs };
+            for (int s = 0; s < suits.Length; s++)
+            {
+                for (int rank = 1; rank <= 13; rank++)
+                {
+                    string fileName = MiniGameVisualPlanner.CardSpriteKey(rank, suits[s]);
+                    string assetPath = cardsFolder + "/" + fileName + ".png";
+                    if (seenPaths.Contains(assetPath)) continue;
+                    var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+                    if (sprite != null)
+                    {
+                        sprites.Add(sprite);
+                        seenPaths.Add(assetPath);
+                    }
+                    else
+                    {
+                        Debug.LogWarning("[SceneBuilder] Kart sprite'ı yüklenemedi: " + assetPath);
+                    }
+                }
             }
             sprites.Sort(delegate (UnityEngine.Object a, UnityEngine.Object b)
             {

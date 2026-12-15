@@ -321,6 +321,38 @@ namespace HouseEdge.UI
                 default: return "PLAY AGAIN";
             }
         }
+
+        // ------------------------------------------------------------ FIX-21: band ipuçları
+
+        /// <summary>
+        /// Sonuç şeridi boş kalmaz: aktif elde kısa yönlendirme, el yokken
+        /// başlatma ipucu (gerçek sonuç/uyarı her zaman bunun üzerine yazılır).
+        /// </summary>
+        public static string ResultHint(GameKind kind, bool hasSession)
+        {
+            if (!hasSession) return "Place your bet and press SIT DOWN";
+            switch (SanitizeKind(kind))
+            {
+                case GameKind.Roulette: return "Pick a bet on the felt, then press SPIN";
+                case GameKind.Slot: return "Choose a bet and press SPIN";
+                case GameKind.Blackjack: return "Choose HIT, STAND or DOUBLE DOWN";
+                default: return "Pick HIGHER or LOWER to continue";
+            }
+        }
+
+        /// <summary>Aksiyon şeridi boş kalmaz: buton yoksa açıklayıcı tek satır ipucu.</summary>
+        public static string ActionHint(GameKind kind, bool hasSession, bool resolved)
+        {
+            if (!hasSession) return "Place your bet, then press SIT DOWN to deal in";
+            if (resolved) return "Press PLAY AGAIN to start the next hand";
+            switch (SanitizeKind(kind))
+            {
+                case GameKind.Roulette: return "Choose a bet on the felt, then press SPIN";
+                case GameKind.Slot: return "Press SPIN to spin the reels";
+                case GameKind.Blackjack: return "HIT, STAND or DOUBLE DOWN to play your hand";
+                default: return "Pick HIGHER or LOWER to call the next card";
+            }
+        }
     }
 
     /// <summary>
@@ -405,7 +437,7 @@ namespace HouseEdge.UI
 
         public MiniGamePlayerHost()
         {
-            CardSpritesByCode = new Dictionary<string, Sprite>();
+            CardSpritesByCode = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
         }
 
         public void Bind(GameSession session, NightController nightController,
@@ -498,28 +530,29 @@ namespace HouseEdge.UI
 
         private void UpdateBetDisplay()
         {
-            if (_betAmountText == null) return;
             int bet = ParseBet();
-            _betAmountText.text = HudTextFormatter.FormatCash(bet);
+            if (_betAmountText != null) _betAmountText.text = HudTextFormatter.FormatCash(bet);
+            if (_visuals != null) _visuals.SetSelectedBetChip(bet);
         }
 
         private void MergeSerializedCardSprites()
         {
-            if (CardSpritesByCode == null) CardSpritesByCode = new Dictionary<string, Sprite>();
+            if (CardSpritesByCode == null)
+                CardSpritesByCode = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
             if (cardSprites != null)
             {
                 for (int i = 0; i < cardSprites.Length; i++)
                 {
                     Sprite sprite = cardSprites[i];
                     if (sprite == null || string.IsNullOrEmpty(sprite.name)) continue;
-                    string key = sprite.name.ToLowerInvariant();
-                    CardSpritesByCode[key] = sprite;
-                    // FIX-15: Unity tek-sprite içe aktarımı adı "card_clubs_10_0"
-                    // yapabilsa bile dosya adı anahtarı ("card_clubs_10") çözülsün.
-                    if (key.EndsWith("_0", StringComparison.Ordinal) && key.Length > 2)
+                    // FIX-21: tüm anahtarlar küçük harfe normalize edilir; "_0" sonekli
+                    // Unity sprite adı ("card_hearts_K_0") dosya adı anahtarına ("card_hearts_k")
+                    // da yazılır. Böylece A/J/Q/K face kartları da bulunur.
+                    List<string> keys = MiniGameVisualPlanner.CardSpriteLookupKeys(sprite.name);
+                    for (int k = 0; k < keys.Count; k++)
                     {
-                        string baseKey = key.Substring(0, key.Length - 2);
-                        if (!CardSpritesByCode.ContainsKey(baseKey)) CardSpritesByCode[baseKey] = sprite;
+                        if (k == 0) CardSpritesByCode[keys[k]] = sprite;
+                        else if (!CardSpritesByCode.ContainsKey(keys[k])) CardSpritesByCode[keys[k]] = sprite;
                     }
                 }
             }
@@ -944,8 +977,9 @@ namespace HouseEdge.UI
                 RefreshStartVisibility();
                 Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
                 UiLookup.SetText(_tableText, "");
-                // Görsel masa ve aksiyon durumunu türle senkron kur.
-                RefreshVisualsForCurrent();
+                // FIX-21: açılışta bayat aksiyon butonlarını temizle ve boş
+                // sonuç/aksiyon bantlarını ipuçlarıyla doldur.
+                RefreshTable();
                 if (panelRoot != null) ApplyHostLayout(panelRoot);
             }
             finally
@@ -1140,6 +1174,7 @@ namespace HouseEdge.UI
                 RefreshStartVisibility();
                 EnsureKindPresentation();
                 RefreshVisualsForCurrent();
+                RefreshBandHints();
                 return;
             }
 
@@ -1177,7 +1212,7 @@ namespace HouseEdge.UI
                         {
                             AudioManager.Click();
                             ActOnSession(actionId, action.RequiresKeyboard);
-                        });
+                        }, ActionPillSprite());
                     // BUG-R2-06: bahissiz rulet spin'i pasif buton olsun.
                     if (button != null && IsRouletteSpinBlocked(actionId)) button.interactable = false;
                 }
@@ -1198,12 +1233,44 @@ namespace HouseEdge.UI
                     {
                         if (!IsOpen) return;
                         OnStartClicked();
-                    });
+                    }, ActionPillSprite());
             }
+            RefreshBandHints();
             RefreshCash();
             RefreshStartVisibility();
             EnsureKindPresentation();
             RefreshVisualsForCurrent();
+        }
+
+        private Sprite ActionPillSprite()
+        {
+            return _visuals != null ? _visuals.ActionPillSprite : null;
+        }
+
+        /// <summary>
+        /// FIX-21: sonuç ve aksiyon şeritleri hiçbir durumda boş kalmaz.
+        /// Gerçek sonuç/uyarı metni varsa dokunulmaz; yoksa kısa bağlam ipucu yazılır.
+        /// </summary>
+        private void RefreshBandHints()
+        {
+            if (_resultText != null && string.IsNullOrEmpty(_resultText.text))
+            {
+                _resultText.text = MiniGameHostState.ResultHint(_selectedKind, _activeSession != null);
+                _resultText.color = MiniGameUiStyle.Muted;
+            }
+            if (_actionsRoot == null || _actionsRoot.childCount > 0) return;
+            bool resolved = _activeSession != null && _activeSession.State == MiniGameSessionState.Resolved;
+            TextMeshProUGUI hint = MiniGameUiStyle.CreateText(_actionsRoot, "ActionBandHint",
+                MiniGameHostState.ActionHint(_selectedKind, _activeSession != null, resolved),
+                20f, MiniGameUiStyle.Muted);
+            hint.fontStyle = FontStyles.Bold;
+            hint.alignment = TextAlignmentOptions.Center;
+            hint.enableAutoSizing = true;
+            hint.fontSizeMax = 20f;
+            hint.fontSizeMin = 18f;
+            hint.textWrappingMode = TextWrappingModes.NoWrap;
+            hint.overflowMode = TextOverflowModes.Ellipsis;
+            MiniGameUiStyle.Stretch(hint.rectTransform, 8f, 2f);
         }
 
         private void ActionStyleFor(string actionId, out Color background, out Color foreground)
@@ -1229,8 +1296,9 @@ namespace HouseEdge.UI
             }
             if (actionId == MiniGameActionIds.Spin)
             {
-                bool slot = _selectedKind == GameKind.Slot;
-                background = slot ? MiniGameUiStyle.Gold : MiniGameUiStyle.Success;
+                // FIX-21 / VP10-16: slot SPIN düz sarı bar değil, altın çerçeveli
+                // yeşil 9-slice kapsül (tüm türlerde aynı birincil eylem dili).
+                background = MiniGameUiStyle.Success;
                 foreground = MiniGameUiStyle.Ink;
                 return;
             }
@@ -1477,7 +1545,8 @@ namespace HouseEdge.UI
             for (int i = 0; i < candidates.Count; i++)
             {
                 Sprite sprite;
-                if (CardSpritesByCode.TryGetValue(candidates[i], out sprite)) return sprite;
+                string key = MiniGameVisualPlanner.NormalizeCardSpriteKey(candidates[i]);
+                if (CardSpritesByCode.TryGetValue(key, out sprite) && sprite != null) return sprite;
             }
             return null;
         }
