@@ -205,7 +205,7 @@
 
 ## 5. Önerilen düzeltme sırası
 
-1. **[YENİ-1] VP9-01 + VP9-03:** Tek sorting-order + toast dedup düzeltmesi 16 kareyi kapıya sokar; en yüksek getiri.
+1. **[YENİ-1] VP9-01 + VP9-03:** Tek sorting-order + toast dedup düzeltmesi 16 karedeki `b` ihlalini kaldırır; stale toast temizliğiyle birlikte 10+ kare kapıya girer. En yüksek getiri.
 2. **[FIX-12] VP9-02:** `dec_*` asset'lerini bağla; `19` P0'ı kapanır.
 3. **[YENİ-2] VP9-04:** 52 kart atlası; `03/14` P0'ı kapanır, oyun okunur.
 4. **[FIX-11] VP9-05/06/07/08/10:** gece PLAN, tipografi, öğretici, katalog, hayalet.
