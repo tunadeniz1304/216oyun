@@ -1298,16 +1298,16 @@ namespace HouseEdge.Editor
             var buyButton = MakeButton(ctx, panel, "BuyButton", "Buy", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Success);
             PlacePanelRect(buyButton.gameObject, buyX, WardrobeShopPanel.ButtonTop,
                 WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, buyButton, UiTheme.HudCashIconKey, UiTheme.Ink900, 22f);
+            AddButtonIcon(ctx, buyButton, UiTheme.HudCashIconKey, UiTheme.Ink900, 18f);
             var equipButton = MakeButton(ctx, panel, "EquipButton", "Wear", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Secondary);
             PlacePanelRect(equipButton.gameObject, buyX + WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap,
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, equipButton, UiTheme.HudTrustHighIconKey, UiTheme.Ink900, 22f);
+            AddButtonIcon(ctx, equipButton, UiTheme.HudTrustHighIconKey, UiTheme.Ink900, 18f);
             var unequipButton = MakeButton(ctx, panel, "UnequipButton", "Remove", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Danger);
             PlacePanelRect(unequipButton.gameObject,
                 buyX + 2f * (WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap),
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, unequipButton, "icon_ai_event_trash_a", UiTheme.Cream100, 22f);
+            AddButtonIcon(ctx, unequipButton, "icon_ai_event_trash_a", UiTheme.Cream100, 18f);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, WardrobeShopPanel.CloseButtonX, WardrobeShopPanel.CloseButtonTop,
@@ -1537,7 +1537,7 @@ namespace HouseEdge.Editor
             iconRect.anchorMin = new Vector2(0f, 0.5f);
             iconRect.anchorMax = new Vector2(0f, 0.5f);
             iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(12f, 0f);
+            iconRect.anchoredPosition = new Vector2(14f, 0f);
             iconRect.sizeDelta = new Vector2(size, size);
             var iconImage = iconObj.GetComponent<Image>();
             iconImage.sprite = sprite;
@@ -1549,8 +1549,14 @@ namespace HouseEdge.Editor
             if (label != null)
             {
                 var labelRect = label.GetComponent<RectTransform>();
-                labelRect.offsetMin = new Vector2(12f + size + 6f, labelRect.offsetMin.y);
-                labelRect.offsetMax = new Vector2(-8f, labelRect.offsetMax.y);
+                labelRect.offsetMin = new Vector2(14f + size + 8f, labelRect.offsetMin.y);
+                labelRect.offsetMax = new Vector2(-10f, labelRect.offsetMax.y);
+                var labelText = label.GetComponent<TextMeshProUGUI>();
+                if (labelText != null)
+                {
+                    labelText.characterSpacing = 0.5f;
+                    labelText.fontSizeMin = 16f;
+                }
             }
         }
 

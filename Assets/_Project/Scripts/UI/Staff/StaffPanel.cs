@@ -1011,10 +1011,12 @@ namespace HouseEdge.UI
             }
             if (countChip != null && countText != null)
             {
-                // Sayac degisken uzunlukta ("(3)", "(12)"); cip icinde ortalanir.
+                // Sayac degisken uzunlukta ("(3)", "(12)"); cip kendi genisliginde
+                // buyur, etiket cipin ortasindadir (cizim tasmaz).
                 countText.alignment = TextAlignmentOptions.Center;
-                UiGameCards.Place(countText.rectTransform, 0f, 1f, HeadingCountChipWidth,
-                    HeadingCountChipHeight);
+                float chipWidth = Mathf.Max(HeadingCountChipWidth, countChip.sizeDelta.x);
+                countChip.sizeDelta = new Vector2(chipWidth, HeadingCountChipHeight);
+                UiGameCards.Place(countText.rectTransform, 0f, 1f, chipWidth, HeadingCountChipHeight);
             }
             return ribbon;
         }
@@ -1025,8 +1027,9 @@ namespace HouseEdge.UI
             UiGameCards.Place(ribbon.rectTransform, heading.x - 8f, heading.y + 2f, width, HeadingRibbonHeight);
             if (countChip != null)
             {
-                UiGameCards.Place(countChip, heading.x - 8f + width - HeadingCountChipWidth - 6f,
-                    heading.y + 4f, HeadingCountChipWidth, HeadingCountChipHeight);
+                float chipWidth = Mathf.Max(HeadingCountChipWidth, countChip.sizeDelta.x);
+                UiGameCards.Place(countChip, heading.x - 8f + width - chipWidth - 6f,
+                    heading.y + 4f, chipWidth, HeadingCountChipHeight);
             }
         }
 
@@ -1086,7 +1089,7 @@ namespace HouseEdge.UI
             UiGameCards.Place(nameLabel.rectTransform, CardTextLeft, CardNameTop, CardNameWidth, CardNameHeight);
 
             RectTransform roleChip = UiGameCards.Chip(row.transform, "RoleChip", RoleIcon(member.RoleKind),
-                roleName, ChipTone.Navy, 16f, CardChipHeight);
+                roleName, ChipTone.Navy, 16f, CardChipHeight, UiGameCards.MinRoleChip);
             UiGameCards.Place(roleChip, CardRoleChipX, CardNameTop, roleChip.sizeDelta.x, CardChipHeight);
 
             // Gizli ozellik: acik ise adi, kapali ise altin "?" rozeti.
@@ -1094,7 +1097,8 @@ namespace HouseEdge.UI
             string traitName = StaffManager.GetTraitDisplayName(member.HiddenTrait, traitRevealed);
             string traitText = traitRevealed && !string.IsNullOrEmpty(traitName) ? traitName : "Trait ?";
             RectTransform traitChip = UiGameCards.Chip(row.transform, "TraitChip",
-                GameIcon.Sparkle, traitText, traitRevealed ? ChipTone.Gold : ChipTone.Muted, 16f, CardChipHeight);
+                GameIcon.Sparkle, traitText, traitRevealed ? ChipTone.Gold : ChipTone.Muted, 16f, CardChipHeight,
+                UiGameCards.MinTraitChip);
             UiGameCards.Place(traitChip, CardTraitChipX, CardNameTop, traitChip.sizeDelta.x, CardChipHeight);
 
             // Sağ üst: masa/mekân ataması çipi; izin isteyen personelde kırmızı
@@ -1105,9 +1109,12 @@ namespace HouseEdge.UI
             {
                 GameIcon assignmentIcon = wantsLeave ? GameIcon.Exit
                     : (member.RoleKind == StaffRoleKind.Dealer ? GameIcon.Table : GameIcon.Building);
+                float assignmentMin = wantsLeave || onLeave
+                    ? UiGameCards.MinNightChip : UiGameCards.MinTableChip;
                 RectTransform assignmentChip = UiGameCards.Chip(row.transform, "AssignmentChip",
                     assignmentIcon, assignment,
-                    wantsLeave ? ChipTone.Red : (onLeave ? ChipTone.Muted : ChipTone.Cream), 16f, CardChipHeight);
+                    wantsLeave ? ChipTone.Red : (onLeave ? ChipTone.Muted : ChipTone.Cream), 16f, CardChipHeight,
+                    assignmentMin);
                 UiGameCards.PlaceRight(assignmentChip, CardPadX, CardNameTop,
                     assignmentChip.sizeDelta.x, CardChipHeight);
             }
@@ -1122,7 +1129,8 @@ namespace HouseEdge.UI
             UiGameCards.Place(loyaltyChip, cursor, CardChipTop, loyaltyChip.sizeDelta.x, CardChipHeight);
             cursor += loyaltyChip.sizeDelta.x + UiGameCards.ChipGap;
             RectTransform wageChip = UiGameCards.Chip(row.transform, "WageChip", GameIcon.Coin,
-                HudTextFormatter.FormatCash(member.WagePerNight) + "/night", ChipTone.Cream, 16f, CardChipHeight);
+                HudTextFormatter.FormatCash(member.WagePerNight) + "/night", ChipTone.Cream, 16f, CardChipHeight,
+                UiGameCards.MinWageChip);
             UiGameCards.Place(wageChip, cursor, CardChipTop, wageChip.sizeDelta.x, CardChipHeight);
 
             CreateMeterRow(row.transform, "MoraleBar", "Morale", member.Morale, 0f,
@@ -1296,7 +1304,7 @@ namespace HouseEdge.UI
             UiGameCards.Place(nameLabel.rectTransform, CardTextLeft, 5f, CardNameWidth, CardNameHeight);
 
             RectTransform roleChip = UiGameCards.Chip(row.transform, "RoleChip", RoleIcon(candidate.RoleKind),
-                roleName, ChipTone.Navy, 16f, CardChipHeight);
+                roleName, ChipTone.Navy, 16f, CardChipHeight, UiGameCards.MinRoleChip);
             UiGameCards.Place(roleChip, CardRoleChipX - 10f, 6f, roleChip.sizeDelta.x, CardChipHeight);
 
             float cursor = CardTextLeft;
@@ -1309,15 +1317,17 @@ namespace HouseEdge.UI
             UiGameCards.Place(loyaltyChip, cursor, 34f, loyaltyChip.sizeDelta.x, CardChipHeight);
             cursor += loyaltyChip.sizeDelta.x + UiGameCards.ChipGap;
             RectTransform wageChip = UiGameCards.Chip(row.transform, "WageChip", GameIcon.Coin,
-                HudTextFormatter.FormatCash(candidate.WagePerNight) + "/night", ChipTone.Cream, 16f, CardChipHeight);
+                HudTextFormatter.FormatCash(candidate.WagePerNight) + "/night", ChipTone.Cream, 16f, CardChipHeight,
+                UiGameCards.MinWageChip);
             UiGameCards.Place(wageChip, cursor, 34f, wageChip.sizeDelta.x, CardChipHeight);
             cursor += wageChip.sizeDelta.x + UiGameCards.ChipGap;
             RectTransform nightChip = UiGameCards.Chip(row.transform, "NightChip", GameIcon.Moon,
-                "Night " + candidate.GeneratedNight, ChipTone.Navy, 16f, CardChipHeight);
+                "Night " + candidate.GeneratedNight, ChipTone.Navy, 16f, CardChipHeight,
+                UiGameCards.MinNightChip);
             UiGameCards.Place(nightChip, cursor, 34f, nightChip.sizeDelta.x, CardChipHeight);
 
             RectTransform traitChip = UiGameCards.Chip(row.transform, "TraitChip", GameIcon.Sparkle,
-                "Hidden trait", ChipTone.Muted, 16f, CardChipHeight);
+                "Hidden trait", ChipTone.Muted, 16f, CardChipHeight, UiGameCards.MinTraitChip);
             UiGameCards.Place(traitChip, CardTextLeft, 62f, traitChip.sizeDelta.x, CardChipHeight);
 
             Button hireButton = CreateCardButton(row.transform, "HireButton", "Hire", GameIcon.Check,
