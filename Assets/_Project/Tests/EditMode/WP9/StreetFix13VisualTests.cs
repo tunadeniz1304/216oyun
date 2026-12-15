@@ -151,6 +151,43 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
+        public void CrapsGuessButtons_OnlyTheCurrentPickStaysGold()
+        {
+            // Under seçilip sonra Over seçilince Under kendi krem sprite'ına dönmeli;
+            // eskiden altında kalıyor, iki tahmin birden seçili görünüyordu.
+            var tex = new Texture2D(4, 4);
+            Sprite cream = Sprite.Create(tex, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+            Sprite gold = Sprite.Create(tex, new Rect(0, 0, 2, 2), Vector2.one * 0.5f);
+            var under = new GameObject("UnderButton", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            var over = new GameObject("OverButton", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            try
+            {
+                var underImage = under.GetComponent<UnityEngine.UI.Image>();
+                var overImage = over.GetComponent<UnityEngine.UI.Image>();
+                underImage.sprite = cream;
+                overImage.sprite = cream;
+                var underSkin = StreetMiniTableView.GuessButtonSkin.Capture(underImage);
+                var overSkin = StreetMiniTableView.GuessButtonSkin.Capture(overImage);
+
+                StreetMiniTableView.ApplyGuessSkin(underImage, true, gold, underSkin);
+                StreetMiniTableView.ApplyGuessSkin(overImage, false, gold, overSkin);
+                Assert.AreSame(gold, underImage.sprite, "Under seçili: altın");
+
+                StreetMiniTableView.ApplyGuessSkin(underImage, false, gold, underSkin);
+                StreetMiniTableView.ApplyGuessSkin(overImage, true, gold, overSkin);
+                Assert.AreSame(cream, underImage.sprite, "Under artık seçili değil: krem sprite'a döner");
+                Assert.AreSame(gold, overImage.sprite, "Over seçili: altın");
+                Assert.AreEqual(StreetMiniTableView.GuessBackground(false), underImage.color);
+            }
+            finally
+            {
+                Object.DestroyImmediate(under);
+                Object.DestroyImmediate(over);
+                Object.DestroyImmediate(tex);
+            }
+        }
+
+        [Test]
         public void CrapsPrompt_IdleTableStatesTheRuleAndNextStep()
         {
             // Boştaki masa kuralı söyler; kural sokak varsayılanıyla (D-28: yedide tam iade) tutarlı.

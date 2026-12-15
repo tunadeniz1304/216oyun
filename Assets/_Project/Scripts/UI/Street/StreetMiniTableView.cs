@@ -458,6 +458,8 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _diceSumText;
         private Image _underImage;
         private Image _overImage;
+        private GuessButtonSkin _underSkin;
+        private GuessButtonSkin _overSkin;
         private TextMeshProUGUI _underLabel;
         private TextMeshProUGUI _overLabel;
         private string _lastGuess = "";
@@ -609,6 +611,52 @@ namespace HouseEdge.UI
             return selected ? UiTheme.Gold400 : UiTheme.Cream100;
         }
 
+        /// <summary>Barbut tahmin düğmesinin prefab'daki (seçili değil) görünümü.</summary>
+        public struct GuessButtonSkin
+        {
+            public Sprite Sprite;
+            public Image.Type Type;
+            public float PixelsPerUnit;
+            public bool Captured;
+
+            public static GuessButtonSkin Capture(Image image)
+            {
+                if (image == null) return new GuessButtonSkin();
+                return new GuessButtonSkin
+                {
+                    Sprite = image.sprite,
+                    Type = image.type,
+                    PixelsPerUnit = image.pixelsPerUnitMultiplier,
+                    Captured = true,
+                };
+            }
+        }
+
+        /// <summary>
+        /// Seçili tahmin altın sprite'a geçer, seçili olmayan kendi krem sprite'ına döner.
+        /// Eskiden seçilmeyen düğme yalnız renk alıyordu; temada krem sprite olmadığı için
+        /// bir kez altına dönen düğme altında kalıyor, iki tahmin birden seçili görünüyordu.
+        /// </summary>
+        public static void ApplyGuessSkin(Image image, bool selected, Sprite goldSprite, GuessButtonSkin baseSkin)
+        {
+            if (image == null) return;
+            if (selected && goldSprite != null)
+            {
+                image.sprite = goldSprite;
+                image.type = Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier = 1f;
+                image.color = Color.white;
+                return;
+            }
+            if (baseSkin.Captured)
+            {
+                image.sprite = baseSkin.Sprite;
+                image.type = baseSkin.Type;
+                image.pixelsPerUnitMultiplier = baseSkin.PixelsPerUnit;
+            }
+            image.color = GuessBackground(selected);
+        }
+
         public static Color GuessForeground(bool selected)
         {
             return UiTheme.Ink900;
@@ -662,6 +710,8 @@ namespace HouseEdge.UI
             _overImage = UiLookup.FindImage(transform, "CrapsVisual/OverButton");
             _underLabel = _underImage != null ? UiLookup.FindText(_underImage.transform, "Label") : null;
             _overLabel = _overImage != null ? UiLookup.FindText(_overImage.transform, "Label") : null;
+            _underSkin = GuessButtonSkin.Capture(_underImage);
+            _overSkin = GuessButtonSkin.Capture(_overImage);
             EnsureStreetJuice();
             WireButton("CrapsVisual/UnderButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessUnder); });
             WireButton("CrapsVisual/OverButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessOver); });
@@ -1300,8 +1350,8 @@ namespace HouseEdge.UI
                 startButton.colors = colors;
             }
 
-            StyleGuessButton(_underImage, _underLabel, false);
-            StyleGuessButton(_overImage, _overLabel, false);
+            StyleGuessButton(_underImage, _underLabel, false, _underSkin);
+            StyleGuessButton(_overImage, _overLabel, false, _overSkin);
             ApplyCrapsGuessVisual();
         }
 
@@ -2773,22 +2823,11 @@ namespace HouseEdge.UI
             ApplyHiLoTableLayout();
         }
 
-        private void StyleGuessButton(Image image, TextMeshProUGUI label, bool selected)
+        private void StyleGuessButton(Image image, TextMeshProUGUI label, bool selected, GuessButtonSkin baseSkin)
         {
             if (image != null)
             {
-                Sprite themed = selected ? ThemeSprite("BtnGold") : ThemeSprite("BtnCream");
-                if (themed != null)
-                {
-                    image.sprite = themed;
-                    image.type = Image.Type.Sliced;
-                    image.pixelsPerUnitMultiplier = 1f;
-                    image.color = Color.white;
-                }
-                else
-                {
-                    image.color = GuessBackground(selected);
-                }
+                ApplyGuessSkin(image, selected, ThemeSprite("BtnGold"), baseSkin);
                 Outline outline = image.GetComponent<Outline>();
                 if (outline == null) outline = image.gameObject.AddComponent<Outline>();
                 outline.effectDistance = selected ? new Vector2(3f, -3f) : new Vector2(1.5f, -1.5f);
@@ -2807,8 +2846,8 @@ namespace HouseEdge.UI
         {
             bool underSelected = _lastGuess == StreetCrapsSession.GuessUnder;
             bool overSelected = _lastGuess == StreetCrapsSession.GuessOver;
-            StyleGuessButton(_underImage, _underLabel, underSelected);
-            StyleGuessButton(_overImage, _overLabel, overSelected);
+            StyleGuessButton(_underImage, _underLabel, underSelected, _underSkin);
+            StyleGuessButton(_overImage, _overLabel, overSelected, _overSkin);
         }
 
         private void Update()
