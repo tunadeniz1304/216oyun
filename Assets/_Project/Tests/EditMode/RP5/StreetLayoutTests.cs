@@ -34,6 +34,8 @@ namespace HouseEdge.Tests
                 N("HUD.CityRank", HudLayout.CityRankBadgeRect()),
                 N("HUD.Objectives", HudLayout.ObjectivesCardRect()),
                 N("HUD.Toolbar", HudLayout.ToolbarRect()),
+                N("HUD.Speed", HudLayout.SpeedBarRect()),
+                N("HUD.Paused", HudLayout.PausedBadgeTopLeftRect()),
                 N("Street.NightPanel", StreetLayout.NightPanelRect),
                 N("Street.Hint", StreetLayout.HintRect),
                 N("Street.Bubble", StreetLayout.BubbleRect),
@@ -195,10 +197,13 @@ namespace HouseEdge.Tests
         public void BubbleMatchesSafeStreetSlotAndStaysClearOfLabelsAndHud()
         {
             Rect bubble = StreetLayout.BubbleRect;
-            Assert.AreEqual(24f, bubble.x, 0.01f);
-            Assert.AreEqual(762f, bubble.y, 0.01f);
-            Assert.AreEqual(860f, bubble.width, 0.01f);
-            Assert.AreEqual(226f, bubble.height, 0.01f);
+            Rect tutorialDefault = HudLayout.TutorialBubbleDefaultRect();
+            Assert.AreEqual(tutorialDefault.x, bubble.x, 0.01f);
+            Assert.AreEqual(tutorialDefault.y, bubble.y, 0.01f);
+            Assert.AreEqual(tutorialDefault.width, bubble.width, 0.01f);
+            Assert.AreEqual(tutorialDefault.height, bubble.height, 0.01f);
+            Assert.LessOrEqual(bubble.width, 860.01f);
+            Assert.LessOrEqual(bubble.height, 226.01f);
             Assert.IsFalse(HudLayout.Overlaps(bubble, HudLayout.ToolbarRect()));
             Assert.IsFalse(HudLayout.Overlaps(bubble, StreetLayout.NightPanelRect));
             Assert.IsFalse(HudLayout.Overlaps(bubble, HudLayout.ObjectivesCardRect()));
@@ -225,9 +230,13 @@ namespace HouseEdge.Tests
             Assert.IsFalse(HudLayout.Overlaps(hint, HudLayout.LicensedBadgeRect()));
             Assert.IsFalse(HudLayout.Overlaps(hint, HudLayout.CityRankBadgeRect()));
             Assert.LessOrEqual(hint.width, 360f);
-            Assert.LessOrEqual(hint.height, 46f);
-            Assert.AreEqual(26f, hint.x, 0.01f);
-            Assert.AreEqual(310f, hint.y, 0.01f);
+            Assert.LessOrEqual(hint.height, 42f);
+            // FIX-13: OBJECTIVES kartıyla aynı sol hizada ve 8 px nefesle hemen altında.
+            Assert.AreEqual(objectives.x, hint.x, 0.01f);
+            Assert.AreEqual(objectives.width, hint.width, 0.01f);
+            Assert.AreEqual(objectives.yMax + StreetLayout.HintGapFromObjectives, hint.y, 0.01f);
+            Assert.GreaterOrEqual(hint.y - objectives.yMax, 4f);
+            Assert.LessOrEqual(hint.y - objectives.yMax, 12f);
         }
 
         [Test]

@@ -22,6 +22,7 @@ namespace HouseEdge.UI
         public Rect NpcRect;
         public Rect NpcVisibleRect;
         public Rect LabelRect;
+        public Rect PlayBalloonRect;
         public Rect TooltipRect;
     }
 
@@ -50,25 +51,48 @@ namespace HouseEdge.UI
         public const float BackgroundSpritePixelHeight = 1080f;
         public static readonly Color BackgroundClearColor = new Color(33f / 255f, 42f / 255f, 54f / 255f, 1f);
 
-        // Üst HUD kapsülü (y 14..102) altında değil, sol sütunda OBJECTIVES'ın (y 128..294)
-        // altında tek satırlık sade ipucu; çatı tepesini/HUD'ı kapatmaz.
-        public static readonly Rect HintRect = new Rect(26f, 310f, 339f, 44f);
-        // Varsayılan öğretici balonu (HudLayout.TutorialBubbleDefaultRect ile aynı):
-        // sol alt, araç çubuğunun üstünde; Hi-Lo etiketinin 9 px üstünde biter.
-        public static readonly Rect BubbleRect = new Rect(24f, 762f, 860f, 226f);
-        public static readonly Rect NightPanelRect = new Rect(1539f, 930f, 360f, 128f);
+        // FIX-13: OBJECTIVES kartının hemen altında (8 px nefes) tek satırlık ipucu;
+        // genişlik/konum kartla hizalı, başlık/ipucu çakışması yok. Kart yüksekliği
+        // HudLayout'tan geldiği için üst HUD düzeni değişse de ipucu kartın altında kalır.
+        public const float HintGapFromObjectives = 8f;
+        public const float HintHeight = 40f;
+        public const float HintFontSize = 20f;
+        public static readonly Rect HintRect = BuildHintRect();
+
+        // Öğretici balonu: sol alt, araç çubuğunun üstünde. Konum tek kaynaktan
+        // (HudLayout.TutorialBubbleDefaultRect) gelir; FIX-11 balonu içerikle
+        // sınırlarsa sokak yerleşimi ve testleri otomatik uyum sağlar.
+        public static readonly Rect BubbleRect = HudLayout.TutorialBubbleDefaultRect();
+
+        // FIX-13: gece paneli hız kapsülünün (y 1009..1065) ve duraklatma rozetinin
+        // (y 977..1007) üstünde durur; alt sağ köşede çakışma/örtülme yoktur.
+        public const float NightPanelWidth = 360f;
+        public const float NightPanelHeight = 128f;
+        public const float NightPanelGapAboveHud = 8f;
+        public static readonly Rect NightPanelRect = BuildNightPanelRect();
+
+        // Sokak etiket kapsülleri (VP8-26/37): kompakt 150..190 × 36..40, 18 px Bold.
+        public const float SpotLabelFontSize = 18f;
+        public const float SpotLabelHeight = 38f;
+        public const float SpotLabelMinWidth = 150f;
+        public const float SpotLabelMaxWidth = 190f;
+        // Hover/seçili diegetic altın "PLAY" balonu (MR-13): balon + küçük altın kuyruk.
+        public const float PlayBalloonWidth = 84f;
+        public const float PlayBalloonHeight = 28f;
+        public const float PlayBalloonGap = 4f;
+        public const float PlayBalloonFontSize = 16f;
 
         // Sokak mini masa başlığı: 9-slice lacivert panelin 36 px'lik altın çerçevesi
         // başlık glyph'lerinin üstünden geçmesin diye başlık şeridi içeri alındı.
         public const float TableFrameBorder = 36f;
-        public const float TableTitleTop = 30f;
+        public const float TableTitleTop = 36f;
         public const float TableTitleHeight = 42f;
         public const float TableInfoTop = 72f;
         public const float TableInfoHeight = 32f;
 
         public const float TooltipWidth = 360f;
         public const float TooltipHeight = 132f;
-        public static readonly Rect NecmiLabelRect = new Rect(911f, 520f, 200f, 42f);
+        public static readonly Rect NecmiLabelRect = new Rect(921f, 522f, 180f, SpotLabelHeight);
         public static readonly Rect NecmiShadowRect;
         public static readonly Rect NecmiNpcRect;
         public static readonly Rect NecmiNpcVisibleRect;
@@ -89,7 +113,7 @@ namespace HouseEdge.UI
                 "chr_staff_dealer_01", null,
                 740f, 695f, 230f, 230f, 150f,
                 868f, 700f,
-                new Rect(665f, 711f, 190f, 42f),
+                new Rect(685f, 713f, 150f, SpotLabelHeight),
                 new Rect(880f, 352f, TooltipWidth, TooltipHeight),
                 new Rect(660f, 500f, 240f, 254f));
 
@@ -99,7 +123,7 @@ namespace HouseEdge.UI
                 "chr_operator_craps_01", "chr_staff_dealer_02",
                 1578f, 700f, 230f, 230f, 150f,
                 1688f, 710f,
-                new Rect(1500f, 722f, 200f, 42f),
+                new Rect(1525f, 724f, 150f, SpotLabelHeight),
                 new Rect(1400f, 360f, TooltipWidth, TooltipHeight),
                 new Rect(1498f, 512f, 236f, 260f));
 
@@ -107,7 +131,7 @@ namespace HouseEdge.UI
                 "chr_operator_shell_01", "chr_customer_cheat_01",
                 1300f, 860f, 230f, 230f, 160f,
                 1425f, 870f,
-                new Rect(1240f, 892f, 180f, 42f),
+                new Rect(1255f, 894f, 150f, SpotLabelHeight),
                 new Rect(1119f, 540f, TooltipWidth, TooltipHeight),
                 new Rect(1205f, 682f, 255f, 258f));
 
@@ -115,9 +139,30 @@ namespace HouseEdge.UI
                 "chr_customer_gambler_01", null,
                 500f, 600f, 172.5f, 230f, 56f,
                 600f, 610f,
-                new Rect(425f, 630f, 220f, 42f),
+                new Rect(450f, 632f, 170f, SpotLabelHeight),
                 new Rect(384f, 258f, TooltipWidth, TooltipHeight),
                 new Rect(405f, 400f, 245f, 282f));
+        }
+
+        private static Rect BuildHintRect()
+        {
+            Rect objectives = HudLayout.ObjectivesCardRect();
+            return new Rect(objectives.x, objectives.yMax + HintGapFromObjectives,
+                objectives.width, HintHeight);
+        }
+
+        private static Rect BuildNightPanelRect()
+        {
+            float bottomLimit = HudLayout.PausedBadgeTopLeftRect().y;
+            return new Rect(1539f, bottomLimit - NightPanelGapAboveHud - NightPanelHeight,
+                NightPanelWidth, NightPanelHeight);
+        }
+
+        public static Rect PlayBalloonRectFor(Rect labelRect)
+        {
+            return new Rect(labelRect.center.x - PlayBalloonWidth * 0.5f,
+                labelRect.y - PlayBalloonGap - PlayBalloonHeight,
+                PlayBalloonWidth, PlayBalloonHeight);
         }
 
         public static StreetSpotLayout For(GameKind kind)
@@ -179,6 +224,7 @@ namespace HouseEdge.UI
                 NpcRect = npcRect,
                 NpcVisibleRect = npcVisible,
                 LabelRect = labelRect,
+                PlayBalloonRect = PlayBalloonRectFor(labelRect),
                 TooltipRect = tooltipRect
             };
         }
