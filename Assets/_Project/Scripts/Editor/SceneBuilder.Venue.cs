@@ -314,7 +314,6 @@ namespace HouseEdge.Editor
             AddAtmosphereCanvasFx(ctx, canvas, 0.28f);
             AttachHudAtmosphereEffects(ctx, canvas);
             AttachButtonSounds(canvas);
-            ApplyAtmosphereAudioClips(scene);
         }
 
         // Canvas altındaki tüm düğmelere hover "select" tetiğini ekler (idempotent).
@@ -475,28 +474,8 @@ namespace HouseEdge.Editor
             SetSerializedRef(numericPop, "targetText", cashText);
         }
 
-        // Ses klipleri Core'daki LoadAudioClips kapsamı dışında kalan RP-5 SfxKind'larına
-        // (coin, win_jingle, siren, arayüz select/confirm/open/close/error, kart/çip) atanır.
-        private static void ApplyAtmosphereAudioClips(Scene scene)
+        private static void ApplyAtmosphereAudioClips(AudioManager audio, Dictionary<string, AudioClip> byName)
         {
-            AudioManager audio = null;
-            GameObject[] roots = scene.GetRootGameObjects();
-            for (int i = 0; i < roots.Length; i++)
-            {
-                if (roots[i].name == "Audio") audio = roots[i].GetComponent<AudioManager>();
-            }
-            if (audio == null) return;
-            if (!AssetDatabase.IsValidFolder(AudioFolder)) return;
-            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder });
-            var byName = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < guids.Length; i++)
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
-                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-                if (clip == null) continue;
-                string name = Path.GetFileNameWithoutExtension(path);
-                if (!byName.ContainsKey(name)) byName[name] = clip;
-            }
             AssignAtmosphereClip(audio, byName, SfxKind.Coin, "coin");
             AssignAtmosphereClip(audio, byName, SfxKind.WinJingle, "win_jingle");
             AssignAtmosphereClip(audio, byName, SfxKind.Error, "error_001");

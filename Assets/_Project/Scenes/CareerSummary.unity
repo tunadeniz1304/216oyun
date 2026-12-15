@@ -854,16 +854,16 @@ MonoBehaviour:
   uiClickClip: {fileID: 8300000, guid: 8f21c3cc2c366f442957609554ad2043, type: 3}
   cashRegisterClip: {fileID: 0}
   streetRainClip: {fileID: 8300000, guid: 6431494a6a4cb904ea8694e369343c82, type: 3}
-  coinClip: {fileID: 0}
-  winJingleClip: {fileID: 0}
-  errorClip: {fileID: 0}
-  confirmClip: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
-  selectClip: {fileID: 0}
-  sirenClip: {fileID: 0}
-  cardPlaceClip: {fileID: 0}
-  chipLayClip: {fileID: 0}
+  coinClip: {fileID: 8300000, guid: 4702ea6c11ad59e43ab1dd14a9d8117e, type: 3}
+  winJingleClip: {fileID: 8300000, guid: fa1f32d94170b6849b803b93c60eb96b, type: 3}
+  errorClip: {fileID: 8300000, guid: ec2890cb0ff206d4eaa30df9b29f3fd9, type: 3}
+  confirmClip: {fileID: 8300000, guid: cb7bc1911573e754dad678caef11b342, type: 3}
+  openClip: {fileID: 8300000, guid: a67b1d8fd1956814caab36624f5945c5, type: 3}
+  closeClip: {fileID: 8300000, guid: 51d7a7ee3d2d32348bba398bea50f8dd, type: 3}
+  selectClip: {fileID: 8300000, guid: a587646640880a640964b93d73384f93, type: 3}
+  sirenClip: {fileID: 8300000, guid: 2b6f0c99fa765184b956c1efd2260ba2, type: 3}
+  cardPlaceClip: {fileID: 8300000, guid: c7af6bde08a5d9c42966c3e3bd3cd543, type: 3}
+  chipLayClip: {fileID: 8300000, guid: e29b21309df834f479af1c4e8fc84e63, type: 3}
   masterVolume: 1
   sfxVolume: 1
 --- !u!4 &1433291202

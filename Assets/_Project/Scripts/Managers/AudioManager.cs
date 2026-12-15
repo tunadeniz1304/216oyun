@@ -182,10 +182,10 @@ namespace HouseEdge.Managers
                 case SfxKind.CardDeal: return cardDealClip;
                 case SfxKind.DiceRoll: return diceRollClip;
                 case SfxKind.ChipStack: return chipStackClip;
-                case SfxKind.SlotSpin: return slotSpinClip;
-                case SfxKind.Jackpot: return jackpotClip;
+                case SfxKind.SlotSpin: return slotSpinClip != null ? slotSpinClip : chipStackClip;
+                case SfxKind.Jackpot: return jackpotClip != null ? jackpotClip : winJingleClip;
                 case SfxKind.UiClick: return uiClickClip;
-                case SfxKind.CashRegister: return cashRegisterClip;
+                case SfxKind.CashRegister: return cashRegisterClip != null ? cashRegisterClip : coinClip;
                 case SfxKind.Coin: return coinClip;
                 case SfxKind.WinJingle: return winJingleClip;
                 case SfxKind.Error: return errorClip;

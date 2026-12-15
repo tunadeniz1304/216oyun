@@ -776,7 +776,6 @@ namespace HouseEdge.Editor
             AddAtmosphereCanvasFx(ctx, canvas, 0.30f);
             AttachHudAtmosphereEffects(ctx, canvas);
             AttachButtonSounds(canvas);
-            ApplyAtmosphereAudioClips(scene);
         }
 
         // Arka planı kameranın görünür alanını kaplayacak şekilde ölçekler; en-boy

@@ -83,6 +83,8 @@ namespace HouseEdge.Editor
             public readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
             public readonly Dictionary<SfxKind, AudioClip> Sfx = new Dictionary<SfxKind, AudioClip>();
             public AudioClip RainClip;
+            public readonly Dictionary<string, AudioClip> ClipsByName =
+                new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
             public Scene WorkshopScene;
         }
 
@@ -335,6 +337,7 @@ namespace HouseEdge.Editor
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 if (clip == null) continue;
                 string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                ctx.ClipsByName[name] = clip;
                 if (name.Contains("jackpot")) ctx.Sfx[SfxKind.Jackpot] = clip;
                 else if (name.Contains("card")) ctx.Sfx[SfxKind.CardDeal] = clip;
                 else if (name.Contains("dice")) ctx.Sfx[SfxKind.DiceRoll] = clip;
@@ -350,6 +353,7 @@ namespace HouseEdge.Editor
         {
             if (audio == null) return;
             foreach (var pair in ctx.Sfx) audio.SetClip(pair.Key, pair.Value);
+            ApplyAtmosphereAudioClips(audio, ctx.ClipsByName);
             if (ctx.RainClip != null) audio.SetAmbienceClip(AmbienceKind.StreetRain, ctx.RainClip);
         }
 
