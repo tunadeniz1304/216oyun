@@ -44,6 +44,14 @@ namespace HouseEdge.UI
         public const float PanelHeight = 820f;
         public const float PanelScreenX = 320f;
         public const float PanelScreenY = 130f;
+        // FIX-22 / VP10-08: 9-slice lacivert-altın çerçevenin görünür iç altın çizgisi
+        // panelin 25 px içinde kalır; sağ kenar metin/çiplerinden en az 24 px iç pay
+        // bırakmak için tüm sağ sütun contentRight = 1228'de (dış kenardan 52 px,
+        // altın çizgiden ~27 px) biter. "Quality: Standard" artık kırpılmaz.
+        public const float VisibleFrameInset = 25f;
+        public const float MinRightInnerPadding = 24f;
+        public const float ContentRightInset = 52f;
+        public const float ContentRight = PanelWidth - ContentRightInset;
         public const float ViewportX = 24f;
         public const float ViewportTop = 132f;
         public const float ViewportWidth = 672f;
@@ -55,15 +63,38 @@ namespace HouseEdge.UI
         public const float PreviewHeight = 520f;
         public const float DetailX = 1032f;
         public const float DetailTop = 132f;
-        public const float DetailWidth = 224f;
+        public const float DetailWidth = ContentRight - DetailX;
         public const float DetailHeight = 520f;
         public const float ButtonTop = 716f;
-        public const float ButtonWidth = 172f;
+        public const float ButtonWidth = 164f;
         public const float ButtonHeight = 52f;
-        public const float ButtonGap = 12f;
+        public const float ButtonGap = 10f;
         public const float ButtonFontSize = 22f;
+        public const float ButtonFontSizeMin = 16f;
         public const float ScrollHintTop = 752f;
+        public const float ScrollHintWidth = 672f;
         public const float SummaryTop = 88f;
+        public const float SummaryHeight = 32f;
+        public const float PrestigeX = 24f;
+        public const float PrestigeWidth = 760f;
+        public const float QualityWidth = 420f;
+        public const float QualityX = ContentRight - QualityWidth;
+        public const float CloseButtonX = ContentRight - 120f;
+        public const float CloseButtonTop = 14f;
+        public const float CloseButtonWidth = 120f;
+        public const float CloseButtonHeight = 44f;
+        public const float PrestigeFontSize = 22f;
+        public const float PrestigeFontSizeMin = 16f;
+        public const float QualityFontSize = 21f;
+        public const float QualityFontSizeMin = 16f;
+        public const float RowNameFontSize = 21f;
+        public const float RowNameFontSizeMin = 16f;
+        public const float RowMetaFontSize = 16f;
+        public const float RowMetaFontSizeMin = 16f;
+        public const float DetailFontSize = 20f;
+        public const float DetailFontSizeMin = 16f;
+        public const float ScrollHintFontSize = 16f;
+        public const float ScrollHintFontSizeMin = 16f;
         public const float MinReachableIconPx = 64f;
 
         public static readonly Color SelectedRowColor = new Color(0.25f, 0.20f, 0.11f, 0.98f);
@@ -157,6 +188,38 @@ namespace HouseEdge.UI
         {
             float x = PreviewX + index * (ButtonWidth + ButtonGap);
             return new Rect(PanelScreenX + x, PanelScreenY + ButtonTop, ButtonWidth, ButtonHeight);
+        }
+
+        public static Rect PrestigeTextScreenRect()
+        {
+            return new Rect(PanelScreenX + PrestigeX, PanelScreenY + SummaryTop,
+                PrestigeWidth, SummaryHeight);
+        }
+
+        public static Rect QualityTextScreenRect()
+        {
+            return new Rect(PanelScreenX + QualityX, PanelScreenY + SummaryTop,
+                QualityWidth, SummaryHeight);
+        }
+
+        public static Rect ScrollHintScreenRect()
+        {
+            return new Rect(PanelScreenX + ViewportX, PanelScreenY + ScrollHintTop,
+                ScrollHintWidth, 24f);
+        }
+
+        public static Rect CloseButtonScreenRect()
+        {
+            return new Rect(PanelScreenX + CloseButtonX, PanelScreenY + CloseButtonTop,
+                CloseButtonWidth, CloseButtonHeight);
+        }
+
+        /// <summary>Satır içi metin sınırı (ekran uzayı): ad/meta için sağ iç pay 12 px.</summary>
+        public static Rect RowTextScreenRect(int rowIndex, float topOffset, float height)
+        {
+            Rect viewport = ViewportScreenRect();
+            float top = viewport.y + ListPadding + rowIndex * (RowHeight + RowSpacing) + topOffset;
+            return new Rect(viewport.x + 84f, top, ViewportWidth - 84f - 12f, height);
         }
 
         public static float ContentHeightForCount(int entryCount)
@@ -423,11 +486,12 @@ namespace HouseEdge.UI
             Sprite sprite = FindOutfitSprite(capturedId);
             CreateThumbnail(row.transform, sprite, RowHeight);
 
-            TextMeshProUGUI nameLabel = CreateRowText(row.transform, "Name", definition.DisplayNameEn, 21f, 16f,
-                RowNameColor, true, 84f, 8f, 30f);
+            TextMeshProUGUI nameLabel = CreateRowText(row.transform, "Name", definition.DisplayNameEn,
+                RowNameFontSize, RowNameFontSizeMin, RowNameColor, true, 84f, 8f, 30f);
             nameLabel.overflowMode = TextOverflowModes.Ellipsis;
             nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            CreateRowText(row.transform, "Meta", BuildEntryMeta(entry), 16f, 13f, RowMetaColor, false, 84f, 39f, 33f);
+            CreateRowText(row.transform, "Meta", BuildEntryMeta(entry),
+                RowMetaFontSize, RowMetaFontSizeMin, RowMetaColor, false, 84f, 39f, 33f);
         }
 
         private static void CreateThumbnail(Transform row, Sprite sprite, float rowHeight)
@@ -705,6 +769,43 @@ namespace HouseEdge.UI
             UiLookup.SetText(label, text);
         }
 
+        // FIX-22 / VP10-08: sağ kenar metin/çiplerini ve sağ sütun elemanlarını
+        // panel içi sağ payı >=24 px kalacak şekilde hizalar (prefab eski
+        // yerleşimle kalmış olsa bile çalışma anında taşma engellenir).
+        private void ApplyPanelLayout()
+        {
+            if (_panelObject == null) return;
+            Transform panel = _panelObject.transform;
+            PlaceChildRect(_prestigeText != null ? _prestigeText.gameObject : null,
+                PrestigeX, SummaryTop, PrestigeWidth, SummaryHeight);
+            PlaceChildRect(_qualityText != null ? _qualityText.gameObject : null,
+                QualityX, SummaryTop, QualityWidth, SummaryHeight);
+            PlaceChildRect(_scrollHintText != null ? _scrollHintText.gameObject : null,
+                ViewportX, ScrollHintTop, ScrollHintWidth, 24f);
+            PlaceChildRect(panel.Find("DetailCard") != null ? panel.Find("DetailCard").gameObject : null,
+                DetailX, DetailTop, DetailWidth, DetailHeight);
+            PlaceChildRect(panel.Find("CloseButton") != null ? panel.Find("CloseButton").gameObject : null,
+                CloseButtonX, CloseButtonTop, CloseButtonWidth, CloseButtonHeight);
+            PlaceChildRect(_buyButton != null ? _buyButton.gameObject : null,
+                PreviewX, ButtonTop, ButtonWidth, ButtonHeight);
+            PlaceChildRect(_equipButton != null ? _equipButton.gameObject : null,
+                PreviewX + ButtonWidth + ButtonGap, ButtonTop, ButtonWidth, ButtonHeight);
+            PlaceChildRect(_unequipButton != null ? _unequipButton.gameObject : null,
+                PreviewX + 2f * (ButtonWidth + ButtonGap), ButtonTop, ButtonWidth, ButtonHeight);
+        }
+
+        private static void PlaceChildRect(GameObject obj, float x, float top, float width, float height)
+        {
+            if (obj == null) return;
+            var rect = obj.GetComponent<RectTransform>();
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -top);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
         private void Resolve()
         {
             _panelObject = UiLookup.FindObject(transform, "ShopPanel");
@@ -722,11 +823,12 @@ namespace HouseEdge.UI
             _unequipButton = UiLookup.FindComponent<Button>(transform, "UnequipButton");
 
             UiRoundedStyle.ApplyPrefabButton(_buyButton, BuyButtonColor, BuyButtonTextColor, "green",
-                ButtonFontSize, 16f);
+                ButtonFontSize, ButtonFontSizeMin);
             UiRoundedStyle.ApplyPrefabButton(_equipButton, WearButtonColor, WearButtonTextColor, "cream",
-                ButtonFontSize, 16f);
+                ButtonFontSize, ButtonFontSizeMin);
             UiRoundedStyle.ApplyPrefabButton(_unequipButton, RemoveButtonColor, RemoveButtonTextColor, "red",
-                ButtonFontSize, 16f);
+                ButtonFontSize, ButtonFontSizeMin);
+            ApplyPanelLayout();
 
             if (_preview == null)
             {

@@ -108,51 +108,191 @@ namespace HouseEdge.UI
             return ShellShadowBaseAlpha - ShellShadowLiftAlphaDrop * t;
         }
 
-        // FIX-20 / VP9-32 (Hi-Lo çuha yerleşimi): kart çifti merkezde simetrik,
-        // sol tarafta deste, sağda fiş rayı; yalnız görsel yerleşim (mantık yok).
-        // Merkez tabanlı (anchoredPosition) koordinatlar: x sağa, y yukarı.
-        public const float HiLoCardWidth = 150f;
-        public const float HiLoCardHeight = 210f;
-        public const float HiLoCardY = 8f;
-        public const float HiLoOpenCardX = -150f;
-        public const float HiLoNextCardX = 150f;
-        public const float HiLoLabelY = -120f;
-        public const float HiLoLabelWidth = 260f;
-        public const float HiLoLabelHeight = 36f;
-        public const float HiLoDeckX = -420f;
-        public const float HiLoDeckY = 4f;
-        public const float HiLoDeckCardWidth = 96f;
-        public const float HiLoDeckCardHeight = 134f;
-        public const int HiLoDeckCardCount = 3;
-        public const float HiLoDeckFanGapX = 12f;
-        public const float HiLoDeckFanGapY = 4f;
-        public const float HiLoDeckFanAngle = 7f;
-        public const float HiLoRailX = 420f;
-        public const float HiLoRailY = 4f;
-        public const float HiLoRailWidth = 200f;
-        public const float HiLoRailHeight = 64f;
-        public const float HiLoRailChipSize = 42f;
-        public const float HiLoRailChipSpacing = 46f;
-        public const float HiLoOpenSlotWidth = 136f;
-        public const float HiLoOpenSlotHeight = 194f;
-        public const float HiLoDecorLabelFontSize = 18f;
+        // FIX-22 (r10 VP10-04): R-13 kompozisyonu — çuha üstünde ipucu şeridi
+        // (solda soru, sağda pot), solda deste, ortada büyük açık kart + sıradaki
+        // kart (altın ok rozetiyle bağlı), sağda 2×2 fiş rafı (seçili fiş altın
+        // halkalı) ve kart altı etiketleri. Rect'ler VisualRoot-yerel (0..1120,
+        // 0..300) SOL-ÜST orijinlidir. Yalnız görsel yerleşim; oyun mantığı yok.
+        public const float HiLoPromptX = 14f;
+        public const float HiLoPromptY = 10f;
+        public const float HiLoPromptWidth = 1092f;
+        public const float HiLoPromptHeight = 34f;
+        public static readonly UiLayoutRect HiLoPromptStrip = new UiLayoutRect(
+            HiLoPromptX, HiLoPromptY, HiLoPromptWidth, HiLoPromptHeight);
+        public static readonly UiLayoutRect HiLoPromptIdleRect = new UiLayoutRect(28f, HiLoPromptY, 1064f, HiLoPromptHeight);
+        public static readonly UiLayoutRect HiLoPromptActiveRect = new UiLayoutRect(28f, HiLoPromptY, 720f, HiLoPromptHeight);
+        public static readonly UiLayoutRect HiLoPotRect = new UiLayoutRect(756f, HiLoPromptY, 340f, HiLoPromptHeight);
+        public const string HiLoPromptIdleText = "Higher or Lower? Pick a chip · START HAND";
+        public const string HiLoPromptActiveText = "Higher or Lower? Pick a card";
 
-        /// <summary>Merkez tabanlı (cx, cy) dikdörtgeni VisualRoot içi (sol-üst) rect'e çevirir.</summary>
-        public static UiLayoutRect HiLoCentered(float cx, float cy, float width, float height)
+        public const float HiLoCardWidth = 146f;
+        public const float HiLoCardHeight = 204f;
+        public const float HiLoCardTop = 50f;
+        public const float HiLoOpenCardCenterX = 390f;
+        public const float HiLoNextCardCenterX = 650f;
+        public const float HiLoOpenSlotWidth = 154f;
+        public const float HiLoOpenSlotHeight = 212f;
+        public const float HiLoCardLabelWidth = 240f;
+        public const float HiLoCardLabelHeight = 28f;
+        public const float HiLoCardLabelTop = 262f;
+        public const float HiLoLabelWidth = HiLoCardLabelWidth;
+        public const float HiLoLabelHeight = HiLoCardLabelHeight;
+        public const float HiLoArrowSize = 44f;
+
+        public static readonly UiLayoutRect HiLoOpenCardSlot = new UiLayoutRect(
+            HiLoOpenCardCenterX - HiLoCardWidth * 0.5f, HiLoCardTop, HiLoCardWidth, HiLoCardHeight);
+        public static readonly UiLayoutRect HiLoNextCardSlot = new UiLayoutRect(
+            HiLoNextCardCenterX - HiLoCardWidth * 0.5f, HiLoCardTop, HiLoCardWidth, HiLoCardHeight);
+        public static readonly UiLayoutRect HiLoOpenSlotFrameRect = new UiLayoutRect(
+            HiLoOpenCardCenterX - HiLoOpenSlotWidth * 0.5f, HiLoCardTop - 4f,
+            HiLoOpenSlotWidth, HiLoOpenSlotHeight);
+        public const float HiLoOpenSlotTop = HiLoCardTop - 4f;
+        public static readonly UiLayoutRect HiLoOpenLabelRect = new UiLayoutRect(
+            HiLoOpenCardCenterX - HiLoCardLabelWidth * 0.5f, HiLoCardLabelTop,
+            HiLoCardLabelWidth, HiLoCardLabelHeight);
+        public static readonly UiLayoutRect HiLoNextLabelRect = new UiLayoutRect(
+            HiLoNextCardCenterX - HiLoCardLabelWidth * 0.5f, HiLoCardLabelTop,
+            HiLoCardLabelWidth, HiLoCardLabelHeight);
+        public static readonly UiLayoutRect HiLoArrowRect = new UiLayoutRect(498f, 130f, HiLoArrowSize, HiLoArrowSize);
+
+        // Sol deste: 3 kartlık yelpaze + "Deck" etiketi.
+        public const float HiLoDeckCenterX = 130f;
+        public const float HiLoDeckCenterY = 146f;
+        public const float HiLoDeckCardWidth = 84f;
+        public const float HiLoDeckCardHeight = 118f;
+        public const int HiLoDeckCardCount = 3;
+        public const float HiLoDeckFanGapX = 9f;
+        public const float HiLoDeckFanGapY = 3f;
+        public const float HiLoDeckFanAngle = 7f;
+        public static readonly UiLayoutRect HiLoDeckRect = new UiLayoutRect(68f, 72f, 124f, 148f);
+        public static readonly UiLayoutRect HiLoDeckLabelRect = new UiLayoutRect(
+            60f, HiLoCardLabelTop, 140f, HiLoCardLabelHeight);
+
+        // Sağ fiş rafı: 314×236 lacivert-altın tepsi, başlık + 2×2 fiş hücresi.
+        public const float HiLoRailX = 792f;
+        public const float HiLoRailTop = 52f;
+        public const float HiLoRailWidth = 314f;
+        public const float HiLoRailHeight = 236f;
+        public static readonly UiLayoutRect HiLoRailRect = new UiLayoutRect(
+            HiLoRailX, HiLoRailTop, HiLoRailWidth, HiLoRailHeight);
+        public static readonly UiLayoutRect HiLoRailTitleRect = new UiLayoutRect(802f, 58f, 294f, 26f);
+        public const int HiLoRailChipCount = 4;
+        public const float HiLoRailChipSize = 48f;
+        public const float HiLoRailSelectedRingSize = 64f;
+        public const float HiLoRailGridX = 802f;
+        public const float HiLoRailGridY = 88f;
+        public const float HiLoRailCellWidth = 143f;
+        public const float HiLoRailCellHeight = 92f;
+        public const float HiLoRailCellGapX = 8f;
+        public const float HiLoRailCellGapY = 8f;
+        public const float HiLoRailChipTop = 8f;
+        public const float HiLoRailLabelTop = 60f;
+        public static readonly int[] HiLoRailChipValues = { 10, 25, 50, 100 };
+        public static readonly string[] HiLoRailChipLabels = { "$10", "$25", "$50", "$100" };
+
+        public static UiLayoutRect HiLoRailCellRect(int index)
         {
+            int col = index % 2;
+            int row = index / 2;
             return new UiLayoutRect(
-                VisualRoot.Width * 0.5f + cx - width * 0.5f,
-                VisualRoot.Height * 0.5f - cy - height * 0.5f,
-                width, height);
+                HiLoRailGridX + col * (HiLoRailCellWidth + HiLoRailCellGapX),
+                HiLoRailGridY + row * (HiLoRailCellHeight + HiLoRailCellGapY),
+                HiLoRailCellWidth, HiLoRailCellHeight);
         }
 
-        public static readonly UiLayoutRect HiLoOpenCardSlot = HiLoCentered(HiLoOpenCardX, HiLoCardY, HiLoCardWidth, HiLoCardHeight);
-        public static readonly UiLayoutRect HiLoNextCardSlot = HiLoCentered(HiLoNextCardX, HiLoCardY, HiLoCardWidth, HiLoCardHeight);
-        public static readonly UiLayoutRect HiLoOpenLabelRect = HiLoCentered(HiLoOpenCardX, HiLoLabelY, HiLoLabelWidth, HiLoLabelHeight);
-        public static readonly UiLayoutRect HiLoNextLabelRect = HiLoCentered(HiLoNextCardX, HiLoLabelY, HiLoLabelWidth, HiLoLabelHeight);
-        public static readonly UiLayoutRect HiLoDeckRect = HiLoCentered(HiLoDeckX, HiLoDeckY, HiLoDeckCardWidth, HiLoDeckCardHeight);
-        public static readonly UiLayoutRect HiLoRailRect = HiLoCentered(HiLoRailX, HiLoRailY, HiLoRailWidth, HiLoRailHeight);
-        public static readonly UiLayoutRect HiLoOpenSlotFrameRect = HiLoCentered(HiLoOpenCardX, HiLoCardY, HiLoOpenSlotWidth, HiLoOpenSlotHeight);
+        public static UiLayoutRect HiLoRailChipRect(int index)
+        {
+            UiLayoutRect cell = HiLoRailCellRect(index);
+            return new UiLayoutRect(
+                cell.X + (HiLoRailCellWidth - HiLoRailChipSize) * 0.5f,
+                cell.Y + HiLoRailChipTop, HiLoRailChipSize, HiLoRailChipSize);
+        }
+
+        public static UiLayoutRect HiLoRailChipLabelRect(int index)
+        {
+            UiLayoutRect cell = HiLoRailCellRect(index);
+            return new UiLayoutRect(cell.X + 4f, cell.Y + HiLoRailLabelTop, HiLoRailCellWidth - 8f, 26f);
+        }
+
+        /// <summary>Bahse göre rafda altın halkayla seçili fişin indeksi (tam eşleşme ya da en büyük ≤ bahis).</summary>
+        public static int SelectedRailChipIndex(int bet)
+        {
+            int best = 0;
+            for (int i = 0; i < HiLoRailChipValues.Length; i++)
+            {
+                if (HiLoRailChipValues[i] == bet) return i;
+                if (HiLoRailChipValues[i] <= bet) best = i;
+            }
+            return best;
+        }
+
+        // Hi-Lo ipucu/raf/düğme yazı boyutları (tümü >= 16 px).
+        public const float HiLoPromptFontSize = 20f;
+        public const float HiLoPromptFontSizeMin = 18f;
+        public const float HiLoPotFontSize = 20f;
+        public const float HiLoPotFontSizeMin = 18f;
+        public const float HiLoRailTitleFontSize = 18f;
+        public const float HiLoRailTitleFontSizeMin = 16f;
+        public const float HiLoRailChipLabelFontSize = 16f;
+        public const float HiLoRailChipLabelFontSizeMin = 16f;
+        public const float HiLoDeckLabelFontSize = 18f;
+        public const float HiLoDeckLabelFontSizeMin = 16f;
+        public const float HiLoOpenSubLabelFontSize = 16f;
+        public const float HiLoOpenCaptionFontSize = 20f;
+        public const float HiLoGuideFontSize = 18f;
+        public const float HiLoGuideFontSizeMin = 16f;
+
+        // El içi aksiyon düğmeleri (Higher/Lower/Cash out): ferah 3 sütun.
+        public const float ActionButtonHeight = 64f;
+        public const float ActionButtonHeightRoll = 58f;
+        public const float ActionButtonGap = 14f;
+        public const float ActionButtonWidthSingle = 320f;
+        public const float ActionButtonWidthTwo = 420f;
+        public const float ActionButtonWidthThree = 360f;
+        public const float ActionButtonRollWidth = 300f;
+        public const float ActionsRootWidth = 1120f;
+        public const float ActionsRootHeight = 88f;
+
+        public static UiLayoutRect ActionButtonRect(int index, int count, bool isRoll)
+        {
+            if (count <= 0) return new UiLayoutRect(0f, 0f, 0f, 0f);
+            if (isRoll && count == 1)
+                return new UiLayoutRect((ActionsRootWidth - ActionButtonRollWidth) * 0.5f, 15f,
+                    ActionButtonRollWidth, ActionButtonHeightRoll);
+            float width = count == 1 ? ActionButtonWidthSingle
+                : count == 2 ? ActionButtonWidthTwo : ActionButtonWidthThree;
+            float gap = ActionButtonGap;
+            float total = count * width + (count - 1) * gap;
+            if (total > ActionsRootWidth)
+            {
+                width = (ActionsRootWidth - (count - 1) * gap) / count;
+                total = ActionsRootWidth;
+            }
+            float x = (ActionsRootWidth - total) * 0.5f + index * (width + gap);
+            float y = (ActionsRootHeight - ActionButtonHeight) * 0.5f;
+            return new UiLayoutRect(x, y, width, ActionButtonHeight);
+        }
+
+        // Boş (el öncesi) Hi-Lo masasının alt kılavuz şeridi: 3 adım kapsülü.
+        public const float HiLoGuideX = 30f;
+        public const float HiLoGuideTop = 654f;
+        public const float HiLoGuideWidth = 1120f;
+        public const float HiLoGuideHeight = 88f;
+        public const float HiLoGuidePillHeight = 60f;
+        public const float HiLoGuidePillGap = 14f;
+        public static readonly string[] HiLoGuideSteps =
+        {
+            "1  Pick a chip", "2  Press START HAND", "3  Call Higher or Lower"
+        };
+
+        public static UiLayoutRect HiLoGuidePillRect(int index)
+        {
+            float width = (HiLoGuideWidth - 2f * HiLoGuidePillGap) / 3f;
+            return new UiLayoutRect(
+                HiLoGuideX + index * (width + HiLoGuidePillGap),
+                HiLoGuideTop + (HiLoGuideHeight - HiLoGuidePillHeight) * 0.5f,
+                width, HiLoGuidePillHeight);
+        }
 
         // Yazı boyutları
         public const float TitleFontSize = 30f;
@@ -170,10 +310,11 @@ namespace HouseEdge.UI
         public const float CheatHintFontSizeMin = 18f;
         public const float GuessFontSize = 24f;
         public const float GuessFontSizeMin = 18f;
-        public const float ActionFontSize = 22f;
+        public const float ActionFontSize = 24f;
         public const float ActionFontSizeRoll = 24f;
         public const float ActionFontSizeMin = 18f;
         public const float CardLabelFontSize = 22f;
+        public const float CardLabelFontSizeMin = 18f;
 
         public static readonly UiLayoutRect[] ContentBands =
         {
@@ -262,6 +403,14 @@ namespace HouseEdge.UI
         private GameObject _hiLoOpenPlaceholder;
         private GameObject _hiLoDeck;
         private GameObject _hiLoRail;
+        private GameObject _hiLoPromptStrip;
+        private TextMeshProUGUI _hiLoPromptText;
+        private GameObject _hiLoArrow;
+        private GameObject _hiLoIdleGuide;
+        private Image[] _hiLoRailCells;
+        private Image[] _hiLoRailRings;
+        private TextMeshProUGUI[] _hiLoRailLabels;
+        private int _selectedRailChipIndex;
 
         // UiTheme tek kaynağı (FIX-1: krem/lacivert tutarlılığı).
         private static readonly Color StreetWood = UiTheme.Wood600;
@@ -518,6 +667,7 @@ namespace HouseEdge.UI
                 actionsRect.anchoredPosition = new Vector2(actionsLocal.X, -actionsLocal.Y);
                 actionsRect.sizeDelta = new Vector2(actionsLocal.Width, actionsLocal.Height);
             }
+            EnsureHiLoIdleGuide();
         }
 
         private void EnsureHeaderBand()
@@ -755,30 +905,44 @@ namespace HouseEdge.UI
             }
         }
 
-        // FIX-20 / VP9-32: Hi-Lo çuhasında kart çifti merkezde simetrik; sol
-        // tarafta deste, sağda fiş rayı, boş kart yuvasında soluk çerçeve.
-        // Yalnız görsel yerleşim — Hi-Lo oturum mantığına dokunmaz.
+        // FIX-22 / VP10-04: Hi-Lo çuhası R-13 kompozisyonu — üstte ipucu+pot şeridi,
+        // solda deste, ortada açık/sıradaki kart, sağda seçili fişi altın halkalı
+        // raf. Tüm düğümler VisualRoot-yerel sol-üst rect'lerle yerleşir; oturum
+        // mantığına dokunmaz.
         private void ApplyHiLoTableLayout()
         {
             if (_hiLoVisual == null) return;
             Transform hiLo = _hiLoVisual.transform;
-            PlaceCenterNode(_openCardImage != null ? _openCardImage.transform : null,
-                StreetMiniTableLayout.HiLoOpenCardX, StreetMiniTableLayout.HiLoCardY,
-                StreetMiniTableLayout.HiLoCardWidth, StreetMiniTableLayout.HiLoCardHeight);
-            PlaceCenterNode(_nextCardImage != null ? _nextCardImage.transform : null,
-                StreetMiniTableLayout.HiLoNextCardX, StreetMiniTableLayout.HiLoCardY,
-                StreetMiniTableLayout.HiLoCardWidth, StreetMiniTableLayout.HiLoCardHeight);
-            PlaceCenterNode(_openCardLabel != null ? _openCardLabel.transform : null,
-                StreetMiniTableLayout.HiLoOpenCardX, StreetMiniTableLayout.HiLoLabelY,
-                StreetMiniTableLayout.HiLoLabelWidth, StreetMiniTableLayout.HiLoLabelHeight);
-            PlaceCenterNode(_nextCardLabel != null ? _nextCardLabel.transform : null,
-                StreetMiniTableLayout.HiLoNextCardX, StreetMiniTableLayout.HiLoLabelY,
-                StreetMiniTableLayout.HiLoLabelWidth, StreetMiniTableLayout.HiLoLabelHeight);
-            PlaceCenterNode(_potText != null ? _potText.transform : null, 0f, 128f, 840f, 40f);
+            PlaceLocalNode(_openCardImage != null ? _openCardImage.transform : null,
+                StreetMiniTableLayout.HiLoOpenCardSlot);
+            PlaceLocalNode(_nextCardImage != null ? _nextCardImage.transform : null,
+                StreetMiniTableLayout.HiLoNextCardSlot);
+            PlaceLocalNode(_openCardLabel != null ? _openCardLabel.transform : null,
+                StreetMiniTableLayout.HiLoOpenLabelRect);
+            PlaceLocalNode(_nextCardLabel != null ? _nextCardLabel.transform : null,
+                StreetMiniTableLayout.HiLoNextLabelRect);
+            PlaceLocalNode(_potText != null ? _potText.transform : null,
+                StreetMiniTableLayout.HiLoPotRect);
 
+            EnsureHiLoPrompt(hiLo);
+            EnsureHiLoArrow(hiLo);
             EnsureHiLoOpenPlaceholder(hiLo);
             EnsureHiLoDeck(hiLo);
             EnsureHiLoChipRail(hiLo);
+            RefreshHiLoPromptState();
+            ApplyHiLoRailSelection();
+        }
+
+        private static void PlaceLocalNode(Transform node, UiLayoutRect local)
+        {
+            if (node == null) return;
+            var rect = node.GetComponent<RectTransform>();
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(local.X, -local.Y);
+            rect.sizeDelta = new Vector2(local.Width, local.Height);
         }
 
         private static void PlaceCenterNode(Transform node, float x, float y, float width, float height)
@@ -803,26 +967,96 @@ namespace HouseEdge.UI
             rect.offsetMax = Vector2.zero;
         }
 
-        private static TextMeshProUGUI MakeHiLoDecorLabel(Transform parent, string name, string text, float x)
+        private static TextMeshProUGUI CreateHiLoLabel(Transform parent, string name, string text,
+            float fontSize, float fontSizeMin, Color color, TextAlignmentOptions alignment, FontStyles style)
         {
             var obj = new GameObject(name, typeof(RectTransform));
             obj.transform.SetParent(parent, false);
             var label = obj.AddComponent<TextMeshProUGUI>();
-            label.text = text;
-            label.fontSize = StreetMiniTableLayout.HiLoDecorLabelFontSize;
-            label.fontSizeMax = StreetMiniTableLayout.HiLoDecorLabelFontSize;
-            label.fontSizeMin = 15f;
+            label.text = text ?? "";
+            label.fontSize = fontSize;
+            label.fontSizeMax = fontSize;
+            label.fontSizeMin = Mathf.Min(fontSizeMin, fontSize);
             label.enableAutoSizing = true;
-            label.color = new Color(0.86f, 0.88f, 0.92f, 0.86f);
-            label.alignment = TextAlignmentOptions.Center;
+            label.color = color;
+            label.alignment = alignment;
             label.verticalAlignment = VerticalAlignmentOptions.Middle;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.raycastTarget = false;
-            UiFontRegistry.ApplySemiBold(label);
-            PlaceCenterNode(obj.transform, x, StreetMiniTableLayout.HiLoLabelY,
-                StreetMiniTableLayout.HiLoLabelWidth, StreetMiniTableLayout.HiLoLabelHeight);
+            label.fontStyle = style;
+            if (style == FontStyles.Bold) UiFontRegistry.ApplyBold(label);
+            else UiFontRegistry.ApplySemiBold(label);
             return label;
+        }
+
+        private void EnsureHiLoPrompt(Transform hiLo)
+        {
+            if (_hiLoPromptStrip == null)
+            {
+                Transform existing = hiLo.Find("HiLoPromptStrip");
+                if (existing != null)
+                {
+                    _hiLoPromptStrip = existing.gameObject;
+                }
+                else
+                {
+                    var strip = new GameObject("HiLoPromptStrip", typeof(RectTransform), typeof(Image), typeof(Outline));
+                    strip.transform.SetParent(hiLo, false);
+                    PlaceLocalNode(strip.transform, StreetMiniTableLayout.HiLoPromptStrip);
+                    var stripImage = strip.GetComponent<Image>();
+                    stripImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.94f);
+                    stripImage.raycastTarget = false;
+                    var stripOutline = strip.GetComponent<Outline>();
+                    stripOutline.effectDistance = new Vector2(1f, -1f);
+                    stripOutline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.70f);
+                    _hiLoPromptStrip = strip;
+                }
+            }
+            if (_hiLoPromptText == null)
+            {
+                Transform existingText = hiLo.Find("HiLoPromptText");
+                _hiLoPromptText = existingText != null
+                    ? existingText.GetComponent<TextMeshProUGUI>()
+                    : CreateHiLoLabel(hiLo, "HiLoPromptText", StreetMiniTableLayout.HiLoPromptIdleText,
+                        StreetMiniTableLayout.HiLoPromptFontSize, StreetMiniTableLayout.HiLoPromptFontSizeMin,
+                        StreetCream, TextAlignmentOptions.Center, FontStyles.Bold);
+            }
+            if (_hiLoPromptText != null)
+            {
+                _hiLoPromptText.fontSize = StreetMiniTableLayout.HiLoPromptFontSize;
+                _hiLoPromptText.fontSizeMax = StreetMiniTableLayout.HiLoPromptFontSize;
+                _hiLoPromptText.fontSizeMin = StreetMiniTableLayout.HiLoPromptFontSizeMin;
+                _hiLoPromptText.color = StreetCream;
+                _hiLoPromptText.alignment = TextAlignmentOptions.Center;
+                _hiLoPromptText.fontStyle = FontStyles.Bold;
+                UiFontRegistry.ApplyBold(_hiLoPromptText);
+            }
+        }
+
+        private void EnsureHiLoArrow(Transform hiLo)
+        {
+            if (_hiLoArrow != null) return;
+            Transform existing = hiLo.Find("HiLoArrow");
+            if (existing != null)
+            {
+                _hiLoArrow = existing.gameObject;
+                return;
+            }
+            var badge = new GameObject("HiLoArrow", typeof(RectTransform), typeof(Image), typeof(Outline));
+            badge.transform.SetParent(hiLo, false);
+            PlaceLocalNode(badge.transform, StreetMiniTableLayout.HiLoArrowRect);
+            var badgeImage = badge.GetComponent<Image>();
+            badgeImage.sprite = GetHiLoBadgeSprite();
+            badgeImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.96f);
+            badgeImage.raycastTarget = false;
+            var outline = badge.GetComponent<Outline>();
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectColor = StreetGoldBorder;
+            var arrow = CreateHiLoLabel(badge.transform, "ArrowLabel", ">", 26f, 22f,
+                StreetGold, TextAlignmentOptions.Center, FontStyles.Bold);
+            StretchToParent(arrow.transform);
+            _hiLoArrow = badge;
         }
 
         private void EnsureHiLoOpenPlaceholder(Transform hiLo)
@@ -831,35 +1065,37 @@ namespace HouseEdge.UI
             {
                 var holder = new GameObject("HiLoOpenPlaceholder", typeof(RectTransform));
                 holder.transform.SetParent(hiLo, false);
-                PlaceCenterNode(holder.transform, StreetMiniTableLayout.HiLoOpenCardX,
-                    StreetMiniTableLayout.HiLoCardY, StreetMiniTableLayout.HiLoOpenSlotWidth,
-                    StreetMiniTableLayout.HiLoOpenSlotHeight);
-                holder.transform.SetAsFirstSibling();
-
-                var frame = new GameObject("Frame", typeof(RectTransform), typeof(Image));
+                var frame = new GameObject("Frame", typeof(RectTransform), typeof(Image), typeof(Outline));
                 frame.transform.SetParent(holder.transform, false);
                 StretchToParent(frame.transform);
                 var frameImage = frame.GetComponent<Image>();
                 frameImage.sprite = GetHiLoSlotFrameSprite();
-                frameImage.color = new Color(1f, 1f, 1f, 0.72f);
+                frameImage.type = Image.Type.Simple;
+                frameImage.color = new Color(1f, 1f, 1f, 0.80f);
                 frameImage.raycastTarget = false;
+                var frameOutline = frame.GetComponent<Outline>();
+                frameOutline.effectDistance = new Vector2(1f, -1f);
+                frameOutline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.55f);
 
-                var captionObj = new GameObject("Caption", typeof(RectTransform));
-                captionObj.transform.SetParent(holder.transform, false);
-                StretchToParent(captionObj.transform);
-                var caption = captionObj.AddComponent<TextMeshProUGUI>();
-                caption.text = "Open card";
-                caption.fontSize = 20f;
-                caption.fontSizeMax = 20f;
-                caption.fontSizeMin = 16f;
-                caption.enableAutoSizing = true;
-                caption.color = new Color(0.93f, 0.95f, 0.98f, 0.72f);
-                caption.alignment = TextAlignmentOptions.Center;
-                caption.verticalAlignment = VerticalAlignmentOptions.Middle;
-                caption.textWrappingMode = TextWrappingModes.NoWrap;
-                caption.overflowMode = TextOverflowModes.Ellipsis;
-                caption.raycastTarget = false;
-                UiFontRegistry.ApplySemiBold(caption);
+                var caption = CreateHiLoLabel(holder.transform, "Caption", "Current card",
+                    StreetMiniTableLayout.HiLoOpenCaptionFontSize, StreetMiniTableLayout.HiLoOpenCaptionFontSize,
+                    StreetCream, TextAlignmentOptions.Center, FontStyles.Bold);
+                var captionRect = caption.rectTransform;
+                captionRect.anchorMin = new Vector2(0.5f, 0.5f);
+                captionRect.anchorMax = new Vector2(0.5f, 0.5f);
+                captionRect.pivot = new Vector2(0.5f, 0.5f);
+                captionRect.anchoredPosition = new Vector2(0f, 18f);
+                captionRect.sizeDelta = new Vector2(StreetMiniTableLayout.HiLoOpenSlotWidth - 16f, 28f);
+
+                var sub = CreateHiLoLabel(holder.transform, "SubCaption", "On START HAND",
+                    StreetMiniTableLayout.HiLoOpenSubLabelFontSize, StreetMiniTableLayout.HiLoOpenSubLabelFontSize,
+                    UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Normal);
+                var subRect = sub.rectTransform;
+                subRect.anchorMin = new Vector2(0.5f, 0.5f);
+                subRect.anchorMax = new Vector2(0.5f, 0.5f);
+                subRect.pivot = new Vector2(0.5f, 0.5f);
+                subRect.anchoredPosition = new Vector2(0f, -16f);
+                subRect.sizeDelta = new Vector2(StreetMiniTableLayout.HiLoOpenSlotWidth - 8f, 24f);
                 _hiLoOpenPlaceholder = holder;
             }
             else
@@ -867,7 +1103,11 @@ namespace HouseEdge.UI
                 _hiLoOpenPlaceholder = hiLo.Find("HiLoOpenPlaceholder").gameObject;
             }
             if (_hiLoOpenPlaceholder != null)
+            {
+                PlaceLocalNode(_hiLoOpenPlaceholder.transform, StreetMiniTableLayout.HiLoOpenSlotFrameRect);
+                _hiLoOpenPlaceholder.transform.SetAsFirstSibling();
                 _hiLoOpenPlaceholder.SetActive(_openCardImage == null || _openCardImage.sprite == null || !_openCardImage.enabled);
+            }
         }
 
         private void EnsureHiLoDeck(Transform hiLo)
@@ -885,9 +1125,7 @@ namespace HouseEdge.UI
                     var deck = new GameObject("HiLoDeck", typeof(RectTransform));
                     deck.transform.SetParent(hiLo, false);
                     deck.transform.SetAsFirstSibling();
-                    PlaceCenterNode(deck.transform, StreetMiniTableLayout.HiLoDeckX,
-                        StreetMiniTableLayout.HiLoDeckY, StreetMiniTableLayout.HiLoDeckCardWidth,
-                        StreetMiniTableLayout.HiLoDeckCardHeight);
+                    PlaceLocalNode(deck.transform, StreetMiniTableLayout.HiLoDeckRect);
                     for (int i = 0; i < StreetMiniTableLayout.HiLoDeckCardCount; i++)
                     {
                         var cardObj = new GameObject("DeckCard" + i, typeof(RectTransform), typeof(Image));
@@ -909,81 +1147,282 @@ namespace HouseEdge.UI
                         cardImage.preserveAspect = true;
                         cardImage.raycastTarget = false;
                     }
-                    MakeHiLoDecorLabel(hiLo, "HiLoDeckLabel", "Deck", StreetMiniTableLayout.HiLoDeckX);
                     _hiLoDeck = deck;
                 }
             }
+            if (_hiLoDeck != null)
+            {
+                PlaceLocalNode(_hiLoDeck.transform, StreetMiniTableLayout.HiLoDeckRect);
+                _hiLoDeck.transform.SetAsFirstSibling();
+            }
+            if (hiLo.Find("HiLoDeckLabel") == null)
+            {
+                CreateHiLoLabel(hiLo, "HiLoDeckLabel", "Deck", StreetMiniTableLayout.HiLoDeckLabelFontSize,
+                    StreetMiniTableLayout.HiLoDeckLabelFontSizeMin, StreetCream,
+                    TextAlignmentOptions.Center, FontStyles.Bold);
+            }
+            Transform deckLabel = hiLo.Find("HiLoDeckLabel");
+            if (deckLabel != null) PlaceLocalNode(deckLabel, StreetMiniTableLayout.HiLoDeckLabelRect);
+        }
+
+        private Sprite HiLoTileSpriteForIndex(int index)
+        {
+            string[] chipButtons = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button" };
+            if (index < 0 || index >= chipButtons.Length) return null;
+            Transform chipIcon = transform.Find(chipButtons[index] + "/ChipImage");
+            Image icon = chipIcon != null ? chipIcon.GetComponent<Image>() : null;
+            return icon != null ? icon.sprite : null;
         }
 
         private void EnsureHiLoChipRail(Transform hiLo)
         {
-            if (_hiLoRail != null) return;
-            Transform existing = hiLo.Find("HiLoChipRail");
-            if (existing != null)
+            if (_hiLoRail == null)
             {
-                _hiLoRail = existing.gameObject;
+                Transform existing = hiLo.Find("HiLoChipRail");
+                if (existing != null)
+                {
+                    _hiLoRail = existing.gameObject;
+                }
+                else
+                {
+                    var rail = new GameObject("HiLoChipRail", typeof(RectTransform));
+                    rail.transform.SetParent(hiLo, false);
+                    rail.transform.SetAsFirstSibling();
+                    PlaceLocalNode(rail.transform, StreetMiniTableLayout.HiLoRailRect);
+
+                    var trayObj = new GameObject("Tray", typeof(RectTransform), typeof(Image));
+                    trayObj.transform.SetParent(rail.transform, false);
+                    StretchToParent(trayObj.transform);
+                    var tray = trayObj.GetComponent<Image>();
+                    tray.sprite = GetHiLoRailTraySprite();
+                    tray.type = Image.Type.Sliced;
+                    tray.pixelsPerUnitMultiplier = 1f;
+                    tray.raycastTarget = false;
+
+                    var titleObj = CreateHiLoLabel(rail.transform, "RailTitle", "CHIP RAIL",
+                        StreetMiniTableLayout.HiLoRailTitleFontSize, StreetMiniTableLayout.HiLoRailTitleFontSizeMin,
+                        StreetGold, TextAlignmentOptions.Center, FontStyles.Bold);
+                    PlaceRelativeNode(titleObj.transform, new UiLayoutRect(
+                        StreetMiniTableLayout.HiLoRailTitleRect.X - StreetMiniTableLayout.HiLoRailX,
+                        StreetMiniTableLayout.HiLoRailTitleRect.Y - StreetMiniTableLayout.HiLoRailTop,
+                        StreetMiniTableLayout.HiLoRailTitleRect.Width, StreetMiniTableLayout.HiLoRailTitleRect.Height));
+
+                    _hiLoRailCells = new Image[StreetMiniTableLayout.HiLoRailChipCount];
+                    _hiLoRailRings = new Image[StreetMiniTableLayout.HiLoRailChipCount];
+                    _hiLoRailLabels = new TextMeshProUGUI[StreetMiniTableLayout.HiLoRailChipCount];
+                    for (int i = 0; i < StreetMiniTableLayout.HiLoRailChipCount; i++)
+                    {
+                        UiLayoutRect cellGlobal = StreetMiniTableLayout.HiLoRailCellRect(i);
+                        UiLayoutRect cellLocal = new UiLayoutRect(
+                            cellGlobal.X - StreetMiniTableLayout.HiLoRailX,
+                            cellGlobal.Y - StreetMiniTableLayout.HiLoRailTop,
+                            cellGlobal.Width, cellGlobal.Height);
+                        var cellObj = new GameObject("RailCell" + i, typeof(RectTransform), typeof(Image));
+                        cellObj.transform.SetParent(rail.transform, false);
+                        PlaceRelativeNode(cellObj.transform, cellLocal);
+                        var cellImage = cellObj.GetComponent<Image>();
+                        UiRoundedStyle.ApplySurface(cellImage, HiLoRailCellColor(false));
+                        cellImage.raycastTarget = false;
+                        _hiLoRailCells[i] = cellImage;
+
+                        UiLayoutRect chipGlobal = StreetMiniTableLayout.HiLoRailChipRect(i);
+                        float chipCenterX = chipGlobal.X + chipGlobal.Width * 0.5f - cellGlobal.X;
+                        float chipCenterY = chipGlobal.Y + chipGlobal.Height * 0.5f - cellGlobal.Y;
+
+                        var ringObj = new GameObject("SelectRing", typeof(RectTransform), typeof(Image));
+                        ringObj.transform.SetParent(cellObj.transform, false);
+                        var ringRect = ringObj.GetComponent<RectTransform>();
+                        ringRect.anchorMin = new Vector2(0f, 1f);
+                        ringRect.anchorMax = new Vector2(0f, 1f);
+                        ringRect.pivot = new Vector2(0.5f, 0.5f);
+                        ringRect.sizeDelta = new Vector2(StreetMiniTableLayout.HiLoRailSelectedRingSize,
+                            StreetMiniTableLayout.HiLoRailSelectedRingSize);
+                        ringRect.anchoredPosition = new Vector2(chipCenterX, -chipCenterY);
+                        var ringImage = ringObj.GetComponent<Image>();
+                        ringImage.sprite = GetHiLoSelectedRingSprite();
+                        ringImage.color = UiTheme.Amber300;
+                        ringImage.raycastTarget = false;
+                        ringImage.enabled = false;
+                        _hiLoRailRings[i] = ringImage;
+
+                        var chipObj = new GameObject("RailChip" + i, typeof(RectTransform), typeof(Image));
+                        chipObj.transform.SetParent(cellObj.transform, false);
+                        var chipRect = chipObj.GetComponent<RectTransform>();
+                        chipRect.anchorMin = new Vector2(0f, 1f);
+                        chipRect.anchorMax = new Vector2(0f, 1f);
+                        chipRect.pivot = new Vector2(0.5f, 0.5f);
+                        chipRect.sizeDelta = new Vector2(StreetMiniTableLayout.HiLoRailChipSize,
+                            StreetMiniTableLayout.HiLoRailChipSize);
+                        chipRect.anchoredPosition = new Vector2(chipCenterX, -chipCenterY);
+                        var chipImage = chipObj.GetComponent<Image>();
+                        Sprite sprite = HiLoTileSpriteForIndex(i);
+                        if (sprite != null)
+                        {
+                            chipImage.sprite = sprite;
+                            chipImage.preserveAspect = true;
+                        }
+                        else
+                        {
+                            // P7 chip_stack_10_a gelene kadar $10 (ve olası eksik) için
+                            // renkli yedek fiş: mavi gövde + beyaz kenar blokları.
+                            chipImage.sprite = GetHiLoBadgeSprite();
+                            chipImage.color = i == 0 ? ChipFallbackBodyColor
+                                : new Color(0.36f, 0.42f, 0.50f, 1f);
+                            BuildHiLoTileFallback(chipObj.transform, i == 0
+                                ? ChipFallbackEdgeColor : new Color(0.88f, 0.90f, 0.93f, 1f));
+                        }
+                        chipImage.raycastTarget = false;
+
+                        UiLayoutRect labelGlobal = StreetMiniTableLayout.HiLoRailChipLabelRect(i);
+                        UiLayoutRect labelLocal = new UiLayoutRect(
+                            labelGlobal.X - cellGlobal.X, labelGlobal.Y - cellGlobal.Y,
+                            labelGlobal.Width, labelGlobal.Height);
+                        TextMeshProUGUI valueLabel = CreateHiLoLabel(cellObj.transform, "ChipLabel",
+                            StreetMiniTableLayout.HiLoRailChipLabels[i],
+                            StreetMiniTableLayout.HiLoRailChipLabelFontSize,
+                            StreetMiniTableLayout.HiLoRailChipLabelFontSizeMin,
+                            StreetCream, TextAlignmentOptions.Center, FontStyles.Bold);
+                        PlaceRelativeNode(valueLabel.transform, labelLocal);
+                        _hiLoRailLabels[i] = valueLabel;
+                    }
+                    _hiLoRail = rail;
+                }
+            }
+            if (_hiLoRail != null) PlaceLocalNode(_hiLoRail.transform, StreetMiniTableLayout.HiLoRailRect);
+        }
+
+        private static void BuildHiLoTileFallback(Transform chip, Color edgeColor)
+        {
+            float[] angles = { 0f, 45f, 90f, 135f, 180f, 225f, 270f, 315f };
+            float size = StreetMiniTableLayout.HiLoRailChipSize;
+            for (int k = 0; k < angles.Length; k++)
+            {
+                float rad = angles[k] * Mathf.Deg2Rad;
+                var blockObj = new GameObject("EdgeBlock" + k, typeof(RectTransform), typeof(Image));
+                blockObj.transform.SetParent(chip, false);
+                var blockRect = blockObj.GetComponent<RectTransform>();
+                blockRect.anchorMin = new Vector2(0.5f, 0.5f);
+                blockRect.anchorMax = new Vector2(0.5f, 0.5f);
+                blockRect.pivot = new Vector2(0.5f, 0.5f);
+                blockRect.sizeDelta = new Vector2(7f, 9f);
+                blockRect.anchoredPosition = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * (size * 0.36f);
+                blockRect.localRotation = Quaternion.Euler(0f, 0f, angles[k]);
+                var blockImage = blockObj.GetComponent<Image>();
+                blockImage.color = edgeColor;
+                blockImage.raycastTarget = false;
+            }
+        }
+
+        private static void PlaceRelativeNode(Transform node, UiLayoutRect local)
+        {
+            if (node == null) return;
+            var rect = node.GetComponent<RectTransform>();
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(local.X, -local.Y);
+            rect.sizeDelta = new Vector2(local.Width, local.Height);
+        }
+
+        public static Color HiLoRailCellColor(bool selected)
+        {
+            return selected ? UiTheme.Navy600 : UiTheme.Navy700;
+        }
+
+        private void ApplyHiLoRailSelection()
+        {
+            if (_hiLoRailCells == null || _hiLoRailRings == null) return;
+            for (int i = 0; i < _hiLoRailCells.Length; i++)
+            {
+                bool selected = i == _selectedRailChipIndex;
+                if (_hiLoRailCells[i] != null)
+                    _hiLoRailCells[i].color = HiLoRailCellColor(selected);
+                if (_hiLoRailRings[i] != null)
+                {
+                    _hiLoRailRings[i].enabled = selected;
+                    _hiLoRailRings[i].color = selected ? UiTheme.Amber300 : new Color(0f, 0f, 0f, 0f);
+                }
+                if (_hiLoRailLabels[i] != null)
+                    _hiLoRailLabels[i].color = selected ? UiTheme.Gold400 : StreetCream;
+            }
+        }
+
+        private void RefreshHiLoPromptState()
+        {
+            if (_hiLoPromptText == null) return;
+            bool idle = _openCardImage == null || _openCardImage.sprite == null || !_openCardImage.enabled;
+            _hiLoPromptText.text = idle ? StreetMiniTableLayout.HiLoPromptIdleText
+                : StreetMiniTableLayout.HiLoPromptActiveText;
+            PlaceLocalNode(_hiLoPromptText.transform, idle
+                ? StreetMiniTableLayout.HiLoPromptIdleRect
+                : StreetMiniTableLayout.HiLoPromptActiveRect);
+        }
+
+        private void EnsureHiLoIdleGuide()
+        {
+            if (_hiLoIdleGuide != null) return;
+            if (transform.Find("HiLoIdleGuide") != null)
+            {
+                _hiLoIdleGuide = transform.Find("HiLoIdleGuide").gameObject;
                 return;
             }
-            string[] chipButtons = { "Chip25Button", "Chip50Button", "Chip100Button", "Chip25Button" };
-            var chipSprites = new List<Sprite>();
-            for (int i = 0; i < chipButtons.Length; i++)
+            var guide = new GameObject("HiLoIdleGuide", typeof(RectTransform));
+            guide.transform.SetParent(transform, false);
+            StretchToParent(guide.transform);
+            guide.transform.SetAsLastSibling();
+            for (int i = 0; i < StreetMiniTableLayout.HiLoGuideSteps.Length; i++)
             {
-                Transform chipIcon = transform.Find(chipButtons[i] + "/ChipImage");
-                Image icon = chipIcon != null ? chipIcon.GetComponent<Image>() : null;
-                chipSprites.Add(icon != null ? icon.sprite : null);
+                UiLayoutRect pill = StreetMiniTableLayout.HiLoGuidePillRect(i);
+                var pillObj = new GameObject("GuideStep" + i, typeof(RectTransform), typeof(Image), typeof(Outline));
+                pillObj.transform.SetParent(guide.transform, false);
+                var pillRect = pillObj.GetComponent<RectTransform>();
+                pillRect.anchorMin = new Vector2(0f, 1f);
+                pillRect.anchorMax = new Vector2(0f, 1f);
+                pillRect.pivot = new Vector2(0f, 1f);
+                pillRect.anchoredPosition = new Vector2(pill.X, -pill.Y);
+                pillRect.sizeDelta = new Vector2(pill.Width, pill.Height);
+                var pillImage = pillObj.GetComponent<Image>();
+                pillImage.sprite = UiRoundedStyle.RoundedSprite();
+                pillImage.type = Image.Type.Sliced;
+                pillImage.color = new Color(StreetNavy.r, StreetNavy.g, StreetNavy.b, 0.92f);
+                pillImage.raycastTarget = false;
+                var outline = pillObj.GetComponent<Outline>();
+                outline.effectDistance = new Vector2(1f, -1f);
+                outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.55f);
+                var label = CreateHiLoLabel(pillObj.transform, "Label",
+                    StreetMiniTableLayout.HiLoGuideSteps[i], StreetMiniTableLayout.HiLoGuideFontSize,
+                    StreetMiniTableLayout.HiLoGuideFontSizeMin, StreetCream,
+                    TextAlignmentOptions.Center, FontStyles.Bold);
+                StretchToParent(label.transform);
+                var labelRect = label.rectTransform;
+                labelRect.offsetMin = new Vector2(10f, 2f);
+                labelRect.offsetMax = new Vector2(-10f, -2f);
             }
-            bool anyChip = false;
-            for (int i = 0; i < chipSprites.Count; i++) if (chipSprites[i] != null) anyChip = true;
-            if (!anyChip) return;
+            _hiLoIdleGuide = guide;
+            _hiLoIdleGuide.SetActive(false);
+        }
 
-            var rail = new GameObject("HiLoChipRail", typeof(RectTransform));
-            rail.transform.SetParent(hiLo, false);
-            rail.transform.SetAsFirstSibling();
-            PlaceCenterNode(rail.transform, StreetMiniTableLayout.HiLoRailX,
-                StreetMiniTableLayout.HiLoRailY, StreetMiniTableLayout.HiLoRailWidth,
-                StreetMiniTableLayout.HiLoRailHeight);
-
-            var trayObj = new GameObject("Tray", typeof(RectTransform), typeof(Image));
-            trayObj.transform.SetParent(rail.transform, false);
-            StretchToParent(trayObj.transform);
-            var tray = trayObj.GetComponent<Image>();
-            tray.sprite = GetHiLoRailTraySprite();
-            tray.type = Image.Type.Sliced;
-            tray.pixelsPerUnitMultiplier = 1f;
-            tray.raycastTarget = false;
-
-            int count = chipSprites.Count;
-            for (int i = 0; i < count; i++)
-            {
-                if (chipSprites[i] == null) continue;
-                var chipObj = new GameObject("RailChip" + i, typeof(RectTransform), typeof(Image));
-                chipObj.transform.SetParent(rail.transform, false);
-                var chipRect = chipObj.GetComponent<RectTransform>();
-                chipRect.anchorMin = new Vector2(0.5f, 0.5f);
-                chipRect.anchorMax = new Vector2(0.5f, 0.5f);
-                chipRect.pivot = new Vector2(0.5f, 0.5f);
-                chipRect.sizeDelta = new Vector2(StreetMiniTableLayout.HiLoRailChipSize,
-                    StreetMiniTableLayout.HiLoRailChipSize);
-                chipRect.anchoredPosition = new Vector2(
-                    (i - (count - 1) * 0.5f) * StreetMiniTableLayout.HiLoRailChipSpacing, 0f);
-                var chipImage = chipObj.GetComponent<Image>();
-                chipImage.sprite = chipSprites[i];
-                chipImage.preserveAspect = true;
-                chipImage.raycastTarget = false;
-            }
-            MakeHiLoDecorLabel(hiLo, "HiLoChipRailLabel", "Chip rail", StreetMiniTableLayout.HiLoRailX);
-            _hiLoRail = rail;
+        private void RefreshHiLoIdleGuideVisibility()
+        {
+            if (_hiLoIdleGuide == null) return;
+            bool hiLoIdle = _hiLoVisual != null && _hiLoVisual.activeSelf
+                && (_openCardImage == null || _openCardImage.sprite == null || !_openCardImage.enabled)
+                && (_actionsRoot == null || _actionsRoot.childCount == 0);
+            if (_hiLoIdleGuide.activeSelf != hiLoIdle) _hiLoIdleGuide.SetActive(hiLoIdle);
         }
 
         private static Sprite _hiLoOpenSlotFrameSprite;
         private static Sprite _hiLoRailTraySprite;
+        private static Sprite _hiLoBadgeSprite;
+        private static Sprite _hiLoSelectedRingSprite;
 
-        /// <summary>Boş kart yuvası için yumuşak köşeli, ince kesikli çerçeve.</summary>
+        /// <summary>Boş kart yuvası için yumuşak köşeli, kesikli çerçeve (154×212).</summary>
         public static Sprite GetHiLoSlotFrameSprite()
         {
             if (_hiLoOpenSlotFrameSprite != null) return _hiLoOpenSlotFrameSprite;
-            const int w = 136;
-            const int h = 194;
+            int w = Mathf.RoundToInt(StreetMiniTableLayout.HiLoOpenSlotWidth);
+            int h = Mathf.RoundToInt(StreetMiniTableLayout.HiLoOpenSlotHeight);
             var texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
             texture.filterMode = FilterMode.Bilinear;
             texture.wrapMode = TextureWrapMode.Clamp;
@@ -997,11 +1436,10 @@ namespace HouseEdge.UI
                     float dy = Mathf.Max(0f, Mathf.Max(radius - (y + 0.5f), (y + 0.5f) - (h - radius)));
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
                     float inside = Mathf.Clamp01(radius - dist + 0.5f);
-                    float edge = Mathf.Abs(dist - (radius - 1f));
                     // 6 px aralık, 5 px çizgi: kesikli ama yumuşak bir yuva çerçevesi.
                     bool dash = ((x + y) / 13) % 2 == 0;
                     float line = (dist > radius - 3.2f && dash) ? 1f : 0f;
-                    float alpha = Mathf.Min(inside, Mathf.Max(inside * 0.10f, line * inside));
+                    float alpha = Mathf.Min(inside, Mathf.Max(inside * 0.16f, line * inside));
                     pixels[y * w + x] = new Color(1f, 0.95f, 0.82f, alpha);
                 }
             }
@@ -1013,17 +1451,17 @@ namespace HouseEdge.UI
             return _hiLoOpenSlotFrameSprite;
         }
 
-        /// <summary>Fiş rayı tepsisi: koyu lacivert zemin + ince altın kenar (9-slice 24 px).</summary>
+        /// <summary>Fiş rafı tepsisi: koyu lacivert zemin + ince altın kenar (9-slice 22 px).</summary>
         public static Sprite GetHiLoRailTraySprite()
         {
             if (_hiLoRailTraySprite != null) return _hiLoRailTraySprite;
-            const int size = 48;
-            const float radius = 14f;
+            const int size = 64;
+            const float radius = 16f;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             texture.filterMode = FilterMode.Bilinear;
             texture.wrapMode = TextureWrapMode.Clamp;
             var pixels = new Color[size * size];
-            Color fill = new Color32(0x1B, 0x25, 0x3D, 0xE8);
+            Color fill = new Color32(0x1B, 0x25, 0x3D, 0xF2);
             Color border = new Color32(0xD9, 0xAE, 0x5E, 0xF0);
             for (int y = 0; y < size; y++)
             {
@@ -1034,7 +1472,7 @@ namespace HouseEdge.UI
                     float dist = Mathf.Sqrt(qx * qx + qy * qy);
                     float inside = Mathf.Clamp01(radius - dist + 0.5f);
                     if (inside <= 0f) { pixels[y * size + x] = new Color(0f, 0f, 0f, 0f); continue; }
-                    float borderWidth = 2.2f;
+                    float borderWidth = 2.4f;
                     bool isBorder = dist > radius - borderWidth - 0.5f;
                     Color c = isBorder ? border : fill;
                     c.a *= inside;
@@ -1045,18 +1483,82 @@ namespace HouseEdge.UI
             texture.Apply(false, true);
             _hiLoRailTraySprite = Sprite.Create(texture, new Rect(0, 0, size, size),
                 new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
-                new Vector4(18f, 18f, 18f, 18f));
+                new Vector4(22f, 22f, 22f, 22f));
             _hiLoRailTraySprite.name = "HiLoRailTray";
             return _hiLoRailTraySprite;
         }
 
+        /// <summary>Daire rozet/fiş gövdesi sprite'ı (yumuşak kenarlı beyaz disk; renkle boyanır).</summary>
+        public static Sprite GetHiLoBadgeSprite()
+        {
+            if (_hiLoBadgeSprite != null) return _hiLoBadgeSprite;
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            float center = (size - 1) * 0.5f;
+            float radius = size * 0.46f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01(radius - dist + 0.5f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _hiLoBadgeSprite = Sprite.Create(texture, new Rect(0, 0, size, size),
+                new Vector2(0.5f, 0.5f), 100f);
+            _hiLoBadgeSprite.name = "HiLoBadgeDisc";
+            return _hiLoBadgeSprite;
+        }
+
+        /// <summary>Seçili fişin altın halkası: dış parlaklık + 4 px amber çember.</summary>
+        public static Sprite GetHiLoSelectedRingSprite()
+        {
+            if (_hiLoSelectedRingSprite != null) return _hiLoSelectedRingSprite;
+            const int size = 80;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            float center = (size - 1) * 0.5f;
+            float outer = size * 0.49f;
+            float inner = size * 0.38f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ring = Mathf.Clamp01((outer - dist) * 1.4f) * Mathf.Clamp01((dist - inner) * 1.1f);
+                    float glow = dist > inner - 4f && dist < outer ? 0.35f : 0f;
+                    float alpha = Mathf.Clamp01(Mathf.Max(ring, glow) * Mathf.Clamp01((outer + 2f - dist)));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _hiLoSelectedRingSprite = Sprite.Create(texture, new Rect(0, 0, size, size),
+                new Vector2(0.5f, 0.5f), 100f);
+            _hiLoSelectedRingSprite.name = "HiLoSelectedRing";
+            return _hiLoSelectedRingSprite;
+        }
+
         private void ApplyVisualTextStyles()
         {
-            StyleText(_potText, 26f, 20f, UiTheme.Amber300, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
-            StyleText(_openCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
-                TextAlignmentOptions.Center, FontStyles.Normal, false, true);
-            StyleText(_nextCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
-                TextAlignmentOptions.Center, FontStyles.Normal, false, true);
+            StyleText(_potText, StreetMiniTableLayout.HiLoPotFontSize, StreetMiniTableLayout.HiLoPotFontSizeMin,
+                UiTheme.Gold400, TextAlignmentOptions.Right, FontStyles.Bold, false, true);
+            StyleText(_openCardLabel, StreetMiniTableLayout.CardLabelFontSize, StreetMiniTableLayout.CardLabelFontSizeMin,
+                StreetCream, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            StyleText(_nextCardLabel, StreetMiniTableLayout.CardLabelFontSize, StreetMiniTableLayout.CardLabelFontSizeMin,
+                StreetCream, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             StyleText(_diceSumText, 26f, 20f, UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             StyleText(_shellPromptText, StreetMiniTableLayout.ShellPromptFontSize, StreetMiniTableLayout.ShellPromptFontSizeMin,
                 UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
@@ -1102,6 +1604,7 @@ namespace HouseEdge.UI
             {
                 ApplyViewSkin();
                 RefreshActionStylesIfChanged();
+                RefreshHiLoIdleGuideVisibility();
             }
             if (!_shuffling) return;
             _shuffleSeconds += Time.deltaTime;
@@ -1156,7 +1659,6 @@ namespace HouseEdge.UI
             int count = 0;
             for (int i = 0; i < buttons.Length; i++) if (buttons[i] != null) count++;
             if (count == 0) return;
-            const float containerWidth = 1120f;
             Image greenTemplate = FindTemplateImage("StartHandButton");
             Image redTemplate = FindTemplateImage("CheatButton");
             Image creamTemplate = FindTemplateImage("BetMinusButton");
@@ -1177,31 +1679,12 @@ namespace HouseEdge.UI
                 // kırmızı Lower krem metin (tümü ≥4.5:1). Düğmeler panelin kapsül diliyle
                 // (START HAND yeşil, CHEAT kırmızı, krem ikincil) aynı 9-slice sprite'ı kullanır.
                 var rect = button.GetComponent<RectTransform>();
-                float width;
-                float height;
-                float x;
-                float y;
-                if (isRoll && count == 1)
-                {
-                    width = 300f;
-                    height = 58f;
-                    x = (containerWidth - width) * 0.5f;
-                    y = 15f;
-                }
-                else
-                {
-                    float gap = 12f;
-                    width = count == 1 ? 300f : Mathf.Min(210f, (containerWidth - (count - 1) * gap) / count);
-                    height = 60f;
-                    float total = count * width + (count - 1) * gap;
-                    x = (containerWidth - total) * 0.5f + index * (width + gap);
-                    y = 14f;
-                }
+                UiLayoutRect actionRect = StreetMiniTableLayout.ActionButtonRect(index, count, isRoll);
                 rect.anchorMin = new Vector2(0f, 1f);
                 rect.anchorMax = new Vector2(0f, 1f);
                 rect.pivot = new Vector2(0f, 1f);
-                rect.anchoredPosition = new Vector2(x, -y);
-                rect.sizeDelta = new Vector2(width, height);
+                rect.anchoredPosition = new Vector2(actionRect.X, -actionRect.Y);
+                rect.sizeDelta = new Vector2(actionRect.Width, actionRect.Height);
 
                 var layoutElement = button.GetComponent<LayoutElement>();
                 if (layoutElement != null) layoutElement.ignoreLayout = true;
@@ -1252,8 +1735,8 @@ namespace HouseEdge.UI
                     var labelRect = label.rectTransform;
                     labelRect.anchorMin = Vector2.zero;
                     labelRect.anchorMax = Vector2.one;
-                    labelRect.offsetMin = new Vector2(12f, 2f);
-                    labelRect.offsetMax = new Vector2(-12f, -2f);
+                    labelRect.offsetMin = new Vector2(16f, 2f);
+                    labelRect.offsetMax = new Vector2(-16f, -2f);
                 }
                 index++;
             }
@@ -1316,6 +1799,8 @@ namespace HouseEdge.UI
             UiLookup.SetText(_betText, "Bet $" + bet);
             UiLookup.SetText(_maxBetText,
                 "Max $" + maxBet + " · min $" + minBet + " · cash $" + cash);
+            _selectedRailChipIndex = StreetMiniTableLayout.SelectedRailChipIndex(bet);
+            ApplyHiLoRailSelection();
             SetButtonInteractable("BetMinusButton", editable);
             SetButtonInteractable("BetPlusButton", editable);
             SetButtonInteractable("Chip10Button", editable);
@@ -1342,6 +1827,8 @@ namespace HouseEdge.UI
             UiLookup.SetText(_potText, potText ?? "");
             if (_hiLoOpenPlaceholder != null)
                 _hiLoOpenPlaceholder.SetActive(openSprite == null);
+            RefreshHiLoPromptState();
+            RefreshHiLoIdleGuideVisibility();
         }
 
         public Sprite CardBackSprite { get { return _cardBackSprite; } }
