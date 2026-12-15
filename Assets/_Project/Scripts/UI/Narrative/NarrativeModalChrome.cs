@@ -683,7 +683,7 @@ namespace HouseEdge.UI
             for (int i = 0; i < _hidden.Count; i++)
             {
                 GameObject hidden = _hidden[i];
-                if (hidden == null) continue;
+                if (hidden == null || !hidden.scene.isLoaded) continue;
                 // FIX-27: Koordinatöre kayıtlı modal kökleri (rapor/karar)
                 // yalnız koordinatör üzerinden açılır; eski bir _hidden
                 // listesinden geri açılarak ikinci modal yaratılamaz.
@@ -694,7 +694,8 @@ namespace HouseEdge.UI
             _hidden.Clear();
             for (int i = 0; i < _hiddenTutorialCanvases.Count; i++)
             {
-                if (_hiddenTutorialCanvases[i] != null) _hiddenTutorialCanvases[i].SetActive(true);
+                var overlay = _hiddenTutorialCanvases[i];
+                if (overlay != null && overlay.scene.isLoaded) overlay.SetActive(true);
             }
             _hiddenTutorialCanvases.Clear();
         }
