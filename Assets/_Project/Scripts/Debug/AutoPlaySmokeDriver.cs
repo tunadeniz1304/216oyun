@@ -1033,6 +1033,7 @@ namespace HouseEdge.SmokeTest
                         instantLabel = icon != null ? ButtonLabel(icon) : "";
                         instantOk = icon != null && SafeInvoke(icon, "instant event icon");
                         yield return new WaitForSecondsRealtime(0.6f);
+                        if (_diagMode) yield return Capture("06c_event_pin_clicked.png");
                         break;
                     }
                 }
@@ -1451,6 +1452,24 @@ namespace HouseEdge.SmokeTest
                 if (mapClicked)
                 {
                     yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f, "citymap via relocate button");
+                    if (_diagMode)
+                    {
+                        // r12 diag: hafta sonrasi siralama (18b canli degerler kaniti).
+                        if (SceneManager.GetActiveScene().name != "CityMap")
+                        {
+                            FileLog("DIAG 18b: CityMap sahnesine kestirme gecis");
+                            SceneFlow.LoadCityMap();
+                            yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f, "citymap (18b)");
+                            yield return new WaitForSecondsRealtime(0.8f);
+                        }
+                        bool rank2 = ClickButtonNamed("RankingsButton");
+                        yield return new WaitForSecondsRealtime(0.8f);
+                        var ranking2 = FindInScene<RankingPanel>();
+                        FileLog("DIAG 18b ranking clicked=" + rank2 + " open=" + (ranking2 != null && ranking2.gameObject.activeInHierarchy));
+                        yield return Capture("18b_ranking_after_week.png");
+                        if (ranking2 != null) ClickButtonIn(ranking2.transform, "CloseButton");
+                        yield return new WaitForSecondsRealtime(0.4f);
+                    }
                     if (!_diagMode) yield return Capture("08b_citymap_relocate.png");
                     // Haritadan geri: LeaveButton ("Back") mekana doner (yoksa kestirme gunluklenir).
                     bool backClicked = ClickButtonNamed("LeaveButton");
@@ -2299,8 +2318,18 @@ namespace HouseEdge.SmokeTest
             if (_diagMode) yield return ClearDecisionOverReportCo();
             yield return Capture(crowdCapture);
             float waited = 0f;
+            bool queueLogged = false;
             while (waited < 70f && !ReportVisible())
             {
+                if (_diagMode && !queueLogged)
+                {
+                    var dcq = FindInScene<DecisionEventCard>();
+                    if (dcq != null && dcq.gameObject.activeInHierarchy)
+                    {
+                        queueLogged = true;
+                        FileLog("DIAG queue[" + tag + "]: karar acik, rapor kuyrukta bekleniyor");
+                    }
+                }
                 yield return HandleDecisionCardCo();
                 yield return DismissNarrative("tierflow-report-wait-" + tag);
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -2311,6 +2340,8 @@ namespace HouseEdge.SmokeTest
                 + (rp != null ? FirstLines(rp.LastBodyText, 6) : "?") + "' cashAfter=" + CashOf(GameSession.Instance));
             if (ReportVisible())
             {
+                // r12 diag: tier2 raporundan Wages satiri kaniti (12d).
+                if (_diagMode && tag == "tier2") yield return Capture("12d_report_wages.png");
                 ClickButtonIn(rp.transform, "ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
                     && GameSession.Instance != null && GameSession.Instance.State != null
