@@ -124,10 +124,20 @@ namespace HouseEdge.UI
         public const float CardContentWidth = PanelWidth - 2f * CardsRootPaddingX; // 1176
         public const float CardTextX = 24f;
         public const float CardTextWidth = 760f;
-        public const float CardTitleFontSize = 28f;
-        public const float CardTitleMinFontSize = 20f;
-        public const float CardDetailFontSize = 22f;
-        public const float CardDetailMinFontSize = 16f;
+        // FIX-14 (VP9-23): hiyerarsi ad -> meta. Slot adi 24 px ustte, bilgi
+        // satiri (gece/mekan/kasa/tarih) 16 px altta; dikey bosluklar dengeli
+        // (ust 24, alt 24) ve Load/Delete hizasi (y=64, 44 px) degismedi.
+        public const float CardTitleFontSize = 24f;
+        public const float CardTitleMinFontSize = 17f;
+        public const float CardMetaFontSize = 16f;
+        public const float CardMetaMinFontSize = 16f;
+        // Geriye uyumlu adlar (eski cagrilar/telemetri).
+        public const float CardDetailFontSize = CardMetaFontSize;
+        public const float CardDetailMinFontSize = CardMetaMinFontSize;
+        public const float CardTitleTop = 24f;
+        public const float CardTitleHeight = 38f;
+        public const float CardMetaTop = 66f;
+        public const float CardMetaHeight = 28f;
         public const float CardButtonX = 800f;
         public const float CardButtonSpacing = 12f;
         public const float CardButtonWidth = 170f;
@@ -137,7 +147,7 @@ namespace HouseEdge.UI
 
         public static readonly Color CardBackgroundColor = UiTheme.WithAlpha(UiTheme.Navy700, 0.96f);
         public static readonly Color CardTitleColor = UiTheme.Cream100;
-        public static readonly Color CardDetailColor = UiTheme.Cream100;
+        public static readonly Color CardDetailColor = UiTheme.ModalBodyText;
         public static readonly Color LoadButtonColor = UiTheme.Cream100;
         public static readonly Color LoadButtonTextColor = UiTheme.Ink900;
         public static readonly Color DeleteButtonColor = UiTheme.Red600;
@@ -145,19 +155,70 @@ namespace HouseEdge.UI
         public static readonly Color DisabledButtonTint = new Color(0.55f, 0.58f, 0.62f, 0.38f);
         public static readonly Color DisabledButtonLabelColor = UiTheme.Hex("8C97A3");
 
+        /// <summary>Slot adi (birincil baslik): kartin ustunde, tek gercek ad.</summary>
+        public static Rect CardTitleRect()
+        {
+            return new Rect(CardTextX, CardTitleTop, CardTextWidth, CardTitleHeight);
+        }
+
+        /// <summary>Meta satiri (gece · mekan · kasa · tarih): adin ALTINDA.</summary>
+        public static Rect CardMetaRect()
+        {
+            return new Rect(CardTextX, CardMetaTop, CardTextWidth, CardMetaHeight);
+        }
+
         public static Rect CardButtonRect(bool delete)
         {
             return new Rect(delete ? CardDeleteButtonX : CardButtonX, CardButtonTopY,
                 CardButtonWidth, CardButtonHeight);
         }
 
-        /// <summary>R8: kart icindeki metin/dugme bloklari kart genisligi icinde mi?</summary>
+        /// <summary>
+        /// FIX-14: kart basligi slot adi+oyuncu; meta satiri ayni bilgileri
+        /// tekrar etmeden gece/mekan/kasa/tarihi tasir (bos/bozuk slotlar dahil).
+        /// </summary>
+        public static string SlotTitleText(string slotLabel, string playerName, bool exists)
+        {
+            string label = slotLabel ?? "";
+            if (!exists) return label;
+            string name = playerName ?? "";
+            if (name.Length == 0) return label;
+            return label + " — " + name;
+        }
+
+        /// <summary>
+        /// Meta satiri: kasa HudTextFormatter.FormatCash ile binlik ayiricili
+        /// yazilir; bos slot "Empty slot", bozuk dosya "Damaged save — ...".
+        /// </summary>
+        public static string SlotMetaText(bool exists, bool fileExists, int nightNumber, string venueName,
+            int cash, string savedDateText)
+        {
+            if (exists)
+            {
+                return "Night " + nightNumber + "  •  " + (venueName ?? "")
+                    + "  •  " + HudTextFormatter.FormatCash(cash)
+                    + "  •  " + (savedDateText ?? "");
+            }
+            if (fileExists) return "Damaged save — the harbor could not read this one.";
+            return "Empty slot";
+        }
+
+        /// <summary>
+        /// FIX-14: kart icindeki metin/dugme bloklari kart genisligi icinde mi
+        /// ve baslik meta satirinin gercekten ustunde mi?
+        /// </summary>
         public static bool CardContentFits()
         {
+            Rect title = CardTitleRect();
+            Rect meta = CardMetaRect();
             Rect load = CardButtonRect(false);
             Rect delete = CardButtonRect(true);
             return CardTextX >= 0f
-                && CardTextX + CardTextWidth <= load.xMin - 8f
+                && title.yMax <= meta.yMin - 2f
+                && title.xMax <= load.xMin - 8f
+                && meta.xMax <= load.xMin - 8f
+                && title.yMin >= 16f
+                && meta.yMax <= CardHeight - 16f
                 && delete.xMax <= CardContentWidth - 24f
                 && load.xMax <= delete.xMin
                 && CardButtonTopY + CardButtonHeight <= CardHeight - 4f;
@@ -194,28 +255,17 @@ namespace HouseEdge.UI
             layout.flexibleWidth = 1f;
 
             int slotId = summary.SlotId;
-            string titleText = summary.Exists
-                ? summary.SlotLabel + " — " + summary.PlayerName
-                : summary.SlotLabel;
-            string detailText;
-            if (summary.Exists)
-            {
-                detailText = "Night " + summary.NightNumber + "  •  " + summary.VenueName
-                    + "  •  $" + summary.Cash + "  •  " + summary.SavedDateText;
-            }
-            else if (summary.FileExists)
-            {
-                detailText = "Damaged save — the harbor could not read this one.";
-            }
-            else
-            {
-                detailText = "Empty slot";
-            }
+            string titleText = SlotTitleText(summary.SlotLabel, summary.PlayerName, summary.Exists);
+            string detailText = SlotMetaText(summary.Exists, summary.FileExists, summary.NightNumber,
+                summary.VenueName, summary.Cash, summary.SavedDateText);
 
+            // FIX-14: ad once (ustte), meta altta; eski ters sira kaldirildi.
+            Rect titleRect = CardTitleRect();
             AddFixedText(card.transform, "TitleText", titleText, CardTitleFontSize, CardTitleMinFontSize, true,
-                new Vector2(CardTextX, 66f), new Vector2(CardTextWidth, 40f), CardTitleColor);
-            AddFixedText(card.transform, "DetailText", detailText, CardDetailFontSize, CardDetailMinFontSize, false,
-                new Vector2(CardTextX, 24f), new Vector2(CardTextWidth, 34f), CardDetailColor);
+                new Vector2(titleRect.x, titleRect.y), new Vector2(titleRect.width, titleRect.height), CardTitleColor);
+            Rect metaRect = CardMetaRect();
+            AddFixedText(card.transform, "DetailText", detailText, CardMetaFontSize, CardMetaMinFontSize, false,
+                new Vector2(metaRect.x, metaRect.y), new Vector2(metaRect.width, metaRect.height), CardDetailColor);
 
             Rect loadRect = CardButtonRect(false);
             Button loadButton = AddFixedButton(card.transform, "LoadButton", "Load",

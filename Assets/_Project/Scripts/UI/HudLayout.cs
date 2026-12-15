@@ -291,6 +291,32 @@ namespace HouseEdge.UI
             return TutorialVenueBubbleRectFor(TutorialVenueBubbleMaxHeight);
         }
 
+        // --- Mekân/sokak yan düğmeleri: Wardrobe + Staff (FIX-14) ---
+        // Sol alt, öğretici/aksiyon çubuğu bandının üstünde; iki düğme eşit boy
+        // (altın kapsül, 18–20 px yazı), her kenardan en az 24 px güvenli pay.
+        // Yerleşim VenueSideChrome tarafından bu tek kaynaktan uygulanır.
+        public const float SideChromeLeft = 24f;
+        public const float SideChromeBottom = 256f;
+        public const float SideChromeButtonWidth = 176f;
+        public const float SideChromeButtonHeight = 46f;
+        public const float SideChromeButtonGap = 12f;
+        public const float SideChromeEdgeMargin = 24f;
+        public const float SideChromeFontSize = 20f;
+        public const float SideChromeMinFontSize = 18f;
+        public const int SideChromeButtonCount = 2;
+
+        /// <summary>
+        /// i. yan düğmenin (0 = Wardrobe, 1 = Staff) 1920×1080 sol-üst orijinli
+        /// dikdörtgeni. İki düğme aynı genişlik/yüksekliktedir.
+        /// </summary>
+        public static Rect SideChromeButtonRect(int slotIndex)
+        {
+            int clamped = Mathf.Clamp(slotIndex, 0, SideChromeButtonCount - 1);
+            float left = SideChromeLeft + clamped * (SideChromeButtonWidth + SideChromeButtonGap);
+            return TopLeftRect(left, ReferenceHeight - SideChromeBottom - SideChromeButtonHeight,
+                SideChromeButtonWidth, SideChromeButtonHeight);
+        }
+
         // --- Plan paneli (sağ panel) ve inşa modu çerçevesi (FIX-7) ---
         // SceneBuilder.Build: BuildPanelTopValue = HudBottomOffset(110) + 20 = 130.
         public const float PlanPanelLeft = 1920f - 16f - 520f; // 1384
