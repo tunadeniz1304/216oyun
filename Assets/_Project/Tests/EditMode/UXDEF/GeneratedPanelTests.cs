@@ -27,6 +27,47 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         /// <summary>
+        /// Personel panelinin özet satırı ve kaydırma ipucu, çerçevenin altın çizgisinin
+        /// (ui_panel_frame_ai_dark, kenardan 24..29 px) içinde ve içerik kutularıyla aynı
+        /// hizada başlamalı. Eskiden 24 px'ten başlayıp çizginin üstüne biniyordu.
+        /// </summary>
+        [Test]
+        public void StaffPanelTexts_StartInsideTheGoldFrameLine()
+        {
+            const float frameLineInner = 29f;
+            Assert.Greater(StaffPanel.PanelTextInsetX, frameLineInner + 4f);
+            Assert.AreEqual(StaffPanel.ViewportInsetX + StaffPanel.ContentPaddingX, StaffPanel.PanelTextInsetX, 0.01f,
+                "özet satırı içerik kutularıyla hizalı");
+            GameObject root = PrefabUtility.LoadPrefabContents("Assets/_Project/Prefabs/UI/StaffPanel.prefab");
+            try
+            {
+                RectTransform panel = null;
+                foreach (RectTransform rect in root.GetComponentsInChildren<RectTransform>(true))
+                {
+                    if (rect != root.transform && rect.name == "StaffPanel") panel = rect;
+                }
+                Assert.IsNotNull(panel, "iç StaffPanel");
+                var corners = new Vector3[4];
+                panel.GetWorldCorners(corners);
+                float panelLeft = corners[0].x;
+                float panelRight = corners[2].x;
+                foreach (string child in new[] { "SummaryText", "ScrollHintText" })
+                {
+                    var rect = panel.Find(child) as RectTransform;
+                    Assert.IsNotNull(rect, child);
+                    rect.GetWorldCorners(corners);
+                    Assert.GreaterOrEqual(corners[0].x - panelLeft, StaffPanel.PanelTextInsetX - 0.01f,
+                        child + " altın çerçeve çizgisine biniyor");
+                    Assert.GreaterOrEqual(panelRight - corners[2].x, frameLineInner, child + " sağ çizgi");
+                }
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
         /// Build çubuğundaki yeşil DONE / EXIT BUILD düğmesinde iki satır da yeşil yüzde
         /// kalmalı. ui_button_green_a'nın 52 px dilim kenarının alt 28 px'i koyu çizgi +
         /// bombe; kenar buton yarı yüksekliğine ölçeklenir. Eskiden 48 px butonda EXIT

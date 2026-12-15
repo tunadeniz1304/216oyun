@@ -1697,8 +1697,8 @@ namespace HouseEdge.Editor
             var summaryRect = summaryObj.GetComponent<RectTransform>();
             summaryRect.anchorMin = new Vector2(0f, 1f);
             summaryRect.anchorMax = new Vector2(1f, 1f);
-            summaryRect.offsetMin = new Vector2(24f, -(StaffPanel.SummaryTop + StaffPanel.SummaryHeight));
-            summaryRect.offsetMax = new Vector2(-24f, -StaffPanel.SummaryTop);
+            summaryRect.offsetMin = new Vector2(StaffPanel.PanelTextInsetX, -(StaffPanel.SummaryTop + StaffPanel.SummaryHeight));
+            summaryRect.offsetMax = new Vector2(-StaffPanel.PanelTextInsetX, -StaffPanel.SummaryTop);
 
             var content = AddPlanScrollContent(panel, 2200f);
             // Kaydirma alani ozet satirinin altindan baslar; alt kenarda ipucu
@@ -1791,7 +1791,7 @@ namespace HouseEdge.Editor
             hintObj.enableAutoSizing = true;
             hintObj.fontSizeMax = 16f;
             hintObj.fontSizeMin = 14f;
-            PlacePanelRect(hintObj.gameObject, 24f, StaffPanel.ScrollHintTop, 900f, StaffPanel.ScrollHintHeight);
+            PlacePanelRect(hintObj.gameObject, StaffPanel.PanelTextInsetX, StaffPanel.ScrollHintTop, 900f, StaffPanel.ScrollHintHeight);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, 1136f, 14f, 120f, 44f);

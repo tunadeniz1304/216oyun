@@ -55,6 +55,14 @@ namespace HouseEdge.UI
         public const float SummaryTop = 78f;
         public const float SummaryHeight = 26f;
         public const float ViewportInsetX = 18f;
+
+        /// <summary>
+        /// Panel üstü özet satırı ve alttaki kaydırma ipucunun sol/sağ boşluğu: içerik
+        /// kutularıyla aynı hizada (18 + 24 = 42). ui_panel_frame_ai_dark'ın altın çizgisi
+        /// kenardan 24..29 px içeride; eskiden bu metinler 24'ten başlayıp çizginin
+        /// üstüne biniyordu.
+        /// </summary>
+        public const float PanelTextInsetX = ViewportInsetX + ContentPaddingX;
         public const float ViewportTop = 108f;
         public const float ViewportHeight = 705f;
         public const float MinViewportHeight = 420f;
@@ -624,8 +632,8 @@ namespace HouseEdge.UI
                 summaryRect.anchorMin = new Vector2(0f, 1f);
                 summaryRect.anchorMax = new Vector2(1f, 1f);
                 summaryRect.pivot = new Vector2(0.5f, 0.5f);
-                summaryRect.offsetMin = new Vector2(24f, -(SummaryTop + SummaryHeight));
-                summaryRect.offsetMax = new Vector2(-24f, -SummaryTop);
+                summaryRect.offsetMin = new Vector2(PanelTextInsetX, -(SummaryTop + SummaryHeight));
+                summaryRect.offsetMax = new Vector2(-PanelTextInsetX, -SummaryTop);
             }
 
             float contentHeight = layout.ContentHeight + tailPadding;
@@ -644,7 +652,7 @@ namespace HouseEdge.UI
                 hintRect.anchorMin = new Vector2(0f, 1f);
                 hintRect.anchorMax = new Vector2(0f, 1f);
                 hintRect.pivot = new Vector2(0f, 1f);
-                hintRect.anchoredPosition = new Vector2(24f, -ScrollHintTopFor(viewportHeight));
+                hintRect.anchoredPosition = new Vector2(PanelTextInsetX, -ScrollHintTopFor(viewportHeight));
                 hintRect.sizeDelta = new Vector2(900f, ScrollHintHeight);
             }
             float current = Mathf.Clamp(_scrollContent.anchoredPosition.y, 0f, _maxScrollOffset);
