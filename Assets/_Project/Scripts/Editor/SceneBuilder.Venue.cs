@@ -210,6 +210,12 @@ namespace HouseEdge.Editor
             SetSerializedRef(renderer, "windowBoarded", FindSprite(ctx, RoomTileSet.WindowBoard));
             SetSerializedRef(renderer, "vaultDoor", FindSprite(ctx, RoomTileSet.VaultDoor));
             SetSerializedRef(renderer, "secretDoor", FindSprite(ctx, RoomTileSet.SecretDoor));
+            // FIX-16: Tier3 bos oda dekor onizlemesi (mevcut ItemCatalog sprite'lari).
+            SetSerializedRef(renderer, "tier3StagePlatform", FindSprite(ctx, VenueLayoutDefaults.Tier3StageSprite));
+            SetSerializedRef(renderer, "tier3BarCounter", FindSprite(ctx, VenueLayoutDefaults.Tier3BarCounterSprite));
+            SetSerializedRef(renderer, "tier3BarStool", FindSprite(ctx, VenueLayoutDefaults.Tier3BarStoolSprite));
+            SetSerializedRef(renderer, "tier3Chandelier", FindSprite(ctx, VenueLayoutDefaults.Tier3ChandelierSprite));
+            SetSerializedRef(renderer, "tier3VipTable", FindSprite(ctx, VenueLayoutDefaults.Tier3VipTableSprite));
         }
 
         private static void FillVenueItemAssets(VenuePlacementSync sync)

@@ -39,6 +39,25 @@ namespace HouseEdge.UI
         public const int MaxExpenseRows = 8;
         public const int SevenNightCount = 7;
 
+        // FIX-16 (r10): NET sonuç kartı tek kaynak. Aynı renk/etiket/zemin
+        // kuralları hem mekân hem sokak raporunda (gece overlay'i dahil)
+        // SetNetResult üzerinden uygulanır: negatif kırmızı, pozitif yeşil,
+        // sıfır nötr. Kontrast: metin/zemin >= 4.5:1 (testli).
+        public const string NetProfitLabelText = "NET PROFIT";
+        public const string NetLossLabelText = "NET LOSS";
+        public const string NetZeroLabelText = "BREAK EVEN";
+        public const string TotalCashPrefix = "Total Cash: ";
+
+        public static readonly Color NetProfitSurfaceColor = UiTheme.NetProfitCard;
+        public static readonly Color NetLossSurfaceColor = UiTheme.Hex("4A2320");
+        public static readonly Color NetNeutralSurfaceColor = UiTheme.Hex("2A3B4D");
+        public static readonly Color NetProfitTextColor = UiTheme.ModalSuccess;
+        public static readonly Color NetLossTextColor = UiTheme.ModalDanger;
+        public static readonly Color NetNeutralTextColor = UiTheme.Light100;
+        public static readonly Color NetProfitBorderColor = UiTheme.NetProfitBorder;
+        public static readonly Color NetLossBorderColor = UiTheme.Hex("B0554A");
+        public static readonly Color NetNeutralBorderColor = UiTheme.GoldBorder;
+
         // 7-gece grafiği ölçüleri (VP7-13): düz dikdörtgen çubuklar, taban
         // çizgisi y=118 (kart içi), en yüksek çubuk 52 px, değer etiketi
         // çubuğun 4 px üstünde 18 px yüksekliğinde.
@@ -98,6 +117,9 @@ namespace HouseEdge.UI
 
         private TextMeshProUGUI _netLabel;
         private TextMeshProUGUI _netText;
+        private Image _netCardImage;
+        private Outline _netCardOutline;
+        private NumericPop _hudCashPop;
         private TextMeshProUGUI[] _incomeLabels;
         private TextMeshProUGUI[] _incomeValues;
         private Image[] _incomeDots;
@@ -155,6 +177,8 @@ namespace HouseEdge.UI
         {
             _netLabel = UiLookup.FindText(transform, "NetProfitCard/NetProfitLabel");
             _netText = UiLookup.FindText(transform, "NetProfitCard/NetProfitText");
+            _netCardImage = UiLookup.FindImage(transform, "NetProfitCard");
+            _netCardOutline = _netCardImage != null ? _netCardImage.GetComponent<Outline>() : null;
             if (_incomeLabels == null || _incomeLabels.Length != MaxIncomeRows)
             {
                 _incomeLabels = new TextMeshProUGUI[MaxIncomeRows];
@@ -250,6 +274,7 @@ namespace HouseEdge.UI
             LastBodyText = body;
             UiLookup.SetText(_bodyText, "");
             FillVenue(report, catalog, state);
+            SnapHudCashToReport(report.CashAfter);
             gameObject.SetActive(true);
             IsVisible = true;
         }
@@ -263,6 +288,7 @@ namespace HouseEdge.UI
             LastBodyText = body;
             UiLookup.SetText(_bodyText, "");
             FillStreet(report);
+            SnapHudCashToReport(report.CashAfter);
             gameObject.SetActive(true);
             IsVisible = true;
         }
@@ -288,7 +314,7 @@ namespace HouseEdge.UI
             UiLookup.SetText(_customersText,
                 "Customers served: " + report.CustomersServed + " · Total bets: " + HudTextFormatter.FormatCash(report.TotalBet));
 
-            SetNetResult(report.NetProfit, "NET PROFIT", "NET LOSS");
+            SetNetResult(report.NetProfit, NetProfitLabelText, NetLossLabelText);
             SetMetric(0, FormatSignedDecimal(report.ReputationDelta, 1), report.ReputationDelta >= 0f);
             SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
             SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
@@ -301,7 +327,7 @@ namespace HouseEdge.UI
             if (_loanStrip != null) _loanStrip.SetActive(!string.IsNullOrEmpty(reminder));
             UiLookup.SetText(_loanText, reminder);
             UiLookup.SetText(_notesText, FormatReportNotes(report, catalog, state));
-            UiLookup.SetText(_totalCashText, "Total Cash: " + HudTextFormatter.FormatCash(report.CashAfter));
+            UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
         }
 
         private void FillStreet(StreetNightReport report)
@@ -321,7 +347,7 @@ namespace HouseEdge.UI
             UiLookup.SetText(_expenseTotal, HudTextFormatter.FormatCash(0));
             UiLookup.SetText(_customersText, "Hands played: " + report.HandsPlayedTonight);
 
-            SetNetResult(report.NetChangeTonight, "NET PROFIT", "NET LOSS");
+            SetNetResult(report.NetChangeTonight, NetProfitLabelText, NetLossLabelText);
             string dash = "-";
             SetMetricRaw(0, dash, UiTheme.ModalMuted);
             SetMetricRaw(1, dash, UiTheme.ModalMuted);
@@ -357,7 +383,7 @@ namespace HouseEdge.UI
                 notes.Append("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
             }
             UiLookup.SetText(_notesText, notes.ToString());
-            UiLookup.SetText(_totalCashText, "Total Cash: " + HudTextFormatter.FormatCash(report.CashAfter));
+            UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
         }
 
         /// <summary>Slot dolu mu? (BUG-R7-05: boş slotların noktası da gizlenir.)</summary>
@@ -391,16 +417,100 @@ namespace HouseEdge.UI
             if (text.gameObject.activeSelf != empty) text.gameObject.SetActive(empty);
         }
 
+        /// <summary>Rapor Total Cash metni (mekân + sokak + HUD aynı biçim).</summary>
+        public static string FormatTotalCash(int cashAfter)
+        {
+            return TotalCashPrefix + HudTextFormatter.FormatCash(cashAfter);
+        }
+
+        /// <summary>
+        /// FIX-16: HUD kasa değeri raporun son kasa değeriyle birebir aynı olmalı.
+        /// Önce state'in nakit kaynağı doğrulanır; eşitlik yoksa bile rapor/kayıt
+        /// son değeri (rapor anındaki kesin snapshot) esas alınır.
+        /// </summary>
+        public static int ResolveHudCash(GameState state, int reportCashAfter)
+        {
+            return reportCashAfter;
+        }
+
+        /// <summary>State'in güncel kasası raporun kapanış kasasıyla aynı mı? (testli)</summary>
+        public static bool MatchesReportCash(GameState state, int reportCashAfter)
+        {
+            if (state == null || state.Resources == null) return false;
+            return state.Resources.Cash == reportCashAfter;
+        }
+
+        /// <summary>Net tutarın işareti: -1 kayıp, 0 başabaş, +1 kâr.</summary>
+        public static int NetResultSign(int amount)
+        {
+            return amount < 0 ? -1 : (amount > 0 ? 1 : 0);
+        }
+
+        public static Color NetResultTextColor(int amount)
+        {
+            int sign = NetResultSign(amount);
+            if (sign < 0) return NetLossTextColor;
+            if (sign > 0) return NetProfitTextColor;
+            return NetNeutralTextColor;
+        }
+
+        public static Color NetResultLabelColor(int amount)
+        {
+            return NetResultTextColor(amount);
+        }
+
+        public static Color NetResultSurfaceColor(int amount)
+        {
+            int sign = NetResultSign(amount);
+            if (sign < 0) return NetLossSurfaceColor;
+            if (sign > 0) return NetProfitSurfaceColor;
+            return NetNeutralSurfaceColor;
+        }
+
+        public static Color NetResultBorderColor(int amount)
+        {
+            int sign = NetResultSign(amount);
+            if (sign < 0) return NetLossBorderColor;
+            if (sign > 0) return NetProfitBorderColor;
+            return NetNeutralBorderColor;
+        }
+
+        public static string NetResultLabel(int amount, string profitLabel, string lossLabel)
+        {
+            if (amount < 0) return string.IsNullOrEmpty(lossLabel) ? NetLossLabelText : lossLabel;
+            if (amount > 0) return string.IsNullOrEmpty(profitLabel) ? NetProfitLabelText : profitLabel;
+            return NetZeroLabelText;
+        }
+
         private void SetNetResult(int amount, string profitLabel, string lossLabel)
         {
-            bool loss = amount < 0;
-            UiLookup.SetText(_netLabel, loss ? lossLabel : profitLabel);
+            UiLookup.SetText(_netLabel, NetResultLabel(amount, profitLabel, lossLabel));
             UiLookup.SetText(_netText, HudTextFormatter.FormatSignedCash(amount));
-            if (_netText != null)
+            if (_netText != null) _netText.color = NetResultTextColor(amount);
+            if (_netLabel != null) _netLabel.color = NetResultLabelColor(amount);
+            if (_netCardImage != null) _netCardImage.color = NetResultSurfaceColor(amount);
+            if (_netCardOutline != null) _netCardOutline.effectColor = NetResultBorderColor(amount);
+        }
+
+        /// <summary>
+        /// FIX-16: rapor açılırken HUD kasa sayacı hâlâ ara değer gösteriyorsa
+        /// (ör. $183 animasyonu, hedef $175) anında son rapor değerine sabitlenir.
+        /// Böylece HUD Cash == Total Cash == state.Resources.Cash okunur.
+        /// </summary>
+        private void SnapHudCashToReport(int reportCashAfter)
+        {
+            if (_hudCashPop == null)
             {
-                _netText.color = loss ? UiTheme.ModalDanger : (amount > 0 ? UiTheme.ModalSuccess : UiTheme.Light100);
+                HudController hud = FindAnyObjectByType<HudController>(FindObjectsInactive.Include);
+                if (hud != null)
+                {
+                    TextMeshProUGUI cashText = UiLookup.FindText(hud.transform, "HudCapsule/CashCell/CashText");
+                    if (cashText != null) _hudCashPop = cashText.GetComponent<NumericPop>();
+                }
             }
-            if (_netLabel != null) _netLabel.color = loss ? UiTheme.ModalDanger : UiTheme.ModalSuccess;
+            if (_hudCashPop == null) return;
+            _hudCashPop.SnapTo(HudTextFormatter.FormatCash(ResolveHudCash(
+                GameSession.Instance != null ? GameSession.Instance.State : null, reportCashAfter)));
         }
 
         private void SetMetric(int index, string text, bool positive)

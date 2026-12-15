@@ -148,6 +148,31 @@ namespace HouseEdge.UI
 
         public bool IsAnimating { get { return _animating; } }
 
+        /// <summary>
+        /// FIX-16: Devam eden sayaç animasyonunu kesmeden metni verilen kesin
+        /// son değere sabitler (ör. gece raporu açıldığında HUD kasa değeri
+        /// rapor Total Cash ile birebir aynı okunsun diye).
+        /// </summary>
+        public void SnapTo(string raw)
+        {
+            Resolve();
+            if (string.IsNullOrEmpty(raw)) return;
+            NumericPopMath.ParsedText parsed;
+            if (NumericPopMath.TryParse(raw, out parsed))
+            {
+                _parsed = parsed;
+                _from = parsed.Value;
+                _to = parsed.Value;
+            }
+            _hasLast = true;
+            _animating = false;
+            _elapsed = 0f;
+            _lastRaw = raw;
+            _writtenText = raw;
+            _lastExternalSeen = raw;
+            if (_text != null) _text.SetText(raw);
+        }
+
         private void Awake()
         {
             Resolve();

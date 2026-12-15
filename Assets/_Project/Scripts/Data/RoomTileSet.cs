@@ -41,7 +41,7 @@ namespace HouseEdge.Data
             return ClampTier((int)tier);
         }
 
-        /// <summary>Oda tipine gore zemin dosyasi (uzantisiz).</summary>
+        /// <summary>Oda tipine gore tier1 zemin dosyasi (geriye uyum; uzantisiz).</summary>
         public static string FloorFileName(RoomKind kind)
         {
             switch (kind)
@@ -53,6 +53,71 @@ namespace HouseEdge.Data
                 case RoomKind.Stage: return FloorCarpet;
                 case RoomKind.VipRoom: return FloorCarpet;
                 default: return FloorConcrete;
+            }
+        }
+
+        /// <summary>
+        /// FIX-16 (r10): basamak kimligine gore zemin dosyasi.
+        /// Tier1 = ahsap/beton (eski esleme birebir), Tier2 = mor/koyu kulup
+        /// (ana salon + slot salon mor karo, VIP kirmizi hali, bar ahsap, servis
+        /// koyu mor-gri), Tier3 = altin/kirmizi salon (ana salon/sahne/VIP/slot
+        /// kirmizi-altin hali, bar ahsap, servis koyu tas). Tier3 hicbir odada
+        /// mavi-beyaz karo (FloorTile) kullanmaz.
+        /// </summary>
+        public static string FloorFileName(RoomKind kind, int tier)
+        {
+            int t = ClampTier(tier);
+            if (t == 1) return FloorFileName(kind);
+            if (t == 2)
+            {
+                switch (kind)
+                {
+                    case RoomKind.MainHall: return FloorTile;
+                    case RoomKind.SlotSalon: return FloorTile;
+                    case RoomKind.VipRoom: return FloorCarpet;
+                    case RoomKind.Bar: return FloorWood;
+                    default: return FloorConcrete;
+                }
+            }
+            switch (kind)
+            {
+                case RoomKind.MainHall: return FloorCarpet;
+                case RoomKind.SlotSalon: return FloorCarpet;
+                case RoomKind.Stage: return FloorCarpet;
+                case RoomKind.VipRoom: return FloorCarpet;
+                case RoomKind.Bar: return FloorWood;
+                default: return FloorConcrete;
+            }
+        }
+
+        /// <summary>
+        /// Tier zemin tinti (0xRRGGBB). Tier1 tintsiz beyaz; Tier2 mor/koyu
+        /// tonlar; Tier3 altin/kirmizi hali dogal renginde, bar sicak ahsap,
+        /// servis odalari koyu tas. VenueRoomRenderer bunu sprite rengine carpar.
+        /// </summary>
+        public static uint FloorTintRgb(RoomKind kind, int tier)
+        {
+            int t = ClampTier(tier);
+            if (t == 1) return 0xFFFFFFu;
+            if (t == 2)
+            {
+                switch (kind)
+                {
+                    case RoomKind.MainHall: return 0xBF8FFFu;
+                    case RoomKind.SlotSalon: return 0xBF8FFFu;
+                    case RoomKind.VipRoom: return 0xFFFFFFu;
+                    case RoomKind.Bar: return 0xD9C4E6u;
+                    default: return 0x9E8CC4u;
+                }
+            }
+            switch (kind)
+            {
+                case RoomKind.MainHall: return 0xFFFFFFu;
+                case RoomKind.SlotSalon: return 0xFFFFFFu;
+                case RoomKind.Stage: return 0xFFFFFFu;
+                case RoomKind.VipRoom: return 0xFFFFFFu;
+                case RoomKind.Bar: return 0xD9A66Bu;
+                default: return 0x8A7470u;
             }
         }
 
