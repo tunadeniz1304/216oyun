@@ -85,16 +85,44 @@ namespace HouseEdge.UI
         public const float ShellPromptFontSize = 20f;
         public const float ShellPromptFontSizeMin = 18f;
 
-        // FIX-20 / BUG-R10-04: her kupanın altına yumuşak elips temas gölgesi
-        // (ItemPlacementView.GetContactShadowSprite). Kupa yükselince (karıştırma
-        // lift 0..18 px) gölge hem küçülür hem hafif solar; zemine oturunca tam boy.
-        public const float ShellShadowWidth = 122f;
-        public const float ShellShadowHeight = 32f;
-        public const float ShellShadowOffsetY = -62f;
-        public const float ShellShadowBaseAlpha = 0.50f;
+        // FIX-20 / BUG-R10-04 + FIX-25 (r11 / BUG-R11-04): her kupanın altına
+        // belirgin yumuşak elips temas gölgesi (%28 siyah; genişliği kupa
+        // siluetini aşmaz, kupa tabanının altında yoğun çekirdek + yumuşak kenar).
+        // Kupa yükselince (karıştırma lift 0..18 px) gölge hem küçülür hem hafif
+        // solar; zemine oturunca tam boy.
+        public const float ShellShadowWidth = 96f;
+        public const float ShellShadowHeight = 24f;
+        public const float ShellShadowOffsetY = -58f;
+        public const float ShellShadowBaseAlpha = 0.28f;
+        public const float ShellShadowCoreRatio = 0.55f;
         public const float ShellShadowLiftShrink = 0.30f;
-        public const float ShellShadowLiftAlphaDrop = 0.18f;
+        public const float ShellShadowLiftAlphaDrop = 0.08f;
         public const float ShellCupMaxLift = 18f;
+
+        // FIX-25 (r11): üç kâğıt modalının alt boş lacivert bandını dolduran
+        // "Payouts / How to play" bilgi şeridi (4 sütun; ActionsRoot ile aynı
+        // bantta, yalnız ShellGame açıkken görünür).
+        public static readonly UiLayoutRect ShellInfoStrip = new UiLayoutRect(30f, 654f, 1120f, 96f);
+        public const float ShellInfoCellWidth = 280f;
+        public const int ShellInfoColumnCount = 4;
+        public const float ShellInfoValueFontSize = 24f;
+        public const float ShellInfoLabelFontSize = 18f;
+        public static readonly string[] ShellInfoValues =
+        {
+            "3 CUPS", "3.15×", "0", "CHEAT"
+        };
+        public static readonly string[] ShellInfoLabels =
+        {
+            "Pick one cup to lift", "Correct cup payout", "Wrong cup payout", "Marks the winning cup"
+        };
+
+        public static UiLayoutRect ShellInfoCellRect(int index)
+        {
+            int clamped = Mathf.Clamp(index, 0, ShellInfoColumnCount - 1);
+            return new UiLayoutRect(
+                ShellInfoStrip.X + clamped * ShellInfoCellWidth,
+                ShellInfoStrip.Y, ShellInfoCellWidth, ShellInfoStrip.Height);
+        }
 
         public static float ShellShadowScaleForLift(float lift)
         {
@@ -321,7 +349,7 @@ namespace HouseEdge.UI
             HeaderBand, VisualRoot, ResultBar,
             BetMinusButton, BetPlusButton,
             ChipRect(0), ChipRect(1), ChipRect(2), ChipRect(3),
-            StartHandButton, CheatButton, ActionsRoot
+            StartHandButton, CheatButton, ActionsRoot, ShellInfoStrip
         };
 
         public static float ContentCoverageRatio()
@@ -399,6 +427,12 @@ namespace HouseEdge.UI
         private Image _drawnCardImage;
         private TextMeshProUGUI _playerCardLabel;
         private TextMeshProUGUI _drawnCardLabel;
+
+        private GameObject _shellInfoStrip;
+        private GameObject _shellInfoContent;
+        private Transform _timingBarRoot;
+        private bool _isShellKind;
+        private static Sprite _shellShadowSprite;
 
         private GameObject _hiLoOpenPlaceholder;
         private GameObject _hiLoDeck;
@@ -566,7 +600,85 @@ namespace HouseEdge.UI
             _drawnCardLabel = UiLookup.FindText(transform, "HighCardVisual/DrawnCardLabel");
             _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
             _visualRoot = UiLookup.FindChild(transform, "VisualRoot");
+            _timingBarRoot = UiLookup.FindChild(transform, "TimingBarRoot");
             ApplyViewSkin();
+            EnsureShellInfoStrip();
+            UpdateShellInfoVisibility();
+        }
+
+        // FIX-25 (r11): üç kâğıt alt bilgi şeridi; runtime'da bir kez kurulur,
+        // panelin alt boş lacivert bandını (y 654..750) kurallarla doldurur.
+        private void EnsureShellInfoStrip()
+        {
+            if (_shellInfoStrip != null) return;
+            _shellInfoStrip = new GameObject("ShellInfoStrip", typeof(RectTransform), typeof(Image), typeof(Outline));
+            _shellInfoStrip.transform.SetParent(transform, false);
+            PlaceFixedNode(_shellInfoStrip.transform, StreetMiniTableLayout.ShellInfoStrip);
+            var background = _shellInfoStrip.GetComponent<Image>();
+            background.color = UiTheme.Navy800;
+            background.raycastTarget = false;
+            var outline = _shellInfoStrip.GetComponent<Outline>();
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.70f);
+            _shellInfoContent = new GameObject("Content", typeof(RectTransform));
+            _shellInfoContent.transform.SetParent(_shellInfoStrip.transform, false);
+            var contentRect = _shellInfoContent.GetComponent<RectTransform>();
+            contentRect.anchorMin = Vector2.zero;
+            contentRect.anchorMax = Vector2.one;
+            contentRect.offsetMin = Vector2.zero;
+            contentRect.offsetMax = Vector2.zero;
+            for (int i = 0; i < StreetMiniTableLayout.ShellInfoColumnCount; i++)
+            {
+                UiLayoutRect cell = StreetMiniTableLayout.ShellInfoCellRect(i);
+                float localX = cell.X - StreetMiniTableLayout.ShellInfoStrip.X;
+                var valueObj = CreateShellInfoText("Value" + i, StreetMiniTableLayout.ShellInfoValues[i],
+                    StreetMiniTableLayout.ShellInfoValueFontSize, UiTheme.Gold400, FontStyles.Bold, true);
+                PlaceFixedNode(valueObj.transform, new UiLayoutRect(localX + 12f, 14f, cell.Width - 24f, 34f));
+                var labelObj = CreateShellInfoText("Label" + i, StreetMiniTableLayout.ShellInfoLabels[i],
+                    StreetMiniTableLayout.ShellInfoLabelFontSize, UiTheme.ModalBodyText, FontStyles.Normal, false);
+                PlaceFixedNode(labelObj.transform, new UiLayoutRect(localX + 12f, 52f, cell.Width - 24f, 30f));
+                if (i > 0)
+                {
+                    var separator = new GameObject("Separator" + i, typeof(RectTransform), typeof(Image));
+                    separator.transform.SetParent(_shellInfoContent.transform, false);
+                    PlaceFixedNode(separator.transform, new UiLayoutRect(localX, 16f, 1.5f, 64f));
+                    var separatorImage = separator.GetComponent<Image>();
+                    separatorImage.color = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.35f);
+                    separatorImage.raycastTarget = false;
+                }
+            }
+            if (_timingBarRoot != null)
+                _shellInfoStrip.transform.SetSiblingIndex(_timingBarRoot.GetSiblingIndex());
+        }
+
+        private static TextMeshProUGUI CreateShellInfoText(string name, string text, float fontSize, Color color,
+            FontStyles style, bool bold)
+        {
+            var obj = new GameObject(name, typeof(RectTransform));
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = 16f;
+            tmp.enableAutoSizing = true;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.color = color;
+            tmp.fontStyle = style;
+            tmp.raycastTarget = false;
+            if (bold) UiFontRegistry.ApplyBold(tmp);
+            else UiFontRegistry.ApplyBody(tmp);
+            return tmp;
+        }
+
+        private void UpdateShellInfoVisibility()
+        {
+            if (_shellInfoStrip == null) return;
+            bool timingVisible = _timingBarRoot != null && _timingBarRoot.gameObject.activeInHierarchy;
+            bool show = _isShellKind && !timingVisible;
+            if (_shellInfoStrip.activeSelf != show) _shellInfoStrip.SetActive(show);
         }
 
         // RP-3 / FIX-1 (VP7-06): sokak mini masası referans R-13 diline yaklaşır
@@ -854,7 +966,6 @@ namespace HouseEdge.UI
                         var shadowObj = new GameObject("CupShadow" + i, typeof(RectTransform), typeof(Image));
                         shadowObj.transform.SetParent(shell, false);
                         shadow = shadowObj.GetComponent<Image>();
-                        shadow.sprite = ItemPlacementView.GetContactShadowSprite();
                         shadow.raycastTarget = false;
                         shadow.preserveAspect = false;
                         // Kupanın hemen gerisinde (önce çizilir) dur ki kupa zemine bassın.
@@ -863,6 +974,7 @@ namespace HouseEdge.UI
                     _cupShadows[i] = shadow;
                 }
                 if (shadow == null) continue;
+                shadow.sprite = GetShellShadowSprite();
                 var shadowRect = shadow.rectTransform;
                 shadowRect.anchorMin = new Vector2(0.5f, 0.5f);
                 shadowRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -876,6 +988,39 @@ namespace HouseEdge.UI
                 shadowRect.anchoredPosition = basePos;
                 shadow.color = new Color(0f, 0f, 0f, StreetMiniTableLayout.ShellShadowBaseAlpha);
             }
+        }
+
+        // FIX-25 (BUG-R11-04): kupanın altına özel yumuşak temas gölgesi — geniş
+        // düz çekirdek (kupa tabanı altında) + kenara doğru yumuşayan alfa.
+        public static Sprite GetShellShadowSprite()
+        {
+            if (_shellShadowSprite != null) return _shellShadowSprite;
+            const int width = 128;
+            const int height = 64;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[width * height];
+            float core = StreetMiniTableLayout.ShellShadowCoreRatio;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float dx = (x + 0.5f - width * 0.5f) / (width * 0.5f);
+                    float dy = (y + 0.5f - height * 0.5f) / (height * 0.5f);
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = 0f;
+                    if (d < core) alpha = 1f;
+                    else if (d < 1f) alpha = Mathf.SmoothStep(1f, 0f, (d - core) / (1f - core));
+                    pixels[y * width + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _shellShadowSprite = Sprite.Create(texture, new Rect(0, 0, width, height),
+                new Vector2(0.5f, 0.5f), 64f);
+            _shellShadowSprite.name = "ShellContactShadow";
+            return _shellShadowSprite;
         }
 
         private void ApplyCupShadowLift(int index, float offsetX, float lift)
@@ -1605,6 +1750,7 @@ namespace HouseEdge.UI
                 ApplyViewSkin();
                 RefreshActionStylesIfChanged();
                 RefreshHiLoIdleGuideVisibility();
+                UpdateShellInfoVisibility();
             }
             if (!_shuffling) return;
             _shuffleSeconds += Time.deltaTime;
@@ -1767,6 +1913,8 @@ namespace HouseEdge.UI
             if (_crapsVisual != null) _crapsVisual.SetActive(kind == GameKind.StreetCraps);
             if (_shellVisual != null) _shellVisual.SetActive(kind == GameKind.ShellGame);
             if (_highVisual != null) _highVisual.SetActive(kind == GameKind.HighCard);
+            _isShellKind = kind == GameKind.ShellGame;
+            UpdateShellInfoVisibility();
             StopShuffle();
         }
 

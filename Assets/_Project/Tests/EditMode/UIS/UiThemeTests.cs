@@ -787,9 +787,10 @@ namespace HouseEdge.Tests
             Assert.GreaterOrEqual(layout.CandidateList.y - (layout.RefreshButton.y + layout.RefreshButton.height),
                 StaffPanel.RefreshGap - 0.01f);
             Assert.Greater(layout.CandidateList.y, layout.RefreshButton.y);
-            // FIX-9: aday kartlari esit 96 px yukseklikte, portre kutusu (80 px)
-            // kartin icine sigar; liste uc satiri tam gosterir.
-            Assert.AreEqual(96, StaffPanel.CandidateRowHeight);
+            // FIX-25 (r11): aday kartlari esit 88 px, personel 110 px yukseklikte;
+            // portre kutulari (74/92 px) kartin icine sigar; liste uc satiri tam gosterir.
+            Assert.AreEqual(88, StaffPanel.CandidateRowHeight);
+            Assert.That(StaffPanel.RosterRowHeight, Is.InRange(110, 116));
             Assert.GreaterOrEqual(StaffPanel.CandidateRowHeight, StaffPanel.PortraitSizeCandidate + 12f);
             Assert.GreaterOrEqual(layout.CandidateList.height,
                 3f * StaffPanel.CandidateRowHeight + 2f * StaffPanel.RowSpacing - 0.01f);
