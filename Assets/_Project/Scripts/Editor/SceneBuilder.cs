@@ -101,6 +101,9 @@ namespace HouseEdge.Editor
                 LoadFonts(ctx);
                 LoadSprites(ctx);
                 LoadAudioClips(ctx);
+                // Unity 6 starts batch mode in an untitled scene, which blocks additive scenes.
+                if (Application.isBatchMode && string.IsNullOrEmpty(SceneManager.GetActiveScene().path))
+                    EditorSceneManager.OpenScene(ScenesFolder + "/MainMenu.unity", OpenSceneMode.Single);
                 BuildPrefabs(ctx);
                 BuildScenes(ctx);
                 UpdateBuildSettings();
@@ -111,6 +114,7 @@ namespace HouseEdge.Editor
             catch (Exception ex)
             {
                 Debug.LogError("[HouseEdge] SceneBuilder failed: " + ex);
+                if (Application.isBatchMode) throw;
             }
             finally
             {
@@ -913,6 +917,7 @@ namespace HouseEdge.Editor
                 catch (Exception ex)
                 {
                     Debug.LogError("[SceneBuilder] Scene failed: " + sceneName + " — " + ex.Message);
+                    if (Application.isBatchMode) throw;
                 }
             }
         }
@@ -934,6 +939,7 @@ namespace HouseEdge.Editor
             DeleteRoot(scene, "Canvas");
             DeleteRoot(scene, "EventSystem");
             DeleteRoot(scene, "Systems");
+            DeleteRoot(scene, "Audio");
             DeleteRoot(scene, "GameSession");
             DeleteRoot(scene, "Main Camera");
             DeleteRoot(scene, "Global Light 2D");
