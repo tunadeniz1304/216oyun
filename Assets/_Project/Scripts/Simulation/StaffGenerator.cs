@@ -65,10 +65,20 @@ namespace HouseEdge.Simulation
                 return result;
             }
 
+            // The first staffed table should not require repeated candidate refreshes.
+            StaffRoleData firstDealer = null;
+            if (venue.Tier == VenueTier.Tier1 && count >= 2
+                && !state.Staff.Exists(member => member != null && member.RoleKind == StaffRoleKind.Dealer)
+                && venue.Rooms.Exists(room => room != null && room.Placements.Exists(
+                    placement => VenueSnapshotCalculator.PlacementRequiresDealer(placement, catalog))))
+            {
+                firstDealer = eligible.Find(role => role.Kind == StaffRoleKind.Dealer);
+            }
+
             HashSet<string> usedNames = new HashSet<string>();
             for (int i = 0; i < count; i++)
             {
-                StaffRoleData role = PickRole(eligible, rng);
+                StaffRoleData role = i == 0 && firstDealer != null ? firstDealer : PickRole(eligible, rng);
                 int skill = RollSkill(rng, tier, state.Secondary != null ? state.Secondary.Prestige : 0);
                 int loyalty = RollLoyalty(rng);
 
