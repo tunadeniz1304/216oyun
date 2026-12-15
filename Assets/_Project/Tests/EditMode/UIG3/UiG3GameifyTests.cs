@@ -78,6 +78,10 @@ namespace HouseEdge.Tests.UIG3
                 string label = PlanPanelController.ReadinessChipLabel(ids[i], result, 1);
                 Assert.IsNotEmpty(label, ids[i] + " etiketi boş olmamalı");
                 Assert.LessOrEqual(label.Length, 24, ids[i] + " etiketi çip genişliğini aşmamalı");
+                Assert.LessOrEqual(
+                    PlanPanelSkin.EstimateBoldTextWidth(label, BuildCatalogRules.ChipLabelFontSize),
+                    BuildCatalogRules.ChipWidth - BuildCatalogRules.ChipLabelLeft - 6f,
+                    ids[i] + " etiketi 238 px karoya 15 px Bold sığar");
             }
 
             // Mekânsız durumda da rozetler çökmeden kısa metin üretir.
@@ -93,26 +97,33 @@ namespace HouseEdge.Tests.UIG3
         {
             float lastRight = 0f;
             float lastBottom = 0f;
+            float minX = float.MaxValue;
             for (int i = 0; i < BuildCatalogRules.ReadinessChipCount; i++)
             {
                 float x;
                 float y;
                 BuildCatalogRules.ReadinessChipOffset(i, out x, out y);
+                minX = Mathf.Min(minX, x);
                 Assert.GreaterOrEqual(x, BuildCatalogRules.ChipPadX - 0.01f);
                 Assert.LessOrEqual(x + BuildCatalogRules.ChipWidth,
-                    BuildCatalogRules.PanelInnerWidth - BuildCatalogRules.ChipPadX + 0.01f,
+                    BuildCatalogRules.PanelInnerWidth + 0.01f,
                     "rozet " + i + " panel iç genişliğini aşmaz");
                 lastRight = Mathf.Max(lastRight, x + BuildCatalogRules.ChipWidth);
                 lastBottom = Mathf.Max(lastBottom, y + BuildCatalogRules.ChipHeight);
-                // Etiket alanı ikonun sağında ve pozitif kalır.
-                Assert.Greater(BuildCatalogRules.ChipLabelLeft, BuildCatalogRules.ChipIconLeft);
-                Assert.Greater(BuildCatalogRules.ChipWidth - BuildCatalogRules.ChipLabelLeft, 100f);
+                // Etiket alanı madalyonun sağında ve uzun kısa etiketlere yeter.
+                Assert.Greater(BuildCatalogRules.ChipLabelLeft, BuildCatalogRules.ChipIconLeft + BuildCatalogRules.ChipMedalSize);
+                Assert.GreaterOrEqual(BuildCatalogRules.ChipWidth - BuildCatalogRules.ChipLabelLeft - 6f, 190f);
             }
-            // 2 sütun: ikinci sütun birincinin sağında, satırlar 32 px yüksekliğinde.
-            Assert.AreEqual(32f, BuildCatalogRules.ChipHeight, 0.01f);
-            Assert.GreaterOrEqual(lastBottom, 3f * BuildCatalogRules.ChipHeight);
+            // 2 sütun × 3 satır: karo 24 px, 8 px aralık, eşit 238 px sütunlar.
+            Assert.AreEqual(24f, BuildCatalogRules.ChipHeight, 0.01f);
+            Assert.AreEqual(8f, BuildCatalogRules.ChipGapX, 0.01f);
+            Assert.AreEqual(8f, BuildCatalogRules.ChipGapY, 0.01f);
+            Assert.AreEqual(238f, BuildCatalogRules.ChipWidth, 0.01f);
+            Assert.AreEqual(0f, minX, 0.001f);
+            Assert.AreEqual(BuildCatalogRules.PanelInnerWidth, lastRight, 0.01f);
+            Assert.AreEqual(BuildCatalogRules.ChipRowTop + 3f * BuildCatalogRules.ChipHeight +
+                2f * BuildCatalogRules.ChipGapY, lastBottom, 0.01f);
             Assert.LessOrEqual(lastBottom, BuildCatalogRules.StatRowTop, "rozetler istatistik satırına binmez");
-            Assert.LessOrEqual(lastRight, BuildCatalogRules.PanelInnerWidth + 0.01f);
         }
 
         [Test]
@@ -148,7 +159,7 @@ namespace HouseEdge.Tests.UIG3
             Assert.AreEqual("$0", revenue);
             Assert.AreEqual("-$20", net);
 
-            // Üç çip tek satıra sığar, aralarında 4 px nefes var.
+            // Üç eşit madalyon karosu (156 px) tek satıra 8 px aralıkla sığar.
             float total = 0f;
             for (int i = 0; i < BuildCatalogRules.StatChipCount; i++)
             {
@@ -157,10 +168,11 @@ namespace HouseEdge.Tests.UIG3
                 float width;
                 BuildCatalogRules.StatChipRect(i, out x, out y, out width);
                 Assert.AreEqual(BuildCatalogRules.StatRowTop, y, 0.01f);
-                Assert.GreaterOrEqual(x, BuildCatalogRules.ChipPadX - 0.01f);
+                Assert.AreEqual(156f, width, 0.01f);
+                Assert.GreaterOrEqual(x, -0.01f);
                 Assert.LessOrEqual(x + width,
-                    BuildCatalogRules.PanelInnerWidth - BuildCatalogRules.ChipPadX + 0.01f,
-                    "istatistik çipi " + i + " panel içinde kalır");
+                    BuildCatalogRules.PanelInnerWidth + 0.01f,
+                    "istatistik karosu " + i + " panel içinde kalır");
                 total += width;
                 if (i > 0)
                 {
@@ -171,41 +183,62 @@ namespace HouseEdge.Tests.UIG3
                     Assert.AreEqual(previousX + previousWidth + BuildCatalogRules.StatChipGap, x, 0.01f);
                 }
             }
-            Assert.AreEqual(118f + 162f + 156f, total, 0.01f);
+            Assert.AreEqual(3f * 156f, total, 0.01f);
+            Assert.AreEqual(8f, BuildCatalogRules.StatChipGap, 0.01f);
             float rowBottom = BuildCatalogRules.StatRowTop + BuildCatalogRules.StatChipHeight;
             Assert.LessOrEqual(rowBottom, BuildCatalogRules.ContextRowTop, "istatistik satırı bağlam satırına binmez");
             Assert.LessOrEqual(BuildCatalogRules.ContextRowTop + BuildCatalogRules.ContextRowHeight,
-                BuildCatalogRules.StatusHeight, "bağlam satırı durum kartının içinde kalır");
+                BuildCatalogRules.StatusHeight, "bağlam satırı durum bölgesinin içinde kalır");
         }
 
         [Test]
         public void StatusCardHoldsBadgesAndTabsStayBelowIt()
         {
             Assert.GreaterOrEqual(BuildCatalogRules.StatusHeight, 180f,
-                "üç satır rozet + istatistik + bağlam satırı için kart yeterince yüksek");
+                "üç satır hazırlık + istatistik + bağlam şeridi için bölge yeterince yüksek");
             Assert.LessOrEqual(BuildCatalogRules.StatusTop + BuildCatalogRules.StatusHeight,
-                BuildCatalogRules.PrimaryTabsTop, "durum kartı sekme bandına binmez");
+                BuildCatalogRules.PrimaryTabsTop, "durum bölgesi sekme bandına binmez");
             Assert.LessOrEqual(BuildCatalogRules.ViewportTop + BuildCatalogRules.ViewportHeight,
                 BuildCatalogRules.FooterTop, "kart alanı alt satıra binmez");
             Assert.LessOrEqual(BuildCatalogRules.FooterTop + BuildCatalogRules.FooterHeight,
-                BuildCatalogRules.PanelHeight - 36f, "QUALITY/CANCEL alt çerçevenin üstünde kalır");
-            // İki kart satırı + maske payı görünür alana sığar.
+                BuildCatalogRules.PanelHeight - 4f, "QUALITY/CANCEL alt satırı panel içinde kalır");
+            // İki kart satırı + 4 px maske payı görünür alana tam sığar.
             float gridBottom = BuildCatalogRules.ViewportTop + 4f + BuildCatalogRules.GridHeight(4);
             Assert.LessOrEqual(gridBottom, BuildCatalogRules.ViewportTop + BuildCatalogRules.ViewportHeight + 0.01f);
             Assert.LessOrEqual(gridBottom, BuildCatalogRules.FooterTop + 0.01f);
-            // Tipografi alt sınırları (16-18 px).
-            Assert.GreaterOrEqual(BuildCatalogRules.ChipLabelFontSize, 16f);
-            Assert.GreaterOrEqual(BuildCatalogRules.StatValueFontSize, 16f);
-            Assert.GreaterOrEqual(BuildCatalogRules.ContextFontSize, 16f);
-            // Rozet/çip metinleri WCAG AA (4,5:1) üzerinde kalır.
-            var okChip = new Color32(0xF6, 0xF1, 0xE4, 0xFF);
-            var warnChip = new Color32(0xFB, 0xEE, 0xD6, 0xFF);
-            var statChip = new Color32(0xF1, 0xEC, 0xDD, 0xFF);
-            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.Ink900, okChip), 4.5f);
-            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.Ink900, warnChip), 4.5f);
-            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.InkGold, warnChip), 4.5f);
-            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.Ink900, statChip), 4.5f);
-            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.Green700, okChip), 4.5f);
+            Assert.AreEqual(BuildCatalogRules.ViewportTop + BuildCatalogRules.ViewportHeight, gridBottom, 0.01f);
+            // Tipografi alt sınırları (15 px; başlık/değer 18-28 px).
+            Assert.GreaterOrEqual(BuildCatalogRules.ChipLabelFontSize, 15f);
+            Assert.GreaterOrEqual(BuildCatalogRules.StatValueFontSize, 18f);
+            Assert.LessOrEqual(BuildCatalogRules.StatValueFontSize, 20f);
+            Assert.GreaterOrEqual(BuildCatalogRules.StatLabelFontSize, 15f);
+            Assert.GreaterOrEqual(BuildCatalogRules.ContextFontSize, 15f);
+            Assert.GreaterOrEqual(BuildCatalogRules.ContextChipFontSize, 15f);
+            Assert.That(BuildCatalogRules.HeaderTitleFontSize, Is.InRange(26f, 28f));
+            // Hazırlık karosu renkleri: tamam #E8F4EA, uyarı #FFF3DC; ince çerçeve yok.
+            var okChip = PlanPanelSkin.ReadinessTileColor(true);
+            var warnChip = PlanPanelSkin.ReadinessTileColor(false);
+            Assert.AreEqual(UiTheme.Hex("E8F4EA"), okChip);
+            Assert.AreEqual(UiTheme.Hex("FFF3DC"), warnChip);
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(PlanPanelSkin.ReadinessInk, okChip), 4.5f);
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(PlanPanelSkin.ReadinessInk, warnChip), 4.5f);
+            // Madalyonlar üzerindeki beyaz ikon ≥3:1 (grafik kontrastı).
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(Color.white, PlanPanelSkin.ReadinessMedalColor(true)), 3f);
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(Color.white, PlanPanelSkin.ReadinessMedalColor(false)), 3f);
+            // İstatistik karoları: pastel zemin + doygun madalyon + okunur değer/etiket.
+            for (int i = 0; i < 3; i++)
+            {
+                Color back = PlanPanelSkin.StatBackColor(i);
+                Assert.GreaterOrEqual(UiTheme.ContrastRatio(PlanPanelSkin.InkNavy, back), 4.5f);
+                Assert.GreaterOrEqual(UiTheme.ContrastRatio(PlanPanelSkin.StatLabelColor(i), back), 4.5f);
+                Assert.GreaterOrEqual(UiTheme.ContrastRatio(Color.white, PlanPanelSkin.StatMedalColor(i)), 3f);
+            }
+            // Seçili eşya şeridi: krem metin lacivert üstünde, lacivert metin altın çipte.
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(PlanPanelSkin.ContextText, PlanPanelSkin.ContextStrip), 4.5f);
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(PlanPanelSkin.ContextChipInk, PlanPanelSkin.ContextChip), 4.5f);
+            // Sekme metinleri krem/altın zemin üstünde okunur.
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(PlanPanelSkin.TabInk, PlanPanelSkin.TabUnselected), 4.5f);
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(PlanPanelSkin.TabInk, PlanPanelSkin.TabSelected), 4.5f);
         }
 
         [Test]
@@ -231,14 +264,17 @@ namespace HouseEdge.Tests.UIG3
             {
                 Category = ItemCategory.Security
             }));
-            // Rozet kartın sağ üstünde kalır ve görsel alanı örtmez.
+            // Rozet kartın sağ üstünde kalır ve vitrinin içinden taşmaz.
             Assert.GreaterOrEqual(BuildCatalogRules.CardBadgeHeight, 18f);
-            Assert.LessOrEqual(BuildCatalogRules.CardBadgeMaxWidth, 120f);
+            Assert.AreEqual(15f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
+            Assert.LessOrEqual(BuildCatalogRules.CardBadgeMaxWidth, 124f);
             Assert.Greater(BuildCatalogRules.CardBadgeMaxWidth, BuildCatalogRules.CardBadgeHeight);
             Assert.LessOrEqual(BuildCatalogRules.CardBadgeTop + BuildCatalogRules.CardBadgeHeight,
-                UiLookup.CatalogCardImageHeight, "rozet görsel alanın içinde kalır");
-            Assert.GreaterOrEqual(BuildCatalogRules.CardLiftPixels, 2f);
-            Assert.LessOrEqual(BuildCatalogRules.CardLiftPixels, 4f);
+                BuildCatalogRules.CardShowcaseTop + BuildCatalogRules.CardShowcaseHeight,
+                "rozet vitrin alanının içinde kalır");
+            Assert.AreEqual(4f, BuildCatalogRules.CardLiftPixels, 0.01f, "hover'da 4 px kalkma");
+            Assert.That(BuildCatalogRules.CardLiftPixels, Is.InRange(2f, 4f));
+            Assert.That(PlanPanelSkin.CardPressScale, Is.InRange(0.94f, 0.98f));
         }
 
         [Test]
