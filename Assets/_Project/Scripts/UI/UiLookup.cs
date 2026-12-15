@@ -196,19 +196,26 @@ namespace HouseEdge.UI
         // bakım, en altta etki satırı. Renkler tema-uyumludur: koyu temada
         // (RP-2 öncesi) koyu kart, açık krem temada (RP-2 sonrası) açık krem
         // kart; metin UiTheme.TextColor/DimTextColor'dan gelir.
+        // FIX-11 (r10): kart 224×196; üstte 112 px (kartın %57'si) ürün görseli alanı,
+        // altta 19 px ad, 17 px fiyat, 16 px bakım/etki. Kart ızgarası (2×224+16=464)
+        // panel iç genişliğiyle aynı; 2 satır + 8 px maske payı 412 px viewport'a sığar.
         public const float CatalogCardWidth = 224f;
-        public const float CatalogCardHeight = 208f;
-        public const float CatalogCardImageHeight = 96f;
+        public const float CatalogCardHeight = 196f;
+        public const float CatalogCardImageHeight = 112f;
         public const float CatalogCardGap = 16f;
         public const float CatalogCardRowGap = 12f;
-        public const float CatalogCardTextSize = 22f;
-        // FIX-7: 512 px kaynak sprite'ların opak içeriği tuvalin ~%10-38'ini
-        // kaplıyor; 82 px kutuda ikon 20-30 px'e düşüyordu. 250 px kutuda opak
-        // içerik en fazla ~95 px yükseklik / ~135 px genişlikle 96 px görsel
-        // alanına ortalanmış sığar, kart görselleri okunur boyuta gelir.
-        public const float CatalogCardIconSize = 250f;
+        public const float CatalogCardTextSize = 19f;
+        public const float CatalogCardPriceSize = 17f;
+        public const float CatalogCardUpkeepSize = 16f;
+        public const float CatalogCardEffectSize = 16f;
+        // FIX-7/FIX-11: 512 px kaynak sprite'ların opak içeriği tuvalin ~%38'ini
+        // kaplıyor; 290 px kutuda opak içerik ~110 px yüksekliğe ulaşır ve 112 px
+        // görsel alanını (~kartın %56'sı) doldurur; taşan kısım saydamdır.
+        public const float CatalogCardIconSize = 290f;
 
         private static readonly Color CatalogInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
+        private static readonly Color CatalogCardCream = new Color32(0xFA, 0xF6, 0xEC, 0xFF);
+        private static readonly Color CatalogCardOutline = new Color32(0xC9, 0xA4, 0x5C, 0x8C);
         private static readonly Color CatalogGreenOnCream = new Color32(0x1B, 0x6E, 0x45, 0xFF);
         private static readonly Color CatalogGreenOnDark = new Color32(0x7E, 0xD9, 0xA0, 0xFF);
         private static readonly Color CatalogRedOnCream = new Color32(0x8E, 0x2A, 0x26, 0xFF);
@@ -219,11 +226,11 @@ namespace HouseEdge.UI
             return (color.r + color.g + color.b) / 3f > 0.5f;
         }
 
-        /// <summary>Kart gövdesi: açık temada kremden bir ton açık, koyu temada çip rengi.</summary>
+        /// <summary>Kart gövdesi: açık temada sıcak krem (#FAF6EC), koyu temada çip rengi.</summary>
         public static Color CatalogCardSurfaceColor()
         {
             return IsLightSurface(UiTheme.PanelColor)
-                ? Color.Lerp(UiTheme.PanelColor, Color.white, 0.55f)
+                ? CatalogCardCream
                 : UiTheme.ChipColor;
         }
 
@@ -257,11 +264,17 @@ namespace HouseEdge.UI
             var image = obj.GetComponent<Image>();
             image.color = surface;
             var outline = obj.AddComponent<Outline>();
-            outline.effectDistance = selected ? new Vector2(2.5f, -2.5f) : new Vector2(1f, -1f);
+            outline.effectDistance = selected ? new Vector2(2.5f, -2.5f) : new Vector2(1.5f, -1.5f);
             outline.effectColor = selected
                 ? UiTheme.AccentGold
-                : new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b,
-                    IsLightSurface(surface) ? 0.35f : 0.45f);
+                : (IsLightSurface(surface) ? CatalogCardOutline
+                    : new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.45f));
+            if (IsLightSurface(surface))
+            {
+                var shadow = obj.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0.12f, 0.16f, 0.22f, 0.18f);
+                shadow.effectDistance = new Vector2(0f, -2f);
+            }
 
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;
@@ -279,7 +292,7 @@ namespace HouseEdge.UI
             button.interactable = !locked;
             obj.AddComponent<UiButtonHover>();
 
-            // Görsel alanı (üst 236x96)
+            // Görsel alanı (üst 224x112 — kartın ~%57'si)
             var areaObj = new GameObject("ImageArea", typeof(RectTransform), typeof(Image));
             areaObj.transform.SetParent(obj.transform, false);
             var areaRect = areaObj.GetComponent<RectTransform>();
@@ -292,23 +305,21 @@ namespace HouseEdge.UI
             areaImage.color = imageAreaColor;
             areaImage.raycastTarget = false;
 
-            // İsim metni (ButtonLabel ilk metni bu olsun diye erken eklenir).
-            // Catirdaki ad/fiyat/bakim/etki yazilari en az 22 px (proje sahibi
-            // görsel kalite çıtası): otomatik küçültme yok, sığmayan kısaltılır.
+            // İsim (19 px Bold; çok uzun ad 18 px'e sığar, sığmazsa kısaltılır).
             var nameText = AddCardText(obj.transform, "NameText", title, CatalogCardTextSize, TextAlignmentOptions.TopLeft);
             PlaceTopLeft(nameText.rectTransform, BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardNameTop,
                 CatalogCardWidth - 2f * BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardNameHeight);
-            nameText.color = UiTheme.TextColor;
+            nameText.color = CatalogInk;
             nameText.fontStyle = FontStyles.Bold;
             nameText.alignment = TextAlignmentOptions.TopLeft;
             nameText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            // Uzun adlar (ör. "Rocket (Crash Machine)") 22 px sabit kalarak
-            // iki satıra sarılır; kesilme/taşma olmaz.
-            nameText.textWrappingMode = TextWrappingModes.Normal;
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMax = CatalogCardTextSize;
+            nameText.fontSizeMin = 18f;
+            nameText.textWrappingMode = TextWrappingModes.NoWrap;
             nameText.overflowMode = TextOverflowModes.Ellipsis;
-            nameText.lineSpacing = -10f;
 
-            var price = AddCardText(obj.transform, "PriceText", priceText, CatalogCardTextSize, TextAlignmentOptions.TopLeft);
+            var price = AddCardText(obj.transform, "PriceText", priceText, CatalogCardPriceSize, TextAlignmentOptions.TopLeft);
             PlaceTopLeft(price.rectTransform, BuildCatalogRules.CardPriceLeft, BuildCatalogRules.CardPriceTop,
                 BuildCatalogRules.CardPriceWidth, BuildCatalogRules.CardTextHeight);
             price.color = CatalogPriceColor();
@@ -318,7 +329,7 @@ namespace HouseEdge.UI
 
             if (!string.IsNullOrEmpty(upkeepText))
             {
-                var upkeep = AddCardText(obj.transform, "UpkeepText", upkeepText, CatalogCardTextSize, TextAlignmentOptions.TopRight);
+                var upkeep = AddCardText(obj.transform, "UpkeepText", upkeepText, CatalogCardUpkeepSize, TextAlignmentOptions.TopRight);
                 PlaceTopLeft(upkeep.rectTransform, BuildCatalogRules.CardUpkeepLeft, BuildCatalogRules.CardPriceTop,
                     CatalogCardWidth - BuildCatalogRules.CardUpkeepLeft - BuildCatalogRules.CardUpkeepRightMargin,
                     BuildCatalogRules.CardTextHeight);
@@ -329,7 +340,7 @@ namespace HouseEdge.UI
 
             if (!string.IsNullOrEmpty(effectText))
             {
-                var effect = AddCardText(obj.transform, "EffectText", effectText, CatalogCardTextSize, TextAlignmentOptions.TopLeft);
+                var effect = AddCardText(obj.transform, "EffectText", effectText, CatalogCardEffectSize, TextAlignmentOptions.TopLeft);
                 PlaceTopLeft(effect.rectTransform, BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardEffectTop,
                     CatalogCardWidth - 2f * BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardTextHeight);
                 effect.color = UiTheme.DimTextColor;

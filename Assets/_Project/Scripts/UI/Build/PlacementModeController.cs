@@ -849,8 +849,8 @@ namespace HouseEdge.UI
                 RaiseModeChanged();
                 return true;
             }
-            Toast("Could not rotate ("
-                + (result != null ? result.ReasonCode : "unknown") + ").");
+            PlacementMessage(PlacementFeedback.ForFailure(
+                result != null ? result.ReasonCode : "", SelectedPlacementName(), true));
             return false;
         }
 
@@ -868,8 +868,8 @@ namespace HouseEdge.UI
                 CancelPlacement();
                 return true;
             }
-            Toast("Could not sell ("
-                + (result != null ? result.ReasonCode : "unknown") + ").");
+            PlacementMessage(PlacementFeedback.ForFailure(
+                result != null ? result.ReasonCode : "", name, false));
             return false;
         }
 
@@ -912,7 +912,9 @@ namespace HouseEdge.UI
                 UpdateGhostVisual(preview);
                 if (!preview.IsValid)
                 {
-                    Toast("Cannot place here (" + preview.ReasonCode + "). Press R to rotate or Esc to cancel.");
+                    // FIX-11 (r10): ham anahtar yok; tek mesajlık krem kart (öncekini ezer).
+                    PlacementMessage(PlacementFeedback.ForInvalidPlacement(
+                        preview != null ? preview.ReasonCode : "", false));
                     return true;
                 }
                 BuildOperationResult result;
@@ -931,13 +933,14 @@ namespace HouseEdge.UI
                 if (result != null && result.Success)
                 {
                     AudioManager.Click();
-                    Toast("Placed " + placedName + " (" + PlacementLogic.QualityDisplayName(_pendingQuality) + ").");
+                    PlacementMessage("Placed " + placedName + " ("
+                        + PlacementLogic.QualityDisplayName(_pendingQuality) + ").");
                     SelectPlacement(result.PlacementId, room);
                 }
                 else
                 {
-                    Toast("Could not place " + placedName + " ("
-                        + (result != null ? result.ReasonCode : "unknown") + ").");
+                    PlacementMessage(PlacementFeedback.ForFailure(
+                        result != null ? result.ReasonCode : "", placedName, false));
                 }
                 return true;
             }
@@ -952,15 +955,17 @@ namespace HouseEdge.UI
                 UpdateGhostVisual(preview);
                 if (!preview.IsValid)
                 {
-                    Toast("Cannot move here (" + preview.ReasonCode + "). Press R to rotate or Esc to cancel.");
+                    PlacementMessage(PlacementFeedback.ForInvalidPlacement(
+                        preview != null ? preview.ReasonCode : "", true));
                     return true;
                 }
+                string movingName = SelectedPlacementName();
                 BuildOperationResult result = _buildManager.TryMoveItem(room, SelectedPlacement.PlacementId,
                     cellX, cellY, _rotationQuarterTurns);
                 if (result != null && result.Success)
                 {
                     AudioManager.Click();
-                    Toast("Moved " + SelectedPlacementName() + ".");
+                    PlacementMessage("Moved " + movingName + ".");
                     Mode = PlacementInteractionMode.Selected;
                     _pendingItem = null;
                     CurrentGhost = null;
@@ -971,8 +976,8 @@ namespace HouseEdge.UI
                 }
                 else
                 {
-                    Toast("Could not move ("
-                        + (result != null ? result.ReasonCode : "unknown") + ").");
+                    PlacementMessage(PlacementFeedback.ForFailure(
+                        result != null ? result.ReasonCode : "", movingName, true));
                 }
                 RaiseModeChanged();
                 return true;
@@ -1308,6 +1313,17 @@ namespace HouseEdge.UI
         private void Toast(string message)
         {
             if (_session != null) _session.ShowToast(message);
+        }
+
+        /// <summary>
+        /// FIX-11 (r10): yerleştirme/taşıma/rotate/sell geri bildirimi tek mesajlık
+        /// krem karta gider (önceki mesajı ezer, kuyruk biriktirmez, 3 sn sonra kaybolur).
+        /// </summary>
+        private void PlacementMessage(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            if (ToastView.RequestPlacementMessage(message)) return;
+            Toast(message);
         }
 
         private void RaiseModeChanged()

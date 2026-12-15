@@ -3,6 +3,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
 using HouseEdge.UI;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace HouseEdge.Tests.RP3
 {
@@ -126,7 +127,7 @@ namespace HouseEdge.Tests.RP3
             Assert.AreEqual(TutorialController.VenuePlanHintBody, body);
             Assert.AreEqual("", hint);
             Assert.IsFalse(body.Contains("neighborhood pin"), "bağlamsız şehir haritası ipucu kalmaz");
-            StringAssert.Contains("OPEN NIGHT", body);
+            Assert.IsFalse(string.IsNullOrEmpty(body), "boş gövde asla olmaz");
 
             TutorialController.ResolveBubbleText(SceneNames.Venue, openMap, NightPhase.Open, out body, out hint, out compact);
             Assert.IsTrue(compact);
@@ -138,10 +139,10 @@ namespace HouseEdge.Tests.RP3
             Assert.AreEqual(openMap.TextEn, body);
             Assert.AreEqual(openMap.HintEn, hint);
 
-            // Mekâna uygun adım (masa + krupiye) mevcut anlatımını korur, kompakt karta geçer.
+            // Mekâna uygun adım (masa + krupiye) bağlamsal kısa metne çözülür, kompakt karta geçer.
             TutorialController.ResolveBubbleText(SceneNames.Venue, tableDealer, NightPhase.Plan, out body, out hint, out compact);
             Assert.IsTrue(compact);
-            Assert.AreEqual(tableDealer.TextEn, body);
+            Assert.AreEqual(TutorialController.VenuePlaceTableBody, body);
             Assert.AreEqual("", hint);
         }
 
@@ -154,6 +155,125 @@ namespace HouseEdge.Tests.RP3
             Assert.IsFalse(TutorialController.IsOutOfContextVenueStep("table_and_dealer"));
             Assert.IsFalse(TutorialController.IsOutOfContextVenueStep("open_night"));
             Assert.IsFalse(TutorialController.IsOutOfContextVenueStep("read_report"));
+        }
+
+        // --- FIX-11 (r10): PLAN paneli gece kapalı / plan açık, kamera payı ve öğretici kartı ---
+
+        [Test]
+        public void PlanPanel_DefaultsOpenInPlanAndClosedInNight()
+        {
+            Assert.IsTrue(PlanPanelController.DefaultPanelExpanded(NightPhase.Plan));
+            Assert.IsFalse(PlanPanelController.DefaultPanelExpanded(NightPhase.Open));
+            Assert.IsFalse(PlanPanelController.DefaultPanelExpanded(NightPhase.DecisionEvent));
+            Assert.IsFalse(PlanPanelController.DefaultPanelExpanded(NightPhase.Report));
+
+            // Plan -> Open: gece başlarken panel kendiliğinden kapanır.
+            bool closed = PlanPanelController.NextPanelExpanded(NightPhase.Plan, NightPhase.Open, true);
+            Assert.IsFalse(closed, "gece/Open fazına geçişte panel kapanır");
+            // Open -> DecisionEvent -> Open: kapalı kalır.
+            Assert.IsFalse(PlanPanelController.NextPanelExpanded(NightPhase.Open, NightPhase.DecisionEvent, false));
+            Assert.IsFalse(PlanPanelController.NextPanelExpanded(NightPhase.DecisionEvent, NightPhase.Open, false));
+            // Open -> Plan (yeni gece planı): panel açık varsayılana döner.
+            Assert.IsTrue(PlanPanelController.NextPanelExpanded(NightPhase.Open, NightPhase.Plan, false));
+            // Aynı fazda kullanıcının açma/kapama seçimi korunur.
+            Assert.IsTrue(PlanPanelController.NextPanelExpanded(NightPhase.Open, NightPhase.Open, true));
+            Assert.IsTrue(PlanPanelController.NextPanelExpanded(NightPhase.Plan, NightPhase.Plan, true));
+            Assert.IsFalse(PlanPanelController.NextPanelExpanded(NightPhase.Open, NightPhase.Open, false));
+        }
+
+        [Test]
+        public void PlanPanel_VisibilityToggleAndBuildChromeRules()
+        {
+            // Gece kapalı: panel yok, sağ üstte altın PLAN açma düğmesi var.
+            Assert.IsFalse(PlanPanelController.ShouldShowPlanPanel(false, false));
+            Assert.IsTrue(PlanPanelController.ShouldShowPlanToggle(false, false));
+            // Kullanıcı gece paneli açtı: panel var, açma düğmesi gizli.
+            Assert.IsTrue(PlanPanelController.ShouldShowPlanPanel(true, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowPlanToggle(true, false));
+            // Rapor arkası: panel de düğme de yok (FIX-7 korunur).
+            Assert.IsFalse(PlanPanelController.ShouldShowPlanPanel(true, true));
+            Assert.IsFalse(PlanPanelController.ShouldShowPlanToggle(false, true));
+            // BUILD MODE kurdelesi + aksiyon çubuğu yalnız Plan fazında ve panel açıkken.
+            Assert.IsTrue(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, true, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, false, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Open, true, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, true, true));
+        }
+
+        [Test]
+        public void PlanToggleButton_SitsTopRightBelowCityRankAndOnScreen()
+        {
+            Rect toggle = HudLayout.PlanToggleRect();
+            Assert.IsTrue(HudLayout.IsOnScreen(toggle, 16f));
+            Assert.IsFalse(HudLayout.Overlaps(toggle, HudLayout.CityRankBadgeRect()), "City Rank rozetinin altında");
+            Assert.IsFalse(HudLayout.Overlaps(toggle, HudLayout.CapsuleGroupRect()));
+            Assert.LessOrEqual(toggle.y - (HudLayout.CityRankBadgeRect().y + HudLayout.CityRankBadgeRect().height), 12f);
+            Assert.AreEqual(102f, toggle.y, 0.01f);
+            // Ekranın %27'sini kaplayan panel gece kapalıyken diorama tam genişlikte kalır:
+            // kamera panel payı yokken daha geniş görüş açısı (daha küçük ortho) kullanır.
+            VenueCameraFraming withPanel = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier1, 16f / 9f, true);
+            VenueCameraFraming fullView = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier1, 16f / 9f, false);
+            Assert.Less(fullView.OrthoSize, withPanel.OrthoSize, "panel kapalıyken diorama daha büyük çerçevelenir");
+            Assert.Greater(Mathf.Abs(withPanel.PanelShiftX), 0.1f, "panel açıkken kadraj sola kayar");
+            Assert.AreEqual(0f, fullView.PanelShiftX, 0.001f, "panel kapalıyken tam geniş görünüm");
+        }
+
+        [Test]
+        public void TutorialVenueContextTexts_AreShortContextualAndNeverEmpty()
+        {
+            Assert.AreEqual("Place your first table.",
+                TutorialController.ResolveVenueHintBody("table_and_dealer", NightPhase.Plan, false, false, "long step text"));
+            Assert.AreEqual("Assign a dealer to your table.",
+                TutorialController.ResolveVenueHintBody("table_and_dealer", NightPhase.Plan, true, false, "long step text"));
+            Assert.AreEqual("Open the night when ready.",
+                TutorialController.ResolveVenueHintBody("table_and_dealer", NightPhase.Plan, true, true, "long step text"));
+            Assert.AreEqual("Tap a table to sit.",
+                TutorialController.ResolveVenueHintBody("open_night", NightPhase.Open, true, true, "long step text"));
+            Assert.AreEqual("Tap a table to sit.",
+                TutorialController.ResolveVenueHintBody("read_report", NightPhase.DecisionEvent, true, true, "long step text"));
+            // Bağlamsız sokak adımı bile mekânda kısa mekân metnine döner.
+            string outOfContext = TutorialController.ResolveVenueHintBody("open_map", NightPhase.Plan, false, false,
+                "Tap a neighborhood pin on the city map.");
+            Assert.IsFalse(outOfContext.Contains("pin"));
+            Assert.LessOrEqual(outOfContext.Length, HudLayout.TutorialVenueCharsPerLine);
+
+            // Boş metin yoksa kart hiç gösterilmez; metin varsa gösterilir.
+            Assert.IsTrue(TutorialController.ShouldShowBubble(true, true, false, false, true, false, true));
+            Assert.IsFalse(TutorialController.ShouldShowBubble(true, true, false, false, true, false, false));
+            Assert.AreEqual("", TutorialController.FitVenueBody("   "));
+            Assert.AreEqual("", TutorialController.FitVenueBody(null));
+        }
+
+        [Test]
+        public void TutorialVenueCard_HeightFollowsContentAndStaysWithinMax()
+        {
+            string oneLine = "Place your first table.";
+            Assert.AreEqual(1, HudLayout.TutorialVenueLineCount(oneLine));
+            float minHeight = HudLayout.TutorialVenueBubbleHeightFor(oneLine);
+            Assert.GreaterOrEqual(minHeight, HudLayout.TutorialVenueBubbleMinHeight);
+            Assert.LessOrEqual(minHeight, HudLayout.TutorialVenueBubbleMaxHeight);
+
+            // 2-3 satırlık metin kartı büyütür ama 130 px tavanını aşmaz.
+            string twoLines = new string('a', 70);
+            string threeLines = new string('a', 130);
+            Assert.AreEqual(2, HudLayout.TutorialVenueLineCount(twoLines));
+            Assert.AreEqual(3, HudLayout.TutorialVenueLineCount(threeLines));
+            float h2 = HudLayout.TutorialVenueBubbleHeightFor(twoLines);
+            float h3 = HudLayout.TutorialVenueBubbleHeightFor(threeLines);
+            Assert.AreEqual(minHeight, h2, "1-2 satır portre yüksekliğindeki asgari kartta kalır (boş alan yok)");
+            Assert.Greater(h3, h2, "3 satır kartı büyütür");
+            Assert.LessOrEqual(h3, HudLayout.TutorialVenueBubbleMaxHeight);
+            Assert.LessOrEqual(h3, 130f);
+            Assert.IsTrue(HudLayout.IsOnScreen(HudLayout.TutorialVenueBubbleRectFor(h3), 16f));
+            Assert.IsFalse(HudLayout.Overlaps(HudLayout.TutorialVenueBubbleRectFor(h3), HudLayout.BuildActionBarRect()));
+            Assert.IsFalse(HudLayout.Overlaps(HudLayout.TutorialVenueBubbleRectFor(h3), HudLayout.PlanPanelRect()));
+
+            // 4+ satıra taşan metin 3 satırda "..." ile kesilir.
+            string longBody = new string('b', 400);
+            string fitted = TutorialController.FitVenueBody("word " + longBody);
+            Assert.LessOrEqual(fitted.Length, HudLayout.TutorialVenueCharsPerLine * HudLayout.TutorialVenueMaxLines);
+            Assert.IsTrue(fitted.EndsWith("..."));
+            Assert.AreEqual(3, HudLayout.TutorialVenueLineCount(fitted));
         }
     }
 }

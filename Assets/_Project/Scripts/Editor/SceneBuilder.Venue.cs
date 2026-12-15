@@ -69,8 +69,10 @@ namespace HouseEdge.Editor
             CreateWorldRoot(scene, "ItemsRoot").transform.position = Vector3.zero;
             CreateWorldRoot(scene, "CustomersRoot").transform.position = Vector3.zero;
 
-            // Kamera: tier1 kadrajı — PLAN paneli sağda açıkken diorama panelin
-            // solundaki görünür alana sığar (FIX-7; gece/plan aynı çerçeve).
+            // Kamera: tier1 kadrajı - PLAN paneli Plan fazında sağda açıkken diorama
+            // panelin solundaki görünür alana sığar (FIX-7). FIX-11: gece/Open fazında
+            // panel kapalı başlar; VenueRoomRenderer kamerayı tam genişliğe açar ve
+            // panel kullanıcı tarafından açılınca panel payıyla yeniden çerçeveler.
             VenueCameraFraming tier1Frame = VenueLayoutDefaults.ComputeCameraFraming(
                 VenueTier.Tier1, 16f / 9f, panelOpen: true);
             Camera venueCamera = Camera.main;

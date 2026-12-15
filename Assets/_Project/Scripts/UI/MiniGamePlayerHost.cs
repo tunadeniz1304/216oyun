@@ -532,7 +532,9 @@ namespace HouseEdge.UI
             ctx.HasPlayableSeat = HasPlayableSeatNow();
 
             PlanPanelController plan = FindCached(ref _planPanel);
-            ctx.PlanPanelVisible = plan != null && plan.gameObject.activeSelf;
+            // FIX-11 (r10): panel kökü artık gece de aktif; yalnız gerçekten açık
+            // (genişletilmiş ve görünür) PLAN paneli mini oyun hostunu kapatır.
+            ctx.PlanPanelVisible = plan != null && plan.IsPanelVisible;
             PlacementModeController placement = FindCached(ref _placementController);
             ctx.PlacementModeActive = placement != null && placement.Mode != PlacementInteractionMode.None;
             DecisionEventCard card = FindCached(ref _decisionCard);

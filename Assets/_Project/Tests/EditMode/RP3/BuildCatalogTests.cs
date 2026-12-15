@@ -1,6 +1,7 @@
 using HouseEdge.Core.Contracts;
 using HouseEdge.UI;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace HouseEdge.Tests.RP3
 {
@@ -161,10 +162,19 @@ namespace HouseEdge.Tests.RP3
         }
 
         [Test]
-        public void CardTextIsAtLeast22PxAndStaysInsideCardBounds()
+        public void CardTypography_MatchesSixteenToTwentyPixelScaleAndStaysInsideCardBounds()
         {
-            Assert.GreaterOrEqual(UiLookup.CatalogCardTextSize, 22f);
-            Assert.GreaterOrEqual(BuildCatalogRules.CardTextMinSize, 22f);
+            // FIX-11 (r10): ad 18-20 px, fiyat/bakım/etki 16-18 px.
+            Assert.GreaterOrEqual(UiLookup.CatalogCardTextSize, 18f);
+            Assert.LessOrEqual(UiLookup.CatalogCardTextSize, 20f);
+            Assert.GreaterOrEqual(UiLookup.CatalogCardPriceSize, 16f);
+            Assert.LessOrEqual(UiLookup.CatalogCardPriceSize, 18f);
+            Assert.GreaterOrEqual(UiLookup.CatalogCardUpkeepSize, 16f);
+            Assert.LessOrEqual(UiLookup.CatalogCardUpkeepSize, 18f);
+            Assert.GreaterOrEqual(UiLookup.CatalogCardEffectSize, 16f);
+            Assert.LessOrEqual(UiLookup.CatalogCardEffectSize, 18f);
+            Assert.GreaterOrEqual(BuildCatalogRules.CardTextMinSize, 16f);
+            Assert.LessOrEqual(BuildCatalogRules.CardTextMinSize, 18f);
 
             float cardW = UiLookup.CatalogCardWidth;
             float cardH = UiLookup.CatalogCardHeight;
@@ -189,17 +199,55 @@ namespace HouseEdge.Tests.RP3
             // İsim/etki satırı yatayda kart sınırları içinde.
             Assert.GreaterOrEqual(BuildCatalogRules.CardSidePadding, 0f);
             Assert.LessOrEqual(BuildCatalogRules.CardSidePadding * 2f + 100f, cardW);
+
+            // 2 satır kart + maske payı viewport'a sığar; ızgara panel içinde kalır.
+            float gridTop = BuildCatalogRules.ViewportTop;
+            float gridBottom = gridTop + 4f + BuildCatalogRules.GridHeight(4);
+            Assert.LessOrEqual(gridBottom, gridTop + BuildCatalogRules.ViewportHeight + 0.001f);
+            Assert.LessOrEqual(gridBottom, BuildCatalogRules.FooterTop + 0.001f);
+            Assert.AreEqual(BuildCatalogRules.PanelInnerWidth, BuildCatalogRules.GridWidth(), 0.001f);
         }
 
         [Test]
-        public void CardIconsAreLargeAndCenteredInsideImageArea()
+        public void CardImageFillsFiftyFiveToSixtyPercentOfCard()
         {
-            // FIX-7: 512 px sprite'ların opak içeriği ~%38 yükseklik / %54 genişlik;
-            // 250 px kutuda görsel alanı (96 px) taşmadan büyür ve ortada durur.
-            Assert.GreaterOrEqual(UiLookup.CatalogCardIconSize, 220f);
-            Assert.LessOrEqual(UiLookup.CatalogCardIconSize * 0.38f, UiLookup.CatalogCardImageHeight + 1f);
+            // FIX-11 (r10): ürün görseli alanı kart yüksekliğinin ~%55-60'ı;
+            // 290 px ikon kutusunda opak içerik (~%38 yükseklik) alanı doldurur.
+            float ratio = UiLookup.CatalogCardImageHeight / UiLookup.CatalogCardHeight;
+            Assert.GreaterOrEqual(ratio, 0.55f);
+            Assert.LessOrEqual(ratio, 0.60f);
+            Assert.GreaterOrEqual(UiLookup.CatalogCardIconSize, 260f);
+            Assert.GreaterOrEqual(UiLookup.CatalogCardIconSize * 0.38f, UiLookup.CatalogCardImageHeight * 0.9f,
+                "ikon opak içeriği görsel alanını doldurur");
             Assert.LessOrEqual(UiLookup.CatalogCardIconSize * 0.54f, UiLookup.CatalogCardWidth);
             Assert.Less(UiLookup.CatalogCardImageHeight, BuildCatalogRules.CardNameTop + 0.001f);
+        }
+
+        [Test]
+        public void CreamPalette_StaysInWarmCreamFamilyAndOutOfGreyE6Band()
+        {
+            // FIX-11 (r10 / BUG-R9-09): sekmeler, durum kartı ve katalog zemini
+            // ±8 E6 grisine düşmez; sıcak krem ailesindedir (R > G > B, R>=244).
+            Color[] creams =
+            {
+                BuildCatalogRules.TabCream,
+                BuildCatalogRules.TabSelected,
+                UiLookup.CatalogCardSurfaceColor()
+            };
+            for (int i = 0; i < creams.Length; i++)
+            {
+                Color c = creams[i];
+                int r = (int)(c.r * 255f + 0.5f);
+                int g = (int)(c.g * 255f + 0.5f);
+                int b = (int)(c.b * 255f + 0.5f);
+                bool inE6Band = r >= 222 && r <= 238 && g >= 222 && g <= 238 && b >= 222 && b <= 238;
+                Assert.IsFalse(inE6Band, "E6 gri bandına düşmemeli #" + i + " rgb(" + r + "," + g + "," + b + ")");
+                Assert.Greater(r, g, "sıcak krem: R>G #" + i);
+                Assert.Greater(g, b, "sıcak krem: G>B #" + i);
+            }
+            // Sekme çerçevesi altın; seçili sekme parlak altın.
+            Assert.Greater(BuildCatalogRules.TabGoldOutline.r, BuildCatalogRules.TabGoldOutline.b);
+            Assert.Greater(BuildCatalogRules.TabSelected.r, BuildCatalogRules.TabSelected.b);
         }
     }
 }

@@ -35,6 +35,20 @@ namespace HouseEdge.UI
         private GameObject _panelObject;
         private NightReportPanel _reportPanel;
         private bool _reportHidden;
+        // FIX-11 (r10): PLAN paneli aç/kapa durumu. Open/gece fazında başta KAPALI
+        // (sahne ağırlıklı görünüm), Plan/Build fazında açık varsayılan; sağ üstteki
+        // altın PLAN düğmesi açar, panel başlığındaki × kapatır.
+        private Button _planToggleButton;
+        private Button _planCloseButton;
+        private bool _planExpanded;
+        private bool _panelStateInitialized;
+        private NightPhase _lastPhase;
+        private bool _panelVisible;
+
+        /// <summary>Sahnedeki etkin PlanPanelController (kamera çerçevesi bunu sorar).</summary>
+        public static PlanPanelController Active { get; private set; }
+        public bool IsPanelExpanded { get { return _planExpanded; } }
+        public bool IsPanelVisible { get { return _panelVisible; } }
         private TextMeshProUGUI _staffSummaryText;
         private TextMeshProUGUI _creditText;
         private TextMeshProUGUI _bribeText;
@@ -54,12 +68,14 @@ namespace HouseEdge.UI
         // yoksa esya taniminin temasi). Dekor sekmesindeki tema karti donguler.
         private ThemeKind _selectedDecorTheme = ThemeKind.None;
 
-        private static readonly Color PastelNeutral = new Color32(0xE9, 0xEF, 0xF3, 0xFF);
-        private static readonly Color PastelComfort = new Color32(0xF7, 0xEE, 0xDC, 0xFF);
-        private static readonly Color PastelDecor = new Color32(0xF3, 0xE6, 0xEC, 0xFF);
-        private static readonly Color PastelSecurity = new Color32(0xE3, 0xEE, 0xF2, 0xFF);
-        private static readonly Color PastelInfrastructure = new Color32(0xEF, 0xE6, 0xD6, 0xFF);
-        private static readonly Color PastelStaff = new Color32(0xEC, 0xE8, 0xF5, 0xFF);
+        // FIX-11 (r10): pastel kart görsel alanları — soluk beyaz/gri değil, kartın
+        // ürün görselini çerçeveleyen sıcak-soğuk pastel tonlar (E6 bandı dışında).
+        private static readonly Color PastelNeutral = new Color32(0xDF, 0xEA, 0xF1, 0xFF);
+        private static readonly Color PastelComfort = new Color32(0xF6, 0xE8, 0xCC, 0xFF);
+        private static readonly Color PastelDecor = new Color32(0xF1, 0xDE, 0xE8, 0xFF);
+        private static readonly Color PastelSecurity = new Color32(0xD8, 0xE7, 0xEC, 0xFF);
+        private static readonly Color PastelInfrastructure = new Color32(0xEE, 0xDF, 0xC5, 0xFF);
+        private static readonly Color PastelStaff = new Color32(0xE6, 0xDF, 0xF2, 0xFF);
 
         public void Bind(GameSession session, NightController nightController, BuildManager buildManager,
             StaffManager staffManager, DebtManager debtManager)
@@ -159,6 +175,18 @@ namespace HouseEdge.UI
                 AudioManager.Click();
                 OnOpenNightClicked();
             });
+            _planToggleButton = UiLookup.FindComponent<Button>(transform, "PlanToggleButton");
+            if (_planToggleButton != null)
+            {
+                _planToggleButton.onClick.RemoveListener(OnPlanToggleClicked);
+                _planToggleButton.onClick.AddListener(OnPlanToggleClicked);
+            }
+            _planCloseButton = UiLookup.FindComponent<Button>(transform, "PlanPanel/PlanCloseButton");
+            if (_planCloseButton != null)
+            {
+                _planCloseButton.onClick.RemoveListener(OnPlanCloseClicked);
+                _planCloseButton.onClick.AddListener(OnPlanCloseClicked);
+            }
             // H-25: kalite dongusu (Cheap -> Standard -> Luxury) ve yerlestirme iptali.
             UiLookup.FindButton(transform, "QualityButton", delegate
             {
@@ -194,6 +222,7 @@ namespace HouseEdge.UI
 
         private void OnEnable()
         {
+            Active = this;
             if (_session == null) _session = GameSession.Instance;
             Resolve();
             EnsureCatalogView();
@@ -203,7 +232,89 @@ namespace HouseEdge.UI
 
         private void OnDisable()
         {
+            if (Active == this) Active = null;
             Unsubscribe();
+        }
+
+        // ---------------------------------------------------------------- FIX-11 panel aç/kapa kuralları
+
+        /// <summary>Fazın varsayılan panel durumu: Plan/Build açık, gece (Open/Decision/Report) kapalı.</summary>
+        public static bool DefaultPanelExpanded(NightPhase phase)
+        {
+            return phase == NightPhase.Plan;
+        }
+
+        /// <summary>Faz değişince panel varsayılana döner; aynı fazda kullanıcı seçimi korunur.</summary>
+        public static bool NextPanelExpanded(NightPhase previousPhase, NightPhase currentPhase, bool previousExpanded)
+        {
+            return previousPhase == currentPhase ? previousExpanded : DefaultPanelExpanded(currentPhase);
+        }
+
+        /// <summary>Panel yalnız açıkken ve rapor arkasında değilken görünür.</summary>
+        public static bool ShouldShowPlanPanel(bool expanded, bool reportVisible)
+        {
+            return expanded && !reportVisible;
+        }
+
+        /// <summary>Sağ üstteki PLAN açma düğmesi yalnız panel kapalıyken (rapor yokken) görünür.</summary>
+        public static bool ShouldShowPlanToggle(bool expanded, bool reportVisible)
+        {
+            return !expanded && !reportVisible;
+        }
+
+        /// <summary>BUILD MODE kurdelesi + alt aksiyon çubuğu: yalnız Plan fazında ve panel açıkken.</summary>
+        public static bool ShouldShowBuildChrome(NightPhase phase, bool expanded, bool reportVisible)
+        {
+            return phase == NightPhase.Plan && ShouldShowPlanPanel(expanded, reportVisible);
+        }
+
+        public void TogglePanel()
+        {
+            SetPanelExpanded(!_planExpanded);
+        }
+
+        public void OpenPanel()
+        {
+            SetPanelExpanded(true);
+        }
+
+        public void ClosePanel()
+        {
+            SetPanelExpanded(false);
+        }
+
+        public void SetPanelExpanded(bool expanded)
+        {
+            if (_panelStateInitialized && _planExpanded == expanded) return;
+            if (!expanded)
+            {
+                PlacementModeController controller = EnsurePlacementController();
+                if (controller != null && controller.Mode != PlacementInteractionMode.None)
+                {
+                    controller.CancelPlacement();
+                }
+            }
+            _planExpanded = expanded;
+            ResetScrollToTop();
+            Refresh();
+        }
+
+        private void ResetScrollToTop()
+        {
+            if (_catalogView == null) _catalogView = GetComponent<BuildCatalogView>();
+            if (_catalogView != null) _catalogView.ResetScroll();
+        }
+
+        private void OnPlanToggleClicked()
+        {
+            AudioManager.Click();
+            OpenPanel();
+        }
+
+        private void OnPlanCloseClicked()
+        {
+            AudioManager.Click();
+            ClosePanel();
         }
 
         private void Subscribe()
@@ -243,11 +354,24 @@ namespace HouseEdge.UI
             if (state == null) return;
             IContentCatalog catalog = _session.Catalog;
 
-            bool inPlan = state.CurrentPhase == NightPhase.Plan;
-            if (_openNightButton != null) _openNightButton.interactable = inPlan;
-            UiLookup.SetText(_summaryText, inPlan
-                ? "Plan — prepare the venue, then open the night."
-                : "The night is running. (" + state.CurrentPhase + ")");
+            NightPhase phase = state.CurrentPhase;
+            bool inPlan = phase == NightPhase.Plan;
+            if (!_panelStateInitialized)
+            {
+                _planExpanded = DefaultPanelExpanded(phase);
+                _lastPhase = phase;
+                _panelStateInitialized = true;
+            }
+            else if (_lastPhase != phase)
+            {
+                _planExpanded = NextPanelExpanded(_lastPhase, phase, _planExpanded);
+                _lastPhase = phase;
+            }
+            bool reportVisible = IsReportVisible();
+            _reportHidden = reportVisible;
+            bool showPanel = ShouldShowPlanPanel(_planExpanded, reportVisible);
+            if (_openNightButton != null) _openNightButton.interactable = inPlan && showPanel;
+            UiLookup.SetText(_summaryText, SummaryLine(phase));
 
             UiLookup.SetText(_buildSummaryText, BuildSummary(state));
             // H-20: hazir-olus kontrol listesi + bu gece tahmini (saf mantik,
@@ -276,30 +400,84 @@ namespace HouseEdge.UI
             BuildCatalogView view = EnsureCatalogView();
             if (view != null)
             {
-                view.BeginRebuild();
-                if (IsItemTab(_activeTab))
+                // FIX-11: panel kapalıyken (gece varsayılanı) katalog kartlarını
+                // yeniden kurma — görünmeyen 50+ kartı her durum değişiminde üretmek boşuna.
+                if (showPanel)
                 {
-                    BuildItemCards(state, catalog, activeVenue, venueTier, _activeTab);
+                    view.BeginRebuild();
+                    if (IsItemTab(_activeTab))
+                    {
+                        BuildItemCards(state, catalog, activeVenue, venueTier, _activeTab);
+                    }
+                    BuildRoomCards(catalog);
+                    BuildRenovationCards(state, catalog);
+                    BuildCandidateCards(state, catalog);
+                    view.EndRebuild();
                 }
-                BuildRoomCards(catalog);
-                BuildRenovationCards(state, catalog);
-                BuildCandidateCards(state, catalog);
-                view.EndRebuild();
-                bool hideForReport = IsReportVisible();
-                if (hideForReport != _reportHidden) ApplyReportBackdrop(hideForReport);
-                view.SetBuildChromeVisible(inPlan && !hideForReport);
-                view.SetNightlyUpkeep(NightlyUpkeep(activeVenue, catalog));
-                UpdateActionBarState(view);
+                ApplyPanelVisibility(view, phase, reportVisible, showPanel);
+                if (showPanel)
+                {
+                    view.SetNightlyUpkeep(NightlyUpkeep(activeVenue, catalog));
+                    UpdateActionBarState(view);
+                }
             }
+            else
+            {
+                ApplyPanelVisibility(null, phase, reportVisible, showPanel);
+            }
+        }
+
+        private static string SummaryLine(NightPhase phase)
+        {
+            switch (phase)
+            {
+                case NightPhase.Open: return "The night is running — tap a table to sit.";
+                case NightPhase.DecisionEvent: return "A decision needs your call.";
+                case NightPhase.Report: return "Night report ready.";
+                default: return "Prepare the venue, then open the night.";
+            }
+        }
+
+        /// <summary>
+        /// FIX-11: panel kökü, sağ üst PLAN açma düğmesi, başlıktaki × ve BUILD
+        /// MODE/aksiyon çubuğu tek yerden açılır/kapanır. Rapor açıkken hepsi gizlenir.
+        /// </summary>
+        private void ApplyPanelVisibility(BuildCatalogView view, NightPhase phase,
+            bool reportVisible, bool showPanel)
+        {
+            if (_panelObject == null)
+            {
+                Transform panel = transform.Find("PlanPanel");
+                _panelObject = panel != null ? panel.gameObject : null;
+            }
+            if (_panelObject != null && _panelObject.activeSelf != showPanel)
+                _panelObject.SetActive(showPanel);
+            bool showToggle = ShouldShowPlanToggle(_planExpanded, reportVisible);
+            if (_planToggleButton != null)
+            {
+                if (_planToggleButton.gameObject.activeSelf != showToggle)
+                    _planToggleButton.gameObject.SetActive(showToggle);
+                _planToggleButton.interactable = showToggle;
+            }
+            if (_planCloseButton != null)
+            {
+                if (_planCloseButton.gameObject.activeSelf != showPanel)
+                    _planCloseButton.gameObject.SetActive(showPanel);
+                _planCloseButton.interactable = showPanel;
+            }
+            if (view == null) view = _catalogView;
+            if (view != null)
+                view.SetBuildChromeVisible(ShouldShowBuildChrome(phase, _planExpanded, reportVisible));
+            _panelVisible = showPanel;
         }
 
         private void Update()
         {
-            // FIX-7: rapor modali acikken PLAN paneli + BUILD MODE + DONE cubugu
-            // gizlenir (modal backdrop'i arkada yalnizca karartilmis diorama birakir);
-            // rapor kapaninca panel bir sonraki karede geri gelir.
+            // FIX-7/FIX-11: rapor modali acikken PLAN paneli + PLAN düğmesi + BUILD MODE
+            // + DONE cubugu gizlenir (modal backdrop'i arkada yalnizca karartilmis
+            // diorama birakir); rapor kapaninca panel onceki durumuna doner.
             bool hide = IsReportVisible();
-            if (hide != _reportHidden) ApplyReportBackdrop(hide);
+            if (hide != _reportHidden) Refresh();
         }
 
         private bool IsReportVisible()
@@ -307,21 +485,6 @@ namespace HouseEdge.UI
             if (_reportPanel == null)
                 _reportPanel = FindAnyObjectByType<NightReportPanel>(FindObjectsInactive.Include);
             return _reportPanel != null && _reportPanel.IsVisible;
-        }
-
-        private void ApplyReportBackdrop(bool hide)
-        {
-            _reportHidden = hide;
-            if (_panelObject == null)
-            {
-                Transform panel = transform.Find("PlanPanel");
-                _panelObject = panel != null ? panel.gameObject : null;
-            }
-            if (_panelObject != null && _panelObject.activeSelf == hide)
-                _panelObject.SetActive(!hide);
-            if (_catalogView == null) _catalogView = GetComponent<BuildCatalogView>();
-            if (hide && _catalogView != null) _catalogView.SetBuildChromeVisible(false);
-            if (!hide) Refresh();
         }
 
         private static bool IsItemTab(BuildCatalogTab tab)
@@ -673,8 +836,8 @@ namespace HouseEdge.UI
                         }
                         else
                         {
-                            Toast("Could not place " + item.DisplayNameEn + " ("
-                                + (result != null ? result.ReasonCode : "unknown") + ").");
+                            Toast(PlacementFeedback.ForFailure(
+                                result != null ? result.ReasonCode : "", item.DisplayNameEn, false));
                         }
                         if (_session != null) _session.RaiseStateChanged();
                         return;
@@ -1088,8 +1251,8 @@ namespace HouseEdge.UI
                 case "venue":
                     if (!item.IsOk) return prefix + "No venue yet";
                     {
-                        string detail = item.Detail ?? "";
-                        return detail.Length > 0 && detail.Length <= 22 ? prefix + detail : prefix + "Venue ready";
+                        string detail = item.Detail == null ? "" : item.Detail.Trim();
+                        return detail.Length > 0 && detail.Length <= 24 ? prefix + detail : prefix + "Venue ready";
                     }
                 case "tables":
                     if (result.HasActiveTable)
@@ -1097,21 +1260,24 @@ namespace HouseEdge.UI
                     return result.HasPlacedTable ? prefix + "Table closed (dealer)" : prefix + "No table placed";
                 case "dealers":
                     if (!item.IsOk)
-                        return prefix + result.MissingDealerCount + " table(s) need dealer";
+                        return prefix + result.MissingDealerCount
+                            + (result.MissingDealerCount == 1 ? " table needs dealer" : " tables need dealer");
                     return result.DealerRequiredCount > 0 ? prefix + "Dealers staffed" : prefix + "No dealer needed";
                 case "trash":
-                    return item.IsOk ? prefix + "Trash cleared" : prefix + result.TrashPileCount + " piles · Clean trash";
+                    if (item.IsOk) return prefix + "Trash cleared";
+                    return prefix + result.TrashPileCount
+                        + (result.TrashPileCount == 1 ? " pile to clean" : " piles to clean");
                 case "renovation":
                     if (!item.IsOk) return prefix + "Power limit reached";
-                    return result.CompletedRenovationCount > 0
-                        ? prefix + result.CompletedRenovationCount + " renovation(s)"
-                        : prefix + "Renovation optional";
+                    if (result.CompletedRenovationCount <= 0) return prefix + "Renovation optional";
+                    return prefix + result.CompletedRenovationCount
+                        + (result.CompletedRenovationCount == 1 ? " renovation done" : " renovations done");
                 default:
                     return prefix + item.Label;
             }
         }
 
-        /// <summary>Bu gece tahmini — 16 px tek satır: müşteri, ciro aralığı, net aralık.</summary>
+        /// <summary>Bu gece tahmini — 16 px tek satır: müşteri, ciro aralığı, net aralık (okunur, kısa).</summary>
         public static string FormatCompactEstimate(TonightEstimate estimate)
         {
             if (estimate == null) return "Tonight: no estimate yet.";
@@ -1119,7 +1285,7 @@ namespace HouseEdge.UI
             {
                 return "Tonight: no active table · fixed " + HudTextFormatter.FormatCash(estimate.FixedExpenses);
             }
-            return "Tonight: ~" + estimate.Customers + " guests · rev "
+            return "Tonight: ~" + estimate.Customers + " guests · "
                 + CashRange(estimate.LowRevenue, estimate.HighRevenue, "-")
                 + " · net " + CashRange(estimate.LowNet, estimate.HighNet, " to ");
         }

@@ -100,7 +100,9 @@ namespace HouseEdge.UI
             PlanPanelController plan = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
             if (plan != null)
             {
-                plan.gameObject.SetActive(!plan.gameObject.activeSelf);
+                // FIX-11 (r10): kök nesneyi kapatmak yerine panelin kendi aç/kapa
+                // kuralını kullan (gece varsayılanı kapalı, PLAN düğmesiyle açılır).
+                plan.TogglePanel();
                 return;
             }
             Toast("Build: open your venue to plan and place items.");

@@ -51,10 +51,12 @@ namespace HouseEdge.Editor
             var panel = PanelRoot(ctx, root, "PlanPanel", new Vector2(1f, 0f), new Vector2(1f, 1f),
                 new Vector2(-16f - BuildPanelWidth, BuildPanelBottom), new Vector2(-16f, -BuildPanelTopValue));
 
-            // --- Başlık satırı: PLAN + Open the night (altın çerçevenin İÇİNDE) ---
-            // FIX-7: TitleText eskiden PanelRoot y=10'daydı ve 9-slice çerçevenin üst
-            // altın çizgisiyle kesişiyordu; başlık bandı y=44'te çerçevenin içinde.
-            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "PLAN", 26f, TextAlignmentOptions.Left, false);
+            // --- Başlık satırı: PLAN + kapat (X) + açık altın OPEN NIGHT CTA'sı ---
+            // FIX-11 (r10): başlık 28 px Bold lacivert, OPEN NIGHT 190×40 altın parlak
+            // ana CTA (20 px Bold), solunda 34×36 krem "X" (paneli kapatır; gece açılan
+            // panelden tam geniş görünüme dönüş). Hepsi 9-slice çerçevenin İÇİNDE.
+            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "PLAN",
+                BuildCatalogRules.HeaderTitleFontSize, TextAlignmentOptions.Left, false, UiTheme.Ink900);
             title.fontStyle = FontStyles.Bold;
             title.characterSpacing = 4f;
             title.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -63,102 +65,118 @@ namespace HouseEdge.Editor
             PlaceFixed(panel.transform.Find("TitleText").gameObject,
                 BuildCatalogRules.PanelPadX, BuildCatalogRules.HeaderTop, 200f, BuildCatalogRules.HeaderHeight);
 
-            MakeButton(ctx, panel, "OpenNightButton", "OPEN NIGHT", 18f);
+            const float openNightWidth = 190f;
+            const float closeWidth = HudLayout.PlanCloseButtonWidth;
+            float openNightLeft = BuildCatalogRules.PanelPadX + BuildCatalogRules.PanelInnerWidth - openNightWidth;
+            MakeButton(ctx, panel, "OpenNightButton", "OPEN NIGHT", BuildCatalogRules.OpenNightFontSize);
             PlaceFixed(panel.transform.Find("OpenNightButton").gameObject,
-                BuildCatalogRules.PanelPadX + BuildCatalogRules.PanelInnerWidth - 176f,
-                BuildCatalogRules.HeaderTop, 176f, BuildCatalogRules.HeaderHeight);
+                openNightLeft, BuildCatalogRules.HeaderTop, openNightWidth, BuildCatalogRules.HeaderHeight);
+            SetButtonLabelBold(panel.transform.Find("OpenNightButton").gameObject);
 
-            // --- Durum kartı: özet + 2 sütun hazırlık listesi + tahmin + seçili eşya/ipucu ---
-            // FIX-7: tüm metinler 16 px (eski 11.5-12 px otomatik küçültme kalktı),
-            // uzun cümleler PlanPanelController'daki kompakt biçimleyicilerden gelir.
-            Color statusColor = Color.Lerp(UiTheme.PanelColor, UiTheme.TextColor, 0.07f);
-            var statusObj = Child(panel, "StatusCard", typeof(RectTransform), typeof(Image), typeof(Outline));
+            MakeButton(ctx, panel, "PlanCloseButton", "X", 20f, ButtonVariant.Secondary);
+            PlaceFixed(panel.transform.Find("PlanCloseButton").gameObject,
+                openNightLeft - HudLayout.PlanCloseGap - closeWidth,
+                BuildCatalogRules.HeaderTop + 2f, closeWidth, HudLayout.PlanCloseButtonHeight);
+            SetButtonLabelBold(panel.transform.Find("PlanCloseButton").gameObject);
+
+            // --- Durum kartı: 18 px özet + 2 sütun 17 px hazırlık + 16 px tahmin/ipucu ---
+            // FIX-11: zemin sıcak krem #FBF7EE (E6 bandı dışı), altın ince çerçeve + gölge;
+            // satır aralığı açıldı, tahmin lacivert kalın, ipucu koyu ikincil.
+            Color statusColor = new Color32(0xFB, 0xF7, 0xEE, 0xFF);
+            var statusObj = Child(panel, "StatusCard", typeof(RectTransform), typeof(Image), typeof(Shadow), typeof(Outline));
             PlaceFixed(statusObj, BuildCatalogRules.PanelPadX, BuildCatalogRules.StatusTop,
                 BuildCatalogRules.PanelInnerWidth, BuildCatalogRules.StatusHeight);
             statusObj.GetComponent<Image>().color = statusColor;
+            statusObj.GetComponent<Image>().raycastTarget = false;
+            var statusShadow = statusObj.GetComponent<Shadow>();
+            statusShadow.effectColor = new Color(0.12f, 0.16f, 0.22f, 0.16f);
+            statusShadow.effectDistance = new Vector2(0f, -2f);
             var statusOutline = statusObj.GetComponent<Outline>();
-            statusOutline.effectDistance = new Vector2(1f, -1f);
-            statusOutline.effectColor = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g,
-                UiTheme.DimTextColor.b, 0.35f);
+            statusOutline.effectDistance = new Vector2(1.25f, -1.25f);
+            statusOutline.effectColor = new Color32(0xC9, 0xA4, 0x5C, 0x9C);
 
             float statusInnerWidth = BuildCatalogRules.PanelInnerWidth
                 - BuildCatalogRules.StatusPadLeft - BuildCatalogRules.StatusPadRight;
             float statusFont = BuildCatalogRules.StatusFontSize;
-            TextMeshProUGUI summary = MakeText(ctx, statusObj.transform, "SummaryText", "", statusFont,
-                TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
-            summary.fontSizeMax = statusFont;
-            summary.fontSizeMin = statusFont;
+            TextMeshProUGUI summary = MakeText(ctx, statusObj.transform, "SummaryText", "",
+                BuildCatalogRules.SummaryFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
+            summary.fontStyle = FontStyles.Bold;
+            summary.fontSizeMax = BuildCatalogRules.SummaryFontSize;
+            summary.fontSizeMin = BuildCatalogRules.SummaryFontSize;
             summary.enableAutoSizing = false;
             summary.textWrappingMode = TextWrappingModes.NoWrap;
             summary.overflowMode = TextOverflowModes.Ellipsis;
             summary.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(summary.gameObject, BuildCatalogRules.StatusPadLeft, 6f, statusInnerWidth, 20f);
+            PlaceFixed(summary.gameObject, BuildCatalogRules.StatusPadLeft, 8f, statusInnerWidth, 24f);
 
             float colWidth = BuildCatalogRules.ColLeftWidth();
             TextMeshProUGUI readiness = MakeText(ctx, statusObj.transform, "ReadinessText", "", statusFont,
-                TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
+                TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
             ConfigureStatusBlock(readiness, statusFont);
-            PlaceFixed(readiness.gameObject, BuildCatalogRules.StatusPadLeft, 27f, colWidth, 59f);
+            PlaceFixed(readiness.gameObject, BuildCatalogRules.StatusPadLeft, 34f, colWidth, 68f);
 
             TextMeshProUGUI readiness2 = MakeText(ctx, statusObj.transform, "ReadinessText2", "", statusFont,
-                TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
+                TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
             ConfigureStatusBlock(readiness2, statusFont);
             PlaceFixed(readiness2.gameObject, BuildCatalogRules.StatusPadLeft + colWidth + BuildCatalogRules.StatusColumnGap,
-                27f, colWidth, 59f);
+                34f, colWidth, 68f);
 
-            TextMeshProUGUI estimate = MakeText(ctx, statusObj.transform, "TonightEstimateText", "", statusFont,
-                TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
-            estimate.fontSizeMax = statusFont;
-            estimate.fontSizeMin = statusFont;
+            TextMeshProUGUI estimate = MakeText(ctx, statusObj.transform, "TonightEstimateText", "",
+                BuildCatalogRules.EstimateFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
+            estimate.fontStyle = FontStyles.Bold;
+            estimate.fontSizeMax = BuildCatalogRules.EstimateFontSize;
+            estimate.fontSizeMin = BuildCatalogRules.EstimateFontSize;
             estimate.enableAutoSizing = false;
             estimate.textWrappingMode = TextWrappingModes.NoWrap;
             estimate.overflowMode = TextOverflowModes.Ellipsis;
             estimate.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(estimate.gameObject, BuildCatalogRules.StatusPadLeft, 88f, statusInnerWidth, 20f);
+            PlaceFixed(estimate.gameObject, BuildCatalogRules.StatusPadLeft, 104f, statusInnerWidth, 24f);
 
-            TextMeshProUGUI hint = MakeText(ctx, statusObj.transform, "PlacementHintText", "", statusFont,
-                TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
-            hint.fontSizeMax = statusFont;
-            hint.fontSizeMin = statusFont;
+            TextMeshProUGUI hint = MakeText(ctx, statusObj.transform, "PlacementHintText", "",
+                BuildCatalogRules.HintFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
+            hint.fontSizeMax = BuildCatalogRules.HintFontSize;
+            hint.fontSizeMin = BuildCatalogRules.HintFontSize;
             hint.enableAutoSizing = false;
             hint.textWrappingMode = TextWrappingModes.NoWrap;
             hint.overflowMode = TextOverflowModes.Ellipsis;
             hint.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(hint.gameObject, BuildCatalogRules.StatusPadLeft, 110f, statusInnerWidth, 20f);
+            PlaceFixed(hint.gameObject, BuildCatalogRules.StatusPadLeft, 130f, statusInnerWidth, 22f);
 
             // --- 5 birincil sekme (GAMES / COMFORT / DECOR / SECURITY / INFRASTRUCTURE) ---
             float tabGap = BuildCatalogRules.PrimaryTabGap;
             float row1Width = BuildCatalogRules.PrimaryRow1Width();
             float row1Top = BuildCatalogRules.PrimaryTabsTop;
             float row2Top = row1Top + BuildCatalogRules.PrimaryTabHeight + BuildCatalogRules.PrimaryRowGap;
+            float primaryFont = BuildCatalogRules.PrimaryTabFontSize;
             MakeCatalogTab(ctx, panel, "TabGamesButton", "GAMES", BuildCatalogRules.PanelPadX, row1Top,
-                row1Width, BuildCatalogRules.PrimaryTabHeight, 19f);
+                row1Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
             MakeCatalogTab(ctx, panel, "TabComfortButton", "COMFORT", BuildCatalogRules.PanelPadX + row1Width + tabGap, row1Top,
-                row1Width, BuildCatalogRules.PrimaryTabHeight, 19f);
+                row1Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
             MakeCatalogTab(ctx, panel, "TabDecorButton", "DECOR", BuildCatalogRules.PanelPadX + 2f * (row1Width + tabGap), row1Top,
-                row1Width, BuildCatalogRules.PrimaryTabHeight, 19f);
+                row1Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
             float row2Width = BuildCatalogRules.PrimaryRow2Width();
             MakeCatalogTab(ctx, panel, "TabSecurityButton", "SECURITY", BuildCatalogRules.PanelPadX, row2Top,
-                row2Width, BuildCatalogRules.PrimaryTabHeight, 19f);
+                row2Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
             MakeCatalogTab(ctx, panel, "TabInfrastructureButton", "INFRASTRUCTURE", BuildCatalogRules.PanelPadX + row2Width + tabGap, row2Top,
-                row2Width, BuildCatalogRules.PrimaryTabHeight, 19f);
+                row2Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
 
             // --- İkincil sekmeler: ROOMS / RENOVATE / STAFF / FINANCE / CITY MAP ---
             float secondaryGap = BuildCatalogRules.SecondaryTabGap;
             float secondaryWidth = BuildCatalogRules.SecondaryTabWidth();
             float secondaryTop = BuildCatalogRules.SecondaryTabsTop;
             float secondaryHeight = BuildCatalogRules.SecondaryTabHeight;
+            float secondaryFont = BuildCatalogRules.SecondaryTabFontSize;
             MakeCatalogTab(ctx, panel, "TabRoomsButton", "ROOMS", BuildCatalogRules.PanelPadX, secondaryTop,
-                secondaryWidth, secondaryHeight, 15f);
+                secondaryWidth, secondaryHeight, secondaryFont);
             MakeCatalogTab(ctx, panel, "TabRenovationButton", "RENOVATE", BuildCatalogRules.PanelPadX + (secondaryWidth + secondaryGap), secondaryTop,
-                secondaryWidth, secondaryHeight, 15f);
+                secondaryWidth, secondaryHeight, secondaryFont);
             MakeCatalogTab(ctx, panel, "TabStaffButton", "STAFF", BuildCatalogRules.PanelPadX + 2f * (secondaryWidth + secondaryGap), secondaryTop,
-                secondaryWidth, secondaryHeight, 15f);
+                secondaryWidth, secondaryHeight, secondaryFont);
             MakeCatalogTab(ctx, panel, "TabFinanceButton", "FINANCE", BuildCatalogRules.PanelPadX + 3f * (secondaryWidth + secondaryGap), secondaryTop,
-                secondaryWidth, secondaryHeight, 15f);
+                secondaryWidth, secondaryHeight, secondaryFont);
             // Map butonu eski isim sözleşmesiyle (PlanPanelController.Awake bağlar).
-            MakeFlatButton(ctx, panel, "CityMapButton", "CITY MAP", 15f, UiTheme.ChipColor, UiTheme.TextColor,
-                new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+            MakeFlatButton(ctx, panel, "CityMapButton", "CITY MAP", secondaryFont, BuildCatalogRules.TabCream,
+                BuildCatalogRules.TabInk, BuildCatalogRules.TabGoldOutline);
             PlaceFixed(panel.transform.Find("CityMapButton").gameObject,
                 BuildCatalogRules.PanelPadX + 4f * (secondaryWidth + secondaryGap), secondaryTop, secondaryWidth, secondaryHeight);
 
@@ -208,17 +226,29 @@ namespace HouseEdge.Editor
             emptyRect.offsetMin = new Vector2(0f, -60f);
             emptyRect.offsetMax = new Vector2(0f, -20f);
 
-            // --- Alt bağlam satırı: kalite + iptal (viewport ile çakışmaz) ---
-            float footerGap = 8f;
-            float qualityWidth = BuildCatalogRules.PanelInnerWidth - footerGap - 164f;
-            MakeFlatButton(ctx, panel, "QualityButton", "QUALITY: STANDARD", 16f, UiTheme.ChipColor,
-                UiTheme.TextColor, new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+            // --- Alt bağlam satırı: küçük QUALITY çipi + krem CANCEL (viewport ile çakışmaz) ---
+            // FIX-11: kalite küçük krem çip (172×34, altın çerçeve), CANCEL krem kapsül
+            // buton (168×40, lacivert metin). İkisi de E6 bandı dışındaki sıcak kremde.
+            const float qualityWidth = 172f;
+            const float cancelWidth = 168f;
+            MakeFlatButton(ctx, panel, "QualityButton", "QUALITY: STANDARD", 15f, BuildCatalogRules.TabCream,
+                UiTheme.Ink600, BuildCatalogRules.TabGoldOutline);
             PlaceFixed(panel.transform.Find("QualityButton").gameObject,
-                BuildCatalogRules.PanelPadX, BuildCatalogRules.FooterTop, qualityWidth, BuildCatalogRules.FooterHeight);
-            MakeFlatButton(ctx, panel, "CancelPlacementButton", "CANCEL", 16f, UiTheme.ChipColor,
-                UiTheme.TextColor, new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+                BuildCatalogRules.PanelPadX, BuildCatalogRules.FooterTop + 3f, qualityWidth, 34f);
+            MakeButton(ctx, panel, "CancelPlacementButton", "CANCEL", 18f, ButtonVariant.Secondary);
             PlaceFixed(panel.transform.Find("CancelPlacementButton").gameObject,
-                BuildCatalogRules.PanelPadX + qualityWidth + footerGap, BuildCatalogRules.FooterTop, 164f, BuildCatalogRules.FooterHeight);
+                BuildCatalogRules.PanelPadX + BuildCatalogRules.PanelInnerWidth - cancelWidth,
+                BuildCatalogRules.FooterTop, cancelWidth, BuildCatalogRules.FooterHeight);
+            SetButtonLabelBold(panel.transform.Find("CancelPlacementButton").gameObject);
+
+            // --- Sağ üst: küçük altın PLAN açma düğmesi (panel kapalıyken görünür) ---
+            // FIX-11: City Rank rozetinin 8 px altında, 144×38 altın kapsül; gece/plan
+            // paneli kapalıyken diorama tam geniş görünür, tıklayınca panel açılır ve
+            // VenueRoomRenderer kamerayı panel payıyla yeniden çerçeveler.
+            Button planToggle = MakeButton(ctx, root, "PlanToggleButton", "PLAN", 20f, ButtonVariant.Primary);
+            PlaceTopRight(planToggle.gameObject, HudLayout.PlanToggleRight, HudLayout.PlanToggleTop,
+                HudLayout.PlanToggleWidth, HudLayout.PlanToggleHeight);
+            SetButtonLabelBold(planToggle.gameObject);
 
             // --- BUILD MODE kurdelesi (HUD altı, üst orta) ---
             BuildModeRibbon(ctx, root);
@@ -229,15 +259,38 @@ namespace HouseEdge.Editor
             FillCatalogItemSprites(ctx, catalogView);
         }
 
+        private static void SetButtonLabelBold(GameObject buttonObject)
+        {
+            if (buttonObject == null) return;
+            TextMeshProUGUI[] labels = buttonObject.GetComponentsInChildren<TextMeshProUGUI>(true);
+            for (int i = 0; i < labels.Length; i++)
+            {
+                if (labels[i] != null) labels[i].fontStyle = FontStyles.Bold;
+            }
+        }
+
+        private static void PlaceTopRight(GameObject obj, float right, float top, float width, float height)
+        {
+            if (obj == null) return;
+            var rect = obj.GetComponent<RectTransform>();
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-right, -top);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
         private static void ConfigureStatusBlock(TextMeshProUGUI text, float fontSize)
         {
             if (text == null) return;
-            // FIX-7: durum kartı 2 sütun hazırlık listesi — sabit 16 px, 3 satır.
+            // FIX-11: durum kartı 2 sütun hazırlık listesi — 17 px, 3 satır, sıkı ama
+            // okunur satır aralığı (lineSpacing 0); satırlar kısa tutulur.
             text.fontSize = fontSize;
             text.fontSizeMax = fontSize;
             text.fontSizeMin = fontSize;
             text.enableAutoSizing = false;
-            text.lineSpacing = -8f;
+            text.lineSpacing = 0f;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Truncate;
             text.verticalAlignment = VerticalAlignmentOptions.Top;
@@ -356,8 +409,10 @@ namespace HouseEdge.Editor
         private static Button MakeCatalogTab(BuilderContext ctx, Transform parent, string name, string label,
             float x, float y, float width, float height, float fontSize)
         {
-            Button button = MakeFlatButton(ctx, parent, name, label, fontSize, UiTheme.ChipColor,
-                UiTheme.TextColor, new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.35f));
+            // FIX-11 (r10): sekme zemini sıcak krem #F5F1E8 (E6 bandı dışı) + altın çerçeve
+            // + ince gölge; seçili sekme parlak altın (BuildCatalogView.RefreshTabVisuals).
+            Button button = MakeFlatButton(ctx, parent, name, label, fontSize, BuildCatalogRules.TabCream,
+                BuildCatalogRules.TabInk, BuildCatalogRules.TabGoldOutline);
             PlaceFixed(parent.Find(name).gameObject, x, y, width, height);
             return button;
         }
@@ -368,8 +423,14 @@ namespace HouseEdge.Editor
             var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
             var image = obj.GetComponent<Image>();
             image.color = background;
+            if (IsLightSurface(background))
+            {
+                var shadow = obj.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0.12f, 0.16f, 0.22f, 0.16f);
+                shadow.effectDistance = new Vector2(0f, -2f);
+            }
             var outline = obj.AddComponent<Outline>();
-            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectDistance = new Vector2(1.25f, -1.25f);
             outline.effectColor = outlineColor;
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;

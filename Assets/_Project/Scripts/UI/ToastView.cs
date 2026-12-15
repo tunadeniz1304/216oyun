@@ -35,6 +35,7 @@ namespace HouseEdge.UI
             public string Text;
             public ToastKind Kind;
             public float ShownAt = -1f; // -1: henüz görünür değil (kuyrukta)
+            public float Duration = DisplaySeconds;
         }
 
         private readonly List<Entry> _entries = new List<Entry>();
@@ -77,13 +78,27 @@ namespace HouseEdge.UI
             Promote(now);
         }
 
+        /// <summary>
+        /// FIX-11 (r10): tek mesaj kuralı — kuyruktaki ve görünür tüm toast'ları
+        /// atıp yalnız verilen mesajı gösterir (yerleştirme geri bildirimi üst üste
+        /// birikmez, son mesaj öncekini değiştirir). Aynı mesaj tekrar gelirse
+        /// süre baştan başlar; kart yine tek kalır.
+        /// </summary>
+        public void EnqueueReplacement(string message, ToastKind kind, float now, float durationSeconds = DisplaySeconds)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            _entries.Clear();
+            float duration = durationSeconds > 0f ? durationSeconds : DisplaySeconds;
+            _entries.Add(new Entry { Text = message, Kind = kind, ShownAt = now, Duration = duration });
+        }
+
         /// <summary>Süresi dolan görünür mesajları kaldırır, sıradakileri ekrana alır.</summary>
         public void Tick(float now)
         {
             for (int i = 0; i < _entries.Count;)
             {
                 Entry e = _entries[i];
-                if (e.ShownAt >= 0f && now - e.ShownAt >= DisplaySeconds)
+                if (e.ShownAt >= 0f && now - e.ShownAt >= e.Duration)
                 {
                     _entries.RemoveAt(i);
                 }
@@ -201,8 +216,30 @@ namespace HouseEdge.UI
         private bool _subscribed;
         private bool _hasLayout;
         private HudLayout.ToastPlacement _lastPlacement;
+        // FIX-11 (r10): yerleştirme geri bildirimi tek mesajlık kart modu.
+        private bool _singleMode;
+        private bool _lastSingleMode;
+        private float _lastSingleHeight;
+        private string _singleText = "";
 
         public ToastQueue Queue { get { return _queue; } }
+        public bool IsSingleMode { get { return _singleMode; } }
+
+        private static ToastView _active;
+
+        /// <summary>Sahnedeki etkin ToastView (yerleştirme geri bildirimi yönlendirmesi için).</summary>
+        public static ToastView Active { get { return _active; } }
+
+        /// <summary>
+        /// FIX-11 (r10): yerleştirme geri bildirimini tek mesajlık karta yönlendirir.
+        /// Etkin ToastView yoksa false döner (çağıran normal toast'a düşer).
+        /// </summary>
+        public static bool RequestPlacementMessage(string message)
+        {
+            if (_active == null || string.IsNullOrEmpty(message)) return false;
+            _active.ShowPlacementMessage(message);
+            return true;
+        }
 
         public void Bind(GameSession session)
         {
@@ -222,6 +259,7 @@ namespace HouseEdge.UI
 
         private void OnEnable()
         {
+            _active = this;
             if (_session == null) _session = GameSession.Instance;
             ResolveSlots();
             Subscribe();
@@ -230,8 +268,10 @@ namespace HouseEdge.UI
 
         private void OnDisable()
         {
+            if (_active == this) _active = null;
             Unsubscribe();
             _queue.Clear();
+            _singleMode = false;
         }
 
         private void Update()
@@ -241,6 +281,7 @@ namespace HouseEdge.UI
             _queue.Tick(now);
             if (_queue.Count == 0)
             {
+                _singleMode = false;
                 SetPanelVisible(false);
                 return;
             }
@@ -271,7 +312,27 @@ namespace HouseEdge.UI
         {
             if (string.IsNullOrEmpty(message)) return;
             ResolveSlots();
+            _singleMode = false;
             _queue.Enqueue(message, kind, Time.unscaledTime);
+            RefreshView();
+        }
+
+        /// <summary>
+        /// FIX-11 (r10): yerleştirme/taşıma geri bildirimi — önceki mesajı değiştiren
+        /// tek krem kart (kuyruk yok, 18 px lacivert metin, 3 sn). Etkileşimi engellemez.
+        /// </summary>
+        public void ShowPlacementMessage(string message)
+        {
+            ShowSingle(message, ToastKind.Info, HudLayout.SingleToastDuration);
+        }
+
+        /// <summary>Tek mesajlık, öncekini ezen toast (kuyruk biriktirmez).</summary>
+        public void ShowSingle(string message, ToastKind kind, float durationSeconds)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            ResolveSlots();
+            _singleMode = true;
+            _queue.EnqueueReplacement(message, kind, Time.unscaledTime, durationSeconds);
             RefreshView();
         }
 
@@ -280,19 +341,41 @@ namespace HouseEdge.UI
             List<ToastQueueItem> visible = _queue.Visible(Time.unscaledTime);
             if (visible.Count == 0)
             {
+                _singleMode = false;
                 SetPanelVisible(false);
                 return;
             }
+            _singleText = _singleMode && visible.Count > 0 ? visible[0].Text : "";
             UpdateLayout();
             SetPanelVisible(true);
+            int shownCount = _singleMode ? 1 : visible.Count;
             for (int i = 0; i < _slots.Count; i++)
             {
                 TextMeshProUGUI slot = _slots[i];
                 if (slot == null) continue;
-                if (i < visible.Count)
+                if (i < shownCount)
                 {
                     UiLookup.SetText(slot, visible[i].Text);
-                    slot.color = KindColor(visible[i].Kind);
+                    slot.color = _singleMode ? KindColor(ToastKind.Info) : KindColor(visible[i].Kind);
+                    if (_singleMode)
+                    {
+                        slot.enableAutoSizing = false;
+                        slot.fontSize = HudLayout.SingleToastFontSize;
+                        slot.fontSizeMax = HudLayout.SingleToastFontSize;
+                        slot.fontSizeMin = HudLayout.SingleToastFontSize;
+                        slot.textWrappingMode = TextWrappingModes.Normal;
+                        slot.overflowMode = TextOverflowModes.Ellipsis;
+                        slot.alignment = TextAlignmentOptions.Left;
+                    }
+                    else if (slot.enableAutoSizing == false && slot.fontSizeMax == HudLayout.SingleToastFontSize)
+                    {
+                        // Tek mesaj modundan normal 3 satırlık kuyruk düzenine dön.
+                        slot.enableAutoSizing = true;
+                        slot.fontSize = 20f;
+                        slot.fontSizeMax = 20f;
+                        slot.fontSizeMin = 12f;
+                        slot.overflowMode = TextOverflowModes.Ellipsis;
+                    }
                     slot.gameObject.SetActive(true);
                 }
                 else
@@ -356,8 +439,12 @@ namespace HouseEdge.UI
         private bool UpdateLayout()
         {
             HudLayout.ToastPlacement placement = CurrentPlacement();
-            if (_hasLayout && placement == _lastPlacement) return false;
+            float singleHeight = _singleMode ? HudLayout.SingleToastHeight(_singleText) : 0f;
+            if (_hasLayout && placement == _lastPlacement && _singleMode == _lastSingleMode
+                && Mathf.Abs(singleHeight - _lastSingleHeight) < 0.01f) return false;
             _lastPlacement = placement;
+            _lastSingleMode = _singleMode;
+            _lastSingleHeight = singleHeight;
             _hasLayout = true;
             ApplyLayout(placement);
             return true;
@@ -372,12 +459,30 @@ namespace HouseEdge.UI
             _panelRect.anchorMin = new Vector2(0f, 1f);
             _panelRect.anchorMax = new Vector2(0f, 1f);
             _panelRect.pivot = new Vector2(0f, 1f);
+            float pad = HudLayout.ToastPadding;
+            int count = _slots.Count;
+            if (_singleMode)
+            {
+                // Tek yerleştirme mesajı: kart yüksekliği metne göre, tamamı tek satır
+                // alanına; diğer iki yuva kapalı kalır.
+                float singleHeight = HudLayout.SingleToastHeight(_singleText);
+                _panelRect.anchoredPosition = new Vector2(r.x, -r.y);
+                _panelRect.sizeDelta = new Vector2(r.width, singleHeight);
+                if (count > 0)
+                {
+                    RectTransform slotRect = _slots[0].rectTransform;
+                    slotRect.anchorMin = new Vector2(0f, 1f);
+                    slotRect.anchorMax = new Vector2(1f, 1f);
+                    slotRect.pivot = new Vector2(0.5f, 1f);
+                    slotRect.offsetMin = new Vector2(pad, -singleHeight + pad);
+                    slotRect.offsetMax = new Vector2(-pad, -pad);
+                }
+                return;
+            }
             _panelRect.anchoredPosition = new Vector2(r.x, -r.y);
             _panelRect.sizeDelta = new Vector2(r.width, r.height);
 
-            int count = _slots.Count;
             if (count <= 0) return;
-            float pad = HudLayout.ToastPadding;
             float spacing = HudLayout.ToastSlotSpacing;
             float slotHeight = (r.height - pad * 2f - spacing * (count - 1)) / count;
             for (int i = 0; i < count; i++)
