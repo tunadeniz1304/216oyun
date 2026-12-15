@@ -19,7 +19,7 @@ Uygulama Git’e eklenmez. Dosya yoksa veya yeni kodu oyuna almak istiyorsan Uni
 
 1. Sokakta bir oyun noktasını seç. İlk denemede **High Card** veya **Hi-Lo** ile başla. 10 dolarlık fişi seç, **Start Hand** ile eli başlat ve ekrandaki hamleyi tamamla.
 2. Bir oyunda en fazla 4 el, bir gecede toplam 12 el oynayabilirsin. Başka bir masayı da dene. En az 6 el tamamladığın sokak gecesinde Necmi 30 dolar öder.
-3. **End Night** ile raporu aç. Kazançlardan kayıpları, cezaları ve varsa taksitleri çıkar. Ödül ve borç girişlerini eklediğinde net değişimle aynı tutarı görmelisin. **Continue** ile ilerle.
+3. **End Night** ile raporu aç. Kazançlardan kayıpları, cezaları ve varsa taksitleri çıkar. Ödül ve borç girişlerini eklediğinde net değişimle aynı tutarı görmelisin. **Next Night** ile ilerle.
 4. 500 dolara ulaştığında şehir haritası açılır. Para biriktirmeye devam etmek için **Return to Street** seç. İlk mekân 1.500 dolar, standart Hi-Lo masası 400 dolar. Maaş ve işletme giderleri için de pay bırak.
 5. Haritada **Harbor → Back Room → Buy venue** yolunu izle. Plan ekranında **Games** sekmesinden Hi-Lo masasını seç. Yeşil alana tıklayarak yerleştir. **R** döndürür, **Esc** yerleştirmeyi iptal eder.
 6. **Staff → New candidates** ile adayları getir. İlk mekânda krupiye gerektiren masan varsa ve henüz krupiyen yoksa üç kişilik listenin başında **Dealer** görünür. İşe al ve masaya atandığını kontrol et.
@@ -33,7 +33,7 @@ Uygulama Git’e eklenmez. Dosya yoksa veya yeni kodu oyuna almak istiyorsan Uni
 | Açık mekân gecesinde Esc | Gece sayacı durur. Resume ile devam eder. Aktif eli ve simülasyonu kaydedemezsin. Menüye kaydetmeden dönmek ikinci onayı gerektirir. |
 | Plan aşamasında Save & return to menu → Continue | Son otomatik kayıt yüklenir. |
 | Ana menüde Load Game | Seçtiğin manuel kaydın gecesi, kasası, masası ve personeli geri gelir. Silmeyi deneyeceksen yalnızca deneme kaydı kullan. |
-| Gece sonu | Rapor ile HUD aynı kasayı gösterir. Continue gece numarasını yalnızca bir kez ilerletir. |
+| Gece sonu | Rapor ile HUD aynı kasayı gösterir. Next Night gece numarasını yalnızca bir kez ilerletir. |
 
 ## Otomatik kontroller
 
