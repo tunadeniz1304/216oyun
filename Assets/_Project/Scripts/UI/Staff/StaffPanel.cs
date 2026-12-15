@@ -51,7 +51,13 @@ namespace HouseEdge.UI
         public const float ViewportInsetX = 18f;
         public const float ViewportTop = 122f;
         public const float ViewportHeight = 656f;
+        public const float MinViewportHeight = 420f;
         public const float ScrollHintTop = 782f;
+        public const float ScrollHintGap = 8f;
+        public const float ScrollHintHeight = 22f;
+        // FIX-18 (VP9-15 / BUG-R10-05): kaydirma tam satir/section sinirina oturur.
+        public const float ScrollSnapDelaySeconds = 0.12f;
+        public const float ScrollSnapSpeed = 5200f;
 
         public const int BarSegmentCount = 10;
         public const float BarSegmentWidth = 10f;
@@ -103,6 +109,9 @@ namespace HouseEdge.UI
             public Rect AssignmentList;
             public Rect LockedRoles;
             public float ContentHeight;
+            public int RosterRows;
+            public int CandidateRows;
+            public int AssignmentRows;
         }
 
         private GameSession _session;
@@ -111,6 +120,15 @@ namespace HouseEdge.UI
         private GameObject _panelObject;
         private GameObject _dimObject;
         private RectTransform _scrollContent;
+        private RectTransform _viewportRect;
+        private RectTransform _scrollBarRect;
+        private Scrollbar _scrollBar;
+        private float _activeViewportHeight = ViewportHeight;
+        private float[] _scrollStops = new float[0];
+        private float _maxScrollOffset;
+        private float _lastScrollOffset;
+        private float _scrollSettleTimer = ScrollSnapDelaySeconds;
+        private float _snapTarget = -1f;
         private TextMeshProUGUI _summaryText;
         private TextMeshProUGUI _lockedRolesText;
         private TextMeshProUGUI _scrollHintText;
@@ -185,9 +203,19 @@ namespace HouseEdge.UI
 
         public static string FormatScrollHint(float contentHeight)
         {
-            return contentHeight > ViewportHeight + 0.5f
+            return FormatScrollHint(contentHeight, ViewportHeight);
+        }
+
+        public static string FormatScrollHint(float contentHeight, float viewportHeight)
+        {
+            return contentHeight > viewportHeight + 0.5f
                 ? "Scroll for assignments and locked roles below ↓"
                 : "All staff sections shown";
+        }
+
+        public static float ScrollHintTopFor(float viewportHeight)
+        {
+            return Mathf.Min(ScrollHintTop, ViewportTop + viewportHeight + ScrollHintGap);
         }
 
         /// <summary>GameBootstrap/ilerideki baglayicilar icin (panel kendi kendini de cozer).</summary>
@@ -289,7 +317,15 @@ namespace HouseEdge.UI
             Refresh();
             SetPanelVisible(true);
             _isOpen = true;
-            if (_scrollRect != null) _scrollRect.verticalNormalizedPosition = 1f;
+            if (_scrollRect != null)
+            {
+                _scrollRect.StopMovement();
+                _scrollRect.verticalNormalizedPosition = 1f;
+            }
+            ApplyScrollOffset(0f);
+            _lastScrollOffset = 0f;
+            _snapTarget = -1f;
+            _scrollSettleTimer = ScrollSnapDelaySeconds;
         }
 
         public void Close()
@@ -368,6 +404,9 @@ namespace HouseEdge.UI
         {
             if (width < 240f) width = 240f;
             var layout = new SectionLayout();
+            layout.RosterRows = rosterRows > 0 ? rosterRows : 0;
+            layout.CandidateRows = candidateRows > 0 ? candidateRows : 0;
+            layout.AssignmentRows = assignmentRows > 0 ? assignmentRows : 0;
             float left = ContentPaddingX;
             float boxWidth = width - ContentPaddingX * 2f;
             float cursor = ContentTopPadding;
@@ -419,9 +458,295 @@ namespace HouseEdge.UI
             PlaceRect(_assignmentRoot, layout.AssignmentList);
             PlaceRect(_lockedRolesText != null ? _lockedRolesText.transform : null, layout.LockedRoles);
 
-            _scrollContent.offsetMin = new Vector2(_scrollContent.offsetMin.x, -layout.ContentHeight);
+            // FIX-18: viewport yuksekligi satir sinirina oturan en buyuk penceredir;
+            // tasan icerik icin alt bosluk, son kaydirma durusu da temiz bir satir
+            // sinirina oturacak sekilde hesaplanir. Boylece hicbir durusta yarim
+            // kart/satir gorunmez.
+            float viewportHeight = ChooseViewportHeight(layout, ViewportHeight);
+            float tailPadding = ComputeTailPadding(layout, viewportHeight);
+            _activeViewportHeight = viewportHeight;
+            float panelHeight = PanelHeight;
+            if (_viewportRect != null && _viewportRect.parent is RectTransform panelRect
+                && panelRect.rect.height > 0f)
+            {
+                panelHeight = panelRect.rect.height;
+            }
+            if (_viewportRect != null)
+            {
+                float bottomInset = Mathf.Max(0f, panelHeight - ViewportTop - viewportHeight);
+                _viewportRect.offsetMin = new Vector2(ViewportInsetX, bottomInset);
+                _viewportRect.offsetMax = new Vector2(-ViewportInsetX, -ViewportTop);
+            }
+            if (_scrollBarRect != null)
+            {
+                _scrollBarRect.anchorMin = new Vector2(0f, 1f);
+                _scrollBarRect.anchorMax = new Vector2(0f, 1f);
+                _scrollBarRect.pivot = new Vector2(0f, 1f);
+                _scrollBarRect.anchoredPosition = new Vector2(1244f, -ViewportTop);
+                _scrollBarRect.sizeDelta = new Vector2(12f, viewportHeight);
+            }
+
+            float contentHeight = layout.ContentHeight + tailPadding;
+            _scrollContent.offsetMin = new Vector2(_scrollContent.offsetMin.x, -contentHeight);
             _scrollContent.offsetMax = new Vector2(_scrollContent.offsetMax.x, 0f);
-            UiLookup.SetText(_scrollHintText, FormatScrollHint(layout.ContentHeight));
+            _maxScrollOffset = Mathf.Max(0f, contentHeight - viewportHeight);
+            _scrollStops = BuildScrollStops(layout, viewportHeight, tailPadding);
+            if (_scrollBar != null)
+            {
+                _scrollBar.size = contentHeight > 0.01f ? Mathf.Clamp01(viewportHeight / contentHeight) : 1f;
+            }
+            if (_scrollHintText != null)
+            {
+                UiLookup.SetText(_scrollHintText, FormatScrollHint(layout.ContentHeight, viewportHeight));
+                RectTransform hintRect = _scrollHintText.rectTransform;
+                hintRect.anchorMin = new Vector2(0f, 1f);
+                hintRect.anchorMax = new Vector2(0f, 1f);
+                hintRect.pivot = new Vector2(0f, 1f);
+                hintRect.anchoredPosition = new Vector2(24f, -ScrollHintTopFor(viewportHeight));
+                hintRect.sizeDelta = new Vector2(900f, ScrollHintHeight);
+            }
+            float current = Mathf.Clamp(_scrollContent.anchoredPosition.y, 0f, _maxScrollOffset);
+            _lastScrollOffset = current;
+            _snapTarget = -1f;
+        }
+
+        /// <summary>
+        /// Icerikteki satir/baslik/dugme bloklari (icerik koordinati, ust-sol orijin).
+        /// Kaydirma gorunurlugu bu bloklarin tamami ya tamamen iceride ya tamamen
+        /// disarida olacak sekilde denetlenir.
+        /// </summary>
+        private static List<Rect> CollectLayoutBlocks(SectionLayout layout)
+        {
+            var blocks = new List<Rect>();
+            blocks.Add(layout.RosterHeading);
+            if (layout.RosterRows > 0)
+            {
+                for (int i = 0; i < layout.RosterRows; i++)
+                {
+                    blocks.Add(new Rect(layout.RosterList.x,
+                        layout.RosterList.y + i * (RosterRowHeight + RowSpacing),
+                        layout.RosterList.width, RosterRowHeight));
+                }
+            }
+            else
+            {
+                blocks.Add(layout.RosterList);
+            }
+            blocks.Add(layout.CandidatesHeading);
+            blocks.Add(layout.RefreshButton);
+            if (layout.CandidateRows > 0)
+            {
+                for (int i = 0; i < layout.CandidateRows; i++)
+                {
+                    blocks.Add(new Rect(layout.CandidateList.x,
+                        layout.CandidateList.y + i * (CandidateRowHeight + RowSpacing),
+                        layout.CandidateList.width, CandidateRowHeight));
+                }
+            }
+            else
+            {
+                blocks.Add(layout.CandidateList);
+            }
+            blocks.Add(layout.AssignmentsHeading);
+            if (layout.AssignmentRows > 0)
+            {
+                for (int i = 0; i < layout.AssignmentRows; i++)
+                {
+                    blocks.Add(new Rect(layout.AssignmentList.x,
+                        layout.AssignmentList.y + i * (AssignmentRowHeight + RowSpacing),
+                        layout.AssignmentList.width, AssignmentRowHeight));
+                }
+            }
+            else
+            {
+                blocks.Add(layout.AssignmentList);
+            }
+            if (layout.LockedRoles.height > 0.01f) blocks.Add(layout.LockedRoles);
+            return blocks;
+        }
+
+        /// <summary>
+        /// [top, top+viewportHeight] penceresi hicbir blogu yarim kesmiyor mu?
+        /// (Blok tamamen iceride veya tamamen disarida olmali.)
+        /// </summary>
+        public static bool IsCleanScrollWindow(SectionLayout layout, float top, float viewportHeight,
+            float extraTailPadding)
+        {
+            if (viewportHeight <= 0f) return false;
+            List<Rect> blocks = CollectLayoutBlocks(layout);
+            float bottom = top + viewportHeight;
+            float contentBottom = layout.ContentHeight + Mathf.Max(0f, extraTailPadding);
+            if (top < -0.5f || bottom > contentBottom + 0.5f) return false;
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                Rect block = blocks[i];
+                if (block.height <= 0.01f) continue;
+                float overlap = Mathf.Min(bottom, block.yMax) - Mathf.Max(top, block.yMin);
+                if (overlap > 0.5f && overlap < block.height - 0.5f) return false;
+            }
+            return true;
+        }
+
+        private static bool TryFindBottomStop(SectionLayout layout, float viewportHeight,
+            out float stopTop, out float tailPadding)
+        {
+            stopTop = 0f;
+            tailPadding = 0f;
+            float actual = layout.ContentHeight;
+            float minTop = Mathf.Max(0f, actual - viewportHeight);
+            var candidates = new List<float>();
+            candidates.Add(minTop);
+            candidates.Add(actual);
+            List<Rect> blocks = CollectLayoutBlocks(layout);
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                float y0 = Mathf.Clamp(blocks[i].yMin, minTop, actual);
+                float y1 = Mathf.Clamp(blocks[i].yMax, minTop, actual);
+                candidates.Add(y0);
+                candidates.Add(y1);
+            }
+            candidates.Sort();
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                float y = candidates[i];
+                if (y < minTop - 0.5f || y > actual + 0.5f) continue;
+                if (i > 0 && Mathf.Abs(y - candidates[i - 1]) < 0.5f) continue;
+                float extra = Mathf.Max(0f, y + viewportHeight - actual);
+                if (IsCleanScrollWindow(layout, y, viewportHeight, extra))
+                {
+                    stopTop = y;
+                    tailPadding = extra;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Ust durusu (offset 0) temiz olan ve alt durusu da ek boslukla temiz bir
+        /// sinira oturtulabilen en buyuk viewport yuksekligi (maxHeight'a kadar).
+        /// Tipik r10 (3 personel + 3 aday + 1 atama + 8 kilitli satir) icin 608 px.
+        /// </summary>
+        public static float ChooseViewportHeight(SectionLayout layout, float maxHeight = ViewportHeight)
+        {
+            float topHeight = Mathf.Min(maxHeight, Mathf.Max(1f, layout.ContentHeight));
+            float minHeight = Mathf.Min(MinViewportHeight, topHeight);
+            for (float height = topHeight; height >= minHeight; height -= 1f)
+            {
+                if (!IsCleanScrollWindow(layout, 0f, height, 0f)) continue;
+                float stopTop;
+                float tail;
+                if (TryFindBottomStop(layout, height, out stopTop, out tail)) return height;
+            }
+            return topHeight;
+        }
+
+        /// <summary>Alt kaydirma durusunu satir sinirina oturtan ek alt bosluk.</summary>
+        public static float ComputeTailPadding(SectionLayout layout, float viewportHeight)
+        {
+            float stopTop;
+            float tail;
+            return TryFindBottomStop(layout, viewportHeight, out stopTop, out tail) ? tail : 0f;
+        }
+
+        /// <summary>
+        /// Kaydirmanin durabilecegi temiz offsetler: ust/section/satir sinirlari,
+        /// 0 ve alt sinir. Her durusta hicbir satir/baslik yarim kesilmez.
+        /// </summary>
+        public static float[] BuildScrollStops(SectionLayout layout, float viewportHeight, float extraTailPadding)
+        {
+            float total = layout.ContentHeight + Mathf.Max(0f, extraTailPadding);
+            float maxOffset = Mathf.Max(0f, total - viewportHeight);
+            var raw = new List<float> { 0f, maxOffset };
+            List<Rect> blocks = CollectLayoutBlocks(layout);
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                raw.Add(blocks[i].yMin);
+                raw.Add(blocks[i].yMax);
+                raw.Add(blocks[i].yMin - viewportHeight);
+                raw.Add(blocks[i].yMax - viewportHeight);
+            }
+            var clean = new List<float>();
+            for (int i = 0; i < raw.Count; i++)
+            {
+                float y = Mathf.Clamp(raw[i], 0f, maxOffset);
+                if (!IsCleanScrollWindow(layout, y, viewportHeight, extraTailPadding)) continue;
+                if (!clean.Contains(y)) clean.Add(y);
+            }
+            if (!clean.Contains(0f)) clean.Add(0f);
+            if (!clean.Contains(maxOffset)) clean.Add(maxOffset);
+            clean.Sort();
+            var result = new List<float>();
+            for (int i = 0; i < clean.Count; i++)
+            {
+                if (result.Count == 0 || Mathf.Abs(clean[i] - result[result.Count - 1]) > 0.5f)
+                    result.Add(clean[i]);
+            }
+            return result.ToArray();
+        }
+
+        public static float NearestScrollStop(float offset, float[] stops)
+        {
+            if (stops == null || stops.Length == 0) return offset;
+            float best = stops[0];
+            float bestDistance = Mathf.Abs(offset - best);
+            for (int i = 1; i < stops.Length; i++)
+            {
+                float distance = Mathf.Abs(offset - stops[i]);
+                if (distance < bestDistance - 0.001f)
+                {
+                    best = stops[i];
+                    bestDistance = distance;
+                }
+            }
+            return best;
+        }
+
+        private void ApplyScrollOffset(float offset)
+        {
+            if (_scrollContent == null) return;
+            Vector2 position = _scrollContent.anchoredPosition;
+            position.y = Mathf.Clamp(offset, 0f, _maxScrollOffset);
+            _scrollContent.anchoredPosition = position;
+        }
+
+        private void Update()
+        {
+            if (!_isOpen || _scrollRect == null || _scrollContent == null
+                || _scrollStops == null || _scrollStops.Length == 0) return;
+            float offset = Mathf.Clamp(_scrollContent.anchoredPosition.y, 0f, _maxScrollOffset);
+            if (_snapTarget >= 0f)
+            {
+                float step = Mathf.Max(1f, ScrollSnapSpeed * Time.unscaledDeltaTime);
+                float next = Mathf.MoveTowards(offset, _snapTarget, step);
+                ApplyScrollOffset(next);
+                if (Mathf.Abs(next - _snapTarget) <= 0.5f)
+                {
+                    ApplyScrollOffset(_snapTarget);
+                    _lastScrollOffset = _snapTarget;
+                    _snapTarget = -1f;
+                    _scrollSettleTimer = 0f;
+                }
+                return;
+            }
+            if (Mathf.Abs(offset - _lastScrollOffset) > 0.5f)
+            {
+                _lastScrollOffset = offset;
+                _scrollSettleTimer = 0f;
+                return;
+            }
+            _scrollSettleTimer += Time.unscaledDeltaTime;
+            if (_scrollSettleTimer < ScrollSnapDelaySeconds) return;
+            float target = NearestScrollStop(offset, _scrollStops);
+            if (Mathf.Abs(target - offset) > 0.5f)
+            {
+                _snapTarget = target;
+                _scrollRect.StopMovement();
+            }
+            else
+            {
+                _lastScrollOffset = offset;
+            }
         }
 
         private static float SectionHeight(int rowCount, int rowHeight)
@@ -1150,6 +1475,9 @@ namespace HouseEdge.UI
             _panelObject = UiLookup.FindObject(transform, "StaffPanel");
             _dimObject = UiLookup.FindObject(transform, "ModalDim");
             _scrollContent = UiLookup.FindComponent<RectTransform>(transform, "Content");
+            _viewportRect = _scrollContent != null ? _scrollContent.parent as RectTransform : null;
+            _scrollBarRect = UiLookup.FindChild(transform, "ListScrollbar") as RectTransform;
+            _scrollBar = _scrollBarRect != null ? _scrollBarRect.GetComponent<Scrollbar>() : null;
             _summaryText = UiLookup.FindText(transform, "SummaryText");
             _lockedRolesText = UiLookup.FindText(transform, "LockedRolesText");
             _scrollHintText = UiLookup.FindText(transform, "ScrollHintText");
