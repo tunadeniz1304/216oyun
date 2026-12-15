@@ -4,6 +4,7 @@ using HouseEdge.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
@@ -173,6 +174,25 @@ namespace HouseEdge.UI
             return false;
         }
 
+        /// <summary>
+        /// FIX-7 (BUG-R8-03 kök nedeni): StaffPanel gibi kendi panelini gizleyip kök
+        /// nesnesi aktif kalan sarmalayıcılar eskiden "modal açık" sanılıyor ve toast
+        /// Venue'da PLAN panelinin üstündeki sağ şeride kaçıyordu. Bir modal ancak
+        /// hiyerarşide aktif VE en az bir etkin grafik çocuğu (görünür panel/dim)
+        /// varsa açık sayılır.
+        /// </summary>
+        public static bool IsModalVisible(Transform candidate)
+        {
+            if (candidate == null || !candidate.gameObject.activeInHierarchy) return false;
+            Graphic[] graphics = candidate.GetComponentsInChildren<Graphic>(false);
+            for (int i = 0; i < graphics.Length; i++)
+            {
+                Graphic graphic = graphics[i];
+                if (graphic != null && graphic.enabled && graphic.color.a > 0.01f) return true;
+            }
+            return false;
+        }
+
         private readonly List<TextMeshProUGUI> _slots = new List<TextMeshProUGUI>();
         private readonly ToastQueue _queue = new ToastQueue();
         private GameObject _panel;
@@ -312,7 +332,7 @@ namespace HouseEdge.UI
             for (int i = 0; i < all.Length; i++)
             {
                 if (all[i] == null) continue;
-                if (IsModalRootName(all[i].name)) return true;
+                if (IsModalRootName(all[i].name) && IsModalVisible(all[i])) return true;
             }
             return false;
         }
@@ -332,6 +352,7 @@ namespace HouseEdge.UI
         private void ApplyLayout(HudLayout.ToastPlacement placement)
         {
             ResolvePanel();
+            ApplySiblingOrder(placement);
             if (_panelRect == null) return;
             Rect r = HudLayout.ToastRect(placement);
             _panelRect.anchorMin = new Vector2(0f, 1f);
@@ -354,6 +375,39 @@ namespace HouseEdge.UI
                 float top = pad + i * (slotHeight + spacing);
                 slotRect.offsetMin = new Vector2(pad, -(top + slotHeight));
                 slotRect.offsetMax = new Vector2(-pad, -top);
+            }
+        }
+
+        // FIX-7: Venue/plan görünümünde (LeftColumn) toast PLAN panelinin z-sırası
+        // ALTINDA kalır; modal açıkken (ModalColumn) sağ şeritte panellerin üstünde
+        // kalır ki modal karartması bildirimi yutmasın.
+        private void ApplySiblingOrder(HudLayout.ToastPlacement placement)
+        {
+            Transform parent = transform.parent;
+            if (parent == null) return;
+            if (placement == HudLayout.ToastPlacement.LeftColumn)
+            {
+                Transform plan = null;
+                for (int i = 0; i < parent.childCount; i++)
+                {
+                    Transform child = parent.GetChild(i);
+                    if (child != null && child != transform && child.name == "PlanPanel")
+                    {
+                        plan = child;
+                        break;
+                    }
+                }
+                if (plan != null && transform.GetSiblingIndex() > plan.GetSiblingIndex())
+                {
+                    transform.SetSiblingIndex(plan.GetSiblingIndex());
+                }
+            }
+            else if (placement == HudLayout.ToastPlacement.ModalColumn)
+            {
+                if (transform.GetSiblingIndex() != parent.childCount - 1)
+                {
+                    transform.SetAsLastSibling();
+                }
             }
         }
 

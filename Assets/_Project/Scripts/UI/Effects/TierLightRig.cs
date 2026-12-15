@@ -77,6 +77,16 @@ namespace HouseEdge.UI
         public const int MaxPointLights = 12;
         public const int HardLightBudget = 24; // global + nokta ışıkları (Light2D) toplamı
         public const int AdditiveBlendStyleIndex = 1;
+        // FIX-7 (r8): mekân ışığı ölçülü. Ankraj dolgu ışıkları global ışığın yanında
+        // yalnızca hafif sıcaklık verir (düşük yoğunluk, geniş yarıçap, glow yok);
+        // eşya/ampul havuzları küçük yarıçap + düşük alfalı glow ile sınırlı kalır.
+        public const float AmbientIntensityFactor = 0.40f;
+        public const float AmbientRadiusScale = 1.35f;
+        public const float AmbientFlickerScale = 0.5f;
+        public const float FixtureGlowVerticalScale = 0.72f;
+        // Glow sprite'ı zemin karosunun üstünde, duvar/eşya/karakterlerin ALTINDA
+        // çizilir: ışık havuzu zeminde kalır, nesnelerin üstüne sarı bulut binmez.
+        public const int FloorGlowSortingOrder = VenueSorting.FloorOrder + 100;
 
         // BUG-R7-10 / VP7-08: sokak lambası ışık profili — sıcak sarı havuz (zemin
         // #F6D58A), düşük yoğunluk ve ince halo; beyaza klip yok, diorama detayı görünür.
@@ -107,21 +117,22 @@ namespace HouseEdge.UI
         {
             Kind = AtmosphereSceneKind.Tier1,
             Label = "Tier1",
-            GlobalColor = Rgb(0xFFE8C7),
-            GlobalIntensity = 0.95f,
-            PointColor = Rgb(0xFFC85C),
+            // Sıcak ama nötr global çarpan: diorama kendi renklerini korur.
+            GlobalColor = Rgb(0xFFF2DE),
+            GlobalIntensity = 0.92f,
+            PointColor = Rgb(0xFFC45C),
             AccentColor = Rgb(0xFDD67B),
             DustColor = Rgb(0xFDD67B),
-            PointIntensity = 0.85f,
-            PointOuterRadius = 4.2f,
-            PointInnerRadius = 0.8f,
-            Falloff = 0.75f,
-            GlowDiameter = 2.6f,
-            GlowAlpha = 0.22f,
-            FlickerAmplitude = 0.06f,
+            PointIntensity = 0.34f,
+            PointOuterRadius = 2.4f,
+            PointInnerRadius = 0.4f,
+            Falloff = 0.65f,
+            GlowDiameter = 1.35f,
+            GlowAlpha = 0.10f,
+            FlickerAmplitude = 0.05f,
             FlickerSpeed = 1f,
             NeonBurstFlicker = false,
-            AmbientLightCount = 4,
+            AmbientLightCount = 3,
             DustCount = 12,
             GlobalTransitionSeconds = 1.2f
         };
@@ -130,21 +141,21 @@ namespace HouseEdge.UI
         {
             Kind = AtmosphereSceneKind.Tier2,
             Label = "Tier2",
-            GlobalColor = Rgb(0xCBB0FF),
-            GlobalIntensity = 0.88f,
+            GlobalColor = Rgb(0xE2D4FF),
+            GlobalIntensity = 0.86f,
             PointColor = Rgb(0xB563F5),
             AccentColor = Rgb(0xFF5CA8),
             DustColor = Rgb(0xB563F5),
-            PointIntensity = 0.95f,
-            PointOuterRadius = 5.0f,
-            PointInnerRadius = 0.8f,
-            Falloff = 0.70f,
-            GlowDiameter = 3.2f,
-            GlowAlpha = 0.24f,
+            PointIntensity = 0.34f,
+            PointOuterRadius = 2.8f,
+            PointInnerRadius = 0.4f,
+            Falloff = 0.65f,
+            GlowDiameter = 1.55f,
+            GlowAlpha = 0.11f,
             FlickerAmplitude = 0.02f,
             FlickerSpeed = 1f,
             NeonBurstFlicker = true,
-            AmbientLightCount = 5,
+            AmbientLightCount = 4,
             DustCount = 40,
             GlobalTransitionSeconds = 1.2f
         };
@@ -153,43 +164,41 @@ namespace HouseEdge.UI
         {
             Kind = AtmosphereSceneKind.Tier3,
             Label = "Tier3",
-            GlobalColor = Rgb(0xFFD7A6),
-            GlobalIntensity = 0.92f,
+            GlobalColor = Rgb(0xFFEBD2),
+            GlobalIntensity = 0.90f,
             PointColor = Rgb(0xFFB84D),
             AccentColor = Rgb(0xFF6B5E),
             DustColor = Rgb(0xFFD27A),
-            PointIntensity = 0.80f,
-            PointOuterRadius = 3.0f,
-            PointInnerRadius = 0.6f,
-            Falloff = 0.75f,
-            GlowDiameter = 2.3f,
-            GlowAlpha = 0.22f,
+            PointIntensity = 0.34f,
+            PointOuterRadius = 2.3f,
+            PointInnerRadius = 0.35f,
+            Falloff = 0.65f,
+            GlowDiameter = 1.4f,
+            GlowAlpha = 0.10f,
             FlickerAmplitude = 0.04f,
             FlickerSpeed = 1f,
             NeonBurstFlicker = false,
-            AmbientLightCount = 5,
+            AmbientLightCount = 4,
             DustCount = 40,
             GlobalTransitionSeconds = 1.2f
         };
 
         private static readonly Vector2[] Tier1Anchors =
         {
-            new Vector2(0.26f, 0.66f), new Vector2(0.50f, 0.72f),
-            new Vector2(0.74f, 0.64f), new Vector2(0.40f, 0.42f)
+            new Vector2(0.24f, 0.62f), new Vector2(0.50f, 0.68f),
+            new Vector2(0.76f, 0.60f)
         };
 
         private static readonly Vector2[] Tier2Anchors =
         {
             new Vector2(0.20f, 0.64f), new Vector2(0.48f, 0.70f),
-            new Vector2(0.78f, 0.62f), new Vector2(0.34f, 0.36f),
-            new Vector2(0.68f, 0.34f)
+            new Vector2(0.78f, 0.62f), new Vector2(0.34f, 0.36f)
         };
 
         private static readonly Vector2[] Tier3Anchors =
         {
             new Vector2(0.20f, 0.62f), new Vector2(0.44f, 0.70f),
-            new Vector2(0.68f, 0.66f), new Vector2(0.86f, 0.56f),
-            new Vector2(0.36f, 0.34f)
+            new Vector2(0.68f, 0.66f), new Vector2(0.36f, 0.34f)
         };
 
         private static readonly Vector2[] NoAnchors = new Vector2[0];
@@ -699,11 +708,16 @@ namespace HouseEdge.UI
                 Vector2 anchor = anchors[i];
                 float x = bounds.min.x + bounds.size.x * anchor.x;
                 float y = bounds.min.y + bounds.size.y * anchor.y;
+                // FIX-7: ankraj ışıkları görünür bir lamba değil, düşük yoğunluklu
+                // dolgu ışığıdır; glow sprite'ı çizmez (sarı bulut yığılması olmaz).
                 CreatePointLight(slot, new Vector3(x, y, 0f), _profile.PointColor,
-                    _profile.PointIntensity, _profile.PointInnerRadius, _profile.PointOuterRadius,
-                    _profile.Falloff, _profile.GlowDiameter, _profile.GlowAlpha,
+                    _profile.PointIntensity * TierLightPalette.AmbientIntensityFactor,
+                    _profile.PointInnerRadius,
+                    _profile.PointOuterRadius * TierLightPalette.AmbientRadiusScale,
+                    _profile.Falloff, 0f, 0f,
                     _profile.NeonBurstFlicker ? FlickerMode.NeonBurst : FlickerMode.BulbWarm,
-                    _profile.FlickerAmplitude, _profile.FlickerSpeed, seedBase + slot * 1.37f);
+                    _profile.FlickerAmplitude * TierLightPalette.AmbientFlickerScale,
+                    _profile.FlickerSpeed, seedBase + slot * 1.37f);
                 slot++;
             }
 
@@ -920,7 +934,9 @@ namespace HouseEdge.UI
             light.blendStyleIndex = TierLightPalette.AdditiveBlendStyleIndex;
             light.shadowsEnabled = false;
 
-            SpriteRenderer glow = CreateGlow(lightObj.transform, color, glowDiameter, glowAlpha, 1f);
+            SpriteRenderer glow = glowDiameter > 0f && glowAlpha > 0f
+                ? CreateGlow(lightObj.transform, color, glowDiameter, glowAlpha, TierLightPalette.FixtureGlowVerticalScale)
+                : null;
             LightFlicker flicker = lightObj.AddComponent<LightFlicker>();
             flicker.Configure(light, glow, flickerMode, flickerAmplitude, flickerSpeed, seed, color, intensity, glowAlpha);
             _spawnedLights.Add(lightObj);
@@ -935,7 +951,8 @@ namespace HouseEdge.UI
             SpriteRenderer glow = glowObj.AddComponent<SpriteRenderer>();
             glow.sprite = glowSprite;
             glow.sortingLayerName = "Default";
-            glow.sortingOrder = VenueSorting.ClampBelowUi(4000);
+            // FIX-7: ışık havuzu zeminin üstünde, duvar/eşya/karakterlerin altında.
+            glow.sortingOrder = TierLightPalette.FloorGlowSortingOrder;
             if (_unlitMaterial != null) glow.sharedMaterial = _unlitMaterial;
             glow.color = new Color(color.r, color.g, color.b, Mathf.Clamp01(alpha));
             float natural = Mathf.Max(0.01f, glowSprite.bounds.size.x);

@@ -34,15 +34,64 @@ namespace HouseEdge.UI
         public const int GridColumnCount = 2;
         public const float CardTextMinSize = 22f;
         public const float CardNameTop = 96f;
-        public const float CardNameHeight = 54f;
-        public const float CardPriceTop = 152f;
-        public const float CardEffectTop = 182f;
+        public const float CardNameHeight = 46f;
+        public const float CardPriceTop = 144f;
+        public const float CardEffectTop = 174f;
         public const float CardTextHeight = 28f;
         public const float CardPriceLeft = 12f;
         public const float CardPriceWidth = 110f;
         public const float CardUpkeepLeft = 122f;
         public const float CardUpkeepRightMargin = 12f;
         public const float CardSidePadding = 12f;
+
+        // FIX-7 (r8) PLAN paneli iç yerleşimi (PanelRoot koordinatları, 520×868).
+        // İçerik yatayda 28 px içeride (464 px): 9-slice altın çerçevenin iç
+        // kenarına 0 px dayanmaz, kartlar/sekme/başlık panel kenarından kesilmez.
+        // PanelRoot yüksekliği 854 px (üst 130, alt 96; HUD altı + 96 alt çubuk payı).
+        // 9-slice çerçeve kalınlığı 36 px: içerik üstte 34, altta en fazla 818'de biter.
+        public const float PanelWidth = 520f;
+        public const float PanelHeight = 854f;
+        public const float PanelPadX = 28f;
+        public const float PanelInnerWidth = 464f;
+        public const float HeaderTop = 34f;
+        public const float HeaderHeight = 36f;
+        public const float StatusTop = 76f;
+        public const float StatusHeight = 140f;
+        public const float StatusPadLeft = 12f;
+        public const float StatusPadRight = 12f;
+        public const float StatusColumnGap = 12f;
+        public const float PrimaryTabsTop = 222f;
+        public const float PrimaryTabHeight = 36f;
+        public const float PrimaryTabGap = 8f;
+        public const float PrimaryRowGap = 4f;
+        public const float SecondaryTabsTop = 302f;
+        public const float SecondaryTabHeight = 30f;
+        public const float SecondaryTabGap = 6f;
+        public const float ViewportTop = 336f;
+        public const float ViewportHeight = 438f;
+        public const float FooterTop = 780f;
+        public const float FooterHeight = 34f;
+        public const float StatusFontSize = 16f;
+
+        public static float ColLeftWidth()
+        {
+            return (PanelInnerWidth - 2f * StatusPadLeft - StatusColumnGap) * 0.5f;
+        }
+
+        public static float PrimaryRow1Width()
+        {
+            return (PanelInnerWidth - 2f * PrimaryTabGap) / 3f;
+        }
+
+        public static float PrimaryRow2Width()
+        {
+            return (PanelInnerWidth - PrimaryTabGap) * 0.5f;
+        }
+
+        public static float SecondaryTabWidth()
+        {
+            return (PanelInnerWidth - 4f * SecondaryTabGap) / 5f;
+        }
 
         public static bool MatchesTab(ItemCategory category, BuildCatalogTab tab)
         {
@@ -477,23 +526,26 @@ namespace HouseEdge.UI
             float roomHeight = GridHeight(_roomCount);
             float renovationHeight = GridHeight(_renovationCount);
             float candidateHeight = GridHeight(_candidateCount);
+            // FIX-7: bölüm genişliği panelin iç genişliği (464) — kart ızgarası
+            // (2×224 + 16 = 464) panelle aynı hizada, taşma/kesilme yok.
+            const float width = BuildCatalogRules.PanelInnerWidth;
 
-            PlaceSection(_itemRoot as RectTransform, 0f, 488f, itemHeight);
+            PlaceSection(_itemRoot as RectTransform, 0f, width, itemHeight);
             const float trashBand = 48f;
-            PlaceSection(_roomRoot as RectTransform, trashBand, 488f, roomHeight);
-            PlaceSection(_renovationRoot as RectTransform, 0f, 488f, renovationHeight);
+            PlaceSection(_roomRoot as RectTransform, trashBand, width, roomHeight);
+            PlaceSection(_renovationRoot as RectTransform, 0f, width, renovationHeight);
             float buildHeight = 0f;
             if (IsItemTab(_activeTab)) buildHeight = itemHeight;
             else if (_activeTab == BuildCatalogTab.Rooms) buildHeight = trashBand + roomHeight;
             else if (_activeTab == BuildCatalogTab.Renovation) buildHeight = renovationHeight;
-            PlaceSection(_buildSection as RectTransform, 0f, 488f, buildHeight);
+            PlaceSection(_buildSection as RectTransform, 0f, width, buildHeight);
 
             const float staffHeader = 88f;
-            PlaceSection(_candidateRoot as RectTransform, staffHeader, 488f, candidateHeight);
-            PlaceSection(_staffSection as RectTransform, 0f, 488f, staffHeader + candidateHeight);
+            PlaceSection(_candidateRoot as RectTransform, staffHeader, width, candidateHeight);
+            PlaceSection(_staffSection as RectTransform, 0f, width, staffHeader + candidateHeight);
 
             float financeHeight = 340f;
-            PlaceSection(_financeSection as RectTransform, 0f, 488f, financeHeight);
+            PlaceSection(_financeSection as RectTransform, 0f, width, financeHeight);
 
             float contentHeight = 0f;
             if (IsItemTab(_activeTab)) contentHeight = buildHeight;

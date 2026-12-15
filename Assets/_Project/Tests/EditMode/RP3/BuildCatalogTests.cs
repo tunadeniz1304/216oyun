@@ -74,13 +74,48 @@ namespace HouseEdge.Tests.RP3
             Assert.LessOrEqual(barBottom, 1080f);
             Assert.Less(barLeft, barRight);
             // Kart ızgarası (2 sütun x 2 satır görünür) panel içinde ve alt çubukla kesişmez.
-            float gridTop = panelTop + 350f;
-            float gridBottom = gridTop + BuildCatalogRules.GridHeight(4);
-            Assert.LessOrEqual(gridBottom, panelBottom);
-            Assert.LessOrEqual(BuildCatalogRules.GridWidth(), 488f);
-            // Sekmeler ve alt bağlam satırı ızgarayla çakışmaz (dikey bantlar ayrık).
-            Assert.Less(panelTop + 196f, gridTop);
-            Assert.Greater(panelTop + 824f, gridBottom);
+            // FIX-7: görünür alan ViewportTop=366, yükseklik 438; iki kart sırası
+            // (2×208 + 12 = 428) + 4 px üst/4 px alt pay ile tam sığar.
+            float gridTop = panelTop + BuildCatalogRules.ViewportTop;
+            float gridBottom = gridTop + 4f + BuildCatalogRules.GridHeight(4);
+            Assert.LessOrEqual(gridBottom, gridTop + BuildCatalogRules.ViewportHeight);
+            Assert.LessOrEqual(gridBottom, panelTop + BuildCatalogRules.FooterTop);
+            float gridLeft = panelLeft + BuildCatalogRules.PanelPadX;
+            float gridRight = gridLeft + BuildCatalogRules.GridWidth();
+            Assert.AreEqual(BuildCatalogRules.PanelInnerWidth, BuildCatalogRules.GridWidth(), 0.001f);
+            Assert.LessOrEqual(gridRight, panelRight - 24f, "kart ızgarası panel çerçevesine dayanmaz");
+            Assert.GreaterOrEqual(gridLeft, panelLeft + 24f, "kart ızgarası sol çerçeveden içeride");
+
+            // FIX-7 dikey bantlar: başlık bandı çerçevenin içinde, hiçbir bölge üst üste binmez.
+            float headerTop = panelTop + BuildCatalogRules.HeaderTop;
+            float headerBottom = headerTop + BuildCatalogRules.HeaderHeight;
+            Assert.GreaterOrEqual(headerTop, panelTop + 32f, "PLAN başlığı üst altın çerçevenin altında");
+            Assert.LessOrEqual(headerBottom, panelTop + BuildCatalogRules.StatusTop);
+            Assert.LessOrEqual(panelTop + BuildCatalogRules.StatusTop + BuildCatalogRules.StatusHeight,
+                panelTop + BuildCatalogRules.PrimaryTabsTop);
+            float primaryRow2Top = BuildCatalogRules.PrimaryTabsTop + BuildCatalogRules.PrimaryTabHeight
+                + BuildCatalogRules.PrimaryRowGap;
+            Assert.LessOrEqual(primaryRow2Top + BuildCatalogRules.PrimaryTabHeight,
+                BuildCatalogRules.SecondaryTabsTop);
+            Assert.LessOrEqual(BuildCatalogRules.SecondaryTabsTop + BuildCatalogRules.SecondaryTabHeight,
+                BuildCatalogRules.ViewportTop);
+            Assert.LessOrEqual(BuildCatalogRules.ViewportTop + BuildCatalogRules.ViewportHeight,
+                BuildCatalogRules.FooterTop);
+            Assert.LessOrEqual(BuildCatalogRules.FooterTop + BuildCatalogRules.FooterHeight,
+                BuildCatalogRules.PanelHeight - 36f, "DONE/QUALITY satırı alt çerçevenin üstünde kalır");
+            Assert.GreaterOrEqual(BuildCatalogRules.StatusFontSize, 16f);
+            // 2 sütun hazırlık listesi: sütunlar durum kartı iç genişliğine sığar.
+            float statusInner = BuildCatalogRules.PanelInnerWidth - BuildCatalogRules.StatusPadLeft
+                - BuildCatalogRules.StatusPadRight;
+            Assert.LessOrEqual(2f * BuildCatalogRules.ColLeftWidth() + BuildCatalogRules.StatusColumnGap,
+                statusInner + 0.001f);
+            // Sekmeler yatayda panel iç genişliğini aşmaz.
+            Assert.LessOrEqual(BuildCatalogRules.PanelPadX + BuildCatalogRules.PanelInnerWidth,
+                BuildCatalogRules.PanelWidth - BuildCatalogRules.PanelPadX + 0.001f);
+            Assert.LessOrEqual(3f * BuildCatalogRules.PrimaryRow1Width() + 2f * BuildCatalogRules.PrimaryTabGap,
+                BuildCatalogRules.PanelInnerWidth + 0.001f);
+            Assert.LessOrEqual(5f * BuildCatalogRules.SecondaryTabWidth() + 4f * BuildCatalogRules.SecondaryTabGap,
+                BuildCatalogRules.PanelInnerWidth + 0.001f);
         }
 
         [Test]
@@ -101,8 +136,9 @@ namespace HouseEdge.Tests.RP3
             Assert.AreEqual(x1, x3, 0.001f);
             Assert.AreEqual(y2, y3, 0.001f);
 
-            // İki sütun tam panel iç genişliği (488) kadar yer kaplar; taşma yok.
-            Assert.AreEqual(488f, BuildCatalogRules.GridWidth(), 0.001f);
+            // İki sütun tam panel iç genişliği (464) kadar yer kaplar; taşma yok.
+            Assert.AreEqual(464f, BuildCatalogRules.GridWidth(), 0.001f);
+            Assert.AreEqual(BuildCatalogRules.PanelInnerWidth, BuildCatalogRules.GridWidth(), 0.001f);
             Assert.LessOrEqual(x1 + UiLookup.CatalogCardWidth, BuildCatalogRules.GridWidth() + 0.001f);
             // Sütun ve satır aralıkları pozitif ve eşit.
             Assert.Greater(x1 - (x0 + UiLookup.CatalogCardWidth), 0f);
@@ -153,6 +189,17 @@ namespace HouseEdge.Tests.RP3
             // İsim/etki satırı yatayda kart sınırları içinde.
             Assert.GreaterOrEqual(BuildCatalogRules.CardSidePadding, 0f);
             Assert.LessOrEqual(BuildCatalogRules.CardSidePadding * 2f + 100f, cardW);
+        }
+
+        [Test]
+        public void CardIconsAreLargeAndCenteredInsideImageArea()
+        {
+            // FIX-7: 512 px sprite'ların opak içeriği ~%38 yükseklik / %54 genişlik;
+            // 250 px kutuda görsel alanı (96 px) taşmadan büyür ve ortada durur.
+            Assert.GreaterOrEqual(UiLookup.CatalogCardIconSize, 220f);
+            Assert.LessOrEqual(UiLookup.CatalogCardIconSize * 0.38f, UiLookup.CatalogCardImageHeight + 1f);
+            Assert.LessOrEqual(UiLookup.CatalogCardIconSize * 0.54f, UiLookup.CatalogCardWidth);
+            Assert.Less(UiLookup.CatalogCardImageHeight, BuildCatalogRules.CardNameTop + 0.001f);
         }
     }
 }
