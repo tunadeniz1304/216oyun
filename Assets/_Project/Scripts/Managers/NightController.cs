@@ -461,6 +461,7 @@ namespace HouseEdge.Managers
                     if (report != null && debt.PaidAmount != 0)
                     {
                         report.CashAfter -= debt.PaidAmount;
+                        report.DebtPaid = debt.PaidAmount;
                         report.NetChangeTonight -= debt.PaidAmount;
                     }
                     if (debt.ForeclosureTriggered)
@@ -484,6 +485,7 @@ namespace HouseEdge.Managers
                 if (report != null && milestoneCashDelta != 0)
                 {
                     report.CashAfter += milestoneCashDelta;
+                    report.MilestoneCash = milestoneCashDelta;
                     report.NetChangeTonight += milestoneCashDelta;
                 }
             }

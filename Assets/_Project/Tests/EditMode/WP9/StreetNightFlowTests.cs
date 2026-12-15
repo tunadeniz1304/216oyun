@@ -44,6 +44,36 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
+        public void StreetReport_ExplainsEveryCashMovementAndResetsNextNight()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            var state = NewStreetState(400, 2, 1);
+            var balance = new BalanceConfigData { StreetNightStipendCash = 30 };
+            flow.BeginStreetNight(state, balance);
+            for (int i = 0; i < 3; i++)
+            {
+                flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 20));
+                flow.RecordHandResult(state, GameKind.HighCard, Hand(GameKind.HighCard, 10, 0));
+            }
+            int penalty = flow.ApplyCaughtPenalty(state, GameKind.HiLo, 10);
+            var report = flow.CompleteStreetNight(state);
+            Assert.AreEqual(30, report.HandWinnings);
+            Assert.AreEqual(30, report.HandLosses);
+            Assert.AreEqual(penalty, report.Penalties);
+            Assert.AreEqual(30 - penalty, report.NetChangeTonight);
+            report.DebtPaid = 20;
+            report.MilestoneCash = 50;
+            report.NetChangeTonight += 30;
+            UI.NightReportPanel.BuildStreetRows(report, out var income, out var expenses);
+            Assert.AreEqual(110, UI.NightReportPanel.SumAmounts(income));
+            Assert.AreEqual(50 + penalty, UI.NightReportPanel.SumAmounts(expenses));
+            StringAssert.Contains("Loan payments: -$20", UI.NightReportPanel.FormatStreetReport(report));
+            state.NightNumber++;
+            var next = flow.BeginStreetNight(state, balance);
+            Assert.AreEqual(0, next.HandWinnings + next.HandLosses + next.Penalties);
+        }
+
+        [Test]
         public void BeginStreetNight_ResetsTotalsAndSetsMode()
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());

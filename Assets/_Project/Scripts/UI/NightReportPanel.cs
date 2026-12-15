@@ -759,21 +759,38 @@ namespace HouseEdge.UI
             UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
         }
 
+        public static void BuildStreetRows(StreetNightReport report,
+            out List<ReportRow> income, out List<ReportRow> expenses)
+        {
+            income = new List<ReportRow>();
+            expenses = new List<ReportRow>();
+            AddStreetCash(income, expenses, "Winning hands", report.HandWinnings);
+            AddStreetCash(income, expenses, "Lost hands", -report.HandLosses);
+            AddStreetCash(income, expenses, "Penalties", -report.Penalties);
+            AddStreetCash(income, expenses, "Necmi odd jobs", report.NecmiOddJobCash);
+            AddStreetCash(income, expenses, "Loan from Kara Necmi", report.LoanFromKaraNecmi);
+            AddStreetCash(income, expenses, "Loan payments", -report.DebtPaid);
+            AddStreetCash(income, expenses, "Milestones", report.MilestoneCash);
+            int remainder = report.NetChangeTonight - (SumAmounts(income) - SumAmounts(expenses));
+            AddStreetCash(income, expenses, "Other cash", remainder);
+        }
+
+        private static void AddStreetCash(List<ReportRow> income, List<ReportRow> expenses,
+            string label, int delta)
+        {
+            if (delta > 0) income.Add(new ReportRow(label, HudTextFormatter.FormatSignedCash(delta), delta));
+            if (delta < 0) AddExpense(expenses, label, -delta);
+        }
+
         private void FillStreet(StreetNightReport report)
         {
-            var income = new List<ReportRow>();
-            income.Add(new ReportRow("Won on the street", HudTextFormatter.FormatSignedCash(report.CashEarnedTonight), report.CashEarnedTonight));
-            if (report.LoanFromKaraNecmi > 0)
-            {
-                income.Add(new ReportRow("Loan from Kara Necmi", HudTextFormatter.FormatSignedCash(report.LoanFromKaraNecmi), report.LoanFromKaraNecmi));
-            }
-            var expenses = new List<ReportRow>();
+            BuildStreetRows(report, out var income, out var expenses);
             FillRows(_incomeLabels, _incomeValues, _incomeDots, _incomeRowRoots, income);
             FillRows(_expenseLabels, _expenseValues, _expenseDots, _expenseRowRoots, expenses);
             SetEmptyColumn(_incomeEmptyText, income.Count == 0);
             SetEmptyColumn(_expenseEmptyText, expenses.Count == 0);
             UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(SumAmounts(income)));
-            UiLookup.SetText(_expenseTotal, HudTextFormatter.FormatCash(0));
+            UiLookup.SetText(_expenseTotal, HudTextFormatter.FormatCash(-SumAmounts(expenses)));
             UiLookup.SetText(_customersText, "Hands played: " + report.HandsPlayedTonight);
 
             SetNetResult(report.NetChangeTonight, NetProfitLabelText, NetLossLabelText);
@@ -1550,11 +1567,9 @@ namespace HouseEdge.UI
             // H-21: sokak raporunda da net sonuç en üstte, büyük ve renkli.
             builder.Append(HudTextFormatter.FormatNetResult(report.NetChangeTonight, "Net change")).AppendLine();
             builder.Append("Hands played: ").Append(report.HandsPlayedTonight).AppendLine();
-            builder.Append("Won on the street: ").Append(HudTextFormatter.FormatCash(report.CashEarnedTonight)).AppendLine();
-            if (report.LoanFromKaraNecmi > 0)
-            {
-                builder.Append("Loan from Kara Necmi: ").Append(HudTextFormatter.FormatSignedCash(report.LoanFromKaraNecmi)).AppendLine();
-            }
+            BuildStreetRows(report, out var income, out var expenses);
+            foreach (var row in income) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
+            foreach (var row in expenses) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
             builder.Append("Cash on hand: ").Append(HudTextFormatter.FormatCash(report.CashAfter)).AppendLine();
             // H-01/H-02: sıradaki eşik her sokak raporunda yazılıdır.
             builder.Append(GoalProgress.FormatStreetReportGoal(
