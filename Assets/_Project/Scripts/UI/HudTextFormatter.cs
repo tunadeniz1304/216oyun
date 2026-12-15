@@ -63,6 +63,20 @@ namespace HouseEdge.UI
             return ReputationRating(reputation0To100).ToString("0.0", CultureInfo.InvariantCulture);
         }
 
+        /// <summary>
+        /// İtibar değişimini HUD'un 0..5 yıldız ölçeğinde yazar: +1.6 puan → "+0.08",
+        /// +4 puan → "+0.2", değişim yoksa "0.0". Gece raporu eskiden ham puanı
+        /// ("+1.6") yazıyordu; aynı gece HUD 1.0 → 1.1 gösterince oyuncu iki ayrı
+        /// ölçek görüyor, itibarın 2.6'ya çıkmasını bekliyordu.
+        /// </summary>
+        public static string FormatReputationRatingDelta(float delta0To100)
+        {
+            double rating = Math.Round(delta0To100 * 5.0 / 100.0, 2, MidpointRounding.AwayFromZero);
+            if (rating == 0.0) return "0.0";
+            string sign = rating > 0.0 ? "+" : "-";
+            return sign + Math.Abs(rating).ToString("0.0#", CultureInfo.InvariantCulture);
+        }
+
         /// <summary>Dolu yıldız sayısı 0..5 (4.8 → 4; 5.0 → 5).</summary>
         public static int FilledStarCount(float reputation0To100)
         {

@@ -491,6 +491,22 @@ namespace HouseEdge.Tests
         // --- Kısa HUD biçimleri (AD-24) ---
 
         [Test]
+        public void NightReportReputation_UsesTheHudStarScale()
+        {
+            // HUD 20 → 21.6 puanı 1.0 → 1.1 yıldız gösterir; rapor ham "+1.6" yazmaz.
+            Assert.AreEqual("+0.08", HudTextFormatter.FormatReputationRatingDelta(1.6f));
+            Assert.AreEqual("+0.2", HudTextFormatter.FormatReputationRatingDelta(4f));
+            Assert.AreEqual("-0.5", HudTextFormatter.FormatReputationRatingDelta(-10f));
+            Assert.AreEqual("0.0", HudTextFormatter.FormatReputationRatingDelta(0f));
+            Assert.AreEqual("0.0", HudTextFormatter.FormatReputationRatingDelta(0.05f));
+            float before = 20f, delta = 1.6f;
+            float hudChange = HudTextFormatter.ReputationRating(before + delta) - HudTextFormatter.ReputationRating(before);
+            Assert.AreEqual(hudChange.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture),
+                HudTextFormatter.FormatReputationRatingDelta(delta).TrimStart('+'),
+                "rapordaki itibar değişimi HUD yıldız değerinin değişimiyle aynı ölçekte");
+        }
+
+        [Test]
         public void HudFormatsAreShortReferenceValues()
         {
             Assert.AreEqual(4.8f, HudTextFormatter.ReputationRating(96f), 0.001f);

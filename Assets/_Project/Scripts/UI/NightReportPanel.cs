@@ -832,7 +832,8 @@ namespace HouseEdge.UI
                 "Customers served: " + report.CustomersServed + " · Total bets: " + HudTextFormatter.FormatCash(report.TotalBet));
 
             SetNetResult(report.NetProfit, NetProfitLabelText, NetLossLabelText);
-            SetMetric(0, FormatSignedDecimal(report.ReputationDelta, 1), report.ReputationDelta >= 0f);
+            SetMetric(0, HudTextFormatter.FormatReputationRatingDelta(report.ReputationDelta),
+                report.ReputationDelta >= 0f);
             SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
             SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
 
@@ -1447,7 +1448,7 @@ namespace HouseEdge.UI
                 builder.Append("Debt installments: ").Append(HudTextFormatter.FormatCash(-report.DebtInstallmentPaid)).AppendLine();
             }
             builder.Append("Satisfaction: ").Append((int)Math.Round(report.AverageSatisfaction)).Append("/100").AppendLine();
-            builder.Append("Reputation ").Append(HudTextFormatter.FormatSignedFloat(report.ReputationDelta, 1))
+            builder.Append("Reputation ").Append(HudTextFormatter.FormatReputationRatingDelta(report.ReputationDelta))
                 .Append(" · Heat ").Append(HudTextFormatter.FormatSignedFloat(report.HeatDelta, 1))
                 .Append(" · Trust ").Append(HudTextFormatter.FormatSignedFloat(report.CustomerTrustDelta, 1)).AppendLine();
             builder.Append("Cash on hand: ").Append(HudTextFormatter.FormatCash(report.CashAfter)).AppendLine();
