@@ -491,7 +491,8 @@ namespace HouseEdge.UI
         private void OnDestroy()
         {
             if (_unlitMaterial != null) Destroy(_unlitMaterial);
-            if (_litMaterial != null) Destroy(_litMaterial);
+            // The serialized material belongs to the project. Only the fallback is ours.
+            if (_litMaterial != null && _litMaterial != litSpriteMaterial) Destroy(_litMaterial);
             if (_particleMaterial != null) Destroy(_particleMaterial);
             if (_runtimeSpriteTexture != null) Destroy(_runtimeSpriteTexture);
         }
