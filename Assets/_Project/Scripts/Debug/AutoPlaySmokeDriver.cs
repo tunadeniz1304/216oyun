@@ -55,6 +55,9 @@ namespace HouseEdge.SmokeTest
         private readonly List<string> _results = new List<string>();
         private int _failures;
         private bool _started;
+        // r8 diag: teshis kosusu (masa yerlestir + krupiye ata + karar zorla + instant zorla).
+        private bool _diagMode;
+        private static bool _diagSpawn;
         // r6: anlatı/karar panelleri ilk gorunumde bir kez karelenir.
         private bool _shotNewspaper;
         private bool _shotPhone;
@@ -77,12 +80,16 @@ namespace HouseEdge.SmokeTest
         }
 
         private const string PrefsKey = "HouseEdge.AutoPlaySmoke"; // AutoPlaySmokeMenu (Editor) ile ayni anahtar
+        private const string DiagPrefsKey = "HouseEdge.Qa8Diag"; // AutoPlaySmokeMenu diag menusu ile ayni anahtar
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Spawn()
         {
-            if (!UnityEditor.EditorPrefs.GetBool(PrefsKey, false)) return;
+            bool diag = UnityEditor.EditorPrefs.GetBool(DiagPrefsKey, false);
+            if (!UnityEditor.EditorPrefs.GetBool(PrefsKey, false) && !diag) return;
             UnityEditor.EditorPrefs.SetBool(PrefsKey, false);
+            if (diag) UnityEditor.EditorPrefs.SetBool(DiagPrefsKey, false);
+            _diagSpawn = diag;
             // Editor arka planda/odaksizken PlayerLoop'un duraklamamasi icin:
             // pencere odaklama/simülasyon YOK, akis kendi Update/coroutine
             // dongusuyle surulur (runInBackground = arka planda kare uret).
@@ -98,7 +105,8 @@ namespace HouseEdge.SmokeTest
             Application.runInBackground = true;
             if (_started) return;
             _started = true;
-            FileLog("onenable, starting coroutine");
+            _diagMode = _diagSpawn;
+            FileLog("onenable, starting coroutine diag=" + _diagMode);
             StartCoroutine(Run());
         }
 
@@ -655,6 +663,7 @@ namespace HouseEdge.SmokeTest
                         + " ghostValid=" + (plc.CurrentGhost != null && plc.CurrentGhost.IsValid)
                         + " ghostCell=(" + (plc.CurrentGhost != null ? plc.CurrentGhost.GridX.ToString() : "?") + "," + (plc.CurrentGhost != null ? plc.CurrentGhost.GridY.ToString() : "?") + ")");
                     yield return Capture("15_placement_ghost.png");
+                    if (_diagMode) LogHostState("placement-15");
                     bool rotated = plc.RotateByInput();
                     yield return new WaitForSecondsRealtime(0.4f);
                     FileLog("placement rotate(R): ok=" + rotated + " rotationNow=" + plc.GhostRotationQuarterTurns
@@ -690,6 +699,42 @@ namespace HouseEdge.SmokeTest
                     placementCount = CountPlacements(session1);
                     FileLog("BUGCTX placements after direct=" + placementCount);
                 }
+            }
+
+            // r8 (RP-3 slot gorseli): Slot Machine de yerlestir (koltuk kapisi kaniti icin).
+            {
+                Button slotButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Slot Machine");
+                bool slotClicked = slotButton != null;
+                if (slotClicked) slotButton.onClick.Invoke();
+                yield return new WaitForSecondsRealtime(0.7f);
+                var plc2 = FindInScene<PlacementModeController>();
+                int beforeSlot = CountPlacements(session1);
+                bool placedSlot = false;
+                if (plc2 != null)
+                {
+                    for (int y2 = 0; y2 <= 5 && !placedSlot; y2++)
+                    {
+                        for (int x2 = 0; x2 <= 5 && !placedSlot; x2++)
+                        {
+                            plc2.HandleCellClick(x2, y2);
+                            yield return new WaitForSecondsRealtime(0.15f);
+                            placedSlot = CountPlacements(session1) > beforeSlot;
+                        }
+                    }
+                }
+                FileLog("slot placement: clicked=" + slotClicked + " placed=" + placedSlot + " placements=" + CountPlacements(session1));
+                Step("venue place Slot Machine", placedSlot, "placements=" + CountPlacements(session1));
+            }
+
+            // r8 diag: rulet + blackjack masalarini da yerlestir (koltuk kapisi kaniti icin).
+            if (_diagMode)
+            {
+                FileLog("DIAG cash: " + CashTopUpTo(6000, "diag-desks"));
+                int beforeDiagRoulette = CountPlacements(session1);
+                yield return PlaceViaCatalogDiagCo("Roulette Table", "diag-roulette", beforeDiagRoulette);
+                int beforeDiagBlackjack = CountPlacements(session1);
+                yield return PlaceViaCatalogDiagCo("Blackjack Table", "diag-blackjack", beforeDiagBlackjack);
+                FileLog("DIAG desks placed total=" + CountPlacements(session1));
             }
 
             // Krupiye (Dealer) adayi bulana kadar en fazla 3 kez tazele; yoksa
@@ -744,6 +789,9 @@ namespace HouseEdge.SmokeTest
                         FileLog("DEALERASSIGN staff id=" + st.StaffId + " role=" + st.RoleKind + " assignedPlacement='" + st.AssignedPlacementId + "' venue='" + st.AssignedVenueInstanceId + "'");
                 }
             }
+            // r8 diag: rulet/blackjack masalarina krupiye ata (koltuk kapisini ac).
+            if (_diagMode) yield return HireAssignDealerDiagCo("diag-desks");
+
             if (staffCount == 0)
             {
                 var sm = FindInScene<StaffManager>();
@@ -783,6 +831,7 @@ namespace HouseEdge.SmokeTest
             FileLog("venue plan buttons containing 'Theme': " + DescribeButtonsNamedContaining("Theme"));
             FileLog("venue plan item Hi-Lo labels sample: " + DescribeButtonsNamedContaining("Table"));
             yield return Capture("09_venue_plan.png");
+            if (_diagMode) LogHostState("plan-09");
 
             // r6 (W2b): gardırop ve personel panellerini ac/karele/kapat.
             {
@@ -889,6 +938,12 @@ namespace HouseEdge.SmokeTest
             Step("venue night opened", nightOpened, nightOpened ? "" : "IsNightOpen false");
             yield return new WaitForSecondsRealtime(2f);
             yield return Capture("06_venue_night.png");
+            if (_diagMode)
+            {
+                LogHostState("gece-acik-06");
+                yield return ForceDecisionCardCo();
+                LogHostState("gece-karar-sonrasi");
+            }
             var instantBar = FindInScene<InstantEventBar>();
             FileLog("instant event bar active="
                 + (instantBar != null && instantBar.gameObject.activeInHierarchy));
@@ -900,11 +955,21 @@ namespace HouseEdge.SmokeTest
             string instantLabel = "";
             float instantWaited = 0f;
             int instantIconsSeen = 0;
-            while (instantWaited < 9f)
+            while (instantWaited < (_diagMode ? 60f : 9f))
             {
                 instantBar = FindInScene<InstantEventBar>();
                 yield return HandleDecisionCardCo();
                 yield return DismissNarrative("venue-night-wait");
+                if (_diagMode && instantWaited < 45f && instantBar != null && instantBar.VisibleIconCount == 0)
+                {
+                    var emDiag = FindInScene<EventManager>();
+                    if (emDiag != null)
+                    {
+                        var spawnedDiag = emDiag.RollInstantNow(null);
+                        FileLog("DIAG instant roll spawned=" + (spawnedDiag != null ? spawnedDiag.Count.ToString() : "null"));
+                        yield return new WaitForSecondsRealtime(0.5f);
+                    }
+                }
                 if (instantBar != null)
                 {
                     instantIconsSeen = instantBar.VisibleIconCount;
@@ -928,6 +993,7 @@ namespace HouseEdge.SmokeTest
             // r5 (H-12): gece kalabaligi/personel sahnede mi (olay sonrasi kare)?
             // (11_event.png, olay ikonu tiklanmadan onceki 06b karesinin kopyasi olarak saklanir.)
             yield return Capture("10_venue_night_crowd.png");
+            if (_diagMode) LogHostState("gece-10");
 
             // --- 6b. Mini oyun: HUD "masaya otur" dugmesiyle ac (gercek akis) ---
             var host = FindInScene<MiniGamePlayerHost>();
@@ -1009,6 +1075,48 @@ namespace HouseEdge.SmokeTest
             Step("venue minigame Roulette opened", hostReopened && (rouletteOk || rouletteGated),
                 "hostOpen=" + hostReopened + " session=" + (host != null && host.ActiveSession != null) + " seatGated=" + rouletteGated);
             if (host != null) yield return Capture("13_minigame_roulette.png");
+            if (host != null)
+            {
+                if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                yield return new WaitForSecondsRealtime(0.4f);
+            }
+
+            // --- 6c2. Mini oyun: slot (RP-3 kabin gorseli) ---
+            bool slotOk = false;
+            bool hostReopenedSlot = false;
+            if (host != null)
+            {
+                hostReopenedSlot = OpenHostViaHud(host);
+                yield return new WaitForSecondsRealtime(0.6f);
+                if (host.IsOpen) hostReopenedSlot = true;
+                if (host.IsOpen)
+                {
+                    ClickButtonIn(host.transform, "KindSlotButton");
+                    SetInputIn(host.transform, "BetInput", "25");
+                    ClickButtonIn(host.transform, "StartButton");
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    slotOk = host.ActiveSession != null;
+                    yield return Capture("08c_minigame_slot.png");
+                    for (int i = 0; i < 5 && host.ActiveSession != null
+                        && host.ActiveSession.State != MiniGameSessionState.Resolved; i++)
+                    {
+                        Button action = FindFirstActionButton(host.transform, null);
+                        if (action == null) break;
+                        if (!SafeInvoke(action, "slot action " + ButtonLabel(action))) break;
+                        yield return new WaitForSecondsRealtime(0.5f);
+                    }
+                    slotOk = slotOk && host.ActiveSession != null;
+                }
+            }
+            bool slotGated = false;
+            if (host != null)
+            {
+                Button sb = UiLookup.FindComponent<Button>(host.transform, "KindSlotButton");
+                slotGated = sb != null && !sb.interactable;
+                FileLog("slot seat gate: buttonInteractable=" + (sb != null && sb.interactable) + " gated=" + slotGated);
+            }
+            Step("venue minigame Slot opened", hostReopenedSlot && (slotOk || slotGated),
+                "hostOpen=" + hostReopenedSlot + " session=" + (host != null && host.ActiveSession != null) + " seatGated=" + slotGated);
             if (host != null)
             {
                 if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
@@ -1564,6 +1672,162 @@ namespace HouseEdge.SmokeTest
                 yield return Capture("19_decision_card.png");
             }
             TryHandleDecisionCard();
+        }
+
+        // r8 diag: hostun faz bazinda gorunurluk durumu (BUG-R8-01 kaniti).
+        private void LogHostState(string context)
+        {
+            var host = FindInScene<MiniGamePlayerHost>();
+            GameSession s = GameSession.Instance;
+            string phase = s != null && s.State != null ? s.State.CurrentPhase.ToString() : "?";
+            string mode = s != null && s.State != null ? s.State.CurrentMode.ToString() : "?";
+            if (host == null)
+            {
+                FileLog("HOSTSTATE[" + context + "] host=yok phase=" + phase + " mode=" + mode);
+                return;
+            }
+            FileLog("HOSTSTATE[" + context + "] activeSelf=" + host.gameObject.activeSelf
+                + " activeInHierarchy=" + host.gameObject.activeInHierarchy
+                + " isOpen=" + host.IsOpen + " lastClose=" + host.LastCloseReason
+                + " sibling=" + (host.transform.parent != null ? host.transform.GetSiblingIndex().ToString() : "-")
+                + " phase=" + phase + " mode=" + mode);
+        }
+
+        // r8 diag: secekli ilk tanimla karar kartini gercekten goster, kare cek, ilk secenegi uygula.
+        private IEnumerator ForceDecisionCardCo()
+        {
+            var em = FindInScene<EventManager>();
+            var card = FindInScene<DecisionEventCard>();
+            if (em == null || card == null) { FileLog("DIAG decision force: EventManager/DecisionEventCard yok"); yield break; }
+            ExtendedEventDefinitionData def = null;
+            foreach (var d in em.Definitions)
+            {
+                if (d != null && d.Choices != null && d.Choices.Count >= 2) { def = d; break; }
+            }
+            if (def == null) { FileLog("DIAG decision force: secenekli tanim yok definitions=" + em.Definitions.Count); yield break; }
+            FileLog("DIAG decision force id=" + def.Id + " title='" + def.TitleEn + "'");
+            LogHostState("decision-oncesi");
+            card.Show(def);
+            yield return new WaitForSecondsRealtime(0.9f);
+            var dc = FindInScene<DecisionEventCard>();
+            FileLog("DIAG decision showing=" + (dc != null && dc.IsShowing)
+                + " active=" + (dc != null && dc.gameObject.activeInHierarchy));
+            LogHostState("decision-acik");
+            _shotDecision = true;
+            yield return Capture("19_decision_card.png");
+            TryHandleDecisionCard();
+            yield return new WaitForSecondsRealtime(0.6f);
+            // Zorla gosterilen kart instance'siz oldugu icin secim cozumu kapanmayabilir;
+            // gece akisini kilitlememek icin karti dogrudan kapat.
+            var dc2 = FindInScene<DecisionEventCard>();
+            if (dc2 != null && dc2.IsShowing)
+            {
+                FileLog("DIAG decision cleanup: kart hala acik, Hide() cagriliyor");
+                dc2.Hide();
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            LogHostState("decision-secim-sonrasi");
+        }
+
+        // r8 diag: katalog dugmesi + hucre taramasiyla masa yerlestir (slot yerlestirmesinin aynisi).
+        private IEnumerator PlaceViaCatalogDiagCo(string catalogLabel, string context, int before)
+        {
+            var planPanelDiag = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+            Button btn = FindButtonContaining(planPanelDiag != null ? planPanelDiag.transform : null, catalogLabel);
+            bool clicked = btn != null;
+            if (clicked) btn.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.7f);
+            var plc = FindInScene<PlacementModeController>();
+            bool placed = false;
+            if (plc != null)
+            {
+                for (int y = 0; y <= 5 && !placed; y++)
+                {
+                    for (int x = 0; x <= 5 && !placed; x++)
+                    {
+                        plc.HandleCellClick(x, y);
+                        yield return new WaitForSecondsRealtime(0.15f);
+                        placed = CountPlacements(GameSession.Instance) > before;
+                    }
+                }
+            }
+            FileLog("DIAG place[" + context + "] label=" + catalogLabel + " clicked=" + clicked
+                + " placed=" + placed + " total=" + CountPlacements(GameSession.Instance));
+        }
+
+        // r8 diag: krupiyesiz rulet/blackjack masasina aday kiralayip dogrudan ata.
+        private IEnumerator HireAssignDealerDiagCo(string context)
+        {
+            GameSession s = GameSession.Instance;
+            var sm = FindInScene<StaffManager>();
+            if (s == null || s.State == null || sm == null)
+            {
+                FileLog("DIAG dealer[" + context + "] session/staffmanager yok");
+                yield break;
+            }
+            for (int round = 0; round < 3; round++)
+            {
+                VenueInstanceState av = s.GetActiveVenue();
+                ItemPlacementState target = null;
+                if (av != null && av.Rooms != null)
+                {
+                    foreach (var room in av.Rooms)
+                    {
+                        if (room.Placements == null) continue;
+                        foreach (var pl in room.Placements)
+                        {
+                            if (pl == null || !string.IsNullOrEmpty(pl.AssignedDealerStaffId)) continue;
+                            string id = pl.ItemDefinitionId ?? "";
+                            if (id.IndexOf("roulette", StringComparison.OrdinalIgnoreCase) >= 0
+                                || id.IndexOf("blackjack", StringComparison.OrdinalIgnoreCase) >= 0)
+                            { target = pl; break; }
+                        }
+                        if (target != null) break;
+                    }
+                }
+                if (target == null)
+                {
+                    FileLog("DIAG dealer[" + context + "] krupiyesiz rulet/blackjack masasi yok");
+                    yield break;
+                }
+                Button candidate = null;
+                var planPanelDiag = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+                for (int attempt = 0; attempt < 5 && candidate == null; attempt++)
+                {
+                    ClickButtonNamed("RefreshCandidatesButton");
+                    yield return new WaitForSecondsRealtime(0.7f);
+                    Transform candRoot = planPanelDiag != null
+                        ? UiLookup.FindChild(planPanelDiag.transform, "StaffSection/CandidateButtonsRoot") : null;
+                    if (candRoot != null)
+                    {
+                        foreach (var b in candRoot.GetComponentsInChildren<Button>(true))
+                        {
+                            string lbl = ButtonLabel(b);
+                            if (lbl.Contains("Dealer") && !lbl.Contains("Assign dealer")) { candidate = b; break; }
+                        }
+                    }
+                }
+                if (candidate == null)
+                {
+                    FileLog("DIAG dealer[" + context + "] dealer adayi yok");
+                    yield break;
+                }
+                candidate.onClick.Invoke();
+                yield return new WaitForSecondsRealtime(0.6f);
+                string staffId = null;
+                if (s.State.Staff != null)
+                {
+                    foreach (var st in s.State.Staff)
+                    {
+                        if (st != null && st.RoleKind == StaffRoleKind.Dealer && string.IsNullOrEmpty(st.AssignedPlacementId))
+                        { staffId = st.StaffId; break; }
+                    }
+                }
+                bool assigned = staffId != null && sm.AssignDealer(staffId, target.PlacementId);
+                FileLog("DIAG dealer[" + context + "] round=" + round + " staff=" + staffId
+                    + " placement=" + target.PlacementId + " item=" + target.ItemDefinitionId + " assigned=" + assigned);
+                yield return new WaitForSecondsRealtime(0.4f);
+            }
         }
 
         // r7: tier2/tier3 debug akislari icin yardimcilar.
