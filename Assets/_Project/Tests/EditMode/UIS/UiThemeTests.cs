@@ -527,6 +527,15 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void StaffScrollHint_StopsPointingDownAtTheEndOfTheList()
+        {
+            Assert.AreEqual("Scroll for more ↓", StaffPanel.FormatScrollHint(1000f, 705f, false));
+            Assert.AreEqual("End of staff list", StaffPanel.FormatScrollHint(1000f, 705f, true));
+            Assert.AreEqual("All staff sections shown", StaffPanel.FormatScrollHint(300f, 705f, true));
+            Assert.AreEqual(StaffPanel.FormatScrollHint(1000f, 705f, false), StaffPanel.FormatScrollHint(1000f, 705f));
+        }
+
+        [Test]
         public void StaffAssignFailure_SaysWhyInsideThePanel()
         {
             // Personel paneli modal; açıkken toast katmanı gizli (FIX-17). Bu yüzden

@@ -200,6 +200,8 @@ namespace HouseEdge.UI
         private Color _scrollHintColor;
         private bool _scrollHintColorCaptured;
         private string _scrollHintBase = "";
+        private float _hintContentHeight;
+        private float _hintViewportHeight;
         private string _feedbackMessage = "";
         private float _feedbackUntil;
 
@@ -351,9 +353,17 @@ namespace HouseEdge.UI
 
         public static string FormatScrollHint(float contentHeight, float viewportHeight)
         {
-            return contentHeight > viewportHeight + 0.5f
-                ? "Scroll for more ↓"
-                : "All staff sections shown";
+            return FormatScrollHint(contentHeight, viewportHeight, false);
+        }
+
+        /// <summary>
+        /// Alt ipucu kaydırma konumunu izler: liste sonuna inilince "Scroll for more"
+        /// demeye devam etmez (eskiden en altta da aşağı ok gösteriyordu).
+        /// </summary>
+        public static string FormatScrollHint(float contentHeight, float viewportHeight, bool scrolledToEnd)
+        {
+            if (contentHeight <= viewportHeight + 0.5f) return "All staff sections shown";
+            return scrolledToEnd ? "End of staff list" : "Scroll for more ↓";
         }
 
         public static float ScrollHintTopFor(float viewportHeight)
@@ -660,8 +670,8 @@ namespace HouseEdge.UI
             }
             if (_scrollHintText != null)
             {
-                _scrollHintBase = FormatScrollHint(layout.ContentHeight, viewportHeight);
-                ApplyHintLine();
+                _hintContentHeight = layout.ContentHeight;
+                _hintViewportHeight = viewportHeight;
                 RectTransform hintRect = _scrollHintText.rectTransform;
                 hintRect.anchorMin = new Vector2(0f, 1f);
                 hintRect.anchorMax = new Vector2(0f, 1f);
@@ -672,6 +682,16 @@ namespace HouseEdge.UI
             float current = Mathf.Clamp(_scrollContent.anchoredPosition.y, 0f, _maxScrollOffset);
             _lastScrollOffset = current;
             _snapTarget = -1f;
+            UpdateScrollHint(current);
+        }
+
+        private void UpdateScrollHint(float offset)
+        {
+            bool atEnd = _maxScrollOffset > 0.5f && offset >= _maxScrollOffset - 0.5f;
+            string hint = FormatScrollHint(_hintContentHeight, _hintViewportHeight, atEnd);
+            if (hint == _scrollHintBase) return;
+            _scrollHintBase = hint;
+            ApplyHintLine();
         }
 
         /// <summary>
@@ -898,6 +918,7 @@ namespace HouseEdge.UI
             if (!_isOpen || _scrollRect == null || _scrollContent == null
                 || _scrollStops == null || _scrollStops.Length == 0) return;
             float offset = Mathf.Clamp(_scrollContent.anchoredPosition.y, 0f, _maxScrollOffset);
+            UpdateScrollHint(offset);
             if (_snapTarget >= 0f)
             {
                 float step = Mathf.Max(1f, ScrollSnapSpeed * Time.unscaledDeltaTime);
