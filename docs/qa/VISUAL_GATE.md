@@ -217,3 +217,18 @@ python -c "import numpy as np; from PIL import Image; from scipy import ndimage;
 - **Kontrast:** WCAG bağıl parlaklık fonksiyonu ile iki hex/örnek piksel arası `(L1+0,05)/(L2+0,05)`; eşik 4,5:1 (gövde).
 - **Sınır kutusu çakışması:** `intersection = max(0, min(x1,x1')-max(x0,x0')) * max(0, min(y1,y1')-max(y0,y0'))`; `> 0` ise KALDI. Kod tarafındaki dikdörtgenler `anchoredPosition` + `sizeDelta` (pivot sol-alt ise y ekran tepesinden `1080 - (y + h)`) ile 1920×1080'e çevrilir.
 - **Kare metrikleri:** parlaklık = sRGB→lineer ortalama ×255; doygunluk = ortalama `(max-min)/max`; düzlük = 16'şar kuantalanmış ilk 3 rengin piksel yüzdesi; kenar yoğunluğu = komşu piksel farkı > 18 olan kenar oranı. r5 ölçümleri `SCREEN_REVIEW_r5.md` §1'dedir.
+
+---
+
+## 10. Otomatik lint (her QA turunda zorunlu)
+
+`tools/qa/screenshot_lint.py` (Python 3.11 + Pillow + numpy; `python -I` ile çalışır, yeni bağımlılık yok) her QA turunda kapı ölçümlerinden **önce** koşulur:
+
+```powershell
+python -I tools/qa/screenshot_lint.py <qaN/screens> --profile qa --out docs/qa/SCREENSHOT_LINT_r<N>.md
+```
+
+- **Kapsam:** zorunlu kare eksik/0 bayt/bozuk/yanlış boyut (1920×1080 dışı) → ERROR; byte-özdeş veya neredeyse aynı kareler (64×36 gri MAD <%1 veya aHash farkı <%1) → ERROR `duplicate`; opak `#E6E6E6` (tolerans ±4) bağlantılı bölge >4000 px → ERROR; ≥90×90 saf beyaz (≥250) blok → ERROR (kayıp doku); düz/siyah/boş kare → ERROR; tek düz renk >%65 veya L>238 oranı >%20 → WARN. Eşikler `--config <json>` ile, liste `--expected-screens <dosya>` ile değiştirilebilir.
+- **Kural:** ERROR varsa çıkış kodu 1'dir; **ERROR'lar PR açılmadan önce düzeltilir ya da raporda tek tek gerekçelendirilir** (ör. aynı sahnenin adım kareleri). Lint raporu (`SCREENSHOT_LINT_r<N>.md`) ilgili QA belgesine eklenir.
+- **Zorunlu kareler eksiksiz** teslim edilir (`--profile qa` listesi; `03_street_hand` opsiyonel); **kare başına tek cümle not** rapora yazılır. Lint, §5'teki gözle (a)–(g) kontrolünün yerine geçmez; yalnızca tekrarlayan hijyen sorunlarını (eksik/boş/duplike/placeholder/çift baskı) gözden kaçırmadan yakalar.
+- Testler: `python -I tools/qa/test_screenshot_lint.py` (sentetik görüntülerle eksik-duplicate-E6-beyaz-düz-parlak senaryoları).
