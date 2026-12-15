@@ -3,6 +3,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Simulation;
 using HouseEdge.UI;
+using HouseEdge.UI.Theme;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -297,5 +298,146 @@ namespace HouseEdge.Tests.UXDEF
             StringAssert.Contains("buy in catalog", Tier3DecorPreviewRules.PreviewHint);
         }
 
+        // ------------------------------------------------------------
+        // 5. GAMEART-1: üç kâğıt kupaları (sahnenin yıldızı) + inci + kaldırma
+        // ------------------------------------------------------------
+
+        [Test]
+        public void GameArt1_ShellCups_Are170x190OnFelt_WithShadowAndPearlSlots()
+        {
+            Assert.AreEqual(170f, MiniTableTheme.CupWidth, 0.01f, "kupa genişliği 170 px");
+            Assert.AreEqual(190f, MiniTableTheme.CupHeight, 0.01f, "kupa yüksekliği 190 px");
+            Assert.AreEqual(3, MiniTableTheme.CupCount);
+
+            UiLayoutRect visual = new UiLayoutRect(0f, 0f, StreetMiniTableLayout.VisualRoot.Width,
+                StreetMiniTableLayout.VisualRoot.Height);
+            UiLayoutRect band = StreetMiniTableLayout.ShellCupsBand;
+            UiLayoutRect prompt = StreetMiniTableLayout.ShellPrompt;
+            UiLayoutRect[] cups = new UiLayoutRect[3];
+            for (int i = 0; i < 3; i++)
+            {
+                UiLayoutRect cup = MiniTableTheme.CupVisualRect(i);
+                cups[i] = cup;
+                Assert.AreEqual(170f, cup.Width, 0.01f, "kupa " + i + " genişlik");
+                Assert.AreEqual(190f, cup.Height, 0.01f, "kupa " + i + " yükseklik");
+                Assert.IsTrue(cup.Inside(visual), "kupa " + i + " görsel kökte");
+                Assert.IsTrue(cup.Inside(band), "kupa " + i + " kupa bandında");
+                Assert.IsFalse(cup.Intersects(prompt), "kupa " + i + " ipucu metnine binmez");
+                Assert.GreaterOrEqual(cup.Y - prompt.Bottom, 16f, "ipucu-kupa arası nefes");
+                UiLayoutRect pearl = MiniTableTheme.PearlVisualRect(i);
+                Assert.IsTrue(pearl.Inside(visual), "inci " + i + " görsel kökte");
+                Assert.IsFalse(pearl.Intersects(prompt), "inci ipucuna binmez");
+                Assert.Less(pearl.Y, cup.Bottom, "inci kupa tabanı hizasında görünür");
+                Assert.GreaterOrEqual(pearl.Bottom, cup.Bottom - 20f, "inci kupa tabanının hemen altında");
+                if (i > 0)
+                {
+                    Assert.IsFalse(cup.Intersects(cups[i - 1]), "kupa " + i + " öncekiyle çakışmaz");
+                    Assert.GreaterOrEqual(cup.X - cups[i - 1].Right, 40f, "kupalar arası ferah nefes");
+                }
+            }
+            Assert.AreEqual(560f, cups[1].X + cups[1].Width * 0.5f, 0.05f, "orta kupa yatay merkezde");
+            Assert.AreEqual(cups[0].Y, cups[2].Y, 0.01f, "üç kupa aynı hizada");
+
+            // Kupa yedek politikası: eski boya kovası (115.997 B) kullanılmaz; P8 gerçek
+            // kupa (>64 KB ve farklı dosya) gelince otomatik birincil döner.
+            Assert.IsFalse(MiniTableTheme.PreferPrimaryCupSprite(false, 0));
+            Assert.IsFalse(MiniTableTheme.PreferPrimaryCupSprite(true, 50_000), "64 KB altı placeholder");
+            Assert.IsFalse(MiniTableTheme.PreferPrimaryCupSprite(true, MiniTableTheme.LegacyPaintCanCupBytes),
+                "mevcut boya kovası placeholder'ı kullanılmaz (ui_tbl_shell_cup_a)");
+            Assert.IsTrue(MiniTableTheme.PreferPrimaryCupSprite(true, 180_000), "P8 gerçek kupa >64 KB");
+        }
+
+        [Test]
+        public void GameArt1_ShellCupReveal_Lifts24PxWithTilt_AndClearsPrompt()
+        {
+            Assert.AreEqual(24f, MiniTableTheme.CupRevealLift, 0.01f, "kupa 24 px kalkar");
+            Assert.AreEqual(2f, MiniTableTheme.CupHoverLift, 0.01f, "hover 2 px");
+            Assert.That(MiniTableTheme.CupRevealTilt, Is.InRange(5f, 10f), "hafif eğiklik");
+            Assert.AreNotEqual(0f, MiniTableTheme.CupRevealTiltFor(0));
+            Assert.AreNotEqual(0f, MiniTableTheme.CupRevealTiltFor(2));
+            Assert.Less(MiniTableTheme.CupRevealTiltFor(0) * MiniTableTheme.CupRevealTiltFor(2), 0f,
+                "sol ve sağ kupa zıt yöne yatar");
+
+            UiLayoutRect prompt = StreetMiniTableLayout.ShellPrompt;
+            for (int i = 0; i < 3; i++)
+            {
+                UiLayoutRect cup = MiniTableTheme.CupVisualRect(i);
+                float liftedTop = cup.Y - MiniTableTheme.CupRevealLift;
+                Assert.GreaterOrEqual(liftedTop, prompt.Bottom, "kaldırılan kupa " + i + " ipucu şeridine binmez");
+            }
+            // Kaldırılan kupa hâlâ görsel kök içinde kalır.
+            Assert.GreaterOrEqual(MiniTableTheme.CupVisualRect(0).Y - MiniTableTheme.CupRevealLift, 0f);
+            // Gölge kalkışla küçülür/solar (mevcut sözleşme korunur).
+            Assert.Less(StreetMiniTableLayout.ShellShadowScaleForLift(MiniTableTheme.CupRevealLift), 1f);
+            Assert.Less(StreetMiniTableLayout.ShellShadowAlphaForLift(MiniTableTheme.CupRevealLift),
+                StreetMiniTableLayout.ShellShadowBaseAlpha);
+            // Doğru/yavaş geri bildirim renkleri: kazanç altın, kayıp kırmızı, net ayrıştırma.
+            Assert.IsTrue(MiniTableTheme.IsWinningResult(true, 25));
+            Assert.IsFalse(MiniTableTheme.IsWinningResult(false, 25));
+            Assert.IsTrue(MiniTableTheme.IsLosingResult(-25));
+            Assert.AreEqual("+$25", MiniTableTheme.SignedCashText(25));
+            Assert.AreEqual("-$25", MiniTableTheme.SignedCashText(-25));
+            int net;
+            Assert.IsTrue(MiniTableTheme.TryParseNetAmount("Result: Win · payout $78 · net +$48", out net));
+            Assert.AreEqual(48, net);
+            Assert.IsTrue(MiniTableTheme.TryParseNetAmount("Result: Lose · payout $0 · net -$25", out net));
+            Assert.AreEqual(-25, net);
+            Assert.IsTrue(MiniTableTheme.TryParseNetAmount("net $0", out net));
+            Assert.AreEqual(0, net);
+            Assert.IsTrue(MiniTableTheme.TryParseNetAmount("Result: Win · net +$1,250", out net));
+            Assert.AreEqual(1250, net);
+            Assert.IsFalse(MiniTableTheme.TryParseNetAmount("Cheat landed (Good).", out net));
+            Assert.IsFalse(MiniTableTheme.TryParseNetAmount("", out net));
+        }
+
+        [Test]
+        public void GameArt1_HeadingsAndSubtitles_AreDefinedAndFitTheirBoxes()
+        {
+            Assert.AreEqual("SHELL GAME", MiniTableTheme.HeadingFor(GameKind.ShellGame));
+            Assert.AreEqual("3 CUPS · ONE PEARL", MiniTableTheme.SubtitleFor(GameKind.ShellGame));
+            GameKind[] kinds = { GameKind.HiLo, GameKind.StreetCraps, GameKind.HighCard, GameKind.ShellGame };
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                string heading = MiniTableTheme.HeadingFor(kinds[i]);
+                string subtitle = MiniTableTheme.SubtitleFor(kinds[i]);
+                Assert.IsFalse(string.IsNullOrEmpty(heading), "başlık " + kinds[i]);
+                Assert.IsFalse(string.IsNullOrEmpty(subtitle), "alt başlık " + kinds[i]);
+                Assert.LessOrEqual(EstimateWidth(heading, StreetMiniTableLayout.TitleFontSize, 3f),
+                    StreetMiniTableLayout.Title.Width - 16f, heading + " başlık kutusuna sığar");
+                Assert.LessOrEqual(EstimateWidth(subtitle, StreetMiniTableLayout.SubtitleFontSize, 2.2f),
+                    StreetMiniTableLayout.Subtitle.Width - 12f, subtitle + " alt başlık kutusuna sığar");
+            }
+            UiLayoutRect band = StreetMiniTableLayout.HeaderBand;
+            Assert.IsTrue(StreetMiniTableLayout.Title.Inside(band), "başlık bant içinde");
+            Assert.IsTrue(StreetMiniTableLayout.Subtitle.Inside(band), "alt başlık bant içinde");
+            Assert.IsFalse(StreetMiniTableLayout.Title.Intersects(StreetMiniTableLayout.Subtitle),
+                "başlık ve alt başlık çakışmaz");
+            Assert.IsFalse(StreetMiniTableLayout.Subtitle.Intersects(StreetMiniTableLayout.CloseButton),
+                "alt başlık kapatma düğmesine binmez");
+            Assert.GreaterOrEqual(StreetMiniTableLayout.SubtitleFontSize, 14f, "alt başlık okunur");
+            Assert.IsTrue(MiniTableTheme.HeaderRibbon.Inside(
+                new UiLayoutRect(0f, 0f, StreetMiniTableLayout.PanelWidth, StreetMiniTableLayout.PanelHeight)));
+            Assert.IsFalse(MiniTableTheme.HeaderRibbon.Intersects(StreetMiniTableLayout.InfoText),
+                "kurdele bilgi satırına binmez");
+            // Altın başlık koyu kurdele üzerinde yüksek kontrast.
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(MiniTableTheme.GoldBright, MiniTableTheme.WineBand), 4.5f);
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(MiniTableTheme.SubtitleCream, MiniTableTheme.PanelNavy), 4.5f);
+        }
+
+        private static float EstimateWidth(string text, float fontSize, float spacing = 0f)
+        {
+            if (string.IsNullOrEmpty(text)) return 0f;
+            float width = 0f;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == ' ') width += 0.34f;
+                else if (c == '·' || c == '—' || c == '×' || c == '–') width += 0.60f;
+                else if (char.IsUpper(c)) width += 0.70f;
+                else if (char.IsDigit(c)) width += 0.60f;
+                else width += 0.56f;
+            }
+            return width * fontSize + Mathf.Max(0, text.Length - 1) * spacing;
+        }
     }
 }
