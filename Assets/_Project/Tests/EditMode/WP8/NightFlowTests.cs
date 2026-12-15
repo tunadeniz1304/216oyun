@@ -225,6 +225,31 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
+        public void StreetNight_MilestoneUnlockIsPersistedBeforeAutosave()
+        {
+            var state = StreetState(490);
+            _catalog.Balance.CityMapUnlockCash = 510;
+            _catalog.VenuesList.Clear();
+            _catalog.VenuesList.Add(new VenueDefinitionData { Tier = VenueTier.Tier1, PurchasePrice = 1275 });
+            _catalog.ItemsList.Clear();
+            _catalog.ItemsList.Add(new ItemDefinitionData { GameKind = GameKind.HiLo, PriceStandard = 350 });
+            var flow = MakeFlow(state);
+            Assert.IsTrue(flow.BeginStreetOpen());
+            flow.StreetPostNightProcessor = r => { state.Resources.Cash += 20; r.CashAfter += 20; };
+            flow.AutosaveRequested += () => Assert.IsTrue(state.Street.IsCityMapUnlocked);
+            var report = new StreetNightReport { CashAfter = 490 };
+            Assert.AreEqual(NightFlowOutcome.CityMapUnlocked, flow.CompleteStreetNight(report));
+            Assert.IsTrue(report.CityMapUnlockedNow && report.IsCityMapUnlocked);
+            Assert.AreEqual(510, report.CityMapUnlockCash);
+            Assert.AreEqual(1275, report.FirstVenuePriceCash);
+            Assert.AreEqual(350, report.FirstTablePriceCash);
+            state.Resources.Cash = 40;
+            Assert.IsTrue(BuildCityMapService.IsUnlocked(state, _catalog.Balance));
+            Assert.IsFalse(BuildCityMapService.UnlockIfEligible(state, _catalog.Balance));
+            Assert.AreEqual(1, state.UnlockedFeatureIds.FindAll(id => id == StreetGameRules.CityMapFeatureId).Count);
+        }
+
+        [Test]
         public void StreetNight_BelowThreshold_StaysOnStreetNextNight()
         {
             GameState state = StreetState(200);

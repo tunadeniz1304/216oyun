@@ -23,8 +23,18 @@ namespace HouseEdge.Simulation
                 return true;
             }
 
-            int requiredCash = balance != null ? balance.CityMapUnlockCash : 500;
+            int requiredCash = GoalProgress.GetCityMapUnlockCash(balance);
             return state.Resources != null && state.Resources.Cash >= requiredCash;
+        }
+
+        public static bool UnlockIfEligible(GameState state, BalanceConfigData balance)
+        {
+            if (state?.Street == null || state.Street.IsCityMapUnlocked || !IsUnlocked(state, balance))
+                return false;
+            state.Street.IsCityMapUnlocked = true;
+            if (!state.UnlockedFeatureIds.Contains(StreetGameRules.CityMapFeatureId))
+                state.UnlockedFeatureIds.Add(StreetGameRules.CityMapFeatureId);
+            return true;
         }
 
         public static IReadOnlyList<VenueDefinitionData> GetAvailableVenues(GameState state, IContentCatalog catalog)

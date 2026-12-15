@@ -256,15 +256,7 @@ namespace HouseEdge.Simulation
                     loanAmount = loan.Principal;
                 }
             }
-            bool unlockedNow = false;
-            int threshold = _balance != null ? _balance.CityMapUnlockCash : 500;
-            if (!state.Street.IsCityMapUnlocked && state.Resources.Cash >= threshold)
-            {
-                state.Street.IsCityMapUnlocked = true;
-                unlockedNow = true;
-                if (!state.UnlockedFeatureIds.Contains(StreetGameRules.CityMapFeatureId))
-                    state.UnlockedFeatureIds.Add(StreetGameRules.CityMapFeatureId);
-            }
+            bool unlockedNow = BuildCityMapService.UnlockIfEligible(state, _balance);
             _begun = false;
             StreetNightReport report = BuildReport(state, unlockedNow);
             report.LoanFromKaraNecmi = loanAmount;
