@@ -1,3 +1,4 @@
+using System.Globalization;
 using HouseEdge.Managers;
 using HouseEdge.UI.Theme;
 using TMPro;
@@ -8,27 +9,238 @@ using UnityEngine.UI;
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Duraklatma/ayarlar paneli (Esc): ses kaydırıcıları ve tam
-    /// ekran/pencere + çözünürlük (D-17: 1920×1080, 1280×720 ölçek desteği
-    /// CanvasScaler'dadır; burada ekran modu seçilir).
+    /// Duraklatma/ayarlar paneli (Esc): "oyun ayarları" ekranı.
+    /// Ses kaydırıcıları (altın dolgulu ray + krem-altın tutorunç + yüzde
+    /// çipi), gerçek anahtar (52×28 switch) ile tam ekran / Kara Necmi
+    /// ipuçları, 16:9 ikonlu segment kartlarıyla çözünürlük seçimi (1920×1080
+    /// / 1280×720 — CanvasScaler ölçek desteği D-17'de), altta altın RESUME
+    /// CTA'sı ve "Back to menu" bağlantısı. Bölümler (AUDIO / DISPLAY /
+    /// GAMEPLAY) ikon + krem-altın ince başlık çizgisiyle ayrılır.
     /// </summary>
     public class PauseSettingsPanel : MonoBehaviour
     {
+        // ------------------------------------------------------------------
+        // Panel geometrisi (PanelRoot içi, PlaceFixed uzayı: sol-üst orijin)
+        // Kurucu ve 1920×1080 sınır kutusu testleri aynı sabitleri kullanır.
+        // ------------------------------------------------------------------
+        public const float PanelWidth = 840f;
+        public const float PanelHeight = 640f;
+        public const float ContentLeft = 28f;
+        public const float ContentWidth = 784f;
+        public const float HeaderHeight = 60f;
+        public const float SectionTitleHeight = 26f;
+        public const float AudioSectionTop = 92f;
+        public const float DisplaySectionTop = 270f;
+        public const float GameplaySectionTop = 436f;
+        public const float SectionRuleX = 168f;
+        public const float SectionIconSize = 22f;
+        public const float SectionTitleFontSize = 19f;
+
+        public const float SliderLabelTop = 124f;
+        public const float SliderRowTop = 152f;
+        public const float SliderRowStep = 72f;
+        public const float RowLabelHeight = 26f;
+        public const float RowLabelFontSize = 21f;
+        public const float SliderRowHeight = 34f;
+        public const float SliderWidth = 606f;
+        public const float SliderTrackHeight = 16f;
+        public const float SliderKnobOuter = 32f;
+        public const float SliderKnobInner = 24f;
+        public const float ValueChipX = 650f;
+        public const float ValueChipWidth = 162f;
+        public const float ValueChipHeight = 32f;
+        public const float PercentFontSize = 20f;
+
+        public const float FullscreenRowTop = 302f;
+        public const float ResolutionCardTop = 344f;
+        public const float ResolutionCardWidth = 384f;
+        public const float ResolutionCardHeight = 76f;
+        public const float ResolutionCardGap = 16f;
+        public const float TipsRowTop = 468f;
+        public const float SwitchWidth = UiToggleSwitch.TrackWidth;
+        public const float SwitchHeight = UiToggleSwitch.TrackHeight;
+        public const float SwitchKnobSize = UiToggleSwitch.KnobSize;
+        public const float ToggleLabelX = 94f;
+        public const float ToggleLabelFontSize = 21f;
+        public const float ToggleRowHeight = 32f;
+
+        public const float ResumeTop = 516f;
+        public const float ResumeHeight = 56f;
+        public const float ResumeWidth = 320f;
+        public const float BackToMenuTop = 582f;
+        public const float BackToMenuHeight = 28f;
+        public const float BackToMenuFontSize = 18f;
+
+        // Çözünürlük kartı iç düzeni (kart-göreli).
+        public const float CardGlyphX = 16f;
+        public const float CardGlyphY = 17f;
+        public const float CardGlyphWidth = 72f;
+        public const float CardGlyphHeight = 42f;
+        public const float CardTitleX = 100f;
+        public const float CardTitleTop = 6f;
+        public const float CardTitleHeight = 32f;
+        public const float CardTitleFontSize = 23f;
+        public const float CardSubTop = 38f;
+        public const float CardSubHeight = 24f;
+        public const float CardSubFontSize = 16f;
+        public const float CardBadgeSize = 26f;
+
+        // Renkler (krem-lacivert-altın paleti; kontrast testleri bunları kullanır).
+        public static readonly Color SelectedResolutionColor = UiTheme.Navy600;
+        public static readonly Color SelectedResolutionTextColor = UiTheme.Cream100;
+        public static readonly Color UnselectedResolutionColor = UiTheme.Navy700;
+        public static readonly Color UnselectedResolutionTextColor = UiTheme.Light100;
+        public static readonly Color ResolutionSubColor = UiTheme.Light400;
+        public static readonly Color ResolutionSubSelectedColor = UiTheme.Gold400;
+        public static readonly Color ResolutionSelectedFrameColor = UiTheme.Gold400;
+        public static readonly Color ResolutionUnselectedFrameColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.5f);
+        public static readonly Color ResolutionCheckBadgeColor = UiTheme.Gold400;
+        public static readonly Color ResolutionCheckmarkColor = UiTheme.Ink900;
+        public static readonly Color ResolutionGlyphColor = UiTheme.GoldBorder;
+
+        public static readonly Color SectionTitleColor = UiTheme.Gold400;
+        public static readonly Color SectionRuleColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.45f);
+        public static readonly Color RowLabelColor = UiTheme.Light100;
+        public static readonly Color HintTextColor = UiTheme.Light400;
+        public static readonly Color SliderTrackColor = UiTheme.ModalTrack;
+        public static readonly Color SliderFillColor = UiTheme.Gold400;
+        public static readonly Color SliderKnobColor = UiTheme.Cream100;
+        public static readonly Color SliderKnobRingColor = UiTheme.GoldBorder;
+        public static readonly Color ValueChipColor = UiTheme.Navy700;
+        public static readonly Color ValueChipBorderColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+        public static readonly Color PercentColor = UiTheme.Gold400;
+        public static readonly Color ToggleOnColor = UiToggleSwitch.OnTrackColor;
+        public static readonly Color ToggleOffColor = UiToggleSwitch.OffTrackColor;
+        public static readonly Color ToggleKnobColor = UiToggleSwitch.OffKnobColor;
+        public static readonly Color ToggleOnKnobColor = UiToggleSwitch.OnKnobColor;
+
+        // ------------------------------------------------------------------
+        // Saf yerleşim yardımcıları (test edilebilir)
+        // ------------------------------------------------------------------
+
+        public static float SectionTop(int index)
+        {
+            if (index <= 0) return AudioSectionTop;
+            if (index == 1) return DisplaySectionTop;
+            return GameplaySectionTop;
+        }
+
+        public static Rect SectionTitleRect(int index)
+        {
+            return new Rect(ContentLeft, SectionTop(index), ContentWidth, SectionTitleHeight);
+        }
+
+        public static Rect SliderLabelRect(int index)
+        {
+            return new Rect(ContentLeft, SliderLabelTop + index * SliderRowStep, SliderWidth - 40f, RowLabelHeight);
+        }
+
+        public static Rect SliderRowRect(int index)
+        {
+            return new Rect(ContentLeft, SliderRowTop + index * SliderRowStep, SliderWidth, SliderRowHeight);
+        }
+
+        public static Rect ValueChipRect(int index)
+        {
+            return new Rect(ValueChipX, SliderRowTop + index * SliderRowStep + 1f,
+                ValueChipWidth, ValueChipHeight);
+        }
+
+        public static Rect ToggleSwitchRect(int index)
+        {
+            float top = index == 0 ? FullscreenRowTop : TipsRowTop;
+            return new Rect(ContentLeft, top + 2f, SwitchWidth, SwitchHeight);
+        }
+
+        public static Rect ResolutionCardRect(int index)
+        {
+            return new Rect(ContentLeft + index * (ResolutionCardWidth + ResolutionCardGap),
+                ResolutionCardTop, ResolutionCardWidth, ResolutionCardHeight);
+        }
+
+        public static Rect ResumeRect()
+        {
+            return new Rect((PanelWidth - ResumeWidth) * 0.5f, ResumeTop, ResumeWidth, ResumeHeight);
+        }
+
+        public static bool ResolutionCardsFit()
+        {
+            Rect last = ResolutionCardRect(1);
+            return ResolutionCardRect(0).xMin >= 0f && last.xMax <= PanelWidth;
+        }
+
+        /// <summary>Tüm ayar öğeleri 840×640 panel içinde ve alt alta çakışmadan mı?</summary>
+        public static bool ContentFits()
+        {
+            if (!ResolutionCardsFit()) return false;
+            if (ResumeRect().yMax > PanelHeight) return false;
+            float footerBottom = BackToMenuTop + BackToMenuHeight;
+            if (footerBottom > PanelHeight) return false;
+            Rect prev = SectionTitleRect(0);
+            for (int i = 0; i < 2; i++)
+            {
+                Rect label = SliderLabelRect(i);
+                Rect row = SliderRowRect(i);
+                Rect chip = ValueChipRect(i);
+                if (label.yMin < prev.yMax + 4f) return false;
+                if (row.yMin < label.yMax) return false;
+                if (chip.yMin < row.yMin || chip.yMax > row.yMax + 2f) return false;
+                if (chip.xMin < row.xMax + 8f) return false;
+                if (chip.xMax > PanelWidth - ContentLeft + 0.01f) return false;
+                prev = row;
+            }
+            Rect displayTitle = SectionTitleRect(1);
+            if (displayTitle.yMin < prev.yMax + 8f) return false;
+            Rect fullscreen = ToggleSwitchRect(0);
+            if (fullscreen.yMin < displayTitle.yMax + 4f) return false;
+            if (ResolutionCardTop < fullscreen.yMax + 8f) return false;
+            Rect gameplayTitle = SectionTitleRect(2);
+            if (gameplayTitle.yMin < ResolutionCardRect(0).yMax + 12f) return false;
+            Rect tips = ToggleSwitchRect(1);
+            if (tips.yMin < gameplayTitle.yMax + 4f) return false;
+            if (ResumeRect().yMin < tips.yMax + 12f) return false;
+            if (BackToMenuTop < ResumeRect().yMax + 8f) return false;
+            return true;
+        }
+
+        /// <summary>Ses değerini yüzde etiketine çevirir: 0.7 → "70%".</summary>
+        public static string FormatPercent(float value)
+        {
+            if (float.IsNaN(value)) value = 0f;
+            int percent = Mathf.RoundToInt(Mathf.Clamp01(value) * 100f);
+            return percent.ToString(CultureInfo.InvariantCulture) + "%";
+        }
+
+        // ------------------------------------------------------------------
+        // Çalışma zamanı
+        // ------------------------------------------------------------------
+
         private Slider _masterSlider;
         private Slider _sfxSlider;
         private Toggle _fullscreenToggle;
         private Toggle _tutorialToggle;
+        private TextMeshProUGUI _masterValueText;
+        private TextMeshProUGUI _sfxValueText;
         private Button _resolution1920Button;
         private Button _resolution720Button;
+        private readonly Image[] _resolutionSurfaces = new Image[2];
+        private readonly Outline[] _resolutionOutlines = new Outline[2];
+        private readonly TextMeshProUGUI[] _resolutionTitles = new TextMeshProUGUI[2];
+        private readonly TextMeshProUGUI[] _resolutionSubs = new TextMeshProUGUI[2];
+        private readonly GameObject[] _resolutionBadges = new GameObject[2];
         private GameObject _panelObject;
         private int _selectedResolutionHeight = 1080;
+        private int _selectedWidth = 1920;
+        private int _selectedHeight = 1080;
+        private bool _syncing;
 
         public bool IsOpen { get; private set; }
 
-        public static readonly Color SelectedResolutionColor = UiTheme.Gold400;
-        public static readonly Color SelectedResolutionTextColor = UiTheme.Ink900;
-        public static readonly Color UnselectedResolutionColor = UiTheme.Navy700;
-        public static readonly Color UnselectedResolutionTextColor = UiTheme.Light100;
+        /// <summary>Seçili çözünürlük yüksekliği (1080 / 720) — QA ve testler için.</summary>
+        public int SelectedResolutionHeight
+        {
+            get { return _selectedResolutionHeight; }
+        }
 
         private void Awake()
         {
@@ -36,14 +248,27 @@ namespace HouseEdge.UI
             _sfxSlider = UiLookup.FindComponent<Slider>(transform, "SfxVolumeSlider");
             _fullscreenToggle = UiLookup.FindComponent<Toggle>(transform, "FullscreenToggle");
             _tutorialToggle = UiLookup.FindComponent<Toggle>(transform, "TutorialToggle");
+            _masterValueText = UiLookup.FindText(transform, "MasterVolumeValueText");
+            _sfxValueText = UiLookup.FindText(transform, "SfxVolumeValueText");
             _resolution1920Button = UiLookup.FindComponent<Button>(transform, "Resolution1920Button");
             _resolution720Button = UiLookup.FindComponent<Button>(transform, "Resolution720Button");
-            _selectedResolutionHeight = (Screen.width == 1280 && Screen.height == 720) ? 720 : 1080;
-            EnsureToggleOutline("FullscreenToggle");
-            EnsureToggleOutline("TutorialToggle");
-            EnsureSliderTrackContrast("MasterVolumeSlider");
-            EnsureSliderTrackContrast("SfxVolumeSlider");
+            BindResolutionCard(0, _resolution1920Button);
+            BindResolutionCard(1, _resolution720Button);
+
+            if (Screen.width == 1280 && Screen.height == 720)
+            {
+                _selectedResolutionHeight = 720;
+                _selectedWidth = 1280;
+                _selectedHeight = 720;
+            }
+            else
+            {
+                _selectedResolutionHeight = 1080;
+                _selectedWidth = 1920;
+                _selectedHeight = 1080;
+            }
             RefreshResolutionSelection();
+
             if (_tutorialToggle != null)
             {
                 _tutorialToggle.onValueChanged.AddListener(delegate (bool v)
@@ -51,11 +276,15 @@ namespace HouseEdge.UI
                     SetTutorialEnabled(v);
                 });
             }
-
+            if (_fullscreenToggle != null)
+            {
+                _fullscreenToggle.onValueChanged.AddListener(OnFullscreenChanged);
+            }
             if (_masterSlider != null)
             {
                 _masterSlider.onValueChanged.AddListener(delegate (float v)
                 {
+                    if (_masterValueText != null) _masterValueText.text = FormatPercent(v);
                     if (AudioManager.Instance != null) AudioManager.Instance.SetMasterVolume(v);
                 });
             }
@@ -63,13 +292,25 @@ namespace HouseEdge.UI
             {
                 _sfxSlider.onValueChanged.AddListener(delegate (float v)
                 {
+                    if (_sfxValueText != null) _sfxValueText.text = FormatPercent(v);
                     if (AudioManager.Instance != null) AudioManager.Instance.SetSfxVolume(v);
                 });
             }
             UiLookup.FindButton(transform, "Resolution1920Button", delegate { AudioManager.Click(); SetResolution(1920, 1080); });
             UiLookup.FindButton(transform, "Resolution720Button", delegate { AudioManager.Click(); SetResolution(1280, 720); });
             UiLookup.FindButton(transform, "ResumeButton", delegate { AudioManager.Click(); Close(); });
-            UiLookup.FindText(transform, "TitleText");
+            UiLookup.FindButton(transform, "BackToMenuButton", delegate
+            {
+                AudioManager.Click();
+                // Kosuyu kaybetmemek icin menuye donmeden once otomatik kayit.
+                HouseEdge.Core.GameSession session = HouseEdge.Core.GameSession.Instance;
+                if (session != null && session.State != null)
+                {
+                    session.SaveToSlot(HouseEdge.Core.Contracts.SaveSlots.Autosave);
+                }
+                Close();
+                HouseEdge.Core.SceneFlow.LoadMainMenu();
+            });
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
 
@@ -79,6 +320,17 @@ namespace HouseEdge.UI
             _panelObject = UiLookup.FindObject(transform, "SettingsPanel");
             SetPanelVisible(false);
             IsOpen = false;
+        }
+
+        private void BindResolutionCard(int index, Button button)
+        {
+            if (button == null) return;
+            _resolutionSurfaces[index] = button.GetComponent<Image>();
+            Outline outline = button.GetComponent<Outline>();
+            _resolutionOutlines[index] = outline;
+            _resolutionTitles[index] = UiLookup.FindText(button.transform, "TitleText");
+            _resolutionSubs[index] = UiLookup.FindText(button.transform, "SubText");
+            _resolutionBadges[index] = UiLookup.FindObject(button.transform, "CheckBadge");
         }
 
         private void SetPanelVisible(bool visible)
@@ -121,10 +373,18 @@ namespace HouseEdge.UI
         private void SyncFromAudio()
         {
             AudioManager audio = AudioManager.Instance;
-            if (audio == null) return;
-            if (_masterSlider != null) _masterSlider.SetValueWithoutNotify(audio.MasterVolume);
-            if (_sfxSlider != null) _sfxSlider.SetValueWithoutNotify(audio.SfxVolume);
+            _syncing = true;
+            if (audio != null)
+            {
+                if (_masterSlider != null) _masterSlider.SetValueWithoutNotify(audio.MasterVolume);
+                if (_sfxSlider != null) _sfxSlider.SetValueWithoutNotify(audio.SfxVolume);
+            }
+            if (_masterValueText != null)
+                _masterValueText.text = FormatPercent(_masterSlider != null ? _masterSlider.value : 1f);
+            if (_sfxValueText != null)
+                _sfxValueText.text = FormatPercent(_sfxSlider != null ? _sfxSlider.value : 1f);
             if (_fullscreenToggle != null) _fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
+            _syncing = false;
         }
 
         // UX-D: "Kara Necmi tips" anahtari. Durum PlayerPrefs + GameState
@@ -163,62 +423,56 @@ namespace HouseEdge.UI
             }
         }
 
-        private void SetResolution(int width, int height)
+        private void OnFullscreenChanged(bool fullscreen)
+        {
+            if (_syncing) return;
+            ApplyDisplayMode();
+        }
+
+        private void ApplyDisplayMode()
         {
             bool fullscreen = _fullscreenToggle != null && _fullscreenToggle.isOn;
-            Screen.SetResolution(width, height,
+            Screen.SetResolution(_selectedWidth, _selectedHeight,
                 fullscreen ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed);
+        }
+
+        private void SetResolution(int width, int height)
+        {
             _selectedResolutionHeight = width <= 1280 && height <= 720 ? 720 : 1080;
+            _selectedWidth = _selectedResolutionHeight == 720 ? 1280 : 1920;
+            _selectedHeight = _selectedResolutionHeight;
+            ApplyDisplayMode();
             RefreshResolutionSelection();
         }
 
-        // R8: secili cozunurluk altin zemin + koyu metin; secili olmayan lacivert
-        // + altin cerceve. Ayarlar panelinin krem/lacivert/altin diliyle tutarli.
+        // Seçili kart: koyu çelik yüzey + 2.5 px altın çerçeve + altın onay
+        // rozeti + altın alt başlık. Seçili olmayan: lacivert satır + soluk
+        // altın çerçeve. Palet krem/lacivert/altın diliyle uyumlu.
         private void RefreshResolutionSelection()
         {
-            ApplyResolutionState(_resolution1920Button, _selectedResolutionHeight == 1080);
-            ApplyResolutionState(_resolution720Button, _selectedResolutionHeight == 720);
+            ApplyResolutionState(0, _selectedResolutionHeight == 1080);
+            ApplyResolutionState(1, _selectedResolutionHeight == 720);
         }
 
-        private static void ApplyResolutionState(Button button, bool selected)
+        private void ApplyResolutionState(int index, bool selected)
         {
-            if (button == null) return;
-            Image image = button.GetComponent<Image>();
-            if (image != null)
-                image.color = selected ? SelectedResolutionColor : UnselectedResolutionColor;
-            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
-            if (label != null)
-                label.color = selected ? SelectedResolutionTextColor : UnselectedResolutionTextColor;
-            Outline outline = button.GetComponent<Outline>();
+            Image surface = _resolutionSurfaces[index];
+            if (surface != null)
+                surface.color = selected ? SelectedResolutionColor : UnselectedResolutionColor;
+            Outline outline = _resolutionOutlines[index];
             if (outline != null)
             {
-                outline.effectColor = selected
-                    ? UiTheme.Cream100
-                    : UiTheme.WithAlpha(UiTheme.GoldBorder, 0.65f);
-                outline.effectDistance = selected ? new Vector2(2f, -2f) : new Vector2(1.5f, -1.5f);
+                outline.effectColor = selected ? ResolutionSelectedFrameColor : ResolutionUnselectedFrameColor;
+                outline.effectDistance = selected ? new Vector2(2.5f, -2.5f) : new Vector2(1.5f, -1.5f);
             }
-        }
-
-        private void EnsureToggleOutline(string toggleName)
-        {
-            Transform toggle = UiLookup.FindChild(transform, toggleName);
-            if (toggle == null) return;
-            if (toggle.GetComponent<Outline>() == null)
-            {
-                Outline outline = toggle.gameObject.AddComponent<Outline>();
-                outline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.85f);
-                outline.effectDistance = new Vector2(1.5f, -1.5f);
-            }
-        }
-
-        private void EnsureSliderTrackContrast(string sliderName)
-        {
-            Transform slider = UiLookup.FindChild(transform, sliderName);
-            if (slider == null) return;
-            Transform background = slider.Find("Background");
-            if (background == null) return;
-            Image image = background.GetComponent<Image>();
-            if (image != null) image.color = UiTheme.Hex("46586D");
+            TextMeshProUGUI title = _resolutionTitles[index];
+            if (title != null)
+                title.color = selected ? SelectedResolutionTextColor : UnselectedResolutionTextColor;
+            TextMeshProUGUI sub = _resolutionSubs[index];
+            if (sub != null)
+                sub.color = selected ? ResolutionSubSelectedColor : ResolutionSubColor;
+            GameObject badge = _resolutionBadges[index];
+            if (badge != null && badge.activeSelf != selected) badge.SetActive(selected);
         }
     }
 }

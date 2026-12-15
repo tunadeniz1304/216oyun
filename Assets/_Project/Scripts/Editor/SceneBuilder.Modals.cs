@@ -86,51 +86,32 @@ namespace HouseEdge.Editor
             // gercek isim girisi (TMP_InputField, 420x44, krem kapsul + "NAME" oneki).
             BuildTopNameField(ctx, root);
 
-            // Tek adim adi + yuvarlak adim noktalari (R7: metin glif satiri
-            // "[x][>][ ][ ]" yerine 5 kapsul nokta ve "2 / 5" sayaci).
+            // UI-G2: adim gostergesi artik nokta degil ikon+etiketli rozet
+            // serididir (GENDER / LOOK / IDENTITY / ATTRIBUTES / CONFIRM).
+            // StepText eski sozlesme icin korunur ama gizlidir; sayac
+            // (StepIndicatorText "2 / 5") rozet seridinin sag ucundadir.
             var stepText = MakeTextRole(ctx, root, "StepText", "GENDER", TextRole.H3,
                 TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Gold400);
             stepText.fontSize = 22f;
             stepText.characterSpacing = 4f;
             PlaceFixed(stepText.gameObject, 660f, 98f, 600f, 26f);
-            var stepPips = Child(root, "StepPips", typeof(RectTransform));
-            PlaceFixed(stepPips, 822f, 120f, 168f, 18f);
-            Sprite pipSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
-            for (int p = 0; p < CharacterCreationPanel.StepCount; p++)
-            {
-                var pipObj = Child(stepPips.transform, "StepPip" + p, typeof(RectTransform), typeof(Image));
-                var pipImage = pipObj.GetComponent<Image>();
-                if (pipSprite != null)
-                {
-                    pipImage.sprite = pipSprite;
-                    pipImage.type = Image.Type.Sliced;
-                    pipImage.pixelsPerUnitMultiplier = 2f;
-                    pipImage.color = p == 0 ? UiTheme.Gold400 : UiTheme.Navy600;
-                }
-                else
-                {
-                    pipImage.color = p == 0 ? UiTheme.Gold400 : UiTheme.Navy600;
-                }
-                pipImage.raycastTarget = false;
-                var pipRect = pipObj.GetComponent<RectTransform>();
-                pipRect.anchorMin = new Vector2(0f, 1f);
-                pipRect.anchorMax = new Vector2(0f, 1f);
-                pipRect.pivot = new Vector2(0.5f, 0.5f);
-                float pipWidth = p == 0 ? CharacterCreationPanel.StepPipCurrentWidth : CharacterCreationPanel.StepPipUpcomingWidth;
-                pipRect.anchoredPosition = new Vector2(p * CharacterCreationPanel.StepPipSlot + 17f, -9f);
-                pipRect.sizeDelta = new Vector2(pipWidth, CharacterCreationPanel.StepPipHeight);
-            }
+            stepText.gameObject.SetActive(false);
+
+            BuildStepBadgeStrip(ctx, root);
             var stepIndicator = MakeTextRole(ctx, root, "StepIndicatorText", "1 / 5", TextRole.Body,
-                TextAlignmentOptions.MidlineLeft, PanelVariant.Navy, UiTheme.Light100);
+                TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Gold400);
             stepIndicator.fontSize = 18f;
             stepIndicator.characterSpacing = 2f;
             stepIndicator.fontStyle = FontStyles.Bold;
             stepIndicator.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(stepIndicator.gameObject, 1004f, 116f, 90f, 26f);
+            Rect stepCounterRect = CharacterCreationPanel.StepCounterRect();
+            PlaceFixed(stepIndicator.gameObject, stepCounterRect.x, stepCounterRect.y,
+                stepCounterRect.width, stepCounterRect.height);
+
             var summaryText = MakeText(ctx, root, "SummaryText", "", 18f, TextAlignmentOptions.Center, false, UiTheme.Light100);
             summaryText.textWrappingMode = TextWrappingModes.NoWrap;
             summaryText.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(summaryText.gameObject, 400f, 144f, 1120f, 24f);
+            PlaceFixed(summaryText.gameObject, 400f, 150f, 1120f, 24f);
 
             // --- Sol kart: APPEARANCE ---
             var leftCard = PanelRoot(ctx, root, "AppearanceCard", new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -163,22 +144,30 @@ namespace HouseEdge.Editor
                 new[] { "Skin tone", "SkinPrevButton", "SkinNextButton" },
                 new[] { "Starter outfit", "OutfitPrevButton", "OutfitNextButton" }
             };
+            string[] valueNames = { "HairValueText", "FaceValueText", "SkinValueText", "OutfitValueText" };
             for (int i = 0; i < rows.Length; i++)
             {
                 float y = CharacterCreationPanel.AppearanceRowStartY + i * CharacterCreationPanel.AppearanceRowStepY;
                 var rowLabel = MakeTextRole(ctx, appearance, rows[i][0] + "Label", rows[i][0], TextRole.BodyL,
                     TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
-                rowLabel.fontSize = 22f;
+                rowLabel.fontSize = 20f;
                 rowLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
-                PlaceFixed(rowLabel.gameObject, CharacterCreationPanel.LeftContentLeft, y, 250f, 42f);
-                var prev = MakeButton(ctx, appearance, rows[i][1], "<", 24f, ButtonVariant.Secondary);
-                var prevImage = prev.GetComponent<Image>();
-                if (prevImage != null) prevImage.pixelsPerUnitMultiplier = 2f;
+                rowLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                rowLabel.overflowMode = TextOverflowModes.Ellipsis;
+                PlaceFixed(rowLabel.gameObject, CharacterCreationPanel.LeftContentLeft, y + 3f, 144f, 42f);
+                // Secili deger etiketi ("Hair 1/4") her satirda gorunur.
+                Rect valueRect = CharacterCreationPanel.AppearanceValueRect(i);
+                var valueText = MakeText(ctx, appearance, valueNames[i], "", 18f,
+                    TextAlignmentOptions.MidlineLeft, false, CharacterCreationPanel.AppearanceValueColor);
+                valueText.fontStyle = FontStyles.Bold;
+                valueText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                valueText.textWrappingMode = TextWrappingModes.NoWrap;
+                valueText.overflowMode = TextOverflowModes.Ellipsis;
+                PlaceFixed(valueText.gameObject, valueRect.x, valueRect.y, valueRect.width, valueRect.height);
+                Button prev = MakeRoundIconButton(ctx, appearance, rows[i][1], "ui_g_icon_chevron_left");
                 PlaceFixed(prev.gameObject, CharacterCreationPanel.AppearancePrevX, y,
                     CharacterCreationPanel.AppearanceButtonWidth, CharacterCreationPanel.AppearanceButtonHeight);
-                var next = MakeButton(ctx, appearance, rows[i][2], ">", 24f, ButtonVariant.Secondary);
-                var nextImage = next.GetComponent<Image>();
-                if (nextImage != null) nextImage.pixelsPerUnitMultiplier = 2f;
+                Button next = MakeRoundIconButton(ctx, appearance, rows[i][2], "ui_g_icon_chevron_right");
                 PlaceFixed(next.gameObject, CharacterCreationPanel.AppearanceNextX, y,
                     CharacterCreationPanel.AppearanceButtonWidth, CharacterCreationPanel.AppearanceButtonHeight);
             }
@@ -244,8 +233,15 @@ namespace HouseEdge.Editor
             PlaceFixed(hintStatsTitle.gameObject, CharacterCreationPanel.RightContentLeft,
                 CharacterCreationPanel.HintStatsTitleTopY, 228f, CharacterCreationPanel.HintStatsTitleHeight);
 
+            // "Unspent: 2" altin cip (ipucu adiminda da ayni dil).
+            Image hintPointsChip = MakePill(ctx, stepHint, "HintPointsChip",
+                CharacterCreationPanel.UnspentChipColor);
+            hintPointsChip.color = CharacterCreationPanel.UnspentChipColor;
+            PlaceFixed(hintPointsChip.gameObject, CharacterCreationPanel.HintPointsX,
+                CharacterCreationPanel.HintPointsTopY, CharacterCreationPanel.HintPointsWidth,
+                CharacterCreationPanel.HintPointsHeight);
             var hintPoints = MakeText(ctx, stepHint, "HintPointsText", "Unspent: 2", 16f,
-                TextAlignmentOptions.MidlineRight, false, UiTheme.InkGold);
+                TextAlignmentOptions.Center, false, CharacterCreationPanel.UnspentChipTextColor);
             hintPoints.fontStyle = FontStyles.Bold;
             hintPoints.textWrappingMode = TextWrappingModes.NoWrap;
             hintPoints.overflowMode = TextOverflowModes.Ellipsis;
@@ -266,10 +262,23 @@ namespace HouseEdge.Editor
                 var hintName = MakeText(ctx, stepHint, hintStatNames[h] + "HintLabel", hintStatNames[h], 20f,
                     TextAlignmentOptions.MidlineLeft, false, UiTheme.Ink900);
                 hintName.fontStyle = FontStyles.Bold;
-                PlaceFixed(hintName.gameObject, CharacterCreationPanel.RightContentLeft, y, 250f,
+                hintName.textWrappingMode = TextWrappingModes.NoWrap;
+                hintName.overflowMode = TextOverflowModes.Ellipsis;
+                PlaceFixed(hintName.gameObject, CharacterCreationPanel.RightContentLeft, y, 156f,
                     CharacterCreationPanel.HintRowNameHeight);
+                // Renk cubugu: 5 pip (dolu = altin, bos = soluk murekkep).
+                for (int pip = 0; pip < CharacterCreationPanel.HintPipCount; pip++)
+                {
+                    Rect pipRect = CharacterCreationPanel.HintPipRect(h, pip);
+                    Image pipImage = MakePill(ctx, stepHint, "Hint" + hintStatNames[h] + "Pip" + pip,
+                        CharacterCreationPanel.AttributePipOffColor);
+                    pipImage.color = CharacterCreationPanel.AttributePipOffColor;
+                    PlaceFixed(pipImage.gameObject, pipRect.x, pipRect.y, pipRect.width, pipRect.height);
+                }
+                MakeValueMedallion(ctx, stepHint, hintStatNames[h] + "HintMedallion",
+                    CharacterCreationPanel.HintMedallionRect(h));
                 var hintValue = MakeText(ctx, stepHint, hintStatFields[h], "1", 20f,
-                    TextAlignmentOptions.MidlineRight, false, UiTheme.Ink900);
+                    TextAlignmentOptions.Center, false, UiTheme.Ink900);
                 hintValue.fontStyle = FontStyles.Bold;
                 hintValue.textWrappingMode = TextWrappingModes.NoWrap;
                 hintValue.overflowMode = TextOverflowModes.Overflow;
@@ -281,7 +290,7 @@ namespace HouseEdge.Editor
                 hintDesc.textWrappingMode = TextWrappingModes.Normal;
                 hintDesc.lineSpacing = 0f;
                 PlaceFixed(hintDesc.gameObject, CharacterCreationPanel.RightContentLeft,
-                    y + CharacterCreationPanel.HintRowDescOffset, CharacterCreationPanel.ContentWidth,
+                    y + CharacterCreationPanel.HintRowDescOffset, CharacterCreationPanel.HintDescWidth,
                     CharacterCreationPanel.HintRowDescHeight);
             }
 
@@ -319,23 +328,42 @@ namespace HouseEdge.Editor
                 "Street Smarts — spot cheats, traps and hot corners sooner.",
                 "Cool — calm under pressure; raises your street bet limit."
             };
-            var pointsText = MakeTextRole(ctx, attributes, "PointsText", "UNSPENT POINTS: 2", TextRole.BodyL,
-                TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.InkGold);
-            pointsText.fontSize = 22f;
+            // "Unspent" altin cip: puan varken altin zemin + koyu metin.
+            Image pointsChip = MakePill(ctx, attributes, "PointsChip", CharacterCreationPanel.UnspentChipColor);
+            pointsChip.color = CharacterCreationPanel.UnspentChipColor;
+            const float chipWidth = 216f;
+            float chipX = CharacterCreationPanel.RightContentLeft
+                + (CharacterCreationPanel.ContentWidth - chipWidth) * 0.5f;
+            PlaceFixed(pointsChip.gameObject, chipX, CharacterCreationPanel.AttributePointsTopY,
+                chipWidth, CharacterCreationPanel.AttributePointsHeight);
+            var pointsText = MakeTextRole(ctx, attributes, "PointsText", "UNSPENT: 2", TextRole.BodyL,
+                TextAlignmentOptions.Center, PanelVariant.Cream, CharacterCreationPanel.UnspentChipTextColor);
+            pointsText.fontSize = 18f;
             pointsText.characterSpacing = 2f;
+            pointsText.fontStyle = FontStyles.Bold;
             pointsText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(pointsText.gameObject, CharacterCreationPanel.RightContentLeft,
-                CharacterCreationPanel.AttributePointsTopY, CharacterCreationPanel.ContentWidth,
-                CharacterCreationPanel.AttributePointsHeight);
+            PlaceFixed(pointsText.gameObject, chipX, CharacterCreationPanel.AttributePointsTopY,
+                chipWidth, CharacterCreationPanel.AttributePointsHeight);
             for (int i = 0; i < attrNames.Length; i++)
             {
                 float y = CharacterCreationPanel.AttributeRowStartY + i * CharacterCreationPanel.AttributeRowStepY;
                 var attrLabel = MakeTextRole(ctx, attributes, attrNames[i] + "Label", attrNames[i], TextRole.BodyL,
                     TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
-                attrLabel.fontSize = 24f;
+                attrLabel.fontSize = 22f;
+                attrLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
                 attrLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 attrLabel.overflowMode = TextOverflowModes.Ellipsis;
-                PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft, y, 204f, 38f);
+                PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft, y, 204f, 24f);
+                for (int pip = 0; pip < CharacterCreationPanel.AttributePipCount; pip++)
+                {
+                    Rect pipRect = CharacterCreationPanel.AttributePipRect(i, pip);
+                    Image pipImage = MakePill(ctx, attributes, attrNames[i] + "Pip" + pip,
+                        CharacterCreationPanel.AttributePipOffColor);
+                    pipImage.color = CharacterCreationPanel.AttributePipOffColor;
+                    PlaceFixed(pipImage.gameObject, pipRect.x, pipRect.y, pipRect.width, pipRect.height);
+                }
+                MakeValueMedallion(ctx, attributes, attrNames[i] + "Medallion",
+                    CharacterCreationPanel.AttributeMedallionRect(i));
                 var minus = MakeButton(ctx, attributes, attrNames[i] + "MinusButton", "-", 24f, ButtonVariant.Secondary);
                 var minusImage = minus.GetComponent<Image>();
                 if (minusImage != null) minusImage.pixelsPerUnitMultiplier = 2f;
@@ -429,6 +457,180 @@ namespace HouseEdge.Editor
             var validationFont = ctx.BodyBoldFont ?? ctx.BodyFont;
             ApplyFont(validation, validationFont);
             PlaceFixed(validation.gameObject, 600f, 932f, 760f, 36f);
+        }
+
+        // UI-G2: ikon + etiketli adim rozetleri seridi (5 rozet + sayac).
+        private static void BuildStepBadgeStrip(BuilderContext ctx, Transform root)
+        {
+            var row = Child(root, "StepBadges", typeof(RectTransform));
+            AddRect(row, root, "StepBadges", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Sprite pill = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            for (int b = 0; b < CharacterCreationPanel.StepBadgeCount; b++)
+            {
+                Rect rect = CharacterCreationPanel.StepBadgeRect(b);
+                var badgeObj = Child(row.transform, "StepBadge" + b, typeof(RectTransform), typeof(Image));
+                PlaceFixed(badgeObj, rect.x, rect.y, rect.width, rect.height);
+                var surface = badgeObj.GetComponent<Image>();
+                if (pill != null)
+                {
+                    surface.sprite = pill;
+                    surface.type = Image.Type.Sliced;
+                    surface.pixelsPerUnitMultiplier = 2.2f;
+                }
+                surface.color = b == 0
+                    ? CharacterCreationPanel.StepBadgeActiveColor
+                    : CharacterCreationPanel.StepBadgeUpcomingColor;
+                surface.raycastTarget = false;
+                var outline = badgeObj.AddComponent<Outline>();
+                outline.effectColor = UiTheme.WithAlpha(UiTheme.Cream100, 0.55f);
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+                Sprite icon = FindSprite(ctx, CharacterCreationPanel.StepBadgeIconKey(b));
+                if (icon != null)
+                {
+                    var iconObj = Child(badgeObj.transform, "BadgeIcon", typeof(RectTransform), typeof(Image));
+                    var iconImage = iconObj.GetComponent<Image>();
+                    iconImage.sprite = icon;
+                    iconImage.preserveAspect = true;
+                    iconImage.color = b == 0
+                        ? CharacterCreationPanel.StepBadgeActiveTextColor
+                        : CharacterCreationPanel.StepBadgeUpcomingTextColor;
+                    iconImage.raycastTarget = false;
+                    var iconRect = iconObj.GetComponent<RectTransform>();
+                    iconRect.anchorMin = new Vector2(0f, 0.5f);
+                    iconRect.anchorMax = new Vector2(0f, 0.5f);
+                    iconRect.pivot = new Vector2(0f, 0.5f);
+                    iconRect.anchoredPosition = new Vector2(CharacterCreationPanel.StepBadgeIconX, 0f);
+                    iconRect.sizeDelta = new Vector2(CharacterCreationPanel.StepBadgeIconSize,
+                        CharacterCreationPanel.StepBadgeIconSize);
+                }
+
+                var label = MakeText(ctx, badgeObj.transform, "BadgeLabel",
+                    CharacterCreationPanel.StepBadgeLabel(b), CharacterCreationPanel.StepBadgeFontSize,
+                    TextAlignmentOptions.MidlineLeft, false,
+                    b == 0 ? CharacterCreationPanel.StepBadgeActiveTextColor
+                        : CharacterCreationPanel.StepBadgeUpcomingTextColor);
+                label.fontStyle = FontStyles.Bold;
+                label.characterSpacing = 1f;
+                label.verticalAlignment = VerticalAlignmentOptions.Middle;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.overflowMode = TextOverflowModes.Ellipsis;
+                StretchFull(label.rectTransform, CharacterCreationPanel.StepBadgeLabelX, 2f, -8f, -2f);
+
+                // Tamamlanan adim icin yesil tik rozeti (aktif/siradaki gizli).
+                var checkObj = Child(badgeObj.transform, "BadgeCheck", typeof(RectTransform), typeof(Image));
+                var checkBadge = checkObj.GetComponent<Image>();
+                if (pill != null)
+                {
+                    checkBadge.sprite = pill;
+                    checkBadge.type = Image.Type.Sliced;
+                    checkBadge.pixelsPerUnitMultiplier = 4f;
+                }
+                checkBadge.color = CharacterCreationPanel.StepBadgeCheckColor;
+                checkBadge.raycastTarget = false;
+                var checkRect = checkObj.GetComponent<RectTransform>();
+                checkRect.anchorMin = new Vector2(1f, 0.5f);
+                checkRect.anchorMax = new Vector2(1f, 0.5f);
+                checkRect.pivot = new Vector2(1f, 0.5f);
+                checkRect.anchoredPosition = new Vector2(-7f, 0f);
+                checkRect.sizeDelta = new Vector2(CharacterCreationPanel.StepBadgeCheckSize,
+                    CharacterCreationPanel.StepBadgeCheckSize);
+                Sprite tick = FindSprite(ctx, "ui_g_icon_check", "icon_ai_shield_check_a");
+                if (tick != null)
+                {
+                    var tickObj = Child(checkObj.transform, "Tick", typeof(RectTransform), typeof(Image));
+                    var tickImage = tickObj.GetComponent<Image>();
+                    tickImage.sprite = tick;
+                    tickImage.preserveAspect = true;
+                    tickImage.color = CharacterCreationPanel.StepBadgeCheckMarkColor;
+                    tickImage.raycastTarget = false;
+                    StretchFull(tickImage.rectTransform, 3f, 3f, -3f, -3f);
+                }
+                checkObj.SetActive(false);
+            }
+        }
+
+        // Krem-altin yuvarlak ikon dugmesi (48 px): krem yuzey, altin ince
+        // kenar, koyu ikon; hover'da altin cerceve (UiGoldOutlineHover).
+        private static Button MakeRoundIconButton(BuilderContext ctx, Transform parent, string name, string iconKey)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button),
+                typeof(UiButtonHover), typeof(UiGoldOutlineHover));
+            var image = obj.GetComponent<Image>();
+            Sprite pill = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            if (pill != null)
+            {
+                image.sprite = pill;
+                image.type = Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier = 1.6f;
+            }
+            image.color = UiTheme.Cream100;
+            var outline = obj.AddComponent<Outline>();
+            outline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.85f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            SettingsAddShadow(obj, 0.28f, -2f);
+
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.05f, 1.03f, 0.98f, 1f),
+                pressedColor = new Color(0.92f, 0.90f, 0.85f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.75f, 0.75f, 0.74f, 0.85f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+
+            Sprite icon = FindSprite(ctx, iconKey);
+            if (icon != null)
+            {
+                var iconObj = Child(obj.transform, "Icon", typeof(RectTransform), typeof(Image));
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = icon;
+                iconImage.preserveAspect = true;
+                iconImage.color = UiTheme.Ink900;
+                iconImage.raycastTarget = false;
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+                iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+                iconRect.pivot = new Vector2(0.5f, 0.5f);
+                iconRect.anchoredPosition = Vector2.zero;
+                iconRect.sizeDelta = new Vector2(20f, 20f);
+            }
+            return button;
+        }
+
+        // Deger madalyonu: altin halka + altin/krem cekirdek (krem kart uzerinde
+        // altin zemin + koyu sayi okunur). Sayi metni ustune ayri yazilir.
+        private static void MakeValueMedallion(BuilderContext ctx, Transform parent, string name, Rect rect)
+        {
+            Sprite pill = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            var ringObj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            var ring = ringObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                ring.sprite = pill;
+                ring.type = Image.Type.Sliced;
+                ring.pixelsPerUnitMultiplier = 1.6f;
+            }
+            ring.color = CharacterCreationPanel.AttributeMedallionRingColor;
+            ring.raycastTarget = false;
+            PlaceFixed(ringObj, rect.x, rect.y, rect.width, rect.height);
+
+            var coreObj = Child(ringObj.transform, "Core", typeof(RectTransform), typeof(Image));
+            var core = coreObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                core.sprite = pill;
+                core.type = Image.Type.Sliced;
+                core.pixelsPerUnitMultiplier = 1.6f;
+            }
+            core.color = CharacterCreationPanel.AttributeMedallionColor;
+            core.raycastTarget = false;
+            StretchFull(core.rectTransform, 3f, 3f, -3f, -3f);
         }
 
         // FIX-19: ust-orta isim alani — R-11'daki krem isim kutusu. TMP_InputField
@@ -672,6 +874,30 @@ namespace HouseEdge.Editor
                 CharacterCreationPanel.CardHeight);
             var previewObj = previewRect.gameObject;
 
+            // UI-G2: yumusak sahne vinyeti (kart kenarlari kararir, karakter
+            // one cikar) + ustten sicak sahne isigi; illuzyon "studyo" hissi.
+            Sprite vignette = FindSprite(ctx, "ui_vignette_a");
+            if (vignette != null)
+            {
+                var vignetteObj = Child(previewRect, "PreviewVignette", typeof(RectTransform), typeof(Image));
+                var vignetteImage = vignetteObj.GetComponent<Image>();
+                vignetteImage.sprite = vignette;
+                vignetteImage.color = CharacterCreationPanel.PreviewVignetteColor;
+                vignetteImage.raycastTarget = false;
+                AddRect(vignetteObj, previewRect, "PreviewVignette", Vector2.zero, Vector2.one,
+                    new Vector2(-6f, -6f), new Vector2(6f, 6f));
+            }
+            Sprite radial = FindSprite(ctx, "ui_glow_radial_a");
+            if (radial != null)
+            {
+                var stageObj = Child(previewRect, "StageGlow", typeof(RectTransform), typeof(Image));
+                var stageImage = stageObj.GetComponent<Image>();
+                stageImage.sprite = radial;
+                stageImage.color = CharacterCreationPanel.StageGlowColor;
+                stageImage.raycastTarget = false;
+                PlaceTopLeft(stageObj.transform, 40f, 58f, 380f, 230f);
+            }
+
             // FIX-19: podyum kartinin altinda girilen adi gosteren isim levhasi
             // (R-11'deki podyum kompozisyonu; ad aninda burada da gorunur).
             var namePlate = MakePill(ctx, previewRect, "PreviewNamePlate");
@@ -690,6 +916,16 @@ namespace HouseEdge.Editor
             PlaceTopLeft(previewName.transform, CharacterCreationPanel.PreviewNamePlateX,
                 CharacterCreationPanel.PreviewNamePlateY + 2f, CharacterCreationPanel.PreviewNamePlateWidth,
                 CharacterCreationPanel.PreviewNamePlateHeight - 4f);
+
+            // UI-G2: podyum altinda zemin yansimasi — krem isik havuzu ve
+            // altin yansima bandi (karakterin ayagi podyuma basar, yansima
+            // asagi dogru yumusar).
+            var floorSheen = MakePill(ctx, previewRect, "FloorSheen");
+            floorSheen.color = CharacterCreationPanel.FloorSheenColor;
+            PlaceTopLeft(floorSheen.transform, 34f, 566f, 392f, 40f);
+            var reflection = MakePill(ctx, previewRect, "PodiumReflection");
+            reflection.color = UiTheme.WithAlpha(UiTheme.Gold400, 0.10f);
+            PlaceTopLeft(reflection.transform, 118f, 584f, 224f, 24f);
 
             // Altın podium (elips) + gölgesi.
             // R7: Podyum — arkada sicak isik halesi + altin halka, ustte parlak
@@ -753,10 +989,22 @@ namespace HouseEdge.Editor
                 "chr_player_m_body_base", null, "chr_player_m_outfit_01", null, null,
                 "chr_player_face_01", "chr_player_m_hair_01", null, null, null
             };
+            // UI-G2: karakter katmanlari "CharacterRig" altinda toplanir; kok
+            // olcegi hafif nefes animasyonuyla oynar (pivot ayak hizasinda,
+            // karakter podyumdan kopmaz). Katman yerlesimi degismez.
+            var rigObj = Child(previewObj.transform, "CharacterRig", typeof(RectTransform));
+            var rigRect = rigObj.GetComponent<RectTransform>();
+            rigRect.anchorMin = Vector2.zero;
+            rigRect.anchorMax = Vector2.one;
+            rigRect.offsetMin = Vector2.zero;
+            rigRect.offsetMax = Vector2.zero;
+            rigRect.pivot = new Vector2(0.5f, 0.18f);
+            rigObj.AddComponent<UiIdleBreath>();
+
             var images = new Image[layerNames.Length];
             for (int i = 0; i < layerNames.Length; i++)
             {
-                var layerObj = Child(previewObj.transform, layerNames[i], typeof(RectTransform), typeof(Image));
+                var layerObj = Child(rigObj.transform, layerNames[i], typeof(RectTransform), typeof(Image));
                 var rect = layerObj.GetComponent<RectTransform>();
                 rect.anchorMin = Vector2.zero;
                 rect.anchorMax = Vector2.one;
@@ -2262,44 +2510,344 @@ namespace HouseEdge.Editor
         private static void BuildPauseSettingsPanel(BuilderContext ctx, Transform root)
         {
             root.gameObject.AddComponent<PauseSettingsPanel>();
+            float halfWidth = PauseSettingsPanel.PanelWidth * 0.5f;
+            float halfHeight = PauseSettingsPanel.PanelHeight * 0.5f;
             var panel = PanelRoot(ctx, root, "SettingsPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-420f, -320f), new Vector2(420f, 320f), PanelVariant.Navy);
+                new Vector2(-halfWidth, -halfHeight), new Vector2(halfWidth, halfHeight), PanelVariant.Navy);
             // Modal karartma panelin ilk cocugudur; panel gizlenince kapanir.
             AddModalDimInPanel(panel);
-            AddModalHeader(ctx, panel, "SETTINGS", UiTheme.HudToolBuildIconKey, false);
+            AddMedallionModalHeader(ctx, panel, "SETTINGS", "ui_g_icon_gear", false, "TitleText", "ESC · RESUME");
 
-            MakeSliderRow(ctx, panel, "MasterVolumeSlider", "Master volume", 100f);
-            MakeSliderRow(ctx, panel, "SfxVolumeSlider", "Effects volume", 190f);
+            BuildSettingsSectionHeader(ctx, panel, 0, "SectionAudio", "AUDIO", "ui_g_icon_audio");
+            BuildSettingsSliderRow(ctx, panel, "MasterVolumeSlider", "MasterVolumeValueText", "Master volume", 0);
+            BuildSettingsSliderRow(ctx, panel, "SfxVolumeSlider", "SfxVolumeValueText", "Effects volume", 1);
 
-            BuildToggleRow(ctx, panel, "FullscreenToggle", "FullscreenLabel", "Fullscreen", 282f);
-            BuildToggleRow(ctx, panel, "TutorialToggle", "TutorialLabel", "Kara Necmi tips", 346f);
+            BuildSettingsSectionHeader(ctx, panel, 1, "SectionDisplay", "DISPLAY", "ui_g_icon_display");
+            BuildSettingsSwitchRow(ctx, panel, "FullscreenToggle", "FullscreenLabel", "Fullscreen", 0);
+            BuildSettingsResolutionCard(ctx, panel, "Resolution1920Button", "1920 x 1080", "Full HD · 16:9", 0);
+            BuildSettingsResolutionCard(ctx, panel, "Resolution720Button", "1280 x 720", "HD · 16:9", 1);
 
-            Button res1920 = MakeButton(ctx, panel, "Resolution1920Button", "1920 x 1080", 22f, ButtonVariant.NavySecondary);
-            AddNavySecondaryOutline(res1920);
-            PlaceFixed(res1920.gameObject, 60f, 432f, 330f, 54f);
-            Button res720 = MakeButton(ctx, panel, "Resolution720Button", "1280 x 720", 22f, ButtonVariant.NavySecondary);
-            AddNavySecondaryOutline(res720);
-            PlaceFixed(res720.gameObject, 430f, 432f, 330f, 54f);
-            MakeButton(ctx, panel, "ResumeButton", "RESUME", 24f, ButtonVariant.Primary);
-            PlaceFixed(panel.transform.Find("ResumeButton").gameObject, 260f, 536f, 320f, 58f);
+            BuildSettingsSectionHeader(ctx, panel, 2, "SectionGameplay", "GAMEPLAY", "ui_g_icon_gameplay");
+            BuildSettingsSwitchRow(ctx, panel, "TutorialToggle", "TutorialLabel", "Kara Necmi tips", 1);
+
+            Rect resume = PauseSettingsPanel.ResumeRect();
+            Button resumeButton = MakeButton(ctx, panel, "ResumeButton", "RESUME", 24f, ButtonVariant.Primary);
+            PlaceFixed(resumeButton.gameObject, resume.x, resume.y, resume.width, resume.height);
+            SettingsAddShadow(resumeButton.gameObject, 0.42f, -5f);
+
+            Button back = MakeButton(ctx, panel, "BackToMenuButton", "Back to menu", 18f, ButtonVariant.GoldGhost);
+            PlaceFixed(back.gameObject, (PauseSettingsPanel.PanelWidth - 240f) * 0.5f,
+                PauseSettingsPanel.BackToMenuTop, 240f, PauseSettingsPanel.BackToMenuHeight);
         }
 
-        // Lacivert ikincil dugmeye ince altin cerceve (ayarlar cozunurluk satiri).
-        private static void AddNavySecondaryOutline(Button button)
+        /// <summary>
+        /// Lacivert modal başlığı + altın ikon madalyonu: 46 px madalyon
+        /// (altın halka + lacivert göbek), 24 px altın ikon, 30 px büyük harf
+        /// başlık ve sağda küçük ipucu metni. Ayarlar ve krediler aynı dili
+        /// kullanır; AddModalHeader dokunulmadan bırakılır (diğer paneller).
+        /// </summary>
+        private static RectTransform AddMedallionModalHeader(BuilderContext ctx, RectTransform panel, string title,
+            string iconKey, bool withCloseButton, string titleName, string kicker)
         {
-            if (button == null) return;
-            var outline = button.gameObject.AddComponent<Outline>();
-            outline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.65f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            var headerObj = Child(panel, "Header", typeof(RectTransform), typeof(Image));
+            var headerImage = headerObj.GetComponent<Image>();
+            headerImage.color = UiTheme.ModalHeaderColor;
+            var header = headerObj.GetComponent<RectTransform>();
+            header.anchorMin = new Vector2(0f, 1f);
+            header.anchorMax = new Vector2(1f, 1f);
+            header.pivot = new Vector2(0.5f, 1f);
+            header.offsetMin = new Vector2(14f, -14f - PauseSettingsPanel.HeaderHeight);
+            header.offsetMax = new Vector2(-14f, -14f);
+
+            const float medallionSize = 46f;
+            var medallionObj = Child(header, "HeaderMedallion", typeof(RectTransform), typeof(Image));
+            var medallion = medallionObj.GetComponent<Image>();
+            medallion.sprite = FindSprite(ctx, "ui_g_medallion_gold", UiTheme.PillSpriteKey);
+            medallion.type = Image.Type.Simple;
+            medallion.preserveAspect = true;
+            medallion.color = Color.white;
+            medallion.raycastTarget = false;
+            var medallionRect = medallionObj.GetComponent<RectTransform>();
+            medallionRect.anchorMin = new Vector2(0f, 0.5f);
+            medallionRect.anchorMax = new Vector2(0f, 0.5f);
+            medallionRect.pivot = new Vector2(0f, 0.5f);
+            medallionRect.anchoredPosition = new Vector2(16f, 0f);
+            medallionRect.sizeDelta = new Vector2(medallionSize, medallionSize);
+
+            Sprite icon = FindSprite(ctx, iconKey);
+            if (icon != null)
+            {
+                var iconObj = Child(medallionObj.transform, "HeaderIcon", typeof(RectTransform), typeof(Image));
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = icon;
+                iconImage.preserveAspect = true;
+                iconImage.color = UiTheme.Gold400;
+                iconImage.raycastTarget = false;
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+                iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+                iconRect.pivot = new Vector2(0.5f, 0.5f);
+                iconRect.anchoredPosition = Vector2.zero;
+                iconRect.sizeDelta = new Vector2(26f, 26f);
+            }
+
+            float textLeft = 16f + medallionSize + 14f;
+            var titleText = MakeTextRole(ctx, header, titleName, title, TextRole.H2,
+                TextAlignmentOptions.Left, PanelVariant.Navy, UiTheme.Light100);
+            titleText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            titleText.fontSize = 30f;
+            titleText.characterSpacing = 4f;
+            titleText.overflowMode = TextOverflowModes.Ellipsis;
+            var titleRect = titleText.rectTransform;
+            titleRect.anchorMin = new Vector2(0f, 0f);
+            titleRect.anchorMax = new Vector2(1f, 1f);
+            titleRect.offsetMin = new Vector2(textLeft, 2f);
+            titleRect.offsetMax = new Vector2(withCloseButton ? -68f : -200f, -2f);
+
+            if (!string.IsNullOrEmpty(kicker))
+            {
+                var kickerText = MakeText(ctx, header, "HeaderKicker", kicker, 16f,
+                    TextAlignmentOptions.MidlineRight, false, UiTheme.ModalMuted);
+                kickerText.fontStyle = FontStyles.Bold;
+                kickerText.characterSpacing = 2f;
+                kickerText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                kickerText.textWrappingMode = TextWrappingModes.NoWrap;
+                kickerText.overflowMode = TextOverflowModes.Ellipsis;
+                var kickerRect = kickerText.rectTransform;
+                kickerRect.anchorMin = new Vector2(0f, 0f);
+                kickerRect.anchorMax = new Vector2(1f, 1f);
+                kickerRect.offsetMin = new Vector2(textLeft, 2f);
+                kickerRect.offsetMax = new Vector2(withCloseButton ? -68f : -20f, -2f);
+            }
+
+            var accentObj = Child(header, "HeaderAccent", typeof(RectTransform), typeof(Image));
+            accentObj.GetComponent<Image>().color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.85f);
+            accentObj.GetComponent<Image>().raycastTarget = false;
+            var accent = accentObj.GetComponent<RectTransform>();
+            accent.anchorMin = new Vector2(0f, 0f);
+            accent.anchorMax = new Vector2(1f, 0f);
+            accent.pivot = new Vector2(0.5f, 0f);
+            accent.offsetMin = new Vector2(8f, 0f);
+            accent.offsetMax = new Vector2(-8f, 2f);
+
+            if (withCloseButton)
+            {
+                var close = MakeButton(ctx, header, "HeaderCloseButton", "X", 22f, ButtonVariant.Secondary);
+                var closeRect = close.GetComponent<RectTransform>();
+                closeRect.anchorMin = new Vector2(1f, 0.5f);
+                closeRect.anchorMax = new Vector2(1f, 0.5f);
+                closeRect.pivot = new Vector2(1f, 0.5f);
+                closeRect.anchoredPosition = new Vector2(-10f, 0f);
+                closeRect.sizeDelta = new Vector2(40f, 40f);
+            }
+            return header;
         }
 
-        private static void BuildToggleRow(BuilderContext ctx, RectTransform panel, string toggleName,
-            string labelName, string label, float y)
+        // Ayarlar bolum basligi: kucuk altin ikon + krem-altin ince cizgi +
+        // 19 px altin BUYUK HARF baslik (AUDIO / DISPLAY / GAMEPLAY).
+        private static void BuildSettingsSectionHeader(BuilderContext ctx, RectTransform panel, int index,
+            string objectName, string label, string iconKey)
         {
-            var toggleObj = Child(panel, toggleName, typeof(RectTransform), typeof(Image), typeof(Toggle));
-            PlaceFixed(toggleObj, 60f, y, 44f, 44f);
+            Rect rect = PauseSettingsPanel.SectionTitleRect(index);
+            var row = Child(panel, objectName, typeof(RectTransform));
+            PlaceFixed(row, rect.x, rect.y, rect.width, rect.height);
+
+            Sprite icon = FindSprite(ctx, iconKey);
+            if (icon != null)
+            {
+                var iconObj = Child(row.transform, "SectionIcon", typeof(RectTransform), typeof(Image));
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = icon;
+                iconImage.preserveAspect = true;
+                iconImage.color = PauseSettingsPanel.SectionTitleColor;
+                iconImage.raycastTarget = false;
+                PlaceFixed(iconObj, 0f, 2f, PauseSettingsPanel.SectionIconSize,
+                    PauseSettingsPanel.SectionIconSize);
+            }
+            var title = MakeText(ctx, row.transform, "SectionLabel", label,
+                PauseSettingsPanel.SectionTitleFontSize, TextAlignmentOptions.MidlineLeft, false,
+                PauseSettingsPanel.SectionTitleColor);
+            title.fontStyle = FontStyles.Bold;
+            title.characterSpacing = 3f;
+            title.verticalAlignment = VerticalAlignmentOptions.Middle;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(title.gameObject, PauseSettingsPanel.SectionIconSize + 10f, 0f,
+                PauseSettingsPanel.SectionRuleX - PauseSettingsPanel.SectionIconSize - 18f,
+                PauseSettingsPanel.SectionTitleHeight);
+
+            var ruleObj = Child(row.transform, "SectionRule", typeof(RectTransform), typeof(Image));
+            var rule = ruleObj.GetComponent<Image>();
+            rule.color = PauseSettingsPanel.SectionRuleColor;
+            rule.raycastTarget = false;
+            PlaceFixed(ruleObj, PauseSettingsPanel.SectionRuleX, PauseSettingsPanel.SectionTitleHeight * 0.5f - 1f,
+                rect.width - PauseSettingsPanel.SectionRuleX, 2f);
+        }
+
+        // Ses satiri: 21 px etiket, altin dolgulu yuvarlak ray, krem-altin
+        // yuvarlak tutamac (32 px halka + 24 px krem cekirdek) ve sagda
+        // yuzde cipi ("70%").
+        private static void BuildSettingsSliderRow(BuilderContext ctx, RectTransform panel, string sliderName,
+            string valueTextName, string label, int index)
+        {
+            Rect labelRect = PauseSettingsPanel.SliderLabelRect(index);
+            var labelText = MakeText(ctx, panel, sliderName + "Label", label,
+                PauseSettingsPanel.RowLabelFontSize, TextAlignmentOptions.MidlineLeft, false,
+                PauseSettingsPanel.RowLabelColor);
+            ApplyFont(labelText, ctx.BodySemiBoldFont ?? ctx.BodyFont);
+            labelText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            labelText.textWrappingMode = TextWrappingModes.NoWrap;
+            labelText.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(labelText.gameObject, labelRect.x, labelRect.y, labelRect.width, labelRect.height);
+
+            Rect rowRect = PauseSettingsPanel.SliderRowRect(index);
+            var obj = Child(panel, sliderName, typeof(RectTransform), typeof(Slider));
+            PlaceFixed(obj, rowRect.x, rowRect.y, rowRect.width, rowRect.height);
+            var slider = obj.GetComponent<Slider>();
+
+            Sprite pill = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            var bgObj = Child(obj.transform, "Background", typeof(RectTransform), typeof(Image));
+            var bgImage = bgObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                bgImage.sprite = pill;
+                bgImage.type = Image.Type.Sliced;
+                bgImage.pixelsPerUnitMultiplier = 4f;
+            }
+            bgImage.color = PauseSettingsPanel.SliderTrackColor;
+            var bgRect = bgObj.GetComponent<RectTransform>();
+            bgRect.anchorMin = new Vector2(0f, 0.5f);
+            bgRect.anchorMax = new Vector2(1f, 0.5f);
+            bgRect.pivot = new Vector2(0.5f, 0.5f);
+            bgRect.anchoredPosition = Vector2.zero;
+            bgRect.sizeDelta = new Vector2(0f, PauseSettingsPanel.SliderTrackHeight);
+
+            var fillArea = Child(obj.transform, "Fill Area", typeof(RectTransform));
+            var fillAreaRect = fillArea.GetComponent<RectTransform>();
+            fillAreaRect.anchorMin = new Vector2(0f, 0.5f);
+            fillAreaRect.anchorMax = new Vector2(1f, 0.5f);
+            fillAreaRect.pivot = new Vector2(0.5f, 0.5f);
+            fillAreaRect.offsetMin = new Vector2(0f, -PauseSettingsPanel.SliderTrackHeight * 0.5f);
+            fillAreaRect.offsetMax = new Vector2(0f, PauseSettingsPanel.SliderTrackHeight * 0.5f);
+            var fillObj = Child(fillArea.transform, "Fill", typeof(RectTransform), typeof(Image));
+            var fillImage = fillObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                fillImage.sprite = pill;
+                fillImage.type = Image.Type.Sliced;
+                fillImage.pixelsPerUnitMultiplier = 4f;
+            }
+            fillImage.color = PauseSettingsPanel.SliderFillColor;
+            var fillRect = fillObj.GetComponent<RectTransform>();
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+
+            var handleArea = Child(obj.transform, "Handle Slide Area", typeof(RectTransform));
+            var handleAreaRect = handleArea.GetComponent<RectTransform>();
+            handleAreaRect.anchorMin = Vector2.zero;
+            handleAreaRect.anchorMax = Vector2.one;
+            handleAreaRect.pivot = new Vector2(0.5f, 0.5f);
+            handleAreaRect.offsetMin = new Vector2(PauseSettingsPanel.SliderKnobOuter * 0.5f, 0f);
+            handleAreaRect.offsetMax = new Vector2(-PauseSettingsPanel.SliderKnobOuter * 0.5f, 0f);
+
+            var handleObj = Child(handleArea.transform, "Handle", typeof(RectTransform));
+            var handleRect = handleObj.GetComponent<RectTransform>();
+            handleRect.sizeDelta = new Vector2(PauseSettingsPanel.SliderKnobOuter,
+                PauseSettingsPanel.SliderKnobOuter);
+
+            var ringObj = Child(handleObj.transform, "HandleRing", typeof(RectTransform), typeof(Image));
+            var ringImage = ringObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                ringImage.sprite = pill;
+                ringImage.type = Image.Type.Sliced;
+                ringImage.pixelsPerUnitMultiplier = 2f;
+            }
+            ringImage.color = PauseSettingsPanel.SliderKnobRingColor;
+            ringImage.raycastTarget = true;
+            var ringRect = ringObj.GetComponent<RectTransform>();
+            ringRect.anchorMin = Vector2.zero;
+            ringRect.anchorMax = Vector2.one;
+            ringRect.offsetMin = Vector2.zero;
+            ringRect.offsetMax = Vector2.zero;
+
+            var knobObj = Child(handleObj.transform, "HandleKnob", typeof(RectTransform), typeof(Image));
+            var knobImage = knobObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                knobImage.sprite = pill;
+                knobImage.type = Image.Type.Sliced;
+                knobImage.pixelsPerUnitMultiplier = 2f;
+            }
+            knobImage.color = PauseSettingsPanel.SliderKnobColor;
+            knobImage.raycastTarget = true;
+            var knobRect = knobObj.GetComponent<RectTransform>();
+            knobRect.anchorMin = new Vector2(0.5f, 0.5f);
+            knobRect.anchorMax = new Vector2(0.5f, 0.5f);
+            knobRect.pivot = new Vector2(0.5f, 0.5f);
+            knobRect.anchoredPosition = Vector2.zero;
+            knobRect.sizeDelta = new Vector2(PauseSettingsPanel.SliderKnobInner,
+                PauseSettingsPanel.SliderKnobInner);
+
+            slider.fillRect = fillRect;
+            slider.handleRect = handleRect;
+            slider.targetGraphic = ringImage;
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 1f;
+            slider.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.06f, 1.04f, 1f, 1f),
+                pressedColor = new Color(0.92f, 0.92f, 0.92f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+
+            Rect chipRect = PauseSettingsPanel.ValueChipRect(index);
+            var chip = MakePill(ctx, panel, valueTextName + "Chip", PauseSettingsPanel.ValueChipColor);
+            chip.color = PauseSettingsPanel.ValueChipColor;
+            var chipOutline = chip.gameObject.AddComponent<Outline>();
+            chipOutline.effectColor = PauseSettingsPanel.ValueChipBorderColor;
+            chipOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            PlaceFixed(chip.gameObject, chipRect.x, chipRect.y, chipRect.width, chipRect.height);
+            var valueText = MakeText(ctx, chip.transform, valueTextName, "100%",
+                PauseSettingsPanel.PercentFontSize, TextAlignmentOptions.Center, false,
+                PauseSettingsPanel.PercentColor);
+            valueText.fontStyle = FontStyles.Bold;
+            valueText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            valueText.textWrappingMode = TextWrappingModes.NoWrap;
+            valueText.overflowMode = TextOverflowModes.Ellipsis;
+            StretchFull(valueText.rectTransform, 10f, 2f, -10f, -2f);
+        }
+
+        // Gercek anahtar: 52×28 ray (kapali lacivert / acik yesil), 22 px
+        // yuvarlak topuz, krem ince kenar; durum UiToggleSwitch'te.
+        private static void BuildSettingsSwitchRow(BuilderContext ctx, RectTransform panel, string toggleName,
+            string labelName, string label, int index)
+        {
+            Rect rect = PauseSettingsPanel.ToggleSwitchRect(index);
+            var toggleObj = Child(panel, toggleName, typeof(RectTransform), typeof(Image), typeof(Toggle),
+                typeof(UiToggleSwitch));
+            PlaceFixed(toggleObj, rect.x, rect.y, rect.width, rect.height);
             var bgImage = toggleObj.GetComponent<Image>();
-            bgImage.color = UiTheme.ModalRowHoverColor;
+            Sprite pill = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            if (pill != null)
+            {
+                bgImage.sprite = pill;
+                bgImage.type = Image.Type.Sliced;
+                bgImage.pixelsPerUnitMultiplier = 2.2f;
+            }
+            bgImage.color = PauseSettingsPanel.ToggleOffColor;
+            var outline = toggleObj.AddComponent<Outline>();
+            outline.effectColor = UiToggleSwitch.TrackEdgeColor;
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
             var toggle = toggleObj.GetComponent<Toggle>();
             toggle.targetGraphic = bgImage;
             toggle.transition = Selectable.Transition.ColorTint;
@@ -2313,101 +2861,147 @@ namespace HouseEdge.Editor
                 colorMultiplier = 1f,
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
-            var checkObj = Child(toggleObj.transform, "Checkmark", typeof(RectTransform), typeof(Image));
-            var checkImage = checkObj.GetComponent<Image>();
-            checkImage.color = UiTheme.Green500;
-            var cardSprite = FindSprite(ctx, UiTheme.CardSpriteKey);
-            if (cardSprite != null)
-            {
-                checkImage.sprite = cardSprite;
-                checkImage.type = Image.Type.Sliced;
-            }
-            var checkRect = checkObj.GetComponent<RectTransform>();
-            checkRect.anchorMin = Vector2.zero;
-            checkRect.anchorMax = Vector2.one;
-            checkRect.offsetMin = new Vector2(6f, 6f);
-            checkRect.offsetMax = new Vector2(-6f, -6f);
-            toggle.graphic = checkImage;
             toggle.isOn = true;
-            var labelText = MakeText(ctx, panel, labelName, label, 24f, TextAlignmentOptions.Left, false, UiTheme.Light100);
+
+            var knobObj = Child(toggleObj.transform, "Knob", typeof(RectTransform), typeof(Image));
+            var knobImage = knobObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                knobImage.sprite = pill;
+                knobImage.type = Image.Type.Sliced;
+                knobImage.pixelsPerUnitMultiplier = 2f;
+            }
+            knobImage.color = PauseSettingsPanel.ToggleKnobColor;
+            knobImage.raycastTarget = false;
+            var knobRect = knobObj.GetComponent<RectTransform>();
+            knobRect.anchorMin = new Vector2(0f, 0.5f);
+            knobRect.anchorMax = new Vector2(0f, 0.5f);
+            knobRect.pivot = new Vector2(0.5f, 0.5f);
+            knobRect.anchoredPosition = new Vector2(
+                UiToggleSwitch.KnobPadding + UiToggleSwitch.KnobSize * 0.5f, 0f);
+            knobRect.sizeDelta = new Vector2(UiToggleSwitch.KnobSize, UiToggleSwitch.KnobSize);
+            var knobShadow = knobObj.AddComponent<Shadow>();
+            knobShadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
+            knobShadow.effectDistance = new Vector2(0f, -1.5f);
+            knobShadow.useGraphicAlpha = true;
+
+            var labelText = MakeText(ctx, panel, labelName, label,
+                PauseSettingsPanel.ToggleLabelFontSize, TextAlignmentOptions.MidlineLeft, false,
+                PauseSettingsPanel.RowLabelColor);
             ApplyFont(labelText, ctx.BodySemiBoldFont ?? ctx.BodyFont);
             labelText.verticalAlignment = VerticalAlignmentOptions.Middle;
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(labelText.gameObject, 122f, y, 460f, 44f);
+            PlaceFixed(labelText.gameObject, PauseSettingsPanel.ToggleLabelX, rect.y,
+                PauseSettingsPanel.ContentWidth - PauseSettingsPanel.ToggleLabelX,
+                PauseSettingsPanel.ToggleRowHeight);
         }
 
-        private static void MakeSliderRow(BuilderContext ctx, Transform panel, string sliderName, string label, float y)
+        // Cozunurluk segment karti: 16:9 oran glifi + cozunurluk + alt bilgi;
+        // secili kartta 2.5 px altin cerceve ve altin onay rozeti.
+        private static void BuildSettingsResolutionCard(BuilderContext ctx, RectTransform panel, string buttonName,
+            string title, string sub, int index)
         {
-            var labelText = MakeText(ctx, panel, sliderName + "Label", label, 24f, TextAlignmentOptions.Left, false, UiTheme.Light100);
-            ApplyFont(labelText, ctx.BodySemiBoldFont ?? ctx.BodyFont);
-            labelText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            labelText.textWrappingMode = TextWrappingModes.NoWrap;
-            labelText.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(labelText.gameObject, 60f, y, 360f, 34f);
-            var obj = Child(panel, sliderName, typeof(RectTransform), typeof(Slider));
-            PlaceFixed(obj, 60f, y + 44f, 720f, 36f);
-            var slider = obj.GetComponent<Slider>();
-
-            var bgObj = Child(obj.transform, "Background", typeof(RectTransform), typeof(Image));
-            var bgImage = bgObj.GetComponent<Image>();
-            bgImage.color = UiTheme.ModalTrack;
-            var bgRect = bgObj.GetComponent<RectTransform>();
-            bgRect.anchorMin = new Vector2(0f, 0.35f);
-            bgRect.anchorMax = new Vector2(1f, 0.65f);
-            bgRect.offsetMin = Vector2.zero;
-            bgRect.offsetMax = Vector2.zero;
-
-            var fillArea = Child(obj.transform, "Fill Area", typeof(RectTransform));
-            var fillAreaRect = fillArea.GetComponent<RectTransform>();
-            fillAreaRect.anchorMin = new Vector2(0f, 0.35f);
-            fillAreaRect.anchorMax = new Vector2(1f, 0.65f);
-            fillAreaRect.offsetMin = Vector2.zero;
-            fillAreaRect.offsetMax = Vector2.zero;
-            var fillObj = Child(fillArea.transform, "Fill", typeof(RectTransform), typeof(Image));
-            var fillImage = fillObj.GetComponent<Image>();
-            fillImage.color = UiTheme.Gold400;
-            var fillRect = fillObj.GetComponent<RectTransform>();
-            fillRect.anchorMin = new Vector2(0f, 0f);
-            fillRect.anchorMax = new Vector2(1f, 1f);
-            fillRect.offsetMin = Vector2.zero;
-            fillRect.offsetMax = Vector2.zero;
-
-            var handleArea = Child(obj.transform, "Handle Slide Area", typeof(RectTransform));
-            var handleAreaRect = handleArea.GetComponent<RectTransform>();
-            handleAreaRect.anchorMin = Vector2.zero;
-            handleAreaRect.anchorMax = Vector2.one;
-            handleAreaRect.offsetMin = new Vector2(13f, 0f);
-            handleAreaRect.offsetMax = new Vector2(-13f, 0f);
-            var handleObj = Child(handleArea.transform, "Handle", typeof(RectTransform), typeof(Image));
-            var handleImage = handleObj.GetComponent<Image>();
-            Sprite pillSprite = FindSprite(ctx, UiTheme.PillSpriteKey);
-            if (pillSprite != null)
+            Rect rect = PauseSettingsPanel.ResolutionCardRect(index);
+            var obj = Child(panel, buttonName, typeof(RectTransform), typeof(Image), typeof(Button),
+                typeof(UiButtonHover), typeof(UiGoldOutlineHover));
+            PlaceFixed(obj, rect.x, rect.y, rect.width, rect.height);
+            var image = obj.GetComponent<Image>();
+            Sprite pill = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            if (pill != null)
             {
-                handleImage.sprite = pillSprite;
-                handleImage.type = Image.Type.Sliced;
+                image.sprite = pill;
+                image.type = Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier = 1.4f;
             }
-            handleImage.color = UiTheme.Cream100;
-            var handleRect = handleObj.GetComponent<RectTransform>();
-            handleRect.sizeDelta = new Vector2(26f, 26f);
+            image.color = PauseSettingsPanel.UnselectedResolutionColor;
+            var outline = obj.AddComponent<Outline>();
+            outline.effectColor = PauseSettingsPanel.ResolutionUnselectedFrameColor;
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            SettingsAddShadow(obj, 0.32f, -3f);
 
-            slider.fillRect = fillRect;
-            slider.handleRect = handleRect;
-            slider.targetGraphic = handleImage;
-            slider.direction = Slider.Direction.LeftToRight;
-            slider.minValue = 0f;
-            slider.maxValue = 1f;
-            slider.value = 1f;
-            slider.colors = new ColorBlock
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
             {
                 normalColor = Color.white,
-                highlightedColor = Color.white,
-                pressedColor = new Color(0.92f, 0.92f, 0.92f, 1f),
+                highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f),
+                pressedColor = new Color(0.94f, 0.94f, 0.94f, 1f),
                 selectedColor = Color.white,
-                disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f),
+                disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.8f),
                 colorMultiplier = 1f,
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
+
+            Sprite glyph = FindSprite(ctx, "ui_g_icon_ratio_169");
+            if (glyph != null)
+            {
+                var glyphObj = Child(obj.transform, "RatioGlyph", typeof(RectTransform), typeof(Image));
+                var glyphImage = glyphObj.GetComponent<Image>();
+                glyphImage.sprite = glyph;
+                glyphImage.preserveAspect = true;
+                glyphImage.color = PauseSettingsPanel.ResolutionGlyphColor;
+                glyphImage.raycastTarget = false;
+                PlaceFixed(glyphObj, PauseSettingsPanel.CardGlyphX, PauseSettingsPanel.CardGlyphY,
+                    PauseSettingsPanel.CardGlyphWidth, PauseSettingsPanel.CardGlyphHeight);
+            }
+
+            var titleText = MakeText(ctx, obj.transform, "TitleText", title,
+                PauseSettingsPanel.CardTitleFontSize, TextAlignmentOptions.MidlineLeft, false,
+                PauseSettingsPanel.UnselectedResolutionTextColor);
+            titleText.fontStyle = FontStyles.Bold;
+            titleText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            titleText.textWrappingMode = TextWrappingModes.NoWrap;
+            titleText.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(titleText.gameObject, PauseSettingsPanel.CardTitleX, PauseSettingsPanel.CardTitleTop,
+                rect.width - PauseSettingsPanel.CardTitleX - 52f, PauseSettingsPanel.CardTitleHeight);
+
+            var subText = MakeText(ctx, obj.transform, "SubText", sub,
+                PauseSettingsPanel.CardSubFontSize, TextAlignmentOptions.MidlineLeft, false,
+                PauseSettingsPanel.ResolutionSubColor);
+            subText.characterSpacing = 1f;
+            subText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            subText.textWrappingMode = TextWrappingModes.NoWrap;
+            subText.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(subText.gameObject, PauseSettingsPanel.CardTitleX, PauseSettingsPanel.CardSubTop,
+                rect.width - PauseSettingsPanel.CardTitleX - 52f, PauseSettingsPanel.CardSubHeight);
+
+            var badgeObj = Child(obj.transform, "CheckBadge", typeof(RectTransform), typeof(Image));
+            var badge = badgeObj.GetComponent<Image>();
+            if (pill != null)
+            {
+                badge.sprite = pill;
+                badge.type = Image.Type.Sliced;
+                badge.pixelsPerUnitMultiplier = 2f;
+            }
+            badge.color = PauseSettingsPanel.ResolutionCheckBadgeColor;
+            badge.raycastTarget = false;
+            PlaceFixed(badgeObj, rect.width - PauseSettingsPanel.CardBadgeSize - 14f,
+                (rect.height - PauseSettingsPanel.CardBadgeSize) * 0.5f,
+                PauseSettingsPanel.CardBadgeSize, PauseSettingsPanel.CardBadgeSize);
+
+            Sprite check = FindSprite(ctx, "ui_g_icon_check", "icon_ai_shield_check_a");
+            if (check != null)
+            {
+                var checkObj = Child(badgeObj.transform, "Check", typeof(RectTransform), typeof(Image));
+                var checkImage = checkObj.GetComponent<Image>();
+                checkImage.sprite = check;
+                checkImage.preserveAspect = true;
+                checkImage.color = PauseSettingsPanel.ResolutionCheckmarkColor;
+                checkImage.raycastTarget = false;
+                StretchFull(checkImage.rectTransform, 4f, 4f, -4f, -4f);
+            }
+            badgeObj.SetActive(false);
+        }
+
+        private static void SettingsAddShadow(GameObject obj, float alpha, float yOffset)
+        {
+            if (obj == null) return;
+            var shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, alpha);
+            shadow.effectDistance = new Vector2(0f, yOffset);
+            shadow.useGraphicAlpha = true;
         }
 
         // ------------------------------------------------------------------
