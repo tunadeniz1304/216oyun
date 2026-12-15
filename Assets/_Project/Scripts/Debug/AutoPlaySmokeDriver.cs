@@ -179,6 +179,18 @@ namespace HouseEdge.SmokeTest
                     }
                     FileLog("DIAG 27b reopen fullscreen isOn=" + (fsToggle2 != null && fsToggle2.isOn));
                     yield return Capture("27b_settings_toggle.png");
+                    // r16 diag: kapat-ac sonrasi secim korunuyor mu (27c)?
+                    if (!ClickButtonIn(pausePanel.transform, "ResumeButton")) ClickButtonIn(pausePanel.transform, "CloseButton");
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    ClickButtonNamed("SettingsButton");
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    var fsToggle3 = null as Toggle;
+                    foreach (var t3 in pausePanel.GetComponentsInChildren<Toggle>(true))
+                    {
+                        if (t3.gameObject.name == "FullscreenToggle") { fsToggle3 = t3; break; }
+                    }
+                    FileLog("DIAG 27c reopen2 fullscreen isOn=" + (fsToggle3 != null && fsToggle3.isOn));
+                    yield return Capture("27c_settings_reopen.png");
                 }
                 if (pausePanel != null)
                 {
@@ -542,6 +554,8 @@ namespace HouseEdge.SmokeTest
                         }
                         Step("street cheat attempt", cheatClicked, "caught=" + caughtPanel);
                     }
+                    if (night == 1 && hand == 1)
+                        yield return Capture("05g_hilo_new.png");
                     yield return PlayStreetHandSmart(streetPanel, "street night" + night + " hand" + hand);
                     FileLog("street hand done night=" + night + " hand=" + hand + " cash=" + CashOf(GameSession.Instance));
                     if (night == 1 && hand == 1)
@@ -558,6 +572,15 @@ namespace HouseEdge.SmokeTest
                     + " " + DebtSummary(GameSession.Instance));
                 ClickButtonNamed("EndNightButton");
                 yield return WaitFor(() => ReportVisible(), 8f, "street night report night " + night);
+                if (!ReportVisible())
+                {
+                    LogHostState("street-endnight");
+                    ClickButtonNamed("CloseButton");
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    bool endRetry = ClickButtonNamed("EndNightButton");
+                    FileLog("DIAG street EndNight retry clicked=" + endRetry);
+                    yield return WaitFor(() => ReportVisible(), 10f, "street night report retry night " + night);
+                }
                 if (!ReportVisible() && streetCtrl != null)
                 {
                     // Shortcut: dogrudan geciyi kapat.
@@ -731,7 +754,8 @@ namespace HouseEdge.SmokeTest
 
             // --- 5. Venue Plan: eşya + personel + tadilat ---
             var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
-            Button hiloButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Hi-Lo Table");
+            Button hiloButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Hi-Lo Table")
+                ?? FindButtonWithAnyText(planPanel != null ? planPanel.transform : null, "Hi-Lo Table");
             bool hiloClicked = hiloButton != null;
             if (hiloClicked) hiloButton.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.8f);
@@ -802,7 +826,8 @@ namespace HouseEdge.SmokeTest
 
             // r8 (RP-3 slot gorseli): Slot Machine de yerlestir (koltuk kapisi kaniti icin).
             {
-                Button slotButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Slot Machine");
+                Button slotButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Slot Machine")
+                    ?? FindButtonWithAnyText(planPanel != null ? planPanel.transform : null, "Slot Machine");
                 bool slotClicked = slotButton != null;
                 if (slotClicked) slotButton.onClick.Invoke();
                 yield return new WaitForSecondsRealtime(0.7f);
@@ -953,8 +978,25 @@ namespace HouseEdge.SmokeTest
                     yield return new WaitForSecondsRealtime(0.8f);
                 }
                 yield return Capture("09c_toast_dedup.png");
+                // r16 diag: overlap mesaji tek basina tam iki satir gorunsun (09d).
+                yield return new WaitForSecondsRealtime(3f);
+                if (gsToast != null)
+                {
+                    gsToast.ShowToast("Cannot place here (overlap). Press R to rotate or Esc to cancel.");
+                    yield return new WaitForSecondsRealtime(0.8f);
+                }
+                yield return Capture("09d_toast_overlap_full.png");
             }
             yield return Capture("09_venue_plan.png");
+            if (_diagMode)
+            {
+                ClickButtonNamed("TabDecorButton");
+                yield return new WaitForSecondsRealtime(0.7f);
+                yield return Capture("09f_plan_v3_decor.png");
+                ClickButtonNamed("TabGamesButton");
+                yield return new WaitForSecondsRealtime(0.7f);
+                yield return Capture("09e_plan_v3.png");
+            }
             if (_diagMode) LogHostState("plan-09");
             if (_diagMode)
             {
@@ -1412,6 +1454,19 @@ namespace HouseEdge.SmokeTest
                 }
             }
             // r10 diag: 10'luk kart goruntulenene kadar yeni turlar ac (14b kaniti).
+            if (_diagMode && host != null && host.ActiveSession as BlackjackSession == null)
+            {
+                if (!host.IsOpen) OpenHostViaHud(host);
+                yield return new WaitForSecondsRealtime(0.6f);
+                if (host.IsOpen)
+                {
+                    ClickButtonIn(host.transform, "KindBlackjackButton");
+                    SetInputIn(host.transform, "BetInput", "25");
+                    ClickButtonIn(host.transform, "StartButton");
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    FileLog("DIAG bj hunt session hazir=" + (host.ActiveSession as BlackjackSession != null));
+                }
+            }
             if (_diagMode && host != null && host.IsOpen)
             {
                 bool foundTen = false;
@@ -2245,7 +2300,8 @@ namespace HouseEdge.SmokeTest
         private IEnumerator PlaceViaCatalogDiagCo(string catalogLabel, string context, int before)
         {
             var planPanelDiag = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
-            Button btn = FindButtonContaining(planPanelDiag != null ? planPanelDiag.transform : null, catalogLabel);
+            Button btn = FindButtonContaining(planPanelDiag != null ? planPanelDiag.transform : null, catalogLabel)
+                ?? FindButtonWithAnyText(planPanelDiag != null ? planPanelDiag.transform : null, catalogLabel);
             bool clicked = btn != null;
             if (clicked) btn.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.7f);
@@ -2360,6 +2416,8 @@ namespace HouseEdge.SmokeTest
         {
             var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
             Button hiloButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Hi-Lo Table");
+            if (hiloButton == null)
+                hiloButton = FindButtonWithAnyText(planPanel != null ? planPanel.transform : null, "Hi-Lo Table");
             if (hiloButton == null)
             {
                 FileLog("tierflow[" + context + "] Hi-Lo katalog dugmesi yok");
@@ -2528,13 +2586,22 @@ namespace HouseEdge.SmokeTest
                     if (tag == "tier3")
                     {
                         // r11 diag: dekor kartini sec (secim halkasi + ipucu pili kaniti).
-                        Button chBtn = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Chandelier");
+                        Button chBtn = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Chandelier")
+                            ?? FindButtonWithAnyText(planPanel != null ? planPanel.transform : null, "Chandelier");
                         if (chBtn != null) { SafeInvoke(chBtn, "tier3 decor select Chandelier"); yield return new WaitForSecondsRealtime(0.7f); }
                         yield return Capture("26c_tier3_decor_selected.png");
                         yield return PressEscapeKey();
                         yield return new WaitForSecondsRealtime(0.4f);
+                        var pauseP2 = FindInScene<PauseSettingsPanel>();
+                        if (pauseP2 != null && pauseP2.gameObject.activeInHierarchy)
+                        {
+                            FileLog("DIAG tier3 pause open after Esc; closing");
+                            if (!ClickButtonIn(pauseP2.transform, "ResumeButton")) ClickButtonIn(pauseP2.transform, "CloseButton");
+                            yield return new WaitForSecondsRealtime(0.5f);
+                        }
                         ClickButtonNamed("TabGamesButton");
                         yield return new WaitForSecondsRealtime(0.5f);
+                        yield return Capture("26d_tier3_plan_v3.png");
                     }
                 }
             }
@@ -2618,6 +2685,7 @@ namespace HouseEdge.SmokeTest
                 bool overClicked = ClickButtonNamed("OverButton");
                 FileLog("demo craps OverButton clicked=" + overClicked);
                 yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("05h_craps_new.png");
                 Transform actionsRoot0 = panel != null ? UiLookup.FindChild(panel.transform, "TablePanel/ActionsRoot") : null;
                 Button roll = FindButtonContaining(actionsRoot0, "Roll");
                 if (roll == null && panel != null) roll = FindButtonContaining(panel.transform, "Roll");
@@ -2638,6 +2706,10 @@ namespace HouseEdge.SmokeTest
                 bool cupClicked = ClickButtonNamed("CupButton1");
                 FileLog("demo shell CupButton1 clicked=" + cupClicked);
                 if (!cupClicked) cupClicked = ClickButtonNamed("CupButton0");
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Capture("05e_shell_pick.png");
+                yield return new WaitForSecondsRealtime(1.4f);
+                yield return Capture("05f_shell_result.png");
             }
             yield return new WaitForSecondsRealtime(0.8f);
             FileLog("demo hand done " + context + ": session=" + (panel != null && panel.ActiveSession != null)
@@ -2859,6 +2931,23 @@ namespace HouseEdge.SmokeTest
             {
                 if (!b.gameObject.activeInHierarchy) continue;
                 if (ButtonLabel(b).IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0) return b;
+            }
+            return null;
+        }
+
+        // PLAN v3 kartlari: ilk TMP rozet (TABLE vb.) oldugu icin ButtonLabel
+        // kart adini vermez; tum TMP metinlerinde ara.
+        private static Button FindButtonWithAnyText(Transform root, string text)
+        {
+            if (root == null) return null;
+            foreach (Button b in root.GetComponentsInChildren<Button>(true))
+            {
+                if (!b.gameObject.activeInHierarchy) continue;
+                foreach (var tmp in b.GetComponentsInChildren<TextMeshProUGUI>(true))
+                {
+                    if (tmp.text != null && tmp.text.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return b;
+                }
             }
             return null;
         }
