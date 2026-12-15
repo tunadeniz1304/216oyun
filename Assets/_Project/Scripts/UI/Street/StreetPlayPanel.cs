@@ -675,7 +675,8 @@ namespace HouseEdge.UI
             if (!result.IsSuccess)
             {
                 if (_tableView != null)
-                    _tableView.SetResult("Cheat fizzled (" + result.Grade + ") — play it honest.", true);
+                    _tableView.SetResult("Cheat fizzled (" + result.Grade + ") — play it honest.",
+                        CheatResultFavourable(false));
                 RefreshTable();
                 return;
             }
@@ -688,10 +689,21 @@ namespace HouseEdge.UI
             {
                 _tableView.SetResult(applied
                     ? "Cheat landed (" + result.Grade + "). " + HintText(hintCode)
-                    : "Cheat landed (" + result.Grade + "), but the deck would not budge.", true);
+                    : "Cheat landed (" + result.Grade + "), but the deck would not budge.",
+                    CheatResultFavourable(true));
             }
             RefreshTable();
             RefreshCash();
+        }
+
+        /// <summary>
+        /// Hile şeridinin rengi: tutmayan hile kötü haberdir (kırmızı). Eskiden yeşil
+        /// "iyi sonuç" rengiyle yazılıyor, Hi-Lo'da açık karta kazanan kart parlaması
+        /// veriyordu.
+        /// </summary>
+        public static bool CheatResultFavourable(bool reflexSucceeded)
+        {
+            return reflexSucceeded;
         }
 
         private string PendingGuessNow()

@@ -151,6 +151,15 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
+        public void FizzledCheat_IsShownAsBadNews()
+        {
+            // Başarısız hile yeşil "iyi" renkle yazılmaz; Hi-Lo'da kazanan kart parlaması da tetiklenmez.
+            Assert.IsFalse(StreetPlayPanel.CheatResultFavourable(false));
+            Assert.IsTrue(StreetPlayPanel.CheatResultFavourable(true));
+            Assert.AreNotEqual(StreetMiniTableView.ResultForeground(true), StreetMiniTableView.ResultForeground(false));
+        }
+
+        [Test]
         public void ShellReveal_NamesThePearl_LikeTheTableHeader()
         {
             StringAssert.Contains("PEARL", MiniTableTheme.SubtitleFor(GameKind.ShellGame));
