@@ -14,6 +14,7 @@ Bagimliliklar: yalnizca stdlib + Pillow + numpy (Python 3.11).
 from __future__ import annotations
 
 import argparse
+import re
 import hashlib
 import json
 import sys
@@ -41,6 +42,7 @@ QA8_REQUIRED = [
     "08_citymap",
     "08b_citymap_relocate",
     "08c_minigame_slot",
+    "08c_minigame_slot_win",
     "08_minigame",
     "09_continue",
     "09_venue_plan",
@@ -60,6 +62,43 @@ QA8_REQUIRED = [
     "25_tier2_night",
     "26_tier3_night",
     "27_settings",
+    # r10/r11/r12/r13/r14/r15/r16 ek zorunlu kareler (qa profili guncel)
+    "06b_instant_event",
+    "13b_roulette_multi",
+    "14b_blackjack_ten",
+    "16b_wardrobe_scrolled",
+    "25b_tier2_plan",
+    "26b_tier3_plan",
+    "10b_night_decision_queue",
+    "12b_report_loss",
+    "12c_after_decision",
+    "14c_blackjack_faces",
+    "17b_staff_scrolled",
+    "26c_tier3_decor_selected",
+    "18b_ranking_after_week",
+    "06c_event_pin_clicked",
+    "12d_report_wages",
+    "01b_mainmenu_hover",
+    "02d_character_attributes",
+    "09b_toast_rows",
+    "23b_save_slots_empty",
+    "27b_settings_toggle",
+    "16d_wardrobe_row_locked",
+    "17c_staff_assignment_card",
+    "23c_save_slots_slot1",
+    "16c_wardrobe_filter",
+    "09c_toast_dedup",
+    "16e_wardrobe_buy_1000",
+    "12e_report_milestones",
+    "27c_settings_reopen",
+    "09d_toast_overlap_full",
+    "05e_shell_pick",
+    "05f_shell_result",
+    "05g_hilo_new",
+    "05h_craps_new",
+    "09e_plan_v3",
+    "09f_plan_v3_decor",
+    "26d_tier3_plan_v3",
 ]
 QA8_OPTIONAL = ["03_street_hand"]
 
@@ -408,7 +447,19 @@ def lint_directory(screens_dir, expected=None, optional=None, cfg=None) -> dict:
             mad = float(np.abs(a.thumb - b.thumb).mean())
             ham = float((a.ahash != b.ahash).mean())
             if mad < cfg["duplicate_mad"] or ham < cfg["duplicate_hamming_ratio"]:
-                duplicates.append((a.name, b.name, "neredeyse aynı kare", mad, ham))
+                # r16: aynı sayısal önek ailesindeki durum kareleri (örn. 16/16b/16c/16d,
+                # 14/14b/14c) WARN'a düşürülür; gerçek kopyalar (byte-özdeş md5) ve
+                # farklı aileler arası yakın çiftler ERROR kalır.
+                ma = re.match(r"^(\d+)", a.path.stem)
+                mb = re.match(r"^(\d+)", b.path.stem)
+                if ma and mb and ma.group(1) == mb.group(1):
+                    msg = (f"duplicate-state: {a.name} ~= {b.name} "
+                           f"(neredeyse aynı kare, MAD={mad:.3f}, aHash farkı %{ham * 100:.2f}; "
+                           f"aynı sahne durum çifti — WARN)")
+                    a.findings.append(Finding("WARN", "duplicate-state", a.name, msg))
+                    b.findings.append(Finding("WARN", "duplicate-state", b.name, msg))
+                else:
+                    duplicates.append((a.name, b.name, "neredeyse aynı kare", mad, ham))
     for na, nb, kind, mad, ham in duplicates:
         msg = f"duplicate: {na} ~= {nb} ({kind}, MAD={mad:.3f}, aHash farkı %{ham * 100:.2f})"
         for f in frames:
