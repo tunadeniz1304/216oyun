@@ -35,9 +35,11 @@ namespace HouseEdge.UI
 
         public static readonly UiLayoutRect SafeContent = new UiLayoutRect(28f, 28f, 1124f, 744f);
 
-        public static readonly UiLayoutRect HeaderBand = new UiLayoutRect(30f, 30f, 1120f, 52f);
-        public static readonly UiLayoutRect Title = new UiLayoutRect(250f, 34f, 680f, 44f);
-        public static readonly UiLayoutRect CloseButton = new UiLayoutRect(1084f, 34f, 50f, 44f);
+        // FIX-13: başlık bandı altın çerçevenin (36 px) altından başlar; başlık
+        // glifleri çerçeveye/altın çizgiye binmeden bandın içinde ortalanır.
+        public static readonly UiLayoutRect HeaderBand = new UiLayoutRect(30f, 36f, 1120f, 46f);
+        public static readonly UiLayoutRect Title = new UiLayoutRect(250f, 38f, 680f, 42f);
+        public static readonly UiLayoutRect CloseButton = new UiLayoutRect(1084f, 38f, 50f, 42f);
         public static readonly UiLayoutRect InfoText = new UiLayoutRect(30f, 88f, 1120f, 30f);
         public static readonly UiLayoutRect VisualRoot = new UiLayoutRect(30f, 126f, 1120f, 300f);
         public static readonly UiLayoutRect ResultBar = new UiLayoutRect(30f, 434f, 1120f, 44f);
@@ -53,12 +55,18 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect TimingBarRoot = new UiLayoutRect(30f, 650f, 1120f, 120f);
         public static readonly UiLayoutRect ReflexViewRoot = new UiLayoutRect(40f, 664f, 1100f, 42f);
 
+        // FIX-13: fiş düğmeleri 92×56 — solda 36 px ikon, sağda 18 px koyu mürekkep
+        // değer etiketi ($10..$100); sprite üstüne binen ikinci metin yok.
         public const int ChipCount = 4;
-        public const float ChipWidth = 84f;
+        public const float ChipWidth = 92f;
         public const float ChipHeight = 56f;
         public const float ChipGap = 8f;
         public const float ChipStartX = 356f;
         public const float ChipTop = 488f;
+        public const float ChipIconSize = 36f;
+        public const float ChipIconOffsetX = -24f;
+        public const float ChipLabelFontSize = 18f;
+        public const float ChipLabelFontSizeMin = 16f;
 
         public static UiLayoutRect ChipRect(int index)
         {
@@ -68,6 +76,13 @@ namespace HouseEdge.UI
         // Görsel kök içi (VisualRoot 1120x300) barbut tahmin düğmeleri.
         public static readonly UiLayoutRect UnderButton = new UiLayoutRect(225f, 232f, 320f, 60f);
         public static readonly UiLayoutRect OverButton = new UiLayoutRect(575f, 232f, 320f, 60f);
+
+        // Üç kâğıt (03d): çuha üstü ipucu kupaların üstünde (y 3..33), kupalar
+        // 52..248 bandında, işaretler 251..285 bandında; hiçbiri diğerinin üstüne binmez.
+        public static readonly UiLayoutRect ShellPrompt = new UiLayoutRect(280f, 3f, 560f, 30f);
+        public static readonly UiLayoutRect ShellCupsBand = new UiLayoutRect(0f, 52f, 1120f, 200f);
+        public const float ShellPromptFontSize = 20f;
+        public const float ShellPromptFontSizeMin = 18f;
 
         // Yazı boyutları
         public const float TitleFontSize = 30f;
@@ -157,6 +172,7 @@ namespace HouseEdge.UI
         private string _lastGuess = "";
 
         private GameObject _shellVisual;
+        private TextMeshProUGUI _shellPromptText;
         private Button[] _cupButtons;
         private RectTransform[] _cupRects;
         private Vector2[] _cupBasePositions;
@@ -185,6 +201,49 @@ namespace HouseEdge.UI
         private static readonly Color StreetDanger = UiTheme.Red600;
         private static readonly Color StreetSuccessText = UiTheme.ModalSuccess;
         private static readonly Color StreetDangerText = UiTheme.ModalDanger;
+
+        // FIX-13 / BUG-R9-03: $10 fişi geçici (placeholder) görsel paleti.
+        // Mevcut chip_stack_25/50/100 paletinden türetilmiş mavi gövdeli fiş:
+        // #4A6FA5 gövde + beyaz kenar blokları; değer etiketi krem düğmede koyu mürekkep.
+        public static readonly Color ChipFallbackBodyColor = new Color32(0x4A, 0x6F, 0xA5, 0xFF);
+        public static readonly Color ChipFallbackEdgeColor = new Color32(0xFF, 0xFF, 0xFF, 0xFF);
+
+        /// <summary>
+        /// Birincil fiş sprite'ı yoksa ya da placeholder (ör. 9 KB opak chip_stack_10_a)
+        /// ise renkli geçici fiş kurulur; gerçek asset gelince birincil otomatik döner.
+        /// </summary>
+        public static bool UseChipFallback(bool primarySpriteAvailable, bool primaryIsPlaceholder)
+        {
+            return !primarySpriteAvailable || primaryIsPlaceholder;
+        }
+
+        // FIX-13 / VP8-17: aksiyon düğmesi renk çiftleri (metin/zemin ≥ 4.5:1).
+        public static Color ActionButtonBackground(string label)
+        {
+            string lower = (label ?? "").ToLowerInvariant();
+            if (lower.Contains("lower")) return UiTheme.Red600;
+            if (lower.Contains("cash")) return UiTheme.Gold400;
+            if (lower.Contains("higher") || lower.Contains("roll")) return UiTheme.Green500;
+            return UiTheme.Navy700;
+        }
+
+        public static Color ActionButtonForeground(string label)
+        {
+            string lower = (label ?? "").ToLowerInvariant();
+            if (lower.Contains("lower")) return UiTheme.Cream100;
+            if (lower.Contains("cash")) return UiTheme.Ink900;
+            if (lower.Contains("higher") || lower.Contains("roll")) return UiTheme.Ink900;
+            return UiTheme.Cream100;
+        }
+
+        public static readonly Color ActionIdleBorderColor = new Color(UiTheme.GoldBorder.r, UiTheme.GoldBorder.g, UiTheme.GoldBorder.b, 0.65f);
+        public static readonly Color ActionHighlightBorderColor = UiTheme.Amber300;
+        public const float ActionIdleBorderWidth = 1.5f;
+        public const float ActionHighlightBorderWidth = 3f;
+
+        // Başlamış elde CHEAT açıkken START HAND kilitlenir; yeşil zemin koyu metinle
+        // okunur kalsın diye devre dışı tonu hafif tutulur (Green500 × 0.94 / Ink900 = 4.72:1).
+        public static readonly Color DisabledGreenTint = new Color(0.94f, 0.94f, 0.94f, 1f);
 
         public static Color GuessBackground(bool selected)
         {
@@ -248,6 +307,7 @@ namespace HouseEdge.UI
             WireButton("CrapsVisual/OverButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessOver); });
 
             _shellVisual = UiLookup.FindObject(transform, "ShellVisual");
+            _shellPromptText = UiLookup.FindText(transform, "ShellVisual/ShellPromptText");
             _cupButtons = new Button[3];
             _cupRects = new RectTransform[3];
             _cupBasePositions = new Vector2[3];
@@ -476,11 +536,28 @@ namespace HouseEdge.UI
             {
                 Transform chip = transform.Find(chipNames[i]);
                 PlaceFixedNode(chip, StreetMiniTableLayout.ChipRect(i));
-                if (chip != null)
+                if (chip == null) continue;
+                Transform chipIcon = chip.Find("ChipImage");
+                if (chipIcon == null) chipIcon = chip.Find("ChipFallback");
+                bool hasIcon = chipIcon != null;
+                if (hasIcon)
                 {
-                    TextMeshProUGUI label = UiLookup.FindText(chip, "Label");
-                    StyleText(label, StreetMiniTableLayout.ActionFontSize, StreetMiniTableLayout.ActionFontSizeMin,
-                        UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                    PlaceFixedNode(chipIcon,
+                        new UiLayoutRect(4f, (StreetMiniTableLayout.ChipHeight - StreetMiniTableLayout.ChipIconSize) * 0.5f,
+                            StreetMiniTableLayout.ChipIconSize, StreetMiniTableLayout.ChipIconSize));
+                }
+                TextMeshProUGUI label = UiLookup.FindText(chip, "Label");
+                // FIX-13: fiş değeri açık krem düğmede koyu mürekkeple okunur (12.7:1);
+                // ikon varsa etiket ikonun sağına yerleşir, sprite üstüne binmez.
+                StyleText(label, StreetMiniTableLayout.ChipLabelFontSize, StreetMiniTableLayout.ChipLabelFontSizeMin,
+                    UiTheme.Ink900, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                if (label != null)
+                {
+                    var labelRect = label.rectTransform;
+                    labelRect.anchorMin = Vector2.zero;
+                    labelRect.anchorMax = Vector2.one;
+                    labelRect.offsetMin = new Vector2(hasIcon ? 42f : 4f, 2f);
+                    labelRect.offsetMax = new Vector2(-4f, -2f);
                 }
             }
             PlaceFixedNode(transform.Find("StartHandButton"), StreetMiniTableLayout.StartHandButton);
@@ -497,17 +574,25 @@ namespace HouseEdge.UI
 
             string[] panelButtons = { "BetMinusButton", "BetPlusButton", "StartHandButton", "CheatButton" };
             float[] buttonFonts = { 24f, 24f, 22f, 22f };
+            // Krem ikincil düğmelerde koyu mürekkep (aksi halde "-"/"+" görünmezdi),
+            // yeşil START HAND'de koyu mürekkep, kırmızı CHEAT'te krem metin.
+            Color[] buttonTextColors = { UiTheme.Ink900, UiTheme.Ink900, UiTheme.Ink900, UiTheme.Cream100 };
             for (int i = 0; i < panelButtons.Length; i++)
             {
                 Transform button = transform.Find(panelButtons[i]);
                 if (button == null) continue;
                 TextMeshProUGUI label = UiLookup.FindText(button, "Label");
-                StyleText(label, buttonFonts[i], 18f, UiTheme.Cream100,
+                StyleText(label, buttonFonts[i], 18f, buttonTextColors[i],
                     TextAlignmentOptions.Center, FontStyles.Bold, false, true);
-                var image = button.GetComponent<Image>();
-                if (panelButtons[i] == "StartHandButton" && image != null)
+                if (panelButtons[i] == "StartHandButton")
                 {
-                    label.color = UiTheme.Ink900;
+                    Button startButton = button.GetComponent<Button>();
+                    if (startButton != null)
+                    {
+                        ColorBlock colors = startButton.colors;
+                        colors.disabledColor = StreetMiniTableView.DisabledGreenTint;
+                        startButton.colors = colors;
+                    }
                 }
             }
 
@@ -524,6 +609,8 @@ namespace HouseEdge.UI
             StyleText(_nextCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
                 TextAlignmentOptions.Center, FontStyles.Normal, false, true);
             StyleText(_diceSumText, 26f, 20f, UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            StyleText(_shellPromptText, StreetMiniTableLayout.ShellPromptFontSize, StreetMiniTableLayout.ShellPromptFontSizeMin,
+                UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             StyleText(_playerCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
                 TextAlignmentOptions.Center, FontStyles.Normal, false, true);
             StyleText(_drawnCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
@@ -580,7 +667,8 @@ namespace HouseEdge.UI
             {
                 if (_cupRects[i] == null) continue;
                 float wave = Mathf.Sin(phase * Mathf.PI * 4f + i * 2.094f);
-                float lift = Mathf.Abs(Mathf.Sin(phase * Mathf.PI * 4f + i * 2.094f)) * 26f;
+                // FIX-13: 18 px kaldırma — karıştırmada kupa üstteki ipucu metnine binmez.
+                float lift = Mathf.Abs(Mathf.Sin(phase * Mathf.PI * 4f + i * 2.094f)) * 18f;
                 _cupRects[i].anchoredPosition = new Vector2(
                     _cupBasePositions[i].x + wave * 85f,
                     _cupBasePositions[i].y + lift);
@@ -596,7 +684,9 @@ namespace HouseEdge.UI
             {
                 if (buttons[i] == null) continue;
                 var label = buttons[i].GetComponentInChildren<TextMeshProUGUI>(true);
-                signature.Append(label != null ? label.text : buttons[i].name).Append('|');
+                // Yeni üretilen düğmeler aynı etiketle gelse bile yeniden stillenir.
+                signature.Append(buttons[i].GetEntityId().ToString()).Append(':')
+                    .Append(label != null ? label.text : buttons[i].name).Append('|');
             }
             string sig = signature.ToString();
             if (sig == _actionsSignature) return;
@@ -604,12 +694,21 @@ namespace HouseEdge.UI
             StyleStreetActions(buttons);
         }
 
-        private static void StyleStreetActions(Button[] buttons)
+        private Image FindTemplateImage(string childName)
+        {
+            Transform child = transform.Find(childName);
+            return child != null ? child.GetComponent<Image>() : null;
+        }
+
+        private void StyleStreetActions(Button[] buttons)
         {
             int count = 0;
             for (int i = 0; i < buttons.Length; i++) if (buttons[i] != null) count++;
             if (count == 0) return;
             const float containerWidth = 1120f;
+            Image greenTemplate = FindTemplateImage("StartHandButton");
+            Image redTemplate = FindTemplateImage("CheatButton");
+            Image creamTemplate = FindTemplateImage("BetMinusButton");
             int index = 0;
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -620,30 +719,12 @@ namespace HouseEdge.UI
                 if (label != null) labelText = label.text ?? "";
                 string lower = labelText.ToLowerInvariant();
                 bool isRoll = lower.Contains("roll");
-                Color bg;
-                Color fg;
-                if (isRoll || lower.Contains("higher") || lower.Contains("cash"))
-                {
-                    bg = StreetSuccess;
-                    fg = StreetInk;
-                }
-                else if (lower.Contains("lower"))
-                {
-                    bg = StreetDanger;
-                    fg = StreetCream;
-                }
-                else
-                {
-                    bg = StreetRow;
-                    fg = StreetCream;
-                }
-                if (lower.Contains("cash"))
-                {
-                    // Cash out altın CTA (referans R-13)
-                    bg = StreetGold;
-                    fg = StreetInk;
-                }
+                Color bg = ActionButtonBackground(labelText);
+                Color fg = ActionButtonForeground(labelText);
 
+                // VP8-17 / BUG-R9-04: yeşil Higher/Roll ve altın Cash out koyu mürekkep,
+                // kırmızı Lower krem metin (tümü ≥4.5:1). Düğmeler panelin kapsül diliyle
+                // (START HAND yeşil, CHEAT kırmızı, krem ikincil) aynı 9-slice sprite'ı kullanır.
                 var rect = button.GetComponent<RectTransform>();
                 float width;
                 float height;
@@ -651,16 +732,16 @@ namespace HouseEdge.UI
                 float y;
                 if (isRoll && count == 1)
                 {
-                    width = 420f;
-                    height = 64f;
+                    width = 300f;
+                    height = 58f;
                     x = (containerWidth - width) * 0.5f;
-                    y = 13f;
+                    y = 15f;
                 }
                 else
                 {
                     float gap = 12f;
-                    width = count == 1 ? 420f : Mathf.Min(210f, (containerWidth - (count - 1) * gap) / count);
-                    height = 62f;
+                    width = count == 1 ? 300f : Mathf.Min(210f, (containerWidth - (count - 1) * gap) / count);
+                    height = 60f;
                     float total = count * width + (count - 1) * gap;
                     x = (containerWidth - total) * 0.5f + index * (width + gap);
                     y = 14f;
@@ -677,14 +758,41 @@ namespace HouseEdge.UI
                 var image = button.GetComponent<Image>();
                 if (image != null)
                 {
-                    image.color = bg;
-                    image.sprite = null;
-                    image.type = Image.Type.Simple;
+                    Image template = null;
+                    bool tint = false;
+                    if (lower.Contains("cash"))
+                    {
+                        template = creamTemplate;
+                        tint = true;
+                    }
+                    else if (lower.Contains("lower"))
+                    {
+                        template = redTemplate;
+                    }
+                    else if (lower.Contains("higher") || isRoll)
+                    {
+                        template = greenTemplate;
+                    }
+                    Sprite pill = template != null ? template.sprite : null;
+                    if (pill != null)
+                    {
+                        image.sprite = pill;
+                        image.type = Image.Type.Sliced;
+                        image.color = tint ? bg : Color.white;
+                        if (template != null) image.pixelsPerUnitMultiplier = template.pixelsPerUnitMultiplier;
+                    }
+                    else
+                    {
+                        image.sprite = null;
+                        image.type = Image.Type.Simple;
+                        image.color = bg;
+                    }
                 }
                 var outline = button.GetComponent<Outline>();
                 if (outline == null) outline = button.gameObject.AddComponent<Outline>();
-                outline.effectDistance = new Vector2(1.5f, -1.5f);
-                outline.effectColor = new Color(StreetGoldBorder.r, StreetGoldBorder.g, StreetGoldBorder.b, 0.65f);
+                var frame = button.GetComponent<StreetActionHoverFrame>();
+                if (frame == null) frame = button.gameObject.AddComponent<StreetActionHoverFrame>();
+                frame.ResetFrame(outline);
 
                 if (label != null)
                 {
@@ -693,8 +801,8 @@ namespace HouseEdge.UI
                     var labelRect = label.rectTransform;
                     labelRect.anchorMin = Vector2.zero;
                     labelRect.anchorMax = Vector2.one;
-                    labelRect.offsetMin = new Vector2(8f, 2f);
-                    labelRect.offsetMax = new Vector2(-8f, -2f);
+                    labelRect.offsetMin = new Vector2(12f, 2f);
+                    labelRect.offsetMax = new Vector2(-12f, -2f);
                 }
                 index++;
             }
@@ -925,6 +1033,86 @@ namespace HouseEdge.UI
             SetCardImage(_drawnCardImage, drawnSprite);
             UiLookup.SetText(_playerCardLabel, playerLabel ?? "");
             UiLookup.SetText(_drawnCardLabel, drawnLabel ?? "");
+        }
+    }
+
+    /// <summary>
+    /// FIX-13 / VP8-17: sokak mini masa aksiyon düğmelerinde hover/seçili durumu
+    /// altın çerçeveyle (Amber300, 3 px) gösterir. Tıklanan düğme seçili kalır;
+    /// aynı kökteki diğer aksiyonların seçimi temizlenir.
+    /// </summary>
+    public class StreetActionHoverFrame : UnityEngine.MonoBehaviour,
+        UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler,
+        UnityEngine.EventSystems.IPointerClickHandler
+    {
+        private Outline _outline;
+        private bool _hovered;
+        private bool _selected;
+
+        public bool IsHighlighted { get { return _hovered || _selected; } }
+
+        private void Awake()
+        {
+            if (_outline == null) _outline = GetComponent<Outline>();
+            Apply();
+        }
+
+        private void OnDisable()
+        {
+            _hovered = false;
+            _selected = false;
+            Apply();
+        }
+
+        public void ResetFrame(Outline outline)
+        {
+            _outline = outline != null ? outline : GetComponent<Outline>();
+            if (_outline == null) _outline = gameObject.AddComponent<Outline>();
+            _hovered = false;
+            _selected = false;
+            Apply();
+        }
+
+        public void SetSelected(bool selected)
+        {
+            _selected = selected;
+            Apply();
+        }
+
+        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            _hovered = true;
+            Apply();
+        }
+
+        public void OnPointerExit(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            _hovered = false;
+            Apply();
+        }
+
+        public void OnPointerClick(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            Transform parent = transform.parent;
+            if (parent != null)
+            {
+                StreetActionHoverFrame[] siblings = parent.GetComponentsInChildren<StreetActionHoverFrame>(true);
+                for (int i = 0; i < siblings.Length; i++)
+                    if (siblings[i] != this) siblings[i].SetSelected(false);
+            }
+            SetSelected(true);
+        }
+
+        private void Apply()
+        {
+            if (_outline == null) return;
+            bool on = _hovered || _selected;
+            _outline.effectColor = on
+                ? StreetMiniTableView.ActionHighlightBorderColor
+                : StreetMiniTableView.ActionIdleBorderColor;
+            float width = on ? StreetMiniTableView.ActionHighlightBorderWidth
+                : StreetMiniTableView.ActionIdleBorderWidth;
+            _outline.effectDistance = new Vector2(width, -width);
         }
     }
 }

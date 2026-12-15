@@ -85,7 +85,8 @@ namespace HouseEdge.Editor
                 StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
             var necmiLabel = MakeTextRole(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi",
                 TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
-            necmiLabel.fontSize = 22f;
+            necmiLabel.fontSize = StreetLayout.SpotLabelFontSize;
+            necmiLabel.fontStyle = FontStyles.Bold;
             necmiLabel.textWrappingMode = TextWrappingModes.NoWrap;
             necmiLabel.overflowMode = TextOverflowModes.Ellipsis;
             necmiLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -103,7 +104,8 @@ namespace HouseEdge.Editor
             PlaceTopLeftFixed(hintPill.transform, hintLayout.x, hintLayout.y, hintLayout.width, hintLayout.height);
             var hintText = MakeTextRole(ctx, root, "HintText", "Pick a corner to play.",
                 TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
-            hintText.fontSize = 22f;
+            hintText.fontSize = StreetLayout.HintFontSize;
+            hintText.fontStyle = FontStyles.Bold;
             hintText.textWrappingMode = TextWrappingModes.NoWrap;
             hintText.overflowMode = TextOverflowModes.Ellipsis;
             hintText.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -183,22 +185,54 @@ namespace HouseEdge.Editor
             string[] chipSprites = { "chip_stack_10_a", "chip_stack_25_a", "chip_stack_50_a", "chip_stack_100_a" };
             for (int i = 0; i < chipNames.Length; i++)
             {
-                MakeButton(ctx, tablePanel, chipNames[i], chipLabels[i], 22f, ButtonVariant.Secondary);
-                PlaceFixed(tablePanel.transform.Find(chipNames[i]).gameObject, 360f + i * 92f, 452f, 84f, 56f);
+                Button chipButton = MakeButton(ctx, tablePanel, chipNames[i], chipLabels[i], 18f, ButtonVariant.Secondary);
+                Transform chipBtn = chipButton.transform;
+                UiLayoutRect chipRect = StreetMiniTableLayout.ChipRect(i);
+                PlaceFixed(chipButton.gameObject, chipRect.X, chipRect.Y, chipRect.Width, chipRect.Height);
+
+                // FIX-13 / BUG-R9-03: chip_stack_10_a henüz P7/P8 teslimi değil (9 KB opak
+                // placeholder, STR-008). Placeholder/missing iken beyaz oval yerine renkli
+                // geçici fiş (mavi #4A6FA5 gövde + beyaz kenar blokları) kurulur; gerçek
+                // dosya aynı adla gelip Rebuild All Scenes çalışınca birincil sprite otomatik döner.
                 Sprite chipSprite = FindSprite(ctx, chipSprites[i]);
-                Transform chipBtn = tablePanel.transform.Find(chipNames[i]);
-                if (chipSprite != null && chipBtn != null)
+                bool primaryPlaceholder = chipSprite != null && IsPlaceholderFile(chipSprite);
+                bool useFallback = StreetMiniTableView.UseChipFallback(chipSprite != null, primaryPlaceholder);
+                bool hasIcon = false;
+                if (!useFallback)
                 {
                     // Cip sprite'i dugme Image'ina degil kucuk cocuk ikona koy:
                     // acik zeminli sprite dugmeyi tamamen kaplarsa yapistirilmis
-                    // kart gorunumu olusur (QA r7 kapisi (a)).
+                    // kart gorunumu olusur (QA r7 kapisi (a)). Ikon solda, deger
+                    // etiketi sagda koyu murekkeple okunur kalir.
                     var chipObj = Child(chipBtn, "ChipImage", typeof(RectTransform), typeof(Image));
                     var chipImage = chipObj.GetComponent<Image>();
                     chipImage.sprite = chipSprite;
                     chipImage.preserveAspect = true;
                     chipImage.raycastTarget = false;
-                    StretchCenter(chipObj.transform, 0f, 0f, 44f, 44f);
+                    StretchCenter(chipObj.transform, StreetMiniTableLayout.ChipIconOffsetX, 0f,
+                        StreetMiniTableLayout.ChipIconSize, StreetMiniTableLayout.ChipIconSize);
                     chipObj.transform.SetSiblingIndex(0);
+                    hasIcon = true;
+                }
+                else if (i == 0)
+                {
+                    BuildStreetChipFallback(ctx, chipBtn);
+                    hasIcon = true;
+                }
+
+                Transform labelTransform = chipBtn.Find("Label");
+                TextMeshProUGUI chipLabel = labelTransform != null
+                    ? labelTransform.GetComponent<TextMeshProUGUI>() : null;
+                if (chipLabel != null)
+                {
+                    chipLabel.fontSize = StreetMiniTableLayout.ChipLabelFontSize;
+                    chipLabel.fontSizeMin = 16f;
+                    chipLabel.color = UiTheme.Ink900;
+                    var labelRect = chipLabel.rectTransform;
+                    labelRect.anchorMin = Vector2.zero;
+                    labelRect.anchorMax = Vector2.one;
+                    labelRect.offsetMin = new Vector2(hasIcon ? 42f : 4f, 2f);
+                    labelRect.offsetMax = new Vector2(-4f, -2f);
                 }
             }
             MakeButton(ctx, tablePanel, "StartHandButton", "START HAND", 24f, ButtonVariant.Success);
@@ -247,6 +281,47 @@ namespace HouseEdge.Editor
             MakeButton(ctx, caughtCard, "CaughtContinueButton", "WALK IT OFF", 24f, ButtonVariant.Primary);
             PlaceFixed(caughtCard.transform.Find("CaughtContinueButton").gameObject, 140f, 330f, 380f, 56f);
             caught.SetActive(false);
+        }
+
+        // FIX-13 / BUG-R9-03: chip_stack_10_a placeholder'i için UI-uyumlu geçici fiş.
+        // 36×36 mavi disk (#4A6FA5) + 8 beyaz kenar bloğu; buton etiketi ($10) sağda
+        // koyu mürekkeple kalır. Gerçek sprite gelince bu düğüm hiç kurulmaz.
+        private static void BuildStreetChipFallback(BuilderContext ctx, Transform chipButton)
+        {
+            var fallback = Child(chipButton, "ChipFallback", typeof(RectTransform));
+            StretchCenter(fallback.transform, StreetMiniTableLayout.ChipIconOffsetX, 0f,
+                StreetMiniTableLayout.ChipIconSize, StreetMiniTableLayout.ChipIconSize);
+            fallback.transform.SetSiblingIndex(0);
+
+            var discObj = Child(fallback.transform, "Disc", typeof(RectTransform), typeof(Image));
+            var disc = discObj.GetComponent<Image>();
+            Sprite discSprite = FindSprite(ctx, "ui_rp3_chip_a");
+            if (discSprite != null)
+            {
+                disc.sprite = discSprite;
+                disc.preserveAspect = true;
+            }
+            disc.color = StreetMiniTableView.ChipFallbackBodyColor;
+            disc.raycastTarget = false;
+            StretchCenter(discObj.transform, 0f, 0f,
+                StreetMiniTableLayout.ChipIconSize, StreetMiniTableLayout.ChipIconSize);
+
+            float[] angles = { 0f, 45f, 90f, 135f, 180f, 225f, 270f, 315f };
+            for (int k = 0; k < angles.Length; k++)
+            {
+                float rad = angles[k] * Mathf.Deg2Rad;
+                var blockObj = Child(fallback.transform, "EdgeBlock" + k, typeof(RectTransform), typeof(Image));
+                var blockImage = blockObj.GetComponent<Image>();
+                blockImage.color = StreetMiniTableView.ChipFallbackEdgeColor;
+                blockImage.raycastTarget = false;
+                var blockRect = blockObj.GetComponent<RectTransform>();
+                blockRect.anchorMin = new Vector2(0.5f, 0.5f);
+                blockRect.anchorMax = new Vector2(0.5f, 0.5f);
+                blockRect.pivot = new Vector2(0.5f, 0.5f);
+                blockRect.sizeDelta = new Vector2(7f, 9f);
+                blockRect.anchoredPosition = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * 12.6f;
+                blockRect.localRotation = Quaternion.Euler(0f, 0f, angles[k]);
+            }
         }
 
         private static void MakeStreetSpot(BuilderContext ctx, Transform parent, string name, GameKind kind,
@@ -300,7 +375,8 @@ namespace HouseEdge.Editor
             PlaceAbsInRoot(namePill.transform, layout.LabelRect, clickRect);
             var nameText = MakeTextRole(ctx, spotObj.transform, "NameText", label, TextRole.BodyL,
                 TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
-            nameText.fontSize = 22f;
+            nameText.fontSize = StreetLayout.SpotLabelFontSize;
+            nameText.fontStyle = FontStyles.Bold;
             nameText.textWrappingMode = TextWrappingModes.NoWrap;
             nameText.overflowMode = TextOverflowModes.Overflow;
             nameText.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -309,6 +385,46 @@ namespace HouseEdge.Editor
             labelTextRect.x += 8f;
             labelTextRect.width -= 16f;
             PlaceAbsInRoot(nameText.transform, labelTextRect, clickRect);
+
+            // VP8-26/37 + MR-13: hover/seçimde etiketin hemen üstünde kompakt altın
+            // "PLAY" balonu (84×28, 16 px Bold koyu mürekkep) + küçük altın kuyruk.
+            // Varsayılan gizli; StreetSpotView hover'da açar, kapanışta gizler.
+            var playBalloon = MakePill(ctx, spotObj.transform, "PlayBalloon");
+            var playBalloonImage = playBalloon.GetComponent<Image>();
+            playBalloonImage.color = UiTheme.Gold400;
+            playBalloonImage.raycastTarget = false;
+            var playOutline = playBalloon.gameObject.AddComponent<Outline>();
+            playOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            playOutline.effectColor = new Color(UiTheme.Ink900.r, UiTheme.Ink900.g, UiTheme.Ink900.b, 0.45f);
+            PlaceAbsInRoot(playBalloon.transform, layout.PlayBalloonRect, clickRect);
+
+            var tailObj = Child(playBalloon.transform, "Tail", typeof(RectTransform), typeof(Image));
+            var tailImage = tailObj.GetComponent<Image>();
+            tailImage.color = UiTheme.Gold400;
+            tailImage.raycastTarget = false;
+            var tailRect = tailObj.GetComponent<RectTransform>();
+            tailRect.anchorMin = new Vector2(0.5f, 0f);
+            tailRect.anchorMax = new Vector2(0.5f, 0f);
+            tailRect.pivot = new Vector2(0.5f, 0.5f);
+            tailRect.anchoredPosition = new Vector2(0f, -3f);
+            tailRect.sizeDelta = new Vector2(10f, 10f);
+            tailRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+            var playText = MakeTextRole(ctx, playBalloon.transform, "PlayBalloonText", "PLAY",
+                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Ink900);
+            playText.fontSize = StreetLayout.PlayBalloonFontSize;
+            playText.fontStyle = FontStyles.Bold;
+            playText.characterSpacing = 1.5f;
+            playText.textWrappingMode = TextWrappingModes.NoWrap;
+            playText.overflowMode = TextOverflowModes.Overflow;
+            playText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            playText.raycastTarget = false;
+            var playTextRect = playText.rectTransform;
+            playTextRect.anchorMin = Vector2.zero;
+            playTextRect.anchorMax = Vector2.one;
+            playTextRect.offsetMin = new Vector2(6f, 3f);
+            playTextRect.offsetMax = new Vector2(-6f, -3f);
+            playBalloon.gameObject.SetActive(false);
 
             var dimObj = Child(spotObj.transform, "DimImage", typeof(RectTransform), typeof(Image));
             dimObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
@@ -442,9 +558,20 @@ namespace HouseEdge.Editor
             MakeButton(ctx, crapsObj.transform, "OverButton", "OVER 7", 24f, ButtonVariant.Secondary);
             StretchCenter(crapsObj.transform.Find("OverButton"), 175f, -112f, 320f, 60f);
 
-            // Üç kâğıt: üç kupa (H-07).
+            // Üç kâğıt: üç kupa (H-07). FIX-13: üstte tek satırlık "Pick a cup to lift."
+            // ipucu (çuha üstünde, kupaların 19 px üstünde); kupalar aşağı alındı ki
+            // karıştırma (lift 18 px) sırasında bile ipucu/etiket spriteların üstüne binmesin.
             var shellObj = Child(visualRoot, "ShellVisual", typeof(RectTransform));
             AddRect(shellObj, visualRoot, "ShellVisual", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var shellPrompt = MakeTextRole(ctx, shellObj.transform, "ShellPromptText", "Pick a cup to lift.",
+                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Light100);
+            shellPrompt.fontSize = StreetMiniTableLayout.ShellPromptFontSize;
+            shellPrompt.fontStyle = FontStyles.Bold;
+            shellPrompt.textWrappingMode = TextWrappingModes.NoWrap;
+            shellPrompt.overflowMode = TextOverflowModes.Overflow;
+            shellPrompt.verticalAlignment = VerticalAlignmentOptions.Middle;
+            shellPrompt.raycastTarget = false;
+            StretchCenter(shellPrompt.transform, 0f, 132f, 560f, 30f);
             Sprite cupSprite = FindSprite(ctx, "itm_shell_cup_a");
             for (int i = 0; i < 3; i++)
             {
@@ -453,11 +580,11 @@ namespace HouseEdge.Editor
                 var cupImage = cupObj.GetComponent<Image>();
                 if (cupSprite != null) { cupImage.sprite = cupSprite; cupImage.preserveAspect = true; }
                 cupObj.GetComponent<Button>().targetGraphic = cupImage;
-                StretchCenter(cupObj.transform, x, 16f, 156f, 196f);
+                StretchCenter(cupObj.transform, x, 0f, 156f, 196f);
                 var markObj = Child(shellObj.transform, "CupMark" + i, typeof(RectTransform), typeof(Image));
                 markObj.GetComponent<Image>().color = new Color(0.95f, 0.75f, 0.25f, 1f);
                 markObj.GetComponent<Image>().raycastTarget = false;
-                StretchCenter(markObj.transform, x, -104f, 34f, 34f);
+                StretchCenter(markObj.transform, x, -118f, 34f, 34f);
                 markObj.SetActive(false);
             }
 
@@ -501,7 +628,9 @@ namespace HouseEdge.Editor
             var trackRoot = Child(timingObj.transform, "TimingTrackRoot", typeof(RectTransform));
             AddRect(trackRoot, timingObj.transform, "TimingTrackRoot", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var trackObj = Child(trackRoot.transform, "TrackImage", typeof(RectTransform), typeof(Image));
-            trackObj.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.22f, 1f);
+            // FIX-13: iz lacivert-gri (Navy600) — koyu mor zemin üzerinde çubuk sınırı
+            // ve yeşil/altın bölgeler daha okunur; SPACE etiketi amber kalır.
+            trackObj.GetComponent<Image>().color = UiTheme.Navy600;
             trackObj.GetComponent<Image>().raycastTarget = false;
             AddRect(trackObj, trackRoot.transform, "TrackImage", new Vector2(0f, 0.30f), new Vector2(1f, 0.68f), Vector2.zero, Vector2.zero);
 

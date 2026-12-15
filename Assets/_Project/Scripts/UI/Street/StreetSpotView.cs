@@ -25,6 +25,7 @@ namespace HouseEdge.UI
         private GameObject _closedBand;
         private GameObject _tooltip;
         private TextMeshProUGUI _tooltipText;
+        private GameObject _playBalloon;
         private bool _closed;
 
         public bool IsClosed { get { return _closed; } }
@@ -37,6 +38,7 @@ namespace HouseEdge.UI
             _closedBand = UiLookup.FindObject(transform, "ClosedBand");
             _tooltip = UiLookup.FindObject(transform, "TooltipPanel");
             _tooltipText = UiLookup.FindText(transform, "TooltipPanel/TooltipText");
+            _playBalloon = UiLookup.FindObject(transform, "PlayBalloon");
 
             Button button = GetComponent<Button>();
             if (button != null)
@@ -46,6 +48,12 @@ namespace HouseEdge.UI
             }
             SetClosed(_closed);
             if (_tooltip != null) _tooltip.SetActive(false);
+            if (_playBalloon != null) _playBalloon.SetActive(false);
+        }
+
+        private void OnDisable()
+        {
+            if (_playBalloon != null) _playBalloon.SetActive(false);
         }
 
         private void OnDestroy()
@@ -64,6 +72,7 @@ namespace HouseEdge.UI
             _closed = closed;
             if (_dimObject != null) _dimObject.SetActive(closed);
             if (_closedBand != null) _closedBand.SetActive(closed);
+            if (closed && _playBalloon != null) _playBalloon.SetActive(false);
         }
 
         public void SetTooltipText(string text)
@@ -74,14 +83,16 @@ namespace HouseEdge.UI
         public void OnPointerEnter(PointerEventData eventData)
         {
             if (_propRect != null) _propRect.localScale = new Vector3(1.06f, 1.06f, 1f);
-            if (_tooltip != null && !_closed) _tooltip.SetActive(true);
-            else if (_tooltip != null) _tooltip.SetActive(true);
+            if (_tooltip != null) _tooltip.SetActive(true);
+            // MR-13 / VP8-37: hover/seçimde etiket üstünde kompakt altın "PLAY" balonu.
+            if (_playBalloon != null) _playBalloon.SetActive(!_closed);
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
             if (_propRect != null) _propRect.localScale = Vector3.one;
             if (_tooltip != null) _tooltip.SetActive(false);
+            if (_playBalloon != null) _playBalloon.SetActive(false);
         }
     }
 }
