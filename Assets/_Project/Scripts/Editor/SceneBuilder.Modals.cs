@@ -520,7 +520,12 @@ namespace HouseEdge.Editor
                 label.verticalAlignment = VerticalAlignmentOptions.Middle;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.overflowMode = TextOverflowModes.Ellipsis;
-                StretchFull(label.rectTransform, CharacterCreationPanel.StepBadgeLabelX, 2f, -8f, -2f);
+                // Sağda tamamlandı tikine yer bırakılır; ATTRIBUTES gerekirse 15 px'e iner.
+                label.enableAutoSizing = true;
+                label.fontSizeMax = CharacterCreationPanel.StepBadgeFontSize;
+                label.fontSizeMin = CharacterCreationPanel.StepBadgeFontSizeMin;
+                StretchFull(label.rectTransform, CharacterCreationPanel.StepBadgeLabelX, 2f,
+                    -CharacterCreationPanel.StepBadgeLabelRightInset, -2f);
 
                 // Tamamlanan adim icin yesil tik rozeti (aktif/siradaki gizli).
                 var checkObj = Child(badgeObj.transform, "BadgeCheck", typeof(RectTransform), typeof(Image));
@@ -537,7 +542,7 @@ namespace HouseEdge.Editor
                 checkRect.anchorMin = new Vector2(1f, 0.5f);
                 checkRect.anchorMax = new Vector2(1f, 0.5f);
                 checkRect.pivot = new Vector2(1f, 0.5f);
-                checkRect.anchoredPosition = new Vector2(-7f, 0f);
+                checkRect.anchoredPosition = new Vector2(-CharacterCreationPanel.StepBadgeCheckInset, 0f);
                 checkRect.sizeDelta = new Vector2(CharacterCreationPanel.StepBadgeCheckSize,
                     CharacterCreationPanel.StepBadgeCheckSize);
                 Sprite tick = FindSprite(ctx, "ui_g_icon_check", "icon_ai_shield_check_a");

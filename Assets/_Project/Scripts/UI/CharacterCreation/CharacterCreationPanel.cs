@@ -40,6 +40,10 @@ namespace HouseEdge.UI
         public const float StepBadgeLabelX = 34f;
         public const float StepBadgeFontSize = 17f;
         public const float StepBadgeCheckSize = 16f;
+        public const float StepBadgeCheckInset = 7f;
+        // Etiket tamamlandı tikinin solunda biter (inset + tik + 4 px boşluk).
+        public const float StepBadgeLabelRightInset = StepBadgeCheckInset + StepBadgeCheckSize + 4f;
+        public const float StepBadgeFontSizeMin = 15f;
         public const float StepCounterX = 1356f;
         public const float StepCounterWidth = 76f;
 

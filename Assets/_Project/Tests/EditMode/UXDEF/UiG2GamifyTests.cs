@@ -414,12 +414,16 @@ namespace HouseEdge.Tests.UXDEF
             {
                 string label = CharacterCreationPanel.StepBadgeLabel(i);
                 Assert.That(labels.Add(label), Is.True, "rozet etiketi tekrarsiz: " + label);
+                // Etiket tamamlandi tikinin solunda biter; en kucuk otomatik boyutta sigar.
                 float available = CharacterCreationPanel.StepBadgeWidth
-                    - CharacterCreationPanel.StepBadgeLabelX - 8f;
-                Assert.That(TextWidth(label, CharacterCreationPanel.StepBadgeFontSize),
-                    Is.LessThanOrEqualTo(available), label + " rozete sigar");
+                    - CharacterCreationPanel.StepBadgeLabelX - CharacterCreationPanel.StepBadgeLabelRightInset;
+                Assert.That(TextWidth(label, CharacterCreationPanel.StepBadgeFontSizeMin),
+                    Is.LessThanOrEqualTo(available), label + " tike binmeden rozete sigar");
             }
             Assert.That(CharacterCreationPanel.StepBadgeFontSize, Is.GreaterThanOrEqualTo(16f));
+            Assert.That(CharacterCreationPanel.StepBadgeFontSizeMin, Is.GreaterThanOrEqualTo(14f));
+            Assert.That(CharacterCreationPanel.StepBadgeLabelRightInset, Is.GreaterThanOrEqualTo(
+                CharacterCreationPanel.StepBadgeCheckInset + CharacterCreationPanel.StepBadgeCheckSize));
             Assert.That(CharacterCreationPanel.StepBadgeHeight, Is.GreaterThanOrEqualTo(40f));
 
             // Aktif altin, biten krem + yesil tik, siradaki lacivert.
