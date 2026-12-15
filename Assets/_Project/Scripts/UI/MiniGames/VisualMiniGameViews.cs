@@ -126,16 +126,28 @@ namespace HouseEdge.UI
         }
 
         public static Button CreateSolidButton(Transform parent, string name, string label, Color background,
-            Color foreground, float x, float y, float width, float height, float fontSize, Action onClick)
+            Color foreground, float x, float y, float width, float height, float fontSize, Action onClick,
+            Sprite surfaceSprite = null)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
             obj.transform.SetParent(parent, false);
             PlaceFixed(obj, x, y, width, height);
             var image = obj.GetComponent<Image>();
-            image.color = background;
+            if (surfaceSprite != null)
+            {
+                // FIX-21 / VP10-16: 9-slice kapsül (ui_pill_bg_a) + renk tonu; düz bar değil.
+                image.sprite = surfaceSprite;
+                image.type = Image.Type.Sliced;
+                image.color = background;
+            }
+            else
+            {
+                image.color = background;
+            }
             var outline = obj.GetComponent<Outline>();
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-            outline.effectColor = new Color(GoldBorder.r, GoldBorder.g, GoldBorder.b, 0.65f);
+            outline.effectDistance = surfaceSprite != null ? new Vector2(2f, -2f) : new Vector2(1.5f, -1.5f);
+            outline.effectColor = new Color(GoldBorder.r, GoldBorder.g, GoldBorder.b,
+                surfaceSprite != null ? 0.9f : 0.65f);
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;
             button.transition = Button.Transition.ColorTint;
@@ -301,13 +313,14 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect HiLoPot = new UiLayoutRect(460f, 58f, 280f, 54f);
         public static readonly UiLayoutRect HiLoInfo = new UiLayoutRect(440f, 130f, 400f, 84f);
         public static readonly UiLayoutRect HiLoRules = new UiLayoutRect(860f, 58f, 370f, 230f);
-        public static readonly UiLayoutRect HiLoDivider = new UiLayoutRect(40f, 296f, 1220f, 2f);
-        public static readonly UiLayoutRect HiLoPrevLabel = new UiLayoutRect(400f, 302f, 500f, 22f);
+        public static readonly UiLayoutRect HiLoDivider = new UiLayoutRect(40f, 290f, 1220f, 2f);
+        public static readonly UiLayoutRect HiLoPrevLabel = new UiLayoutRect(400f, 294f, 500f, 22f);
         public const int HiLoHistoryCount = 5;
-        public const float HiLoMiniCardWidth = 56f;
-        public const float HiLoMiniCardHeight = 72f;
+        // FIX-21 / VP10-16: önceki kartlar 72x100 (okunur face/pip, çuhaya sığar).
+        public const float HiLoMiniCardWidth = 72f;
+        public const float HiLoMiniCardHeight = 100f;
         public const float HiLoMiniCardGap = 12f;
-        public const float HiLoMiniCardTop = 330f;
+        public const float HiLoMiniCardTop = 318f;
 
         public static UiLayoutRect RelativeTo(UiLayoutRect childAbs, UiLayoutRect parentAbs)
         {
@@ -473,8 +486,13 @@ namespace HouseEdge.UI
         private Transform _visualRoot;
         private Transform _betChipsRoot;
         private TextMeshProUGUI _maxBetText;
+        private readonly Dictionary<int, Image> _betChipRings = new Dictionary<int, Image>();
+        private int _selectedBetChip;
 
         public GameKind ShownKind { get; private set; }
+
+        /// <summary>Eylem düğmeleri için 9-slice kapsül sprite'ı (ui_pill_bg_a); yoksa null.</summary>
+        public Sprite ActionPillSprite { get { return roulettePillSprite; } }
 
         // Hi-Lo
         private GameObject _hiLoRoot;
@@ -1837,12 +1855,68 @@ namespace HouseEdge.UI
                 for (int i = 0; i < denominations.Length; i++)
                 {
                     int amount = denominations[i];
-                    x = MakeChipButton(_betChipsRoot, "BetChip" + amount + "Button", amount.ToString(), x, ChipColor(amount),
+                    x = MakeChipButton(_betChipsRoot, "BetChip" + amount + "Button", amount.ToString(), x, ChipColor(amount), amount,
                         delegate { if (_host != null) _host.OnBetChipClicked(amount); }) + 8f;
                 }
                 x = MakeStepButton(_betChipsRoot, "BetPlusButton", "+", x,
                     delegate { if (_host != null) _host.OnBetStepClicked(10); });
             }
+            EnsureBetChipRings();
+        }
+
+        /// <summary>
+        /// FIX-21: seçili bahis fişi altın halkayla (arkada 54 px altın fiş silueti)
+        /// vurgulanır. Bet tutarı bir fiş değerine eşit değilse halka gizlenir.
+        /// </summary>
+        public void SetSelectedBetChip(int bet)
+        {
+            _selectedBetChip = MiniGameVisualPlanner.SelectedBetChip(bet);
+            EnsureBetChipRings();
+            foreach (KeyValuePair<int, Image> pair in _betChipRings)
+            {
+                if (pair.Value != null) pair.Value.gameObject.SetActive(pair.Key == _selectedBetChip);
+            }
+        }
+
+        private void EnsureBetChipRings()
+        {
+            if (_betChipsRoot == null) return;
+            for (int i = 0; i < MiniGameVisualPlanner.BetChipDenominations.Length; i++)
+            {
+                int amount = MiniGameVisualPlanner.BetChipDenominations[i];
+                if (_betChipRings.ContainsKey(amount) && _betChipRings[amount] != null) continue;
+                Transform chip = _betChipsRoot.Find("BetChip" + amount + "Button");
+                if (chip == null) continue;
+                CreateChipRing(amount, chip);
+            }
+            foreach (KeyValuePair<int, Image> pair in _betChipRings)
+            {
+                if (pair.Value != null) pair.Value.gameObject.SetActive(pair.Key == _selectedBetChip);
+            }
+        }
+
+        private void CreateChipRing(int amount, Transform chip)
+        {
+            var ringObj = new GameObject("BetChip" + amount + "SelectedRing", typeof(RectTransform), typeof(Image));
+            ringObj.transform.SetParent(chip.parent, false);
+            ringObj.transform.SetSiblingIndex(chip.GetSiblingIndex());
+            var chipRect = chip.GetComponent<RectTransform>();
+            const float pad = 5f;
+            if (chipRect != null)
+            {
+                float w = chipRect.sizeDelta.x;
+                float h = chipRect.sizeDelta.y;
+                float top = -chipRect.anchoredPosition.y;
+                MiniGameUiStyle.PlaceFixed(ringObj, chipRect.anchoredPosition.x - pad, top - pad,
+                    w + pad * 2f, h + pad * 2f);
+            }
+            var ring = ringObj.GetComponent<Image>();
+            ring.sprite = chipBlankSprite;
+            ring.preserveAspect = true;
+            ring.color = MiniGameUiStyle.Gold;
+            ring.raycastTarget = false;
+            ringObj.SetActive(false);
+            _betChipRings[amount] = ring;
         }
 
         private static Color ChipColor(int amount)
@@ -1854,7 +1928,7 @@ namespace HouseEdge.UI
             return new Color(0.55f, 0.32f, 0.66f, 1f);
         }
 
-        private float MakeChipButton(Transform parent, string name, string label, float x, Color color, Action onClick)
+        private float MakeChipButton(Transform parent, string name, string label, float x, Color color, int amount, Action onClick)
         {
             const float size = 44f;
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
@@ -1895,6 +1969,7 @@ namespace HouseEdge.UI
             text.fontSizeMax = MiniGameHostLayout.ChipFontSize;
             MiniGameUiStyle.Stretch(text.rectTransform, 1f, 1f);
             if (onClick != null) button.onClick.AddListener(delegate { onClick(); });
+            CreateChipRing(amount, obj.transform);
             return x + size;
         }
 

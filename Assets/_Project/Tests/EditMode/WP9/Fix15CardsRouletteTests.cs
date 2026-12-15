@@ -660,6 +660,122 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void Cards_FaceCardsAndAces_AllSuitsHaveNonBlankArtAndReadableCorners()
+        {
+            int[] faceRanks = { 1, 11, 12, 13 };
+            for (int s = 0; s < SuitEnums.Length; s++)
+            {
+                for (int r = 0; r < faceRanks.Length; r++)
+                {
+                    int rank = faceRanks[r];
+                    string token = RankTokens[rank - 1];
+                    string path = CardPath(SuitEnums[s], rank);
+                    PngImage png = LoadPng(path);
+
+                    // Merkez sanat bolgesi (kose indeksleri disarida): bos krem olmamali.
+                    int artPixels = 0;
+                    for (int y = 72; y < 290; y++)
+                    {
+                        for (int x = 56; x < 200; x++)
+                        {
+                            if (png.IsGlyph(x, y)) artPixels++;
+                        }
+                    }
+                    Assert.Greater(artPixels, 1200,
+                        SuitWords[s] + " " + token + ": merkez sanat bos krem gorunuyor (glyph=" + artPixels + ")");
+
+                    // Kose rank + suit indeksi gulotu var ve alt-sag 180 derece kopya da bos degil.
+                    MaskResult topLeft = AnalyzeRegion(png, 14, 22, 57, 108, GlyphMask);
+                    MaskResult bottomRight = AnalyzeRegion(png, CardW - 57, CardH - 108, CardW - 14, CardH - 22, GlyphMask);
+                    Assert.GreaterOrEqual(topLeft.Count, 2, SuitWords[s] + " " + token + ": sol ust kose indeksi eksik");
+                    Assert.GreaterOrEqual(bottomRight.Count, 2, SuitWords[s] + " " + token + ": sag alt kose indeksi eksik");
+
+                    // Meta sprite adi Unity tek-sprite "_0" sonekini tasir ve kucuk harf
+                    // cozumleme anahtari dosya adiyla eslesir.
+                    string meta = File.ReadAllText(path + ".meta");
+                    StringAssert.Contains("name: " + Path.GetFileNameWithoutExtension(path) + "_0", meta,
+                        "Sprite adi dosya adi + _0 olmali: " + path);
+                    List<string> lookupKeys = MiniGameVisualPlanner.CardSpriteLookupKeys(
+                        Path.GetFileNameWithoutExtension(path) + "_0");
+                    Assert.AreEqual(MiniGameVisualPlanner.CardSpriteKey(rank, SuitEnums[s]).ToLowerInvariant(), lookupKeys[1],
+                        "Host sozluk anahtari dosya adinin kucuk harfi olmali");
+                }
+            }
+        }
+
+        [Test]
+        public void Cards_SpriteCandidates_All52Lowercase_AndResolveFaceCardsInHostDictionary()
+        {
+            // Host MergeSerializedCardSprites: sprite.name ("card_hearts_K_0") ->
+            // kucuk harf tam ad + "_0" kirpilmis dosya adi anahtarlari.
+            var hostDictionary = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int s = 0; s < SuitEnums.Length; s++)
+            {
+                for (int rank = 1; rank <= 13; rank++)
+                {
+                    string fileBase = MiniGameVisualPlanner.CardSpriteKey(rank, SuitEnums[s]);
+                    string unitySpriteName = fileBase + "_0";
+                    List<string> keys = MiniGameVisualPlanner.CardSpriteLookupKeys(unitySpriteName);
+                    Assert.AreEqual(2, keys.Count, "Iki anahtar beklenir: " + unitySpriteName);
+                    foreach (string key in keys) hostDictionary[key] = unitySpriteName;
+
+                    List<string> candidates = MiniGameVisualPlanner.CardSpriteCandidates(rank, SuitEnums[s]);
+                    Assert.GreaterOrEqual(candidates.Count, 2);
+                    for (int i = 0; i < candidates.Count; i++)
+                    {
+                        Assert.AreEqual(candidates[i].ToLowerInvariant(), candidates[i],
+                            "Tum adaylar kucuk harf olmali: " + fileBase + " -> " + candidates[i]);
+                    }
+                    Assert.AreEqual(fileBase.ToLowerInvariant(), candidates[0]);
+                    string resolved = null;
+                    for (int i = 0; i < candidates.Count && resolved == null; i++)
+                    {
+                        string lookup = MiniGameVisualPlanner.NormalizeCardSpriteKey(candidates[i]);
+                        if (hostDictionary.TryGetValue(lookup, out resolved)) break;
+                    }
+                    Assert.AreEqual(unitySpriteName, resolved,
+                        "Kart host sozlugunde cozulmeli: " + fileBase);
+                }
+            }
+            // Ozellikle eski hatanin oldugu face kartlari:
+            Assert.AreEqual("card_hearts_k", MiniGameVisualPlanner.CardSpriteCandidates(13, Suit.Hearts)[0]);
+            Assert.AreEqual("card_spades_a", MiniGameVisualPlanner.CardSpriteCandidates(1, Suit.Spades)[0]);
+            Assert.AreEqual("card_diamonds_q", MiniGameVisualPlanner.CardSpriteCandidates(12, Suit.Diamonds)[0]);
+            Assert.AreEqual("card_clubs_j", MiniGameVisualPlanner.CardSpriteCandidates(11, Suit.Clubs)[0]);
+        }
+
+        [Test]
+        public void Blackjack_DealerUpCardAndTotals_NeverHaveLeadingZero()
+        {
+            Assert.AreEqual("5", MiniGameVisualPlanner.RankLabel(5));
+            Assert.AreEqual("10", MiniGameVisualPlanner.RankLabel(10));
+            Assert.AreEqual("A", MiniGameVisualPlanner.RankLabel(1));
+            Assert.AreEqual("K", MiniGameVisualPlanner.RankLabel(13));
+            for (int rank = 1; rank <= 13; rank++)
+            {
+                string label = MiniGameVisualPlanner.RankLabel(rank);
+                Assert.IsFalse(label.StartsWith("0", StringComparison.Ordinal), "Rank etiketi bastaki sifiri tasimaz: " + rank);
+            }
+            for (int total = 0; total <= 21; total++)
+            {
+                string dealer = MiniGameVisualPlanner.BlackjackDealerLabel(false, new CardState(5, Suit.Hearts), total);
+                string you = MiniGameVisualPlanner.BlackjackPlayerLabel(total);
+                Assert.AreEqual("Dealer: " + total, dealer);
+                Assert.AreEqual("You: " + total, you);
+                Assert.IsFalse(dealer.Contains(": 0") && total >= 10, "Toplam iki haneli olmali: " + dealer);
+            }
+            Assert.AreEqual("Dealer: 5 + ?", MiniGameVisualPlanner.BlackjackDealerLabel(true, new CardState(5, Suit.Hearts), 0));
+            Assert.AreEqual("Dealer: 10 + ?", MiniGameVisualPlanner.BlackjackDealerLabel(true, new CardState(10, Suit.Hearts), 0));
+            Assert.AreEqual("Dealer: A + ?", MiniGameVisualPlanner.BlackjackDealerLabel(true, new CardState(1, Suit.Spades), 0));
+            Assert.AreEqual("Dealer: K + ?", MiniGameVisualPlanner.BlackjackDealerLabel(true, new CardState(13, Suit.Hearts), 0));
+            Assert.AreEqual("Dealer: 0", MiniGameVisualPlanner.BlackjackDealerLabel(false, new CardState(5, Suit.Hearts), 0));
+            Assert.AreEqual("Dealer: 5", MiniGameVisualPlanner.BlackjackDealerLabel(false, new CardState(5, Suit.Hearts), 5));
+            Assert.AreEqual("Dealer: 10", MiniGameVisualPlanner.BlackjackDealerLabel(false, new CardState(10, Suit.Hearts), 10));
+            // Dealer/You etiket boyu 26 px korunur (>= 18 okunur).
+            Assert.AreEqual(26f, MiniGameVisualLayout.BlackjackLabelFontSize, 0.01f);
+        }
+
+        [Test]
         public void Host_ResolvedSession_ShowsPlayAgainInActionsBand()
         {
             Assert.IsTrue(MiniGameHostState.ShouldShowPlayAgain(true, true, 0),

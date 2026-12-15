@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
@@ -108,9 +109,41 @@ namespace HouseEdge.MiniGames
             return candidates;
         }
 
+        /// <summary>
+        /// FIX-21: kart sprite sözlüğü anahtarı her zaman küçük harftir.
+        /// Face kartlarda (A/J/Q/K) dosya adı büyük harf taşıdığı için
+        /// ("card_hearts_K") ham adayla arama yapmak null döndürüyordu;
+        /// tüm adaylar ve sözlük anahtarları bu yardımcıyla normalize edilir.
+        /// </summary>
+        public static string NormalizeCardSpriteKey(string spriteName)
+        {
+            if (string.IsNullOrEmpty(spriteName)) return "";
+            return spriteName.Trim().ToLowerInvariant();
+        }
+
+        /// <summary>
+        /// Bir Sprite adından sözlüğe yazılacak anahtarlar: küçük harf tam ad
+        /// ("card_hearts_k_0") + Unity "_0" soneki kırpılmış dosya adı
+        /// ("card_hearts_k").
+        /// </summary>
+        public static List<string> CardSpriteLookupKeys(string spriteName)
+        {
+            var keys = new List<string>();
+            string key = NormalizeCardSpriteKey(spriteName);
+            if (string.IsNullOrEmpty(key)) return keys;
+            AddUnique(keys, key);
+            if (key.EndsWith("_0", StringComparison.Ordinal) && key.Length > 2)
+            {
+                AddUnique(keys, key.Substring(0, key.Length - 2));
+            }
+            return keys;
+        }
+
         private static void AddUnique(List<string> list, string value)
         {
-            if (!string.IsNullOrEmpty(value) && !list.Contains(value)) list.Add(value);
+            if (string.IsNullOrEmpty(value)) return;
+            string key = NormalizeCardSpriteKey(value);
+            if (key.Length > 0 && !list.Contains(key)) list.Add(key);
         }
 
         // ---------------------------------------------------------------- rulet
@@ -220,19 +253,47 @@ namespace HouseEdge.MiniGames
         }
 
         /// <summary>
-        /// Blackjack dealer etiketi: delikli kart gizliyken "Dealer: 10 + ?" (10 tek
-        /// glif olarak "10", "0" değil), açıldığında "Dealer: 17".
+        /// FIX-21: ekranda görünen rank etiketi (baştaki sıfır yok):
+        /// A, 2..10, J, Q, K. Dosya adı için RankToken kullanılmaya devam eder.
+        /// </summary>
+        public static string RankLabel(int rank)
+        {
+            if (rank <= 0) return "";
+            switch (rank)
+            {
+                case 1: return "A";
+                case 11: return "J";
+                case 12: return "Q";
+                case 13: return "K";
+                default: return rank.ToString(CultureInfo.InvariantCulture);
+            }
+        }
+
+        /// <summary>
+        /// Blackjack dealer etiketi: delikli kart gizliyken "Dealer: 5 + ?",
+        /// "Dealer: 10 + ?", "Dealer: K + ?" (baştaki sıfır yok); açıldığında
+        /// "Dealer: 17" / "Dealer: 5".
         /// </summary>
         public static string BlackjackDealerLabel(bool holeHidden, CardState upCard, int dealerTotal)
         {
-            if (!holeHidden) return "Dealer: " + dealerTotal.ToString();
+            if (!holeHidden) return "Dealer: " + Math.Max(0, dealerTotal).ToString(CultureInfo.InvariantCulture);
             if (upCard.Rank <= 0) return "Dealer";
-            return "Dealer: " + RankToken(upCard.Rank) + " + ?";
+            return "Dealer: " + RankLabel(upCard.Rank) + " + ?";
         }
 
         public static string BlackjackPlayerLabel(int total)
         {
-            return "You: " + total.ToString();
+            return "You: " + Math.Max(0, total).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Bahis tutarı bir fiş değerine birebir eşitse o fiş seçilidir; değilse 0.</summary>
+        public static int SelectedBetChip(int bet)
+        {
+            for (int i = 0; i < BetChipDenominations.Length; i++)
+            {
+                if (BetChipDenominations[i] == bet) return bet;
+            }
+            return 0;
         }
 
         // ---------------------------------------------------------------- slot
