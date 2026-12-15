@@ -151,6 +151,15 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
+        public void ShellReveal_NamesThePearl_LikeTheTableHeader()
+        {
+            StringAssert.Contains("PEARL", MiniTableTheme.SubtitleFor(GameKind.ShellGame));
+            Assert.AreEqual("Pearl under cup 2", StreetMiniTableView.ShellRevealPrompt(1));
+            Assert.LessOrEqual(EstimateWidth(StreetMiniTableView.ShellRevealPrompt(2),
+                StreetMiniTableLayout.ShellPromptFontSize), StreetMiniTableLayout.ShellPrompt.Width - 16f);
+        }
+
+        [Test]
         public void CrapsGuessButtons_OnlyTheCurrentPickStaysGold()
         {
             // Under seçilip sonra Over seçilince Under kendi krem sprite'ına dönmeli;

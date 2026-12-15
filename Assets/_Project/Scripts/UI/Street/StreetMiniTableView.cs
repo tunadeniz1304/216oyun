@@ -3556,7 +3556,13 @@ namespace HouseEdge.UI
             if (_cupLiftTarget != null && position < _cupLiftTarget.Length)
                 _cupLiftTarget[position] = MiniTableTheme.CupRevealLift;
             ShowPearlAt(position);
-            UiLookup.SetText(_shellPromptText, "Ball under cup " + (position + 1));
+            UiLookup.SetText(_shellPromptText, ShellRevealPrompt(position));
+        }
+
+        /// <summary>Açılış ipucu masanın başlığıyla aynı dili konuşur ("3 CUPS · ONE PEARL").</summary>
+        public static string ShellRevealPrompt(int position)
+        {
+            return "Pearl under cup " + (position + 1);
         }
 
         private void StopShuffle()
