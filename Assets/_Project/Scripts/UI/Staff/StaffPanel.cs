@@ -4,8 +4,10 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace HouseEdge.UI
@@ -14,34 +16,80 @@ namespace HouseEdge.UI
     /// W2b personel paneli: kadro (portre, rol, yetenek/sadakat, moral ve
     /// yorgunluk cubuklari, maas, aciklanmis gizli ozellik), 3 adaydan ise
     /// alma (10 rol basamak/oda kapilari StaffGenerator'da), kov/izin/prim/zam
-    /// ve atamalar (krupiye->masa, mudur->mekan). Kendi sol-alt "Staff"
-    /// dugmesiyle acilir; Plan panelinin disindadir ve ona dokunulmaz.
-    /// Tum kurallar StaffManager/StaffGenerator'dadir; panel yalnizca sunar.
+    /// ve atamalar (krupiye->masa, mudur->mekan). FIX-9: ASCII metreler
+    /// segmentli altin/yesil barlara donustu; aday kartlari esit 96 px
+    /// yukseklikte, liste RectMask2D viewport + scrollbar ile tam satir gosterir.
     /// </summary>
     public class StaffPanel : MonoBehaviour
     {
         [SerializeField] private Sprite[] staffSprites;
 
-        // BUG-R7-07: bolum olculeri tek yerde; hem LayoutSections hem EditMode
-        // sinir kutusu testi ayni degerleri kullanir. Aday satiri portrenin
-        // (104 px) tasmamasi icin 156 px; atama satirlari 44 px (CreateListButton).
-        public const int RosterRowHeight = 188;
-        public const int CandidateRowHeight = 156;
+        // FIX-9: bolum olculeri tek yerde; hem LayoutSections hem EditMode
+        // sinir kutusu testi ayni degerleri kullanir.
+        public const int RosterRowHeight = 124;
+        public const int CandidateRowHeight = 96;
         public const int AssignmentRowHeight = 44;
         public const int RowSpacing = 8;
         public const float ContentPaddingX = 24f;
-        public const float ContentTopPadding = 16f;
+        public const float ContentTopPadding = 8f;
         public const float ContentBottomPadding = 24f;
-        public const float HeadingHeight = 36f;
+        public const float HeadingHeight = 34f;
         public const float HeadingGap = 8f;
-        public const float SectionGap = 16f;
-        public const float RefreshButtonHeight = 48f;
+        public const float SectionGap = 14f;
+        public const float RefreshButtonHeight = 40f;
         public const float RefreshGap = 12f;
         public const float RefreshButtonWidth = 280f;
         public const float InfoRowHeight = 52f;
-        public const float LockedLineHeight = 30f;
-        public const float LockedTopPadding = 24f;
+        public const float LockedLineHeight = 28f;
+        public const float LockedTopPadding = 12f;
         public const float DefaultContentWidth = 1244f;
+
+        public const float PanelWidth = 1280f;
+        public const float PanelHeight = 820f;
+        public const float PanelScreenX = 320f;
+        public const float PanelScreenY = 130f;
+        public const float ViewportInsetX = 18f;
+        public const float ViewportTop = 122f;
+        public const float ViewportHeight = 656f;
+        public const float ScrollHintTop = 782f;
+
+        public const int BarSegmentCount = 10;
+        public const float BarSegmentWidth = 10f;
+        public const float BarSegmentHeight = 12f;
+        public const float BarSegmentGap = 2f;
+        public const float BarWidth = BarSegmentCount * BarSegmentWidth + (BarSegmentCount - 1) * BarSegmentGap;
+
+        public const float SummaryFontSize = 20f;
+        public const float RowTitleFontSize = 22f;
+        public const float CandidateTitleFontSize = 21f;
+        public const float RowBodyFontSize = 17f;
+        public const float CandidateBodyFontSize = 16f;
+        public const float BarLabelFontSize = 18f;
+        public const float ActionButtonFontSize = 18f;
+        public const float LockedRolesFontSize = 18f;
+
+        public const float PortraitSizeRoster = 104f;
+        public const float PortraitSizeCandidate = 80f;
+        public const float RosterButtonHeight = 40f;
+        public const float CandidateHireWidth = 132f;
+        public const float CandidateHireHeight = 42f;
+
+        public static readonly Color RowBackgroundColor = UiTheme.Hex("243A50");
+        public static readonly Color PortraitBackgroundColor = UiTheme.Hex("162132");
+        public static readonly Color RowTitleColor = UiTheme.Light100;
+        public static readonly Color RowBodyColor = UiTheme.ModalBodyText;
+        public static readonly Color BarTrackColor = UiTheme.Hex("3B4B60");
+        public static readonly Color MoraleFillGold = UiTheme.Gold400;
+        public static readonly Color FatigueFillGreen = UiTheme.Green500;
+        public static readonly Color FatigueFillAmber = UiTheme.Gold400;
+        public static readonly Color BarDangerColor = UiTheme.ModalDanger;
+        public static readonly Color HireButtonColor = UiTheme.Green500;
+        public static readonly Color HireButtonTextColor = UiTheme.Ink900;
+        public static readonly Color FireButtonColor = UiTheme.Red600;
+        public static readonly Color FireButtonTextColor = UiTheme.Cream100;
+        public static readonly Color ActionButtonColor = UiTheme.Cream100;
+        public static readonly Color ActionButtonTextColor = UiTheme.Ink900;
+        public static readonly Color LockedRolesColor = UiTheme.ModalBodyText;
 
         /// <summary>Kaydirma icerigindeki bolum dikdortgenleri (sol-ust orijin).</summary>
         public struct SectionLayout
@@ -65,6 +113,8 @@ namespace HouseEdge.UI
         private RectTransform _scrollContent;
         private TextMeshProUGUI _summaryText;
         private TextMeshProUGUI _lockedRolesText;
+        private TextMeshProUGUI _scrollHintText;
+        private ScrollRect _scrollRect;
         private Transform _rosterHeading;
         private Transform _candidatesHeading;
         private Transform _assignmentsHeading;
@@ -78,6 +128,64 @@ namespace HouseEdge.UI
         private bool _isOpen;
 
         public bool IsOpen { get { return _isOpen; } }
+
+        // ---- 1920x1080 sinir kutusu ve renk yardimcilari (saf, test edilebilir) ----
+
+        public static Rect PanelScreenRect()
+        {
+            return new Rect(PanelScreenX, PanelScreenY, PanelWidth, PanelHeight);
+        }
+
+        public static Rect ViewportScreenRect()
+        {
+            return new Rect(PanelScreenX + ViewportInsetX, PanelScreenY + ViewportTop,
+                DefaultContentWidth, ViewportHeight);
+        }
+
+        public static Color MoraleFillColor(int value)
+        {
+            return value < 30 ? BarDangerColor : MoraleFillGold;
+        }
+
+        public static Color FatigueFillColor(int value)
+        {
+            if (value <= 30) return FatigueFillGreen;
+            if (value <= 60) return FatigueFillAmber;
+            return BarDangerColor;
+        }
+
+        public static int FilledSegmentCount(int value)
+        {
+            int clamped = Mathf.Clamp(value, 0, 100);
+            int filled = Mathf.RoundToInt(clamped / 100f * BarSegmentCount);
+            return Mathf.Clamp(filled, 0, BarSegmentCount);
+        }
+
+        public static string BuildMemberTitleLine(string displayName, string roleName)
+        {
+            return (displayName ?? "") + " · " + (roleName ?? "");
+        }
+
+        public static string BuildMemberDetailLine(int skill, int loyalty, int wagePerNight, string traitName, bool wantsLeave)
+        {
+            string line = "Skill " + skill + "/5 · Loyalty " + loyalty + "/5 · "
+                + HudTextFormatter.FormatCash(wagePerNight) + "/night · Trait: " + (traitName ?? "");
+            if (wantsLeave) line += " · Wants leave tonight!";
+            return line;
+        }
+
+        public static string BuildCandidateSummaryLine(int skill, int loyalty, int wagePerNight, int joinedNight)
+        {
+            return "Skill " + skill + "/5 · Loyalty " + loyalty + "/5 · "
+                + HudTextFormatter.FormatCash(wagePerNight) + "/night · Joined night " + joinedNight;
+        }
+
+        public static string FormatScrollHint(float contentHeight)
+        {
+            return contentHeight > ViewportHeight + 0.5f
+                ? "Scroll for assignments and locked roles below ↓"
+                : "All staff sections shown";
+        }
 
         /// <summary>GameBootstrap/ilerideki baglayicilar icin (panel kendi kendini de cozer).</summary>
         public void Bind(GameSession session, StaffManager staffManager, NightController nightController)
@@ -155,6 +263,7 @@ namespace HouseEdge.UI
             Refresh();
             SetPanelVisible(true);
             _isOpen = true;
+            if (_scrollRect != null) _scrollRect.verticalNormalizedPosition = 1f;
         }
 
         public void Close()
@@ -196,9 +305,12 @@ namespace HouseEdge.UI
             if (locked.Count > 0)
             {
                 var builder = new StringBuilder();
-                builder.Append("Locked roles:\n");
-                for (int i = 0; i < locked.Count; i++) builder.Append(locked[i]).Append("\n");
-                UiLookup.SetText(_lockedRolesText, builder.ToString());
+                builder.Append("<b><color=#F6C34E>Locked roles</color></b>\n");
+                for (int i = 0; i < locked.Count; i++)
+                {
+                    builder.Append("• ").Append(locked[i].Replace(" - ", " — ")).Append("\n");
+                }
+                UiLookup.SetText(_lockedRolesText, builder.ToString().TrimEnd());
             }
             else
             {
@@ -240,9 +352,11 @@ namespace HouseEdge.UI
             layout.RosterList = new Rect(left, cursor, boxWidth, rosterHeight);
             cursor += rosterHeight + SectionGap;
 
-            layout.CandidatesHeading = new Rect(left, cursor, boxWidth, HeadingHeight);
-            cursor += HeadingHeight + HeadingGap;
-            layout.RefreshButton = new Rect(left, cursor, RefreshButtonWidth, RefreshButtonHeight);
+            // Aday basligi ve "New candidates" dugmesi ayni satirda: baslik
+            // solda, dugme sagda; ilk aday karti dugmeden 12 px asagida baslar.
+            layout.CandidatesHeading = new Rect(left, cursor, 400f, HeadingHeight);
+            float refreshWidth = Mathf.Min(RefreshButtonWidth, Mathf.Max(120f, boxWidth - 420f));
+            layout.RefreshButton = new Rect(left + boxWidth - refreshWidth, cursor, refreshWidth, RefreshButtonHeight);
             cursor += RefreshButtonHeight + RefreshGap;
             float candidateHeight = SectionHeight(candidateRows, CandidateRowHeight);
             layout.CandidateList = new Rect(left, cursor, boxWidth, candidateHeight);
@@ -254,7 +368,9 @@ namespace HouseEdge.UI
             layout.AssignmentList = new Rect(left, cursor, boxWidth, assignmentHeight);
             cursor += assignmentHeight + SectionGap;
 
-            float lockedHeight = lockedLines > 0 ? LockedTopPadding + lockedLines * LockedLineHeight : 0f;
+            float lockedHeight = lockedLines > 0
+                ? LockedTopPadding + (lockedLines + 1) * LockedLineHeight
+                : 0f;
             layout.LockedRoles = new Rect(left, cursor, boxWidth, lockedHeight);
             cursor += lockedHeight;
             layout.ContentHeight = cursor + ContentBottomPadding;
@@ -279,6 +395,7 @@ namespace HouseEdge.UI
 
             _scrollContent.offsetMin = new Vector2(_scrollContent.offsetMin.x, -layout.ContentHeight);
             _scrollContent.offsetMax = new Vector2(_scrollContent.offsetMax.x, 0f);
+            UiLookup.SetText(_scrollHintText, FormatScrollHint(layout.ContentHeight));
         }
 
         private static float SectionHeight(int rowCount, int rowHeight)
@@ -350,48 +467,68 @@ namespace HouseEdge.UI
             int raiseTo = StaffManager.SuggestRaiseWage(catalog, member);
 
             var row = CreateRow(_rosterRoot, RosterRowHeight);
-            CreatePortrait(row.transform, PortraitKey(member.StaffId, member.RoleKind), RosterRowHeight);
-            CreateInfoText(row.transform, BuildMemberInfo(member, state, catalog, onLeave));
+            CreatePortrait(row.transform, PortraitKey(member.StaffId, member.RoleKind), PortraitSizeRoster, 10f, 10f);
+            string roleName = RoleDisplayName(catalog, member.RoleKind);
+            CreateStretchTopText(row.transform, "Name",
+                BuildMemberTitleLine(member.DisplayName, roleName), 126f, 12f, 3f, 28f,
+                RowTitleFontSize, 17f, RowTitleColor, true);
+            CreateStretchTopText(row.transform, "Meta",
+                BuildMemberDetailLine(member.Skill, member.Loyalty, member.WagePerNight,
+                    StaffManager.GetTraitDisplayName(member.HiddenTrait, member.TraitRevealed),
+                    member.LeaveRequested && !onLeave),
+                126f, 12f, 30f, 21f, RowBodyFontSize, 14f, RowBodyColor, false);
 
-            float x = 124f;
-            CreateRowButton(row.transform, onLeave ? "Back" : "Leave", x, delegate
+            RectTransform statusLine = CreateStretchRect(row.transform, "StatusLine", 126f, 12f, 52f, 22f);
+            CreateBarGroup(statusLine, "Morale", member.Morale, 0f, MoraleFillColor(member.Morale));
+            CreateBarGroup(statusLine, "Fatigue", member.Fatigue, 252f, FatigueFillColor(member.Fatigue));
+            string assignment = BuildAssignmentText(member, state, catalog);
+            if (onLeave) assignment += " · On leave tonight";
+            TextMeshProUGUI assignmentText = CreateAnchoredText(statusLine, "Assignment", assignment,
+                16f, 13f, RowBodyColor, false, 512f, 0f, 400f, 22f);
+            assignmentText.rectTransform.anchorMin = new Vector2(0f, 0f);
+            assignmentText.rectTransform.anchorMax = new Vector2(1f, 1f);
+            assignmentText.rectTransform.offsetMin = new Vector2(512f, 0f);
+            assignmentText.rectTransform.offsetMax = new Vector2(0f, 0f);
+
+            float x = 126f;
+            CreateRowButton(row.transform, onLeave ? "Back" : "Leave", x, 120f, false, delegate
             {
                 AudioManager.Click();
                 bool nowOnLeave = StaffManager.IsOnLeaveTonight(state, member);
                 StaffOk(EnsureStaffManager() != null && EnsureStaffManager().SetOnLeave(staffId, !nowOnLeave),
                     nowOnLeave ? "Back on duty tonight." : "On leave tonight (fatigue resets).");
             });
-            x += 154f;
-            CreateRowButton(row.transform, "Bonus " + HudTextFormatter.FormatCash(bonusAmount), x, delegate
+            x += 120f + RowSpacing;
+            CreateRowButton(row.transform, "Bonus " + HudTextFormatter.FormatCash(bonusAmount), x, 140f, false, delegate
             {
                 AudioManager.Click();
                 StaffOk(EnsureStaffManager() != null && EnsureStaffManager().GrantBonus(staffId, bonusAmount),
                     "Bonus paid.");
             });
-            x += 154f;
+            x += 140f + RowSpacing;
             CreateRowButton(row.transform,
                 raiseTo > 0 ? "Raise to " + HudTextFormatter.FormatCash(raiseTo) : "Raise (max)",
-                x, delegate
+                x, 160f, false, delegate
                 {
                     AudioManager.Click();
                     if (raiseTo <= 0) { Toast("Already at the top of this role's pay band."); return; }
                     StaffOk(EnsureStaffManager() != null && EnsureStaffManager().GiveRaise(staffId, raiseTo),
                         "Raise given.");
                 }, raiseTo > 0);
-            x += 154f;
+            x += 160f + RowSpacing;
             if (member.RoleKind == StaffRoleKind.Dealer)
             {
-                CreateRowButton(row.transform, "Assign table", x, delegate
+                CreateRowButton(row.transform, "Assign table", x, 150f, false, delegate
                 {
                     AudioManager.Click();
                     StaffOk(EnsureStaffManager() != null && EnsureStaffManager().TryAssignDealerToFreeTable(staffId),
                         "Dealer seated at a free table.");
                 });
-                x += 154f;
+                x += 150f + RowSpacing;
             }
             else if (member.RoleKind == StaffRoleKind.Manager)
             {
-                CreateRowButton(row.transform, "Run this venue", x, delegate
+                CreateRowButton(row.transform, "Run venue", x, 150f, false, delegate
                 {
                     AudioManager.Click();
                     VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
@@ -399,29 +536,13 @@ namespace HouseEdge.UI
                     StaffOk(EnsureStaffManager() != null && EnsureStaffManager().AssignManager(staffId, venue.InstanceId),
                         "Manager assigned to this venue.");
                 });
-                x += 154f;
+                x += 150f + RowSpacing;
             }
-            CreateRowButton(row.transform, "Fire", x, delegate
+            CreateRowButton(row.transform, "Fire", x, 90f, true, delegate
             {
                 AudioManager.Click();
                 StaffOk(EnsureStaffManager() != null && EnsureStaffManager().FireStaff(staffId), "Fired.");
             });
-        }
-
-        private string BuildMemberInfo(StaffMemberState member, GameState state, IContentCatalog catalog, bool onLeave)
-        {
-            var builder = new StringBuilder();
-            builder.Append(member.DisplayName).Append(" · ").Append(RoleDisplayName(catalog, member.RoleKind));
-            builder.Append("\nSkill ").Append(member.Skill).Append("/5 · Loyalty ").Append(member.Loyalty)
-                .Append("/5 · ").Append(HudTextFormatter.FormatCash(member.WagePerNight)).Append("/night");
-            builder.Append("\nMorale ").Append(StaffManager.FormatMeter(member.Morale, 10)).Append(' ')
-                .Append(member.Morale).Append(" · Fatigue ").Append(StaffManager.FormatMeter(member.Fatigue, 10))
-                .Append(' ').Append(member.Fatigue);
-            builder.Append("\nTrait: ").Append(StaffManager.GetTraitDisplayName(member.HiddenTrait, member.TraitRevealed));
-            builder.Append("\n").Append(BuildAssignmentText(member, state, catalog));
-            if (member.LeaveRequested && !onLeave) builder.Append(" · Wants leave tonight!");
-            if (onLeave) builder.Append(" · On leave tonight");
-            return builder.ToString();
         }
 
         private static string BuildAssignmentText(StaffMemberState member, GameState state, IContentCatalog catalog)
@@ -468,16 +589,19 @@ namespace HouseEdge.UI
         {
             string candidateId = candidate.CandidateId;
             var row = CreateRow(_candidateRoot, CandidateRowHeight);
-            CreatePortrait(row.transform, PortraitKey(candidate.CandidateId, candidate.RoleKind), CandidateRowHeight);
-            var info = new StringBuilder();
-            info.Append(candidate.DisplayName).Append(" · ").Append(RoleDisplayName(catalog, candidate.RoleKind));
-            info.Append("\nSkill ").Append(candidate.Skill).Append("/5 · Loyalty ").Append(candidate.Loyalty)
-                .Append("/5 · ").Append(HudTextFormatter.FormatCash(candidate.WagePerNight)).Append("/night");
-            info.Append("\nHidden trait — revealed after a few nights on staff.");
-            info.Append("\nGenerated night ").Append(candidate.GeneratedNight);
-            CreateInfoText(row.transform, info.ToString());
+            CreatePortrait(row.transform, PortraitKey(candidate.CandidateId, candidate.RoleKind), PortraitSizeCandidate, 10f, 8f);
+            string roleName = RoleDisplayName(catalog, candidate.RoleKind);
+            CreateStretchTopText(row.transform, "Name",
+                BuildMemberTitleLine(candidate.DisplayName, roleName), 104f, 152f, 7f, 26f,
+                CandidateTitleFontSize, 16f, RowTitleColor, true);
+            CreateStretchTopText(row.transform, "Meta",
+                BuildCandidateSummaryLine(candidate.Skill, candidate.Loyalty, candidate.WagePerNight, candidate.GeneratedNight),
+                104f, 152f, 33f, 22f, RowBodyFontSize, 14f, RowBodyColor, false);
+            CreateStretchTopText(row.transform, "Trait",
+                "Hidden trait — revealed after a few nights on staff.",
+                104f, 152f, 57f, 24f, CandidateBodyFontSize, 13f, RowBodyColor, false);
 
-            CreateRowButton(row.transform, "Hire", 124f, delegate
+            CreateRightAnchoredButton(row.transform, "Hire", 132f, CandidateHireHeight, 12f, delegate
             {
                 AudioManager.Click();
                 VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
@@ -621,7 +745,7 @@ namespace HouseEdge.UI
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.sizeDelta = new Vector2(0f, height);
-            row.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 0.95f);
+            UiRoundedStyle.ApplySurface(row.GetComponent<Image>(), RowBackgroundColor);
             var layout = row.AddComponent<LayoutElement>();
             layout.preferredHeight = height;
             layout.minHeight = height;
@@ -632,21 +756,10 @@ namespace HouseEdge.UI
 
         private void CreateInfoRow(Transform parent, string text)
         {
-            var row = new GameObject("InfoRow", typeof(RectTransform), typeof(Image));
-            row.transform.SetParent(parent, false);
-            var rect = row.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.sizeDelta = new Vector2(0f, InfoRowHeight);
-            row.GetComponent<Image>().color = new Color(0.10f, 0.10f, 0.14f, 0.9f);
-            var layout = row.AddComponent<LayoutElement>();
-            layout.preferredHeight = InfoRowHeight;
-            layout.minHeight = InfoRowHeight;
-            layout.flexibleHeight = 0f;
-            layout.flexibleWidth = 1f;
-            TextMeshProUGUI label = CreateText(row.transform, text, 22f);
+            var row = CreateRow(parent, (int)InfoRowHeight);
+            TextMeshProUGUI label = CreateText(row.transform, text, 20f, 16f);
             label.alignment = TextAlignmentOptions.Left;
+            label.fontStyle = FontStyles.Normal;
         }
 
         private static void FixListRowRect(Button button, float height)
@@ -660,72 +773,148 @@ namespace HouseEdge.UI
             rect.sizeDelta = new Vector2(0f, height);
         }
 
-        private void CreatePortrait(Transform row, string spriteKey, int rowHeight)
+        private static RectTransform CreateStretchRect(Transform parent, string name, float left, float right, float top, float height)
         {
-            var portrait = new GameObject("Portrait", typeof(RectTransform), typeof(Image));
-            portrait.transform.SetParent(row, false);
-            var rect = portrait.GetComponent<RectTransform>();
-            float height = Mathf.Max(64f, rowHeight - 24f);
-            rect.anchorMin = new Vector2(0f, 0.5f);
-            rect.anchorMax = new Vector2(0f, 0.5f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(10f, 0f);
-            rect.sizeDelta = new Vector2(100f, height);
-            var image = portrait.GetComponent<Image>();
-            image.preserveAspect = true;
-            image.raycastTarget = false;
-            image.color = new Color(0.16f, 0.16f, 0.22f, 1f);
-            Sprite sprite = FindStaffSprite(spriteKey);
-            if (sprite != null)
-            {
-                image.sprite = sprite;
-                image.color = Color.white;
-            }
-        }
-
-        private static TextMeshProUGUI CreateInfoText(Transform row, string text)
-        {
-            TextMeshProUGUI label = CreateText(row, text, 23f);
-            var rect = label.rectTransform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(124f, 48f);
-            rect.offsetMax = new Vector2(-16f, -8f);
-            label.alignment = TextAlignmentOptions.TopLeft;
-            label.verticalAlignment = VerticalAlignmentOptions.Top;
-            return label;
-        }
-
-        private static TextMeshProUGUI CreateText(Transform parent, string text, float size)
-        {
-            var obj = new GameObject("Label", typeof(RectTransform));
+            var obj = new GameObject(name, typeof(RectTransform));
             obj.transform.SetParent(parent, false);
             var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(12f, 4f);
-            rect.offsetMax = new Vector2(-12f, -4f);
-            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(left, -(top + height));
+            rect.offsetMax = new Vector2(-right, -top);
+            return rect;
+        }
+
+        private static TextMeshProUGUI CreateStretchTopText(Transform parent, string name, string text,
+            float left, float right, float top, float height, float fontSize, float minFontSize,
+            Color color, bool bold)
+        {
+            RectTransform rect = CreateStretchRect(parent, name, left, right, top, height);
+            var tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
             tmp.text = text ?? "";
             tmp.alignment = TextAlignmentOptions.Left;
             tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
-            tmp.fontSizeMax = size;
-            tmp.fontSizeMin = 17f;
+            tmp.fontSize = fontSize;
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = minFontSize;
             tmp.enableAutoSizing = true;
-            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
-            tmp.color = new Color(0.95f, 0.92f, 0.82f, 1f);
+            tmp.color = color;
             tmp.raycastTarget = false;
+            tmp.richText = false;
+            if (bold) tmp.fontStyle = FontStyles.Bold;
             UiFontRegistry.ApplyBody(tmp);
             return tmp;
         }
 
-        private static Button CreateRowButton(Transform parent, string labelText, float x, UnityEngine.Events.UnityAction onClick)
+        private static TextMeshProUGUI CreateAnchoredText(Transform parent, string name, string text,
+            float fontSize, float minFontSize, Color color, bool bold, float x, float top, float width, float height)
         {
-            return CreateRowButton(parent, labelText, x, onClick, true);
+            var obj = new GameObject(name, typeof(RectTransform));
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -top);
+            rect.sizeDelta = new Vector2(width, height);
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text ?? "";
+            tmp.alignment = TextAlignmentOptions.Left;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.fontSize = fontSize;
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = minFontSize;
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.color = color;
+            tmp.raycastTarget = false;
+            if (bold) tmp.fontStyle = FontStyles.Bold;
+            UiFontRegistry.ApplyBody(tmp);
+            return tmp;
         }
 
-        private static Button CreateRowButton(Transform parent, string labelText, float x, UnityEngine.Events.UnityAction onClick, bool interactable)
+        private static void CreateBarGroup(Transform parent, string label, int value, float x, Color fillColor)
+        {
+            TextMeshProUGUI labelText = CreateAnchoredText(parent, label + "Label", label,
+                BarLabelFontSize, 15f, RowTitleColor, false, x, 0f, 74f, 22f);
+            labelText.alignment = TextAlignmentOptions.Left;
+
+            var track = new GameObject(label + "Bar", typeof(RectTransform));
+            track.transform.SetParent(parent, false);
+            var trackRect = track.GetComponent<RectTransform>();
+            trackRect.anchorMin = new Vector2(0f, 1f);
+            trackRect.anchorMax = new Vector2(0f, 1f);
+            trackRect.pivot = new Vector2(0f, 1f);
+            trackRect.anchoredPosition = new Vector2(x + 74f, -5f);
+            trackRect.sizeDelta = new Vector2(BarWidth, BarSegmentHeight);
+            int filled = FilledSegmentCount(value);
+            for (int s = 0; s < BarSegmentCount; s++)
+            {
+                var seg = new GameObject("Seg" + s, typeof(RectTransform), typeof(Image));
+                seg.transform.SetParent(track.transform, false);
+                var segRect = seg.GetComponent<RectTransform>();
+                segRect.anchorMin = new Vector2(0f, 1f);
+                segRect.anchorMax = new Vector2(0f, 1f);
+                segRect.pivot = new Vector2(0f, 1f);
+                segRect.anchoredPosition = new Vector2(s * (BarSegmentWidth + BarSegmentGap), 0f);
+                segRect.sizeDelta = new Vector2(BarSegmentWidth, BarSegmentHeight);
+                var img = seg.GetComponent<Image>();
+                img.color = s < filled ? fillColor : BarTrackColor;
+                img.raycastTarget = false;
+            }
+
+            TextMeshProUGUI valueText = CreateAnchoredText(parent, label + "Value", value.ToString(),
+                BarLabelFontSize, 16f, RowTitleColor, true, x + 198f, 0f, 46f, 22f);
+            valueText.alignment = TextAlignmentOptions.Left;
+        }
+
+        private void CreatePortrait(Transform row, string spriteKey, float tileSize, float x, float yFromTop)
+        {
+            var portrait = new GameObject("Portrait", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+            portrait.transform.SetParent(row, false);
+            var rect = portrait.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -yFromTop);
+            rect.sizeDelta = new Vector2(tileSize, tileSize);
+            var image = portrait.GetComponent<Image>();
+            UiRoundedStyle.ApplySurface(image, PortraitBackgroundColor);
+            image.raycastTarget = false;
+
+            Sprite sprite = FindStaffSprite(spriteKey);
+            if (sprite == null) return;
+            const float canvasW = 768f;
+            const float canvasH = 1024f;
+            const float cropCx = 384f;
+            const float cropCy = 420f;
+            const float cropSide = 560f;
+            float width = tileSize * canvasW / cropSide;
+            float height = tileSize * canvasH / cropSide;
+            float xLocal = (cropCx / canvasW - 0.5f) * width;
+            float yLocal = (0.5f - cropCy / canvasH) * height;
+
+            var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            icon.transform.SetParent(portrait.transform, false);
+            var iconRect = icon.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.pivot = new Vector2(0.5f, 0.5f);
+            iconRect.sizeDelta = new Vector2(width, height);
+            iconRect.anchoredPosition = new Vector2(-xLocal, -yLocal);
+            var iconImage = icon.GetComponent<Image>();
+            iconImage.sprite = sprite;
+            iconImage.preserveAspect = false;
+            iconImage.color = Color.white;
+            iconImage.raycastTarget = false;
+        }
+
+        private static Button CreateRowButton(Transform parent, string labelText, float x, float width,
+            bool danger, UnityAction onClick, bool interactable = true)
         {
             var obj = new GameObject("RowButton", typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
@@ -734,16 +923,79 @@ namespace HouseEdge.UI
             rect.anchorMax = new Vector2(0f, 0f);
             rect.pivot = new Vector2(0f, 0f);
             rect.anchoredPosition = new Vector2(x, 6f);
-            rect.sizeDelta = new Vector2(144f, 38f);
-            var image = obj.GetComponent<Image>();
-            image.color = new Color(0.32f, 0.24f, 0.10f, 1f);
+            rect.sizeDelta = new Vector2(width, RosterButtonHeight);
             var button = obj.GetComponent<Button>();
-            button.targetGraphic = image;
             button.interactable = interactable;
             if (onClick != null) button.onClick.AddListener(onClick);
-            TextMeshProUGUI label = CreateText(obj.transform, labelText, 19f);
-            label.alignment = TextAlignmentOptions.Center;
+            var label = new GameObject("Label", typeof(RectTransform));
+            label.transform.SetParent(obj.transform, false);
+            var labelRect = label.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(6f, 2f);
+            labelRect.offsetMax = new Vector2(-6f, -2f);
+            var tmp = label.AddComponent<TextMeshProUGUI>();
+            tmp.text = labelText ?? "";
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            UiRoundedStyle.ApplyButton(button,
+                danger ? FireButtonColor : ActionButtonColor,
+                danger ? FireButtonTextColor : ActionButtonTextColor,
+                ActionButtonFontSize, 16f);
             return button;
+        }
+
+        private static Button CreateRightAnchoredButton(Transform parent, string labelText, float width,
+            float height, float rightMargin, UnityAction onClick)
+        {
+            var obj = new GameObject("RowButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 0.5f);
+            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.pivot = new Vector2(1f, 0.5f);
+            rect.anchoredPosition = new Vector2(-rightMargin, 0f);
+            rect.sizeDelta = new Vector2(width, height);
+            var button = obj.GetComponent<Button>();
+            if (onClick != null) button.onClick.AddListener(onClick);
+            var label = new GameObject("Label", typeof(RectTransform));
+            label.transform.SetParent(obj.transform, false);
+            var labelRect = label.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(6f, 2f);
+            labelRect.offsetMax = new Vector2(-6f, -2f);
+            var tmp = label.AddComponent<TextMeshProUGUI>();
+            tmp.text = labelText ?? "";
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            UiRoundedStyle.ApplyButton(button, HireButtonColor, HireButtonTextColor, 19f, 16f);
+            return button;
+        }
+
+        private static TextMeshProUGUI CreateText(Transform parent, string text, float size, float minSize)
+        {
+            var obj = new GameObject("Label", typeof(RectTransform));
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(16f, 4f);
+            rect.offsetMax = new Vector2(-16f, -4f);
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text ?? "";
+            tmp.alignment = TextAlignmentOptions.Left;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.fontSize = size;
+            tmp.fontSizeMax = size;
+            tmp.fontSizeMin = minSize;
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.color = RowTitleColor;
+            tmp.raycastTarget = false;
+            UiFontRegistry.ApplyBody(tmp);
+            return tmp;
         }
 
         // ---- Yardimcilar ----
@@ -787,9 +1039,7 @@ namespace HouseEdge.UI
             {
                 Sprite sprite = staffSprites[i];
                 if (sprite != null && string.Equals(sprite.name, spriteKey, System.StringComparison.OrdinalIgnoreCase))
-                {
                     return sprite;
-                }
             }
             return null;
         }
@@ -876,6 +1126,8 @@ namespace HouseEdge.UI
             _scrollContent = UiLookup.FindComponent<RectTransform>(transform, "Content");
             _summaryText = UiLookup.FindText(transform, "SummaryText");
             _lockedRolesText = UiLookup.FindText(transform, "LockedRolesText");
+            _scrollHintText = UiLookup.FindText(transform, "ScrollHintText");
+            _scrollRect = GetComponentInChildren<ScrollRect>(true);
             _rosterHeading = UiLookup.FindChild(transform, "RosterHeadingText");
             _candidatesHeading = UiLookup.FindChild(transform, "CandidatesHeadingText");
             _assignmentsHeading = UiLookup.FindChild(transform, "AssignmentsHeadingText");
@@ -886,6 +1138,14 @@ namespace HouseEdge.UI
             ConfigureListSpacing(_rosterRoot);
             ConfigureListSpacing(_candidateRoot);
             ConfigureListSpacing(_assignmentRoot);
+            if (_lockedRolesText != null)
+            {
+                _lockedRolesText.richText = true;
+                _lockedRolesText.color = LockedRolesColor;
+                _lockedRolesText.fontSize = LockedRolesFontSize;
+                _lockedRolesText.lineSpacing = 6f;
+                _lockedRolesText.overflowMode = TextOverflowModes.Overflow;
+            }
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
             TextMeshProUGUI[] texts = GetComponentsInChildren<TextMeshProUGUI>(true);

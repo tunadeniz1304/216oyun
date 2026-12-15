@@ -565,14 +565,14 @@ namespace HouseEdge.Editor
             venuesRoot.SetActive(false);
 
             // ------------------------------------------------------------
-            // 8) W2c taşınma onay penceresi (lacivert+altin modal)
+            // 8) W2c tasinma onay penceresi (FIX-9 / VP8-16)
+            //    Tek ozet karti (5 satir; Items ve Old venue secilebilir satir),
+            //    yari saydam lacivert backdrop, yesil Confirm + krem Cancel.
             // ------------------------------------------------------------
-            // R7: Onay kutusu dengeli: 30px ic bosluk, baslik + altin ayrac,
-            // 21px okunur govde, secenek butonlari ve alt aksiyonlar esit aralik.
-            float confirmX = 600f;
-            float confirmY = 250f;
-            float confirmW = 720f;
-            float confirmH = 580f;
+            float confirmX = CityMapPanel.ConfirmPanelX;
+            float confirmY = CityMapPanel.ConfirmPanelY;
+            float confirmW = CityMapPanel.ConfirmPanelWidth;
+            float confirmH = CityMapPanel.ConfirmPanelHeight;
             var confirm = Child(canvasRoot, "RelocationConfirmPanel", typeof(RectTransform), typeof(Image));
             Image confirmHit = confirm.GetComponent<Image>();
             confirmHit.color = Color.clear;
@@ -580,7 +580,7 @@ namespace HouseEdge.Editor
 
             GameObject confirmDimObj = Child(confirm.transform, "ConfirmDim", typeof(RectTransform), typeof(Image));
             Image confirmDim = confirmDimObj.GetComponent<Image>();
-            confirmDim.color = UiTheme.ModalDimColor;
+            confirmDim.color = CityMapPanel.ConfirmDimColor;
             RectTransform confirmDimRect = confirmDimObj.GetComponent<RectTransform>();
             confirmDimRect.anchorMin = Vector2.zero;
             confirmDimRect.anchorMax = Vector2.one;
@@ -593,33 +593,73 @@ namespace HouseEdge.Editor
             PlaceFixed(dialogBg.gameObject, 0f, 0f, confirmW, confirmH);
             CityMapAddShadow(dialogBg.gameObject, 0.46f, -8f);
 
+            var confirmHeader = Child(confirm.transform, "HeaderStrip", typeof(RectTransform), typeof(Image));
+            var confirmHeaderImage = confirmHeader.GetComponent<Image>();
+            confirmHeaderImage.color = UiTheme.ModalHeaderColor;
+            confirmHeaderImage.raycastTarget = false;
+            PlaceFixed(confirmHeader, 14f, CityMapPanel.ConfirmHeaderTop,
+                confirmW - 28f, CityMapPanel.ConfirmHeaderHeight);
+
             TextMeshProUGUI confirmTitle = CityMapText(ctx, confirm.transform, "TitleText", "Relocate?",
-                30f, TextAlignmentOptions.MidlineLeft, UiTheme.Light100, true);
-            CityMapPlace(confirmTitle, 32f, 26f, 656f, 44f, true, true, true, 24f);
+                CityMapPanel.ConfirmTitleFontSize, TextAlignmentOptions.MidlineLeft, UiTheme.Light100, true);
+            CityMapPlace(confirmTitle, 32f, 20f, confirmW - 64f, 44f, true, true, true,
+                CityMapPanel.ConfirmTitleMinFontSize);
 
             Image confirmRule = CityMapRoundedImage(ctx, confirm.transform, "TitleRule");
             confirmRule.sprite = null;
-            confirmRule.color = CityMapAlpha(UiTheme.GoldBorder, 0.65f);
-            PlaceFixed(confirmRule.gameObject, 32f, 80f, 656f, 2f);
+            confirmRule.color = CityMapAlpha(UiTheme.GoldBorder, 0.55f);
+            PlaceFixed(confirmRule.gameObject, 32f, 76f, confirmW - 64f, 2f);
 
-            TextMeshProUGUI confirmBody = CityMapText(ctx, confirm.transform, "BodyText", "",
-                20f, TextAlignmentOptions.TopLeft, UiTheme.Light100, false);
-            CityMapPlace(confirmBody, 32f, 92f, 656f, 192f, false, true, false);
-            confirmBody.lineSpacing = 2f;
+            Image summaryCard = CityMapRoundedImage(ctx, confirm.transform, "SummaryCard",
+                "ui_card_cream_a", "ui_pill_bg_a");
+            summaryCard.color = CityMapPanel.ConfirmSummaryColor;
+            summaryCard.raycastTarget = false;
+            PlaceFixed(summaryCard.gameObject, CityMapPanel.ConfirmSummaryX, CityMapPanel.ConfirmSummaryTop,
+                CityMapPanel.ConfirmSummaryWidth, CityMapPanel.ConfirmSummaryHeight);
 
-            Button itemsModeButton = CityMapButton(ctx, confirm.transform, "ItemsModeButton",
-                "Items: move (unfitting sold)", 21f, CityMapButtonKind.Cream);
-            PlaceFixed(itemsModeButton.gameObject, 32f, 294f, 656f, 54f);
-            Button oldVenueButton = CityMapButton(ctx, confirm.transform, "OldVenueButton",
-                "Old venue: sold", 21f, CityMapButtonKind.Cream);
-            PlaceFixed(oldVenueButton.gameObject, 32f, 360f, 656f, 54f);
+            string[] infoLabels = { "New venue", "", "Transport", "", "Cash after" };
+            string[] infoNames = { "NewVenueRow", null, "TransportRow", null, "CashRow" };
+            for (int rowIndex = 0; rowIndex < CityMapPanel.ConfirmRowCount; rowIndex++)
+            {
+                if (rowIndex == 1 || rowIndex == 3) continue;
+                float rowTop = CityMapPanel.ConfirmRowTop + rowIndex * CityMapPanel.ConfirmRowPitch;
+                var rowObj = Child(summaryCard.transform, infoNames[rowIndex], typeof(RectTransform));
+                PlaceFixed(rowObj, CityMapPanel.ConfirmRowX, rowTop, CityMapPanel.ConfirmRowWidth,
+                    CityMapPanel.ConfirmRowHeight);
+                var rowLabel = CityMapText(ctx, rowObj.transform, "RowLabel", infoLabels[rowIndex], 17f,
+                    TextAlignmentOptions.MidlineLeft, CityMapPanel.ConfirmRowLabelColor, true);
+                CityMapPlace(rowLabel, 14f, 0f, 130f, CityMapPanel.ConfirmRowHeight, true, true, false);
+                bool isCash = rowIndex == 4;
+                var rowValue = CityMapText(ctx, rowObj.transform, "ValueText", "", isCash ? 22f : CityMapPanel.ConfirmValueFontSize,
+                    TextAlignmentOptions.MidlineRight,
+                    isCash ? CityMapPanel.ConfirmCashValueColor : CityMapPanel.ConfirmRowValueColor, isCash);
+                CityMapPlace(rowValue, 140f, 0f, CityMapPanel.ConfirmRowWidth - 154f,
+                    CityMapPanel.ConfirmRowHeight, true, true, true, CityMapPanel.ConfirmValueMinFontSize);
+            }
+
+            var confirmDivider = Child(summaryCard.transform, "CashDivider", typeof(RectTransform), typeof(Image));
+            confirmDivider.GetComponent<Image>().color = UiTheme.Hex("33455A");
+            confirmDivider.GetComponent<Image>().raycastTarget = false;
+            PlaceFixed(confirmDivider, CityMapPanel.ConfirmRowX, 220f, CityMapPanel.ConfirmRowWidth, 1f);
+
+            BuildRelocOptionRow(ctx, summaryCard.transform, "ItemsModeButton", "Items", 1);
+            BuildRelocOptionRow(ctx, summaryCard.transform, "OldVenueButton", "Old venue", 3);
+
+            TextMeshProUGUI confirmFailure = CityMapText(ctx, confirm.transform, "FailureText", "",
+                18f, TextAlignmentOptions.MidlineLeft, UiTheme.ModalDanger, false);
+            CityMapPlace(confirmFailure, 32f, CityMapPanel.ConfirmFailureTop, confirmW - 64f, 28f,
+                true, true, true, 15f);
+            confirmFailure.gameObject.SetActive(false);
+
             Button confirmButton = CityMapButton(ctx, confirm.transform, "ConfirmButton",
-                "Confirm relocation", 22f, CityMapButtonKind.Gold);
-            PlaceFixed(confirmButton.gameObject, 32f, 478f, 316f, 64f);
+                "Confirm relocation", CityMapPanel.ConfirmButtonFontSize, CityMapButtonKind.Green);
+            PlaceFixed(confirmButton.gameObject, CityMapPanel.ConfirmButtonX, CityMapPanel.ConfirmButtonTop,
+                CityMapPanel.ConfirmButtonWidth, CityMapPanel.ConfirmButtonHeight);
             CityMapAddShadow(confirmButton.gameObject, 0.3f, -3f);
             Button cancelButton = CityMapButton(ctx, confirm.transform, "CancelButton",
-                "Cancel", 22f, CityMapButtonKind.Cream);
-            PlaceFixed(cancelButton.gameObject, 372f, 478f, 316f, 64f);
+                "Cancel", CityMapPanel.ConfirmButtonFontSize, CityMapButtonKind.Cream);
+            PlaceFixed(cancelButton.gameObject, CityMapPanel.CancelButtonX, CityMapPanel.ConfirmButtonTop,
+                CityMapPanel.CancelButtonWidth, CityMapPanel.ConfirmButtonHeight);
             CityMapAddShadow(cancelButton.gameObject, 0.24f, -3f);
             confirm.SetActive(false);
 
@@ -634,6 +674,67 @@ namespace HouseEdge.Editor
             SetSerializedRef(panelComponent, "pinLabelSprite",
                 FindSprite(ctx, "ui_pill_bg_a", "ui_card_cream_a"));
             SetSerializedRef(panelComponent, "pinGlowSprite", FindSprite(ctx, "ui_glow_radial_a"));
+        }
+
+        // FIX-9: tasinma onayindaki secilebilir ozet satiri (Items / Old venue):
+        // solda sabit etiket, sagda guncel deger ve SWITCH kapsulu. Ayni bilgi
+        // govdede ikinci kez yazilmaz.
+        private static void BuildRelocOptionRow(BuilderContext ctx, Transform summaryCard,
+            string name, string labelText, int rowIndex)
+        {
+            float rowTop = CityMapPanel.ConfirmRowTop + rowIndex * CityMapPanel.ConfirmRowPitch;
+            var obj = Child(summaryCard, name, typeof(RectTransform), typeof(Image), typeof(Button));
+            Image bg = obj.GetComponent<Image>();
+            bg.color = CityMapPanel.ConfirmRowButtonColor;
+            PlaceFixed(obj, CityMapPanel.ConfirmRowX, rowTop, CityMapPanel.ConfirmRowWidth,
+                CityMapPanel.ConfirmRowHeight);
+            Button button = obj.GetComponent<Button>();
+            button.targetGraphic = bg;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.12f, 1.10f, 1.04f, 1f),
+                pressedColor = new Color(0.88f, 0.86f, 0.82f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.62f, 0.62f, 0.58f, 0.72f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            obj.AddComponent<UiButtonHover>();
+
+            var rowLabel = CityMapText(ctx, obj.transform, "RowLabel", labelText, 17f,
+                TextAlignmentOptions.MidlineLeft, CityMapPanel.ConfirmRowLabelColor, true);
+            CityMapPlace(rowLabel, 14f, 0f, 130f, CityMapPanel.ConfirmRowHeight, true, true, false);
+
+            var valueLabel = CityMapText(ctx, obj.transform, "Label", "", CityMapPanel.ConfirmValueFontSize,
+                TextAlignmentOptions.MidlineRight, CityMapPanel.ConfirmRowValueColor, false);
+            CityMapPlace(valueLabel, 126f, 0f, 326f, CityMapPanel.ConfirmRowHeight, true, true, true,
+                CityMapPanel.ConfirmValueMinFontSize);
+
+            var switchPill = Child(obj.transform, "SwitchPill", typeof(RectTransform), typeof(Image));
+            Image pillImage = switchPill.GetComponent<Image>();
+            Sprite pillSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            if (pillSprite != null)
+            {
+                pillImage.sprite = pillSprite;
+                pillImage.type = Image.Type.Sliced;
+            }
+            pillImage.color = UiTheme.Gold400;
+            pillImage.raycastTarget = false;
+            PlaceFixed(switchPill, 462f, 11f, CityMapPanel.ConfirmSwitchPillWidth,
+                CityMapPanel.ConfirmSwitchPillHeight);
+            var switchText = CityMapText(ctx, switchPill.transform, "SwitchLabel", "SWITCH", 16f,
+                TextAlignmentOptions.Center, UiTheme.Ink900, true);
+            switchText.characterSpacing = 1f;
+            switchText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            switchText.enableAutoSizing = true;
+            switchText.fontSizeMax = 16f;
+            switchText.fontSizeMin = 14f;
+            switchText.textWrappingMode = TextWrappingModes.NoWrap;
+            switchText.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(switchText.gameObject, 0f, 0f, CityMapPanel.ConfirmSwitchPillWidth,
+                CityMapPanel.ConfirmSwitchPillHeight);
         }
 
         private static void BuildCityMapScene(BuilderContext ctx, Scene scene, Transform canvas)
