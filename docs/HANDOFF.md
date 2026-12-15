@@ -75,3 +75,12 @@ Kullanıcı oyunun `references\*.jpeg`'e benzemediğini tespit etti ve referans 
    - Sokak ekonomisi (D-27) birleşik simde dengeli: $500 medyan 2. gece, ilk mekân gecesi yaklaşık +$28.
    - D-15 rakip modeli varsayılan "ortak pazar" (kullanıcı itiraz etmedi).
    - Müzik backlog'da (`docs/BACKLOG.md`).
+
+## 5. Ajan çalışma yöntemi
+
+- Ayrıntı ve keskin kurallar proje kökündeki `AGENTS.md`'dedir; her ajan onu okur.
+- Her iş için taze alt ajan açılır; uzun ömürlü ajan onlarca iş boyunca tekrar kullanılmaz. Oturum ID'siyle devam yalnız aynı dosyada çok kısa ek iş içindir. Context şişerse görev kesilir ve iş dosya + çıktı referansıyla yeni ajana devredilir.
+- İşler küçük paketlere bölünür: en fazla 3–5 dosya ya da tek ekran/tek sorun demeti, tek kabul kriteri. Prompt; amaç + ilgili dosyalar + kabul kriteri + çalışma komutları + kısa rapor formatını içerir, geçmiş sohbet taşınmaz.
+- QA turu tek ajana verilmez: (1) senkron + Rebuild + testler, (2) duman testi + kare çekimi, (3) lint + görsel kapı, (4) build + zip, (5) rapor + PR. Her adım durumu dosyadan okur (`docs/qa/*`, `Temp\opencode\qaN\*`).
+- Merge kuyruğu tek uzun ajana verilmez; PR başına/küçük partide taze ajan açılır.
+- Bilgi ajan hafızasıyla değil dosyayla akar (`docs/qa/SMOKE_BUGS_*`, bu dosya, `VISUAL_PUNCHLIST_*`, ekran klasörleri). Rapor kısadır (PR URL, değişen dosyalar, test sonucu, açık kalanlar); önceki raporlardan madde kopyalanmaz, her bulgu güncel kare/log ile doğrulanır.
