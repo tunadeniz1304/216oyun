@@ -653,7 +653,8 @@ namespace HouseEdge.UI
                     return BuildCatalogRules.CompactChipLabel(VenueShortName(result), 16)
                         + " · T" + Mathf.Max(1, venueTier);
                 case "tables":
-                    if (result.HasActiveTable) return result.ActiveTableCount + " tables active";
+                    if (result.HasActiveTable)
+                        return result.ActiveTableCount + (result.ActiveTableCount == 1 ? " table active" : " tables active");
                     // Çip yeşil tiki "masa yerleşti" demek (PlanReadinessItem "Table placed");
                     // masanın bu gece kapalı olduğunu amber dealer çipi söyler. Eskiden yeşil
                     // tikle "Table closed" yazıp kendisiyle çelişiyordu.
@@ -733,7 +734,9 @@ namespace HouseEdge.UI
             }
             guests = "~" + estimate.Customers + (estimate.Customers == 1 ? " guest" : " guests");
             revenue = CashRange(estimate.LowRevenue, estimate.HighRevenue, "-");
-            net = CashRange(estimate.LowNet, estimate.HighNet, "-");
+            // Alt uç eksiyse "-" ayırıcı eksi işaretiyle karışıyordu ("-$19-$92");
+            // o durumda aralık "to" ile yazılır.
+            net = CashRange(estimate.LowNet, estimate.HighNet, estimate.LowNet < 0 ? " to " : "-");
         }
 
         private void ApplyReadinessChips(PlanReadinessResult result, VenueInstanceState venue)
