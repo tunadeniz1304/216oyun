@@ -952,7 +952,11 @@ namespace HouseEdge.Tests
             Assert.IsTrue(HudLayout.IsOnScreen(tab, 16f));
             Assert.IsFalse(HudLayout.Overlaps(tab, HudLayout.CapsuleGroupRect()), "tab x HUD kapsulu");
             Assert.IsFalse(HudLayout.Overlaps(tab, HudLayout.CityRankBadgeRect()));
-            Rect[] inside = { portrait, title, body, choices };
+            Rect close = DecisionEventCard.CloseButtonRect();
+            Rect categoryPlate = DecisionEventCard.CategoryPlateRect();
+            Rect titleDivider = DecisionEventCard.TitleDividerRect();
+            Rect bodyDivider = DecisionEventCard.BodyDividerRect();
+            Rect[] inside = { portrait, title, body, choices, close, categoryPlate };
             for (int i = 0; i < inside.Length; i++)
             {
                 Assert.GreaterOrEqual(inside[i].x, panel.x + 8f, "left #" + i);
@@ -967,16 +971,24 @@ namespace HouseEdge.Tests
             Assert.GreaterOrEqual(body.y - (title.y + title.height), 8f);
             Assert.GreaterOrEqual(choices.y - (body.y + body.height), 8f);
             Assert.GreaterOrEqual(choices.x - (portrait.x + portrait.width), 8f);
+            Assert.GreaterOrEqual(categoryPlate.y - (portrait.y + portrait.height), 8f);
             Assert.GreaterOrEqual(panel.y + panel.height - (choices.y + choices.height), 8f);
-            // İçerikte en fazla 3 seçenek var; 1..5 seçenek 284 px alana sığar.
+            Assert.IsTrue(HudLayout.IsOnScreen(titleDivider, 8f));
+            Assert.IsTrue(HudLayout.IsOnScreen(bodyDivider, 8f));
+            Assert.IsFalse(HudLayout.Overlaps(titleDivider, title));
+            Assert.IsFalse(HudLayout.Overlaps(titleDivider, body));
+            Assert.IsFalse(HudLayout.Overlaps(bodyDivider, body));
+            Assert.IsFalse(HudLayout.Overlaps(bodyDivider, choices));
+            Assert.IsFalse(HudLayout.Overlaps(close, title), "X x baslik");
+            // İçerikte en fazla 3 seçenek var; 1..5 seçenek 318 px alana sığar.
             for (int count = 1; count <= 5; count++)
             {
                 Assert.IsTrue(DecisionEventCard.ChoiceRowsFit(count), "choice rows fit #" + count);
                 Assert.GreaterOrEqual(DecisionEventCard.ChoiceRowHeight(count), DecisionEventCard.ChoiceMinHeight);
                 Assert.LessOrEqual(DecisionEventCard.ChoiceRowHeight(count), DecisionEventCard.ChoiceMaxHeight);
             }
-            Assert.AreEqual(65f, DecisionEventCard.ChoiceRowHeight(4), 0.01f);
-            Assert.AreEqual(76f, DecisionEventCard.ChoiceRowHeight(3), 0.01f);
+            Assert.AreEqual(73.5f, DecisionEventCard.ChoiceRowHeight(4), 0.01f);
+            Assert.AreEqual(100f, DecisionEventCard.ChoiceRowHeight(3), 0.01f);
         }
 
         // --- VP7-05 / FIX-1, FIX-2, FIX-5: toast modal adları ---

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
@@ -15,38 +17,163 @@ namespace HouseEdge.UI
     /// Karar olayı kartı (MASTER "karar olayları (kartla)", Dalga 2a aktif):
     /// gece ortasında açılır, gece durur (DecisionEvent fazı); seçenekler
     /// etki önizlemesiyle gelir, gereksinimi tutmayan seçenek pasiftir ve
-    /// nedenini gösterir. Seçim uygulanınca kart outcomeTextEn'i gösterip
-    /// Continue ister; devam edilince gece kaldığı yerden sürer (kuyruktaki
-    /// kart varsa o açılır).
+    /// nedenini gösterir.
     ///
-    /// Portre: EventCard.PortraitSprite (yoksa IconSprite); ikisi de yoksa
-    /// kategori monogramı renkli karede gösterilir. Eski prefab'da portre
-    /// yerleşiği yoksa çalışma anında kurulur (SceneBuilder yeniden
-    /// kurulduğunda yerleşik yerleşim kullanılır).
+    /// FIX-12 (r9): 1024x680 lacivert-altın kart; solda 360x480 lacivert-altın
+    /// çerçeveli illüstrasyon paneli (kategoriye göre mekân/sokak arka planı +
+    /// karakter portresi/katmanı + altın vinyet + hafif kenar parlaması), sağda
+    /// başlık + gövde + altın ayraçlı seçenek satırları. Tek harflik monogram
+    /// ("S") kaldırıldı; görsel anahtarı çözülemezse sırasıyla olay ikonu,
+    /// nötr dedektif silueti (dec_placeholder_detective) kullanılır. Kart
+    /// açıkken arka plan (PLAN/BUILD MODE/DONE) NarrativeModalChrome ile
+    /// gizlenir; kapanınca geri gelir.
     /// </summary>
     public class DecisionEventCard : MonoBehaviour
     {
-        // R-14 / VP7: karar kartı 1040x700, 1920x1080 içinde ortada; tüm
-        // iç öğeler panel sınırları içinde kalır (EditMode sınır kutusu testi).
-        public const float PanelWidth = 1040f;
-        public const float PanelHeight = 700f;
-        public const float SpeakerTabWidth = 560f;
-        public const float SpeakerTabHeight = 56f;
-        public const float PortraitLeft = 32f;
-        public const float PortraitTop = 96f;
-        public const float PortraitWidth = 260f;
-        public const float PortraitHeight = 372f;
-        public const float ContentLeft = 316f;
-        public const float ContentRightGap = 32f;
-        public const float TitleTop = 100f;
-        public const float TitleHeight = 84f;
-        public const float BodyTop = 192f;
-        public const float BodyHeight = 196f;
-        public const float ChoicesTop = 396f;
-        public const float ChoicesBottom = 680f;
+        // FIX-12 kompozisyon sabitleri (1920x1080 referans; PanelRect, SceneBuilder
+        // ve EditMode sınır kutusu testleri aynı tek kaynağı kullanır).
+        public const float PanelWidth = 1024f;
+        public const float PanelHeight = 680f;
+        public const float SpeakerTabWidth = 520f;
+        public const float SpeakerTabHeight = 52f;
+        public const float PortraitLeft = 28f;
+        public const float PortraitTop = 92f;
+        public const float PortraitWidth = 360f;
+        public const float PortraitHeight = 480f;
+        public const float CategoryPlateTop = 584f;
+        public const float CategoryPlateHeight = 34f;
+        public const float CategoryPlateWidth = 300f;
+        public const float ContentLeft = 416f;
+        public const float ContentRightGap = 28f;
+        public const float TitleTop = 54f;
+        public const float TitleHeight = 74f;
+        public const float TitleRightGap = 78f;
+        public const float DividerOneTop = 136f;
+        public const float BodyTop = 148f;
+        public const float BodyHeight = 160f;
+        public const float DividerTwoTop = 314f;
+        public const float ChoicesTop = 330f;
+        public const float ChoicesBottom = 648f;
         public const float ChoiceSpacing = 8f;
-        public const float ChoiceMinHeight = 48f;
-        public const float ChoiceMaxHeight = 76f;
+        public const float ChoiceMinHeight = 56f;
+        public const float ChoiceMaxHeight = 100f;
+        public const float CloseSize = 38f;
+        public const float CloseTop = 50f;
+        public const float CloseRight = 28f;
+        public const float DividerHeight = 2f;
+
+        // Tipografi (FIX-12): başlık 28 Bold, gövde 19 Regular, seçenek başlığı
+        // 18 Bold, etkiler 15 SemiBold, konuşmacı 20 Bold, kategori 14 Bold.
+        public const float TitleFontSize = 28f;
+        public const float TitleFontSizeMin = 22f;
+        public const float BodyFontSize = 19f;
+        public const float BodyFontSizeMin = 15f;
+        public const float ChoiceTitleFontSize = 18f;
+        public const float ChoiceTitleFontSizeMin = 15f;
+        public const float ChoiceEffectFontSize = 15f;
+        public const float ChoiceEffectFontSizeMin = 13f;
+        public const float SpeakerFontSize = 20f;
+        public const float SpeakerFontSizeMin = 15f;
+        public const float CategoryFontSize = 14f;
+        public const float CloseFontSize = 20f;
+        public const float FadeInSeconds = 0.15f;
+
+        // İllüstrasyon kaynak anahtarları (Art/Generated ve Resources/DecisionArt).
+        // SceneBuilder bu anahtarların sprite referanslarını prefab'a bağlar;
+        // eski prefab'da referans yoksa EventCard portresi/ikonu ve Resources
+        // yedeği kullanılır.
+        public const string FallbackBackdropKey = "dec_fallback_backdrop";
+        public const string PlaceholderKey = "dec_placeholder_detective";
+        public const string VignetteKey = "dec_gold_vignette";
+        public const string GlowKey = "dec_gold_glow";
+
+        public static readonly string[] ArtSpriteKeys =
+        {
+            // Arka planlar
+            "bgd_street_corner",
+            "bgd_tier1_room_renovated",
+            "bgd_tier1_room_ruined",
+            "bgd_tier2_room_renovated",
+            "bgd_tier2_room_worn",
+            "bgd_tier3_room_luxury",
+            "cut_first_raid",
+            "cut_foreclosure",
+            "cut_opening_night_tier1",
+            "cut_opening_club_tier2",
+            "cut_opening_casino_tier3",
+            "cut_rank_one",
+            "dec_fallback_backdrop",
+            // Karakter portreleri
+            "chr_commissioner_haydar_portrait_neutral",
+            "chr_commissioner_haydar_portrait_angry",
+            "chr_hasan_amca_portrait_gentle",
+            "chr_hasan_amca_portrait_downcast",
+            "chr_kara_necmi_portrait_neutral",
+            "chr_kara_necmi_portrait_serious",
+            "chr_kara_necmi_portrait_teasing",
+            "chr_tefeci_riza_portrait_friendly",
+            "chr_tefeci_riza_portrait_cold",
+            "chr_rival_a_portrait_confident",
+            "chr_rival_a_portrait_irritated",
+            "chr_rival_b_portrait_furious",
+            "chr_rival_b_portrait_smug",
+            "chr_rival_c_portrait_hearty",
+            "chr_rival_c_portrait_suspicious",
+            // Karakter katmanları (tam boy chibi)
+            "chr_staff_security_01",
+            "chr_staff_doorkeeper_01",
+            "chr_staff_dealer_01",
+            "chr_staff_dealer_02",
+            "chr_staff_manager_01",
+            "chr_staff_performer_01",
+            "chr_staff_technician_01",
+            "chr_staff_accountant_01",
+            "chr_customer_cheat_01",
+            "chr_customer_gambler_01",
+            "chr_customer_shopkeeper_01",
+            "chr_customer_tourist_01",
+            "chr_customer_undercover_01",
+            "chr_customer_whale_01",
+            // Olay ikonları (karakter yoksa)
+            "icon_ai_event_alarm_a",
+            "icon_ai_event_badge_a",
+            "icon_ai_event_bottle_a",
+            "icon_ai_event_eye_a",
+            "icon_ai_event_glove_a",
+            "icon_ai_event_pipe_a",
+            "icon_ai_event_power_a",
+            "icon_ai_event_queue_a",
+            "icon_ai_event_roulette_a",
+            "icon_ai_event_trash_a",
+            "icon_ai_event_trophy_a",
+            "icon_ai_event_vipstar_a",
+            "icon_ai_event_wrench_a",
+            "icon_ai_flame_a",
+            "icon_ai_handshake_a",
+            "icon_ai_card_a",
+            "icon_ai_cash_a",
+            // Çerçeve efektleri
+            "ui_glow_radial_a",
+            "dec_placeholder_detective",
+            "dec_gold_vignette",
+            "dec_gold_glow"
+        };
+
+        [Serializable]
+        public class DecisionArtSpriteEntry
+        {
+            public string key = "";
+            public Sprite sprite;
+        }
+
+        /// <summary>Olaydan türetilen illüstrasyon tarifi (saf veri, test edilebilir).</summary>
+        public class DecisionArtSpec
+        {
+            public string BackdropKey = FallbackBackdropKey;
+            public string CharacterKey = "";
+            public string IconKey = "";
+            public string CategoryLabel = "DECISION";
+        }
 
         public static Rect PanelRect()
         {
@@ -70,11 +197,31 @@ namespace HouseEdge.UI
             return new Rect(panel.x + PortraitLeft, panel.y + PortraitTop, PortraitWidth, PortraitHeight);
         }
 
+        public static Rect CategoryPlateRect()
+        {
+            Rect panel = PanelRect();
+            float x = PortraitLeft + (PortraitWidth - CategoryPlateWidth) * 0.5f;
+            return new Rect(panel.x + x, panel.y + CategoryPlateTop, CategoryPlateWidth, CategoryPlateHeight);
+        }
+
         public static Rect TitleRect()
         {
             Rect panel = PanelRect();
             return new Rect(panel.x + ContentLeft, panel.y + TitleTop,
-                PanelWidth - ContentLeft - ContentRightGap, TitleHeight);
+                PanelWidth - ContentLeft - TitleRightGap, TitleHeight);
+        }
+
+        public static Rect CloseButtonRect()
+        {
+            Rect panel = PanelRect();
+            return new Rect(panel.x + panel.width - CloseRight - CloseSize, panel.y + CloseTop, CloseSize, CloseSize);
+        }
+
+        public static Rect TitleDividerRect()
+        {
+            Rect panel = PanelRect();
+            return new Rect(panel.x + ContentLeft, panel.y + DividerOneTop,
+                PanelWidth - ContentLeft - ContentRightGap, DividerHeight);
         }
 
         public static Rect BodyRect()
@@ -84,6 +231,13 @@ namespace HouseEdge.UI
                 PanelWidth - ContentLeft - ContentRightGap, BodyHeight);
         }
 
+        public static Rect BodyDividerRect()
+        {
+            Rect panel = PanelRect();
+            return new Rect(panel.x + ContentLeft, panel.y + DividerTwoTop,
+                PanelWidth - ContentLeft - ContentRightGap, DividerHeight);
+        }
+
         public static Rect ChoicesRootRect()
         {
             Rect panel = PanelRect();
@@ -91,7 +245,7 @@ namespace HouseEdge.UI
                 PanelWidth - ContentLeft - ContentRightGap, ChoicesBottom - ChoicesTop);
         }
 
-        /// <summary>Seçenek satırı yüksekliği; 1..5 seçenekte mevcut 284 px alana sığar.</summary>
+        /// <summary>Seçenek satırı yüksekliği; 1..5 seçenekte mevcut 318 px alana sığar.</summary>
         public static float ChoiceRowHeight(int choiceCount)
         {
             if (choiceCount <= 0) return 68f;
@@ -109,6 +263,353 @@ namespace HouseEdge.UI
             return total <= available + 0.01f && height >= ChoiceMinHeight - 0.01f;
         }
 
+        /// <summary>Kart içi içerik kapsama oranı (hedef: ölü alan &lt;= %30).</summary>
+        public static float ContentCoverageRatio()
+        {
+            Rect panel = PanelRect();
+            float panelArea = panel.width * panel.height;
+            if (panelArea <= 0f) return 0f;
+            Rect portrait = PortraitFrameRect();
+            Rect title = TitleRect();
+            Rect body = BodyRect();
+            Rect choices = ChoicesRootRect();
+            Rect plate = CategoryPlateRect();
+            float covered = portrait.width * portrait.height + title.width * title.height
+                + body.width * body.height + choices.width * choices.height
+                + plate.width * plate.height;
+            return Mathf.Clamp01(covered / panelArea);
+        }
+
+        // --- Görsel çözümleme (saf; EditMode testleri doğrudan çağırır) -----
+
+        /// <summary>
+        /// Olay tanımından illüstrasyon anahtarlarını çözer: önce PortraitId,
+        /// sonra başlık/gövde anahtar kelimeleri, sonra kategori eşlemesi.
+        /// Her dal en az bir gerçek karakter/ikon ve arka plan anahtarı döndürür;
+        /// eşleşmeyen olay nötr dedektif siluetine düşer (asla tek harf yok).
+        /// </summary>
+        public static DecisionArtSpec ResolveArtSpec(ExtendedEventDefinitionData definition)
+        {
+            var spec = new DecisionArtSpec();
+            if (definition == null)
+            {
+                spec.BackdropKey = FallbackBackdropKey;
+                spec.CharacterKey = PlaceholderKey;
+                spec.IconKey = "icon_ai_event_alarm_a";
+                spec.CategoryLabel = "DECISION";
+                return spec;
+            }
+            string id = (definition.Id ?? "").ToLowerInvariant();
+            string portrait = (definition.PortraitId ?? "").ToLowerInvariant();
+            string category = (definition.Category ?? "").ToLowerInvariant();
+            string title = (definition.TitleEn ?? "").ToLowerInvariant();
+            string body = (definition.BodyEn ?? "").ToLowerInvariant();
+            string text = id + " " + title + " " + body;
+
+            switch (portrait)
+            {
+                case "bouncer_generic":
+                    spec.CharacterKey = "chr_staff_security_01";
+                    spec.BackdropKey = id.Contains("fight") || title.Contains("fight")
+                        ? "bgd_tier1_room_renovated" : "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_glove_a";
+                    break;
+                case "commissioner_haydar":
+                    spec.CharacterKey = id.Contains("raid") && !id.Contains("rumor")
+                        ? "chr_commissioner_haydar_portrait_angry"
+                        : "chr_commissioner_haydar_portrait_neutral";
+                    if (id.Contains("raid") && !id.Contains("rumor"))
+                        spec.BackdropKey = "cut_first_raid";
+                    else if (id.Contains("rumor"))
+                        spec.BackdropKey = "bgd_street_corner";
+                    else
+                        spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_event_badge_a";
+                    break;
+                case "auctioneer_generic":
+                    spec.CharacterKey = "chr_staff_accountant_01";
+                    spec.BackdropKey = "bgd_tier2_room_worn";
+                    spec.IconKey = "icon_ai_event_vipstar_a";
+                    break;
+                case "celebrity_customer":
+                    spec.CharacterKey = "chr_customer_whale_01";
+                    spec.BackdropKey = "cut_opening_night_tier1";
+                    spec.IconKey = "icon_ai_event_vipstar_a";
+                    break;
+                case "furniture_seller":
+                    spec.CharacterKey = "chr_customer_shopkeeper_01";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_queue_a";
+                    break;
+                case "caught_cheater":
+                    spec.CharacterKey = "chr_customer_cheat_01";
+                    spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_event_eye_a";
+                    break;
+                case "customer_generic":
+                    spec.CharacterKey = "chr_customer_gambler_01";
+                    spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_card_a";
+                    break;
+                case "dealer_generic":
+                    if (id.Contains("roulette"))
+                    {
+                        spec.CharacterKey = "chr_staff_dealer_01";
+                        spec.BackdropKey = "cut_opening_night_tier1";
+                        spec.IconKey = "icon_ai_event_roulette_a";
+                    }
+                    else if (id.Contains("stealing"))
+                    {
+                        spec.CharacterKey = "chr_staff_dealer_02";
+                        spec.BackdropKey = "bgd_tier1_room_renovated";
+                        spec.IconKey = "icon_ai_event_eye_a";
+                    }
+                    else
+                    {
+                        spec.CharacterKey = "chr_staff_dealer_01";
+                        spec.BackdropKey = "bgd_tier1_room_renovated";
+                        spec.IconKey = "icon_ai_event_eye_a";
+                    }
+                    break;
+                case "gang_enforcer":
+                    spec.CharacterKey = "chr_rival_b_portrait_furious";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_alarm_a";
+                    break;
+                case "hasan_amca":
+                    spec.CharacterKey = "chr_hasan_amca_portrait_gentle";
+                    spec.BackdropKey = "cut_opening_night_tier1";
+                    spec.IconKey = "icon_ai_event_queue_a";
+                    break;
+                case "staff_generic":
+                    if (id.Contains("holiday") || title.Contains("holiday"))
+                    {
+                        spec.CharacterKey = "chr_staff_performer_01";
+                        spec.BackdropKey = "cut_opening_night_tier1";
+                        spec.IconKey = "icon_ai_event_vipstar_a";
+                    }
+                    else if (id.Contains("technician"))
+                    {
+                        spec.CharacterKey = "chr_staff_technician_01";
+                        spec.BackdropKey = "bgd_tier2_room_worn";
+                        spec.IconKey = "icon_ai_event_wrench_a";
+                    }
+                    else
+                    {
+                        spec.CharacterKey = "chr_staff_dealer_02";
+                        spec.BackdropKey = "bgd_tier1_room_renovated";
+                        spec.IconKey = "icon_ai_cash_a";
+                    }
+                    break;
+                case "jackpot_winner":
+                    spec.CharacterKey = "chr_customer_gambler_01";
+                    spec.BackdropKey = "cut_opening_night_tier1";
+                    spec.IconKey = "icon_ai_event_trophy_a";
+                    break;
+                case "journalist_generic":
+                    spec.CharacterKey = "chr_customer_undercover_01";
+                    spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_event_eye_a";
+                    break;
+                case "kara_necmi":
+                    spec.CharacterKey = "chr_kara_necmi_portrait_teasing";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_vipstar_a";
+                    break;
+                case "landlord_generic":
+                    spec.CharacterKey = "chr_staff_manager_01";
+                    spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_cash_a";
+                    break;
+                case "tefeci_riza":
+                    spec.CharacterKey = "chr_tefeci_riza_portrait_cold";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_alarm_a";
+                    break;
+                case "crowd_generic":
+                    spec.CharacterKey = "chr_customer_gambler_01";
+                    spec.BackdropKey = "cut_opening_night_tier1";
+                    spec.IconKey = "icon_ai_event_queue_a";
+                    break;
+                case "businessman_generic":
+                    spec.CharacterKey = "chr_rival_c_portrait_suspicious";
+                    spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_cash_a";
+                    break;
+                case "neighbor_generic":
+                    spec.CharacterKey = "chr_customer_shopkeeper_01";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_queue_a";
+                    break;
+                case "hotel_manager_generic":
+                    spec.CharacterKey = "chr_staff_manager_01";
+                    spec.BackdropKey = "cut_opening_club_tier2";
+                    spec.IconKey = "icon_ai_event_vipstar_a";
+                    break;
+                case "plainclothes_officer":
+                    spec.CharacterKey = "chr_staff_doorkeeper_01";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_badge_a";
+                    break;
+                case "rival_boss_generic":
+                    if (id.Contains("rigged") || id.Contains("rumor"))
+                    {
+                        spec.CharacterKey = "chr_rival_b_portrait_smug";
+                        spec.BackdropKey = "bgd_street_corner";
+                        spec.IconKey = "icon_ai_event_eye_a";
+                    }
+                    else if (id.Contains("poaching"))
+                    {
+                        spec.CharacterKey = "chr_rival_a_portrait_confident";
+                        spec.BackdropKey = "cut_opening_club_tier2";
+                        spec.IconKey = "icon_ai_event_alarm_a";
+                    }
+                    else
+                    {
+                        spec.CharacterKey = "chr_rival_a_portrait_irritated";
+                        spec.BackdropKey = "cut_opening_club_tier2";
+                        spec.IconKey = "icon_ai_event_alarm_a";
+                    }
+                    break;
+                case "fence_seller_generic":
+                    spec.CharacterKey = "chr_rival_b_portrait_smug";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_alarm_a";
+                    break;
+                case "tax_inspector":
+                    spec.CharacterKey = "chr_staff_accountant_01";
+                    spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_event_badge_a";
+                    break;
+                case "technician_generic":
+                    spec.CharacterKey = "chr_staff_technician_01";
+                    spec.BackdropKey = "bgd_tier2_room_worn";
+                    spec.IconKey = "icon_ai_event_wrench_a";
+                    break;
+                case "tourist_guide":
+                    spec.CharacterKey = "chr_customer_tourist_01";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_queue_a";
+                    break;
+            }
+
+            // Portre bilinmiyorsa başlık/gövde anahtar kelimeleriyle eşle.
+            if (string.IsNullOrEmpty(spec.CharacterKey))
+            {
+                if (text.Contains("raid") || text.Contains("police") || text.Contains("bribe"))
+                {
+                    spec.CharacterKey = "chr_commissioner_haydar_portrait_neutral";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_badge_a";
+                }
+                else if (text.Contains("bouncer") || text.Contains("fight") || text.Contains("security"))
+                {
+                    spec.CharacterKey = "chr_staff_security_01";
+                    spec.BackdropKey = "bgd_street_corner";
+                    spec.IconKey = "icon_ai_event_glove_a";
+                }
+                else if (text.Contains("cheat") || text.Contains("thief") || text.Contains("steal"))
+                {
+                    spec.CharacterKey = "chr_customer_cheat_01";
+                    spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_event_eye_a";
+                }
+                else if (text.Contains("journal") || text.Contains("reporter") || text.Contains("press"))
+                {
+                    spec.CharacterKey = "chr_customer_undercover_01";
+                    spec.BackdropKey = "bgd_tier1_room_renovated";
+                    spec.IconKey = "icon_ai_event_eye_a";
+                }
+                else if (text.Contains("rival"))
+                {
+                    spec.CharacterKey = "chr_rival_a_portrait_confident";
+                    spec.BackdropKey = "cut_opening_club_tier2";
+                    spec.IconKey = "icon_ai_event_alarm_a";
+                }
+            }
+
+            // Kategori yedeği (bilinmeyen portreli olaylar dahil).
+            if (string.IsNullOrEmpty(spec.CharacterKey))
+            {
+                switch (category)
+                {
+                    case "staff":
+                        spec.CharacterKey = "chr_staff_manager_01";
+                        spec.BackdropKey = "bgd_tier1_room_renovated";
+                        spec.IconKey = "icon_ai_cash_a";
+                        break;
+                    case "customer":
+                        spec.CharacterKey = "chr_customer_gambler_01";
+                        spec.BackdropKey = "bgd_tier1_room_renovated";
+                        spec.IconKey = "icon_ai_event_queue_a";
+                        break;
+                    case "venue":
+                        spec.CharacterKey = "chr_customer_shopkeeper_01";
+                        spec.BackdropKey = "bgd_tier1_room_renovated";
+                        spec.IconKey = "icon_ai_event_wrench_a";
+                        break;
+                    case "police":
+                        spec.CharacterKey = "chr_commissioner_haydar_portrait_neutral";
+                        spec.BackdropKey = "bgd_street_corner";
+                        spec.IconKey = "icon_ai_event_badge_a";
+                        break;
+                    case "underworld":
+                        spec.CharacterKey = "chr_rival_c_portrait_suspicious";
+                        spec.BackdropKey = "bgd_street_corner";
+                        spec.IconKey = "icon_ai_event_alarm_a";
+                        break;
+                    case "rival":
+                        spec.CharacterKey = "chr_rival_a_portrait_confident";
+                        spec.BackdropKey = "cut_opening_club_tier2";
+                        spec.IconKey = "icon_ai_event_alarm_a";
+                        break;
+                    case "opportunity":
+                        spec.CharacterKey = "chr_staff_performer_01";
+                        spec.BackdropKey = "cut_opening_night_tier1";
+                        spec.IconKey = "icon_ai_event_vipstar_a";
+                        break;
+                }
+            }
+
+            // Yangın/acil durum gibi özel olaylar (P9 öncesi mevcut ikonla).
+            if (string.IsNullOrEmpty(spec.CharacterKey) && (text.Contains("fire") || text.Contains("burn")))
+            {
+                spec.IconKey = "icon_ai_flame_a";
+                spec.BackdropKey = "bgd_tier1_room_ruined";
+            }
+
+            // Hiçbiri yoksa: nötr dedektif silueti + atmosferik yedek zemin.
+            if (string.IsNullOrEmpty(spec.CharacterKey) && string.IsNullOrEmpty(spec.IconKey))
+            {
+                spec.BackdropKey = FallbackBackdropKey;
+                spec.CharacterKey = PlaceholderKey;
+                spec.IconKey = "icon_ai_event_alarm_a";
+            }
+            if (string.IsNullOrEmpty(spec.CharacterKey) && string.IsNullOrEmpty(spec.IconKey))
+            {
+                spec.IconKey = "icon_ai_event_alarm_a";
+            }
+            if (string.IsNullOrEmpty(spec.BackdropKey))
+            {
+                spec.BackdropKey = FallbackBackdropKey;
+            }
+            spec.CategoryLabel = CategoryLabel(category);
+            return spec;
+        }
+
+        public static string CategoryLabel(string category)
+        {
+            string pretty = Prettify(category).ToUpperInvariant();
+            return string.IsNullOrEmpty(pretty) ? "DECISION" : pretty + " DECISION";
+        }
+
+        public static string SpeakerDisplayLabel(ExtendedEventDefinitionData definition)
+        {
+            return (SpeakerLabel(definition) ?? "").ToUpperInvariant();
+        }
+
+        // --- Bileşen durumu ------------------------------------------------
+
         private GameSession _session;
         private EventManager _eventManager;
         private NightController _nightController;
@@ -119,13 +620,30 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
         private TextMeshProUGUI _speakerText;
+        private TextMeshProUGUI _categoryText;
         private Transform _choicesRoot;
+        private Image _illustrationGlow;
+        private Image _bgImage;
         private Image _portraitImage;
-        private TextMeshProUGUI _portraitFallbackText;
+        private Image _iconImage;
+        private Image _haloImage;
+        private Image _vignetteImage;
+        private RectTransform _illustrationBackdrop;
+        private Button _closeButton;
+        private UiPopTween _tween;
+        private readonly NarrativeModalChrome _chrome = new NarrativeModalChrome();
+
+        public List<DecisionArtSpriteEntry> artSprites = new List<DecisionArtSpriteEntry>();
 
         public bool IsShowing { get; private set; }
         public string CurrentEventId { get; private set; }
         public bool IsOutcomeShowing { get { return _outcomeShowing; } }
+
+        // Teşhis/test için son uygulanan görsel anahtarları.
+        public string LastBackdropKey { get; private set; }
+        public string LastCharacterKey { get; private set; }
+        public string LastIconKey { get; private set; }
+        public bool LastUsedPlaceholder { get; private set; }
 
         public void Bind(GameSession session, EventManager eventManager, NightController nightController)
         {
@@ -142,43 +660,67 @@ namespace HouseEdge.UI
             _bodyText = UiLookup.FindText(transform, "CardPanel/BodyText");
             _speakerText = UiLookup.FindText(transform, "CardPanel/SpeakerText");
             _choicesRoot = UiLookup.FindChild(transform, "CardPanel/ChoicesRoot");
-            _portraitImage = UiLookup.FindImage(transform, "CardPanel/PortraitImage");
-            _portraitFallbackText = UiLookup.FindText(transform, "CardPanel/PortraitImage/FallbackText");
-            // R-14 tipografisi: başlık Barlow Bold 32, konuşmacı sekmesi Bold 22,
-            // alıntı gövdesi Barlow Regular 22 (Limelight kullanılmaz).
+            ApplyTypography();
+            EnsureChrome();
+            if (!_showRequested) gameObject.SetActive(false);
+        }
+
+        private void ApplyTypography()
+        {
             if (_titleText != null)
             {
-                _titleText.fontSize = 32f;
-                _titleText.fontSizeMax = 32f;
-                _titleText.fontSizeMin = 22f;
+                _titleText.fontSize = TitleFontSize;
+                _titleText.fontSizeMax = TitleFontSize;
+                _titleText.fontSizeMin = TitleFontSizeMin;
                 _titleText.enableAutoSizing = true;
                 _titleText.textWrappingMode = TextWrappingModes.Normal;
                 _titleText.overflowMode = TextOverflowModes.Ellipsis;
                 _titleText.color = UiTheme.Light100;
+                _titleText.lineSpacing = 0f;
+                _titleText.alignment = TextAlignmentOptions.TopLeft;
                 UiFontRegistry.ApplyBold(_titleText);
             }
             if (_speakerText != null)
             {
-                _speakerText.fontSize = 22f;
-                _speakerText.fontSizeMax = 22f;
-                _speakerText.fontSizeMin = 16f;
+                _speakerText.fontSize = SpeakerFontSize;
+                _speakerText.fontSizeMax = SpeakerFontSize;
+                _speakerText.fontSizeMin = SpeakerFontSizeMin;
                 _speakerText.enableAutoSizing = true;
                 _speakerText.color = UiTheme.Light100;
+                _speakerText.alignment = TextAlignmentOptions.Center;
+                _speakerText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                _speakerText.textWrappingMode = TextWrappingModes.NoWrap;
+                _speakerText.overflowMode = TextOverflowModes.Ellipsis;
                 UiFontRegistry.ApplyBold(_speakerText);
             }
             if (_bodyText != null)
             {
-                _bodyText.fontSize = 22f;
-                _bodyText.fontSizeMax = 22f;
-                _bodyText.fontSizeMin = 16f;
+                _bodyText.fontSize = BodyFontSize;
+                _bodyText.fontSizeMax = BodyFontSize;
+                _bodyText.fontSizeMin = BodyFontSizeMin;
                 _bodyText.enableAutoSizing = true;
                 _bodyText.textWrappingMode = TextWrappingModes.Normal;
                 _bodyText.overflowMode = TextOverflowModes.Ellipsis;
                 _bodyText.color = UiTheme.ModalBodyText;
+                _bodyText.lineSpacing = 4f;
+                _bodyText.alignment = TextAlignmentOptions.TopLeft;
                 UiFontRegistry.ApplyBody(_bodyText);
             }
-            EnsurePortraitSlot();
-            if (!_showRequested) gameObject.SetActive(false);
+            if (_categoryText != null)
+            {
+                _categoryText.fontSize = CategoryFontSize;
+                _categoryText.fontSizeMax = CategoryFontSize;
+                _categoryText.fontSizeMin = 11f;
+                _categoryText.enableAutoSizing = true;
+                _categoryText.color = UiTheme.Gold400;
+                _categoryText.characterSpacing = 2.5f;
+                _categoryText.alignment = TextAlignmentOptions.Center;
+                _categoryText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                _categoryText.textWrappingMode = TextWrappingModes.NoWrap;
+                _categoryText.overflowMode = TextOverflowModes.Ellipsis;
+                _categoryText.raycastTarget = false;
+                UiFontRegistry.ApplyBold(_categoryText);
+            }
         }
 
         private void OnEnable()
@@ -187,6 +729,11 @@ namespace HouseEdge.UI
             // ShowNextQueuedDecision'in DecisionRequested'i bu karta
             // ulasabilmeli (OnDisable'da aboneligi koparmak ikinci karti oldurur).
             Subscribe();
+        }
+
+        private void OnDestroy()
+        {
+            if (_chrome != null) _chrome.Restore();
         }
 
         private void Subscribe()
@@ -212,17 +759,24 @@ namespace HouseEdge.UI
             // aktive edip alanlari doldurt, sonra metinleri yaz.
             _showRequested = true;
             gameObject.SetActive(true);
+            EnsureChrome();
             _outcomeShowing = false;
             _currentDefinition = definition;
             CurrentEventId = definition.Id;
-            EnsurePortraitSlot();
             UiLookup.SetText(_titleText, definition.TitleEn ?? "");
             UiLookup.SetText(_bodyText, definition.BodyEn ?? "");
-            UiLookup.SetText(_speakerText, SpeakerLabel(definition));
-            ApplyPortrait(definition);
+            UiLookup.SetText(_speakerText, SpeakerDisplayLabel(definition));
+            ApplyIllustration(definition);
             UiLookup.ClearChildren(_choicesRoot);
             BuildChoiceButtons(definition);
             gameObject.SetActive(true);
+            // FIX-12: arka plan (PLAN paneli, BUILD MODE, DONE, HUD) kart acikken
+            // gizlenir; mevcut anlati modali yonetimiyle (NarrativeModalChrome)
+            // ayni dil. Kart kapaninca onceki gorunurlukler geri gelir.
+            _chrome.Apply(gameObject);
+            // 150 ms fade-in (mevcut UiPopTween).
+            if (_tween == null) _tween = UiPopTween.Ensure(gameObject);
+            if (_tween != null) _tween.PlayPanelIntro(FadeInSeconds, true);
             IsShowing = true;
             if (_nightController != null) _nightController.TryEnterDecisionEvent();
         }
@@ -232,10 +786,36 @@ namespace HouseEdge.UI
             _showRequested = false;
             _outcomeShowing = false;
             _currentDefinition = null;
+            if (_chrome != null) _chrome.Restore();
             gameObject.SetActive(false);
             IsShowing = false;
             CurrentEventId = "";
             if (_nightController != null) _nightController.ExitDecisionEvent();
+        }
+
+        /// <summary>Kapat X: outcome açıkken devam eder; karar aşamasında olayı
+        /// sonuçsuz kapatır ve geceyi kaldığı yerden sürdürür.</summary>
+        public void Dismiss()
+        {
+            if (!IsShowing) return;
+            AudioManager.Click();
+            bool wasOutcome = _outcomeShowing;
+            if (!wasOutcome && _session != null && _session.State != null)
+            {
+                if (string.Equals(_session.State.PendingDecisionEventId, CurrentEventId ?? ""))
+                {
+                    _session.State.PendingDecisionEventId = "";
+                    _session.State.PendingDecisionEventInstanceId = "";
+                }
+            }
+            Hide();
+            if (_eventManager != null) _eventManager.ShowNextQueuedDecision();
+            if (_session != null) _session.RaiseStateChanged();
+        }
+
+        private void OnCloseClicked()
+        {
+            Dismiss();
         }
 
         private void BuildChoiceButtons(ExtendedEventDefinitionData definition)
@@ -248,7 +828,7 @@ namespace HouseEdge.UI
             {
                 if (definition.Choices[i] != null) count++;
             }
-            // R-14 / VP7: satır yüksekliği tek kaynaktan; 1..5 seçenek 284 px alana sığar.
+            // FIX-12: satır yüksekliği tek kaynaktan; 1..5 seçenek 318 px alana sığar.
             float rowHeight = ChoiceRowHeight(count);
             for (int i = 0; i < definition.Choices.Count; i++)
             {
@@ -294,6 +874,20 @@ namespace HouseEdge.UI
                 ? UiTheme.WithAlpha(UiTheme.GoldBorder, 0.72f)
                 : UiTheme.WithAlpha(UiTheme.Light400, 0.30f);
             outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            // FIX-12: sol altin aksan cizgisi (pasifte soluk).
+            var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image));
+            accent.transform.SetParent(row.transform, false);
+            var accentRect = accent.GetComponent<RectTransform>();
+            accentRect.anchorMin = new Vector2(0f, 0f);
+            accentRect.anchorMax = new Vector2(0f, 1f);
+            accentRect.pivot = new Vector2(0f, 0.5f);
+            accentRect.offsetMin = new Vector2(0f, 8f);
+            accentRect.offsetMax = new Vector2(3f, -8f);
+            var accentImage = accent.GetComponent<Image>();
+            accentImage.color = usable ? UiTheme.Gold400 : UiTheme.WithAlpha(UiTheme.Light400, 0.30f);
+            accentImage.raycastTarget = false;
+
             var button = row.GetComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.ColorTint;
@@ -316,15 +910,15 @@ namespace HouseEdge.UI
             var labelRect = labelObj.GetComponent<RectTransform>();
             labelRect.anchorMin = new Vector2(0f, 0f);
             labelRect.anchorMax = new Vector2(1f, 1f);
-            labelRect.offsetMin = new Vector2(18f, hasPreview ? 30f : 2f);
-            labelRect.offsetMax = new Vector2(-18f, hasPreview ? -4f : -2f);
+            labelRect.offsetMin = new Vector2(20f, hasPreview ? 24f : 2f);
+            labelRect.offsetMax = new Vector2(-16f, hasPreview ? -4f : -2f);
             var labelText = labelObj.AddComponent<TextMeshProUGUI>();
             labelText.text = label ?? "";
             labelText.alignment = TextAlignmentOptions.Left;
-            labelText.verticalAlignment = hasPreview ? VerticalAlignmentOptions.Bottom : VerticalAlignmentOptions.Middle;
-            labelText.fontSize = 22f;
-            labelText.fontSizeMax = 22f;
-            labelText.fontSizeMin = 16f;
+            labelText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            labelText.fontSize = ChoiceTitleFontSize;
+            labelText.fontSizeMax = ChoiceTitleFontSize;
+            labelText.fontSizeMin = ChoiceTitleFontSizeMin;
             labelText.enableAutoSizing = true;
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.overflowMode = TextOverflowModes.Ellipsis;
@@ -340,15 +934,15 @@ namespace HouseEdge.UI
                 previewRect.anchorMin = new Vector2(0f, 0f);
                 previewRect.anchorMax = new Vector2(1f, 0f);
                 previewRect.pivot = new Vector2(0.5f, 0f);
-                previewRect.anchoredPosition = new Vector2(0f, 6f);
-                previewRect.sizeDelta = new Vector2(-36f, 24f);
+                previewRect.anchoredPosition = new Vector2(0f, 5f);
+                previewRect.sizeDelta = new Vector2(-36f, 20f);
                 var previewText = previewObj.AddComponent<TextMeshProUGUI>();
                 previewText.text = previewRich;
                 previewText.alignment = TextAlignmentOptions.Left;
                 previewText.verticalAlignment = VerticalAlignmentOptions.Middle;
-                previewText.fontSize = 16f;
-                previewText.fontSizeMax = 16f;
-                previewText.fontSizeMin = 13f;
+                previewText.fontSize = ChoiceEffectFontSize;
+                previewText.fontSizeMax = ChoiceEffectFontSize;
+                previewText.fontSizeMin = ChoiceEffectFontSizeMin;
                 previewText.enableAutoSizing = true;
                 previewText.textWrappingMode = TextWrappingModes.NoWrap;
                 previewText.overflowMode = TextOverflowModes.Ellipsis;
@@ -396,99 +990,586 @@ namespace HouseEdge.UI
             if (_session != null) _session.RaiseStateChanged();
         }
 
-        // --- Portre ----------------------------------------------------------
+        // --- İllüstrasyon ----------------------------------------------------
 
-        private void ApplyPortrait(ExtendedEventDefinitionData definition)
+        private void ApplyIllustration(ExtendedEventDefinitionData definition)
         {
-            EnsurePortraitSlot();
-            if (_portraitImage == null) return;
-            _portraitImage.sprite = ResolvePortraitSprite(definition);
-            _portraitImage.color = _portraitImage.sprite != null
-                ? Color.white
-                : CategoryColor(definition.Category);
-            _portraitImage.preserveAspect = true;
-            if (_portraitFallbackText != null)
+            EnsureChrome();
+            DecisionArtSpec spec = ResolveArtSpec(definition);
+            LastBackdropKey = spec.BackdropKey;
+            LastCharacterKey = spec.CharacterKey;
+            LastIconKey = spec.IconKey;
+            LastUsedPlaceholder = false;
+
+            Sprite backdrop = ResolveArtSprite(spec.BackdropKey);
+            if (backdrop == null) backdrop = ResolveArtSprite(FallbackBackdropKey);
+            if (backdrop == null) backdrop = ResolveEventCardSprite(definition, true);
+            if (backdrop == null) backdrop = ResolveArtSprite("bgd_street_corner");
+
+            Sprite character = ResolveArtSprite(spec.CharacterKey);
+            if (character == null) character = ResolveEventCardSprite(definition, true);
+
+            Sprite icon = null;
+            if (character == null)
             {
-                _portraitFallbackText.gameObject.SetActive(_portraitImage.sprite == null);
-                UiLookup.SetText(_portraitFallbackText, CategoryMonogram(definition.Category));
+                icon = ResolveEventCardSprite(definition, false);
+                if (icon == null) icon = ResolveArtSprite(spec.IconKey);
+            }
+            bool placeholder = false;
+            if (character == null && icon == null)
+            {
+                character = ResolveArtSprite(PlaceholderKey);
+                placeholder = character != null;
+            }
+            LastUsedPlaceholder = placeholder;
+
+            if (_bgImage != null)
+            {
+                _bgImage.sprite = backdrop;
+                _bgImage.enabled = backdrop != null;
+                _bgImage.color = Color.white;
+                ApplyCover(_bgImage);
+            }
+            if (_illustrationGlow != null)
+            {
+                Sprite glow = ResolveArtSprite(GlowKey);
+                _illustrationGlow.sprite = glow;
+                _illustrationGlow.enabled = glow != null;
+                _illustrationGlow.color = glow != null ? Color.white : new Color(0f, 0f, 0f, 0f);
+            }
+            if (_haloImage != null)
+            {
+                Sprite halo = ResolveArtSprite("ui_glow_radial_a");
+                _haloImage.sprite = halo;
+                _haloImage.enabled = halo != null && (character != null || icon != null);
+                _haloImage.color = UiTheme.WithAlpha(UiTheme.Gold400, 0.34f);
+            }
+            if (_portraitImage != null)
+            {
+                _portraitImage.sprite = character;
+                _portraitImage.enabled = character != null;
+                _portraitImage.color = character != null ? Color.white : UiTheme.Navy700;
+                _portraitImage.preserveAspect = true;
+                ConfigurePortraitRect(character);
+                _portraitImage.gameObject.SetActive(character != null);
+            }
+            if (_iconImage != null)
+            {
+                _iconImage.sprite = icon;
+                _iconImage.enabled = icon != null;
+                _iconImage.color = Color.white;
+                _iconImage.preserveAspect = true;
+                _iconImage.gameObject.SetActive(icon != null);
+            }
+            if (_vignetteImage != null)
+            {
+                Sprite vignette = ResolveArtSprite(VignetteKey);
+                _vignetteImage.sprite = vignette;
+                _vignetteImage.enabled = vignette != null;
+                _vignetteImage.color = Color.white;
+            }
+            if (_categoryText != null)
+            {
+                UiLookup.SetText(_categoryText, spec.CategoryLabel);
             }
         }
 
-        private Sprite ResolvePortraitSprite(ExtendedEventDefinitionData definition)
+        /// <summary>Portre (göğüs plan, tuvali doldurur) 344x456; tam boy chibi
+        /// katmanları tuvalde dar durduğu için 430x570 ölçeklenip alt kenara oturtulur.</summary>
+        private void ConfigurePortraitRect(Sprite character)
+        {
+            if (_portraitImage == null) return;
+            string name = character != null ? (character.name ?? "") : "";
+            bool bust = name.IndexOf("portrait", StringComparison.OrdinalIgnoreCase) >= 0
+                || name.StartsWith("dec_placeholder", StringComparison.OrdinalIgnoreCase);
+            RectTransform rect = _portraitImage.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            if (bust || string.IsNullOrEmpty(name))
+            {
+                rect.anchoredPosition = new Vector2(0f, 2f);
+                rect.sizeDelta = new Vector2(PortraitWidth - 16f, PortraitHeight - 24f);
+            }
+            else
+            {
+                rect.anchoredPosition = new Vector2(0f, -56f);
+                rect.sizeDelta = new Vector2(430f, 570f);
+            }
+            _portraitImage.preserveAspect = true;
+        }
+
+        private Sprite ResolveArtSprite(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            string normalized = key.ToLowerInvariant();
+            if (artSprites != null)
+            {
+                for (int i = 0; i < artSprites.Count; i++)
+                {
+                    DecisionArtSpriteEntry entry = artSprites[i];
+                    if (entry == null || entry.sprite == null || string.IsNullOrEmpty(entry.key)) continue;
+                    if (string.Equals(entry.key.ToLowerInvariant(), normalized, StringComparison.Ordinal))
+                    {
+                        return entry.sprite;
+                    }
+                }
+            }
+            // Eski prefab (yeniden kurulmadan once) icin Resources yedegi.
+            Sprite resource = Resources.Load<Sprite>("DecisionArt/" + normalized);
+            return resource;
+        }
+
+        private Sprite ResolveEventCardSprite(ExtendedEventDefinitionData definition, bool portrait)
         {
             if (_eventManager == null || _eventManager.EventCards == null || definition == null) return null;
             var cards = _eventManager.EventCards;
             for (int i = 0; i < cards.Count; i++)
             {
                 EventCard card = cards[i];
-                if (card != null && card.Id == definition.Id && card.PortraitSprite != null)
-                {
-                    return card.PortraitSprite;
-                }
+                if (card == null || card.Id != definition.Id) continue;
+                if (portrait && card.PortraitSprite != null) return card.PortraitSprite;
+                if (!portrait && card.IconSprite != null) return card.IconSprite;
             }
-            for (int i = 0; i < cards.Count; i++)
+            if (portrait)
             {
-                EventCard card = cards[i];
-                if (card != null && card.Id == definition.Id && card.IconSprite != null)
+                for (int i = 0; i < cards.Count; i++)
                 {
-                    return card.IconSprite;
+                    EventCard card = cards[i];
+                    if (card == null) continue;
+                    if (!string.IsNullOrEmpty(definition.PortraitId) && card.PortraitId == definition.PortraitId
+                        && card.PortraitSprite != null)
+                    {
+                        return card.PortraitSprite;
+                    }
                 }
             }
             for (int i = 0; i < cards.Count; i++)
             {
                 EventCard card = cards[i];
                 if (card == null) continue;
-                bool portraitMatch = !string.IsNullOrEmpty(definition.PortraitId) &&
-                                     card.PortraitId == definition.PortraitId && card.PortraitSprite != null;
-                bool iconMatch = !string.IsNullOrEmpty(definition.IconId) &&
-                                 card.IconId == definition.IconId && card.IconSprite != null;
-                if (portraitMatch) return card.PortraitSprite;
-                if (iconMatch) return card.IconSprite;
+                if (!string.IsNullOrEmpty(definition.IconId) && card.IconId == definition.IconId && card.IconSprite != null)
+                {
+                    return card.IconSprite;
+                }
             }
             return null;
         }
 
-        // Eski prefabda PortraitImage yoksa yerlesimi kurar ve govde metnini
-        // portrenin sagina kaydirir; SceneBuilder ile kurulan prefabda hazirdir.
-        private void EnsurePortraitSlot()
+        private void ApplyCover(Image image)
         {
-            if (_portraitImage != null) return;
-            _portraitImage = UiLookup.FindImage(transform, "CardPanel/PortraitImage");
-            _portraitFallbackText = UiLookup.FindText(transform, "CardPanel/PortraitImage/FallbackText");
-            if (_portraitImage != null) return;
+            if (image == null || image.sprite == null) return;
+            Rect containerRect = _illustrationBackdrop != null ? _illustrationBackdrop.rect : new Rect(0f, 0f, 0f, 0f);
+            float cw = containerRect.width > 1f ? containerRect.width : PortraitWidth - 8f;
+            float ch = containerRect.height > 1f ? containerRect.height : PortraitHeight - 8f;
+            Rect sr = image.sprite.rect;
+            float aspect = sr.height > 0f ? sr.width / sr.height : 16f / 9f;
+            if (aspect <= 0.01f) aspect = 16f / 9f;
+            float w, h;
+            if (cw / ch > aspect)
+            {
+                w = cw;
+                h = cw / aspect;
+            }
+            else
+            {
+                h = ch;
+                w = ch * aspect;
+            }
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(w, h);
+            image.preserveAspect = false;
+        }
+
+        // --- Yerleşik/eksik düğümleri güvenceye alma (eski prefab uyumu) -----
+
+        private void EnsureChrome()
+        {
             Transform cardPanel = UiLookup.FindChild(transform, "CardPanel");
             if (cardPanel == null) return;
-            var portraitObj = new GameObject("PortraitImage", typeof(RectTransform), typeof(Image));
-            portraitObj.transform.SetParent(cardPanel, false);
-            var rect = portraitObj.GetComponent<RectTransform>();
+
+            RectTransform panelRect = cardPanel as RectTransform;
+            if (panelRect != null)
+            {
+                panelRect.sizeDelta = new Vector2(PanelWidth, PanelHeight);
+                panelRect.anchoredPosition = Vector2.zero;
+            }
+
+            Transform tab = cardPanel.Find("SpeakerTab");
+            if (tab != null)
+            {
+                RectTransform tabRect = tab as RectTransform;
+                if (tabRect != null)
+                {
+                    tabRect.anchorMin = new Vector2(0.5f, 1f);
+                    tabRect.anchorMax = new Vector2(0.5f, 1f);
+                    tabRect.pivot = new Vector2(0.5f, 0.5f);
+                    tabRect.anchoredPosition = new Vector2(0f, -2f);
+                    tabRect.sizeDelta = new Vector2(SpeakerTabWidth, SpeakerTabHeight);
+                }
+            }
+
+            if (_titleText != null)
+            {
+                Rect titleRect = TitleRect();
+                Rect panel = PanelRect();
+                RectTransform r = _titleText.rectTransform;
+                SetTopLeft(r, titleRect.x - panel.x, titleRect.y - panel.y, titleRect.width, titleRect.height);
+            }
+            if (_bodyText != null)
+            {
+                Rect bodyRect = BodyRect();
+                Rect panel = PanelRect();
+                RectTransform r = _bodyText.rectTransform;
+                SetTopLeft(r, bodyRect.x - panel.x, bodyRect.y - panel.y, bodyRect.width, bodyRect.height);
+            }
+            if (_choicesRoot != null)
+            {
+                RectTransform cr = _choicesRoot as RectTransform;
+                if (cr != null)
+                {
+                    cr.anchorMin = new Vector2(0f, 1f);
+                    cr.anchorMax = new Vector2(1f, 1f);
+                    cr.pivot = new Vector2(0.5f, 1f);
+                    cr.offsetMin = new Vector2(ContentLeft, -ChoicesBottom);
+                    cr.offsetMax = new Vector2(-ContentRightGap, -ChoicesTop);
+                }
+                VerticalLayoutGroup layout = _choicesRoot.GetComponent<VerticalLayoutGroup>();
+                if (layout != null)
+                {
+                    layout.spacing = ChoiceSpacing;
+                    layout.childAlignment = TextAnchor.MiddleLeft;
+                    layout.childControlHeight = false;
+                    layout.childControlWidth = true;
+                    layout.childForceExpandHeight = false;
+                    layout.childForceExpandWidth = true;
+                }
+            }
+
+            EnsureDividers(cardPanel);
+            EnsureCategoryPlate(cardPanel);
+            EnsureIllustrationNodes(cardPanel);
+            EnsureCloseButton(cardPanel);
+        }
+
+        private void EnsureDividers(Transform cardPanel)
+        {
+            EnsureDivider(cardPanel, "TitleDivider", DividerOneTop);
+            EnsureDivider(cardPanel, "BodyDivider", DividerTwoTop);
+        }
+
+        private static void EnsureDivider(Transform cardPanel, string name, float top)
+        {
+            Transform existing = cardPanel.Find(name);
+            Image image;
+            if (existing == null)
+            {
+                image = CreateImage(cardPanel, name);
+            }
+            else
+            {
+                image = existing.GetComponent<Image>();
+                if (image == null) image = existing.gameObject.AddComponent<Image>();
+            }
+            image.color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.62f);
+            image.raycastTarget = false;
+            if (image.sprite != null) image.sprite = null;
+            SetTopLeft(image.rectTransform, ContentLeft, top,
+                PanelWidth - ContentLeft - ContentRightGap, DividerHeight);
+        }
+
+        private void EnsureCategoryPlate(Transform cardPanel)
+        {
+            Transform plate = cardPanel.Find("CategoryPlate");
+            Image plateImage;
+            if (plate == null)
+            {
+                plateImage = CreateImage(cardPanel, "CategoryPlate");
+                plateImage.color = UiTheme.Navy900;
+                var outline = plateImage.gameObject.AddComponent<Outline>();
+                outline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+                outline.effectDistance = new Vector2(1.2f, -1.2f);
+                plate = plateImage.transform;
+            }
+            else
+            {
+                plateImage = plate.GetComponent<Image>();
+                if (plateImage == null) plateImage = plate.gameObject.AddComponent<Image>();
+                plateImage.color = UiTheme.Navy900;
+            }
+            Rect plateRect = CategoryPlateRect();
+            Rect panel = PanelRect();
+            SetTopLeft(plate as RectTransform, plateRect.x - panel.x, plateRect.y - panel.y,
+                plateRect.width, plateRect.height);
+            Transform textT = plate.Find("CategoryText");
+            if (textT == null)
+            {
+                var textObj = new GameObject("CategoryText", typeof(RectTransform));
+                textObj.transform.SetParent(plate, false);
+                _categoryText = textObj.AddComponent<TextMeshProUGUI>();
+                StretchInset(textObj.GetComponent<RectTransform>(), 8f, 0f, 8f, 0f);
+            }
+            else
+            {
+                _categoryText = textT.GetComponent<TextMeshProUGUI>();
+            }
+            if (_categoryText != null)
+            {
+                _categoryText.fontSize = CategoryFontSize;
+                _categoryText.fontSizeMax = CategoryFontSize;
+                _categoryText.fontSizeMin = 11f;
+                _categoryText.enableAutoSizing = true;
+                _categoryText.color = UiTheme.Gold400;
+                _categoryText.characterSpacing = 2.5f;
+                _categoryText.alignment = TextAlignmentOptions.Center;
+                _categoryText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                _categoryText.textWrappingMode = TextWrappingModes.NoWrap;
+                _categoryText.overflowMode = TextOverflowModes.Ellipsis;
+                _categoryText.raycastTarget = false;
+                UiFontRegistry.ApplyBold(_categoryText);
+            }
+        }
+
+        private void EnsureIllustrationNodes(Transform cardPanel)
+        {
+            Transform frame = cardPanel.Find("PortraitFrame");
+            if (frame == null)
+            {
+                Image frameImg = CreateImage(cardPanel, "PortraitFrame");
+                frameImg.color = UiTheme.GoldBorder;
+                frame = frameImg.transform;
+            }
+            SetTopLeft(frame as RectTransform, PortraitLeft, PortraitTop, PortraitWidth, PortraitHeight);
+            Image frameImage = frame.GetComponent<Image>();
+            if (frameImage != null)
+            {
+                frameImage.raycastTarget = false;
+                if (frameImage.sprite == null && frameImage.color.a < 0.5f) frameImage.color = UiTheme.GoldBorder;
+            }
+
+            Transform glow = cardPanel.Find("IllustrationGlow");
+            if (glow == null)
+            {
+                Image glowImg = CreateImage(cardPanel, "IllustrationGlow");
+                glow = glowImg.transform;
+                glow.SetSiblingIndex(frame.GetSiblingIndex());
+            }
+            _illustrationGlow = glow.GetComponent<Image>();
+            if (_illustrationGlow == null) _illustrationGlow = glow.gameObject.AddComponent<Image>();
+            _illustrationGlow.raycastTarget = false;
+            _illustrationGlow.preserveAspect = false;
+            SetTopLeft(glow as RectTransform, PortraitLeft - 18f, PortraitTop - 18f,
+                PortraitWidth + 36f, PortraitHeight + 36f);
+
+            Transform backdrop = frame.Find("PortraitBackdrop");
+            if (backdrop == null)
+            {
+                Image b = CreateImage(frame, "PortraitBackdrop");
+                b.color = UiTheme.Navy900;
+                backdrop = b.transform;
+            }
+            Image backdropImage = backdrop.GetComponent<Image>();
+            if (backdropImage == null)
+            {
+                backdropImage = backdrop.gameObject.AddComponent<Image>();
+                backdropImage.color = UiTheme.Navy900;
+            }
+            backdropImage.raycastTarget = false;
+            _illustrationBackdrop = backdrop as RectTransform;
+            if (_illustrationBackdrop != null) StretchInset(_illustrationBackdrop, 4f, 4f, 4f, 4f);
+            if (backdrop.GetComponent<RectMask2D>() == null) backdrop.gameObject.AddComponent<RectMask2D>();
+
+            _bgImage = EnsureChildImage(backdrop, "IllustrationBG");
+            _haloImage = EnsureChildImage(backdrop, "IllustrationHalo");
+            _portraitImage = EnsureChildImage(backdrop, "PortraitImage");
+            _iconImage = EnsureChildImage(backdrop, "IllustrationIcon");
+            _vignetteImage = EnsureChildImage(backdrop, "IllustrationVignette");
+            _bgImage.transform.SetSiblingIndex(0);
+            _haloImage.transform.SetSiblingIndex(1);
+            _portraitImage.transform.SetSiblingIndex(2);
+            _iconImage.transform.SetSiblingIndex(3);
+            _vignetteImage.transform.SetSiblingIndex(4);
+
+            // Arka plan: kapsayacak şekilde büyük, RectMask2D ile kırpılır.
+            RectTransform bgRect = _bgImage.rectTransform;
+            bgRect.anchorMin = new Vector2(0.5f, 0.5f);
+            bgRect.anchorMax = new Vector2(0.5f, 0.5f);
+            bgRect.pivot = new Vector2(0.5f, 0.5f);
+            bgRect.anchoredPosition = Vector2.zero;
+            bgRect.sizeDelta = new Vector2(PortraitHeight * 16f / 9f, PortraitHeight);
+            _bgImage.preserveAspect = false;
+            _bgImage.raycastTarget = false;
+
+            // Altın hale (karakterin arkasında).
+            RectTransform haloRect = _haloImage.rectTransform;
+            haloRect.anchorMin = new Vector2(0.5f, 0.5f);
+            haloRect.anchorMax = new Vector2(0.5f, 0.5f);
+            haloRect.pivot = new Vector2(0.5f, 0.5f);
+            haloRect.anchoredPosition = new Vector2(0f, 24f);
+            haloRect.sizeDelta = new Vector2(300f, 300f);
+            _haloImage.preserveAspect = true;
+            _haloImage.raycastTarget = false;
+
+            // Karakter portresi/katmanı: alt kenara hizalı, 3:4 oran.
+            RectTransform portraitRect = _portraitImage.rectTransform;
+            portraitRect.anchorMin = new Vector2(0.5f, 0f);
+            portraitRect.anchorMax = new Vector2(0.5f, 0f);
+            portraitRect.pivot = new Vector2(0.5f, 0f);
+            portraitRect.anchoredPosition = new Vector2(0f, 0f);
+            portraitRect.sizeDelta = new Vector2(PortraitWidth - 16f, PortraitHeight - 24f);
+            _portraitImage.preserveAspect = true;
+            _portraitImage.raycastTarget = false;
+
+            // Olay ikonu (karakter yoksa).
+            RectTransform iconRect = _iconImage.rectTransform;
+            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.pivot = new Vector2(0.5f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(0f, 10f);
+            iconRect.sizeDelta = new Vector2(200f, 200f);
+            _iconImage.preserveAspect = true;
+            _iconImage.raycastTarget = false;
+            _iconImage.enabled = false;
+            _iconImage.gameObject.SetActive(false);
+
+            // İnce altın vinyet kaplaması.
+            if (_vignetteImage != null)
+            {
+                StretchInset(_vignetteImage.rectTransform, 0f, 0f, 0f, 0f);
+                _vignetteImage.preserveAspect = false;
+                _vignetteImage.raycastTarget = false;
+            }
+
+            // Eski prefab'daki tek harflik monogram yedeğini kapat.
+            Transform oldFallback = backdrop.Find("FallbackText");
+            if (oldFallback != null) oldFallback.gameObject.SetActive(false);
+            Transform nestedFallback = UiLookup.FindChild(backdrop, "PortraitImage/FallbackText");
+            if (nestedFallback != null) nestedFallback.gameObject.SetActive(false);
+        }
+
+        private void EnsureCloseButton(Transform cardPanel)
+        {
+            Transform close = cardPanel.Find("CloseButton");
+            if (close == null)
+            {
+                var go = new GameObject("CloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
+                go.transform.SetParent(cardPanel, false);
+                var image = go.GetComponent<Image>();
+                image.color = UiTheme.GoldBorder;
+                Transform frame = cardPanel.Find("PortraitFrame");
+                if (frame != null)
+                {
+                    Image frameImage = frame.GetComponent<Image>();
+                    if (frameImage != null && frameImage.sprite != null)
+                    {
+                        image.sprite = frameImage.sprite;
+                        image.type = Image.Type.Sliced;
+                        image.color = UiTheme.GoldBorder;
+                    }
+                }
+                var innerObj = new GameObject("Inner", typeof(RectTransform), typeof(Image));
+                innerObj.transform.SetParent(go.transform, false);
+                var innerImage = innerObj.GetComponent<Image>();
+                innerImage.color = UiTheme.Navy700;
+                innerImage.raycastTarget = false;
+                StretchInset(innerObj.GetComponent<RectTransform>(), 2.5f, 2.5f, 2.5f, 2.5f);
+                var labelObj = new GameObject("Label", typeof(RectTransform));
+                labelObj.transform.SetParent(go.transform, false);
+                var label = labelObj.AddComponent<TextMeshProUGUI>();
+                label.text = "X";
+                label.fontSize = CloseFontSize;
+                label.fontSizeMax = CloseFontSize;
+                label.fontSizeMin = 14f;
+                label.enableAutoSizing = true;
+                label.alignment = TextAlignmentOptions.Center;
+                label.verticalAlignment = VerticalAlignmentOptions.Middle;
+                label.color = UiTheme.Light100;
+                label.raycastTarget = false;
+                UiFontRegistry.ApplyBold(label);
+                StretchInset(label.rectTransform, 0f, 0f, 0f, 0f);
+                close = go.transform;
+            }
+            SetAnchorTopRight(close as RectTransform, CloseRight, CloseTop, CloseSize, CloseSize);
+            _closeButton = close.GetComponent<Button>();
+            if (_closeButton == null) _closeButton = close.gameObject.AddComponent<Button>();
+            Image target = close.GetComponent<Image>();
+            if (target != null)
+            {
+                _closeButton.targetGraphic = target;
+                _closeButton.transition = Selectable.Transition.ColorTint;
+                _closeButton.colors = new ColorBlock
+                {
+                    normalColor = Color.white,
+                    highlightedColor = new Color(1.18f, 1.18f, 1.16f, 1f),
+                    pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f),
+                    selectedColor = Color.white,
+                    disabledColor = new Color(0.78f, 0.78f, 0.82f, 1f),
+                    colorMultiplier = 1f,
+                    fadeDuration = UiTheme.ButtonFadeDuration
+                };
+            }
+            _closeButton.onClick.RemoveListener(OnCloseClicked);
+            _closeButton.onClick.AddListener(OnCloseClicked);
+        }
+
+        private static Image EnsureChildImage(Transform parent, string name)
+        {
+            Transform existing = parent.Find(name);
+            Image image;
+            if (existing == null)
+            {
+                image = CreateImage(parent, name);
+            }
+            else
+            {
+                image = existing.GetComponent<Image>();
+                if (image == null) image = existing.gameObject.AddComponent<Image>();
+            }
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Image CreateImage(Transform parent, string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var image = go.GetComponent<Image>();
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static void SetTopLeft(RectTransform rect, float x, float y, float width, float height)
+        {
+            if (rect == null) return;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(40f, -100f);
-            rect.sizeDelta = new Vector2(220f, 300f);
-            var image = portraitObj.GetComponent<Image>();
-            image.color = UiTheme.Navy700;
-            _portraitImage = image;
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
 
-            var fallbackObj = new GameObject("FallbackText", typeof(RectTransform));
-            fallbackObj.transform.SetParent(portraitObj.transform, false);
-            var fallbackRect = fallbackObj.GetComponent<RectTransform>();
-            fallbackRect.anchorMin = Vector2.zero;
-            fallbackRect.anchorMax = Vector2.one;
-            fallbackRect.offsetMin = Vector2.zero;
-            fallbackRect.offsetMax = Vector2.zero;
-            _portraitFallbackText = fallbackObj.AddComponent<TextMeshProUGUI>();
-            _portraitFallbackText.fontSize = 64f;
-            _portraitFallbackText.alignment = TextAlignmentOptions.Center;
-            _portraitFallbackText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            _portraitFallbackText.color = UiTheme.Light100;
-            UiFontRegistry.ApplyBold(_portraitFallbackText);
+        private static void SetAnchorTopRight(RectTransform rect, float right, float top, float width, float height)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-right, -top);
+            rect.sizeDelta = new Vector2(width, height);
+        }
 
-            if (_bodyText != null)
-            {
-                RectTransform bodyRect = _bodyText.rectTransform;
-                bodyRect.offsetMin = new Vector2(300f, bodyRect.offsetMin.y);
-            }
+        private static void StretchInset(RectTransform rect, float left, float bottom, float right, float top)
+        {
+            if (rect == null) return;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = new Vector2(left, bottom);
+            rect.offsetMax = new Vector2(-right, -top);
         }
 
         private static string SpeakerLabel(ExtendedEventDefinitionData definition)
