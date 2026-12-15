@@ -79,9 +79,59 @@ namespace HouseEdge.Tests.WP1
 
             GameState loaded;
             Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
+            Assert.AreEqual(NightPhase.Report, state.CurrentPhase);
             Assert.AreEqual(NightPhase.Plan, loaded.CurrentPhase);
             Assert.AreEqual(12, loaded.NightNumber);
             Assert.AreEqual(12, store.LastLoadedSavedNight);
+        }
+
+        [TestCase(SaveSlots.Autosave)]
+        [TestCase(SaveSlots.FirstManual)]
+        public void Session_WriteFailureReturnsFalseAndPreservesLivePhase(int slot)
+        {
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(_path, "blocked");
+            var root = new UnityEngine.GameObject("SaveFailureTest");
+            try
+            {
+                var manager = root.AddComponent<HouseEdge.Managers.SaveManager>();
+                manager.ConfigureSavePath(Path.Combine(_path, "save.json"));
+                var session = root.AddComponent<GameSession>();
+                session.BindSaveManager(manager);
+                var state = session.StartNewGame(new NewGameOptions());
+                state.CurrentPhase = NightPhase.Open;
+                UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error,
+                    new System.Text.RegularExpressions.Regex(@"Save to slot " + slot + " failed:"));
+                Assert.IsFalse(session.SaveToSlot(slot));
+                Assert.AreEqual(NightPhase.Open, state.CurrentPhase);
+                Assert.AreEqual("blocked", File.ReadAllText(_path));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void Session_DamagedManualSlotRemainsVisibleForRecovery()
+        {
+            Directory.CreateDirectory(_directory);
+            var root = new UnityEngine.GameObject("DamagedSaveTest");
+            try
+            {
+                var manager = root.AddComponent<HouseEdge.Managers.SaveManager>();
+                manager.ConfigureSavePath(_path);
+                var session = root.AddComponent<GameSession>();
+                session.BindSaveManager(manager);
+                File.WriteAllText(new SaveFileStore(_path, _serializer).PathForSlot(2), "{broken");
+                var summary = session.GetSlotSummaries()[2];
+                Assert.IsTrue(summary.FileExists);
+                Assert.IsFalse(summary.Exists);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
 
         [Test]

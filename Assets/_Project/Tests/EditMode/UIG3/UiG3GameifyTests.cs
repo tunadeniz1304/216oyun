@@ -84,6 +84,21 @@ namespace HouseEdge.Tests.UIG3
                     ids[i] + " etiketi 238 px karoya 15 px Bold sığar");
             }
 
+            // Masa yerleşti ama dealer yok: masa çipi yeşil tikle "Table placed" der,
+            // kapalılık uyarısını amber dealer çipi taşır (eskiden yeşil "Table closed").
+            var placedNoDealer = new PlanReadinessResult();
+            placedNoDealer.PlacedGameTableCount = 1;
+            placedNoDealer.DealerRequiredCount = 1;
+            placedNoDealer.MissingDealerCount = 1;
+            Assert.AreEqual("Table placed", PlanPanelController.ReadinessChipLabel("tables", placedNoDealer, 1));
+            placedNoDealer.ActiveTableCount = 1;
+            Assert.AreEqual("1 table active", PlanPanelController.ReadinessChipLabel("tables", placedNoDealer, 1),
+                "tek masada tekil (eskiden \"1 tables active\")");
+            placedNoDealer.ActiveTableCount = 0;
+            Assert.IsTrue(PlanPanelController.ReadinessChipOk("tables", placedNoDealer));
+            Assert.AreEqual("1 need dealer", PlanPanelController.ReadinessChipLabel("dealers", placedNoDealer, 1));
+            Assert.IsFalse(PlanPanelController.ReadinessChipOk("dealers", placedNoDealer));
+
             // Mekânsız durumda da rozetler çökmeden kısa metin üretir.
             var empty = new PlanReadinessResult();
             Assert.AreEqual("No venue", PlanPanelController.ReadinessChipLabel("venue", empty, 1));
@@ -151,6 +166,22 @@ namespace HouseEdge.Tests.UIG3
             Assert.LessOrEqual(guests.Length, 14);
             Assert.LessOrEqual(revenue.Length, 16);
             Assert.LessOrEqual(net.Length, 16);
+
+            // Net alt ucu eksiyse aralık "to" ile yazılır; "-" ayırıcı eksiyle karışmaz
+            // (oyunda "-$19-$92" çıkıyordu).
+            var thin = new TonightEstimate
+            {
+                Customers = 4,
+                LowRevenue = 43,
+                HighRevenue = 154,
+                LowNet = -19,
+                HighNet = 92,
+                FixedExpenses = 62
+            };
+            thin.HasActiveTables = true;
+            PlanPanelController.FormatEstimateChips(thin, out guests, out revenue, out net);
+            Assert.AreEqual("$43-$154", revenue);
+            Assert.AreEqual("-$19 to $92", net);
 
             // Masa yokken tahmin çipleri sıfır/fixed gösterir, boş kalmaz.
             var empty = new TonightEstimate { FixedExpenses = 20 };

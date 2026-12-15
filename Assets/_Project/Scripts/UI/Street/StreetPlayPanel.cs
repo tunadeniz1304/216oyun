@@ -107,6 +107,7 @@ namespace HouseEdge.UI
             {
                 _tableView.CrapsGuessSelected += OnCrapsGuessSelected;
                 _tableView.CupClicked += OnCupClicked;
+                _tableView.ChipSelected += ChangeBet;
             }
 
             if (_reflexView == null) _reflexView = GetComponentInChildren<ReflexKeyboardView>();
@@ -141,8 +142,6 @@ namespace HouseEdge.UI
             {
                 _streetController.CaughtCutsceneRequested -= OnCaught;
                 _streetController.CaughtCutsceneRequested += OnCaught;
-                _streetController.ToastRequested -= OnManagerToast;
-                _streetController.ToastRequested += OnManagerToast;
             }
             if (_reflexView != null)
             {
@@ -161,7 +160,6 @@ namespace HouseEdge.UI
             if (_streetController != null)
             {
                 _streetController.CaughtCutsceneRequested -= OnCaught;
-                _streetController.ToastRequested -= OnManagerToast;
             }
             if (_reflexView != null) _reflexView.ChallengeCompleted -= OnReflexCompleted;
             if (_session != null) _session.StateChanged -= RefreshCash;
@@ -249,14 +247,42 @@ namespace HouseEdge.UI
             int cash = state != null ? state.Resources.Cash : 0;
             bool handActive = _activeSession != null
                 && _activeSession.State == MiniGameSessionState.AwaitingAction;
+            int min = MinBetNow();
+            int max = MaxBetNow();
+            if (!handActive) _bet = StreetBetChips.Clamp(_bet, min, max);
+            int cheatSkill = state != null && state.Player != null ? state.Player.CheatSkill : 1;
+            float risk;
+            string band = StreetSceneController.CatchRiskBand(_selectedKind, _bet, cheatSkill, out risk);
             if (_tableView != null)
-                _tableView.SetBetInfo(_bet, MinBetNow(), MaxBetNow(), cash, !handActive);
+            {
+                _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
+                    + " · bet $" + min + "–$" + max
+                    + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
+                string block = !handActive && _streetController != null
+                    ? _streetController.HandBlockReason(_selectedKind) : "";
+                _tableView.SetStartHandBlocked(BlockedStartLabel(block));
+                _tableView.SetBetInfo(_bet, min, max, cash, !handActive);
+            }
+        }
+
+        /// <summary>Kilitli START HAND düğmesinin üzerinde okunan kısa neden.</summary>
+        private static string BlockedStartLabel(string reasonCode)
+        {
+            switch (reasonCode)
+            {
+                case "hand_limit_reached": return StreetGameRules.MaxHandsPerGamePerNight + "/"
+                    + StreetGameRules.MaxHandsPerGamePerNight + " HANDS PLAYED";
+                case "night_hand_limit_reached": return "NO HANDS LEFT";
+                case "game_closed_tonight": return "CLOSED TONIGHT";
+                default: return "";
+            }
         }
 
         // ------------------------------------------------------------ El akışı
 
         private void OnStartHandClicked()
         {
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction) return;
             AudioManager.Click();
             if (_streetController == null) { Toast("Street controller is not ready."); return; }
             int bet = StreetBetChips.Clamp(_bet, MinBetNow(), MaxBetNow());
@@ -264,18 +290,22 @@ namespace HouseEdge.UI
             IMiniGameSession session;
             if (!_streetController.TryStartSession(_selectedKind, bet, out session, out reason))
             {
-                Toast("Cannot play: " + ReasonText(reason));
+                // Masa modalı açıkken toast gizlenir (FIX-17); neden masanın sonuç şeridinde okunur.
+                if (_tableView != null) _tableView.SetResult("Cannot play: " + ReasonText(reason), false);
+                else Toast("Cannot play: " + ReasonText(reason));
+                RefreshBetRail();
                 return;
             }
             _activeSession = session;
             _activeBet = bet;
             _bet = bet;
             _cheatLockActive = false;
-            _pendingCrapsGuess = "";
+            // Barbutta el açılmadan seçilen Under/Over korunur (seçim → START HAND → zar).
+            if (_selectedKind != GameKind.StreetCraps) _pendingCrapsGuess = "";
             if (_tableView != null)
             {
                 _tableView.SetResult("", true);
-                _tableView.SetCrapsGuess("");
+                _tableView.SetCrapsGuess(_pendingCrapsGuess);
                 _tableView.SetCupMark(-1);
                 if (_selectedKind == GameKind.ShellGame)
                 {
@@ -293,24 +323,18 @@ namespace HouseEdge.UI
 
         private void RefreshTableIdle()
         {
-            GameState state = CurrentState();
-            int cheatSkill = state != null && state.Player != null ? state.Player.CheatSkill : 1;
-            float risk;
-            string band = StreetSceneController.CatchRiskBand(_selectedKind, _bet, cheatSkill, out risk);
             if (_tableView != null)
-            {
-                _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
-                    + " · bet $" + MinBetNow() + "–$" + MaxBetNow()
-                    + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
                 _tableView.SetCheatHint(CheatHintText(_selectedKind));
-            }
             RefreshBetRail();
             ClearActions();
             SetCheatButtonEnabled(false);
             if (_selectedKind == GameKind.HiLo && _tableView != null)
                 _tableView.SetHiLoCards(null, "", _tableView.CardBackSprite, "Next card", "");
             if (_selectedKind == GameKind.StreetCraps && _tableView != null)
-                _tableView.HideDiceFaces("Pick under or over 7.");
+            {
+                _tableView.HideDiceFaces(CrapsPrompt(_pendingCrapsGuess, false));
+                _tableView.SetCrapsGuess(_pendingCrapsGuess);
+            }
             if (_selectedKind == GameKind.HighCard && _tableView != null)
                 _tableView.SetHighCards(null, "", _tableView.CardBackSprite, "");
         }
@@ -352,7 +376,8 @@ namespace HouseEdge.UI
                 _tableView.GetCardSprite(hiLo.CurrentCard), openLabel,
                 nextSprite, nextLabel,
                 "Pot x" + _activeSession.CurrentMultiplier.ToString("0.00")
-                + " · Cash out $" + cashOut);
+                + (hiLo.CorrectGuesses > 0 ? " · Cash out $" + cashOut
+                    : hiLo.TieLoses ? " · Ties lose" : " · Ties refund"));
 
             var actions = _activeSession.AvailableActions;
             if (actions == null) return;
@@ -360,19 +385,27 @@ namespace HouseEdge.UI
             {
                 MiniGameActionDefinition def = actions[i];
                 if (def == null || !def.Enabled) continue;
-                string label = def.LabelEn;
-                if (def.ActionId == MiniGameActionIds.GuessHigh)
-                    label = "Higher " + Percent(probs.PHigh) + " x" + probs.FactorHigh.ToString("0.00");
-                else if (def.ActionId == MiniGameActionIds.GuessLow)
-                    label = "Lower " + Percent(probs.PLow) + " x" + probs.FactorLow.ToString("0.00");
-                else if (def.ActionId == MiniGameActionIds.CashOut)
-                    label = "Cash out $" + cashOut;
                 string actionId = def.ActionId;
-                UiLookup.CreateListButton(_actionsRoot, label, delegate
+                bool higher = actionId == MiniGameActionIds.GuessHigh;
+                bool cashingOut = actionId == MiniGameActionIds.CashOut;
+                float chance = higher ? probs.PHigh : probs.PLow;
+                float factor = higher ? probs.FactorHigh : probs.FactorLow;
+                if (hiLo.RiggedNextCard.HasValue)
+                {
+                    int nextRank = hiLo.RiggedNextCard.Value.Rank;
+                    bool wins = higher ? nextRank > hiLo.CurrentCard.Rank : nextRank < hiLo.CurrentCard.Rank;
+                    chance = wins ? 1f : 0f;
+                }
+                bool possible = cashingOut || chance > 0f;
+                string label = cashingOut ? "Cash out $" + cashOut
+                    : (higher ? "Higher " : "Lower ") + Percent(chance);
+                if (!cashingOut && possible) label += " x" + factor.ToString("0.00");
+                Button button = UiLookup.CreateListButton(_actionsRoot, label, delegate
                 {
                     AudioManager.Click();
                     Act(new MiniGameAction { ActionId = actionId });
                 }, null);
+                if (button != null) button.interactable = possible;
             }
         }
 
@@ -388,15 +421,13 @@ namespace HouseEdge.UI
             }
             else
             {
-                _tableView.HideDiceFaces(string.IsNullOrEmpty(_pendingCrapsGuess)
-                    ? "Pick under or over 7, then roll."
-                    : (_pendingCrapsGuess == StreetCrapsSession.GuessUnder ? "Under 7 chosen — roll!" : "Over 7 chosen — roll!"));
+                _tableView.HideDiceFaces(CrapsPrompt(_pendingCrapsGuess, true));
             }
             _tableView.SetCrapsGuess(_pendingCrapsGuess);
             if (!resolved)
             {
                 string guess = _pendingCrapsGuess;
-                UiLookup.CreateListButton(_actionsRoot, "Roll dice", delegate
+                Button roll = UiLookup.CreateListButton(_actionsRoot, "Roll dice", delegate
                 {
                     AudioManager.Click();
                     MiniGameAction action = StreetCrapsSession.CreateRollAction(guess);
@@ -407,16 +438,38 @@ namespace HouseEdge.UI
                     }
                     Act(action);
                 }, null);
+                if (roll != null) roll.interactable = !string.IsNullOrEmpty(guess);
             }
         }
 
         private void OnCrapsGuessSelected(string guess)
         {
             if (_selectedKind != GameKind.StreetCraps) return;
+            // Boştaki masa "Pick under or over 7" diyor: el açılmadan yapılan seçim
+            // de saklanır ve START HAND'den sonra zar düğmesi hemen hazır olur.
+            AudioManager.Click();
             _pendingCrapsGuess = guess;
             if (_tableView != null) _tableView.SetCrapsGuess(guess);
-            if (_activeSession != null) RefreshTable();
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction)
+                RefreshTable();
+            else if (_tableView != null)
+                _tableView.HideDiceFaces(CrapsPrompt(guess, false));
         }
+
+        /// <summary>
+        /// Barbut çuhasındaki ipucu. Boşta kuralı da söyler (D-28: Under/Over 2x öder,
+        /// 7 gelirse bahis tam iade), seçim yapıldıysa sıradaki adımı gösterir.
+        /// </summary>
+        public static string CrapsPrompt(string guess, bool handOpen)
+        {
+            string chosen = guess == StreetCrapsSession.GuessUnder ? "Under 7"
+                : guess == StreetCrapsSession.GuessOver ? "Over 7" : "";
+            if (handOpen)
+                return chosen.Length == 0 ? "Pick under or over 7, then roll." : chosen + " chosen — roll!";
+            return chosen.Length == 0 ? CrapsRulePrompt : chosen + " chosen · press START HAND.";
+        }
+
+        public const string CrapsRulePrompt = "Pick under or over 7. Pays 2x, a 7 refunds.";
 
         private void RefreshShellTable()
         {
@@ -424,8 +477,7 @@ namespace HouseEdge.UI
             if (shell == null || _tableView == null) return;
             if (shell.State == MiniGameSessionState.Resolved)
             {
-                _tableView.SetCupMark(shell.RevealedPosition);
-                _tableView.SetCupsPlayable(false);
+                _tableView.RevealCup(shell.RevealedPosition);
             }
             else
             {
@@ -482,6 +534,8 @@ namespace HouseEdge.UI
         private void Act(MiniGameAction action)
         {
             if (_streetController == null || _activeSession == null || action == null) return;
+            var chain = StreetCheatEffects.UnwrapHiLo(_activeSession);
+            CardState previous = chain != null ? chain.CurrentCard : default(CardState);
             MiniGameRoundResult result;
             try
             {
@@ -496,6 +550,9 @@ namespace HouseEdge.UI
             if (result != null)
             {
                 ShowHandResult(result);
+                if (chain != null && _tableView != null)
+                    _tableView.ShowHiLoResult(previous, chain.CurrentCard, action.ActionId);
+                if (_session != null) _session.RaiseStateChanged();
             }
             else
             {
@@ -514,7 +571,7 @@ namespace HouseEdge.UI
             if (result == null) return;
             bool favourable = result.NetProfit > 0 || result.Outcome == MiniGameOutcome.CashedOut;
             bool bad = result.NetProfit < 0;
-            string text = "Result: " + result.Outcome
+            string text = "Result: " + OutcomeLabel(result.Outcome)
                 + " · payout " + HudTextFormatter.FormatCash(result.GrossPayout)
                 + " · net " + HudTextFormatter.FormatSignedCash(result.NetProfit);
             if (_tableView != null) _tableView.SetResult(text, !bad);
@@ -524,7 +581,6 @@ namespace HouseEdge.UI
             var session = _activeSession;
             _activeSession = null;
             _cheatLockActive = false;
-            _pendingCrapsGuess = "";
             ClearActions();
             RefreshBetRail();
             if (session != null && _tableView != null)
@@ -542,7 +598,7 @@ namespace HouseEdge.UI
                         "Drawn: " + RankLabel(high.DrawnRank));
                 }
                 var shell = session as ShellGameSession;
-                if (shell != null) _tableView.SetCupMark(shell.RevealedPosition);
+                if (shell != null) _tableView.RevealCup(shell.RevealedPosition);
             }
             SetCheatButtonEnabled(false);
             RefreshSpots();
@@ -619,7 +675,8 @@ namespace HouseEdge.UI
             if (!result.IsSuccess)
             {
                 if (_tableView != null)
-                    _tableView.SetResult("Cheat fizzled (" + result.Grade + ") — play it honest.", true);
+                    _tableView.SetResult("Cheat fizzled (" + result.Grade + ") — play it honest.",
+                        CheatResultFavourable(false));
                 RefreshTable();
                 return;
             }
@@ -632,10 +689,21 @@ namespace HouseEdge.UI
             {
                 _tableView.SetResult(applied
                     ? "Cheat landed (" + result.Grade + "). " + HintText(hintCode)
-                    : "Cheat landed (" + result.Grade + "), but the deck would not budge.", true);
+                    : "Cheat landed (" + result.Grade + "), but the deck would not budge.",
+                    CheatResultFavourable(true));
             }
             RefreshTable();
             RefreshCash();
+        }
+
+        /// <summary>
+        /// Hile şeridinin rengi: tutmayan hile kötü haberdir (kırmızı). Eskiden yeşil
+        /// "iyi sonuç" rengiyle yazılıyor, Hi-Lo'da açık karta kazanan kart parlaması
+        /// veriyordu.
+        /// </summary>
+        public static bool CheatResultFavourable(bool reflexSucceeded)
+        {
+            return reflexSucceeded;
         }
 
         private string PendingGuessNow()
@@ -664,12 +732,17 @@ namespace HouseEdge.UI
         private void OnCaught(string code)
         {
             UiLookup.SetActive(transform, "CaughtPanel", true);
-            if (_tableView != null) _tableView.SetResult("Caught cheating!", false);
+            if (_tableView != null)
+            {
+                _tableView.SetCupsPlayable(false);
+                _tableView.SetResult("Caught cheating!", false);
+            }
             _activeSession = null;
             _cheatLockActive = false;
             SetCheatButtonEnabled(false);
             RefreshSpots();
-            RefreshCash();
+            if (_session != null) _session.RaiseStateChanged();
+            else RefreshCash();
         }
 
         private void OnEndNightClicked()
@@ -746,14 +819,23 @@ namespace HouseEdge.UI
             if (_session != null) _session.ShowToast(message);
         }
 
-        private void OnManagerToast(string message)
+        /// <summary>El sonucu satırındaki sonuç adı; enum adı (ör. "CashedOut") oyuncuya gösterilmez.</summary>
+        public static string OutcomeLabel(MiniGameOutcome outcome)
         {
-            Toast(message);
+            switch (outcome)
+            {
+                case MiniGameOutcome.Won: return "Won";
+                case MiniGameOutcome.Lost: return "Lost";
+                case MiniGameOutcome.Pushed: return "Push";
+                case MiniGameOutcome.CashedOut: return "Cashed out";
+                case MiniGameOutcome.Busted: return "Busted";
+                default: return "In play";
+            }
         }
 
         private static string Percent(float p)
         {
-            return "%" + Mathf.RoundToInt(p * 100f);
+            return Mathf.RoundToInt(p * 100f) + "%";
         }
 
         private static string RankLabel(int rank2To14)
@@ -801,6 +883,7 @@ namespace HouseEdge.UI
             {
                 case "game_closed_tonight": return "that spot is closed tonight.";
                 case "hand_limit_reached": return "hand limit reached here tonight.";
+                case "night_hand_limit_reached": return "no street hands left tonight.";
                 case "bet_below_minimum": return "minimum bet is $10.";
                 case "bet_above_limit": return "bet above your street limit (see Max).";
                 case "session_unavailable": return "game unavailable.";

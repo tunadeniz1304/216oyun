@@ -198,7 +198,7 @@ namespace HouseEdge.Core
             // çağıranın (NightController) sorumluluğundadır.
             // Not: manuel slot kaydi da ayni gecis davranisini izler;
             // slot karti gece sayisini zarftan okur.
-            state.CurrentPhase = NightPhase.Plan;
+            NightPhase livePhase = state.CurrentPhase;
 
             SaveEnvelope envelope = new SaveEnvelope();
             envelope.SchemaVersion = SaveSchema.CurrentVersion;
@@ -210,12 +210,17 @@ namespace HouseEdge.Core
             string json;
             try
             {
+                state.CurrentPhase = NightPhase.Plan;
                 json = _serializer.Serialize(envelope);
             }
             catch (Exception ex)
             {
                 LastError = "Serialization failed: " + ex.Message;
                 return false;
+            }
+            finally
+            {
+                state.CurrentPhase = livePhase;
             }
 
             if (string.IsNullOrWhiteSpace(json))

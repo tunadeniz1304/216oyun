@@ -119,6 +119,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _detailLockText;
         private Button _buyButton;
         private TextMeshProUGUI _buyLabel;
+        private TextMeshProUGUI _leaveLabel;
 
         private readonly Button[] _neighborhoodButtons = new Button[3];
         private readonly Image[] _neighborhoodImages = new Image[3];
@@ -243,6 +244,7 @@ namespace HouseEdge.UI
                 _neighborhoodImages[i] = _neighborhoodButtons[i] != null ? _neighborhoodButtons[i].GetComponent<Image>() : null;
             }
 
+            _leaveLabel = UiLookup.FindText(transform, "LeaveButton/Label");
             UiLookup.FindButton(transform, "LeaveButton", delegate
             {
                 AudioManager.Click();
@@ -425,8 +427,15 @@ namespace HouseEdge.UI
             return _milestoneManager;
         }
 
+        public static string ReturnLabel(GameState state)
+        {
+            return RelocationCalculator.FindActiveVenue(state) == null
+                ? "RETURN TO STREET" : "RETURN TO CASINO";
+        }
+
         public void Refresh()
         {
+            UiLookup.SetText(_leaveLabel, ReturnLabel(_session != null ? _session.State : null));
             if (EnsureController() == null)
             {
                 UiLookup.SetText(_summaryText, AppendFirstVenuePackageLine("City map is unavailable."));

@@ -14,11 +14,13 @@ using UnityEngine;
 namespace HouseEdge.Editor
 {
     /// <summary>
-    /// Windows (StandaloneWindows64) build aracı.
-    /// Menüler: House Edge &gt; Build &gt; Windows (Release / Development).
+    /// Windows ve macOS masaüstü derlemeleri.
+    /// Menüler: House Edge &gt; Build &gt; Windows (Release / Development), macOS (Release).
     /// Batchmode'dan da çağrılabilir:
     ///   -executeMethod HouseEdge.Editor.BuildTools.BuildWindowsRelease
     ///   -executeMethod HouseEdge.Editor.BuildTools.BuildWindowsDevelopment
+    ///   -executeMethod HouseEdge.Editor.BuildTools.BuildMacRelease
+    /// Builds/macOS/Release/House Edge.app
     /// Çıktı: Builds/Windows/&lt;Release|Development&gt;/HouseEdge.exe (proje kökü),
     /// özet aynı klasöre build_report.txt olarak da yazılır.
     ///
@@ -38,21 +40,34 @@ namespace HouseEdge.Editor
         [MenuItem("House Edge/Build/Windows (Release)")]
         public static void BuildWindowsRelease()
         {
-            BuildWindows(ReleaseConfiguration);
+            BuildDesktop(BuildTarget.StandaloneWindows64, ReleaseConfiguration);
         }
 
         [MenuItem("House Edge/Build/Windows (Development)")]
         public static void BuildWindowsDevelopment()
         {
-            BuildWindows(DevelopmentConfiguration);
+            BuildDesktop(BuildTarget.StandaloneWindows64, DevelopmentConfiguration);
         }
 
-        private static void BuildWindows(string configuration)
+        [MenuItem("House Edge/Build/macOS (Release)")]
+        public static void BuildMacRelease()
         {
+            BuildDesktop(BuildTarget.StandaloneOSX, ReleaseConfiguration);
+        }
+
+        private static string PlatformName(BuildTarget target)
+        {
+            return target == BuildTarget.StandaloneOSX ? "macOS" : "Windows";
+        }
+
+        private static void BuildDesktop(BuildTarget target, string configuration)
+        {
+            string platform = PlatformName(target);
+            string executable = target == BuildTarget.StandaloneOSX ? "House Edge.app" : ExecutableName;
             bool development = configuration == DevelopmentConfiguration;
             string projectRoot = GetProjectRoot();
-            string outputDirectory = Path.Combine(projectRoot, "Builds", "Windows", configuration);
-            string outputPath = Path.Combine(outputDirectory, ExecutableName);
+            string outputDirectory = Path.Combine(projectRoot, "Builds", platform, configuration);
+            string outputPath = Path.Combine(outputDirectory, executable);
             string reportPath = Path.Combine(outputDirectory, ReportFileName);
             string version = PlayerSettings.bundleVersion;
             string originalVersion = version;
@@ -63,14 +78,14 @@ namespace HouseEdge.Editor
             // önce biter; derleme hatası olursa bu metot zaten yüklenemez.
             if (EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
-                Abort(configuration, version, reportPath, outputPath, null,
+                Abort(target, configuration, version, reportPath, outputPath, null,
                     "Derleme/güncelleme sürüyor (isCompiling/isUpdating); build iptal edildi.");
                 return;
             }
 
             if (EditorApplication.isPlaying)
             {
-                Abort(configuration, version, reportPath, outputPath, null,
+                Abort(target, configuration, version, reportPath, outputPath, null,
                     "Play mode açıkken build alınamaz; build iptal edildi.");
                 return;
             }
@@ -78,7 +93,7 @@ namespace HouseEdge.Editor
             string[] scenes = GetEnabledScenesInBuildOrder();
             if (scenes.Length == 0)
             {
-                Abort(configuration, version, reportPath, outputPath, scenes,
+                Abort(target, configuration, version, reportPath, outputPath, scenes,
                     "EditorBuildSettings'te etkin sahne yok; build iptal edildi.");
                 return;
             }
@@ -103,11 +118,11 @@ namespace HouseEdge.Editor
             {
                 scenes = scenes,
                 locationPathName = outputPath,
-                target = BuildTarget.StandaloneWindows64,
+                target = target,
                 options = development ? BuildOptions.Development : BuildOptions.None
             };
 
-            Debug.Log("[HouseEdge.Build] Windows (" + configuration + ") build başlıyor: sürüm=" + version
+            Debug.Log("[HouseEdge.Build] " + platform + " (" + configuration + ") build başlıyor: sürüm=" + version
                 + ", hedef=" + outputPath + ", sahne=" + scenes.Length);
             BuildReport report;
             try
@@ -127,9 +142,24 @@ namespace HouseEdge.Editor
             int errors = report != null ? report.summary.totalErrors : 1;
             int warnings = report != null ? report.summary.totalWarnings : 0;
 
-            WriteReport(reportPath, configuration, version, resultText, duration, size, errors, warnings, scenes, outputPath);
+#if UNITY_EDITOR_OSX
+            if (succeeded && target == BuildTarget.StandaloneOSX)
+            {
+                try
+                {
+                    VerifyLocalMacBuild(outputPath);
+                }
+                catch (Exception ex)
+                {
+                    succeeded = false;
+                    errors++;
+                    resultText = "macOS signing failed: " + ex.Message;
+                }
+            }
+#endif
+            WriteReport(target, reportPath, configuration, version, resultText, duration, size, errors, warnings, scenes, outputPath);
 
-            string summary = "[HouseEdge.Build] Windows (" + configuration + ") bitti: sonuç=" + resultText
+            string summary = "[HouseEdge.Build] " + platform + " (" + configuration + ") bitti: sonuç=" + resultText
                 + ", süre=" + duration + ", boyut=" + size + " bayt (" + FormatMegabytes(size) + ")"
                 + ", hata=" + errors + ", uyarı=" + warnings + ", sürüm=" + version;
             if (succeeded)
@@ -149,6 +179,40 @@ namespace HouseEdge.Editor
             }
         }
 
+#if UNITY_EDITOR_OSX
+        // Unity can leave invalid signatures after thinning its bundled frameworks.
+        // This menu produces a local build, not a notarized distribution.
+        private static void VerifyLocalMacBuild(string app)
+        {
+            const string verify = "--verify --deep --strict";
+            string frameworks = Path.Combine(app, "Contents", "Frameworks");
+            foreach (string library in Directory.GetFiles(frameworks, "*.dylib"))
+            {
+                RunCodesign("--force --sign -", library);
+            }
+            RunCodesign("--force --sign -", app);
+            RunCodesign(verify, app);
+        }
+
+        private static void RunCodesign(string arguments, string path)
+        {
+            var info = new ProcessStartInfo
+            {
+                FileName = "/usr/bin/codesign",
+                Arguments = arguments + " \"" + path.Replace("\"", "\\\"") + "\"",
+                UseShellExecute = false,
+                RedirectStandardError = true
+            };
+            using (Process process = Process.Start(info))
+            {
+                if (process == null) throw new InvalidOperationException("Could not run codesign.");
+                string message = process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                if (process.ExitCode != 0) throw new InvalidOperationException(message.Trim());
+            }
+        }
+#endif
+
         private static void RestoreBundleVersion(string originalVersion, bool versionOverridden)
         {
             if (!versionOverridden)
@@ -164,10 +228,10 @@ namespace HouseEdge.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static void Abort(string configuration, string version, string reportPath, string outputPath, string[] scenes, string reason)
+        private static void Abort(BuildTarget target, string configuration, string version, string reportPath, string outputPath, string[] scenes, string reason)
         {
             Debug.LogError("[HouseEdge.Build] " + reason);
-            WriteReport(reportPath, configuration, version, "Aborted: " + reason,
+            WriteReport(target, reportPath, configuration, version, "Aborted: " + reason,
                 TimeSpan.Zero, 0, 1, 0, scenes, outputPath);
             if (Application.isBatchMode)
             {
@@ -259,7 +323,7 @@ namespace HouseEdge.Editor
             return null;
         }
 
-        private static void WriteReport(string reportPath, string configuration, string version, string result,
+        private static void WriteReport(BuildTarget target, string reportPath, string configuration, string version, string result,
             TimeSpan duration, ulong sizeBytes, int errors, int warnings, string[] scenes, string outputPath)
         {
             try
@@ -271,10 +335,10 @@ namespace HouseEdge.Editor
                 }
 
                 var builder = new StringBuilder();
-                builder.AppendLine("House Edge - Windows build report");
+                builder.AppendLine("House Edge - " + PlatformName(target) + " build report");
                 builder.AppendLine("Configuration: " + configuration);
                 builder.AppendLine("Version: " + version);
-                builder.AppendLine("Target: StandaloneWindows64");
+                builder.AppendLine("Target: " + target);
                 builder.AppendLine("Result: " + result);
                 builder.AppendLine("Duration: " + duration);
                 builder.AppendLine("DurationSeconds: " + duration.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture));

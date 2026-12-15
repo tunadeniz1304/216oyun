@@ -40,6 +40,10 @@ namespace HouseEdge.UI
         public const float StepBadgeLabelX = 34f;
         public const float StepBadgeFontSize = 17f;
         public const float StepBadgeCheckSize = 16f;
+        public const float StepBadgeCheckInset = 7f;
+        // Etiket tamamlandı tikinin solunda biter (inset + tik + 4 px boşluk).
+        public const float StepBadgeLabelRightInset = StepBadgeCheckInset + StepBadgeCheckSize + 4f;
+        public const float StepBadgeFontSizeMin = 15f;
         public const float StepCounterX = 1356f;
         public const float StepCounterWidth = 76f;
 
@@ -164,6 +168,8 @@ namespace HouseEdge.UI
         public const float AttributePointsTopY = 2f;
         public const float AttributePointsHeight = 32f;
         public const float AttributeRowStartY = 36f;
+        public const float AttributeLabelHeight = 30f;
+        public const float AttributeLabelLift = 3f;
         public const float AttributeRowStepY = 92f;
         public const float AttributeButtonSize = 42f;
         public const float AttributeMinusX = 242f;
@@ -256,6 +262,15 @@ namespace HouseEdge.UI
             "ui_g_icon_person", "ui_g_icon_look", "ui_g_icon_identity",
             "ui_g_icon_attributes", "ui_g_icon_confirm"
         };
+
+        /// <summary>Oyuncuya görünen özellik adları (nesne adları "StreetSmarts" kalır).</summary>
+        public static readonly string[] AttributeDisplayNames = { "Charisma", "Street Smarts", "Cool" };
+
+        public static string AttributeDisplayName(int index)
+        {
+            if (index < 0 || index >= AttributeDisplayNames.Length) return "";
+            return AttributeDisplayNames[index];
+        }
 
         public static string StepBadgeLabel(int index)
         {
@@ -715,7 +730,25 @@ namespace HouseEdge.UI
         private void ShowValidation(CharacterValidationResult result)
         {
             if (result == null || result.Errors.Count == 0) return;
-            UiLookup.SetText(_validationText, "Check: " + string.Join(", ", result.Errors));
+            UiLookup.SetText(_validationText, ValidationMessage(result.Errors[0]));
+        }
+
+        public static string ValidationMessage(string code)
+        {
+            if (code == "attribute_points_unspent") return "Spend your remaining attribute points to continue.";
+            if (code.StartsWith("attribute_")) return "Check your attribute points.";
+            if (code.StartsWith("sign_")) return "Choose a sign color and symbol.";
+            string field;
+            string range;
+            if (code.StartsWith("display_name_")) { field = "Name"; range = "2-16"; }
+            else if (code.StartsWith("nickname_")) { field = "Nickname"; range = "2-12"; }
+            else if (code.StartsWith("venue_name_")) { field = "Venue name"; range = "3-24"; }
+            else return "Check your character choices before continuing.";
+            if (code.EndsWith("_empty")) return "Fill in the missing names or click FILL BLANKS.";
+            if (code.EndsWith("_invalid_start")) return field + " must start with a letter (A-Z).";
+            if (code.EndsWith("_invalid_end")) return field + " must end with a letter or number.";
+            if (code.EndsWith("_invalid_characters")) return field + " can use A-Z, numbers, spaces, hyphens, apostrophes and periods.";
+            return field + " must be " + range + " characters long.";
         }
 
         private void Refresh()
@@ -724,6 +757,12 @@ namespace HouseEdge.UI
             if (controller == null || controller.Draft == null) return;
             CharacterCreationDraft draft = controller.Draft;
             CharacterCreationStep step = controller.CurrentStep;
+            UiLookup.SetText(_validationText, "");
+            UiLookup.SetText(UiLookup.FindText(transform, "RandomizeButton/Label"),
+                step == CharacterCreationStep.Identity ? "FILL BLANKS" : "RANDOMIZE");
+            if (step == CharacterCreationStep.Identity)
+                UiLookup.SetText(UiLookup.FindText(transform, "IdentitySection/IdentityTipCard/IdentityTipText"),
+                    "Name 2-16 · Nickname 2-12 · Venue 3-24. FILL BLANKS keeps your other choices.");
 
             // BUG-R5-04: adım metni iki kez yazılmasın — StepText yalnız adım
             // adını ("APPEARANCE"), StepPips + StepIndicatorText yalnız

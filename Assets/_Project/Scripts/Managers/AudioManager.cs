@@ -182,10 +182,10 @@ namespace HouseEdge.Managers
                 case SfxKind.CardDeal: return cardDealClip;
                 case SfxKind.DiceRoll: return diceRollClip;
                 case SfxKind.ChipStack: return chipStackClip;
-                case SfxKind.SlotSpin: return slotSpinClip;
-                case SfxKind.Jackpot: return jackpotClip;
+                case SfxKind.SlotSpin: return slotSpinClip != null ? slotSpinClip : chipStackClip;
+                case SfxKind.Jackpot: return jackpotClip != null ? jackpotClip : winJingleClip;
                 case SfxKind.UiClick: return uiClickClip;
-                case SfxKind.CashRegister: return cashRegisterClip;
+                case SfxKind.CashRegister: return cashRegisterClip != null ? cashRegisterClip : coinClip;
                 case SfxKind.Coin: return coinClip;
                 case SfxKind.WinJingle: return winJingleClip;
                 case SfxKind.Error: return errorClip;
@@ -260,29 +260,6 @@ namespace HouseEdge.Managers
         public static void Click()
         {
             if (Instance != null) Instance.PlayUiClick();
-        }
-    }
-
-    /// <summary>
-    /// RP-5 buton hover tetiği (yalnız "select" sesi): mevcut tıklama seslerini
-    /// (HudController vb. AudioManager.Click çağrıları) ikiye katlamamak için
-    /// yalnız pointer girişinde çalar. SceneBuilder'ın atmosfer kurulumu mekân ve
-    /// sokak sahnelerindeki Canvas düğmelerine ekler; kısa soğuma çift sesi önler.
-    /// </summary>
-    public class UiButtonSound : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler
-    {
-        [SerializeField] private float cooldownSeconds = 0.05f;
-
-        private static float _lastPlayedTime = -10f;
-
-        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData eventData)
-        {
-            if (AudioManager.Instance == null) return;
-            UnityEngine.UI.Selectable selectable = GetComponent<UnityEngine.UI.Selectable>();
-            if (selectable != null && !selectable.interactable) return;
-            if (Time.unscaledTime - _lastPlayedTime < cooldownSeconds) return;
-            _lastPlayedTime = Time.unscaledTime;
-            AudioManager.Instance.PlaySelect();
         }
     }
 }

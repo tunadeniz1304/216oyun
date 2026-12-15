@@ -193,7 +193,12 @@ namespace HouseEdge.UI
 
         public CharacterCreationDraft Randomize()
         {
-            return RandomizeDraft(new SystemRandomSource(UnityEngine.Random.Range(int.MinValue, int.MaxValue)));
+            EnsureSession();
+            var rng = new SystemRandomSource(UnityEngine.Random.Range(int.MinValue, int.MaxValue));
+            if (CurrentStep != CharacterCreationStep.Identity) return RandomizeDraft(rng);
+            CharacterRandomizer.FillMissingNames(Draft, rng);
+            NotifyDraftChanged();
+            return Draft;
         }
 
         public CharacterCreationDraft RandomizeWithSeed(int seed)

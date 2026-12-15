@@ -252,5 +252,63 @@ namespace HouseEdge.Tests.W3
             }
             return state;
         }
+
+        [Test]
+        public void SessionEvents_SkipSubscribersWhoseSceneObjectWasDestroyed()
+        {
+            // Pasif başlayan sahne paneli Awake almadan yok edilince OnDestroy çalışmaz,
+            // abonelik kalır; menüden kayıt yüklerken PhaseChanged ölü bileşende
+            // NullReferenceException atıp yüklemeyi kesiyordu (Load düğmesi tepkisiz).
+            var go = new UnityEngine.GameObject("DeadPhaseSubscriber");
+            PhaseProbe dead = go.AddComponent<PhaseProbe>();
+            int liveCalls = 0;
+            Action<NightPhase, NightPhase> handlers = dead.OnPhase;
+            handlers += delegate { liveCalls++; };
+            UnityEngine.Object.DestroyImmediate(go);
+
+            handlers = GameSession.WithoutDestroyedTargets(handlers);
+            Assert.IsNotNull(handlers);
+            Assert.AreEqual(1, handlers.GetInvocationList().Length, "yalnız canlı abone kalır");
+            Assert.DoesNotThrow(delegate { handlers(NightPhase.Open, NightPhase.Plan); });
+            Assert.AreEqual(1, liveCalls);
+
+            var onlyDeadObject = new UnityEngine.GameObject("OnlyDead");
+            Action<NightPhase, NightPhase> onlyDead = onlyDeadObject.AddComponent<PhaseProbe>().OnPhase;
+            UnityEngine.Object.DestroyImmediate(onlyDeadObject);
+            Assert.IsNull(GameSession.WithoutDestroyedTargets(onlyDead));
+            Assert.IsNull(GameSession.WithoutDestroyedTargets<Action>(null));
+        }
+
+        private sealed class PhaseProbe : UnityEngine.MonoBehaviour
+        {
+            public void OnPhase(NightPhase previous, NightPhase next)
+            {
+                // Gerçek hatadaki gibi: yok edilmiş bileşende gameObject erişimi patlar.
+                gameObject.SetActive(false);
+            }
+        }
+
+        [Test]
+        public void SaveSlots_InGameSaveKeepsTheGameVisible_MenuLoadUsesIllustration()
+        {
+            // Oyun içi Save'de menü illüstrasyonu kapanır, oyun karartmanın altında
+            // görünür kalır; ana menü Load görünümü illüstrasyonu kullanır (BUG-R7-08).
+            Assert.IsFalse(HouseEdge.UI.SaveSlotsPanel.ShowsMenuBackdrop(true));
+            Assert.IsTrue(HouseEdge.UI.SaveSlotsPanel.ShowsMenuBackdrop(false));
+        }
+
+        [Test]
+        public void MainMenuContinue_LoadsAutosaveDirectly_SlotsOnlyWithoutIt()
+        {
+            // QA rehberi: Continue son otomatik kaydı yükler; Load Game kartları açar.
+            Assert.AreEqual(HouseEdge.UI.MainMenuController.ContinueRoute.LoadAutosave,
+                HouseEdge.UI.MainMenuController.ResolveContinueRoute(true, true));
+            Assert.AreEqual(HouseEdge.UI.MainMenuController.ContinueRoute.LoadAutosave,
+                HouseEdge.UI.MainMenuController.ResolveContinueRoute(true, false));
+            Assert.AreEqual(HouseEdge.UI.MainMenuController.ContinueRoute.OpenSlots,
+                HouseEdge.UI.MainMenuController.ResolveContinueRoute(false, true));
+            Assert.AreEqual(HouseEdge.UI.MainMenuController.ContinueRoute.None,
+                HouseEdge.UI.MainMenuController.ResolveContinueRoute(false, false));
+        }
     }
 }

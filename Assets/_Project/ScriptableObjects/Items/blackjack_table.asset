@@ -35,6 +35,8 @@ MonoBehaviour:
   MinTier: 1
   Wave: 1
   Theme: 0
+  SpriteStem: blackjack_table
   SpriteCheap: {fileID: 21300000, guid: 7ddcf0b64c4ae2041b95b1166a80f1a2, type: 3}
   SpriteStandard: {fileID: 21300000, guid: 2478e110f1aef1f4fb6d1d6bc233e1f1, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: d3a35ae5dd138d040a1008e881a70b20, type: 3}
+  ThemeSprites: []

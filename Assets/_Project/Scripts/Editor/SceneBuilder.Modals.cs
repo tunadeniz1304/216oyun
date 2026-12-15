@@ -259,7 +259,8 @@ namespace HouseEdge.Editor
             for (int h = 0; h < hintStatNames.Length; h++)
             {
                 float y = CharacterCreationPanel.HintRowStartY + h * CharacterCreationPanel.HintRowStepY;
-                var hintName = MakeText(ctx, stepHint, hintStatNames[h] + "HintLabel", hintStatNames[h], 20f,
+                var hintName = MakeText(ctx, stepHint, hintStatNames[h] + "HintLabel",
+                    CharacterCreationPanel.AttributeDisplayName(h), 20f,
                     TextAlignmentOptions.MidlineLeft, false, UiTheme.Ink900);
                 hintName.fontStyle = FontStyles.Bold;
                 hintName.textWrappingMode = TextWrappingModes.NoWrap;
@@ -347,13 +348,17 @@ namespace HouseEdge.Editor
             for (int i = 0; i < attrNames.Length; i++)
             {
                 float y = CharacterCreationPanel.AttributeRowStartY + i * CharacterCreationPanel.AttributeRowStepY;
-                var attrLabel = MakeTextRole(ctx, attributes, attrNames[i] + "Label", attrNames[i], TextRole.BodyL,
+                var attrLabel = MakeTextRole(ctx, attributes, attrNames[i] + "Label",
+                    CharacterCreationPanel.AttributeDisplayName(i), TextRole.BodyL,
                     TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
                 attrLabel.fontSize = 22f;
                 attrLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
                 attrLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 attrLabel.overflowMode = TextOverflowModes.Ellipsis;
-                PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft, y, 204f, 24f);
+                // 22 px satır 26.4 px ister; 24 px kutuda Ellipsis metni hiç çizmiyordu.
+                // Kutu 30 px, merkez (y + 12) aynı kalır.
+                PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft,
+                    y - CharacterCreationPanel.AttributeLabelLift, 204f, CharacterCreationPanel.AttributeLabelHeight);
                 for (int pip = 0; pip < CharacterCreationPanel.AttributePipCount; pip++)
                 {
                     Rect pipRect = CharacterCreationPanel.AttributePipRect(i, pip);
@@ -515,7 +520,12 @@ namespace HouseEdge.Editor
                 label.verticalAlignment = VerticalAlignmentOptions.Middle;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.overflowMode = TextOverflowModes.Ellipsis;
-                StretchFull(label.rectTransform, CharacterCreationPanel.StepBadgeLabelX, 2f, -8f, -2f);
+                // Sağda tamamlandı tikine yer bırakılır; ATTRIBUTES gerekirse 15 px'e iner.
+                label.enableAutoSizing = true;
+                label.fontSizeMax = CharacterCreationPanel.StepBadgeFontSize;
+                label.fontSizeMin = CharacterCreationPanel.StepBadgeFontSizeMin;
+                StretchFull(label.rectTransform, CharacterCreationPanel.StepBadgeLabelX, 2f,
+                    -CharacterCreationPanel.StepBadgeLabelRightInset, -2f);
 
                 // Tamamlanan adim icin yesil tik rozeti (aktif/siradaki gizli).
                 var checkObj = Child(badgeObj.transform, "BadgeCheck", typeof(RectTransform), typeof(Image));
@@ -532,7 +542,7 @@ namespace HouseEdge.Editor
                 checkRect.anchorMin = new Vector2(1f, 0.5f);
                 checkRect.anchorMax = new Vector2(1f, 0.5f);
                 checkRect.pivot = new Vector2(1f, 0.5f);
-                checkRect.anchoredPosition = new Vector2(-7f, 0f);
+                checkRect.anchoredPosition = new Vector2(-CharacterCreationPanel.StepBadgeCheckInset, 0f);
                 checkRect.sizeDelta = new Vector2(CharacterCreationPanel.StepBadgeCheckSize,
                     CharacterCreationPanel.StepBadgeCheckSize);
                 Sprite tick = FindSprite(ctx, "ui_g_icon_check", "icon_ai_shield_check_a");
@@ -801,7 +811,9 @@ namespace HouseEdge.Editor
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.overflowMode = TextOverflowModes.Ellipsis;
             title.raycastTarget = false;
-            PlaceFixed(title.gameObject, 62f, 2f, 264f, 24f);
+            // Üç satır kartın yüzünde (3..67) kalır; açıklama 16 px için 20 px yükseklik
+            // (19 px kutuda Ellipsis metni hiç çizmiyordu).
+            PlaceFixed(title.gameObject, 62f, 3f, 264f, 24f);
 
             var desc = MakeText(ctx, root.transform, "DescText", option.Description,
                 CharacterCreationPanel.OriginCardDescFontSize, TextAlignmentOptions.MidlineLeft, false, UiTheme.Hex("2D3E50"));
@@ -809,7 +821,7 @@ namespace HouseEdge.Editor
             desc.textWrappingMode = TextWrappingModes.NoWrap;
             desc.overflowMode = TextOverflowModes.Ellipsis;
             desc.raycastTarget = false;
-            PlaceFixed(desc.gameObject, 62f, 27f, 294f, 19f);
+            PlaceFixed(desc.gameObject, 62f, 27f, 294f, 20f);
 
             var bonus = MakeText(ctx, root.transform, "BonusText",
                 CharacterOriginCatalog.FormatBonusEn(option.Id), CharacterCreationPanel.OriginCardBonusFontSize,
@@ -819,7 +831,7 @@ namespace HouseEdge.Editor
             bonus.textWrappingMode = TextWrappingModes.NoWrap;
             bonus.overflowMode = TextOverflowModes.Ellipsis;
             bonus.raycastTarget = false;
-            PlaceFixed(bonus.gameObject, 62f, 49f, 294f, 22f);
+            PlaceFixed(bonus.gameObject, 62f, 47f, 294f, 20f);
 
             var badgeObj = Child(root.transform, "CheckBadge", typeof(RectTransform), typeof(Image));
             var badge = badgeObj.GetComponent<Image>();
@@ -1685,8 +1697,8 @@ namespace HouseEdge.Editor
             var summaryRect = summaryObj.GetComponent<RectTransform>();
             summaryRect.anchorMin = new Vector2(0f, 1f);
             summaryRect.anchorMax = new Vector2(1f, 1f);
-            summaryRect.offsetMin = new Vector2(24f, -(StaffPanel.SummaryTop + StaffPanel.SummaryHeight));
-            summaryRect.offsetMax = new Vector2(-24f, -StaffPanel.SummaryTop);
+            summaryRect.offsetMin = new Vector2(StaffPanel.PanelTextInsetX, -(StaffPanel.SummaryTop + StaffPanel.SummaryHeight));
+            summaryRect.offsetMax = new Vector2(-StaffPanel.PanelTextInsetX, -StaffPanel.SummaryTop);
 
             var content = AddPlanScrollContent(panel, 2200f);
             // Kaydirma alani ozet satirinin altindan baslar; alt kenarda ipucu
@@ -1779,7 +1791,7 @@ namespace HouseEdge.Editor
             hintObj.enableAutoSizing = true;
             hintObj.fontSizeMax = 16f;
             hintObj.fontSizeMin = 14f;
-            PlacePanelRect(hintObj.gameObject, 24f, StaffPanel.ScrollHintTop, 900f, StaffPanel.ScrollHintHeight);
+            PlacePanelRect(hintObj.gameObject, StaffPanel.PanelTextInsetX, StaffPanel.ScrollHintTop, 900f, StaffPanel.ScrollHintHeight);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, 1136f, 14f, 120f, 44f);
@@ -2764,6 +2776,10 @@ namespace HouseEdge.Editor
             Button resumeButton = MakeButton(ctx, panel, "ResumeButton", "RESUME", 24f, ButtonVariant.Primary);
             PlaceFixed(resumeButton.gameObject, resume.x, resume.y, resume.width, resume.height);
             SettingsAddShadow(resumeButton.gameObject, 0.42f, -5f);
+
+            Button save = MakeButton(ctx, panel, "SaveGameButton", "SAVE GAME", 19f, ButtonVariant.GoldGhost);
+            PlaceFixed(save.gameObject, PauseSettingsPanel.ContentLeft, PauseSettingsPanel.ResumeTop, 212f,
+                PauseSettingsPanel.ResumeHeight);
 
             Button back = MakeButton(ctx, panel, "BackToMenuButton", "Back to menu", 18f, ButtonVariant.GoldGhost);
             PlaceFixed(back.gameObject, (PauseSettingsPanel.PanelWidth - 240f) * 0.5f,

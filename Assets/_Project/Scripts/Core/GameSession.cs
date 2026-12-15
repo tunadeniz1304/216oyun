@@ -155,6 +155,7 @@ namespace HouseEdge.Core
 
             NightPhase previousPhase = State != null ? State.CurrentPhase : NightPhase.Plan;
             State = loaded;
+            PhaseChanged = WithoutDestroyedTargets(PhaseChanged);
             if (PhaseChanged != null)
             {
                 PhaseChanged(previousPhase, State.CurrentPhase);
@@ -205,8 +206,7 @@ namespace HouseEdge.Core
                 return false;
             }
 
-            slotManager.SaveToSlot(slotId, State);
-            return true;
+            return slotManager.SaveToSlot(slotId, State);
         }
 
         public void DeleteSlot(int slotId)
@@ -233,8 +233,10 @@ namespace HouseEdge.Core
             ISlotSaveManager slotManager = SaveManager as ISlotSaveManager;
             for (int slotId = SaveSlots.Autosave; slotId <= SaveSlots.LastManual; slotId++)
             {
-                SaveSlotSummary summary;
-                if (slotManager != null && slotManager.TryGetSlotSummary(slotId, out summary) && summary != null)
+                SaveSlotSummary summary = null;
+                // A damaged file also has a summary, even when parsing failed.
+                if (slotManager != null) slotManager.TryGetSlotSummary(slotId, out summary);
+                if (summary != null)
                 {
                     summaries.Add(summary);
                 }
@@ -261,6 +263,12 @@ namespace HouseEdge.Core
                 return false;
             }
 
+            if (SaveManager is ISlotSaveManager slots)
+            {
+                if (slots.SaveToSlot(SaveSlots.Autosave, State)) return true;
+                ShowToast("Autosave failed. Check available disk space and try again.");
+                return false;
+            }
             SaveManager.SaveNightEnd(State);
             return true;
         }
@@ -284,6 +292,7 @@ namespace HouseEdge.Core
             }
 
             State.CurrentPhase = newPhase;
+            PhaseChanged = WithoutDestroyedTargets(PhaseChanged);
             if (PhaseChanged != null)
             {
                 PhaseChanged(previousPhase, newPhase);
@@ -296,6 +305,7 @@ namespace HouseEdge.Core
         // UI StateChanged sonrası GameState'i çekip okur (§7).
         public void RaiseStateChanged()
         {
+            StateChanged = WithoutDestroyedTargets(StateChanged);
             if (StateChanged != null)
             {
                 StateChanged();
@@ -304,6 +314,7 @@ namespace HouseEdge.Core
 
         public void ShowToast(string message)
         {
+            ToastRequested = WithoutDestroyedTargets(ToastRequested);
             if (ToastRequested != null)
             {
                 ToastRequested(message == null ? "" : message);
@@ -316,6 +327,7 @@ namespace HouseEdge.Core
 
         public void NotifyMilestoneCompleted(MilestoneCompletionInfo info)
         {
+            MilestoneCompleted = WithoutDestroyedTargets(MilestoneCompleted);
             if (MilestoneCompleted != null)
             {
                 MilestoneCompleted(info);
@@ -324,10 +336,35 @@ namespace HouseEdge.Core
 
         public void NotifyGameEnded(string reasonCode)
         {
+            GameEnded = WithoutDestroyedTargets(GameEnded);
             if (GameEnded != null)
             {
                 GameEnded(reasonCode == null ? "" : reasonCode);
             }
+        }
+
+        /// <summary>
+        /// Oturum sahneler arası yaşar (DontDestroyOnLoad), abonelerinin çoğu sahne
+        /// bileşenidir. Unity hiç etkinleşmemiş (Awake almamış) bir bileşeni yok
+        /// ederken OnDestroy çağırmaz: GameBootstrap'ın Bind ile abone ettiği pasif
+        /// paneller (örn. MiniGameHostPanel) sahne kapanınca ölü abone olarak kalıyor,
+        /// ana menüden kayıt yüklerken PhaseChanged NullReferenceException atıp
+        /// yüklemeyi yarıda kesiyordu. Olaydan önce yok edilmiş Unity hedefleri ayıklanır.
+        /// </summary>
+        public static TDelegate WithoutDestroyedTargets<TDelegate>(TDelegate handlers) where TDelegate : Delegate
+        {
+            if (handlers == null) return null;
+            Delegate result = handlers;
+            Delegate[] list = handlers.GetInvocationList();
+            for (int i = 0; i < list.Length; i++)
+            {
+                UnityEngine.Object target = list[i].Target as UnityEngine.Object;
+                if (!ReferenceEquals(target, null) && target == null)
+                {
+                    result = Delegate.Remove(result, list[i]);
+                }
+            }
+            return (TDelegate)result;
         }
     }
 

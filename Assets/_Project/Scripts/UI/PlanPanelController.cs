@@ -33,6 +33,9 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _readinessText2;
         private TextMeshProUGUI _estimateText;
         private TextMeshProUGUI _placementHintText;
+
+        /// <summary>Hiçbir eşya seçili değilken bağlam satırında görünen ipucu.</summary>
+        public const string IdleContextHint = "Pick a card below, then click a cell to place it.";
         // UI-G3: hazırlık rozetleri (2 sütun × 3 satır), "Tonight" istatistik
         // çipleri ve seçili eşya satırı. Metin yerine ikon+rozet görünümü.
         private sealed class ReadinessChipRef
@@ -714,8 +717,12 @@ namespace HouseEdge.UI
                     return BuildCatalogRules.CompactChipLabel(VenueShortName(result), 16)
                         + " · T" + Mathf.Max(1, venueTier);
                 case "tables":
-                    if (result.HasActiveTable) return result.ActiveTableCount + " tables active";
-                    return result.HasPlacedTable ? "Table closed" : "No table placed";
+                    if (result.HasActiveTable)
+                        return result.ActiveTableCount + (result.ActiveTableCount == 1 ? " table active" : " tables active");
+                    // Çip yeşil tiki "masa yerleşti" demek (PlanReadinessItem "Table placed");
+                    // masanın bu gece kapalı olduğunu amber dealer çipi söyler. Eskiden yeşil
+                    // tikle "Table closed" yazıp kendisiyle çelişiyordu.
+                    return result.HasPlacedTable ? "Table placed" : "No table placed";
                 case "dealers":
                     if (result.MissingDealerCount <= 0)
                         return result.DealerRequiredCount > 0 ? "Dealers staffed" : "No dealer needed";
@@ -791,7 +798,9 @@ namespace HouseEdge.UI
             }
             guests = "~" + estimate.Customers + (estimate.Customers == 1 ? " guest" : " guests");
             revenue = CashRange(estimate.LowRevenue, estimate.HighRevenue, "-");
-            net = CashRange(estimate.LowNet, estimate.HighNet, "-");
+            // Alt uç eksiyse "-" ayırıcı eksi işaretiyle karışıyordu ("-$19-$92");
+            // o durumda aralık "to" ile yazılır.
+            net = CashRange(estimate.LowNet, estimate.HighNet, estimate.LowNet < 0 ? " to " : "-");
         }
 
         private void ApplyReadinessChips(PlanReadinessResult result, VenueInstanceState venue)
@@ -881,7 +890,7 @@ namespace HouseEdge.UI
         /// </summary>
         private void ApplyContextRow(PlacementModeController controller)
         {
-            string text = "Pick a card below, then click a cell to place it.";
+            string text = IdleContextHint;
             string chip = "";
             UiGameBits.UiGameIcon icon = UiGameBits.UiGameIcon.Sparkle;
             if (controller != null && controller.Mode == PlacementInteractionMode.Buying
@@ -1713,7 +1722,7 @@ namespace HouseEdge.UI
         private string CompactHintText()
         {
             PlacementModeController controller = _placementController;
-            if (controller == null) return "Pick a card below, then click a cell to place it.";
+            if (controller == null) return IdleContextHint;
             if (controller.Mode == PlacementInteractionMode.Buying && controller.PendingItem != null)
             {
                 string name = !string.IsNullOrEmpty(controller.PendingItem.DisplayNameEn)
@@ -1733,7 +1742,7 @@ namespace HouseEdge.UI
                 // Salt onizleme: Move/Delete kapali; satin alip yerlestirince onizleme kalkar.
                 return _roomRenderer.SelectedPreviewHint;
             }
-            return "Pick a card below, then click a cell to place it.";
+            return IdleContextHint;
         }
 
         private void Toast(string message)

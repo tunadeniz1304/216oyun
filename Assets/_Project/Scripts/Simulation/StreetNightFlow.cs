@@ -10,6 +10,11 @@ namespace HouseEdge.Simulation
         public int NightNumber = 0;
         public int HandsPlayedTonight = 0;
         public int CashEarnedTonight = 0;
+        public int HandWinnings;
+        public int HandLosses;
+        public int Penalties;
+        public int DebtPaid;
+        public int MilestoneCash;
         public int NetChangeTonight = 0;
         public int CashAfter = 0;
         /// <summary>Bu gece Kara Necmi'den alınan faizsiz IOU tutarı (D-26); 0 = borç yok.</summary>
@@ -37,6 +42,9 @@ namespace HouseEdge.Simulation
         private readonly Dictionary<GameKind, int> _netWonPerGame = new Dictionary<GameKind, int>();
         private BalanceConfigData _balance;
         private int _cashAtNightStart;
+        private int _handWinnings;
+        private int _handLosses;
+        private int _penalties;
         private bool _begun;
 
         public int LastCaughtPenalty { get; private set; }
@@ -70,6 +78,7 @@ namespace HouseEdge.Simulation
             _handsPerGame.Clear();
             _netWonPerGame.Clear();
             _cashAtNightStart = state.Resources.Cash;
+            _handWinnings = _handLosses = _penalties = 0;
             LastCaughtPenalty = 0;
             LastCheatIncreasedSkill = false;
             _begun = true;
@@ -86,11 +95,25 @@ namespace HouseEdge.Simulation
             if (StreetNightCalculator.IsGameClosed(state, kind)) { reasonCode = "game_closed_tonight"; return false; }
             if (bet < StreetGameRules.MinBet) { reasonCode = "bet_below_minimum"; return false; }
             if (bet > GetMaxBet(state)) { reasonCode = "bet_above_limit"; return false; }
-            if (GetHandsPlayed(kind) >= StreetGameRules.MaxHandsPerGamePerNight) { reasonCode = "hand_limit_reached"; return false; }
+            string block = HandBlockReason(state, kind);
+            if (block.Length > 0) { reasonCode = block; return false; }
+            return true;
+        }
+
+        /// <summary>
+        /// Bahisten bağımsız el engeli: masa bu gece kapalı, masa başı el sınırı
+        /// ya da gece el tavanı. Engel yoksa "" döner; masa paneli START HAND'i
+        /// el denenmeden önce buna göre kilitler.
+        /// </summary>
+        public string HandBlockReason(GameState state, GameKind kind)
+        {
+            if (state == null || !_begun) return "";
+            if (StreetNightCalculator.IsGameClosed(state, kind)) return "game_closed_tonight";
+            if (GetHandsPlayed(kind) >= StreetGameRules.MaxHandsPerGamePerNight) return "hand_limit_reached";
             // D-27: gece toplam el tavanı (StreetHandsPerNight) gerçekten uygulanır;
             // oyun başına tavan ayrıca korunur.
-            if (TotalHands() >= GetNightHandCap()) { reasonCode = "night_hand_limit_reached"; return false; }
-            return true;
+            if (TotalHands() >= GetNightHandCap()) return "night_hand_limit_reached";
+            return "";
         }
 
         public int GetMaxBet(GameState state)
@@ -157,6 +180,8 @@ namespace HouseEdge.Simulation
         {
             if (state == null || result == null) return;
             state.Resources.Cash += result.NetProfit;
+            if (result.NetProfit > 0) _handWinnings += result.NetProfit;
+            else _handLosses -= result.NetProfit;
             _handsPerGame[kind] = GetHandsPlayed(kind) + 1;
             _netWonPerGame[kind] = GetNetWon(kind) + result.NetProfit;
             state.Street.HandsPlayedTonight = TotalHands();
@@ -211,6 +236,7 @@ namespace HouseEdge.Simulation
         {
             int penalty = _calculator.CalculateCaughtPenalty(bet, GetNetWon(kind), _balance);
             state.Resources.Cash -= penalty;
+            _penalties += penalty;
             _netWonPerGame[kind] = 0;
             state.Street.CashEarnedTonight = TotalPositiveNet();
             _calculator.CloseGameForNight(state, kind);
@@ -256,15 +282,7 @@ namespace HouseEdge.Simulation
                     loanAmount = loan.Principal;
                 }
             }
-            bool unlockedNow = false;
-            int threshold = _balance != null ? _balance.CityMapUnlockCash : 500;
-            if (!state.Street.IsCityMapUnlocked && state.Resources.Cash >= threshold)
-            {
-                state.Street.IsCityMapUnlocked = true;
-                unlockedNow = true;
-                if (!state.UnlockedFeatureIds.Contains(StreetGameRules.CityMapFeatureId))
-                    state.UnlockedFeatureIds.Add(StreetGameRules.CityMapFeatureId);
-            }
+            bool unlockedNow = BuildCityMapService.UnlockIfEligible(state, _balance);
             _begun = false;
             StreetNightReport report = BuildReport(state, unlockedNow);
             report.LoanFromKaraNecmi = loanAmount;
@@ -293,6 +311,9 @@ namespace HouseEdge.Simulation
             report.NightNumber = state.NightNumber;
             report.HandsPlayedTonight = state.Street.HandsPlayedTonight;
             report.CashEarnedTonight = state.Street.CashEarnedTonight;
+            report.HandWinnings = _handWinnings;
+            report.HandLosses = _handLosses;
+            report.Penalties = _penalties;
             report.NetChangeTonight = state.Resources.Cash - _cashAtNightStart;
             report.CashAfter = state.Resources.Cash;
             report.CityMapUnlockedNow = unlockedNow;

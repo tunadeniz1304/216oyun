@@ -315,6 +315,14 @@ namespace HouseEdge.Simulation
             LastStreetReport = report;
             if (StreetPostNightProcessor != null) StreetPostNightProcessor(report);
 
+            // Milestone rewards can cross the threshold after the last street hand.
+            var balance = Catalog?.Balance;
+            report.CityMapUnlockedNow |= BuildCityMapService.UnlockIfEligible(State, balance);
+            report.IsCityMapUnlocked = BuildCityMapService.IsUnlocked(State, balance);
+            report.CityMapUnlockCash = GoalProgress.GetCityMapUnlockCash(balance);
+            report.FirstVenuePriceCash = GoalProgress.GetFirstVenuePriceCash(Catalog);
+            report.FirstTablePriceCash = GoalProgress.GetFirstTablePriceCash(Catalog);
+
             State.Career.NightsPlayed++;
             State.Career.TotalProfitLifetime += report.NetChangeTonight;
             if (report.NetChangeTonight > State.Career.BestSingleNightProfit)

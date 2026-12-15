@@ -432,14 +432,38 @@ namespace HouseEdge.UI
             return true;
         }
 
+        public enum ContinueRoute
+        {
+            None = 0,
+            LoadAutosave = 1,
+            OpenSlots = 2,
+        }
+
+        /// <summary>
+        /// Continue son otomatik kaydı doğrudan yükler (QA rehberi: "Save &amp; return to
+        /// menu → Continue: son otomatik kayıt yüklenir"). Otomatik kayıt yoksa kayıt
+        /// kartları açılır; Load Game her zaman kartları açar. Eskiden Continue da
+        /// kartları açıyordu, iki düğme aynı işi yapıyordu.
+        /// </summary>
+        public static ContinueRoute ResolveContinueRoute(bool hasAutosave, bool hasSlotsPanel)
+        {
+            if (hasAutosave) return ContinueRoute.LoadAutosave;
+            return hasSlotsPanel ? ContinueRoute.OpenSlots : ContinueRoute.None;
+        }
+
         private void ContinueInternal()
         {
             if (_session == null) return;
-            // W3: coklu slot paneli varsa Continue kartlari acar; yoksa
-            // eski tek-slot autosave davranisi korunur (eski sahne varliklari).
+            ContinueRoute route = ResolveContinueRoute(_session.HasSlot(SaveSlots.Autosave),
+                ResolveSlotsPanel() != null);
+            if (route == ContinueRoute.LoadAutosave && _session.TryLoadSlot(SaveSlots.Autosave))
+            {
+                RouteToLoadedGame(_session.State);
+                return;
+            }
+            // Otomatik kayıt yok ya da okunamadı: manuel yuvalar kartlardan seçilir.
             if (OpenSlotsPanel()) return;
-            if (!_session.TryLoadAutosave()) { RefreshContinue(); return; }
-            RouteToLoadedGame(_session.State);
+            RefreshContinue();
         }
 
         private void OnQuitClicked()

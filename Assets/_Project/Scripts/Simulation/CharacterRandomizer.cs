@@ -29,18 +29,10 @@ namespace HouseEdge.Simulation
             "The Back Room Club", "Harbor Maiden", "Tin Roof Casino", "Old Pier Social"
         };
 
-        public static CharacterCreationDraft RandomizeDraft(CharacterCreationDraft source,
-            IGameRandom rng, int totalAttributePoints)
+        public static void FillMissingNames(CharacterCreationDraft draft, IGameRandom rng)
         {
+            if (draft == null) throw new ArgumentNullException(nameof(draft));
             if (rng == null) throw new ArgumentNullException(nameof(rng));
-            CharacterCreationDraft draft = source ?? CharacterOptionCatalog.CreateDefaultDraft();
-
-            draft.Gender = rng.NextInt(0, 2) == 0 ? CharacterGender.Male : CharacterGender.Female;
-            draft.HairIndex = rng.NextInt(0, CharacterOptionCatalog.HairOptionCount);
-            draft.FaceIndex = rng.NextInt(0, CharacterOptionCatalog.FaceOptionCount);
-            draft.SkinToneIndex = rng.NextInt(0, CharacterOptionCatalog.SkinToneCount);
-            draft.OutfitIndex = rng.NextInt(0, CharacterOptionCatalog.StarterOutfitOptionCount);
-
             if (string.IsNullOrWhiteSpace(draft.DisplayName))
             {
                 draft.DisplayName = DisplayNames[rng.NextInt(0, DisplayNames.Length)];
@@ -53,6 +45,21 @@ namespace HouseEdge.Simulation
             {
                 draft.VenueName = VenueNames[rng.NextInt(0, VenueNames.Length)];
             }
+        }
+
+        public static CharacterCreationDraft RandomizeDraft(CharacterCreationDraft source,
+            IGameRandom rng, int totalAttributePoints)
+        {
+            if (rng == null) throw new ArgumentNullException(nameof(rng));
+            CharacterCreationDraft draft = source ?? CharacterOptionCatalog.CreateDefaultDraft();
+
+            draft.Gender = rng.NextInt(0, 2) == 0 ? CharacterGender.Male : CharacterGender.Female;
+            draft.HairIndex = rng.NextInt(0, CharacterOptionCatalog.HairOptionCount);
+            draft.FaceIndex = rng.NextInt(0, CharacterOptionCatalog.FaceOptionCount);
+            draft.SkinToneIndex = rng.NextInt(0, CharacterOptionCatalog.SkinToneCount);
+            draft.OutfitIndex = rng.NextInt(0, CharacterOptionCatalog.StarterOutfitOptionCount);
+
+            FillMissingNames(draft, rng);
 
             IReadOnlyList<string> signColors = CharacterOptionCatalog.SignColorIdList;
             if (signColors != null && signColors.Count > 0)

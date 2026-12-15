@@ -150,6 +150,129 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(0, MiniTableTheme.SelectedBetChipIndex(5), "min altı -> $10");
         }
 
+        [Test]
+        public void FizzledCheat_IsShownAsBadNews()
+        {
+            // Başarısız hile yeşil "iyi" renkle yazılmaz; Hi-Lo'da kazanan kart parlaması da tetiklenmez.
+            Assert.IsFalse(StreetPlayPanel.CheatResultFavourable(false));
+            Assert.IsTrue(StreetPlayPanel.CheatResultFavourable(true));
+            Assert.AreNotEqual(StreetMiniTableView.ResultForeground(true), StreetMiniTableView.ResultForeground(false));
+        }
+
+        [Test]
+        public void ShellReveal_NamesThePearl_LikeTheTableHeader()
+        {
+            StringAssert.Contains("PEARL", MiniTableTheme.SubtitleFor(GameKind.ShellGame));
+            Assert.AreEqual("Pearl under cup 2", StreetMiniTableView.ShellRevealPrompt(1));
+            Assert.LessOrEqual(EstimateWidth(StreetMiniTableView.ShellRevealPrompt(2),
+                StreetMiniTableLayout.ShellPromptFontSize), StreetMiniTableLayout.ShellPrompt.Width - 16f);
+        }
+
+        [Test]
+        public void CrapsGuessButtons_OnlyTheCurrentPickStaysGold()
+        {
+            // Under seçilip sonra Over seçilince Under kendi krem sprite'ına dönmeli;
+            // eskiden altında kalıyor, iki tahmin birden seçili görünüyordu.
+            var tex = new Texture2D(4, 4);
+            Sprite cream = Sprite.Create(tex, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+            Sprite gold = Sprite.Create(tex, new Rect(0, 0, 2, 2), Vector2.one * 0.5f);
+            var under = new GameObject("UnderButton", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            var over = new GameObject("OverButton", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            try
+            {
+                var underImage = under.GetComponent<UnityEngine.UI.Image>();
+                var overImage = over.GetComponent<UnityEngine.UI.Image>();
+                underImage.sprite = cream;
+                overImage.sprite = cream;
+                var underSkin = StreetMiniTableView.GuessButtonSkin.Capture(underImage);
+                var overSkin = StreetMiniTableView.GuessButtonSkin.Capture(overImage);
+
+                StreetMiniTableView.ApplyGuessSkin(underImage, true, gold, underSkin);
+                StreetMiniTableView.ApplyGuessSkin(overImage, false, gold, overSkin);
+                Assert.AreSame(gold, underImage.sprite, "Under seçili: altın");
+
+                StreetMiniTableView.ApplyGuessSkin(underImage, false, gold, underSkin);
+                StreetMiniTableView.ApplyGuessSkin(overImage, true, gold, overSkin);
+                Assert.AreSame(cream, underImage.sprite, "Under artık seçili değil: krem sprite'a döner");
+                Assert.AreSame(gold, overImage.sprite, "Over seçili: altın");
+                Assert.AreEqual(StreetMiniTableView.GuessBackground(false), underImage.color);
+            }
+            finally
+            {
+                Object.DestroyImmediate(under);
+                Object.DestroyImmediate(over);
+                Object.DestroyImmediate(tex);
+            }
+        }
+
+        [Test]
+        public void CrapsPrompt_IdleTableStatesTheRuleAndNextStep()
+        {
+            // Boştaki masa kuralı söyler; kural sokak varsayılanıyla (D-28: yedide tam iade) tutarlı.
+            string idle = StreetPlayPanel.CrapsPrompt("", false);
+            StringAssert.Contains("2x", idle);
+            StringAssert.Contains("7 refunds", idle);
+            Assert.AreEqual(HouseEdge.MiniGames.MiniGameVariantIds.CrapsSevenFullRefund,
+                HouseEdge.Simulation.StreetGameRules.GetDefaultVariantId(GameKind.StreetCraps));
+
+            // El açılmadan yapılan seçim kabul edilir ve sıradaki adım START HAND'dir.
+            StringAssert.Contains("START HAND",
+                StreetPlayPanel.CrapsPrompt(HouseEdge.MiniGames.StreetCrapsSession.GuessUnder, false));
+            StringAssert.Contains("roll",
+                StreetPlayPanel.CrapsPrompt(HouseEdge.MiniGames.StreetCrapsSession.GuessOver, true));
+
+            string[] prompts =
+            {
+                idle,
+                StreetPlayPanel.CrapsPrompt(HouseEdge.MiniGames.StreetCrapsSession.GuessUnder, false),
+                StreetPlayPanel.CrapsPrompt("", true),
+            };
+            foreach (string prompt in prompts)
+                Assert.LessOrEqual(EstimateWidth(prompt, 24f), 560f - 16f, prompt);
+        }
+
+        [Test]
+        public void HandResultLine_ShowsReadableOutcome_NotEnumName()
+        {
+            Assert.AreEqual("Cashed out", StreetPlayPanel.OutcomeLabel(MiniGameOutcome.CashedOut));
+            Assert.AreEqual("Push", StreetPlayPanel.OutcomeLabel(MiniGameOutcome.Pushed));
+            foreach (MiniGameOutcome outcome in System.Enum.GetValues(typeof(MiniGameOutcome)))
+            {
+                string label = StreetPlayPanel.OutcomeLabel(outcome);
+                Assert.IsFalse(string.IsNullOrEmpty(label), outcome.ToString());
+                Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(label, "[a-z][A-Z]"),
+                    outcome + " -> '" + label + "' birleşik enum adı gibi görünüyor");
+            }
+        }
+
+        [Test]
+        public void CrapsCashFloat_StartsBesideDiceTray_NotOverRollText()
+        {
+            UiLayoutRect root = StreetMiniTableLayout.VisualRoot;
+            Vector2 p = MiniTableTheme.CashFloatPoint(GameKind.StreetCraps, -1);
+            float trayRight = root.X + MiniTableTheme.DiceTrayRect.Right;
+            Assert.Greater(p.x, trayRight + 60f, "etiket zar tepsisinin sağındaki boş çuhada başlar");
+            Assert.Less(p.x + 90f, root.X + root.Width, "etiket çuhadan taşmaz");
+            // "Rolled 5" tepsi ile Under/Over arasında; etiket bu bandın üstünde başlar.
+            Assert.Less(p.y, root.Y + StreetMiniTableLayout.UnderButton.Y - 40f);
+            // Üç kâğıt tıklanan kupanın üstünde, diğerleri çuha ortasında kalır.
+            Assert.AreEqual(590f + MiniTableTheme.CupCenterX[0], MiniTableTheme.CashFloatPoint(GameKind.ShellGame, 0).x, 0.01f);
+            Assert.AreEqual(590f, MiniTableTheme.CashFloatPoint(GameKind.HiLo, -1).x, 0.01f);
+        }
+
+        [Test]
+        public void BetChips_OverTheLimitOrMidHand_AreUnavailableAndDimmed()
+        {
+            // Maks $22 (nakit $148): $10 eklenemez çünkü 22+10 > 22; bahis $10 iken eklenir.
+            Assert.IsTrue(MiniTableTheme.IsBetChipAvailable(10, 10, 22, true));
+            Assert.IsFalse(MiniTableTheme.IsBetChipAvailable(22, 10, 22, true), "sınırı aşan fiş kapalı");
+            Assert.IsFalse(MiniTableTheme.IsBetChipAvailable(10, 25, 22, true));
+            Assert.IsTrue(MiniTableTheme.IsBetChipAvailable(0, 500, 500, true), "tam sınır açık");
+            Assert.IsFalse(MiniTableTheme.IsBetChipAvailable(10, 10, 500, false), "el sürerken fiş kapalı");
+            // Kapalı fiş ayırt edilir ama değeri hâlâ seçilir.
+            Assert.That(MiniTableTheme.BetControlDisabledAlpha, Is.InRange(0.3f, 0.5f));
+        }
+
         // ------------------------------------------------------- sokak etiketleri
 
         [Test]

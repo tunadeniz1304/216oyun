@@ -184,7 +184,7 @@ namespace HouseEdge.Tests.UXDEF
             Assert.GreaterOrEqual(StreetMiniTableLayout.HiLoPromptFontSizeMin, 16f);
             Assert.GreaterOrEqual(StreetMiniTableLayout.HiLoPotFontSize, 18f);
             StringAssert.Contains("Higher or Lower?", StreetMiniTableLayout.HiLoPromptActiveText);
-            StringAssert.Contains("Pick a card", StreetMiniTableLayout.HiLoPromptActiveText);
+            StringAssert.Contains("Ace is low", StreetMiniTableLayout.HiLoPromptActiveText);
             StringAssert.Contains("Pick a chip", StreetMiniTableLayout.HiLoPromptIdleText);
             StringAssert.Contains("START HAND", StreetMiniTableLayout.HiLoPromptIdleText);
 

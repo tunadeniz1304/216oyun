@@ -784,6 +784,7 @@ namespace HouseEdge.Editor
             CreateSystems(scene, ctx, delegate (GameObject systems)
             {
                 systems.AddComponent<StreetNightController>();
+                systems.AddComponent<DebtManager>();
                 systems.AddComponent<NightController>();
                 systems.AddComponent<MilestoneManager>();
                 systems.AddComponent<WardrobeManager>();
@@ -826,6 +827,7 @@ namespace HouseEdge.Editor
             // W2b: sokakta yalnizca kiyafet magazasi (personel mekanda); sol-alt dugmesiyle acilir.
             InstantiatePanel(ctx, "WardrobeShopPanel", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "SaveSlotsPanel", canvas, false);
             InstantiatePanel(ctx, "ToastView", canvas);
             InstantiateNarrativePanels(ctx, canvas);
             BuildStreetAtmosphere(ctx, scene, canvas); // RP-5: sokak lambası, yağmur, vinyet, strobe, HUD pop/coin
@@ -840,7 +842,6 @@ namespace HouseEdge.Editor
             AddAtmosphereCanvasFx(ctx, canvas, 0.30f);
             AttachHudAtmosphereEffects(ctx, canvas);
             AttachButtonSounds(canvas);
-            ApplyAtmosphereAudioClips(scene);
         }
 
         // Arka planı kameranın görünür alanını kaplayacak şekilde ölçekler; en-boy

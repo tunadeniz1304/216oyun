@@ -53,6 +53,22 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void FirstTable_OffersDealerWithoutRerollingOtherRoles()
+        {
+            var state = StaffTestStateFactory.MakeVenueState(VenueTier.Tier1, RoomKind.MainHall);
+            state.Venues[0].Rooms[0].Placements.Add(new ItemPlacementState
+                { PlacementId = "table", ItemDefinitionId = "hilo_table", GameKind = GameKind.HiLo });
+            var generator = new StaffGenerator();
+            var catalog = new StaffTestCatalog();
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var candidates = generator.GenerateCandidates(state, catalog, new StaffTestRandom(seed), 3);
+                Assert.AreEqual(3, candidates.Count);
+                Assert.AreEqual(StaffRoleKind.Dealer, candidates[0].RoleKind);
+            }
+        }
+
+        [Test]
         public void StreetMode_GeneratesNoCandidates()
         {
             GameState state = StaffTestStateFactory.MakeVenueState(VenueTier.Tier1, RoomKind.MainHall);

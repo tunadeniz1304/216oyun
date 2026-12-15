@@ -63,6 +63,20 @@ namespace HouseEdge.UI
             return ReputationRating(reputation0To100).ToString("0.0", CultureInfo.InvariantCulture);
         }
 
+        /// <summary>
+        /// İtibar değişimini HUD'un 0..5 yıldız ölçeğinde yazar: +1.6 puan → "+0.08",
+        /// +4 puan → "+0.2", değişim yoksa "0.0". Gece raporu eskiden ham puanı
+        /// ("+1.6") yazıyordu; aynı gece HUD 1.0 → 1.1 gösterince oyuncu iki ayrı
+        /// ölçek görüyor, itibarın 2.6'ya çıkmasını bekliyordu.
+        /// </summary>
+        public static string FormatReputationRatingDelta(float delta0To100)
+        {
+            double rating = Math.Round(delta0To100 * 5.0 / 100.0, 2, MidpointRounding.AwayFromZero);
+            if (rating == 0.0) return "0.0";
+            string sign = rating > 0.0 ? "+" : "-";
+            return sign + Math.Abs(rating).ToString("0.0#", CultureInfo.InvariantCulture);
+        }
+
         /// <summary>Dolu yıldız sayısı 0..5 (4.8 → 4; 5.0 → 5).</summary>
         public static int FilledStarCount(float reputation0To100)
         {
@@ -115,6 +129,36 @@ namespace HouseEdge.UI
         public static string FormatCityRank(WeeklyRankSnapshotState snapshot)
         {
             return FormatCityRank(FindPlayerRank(snapshot));
+        }
+
+        /// <summary>
+        /// Hedef satırındaki "şimdiki/hedef" ilerlemesi. Para hedeflerinde (nakit, en iyi
+        /// gece kârı) iki taraf da "$", sayaçlarda düz sayı; hedefe ulaşıldıysa şimdiki
+        /// değer hedefte durur ("$500/$500"). Eskiden biçim değerin büyüklüğüne göre
+        /// seçiliyordu ve HUD "First $500 $1,000/500" yazıyordu.
+        /// </summary>
+        public static string FormatGoalProgress(MilestoneMetric metric, float current, float threshold, bool lowerIsBetter)
+        {
+            bool money = metric == MilestoneMetric.CashOnHand || metric == MilestoneMetric.BestNightProfit;
+            float shown = lowerIsBetter ? current : Math.Min(current, threshold);
+            return FormatGoalNumber(shown, money) + "/" + FormatGoalNumber(threshold, money);
+        }
+
+        private static string FormatGoalNumber(float value, bool money)
+        {
+            double rounded = Math.Round(value);
+            if (money) return FormatCash((int)Math.Max(int.MinValue, Math.Min(rounded, int.MaxValue)));
+            return ((long)rounded).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// HUD şehir sırası: haftalık tablo varsa oradaki sıra, yoksa şehir haritasındaki
+        /// canlı sıra (mekân değerine göre). Eskiden tablo yokken "#1" yazıyor; ilk 7 gece
+        /// mekânsız oyuncu harita "YOU (#4)" derken HUD'da birinci görünüyordu.
+        /// </summary>
+        public static string FormatCityRank(GameState state, IContentCatalog catalog)
+        {
+            return FormatCityRank(HouseEdge.Simulation.RivalSimulator.CalculateLivePlayerRank(state, catalog));
         }
 
         /// <summary>

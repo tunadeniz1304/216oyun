@@ -144,7 +144,7 @@ namespace HouseEdge.UI
             }
             GameState state = _session != null ? _session.State : null;
             if (state == null) return;
-            Toast("City rank " + HudTextFormatter.FormatCityRank(state.LatestRankSnapshot)
+            Toast("City rank " + HudTextFormatter.FormatCityRank(state, _session.Catalog)
                 + " · Reputation " + HudTextFormatter.FormatReputationDecimal(state.Resources.Reputation)
                 + " · Trust " + HudTextFormatter.FormatPercentShort(state.Resources.CustomerTrust));
         }
@@ -241,7 +241,8 @@ namespace HouseEdge.UI
             UiLookup.SetText(_trustText, HudTextFormatter.FormatPercentShort(state.Resources.CustomerTrust));
             UiLookup.SetText(_nightText, HudTextFormatter.FormatNightValue(state.NightNumber));
             UiLookup.SetText(_tierText, TierLabel(state));
-            UiLookup.SetText(_rankText, HudTextFormatter.FormatCityRank(state.LatestRankSnapshot));
+            UiLookup.SetText(_rankText, HudTextFormatter.FormatCityRank(state,
+                _session != null ? _session.Catalog : null));
 
             RefreshReputationStars(state.Resources.Reputation);
             RefreshHeat(state.Resources.Heat);
@@ -410,7 +411,8 @@ namespace HouseEdge.UI
                         float current = CurrentGoalValue(state, goal.Id);
                         string name = string.IsNullOrEmpty(goal.DisplayNameEn)
                             ? HudTextFormatter.HumanizeId(goal.Id) : goal.DisplayNameEn;
-                        lines.Add(name + " " + FormatGoalValue(current) + "/" + FormatGoalValue(goal.Threshold));
+                        lines.Add(name + " " + HudTextFormatter.FormatGoalProgress(goal.Metric, current,
+                            goal.Threshold, goal.LowerIsBetter));
                         bulletColors.Add(UiTheme.Gold500);
                         if (lines.Count == 1 && !hasVenue)
                         {
@@ -458,12 +460,6 @@ namespace HouseEdge.UI
                 if (state.Milestones[i].MilestoneId == milestoneId) return state.Milestones[i].IsCompleted;
             }
             return false;
-        }
-
-        private static string FormatGoalValue(float value)
-        {
-            if (value >= 1000f) return HudTextFormatter.FormatCash((int)System.Math.Min(value, int.MaxValue));
-            return ((long)Mathf.Round(value)).ToString(CultureInfo.InvariantCulture);
         }
 
         private void ResolveTexts()

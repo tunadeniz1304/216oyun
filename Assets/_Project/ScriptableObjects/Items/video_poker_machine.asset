@@ -35,6 +35,8 @@ MonoBehaviour:
   MinTier: 3
   Wave: 2
   Theme: 0
+  SpriteStem: video_poker_machine
   SpriteCheap: {fileID: 21300000, guid: 80206865f51848349ab4ee7a851f81c8, type: 3}
   SpriteStandard: {fileID: 21300000, guid: c23e1eb6491d64b4d92204b2d4e67348, type: 3}
   SpriteLuxury: {fileID: 21300000, guid: a9e14577359f3a94abec6451f4aaff8d, type: 3}
+  ThemeSprites: []

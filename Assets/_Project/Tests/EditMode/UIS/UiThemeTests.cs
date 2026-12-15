@@ -491,6 +491,22 @@ namespace HouseEdge.Tests
         // --- Kısa HUD biçimleri (AD-24) ---
 
         [Test]
+        public void NightReportReputation_UsesTheHudStarScale()
+        {
+            // HUD 20 → 21.6 puanı 1.0 → 1.1 yıldız gösterir; rapor ham "+1.6" yazmaz.
+            Assert.AreEqual("+0.08", HudTextFormatter.FormatReputationRatingDelta(1.6f));
+            Assert.AreEqual("+0.2", HudTextFormatter.FormatReputationRatingDelta(4f));
+            Assert.AreEqual("-0.5", HudTextFormatter.FormatReputationRatingDelta(-10f));
+            Assert.AreEqual("0.0", HudTextFormatter.FormatReputationRatingDelta(0f));
+            Assert.AreEqual("0.0", HudTextFormatter.FormatReputationRatingDelta(0.05f));
+            float before = 20f, delta = 1.6f;
+            float hudChange = HudTextFormatter.ReputationRating(before + delta) - HudTextFormatter.ReputationRating(before);
+            Assert.AreEqual(hudChange.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture),
+                HudTextFormatter.FormatReputationRatingDelta(delta).TrimStart('+'),
+                "rapordaki itibar değişimi HUD yıldız değerinin değişimiyle aynı ölçekte");
+        }
+
+        [Test]
         public void HudFormatsAreShortReferenceValues()
         {
             Assert.AreEqual(4.8f, HudTextFormatter.ReputationRating(96f), 0.001f);
@@ -524,6 +540,73 @@ namespace HouseEdge.Tests
             Assert.AreEqual("#2", HudTextFormatter.FormatCityRank(snapshot));
             Assert.AreEqual(0, HudTextFormatter.FindPlayerRank(null));
             Assert.AreEqual("#1", HudTextFormatter.FormatCityRank((WeeklyRankSnapshotState)null));
+        }
+
+        [Test]
+        public void StaffScrollHint_StopsPointingDownAtTheEndOfTheList()
+        {
+            Assert.AreEqual("Scroll for more ↓", StaffPanel.FormatScrollHint(1000f, 705f, false));
+            Assert.AreEqual("End of staff list", StaffPanel.FormatScrollHint(1000f, 705f, true));
+            Assert.AreEqual("All staff sections shown", StaffPanel.FormatScrollHint(300f, 705f, true));
+            Assert.AreEqual(StaffPanel.FormatScrollHint(1000f, 705f, false), StaffPanel.FormatScrollHint(1000f, 705f));
+        }
+
+        [Test]
+        public void StaffAssignFailure_SaysWhyInsideThePanel()
+        {
+            // Personel paneli modal; açıkken toast katmanı gizli (FIX-17). Bu yüzden
+            // atama sonucu panelin kendi satırında ve nedeniyle gösterilir.
+            Assert.IsTrue(ToastView.IsModalRootName("StaffPanel"));
+            Assert.IsFalse(ToastView.ShouldShowToastPanel(true, true));
+            Assert.Greater(StaffPanel.FeedbackSeconds, 2f);
+
+            Assert.AreEqual("No dealer on staff — press New candidates and hire one first.",
+                StaffPanel.AssignmentFailureMessage("Dealer", 0, ""));
+            Assert.AreEqual("No manager on staff — the Manager role is locked (Tier 3 venue).",
+                StaffPanel.AssignmentFailureMessage("Manager", 0, "Tier 3 venue"));
+            Assert.AreEqual("Could not change the dealer assignment.",
+                StaffPanel.AssignmentFailureMessage("Dealer", 2, ""));
+        }
+
+        [Test]
+        public void GoalProgress_FormatsByMetric_AndStopsAtTarget()
+        {
+            // Para hedefi: iki taraf da "$"; hedef aşıldıysa hedefte durur (eskiden "$1,000/500").
+            Assert.AreEqual("$500/$500",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.CashOnHand, 1000f, 500f, false));
+            Assert.AreEqual("$320/$500",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.CashOnHand, 320f, 500f, false));
+            Assert.AreEqual("$1,000/$1,000",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.BestNightProfit, 1450f, 1000f, false));
+            // Sayaçlar düz sayı kalır.
+            Assert.AreEqual("0/3",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.SuccessfulStreetCheats, 0f, 3f, false));
+            Assert.AreEqual("1/1",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.FirstVenueOwned, 1f, 1f, false));
+            // Hedefler kartı yeni biçimi tamamlandı olarak okur.
+            float fraction;
+            bool complete;
+            Assert.IsTrue(UiGameBits.TryObjectiveProgress("First $500 $500/$500", out fraction, out complete));
+            Assert.IsTrue(complete);
+            Assert.IsTrue(UiGameBits.TryObjectiveProgress("First $500 $320/$500", out fraction, out complete));
+            Assert.IsFalse(complete);
+            Assert.AreEqual(0.64f, fraction, 0.001f);
+        }
+
+        [Test]
+        public void HudCityRank_UsesLiveRankUntilFirstWeeklyTable()
+        {
+            // Haftalık tablo yokken HUD haritadaki canlı sırayı gösterir (eskiden hep "#1").
+            var state = new GameState();
+            state.Rivals.Add(new RivalState { DisplayName = "Golden Palace", VenueValue = 15000 });
+            state.Rivals.Add(new RivalState { DisplayName = "Velvet Club", VenueValue = 6000 });
+            state.Rivals.Add(new RivalState { DisplayName = "Harbor Coffee", VenueValue = 1500 });
+            Assert.AreEqual("#4", HudTextFormatter.FormatCityRank(state, null));
+
+            // Tablo geldiğinde tablodaki sıra kazanır.
+            state.LatestRankSnapshot = new WeeklyRankSnapshotState();
+            state.LatestRankSnapshot.Entries.Add(new RankEntryState { Name = "Player", Rank = 2, IsPlayer = true });
+            Assert.AreEqual("#2", HudTextFormatter.FormatCityRank(state, null));
         }
 
         // --- Yapılandırılmış gece raporu yardımcıları (R-09) ---
@@ -573,6 +656,8 @@ namespace HouseEdge.Tests
             };
             List<NightReportPanel.ReportRow> expenses = NightReportPanel.BuildExpenseRows(report);
             Assert.AreEqual(NightReportPanel.MaxExpenseRows, expenses.Count);
+            Assert.AreEqual(45, NightReportPanel.SumAmounts(expenses));
+            Assert.AreEqual("-$17", expenses[expenses.Count - 1].Value);
         }
 
         [Test]

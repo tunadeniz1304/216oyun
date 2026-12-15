@@ -1,3 +1,5 @@
+using HouseEdge.Core;
+using HouseEdge.Core.Contracts;
 using System.Globalization;
 using HouseEdge.Managers;
 using HouseEdge.UI.Theme;
@@ -25,8 +27,14 @@ namespace HouseEdge.UI
         // ------------------------------------------------------------------
         public const float PanelWidth = 840f;
         public const float PanelHeight = 640f;
-        public const float ContentLeft = 28f;
-        public const float ContentWidth = 784f;
+        /// <summary>
+        /// İçeriğin panel kenarından boşluğu. ui_panel_frame_ai_dark'ın altın çizgisi
+        /// kenardan 24..29 px içeride; eskiden içerik 28'den başlayıp çizgiye değiyordu
+        /// (slider, yüzde çipi, çözünürlük kartları). Çizgiden 15 px içeride başlar.
+        /// </summary>
+        public const float FrameLineInset = 29f;
+        public const float ContentLeft = 44f;
+        public const float ContentWidth = PanelWidth - 2f * ContentLeft;
         public const float HeaderHeight = 60f;
         public const float SectionTitleHeight = 26f;
         public const float AudioSectionTop = 92f;
@@ -42,25 +50,26 @@ namespace HouseEdge.UI
         public const float RowLabelHeight = 26f;
         public const float RowLabelFontSize = 21f;
         public const float SliderRowHeight = 34f;
-        public const float SliderWidth = 606f;
+        public const float SliderWidth = ContentWidth - ValueChipWidth - ValueChipGap;
+        public const float ValueChipGap = 16f;
         public const float SliderTrackHeight = 16f;
         public const float SliderKnobOuter = 32f;
         public const float SliderKnobInner = 24f;
-        public const float ValueChipX = 650f;
+        public const float ValueChipX = ContentLeft + ContentWidth - ValueChipWidth;
         public const float ValueChipWidth = 162f;
         public const float ValueChipHeight = 32f;
         public const float PercentFontSize = 20f;
 
         public const float FullscreenRowTop = 302f;
         public const float ResolutionCardTop = 344f;
-        public const float ResolutionCardWidth = 384f;
+        public const float ResolutionCardWidth = (ContentWidth - ResolutionCardGap) * 0.5f;
         public const float ResolutionCardHeight = 76f;
         public const float ResolutionCardGap = 16f;
         public const float TipsRowTop = 468f;
         public const float SwitchWidth = UiToggleSwitch.TrackWidth;
         public const float SwitchHeight = UiToggleSwitch.TrackHeight;
         public const float SwitchKnobSize = UiToggleSwitch.KnobSize;
-        public const float ToggleLabelX = 94f;
+        public const float ToggleLabelX = ContentLeft + 66f;
         public const float ToggleLabelFontSize = 21f;
         public const float ToggleRowHeight = 32f;
 
@@ -68,7 +77,9 @@ namespace HouseEdge.UI
         public const float ResumeHeight = 56f;
         public const float ResumeWidth = 320f;
         public const float BackToMenuTop = 582f;
-        public const float BackToMenuHeight = 28f;
+        // 18 px etiket 21.6 px satır ister; düğme etiketi (yükseklik - 8) en az bu kadar
+        // olmalı, yoksa Ellipsis "Back to menu"yu hiç çizmez.
+        public const float BackToMenuHeight = 32f;
         public const float BackToMenuFontSize = 18f;
 
         // Çözünürlük kartı iç düzeni (kart-göreli).
@@ -229,6 +240,50 @@ namespace HouseEdge.UI
         private readonly TextMeshProUGUI[] _resolutionSubs = new TextMeshProUGUI[2];
         private readonly GameObject[] _resolutionBadges = new GameObject[2];
         private GameObject _panelObject;
+        private NightController _night;
+        private SaveSlotsPanel _slots;
+        private Button _saveButton;
+        private Button _backButton;
+        private bool _exitArmed;
+
+        public void BindGameplay(NightController night, SaveSlotsPanel slots)
+        {
+            _night = night;
+            _slots = slots;
+        }
+
+        private void SetBackLabel(string text)
+        {
+            if (_backButton != null)
+                UiLookup.SetText(UiLookup.FindText(_backButton.transform, "Label"), text);
+        }
+
+        private void BackToMenu()
+        {
+            AudioManager.Click();
+            var session = GameSession.Instance;
+            if (session != null && session.HasActiveGame)
+            {
+                // An active hand and the live simulation cannot be restored from a Plan save.
+                if (session.State.CurrentPhase != NightPhase.Plan)
+                {
+                    if (!_exitArmed)
+                    {
+                        _exitArmed = true;
+                        SetBackLabel("Exit without saving?");
+                        return;
+                    }
+                }
+                else if (!session.SaveNightEnd())
+                {
+                    SetBackLabel("Save failed · Retry");
+                    return;
+                }
+            }
+            Close();
+            SceneFlow.LoadMainMenu();
+        }
+
         private int _selectedResolutionHeight = 1080;
         private int _selectedWidth = 1920;
         private int _selectedHeight = 1080;
@@ -307,17 +362,11 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "Resolution1920Button", delegate { AudioManager.Click(); SetResolution(1920, 1080); });
             UiLookup.FindButton(transform, "Resolution720Button", delegate { AudioManager.Click(); SetResolution(1280, 720); });
             UiLookup.FindButton(transform, "ResumeButton", delegate { AudioManager.Click(); Close(); });
-            UiLookup.FindButton(transform, "BackToMenuButton", delegate
+            _backButton = UiLookup.FindButton(transform, "BackToMenuButton", BackToMenu);
+            _saveButton = UiLookup.FindButton(transform, "SaveGameButton", delegate
             {
                 AudioManager.Click();
-                // Kosuyu kaybetmemek icin menuye donmeden once otomatik kayit.
-                HouseEdge.Core.GameSession session = HouseEdge.Core.GameSession.Instance;
-                if (session != null && session.State != null)
-                {
-                    session.SaveToSlot(HouseEdge.Core.Contracts.SaveSlots.Autosave);
-                }
-                Close();
-                HouseEdge.Core.SceneFlow.LoadMainMenu();
+                if (_slots != null) _slots.OpenForSave();
             });
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
@@ -352,7 +401,8 @@ namespace HouseEdge.UI
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
-                if (IsOpen) Close();
+                if (IsOpen && _slots != null && _slots.IsOpen) _slots.Close();
+                else if (IsOpen) Close();
                 else Open();
             }
         }
@@ -362,12 +412,34 @@ namespace HouseEdge.UI
             SyncFromAudio();
             SyncTutorialToggle();
             RefreshResolutionSelection();
+            var session = GameSession.Instance;
+            bool gameplay = gameObject.scene.name != SceneNames.MainMenu
+                && session != null && session.HasActiveGame;
+            bool canSave = gameplay && session.State.CurrentPhase == NightPhase.Plan;
+            if (_night != null) _night.SettingsOpen = true;
+            if (_saveButton != null)
+            {
+                _saveButton.gameObject.SetActive(gameplay && _slots != null);
+                _saveButton.interactable = canSave;
+                UiLookup.SetText(UiLookup.FindText(_saveButton.transform, "Label"),
+                    canSave ? "SAVE GAME" : "SAVE IN PLAN");
+            }
+            _exitArmed = false;
+            if (_backButton != null) _backButton.gameObject.SetActive(gameplay);
+            SetBackLabel(canSave ? "Save & return to menu" : "Back to menu");
             SetPanelVisible(true);
             IsOpen = true;
         }
 
+        private void OnDisable()
+        {
+            if (_night != null) _night.SettingsOpen = false;
+        }
+
         public void Close()
         {
+            if (_night != null) _night.SettingsOpen = false;
+            if (IsOpen && _slots != null && _slots.IsOpen) _slots.Close();
             SetPanelVisible(false);
             IsOpen = false;
         }

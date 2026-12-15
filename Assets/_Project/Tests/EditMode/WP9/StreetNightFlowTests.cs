@@ -44,6 +44,36 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
+        public void StreetReport_ExplainsEveryCashMovementAndResetsNextNight()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            var state = NewStreetState(400, 2, 1);
+            var balance = new BalanceConfigData { StreetNightStipendCash = 30 };
+            flow.BeginStreetNight(state, balance);
+            for (int i = 0; i < 3; i++)
+            {
+                flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 20));
+                flow.RecordHandResult(state, GameKind.HighCard, Hand(GameKind.HighCard, 10, 0));
+            }
+            int penalty = flow.ApplyCaughtPenalty(state, GameKind.HiLo, 10);
+            var report = flow.CompleteStreetNight(state);
+            Assert.AreEqual(30, report.HandWinnings);
+            Assert.AreEqual(30, report.HandLosses);
+            Assert.AreEqual(penalty, report.Penalties);
+            Assert.AreEqual(30 - penalty, report.NetChangeTonight);
+            report.DebtPaid = 20;
+            report.MilestoneCash = 50;
+            report.NetChangeTonight += 30;
+            UI.NightReportPanel.BuildStreetRows(report, out var income, out var expenses);
+            Assert.AreEqual(110, UI.NightReportPanel.SumAmounts(income));
+            Assert.AreEqual(50 + penalty, UI.NightReportPanel.SumAmounts(expenses));
+            StringAssert.Contains("Loan payments: -$20", UI.NightReportPanel.FormatStreetReport(report));
+            state.NightNumber++;
+            var next = flow.BeginStreetNight(state, balance);
+            Assert.AreEqual(0, next.HandWinnings + next.HandLosses + next.Penalties);
+        }
+
+        [Test]
         public void BeginStreetNight_ResetsTotalsAndSetsMode()
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
@@ -193,6 +223,26 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual("hand_limit_reached", reason);
             Assert.IsTrue(flow.CanPlayGame(state, GameKind.StreetCraps, 50, out reason),
                 "el sınırı oyun başına, diğer nokta açık kalır");
+        }
+
+        // Masa paneli START HAND'i bahisten bağımsız bu nedene göre önceden kilitler.
+        [Test]
+        public void HandBlockReason_ReportsTableAndNightLimitsWithoutBet()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(5000, 5, 1);
+            Assert.AreEqual("", flow.HandBlockReason(state, GameKind.HiLo), "gece başlamadan engel yok");
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            Assert.AreEqual("", flow.HandBlockReason(state, GameKind.HiLo));
+            for (int i = 0; i < StreetGameRules.MaxHandsPerGamePerNight; i++)
+                flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 10));
+            Assert.AreEqual("hand_limit_reached", flow.HandBlockReason(state, GameKind.HiLo));
+            Assert.AreEqual("", flow.HandBlockReason(state, GameKind.ShellGame));
+            GameKind[] rest = { GameKind.StreetCraps, GameKind.ShellGame };
+            for (int k = 0; k < rest.Length; k++)
+                for (int i = 0; i < StreetGameRules.MaxHandsPerGamePerNight; i++)
+                    flow.RecordHandResult(state, rest[k], Hand(rest[k], 10, 10));
+            Assert.AreEqual("night_hand_limit_reached", flow.HandBlockReason(state, GameKind.HighCard));
         }
 
         // D-27: StreetHandsPerNight toplam tavanı (12) oyun başına sınırdan

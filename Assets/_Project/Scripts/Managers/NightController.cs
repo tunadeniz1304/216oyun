@@ -29,6 +29,7 @@ namespace HouseEdge.Managers
         [SerializeField] private RivalManager rivalManager;
         [SerializeField] private StreetNightController streetController;
 
+        public bool SettingsOpen { get; set; }
         private NightFlow _flow;
         private INightSimulator _simulator;
         private bool _simulatorResolved;
@@ -88,7 +89,7 @@ namespace HouseEdge.Managers
 
         private void Update()
         {
-            if (_flow == null) return;
+            if (_flow == null || SettingsOpen) return;
             HandleSpeedKeys();
             if (_flow.State == null) return;
 
@@ -460,6 +461,7 @@ namespace HouseEdge.Managers
                     if (report != null && debt.PaidAmount != 0)
                     {
                         report.CashAfter -= debt.PaidAmount;
+                        report.DebtPaid = debt.PaidAmount;
                         report.NetChangeTonight -= debt.PaidAmount;
                     }
                     if (debt.ForeclosureTriggered)
@@ -483,6 +485,7 @@ namespace HouseEdge.Managers
                 if (report != null && milestoneCashDelta != 0)
                 {
                     report.CashAfter += milestoneCashDelta;
+                    report.MilestoneCash = milestoneCashDelta;
                     report.NetChangeTonight += milestoneCashDelta;
                 }
             }

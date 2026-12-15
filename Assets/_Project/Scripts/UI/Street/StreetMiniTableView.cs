@@ -159,7 +159,7 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect HiLoPromptActiveRect = new UiLayoutRect(28f, HiLoPromptY, 720f, HiLoPromptHeight);
         public static readonly UiLayoutRect HiLoPotRect = new UiLayoutRect(756f, HiLoPromptY, 340f, HiLoPromptHeight);
         public const string HiLoPromptIdleText = "Higher or Lower? Pick a chip · START HAND";
-        public const string HiLoPromptActiveText = "Higher or Lower? Pick a card";
+        public const string HiLoPromptActiveText = "Higher or Lower? Ace is low.";
 
         public const float HiLoCardWidth = 146f;
         public const float HiLoCardHeight = 204f;
@@ -431,6 +431,7 @@ namespace HouseEdge.UI
 
         public event Action<string> CrapsGuessSelected;
         public event Action<int> CupClicked;
+        public event Action<int> ChipSelected;
 
         private GameObject _root;
         private TextMeshProUGUI _titleText;
@@ -457,6 +458,8 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _diceSumText;
         private Image _underImage;
         private Image _overImage;
+        private GuessButtonSkin _underSkin;
+        private GuessButtonSkin _overSkin;
         private TextMeshProUGUI _underLabel;
         private TextMeshProUGUI _overLabel;
         private string _lastGuess = "";
@@ -595,9 +598,63 @@ namespace HouseEdge.UI
         // okunur kalsın diye devre dışı tonu hafif tutulur (Green500 × 0.94 / Ink900 = 4.72:1).
         public static readonly Color DisabledGreenTint = new Color(0.94f, 0.94f, 0.94f, 1f);
 
+        // Kupalar yalnız "Pick a cup" anında tıklanır; geri kalan zamanda (boşta,
+        // karıştırma, açılış) Button varsayılan disabledColor'ı (alfa 0.5) kupaları
+        // cam gibi yarı saydam gösteriyordu. Devre dışı ton tam opak kalır.
+        public static readonly Color CupDisabledTint = Color.white;
+
+        public const string StartHandLabel = "START HAND";
+        private string _startHandBlockedLabel = "";
+
         public static Color GuessBackground(bool selected)
         {
             return selected ? UiTheme.Gold400 : UiTheme.Cream100;
+        }
+
+        /// <summary>Barbut tahmin düğmesinin prefab'daki (seçili değil) görünümü.</summary>
+        public struct GuessButtonSkin
+        {
+            public Sprite Sprite;
+            public Image.Type Type;
+            public float PixelsPerUnit;
+            public bool Captured;
+
+            public static GuessButtonSkin Capture(Image image)
+            {
+                if (image == null) return new GuessButtonSkin();
+                return new GuessButtonSkin
+                {
+                    Sprite = image.sprite,
+                    Type = image.type,
+                    PixelsPerUnit = image.pixelsPerUnitMultiplier,
+                    Captured = true,
+                };
+            }
+        }
+
+        /// <summary>
+        /// Seçili tahmin altın sprite'a geçer, seçili olmayan kendi krem sprite'ına döner.
+        /// Eskiden seçilmeyen düğme yalnız renk alıyordu; temada krem sprite olmadığı için
+        /// bir kez altına dönen düğme altında kalıyor, iki tahmin birden seçili görünüyordu.
+        /// </summary>
+        public static void ApplyGuessSkin(Image image, bool selected, Sprite goldSprite, GuessButtonSkin baseSkin)
+        {
+            if (image == null) return;
+            if (selected && goldSprite != null)
+            {
+                image.sprite = goldSprite;
+                image.type = Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier = 1f;
+                image.color = Color.white;
+                return;
+            }
+            if (baseSkin.Captured)
+            {
+                image.sprite = baseSkin.Sprite;
+                image.type = baseSkin.Type;
+                image.pixelsPerUnitMultiplier = baseSkin.PixelsPerUnit;
+            }
+            image.color = GuessBackground(selected);
         }
 
         public static Color GuessForeground(bool selected)
@@ -653,6 +710,8 @@ namespace HouseEdge.UI
             _overImage = UiLookup.FindImage(transform, "CrapsVisual/OverButton");
             _underLabel = _underImage != null ? UiLookup.FindText(_underImage.transform, "Label") : null;
             _overLabel = _overImage != null ? UiLookup.FindText(_overImage.transform, "Label") : null;
+            _underSkin = GuessButtonSkin.Capture(_underImage);
+            _overSkin = GuessButtonSkin.Capture(_overImage);
             EnsureStreetJuice();
             WireButton("CrapsVisual/UnderButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessUnder); });
             WireButton("CrapsVisual/OverButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessOver); });
@@ -696,7 +755,12 @@ namespace HouseEdge.UI
                     relay.HoverChanged = delegate(bool on) { _cupHovered[index] = on; };
                 }
                 if (_cupButtons[i] != null)
+                {
+                    ColorBlock cupColors = _cupButtons[i].colors;
+                    cupColors.disabledColor = CupDisabledTint;
+                    _cupButtons[i].colors = cupColors;
                     _cupButtons[i].onClick.AddListener(delegate { OnCupButtonClicked(index); });
+                }
                 _cupMarks[i] = UiLookup.FindImage(transform, "ShellVisual/CupMark" + i);
                 if (_cupMarks[i] != null)
                 {
@@ -1286,8 +1350,8 @@ namespace HouseEdge.UI
                 startButton.colors = colors;
             }
 
-            StyleGuessButton(_underImage, _underLabel, false);
-            StyleGuessButton(_overImage, _overLabel, false);
+            StyleGuessButton(_underImage, _underLabel, false, _underSkin);
+            StyleGuessButton(_overImage, _overLabel, false, _overSkin);
             ApplyCrapsGuessVisual();
         }
 
@@ -1369,9 +1433,32 @@ namespace HouseEdge.UI
             Button button = buttonTransform.GetComponent<Button>();
             if (button != null)
             {
+                ColorBlock colors = button.colors;
+                colors.disabledColor = Color.white;
+                button.colors = colors;
                 UiPressPop.Attach(button);
                 button.onClick.AddListener(PlayUiClickSound);
             }
+            EnsureCanvasGroup(buttonTransform);
+        }
+
+        private static CanvasGroup EnsureCanvasGroup(Transform target)
+        {
+            if (target == null) return null;
+            CanvasGroup group = target.GetComponent<CanvasGroup>();
+            if (group == null) group = target.gameObject.AddComponent<CanvasGroup>();
+            return group;
+        }
+
+        /// <summary>Bahis rayındaki fiş / −/+ düğmesini açar-kapar ve kapalıyken söndürür.</summary>
+        private void SetBetControlAvailable(string path, bool available)
+        {
+            Transform target = transform.Find(path);
+            if (target == null) return;
+            Button button = target.GetComponent<Button>();
+            if (button != null) button.interactable = available;
+            CanvasGroup group = target.GetComponent<CanvasGroup>();
+            if (group != null) group.alpha = available ? 1f : MiniTableTheme.BetControlDisabledAlpha;
         }
 
         private Sprite BetChipSpriteFor(int index)
@@ -1512,6 +1599,7 @@ namespace HouseEdge.UI
                     UiPressPop.Attach(button);
                     button.onClick.AddListener(PlayUiClickSound);
                 }
+                EnsureCanvasGroup(chip);
             }
             ApplyBetChipSelection();
         }
@@ -1977,6 +2065,7 @@ namespace HouseEdge.UI
                 StreetMiniTableLayout.HiLoPotRect);
 
             EnsureHiLoPrompt(hiLo);
+            if (_potText != null) _potText.transform.SetAsLastSibling();
             EnsureHiLoArrow(hiLo);
             EnsureHiLoOpenPlaceholder(hiLo);
             EnsureHiLoDeck(hiLo);
@@ -2298,7 +2387,16 @@ namespace HouseEdge.UI
                         PlaceRelativeNode(cellObj.transform, cellLocal);
                         var cellImage = cellObj.GetComponent<Image>();
                         UiRoundedStyle.ApplySurface(cellImage, HiLoRailCellColor(false));
-                        cellImage.raycastTarget = false;
+                        cellImage.raycastTarget = true;
+                        int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
+                        var button = cellObj.AddComponent<Button>();
+                        button.targetGraphic = cellImage;
+                        // Kapalı hücre CanvasGroup ile bütün olarak söner (alt raydaki fişlerle aynı).
+                        ColorBlock cellColors = button.colors;
+                        cellColors.disabledColor = Color.white;
+                        button.colors = cellColors;
+                        EnsureCanvasGroup(cellObj.transform);
+                        button.onClick.AddListener(() => ChipSelected?.Invoke(amount));
                         _hiLoRailCells[i] = cellImage;
 
                         UiLayoutRect chipGlobal = StreetMiniTableLayout.HiLoRailChipRect(i);
@@ -2725,22 +2823,11 @@ namespace HouseEdge.UI
             ApplyHiLoTableLayout();
         }
 
-        private void StyleGuessButton(Image image, TextMeshProUGUI label, bool selected)
+        private void StyleGuessButton(Image image, TextMeshProUGUI label, bool selected, GuessButtonSkin baseSkin)
         {
             if (image != null)
             {
-                Sprite themed = selected ? ThemeSprite("BtnGold") : ThemeSprite("BtnCream");
-                if (themed != null)
-                {
-                    image.sprite = themed;
-                    image.type = Image.Type.Sliced;
-                    image.pixelsPerUnitMultiplier = 1f;
-                    image.color = Color.white;
-                }
-                else
-                {
-                    image.color = GuessBackground(selected);
-                }
+                ApplyGuessSkin(image, selected, ThemeSprite("BtnGold"), baseSkin);
                 Outline outline = image.GetComponent<Outline>();
                 if (outline == null) outline = image.gameObject.AddComponent<Outline>();
                 outline.effectDistance = selected ? new Vector2(3f, -3f) : new Vector2(1.5f, -1.5f);
@@ -2759,8 +2846,8 @@ namespace HouseEdge.UI
         {
             bool underSelected = _lastGuess == StreetCrapsSession.GuessUnder;
             bool overSelected = _lastGuess == StreetCrapsSession.GuessOver;
-            StyleGuessButton(_underImage, _underLabel, underSelected);
-            StyleGuessButton(_overImage, _overLabel, overSelected);
+            StyleGuessButton(_underImage, _underLabel, underSelected, _underSkin);
+            StyleGuessButton(_overImage, _overLabel, overSelected, _overSkin);
         }
 
         private void Update()
@@ -2781,7 +2868,7 @@ namespace HouseEdge.UI
             if (phase >= 1f)
             {
                 StopShuffle();
-                SetCupsInteractable(_cupsPlayable);
+                SetCupsPlayable(_cupsPlayable);
                 return;
             }
             for (int i = 0; i < _cupRects.Length; i++)
@@ -3078,11 +3165,8 @@ namespace HouseEdge.UI
             }
             if (net == 0) return;
             bool won = MiniTableTheme.IsWinningResult(favourable, net);
-            float pointX = 590f;
-            if (_isShellKind && _lastClickedCup >= 0 && _lastClickedCup < MiniTableTheme.CupCount)
-                pointX = 590f + MiniTableTheme.CupCenterX[_lastClickedCup];
-            Vector2 point = new Vector2(pointX, 360f);
-            FloatingCashText.Play(transform, pointX, 372f, MiniTableTheme.SignedCashText(net),
+            Vector2 floatPoint = MiniTableTheme.CashFloatPoint(_currentKind, _lastClickedCup);
+            FloatingCashText.Play(transform, floatPoint.x, floatPoint.y, MiniTableTheme.SignedCashText(net),
                 won ? MiniGameJuice.GainGold : MiniGameJuice.LossRed, 42f);
             if (won)
             {
@@ -3129,14 +3213,43 @@ namespace HouseEdge.UI
             ApplyHiLoRailSelection();
             _selectedBetChipIndex = MiniTableTheme.SelectedBetChipIndex(bet);
             ApplyBetChipSelection();
-            SetButtonInteractable("BetMinusButton", editable);
-            SetButtonInteractable("BetPlusButton", editable);
-            SetButtonInteractable("Chip10Button", editable);
-            SetButtonInteractable("Chip25Button", editable);
-            SetButtonInteractable("Chip50Button", editable);
-            SetButtonInteractable("Chip100Button", editable);
-            SetButtonInteractable("Chip500Button", editable);
-            SetButtonInteractable("StartHandButton", editable);
+            SetBetControlAvailable("BetMinusButton", editable && bet > minBet);
+            SetBetControlAvailable("BetPlusButton", editable && bet < maxBet);
+            for (int i = 0; i < MiniTableTheme.BetChipValues.Length; i++)
+            {
+                int amount = MiniTableTheme.BetChipValues[i];
+                SetBetControlAvailable("Chip" + amount + "Button",
+                    MiniTableTheme.IsBetChipAvailable(bet, amount, maxBet, editable));
+            }
+            for (int i = 0; i < StreetMiniTableLayout.HiLoRailChipValues.Length; i++)
+            {
+                if (_hiLoRailCells == null || _hiLoRailCells[i] == null) continue;
+                int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
+                bool available = editable && amount >= minBet && amount <= maxBet;
+                _hiLoRailCells[i].GetComponent<Button>().interactable = available;
+                CanvasGroup cellGroup = _hiLoRailCells[i].GetComponent<CanvasGroup>();
+                if (cellGroup != null) cellGroup.alpha = available ? 1f : MiniTableTheme.BetControlDisabledAlpha;
+                else if (_hiLoRailLabels[i] != null) _hiLoRailLabels[i].alpha = available ? 1f : 0.5f;
+            }
+            UiLookup.SetActive(transform, "StartHandButton", editable);
+            SetButtonInteractable("StartHandButton", editable && maxBet >= minBet
+                && string.IsNullOrEmpty(_startHandBlockedLabel));
+        }
+
+        /// <summary>
+        /// Masa başı / gece el sınırı ya da kapalı masa: START HAND kilitlenir ve
+        /// etiketi nedeni söyler. Boş metin normal "START HAND"e döner. SetBetInfo'dan
+        /// önce çağrılır; etkileşim orada hesaplanır.
+        /// </summary>
+        public void SetStartHandBlocked(string blockedLabel)
+        {
+            _startHandBlockedLabel = blockedLabel ?? "";
+            Transform start = transform.Find("StartHandButton");
+            TextMeshProUGUI label = start != null ? UiLookup.FindText(start, "Label") : null;
+            UiLookup.SetText(label, _startHandBlockedLabel.Length > 0 ? _startHandBlockedLabel : StartHandLabel);
+            // Oynat oku "bas" der; kilitliyken yalnız neden okunur.
+            Transform icon = start != null ? start.Find("TblButtonIcon") : null;
+            if (icon != null) icon.gameObject.SetActive(_startHandBlockedLabel.Length == 0);
         }
 
         private void SetButtonInteractable(string path, bool interactable)
@@ -3158,6 +3271,17 @@ namespace HouseEdge.UI
                 _hiLoOpenPlaceholder.SetActive(openSprite == null);
             RefreshHiLoPromptState();
             RefreshHiLoIdleGuideVisibility();
+        }
+
+        public void ShowHiLoResult(CardState previous, CardState drawn, string actionId)
+        {
+            bool cashOut = actionId == MiniGameActionIds.CashOut;
+            SetHiLoCards(GetCardSprite(previous), CardLabel(previous),
+                cashOut ? null : GetCardSprite(drawn), cashOut ? "" : CardLabel(drawn), "");
+            string call = actionId == MiniGameActionIds.GuessHigh ? "Higher" : "Lower";
+            string actual = drawn.Rank == previous.Rank ? "Same rank"
+                : drawn.Rank > previous.Rank ? "Higher" : "Lower";
+            UiLookup.SetText(_hiLoPromptText, cashOut ? "Cashed out" : "Your call: " + call + " · Draw: " + actual);
         }
 
         public Sprite CardBackSprite { get { return _cardBackSprite; } }
@@ -3301,6 +3425,8 @@ namespace HouseEdge.UI
         public void SetCupsPlayable(bool playable)
         {
             _cupsPlayable = playable;
+            UiLookup.SetText(_shellPromptText, _shuffling ? "Watch the cups..."
+                : playable ? "Pick a cup to lift." : "Choose a bet and press START HAND.");
             SetCupsInteractable(playable && !_shuffling);
             if (!playable && !_shuffling && _isShellKind && !_revealDone
                 && _cupMarkPosition >= 0 && _lastClickedCup >= 0 && !string.IsNullOrEmpty(_lastResultText))
@@ -3320,6 +3446,11 @@ namespace HouseEdge.UI
         public void SetCupMark(int position)
         {
             _cupMarkPosition = position;
+            if (position < 0 && !_shuffling)
+            {
+                ResetCupPositions();
+                if (!_cupsPlayable) SetCupsPlayable(false);
+            }
             if (_cupMarks != null)
             {
                 for (int i = 0; i < _cupMarks.Length; i++)
@@ -3412,6 +3543,26 @@ namespace HouseEdge.UI
             ResetCupShadows();
             _revealDone = false;
             _lastClickedCup = -1;
+        }
+
+        public void RevealCup(int position)
+        {
+            StopShuffle();
+            // Önce işaret: SetCupsPlayable(false) açılışı _cupMarkPosition ile tetikler.
+            SetCupMark(position);
+            SetCupsPlayable(false);
+            if (_cupRects == null || position < 0 || position >= _cupRects.Length) return;
+            // UpdateCupMotion konumu her karede yazar; kazanan kupa kaldırma hedefiyle açılır.
+            if (_cupLiftTarget != null && position < _cupLiftTarget.Length)
+                _cupLiftTarget[position] = MiniTableTheme.CupRevealLift;
+            ShowPearlAt(position);
+            UiLookup.SetText(_shellPromptText, ShellRevealPrompt(position));
+        }
+
+        /// <summary>Açılış ipucu masanın başlığıyla aynı dili konuşur ("3 CUPS · ONE PEARL").</summary>
+        public static string ShellRevealPrompt(int position)
+        {
+            return "Pearl under cup " + (position + 1);
         }
 
         private void StopShuffle()

@@ -17,8 +17,8 @@ MonoBehaviour:
   Kind: 9
   InstallCost: 4000
   NightlyRentIncrease: 120
-  GridWidth: 6
-  GridHeight: 4
+  GridWidth: 8
+  GridHeight: 6
   MinTier: 3
   Wave: 1
   AttractionBonus: 10
@@ -29,3 +29,11 @@ MonoBehaviour:
   FloorSprite: {fileID: 21300000, guid: 7a69a689bbecc5f4da35708d9e79f2d1, type: 3}
   WallLeftSprite: {fileID: 21300000, guid: 744bb94e4e7481d4388be90507188e5b, type: 3}
   WallRightSprite: {fileID: 21300000, guid: 44eead300d98275418b1c6b31feb110b, type: 3}
+  WallLeftPaintedSprite: {fileID: 21300000, guid: 71c6ee6387ec82d4d8a1d3f39fc9dca3, type: 3}
+  WallLeftDamagedSprite: {fileID: 21300000, guid: c192c310df423e04d883b996a465b5bf, type: 3}
+  WallRightPaintedSprite: {fileID: 21300000, guid: e50da6fe46176e3438fdfe9ea8c64ed8, type: 3}
+  WallRightDamagedSprite: {fileID: 21300000, guid: f3744b0e69861914f9e62b516147af2a, type: 3}
+  DoorSprite: {fileID: 21300000, guid: 37af659bac9ced24bb87a71b4d44cab8, type: 3}
+  WindowSprite: {fileID: 21300000, guid: e77f2ff74c392014ca1e01a79f904cb0, type: 3}
+  VaultDoorSprite: {fileID: 21300000, guid: d2d4d77e0bba80b47913d48a281d83fb, type: 3}
+  SecretDoorSprite: {fileID: 21300000, guid: 08aae3eeb5c2a6a498fd49acac567faf, type: 3}
