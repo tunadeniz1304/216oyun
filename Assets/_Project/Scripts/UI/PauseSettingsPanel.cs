@@ -70,7 +70,9 @@ namespace HouseEdge.UI
         public const float ResumeHeight = 56f;
         public const float ResumeWidth = 320f;
         public const float BackToMenuTop = 582f;
-        public const float BackToMenuHeight = 28f;
+        // 18 px etiket 21.6 px satır ister; düğme etiketi (yükseklik - 8) en az bu kadar
+        // olmalı, yoksa Ellipsis "Back to menu"yu hiç çizmez.
+        public const float BackToMenuHeight = 32f;
         public const float BackToMenuFontSize = 18f;
 
         // Çözünürlük kartı iç düzeni (kart-göreli).
