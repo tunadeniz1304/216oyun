@@ -671,6 +671,7 @@ namespace HouseEdge.UI
             _eventManager = eventManager;
             _nightController = nightController;
             EnsurePumpListener();
+            EnsureModalRegistration();
             Subscribe();
         }
 
@@ -683,6 +684,7 @@ namespace HouseEdge.UI
             ApplyTypography();
             EnsureChrome();
             EnsurePumpListener();
+            EnsureModalRegistration();
             if (!_showRequested) gameObject.SetActive(false);
         }
 
@@ -702,6 +704,30 @@ namespace HouseEdge.UI
         {
             // Geriye uyum adı: artık ortak koordinatörü çözer (pompa gerekirse kurar).
             EnsureCoordinator();
+        }
+
+        private void EnsureModalRegistration()
+        {
+            NarrativeModalCoordinator coordinator = EnsureCoordinator();
+            if (coordinator != null)
+                NarrativeModalChrome.RegisterModalRoot(this, gameObject, ForceDeactivateFromCoordinator);
+        }
+
+        /// <summary>
+        /// FIX-27: Koordinatör bu kartı başka bir modal lehine kuyruğa aldığında
+        /// veya başka modal açılırken kartın kökü etkin kalmışsa sessizce kapatır;
+        /// koordinatör çağrılarını (Release/Pump) tetiklemez.
+        /// </summary>
+        private void ForceDeactivateFromCoordinator()
+        {
+            _showRequested = false;
+            _outcomeShowing = false;
+            _currentDefinition = null;
+            if (_chrome != null) _chrome.Restore();
+            if (gameObject != null) gameObject.SetActive(false);
+            IsShowing = false;
+            CurrentEventId = "";
+            if (_nightController != null) _nightController.ExitDecisionEvent();
         }
 
         /// <summary>Bekleyen karar isteği var mı? (teşhis/test)</summary>
@@ -796,6 +822,7 @@ namespace HouseEdge.UI
 
         private void OnDestroy()
         {
+            NarrativeModalChrome.UnregisterModalRoot(this);
             if (_coordinator != null) _coordinator.Abandon(this);
             _coordinator = null;
             if (_chrome != null) _chrome.Restore();
@@ -821,24 +848,16 @@ namespace HouseEdge.UI
         {
             if (definition == null) return;
             NarrativeModalCoordinator coordinator = EnsureCoordinator();
+            EnsureModalRegistration();
             // Kart zaten açıkken gelen yeni karar hemen açılmaz; kuyruğa alınır.
             if (IsShowing)
             {
                 EnqueuePending(definition);
                 return;
             }
-            if (coordinator == null)
-            {
-                if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject))
-                {
-                    EnqueuePending(definition);
-                    return;
-                }
-                ShowNow(definition);
-                return;
-            }
-            // FIX-24: sahiplik senkron verilir; rapor ya da başka modal açıksa
-            // istek koordinatör kuyruğuna girer, kart inactive kalır.
+            // FIX-27: Her Show çağrısı senkron kayıt + kuyruk üzerinden gider;
+            // koordinatör daima vardır (süreç geneli tek örnek). Rapor ya da
+            // başka modal açıksa istek kuyruğa girer ve kart inactive kalır.
             coordinator.RequestShow(this, definition.Id ?? "", BlockedByOtherModal, delegate
             {
                 ShowNow(definition);
@@ -860,6 +879,7 @@ namespace HouseEdge.UI
             IsShowing = true;
             gameObject.SetActive(true);
             EnsureChrome();
+            EnsureModalRegistration();
             UiLookup.SetText(_titleText, definition.TitleEn ?? "");
             UiLookup.SetText(_bodyText, definition.BodyEn ?? "");
             UiLookup.SetText(_speakerText, SpeakerDisplayLabel(definition));
@@ -870,6 +890,7 @@ namespace HouseEdge.UI
             // gizlenir; mevcut anlati modali yonetimiyle (NarrativeModalChrome)
             // ayni dil. Kart kapaninca onceki gorunurlukler geri gelir.
             _chrome.Apply(gameObject);
+            NarrativeModalChrome.PresentActiveModal(this, gameObject);
             // 150 ms fade-in (mevcut UiPopTween).
             if (_tween == null) _tween = UiPopTween.Ensure(gameObject);
             if (_tween != null) _tween.PlayPanelIntro(FadeInSeconds, true);
@@ -1057,6 +1078,9 @@ namespace HouseEdge.UI
 
         private void ShowOutcome(EventsResolutionResult result)
         {
+            // FIX-27: Outcome yalnız bu kart koordinatörde aktif sahipken açılır;
+            // başka bir modal (rapor vb.) açıkken karta üstte çizilme yolu yoktur.
+            if (_coordinator != null && !_coordinator.IsActive(this)) return;
             _outcomeShowing = true;
             string outcome = result != null ? (result.OutcomeTextEn ?? "") : "";
             if (string.IsNullOrEmpty(outcome) && _currentDefinition != null && result != null)
