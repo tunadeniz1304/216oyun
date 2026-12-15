@@ -806,7 +806,9 @@ namespace HouseEdge.Editor
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.overflowMode = TextOverflowModes.Ellipsis;
             title.raycastTarget = false;
-            PlaceFixed(title.gameObject, 62f, 2f, 264f, 24f);
+            // Üç satır kartın yüzünde (3..67) kalır; açıklama 16 px için 20 px yükseklik
+            // (19 px kutuda Ellipsis metni hiç çizmiyordu).
+            PlaceFixed(title.gameObject, 62f, 3f, 264f, 24f);
 
             var desc = MakeText(ctx, root.transform, "DescText", option.Description,
                 CharacterCreationPanel.OriginCardDescFontSize, TextAlignmentOptions.MidlineLeft, false, UiTheme.Hex("2D3E50"));
@@ -814,7 +816,7 @@ namespace HouseEdge.Editor
             desc.textWrappingMode = TextWrappingModes.NoWrap;
             desc.overflowMode = TextOverflowModes.Ellipsis;
             desc.raycastTarget = false;
-            PlaceFixed(desc.gameObject, 62f, 27f, 294f, 19f);
+            PlaceFixed(desc.gameObject, 62f, 27f, 294f, 20f);
 
             var bonus = MakeText(ctx, root.transform, "BonusText",
                 CharacterOriginCatalog.FormatBonusEn(option.Id), CharacterCreationPanel.OriginCardBonusFontSize,
@@ -824,7 +826,7 @@ namespace HouseEdge.Editor
             bonus.textWrappingMode = TextWrappingModes.NoWrap;
             bonus.overflowMode = TextOverflowModes.Ellipsis;
             bonus.raycastTarget = false;
-            PlaceFixed(bonus.gameObject, 62f, 49f, 294f, 22f);
+            PlaceFixed(bonus.gameObject, 62f, 47f, 294f, 20f);
 
             var badgeObj = Child(root.transform, "CheckBadge", typeof(RectTransform), typeof(Image));
             var badge = badgeObj.GetComponent<Image>();
