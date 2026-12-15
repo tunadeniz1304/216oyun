@@ -164,6 +164,8 @@ namespace HouseEdge.UI
         public const float AttributePointsTopY = 2f;
         public const float AttributePointsHeight = 32f;
         public const float AttributeRowStartY = 36f;
+        public const float AttributeLabelHeight = 30f;
+        public const float AttributeLabelLift = 3f;
         public const float AttributeRowStepY = 92f;
         public const float AttributeButtonSize = 42f;
         public const float AttributeMinusX = 242f;
@@ -256,6 +258,15 @@ namespace HouseEdge.UI
             "ui_g_icon_person", "ui_g_icon_look", "ui_g_icon_identity",
             "ui_g_icon_attributes", "ui_g_icon_confirm"
         };
+
+        /// <summary>Oyuncuya görünen özellik adları (nesne adları "StreetSmarts" kalır).</summary>
+        public static readonly string[] AttributeDisplayNames = { "Charisma", "Street Smarts", "Cool" };
+
+        public static string AttributeDisplayName(int index)
+        {
+            if (index < 0 || index >= AttributeDisplayNames.Length) return "";
+            return AttributeDisplayNames[index];
+        }
 
         public static string StepBadgeLabel(int index)
         {

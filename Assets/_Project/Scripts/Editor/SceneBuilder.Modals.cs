@@ -259,7 +259,8 @@ namespace HouseEdge.Editor
             for (int h = 0; h < hintStatNames.Length; h++)
             {
                 float y = CharacterCreationPanel.HintRowStartY + h * CharacterCreationPanel.HintRowStepY;
-                var hintName = MakeText(ctx, stepHint, hintStatNames[h] + "HintLabel", hintStatNames[h], 20f,
+                var hintName = MakeText(ctx, stepHint, hintStatNames[h] + "HintLabel",
+                    CharacterCreationPanel.AttributeDisplayName(h), 20f,
                     TextAlignmentOptions.MidlineLeft, false, UiTheme.Ink900);
                 hintName.fontStyle = FontStyles.Bold;
                 hintName.textWrappingMode = TextWrappingModes.NoWrap;
@@ -347,13 +348,17 @@ namespace HouseEdge.Editor
             for (int i = 0; i < attrNames.Length; i++)
             {
                 float y = CharacterCreationPanel.AttributeRowStartY + i * CharacterCreationPanel.AttributeRowStepY;
-                var attrLabel = MakeTextRole(ctx, attributes, attrNames[i] + "Label", attrNames[i], TextRole.BodyL,
+                var attrLabel = MakeTextRole(ctx, attributes, attrNames[i] + "Label",
+                    CharacterCreationPanel.AttributeDisplayName(i), TextRole.BodyL,
                     TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
                 attrLabel.fontSize = 22f;
                 attrLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
                 attrLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 attrLabel.overflowMode = TextOverflowModes.Ellipsis;
-                PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft, y, 204f, 24f);
+                // 22 px satır 26.4 px ister; 24 px kutuda Ellipsis metni hiç çizmiyordu.
+                // Kutu 30 px, merkez (y + 12) aynı kalır.
+                PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft,
+                    y - CharacterCreationPanel.AttributeLabelLift, 204f, CharacterCreationPanel.AttributeLabelHeight);
                 for (int pip = 0; pip < CharacterCreationPanel.AttributePipCount; pip++)
                 {
                     Rect pipRect = CharacterCreationPanel.AttributePipRect(i, pip);
