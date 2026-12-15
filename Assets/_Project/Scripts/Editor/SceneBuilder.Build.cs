@@ -685,15 +685,27 @@ namespace HouseEdge.Editor
                 ItemCatalogEntry entry = entries[i];
                 if (entry == null || entry.Data == null || string.IsNullOrEmpty(entry.Data.Id)) continue;
                 string stem = string.IsNullOrEmpty(entry.SpriteStem) ? entry.Data.Id : entry.SpriteStem;
-                // Gercek itm_* sprite'i oncelikli (RP-ART teslimi aynen yansir);
-                // ui_rp3_card_* kirpilmis kopyalar yalniz yedek.
-                Sprite sprite = FindSprite(ctx,
-                    "itm_" + stem + "_standard_a",
-                    "itm_" + stem + "_a",
-                    "itm_" + entry.Data.Id + "_standard_a",
-                    "itm_" + entry.Data.Id + "_a",
-                    "ui_rp3_card_" + entry.Data.Id + "_a",
-                    "ui_rp3_card_" + entry.Data.Id);
+                // FIX-20 / BUG-R10-06: oyun disi katalog kartlari (DECOR, Comfort,
+                // Security...) ui_rp3_card_<id> kirpilmis/cercevelenmis kopyayi
+                // tercih eder — itm_* sahne sprite'lari 512 tuvalde ~%7-12 doldugu
+                // icin 290 px kartta ~30-40 px kaliyordu. Oyunlar itm_* kullanmaya
+                // devam eder (zaten ~%30-36 doldurur); ui_rp3_card_* yedek kalir.
+                bool preferCardArt = entry.Data.Category != ItemCategory.Game;
+                Sprite sprite = preferCardArt
+                    ? FindSprite(ctx,
+                        "ui_rp3_card_" + entry.Data.Id + "_a",
+                        "ui_rp3_card_" + entry.Data.Id,
+                        "itm_" + stem + "_standard_a",
+                        "itm_" + stem + "_a",
+                        "itm_" + entry.Data.Id + "_standard_a",
+                        "itm_" + entry.Data.Id + "_a")
+                    : FindSprite(ctx,
+                        "itm_" + stem + "_standard_a",
+                        "itm_" + stem + "_a",
+                        "itm_" + entry.Data.Id + "_standard_a",
+                        "itm_" + entry.Data.Id + "_a",
+                        "ui_rp3_card_" + entry.Data.Id + "_a",
+                        "ui_rp3_card_" + entry.Data.Id);
                 ids.Add(entry.Data.Id);
                 sprites.Add(sprite);
             }

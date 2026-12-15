@@ -1,13 +1,74 @@
+using System;
 using System.Collections.Generic;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
+    /// <summary>
+    /// FIX-20 / VP9-32: Tier3 varsayilan dekor onizlemesinin tiklama yuzeyi.
+    /// State'e yazmaz; yalnizca VenueRoomRenderer'a tiklama iletir (secim halkasi
+    /// + ad/ipucu). BoxCollider2D sprite sinirina sigar.
+    /// </summary>
+    public class Tier3DecorPreviewView : MonoBehaviour
+    {
+        public string PreviewId { get; private set; }
+        public string SpriteKey { get; private set; }
+        public string DisplayName { get; private set; }
+        public RoomKind Room { get; private set; }
+        public int GridX { get; private set; }
+        public int GridY { get; private set; }
+        public int WidthCells { get; private set; }
+        public int HeightCells { get; private set; }
+        public int BaseSortingOrder { get; private set; }
+        public Vector3 WorldCenter { get; private set; }
+        public float WorldHalfHeight { get; private set; }
+
+        private VenueRoomRenderer _owner;
+
+        public void Initialize(VenueRoomRenderer owner, string previewId, string spriteKey,
+            RoomLayout slot, Tier3DecorSpec spec, SpriteRenderer renderer)
+        {
+            _owner = owner;
+            PreviewId = previewId ?? "";
+            SpriteKey = spriteKey ?? "";
+            DisplayName = Tier3DecorPreviewRules.DisplayName(SpriteKey);
+            Room = slot.Kind;
+            GridX = spec.GridX;
+            GridY = spec.GridY;
+            WidthCells = Mathf.Max(1, spec.WidthCells);
+            HeightCells = Mathf.Max(1, spec.HeightCells);
+            BaseSortingOrder = IsometricGridMath.GetSortingOrder(spec.GridX, spec.GridY, WidthCells, HeightCells)
+                + IsometricGridMath.RoomSortingOffset(slot.GridX, slot.GridY);
+            WorldCenter = transform.position;
+            WorldHalfHeight = renderer != null && renderer.sprite != null
+                ? Mathf.Max(0.25f, renderer.bounds.extents.y) : 0.5f;
+
+            BoxCollider2D collider = GetComponent<BoxCollider2D>();
+            if (collider == null) collider = gameObject.AddComponent<BoxCollider2D>();
+            if (renderer != null && renderer.sprite != null)
+            {
+                // BoxCollider2D yerel uzaydadır; transform ölçeği otomatik uygulanır.
+                Bounds local = renderer.sprite.bounds;
+                collider.size = new Vector2(Mathf.Max(0.15f, local.size.x), Mathf.Max(0.15f, local.size.y));
+                collider.offset = local.center;
+            }
+        }
+
+        private void OnMouseDown()
+        {
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            if (_owner != null) _owner.HandlePreviewClicked(this);
+        }
+    }
+
     /// <summary>
     /// RP-1 çok odalı mekân kesiti: her oda için zemini rom_floor_* karolarıyla
     /// döşer, kuzey-batı/kuzey-doğu duvarlarını rom_wall_{left,right}_t{tier}_
@@ -75,6 +136,34 @@ namespace HouseEdge.UI
         private bool _cameraSnapped;
         private bool _signatureReady;
 
+        // FIX-20 / VP9-32: Tier3 dekor onizleme secimi (state'e yazilmaz).
+        private readonly Dictionary<string, Tier3DecorPreviewView> _previewViews =
+            new Dictionary<string, Tier3DecorPreviewView>();
+        private Transform _previewRing;
+        private SpriteRenderer _previewRingRenderer;
+        private Canvas _previewTooltipCanvas;
+        private TextMeshProUGUI _previewTooltipText;
+        private Transform _selectedPreviewTransform;
+        private string _selectedPreviewId = "";
+        private float _selectedPreviewHalfHeight = 0.5f;
+        private PlacementModeController _placementController;
+
+        public event Action PreviewSelectionChanged;
+
+        public string SelectedPreviewId { get { return _selectedPreviewId ?? ""; } }
+        public bool HasPreviewSelection
+        {
+            get { return !string.IsNullOrEmpty(_selectedPreviewId) && _selectedPreviewTransform != null; }
+        }
+        public string SelectedPreviewName { get; private set; }
+        public string SelectedPreviewHint { get; private set; }
+
+        private const float PreviewTooltipCanvasWidth = 540f;
+        private const float PreviewTooltipCanvasHeight = 64f;
+        private const float PreviewTooltipScreenWidth = 430f;
+        private static Sprite _previewRingSprite;
+        private static Sprite _previewTooltipPillSprite;
+
         private void OnEnable()
         {
             Resolve();
@@ -93,6 +182,7 @@ namespace HouseEdge.UI
 
         private void OnDisable()
         {
+            ClearPreviewSelectionInternal(false);
             Unsubscribe();
         }
 
@@ -106,6 +196,8 @@ namespace HouseEdge.UI
                 Refresh(false);
             }
             UpdateCamera(Time.unscaledDeltaTime, false);
+            UpdatePreviewSelectionState();
+            UpdatePreviewTooltipPose();
         }
 
         private void OnBuildChanged()
@@ -230,10 +322,14 @@ namespace HouseEdge.UI
                 Destroy(_tileRoot.gameObject);
                 _tileRoot = null;
             }
+            _previewViews.Clear();
         }
 
         private void Rebuild(VenueInstanceState venue)
         {
+            // Onizleme yeniden kurulurken secili onizleme kalkar (esya yerlestiyse
+            // onizleme zaten kalkar; secim halkasi/IPUCU da temizlenir).
+            ClearPreviewSelection();
             ClearTiles();
             var rootObj = new GameObject("RoomTiles");
             _tileRoot = rootObj.transform;
@@ -372,7 +468,302 @@ namespace HouseEdge.UI
                     + IsometricGridMath.RoomSortingOffset(slot.GridX, slot.GridY)
                     + spec.SortingBias;
                 sr.sortingOrder = VenueSorting.ItemOrder(order);
+
+                // FIX-20 / VP9-32: onizleme secilebilir (tiklama = secim halkasi + ad/ipucu).
+                string previewId = Tier3DecorPreviewRules.PreviewId(slot.Kind, i, spec.SpriteKey);
+                var preview = obj.AddComponent<Tier3DecorPreviewView>();
+                preview.Initialize(this, previewId, spec.SpriteKey, slot, spec, sr);
+                _previewViews[previewId] = preview;
             }
+        }
+
+        // ---------------------------------------------------------------- FIX-20 dekor onizleme secimi
+
+        private PlacementModeController ResolvePlacementController()
+        {
+            if (_placementController == null)
+            {
+                try
+                {
+                    _placementController = GetComponent<PlacementModeController>();
+                    if (_placementController == null)
+                        _placementController = FindAnyObjectByType<PlacementModeController>(FindObjectsInactive.Include);
+                }
+                catch (Exception) { _placementController = null; }
+            }
+            return _placementController;
+        }
+
+        private GameState CurrentState()
+        {
+            if (_session == null) _session = GameSession.Instance;
+            return _session != null ? _session.State : null;
+        }
+
+        /// <summary>Onizleme tiklama: Buying/Moving aktifken karismaz; secim yalnizca gorseldir.</summary>
+        public void HandlePreviewClicked(Tier3DecorPreviewView preview)
+        {
+            if (preview == null) return;
+            Resolve();
+            GameState state = CurrentState();
+            if (state != null)
+            {
+                NightPhase phase = state.CurrentPhase;
+                if (phase != NightPhase.Plan && phase != NightPhase.Open) return;
+            }
+            PlacementModeController controller = ResolvePlacementController();
+            if (controller != null && controller.Mode != PlacementInteractionMode.None
+                && controller.Mode != PlacementInteractionMode.Selected)
+            {
+                // Katalogdan hayalet yerlestirme/taşıma sirasinda onizleme tiklamasi
+                // yerleştirme akisini bozmaz.
+                return;
+            }
+            if (_selectedPreviewId == preview.PreviewId)
+            {
+                ClearPreviewSelection();
+                return;
+            }
+            if (controller != null && controller.Mode == PlacementInteractionMode.Selected)
+            {
+                // Gercek esya secimi birakilir; onizleme secimi state'e yazmaz.
+                controller.CancelPlacement();
+            }
+            SelectPreview(preview);
+        }
+
+        private void SelectPreview(Tier3DecorPreviewView preview)
+        {
+            _selectedPreviewId = preview.PreviewId ?? "";
+            _selectedPreviewTransform = preview.transform;
+            _selectedPreviewHalfHeight = preview.WorldHalfHeight;
+            SelectedPreviewName = preview.DisplayName;
+            SelectedPreviewHint = Tier3DecorPreviewRules.HintLine(preview.SpriteKey);
+
+            ShowPreviewRing(preview);
+            EnsurePreviewTooltip();
+            if (_previewTooltipCanvas != null)
+            {
+                if (_previewTooltipText != null) _previewTooltipText.text = SelectedPreviewHint;
+                _previewTooltipCanvas.gameObject.SetActive(true);
+            }
+            UpdatePreviewTooltipPose();
+            AudioManager.Click();
+
+            PlanPanelController plan = PlanPanelController.Active;
+            GameState state = CurrentState();
+            bool panelHintVisible = plan != null && plan.IsPanelExpanded;
+            if (!panelHintVisible && state != null && state.CurrentPhase == NightPhase.Open && _session != null)
+            {
+                // Gece sahnesinde PLAN paneli kapali; ad/ipucu kisa toast ile de gorunur.
+                _session.ShowToast(SelectedPreviewHint);
+            }
+            Action handler = PreviewSelectionChanged;
+            if (handler != null) handler();
+        }
+
+        public void ClearPreviewSelection()
+        {
+            ClearPreviewSelectionInternal(true);
+        }
+
+        private void ClearPreviewSelectionInternal(bool notify)
+        {
+            bool had = !string.IsNullOrEmpty(_selectedPreviewId) || _selectedPreviewTransform != null;
+            _selectedPreviewId = "";
+            _selectedPreviewTransform = null;
+            SelectedPreviewName = "";
+            SelectedPreviewHint = "";
+            if (_previewRing != null) _previewRing.gameObject.SetActive(false);
+            if (_previewTooltipCanvas != null) _previewTooltipCanvas.gameObject.SetActive(false);
+            if (had && notify)
+            {
+                Action handler = PreviewSelectionChanged;
+                if (handler != null) handler();
+            }
+        }
+
+        private void UpdatePreviewSelectionState()
+        {
+            if (!HasPreviewSelection) return;
+            GameState state = CurrentState();
+            if (state != null)
+            {
+                NightPhase phase = state.CurrentPhase;
+                if (phase != NightPhase.Plan && phase != NightPhase.Open)
+                {
+                    ClearPreviewSelection();
+                    return;
+                }
+            }
+            // Gercek esya secimi/tasima/satin alma onceliklidir; onizleme halkasi kalkar.
+            PlacementModeController controller = ResolvePlacementController();
+            if (controller != null && controller.Mode != PlacementInteractionMode.None)
+            {
+                ClearPreviewSelection();
+                return;
+            }
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                ClearPreviewSelection();
+            }
+        }
+
+        private void EnsurePreviewRing()
+        {
+            if (_previewRing != null) return;
+            var ringObj = new GameObject("Tier3DecorPreviewRing", typeof(SpriteRenderer));
+            ringObj.transform.SetParent(transform, false);
+            _previewRingRenderer = ringObj.GetComponent<SpriteRenderer>();
+            _previewRingRenderer.sprite = GetPreviewRingSprite();
+            _previewRingRenderer.color = new Color(1f, 0.82f, 0.34f, 1f);
+            _previewRingRenderer.sortingLayerName = "Default";
+            _previewRing = ringObj.transform;
+            ringObj.SetActive(false);
+        }
+
+        private void ShowPreviewRing(Tier3DecorPreviewView preview)
+        {
+            EnsurePreviewRing();
+            int span = Mathf.Max(1, preview.WidthCells) + Mathf.Max(1, preview.HeightCells);
+            float scale = span / 3f * 1.04f;
+            _previewRing.localScale = new Vector3(scale, scale, 1f);
+            _previewRing.position = new Vector3(preview.WorldCenter.x, preview.WorldCenter.y - 0.08f, 0f);
+            _previewRingRenderer.sortingOrder = VenueSorting.ClampBelowUi(
+                VenueSorting.ItemOrder(preview.BaseSortingOrder) - 1);
+            _previewRing.gameObject.SetActive(true);
+        }
+
+        /// <summary>Zemin secim halkasi: elmas (eşkenar dörtgen) çerçeve, 96×48 px, 1.5×0.75 wu.</summary>
+        private static Sprite GetPreviewRingSprite()
+        {
+            if (_previewRingSprite != null) return _previewRingSprite;
+            const int w = 96;
+            const int h = 48;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Abs(x + 0.5f - w * 0.5f) / (w * 0.5f);
+                    float dy = Mathf.Abs(y + 0.5f - h * 0.5f) / (h * 0.5f);
+                    float c = dx + dy;
+                    float line = Mathf.Clamp01(1f - Mathf.Abs(c - 0.86f) / 0.075f);
+                    float fill = c < 0.86f ? 0.15f : 0f;
+                    float glow = c > 0.86f && c < 1.10f ? 0.32f * (1f - (c - 0.86f) / 0.24f) : 0f;
+                    float alpha = Mathf.Max(line, Mathf.Max(fill, glow));
+                    pixels[y * w + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _previewRingSprite = Sprite.Create(texture, new Rect(0, 0, w, h),
+                new Vector2(0.5f, 0.5f), 64f);
+            _previewRingSprite.name = "Tier3DecorPreviewRing";
+            return _previewRingSprite;
+        }
+
+        private void EnsurePreviewTooltip()
+        {
+            if (_previewTooltipCanvas != null) return;
+            var canvasObj = new GameObject("Tier3DecorPreviewTooltip",
+                typeof(RectTransform), typeof(Canvas), typeof(Image));
+            canvasObj.transform.SetParent(transform, false);
+            var canvas = canvasObj.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingLayerName = "Default";
+            canvas.sortingOrder = VenueSorting.UiCanvasOrder - 50;
+            var rect = canvasObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(PreviewTooltipCanvasWidth, PreviewTooltipCanvasHeight);
+            rect.localScale = Vector3.one * 0.01f;
+
+            var background = canvasObj.GetComponent<Image>();
+            background.sprite = GetPreviewTooltipPillSprite();
+            background.color = Color.white;
+            background.raycastTarget = false;
+
+            var textObj = new GameObject("Label", typeof(RectTransform));
+            textObj.transform.SetParent(canvasObj.transform, false);
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(18f, 8f);
+            textRect.offsetMax = new Vector2(-18f, -8f);
+            var text = textObj.AddComponent<TextMeshProUGUI>();
+            text.fontSize = 22f;
+            text.fontSizeMax = 22f;
+            text.fontSizeMin = 15f;
+            text.enableAutoSizing = true;
+            text.alignment = TextAlignmentOptions.Center;
+            text.verticalAlignment = VerticalAlignmentOptions.Middle;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.color = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
+            text.raycastTarget = false;
+            UiFontRegistry.ApplyBold(text);
+            _previewTooltipCanvas = canvas;
+            _previewTooltipText = text;
+            canvasObj.SetActive(false);
+        }
+
+        private static Sprite GetPreviewTooltipPillSprite()
+        {
+            if (_previewTooltipPillSprite != null) return _previewTooltipPillSprite;
+            int w = Mathf.RoundToInt(PreviewTooltipCanvasWidth);
+            int h = Mathf.RoundToInt(PreviewTooltipCanvasHeight);
+            const float radius = 18f;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[w * h];
+            Color32 fill = new Color32(0x16, 0x20, 0x3A, 0xEC);
+            Color32 border = new Color32(0xE3, 0xB8, 0x60, 0xF2);
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float qx = Mathf.Max(0f, Mathf.Max(radius - (x + 0.5f), (x + 0.5f) - (w - radius)));
+                    float qy = Mathf.Max(0f, Mathf.Max(radius - (y + 0.5f), (y + 0.5f) - (h - radius)));
+                    float dist = Mathf.Sqrt(qx * qx + qy * qy);
+                    float inside = Mathf.Clamp01(radius - dist + 0.5f);
+                    if (inside <= 0f) { pixels[y * w + x] = new Color(0f, 0f, 0f, 0f); continue; }
+                    Color c = dist > radius - 2.4f ? border : fill;
+                    c.a *= inside;
+                    pixels[y * w + x] = c;
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _previewTooltipPillSprite = Sprite.Create(texture, new Rect(0, 0, w, h),
+                new Vector2(0.5f, 0.5f), 100f);
+            _previewTooltipPillSprite.name = "Tier3DecorPreviewTooltipPill";
+            return _previewTooltipPillSprite;
+        }
+
+        private void UpdatePreviewTooltipPose()
+        {
+            if (_previewTooltipCanvas == null || !_previewTooltipCanvas.gameObject.activeSelf) return;
+            if (_selectedPreviewTransform == null)
+            {
+                ClearPreviewSelection();
+                return;
+            }
+            Camera cam = _camera != null ? _camera : (_camera = Camera.main);
+            if (cam == null) return;
+            float ppwu = Screen.height / Mathf.Max(0.01f, 2f * cam.orthographicSize);
+            float targetWorldWidth = PreviewTooltipScreenWidth / Mathf.Max(1f, ppwu);
+            float scale = targetWorldWidth / PreviewTooltipCanvasWidth;
+            _previewTooltipCanvas.transform.localScale = new Vector3(scale, scale, 1f);
+            Vector3 pos = _selectedPreviewTransform.position;
+            float lift = Mathf.Max(0.35f, _selectedPreviewHalfHeight + 0.22f);
+            _previewTooltipCanvas.transform.position = new Vector3(pos.x, pos.y + lift, 0f);
         }
 
         private Sprite Tier3DecorSprite(string key)

@@ -94,6 +94,66 @@ namespace HouseEdge.Simulation
         }
     }
 
+    /// <summary>
+    /// FIX-20 / VP9-32: Tier3 varsayilan dekor onizlemeleri etkilesimli secilebilir
+    /// (secim halkasi + ad/ipucu). Onizleme state'e yazilmaz; Move/Delete yalniz
+    /// gercekten sahip olunan yerlesim icin aciktir. Saf C# — EditMode testleri.
+    /// </summary>
+    public static class Tier3DecorPreviewRules
+    {
+        public const string PreviewHint = "Preview — buy in catalog to place";
+        public const string PreviewOnlyMoveDeleteHint = "Preview only — Move/Delete need an owned placement";
+
+        public static string DisplayName(string spriteKey)
+        {
+            switch (spriteKey)
+            {
+                case VenueLayoutDefaults.Tier3StageSprite: return "Stage Platform";
+                case VenueLayoutDefaults.Tier3BarCounterSprite: return "Bar Counter";
+                case VenueLayoutDefaults.Tier3BarStoolSprite: return "Bar Stool";
+                case VenueLayoutDefaults.Tier3ChandelierSprite: return "Chandelier";
+                case VenueLayoutDefaults.Tier3VipTableSprite: return "VIP Lounge Table";
+                default: return "Decor";
+            }
+        }
+
+        public static string CatalogItemId(string spriteKey)
+        {
+            switch (spriteKey)
+            {
+                case VenueLayoutDefaults.Tier3StageSprite: return "stage_platform";
+                case VenueLayoutDefaults.Tier3BarCounterSprite: return "bar_counter";
+                case VenueLayoutDefaults.Tier3BarStoolSprite: return "bar_stool";
+                case VenueLayoutDefaults.Tier3ChandelierSprite: return "chandelier";
+                case VenueLayoutDefaults.Tier3VipTableSprite: return "vip_lounge_table";
+                default: return "";
+            }
+        }
+
+        /// <summary>Onizleme seciliyken panel ipucu satiri: "Bar Counter — Preview — buy in catalog to place".</summary>
+        public static string HintLine(string spriteKey)
+        {
+            return DisplayName(spriteKey) + " — " + PreviewHint;
+        }
+
+        public static string PreviewId(RoomKind room, int index, string spriteKey)
+        {
+            return room + ":" + index + ":" + (spriteKey ?? "");
+        }
+
+        /// <summary>Move yalniz gercek sahiplikte (Preview salt gorunumdur).</summary>
+        public static bool CanMove(bool owned)
+        {
+            return owned;
+        }
+
+        /// <summary>Delete/Sell yalniz gercek sahiplikte (Preview salt gorunumdur).</summary>
+        public static bool CanDelete(bool owned)
+        {
+            return owned;
+        }
+    }
+
     /// <summary>Kamera cerceveleme sonucu (Venue sahnesi, ortho 2D).</summary>
     public struct VenueCameraFraming
     {

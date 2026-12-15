@@ -45,6 +45,103 @@ namespace HouseEdge.UI
         public const float CardUpkeepRightMargin = 12f;
         public const float CardSidePadding = 12f;
 
+        // FIX-20 / BUG-R10-06: DECOR/Comfort kartları ui_rp3_card_* (256×256,
+        // içerik kutusun doldurur) kullanır; 290 px kutu bu sprite'larda taşırır,
+        // 122 px görsel içerik ~110 px yüksekliğe ulaşır ve 112 px görsel alanını
+        // diğer kategorilerdeki gibi doldurur.
+        public const float CompactCardIconSize = 122f;
+        public const float ThemePreviewIconWidth = 196f;
+        public const float ThemePreviewIconHeight = 104f;
+        public const string ThemeCardName = "DecorThemeCard";
+        public const string ThemeCardMonogram = "TH";
+
+        public static bool IsCompactCardSpriteName(string spriteName)
+        {
+            return !string.IsNullOrEmpty(spriteName)
+                && spriteName.StartsWith("ui_rp3_card_", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsCompactCardSprite(Sprite sprite)
+        {
+            return sprite != null && IsCompactCardSpriteName(sprite.name);
+        }
+
+        public static float CardIconSizeFor(Sprite sprite)
+        {
+            return sprite != null && IsCompactCardSprite(sprite) ? CompactCardIconSize : UiLookup.CatalogCardIconSize;
+        }
+
+        public static float CardIconSizeForName(string spriteName)
+        {
+            return IsCompactCardSpriteName(spriteName) ? CompactCardIconSize : UiLookup.CatalogCardIconSize;
+        }
+
+        public static bool IsThemeCard(string cardName, string monogram)
+        {
+            if (string.Equals(cardName, ThemeCardName, StringComparison.Ordinal)) return true;
+            return string.Equals(monogram, ThemeCardMonogram, StringComparison.OrdinalIgnoreCase)
+                && (string.IsNullOrEmpty(cardName) || cardName.StartsWith("DecorTheme", StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Tema adı anahtarı: başlıktaki "Theme: X" metninden sözlüğe bakılmaz.</summary>
+        public static string ThemePreviewKey(string title)
+        {
+            string lower = (title ?? "").ToLowerInvariant();
+            if (lower.Contains("coffee")) return "coffeehouse";
+            if (lower.Contains("neon")) return "neonclub";
+            if (lower.Contains("vegas")) return "vegas";
+            if (lower.Contains("palace") || lower.Contains("luxury")) return "palace";
+            return "automatic";
+        }
+
+        /// <summary>Tema kartı önizleme paleti (duvar, zemin, vurgu/halı).</summary>
+        public static void ThemePreviewPalette(string key, out Color wall, out Color floor, out Color accent)
+        {
+            switch (key)
+            {
+                case "coffeehouse":
+                    wall = new Color32(0x6E, 0x4B, 0x32, 0xFF);
+                    floor = new Color32(0x8C, 0x5C, 0x38, 0xFF);
+                    accent = new Color32(0xE0, 0xB9, 0x7E, 0xFF);
+                    return;
+                case "neonclub":
+                    wall = new Color32(0x2E, 0x1C, 0x52, 0xFF);
+                    floor = new Color32(0x3B, 0x2A, 0x70, 0xFF);
+                    accent = new Color32(0xF2, 0x5F, 0xA8, 0xFF);
+                    return;
+                case "vegas":
+                    wall = new Color32(0x6C, 0x26, 0x30, 0xFF);
+                    floor = new Color32(0x7C, 0x2B, 0x28, 0xFF);
+                    accent = new Color32(0xF2, 0xC1, 0x4E, 0xFF);
+                    return;
+                case "palace":
+                    wall = new Color32(0x58, 0x1F, 0x2E, 0xFF);
+                    floor = new Color32(0x8A, 0x2B, 0x2E, 0xFF);
+                    accent = new Color32(0xE6, 0xB9, 0x5C, 0xFF);
+                    return;
+                default:
+                    wall = new Color32(0x2F, 0x3D, 0x56, 0xFF);
+                    floor = new Color32(0x22, 0x2D, 0x42, 0xFF);
+                    accent = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
+                    return;
+            }
+        }
+
+        /// <summary>Sprite yokken boş/tek harfli monogram basılmaz; başlıktan 2 harf türetilir.</summary>
+        public static string FallbackMonogram(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title)) return "??";
+            string[] words = title.Split(new[] { ' ', '-', '&', '/', '·', ':', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length >= 2)
+            {
+                return (char.ToUpperInvariant(words[0][0]).ToString()
+                    + char.ToUpperInvariant(words[1][0])).ToUpperInvariant();
+            }
+            string single = words.Length == 1 ? words[0] : title.Trim();
+            if (single.Length >= 2) return single.Substring(0, 2).ToUpperInvariant();
+            return single.Length == 1 ? single.ToUpperInvariant() + "?" : "??";
+        }
+
         // FIX-7/FIX-11 PLAN paneli iç yerleşimi (PanelRoot koordinatları, 520×854).
         // İçerik yatayda 28 px içeride (464 px): 9-slice altın çerçevenin iç
         // kenarına 0 px dayanmaz, kartlar/sekme/başlık panel kenarından kesilmez.
@@ -194,6 +291,7 @@ namespace HouseEdge.UI
 
         private readonly List<TabRef> _tabs = new List<TabRef>();
         private readonly Dictionary<string, Sprite> _spritesById = new Dictionary<string, Sprite>();
+        private readonly Dictionary<string, Sprite> _themePreviewSprites = new Dictionary<string, Sprite>();
 
         private Transform _panel;
         private RectTransform _viewport;
@@ -484,11 +582,148 @@ namespace HouseEdge.UI
             string upkeep, string effect, string badge, bool locked, bool selected, Color imageAreaColor,
             Action onClick)
         {
+            // FIX-20 / BUG-R10-06: tema kartı "TH" monogramı yerine oda/tema
+            // paleti önizlemesi kullanır; monogram hiç basılmaz.
+            bool themeCard = BuildCatalogRules.IsThemeCard(cardName, monogram);
+            if (themeCard)
+            {
+                sprite = ResolveThemePreviewSprite(title);
+                monogram = "";
+            }
+            // Sprite yoksa boş/tek harfli monogram yerine başlıktan 2 harf.
+            if (sprite == null && (string.IsNullOrEmpty(monogram) || monogram.Trim().Length < 2))
+                monogram = BuildCatalogRules.FallbackMonogram(title);
+
             Button button = UiLookup.CreateItemCard(_itemRoot, cardName, sprite, monogram, title, price,
                 upkeep, effect, badge, locked, selected, imageAreaColor,
                 onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
+            ApplyCatalogIconFraming(button, sprite, themeCard);
             PlaceCard(button, _itemCount++);
             return button;
+        }
+
+        private static void ApplyCatalogIconFraming(Button button, Sprite sprite, bool themeCard)
+        {
+            if (button == null) return;
+            Transform icon = button.transform.Find("ItemSprite");
+            if (icon == null) return;
+            var rect = icon.GetComponent<RectTransform>();
+            if (rect == null) return;
+            if (themeCard)
+            {
+                rect.sizeDelta = new Vector2(BuildCatalogRules.ThemePreviewIconWidth,
+                    BuildCatalogRules.ThemePreviewIconHeight);
+                return;
+            }
+            if (BuildCatalogRules.IsCompactCardSprite(sprite))
+            {
+                float size = BuildCatalogRules.CardIconSizeFor(sprite);
+                rect.sizeDelta = new Vector2(size, size);
+            }
+        }
+
+        /// <summary>Tema kartı için oda duvar/zemin/vurgu paletini gösteren önizleme sprite'ı.</summary>
+        public Sprite ResolveThemePreviewSprite(string title)
+        {
+            string key = BuildCatalogRules.ThemePreviewKey(title);
+            Sprite cached;
+            if (_themePreviewSprites.TryGetValue(key, out cached) && cached != null) return cached;
+            Color wall, floor, accent;
+            BuildCatalogRules.ThemePreviewPalette(key, out wall, out floor, out accent);
+            Sprite sprite = BuildThemePreviewSprite(key, wall, floor, accent);
+            _themePreviewSprites[key] = sprite;
+            return sprite;
+        }
+
+        private static Sprite BuildThemePreviewSprite(string key, Color wall, Color floor, Color accent)
+        {
+            const int width = 392;
+            const int height = 208;
+            const float cornerRadius = 26f;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[width * height];
+            Color wallDark = new Color(wall.r * 0.72f, wall.g * 0.72f, wall.b * 0.72f, 1f);
+            Color accentDark = new Color(accent.r * 0.62f, accent.g * 0.62f, accent.b * 0.62f, 1f);
+            for (int y = 0; y < height; y++)
+            {
+                // v = 0 üst (duvar), v = 1 alt (zemin)
+                float v = 1f - (y + 0.5f) / height;
+                for (int x = 0; x < width; x++)
+                {
+                    float u = (x + 0.5f) / width;
+                    // Yuvarlatılmış köşe maskesi (2x çözünürlük).
+                    float qx = Mathf.Max(0f, Mathf.Max(cornerRadius - (x + 0.5f), (x + 0.5f) - (width - cornerRadius)));
+                    float qy = Mathf.Max(0f, Mathf.Max(cornerRadius - (y + 0.5f), (y + 0.5f) - (height - cornerRadius)));
+                    float cornerDist = Mathf.Sqrt(qx * qx + qy * qy);
+                    float mask = Mathf.Clamp01(cornerRadius - cornerDist + 0.5f);
+                    if (mask <= 0f) { pixels[y * width + x] = new Color(0f, 0f, 0f, 0f); continue; }
+
+                    Color c;
+                    if (v < 0.60f)
+                    {
+                        // Duvar: üstte açık, tabana doğru koyulaşan panel + ince dikey çıtalar.
+                        float t = v / 0.60f;
+                        c = Color.Lerp(wall, wallDark, t * 0.85f);
+                        float panel = Mathf.Abs(Mathf.Repeat(u * 6f, 1f) - 0.5f);
+                        if (panel > 0.47f) c = Color.Lerp(c, wallDark, 0.35f);
+                        // Altın süpürgelik + ince ışık çizgisi.
+                        if (v > 0.565f && v < 0.60f) c = accent;
+                        else if (v > 0.545f && v <= 0.565f) c = accentDark;
+                        // Tavan gölgesi.
+                        if (v < 0.07f) c = Color.Lerp(c, new Color(0f, 0f, 0f, 1f), 0.22f * (1f - v / 0.07f));
+                    }
+                    else
+                    {
+                        // Zemin: ana renk + çapraz parke dokusu.
+                        c = floor;
+                        float diag = Mathf.Abs(Mathf.Repeat((u * width + (height - y)) / 34f, 1f) - 0.5f);
+                        if (diag > 0.45f) c = Color.Lerp(c, accentDark, 0.22f);
+                        // Ortada halı (izometrik eşkenar dörtgen) + altın kenar.
+                        float dx = Mathf.Abs(u - 0.5f) / 0.26f;
+                        float dy = Mathf.Abs(v - 0.81f) / 0.13f;
+                        float diamond = dx + dy;
+                        if (diamond < 0.94f)
+                        {
+                            c = accent;
+                            if (diamond > 0.80f) c = Color.Lerp(accent, accentDark, 0.55f);
+                            else if (diamond < 0.42f) c = Color.Lerp(accent, accentDark, 0.35f);
+                        }
+                        else if (diamond < 1.04f)
+                        {
+                            c = Color.Lerp(c, accentDark, 0.75f);
+                        }
+                        // Zemin kenarına doğru hafif gölge.
+                        float depth = Mathf.Clamp01((v - 0.60f) / 0.40f);
+                        c = Color.Lerp(c, new Color(0f, 0f, 0f, 1f), 0.10f + 0.10f * depth);
+                    }
+                    // Yandan hafif vinyet; "Automatic" kartında ekstra renk noktaları.
+                    float side = Mathf.Abs(u - 0.5f) * 2f;
+                    c = Color.Lerp(c, new Color(0f, 0f, 0f, 1f), 0.14f * side * side);
+                    if (key == "automatic" && v > 0.40f && v < 0.54f && u > 0.62f && u < 0.90f)
+                    {
+                        // Otomatik tema: dört tema renginden küçük palet noktaları.
+                        int dot = Mathf.Clamp((int)((u - 0.62f) / 0.07f), 0, 3);
+                        Color[] dots =
+                        {
+                            new Color32(0xE0, 0xB9, 0x7E, 0xFF), new Color32(0xF2, 0x5F, 0xA8, 0xFF),
+                            new Color32(0xF2, 0xC1, 0x4E, 0xFF), new Color32(0xE6, 0xB9, 0x5C, 0xFF)
+                        };
+                        float cx = 0.62f + (dot + 0.5f) * 0.07f;
+                        float du = (u - cx) / 0.028f;
+                        float dv = (v - 0.47f) / 0.053f;
+                        if (du * du + dv * dv < 1f) c = dots[dot];
+                    }
+                    c.a = 1f;
+                    pixels[y * width + x] = new Color(c.r, c.g, c.b, mask);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            sprite.name = "ThemePreview_" + key;
+            return sprite;
         }
 
         public Button AddRoomCard(string cardName, Sprite sprite, string monogram, string title, string price,
