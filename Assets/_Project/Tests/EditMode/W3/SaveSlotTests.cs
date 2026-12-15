@@ -254,6 +254,41 @@ namespace HouseEdge.Tests.W3
         }
 
         [Test]
+        public void SessionEvents_SkipSubscribersWhoseSceneObjectWasDestroyed()
+        {
+            // Pasif başlayan sahne paneli Awake almadan yok edilince OnDestroy çalışmaz,
+            // abonelik kalır; menüden kayıt yüklerken PhaseChanged ölü bileşende
+            // NullReferenceException atıp yüklemeyi kesiyordu (Load düğmesi tepkisiz).
+            var go = new UnityEngine.GameObject("DeadPhaseSubscriber");
+            PhaseProbe dead = go.AddComponent<PhaseProbe>();
+            int liveCalls = 0;
+            Action<NightPhase, NightPhase> handlers = dead.OnPhase;
+            handlers += delegate { liveCalls++; };
+            UnityEngine.Object.DestroyImmediate(go);
+
+            handlers = GameSession.WithoutDestroyedTargets(handlers);
+            Assert.IsNotNull(handlers);
+            Assert.AreEqual(1, handlers.GetInvocationList().Length, "yalnız canlı abone kalır");
+            Assert.DoesNotThrow(delegate { handlers(NightPhase.Open, NightPhase.Plan); });
+            Assert.AreEqual(1, liveCalls);
+
+            var onlyDeadObject = new UnityEngine.GameObject("OnlyDead");
+            Action<NightPhase, NightPhase> onlyDead = onlyDeadObject.AddComponent<PhaseProbe>().OnPhase;
+            UnityEngine.Object.DestroyImmediate(onlyDeadObject);
+            Assert.IsNull(GameSession.WithoutDestroyedTargets(onlyDead));
+            Assert.IsNull(GameSession.WithoutDestroyedTargets<Action>(null));
+        }
+
+        private sealed class PhaseProbe : UnityEngine.MonoBehaviour
+        {
+            public void OnPhase(NightPhase previous, NightPhase next)
+            {
+                // Gerçek hatadaki gibi: yok edilmiş bileşende gameObject erişimi patlar.
+                gameObject.SetActive(false);
+            }
+        }
+
+        [Test]
         public void SaveSlots_InGameSaveKeepsTheGameVisible_MenuLoadUsesIllustration()
         {
             // Oyun içi Save'de menü illüstrasyonu kapanır, oyun karartmanın altında
