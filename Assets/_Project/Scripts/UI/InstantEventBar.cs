@@ -47,13 +47,42 @@ namespace HouseEdge.UI
         public static readonly Color CaptionColor = UiTheme.Ink900;
         public static readonly Color FallbackGlyphColor = UiTheme.Gold400;
 
+        // FIX-23 (r10 / VP10-05): anlık olayın mekândaki dünya pini (R-15 dili):
+        // 40 px altın halkalı kırmızı ünlem rozeti, hafif nabız, tıklanınca
+        // EVENT LOG satırı vurgulanır + olay özeti toast'ı açılır. Olay bitince
+        // pin Refresh'te kaldırılır.
+        public const string WorldPinsRootName = "WorldPinsRoot";
+        public const float WorldPinSize = 40f;
+        public const float WorldPinSizeMin = 36f;
+        public const float WorldPinSizeMax = 44f;
+        public const float WorldPinPulseAmplitude = 0.06f;
+        public const float WorldPinPulseSpeed = 4.2f;
+        public const float WorldPinHeightOffset = 0.85f;
+        public const float WorldPinFocusSeconds = 1.8f;
+        public const int WorldPinTextureSize = 64;
+        public static readonly Color PinRingColor = UiTheme.Gold400;
+        public static readonly Color PinFillColor = UiTheme.Red600;
+        public static readonly Color PinGlyphColor = UiTheme.Cream100;
+        public static readonly Color PinHoverTint = new Color(1.12f, 1.12f, 1.12f, 1f);
+
         private GameSession _session;
         private EventManager _eventManager;
         private Transform _iconsRoot;
         private GameObject _cardObject;
+        private Transform _pinsRoot;
+        private RectTransform _canvasRect;
+        private Transform _itemsRoot;
+        private Camera _pinCamera;
+        private string _focusedInstanceId = "";
+        private float _focusUntilUnscaled = -1f;
         private readonly Dictionary<string, GameObject> _iconByInstance = new Dictionary<string, GameObject>();
+        private readonly Dictionary<string, GameObject> _hoverRingByInstance = new Dictionary<string, GameObject>();
+        private readonly Dictionary<string, RectTransform> _pinRects = new Dictionary<string, RectTransform>();
+        private readonly Dictionary<string, Image> _pinImages = new Dictionary<string, Image>();
+        private static Sprite _pinSprite;
 
         public int VisibleIconCount { get { return _iconByInstance.Count; } }
+        public int VisiblePinCount { get { return _pinRects.Count; } }
 
         /// <summary>Kart yuksekligi (HudLayout ile tek kaynak).</summary>
         public static float CardHeightForRows(int rows)
@@ -112,6 +141,33 @@ namespace HouseEdge.UI
                 if (card == null && _iconsRoot != null) card = _iconsRoot.parent;
                 _cardObject = card != null ? card.gameObject : null;
             }
+            EnsureWorldPinsRoot();
+            if (_canvasRect == null)
+            {
+                Canvas canvas = GetComponentInParent<Canvas>();
+                if (canvas != null) _canvasRect = canvas.transform as RectTransform;
+            }
+        }
+
+        private void EnsureWorldPinsRoot()
+        {
+            if (_pinsRoot != null) return;
+            _pinsRoot = UiLookup.FindChild(transform, WorldPinsRootName);
+            if (_pinsRoot == null)
+            {
+                var pinsObj = new GameObject(WorldPinsRootName, typeof(RectTransform));
+                pinsObj.transform.SetParent(transform, false);
+                _pinsRoot = pinsObj.transform;
+            }
+            var rect = _pinsRoot as RectTransform;
+            if (rect != null)
+            {
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+            }
+            if (_pinsRoot != null && _pinsRoot.gameObject.activeSelf) _pinsRoot.gameObject.SetActive(false);
         }
 
         private void OnEnable()
@@ -190,6 +246,12 @@ namespace HouseEdge.UI
             }
             for (int i = 0; i < stale.Count; i++)
             {
+                GameObject staleRing;
+                if (_hoverRingByInstance.TryGetValue(stale[i], out staleRing) && staleRing != null)
+                {
+                    Destroy(staleRing);
+                }
+                _hoverRingByInstance.Remove(stale[i]);
                 if (_iconByInstance[stale[i]] != null) Destroy(_iconByInstance[stale[i]]);
                 _iconByInstance.Remove(stale[i]);
             }
@@ -208,6 +270,300 @@ namespace HouseEdge.UI
                     }
                 }
             }
+            RefreshWorldPins(state);
+        }
+
+        /// <summary>
+        /// FIX-23 (VP10-05): aktif anlık olaylar için mekânda dünya pini üretir
+        /// / kaldırır. Olay çözülünce veya listeden düşünce pin yok edilir.
+        /// </summary>
+        private void RefreshWorldPins(GameState state)
+        {
+            EnsureWorldPinsRoot();
+            if (state == null || state.ActiveInstantEvents == null || _pinsRoot == null) return;
+            var wanted = new HashSet<string>();
+            for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
+            {
+                EventInstanceState instance = state.ActiveInstantEvents[i];
+                if (instance == null || instance.IsResolved) continue;
+                if (!IsWorldPinPhase(state.CurrentPhase)) continue;
+                wanted.Add(instance.InstanceId);
+                if (!_pinRects.ContainsKey(instance.InstanceId))
+                {
+                    CreateWorldPin(instance);
+                }
+            }
+            var stale = new List<string>();
+            foreach (var pair in _pinRects)
+            {
+                if (!wanted.Contains(pair.Key)) stale.Add(pair.Key);
+            }
+            for (int i = 0; i < stale.Count; i++)
+            {
+                RectTransform rect;
+                if (_pinRects.TryGetValue(stale[i], out rect) && rect != null) Destroy(rect.gameObject);
+                _pinRects.Remove(stale[i]);
+                _pinImages.Remove(stale[i]);
+            }
+            bool anyPin = _pinRects.Count > 0;
+            if (_pinsRoot.gameObject.activeSelf != anyPin) _pinsRoot.gameObject.SetActive(anyPin);
+        }
+
+        private void CreateWorldPin(EventInstanceState instance)
+        {
+            string instanceId = instance.InstanceId;
+            var pinObj = new GameObject("InstantWorldPin", typeof(RectTransform), typeof(Image), typeof(Button));
+            pinObj.transform.SetParent(_pinsRoot, false);
+            var rect = pinObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(WorldPinSize, WorldPinSize);
+            var image = pinObj.GetComponent<Image>();
+            image.sprite = GetPinSprite();
+            image.color = Color.white;
+            image.preserveAspect = true;
+            image.raycastTarget = true;
+            var button = pinObj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = PinHoverTint,
+                pressedColor = new Color(0.92f, 0.92f, 0.92f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.8f, 0.8f, 0.8f, 0.8f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            button.onClick.AddListener(delegate
+            {
+                AudioManager.Click();
+                FocusPin(instanceId);
+            });
+            _pinRects[instanceId] = rect;
+            _pinImages[instanceId] = image;
+            if (_pinsRoot != null && !_pinsRoot.gameObject.activeSelf) _pinsRoot.gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// Pin tıklaması: ilgili EVENT LOG satırının altın halkasını vurgular
+        /// (FIX-18 hover halkası yeniden kullanılır) ve kısa olay özeti gösterir.
+        /// Olayı çözmez; çözme aksiyonu log satırındadır.
+        /// </summary>
+        public void FocusPin(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId)) return;
+            _focusedInstanceId = instanceId;
+            _focusUntilUnscaled = Time.unscaledTime + WorldPinFocusSeconds;
+            GameObject ring;
+            if (_hoverRingByInstance.TryGetValue(instanceId, out ring) && ring != null)
+            {
+                ring.SetActive(true);
+            }
+            if (_session != null)
+            {
+                string summary = InlineSummaryFor(instanceId);
+                if (!string.IsNullOrEmpty(summary)) _session.ShowToast(summary);
+            }
+        }
+
+        private string InlineSummaryFor(string instanceId)
+        {
+            GameState state = _session != null ? _session.State : null;
+            if (state == null || state.ActiveInstantEvents == null) return "";
+            for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
+            {
+                EventInstanceState instance = state.ActiveInstantEvents[i];
+                if (instance == null || instance.InstanceId != instanceId) continue;
+                int seconds = instance.SecondsToEscalate > 0f
+                    ? Mathf.CeilToInt(instance.SecondsToEscalate) : 0;
+                return PinSummaryText(TitleFor(instance), seconds);
+            }
+            return "";
+        }
+
+        public static bool IsWorldPinPhase(NightPhase phase)
+        {
+            return phase == NightPhase.Open || phase == NightPhase.DecisionEvent;
+        }
+
+        public static string PinSummaryText(string title, int seconds)
+        {
+            string clean = string.IsNullOrEmpty(title) ? "Active event" : title;
+            if (seconds > 0) clean += " · " + seconds + "s left";
+            return clean + " — see EVENT LOG";
+        }
+
+        private string TitleFor(EventInstanceState instance)
+        {
+            string title = instance.Incident.ToString();
+            if (_eventManager != null)
+            {
+                ExtendedEventDefinitionData def = _eventManager.GetDefinition(instance.EventDefinitionId);
+                if (def != null && !string.IsNullOrEmpty(def.TitleEn)) title = def.TitleEn;
+            }
+            return title;
+        }
+
+        /// <summary>
+        /// Dünya pini konumu: olayın hedef eşyası varsa onun üstünde, yoksa ana
+        /// odanın merkezinde (ItemsRoot orijinine göre dünya koordinatı).
+        /// </summary>
+        public static Vector3 PinWorldPosition(EventInstanceState instance, VenueInstanceState venue,
+            Vector3 itemsOrigin)
+        {
+            if (venue == null || venue.Rooms == null || venue.Rooms.Count == 0)
+            {
+                return itemsOrigin + new Vector3(0f, WorldPinHeightOffset, 0f);
+            }
+            if (instance != null && !string.IsNullOrEmpty(instance.TargetPlacementId))
+            {
+                for (int r = 0; r < venue.Rooms.Count; r++)
+                {
+                    RoomInstanceState room = venue.Rooms[r];
+                    if (room == null || room.Placements == null) continue;
+                    for (int p = 0; p < room.Placements.Count; p++)
+                    {
+                        ItemPlacementState placement = room.Placements[p];
+                        if (placement == null || placement.PlacementId != instance.TargetPlacementId) continue;
+                        IsoWorldPosition center = IsometricGridMath.FootprintCenterToWorld(
+                            placement.GridX, placement.GridY,
+                            Mathf.Max(1, placement.WidthCells), Mathf.Max(1, placement.HeightCells));
+                        return itemsOrigin + new Vector3(center.X, center.Y + WorldPinHeightOffset, 0f);
+                    }
+                }
+            }
+            RoomInstanceState first = null;
+            for (int r = 0; r < venue.Rooms.Count; r++)
+            {
+                if (venue.Rooms[r] != null) { first = venue.Rooms[r]; break; }
+            }
+            if (first == null) return itemsOrigin + new Vector3(0f, WorldPinHeightOffset, 0f);
+            IsoWorldPosition roomCenter = IsometricGridMath.FootprintCenterToWorld(
+                0, 0, Mathf.Max(1, first.GridWidth), Mathf.Max(1, first.GridHeight));
+            return itemsOrigin + new Vector3(roomCenter.X, roomCenter.Y + WorldPinHeightOffset + 0.15f, 0f);
+        }
+
+        private static Sprite GetPinSprite()
+        {
+            if (_pinSprite != null) return _pinSprite;
+            const int size = WorldPinTextureSize;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            float cx = size * 0.5f - 0.5f;
+            float cy = size * 0.5f - 0.5f;
+            float outer = size * 0.46f;
+            float inner = size * 0.365f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - cx;
+                    float dy = y - cy;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (dist > outer + 1f) { pixels[y * size + x] = new Color(0f, 0f, 0f, 0f); continue; }
+                    float alpha = Mathf.Clamp01(outer + 0.5f - dist);
+                    Color color = dist > inner ? PinRingColor : PinFillColor;
+                    // Ünlem işareti: dikey çubuk + nokta (krem, kırmızı üstünde ≥4.5:1).
+                    bool bar = Mathf.Abs(dx) <= 3.2f && dy >= -4f && dy <= 12f;
+                    bool dot = (dx * dx + dy * dy) <= 4.4f * 4.4f;
+                    if (bar || (dy <= -9f && dot)) color = PinGlyphColor;
+                    color.a = alpha;
+                    pixels[y * size + x] = color;
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _pinSprite = Sprite.Create(texture, new Rect(0, 0, size, size),
+                new Vector2(0.5f, 0.5f), 64f);
+            _pinSprite.name = "InstantEventWorldPin";
+            return _pinSprite;
+        }
+
+        private void LateUpdate()
+        {
+            UpdateWorldPins();
+            UpdatePinFocus();
+        }
+
+        private void UpdateWorldPins()
+        {
+            if (_pinsRoot == null || _pinRects.Count == 0) return;
+            GameState state = _session != null ? _session.State : null;
+            bool show = state != null && IsWorldPinPhase(state.CurrentPhase)
+                && state.ActiveInstantEvents != null && state.ActiveInstantEvents.Count > 0;
+            if (!show)
+            {
+                if (_pinsRoot.gameObject.activeSelf) _pinsRoot.gameObject.SetActive(false);
+                return;
+            }
+            if (_pinCamera == null) _pinCamera = Camera.main;
+            if (_pinCamera == null || _canvasRect == null || Screen.height <= 0) return;
+            if (_itemsRoot == null)
+            {
+                GameObject root = GameObject.Find("ItemsRoot");
+                _itemsRoot = root != null ? root.transform : null;
+            }
+            Vector3 origin = _itemsRoot != null ? _itemsRoot.position : Vector3.zero;
+            VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+            float cameraZ = Mathf.Abs(_pinCamera.transform.position.z);
+            foreach (var pair in _pinRects)
+            {
+                if (pair.Value != null && pair.Value.gameObject.activeSelf)
+                {
+                    pair.Value.gameObject.SetActive(false);
+                }
+            }
+            bool anyVisible = false;
+            int index = 0;
+            for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
+            {
+                EventInstanceState instance = state.ActiveInstantEvents[i];
+                if (instance == null || instance.IsResolved) continue;
+                RectTransform pinRect;
+                if (!_pinRects.TryGetValue(instance.InstanceId, out pinRect) || pinRect == null) continue;
+                index++;
+                anyVisible = true;
+                if (!pinRect.gameObject.activeSelf) pinRect.gameObject.SetActive(true);
+                Vector3 world = PinWorldPosition(instance, venue, origin);
+                Vector3 screen = _pinCamera.WorldToScreenPoint(new Vector3(world.x, world.y, cameraZ));
+                float sx = screen.x * (HudLayout.ReferenceWidth / Mathf.Max(1f, Screen.width));
+                float sy = (Screen.height - screen.y) * (HudLayout.ReferenceHeight / Mathf.Max(1f, Screen.height));
+                Rect rect = InstantEventPinLayout.ResolveRect(sx, sy);
+                float centerX = (rect.x + rect.width * 0.5f) * (Screen.width / HudLayout.ReferenceWidth);
+                float centerY = (HudLayout.ReferenceHeight - (rect.y + rect.height * 0.5f))
+                    * (Screen.height / HudLayout.ReferenceHeight);
+                Vector2 local;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _canvasRect, new Vector2(centerX, centerY), null, out local))
+                {
+                    pinRect.anchoredPosition = local;
+                }
+                float pulse = 1f + WorldPinPulseAmplitude
+                    * Mathf.Sin(Time.unscaledTime * WorldPinPulseSpeed + index * 0.9f);
+                pinRect.localScale = new Vector3(pulse, pulse, 1f);
+            }
+            if (_pinsRoot.gameObject.activeSelf != anyVisible)
+            {
+                _pinsRoot.gameObject.SetActive(anyVisible);
+            }
+        }
+
+        private void UpdatePinFocus()
+        {
+            if (string.IsNullOrEmpty(_focusedInstanceId)) return;
+            if (Time.unscaledTime < _focusUntilUnscaled) return;
+            GameObject ring;
+            if (_hoverRingByInstance.TryGetValue(_focusedInstanceId, out ring) && ring != null)
+            {
+                ring.SetActive(false);
+            }
+            _focusedInstanceId = "";
+            _focusUntilUnscaled = -1f;
         }
 
         private void CreateIcon(EventInstanceState instance)
@@ -357,6 +713,7 @@ namespace HouseEdge.UI
             CreateRingBar(hoverRing.transform, "Right", new Vector2(1f, 0f), new Vector2(1f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(HoverRingThickness, 0f));
             hoverRing.SetActive(false);
+            _hoverRingByInstance[instanceId] = hoverRing;
 
             var trigger = rowObj.AddComponent<EventTrigger>();
             var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
@@ -427,17 +784,148 @@ namespace HouseEdge.UI
 
         private string LabelFor(EventInstanceState instance)
         {
-            string title = instance.Incident.ToString();
-            if (_eventManager != null)
-            {
-                ExtendedEventDefinitionData def = _eventManager.GetDefinition(instance.EventDefinitionId);
-                if (def != null && !string.IsNullOrEmpty(def.TitleEn)) title = def.TitleEn;
-            }
+            string title = TitleFor(instance);
             if (instance.SecondsToEscalate > 0f)
             {
                 return title + " (" + Mathf.CeilToInt(instance.SecondsToEscalate) + "s)";
             }
             return title;
+        }
+    }
+
+    /// <summary>
+    /// FIX-23 (r10 / VP10-05): dünya olay pini için 1920×1080 sınır kutusu.
+    /// Pin 40×40 px (36–44 aralığı), HUD/panel dikdörtgenleriyle çakışmaz.
+    /// Koordinatlar sol-üst orijinli (x sağa, y aşağı).
+    /// </summary>
+    public static class InstantEventPinLayout
+    {
+        public const float PinSize = InstantEventBar.WorldPinSize;
+        public const float SafeMargin = 24f;
+        public const float TopSafe = 112f;
+        public const float BottomSafe = 988f;
+        public const float Gap = 10f;
+
+        private static Rect[] _blockers;
+
+        public static Rect[] Blockers()
+        {
+            if (_blockers != null) return _blockers;
+            _blockers = new Rect[]
+            {
+                HudLayout.CapsuleGroupRect(),
+                HudLayout.LicensedBadgeRect(),
+                HudLayout.CityRankBadgeRect(),
+                HudLayout.ObjectivesCardRect(),
+                HudLayout.EventLogCardRect(HudLayout.EventLogVisibleRows),
+                HudLayout.PlanPanelRect(),
+                HudLayout.BuildActionBarRect(),
+                HudLayout.TutorialVenueBubbleRectFor(HudLayout.TutorialVenueBubbleMaxHeight),
+                HudLayout.SideChromeButtonRect(0),
+                HudLayout.SideChromeButtonRect(1),
+                HudLayout.ToolbarRect(),
+                HudLayout.SpeedBarRect()
+            };
+            return _blockers;
+        }
+
+        /// <summary>Pin merkezine göre 40×40 kareyi güvenli alana/engellere çeker.</summary>
+        public static Rect ResolveRect(float anchorScreenX, float anchorScreenY)
+        {
+            return ResolveRect(anchorScreenX, anchorScreenY, Blockers());
+        }
+
+        public static Rect ResolveRect(float anchorScreenX, float anchorScreenY, Rect[] blockers)
+        {
+            var desired = new Rect(anchorScreenX - PinSize * 0.5f, anchorScreenY - PinSize * 0.5f,
+                PinSize, PinSize);
+            return Resolve(desired, blockers);
+        }
+
+        public static Rect Resolve(Rect desired, Rect[] blockers)
+        {
+            float minX = SafeMargin;
+            float maxX = HudLayout.ReferenceWidth - SafeMargin - PinSize;
+            float minY = TopSafe;
+            float maxY = BottomSafe - PinSize;
+            var clamped = new Rect(
+                Mathf.Clamp(desired.x, minX, maxX),
+                Mathf.Clamp(desired.y, minY, maxY),
+                PinSize, PinSize);
+            if (blockers == null || blockers.Length == 0) return clamped;
+            if (!OverlapsAny(clamped, blockers)) return clamped;
+            float desiredCx = desired.x + PinSize * 0.5f;
+            float desiredCy = desired.y + PinSize * 0.5f;
+            bool found = false;
+            Rect best = clamped;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < blockers.Length; i++)
+            {
+                Rect b = blockers[i];
+                float aboveY = b.y - Gap - PinSize;
+                float belowY = b.y + b.height + Gap;
+                float leftX = b.x - Gap - PinSize;
+                float rightX = b.x + b.width + Gap;
+                float[] xs = { clamped.x, b.x, b.x + b.width - PinSize };
+                float[] ys = { clamped.y, b.y, b.y + b.height - PinSize };
+                for (int k = 0; k < xs.Length; k++)
+                {
+                    ConsiderCandidate(xs[k], aboveY, minX, maxX, minY, maxY, blockers,
+                        desiredCx, desiredCy, ref found, ref best, ref bestDistance);
+                    ConsiderCandidate(xs[k], belowY, minX, maxX, minY, maxY, blockers,
+                        desiredCx, desiredCy, ref found, ref best, ref bestDistance);
+                }
+                for (int k = 0; k < ys.Length; k++)
+                {
+                    ConsiderCandidate(leftX, ys[k], minX, maxX, minY, maxY, blockers,
+                        desiredCx, desiredCy, ref found, ref best, ref bestDistance);
+                    ConsiderCandidate(rightX, ys[k], minX, maxX, minY, maxY, blockers,
+                        desiredCx, desiredCy, ref found, ref best, ref bestDistance);
+                }
+                ConsiderCandidate(leftX, aboveY, minX, maxX, minY, maxY, blockers,
+                    desiredCx, desiredCy, ref found, ref best, ref bestDistance);
+                ConsiderCandidate(rightX, aboveY, minX, maxX, minY, maxY, blockers,
+                    desiredCx, desiredCy, ref found, ref best, ref bestDistance);
+                ConsiderCandidate(leftX, belowY, minX, maxX, minY, maxY, blockers,
+                    desiredCx, desiredCy, ref found, ref best, ref bestDistance);
+                ConsiderCandidate(rightX, belowY, minX, maxX, minY, maxY, blockers,
+                    desiredCx, desiredCy, ref found, ref best, ref bestDistance);
+            }
+            return found ? best : clamped;
+        }
+
+        private static void ConsiderCandidate(float x, float y, float minX, float maxX,
+            float minY, float maxY, Rect[] blockers, float desiredCx, float desiredCy,
+            ref bool found, ref Rect best, ref float bestDistance)
+        {
+            var candidate = new Rect(Mathf.Clamp(x, minX, maxX), Mathf.Clamp(y, minY, maxY), PinSize, PinSize);
+            if (OverlapsAny(candidate, blockers)) return;
+            float cx = candidate.x + PinSize * 0.5f;
+            float cy = candidate.y + PinSize * 0.5f;
+            float dx = cx - desiredCx;
+            float dy = cy - desiredCy;
+            float distance = dx * dx + dy * dy;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = candidate;
+                found = true;
+            }
+        }
+
+        public static bool OverlapsAny(Rect rect, Rect[] blockers)
+        {
+            for (int i = 0; i < blockers.Length; i++)
+            {
+                if (rect.x < blockers[i].x + blockers[i].width
+                    && rect.x + rect.width > blockers[i].x
+                    && rect.y < blockers[i].y + blockers[i].height
+                    && rect.y + rect.height > blockers[i].y)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

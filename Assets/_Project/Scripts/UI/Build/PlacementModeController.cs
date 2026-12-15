@@ -4,9 +4,12 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
@@ -173,6 +176,111 @@ namespace HouseEdge.UI
             out int cellX, out int cellY)
         {
             IsometricGridMath.WorldToCell(worldX - originX, worldY - originY, out cellX, out cellY);
+        }
+
+        /// <summary>Footprint (sol-üst hücre + boyut) tamamen oda ızgarasının içinde mi?</summary>
+        public static bool IsFootprintInsideRoom(RoomInstanceState room, int gridX, int gridY,
+            int widthCells, int heightCells)
+        {
+            if (room == null) return false;
+            int width = Math.Max(1, widthCells);
+            int height = Math.Max(1, heightCells);
+            return gridX >= 0 && gridY >= 0
+                && gridX + width <= room.GridWidth
+                && gridY + height <= room.GridHeight;
+        }
+
+        /// <summary>
+        /// FIX-23 (r10 / VP10-13): seçili eşya için odanın İLK GEÇERLİ hücresini
+        /// bulur (soldan sağa, yukarıdan aşağıya). Hayalet yerleştirme moduna
+        /// girerken oda dışına/dama zemine düşmesin diye kullanılır. Durum yazmaz.
+        /// </summary>
+        public static bool TryFindFirstValidCell(GameState state, VenueInstanceState venue,
+            RoomInstanceState room, ItemDefinitionData definition, ItemQuality quality,
+            int rotationQuarterTurns, string excludePlacementId, IContentCatalog catalog,
+            out int gridX, out int gridY)
+        {
+            gridX = 0;
+            gridY = 0;
+            if (state == null || venue == null || room == null || definition == null || catalog == null)
+            {
+                return false;
+            }
+            int width, height;
+            GetRotatedSize(definition, rotationQuarterTurns, out width, out height);
+            for (int y = 0; y < room.GridHeight; y++)
+            {
+                for (int x = 0; x < room.GridWidth; x++)
+                {
+                    if (!IsFootprintInsideRoom(room, x, y, width, height)) continue;
+                    PlacementGhostPreview preview = EvaluateGhost(state, venue, room, definition, quality,
+                        x, y, rotationQuarterTurns, excludePlacementId, catalog);
+                    if (preview != null && preview.IsValid)
+                    {
+                        gridX = x;
+                        gridY = y;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Geçerli hücre yoksa (ör. çöp/ocupied dolu oda) hayaletin yine de oda
+        /// içinde görünmesi için ızgaraya sığan ilk hücreyi verir.
+        /// </summary>
+        public static bool TryFindFirstInRoomCell(RoomInstanceState room, ItemDefinitionData definition,
+            int rotationQuarterTurns, out int gridX, out int gridY)
+        {
+            gridX = 0;
+            gridY = 0;
+            if (room == null || room.GridWidth <= 0 || room.GridHeight <= 0) return false;
+            int width = definition != null ? Math.Max(1, definition.WidthCells) : 1;
+            int height = definition != null ? Math.Max(1, definition.HeightCells) : 1;
+            if (definition != null)
+            {
+                GetRotatedSize(definition, rotationQuarterTurns, out width, out height);
+            }
+            width = Math.Max(1, width);
+            height = Math.Max(1, height);
+            for (int y = 0; y < room.GridHeight; y++)
+            {
+                for (int x = 0; x < room.GridWidth; x++)
+                {
+                    if (!IsFootprintInsideRoom(room, x, y, width, height)) continue;
+                    gridX = x;
+                    gridY = y;
+                    return true;
+                }
+            }
+            // Oda footprint'ten küçükse sol-üst köşeye sabitle (kırmızı çerçeve).
+            gridX = 0;
+            gridY = 0;
+            return true;
+        }
+
+        /// <summary>Hayaletin üst köşe noktası (dünya, ItemsRoot merkezine göre).</summary>
+        public static Vector2 FootprintTopAnchor(int gridX, int gridY, int widthCells, int heightCells)
+        {
+            IsoWorldPosition top = IsometricGridMath.GridCellCenterToWorld(gridX, gridY);
+            return new Vector2(top.X, top.Y + 0.25f);
+        }
+
+        /// <summary>Ayak izi dış çerçevesinin dört köşesi (dünya, saat yönü: üst-sağ-alt-sol).</summary>
+        public static void FootprintCorners(int gridX, int gridY, int widthCells, int heightCells,
+            out Vector2 top, out Vector2 right, out Vector2 bottom, out Vector2 left)
+        {
+            int w = Math.Max(1, widthCells);
+            int h = Math.Max(1, heightCells);
+            IsoWorldPosition topLeft = IsometricGridMath.GridCellCenterToWorld(gridX, gridY);
+            IsoWorldPosition topRight = IsometricGridMath.GridCellCenterToWorld(gridX + w - 1, gridY);
+            IsoWorldPosition bottomRight = IsometricGridMath.GridCellCenterToWorld(gridX + w - 1, gridY + h - 1);
+            IsoWorldPosition bottomLeft = IsometricGridMath.GridCellCenterToWorld(gridX, gridY + h - 1);
+            top = new Vector2(topLeft.X, topLeft.Y + 0.25f);
+            right = new Vector2(topRight.X + 0.5f, topRight.Y);
+            bottom = new Vector2(bottomRight.X, bottomRight.Y - 0.25f);
+            left = new Vector2(bottomLeft.X - 0.5f, bottomLeft.Y);
         }
 
         public static bool IsTierLocked(ItemDefinitionData definition, int venueTierValue)
@@ -566,6 +674,160 @@ namespace HouseEdge.UI
     }
 
     /// <summary>
+    /// FIX-23 (r10 / VP10-13): hayalet ipucu pili ("Click to place · R rotate ·
+    /// Esc cancel", 17 px) için 1920×1080 sınır kutusu ve çakışma çözümü.
+    /// Saf C# — EditMode'da doğrudan test edilir. Koordinatlar sol-üst orijinli
+    /// (x sağa, y aşağı; HudLayout ile aynı sözleşme).
+    /// </summary>
+    public static class PlacementGhostHintLayout
+    {
+        public const float HintFontSize = 17f;
+        public const float HintWidth = 420f;
+        public const float HintHeight = 42f;
+        public const float HintCornerRadius = 16f;
+        public const float HintPaddingX = 16f;
+        public const float ScreenMargin = 24f;
+        public const float TopSafe = 112f;
+        public const float BottomSafe = 984f;
+        public const float PlanSafeGap = 16f;
+        public const float Gap = 10f;
+        public const string HintText = ItemPlacementView.GhostHintText;
+
+        public static readonly Color SurfaceColor = UiTheme.Navy900;
+        public static readonly Color BorderColor = UiTheme.GoldBorder;
+        public static readonly Color TextColor = UiTheme.Cream100;
+
+        private static Rect[] _blockers;
+
+        /// <summary>İpucu pilinin kaçınması gereken HUD/panel dikdörtgenleri.</summary>
+        public static Rect[] Blockers()
+        {
+            if (_blockers != null) return _blockers;
+            _blockers = new Rect[]
+            {
+                HudLayout.CapsuleGroupRect(),
+                HudLayout.LicensedBadgeRect(),
+                HudLayout.CityRankBadgeRect(),
+                HudLayout.ObjectivesCardRect(),
+                HudLayout.PlanPanelRect(),
+                HudLayout.BuildActionBarRect(),
+                HudLayout.TutorialVenueBubbleRectFor(HudLayout.TutorialVenueBubbleMaxHeight),
+                HudLayout.SideChromeButtonRect(0),
+                HudLayout.SideChromeButtonRect(1)
+            };
+            return _blockers;
+        }
+
+        public static float RightSafe()
+        {
+            return HudLayout.PlanPanelLeft - PlanSafeGap;
+        }
+
+        /// <summary>Hayaletin üst köşe noktasına göre pili üstte ortalar, ekrana sığdırır.</summary>
+        public static Rect ResolveRect(float anchorScreenX, float anchorScreenY)
+        {
+            return ResolveRect(anchorScreenX, anchorScreenY, Blockers());
+        }
+
+        public static Rect ResolveRect(float anchorScreenX, float anchorScreenY, Rect[] blockers)
+        {
+            var desired = new Rect(
+                anchorScreenX - HintWidth * 0.5f,
+                anchorScreenY - HintHeight - Gap,
+                HintWidth, HintHeight);
+            return Resolve(desired, blockers);
+        }
+
+        /// <summary>İstenen dikdörtgeni 1920×1080 güvenli alana ve engellere çeker.</summary>
+        public static Rect Resolve(Rect desired, Rect[] blockers)
+        {
+            float minX = ScreenMargin;
+            float maxX = RightSafe() - HintWidth;
+            float minY = TopSafe;
+            float maxY = BottomSafe - HintHeight;
+            var clamped = desired;
+            clamped.width = HintWidth;
+            clamped.height = HintHeight;
+            clamped.x = Mathf.Clamp(desired.x, minX, maxX);
+            clamped.y = Mathf.Clamp(desired.y, minY, maxY);
+            if (blockers == null || blockers.Length == 0) return clamped;
+            if (!OverlapsAny(clamped, blockers)) return clamped;
+
+            // Aday konumları: engellerin hemen üstü/altı/sağı/sol uçları ve
+            // köşeleri. İstenen merkeze en yakın, hiçbir engelle çakışmayan
+            // aday seçilir (sıralı itme yöntemi salınım yapabildiği için).
+            var candidates = new List<Rect>(8 + blockers.Length * 8);
+            candidates.Add(clamped);
+            float desiredCx = desired.x + desired.width * 0.5f;
+            float desiredCy = desired.y + desired.height * 0.5f;
+            for (int i = 0; i < blockers.Length; i++)
+            {
+                Rect b = blockers[i];
+                float aboveY = b.y - Gap - HintHeight;
+                float belowY = b.y + b.height + Gap;
+                float leftX = b.x - Gap - HintWidth;
+                float rightX = b.x + b.width + Gap;
+                float[] xs = { clamped.x, b.x, b.x + b.width - HintWidth };
+                float[] ys = { clamped.y, b.y, b.y + b.height - HintHeight };
+                for (int k = 0; k < xs.Length; k++)
+                {
+                    candidates.Add(MakeCandidate(xs[k], aboveY, minX, maxX, minY, maxY));
+                    candidates.Add(MakeCandidate(xs[k], belowY, minX, maxX, minY, maxY));
+                }
+                for (int k = 0; k < ys.Length; k++)
+                {
+                    candidates.Add(MakeCandidate(leftX, ys[k], minX, maxX, minY, maxY));
+                    candidates.Add(MakeCandidate(rightX, ys[k], minX, maxX, minY, maxY));
+                }
+                candidates.Add(MakeCandidate(leftX, aboveY, minX, maxX, minY, maxY));
+                candidates.Add(MakeCandidate(rightX, aboveY, minX, maxX, minY, maxY));
+                candidates.Add(MakeCandidate(leftX, belowY, minX, maxX, minY, maxY));
+                candidates.Add(MakeCandidate(rightX, belowY, minX, maxX, minY, maxY));
+            }
+            bool found = false;
+            Rect best = clamped;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                Rect c = candidates[i];
+                if (OverlapsAny(c, blockers)) continue;
+                float cx = c.x + c.width * 0.5f;
+                float cy = c.y + c.height * 0.5f;
+                float dx = cx - desiredCx;
+                float dy = cy - desiredCy;
+                float distance = dx * dx + dy * dy;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = c;
+                    found = true;
+                }
+            }
+            return found ? best : clamped;
+        }
+
+        private static Rect MakeCandidate(float x, float y, float minX, float maxX, float minY, float maxY)
+        {
+            return new Rect(Mathf.Clamp(x, minX, maxX), Mathf.Clamp(y, minY, maxY), HintWidth, HintHeight);
+        }
+
+        public static bool OverlapsAny(Rect rect, Rect[] blockers)
+        {
+            for (int i = 0; i < blockers.Length; i++)
+            {
+                if (Overlaps(rect, blockers[i])) return true;
+            }
+            return false;
+        }
+
+        public static bool Overlaps(Rect a, Rect b)
+        {
+            return a.x < b.x + b.width && a.x + a.width > b.x
+                && a.y < b.y + b.height && a.y + a.height > b.y;
+        }
+    }
+
+    /// <summary>
     /// H-25 yerleştirme modu denetleyicisi (dünya tarafı): eşya seçilince hayalet
     /// footprint imleç hücresinde yeşil (geçerli) / kırmızı (geçersiz) görünür,
     /// sol tık yerleştirir/taşıma adımını tamamlar, R döndürür (D-25 dört çeyrek
@@ -596,8 +858,18 @@ namespace HouseEdge.UI
         private int _pauseRestoreFrame = -1;
         private GameObject _ghostRoot;
         private readonly List<SpriteRenderer> _ghostCells = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _ghostFrameBars = new List<SpriteRenderer>();
         private SpriteRenderer _ghostItemRenderer;
         private Sprite _diamondSprite;
+        private Sprite _whitePixelSprite;
+        private Canvas _ghostHintCanvas;
+        private RectTransform _ghostHintRect;
+        private TextMeshProUGUI _ghostHintLabel;
+        private Sprite _ghostHintPillSprite;
+        private int _visualGhostX;
+        private int _visualGhostY;
+        private int _visualGhostWidth = 1;
+        private int _visualGhostHeight = 1;
 
         public event Action ModeChanged;
 
@@ -707,10 +979,23 @@ namespace HouseEdge.UI
 
             if (Mode == PlacementInteractionMode.Buying || Mode == PlacementInteractionMode.Moving)
             {
-                _ghostX = cellX;
-                _ghostY = cellY;
-                _hasGhostCell = true;
-                RefreshGhostPreview();
+                // FIX-23 (VP10-13): hayalet yalnız odanın içinde kalır. İmleç
+                // oda dışındaki dama zemine çıkınca son geçerli oda hücresi
+                // korunur; tıklama yine out_of_bounds mesajını verir.
+                int width, height;
+                PlacementLogic.GetRotatedSize(_pendingItem, _rotationQuarterTurns, out width, out height);
+                RoomInstanceState room = FirstRoom();
+                if (!_hasGhostCell)
+                {
+                    AssignDefaultGhostCell(room);
+                }
+                if (room != null && PlacementLogic.IsFootprintInsideRoom(room, cellX, cellY, width, height))
+                {
+                    _ghostX = cellX;
+                    _ghostY = cellY;
+                    _hasGhostCell = true;
+                    RefreshGhostPreview();
+                }
             }
 
             if (mouse.leftButton.wasPressedThisFrame)
@@ -747,6 +1032,9 @@ namespace HouseEdge.UI
             SelectedPlacement = null;
             Mode = PlacementInteractionMode.Buying;
             SetPauseSuppressed(true);
+            // FIX-23 (VP10-13): hayalet ilk açılışta odanın ilk GEÇERLİ
+            // hücresine gelir (dama zemin/oda dışı yok).
+            AssignDefaultGhostCell(room);
             RefreshGhostPreview();
             RaiseModeChanged();
             return true;
@@ -775,6 +1063,16 @@ namespace HouseEdge.UI
             _hasGhostCell = true;
             Mode = PlacementInteractionMode.Moving;
             SetPauseSuppressed(true);
+            RoomInstanceState moveRoom = FirstRoom();
+            if (moveRoom != null)
+            {
+                int width, height;
+                PlacementLogic.GetRotatedSize(_pendingItem, _rotationQuarterTurns, out width, out height);
+                if (!PlacementLogic.IsFootprintInsideRoom(moveRoom, _ghostX, _ghostY, width, height))
+                {
+                    AssignDefaultGhostCell(moveRoom);
+                }
+            }
             RefreshGhostPreview();
             RaiseModeChanged();
             return true;
@@ -825,6 +1123,16 @@ namespace HouseEdge.UI
             {
                 _rotationQuarterTurns = PlacementLogic.NextRotationQuarterTurns(_rotationQuarterTurns);
                 RefreshGhostPreview();
+                // Döndürme footprint'i mevcut hücrede geçersiz kıldıysa (ör.
+                // kenarda 2x1 -> 1x2) hayaleti odanın ilk geçerli hücresine oturt.
+                if (CurrentGhost != null && !CurrentGhost.IsValid)
+                {
+                    RoomInstanceState room = FirstRoom();
+                    if (TrySnapGhostToValidCell(room))
+                    {
+                        RefreshGhostPreview();
+                    }
+                }
                 RaiseModeChanged();
                 return true;
             }
@@ -909,7 +1217,11 @@ namespace HouseEdge.UI
                 PlacementGhostPreview preview = PlacementLogic.EvaluateGhost(state, venue, room,
                     _pendingItem, _pendingQuality, cellX, cellY, _rotationQuarterTurns, "", catalog);
                 CurrentGhost = preview;
-                UpdateGhostVisual(preview);
+                if (preview != null && PlacementLogic.IsFootprintInsideRoom(
+                    room, preview.GridX, preview.GridY, preview.WidthCells, preview.HeightCells))
+                {
+                    UpdateGhostVisual(preview);
+                }
                 if (!preview.IsValid)
                 {
                     // FIX-11 (r10): ham anahtar yok; tek mesajlık krem kart (öncekini ezer).
@@ -952,7 +1264,11 @@ namespace HouseEdge.UI
                     _pendingItem, SelectedPlacement.Quality, cellX, cellY, _rotationQuarterTurns,
                     SelectedPlacement.PlacementId, catalog);
                 CurrentGhost = preview;
-                UpdateGhostVisual(preview);
+                if (preview != null && PlacementLogic.IsFootprintInsideRoom(
+                    room, preview.GridX, preview.GridY, preview.WidthCells, preview.HeightCells))
+                {
+                    UpdateGhostVisual(preview);
+                }
                 if (!preview.IsValid)
                 {
                     PlacementMessage(PlacementFeedback.ForInvalidPlacement(
@@ -1041,6 +1357,57 @@ namespace HouseEdge.UI
             UpdateGhostVisual(CurrentGhost);
         }
 
+        private void AssignDefaultGhostCell(RoomInstanceState room)
+        {
+            if (room == null) return;
+            VenueInstanceState venue = ActiveVenue();
+            GameState state = _session != null ? _session.State : (_buildManager != null ? _buildManager.State : null);
+            IContentCatalog catalog = ResolveCatalog();
+            string excludeId = Mode == PlacementInteractionMode.Moving && SelectedPlacement != null
+                ? SelectedPlacement.PlacementId : "";
+            ItemQuality quality = Mode == PlacementInteractionMode.Moving && SelectedPlacement != null
+                ? SelectedPlacement.Quality : _pendingQuality;
+            int gridX, gridY;
+            if (PlacementLogic.TryFindFirstValidCell(state, venue, room, _pendingItem, quality,
+                _rotationQuarterTurns, excludeId, catalog, out gridX, out gridY))
+            {
+                _ghostX = gridX;
+                _ghostY = gridY;
+                _hasGhostCell = true;
+                return;
+            }
+            if (PlacementLogic.TryFindFirstInRoomCell(room, _pendingItem, _rotationQuarterTurns, out gridX, out gridY))
+            {
+                _ghostX = gridX;
+                _ghostY = gridY;
+                _hasGhostCell = true;
+                return;
+            }
+            _hasGhostCell = false;
+        }
+
+        private bool TrySnapGhostToValidCell(RoomInstanceState room)
+        {
+            if (room == null) return false;
+            VenueInstanceState venue = ActiveVenue();
+            GameState state = _session != null ? _session.State : (_buildManager != null ? _buildManager.State : null);
+            IContentCatalog catalog = ResolveCatalog();
+            string excludeId = Mode == PlacementInteractionMode.Moving && SelectedPlacement != null
+                ? SelectedPlacement.PlacementId : "";
+            ItemQuality quality = Mode == PlacementInteractionMode.Moving && SelectedPlacement != null
+                ? SelectedPlacement.Quality : _pendingQuality;
+            int gridX, gridY;
+            if (!PlacementLogic.TryFindFirstValidCell(state, venue, room, _pendingItem, quality,
+                _rotationQuarterTurns, excludeId, catalog, out gridX, out gridY))
+            {
+                return false;
+            }
+            _ghostX = gridX;
+            _ghostY = gridY;
+            _hasGhostCell = true;
+            return true;
+        }
+
         private void UpdateGhostVisual(PlacementGhostPreview preview)
         {
             if (preview == null) { HideGhost(); return; }
@@ -1048,24 +1415,32 @@ namespace HouseEdge.UI
             if (_ghostRoot == null) return;
             _ghostRoot.SetActive(true);
 
-            Color tint = preview.IsValid
-                ? ItemPlacementView.GhostValidColor
-                : ItemPlacementView.GhostInvalidColor;
-            int needed = Math.Max(1, preview.WidthCells) * Math.Max(1, preview.HeightCells);
+            bool valid = preview.IsValid;
+            Color tint = ItemPlacementView.GhostTint(valid);
+            Color cellColor = ItemPlacementView.GhostCellColor(valid);
+            Color frameColor = ItemPlacementView.GhostFrameColor(valid);
+            int previewWidth = Math.Max(1, preview.WidthCells);
+            int previewHeight = Math.Max(1, preview.HeightCells);
+            _visualGhostX = preview.GridX;
+            _visualGhostY = preview.GridY;
+            _visualGhostWidth = previewWidth;
+            _visualGhostHeight = previewHeight;
+
+            int needed = previewWidth * previewHeight;
             while (_ghostCells.Count < needed)
             {
                 _ghostCells.Add(CreateGhostCell());
             }
             int index = 0;
-            for (int y = 0; y < preview.HeightCells; y++)
+            for (int y = 0; y < previewHeight; y++)
             {
-                for (int x = 0; x < preview.WidthCells; x++)
+                for (int x = 0; x < previewWidth; x++)
                 {
                     SpriteRenderer cell = _ghostCells[index++];
                     IsoWorldPosition center = IsometricGridMath.GridCellCenterToWorld(
                         preview.GridX + x, preview.GridY + y);
                     cell.transform.localPosition = new Vector3(center.X, center.Y, 0f);
-                    cell.color = tint;
+                    cell.color = cellColor;
                     cell.sortingOrder = VenueSorting.ClampBelowUi(VenueSorting.ItemOrder(
                         IsometricGridMath.GetSortingOrder(preview.GridX + x, preview.GridY + y)) + 8);
                     cell.gameObject.SetActive(true);
@@ -1084,16 +1459,49 @@ namespace HouseEdge.UI
                 if (sprite != null)
                 {
                     IsoWorldPosition center = IsometricGridMath.FootprintCenterToWorld(
-                        preview.GridX, preview.GridY, preview.WidthCells, preview.HeightCells);
+                        preview.GridX, preview.GridY, previewWidth, previewHeight);
                     _ghostItemRenderer.transform.localPosition = new Vector3(center.X, center.Y, 0f);
                     _ghostItemRenderer.flipX = ItemPlacementView.IsMirroredQuarterTurn(preview.RotationQuarterTurns);
-                    _ghostItemRenderer.color = preview.IsValid
-                        ? new Color(1f, 1f, 1f, 0.55f) : new Color(1f, 0.5f, 0.5f, 0.4f);
+                    _ghostItemRenderer.color = tint;
                     _ghostItemRenderer.sortingOrder = VenueSorting.ClampBelowUi(VenueSorting.ItemOrder(
                         IsometricGridMath.GetSortingOrder(preview.GridX, preview.GridY,
-                            preview.WidthCells, preview.HeightCells)) + 9);
+                            previewWidth, previewHeight)) + 9);
                 }
             }
+
+            UpdateGhostFrame(preview.GridX, preview.GridY, previewWidth, previewHeight, frameColor);
+            UpdateGhostHint(valid);
+        }
+
+        private void UpdateGhostFrame(int gridX, int gridY, int widthCells, int heightCells, Color frameColor)
+        {
+            Vector2 top, right, bottom, left;
+            PlacementLogic.FootprintCorners(gridX, gridY, widthCells, heightCells,
+                out top, out right, out bottom, out left);
+            int baseOrder = VenueSorting.ClampBelowUi(VenueSorting.ItemOrder(
+                IsometricGridMath.GetSortingOrder(gridX, gridY, widthCells, heightCells)) + 14);
+            PlaceGhostFrameBar(0, top, right, frameColor, baseOrder);
+            PlaceGhostFrameBar(1, right, bottom, frameColor, baseOrder);
+            PlaceGhostFrameBar(2, bottom, left, frameColor, baseOrder);
+            PlaceGhostFrameBar(3, left, top, frameColor, baseOrder);
+        }
+
+        private void PlaceGhostFrameBar(int index, Vector2 from, Vector2 to, Color color, int sortingOrder)
+        {
+            if (index < 0 || index >= _ghostFrameBars.Count) return;
+            SpriteRenderer bar = _ghostFrameBars[index];
+            if (bar == null) return;
+            Vector2 delta = to - from;
+            float length = Mathf.Sqrt(delta.x * delta.x + delta.y * delta.y);
+            float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+            Vector2 mid = (from + to) * 0.5f;
+            bar.transform.localPosition = new Vector3(mid.x, mid.y, 0f);
+            bar.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            // Beyaz 1x1 piksel sprite'ı 1 dünya birimidir; kalınlık ve uzunluk ölçeklenir.
+            bar.transform.localScale = new Vector3(length, ItemPlacementView.GhostFrameThickness, 1f);
+            bar.color = color;
+            bar.sortingOrder = sortingOrder;
+            bar.gameObject.SetActive(true);
         }
 
         private Sprite ResolveGhostSprite(PlacementGhostPreview preview)
@@ -1116,6 +1524,7 @@ namespace HouseEdge.UI
             rootObj.transform.position = origin;
             _ghostRoot = rootObj;
             _diamondSprite = CreateDiamondSprite();
+            _whitePixelSprite = CreateWhitePixelSprite();
 
             var itemObj = new GameObject("GhostItem");
             itemObj.transform.SetParent(_ghostRoot.transform, false);
@@ -1123,6 +1532,18 @@ namespace HouseEdge.UI
             renderer.sortingLayerName = "Default";
             _ghostItemRenderer = renderer;
             itemObj.SetActive(false);
+
+            for (int i = 0; i < 4; i++)
+            {
+                var barObj = new GameObject("GhostFrame" + i);
+                barObj.transform.SetParent(_ghostRoot.transform, false);
+                var barRenderer = barObj.AddComponent<SpriteRenderer>();
+                barRenderer.sprite = _whitePixelSprite;
+                barRenderer.sortingLayerName = "Default";
+                _ghostFrameBars.Add(barRenderer);
+                barObj.SetActive(false);
+            }
+            EnsureGhostHint();
         }
 
         private SpriteRenderer CreateGhostCell()
@@ -1133,6 +1554,17 @@ namespace HouseEdge.UI
             renderer.sprite = _diamondSprite;
             renderer.sortingLayerName = "Default";
             return renderer;
+        }
+
+        private static Sprite CreateWhitePixelSprite()
+        {
+            var texture = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            var pixels = new Color[16];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = Color.white;
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, 4, 4),
+                new Vector2(0.5f, 0.5f), 4f);
         }
 
         private static Sprite CreateDiamondSprite()
@@ -1157,6 +1589,132 @@ namespace HouseEdge.UI
             texture.Apply(false, true);
             return Sprite.Create(texture, new Rect(0, 0, width, height),
                 new Vector2(0.5f, 0.5f), 64f);
+        }
+
+        // --- FIX-23 (VP10-13): hayalet ipucu pili (dünya-uzayı canvas) ---
+
+        private void EnsureGhostHint()
+        {
+            if (_ghostHintCanvas != null || _ghostRoot == null) return;
+            var hintObj = new GameObject("GhostHint",
+                typeof(RectTransform), typeof(Canvas), typeof(Image));
+            hintObj.transform.SetParent(_ghostRoot.transform, false);
+            _ghostHintCanvas = hintObj.GetComponent<Canvas>();
+            _ghostHintCanvas.renderMode = RenderMode.WorldSpace;
+            _ghostHintCanvas.sortingLayerName = "Default";
+            _ghostHintCanvas.sortingOrder = VenueSorting.UiCanvasOrder - 40;
+            _ghostHintRect = hintObj.GetComponent<RectTransform>();
+            _ghostHintRect.anchorMin = new Vector2(0.5f, 0.5f);
+            _ghostHintRect.anchorMax = new Vector2(0.5f, 0.5f);
+            _ghostHintRect.pivot = new Vector2(0.5f, 0.5f);
+            _ghostHintRect.sizeDelta = new Vector2(
+                PlacementGhostHintLayout.HintWidth, PlacementGhostHintLayout.HintHeight);
+
+            _ghostHintPillSprite = CreateHintPillSprite();
+            var background = hintObj.GetComponent<Image>();
+            background.sprite = _ghostHintPillSprite;
+            background.type = Image.Type.Sliced;
+            background.color = Color.white;
+            background.raycastTarget = false;
+
+            var labelObj = new GameObject("Label", typeof(RectTransform));
+            labelObj.transform.SetParent(hintObj.transform, false);
+            var labelRect = labelObj.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(PlacementGhostHintLayout.HintPaddingX, 4f);
+            labelRect.offsetMax = new Vector2(-PlacementGhostHintLayout.HintPaddingX, -4f);
+            _ghostHintLabel = labelObj.AddComponent<TextMeshProUGUI>();
+            _ghostHintLabel.text = PlacementGhostHintLayout.HintText;
+            _ghostHintLabel.fontSize = PlacementGhostHintLayout.HintFontSize;
+            _ghostHintLabel.fontSizeMax = PlacementGhostHintLayout.HintFontSize;
+            _ghostHintLabel.fontSizeMin = 14f;
+            _ghostHintLabel.enableAutoSizing = true;
+            _ghostHintLabel.alignment = TextAlignmentOptions.Center;
+            _ghostHintLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            _ghostHintLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            _ghostHintLabel.overflowMode = TextOverflowModes.Ellipsis;
+            _ghostHintLabel.color = PlacementGhostHintLayout.TextColor;
+            _ghostHintLabel.raycastTarget = false;
+            UiFontRegistry.ApplySemiBold(_ghostHintLabel);
+            hintObj.SetActive(false);
+        }
+
+        private void UpdateGhostHint(bool valid)
+        {
+            if (_ghostHintCanvas == null) return;
+            _ghostHintCanvas.gameObject.SetActive(true);
+            if (_ghostHintLabel != null)
+            {
+                _ghostHintLabel.text = PlacementGhostHintLayout.HintText;
+            }
+            UpdateGhostHintTransform();
+        }
+
+        private void UpdateGhostHintTransform()
+        {
+            if (_ghostHintCanvas == null || !_ghostHintCanvas.gameObject.activeSelf) return;
+            Camera camera = ResolveCamera();
+            if (camera == null || Screen.height <= 0) return;
+            Vector3 origin = ResolveItemsOrigin();
+            Vector2 topAnchor = PlacementLogic.FootprintTopAnchor(
+                _visualGhostX, _visualGhostY, _visualGhostWidth, _visualGhostHeight);
+            Vector3 anchorWorld = origin + new Vector3(topAnchor.x, topAnchor.y + 0.22f, 0f);
+            Vector3 screen = camera.WorldToScreenPoint(
+                new Vector3(anchorWorld.x, anchorWorld.y, Mathf.Abs(camera.transform.position.z)));
+            float sx = screen.x * (HudLayout.ReferenceWidth / Mathf.Max(1f, Screen.width));
+            float sy = (Screen.height - screen.y) * (HudLayout.ReferenceHeight / Mathf.Max(1f, Screen.height));
+            Rect rect = PlacementGhostHintLayout.ResolveRect(sx, sy);
+            float pixelX = (rect.x + rect.width * 0.5f) * (Screen.width / HudLayout.ReferenceWidth);
+            float pixelY = (HudLayout.ReferenceHeight - (rect.y + rect.height * 0.5f))
+                * (Screen.height / HudLayout.ReferenceHeight);
+            float worldUnitsPerPixel = camera.orthographicSize * 2f / Mathf.Max(1f, Screen.height);
+            Vector3 worldCenter = camera.ScreenToWorldPoint(
+                new Vector3(pixelX, pixelY, Mathf.Abs(camera.transform.position.z)));
+            worldCenter.z = 0f;
+            // Canvas _ghostRoot altında; kök orijin konumunda (0,0,0) ölçek 1.
+            _ghostHintRect.position = worldCenter;
+            float scale = worldUnitsPerPixel;
+            _ghostHintRect.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        private static Sprite CreateHintPillSprite()
+        {
+            int w = Mathf.RoundToInt(PlacementGhostHintLayout.HintWidth);
+            int h = Mathf.RoundToInt(PlacementGhostHintLayout.HintHeight);
+            float radius = PlacementGhostHintLayout.HintCornerRadius;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[w * h];
+            Color32 fill = PlacementGhostHintLayout.SurfaceColor;
+            Color32 border = PlacementGhostHintLayout.BorderColor;
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float qx = Mathf.Max(0f, Mathf.Max(radius - (x + 0.5f), (x + 0.5f) - (w - radius)));
+                    float qy = Mathf.Max(0f, Mathf.Max(radius - (y + 0.5f), (y + 0.5f) - (h - radius)));
+                    float dist = Mathf.Sqrt(qx * qx + qy * qy);
+                    float inside = Mathf.Clamp01(radius - dist + 0.5f);
+                    if (inside <= 0f) { pixels[y * w + x] = new Color(0f, 0f, 0f, 0f); continue; }
+                    Color c = dist > radius - 2.2f ? border : fill;
+                    c.a = 0.94f * inside;
+                    pixels[y * w + x] = c;
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f,
+                0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+            sprite.name = "PlacementGhostHintPill";
+            return sprite;
+        }
+
+        private void LateUpdate()
+        {
+            if (_ghostRoot == null || !_ghostRoot.activeSelf) return;
+            UpdateGhostHintTransform();
         }
 
         private void HideGhost()

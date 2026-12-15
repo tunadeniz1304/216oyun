@@ -1674,6 +1674,18 @@ namespace HouseEdge.Editor
             layout.childForceExpandHeight = false;
             layout.childForceExpandWidth = true;
             layout.childAlignment = TextAnchor.UpperLeft;
+
+            // FIX-23 (VP10-05): mekân üzerindeki dünya olay pinleri bu kökte
+            // runtime'da üretilir (InstantEventBar.RefreshWorldPins); tam ekran
+            // gerilmiş şeffaf katman, olay yokken kapalıdır.
+            var worldPinsObj = Child(root, InstantEventBar.WorldPinsRootName, typeof(RectTransform));
+            var worldPinsRect = worldPinsObj.GetComponent<RectTransform>();
+            worldPinsRect.anchorMin = Vector2.zero;
+            worldPinsRect.anchorMax = Vector2.one;
+            worldPinsRect.offsetMin = Vector2.zero;
+            worldPinsRect.offsetMax = Vector2.zero;
+            worldPinsObj.SetActive(false);
+
             card.SetActive(false);
         }
 
@@ -1924,28 +1936,30 @@ namespace HouseEdge.Editor
             choicesLayout.childForceExpandWidth = true;
             choicesLayout.childAlignment = TextAnchor.MiddleLeft;
 
-            // Sağ üstte görünür kapat X (altın çerçeve + lacivert iç + krem X).
+            // FIX-23 (r10 / VP10-12): sağ üstte 44×44 krem-altın kapsül X düğmesi;
+            // kart kenarından 16 px iç pay, koyu lacivert 22 px X, hover'da altın
+            // dolgu. Diğer modalların krem/gold X diliyle aynı aile.
             var closeObj = Child(card, "CloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
             var closeImage = closeObj.GetComponent<Image>();
-            if (cardSprite != null)
+            Sprite closeSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            if (closeSprite != null)
             {
-                closeImage.sprite = cardSprite;
+                closeImage.sprite = closeSprite;
                 closeImage.type = Image.Type.Sliced;
             }
-            closeImage.color = UiTheme.GoldBorder;
+            closeImage.color = DecisionEventCard.CloseSurfaceColor;
+            var closeOutline = closeObj.AddComponent<Outline>();
+            closeOutline.effectColor = DecisionEventCard.CloseBorderColor;
+            closeOutline.effectDistance = new Vector2(2.2f, -2.2f);
+            closeOutline.useGraphicAlpha = false;
             var closeRect = closeObj.GetComponent<RectTransform>();
             closeRect.anchorMin = new Vector2(1f, 1f);
             closeRect.anchorMax = new Vector2(1f, 1f);
             closeRect.pivot = new Vector2(1f, 1f);
             closeRect.anchoredPosition = new Vector2(-DecisionEventCard.CloseRight, -DecisionEventCard.CloseTop);
             closeRect.sizeDelta = new Vector2(DecisionEventCard.CloseSize, DecisionEventCard.CloseSize);
-            var closeInner = Child(closeObj.transform, "Inner", typeof(RectTransform), typeof(Image));
-            var closeInnerImage = closeInner.GetComponent<Image>();
-            closeInnerImage.color = UiTheme.Navy700;
-            closeInnerImage.raycastTarget = false;
-            StretchFull(closeInner.GetComponent<RectTransform>(), 2.5f, 2.5f, -2.5f, -2.5f);
             var closeLabel = MakeText(ctx, closeObj.transform, "Label", "X", DecisionEventCard.CloseFontSize,
-                TextAlignmentOptions.Center, true, UiTheme.Light100);
+                TextAlignmentOptions.Center, true, DecisionEventCard.CloseLabelColor);
             closeLabel.fontSize = DecisionEventCard.CloseFontSize;
             closeLabel.fontSizeMax = DecisionEventCard.CloseFontSize;
             closeLabel.fontSizeMin = 14f;
@@ -1960,8 +1974,8 @@ namespace HouseEdge.Editor
             closeButton.colors = new ColorBlock
             {
                 normalColor = Color.white,
-                highlightedColor = new Color(1.18f, 1.18f, 1.16f, 1f),
-                pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f),
+                highlightedColor = DecisionEventCard.CloseHoverTint,
+                pressedColor = new Color(0.88f, 0.86f, 0.82f, 1f),
                 selectedColor = Color.white,
                 disabledColor = new Color(0.78f, 0.78f, 0.82f, 1f),
                 colorMultiplier = 1f,
