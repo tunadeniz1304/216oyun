@@ -102,7 +102,7 @@ namespace HouseEdge.Editor
             bandOutline.effectDistance = new Vector2(1f, -1f);
             bandOutline.effectColor = new Color(ModalGoldColor.r, ModalGoldColor.g, ModalGoldColor.b, 0.30f);
 
-            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "STREET HI-LO MINI-GAME",
+            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "HI-LO MINI-GAME",
                 MiniGameHostLayout.TitleFontSize, TextAlignmentOptions.Center, false, ModalTextColor);
             title.characterSpacing = 1.5f;
             StyleMiniGameLabel(title, MiniGameHostLayout.TitleFontSize, MiniGameHostLayout.TitleFontSizeMin,
@@ -237,6 +237,9 @@ namespace HouseEdge.Editor
             tableText.gameObject.SetActive(false);
 
             FillMiniGameCardSprites(root.GetComponent<MiniGamePlayerHost>());
+            // FIX-6 / BUG-R7-01: host prefabı varsayılan olarak KAPALI kaydedilir;
+            // yalnız MiniGamePlayerHost.Open() (Venue + Open + koltuk) aktifleştirir.
+            root.gameObject.SetActive(false);
         }
 
         private static RectTransform MakeMiniGamePanel(BuilderContext ctx, Transform root)

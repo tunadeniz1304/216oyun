@@ -1108,7 +1108,9 @@ namespace HouseEdge.Editor
                 rect.offsetMin = Vector2.zero;
                 rect.offsetMax = Vector2.zero;
             }
-            instance.SetActive(active);
+            // FIX-6: mini oyun hostu sahneye her zaman kapalı girer; runtime Open() açar.
+            bool keepInactive = prefabName == "MiniGameHostPanel";
+            instance.SetActive(active && !keepInactive);
         }
 
         // Arka plan sprite'ini kamera gorunur yuksekligine (orthoSize 5 -> 10

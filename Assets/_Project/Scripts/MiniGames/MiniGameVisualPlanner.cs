@@ -184,6 +184,12 @@ namespace HouseEdge.MiniGames
             return Math.Max(0, cash);
         }
 
+        /// <summary>Bahis rayındaki tavan etiketi (BUG-R8-09: kasa varken asla "Max $0" olmaz).</summary>
+        public static string MaxBetLabel(int cash)
+        {
+            return "Max $" + MaxBetForCash(cash);
+        }
+
         /// <summary>Fiş ekle/çıkar; sonuç [0, tavan] aralığına kelepçelenir (tavan 0 ise üst sınır yok sayılmaz, 0 kalır).</summary>
         public static int ApplyChip(int currentBet, int chipAmount, int maxBet)
         {
