@@ -86,6 +86,18 @@ namespace HouseEdge.UI
         public const float BetChipLabelFontSize = 16f;
         public const float BetChipLabelFontSizeMin = 16f;
 
+        // Fişlerin düğme görüntüsü şeffaf (görsel çocuk Face/Label'da); Button
+        // ColorTint yalnız onu boyadığından devre dışı fiş hiç sönmüyordu. Bahis
+        // sınırını aşan ya da el sürerken basılamayan fiş ve −/+ düğmesi bu alfayla
+        // çizilir.
+        public const float BetControlDisabledAlpha = 0.4f;
+
+        /// <summary>Fiş bahse eklenebilir mi: düzenlenebilir ve bahis + fiş ≤ üst sınır.</summary>
+        public static bool IsBetChipAvailable(int bet, int amount, int maxBet, bool editable)
+        {
+            return editable && amount > 0 && bet + amount <= maxBet;
+        }
+
         /// <summary>Fiş düğmesi kutusu (panel-yerel): 5 fiş 80×56, aralar 8 px.</summary>
         public static UiLayoutRect BetChipButtonRect(int index)
         {

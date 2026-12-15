@@ -1380,9 +1380,32 @@ namespace HouseEdge.UI
             Button button = buttonTransform.GetComponent<Button>();
             if (button != null)
             {
+                ColorBlock colors = button.colors;
+                colors.disabledColor = Color.white;
+                button.colors = colors;
                 UiPressPop.Attach(button);
                 button.onClick.AddListener(PlayUiClickSound);
             }
+            EnsureCanvasGroup(buttonTransform);
+        }
+
+        private static CanvasGroup EnsureCanvasGroup(Transform target)
+        {
+            if (target == null) return null;
+            CanvasGroup group = target.GetComponent<CanvasGroup>();
+            if (group == null) group = target.gameObject.AddComponent<CanvasGroup>();
+            return group;
+        }
+
+        /// <summary>Bahis rayındaki fiş / −/+ düğmesini açar-kapar ve kapalıyken söndürür.</summary>
+        private void SetBetControlAvailable(string path, bool available)
+        {
+            Transform target = transform.Find(path);
+            if (target == null) return;
+            Button button = target.GetComponent<Button>();
+            if (button != null) button.interactable = available;
+            CanvasGroup group = target.GetComponent<CanvasGroup>();
+            if (group != null) group.alpha = available ? 1f : MiniTableTheme.BetControlDisabledAlpha;
         }
 
         private Sprite BetChipSpriteFor(int index)
@@ -1523,6 +1546,7 @@ namespace HouseEdge.UI
                     UiPressPop.Attach(button);
                     button.onClick.AddListener(PlayUiClickSound);
                 }
+                EnsureCanvasGroup(chip);
             }
             ApplyBetChipSelection();
         }
@@ -3145,12 +3169,13 @@ namespace HouseEdge.UI
             ApplyHiLoRailSelection();
             _selectedBetChipIndex = MiniTableTheme.SelectedBetChipIndex(bet);
             ApplyBetChipSelection();
-            SetButtonInteractable("BetMinusButton", editable && bet > minBet);
-            SetButtonInteractable("BetPlusButton", editable && bet < maxBet);
+            SetBetControlAvailable("BetMinusButton", editable && bet > minBet);
+            SetBetControlAvailable("BetPlusButton", editable && bet < maxBet);
             for (int i = 0; i < MiniTableTheme.BetChipValues.Length; i++)
             {
                 int amount = MiniTableTheme.BetChipValues[i];
-                SetButtonInteractable("Chip" + amount + "Button", editable && bet + amount <= maxBet);
+                SetBetControlAvailable("Chip" + amount + "Button",
+                    MiniTableTheme.IsBetChipAvailable(bet, amount, maxBet, editable));
             }
             for (int i = 0; i < StreetMiniTableLayout.HiLoRailChipValues.Length; i++)
             {

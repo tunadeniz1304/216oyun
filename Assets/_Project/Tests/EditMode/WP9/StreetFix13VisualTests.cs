@@ -150,6 +150,19 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(0, MiniTableTheme.SelectedBetChipIndex(5), "min altı -> $10");
         }
 
+        [Test]
+        public void BetChips_OverTheLimitOrMidHand_AreUnavailableAndDimmed()
+        {
+            // Maks $22 (nakit $148): $10 eklenemez çünkü 22+10 > 22; bahis $10 iken eklenir.
+            Assert.IsTrue(MiniTableTheme.IsBetChipAvailable(10, 10, 22, true));
+            Assert.IsFalse(MiniTableTheme.IsBetChipAvailable(22, 10, 22, true), "sınırı aşan fiş kapalı");
+            Assert.IsFalse(MiniTableTheme.IsBetChipAvailable(10, 25, 22, true));
+            Assert.IsTrue(MiniTableTheme.IsBetChipAvailable(0, 500, 500, true), "tam sınır açık");
+            Assert.IsFalse(MiniTableTheme.IsBetChipAvailable(10, 10, 500, false), "el sürerken fiş kapalı");
+            // Kapalı fiş ayırt edilir ama değeri hâlâ seçilir.
+            Assert.That(MiniTableTheme.BetControlDisabledAlpha, Is.InRange(0.3f, 0.5f));
+        }
+
         // ------------------------------------------------------- sokak etiketleri
 
         [Test]
