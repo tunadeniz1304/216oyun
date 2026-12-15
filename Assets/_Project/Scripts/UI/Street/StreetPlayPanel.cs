@@ -106,6 +106,7 @@ namespace HouseEdge.UI
             {
                 _tableView.CrapsGuessSelected += OnCrapsGuessSelected;
                 _tableView.CupClicked += OnCupClicked;
+                _tableView.ChipSelected += ChangeBet;
             }
 
             if (_reflexView == null) _reflexView = GetComponentInChildren<ReflexKeyboardView>();
@@ -484,6 +485,8 @@ namespace HouseEdge.UI
         private void Act(MiniGameAction action)
         {
             if (_streetController == null || _activeSession == null || action == null) return;
+            var chain = StreetCheatEffects.UnwrapHiLo(_activeSession);
+            CardState previous = chain != null ? chain.CurrentCard : default(CardState);
             MiniGameRoundResult result;
             try
             {
@@ -498,6 +501,8 @@ namespace HouseEdge.UI
             if (result != null)
             {
                 ShowHandResult(result);
+                if (chain != null && _tableView != null)
+                    _tableView.ShowHiLoResult(previous, chain.CurrentCard, action.ActionId);
                 if (_session != null) _session.RaiseStateChanged();
             }
             else

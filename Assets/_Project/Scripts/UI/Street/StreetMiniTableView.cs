@@ -384,6 +384,7 @@ namespace HouseEdge.UI
 
         public event Action<string> CrapsGuessSelected;
         public event Action<int> CupClicked;
+        public event Action<int> ChipSelected;
 
         private GameObject _root;
         private TextMeshProUGUI _titleText;
@@ -894,6 +895,7 @@ namespace HouseEdge.UI
                             StreetMiniTableLayout.ChipIconSize, StreetMiniTableLayout.ChipIconSize));
                 }
                 TextMeshProUGUI label = UiLookup.FindText(chip, "Label");
+                UiLookup.SetText(label, "+$" + StreetMiniTableLayout.HiLoRailChipValues[i]);
                 // FIX-13: fiş değeri açık krem düğmede koyu mürekkeple okunur (12.7:1);
                 // ikon varsa etiket ikonun sağına yerleşir, sprite üstüne binmez.
                 StyleText(label, StreetMiniTableLayout.ChipLabelFontSize, StreetMiniTableLayout.ChipLabelFontSizeMin,
@@ -1075,6 +1077,7 @@ namespace HouseEdge.UI
                 StreetMiniTableLayout.HiLoPotRect);
 
             EnsureHiLoPrompt(hiLo);
+            if (_potText != null) _potText.transform.SetAsLastSibling();
             EnsureHiLoArrow(hiLo);
             EnsureHiLoOpenPlaceholder(hiLo);
             EnsureHiLoDeck(hiLo);
@@ -1372,7 +1375,11 @@ namespace HouseEdge.UI
                         PlaceRelativeNode(cellObj.transform, cellLocal);
                         var cellImage = cellObj.GetComponent<Image>();
                         UiRoundedStyle.ApplySurface(cellImage, HiLoRailCellColor(false));
-                        cellImage.raycastTarget = false;
+                        cellImage.raycastTarget = true;
+                        int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
+                        var button = cellObj.AddComponent<Button>();
+                        button.targetGraphic = cellImage;
+                        button.onClick.AddListener(() => ChipSelected?.Invoke(amount));
                         _hiLoRailCells[i] = cellImage;
 
                         UiLayoutRect chipGlobal = StreetMiniTableLayout.HiLoRailChipRect(i);
@@ -2046,12 +2053,17 @@ namespace HouseEdge.UI
                 "Max $" + maxBet + " · min $" + minBet + " · cash $" + cash);
             _selectedRailChipIndex = StreetMiniTableLayout.SelectedRailChipIndex(bet);
             ApplyHiLoRailSelection();
-            SetButtonInteractable("BetMinusButton", editable);
-            SetButtonInteractable("BetPlusButton", editable);
-            SetButtonInteractable("Chip10Button", editable);
-            SetButtonInteractable("Chip25Button", editable);
-            SetButtonInteractable("Chip50Button", editable);
-            SetButtonInteractable("Chip100Button", editable);
+            SetButtonInteractable("BetMinusButton", editable && bet > minBet);
+            SetButtonInteractable("BetPlusButton", editable && bet < maxBet);
+            for (int i = 0; i < StreetMiniTableLayout.HiLoRailChipValues.Length; i++)
+            {
+                int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
+                SetButtonInteractable("Chip" + amount + "Button", editable && bet + amount <= maxBet);
+                if (_hiLoRailCells == null || _hiLoRailCells[i] == null) continue;
+                bool available = editable && amount >= minBet && amount <= maxBet;
+                _hiLoRailCells[i].GetComponent<Button>().interactable = available;
+                if (_hiLoRailLabels[i] != null) _hiLoRailLabels[i].alpha = available ? 1f : 0.5f;
+            }
             UiLookup.SetActive(transform, "StartHandButton", editable);
             SetButtonInteractable("StartHandButton", editable && maxBet >= minBet);
         }
@@ -2075,6 +2087,17 @@ namespace HouseEdge.UI
                 _hiLoOpenPlaceholder.SetActive(openSprite == null);
             RefreshHiLoPromptState();
             RefreshHiLoIdleGuideVisibility();
+        }
+
+        public void ShowHiLoResult(CardState previous, CardState drawn, string actionId)
+        {
+            bool cashOut = actionId == MiniGameActionIds.CashOut;
+            SetHiLoCards(GetCardSprite(previous), CardLabel(previous),
+                cashOut ? null : GetCardSprite(drawn), cashOut ? "" : CardLabel(drawn), "");
+            string call = actionId == MiniGameActionIds.GuessHigh ? "Higher" : "Lower";
+            string actual = drawn.Rank == previous.Rank ? "Same rank"
+                : drawn.Rank > previous.Rank ? "Higher" : "Lower";
+            UiLookup.SetText(_hiLoPromptText, cashOut ? "Cashed out" : "Your call: " + call + " · Draw: " + actual);
         }
 
         public Sprite CardBackSprite { get { return _cardBackSprite; } }
