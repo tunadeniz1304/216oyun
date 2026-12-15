@@ -252,5 +252,19 @@ namespace HouseEdge.Tests.W3
             }
             return state;
         }
+
+        [Test]
+        public void MainMenuContinue_LoadsAutosaveDirectly_SlotsOnlyWithoutIt()
+        {
+            // QA rehberi: Continue son otomatik kaydı yükler; Load Game kartları açar.
+            Assert.AreEqual(HouseEdge.UI.MainMenuController.ContinueRoute.LoadAutosave,
+                HouseEdge.UI.MainMenuController.ResolveContinueRoute(true, true));
+            Assert.AreEqual(HouseEdge.UI.MainMenuController.ContinueRoute.LoadAutosave,
+                HouseEdge.UI.MainMenuController.ResolveContinueRoute(true, false));
+            Assert.AreEqual(HouseEdge.UI.MainMenuController.ContinueRoute.OpenSlots,
+                HouseEdge.UI.MainMenuController.ResolveContinueRoute(false, true));
+            Assert.AreEqual(HouseEdge.UI.MainMenuController.ContinueRoute.None,
+                HouseEdge.UI.MainMenuController.ResolveContinueRoute(false, false));
+        }
     }
 }
