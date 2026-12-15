@@ -120,6 +120,71 @@ namespace HouseEdge.Tests.UXDEF
             Assert.LessOrEqual(NightReportPanel.MilestoneStarSize, NightReportPanel.MilestoneTextInset);
         }
 
+        // ------------------------------------------------------------ R12-FIX: milestone ikonları
+
+        [Test]
+        public void ReportMilestoneBadges_IconGroupStaysLeftOfText_NoOverlap()
+        {
+            // R14 karesi: 4 yıldız "Milestones:" etiketinin ÜSTÜNE biniyordu. Yeni düzen:
+            // yıldızlar ayrı ikon grubu, metin x'i grup genişliği + 8 px'ten başlar.
+            UiLayoutRect column = NightReportPanel.NotesColumn;
+            UiLayoutRect screen = new UiLayoutRect(0f, 0f, 1920f, 1080f);
+            Assert.IsTrue(column.Inside(screen), "not sütunu 1920x1080 içinde");
+            Assert.LessOrEqual(column.Right, NightReportPanel.ReportPanelWidth - 20f,
+                "not sütunu panel iç payını aşmaz");
+            for (int count = 1; count <= NightReportPanel.MaxMilestoneBadges; count++)
+            {
+                float groupWidth = NightReportPanel.MilestoneIconGroupWidth(count);
+                float inset = NightReportPanel.MilestoneTextInsetFor(count);
+                UiLayoutRect text = NightReportPanel.MilestoneTextRect(count, column);
+                Assert.AreEqual(groupWidth + NightReportPanel.MilestoneIconPadding, inset, 0.01f,
+                    "metin iç payı = ikon grubu + 8 px");
+                Assert.AreEqual(column.X + inset, text.X, 0.01f, "metin x'i ikon grubunun sağında");
+                Assert.Greater(text.Width, 200f, "kalan metin genişliği 2 satırlık listeyi saracak kadar geniş");
+                Assert.AreEqual(column.Right, text.Right, 0.01f, "metin sağ kenarı sütunla hizalı");
+                Assert.IsTrue(text.Inside(column));
+                float groupRight = column.X + groupWidth;
+                Assert.LessOrEqual(groupRight + NightReportPanel.MilestoneIconPadding, text.X + 0.01f,
+                    "ikon grubu ile metin arasında en az 8 px nefes var");
+                UiLayoutRect previous = new UiLayoutRect(0f, 0f, 0f, 0f);
+                for (int i = 0; i < count; i++)
+                {
+                    UiLayoutRect star = NightReportPanel.MilestoneBadgeRect(i, count, column.X, column.Y + 3f);
+                    Assert.IsTrue(star.Inside(column), "yıldız " + i + " sütun içinde");
+                    Assert.IsTrue(star.Inside(screen), "yıldız " + i + " ekran içinde");
+                    Assert.IsFalse(star.Intersects(text), "yıldız " + i + " metin rect'iyle kesişmemeli");
+                    if (i > 0)
+                        Assert.IsFalse(star.Intersects(previous), "yıldızlar birbirine binmemeli");
+                    previous = star;
+                }
+                // Son yıldızın sağ kenarı metnin başlangıcına değmez.
+                Assert.LessOrEqual(previous.Right + NightReportPanel.MilestoneIconPadding, text.X + 0.01f);
+            }
+            Assert.AreEqual(0f, NightReportPanel.MilestoneIconGroupWidth(0), "milestone yoksa ikon grubu yok");
+            Assert.AreEqual(0f, NightReportPanel.MilestoneTextInsetFor(0), "milestone yoksa metin tam genişlik");
+            Assert.AreEqual(column.Width, NightReportPanel.MilestoneTextRect(0, column).Width, 0.01f);
+        }
+
+        [Test]
+        public void ReportMilestoneBadges_LongListWrapsInsideNarrowerTextRect()
+        {
+            // Uzun milestone listesi 2+ satıra sarar: metin kutusu daralır ama ikonların
+            // altına taşmaz (metin sol kenarı ikon grubunun sağındadır).
+            UiLayoutRect column = NightReportPanel.NotesColumn;
+            for (int count = 1; count <= NightReportPanel.MaxMilestoneBadges; count++)
+            {
+                UiLayoutRect text = NightReportPanel.MilestoneTextRect(count, column);
+                float groupWidth = NightReportPanel.MilestoneIconGroupWidth(count);
+                Assert.GreaterOrEqual(text.X - column.X, groupWidth + 8f - 0.01f);
+                Assert.LessOrEqual(text.Height, column.Height, "metin sütun yüksekliğini aşmaz");
+                Assert.GreaterOrEqual(text.Y, column.Y);
+            }
+            // 4 ikonlu tipik durumda metin hâlâ rahat iki satır sığdıracak genişlikte.
+            UiLayoutRect four = NightReportPanel.MilestoneTextRect(NightReportPanel.MaxMilestoneBadges, column);
+            Assert.GreaterOrEqual(four.Width, 320f);
+            Assert.GreaterOrEqual(NightReportPanel.MilestoneIconPadding, 8f);
+        }
+
         // ------------------------------------------------------------ sonuç şeridi
 
         [Test]
