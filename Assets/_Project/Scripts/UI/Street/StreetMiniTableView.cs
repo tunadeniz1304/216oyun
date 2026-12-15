@@ -395,6 +395,10 @@ namespace HouseEdge.UI
 
         private GameObject _hiLoVisual;
         private Image _openCardImage;
+        private Outline _openCardOutline;
+        private Image _openCardGlow;
+        private JuiceFlash _openCardGlowFlash;
+        private bool _diceResultHighlight;
         private Image _nextCardImage;
         private TextMeshProUGUI _openCardLabel;
         private TextMeshProUGUI _nextCardLabel;
@@ -562,6 +566,7 @@ namespace HouseEdge.UI
             _overImage = UiLookup.FindImage(transform, "CrapsVisual/OverButton");
             _underLabel = _underImage != null ? UiLookup.FindText(_underImage.transform, "Label") : null;
             _overLabel = _overImage != null ? UiLookup.FindText(_overImage.transform, "Label") : null;
+            EnsureStreetJuice();
             WireButton("CrapsVisual/UnderButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessUnder); });
             WireButton("CrapsVisual/OverButton", delegate { if (CrapsGuessSelected != null) CrapsGuessSelected(StreetCrapsSession.GuessOver); });
 
@@ -1696,6 +1701,80 @@ namespace HouseEdge.UI
             return _hiLoSelectedRingSprite;
         }
 
+        /// <summary>
+        /// UI-G4: sokak masasında host ile aynı oyun dili — Hi-Lo açık kartı için altın
+        /// çerçeve + parlama, barbut UNDER/OVER kapsüllerinde ikon, tüm eylem
+        /// kapsüllerinde basma popu. Tek sefer kurulur.
+        /// </summary>
+        private void EnsureStreetJuice()
+        {
+            if (_openCardImage != null)
+            {
+                _openCardOutline = _openCardImage.GetComponent<Outline>();
+                if (_openCardOutline == null) _openCardOutline = _openCardImage.gameObject.AddComponent<Outline>();
+                _openCardOutline.effectDistance = new Vector2(3f, -3f);
+                _openCardOutline.effectColor = new Color(0f, 0f, 0f, 0f);
+                Transform parent = _openCardImage.transform.parent;
+                if (parent != null && _openCardGlow == null)
+                {
+                    Transform found = parent.Find("OpenCardWinGlow");
+                    if (found != null) _openCardGlow = found.GetComponent<Image>();
+                    if (_openCardGlow == null)
+                    {
+                        var obj = new GameObject("OpenCardWinGlow", typeof(RectTransform), typeof(Image));
+                        obj.transform.SetParent(parent, false);
+                        _openCardGlow = obj.GetComponent<Image>();
+                        _openCardGlow.sprite = MiniGameJuiceSprites.Glow();
+                        _openCardGlow.color = new Color(1f, 0.86f, 0.45f, 0.55f);
+                        _openCardGlow.raycastTarget = false;
+                        var glowRect = obj.GetComponent<RectTransform>();
+                        glowRect.anchorMin = new Vector2(0.5f, 0.5f);
+                        glowRect.anchorMax = new Vector2(0.5f, 0.5f);
+                        glowRect.pivot = new Vector2(0.5f, 0.5f);
+                        glowRect.sizeDelta = new Vector2(196f, 258f);
+                        var cardRect = _openCardImage.rectTransform;
+                        glowRect.anchoredPosition = cardRect.anchoredPosition;
+                        glowRect.SetSiblingIndex(cardRect.GetSiblingIndex());
+                    }
+                    if (_openCardGlow != null)
+                    {
+                        _openCardGlowFlash = _openCardGlow.gameObject.GetComponent<JuiceFlash>();
+                        if (_openCardGlowFlash == null)
+                            _openCardGlowFlash = _openCardGlow.gameObject.AddComponent<JuiceFlash>();
+                        _openCardGlow.gameObject.SetActive(false);
+                    }
+                }
+            }
+            AddGuessButtonIcon(_underImage, MiniGameIconKind.Down);
+            AddGuessButtonIcon(_overImage, MiniGameIconKind.Up);
+            UiPressPop.Attach(_underImage != null ? _underImage.GetComponent<Button>() : null);
+            UiPressPop.Attach(_overImage != null ? _overImage.GetComponent<Button>() : null);
+        }
+
+        private static void AddGuessButtonIcon(Image button, MiniGameIconKind kind)
+        {
+            if (button == null) return;
+            if (button.transform.Find("GuessIcon") != null) return;
+            var obj = new GameObject("GuessIcon", typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(button.transform, false);
+            var image = obj.GetComponent<Image>();
+            image.sprite = MiniGameJuiceSprites.Icon(kind);
+            image.color = UiTheme.Ink900;
+            image.raycastTarget = false;
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(26f, 0f);
+            rect.sizeDelta = new Vector2(22f, 22f);
+            TextMeshProUGUI label = UiLookup.FindText(button.transform, "Label");
+            if (label != null)
+            {
+                label.rectTransform.offsetMin = new Vector2(40f, 2f);
+                label.rectTransform.offsetMax = new Vector2(-10f, -2f);
+            }
+        }
+
         private void ApplyVisualTextStyles()
         {
             StyleText(_potText, StreetMiniTableLayout.HiLoPotFontSize, StreetMiniTableLayout.HiLoPotFontSizeMin,
@@ -1704,7 +1783,10 @@ namespace HouseEdge.UI
                 StreetCream, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             StyleText(_nextCardLabel, StreetMiniTableLayout.CardLabelFontSize, StreetMiniTableLayout.CardLabelFontSizeMin,
                 StreetCream, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
-            StyleText(_diceSumText, 26f, 20f, UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+            // UI-G4: zar sonucu büyük ve altın (masanın en okunur öğesi).
+            StyleText(_diceSumText, _diceResultHighlight ? 36f : 26f, 20f,
+                _diceResultHighlight ? UiTheme.Gold400 : UiTheme.Light100,
+                TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             StyleText(_shellPromptText, StreetMiniTableLayout.ShellPromptFontSize, StreetMiniTableLayout.ShellPromptFontSizeMin,
                 UiTheme.Light100, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             StyleText(_playerCardLabel, StreetMiniTableLayout.CardLabelFontSize, 18f, UiTheme.Light100,
@@ -1873,6 +1955,7 @@ namespace HouseEdge.UI
                 var frame = button.GetComponent<StreetActionHoverFrame>();
                 if (frame == null) frame = button.gameObject.AddComponent<StreetActionHoverFrame>();
                 frame.ResetFrame(outline);
+                UiPressPop.Attach(button);
 
                 if (label != null)
                 {
@@ -1940,6 +2023,20 @@ namespace HouseEdge.UI
             UiLookup.SetText(_resultText, text ?? "");
             if (_resultText != null)
                 _resultText.color = ResultForeground(favourable);
+            // UI-G4: kazanan Hi-Lo kartı altın çerçeve + kısa parlama (host ile aynı dil).
+            bool win = favourable && !string.IsNullOrEmpty(text) && _openCardImage != null
+                && _openCardImage.sprite != null && _openCardImage.enabled;
+            if (_openCardOutline != null)
+            {
+                _openCardOutline.effectColor = win
+                    ? new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0.95f)
+                    : new Color(0f, 0f, 0f, 0f);
+            }
+            if (win && _openCardGlow != null)
+            {
+                _openCardGlow.gameObject.SetActive(true);
+                if (_openCardGlowFlash != null) _openCardGlowFlash.Play();
+            }
         }
 
         public void SetBetInfo(int bet, int minBet, int maxBet, int cash, bool editable)
@@ -2045,6 +2142,7 @@ namespace HouseEdge.UI
         {
             SetCardImage(_dice1Image, GetDiceSprite(die1));
             SetCardImage(_dice2Image, GetDiceSprite(die2));
+            _diceResultHighlight = die1 > 0 && die2 > 0;
             UiLookup.SetText(_diceSumText, sumText ?? "");
         }
 
@@ -2052,6 +2150,7 @@ namespace HouseEdge.UI
         {
             SetCardImage(_dice1Image, null);
             SetCardImage(_dice2Image, null);
+            _diceResultHighlight = false;
             UiLookup.SetText(_diceSumText, sumText ?? "");
         }
 

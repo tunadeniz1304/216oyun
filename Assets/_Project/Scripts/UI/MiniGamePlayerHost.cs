@@ -388,6 +388,9 @@ namespace HouseEdge.UI
         private Transform _actionsRoot;
         private Image _cardImage;
         private UnityEngine.UI.Button _startButton;
+        private Image _resultBannerImage;
+        private Color _resultBannerBaseColor = Color.white;
+        private bool _resultBannerCaptured;
 
         [SerializeField] private Sprite[] cardSprites;
         [SerializeField] private Sprite cardBackSprite;
@@ -700,6 +703,18 @@ namespace HouseEdge.UI
             _betInput = UiLookup.FindInput(panelRoot, "BetInput");
             _rouletteBetInput = UiLookup.FindInput(panelRoot, "RouletteBetInput");
             _actionsRoot = UiLookup.FindChild(panelRoot, "ActionsRoot");
+            // UI-G4: sonuç şeridi zemini kazanç/kayıp rengine boyanır (renkli şerit).
+            _resultBannerImage = UiLookup.FindImage(transform, "MiniGamePanel/ResultBanner");
+            if (_resultBannerImage == null)
+            {
+                Transform banner = UiLookup.FindChild(panelRoot, "ResultBanner");
+                if (banner != null) _resultBannerImage = banner.GetComponent<Image>();
+            }
+            if (_resultBannerImage != null && !_resultBannerCaptured)
+            {
+                _resultBannerBaseColor = _resultBannerImage.color;
+                _resultBannerCaptured = true;
+            }
             // Yeni düzende tek kart görseli VisualMiniGameViews içindedir; eski
             // prefabın CardImage'ı gizlenir (çift/üst üste kart olmasın).
             Transform legacyCard = UiLookup.FindChild(panelRoot, "CardImage");
@@ -714,6 +729,8 @@ namespace HouseEdge.UI
             StoreKindButton(GameKind.Slot, UiLookup.FindButton(transform, "KindSlotButton", delegate { SelectKind(GameKind.Slot); }));
             StoreKindButton(GameKind.Blackjack, UiLookup.FindButton(transform, "KindBlackjackButton", delegate { SelectKind(GameKind.Blackjack); }));
             _startButton = UiLookup.FindButton(transform, "StartButton", OnStartClicked);
+            UiPressPop.Attach(_startButton);
+            foreach (KeyValuePair<GameKind, UnityEngine.UI.Button> pair in _kindButtons) UiPressPop.Attach(pair.Value);
             UiLookup.FindButton(transform, "CloseButton", delegate { AudioManager.Click(); Close(); });
         }
 
@@ -886,6 +903,7 @@ namespace HouseEdge.UI
             UiLookup.SetText(_resultText, "");
             if (_resultText != null) _resultText.color = MiniGameUiStyle.Text;
             ResetResultPulse();
+            ResetResultBand();
             UiLookup.SetText(_cardLabelText, "");
         }
 
@@ -959,6 +977,7 @@ namespace HouseEdge.UI
                 if (!gameObject.activeSelf) gameObject.SetActive(true);
                 ApplyContextPause(true);
                 if (planWasActive) _planPanelHiddenByHost = true;
+                PlayPanelIntro();
                 RefreshSeats();
                 if (_seatedPlacement == null)
                 {
@@ -972,6 +991,7 @@ namespace HouseEdge.UI
                 UiLookup.SetText(_resultText, "");
                 if (_resultText != null) _resultText.color = MiniGameUiStyle.Text;
                 ResetResultPulse();
+                ResetResultBand();
                 UiLookup.SetText(_cardLabelText, "");
                 UpdateBetDisplay();
                 RefreshStartVisibility();
@@ -1212,7 +1232,7 @@ namespace HouseEdge.UI
                         {
                             AudioManager.Click();
                             ActOnSession(actionId, action.RequiresKeyboard);
-                        }, ActionPillSprite());
+                        }, ActionPillSprite(), ActionIconFor(actionId));
                     // BUG-R2-06: bahissiz rulet spin'i pasif buton olsun.
                     if (button != null && IsRouletteSpinBlocked(actionId)) button.interactable = false;
                 }
@@ -1275,14 +1295,33 @@ namespace HouseEdge.UI
 
         private void ActionStyleFor(string actionId, out Color background, out Color foreground)
         {
-            if (actionId == MiniGameActionIds.GuessHigh || actionId == MiniGameActionIds.Hit
-                || actionId == MiniGameActionIds.Roll)
+            background = MiniGameUiStyle.Row;
+            foreground = MiniGameUiStyle.Text;
+            if (actionId == MiniGameActionIds.Hit
+                || actionId == MiniGameActionIds.GuessHigh
+                || actionId == MiniGameActionIds.Roll
+                || actionId == MiniGameActionIds.Spin)
             {
+                // Birincil/olumlu eylem: yeşil kapsül + koyu mürekkep.
                 background = MiniGameUiStyle.Success;
                 foreground = MiniGameUiStyle.Ink;
                 return;
             }
-            if (actionId == MiniGameActionIds.GuessLow || actionId == MiniGameActionIds.Stand)
+            if (actionId == MiniGameActionIds.Stand)
+            {
+                // UI-G4: blackjack STAND altın kapsül (HIT yeşil, STAND altın, DOUBLE krem).
+                background = MiniGameUiStyle.Gold;
+                foreground = MiniGameUiStyle.Ink;
+                return;
+            }
+            if (actionId == MiniGameActionIds.DoubleDown)
+            {
+                // Krem kapsül: ikincil ama altın çerçeveli.
+                background = MiniGameUiStyle.Cream;
+                foreground = MiniGameUiStyle.Ink;
+                return;
+            }
+            if (actionId == MiniGameActionIds.GuessLow)
             {
                 background = MiniGameUiStyle.Danger;
                 foreground = MiniGameUiStyle.Cream;
@@ -1294,22 +1333,20 @@ namespace HouseEdge.UI
                 foreground = MiniGameUiStyle.Ink;
                 return;
             }
-            if (actionId == MiniGameActionIds.Spin)
-            {
-                // FIX-21 / VP10-16: slot SPIN düz sarı bar değil, altın çerçeveli
-                // yeşil 9-slice kapsül (tüm türlerde aynı birincil eylem dili).
-                background = MiniGameUiStyle.Success;
-                foreground = MiniGameUiStyle.Ink;
-                return;
-            }
-            if (actionId == MiniGameActionIds.DoubleDown)
-            {
-                background = MiniGameUiStyle.Gold;
-                foreground = MiniGameUiStyle.Ink;
-                return;
-            }
-            background = MiniGameUiStyle.Row;
-            foreground = MiniGameUiStyle.Text;
+        }
+
+        /// <summary>UI-G4: eylem kapsüllerinin ikonları (HIT +, STAND ■, DOUBLE ═, HIGHER ▲, LOWER ▼, SPIN coin).</summary>
+        private static MiniGameIconKind ActionIconFor(string actionId)
+        {
+            if (actionId == MiniGameActionIds.Hit) return MiniGameIconKind.Plus;
+            if (actionId == MiniGameActionIds.Stand) return MiniGameIconKind.Stop;
+            if (actionId == MiniGameActionIds.DoubleDown) return MiniGameIconKind.Double;
+            if (actionId == MiniGameActionIds.GuessHigh) return MiniGameIconKind.Up;
+            if (actionId == MiniGameActionIds.GuessLow) return MiniGameIconKind.Down;
+            if (actionId == MiniGameActionIds.CashOut) return MiniGameIconKind.Coin;
+            if (actionId == MiniGameActionIds.Spin) return MiniGameIconKind.Coin;
+            if (actionId == MiniGameActionIds.Roll) return MiniGameIconKind.Coin;
+            return MiniGameIconKind.None;
         }
 
         private bool IsRouletteSpinBlocked(string actionId)
@@ -1406,6 +1443,7 @@ namespace HouseEdge.UI
             {
                 _resultText.color = ResultColorFor(result.NetProfit, result.Bet);
             }
+            ApplyResultBand(result);
             if (jackpot)
             {
                 _resultPulseElapsed = 0f;
@@ -1415,6 +1453,39 @@ namespace HouseEdge.UI
                 "RESULT: " + result.Outcome.ToString().ToUpperInvariant()
                 + "  ·  PAYOUT " + HudTextFormatter.FormatCash(result.GrossPayout)
                 + "  ·  NET " + HudTextFormatter.FormatSignedCash(result.NetProfit));
+        }
+
+        /// <summary>
+        /// UI-G4: sonuç şeridi renkli şerit + kısa nabız (WIN yeşil, LOSE kırmızı,
+        /// PUSH/berabere lacivert). Şerit metni zemin üzerinde ≥4.5:1 kalır.
+        /// </summary>
+        private void ApplyResultBand(MiniGameRoundResult result)
+        {
+            if (_resultBannerImage == null || result == null) return;
+            if (!_resultBannerCaptured)
+            {
+                _resultBannerBaseColor = _resultBannerImage.color;
+                _resultBannerCaptured = true;
+            }
+            string token = MiniGameVisualPlanner.ResultColorToken(result.NetProfit, result.Bet);
+            _resultBannerImage.color = MiniGameJuice.ResultBandColor(token);
+            if (_resultText != null) _resultText.color = MiniGameJuice.ResultBandTextColor(token);
+            UiPopTween.Ensure(_resultBannerImage.gameObject)
+                .PlayPulse(MiniGameJuiceMath.BannerPulseAmplitude, MiniGameJuiceMath.BannerPulseDuration);
+        }
+
+        private void PlayPanelIntro()
+        {
+            Transform panelRoot = UiLookup.FindChild(transform, "MiniGamePanel");
+            if (panelRoot == null) return;
+            // UI-G4: modal açılışı 0.98 → 1.0 ölçek + kısa alfa (0.18 sn, abartısız).
+            UiPopTween.Ensure(panelRoot.gameObject).PlayPanelIntro(PopMath.PanelIntroDuration, true);
+        }
+
+        private void ResetResultBand()
+        {
+            if (_resultBannerImage == null) return;
+            if (_resultBannerCaptured) _resultBannerImage.color = _resultBannerBaseColor;
         }
 
         private static Color ResultColorFor(int netProfit, int bet)

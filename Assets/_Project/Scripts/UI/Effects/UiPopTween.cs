@@ -133,6 +133,7 @@ namespace HouseEdge.UI
             if (duration > 0f) fadeDuration = duration;
             if (fade)
             {
+                if (_canvasGroup == null) _canvasGroup = GetComponent<CanvasGroup>();
                 if (_canvasGroup == null) _canvasGroup = gameObject.AddComponent<CanvasGroup>();
                 _canvasGroup.alpha = 0f;
             }
@@ -165,7 +166,7 @@ namespace HouseEdge.UI
                 if (p >= 1f)
                 {
                     _introActive = false;
-                    _canvasGroup = null;
+                    if (_canvasGroup != null) _canvasGroup.alpha = 1f;
                     transform.localScale = _baseScale;
                 }
             }
