@@ -171,21 +171,33 @@ namespace HouseEdge.UI
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
 
-        // FIX-24 (BUG-R11-01): tek modal kuralı Canvas başına ortak
-        // NarrativeModalCoordinator üzerinden yürür. Karar kartı açıkken gelen
-        // rapor isteği kuyruğa girer; karar kartı kapanınca aynı çağrı içinde
-        // (aynı karede) gösterilir. Rapor açıkken gelen karar isteği de aynı
-        // koordinatörde kuyruğa girer, raporun üstüne çizilmez.
+        // FIX-24 / FIX-27 (BUG-R11-01, BUG-R12-01): tek modal kuralı süreç
+        // genelindeki ortak NarrativeModalCoordinator üzerinden yürür. Karar
+        // kartı açıkken gelen rapor isteği kuyruğa girer; karar kartı kapanınca
+        // aynı çağrı içinde (aynı karede) gösterilir. Rapor açıkken gelen karar
+        // isteği de aynı koordinatörde kuyruğa girer, raporun üstüne çizilmez.
         private NarrativeModalCoordinator _coordinator;
+        private bool _hasPendingVenueReport;
+        private NightReport _pendingVenueReport;
+        private bool _hasPendingStreetReport;
+        private StreetNightReport _pendingStreetReport;
 
         public int PendingReportCount
         {
             get { return _coordinator != null ? _coordinator.PendingCountFor(this) : 0; }
         }
 
+        /// <summary>Gece sonu raporu kuyrukta bekliyor mu? (teşhis/test)</summary>
+        public bool HasPendingReport
+        {
+            get { return _hasPendingVenueReport || _hasPendingStreetReport; }
+        }
+
         public void Bind(NightController nightController)
         {
             _nightController = nightController;
+            EnsureCoordinator();
+            EnsureModalRegistration();
         }
 
         private void Awake()
@@ -196,6 +208,7 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
             UiLookup.FindButton(transform, "Header/HeaderCloseButton", OnContinueClicked);
             EnsureCoordinator();
+            EnsureModalRegistration();
             gameObject.SetActive(false);
         }
 
@@ -211,8 +224,27 @@ namespace HouseEdge.UI
             return _coordinator;
         }
 
+        private void EnsureModalRegistration()
+        {
+            NarrativeModalCoordinator coordinator = EnsureCoordinator();
+            if (coordinator != null)
+                NarrativeModalChrome.RegisterModalRoot(this, gameObject, ForceDeactivateFromCoordinator);
+        }
+
+        /// <summary>
+        /// FIX-27: Koordinatör bu raporu kuyruğa aldığında ya da başka modal
+        /// açılırken rapor kökü etkin kalmışsa sessizce kapatır; bekleyen rapor
+        /// verisini silmez, koordinatör çağrılarını tetiklemez.
+        /// </summary>
+        private void ForceDeactivateFromCoordinator()
+        {
+            if (gameObject != null) gameObject.SetActive(false);
+            IsVisible = false;
+        }
+
         private void OnDestroy()
         {
+            NarrativeModalChrome.UnregisterModalRoot(this);
             if (_coordinator != null) _coordinator.Abandon(this);
             _coordinator = null;
         }
@@ -569,26 +601,38 @@ namespace HouseEdge.UI
             return MiniGameJuiceMath.CountUpText(finalValue, progress01);
         }
 
+        private const string VenueReportKey = "venue_night_report";
+        private const string StreetReportKey = "street_night_report";
+
         public void Show(NightReport report)
         {
             if (report == null) return;
             NarrativeModalCoordinator coordinator = EnsureCoordinator();
-            // Aynı panel zaten görünürken gelen rapor içeriği yerinde güncellenir
+            EnsureModalRegistration();
+            // Aynı panel zaten sahipken gelen rapor içeriği yerinde güncellenir
             // (modal sahipliği değişmez, ikinci modal açılmaz).
-            if (IsVisible && (coordinator == null || coordinator.IsActive(this)))
+            if (coordinator.IsActive(this))
             {
+                _hasPendingVenueReport = false;
+                _pendingVenueReport = null;
                 ShowVenueNow(report);
                 return;
             }
-            if (coordinator == null)
+            if (_hasPendingVenueReport)
             {
-                if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)) return;
-                ShowVenueNow(report);
+                // Aynı gece için ikinci istek kuyruğa yeni kayıt eklemez;
+                // bekleyen içerik en güncel raporla tazelenir.
+                _pendingVenueReport = report;
                 return;
             }
-            coordinator.RequestShow(this, null, BlockedByOtherModal, delegate
+            _hasPendingVenueReport = true;
+            _pendingVenueReport = report;
+            coordinator.RequestShow(this, VenueReportKey, BlockedByOtherModal, delegate
             {
-                ShowVenueNow(report);
+                NightReport pending = _pendingVenueReport ?? report;
+                _hasPendingVenueReport = false;
+                _pendingVenueReport = null;
+                ShowVenueNow(pending);
                 return IsVisible;
             });
         }
@@ -597,20 +641,27 @@ namespace HouseEdge.UI
         {
             if (report == null) return;
             NarrativeModalCoordinator coordinator = EnsureCoordinator();
-            if (IsVisible && (coordinator == null || coordinator.IsActive(this)))
+            EnsureModalRegistration();
+            if (coordinator.IsActive(this))
             {
+                _hasPendingStreetReport = false;
+                _pendingStreetReport = null;
                 ShowStreetNow(report);
                 return;
             }
-            if (coordinator == null)
+            if (_hasPendingStreetReport)
             {
-                if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)) return;
-                ShowStreetNow(report);
+                _pendingStreetReport = report;
                 return;
             }
-            coordinator.RequestShow(this, null, BlockedByOtherModal, delegate
+            _hasPendingStreetReport = true;
+            _pendingStreetReport = report;
+            coordinator.RequestShow(this, StreetReportKey, BlockedByOtherModal, delegate
             {
-                ShowStreetNow(report);
+                StreetNightReport pending = _pendingStreetReport ?? report;
+                _hasPendingStreetReport = false;
+                _pendingStreetReport = null;
+                ShowStreetNow(pending);
                 return IsVisible;
             });
         }
@@ -635,10 +686,12 @@ namespace HouseEdge.UI
             UiLookup.SetText(_bodyText, "");
             FillVenue(report, catalog, state);
             SnapHudCashToReport(report.CashAfter);
-            // FIX-24: sahiplik ve görünürlük aynı senkron blokta işaretlenir;
-            // aynı karede gelen başka bir Show isteği IsVisible=true görür.
+            // FIX-24 / FIX-27: sahiplik ve görünürlük aynı senkron blokta
+            // işaretlenir; açık rapor en üste alınır ve karar kartı gibi başka
+            // bir modal kökü etkin kalamaz.
             IsVisible = true;
             gameObject.SetActive(true);
+            NarrativeModalChrome.PresentActiveModal(this, gameObject);
         }
 
         private void ShowStreetNow(StreetNightReport report)
@@ -653,12 +706,17 @@ namespace HouseEdge.UI
             SnapHudCashToReport(report.CashAfter);
             IsVisible = true;
             gameObject.SetActive(true);
+            NarrativeModalChrome.PresentActiveModal(this, gameObject);
         }
 
         public void Hide()
         {
             gameObject.SetActive(false);
             IsVisible = false;
+            _hasPendingVenueReport = false;
+            _pendingVenueReport = null;
+            _hasPendingStreetReport = false;
+            _pendingStreetReport = null;
             // FIX-24: rapor kapandı; kuyruktaki karar kartı varsa aynı karede
             // açılır. Kendi bekleyen rapor istekleri (varsa) düşürülür.
             if (_coordinator != null)

@@ -54,16 +54,13 @@ namespace HouseEdge.UI
     }
 
     /// <summary>
-    /// FIX-24 (BUG-R11-01): Canvas başına tek modal sahipliği ve deterministik
-    /// kuyruk. Önceki FIX-17 çözümü her panelin kendi <see cref="ModalGate{T}"/>
-    /// kuyruğunu ve "şu an görünür grafik var mı?" taramasını ayrı ayrı
-    /// yürütmesine dayanıyordu; gece sonunda karar kartı ile rapor aynı çağrı
-    /// yığınında istenince sıra, hangi panelin önce aktive edildiğine ve
-    /// taramanın o anki grafik alfa değerine göre değişebiliyordu. Bu sınıf
-    /// sahipliği senkron bir alanla tutar: aynı anda tek bir sahip (aktif modal)
-    /// vardır; başka istekler FIFO kuyruğa girer; aktif modal kapanınca
-    /// <see cref="Release"/> kuyruğun başını aynı çağrı içinde açar. Saf C#'tır;
-    /// EditMode testlerinde doğrudan sürülür.
+    /// FIX-24 / FIX-27 (BUG-R11-01, BUG-R12-01): süreç genelinde TEK modal
+    /// sahipliği ve deterministik kuyruk. Sahiplik Canvas'a, parent'a veya
+    /// panelin örneğine bağlı değildir: tüm modal kökleri aynı FIFO kuyruğunu
+    /// paylaşır. Bir istek kuyruğa girdiği anda ilgili panelin kökü sessizce
+    /// pasifleştirilir; bir modal açılırken diğer kayıtlı modal kökleri
+    /// sessizce kapatılır ve açık modal en öne alınır. Saf C#'tır; EditMode
+    /// testlerinde doğrudan sürülür.
     /// </summary>
     public sealed class NarrativeModalCoordinator
     {
@@ -75,7 +72,50 @@ namespace HouseEdge.UI
             public Func<bool> Show;
         }
 
+        private sealed class ModalRegistration
+        {
+            public object Owner;
+            public Action Deactivate;
+            public Action BringToFront;
+            public GameObject Root;
+        }
+
+        private static readonly NarrativeModalCoordinator SharedInstance = new NarrativeModalCoordinator();
+        private static bool _sceneHookInstalled;
+
+        /// <summary>Süreç genelindeki tek koordinatör (Canvas/parent bağımsız).</summary>
+        public static NarrativeModalCoordinator Shared { get { return SharedInstance; } }
+
+        /// <summary>Yeni oyun/oturum ve testler için paylaşılan durumu sıfırlar.</summary>
+        public static void ResetShared()
+        {
+            SharedInstance.ResetAll();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRuntimeState()
+        {
+            SharedInstance.ResetAll();
+            EnsureSceneHook();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void EnsureSceneHook()
+        {
+            if (_sceneHookInstalled) return;
+            _sceneHookInstalled = true;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            // Sahne değişiminde bekleyen eski istek/sahiplik taşınmaz; yeni
+            // sahnedeki paneller Awake/Start'ta kendilerini yeniden kaydeder.
+            SharedInstance.Reset();
+        }
+
         private readonly List<PendingRequest> _pending = new List<PendingRequest>();
+        private readonly List<ModalRegistration> _registrations = new List<ModalRegistration>();
         private object _activeOwner;
         private string _activeKey = "";
         private bool _pumping;
@@ -102,11 +142,127 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
+        /// Bir modal kökünü koordinatöre kaydeder. Kuyruğa giren isteklerin kökü
+        /// ve yeni modal açılırken diğer modal kökleri bu geri çağrılarla
+        /// (panel bayraklarıyla senkron) pasifleştirilir.
+        /// </summary>
+        public void RegisterModal(object owner, Action deactivate, Action bringToFront = null, GameObject root = null)
+        {
+            if (owner == null) return;
+            for (int i = 0; i < _registrations.Count; i++)
+            {
+                ModalRegistration r = _registrations[i];
+                if (r != null && ReferenceEquals(r.Owner, owner))
+                {
+                    r.Deactivate = deactivate;
+                    r.BringToFront = bringToFront;
+                    r.Root = root;
+                    return;
+                }
+            }
+            _registrations.Add(new ModalRegistration
+            {
+                Owner = owner,
+                Deactivate = deactivate,
+                BringToFront = bringToFront,
+                Root = root
+            });
+        }
+
+        public void UnregisterModal(object owner)
+        {
+            if (owner == null) return;
+            for (int i = _registrations.Count - 1; i >= 0; i--)
+            {
+                if (_registrations[i] != null && ReferenceEquals(_registrations[i].Owner, owner))
+                    _registrations.RemoveAt(i);
+            }
+        }
+
+        private void DeactivateOwnerQuietly(object owner)
+        {
+            if (owner == null) return;
+            for (int i = 0; i < _registrations.Count; i++)
+            {
+                ModalRegistration r = _registrations[i];
+                if (r != null && ReferenceEquals(r.Owner, owner) && r.Deactivate != null)
+                {
+                    try { r.Deactivate(); }
+                    catch { }
+                    return;
+                }
+            }
+        }
+
+        /// <summary>Aktif sahip dışındaki tüm kayıtlı modal köklerini sessizce kapatır.</summary>
+        public void DeactivateOtherRoots(object activeOwner)
+        {
+            for (int i = 0; i < _registrations.Count; i++)
+            {
+                ModalRegistration r = _registrations[i];
+                if (r == null || ReferenceEquals(r.Owner, activeOwner)) continue;
+                if (r.Deactivate != null)
+                {
+                    try { r.Deactivate(); }
+                    catch { }
+                }
+            }
+        }
+
+        private void BringOwnerToFront(object owner)
+        {
+            if (owner == null) return;
+            for (int i = 0; i < _registrations.Count; i++)
+            {
+                ModalRegistration r = _registrations[i];
+                if (r != null && ReferenceEquals(r.Owner, owner) && r.BringToFront != null)
+                {
+                    try { r.BringToFront(); }
+                    catch { }
+                    return;
+                }
+            }
+        }
+
+        /// <summary>Belirli bir Unity kökü kayıtlıysa koordinatör üzerinden kapatır.</summary>
+        public bool TryDeactivateModalRoot(GameObject root)
+        {
+            if (root == null) return false;
+            for (int i = 0; i < _registrations.Count; i++)
+            {
+                ModalRegistration r = _registrations[i];
+                if (r != null && r.Root != null && ReferenceEquals(r.Root, root))
+                {
+                    if (r.Deactivate != null)
+                    {
+                        try { r.Deactivate(); }
+                        catch { }
+                    }
+                    if (root.activeSelf) root.SetActive(false);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public bool IsModalRootRegistered(GameObject root)
+        {
+            if (root == null) return false;
+            for (int i = 0; i < _registrations.Count; i++)
+            {
+                ModalRegistration r = _registrations[i];
+                if (r != null && r.Root != null && ReferenceEquals(r.Root, root)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// İstek hemen açılabilir mi? Sahiplik boşsa ve başka (yönetici olmayan)
-        /// modal yoksa sahipliği bu isteğe verir ve <paramref name="show"/> aynı
-        /// çağrıda çalıştırır (true). Sahiplik doluysa ya da başka modal varsa
-        /// kuyruğa alır (false). <paramref name="show"/> false dönerse sahiplik
-        /// geri bırakılır. <paramref name="key"/> null ise tekilleştirme yapılmaz.
+        /// modal yoksa sahipliği bu isteğe verir, diğer modal köklerini kapatır
+        /// ve <paramref name="show"/> aynı çağrıda çalıştırır (true). Sahiplik
+        /// doluysa ya da başka modal varsa isteği kuyruğa alır ve kendi kökünü
+        /// senkron pasifleştirir (false). <paramref name="show"/> false dönerse
+        /// sahiplik geri bırakılır.
         /// </summary>
         public bool RequestShow(object owner, string key, Func<bool> isBlocked, Func<bool> show)
         {
@@ -126,7 +282,8 @@ namespace HouseEdge.UI
 
         /// <summary>
         /// İsteği kuyruğa ekler. Aynı sahip + aynı anahtar (null değilse) zaten
-        /// kuyruktaysa ikinci kez eklenmez.
+        /// kuyruktaysa ikinci kez eklenmez. Anahtarsız istekte aynı sahip için
+        /// tek yuva tutulur ve en güncel içerik kullanılır.
         /// </summary>
         public void Enqueue(object owner, string key, Func<bool> isBlocked, Func<bool> show)
         {
@@ -140,17 +297,35 @@ namespace HouseEdge.UI
                         return;
                 }
             }
+            else
+            {
+                for (int i = 0; i < _pending.Count; i++)
+                {
+                    PendingRequest p = _pending[i];
+                    if (p != null && ReferenceEquals(p.Owner, owner) && p.Key == null)
+                    {
+                        p.IsBlocked = isBlocked;
+                        p.Show = show;
+                        if (!ReferenceEquals(_activeOwner, owner)) DeactivateOwnerQuietly(owner);
+                        return;
+                    }
+                }
+            }
             _pending.Add(new PendingRequest
             {
                 Owner = owner,
-                Key = key ?? "",
+                Key = key,
                 IsBlocked = isBlocked,
                 Show = show
             });
+            if (!ReferenceEquals(_activeOwner, owner)) DeactivateOwnerQuietly(owner);
         }
 
         private bool ShowAsActive(object owner, string key, Func<bool> show)
         {
+            // Aynı anda tek modal: yeni sahip açılmadan önce diğer kayıtlı
+            // modal kökleri sessizce kapatılır.
+            DeactivateOtherRoots(owner);
             _activeOwner = owner;
             _activeKey = key ?? "";
             bool shown = false;
@@ -165,6 +340,11 @@ namespace HouseEdge.UI
                     _activeOwner = null;
                     _activeKey = "";
                 }
+            }
+            if (shown)
+            {
+                DeactivateOtherRoots(owner);
+                BringOwnerToFront(owner);
             }
             return shown;
         }
@@ -204,7 +384,11 @@ namespace HouseEdge.UI
                         try { blocked = next.IsBlocked(); }
                         catch { blocked = true; }
                     }
-                    if (blocked) break;
+                    if (blocked)
+                    {
+                        DeactivateOwnerQuietly(next.Owner);
+                        break;
+                    }
                     _pending.RemoveAt(0);
                     if (ShowAsActive(next.Owner, next.Key, next.Show)) openedAny = true;
                 }
@@ -249,6 +433,12 @@ namespace HouseEdge.UI
             _activeOwner = null;
             _activeKey = "";
             _pumping = false;
+        }
+
+        public void ResetAll()
+        {
+            Reset();
+            _registrations.Clear();
         }
     }
 
@@ -369,17 +559,41 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// FIX-24: bu Canvas kapsamındaki tek modal koordinatörü. Pompa yoksa
-        /// oluşturulur; karar kartı ve rapor aynı örneği paylaşır.
+        /// FIX-24 / FIX-27: süreç genelindeki tek modal koordinatörü. Canvas
+        /// yalnız kare pompası için kullanılır; sahiplik ve kuyruk Canvas/parent
+        /// bağımsız olarak <see cref="NarrativeModalCoordinator.Shared"/>
+        /// üzerindedir. Böylece farklı Canvas veya parent altındaki modal kökleri
+        /// de aynı kuyruğu paylaşır.
         /// </summary>
         public static NarrativeModalCoordinator GetCoordinator(Transform canvas)
         {
-            if (canvas == null) return null;
-            EnsurePump(canvas);
-            Transform existing = canvas.Find(PumpObjectName);
-            if (existing == null) return null;
-            NarrativeModalPump pump = existing.GetComponent<NarrativeModalPump>();
-            return pump != null ? pump.Coordinator : null;
+            if (canvas != null) EnsurePump(canvas);
+            return NarrativeModalCoordinator.Shared;
+        }
+
+        /// <summary>Bir modal kökünü paylaşılan koordinatöre kaydeder.</summary>
+        public static void RegisterModalRoot(object owner, GameObject root, Action quietDeactivate)
+        {
+            if (owner == null) return;
+            NarrativeModalCoordinator.Shared.RegisterModal(owner, quietDeactivate, delegate
+            {
+                if (root != null) root.transform.SetAsLastSibling();
+            }, root);
+        }
+
+        public static void UnregisterModalRoot(object owner)
+        {
+            NarrativeModalCoordinator.Shared.UnregisterModal(owner);
+        }
+
+        /// <summary>
+        /// Aktif modal açıldığında onu en öne alır ve kayıtlı diğer modal
+        /// köklerinin görünür kalmamasını garanti eder.
+        /// </summary>
+        public static void PresentActiveModal(object owner, GameObject root)
+        {
+            if (root != null) root.transform.SetAsLastSibling();
+            NarrativeModalCoordinator.Shared.DeactivateOtherRoots(owner);
         }
 
         public static void RegisterModalListener(Action tick)
@@ -411,6 +625,17 @@ namespace HouseEdge.UI
             Transform canvas = owner.parent;
             if (canvas != null)
             {
+                // FIX-27: Başka bir modal kökü koordinatörden habersiz açık
+                // kalmışsa burada _hidden'a alınıp Restore ile geri açılmaz;
+                // koordinatör kaydı üzerinden sessizce kapatılır.
+                for (int i = 0; i < canvas.childCount; i++)
+                {
+                    Transform sibling = canvas.GetChild(i);
+                    if (sibling == null || sibling == owner) continue;
+                    if (!sibling.gameObject.activeSelf) continue;
+                    if (!ToastView.IsModalRootName(sibling.name)) continue;
+                    NarrativeModalCoordinator.Shared.TryDeactivateModalRoot(sibling.gameObject);
+                }
                 for (int i = 0; i < canvas.childCount; i++)
                 {
                     Transform child = canvas.GetChild(i);
@@ -428,6 +653,8 @@ namespace HouseEdge.UI
                         continue;
                     }
                     if (!child.gameObject.activeSelf) continue;
+                    // Kayıtlı modal kökleri yukarıdaki ön geçişte koordinatör
+                    // üzerinden kapatıldı; buraya yalnız kayıtsız paneller gelir.
                     _hidden.Add(child.gameObject);
                     child.gameObject.SetActive(false);
                 }
@@ -455,7 +682,14 @@ namespace HouseEdge.UI
         {
             for (int i = 0; i < _hidden.Count; i++)
             {
-                if (_hidden[i] != null) _hidden[i].SetActive(true);
+                GameObject hidden = _hidden[i];
+                if (hidden == null) continue;
+                // FIX-27: Koordinatöre kayıtlı modal kökleri (rapor/karar)
+                // yalnız koordinatör üzerinden açılır; eski bir _hidden
+                // listesinden geri açılarak ikinci modal yaratılamaz.
+                if (ToastView.IsModalRootName(hidden.name)
+                    && NarrativeModalCoordinator.Shared.IsModalRootRegistered(hidden)) continue;
+                hidden.SetActive(true);
             }
             _hidden.Clear();
             for (int i = 0; i < _hiddenTutorialCanvases.Count; i++)
@@ -476,12 +710,14 @@ namespace HouseEdge.UI
         private static readonly List<Action> Listeners = new List<Action>();
         private static bool _notifying;
 
-        /// <summary>FIX-24: bu Canvas'ın tek modal koordinatörü.</summary>
-        public readonly NarrativeModalCoordinator Coordinator = new NarrativeModalCoordinator();
+        /// <summary>FIX-24 / FIX-27: süreç genelindeki tek modal koordinatörü.</summary>
+        public NarrativeModalCoordinator Coordinator { get { return NarrativeModalCoordinator.Shared; } }
 
         private void OnDestroy()
         {
-            Coordinator.Reset();
+            // FIX-27: Canvas pompası yok edilse bile süreç genelindeki kuyruk
+            // ve sahiplik diğer Canvas/parent'lardaki modallar için korunur;
+            // sıfırlama sahne yüklemesinde tek yerden yapılır.
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -489,6 +725,7 @@ namespace HouseEdge.UI
         {
             Listeners.Clear();
             _notifying = false;
+            NarrativeModalCoordinator.ResetShared();
         }
 
         public static void Register(Action tick)
@@ -529,9 +766,9 @@ namespace HouseEdge.UI
 
         private void Update()
         {
-            // FIX-24: koordinatör kuyruğu her karede (başka modal kapanınca)
+            // FIX-24 / FIX-27: paylaşılan koordinatör kuyruğu her karede
             // ilerleyebilir; eski dinleyici API'si geriye uyum için korunur.
-            if (Coordinator != null) Coordinator.Pump();
+            NarrativeModalCoordinator.Shared.Pump();
             Notify();
         }
     }
