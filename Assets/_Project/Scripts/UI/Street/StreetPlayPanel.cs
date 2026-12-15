@@ -248,14 +248,26 @@ namespace HouseEdge.UI
             int cash = state != null ? state.Resources.Cash : 0;
             bool handActive = _activeSession != null
                 && _activeSession.State == MiniGameSessionState.AwaitingAction;
+            int min = MinBetNow();
+            int max = MaxBetNow();
+            if (!handActive) _bet = StreetBetChips.Clamp(_bet, min, max);
+            int cheatSkill = state != null && state.Player != null ? state.Player.CheatSkill : 1;
+            float risk;
+            string band = StreetSceneController.CatchRiskBand(_selectedKind, _bet, cheatSkill, out risk);
             if (_tableView != null)
-                _tableView.SetBetInfo(_bet, MinBetNow(), MaxBetNow(), cash, !handActive);
+            {
+                _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
+                    + " · bet $" + min + "–$" + max
+                    + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
+                _tableView.SetBetInfo(_bet, min, max, cash, !handActive);
+            }
         }
 
         // ------------------------------------------------------------ El akışı
 
         private void OnStartHandClicked()
         {
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction) return;
             AudioManager.Click();
             if (_streetController == null) { Toast("Street controller is not ready."); return; }
             int bet = StreetBetChips.Clamp(_bet, MinBetNow(), MaxBetNow());
@@ -292,17 +304,8 @@ namespace HouseEdge.UI
 
         private void RefreshTableIdle()
         {
-            GameState state = CurrentState();
-            int cheatSkill = state != null && state.Player != null ? state.Player.CheatSkill : 1;
-            float risk;
-            string band = StreetSceneController.CatchRiskBand(_selectedKind, _bet, cheatSkill, out risk);
             if (_tableView != null)
-            {
-                _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
-                    + " · bet $" + MinBetNow() + "–$" + MaxBetNow()
-                    + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
                 _tableView.SetCheatHint(CheatHintText(_selectedKind));
-            }
             RefreshBetRail();
             ClearActions();
             SetCheatButtonEnabled(false);
@@ -495,6 +498,7 @@ namespace HouseEdge.UI
             if (result != null)
             {
                 ShowHandResult(result);
+                if (_session != null) _session.RaiseStateChanged();
             }
             else
             {
@@ -668,7 +672,8 @@ namespace HouseEdge.UI
             _cheatLockActive = false;
             SetCheatButtonEnabled(false);
             RefreshSpots();
-            RefreshCash();
+            if (_session != null) _session.RaiseStateChanged();
+            else RefreshCash();
         }
 
         private void OnEndNightClicked()
@@ -752,7 +757,7 @@ namespace HouseEdge.UI
 
         private static string Percent(float p)
         {
-            return "%" + Mathf.RoundToInt(p * 100f);
+            return Mathf.RoundToInt(p * 100f) + "%";
         }
 
         private static string RankLabel(int rank2To14)

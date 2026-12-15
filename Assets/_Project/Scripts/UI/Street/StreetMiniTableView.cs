@@ -2052,7 +2052,8 @@ namespace HouseEdge.UI
             SetButtonInteractable("Chip25Button", editable);
             SetButtonInteractable("Chip50Button", editable);
             SetButtonInteractable("Chip100Button", editable);
-            SetButtonInteractable("StartHandButton", editable);
+            UiLookup.SetActive(transform, "StartHandButton", editable);
+            SetButtonInteractable("StartHandButton", editable && maxBet >= minBet);
         }
 
         private void SetButtonInteractable(string path, bool interactable)
