@@ -1153,7 +1153,7 @@ namespace HouseEdge.UI
             {
                 AudioManager.Click();
                 RefreshSelectedPlacement(room);
-                Toast("Rotated " + SelectedPlacementName() + ".");
+                Toast(PlacementFeedback.Rotated(SelectedPlacementName()));
                 RaiseModeChanged();
                 return true;
             }
@@ -1172,7 +1172,7 @@ namespace HouseEdge.UI
             if (result != null && result.Success)
             {
                 AudioManager.Click();
-                Toast("Sold " + name + " for " + HudTextFormatter.FormatCash(result.CashRefunded) + " (50%).");
+                Toast(PlacementFeedback.Sold(name, result.CashRefunded));
                 CancelPlacement();
                 return true;
             }
@@ -1245,8 +1245,8 @@ namespace HouseEdge.UI
                 if (result != null && result.Success)
                 {
                     AudioManager.Click();
-                    PlacementMessage("Placed " + placedName + " ("
-                        + PlacementLogic.QualityDisplayName(_pendingQuality) + ").");
+                    PlacementMessage(PlacementFeedback.Placed(placedName,
+                        PlacementLogic.QualityDisplayName(_pendingQuality)));
                     SelectPlacement(result.PlacementId, room);
                 }
                 else
@@ -1281,7 +1281,7 @@ namespace HouseEdge.UI
                 if (result != null && result.Success)
                 {
                     AudioManager.Click();
-                    PlacementMessage("Moved " + movingName + ".");
+                    PlacementMessage(PlacementFeedback.Moved(movingName));
                     Mode = PlacementInteractionMode.Selected;
                     _pendingItem = null;
                     CurrentGhost = null;

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace HouseEdge.UI
@@ -387,42 +388,132 @@ namespace HouseEdge.UI
 
         // UI-G3 ikonlu bildirim: her satır kendi krem kartı + solda renkli madalyon
         // (başarı tik / bilgi i / uyarı ! / hata x) + 4 px altın sol çizgi + 18 px metin.
+        // BUG-R15-02: kısa mesaj 1 satır, uzun mesaj 2 satıra sarılır; kart yüksekliği
+        // satır sayısına göre büyür (1 satır 44, 2 satır 50 px). 3 satırlık kuyruk en
+        // fazla 170 px → güvenli 172 px dikdörtgenin içinde kalır; metin asla ellipsis
+        // ile kesilmez (gerekirse TMP yazıyı 18→12 px küçültür).
         public const float ToastRowFontSize = 18f;
         public const float ToastIconSize = 26f;
         public const float ToastIconLeft = 12f;
         public const float ToastTextLeft = 48f;
+        public const float ToastTextRightInset = 6f;
         public const float ToastAccentWidth = 4f;
         public const float ToastCardRadius = 14f;
         public const float ToastFadeSeconds = 0.15f;
         public const float ToastSlideInPixels = 8f;
         public const float ToastRowInset = 2f;
+        public const float ToastPaddingY = 6f;
+        /// <summary>18 px Barlow SemiBold satır adımı (SDF LineHeight 108 / PointSize 90 × 18 = 21,6).</summary>
+        public const float ToastRowLineHeight = 22f;
+        public const float ToastRowOneLineHeight = 44f;
+        public const float ToastRowTwoLineHeight = 50f;
+        public const int ToastMaxLines = 2;
+        /// <summary>272 px metin alanında 18 px'te satıra sığan yaklaşık karakter (9 px/karakter).</summary>
+        public const int ToastCharsPerLine = 30;
 
-        // FIX-11 (r10): yerleştirme geri bildirimi tek mesajlık krem kart:
-        // 18 px lacivert metin, kuyruk yok, 3 saniye ömür, tıklamayı geçirir.
+        // Geriye uyum adları (eski testler/çağıranlar).
         public const float SingleToastFontSize = 18f;
         public const float SingleToastDuration = 3f;
-        public const int SingleToastCharsPerLine = 30;
-        public const int SingleToastMaxLines = 3;
-        public const float SingleToastMinHeight = 60f;
-        public const float SingleToastLineHeight = 22f;
-        public const float SingleToastVerticalPadding = 28f;
+        public const int SingleToastCharsPerLine = ToastCharsPerLine;
+        public const int SingleToastMaxLines = ToastMaxLines;
+        public const float SingleToastMinHeight = 56f;
+        public const float SingleToastLineHeight = ToastRowLineHeight;
+        public const float SingleToastVerticalPadding = ToastPaddingY * 2f;
 
-        /// <summary>Tek mesajlık toast kartının içerik satır sayısına göre yüksekliği.</summary>
-        public static int SingleToastLineCount(string text)
+        /// <summary>Toast metin alanı genişliği: panel genişliği − yan iç paylar (330 → 272 px).</summary>
+        public static float ToastTextWidth(float panelWidth)
+        {
+            return Mathf.Max(40f, panelWidth - 2f * ToastRowInset - ToastTextLeft - ToastTextRightInset);
+        }
+
+        /// <summary>
+        /// Metnin 272 px satır genişliğinde kaç satıra sarılacağı: 1 veya en fazla
+        /// <see cref="ToastMaxLines"/>. Kelime sınırından sarar; tek kelime satırı
+        /// aşarsa böler. Saf karakter tahminidir; oyunda TMP'nin ölçtüğü gerçek satır
+        /// sayısı kullanılır (ToastView) — bu fonksiyon yerleşim testleri içindir.
+        /// </summary>
+        public static int ToastWrapLineCount(string text)
         {
             if (string.IsNullOrEmpty(text)) return 1;
             string trimmed = text.Trim();
             if (trimmed.Length == 0) return 1;
-            int lines = (trimmed.Length + SingleToastCharsPerLine - 1) / SingleToastCharsPerLine;
+            int cpl = Mathf.Max(8, ToastCharsPerLine);
+            int lines = 1;
+            int lineLen = 0;
+            string[] words = trimmed.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < words.Length; i++)
+            {
+                int len = words[i].Length;
+                if (lineLen == 0)
+                {
+                    lineLen = len;
+                }
+                else if (lineLen + 1 + len <= cpl)
+                {
+                    lineLen += 1 + len;
+                }
+                else
+                {
+                    lines++;
+                    lineLen = len;
+                }
+                while (lineLen > cpl)
+                {
+                    lines++;
+                    lineLen -= cpl;
+                }
+            }
             if (lines < 1) lines = 1;
-            if (lines > SingleToastMaxLines) lines = SingleToastMaxLines;
+            if (lines > ToastMaxLines) lines = ToastMaxLines;
             return lines;
         }
 
+        /// <summary>Satır kart yüksekliği (iç pay hariç): 1 satır 44, 2 satır 50 px.</summary>
+        public static float ToastRowHeight(int lineCount)
+        {
+            return lineCount >= ToastMaxLines ? ToastRowTwoLineHeight : ToastRowOneLineHeight;
+        }
+
+        /// <summary>Panel yüksekliği: tüm görünür satırlar aynı satır sayısındayken.</summary>
+        public static float ToastPanelHeight(int visibleRows, int lineCount)
+        {
+            if (visibleRows < 1) visibleRows = 1;
+            return ToastPaddingY * 2f + visibleRows * ToastRowHeight(lineCount)
+                + (visibleRows - 1) * ToastSlotSpacing;
+        }
+
+        /// <summary>Panel yüksekliği: her görünür satırın kendi satır sayısıyla.</summary>
+        public static float ToastPanelHeight(int[] lineCounts, int count)
+        {
+            if (lineCounts == null || count <= 0) return ToastPaddingY * 2f + ToastRowHeight(1);
+            if (count > lineCounts.Length) count = lineCounts.Length;
+            float height = ToastPaddingY * 2f;
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0) height += ToastSlotSpacing;
+                height += ToastRowHeight(lineCounts[i]);
+            }
+            return height;
+        }
+
+        /// <summary>En kötü durum: 3 satır da 2 satıra sarılır (170 px) — güvenli 172 px'e sığar.</summary>
+        public static float ToastMaxPanelHeight()
+        {
+            return ToastPaddingY * 2f + ToastSlotCount * ToastRowTwoLineHeight
+                + (ToastSlotCount - 1) * ToastSlotSpacing;
+        }
+
+        /// <summary>Tek mesajlık (yerleştirme) toast kartının satır sayısı (1..2).</summary>
+        public static int SingleToastLineCount(string text)
+        {
+            return ToastWrapLineCount(text);
+        }
+
+        /// <summary>Tek mesajlık kart yüksekliği: 1 satır 56, 2 satır 62 px.</summary>
         public static float SingleToastHeight(string text)
         {
-            float height = SingleToastVerticalPadding + SingleToastLineCount(text) * SingleToastLineHeight;
-            return Mathf.Max(SingleToastMinHeight, height);
+            int lines = ToastWrapLineCount(text);
+            return ToastPaddingY * 2f + ToastRowHeight(lines);
         }
 
         // Varsayılan: üst-sağ, City Rank rozetinin altı (sokak/ana menü).
