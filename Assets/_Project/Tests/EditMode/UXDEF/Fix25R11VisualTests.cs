@@ -1,3 +1,4 @@
+using HouseEdge.Core.Contracts;
 using HouseEdge.UI;
 using HouseEdge.UI.Theme;
 using NUnit.Framework;
@@ -115,29 +116,45 @@ namespace HouseEdge.Tests.UXDEF
         // ------------------------------------------------------------
 
         [Test]
-        public void ToastQueue_SameMessageThreeTimesNormalized_SingleRowAndTimerRefreshed()
+        public void ToastQueue_SameMessageFiveTimesNormalized_SingleRowAndTimerRefreshed()
         {
             var queue = new ToastQueue();
             queue.Enqueue("Placed Hi-Lo Table (Standard).", ToastKind.Success, 0f);
-            queue.Enqueue("  PLACED   hi-lo table (standard). ", ToastKind.Success, 1f);
-            queue.Enqueue("placed hi-lo table (standard).", ToastKind.Success, 2f);
-            Assert.AreEqual(1, queue.Count, "ayni normalize mesaj 3 kez enqueue -> 1 satir");
+            queue.Enqueue("  PLACED   hi-lo table (standard). ", ToastKind.Success, 0.5f);
+            queue.Enqueue("placed hi-lo table (standard).", ToastKind.Success, 1f);
+            queue.Enqueue("\tPLACED\tHI-LO   Table (Standard).", ToastKind.Success, 1.5f);
+            queue.Enqueue("Placed Hi-Lo Table (Standard).  ", ToastKind.Success, 2f);
+            Assert.AreEqual(1, queue.Count, "ayni normalize mesaj 5 kez enqueue -> 1 satir");
             Assert.AreEqual(1, queue.Visible(2.1f).Count);
-            Assert.AreEqual(1, queue.Visible(5.4f).Count, "sure 2. çağrıdan itibaren tazelenir");
+            Assert.AreEqual(1, queue.Visible(5.4f).Count, "sure son çağrıdan (2.0 + 3.5) itibaren isler");
+            Assert.IsTrue(queue.ContainsNormalized("  placed   HI-LO table (standard). "));
             Assert.AreEqual(0, queue.Visible(5.6f).Count, "sure bitince temizlenir");
+            Assert.IsFalse(queue.ContainsNormalized("placed hi-lo table (standard)."));
             Assert.AreEqual("placed hi-lo table (standard).", ToastQueue.NormalizeKey("Placed  Hi-Lo\tTable (Standard)."));
         }
 
         [Test]
-        public void ToastQueue_SingleReplacementSameMessageTwice_OneRowAndTimerRefreshed()
+        public void ToastQueue_SingleReplacementMergesNormalQueueSameMessageAndTimerRefreshes()
         {
             var queue = new ToastQueue();
-            queue.EnqueueReplacement("Placed Chair.", ToastKind.Info, 0f, 3f);
+            queue.Enqueue("Placed Chair.", ToastKind.Success, 0f);
+            queue.Enqueue("Trash cleared.", ToastKind.Success, 0.2f);
+            // Yerleştirme replacement yolu normal kuyrukta aynı normalize metni
+            // tutuyorsa birleştirir: diğer satırlar temizlenir, aynı metin tek kalır.
             queue.EnqueueReplacement(" PLACED CHAIR. ", ToastKind.Info, 1f, 3f);
+            Assert.AreEqual(1, queue.Count, "normal kuyruk + replacement ayni metni birlestirir");
+            Assert.AreEqual(1, queue.Visible(1.1f).Count);
+            Assert.AreEqual(" PLACED CHAIR. ", queue.Visible(1.1f)[0].Text);
             queue.EnqueueReplacement("placed chair.", ToastKind.Info, 2f, 3f);
+            queue.EnqueueReplacement("  PLACED   CHAIR.  ", ToastKind.Info, 3f, 3f);
             Assert.AreEqual(1, queue.Count, "tek mesaj modunda ayni normalize mesaj cogalmaz");
-            Assert.AreEqual(1, queue.Visible(4.9f).Count, "sure en son çağrıdan baslar");
-            Assert.AreEqual(0, queue.Visible(5.1f).Count);
+            Assert.AreEqual(1, queue.Visible(5.9f).Count, "sure en son çağrıdan (3.0 + 3.0) baslar");
+            // Aynı metin sonradan normal kuyruk yolundan gelirse yine tek satır kalır
+            // ve süre normal görünüm süresine (3.5 sn) tazelenir.
+            queue.Enqueue(" PLACED chair. ", ToastKind.Success, 5.9f);
+            Assert.AreEqual(1, queue.Count, "replacement -> normal kuyruk ayni metni birlestirir");
+            Assert.AreEqual(1, queue.Visible(9.3f).Count);
+            Assert.AreEqual(0, queue.Visible(9.5f).Count);
         }
 
         // ------------------------------------------------------------
@@ -165,15 +182,91 @@ namespace HouseEdge.Tests.UXDEF
                 Assert.IsFalse(string.IsNullOrEmpty(StreetMiniTableLayout.ShellInfoValues[i]));
                 Assert.IsFalse(string.IsNullOrEmpty(StreetMiniTableLayout.ShellInfoLabels[i]));
             }
+            Assert.AreEqual("3 CUPS", StreetMiniTableLayout.ShellInfoValues[0]);
             Assert.AreEqual("3.15×", StreetMiniTableLayout.ShellInfoValues[1], "dogru kupa 3.15x (mevcut sokak kurali)");
             Assert.AreEqual("0", StreetMiniTableLayout.ShellInfoValues[2], "yanlis kupa 0");
-            StringAssert.Contains("Correct cup", StreetMiniTableLayout.ShellInfoLabels[1]);
+            Assert.AreEqual("CHEAT", StreetMiniTableLayout.ShellInfoValues[3]);
+            StringAssert.Contains("Right cup", StreetMiniTableLayout.ShellInfoLabels[1]);
             StringAssert.Contains("Wrong cup", StreetMiniTableLayout.ShellInfoLabels[2]);
-            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoValueFontSize, 22f);
-            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoLabelFontSize, 18f);
+            StringAssert.Contains("Type the sequence", StreetMiniTableLayout.ShellInfoLabels[3]);
+            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoValueFontSize, 16f);
+            Assert.LessOrEqual(StreetMiniTableLayout.ShellInfoValueFontSize, 18f);
+            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoLabelFontSize, 16f);
+            Assert.LessOrEqual(StreetMiniTableLayout.ShellInfoLabelFontSize, 18f);
+            Assert.AreEqual(StreetMiniTableLayout.ShellInfoColumnCount, StreetMiniTableLayout.ShellInfoIconSymbols.Length);
+            for (int i = 0; i < StreetMiniTableLayout.ShellInfoIconSymbols.Length; i++)
+                Assert.IsFalse(string.IsNullOrEmpty(StreetMiniTableLayout.ShellInfoIconSymbols[i]), "ikon " + i);
+            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoIconSize, 32f);
             AssertContrast(UiTheme.Gold400, UiTheme.Navy800, 4.5f, "bilgi seridi deger");
-            AssertContrast(UiTheme.ModalBodyText, UiTheme.Navy800, 4.5f, "bilgi seridi etiket");
+            AssertContrast(UiTheme.Light100, UiTheme.Navy800, 4.5f, "bilgi seridi etiket");
             Assert.LessOrEqual(StreetMiniTableLayout.EmptySpaceRatio(), 0.55f);
+        }
+
+        // ------------------------------------------------------------
+        // 3b. Dünya olay pini konumu ve yaşam döngüsü (BUG-R14-03)
+        // ------------------------------------------------------------
+
+        [Test]
+        public void WorldPin_RootLocalPositionMapsIntoCanvasAndClamps()
+        {
+            Assert.That(InstantEventBar.WorldPinSize, Is.InRange(46f, 48f), "pin 46-48 px");
+            Assert.That(InstantEventBar.WorldPinSize, Is.GreaterThanOrEqualTo(44f));
+            var root = new Rect(0f, 0f, 1920f, 1080f);
+            var pin = new Rect(700f, 400f, 46f, 46f);
+            Vector2 local = InstantEventPinLayout.RootLocalPosition(root, pin, 46f);
+            // Sol-alt çapalı pin: x soldan, y aşağıdan; merkez referans (723, 423) -> y=657.
+            Assert.AreEqual(723f, local.x, 0.01f);
+            Assert.AreEqual(657f, local.y, 0.01f);
+            // Canvas ölçeği farklı olsa da oran korunur.
+            var scaledRoot = new Rect(0f, 0f, 1280f, 720f);
+            Vector2 scaled = InstantEventPinLayout.RootLocalPosition(scaledRoot, pin, 46f);
+            Assert.AreEqual(723f * 1280f / 1920f, scaled.x, 0.01f);
+            Assert.AreEqual(657f * 720f / 1080f, scaled.y, 0.01f);
+
+            // Ekran dışına taşan hedef pin yarım boyu kadar içeride kırpılır.
+            Vector2 clampedTopLeft = InstantEventPinLayout.RootLocalPosition(root,
+                new Rect(-500f, -500f, 46f, 46f), 46f);
+            Assert.AreEqual(23f, clampedTopLeft.x, 0.01f, "sol kenar yarım boy içeride");
+            Assert.AreEqual(1080f - 23f, clampedTopLeft.y, 0.01f, "üst kenar yarım boy içeride");
+            Vector2 clampedBottomRight = InstantEventPinLayout.RootLocalPosition(root,
+                new Rect(2000f, 1200f, 46f, 46f), 46f);
+            Assert.AreEqual(1920f - 23f, clampedBottomRight.x, 0.01f);
+            Assert.AreEqual(23f, clampedBottomRight.y, 0.01f, "alt kenar yarım boy içeride");
+
+            // Sınır kutusu: her örnek pin dikdörtgeni 1920x1080 içinde ve ≥44 px.
+            for (int y = 0; y <= 1080; y += 90)
+            {
+                for (int x = 0; x <= 1920; x += 120)
+                {
+                    Rect rect = InstantEventPinLayout.ResolveRect(x, y);
+                    Assert.GreaterOrEqual(rect.width, 44f);
+                    Assert.GreaterOrEqual(rect.height, 44f);
+                    Assert.GreaterOrEqual(rect.x, 24f - 0.01f);
+                    Assert.LessOrEqual(rect.xMax, 1920f - 24f + 0.01f);
+                    Assert.GreaterOrEqual(rect.y, 112f - 0.01f);
+                    Assert.LessOrEqual(rect.yMax, 988f + 0.01f);
+                }
+            }
+        }
+
+        [Test]
+        public void WorldPin_ActiveOnlyWhileEventUnresolvedAndInPinPhase()
+        {
+            var active = new EventInstanceState { InstanceId = "evt-active", IsResolved = false };
+            var resolved = new EventInstanceState { InstanceId = "evt-done", IsResolved = true };
+            Assert.IsTrue(InstantEventBar.ShouldShowWorldPin(active, NightPhase.Open),
+                "aktif olay + Open fazinda pin aktif");
+            Assert.IsTrue(InstantEventBar.ShouldShowWorldPin(active, NightPhase.DecisionEvent));
+            Assert.IsFalse(InstantEventBar.ShouldShowWorldPin(resolved, NightPhase.Open),
+                "olay cozulunce pin inactive");
+            Assert.IsFalse(InstantEventBar.ShouldShowWorldPin(active, NightPhase.Plan),
+                "Plan fazinda pin yok");
+            Assert.IsFalse(InstantEventBar.ShouldShowWorldPin(active, NightPhase.Report),
+                "Report fazinda pin yok");
+            Assert.IsTrue(InstantEventBar.ShouldShowWorldPinPanel(NightPhase.Open, 1));
+            Assert.IsFalse(InstantEventBar.ShouldShowWorldPinPanel(NightPhase.Open, 0),
+                "aktif olay yokken pin koku/inactive");
+            Assert.IsFalse(InstantEventBar.ShouldShowWorldPinPanel(NightPhase.Plan, 2));
         }
 
         // ------------------------------------------------------------

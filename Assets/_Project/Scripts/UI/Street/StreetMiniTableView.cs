@@ -85,35 +85,40 @@ namespace HouseEdge.UI
         public const float ShellPromptFontSize = 20f;
         public const float ShellPromptFontSizeMin = 18f;
 
-        // FIX-20 / BUG-R10-04 + FIX-25 (r11 / BUG-R11-04): her kupanın altına
-        // belirgin yumuşak elips temas gölgesi (%28 siyah; genişliği kupa
-        // siluetini aşmaz, kupa tabanının altında yoğun çekirdek + yumuşak kenar).
-        // Kupa yükselince (karıştırma lift 0..18 px) gölge hem küçülür hem hafif
-        // solar; zemine oturunca tam boy.
-        public const float ShellShadowWidth = 96f;
-        public const float ShellShadowHeight = 24f;
-        public const float ShellShadowOffsetY = -58f;
-        public const float ShellShadowBaseAlpha = 0.28f;
-        public const float ShellShadowCoreRatio = 0.55f;
+        // FIX-20 / BUG-R10-04 + FIX-25 (r11) + FIX-25b (r14 / BUG-R14-04):
+        // kupa tabanının altında koyu, yumuşak elips temas gölgesi. Çuha düz
+        // yeşil olduğu ve doğrusal renk uzayında alfa daha zayıf okunduğu için
+        // gölge kupa tabanından geniş (132x36) ve %35 siyah çekirdeklidir;
+        // kupa yükselince (karıştırma lift 0..18 px) küçülür ve hafifçe solar.
+        public const float ShellShadowWidth = 132f;
+        public const float ShellShadowHeight = 36f;
+        public const float ShellShadowOffsetY = -66f;
+        public const float ShellShadowBaseAlpha = 0.35f;
+        public const float ShellShadowCoreRatio = 0.60f;
         public const float ShellShadowLiftShrink = 0.30f;
-        public const float ShellShadowLiftAlphaDrop = 0.08f;
+        public const float ShellShadowLiftAlphaDrop = 0.10f;
         public const float ShellCupMaxLift = 18f;
 
-        // FIX-25 (r11): üç kâğıt modalının alt boş lacivert bandını dolduran
-        // "Payouts / How to play" bilgi şeridi (4 sütun; ActionsRoot ile aynı
-        // bantta, yalnız ShellGame açıkken görünür).
+        // FIX-25b (r14): üç kâğıt modalının alt bandını dolduran ikonlu
+        // "Payouts / How to play" şeridi (4 sütun; yalnız ShellGame açıkken görünür).
         public static readonly UiLayoutRect ShellInfoStrip = new UiLayoutRect(30f, 654f, 1120f, 96f);
         public const float ShellInfoCellWidth = 280f;
         public const int ShellInfoColumnCount = 4;
-        public const float ShellInfoValueFontSize = 24f;
-        public const float ShellInfoLabelFontSize = 18f;
+        public const float ShellInfoValueFontSize = 18f;
+        public const float ShellInfoLabelFontSize = 16f;
+        public const float ShellInfoIconSize = 40f;
+        public const float ShellInfoIconFontSize = 22f;
         public static readonly string[] ShellInfoValues =
         {
             "3 CUPS", "3.15×", "0", "CHEAT"
         };
         public static readonly string[] ShellInfoLabels =
         {
-            "Pick one cup to lift", "Correct cup payout", "Wrong cup payout", "Marks the winning cup"
+            "Pick one cup", "Right cup", "Wrong cup", "Type the sequence"
+        };
+        public static readonly string[] ShellInfoIconSymbols =
+        {
+            "1", "+", "-", "!"
         };
 
         public static UiLayoutRect ShellInfoCellRect(int index)
@@ -632,16 +637,40 @@ namespace HouseEdge.UI
             contentRect.anchorMax = Vector2.one;
             contentRect.offsetMin = Vector2.zero;
             contentRect.offsetMax = Vector2.zero;
+            int textCount = 0;
             for (int i = 0; i < StreetMiniTableLayout.ShellInfoColumnCount; i++)
             {
                 UiLayoutRect cell = StreetMiniTableLayout.ShellInfoCellRect(i);
                 float localX = cell.X - StreetMiniTableLayout.ShellInfoStrip.X;
-                var valueObj = CreateShellInfoText("Value" + i, StreetMiniTableLayout.ShellInfoValues[i],
+                // İkon rozeti: solda 40 px renkli disk + sembol (1 / + / - / !).
+                var iconObj = new GameObject("Icon" + i, typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(_shellInfoContent.transform, false);
+                PlaceFixedNode(iconObj.transform, new UiLayoutRect(localX + 14f, 28f,
+                    StreetMiniTableLayout.ShellInfoIconSize, StreetMiniTableLayout.ShellInfoIconSize));
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = GetShellInfoIconSprite();
+                iconImage.color = ShellInfoIconColor(i);
+                iconImage.raycastTarget = false;
+                var symbol = CreateShellInfoText(iconObj.transform, "Symbol", StreetMiniTableLayout.ShellInfoIconSymbols[i],
+                    StreetMiniTableLayout.ShellInfoIconFontSize, ShellInfoIconGlyphColor(i), FontStyles.Bold, true);
+                symbol.alignment = TextAlignmentOptions.Center;
+                var symbolRect = symbol.rectTransform;
+                symbolRect.anchorMin = Vector2.zero;
+                symbolRect.anchorMax = Vector2.one;
+                symbolRect.offsetMin = Vector2.zero;
+                symbolRect.offsetMax = Vector2.zero;
+                textCount++;
+                float textX = localX + 64f;
+                float textWidth = cell.Width - 76f;
+                var valueObj = CreateShellInfoText(_shellInfoContent.transform, "Value" + i,
+                    StreetMiniTableLayout.ShellInfoValues[i],
                     StreetMiniTableLayout.ShellInfoValueFontSize, UiTheme.Gold400, FontStyles.Bold, true);
-                PlaceFixedNode(valueObj.transform, new UiLayoutRect(localX + 12f, 14f, cell.Width - 24f, 34f));
-                var labelObj = CreateShellInfoText("Label" + i, StreetMiniTableLayout.ShellInfoLabels[i],
-                    StreetMiniTableLayout.ShellInfoLabelFontSize, UiTheme.ModalBodyText, FontStyles.Normal, false);
-                PlaceFixedNode(labelObj.transform, new UiLayoutRect(localX + 12f, 52f, cell.Width - 24f, 30f));
+                PlaceFixedNode(valueObj.transform, new UiLayoutRect(textX, 20f, textWidth, 26f));
+                var labelObj = CreateShellInfoText(_shellInfoContent.transform, "Label" + i,
+                    StreetMiniTableLayout.ShellInfoLabels[i],
+                    StreetMiniTableLayout.ShellInfoLabelFontSize, UiTheme.Light100, FontStyles.Normal, false);
+                PlaceFixedNode(labelObj.transform, new UiLayoutRect(textX, 48f, textWidth, 24f));
+                textCount += 2;
                 if (i > 0)
                 {
                     var separator = new GameObject("Separator" + i, typeof(RectTransform), typeof(Image));
@@ -652,21 +681,76 @@ namespace HouseEdge.UI
                     separatorImage.raycastTarget = false;
                 }
             }
+            // Güvenlik: metin yoksa boş şeridi hiç çizme.
+            if (textCount < StreetMiniTableLayout.ShellInfoColumnCount * 3)
+            {
+                Destroy(_shellInfoStrip);
+                _shellInfoStrip = null;
+                _shellInfoContent = null;
+                return;
+            }
             if (_timingBarRoot != null)
                 _shellInfoStrip.transform.SetSiblingIndex(_timingBarRoot.GetSiblingIndex());
         }
 
-        private static TextMeshProUGUI CreateShellInfoText(string name, string text, float fontSize, Color color,
-            FontStyles style, bool bold)
+        private static Color ShellInfoIconColor(int index)
+        {
+            switch (index)
+            {
+                case 1: return UiTheme.Green500;
+                case 2: return UiTheme.Red600;
+                default: return UiTheme.Gold400;
+            }
+        }
+
+        private static Color ShellInfoIconGlyphColor(int index)
+        {
+            return index == 2 ? UiTheme.Cream100 : UiTheme.Ink900;
+        }
+
+        private static Sprite _shellInfoIconSprite;
+
+        private static Sprite GetShellInfoIconSprite()
+        {
+            if (_shellInfoIconSprite != null) return _shellInfoIconSprite;
+            const int size = 48;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            float center = size * 0.5f - 0.5f;
+            float radius = size * 0.46f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01(radius + 0.5f - d);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _shellInfoIconSprite = Sprite.Create(texture, new Rect(0, 0, size, size),
+                new Vector2(0.5f, 0.5f), 64f);
+            _shellInfoIconSprite.name = "ShellInfoIconDisc";
+            return _shellInfoIconSprite;
+        }
+
+        private static TextMeshProUGUI CreateShellInfoText(Transform parent, string name, string text,
+            float fontSize, Color color, FontStyles style, bool bold)
         {
             var obj = new GameObject(name, typeof(RectTransform));
+            obj.transform.SetParent(parent, false);
             var tmp = obj.AddComponent<TextMeshProUGUI>();
             tmp.text = text;
             tmp.fontSize = fontSize;
             tmp.fontSizeMax = fontSize;
-            tmp.fontSizeMin = 16f;
+            tmp.fontSizeMin = Mathf.Max(13f, fontSize - 1f);
             tmp.enableAutoSizing = true;
-            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.alignment = TextAlignmentOptions.Left;
             tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
@@ -980,6 +1064,8 @@ namespace HouseEdge.UI
                 }
                 if (shadow == null) continue;
                 shadow.sprite = GetShellShadowSprite();
+                shadow.enabled = true;
+                shadow.color = new Color(0f, 0f, 0f, StreetMiniTableLayout.ShellShadowBaseAlpha);
                 var shadowRect = shadow.rectTransform;
                 shadowRect.anchorMin = new Vector2(0.5f, 0.5f);
                 shadowRect.anchorMax = new Vector2(0.5f, 0.5f);

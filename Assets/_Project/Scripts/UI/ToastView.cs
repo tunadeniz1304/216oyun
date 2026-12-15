@@ -123,19 +123,49 @@ namespace HouseEdge.UI
             Promote(now);
         }
 
+        /// <summary>Görünür veya kuyrukta aynı normalize metin var mı?</summary>
+        public bool ContainsNormalized(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return false;
+            string key = NormalizeKey(message);
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                if (NormalizeKey(_entries[i].Text) == key) return true;
+            }
+            return false;
+        }
+
         /// <summary>
-        /// FIX-11 (r10) + FIX-25 (r11): tek mesaj kuralı — kuyruktaki ve görünür tüm
-        /// toast'ları atıp yalnız verilen mesajı gösterir (yerleştirme geri bildirimi
-        /// üst üste birikmez, son mesaj öncekini değiştirir). Aynı normalize mesaj
-        /// tekrar gelirse kart yine tek kalır ve süre baştan başlar.
+        /// FIX-11 (r10) + FIX-25 (r11) + FIX-25b (r14 / BUG-R14-02): tek mesaj
+        /// kuralı — kuyruktaki ve görünür tüm toast'ları atıp yalnız verilen mesajı
+        /// gösterir (yerleştirme geri bildirimi üst üste birikmez, son mesaj
+        /// öncekini değiştirir). Normal kuyrukta/ekranda aynı normalize metin varsa
+        /// o kayıt birleştirilir (tek satır kalır) ve süresi baştan başlar.
         /// </summary>
         public void EnqueueReplacement(string message, ToastKind kind, float now, float durationSeconds = DisplaySeconds)
         {
             if (string.IsNullOrEmpty(message)) return;
-            // Ayni normalize metin (buyuk/kucuk harf, bosluk farkiyla) tek satir
-            // olarak kalir; sure her cagrida bastan baslar.
-            _entries.Clear();
             float duration = durationSeconds > 0f ? durationSeconds : DisplaySeconds;
+            string key = NormalizeKey(message);
+            Entry merged = null;
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                if (NormalizeKey(_entries[i].Text) == key)
+                {
+                    merged = _entries[i];
+                    break;
+                }
+            }
+            _entries.Clear();
+            if (merged != null)
+            {
+                merged.Text = message;
+                merged.Kind = kind;
+                merged.ShownAt = now;
+                merged.Duration = duration;
+                _entries.Add(merged);
+                return;
+            }
             _entries.Add(new Entry { Text = message, Kind = kind, ShownAt = now, Duration = duration });
         }
 
@@ -429,6 +459,15 @@ namespace HouseEdge.UI
         {
             if (string.IsNullOrEmpty(message)) return;
             ResolveSlots();
+            // FIX-25b (r14): aynı mesaj hem tek-mesaj (yerleştirme) yolundan hem
+            // normal kuyruktan gelirse tek satır kalır; tek-mesaj modu korunur ve
+            // süre tazelenir (kart zıplamaz, ikinci satır oluşmaz).
+            if (_singleMode && _queue.ContainsNormalized(message))
+            {
+                _queue.EnqueueReplacement(message, kind, Time.unscaledTime, ToastQueue.DisplaySeconds);
+                RefreshView();
+                return;
+            }
             _singleMode = false;
             _queue.Enqueue(message, kind, Time.unscaledTime);
             RefreshView();

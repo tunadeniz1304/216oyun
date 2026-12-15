@@ -205,15 +205,16 @@ namespace HouseEdge.Tests.UXDEF
         [Test]
         public void InstantEventPin_HasVisibleSizeContrastPulseAndSummary()
         {
-            Assert.AreEqual(44f, InstantEventBar.WorldPinSize, 0.01f);
+            Assert.That(InstantEventBar.WorldPinSize, Is.InRange(46f, 48f), "FIX-25b pin 46-48 px");
             Assert.GreaterOrEqual(InstantEventBar.WorldPinSize, InstantEventBar.WorldPinSizeMin);
             Assert.LessOrEqual(InstantEventBar.WorldPinSize, InstantEventBar.WorldPinSizeMax);
+            Assert.That(InstantEventBar.WorldPinSizeMin, Is.GreaterThanOrEqualTo(44f));
             Assert.AreEqual(InstantEventBar.WorldPinSize, InstantEventPinLayout.PinSize);
             Assert.That(InstantEventBar.WorldPinPulseAmplitude, Is.InRange(0.02f, 0.12f));
             Assert.LessOrEqual(InstantEventBar.WorldPinSize * (1f + InstantEventBar.WorldPinPulseAmplitude),
                 InstantEventBar.WorldPinSizeMax, "nabız üst sınırı 48 px'i aşmaz");
             Assert.GreaterOrEqual(InstantEventBar.WorldPinSize * (1f - InstantEventBar.WorldPinPulseAmplitude),
-                InstantEventBar.WorldPinSizeMin, "nabız alt sınırı 40 px'in altına düşmez");
+                InstantEventBar.WorldPinSizeMin, "nabız alt sınırı 44 px'in altına düşmez");
             Assert.Greater(InstantEventBar.WorldPinPulseSpeed, 1f);
 
             AssertContrast(InstantEventBar.PinGlyphColor, InstantEventBar.PinFillColor, 4.5f, "pin ünlem glifi");
@@ -239,8 +240,8 @@ namespace HouseEdge.Tests.UXDEF
         [Test]
         public void InstantEventPin_Fix25UsesNavyGroundGoldRingRedBadgeAndCreamGlyph()
         {
-            // FIX-25 (BUG-R11-03): 44 px pin koyu lacivert zemin + altin halka +
-            // kirmizi ic disk + krem unlem; katman yaricaplari ic ice sirali.
+            // FIX-25 + FIX-25b (BUG-R14-03): 46 px pin koyu lacivert disk + ~3 px
+            // altin halka + kirmizi ic disk + krem unlem; katman yaricaplari ic ice.
             Assert.AreEqual(UiTheme.Navy900, InstantEventBar.PinNavyColor);
             Assert.AreEqual(UiTheme.Gold400, InstantEventBar.PinRingColor);
             Assert.AreEqual(UiTheme.Red600, InstantEventBar.PinFillColor);
@@ -250,8 +251,11 @@ namespace HouseEdge.Tests.UXDEF
             Assert.Greater(InstantEventBar.WorldPinGoldRingOuterRatio, InstantEventBar.WorldPinGoldRingInnerRatio);
             Assert.Greater(InstantEventBar.WorldPinNavyOuterRatio, InstantEventBar.WorldPinGoldRingOuterRatio);
             Assert.That(InstantEventBar.WorldPinNavyOuterRatio, Is.LessThanOrEqualTo(0.48f));
+            float ringPx = (InstantEventBar.WorldPinGoldRingOuterRatio
+                - InstantEventBar.WorldPinGoldRingInnerRatio) * InstantEventBar.WorldPinSize;
+            Assert.That(ringPx, Is.InRange(2.5f, 3.5f), "altin halka ~3 px");
             Assert.That(InstantEventBar.WorldPinTextureSize, Is.GreaterThanOrEqualTo(96),
-                "yuksek cozunurluklu pin dokusu 44 px'te net cizilir");
+                "yuksek cozunurluklu pin dokusu 46 px'te net cizilir");
             AssertContrast(InstantEventBar.PinGlyphColor, InstantEventBar.PinFillColor, 4.5f, "pin ünlem");
             AssertContrast(InstantEventBar.PinRingColor, InstantEventBar.PinNavyColor, 4.5f, "altın halka / lacivert zemin");
             Assert.Greater(UiTheme.ContrastRatio(InstantEventBar.PinRingColor, InstantEventBar.PinNavyColor), 2f,
