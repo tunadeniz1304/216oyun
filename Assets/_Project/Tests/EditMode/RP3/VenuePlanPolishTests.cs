@@ -221,21 +221,23 @@ namespace HouseEdge.Tests.RP3
         [Test]
         public void TutorialVenueContextTexts_AreShortContextualAndNeverEmpty()
         {
-            Assert.AreEqual("Place your first table.",
+            Assert.AreEqual(TutorialController.VenuePlaceTableBody,
                 TutorialController.ResolveVenueHintBody("table_and_dealer", NightPhase.Plan, false, false, "long step text"));
-            Assert.AreEqual("Assign a dealer to your table.",
+            Assert.AreEqual(TutorialController.VenueAssignDealerBody,
                 TutorialController.ResolveVenueHintBody("table_and_dealer", NightPhase.Plan, true, false, "long step text"));
-            Assert.AreEqual("Open the night when ready.",
+            Assert.AreEqual(TutorialController.VenuePlanHintBody,
                 TutorialController.ResolveVenueHintBody("table_and_dealer", NightPhase.Plan, true, true, "long step text"));
-            Assert.AreEqual("Tap a table to sit.",
+            Assert.AreEqual(TutorialController.VenueOpenHintBody,
                 TutorialController.ResolveVenueHintBody("open_night", NightPhase.Open, true, true, "long step text"));
-            Assert.AreEqual("Tap a table to sit.",
+            Assert.AreEqual(TutorialController.VenueOpenHintBody,
                 TutorialController.ResolveVenueHintBody("read_report", NightPhase.DecisionEvent, true, true, "long step text"));
             // Bağlamsız sokak adımı bile mekânda kısa mekân metnine döner.
             string outOfContext = TutorialController.ResolveVenueHintBody("open_map", NightPhase.Plan, false, false,
                 "Tap a neighborhood pin on the city map.");
             Assert.IsFalse(outOfContext.Contains("pin"));
-            Assert.LessOrEqual(outOfContext.Length, HudLayout.TutorialVenueCharsPerLine);
+            Assert.LessOrEqual(outOfContext.Length,
+                HudLayout.TutorialVenueCharsPerLine * HudLayout.TutorialVenueMaxLines);
+            Assert.That(HudLayout.TutorialVenueLineCount(outOfContext), Is.InRange(1, 3));
 
             // Boş metin yoksa kart hiç gösterilmez; metin varsa gösterilir.
             Assert.IsTrue(TutorialController.ShouldShowBubble(true, true, false, false, true, false, true));

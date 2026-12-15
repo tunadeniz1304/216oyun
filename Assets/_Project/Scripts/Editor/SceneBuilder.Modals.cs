@@ -2732,6 +2732,10 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "PhoneCallPanel", canvas, false);
             InstantiatePanel(ctx, "CutscenePanel", canvas, false);
             InstantiatePanel(ctx, "NarrativeDirectorPanel", canvas);
+            // FIX-17 (BUG-R10-01): modal köklerinin Canvas sibling sırası tek
+            // kaynaktan (NarrativeModalChrome.CanvasRootOrder) uygulanır; toast
+            // tüm modal köklerinin altında, karar kartı en üstte kalır.
+            NarrativeModalChrome.ApplyCanvasLayerOrder(canvas);
         }
     }
 }

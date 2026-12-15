@@ -62,11 +62,23 @@ namespace HouseEdge.UI
             }
         }
 
-        /// <summary>Mesajı kuyruğa ekler; boş metin yok sayılır. Boşluk varsa hemen görünür olur.</summary>
+        /// <summary>
+        /// Mesajı kuyruğa ekler; boş metin yok sayılır. Boşluk varsa hemen görünür olur.
+        /// FIX-17 (BUG-R10-02): aynı metin kuyrukta/ekranda varsa yeni satır açılmaz;
+        /// görünürdeki mesajın süresi baştan başlar (stale tekrar birikmez).
+        /// </summary>
         public void Enqueue(string message, ToastKind kind, float now)
         {
             if (string.IsNullOrEmpty(message)) return;
             Tick(now);
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                Entry existing = _entries[i];
+                if (!string.Equals(existing.Text, message, StringComparison.Ordinal)) continue;
+                existing.Kind = kind;
+                if (existing.ShownAt >= 0f) existing.ShownAt = now;
+                return;
+            }
             _entries.Add(new Entry { Text = message, Kind = kind });
             // Koruma: sınırsız yığılma olmasın; en eski bekleyen mesaj düşer.
             while (_entries.Count > MaxQueued)
@@ -189,7 +201,28 @@ namespace HouseEdge.UI
             {
                 if (ModalRootNames[i] == name) return true;
             }
-            return false;
+            // FIX-17: modal kök adları (panel değil, prefab kökü) da engelleyici
+            // sayılır; rapor/karar/gardırop/sıralama/duraklatma birleşik kontrol.
+            switch (name)
+            {
+                case "DecisionEventCard":
+                case "NightReportPanel":
+                case "WardrobeShopPanel":
+                case "RankingPanel":
+                case "PauseSettingsPanel":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// FIX-17: modal açıkken toast tamamen gizlenir (öğretici balonu gibi);
+        /// böylece modal/karartma üstüne binen bildirim veya başlık örtmesi olmaz.
+        /// </summary>
+        public static bool ShouldShowToastPanel(bool hasVisibleMessages, bool blockingModalOpen)
+        {
+            return hasVisibleMessages && !blockingModalOpen;
         }
 
         /// <summary>
@@ -224,6 +257,7 @@ namespace HouseEdge.UI
         private bool _lastSingleMode;
         private float _lastSingleHeight;
         private string _singleText = "";
+        private bool _modalWasBlocked;
 
         public ToastQueue Queue { get { return _queue; } }
         public bool IsSingleMode { get { return _singleMode; } }
@@ -275,6 +309,7 @@ namespace HouseEdge.UI
             Unsubscribe();
             _queue.Clear();
             _singleMode = false;
+            _modalWasBlocked = false;
         }
 
         private void Update()
@@ -282,14 +317,25 @@ namespace HouseEdge.UI
             float now = Time.unscaledTime;
             int before = _queue.Count;
             _queue.Tick(now);
+            // FIX-17: modal açıkken bildirim gizli; süreler yine işler (eski
+            // mesajlar modal arkasında birikip sonradan geri gelmez).
             if (_queue.Count == 0)
             {
                 _singleMode = false;
+                _modalWasBlocked = false;
                 SetPanelVisible(false);
                 return;
             }
+            if (IsBlockingModalOpen())
+            {
+                _modalWasBlocked = true;
+                SetPanelVisible(false);
+                return;
+            }
+            bool justUnblocked = _modalWasBlocked;
+            _modalWasBlocked = false;
             bool layoutChanged = UpdateLayout();
-            if (_queue.Count != before || layoutChanged) RefreshView();
+            if (_queue.Count != before || layoutChanged || justUnblocked) RefreshView();
         }
 
         private void Subscribe()
@@ -342,9 +388,10 @@ namespace HouseEdge.UI
         private void RefreshView()
         {
             List<ToastQueueItem> visible = _queue.Visible(Time.unscaledTime);
-            if (visible.Count == 0)
+            bool show = ShouldShowToastPanel(visible.Count > 0, IsBlockingModalOpen());
+            if (!show)
             {
-                _singleMode = false;
+                if (visible.Count == 0) _singleMode = false;
                 SetPanelVisible(false);
                 return;
             }
@@ -403,6 +450,25 @@ namespace HouseEdge.UI
                 _panel = panel != null ? panel.gameObject : gameObject;
             }
             if (_panelRect == null && _panel != null) _panelRect = _panel.GetComponent<RectTransform>();
+            EnsureNonInteractive();
+        }
+
+        /// <summary>
+        /// FIX-17: toast hiçbir ekranda tıklamayı engellemez. Panelin kendi
+        /// CanvasGroup'u ışınları geçirir; tüm grafiklerin raycastTarget'ı kapalıdır.
+        /// </summary>
+        private void EnsureNonInteractive()
+        {
+            if (_panel == null) return;
+            CanvasGroup group = _panel.GetComponent<CanvasGroup>();
+            if (group == null) group = _panel.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            Graphic[] graphics = _panel.GetComponentsInChildren<Graphic>(true);
+            for (int i = 0; i < graphics.Length; i++)
+            {
+                if (graphics[i] != null) graphics[i].raycastTarget = false;
+            }
         }
 
         private HudLayout.ToastPlacement CurrentPlacement()
@@ -428,13 +494,9 @@ namespace HouseEdge.UI
         private bool IsBlockingModalOpen()
         {
             Transform scope = transform.parent != null ? transform.parent : transform;
-            Transform[] all = scope.GetComponentsInChildren<Transform>(false);
-            for (int i = 0; i < all.Length; i++)
-            {
-                if (all[i] == null) continue;
-                if (IsModalRootName(all[i].name) && IsModalVisible(all[i])) return true;
-            }
-            return false;
+            // Tek doğruluk kaynağı: NarrativeModalChrome aynı taramayı kuyruk ve
+            // öğretici görünürlüğü için de kullanır.
+            return NarrativeModalChrome.IsAnyBlockingModalOpen(scope);
         }
 
         // Toast panelini seçilen güvenli dikdörtgene oturtur; slotlar 3 satır

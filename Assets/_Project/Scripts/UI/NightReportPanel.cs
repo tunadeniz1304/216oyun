@@ -151,6 +151,18 @@ namespace HouseEdge.UI
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
 
+        // FIX-17 (BUG-R10-01): tek modal kuralı. Karar kartı/gazete/ara sahne
+        // gibi başka bir modal açıkken gelen rapor isteği kuyruğa alınır; modal
+        // kapanınca gösterilir. Böylece karar kartı raporun üstüne binmez.
+        private readonly ModalGate<NightReport> _pendingVenueReports = new ModalGate<NightReport>();
+        private readonly ModalGate<StreetNightReport> _pendingStreetReports = new ModalGate<StreetNightReport>();
+        private bool _pumpRegistered;
+
+        public int PendingReportCount
+        {
+            get { return _pendingVenueReports.PendingCount + _pendingStreetReports.PendingCount; }
+        }
+
         public void Bind(NightController nightController)
         {
             _nightController = nightController;
@@ -163,7 +175,47 @@ namespace HouseEdge.UI
             ResolveReportNodes();
             UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
             UiLookup.FindButton(transform, "Header/HeaderCloseButton", OnContinueClicked);
+            EnsurePumpListener();
             gameObject.SetActive(false);
+        }
+
+        private Transform CanvasScope()
+        {
+            return transform.parent != null ? transform.parent : transform;
+        }
+
+        private void EnsurePumpListener()
+        {
+            if (_pumpRegistered) return;
+            NarrativeModalChrome.EnsurePump(CanvasScope());
+            NarrativeModalChrome.RegisterModalListener(OnModalPumpTick);
+            _pumpRegistered = true;
+        }
+
+        private void OnDestroy()
+        {
+            if (_pumpRegistered) NarrativeModalChrome.UnregisterModalListener(OnModalPumpTick);
+            _pumpRegistered = false;
+            _pendingVenueReports.Clear();
+            _pendingStreetReports.Clear();
+        }
+
+        private void OnModalPumpTick()
+        {
+            if (IsVisible) return;
+            if (_pendingVenueReports.PendingCount == 0 && _pendingStreetReports.PendingCount == 0) return;
+            if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)) return;
+            NightReport venue;
+            if (_pendingVenueReports.TryDequeue(false, out venue))
+            {
+                ShowVenueNow(venue);
+                return;
+            }
+            StreetNightReport street;
+            if (_pendingStreetReports.TryDequeue(false, out street))
+            {
+                ShowStreetNow(street);
+            }
         }
 
         private void OnContinueClicked()
@@ -263,6 +315,30 @@ namespace HouseEdge.UI
         public void Show(NightReport report)
         {
             if (report == null) return;
+            EnsurePumpListener();
+            if (!IsVisible && NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)
+                && _pendingVenueReports.EnqueueIfBlocked(report, true))
+            {
+                return;
+            }
+            ShowVenueNow(report);
+        }
+
+        public void ShowStreet(StreetNightReport report)
+        {
+            if (report == null) return;
+            EnsurePumpListener();
+            if (!IsVisible && NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)
+                && _pendingStreetReports.EnqueueIfBlocked(report, true))
+            {
+                return;
+            }
+            ShowStreetNow(report);
+        }
+
+        private void ShowVenueNow(NightReport report)
+        {
+            if (report == null) return;
             ResolveReportNodes();
             UiLookup.SetText(_titleText, "END OF NIGHT " + report.NightNumber + " REPORT");
             // H-21: milestone/olay adları katalogdan, hırsız ismi güncel
@@ -279,7 +355,7 @@ namespace HouseEdge.UI
             IsVisible = true;
         }
 
-        public void ShowStreet(StreetNightReport report)
+        private void ShowStreetNow(StreetNightReport report)
         {
             if (report == null) return;
             ResolveReportNodes();
@@ -297,6 +373,10 @@ namespace HouseEdge.UI
         {
             gameObject.SetActive(false);
             IsVisible = false;
+            _pendingVenueReports.Clear();
+            _pendingStreetReports.Clear();
+            // Rapor kapandı: kuyrukta bekleyen karar kartı/anlatı varsa hemen dene.
+            NarrativeModalChrome.NotifyModalClosed();
         }
 
         private void FillVenue(NightReport report, IContentCatalog catalog, GameState state)
