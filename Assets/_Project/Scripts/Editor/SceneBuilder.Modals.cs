@@ -895,30 +895,35 @@ namespace HouseEdge.Editor
                 titleRect.anchorMin = new Vector2(0f, 0f);
                 titleRect.anchorMax = new Vector2(1f, 1f);
                 titleRect.offsetMin = new Vector2(64f, 4f);
-                titleRect.offsetMax = new Vector2(-150f, -4f);
+                titleRect.offsetMax = new Vector2(-180f, -4f);
             }
 
-            // Ust satir: Prestige + Cash (sol) · Quality cipi (sag).
-            var prestigeTextObj = MakeText(ctx, panel, "PrestigeText", "", 22f, TextAlignmentOptions.Left, false, UiTheme.Light100);
+            // Ust satir: Prestige + Cash (sol) · Quality cipi (sag). FIX-22 / VP10-08:
+            // sag kenar metinleri ContentRight (panel dışından 52 px, görünür altın
+            // çizgiden >=24 px içeride) hizasında biter; "Quality: Standard" kesilmez.
+            var prestigeTextObj = MakeText(ctx, panel, "PrestigeText", "", WardrobeShopPanel.PrestigeFontSize,
+                TextAlignmentOptions.Left, false, UiTheme.Light100);
             ApplyFont(prestigeTextObj, ctx.BodySemiBoldFont ?? ctx.BodyFont);
             prestigeTextObj.verticalAlignment = VerticalAlignmentOptions.Middle;
             prestigeTextObj.textWrappingMode = TextWrappingModes.NoWrap;
             prestigeTextObj.overflowMode = TextOverflowModes.Ellipsis;
             prestigeTextObj.enableAutoSizing = true;
-            prestigeTextObj.fontSizeMax = 22f;
-            prestigeTextObj.fontSizeMin = 16f;
-            PlacePanelText(prestigeTextObj.transform, 24f, WardrobeShopPanel.SummaryTop, 740f, 32f);
+            prestigeTextObj.fontSizeMax = WardrobeShopPanel.PrestigeFontSize;
+            prestigeTextObj.fontSizeMin = WardrobeShopPanel.PrestigeFontSizeMin;
+            PlacePanelText(prestigeTextObj.transform, WardrobeShopPanel.PrestigeX, WardrobeShopPanel.SummaryTop,
+                WardrobeShopPanel.PrestigeWidth, WardrobeShopPanel.SummaryHeight);
 
-            var qualityTextObj = MakeText(ctx, panel, "QualityText", "Quality: Standard", 21f,
-                TextAlignmentOptions.Right, false, UiTheme.Gold400);
+            var qualityTextObj = MakeText(ctx, panel, "QualityText", "Quality: Standard",
+                WardrobeShopPanel.QualityFontSize, TextAlignmentOptions.Right, false, UiTheme.Gold400);
             ApplyFont(qualityTextObj, ctx.BodyBoldFont ?? ctx.BodyFont);
             qualityTextObj.verticalAlignment = VerticalAlignmentOptions.Middle;
             qualityTextObj.textWrappingMode = TextWrappingModes.NoWrap;
             qualityTextObj.overflowMode = TextOverflowModes.Ellipsis;
             qualityTextObj.enableAutoSizing = true;
-            qualityTextObj.fontSizeMax = 21f;
-            qualityTextObj.fontSizeMin = 16f;
-            PlacePanelText(qualityTextObj.transform, 788f, WardrobeShopPanel.SummaryTop, 468f, 32f);
+            qualityTextObj.fontSizeMax = WardrobeShopPanel.QualityFontSize;
+            qualityTextObj.fontSizeMin = WardrobeShopPanel.QualityFontSizeMin;
+            PlacePanelText(qualityTextObj.transform, WardrobeShopPanel.QualityX, WardrobeShopPanel.SummaryTop,
+                WardrobeShopPanel.QualityWidth, WardrobeShopPanel.SummaryHeight);
 
             // Sol: 7 tam satirlik kaydirma alani (RectMask2D viewport + scrollbar).
             var viewportObj = Child(panel, "ListViewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
@@ -987,14 +992,16 @@ namespace HouseEdge.Editor
             listScroll.verticalScrollbar = scrollbar;
             listScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
-            var hintObj = MakeText(ctx, panel, "ScrollHintText", "", 16f, TextAlignmentOptions.Left, false, UiTheme.Light400);
+            var hintObj = MakeText(ctx, panel, "ScrollHintText", "", WardrobeShopPanel.ScrollHintFontSize,
+                TextAlignmentOptions.Left, false, UiTheme.Light400);
             hintObj.verticalAlignment = VerticalAlignmentOptions.Middle;
             hintObj.textWrappingMode = TextWrappingModes.NoWrap;
             hintObj.overflowMode = TextOverflowModes.Ellipsis;
             hintObj.enableAutoSizing = true;
-            hintObj.fontSizeMax = 16f;
-            hintObj.fontSizeMin = 14f;
-            PlacePanelText(hintObj.transform, WardrobeShopPanel.ViewportX, WardrobeShopPanel.ScrollHintTop, 672f, 24f);
+            hintObj.fontSizeMax = WardrobeShopPanel.ScrollHintFontSize;
+            hintObj.fontSizeMin = WardrobeShopPanel.ScrollHintFontSizeMin;
+            PlacePanelText(hintObj.transform, WardrobeShopPanel.ViewportX, WardrobeShopPanel.ScrollHintTop,
+                WardrobeShopPanel.ScrollHintWidth, 24f);
 
             // Sag: prova karti + secili parca detay karti.
             var previewCard = MakeNavySubCard(ctx, panel, "PreviewRoot", UiTheme.Hex("162132"));
@@ -1007,15 +1014,15 @@ namespace HouseEdge.Editor
             detailCard.raycastTarget = false;
             PlacePanelRect(detailCard.gameObject, WardrobeShopPanel.DetailX, WardrobeShopPanel.DetailTop,
                 WardrobeShopPanel.DetailWidth, WardrobeShopPanel.DetailHeight);
-            var detailObj = MakeText(ctx, detailCard.transform, "DetailText", "", 20f,
+            var detailObj = MakeText(ctx, detailCard.transform, "DetailText", "", WardrobeShopPanel.DetailFontSize,
                 TextAlignmentOptions.TopLeft, false, UiTheme.Light100);
             detailObj.richText = true;
             detailObj.lineSpacing = 6f;
             detailObj.textWrappingMode = TextWrappingModes.Normal;
             detailObj.overflowMode = TextOverflowModes.Ellipsis;
             detailObj.enableAutoSizing = true;
-            detailObj.fontSizeMax = 20f;
-            detailObj.fontSizeMin = 15f;
+            detailObj.fontSizeMax = WardrobeShopPanel.DetailFontSize;
+            detailObj.fontSizeMin = WardrobeShopPanel.DetailFontSizeMin;
             detailObj.verticalAlignment = VerticalAlignmentOptions.Top;
             var detailRect = detailObj.rectTransform;
             detailRect.anchorMin = Vector2.zero;
@@ -1036,7 +1043,8 @@ namespace HouseEdge.Editor
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
-            PlacePanelRect(closeButton.gameObject, 1136f, 14f, 120f, 44f);
+            PlacePanelRect(closeButton.gameObject, WardrobeShopPanel.CloseButtonX, WardrobeShopPanel.CloseButtonTop,
+                WardrobeShopPanel.CloseButtonWidth, WardrobeShopPanel.CloseButtonHeight);
 
             // Sol-alt acma dugmesi (panel kapaliyken gorevde; acikken de kapatir).
             // Y=256: Necmi ogretici balonu sol altta 24..844 x, 24..248 y bandini

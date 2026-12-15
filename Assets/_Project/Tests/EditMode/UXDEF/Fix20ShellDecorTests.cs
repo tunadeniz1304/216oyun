@@ -69,57 +69,103 @@ namespace HouseEdge.Tests.UXDEF
         // ------------------------------------------------------------
 
         [Test]
-        public void HiLoLayout_CentersCardPairAndBalancesDeckAndChipRail()
+        public void HiLoLayout_FillsFeltWithPromptDeckCardsAndChipRail()
         {
-            // HiLo* rect'leri VisualRoot-yerel (0..1120, 0..300) koordinatlardir.
+            // FIX-22 / VP10-04: HiLo* rect'leri VisualRoot-yerel (0..1120, 0..300) sol-ust koordinatlardir.
             UiLayoutRect visual = new UiLayoutRect(0f, 0f, StreetMiniTableLayout.VisualRoot.Width,
                 StreetMiniTableLayout.VisualRoot.Height);
+            UiLayoutRect feltInner = new UiLayoutRect(10f, 10f,
+                StreetMiniTableLayout.VisualRoot.Width - 20f, StreetMiniTableLayout.VisualRoot.Height - 20f);
             UiLayoutRect open = StreetMiniTableLayout.HiLoOpenCardSlot;
             UiLayoutRect next = StreetMiniTableLayout.HiLoNextCardSlot;
+            UiLayoutRect openFrame = StreetMiniTableLayout.HiLoOpenSlotFrameRect;
             UiLayoutRect openLabel = StreetMiniTableLayout.HiLoOpenLabelRect;
             UiLayoutRect nextLabel = StreetMiniTableLayout.HiLoNextLabelRect;
             UiLayoutRect deck = StreetMiniTableLayout.HiLoDeckRect;
+            UiLayoutRect deckLabel = StreetMiniTableLayout.HiLoDeckLabelRect;
             UiLayoutRect rail = StreetMiniTableLayout.HiLoRailRect;
+            UiLayoutRect prompt = StreetMiniTableLayout.HiLoPromptStrip;
+            UiLayoutRect arrow = StreetMiniTableLayout.HiLoArrowRect;
 
-            Assert.IsTrue(open.Inside(visual), "acik kart yuvasi cuha icinde");
-            Assert.IsTrue(next.Inside(visual), "siradaki kart cuha icinde");
-            Assert.IsTrue(openLabel.Inside(visual), "acik kart etiketi cuha icinde");
-            Assert.IsTrue(nextLabel.Inside(visual), "siradaki kart etiketi cuha icinde");
-            Assert.IsTrue(deck.Inside(visual), "deste cuha icinde");
-            Assert.IsTrue(rail.Inside(visual), "fis rayi cuha icinde");
+            Assert.IsTrue(open.Inside(feltInner), "acik kart yuvasi cuha icinde");
+            Assert.IsTrue(next.Inside(feltInner), "siradaki kart cuha icinde");
+            Assert.IsTrue(openFrame.Inside(feltInner), "acik kart cercevesi cuha icinde");
+            Assert.IsTrue(openLabel.Inside(feltInner), "acik kart etiketi cuha icinde");
+            Assert.IsTrue(nextLabel.Inside(feltInner), "siradaki kart etiketi cuha icinde");
+            Assert.IsTrue(deck.Inside(feltInner), "deste cuha icinde");
+            Assert.IsTrue(deckLabel.Inside(feltInner), "deste etiketi cuha icinde");
+            Assert.IsTrue(rail.Inside(feltInner), "fis rafi cuha icinde");
+            Assert.IsTrue(prompt.Inside(feltInner), "ipucu seridi cuha icinde");
+            Assert.IsTrue(arrow.Inside(feltInner), "ok rozeti cuha icinde");
 
-            // Kart cifti cuha merkezine gore simetrik.
-            Assert.AreEqual(visual.Width, open.X + open.Width * 0.5f + next.X + next.Width * 0.5f, 0.05f);
+            // Kart cifti yatayda sirayla; etiketler kendi kartlarinin altinda ortali.
             Assert.AreEqual(open.Y, next.Y, 0.01f);
+            Assert.Less(open.Right, next.X, "acik kart siradaki kartin solunda");
             Assert.AreEqual(open.X + open.Width * 0.5f, openLabel.X + openLabel.Width * 0.5f, 0.05f);
             Assert.AreEqual(next.X + next.Width * 0.5f, nextLabel.X + nextLabel.Width * 0.5f, 0.05f);
+            Assert.AreEqual(deck.X + deck.Width * 0.5f, deckLabel.X + deckLabel.Width * 0.5f, 0.05f);
+            Assert.GreaterOrEqual(arrow.X, open.Right - 0.01f);
+            Assert.LessOrEqual(arrow.Right, next.X + 0.01f);
 
             // Kartlar etiketlerle ve yan dekorlarla cakismaz.
             Assert.IsFalse(open.Intersects(openLabel), "acik kart etiketi karta binmez");
             Assert.IsFalse(next.Intersects(nextLabel), "siradaki kart etiketi karta binmez");
-            Assert.IsFalse(deck.Intersects(open), "deste acik kart yuvasina binmez");
-            Assert.IsFalse(rail.Intersects(next), "fis rayi siradaki karta binmez");
-            Assert.IsFalse(deck.Intersects(rail), "deste ve fis rayi ayri");
+            Assert.IsFalse(deck.Intersects(deckLabel), "deste etiketi desteye binmez");
+            Assert.IsFalse(deck.Intersects(openFrame), "deste acik kart yuvasina binmez");
+            Assert.IsFalse(rail.Intersects(next), "fis rafi siradaki karta binmez");
+            Assert.IsFalse(rail.Intersects(nextLabel), "fis rafi etikete binmez");
+            Assert.IsFalse(deck.Intersects(rail), "deste ve fis rafi ayri");
+            Assert.IsFalse(prompt.Intersects(openFrame), "ipucu seridi kartlara binmez");
+            Assert.IsFalse(prompt.Intersects(rail), "ipucu seridi rafa binmez");
+            Assert.IsFalse(arrow.Intersects(openFrame), "ok rozeti acik karta binmez");
+            Assert.IsFalse(arrow.Intersects(next), "ok rozeti siradaki karta binmez");
 
-            // Sol ve sag dolgu merkezde simetrik; kenar bosluklari sinirli.
-            float leftGap = deck.X;
-            float rightGap = visual.Width - rail.X - rail.Width;
-            Assert.AreEqual(visual.Width, deck.X + deck.Width * 0.5f + rail.X + rail.Width * 0.5f, 0.05f,
-                "deste ve fis rayi cuha merkezine gore simetrik");
-            Assert.Less(leftGap, 140f, "sol kenar boslugu kucuk");
-            Assert.Less(rightGap, 140f, "sag kenar boslugu kucuk");
-            Assert.Less(rail.X - (next.X + next.Width), 260f, "sag bosluk sinirli");
-            Assert.Less(open.X - (deck.X + deck.Width), 260f, "sol bosluk sinirli");
+            // Yalin yesil cuha <%60: dolu alanlar (ipucu, kart yuvalari, deste, raf,
+            // etiketler, ok) toplaminin cuha alanina orani >= %40.
+            UiLayoutRect[] solid =
+            {
+                prompt, openFrame, next, deck, deckLabel, openLabel, nextLabel, rail, arrow
+            };
+            float covered = 0f;
+            for (int i = 0; i < solid.Length; i++) covered += solid[i].Area;
+            float coverage = covered / visual.Area;
+            Assert.GreaterOrEqual(coverage, 0.40f, "cuha doluluk orani >= %40 (yalin yesil <= %60)");
+            Assert.LessOrEqual(1f - coverage, 0.60f, "yalin yesil cuha <= %60");
         }
 
         [Test]
-        public void HiLoChipRail_HoldsFourChipsInsideTray()
+        public void HiLoChipRail_HoldsFourChipsInGridWithSelectedRing()
         {
-            int count = 4;
-            Assert.LessOrEqual(StreetMiniTableLayout.HiLoRailChipSize, StreetMiniTableLayout.HiLoRailHeight);
-            float total = (count - 1) * StreetMiniTableLayout.HiLoRailChipSpacing + StreetMiniTableLayout.HiLoRailChipSize;
-            Assert.LessOrEqual(total, StreetMiniTableLayout.HiLoRailWidth + 0.01f, "fisler tepsiye sigar");
-            Assert.GreaterOrEqual(StreetMiniTableLayout.HiLoRailWidth - total, 12f, "tepsi icinde pay");
+            UiLayoutRect rail = StreetMiniTableLayout.HiLoRailRect;
+            Assert.AreEqual(4, StreetMiniTableLayout.HiLoRailChipCount);
+            Assert.GreaterOrEqual(StreetMiniTableLayout.HiLoRailChipSize, 44f, "fisler okunur boyutta");
+            Assert.Less(StreetMiniTableLayout.HiLoRailSelectedRingSize, StreetMiniTableLayout.HiLoRailCellHeight);
+            Assert.Greater(StreetMiniTableLayout.HiLoRailSelectedRingSize, StreetMiniTableLayout.HiLoRailChipSize,
+                "secili halka fisin cevresini sarar");
+            Assert.GreaterOrEqual(StreetMiniTableLayout.HiLoRailChipLabelFontSize, 16f);
+
+            UiLayoutRect[] cells = new UiLayoutRect[4];
+            for (int i = 0; i < 4; i++)
+            {
+                UiLayoutRect cell = StreetMiniTableLayout.HiLoRailCellRect(i);
+                UiLayoutRect chip = StreetMiniTableLayout.HiLoRailChipRect(i);
+                UiLayoutRect label = StreetMiniTableLayout.HiLoRailChipLabelRect(i);
+                cells[i] = cell;
+                Assert.IsTrue(cell.Inside(rail), "hucre " + i + " raf icinde");
+                Assert.IsTrue(chip.Inside(cell), "fis " + i + " hucre icinde");
+                Assert.IsTrue(label.Inside(cell), "etiket " + i + " hucre icinde");
+                Assert.IsFalse(chip.Intersects(label), "fis " + i + " etiketine binmez");
+                Assert.Less(chip.Y, label.Y, "fis etiketin ustunde");
+                Assert.Greater(StreetMiniTableLayout.HiLoRailChipRect(i).X + StreetMiniTableLayout.HiLoRailChipSize * 0.5f,
+                    cell.X);
+            }
+            for (int i = 0; i < 4; i++)
+                for (int j = i + 1; j < 4; j++)
+                    Assert.IsFalse(cells[i].Intersects(cells[j]), "hucre " + i + "/" + j + " cakismaz");
+            Assert.IsTrue(StreetMiniTableLayout.HiLoRailTitleRect.Inside(rail), "raf basligi raf icinde");
+            Assert.AreNotEqual(StreetMiniTableLayout.HiLoRailChipRect(0).X, StreetMiniTableLayout.HiLoRailChipRect(1).X);
+            Assert.AreEqual(StreetMiniTableLayout.HiLoRailChipRect(0).X, StreetMiniTableLayout.HiLoRailChipRect(2).X, 0.01f);
+            Assert.Greater(StreetMiniTableLayout.HiLoRailChipRect(2).Y, StreetMiniTableLayout.HiLoRailChipRect(0).Y);
         }
 
         // ------------------------------------------------------------
