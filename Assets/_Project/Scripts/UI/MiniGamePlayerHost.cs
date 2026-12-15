@@ -187,7 +187,12 @@ namespace HouseEdge.UI
         NarrativeShowing = 8,
         PauseOpen = 9,
         StaffOpen = 10,
-        WardrobeOpen = 11
+        WardrobeOpen = 11,
+        NoPlayableSeat = 12,
+        PlanPanelVisible = 13,
+        NewspaperVisible = 14,
+        PhoneCallVisible = 15,
+        CutsceneShowing = 16
     }
 
     public struct MiniGameHostContext
@@ -195,6 +200,7 @@ namespace HouseEdge.UI
         public NightMode Mode;
         public NightPhase Phase;
         public bool HasActiveVenue;
+        public bool HasPlayableSeat;
         public bool PlacementModeActive;
         public bool DecisionCardShowing;
         public bool NightReportVisible;
@@ -203,6 +209,10 @@ namespace HouseEdge.UI
         public bool PauseOpen;
         public bool StaffOpen;
         public bool WardrobeOpen;
+        public bool PlanPanelVisible;
+        public bool NewspaperVisible;
+        public bool PhoneCallVisible;
+        public bool CutsceneShowing;
     }
 
     /// <summary>
@@ -226,7 +236,7 @@ namespace HouseEdge.UI
                 case GameKind.Roulette: return "ROULETTE MINI-GAME";
                 case GameKind.Slot: return "LUCKY SLOTS MINI-GAME";
                 case GameKind.Blackjack: return "BLACKJACK MINI-GAME";
-                default: return "STREET HI-LO MINI-GAME";
+                default: return "HI-LO MINI-GAME";
             }
         }
 
@@ -253,10 +263,15 @@ namespace HouseEdge.UI
             if (!ctx.HasActiveVenue) return MiniGameHostCloseReason.NoActiveVenue;
             if (ctx.Mode != NightMode.Venue) return MiniGameHostCloseReason.WrongMode;
             if (ctx.Phase != NightPhase.Open) return MiniGameHostCloseReason.WrongPhase;
+            if (!ctx.HasPlayableSeat) return MiniGameHostCloseReason.NoPlayableSeat;
+            if (ctx.PlanPanelVisible) return MiniGameHostCloseReason.PlanPanelVisible;
             if (ctx.PlacementModeActive) return MiniGameHostCloseReason.PlacementModeActive;
             if (ctx.DecisionCardShowing) return MiniGameHostCloseReason.DecisionCardShowing;
             if (ctx.NightReportVisible) return MiniGameHostCloseReason.NightReportVisible;
             if (ctx.RankingVisible) return MiniGameHostCloseReason.RankingVisible;
+            if (ctx.NewspaperVisible) return MiniGameHostCloseReason.NewspaperVisible;
+            if (ctx.PhoneCallVisible) return MiniGameHostCloseReason.PhoneCallVisible;
+            if (ctx.CutsceneShowing) return MiniGameHostCloseReason.CutsceneShowing;
             if (ctx.NarrativeShowing) return MiniGameHostCloseReason.NarrativeShowing;
             if (ctx.PauseOpen) return MiniGameHostCloseReason.PauseOpen;
             if (ctx.StaffOpen) return MiniGameHostCloseReason.StaffOpen;
@@ -348,6 +363,9 @@ namespace HouseEdge.UI
         private PauseSettingsPanel _pausePanel;
         private StaffPanel _staffPanel;
         private WardrobeShopPanel _wardrobePanel;
+        private NewspaperPanel _newspaperPanel;
+        private PhoneCallPanel _phonePanel;
+        private CutscenePlayer _cutscenePlayer;
         private bool _openTransition;
         private bool _frameworkEnsured;
         private PlanPanelController _planPanel;
@@ -491,6 +509,15 @@ namespace HouseEdge.UI
             return field;
         }
 
+        private bool HasPlayableSeatNow()
+        {
+            if (!HasSeatGateActive()) return false;
+            List<ItemPlacementState> playable = PlayablePlacements();
+            if (playable == null || playable.Count == 0) return false;
+            if (_seatedPlacement != null && IsOpen && !SeatStillPlayable(playable, _seatedPlacement)) return false;
+            return true;
+        }
+
         private MiniGameHostContext BuildContext()
         {
             GameState state = _session != null ? _session.State : null;
@@ -502,7 +529,10 @@ namespace HouseEdge.UI
                 Phase = state != null ? state.CurrentPhase : NightPhase.Plan
             };
             if (!hasVenue) return ctx;
+            ctx.HasPlayableSeat = HasPlayableSeatNow();
 
+            PlanPanelController plan = FindCached(ref _planPanel);
+            ctx.PlanPanelVisible = plan != null && plan.gameObject.activeSelf;
             PlacementModeController placement = FindCached(ref _placementController);
             ctx.PlacementModeActive = placement != null && placement.Mode != PlacementInteractionMode.None;
             DecisionEventCard card = FindCached(ref _decisionCard);
@@ -519,6 +549,12 @@ namespace HouseEdge.UI
             ctx.StaffOpen = staff != null && staff.IsOpen;
             WardrobeShopPanel wardrobe = FindCached(ref _wardrobePanel);
             ctx.WardrobeOpen = wardrobe != null && wardrobe.IsOpen;
+            NewspaperPanel newspaper = FindCached(ref _newspaperPanel);
+            ctx.NewspaperVisible = newspaper != null && newspaper.IsOpen;
+            PhoneCallPanel phone = FindCached(ref _phonePanel);
+            ctx.PhoneCallVisible = phone != null && phone.IsOpen;
+            CutscenePlayer cutscene = FindCached(ref _cutscenePlayer);
+            ctx.CutsceneShowing = cutscene != null && (cutscene.IsPlaying || cutscene.gameObject.activeSelf);
             return ctx;
         }
 
@@ -829,8 +865,22 @@ namespace HouseEdge.UI
         public void Open()
         {
             if (_session == null) _session = GameSession.Instance;
+            // Plan paneli ile host asla aynı anda görünmez: host açılıyorsa plan
+            // geçici olarak gizlenir; bağlam kapısı planı görmez.
+            PlanPanelController plan = FindCached(ref _planPanel);
+            bool planWasActive = plan != null && plan.gameObject.activeSelf;
+            if (planWasActive) plan.gameObject.SetActive(false);
             MiniGameHostCloseReason reason = MiniGameHostState.Evaluate(BuildContext());
-            if (reason != MiniGameHostCloseReason.None) return;
+            if (reason != MiniGameHostCloseReason.None)
+            {
+                if (planWasActive && !IsOpen) plan.gameObject.SetActive(true);
+                if (reason == MiniGameHostCloseReason.NoPlayableSeat && _session != null)
+                {
+                    _session.ShowToast("No ready table for that game here.");
+                }
+                LastCloseReason = reason;
+                return;
+            }
 
             _openTransition = true;
             try
@@ -844,14 +894,14 @@ namespace HouseEdge.UI
                 _settled = false;
                 if (!gameObject.activeSelf) gameObject.SetActive(true);
                 ApplyContextPause(true);
-                // Host açıkken arkadaki Plan paneli modalı kirletmesin (VP7-01).
-                PlanPanelController plan = FindCached(ref _planPanel);
-                if (plan != null && plan.gameObject.activeSelf)
-                {
-                    _planPanelHiddenByHost = true;
-                    plan.gameObject.SetActive(false);
-                }
+                if (planWasActive) _planPanelHiddenByHost = true;
                 RefreshSeats();
+                if (_seatedPlacement == null)
+                {
+                    LastCloseReason = MiniGameHostCloseReason.NoPlayableSeat;
+                    Close();
+                    return;
+                }
                 NormalizeSessionAgainstKind();
                 EnsureKindPresentation();
                 RefreshCash();
@@ -1675,7 +1725,7 @@ namespace HouseEdge.UI
             EnsureImageNode(panelRoot, "HeaderBand", MiniGameUiStyle.Header, true,
                 MiniGameUiStyle.GoldBorder, 0.30f).transform.SetAsFirstSibling();
 
-            TextMeshProUGUI titleText = EnsureTextNode(panelRoot, "TitleText", "STREET HI-LO MINI-GAME",
+            TextMeshProUGUI titleText = EnsureTextNode(panelRoot, "TitleText", "HI-LO MINI-GAME",
                 MiniGameHostLayout.TitleFontSize, MiniGameHostLayout.TitleFontSizeMin,
                 MiniGameUiStyle.Text, TextAlignmentOptions.Center, FontStyles.Bold);
             titleText.characterSpacing = 1.5f;
