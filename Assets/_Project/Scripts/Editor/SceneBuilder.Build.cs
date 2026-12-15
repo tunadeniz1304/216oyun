@@ -30,10 +30,12 @@ namespace HouseEdge.Editor
     /// </summary>
     public static partial class SceneBuilder
     {
-        // RP-3 referans R-19/R-05: sağda 520px krem panel (sekmeli kart ızgarası),
-        // altta ortada aksiyon çubuğu, HUD altında BUILD MODE kurdelesi.
-        private const float BuildPanelWidth = 520f;
-        private static float BuildPanelTopValue { get { return Mathf.Max(HudBottomOffset + 20f, 116f); } }
+        // GAMEART-2 (v3): sağda 560×872 sıcak krem karton PLAN paneli (üst 112,
+        // alt 96; HUD altı 10 px nefes, alt aksiyon çubuğunun 8 px üstü), yumuşak
+        // gölge + parşömen dokusu + altın köşe süsleri; hap sekmeler, pastel
+        // vitrinli 236×208 kartlar, madalyonlu hazırlık/istatistik karoları.
+        private const float BuildPanelWidth = 560f;
+        private static float BuildPanelTopValue { get { return 112f; } }
         private const float BuildPanelBottom = 96f;
         private const float BuildBarWidth = 1100f;
         private const float BuildBarHeight = 72f;
@@ -41,6 +43,80 @@ namespace HouseEdge.Editor
 
         private static readonly Color BuildRibbonInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
         private static readonly Color BuildSuccessGreen = new Color32(0x4A, 0xB1, 0x6C, 0xFF);
+
+        private static TextMeshProUGUI MakePlanText(BuilderContext ctx, Transform parent, string name, string text,
+            float size, TMP_FontAsset font, Color color, TextAlignmentOptions alignment)
+        {
+            var obj = Child(parent, name, typeof(RectTransform));
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text ?? "";
+            tmp.fontSize = size;
+            tmp.fontSizeMax = size;
+            tmp.fontSizeMin = size;
+            tmp.alignment = alignment;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.color = color;
+            tmp.raycastTarget = false;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            TMP_FontAsset chosen = font != null ? font : (ctx.BodyFont != null ? ctx.BodyFont : ctx.BodyRegularFont);
+            if (chosen != null)
+            {
+                ApplyFont(tmp, chosen);
+                if (chosen.material != null) tmp.fontSharedMaterial = chosen.material;
+            }
+            return tmp;
+        }
+
+        private static Button MakePlanPillButton(BuilderContext ctx, Transform parent, string name, string label,
+            float fontSize, Color background, Color foreground, Color outlineColor)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
+            var image = obj.GetComponent<Image>();
+            Sprite pill = FindSprite(ctx, "ui_plan_pill", "ui_pill_bg_a");
+            if (pill != null)
+            {
+                image.sprite = pill;
+                image.type = Image.Type.Sliced;
+            }
+            image.color = background;
+            var shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.07f, 0.11f, 0.17f, 0.16f);
+            shadow.effectDistance = new Vector2(0f, -2f);
+            shadow.useGraphicAlpha = true;
+            var outline = obj.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectColor = outlineColor;
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = UiTheme.ButtonNormalColor,
+                highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f),
+                pressedColor = new Color(0.94f, 0.94f, 0.94f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.72f, 0.72f, 0.70f, 0.80f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            obj.AddComponent<UiButtonHover>();
+            TextMeshProUGUI tmp = MakePlanText(ctx, obj.transform, "Label", label, fontSize, ctx.BodyBoldFont,
+                foreground, TextAlignmentOptions.Center);
+            var rect = tmp.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(4f, 1f);
+            rect.offsetMax = new Vector2(-4f, -1f);
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = Mathf.Min(12f, fontSize);
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            return button;
+        }
 
         private static void BuildPlanPanel(BuilderContext ctx, Transform root)
         {
@@ -50,89 +126,245 @@ namespace HouseEdge.Editor
 
             var panel = PanelRoot(ctx, root, "PlanPanel", new Vector2(1f, 0f), new Vector2(1f, 1f),
                 new Vector2(-16f - BuildPanelWidth, BuildPanelBottom), new Vector2(-16f, -BuildPanelTopValue));
+            // Kök görseli saydam raycast kalkanıdır; kağıt, gölge ve parşömen
+            // dokusu çocuk katmanlardır (gölge kağıdın ARKASINDA kalır).
+            var panelRootImage = panel.GetComponent<Image>();
+            panelRootImage.sprite = null;
+            panelRootImage.color = new Color(0f, 0f, 0f, 0f);
+            panelRootImage.raycastTarget = true;
 
-            // --- Başlık satırı: PLAN + kapat (X) + açık altın OPEN NIGHT CTA'sı ---
-            // FIX-11 (r10): başlık 28 px Bold lacivert, OPEN NIGHT 190×40 altın parlak
-            // ana CTA (20 px Bold), solunda 34×36 krem "X" (paneli kapatır; gece açılan
-            // panelden tam geniş görünüme dönüş). Hepsi 9-slice çerçevenin İÇİNDE.
-            TextMeshProUGUI title = MakeText(ctx, panel, "TitleText", "PLAN",
-                BuildCatalogRules.HeaderTitleFontSize, TextAlignmentOptions.Left, false, UiTheme.Ink900);
-            title.fontStyle = FontStyles.Bold;
-            title.characterSpacing = 4f;
+            var panelShadowObj = Child(panel, "PanelShadow", typeof(RectTransform), typeof(Image));
+            var panelShadowRect = panelShadowObj.GetComponent<RectTransform>();
+            panelShadowRect.anchorMin = Vector2.zero;
+            panelShadowRect.anchorMax = Vector2.one;
+            panelShadowRect.offsetMin = new Vector2(-22f, -28f);
+            panelShadowRect.offsetMax = new Vector2(22f, 20f);
+            var panelShadowImage = panelShadowObj.GetComponent<Image>();
+            Sprite shadowSprite = FindSprite(ctx, "ui_plan_panel_shadow");
+            if (shadowSprite != null)
+            {
+                panelShadowImage.sprite = shadowSprite;
+                panelShadowImage.type = Image.Type.Sliced;
+                panelShadowImage.color = Color.white;
+            }
+            else
+            {
+                panelShadowImage.color = new Color(0f, 0f, 0f, 0f);
+            }
+            panelShadowImage.raycastTarget = false;
+
+            var paperObj = Child(panel, "PanelPaper", typeof(RectTransform), typeof(Image));
+            var paperRect = paperObj.GetComponent<RectTransform>();
+            paperRect.anchorMin = Vector2.zero;
+            paperRect.anchorMax = Vector2.one;
+            paperRect.offsetMin = Vector2.zero;
+            paperRect.offsetMax = Vector2.zero;
+            var paperImage = paperObj.GetComponent<Image>();
+            Sprite paperSprite = FindSprite(ctx, "ui_plan_panel_paper");
+            if (paperSprite != null)
+            {
+                paperImage.sprite = paperSprite;
+                paperImage.type = Image.Type.Sliced;
+                paperImage.color = Color.white;
+            }
+            else
+            {
+                paperImage.sprite = FindSprite(ctx, UiTheme.PanelSpriteKey);
+                paperImage.type = Image.Type.Sliced;
+                paperImage.color = PlanPanelSkin.PaperColor;
+            }
+            paperImage.raycastTarget = false;
+
+            var grainObj = Child(panel, "PaperGrain", typeof(RectTransform), typeof(Image));
+            var grainRect = grainObj.GetComponent<RectTransform>();
+            grainRect.anchorMin = Vector2.zero;
+            grainRect.anchorMax = Vector2.one;
+            grainRect.offsetMin = new Vector2(2f, 2f);
+            grainRect.offsetMax = new Vector2(-2f, -2f);
+            var grainImage = grainObj.GetComponent<Image>();
+            Sprite grainSprite = FindSprite(ctx, "ui_plan_parchment_512");
+            if (grainSprite != null)
+            {
+                grainImage.sprite = grainSprite;
+                grainImage.type = Image.Type.Tiled;
+                grainImage.color = Color.white;
+            }
+            else
+            {
+                grainImage.enabled = false;
+            }
+            grainImage.raycastTarget = false;
+
+            // Altın köşe süsleri + küçük pirinç vidalar (4 köşe).
+            Sprite cornerSprite = FindSprite(ctx, "ui_plan_corner");
+            if (cornerSprite != null)
+            {
+                CreatePlanCorner(panel, "CornerTL", cornerSprite, 6f, 6f, 0f);
+                CreatePlanCorner(panel, "CornerTR", cornerSprite, BuildPanelWidth - 36f, 6f, -90f);
+                CreatePlanCorner(panel, "CornerBL", cornerSprite, 6f, BuildCatalogRules.PanelHeight - 36f, 90f);
+                CreatePlanCorner(panel, "CornerBR", cornerSprite, BuildPanelWidth - 36f,
+                    BuildCatalogRules.PanelHeight - 36f, 180f);
+            }
+
+            // --- Başlık: altın madalyon + PLAN + küçük X + büyük altın OPEN NIGHT ---
+            Sprite medalSprite = FindSprite(ctx, "ui_plan_medal_gold");
+            var medalObj = Child(panel, "PlanMedal", typeof(RectTransform), typeof(Image));
+            PlaceFixed(medalObj, 38f, 12f, 44f, 44f);
+            var medalImage = medalObj.GetComponent<Image>();
+            if (medalSprite != null)
+            {
+                medalImage.sprite = medalSprite;
+                medalImage.color = Color.white;
+            }
+            else
+            {
+                medalImage.sprite = FindSprite(ctx, "ui_g_medallion_gold");
+                medalImage.color = Color.white;
+            }
+            medalImage.raycastTarget = false;
+            var medalIconObj = Child(medalObj.transform, "PlanMedalIcon", typeof(RectTransform), typeof(Image));
+            var medalIconRect = medalIconObj.GetComponent<RectTransform>();
+            medalIconRect.anchorMin = new Vector2(0.5f, 0.5f);
+            medalIconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            medalIconRect.pivot = new Vector2(0.5f, 0.5f);
+            medalIconRect.anchoredPosition = Vector2.zero;
+            medalIconRect.sizeDelta = new Vector2(22f, 22f);
+            var medalIconImage = medalIconObj.GetComponent<Image>();
+            medalIconImage.preserveAspect = true;
+            medalIconImage.color = PlanPanelSkin.Gold;
+            medalIconImage.raycastTarget = false;
+
+            TextMeshProUGUI title = MakePlanText(ctx, panel, "TitleText", "PLAN",
+                BuildCatalogRules.HeaderTitleFontSize, ctx.BodyBoldFont, PlanPanelSkin.InkNavy, TextAlignmentOptions.Left);
+            title.characterSpacing = 2.5f;
             title.verticalAlignment = VerticalAlignmentOptions.Middle;
-            title.textWrappingMode = TextWrappingModes.NoWrap;
-            title.overflowMode = TextOverflowModes.Overflow;
-            PlaceFixed(panel.transform.Find("TitleText").gameObject,
-                BuildCatalogRules.PanelPadX, BuildCatalogRules.HeaderTop, 200f, BuildCatalogRules.HeaderHeight);
+            PlaceFixed(title.gameObject, 92f, 12f, 170f, 40f);
 
-            const float openNightWidth = 190f;
-            const float closeWidth = HudLayout.PlanCloseButtonWidth;
+            const float openNightWidth = 200f;
+            const float openNightHeight = 52f;
+            const float closeSize = 32f;
             float openNightLeft = BuildCatalogRules.PanelPadX + BuildCatalogRules.PanelInnerWidth - openNightWidth;
-            MakeButton(ctx, panel, "OpenNightButton", "OPEN NIGHT", BuildCatalogRules.OpenNightFontSize);
-            PlaceFixed(panel.transform.Find("OpenNightButton").gameObject,
-                openNightLeft, BuildCatalogRules.HeaderTop, openNightWidth, BuildCatalogRules.HeaderHeight);
-            SetButtonLabelBold(panel.transform.Find("OpenNightButton").gameObject);
+            float closeLeft = openNightLeft - 8f - closeSize;
+            Button closeButton = MakePlanPillButton(ctx, panel, "PlanCloseButton", "X", 16f,
+                PlanPanelSkin.CloseSurface, PlanPanelSkin.InkNavy, new Color(0f, 0f, 0f, 0f));
+            PlaceFixed(closeButton.gameObject, closeLeft, BuildCatalogRules.HeaderTop + (openNightHeight - closeSize) * 0.5f,
+                closeSize, closeSize);
 
-            MakeButton(ctx, panel, "PlanCloseButton", "X", 20f, ButtonVariant.Secondary);
-            PlaceFixed(panel.transform.Find("PlanCloseButton").gameObject,
-                openNightLeft - HudLayout.PlanCloseGap - closeWidth,
-                BuildCatalogRules.HeaderTop + 2f, closeWidth, HudLayout.PlanCloseButtonHeight);
-            SetButtonLabelBold(panel.transform.Find("PlanCloseButton").gameObject);
+            var openObj = Child(panel, "OpenNightButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            PlaceFixed(openObj, openNightLeft, BuildCatalogRules.HeaderTop, openNightWidth, openNightHeight);
+            var openImage = openObj.GetComponent<Image>();
+            Sprite goldButtonSprite = FindSprite(ctx, "ui_plan_button_gold", "ui_button_ai_a");
+            if (goldButtonSprite != null)
+            {
+                openImage.sprite = goldButtonSprite;
+                openImage.type = Image.Type.Sliced;
+                openImage.color = Color.white;
+            }
+            else
+            {
+                openImage.color = PlanPanelSkin.Gold;
+            }
+            var openButton = openObj.GetComponent<Button>();
+            openButton.targetGraphic = openImage;
+            openButton.transition = Button.Transition.ColorTint;
+            openButton.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f),
+                pressedColor = new Color(0.94f, 0.94f, 0.94f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.72f, 0.72f, 0.70f, 0.80f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.1f
+            };
+            openObj.AddComponent<UiCardLift>();
+            Sprite playSprite = FindSprite(ctx, "ui_g_icon_play");
+            var playObj = Child(openObj.transform, "PlayIcon", typeof(RectTransform), typeof(Image));
+            PlaceFixed(playObj, 38f, (openNightHeight - 18f) * 0.5f, 18f, 18f);
+            var playImage = playObj.GetComponent<Image>();
+            playImage.sprite = playSprite;
+            playImage.preserveAspect = true;
+            playImage.color = PlanPanelSkin.OpenNightInk;
+            playImage.raycastTarget = false;
+            TextMeshProUGUI openLabel = MakePlanText(ctx, openObj.transform, "Label", "OPEN NIGHT",
+                BuildCatalogRules.OpenNightFontSize, ctx.BodyBoldFont, PlanPanelSkin.OpenNightInk,
+                TextAlignmentOptions.Left);
+            openLabel.characterSpacing = 0.6f;
+            openLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceFixed(openLabel.gameObject, 62f, 0f, 132f, openNightHeight);
 
-            // --- Başlık altı altın şerit (PLAN başlığını taçlandırır) ---
-            var titleAccent = Child(panel, "PlanTitleAccent", typeof(RectTransform), typeof(Image));
-            titleAccent.GetComponent<Image>().color = UiTheme.Gold400;
-            titleAccent.GetComponent<Image>().raycastTarget = false;
-            PlaceFixed(titleAccent, BuildCatalogRules.PanelPadX, BuildCatalogRules.HeaderTop + 32f, 56f, 3f);
-
-            // --- Durum kartı (UI-G3): 5 hazırlık rozeti + 3 istatistik çipi + seçili eşya satırı ---
-            // Eski iki sütun [OK]/[!] metin listesi kaldırıldı; her koşul kendi mini
-            // kartında yeşil tik / amber ünlem ikonuyla görünür (2 sütun × 3 satır).
-            Color statusColor = new Color32(0xFB, 0xF7, 0xEE, 0xFF);
-            var statusObj = Child(panel, "StatusCard", typeof(RectTransform), typeof(Image), typeof(Shadow), typeof(Outline));
+            // --- Durum bölgesi (kutu değil, doğrudan kağıt üzerinde) ---
+            var statusObj = Child(panel, "StatusCard", typeof(RectTransform));
             PlaceFixed(statusObj, BuildCatalogRules.PanelPadX, BuildCatalogRules.StatusTop,
                 BuildCatalogRules.PanelInnerWidth, BuildCatalogRules.StatusHeight);
-            statusObj.GetComponent<Image>().color = statusColor;
-            statusObj.GetComponent<Image>().raycastTarget = false;
-            var statusShadow = statusObj.GetComponent<Shadow>();
-            statusShadow.effectColor = new Color(0.12f, 0.16f, 0.22f, 0.16f);
-            statusShadow.effectDistance = new Vector2(0f, -2f);
-            var statusOutline = statusObj.GetComponent<Outline>();
-            statusOutline.effectDistance = new Vector2(1.25f, -1.25f);
-            statusOutline.effectColor = new Color32(0xC9, 0xA4, 0x5C, 0x9C);
 
+            // "READY TO OPEN?" mini başlığı + altın nokta
+            var headingDot = Child(statusObj.transform, "ReadinessHeadingDot", typeof(RectTransform), typeof(Image));
+            PlaceFixed(headingDot, 1f, 6f, 8f, 8f);
+            Sprite pillSprite = FindSprite(ctx, "ui_plan_pill");
+            var headingDotImage = headingDot.GetComponent<Image>();
+            if (pillSprite != null)
+            {
+                headingDotImage.sprite = pillSprite;
+                headingDotImage.type = Image.Type.Sliced;
+            }
+            headingDotImage.color = PlanPanelSkin.Gold;
+            headingDotImage.raycastTarget = false;
+            TextMeshProUGUI heading = MakePlanText(ctx, statusObj.transform, "ReadinessHeading",
+                "READY TO OPEN?", BuildCatalogRules.ReadinessHeadingFontSize, ctx.BodyBoldFont,
+                PlanPanelSkin.InkNavy, TextAlignmentOptions.Left);
+            heading.characterSpacing = 1.4f;
+            PlaceFixed(heading.gameObject, 15f, BuildCatalogRules.ReadinessHeadingTop, 340f,
+                BuildCatalogRules.ReadinessHeadingHeight);
+
+            // Hazırlık karoları (2 sütun × 3 satır): yumuşak renkli karo + madalyon + 15 Bold metin
+            Sprite tileSprite = FindSprite(ctx, "ui_plan_tile", "ui_plan_pill");
             for (int i = 0; i < BuildCatalogRules.ReadinessChipCount; i++)
             {
                 float chipX;
                 float chipY;
                 BuildCatalogRules.ReadinessChipOffset(i, out chipX, out chipY);
-                var chip = Child(statusObj.transform, "ReadinessChip" + (i + 1),
-                    typeof(RectTransform), typeof(Image), typeof(Outline));
+                bool initialOk = i == 0 || i == 1 || i == 4;
+                var chip = Child(statusObj.transform, "ReadinessChip" + (i + 1), typeof(RectTransform), typeof(Image));
                 PlaceFixed(chip, chipX, chipY, BuildCatalogRules.ChipWidth, BuildCatalogRules.ChipHeight);
                 var chipImage = chip.GetComponent<Image>();
-                chipImage.color = new Color32(0xF6, 0xF1, 0xE4, 0xFF);
+                if (tileSprite != null)
+                {
+                    chipImage.sprite = tileSprite;
+                    chipImage.type = Image.Type.Sliced;
+                }
+                chipImage.color = PlanPanelSkin.ReadinessTileColor(initialOk);
                 chipImage.raycastTarget = false;
-                var chipOutline = chip.GetComponent<Outline>();
-                chipOutline.effectDistance = new Vector2(1f, -1f);
-                chipOutline.effectColor = new Color32(0xC9, 0xA4, 0x5C, 0x66);
-                var accent = Child(chip.transform, "ChipAccent", typeof(RectTransform), typeof(Image));
-                PlaceFixed(accent, 0f, 3f, BuildCatalogRules.ChipAccentWidth,
-                    BuildCatalogRules.ChipHeight - 6f);
-                accent.GetComponent<Image>().color = UiTheme.Green500;
-                accent.GetComponent<Image>().raycastTarget = false;
-                var icon = Child(chip.transform, "ChipIcon", typeof(RectTransform), typeof(Image));
-                PlaceFixed(icon, BuildCatalogRules.ChipIconLeft,
-                    (BuildCatalogRules.ChipHeight - BuildCatalogRules.ChipIconSize) * 0.5f,
-                    BuildCatalogRules.ChipIconSize, BuildCatalogRules.ChipIconSize);
+                var chipShadow = chip.AddComponent<Shadow>();
+                chipShadow.effectColor = new Color(0.07f, 0.11f, 0.17f, 0.12f);
+                chipShadow.effectDistance = new Vector2(0f, -1f);
+                chipShadow.useGraphicAlpha = true;
+
+                var medal = Child(chip.transform, "ChipMedal", typeof(RectTransform), typeof(Image));
+                PlaceFixed(medal, BuildCatalogRules.ChipIconLeft,
+                    (BuildCatalogRules.ChipHeight - BuildCatalogRules.ChipMedalSize) * 0.5f,
+                    BuildCatalogRules.ChipMedalSize, BuildCatalogRules.ChipMedalSize);
+                var medalImage2 = medal.GetComponent<Image>();
+                medalImage2.color = PlanPanelSkin.ReadinessMedalColor(initialOk);
+                medalImage2.raycastTarget = false;
+                var icon = Child(medal.transform, "ChipIcon", typeof(RectTransform), typeof(Image));
+                var iconRect = icon.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+                iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+                iconRect.pivot = new Vector2(0.5f, 0.5f);
+                iconRect.anchoredPosition = Vector2.zero;
+                iconRect.sizeDelta = new Vector2(BuildCatalogRules.ChipIconSize, BuildCatalogRules.ChipIconSize);
                 var iconImage = icon.GetComponent<Image>();
                 iconImage.preserveAspect = true;
+                iconImage.color = Color.white;
                 iconImage.raycastTarget = false;
-                TextMeshProUGUI chipLabel = MakeText(ctx, chip.transform, "ChipLabel", "",
-                    BuildCatalogRules.ChipLabelFontSize, TextAlignmentOptions.Left, false, UiTheme.Ink900);
-                chipLabel.fontStyle = FontStyles.Bold;
-                chipLabel.fontSizeMax = BuildCatalogRules.ChipLabelFontSize;
-                chipLabel.fontSizeMin = 14f;
+
+                TextMeshProUGUI chipLabel = MakePlanText(ctx, chip.transform, "ChipLabel", "",
+                    BuildCatalogRules.ChipLabelFontSize, ctx.BodyBoldFont, PlanPanelSkin.ReadinessInk,
+                    TextAlignmentOptions.Left);
                 chipLabel.enableAutoSizing = true;
+                chipLabel.fontSizeMax = BuildCatalogRules.ChipLabelFontSize;
+                chipLabel.fontSizeMin = BuildCatalogRules.CardTextMinSize;
                 chipLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 chipLabel.overflowMode = TextOverflowModes.Ellipsis;
                 chipLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -141,112 +373,151 @@ namespace HouseEdge.Editor
                     BuildCatalogRules.ChipHeight);
             }
 
+            // Gece istatistik madalyonları (eşit 3 pastel karo)
             for (int i = 0; i < BuildCatalogRules.StatChipCount; i++)
             {
                 float statX;
                 float statY;
                 float statWidth;
                 BuildCatalogRules.StatChipRect(i, out statX, out statY, out statWidth);
-                var stat = Child(statusObj.transform, "StatChip" + (i + 1),
-                    typeof(RectTransform), typeof(Image), typeof(Outline));
+                var stat = Child(statusObj.transform, "StatChip" + (i + 1), typeof(RectTransform), typeof(Image));
                 PlaceFixed(stat, statX, statY, statWidth, BuildCatalogRules.StatChipHeight);
                 var statImage = stat.GetComponent<Image>();
-                statImage.color = new Color32(0xF1, 0xEC, 0xDD, 0xFF);
+                if (tileSprite != null)
+                {
+                    statImage.sprite = tileSprite;
+                    statImage.type = Image.Type.Sliced;
+                }
+                statImage.color = PlanPanelSkin.StatBackColor(i);
                 statImage.raycastTarget = false;
-                var statOutline = stat.GetComponent<Outline>();
-                statOutline.effectDistance = new Vector2(1f, -1f);
-                statOutline.effectColor = new Color32(0xC9, 0xA4, 0x5C, 0x59);
-                var statIcon = Child(stat.transform, "ChipIcon", typeof(RectTransform), typeof(Image));
-                PlaceFixed(statIcon, BuildCatalogRules.StatIconLeft,
-                    (BuildCatalogRules.StatChipHeight - BuildCatalogRules.StatIconSize) * 0.5f,
-                    BuildCatalogRules.StatIconSize, BuildCatalogRules.StatIconSize);
+                var statShadow = stat.AddComponent<Shadow>();
+                statShadow.effectColor = new Color(0.07f, 0.11f, 0.17f, 0.10f);
+                statShadow.effectDistance = new Vector2(0f, -1f);
+                statShadow.useGraphicAlpha = true;
+
+                var statMedal = Child(stat.transform, "ChipMedal", typeof(RectTransform), typeof(Image));
+                PlaceFixed(statMedal, BuildCatalogRules.StatMedalLeft,
+                    (BuildCatalogRules.StatChipHeight - BuildCatalogRules.StatMedalSize) * 0.5f,
+                    BuildCatalogRules.StatMedalSize, BuildCatalogRules.StatMedalSize);
+                var statMedalImage = statMedal.GetComponent<Image>();
+                statMedalImage.color = PlanPanelSkin.StatMedalColor(i);
+                statMedalImage.raycastTarget = false;
+                var statIcon = Child(statMedal.transform, "ChipIcon", typeof(RectTransform), typeof(Image));
+                var statIconRect = statIcon.GetComponent<RectTransform>();
+                statIconRect.anchorMin = new Vector2(0.5f, 0.5f);
+                statIconRect.anchorMax = new Vector2(0.5f, 0.5f);
+                statIconRect.pivot = new Vector2(0.5f, 0.5f);
+                statIconRect.anchoredPosition = Vector2.zero;
+                statIconRect.sizeDelta = new Vector2(BuildCatalogRules.StatIconSize, BuildCatalogRules.StatIconSize);
                 var statIconImage = statIcon.GetComponent<Image>();
                 statIconImage.preserveAspect = true;
-                statIconImage.color = UiTheme.Ink600;
+                statIconImage.color = Color.white;
                 statIconImage.raycastTarget = false;
-                TextMeshProUGUI statValue = MakeText(ctx, stat.transform, "ChipValue", "",
-                    BuildCatalogRules.StatValueFontSize, TextAlignmentOptions.Left, false, UiTheme.Ink900);
-                statValue.fontStyle = FontStyles.Bold;
-                statValue.fontSizeMax = BuildCatalogRules.StatValueFontSize;
-                statValue.fontSizeMin = 14f;
+
+                TextMeshProUGUI statValue = MakePlanText(ctx, stat.transform, "ChipValue", "",
+                    BuildCatalogRules.StatValueFontSize, ctx.BodyBoldFont, PlanPanelSkin.InkNavy,
+                    TextAlignmentOptions.Left);
                 statValue.enableAutoSizing = true;
+                statValue.fontSizeMax = BuildCatalogRules.StatValueFontSize;
+                statValue.fontSizeMin = BuildCatalogRules.CardTextMinSize;
                 statValue.textWrappingMode = TextWrappingModes.NoWrap;
                 statValue.overflowMode = TextOverflowModes.Ellipsis;
-                statValue.verticalAlignment = VerticalAlignmentOptions.Middle;
-                PlaceFixed(statValue.gameObject, BuildCatalogRules.StatValueLeft, 0f,
-                    statWidth - BuildCatalogRules.StatValueLeft - 6f, BuildCatalogRules.StatChipHeight);
+                PlaceFixed(statValue.gameObject, BuildCatalogRules.StatValueLeft, 2f,
+                    statWidth - BuildCatalogRules.StatValueLeft - 4f, 22f);
+                TextMeshProUGUI statLabel = MakePlanText(ctx, stat.transform, "ChipLabel",
+                    PlanPanelSkin.StatLabel(i), BuildCatalogRules.StatLabelFontSize, ctx.BodySemiBoldFont,
+                    PlanPanelSkin.StatLabelColor(i), TextAlignmentOptions.Left);
+                statLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                PlaceFixed(statLabel.gameObject, BuildCatalogRules.StatValueLeft, 23f,
+                    statWidth - BuildCatalogRules.StatValueLeft - 4f, 17f);
             }
 
-            var context = Child(statusObj.transform, "ContextRow", typeof(RectTransform));
-            PlaceFixed(context, BuildCatalogRules.StatusPadLeft, BuildCatalogRules.ContextRowTop,
-                BuildCatalogRules.PanelInnerWidth - 2f * BuildCatalogRules.StatusPadLeft,
+            // Seçili eşya şeridi: yumuşak lacivert şerit + ikon + krem metin + altın çip
+            var context = Child(statusObj.transform, "ContextRow", typeof(RectTransform), typeof(Image));
+            PlaceFixed(context, 0f, BuildCatalogRules.ContextRowTop, BuildCatalogRules.PanelInnerWidth,
                 BuildCatalogRules.ContextRowHeight);
+            var contextImage = context.GetComponent<Image>();
+            if (pillSprite != null)
+            {
+                contextImage.sprite = pillSprite;
+                contextImage.type = Image.Type.Sliced;
+            }
+            contextImage.color = PlanPanelSkin.ContextStrip;
+            contextImage.raycastTarget = false;
             var contextIcon = Child(context.transform, "ContextIcon", typeof(RectTransform), typeof(Image));
-            PlaceFixed(contextIcon, 0f, (BuildCatalogRules.ContextRowHeight - BuildCatalogRules.ContextIconSize) * 0.5f,
+            PlaceFixed(contextIcon, BuildCatalogRules.ContextIconLeft,
+                (BuildCatalogRules.ContextRowHeight - BuildCatalogRules.ContextIconSize) * 0.5f,
                 BuildCatalogRules.ContextIconSize, BuildCatalogRules.ContextIconSize);
             var contextIconImage = contextIcon.GetComponent<Image>();
             contextIconImage.preserveAspect = true;
-            contextIconImage.color = UiTheme.Ink600;
+            contextIconImage.color = PlanPanelSkin.ContextText;
             contextIconImage.raycastTarget = false;
-            TextMeshProUGUI contextText = MakeText(ctx, context.transform, "ContextText", "",
-                BuildCatalogRules.ContextFontSize, TextAlignmentOptions.Left, false, UiTheme.Ink900);
-            contextText.fontSizeMax = BuildCatalogRules.ContextFontSize;
-            contextText.fontSizeMin = 15f;
+            TextMeshProUGUI contextText = MakePlanText(ctx, context.transform, "ContextText", "",
+                BuildCatalogRules.ContextFontSize, ctx.BodySemiBoldFont, PlanPanelSkin.ContextText,
+                TextAlignmentOptions.Left);
             contextText.enableAutoSizing = true;
+            contextText.fontSizeMax = BuildCatalogRules.ContextFontSize;
+            contextText.fontSizeMin = BuildCatalogRules.CardTextMinSize;
             contextText.textWrappingMode = TextWrappingModes.NoWrap;
             contextText.overflowMode = TextOverflowModes.Ellipsis;
             contextText.verticalAlignment = VerticalAlignmentOptions.Middle;
             // Genişliği PlanPanelController çip görünürlüğüne göre ayarlar.
             PlaceFixed(contextText.gameObject, BuildCatalogRules.ContextTextLeft, 0f,
-                BuildCatalogRules.ContextTextWidth(true), BuildCatalogRules.ContextRowHeight);
-            var contextChip = Child(context.transform, "ContextChip",
-                typeof(RectTransform), typeof(Image), typeof(Outline));
-            PlaceFixed(contextChip, BuildCatalogRules.PanelInnerWidth - 2f * BuildCatalogRules.StatusPadLeft
-                - BuildCatalogRules.ContextChipWidth,
+                PlanPanelSkin.ContextTextWidth(BuildCatalogRules.PanelInnerWidth,
+                    BuildCatalogRules.ContextChipWidth, BuildCatalogRules.ContextTextLeft),
+                BuildCatalogRules.ContextRowHeight);
+            var contextChip = Child(context.transform, "ContextChip", typeof(RectTransform), typeof(Image));
+            PlaceFixed(contextChip, BuildCatalogRules.PanelInnerWidth - BuildCatalogRules.ContextChipWidth -
+                BuildCatalogRules.ContextChipRight,
                 (BuildCatalogRules.ContextRowHeight - BuildCatalogRules.ContextChipHeight) * 0.5f,
                 BuildCatalogRules.ContextChipWidth, BuildCatalogRules.ContextChipHeight);
             var contextChipImage = contextChip.GetComponent<Image>();
-            contextChipImage.color = new Color32(0xF6, 0xE3, 0xB0, 0xFF);
+            if (pillSprite != null)
+            {
+                contextChipImage.sprite = pillSprite;
+                contextChipImage.type = Image.Type.Sliced;
+            }
+            contextChipImage.color = PlanPanelSkin.ContextChip;
             contextChipImage.raycastTarget = false;
-            var contextChipOutline = contextChip.GetComponent<Outline>();
-            contextChipOutline.effectDistance = new Vector2(1.25f, -1.25f);
-            contextChipOutline.effectColor = UiTheme.Gold500;
-            TextMeshProUGUI contextChipText = MakeText(ctx, contextChip.transform, "Label", "",
-                BuildCatalogRules.ContextChipFontSize, TextAlignmentOptions.Center, false, UiTheme.Ink900);
-            contextChipText.fontStyle = FontStyles.Bold;
-            contextChipText.characterSpacing = 1f;
-            contextChipText.fontSizeMax = BuildCatalogRules.ContextChipFontSize;
-            contextChipText.fontSizeMin = 10f;
+            TextMeshProUGUI contextChipText = MakePlanText(ctx, contextChip.transform, "Label", "",
+                BuildCatalogRules.ContextChipFontSize, ctx.BodyBoldFont, PlanPanelSkin.ContextChipInk,
+                TextAlignmentOptions.Center);
+            var contextChipTextRect = contextChipText.rectTransform;
+            contextChipTextRect.anchorMin = Vector2.zero;
+            contextChipTextRect.anchorMax = Vector2.one;
+            contextChipTextRect.offsetMin = new Vector2(4f, 0f);
+            contextChipTextRect.offsetMax = new Vector2(-4f, 0f);
             contextChipText.enableAutoSizing = true;
+            contextChipText.fontSizeMax = BuildCatalogRules.ContextChipFontSize;
+            contextChipText.fontSizeMin = BuildCatalogRules.CardTextMinSize;
             contextChipText.textWrappingMode = TextWrappingModes.NoWrap;
             contextChipText.overflowMode = TextOverflowModes.Ellipsis;
+            contextChipText.alignment = TextAlignmentOptions.Center;
             contextChipText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(contextChipText.gameObject, 4f, 0f,
-                BuildCatalogRules.ContextChipWidth - 8f, BuildCatalogRules.ContextChipHeight);
             contextChip.SetActive(false);
 
             // Eski düz metin durum blokları (debug/smoke günlükleri aynı metni
             // okuyabilsin diye korunur) görünmez; panel artık rozetlerle konuşur.
             float statusFont = BuildCatalogRules.StatusFontSize;
-            TextMeshProUGUI summary = MakeText(ctx, statusObj.transform, "SummaryText", "",
-                BuildCatalogRules.SummaryFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
+            TextMeshProUGUI summary = MakePlanText(ctx, statusObj.transform, "SummaryText", "",
+                BuildCatalogRules.SummaryFontSize, ctx.BodyRegularFont, UiTheme.Ink900, TextAlignmentOptions.TopLeft);
             summary.gameObject.SetActive(false);
-            TextMeshProUGUI readiness = MakeText(ctx, statusObj.transform, "ReadinessText", "", statusFont,
-                TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
+            TextMeshProUGUI readiness = MakePlanText(ctx, statusObj.transform, "ReadinessText", "",
+                statusFont, ctx.BodyRegularFont, UiTheme.Ink900, TextAlignmentOptions.TopLeft);
             ConfigureStatusBlock(readiness, statusFont);
             readiness.gameObject.SetActive(false);
-            TextMeshProUGUI readiness2 = MakeText(ctx, statusObj.transform, "ReadinessText2", "", statusFont,
-                TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
+            TextMeshProUGUI readiness2 = MakePlanText(ctx, statusObj.transform, "ReadinessText2", "",
+                statusFont, ctx.BodyRegularFont, UiTheme.Ink900, TextAlignmentOptions.TopLeft);
             ConfigureStatusBlock(readiness2, statusFont);
             readiness2.gameObject.SetActive(false);
-            TextMeshProUGUI estimate = MakeText(ctx, statusObj.transform, "TonightEstimateText", "",
-                BuildCatalogRules.EstimateFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.Ink900);
+            TextMeshProUGUI estimate = MakePlanText(ctx, statusObj.transform, "TonightEstimateText", "",
+                BuildCatalogRules.EstimateFontSize, ctx.BodyRegularFont, UiTheme.Ink900, TextAlignmentOptions.TopLeft);
             estimate.gameObject.SetActive(false);
-            TextMeshProUGUI hint = MakeText(ctx, statusObj.transform, "PlacementHintText", "",
-                BuildCatalogRules.HintFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
+            TextMeshProUGUI hint = MakePlanText(ctx, statusObj.transform, "PlacementHintText", "",
+                BuildCatalogRules.HintFontSize, ctx.BodyRegularFont, UiTheme.DimTextColor, TextAlignmentOptions.TopLeft);
             hint.gameObject.SetActive(false);
 
-            // --- 5 birincil sekme (GAMES / COMFORT / DECOR / SECURITY / INFRASTRUCTURE) ---
+            // --- Hap sekmeler: 5 ana (2 satır: 3 + 2, 44 px) + 5 alt (32 px) ---
             float tabGap = BuildCatalogRules.PrimaryTabGap;
             float row1Width = BuildCatalogRules.PrimaryRow1Width();
             float row1Top = BuildCatalogRules.PrimaryTabsTop;
@@ -254,43 +525,44 @@ namespace HouseEdge.Editor
             float primaryFont = BuildCatalogRules.PrimaryTabFontSize;
             MakeCatalogTab(ctx, panel, "TabGamesButton", "GAMES", BuildCatalogRules.PanelPadX, row1Top,
                 row1Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
-            MakeCatalogTab(ctx, panel, "TabComfortButton", "COMFORT", BuildCatalogRules.PanelPadX + row1Width + tabGap, row1Top,
+            MakeCatalogTab(ctx, panel, "TabComfortButton", "COMFORT",
+                BuildCatalogRules.PanelPadX + row1Width + tabGap, row1Top,
                 row1Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
-            MakeCatalogTab(ctx, panel, "TabDecorButton", "DECOR", BuildCatalogRules.PanelPadX + 2f * (row1Width + tabGap), row1Top,
+            MakeCatalogTab(ctx, panel, "TabDecorButton", "DECOR",
+                BuildCatalogRules.PanelPadX + 2f * (row1Width + tabGap), row1Top,
                 row1Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
             float row2Width = BuildCatalogRules.PrimaryRow2Width();
             MakeCatalogTab(ctx, panel, "TabSecurityButton", "SECURITY", BuildCatalogRules.PanelPadX, row2Top,
                 row2Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
-            MakeCatalogTab(ctx, panel, "TabInfrastructureButton", "INFRASTRUCTURE", BuildCatalogRules.PanelPadX + row2Width + tabGap, row2Top,
+            MakeCatalogTab(ctx, panel, "TabInfrastructureButton", "INFRASTRUCTURE",
+                BuildCatalogRules.PanelPadX + row2Width + tabGap, row2Top,
                 row2Width, BuildCatalogRules.PrimaryTabHeight, primaryFont);
 
-            // --- İkincil sekmeler: ROOMS / RENOVATE / STAFF / FINANCE / CITY MAP ---
-            float secondaryGap = BuildCatalogRules.SecondaryTabGap;
-            float secondaryWidth = BuildCatalogRules.SecondaryTabWidth();
             float secondaryTop = BuildCatalogRules.SecondaryTabsTop;
             float secondaryHeight = BuildCatalogRules.SecondaryTabHeight;
             float secondaryFont = BuildCatalogRules.SecondaryTabFontSize;
-            MakeCatalogTab(ctx, panel, "TabRoomsButton", "ROOMS", BuildCatalogRules.PanelPadX, secondaryTop,
-                secondaryWidth, secondaryHeight, secondaryFont);
-            MakeCatalogTab(ctx, panel, "TabRenovationButton", "RENOVATE", BuildCatalogRules.PanelPadX + (secondaryWidth + secondaryGap), secondaryTop,
-                secondaryWidth, secondaryHeight, secondaryFont);
-            MakeCatalogTab(ctx, panel, "TabStaffButton", "STAFF", BuildCatalogRules.PanelPadX + 2f * (secondaryWidth + secondaryGap), secondaryTop,
-                secondaryWidth, secondaryHeight, secondaryFont);
-            MakeCatalogTab(ctx, panel, "TabFinanceButton", "FINANCE", BuildCatalogRules.PanelPadX + 3f * (secondaryWidth + secondaryGap), secondaryTop,
-                secondaryWidth, secondaryHeight, secondaryFont);
-            // Map butonu eski isim sözleşmesiyle (PlanPanelController.Awake bağlar).
-            MakeFlatButton(ctx, panel, "CityMapButton", "CITY MAP", secondaryFont, BuildCatalogRules.TabCream,
-                BuildCatalogRules.TabInk, BuildCatalogRules.TabGoldOutline);
-            PlaceFixed(panel.transform.Find("CityMapButton").gameObject,
-                BuildCatalogRules.PanelPadX + 4f * (secondaryWidth + secondaryGap), secondaryTop, secondaryWidth, secondaryHeight);
+            string[] secondaryNames = { "TabRoomsButton", "TabRenovationButton", "TabStaffButton", "TabFinanceButton" };
+            string[] secondaryLabels = { "ROOMS", "RENOVATE", "STAFF", "FINANCE" };
+            for (int i = 0; i < secondaryNames.Length; i++)
+            {
+                float sx;
+                float sw;
+                BuildCatalogRules.SecondaryTabRect(i, out sx, out sw);
+                MakeCatalogTab(ctx, panel, secondaryNames[i], secondaryLabels[i],
+                    BuildCatalogRules.PanelPadX + sx, secondaryTop, sw, secondaryHeight, secondaryFont);
+            }
+            float mapX;
+            float mapWidth;
+            BuildCatalogRules.SecondaryTabRect(4, out mapX, out mapWidth);
+            Button cityMapButton = MakeCatalogTab(ctx, panel, "CityMapButton", "CITY MAP",
+                BuildCatalogRules.PanelPadX + mapX, secondaryTop, mapWidth, secondaryHeight, secondaryFont);
+            if (cityMapButton != null) cityMapButton.name = "CityMapButton";
 
             // --- Kart ızgarası (viewport + mask + scroll) ---
             var viewportObj = Child(panel, "CatalogViewport", typeof(RectTransform), typeof(Image),
                 typeof(RectMask2D), typeof(ScrollRect));
-            // 4 px görsel taşma payı: seçili kartın altın çerçevesi (Outline)
-            // maske tarafından kırpılmasın (içerik 464 px, viewport 472 px).
-            // FIX-7: viewport panel iç genişliğiyle hizalı; sağ kart kenarı panel
-            // çerçevesine dayanmaz (28 px iç pay + 4 px maske payı).
+            // 4 px görsel taşma payı: üst sıradaki kartın hover kalkması/çerçevesi
+            // maske tarafından kırpılmasın (içerik 484 px, viewport 492 px).
             float viewportPadX = BuildCatalogRules.PanelPadX - 4f;
             PlaceFixed(viewportObj, viewportPadX, BuildCatalogRules.ViewportTop,
                 BuildCatalogRules.PanelInnerWidth + 8f, BuildCatalogRules.ViewportHeight);
@@ -317,11 +589,10 @@ namespace HouseEdge.Editor
             scroll.verticalNormalizedPosition = 1f;
 
             BuildCatalogScrollbar(panel, scroll);
-
             BuildCatalogSections(ctx, content);
 
-            TextMeshProUGUI emptyText = MakeText(ctx, viewportObj.transform, "EmptyText",
-                "No entries in this category.", 18f, TextAlignmentOptions.Center, false, UiTheme.DimTextColor);
+            TextMeshProUGUI emptyText = MakePlanText(ctx, viewportObj.transform, "EmptyText",
+                "No entries in this category.", 16f, ctx.BodySemiBoldFont, UiTheme.DimTextColor, TextAlignmentOptions.Center);
             emptyText.gameObject.SetActive(false);
             var emptyRect = emptyText.rectTransform;
             emptyRect.anchorMin = new Vector2(0f, 1f);
@@ -330,25 +601,28 @@ namespace HouseEdge.Editor
             emptyRect.offsetMin = new Vector2(0f, -60f);
             emptyRect.offsetMax = new Vector2(0f, -20f);
 
-            // --- Alt bağlam satırı: küçük QUALITY çipi + krem CANCEL (viewport ile çakışmaz) ---
-            // FIX-11: kalite küçük krem çip (172×34, altın çerçeve), CANCEL krem kapsül
-            // buton (168×40, lacivert metin). İkisi de E6 bandı dışındaki sıcak kremde.
+            // --- Alt satır: altın çerçeveli QUALITY çipi (sol) + krem CANCEL kapsülü (sağ) ---
             const float qualityWidth = 172f;
-            const float cancelWidth = 168f;
-            MakeFlatButton(ctx, panel, "QualityButton", "QUALITY: STANDARD", 16f, BuildCatalogRules.TabCream,
-                UiTheme.Ink600, BuildCatalogRules.TabGoldOutline);
-            PlaceFixed(panel.transform.Find("QualityButton").gameObject,
-                BuildCatalogRules.PanelPadX, BuildCatalogRules.FooterTop + 3f, qualityWidth, 34f);
-            MakeButton(ctx, panel, "CancelPlacementButton", "CANCEL", 18f, ButtonVariant.Secondary);
+            const float cancelWidth = 140f;
+            const float footerHeight = BuildCatalogRules.FooterHeight;
+            Button qualityButton = MakePlanPillButton(ctx, panel, "QualityButton", "QUALITY: STANDARD",
+                15f, PlanPanelSkin.FooterCream, PlanPanelSkin.GoldInk, PlanPanelSkin.GoldBorder);
+            qualityButton.gameObject.name = "QualityButton";
+            PlaceFixed(panel.transform.Find("QualityButton").gameObject, BuildCatalogRules.PanelPadX,
+                BuildCatalogRules.FooterTop, qualityWidth, footerHeight);
+            Outline qualityOutline = qualityButton.GetComponent<Outline>();
+            if (qualityOutline != null)
+            {
+                qualityOutline.effectDistance = new Vector2(1.6f, -1.6f);
+                qualityOutline.effectColor = PlanPanelSkin.GoldBorder;
+            }
+            Button cancelButton = MakePlanPillButton(ctx, panel, "CancelPlacementButton", "CANCEL",
+                15f, PlanPanelSkin.FooterCream, PlanPanelSkin.InkNavy, new Color(0f, 0f, 0f, 0f));
             PlaceFixed(panel.transform.Find("CancelPlacementButton").gameObject,
                 BuildCatalogRules.PanelPadX + BuildCatalogRules.PanelInnerWidth - cancelWidth,
-                BuildCatalogRules.FooterTop, cancelWidth, BuildCatalogRules.FooterHeight);
-            SetButtonLabelBold(panel.transform.Find("CancelPlacementButton").gameObject);
+                BuildCatalogRules.FooterTop, cancelWidth, footerHeight);
 
             // --- Sağ üst: küçük altın PLAN açma düğmesi (panel kapalıyken görünür) ---
-            // FIX-11: City Rank rozetinin 8 px altında, 144×38 altın kapsül; gece/plan
-            // paneli kapalıyken diorama tam geniş görünür, tıklayınca panel açılır ve
-            // VenueRoomRenderer kamerayı panel payıyla yeniden çerçeveler.
             Button planToggle = MakeButton(ctx, root, "PlanToggleButton", "PLAN", 20f, ButtonVariant.Primary);
             PlaceTopRight(planToggle.gameObject, HudLayout.PlanToggleRight, HudLayout.PlanToggleTop,
                 HudLayout.PlanToggleWidth, HudLayout.PlanToggleHeight);
@@ -361,6 +635,28 @@ namespace HouseEdge.Editor
             BuildActionBar(ctx, root);
 
             FillCatalogItemSprites(ctx, catalogView);
+            FillCatalogPlanSprites(ctx, catalogView);
+        }
+
+        private static void CreatePlanCorner(Transform panel, string name, Sprite sprite, float x, float y,
+            float rotationZ)
+        {
+            var obj = Child(panel, name, typeof(RectTransform), typeof(Image));
+            PlaceFixed(obj, x, y, 30f, 30f);
+            obj.GetComponent<RectTransform>().localEulerAngles = new Vector3(0f, 0f, rotationZ);
+            var image = obj.GetComponent<Image>();
+            image.sprite = sprite;
+            image.color = Color.white;
+            image.raycastTarget = false;
+        }
+
+        private static void FillCatalogPlanSprites(BuilderContext ctx, BuildCatalogView view)
+        {
+            if (view == null) return;
+            SetSerializedRef(view, "coinSprite", FindSprite(ctx, "ui_plan_coin"));
+            SetSerializedRef(view, "itemShadowSprite", FindSprite(ctx, "ui_plan_item_shadow"));
+            SetSerializedRef(view, "lockMedalSprite", FindSprite(ctx, "ui_plan_lock_medal"));
+            SetSerializedRef(view, "cardBorderSprite", FindSprite(ctx, "ui_plan_card_border"));
         }
 
         private static void SetButtonLabelBold(GameObject buttonObject)
@@ -447,14 +743,16 @@ namespace HouseEdge.Editor
 
             // StaffSection: özet + yeni adaylar + aday/atama kartları
             var staffSection = MakeTopLeftRect(ctx, content, "StaffSection", sectionWidth, 10f);
-            TextMeshProUGUI staffSummary = MakeText(ctx, staffSection, "StaffSummaryText", "", 13.5f,
-                TextAlignmentOptions.TopLeft, false, UiTheme.DimTextColor);
-            staffSummary.fontSizeMax = 13.5f;
-            staffSummary.fontSizeMin = 9f;
-            staffSummary.enableAutoSizing = true;
-            PlaceFixed(staffSummary.gameObject, 0f, 0f, sectionWidth, 36f);
+            TextMeshProUGUI staffSummary = MakePlanText(ctx, staffSection, "StaffSummaryText", "", 15f,
+                ctx.BodyRegularFont, UiTheme.DimTextColor, TextAlignmentOptions.TopLeft);
+            staffSummary.fontSizeMax = 15f;
+            staffSummary.fontSizeMin = 15f;
+            staffSummary.enableAutoSizing = false;
+            staffSummary.textWrappingMode = TextWrappingModes.Normal;
+            staffSummary.verticalAlignment = VerticalAlignmentOptions.Top;
+            PlaceFixed(staffSummary.gameObject, 0f, 0f, sectionWidth, 40f);
             MakeButton(ctx, staffSection, "RefreshCandidatesButton", "NEW CANDIDATES", 16f);
-            PlaceFixed(staffSection.transform.Find("RefreshCandidatesButton").gameObject, 0f, 40f, 220f, 40f);
+            PlaceFixed(staffSection.transform.Find("RefreshCandidatesButton").gameObject, 0f, 42f, 220f, 38f);
             MakeTopLeftRect(ctx, staffSection, "CandidateButtonsRoot", sectionWidth, 10f);
             var candidateRoot = staffSection.transform.Find("CandidateButtonsRoot");
             if (candidateRoot != null)
@@ -469,8 +767,8 @@ namespace HouseEdge.Editor
             TextMeshProUGUI creditText = MakeText(ctx, financeSection, "CreditText", "", 15f,
                 TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
             creditText.fontSizeMax = 15f;
-            creditText.fontSizeMin = 10f;
-            creditText.enableAutoSizing = true;
+            creditText.fontSizeMin = 15f;
+            creditText.enableAutoSizing = false;
             PlaceFixed(creditText.gameObject, 0f, 0f, sectionWidth, 50f);
 
             TextMeshProUGUI loanLabel = MakeText(ctx, financeSection, "LoanAmountInputLabel", "Loan amount", 15f,
@@ -490,8 +788,8 @@ namespace HouseEdge.Editor
             TextMeshProUGUI bribeText = MakeText(ctx, financeSection, "BribeText", "", 15f,
                 TextAlignmentOptions.TopLeft, false, UiTheme.TextColor);
             bribeText.fontSizeMax = 15f;
-            bribeText.fontSizeMin = 10f;
-            bribeText.enableAutoSizing = true;
+            bribeText.fontSizeMin = 15f;
+            bribeText.enableAutoSizing = false;
             PlaceFixed(bribeText.gameObject, 0f, 208f, sectionWidth, 48f);
 
             MakeButton(ctx, financeSection, "BribeButton", "PAY BRIBE STEP", 19f);
@@ -513,11 +811,51 @@ namespace HouseEdge.Editor
         private static Button MakeCatalogTab(BuilderContext ctx, Transform parent, string name, string label,
             float x, float y, float width, float height, float fontSize)
         {
-            // FIX-11 (r10): sekme zemini sıcak krem #F5F1E8 (E6 bandı dışı) + altın çerçeve
-            // + ince gölge; seçili sekme parlak altın (BuildCatalogView.RefreshTabVisuals).
-            Button button = MakeFlatButton(ctx, parent, name, label, fontSize, BuildCatalogRules.TabCream,
-                BuildCatalogRules.TabInk, BuildCatalogRules.TabGoldOutline);
-            PlaceFixed(parent.Find(name).gameObject, x, y, width, height);
+            // GAMEART-2: hap (pill) sekme — seçili altın, pasif krem; altın çerçeve
+            // hover'da belirir (BuildCatalogView.RefreshTabVisuals + UiCardLift).
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
+            PlaceFixed(obj, x, y, width, height);
+            var image = obj.GetComponent<Image>();
+            Sprite pill = FindSprite(ctx, "ui_plan_pill", "ui_pill_bg_a");
+            if (pill != null)
+            {
+                image.sprite = pill;
+                image.type = Image.Type.Sliced;
+            }
+            image.color = PlanPanelSkin.TabUnselected;
+            var shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.07f, 0.11f, 0.17f, 0.14f);
+            shadow.effectDistance = new Vector2(0f, -2f);
+            shadow.useGraphicAlpha = true;
+            var outline = obj.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(2f, -2f);
+            outline.effectColor = new Color(PlanPanelSkin.TabHoverBorder.r, PlanPanelSkin.TabHoverBorder.g,
+                PlanPanelSkin.TabHoverBorder.b, 0f);
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.03f, 1.03f, 1.03f, 1f),
+                pressedColor = new Color(0.95f, 0.95f, 0.95f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.72f, 0.72f, 0.70f, 0.80f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.1f
+            };
+            TextMeshProUGUI tmp = MakePlanText(ctx, obj.transform, "Label", label, fontSize, ctx.BodyBoldFont,
+                PlanPanelSkin.TabInk, TextAlignmentOptions.Center);
+            var rect = tmp.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(4f, 1f);
+            rect.offsetMax = new Vector2(-4f, -1f);
+            tmp.enableAutoSizing = false;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
             return button;
         }
 
@@ -800,24 +1138,18 @@ namespace HouseEdge.Editor
                 // FIX-26: DECOR kartları ui_rp3_card_<id> (yoksa <stem>) kart
                 // görselini kullanır; o da yoksa itm_* sahne sprite'ına düşer
                 // (BuildCatalogView içerik kutusunu kırpıp 112 px'e ölçekler).
-                bool preferCardArt = entry.Data.Category != ItemCategory.Game;
-                Sprite sprite = preferCardArt
-                    ? FindSprite(ctx,
-                        "ui_rp3_card_" + entry.Data.Id + "_a",
-                        "ui_rp3_card_" + entry.Data.Id,
-                        "ui_rp3_card_" + stem + "_a",
-                        "ui_rp3_card_" + stem,
-                        "itm_" + stem + "_standard_a",
-                        "itm_" + stem + "_a",
-                        "itm_" + entry.Data.Id + "_standard_a",
-                        "itm_" + entry.Data.Id + "_a")
-                    : FindSprite(ctx,
-                        "itm_" + stem + "_standard_a",
-                        "itm_" + stem + "_a",
-                        "itm_" + entry.Data.Id + "_standard_a",
-                        "itm_" + entry.Data.Id + "_a",
-                        "ui_rp3_card_" + entry.Data.Id + "_a",
-                        "ui_rp3_card_" + entry.Data.Id);
+                // GAMEART-2: tüm kategoriler (oyunlar dahil) kırpılmış kart
+                // görselini (ui_rp3_card_*) tercih eder; kartta 112 px yüksekliğe
+                // tam oturur. Yoksa itm_* sahne sprite'ına düşer.
+                Sprite sprite = FindSprite(ctx,
+                    "ui_rp3_card_" + entry.Data.Id + "_a",
+                    "ui_rp3_card_" + entry.Data.Id,
+                    "ui_rp3_card_" + stem + "_a",
+                    "ui_rp3_card_" + stem,
+                    "itm_" + stem + "_standard_a",
+                    "itm_" + stem + "_a",
+                    "itm_" + entry.Data.Id + "_standard_a",
+                    "itm_" + entry.Data.Id + "_a");
                 ids.Add(entry.Data.Id);
                 sprites.Add(sprite);
             }

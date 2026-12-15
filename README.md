@@ -143,6 +143,7 @@ On `main` today: the Unity project skeleton (editor version and packages, but no
 | `docs/ASSET_SOURCES.md` | Research on free asset sources (3D, textures, icons, audio, fonts, animation, VFX), licence policy and automation notes. |
 | `docs/ART_REQUESTS.md` | Visual needs list (on main): ready free assets per need, plus generated-image requests for characters, portraits and backgrounds, with a shared style block. |
 | `docs/BACKLOG.md` | Deferred work: dynamic music by venue tier and heat level, event stingers, comic pages, multi-slot saves, pending D-15 approval. |
+| `AGENTS.md` | Ajan çalışma talimatı: taze alt ajan, küçük iş paketleri, dosya-tabanlı devir, QA adımları ve değişmeyen proje kuralları. |
 | `docs/HANDOFF.md` | Oturum devir notu. |
 | `docs/House Edge — Oyun Konsepti ve Milestone 2 Rehberi.pdf` | Original concept PDF; MASTER.md is its Markdown conversion (PDF prevails over MASTER, DECISIONS prevails over both). |
 | `content/events/README.md` | Schema and assumptions for the event JSON data (13 instant events for Wave 1, 34 decision events for Wave 2). |

@@ -32,18 +32,54 @@ namespace HouseEdge.UI
     public static class BuildCatalogRules
     {
         public const int GridColumnCount = 2;
-        // FIX-11 (r10): ad 19 (alt sınır 18), fiyat 17, bakım/etki 16 px; kart 224×196.
-        public const float CardTextMinSize = 16f;
-        public const float CardNameTop = 116f;
-        public const float CardNameHeight = 26f;
-        public const float CardPriceTop = 143f;
-        public const float CardEffectTop = 167f;
-        public const float CardTextHeight = 22f;
-        public const float CardPriceLeft = 12f;
-        public const float CardPriceWidth = 110f;
-        public const float CardUpkeepLeft = 122f;
+        // GAMEART-2 (v3): kart 236×208, 2 sütun 12 px aralık (ızgara 484 =
+        // panel iç genişliği); üstte 116 px pastel vitrin, altta ad 19 Bold,
+        // fiyat 18 Bold, bakım/etki 15 px; tüm metinler ≥15 px.
+        public const float CardWidth = 236f;
+        public const float CardHeight = 208f;
+        public const float CardGap = 12f;
+        public const float CardRowGap = 12f;
+        public const float CardTextMinSize = 15f;
+        public const float CardCornerRadius = 16f;
+        public const float CardShowcaseInset = 5f;
+        public const float CardShowcaseTop = 5f;
+        public const float CardShowcaseHeight = 116f;
+        public const float CardShowcaseRadius = 12f;
+        public const float CardShowcaseWidth = 226f;
+        public const float CardNameTop = 123f;
+        public const float CardNameHeight = 24f;
+        public const float CardNameFontSize = 19f;
+        public const float CardPriceTop = 149f;
+        public const float CardPriceHeight = 24f;
+        public const float CardPriceFontSize = 18f;
+        public const float CardEffectTop = 175f;
+        public const float CardEffectHeight = 22f;
+        public const float CardEffectFontSize = 15f;
+        public const float CardTextHeight = 24f;
+        public const float CardCoinLeft = 12f;
+        public const float CardCoinTop = 153f;
+        public const float CardCoinSize = 16f;
+        public const float CardPriceLeft = 32f;
+        public const float CardPriceWidth = 92f;
+        public const float CardUpkeepLeft = 128f;
         public const float CardUpkeepRightMargin = 12f;
+        public const float CardUpkeepFontSize = 15f;
         public const float CardSidePadding = 12f;
+        public const float CardBadgeHeight = 22f;
+        public const float CardBadgeTop = 11f;
+        public const float CardBadgeRight = 11f;
+        public const float CardBadgeFontSize = 15f;
+        public const float CardBadgeMaxWidth = 124f;
+        public const float CardBadgeIconSize = 13f;
+        public const float CardLockMedalSize = 52f;
+        public const float CardLockMedalTop = 30f;
+        public const float CardLockChipWidth = 86f;
+        public const float CardLockChipHeight = 24f;
+        public const float CardLockChipTop = 86f;
+        public const float CardLiftPixels = 4f;
+        public const float CardEffectChipHeight = 22f;
+        public const float CardEffectChipGap = 6f;
+        public const float CardEffectIconSize = 12f;
 
         // FIX-20 / BUG-R10-06: DECOR/Comfort kartları ui_rp3_card_* kullanır.
         // FIX-26 (BUG-R11-06): 256x256 kart görsellerinin içeriği tuvalde farklı
@@ -270,118 +306,114 @@ namespace HouseEdge.UI
             return single.Length == 1 ? single.ToUpperInvariant() + "?" : "??";
         }
 
-        // FIX-7/FIX-11 PLAN paneli iç yerleşimi (PanelRoot koordinatları, 520×854).
-        // İçerik yatayda 28 px içeride (464 px): 9-slice altın çerçevenin iç
-        // kenarına 0 px dayanmaz, kartlar/sekme/başlık panel kenarından kesilmez.
-        // PanelRoot yüksekliği 854 px (üst 130, alt 96; HUD altı + 96 alt çubuk payı).
-        // 9-slice çerçeve kalınlığı 36 px: içerik üstte 34, altta en fazla 818'de biter.
-        // UI-G3 (r12): durum satırı yerine 2 sütunlu hazırlık rozetleri (3×32 px),
-        // 3 istatistik çipi ve seçili eşya satırı; durum kartı 180 px, sekmeler
-        // 264/336, kart alanı 368..776 (2×196 + 12 = 404 px + maske payı).
-        public const float PanelWidth = 520f;
-        public const float PanelHeight = 854f;
-        public const float PanelPadX = 28f;
-        public const float PanelInnerWidth = 464f;
-        public const float HeaderTop = 34f;
-        public const float HeaderHeight = 40f;
-        public const float StatusTop = 78f;
-        public const float StatusHeight = 180f;
-        public const float StatusPadLeft = 10f;
-        public const float StatusPadRight = 10f;
+        // GAMEART-2 (v3) PLAN paneli iç yerleşimi (PanelRoot 560×872).
+        // Panel ekranda sağ üstte: üst 112, alt 96 (HUD altı 10 px nefes, alt
+        // aksiyon çubuğunun 8 px üstü). İçerik yatayda 38 px içeride (484 px);
+        // 560 = 38 + 484 + 38. Dikey bantlar (üstten):
+        //   8..60 başlık (52), 64..256 durum bölgesi (192: READY TO READY başlığı,
+        //   3×24 px hazırlık karoları, 3×44 px istatistik madalyonu, 26 px lacivert
+        //   seçili eşya şeridi), 262..356 ana sekmeler (2×44, 6 px), 362..394 alt
+        //   sekmeler (32), 400..832 katalog viewport (2×208 + 12 = 428 + 4 px maske
+        //   payı), 836..864 alt satır (28).
+        public const float PanelWidth = 560f;
+        public const float PanelHeight = 872f;
+        public const float PanelPadX = 38f;
+        public const float PanelInnerWidth = 484f;
+        public const float HeaderTop = 8f;
+        public const float HeaderHeight = 52f;
+        public const float StatusTop = 64f;
+        public const float StatusHeight = 192f;
+        public const float StatusPadLeft = 0f;
+        public const float StatusPadRight = 0f;
         public const float StatusColumnGap = 8f;
-        public const float PrimaryTabsTop = 264f;
-        public const float PrimaryTabHeight = 34f;
-        public const float PrimaryTabGap = 8f;
-        public const float PrimaryRowGap = 4f;
-        public const float SecondaryTabsTop = 336f;
-        public const float SecondaryTabHeight = 30f;
+        public const float ReadinessHeadingTop = 0f;
+        public const float ReadinessHeadingHeight = 20f;
+        public const float ReadinessTilesTop = 22f;
+        public const float PrimaryTabsTop = 262f;
+        public const float PrimaryTabHeight = 44f;
+        public const float PrimaryTabGap = 6f;
+        public const float PrimaryRowGap = 6f;
+        public const float SecondaryTabsTop = 362f;
+        public const float SecondaryTabHeight = 32f;
         public const float SecondaryTabGap = 6f;
-        public const float ViewportTop = 368f;
-        public const float ViewportHeight = 408f;
-        public const float FooterTop = 776f;
-        public const float FooterHeight = 40f;
+        public const float ViewportTop = 400f;
+        public const float ViewportHeight = 432f;
+        public const float FooterTop = 836f;
+        public const float FooterHeight = 28f;
         public const float StatusFontSize = 17f;
         public const float SummaryFontSize = 18f;
         public const float EstimateFontSize = 16f;
         public const float HintFontSize = 16f;
-        public const float PrimaryTabFontSize = 18f;
-        public const float SecondaryTabFontSize = 16f;
+        public const float PrimaryTabFontSize = 15f;
+        public const float SecondaryTabFontSize = 15f;
         public const float HeaderTitleFontSize = 28f;
-        public const float OpenNightFontSize = 20f;
+        public const float OpenNightFontSize = 19f;
+        public const float ReadinessHeadingFontSize = 18f;
 
-        // --- UI-G3 hazırlık rozetleri (2 sütun × 3 satır) ---
+        // --- Hazırlık karoları (2 sütun × 3 satır, 24 px yüksek, 8 px boşluk) ---
         public const int ReadinessChipCount = 5;
-        public const float ChipPadX = 10f;
+        public const float ChipPadX = 0f;
         public const float ChipGapX = 8f;
-        public const float ChipWidth = 218f;
-        public const float ChipHeight = 32f;
-        public const float ChipGapY = 4f;
-        public const float ChipRowTop = 6f;
-        public const float ChipIconSize = 18f;
-        public const float ChipIconLeft = 8f;
-        public const float ChipLabelLeft = 30f;
-        public const float ChipLabelFontSize = 16f;
-        public const float ChipAccentWidth = 3f;
+        public const float ChipWidth = 238f;
+        public const float ChipHeight = 24f;
+        public const float ChipGapY = 8f;
+        public const float ChipRowTop = 22f;
+        public const float ChipIconSize = 12f;
+        public const float ChipMedalSize = 18f;
+        public const float ChipIconLeft = 10f;
+        public const float ChipLabelLeft = 34f;
+        public const float ChipLabelFontSize = 15f;
+        public const float ChipAccentWidth = 0f;
+        public const float ChipCornerRadius = 10f;
 
-        // --- UI-G3 "Tonight" istatistik çipleri (kişi / gelir / net) ---
+        // --- Gece istatistik madalyonları (kişi / ciro / net; eşit 3 karo) ---
         public const int StatChipCount = 3;
-        public const float StatRowTop = 112f;
-        public const float StatChipHeight = 34f;
-        public const float StatChipGap = 4f;
-        public const float StatGuestsWidth = 118f;
-        public const float StatRevenueWidth = 162f;
+        public const float StatRowTop = 116f;
+        public const float StatChipHeight = 44f;
+        public const float StatChipGap = 8f;
+        public const float StatChipWidth = 156f;
+        public const float StatGuestsWidth = 156f;
+        public const float StatRevenueWidth = 156f;
         public const float StatNetWidth = 156f;
+        public const float StatMedalSize = 30f;
+        public const float StatMedalLeft = 8f;
         public const float StatIconSize = 16f;
-        public const float StatIconLeft = 7f;
-        public const float StatValueLeft = 27f;
-        public const float StatValueFontSize = 17f;
+        public const float StatIconLeft = 8f;
+        public const float StatValueLeft = 42f;
+        public const float StatValueFontSize = 18f;
+        public const float StatLabelFontSize = 15f;
 
-        // --- UI-G3 seçili eşya / ipucu satırı ---
-        public const float ContextRowTop = 150f;
-        public const float ContextRowHeight = 24f;
-        public const float ContextIconSize = 18f;
-        public const float ContextTextLeft = 34f;
-        public const float ContextFontSize = 17f;
-        public const float ContextChipWidth = 142f;
-        public const float ContextChipHeight = 22f;
-        public const float ContextChipFontSize = 13f;
+        // --- Seçili eşya / ipucu şeridi (yumuşak lacivert şerit, 26 px) ---
+        public const float ContextRowTop = 166f;
+        public const float ContextRowHeight = 26f;
+        public const float ContextIconSize = 16f;
+        public const float ContextIconLeft = 10f;
+        public const float ContextTextLeft = 32f;
+        public const float ContextFontSize = 15f;
+        public const float ContextChipWidth = 184f;
+        public const float ContextChipHeight = 20f;
+        public const float ContextChipRight = 4f;
+        public const float ContextChipFontSize = 15f;
 
-        /// <summary>
-        /// Bağlam metninin genişliği. Durum çipi (PLACING / MOVING / PREVIEW ...) yalnız
-        /// bir eşya seçiliyken görünür; gizliyken çipin 148 px'lik yeri de metne kalır.
-        /// Aksi halde boş satırdaki "Pick a card below, then click a cell to place it."
-        /// ipucu "...to pl..." diye kesiliyordu.
-        /// </summary>
-        public static float ContextTextWidth(bool chipVisible)
-        {
-            float width = PanelInnerWidth - 2f * StatusPadLeft - ContextTextLeft;
-            return chipVisible ? width - ContextChipWidth - 6f : width;
-        }
-
-        // --- UI-G3 katalog kartı tip rozeti / kilit ---
-        public const float CardBadgeHeight = 20f;
-        public const float CardBadgeTop = 8f;
-        public const float CardBadgeRight = 8f;
-        public const float CardBadgeFontSize = 11f;
-        public const float CardBadgeMaxWidth = 108f;
-        public const float CardBadgeIconSize = 11f;
-        public const float CardLockIconSize = 16f;
-        public const float CardLiftPixels = 3f;
+        // Alt sekmeler: eşit olmayan kompakt genişlikler (metin 15 px'in altına
+        // inmesin): ROOMS 78, RENOVATE 106, STAFF 76, FINANCE 94, CITY MAP 106.
+        public static readonly float[] SecondaryTabWidths = { 78f, 106f, 76f, 94f, 106f };
 
         // FIX-11 krem paleti (E6 bandına düşmeyen sıcak krem ailesi):
-        // panel #F4F1E8, durum kartı #FBF7EE, sekmeler #F5F1E8 + altın çerçeve/gölge.
-        public static readonly Color TabCream = new Color32(0xF5, 0xF1, 0xE8, 0xFF);
-        public static readonly Color TabGoldOutline = new Color32(0xC9, 0xA4, 0x5C, 0xB8);
-        public static readonly Color TabInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
-        public static readonly Color TabSelected = new Color32(0xF6, 0xC3, 0x4E, 0xFF);
-        public static readonly Color TabSelectedOutline = new Color32(0x8A, 0x5E, 0x14, 0xCC);
+        // yeni görünümde renkler PlanPanelSkin'den gelir; eski alan adları
+        // geriye uyum için korunur.
+        public static readonly Color TabCream = PlanPanelSkin.TabUnselected;
+        public static readonly Color TabGoldOutline = PlanPanelSkin.GoldBorder;
+        public static readonly Color TabInk = PlanPanelSkin.TabInk;
+        public static readonly Color TabSelected = PlanPanelSkin.TabSelected;
+        public static readonly Color TabSelectedOutline = PlanPanelSkin.TabSelectedBorder;
 
         public static float ColLeftWidth()
         {
-            return (PanelInnerWidth - 2f * StatusPadLeft - StatusColumnGap) * 0.5f;
+            return (PanelInnerWidth - StatusColumnGap) * 0.5f;
         }
 
-        /// <summary>i. hazırlık rozetinin sol-üst köşesi (2 sütun × 3 satır).</summary>
+        /// <summary>i. hazırlık karosunun sol-üst köşesi (StatusCard içi, 2 sütun × 3 satır).</summary>
         public static void ReadinessChipOffset(int index, out float x, out float y)
         {
             int safe = Mathf.Clamp(index, 0, ReadinessChipCount - 1);
@@ -391,16 +423,25 @@ namespace HouseEdge.UI
             y = ChipRowTop + row * (ChipHeight + ChipGapY);
         }
 
-        /// <summary>i. "Tonight" istatistik çipinin konumu ve genişliği.</summary>
+        /// <summary>i. istatistik madalyonunun konumu ve genişliği (eşit üç karo).</summary>
         public static void StatChipRect(int index, out float x, out float y, out float width)
         {
             int safe = Mathf.Clamp(index, 0, StatChipCount - 1);
-            width = safe == 0 ? StatGuestsWidth : (safe == 1 ? StatRevenueWidth : StatNetWidth);
-            x = ChipPadX;
-            if (safe >= 1) x += StatGuestsWidth;
-            if (safe >= 2) x += StatRevenueWidth;
-            x += safe * StatChipGap;
+            width = StatChipWidth;
+            x = safe * (StatChipWidth + StatChipGap);
             y = StatRowTop;
+        }
+
+        /// <summary>i. alt sekmenin sol konumu ve genişliği (6 px boşluk).</summary>
+        public static void SecondaryTabRect(int index, out float x, out float width)
+        {
+            int safe = Mathf.Clamp(index, 0, SecondaryTabWidths.Length - 1);
+            width = SecondaryTabWidths[safe];
+            x = 0f;
+            for (int i = 0; i < safe; i++)
+            {
+                x += SecondaryTabWidths[i] + SecondaryTabGap;
+            }
         }
 
         /// <summary>
@@ -460,50 +501,53 @@ namespace HouseEdge.UI
                 || tab == BuildCatalogTab.Infrastructure;
         }
 
-        /// <summary>Kartın ızgaradaki sol-üst köşesi (x sağa, y aşağı; kart 236x200).</summary>
+        /// <summary>Kartın ızgaradaki sol-üst köşesi (x sağa, y aşağı; kart 236×208).</summary>
         public static void GridCardOffset(int index, out float x, out float y)
         {
             int safe = index < 0 ? 0 : index;
             int col = safe % GridColumnCount;
             int row = safe / GridColumnCount;
-            x = col * (UiLookup.CatalogCardWidth + UiLookup.CatalogCardGap);
-            y = row * (UiLookup.CatalogCardHeight + UiLookup.CatalogCardRowGap);
+            x = col * (CardWidth + CardGap);
+            y = row * (CardHeight + CardRowGap);
         }
 
         public static float GridHeight(int count)
         {
             if (count <= 0) return 0f;
             int rows = (count + GridColumnCount - 1) / GridColumnCount;
-            return rows * UiLookup.CatalogCardHeight + (rows - 1) * UiLookup.CatalogCardRowGap;
+            return rows * CardHeight + (rows - 1) * CardRowGap;
         }
 
         public static float GridWidth()
         {
-            return GridColumnCount * UiLookup.CatalogCardWidth + (GridColumnCount - 1) * UiLookup.CatalogCardGap;
+            return GridColumnCount * CardWidth + (GridColumnCount - 1) * CardGap;
         }
     }
 
     /// <summary>
-    /// RP-3 görünüm bileşeni: sağdaki krem katalog panelinin sekmeleri, 2
-    /// sütunlu kart ızgarası, alt aksiyon çubuğu (ROTATE/MOVE/SELL/NIGHTLY
-    /// UPKEEP/DONE) ve BUILD MODE kurdelesi. Mantık (satın alma, personel,
-    /// borç) PlanPanelController'dadır; bu sınıf yalnızca düzeni, seçili
-    /// sekme/sekme renklerini, kart yerleşimini ve tıklama olaylarını yönetir.
+    /// GAMEART-2 PLAN katalog görünümü: hap sekmeler, 2 sütunlu kart ızgarası
+    /// (236×208, pastel vitrin + etki çipleri + kilit katmanı), alt aksiyon
+    /// çubuğu (ROTATE/MOVE/SELL/NIGHTLY UPKEEP/DONE) ve BUILD MODE kurdelesi.
+    /// Mantık (satın alma, personel, borç) PlanPanelController'dadır; bu sınıf
+    /// yalnızca düzeni, sekme/kart görsellerini ve tıklama olaylarını yönetir.
     /// </summary>
     public class BuildCatalogView : MonoBehaviour
     {
         [SerializeField] private string[] itemIds = new string[0];
         [SerializeField] private Sprite[] itemSprites = new Sprite[0];
 
+        // GAMEART-2 ui_plan_* sprite'ları (SceneBuilder doldurur; yoksa güvenli
+        // çalışma zamanı yedekleri kullanılır).
+        [SerializeField] private Sprite coinSprite;
+        [SerializeField] private Sprite itemShadowSprite;
+        [SerializeField] private Sprite lockMedalSprite;
+        [SerializeField] private Sprite cardBorderSprite;
+
         public event Action<BuildCatalogTab> TabSelected;
         public event Action RotateRequested;
         public event Action MoveRequested;
         public event Action SellRequested;
         public event Action DoneRequested;
-
-        private static readonly Color SelectedTabColor = BuildCatalogRules.TabSelected;
-        private static readonly Color SelectedTabTextColor = BuildCatalogRules.TabInk;
-        private static readonly Color UnselectedTextOnDark = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
 
         private class TabRef
         {
@@ -515,7 +559,15 @@ namespace HouseEdge.UI
             public bool Secondary;
         }
 
+        private class CardFade
+        {
+            public CanvasGroup Group;
+            public float Elapsed;
+        }
+
         private readonly List<TabRef> _tabs = new List<TabRef>();
+        private readonly List<Button> _cards = new List<Button>();
+        private readonly List<CardFade> _fades = new List<CardFade>();
         private readonly Dictionary<string, Sprite> _spritesById = new Dictionary<string, Sprite>();
         private readonly Dictionary<string, Sprite> _themePreviewSprites = new Dictionary<string, Sprite>();
         private readonly Dictionary<string, Sprite> _croppedCardSprites = new Dictionary<string, Sprite>();
@@ -545,6 +597,7 @@ namespace HouseEdge.UI
         private bool _resolved;
         private bool _bound;
         private bool _scrollTopPending = true;
+        private bool _tabFadePending;
         private BuildCatalogTab _activeTab = BuildCatalogTab.Games;
         private int _itemCount;
         private int _roomCount;
@@ -640,27 +693,62 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// UI-G3: sekmeler ikonlu (GAMES zar/kart, COMFORT koltuk, DECOR bitki,
-        /// SECURITY kalkan, INFRASTRUCTURE bina; alt sekmeler kapı/anahtar/personel/
-        /// kasa/harita). Sekme mantığı değişmez; yalnız etiketin soluna 13–15 px
-        /// ikon eklenir ve etiket aynı ölçüde sağa kayar.
+        /// Sekmelere 18 px (ana) / 16 px (alt) ikon ekler; ikon + etiket grubu
+        /// hap butonun içinde ortalanır. Yalnız çalışma anında çalışır (üretilen
+        /// doku sprite'ları serileşemez).
         /// </summary>
         private void ApplyTabIcons()
         {
-            // Yalnız çalışma anında: SceneBuilder sahneyi editörde kurarken
-            // üretilen doku sprite'ları serileşemez (sahneye null yazılırdı).
             if (!Application.isPlaying) return;
             for (int i = 0; i < _tabs.Count; i++)
             {
                 TabRef tab = _tabs[i];
-                float size = tab.Secondary
-                    ? UiGameBits.SecondaryTabIconSize
-                    : UiGameBits.TabIconSize;
+                float size = tab.Secondary ? UiGameBits.SecondaryTabIconSize : UiGameBits.TabIconSize;
                 AddTabIcon(tab.Button, TabIconFor(tab.Tab), size, tab.Label);
             }
             Button cityMap = UiLookup.FindComponent<Button>(_panel != null ? _panel : transform, "CityMapButton");
-            TextMeshProUGUI cityMapLabel = cityMap != null ? UiLookup.FindText(cityMap.transform, "Label") : null;
-            AddTabIcon(cityMap, UiGameBits.UiGameIcon.Map, UiGameBits.SecondaryTabIconSize, cityMapLabel);
+            if (cityMap != null)
+            {
+                StyleCityMapTab(cityMap);
+                TextMeshProUGUI cityMapLabel = UiLookup.FindText(cityMap.transform, "Label");
+                AddTabIcon(cityMap, UiGameBits.UiGameIcon.Map, UiGameBits.SecondaryTabIconSize, cityMapLabel);
+            }
+        }
+
+        private void StyleCityMapTab(Button cityMap)
+        {
+            Image image = cityMap.GetComponent<Image>();
+            if (image != null)
+            {
+                PlanPanelSkin.ApplyRounded(image, 16);
+                image.color = PlanPanelSkin.TabUnselected;
+            }
+            Outline outline = cityMap.GetComponent<Outline>();
+            if (outline != null)
+            {
+                outline.effectDistance = new Vector2(2f, -2f);
+                outline.effectColor = new Color(PlanPanelSkin.TabHoverBorder.r, PlanPanelSkin.TabHoverBorder.g,
+                    PlanPanelSkin.TabHoverBorder.b, 0f);
+            }
+            Shadow shadow = cityMap.GetComponent<Shadow>();
+            if (shadow != null)
+            {
+                shadow.effectColor = new Color(0.07f, 0.11f, 0.17f, 0.14f);
+                shadow.effectDistance = new Vector2(0f, -2f);
+            }
+            TextMeshProUGUI label = UiLookup.FindText(cityMap.transform, "Label");
+            if (label != null)
+            {
+                UiFontRegistry.ApplyBold(label);
+                label.color = PlanPanelSkin.TabInk;
+                label.fontStyle = FontStyles.Normal;
+            }
+            var lift = cityMap.GetComponent<UiCardLift>();
+            if (lift == null) lift = cityMap.gameObject.AddComponent<UiCardLift>();
+            lift.Configure(0f, false);
+            lift.ConfigureHover(null, PlanPanelSkin.TabHoverBorder, 1f, null, null, outline,
+                PlanPanelSkin.TabHoverBorder);
+            lift.RefreshBaseState();
         }
 
         private static UiGameBits.UiGameIcon TabIconFor(BuildCatalogTab tab)
@@ -684,25 +772,70 @@ namespace HouseEdge.UI
             TextMeshProUGUI label)
         {
             if (button == null) return;
-            if (button.transform.Find("TabIcon") != null) return;
-            var obj = new GameObject("TabIcon", typeof(RectTransform), typeof(Image));
-            obj.transform.SetParent(button.transform, false);
-            var rect = obj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0f, 0.5f);
-            rect.anchorMax = new Vector2(0f, 0.5f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(6f, 0f);
-            rect.sizeDelta = new Vector2(size, size);
-            var image = obj.GetComponent<Image>();
-            image.sprite = UiGameBits.Icon(kind);
-            image.preserveAspect = true;
-            image.color = BuildCatalogRules.TabInk;
-            image.raycastTarget = false;
             if (label != null)
             {
-                Vector2 min = label.rectTransform.offsetMin;
-                label.rectTransform.offsetMin = new Vector2(min.x + size + 4f, min.y);
+                UiFontRegistry.ApplyBold(label);
+                label.fontStyle = FontStyles.Normal;
             }
+            Image image = null;
+            Transform existing = button.transform.Find("TabIcon");
+            if (existing == null)
+            {
+                var obj = new GameObject("TabIcon", typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(button.transform, false);
+                image = obj.GetComponent<Image>();
+                image.raycastTarget = false;
+            }
+            else
+            {
+                image = existing.GetComponent<Image>();
+            }
+            if (image != null)
+            {
+                image.sprite = UiGameBits.Icon(kind);
+                image.preserveAspect = true;
+                image.color = PlanPanelSkin.TabInk;
+                image.raycastTarget = false;
+            }
+            LayoutTabContent(button, label, image, size);
+        }
+
+        private static void LayoutTabContent(Button button, TextMeshProUGUI label, Image icon, float iconSize)
+        {
+            if (button == null || label == null) return;
+            var buttonRect = button.transform as RectTransform;
+            float bw = buttonRect != null && buttonRect.sizeDelta.x > 1f ? buttonRect.sizeDelta.x : 100f;
+            float bh = buttonRect != null && buttonRect.sizeDelta.y > 1f ? buttonRect.sizeDelta.y : 40f;
+            string text = label.text ?? "";
+            float maxFont = label.fontSizeMax > 0f ? label.fontSizeMax : label.fontSize;
+            if (maxFont <= 0f) maxFont = BuildCatalogRules.PrimaryTabFontSize;
+            float fs = PlanPanelSkin.TabLabelFontSize(text, bw, maxFont, iconSize);
+            label.fontSize = fs;
+            label.fontSizeMax = fs;
+            label.fontSizeMin = fs;
+            label.enableAutoSizing = false;
+            label.characterSpacing = 0.4f;
+            float labelW = PlanPanelSkin.EstimateBoldTextWidth(text, fs) + 4f;
+            float maxLabelW = bw - iconSize - 5f - 8f;
+            if (labelW > maxLabelW) labelW = Mathf.Max(10f, maxLabelW);
+            float startX = PlanPanelSkin.TabContentStartX(bw, iconSize, labelW - 4f, 5f);
+            if (icon != null)
+            {
+                var iconRect = icon.rectTransform;
+                iconRect.anchorMin = new Vector2(0f, 0.5f);
+                iconRect.anchorMax = new Vector2(0f, 0.5f);
+                iconRect.pivot = new Vector2(0f, 0.5f);
+                iconRect.anchoredPosition = new Vector2(startX, 0f);
+                iconRect.sizeDelta = new Vector2(iconSize, iconSize);
+            }
+            var labelRect = label.rectTransform;
+            labelRect.anchorMin = new Vector2(0f, 0.5f);
+            labelRect.anchorMax = new Vector2(0f, 0.5f);
+            labelRect.pivot = new Vector2(0f, 0.5f);
+            labelRect.anchoredPosition = new Vector2(startX + iconSize + 5f, 0f);
+            labelRect.sizeDelta = new Vector2(labelW, bh);
+            label.alignment = TextAlignmentOptions.Left;
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
         }
 
         public void EnsureBound()
@@ -739,11 +872,10 @@ namespace HouseEdge.UI
 
         private void Update()
         {
+            UpdateCardFades();
             if (!_bound) return;
-            // FIX-11 (r10): PLAN paneli gece/kapalıyken [M]/[S] kısayolları çalışmasın.
+            // PLAN paneli gece/kapalıyken [M]/[S] kısayolları çalışmasın.
             if (_panel != null && !_panel.gameObject.activeInHierarchy) return;
-            // [M]/[S] kısayolları (ROTATE zaten PlacementModeController'da R
-            // tuşuna bağlı). Metin alanı odaktaysa karışma.
             var selected = UnityEngine.EventSystems.EventSystem.current != null
                 ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
             if (selected != null && selected.GetComponentInParent<TMP_InputField>() != null) return;
@@ -764,6 +896,7 @@ namespace HouseEdge.UI
         public void SetActiveTab(BuildCatalogTab tab)
         {
             Resolve();
+            if (tab != _activeTab) _tabFadePending = true;
             _activeTab = tab;
             _scrollTopPending = true;
             RefreshTabVisuals();
@@ -774,29 +907,47 @@ namespace HouseEdge.UI
 
         private void RefreshTabVisuals()
         {
-            // FIX-11 (r10): pasif sekmeler gri-mavi krem karışımı (#EEEFEC, E6 bandı)
-            // yerine sıcak krem #F5F1E8 + altın çerçeve; seçili sekme parlak altın.
-            bool lightPanel = IsLight(UiTheme.PanelColor);
-            Color unselectedBg = lightPanel ? BuildCatalogRules.TabCream : UiTheme.ChipColor;
-            Color unselectedText = lightPanel ? BuildCatalogRules.TabInk : UnselectedTextOnDark;
-            Color unselectedOutline = lightPanel
-                ? BuildCatalogRules.TabGoldOutline
-                : new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g, UiTheme.DimTextColor.b, 0.25f);
             for (int i = 0; i < _tabs.Count; i++)
             {
                 TabRef tab = _tabs[i];
                 bool selected = tab.Tab == _activeTab;
-                if (tab.Image != null) tab.Image.color = selected ? SelectedTabColor : unselectedBg;
+                if (tab.Image != null)
+                {
+                    tab.Image.sprite = UiGameBits.Rounded(tab.Secondary ? 16 : 22);
+                    tab.Image.type = Image.Type.Sliced;
+                    tab.Image.preserveAspect = false;
+                    tab.Image.color = selected ? PlanPanelSkin.TabSelected : PlanPanelSkin.TabUnselected;
+                }
                 if (tab.Label != null)
                 {
-                    tab.Label.color = selected ? SelectedTabTextColor : unselectedText;
-                    tab.Label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+                    UiFontRegistry.ApplyBold(tab.Label);
+                    tab.Label.color = PlanPanelSkin.TabInk;
+                    tab.Label.fontStyle = FontStyles.Normal;
                 }
                 if (tab.Outline != null)
                 {
+                    tab.Outline.effectDistance = new Vector2(2f, -2f);
                     tab.Outline.effectColor = selected
-                        ? BuildCatalogRules.TabSelectedOutline
-                        : unselectedOutline;
+                        ? PlanPanelSkin.TabSelectedBorder
+                        : new Color(PlanPanelSkin.TabHoverBorder.r, PlanPanelSkin.TabHoverBorder.g,
+                            PlanPanelSkin.TabHoverBorder.b, 0f);
+                }
+                Shadow shadow = tab.Button != null ? tab.Button.GetComponent<Shadow>() : null;
+                if (shadow != null)
+                {
+                    shadow.effectColor = selected
+                        ? new Color(0.07f, 0.11f, 0.17f, 0.26f)
+                        : new Color(0.07f, 0.11f, 0.17f, 0.14f);
+                    shadow.effectDistance = new Vector2(0f, -2f);
+                }
+                if (Application.isPlaying && tab.Button != null)
+                {
+                    var lift = tab.Button.GetComponent<UiCardLift>();
+                    if (lift == null) lift = tab.Button.gameObject.AddComponent<UiCardLift>();
+                    lift.Configure(0f, false);
+                    lift.ConfigureHover(null, PlanPanelSkin.TabHoverBorder, 1f, null, null, tab.Outline,
+                        PlanPanelSkin.TabHoverBorder);
+                    lift.RefreshBaseState();
                 }
             }
         }
@@ -845,6 +996,8 @@ namespace HouseEdge.UI
             UiLookup.ClearChildren(_roomRoot);
             UiLookup.ClearChildren(_renovationRoot);
             UiLookup.ClearChildren(_candidateRoot);
+            _cards.Clear();
+            _fades.Clear();
             _itemCount = 0;
             _roomCount = 0;
             _renovationCount = 0;
@@ -859,6 +1012,48 @@ namespace HouseEdge.UI
             ApplyLayout();
             UpdateEmptyState();
             if (_scrollTopPending) ResetScroll();
+            if (_tabFadePending)
+            {
+                _tabFadePending = false;
+                if (Application.isPlaying) StartTabFade();
+            }
+        }
+
+        private void StartTabFade()
+        {
+            _fades.Clear();
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                Button card = _cards[i];
+                if (card == null) continue;
+                CanvasGroup group = card.GetComponent<CanvasGroup>();
+                if (group == null) group = card.gameObject.AddComponent<CanvasGroup>();
+                group.alpha = 0f;
+                _fades.Add(new CardFade { Group = group, Elapsed = 0f });
+            }
+        }
+
+        private void UpdateCardFades()
+        {
+            if (_fades.Count == 0) return;
+            float dt = Time.unscaledDeltaTime;
+            for (int i = _fades.Count - 1; i >= 0; i--)
+            {
+                CardFade fade = _fades[i];
+                if (fade == null || fade.Group == null)
+                {
+                    _fades.RemoveAt(i);
+                    continue;
+                }
+                fade.Elapsed += dt;
+                float alpha = PlanPanelSkin.TabFadeAlpha(fade.Elapsed);
+                fade.Group.alpha = alpha;
+                if (fade.Elapsed >= PlanPanelSkin.TabFadeSeconds)
+                {
+                    fade.Group.alpha = 1f;
+                    _fades.RemoveAt(i);
+                }
+            }
         }
 
         private void UpdateEmptyState()
@@ -876,71 +1071,292 @@ namespace HouseEdge.UI
             string upkeep, string effect, string badge, bool locked, bool selected, Color imageAreaColor,
             Action onClick, bool affordable = true, string lockHint = null)
         {
-            // FIX-20 / BUG-R10-06: tema kartı "TH" monogramı yerine oda/tema
-            // paleti önizlemesi kullanır; monogram hiç basılmaz.
             bool themeCard = BuildCatalogRules.IsThemeCard(cardName, monogram);
             if (themeCard)
             {
                 sprite = ResolveThemePreviewSprite(title);
                 monogram = "";
             }
-            // Sprite yoksa boş/tek harfli monogram yerine başlıktan 2 harf.
             if (sprite == null && (string.IsNullOrEmpty(monogram) || monogram.Trim().Length < 2))
                 monogram = BuildCatalogRules.FallbackMonogram(title);
 
-            Button button = UiLookup.CreateItemCard(_itemRoot, cardName, sprite, monogram, title, price,
-                upkeep, effect, badge, locked, selected, imageAreaColor,
-                onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
-            ApplyCatalogIconFraming(button, sprite, themeCard);
+            PlanCardState state = PlanPanelSkin.CardStateFor(locked, selected, affordable);
+            Button button = CreatePlanCard(_itemRoot, cardName, sprite, monogram, title, price, upkeep, effect,
+                badge, state, imageAreaColor, onClick, lockHint);
+            ApplyCatalogIconFraming(button, sprite, themeCard, state);
             PlaceCard(button, _itemCount++);
             ApplyCardChrome(button, badge, locked, affordable, lockHint);
             return button;
         }
 
         /// <summary>
-        /// UI-G3 kart cilası: tip rozeti sağ üstte (TABLE/BAR/DECOR ...), kilitliyse
-        /// rozet "kilit ikonu + gereksinim" olur; para yetmiyorsa fiyat kırmızıya
-        /// değil soluk laciverte döner; hover'da kart 3 px kalkar + altın çerçeve.
+        /// Yeni nesil katalog kartı: yuvarlak 16 px sıcak krem gövde + çift yumuşak
+        /// gölge, pastel vitrin (eşya + zemin gölgesi), tip rozeti, 19 Bold ad,
+        /// coin + 18 Bold altın fiyat, sağda gri bakım, renkli etki çipleri,
+        /// altın çerçeve (seçili/hover) ve kilitliyse lacivert katman + altın kilit
+        /// madalyonu + "Tier 2" çipi.
         /// </summary>
-        private void ApplyCardChrome(Button card, string badge, bool locked, bool affordable, string lockHint)
+        private Button CreatePlanCard(Transform parent, string cardName, Sprite sprite, string monogram,
+            string title, string price, string upkeep, string effect, string badge, PlanCardState state,
+            Color showcaseColor, Action onClick, string lockHint)
         {
-            if (card == null) return;
-            TextMeshProUGUI legacyBadge = UiLookup.FindText(card.transform, "BadgeText");
-            Image legacyBadgeBg = UiLookup.FindImage(card.transform, "BadgeBg");
-            // Eski sol-üst rozet yerine sağ üstte tipli rozet kullanılır; eski
-            // nesneler görsel gürültü yapmasın diye kapatılır.
-            if (legacyBadge != null) legacyBadge.gameObject.SetActive(false);
-            if (legacyBadgeBg != null) legacyBadgeBg.gameObject.SetActive(false);
+            if (parent == null) return null;
+            bool locked = state == PlanCardState.Locked;
+            var obj = new GameObject(string.IsNullOrEmpty(cardName) ? "CatalogCard" : cardName,
+                typeof(RectTransform), typeof(Image), typeof(Button));
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(BuildCatalogRules.CardWidth, BuildCatalogRules.CardHeight);
 
-            string label = string.IsNullOrEmpty(badge) ? "" : badge.Trim().ToUpperInvariant();
-            if (locked && !string.IsNullOrEmpty(lockHint)) label = lockHint.Trim().ToUpperInvariant();
-            if (!string.IsNullOrEmpty(label)) BuildCardTypeBadge(card, label, locked, legacyBadge);
+            var image = obj.GetComponent<Image>();
+            PlanPanelSkin.ApplyRounded(image, Mathf.RoundToInt(BuildCatalogRules.CardCornerRadius));
+            image.color = PlanPanelSkin.CardSurfaceFor(state);
+            image.raycastTarget = true;
 
-            if (!locked && !affordable)
+            var shadowPrimary = obj.AddComponent<Shadow>();
+            shadowPrimary.effectColor = PlanPanelSkin.CardShadow;
+            shadowPrimary.effectDistance = new Vector2(0f, -3f);
+            shadowPrimary.useGraphicAlpha = true;
+            var shadowSecondary = obj.AddComponent<Shadow>();
+            shadowSecondary.effectColor = PlanPanelSkin.CardShadowSoft;
+            shadowSecondary.effectDistance = new Vector2(0f, -7f);
+            shadowSecondary.useGraphicAlpha = true;
+
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
             {
-                TextMeshProUGUI price = UiLookup.FindText(card.transform, "PriceText");
-                if (price != null) price.color = UiTheme.Ink600;
-                TextMeshProUGUI upkeep = UiLookup.FindText(card.transform, "UpkeepText");
-                if (upkeep != null) upkeep.color = UiTheme.Ink600;
+                normalColor = Color.white,
+                highlightedColor = new Color(1.03f, 1.03f, 1.03f, 1f),
+                pressedColor = new Color(0.97f, 0.97f, 0.97f, 1f),
+                selectedColor = Color.white,
+                disabledColor = Color.white,
+                colorMultiplier = 1f,
+                fadeDuration = 0.1f
+            };
+            button.interactable = !locked;
+            if (onClick != null) button.onClick.AddListener(delegate { onClick(); });
+
+            // 1) Pastel vitrin
+            Image showcase = CreateCardImage("ImageArea", obj.transform,
+                PlanPanelSkin.CardShowcaseColorFor(showcaseColor, state), 12);
+            PlaceCardRect(showcase.rectTransform, BuildCatalogRules.CardShowcaseInset,
+                BuildCatalogRules.CardShowcaseTop, BuildCatalogRules.CardShowcaseWidth,
+                BuildCatalogRules.CardShowcaseHeight);
+
+            // 2) Eşya zemin gölgesi + büyük eşya görseli / monogram
+            Image itemShadow = CreateCardImage("ItemShadow", obj.transform,
+                new Color(1f, 1f, 1f, state == PlanCardState.Unaffordable ? 0.55f : 1f), 0);
+            itemShadow.sprite = itemShadowSprite;
+            if (itemShadow.sprite == null)
+            {
+                itemShadow.enabled = false;
             }
+            PlaceCardRect(itemShadow.rectTransform, 40f, 97f, 156f, 16f);
+
+            if (sprite != null)
+            {
+                Image icon = CreateCardImage("ItemSprite", obj.transform, PlanPanelSkin.CardSpriteTintFor(state), 0);
+                icon.sprite = sprite;
+                icon.preserveAspect = true;
+                PlaceCardRect(icon.rectTransform, 62f, 6f, BuildCatalogRules.CardIconVisibleHeight,
+                    BuildCatalogRules.CardIconVisibleHeight);
+            }
+            else if (!string.IsNullOrEmpty(monogram))
+            {
+                TextMeshProUGUI mono = CreateCardText("MonogramText", obj.transform, monogram, 36f,
+                    PlanPanelSkin.CardNameColorFor(state), true, false, TextAlignmentOptions.Center);
+                PlaceCardRect(mono.rectTransform, BuildCatalogRules.CardShowcaseInset,
+                    BuildCatalogRules.CardShowcaseTop, BuildCatalogRules.CardShowcaseWidth,
+                    BuildCatalogRules.CardShowcaseHeight);
+            }
+
+            // 3) Üst köşe tip rozeti (TABLE / SLOT / DECOR ...)
+            string badgeLabel = string.IsNullOrEmpty(badge) ? "" : badge.Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(badgeLabel)) CreateTypeBadge(obj.transform, badgeLabel);
+
+            // 4) Ad (19 Bold lacivert)
+            TextMeshProUGUI nameText = CreateCardText("NameText", obj.transform, title,
+                BuildCatalogRules.CardNameFontSize, PlanPanelSkin.CardNameColorFor(state), true, false,
+                TextAlignmentOptions.Left);
+            PlaceCardRect(nameText.rectTransform, BuildCatalogRules.CardSidePadding,
+                BuildCatalogRules.CardNameTop, BuildCatalogRules.CardWidth - 2f * BuildCatalogRules.CardSidePadding,
+                BuildCatalogRules.CardNameHeight);
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMax = BuildCatalogRules.CardNameFontSize;
+            nameText.fontSizeMin = BuildCatalogRules.CardTextMinSize;
+            nameText.overflowMode = TextOverflowModes.Ellipsis;
+            nameText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            // 5) Fiyat satırı: coin + 18 Bold altın fiyat, sağda 15 px gri bakım
+            bool hasPrice = !string.IsNullOrEmpty(price);
+            if (hasPrice)
+            {
+                Image coin = CreateCardImage("CoinIcon", obj.transform,
+                    coinSprite != null ? Color.white : PlanPanelSkin.CardPriceGold, 0);
+                coin.sprite = coinSprite != null ? coinSprite : UiGameBits.Icon(UiGameBits.UiGameIcon.Revenue);
+                coin.preserveAspect = true;
+                PlaceCardRect(coin.rectTransform, BuildCatalogRules.CardCoinLeft,
+                    BuildCatalogRules.CardCoinTop, BuildCatalogRules.CardCoinSize, BuildCatalogRules.CardCoinSize);
+                TextMeshProUGUI priceText = CreateCardText("PriceText", obj.transform, price,
+                    BuildCatalogRules.CardPriceFontSize, PlanPanelSkin.CardPriceColorFor(state), true, false,
+                    TextAlignmentOptions.Left);
+                PlaceCardRect(priceText.rectTransform, BuildCatalogRules.CardPriceLeft,
+                    BuildCatalogRules.CardPriceTop, BuildCatalogRules.CardPriceWidth,
+                    BuildCatalogRules.CardPriceHeight);
+                priceText.enableAutoSizing = true;
+                priceText.fontSizeMax = BuildCatalogRules.CardPriceFontSize;
+                priceText.fontSizeMin = BuildCatalogRules.CardTextMinSize;
+                priceText.overflowMode = TextOverflowModes.Ellipsis;
+                priceText.textWrappingMode = TextWrappingModes.NoWrap;
+            }
+            if (!string.IsNullOrEmpty(upkeep))
+            {
+                TextMeshProUGUI upkeepText = CreateCardText("UpkeepText", obj.transform, upkeep,
+                    BuildCatalogRules.CardUpkeepFontSize, PlanPanelSkin.CardUpkeepColorFor(state), false, true,
+                    TextAlignmentOptions.Right);
+                PlaceCardRect(upkeepText.rectTransform, BuildCatalogRules.CardUpkeepLeft,
+                    BuildCatalogRules.CardPriceTop + 2f,
+                    BuildCatalogRules.CardWidth - BuildCatalogRules.CardUpkeepLeft -
+                    BuildCatalogRules.CardUpkeepRightMargin, BuildCatalogRules.CardEffectChipHeight);
+                upkeepText.overflowMode = TextOverflowModes.Ellipsis;
+                upkeepText.textWrappingMode = TextWrappingModes.NoWrap;
+            }
+
+            // 6) Renkli etki çipleri ("+4 Cap" yeşil, "+2 Att" altın ...) veya düz ipucu
+            CreateEffectChips(obj.transform, effect);
+
+            // 7) Altın çerçeve (seçili/hover)
+            Image border = null;
+            Outline outlineFallback = null;
+            if (cardBorderSprite != null)
+            {
+                border = CreateCardImage("CardBorder", obj.transform, PlanPanelSkin.CardBorderColorFor(state), 0);
+                border.sprite = cardBorderSprite;
+                border.type = Image.Type.Sliced;
+                var borderRect = border.rectTransform;
+                borderRect.anchorMin = Vector2.zero;
+                borderRect.anchorMax = Vector2.one;
+                borderRect.offsetMin = Vector2.zero;
+                borderRect.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                outlineFallback = obj.AddComponent<Outline>();
+                outlineFallback.effectDistance = new Vector2(2f, -2f);
+                outlineFallback.effectColor = PlanPanelSkin.CardBorderColorFor(state);
+            }
+
+            // 8) Kilit katmanı: yarı saydam lacivert örtü + altın kilit madalyonu + "Tier 2" çipi
             if (locked)
             {
-                Image cardImage = card.GetComponent<Image>();
-                if (cardImage != null)
-                    cardImage.color = Color.Lerp(UiLookup.CatalogCardSurfaceColor(), UiTheme.CreamDisabled, 0.35f);
+                Image overlay = CreateCardImage("LockOverlay", obj.transform, PlanPanelSkin.CardLockOverlay, 16);
+                var overlayRect = overlay.rectTransform;
+                overlayRect.anchorMin = Vector2.zero;
+                overlayRect.anchorMax = Vector2.one;
+                overlayRect.offsetMin = Vector2.zero;
+                overlayRect.offsetMax = Vector2.zero;
+
+                float medalSize = BuildCatalogRules.CardLockMedalSize;
+                Image medal = CreateCardImage("LockMedal", obj.transform, Color.white, 0);
+                if (lockMedalSprite != null)
+                {
+                    medal.sprite = lockMedalSprite;
+                    medal.color = Color.white;
+                }
+                else
+                {
+                    medal.sprite = UiGameBits.Circle();
+                    medal.color = PlanPanelSkin.Gold;
+                    Image glyph = CreateCardImage("LockGlyph", medal.transform, PlanPanelSkin.InkNavy, 0);
+                    glyph.sprite = UiGameBits.Icon(UiGameBits.UiGameIcon.Lock);
+                    glyph.preserveAspect = true;
+                    var glyphRect = glyph.rectTransform;
+                    glyphRect.anchorMin = new Vector2(0.5f, 0.5f);
+                    glyphRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    glyphRect.pivot = new Vector2(0.5f, 0.5f);
+                    glyphRect.anchoredPosition = Vector2.zero;
+                    glyphRect.sizeDelta = new Vector2(medalSize * 0.46f, medalSize * 0.46f);
+                }
+                PlaceCardRect(medal.rectTransform, (BuildCatalogRules.CardWidth - medalSize) * 0.5f,
+                    BuildCatalogRules.CardLockMedalTop, medalSize, medalSize);
+
+                Image lockChip = CreateCardImage("LockChip", obj.transform, PlanPanelSkin.Gold, 12);
+                PlaceCardRect(lockChip.rectTransform,
+                    (BuildCatalogRules.CardWidth - BuildCatalogRules.CardLockChipWidth) * 0.5f,
+                    BuildCatalogRules.CardLockChipTop, BuildCatalogRules.CardLockChipWidth,
+                    BuildCatalogRules.CardLockChipHeight);
+                TextMeshProUGUI lockLabel = CreateCardText("Label", lockChip.transform,
+                    string.IsNullOrEmpty(lockHint) ? "Tier 2" : lockHint.Trim(), 15f,
+                    PlanPanelSkin.ContextChipInk, true, false, TextAlignmentOptions.Center);
+                var lockLabelRect = lockLabel.rectTransform;
+                lockLabelRect.anchorMin = Vector2.zero;
+                lockLabelRect.anchorMax = Vector2.one;
+                lockLabelRect.offsetMin = new Vector2(4f, 0f);
+                lockLabelRect.offsetMax = new Vector2(-4f, 0f);
             }
-            var lift = card.GetComponent<UiCardLift>();
-            if (lift == null) lift = card.gameObject.AddComponent<UiCardLift>();
-            lift.Configure(BuildCatalogRules.CardLiftPixels, locked);
+            return button;
         }
 
-        private static void BuildCardTypeBadge(Button card, string label, bool locked, TextMeshProUGUI styleSource)
+        private static Image CreateCardImage(string name, Transform parent, Color color, int radius)
         {
+            var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(parent, false);
+            var image = obj.GetComponent<Image>();
+            if (radius > 0)
+            {
+                image.sprite = UiGameBits.Rounded(radius);
+                image.type = Image.Type.Sliced;
+            }
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static TextMeshProUGUI CreateCardText(string name, Transform parent, string text, float size,
+            Color color, bool bold, bool semiBold, TextAlignmentOptions alignment)
+        {
+            var obj = new GameObject(name, typeof(RectTransform));
+            obj.transform.SetParent(parent, false);
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text ?? "";
+            tmp.fontSize = size;
+            tmp.fontSizeMax = size;
+            tmp.fontSizeMin = size;
+            tmp.enableAutoSizing = false;
+            tmp.alignment = alignment;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.color = color;
+            tmp.raycastTarget = false;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            if (bold) UiFontRegistry.ApplyBold(tmp);
+            else if (semiBold) UiFontRegistry.ApplySemiBold(tmp);
+            else UiFontRegistry.ApplyBody(tmp);
+            return tmp;
+        }
+
+        private static void PlaceCardRect(RectTransform rect, float x, float top, float width, float height)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -top);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void CreateTypeBadge(Transform card, string label)
+        {
+            float textWidth = PlanPanelSkin.EstimateBoldTextWidth(label, BuildCatalogRules.CardBadgeFontSize);
+            float width = Mathf.Clamp(textWidth + 18f, 44f, BuildCatalogRules.CardBadgeMaxWidth);
             var badgeObj = new GameObject("TypeBadge", typeof(RectTransform), typeof(Image));
-            badgeObj.transform.SetParent(card.transform, false);
+            badgeObj.transform.SetParent(card, false);
             var badgeRect = badgeObj.GetComponent<RectTransform>();
-            float width = Mathf.Min(BuildCatalogRules.CardBadgeMaxWidth,
-                label.Length * 8.2f + (locked ? 26f : 12f));
             badgeRect.anchorMin = new Vector2(1f, 1f);
             badgeRect.anchorMax = new Vector2(1f, 1f);
             badgeRect.pivot = new Vector2(1f, 1f);
@@ -948,94 +1364,165 @@ namespace HouseEdge.UI
                 -BuildCatalogRules.CardBadgeTop);
             badgeRect.sizeDelta = new Vector2(width, BuildCatalogRules.CardBadgeHeight);
             var badgeImage = badgeObj.GetComponent<Image>();
-            badgeImage.sprite = UiGameBits.Rounded(7);
+            badgeImage.sprite = UiGameBits.Rounded(11);
             badgeImage.type = Image.Type.Sliced;
-            badgeImage.color = locked
-                ? new Color32(0xF3, 0xD9, 0xA8, 0xFF)
-                : new Color32(0xF0, 0xE7, 0xD2, 0xFF);
+            badgeImage.color = PlanPanelSkin.CardBadgeBack;
             badgeImage.raycastTarget = false;
-
-            float textLeft = 6f;
-            if (locked)
-            {
-                var lockObj = new GameObject("LockIcon", typeof(RectTransform), typeof(Image));
-                lockObj.transform.SetParent(badgeObj.transform, false);
-                var lockRect = lockObj.GetComponent<RectTransform>();
-                lockRect.anchorMin = new Vector2(0f, 0.5f);
-                lockRect.anchorMax = new Vector2(0f, 0.5f);
-                lockRect.pivot = new Vector2(0f, 0.5f);
-                lockRect.anchoredPosition = new Vector2(5f, 0f);
-                lockRect.sizeDelta = new Vector2(BuildCatalogRules.CardBadgeIconSize,
-                    BuildCatalogRules.CardBadgeIconSize);
-                var lockImage = lockObj.GetComponent<Image>();
-                lockImage.sprite = UiGameBits.Icon(UiGameBits.UiGameIcon.Lock);
-                lockImage.preserveAspect = true;
-                lockImage.color = UiTheme.InkGold;
-                lockImage.raycastTarget = false;
-                textLeft = 18f;
-            }
-
-            var textObj = new GameObject("Label", typeof(RectTransform));
-            textObj.transform.SetParent(badgeObj.transform, false);
-            var textRect = textObj.GetComponent<RectTransform>();
-            textRect.anchorMin = new Vector2(0f, 0f);
-            textRect.anchorMax = new Vector2(1f, 1f);
-            textRect.offsetMin = new Vector2(textLeft, 0f);
+            TextMeshProUGUI text = CreateCardText("Label", badgeObj.transform, label,
+                BuildCatalogRules.CardBadgeFontSize, PlanPanelSkin.InkNavy, true, false,
+                TextAlignmentOptions.Center);
+            var textRect = text.rectTransform;
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(5f, 0f);
             textRect.offsetMax = new Vector2(-5f, 0f);
-            var text = textObj.AddComponent<TextMeshProUGUI>();
-            if (styleSource != null && styleSource.font != null)
-            {
-                text.font = styleSource.font;
-                if (styleSource.fontSharedMaterial != null) text.fontSharedMaterial = styleSource.fontSharedMaterial;
-            }
-            text.text = label;
-            text.fontSize = 13f;
-            text.fontSizeMax = 13f;
-            text.fontSizeMin = 11f;
-            text.enableAutoSizing = true;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.overflowMode = TextOverflowModes.Ellipsis;
-            text.alignment = TextAlignmentOptions.Center;
-            text.verticalAlignment = VerticalAlignmentOptions.Middle;
-            text.fontStyle = FontStyles.Bold;
-            text.color = locked ? UiTheme.InkGold : UiTheme.Ink900;
-            text.raycastTarget = false;
         }
 
-        private void ApplyCatalogIconFraming(Button button, Sprite sprite, bool themeCard)
+        private static void CreateEffectChips(Transform card, string effect)
+        {
+            var rootObj = new GameObject("EffectChips", typeof(RectTransform));
+            rootObj.transform.SetParent(card, false);
+            var root = rootObj.GetComponent<RectTransform>();
+            PlaceCardRect(root, BuildCatalogRules.CardSidePadding, BuildCatalogRules.CardEffectTop,
+                BuildCatalogRules.CardWidth - 2f * BuildCatalogRules.CardSidePadding,
+                BuildCatalogRules.CardEffectHeight);
+            var chips = PlanPanelSkin.ParseEffectChips(effect);
+            if (chips.Count == 0) return;
+            if (chips.Count == 1 && chips[0].Kind == PlanEffectKind.Text)
+            {
+                TextMeshProUGUI plain = CreateCardText("EffectText", root, chips[0].Label,
+                    BuildCatalogRules.CardEffectFontSize, PlanPanelSkin.InkMuted, false, true,
+                    TextAlignmentOptions.Left);
+                var plainRect = plain.rectTransform;
+                plainRect.anchorMin = Vector2.zero;
+                plainRect.anchorMax = Vector2.one;
+                plainRect.offsetMin = Vector2.zero;
+                plainRect.offsetMax = Vector2.zero;
+                plain.overflowMode = TextOverflowModes.Ellipsis;
+                plain.enableAutoSizing = true;
+                plain.fontSizeMax = BuildCatalogRules.CardEffectFontSize;
+                plain.fontSizeMin = BuildCatalogRules.CardTextMinSize;
+                return;
+            }
+            float x = 0f;
+            int max = Mathf.Min(chips.Count, 2);
+            for (int i = 0; i < max; i++)
+            {
+                PlanEffectChip chip = chips[i];
+                float chipWidth = PlanPanelSkin.EffectChipWidth(chip.Label);
+                if (i > 0 && x + chipWidth > BuildCatalogRules.CardWidth - 2f * BuildCatalogRules.CardSidePadding)
+                {
+                    chipWidth = Mathf.Max(40f, BuildCatalogRules.CardWidth - 2f * BuildCatalogRules.CardSidePadding - x);
+                }
+                Image bg = CreateCardImage("EffectChip" + (i + 1), root, PlanPanelSkin.EffectBack(chip.Kind), 11);
+                PlaceCardRect(bg.rectTransform, x, 0f, chipWidth, BuildCatalogRules.CardEffectChipHeight);
+                Image icon = CreateCardImage("Icon", bg.transform, PlanPanelSkin.EffectInk(chip.Kind), 0);
+                icon.sprite = UiGameBits.Icon(PlanPanelSkin.EffectIcon(chip.Kind));
+                icon.preserveAspect = true;
+                PlaceCardRect(icon.rectTransform, 7f, 5f, BuildCatalogRules.CardEffectIconSize,
+                    BuildCatalogRules.CardEffectIconSize);
+                TextMeshProUGUI label = CreateCardText("Label", bg.transform, chip.Label,
+                    BuildCatalogRules.CardEffectFontSize, PlanPanelSkin.EffectInk(chip.Kind), true, false,
+                    TextAlignmentOptions.Left);
+                PlaceCardRect(label.rectTransform, 22f, 0f, chipWidth - 26f,
+                    BuildCatalogRules.CardEffectChipHeight);
+                label.overflowMode = TextOverflowModes.Ellipsis;
+                x += chipWidth + BuildCatalogRules.CardEffectChipGap;
+            }
+        }
+
+        /// <summary>Kart cilası: 4 px hover kalkması, gölge büyümesi, altın çerçeve ve basınca pop.</summary>
+        private void ApplyCardChrome(Button card, string badge, bool locked, bool affordable, string lockHint)
+        {
+            if (card == null) return;
+            Image border = UiLookup.FindImage(card.transform, "CardBorder");
+            Outline outline = border == null ? card.GetComponent<Outline>() : null;
+            Shadow[] shadows = card.GetComponents<Shadow>();
+            var lift = card.GetComponent<UiCardLift>();
+            if (lift == null) lift = card.gameObject.AddComponent<UiCardLift>();
+            lift.Configure(BuildCatalogRules.CardLiftPixels, locked);
+            lift.ConfigureHover(border, PlanPanelSkin.CardBorderHover, PlanPanelSkin.CardPressScale,
+                shadows.Length > 0 ? shadows[0] : null,
+                shadows.Length > 1 ? shadows[1] : null,
+                outline, outline != null ? PlanPanelSkin.CardBorderGold : (Color?)null);
+            lift.RefreshBaseState();
+        }
+
+        private void ApplyCatalogIconFraming(Button button, Sprite sprite, bool themeCard, PlanCardState state)
         {
             if (button == null) return;
             Transform icon = button.transform.Find("ItemSprite");
-            if (icon == null) return;
-            var rect = icon.GetComponent<RectTransform>();
-            if (rect == null) return;
+            Transform shadow = button.transform.Find("ItemShadow");
             if (themeCard)
             {
-                rect.sizeDelta = new Vector2(BuildCatalogRules.ThemePreviewIconWidth,
+                if (shadow != null) shadow.gameObject.SetActive(false);
+                if (icon == null) return;
+                var themeRect = icon.GetComponent<RectTransform>();
+                if (themeRect == null) return;
+                themeRect.sizeDelta = new Vector2(BuildCatalogRules.ThemePreviewIconWidth,
                     BuildCatalogRules.ThemePreviewIconHeight);
+                themeRect.anchoredPosition = new Vector2(
+                    (BuildCatalogRules.CardWidth - BuildCatalogRules.ThemePreviewIconWidth) * 0.5f,
+                    -(BuildCatalogRules.CardShowcaseTop +
+                      (BuildCatalogRules.CardShowcaseHeight - BuildCatalogRules.ThemePreviewIconHeight) * 0.5f));
                 return;
             }
-            if (sprite == null) return;
-            Rect crop;
-            if (!BuildCatalogRules.TryGetCardArtCrop(sprite.name, out crop))
+            if (sprite == null)
             {
-                if (BuildCatalogRules.IsCompactCardSprite(sprite))
+                // Monogram kartları: vitrin ortasında yumuşak zemin gölgesi
+                if (shadow != null)
                 {
-                    float legacy = BuildCatalogRules.CardIconSizeFor(sprite);
-                    rect.sizeDelta = new Vector2(legacy, legacy);
+                    shadow.gameObject.SetActive(true);
+                    var shadowRect = shadow.GetComponent<RectTransform>();
+                    if (shadowRect != null)
+                    {
+                        shadowRect.sizeDelta = new Vector2(96f, 16f);
+                        shadowRect.anchoredPosition = new Vector2(
+                            (BuildCatalogRules.CardWidth - 96f) * 0.5f,
+                            -(BuildCatalogRules.CardShowcaseTop + BuildCatalogRules.CardShowcaseHeight - 22f));
+                    }
                 }
                 return;
             }
+            if (icon == null) return;
+            var rect = icon.GetComponent<RectTransform>();
+            if (rect == null) return;
             var image = icon.GetComponent<Image>();
-            Sprite cropped = ResolveCroppedCardSprite(sprite, crop);
-            if (image != null && cropped != null)
+            Vector2 fit = new Vector2(BuildCatalogRules.CardIconVisibleHeight, BuildCatalogRules.CardIconVisibleHeight);
+            Rect crop;
+            if (BuildCatalogRules.TryGetCardArtCrop(sprite.name, out crop))
             {
-                image.sprite = cropped;
-                image.preserveAspect = true;
-                image.color = Color.white;
+                Sprite cropped = ResolveCroppedCardSprite(sprite, crop);
+                if (image != null && cropped != null)
+                {
+                    image.sprite = cropped;
+                    image.preserveAspect = true;
+                    image.color = PlanPanelSkin.CardSpriteTintFor(state);
+                }
+                fit = BuildCatalogRules.CardIconFitSize(crop.width, crop.height);
             }
-            Vector2 fit = BuildCatalogRules.CardIconFitSize(crop.width, crop.height);
+            else if (BuildCatalogRules.IsCompactCardSprite(sprite))
+            {
+                float legacy = BuildCatalogRules.CardIconSizeFor(sprite);
+                fit = new Vector2(legacy, legacy);
+            }
             rect.sizeDelta = fit;
+            rect.anchoredPosition = new Vector2(
+                (BuildCatalogRules.CardWidth - fit.x) * 0.5f,
+                -(BuildCatalogRules.CardShowcaseTop + (BuildCatalogRules.CardShowcaseHeight - fit.y) * 0.5f));
+            if (shadow != null)
+            {
+                shadow.gameObject.SetActive(true);
+                var shadowRect = shadow.GetComponent<RectTransform>();
+                if (shadowRect != null)
+                {
+                    float shadowWidth = Mathf.Clamp(fit.x * 0.74f, 72f, 156f);
+                    shadowRect.sizeDelta = new Vector2(shadowWidth, 16f);
+                    shadowRect.anchoredPosition = new Vector2(
+                        (BuildCatalogRules.CardWidth - shadowWidth) * 0.5f,
+                        -(BuildCatalogRules.CardShowcaseTop + BuildCatalogRules.CardShowcaseHeight - 22f));
+                }
+            }
         }
 
         /// <summary>
@@ -1090,12 +1577,10 @@ namespace HouseEdge.UI
             Color accentDark = new Color(accent.r * 0.62f, accent.g * 0.62f, accent.b * 0.62f, 1f);
             for (int y = 0; y < height; y++)
             {
-                // v = 0 üst (duvar), v = 1 alt (zemin)
                 float v = 1f - (y + 0.5f) / height;
                 for (int x = 0; x < width; x++)
                 {
                     float u = (x + 0.5f) / width;
-                    // Yuvarlatılmış köşe maskesi (2x çözünürlük).
                     float qx = Mathf.Max(0f, Mathf.Max(cornerRadius - (x + 0.5f), (x + 0.5f) - (width - cornerRadius)));
                     float qy = Mathf.Max(0f, Mathf.Max(cornerRadius - (y + 0.5f), (y + 0.5f) - (height - cornerRadius)));
                     float cornerDist = Mathf.Sqrt(qx * qx + qy * qy);
@@ -1105,24 +1590,19 @@ namespace HouseEdge.UI
                     Color c;
                     if (v < 0.60f)
                     {
-                        // Duvar: üstte açık, tabana doğru koyulaşan panel + ince dikey çıtalar.
                         float t = v / 0.60f;
                         c = Color.Lerp(wall, wallDark, t * 0.85f);
                         float panel = Mathf.Abs(Mathf.Repeat(u * 6f, 1f) - 0.5f);
                         if (panel > 0.47f) c = Color.Lerp(c, wallDark, 0.35f);
-                        // Altın süpürgelik + ince ışık çizgisi.
                         if (v > 0.565f && v < 0.60f) c = accent;
                         else if (v > 0.545f && v <= 0.565f) c = accentDark;
-                        // Tavan gölgesi.
                         if (v < 0.07f) c = Color.Lerp(c, new Color(0f, 0f, 0f, 1f), 0.22f * (1f - v / 0.07f));
                     }
                     else
                     {
-                        // Zemin: ana renk + çapraz parke dokusu.
                         c = floor;
                         float diag = Mathf.Abs(Mathf.Repeat((u * width + (height - y)) / 34f, 1f) - 0.5f);
                         if (diag > 0.45f) c = Color.Lerp(c, accentDark, 0.22f);
-                        // Ortada halı (izometrik eşkenar dörtgen) + altın kenar.
                         float dx = Mathf.Abs(u - 0.5f) / 0.26f;
                         float dy = Mathf.Abs(v - 0.81f) / 0.13f;
                         float diamond = dx + dy;
@@ -1136,16 +1616,13 @@ namespace HouseEdge.UI
                         {
                             c = Color.Lerp(c, accentDark, 0.75f);
                         }
-                        // Zemin kenarına doğru hafif gölge.
                         float depth = Mathf.Clamp01((v - 0.60f) / 0.40f);
                         c = Color.Lerp(c, new Color(0f, 0f, 0f, 1f), 0.10f + 0.10f * depth);
                     }
-                    // Yandan hafif vinyet; "Automatic" kartında ekstra renk noktaları.
                     float side = Mathf.Abs(u - 0.5f) * 2f;
                     c = Color.Lerp(c, new Color(0f, 0f, 0f, 1f), 0.14f * side * side);
                     if (key == "automatic" && v > 0.40f && v < 0.54f && u > 0.62f && u < 0.90f)
                     {
-                        // Otomatik tema: dört tema renginden küçük palet noktaları.
                         int dot = Mathf.Clamp((int)((u - 0.62f) / 0.07f), 0, 3);
                         Color[] dots =
                         {
@@ -1171,37 +1648,40 @@ namespace HouseEdge.UI
         public Button AddRoomCard(string cardName, Sprite sprite, string monogram, string title, string price,
             string upkeep, string effect, string badge, bool selected, Color imageAreaColor, Action onClick)
         {
-            Button button = UiLookup.CreateItemCard(_roomRoot, cardName, sprite, monogram, title, price,
-                upkeep, effect, badge, false, selected, imageAreaColor,
-                onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
-            PlaceCard(button, _roomCount++);
-            ApplyCardChrome(button, badge, false, true, null);
-            return button;
+            return AddSecondaryCard(_roomRoot, "ROOM", ref _roomCount, cardName, sprite, monogram, title, price,
+                upkeep, effect, badge, selected, imageAreaColor, onClick);
         }
 
         public Button AddRenovationCard(string cardName, Sprite sprite, string monogram, string title, string price,
             string upkeep, string effect, string badge, bool selected, Color imageAreaColor, Action onClick)
         {
-            Button button = UiLookup.CreateItemCard(_renovationRoot, cardName, sprite, monogram, title, price,
-                upkeep, effect, badge, false, selected, imageAreaColor,
-                onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
-            PlaceCard(button, _renovationCount++);
-            ApplyCardChrome(button, badge, false, true, null);
-            return button;
+            return AddSecondaryCard(_renovationRoot, "UPGRADE", ref _renovationCount, cardName, sprite, monogram,
+                title, price, upkeep, effect, badge, selected, imageAreaColor, onClick);
         }
 
         public Button AddCandidateCard(string cardName, Sprite sprite, string monogram, string title, string price,
             string upkeep, string effect, string badge, bool selected, Color imageAreaColor, Action onClick)
         {
-            Button button = UiLookup.CreateItemCard(_candidateRoot, cardName, sprite, monogram, title, price,
-                upkeep, effect, badge, false, selected, imageAreaColor,
-                onClick != null ? new UnityEngine.Events.UnityAction(delegate { onClick(); }) : null);
-            PlaceCard(button, _candidateCount++);
+            return AddSecondaryCard(_candidateRoot, "CANDIDATE", ref _candidateCount, cardName, sprite, monogram,
+                title, price, upkeep, effect, badge, selected, imageAreaColor, onClick);
+        }
+
+        private Button AddSecondaryCard(Transform parent, string kind, ref int counter, string cardName, Sprite sprite,
+            string monogram, string title, string price, string upkeep, string effect, string badge, bool selected,
+            Color imageAreaColor, Action onClick)
+        {
+            if (sprite == null && (string.IsNullOrEmpty(monogram) || monogram.Trim().Length < 2))
+                monogram = BuildCatalogRules.FallbackMonogram(title);
+            PlanCardState state = PlanPanelSkin.CardStateFor(false, selected, true);
+            Button button = CreatePlanCard(parent, cardName, sprite, monogram, title, price, upkeep, effect, badge,
+                state, imageAreaColor, onClick, null);
+            ApplyCatalogIconFraming(button, sprite, false, state);
+            PlaceCard(button, counter++);
             ApplyCardChrome(button, badge, false, true, null);
             return button;
         }
 
-        private static void PlaceCard(Button card, int index)
+        private void PlaceCard(Button card, int index)
         {
             if (card == null) return;
             var rect = card.GetComponent<RectTransform>();
@@ -1211,9 +1691,11 @@ namespace HouseEdge.UI
             BuildCatalogRules.GridCardOffset(index, out x, out y);
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(x, -y);
-            rect.sizeDelta = new Vector2(UiLookup.CatalogCardWidth, UiLookup.CatalogCardHeight);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(x + BuildCatalogRules.CardWidth * 0.5f,
+                -(y + BuildCatalogRules.CardHeight * 0.5f));
+            rect.sizeDelta = new Vector2(BuildCatalogRules.CardWidth, BuildCatalogRules.CardHeight);
+            if (!_cards.Contains(card)) _cards.Add(card);
         }
 
         private static float GridHeight(int count)
@@ -1227,8 +1709,8 @@ namespace HouseEdge.UI
             float roomHeight = GridHeight(_roomCount);
             float renovationHeight = GridHeight(_renovationCount);
             float candidateHeight = GridHeight(_candidateCount);
-            // FIX-7: bölüm genişliği panelin iç genişliği (464) — kart ızgarası
-            // (2×224 + 16 = 464) panelle aynı hizada, taşma/kesilme yok.
+            // Bölüm genişliği panelin iç genişliği (484) — kart ızgarası
+            // (2×236 + 12 = 484) panelle aynı hizada, taşma/kesilme yok.
             const float width = BuildCatalogRules.PanelInnerWidth;
 
             PlaceSection(_itemRoot as RectTransform, 0f, width, itemHeight);
@@ -1259,7 +1741,7 @@ namespace HouseEdge.UI
                 _content.anchorMin = new Vector2(0f, 1f);
                 _content.anchorMax = new Vector2(1f, 1f);
                 _content.pivot = new Vector2(0.5f, 1f);
-                // 4 px taşma payı: seçili kartın Outline çerçevesi maskede kırpılmaz.
+                // 4 px taşma payı: üst sıradaki kartın hover kalkması/çerçevesi kırpılmaz.
                 _content.offsetMin = new Vector2(4f, -Mathf.Max(contentHeight + 8f, 1f));
                 _content.offsetMax = new Vector2(-4f, -4f);
             }

@@ -42,22 +42,29 @@ namespace HouseEdge.UI
         {
             public Image Background;
             public Outline Outline;
-            public Image Accent;
+            public Image Medal;
             public Image Icon;
             public TextMeshProUGUI Label;
         }
 
         private sealed class StatChipRef
         {
+            public Image Background;
+            public Image Medal;
             public Image Icon;
             public TextMeshProUGUI Value;
+            public TextMeshProUGUI Label;
         }
 
         private readonly List<ReadinessChipRef> _readinessChips = new List<ReadinessChipRef>();
         private readonly List<StatChipRef> _statChips = new List<StatChipRef>();
+        private Image _contextRowImage;
         private Image _contextIcon;
         private TextMeshProUGUI _contextText;
+        private RectTransform _contextTextRect;
         private GameObject _contextChip;
+        private Image _contextChipImage;
+        private RectTransform _contextChipRect;
         private TextMeshProUGUI _contextChipLabel;
         private GameObject _panelObject;
         private NightReportPanel _reportPanel;
@@ -71,6 +78,13 @@ namespace HouseEdge.UI
         private bool _panelStateInitialized;
         private NightPhase _lastPhase;
         private bool _panelVisible;
+        // GAMEART-2: panel açılışı 160 ms fade + 12 px slide.
+        private CanvasGroup _panelCanvasGroup;
+        private RectTransform _panelRect;
+        private Vector2 _panelBasePosition;
+        private bool _panelPositionCaptured;
+        private bool _panelIntroActive;
+        private float _panelIntroElapsed;
 
         /// <summary>Sahnedeki etkin PlanPanelController (kamera çerçevesi bunu sorar).</summary>
         public static PlanPanelController Active { get; private set; }
@@ -98,12 +112,12 @@ namespace HouseEdge.UI
 
         // FIX-11 (r10): pastel kart görsel alanları — soluk beyaz/gri değil, kartın
         // ürün görselini çerçeveleyen sıcak-soğuk pastel tonlar (E6 bandı dışında).
-        private static readonly Color PastelNeutral = new Color32(0xDF, 0xEA, 0xF1, 0xFF);
-        private static readonly Color PastelComfort = new Color32(0xF6, 0xE8, 0xCC, 0xFF);
-        private static readonly Color PastelDecor = new Color32(0xF1, 0xDE, 0xE8, 0xFF);
-        private static readonly Color PastelSecurity = new Color32(0xD8, 0xE7, 0xEC, 0xFF);
-        private static readonly Color PastelInfrastructure = new Color32(0xEE, 0xDF, 0xC5, 0xFF);
-        private static readonly Color PastelStaff = new Color32(0xE6, 0xDF, 0xF2, 0xFF);
+        private static readonly Color PastelNeutral = PlanPanelSkin.ShowcaseNeutral;
+        private static readonly Color PastelComfort = PlanPanelSkin.ShowcaseComfort;
+        private static readonly Color PastelDecor = PlanPanelSkin.ShowcaseDecor;
+        private static readonly Color PastelSecurity = PlanPanelSkin.ShowcaseSecurity;
+        private static readonly Color PastelInfrastructure = PlanPanelSkin.ShowcaseInfrastructure;
+        private static readonly Color PastelStaff = PlanPanelSkin.ShowcaseStaff;
 
         public void Bind(GameSession session, NightController nightController, BuildManager buildManager,
             StaffManager staffManager, DebtManager debtManager)
@@ -241,6 +255,7 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "LoanSharkButton", delegate { AudioManager.Click(); TakeLoan(DebtSource.LoanShark); });
             UiLookup.FindButton(transform, "BribeButton", delegate { AudioManager.Click(); PayBribe(); });
             _openNightButton = UiLookup.FindComponent<Button>(transform, "OpenNightButton");
+            ConfigurePlanButtons();
             if (_session == null) _session = GameSession.Instance;
             EnsureCatalogView();
             Subscribe();
@@ -506,8 +521,11 @@ namespace HouseEdge.UI
                 Transform panel = transform.Find("PlanPanel");
                 _panelObject = panel != null ? panel.gameObject : null;
             }
+            bool wasShown = _panelVisible;
             if (_panelObject != null && _panelObject.activeSelf != showPanel)
                 _panelObject.SetActive(showPanel);
+            if (showPanel && !wasShown) StartPanelIntro();
+            else if (!showPanel && wasShown) CancelPanelIntro();
             bool showToggle = ShouldShowPlanToggle(_planExpanded, reportVisible);
             if (_planToggleButton != null)
             {
@@ -529,11 +547,57 @@ namespace HouseEdge.UI
 
         private void Update()
         {
+            UpdatePanelIntro();
             // FIX-7/FIX-11: rapor modali acikken PLAN paneli + PLAN düğmesi + BUILD MODE
             // + DONE cubugu gizlenir (modal backdrop'i arkada yalnizca karartilmis
             // diorama birakir); rapor kapaninca panel onceki durumuna doner.
             bool hide = IsReportVisible();
             if (hide != _reportHidden) Refresh();
+        }
+
+        private void StartPanelIntro()
+        {
+            if (!Application.isPlaying || _panelObject == null) return;
+            if (_panelCanvasGroup == null)
+            {
+                _panelCanvasGroup = _panelObject.GetComponent<CanvasGroup>();
+                if (_panelCanvasGroup == null) _panelCanvasGroup = _panelObject.AddComponent<CanvasGroup>();
+            }
+            if (_panelRect == null) _panelRect = _panelObject.GetComponent<RectTransform>();
+            if (_panelRect != null && !_panelPositionCaptured)
+            {
+                _panelBasePosition = _panelRect.anchoredPosition;
+                _panelPositionCaptured = true;
+            }
+            _panelIntroElapsed = 0f;
+            _panelIntroActive = true;
+            if (_panelCanvasGroup != null) _panelCanvasGroup.alpha = 0f;
+            if (_panelRect != null)
+                _panelRect.anchoredPosition = _panelBasePosition + new Vector2(PlanPanelSkin.PanelIntroSlidePixels, 0f);
+        }
+
+        private void CancelPanelIntro()
+        {
+            if (!_panelIntroActive) return;
+            _panelIntroActive = false;
+            if (_panelCanvasGroup != null) _panelCanvasGroup.alpha = 1f;
+            if (_panelRect != null && _panelPositionCaptured) _panelRect.anchoredPosition = _panelBasePosition;
+        }
+
+        private void UpdatePanelIntro()
+        {
+            if (!_panelIntroActive) return;
+            _panelIntroElapsed += Time.unscaledDeltaTime;
+            float alpha = PlanPanelSkin.IntroAlpha(_panelIntroElapsed);
+            float offsetX = PlanPanelSkin.IntroOffsetX(_panelIntroElapsed);
+            if (_panelCanvasGroup != null) _panelCanvasGroup.alpha = alpha;
+            if (_panelRect != null) _panelRect.anchoredPosition = _panelBasePosition + new Vector2(offsetX, 0f);
+            if (_panelIntroElapsed >= PlanPanelSkin.PanelIntroSeconds)
+            {
+                _panelIntroActive = false;
+                if (_panelCanvasGroup != null) _panelCanvasGroup.alpha = 1f;
+                if (_panelRect != null) _panelRect.anchoredPosition = _panelBasePosition;
+            }
         }
 
         private bool IsReportVisible()
@@ -753,24 +817,26 @@ namespace HouseEdge.UI
                 if (chip.Label != null)
                 {
                     UiLookup.SetText(chip.Label, label);
-                    chip.Label.color = ok ? UiTheme.Ink900 : UiTheme.InkGold;
+                    chip.Label.color = PlanPanelSkin.ReadinessInk;
                 }
                 if (chip.Icon != null)
                 {
                     chip.Icon.sprite = UiGameBits.Icon(ok
                         ? UiGameBits.UiGameIcon.Check
                         : UiGameBits.UiGameIcon.Warning);
-                    chip.Icon.color = ok ? UiTheme.Green700 : UiTheme.InkGold;
+                    chip.Icon.color = Color.white;
                 }
-                if (chip.Accent != null) chip.Accent.color = ok ? UiTheme.Green500 : UiTheme.Gold500;
+                if (chip.Medal != null)
+                {
+                    chip.Medal.sprite = UiGameBits.Circle();
+                    chip.Medal.color = PlanPanelSkin.ReadinessMedalColor(ok);
+                }
                 if (chip.Background != null)
-                    chip.Background.color = ok
-                        ? new Color32(0xF6, 0xF1, 0xE4, 0xFF)
-                        : new Color32(0xFB, 0xEE, 0xD6, 0xFF);
-                if (chip.Outline != null)
-                    chip.Outline.effectColor = ok
-                        ? new Color32(0xC9, 0xA4, 0x5C, 0x66)
-                        : new Color32(0xE7, 0xA2, 0x4A, 0xCC);
+                {
+                    if (chip.Background.sprite == null) PlanPanelSkin.ApplyRounded(chip.Background, 10);
+                    chip.Background.color = PlanPanelSkin.ReadinessTileColor(ok);
+                }
+                if (chip.Outline != null) chip.Outline.enabled = false;
             }
         }
 
@@ -791,8 +857,31 @@ namespace HouseEdge.UI
             if (index < 0 || index >= _statChips.Count) return;
             StatChipRef chip = _statChips[index];
             if (chip == null) return;
-            if (chip.Icon != null) chip.Icon.sprite = UiGameBits.Icon(icon);
-            if (chip.Value != null) UiLookup.SetText(chip.Value, value);
+            if (chip.Background != null)
+            {
+                if (chip.Background.sprite == null) PlanPanelSkin.ApplyRounded(chip.Background, 10);
+                chip.Background.color = PlanPanelSkin.StatBackColor(index);
+            }
+            if (chip.Medal != null)
+            {
+                chip.Medal.sprite = UiGameBits.Circle();
+                chip.Medal.color = PlanPanelSkin.StatMedalColor(index);
+            }
+            if (chip.Icon != null)
+            {
+                chip.Icon.sprite = UiGameBits.Icon(icon);
+                chip.Icon.color = Color.white;
+            }
+            if (chip.Value != null)
+            {
+                UiLookup.SetText(chip.Value, value);
+                chip.Value.color = PlanPanelSkin.InkNavy;
+            }
+            if (chip.Label != null)
+            {
+                UiLookup.SetText(chip.Label, PlanPanelSkin.StatLabel(index));
+                chip.Label.color = PlanPanelSkin.StatLabelColor(index);
+            }
         }
 
         /// <summary>
@@ -834,19 +923,43 @@ namespace HouseEdge.UI
             if (_contextText != null)
             {
                 UiLookup.SetText(_contextText, text);
-                RectTransform textRect = _contextText.rectTransform;
-                float width = BuildCatalogRules.ContextTextWidth(chip.Length > 0);
-                if (!Mathf.Approximately(textRect.sizeDelta.x, width))
-                    textRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                _contextText.color = PlanPanelSkin.ContextText;
             }
             if (_contextIcon != null)
             {
                 _contextIcon.sprite = UiGameBits.Icon(icon);
-                _contextIcon.color = chip.Length > 0 ? UiTheme.Ink900 : UiTheme.Ink600;
+                _contextIcon.color = chip.Length > 0
+                    ? PlanPanelSkin.ContextText
+                    : new Color(PlanPanelSkin.ContextText.r, PlanPanelSkin.ContextText.g,
+                        PlanPanelSkin.ContextText.b, 0.82f);
             }
-            if (_contextChip != null && _contextChip.activeSelf != (chip.Length > 0))
-                _contextChip.SetActive(chip.Length > 0);
-            if (_contextChipLabel != null) UiLookup.SetText(_contextChipLabel, chip);
+            bool showChip = chip.Length > 0;
+            float chipWidth = showChip ? PlanPanelSkin.ContextChipWidth(chip) : 0f;
+            if (_contextChip != null && _contextChip.activeSelf != showChip)
+                _contextChip.SetActive(showChip);
+            if (_contextChipRect != null && showChip)
+            {
+                _contextChipRect.sizeDelta = new Vector2(chipWidth, BuildCatalogRules.ContextChipHeight);
+                _contextChipRect.anchoredPosition = new Vector2(
+                    BuildCatalogRules.PanelInnerWidth - chipWidth - BuildCatalogRules.ContextChipRight,
+                    -(BuildCatalogRules.ContextRowHeight - BuildCatalogRules.ContextChipHeight) * 0.5f);
+            }
+            if (_contextChipImage != null)
+            {
+                if (_contextChipImage.sprite == null) PlanPanelSkin.ApplyRounded(_contextChipImage, 10);
+                _contextChipImage.color = PlanPanelSkin.ContextChip;
+            }
+            if (_contextChipLabel != null)
+            {
+                UiLookup.SetText(_contextChipLabel, chip);
+                _contextChipLabel.color = PlanPanelSkin.ContextChipInk;
+            }
+            if (_contextTextRect != null)
+            {
+                _contextTextRect.sizeDelta = new Vector2(
+                    PlanPanelSkin.ContextTextWidth(BuildCatalogRules.PanelInnerWidth, chipWidth,
+                        BuildCatalogRules.ContextTextLeft), BuildCatalogRules.ContextRowHeight);
+            }
         }
 
         private static string ItemDisplayName(ItemDefinitionData item)
@@ -926,7 +1039,7 @@ namespace HouseEdge.UI
                 // UI-G3: rozet artık sağ üstte küçük tip etiketi (TABLE/SLOT/BAR/
                 // DECOR/...); kilitliyse kilit ikonu + gereken basamak ("T2").
                 string badge = ItemTypeBadge(item);
-                string lockHint = locked ? "T" + Math.Max(2, item.MinTier) : null;
+                string lockHint = locked ? PlanPanelSkin.LockHintFor(item.MinTier) : null;
                 int cash = state != null && state.Resources != null ? state.Resources.Cash : 0;
                 bool affordable = !locked && price <= cash;
                 bool selected = controller != null && controller.Mode == PlacementInteractionMode.Buying
@@ -970,11 +1083,11 @@ namespace HouseEdge.UI
         {
             if (item == null) return "";
             var parts = new List<string>();
-            if (item.Capacity != 0) parts.Add("+" + item.Capacity + " Cap.");
-            if (item.Attraction != 0) parts.Add(Signed(item.Attraction) + " Att.");
-            if (item.Comfort != 0) parts.Add(Signed(item.Comfort) + " Com.");
-            if (item.Security != 0) parts.Add(Signed(item.Security) + " Sec.");
-            if (item.Concealment != 0) parts.Add(Signed(item.Concealment) + " Con.");
+            if (item.Capacity != 0) parts.Add("+" + item.Capacity + " Cap");
+            if (item.Attraction != 0) parts.Add(Signed(item.Attraction) + " Att");
+            if (item.Comfort != 0) parts.Add(Signed(item.Comfort) + " Com");
+            if (item.Security != 0) parts.Add(Signed(item.Security) + " Sec");
+            if (item.Concealment != 0) parts.Add(Signed(item.Concealment) + " Con");
             if (parts.Count == 0) parts.Add(item.WidthCells + "x" + item.HeightCells);
             return string.Join("  ", parts.ToArray());
         }
@@ -983,11 +1096,11 @@ namespace HouseEdge.UI
         {
             if (room == null) return "";
             var parts = new List<string>();
-            if (room.CapacityBonus != 0) parts.Add("+" + room.CapacityBonus + " Cap.");
-            if (room.AttractionBonus != 0) parts.Add(Signed(room.AttractionBonus) + " Att.");
-            if (room.ComfortBonus != 0) parts.Add(Signed(room.ComfortBonus) + " Com.");
-            if (room.SecurityBonus != 0) parts.Add(Signed(room.SecurityBonus) + " Sec.");
-            if (room.ConcealmentBonus != 0) parts.Add(Signed(room.ConcealmentBonus) + " Con.");
+            if (room.CapacityBonus != 0) parts.Add("+" + room.CapacityBonus + " Cap");
+            if (room.AttractionBonus != 0) parts.Add(Signed(room.AttractionBonus) + " Att");
+            if (room.ComfortBonus != 0) parts.Add(Signed(room.ComfortBonus) + " Com");
+            if (room.SecurityBonus != 0) parts.Add(Signed(room.SecurityBonus) + " Sec");
+            if (room.ConcealmentBonus != 0) parts.Add(Signed(room.ConcealmentBonus) + " Con");
             if (parts.Count == 0) parts.Add(room.GridWidth + "x" + room.GridHeight + " grid");
             return string.Join("  ", parts.ToArray());
         }
@@ -996,9 +1109,9 @@ namespace HouseEdge.UI
         {
             if (renovation == null) return "";
             var parts = new List<string>();
-            if (renovation.AttractionBonus != 0) parts.Add(Signed(renovation.AttractionBonus) + " Att.");
-            if (renovation.ComfortBonus != 0) parts.Add(Signed(renovation.ComfortBonus) + " Com.");
-            if (renovation.ConcealmentBonus != 0) parts.Add(Signed(renovation.ConcealmentBonus) + " Con.");
+            if (renovation.AttractionBonus != 0) parts.Add(Signed(renovation.AttractionBonus) + " Att");
+            if (renovation.ComfortBonus != 0) parts.Add(Signed(renovation.ComfortBonus) + " Com");
+            if (renovation.ConcealmentBonus != 0) parts.Add(Signed(renovation.ConcealmentBonus) + " Con");
             if (parts.Count == 0) parts.Add("One-time upgrade");
             return string.Join("  ", parts.ToArray());
         }
@@ -1301,8 +1414,8 @@ namespace HouseEdge.UI
                     {
                         tableName = item.DisplayNameEn;
                     }
-                    string dealerName = dealer != null ? dealer.DisplayName : "none";
-                    string title = tableName + " · Dealer: " + dealerName + " — Assign dealer";
+                    string dealerName = dealer != null ? dealer.DisplayName : "No dealer";
+                    string title = tableName + " · " + dealerName;
                     view.AddCandidateCard("DealerAssignCard_" + placementId, null, "DL", title, "", "",
                         "Tap to cycle dealer", "DEALER", false, PastelSecurity, delegate
                         {
@@ -1655,13 +1768,24 @@ namespace HouseEdge.UI
             TextMeshProUGUI[] texts = GetComponentsInChildren<TextMeshProUGUI>(true);
             for (int i = 0; i < texts.Length; i++)
             {
-                UiFontRegistry.ApplyBody(texts[i]);
+                if (texts[i] != null && texts[i].font == null) UiFontRegistry.ApplyBody(texts[i]);
             }
+            ConfigurePlanButtons();
         }
 
         /// <summary>UI-G3: hazırlık rozetleri, istatistik çipleri ve bağlam satırı.</summary>
         private void ResolveGameChips()
         {
+            Transform medalIcon = UiLookup.FindChild(transform, "PlanPanel/PlanMedal/PlanMedalIcon");
+            if (medalIcon != null)
+            {
+                Image medalImage = medalIcon.GetComponent<Image>();
+                if (medalImage != null)
+                {
+                    medalImage.sprite = UiGameBits.Icon(UiGameBits.UiGameIcon.Sparkle);
+                    medalImage.color = PlanPanelSkin.Gold;
+                }
+            }
             _readinessChips.Clear();
             for (int i = 0; i < BuildCatalogRules.ReadinessChipCount; i++)
             {
@@ -1672,7 +1796,7 @@ namespace HouseEdge.UI
                 {
                     entry.Background = chip.GetComponent<Image>();
                     entry.Outline = chip.GetComponent<Outline>();
-                    entry.Accent = UiLookup.FindImage(chip, "ChipAccent");
+                    entry.Medal = UiLookup.FindImage(chip, "ChipMedal");
                     entry.Icon = UiLookup.FindImage(chip, "ChipIcon");
                     entry.Label = UiLookup.FindText(chip, "ChipLabel");
                 }
@@ -1685,17 +1809,49 @@ namespace HouseEdge.UI
                 var entry = new StatChipRef();
                 if (chip != null)
                 {
+                    entry.Background = chip.GetComponent<Image>();
+                    entry.Medal = UiLookup.FindImage(chip, "ChipMedal");
                     entry.Icon = UiLookup.FindImage(chip, "ChipIcon");
                     entry.Value = UiLookup.FindText(chip, "ChipValue");
+                    entry.Label = UiLookup.FindText(chip, "ChipLabel");
                 }
                 _statChips.Add(entry);
             }
             Transform context = UiLookup.FindChild(transform, "PlanPanel/StatusCard/ContextRow");
+            _contextRowImage = context != null ? context.GetComponent<Image>() : null;
+            if (_contextRowImage != null)
+            {
+                _contextRowImage.sprite = UiGameBits.Rounded(13);
+                _contextRowImage.type = Image.Type.Sliced;
+                _contextRowImage.color = PlanPanelSkin.ContextStrip;
+            }
             _contextIcon = context != null ? UiLookup.FindImage(context, "ContextIcon") : null;
             _contextText = context != null ? UiLookup.FindText(context, "ContextText") : null;
+            _contextTextRect = _contextText != null ? _contextText.rectTransform : null;
             Transform chipRoot = context != null ? UiLookup.FindChild(context, "ContextChip") : null;
             _contextChip = chipRoot != null ? chipRoot.gameObject : null;
+            _contextChipRect = chipRoot as RectTransform;
+            _contextChipImage = chipRoot != null ? chipRoot.GetComponent<Image>() : null;
+            if (_contextChipImage != null)
+            {
+                _contextChipImage.sprite = UiGameBits.Rounded(10);
+                _contextChipImage.type = Image.Type.Sliced;
+                _contextChipImage.color = PlanPanelSkin.ContextChip;
+            }
             _contextChipLabel = chipRoot != null ? UiLookup.FindText(chipRoot, "Label") : null;
+            if (_contextChipLabel != null) _contextChipLabel.color = PlanPanelSkin.ContextChipInk;
+        }
+
+        /// <summary>OPEN NIGHT hover'da 2 px kalkar ve basınca hafif pop yapar.</summary>
+        private void ConfigurePlanButtons()
+        {
+            if (_openNightButton != null)
+            {
+                var lift = _openNightButton.GetComponent<UiCardLift>();
+                if (lift == null) lift = _openNightButton.gameObject.AddComponent<UiCardLift>();
+                lift.Configure(2f, false);
+                lift.ConfigureHover(null, Color.white, 0.97f);
+            }
         }
     }
 }

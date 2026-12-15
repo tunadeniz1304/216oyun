@@ -124,9 +124,14 @@ namespace HouseEdge.Tests.UXDEF
                 text.enableAutoSizing = false;
                 text.fontSize = text.fontSizeMin;
                 float needed = text.GetPreferredValues(PlanPanelController.IdleContextHint).x;
-                Assert.LessOrEqual(needed, BuildCatalogRules.ContextTextWidth(false),
+                float noChipWidth = PlanPanelSkin.ContextTextWidth(
+                    BuildCatalogRules.PanelInnerWidth, 0f, BuildCatalogRules.ContextTextLeft);
+                float chipWidth = PlanPanelSkin.ContextTextWidth(
+                    BuildCatalogRules.PanelInnerWidth, BuildCatalogRules.ContextChipWidth,
+                    BuildCatalogRules.ContextTextLeft);
+                Assert.LessOrEqual(needed, noChipWidth,
                     "boş satır ipucu çipsiz genişliğe sığar");
-                Assert.AreEqual(BuildCatalogRules.ContextTextWidth(true),
+                Assert.AreEqual(chipWidth,
                     text.rectTransform.sizeDelta.x, 0.01f, "prefab çipli genişlikle kurulur");
             }
             finally

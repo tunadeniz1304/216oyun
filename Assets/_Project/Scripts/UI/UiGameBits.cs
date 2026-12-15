@@ -30,8 +30,8 @@ namespace HouseEdge.UI
         /// <summary>Madalyon/çip ikonlarının görünür kenarı (px).</summary>
         public const float MedallionSize = 18f;
         public const float LedgerIconSize = 16f;
-        public const float TabIconSize = 15f;
-        public const float SecondaryTabIconSize = 13f;
+        public const float TabIconSize = 18f;
+        public const float SecondaryTabIconSize = 16f;
         public const float ObjectiveIconSize = 22f;
         public const float ToastMedallionSize = 28f;
 
