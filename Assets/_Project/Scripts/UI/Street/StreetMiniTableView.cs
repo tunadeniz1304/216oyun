@@ -151,7 +151,7 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect HiLoPromptActiveRect = new UiLayoutRect(28f, HiLoPromptY, 720f, HiLoPromptHeight);
         public static readonly UiLayoutRect HiLoPotRect = new UiLayoutRect(756f, HiLoPromptY, 340f, HiLoPromptHeight);
         public const string HiLoPromptIdleText = "Higher or Lower? Pick a chip · START HAND";
-        public const string HiLoPromptActiveText = "Higher or Lower? Pick a card";
+        public const string HiLoPromptActiveText = "Higher or Lower? Ace is low.";
 
         public const float HiLoCardWidth = 146f;
         public const float HiLoCardHeight = 204f;
@@ -901,7 +901,7 @@ namespace HouseEdge.UI
                             StreetMiniTableLayout.ChipIconSize, StreetMiniTableLayout.ChipIconSize));
                 }
                 TextMeshProUGUI label = UiLookup.FindText(chip, "Label");
-                UiLookup.SetText(label, "+$" + StreetMiniTableLayout.HiLoRailChipValues[i]);
+                UiLookup.SetText(label, "+" + StreetMiniTableLayout.HiLoRailChipValues[i]);
                 // FIX-13: fiş değeri açık krem düğmede koyu mürekkeple okunur (12.7:1);
                 // ikon varsa etiket ikonun sağına yerleşir, sprite üstüne binmez.
                 StyleText(label, StreetMiniTableLayout.ChipLabelFontSize, StreetMiniTableLayout.ChipLabelFontSizeMin,

@@ -355,7 +355,8 @@ namespace HouseEdge.UI
                 _tableView.GetCardSprite(hiLo.CurrentCard), openLabel,
                 nextSprite, nextLabel,
                 "Pot x" + _activeSession.CurrentMultiplier.ToString("0.00")
-                + " · Cash out $" + cashOut);
+                + (hiLo.CorrectGuesses > 0 ? " · Cash out $" + cashOut
+                    : hiLo.TieLoses ? " · Ties lose" : " · Ties refund"));
 
             var actions = _activeSession.AvailableActions;
             if (actions == null) return;
@@ -363,19 +364,27 @@ namespace HouseEdge.UI
             {
                 MiniGameActionDefinition def = actions[i];
                 if (def == null || !def.Enabled) continue;
-                string label = def.LabelEn;
-                if (def.ActionId == MiniGameActionIds.GuessHigh)
-                    label = "Higher " + Percent(probs.PHigh) + " x" + probs.FactorHigh.ToString("0.00");
-                else if (def.ActionId == MiniGameActionIds.GuessLow)
-                    label = "Lower " + Percent(probs.PLow) + " x" + probs.FactorLow.ToString("0.00");
-                else if (def.ActionId == MiniGameActionIds.CashOut)
-                    label = "Cash out $" + cashOut;
                 string actionId = def.ActionId;
-                UiLookup.CreateListButton(_actionsRoot, label, delegate
+                bool higher = actionId == MiniGameActionIds.GuessHigh;
+                bool cashingOut = actionId == MiniGameActionIds.CashOut;
+                float chance = higher ? probs.PHigh : probs.PLow;
+                float factor = higher ? probs.FactorHigh : probs.FactorLow;
+                if (hiLo.RiggedNextCard.HasValue)
+                {
+                    int nextRank = hiLo.RiggedNextCard.Value.Rank;
+                    bool wins = higher ? nextRank > hiLo.CurrentCard.Rank : nextRank < hiLo.CurrentCard.Rank;
+                    chance = wins ? 1f : 0f;
+                }
+                bool possible = cashingOut || chance > 0f;
+                string label = cashingOut ? "Cash out $" + cashOut
+                    : (higher ? "Higher " : "Lower ") + Percent(chance);
+                if (!cashingOut && possible) label += " x" + factor.ToString("0.00");
+                Button button = UiLookup.CreateListButton(_actionsRoot, label, delegate
                 {
                     AudioManager.Click();
                     Act(new MiniGameAction { ActionId = actionId });
                 }, null);
+                if (button != null) button.interactable = possible;
             }
         }
 
@@ -399,7 +408,7 @@ namespace HouseEdge.UI
             if (!resolved)
             {
                 string guess = _pendingCrapsGuess;
-                UiLookup.CreateListButton(_actionsRoot, "Roll dice", delegate
+                Button roll = UiLookup.CreateListButton(_actionsRoot, "Roll dice", delegate
                 {
                     AudioManager.Click();
                     MiniGameAction action = StreetCrapsSession.CreateRollAction(guess);
@@ -410,12 +419,13 @@ namespace HouseEdge.UI
                     }
                     Act(action);
                 }, null);
+                if (roll != null) roll.interactable = !string.IsNullOrEmpty(guess);
             }
         }
 
         private void OnCrapsGuessSelected(string guess)
         {
-            if (_selectedKind != GameKind.StreetCraps) return;
+            if (_selectedKind != GameKind.StreetCraps || _activeSession == null) return;
             _pendingCrapsGuess = guess;
             if (_tableView != null) _tableView.SetCrapsGuess(guess);
             if (_activeSession != null) RefreshTable();
