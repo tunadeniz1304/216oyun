@@ -27,6 +27,47 @@ namespace HouseEdge.UI
         public const float StepPipUpcomingWidth = 16f;
         public const float StepPipHeight = 12f;
 
+        // UI-G2: adim rozetleri (ikon + etiket). Rozet seridi isim alaninin
+        // altinda, kartlarin ustunde; saginda "2 / 5" sayaci durur.
+        public const int StepBadgeCount = CharacterCreationCopy.StepCount;
+        public const float StepBadgeRowTop = 100f;
+        public const float StepBadgeRowX = 488f;
+        public const float StepBadgeWidth = 164f;
+        public const float StepBadgeHeight = 44f;
+        public const float StepBadgeGap = 8f;
+        public const float StepBadgeIconSize = 18f;
+        public const float StepBadgeIconX = 10f;
+        public const float StepBadgeLabelX = 34f;
+        public const float StepBadgeFontSize = 17f;
+        public const float StepBadgeCheckSize = 16f;
+        public const float StepCounterX = 1356f;
+        public const float StepCounterWidth = 76f;
+
+        // Sol kart: her satirda secili deger etiketi ("Hair 1/4").
+        public const float AppearanceValueX = 172f;
+        public const float AppearanceValueWidth = 110f;
+        public const float AppearanceValueFontSize = 18f;
+
+        // Sag kart: nitelik renk cubugu (5 pip) + deger madalyonu.
+        public const int AttributePipCount = 5;
+        public const float AttributePipWidth = 20f;
+        public const float AttributePipHeight = 8f;
+        public const float AttributePipGap = 3f;
+        public const float AttributePipTopOffset = 26f;
+        public const float AttributeMedallionSize = 40f;
+        public const float AttributeMedallionX = 299f;
+
+        // Ipuclari (Gender/Appearance) satirlari: kucuk pip cubugu + madalyon.
+        public const int HintPipCount = 5;
+        public const float HintPipX = 196f;
+        public const float HintPipTopOffset = 7f;
+        public const float HintPipWidth = 18f;
+        public const float HintPipHeight = 8f;
+        public const float HintPipGap = 4f;
+        public const float HintMedallionSize = 40f;
+        public const float HintMedallionX = 336f;
+        public const float HintDescWidth = 296f;
+
         // R8: Kart geometrisi ve ic bosluklar (1920x1080 referans). Kurucu ve
         // sinir kutusu testleri ayni sabitleri kullanir.
         public const string StartingAttributesTitle = "STARTING ATTRIBUTES";
@@ -50,10 +91,10 @@ namespace HouseEdge.UI
         // Sol APPEARANCE kart satirlari.
         public const float AppearanceRowStartY = 6f;
         public const float AppearanceRowStepY = 74f;
-        public const float AppearancePrevX = 296f;
-        public const float AppearanceNextX = 348f;
-        public const float AppearanceButtonWidth = 44f;
-        public const float AppearanceButtonHeight = 40f;
+        public const float AppearancePrevX = 288f;
+        public const float AppearanceNextX = 344f;
+        public const float AppearanceButtonWidth = 48f;
+        public const float AppearanceButtonHeight = 48f;
         public const float AppearanceLastRowBottom = 3f * AppearanceRowStepY + 6f + 42f;
 
         // FIX-19: varsayilan ad, giris sinirlari ve ust-orta isim alani.
@@ -198,10 +239,133 @@ namespace HouseEdge.UI
                 && PreviewNamePlateY >= 600f;
         }
 
+        // ------------------------------------------------------------------
+        // UI-G2: adim rozetleri, deger etiketleri, nitelik pip/madalyon
+        // yerlesimi (saf; kurucu ve testler ayni sabitleri kullanir).
+        // ------------------------------------------------------------------
+
+        /// <summary>Adim rozetlerinin kisa etiketleri (aktif adim BUYUK harf).</summary>
+        public static readonly string[] StepBadgeLabels =
+        {
+            "GENDER", "LOOK", "IDENTITY", "ATTRIBUTES", "CONFIRM"
+        };
+
+        /// <summary>Adim rozetlerinin ikon anahtarlari (Art/Generated).</summary>
+        public static readonly string[] StepBadgeIconKeys =
+        {
+            "ui_g_icon_person", "ui_g_icon_look", "ui_g_icon_identity",
+            "ui_g_icon_attributes", "ui_g_icon_confirm"
+        };
+
+        public static string StepBadgeLabel(int index)
+        {
+            if (index < 0 || index >= StepBadgeLabels.Length) return "";
+            return StepBadgeLabels[index];
+        }
+
+        public static string StepBadgeIconKey(int index)
+        {
+            if (index < 0 || index >= StepBadgeIconKeys.Length) return "ui_g_icon_confirm";
+            return StepBadgeIconKeys[index];
+        }
+
+        public static Rect StepBadgeRect(int index)
+        {
+            if (index < 0) index = 0;
+            if (index >= StepBadgeCount) index = StepBadgeCount - 1;
+            return new Rect(StepBadgeRowX + index * (StepBadgeWidth + StepBadgeGap),
+                StepBadgeRowTop, StepBadgeWidth, StepBadgeHeight);
+        }
+
+        public static Rect StepCounterRect()
+        {
+            return new Rect(StepCounterX, StepBadgeRowTop + (StepBadgeHeight - 26f) * 0.5f,
+                StepCounterWidth, 26f);
+        }
+
+        /// <summary>Rozet seridi isim alaninin altinda, kartlarin ustunde mi?</summary>
+        public static bool StepBadgeRowFits()
+        {
+            if (!TopNameRectFits()) return false;
+            float rowBottom = StepBadgeRowTop + StepBadgeHeight;
+            float nameBottom = TopNameY + TopNameHeight + 2f;
+            if (StepBadgeRowTop < nameBottom) return false;
+            if (rowBottom > CardTop - 32f) return false;
+            for (int i = 0; i < StepBadgeCount; i++)
+            {
+                Rect rect = StepBadgeRect(i);
+                if (rect.xMin < 0f || rect.xMax > 1920f) return false;
+                if (i > 0)
+                {
+                    Rect prev = StepBadgeRect(i - 1);
+                    if (rect.xMin - prev.xMax < StepBadgeGap - 0.01f) return false;
+                }
+            }
+            Rect counter = StepCounterRect();
+            return counter.xMin >= StepBadgeRect(StepBadgeCount - 1).xMax + 8f
+                && counter.xMax <= 1920f - 16f;
+        }
+
+        public static Rect AppearanceValueRect(int index)
+        {
+            if (index < 0) index = 0;
+            float y = AppearanceRowStartY + index * AppearanceRowStepY;
+            return new Rect(AppearanceValueX, y + 3f, AppearanceValueWidth, 42f);
+        }
+
+        /// <summary>Satir deger etiketi: "Hair 1/4" bicimi.</summary>
+        public static string FormatAppearanceValue(string label, int index, int count)
+        {
+            int current = index < 0 ? 1 : index + 1;
+            if (count < 1) count = 1;
+            if (current > count) current = count;
+            return label + " " + current + "/" + count;
+        }
+
+        public static Rect AttributePipRect(int row, int pip)
+        {
+            if (row < 0) row = 0;
+            if (pip < 0) pip = 0;
+            if (pip >= AttributePipCount) pip = AttributePipCount - 1;
+            float y = AttributeRowStartY + row * AttributeRowStepY + AttributePipTopOffset;
+            return new Rect(RightContentLeft + pip * (AttributePipWidth + AttributePipGap),
+                y, AttributePipWidth, AttributePipHeight);
+        }
+
+        public static Rect AttributeMedallionRect(int row)
+        {
+            if (row < 0) row = 0;
+            float y = AttributeRowStartY + row * AttributeRowStepY - 1f;
+            return new Rect(AttributeMedallionX, y, AttributeMedallionSize, AttributeMedallionSize + 2f);
+        }
+
+        public static Rect HintPipRect(int row, int pip)
+        {
+            if (row < 0) row = 0;
+            if (pip < 0) pip = 0;
+            if (pip >= HintPipCount) pip = HintPipCount - 1;
+            float y = HintRowStartY + row * HintRowStepY + HintPipTopOffset;
+            return new Rect(HintPipX + pip * (HintPipWidth + HintPipGap), y, HintPipWidth, HintPipHeight);
+        }
+
+        public static Rect HintMedallionRect(int row)
+        {
+            if (row < 0) row = 0;
+            float y = HintRowStartY + row * HintRowStepY + 1f;
+            return new Rect(HintMedallionX, y, HintMedallionSize, HintMedallionSize);
+        }
+
+        /// <summary>Nitelik degeri 0..5 araliginda kac pip doldurur (tasma yok).</summary>
+        public static int FilledPipCount(int value, int pipCount)
+        {
+            if (pipCount <= 0) return 0;
+            if (value <= 0) return 0;
+            return value > pipCount ? pipCount : value;
+        }
+
         /// <summary>R8: Sag ic bosluk (kart kenari - icerik sag kenari) >= 24 px.</summary>
         public static float RightInnerPadding => RightCardWidth - RightContentRight;
-        public static readonly Color OriginSelectedFrameColor = UiTheme.Gold500;
-        public static readonly Color OriginUnselectedFrameColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+        public static readonly Color OriginSelectedFrameColor = UiTheme.Gold500;        public static readonly Color OriginUnselectedFrameColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
         public static readonly Color OriginSelectedSurfaceColor = Color.white;
         public static readonly Color OriginUnselectedSurfaceColor = new Color(0.955f, 0.935f, 0.895f, 1f);
         public static readonly Color OriginCheckBadgeColor = UiTheme.Gold400;
@@ -211,6 +375,33 @@ namespace HouseEdge.UI
         public static readonly Color StepPipCurrentColor = UiTheme.Gold400;
         public static readonly Color StepPipDoneColor = UiTheme.GoldBorder;
         public static readonly Color StepPipUpcomingColor = UiTheme.Hex("566B80");
+
+        // UI-G2 adim rozetleri / deger etiketleri / nitelik gorselleri.
+        public static readonly Color StepBadgeActiveColor = UiTheme.Gold400;
+        public static readonly Color StepBadgeActiveTextColor = UiTheme.Ink900;
+        public static readonly Color StepBadgeDoneColor = UiTheme.Cream100;
+        public static readonly Color StepBadgeDoneTextColor = UiTheme.Ink900;
+        public static readonly Color StepBadgeDoneIconColor = UiTheme.Green700;
+        public static readonly Color StepBadgeUpcomingColor = UiTheme.Navy700;
+        public static readonly Color StepBadgeUpcomingTextColor = UiTheme.Light400;
+        public static readonly Color StepBadgeCheckColor = UiTheme.Green500;
+        public static readonly Color StepBadgeCheckMarkColor = UiTheme.Ink900;
+        public static readonly Color AppearanceValueColor = UiTheme.InkGold;
+        public static readonly Color AttributePipOnColor = UiTheme.InkGold;
+        public static readonly Color AttributePipOffColor = UiTheme.WithAlpha(UiTheme.Ink600, 0.30f);
+        public static readonly Color AttributeMedallionColor = UiTheme.Gold400;
+        public static readonly Color AttributeMedallionRingColor = UiTheme.GoldBorder;
+        public static readonly Color UnspentChipColor = UiTheme.Gold400;
+        public static readonly Color UnspentChipTextColor = UiTheme.Ink900;
+
+        // Merkez podyum sahne isigi / vinyet / zemin yansimasi ve nefes animasyonu.
+        public const float PreviewVignetteAlpha = 0.32f;
+        public const float StageGlowAlpha = 0.13f;
+        public const float FloorSheenAlpha = 0.12f;
+        public const float PreviewBreathAmplitude = 0.012f;
+        public static readonly Color PreviewVignetteColor = new Color(0f, 0f, 0f, PreviewVignetteAlpha);
+        public static readonly Color StageGlowColor = UiTheme.WithAlpha(UiTheme.Gold400, StageGlowAlpha);
+        public static readonly Color FloorSheenColor = UiTheme.WithAlpha(UiTheme.Cream100, FloorSheenAlpha);
 
         private CharacterCreationController _controller;
         private GameSession _session;
@@ -233,6 +424,15 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _coolDescText;
         private readonly Image[] _stepPipImages = new Image[StepCount];
         private readonly RectTransform[] _stepPipRects = new RectTransform[StepCount];
+        private readonly Image[] _stepBadgeSurfaces = new Image[StepBadgeCount];
+        private readonly Image[] _stepBadgeIcons = new Image[StepBadgeCount];
+        private readonly TextMeshProUGUI[] _stepBadgeLabels = new TextMeshProUGUI[StepBadgeCount];
+        private readonly GameObject[] _stepBadgeChecks = new GameObject[StepBadgeCount];
+        private readonly RectTransform[] _stepBadgeRectTransforms = new RectTransform[StepBadgeCount];
+        private readonly TextMeshProUGUI[] _appearanceValueTexts = new TextMeshProUGUI[4];
+        private readonly Image[] _attributePips = new Image[3 * AttributePipCount];
+        private readonly Image[] _hintPips = new Image[3 * HintPipCount];
+        private Image _unspentChip;
         private TextMeshProUGUI _hintCharismaValueText;
         private TextMeshProUGUI _hintStreetSmartsValueText;
         private TextMeshProUGUI _hintCoolValueText;
@@ -281,6 +481,35 @@ namespace HouseEdge.UI
                 _stepPipImages[p] = UiLookup.FindComponent<Image>(transform, "StepPips/StepPip" + p);
                 _stepPipRects[p] = _stepPipImages[p] != null ? _stepPipImages[p].rectTransform : null;
             }
+            // UI-G2: ikon + etiketli adim rozetleri (aktif altin, biten yesil tik).
+            for (int b = 0; b < StepBadgeCount; b++)
+            {
+                string badgePath = "StepBadges/StepBadge" + b;
+                _stepBadgeSurfaces[b] = UiLookup.FindComponent<Image>(transform, badgePath);
+                _stepBadgeIcons[b] = UiLookup.FindComponent<Image>(transform, badgePath + "/BadgeIcon");
+                _stepBadgeLabels[b] = UiLookup.FindText(transform, badgePath + "/BadgeLabel");
+                _stepBadgeChecks[b] = UiLookup.FindObject(transform, badgePath + "/BadgeCheck");
+                _stepBadgeRectTransforms[b] = UiLookup.FindChild(transform, badgePath) as RectTransform;
+            }
+            string[] appearanceValueNames = { "HairValueText", "FaceValueText", "SkinValueText", "OutfitValueText" };
+            for (int a = 0; a < appearanceValueNames.Length; a++)
+            {
+                _appearanceValueTexts[a] = UiLookup.FindText(transform, "AppearanceSection/" + appearanceValueNames[a]);
+            }
+            string[] attributeNames = { "Charisma", "StreetSmarts", "Cool" };
+            for (int r = 0; r < attributeNames.Length; r++)
+            {
+                for (int pip = 0; pip < AttributePipCount; pip++)
+                {
+                    _attributePips[r * AttributePipCount + pip] =
+                        UiLookup.FindComponent<Image>(transform,
+                            "AttributesSection/" + attributeNames[r] + "Pip" + pip);
+                    _hintPips[r * HintPipCount + pip] =
+                        UiLookup.FindComponent<Image>(transform,
+                            "StepHintSection/Hint" + attributeNames[r] + "Pip" + pip);
+                }
+            }
+            _unspentChip = UiLookup.FindComponent<Image>(transform, "AttributesSection/PointsChip");
             _hintCharismaValueText = UiLookup.FindText(transform, "StepHintSection/HintCharismaValueText");
             _hintStreetSmartsValueText = UiLookup.FindText(transform, "StepHintSection/HintStreetSmartsValueText");
             _hintCoolValueText = UiLookup.FindText(transform, "StepHintSection/HintCoolValueText");
@@ -501,7 +730,7 @@ namespace HouseEdge.UI
             // "2 / 5" sayacını ve kapsül noktaları taşır (R7).
             UiLookup.SetText(_stepText, CharacterCreationCopy.StepNameEn(step).ToUpperInvariant());
             UiLookup.SetText(_stepIndicatorText, FormatStepCounter(step));
-            RefreshStepPips(step);
+            RefreshStepBadges(step);
             RefreshGenderAndSkinHighlights(draft);
             RefreshOriginCards(draft);
             SyncIdentityInputs(draft);
@@ -523,12 +752,15 @@ namespace HouseEdge.UI
             UiLookup.SetText(_charismaDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Charisma));
             UiLookup.SetText(_streetSmartsDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.StreetSmarts));
             UiLookup.SetText(_coolDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Cool));
-            UiLookup.SetText(_pointsText, "Unspent points: " + draft.UnspentPoints);
+            UiLookup.SetText(_pointsText, "UNSPENT: " + draft.UnspentPoints);
             UiLookup.SetText(_hintCharismaValueText, draft.Charisma.ToString());
             UiLookup.SetText(_hintStreetSmartsValueText, draft.StreetSmarts.ToString());
             UiLookup.SetText(_hintCoolValueText, draft.Cool.ToString());
             UiLookup.SetText(_hintPointsText, "Unspent: " + draft.UnspentPoints);
             UiLookup.SetText(_confirmSummaryText, FormatConfirmSummary(draft));
+            RefreshAppearanceValueLabels(draft);
+            RefreshAttributePips(draft);
+            RefreshUnspentChip(draft);
 
             UiLookup.SetText(_summaryText, FormatSummaryLine(draft));
             UiLookup.SetText(_previewNameText, FormatDisplayName(draft));
@@ -738,23 +970,89 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// R7 adım noktaları: geçilen altın-çerçeve, mevcut geniş altın kapsül,
-        /// sıradaki koyu çelik kapsül. Eski [x][>] metin satırı yerine görsel.
+        /// UI-G2 adım rozetleri: aktif adım altın zemin + koyu metin, tamamlanan
+        /// adım krem zemin + yeşil tik, sıradaki adım lacivert zemin + soluk
+        /// metin. Rozet etiketi/ikonu sabittir (StepBadgeLabel/IconKey).
         /// </summary>
-        private void RefreshStepPips(CharacterCreationStep step)
+        private void RefreshStepBadges(CharacterCreationStep step)
         {
             int current = (int)step;
-            for (int i = 0; i < StepCount; i++)
+            for (int i = 0; i < StepBadgeCount; i++)
             {
-                Image pip = _stepPipImages[i];
-                RectTransform rect = _stepPipRects[i];
-                if (pip == null || rect == null) continue;
                 bool done = i < current;
                 bool now = i == current;
-                float width = now ? StepPipCurrentWidth : (done ? StepPipDoneWidth : StepPipUpcomingWidth);
-                pip.color = now ? StepPipCurrentColor : (done ? StepPipDoneColor : StepPipUpcomingColor);
-                rect.sizeDelta = new Vector2(width, StepPipHeight);
-                rect.anchoredPosition = new Vector2(i * StepPipSlot + 17f, -8f);
+                Color surface = now ? StepBadgeActiveColor : (done ? StepBadgeDoneColor : StepBadgeUpcomingColor);
+                Color text = now ? StepBadgeActiveTextColor : (done ? StepBadgeDoneTextColor : StepBadgeUpcomingTextColor);
+                if (_stepBadgeSurfaces[i] != null) _stepBadgeSurfaces[i].color = surface;
+                if (_stepBadgeLabels[i] != null) _stepBadgeLabels[i].color = text;
+                if (_stepBadgeIcons[i] != null)
+                {
+                    _stepBadgeIcons[i].color = done ? StepBadgeDoneIconColor : text;
+                }
+                if (_stepBadgeChecks[i] != null && _stepBadgeChecks[i].activeSelf != done)
+                {
+                    _stepBadgeChecks[i].SetActive(done);
+                }
+                if (_stepBadgeRectTransforms[i] != null)
+                {
+                    _stepBadgeRectTransforms[i].localScale = now ? new Vector3(1.04f, 1.04f, 1f) : Vector3.one;
+                }
+            }
+        }
+
+        /// <summary>Sol kart satırlarında seçili değer etiketi: "Hair 1/4".</summary>
+        private void RefreshAppearanceValueLabels(CharacterCreationDraft draft)
+        {
+            if (_appearanceValueTexts == null) return;
+            int[] indices = { draft.HairIndex, draft.FaceIndex, draft.SkinToneIndex, draft.OutfitIndex };
+            string[] labels = { "Hair", "Face", "Skin", "Outfit" };
+            int[] counts =
+            {
+                CharacterOptionCatalog.HairOptionCount,
+                CharacterOptionCatalog.FaceOptionCount,
+                CharacterOptionCatalog.SkinToneCount,
+                CharacterOptionCatalog.StarterOutfitOptionCount
+            };
+            for (int i = 0; i < _appearanceValueTexts.Length && i < labels.Length; i++)
+            {
+                UiLookup.SetText(_appearanceValueTexts[i], FormatAppearanceValue(labels[i], indices[i], counts[i]));
+            }
+        }
+
+        /// <summary>Nitelik renk çubukları (5 pip) — sağ kart ve ipucu bölümü.</summary>
+        private void RefreshAttributePips(CharacterCreationDraft draft)
+        {
+            int[] values = { draft.Charisma, draft.StreetSmarts, draft.Cool };
+            for (int r = 0; r < values.Length; r++)
+            {
+                int filled = FilledPipCount(values[r], AttributePipCount);
+                for (int pip = 0; pip < AttributePipCount; pip++)
+                {
+                    Image image = _attributePips[r * AttributePipCount + pip];
+                    if (image != null)
+                    {
+                        image.color = pip < filled ? AttributePipOnColor : AttributePipOffColor;
+                    }
+                    Image hintImage = _hintPips[r * HintPipCount + pip];
+                    if (hintImage != null)
+                    {
+                        hintImage.color = pip < filled ? AttributePipOnColor : AttributePipOffColor;
+                    }
+                }
+            }
+        }
+
+        /// <summary>"Unspent" altın çipi: puan varken altın, bitince nötr krem.</summary>
+        private void RefreshUnspentChip(CharacterCreationDraft draft)
+        {
+            bool hasPoints = draft.UnspentPoints > 0;
+            if (_unspentChip != null)
+            {
+                _unspentChip.color = hasPoints ? UnspentChipColor : UiTheme.CreamDisabled;
+            }
+            if (_pointsText != null)
+            {
+                _pointsText.color = UnspentChipTextColor;
             }
         }
 

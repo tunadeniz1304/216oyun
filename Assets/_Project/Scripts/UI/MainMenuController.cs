@@ -46,6 +46,56 @@ namespace HouseEdge.UI
         public const float ContinueHintHeight = 36f;
         public const float ContinueHintGap = 14f;
 
+        // UI-G2: logo alti altin kimlik satiri + buton ikonlari (22 px).
+        public const string MenuTagline = "EST. 1987 · HARBOR CITY";
+        public const float TaglineY = 196f;
+        public const float TaglineWidth = 420f;
+        public const float TaglineHeight = 24f;
+        public const float TaglineFontSize = 18f;
+        public const float ButtonIconSize = 22f;
+        public const float ButtonIconInset = 22f;
+
+        public static readonly Color TaglineColor = UiTheme.Gold400;
+        public static readonly Color WarmLampColor = UiTheme.Gold400;
+        public static readonly Color PoliceRedColor = UiTheme.Hex("C2453C");
+        public static readonly Color PoliceBlueColor = UiTheme.Hex("4A6BC6");
+
+        /// <summary>Menu satiri sirasina gore ikon anahtarlari.</summary>
+        public static readonly string[] MenuIconKeys =
+        {
+            "ui_g_icon_play", "ui_g_icon_clock", "ui_g_icon_folder",
+            "ui_g_icon_gear", "ui_g_icon_star", "ui_g_icon_exit"
+        };
+
+        public static string MenuIconKey(int index)
+        {
+            if (index < 0 || index >= MenuIconKeys.Length) return "ui_g_icon_play";
+            return MenuIconKeys[index];
+        }
+
+        /// <summary>Logo alti kimlik satiri (merkez-origin, 1920×1080).</summary>
+        public static Rect MenuTaglineRect()
+        {
+            return new Rect(MenuColumnCenterX - TaglineWidth * 0.5f,
+                TaglineY - TaglineHeight * 0.5f, TaglineWidth, TaglineHeight);
+        }
+
+        /// <summary>Menü butonundaki ikonun ekran dikdörtgeni (merkez-origin).</summary>
+        public static Rect MenuButtonIconRect(int index)
+        {
+            Rect button = MenuButtonRect(index);
+            return new Rect(button.x + ButtonIconInset,
+                button.y + (button.height - ButtonIconSize) * 0.5f,
+                ButtonIconSize, ButtonIconSize);
+        }
+
+        /// <summary>Etiket alaninin sol kenari (ikonun saginda, 10 px bosluk).</summary>
+        public static float MenuButtonLabelLeft(int index)
+        {
+            Rect icon = MenuButtonIconRect(index);
+            return icon.xMax + 10f;
+        }
+
         public static Vector2 MenuButtonCenter(int index)
         {
             return new Vector2(MenuColumnCenterX,
@@ -79,6 +129,7 @@ namespace HouseEdge.UI
         private Button _continueButton;
         private Button _loadButton;
         private TextMeshProUGUI _continueLabel;
+        private Image _continueIcon;
         private GameObject _continueHintObject;
         private Image _continueHintImage;
         private TextMeshProUGUI _continueHintLabel;
@@ -90,6 +141,9 @@ namespace HouseEdge.UI
         private Image _fadeOverlay;
         private CanvasGroup _columnGroup;
         private Vector2 _backgroundBasePosition;
+        private Image _warmGlow;
+        private Image _warmGlowLeft;
+        private Image _policeGlow;
         private bool _creditsOpen;
         private bool _ambienceStarted;
         private Coroutine _fadeRoutine;
@@ -195,6 +249,7 @@ namespace HouseEdge.UI
             _continueHintObject = UiLookup.FindObject(transform, "ContinueHintText");
             if (_continueHintObject == null)
                 _continueHintObject = UiLookup.FindObject(transform, "MenuColumn/ContinueHintText");
+            _continueIcon = UiLookup.FindImage(transform, "ContinueButton/Icon");
             _continueHintImage = _continueHintObject != null ? _continueHintObject.GetComponent<Image>() : null;
             _continueHintLabel = _continueHintObject != null
                 ? UiLookup.FindText(_continueHintObject.transform, "ContinueHintLabel")
@@ -228,6 +283,9 @@ namespace HouseEdge.UI
             }
             _logoImage = UiLookup.FindImage(transform, "LogoImage");
             _fadeOverlay = UiLookup.FindImage(transform, "FadeOverlay");
+            _warmGlow = UiLookup.FindImage(transform, "WarmLampGlow");
+            _warmGlowLeft = UiLookup.FindImage(transform, "WarmLampGlowLeft");
+            _policeGlow = UiLookup.FindImage(transform, "PolicePulse");
             Transform column = UiLookup.FindChild(transform, "MenuColumn");
             _columnGroup = column != null ? column.GetComponent<CanvasGroup>() : null;
 
@@ -296,6 +354,10 @@ namespace HouseEdge.UI
                 _continueLabel.color = hasSave
                     ? UiTheme.ButtonTextColorFor(ButtonVariant.Secondary)
                     : ContinueDisabledTextColor;
+            }
+            if (_continueIcon != null)
+            {
+                _continueIcon.color = hasSave ? UiTheme.Ink900 : ContinueDisabledTextColor;
             }
             if (_continueHintObject != null)
             {
@@ -481,6 +543,30 @@ namespace HouseEdge.UI
                 Color c = _logoImage.color;
                 c.a = pulse;
                 _logoImage.color = c;
+            }
+            UpdateMenuGlow(t);
+        }
+
+        // UI-G2: cok hafif sahne isigi — kapi/lamba cevresinde sicak altin
+        // nabiz, uzakta polis lambasi kirmizi-mavi gecisi (tepe alfa 0.14).
+        private void UpdateMenuGlow(float t)
+        {
+            if (_warmGlow != null)
+            {
+                float alpha = 0.13f + 0.035f * (0.5f + 0.5f * Mathf.Sin(t * 0.8f));
+                _warmGlow.color = new Color(WarmLampColor.r, WarmLampColor.g, WarmLampColor.b, alpha);
+            }
+            if (_warmGlowLeft != null)
+            {
+                float alpha = 0.08f + 0.025f * (0.5f + 0.5f * Mathf.Sin(t * 0.55f + 1.7f));
+                _warmGlowLeft.color = new Color(WarmLampColor.r, WarmLampColor.g, WarmLampColor.b, alpha);
+            }
+            if (_policeGlow != null)
+            {
+                float phase = 0.5f + 0.5f * Mathf.Sin(t * 1.9f);
+                Color tint = Color.Lerp(PoliceBlueColor, PoliceRedColor, phase);
+                float alpha = 0.05f + 0.09f * Mathf.Abs(phase * 2f - 1f);
+                _policeGlow.color = new Color(tint.r, tint.g, tint.b, alpha);
             }
         }
 

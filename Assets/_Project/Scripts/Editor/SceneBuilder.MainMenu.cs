@@ -63,6 +63,17 @@ namespace HouseEdge.Editor
             // ortasinda x~700'de dikey dikis/cizgi gibi gorunuyordu.
             BuildMenuLeftShade(root);
 
+            // UI-G2: sahne isigi — kapi ve sokak lambasi cevresinde sicak altin
+            // havuzu + uzakta cok hafif polis nabzi. AnaMenuController alfa
+            // nabzini surer (mevcut illustrasyon bozulmaz).
+            Sprite menuGlow = FindSprite(ctx, "ui_glow_radial_a");
+            if (menuGlow != null)
+            {
+                BuildMenuGlow(ctx, root, "WarmLampGlow", menuGlow, -258f, -238f, 560f, 0.16f);
+                BuildMenuGlow(ctx, root, "WarmLampGlowLeft", menuGlow, -842f, -256f, 380f, 0.10f);
+                BuildMenuGlow(ctx, root, "PolicePulse", menuGlow, 862f, 14f, 340f, 0.0f);
+            }
+
             // Fade-in grubu: logo + butonlar.
             var columnObj = Child(root, "MenuColumn", typeof(RectTransform));
             AddRect(columnObj, root, "MenuColumn", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -86,6 +97,36 @@ namespace HouseEdge.Editor
             StretchCenter(titleText.transform, -640f, 250f, 640f, 120f);
             if (logoSprite != null) column.Find("TitleText").gameObject.SetActive(false);
 
+            // UI-G2: logo altinda ince altin kimlik satiri (EST. 1987 · HARBOR CITY).
+            Rect taglineRect = MainMenuController.MenuTaglineRect();
+            var taglineRuleLeft = Child(column, "TaglineRuleLeft", typeof(RectTransform), typeof(Image));
+            var taglineRuleRight = Child(column, "TaglineRuleRight", typeof(RectTransform), typeof(Image));
+            Sprite taglineGlow = FindSprite(ctx, "ui_glow_edge_a");
+            if (taglineGlow != null)
+            {
+                taglineRuleLeft.GetComponent<Image>().sprite = taglineGlow;
+                taglineRuleRight.GetComponent<Image>().sprite = taglineGlow;
+            }
+            taglineRuleLeft.GetComponent<Image>().color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+            taglineRuleRight.GetComponent<Image>().color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+            taglineRuleLeft.GetComponent<Image>().raycastTarget = false;
+            taglineRuleRight.GetComponent<Image>().raycastTarget = false;
+            StretchCenter(taglineRuleLeft.transform, taglineRect.x - 44f,
+                taglineRect.y + taglineRect.height * 0.5f, 64f, 1.5f);
+            StretchCenter(taglineRuleRight.transform, taglineRect.x + taglineRect.width + 44f,
+                taglineRect.y + taglineRect.height * 0.5f, 64f, 1.5f);
+            var tagline = MakeText(ctx, column, "TaglineText", MainMenuController.MenuTagline,
+                MainMenuController.TaglineFontSize, TextAlignmentOptions.Center, false,
+                MainMenuController.TaglineColor);
+            tagline.fontStyle = FontStyles.Bold;
+            tagline.characterSpacing = 4f;
+            tagline.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tagline.textWrappingMode = TextWrappingModes.NoWrap;
+            tagline.overflowMode = TextOverflowModes.Ellipsis;
+            MenuAddShadow(tagline.gameObject, 0.55f, -2f);
+            StretchCenter(tagline.transform, taglineRect.x + taglineRect.width * 0.5f,
+                taglineRect.y + taglineRect.height * 0.5f, taglineRect.width, taglineRect.height);
+
             string[] buttons = { "NewGameButton", "ContinueButton", "LoadButton", "SettingsButton", "CreditsButton", "QuitButton" };
             string[] labels = { "NEW GAME", "CONTINUE", "LOAD GAME", "SETTINGS", "CREDITS", "QUIT" };
             ButtonVariant[] variants =
@@ -102,6 +143,10 @@ namespace HouseEdge.Editor
                 // R7: Butonlar zemine otursun; yumusak alt golge "yapistirilmis"
                 // hissini kirar ve hover hareketiyle birlikte derinlik verir.
                 MenuAddShadow(menuButton.gameObject, 0.42f, -5f);
+                // UI-G2: 22 px ikon (oynat / saat / klasor / disli / yildiz / cikis)
+                // ve etiketi ikonun sagina kaydir; hover'da altin cerceve.
+                MenuAddIcon(ctx, menuButton, MainMenuController.MenuIconKey(i));
+                menuButton.gameObject.AddComponent<UiGoldOutlineHover>();
             }
             // R7/R8: CONTINUE pasifken (kayit yokken) diger krem butonlardan belirgin
             // sekilde gri/pasif gorunsun: gri tint + koyu-gri etiket + krem
@@ -169,6 +214,51 @@ namespace HouseEdge.Editor
             fadeObj.SetActive(false);
         }
 
+        // UI-G2: ana menu arka plan isik havuzu (radyal sprite, raycast yok).
+        private static void BuildMenuGlow(BuilderContext ctx, Transform root, string name, Sprite sprite,
+            float x, float y, float size, float alpha)
+        {
+            var obj = Child(root, name, typeof(RectTransform), typeof(Image));
+            var image = obj.GetComponent<Image>();
+            image.sprite = sprite;
+            image.color = new Color(1f, 1f, 1f, alpha);
+            image.raycastTarget = false;
+            StretchCenter(obj.transform, x, y, size, size);
+        }
+
+        // UI-G2: menu butonu ikonu (22 px, solda) + etiket payi.
+        private static void MenuAddIcon(BuilderContext ctx, Button button, string iconKey)
+        {
+            if (button == null) return;
+            Sprite icon = FindSprite(ctx, iconKey);
+            if (icon == null) return;
+            var iconObj = Child(button.transform, "Icon", typeof(RectTransform), typeof(Image));
+            var iconImage = iconObj.GetComponent<Image>();
+            iconImage.sprite = icon;
+            iconImage.preserveAspect = true;
+            iconImage.color = UiTheme.Ink900;
+            iconImage.raycastTarget = false;
+            var iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0f, 0.5f);
+            iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.pivot = new Vector2(0f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(MainMenuController.ButtonIconInset, 0f);
+            iconRect.sizeDelta = new Vector2(MainMenuController.ButtonIconSize,
+                MainMenuController.ButtonIconSize);
+
+            Transform label = button.transform.Find("Label");
+            if (label != null)
+            {
+                var labelRect = label as RectTransform;
+                if (labelRect != null)
+                {
+                    labelRect.offsetMin = new Vector2(
+                        MainMenuController.ButtonIconInset + MainMenuController.ButtonIconSize + 10f, 4f);
+                    labelRect.offsetMax = new Vector2(-10f, -4f);
+                }
+            }
+        }
+
         // R7: Sol sutun golgesi yumusak degrade ile sonlanir (x=0..940 tam,
         // 940..1260 smoothstep ile seffaf). Dikis/cizgi yok.
         private static void BuildMenuLeftShade(Transform root)
@@ -220,7 +310,8 @@ namespace HouseEdge.Editor
 
             var card = PanelRoot(ctx, container, "CreditsCard", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-460f, -330f), new Vector2(460f, 330f), PanelVariant.Navy);
-            AddModalHeader(ctx, card, "CREDITS", UiTheme.HudCreditIconKey, true);
+            AddMedallionModalHeader(ctx, card, "CREDITS", "ui_g_icon_star", true, "TitleText",
+                "THANK YOU");
             UiLookup.FindButton(card, "Header/HeaderCloseButton", delegate
             {
                 AudioManager.Click();
@@ -259,6 +350,15 @@ namespace HouseEdge.Editor
             scrollRect.vertical = true;
             scrollRect.movementType = ScrollRect.MovementType.Clamped;
             scrollRect.scrollSensitivity = 28f;
+
+            var scrollHint = MakeText(ctx, card, "CreditsScrollHint", "↓  SCROLL FOR MORE", 16f,
+                TextAlignmentOptions.MidlineLeft, false, UiTheme.ModalMuted);
+            scrollHint.characterSpacing = 2f;
+            scrollHint.fontStyle = FontStyles.Bold;
+            scrollHint.verticalAlignment = VerticalAlignmentOptions.Middle;
+            scrollHint.textWrappingMode = TextWrappingModes.NoWrap;
+            scrollHint.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(scrollHint.gameObject, 30f, 600f, 320f, 30f);
 
             MakeButton(ctx, card, "CreditsCloseButton", "CLOSE", 24f, ButtonVariant.Primary);
             PlaceFixed(card.transform.Find("CreditsCloseButton").gameObject, 636f, 590f, 240f, 48f);
