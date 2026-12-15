@@ -151,16 +151,16 @@ namespace HouseEdge.UI
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
 
-        // FIX-17 (BUG-R10-01): tek modal kuralı. Karar kartı/gazete/ara sahne
-        // gibi başka bir modal açıkken gelen rapor isteği kuyruğa alınır; modal
-        // kapanınca gösterilir. Böylece karar kartı raporun üstüne binmez.
-        private readonly ModalGate<NightReport> _pendingVenueReports = new ModalGate<NightReport>();
-        private readonly ModalGate<StreetNightReport> _pendingStreetReports = new ModalGate<StreetNightReport>();
-        private bool _pumpRegistered;
+        // FIX-24 (BUG-R11-01): tek modal kuralı Canvas başına ortak
+        // NarrativeModalCoordinator üzerinden yürür. Karar kartı açıkken gelen
+        // rapor isteği kuyruğa girer; karar kartı kapanınca aynı çağrı içinde
+        // (aynı karede) gösterilir. Rapor açıkken gelen karar isteği de aynı
+        // koordinatörde kuyruğa girer, raporun üstüne çizilmez.
+        private NarrativeModalCoordinator _coordinator;
 
         public int PendingReportCount
         {
-            get { return _pendingVenueReports.PendingCount + _pendingStreetReports.PendingCount; }
+            get { return _coordinator != null ? _coordinator.PendingCountFor(this) : 0; }
         }
 
         public void Bind(NightController nightController)
@@ -175,7 +175,7 @@ namespace HouseEdge.UI
             ResolveReportNodes();
             UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
             UiLookup.FindButton(transform, "Header/HeaderCloseButton", OnContinueClicked);
-            EnsurePumpListener();
+            EnsureCoordinator();
             gameObject.SetActive(false);
         }
 
@@ -184,38 +184,17 @@ namespace HouseEdge.UI
             return transform.parent != null ? transform.parent : transform;
         }
 
-        private void EnsurePumpListener()
+        private NarrativeModalCoordinator EnsureCoordinator()
         {
-            if (_pumpRegistered) return;
-            NarrativeModalChrome.EnsurePump(CanvasScope());
-            NarrativeModalChrome.RegisterModalListener(OnModalPumpTick);
-            _pumpRegistered = true;
+            if (_coordinator == null)
+                _coordinator = NarrativeModalChrome.GetCoordinator(CanvasScope());
+            return _coordinator;
         }
 
         private void OnDestroy()
         {
-            if (_pumpRegistered) NarrativeModalChrome.UnregisterModalListener(OnModalPumpTick);
-            _pumpRegistered = false;
-            _pendingVenueReports.Clear();
-            _pendingStreetReports.Clear();
-        }
-
-        private void OnModalPumpTick()
-        {
-            if (IsVisible) return;
-            if (_pendingVenueReports.PendingCount == 0 && _pendingStreetReports.PendingCount == 0) return;
-            if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)) return;
-            NightReport venue;
-            if (_pendingVenueReports.TryDequeue(false, out venue))
-            {
-                ShowVenueNow(venue);
-                return;
-            }
-            StreetNightReport street;
-            if (_pendingStreetReports.TryDequeue(false, out street))
-            {
-                ShowStreetNow(street);
-            }
+            if (_coordinator != null) _coordinator.Abandon(this);
+            _coordinator = null;
         }
 
         private void OnContinueClicked()
@@ -315,25 +294,52 @@ namespace HouseEdge.UI
         public void Show(NightReport report)
         {
             if (report == null) return;
-            EnsurePumpListener();
-            if (!IsVisible && NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)
-                && _pendingVenueReports.EnqueueIfBlocked(report, true))
+            NarrativeModalCoordinator coordinator = EnsureCoordinator();
+            // Aynı panel zaten görünürken gelen rapor içeriği yerinde güncellenir
+            // (modal sahipliği değişmez, ikinci modal açılmaz).
+            if (IsVisible && (coordinator == null || coordinator.IsActive(this)))
             {
+                ShowVenueNow(report);
                 return;
             }
-            ShowVenueNow(report);
+            if (coordinator == null)
+            {
+                if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)) return;
+                ShowVenueNow(report);
+                return;
+            }
+            coordinator.RequestShow(this, null, BlockedByOtherModal, delegate
+            {
+                ShowVenueNow(report);
+                return IsVisible;
+            });
         }
 
         public void ShowStreet(StreetNightReport report)
         {
             if (report == null) return;
-            EnsurePumpListener();
-            if (!IsVisible && NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)
-                && _pendingStreetReports.EnqueueIfBlocked(report, true))
+            NarrativeModalCoordinator coordinator = EnsureCoordinator();
+            if (IsVisible && (coordinator == null || coordinator.IsActive(this)))
             {
+                ShowStreetNow(report);
                 return;
             }
-            ShowStreetNow(report);
+            if (coordinator == null)
+            {
+                if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)) return;
+                ShowStreetNow(report);
+                return;
+            }
+            coordinator.RequestShow(this, null, BlockedByOtherModal, delegate
+            {
+                ShowStreetNow(report);
+                return IsVisible;
+            });
+        }
+
+        private bool BlockedByOtherModal()
+        {
+            return NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject);
         }
 
         private void ShowVenueNow(NightReport report)
@@ -351,8 +357,10 @@ namespace HouseEdge.UI
             UiLookup.SetText(_bodyText, "");
             FillVenue(report, catalog, state);
             SnapHudCashToReport(report.CashAfter);
-            gameObject.SetActive(true);
+            // FIX-24: sahiplik ve görünürlük aynı senkron blokta işaretlenir;
+            // aynı karede gelen başka bir Show isteği IsVisible=true görür.
             IsVisible = true;
+            gameObject.SetActive(true);
         }
 
         private void ShowStreetNow(StreetNightReport report)
@@ -365,18 +373,22 @@ namespace HouseEdge.UI
             UiLookup.SetText(_bodyText, "");
             FillStreet(report);
             SnapHudCashToReport(report.CashAfter);
-            gameObject.SetActive(true);
             IsVisible = true;
+            gameObject.SetActive(true);
         }
 
         public void Hide()
         {
             gameObject.SetActive(false);
             IsVisible = false;
-            _pendingVenueReports.Clear();
-            _pendingStreetReports.Clear();
-            // Rapor kapandı: kuyrukta bekleyen karar kartı/anlatı varsa hemen dene.
-            NarrativeModalChrome.NotifyModalClosed();
+            // FIX-24: rapor kapandı; kuyruktaki karar kartı varsa aynı karede
+            // açılır. Kendi bekleyen rapor istekleri (varsa) düşürülür.
+            if (_coordinator != null)
+            {
+                _coordinator.CancelPending(this);
+                if (_coordinator.IsActive(this)) _coordinator.Release(this);
+                else _coordinator.Pump();
+            }
         }
 
         private void FillVenue(NightReport report, IContentCatalog catalog, GameState state)
@@ -773,7 +785,14 @@ namespace HouseEdge.UI
             if (report.Expenses != null)
             {
                 AddExpense(rows, "Rent", report.Expenses.Rent);
-                AddExpense(rows, "Wages", report.Expenses.Wages);
+                // FIX-24 (BUG-R11-07): nakit yetmediyse maaş ödenmez
+                // (Expenses.Wages = 0) ama personelin maaş borcu vardır
+                // (WagesDue > 0). Rapor satır seti kâr raporuyla aynı kalsın:
+                // Wages satırı $0 ile listelenir; toplam/net mutabakatı bozulmaz.
+                if (report.Expenses.Wages != 0)
+                    AddExpense(rows, "Wages", report.Expenses.Wages);
+                else if (report.WagesDue > 0)
+                    rows.Add(new ReportRow("Wages", HudTextFormatter.FormatCash(0), 0));
                 AddExpense(rows, "Electricity", report.Expenses.Electricity);
                 AddExpense(rows, "Maintenance", report.Expenses.Maintenance);
                 AddExpense(rows, "Agreements", report.Expenses.Agreements);
@@ -872,6 +891,12 @@ namespace HouseEdge.UI
             if (report.TheftAmount > 0)
             {
                 lines.Add("Theft: " + HudTextFormatter.FormatCash(-report.TheftAmount) + " (" + FormatTheftReason(state) + ")");
+            }
+            int paidWages = report.Expenses != null ? Math.Max(0, report.Expenses.Wages) : 0;
+            int unpaidWages = Math.Max(0, report.WagesDue - paidWages);
+            if (unpaidWages > 0)
+            {
+                lines.Add("Unpaid wages: " + HudTextFormatter.FormatCash(-unpaidWages));
             }
             if (report.DebtInstallmentPaid > 0)
             {

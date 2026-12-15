@@ -54,11 +54,211 @@ namespace HouseEdge.UI
     }
 
     /// <summary>
-    /// FIX-17 (r10): modal köklerinin Canvas katman sırası ve gizleme mantığı
-    /// için tek doğruluk kaynağı. Gazete, ara sahne ve karar kartı gibi tam ekran
-    /// anlatım modalları açıkken ana Canvas'taki diğer panelleri (HUD, plan, host,
-    /// toast, efekt katmanları) ve öğretici balon canvas'ını gizler; modal kapanınca
-    /// önceki görünürlüklerini geri getirir. Kuyruk (ModalGate + NarrativeModalPump)
+    /// FIX-24 (BUG-R11-01): Canvas başına tek modal sahipliği ve deterministik
+    /// kuyruk. Önceki FIX-17 çözümü her panelin kendi <see cref="ModalGate{T}"/>
+    /// kuyruğunu ve "şu an görünür grafik var mı?" taramasını ayrı ayrı
+    /// yürütmesine dayanıyordu; gece sonunda karar kartı ile rapor aynı çağrı
+    /// yığınında istenince sıra, hangi panelin önce aktive edildiğine ve
+    /// taramanın o anki grafik alfa değerine göre değişebiliyordu. Bu sınıf
+    /// sahipliği senkron bir alanla tutar: aynı anda tek bir sahip (aktif modal)
+    /// vardır; başka istekler FIFO kuyruğa girer; aktif modal kapanınca
+    /// <see cref="Release"/> kuyruğun başını aynı çağrı içinde açar. Saf C#'tır;
+    /// EditMode testlerinde doğrudan sürülür.
+    /// </summary>
+    public sealed class NarrativeModalCoordinator
+    {
+        private sealed class PendingRequest
+        {
+            public object Owner;
+            public string Key;
+            public Func<bool> IsBlocked;
+            public Func<bool> Show;
+        }
+
+        private readonly List<PendingRequest> _pending = new List<PendingRequest>();
+        private object _activeOwner;
+        private string _activeKey = "";
+        private bool _pumping;
+
+        public object ActiveOwner { get { return _activeOwner; } }
+        public bool HasActiveModal { get { return _activeOwner != null; } }
+        public int PendingCount { get { return _pending.Count; } }
+        public string ActiveKey { get { return _activeKey; } }
+
+        public bool IsActive(object owner)
+        {
+            return owner != null && _activeOwner != null && ReferenceEquals(_activeOwner, owner);
+        }
+
+        public int PendingCountFor(object owner)
+        {
+            if (owner == null) return 0;
+            int count = 0;
+            for (int i = 0; i < _pending.Count; i++)
+            {
+                if (_pending[i] != null && ReferenceEquals(_pending[i].Owner, owner)) count++;
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// İstek hemen açılabilir mi? Sahiplik boşsa ve başka (yönetici olmayan)
+        /// modal yoksa sahipliği bu isteğe verir ve <paramref name="show"/> aynı
+        /// çağrıda çalıştırır (true). Sahiplik doluysa ya da başka modal varsa
+        /// kuyruğa alır (false). <paramref name="show"/> false dönerse sahiplik
+        /// geri bırakılır. <paramref name="key"/> null ise tekilleştirme yapılmaz.
+        /// </summary>
+        public bool RequestShow(object owner, string key, Func<bool> isBlocked, Func<bool> show)
+        {
+            if (owner == null || show == null) return false;
+            if (_activeOwner != null)
+            {
+                if (!ReferenceEquals(_activeOwner, owner)) Enqueue(owner, key, isBlocked, show);
+                return false;
+            }
+            if (isBlocked != null && isBlocked())
+            {
+                Enqueue(owner, key, isBlocked, show);
+                return false;
+            }
+            return ShowAsActive(owner, key, show);
+        }
+
+        /// <summary>
+        /// İsteği kuyruğa ekler. Aynı sahip + aynı anahtar (null değilse) zaten
+        /// kuyruktaysa ikinci kez eklenmez.
+        /// </summary>
+        public void Enqueue(object owner, string key, Func<bool> isBlocked, Func<bool> show)
+        {
+            if (owner == null || show == null) return;
+            if (key != null)
+            {
+                for (int i = 0; i < _pending.Count; i++)
+                {
+                    PendingRequest p = _pending[i];
+                    if (p != null && ReferenceEquals(p.Owner, owner) && string.Equals(p.Key ?? "", key, StringComparison.Ordinal))
+                        return;
+                }
+            }
+            _pending.Add(new PendingRequest
+            {
+                Owner = owner,
+                Key = key ?? "",
+                IsBlocked = isBlocked,
+                Show = show
+            });
+        }
+
+        private bool ShowAsActive(object owner, string key, Func<bool> show)
+        {
+            _activeOwner = owner;
+            _activeKey = key ?? "";
+            bool shown = false;
+            try
+            {
+                shown = show();
+            }
+            finally
+            {
+                if (!shown && ReferenceEquals(_activeOwner, owner))
+                {
+                    _activeOwner = null;
+                    _activeKey = "";
+                }
+            }
+            return shown;
+        }
+
+        /// <summary>
+        /// Aktif modal kapanır: sahiplik hemen boşalır ve kuyruktaki ilk uygun
+        /// istek aynı çağrı içinde (aynı karede) açılır. Tekrar girişli çağrılar
+        /// <see cref="_pumping"/> ile korunur; kuyruk yalnız bir kez işlenir.
+        /// </summary>
+        public bool Release(object owner)
+        {
+            if (owner == null || _activeOwner == null || !ReferenceEquals(_activeOwner, owner)) return false;
+            _activeOwner = null;
+            _activeKey = "";
+            return Pump();
+        }
+
+        /// <summary>Kuyruğun başını, başka modal yoksa açar; blocker varsa bekler.</summary>
+        public bool Pump()
+        {
+            if (_pumping) return false;
+            bool openedAny = false;
+            _pumping = true;
+            try
+            {
+                while (_activeOwner == null && _pending.Count > 0)
+                {
+                    PendingRequest next = _pending[0];
+                    if (next == null)
+                    {
+                        _pending.RemoveAt(0);
+                        continue;
+                    }
+                    bool blocked = false;
+                    if (next.IsBlocked != null)
+                    {
+                        try { blocked = next.IsBlocked(); }
+                        catch { blocked = true; }
+                    }
+                    if (blocked) break;
+                    _pending.RemoveAt(0);
+                    if (ShowAsActive(next.Owner, next.Key, next.Show)) openedAny = true;
+                }
+            }
+            finally
+            {
+                _pumping = false;
+            }
+            return openedAny;
+        }
+
+        /// <summary>Bu sahibin bekleyen tüm isteklerini kuyruktan düşürür.</summary>
+        public int CancelPending(object owner)
+        {
+            if (owner == null) return 0;
+            int removed = 0;
+            for (int i = _pending.Count - 1; i >= 0; i--)
+            {
+                if (_pending[i] != null && ReferenceEquals(_pending[i].Owner, owner))
+                {
+                    _pending.RemoveAt(i);
+                    removed++;
+                }
+            }
+            return removed;
+        }
+
+        /// <summary>Sahip yok edilirken (pompa çalıştırmadan) aktifliği bırakır.</summary>
+        public void Abandon(object owner)
+        {
+            CancelPending(owner);
+            if (owner != null && _activeOwner != null && ReferenceEquals(_activeOwner, owner))
+            {
+                _activeOwner = null;
+                _activeKey = "";
+            }
+        }
+
+        public void Reset()
+        {
+            _pending.Clear();
+            _activeOwner = null;
+            _activeKey = "";
+            _pumping = false;
+        }
+    }
+
+    /// <summary>
+    /// FIX-17 (r10) / FIX-24 (r11): modal köklerinin Canvas katman sırası,
+    /// gizleme mantığı ve tek modal koordinasyonu için tek doğruluk kaynağı.
+    /// Gazete, ara sahne ve karar kartı gibi tam ekran anlatım modalları
+    /// açıkken ana Canvas'taki diğer panelleri (HUD, plan, host, toast, efekt
+    /// katmanları) ve öğretici balon canvas'ını gizler; modal kapanınca önceki
+    /// görünürlüklerini geri getirir. Koordinatör (NarrativeModalCoordinator)
     /// sayesinde aynı anda yalnızca bir modal görünür kalır.
     /// </summary>
     public sealed class NarrativeModalChrome
@@ -168,6 +368,20 @@ namespace HouseEdge.UI
             obj.AddComponent<NarrativeModalPump>();
         }
 
+        /// <summary>
+        /// FIX-24: bu Canvas kapsamındaki tek modal koordinatörü. Pompa yoksa
+        /// oluşturulur; karar kartı ve rapor aynı örneği paylaşır.
+        /// </summary>
+        public static NarrativeModalCoordinator GetCoordinator(Transform canvas)
+        {
+            if (canvas == null) return null;
+            EnsurePump(canvas);
+            Transform existing = canvas.Find(PumpObjectName);
+            if (existing == null) return null;
+            NarrativeModalPump pump = existing.GetComponent<NarrativeModalPump>();
+            return pump != null ? pump.Coordinator : null;
+        }
+
         public static void RegisterModalListener(Action tick)
         {
             NarrativeModalPump.Register(tick);
@@ -262,6 +476,14 @@ namespace HouseEdge.UI
         private static readonly List<Action> Listeners = new List<Action>();
         private static bool _notifying;
 
+        /// <summary>FIX-24: bu Canvas'ın tek modal koordinatörü.</summary>
+        public readonly NarrativeModalCoordinator Coordinator = new NarrativeModalCoordinator();
+
+        private void OnDestroy()
+        {
+            Coordinator.Reset();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRuntimeState()
         {
@@ -307,6 +529,9 @@ namespace HouseEdge.UI
 
         private void Update()
         {
+            // FIX-24: koordinatör kuyruğu her karede (başka modal kapanınca)
+            // ilerleyebilir; eski dinleyici API'si geriye uyum için korunur.
+            if (Coordinator != null) Coordinator.Pump();
             Notify();
         }
     }

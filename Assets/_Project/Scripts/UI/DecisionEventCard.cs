@@ -647,13 +647,10 @@ namespace HouseEdge.UI
         private Button _closeButton;
         private UiPopTween _tween;
         private readonly NarrativeModalChrome _chrome = new NarrativeModalChrome();
-        // FIX-17 (BUG-R10-01): tek modal kuralı. Rapor/gazete/ara sahne gibi
-        // başka bir modal açıkken gelen karar istekleri burada bekler; açık modal
-        // kapanınca (pump veya Update) sırayla gösterilir.
-        private readonly ModalGate<ExtendedEventDefinitionData> _pendingDecisions =
-            new ModalGate<ExtendedEventDefinitionData>();
-        private bool _pumpRegistered;
-        private bool _inHide;
+        // FIX-24 (BUG-R11-01): tek modal sahipliği Canvas başına ortak
+        // NarrativeModalCoordinator'dadır. Karar kartı ve rapor aynı kuyruğu
+        // paylaşır; açık modal kapanınca sıradaki aynı çağrı içinde açılır.
+        private NarrativeModalCoordinator _coordinator;
 
         public List<DecisionArtSpriteEntry> artSprites = new List<DecisionArtSpriteEntry>();
 
@@ -694,46 +691,41 @@ namespace HouseEdge.UI
             return transform.parent != null ? transform.parent : transform;
         }
 
+        private NarrativeModalCoordinator EnsureCoordinator()
+        {
+            if (_coordinator == null)
+                _coordinator = NarrativeModalChrome.GetCoordinator(CanvasScope());
+            return _coordinator;
+        }
+
         private void EnsurePumpListener()
         {
-            if (_pumpRegistered) return;
-            NarrativeModalChrome.EnsurePump(CanvasScope());
-            NarrativeModalChrome.RegisterModalListener(OnModalPumpTick);
-            _pumpRegistered = true;
+            // Geriye uyum adı: artık ortak koordinatörü çözer (pompa gerekirse kurar).
+            EnsureCoordinator();
         }
 
         /// <summary>Bekleyen karar isteği var mı? (teşhis/test)</summary>
-        public int PendingDecisionCount { get { return _pendingDecisions.PendingCount; } }
-
-        /// <summary>
-        /// FIX-17: her karede ve modal kapandığında çağrılır. Başka modal yoksa
-        /// kuyruktaki ilk karar kartını gösterir; varsa olduğu gibi bekler.
-        /// </summary>
-        private void OnModalPumpTick()
+        public int PendingDecisionCount
         {
-            if (_inHide || IsShowing || !_pendingDecisions.HasPending) return;
-            if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject)) return;
-            ExtendedEventDefinitionData next;
-            if (_pendingDecisions.TryDequeue(false, out next)) ShowNow(next);
+            get { return _coordinator != null ? _coordinator.PendingCountFor(this) : 0; }
         }
 
-        private void Update()
+        private bool BlockedByOtherModal()
         {
-            OnModalPumpTick();
+            return NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject);
         }
 
         private void EnqueuePending(ExtendedEventDefinitionData definition)
         {
             if (definition == null) return;
+            NarrativeModalCoordinator coordinator = EnsureCoordinator();
+            if (coordinator == null) return;
             string id = definition.Id ?? "";
-            if (_pendingDecisions.AnyPending(delegate (ExtendedEventDefinitionData d)
-                {
-                    return d != null && string.Equals(d.Id ?? "", id, StringComparison.Ordinal);
-                }))
+            coordinator.Enqueue(this, id, BlockedByOtherModal, delegate
             {
-                return;
-            }
-            _pendingDecisions.EnqueueIfBlocked(definition, true);
+                ShowNow(definition);
+                return IsShowing;
+            });
         }
 
         private void ApplyTypography()
@@ -804,9 +796,8 @@ namespace HouseEdge.UI
 
         private void OnDestroy()
         {
-            if (_pumpRegistered) NarrativeModalChrome.UnregisterModalListener(OnModalPumpTick);
-            _pumpRegistered = false;
-            _pendingDecisions.Clear();
+            if (_coordinator != null) _coordinator.Abandon(this);
+            _coordinator = null;
             if (_chrome != null) _chrome.Restore();
         }
 
@@ -829,16 +820,30 @@ namespace HouseEdge.UI
         public void Show(ExtendedEventDefinitionData definition)
         {
             if (definition == null) return;
-            EnsurePumpListener();
-            // FIX-17 (BUG-R10-01): başka bir modal (rapor, gazete, ara sahne,
-            // host...) açıkken ya da kart zaten açıkken yeni karar hemen açılmaz;
-            // kuyruğa alınır.
-            if (IsShowing || NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject))
+            NarrativeModalCoordinator coordinator = EnsureCoordinator();
+            // Kart zaten açıkken gelen yeni karar hemen açılmaz; kuyruğa alınır.
+            if (IsShowing)
             {
                 EnqueuePending(definition);
                 return;
             }
-            ShowNow(definition);
+            if (coordinator == null)
+            {
+                if (NarrativeModalChrome.IsAnyBlockingModalOpen(CanvasScope(), gameObject))
+                {
+                    EnqueuePending(definition);
+                    return;
+                }
+                ShowNow(definition);
+                return;
+            }
+            // FIX-24: sahiplik senkron verilir; rapor ya da başka modal açıksa
+            // istek koordinatör kuyruğuna girer, kart inactive kalır.
+            coordinator.RequestShow(this, definition.Id ?? "", BlockedByOtherModal, delegate
+            {
+                ShowNow(definition);
+                return IsShowing;
+            });
         }
 
         private void ShowNow(ExtendedEventDefinitionData definition)
@@ -847,18 +852,20 @@ namespace HouseEdge.UI
             // Inaktif kurulan panelde Awake ilk aktivasyonda calisir; once
             // aktive edip alanlari doldurt, sonra metinleri yaz.
             _showRequested = true;
-            gameObject.SetActive(true);
-            EnsureChrome();
             _outcomeShowing = false;
             _currentDefinition = definition;
-            CurrentEventId = definition.Id;
+            CurrentEventId = definition.Id ?? "";
+            // FIX-24: IsShowing aynı çağrıda, ilk kare çizilmeden önce işaretlenir;
+            // aynı karede gelen rapor isteği kartı açık görür ve kuyruğa girer.
+            IsShowing = true;
+            gameObject.SetActive(true);
+            EnsureChrome();
             UiLookup.SetText(_titleText, definition.TitleEn ?? "");
             UiLookup.SetText(_bodyText, definition.BodyEn ?? "");
             UiLookup.SetText(_speakerText, SpeakerDisplayLabel(definition));
             ApplyIllustration(definition);
             UiLookup.ClearChildren(_choicesRoot);
             BuildChoiceButtons(definition);
-            gameObject.SetActive(true);
             // FIX-12: arka plan (PLAN paneli, BUILD MODE, DONE, HUD) kart acikken
             // gizlenir; mevcut anlati modali yonetimiyle (NarrativeModalChrome)
             // ayni dil. Kart kapaninca onceki gorunurlukler geri gelir.
@@ -866,7 +873,6 @@ namespace HouseEdge.UI
             // 150 ms fade-in (mevcut UiPopTween).
             if (_tween == null) _tween = UiPopTween.Ensure(gameObject);
             if (_tween != null) _tween.PlayPanelIntro(FadeInSeconds, true);
-            IsShowing = true;
             if (_nightController != null) _nightController.TryEnterDecisionEvent();
         }
 
@@ -880,20 +886,14 @@ namespace HouseEdge.UI
             IsShowing = false;
             CurrentEventId = "";
             if (_nightController != null) _nightController.ExitDecisionEvent();
-            // FIX-17: bu kart kapandı; kuyrukta bekleyen rapor/anlatı/karar
-            // isteği varsa aynı karede gösterilir (rapor kapanınca karar vb.).
-            _inHide = true;
-            try
+            // FIX-24: bu kart kapandı; koordinatör kuyruğundaki rapor (varsa)
+            // aynı çağrı içinde, aynı karede açılır. Kuyruk tek sahiplidir;
+            // dinleyici sırasına veya Update zamanlamasına bağlı değildir.
+            if (_coordinator != null)
             {
-                NarrativeModalChrome.NotifyModalClosed();
+                if (_coordinator.IsActive(this)) _coordinator.Release(this);
+                else _coordinator.Pump();
             }
-            finally
-            {
-                _inHide = false;
-            }
-            // Kendi kuyruğumuzda bekleyen karar varsa (ör. rapor açıkken
-            // istenip rapor kapanınca sıraya giren) hemen göstermeyi dene.
-            OnModalPumpTick();
         }
 
         /// <summary>Kapat X: outcome açıkken devam eder; karar aşamasında olayı

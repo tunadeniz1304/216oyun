@@ -210,6 +210,7 @@ namespace HouseEdge.Simulation
             int theftAmount = Math.Max(0, sim.TheftAmount);
             // Yedek yol (staffCalculator null): maaşlar snapshot borcu üzerinden düşülür.
             expenses.Wages = ctx.PlannedExpenses.Wages;
+            int wagesDue = Math.Max(0, ctx.PlannedExpenses.Wages);
             // Muhbir ısısı bu gece için ApplyNight öncesi anlık görüntüden alınır;
             // WP5 ApplyNight izin listesini temizleyip istifa çıkarabilir.
             float informantHeat = StaffNightModifiers.Compute(state).InformantHeatPerNight;
@@ -270,6 +271,7 @@ namespace HouseEdge.Simulation
                 if (staffResult != null)
                 {
                     expenses.Wages = Math.Max(0, staffResult.WagesPaid);
+                    wagesDue = Math.Max(0, staffResult.WagesDue);
                     theftAmount += Math.Max(0, staffResult.TheftAmount);
                 }
             }
@@ -400,6 +402,7 @@ namespace HouseEdge.Simulation
             report.TheftAmount = theftAmount;
             report.IncidentCount = incidentCount;
             report.Expenses = expenses;
+            report.WagesDue = wagesDue;
             report.PassiveNetTotal = passiveNet;
             report.PassiveVenues = passiveResults;
             // D-14 haftalık sıralama ekranı: oyuncunun brüt mekân geliri hafta boyunca birikir.

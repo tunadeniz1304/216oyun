@@ -112,6 +112,12 @@ namespace HouseEdge.Core.Contracts
         public int TheftAmount = 0;
         public int IncidentCount = 0;
         public ExpenseBreakdown Expenses = new ExpenseBreakdown();
+        /// <summary>
+        /// FIX-24 (BUG-R11-07): gecenin maas borcu (odenen + odenmeyen). Nakit
+        /// yetmediginde Expenses.Wages 0 kalir; rapor Wages satirini yine de
+        /// listeler ve odenmeyen kismi not olarak yazar.
+        /// </summary>
+        public int WagesDue = 0;
         public int PassiveNetTotal = 0;
 
         /// <summary>Bu gece çalışan pasif (müdürlü) mekânların tek tek sonuçları; toplamı PassiveNetTotal'dır. Rapor UI satırları buradan çizer (HC).</summary>
