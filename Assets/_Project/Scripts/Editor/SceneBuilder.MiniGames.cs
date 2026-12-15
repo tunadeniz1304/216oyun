@@ -345,6 +345,8 @@ namespace HouseEdge.Editor
             SetSerializedRef(visuals, "slotCabinetSprite", FindSprite(ctx, "ui_slot_cabinet_a"));
             SetSerializedRef(visuals, "hiLoFeltSprite", FindSprite(ctx, "ui_table_felt_hilo_a"));
             SetSerializedRef(visuals, "chipBlankSprite", FindSprite(ctx, "ui_rp3_chip_a"));
+            // FIX-15: seçili rulet bahis hücresinin altın kapsülü (9-slice pill).
+            SetSerializedRef(visuals, "roulettePillSprite", FindSprite(ctx, "ui_pill_bg_a"));
             var sprites = new List<UnityEngine.Object>();
             string atlasPath = ArtGeneratedFolder + "/ui_slot_symbols_a.png";
             UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(atlasPath);

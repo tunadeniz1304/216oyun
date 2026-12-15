@@ -910,6 +910,8 @@ namespace HouseEdge.Editor
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.spritePixelsPerUnit = pixelsPerUnit;
                 importer.filterMode = FilterMode.Bilinear;
+                // FIX-15: kart sprite'ları 256x360 net vektör; mipmap kapalı.
+                importer.mipmapEnabled = false;
                 importer.textureCompression = TextureImporterCompression.Compressed;
                 importer.alphaIsTransparency = true;
                 EditorUtility.SetDirty(importer);
