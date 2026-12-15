@@ -1,3 +1,5 @@
+using HouseEdge.Core;
+using HouseEdge.Core.Contracts;
 using System.Globalization;
 using HouseEdge.Managers;
 using HouseEdge.UI.Theme;
@@ -229,6 +231,50 @@ namespace HouseEdge.UI
         private readonly TextMeshProUGUI[] _resolutionSubs = new TextMeshProUGUI[2];
         private readonly GameObject[] _resolutionBadges = new GameObject[2];
         private GameObject _panelObject;
+        private NightController _night;
+        private SaveSlotsPanel _slots;
+        private Button _saveButton;
+        private Button _backButton;
+        private bool _exitArmed;
+
+        public void BindGameplay(NightController night, SaveSlotsPanel slots)
+        {
+            _night = night;
+            _slots = slots;
+        }
+
+        private void SetBackLabel(string text)
+        {
+            if (_backButton != null)
+                UiLookup.SetText(UiLookup.FindText(_backButton.transform, "Label"), text);
+        }
+
+        private void BackToMenu()
+        {
+            AudioManager.Click();
+            var session = GameSession.Instance;
+            if (session != null && session.HasActiveGame)
+            {
+                // An active hand and the live simulation cannot be restored from a Plan save.
+                if (session.State.CurrentPhase != NightPhase.Plan)
+                {
+                    if (!_exitArmed)
+                    {
+                        _exitArmed = true;
+                        SetBackLabel("Exit without saving?");
+                        return;
+                    }
+                }
+                else if (!session.SaveNightEnd())
+                {
+                    SetBackLabel("Save failed · Retry");
+                    return;
+                }
+            }
+            Close();
+            SceneFlow.LoadMainMenu();
+        }
+
         private int _selectedResolutionHeight = 1080;
         private int _selectedWidth = 1920;
         private int _selectedHeight = 1080;
@@ -299,17 +345,11 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "Resolution1920Button", delegate { AudioManager.Click(); SetResolution(1920, 1080); });
             UiLookup.FindButton(transform, "Resolution720Button", delegate { AudioManager.Click(); SetResolution(1280, 720); });
             UiLookup.FindButton(transform, "ResumeButton", delegate { AudioManager.Click(); Close(); });
-            UiLookup.FindButton(transform, "BackToMenuButton", delegate
+            _backButton = UiLookup.FindButton(transform, "BackToMenuButton", BackToMenu);
+            _saveButton = UiLookup.FindButton(transform, "SaveGameButton", delegate
             {
                 AudioManager.Click();
-                // Kosuyu kaybetmemek icin menuye donmeden once otomatik kayit.
-                HouseEdge.Core.GameSession session = HouseEdge.Core.GameSession.Instance;
-                if (session != null && session.State != null)
-                {
-                    session.SaveToSlot(HouseEdge.Core.Contracts.SaveSlots.Autosave);
-                }
-                Close();
-                HouseEdge.Core.SceneFlow.LoadMainMenu();
+                if (_slots != null) _slots.OpenForSave();
             });
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             UiFontRegistry.ApplyTitle(title);
@@ -344,7 +384,8 @@ namespace HouseEdge.UI
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
-                if (IsOpen) Close();
+                if (IsOpen && _slots != null && _slots.IsOpen) _slots.Close();
+                else if (IsOpen) Close();
                 else Open();
             }
         }
@@ -354,12 +395,34 @@ namespace HouseEdge.UI
             SyncFromAudio();
             SyncTutorialToggle();
             RefreshResolutionSelection();
+            var session = GameSession.Instance;
+            bool gameplay = gameObject.scene.name != SceneNames.MainMenu
+                && session != null && session.HasActiveGame;
+            bool canSave = gameplay && session.State.CurrentPhase == NightPhase.Plan;
+            if (_night != null) _night.SettingsOpen = true;
+            if (_saveButton != null)
+            {
+                _saveButton.gameObject.SetActive(gameplay && _slots != null);
+                _saveButton.interactable = canSave;
+                UiLookup.SetText(UiLookup.FindText(_saveButton.transform, "Label"),
+                    canSave ? "SAVE GAME" : "SAVE IN PLAN");
+            }
+            _exitArmed = false;
+            if (_backButton != null) _backButton.gameObject.SetActive(gameplay);
+            SetBackLabel(canSave ? "Save & return to menu" : "Back to menu");
             SetPanelVisible(true);
             IsOpen = true;
         }
 
+        private void OnDisable()
+        {
+            if (_night != null) _night.SettingsOpen = false;
+        }
+
         public void Close()
         {
+            if (_night != null) _night.SettingsOpen = false;
+            if (IsOpen && _slots != null && _slots.IsOpen) _slots.Close();
             SetPanelVisible(false);
             IsOpen = false;
         }

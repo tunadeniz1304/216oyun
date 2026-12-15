@@ -25,6 +25,8 @@ namespace HouseEdge.UI
         private GameSession _session;
         private Transform _cardsRoot;
         private int _armedDeleteSlot = -1;
+        private int _armedSaveSlot = -1;
+        private bool _saving;
 
         public event Action<int> SlotPicked;
         public event Action Closed;
@@ -69,13 +71,21 @@ namespace HouseEdge.UI
             Refresh();
         }
 
-        public void Open()
+        public void Open() => OpenPanel(false);
+
+        public void OpenForSave() => OpenPanel(true);
+
+        private void OpenPanel(bool saving)
         {
+            _saving = saving;
+            _armedSaveSlot = -1;
+            transform.SetAsLastSibling();
+            UiLookup.SetText(UiLookup.FindText(transform, "TitleText"), saving ? "SAVE GAME" : "LOAD GAME");
             EnsureInitialized();
             if (_session == null) _session = GameSession.Instance;
             _armedDeleteSlot = -1;
-            gameObject.SetActive(true);
-            Refresh();
+            if (gameObject.activeSelf) Refresh();
+            else gameObject.SetActive(true); // OnEnable refreshes the cards.
             UiPopTween tween = UiPopTween.Ensure(gameObject);
             if (tween != null)
             {
@@ -97,14 +107,13 @@ namespace HouseEdge.UI
             if (_cardsRoot == null) _cardsRoot = UiLookup.FindChild(transform, "CardsRoot");
             if (_cardsRoot == null) return;
             UiLookup.ClearChildren(_cardsRoot);
-            _armedDeleteSlot = -1;
-
             List<SaveSlotSummary> summaries = _session != null
                 ? _session.GetSlotSummaries()
                 : EmptySummaries();
             for (int i = 0; i < summaries.Count; i++)
             {
-                BuildCard(_cardsRoot, summaries[i]);
+                if (!_saving || SaveSlots.IsManual(summaries[i].SlotId))
+                    BuildCard(_cardsRoot, summaries[i]);
             }
         }
 
@@ -424,6 +433,17 @@ namespace HouseEdge.UI
 
             int slotId = summary.SlotId;
             Rect loadRect = CardButtonRect(false);
+            if (_saving)
+            {
+                bool occupied = summary.FileExists || summary.Exists;
+                Button save = AddFixedButton(card.transform, "SaveButton",
+                    _armedSaveSlot == slotId ? "Confirm overwrite" : occupied ? "Overwrite" : "Save",
+                    new Vector2(loadRect.x, loadRect.y),
+                    new Vector2(CardButtonRect(true).xMax - loadRect.x, loadRect.height),
+                    LoadButtonColor, LoadButtonTextColor, true, GameIcon.Check, UiTheme.Ink900);
+                save.onClick.AddListener(delegate { SaveManual(slotId); });
+                return;
+            }
             Button loadButton = AddFixedButton(card.transform, "LoadButton", "Load",
                 new Vector2(loadRect.x, loadRect.y), new Vector2(loadRect.width, loadRect.height),
                 LoadButtonColor, LoadButtonTextColor, summary.Exists, GameIcon.Play, UiTheme.Ink900);
@@ -478,6 +498,26 @@ namespace HouseEdge.UI
             return true;
         }
 
+        private void SaveManual(int slotId)
+        {
+            AudioManager.Click();
+            if (_session == null || _session.State == null || !SaveSlots.IsManual(slotId)
+                || _session.State.CurrentPhase != NightPhase.Plan) return;
+
+            if (_session.HasSlot(slotId) && _armedSaveSlot != slotId)
+            {
+                _armedSaveSlot = slotId;
+                Refresh();
+                return;
+            }
+
+            _armedSaveSlot = -1;
+            bool saved = _session.SaveToSlot(slotId);
+            UiLookup.SetText(UiLookup.FindText(transform, "TitleText"),
+                saved ? "SAVED TO SLOT " + slotId : "SAVE FAILED · TRY AGAIN");
+            Refresh();
+        }
+
         private void OnDeleteClicked(int slotId)
         {
             if (_armedDeleteSlot != slotId)
@@ -493,7 +533,8 @@ namespace HouseEdge.UI
             if (_session != null)
             {
                 _session.DeleteSlot(slotId);
-                _session.ShowToast(SaveSlots.DisplayName(slotId) + " deleted.");
+                _session.ShowToast(SaveSlots.DisplayName(slotId)
+                    + (_session.HasSlot(slotId) ? " could not be deleted." : " deleted."));
             }
             Refresh();
         }

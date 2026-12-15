@@ -761,6 +761,7 @@ namespace HouseEdge.Editor
             // W2b: sokakta yalnizca kiyafet magazasi (personel mekanda); sol-alt dugmesiyle acilir.
             InstantiatePanel(ctx, "WardrobeShopPanel", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "SaveSlotsPanel", canvas, false);
             InstantiatePanel(ctx, "ToastView", canvas);
             InstantiateNarrativePanels(ctx, canvas);
             BuildStreetAtmosphere(ctx, scene, canvas); // RP-5: sokak lambası, yağmur, vinyet, strobe, HUD pop/coin

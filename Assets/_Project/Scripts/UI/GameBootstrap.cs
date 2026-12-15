@@ -208,6 +208,8 @@ namespace HouseEdge.UI
             if (careerPanel != null) careerPanel.Bind(session, milestoneManager);
 
             var pausePanel = FindInScene<PauseSettingsPanel>();
+            if (pausePanel != null)
+                pausePanel.BindGameplay(nightController, FindInScene<SaveSlotsPanel>());
 
             var creationPanel = FindInScene<CharacterCreationPanel>();
             if (creationPanel != null)

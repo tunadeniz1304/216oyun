@@ -168,6 +168,7 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "RankingPanel", canvas);
             InstantiatePanel(ctx, "ThemeSetBadge", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "SaveSlotsPanel", canvas, false);
             InstantiatePanel(ctx, "ToastView", canvas);
             InstantiateNarrativePanels(ctx, canvas);
             BuildVenueAtmosphere(ctx, scene, canvas); // RP-5: ışıklar, vinyet, strobe, HUD pop/coin, ses eşlemesi

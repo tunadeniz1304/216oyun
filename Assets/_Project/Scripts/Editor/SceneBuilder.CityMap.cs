@@ -749,6 +749,7 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "CityMapPanel", canvas);
             InstantiatePanel(ctx, "RankingPanel", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);
+            InstantiatePanel(ctx, "SaveSlotsPanel", canvas, false);
             InstantiatePanel(ctx, "ToastView", canvas);
         }
     }
