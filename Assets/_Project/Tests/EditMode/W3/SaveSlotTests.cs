@@ -254,6 +254,15 @@ namespace HouseEdge.Tests.W3
         }
 
         [Test]
+        public void SaveSlots_InGameSaveKeepsTheGameVisible_MenuLoadUsesIllustration()
+        {
+            // Oyun içi Save'de menü illüstrasyonu kapanır, oyun karartmanın altında
+            // görünür kalır; ana menü Load görünümü illüstrasyonu kullanır (BUG-R7-08).
+            Assert.IsFalse(HouseEdge.UI.SaveSlotsPanel.ShowsMenuBackdrop(true));
+            Assert.IsTrue(HouseEdge.UI.SaveSlotsPanel.ShowsMenuBackdrop(false));
+        }
+
+        [Test]
         public void MainMenuContinue_LoadsAutosaveDirectly_SlotsOnlyWithoutIt()
         {
             // QA rehberi: Continue son otomatik kaydı yükler; Load Game kartları açar.

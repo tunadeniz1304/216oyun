@@ -75,10 +75,24 @@ namespace HouseEdge.UI
 
         public void OpenForSave() => OpenPanel(true);
 
+        /// <summary>
+        /// Menü illüstrasyonu zemini (BUG-R7-08) yalnız ana menüden açılan Load
+        /// görünümü içindir; oyun içi Save'de oyun karartmanın altında görünür kalır.
+        /// Eskiden mekânda Save'e basınca ekranı sokak illüstrasyonu kaplıyor, oyun
+        /// mekândan çıkmış gibi görünüyordu.
+        /// </summary>
+        public static bool ShowsMenuBackdrop(bool saving)
+        {
+            return !saving;
+        }
+
         private void OpenPanel(bool saving)
         {
             _saving = saving;
             _armedSaveSlot = -1;
+            GameObject backdrop = UiLookup.FindObject(transform, "BackdropImage");
+            if (backdrop != null && backdrop.activeSelf != ShowsMenuBackdrop(saving))
+                backdrop.SetActive(ShowsMenuBackdrop(saving));
             transform.SetAsLastSibling();
             UiLookup.SetText(UiLookup.FindText(transform, "TitleText"), saving ? "SAVE GAME" : "LOAD GAME");
             EnsureInitialized();
