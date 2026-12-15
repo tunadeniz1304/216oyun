@@ -69,6 +69,17 @@ namespace HouseEdge.Tests.UXDEF
             Assert.AreEqual(restAlpha, StreetMiniTableLayout.ShellShadowAlphaForLift(-5f), 0.0001f);
         }
 
+        [Test]
+        public void ShellCups_StayOpaqueWhileNotClickable()
+        {
+            // Kupalar bosta / karistirmada / acilista tiklanamaz; Button'un varsayilan
+            // disabledColor'i (alfa 0.5) cuhayi kupalarin icinden gosteriyordu.
+            Color tint = StreetMiniTableView.CupDisabledTint;
+            Assert.AreEqual(1f, tint.a, 0.0001f, "devre disi kupa tam opak");
+            Assert.GreaterOrEqual(Mathf.Min(tint.r, Mathf.Min(tint.g, tint.b)), 0.9f,
+                "devre disi kupa kararmaz; secim aninla ayni krem tonda kalir");
+        }
+
         // ------------------------------------------------------------
         // 2. Hi-Lo cuha yerlesimi (yalniz yerlesim)
         // ------------------------------------------------------------

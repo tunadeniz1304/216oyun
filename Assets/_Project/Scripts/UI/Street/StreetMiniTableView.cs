@@ -596,6 +596,11 @@ namespace HouseEdge.UI
         // okunur kalsın diye devre dışı tonu hafif tutulur (Green500 × 0.94 / Ink900 = 4.72:1).
         public static readonly Color DisabledGreenTint = new Color(0.94f, 0.94f, 0.94f, 1f);
 
+        // Kupalar yalnız "Pick a cup" anında tıklanır; geri kalan zamanda (boşta,
+        // karıştırma, açılış) Button varsayılan disabledColor'ı (alfa 0.5) kupaları
+        // cam gibi yarı saydam gösteriyordu. Devre dışı ton tam opak kalır.
+        public static readonly Color CupDisabledTint = Color.white;
+
         public static Color GuessBackground(bool selected)
         {
             return selected ? UiTheme.Gold400 : UiTheme.Cream100;
@@ -697,7 +702,12 @@ namespace HouseEdge.UI
                     relay.HoverChanged = delegate(bool on) { _cupHovered[index] = on; };
                 }
                 if (_cupButtons[i] != null)
+                {
+                    ColorBlock cupColors = _cupButtons[i].colors;
+                    cupColors.disabledColor = CupDisabledTint;
+                    _cupButtons[i].colors = cupColors;
                     _cupButtons[i].onClick.AddListener(delegate { OnCupButtonClicked(index); });
+                }
                 _cupMarks[i] = UiLookup.FindImage(transform, "ShellVisual/CupMark" + i);
                 if (_cupMarks[i] != null)
                 {
