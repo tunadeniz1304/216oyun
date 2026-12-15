@@ -44,6 +44,59 @@ namespace HouseEdge.UI
         private const float SelectedRingInset = 10f;
         private const float SelectedGlowSize = 172f;
 
+        // FIX-9 (VP8-16): tasinma onayi tek ozet karti + net buton satiri.
+        // SceneBuilder.CityMap ve EditMode sinir kutusu testleri ayni sabitleri kullanir.
+        public const float ConfirmPanelX = 640f;
+        public const float ConfirmPanelY = 280f;
+        public const float ConfirmPanelWidth = 640f;
+        public const float ConfirmPanelHeight = 520f;
+        public const float ConfirmHeaderTop = 14f;
+        public const float ConfirmHeaderHeight = 56f;
+        public const float ConfirmTitleFontSize = 28f;
+        public const float ConfirmTitleMinFontSize = 18f;
+        public const float ConfirmSummaryX = 24f;
+        public const float ConfirmSummaryTop = 88f;
+        public const float ConfirmSummaryWidth = 592f;
+        public const float ConfirmSummaryHeight = 286f;
+        public const float ConfirmRowX = 16f;
+        public const float ConfirmRowTop = 10f;
+        public const float ConfirmRowWidth = 560f;
+        public const float ConfirmRowHeight = 50f;
+        public const float ConfirmRowPitch = 54f;
+        public const int ConfirmRowCount = 5;
+        public const float ConfirmFailureTop = 382f;
+        public const float ConfirmButtonTop = 442f;
+        public const float ConfirmButtonHeight = 56f;
+        public const float ConfirmButtonX = 24f;
+        public const float ConfirmButtonWidth = 340f;
+        public const float CancelButtonX = 380f;
+        public const float CancelButtonWidth = 236f;
+        public const float ConfirmValueFontSize = 19f;
+        public const float ConfirmValueMinFontSize = 15f;
+        public const float ConfirmButtonFontSize = 22f;
+        public const float ConfirmTitleRightPadding = 24f;
+        public const float ConfirmDimAlpha = 0.66f;
+        public const float ConfirmSwitchPillWidth = 86f;
+        public const float ConfirmSwitchPillHeight = 28f;
+
+        public static readonly Color ConfirmDimColor = new Color(
+            UiTheme.Navy900.r, UiTheme.Navy900.g, UiTheme.Navy900.b, ConfirmDimAlpha);
+        public static readonly Color ConfirmSummaryColor = UiTheme.Hex("162132");
+        public static readonly Color ConfirmRowButtonColor = UiTheme.Hex("243A50");
+        public static readonly Color ConfirmRowLabelColor = UiTheme.Light400;
+        public static readonly Color ConfirmRowValueColor = UiTheme.Light100;
+        public static readonly Color ConfirmCashValueColor = UiTheme.Gold400;
+        public static readonly Color ConfirmButtonColor = UiTheme.Green500;
+        public static readonly Color ConfirmButtonTextColor = UiTheme.Ink900;
+        public static readonly Color CancelButtonColor = UiTheme.Cream100;
+        public static readonly Color CancelButtonTextColor = UiTheme.Ink900;
+
+        /// <summary>Onay acilirken karartilan harita kromu (arka planda yalniz harita kalir).</summary>
+        public static readonly string[] ConfirmHiddenNodeNames =
+        {
+            "DetailCard", "CityLeaderboardCard", "CityMilestonesCard", "ActionBar"
+        };
+
         [SerializeField] private Sprite pinCasinoSprite;
         [SerializeField] private Sprite pinClubSprite;
         [SerializeField] private Sprite pinDiceSprite;
@@ -79,14 +132,53 @@ namespace HouseEdge.UI
         private GameObject _confirmRoot;
         private TextMeshProUGUI _confirmTitleText;
         private TextMeshProUGUI _confirmBodyText;
+        private TextMeshProUGUI _confirmNewVenueText;
+        private TextMeshProUGUI _confirmTransportText;
+        private TextMeshProUGUI _confirmCashText;
+        private TextMeshProUGUI _confirmFailureText;
+        private GameObject _itemsSwitch;
+        private GameObject _oldVenueSwitch;
         private Button _confirmButton;
         private Button _itemsModeButton;
         private TextMeshProUGUI _itemsModeLabel;
         private Button _oldVenueButton;
         private TextMeshProUGUI _oldVenueLabel;
+        private readonly List<GameObject> _confirmHiddenRoots = new List<GameObject>();
         private CityMapPin _pendingPin;
         private RelocationOptions _pendingOptions = new RelocationOptions();
         private bool _confirmOpen;
+
+        // ---- Onay penceresi 1920x1080 sinir kutusu yardimcilari ----
+
+        public static Rect ConfirmPanelScreenRect()
+        {
+            return new Rect(ConfirmPanelX, ConfirmPanelY, ConfirmPanelWidth, ConfirmPanelHeight);
+        }
+
+        public static Rect ConfirmSummaryScreenRect()
+        {
+            return new Rect(ConfirmPanelX + ConfirmSummaryX, ConfirmPanelY + ConfirmSummaryTop,
+                ConfirmSummaryWidth, ConfirmSummaryHeight);
+        }
+
+        public static Rect ConfirmRowScreenRect(int rowIndex)
+        {
+            return new Rect(ConfirmPanelX + ConfirmSummaryX + ConfirmRowX,
+                ConfirmPanelY + ConfirmSummaryTop + ConfirmRowTop + rowIndex * ConfirmRowPitch,
+                ConfirmRowWidth, ConfirmRowHeight);
+        }
+
+        public static Rect ConfirmButtonScreenRect()
+        {
+            return new Rect(ConfirmPanelX + ConfirmButtonX, ConfirmPanelY + ConfirmButtonTop,
+                ConfirmButtonWidth, ConfirmButtonHeight);
+        }
+
+        public static Rect CancelButtonScreenRect()
+        {
+            return new Rect(ConfirmPanelX + CancelButtonX, ConfirmPanelY + ConfirmButtonTop,
+                CancelButtonWidth, ConfirmButtonHeight);
+        }
 
         private class LeaderboardRowView
         {
@@ -169,6 +261,10 @@ namespace HouseEdge.UI
             _confirmRoot = UiLookup.FindObject(transform, "RelocationConfirmPanel");
             _confirmTitleText = UiLookup.FindText(transform, "RelocationConfirmPanel/TitleText");
             _confirmBodyText = UiLookup.FindText(transform, "RelocationConfirmPanel/BodyText");
+            _confirmNewVenueText = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/NewVenueRow/ValueText");
+            _confirmTransportText = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/TransportRow/ValueText");
+            _confirmCashText = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/CashRow/ValueText");
+            _confirmFailureText = UiLookup.FindText(transform, "RelocationConfirmPanel/FailureText");
             _confirmButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/ConfirmButton", delegate
             {
                 AudioManager.Click();
@@ -179,18 +275,23 @@ namespace HouseEdge.UI
                 AudioManager.Click();
                 CloseConfirmation();
             });
-            _itemsModeButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/ItemsModeButton", delegate
+            _itemsModeButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/SummaryCard/ItemsModeButton", delegate
             {
                 AudioManager.Click();
                 ToggleItemsMode();
             });
-            _itemsModeLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/ItemsModeButton/Label");
-            _oldVenueButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/OldVenueButton", delegate
+            _itemsModeLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/ItemsModeButton/Label");
+            Transform itemsSwitch = UiLookup.FindChild(transform, "RelocationConfirmPanel/SummaryCard/ItemsModeButton/SwitchPill");
+            _itemsSwitch = itemsSwitch != null ? itemsSwitch.gameObject : null;
+            _oldVenueButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton", delegate
             {
                 AudioManager.Click();
                 ToggleOldVenueDisposition();
             });
-            _oldVenueLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/OldVenueButton/Label");
+            _oldVenueLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton/Label");
+            Transform oldVenueSwitch = UiLookup.FindChild(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton/SwitchPill");
+            _oldVenueSwitch = oldVenueSwitch != null ? oldVenueSwitch.gameObject : null;
+            StyleConfirmRuntimeButtons();
             if (_session == null) _session = GameSession.Instance;
             HideConflictingHudCards();
         }
@@ -272,6 +373,7 @@ namespace HouseEdge.UI
         private void OnDisable()
         {
             if (_controller != null) _controller.VenueSelected -= OnVenueSelected;
+            RestoreConfirmChrome();
             RestoreTutorialAfterMap();
         }
 
@@ -1202,6 +1304,7 @@ namespace HouseEdge.UI
                 : OldVenueDisposition.Sell;
             _confirmOpen = true;
             if (_confirmRoot != null) _confirmRoot.SetActive(true);
+            HideConfirmChrome();
             RefreshConfirmation();
         }
 
@@ -1210,6 +1313,33 @@ namespace HouseEdge.UI
             _confirmOpen = false;
             _pendingPin = null;
             if (_confirmRoot != null && _confirmRoot.activeSelf) _confirmRoot.SetActive(false);
+            RestoreConfirmChrome();
+        }
+
+        // Onay acilirken detay karti + liderlik/milestone + aksiyon cubugu
+        // gizlenir; boylece yari saydam lacivert backdrop arkasinda yalniz
+        // sehr haritasi kalir (VP8-16).
+        private void HideConfirmChrome()
+        {
+            if (_confirmHiddenRoots.Count > 0) return;
+            Transform scope = transform.Find("CityMapRoot");
+            if (scope == null) scope = transform;
+            for (int i = 0; i < ConfirmHiddenNodeNames.Length; i++)
+            {
+                Transform node = UiLookup.FindChild(scope, ConfirmHiddenNodeNames[i]);
+                if (node == null || !node.gameObject.activeSelf) continue;
+                node.gameObject.SetActive(false);
+                _confirmHiddenRoots.Add(node.gameObject);
+            }
+        }
+
+        private void RestoreConfirmChrome()
+        {
+            for (int i = 0; i < _confirmHiddenRoots.Count; i++)
+            {
+                if (_confirmHiddenRoots[i] != null) _confirmHiddenRoots[i].SetActive(true);
+            }
+            _confirmHiddenRoots.Clear();
         }
 
         private void ToggleItemsMode()
@@ -1234,23 +1364,126 @@ namespace HouseEdge.UI
         {
             if (!_confirmOpen || _pendingPin == null || EnsureController() == null) return;
             RelocationPreview preview = _controller.PreviewSelectedPin(_pendingOptions);
-            UiLookup.SetText(_confirmTitleText, "Relocate to " + preview.TargetNameEn);
-            UiLookup.SetText(_confirmBodyText, FormatPreviewBody(preview, _session != null ? _session.State : null));
-            UiLookup.SetText(_itemsModeLabel, _pendingOptions.ItemHandling == RelocationItemHandling.TransportItems
-                ? "Items: move (unfitting sold)"
-                : "Items: sell all");
-            if (_oldVenueButton != null) _oldVenueButton.interactable = preview.PassiveEligible;
-            UiLookup.SetText(_oldVenueLabel, FormatOldVenueLabel(preview));
-            if (_confirmButton != null) _confirmButton.interactable = preview.CanRelocate;
+            GameState state = _session != null ? _session.State : null;
+            UiLookup.SetText(_confirmTitleText, FormatConfirmTitle(preview));
+            UiLookup.SetText(_confirmNewVenueText, FormatNewVenueValue(preview));
+            UiLookup.SetText(_itemsModeLabel, FormatItemsValue(preview, _pendingOptions));
+            UiLookup.SetText(_confirmTransportText, FormatTransportValue(preview));
+            UiLookup.SetText(_oldVenueLabel, FormatOldVenueValue(preview));
+            UiLookup.SetText(_confirmCashText, FormatCashAfterValue(preview));
+            if (_confirmBodyText != null) UiLookup.SetText(_confirmBodyText, "");
+            bool failed = preview != null && !preview.CanRelocate;
+            if (_confirmFailureText != null)
+            {
+                UiLookup.SetText(_confirmFailureText, failed ? FormatPreviewFailure(preview.ReasonCode) : "");
+                if (_confirmFailureText.gameObject.activeSelf != failed)
+                    _confirmFailureText.gameObject.SetActive(failed);
+            }
+            bool hasOldVenue = state != null && RelocationCalculator.FindActiveVenue(state) != null;
+            if (_oldVenueButton != null)
+            {
+                if (_oldVenueButton.gameObject.activeSelf != hasOldVenue)
+                    _oldVenueButton.gameObject.SetActive(hasOldVenue);
+                _oldVenueButton.interactable = hasOldVenue && preview != null && preview.PassiveEligible;
+            }
+            if (_oldVenueSwitch != null)
+            {
+                bool showOldSwitch = hasOldVenue && preview != null && preview.PassiveEligible;
+                if (_oldVenueSwitch.activeSelf != showOldSwitch) _oldVenueSwitch.SetActive(showOldSwitch);
+            }
+            if (_itemsSwitch != null && !_itemsSwitch.activeSelf) _itemsSwitch.SetActive(true);
+            if (_confirmButton != null) _confirmButton.interactable = preview != null && preview.CanRelocate;
         }
 
-        private string FormatOldVenueLabel(RelocationPreview preview)
+        // ---- Onay penceresi tek ozet formatlayicilari (saf, test edilebilir) ----
+
+        public static string FormatConfirmTitle(RelocationPreview preview)
         {
-            if (preview == null) return "Old venue";
-            if (preview.PassiveEligible && preview.WillKeepPassive) return "Old venue: keep passive (manager)";
-            if (preview.PassiveEligible) return "Old venue: sell for " + HudTextFormatter.FormatCash(preview.SaleValue);
-            if (preview.SaleValue > 0) return "Old venue: sold for " + HudTextFormatter.FormatCash(preview.SaleValue);
-            return "Old venue: sold";
+            if (preview == null || string.IsNullOrEmpty(preview.TargetNameEn)) return "Relocate";
+            return "Relocate to " + preview.TargetNameEn;
+        }
+
+        public static string FormatNewVenueValue(RelocationPreview preview)
+        {
+            if (preview == null) return "";
+            return HudTextFormatter.FormatCash(preview.PurchasePrice)
+                + " · rent " + HudTextFormatter.FormatCash(preview.NewBaseRentPerNight) + "/night";
+        }
+
+        public static string FormatItemsValue(RelocationPreview preview, RelocationOptions options)
+        {
+            if (preview == null) return "";
+            if (options != null && options.ItemHandling == RelocationItemHandling.SellItems)
+            {
+                return preview.ItemSaleProceeds > 0
+                    ? "Sell all items " + HudTextFormatter.FormatSignedCash(preview.ItemSaleProceeds)
+                    : "Sell all items";
+            }
+            if (preview.ItemsToMove == 0 && preview.ItemsToSell == 0) return "No items to move";
+            if (preview.ItemsToMove == 0 && preview.ItemsToSell > 0)
+            {
+                return preview.ItemSaleProceeds > 0
+                    ? "Sell all items " + HudTextFormatter.FormatSignedCash(preview.ItemSaleProceeds)
+                    : "Sell all items";
+            }
+            string text = "Move " + preview.ItemsToMove + (preview.ItemsToMove == 1 ? " item" : " items");
+            if (preview.ItemsToSell > 0)
+            {
+                text += " · " + preview.ItemsToSell + " sold "
+                    + HudTextFormatter.FormatSignedCash(preview.ItemSaleProceeds);
+            }
+            return text;
+        }
+
+        public static string FormatTransportValue(RelocationPreview preview)
+        {
+            if (preview == null || preview.TransportCost <= 0) return "$0";
+            string cash = HudTextFormatter.FormatCash(preview.TransportCost);
+            return cash.StartsWith("$") ? "-" + cash : cash;
+        }
+
+        public static string FormatOldVenueValue(RelocationPreview preview)
+        {
+            if (preview == null) return "";
+            if (preview.PassiveEligible && preview.WillKeepPassive) return "Kept passive (manager runs it)";
+            if (preview.SaleValue > 0) return "Sold for " + HudTextFormatter.FormatSignedCash(preview.SaleValue);
+            return "Sold";
+        }
+
+        public static string FormatCashAfterValue(RelocationPreview preview)
+        {
+            return preview != null ? HudTextFormatter.FormatCash(preview.CashAfter) : "";
+        }
+
+        private void StyleConfirmRuntimeButtons()
+        {
+            Button cancel = UiLookup.FindComponent<Button>(transform, "RelocationConfirmPanel/CancelButton");
+            UiRoundedStyle.ApplyPrefabButton(_confirmButton, ConfirmButtonColor, ConfirmButtonTextColor, "green",
+                ConfirmButtonFontSize, 16f);
+            UiRoundedStyle.ApplyPrefabButton(cancel, CancelButtonColor, CancelButtonTextColor, "cream",
+                ConfirmButtonFontSize, 16f);
+            StyleConfirmRowButton(_itemsModeButton);
+            StyleConfirmRowButton(_oldVenueButton);
+        }
+
+        private static void StyleConfirmRowButton(Button button)
+        {
+            if (button == null) return;
+            Image image = button.GetComponent<Image>();
+            if (image == null) return;
+            UiRoundedStyle.ApplySurface(image, ConfirmRowButtonColor);
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.12f, 1.10f, 1.04f, 1f),
+                pressedColor = new Color(0.88f, 0.86f, 0.82f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.62f, 0.62f, 0.58f, 0.72f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
         }
 
         /// <summary>Onay gövdesi (İngilizce, D-18): bedel, eski mekân, eşyalar, net nakit, kira.</summary>

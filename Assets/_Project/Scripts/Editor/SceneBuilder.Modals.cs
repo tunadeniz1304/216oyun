@@ -644,10 +644,15 @@ namespace HouseEdge.Editor
         {
             var panelComponent = root.gameObject.AddComponent<WardrobeShopPanel>();
             AddModalDim(root);
-            // BUG-R7-03/04: panel 800 px yuksek (y 140..940) — baslik kesilmez,
-            // alt guvenli bant (kompakt balon) bos kalir.
+            SetModalDimAlpha(root, 0.72f);
+            // FIX-9 (VP8-09): 1280x820 panel (y 130..950). Oranlar
+            // WardrobeShopPanel sabitlerinden gelir; 1920x1080 sinir kutusu
+            // testi ayni dikdortgenleri dogrular.
+            float panelWidth = WardrobeShopPanel.PanelWidth;
+            float panelHeight = WardrobeShopPanel.PanelHeight;
             var panel = PanelRoot(ctx, root, "ShopPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-640f, -400f), new Vector2(640f, 400f), PanelVariant.Navy);
+                new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f),
+                new Vector2(panelWidth * 0.5f, panelHeight * 0.5f), PanelVariant.Navy);
             AddModalHeader(ctx, panel, "CLOTHING SHOP", UiTheme.HudCreditIconKey, false);
             TextMeshProUGUI shopTitle = UiLookup.FindText(panel, "TitleText");
             if (shopTitle != null)
@@ -660,9 +665,13 @@ namespace HouseEdge.Editor
                 shopTitle.textWrappingMode = TextWrappingModes.NoWrap;
                 shopTitle.overflowMode = TextOverflowModes.Ellipsis;
                 RectTransform titleRect = shopTitle.rectTransform;
-                titleRect.offsetMin = new Vector2(64f, 2f);
-                titleRect.offsetMax = new Vector2(-150f, -2f);
+                titleRect.anchorMin = new Vector2(0f, 0f);
+                titleRect.anchorMax = new Vector2(1f, 1f);
+                titleRect.offsetMin = new Vector2(64f, 4f);
+                titleRect.offsetMax = new Vector2(-150f, -4f);
             }
+
+            // Ust satir: Prestige + Cash (sol) · Quality cipi (sag).
             var prestigeTextObj = MakeText(ctx, panel, "PrestigeText", "", 22f, TextAlignmentOptions.Left, false, UiTheme.Light100);
             ApplyFont(prestigeTextObj, ctx.BodySemiBoldFont ?? ctx.BodyFont);
             prestigeTextObj.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -670,21 +679,25 @@ namespace HouseEdge.Editor
             prestigeTextObj.overflowMode = TextOverflowModes.Ellipsis;
             prestigeTextObj.enableAutoSizing = true;
             prestigeTextObj.fontSizeMax = 22f;
-            prestigeTextObj.fontSizeMin = 15f;
-            PlacePanelText(prestigeTextObj.transform, 24f, 78f, 1232f, 28f);
-            var effectsTextObj = MakeText(ctx, panel, "EffectsText", "", 20f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalBodyText);
-            effectsTextObj.textWrappingMode = TextWrappingModes.Normal;
-            effectsTextObj.overflowMode = TextOverflowModes.Ellipsis;
-            effectsTextObj.enableAutoSizing = true;
-            effectsTextObj.fontSizeMax = 20f;
-            effectsTextObj.fontSizeMin = 14f;
-            effectsTextObj.verticalAlignment = VerticalAlignmentOptions.Top;
-            PlacePanelText(effectsTextObj.transform, 24f, 114f, 1232f, 48f);
+            prestigeTextObj.fontSizeMin = 16f;
+            PlacePanelText(prestigeTextObj.transform, 24f, WardrobeShopPanel.SummaryTop, 740f, 32f);
 
-            // Sol: parca listesi (kendi kaydirma alani; 12 satir).
+            var qualityTextObj = MakeText(ctx, panel, "QualityText", "Quality: Standard", 21f,
+                TextAlignmentOptions.Right, false, UiTheme.Gold400);
+            ApplyFont(qualityTextObj, ctx.BodyBoldFont ?? ctx.BodyFont);
+            qualityTextObj.verticalAlignment = VerticalAlignmentOptions.Middle;
+            qualityTextObj.textWrappingMode = TextWrappingModes.NoWrap;
+            qualityTextObj.overflowMode = TextOverflowModes.Ellipsis;
+            qualityTextObj.enableAutoSizing = true;
+            qualityTextObj.fontSizeMax = 21f;
+            qualityTextObj.fontSizeMin = 16f;
+            PlacePanelText(qualityTextObj.transform, 788f, WardrobeShopPanel.SummaryTop, 468f, 32f);
+
+            // Sol: 7 tam satirlik kaydirma alani (RectMask2D viewport + scrollbar).
             var viewportObj = Child(panel, "ListViewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
-            viewportObj.GetComponent<Image>().color = new Color(0.05f, 0.05f, 0.09f, 0.9f);
-            PlacePanelRect(viewportObj, 24f, 170f, 620f, 598f);
+            viewportObj.GetComponent<Image>().color = new Color(0.055f, 0.075f, 0.115f, 0.92f);
+            PlacePanelRect(viewportObj, WardrobeShopPanel.ViewportX, WardrobeShopPanel.ViewportTop,
+                WardrobeShopPanel.ViewportWidth, WardrobeShopPanel.ViewportHeight);
             var contentObj = Child(viewportObj.transform, "ListContent", typeof(RectTransform));
             var contentRect = contentObj.GetComponent<RectTransform>();
             contentRect.anchorMin = new Vector2(0f, 1f);
@@ -693,40 +706,107 @@ namespace HouseEdge.Editor
             contentRect.offsetMin = new Vector2(0f, -1100f);
             contentRect.offsetMax = Vector2.zero;
             var vlg = contentObj.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 8f;
+            vlg.padding = new RectOffset(0, 0, (int)WardrobeShopPanel.ListPadding, (int)WardrobeShopPanel.ListPadding);
+            vlg.spacing = WardrobeShopPanel.RowSpacing;
             vlg.childControlHeight = false;
             vlg.childControlWidth = true;
             vlg.childForceExpandHeight = false;
-            vlg.childForceExpandWidth = false;
+            vlg.childForceExpandWidth = true;
+            vlg.childAlignment = TextAnchor.UpperCenter;
             var listScroll = viewportObj.AddComponent<ScrollRect>();
             listScroll.content = contentRect;
             listScroll.viewport = viewportObj.GetComponent<RectTransform>();
             listScroll.horizontal = false;
             listScroll.vertical = true;
             listScroll.movementType = ScrollRect.MovementType.Clamped;
-            listScroll.scrollSensitivity = 24f;
+            listScroll.scrollSensitivity = 28f;
             listScroll.verticalNormalizedPosition = 1f;
 
-            // Sag: prova onizlemesi (oyuncunun cinsiyet bazinda katmanlar).
-            var previewObj = Child(panel, "PreviewRoot", typeof(RectTransform), typeof(Image));
-            previewObj.GetComponent<Image>().color = new Color(0.13f, 0.13f, 0.20f, 1f);
-            PlacePanelRect(previewObj, 664f, 170f, 345f, 388f);
-            BuildWardrobePreview(ctx, panelComponent, previewObj.transform);
+            var scrollbarObj = Child(panel, "ListScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            var scrollbarTrack = scrollbarObj.GetComponent<Image>();
+            scrollbarTrack.color = new Color(0.11f, 0.16f, 0.23f, 0.85f);
+            PlacePanelRect(scrollbarObj, WardrobeShopPanel.ScrollbarX, WardrobeShopPanel.ViewportTop,
+                WardrobeShopPanel.ScrollbarWidth, WardrobeShopPanel.ViewportHeight);
+            var handleObj = Child(scrollbarObj.transform, "Handle", typeof(RectTransform), typeof(Image));
+            var handleImage = handleObj.GetComponent<Image>();
+            Sprite pillSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            if (pillSprite != null)
+            {
+                handleImage.sprite = pillSprite;
+                handleImage.type = Image.Type.Sliced;
+            }
+            handleImage.color = UiTheme.GoldBorder;
+            var handleRect = handleObj.GetComponent<RectTransform>();
+            handleRect.anchorMin = Vector2.zero;
+            handleRect.anchorMax = Vector2.one;
+            handleRect.offsetMin = Vector2.zero;
+            handleRect.offsetMax = Vector2.zero;
+            var scrollbar = scrollbarObj.GetComponent<Scrollbar>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scrollbar.handleRect = handleRect;
+            scrollbar.targetGraphic = handleImage;
+            scrollbar.size = 0.58f;
+            scrollbar.transition = Selectable.Transition.ColorTint;
+            scrollbar.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.12f, 1.10f, 1.04f, 1f),
+                pressedColor = new Color(0.90f, 0.86f, 0.78f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.6f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            listScroll.verticalScrollbar = scrollbar;
+            listScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
-            var detailObj = MakeText(ctx, panel, "DetailText", "", 22f, TextAlignmentOptions.TopLeft, false, UiTheme.Light100);
+            var hintObj = MakeText(ctx, panel, "ScrollHintText", "", 16f, TextAlignmentOptions.Left, false, UiTheme.Light400);
+            hintObj.verticalAlignment = VerticalAlignmentOptions.Middle;
+            hintObj.textWrappingMode = TextWrappingModes.NoWrap;
+            hintObj.overflowMode = TextOverflowModes.Ellipsis;
+            hintObj.enableAutoSizing = true;
+            hintObj.fontSizeMax = 16f;
+            hintObj.fontSizeMin = 14f;
+            PlacePanelText(hintObj.transform, WardrobeShopPanel.ViewportX, WardrobeShopPanel.ScrollHintTop, 672f, 24f);
+
+            // Sag: prova karti + secili parca detay karti.
+            var previewCard = MakeNavySubCard(ctx, panel, "PreviewRoot", UiTheme.Hex("162132"));
+            previewCard.raycastTarget = false;
+            PlacePanelRect(previewCard.gameObject, WardrobeShopPanel.PreviewX, WardrobeShopPanel.PreviewTop,
+                WardrobeShopPanel.PreviewWidth, WardrobeShopPanel.PreviewHeight);
+            BuildWardrobePreview(ctx, panelComponent, previewCard.transform);
+
+            var detailCard = MakeNavySubCard(ctx, panel, "DetailCard", UiTheme.Hex("1C2D3F"));
+            detailCard.raycastTarget = false;
+            PlacePanelRect(detailCard.gameObject, WardrobeShopPanel.DetailX, WardrobeShopPanel.DetailTop,
+                WardrobeShopPanel.DetailWidth, WardrobeShopPanel.DetailHeight);
+            var detailObj = MakeText(ctx, detailCard.transform, "DetailText", "", 20f,
+                TextAlignmentOptions.TopLeft, false, UiTheme.Light100);
+            detailObj.richText = true;
+            detailObj.lineSpacing = 6f;
             detailObj.textWrappingMode = TextWrappingModes.Normal;
             detailObj.overflowMode = TextOverflowModes.Ellipsis;
             detailObj.enableAutoSizing = true;
-            detailObj.fontSizeMax = 22f;
+            detailObj.fontSizeMax = 20f;
             detailObj.fontSizeMin = 15f;
-            PlacePanelRect(detailObj.gameObject, 664f, 566f, 592f, 112f);
+            detailObj.verticalAlignment = VerticalAlignmentOptions.Top;
+            var detailRect = detailObj.rectTransform;
+            detailRect.anchorMin = Vector2.zero;
+            detailRect.anchorMax = Vector2.one;
+            detailRect.offsetMin = new Vector2(14f, 14f);
+            detailRect.offsetMax = new Vector2(-14f, -14f);
 
-            var buyButton = MakeButton(ctx, panel, "BuyButton", "Buy", 22f);
-            PlacePanelRect(buyButton.gameObject, 664f, 704f, 180f, 46f);
-            var equipButton = MakeButton(ctx, panel, "EquipButton", "Wear", 22f);
-            PlacePanelRect(equipButton.gameObject, 856f, 704f, 180f, 46f);
-            var unequipButton = MakeButton(ctx, panel, "UnequipButton", "Remove", 22f);
-            PlacePanelRect(unequipButton.gameObject, 1048f, 704f, 180f, 46f);
+            float buyX = WardrobeShopPanel.PreviewX;
+            var buyButton = MakeButton(ctx, panel, "BuyButton", "Buy", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Success);
+            PlacePanelRect(buyButton.gameObject, buyX, WardrobeShopPanel.ButtonTop,
+                WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
+            var equipButton = MakeButton(ctx, panel, "EquipButton", "Wear", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Secondary);
+            PlacePanelRect(equipButton.gameObject, buyX + WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap,
+                WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
+            var unequipButton = MakeButton(ctx, panel, "UnequipButton", "Remove", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Danger);
+            PlacePanelRect(unequipButton.gameObject,
+                buyX + 2f * (WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap),
+                WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, 1136f, 14f, 120f, 44f);
@@ -758,6 +838,20 @@ namespace HouseEdge.Editor
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(x, -top);
             rect.sizeDelta = new Vector2(width, height);
+        }
+
+        // FIX-9: kendi modallerimizin karartmasini biraz daha koyu tutar
+        // (arka plan plan paneli/toast sizmasin diye %72).
+        private static void SetModalDimAlpha(Transform root, float alpha)
+        {
+            if (root == null) return;
+            Transform dim = root.Find("ModalDim");
+            if (dim == null) return;
+            Image image = dim.GetComponent<Image>();
+            if (image == null) return;
+            Color color = image.color;
+            color.a = alpha;
+            image.color = color;
         }
 
         // Magaza prova onizlemesi: CharacterCreation onizlemesiyle ayni katman
@@ -839,11 +933,15 @@ namespace HouseEdge.Editor
         {
             var panelComponent = root.gameObject.AddComponent<StaffPanel>();
             AddModalDim(root);
-            // BUG-R7-03/07: 1280x800 panel (y 140..940). Iceerik 24 px kenar
-            // bosluguyla akar; basliklar, aday dugmesi ve listeler ayrik
-            // bolgelerde kalir; alt guvenli bant (kompakt balon) bos kalir.
+            SetModalDimAlpha(root, 0.72f);
+            // FIX-9 (VP8-10): 1280x820 panel (y 130..950). Oranlar StaffPanel
+            // sabitlerinden gelir; 1920x1080 sinir kutusu testi ayni dikdortgenleri
+            // dogrular.
+            float panelWidth = StaffPanel.PanelWidth;
+            float panelHeight = StaffPanel.PanelHeight;
             var panel = PanelRoot(ctx, root, "StaffPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-640f, -400f), new Vector2(640f, 400f), PanelVariant.Navy);
+                new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f),
+                new Vector2(panelWidth * 0.5f, panelHeight * 0.5f), PanelVariant.Navy);
             AddModalHeader(ctx, panel, "STAFF", UiTheme.HudCommissionerIconKey, false);
             TextMeshProUGUI staffTitle = UiLookup.FindText(panel, "TitleText");
             if (staffTitle != null)
@@ -856,51 +954,115 @@ namespace HouseEdge.Editor
                 staffTitle.textWrappingMode = TextWrappingModes.NoWrap;
                 staffTitle.overflowMode = TextOverflowModes.Ellipsis;
                 RectTransform titleRect = staffTitle.rectTransform;
-                titleRect.offsetMin = new Vector2(64f, 2f);
-                titleRect.offsetMax = new Vector2(-150f, -2f);
+                titleRect.anchorMin = new Vector2(0f, 0f);
+                titleRect.anchorMax = new Vector2(1f, 1f);
+                titleRect.offsetMin = new Vector2(64f, 4f);
+                titleRect.offsetMax = new Vector2(-150f, -4f);
             }
-            var summaryObj = MakeText(ctx, panel, "SummaryText", "", 22f, TextAlignmentOptions.Left, false, UiTheme.Light100);
+            var summaryObj = MakeText(ctx, panel, "SummaryText", "", StaffPanel.SummaryFontSize,
+                TextAlignmentOptions.Left, false, UiTheme.Light100);
             ApplyFont(summaryObj, ctx.BodySemiBoldFont ?? ctx.BodyFont);
             summaryObj.verticalAlignment = VerticalAlignmentOptions.Middle;
             summaryObj.textWrappingMode = TextWrappingModes.NoWrap;
             summaryObj.overflowMode = TextOverflowModes.Ellipsis;
             summaryObj.enableAutoSizing = true;
-            summaryObj.fontSizeMax = 22f;
-            summaryObj.fontSizeMin = 14f;
+            summaryObj.fontSizeMax = StaffPanel.SummaryFontSize;
+            summaryObj.fontSizeMin = 15f;
             var summaryRect = summaryObj.GetComponent<RectTransform>();
             summaryRect.anchorMin = new Vector2(0f, 1f);
             summaryRect.anchorMax = new Vector2(1f, 1f);
-            summaryRect.offsetMin = new Vector2(24f, -128f);
-            summaryRect.offsetMax = new Vector2(-24f, -74f);
+            summaryRect.offsetMin = new Vector2(24f, -114f);
+            summaryRect.offsetMax = new Vector2(-24f, -84f);
 
             var content = AddPlanScrollContent(panel, 2200f);
-            // Kaydirma alani baslik/ozet satirinin altindan baslasin.
+            // Kaydirma alani ozet satirinin altindan baslar; alt kenarda ipucu
+            // (scroll hint) icin 42 px bosluk kalir. RectMask2D viewport'u tam
+            // satir sinirinda keser.
             var viewportRect = content.parent as RectTransform;
             if (viewportRect != null)
             {
-                viewportRect.offsetMin = new Vector2(18f, 16f);
-                viewportRect.offsetMax = new Vector2(-18f, -140f);
+                viewportRect.offsetMin = new Vector2(StaffPanel.ViewportInsetX, 42f);
+                viewportRect.offsetMax = new Vector2(-StaffPanel.ViewportInsetX, -StaffPanel.ViewportTop);
+            }
+
+            var scrollbarObj = Child(panel, "ListScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            var scrollbarTrack = scrollbarObj.GetComponent<Image>();
+            scrollbarTrack.color = new Color(0.11f, 0.16f, 0.23f, 0.80f);
+            PlacePanelRect(scrollbarObj, 1244f, StaffPanel.ViewportTop, 12f, StaffPanel.ViewportHeight);
+            var handleObj = Child(scrollbarObj.transform, "Handle", typeof(RectTransform), typeof(Image));
+            var handleImage = handleObj.GetComponent<Image>();
+            Sprite pillSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+            if (pillSprite != null)
+            {
+                handleImage.sprite = pillSprite;
+                handleImage.type = Image.Type.Sliced;
+            }
+            handleImage.color = UiTheme.GoldBorder;
+            var handleRect = handleObj.GetComponent<RectTransform>();
+            handleRect.anchorMin = Vector2.zero;
+            handleRect.anchorMax = Vector2.one;
+            handleRect.offsetMin = Vector2.zero;
+            handleRect.offsetMax = Vector2.zero;
+            var scrollbar = scrollbarObj.GetComponent<Scrollbar>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scrollbar.handleRect = handleRect;
+            scrollbar.targetGraphic = handleImage;
+            scrollbar.size = 0.55f;
+            scrollbar.transition = Selectable.Transition.ColorTint;
+            scrollbar.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.12f, 1.10f, 1.04f, 1f),
+                pressedColor = new Color(0.90f, 0.86f, 0.78f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.6f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            var panelScroll = panel.GetComponent<ScrollRect>();
+            if (panelScroll != null)
+            {
+                panelScroll.verticalScrollbar = scrollbar;
+                panelScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             }
 
             MakeText(ctx, content, "RosterHeadingText", "On staff", 26f, TextAlignmentOptions.Left, false, UiTheme.Light100);
-            PlaceSectionText(content.transform.Find("RosterHeadingText"), 24f, 16f, 600f, 36f);
+            StyleSectionHeading(content.transform.Find("RosterHeadingText"), 26f);
+            PlaceSectionText(content.transform.Find("RosterHeadingText"), 24f, 8f, 600f, 34f);
             AddVerticalList(content, "RosterListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -260f), new Vector2(-24f, -60f));
+                new Vector2(24f, -180f), new Vector2(-24f, -52f));
 
             MakeText(ctx, content, "CandidatesHeadingText", "Candidates", 26f, TextAlignmentOptions.Left, false, UiTheme.Light100);
-            PlaceSectionText(content.transform.Find("CandidatesHeadingText"), 24f, 300f, 600f, 36f);
-            var refreshButton = MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 22f);
-            PlaceSectionText(refreshButton.transform, 24f, 344f, 280f, 48f);
+            StyleSectionHeading(content.transform.Find("CandidatesHeadingText"), 26f);
+            PlaceSectionText(content.transform.Find("CandidatesHeadingText"), 24f, 190f, 400f, 34f);
+            var refreshButton = MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 20f);
+            PlaceSectionText(refreshButton.transform, 940f, 190f, StaffPanel.RefreshButtonWidth, StaffPanel.RefreshButtonHeight);
             AddVerticalList(content, "CandidateListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -700f), new Vector2(-24f, -404f));
+                new Vector2(24f, -520f), new Vector2(-24f, -242f));
 
             MakeText(ctx, content, "AssignmentsHeadingText", "Assignments", 26f, TextAlignmentOptions.Left, false, UiTheme.Light100);
-            PlaceSectionText(content.transform.Find("AssignmentsHeadingText"), 24f, 740f, 600f, 36f);
+            StyleSectionHeading(content.transform.Find("AssignmentsHeadingText"), 26f);
+            PlaceSectionText(content.transform.Find("AssignmentsHeadingText"), 24f, 560f, 600f, 34f);
             AddVerticalList(content, "AssignmentListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(24f, -990f), new Vector2(-24f, -784f));
+                new Vector2(24f, -760f), new Vector2(-24f, -602f));
 
-            var lockedObj = MakeText(ctx, content, "LockedRolesText", "", 20f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalMuted);
-            PlaceSectionText(lockedObj.transform, 24f, 1030f, 1196f, 170f);
+            var lockedObj = MakeText(ctx, content, "LockedRolesText", "", StaffPanel.LockedRolesFontSize,
+                TextAlignmentOptions.TopLeft, false, StaffPanel.LockedRolesColor);
+            lockedObj.richText = true;
+            lockedObj.lineSpacing = 6f;
+            lockedObj.enableAutoSizing = false;
+            lockedObj.textWrappingMode = TextWrappingModes.Normal;
+            lockedObj.overflowMode = TextOverflowModes.Overflow;
+            PlaceSectionText(lockedObj.transform, 24f, 790f, 1196f, 250f);
+
+            var hintObj = MakeText(ctx, panel, "ScrollHintText", "", 16f, TextAlignmentOptions.Left, false, UiTheme.Light400);
+            hintObj.verticalAlignment = VerticalAlignmentOptions.Middle;
+            hintObj.textWrappingMode = TextWrappingModes.NoWrap;
+            hintObj.overflowMode = TextOverflowModes.Ellipsis;
+            hintObj.enableAutoSizing = true;
+            hintObj.fontSizeMax = 16f;
+            hintObj.fontSizeMin = 14f;
+            PlacePanelRect(hintObj.gameObject, 24f, StaffPanel.ScrollHintTop, 900f, 22f);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, 1136f, 14f, 120f, 44f);
@@ -925,6 +1087,22 @@ namespace HouseEdge.Editor
             staffKeys.Sort(StringComparer.Ordinal);
             for (int i = 0; i < staffKeys.Count; i++) staffSprites.Add(ctx.Sprites[staffKeys[i]]);
             SetSerializedSpriteArray(panelComponent, "staffSprites", staffSprites);
+        }
+
+        private static void StyleSectionHeading(Transform heading, float fontSize)
+        {
+            if (heading == null) return;
+            TextMeshProUGUI tmp = heading.GetComponent<TextMeshProUGUI>();
+            if (tmp == null) return;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.fontSize = fontSize;
+            tmp.fontSizeMax = fontSize;
+            tmp.fontSizeMin = 18f;
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.color = UiTheme.Light100;
         }
 
         // RP-2 / R-09 (AD-08): lacivert+altın üç sütunlu gece raporu.
@@ -1371,13 +1549,17 @@ namespace HouseEdge.Editor
         {
             root.gameObject.AddComponent<RankingPanel>();
             AddModalDim(root);
+            SetModalDimAlpha(root, 0.72f);
+            float panelWidth = RankingPanel.PanelWidth;
+            float panelHeight = RankingPanel.PanelHeight;
             var panel = PanelRoot(ctx, root, "RankingPanelRoot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-480f, -340f), new Vector2(480f, 340f), PanelVariant.Navy);
+                new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f),
+                new Vector2(panelWidth * 0.5f, panelHeight * 0.5f), PanelVariant.Navy);
             AddModalHeader(ctx, panel, "CITY RANKINGS", UiTheme.HudRankIconKey, false);
-            // BUG-R7: govde/empty-state icin koyu lacivert alt kart — duz
-            // bos panel zemini yerine icerik alani net ayrisir.
+            // Govde/empty-state icin koyu lacivert alt kart.
             var bodyCard = MakeNavySubCard(ctx, panel, "BodyCard", UiTheme.Navy700);
-            PlaceTopLeft(bodyCard.transform, 32f, 88f, 896f, 492f);
+            PlaceTopLeft(bodyCard.transform, RankingPanel.BodyCardX, RankingPanel.BodyCardTop,
+                RankingPanel.BodyCardWidth, RankingPanel.BodyCardHeight);
             var body = MakeText(ctx, panel, "BodyText", "", 24f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalText);
             body.lineSpacing = 8f;
             body.overflowMode = TextOverflowModes.Ellipsis;
@@ -1393,20 +1575,26 @@ namespace HouseEdge.Editor
             BuildRankingEmptyState(ctx, panel);
 
             MakeButton(ctx, panel, "CloseButton", "CLOSE", 24f, ButtonVariant.Primary);
-            PlaceFixed(panel.transform.Find("CloseButton").gameObject, 340f, 598f, 280f, 56f);
+            PlaceFixed(panel.transform.Find("CloseButton").gameObject,
+                RankingPanel.CloseX, RankingPanel.CloseTop, RankingPanel.CloseWidth, RankingPanel.CloseHeight);
         }
 
-        // Haftalik tablo henuz yokken panelin %85 bos kalmamasi icin aciklayici
-        // ozgun bos-durum karti (ikon + baslik + 3 ipucu + gece 7 rozeti).
+        // FIX-9 (VP8-23): haftalik tablo henuz yokken panelin bos kalmamasi icin
+        // ikon + baslik + alt baslik + 4 satirlik "haftalik tablo" onizleme
+        // karti + 3 ipucu + gece 7 rozeti ayni kompozisyonda.
         private static void BuildRankingEmptyState(BuilderContext ctx, RectTransform panel)
         {
             var rootObj = Child(panel, "EmptyStateRoot", typeof(RectTransform));
             var root = rootObj.GetComponent<RectTransform>();
-            root.anchorMin = new Vector2(0f, 1f);
-            root.anchorMax = new Vector2(1f, 1f);
-            root.pivot = new Vector2(0.5f, 1f);
-            root.offsetMin = new Vector2(64f, -558f);
-            root.offsetMax = new Vector2(-64f, -100f);
+            root.anchorMin = Vector2.zero;
+            root.anchorMax = Vector2.one;
+            root.offsetMin = Vector2.zero;
+            root.offsetMax = Vector2.zero;
+
+            var iconPlate = MakeNavySubCard(ctx, root, "IconPlate", RankingPanel.EmptyTableSurface);
+            PlaceTopLeft(iconPlate.transform, RankingPanel.EmptyIconPlateX, RankingPanel.EmptyIconPlateTop,
+                RankingPanel.EmptyIconPlateSize, RankingPanel.EmptyIconPlateSize);
+            float iconInset = (RankingPanel.EmptyIconPlateSize - RankingPanel.EmptyIconSize) * 0.5f;
 
             var iconObj = Child(root, "EmptyIcon", typeof(RectTransform), typeof(Image));
             var iconImage = iconObj.GetComponent<Image>();
@@ -1415,26 +1603,127 @@ namespace HouseEdge.Editor
             iconImage.preserveAspect = true;
             iconImage.raycastTarget = false;
             iconImage.color = trophy != null ? Color.white : UiTheme.Gold400;
-            PlaceTopLeft(iconObj.transform, 386f, 24f, 60f, 60f);
+            PlaceTopLeft(iconObj.transform, RankingPanel.EmptyIconPlateX + iconInset,
+                RankingPanel.EmptyIconPlateTop + iconInset,
+                RankingPanel.EmptyIconSize, RankingPanel.EmptyIconSize);
 
-            var title = MakeText(ctx, root, "EmptyTitle", "NO WEEKLY TABLE YET", 30f,
-                TextAlignmentOptions.Center, true, UiTheme.Gold400);
+            var title = MakeText(ctx, root, "EmptyTitle", "NO WEEKLY TABLE YET", RankingPanel.EmptyTitleFontSize,
+                TextAlignmentOptions.Center, true, RankingPanel.EmptyTitleColor);
             title.characterSpacing = 2f;
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.overflowMode = TextOverflowModes.Ellipsis;
             title.enableAutoSizing = true;
-            title.fontSizeMax = 30f;
-            title.fontSizeMin = 20f;
+            title.fontSizeMax = RankingPanel.EmptyTitleFontSize;
+            title.fontSizeMin = 22f;
             title.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceTopLeft(title.transform, 36f, 100f, 760f, 44f);
+            PlaceTopLeft(title.transform, RankingPanel.EmptyTitleLeft, RankingPanel.EmptyTitleTop,
+                RankingPanel.EmptyTitleWidth, RankingPanel.EmptyTitleHeight);
 
-            var subtitle = MakeText(ctx, root, "EmptySubtitle", "The first city ranking is posted on night 7.", 22f,
-                TextAlignmentOptions.Center, false, UiTheme.ModalBodyText);
+            var subtitle = MakeText(ctx, root, "EmptySubtitle", "The first city ranking is posted on night 7.",
+                RankingPanel.EmptySubtitleFontSize, TextAlignmentOptions.Center, false, RankingPanel.EmptyBodyColor);
             subtitle.textWrappingMode = TextWrappingModes.NoWrap;
             subtitle.overflowMode = TextOverflowModes.Ellipsis;
             subtitle.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceTopLeft(subtitle.transform, 36f, 150f, 760f, 34f);
+            PlaceTopLeft(subtitle.transform, RankingPanel.EmptyTitleLeft, RankingPanel.EmptySubtitleTop,
+                RankingPanel.EmptyTitleWidth, RankingPanel.EmptySubtitleHeight);
 
+            // --- Haftalik tablo onizlemesi ---
+            var table = MakeNavySubCard(ctx, root, "TablePreview", RankingPanel.EmptyTableSurface);
+            PlaceTopLeft(table.transform, RankingPanel.EmptyTableX, RankingPanel.EmptyTableTop,
+                RankingPanel.EmptyTableWidth, RankingPanel.EmptyTableHeight);
+            Transform tableRoot = table.transform;
+
+            var tableTitle = MakeText(ctx, tableRoot, "TableTitle", "CITY LEADERBOARD · WEEKLY TABLE",
+                RankingPanel.EmptyTableHeaderFontSize, TextAlignmentOptions.Left, false, UiTheme.Gold400);
+            ApplyFont(tableTitle, ctx.BodyBoldFont ?? ctx.BodyFont);
+            tableTitle.fontStyle = FontStyles.Bold;
+            tableTitle.characterSpacing = 1.2f;
+            tableTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tableTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            tableTitle.overflowMode = TextOverflowModes.Ellipsis;
+            tableTitle.enableAutoSizing = true;
+            tableTitle.fontSizeMax = RankingPanel.EmptyTableHeaderFontSize;
+            tableTitle.fontSizeMin = 14f;
+            PlaceFixed(tableTitle.gameObject, 18f, 8f, 500f, 24f);
+
+            var tablePosted = MakeText(ctx, tableRoot, "TablePostedText", "Posted night 7",
+                RankingPanel.EmptyTableHeaderFontSize, TextAlignmentOptions.Right, false, UiTheme.Light100);
+            ApplyFont(tablePosted, ctx.BodySemiBoldFont ?? ctx.BodyFont);
+            tablePosted.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tablePosted.textWrappingMode = TextWrappingModes.NoWrap;
+            tablePosted.overflowMode = TextOverflowModes.Ellipsis;
+            tablePosted.enableAutoSizing = true;
+            tablePosted.fontSizeMax = RankingPanel.EmptyTableHeaderFontSize;
+            tablePosted.fontSizeMin = 14f;
+            PlaceFixed(tablePosted.gameObject, 590f, 7f, 232f, 26f);
+
+            string[] columns = { "RANK", "VENUE", "VALUE", "WEEKLY", "REP" };
+            float[] columnX = { 18f, 92f, 420f, 560f, 710f };
+            float[] columnW = { 70f, 300f, 120f, 130f, 110f };
+            TextAlignmentOptions[] columnAlign =
+            {
+                TextAlignmentOptions.Left, TextAlignmentOptions.Left, TextAlignmentOptions.Right,
+                TextAlignmentOptions.Right, TextAlignmentOptions.Right
+            };
+            for (int c = 0; c < columns.Length; c++)
+            {
+                var head = MakeText(ctx, tableRoot, "ColumnHeader" + c, columns[c],
+                    RankingPanel.EmptyTableColumnFontSize, columnAlign[c], false, UiTheme.Light400);
+                ApplyFont(head, ctx.BodySemiBoldFont ?? ctx.BodyFont);
+                head.characterSpacing = 0.8f;
+                head.verticalAlignment = VerticalAlignmentOptions.Middle;
+                head.textWrappingMode = TextWrappingModes.NoWrap;
+                head.overflowMode = TextOverflowModes.Ellipsis;
+                head.enableAutoSizing = true;
+                head.fontSizeMax = RankingPanel.EmptyTableColumnFontSize;
+                head.fontSizeMin = 13f;
+                PlaceFixed(head.gameObject, columnX[c], 39f, columnW[c], 22f);
+            }
+
+            var divider = Child(tableRoot, "TableDivider", typeof(RectTransform), typeof(Image));
+            divider.GetComponent<Image>().color = UiTheme.Hex("33455A");
+            divider.GetComponent<Image>().raycastTarget = false;
+            PlaceFixed(divider, 18f, 63f, 804f, 1f);
+
+            float[] nameBarWidths = { 190f, 150f, 176f, 128f };
+            for (int r = 0; r < RankingPanel.EmptyTableRowCount; r++)
+            {
+                var row = Child(tableRoot, "PreviewRow" + (r + 1), typeof(RectTransform), typeof(Image));
+                row.GetComponent<Image>().color = r == 3
+                    ? RankingPanel.EmptyTablePlayerRowSurface
+                    : RankingPanel.EmptyTableRowSurface;
+                row.GetComponent<Image>().raycastTarget = false;
+                PlaceFixed(row, RankingPanel.EmptyTableRowX,
+                    RankingPanel.EmptyTableRowTop + r * RankingPanel.EmptyTableRowPitch,
+                    RankingPanel.EmptyTableRowWidth, RankingPanel.EmptyTableRowHeight);
+
+                var rank = MakeText(ctx, row.transform, "RankText", "#" + (r + 1),
+                    RankingPanel.EmptyTableRankFontSize, TextAlignmentOptions.Left, false, UiTheme.Gold400);
+                ApplyFont(rank, ctx.BodyBoldFont ?? ctx.BodyFont);
+                rank.verticalAlignment = VerticalAlignmentOptions.Middle;
+                rank.textWrappingMode = TextWrappingModes.NoWrap;
+                rank.overflowMode = TextOverflowModes.Ellipsis;
+                PlaceFixed(rank.gameObject, 12f, 0f, 60f, RankingPanel.EmptyTableRowHeight);
+
+                var nameBar = Child(row.transform, "NameBar", typeof(RectTransform), typeof(Image));
+                nameBar.GetComponent<Image>().color = RankingPanel.EmptyTableBarColor;
+                nameBar.GetComponent<Image>().raycastTarget = false;
+                PlaceFixed(nameBar, 82f, 9f, nameBarWidths[r], 12f);
+
+                float[] valueX = { 410f, 550f, 700f };
+                float[] valueW = { 120f, 130f, 110f };
+                for (int v = 0; v < valueX.Length; v++)
+                {
+                    var dash = MakeText(ctx, row.transform, "Value" + v, "—",
+                        RankingPanel.EmptyTableValueFontSize, TextAlignmentOptions.Right, false, UiTheme.Light400);
+                    dash.verticalAlignment = VerticalAlignmentOptions.Middle;
+                    dash.textWrappingMode = TextWrappingModes.NoWrap;
+                    dash.overflowMode = TextOverflowModes.Ellipsis;
+                    PlaceFixed(dash.gameObject, valueX[v], 0f, valueW[v], RankingPanel.EmptyTableRowHeight);
+                }
+            }
+
+            // --- 3 ipucu satiri ---
             string[] tips =
             {
                 "Rivals are ranked by venue value and weekly income.",
@@ -1443,30 +1732,32 @@ namespace HouseEdge.Editor
             };
             for (int i = 0; i < tips.Length; i++)
             {
-                float y = 210f + i * 46f;
+                float top = RankingPanel.EmptyTipTop + i * RankingPanel.EmptyTipPitch;
                 var dot = Child(root, "TipDot" + i, typeof(RectTransform), typeof(Image));
                 var dotImage = dot.GetComponent<Image>();
                 dotImage.color = UiTheme.Gold400;
                 dotImage.raycastTarget = false;
-                PlaceTopLeft(dot.transform, 82f, y + 12f, 10f, 10f);
-                var tip = MakeText(ctx, root, "TipText" + i, tips[i], 21f,
+                PlaceTopLeft(dot.transform, RankingPanel.EmptyTipX + 2f, top + 9f, 8f, 8f);
+                var tip = MakeText(ctx, root, "TipText" + i, tips[i], RankingPanel.EmptyTipFontSize,
                     TextAlignmentOptions.Left, false, UiTheme.Light100);
                 tip.textWrappingMode = TextWrappingModes.NoWrap;
                 tip.overflowMode = TextOverflowModes.Ellipsis;
                 tip.enableAutoSizing = true;
-                tip.fontSizeMax = 21f;
+                tip.fontSizeMax = RankingPanel.EmptyTipFontSize;
                 tip.fontSizeMin = 15f;
                 tip.verticalAlignment = VerticalAlignmentOptions.Middle;
-                PlaceTopLeft(tip.transform, 104f, y, 650f, 34f);
+                PlaceTopLeft(tip.transform, RankingPanel.EmptyTipTextLeft, top,
+                    RankingPanel.EmptyTipWidth, RankingPanel.EmptyTipHeight);
             }
 
             var badge = Child(root, "FirstTableBadge", typeof(RectTransform), typeof(Image));
             ApplyPillStyle(ctx, badge.GetComponent<Image>());
             badge.GetComponent<Image>().color = UiTheme.Gold400;
             badge.GetComponent<Image>().raycastTarget = false;
-            PlaceTopLeft(badge.transform, 246f, 382f, 340f, 42f);
-            var badgeText = MakeText(ctx, badge.transform, "FirstTableBadgeText", "FIRST TABLE · NIGHT 7", 20f,
-                TextAlignmentOptions.Center, false, UiTheme.Ink900);
+            PlaceTopLeft(badge.transform, RankingPanel.BadgeX, RankingPanel.BadgeTop,
+                RankingPanel.BadgeWidth, RankingPanel.BadgeHeight);
+            var badgeText = MakeText(ctx, badge.transform, "FirstTableBadgeText", "FIRST TABLE · NIGHT 7",
+                RankingPanel.BadgeFontSize, TextAlignmentOptions.Center, false, UiTheme.Ink900);
             ApplyFont(badgeText, ctx.BodyBoldFont ?? ctx.BodyFont);
             badgeText.characterSpacing = 1.5f;
             badgeText.verticalAlignment = VerticalAlignmentOptions.Middle;

@@ -4,6 +4,7 @@ using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 
@@ -20,6 +21,126 @@ namespace HouseEdge.UI
     /// </summary>
     public class RankingPanel : MonoBehaviour
     {
+        // FIX-9 (VP8-23): bos durum kompozisyonu + 1920x1080 sinir kutusu.
+        // SceneBuilder.Modals ve EditMode testleri ayni sabitleri kullanir.
+        public const float PanelWidth = 960f;
+        public const float PanelHeight = 680f;
+        public const float PanelScreenX = 480f;
+        public const float PanelScreenY = 200f;
+        public const float BodyCardX = 32f;
+        public const float BodyCardTop = 88f;
+        public const float BodyCardWidth = 896f;
+        public const float BodyCardHeight = 502f;
+        public const float EmptyIconPlateX = 438f;
+        public const float EmptyIconPlateTop = 98f;
+        public const float EmptyIconPlateSize = 84f;
+        public const float EmptyIconSize = 56f;
+        public const float EmptyTitleLeft = 36f;
+        public const float EmptyTitleTop = 188f;
+        public const float EmptyTitleWidth = 888f;
+        public const float EmptyTitleHeight = 40f;
+        public const float EmptyTitleFontSize = 32f;
+        public const float EmptySubtitleTop = 232f;
+        public const float EmptySubtitleHeight = 28f;
+        public const float EmptySubtitleFontSize = 20f;
+        public const float EmptyTableX = 60f;
+        public const float EmptyTableTop = 268f;
+        public const float EmptyTableWidth = 840f;
+        public const float EmptyTableHeight = 206f;
+        public const int EmptyTableRowCount = 4;
+        public const float EmptyTableRowX = 10f;
+        public const float EmptyTableRowTop = 66f;
+        public const float EmptyTableRowWidth = 820f;
+        public const float EmptyTableRowHeight = 30f;
+        public const float EmptyTableRowPitch = 33f;
+        public const float EmptyTableHeaderFontSize = 16f;
+        public const float EmptyTableColumnFontSize = 16f;
+        public const float EmptyTableRankFontSize = 18f;
+        public const float EmptyTableValueFontSize = 17f;
+        public const float EmptyTipX = 64f;
+        public const float EmptyTipTop = 484f;
+        public const float EmptyTipHeight = 26f;
+        public const float EmptyTipPitch = 28f;
+        public const float EmptyTipFontSize = 17f;
+        public const float EmptyTipTextLeft = 88f;
+        public const float EmptyTipWidth = 800f;
+        public const int EmptyTipCount = 3;
+        public const float BadgeX = 167f;
+        public const float BadgeTop = 602f;
+        public const float BadgeWidth = 330f;
+        public const float BadgeHeight = 48f;
+        public const float BadgeFontSize = 20f;
+        public const float CloseX = 513f;
+        public const float CloseTop = 598f;
+        public const float CloseWidth = 280f;
+        public const float CloseHeight = 56f;
+
+        public static readonly Color EmptyTableSurface = UiTheme.Hex("111A28");
+        public static readonly Color EmptyTableRowSurface = UiTheme.Hex("1C2D3F");
+        public static readonly Color EmptyTablePlayerRowSurface = new Color(0.96f, 0.76f, 0.31f, 0.16f);
+        public static readonly Color EmptyTableBarColor = UiTheme.Hex("3B4B60");
+        public static readonly Color EmptyTitleColor = UiTheme.Gold400;
+        public static readonly Color EmptyBodyColor = UiTheme.ModalBodyText;
+
+        public static Rect PanelScreenRect()
+        {
+            return new Rect(PanelScreenX, PanelScreenY, PanelWidth, PanelHeight);
+        }
+
+        public static Rect BodyCardScreenRect()
+        {
+            return new Rect(PanelScreenX + BodyCardX, PanelScreenY + BodyCardTop,
+                BodyCardWidth, BodyCardHeight);
+        }
+
+        public static Rect EmptyIconPlateScreenRect()
+        {
+            return new Rect(PanelScreenX + EmptyIconPlateX, PanelScreenY + EmptyIconPlateTop,
+                EmptyIconPlateSize, EmptyIconPlateSize);
+        }
+
+        public static Rect EmptyTitleScreenRect()
+        {
+            return new Rect(PanelScreenX + EmptyTitleLeft, PanelScreenY + EmptyTitleTop,
+                EmptyTitleWidth, EmptyTitleHeight);
+        }
+
+        public static Rect EmptySubtitleScreenRect()
+        {
+            return new Rect(PanelScreenX + EmptyTitleLeft, PanelScreenY + EmptySubtitleTop,
+                EmptyTitleWidth, EmptySubtitleHeight);
+        }
+
+        public static Rect EmptyTableScreenRect()
+        {
+            return new Rect(PanelScreenX + EmptyTableX, PanelScreenY + EmptyTableTop,
+                EmptyTableWidth, EmptyTableHeight);
+        }
+
+        public static Rect EmptyTableRowScreenRect(int rowIndex)
+        {
+            return new Rect(PanelScreenX + EmptyTableX + EmptyTableRowX,
+                PanelScreenY + EmptyTableTop + EmptyTableRowTop + rowIndex * EmptyTableRowPitch,
+                EmptyTableRowWidth, EmptyTableRowHeight);
+        }
+
+        public static Rect EmptyTipScreenRect(int index)
+        {
+            return new Rect(PanelScreenX + EmptyTipX,
+                PanelScreenY + EmptyTipTop + index * EmptyTipPitch,
+                EmptyTipWidth, EmptyTipHeight);
+        }
+
+        public static Rect EmptyBadgeScreenRect()
+        {
+            return new Rect(PanelScreenX + BadgeX, PanelScreenY + BadgeTop, BadgeWidth, BadgeHeight);
+        }
+
+        public static Rect CloseButtonScreenRect()
+        {
+            return new Rect(PanelScreenX + CloseX, PanelScreenY + CloseTop, CloseWidth, CloseHeight);
+        }
+
         private GameSession _session;
         private RivalManager _rivalManager;
         private TextMeshProUGUI _titleText;
