@@ -152,6 +152,16 @@ namespace HouseEdge.Simulation
         {
             return owned;
         }
+
+        /// <summary>
+        /// FIX-26: Tier3 varsayilan dekor onizlemesi bos odada gosterilir; oda
+        /// henuz satin alinmamis kabuk olsa da (taze Tier3'te yalniz MainHall
+        /// aciktir) gosterilir. Gercek yerlesim varsa gizlenir.
+        /// </summary>
+        public static bool ShouldShowDefaultDecor(bool owned, int placementCount)
+        {
+            return placementCount <= 0;
+        }
     }
 
     /// <summary>Kamera cerceveleme sonucu (Venue sahnesi, ortho 2D).</summary>
@@ -225,14 +235,18 @@ namespace HouseEdge.Simulation
         public const string Tier3ChandelierSprite = "itm_chandelier_palace_a";
         public const string Tier3VipTableSprite = "itm_vip_lounge_table_luxury_a";
 
+        // FIX-26: itm_* sahneleri 512 tuvallidir; avize/VIP masa/tabure/bar
+        // icerigi tuvalin kucuk bir kismini doldurur. Onizlemeler sahnede
+        // okunur boyda gorunsun diye olcekler icerik oranina gore buyutuldu
+        // (bar ~1.7x2.1 wu, avize ~1.1x1.4 wu, VIP masa ~1.2x1.6 wu).
         private static readonly Tier3DecorSpec[] Tier3Decor =
         {
             new Tier3DecorSpec(RoomKind.Stage, Tier3StageSprite, 3, 2, 2, 2, 1.38f, 0),
-            new Tier3DecorSpec(RoomKind.Bar, Tier3BarCounterSprite, 2, 1, 2, 1, 1.70f, 0),
-            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 2, 2, 1, 1, 1.05f, 0),
-            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 3, 2, 1, 1, 1.05f, 0),
-            new Tier3DecorSpec(RoomKind.VipRoom, Tier3VipTableSprite, 2, 2, 1, 1, 1.25f, 0),
-            new Tier3DecorSpec(RoomKind.VipRoom, Tier3ChandelierSprite, 3, 3, 1, 1, 1.40f, 100)
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarCounterSprite, 2, 1, 2, 1, 2.00f, 0),
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 2, 2, 1, 1, 1.75f, 0),
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 3, 2, 1, 1, 1.75f, 0),
+            new Tier3DecorSpec(RoomKind.VipRoom, Tier3VipTableSprite, 2, 2, 1, 1, 2.50f, 0),
+            new Tier3DecorSpec(RoomKind.VipRoom, Tier3ChandelierSprite, 3, 3, 1, 1, 2.30f, 100)
         };
 
         /// <summary>Tier3 varsayilan dekor onizleme listesi (salt okunur kullanim icin).</summary>

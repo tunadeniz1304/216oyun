@@ -690,11 +690,16 @@ namespace HouseEdge.Editor
                 // tercih eder — itm_* sahne sprite'lari 512 tuvalde ~%7-12 doldugu
                 // icin 290 px kartta ~30-40 px kaliyordu. Oyunlar itm_* kullanmaya
                 // devam eder (zaten ~%30-36 doldurur); ui_rp3_card_* yedek kalir.
+                // FIX-26: DECOR kartları ui_rp3_card_<id> (yoksa <stem>) kart
+                // görselini kullanır; o da yoksa itm_* sahne sprite'ına düşer
+                // (BuildCatalogView içerik kutusunu kırpıp 112 px'e ölçekler).
                 bool preferCardArt = entry.Data.Category != ItemCategory.Game;
                 Sprite sprite = preferCardArt
                     ? FindSprite(ctx,
                         "ui_rp3_card_" + entry.Data.Id + "_a",
                         "ui_rp3_card_" + entry.Data.Id,
+                        "ui_rp3_card_" + stem + "_a",
+                        "ui_rp3_card_" + stem,
                         "itm_" + stem + "_standard_a",
                         "itm_" + stem + "_a",
                         "itm_" + entry.Data.Id + "_standard_a",

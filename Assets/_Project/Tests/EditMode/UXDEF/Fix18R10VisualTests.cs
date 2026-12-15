@@ -273,7 +273,8 @@ namespace HouseEdge.Tests.UXDEF
             StringAssert.Contains("4 nights", sub3);
             StringAssert.Contains("1 night", RankingPanel.EmptySubtitleFor(6, 7, false));
             StringAssert.Contains("3 nights", RankingPanel.EmptySubtitleFor(4, 7, false));
-            Assert.AreEqual("Posts night 7", RankingPanel.PostedLabelFor(3, 7, 0, false));
+            // FIX-26: tablo canli onizleme; yayinlanmamis hafta icin "Posts night 7" denmez.
+            Assert.AreEqual("Live · night 3", RankingPanel.PostedLabelFor(3, 7, 0, false));
             Assert.AreEqual("FIRST TABLE · NIGHT 7", RankingPanel.BadgeTextFor(3, 7));
 
             // Gece 8, snapshot yok: eski "opens Night 7" metni gorunmemeli; canli hafta yazmali.
@@ -294,20 +295,21 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(RankingPanel.RankingTitleFor(8, 7, 0, false), Does.Not.Contain("opens"));
             StringAssert.Contains("Week 2", RankingPanel.RankingTitleFor(8, 7, 0, false));
 
-            // Snapshot varsa: gercek hafta ve yayin gecesi.
-            Assert.AreEqual("Week 1 standings", RankingPanel.EmptyTitleFor(7, 7, true));
-            Assert.AreEqual("Week 2 standings", RankingPanel.EmptyTitleFor(14, 7, true));
+            // Snapshot varsa: gercek hafta + yayin gecesi tek durum kaynagindan.
+            Assert.AreEqual("Week 1 standings · posted Night 7", RankingPanel.EmptyTitleFor(7, 7, true));
+            Assert.AreEqual("Week 2 standings · posted Night 14", RankingPanel.EmptyTitleFor(14, 7, true));
+            Assert.AreEqual("Week 1 standings · posted Night 7", RankingPanel.EmptyTitleFor(8, 7, 7, true));
             string snapTitle = RankingPanel.RankingTitleFor(8, 7, 7, true);
-            StringAssert.Contains("Week 1 standings", snapTitle);
+            Assert.AreEqual("Week 1 standings · posted Night 7", snapTitle);
             Assert.That(snapTitle, Does.Not.Contain("opens"));
             Assert.AreEqual("Posted night 7", RankingPanel.PostedLabelFor(8, 7, 7, true));
-            Assert.AreEqual("", RankingPanel.EmptySubtitleFor(8, 7, true));
+            StringAssert.Contains("Posted Night 7", RankingPanel.EmptySubtitleFor(8, 7, 7, true));
 
             // Ozel aralik (5 gece) sabit 7 varsayimina takilmaz.
             StringAssert.Contains("Night 5", RankingPanel.EmptyTitleFor(2, 5, false));
             StringAssert.Contains("3 nights", RankingPanel.EmptySubtitleFor(2, 5, false));
-            Assert.AreEqual("Week 1 standings", RankingPanel.EmptyTitleFor(5, 5, true));
-            Assert.AreEqual("Week 2 standings", RankingPanel.EmptyTitleFor(6, 5, true));
+            Assert.AreEqual("Week 1 standings · posted Night 5", RankingPanel.EmptyTitleFor(5, 5, true));
+            Assert.AreEqual("Week 2 standings · posted Night 6", RankingPanel.EmptyTitleFor(6, 5, true));
 
             // Onizleme tablosu gercek rakip verisini gosterir; bos satir/gri bar yerine "—" yok.
             var state = new GameState { NightNumber = 8 };
