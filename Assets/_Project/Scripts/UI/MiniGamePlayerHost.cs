@@ -298,6 +298,29 @@ namespace HouseEdge.UI
         {
             return activeSelf && isOpen && ShouldStayOpen(ctx);
         }
+
+        // ------------------------------------------------------------ FIX-15: el sonrası devam
+
+        /// <summary>
+        /// Sonuç çözüldükten sonra aksiyon bandı boş kalmaz: oturum aksiyonu
+        /// yoksa "SPIN AGAIN"/"PLAY AGAIN" düğmesi aynı bantta gösterilir
+        /// (rulet 13 karesindeki ~120 px boş alt şeridi doldurur, oyuncuya
+        /// yeni el başlatma yolu verir).
+        /// </summary>
+        public static bool ShouldShowPlayAgain(bool hasSession, bool resolved, int enabledActionCount)
+        {
+            return hasSession && resolved && enabledActionCount <= 0;
+        }
+
+        public static string PlayAgainLabel(GameKind kind)
+        {
+            switch (SanitizeKind(kind))
+            {
+                case GameKind.Roulette: return "SPIN AGAIN";
+                case GameKind.Slot: return "SPIN AGAIN";
+                default: return "PLAY AGAIN";
+            }
+        }
     }
 
     /// <summary>
@@ -488,9 +511,15 @@ namespace HouseEdge.UI
                 for (int i = 0; i < cardSprites.Length; i++)
                 {
                     Sprite sprite = cardSprites[i];
-                    if (sprite != null && !string.IsNullOrEmpty(sprite.name))
+                    if (sprite == null || string.IsNullOrEmpty(sprite.name)) continue;
+                    string key = sprite.name.ToLowerInvariant();
+                    CardSpritesByCode[key] = sprite;
+                    // FIX-15: Unity tek-sprite içe aktarımı adı "card_clubs_10_0"
+                    // yapabilsa bile dosya adı anahtarı ("card_clubs_10") çözülsün.
+                    if (key.EndsWith("_0", StringComparison.Ordinal) && key.Length > 2)
                     {
-                        CardSpritesByCode[sprite.name.ToLowerInvariant()] = sprite;
+                        string baseKey = key.Substring(0, key.Length - 2);
+                        if (!CardSpritesByCode.ContainsKey(baseKey)) CardSpritesByCode[baseKey] = sprite;
                     }
                 }
             }
@@ -1116,6 +1145,7 @@ namespace HouseEdge.UI
 
             UiLookup.SetText(_tableText, DescribeSession(_activeSession));
             var actions = _activeSession.AvailableActions;
+            int enabledActionCount = 0;
             if (actions != null && _actionsRoot != null)
             {
                 var enabled = new List<MiniGameActionDefinition>();
@@ -1124,6 +1154,7 @@ namespace HouseEdge.UI
                     MiniGameActionDefinition action = actions[i];
                     if (action != null && action.Enabled) enabled.Add(action);
                 }
+                enabledActionCount = enabled.Count;
                 const float availableWidth = 1300f;
                 const float gap = 14f;
                 const float height = MiniGameHostLayout.ActionHeight;
@@ -1150,6 +1181,24 @@ namespace HouseEdge.UI
                     // BUG-R2-06: bahissiz rulet spin'i pasif buton olsun.
                     if (button != null && IsRouletteSpinBlocked(actionId)) button.interactable = false;
                 }
+            }
+            // FIX-15: el çözüldükten sonra aksiyon bandı boş kalmasın; aynı bantta
+            // "SPIN AGAIN"/"PLAY AGAIN" ile yeni el başlatılabilir (rulet 13 dengesi).
+            bool seatReadyForAgain = !HasSeatGateActive() || _seatedPlacement != null;
+            if (_actionsRoot != null && seatReadyForAgain && MiniGameHostState.ShouldShowPlayAgain(
+                _activeSession != null, _activeSession != null && _activeSession.State == MiniGameSessionState.Resolved,
+                enabledActionCount))
+            {
+                const float againWidth = 300f;
+                float againX = (1300f - againWidth) * 0.5f;
+                MiniGameUiStyle.CreateSolidButton(_actionsRoot, "Action_play_again",
+                    MiniGameHostState.PlayAgainLabel(_selectedKind), MiniGameUiStyle.Success, MiniGameUiStyle.Ink,
+                    againX, 0f, againWidth, MiniGameHostLayout.ActionHeight, MiniGameHostLayout.ActionFontSize,
+                    delegate
+                    {
+                        if (!IsOpen) return;
+                        OnStartClicked();
+                    });
             }
             RefreshCash();
             RefreshStartVisibility();

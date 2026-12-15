@@ -88,7 +88,8 @@ namespace HouseEdge.MiniGames
 
         /// <summary>
         /// Sprite sözlüğünde denenecek anahtarlar: önce gerçek asset adı,
-        /// sonra eski host adayları (geri uyum).
+        /// sonra eski host adayları (geri uyum) ve tek-sprite Unity içe
+        /// aktarımının eklediği "_0" soneki (FIX-15: 10/rank kaybına karşı).
         /// </summary>
         public static List<string> CardSpriteCandidates(int rank, Suit suit)
         {
@@ -101,6 +102,9 @@ namespace HouseEdge.MiniGames
             AddUnique(candidates, "card_" + rankWord + "_" + suitWord);
             AddUnique(candidates, rankWord + suitWord);
             AddUnique(candidates, suitWord + rankWord);
+            // Unity tek-sprite içe aktarımı sprite adına "_0" ekleyebilir
+            // (ör. card_clubs_10 -> card_clubs_10_0); dosya adı eşleşmesi korunur.
+            AddUnique(candidates, CardSpriteKey(rank, suit) + "_0");
             return candidates;
         }
 
@@ -143,6 +147,92 @@ namespace HouseEdge.MiniGames
         public static int RouletteWheelSegmentCount
         {
             get { return EuropeanWheelOrder.Length + 1; }
+        }
+
+        // ---------------------------------------------------------------- rulet (FIX-15)
+
+        /// <summary>LAST NUMBERS listesinde tutulan en fazla geçmiş sayı (en az 6-8 hedefi).</summary>
+        public const int RouletteHistoryLimit = 7;
+
+        /// <summary>
+        /// Rulet bahis hücresinin kısa etiketi (seçili altın kapsül içinde 18 px koyu
+        /// metin olarak görünür). "RED"/"BLACK"/"EVEN"/"ODD"/"1 TO 18"/"19 TO 36"/
+        /// "1ST 12".."3RD 12"/"2:1"/"0".."36"; bilinmeyen kod "".
+        /// </summary>
+        public static string RouletteCellLabel(string betCode)
+        {
+            string code = NormalizeRouletteBetCode(betCode);
+            if (string.IsNullOrEmpty(code)) return "";
+            if (code.StartsWith("straight:", StringComparison.Ordinal))
+                return code.Substring("straight:".Length);
+            switch (code)
+            {
+                case "low": return "1 TO 18";
+                case "high": return "19 TO 36";
+                case "even": return "EVEN";
+                case "odd": return "ODD";
+                case "red": return "RED";
+                case "black": return "BLACK";
+                case "dozen1": return "1ST 12";
+                case "dozen2": return "2ND 12";
+                case "dozen3": return "3RD 12";
+                case "column1":
+                case "column2":
+                case "column3": return "2:1";
+                default: return code.ToUpperInvariant();
+            }
+        }
+
+        /// <summary>Çuhadaki tüm seçilebilir bahis kodları (etiket testi/doğrulaması için).</summary>
+        public static List<string> AllRouletteBetCodes()
+        {
+            var codes = new List<string>();
+            codes.Add("straight:0");
+            for (int n = 1; n <= 36; n++) codes.Add("straight:" + n.ToString());
+            codes.Add("column3"); codes.Add("column2"); codes.Add("column1");
+            codes.Add("dozen1"); codes.Add("dozen2"); codes.Add("dozen3");
+            codes.Add("low"); codes.Add("even"); codes.Add("red");
+            codes.Add("black"); codes.Add("odd"); codes.Add("high");
+            return codes;
+        }
+
+        /// <summary>Bahis kodunu "straight:N" / küçük harf dış bahis biçimine normalize eder.</summary>
+        public static string NormalizeRouletteBetCode(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return "";
+            string value = code.Trim().ToLowerInvariant();
+            int number;
+            if (int.TryParse(value, out number) && number >= 0 && number <= 36)
+                return "straight:" + number.ToString();
+            if (value == "00") return "straight:00";
+            return value;
+        }
+
+        // ---------------------------------------------------------------- blackjack (FIX-15)
+
+        /// <summary>Blackjack kart puanı: A=11 (yumuşak), 10/J/Q/K=10, diğerleri sayı.</summary>
+        public static int BlackjackCardValue(CardState card)
+        {
+            if (card.Rank <= 0) return 0;
+            if (card.Rank == 1) return 11;
+            if (card.Rank >= 10) return 10;
+            return card.Rank;
+        }
+
+        /// <summary>
+        /// Blackjack dealer etiketi: delikli kart gizliyken "Dealer: 10 + ?" (10 tek
+        /// glif olarak "10", "0" değil), açıldığında "Dealer: 17".
+        /// </summary>
+        public static string BlackjackDealerLabel(bool holeHidden, CardState upCard, int dealerTotal)
+        {
+            if (!holeHidden) return "Dealer: " + dealerTotal.ToString();
+            if (upCard.Rank <= 0) return "Dealer";
+            return "Dealer: " + RankToken(upCard.Rank) + " + ?";
+        }
+
+        public static string BlackjackPlayerLabel(int total)
+        {
+            return "You: " + total.ToString();
         }
 
         // ---------------------------------------------------------------- slot
@@ -353,6 +443,52 @@ namespace HouseEdge.MiniGames
             if (netProfit > 0) return "green";
             if (netProfit < 0) return "red";
             return "neutral";
+        }
+    }
+
+    /// <summary>
+    /// FIX-15: rulet LAST NUMBERS geçmişi. Her spin yeni bir RouletteSession
+    /// nesnesi yarattığı için geçmiş oturum değişiminde SIFIRLANMAZ; yalnız
+    /// Reset() ile (host kapanınca / oyun türü değişince) temizlenir. Yeni
+    /// oturumda aynı sayı tekrar gelse bile listeye yeni giriş olarak eklenir.
+    /// </summary>
+    public class RouletteHistoryLog
+    {
+        private readonly List<string> _pockets = new List<string>();
+        private string _lastSeen = "";
+        private readonly int _limit;
+
+        public RouletteHistoryLog(int limit = MiniGameVisualPlanner.RouletteHistoryLimit)
+        {
+            _limit = Math.Max(1, limit);
+        }
+
+        public int Limit { get { return _limit; } }
+        public IReadOnlyList<string> Pockets { get { return _pockets; } }
+        public int Count { get { return _pockets.Count; } }
+
+        /// <summary>Yeni spin oturumu başladı: geçmiş korunur, "görülen son cep" sıfırlanır.</summary>
+        public void BeginSession()
+        {
+            _lastSeen = "";
+        }
+
+        public void Reset()
+        {
+            _pockets.Clear();
+            _lastSeen = "";
+        }
+
+        /// <summary>Cep etiketi değiştiyse listenin başına ekler; eklediyse true.</summary>
+        public bool Observe(string pocket)
+        {
+            if (string.IsNullOrEmpty(pocket)) return false;
+            string value = pocket.Trim();
+            if (value.Length == 0 || value == _lastSeen) return false;
+            _lastSeen = value;
+            _pockets.Insert(0, value);
+            while (_pockets.Count > _limit) _pockets.RemoveAt(_pockets.Count - 1);
+            return true;
         }
     }
 }
