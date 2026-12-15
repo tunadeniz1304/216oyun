@@ -177,6 +177,7 @@ namespace HouseEdge.UI
         // aynı çağrı içinde (aynı karede) gösterilir. Rapor açıkken gelen karar
         // isteği de aynı koordinatörde kuyruğa girer, raporun üstüne çizilmez.
         private NarrativeModalCoordinator _coordinator;
+        private bool _showRequested;
         private bool _hasPendingVenueReport;
         private NightReport _pendingVenueReport;
         private bool _hasPendingStreetReport;
@@ -200,6 +201,16 @@ namespace HouseEdge.UI
             EnsureModalRegistration();
         }
 
+        /// <summary>
+        /// FIX-27b: Panel ilk Show çağrısında aktive edilirken Awake gecikmeli
+        /// çalışırsa raporu hemen kapatmamalıdır (IsVisible/_showRequested true).
+        /// Yalnız sahne yüklenirken hiç istek yokken pasif başlar.
+        /// </summary>
+        public static bool ShouldDeactivateOnAwake(bool showRequested, bool visible)
+        {
+            return !showRequested && !visible;
+        }
+
         private void Awake()
         {
             _titleText = UiLookup.FindText(transform, "TitleText");
@@ -209,7 +220,8 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "Header/HeaderCloseButton", OnContinueClicked);
             EnsureCoordinator();
             EnsureModalRegistration();
-            gameObject.SetActive(false);
+            if (ShouldDeactivateOnAwake(_showRequested, IsVisible))
+                gameObject.SetActive(false);
         }
 
         private Transform CanvasScope()
@@ -238,6 +250,7 @@ namespace HouseEdge.UI
         /// </summary>
         private void ForceDeactivateFromCoordinator()
         {
+            _showRequested = false;
             if (gameObject != null) gameObject.SetActive(false);
             IsVisible = false;
         }
@@ -689,6 +702,7 @@ namespace HouseEdge.UI
             // FIX-24 / FIX-27: sahiplik ve görünürlük aynı senkron blokta
             // işaretlenir; açık rapor en üste alınır ve karar kartı gibi başka
             // bir modal kökü etkin kalamaz.
+            _showRequested = true;
             IsVisible = true;
             gameObject.SetActive(true);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
@@ -704,6 +718,7 @@ namespace HouseEdge.UI
             UiLookup.SetText(_bodyText, "");
             FillStreet(report);
             SnapHudCashToReport(report.CashAfter);
+            _showRequested = true;
             IsVisible = true;
             gameObject.SetActive(true);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
@@ -711,6 +726,7 @@ namespace HouseEdge.UI
 
         public void Hide()
         {
+            _showRequested = false;
             gameObject.SetActive(false);
             IsVisible = false;
             _hasPendingVenueReport = false;
