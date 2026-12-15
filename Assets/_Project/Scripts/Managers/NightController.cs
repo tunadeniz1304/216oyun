@@ -346,6 +346,11 @@ namespace HouseEdge.Managers
                 float heatLedgerBefore = plan != null ? plan.EventHeatDeltaTonight : 0f;
                 float repLedgerBefore = plan != null ? plan.EventReputationDeltaTonight : 0f;
                 float trustLedgerBefore = plan != null ? plan.EventTrustDeltaTonight : 0f;
+                // FIX-24 (BUG-R11-01): gece sonu sırası deterministik ve tek çağrı
+                // yığınındadır: önce OnNightEnded (burada doğan karar kartı
+                // koordinatörde sahipliği alır), hemen ardından NightFinished
+                // raporu ister (karar açıksa koordinatör kuyruğuna girer). İki
+                // modalın çizim sırası artık olay/abone sırasına bağlı değildir.
                 eventManager.OnNightEnded();
                 if (report != null && plan != null)
                 {
