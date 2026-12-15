@@ -411,7 +411,8 @@ namespace HouseEdge.UI
                         float current = CurrentGoalValue(state, goal.Id);
                         string name = string.IsNullOrEmpty(goal.DisplayNameEn)
                             ? HudTextFormatter.HumanizeId(goal.Id) : goal.DisplayNameEn;
-                        lines.Add(name + " " + FormatGoalValue(current) + "/" + FormatGoalValue(goal.Threshold));
+                        lines.Add(name + " " + HudTextFormatter.FormatGoalProgress(goal.Metric, current,
+                            goal.Threshold, goal.LowerIsBetter));
                         bulletColors.Add(UiTheme.Gold500);
                         if (lines.Count == 1 && !hasVenue)
                         {
@@ -459,12 +460,6 @@ namespace HouseEdge.UI
                 if (state.Milestones[i].MilestoneId == milestoneId) return state.Milestones[i].IsCompleted;
             }
             return false;
-        }
-
-        private static string FormatGoalValue(float value)
-        {
-            if (value >= 1000f) return HudTextFormatter.FormatCash((int)System.Math.Min(value, int.MaxValue));
-            return ((long)Mathf.Round(value)).ToString(CultureInfo.InvariantCulture);
         }
 
         private void ResolveTexts()

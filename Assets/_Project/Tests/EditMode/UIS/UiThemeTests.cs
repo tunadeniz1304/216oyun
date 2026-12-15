@@ -527,6 +527,31 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void GoalProgress_FormatsByMetric_AndStopsAtTarget()
+        {
+            // Para hedefi: iki taraf da "$"; hedef aşıldıysa hedefte durur (eskiden "$1,000/500").
+            Assert.AreEqual("$500/$500",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.CashOnHand, 1000f, 500f, false));
+            Assert.AreEqual("$320/$500",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.CashOnHand, 320f, 500f, false));
+            Assert.AreEqual("$1,000/$1,000",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.BestNightProfit, 1450f, 1000f, false));
+            // Sayaçlar düz sayı kalır.
+            Assert.AreEqual("0/3",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.SuccessfulStreetCheats, 0f, 3f, false));
+            Assert.AreEqual("1/1",
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.FirstVenueOwned, 1f, 1f, false));
+            // Hedefler kartı yeni biçimi tamamlandı olarak okur.
+            float fraction;
+            bool complete;
+            Assert.IsTrue(UiGameBits.TryObjectiveProgress("First $500 $500/$500", out fraction, out complete));
+            Assert.IsTrue(complete);
+            Assert.IsTrue(UiGameBits.TryObjectiveProgress("First $500 $320/$500", out fraction, out complete));
+            Assert.IsFalse(complete);
+            Assert.AreEqual(0.64f, fraction, 0.001f);
+        }
+
+        [Test]
         public void HudCityRank_UsesLiveRankUntilFirstWeeklyTable()
         {
             // Haftalık tablo yokken HUD haritadaki canlı sırayı gösterir (eskiden hep "#1").

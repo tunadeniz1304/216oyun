@@ -118,6 +118,26 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
+        /// Hedef satırındaki "şimdiki/hedef" ilerlemesi. Para hedeflerinde (nakit, en iyi
+        /// gece kârı) iki taraf da "$", sayaçlarda düz sayı; hedefe ulaşıldıysa şimdiki
+        /// değer hedefte durur ("$500/$500"). Eskiden biçim değerin büyüklüğüne göre
+        /// seçiliyordu ve HUD "First $500 $1,000/500" yazıyordu.
+        /// </summary>
+        public static string FormatGoalProgress(MilestoneMetric metric, float current, float threshold, bool lowerIsBetter)
+        {
+            bool money = metric == MilestoneMetric.CashOnHand || metric == MilestoneMetric.BestNightProfit;
+            float shown = lowerIsBetter ? current : Math.Min(current, threshold);
+            return FormatGoalNumber(shown, money) + "/" + FormatGoalNumber(threshold, money);
+        }
+
+        private static string FormatGoalNumber(float value, bool money)
+        {
+            double rounded = Math.Round(value);
+            if (money) return FormatCash((int)Math.Max(int.MinValue, Math.Min(rounded, int.MaxValue)));
+            return ((long)rounded).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
         /// HUD şehir sırası: haftalık tablo varsa oradaki sıra, yoksa şehir haritasındaki
         /// canlı sıra (mekân değerine göre). Eskiden tablo yokken "#1" yazıyor; ilk 7 gece
         /// mekânsız oyuncu harita "YOU (#4)" derken HUD'da birinci görünüyordu.
