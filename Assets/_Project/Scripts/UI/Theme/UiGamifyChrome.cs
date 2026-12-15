@@ -200,7 +200,6 @@ namespace HouseEdge.UI.Theme
         {
             get
             {
-                if (UiToggleSwitch.AnimationSeconds <= 0f) return 1f;
                 return Mathf.Clamp01(ElapsedSeconds / UiToggleSwitch.AnimationSeconds);
             }
         }
