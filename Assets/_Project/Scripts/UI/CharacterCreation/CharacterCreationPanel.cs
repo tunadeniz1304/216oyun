@@ -715,7 +715,25 @@ namespace HouseEdge.UI
         private void ShowValidation(CharacterValidationResult result)
         {
             if (result == null || result.Errors.Count == 0) return;
-            UiLookup.SetText(_validationText, "Check: " + string.Join(", ", result.Errors));
+            UiLookup.SetText(_validationText, ValidationMessage(result.Errors[0]));
+        }
+
+        public static string ValidationMessage(string code)
+        {
+            if (code == "attribute_points_unspent") return "Spend your remaining attribute points to continue.";
+            if (code.StartsWith("attribute_")) return "Check your attribute points.";
+            if (code.StartsWith("sign_")) return "Choose a sign color and symbol.";
+            string field;
+            string range;
+            if (code.StartsWith("display_name_")) { field = "Name"; range = "2-16"; }
+            else if (code.StartsWith("nickname_")) { field = "Nickname"; range = "2-12"; }
+            else if (code.StartsWith("venue_name_")) { field = "Venue name"; range = "3-24"; }
+            else return "Check your character choices before continuing.";
+            if (code.EndsWith("_empty")) return "Fill in the missing names or click FILL BLANKS.";
+            if (code.EndsWith("_invalid_start")) return field + " must start with a letter (A-Z).";
+            if (code.EndsWith("_invalid_end")) return field + " must end with a letter or number.";
+            if (code.EndsWith("_invalid_characters")) return field + " can use A-Z, numbers, spaces, hyphens, apostrophes and periods.";
+            return field + " must be " + range + " characters long.";
         }
 
         private void Refresh()
@@ -724,6 +742,12 @@ namespace HouseEdge.UI
             if (controller == null || controller.Draft == null) return;
             CharacterCreationDraft draft = controller.Draft;
             CharacterCreationStep step = controller.CurrentStep;
+            UiLookup.SetText(_validationText, "");
+            UiLookup.SetText(UiLookup.FindText(transform, "RandomizeButton/Label"),
+                step == CharacterCreationStep.Identity ? "FILL BLANKS" : "RANDOMIZE");
+            if (step == CharacterCreationStep.Identity)
+                UiLookup.SetText(UiLookup.FindText(transform, "IdentitySection/IdentityTipCard/IdentityTipText"),
+                    "Name 2-16 · Nickname 2-12 · Venue 3-24. FILL BLANKS keeps your other choices.");
 
             // BUG-R5-04: adım metni iki kez yazılmasın — StepText yalnız adım
             // adını ("APPEARANCE"), StepPips + StepIndicatorText yalnız

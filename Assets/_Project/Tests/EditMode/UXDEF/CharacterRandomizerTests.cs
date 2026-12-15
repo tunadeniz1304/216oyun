@@ -7,6 +7,20 @@ namespace HouseEdge.Tests.UXDEF
     [TestFixture]
     public class CharacterRandomizerTests
     {
+        [Test]
+        public void FillMissingNames_PreservesAllOtherChoices()
+        {
+            var draft = CharacterRandomizer.RandomizeDraft(null, new SystemRandomSource(31), 2);
+            var expected = CharacterRandomizer.RandomizeDraft(null, new SystemRandomSource(31), 2);
+            draft.Nickname = " ";
+            draft.VenueName = "";
+            CharacterRandomizer.FillMissingNames(draft, new SystemRandomSource(17));
+            Assert.That(CharacterValidator.ValidateIdentity(draft).IsValid, Is.True);
+            expected.Nickname = draft.Nickname;
+            expected.VenueName = draft.VenueName;
+            AssertDraftsEqual(expected, draft);
+        }
+
         private static void AssertDraftsEqual(CharacterCreationDraft a, CharacterCreationDraft b)
         {
             Assert.That(b.Gender, Is.EqualTo(a.Gender));
