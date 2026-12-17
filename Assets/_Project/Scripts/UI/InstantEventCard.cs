@@ -48,6 +48,10 @@ namespace HouseEdge.UI
         public const string NoEffectLine = "No listed effect.";
 
         public const string RootName = "InstantEventCard";
+        // FIX-28: iç panel adı generic "CardPanel" (ToastView.IsModalRootName)
+        // ile çakışmamalı; aksi halde açık olay kartı, koordinatörde kayıtsız bir
+        // engelleyici modal sanılıp gece raporu/karar kartı kuyruğunu kilitler.
+        public const string PanelName = "EventCardPanel";
         public const float CardWidth = 760f;
         public const float CardHeight = 540f;
         public const float CloseSize = 44f;
@@ -424,7 +428,7 @@ namespace HouseEdge.UI
             scrim.color = UiTheme.ModalDimColor;
             scrim.raycastTarget = true;
 
-            var panelObj = new GameObject("CardPanel", typeof(RectTransform), typeof(Image), typeof(Outline));
+            var panelObj = new GameObject(PanelName, typeof(RectTransform), typeof(Image), typeof(Outline));
             panelObj.transform.SetParent(transform, false);
             var panelRect = panelObj.GetComponent<RectTransform>();
             panelRect.anchorMin = new Vector2(0.5f, 0.5f);

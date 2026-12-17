@@ -26,6 +26,24 @@ namespace HouseEdge.Tests.UXDEF
             }
         }
 
+        // FIX-28: Karakter yaratma prefab kökü kendi başına tam ekran gergin olmalı.
+        // Kök 100x100 (merkez) kalıp yalnız sahne override'ına güvenince, prefab
+        // yeniden üretilip iç fileID'ler değişince layout bozuluyordu (02_character).
+        [Test]
+        public void CharacterCreationPanel_PrefabRootIsFullScreenStretch()
+        {
+            GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Project/Prefabs/UI/CharacterCreationPanel.prefab");
+            Assert.IsNotNull(root, "CharacterCreationPanel.prefab");
+            var rect = root.transform as RectTransform;
+            Assert.IsNotNull(rect);
+            Assert.AreEqual(Vector2.zero, rect.anchorMin, "anchorMin 0,0");
+            Assert.AreEqual(Vector2.one, rect.anchorMax, "anchorMax 1,1");
+            Assert.AreEqual(Vector2.zero, rect.offsetMin, "offsetMin 0,0");
+            Assert.AreEqual(Vector2.zero, rect.offsetMax, "offsetMax 0,0");
+            Assert.AreEqual(Vector2.zero, rect.sizeDelta, "sizeDelta 0,0");
+        }
+
         /// <summary>
         /// Personel panelinin özet satırı ve kaydırma ipucu, çerçevenin altın çizgisinin
         /// (ui_panel_frame_ai_dark, kenardan 24..29 px) içinde ve içerik kutularıyla aynı

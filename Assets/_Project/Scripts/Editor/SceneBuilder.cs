@@ -401,10 +401,22 @@ namespace HouseEdge.Editor
             var root = rootObject.transform;
             builder(root);
             string path = PrefabsFolder + "/" + prefabName + ".prefab";
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)
+            // FIX-28: prefab kökü kendi başına tam ekran gergin olsun. Eskiden
+            // kök 100x100 (merkez) kalıp sahne prefab-instance override'ına
+            // güveniyordu; prefab yeniden üretilince iç fileID'ler değişince
+            // (DeleteAsset + SaveAsPrefabAsset) sahne override'ları düşüyor ve
+            // panel merkezde 100x100 minik kalıyordu (02_character regresyonu).
+            var rootRect = root as RectTransform;
+            if (rootRect != null)
             {
-                AssetDatabase.DeleteAsset(path);
+                rootRect.anchorMin = Vector2.zero;
+                rootRect.anchorMax = Vector2.one;
+                rootRect.pivot = new Vector2(0.5f, 0.5f);
+                rootRect.offsetMin = Vector2.zero;
+                rootRect.offsetMax = Vector2.zero;
             }
+            // Mevcut prefabı silmeden üstüne yaz (varsa eski dosyada kalması
+            // gereken referanslar kopmasın).
             PrefabUtility.SaveAsPrefabAsset(rootObject, path);
             UnityEngine.Object.DestroyImmediate(rootObject);
         }

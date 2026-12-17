@@ -281,6 +281,18 @@ namespace HouseEdge.UI
         private void OnResolved(EventInstanceState instance)
         {
             RecordResolvedEntry(instance);
+            // FIX-28: gece bittiğinde (rapor/plan fazı) açık olay kartı artık
+            // gece-içi bir önizleme değildir; kapanır ki rapor/karar modalı
+            // kuyrukta beklemeden görünsün. Açık fazda (Open/DecisionEvent)
+            // sonuç görünümüne geçme davranışı (V59) korunur.
+            GameState state = _session != null ? _session.State : null;
+            if (state != null && _eventCard != null && _eventCard.IsShowing
+                && ShouldAutoCloseCardForPhase(state.CurrentPhase))
+            {
+                _eventCard.Hide();
+                Refresh();
+                return;
+            }
             Refresh();
             if (instance != null && _eventCard != null && _eventCard.IsShowing
                 && _eventCard.IsPreview && _eventCard.CurrentInstanceId == instance.InstanceId)
@@ -575,6 +587,17 @@ namespace HouseEdge.UI
         public static bool ShouldShowWorldPin(EventInstanceState instance, NightPhase phase)
         {
             return instance != null && !instance.IsResolved && IsWorldPinPhase(phase);
+        }
+
+        /// <summary>
+        /// FIX-28: gece raporu/plan fazına geçilince gece-içi olay kartı kapanır;
+        /// rapor ve karar modalları açık kartın arkasında kuyruğa takılmaz.
+        /// Open/DecisionEvent fazlarında V59 kart davranışı (önizleme → sonuç → devam)
+        /// aynen korunur.
+        /// </summary>
+        public static bool ShouldAutoCloseCardForPhase(NightPhase phase)
+        {
+            return phase == NightPhase.Report || phase == NightPhase.Plan;
         }
 
         /// <summary>Aktif olay yoksa veya faz pin dışıysa pin katmanı tamamen kapalıdır.</summary>
@@ -873,8 +896,19 @@ namespace HouseEdge.UI
 
         private void LateUpdate()
         {
+            CloseCardIfNightPhaseEnded();
             UpdateWorldPins();
             UpdatePinFocus();
+        }
+
+        private void CloseCardIfNightPhaseEnded()
+        {
+            if (_eventCard == null || !_eventCard.IsShowing) return;
+            GameState state = _session != null ? _session.State : null;
+            if (state != null && ShouldAutoCloseCardForPhase(state.CurrentPhase))
+            {
+                _eventCard.Hide();
+            }
         }
 
         private void UpdateWorldPins()

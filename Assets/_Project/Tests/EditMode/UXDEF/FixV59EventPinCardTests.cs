@@ -283,5 +283,30 @@ namespace HouseEdge.Tests.UXDEF
             Assert.LessOrEqual(InstantEventCard.CardHeight, HudLayout.ReferenceHeight);
             Assert.GreaterOrEqual(InstantEventCard.CloseSize, 44f);
         }
+
+        // FIX-28: Olay kartının iç paneli generic "CardPanel" adını kullanmaz;
+        // bu ad modal kök listesindeydi ve açık olay kartı rapor/karar kuyruğunu
+        // kilitliyordu. Kök adı ise bilinçli olarak engelleyici modal sayılır.
+        [Test]
+        public void InstantEventCardPanelName_DoesNotCollideWithModalRootNames()
+        {
+            Assert.AreEqual("EventCardPanel", InstantEventCard.PanelName);
+            Assert.AreNotEqual("CardPanel", InstantEventCard.PanelName);
+            Assert.IsFalse(ToastView.IsModalRootName(InstantEventCard.PanelName));
+            Assert.IsTrue(ToastView.IsModalRootName(InstantEventCard.RootName));
+        }
+
+        [Test]
+        public void InstantEventCard_AutoClosesWhenNightEndsIntoReportOrPlan()
+        {
+            Assert.IsTrue(InstantEventBar.ShouldAutoCloseCardForPhase(NightPhase.Report),
+                "rapor fazında açık olay kartı kapanmalı");
+            Assert.IsTrue(InstantEventBar.ShouldAutoCloseCardForPhase(NightPhase.Plan),
+                "plan fazında açık olay kartı kapanmalı");
+            Assert.IsFalse(InstantEventBar.ShouldAutoCloseCardForPhase(NightPhase.Open),
+                "Open fazında V59 kart akışı (önizleme→sonuç) korunur");
+            Assert.IsFalse(InstantEventBar.ShouldAutoCloseCardForPhase(NightPhase.DecisionEvent),
+                "karar olayı fazında kart akışı Chrome tarafından yönetilir");
+        }
     }
 }

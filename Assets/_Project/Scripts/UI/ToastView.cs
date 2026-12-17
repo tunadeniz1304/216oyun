@@ -275,6 +275,7 @@ namespace HouseEdge.UI
                 case "WardrobeShopPanel":
                 case "RankingPanel":
                 case "PauseSettingsPanel":
+                case "InstantEventCard":
                     return true;
                 default:
                     return false;

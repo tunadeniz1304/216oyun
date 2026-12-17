@@ -494,6 +494,9 @@ namespace HouseEdge.UI
         public IMiniGameSession ActiveSession { get { return _activeSession; } }
         public bool IsOpen { get; private set; }
 
+        /// <summary>Seçili oyun türü (sekme/başlık/görsel tek kaynağı; smoke doğrulaması için).</summary>
+        public GameKind SelectedKind { get { return _selectedKind; } }
+
         /// <summary>Test/tanı için son kapanış nedeni.</summary>
         public MiniGameHostCloseReason LastCloseReason { get; private set; }
 
