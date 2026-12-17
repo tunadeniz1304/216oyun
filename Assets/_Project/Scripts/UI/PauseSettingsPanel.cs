@@ -84,9 +84,10 @@ namespace HouseEdge.UI
 
         // Çözünürlük kartı iç düzeni (kart-göreli).
         public const float CardGlyphX = 16f;
-        public const float CardGlyphY = 17f;
+        public const float CardGlyphY = 17.75f;
         public const float CardGlyphWidth = 72f;
-        public const float CardGlyphHeight = 42f;
+        // 72/40.5 = 16:9: P12 çözünürlük thumbnail'ları (480x270) bozulmadan oturur.
+        public const float CardGlyphHeight = 40.5f;
         public const float CardTitleX = 100f;
         public const float CardTitleTop = 6f;
         public const float CardTitleHeight = 32f;
@@ -108,6 +109,9 @@ namespace HouseEdge.UI
         public static readonly Color ResolutionCheckBadgeColor = UiTheme.Gold400;
         public static readonly Color ResolutionCheckmarkColor = UiTheme.Ink900;
         public static readonly Color ResolutionGlyphColor = UiTheme.GoldBorder;
+        // INT-MENU (P12): seçili kart thumbnail'ı parlak, seçili olmayan hafif soluk.
+        public static readonly Color ResolutionThumbnailSelectedTint = Color.white;
+        public static readonly Color ResolutionThumbnailUnselectedTint = new Color(0.76f, 0.79f, 0.84f, 1f);
 
         public static readonly Color SectionTitleColor = UiTheme.Gold400;
         public static readonly Color SectionRuleColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.45f);
@@ -214,6 +218,20 @@ namespace HouseEdge.UI
             return true;
         }
 
+        /// <summary>
+        /// INT-MENU (P12): çözünürlük kartı için thumbnail sprite anahtarı.
+        /// 0 = 1920x1080 (tam ekran açıkken Yüksek/Fullscreen, değilse Orta/Full HD),
+        /// 1 = 1280x720 (Düşük/pencere). Bilinmeyen indeks Düşük'e düşer.
+        /// </summary>
+        public static string ResolutionThumbnailKey(int cardIndex, bool fullscreen)
+        {
+            if (cardIndex == 0)
+            {
+                return fullscreen ? UiTheme.SettingsResolutionHighKey : UiTheme.SettingsResolutionMedKey;
+            }
+            return UiTheme.SettingsResolutionLowKey;
+        }
+
         /// <summary>Ses değerini yüzde etiketine çevirir: 0.7 → "70%".</summary>
         public static string FormatPercent(float value)
         {
@@ -239,6 +257,11 @@ namespace HouseEdge.UI
         private readonly TextMeshProUGUI[] _resolutionTitles = new TextMeshProUGUI[2];
         private readonly TextMeshProUGUI[] _resolutionSubs = new TextMeshProUGUI[2];
         private readonly GameObject[] _resolutionBadges = new GameObject[2];
+        private readonly Image[] _resolutionThumbnails = new Image[2];
+        // INT-MENU (P12): thumbnail sprite referansları SceneBuilder'dan atanır.
+        [SerializeField] private Sprite resolutionLowThumbnail;
+        [SerializeField] private Sprite resolutionMedThumbnail;
+        [SerializeField] private Sprite resolutionHighThumbnail;
         private GameObject _panelObject;
         private NightController _night;
         private SaveSlotsPanel _slots;
@@ -388,6 +411,22 @@ namespace HouseEdge.UI
             _resolutionTitles[index] = UiLookup.FindText(button.transform, "TitleText");
             _resolutionSubs[index] = UiLookup.FindText(button.transform, "SubText");
             _resolutionBadges[index] = UiLookup.FindObject(button.transform, "CheckBadge");
+            _resolutionThumbnails[index] = UiLookup.FindComponent<Image>(button.transform, "ResolutionThumbnail");
+        }
+
+        private Sprite ResolutionThumbnailSprite(int cardIndex, bool fullscreen)
+        {
+            if (cardIndex == 1) return resolutionLowThumbnail;
+            return fullscreen ? resolutionHighThumbnail : resolutionMedThumbnail;
+        }
+
+        private void ApplyResolutionThumbnail(int index, bool selected)
+        {
+            Image thumbnail = _resolutionThumbnails[index];
+            if (thumbnail == null) return;
+            Sprite desired = ResolutionThumbnailSprite(index, _desiredFullscreen);
+            if (desired != null) thumbnail.sprite = desired;
+            thumbnail.color = selected ? ResolutionThumbnailSelectedTint : ResolutionThumbnailUnselectedTint;
         }
 
         private void SetPanelVisible(bool visible)
@@ -510,6 +549,9 @@ namespace HouseEdge.UI
         {
             _desiredFullscreen = fullscreen;
             if (_syncing) return;
+            // Tam ekran değişince 1920x1080 kartının thumbnail'ı Orta ↔ Yüksek
+            // arasında güncellenir (seçim durumu korunarak).
+            RefreshResolutionSelection();
             ApplyDisplayMode();
         }
 
@@ -559,6 +601,7 @@ namespace HouseEdge.UI
                 sub.color = selected ? ResolutionSubSelectedColor : ResolutionSubColor;
             GameObject badge = _resolutionBadges[index];
             if (badge != null && badge.activeSelf != selected) badge.SetActive(selected);
+            ApplyResolutionThumbnail(index, selected);
         }
     }
 }

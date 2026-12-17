@@ -249,11 +249,14 @@ namespace HouseEdge.UI
             Sprite sprite = ResolveSprite(assignment.SpriteKey);
             bool placeholder = sprite == null;
             if (placeholder) sprite = GetPlaceholderSprite();
+            // P11C/P12 oturma pozu: eşleşen poz yoksa yürüyüş sprite'ı fallback olarak kalır.
+            Sprite seatedSprite = placeholder ? null : ResolveSprite(assignment.SeatedSpriteKey);
             Color tint = placeholder ? ArchetypeTint(assignment.Archetype) : Color.white;
             Vector3 origin = RoomOrigin();
             Vector3 door = origin + new Vector3(VenueCrowdPlanner.DoorOffsetX, VenueCrowdPlanner.DoorOffsetY, 0f);
             Vector3 seat = origin + new Vector3(assignment.SeatWorldX, assignment.SeatWorldY, 0f);
-            view.Configure(assignment.CustomerIndex, assignment.SpriteKey, sprite, tint, door, seat, assignment.SortingOrder);
+            view.Configure(assignment.CustomerIndex, assignment.SpriteKey, sprite, tint, door, seat, assignment.SortingOrder,
+                seatedSprite, assignment.SeatedSpriteKey);
             return view;
         }
 

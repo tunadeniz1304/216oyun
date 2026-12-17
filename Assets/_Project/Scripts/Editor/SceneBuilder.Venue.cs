@@ -140,10 +140,12 @@ namespace HouseEdge.Editor
                 // H-25: hayalet yerlestirme/seçim denetleyicisi (dünya giridi).
                 systems.AddComponent<PlacementModeController>();
                 systems.AddComponent<VenueCrowdController>();
+                systems.AddComponent<VenueNightFx>();
             });
 
             VenuePlacementSync sync = null;
             VenueCrowdController crowd = null;
+            VenueNightFx nightFx = null;
             GameObject[] roots = scene.GetRootGameObjects();
             for (int i = 0; i < roots.Length; i++)
             {
@@ -151,10 +153,12 @@ namespace HouseEdge.Editor
                 {
                     sync = roots[i].GetComponent<VenuePlacementSync>();
                     crowd = roots[i].GetComponent<VenueCrowdController>();
+                    nightFx = roots[i].GetComponent<VenueNightFx>();
                 }
             }
             if (sync != null) FillVenueItemAssets(sync);
             if (crowd != null) FillVenueCrowdSprites(crowd);
+            if (nightFx != null) FillVenueNightFxSprites(ctx, nightFx);
 
             InstantiatePanel(ctx, "HudPanel", canvas);
             InstantiatePanel(ctx, "PlanPanel", canvas);
@@ -217,6 +221,9 @@ namespace HouseEdge.Editor
             SetSerializedRef(renderer, "tier3BarStool", FindSprite(ctx, VenueLayoutDefaults.Tier3BarStoolSprite));
             SetSerializedRef(renderer, "tier3Chandelier", FindSprite(ctx, VenueLayoutDefaults.Tier3ChandelierSprite));
             SetSerializedRef(renderer, "tier3VipTable", FindSprite(ctx, VenueLayoutDefaults.Tier3VipTableSprite));
+            // INT-VENUE: bar arkası şişe rafı + sahne podyumu (P11C ART-P11C-13/14).
+            SetSerializedRef(renderer, "barShelfBottles", FindSprite(ctx, VenueDecorPlanner.BarShelfSpriteKey));
+            SetSerializedRef(renderer, "stagePodiumDecor", FindSprite(ctx, VenueDecorPlanner.StagePodiumSpriteKey));
         }
 
         private static void FillVenueItemAssets(VenuePlacementSync sync)
@@ -255,9 +262,20 @@ namespace HouseEdge.Editor
             var customers = new List<UnityEngine.Object>();
             var staff = new List<UnityEngine.Object>();
             CollectCharacterSprites("chr_customer_", customers);
+            // P11C/P12 misafir pozları (oturma/ayakta/reaksiyon) müşteri havuzuna eklenir.
+            CollectCharacterSprites("chr_guest_", customers);
             CollectCharacterSprites("chr_staff_", staff);
             SetSerializedSpriteArray(crowd, "customerSprites", customers);
             SetSerializedSpriteArray(crowd, "staffSprites", staff);
+        }
+
+        // INT-VENUE: gece dünya VFX sayfaları (P12 fx_venue_* 4x2) — VenueNightFx
+        // kareleri çalışma anında sayfadan dilimler; atama yoksa VFX sessizce atlanır.
+        private static void FillVenueNightFxSprites(BuilderContext ctx, VenueNightFx fx)
+        {
+            SetSerializedRef(fx, "betslipSheet", FindSprite(ctx, "fx_venue_betslip_sheet_a"));
+            SetSerializedRef(fx, "coinSheet", FindSprite(ctx, "fx_venue_coin_sheet_a"));
+            SetSerializedRef(fx, "lightPulseSheet", FindSprite(ctx, "fx_venue_light_pulse_sheet_a"));
         }
 
         private static void CollectCharacterSprites(string prefix, List<UnityEngine.Object> target)

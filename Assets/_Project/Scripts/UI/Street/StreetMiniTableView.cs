@@ -408,6 +408,7 @@ namespace HouseEdge.UI
         public Sprite ChipRing;
         public Sprite ChipCream;
         public Sprite ShellCup;
+        public Sprite ShellCupEmpty;
         public Sprite Pearl;
         public Sprite DiceTray;
         public Sprite HiloTray;
@@ -435,6 +436,13 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite _cardBackSprite;
         [SerializeField] private Sprite[] _diceFaceSprites;
         [SerializeField] private Sprite _cupSprite;
+        // INT-STREET / P12: kupa kaldırma/kırılma/patlama 6 kareli FX dizisi ve
+        // P10 köşe sahneleri (mini masa modalı açılırken arka perde).
+        [SerializeField] private Sprite[] _shellCupFxSprites;
+        [SerializeField] private Sprite _cornerHiLoSprite;
+        [SerializeField] private Sprite _cornerCrapsSprite;
+        [SerializeField] private Sprite _cornerShellSprite;
+        [SerializeField] private Sprite _cornerHighCardSprite;
         [SerializeField] private MiniTableSpriteSet _themeSprites = new MiniTableSpriteSet();
 
         public event Action<string> CrapsGuessSelected;
@@ -522,6 +530,14 @@ namespace HouseEdge.UI
         private Image _maxBetChip;
         private Image _cupPearl;
         private Image _cupPearlGlow;
+        private Image[] _cupImages;
+        private Sprite _baseCupSprite;
+        private bool _shellRevealFxActive;
+        private bool _shellRevealFxCorrect;
+        private int _shellRevealFxStep;
+        private float _shellRevealFxTimer;
+        private int _shellRevealFxCupIndex = -1;
+        private Image _cornerBackdrop;
         private Image[] _cupShadowCores;
         private bool[] _cupHovered;
         private float[] _cupLift;
@@ -745,6 +761,7 @@ namespace HouseEdge.UI
             _shellPromptText = UiLookup.FindText(transform, "ShellVisual/ShellPromptText");
             _cupButtons = new Button[3];
             _cupRects = new RectTransform[3];
+            _cupImages = new Image[3];
             _cupBasePositions = new Vector2[3];
             _cupMarks = new Image[3];
             _cupShadows = new Image[3];
@@ -758,11 +775,13 @@ namespace HouseEdge.UI
             _cupShakeRemaining = new float[3];
             Sprite cupSprite = _cupSprite != null ? _cupSprite
                 : (_themeSprites != null ? _themeSprites.ShellCup : null);
+            _baseCupSprite = cupSprite;
             for (int i = 0; i < 3; i++)
             {
                 int index = i;
                 _cupButtons[i] = UiLookup.FindComponent<Button>(transform, "ShellVisual/CupButton" + i);
                 Image cupImage = UiLookup.FindImage(transform, "ShellVisual/CupButton" + i);
+                _cupImages[i] = cupImage;
                 if (cupImage != null)
                 {
                     if (cupSprite != null) cupImage.sprite = cupSprite;
@@ -804,6 +823,7 @@ namespace HouseEdge.UI
             _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
             _visualRoot = UiLookup.FindChild(transform, "VisualRoot");
             _timingBarRoot = UiLookup.FindChild(transform, "TimingBarRoot");
+            if (_root != null) _cornerBackdrop = UiLookup.FindImage(_root.transform, "DimImage");
             ApplyViewSkin();
             EnsureShellInfoStrip();
             UpdateShellInfoVisibility();
@@ -1053,6 +1073,7 @@ namespace HouseEdge.UI
                 case "ChipRing": return set.ChipRing;
                 case "ChipCream": return set.ChipCream;
                 case "ShellCup": return set.ShellCup;
+                case "ShellCupEmpty": return set.ShellCupEmpty;
                 case "Pearl": return set.Pearl;
                 case "DiceTray": return set.DiceTray;
                 case "HiloTray": return set.HiloTray;
@@ -1068,6 +1089,53 @@ namespace HouseEdge.UI
         private Sprite ThemeSprite(string field)
         {
             return ThemeSprite(_themeSprites, field);
+        }
+
+        // ---------------------------------------------------------- P10 köşe arka perdesi
+
+        /// <summary>Koyu perde tonu: P10 köşe sahnesi modalın arkasında karartılarak okunur kalır.</summary>
+        public static readonly Color CornerBackdropTint = new Color(0.36f, 0.38f, 0.46f, 1f);
+
+        /// <summary>Sokak oyun noktasına karşılık gelen P10 köşe arka plan sprite anahtarı.</summary>
+        public static string CornerBackdropKey(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.StreetCraps: return "bgd_street_corner_barbut_wall";
+                case GameKind.ShellGame: return "bgd_street_corner_shell_box";
+                case GameKind.HighCard: return "bgd_street_corner_highcard_lamp";
+                case GameKind.HiLo: return "bgd_street_corner_hilo_case";
+                default: return "";
+            }
+        }
+
+        private Sprite CornerBackdropSpriteFor(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.StreetCraps: return _cornerCrapsSprite;
+                case GameKind.ShellGame: return _cornerShellSprite;
+                case GameKind.HighCard: return _cornerHighCardSprite;
+                case GameKind.HiLo: return _cornerHiLoSprite;
+                default: return null;
+            }
+        }
+
+        private void ApplyCornerBackdrop(GameKind kind)
+        {
+            if (_cornerBackdrop == null) return;
+            Sprite sprite = CornerBackdropSpriteFor(kind);
+            if (sprite != null)
+            {
+                _cornerBackdrop.sprite = sprite;
+                _cornerBackdrop.color = CornerBackdropTint;
+                _cornerBackdrop.raycastTarget = true;
+            }
+            else
+            {
+                _cornerBackdrop.sprite = null;
+                _cornerBackdrop.color = UiTheme.ModalDimColor;
+            }
         }
 
         private Image CreateFixedImage(string name, UiLayoutRect rect, Sprite sprite, Color fallback, bool sliced)
@@ -2878,6 +2946,7 @@ namespace HouseEdge.UI
                 UpdateShellInfoVisibility();
                 UpdateTableFx(Time.unscaledDeltaTime);
                 UpdateCupMotion(Time.unscaledDeltaTime);
+                UpdateShellRevealFx(Time.unscaledDeltaTime);
             }
             if (!_shuffling) return;
             _shuffleSeconds += Time.deltaTime;
@@ -3109,6 +3178,7 @@ namespace HouseEdge.UI
             EnsureInitialized();
             _currentKind = kind;
             _isShellKind = kind == GameKind.ShellGame;
+            ApplyCornerBackdrop(kind);
             if (_root != null) _root.SetActive(true);
             UiLookup.SetText(_titleText, MiniTableTheme.HeadingFor(kind));
             if (_subtitleText != null) _subtitleText.text = MiniTableTheme.SubtitleFor(kind);
@@ -3494,6 +3564,7 @@ namespace HouseEdge.UI
             if (_shuffling || !_cupsPlayable) return;
             _lastClickedCup = index;
             _revealDone = false;
+            StopShellRevealFx();
             HidePearl();
             if (_cupLiftTarget != null)
             {
@@ -3522,6 +3593,7 @@ namespace HouseEdge.UI
             _cupTiltTarget[clicked] = MiniTableTheme.CupRevealTiltFor(clicked);
             Vector2 cupPoint = new Vector2(590f + MiniTableTheme.CupCenterX[clicked], 292f);
             SetShellPrompt(ShellOutcomePrompt(correct, revealedPosition));
+            StartShellRevealFx(clicked, correct);
             if (correct)
             {
                 ShowPearlAt(clicked);
@@ -3562,10 +3634,111 @@ namespace HouseEdge.UI
             }
             if (_cupHovered != null)
                 for (int i = 0; i < _cupHovered.Length; i++) _cupHovered[i] = false;
+            StopShellRevealFx();
             HidePearl();
             ResetCupShadows();
             _revealDone = false;
             _lastClickedCup = -1;
+        }
+
+        // ---------------------------------------------------------- P12 kupa FX (kaldırma → çatlama/patlama)
+
+        public const int ShellRevealFxFrameCount = 6;
+        public const float ShellRevealFxFrameSeconds = 0.085f;
+        public const int ShellRevealFxWinHoldFrame = 2;
+
+        /// <summary>Kazanma dizisi: kaldırma (1) → eğilme (2) → havada parıltı (3).</summary>
+        public static readonly int[] ShellRevealFxWinFrames = { 0, 1, 2 };
+        /// <summary>Kayıp dizisi: kaldırma (1) → devirme (4) → çatlama (5) → patlama (6).</summary>
+        public static readonly int[] ShellRevealFxLoseFrames = { 0, 3, 4, 5 };
+
+        public static int ShellRevealFxStepCount(bool correct)
+        {
+            return correct ? ShellRevealFxWinFrames.Length : ShellRevealFxLoseFrames.Length;
+        }
+
+        public static int ShellRevealFxFrameAt(bool correct, int step)
+        {
+            int[] frames = correct ? ShellRevealFxWinFrames : ShellRevealFxLoseFrames;
+            int clamped = Mathf.Clamp(step, 0, frames.Length - 1);
+            return frames[clamped];
+        }
+
+        private Sprite ShellCupFxSprite(int frameIndex)
+        {
+            if (_shellCupFxSprites == null || frameIndex < 0 || frameIndex >= _shellCupFxSprites.Length)
+                return null;
+            return _shellCupFxSprites[frameIndex];
+        }
+
+        private void StartShellRevealFx(int cupIndex, bool correct)
+        {
+            if (_cupImages == null || cupIndex < 0 || cupIndex >= _cupImages.Length) return;
+            if (ShellCupFxSprite(ShellRevealFxFrameAt(correct, 0)) == null) return;
+            _shellRevealFxActive = true;
+            _shellRevealFxCorrect = correct;
+            _shellRevealFxStep = 0;
+            _shellRevealFxTimer = 0f;
+            _shellRevealFxCupIndex = cupIndex;
+            ApplyShellRevealFxSprite(ShellRevealFxFrameAt(correct, 0));
+        }
+
+        private void ApplyShellRevealFxSprite(int frameIndex)
+        {
+            if (_cupImages == null || _shellRevealFxCupIndex < 0 || _shellRevealFxCupIndex >= _cupImages.Length)
+                return;
+            Image image = _cupImages[_shellRevealFxCupIndex];
+            Sprite sprite = ShellCupFxSprite(frameIndex);
+            if (image != null && sprite != null) image.sprite = sprite;
+        }
+
+        private void UpdateShellRevealFx(float dt)
+        {
+            if (!_shellRevealFxActive || dt <= 0f) return;
+            _shellRevealFxTimer += dt;
+            while (_shellRevealFxActive && _shellRevealFxTimer >= ShellRevealFxFrameSeconds)
+            {
+                _shellRevealFxTimer -= ShellRevealFxFrameSeconds;
+                _shellRevealFxStep++;
+                if (_shellRevealFxStep >= ShellRevealFxStepCount(_shellRevealFxCorrect))
+                {
+                    FinishShellRevealFx();
+                    break;
+                }
+                ApplyShellRevealFxSprite(ShellRevealFxFrameAt(_shellRevealFxCorrect, _shellRevealFxStep));
+            }
+        }
+
+        private void FinishShellRevealFx()
+        {
+            _shellRevealFxActive = false;
+            if (_cupImages == null || _shellRevealFxCupIndex < 0 || _shellRevealFxCupIndex >= _cupImages.Length)
+                return;
+            Image image = _cupImages[_shellRevealFxCupIndex];
+            if (image == null) return;
+            if (_shellRevealFxCorrect)
+            {
+                Sprite hold = ShellCupFxSprite(ShellRevealFxWinHoldFrame);
+                image.sprite = hold != null ? hold : _baseCupSprite;
+            }
+            else
+            {
+                Sprite empty = ThemeSprite("ShellCupEmpty");
+                image.sprite = empty != null ? empty : _baseCupSprite;
+            }
+        }
+
+        private void StopShellRevealFx()
+        {
+            _shellRevealFxActive = false;
+            _shellRevealFxTimer = 0f;
+            _shellRevealFxCupIndex = -1;
+            if (_cupImages == null) return;
+            for (int i = 0; i < _cupImages.Length; i++)
+            {
+                if (_cupImages[i] == null || _baseCupSprite == null) continue;
+                _cupImages[i].sprite = _baseCupSprite;
+            }
         }
 
         public void RevealCup(int position)

@@ -283,6 +283,17 @@ namespace HouseEdge.UI.Theme
         public const string MenuBackgroundKey = "bg_menu_main";
         public const string LogoSpriteKey = "logo_house_edge";
 
+        // P12 sanat entegrasyonu (INT-MENU): ana menü, karakter ekranı ve
+        // ayarlar. Eski anahtarlar yedek olarak korunur.
+        public const string MenuBackgroundP12Key = "bgd_menu_main_balanced_a";
+        public const string CharacterBackstageKey = "bgd_char_backstage_a";
+        public const string CharacterPodiumKey = "ui_char_podium_lit_a";
+        public const string CharacterPaperPanelKey = "ui_char_panel_paper_a";
+        public const string CharacterCardPanelKey = "ui_char_panel_card_a";
+        public const string SettingsResolutionLowKey = "ui_settings_res_low_a";
+        public const string SettingsResolutionMedKey = "ui_settings_res_med_a";
+        public const string SettingsResolutionHighKey = "ui_settings_res_high_a";
+
         // HUD AI ikonları (P3 AIH kümesi).
         public const string HudCashIconKey = "icon_ai_cash_a";
         public const string HudReputationIconKey = "icon_ai_star_a";
@@ -312,6 +323,9 @@ namespace HouseEdge.UI.Theme
         public const int ButtonBorderPixels = 52;
         public const int PillBorderPixels = 32;
         public const int CardBorderPixels = 20;
+        // P12 krem kâğıt panel (1024x1024): çift altın çerçeve 51-71 px
+        // aralığında; 80 px dilim çerçeve ve köşe süslerini kesmeden korur.
+        public const int CharacterPaperPanelBorderPixels = 80;
 
         // ------------------------------------------------------------------
         // Saf yardımcılar (test edilebilir; UnityEditor gerektirmez)
@@ -581,6 +595,12 @@ namespace HouseEdge.UI.Theme
             {
                 border = new Vector4(PanelBorderPixels, PanelBorderPixels,
                     PanelBorderPixels, PanelBorderPixels);
+                return true;
+            }
+            if (name.Contains("ui_char_panel_paper"))
+            {
+                border = new Vector4(CharacterPaperPanelBorderPixels, CharacterPaperPanelBorderPixels,
+                    CharacterPaperPanelBorderPixels, CharacterPaperPanelBorderPixels);
                 return true;
             }
             if (name.Contains("ui_button"))

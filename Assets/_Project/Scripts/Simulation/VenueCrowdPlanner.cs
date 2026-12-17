@@ -120,6 +120,8 @@ namespace HouseEdge.Simulation
         public int SeatIndexWithinSlot;
         public CustomerArchetypeKind Archetype;
         public string SpriteKey = "";
+        // P11C/P12 oturma pozu: müşteri koltuğa varınca yürüyüş sprite'ının yerine geçer (boşsa fallback).
+        public string SeatedSpriteKey = "";
         public float SeatOffsetX;
         public float SeatOffsetY;
         public float SeatWorldX;
@@ -265,6 +267,7 @@ namespace HouseEdge.Simulation
                     assignment.SeatIndexWithinSlot = seatIndex;
                     assignment.Archetype = PickArchetype(customerIndex, nightNumber, snapshot);
                     assignment.SpriteKey = SpriteKeyForArchetype(assignment.Archetype);
+                    assignment.SeatedSpriteKey = PickSeatedSpriteKey(customerIndex, nightNumber);
                     float[] offset = SeatOffset(seatIndex, slot);
                     assignment.SeatOffsetX = offset[0];
                     assignment.SeatOffsetY = offset[1];
@@ -447,6 +450,30 @@ namespace HouseEdge.Simulation
             }
         }
 
+        // P11C/P12 gece mekânı poz varyantları (INT-VENUE). Yürüyüş sprite'ı arşetip
+        // hattında (chr_customer_*) kalır; oturma pozu koltuğa varınca devreye girer.
+        public const string SeatedToastSpriteKey = "chr_guest_p11_seated_toast_01";
+        public const string SeatedLadySpriteKey = "chr_guest_p11_seated_lady_01";
+        public const string SeatedGuestP12SpriteKey = "chr_guest_p12_seated_01";
+        public const string CustomerGamblerSitSpriteKey = "chr_customer_gambler_sit_01";
+        public const string CustomerTouristSitSpriteKey = "chr_customer_tourist_sit_01";
+
+        public static readonly string[] SeatedGuestSpriteKeys =
+        {
+            SeatedToastSpriteKey,
+            SeatedLadySpriteKey,
+            SeatedGuestP12SpriteKey,
+            CustomerGamblerSitSpriteKey,
+            CustomerTouristSitSpriteKey
+        };
+
+        /// <summary>Oturma pozu: deterministik havuz (gece, müşteri sırası); boş anahtar dönmez.</summary>
+        public static string PickSeatedSpriteKey(int customerIndex, int nightNumber)
+        {
+            uint hash = StableHash("seated|" + nightNumber + "|" + customerIndex);
+            return SeatedGuestSpriteKeys[(int)(hash % (uint)SeatedGuestSpriteKeys.Length)];
+        }
+
         /// <summary>
         /// Personel varyantı (1 veya 2): personel kimliğine göre deterministik;
         /// aynı kişi her gece aynı sprite'ı alır. Varyantı olmayan rolde hep 1.
@@ -496,6 +523,54 @@ namespace HouseEdge.Simulation
         public static string PickStaffSpriteKey(string staffId, StaffRoleKind roleKind)
         {
             return StaffSpritePrefix(roleKind) + "_0" + PickStaffVariantIndex(staffId, roleKind);
+        }
+
+        // INT-VENUE: P11C/P12 gece mekânı personel poz havuzları. Mevcut _01/_02
+        // varyantları fallback olarak korunur; deterministik seçim kimliğe bağlıdır.
+        public static readonly string[] DealerCrowdSpriteKeys =
+        {
+            "chr_staff_dealer_01",
+            "chr_staff_dealer_02",
+            "chr_staff_p11_dealer_stand_01",
+            "chr_staff_p12_dealer_idle_01",
+            "chr_staff_p12_dealer_deal_01",
+            "chr_staff_p12_dealer_cheer_01",
+            "chr_staff_p12_dealer_sad_01"
+        };
+
+        public static readonly string[] BartenderCrowdSpriteKeys =
+        {
+            "chr_staff_bartender_01",
+            "chr_staff_bartender_02",
+            "chr_staff_p11_bartender_stand_01"
+        };
+
+        public static readonly string[] ArtistCrowdSpriteKeys =
+        {
+            "chr_staff_performer_01",
+            "chr_staff_p11_performer_stand_01"
+        };
+
+        /// <summary>
+        /// Sahnedeki personel sprite'ı: rol havuzu varsa (Dealer/Bartender/Artist)
+        /// kimlik hash'inden seçilir; diğer roller mevcut _01/_02 varyant kuralını korur.
+        /// </summary>
+        public static string PickCrowdStaffSpriteKey(string seedId, StaffRoleKind roleKind, int fallbackVariant)
+        {
+            int variant = Math.Max(1, fallbackVariant);
+            string seed = string.IsNullOrEmpty(seedId) ? (roleKind + "|" + variant) : seedId;
+            uint hash = StableHash(seed + "|" + roleKind + "|crowd");
+            switch (roleKind)
+            {
+                case StaffRoleKind.Dealer:
+                    return DealerCrowdSpriteKeys[(int)(hash % (uint)DealerCrowdSpriteKeys.Length)];
+                case StaffRoleKind.Bartender:
+                    return BartenderCrowdSpriteKeys[(int)(hash % (uint)BartenderCrowdSpriteKeys.Length)];
+                case StaffRoleKind.Artist:
+                    return ArtistCrowdSpriteKeys[(int)(hash % (uint)ArtistCrowdSpriteKeys.Length)];
+                default:
+                    return StaffSpritePrefix(roleKind) + "_0" + variant;
+            }
         }
 
         /// <summary>Masa durumu: arıza &gt; krupiyesiz &gt; aktif (yalnız gece açıkken) &gt; boşta.</summary>
@@ -670,7 +745,7 @@ namespace HouseEdge.Simulation
             assignment.StaffId = member.StaffId ?? "";
             assignment.RoleKind = member.RoleKind;
             assignment.VariantIndex = PickStaffVariantIndex(seedId, member.RoleKind);
-            assignment.SpriteKey = StaffSpritePrefix(member.RoleKind) + "_0" + assignment.VariantIndex;
+            assignment.SpriteKey = PickCrowdStaffSpriteKey(seedId, member.RoleKind, assignment.VariantIndex);
             return assignment;
         }
 
@@ -693,6 +768,8 @@ namespace HouseEdge.Simulation
 
         // ---------------------------------------------------------------- ambient kalabalık (RP-1)
 
+        // INT-VENUE: dekoratif kalabalıkta klon görünümü azaltan geniş misafir havuzu
+        // (mevcut chr_customer_* + P11C/P12 gece mekânı pozları). Balina yalnız Tier3.
         private static readonly string[] GuestSpriteKeys =
         {
             "chr_customer_shopkeeper_01",
@@ -700,8 +777,24 @@ namespace HouseEdge.Simulation
             "chr_customer_gambler_01",
             "chr_customer_cheat_01",
             "chr_customer_undercover_01",
-            "chr_customer_whale_01"
+            "chr_guest_p11_stand_chips_01",
+            "chr_guest_p11_react_win_01",
+            "chr_guest_p11_react_lose_01",
+            "chr_guest_p12_lean_01",
+            "chr_guest_p12_cheer_01",
+            "chr_guest_p12_sad_01"
         };
+
+        public const string WhaleGuestSpriteKey = "chr_customer_whale_01";
+
+        /// <summary>Dekoratif misafir sprite anahtarı: deterministik havuz; balina yalnız Tier3.</summary>
+        public static string PickAmbientGuestSpriteKey(int nightNumber, VenueTier tier, int index)
+        {
+            uint hash = StableHash("guest|" + nightNumber + "|" + VenueLayoutDefaults.NormalizeTier(tier) + "|" + index);
+            if (VenueLayoutDefaults.NormalizeTier(tier) == VenueTier.Tier3 && hash % 6u == 0u)
+                return WhaleGuestSpriteKey;
+            return GuestSpriteKeys[(int)((hash / 6u) % (uint)GuestSpriteKeys.Length)];
+        }
 
         /// <summary>Basamağa göre hedef toplam chibi (gerçek müşteri + personel + ambient).</summary>
         public static int AmbientTargetTotal(VenueTier tier)
@@ -858,9 +951,7 @@ namespace HouseEdge.Simulation
                     continue;
                 }
                 var assignment = BuildAmbientAt(layout, roomLayout, roomLayout.Kind, cx, cy, index, nightNumber);
-                uint hash = StableHash("guest|" + nightNumber + "|" + normalized + "|" + index);
-                int maxGuest = normalized == VenueTier.Tier3 ? GuestSpriteKeys.Length : GuestSpriteKeys.Length - 1;
-                assignment.SpriteKey = GuestSpriteKeys[(int)(hash % (uint)Math.Max(1, maxGuest))];
+                assignment.SpriteKey = PickAmbientGuestSpriteKey(nightNumber, normalized, index);
                 assignment.Key = "amb_" + index;
                 result.Add(assignment);
                 index++;
@@ -918,10 +1009,9 @@ namespace HouseEdge.Simulation
 
         private static string PickAmbientStaffSpriteKey(StaffRoleKind role, uint hash)
         {
-            string prefix = StaffSpritePrefix(role);
             int variants = StaffVariantCount(role);
             int variant = variants <= 1 ? 1 : (int)(hash % (uint)variants) + 1;
-            return prefix + "_0" + variant;
+            return PickCrowdStaffSpriteKey(hash.ToString() + "|" + role, role, variant);
         }
     }
 }

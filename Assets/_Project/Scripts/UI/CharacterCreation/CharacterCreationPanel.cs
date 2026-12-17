@@ -156,6 +156,27 @@ namespace HouseEdge.UI
         public const float PreviewNameFontSize = 20f;
         public const float PreviewVenueFontSize = 16f;
 
+        // INT-MENU (P12): ışıklı podyum sprite'ı 2:1 çerçevede isim levhasının
+        // arkasında; eski prosedürel podyum yedeği korunur.
+        public const float PodiumSpriteX = 10f;
+        public const float PodiumSpriteY = 436f;
+        public const float PodiumSpriteWidth = 440f;
+        public const float PodiumSpriteHeight = 220f;
+        public const float PodiumSpriteAspect = 2f;
+
+        public static Rect PodiumSpriteRect()
+        {
+            return new Rect(PodiumSpriteX, PodiumSpriteY, PodiumSpriteWidth, PodiumSpriteHeight);
+        }
+
+        public static bool PodiumSpriteFits()
+        {
+            return PodiumSpriteX >= 0f && PodiumSpriteY >= 0f
+                && PodiumSpriteX + PodiumSpriteWidth <= PreviewWidth + 0.01f
+                && PodiumSpriteY + PodiumSpriteHeight <= CardHeight + 0.01f
+                && Mathf.Abs(PodiumSpriteWidth / PodiumSpriteHeight - PodiumSpriteAspect) <= 0.001f;
+        }
+
         // FIX-19: sag kartin altinda her adimda gorunen kompakt koken bolumu.
         // WP-8 (V40): attributes adimina baslik + aciklama + sayac sigar;
         // baslik 348'de baslar, kartlar 372..600 araliginda kalir.
@@ -168,6 +189,37 @@ namespace HouseEdge.UI
         public const float OriginCardDescFontSize = 16f;
         public const float OriginCardBonusFontSize = 16f;
         public const float OriginTitleFontSize = 18f;
+
+        // INT-MENU (P12): origin mini ikonları (64x64 RGBA). Sıra katalogla
+        // aynıdır: Dock Rat, Ex-Bookkeeper, Street Hustler.
+        public static readonly string[] OriginIconSpriteKeys =
+        {
+            "ui_icon_origin_dock_rat_a",
+            "ui_icon_origin_ex_bookkeeper_a",
+            "ui_icon_origin_street_hustler_a"
+        };
+        public const float OriginIconBackPixels = 38f;
+        public const float OriginIconP12Size = 34f;
+        public const float OriginIconP12X = 12f;
+        public const float OriginIconP12Y = 20f;
+        public const float OriginIconFallbackSize = 26f;
+        public const float OriginIconFallbackX = 16f;
+        public const float OriginIconFallbackY = 24f;
+
+        public static string OriginIconSpriteKey(string originId)
+        {
+            switch (originId)
+            {
+                case CharacterOriginCatalog.DockRatId:
+                    return OriginIconSpriteKeys[0];
+                case CharacterOriginCatalog.ExBookkeeperId:
+                    return OriginIconSpriteKeys[1];
+                case CharacterOriginCatalog.StreetHustlerId:
+                    return OriginIconSpriteKeys[2];
+                default:
+                    return "";
+            }
+        }
 
         // Sag kart: adim bolumleri (FIX-19: koken bolumu icin sikistirilmis).
         public const float SectionHeight = 604f;
