@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.Milestone
   Id: cash_500_street
   DisplayNameEn: First $500
-  DescriptionEn: Hold $500 in cash to unlock the city map.
+  DescriptionEn: Hold $500 in cash to unlock venue buying on the city map.
   Metric: 0
   Threshold: 500
   LowerIsBetter: 0

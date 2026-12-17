@@ -83,7 +83,8 @@ namespace HouseEdge.Tests.W2C
             StringAssert.Contains("#2 Velvet Club ^2", upLine);
             StringAssert.Contains("$12,000", upLine);
             StringAssert.Contains("$840/wk", upLine);
-            StringAssert.Contains("Rep 45", upLine);
+            Assert.That(upLine, Does.Not.Contain("Rep"));
+            Assert.That(upLine, Does.Not.Contain("45"));
 
             var down = new RankEntryState { Name = "Harbor Coffee", Value = 2000, Rank = 4, PreviousRank = 3 };
             StringAssert.Contains("v1", RankingPanel.FormatRankLine(down));
@@ -102,6 +103,72 @@ namespace HouseEdge.Tests.W2C
             });
             StringAssert.Contains("Velvet Club", body);
             StringAssert.Contains("Harbor Coffee", body);
+            StringAssert.Contains(RivalLeaderboard.FormulaLine, body);
+            Assert.That(body, Does.Not.Contain("reputation"));
+            Assert.That(body, Does.Not.Contain("Rep "));
+        }
+
+        [Test]
+        public void RankingMetric_SingleSourceIsVenueValue_AndWeeklyIncomeTiebreak()
+        {
+            // CityMap liderlik satiri + siralama onizleme satiri ayni ad/olcek/deger.
+            Assert.AreEqual("Venue value $15,000", CityMapPanel.FormatLeaderboardMeta(15000));
+            Assert.AreEqual("VENUE VALUE", RankingPanel.EmptyColumnHeaders[2]);
+            Assert.That(RankingPanel.EmptyColumnHeaders.Length, Is.EqualTo(4));
+            Assert.That(typeof(RankingPanel.RankingPreviewRow).GetField("Reputation"), Is.Null,
+                "siralama satirinda ikinci bir REP/Rating metrigi yok");
+
+            // Tek satirlik formul ve mekanikle uyumlu ipucu.
+            Assert.AreEqual(RivalLeaderboard.FormulaLine, RankingPanel.EmptyTipTexts[0]);
+            StringAssert.Contains("venue value", RankingPanel.EmptyTipTexts[1].ToLowerInvariant());
+            Assert.That(RankingPanel.EmptyTipTexts[1].ToLowerInvariant(), Does.Not.Contain("reputation"));
+            Assert.That(RankingPanel.EmptyTipTexts[0], Does.Not.Contain("\n"));
+
+            // Canli tablo: once mekan degeri; esitlikte haftalik gelir; #1'in degeri #4'ten dusuk olamaz.
+            var state = new GameState { NightNumber = 3 };
+            state.Player.DisplayName = "Lucky Tony";
+            state.Resources.Reputation = 20f;
+            state.Rivals = new System.Collections.Generic.List<RivalState>
+            {
+                new RivalState { RivalId = "golden_palace", DisplayName = "Golden Palace", VenueValue = 15000, WeeklyRevenue = 300, Reputation = 55f },
+                new RivalState { RivalId = "velvet_club", DisplayName = "Velvet Club", VenueValue = 6000, WeeklyRevenue = 500, Reputation = 45f },
+                new RivalState { RivalId = "harbor_coffee", DisplayName = "Harbor Coffee", VenueValue = 6000, WeeklyRevenue = 250, Reputation = 35f }
+            };
+            System.Collections.Generic.IReadOnlyList<RivalLeaderboardRow> rows = RivalLeaderboard.Build(state, null, 5);
+            Assert.AreEqual("Golden Palace", rows[0].Name);
+            Assert.AreEqual("Velvet Club", rows[1].Name, "esit degerde haftalik gelir yuksek olan once");
+            Assert.AreEqual("Harbor Coffee", rows[2].Name);
+            Assert.IsTrue(rows[3].IsPlayer);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (i > 0)
+                {
+                    bool ordered = rows[i - 1].VenueValue > rows[i].VenueValue
+                        || (rows[i - 1].VenueValue == rows[i].VenueValue
+                            && rows[i - 1].WeeklyValue >= rows[i].WeeklyValue);
+                    Assert.IsTrue(ordered, "satir " + i + " formul sirasinda");
+                }
+            }
+            Assert.GreaterOrEqual(rows[0].VenueValue, rows[rows.Count - 1].VenueValue,
+                "#1 oyuncu metrigi #4'ten dusuk degil");
+            Assert.AreEqual(4, RivalSimulator.CalculateLivePlayerRank(state, null),
+                "esitlik formulude canli sira tabloyla ayni");
+
+            // Haftalik snapshot ayni formula ile siralanir.
+            var snapState = new GameState { NightNumber = 7 };
+            snapState.Player.DisplayName = "Lucky Tony";
+            snapState.Rivals = new System.Collections.Generic.List<RivalState>
+            {
+                new RivalState { RivalId = "a", DisplayName = "Alpha", VenueValue = 6000, WeeklyRevenue = 200, Reputation = 90f },
+                new RivalState { RivalId = "b", DisplayName = "Beta", VenueValue = 6000, WeeklyRevenue = 900, Reputation = 10f }
+            };
+            WeeklyRankSnapshotState snapshot = new RivalSimulator().TakeWeeklySnapshot(snapState, null, 7);
+            Assert.AreEqual("Beta", snapshot.Entries[0].Name);
+            Assert.AreEqual("Alpha", snapshot.Entries[1].Name);
+            Assert.AreEqual(7, snapshot.NightNumber);
+            string previewTitle = RankingPanel.FormatSnapshot(snapshot);
+            StringAssert.Contains(RivalLeaderboard.FormulaLine, previewTitle);
+            Assert.That(previewTitle, Does.Not.Contain("Rep"));
         }
 
         [Test]

@@ -63,7 +63,7 @@ namespace HouseEdge.Simulation
         public static List<MilestoneDefinitionData> CreateWave1Milestones()
         {
             List<MilestoneDefinitionData> list = new List<MilestoneDefinitionData>();
-            list.Add(Make(IdCash500, "First $500", "Hold $500 in cash to unlock the city map.", MilestoneMetric.CashOnHand, 500f, false, 0, MilestoneRewardKind.UnlockCityMap, 0, 0, 0, FeatureCityMap, ""));
+            list.Add(Make(IdCash500, "First $500", "Hold $500 in cash to unlock venue buying on the city map.", MilestoneMetric.CashOnHand, 500f, false, 0, MilestoneRewardKind.UnlockCityMap, 0, 0, 0, FeatureCityMap, ""));
             list.Add(Make(IdStreetCheats3, "Clean Fingers", "Pull off 3 street cheats without getting caught.", MilestoneMetric.SuccessfulStreetCheats, 3f, false, 0, MilestoneRewardKind.CheatSkill, 0, 0, 1, "", ""));
             list.Add(Make(IdFirstVenue, "Back Room Owner", "Buy your first venue.", MilestoneMetric.FirstVenueOwned, 1f, false, 0, MilestoneRewardKind.Title, 0, 0, 0, "", TitleBackRoomOwner));
             list.Add(Make(IdFirstRenovation, "Fixer-Upper", "Clean up and complete your first renovation.", MilestoneMetric.TotalRenovations, 1f, false, 1, MilestoneRewardKind.UnlockFullGrid, 0, 0, 0, FeatureFullGrid, ""));
@@ -173,7 +173,7 @@ namespace HouseEdge.Simulation
             switch (def.RewardKind)
             {
                 case MilestoneRewardKind.UnlockCityMap:
-                    parts.Add("City Map Unlock");
+                    parts.Add("Venue Buying Unlocked");
                     break;
                 case MilestoneRewardKind.UnlockFullGrid:
                     parts.Add("Full Grid");

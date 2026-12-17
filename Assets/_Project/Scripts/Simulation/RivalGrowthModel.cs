@@ -120,6 +120,10 @@ namespace HouseEdge.Simulation
     public static class RivalLeaderboard
     {
         public const int DefaultMaxRows = 5;
+        /// <summary>Liderlik ve siralama panellerinin ortak tek metrik adi.</summary>
+        public const string MetricName = "Venue value";
+        /// <summary>Iki panelde de gosterilen tek satirlik siralama formulu (D-14).</summary>
+        public const string FormulaLine = "Ranked by venue value; ties go to higher weekly income.";
 
         public static List<RivalLeaderboardRow> Build(GameState state, IContentCatalog catalog, int maxRows = DefaultMaxRows)
         {
@@ -166,11 +170,11 @@ namespace HouseEdge.Simulation
             }
             rows.Sort(delegate (RivalLeaderboardRow a, RivalLeaderboardRow b)
             {
-                int byValue = b.VenueValue.CompareTo(a.VenueValue);
-                if (byValue != 0) return byValue;
-                int byName = string.CompareOrdinal(a.Name ?? "", b.Name ?? "");
-                if (byName != 0) return byName;
-                return b.IsPlayer.CompareTo(a.IsPlayer);
+                int cmp = RivalSimulator.CompareStandings(a.VenueValue, a.WeeklyValue, a.Name,
+                    b.VenueValue, b.WeeklyValue, b.Name);
+                if (cmp != 0) return cmp;
+                if (a.IsPlayer != b.IsPlayer) return a.IsPlayer ? -1 : 1;
+                return string.CompareOrdinal(a.Name ?? "", b.Name ?? "");
             });
             for (int i = 0; i < rows.Count; i++) rows[i].Rank = i + 1;
             if (rows.Count > maxRows) rows.RemoveRange(maxRows, rows.Count - maxRows);

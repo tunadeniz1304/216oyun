@@ -137,7 +137,8 @@ namespace HouseEdge.Simulation
 
             if (active == null && !BuildCityMapService.IsUnlocked(state, balance))
             {
-                return "Need " + FormatCash(requiredCash) + " to open the city map.";
+                return "Preview — reach " + FormatCash(requiredCash)
+                    + " on the street to unlock venue purchases.";
             }
             if (state.Venues != null)
             {
@@ -389,8 +390,10 @@ namespace HouseEdge.Simulation
                     + " · rival value " + FormatCash(pin.Price));
                 if (pin.Rival != null)
                 {
+                    // HUD ile ayni ad ve olcek: Reputation 0-5 yildiz degeri (35 -> 1.8).
+                    float reputationRating = Math.Max(0f, Math.Min(100f, pin.Rival.Reputation)) / 20f;
                     lines.Add("Attraction " + Math.Round(pin.Rival.Attraction)
-                        + " · Reputation " + Math.Round(pin.Rival.Reputation));
+                        + " · Reputation " + reputationRating.ToString("0.0", CultureInfo.InvariantCulture));
                 }
                 lines.Add(pin.LockReasonEn);
                 return string.Join("\n", lines.ToArray());
