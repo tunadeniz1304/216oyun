@@ -490,6 +490,8 @@ namespace HouseEdge.Managers
                 }
             }
 
+            if (report != null) report.SyncNetChangeToCashDelta();
+
             // D-26: Kara Necmi taban borcu StreetNightFlow'da doğdu; oyuncuya
             // toast ile bildir (rapor satırı StreetNightReport'tadır).
             if (report != null && report.LoanFromKaraNecmi > 0)

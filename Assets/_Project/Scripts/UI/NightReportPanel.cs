@@ -861,8 +861,28 @@ namespace HouseEdge.UI
             AddStreetCash(income, expenses, "Loan from Kara Necmi", report.LoanFromKaraNecmi);
             AddStreetCash(income, expenses, "Loan payments", -report.DebtPaid);
             AddStreetCash(income, expenses, "Milestones", report.MilestoneCash);
-            int remainder = report.NetChangeTonight - (SumAmounts(income) - SumAmounts(expenses));
+            int netChange = report.ResolveNetChange();
+            int remainder = netChange - (SumAmounts(income) - SumAmounts(expenses));
             AddStreetCash(income, expenses, "Other cash", remainder);
+        }
+
+        /// <summary>
+        /// Kapanan oyun kimliklerini oyuncuya görünen adlara çevirir (V54):
+        /// "hi_lo" → "Hi-Lo case"; bilinmeyen kimlik ham snake_case yerine insanlaştırılır.
+        /// </summary>
+        public static string FormatClosedGameNames(IReadOnlyList<string> closedGameIds)
+        {
+            var names = new List<string>();
+            if (closedGameIds == null) return "";
+            for (int i = 0; i < closedGameIds.Count; i++)
+            {
+                string id = closedGameIds[i];
+                if (string.IsNullOrEmpty(id)) continue;
+                string name = StreetGameRules.GetDisplayNameById(id);
+                if (string.IsNullOrEmpty(name)) name = HudTextFormatter.HumanizeId(id);
+                if (!string.IsNullOrEmpty(name) && !names.Contains(name)) names.Add(name);
+            }
+            return string.Join(", ", names);
         }
 
         private static void AddStreetCash(List<ReportRow> income, List<ReportRow> expenses,
@@ -883,16 +903,17 @@ namespace HouseEdge.UI
             UiLookup.SetText(_expenseTotal, HudTextFormatter.FormatCash(-SumAmounts(expenses)));
             UiLookup.SetText(_customersText, "Hands played: " + report.HandsPlayedTonight);
 
-            SetNetResult(report.NetChangeTonight, NetProfitLabelText, NetLossLabelText);
-            string dash = "-";
-            SetMetricRaw(0, dash, UiTheme.ModalMuted);
-            SetMetricRaw(1, dash, UiTheme.ModalMuted);
-            SetMetricRaw(2, dash, UiTheme.ModalMuted);
+            int netChange = report.ResolveNetChange();
+            SetNetResult(netChange, NetProfitLabelText, NetLossLabelText);
+            SetMetric(0, HudTextFormatter.FormatReputationRatingDelta(report.ReputationDelta),
+                report.ReputationDelta >= 0f);
+            SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
+            SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
 
             GameSession session = GameSession.Instance;
             GameState state = session != null ? session.State : null;
             List<NightNetPoint> streetHistory = ResolveNightHistory("street", state != null ? state.SaveId : "");
-            RecordNightHistory(streetHistory, report.NightNumber, report.NetChangeTonight);
+            RecordNightHistory(streetHistory, report.NightNumber, netChange);
             FillSevenNightChart(streetHistory, report.NightNumber);
 
             if (_loanStrip != null) _loanStrip.SetActive(false);
@@ -905,10 +926,11 @@ namespace HouseEdge.UI
                 report.FirstTablePriceCash);
             var notes = new StringBuilder();
             if (!string.IsNullOrEmpty(goal)) notes.Append(goal);
-            if (report.ClosedGameIds != null && report.ClosedGameIds.Count > 0)
+            string closedNames = FormatClosedGameNames(report.ClosedGameIds);
+            if (!string.IsNullOrEmpty(closedNames))
             {
                 if (notes.Length > 0) notes.AppendLine();
-                notes.Append("Closed tonight: ").Append(string.Join(", ", report.ClosedGameIds));
+                notes.Append("Closed tonight: ").Append(closedNames);
             }
             if (report.CityMapUnlockedNow)
             {
@@ -1099,12 +1121,12 @@ namespace HouseEdge.UI
                             ? UiTheme.WithAlpha(UiTheme.Cream100, 0.55f)
                             : (last ? UiTheme.Gold400 : UiTheme.Green500));
                 }
-                // Değer etiketi çubuğun hemen üstünde; boş gecede "—".
+                // Değer etiketi çubuğun hemen üstünde; geçmiş gece veri yoksa $0 okunur (V63).
                 if (_chartValueLabels[i] != null)
                 {
                     int night = slot.Night;
                     bool showLabel = night > 0;
-                    UiLookup.SetText(_chartValueLabels[i], !showLabel ? "" : (slot.HasData ? FormatChartValue(slot.Value) : "—"));
+                    UiLookup.SetText(_chartValueLabels[i], !showLabel ? "" : FormatChartValue(slot.HasData ? slot.Value : 0));
                     _chartValueLabels[i].gameObject.SetActive(showLabel);
                     _chartValueLabels[i].color = !slot.HasData
                         ? UiTheme.ModalMuted
@@ -1154,7 +1176,11 @@ namespace HouseEdge.UI
             return sign + "$" + abs.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Son 7 gece penceresi: currentNight-6 .. currentNight; eksik geceler HasData=false.</summary>
+        /// <summary>
+        /// Son 7 gece penceresi: currentNight-6 .. currentNight. Gelecek/oyun öncesi
+        /// yuvalar (night ≤ 0) boştur; geçmiş bir gece geçmişte yoksa $0 ile görünür
+        /// (V63: 1. gece "—" veri kaybı göstermez).
+        /// </summary>
         public static SevenNightSlot[] BuildSevenNightSlots(IReadOnlyList<NightNetPoint> history, int currentNight)
         {
             var slots = new SevenNightSlot[SevenNightCount];
@@ -1162,16 +1188,24 @@ namespace HouseEdge.UI
             {
                 int night = currentNight - (SevenNightCount - 1 - i);
                 var slot = new SevenNightSlot { Night = night, HasData = false, Value = 0 };
-                if (night > 0 && history != null)
+                if (night > 0)
                 {
-                    for (int h = 0; h < history.Count; h++)
+                    if (history != null)
                     {
-                        if (history[h].Night == night)
+                        for (int h = 0; h < history.Count; h++)
                         {
-                            slot.Value = history[h].Value;
-                            slot.HasData = true;
-                            break;
+                            if (history[h].Night == night)
+                            {
+                                slot.Value = history[h].Value;
+                                slot.HasData = true;
+                                break;
+                            }
                         }
+                    }
+                    if (!slot.HasData)
+                    {
+                        slot.Value = 0;
+                        slot.HasData = true;
                     }
                 }
                 slots[i] = slot;
@@ -1654,8 +1688,8 @@ namespace HouseEdge.UI
         {
             if (report == null) return "";
             var builder = new StringBuilder();
-            // H-21: sokak raporunda da net sonuç en üstte, büyük ve renkli.
-            builder.Append(HudTextFormatter.FormatNetResult(report.NetChangeTonight, "Net change")).AppendLine();
+            // H-21: sokak raporunda da net sonuç en üstte, büyük ve renkli; tek kaynak cash delta.
+            builder.Append(HudTextFormatter.FormatNetResult(report.ResolveNetChange(), "Net change")).AppendLine();
             builder.Append("Hands played: ").Append(report.HandsPlayedTonight).AppendLine();
             BuildStreetRows(report, out var income, out var expenses);
             foreach (var row in income) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
@@ -1668,9 +1702,10 @@ namespace HouseEdge.UI
                 report.IsCityMapUnlocked || report.CityMapUnlockedNow,
                 report.FirstVenuePriceCash,
                 report.FirstTablePriceCash)).AppendLine();
-            if (report.ClosedGameIds != null && report.ClosedGameIds.Count > 0)
+            string closedNames = FormatClosedGameNames(report.ClosedGameIds);
+            if (!string.IsNullOrEmpty(closedNames))
             {
-                builder.Append("Closed tonight: ").Append(string.Join(", ", report.ClosedGameIds)).AppendLine();
+                builder.Append("Closed tonight: ").Append(closedNames).AppendLine();
             }
             if (report.CityMapUnlockedNow)
             {
