@@ -779,14 +779,20 @@ namespace HouseEdge.Editor
                 }
             }
             SerializedProperty back = serialized.FindProperty("_cardBackSprite");
-            if (back != null) back.objectReferenceValue = FindSprite(ctx, "card_back_ai_a", "card_back");
+            if (back != null) back.objectReferenceValue = FindSprite(ctx, "mg_card_back_a", "card_back_ai_a", "card_back");
             SerializedProperty dice = serialized.FindProperty("_diceFaceSprites");
             if (dice != null)
             {
+                List<UnityEngine.Object> diceSheet = LoadSheetSprites("mg_barbut_dice_sheet_a",
+                    MiniGameVisualPlanner.DiceSheetSliceNames);
                 dice.arraySize = 7;
                 dice.GetArrayElementAtIndex(0).objectReferenceValue = null;
                 for (int face = 1; face <= 6; face++)
-                    dice.GetArrayElementAtIndex(face).objectReferenceValue = FindSprite(ctx, "dice_face_" + face);
+                {
+                    UnityEngine.Object fallback = FindSprite(ctx, "dice_face_" + face);
+                    UnityEngine.Object p11Die = diceSheet.Count >= face ? diceSheet[face - 1] : null;
+                    dice.GetArrayElementAtIndex(face).objectReferenceValue = p11Die != null ? p11Die : fallback;
+                }
             }
             // GAMEART-1: P8 gerçek kupa (>64 KB, eski boya kovası 115.997 bayt değil)
             // gelene kadar _cupSprite boş kalır; çalışma anı ui_tbl_shell_cup_a kullanır.
@@ -835,6 +841,13 @@ namespace HouseEdge.Editor
             {
                 SerializedProperty prop = serialized.FindProperty(themeSprites[i, 0]);
                 if (prop != null) prop.objectReferenceValue = FindSprite(ctx, themeSprites[i, 1]);
+            }
+            // P11A barbut tepsi dilimi varsa eski ui_tbl_dice_tray yerine o kullanılır.
+            SerializedProperty diceTray = serialized.FindProperty("_themeSprites.DiceTray");
+            if (diceTray != null)
+            {
+                Sprite p11Tray = FindSprite(ctx, "mg_barbut_dice_tray_a");
+                if (p11Tray != null) diceTray.objectReferenceValue = p11Tray;
             }
 
             // INT-STREET: P12 Shell kupa altı — inci ödülü (256²) eski 64² görselin

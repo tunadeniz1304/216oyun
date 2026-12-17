@@ -28,6 +28,37 @@ CARDS_DIR = os.path.join(REPO, "Assets", "_Project", "Art", "Cards")
 FONT_DIR = os.path.join(REPO, "Assets", "_Project", "Art", "Fonts")
 ATLAS_DIR = os.path.join(REPO, "tools", "art", "cards")
 ATLAS_PATH = os.path.join(ATLAS_DIR, "card_faces_atlas_a.png")
+# P11A portre sayfasi (3x2, 256x360 kartlar, 24 px bosluk; ust satir kirmizi, alt satir siyah).
+COURT_SHEET_PATH = os.path.join(REPO, "Assets", "_Project", "Art", "Generated", "mg_card_court_sheet_a.png")
+COURT_CARDS = {}
+COURT_CARD_W, COURT_CARD_H = 256, 360
+COURT_COL_X = (104, 384, 664)
+COURT_ROW_Y = (140, 524)
+
+
+def load_court_cards():
+    """mg_card_court_sheet_a.png varsa J/Q/K portre kartlarini (256x360) yukler."""
+    if not os.path.exists(COURT_SHEET_PATH):
+        return
+    sheet = Image.open(COURT_SHEET_PATH).convert("RGBA")
+    if sheet.size != (1024, 1024):
+        return
+    for r in range(2):
+        for c in range(3):
+            cell = sheet.crop((COURT_COL_X[c], COURT_ROW_Y[r],
+                               COURT_COL_X[c] + COURT_CARD_W, COURT_ROW_Y[r] + COURT_CARD_H))
+            if r == 1:
+                # Siyah takim kartlarinda parlak kirmizi/kiraz giysi vurgulari lacivert-maviye
+                # cevrilir (test kurali: siyah takim kartinda kirmizi piksel olmaz; ten/altin korunur).
+                import numpy as _np
+                arr = _np.array(cell).astype(_np.int16)
+                rr, gg, bb = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+                mask = ((arr[:, :, 3] > 0) & (rr > 136) & (gg < 122) & (bb < 126)
+                        & (rr > gg * 1.22) & (rr > bb * 1.12))
+                arr[:, :, 0] = _np.where(mask, bb, rr)
+                arr[:, :, 2] = _np.where(mask, rr, bb)
+                cell = Image.fromarray(_np.clip(arr, 0, 255).astype(_np.uint8), "RGBA")
+            COURT_CARDS[(r, 11 + c)] = cell
 
 FONT_RANK = os.path.join(FONT_DIR, "Barlow-Bold.ttf")
 FONT_COURT = os.path.join(FONT_DIR, "Limelight-Regular.ttf")
@@ -366,6 +397,46 @@ def draw_card_face(suit, rank, token):
     """Tek kart yüzü (256x360 RGBA) üretir."""
     canvas = Image.new("RGBA", (S(CARD_W), S(CARD_H)), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
+    color = suit_color(suit)
+
+    # P11A J/Q/K portre karti: hazir kart cercevesi + portre; köşe indeksleri kodla eklenir.
+    row = 0 if suit in RED_SUITS else 1
+    court_card = COURT_CARDS.get((row, rank))
+    if court_card is not None and rank >= 11:
+        # P11A portresini altın çerçevenin içinde hafif küçültüp ortala; takım
+        # renginde ince iç çerçeve (J/Q/K madalyon dili) ekle. Böylece köşe
+        # indeksleri için krem alan açılır ve portre çerçeveye nefes alır.
+        card = Image.new("RGBA", (COURT_CARD_W, COURT_CARD_H), (250, 246, 236, 255))
+        card.paste(court_card, (0, 0))
+        inner = court_card.crop((40, 40, 217, 321)).resize((131, 208), Image.Resampling.LANCZOS)
+        draw0 = ImageDraw.Draw(card)
+        draw0.rectangle((40, 40, 216, 320), fill=CREAM)
+        card.alpha_composite(inner, (128 - 131 // 2, 176 - 208 // 2))
+        canvas = card.resize((S(CARD_W), S(CARD_H)), Image.Resampling.LANCZOS)
+        # Yuvarlatılmış kart maskesi + koyu #29202B dış kontur (diğer 40 kartla aynı dil).
+        mask = Image.new("L", canvas.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((S(3), S(3), S(CARD_W - 3), S(CARD_H - 3)), radius=S(22), fill=255)
+        canvas.putalpha(Image.composite(canvas.getchannel("A"), Image.new("L", canvas.size, 0), mask))
+        draw = ImageDraw.Draw(canvas)
+        rounded_rect(draw, 3.0, 3.0, CARD_W - 3.0, CARD_H - 3.0, 22, outline=INK, width=5)
+        # Takım rengi iç çerçeve çizgisi (kırmızı/siyah takım kimliği).
+        rounded_rect(draw, 64.0, 68.0, 192.0, 286.0, 10, outline=color, width=2.5)
+        # Köşe indeks alanları temiz krem (P11A altın iç çerçevesi indeks glifini kesmesin).
+        draw.rectangle((S(10), S(16), S(62), S(112)), fill=CREAM)
+        draw.rectangle((S(CARD_W - 62), S(CARD_H - 112), S(CARD_W - 10), S(CARD_H - 16)), fill=CREAM)
+        draw_corner_index_both(canvas, suit, corner_rank_label(rank), color)
+        result = canvas.resize((CARD_W, CARD_H), Image.Resampling.LANCZOS)
+        if suit not in RED_SUITS:
+            # Lanczos ara değerleri siyah takım kartında eşik üstü kırmızı piksel bırakmasın.
+            import numpy as _np
+            out = _np.array(result)
+            rr, gg, bb, aa = out[:, :, 0], out[:, :, 1], out[:, :, 2], out[:, :, 3]
+            red = (aa > 200) & (rr > 145) & (gg < 115) & (bb < 115)
+            out[red, 0] = 120
+            out[red, 1] = 104
+            out[red, 2] = 58
+            result = Image.fromarray(out, "RGBA")
+        return result
 
     # Krem yüz + koyu #29202B kontur (yuvarlatılmış köşe)
     inset = 3.0
@@ -375,7 +446,6 @@ def draw_card_face(suit, rank, token):
     rounded_rect(draw, inset + 9, inset + 9, CARD_W - inset - 9, CARD_H - inset - 9, 15,
                  outline=KEYLINE, width=1.6)
 
-    color = suit_color(suit)
     if rank >= 11:
         draw_court_card(canvas, suit, rank)
     else:
@@ -393,7 +463,9 @@ def build_atlas(images):
     atlas = Image.new("RGBA", (cols * CARD_W, rows * CARD_H), (0, 0, 0, 0))
     for r, suit in enumerate(SUITS):
         for c, token in enumerate(TOKENS):
-            atlas.alpha_composite(images[(suit, token)], (c * CARD_W, r * CARD_H))
+            # Hücreler örtüşmez: alpha_composite yarı saydam kenarlarda RGB yuvarlaması
+            # yaptığı için ham piksel kopyala (kart dosyasıyla bire bir eşleşme).
+            atlas.paste(images[(suit, token)], (c * CARD_W, r * CARD_H))
     return atlas
 
 
@@ -451,6 +523,7 @@ def main():
         return 0 if ok else 1
 
     os.makedirs(ATLAS_DIR, exist_ok=True)
+    load_court_cards()
     images = {}
     metas_updated = 0
     for suit in SUITS:
