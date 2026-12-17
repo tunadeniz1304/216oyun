@@ -19,8 +19,11 @@ namespace HouseEdge.UI
 
         public event Action<GameKind> Clicked;
 
+        private const float HoverScale = 1.06f;
         private Image _propImage;
         private RectTransform _propRect;
+        private Vector2 _propBaseAnchor;
+        private Vector2 _propBaseSize;
         private GameObject _dimObject;
         private GameObject _closedBand;
         private GameObject _tooltip;
@@ -33,7 +36,12 @@ namespace HouseEdge.UI
         private void Awake()
         {
             _propImage = UiLookup.FindImage(transform, "PropImage");
-            if (_propImage != null) _propRect = _propImage.rectTransform;
+            if (_propImage != null)
+            {
+                _propRect = _propImage.rectTransform;
+                _propBaseAnchor = _propRect.anchoredPosition;
+                _propBaseSize = _propRect.sizeDelta;
+            }
             _dimObject = UiLookup.FindObject(transform, "DimImage");
             _closedBand = UiLookup.FindObject(transform, "ClosedBand");
             _tooltip = UiLookup.FindObject(transform, "TooltipPanel");
@@ -82,7 +90,14 @@ namespace HouseEdge.UI
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (_propRect != null) _propRect.localScale = new Vector3(1.06f, 1.06f, 1f);
+            // Hover büyütmesi tabanı zeminden kaldırmasın: merkez pivotlu ölçek
+            // alt kenarı aşağı kaçırdığı için aynı miktar yukarı telafi edilir.
+            if (_propRect != null)
+            {
+                _propRect.localScale = new Vector3(HoverScale, HoverScale, 1f);
+                float lift = _propBaseSize.y * (HoverScale - 1f) * 0.5f;
+                _propRect.anchoredPosition = _propBaseAnchor + new Vector2(0f, lift);
+            }
             if (_tooltip != null) _tooltip.SetActive(true);
             // MR-13 / VP8-37: hover/seçimde etiket üstünde kompakt altın "PLAY" balonu.
             if (_playBalloon != null) _playBalloon.SetActive(!_closed);
@@ -90,7 +105,11 @@ namespace HouseEdge.UI
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            if (_propRect != null) _propRect.localScale = Vector3.one;
+            if (_propRect != null)
+            {
+                _propRect.localScale = Vector3.one;
+                _propRect.anchoredPosition = _propBaseAnchor;
+            }
             if (_tooltip != null) _tooltip.SetActive(false);
             if (_playBalloon != null) _playBalloon.SetActive(false);
         }

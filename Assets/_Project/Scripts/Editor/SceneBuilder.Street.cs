@@ -67,10 +67,12 @@ namespace HouseEdge.Editor
             MakeStreetSpot(ctx, spotsRoot.transform, "HighCardSpot", GameKind.HighCard,
                 "chr_customer_gambler_01");
 
-            // Kara Necmi rehber NPC'si: ayak çizgisi avlu zemininde (y=690), temas
-            // gölgesi ve krem ad piliyle; duvarın/binaların üstünde durmaz.
+            // Kara Necmi rehber NPC'si: ayak çizgisi avlu zemininde (y=690), iki
+            // katmanlı temas gölgesi ve ayak hizasına basan sokak plaketiyle.
+            MakeStreetContactShadow(ctx, spotsRoot.transform, "NecmiShadowSoft",
+                StreetLayout.NecmiShadowRect, StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight, 0.42f);
             MakeStreetContactShadow(ctx, spotsRoot.transform, "NecmiShadow",
-                StreetLayout.NecmiShadowRect, StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight, 0.52f);
+                StreetLayout.NecmiContactRect, StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight, 0.58f);
             var necmi = Child(spotsRoot.transform, "NecmiNpc", typeof(RectTransform), typeof(Image));
             var necmiImage = necmi.GetComponent<Image>();
             necmiImage.raycastTarget = false;
@@ -81,10 +83,11 @@ namespace HouseEdge.Editor
                 StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
 
             var necmiPill = MakePill(ctx, spotsRoot.transform, "NecmiLabelPill");
+            ApplyStreetPlaqueStyle(necmiPill, true);
             PlaceAbsolute(necmiPill.transform, StreetLayout.NecmiLabelRect,
                 StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
             var necmiLabel = MakeTextRole(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi",
-                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
+                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, StreetLayout.PlaqueTextColor);
             necmiLabel.fontSize = StreetLayout.SpotLabelFontSize;
             necmiLabel.fontStyle = FontStyles.Bold;
             necmiLabel.textWrappingMode = TextWrappingModes.NoWrap;
@@ -348,10 +351,17 @@ namespace HouseEdge.Editor
             var spotView = spotObj.AddComponent<StreetSpotView>();
             spotView.SpotKind = kind;
 
-            // Temas gölgeleri (yumuşak koyu elips) prop ve karakterin altında; ayak
-            // çizgisi zemin noktasına oturur (BUG-R7-11).
+            // İki katmanlı temas gölgesi: geniş yumuşak ortam gölgesi + taban
+            // altında dar/koyu temas çekirdeği. Tüm gölgeler prop ve karakterden
+            // önce çizilir; prop/NPC zemine oturur (BUG-R7-11).
+            MakeStreetContactShadowInRoot(ctx, spotObj.transform, "PropShadowSoft",
+                layout.PropShadowRect, clickRect, 0.38f);
             MakeStreetContactShadowInRoot(ctx, spotObj.transform, "PropShadow",
-                layout.PropShadowRect, clickRect, 0.42f);
+                layout.PropContactRect, clickRect, 0.55f);
+            MakeStreetContactShadowInRoot(ctx, spotObj.transform, "NpcShadowSoft",
+                layout.NpcShadowRect, clickRect, 0.42f);
+            MakeStreetContactShadowInRoot(ctx, spotObj.transform, "NpcShadow",
+                layout.NpcContactRect, clickRect, 0.58f);
 
             var propObj = Child(spotObj.transform, "PropImage", typeof(RectTransform), typeof(Image));
             var propImage = propObj.GetComponent<Image>();
@@ -359,9 +369,6 @@ namespace HouseEdge.Editor
             Sprite propSprite = FindSprite(ctx, layout.PropSpriteKey);
             if (propSprite != null) { propImage.sprite = propSprite; propImage.preserveAspect = true; }
             PlaceAbsInRoot(propObj.transform, layout.PropRect, clickRect);
-
-            MakeStreetContactShadowInRoot(ctx, spotObj.transform, "NpcShadow",
-                layout.NpcShadowRect, clickRect, 0.52f);
 
             var npcObj = Child(spotObj.transform, "NpcImage", typeof(RectTransform), typeof(Image));
             var npcImage = npcObj.GetComponent<Image>();
@@ -372,12 +379,14 @@ namespace HouseEdge.Editor
             if (npcSprite != null) { npcImage.sprite = npcSprite; npcImage.preserveAspect = true; }
             PlaceAbsInRoot(npcObj.transform, layout.NpcRect, clickRect);
 
-            // R-18: krem kapsül etiket (koyu mürekkep, 22 px), prop tabanının hemen
-            // altında; genişlikler metne göre StreetLayout'ta ölçülmüştür.
+            // Görsel düzeltme: havada asılı krem UI çipi yerine zemine bağlanan
+            // lacivert-altın sokak plaketi (üstünde prop tabanına uzanan küçük çivi).
+            // Genişlikler metne göre StreetLayout'ta ölçülmüştür.
             var namePill = MakePill(ctx, spotObj.transform, "NamePill");
+            ApplyStreetPlaqueStyle(namePill, true);
             PlaceAbsInRoot(namePill.transform, layout.LabelRect, clickRect);
             var nameText = MakeTextRole(ctx, spotObj.transform, "NameText", label, TextRole.BodyL,
-                TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
+                TextAlignmentOptions.Center, PanelVariant.Navy, StreetLayout.PlaqueTextColor);
             nameText.fontSize = StreetLayout.SpotLabelFontSize;
             nameText.fontStyle = FontStyles.Bold;
             nameText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -462,6 +471,23 @@ namespace HouseEdge.Editor
             // 36 px kaynak kenarlık 2x küçültülür, metin altın çizgiye binmez.
             tipImage.pixelsPerUnitMultiplier = 2f;
             PlaceAbsInRoot(tipPanel, layout.TooltipRect, clickRect);
+            // Alt kenar ortasında karta bağlı küçük altın-uçlu kuyruk: ipucu
+            // kartı sahnede ilgili noktayı gösteren bir tabela gibi okunur.
+            var tipTail = Child(tipPanel, "TooltipTail", typeof(RectTransform), typeof(Image));
+            var tipTailImage = tipTail.GetComponent<Image>();
+            tipTailImage.color = StreetLayout.PlaqueFillColor;
+            tipTailImage.raycastTarget = false;
+            var tipTailOutline = tipTail.AddComponent<Outline>();
+            tipTailOutline.effectDistance = new Vector2(1f, -1f);
+            tipTailOutline.effectColor = StreetLayout.PlaqueBorderColor;
+            var tipTailRect = tipTail.GetComponent<RectTransform>();
+            tipTailRect.anchorMin = new Vector2(0.5f, 0f);
+            tipTailRect.anchorMax = new Vector2(0.5f, 0f);
+            tipTailRect.pivot = new Vector2(0.5f, 0.5f);
+            tipTailRect.sizeDelta = new Vector2(14f, 14f);
+            tipTailRect.anchoredPosition = new Vector2(0f, 0f);
+            tipTailRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            tipTail.transform.SetAsFirstSibling();
             var tipText = MakeTextRole(ctx, tipPanel, "TooltipText", "", TextRole.BodyL,
                 TextAlignmentOptions.TopLeft, PanelVariant.Navy, UiTheme.Light100);
             tipText.fontSize = 18f;
@@ -529,6 +555,35 @@ namespace HouseEdge.Editor
             if (shadowSprite != null) image.sprite = shadowSprite;
             image.color = new Color(0f, 0f, 0f, alpha);
             image.raycastTarget = false;
+        }
+
+        /// <summary>
+        /// Sokak ad plaketi: lacivert dolgu + altın ince çerçeve; istenirse üst
+        /// kenar ortasına prop tabanına uzanan küçük krem/lacivert çivi ekler.
+        /// </summary>
+        private static void ApplyStreetPlaqueStyle(Image pill, bool withPin)
+        {
+            if (pill == null) return;
+            pill.color = StreetLayout.PlaqueFillColor;
+            var outline = pill.gameObject.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectColor = StreetLayout.PlaqueBorderColor;
+            if (!withPin) return;
+            var pinObj = Child(pill.transform, "Pin", typeof(RectTransform), typeof(Image));
+            var pin = pinObj.GetComponent<Image>();
+            pin.color = StreetLayout.PlaqueFillColor;
+            pin.raycastTarget = false;
+            var pinOutline = pinObj.AddComponent<Outline>();
+            pinOutline.effectDistance = new Vector2(1f, -1f);
+            pinOutline.effectColor = StreetLayout.PlaqueBorderColor;
+            var pinRect = pin.rectTransform;
+            pinRect.anchorMin = new Vector2(0.5f, 1f);
+            pinRect.anchorMax = new Vector2(0.5f, 1f);
+            pinRect.pivot = new Vector2(0.5f, 0.5f);
+            pinRect.sizeDelta = new Vector2(StreetLayout.LabelPinSize, StreetLayout.LabelPinSize);
+            pinRect.anchoredPosition = new Vector2(0f, 0f);
+            pinRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            pinObj.transform.SetAsFirstSibling();
         }
 
         private static void BuildStreetVisuals(BuilderContext ctx, Transform visualRoot)

@@ -16,9 +16,11 @@ namespace HouseEdge.UI
         public Vector2 NpcGround;
         public Rect ClickRect;
         public Rect PropShadowRect;
+        public Rect PropContactRect;
         public Rect PropRect;
         public Rect PropVisibleRect;
         public Rect NpcShadowRect;
+        public Rect NpcContactRect;
         public Rect NpcRect;
         public Rect NpcVisibleRect;
         public Rect LabelRect;
@@ -92,8 +94,18 @@ namespace HouseEdge.UI
 
         public const float TooltipWidth = 360f;
         public const float TooltipHeight = 132f;
-        public static readonly Rect NecmiLabelRect = new Rect(921f, 522f, 180f, SpotLabelHeight);
+        // Etiketin üstündeki küçük krem "çivi" (etiketin prop tabanına bağlandığını gösterir).
+        public const float LabelPinSize = 10f;
+        // Sahneye oturan sokak plaketi: lacivert zemin + altın ince çerçeve + krem metin
+        // (HUD krem kapsüllerinden farklı, sokak tabelası gibi okunur).
+        public static readonly Color PlaqueFillColor = new Color(0.086f, 0.133f, 0.204f, 0.92f);
+        public static readonly Color PlaqueTextColor = new Color(0.957f, 0.945f, 0.910f, 1f);
+        public static readonly Color PlaqueBorderColor = new Color(0.741f, 0.627f, 0.408f, 0.92f);
+        // Görsel düzeltme: Necmi'nin adı da diğer noktalar gibi ayak hizasının
+        // hemen altında durur (havada asılı UI çipi görünümü yerine zemine basan plaket).
+        public static readonly Rect NecmiLabelRect = new Rect(921f, 700f, 180f, SpotLabelHeight);
         public static readonly Rect NecmiShadowRect;
+        public static readonly Rect NecmiContactRect;
         public static readonly Rect NecmiNpcRect;
         public static readonly Rect NecmiNpcVisibleRect;
 
@@ -108,40 +120,46 @@ namespace HouseEdge.UI
             NecmiNpcRect = AnchoredCharacter("chr_kara_necmi_fullbody_teasing_a", 1011f, 690f,
                 out NecmiNpcVisibleRect, out foot);
             NecmiShadowRect = Ellipse(1011f, 688f, 62f, 22f);
+            NecmiContactRect = Ellipse(1011f, 690f, 34f, 10f);
 
+            // Görsel düzeltme: tüm prop'lar karakter boyuyla uyumlu görünür
+            // yüksekliklerden ölçeklenir (chibi ~87-106 px; masa/prop ~104-126 px,
+            // sokak lambası ~156 px). Önceden 230 px tuval kutusu prop'ları
+            // karakterlerin ~2 katı büyütüyordu (kapı/karakter ölçeğiyle uyumsuz).
+            // NPC'ler prop'un hemen yanında, ayak çizgileri birbirine yakın durur.
             HiLoSpot = BuildSpot(GameKind.HiLo, "itm_street_hilo_case_a",
                 "chr_staff_dealer_01", null,
-                740f, 695f, 230f, 230f, 150f,
-                868f, 700f,
-                new Rect(685f, 713f, 150f, SpotLabelHeight),
-                new Rect(880f, 352f, TooltipWidth, TooltipHeight),
-                new Rect(660f, 500f, 240f, 254f));
+                735f, 702f, 112f,
+                822f, 692f,
+                new Rect(675f, 712f, 150f, SpotLabelHeight),
+                new Rect(750f, 370f, TooltipWidth, TooltipHeight),
+                new Rect(670f, 580f, 180f, 180f));
 
-            // Barbut duvarı sağ alt kaldırımda (ikinci kat cephesinde değil), operatörü
-            // yanında; tooltip küme üstünde, etiket/krem pil ve Necmi'den ayrık.
+            // Barbut duvarı sağ kaldırımda, operatörü hemen yanında; tooltip
+            // kümenin üstünde, etiket ayağın altında.
             CrapsSpot = BuildSpot(GameKind.StreetCraps, "itm_street_craps_wall_a",
                 "chr_operator_craps_01", "chr_staff_dealer_02",
-                1578f, 700f, 230f, 230f, 150f,
-                1688f, 710f,
-                new Rect(1525f, 724f, 150f, SpotLabelHeight),
-                new Rect(1400f, 360f, TooltipWidth, TooltipHeight),
-                new Rect(1498f, 512f, 236f, 260f));
+                1570f, 690f, 126f,
+                1668f, 698f,
+                new Rect(1540f, 708f, 150f, SpotLabelHeight),
+                new Rect(1430f, 350f, TooltipWidth, TooltipHeight),
+                new Rect(1511f, 554f, 203f, 202f));
 
             ShellSpot = BuildSpot(GameKind.ShellGame, "itm_street_shell_box_a",
                 "chr_operator_shell_01", "chr_customer_cheat_01",
-                1300f, 860f, 230f, 230f, 160f,
-                1425f, 870f,
-                new Rect(1255f, 894f, 150f, SpotLabelHeight),
-                new Rect(1119f, 540f, TooltipWidth, TooltipHeight),
-                new Rect(1205f, 682f, 255f, 258f));
+                1290f, 830f, 104f,
+                1378f, 838f,
+                new Rect(1243f, 848f, 150f, SpotLabelHeight),
+                new Rect(1120f, 560f, TooltipWidth, TooltipHeight),
+                new Rect(1226f, 716f, 186f, 180f));
 
             HighCardSpot = BuildSpot(GameKind.HighCard, "itm_street_highcard_lamp_a",
                 "chr_customer_gambler_01", null,
-                500f, 600f, 172.5f, 230f, 56f,
-                600f, 610f,
-                new Rect(450f, 632f, 170f, SpotLabelHeight),
-                new Rect(384f, 258f, TooltipWidth, TooltipHeight),
-                new Rect(405f, 400f, 245f, 282f));
+                500f, 612f, 156f,
+                592f, 620f,
+                new Rect(463f, 630f, 170f, SpotLabelHeight),
+                new Rect(372f, 300f, TooltipWidth, TooltipHeight),
+                new Rect(452f, 446f, 191f, 232f));
         }
 
         private static Rect BuildHintRect()
@@ -199,15 +217,17 @@ namespace HouseEdge.UI
 
         private static StreetSpotLayout BuildSpot(GameKind kind, string propKey,
             string npcKey, string fallbackNpcKey,
-            float propGroundX, float propGroundY, float propWidth, float propHeight, float propShadowWidth,
+            float propGroundX, float propGroundY, float propVisibleHeight,
             float npcGroundX, float npcGroundY,
             Rect labelRect, Rect tooltipRect, Rect clickRect)
         {
             Rect propVisible;
-            Rect propRect = AnchoredProp(propKey, propGroundX, propGroundY, propWidth, propHeight, out propVisible);
+            Rect propRect = AnchoredProp(propKey, propGroundX, propGroundY, propVisibleHeight, out propVisible);
             Rect npcVisible;
             float foot;
             Rect npcRect = AnchoredCharacter(npcKey, npcGroundX, npcGroundY, out npcVisible, out foot);
+            float shadowWidth = Mathf.Max(64f, propVisible.width * 1.18f + 22f);
+            float contactWidth = Mathf.Max(34f, propVisible.width * 0.78f);
             return new StreetSpotLayout
             {
                 Kind = kind,
@@ -217,10 +237,14 @@ namespace HouseEdge.UI
                 PropGround = new Vector2(propGroundX, propGroundY),
                 NpcGround = new Vector2(npcGroundX, npcGroundY),
                 ClickRect = clickRect,
-                PropShadowRect = Ellipse(propGroundX, propGroundY - 2f, propShadowWidth, 28f),
+                // İki katmanlı temas gölgesi: geniş yumuşak ortam gölgesi + tabanın
+                // hemen altında dar/koyu temas çekirdeği (prop'u zemine oturtur).
+                PropShadowRect = Ellipse(propGroundX, propGroundY - 1f, shadowWidth, 24f),
+                PropContactRect = Ellipse(propGroundX, propGroundY, contactWidth, 11f),
                 PropRect = propRect,
                 PropVisibleRect = propVisible,
                 NpcShadowRect = Ellipse(npcGroundX, npcGroundY - 2f, 62f, 22f),
+                NpcContactRect = Ellipse(npcGroundX, npcGroundY, 34f, 10f),
                 NpcRect = npcRect,
                 NpcVisibleRect = npcVisible,
                 LabelRect = labelRect,
@@ -249,10 +273,16 @@ namespace HouseEdge.UI
         }
 
         private static Rect AnchoredProp(string spriteKey, float groundX, float groundY,
-            float displayWidth, float displayHeight, out Rect visible)
+            float visibleHeight, out Rect visible)
         {
             float canvasW, canvasH, xMin, xMax, yMin, yMax;
             PropBounds(spriteKey, out canvasW, out canvasH, out xMin, out xMax, out yMin, out yMax);
+            // Prop'u ham tuval kutusu yerine görünür içerik yüksekliğinden ölçekle:
+            // farklı tuval boyutları (768x1024 lamba, 1024x1024 masalar) sahnede
+            // aynı dünya ölçeğinde görünür.
+            float contentFractionY = Mathf.Clamp((yMax - yMin) / canvasH, 0.05f, 1f);
+            float displayHeight = visibleHeight / contentFractionY;
+            float displayWidth = displayHeight * (canvasW / canvasH);
             float left = groundX - displayWidth * 0.5f;
             float top = groundY - (yMax / canvasH) * displayHeight;
             Rect full = new Rect(left, top, displayWidth, displayHeight);

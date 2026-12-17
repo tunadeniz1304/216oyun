@@ -339,6 +339,10 @@ namespace HouseEdge.UI
             VenueTier tier = VenueLayoutDefaults.NormalizeTier(venue.Tier);
             int tierNumber = (int)tier;
             VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
+            var effectiveRooms = new RoomLayout[layout.Rooms.Length];
+            var ownedFlags = new bool[layout.Rooms.Length];
+            var states = new int[layout.Rooms.Length];
+            var wallTints = new Color[layout.Rooms.Length];
             for (int i = 0; i < layout.Rooms.Length; i++)
             {
                 RoomLayout slot = layout.Rooms[i];
@@ -351,13 +355,13 @@ namespace HouseEdge.UI
                     : RoomTileSet.StateDamaged;
                 Color floorTint = isOwned ? Color.white : ShellFloorTint;
                 Color wallTint = isOwned ? Color.white : ShellWallTint;
+                effectiveRooms[i] = new RoomLayout(slot.Kind, slot.RoomDefinitionId,
+                    slot.GridX, slot.GridY, width, height);
+                ownedFlags[i] = isOwned;
+                states[i] = state;
+                wallTints[i] = wallTint;
 
                 BuildRoomFloors(slot, width, height, tierNumber, floorTint);
-                BuildRoomWalls(slot, width, height, tierNumber, state, wallTint, isOwned);
-                if (isOwned)
-                {
-                    BuildRoomOpenings(slot, width, height, tierNumber, state);
-                }
                 // FIX-26 (VP10-09 / BUG-R11-06): Tier3 varsayilan dekor onizlemesi
                 // (bar, sahne, avize, VIP masa) yalniz "sahip olunan bos oda" degil,
                 // Tier3 yerlesimindeki tum odalarda gorunur. Taze Tier3 mekani
@@ -367,6 +371,28 @@ namespace HouseEdge.UI
                 {
                     BuildTier3DefaultDecor(slot, owned);
                 }
+            }
+
+            // Görsel düzeltme: duvarlar oda başına iki arka duvar olarak değil,
+            // odaların birleşik ayak izinin dışa bakan kuzey-batı / kuzey-doğu
+            // sınırlarından çizilir. Böylece ortak oda sınırına çizilen duvar
+            // arkadaki odayı kesmez; kapı/pencere de yalnız çizilen duvar
+            // hücrelerinin üzerine oturur.
+            List<VenueWallRun> wallRuns = VenueWallPlanner.BuildWallRuns(effectiveRooms);
+            for (int i = 0; i < wallRuns.Count; i++)
+            {
+                VenueWallRun run = wallRuns[i];
+                Sprite sprite = PickWallSprite(run.Left ? wallLeft : wallRight, tierNumber,
+                    states[run.RoomIndex]);
+                PlaceWallRun(run, sprite, wallTints[run.RoomIndex]);
+            }
+
+            List<VenueOpeningPlan> openings = VenueWallPlanner.BuildOpenings(effectiveRooms, wallRuns);
+            for (int i = 0; i < openings.Count; i++)
+            {
+                VenueOpeningPlan opening = openings[i];
+                if (!ownedFlags[opening.RoomIndex]) continue;
+                PlaceEdgeOpening(opening, tierNumber);
             }
         }
 
@@ -791,17 +817,6 @@ namespace HouseEdge.UI
             return null;
         }
 
-        private void BuildRoomWalls(RoomLayout slot, int width, int height, int tier, int state,
-            Color tint, bool owned)
-        {
-            // Kuzey-bati (sol) duvar: x = GridX kenari, y boyunca height hucre.
-            Sprite left = PickWallSprite(wallLeft, tier, state);
-            PlaceWallRun(slot, width, height, true, left, tier, tint);
-            // Kuzey-dogu (sag) duvar: y = GridY kenari, x boyunca width hucre.
-            Sprite right = PickWallSprite(wallRight, tier, state);
-            PlaceWallRun(slot, width, height, false, right, tier, tint);
-        }
-
         private static Sprite PickWallSprite(Sprite[] set, int tier, int state)
         {
             if (set == null) return null;
@@ -809,11 +824,12 @@ namespace HouseEdge.UI
             return index >= 0 && index < set.Length ? set[index] : null;
         }
 
-        private void PlaceWallRun(RoomLayout slot, int width, int height, bool left, Sprite sprite,
-            int tier, Color tint)
+        private void PlaceWallRun(VenueWallRun run, Sprite sprite, Color tint)
         {
             if (sprite == null) return;
-            float span = (left ? height : width) * 0.5f;
+            bool left = run.Left;
+            int length = run.Length;
+            float span = length * 0.5f;
             float contentWidthWorld = (left ? LeftWallContentWidthPx : RightWallContentWidthPx) / RomPixelsPerUnit;
             float faceHeightWorld = (left ? LeftWallFaceHeightPx : RightWallFaceHeightPx) / RomPixelsPerUnit;
             float slope = left ? LeftWallSlope : RightWallSlope;
@@ -826,14 +842,12 @@ namespace HouseEdge.UI
             float scaleY = scaleX * (0.5f / slope);
             float baseLocalY = left ? LeftWallBaseLocalY : RightWallBaseLocalY;
 
-            var runParent = new GameObject("Walls_" + slot.Kind + (left ? "_L" : "_R"));
+            var runParent = new GameObject("Walls_" + run.Room + (left ? "_L" : "_R"));
             runParent.transform.SetParent(_tileRoot, false);
             for (int i = 0; i < count; i++)
             {
                 float s = (i + 0.5f) / count;
-                Vector2 basePoint = left
-                    ? LeftEdgePoint(slot, height, s)
-                    : RightEdgePoint(slot, width, s);
+                Vector2 basePoint = EdgePoint(run.GridX, run.GridY, left, length, s);
                 var obj = new GameObject("W" + i);
                 obj.transform.SetParent(runParent.transform, false);
                 obj.transform.position = new Vector3(
@@ -845,87 +859,65 @@ namespace HouseEdge.UI
                 sr.sprite = sprite;
                 sr.color = tint;
                 sr.sortingLayerName = "Default";
-                int cellIndex = Mathf.Clamp(Mathf.FloorToInt(s * (left ? height : width)), 0,
-                    (left ? height : width) - 1);
-                int diag = slot.GridX + slot.GridY + cellIndex;
+                int cellIndex = Mathf.Clamp(Mathf.FloorToInt(s * length), 0, length - 1);
+                int diag = run.GridX + run.GridY + cellIndex;
                 sr.sortingOrder = VenueSorting.WallOrder(diag);
             }
         }
 
-        private static Vector2 LeftEdgePoint(RoomLayout slot, int height, float s)
+        /// <summary>
+        /// Duvar kenar çizgisi: (cellX,cellY) hücresinin üst köşesinden başlayıp
+        /// left ise +y (aşağı-sol), değilse +x (aşağı-sağ) yönünde length hücre
+        /// boyunca ilerler; s=0..1 arası konum döndürür (taban çizgisi).
+        /// </summary>
+        private static Vector2 EdgePoint(int cellX, int cellY, bool left, int length, float s)
         {
-            // Ust kose (hucre GridX,GridY ust tepesi) -> sol kose (GridX, GridY+height-1 sol tepesi).
-            float topX = (slot.GridX - slot.GridY) * 0.5f;
-            float topY = -(slot.GridX + slot.GridY) * 0.25f + 0.25f;
-            return new Vector2(topX - s * height * 0.5f, topY - s * height * 0.25f);
+            float topX = (cellX - cellY) * 0.5f;
+            float topY = -(cellX + cellY) * 0.25f + 0.25f;
+            if (left) return new Vector2(topX - s * length * 0.5f, topY - s * length * 0.25f);
+            return new Vector2(topX + s * length * 0.5f, topY - s * length * 0.25f);
         }
 
-        private static Vector2 RightEdgePoint(RoomLayout slot, int width, float s)
+        private void PlaceEdgeOpening(VenueOpeningPlan opening, int tier)
         {
-            float topX = (slot.GridX - slot.GridY) * 0.5f;
-            float topY = -(slot.GridX + slot.GridY) * 0.25f + 0.25f;
-            return new Vector2(topX + s * width * 0.5f, topY - s * width * 0.25f);
-        }
-
-        private void BuildRoomOpenings(RoomLayout slot, int width, int height, int tier, int state)
-        {
-            Sprite doorSprite = doors != null && tier - 1 >= 0 && tier - 1 < doors.Length ? doors[tier - 1] : null;
-            bool main = slot.Kind == RoomKind.MainHall;
-            // Gizli/kasa odalari kendi ozel kapi sprite'ini kullanir.
-            if (slot.Kind == RoomKind.CashOffice && vaultDoor != null)
+            Sprite sprite;
+            float baseLocalY;
+            float scale;
+            switch (opening.Kind)
             {
-                PlaceEdgeOpening(slot, width, height, false, SlotFraction(width, 1), vaultDoor,
-                    new Vector2(0f, VaultBaseLocalY), 0.33f, Color.white, slot.GridX + slot.GridY + 1);
+                case VenueOpeningKind.Window:
+                    sprite = windowBoarded;
+                    baseLocalY = WindowBaseLocalY;
+                    scale = 0.28f;
+                    break;
+                case VenueOpeningKind.Vault:
+                    sprite = vaultDoor;
+                    baseLocalY = VaultBaseLocalY;
+                    scale = 0.33f;
+                    break;
+                case VenueOpeningKind.Secret:
+                    sprite = secretDoor;
+                    baseLocalY = SecretBaseLocalY;
+                    scale = 0.33f;
+                    break;
+                default:
+                    sprite = doors != null && tier - 1 >= 0 && tier - 1 < doors.Length
+                        ? doors[tier - 1] : null;
+                    baseLocalY = DoorBaseLocalY;
+                    scale = 0.36f;
+                    break;
             }
-            else if (slot.Kind == RoomKind.HiddenEntrance && secretDoor != null)
-            {
-                PlaceEdgeOpening(slot, width, height, true, SlotFraction(height, 1), secretDoor,
-                    new Vector2(0f, SecretBaseLocalY), 0.33f, Color.white, slot.GridX + slot.GridY + 1);
-            }
-            else if (doorSprite != null)
-            {
-                if (main)
-                {
-                    PlaceEdgeOpening(slot, width, height, false, SlotFraction(width, Mathf.Max(1, width / 2)),
-                        doorSprite, new Vector2(0f, DoorBaseLocalY), 0.36f, Color.white, slot.GridX + slot.GridY + width / 2);
-                }
-                else
-                {
-                    PlaceEdgeOpening(slot, width, height, true, SlotFraction(height, Mathf.Max(1, height / 3)),
-                        doorSprite, new Vector2(0f, DoorBaseLocalY), 0.36f, Color.white, slot.GridX + slot.GridY + height / 3);
-                }
-            }
-            if (windowBoarded != null && main)
-            {
-                // Ana salonun sol duvarinda tek tahta perde pencere (R-17).
-                PlaceEdgeOpening(slot, width, height, true, SlotFraction(height, Mathf.Max(0, height - 2)),
-                    windowBoarded, new Vector2(0f, WindowBaseLocalY), 0.28f, Color.white, slot.GridX + slot.GridY + height - 2);
-            }
-        }
-
-        private static float SlotFraction(int cellCount, int cellIndex)
-        {
-            if (cellCount <= 0) return 0.5f;
-            int clamped = Mathf.Clamp(cellIndex, 0, cellCount - 1);
-            return (clamped + 0.5f) / cellCount;
-        }
-
-        private void PlaceEdgeOpening(RoomLayout slot, int width, int height, bool left, float s,
-            Sprite sprite, Vector2 baseLocal, float scale, Color tint, int diag)
-        {
             if (sprite == null) return;
-            Vector2 basePoint = left
-                ? LeftEdgePoint(slot, height, s)
-                : RightEdgePoint(slot, width, s);
-            var obj = new GameObject("Opening_" + slot.Kind);
+            Vector2 basePoint = EdgePoint(opening.CellX, opening.CellY, opening.Left, 1, 0.5f);
+            var obj = new GameObject("Opening_" + opening.Room);
             obj.transform.SetParent(_tileRoot, false);
-            obj.transform.position = new Vector3(basePoint.x, basePoint.y - baseLocal.y * scale, 0f);
+            obj.transform.position = new Vector3(basePoint.x, basePoint.y - baseLocalY * scale, 0f);
             obj.transform.localScale = new Vector3(scale, scale, 1f);
             var sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
-            sr.color = tint;
+            sr.color = Color.white;
             sr.sortingLayerName = "Default";
-            sr.sortingOrder = VenueSorting.ClampBelowUi(VenueSorting.WallOrder(diag) + 2);
+            sr.sortingOrder = VenueSorting.ClampBelowUi(VenueSorting.WallOrder(opening.DiagonalSum) + 2);
         }
 
         // ---------------------------------------------------------------- kamera
