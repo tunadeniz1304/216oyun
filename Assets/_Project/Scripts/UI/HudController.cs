@@ -24,6 +24,7 @@ namespace HouseEdge.UI
     public class HudController : MonoBehaviour
     {
         private TextMeshProUGUI _cashText;
+        private NumericPop _cashPop;
         private TextMeshProUGUI _reputationText;
         private TextMeshProUGUI _heatText;
         private TextMeshProUGUI _trustText;
@@ -235,7 +236,12 @@ namespace HouseEdge.UI
             GameState state = _session != null ? _session.State : null;
             if (state == null) return;
 
-            UiLookup.SetText(_cashText, HudTextFormatter.FormatCash(state.Resources.Cash));
+            // V55: sokakta üst HUD ile alt gece paneli aynı state.Resources.Cash'i
+            // aynı anda okumalı; NumericPop ara değer gösterirse ikisi ayrışıyordu.
+            string cashText = HudTextFormatter.FormatCash(state.Resources.Cash);
+            UiLookup.SetText(_cashText, cashText);
+            if (_cashPop == null && _cashText != null) _cashPop = _cashText.GetComponent<NumericPop>();
+            if (ShouldSnapCashToState(state.CurrentMode) && _cashPop != null) _cashPop.SnapTo(cashText);
             UiLookup.SetText(_reputationText, HudTextFormatter.FormatReputationDecimal(state.Resources.Reputation));
             UiLookup.SetText(_heatText, HudTextFormatter.FormatPercentShort(state.Resources.Heat));
             UiLookup.SetText(_trustText, HudTextFormatter.FormatPercentShort(state.Resources.CustomerTrust));
@@ -462,9 +468,19 @@ namespace HouseEdge.UI
             return false;
         }
 
+        /// <summary>
+        /// Sokakta kasa anlık güncellenmeli (rapor ve alt panel ile birebir);
+        /// mekân gecesinde sayı popu animasyonu serbest kalır (V55).
+        /// </summary>
+        public static bool ShouldSnapCashToState(NightMode mode)
+        {
+            return mode == NightMode.Street;
+        }
+
         private void ResolveTexts()
         {
             _cashText = UiLookup.FindText(transform, "HudCapsule/CashCell/CashText");
+            _cashPop = _cashText != null ? _cashText.GetComponent<NumericPop>() : null;
             _reputationText = UiLookup.FindText(transform, "HudCapsule/ReputationCell/ReputationText");
             _heatText = UiLookup.FindText(transform, "HudCapsule/HeatCell/HeatText");
             _trustText = UiLookup.FindText(transform, "HudCapsule/TrustCell/TrustText");

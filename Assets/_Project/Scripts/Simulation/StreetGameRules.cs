@@ -60,6 +60,32 @@ namespace HouseEdge.Simulation
             }
         }
 
+        // Oyuncuya görünen oyun adları tek kaynak: sahnedeki nokta etiketi,
+        // kapanma toast'i ve gece raporu notu aynı adı kullanır (V54).
+        public static string GetDisplayName(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.HiLo: return "Hi-Lo case";
+                case GameKind.StreetCraps: return "Barbut wall";
+                case GameKind.ShellGame: return "Shell box";
+                case GameKind.HighCard: return "High-card lamp";
+                default: return kind.ToString();
+            }
+        }
+
+        public static string GetDisplayNameById(string gameId)
+        {
+            switch (gameId)
+            {
+                case "hi_lo": return GetDisplayName(GameKind.HiLo);
+                case "street_craps": return GetDisplayName(GameKind.StreetCraps);
+                case "shell_game": return GetDisplayName(GameKind.ShellGame);
+                case "high_card": return GetDisplayName(GameKind.HighCard);
+                default: return "";
+            }
+        }
+
         public static string GetDefaultVariantId(GameKind kind)
         {
             switch (kind)

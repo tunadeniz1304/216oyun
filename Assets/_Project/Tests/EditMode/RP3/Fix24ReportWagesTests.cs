@@ -187,8 +187,10 @@ namespace HouseEdge.Tests.RP3
             };
             NightReportPanel.SevenNightSlot[] slots = NightReportPanel.BuildSevenNightSlots(history, 3);
             Assert.AreEqual(7, slots.Length);
-            // 1. gece verisi yok (boş); 2. ve 3. dolu.
-            Assert.IsFalse(slots[slots.Length - 3].HasData);
+            // V63: 1. gece "—" yerine $0 dolu yuva; 2. ve 3. gerçek veri.
+            Assert.IsTrue(slots[slots.Length - 3].HasData);
+            Assert.AreEqual(1, slots[slots.Length - 3].Night);
+            Assert.AreEqual(0, slots[slots.Length - 3].Value);
             Assert.IsTrue(slots[slots.Length - 2].HasData);
             Assert.AreEqual(482, slots[slots.Length - 2].Value);
             Assert.AreEqual(-39366, slots[slots.Length - 1].Value);

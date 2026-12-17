@@ -17,6 +17,28 @@ namespace HouseEdge.Simulation
         public int MilestoneCash;
         public int NetChangeTonight = 0;
         public int CashAfter = 0;
+        /// <summary>Gece başı kasa ve net değişim için tek doğruluk kaynağı (V54).</summary>
+        public int CashAtNightStart = 0;
+        public bool HasCashBaseline = false;
+        /// <summary>Sokak gecesi boyunca itibar / ısı / müşteri güveni değişimleri (V54 Key Metrics).</summary>
+        public float ReputationDelta = 0f;
+        public float HeatDelta = 0f;
+        public float CustomerTrustDelta = 0f;
+
+        /// <summary>
+        /// Net sonuç tek kaynaktan: gece başı kasa biliniyorsa kapanış kasası eksi
+        /// gece başı kasa; elle kurulmuş eski raporlarda NetChangeTonight korunur.
+        /// </summary>
+        public int ResolveNetChange()
+        {
+            return HasCashBaseline ? CashAfter - CashAtNightStart : NetChangeTonight;
+        }
+
+        public void SyncNetChangeToCashDelta()
+        {
+            if (HasCashBaseline) NetChangeTonight = CashAfter - CashAtNightStart;
+        }
+
         /// <summary>Bu gece Kara Necmi'den alınan faizsiz IOU tutarı (D-26); 0 = borç yok.</summary>
         public int LoanFromKaraNecmi = 0;
         /// <summary>D-28: bu gece Necmi'nin ufak işlerinden alınan sabit ödeme; 0 = koşul yok.</summary>
@@ -42,6 +64,9 @@ namespace HouseEdge.Simulation
         private readonly Dictionary<GameKind, int> _netWonPerGame = new Dictionary<GameKind, int>();
         private BalanceConfigData _balance;
         private int _cashAtNightStart;
+        private float _reputationAtNightStart;
+        private float _heatAtNightStart;
+        private float _trustAtNightStart;
         private int _handWinnings;
         private int _handLosses;
         private int _penalties;
@@ -78,6 +103,9 @@ namespace HouseEdge.Simulation
             _handsPerGame.Clear();
             _netWonPerGame.Clear();
             _cashAtNightStart = state.Resources.Cash;
+            _reputationAtNightStart = state.Resources.Reputation;
+            _heatAtNightStart = state.Resources.Heat;
+            _trustAtNightStart = state.Resources.CustomerTrust;
             _handWinnings = _handLosses = _penalties = 0;
             LastCaughtPenalty = 0;
             LastCheatIncreasedSkill = false;
@@ -314,8 +342,16 @@ namespace HouseEdge.Simulation
             report.HandWinnings = _handWinnings;
             report.HandLosses = _handLosses;
             report.Penalties = _penalties;
-            report.NetChangeTonight = state.Resources.Cash - _cashAtNightStart;
+            report.CashAtNightStart = _cashAtNightStart;
+            report.HasCashBaseline = true;
             report.CashAfter = state.Resources.Cash;
+            report.NetChangeTonight = report.ResolveNetChange();
+            if (state.Resources != null)
+            {
+                report.ReputationDelta = state.Resources.Reputation - _reputationAtNightStart;
+                report.HeatDelta = state.Resources.Heat - _heatAtNightStart;
+                report.CustomerTrustDelta = state.Resources.CustomerTrust - _trustAtNightStart;
+            }
             report.CityMapUnlockedNow = unlockedNow;
             report.IsCityMapUnlocked = state.Street != null && state.Street.IsCityMapUnlocked;
             int threshold = _balance != null ? _balance.CityMapUnlockCash : 0;

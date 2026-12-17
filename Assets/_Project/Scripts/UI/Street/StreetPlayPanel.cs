@@ -770,9 +770,15 @@ namespace HouseEdge.UI
             UiLookup.SetText(_nightText,
                 "Night " + state.NightNumber + " · Hands left " + handsLeft + "/" + totalHands);
             UiLookup.SetText(_nightCashText,
-                "Cash " + HudTextFormatter.FormatCash(state.Resources.Cash)
-                + " · hands tonight " + state.Street.HandsPlayedTonight);
+                FormatNightCashLine(state.Resources.Cash, state.Street.HandsPlayedTonight));
             RefreshBetRail();
+        }
+
+        /// <summary>Alt gece paneli kasa satırı; üst HUD ile aynı state ve biçimi kullanır (V55).</summary>
+        public static string FormatNightCashLine(int cash, int handsTonight)
+        {
+            return "Cash " + HudTextFormatter.FormatCash(cash)
+                + " · hands tonight " + handsTonight;
         }
 
         private void RefreshSpots()

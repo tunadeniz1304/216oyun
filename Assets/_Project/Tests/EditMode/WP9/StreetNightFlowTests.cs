@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
+using HouseEdge.UI;
 
 namespace HouseEdge.Tests.WP9
 {
@@ -61,13 +62,21 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(30, report.HandLosses);
             Assert.AreEqual(penalty, report.Penalties);
             Assert.AreEqual(30 - penalty, report.NetChangeTonight);
+            Assert.IsTrue(report.HasCashBaseline);
+            Assert.AreEqual(400, report.CashAtNightStart);
+            Assert.AreEqual(30 - penalty, report.ResolveNetChange());
             report.DebtPaid = 20;
             report.MilestoneCash = 50;
-            report.NetChangeTonight += 30;
-            UI.NightReportPanel.BuildStreetRows(report, out var income, out var expenses);
-            Assert.AreEqual(110, UI.NightReportPanel.SumAmounts(income));
-            Assert.AreEqual(50 + penalty, UI.NightReportPanel.SumAmounts(expenses));
-            StringAssert.Contains("Loan payments: -$20", UI.NightReportPanel.FormatStreetReport(report));
+            report.CashAfter += 30;
+            report.SyncNetChangeToCashDelta();
+            Assert.AreEqual(60 - penalty, report.NetChangeTonight);
+            NightReportPanel.BuildStreetRows(report, out var income, out var expenses);
+            Assert.AreEqual(110, NightReportPanel.SumAmounts(income));
+            Assert.AreEqual(50 + penalty, NightReportPanel.SumAmounts(expenses));
+            Assert.AreEqual(report.NetChangeTonight,
+                NightReportPanel.SumAmounts(income) - NightReportPanel.SumAmounts(expenses),
+                "Gelir - gider satırları net sonucu vermeli");
+            StringAssert.Contains("Loan payments: -$20", NightReportPanel.FormatStreetReport(report));
             state.NightNumber++;
             var next = flow.BeginStreetNight(state, balance);
             Assert.AreEqual(0, next.HandWinnings + next.HandLosses + next.Penalties);
@@ -476,6 +485,94 @@ namespace HouseEdge.Tests.WP9
             // Cift "End night": ikinci rapor yok, gece ikinci kez kapanamaz.
             Assert.IsNull(flow.CompleteStreetNight(state));
             Assert.IsFalse(flow.IsBegun);
+        }
+
+        // V54: rapor neti tek kaynaktan cash delta'dır; satır toplamları Income - Expenses = Net.
+        [Test]
+        public void StreetReport_NetIsCashDeltaAndRowsReconcile()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(200, 1, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 0));
+            flow.RecordHandResult(state, GameKind.HighCard, Hand(GameKind.HighCard, 10, 0));
+            StreetNightReport report = flow.CompleteStreetNight(state);
+            Assert.AreEqual(180, state.Resources.Cash);
+            Assert.AreEqual(200, report.CashAtNightStart);
+            Assert.AreEqual(180, report.CashAfter);
+            Assert.AreEqual(-20, report.NetChangeTonight);
+            Assert.AreEqual(-20, report.ResolveNetChange());
+            Assert.IsTrue(report.HasCashBaseline);
+
+            NightReportPanel.BuildStreetRows(report, out var income, out var expenses);
+            int totalIncome = NightReportPanel.SumAmounts(income);
+            int totalExpenses = NightReportPanel.SumAmounts(expenses);
+            Assert.AreEqual(0, totalIncome);
+            Assert.AreEqual(20, totalExpenses);
+            Assert.AreEqual(report.ResolveNetChange(), totalIncome - totalExpenses,
+                "Income - Expenses = Net");
+            StringAssert.Contains("Net change: -$20", NightReportPanel.FormatStreetReport(report));
+
+            // Bayat/çelişkili NetChange alanı UI'ı yanıltmaz: net yine cash delta'dan gelir.
+            report.NetChangeTonight = -49;
+            NightReportPanel.BuildStreetRows(report, out income, out expenses);
+            Assert.AreEqual(0, NightReportPanel.SumAmounts(income));
+            Assert.AreEqual(20, NightReportPanel.SumAmounts(expenses));
+            Assert.AreEqual(-20, report.ResolveNetChange());
+            StringAssert.DoesNotContain("-$49", NightReportPanel.FormatStreetReport(report));
+        }
+
+        // V54: Key Metrics placeholder tireleri yerine gerçek gece deltaları rapora yazılır.
+        [Test]
+        public void StreetReport_KeyMetricsCaptureActualDeltas()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(200, 1, 1);
+            state.Resources.Reputation = 20f;
+            state.Resources.Heat = 10f;
+            state.Resources.CustomerTrust = 50f;
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            state.Resources.Reputation += 4f;
+            state.Resources.Heat -= 2.5f;
+            state.Resources.CustomerTrust += 1.2f;
+            StreetNightReport report = flow.CompleteStreetNight(state);
+            Assert.AreEqual(4f, report.ReputationDelta, 0.0001f);
+            Assert.AreEqual(-2.5f, report.HeatDelta, 0.0001f);
+            Assert.AreEqual(1.2f, report.CustomerTrustDelta, 0.0001f);
+        }
+
+        // V54: kapanan oyun ham anahtarı ("hi_lo") yerine görünen adla yazılır.
+        [Test]
+        public void StreetReport_ClosedGameIdsAreMappedToDisplayNames()
+        {
+            Assert.AreEqual("Hi-Lo case, Barbut wall, Shell box, High-card lamp",
+                NightReportPanel.FormatClosedGameNames(new[]
+                {
+                    "hi_lo", "street_craps", "shell_game", "high_card"
+                }));
+            var report = new StreetNightReport { CashAfter = 200 };
+            report.ClosedGameIds.Add("hi_lo");
+            string body = NightReportPanel.FormatStreetReport(report);
+            StringAssert.Contains("Closed tonight: Hi-Lo case", body);
+            StringAssert.DoesNotContain("hi_lo", body);
+            Assert.AreEqual("Hi-Lo case", StreetGameRules.GetDisplayNameById("hi_lo"));
+            Assert.AreEqual("Hi-Lo case", StreetSceneController.GetDisplayName(GameKind.HiLo));
+        }
+
+        // V55: üst HUD ve alt panel aynı state.Resources.Cash değerini aynı anda gösterir.
+        [Test]
+        public void StreetCash_HudAndBottomPanelUseSameSourceAndFormat()
+        {
+            var state = NewStreetState(144, 1, 2);
+            state.Street.HandsPlayedTonight = 3;
+            string hud = HudTextFormatter.FormatCash(state.Resources.Cash);
+            string line = StreetPlayPanel.FormatNightCashLine(state.Resources.Cash, state.Street.HandsPlayedTonight);
+            Assert.AreEqual("$144", hud);
+            Assert.AreEqual("Cash $144 · hands tonight 3", line);
+            StringAssert.Contains(hud, line);
+            Assert.IsTrue(HudController.ShouldSnapCashToState(NightMode.Street),
+                "Sokakta HUD cash ara animasyon değeri göstermemeli");
+            Assert.IsFalse(HudController.ShouldSnapCashToState(NightMode.Venue));
         }
     }
 }

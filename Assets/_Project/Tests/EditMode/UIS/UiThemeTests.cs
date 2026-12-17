@@ -932,9 +932,10 @@ namespace HouseEdge.Tests
             Assert.AreEqual(7, slots.Length);
             Assert.AreEqual(2, slots[0].Night);
             Assert.AreEqual(8, slots[6].Night);
+            // V63: geçmişte kaydı olmayan geceler "—" değil $0 verisiyle dolu görünür.
             for (int i = 0; i < 5; i++)
             {
-                Assert.IsFalse(slots[i].HasData, "missing night #" + slots[i].Night);
+                Assert.IsTrue(slots[i].HasData, "missing past night #" + slots[i].Night);
                 Assert.AreEqual(0, slots[i].Value);
             }
             Assert.IsTrue(slots[5].HasData);
@@ -943,15 +944,37 @@ namespace HouseEdge.Tests
             Assert.IsTrue(slots[6].HasData);
             Assert.AreEqual(-253, slots[6].Value);
 
-            // Geçmiş yokken tüm yuvalar boş/0.
+            // Geçmiş yokken de pozitif geceler $0 ile dolu; oyun öncesi (<=0) yuvalar boş.
             NightReportPanel.SevenNightSlot[] empty = NightReportPanel.BuildSevenNightSlots(null, 3);
-            for (int i = 0; i < empty.Length; i++)
-            {
-                Assert.IsFalse(empty[i].HasData);
-                Assert.AreEqual(0, empty[i].Value);
-            }
             Assert.AreEqual(-3, empty[0].Night);
             Assert.AreEqual(3, empty[6].Night);
+            for (int i = 0; i < empty.Length; i++)
+            {
+                bool pastNight = empty[i].Night > 0;
+                Assert.AreEqual(pastNight, empty[i].HasData, "night #" + empty[i].Night);
+                Assert.AreEqual(0, empty[i].Value);
+            }
+        }
+
+        [Test]
+        public void SevenNightChart_FirstNightShowsZeroInsteadOfDashWhenHistoryStartsAtNight2()
+        {
+            // V63: yakalama senaryosu gece 2'den başlasa bile 1. gece $0 ile görünür.
+            var history = new List<NightReportPanel.NightNetPoint>
+            {
+                new NightReportPanel.NightNetPoint { Night = 2, Value = 77 },
+                new NightReportPanel.NightNetPoint { Night = 3, Value = -55 }
+            };
+            NightReportPanel.SevenNightSlot[] slots = NightReportPanel.BuildSevenNightSlots(history, 3);
+            NightReportPanel.SevenNightSlot first = slots[slots.Length - 3];
+            Assert.AreEqual(1, first.Night);
+            Assert.IsTrue(first.HasData, "1. gece veri kaybı olmamalı");
+            Assert.AreEqual(0, first.Value);
+            Assert.AreEqual("$0", NightReportPanel.FormatChartValue(first.Value));
+            Assert.AreEqual(77, slots[slots.Length - 2].Value);
+            Assert.AreEqual(-55, slots[slots.Length - 1].Value);
+            foreach (NightReportPanel.SevenNightSlot slot in slots)
+                if (slot.Night > 0) Assert.IsTrue(slot.HasData, "pozitif gece #" + slot.Night + " veri/$0 taşımalı");
         }
 
         [Test]

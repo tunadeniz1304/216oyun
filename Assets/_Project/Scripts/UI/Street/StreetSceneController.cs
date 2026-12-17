@@ -390,14 +390,7 @@ namespace HouseEdge.UI
 
         public static string GetDisplayName(GameKind kind)
         {
-            switch (kind)
-            {
-                case GameKind.HiLo: return "Hi-Lo case";
-                case GameKind.StreetCraps: return "Barbut wall";
-                case GameKind.ShellGame: return "Shell box";
-                case GameKind.HighCard: return "High-card lamp";
-                default: return kind.ToString();
-            }
+            return StreetGameRules.GetDisplayName(kind);
         }
 
         /// <summary>
