@@ -196,18 +196,26 @@ namespace HouseEdge.Simulation
         public const float WidthFill = 0.74f;
         public const float HeightFill = 0.80f;
         public const float MinOrthoSize = 5.2f;
-        // FIX-7 (r8): sagdaki PLAN paneli (520 + 16 kenar) mekan sahnesinde her
-        // zaman gorunur; kamera icerigi panelin SOLUNDA kalan alana sigdirir
-        // (tum odalar gorunur, diorama panelin altina tasmaz/kirpilmaz).
-        public const float PanelReservedWidth = 520f + 16f;
-        public const float PanelSideMargin = 8f;
-        public const float PanelVisibleWidthFill =
-            (1920f - PanelReservedWidth - 2f * PanelSideMargin) / 1920f; // 1368 px
-        // Gorunur alanin (x 8..1376) merkez orani: 692 / 1920.
-        public const float PanelVisibleCenterFraction = 692f / 1920f;
-        // Ust HUD kapsulu (alt 102) ve alt arac cubugu (ust 1000) arasindaki dikey bant.
+        // FIX-7 (r8) / WP-7 (V04): sagdaki PLAN paneli (560 px + sag 16 ve panel
+        // oncesi 16 px guvenli bosluk) mekan sahnesinde her zaman gorunur; kamera
+        // icerigi sol 20 px ile panelin 16 px solundaki guvenli alana (x 20..1328)
+        // sigdirir. Odalar/duvarlar panelin altina veya ekran disina tasmaz.
+        public const float PanelWidthPx = 560f;
+        public const float PanelRightMarginPx = 16f;
+        public const float PanelSafeGapPx = 16f;
+        public const float PanelLeftEdgePx = 1920f - PanelRightMarginPx - PanelWidthPx; // 1344
+        public const float PanelReservedWidth = PanelWidthPx + PanelRightMarginPx; // 576
+        public const float PanelSideMargin = 20f;
+        public const float PanelVisibleRightPx = PanelLeftEdgePx - PanelSafeGapPx; // 1328
+        public const float PanelVisibleWidthPx = PanelVisibleRightPx - PanelSideMargin; // 1308
+        public const float PanelVisibleWidthFill = PanelVisibleWidthPx / 1920f;
+        // Gorunur alanin (x 20..1328) merkez orani: 674 / 1920.
+        public const float PanelVisibleCenterFraction =
+            (PanelSideMargin + PanelVisibleWidthPx * 0.5f) / 1920f;
+        // Ust HUD kapsulu (alt 102), BUILD MODE kurdelesi ve alt aksiyon cubugu
+        // (ust 992) / PLAN paneli (alt 984) arasindaki dikey guvenli bant.
         public const float AvailableTop = 102f;
-        public const float AvailableBottom = 1000f;
+        public const float AvailableBottom = 984f;
         public const float AvailableHeightFill = (AvailableBottom - AvailableTop) / 1080f;
         // Eski sabit dikey kaydirma (geriye uyum icin korunur; artik kullanilmaz).
         public const float VerticalBias = 0.22f;
@@ -481,9 +489,9 @@ namespace HouseEdge.Simulation
             framing.PanelShiftX = panelOpen
                 ? (0.5f - PanelVisibleCenterFraction) * framing.ViewWidth
                 : 0f;
+            // WP-7 (V04): icerik merkezi guvenli yatay bantin (x 20..1328,
+            // y 102..984) ortasina oturur; panel acikken hicbir kenar kesilmez.
             framing.CenterX = centerX + framing.PanelShiftX;
-            // Icerik merkezi ust HUD (102) ile alt arac cubugu (1000) arasindaki
-            // bandin ortasina (y=551 px) oturur; HUD paylari simetrik kalir.
             float availableCenter = (AvailableTop + AvailableBottom) * 0.5f;
             float verticalOffsetPx = availableCenter - 540f;
             framing.CenterY = centerY + (verticalOffsetPx / 1080f) * framing.ViewHeight;

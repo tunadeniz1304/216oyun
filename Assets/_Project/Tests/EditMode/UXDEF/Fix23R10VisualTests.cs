@@ -198,6 +198,60 @@ namespace HouseEdge.Tests.UXDEF
             Assert.LessOrEqual(centered.y + centered.height, 560f);
         }
 
+        [Test]
+        public void PlacementGhost_SortingStaysAboveWallsAndCrowd_BelowUiAndHint()
+        {
+            int maxWorldOrder = int.MinValue;
+            foreach (VenueTier tier in new[] { VenueTier.Tier1, VenueTier.Tier2, VenueTier.Tier3 })
+            {
+                VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
+                for (int i = 0; i < layout.Rooms.Length; i++)
+                {
+                    RoomLayout room = layout.Rooms[i];
+                    int maxDiag = room.GridX + room.Width - 1 + room.GridY + room.Height - 1;
+                    int itemOrder = VenueSorting.ItemOrder(maxDiag * IsometricGridMath.SortingOrderPerDiagonal);
+                    int balloon = VenueSorting.BalloonOrder(itemOrder);
+                    if (balloon > maxWorldOrder) maxWorldOrder = balloon;
+                }
+            }
+            Assert.That(PlacementModeController.GhostCellSortingOrder, Is.GreaterThan(maxWorldOrder),
+                "hayalet hücre dolgusu duvar/kalabalık/eşya sıralamasının üstünde");
+            Assert.That(PlacementModeController.GhostItemSortingOrder,
+                Is.GreaterThan(PlacementModeController.GhostCellSortingOrder));
+            Assert.That(PlacementModeController.GhostFrameSortingOrder,
+                Is.GreaterThan(PlacementModeController.GhostItemSortingOrder),
+                "ayak izi çerçevesi nesne hayaletinin üstünde");
+            Assert.Less(PlacementModeController.GhostFrameSortingOrder, VenueSorting.UiCanvasOrder);
+            Assert.Less(PlacementModeController.GhostFrameSortingOrder, VenueSorting.UiCanvasOrder - 40,
+                "hayalet ipucu pili çerçevenin üstünde kalır");
+            Assert.Greater(PlacementModeController.GhostCellSortingOrder, 0,
+                "kırmızı/yeşil karo ön duvarın (negatif dünya sırası) altında kalmaz");
+        }
+
+        [Test]
+        public void SelectedItem_HasGoldTintAndVisibleRingAboveWorldSprites()
+        {
+            Assert.AreEqual(new Color(1f, 0.88f, 0.45f, 1f), ItemPlacementView.SelectedTintColor);
+            Assert.AreEqual(1f, ItemPlacementView.SelectionRingColor.a, 0.001f);
+            Assert.Greater(ItemPlacementView.SelectionRingColor.r, ItemPlacementView.SelectionRingColor.b,
+                "seçim halkası sıcak altın ton");
+            Assert.That(ItemPlacementView.SelectionRingSortingOrder,
+                Is.GreaterThan(VenueSorting.BalloonOrder(VenueSorting.ItemOrder(360))),
+                "halka duvar/kalabalık/eşyaların üstünde");
+            Assert.Less(ItemPlacementView.SelectionRingSortingOrder,
+                PlacementModeController.GhostCellSortingOrder, "hayalet seçim halkasının üstünde");
+            Assert.That(ItemPlacementView.SelectionRingScaleForFootprint(1, 1), Is.InRange(0.65f, 0.75f));
+            Assert.That(ItemPlacementView.SelectionRingScaleForFootprint(2, 1), Is.InRange(1.0f, 1.1f));
+            Assert.That(ItemPlacementView.SelectionRingScaleForFootprint(2, 2), Is.InRange(1.35f, 1.45f));
+            // 2×2 masa halkası ayak izini (~2×1 wu) sarar, 1×1 hücrede çerçeve hücreyi (~1×0.5) kapsar.
+            Assert.GreaterOrEqual(ItemPlacementView.SelectionRingBaseWidth
+                * ItemPlacementView.SelectionRingScaleForFootprint(2, 2), 2f);
+            Assert.GreaterOrEqual(ItemPlacementView.SelectionRingBaseWidth
+                * ItemPlacementView.SelectionRingScaleForFootprint(1, 1), 1f);
+            Assert.GreaterOrEqual(ItemPlacementView.SelectionRingBaseHeight
+                * ItemPlacementView.SelectionRingScaleForFootprint(2, 2), 1f);
+        }
+
         // ------------------------------------------------------------
         // 2. Anlık olay dünya pini (VP10-05 / BUG-R10-03)
         // ------------------------------------------------------------

@@ -308,5 +308,41 @@ namespace HouseEdge.Tests.RP3
             Assert.Less(fullView.OrthoSize, withPanel.OrthoSize);
             Assert.Greater(Mathf.Abs(withPanel.PanelShiftX), 0.1f);
         }
+
+        [Test]
+        public void BuildActionBar_AndDoneButton_SitLeftOfPanelWithReadableGreenFace()
+        {
+            Rect bar = HudLayout.BuildActionBarRect();
+            Rect panel = HudLayout.PlanPanelRect();
+            Rect toolbar = HudLayout.ToolbarRect();
+            // WP-7 (V07): alt aksiyon çubuğu sol ikon çubuğu ile PLAN paneli arasında.
+            Assert.GreaterOrEqual(bar.x, toolbar.x + toolbar.width + 10f, "sol ikon çubuğuyla en az 10 px boşluk");
+            Assert.LessOrEqual(bar.x + bar.width, panel.x - 16f + 0.01f, "PLAN panelinden en az 16 px sol");
+            Assert.GreaterOrEqual(bar.y, panel.y + panel.height + 8f - 0.01f, "panel altıyla en az 8 px boşluk");
+            Assert.IsTrue(HudLayout.IsOnScreen(bar, 0f));
+            Assert.IsFalse(HudLayout.Overlaps(bar, panel));
+            Assert.IsFalse(HudLayout.Overlaps(bar, toolbar));
+
+            // DONE düğmesi çubuğun sağında ama panel dışında; EXIT BUILD alt yazısı yeşil yüzde.
+            float doneX = bar.x + HudLayout.BuildDoneButtonX;
+            float doneY = bar.y + HudLayout.BuildDoneButtonY;
+            Rect done = new Rect(doneX, doneY, HudLayout.BuildDoneButtonWidth, HudLayout.BuildDoneButtonHeight);
+            Assert.LessOrEqual(doneX + done.width, bar.x + bar.width - 12f, "DONE çubuk içinde sağ pay");
+            Assert.LessOrEqual(doneX + done.width, panel.x - 16f + 0.01f, "DONE PLAN panelinin solunda");
+            Assert.IsFalse(HudLayout.Overlaps(done, panel));
+            Assert.GreaterOrEqual(HudLayout.BuildDoneButtonHeight, 58f, "DONE düğmesi iki satır için yeterince yüksek");
+            const float spriteBorder = 52f;
+            const float spriteRim = 28f;
+            float border = Mathf.Min(spriteBorder, HudLayout.BuildDoneButtonHeight * 0.5f);
+            float faceBottom = HudLayout.BuildDoneButtonHeight - spriteRim * border / spriteBorder;
+            float labelBottom = HudLayout.BuildDoneLabelY + HudLayout.BuildDoneLabelHeight;
+            float subLabelBottom = HudLayout.BuildDoneSubLabelY + HudLayout.BuildDoneSubLabelHeight;
+            Assert.LessOrEqual(labelBottom, faceBottom - 1f, "DONE yeşil yüzde");
+            Assert.LessOrEqual(subLabelBottom, faceBottom - 1.5f, "EXIT BUILD koyu alt dudağa taşmaz");
+            Assert.GreaterOrEqual(HudLayout.BuildDoneSubLabelFontSize, 12f, "alt yazı okunur boyutta");
+            Assert.GreaterOrEqual(HouseEdge.UI.Theme.UiTheme.ContrastRatio(
+                HouseEdge.UI.Theme.UiTheme.ButtonTextColor, HouseEdge.UI.Theme.UiTheme.Green500), 4.5f,
+                "DONE/EXIT BUILD koyu mürekkep yeşil yüzde yüksek kontrast");
+        }
     }
 }

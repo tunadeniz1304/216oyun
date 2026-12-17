@@ -871,6 +871,14 @@ namespace HouseEdge.UI
         private int _visualGhostWidth = 1;
         private int _visualGhostHeight = 1;
 
+        // WP-7 (V03): hayalet hücre/eşya/çerçeve dünya sprite'larının (duvar, kalabalık,
+        // eşya) üstünde, tam ekran UI Canvas'ının ve hayalet ipucu canvas'ının (960)
+        // altında çizilir. Böylece ince yeşil/kırmızı karo ön duvar veya guest ayağı
+        // altında kaybolmaz; sahneyi karartan bir tam ekran overlay yoktur.
+        public const int GhostCellSortingOrder = VenueSorting.UiCanvasOrder - 160;
+        public const int GhostItemSortingOrder = VenueSorting.UiCanvasOrder - 150;
+        public const int GhostFrameSortingOrder = VenueSorting.UiCanvasOrder - 140;
+
         public event Action ModeChanged;
 
         public PlacementInteractionMode Mode { get; private set; }
@@ -1441,8 +1449,7 @@ namespace HouseEdge.UI
                         preview.GridX + x, preview.GridY + y);
                     cell.transform.localPosition = new Vector3(center.X, center.Y, 0f);
                     cell.color = cellColor;
-                    cell.sortingOrder = VenueSorting.ClampBelowUi(VenueSorting.ItemOrder(
-                        IsometricGridMath.GetSortingOrder(preview.GridX + x, preview.GridY + y)) + 8);
+                    cell.sortingOrder = GhostCellSortingOrder;
                     cell.gameObject.SetActive(true);
                 }
             }
@@ -1463,9 +1470,7 @@ namespace HouseEdge.UI
                     _ghostItemRenderer.transform.localPosition = new Vector3(center.X, center.Y, 0f);
                     _ghostItemRenderer.flipX = ItemPlacementView.IsMirroredQuarterTurn(preview.RotationQuarterTurns);
                     _ghostItemRenderer.color = tint;
-                    _ghostItemRenderer.sortingOrder = VenueSorting.ClampBelowUi(VenueSorting.ItemOrder(
-                        IsometricGridMath.GetSortingOrder(preview.GridX, preview.GridY,
-                            previewWidth, previewHeight)) + 9);
+                    _ghostItemRenderer.sortingOrder = GhostItemSortingOrder;
                 }
             }
 
@@ -1478,8 +1483,7 @@ namespace HouseEdge.UI
             Vector2 top, right, bottom, left;
             PlacementLogic.FootprintCorners(gridX, gridY, widthCells, heightCells,
                 out top, out right, out bottom, out left);
-            int baseOrder = VenueSorting.ClampBelowUi(VenueSorting.ItemOrder(
-                IsometricGridMath.GetSortingOrder(gridX, gridY, widthCells, heightCells)) + 14);
+            int baseOrder = GhostFrameSortingOrder;
             PlaceGhostFrameBar(0, top, right, frameColor, baseOrder);
             PlaceGhostFrameBar(1, right, bottom, frameColor, baseOrder);
             PlaceGhostFrameBar(2, bottom, left, frameColor, baseOrder);
