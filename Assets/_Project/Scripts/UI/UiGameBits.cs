@@ -501,6 +501,7 @@ namespace HouseEdge.UI
             if (string.IsNullOrEmpty(text)) return UiGameIcon.Star;
             string lower = text.ToLowerInvariant();
             if (lower.Contains("clean fingers") || lower.Contains("finger") || lower.Contains("mask")) return UiGameIcon.Mask;
+            if (lower.Contains("map")) return UiGameIcon.Map;
             if (lower.Contains("trash") || lower.Contains("pile")) return UiGameIcon.Trash;
             if (lower.Contains("dealer") || lower.Contains("staff") || lower.Contains("hire")) return UiGameIcon.Staff;
             if (lower.Contains("table") || lower.Contains("slot") || lower.Contains("machine")) return UiGameIcon.Cards;

@@ -374,19 +374,18 @@ namespace HouseEdge.UI
             if (!hasVenue)
             {
                 // Kompakt satırlar (339 px krem kart, BUG-R5-07 taşma düzeltmesi):
-                // "$200 / $500 · $300 to go" / "First venue: $1,700 to go".
+                // "Map: $200 / $500 · $300 to go" / "First venue: $1,700 to go".
                 bool unlocked = BuildCityMapService.IsUnlocked(state, balance);
-                string progress = HudTextFormatter.FormatCash(Mathf.Max(0, cash)) + " / " + HudTextFormatter.FormatCash(threshold);
+                string progress = GoalProgress.FormatHudMapGoal(cash, threshold, unlocked);
                 if (unlocked)
                 {
-                    lines.Add(progress + " · OPEN");
+                    lines.Add(progress);
                     bulletColors.Add(UiTheme.Green700);
                     firstRowComplete = true;
                 }
                 else
                 {
-                    int toGo = Mathf.Max(0, threshold - cash);
-                    lines.Add(progress + " · " + HudTextFormatter.FormatCash(toGo) + " to go");
+                    lines.Add(progress);
                     bulletColors.Add(UiTheme.Gold500);
                 }
                 int venueTarget = GoalProgress.GetFirstVenuePriceCash(catalog) + GoalProgress.GetFirstTablePriceCash(catalog);

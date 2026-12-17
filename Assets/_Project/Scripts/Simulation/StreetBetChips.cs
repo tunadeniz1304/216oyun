@@ -10,7 +10,7 @@ namespace HouseEdge.Simulation
     /// </summary>
     public static class StreetBetChips
     {
-        public static readonly int[] ChipValues = { 10, 25, 50, 100 };
+        public static readonly int[] ChipValues = { 10, 25, 50, 100, 500 };
 
         /// <summary>+ / − düğmelerinin ince adım tutarı.</summary>
         public const int StepAmount = 5;

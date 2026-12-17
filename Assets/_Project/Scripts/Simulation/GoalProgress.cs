@@ -82,6 +82,17 @@ namespace HouseEdge.Simulation
             return ratio;
         }
 
+        /// <summary>HUD OBJECTIVES ilk satırı: "$500 harita kilidi" ilerleme göstergesi tek kaynak.</summary>
+        public static string FormatHudMapGoal(int cash, int threshold, bool unlocked)
+        {
+            int effectiveThreshold = threshold > 0 ? threshold : DefaultCityMapUnlockCash;
+            int effectiveCash = cash > 0 ? cash : 0;
+            if (unlocked || effectiveCash >= effectiveThreshold)
+                return "Map OPEN \u00b7 " + FormatCash(effectiveThreshold) + " reached";
+            return "Map: " + FormatCash(effectiveCash) + " / " + FormatCash(effectiveThreshold)
+                + " \u00b7 " + FormatCash(CashToGo(effectiveCash, effectiveThreshold)) + " to go";
+        }
+
         public static string FormatCityMapProgress(int cash, int threshold, bool unlocked)
         {
             int effectiveCash = cash > 0 ? cash : 0;

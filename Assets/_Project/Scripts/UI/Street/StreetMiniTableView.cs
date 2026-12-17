@@ -212,26 +212,33 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect HiLoRailRect = new UiLayoutRect(
             HiLoRailX, HiLoRailTop, HiLoRailWidth, HiLoRailHeight);
         public static readonly UiLayoutRect HiLoRailTitleRect = new UiLayoutRect(802f, 58f, 294f, 26f);
-        public const int HiLoRailChipCount = 4;
+        public const int HiLoRailChipCount = 5;
         public const float HiLoRailChipSize = 48f;
         public const float HiLoRailSelectedRingSize = 64f;
         public const float HiLoRailGridX = 802f;
-        public const float HiLoRailGridY = 88f;
-        public const float HiLoRailCellWidth = 143f;
-        public const float HiLoRailCellHeight = 92f;
+        public const float HiLoRailGridY = 90f;
+        public const float HiLoRailCellWidth = 96f;
+        public const float HiLoRailCellHeight = 72f;
         public const float HiLoRailCellGapX = 8f;
-        public const float HiLoRailCellGapY = 8f;
-        public const float HiLoRailChipTop = 8f;
-        public const float HiLoRailLabelTop = 60f;
-        public static readonly int[] HiLoRailChipValues = { 10, 25, 50, 100 };
-        public static readonly string[] HiLoRailChipLabels = { "$10", "$25", "$50", "$100" };
+        public const float HiLoRailCellGapY = 10f;
+        public const float HiLoRailChipTop = 4f;
+        public const float HiLoRailLabelTop = 52f;
+        public const float HiLoRailLabelHeight = 20f;
+        // V66: raf pasif bilgi göstergesidir; tıklanabilir tek seçici alttaki
+        // 5'li fiş sırasıdır. Aynı set ve aynı seçim durumu kullanılır.
+        public static readonly int[] HiLoRailChipValues = { 10, 25, 50, 100, 500 };
+        public static readonly string[] HiLoRailChipLabels = { "$10", "$25", "$50", "$100", "$500" };
 
         public static UiLayoutRect HiLoRailCellRect(int index)
         {
-            int col = index % 2;
-            int row = index / 2;
+            int clamped = Mathf.Clamp(index, 0, HiLoRailChipCount - 1);
+            int row = clamped / 3;
+            int col = clamped % 3;
+            int rowCount = row == 0 ? 3 : 2;
+            float rowWidth = rowCount * HiLoRailCellWidth + (rowCount - 1) * HiLoRailCellGapX;
+            float rowX = HiLoRailGridX + (HiLoRailWidth - (HiLoRailGridX - HiLoRailX) - rowWidth) * 0.5f;
             return new UiLayoutRect(
-                HiLoRailGridX + col * (HiLoRailCellWidth + HiLoRailCellGapX),
+                rowX + col * (HiLoRailCellWidth + HiLoRailCellGapX),
                 HiLoRailGridY + row * (HiLoRailCellHeight + HiLoRailCellGapY),
                 HiLoRailCellWidth, HiLoRailCellHeight);
         }
@@ -247,19 +254,20 @@ namespace HouseEdge.UI
         public static UiLayoutRect HiLoRailChipLabelRect(int index)
         {
             UiLayoutRect cell = HiLoRailCellRect(index);
-            return new UiLayoutRect(cell.X + 4f, cell.Y + HiLoRailLabelTop, HiLoRailCellWidth - 8f, 26f);
+            return new UiLayoutRect(cell.X + 4f, cell.Y + HiLoRailLabelTop, HiLoRailCellWidth - 8f,
+                HiLoRailLabelHeight);
         }
 
-        /// <summary>Bahse göre rafda altın halkayla seçili fişin indeksi (tam eşleşme ya da en büyük ≤ bahis).</summary>
+        /// <summary>Bahse göre rafda altın halkayla seçili fişin indeksi (alt sırayla tek kaynak).</summary>
         public static int SelectedRailChipIndex(int bet)
         {
-            int best = 0;
-            for (int i = 0; i < HiLoRailChipValues.Length; i++)
-            {
-                if (HiLoRailChipValues[i] == bet) return i;
-                if (HiLoRailChipValues[i] <= bet) best = i;
-            }
-            return best;
+            return MiniTableTheme.SelectedBetChipIndex(bet);
+        }
+
+        /// <summary>V66: pre-hand dahil START HAND butonu hiçbir durumda gizlenmez.</summary>
+        public static bool StartHandButtonVisible(bool editable)
+        {
+            return true;
         }
 
         // Hi-Lo ipucu/raf/düğme yazı boyutları (tümü >= 16 px).
@@ -604,6 +612,23 @@ namespace HouseEdge.UI
         public static readonly Color CupDisabledTint = Color.white;
 
         public const string StartHandLabel = "START HAND";
+
+        // V60: üç kâğıt masa ipucu durumları tek kaynaktan; sonuçtan sonra eski
+        // "Pick a cup to lift." metni kalmaz.
+        public const string ShellIdlePrompt = "Choose a bet and press START HAND.";
+        public const string ShellShufflePrompt = "Watch the cups...";
+        public const string ShellPickPrompt = "Pick a cup to lift.";
+        public const string ShellCaughtPrompt = "Caught! Hand voided.";
+
+        /// <summary>V60: sonuçtan sonra kupa/inci durumunu açıkça söyleyen taze ipucu.</summary>
+        public static string ShellOutcomePrompt(bool correct, int position)
+        {
+            int cup = Mathf.Clamp(position, 0, MiniTableTheme.CupCount - 1) + 1;
+            return correct
+                ? "You picked the pearl! Cup " + cup + " pays."
+                : "Empty cup! The pearl was under cup " + cup + ".";
+        }
+
         private string _startHandBlockedLabel = "";
 
         public static Color GuessBackground(bool selected)
@@ -1583,6 +1608,9 @@ namespace HouseEdge.UI
                     MiniTableTheme.BetChipTextColor(i), TextAlignmentOptions.Center, FontStyles.Bold, false, true);
                 if (label != null)
                 {
+                    // V66: etiketler tek kaynaktan yazılır; altın fiş her zaman "$500"
+                    // (pasiflik yalnız CanvasGroup opaklığıyla verilir, metin değişmez).
+                    label.text = MiniTableTheme.BetChipLabels[i];
                     var labelRect = label.rectTransform;
                     labelRect.anchorMin = Vector2.zero;
                     labelRect.anchorMax = Vector2.one;
@@ -2321,7 +2349,7 @@ namespace HouseEdge.UI
         {
             Sprite themed = BetChipSpriteFor(index);
             if (themed != null) return themed;
-            string[] chipButtons = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button" };
+            string[] chipButtons = { "Chip10Button", "Chip25Button", "Chip50Button", "Chip100Button", "Chip500Button" };
             if (index < 0 || index >= chipButtons.Length) return null;
             Transform chipIcon = transform.Find(chipButtons[index] + "/ChipImage");
             Image icon = chipIcon != null ? chipIcon.GetComponent<Image>() : null;
@@ -2387,16 +2415,8 @@ namespace HouseEdge.UI
                         PlaceRelativeNode(cellObj.transform, cellLocal);
                         var cellImage = cellObj.GetComponent<Image>();
                         UiRoundedStyle.ApplySurface(cellImage, HiLoRailCellColor(false));
-                        cellImage.raycastTarget = true;
-                        int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
-                        var button = cellObj.AddComponent<Button>();
-                        button.targetGraphic = cellImage;
-                        // Kapalı hücre CanvasGroup ile bütün olarak söner (alt raydaki fişlerle aynı).
-                        ColorBlock cellColors = button.colors;
-                        cellColors.disabledColor = Color.white;
-                        button.colors = cellColors;
-                        EnsureCanvasGroup(cellObj.transform);
-                        button.onClick.AddListener(() => ChipSelected?.Invoke(amount));
+                        // V66: raf pasif bilgi göstergesidir; tıklama yalnız alttaki fiş sırasında.
+                        cellImage.raycastTarget = false;
                         _hiLoRailCells[i] = cellImage;
 
                         UiLayoutRect chipGlobal = StreetMiniTableLayout.HiLoRailChipRect(i);
@@ -2438,12 +2458,10 @@ namespace HouseEdge.UI
                         else
                         {
                             // P7 chip_stack_10_a gelene kadar $10 (ve olası eksik) için
-                            // renkli yedek fiş: mavi gövde + beyaz kenar blokları.
+                            // renkli yedek fiş: gövde rengi alt sırayla aynı kaynaktan.
                             chipImage.sprite = GetHiLoBadgeSprite();
-                            chipImage.color = i == 0 ? ChipFallbackBodyColor
-                                : new Color(0.36f, 0.42f, 0.50f, 1f);
-                            BuildHiLoTileFallback(chipObj.transform, i == 0
-                                ? ChipFallbackEdgeColor : new Color(0.88f, 0.90f, 0.93f, 1f));
+                            chipImage.color = MiniTableTheme.BetChipColor(i);
+                            BuildHiLoTileFallback(chipObj.transform, ChipFallbackEdgeColor);
                         }
                         chipImage.raycastTarget = false;
 
@@ -2452,7 +2470,7 @@ namespace HouseEdge.UI
                             labelGlobal.X - cellGlobal.X, labelGlobal.Y - cellGlobal.Y,
                             labelGlobal.Width, labelGlobal.Height);
                         TextMeshProUGUI valueLabel = CreateHiLoLabel(cellObj.transform, "ChipLabel",
-                            StreetMiniTableLayout.HiLoRailChipLabels[i],
+                            MiniTableTheme.BetChipLabels[i],
                             StreetMiniTableLayout.HiLoRailChipLabelFontSize,
                             StreetMiniTableLayout.HiLoRailChipLabelFontSizeMin,
                             StreetCream, TextAlignmentOptions.Center, FontStyles.Bold);
@@ -3107,6 +3125,10 @@ namespace HouseEdge.UI
                     if (_cupMarks[i] != null) _cupMarks[i].gameObject.SetActive(false);
             ResetCupReveal();
             if (_lossVignette != null) _lossVignette.gameObject.SetActive(false);
+            // V60: masa yeniden açılınca START HAND görünür ve üç kâğıt ipucu
+            // el öncesi durumuna döner (önceki elin sonuç metni kalmaz).
+            UiLookup.SetActive(transform, "StartHandButton", StreetMiniTableLayout.StartHandButtonVisible(true));
+            if (_isShellKind) SetCupsPlayable(false);
             // GAMEART-1: modal açılışı 180 ms fade + scale (PopMath.PanelIntro).
             if (_panelPop == null) _panelPop = UiPopTween.Ensure(gameObject);
             if (_panelPop != null) _panelPop.PlayPanelIntro(0.18f, true);
@@ -3221,17 +3243,9 @@ namespace HouseEdge.UI
                 SetBetControlAvailable("Chip" + amount + "Button",
                     MiniTableTheme.IsBetChipAvailable(bet, amount, maxBet, editable));
             }
-            for (int i = 0; i < StreetMiniTableLayout.HiLoRailChipValues.Length; i++)
-            {
-                if (_hiLoRailCells == null || _hiLoRailCells[i] == null) continue;
-                int amount = StreetMiniTableLayout.HiLoRailChipValues[i];
-                bool available = editable && amount >= minBet && amount <= maxBet;
-                _hiLoRailCells[i].GetComponent<Button>().interactable = available;
-                CanvasGroup cellGroup = _hiLoRailCells[i].GetComponent<CanvasGroup>();
-                if (cellGroup != null) cellGroup.alpha = available ? 1f : MiniTableTheme.BetControlDisabledAlpha;
-                else if (_hiLoRailLabels[i] != null) _hiLoRailLabels[i].alpha = available ? 1f : 0.5f;
-            }
-            UiLookup.SetActive(transform, "StartHandButton", editable);
+            // V66: raf pasif olduğu için kapalı fiş solmaz; etkileşimli alttaki
+            // sıra zaten SetBetControlAvailable ile opaklıkla pasifleşir.
+            UiLookup.SetActive(transform, "StartHandButton", StreetMiniTableLayout.StartHandButtonVisible(editable));
             SetButtonInteractable("StartHandButton", editable && maxBet >= minBet
                 && string.IsNullOrEmpty(_startHandBlockedLabel));
         }
@@ -3411,10 +3425,18 @@ namespace HouseEdge.UI
 
         // ---------------------------------------------------------- Üç kâğıt
 
+        /// <summary>Üç kâğıt ipucu metnini doğrudan yazar (durum makinesi dışından).</summary>
+        public void SetShellPrompt(string text)
+        {
+            if (_shellPromptText != null) UiLookup.SetText(_shellPromptText, text ?? "");
+        }
+
         public void StartShuffle()
         {
             _shuffling = true;
             _shuffleSeconds = 0f;
+            _revealDone = false;
+            SetShellPrompt(ShellShufflePrompt);
             _cupsPlayable = false;
             SetCupsInteractable(false);
             ResetCupReveal();
@@ -3425,8 +3447,8 @@ namespace HouseEdge.UI
         public void SetCupsPlayable(bool playable)
         {
             _cupsPlayable = playable;
-            UiLookup.SetText(_shellPromptText, _shuffling ? "Watch the cups..."
-                : playable ? "Pick a cup to lift." : "Choose a bet and press START HAND.");
+            if (!_shuffling && !_revealDone)
+                SetShellPrompt(playable ? ShellPickPrompt : ShellIdlePrompt);
             SetCupsInteractable(playable && !_shuffling);
             if (!playable && !_shuffling && _isShellKind && !_revealDone
                 && _cupMarkPosition >= 0 && _lastClickedCup >= 0 && !string.IsNullOrEmpty(_lastResultText))
@@ -3499,6 +3521,7 @@ namespace HouseEdge.UI
             _cupLiftTarget[clicked] = MiniTableTheme.CupRevealLift;
             _cupTiltTarget[clicked] = MiniTableTheme.CupRevealTiltFor(clicked);
             Vector2 cupPoint = new Vector2(590f + MiniTableTheme.CupCenterX[clicked], 292f);
+            SetShellPrompt(ShellOutcomePrompt(correct, revealedPosition));
             if (correct)
             {
                 ShowPearlAt(clicked);
@@ -3556,7 +3579,10 @@ namespace HouseEdge.UI
             if (_cupLiftTarget != null && position < _cupLiftTarget.Length)
                 _cupLiftTarget[position] = MiniTableTheme.CupRevealLift;
             ShowPearlAt(position);
-            UiLookup.SetText(_shellPromptText, ShellRevealPrompt(position));
+            // Oyuncu seçim yaptıysa sonuç ipucu (RevealCupOutcome) korunur; yalnız nötr
+            // açılışta "Pearl under cup N" yazılır. Eski "Pick a cup to lift." geri gelmez.
+            if (!_revealDone || _lastClickedCup < 0)
+                SetShellPrompt(ShellRevealPrompt(position));
         }
 
         /// <summary>Açılış ipucu masanın başlığıyla aynı dili konuşur ("3 CUPS · ONE PEARL").</summary>
