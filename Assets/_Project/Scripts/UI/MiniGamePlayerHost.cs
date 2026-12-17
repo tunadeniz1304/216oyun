@@ -324,12 +324,21 @@ namespace HouseEdge.UI
 
         // ------------------------------------------------------------ FIX-21: band ipuçları
 
+        public const string ResolvedResultHint = "Hand complete — press PLAY AGAIN";
+
         /// <summary>
         /// Sonuç şeridi boş kalmaz: aktif elde kısa yönlendirme, el yokken
         /// başlatma ipucu (gerçek sonuç/uyarı her zaman bunun üzerine yazılır).
+        /// Çözülmüş elde eski komut metni (ör. "Choose HIT, STAND...") asla kalmaz.
         /// </summary>
         public static string ResultHint(GameKind kind, bool hasSession)
         {
+            return ResultHintFor(kind, hasSession, false);
+        }
+
+        public static string ResultHintFor(GameKind kind, bool hasSession, bool resolved)
+        {
+            if (resolved) return ResolvedResultHint;
             if (!hasSession) return "Place your bet and press SIT DOWN";
             switch (SanitizeKind(kind))
             {
@@ -338,6 +347,56 @@ namespace HouseEdge.UI
                 case GameKind.Blackjack: return "Choose HIT, STAND or DOUBLE DOWN";
                 default: return "Pick HIGHER or LOWER to continue";
             }
+        }
+
+        /// <summary>
+        /// Bahis görünümü için tek doğruluk kaynağı: el varsa (aktif ya da
+        /// çözülmüş) elin gerçek stake'i, yoksa seçili bahis. Slot kazancında
+        /// panel BET $10 iken alt bar BET $25 göstermesi bu yolla engellenir.
+        /// </summary>
+        public static int EffectiveDisplayedBet(int selectedBet, int activeSessionBet, bool hasActiveSession)
+        {
+            return hasActiveSession ? activeSessionBet : selectedBet;
+        }
+
+        /// <summary>Çözülmüş el görünürken bahis değişirse eski sonuç ekranda kalmamalı.</summary>
+        public static bool ShouldResetResolvedSessionOnBetChange(bool hasSession, MiniGameSessionState state)
+        {
+            return hasSession && state == MiniGameSessionState.Resolved;
+        }
+
+        /// <summary>Blackjack el sonu için kısa sonuç başlığı (diğer oyunlarda Outcome adı).</summary>
+        public static string ResultHeadline(MiniGameRoundResult result)
+        {
+            if (result == null) return "";
+            if (result.Kind == GameKind.Blackjack)
+            {
+                switch (result.EndReasonCode)
+                {
+                    case MiniGameEndReasonCodes.PlayerBlackjack: return "BLACKJACK!";
+                    case MiniGameEndReasonCodes.DealerBlackjack: return "DEALER BLACKJACK — YOU LOSE";
+                    case MiniGameEndReasonCodes.BothBlackjack: return "PUSH — BOTH BLACKJACK";
+                    case MiniGameEndReasonCodes.PlayerBust: return "BUST — YOU LOSE";
+                    case MiniGameEndReasonCodes.DealerBust: return "DEALER BUST — YOU WIN";
+                    case MiniGameEndReasonCodes.PlayerHigher: return "YOU WIN";
+                    case MiniGameEndReasonCodes.DealerHigher: return "DEALER WINS";
+                    case MiniGameEndReasonCodes.Push: return "PUSH";
+                }
+            }
+            return result.Outcome.ToString().ToUpperInvariant();
+        }
+
+        /// <summary>
+        /// Tek sonuç satırı: BET aynı RoundResult.Bet'ten gelir; panel, sonuç
+        /// şeridi ve nakit güncellemesi böylece çelişmez.
+        /// </summary>
+        public static string ResultLine(MiniGameRoundResult result)
+        {
+            if (result == null) return "";
+            return "RESULT: " + ResultHeadline(result)
+                + "  ·  BET " + HudTextFormatter.FormatCash(result.Bet)
+                + "  ·  PAYOUT " + HudTextFormatter.FormatCash(result.GrossPayout)
+                + "  ·  NET " + HudTextFormatter.FormatSignedCash(result.NetProfit);
         }
 
         /// <summary>Aksiyon şeridi boş kalmaz: buton yoksa açıklayıcı tek satır ipucu.</summary>
@@ -528,12 +587,24 @@ namespace HouseEdge.UI
         private void SetBetAmount(int amount)
         {
             if (_betInput != null) _betInput.text = amount.ToString();
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction) return;
+            if (_activeSession != null
+                && MiniGameHostState.ShouldResetResolvedSessionOnBetChange(true, _activeSession.State))
+            {
+                // Bahis değişti: önceki elin sonucu yeni bahisle aynı karede kalmasın.
+                ResetActiveSession();
+                RefreshTable();
+                return;
+            }
             UpdateBetDisplay();
         }
 
         private void UpdateBetDisplay()
         {
-            int bet = ParseBet();
+            bool hasSession = _activeSession != null;
+            int selectedBet = ParseBet();
+            int bet = MiniGameHostState.EffectiveDisplayedBet(selectedBet,
+                hasSession ? _activeSession.Bet : 0, hasSession);
             if (_betAmountText != null) _betAmountText.text = HudTextFormatter.FormatCash(bet);
             if (_visuals != null) _visuals.SetSelectedBetChip(bet);
         }
@@ -1169,6 +1240,13 @@ namespace HouseEdge.UI
             PlayStartSound(_selectedKind);
             UiLookup.SetText(_resultText, "");
             if (_resultText != null) _resultText.color = MiniGameUiStyle.Text;
+            ResetResultBand();
+            // Doğal blackjack / krupiye blackjack gibi anında çözülen eller de
+            // Settle'dan geçer: bahis kasaya işlenir, sonuç bandı + PAYOUT/NET yazılır.
+            if (_activeSession.State == MiniGameSessionState.Resolved && _activeSession.Result != null)
+            {
+                Settle(_activeSession.Result);
+            }
             RefreshTable();
         }
 
@@ -1187,6 +1265,7 @@ namespace HouseEdge.UI
         private void RefreshTable()
         {
             if (_activeSession != null && _activeSession.Kind != _selectedKind) ResetActiveSession();
+            UpdateBetDisplay();
             UiLookup.ClearChildren(_actionsRoot);
             if (_activeSession == null)
             {
@@ -1273,13 +1352,13 @@ namespace HouseEdge.UI
         /// </summary>
         private void RefreshBandHints()
         {
+            bool resolved = _activeSession != null && _activeSession.State == MiniGameSessionState.Resolved;
             if (_resultText != null && string.IsNullOrEmpty(_resultText.text))
             {
-                _resultText.text = MiniGameHostState.ResultHint(_selectedKind, _activeSession != null);
+                _resultText.text = MiniGameHostState.ResultHintFor(_selectedKind, _activeSession != null, resolved);
                 _resultText.color = MiniGameUiStyle.Muted;
             }
             if (_actionsRoot == null || _actionsRoot.childCount > 0) return;
-            bool resolved = _activeSession != null && _activeSession.State == MiniGameSessionState.Resolved;
             TextMeshProUGUI hint = MiniGameUiStyle.CreateText(_actionsRoot, "ActionBandHint",
                 MiniGameHostState.ActionHint(_selectedKind, _activeSession != null, resolved),
                 20f, MiniGameUiStyle.Muted);
@@ -1449,10 +1528,7 @@ namespace HouseEdge.UI
                 _resultPulseElapsed = 0f;
                 if (_visuals != null) _visuals.PulseResult();
             }
-            UiLookup.SetText(_resultText,
-                "RESULT: " + result.Outcome.ToString().ToUpperInvariant()
-                + "  ·  PAYOUT " + HudTextFormatter.FormatCash(result.GrossPayout)
-                + "  ·  NET " + HudTextFormatter.FormatSignedCash(result.NetProfit));
+            UiLookup.SetText(_resultText, MiniGameHostState.ResultLine(result));
         }
 
         /// <summary>
