@@ -2611,13 +2611,13 @@ namespace HouseEdge.Editor
             tablePosted.fontSizeMin = 14f;
             PlaceFixed(tablePosted.gameObject, 590f, 7f, 232f, 26f);
 
-            string[] columns = { "RANK", "VENUE", "VALUE", "WEEKLY", "REP" };
-            float[] columnX = { 18f, 92f, 420f, 560f, 710f };
-            float[] columnW = { 70f, 300f, 120f, 130f, 110f };
+            string[] columns = RankingPanel.EmptyColumnHeaders;
+            float[] columnX = { 18f, 92f, 420f, 560f };
+            float[] columnW = { 70f, 300f, 120f, 130f };
             TextAlignmentOptions[] columnAlign =
             {
                 TextAlignmentOptions.Left, TextAlignmentOptions.Left, TextAlignmentOptions.Right,
-                TextAlignmentOptions.Right, TextAlignmentOptions.Right
+                TextAlignmentOptions.Right
             };
             for (int c = 0; c < columns.Length; c++)
             {
@@ -2664,8 +2664,8 @@ namespace HouseEdge.Editor
                 nameBar.GetComponent<Image>().raycastTarget = false;
                 PlaceFixed(nameBar, 82f, 9f, nameBarWidths[r], 12f);
 
-                float[] valueX = { 410f, 550f, 700f };
-                float[] valueW = { 120f, 130f, 110f };
+                float[] valueX = { 410f, 550f };
+                float[] valueW = { 120f, 130f };
                 for (int v = 0; v < valueX.Length; v++)
                 {
                     var dash = MakeText(ctx, row.transform, "Value" + v, "—",
@@ -2677,13 +2677,8 @@ namespace HouseEdge.Editor
                 }
             }
 
-            // --- 3 ipucu satiri ---
-            string[] tips =
-            {
-                "Rivals are ranked by venue value and weekly income.",
-                "Raise reputation and open stronger tables to climb.",
-                "Your city rank stays live in the top-right badge."
-            };
+            // --- 3 ipucu satiri (V64: tek metrik = mekan degeri; formul tek satir) ---
+            string[] tips = RankingPanel.EmptyTipTexts;
             for (int i = 0; i < tips.Length; i++)
             {
                 float top = RankingPanel.EmptyTipTop + i * RankingPanel.EmptyTipPitch;

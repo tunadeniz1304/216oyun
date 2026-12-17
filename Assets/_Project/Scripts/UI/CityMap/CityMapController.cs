@@ -75,16 +75,25 @@ namespace HouseEdge.UI
 
             int cash = state.Resources != null ? state.Resources.Cash : 0;
             int requiredCash = catalog.Balance != null ? catalog.Balance.CityMapUnlockCash : 500;
-            if (!IsUnlocked && RelocationCalculator.FindActiveVenue(state) == null)
+            bool hasActiveVenue = RelocationCalculator.FindActiveVenue(state) != null;
+            SummaryText = FormatSummaryText(cash, requiredCash, IsUnlocked, hasActiveVenue);
+        }
+
+        /// <summary>
+        /// Harita sahnesi her zaman gezilebilir bir onizlemedir: kilitliyken
+        /// "harita kilitli" denmez, yalnizca mekan aliminin $500'de acilacagini
+        /// soyler. Saf C#, EditMode testlerinde dogrulanir.
+        /// </summary>
+        public static string FormatSummaryText(int cash, int requiredCash, bool isUnlocked, bool hasActiveVenue)
+        {
+            int threshold = requiredCash > 0 ? requiredCash : 500;
+            if (!isUnlocked && !hasActiveVenue)
             {
-                SummaryText = "City map locked — reach " + HudTextFormatter.FormatCash(requiredCash)
+                return "City map preview — venue buying opens at " + HudTextFormatter.FormatCash(threshold)
                     + " on the street. You have " + HudTextFormatter.FormatCash(cash) + ".";
             }
-            else
-            {
-                SummaryText = "Cash " + HudTextFormatter.FormatCash(cash)
-                    + " · Select a pin, then Buy or Relocate.";
-            }
+            return "Cash " + HudTextFormatter.FormatCash(cash)
+                + " · Select a pin, then Buy or Relocate.";
         }
 
         private void RestoreSelection()

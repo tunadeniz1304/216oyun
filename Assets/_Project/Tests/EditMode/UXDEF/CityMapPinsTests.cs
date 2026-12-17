@@ -2,7 +2,10 @@ using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
 using HouseEdge.Tests.WP4;
+using HouseEdge.UI;
+using HouseEdge.UI.Theme;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace HouseEdge.Tests.UXDEF
 {
@@ -38,8 +41,75 @@ namespace HouseEdge.Tests.UXDEF
 
             Assert.That(pin, Is.Not.Null);
             Assert.That(pin.CanBuy, Is.False);
-            Assert.That(pin.LockReasonEn, Is.EqualTo("Need $500 to open the city map."));
+            Assert.That(pin.LockReasonEn, Is.EqualTo("Preview — reach $500 on the street to unlock venue purchases."));
+            Assert.That(pin.LockReasonEn, Does.Not.Contain("open the city map"));
             Assert.That(pin.ShortLabelEn, Does.Contain("$1,500"));
+        }
+
+        // ------------------------------------------------------------
+        // WP-6 (V61): harita onizleme dili, gri/devre disi Locked butonu,
+        // milestone metni ve rakip kartindaki itibar olcegi.
+        // ------------------------------------------------------------
+
+        [Test]
+        public void CityMapPreviewSummary_NeverClaimsMapIsLocked()
+        {
+            string preview = CityMapController.FormatSummaryText(200, 500, false, false);
+            StringAssert.Contains("preview", preview.ToLowerInvariant());
+            StringAssert.Contains("$500", preview);
+            StringAssert.Contains("$200", preview);
+            Assert.That(preview.ToLowerInvariant(), Does.Not.Contain("locked"));
+            Assert.That(preview, Does.Not.Contain("open the city map"));
+
+            string unlocked = CityMapController.FormatSummaryText(800, 500, true, false);
+            StringAssert.Contains("$800", unlocked);
+            StringAssert.Contains("Buy or Relocate", unlocked);
+            Assert.AreEqual(unlocked, CityMapController.FormatSummaryText(800, 500, false, true),
+                "aktif mekan varken tasinma ozeti de ayni");
+        }
+
+        [Test]
+        public void LockedBuyButton_IsNeutralGrayWithReadableText()
+        {
+            Color locked = CityMapPanel.LockedButtonColor;
+            Assert.That(locked.g - locked.r, Is.InRange(-0.06f, 0.06f), "notr gri (kirmizi/yesil)");
+            Assert.That(locked.b - locked.g, Is.InRange(-0.06f, 0.06f), "notr gri (yesil/mavi)");
+            Assert.That(UiTheme.ContrastRatio(CityMapPanel.LockedButtonTextColor, locked),
+                Is.GreaterThanOrEqualTo(4.5f), "kilitli buton metni okunur");
+            Assert.AreNotEqual(UiTheme.Green500, locked, "yesil CTA rengi olmamali");
+        }
+
+        [Test]
+        public void First500Milestone_NamesVenueBuyingNotLockedMap()
+        {
+            MilestoneDefinitionData def = MilestoneDefinitions.FindHumanDefinition(
+                MilestoneDefinitions.IdCash500, null);
+            Assert.That(def, Is.Not.Null);
+            Assert.That(def.DescriptionEn, Does.Not.Contain("unlock the city map"));
+            StringAssert.Contains("venue buying", def.DescriptionEn);
+            string reward = MilestoneDefinitions.FormatRewardEn(def);
+            Assert.That(reward, Does.Not.Contain("City Map Unlock"));
+            StringAssert.Contains("Venue Buying", reward);
+        }
+
+        [Test]
+        public void RivalDetail_UsesHudReputationScale()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(2000, true);
+            state.Rivals = new List<RivalState>
+            {
+                new RivalState
+                {
+                    RivalId = "harbor_coffee", DisplayName = "Harbor Coffee",
+                    Neighborhood = Neighborhood.Harbor, Tier = VenueTier.Tier1,
+                    VenueValue = 1500, Attraction = 14f, Reputation = 35f
+                }
+            };
+            CityMapPin rival = FindRival(CityMapPinCatalog.GetPins(state, catalog), "harbor_coffee");
+            string detail = CityMapPinCatalog.DescribePinEn(rival, state);
+            StringAssert.Contains("Reputation 1.8", detail);
+            Assert.That(detail, Does.Not.Contain("Reputation 35"));
         }
 
         [Test]
