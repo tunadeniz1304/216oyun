@@ -23,6 +23,10 @@ Bu dosya proje talimatıdır: her ajan işine başlamadan önce okur. Kurallar k
   4. build + zip
   5. rapor + PR
 - Her adım durumunu dosyadan oku: `docs/qa/*`, `C:\Users\tuna9\AppData\Local\Temp\opencode\qaN\*`.
+- **QA ve fix ajan ayrımı:**
+  - QA, değerlendirme, denetim, kare çekimi ve HCI değerlendirmesi yapan ajan YALNIZ bulguları dosyaya kaydeder (kare/log yolları + `docs/qa/*_rN.md` ya da `C:\Users\tuna9\AppData\Local\Temp\opencode\qaN\` raporu). Kod/asset/prefab düzeltmez, commit/push etmez.
+  - Bulguların düzeltmesi ayrı, taze fix ajanına verilir. Fix ajanı önce bulgu dosyasını (gerekirse ekran görüntüsü/log kanıtını) okur, yalnız kapsamındaki bulguları düzeltir; PR başlık/açıklamasında bulgu ID'lerine (Vxx/HCI-xx/WP-x) atıf yapar.
+  - Aynı ajan hem QA hem fix yapmaz. Fix sonrası doğrulama yine ayrı bir QA/doğrulama ajanıyla yapılır; fix ajanı kendi PR testleri dışında "görsel doğrulandı" diyemez.
 
 ## Merge kuyruğu
 
