@@ -122,6 +122,10 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite tier3BarStool;
         [SerializeField] private Sprite tier3Chandelier;
         [SerializeField] private Sprite tier3VipTable;
+        // INT-VENUE: P11C gece mekânı bar rafı + sahne podyumu arka plan dekoru
+        // (tıklanabilir Tier3 önizlemesi değil; oda her durumda bu dekoru taşır).
+        [SerializeField] private Sprite barShelfBottles;
+        [SerializeField] private Sprite stagePodiumDecor;
 
         private static readonly Color ShellFloorTint = new Color(0.36f, 0.41f, 0.50f, 0.92f);
         private static readonly Color ShellWallTint = new Color(0.48f, 0.52f, 0.60f, 0.92f);
@@ -371,6 +375,11 @@ namespace HouseEdge.UI
                 {
                     BuildTier3DefaultDecor(slot, owned);
                 }
+                // INT-VENUE: Tier2/3 bar arkası şişe rafı + Tier3 sahne podyumu/perdesi.
+                if (tierNumber >= (int)VenueTier.Tier2)
+                {
+                    BuildVenueBackdropDecor(slot, width, height, tier);
+                }
             }
 
             // Görsel düzeltme: duvarlar oda başına iki arka duvar olarak değil,
@@ -507,6 +516,48 @@ namespace HouseEdge.UI
                 preview.Initialize(this, previewId, spec.SpriteKey, slot, spec, sr);
                 _previewViews[previewId] = preview;
             }
+        }
+
+        /// <summary>
+        /// INT-VENUE: bar/podyum arka plan dekoru (P11C ART-P11C-13/14). Yerleşim
+        /// VenueDecorPlanner'dan gelir; oda içine sığmıyorsa veya sprite atanmamışsa atlanır.
+        /// </summary>
+        private void BuildVenueBackdropDecor(RoomLayout slot, int width, int height, VenueTier tier)
+        {
+            List<VenueBackdropDecorSpec> specs = VenueDecorPlanner.DecorFor(tier, slot.Kind);
+            if (specs == null || specs.Count == 0) return;
+            Transform decorParent = null;
+            for (int i = 0; i < specs.Count; i++)
+            {
+                VenueBackdropDecorSpec spec = specs[i];
+                if (!VenueDecorPlanner.FitsRoom(spec, width, height)) continue;
+                Sprite sprite = BackdropDecorSprite(spec.SpriteKey);
+                if (sprite == null) continue;
+                if (decorParent == null)
+                {
+                    var parentObj = new GameObject("BackdropDecor_" + slot.Kind);
+                    decorParent = parentObj.transform;
+                    decorParent.SetParent(_tileRoot, false);
+                }
+                IsoWorldPosition world = VenueDecorPlanner.WorldPosition(spec, slot.GridX, slot.GridY);
+                var obj = new GameObject("Backdrop_" + spec.SpriteKey);
+                obj.transform.SetParent(decorParent, false);
+                obj.transform.position = new Vector3(world.X, world.Y, 0f);
+                float scale = spec.Scale > 0f ? spec.Scale : 1f;
+                obj.transform.localScale = new Vector3(scale, scale, 1f);
+                var sr = obj.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+                sr.color = Color.white;
+                sr.sortingLayerName = "Default";
+                sr.sortingOrder = VenueDecorPlanner.SortingOrder(spec, slot.GridX, slot.GridY);
+            }
+        }
+
+        private Sprite BackdropDecorSprite(string spriteKey)
+        {
+            if (spriteKey == VenueDecorPlanner.BarShelfSpriteKey) return barShelfBottles;
+            if (spriteKey == VenueDecorPlanner.StagePodiumSpriteKey) return stagePodiumDecor;
+            return null;
         }
 
         // ---------------------------------------------------------------- FIX-20 dekor onizleme secimi
