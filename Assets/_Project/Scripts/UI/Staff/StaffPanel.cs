@@ -23,6 +23,65 @@ namespace HouseEdge.UI
     public class StaffPanel : MonoBehaviour
     {
         [SerializeField] private Sprite[] staffSprites;
+        // INT-MODALS: P12 personel sanatı (roller 10, trait'ler 6, statlar 4, atama kartı).
+        [Header("Personel sanatı (Art/Generated; SceneBuilder bağlar)")]
+        [SerializeField] private Sprite[] roleIconSprites;
+        [SerializeField] private Sprite[] traitIconSprites;
+        [SerializeField] private Sprite[] statIconSprites;
+        [SerializeField] private Sprite assignmentCardSprite;
+
+        public const string AssignmentCardKey = "ui_staff_assign_card_bg_a";
+        public static readonly string[] RoleIconKeys =
+        {
+            "ui_staff_role_dealer_a", "ui_staff_role_security_a", "ui_staff_role_waiter_a",
+            "ui_staff_role_bartender_a", "ui_staff_role_technician_a", "ui_staff_role_cleaner_a",
+            "ui_staff_role_doorman_a", "ui_staff_role_accountant_a", "ui_staff_role_manager_a",
+            "ui_staff_role_artist_a"
+        };
+        public static readonly string[] TraitIconKeys =
+        {
+            "ui_staff_trait_honest_a", "ui_staff_trait_lightfingers_a", "ui_staff_trait_informant_a",
+            "ui_staff_trait_bruiser_a", "ui_staff_trait_eager_a", "ui_staff_trait_lazy_a"
+        };
+        public static readonly string[] StatIconKeys =
+        {
+            "ui_staff_stat_skill_a", "ui_staff_stat_loyalty_a", "ui_staff_stat_morale_a", "ui_staff_stat_fatigue_a"
+        };
+        public const int StatSkill = 0;
+        public const int StatLoyalty = 1;
+        public const int StatMorale = 2;
+        public const int StatFatigue = 3;
+        public const float StatIconSize = 16f;
+        public const float StatIconGap = 4f;
+        // Atama kartı (P12-19 düz doku; 9-slice değil): 768x480 (16:10).
+        public const float AssignmentCardWidth = 768f;
+        public const float AssignmentCardHeight = 480f;
+        public const float AssignmentCardRowHeight = 38f;
+        public const float AssignmentCardRowSpacing = 3f;
+        public const int AssignmentCardMaxRows = 5;
+        public const float AssignmentCardRowsTop = 206f;
+        public const float AssignmentCardContentLeft = 64f;
+        public const float AssignmentCardContentWidth = 640f;
+
+        /// <summary>Rol ikonu dosya anahtarı (StaffRoleKind sırasıyla aynı).</summary>
+        public static string RoleIconSpriteKey(StaffRoleKind kind)
+        {
+            int index = Mathf.Clamp((int)kind, 0, RoleIconKeys.Length - 1);
+            return RoleIconKeys[index];
+        }
+
+        /// <summary>Trait ikonu dosya anahtarı (Unknown için null).</summary>
+        public static string TraitIconSpriteKey(StaffTrait trait)
+        {
+            int index = (int)trait - 1;
+            return index >= 0 && index < TraitIconKeys.Length ? TraitIconKeys[index] : null;
+        }
+
+        /// <summary>Stat ikonu dosya anahtarı (0 skill, 1 loyalty, 2 morale, 3 fatigue).</summary>
+        public static string StatIconSpriteKey(int index)
+        {
+            return StatIconKeys[Mathf.Clamp(index, 0, StatIconKeys.Length - 1)];
+        }
 
         // FIX-9: bolum olculeri tek yerde; hem LayoutSections hem EditMode
         // sinir kutusu testi ayni degerleri kullanir.
@@ -232,8 +291,10 @@ namespace HouseEdge.UI
         // FIX-14: acici dugme modal kokunden alinip VenueSideChrome katmanina tasinir.
         private Button _openerButton;
         private bool _openerAttached;
+        private RectTransform _assignmentCardRoot;
 
         public bool IsOpen { get { return _isOpen; } }
+        public bool IsAssignmentCardOpen { get { return _assignmentCardRoot != null; } }
 
         // ---- 1920x1080 sinir kutusu ve renk yardimcilari (saf, test edilebilir) ----
 
@@ -484,6 +545,7 @@ namespace HouseEdge.UI
 
         public void Close()
         {
+            CloseAssignmentCard();
             SetPanelVisible(false);
             _isOpen = false;
         }
@@ -512,6 +574,7 @@ namespace HouseEdge.UI
             VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
             if (venue == null) venue = StaffGenerator.FindActiveVenue(state);
             UiLookup.SetText(_summaryText, BuildSummary(state, venue));
+            CloseAssignmentCard();
 
             RebuildRoster(state, catalog);
             RebuildCandidates(state, catalog);
@@ -1130,6 +1193,7 @@ namespace HouseEdge.UI
             AddPortraitSprite(portrait, PortraitKey(member.StaffId, member.RoleKind), PortraitSizeRoster - 6f);
             UiGameCards.RoleBadge(portraitRoot, "RoleBadge", RoleBadgeSize, RoleIcon(member.RoleKind),
                 UiTheme.Gold400, UiTheme.Ink900, 2f, 2f);
+            ApplyRoleBadgeArt(portraitRoot, member.RoleKind);
 
             string roleName = RoleDisplayName(catalog, member.RoleKind);
             TextMeshProUGUI nameLabel = UiGameCards.Label(row.transform, "Name", member.DisplayName,
@@ -1139,6 +1203,7 @@ namespace HouseEdge.UI
             RectTransform roleChip = UiGameCards.Chip(row.transform, "RoleChip", RoleIcon(member.RoleKind),
                 roleName, ChipTone.Navy, 16f, CardChipHeight, UiGameCards.MinRoleChip);
             UiGameCards.Place(roleChip, CardRoleChipX, CardNameTop, roleChip.sizeDelta.x, CardChipHeight);
+            ApplyChipIconArt(roleChip, FindRoleSprite(member.RoleKind));
 
             // Gizli ozellik: acik ise adi, kapali ise altin "?" rozeti.
             bool traitRevealed = member.TraitRevealed;
@@ -1148,6 +1213,7 @@ namespace HouseEdge.UI
                 GameIcon.Sparkle, traitText, traitRevealed ? ChipTone.Gold : ChipTone.Muted, 16f, CardChipHeight,
                 UiGameCards.MinTraitChip);
             UiGameCards.Place(traitChip, CardTraitChipX, CardNameTop, traitChip.sizeDelta.x, CardChipHeight);
+            ApplyChipIconArt(traitChip, traitRevealed ? FindTraitSprite(member.HiddenTrait) : null);
 
             // Sağ üst: masa/mekân ataması çipi; izin isteyen personelde kırmızı
             // "Wants leave" çipine dönüşür (aynı bilgi, ayrı satır açmadan).
@@ -1182,9 +1248,9 @@ namespace HouseEdge.UI
             UiGameCards.Place(wageChip, cursor, CardChipTop, wageChip.sizeDelta.x, CardChipHeight);
 
             CreateMeterRow(row.transform, "MoraleBar", "Morale", member.Morale, 0f,
-                MoraleFillColor(member.Morale));
+                MoraleFillColor(member.Morale), FindStatSprite(StatMorale));
             CreateMeterRow(row.transform, "FatigueBar", "Fatigue", member.Fatigue, CardFatigueX,
-                FatigueFillColor(member.Fatigue));
+                FatigueFillColor(member.Fatigue), FindStatSprite(StatFatigue));
 
             // Eylemler: tek kompakt satir, hiyerarsik renkler (yesil/krem/kirmizi).
             float x = CardActionLeft;
@@ -1253,9 +1319,9 @@ namespace HouseEdge.UI
                 });
         }
 
-        /// <summary>Morale/Fatigue: 10 segmentli renkli bar + sayi.</summary>
+        /// <summary>Morale/Fatigue: 10 segmentli renkli bar + sayi (+ P12 stat ikonu).</summary>
         private static void CreateMeterRow(Transform parent, string name, string label, int value, float x,
-            Color fillColor)
+            Color fillColor, Sprite statIcon = null)
         {
             var root = new GameObject(name, typeof(RectTransform));
             root.transform.SetParent(parent, false);
@@ -1264,10 +1330,32 @@ namespace HouseEdge.UI
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(CardTextLeft + x, -CardBarTop);
-            rect.sizeDelta = new Vector2(MeterWidth, CardBarHeight);
+            float iconShift = statIcon != null ? StatIconSize + StatIconGap : 0f;
+            rect.sizeDelta = new Vector2(MeterWidth + iconShift, CardBarHeight);
 
+            float labelX = 0f;
+            if (statIcon != null)
+            {
+                var iconObj = new GameObject("StatIcon", typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(root.transform, false);
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0f, 1f);
+                iconRect.anchorMax = new Vector2(0f, 1f);
+                iconRect.pivot = new Vector2(0f, 1f);
+                iconRect.anchoredPosition = new Vector2(0f, -(CardBarHeight - StatIconSize) * 0.5f);
+                iconRect.sizeDelta = new Vector2(StatIconSize, StatIconSize);
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = statIcon;
+                iconImage.color = Color.white;
+                iconImage.preserveAspect = true;
+                iconImage.raycastTarget = false;
+                labelX = StatIconSize + StatIconGap;
+            }
+
+            float trackX = MeterLabelWidth + iconShift;
+            float labelWidth = Mathf.Max(24f, trackX - labelX - 2f);
             TextMeshProUGUI labelText = UiGameCards.Label(root.transform, "Label", label, 16f, RowBodyColor);
-            UiGameCards.Place(labelText.rectTransform, 0f, 1f, MeterLabelWidth - 4f, CardBarHeight);
+            UiGameCards.Place(labelText.rectTransform, labelX, 1f, labelWidth, CardBarHeight);
 
             var track = new GameObject("Track", typeof(RectTransform));
             track.transform.SetParent(root.transform, false);
@@ -1275,7 +1363,7 @@ namespace HouseEdge.UI
             trackRect.anchorMin = new Vector2(0f, 1f);
             trackRect.anchorMax = new Vector2(0f, 1f);
             trackRect.pivot = new Vector2(0f, 1f);
-            trackRect.anchoredPosition = new Vector2(MeterLabelWidth, -(CardBarHeight - BarSegmentHeight) * 0.5f);
+            trackRect.anchoredPosition = new Vector2(trackX, -(CardBarHeight - BarSegmentHeight) * 0.5f);
             trackRect.sizeDelta = new Vector2(BarWidth, BarSegmentHeight);
             int filled = FilledSegmentCount(value);
             for (int s = 0; s < BarSegmentCount; s++)
@@ -1295,7 +1383,7 @@ namespace HouseEdge.UI
 
             TextMeshProUGUI valueText = UiGameCards.Label(root.transform, "Value", value.ToString(),
                 BarLabelFontSize, RowTitleColor, true);
-            UiGameCards.Place(valueText.rectTransform, MeterLabelWidth + BarWidth + 4f, 1f, MeterValueWidth,
+            UiGameCards.Place(valueText.rectTransform, trackX + BarWidth + 4f, 1f, MeterValueWidth,
                 CardBarHeight);
         }
 
@@ -1345,6 +1433,7 @@ namespace HouseEdge.UI
                 PortraitSizeCandidate - 6f);
             UiGameCards.RoleBadge(portraitRoot, "RoleBadge", RoleBadgeSize, RoleIcon(candidate.RoleKind),
                 UiTheme.Gold400, UiTheme.Ink900, 2f, 2f);
+            ApplyRoleBadgeArt(portraitRoot, candidate.RoleKind);
 
             string roleName = RoleDisplayName(catalog, candidate.RoleKind);
             TextMeshProUGUI nameLabel = UiGameCards.Label(row.transform, "Name", candidate.DisplayName,
@@ -1354,6 +1443,7 @@ namespace HouseEdge.UI
             RectTransform roleChip = UiGameCards.Chip(row.transform, "RoleChip", RoleIcon(candidate.RoleKind),
                 roleName, ChipTone.Navy, 16f, CardChipHeight, UiGameCards.MinRoleChip);
             UiGameCards.Place(roleChip, CardRoleChipX - 10f, 6f, roleChip.sizeDelta.x, CardChipHeight);
+            ApplyChipIconArt(roleChip, FindRoleSprite(candidate.RoleKind));
 
             float cursor = CardTextLeft;
             RectTransform skillChip = UiGameCards.PipChip(row.transform, "SkillChip", "Skill",
@@ -1424,11 +1514,8 @@ namespace HouseEdge.UI
                             CreateAssignmentRow(_assignmentRoot, primary, secondary, GameIcon.Table, delegate
                             {
                                 AudioManager.Click();
-                                bool ok = EnsureStaffManager() != null
-                                    ? EnsureStaffManager().CycleDealerAssignment(placementId)
-                                    : StaffManager.CycleDealerAssignment(state, placementId);
-                                StaffOk(ok, "Dealer assigned.",
-                                    ok ? null : AssignmentFailure(state, catalog, StaffRoleKind.Dealer));
+                                // INT-MODALS / V48: Assign atama kartını (personel seçici) açar.
+                                OpenAssignmentCard(StaffRoleKind.Dealer, placementId, primary);
                             });
                             _assignmentRowCount++;
                         }
@@ -1451,11 +1538,8 @@ namespace HouseEdge.UI
                     CreateAssignmentRow(_assignmentRoot, primary, secondary, GameIcon.Building, delegate
                     {
                         AudioManager.Click();
-                        bool ok = EnsureStaffManager() != null
-                            ? EnsureStaffManager().CycleManagerAssignment(venueId)
-                            : StaffManager.CycleManagerAssignment(state, venueId);
-                        StaffOk(ok, "Manager assignment updated.",
-                            ok ? null : AssignmentFailure(state, catalog, StaffRoleKind.Manager));
+                        // INT-MODALS / V48: Assign atama kartını (personel seçici) açar.
+                        OpenAssignmentCard(StaffRoleKind.Manager, venueId, primary);
                     });
                     _assignmentRowCount++;
                 }
@@ -1768,6 +1852,326 @@ namespace HouseEdge.UI
                     return sprite;
             }
             return null;
+        }
+
+        // ---- INT-MODALS: P12 personel sanatı (rol/trait/stat ikonları + atama kartı) ----
+
+        private static Sprite ArraySprite(Sprite[] sprites, int index)
+        {
+            if (sprites == null || index < 0 || index >= sprites.Length) return null;
+            return sprites[index];
+        }
+
+        private Sprite FindRoleSprite(StaffRoleKind kind)
+        {
+            return ArraySprite(roleIconSprites, (int)kind);
+        }
+
+        private Sprite FindTraitSprite(StaffTrait trait)
+        {
+            if (trait == StaffTrait.Unknown) return null;
+            return ArraySprite(traitIconSprites, (int)trait - 1);
+        }
+
+        private Sprite FindStatSprite(int index)
+        {
+            return ArraySprite(statIconSprites, index);
+        }
+
+        /// <summary>Portre alt-sağ rol rozetini P12 rol ikonuyla değiştirir (yoksa glif kalır).</summary>
+        private void ApplyRoleBadgeArt(RectTransform portraitRoot, StaffRoleKind kind)
+        {
+            if (portraitRoot == null) return;
+            Sprite sprite = FindRoleSprite(kind);
+            if (sprite == null) return;
+            Transform badge = portraitRoot.Find("RoleBadge");
+            if (badge == null) return;
+            Image badgeImage = badge.GetComponent<Image>();
+            if (badgeImage != null) badgeImage.color = UiTheme.Cream100;
+            Transform glyph = badge.Find("Glyph");
+            if (glyph == null) return;
+            var glyphImage = glyph.GetComponent<Image>();
+            if (glyphImage == null) return;
+            glyphImage.sprite = sprite;
+            glyphImage.color = Color.white;
+            glyphImage.preserveAspect = true;
+            var rect = glyph.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                rect.offsetMin = new Vector2(1.5f, 1.5f);
+                rect.offsetMax = new Vector2(-1.5f, -1.5f);
+            }
+        }
+
+        /// <summary>Çip içindeki glif ikonunu sanat sprite'ıyla değiştirir (yoksa glif kalır).</summary>
+        private static void ApplyChipIconArt(RectTransform chipRect, Sprite sprite)
+        {
+            if (chipRect == null || sprite == null) return;
+            Transform icon = chipRect.Find("Icon");
+            if (icon == null) return;
+            var image = icon.GetComponent<Image>();
+            if (image == null) return;
+            image.sprite = sprite;
+            image.color = Color.white;
+            image.preserveAspect = true;
+            var rect = icon.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                // 14 px glif yuvasını ortada 16 px sanat ikonuna genişlet.
+                rect.sizeDelta = new Vector2(16f, 16f);
+                rect.anchoredPosition = new Vector2(rect.anchoredPosition.x - 1f, rect.anchoredPosition.y + 1f);
+            }
+        }
+
+        private void CloseAssignmentCard()
+        {
+            if (_assignmentCardRoot != null)
+            {
+                Destroy(_assignmentCardRoot.gameObject);
+                _assignmentCardRoot = null;
+            }
+        }
+
+        /// <summary>
+        /// V48 / WP-17: atama satırına tıklanınca P12-19 atama kartı (düz doku, 16:10)
+        /// açılır; uygun personel stat/trait ikonlarıyla listelenir, Assign/Current/Cancel.
+        /// </summary>
+        private void OpenAssignmentCard(StaffRoleKind roleKind, string targetId, string primaryLabel)
+        {
+            GameState state = _session != null ? _session.State : null;
+            if (state == null) return;
+            IContentCatalog catalog = _staffManager != null && _staffManager.Catalog != null
+                ? _staffManager.Catalog
+                : (_session != null ? _session.Catalog : null);
+            CloseAssignmentCard();
+            Transform parent = _panelObject != null ? _panelObject.transform : transform;
+            var root = new GameObject("AssignmentCard", typeof(RectTransform), typeof(Image));
+            root.transform.SetParent(parent, false);
+            var rootRect = root.GetComponent<RectTransform>();
+            rootRect.anchorMin = new Vector2(0.5f, 0.5f);
+            rootRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rootRect.pivot = new Vector2(0.5f, 0.5f);
+            rootRect.anchoredPosition = Vector2.zero;
+            rootRect.sizeDelta = new Vector2(AssignmentCardWidth, AssignmentCardHeight);
+            var bg = root.GetComponent<Image>();
+            if (assignmentCardSprite != null)
+            {
+                bg.sprite = assignmentCardSprite;
+                bg.type = Image.Type.Simple;
+                bg.preserveAspect = false;
+                bg.color = Color.white;
+            }
+            else
+            {
+                bg.sprite = null;
+                bg.color = UiTheme.Cream100;
+                var outline = root.AddComponent<Outline>();
+                outline.effectColor = UiTheme.GoldBorder;
+                outline.effectDistance = new Vector2(2f, -2f);
+            }
+            _assignmentCardRoot = rootRect;
+
+            string roleName = RoleDisplayName(catalog, roleKind);
+            // P12-19 doku bölgeleri (16:10 768x480): pirinç plaket sol üstte,
+            // bordo başlık bandı sağda, krem içerik alanı y~172..451.
+            TextMeshProUGUI title = UiGameCards.Label(root.transform, "Title",
+                "ASSIGN " + (roleName ?? "").ToUpperInvariant(), 16f, UiTheme.Ink900, true,
+                TextAlignmentOptions.Center, 11f);
+            UiGameCards.Place(title.rectTransform, 66f, 73f, 194f, 36f);
+            TextMeshProUGUI target = UiGameCards.Label(root.transform, "Target", primaryLabel ?? "", 18f,
+                UiTheme.Light100, true, TextAlignmentOptions.Left, 13f);
+            UiGameCards.Place(target.rectTransform, 294f, 70f, 430f, 38f);
+
+            StaffMemberState current = null;
+            if (roleKind == StaffRoleKind.Dealer)
+            {
+                current = StaffManager.GetAssignedDealer(state, targetId);
+            }
+            else if (roleKind == StaffRoleKind.Manager)
+            {
+                VenueInstanceState venue = StaffManager.FindVenue(state, targetId);
+                current = FindManagerOf(state, venue);
+            }
+            string currentId = current != null ? current.StaffId : "";
+            TextMeshProUGUI currentLabel = UiGameCards.Label(root.transform, "Current",
+                "Current: " + (current != null ? current.DisplayName : "none"), 15f, UiTheme.PaperInk, true,
+                TextAlignmentOptions.Left, 12f);
+            UiGameCards.Place(currentLabel.rectTransform, 68f, 180f, 608f, 24f);
+
+            var eligible = new List<StaffMemberState>();
+            if (state.Staff != null)
+            {
+                for (int i = 0; i < state.Staff.Count; i++)
+                {
+                    StaffMemberState member = state.Staff[i];
+                    if (member != null && member.RoleKind == roleKind) eligible.Add(member);
+                }
+            }
+            if (eligible.Count == 0)
+            {
+                TextMeshProUGUI empty = UiGameCards.Label(root.transform, "Empty",
+                    "No " + (roleName ?? "staff").ToLowerInvariant() + " on staff - hire from Candidates.",
+                    16f, UiTheme.PaperInk, false, TextAlignmentOptions.Left, 13f);
+                UiGameCards.Place(empty.rectTransform, 68f, 216f, 608f, 32f);
+            }
+            else
+            {
+                int shown = Mathf.Min(eligible.Count, AssignmentCardMaxRows);
+                for (int i = 0; i < shown; i++)
+                {
+                    BuildAssignmentCardRow(root.transform, eligible[i], roleKind, targetId, currentId, state,
+                        catalog, AssignmentCardRowsTop + i * (AssignmentCardRowHeight + AssignmentCardRowSpacing));
+                }
+            }
+            CreateAssignmentCardButton(root.transform, "CancelButton", "Cancel", 600f, 412f, 104f, 32f,
+                UiTheme.Navy800, UiTheme.Light100, true, delegate
+                {
+                    AudioManager.Click();
+                    CloseAssignmentCard();
+                });
+        }
+
+        private void BuildAssignmentCardRow(Transform card, StaffMemberState member, StaffRoleKind roleKind,
+            string targetId, string currentId, GameState state, IContentCatalog catalog, float top)
+        {
+            var rowObj = new GameObject("Row_" + member.StaffId, typeof(RectTransform), typeof(Image));
+            rowObj.transform.SetParent(card, false);
+            var rowRect = rowObj.GetComponent<RectTransform>();
+            UiGameCards.Place(rowRect, AssignmentCardContentLeft, top, AssignmentCardContentWidth,
+                AssignmentCardRowHeight);
+            var rowImage = rowObj.GetComponent<Image>();
+            UiGameCards.ApplyPill(rowImage, new Color(0.12f, 0.16f, 0.22f, 0.08f));
+            rowImage.raycastTarget = false;
+
+            var roleObj = new GameObject("RoleIcon", typeof(RectTransform), typeof(Image));
+            roleObj.transform.SetParent(rowRect, false);
+            var roleRect = roleObj.GetComponent<RectTransform>();
+            UiGameCards.Place(roleRect, 10f, 7f, 24f, 24f);
+            var roleImage = roleObj.GetComponent<Image>();
+            Sprite roleSprite = FindRoleSprite(member.RoleKind);
+            roleImage.sprite = roleSprite;
+            roleImage.enabled = roleSprite != null;
+            roleImage.preserveAspect = true;
+            roleImage.raycastTarget = false;
+
+            TextMeshProUGUI nameLabel = UiGameCards.Label(rowRect, "Name", member.DisplayName, 16f,
+                UiTheme.PaperInk, true, TextAlignmentOptions.Left, 12f);
+            UiGameCards.Place(nameLabel.rectTransform, 40f, 5f, 128f, 28f);
+
+            bool revealed = member.TraitRevealed && member.HiddenTrait != StaffTrait.Unknown;
+            if (revealed)
+            {
+                Sprite traitSprite = FindTraitSprite(member.HiddenTrait);
+                if (traitSprite != null)
+                {
+                    var traitIconObj = new GameObject("TraitIcon", typeof(RectTransform), typeof(Image));
+                    traitIconObj.transform.SetParent(rowRect, false);
+                    var traitIconRect = traitIconObj.GetComponent<RectTransform>();
+                    UiGameCards.Place(traitIconRect, 174f, 11f, 16f, 16f);
+                    var traitIconImage = traitIconObj.GetComponent<Image>();
+                    traitIconImage.sprite = traitSprite;
+                    traitIconImage.preserveAspect = true;
+                    traitIconImage.raycastTarget = false;
+                }
+                TextMeshProUGUI traitLabel = UiGameCards.Label(rowRect, "Trait",
+                    StaffManager.GetTraitDisplayName(member.HiddenTrait, true), 13f, UiTheme.Ink600, false,
+                    TextAlignmentOptions.Left, 11f);
+                UiGameCards.Place(traitLabel.rectTransform, 194f, 8f, 82f, 22f);
+            }
+
+            AddAssignmentStat(rowRect, "Skill", StatSkill, member.Skill, 278f);
+            AddAssignmentStat(rowRect, "Loyalty", StatLoyalty, member.Loyalty, 334f);
+            AddAssignmentStat(rowRect, "Morale", StatMorale, member.Morale, 390f);
+            AddAssignmentStat(rowRect, "Fatigue", StatFatigue, member.Fatigue, 446f);
+
+            bool isCurrent = !string.IsNullOrEmpty(currentId)
+                && string.Equals(currentId, member.StaffId, System.StringComparison.Ordinal);
+            string staffId = member.StaffId;
+            CreateAssignmentCardButton(rowRect, "AssignButton", isCurrent ? "Current" : "Assign", 548f, 4f,
+                84f, 30f, isCurrent ? UiTheme.Gold400 : UiTheme.Green500, UiTheme.Ink900, !isCurrent,
+                delegate
+                {
+                    AudioManager.Click();
+                    AssignStaffFromCard(roleKind, staffId, targetId);
+                });
+        }
+
+        private void AddAssignmentStat(Transform row, string name, int statIndex, int value, float x)
+        {
+            Sprite sprite = FindStatSprite(statIndex);
+            if (sprite != null)
+            {
+                var iconObj = new GameObject(name + "Icon", typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(row, false);
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                UiGameCards.Place(iconRect, x, 11f, 16f, 16f);
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = sprite;
+                iconImage.preserveAspect = true;
+                iconImage.raycastTarget = false;
+            }
+            TextMeshProUGUI valueLabel = UiGameCards.Label(row, name + "Value", value.ToString(), 15f,
+                UiTheme.PaperInk, true, TextAlignmentOptions.Left, 11f);
+            UiGameCards.Place(valueLabel.rectTransform, x + (sprite != null ? 19f : 0f), 7f, 32f, 24f);
+        }
+
+        private static void CreateAssignmentCardButton(Transform parent, string name, string label, float x,
+            float top, float width, float height, Color surface, Color textColor, bool interactable,
+            UnityAction onClick)
+        {
+            var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            UiGameCards.Place(rect, x, top, width, height);
+            var image = obj.GetComponent<Image>();
+            UiGameCards.ApplyPill(image, surface);
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
+                pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.80f, 0.80f, 0.82f, 1f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            button.interactable = interactable;
+            if (onClick != null) button.onClick.AddListener(onClick);
+            TextMeshProUGUI tmp = UiGameCards.Label(obj.transform, "Label", label, 15f, textColor, true,
+                TextAlignmentOptions.Center, 11f);
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMax = 15f;
+            tmp.fontSizeMin = 11f;
+            UiGameCards.Stretch(tmp.rectTransform);
+            UiGameCards.AddShadow(image);
+        }
+
+        private void AssignStaffFromCard(StaffRoleKind roleKind, string staffId, string targetId)
+        {
+            GameState state = _session != null ? _session.State : null;
+            StaffManager manager = EnsureStaffManager();
+            bool ok;
+            if (roleKind == StaffRoleKind.Dealer)
+            {
+                ok = manager != null
+                    ? manager.AssignDealer(staffId, targetId)
+                    : StaffManager.AssignDealer(state, staffId, targetId);
+            }
+            else
+            {
+                ok = manager != null
+                    ? manager.AssignManager(staffId, targetId)
+                    : StaffManager.AssignManager(state, staffId, targetId);
+            }
+            IContentCatalog catalog = manager != null && manager.Catalog != null
+                ? manager.Catalog
+                : (_session != null ? _session.Catalog : null);
+            CloseAssignmentCard();
+            StaffOk(ok, roleKind == StaffRoleKind.Dealer ? "Dealer assigned." : "Manager assignment updated.",
+                ok ? null : AssignmentFailure(state, catalog, roleKind));
         }
 
         private static string RoleDisplayName(IContentCatalog catalog, StaffRoleKind kind)

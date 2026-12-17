@@ -101,6 +101,67 @@ namespace HouseEdge.UI
         public const string PlaceholderKey = "dec_placeholder_detective";
         public const string VignetteKey = "dec_gold_vignette";
         public const string GlowKey = "dec_gold_glow";
+        // INT-MODALS (P12-23/24): kâğıt dokusu (9-slice 64) + etki ikonları.
+        public const string PaperTextureKey = "ui_decision_card_paper_a";
+        public const string EffectCashKey = "ui_decision_effect_cash_a";
+        public const string EffectReputationKey = "ui_decision_effect_reputation_a";
+        public const string EffectHeatKey = "ui_decision_effect_heat_a";
+        public const string EffectTrustKey = "ui_decision_effect_trust_a";
+        public const string EffectRiskKey = "ui_decision_effect_risk_a";
+        public const string EffectCommissionerKey = "ui_decision_effect_commissioner_a";
+        public static readonly string[] EffectIconKeys =
+        {
+            EffectCashKey, EffectReputationKey, EffectHeatKey,
+            EffectTrustKey, EffectRiskKey, EffectCommissionerKey
+        };
+        public const float EffectIconSize = 16f;
+        public const float EffectIconGap = 3f;
+        public const float EffectEntryGap = 10f;
+        // Kâğıt dokusu koyu lacivertle çarpılır (P12-23 krem doku × tint = lacivert
+        // seçenek kartı; Light100 metin kontrastı korunur).
+        public static readonly Color ChoicePaperUsableTint = new Color(0.185f, 0.255f, 0.375f, 1f);
+        public static readonly Color ChoicePaperDisabledTint = new Color(0.105f, 0.155f, 0.225f, 1f);
+        public static readonly Color PaperBackdropTint = new Color(0.135f, 0.19f, 0.29f, 1f);
+        public const float PaperBackdropLeft = ContentLeft - 12f;
+        public const float PaperBackdropTop = 42f;
+        public const float PaperBackdropRight = 20f;
+        public const float PaperBackdropBottom = 20f;
+
+        /// <summary>Etki kaynağı → etki ikonu dosya anahtarı (Risk bilinmeyen/kredi).</summary>
+        public static string EffectIconKeyFor(ResourceKind resource)
+        {
+            switch (resource)
+            {
+                case ResourceKind.Cash: return EffectCashKey;
+                case ResourceKind.Reputation: return EffectReputationKey;
+                case ResourceKind.Heat: return EffectHeatKey;
+                case ResourceKind.CustomerTrust:
+                case ResourceKind.Satisfaction: return EffectTrustKey;
+                case ResourceKind.CommissionerRelation: return EffectCommissionerKey;
+                case ResourceKind.Prestige: return EffectReputationKey;
+                case ResourceKind.CreditScore:
+                default: return EffectRiskKey;
+            }
+        }
+
+        /// <summary>WP-25: ısı artışı (kötü) kırmızı, ısı azalışı yeşil; diğerleri işaret rengi.</summary>
+        public static Color EffectEntryColor(DecisionEffectPreviewEntry entry)
+        {
+            Color positive = new Color32(0x7b, 0xe4, 0x95, 0xFF);
+            Color negative = new Color32(0xff, 0x8a, 0x7a, 0xFF);
+            if (entry == null) return positive;
+            if (entry.Resource == ResourceKind.Heat)
+                return entry.Amount > 0f ? negative : positive;
+            return entry.IsPositive ? positive : negative;
+        }
+
+        /// <summary>Etki ikonu için satır metni: "Cash -$180", "Heat +5".</summary>
+        public static string EffectEntryText(DecisionEffectPreviewEntry entry)
+        {
+            if (entry == null) return "";
+            string signed = entry.SignedText ?? "";
+            return string.IsNullOrEmpty(signed) ? entry.Label ?? "" : (entry.Label ?? "") + " " + signed;
+        }
 
         public static readonly string[] ArtSpriteKeys =
         {
@@ -171,7 +232,15 @@ namespace HouseEdge.UI
             "ui_glow_radial_a",
             "dec_placeholder_detective",
             "dec_gold_vignette",
-            "dec_gold_glow"
+            "dec_gold_glow",
+            // INT-MODALS: karar kartı kâğıt dokusu + etki ikonları
+            "ui_decision_card_paper_a",
+            "ui_decision_effect_cash_a",
+            "ui_decision_effect_reputation_a",
+            "ui_decision_effect_heat_a",
+            "ui_decision_effect_trust_a",
+            "ui_decision_effect_risk_a",
+            "ui_decision_effect_commissioner_a"
         };
 
         [Serializable]
@@ -964,6 +1033,9 @@ namespace HouseEdge.UI
                 string previewRich = usable
                     ? DecisionEffectPreview.FormatRichLine(choice.Effects)
                     : "<color=#FF8C73>" + reason + "</color>";
+                List<DecisionEffectPreviewEntry> effects = usable
+                    ? DecisionEffectPreview.BuildEntries(choice.Effects)
+                    : null;
                 string choiceId = choice.Id;
                 CreateChoiceButton(choice.LabelEn ?? "", previewRich, usable, delegate
                 {
@@ -972,12 +1044,12 @@ namespace HouseEdge.UI
                     // basarisizlikta (kosul yarisi) kart secenekleriyle kalir.
                     if (_eventManager != null) _eventManager.ResolvePendingDecision(choiceId);
                     if (_session != null) _session.RaiseStateChanged();
-                }, rowHeight);
+                }, rowHeight, effects, usable ? "" : reason);
             }
         }
 
         private Button CreateChoiceButton(string label, string previewRich, bool usable, UnityAction onClick,
-            float height = 68f)
+            float height = 68f, List<DecisionEffectPreviewEntry> effects = null, string reasonText = null)
         {
             var row = new GameObject("ChoiceButton", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             row.transform.SetParent(_choicesRoot, false);
@@ -991,7 +1063,19 @@ namespace HouseEdge.UI
             rowRect.pivot = new Vector2(0.5f, 1f);
             rowRect.sizeDelta = new Vector2(0f, height);
             var image = row.GetComponent<Image>();
-            image.color = usable ? UiTheme.Navy700 : UiTheme.Navy900;
+            // INT-MODALS (P12-23): kâğıt dokusu 9-slice koyu lacivert tint ile;
+            // sprite yoksa eski düz lacivert zemin fallback'i.
+            Sprite paper = ResolveArtSprite(PaperTextureKey);
+            if (paper != null)
+            {
+                image.sprite = paper;
+                image.type = Image.Type.Sliced;
+                image.color = usable ? ChoicePaperUsableTint : ChoicePaperDisabledTint;
+            }
+            else
+            {
+                image.color = usable ? UiTheme.Navy700 : UiTheme.Navy900;
+            }
             // R-14: lacivert secenek satiri ince altin cerceveli.
             var outline = row.AddComponent<Outline>();
             outline.effectColor = usable
@@ -1028,7 +1112,12 @@ namespace HouseEdge.UI
             button.interactable = usable;
             if (onClick != null) button.onClick.AddListener(onClick);
 
-            bool hasPreview = !string.IsNullOrEmpty(previewRich);
+            // INT-MODALS (P12-24): etki ikonları (para/itibar/ısı/güven/risk/komiser).
+            // En az bir ikon sprite'ı çözülürse ikonlu satır kurulur; yoksa eski
+            // zengin metin önizlemesi birebir çalışır (fallback).
+            bool hasReason = !string.IsNullOrEmpty(reasonText);
+            bool useIconPreview = CanRenderEffectIcons(effects, hasReason);
+            bool hasPreview = useIconPreview || !string.IsNullOrEmpty(previewRich);
             var labelObj = new GameObject("Label", typeof(RectTransform));
             labelObj.transform.SetParent(row.transform, false);
             var labelRect = labelObj.GetComponent<RectTransform>();
@@ -1050,7 +1139,11 @@ namespace HouseEdge.UI
             labelText.raycastTarget = false;
             UiFontRegistry.ApplyBold(labelText);
 
-            if (hasPreview)
+            if (useIconPreview)
+            {
+                BuildEffectPreviewRow(row.transform, hasReason ? null : effects, hasReason ? reasonText : "");
+            }
+            else if (hasPreview)
             {
                 var previewObj = new GameObject("Preview", typeof(RectTransform));
                 previewObj.transform.SetParent(row.transform, false);
@@ -1074,6 +1167,102 @@ namespace HouseEdge.UI
                 UiFontRegistry.ApplySemiBold(previewText);
             }
             return button;
+        }
+
+        private bool CanRenderEffectIcons(List<DecisionEffectPreviewEntry> effects, bool hasReason)
+        {
+            if (hasReason) return ResolveArtSprite(EffectRiskKey) != null;
+            if (effects == null) return false;
+            for (int i = 0; i < effects.Count; i++)
+            {
+                DecisionEffectPreviewEntry entry = effects[i];
+                if (entry == null) continue;
+                if (ResolveArtSprite(EffectIconKeyFor(entry.Resource)) != null) return true;
+            }
+            return false;
+        }
+
+        private void BuildEffectPreviewRow(Transform row, List<DecisionEffectPreviewEntry> effects, string reasonText)
+        {
+            var previewObj = new GameObject("Preview", typeof(RectTransform));
+            previewObj.transform.SetParent(row, false);
+            var previewRect = previewObj.GetComponent<RectTransform>();
+            previewRect.anchorMin = new Vector2(0f, 0f);
+            previewRect.anchorMax = new Vector2(1f, 0f);
+            previewRect.pivot = new Vector2(0.5f, 0f);
+            previewRect.anchoredPosition = new Vector2(0f, 4f);
+            previewRect.sizeDelta = new Vector2(-36f, 22f);
+            float maxWidth = Mathf.Max(200f, PanelWidth - ContentLeft - ContentRightGap - 36f);
+            if (!string.IsNullOrEmpty(reasonText))
+            {
+                Color danger = new Color32(0xff, 0x8a, 0x7a, 0xFF);
+                Sprite riskSprite = ResolveArtSprite(EffectRiskKey);
+                AddEffectEntry(previewRect, "Reason", riskSprite, reasonText, 0f, danger);
+            }
+            else if (effects != null)
+            {
+                float cursor = 0f;
+                int shown = 0;
+                for (int i = 0; i < effects.Count; i++)
+                {
+                    DecisionEffectPreviewEntry entry = effects[i];
+                    if (entry == null) continue;
+                    string text = EffectEntryText(entry);
+                    if (string.IsNullOrEmpty(text)) continue;
+                    Sprite icon = ResolveArtSprite(EffectIconKeyFor(entry.Resource));
+                    float textWidth = UiGameCards.ChipTextWidth(text, ChoiceEffectFontSize);
+                    float entryWidth = (icon != null ? EffectIconSize + EffectIconGap : 0f) + textWidth;
+                    if (shown > 0 && cursor + entryWidth > maxWidth) break;
+                    cursor = AddEffectEntry(previewRect, "Effect" + i, icon, text, cursor, EffectEntryColor(entry));
+                    cursor += EffectEntryGap;
+                    shown++;
+                }
+            }
+        }
+
+        private float AddEffectEntry(Transform parent, string name, Sprite icon, string text, float x, Color color)
+        {
+            float textWidth = UiGameCards.ChipTextWidth(text, ChoiceEffectFontSize);
+            float textX = x;
+            if (icon != null)
+            {
+                var iconObj = new GameObject(name + "Icon", typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(parent, false);
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0f, 1f);
+                iconRect.anchorMax = new Vector2(0f, 1f);
+                iconRect.pivot = new Vector2(0f, 1f);
+                iconRect.anchoredPosition = new Vector2(x, -(22f - EffectIconSize) * 0.5f);
+                iconRect.sizeDelta = new Vector2(EffectIconSize, EffectIconSize);
+                var iconImage = iconObj.GetComponent<Image>();
+                iconImage.sprite = icon;
+                iconImage.color = Color.white;
+                iconImage.preserveAspect = true;
+                iconImage.raycastTarget = false;
+                textX = x + EffectIconSize + EffectIconGap;
+            }
+            var textObj = new GameObject(name + "Text", typeof(RectTransform));
+            textObj.transform.SetParent(parent, false);
+            var rect = textObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(textX, 0f);
+            rect.sizeDelta = new Vector2(textWidth, 22f);
+            var tmp = textObj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.alignment = TextAlignmentOptions.Left;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.fontSize = ChoiceEffectFontSize;
+            tmp.fontSizeMax = ChoiceEffectFontSize;
+            tmp.fontSizeMin = ChoiceEffectFontSizeMin;
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.color = color;
+            tmp.raycastTarget = false;
+            UiFontRegistry.ApplySemiBold(tmp);
+            return x + (icon != null ? EffectIconSize + EffectIconGap : 0f) + textWidth;
         }
 
         private void ShowOutcome(EventsResolutionResult result)
