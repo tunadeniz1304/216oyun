@@ -163,6 +163,8 @@ namespace HouseEdge.UI
         private CityMapPin _pendingPin;
         private RelocationOptions _pendingOptions = new RelocationOptions();
         private bool _confirmOpen;
+        private int _lastObservedCash;
+        private bool _hasObservedCash;
 
         // ---- Onay penceresi 1920x1080 sinir kutusu yardimcilari ----
 
@@ -411,8 +413,30 @@ namespace HouseEdge.UI
         private void OnDisable()
         {
             if (_controller != null) _controller.VenueSelected -= OnVenueSelected;
+            _hasObservedCash = false;
             RestoreConfirmChrome();
             RestoreTutorialAfterMap();
+        }
+
+        // Harita acikken kasa degisirse (debug top-up, pasif gelir, dis state
+        // guncellemesi) pin kilitleri ve BuyButton eski nakit durumuna gore
+        // bayat kalmasin: gorunurken nakit degisimini yakalayip yeniden ciz.
+        private void Update()
+        {
+            if (_confirmOpen) return;
+            GameSession session = _session != null ? _session : GameSession.Instance;
+            GameState state = session != null ? session.State : null;
+            if (state == null || state.Resources == null) return;
+            int cash = state.Resources.Cash;
+            if (!_hasObservedCash)
+            {
+                _hasObservedCash = true;
+                _lastObservedCash = cash;
+                return;
+            }
+            if (cash == _lastObservedCash) return;
+            _lastObservedCash = cash;
+            Refresh();
         }
 
         // R7 / VP7-11: Sehir haritasi acikken Necmi ogretici karti haritanin ve
@@ -481,6 +505,12 @@ namespace HouseEdge.UI
                 return;
             }
             _controller.Refresh();
+            GameState refreshState = _session != null ? _session.State : null;
+            if (refreshState != null && refreshState.Resources != null)
+            {
+                _lastObservedCash = refreshState.Resources.Cash;
+                _hasObservedCash = true;
+            }
             UiLookup.SetText(_summaryText, AppendFirstVenuePackageLine(_controller.SummaryText ?? ""));
             RefreshPins();
             RefreshDetail();
@@ -498,6 +528,10 @@ namespace HouseEdge.UI
             UiLookup.ClearChildren(_pinsRoot);
             var pins = _controller != null ? _controller.Pins : null;
             if (pins == null) return;
+            // Nakit/kilit durumu cizim oncesi guncel state'ten tazelenir.
+            CityMapPinCatalog.RefreshAvailability(pins,
+                _session != null ? _session.State : null,
+                _session != null ? _session.Catalog : null);
 
             if (pins.Count > 0 && _isMapLayout)
             {
@@ -1023,6 +1057,12 @@ namespace HouseEdge.UI
         {
             CityMapPin pin = _controller != null ? _controller.SelectedPin : null;
             GameState state = _session != null ? _session.State : null;
+            if (pin != null)
+            {
+                // Detay karti ve BuyButton her zaman guncel nakit/kilit durumunu gostersin.
+                CityMapPinCatalog.RefreshAvailability(_controller != null ? _controller.Pins : null,
+                    state, _session != null ? _session.Catalog : null);
+            }
             UiLookup.SetText(_detailTitleText, pin != null ? pin.TitleEn : "City Map");
             string body = FormatDetailBodyEn(pin, state);
             string status = FormatDetailStatusEn(pin, state);

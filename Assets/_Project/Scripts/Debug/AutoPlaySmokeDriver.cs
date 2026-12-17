@@ -629,6 +629,7 @@ namespace HouseEdge.SmokeTest
                 {
                     if (night == 1)
                     {
+                        yield return WaitForReportCountUpCo();
                         yield return Capture("06_street_report.png");
                         List<string> streetSaves = ListSaveFiles();
                         Step("street autosave after street night", streetSaves.Count > 0,
@@ -790,19 +791,46 @@ namespace HouseEdge.SmokeTest
             }
             yield return DismissNarrative("citymap");
             var cityMapPanel = FindAnyObjectByType<CityMapPanel>(FindObjectsInactive.Include);
-            // r5 (H-18): gorsel harita pinleri PinsRoot altinda; ilk pine tikla,
-            // detay kartindaki kilit nedenini gunlukle, sonra BuyButton.
+            // r5 (H-18): gorsel harita pinleri PinsRoot altinda; satin alinabilir
+            // ForSale pinini sec (yoksa ilk ForSale, o da yoksa ilk pin), detay
+            // kartindaki kilit nedenini gunlukle, sonra BuyButton.
             Button venueButton = null;
             if (cityMapPanel != null)
             {
                 Transform pinsRoot = UiLookup.FindChild(cityMapPanel.transform, "PinsRoot");
                 if (pinsRoot != null)
                 {
+                    var pinCtrl = FindInScene<CityMapController>();
+                    int chosenIndex = -1;
+                    int firstForSaleIndex = -1;
+                    if (pinCtrl != null && pinCtrl.Pins != null)
+                    {
+                        for (int i = 0; i < pinCtrl.Pins.Count; i++)
+                        {
+                            CityMapPin p = pinCtrl.Pins[i];
+                            if (p == null) continue;
+                            if (p.Kind == CityMapPinKind.ForSale)
+                            {
+                                if (firstForSaleIndex < 0) firstForSaleIndex = i;
+                                if (chosenIndex < 0 && p.CanBuy) chosenIndex = i;
+                            }
+                        }
+                        if (chosenIndex < 0) chosenIndex = firstForSaleIndex;
+                    }
+                    var pinButtons = new List<Button>();
                     foreach (Button b in pinsRoot.GetComponentsInChildren<Button>(true))
                     {
-                        FileLog("citymap pin button: " + ButtonLabel(b));
-                        if (venueButton == null) venueButton = b;
+                        FileLog("citymap pin button: " + b.name + " = " + ButtonLabel(b));
+                        pinButtons.Add(b);
                     }
+                    for (int i = 0; i < pinButtons.Count; i++)
+                    {
+                        Button b = pinButtons[i];
+                        int idx = -1;
+                        if (b.name.StartsWith("Pin_")) int.TryParse(b.name.Substring(4), out idx);
+                        if (chosenIndex >= 0 && idx == chosenIndex) venueButton = b;
+                    }
+                    if (venueButton == null && pinButtons.Count > 0) venueButton = pinButtons[0];
                 }
                 if (venueButton == null)
                 {
@@ -818,10 +846,28 @@ namespace HouseEdge.SmokeTest
             bool buyClicked = false;
             if (SceneManager.GetActiveScene().name != "Venue")
             {
-                buyClicked = ClickButtonNamed("BuyButton");
-                FileLog("citymap BuyButton clicked=" + buyClicked);
+                Button buyButton = FindButtonNamed("BuyButton");
+                bool buyInteractable = buyButton != null && buyButton.interactable
+                    && buyButton.gameObject.activeInHierarchy;
+                FileLog("citymap BuyButton state: found=" + (buyButton != null)
+                    + " interactable=" + buyInteractable + " label='" + ButtonLabel(buyButton) + "'");
+                if (!buyInteractable && cityMapPanel != null)
+                {
+                    // Urun tarafi nakit degisimini kacirdiysa paneli tazele; bu
+                    // bir kestirme degil, kullanicinin gordugu kilitli butonu acar.
+                    cityMapPanel.Refresh();
+                    yield return null;
+                    buyButton = FindButtonNamed("BuyButton");
+                    buyInteractable = buyButton != null && buyButton.interactable
+                        && buyButton.gameObject.activeInHierarchy;
+                    FileLog("BUGCTX citymap BuyButton kilitliydi; Refresh sonrasi interactable="
+                        + buyInteractable + " label='" + ButtonLabel(buyButton) + "'");
+                }
+                buyClicked = buyInteractable && ClickButtonNamed("BuyButton");
+                FileLog("citymap BuyButton clicked=" + buyClicked + " interactable=" + buyInteractable);
             }
             Step("citymap first venue click", venueClicked, venueClicked ? ButtonLabel(venueButton) : "no venue button");
+            Step("citymap BuyButton enabled", buyClicked, "buyClicked=" + buyClicked);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 10f, "venue scene");
             if (SceneManager.GetActiveScene().name != "Venue")
             {
@@ -1224,7 +1270,45 @@ namespace HouseEdge.SmokeTest
                     if (srStaff != null) { srStaff.verticalNormalizedPosition = 0f; yield return new WaitForSecondsRealtime(0.6f); }
                     yield return Capture("17b_staff_scrolled.png");
                     if (srStaff != null) { srStaff.verticalNormalizedPosition = 0.45f; yield return new WaitForSecondsRealtime(0.6f); }
+                    // r18 fix: yalniz kaydirilmis listeyi degil, Assignments satirina
+                    // tiklayarak acilan gercek atama kartini karele (V48).
+                    Transform assignmentRoot = UiLookup.FindChild(staffPanel.transform, "AssignmentListRoot");
+                    Button assignmentRow = null;
+                    if (assignmentRoot != null)
+                    {
+                        foreach (Button b in assignmentRoot.GetComponentsInChildren<Button>(true))
+                        {
+                            if (b.gameObject.activeInHierarchy) { assignmentRow = b; break; }
+                        }
+                    }
+                    bool assignCardOpened = false;
+                    if (assignmentRow != null)
+                    {
+                        string assignRowLabel = ButtonLabel(assignmentRow);
+                        SafeInvoke(assignmentRow, "staff assignment row (17c)");
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        Transform assignCard = UiLookup.FindChild(staffPanel.transform, "AssignmentCard");
+                        assignCardOpened = staffPanel.IsAssignmentCardOpen && assignCard != null
+                            && assignCard.gameObject.activeInHierarchy;
+                        FileLog("DIAG 17c assignment card: row='" + assignRowLabel + "' opened=" + assignCardOpened
+                            + " isOpen=" + staffPanel.IsAssignmentCardOpen);
+                        if (assignCard != null)
+                            FileLog("DIAG 17c assignment card nodes: " + string.Join(" | ",
+                                assignCard.GetComponentsInChildren<Transform>(true).Length + " transforms"));
+                    }
+                    else
+                    {
+                        FileLog("DIAG 17c assignment card: AssignmentListRoot satiri yok");
+                    }
                     yield return Capture("17c_staff_assignment_card.png");
+                    Step("staff assignment card opens", assignCardOpened, "");
+                    if (assignCardOpened)
+                    {
+                        Button cancelCard = UiLookup.FindComponent<Button>(staffPanel.transform, "AssignmentCard/CancelButton");
+                        if (cancelCard != null) SafeInvoke(cancelCard, "staff assignment card cancel");
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        FileLog("DIAG 17c assignment card after cancel open=" + staffPanel.IsAssignmentCardOpen);
+                    }
                     if (srStaff != null) srStaff.verticalNormalizedPosition = 1f;
                 }
                 if (staffPanel != null)
@@ -1794,9 +1878,9 @@ namespace HouseEdge.SmokeTest
                 // r10 diag: karar karti raporun ustune bindiyse once temizle (modal katmani kaniti ayrica gunluklenir).
                 if (_diagMode) yield return ClearDecisionOverReportCo();
                 yield return null;
-                yield return null;
                 var rpCheck = FindInScene<NightReportPanel>();
                 FileLog("DIAG 12 oncesi rapor aktif=" + (rpCheck != null && rpCheck.gameObject.activeInHierarchy) + " visible=" + (rpCheck != null && rpCheck.IsVisible));
+                yield return WaitForReportCountUpCo();
                 yield return Capture("12_report.png");
                 ClickButtonIn(rp != null ? rp.transform : null, "ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
@@ -1839,8 +1923,10 @@ namespace HouseEdge.SmokeTest
                     + " cashBefore=" + cashBeforeLoss + " cashNow=" + CashOf(GameSession.Instance));
                 if (lossShown)
                 {
+                    yield return WaitForReportCountUpCo();
                     yield return Capture("12c_after_decision.png");
                     yield return new WaitForSecondsRealtime(3f);
+                    yield return WaitForReportCountUpCo();
                     yield return Capture("12b_report_loss.png");
                     var rpLoss = FindInScene<NightReportPanel>();
                     FileLog("DIAG loss report body: " + (rpLoss != null && rpLoss.LastBodyText != null ? rpLoss.LastBodyText.Replace("\n", " / ") : "?"));
@@ -2471,6 +2557,38 @@ namespace HouseEdge.SmokeTest
             return true;
         }
 
+        // r18 fix: Rapor NET PROFIT/LOSS kutusu JuiceCountUp ile 0'dan nihai
+        // degere ~0.5 sn sayar (NightReportPanel.NetCountDurationSeconds). Kare
+        // sayim bitmeden alinirsa kutu govde/grafikle tutarsiz (or. +$382 vs
+        // +$393) gorunur; bu veri hatasi degil capture timing'idir. Sayim
+        // tamamlanana (ve son kare nihai metni yazana) kadar bekle.
+        private IEnumerator WaitForReportCountUpCo()
+        {
+            var rp = FindInScene<NightReportPanel>();
+            Transform net = rp != null ? UiLookup.FindChild(rp.transform, "NetProfitCard/NetProfitText") : null;
+            JuiceCountUp countUp = net != null ? net.GetComponent<JuiceCountUp>() : null;
+            float waited = 0f;
+            float limit = NightReportPanel.NetCountDurationSeconds + 1.5f;
+            if (countUp != null)
+            {
+                while (countUp.IsPlaying && waited < limit)
+                {
+                    waited += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+            }
+            else
+            {
+                yield return new WaitForSecondsRealtime(NightReportPanel.NetCountDurationSeconds + 0.15f);
+            }
+            // Son karede metnin nihai degere yazilmasi icin bir kare daha.
+            yield return null;
+            FileLog("DIAG report count-up waited=" + waited.ToString("0.00") + "s found=" + (countUp != null)
+                + " playing=" + (countUp != null && countUp.IsPlaying)
+                + " resolved=" + (countUp != null && countUp.HasResolved)
+                + " shown='" + (countUp != null ? countUp.ShownText : "?") + "'");
+        }
+
         // r18: Acik masa/anlati modali raporu modal kuyrugunda geciktirebilir.
         // Rapor gorunene kadar bu modallari urun dugmeleriyle kapatir; rapor
         // gercekten acilmazsa adim FAIL olur (zaman asimi + retry hilesi yok).
@@ -2986,6 +3104,8 @@ namespace HouseEdge.SmokeTest
                 + (rp != null ? FirstLines(rp.LastBodyText, 6) : "?") + "' cashAfter=" + CashOf(GameSession.Instance));
             if (ReportVisible())
             {
+                // r18 fix: NET kutusu count-up bitmeden kare alinmasin.
+                yield return WaitForReportCountUpCo();
                 // r12 diag: tier2 raporundan Wages satiri kaniti (12d).
                 if (_diagMode && tag == "tier2") yield return Capture("12d_report_wages.png");
                 // r15 diag: tier3 raporundan milestone yildizlari kaniti (12e).
