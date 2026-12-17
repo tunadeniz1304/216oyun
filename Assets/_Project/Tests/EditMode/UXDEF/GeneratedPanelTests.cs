@@ -49,6 +49,48 @@ namespace HouseEdge.Tests.UXDEF
         /// (ui_panel_frame_ai_dark, kenardan 24..29 px) içinde ve içerik kutularıyla aynı
         /// hizada başlamalı. Eskiden 24 px'ten başlayıp çizginin üstüne biniyordu.
         /// </summary>
+        // QA18 / HCI18-02: Gazete prefab koku tam ekran gergin olmali ve CONTINUE
+        // butonu 1920x1080 referans tuvalinde alt ortadaki ContinueRectOnScreen'e
+        // oturmali. Eskiden kok 100x100 merkez anchor'daydi; buton (820,-970)
+        // ust-sol anchor'la ekran disina dusuyordu.
+        [Test]
+        public void NewspaperPanel_PrefabRootIsFullScreenStretch_AndContinueButtonOnScreen()
+        {
+            GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Project/Prefabs/UI/NewspaperPanel.prefab");
+            Assert.IsNotNull(root, "NewspaperPanel.prefab");
+            var rect = root.transform as RectTransform;
+            Assert.IsNotNull(rect);
+            Assert.AreEqual(Vector2.zero, rect.anchorMin, "kok anchorMin 0,0");
+            Assert.AreEqual(Vector2.one, rect.anchorMax, "kok anchorMax 1,1");
+            Assert.AreEqual(Vector2.zero, rect.offsetMin, "kok offsetMin 0,0");
+            Assert.AreEqual(Vector2.zero, rect.offsetMax, "kok offsetMax 0,0");
+            Assert.AreEqual(Vector2.zero, rect.sizeDelta, "kok sizeDelta 0,0");
+
+            Transform close = root.transform.Find("CloseButton");
+            Assert.IsNotNull(close, "CloseButton");
+            var closeRect = close as RectTransform;
+            Assert.IsNotNull(closeRect);
+            Assert.AreEqual(new Vector2(0f, 1f), closeRect.anchorMin, "CONTINUE ust-sol anchor");
+            Assert.AreEqual(new Vector2(0f, 1f), closeRect.anchorMax, "CONTINUE ust-sol anchor");
+            Assert.AreEqual(new Vector2(0f, 1f), closeRect.pivot, "CONTINUE pivot ust-sol");
+            Rect expected = NewspaperPanel.ContinueRectOnScreen;
+            Assert.AreEqual(expected.x, closeRect.anchoredPosition.x, 0.01f, "CONTINUE x");
+            Assert.AreEqual(-expected.y, closeRect.anchoredPosition.y, 0.01f, "CONTINUE y");
+            Assert.AreEqual(expected.width, closeRect.sizeDelta.x, 0.01f, "CONTINUE genislik");
+            Assert.AreEqual(expected.height, closeRect.sizeDelta.y, 0.01f, "CONTINUE yukseklik");
+            Assert.IsTrue(closeRect.anchoredPosition.x >= 0f
+                && closeRect.anchoredPosition.x + closeRect.sizeDelta.x <= 1920f
+                && -closeRect.anchoredPosition.y >= 0f
+                && -closeRect.anchoredPosition.y + closeRect.sizeDelta.y <= 1080f,
+                "CONTINUE 1920x1080 icinde kalmali");
+            var backdrop = root.transform.Find("Backdrop");
+            Assert.IsNotNull(backdrop, "Backdrop");
+            var backdropImage = backdrop.GetComponent<UnityEngine.UI.Image>();
+            Assert.IsNotNull(backdropImage, "Backdrop Image");
+            Assert.IsTrue(backdropImage.raycastTarget, "Backdrop arka plan tiklamasini almali");
+        }
+
         [Test]
         public void StaffPanelTexts_StartInsideTheGoldFrameLine()
         {

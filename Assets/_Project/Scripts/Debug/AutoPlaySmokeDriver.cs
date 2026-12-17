@@ -65,6 +65,9 @@ namespace HouseEdge.SmokeTest
         private bool _shotPhone;
         private bool _shotCutscene;
         private bool _shotDecision;
+        // QA18: 03_street_hand opsiyonel karesi artik farkli bir sokak eli/oyunu
+        // (High Card) gosterir; 05b/05g Hi-Lo eliyle ayni saniye-kare olmasin.
+        private bool _shotStreetHand;
 
         private static string LogPath
         {
@@ -349,6 +352,12 @@ namespace HouseEdge.SmokeTest
                     bool tutNext = ClickButtonIn(tutorial.transform, "NextButton");
                     FileLog("tutorial NextButton clicked=" + tutNext);
                     yield return new WaitForSecondsRealtime(0.5f);
+                    // QA18: 03_tutorial tam panel, 04_street_scene temiz sokak
+                    // (Hi-Lo ipucu + PLAY) olsun; ayni panelin ikinci adimi 03 ile
+                    // neredeyse ayni kareyi uretiyordu (HCI18-02 lint duplicate).
+                    bool tutSkipped = ClickButtonIn(tutorial.transform, "SkipButton");
+                    FileLog("tutorial SkipButton clicked=" + tutSkipped + " (04 temiz sokak)");
+                    yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
             // r5 (H-03): tam ekran sokak + 4 nokta; HiLoSpot'a Unity-ici hover
@@ -388,7 +397,44 @@ namespace HouseEdge.SmokeTest
                 nightsUsed = night;
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Street", 15f, "street scene night " + night);
                 yield return new WaitForSecondsRealtime(1f);
-                if (_diagMode && night == 2) yield return Capture("07_hud_goal.png");
+                if (_diagMode && night == 2)
+                {
+                    // QA18: tutorial 04'te atlandigi icin 07_hud_goal bos sokak
+                    // olmasin; HiLo disindaki aktif bir noktaya hover ipucu + PLAY
+                    // ile Night 2 HUD hedef karesi 04'ten belirgin ayrilir.
+                    string otherSpot = null;
+                    string[] preferredSpots = { "ShellSpot", "CrapsSpot", "HighCardSpot" };
+                    foreach (string wantedSpot in preferredSpots)
+                    {
+                        foreach (Button sb in FindObjectsByType<Button>(FindObjectsInactive.Exclude))
+                        {
+                            if (sb == null || !sb.gameObject.activeInHierarchy || sb.name != wantedSpot) continue;
+                            otherSpot = sb.name;
+                            break;
+                        }
+                        if (!string.IsNullOrEmpty(otherSpot)) break;
+                    }
+                    if (string.IsNullOrEmpty(otherSpot))
+                    {
+                        foreach (Button sb in FindObjectsByType<Button>(FindObjectsInactive.Exclude))
+                        {
+                            if (sb == null || !sb.gameObject.activeInHierarchy) continue;
+                            if (sb.name == "HiLoSpot") continue;
+                            if (sb.name.EndsWith("Spot", StringComparison.Ordinal)) { otherSpot = sb.name; break; }
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(otherSpot))
+                    {
+                        FileLog("DIAG 07 hover noktasi=" + otherSpot);
+                        HoverObjectNamed(otherSpot);
+                        yield return new WaitForSecondsRealtime(0.4f);
+                    }
+                    else
+                    {
+                        FileLog("DIAG 07 hover: baska sokak noktasi bulunamadi");
+                    }
+                    yield return Capture("07_hud_goal.png");
+                }
                 nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
                 streetCtrl = FindInScene<StreetNightController>();
                 int cashAtNightStart = CashOf(GameSession.Instance);
@@ -508,7 +554,6 @@ namespace HouseEdge.SmokeTest
                     if (night == 1 && hand == 1)
                     {
                         Step("street Hi-Lo hand started", handStarted, handStarted ? "" : "session null");
-                        yield return Capture("03_street_hand.png");
                     }
                     if (!handStarted)
                     {
@@ -1168,24 +1213,82 @@ namespace HouseEdge.SmokeTest
             if (_diagMode) LogHostState("plan-09");
             if (_diagMode)
             {
-                // r14 diag: pause uzerinden kayit slotlari (23c, mekan arka plani).
-                ClickButtonNamed("PauseButton");
-                yield return new WaitForSecondsRealtime(0.7f);
+                // QA18 / HCI-R2-02: gercek oyuncu akisiyla kayit slotu karesi:
+                // ESC (pause) -> SAVE GAME -> SaveSlotsPanel (Plan'da aktif) -> Slot 1'e
+                // kaydet -> slot 1 dolu detayini gosteren kare -> panel/pause kapat.
+                // Eskiden pause'da "Load" dugmesi araniyordu; oyuncu-ici pause
+                // panelinde yalniz SAVE GAME var (Load Game ana menudedir). Plan
+                // ekranindaki PauseButton gece hizi pause'udur, ayarlar panelini acmaz.
+                yield return PressEscapeKey();
+                yield return new WaitForSecondsRealtime(0.5f);
                 var pauseP = FindInScene<PauseSettingsPanel>();
-                Button loadBtn = pauseP != null ? FindButtonContaining(pauseP.transform, "Load") : null;
-                FileLog("DIAG 23c pauseLoadBtn=" + (loadBtn != null ? ButtonLabel(loadBtn) : "yok"));
-                if (loadBtn != null) SafeInvoke(loadBtn, "pause load slots (23c)");
+                bool pauseOpen = pauseP != null && pauseP.IsOpen;
+                if (!pauseOpen && pauseP != null)
+                {
+                    FileLog("BUGCTX 23c ESC pause acmadi; PauseSettingsPanel.Open kestirmesi");
+                    pauseP.Open();
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    pauseOpen = pauseP.IsOpen;
+                }
+                FileLog("DIAG 23c pauseOpen=" + pauseOpen);
+                Button saveBtn = pauseP != null ? UiLookup.FindComponent<Button>(pauseP.transform, "SaveGameButton") : null;
+                if (saveBtn == null && pauseP != null) saveBtn = FindButtonContaining(pauseP.transform, "SAVE");
+                FileLog("DIAG 23c pauseSaveBtn=" + (saveBtn != null ? ButtonLabel(saveBtn) : "yok")
+                    + " active=" + (saveBtn != null && saveBtn.gameObject.activeInHierarchy)
+                    + " interactable=" + (saveBtn != null && saveBtn.interactable));
+                if (saveBtn != null && saveBtn.gameObject.activeInHierarchy && saveBtn.interactable)
+                    SafeInvoke(saveBtn, "pause save slots (23c)");
                 yield return new WaitForSecondsRealtime(0.8f);
                 var slotsP = FindInScene<SaveSlotsPanel>();
-                FileLog("DIAG 23c slots open=" + (slotsP != null && slotsP.gameObject.activeInHierarchy));
-                yield return Capture("23c_save_slots_slot1.png");
-                if (slotsP != null)
+                bool slotsOpen = slotsP != null && slotsP.IsOpen;
+                FileLog("DIAG 23c slots open=" + slotsOpen);
+                if (slotsOpen)
                 {
-                    Button backBtn2 = FindButtonContaining(slotsP.transform, "Back");
-                    if (backBtn2 != null) SafeInvoke(backBtn2, "slots back (23c)");
+                    Button slot1Save = FindSlotCardButton(slotsP.transform, "SlotCard1", "SaveButton");
+                    int saveClicks = 0;
+                    for (int attempt = 0; attempt < 2 && slot1Save != null; attempt++)
+                    {
+                        string lbl = ButtonLabel(slot1Save);
+                        FileLog("DIAG 23c slot1 save btn='" + lbl + "' interactable=" + slot1Save.interactable
+                            + " active=" + slot1Save.gameObject.activeInHierarchy);
+                        if (!slot1Save.interactable || !slot1Save.gameObject.activeInHierarchy) break;
+                        SafeInvoke(slot1Save, "slot1 save (23c) attempt" + attempt);
+                        saveClicks++;
+                        yield return new WaitForSecondsRealtime(0.6f);
+                        var slotsNow = FindInScene<SaveSlotsPanel>();
+                        slot1Save = FindSlotCardButton(slotsNow != null ? slotsNow.transform : null, "SlotCard1", "SaveButton");
+                        if (slot1Save == null) break;
+                        string after = ButtonLabel(slot1Save);
+                        FileLog("DIAG 23c slot1 save btn after='" + after + "'");
+                        // Ilk tik bos slota yazar (etiket Overwrite'a doner); dolu
+                        // slotta ilk tik onay kurar ("Confirm overwrite"), ikinci
+                        // tik gercekten kaydeder.
+                        if (after.IndexOf("Confirm", StringComparison.OrdinalIgnoreCase) < 0) break;
+                    }
+                    GameSession gs23 = GameSession.Instance;
+                    bool slot1Has = gs23 != null && gs23.HasSlot(1);
+                    slotsP = FindInScene<SaveSlotsPanel>();
+                    TextMeshProUGUI slotsTitle = slotsP != null ? UiLookup.FindText(slotsP.transform, "TitleText") : null;
+                    FileLog("DIAG 23c slot1 saved=" + slot1Has + " clicks=" + saveClicks
+                        + " title='" + (slotsTitle != null ? slotsTitle.text : "?") + "'");
+                    Transform card1 = FindSlotCard(slotsP != null ? slotsP.transform : null, "SlotCard1");
+                    if (card1 != null)
+                    {
+                        var cardSb = new System.Text.StringBuilder();
+                        foreach (TextMeshProUGUI tmp in card1.GetComponentsInChildren<TextMeshProUGUI>(true))
+                            cardSb.Append("'").Append(tmp.text).Append("' ");
+                        FileLog("DIAG 23c slot1 card=" + cardSb);
+                    }
+                    yield return Capture("23c_save_slots_slot1.png");
+                    bool backClicked = ClickButtonIn(slotsP != null ? slotsP.transform : null, "CloseButton");
+                    if (!backClicked && slotsP != null) slotsP.Close();
                     yield return new WaitForSecondsRealtime(0.5f);
                 }
-                if (pauseP != null)
+                else
+                {
+                    yield return Capture("23c_save_slots_slot1.png");
+                }
+                if (pauseP != null && pauseP.IsOpen)
                 {
                     if (!ClickButtonIn(pauseP.transform, "ResumeButton")) ClickButtonIn(pauseP.transform, "CloseButton");
                     yield return new WaitForSecondsRealtime(0.5f);
@@ -2974,6 +3077,11 @@ namespace HouseEdge.SmokeTest
             if (pin != null) pin.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.7f);
             FileLog("tierflow[" + context + "] pin clicked=" + (pin != null) + " detailBody='" + TextOfObjectNamed("DetailBodyText") + "' lock='" + TextOfObjectNamed("DetailLockText") + "'");
+            // QA18: 08b (tier3) haritada hedef mekan pin'i + detay karti / Relocate
+            // durumunu gosterir; 24 (tier2) ise relocation onay modalini gosterir.
+            // Eskiden ikisi de ayni modal kompozisyonuydu (08b~24 lint duplicate).
+            if (_diagMode && string.IsNullOrEmpty(confirmCapture))
+                yield return Capture("08b_citymap_relocate.png");
             Transform confirmRoot = cityMapPanel != null ? UiLookup.FindChild(cityMapPanel.transform, "RelocationConfirmPanel") : null;
             bool confirmOpen = confirmRoot != null && confirmRoot.gameObject.activeInHierarchy;
             if (!confirmOpen)
@@ -2994,8 +3102,6 @@ namespace HouseEdge.SmokeTest
             if (confirmOpen)
             {
                 if (!string.IsNullOrEmpty(confirmCapture)) yield return Capture(confirmCapture);
-                // r9: 08b gercek tasinma onayini tier3 akisinda cek (tier2 24 karesinden farkli venue).
-                if (_diagMode && string.IsNullOrEmpty(confirmCapture)) yield return Capture("08b_citymap_relocate.png");
                 ClickButtonIn(confirmRoot, "ConfirmButton");
             }
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 20f, "tierflow venue " + context);
@@ -3182,7 +3288,7 @@ namespace HouseEdge.SmokeTest
         // FIX-28: Gecenin 6+ el oynanmasi (Necmi ufak isleri odulü) icin gercek
         // dugmelerle minimum bahisli tek adimlik Yuksek Kart eli oynar. Boylece
         // organik kosu, oyuncunun fiilen yapabilecegi gece akisini izler.
-        private static IEnumerator PlayStreetFillerHandCo(string context)
+        private IEnumerator PlayStreetFillerHandCo(string context)
         {
             var panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
             if (CloseStreetTableIfOpen(panel))
@@ -3222,6 +3328,15 @@ namespace HouseEdge.SmokeTest
             yield return new WaitForSecondsRealtime(0.5f);
             FileLog("street filler[" + context + "] bet=" + bet + " choice=" + choice + " acted=" + acted
                 + " cash=" + CashOf(GameSession.Instance));
+            // QA18: 03_street_hand opsiyonel karesi artik yeni bir sokak elinin
+            // sonucu (High Card, iki acik kart + sonuc satiri, aksiyon dugmeleri
+            // temiz). Eskiden ilk Hi-Lo elinin aktif haliydi ve 05b/05g ile
+            // neredeyse ayni kareyi uretiyordu (03~05b, 03~05g lint ERROR).
+            if (!_shotStreetHand && panel != null && IsStreetTableOpen(panel) && panel.ActiveSession == null)
+            {
+                _shotStreetHand = true;
+                yield return Capture("03_street_hand.png");
+            }
             if (CloseStreetTableIfOpen(panel)) yield return new WaitForSecondsRealtime(0.25f);
         }
 
@@ -3427,6 +3542,22 @@ namespace HouseEdge.SmokeTest
                 catch (Exception ex) { FileLog("stale save delete err: " + ex.Message); }
             }
             FileLog("stale saves deleted=" + deleted + " (once: " + string.Join(", ", files) + ")");
+        }
+
+        private static Transform FindSlotCard(Transform slotsRoot, string cardName)
+        {
+            if (slotsRoot == null || string.IsNullOrEmpty(cardName)) return null;
+            foreach (Transform t in slotsRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != null && t.name == cardName) return t;
+            }
+            return null;
+        }
+
+        private static Button FindSlotCardButton(Transform slotsRoot, string cardName, string buttonName)
+        {
+            Transform card = FindSlotCard(slotsRoot, cardName);
+            return card != null ? UiLookup.FindComponent<Button>(card, buttonName) : null;
         }
 
         private static Button FindButtonContaining(Transform root, string text)

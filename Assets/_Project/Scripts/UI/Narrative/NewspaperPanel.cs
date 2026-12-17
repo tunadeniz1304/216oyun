@@ -5,6 +5,7 @@ using HouseEdge.Simulation;
 using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace HouseEdge.UI
@@ -219,6 +220,7 @@ namespace HouseEdge.UI
         private GameObject _paperBackSheet;
         private GameObject _photoFrameInner;
         private GameObject _weatherBox;
+        private GameObject _backdrop;
         private bool _hasTemplate;
         private readonly NarrativeModalChrome _chrome = new NarrativeModalChrome();
 
@@ -257,6 +259,10 @@ namespace HouseEdge.UI
         {
             if (_initialized) return;
             _initialized = true;
+            // QA18 / HCI18-02: eski prefab kokte 100x100 merkez anchor'liydi; tam ekran
+            // gerginlik olmayinca arka plan ve CONTINUE dugmesi ekran disina dusuyordu.
+            // CutscenePlayer'daki gibi kok her acilista tam ekran gerginlestirilir.
+            StretchRoot();
             _masthead = UiLookup.FindText(transform, MastheadNodeName);
             _headline = UiLookup.FindText(transform, HeadlineNodeName);
             _subheadline = UiLookup.FindText(transform, "SubheadlineText");
@@ -276,6 +282,23 @@ namespace HouseEdge.UI
             _photoFrameInner = frameInner != null ? frameInner.gameObject : null;
             Transform weatherBox = UiLookup.FindChild(transform, "WeatherBox");
             _weatherBox = weatherBox != null ? weatherBox.gameObject : null;
+            Transform backdrop = UiLookup.FindChild(transform, "Backdrop");
+            _backdrop = backdrop != null ? backdrop.gameObject : null;
+            if (_backdrop != null)
+            {
+                Image backdropImage = _backdrop.GetComponent<Image>();
+                if (backdropImage != null) backdropImage.raycastTarget = true;
+                Button backdropButton = _backdrop.GetComponent<Button>();
+                if (backdropButton == null) backdropButton = _backdrop.AddComponent<Button>();
+                backdropButton.transition = Selectable.Transition.None;
+                backdropButton.onClick.RemoveAllListeners();
+                backdropButton.onClick.AddListener(delegate
+                {
+                    AudioManager.Click();
+                    Close();
+                });
+            }
+            ApplyContinueButtonRect(UiLookup.FindChild(transform, "CloseButton") as RectTransform);
 
             // Gazete tipografisi tek cizgili Barlow Bold: Limelight'in kaymis
             // ince cizgileri krem kagitta ikinci basim gibi gorunuyordu (r8).
@@ -344,12 +367,63 @@ namespace HouseEdge.UI
             if (_photoFrameInner != null) _photoFrameInner.SetActive(!_hasTemplate);
             if (_weatherBox != null) _weatherBox.SetActive(!_hasTemplate);
 
-            UiLookup.FindButton(transform, "CloseButton", delegate
+            Button closeButton = UiLookup.FindButton(transform, "CloseButton", delegate
             {
                 AudioManager.Click();
                 Close();
             });
+            if (closeButton != null) closeButton.interactable = true;
             gameObject.SetActive(false);
+        }
+
+        // Kok panel her zaman tam ekran; eski prefabda esnek degilse bile
+        // backdrop, gazete ve CONTINUE 1920x1080 referansini kaplasin.
+        private void StretchRoot()
+        {
+            RectTransform rect = transform as RectTransform;
+            if (rect == null) return;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        // CONTINUE dugmesini prefab'daki eski anchor/konumdan bagimsiz olarak
+        // ContinueRectOnScreen'e (alt orta 280x56) sabitle.
+        public static void ApplyContinueButtonRect(RectTransform rect)
+        {
+            if (rect == null) return;
+            Rect target = ContinueRectOnScreen;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(target.x, -target.y);
+            rect.sizeDelta = new Vector2(target.width, target.height);
+        }
+
+        private void Update()
+        {
+            if (!gameObject.activeSelf) return;
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return;
+            bool confirm = keyboard.spaceKey.wasPressedThisFrame
+                || keyboard.enterKey.wasPressedThisFrame
+                || keyboard.numpadEnterKey.wasPressedThisFrame;
+            HandleDismissInput(keyboard.escapeKey.wasPressedThisFrame, confirm);
+        }
+
+        /// <summary>
+        /// ESC veya Space/Enter ile kapatma. Panel kapaliyken ya da iki giris de
+        /// false iken false doner. Kapatma Closed olayini firlatir; NarrativeDirector
+        /// kuyruktaki sonraki parcayi (orn. PLAN akisi) ayni yoldan surdurur.
+        /// </summary>
+        public bool HandleDismissInput(bool escapePressed, bool confirmPressed)
+        {
+            if (!gameObject.activeSelf) return false;
+            if (!escapePressed && !confirmPressed) return false;
+            Close();
+            return true;
         }
 
         // TMP underlay/outline golgesi krem kagitta ikinci basim yaratmasin:
@@ -404,6 +478,8 @@ namespace HouseEdge.UI
             UiLookup.SetText(_subheadline, entry.SubheadlineEn);
             UiLookup.SetText(_body, entry.BodyEn);
             ApplyPhoto(entry);
+            StretchRoot();
+            ApplyContinueButtonRect(UiLookup.FindChild(transform, "CloseButton") as RectTransform);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             _chrome.Apply(gameObject);

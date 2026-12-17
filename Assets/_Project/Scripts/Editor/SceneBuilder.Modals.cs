@@ -3599,6 +3599,19 @@ namespace HouseEdge.Editor
         private static void BuildNewspaperPanel(BuilderContext ctx, Transform root)
         {
             var newspaper = root.gameObject.AddComponent<NewspaperPanel>();
+            // QA18 / HCI18-02: gazete koku kendi basina tam ekran gergin olmali;
+            // 100x100 merkez anchor'da CONTINUE (820,-970) ekran disina dusuyordu.
+            // SavePrefab da ayni kurali uygular; burada acikca yazilir ki prefab
+            // yolu degisse bile gazete koku esnemesini kaybetmesin.
+            var rootRect = root as RectTransform;
+            if (rootRect != null)
+            {
+                rootRect.anchorMin = Vector2.zero;
+                rootRect.anchorMax = Vector2.one;
+                rootRect.pivot = new Vector2(0.5f, 0.5f);
+                rootRect.offsetMin = Vector2.zero;
+                rootRect.offsetMax = Vector2.zero;
+            }
 
             // Tam ekran yari saydam lacivert backdrop; arka sahne karartilir.
             var backdrop = Child(root, "Backdrop", typeof(RectTransform), typeof(Image));
@@ -3801,6 +3814,7 @@ namespace HouseEdge.Editor
             weather.verticalAlignment = VerticalAlignmentOptions.Middle;
 
             // --- Devam dugmesi kagidin altinda, altin kapsul ---
+            // Tam ekran kokte ust-sol (820,970) = 1920x1080 alt orta (ContinueRectOnScreen).
             MakeButton(ctx, root, "CloseButton", "CONTINUE", 24f, ButtonVariant.Primary);
             Rect devam = NewspaperPanel.ContinueRectOnScreen;
             PlaceFixed(root.transform.Find("CloseButton").gameObject, devam.x, devam.y, devam.width, devam.height);
