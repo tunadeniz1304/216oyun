@@ -42,9 +42,13 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<MainMenuController>();
 
             // Arka plan illüstrasyonu (paralaks için küçük taşma payı).
+            // INT-MENU: önce P12 dengeli 16:9 kompozisyon; yoksa eski
+            // bg_menu_main yedeği (görünüm bozulmaz).
             var bgObj = Child(root, "BackgroundImage", typeof(RectTransform), typeof(Image));
             var bgImage = bgObj.GetComponent<Image>();
-            Sprite bgSprite = FindSprite(ctx, UiTheme.MenuBackgroundKey);
+            Sprite p12BgSprite = FindSprite(ctx, UiTheme.MenuBackgroundP12Key);
+            bool usesP12Background = p12BgSprite != null;
+            Sprite bgSprite = FindSprite(ctx, UiTheme.MenuBackgroundP12Key, UiTheme.MenuBackgroundKey);
             if (bgSprite != null) bgImage.sprite = bgSprite;
             else bgImage.color = UiTheme.SceneSlate;
             bgImage.preserveAspect = false;
@@ -54,14 +58,20 @@ namespace HouseEdge.Editor
 
             var dimObj = Child(root, "MenuDim", typeof(RectTransform), typeof(Image));
             var dimImage = dimObj.GetComponent<Image>();
-            dimImage.color = UiTheme.MenuDimColor;
+            // P12 arka planı solda zaten sakin/derin; tam ekran karartmayı
+            // hafifletip okunabilirliği sol degradeye bırakır.
+            dimImage.color = usesP12Background
+                ? UiTheme.WithAlpha(UiTheme.MenuDimColor, 0.16f)
+                : UiTheme.MenuDimColor;
             dimImage.raycastTarget = false;
             AddRect(dimObj, root, "MenuDim", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             // R7: Sol sütunu sakinlestiren slate gölge yumusak degrade ile
             // erimeli; eski tek parca dikdortgen + altin ayrac ekranin
             // ortasinda x~700'de dikey dikis/cizgi gibi gorunuyordu.
-            BuildMenuLeftShade(root);
+            BuildMenuLeftShade(root, usesP12Background
+                ? UiTheme.WithAlpha(UiTheme.MenuSideShadeColor, 0.44f)
+                : UiTheme.MenuSideShadeColor);
 
             // UI-G2: sahne isigi — kapi ve sokak lambasi cevresinde sicak altin
             // havuzu + uzakta cok hafif polis nabzi. AnaMenuController alfa
@@ -261,12 +271,11 @@ namespace HouseEdge.Editor
 
         // R7: Sol sutun golgesi yumusak degrade ile sonlanir (x=0..940 tam,
         // 940..1260 smoothstep ile seffaf). Dikis/cizgi yok.
-        private static void BuildMenuLeftShade(Transform root)
+        private static void BuildMenuLeftShade(Transform root, Color baseShade)
         {
             var shadeRoot = Child(root, "LeftShade", typeof(RectTransform));
             AddRect(shadeRoot, root, "LeftShade",
                 new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(1260f, 0f));
-            Color baseShade = UiTheme.MenuSideShadeColor;
             const int strips = 30;
             const float totalWidth = 1260f;
             const float solidWidth = 900f;

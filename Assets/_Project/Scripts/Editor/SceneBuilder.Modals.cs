@@ -54,9 +54,23 @@ namespace HouseEdge.Editor
             root.gameObject.AddComponent<CharacterCreationController>();
             root.gameObject.AddComponent<CharacterCreationPanel>();
 
-            // Koyu slate zemin (referans R-11 #191D28).
+            // Koyu slate zemin (referans R-11 #191D28). INT-MENU: P12 koyu
+            // hazırlık odası (backstage) 16:9 arka planı öncelikli; yoksa düz zemin.
             var bg = Child(root, "Background", typeof(RectTransform), typeof(Image));
-            bg.GetComponent<Image>().color = UiTheme.Hex("191D28");
+            var bgImage = bg.GetComponent<Image>();
+            Sprite backstageSprite = FindSprite(ctx, UiTheme.CharacterBackstageKey);
+            if (backstageSprite != null)
+            {
+                bgImage.sprite = backstageSprite;
+                bgImage.type = Image.Type.Simple;
+                bgImage.color = Color.white;
+                bgImage.preserveAspect = false;
+            }
+            else
+            {
+                bgImage.color = UiTheme.Hex("191D28");
+            }
+            bgImage.raycastTarget = false;
             AddRect(bg, root, "Background", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             // Podyum arkasında sıcak spot ışığı.
@@ -116,6 +130,7 @@ namespace HouseEdge.Editor
             // --- Sol kart: APPEARANCE ---
             var leftCard = PanelRoot(ctx, root, "AppearanceCard", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 Vector2.zero, Vector2.zero, PanelVariant.Cream);
+            ApplyCharacterPaperPanel(ctx, leftCard.GetComponent<Image>());
             PlaceFixed(leftCard.gameObject, CharacterCreationPanel.LeftCardX, CharacterCreationPanel.CardTop,
                 CharacterCreationPanel.LeftCardWidth, CharacterCreationPanel.CardHeight);
             MakeCardTab(ctx, leftCard, "AppearanceTab", "APPEARANCE", 230f);
@@ -203,6 +218,7 @@ namespace HouseEdge.Editor
             // --- Sağ kart: adım içeriği ---
             var profileCard = PanelRoot(ctx, root, "ProfileCard", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 Vector2.zero, Vector2.zero, PanelVariant.Cream);
+            ApplyCharacterPaperPanel(ctx, profileCard.GetComponent<Image>());
             PlaceFixed(profileCard.gameObject, CharacterCreationPanel.RightCardX, CharacterCreationPanel.CardTop,
                 CharacterCreationPanel.RightCardWidth, CharacterCreationPanel.CardHeight);
             MakeCardTab(ctx, profileCard, "ProfileTab", "BOSS PROFILE", 230f);
@@ -831,11 +847,24 @@ namespace HouseEdge.Editor
 
             var iconObj = Child(root.transform, "Icon", typeof(RectTransform), typeof(Image));
             var icon = iconObj.GetComponent<Image>();
-            icon.sprite = FindSprite(ctx, option.IconKey, "star-medal");
+            // INT-MENU (P12): renkli origin mini ikonu (64→34 px) öncelikli;
+            // yoksa eski tek renk glif yedeği korunur.
+            string p12IconKey = CharacterCreationPanel.OriginIconSpriteKey(option.Id);
+            Sprite p12Icon = string.IsNullOrEmpty(p12IconKey) ? null : FindSprite(ctx, p12IconKey);
+            icon.sprite = p12Icon ?? FindSprite(ctx, option.IconKey, "star-medal");
             icon.preserveAspect = true;
-            icon.color = UiTheme.Ink900;
+            icon.color = p12Icon != null ? Color.white : UiTheme.Ink900;
             icon.raycastTarget = false;
-            PlaceFixed(iconObj, 16f, 24f, 26f, 26f);
+            if (p12Icon != null)
+            {
+                PlaceFixed(iconObj, CharacterCreationPanel.OriginIconP12X, CharacterCreationPanel.OriginIconP12Y,
+                    CharacterCreationPanel.OriginIconP12Size, CharacterCreationPanel.OriginIconP12Size);
+            }
+            else
+            {
+                PlaceFixed(iconObj, CharacterCreationPanel.OriginIconFallbackX, CharacterCreationPanel.OriginIconFallbackY,
+                    CharacterCreationPanel.OriginIconFallbackSize, CharacterCreationPanel.OriginIconFallbackSize);
+            }
 
             float textLeft = 52f;
             float badgeLeft = CharacterCreationPanel.ContentWidth - 34f;
@@ -911,12 +940,40 @@ namespace HouseEdge.Editor
             StretchFull(text.rectTransform, 12f, 2f, -12f, -2f);
         }
 
+        // INT-MENU (P12): krem kâğıt panel dokusu (1024x1024, 9-slice 80 px).
+        // pixelsPerUnitMultiplier 2 → dilim 40 UI px; çerçeve çizgisi (kaynak
+        // 51-71 px) kart kenarından ~25-35 px'te kalır, içerik (>=46 px) üstüne binmez.
+        private static void ApplyCharacterPaperPanel(BuilderContext ctx, Image image)
+        {
+            if (image == null) return;
+            Sprite paper = FindSprite(ctx, UiTheme.CharacterPaperPanelKey);
+            if (paper == null) return;
+            image.sprite = paper;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 2f;
+            image.color = Color.white;
+        }
+
+        // INT-MENU (P12): koyu lacivert kadife karakter kartı (3:4, 768x1024)
+        // sabit doku olarak merkez panonun arkasına gerilir; yoksa Navy panel kalır.
+        private static void ApplyCharacterCardPanel(BuilderContext ctx, Image image)
+        {
+            if (image == null) return;
+            Sprite card = FindSprite(ctx, UiTheme.CharacterCardPanelKey);
+            if (card == null) return;
+            image.sprite = card;
+            image.type = Image.Type.Simple;
+            image.preserveAspect = false;
+            image.color = Color.white;
+        }
+
         // BUG-10 / R-11: merkez pano. Katmanlar (Base ... Accessory) PreviewRoot
         // altında doğrudan Image çocuklarıdır (LayeredCharacterView alanları).
         private static void BuildCharacterPreview(BuilderContext ctx, CharacterCreationController controller, Transform root)
         {
             var previewRect = PanelRoot(ctx, root, "PreviewRoot", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 Vector2.zero, Vector2.zero, PanelVariant.Navy);
+            ApplyCharacterCardPanel(ctx, previewRect.GetComponent<Image>());
             PlaceFixed(previewRect.gameObject, CharacterCreationPanel.PreviewX,
                 CharacterCreationPanel.CardTop, CharacterCreationPanel.PreviewWidth,
                 CharacterCreationPanel.CardHeight);
@@ -944,6 +1001,23 @@ namespace HouseEdge.Editor
                 stageImage.color = CharacterCreationPanel.StageGlowColor;
                 stageImage.raycastTarget = false;
                 PlaceTopLeft(stageObj.transform, 40f, 58f, 380f, 230f);
+            }
+
+            // INT-MENU (P12): ışıklı podyum/kaide sprite'ı (2:1). İsim levhası ve
+            // karakter katmanları bundan sonra eklendiği için üstte kalır; eski
+            // prosedürel podyum sprite yoksa aşağıda aynen kurulur.
+            Sprite p12Podium = FindSprite(ctx, UiTheme.CharacterPodiumKey);
+            if (p12Podium != null)
+            {
+                var podiumSpriteObj = Child(previewRect, "CharacterPodium", typeof(RectTransform), typeof(Image));
+                var podiumSpriteImage = podiumSpriteObj.GetComponent<Image>();
+                podiumSpriteImage.sprite = p12Podium;
+                podiumSpriteImage.type = Image.Type.Simple;
+                podiumSpriteImage.preserveAspect = false;
+                podiumSpriteImage.color = Color.white;
+                podiumSpriteImage.raycastTarget = false;
+                Rect podiumRect = CharacterCreationPanel.PodiumSpriteRect();
+                PlaceTopLeft(podiumSpriteObj.transform, podiumRect.x, podiumRect.y, podiumRect.width, podiumRect.height);
             }
 
             // FIX-19: podyum kartinin altinda girilen adi gosteren isim levhasi
@@ -977,60 +1051,63 @@ namespace HouseEdge.Editor
                 CharacterCreationPanel.PreviewNamePlateY + CharacterCreationPanel.PreviewVenueTextTop,
                 CharacterCreationPanel.PreviewNamePlateWidth, CharacterCreationPanel.PreviewVenueTextHeight);
 
-            // UI-G2: podyum altinda zemin yansimasi — krem isik havuzu ve
-            // altin yansima bandi (karakterin ayagi podyuma basar, yansima
-            // asagi dogru yumusar).
-            var floorSheen = MakePill(ctx, previewRect, "FloorSheen");
-            floorSheen.color = CharacterCreationPanel.FloorSheenColor;
-            PlaceTopLeft(floorSheen.transform, 34f, 566f, 392f, 40f);
-            var reflection = MakePill(ctx, previewRect, "PodiumReflection");
-            reflection.color = UiTheme.WithAlpha(UiTheme.Gold400, 0.10f);
-            PlaceTopLeft(reflection.transform, 118f, 584f, 224f, 24f);
+            if (p12Podium == null)
+            {
+                // UI-G2: podyum altinda zemin yansimasi — krem isik havuzu ve
+                // altin yansima bandi (karakterin ayagi podyuma basar, yansima
+                // asagi dogru yumusar).
+                var floorSheen = MakePill(ctx, previewRect, "FloorSheen");
+                floorSheen.color = CharacterCreationPanel.FloorSheenColor;
+                PlaceTopLeft(floorSheen.transform, 34f, 566f, 392f, 40f);
+                var reflection = MakePill(ctx, previewRect, "PodiumReflection");
+                reflection.color = UiTheme.WithAlpha(UiTheme.Gold400, 0.10f);
+                PlaceTopLeft(reflection.transform, 118f, 584f, 224f, 24f);
 
-            // Altın podium (elips) + gölgesi.
-            // R7: Podyum — arkada sicak isik halesi + altin halka, ustte parlak
-            // altin basamak ve ayaklarin altinda temas golgesi.
-            GameObject glowObj = Child(previewRect, "PodiumGlow", typeof(RectTransform), typeof(Image));
-            Image glowImage = glowObj.GetComponent<Image>();
-            Sprite radialSprite = FindSprite(ctx, "ui_glow_radial_a");
-            if (radialSprite != null)
-            {
-                glowImage.sprite = radialSprite;
-                glowImage.type = Image.Type.Simple;
-            }
-            else
-            {
-                Sprite pillFallback = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
-                if (pillFallback != null)
+                // Altın podium (elips) + gölgesi.
+                // R7: Podyum — arkada sicak isik halesi + altin halka, ustte parlak
+                // altin basamak ve ayaklarin altinda temas golgesi.
+                GameObject glowObj = Child(previewRect, "PodiumGlow", typeof(RectTransform), typeof(Image));
+                Image glowImage = glowObj.GetComponent<Image>();
+                Sprite radialSprite = FindSprite(ctx, "ui_glow_radial_a");
+                if (radialSprite != null)
                 {
-                    glowImage.sprite = pillFallback;
-                    glowImage.type = Image.Type.Sliced;
+                    glowImage.sprite = radialSprite;
+                    glowImage.type = Image.Type.Simple;
                 }
+                else
+                {
+                    Sprite pillFallback = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+                    if (pillFallback != null)
+                    {
+                        glowImage.sprite = pillFallback;
+                        glowImage.type = Image.Type.Sliced;
+                    }
+                }
+                glowImage.color = UiTheme.WithAlpha(UiTheme.Gold400, 0.34f);
+                glowImage.raycastTarget = false;
+                // 716 px yuksek kartta karakter + podyum dikey ortalanir (+64 px).
+                PlaceTopLeft(glowObj.transform, 40f, 444f, 380f, 176f);
+
+                var podiumRing = MakePill(ctx, previewRect, "PodiumRing");
+                podiumRing.color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.78f);
+                PlaceTopLeft(podiumRing.transform, 56f, 512f, 348f, 74f);
+                var podiumShadow = MakePill(ctx, previewRect, "PodiumShadow");
+                podiumShadow.color = UiTheme.WithAlpha(UiTheme.Navy900, 0.55f);
+                PlaceTopLeft(podiumShadow.transform, 66f, 534f, 328f, 58f);
+                var podiumBase = MakePill(ctx, previewRect, "PodiumBase");
+                podiumBase.color = UiTheme.Gold500;
+                PlaceTopLeft(podiumBase.transform, 72f, 522f, 316f, 58f);
+                var podium = MakePill(ctx, previewRect, "Podium");
+                podium.color = UiTheme.Gold400;
+                PlaceTopLeft(podium.transform, 80f, 516f, 300f, 48f);
+                var podiumTop = MakePill(ctx, previewRect, "PodiumHighlight");
+                podiumTop.color = UiTheme.WithAlpha(UiTheme.Amber300, 0.9f);
+                PlaceTopLeft(podiumTop.transform, 98f, 524f, 264f, 16f);
+
+                var contactShadow = MakePill(ctx, previewRect, "PodiumContactShadow");
+                contactShadow.color = UiTheme.WithAlpha(UiTheme.Hex("5A3A0A"), 0.42f);
+                PlaceTopLeft(contactShadow.transform, 158f, 538f, 144f, 14f);
             }
-            glowImage.color = UiTheme.WithAlpha(UiTheme.Gold400, 0.34f);
-            glowImage.raycastTarget = false;
-            // 716 px yuksek kartta karakter + podyum dikey ortalanir (+64 px).
-            PlaceTopLeft(glowObj.transform, 40f, 444f, 380f, 176f);
-
-            var podiumRing = MakePill(ctx, previewRect, "PodiumRing");
-            podiumRing.color = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.78f);
-            PlaceTopLeft(podiumRing.transform, 56f, 512f, 348f, 74f);
-            var podiumShadow = MakePill(ctx, previewRect, "PodiumShadow");
-            podiumShadow.color = UiTheme.WithAlpha(UiTheme.Navy900, 0.55f);
-            PlaceTopLeft(podiumShadow.transform, 66f, 534f, 328f, 58f);
-            var podiumBase = MakePill(ctx, previewRect, "PodiumBase");
-            podiumBase.color = UiTheme.Gold500;
-            PlaceTopLeft(podiumBase.transform, 72f, 522f, 316f, 58f);
-            var podium = MakePill(ctx, previewRect, "Podium");
-            podium.color = UiTheme.Gold400;
-            PlaceTopLeft(podium.transform, 80f, 516f, 300f, 48f);
-            var podiumTop = MakePill(ctx, previewRect, "PodiumHighlight");
-            podiumTop.color = UiTheme.WithAlpha(UiTheme.Amber300, 0.9f);
-            PlaceTopLeft(podiumTop.transform, 98f, 524f, 264f, 16f);
-
-            var contactShadow = MakePill(ctx, previewRect, "PodiumContactShadow");
-            contactShadow.color = UiTheme.WithAlpha(UiTheme.Hex("5A3A0A"), 0.42f);
-            PlaceTopLeft(contactShadow.transform, 158f, 538f, 144f, 14f);
 
             var view = previewObj.AddComponent<LayeredCharacterView>();
 
@@ -2813,7 +2890,7 @@ namespace HouseEdge.Editor
         // çözünürlük düğmeleri lacivert ikincil, RESUME altın birincil.
         private static void BuildPauseSettingsPanel(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<PauseSettingsPanel>();
+            var settingsPanel = root.gameObject.AddComponent<PauseSettingsPanel>();
             float halfWidth = PauseSettingsPanel.PanelWidth * 0.5f;
             float halfHeight = PauseSettingsPanel.PanelHeight * 0.5f;
             var panel = PanelRoot(ctx, root, "SettingsPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -2828,8 +2905,10 @@ namespace HouseEdge.Editor
 
             BuildSettingsSectionHeader(ctx, panel, 1, "SectionDisplay", "DISPLAY", "ui_g_icon_display");
             BuildSettingsSwitchRow(ctx, panel, "FullscreenToggle", "FullscreenLabel", "Fullscreen", 0);
-            BuildSettingsResolutionCard(ctx, panel, "Resolution1920Button", "1920 x 1080", "Full HD · 16:9", 0);
-            BuildSettingsResolutionCard(ctx, panel, "Resolution720Button", "1280 x 720", "HD · 16:9", 1);
+            BuildSettingsResolutionCard(ctx, panel, "Resolution1920Button", "1920 x 1080", "Full HD · 16:9", 0,
+                UiTheme.SettingsResolutionMedKey);
+            BuildSettingsResolutionCard(ctx, panel, "Resolution720Button", "1280 x 720", "HD · 16:9", 1,
+                UiTheme.SettingsResolutionLowKey);
 
             BuildSettingsSectionHeader(ctx, panel, 2, "SectionGameplay", "GAMEPLAY", "ui_g_icon_gameplay");
             BuildSettingsSwitchRow(ctx, panel, "TutorialToggle", "TutorialLabel", "Kara Necmi tips", 1);
@@ -2846,6 +2925,16 @@ namespace HouseEdge.Editor
             Button back = MakeButton(ctx, panel, "BackToMenuButton", "Back to menu", 18f, ButtonVariant.GoldGhost);
             PlaceFixed(back.gameObject, (PauseSettingsPanel.PanelWidth - 240f) * 0.5f,
                 PauseSettingsPanel.BackToMenuTop, 240f, PauseSettingsPanel.BackToMenuHeight);
+
+            // INT-MENU (P12): çözünürlük thumbnail'ları (Düşük / Orta / Yüksek).
+            // PauseSettingsPanel tam ekran durumuna göre 1920 kartında Orta ↔
+            // Yüksek arasında geçiş yapar; asset yoksa null kalır ve glif korunur.
+            SetSerializedRef(settingsPanel, "resolutionLowThumbnail",
+                FindSprite(ctx, UiTheme.SettingsResolutionLowKey));
+            SetSerializedRef(settingsPanel, "resolutionMedThumbnail",
+                FindSprite(ctx, UiTheme.SettingsResolutionMedKey));
+            SetSerializedRef(settingsPanel, "resolutionHighThumbnail",
+                FindSprite(ctx, UiTheme.SettingsResolutionHighKey));
         }
 
         /// <summary>
@@ -3208,10 +3297,10 @@ namespace HouseEdge.Editor
                 PauseSettingsPanel.ToggleRowHeight);
         }
 
-        // Cozunurluk segment karti: 16:9 oran glifi + cozunurluk + alt bilgi;
-        // secili kartta 2.5 px altin cerceve ve altin onay rozeti.
+        // Cozunurluk segment karti: 16:9 P12 thumbnail (yoksa oran glifi) +
+        // cozunurluk + alt bilgi; secili kartta 2.5 px altin cerceve ve onay rozeti.
         private static void BuildSettingsResolutionCard(BuilderContext ctx, RectTransform panel, string buttonName,
-            string title, string sub, int index)
+            string title, string sub, int index, string thumbnailKey)
         {
             Rect rect = PauseSettingsPanel.ResolutionCardRect(index);
             var obj = Child(panel, buttonName, typeof(RectTransform), typeof(Image), typeof(Button),
@@ -3245,14 +3334,19 @@ namespace HouseEdge.Editor
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
 
-            Sprite glyph = FindSprite(ctx, "ui_g_icon_ratio_169");
+            Sprite thumbnail = FindSprite(ctx, thumbnailKey);
+            Sprite glyph = thumbnail ?? FindSprite(ctx, "ui_g_icon_ratio_169");
             if (glyph != null)
             {
-                var glyphObj = Child(obj.transform, "RatioGlyph", typeof(RectTransform), typeof(Image));
+                bool hasThumbnail = thumbnail != null;
+                var glyphObj = Child(obj.transform, hasThumbnail ? "ResolutionThumbnail" : "RatioGlyph",
+                    typeof(RectTransform), typeof(Image));
                 var glyphImage = glyphObj.GetComponent<Image>();
                 glyphImage.sprite = glyph;
-                glyphImage.preserveAspect = true;
-                glyphImage.color = PauseSettingsPanel.ResolutionGlyphColor;
+                glyphImage.preserveAspect = !hasThumbnail;
+                glyphImage.color = hasThumbnail
+                    ? PauseSettingsPanel.ResolutionThumbnailUnselectedTint
+                    : PauseSettingsPanel.ResolutionGlyphColor;
                 glyphImage.raycastTarget = false;
                 PlaceFixed(glyphObj, PauseSettingsPanel.CardGlyphX, PauseSettingsPanel.CardGlyphY,
                     PauseSettingsPanel.CardGlyphWidth, PauseSettingsPanel.CardGlyphHeight);
