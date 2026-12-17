@@ -75,12 +75,71 @@ namespace HouseEdge.UI
         public const float NetCountDurationSeconds = MiniGameJuiceMath.ReportCountDuration;
         public const float ReportDimAlpha = 0.78f;
         public const int MaxMilestoneBadges = 4;
-        public const float MilestoneStarSize = 14f;
-        public const float MilestoneStarGap = 17f;
-        // R12-FIX: yıldızlar artık metnin solunda AYRI ikon grubudur; metin rect'i
+        public const float MilestoneStarSize = 16f;
+        public const float MilestoneStarGap = 18f;
+        // R12-FIX: yıldızlar/metaller artık metnin solunda AYRI ikon grubudur; metin rect'i
         // grup genişliği + 8 px'ten başlar (TMP margin'e güvenilmez, üst üste binmez).
         public const float MilestoneIconPadding = 8f;
         public const float MilestoneTextInset = MilestoneStarSize + MilestoneIconPadding;
+
+        // INT-MODALS: P10/P11B/P12 rapor sanatı (Art/Generated anahtarları).
+        public const string DecorFrameKey = "report_decor_frame";
+        public const string StampProfitKey = "report_stamp_profit";
+        public const string StampLossKey = "report_stamp_loss";
+        public const string DecorReceiptKey = "ui_rep_decor_receipt_a";
+        public const string DecorBanknotesKey = "ui_rep_decor_banknotes_a";
+        public const string DecorGoldBagKey = "ui_rep_decor_goldbag_a";
+        public const string MedalBronzeKey = "ui_ms_medal_bronze_a";
+        public const string MedalSilverKey = "ui_ms_medal_silver_a";
+        public const string MedalGoldKey = "ui_ms_medal_gold_a";
+        public const string MedalStarKey = "ui_ms_medal_star_a";
+        public static readonly string[] RowIconKeys =
+        {
+            "income", "expense", "rent", "wages", "electric", "reputation", "heat", "trust"
+        };
+        public static readonly string[] DecorKeys = { DecorReceiptKey, DecorBanknotesKey, DecorGoldBagKey };
+        public static readonly string[] MedalKeys = { MedalBronzeKey, MedalSilverKey, MedalGoldKey, MedalStarKey };
+        public const float StampSize = 128f;
+        public const float StampLeft = 1014f;
+        public const float StampTop = 74f;
+        public const float RowIconSize = 24f;
+        public const float MetricIconSize = 18f;
+
+        /// <summary>Rapor satır ikonu anahtarı: gider kalemi eşlemesi + gelir/gider genel ikonu.</summary>
+        public static string RowIconKey(string label, bool expense)
+        {
+            string key = (label ?? "").Trim().ToLowerInvariant();
+            if (key == "rent") return "rent";
+            if (key == "wages") return "wages";
+            if (key == "electricity") return "electric";
+            return expense ? "expense" : "income";
+        }
+
+        /// <summary>Satır ikonu dosya anahtarı (ui_rep_icon_&lt;key&gt;_a).</summary>
+        public static string RowIconSpriteKey(string iconKey)
+        {
+            return "ui_rep_icon_" + (iconKey ?? "") + "_a";
+        }
+
+        /// <summary>KEY METRICS satırı (0 itibar, 1 ısı, 2 müşteri güveni) ikon anahtarı.</summary>
+        public static string MetricIconKey(int index)
+        {
+            if (index == 0) return "reputation";
+            if (index == 1) return "heat";
+            return "trust";
+        }
+
+        /// <summary>Sonuç damgası: kayıp LOSS, kâr PROFIT, başabaş damgasız.</summary>
+        public static string StampKeyForAmount(int amount)
+        {
+            return amount < 0 ? StampLossKey : (amount > 0 ? StampProfitKey : "");
+        }
+
+        /// <summary>Tamamlanan milestone rozeti (0..3): bronz, gümüş, altın, yıldız rozeti.</summary>
+        public static string MedalKeyForIndex(int index)
+        {
+            return MedalKeys[Mathf.Clamp(index, 0, MedalKeys.Length - 1)];
+        }
         public const float MilestoneNotesTop = 554f;
         public const float MilestoneNotesHeight = 138f;
 
@@ -159,6 +218,22 @@ namespace HouseEdge.UI
             public int Value;
         }
 
+        [Header("Rapor sanatı (Art/Generated; SceneBuilder bağlar)")]
+        [SerializeField] private Sprite stampProfitSprite;
+        [SerializeField] private Sprite stampLossSprite;
+        [SerializeField] private Sprite reportIconIncome;
+        [SerializeField] private Sprite reportIconExpense;
+        [SerializeField] private Sprite reportIconRent;
+        [SerializeField] private Sprite reportIconWages;
+        [SerializeField] private Sprite reportIconElectric;
+        [SerializeField] private Sprite reportIconReputation;
+        [SerializeField] private Sprite reportIconHeat;
+        [SerializeField] private Sprite reportIconTrust;
+        [SerializeField] private Sprite medalBronzeSprite;
+        [SerializeField] private Sprite medalSilverSprite;
+        [SerializeField] private Sprite medalGoldSprite;
+        [SerializeField] private Sprite medalStarSprite;
+
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
         private NightController _nightController;
@@ -182,6 +257,8 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _expenseTotal;
         private TextMeshProUGUI _customersText;
         private TextMeshProUGUI[] _metricValues;
+        private Image[] _metricDots;
+        private Image _resultStamp;
         private RectTransform[] _chartBars;
         private Image[] _chartBarImages;
         private TextMeshProUGUI[] _chartLabels;
@@ -317,6 +394,7 @@ namespace HouseEdge.UI
             _netText = UiLookup.FindText(transform, "NetProfitCard/NetProfitText");
             _netCardImage = UiLookup.FindImage(transform, "NetProfitCard");
             _netCardOutline = _netCardImage != null ? _netCardImage.GetComponent<Outline>() : null;
+            _resultStamp = UiLookup.FindImage(transform, "ResultStamp");
             if (_incomeLabels == null || _incomeLabels.Length != MaxIncomeRows)
             {
                 _incomeLabels = new TextMeshProUGUI[MaxIncomeRows];
@@ -372,6 +450,15 @@ namespace HouseEdge.UI
                 for (int i = 0; i < 3; i++)
                 {
                     _metricValues[i] = UiLookup.FindText(transform, "KeyMetricsCard/Metric" + keys[i] + "Value");
+                }
+            }
+            if (_metricDots == null || _metricDots.Length != 3)
+            {
+                string[] keys = { "Reputation", "Heat", "Trust" };
+                _metricDots = new Image[3];
+                for (int i = 0; i < 3; i++)
+                {
+                    _metricDots[i] = UiLookup.FindImage(transform, "KeyMetricsCard/Metric" + keys[i] + "Dot");
                 }
             }
             if (_chartBars == null || _chartBars.Length != SevenNightCount)
@@ -600,8 +687,18 @@ namespace HouseEdge.UI
                 var obj = new GameObject("MilestoneStar" + i, typeof(RectTransform), typeof(Image));
                 obj.transform.SetParent(groupObj.transform, false);
                 var image = obj.GetComponent<Image>();
-                image.sprite = star;
-                image.color = UiTheme.Gold400;
+                Sprite medal = MedalSpriteForIndex(i);
+                if (medal != null)
+                {
+                    image.sprite = medal;
+                    image.color = Color.white;
+                    image.preserveAspect = true;
+                }
+                else
+                {
+                    image.sprite = star;
+                    image.color = UiTheme.Gold400;
+                }
                 image.raycastTarget = false;
                 var rect = obj.GetComponent<RectTransform>();
                 rect.anchorMin = new Vector2(0f, 1f);
@@ -640,6 +737,75 @@ namespace HouseEdge.UI
             notesRect.sizeDelta = new Vector2(Mathf.Max(60f, _notesBaseSize.x - inset), _notesBaseSize.y);
             // Eski sürümün bıraktığı TMP margin kalıntısı varsa sıfırlanır.
             _notesText.margin = _notesBaseMargin;
+        }
+
+        // ------------------------------------------------------------------
+        // INT-MODALS: P11B/P12 rapor sanatı (ikon, damga, madalya) bağlama.
+        // Sprite yoksa eski nokta/yıldız/damgasız görünüm korunur.
+        // ------------------------------------------------------------------
+
+        private Sprite MedalSpriteForIndex(int index)
+        {
+            switch (Mathf.Clamp(index, 0, 3))
+            {
+                case 0: return medalBronzeSprite;
+                case 1: return medalSilverSprite;
+                case 2: return medalGoldSprite;
+                default: return medalStarSprite;
+            }
+        }
+
+        private Sprite ReportIconSprite(string key)
+        {
+            switch (key)
+            {
+                case "income": return reportIconIncome;
+                case "expense": return reportIconExpense;
+                case "rent": return reportIconRent;
+                case "wages": return reportIconWages;
+                case "electric": return reportIconElectric;
+                case "reputation": return reportIconReputation;
+                case "heat": return reportIconHeat;
+                case "trust": return reportIconTrust;
+                default: return null;
+            }
+        }
+
+        private void ApplyRowIcon(Image target, string label, bool expense)
+        {
+            if (target == null) return;
+            Sprite sprite = ReportIconSprite(RowIconKey(label, expense));
+            if (sprite == null) return;
+            target.sprite = sprite;
+            target.type = Image.Type.Simple;
+            target.preserveAspect = true;
+            target.color = Color.white;
+        }
+
+        private void ApplyMetricIcons()
+        {
+            if (_metricDots == null) return;
+            for (int i = 0; i < _metricDots.Length && i < 3; i++)
+            {
+                Image dot = _metricDots[i];
+                if (dot == null) continue;
+                Sprite sprite = ReportIconSprite(MetricIconKey(i));
+                if (sprite == null) continue;
+                dot.sprite = sprite;
+                dot.type = Image.Type.Simple;
+                dot.preserveAspect = true;
+                dot.color = Color.white;
+            }
+        }
+
+        private void ApplyResultStamp(int amount)
+        {
+            if (_resultStamp == null) return;
+            Sprite stamp = amount < 0 ? stampLossSprite : (amount > 0 ? stampProfitSprite : null);
+            _resultStamp.sprite = stamp;
+            _resultStamp.enabled = stamp != null;
+            _resultStamp.color = Color.white;
+            _resultStamp.preserveAspect = true;
         }
 
         /// <summary>NEXT NIGHT altın CTA: basınca pop + açılışta kısa nabız.</summary>
@@ -820,8 +986,8 @@ namespace HouseEdge.UI
         {
             List<ReportRow> income = BuildIncomeRows(report);
             List<ReportRow> expenses = BuildExpenseRows(report);
-            FillRows(_incomeLabels, _incomeValues, _incomeDots, _incomeRowRoots, income);
-            FillRows(_expenseLabels, _expenseValues, _expenseDots, _expenseRowRoots, expenses);
+            FillRows(_incomeLabels, _incomeValues, _incomeDots, _incomeRowRoots, income, false);
+            FillRows(_expenseLabels, _expenseValues, _expenseDots, _expenseRowRoots, expenses, true);
             SetEmptyColumn(_incomeEmptyText, income.Count == 0);
             SetEmptyColumn(_expenseEmptyText, expenses.Count == 0);
             int totalIncome = SumAmounts(income);
@@ -836,6 +1002,7 @@ namespace HouseEdge.UI
                 report.ReputationDelta >= 0f);
             SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
             SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
+            ApplyMetricIcons();
 
             List<NightNetPoint> venueHistory = ResolveNightHistory("venue", state != null ? state.SaveId : "");
             RecordNightHistory(venueHistory, report.NightNumber, report.NetProfit);
@@ -895,8 +1062,8 @@ namespace HouseEdge.UI
         private void FillStreet(StreetNightReport report)
         {
             BuildStreetRows(report, out var income, out var expenses);
-            FillRows(_incomeLabels, _incomeValues, _incomeDots, _incomeRowRoots, income);
-            FillRows(_expenseLabels, _expenseValues, _expenseDots, _expenseRowRoots, expenses);
+            FillRows(_incomeLabels, _incomeValues, _incomeDots, _incomeRowRoots, income, false);
+            FillRows(_expenseLabels, _expenseValues, _expenseDots, _expenseRowRoots, expenses, true);
             SetEmptyColumn(_incomeEmptyText, income.Count == 0);
             SetEmptyColumn(_expenseEmptyText, expenses.Count == 0);
             UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(SumAmounts(income)));
@@ -909,6 +1076,7 @@ namespace HouseEdge.UI
                 report.ReputationDelta >= 0f);
             SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
             SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
+            ApplyMetricIcons();
 
             GameSession session = GameSession.Instance;
             GameState state = session != null ? session.State : null;
@@ -951,8 +1119,8 @@ namespace HouseEdge.UI
             return rowIndex >= 0 && rowIndex < rowCount;
         }
 
-        private static void FillRows(TextMeshProUGUI[] labels, TextMeshProUGUI[] values, Image[] dots,
-            Transform[] rowRoots, List<ReportRow> rows)
+        private void FillRows(TextMeshProUGUI[] labels, TextMeshProUGUI[] values, Image[] dots,
+            Transform[] rowRoots, List<ReportRow> rows, bool expense)
         {
             if (labels == null || values == null) return;
             int rowCount = rows != null ? rows.Count : 0;
@@ -961,6 +1129,7 @@ namespace HouseEdge.UI
                 bool has = IsRowFilled(i, rowCount);
                 UiLookup.SetText(labels[i], has ? rows[i].Label : "");
                 UiLookup.SetText(values[i], has ? rows[i].Value : "");
+                if (has && dots != null && i < dots.Length) ApplyRowIcon(dots[i], rows[i].Label, expense);
                 if (labels[i] != null) labels[i].gameObject.SetActive(has);
                 if (values[i] != null) values[i].gameObject.SetActive(has);
                 if (dots != null && i < dots.Length && dots[i] != null) dots[i].gameObject.SetActive(has);
@@ -1050,6 +1219,7 @@ namespace HouseEdge.UI
             if (_netLabel != null) _netLabel.color = NetResultLabelColor(amount);
             if (_netCardImage != null) _netCardImage.color = NetResultSurfaceColor(amount);
             if (_netCardOutline != null) _netCardOutline.effectColor = NetResultBorderColor(amount);
+            ApplyResultStamp(amount);
             // UI-G4 / MR-07: NET sayısı 0 → değer rulmanı (0.5 sn), kart kısa parlar.
             EnsureNetJuice();
             if (_netCountUp != null) _netCountUp.Play(netValue, NetCountDurationSeconds);

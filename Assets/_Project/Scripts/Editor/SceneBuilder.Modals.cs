@@ -1960,6 +1960,31 @@ namespace HouseEdge.Editor
             staffKeys.Sort(StringComparer.Ordinal);
             for (int i = 0; i < staffKeys.Count; i++) staffSprites.Add(ctx.Sprites[staffKeys[i]]);
             SetSerializedSpriteArray(panelComponent, "staffSprites", staffSprites);
+
+            // INT-MODALS (P12-16..19): rol (10), trait (6), stat (4) ikon sayfaları
+            // öğe öğe dilimlenmiş sprite'lar; atama kartı düz dokusu (9-slice değil).
+            // Diziler StaffPanel.RoleIconKeys/TraitIconKeys/StatIconKeys sırasıyla aynıdır.
+            SetSerializedSpriteArray(panelComponent, "roleIconSprites",
+                BuildSpriteList(ctx, StaffPanel.RoleIconKeys));
+            SetSerializedSpriteArray(panelComponent, "traitIconSprites",
+                BuildSpriteList(ctx, StaffPanel.TraitIconKeys));
+            SetSerializedSpriteArray(panelComponent, "statIconSprites",
+                BuildSpriteList(ctx, StaffPanel.StatIconKeys));
+            SetSerializedRef(panelComponent, "assignmentCardSprite",
+                FindSprite(ctx, StaffPanel.AssignmentCardKey));
+        }
+
+        private static List<UnityEngine.Object> BuildSpriteList(BuilderContext ctx, string[] keys)
+        {
+            var list = new List<UnityEngine.Object>();
+            if (keys == null) return list;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                Sprite sprite = FindSprite(ctx, keys[i]);
+                if (sprite == null) Debug.LogWarning("[SceneBuilder] Personel sanat sprite'ı bulunamadı: " + keys[i]);
+                list.Add(sprite);
+            }
+            return list;
         }
 
         private static void StyleSectionHeading(Transform heading, float fontSize)
@@ -1986,10 +2011,23 @@ namespace HouseEdge.Editor
         // altta altın NEXT NIGHT (ContinueButton adı korunur) + Total Cash.
         private static void BuildNightReportPanel(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<NightReportPanel>();
+            var reportPanel = root.gameObject.AddComponent<NightReportPanel>();
             AddModalDim(root);
             var panel = PanelRoot(ctx, root, "ReportPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-600f, -390f), new Vector2(600f, 390f), PanelVariant.Navy);
+            // INT-MODALS (P10): rapor dekor çerçevesi/arka planı tüm panelin altına
+            // gerilir; içerik kartları üstünde kalır (kontrast ve tıklama hedefleri aynı).
+            var decorFrameObj = Child(panel, "ReportDecorFrame", typeof(RectTransform), typeof(Image));
+            var decorFrameImage = decorFrameObj.GetComponent<Image>();
+            decorFrameImage.sprite = FindSprite(ctx, NightReportPanel.DecorFrameKey);
+            decorFrameImage.color = decorFrameImage.sprite != null ? Color.white : new Color(0f, 0f, 0f, 0f);
+            decorFrameImage.preserveAspect = false;
+            decorFrameImage.raycastTarget = false;
+            var decorFrameRect = decorFrameObj.GetComponent<RectTransform>();
+            decorFrameRect.anchorMin = Vector2.zero;
+            decorFrameRect.anchorMax = Vector2.one;
+            decorFrameRect.offsetMin = Vector2.zero;
+            decorFrameRect.offsetMax = Vector2.zero;
             AddModalHeader(ctx, panel, "END OF NIGHT REPORT", UiTheme.HudMoonIconKey, true);
 
             // Sol sütun: INCOME
@@ -2016,7 +2054,8 @@ namespace HouseEdge.Editor
                 ApplyCardStyle(ctx, dotImage);
                 dotImage.color = UiTheme.Gold400;
                 dotImage.raycastTarget = false;
-                PlaceTopLeft(dot.transform, 20f, 10f, 16f, 16f);
+                // INT-MODALS (P11B): satır ikonu 24 px (ikon yoksa altın nokta fallback).
+                PlaceTopLeft(dot.transform, 12f, 6f, NightReportPanel.RowIconSize, NightReportPanel.RowIconSize);
                 var label = MakeText(ctx, rowObj.transform, "IncomeRow" + i + "Label", "", 20f,
                     TextAlignmentOptions.Left, false, UiTheme.Light100);
                 label.textWrappingMode = TextWrappingModes.NoWrap;
@@ -2056,6 +2095,8 @@ namespace HouseEdge.Editor
                 TextAlignmentOptions.Left, false, UiTheme.ModalMuted);
             customers.verticalAlignment = VerticalAlignmentOptions.Middle;
             PlaceTopLeft(customers.transform, 20f, 428f, 316f, 32f);
+            // INT-MODALS (P11B): boş alt alana rapor dekoru (banknot destesi).
+            AddReportDecorImage(ctx, income.transform, "DecorBanknotes", NightReportPanel.DecorBanknotesKey, 224f, 468f, 104f);
 
             // Orta sütun: EXPENSES
             var expenses = MakeNavySubCard(ctx, panel, "ExpensesColumn", UiTheme.Navy700);
@@ -2080,7 +2121,7 @@ namespace HouseEdge.Editor
                 ApplyCardStyle(ctx, dotImage);
                 dotImage.color = UiTheme.ModalDanger;
                 dotImage.raycastTarget = false;
-                PlaceTopLeft(dot.transform, 20f, 9f, 14f, 14f);
+                PlaceTopLeft(dot.transform, 12f, 4f, NightReportPanel.RowIconSize, NightReportPanel.RowIconSize);
                 var label = MakeText(ctx, rowObj.transform, "ExpenseRow" + i + "Label", "", 20f,
                     TextAlignmentOptions.Left, false, UiTheme.Light100);
                 label.textWrappingMode = TextWrappingModes.NoWrap;
@@ -2115,6 +2156,9 @@ namespace HouseEdge.Editor
             ApplyFont(totalExpenseValue, ctx.BodyBoldFont ?? ctx.BodyFont);
             totalExpenseValue.verticalAlignment = VerticalAlignmentOptions.Middle;
             PlaceTopLeft(totalExpenseValue.transform, 190f, 410f, 146f, 36f);
+            // INT-MODALS (P11B): gider sütunu altına fiş + altın torbası dekoru.
+            AddReportDecorImage(ctx, expenses.transform, "DecorReceipt", NightReportPanel.DecorReceiptKey, 210f, 466f, 108f);
+            AddReportDecorImage(ctx, expenses.transform, "DecorGoldBag", NightReportPanel.DecorGoldBagKey, 58f, 472f, 100f);
 
             // Sağ sütun: NET PROFIT + KEY METRICS + 7-NIGHT PERFORMANCE + LOAN REMINDER
             // x=760, genişlik 400 -> sağ kenar 1160 (iç altın çerçeveden 18 px pay;
@@ -2143,6 +2187,19 @@ namespace HouseEdge.Editor
             netIcon.raycastTarget = false;
             PlaceTopLeft(netIconObj.transform, 320f, 18f, 64f, 64f);
 
+            // INT-MODALS (P10/P12): NET kartı sağ üstüne binen LOSS/PROFIT damgası;
+            // runtime SetNetResult ile kayıp/kâr sprite'ını değiştirir (başabaşta gizler).
+            var stampObj = Child(panel, "ResultStamp", typeof(RectTransform), typeof(Image));
+            var stampImage = stampObj.GetComponent<Image>();
+            stampImage.sprite = FindSprite(ctx, NightReportPanel.StampLossKey);
+            stampImage.enabled = stampImage.sprite != null;
+            stampImage.color = Color.white;
+            stampImage.preserveAspect = true;
+            stampImage.raycastTarget = false;
+            PlaceTopLeft(stampObj.transform, NightReportPanel.StampLeft, NightReportPanel.StampTop,
+                NightReportPanel.StampSize, NightReportPanel.StampSize);
+            stampObj.transform.localRotation = Quaternion.Euler(0f, 0f, -6f);
+
             var metrics = MakeNavySubCard(ctx, panel, "KeyMetricsCard", UiTheme.Navy700);
             PlaceTopLeft(metrics.transform, 760f, 208f, 400f, 132f);
             var metricsTitle = MakeTextRole(ctx, metrics.transform, "KeyMetricsTitle", "KEY METRICS", TextRole.Caption,
@@ -2160,7 +2217,7 @@ namespace HouseEdge.Editor
                 ApplyCardStyle(ctx, dot.GetComponent<Image>());
                 dot.GetComponent<Image>().color = i == 0 ? UiTheme.Gold400 : (i == 1 ? UiTheme.ModalDanger : UiTheme.ModalSuccess);
                 dot.GetComponent<Image>().raycastTarget = false;
-                PlaceTopLeft(dot.transform, 16f, y + 7f, 12f, 12f);
+                PlaceTopLeft(dot.transform, 14f, y + 4f, NightReportPanel.MetricIconSize, NightReportPanel.MetricIconSize);
                 var mLabel = MakeText(ctx, metrics.transform, "Metric" + metricKeys[i] + "Label", metricNames[i], 18f,
                     TextAlignmentOptions.Left, false, UiTheme.Light100);
                 mLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -2257,6 +2314,43 @@ namespace HouseEdge.Editor
             ApplyFont(totalCash, ctx.BodyBoldFont ?? ctx.BodyFont);
             totalCash.verticalAlignment = VerticalAlignmentOptions.Middle;
             PlaceTopLeft(totalCash.transform, 760f, 702f, 400f, 38f);
+
+            // INT-MODALS: P10/P11B/P12 rapor sprite'ları prefab'a gömülür; eski
+            // prefab'da alanlar boş kalır ve nokta/yıldız/damgasız fallback çalışır.
+            SetSerializedRef(reportPanel, "stampProfitSprite", FindSprite(ctx, NightReportPanel.StampProfitKey));
+            SetSerializedRef(reportPanel, "stampLossSprite", FindSprite(ctx, NightReportPanel.StampLossKey));
+            SetSerializedRef(reportPanel, "reportIconIncome",
+                FindSprite(ctx, NightReportPanel.RowIconSpriteKey("income")));
+            SetSerializedRef(reportPanel, "reportIconExpense",
+                FindSprite(ctx, NightReportPanel.RowIconSpriteKey("expense")));
+            SetSerializedRef(reportPanel, "reportIconRent",
+                FindSprite(ctx, NightReportPanel.RowIconSpriteKey("rent")));
+            SetSerializedRef(reportPanel, "reportIconWages",
+                FindSprite(ctx, NightReportPanel.RowIconSpriteKey("wages")));
+            SetSerializedRef(reportPanel, "reportIconElectric",
+                FindSprite(ctx, NightReportPanel.RowIconSpriteKey("electric")));
+            SetSerializedRef(reportPanel, "reportIconReputation",
+                FindSprite(ctx, NightReportPanel.RowIconSpriteKey("reputation")));
+            SetSerializedRef(reportPanel, "reportIconHeat",
+                FindSprite(ctx, NightReportPanel.RowIconSpriteKey("heat")));
+            SetSerializedRef(reportPanel, "reportIconTrust",
+                FindSprite(ctx, NightReportPanel.RowIconSpriteKey("trust")));
+            SetSerializedRef(reportPanel, "medalBronzeSprite", FindSprite(ctx, NightReportPanel.MedalBronzeKey));
+            SetSerializedRef(reportPanel, "medalSilverSprite", FindSprite(ctx, NightReportPanel.MedalSilverKey));
+            SetSerializedRef(reportPanel, "medalGoldSprite", FindSprite(ctx, NightReportPanel.MedalGoldKey));
+            SetSerializedRef(reportPanel, "medalStarSprite", FindSprite(ctx, NightReportPanel.MedalStarKey));
+        }
+
+        private static void AddReportDecorImage(BuilderContext ctx, Transform parent, string name, string spriteKey,
+            float x, float top, float size)
+        {
+            var obj = Child(parent, name, typeof(RectTransform), typeof(Image));
+            var image = obj.GetComponent<Image>();
+            image.sprite = FindSprite(ctx, spriteKey);
+            image.color = image.sprite != null ? new Color(1f, 1f, 1f, 0.94f) : new Color(0f, 0f, 0f, 0f);
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            PlaceTopLeft(obj.transform, x, top, size, size);
         }
 
         // Lacivert modal içi yuvarlak alt kart (krem kart sprite'ı lacivert tonuyla).
@@ -2360,6 +2454,25 @@ namespace HouseEdge.Editor
                         sprite = art
                     });
                 }
+            }
+
+            // INT-MODALS (P12-23): sağ içerik sütununun altına ince kâğıt dokusu
+            // (9-slice 64, koyu lacivert tint); başlık/gövde/seçenekler üstünde kalır.
+            Sprite decisionPaper = FindSprite(ctx, DecisionEventCard.PaperTextureKey);
+            if (decisionPaper != null)
+            {
+                var paperObj = Child(card, "PaperBackdrop", typeof(RectTransform), typeof(Image));
+                var paperImage = paperObj.GetComponent<Image>();
+                paperImage.sprite = decisionPaper;
+                paperImage.type = Image.Type.Sliced;
+                paperImage.color = DecisionEventCard.PaperBackdropTint;
+                paperImage.raycastTarget = false;
+                PlaceTopLeft(paperObj.transform, DecisionEventCard.PaperBackdropLeft,
+                    DecisionEventCard.PaperBackdropTop,
+                    DecisionEventCard.PanelWidth - DecisionEventCard.PaperBackdropLeft
+                        - DecisionEventCard.PaperBackdropRight,
+                    DecisionEventCard.PanelHeight - DecisionEventCard.PaperBackdropTop
+                        - DecisionEventCard.PaperBackdropBottom);
             }
 
             // Üstte altın çerçeveli sekme: dış altın, iç lacivert.
