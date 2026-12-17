@@ -5855,3 +5855,101 @@ Flat-color 2.5D isometric PC tycoon game art set in a late-1980s fictional harbo
 ```text
 Flat-color 2.5D isometric PC tycoon game art set in a late-1980s fictional harbor city underground casino. Clean vector-like rounded shapes, flat color fills with only one simple cel-shadow tone, thin dark outline (#29202B), no gradients, no photorealism, no 3D-render look and no painterly texture. When a character appears, draw a chibi standing idle in 3/4 front view from slightly above: oversized round head about 45% of total height, small body, simple dot or minimal facial features, arms relaxed, full body centered with generous margin and nothing cropped. When a portrait is requested, show the same chibi character head-and-shoulders with the face clearly readable. When a room appears, draw an isometric cutaway interior from slightly above with two walls visible. When the Subject line asks for a single wardrobe layer, show only that layer and no person. When the Subject line asks for a base body, a single wardrobe layer or a single wardrobe-shop piece, use the same canvas size (3:4 vertical), the same head position and head size, and the same hand, foot and wrist positions where they apply, exactly as in the player base-body reference image when one is provided, so the layer overlays the base with no scaling or shifting. When the Subject line asks for an isometric object sprite, draw a single object in 2:1 dimetric isometric view (camera 30° above horizon, 45° rotated), front facing toward the lower-left. Use the angle template image ONLY for camera angle, footprint and overall height; do NOT copy any shapes from it. Design the object yourself with rich, characterful detail in the style sheet's look (like the detail level of the isometric room in the style sheet). The object must fill about 75–80% of the canvas, centered, with clean edges, and the background must be a perfectly flat solid #E6E6E6 with no lines, grids or marks. Standing on an invisible floor, no cast shadow. Keep silhouettes simple and readable at very small size. Use one solid flat light-grey background (#E6E6E6), no floor, shadow or props, unless the Subject line says 'full-scene background'. No text, letters, numbers, logos, UI or watermark unless the Subject line explicitly requests the words HOUSE EDGE or a blank UI template. One subject only and no extra characters, unless the Subject line describes a full-scene background or the multi-panel style sheet, in which case draw exactly the elements the Subject line lists and no others. Subject: full-scene background illustration for a decision card, a single full-bleed vertical 3:4 narrative scene set in a late-1980s fictional harbor-city casino tycoon game, NOT a transparent sprite, NOT an isometric object sprite, NOT a character sheet and NOT a UI screen. The illustration fills the whole 768×1024 canvas with an opaque painted background (no transparent background and no flat #E6E6E6 key colour). It will be shown inside a small 3:4 portrait panel on a navy-and-gold decision card, so compose for a safe 300×400 crop: keep all faces, hands and key props inside the central safe area, roughly the middle 70% of the height (from 15% to 85% of the canvas height) and at least 10% clear of the left and right edges; keep the bottom 15% of the canvas as a calm, plain, dark navy area (simple floor or shadow only, with no faces, hands, text or busy props) reserved for the card's category plate, and keep the top 10% as simple background headroom. Draw the characters in the game's chibi family: large round heads, small bodies, simple dot eyes with minimal eyebrows and mouths, clear readable emotions, flat 2-tone colours with ONE hard cel-shadow tone per shape, bold dark outline #29202B about 8–10 px, a simple flat two-layer background (figures in front, simplified interior or street wall behind) and warm amber/gold lighting with deep navy shadows that matches the navy-and-gold card frame. NO gradients, NO airbrush, NO blurred glow, NO photorealism, NO 3D render, NO painterly texture. NO text, NO letters, NO words, NO numbers, NO logos, NO lettered signs, NO lettered badges, NO lettered banknotes, NO newspaper words, NO UI, NO frames, NO watermark anywhere — any writing, signage, label or document is drawn only as blank flat shapes or abstract bars. Scene: a quiet, ominous debt collection at a dim desk in the back office. At the centre-left sits the loan shark Rıza: a chibi man with slicked-back black hair, heavy dark eyebrows, sharp cheekbones, a black suit jacket (#2E3442 with #1E2431 shadow) over a dark red patterned shirt (#8E2F36), a cold unreadable frown, one hand resting on a thick red ledger book (#8E2F36 with #6B1F2A shadow) with a gold ribbon bookmark and the other holding a large pair of steel scissors (#A7B0B8 with #7B858F shadow) over a loose blank IOU paper slip. At the centre-right, the nervous debtor (a chibi venue owner with dark hair, small moustache, rumpled cream shirt, loose dark tie, sweat drops) leans back in his chair with both palms raised in a worried pleading gesture. Setting: a dark wooden desk (#7A4A2E with #56311E shadow) between them with the red ledger, two blank IOU slips showing only abstract grey bars (NO letters or numbers), the steel scissors and a small ink bottle; behind them a dark wood-panelled wall and a shadowed filing cabinet; a single low-hanging warm amber desk lamp (#F6C34E/#E7A24A) casts a small flat pool of light, with deep navy-blue shadows (#141D29/#1B2438) everywhere else. Mood: hushed, intimidating, tense; the scissors only rest over paper, no violence or blood, no threat with a weapon. Keep both faces between 20% and 44% from the top, the ledger, scissors and pleading hands in the middle 48%–80% band, and the bottom 15% a calm dark desk front and navy shadow.
 ```
+
+---
+
+## P11 — Sanat istek paketi (mini oyunlar, ikon/harita/sokak, hikâye/mekân)
+
+> **Tarih:** 17 Aralık 2026 · **Durum:** yalnız doküman + gitignore'lı teslim paketi; oyun kodu/asset entegrasyonu yapılmadı, görsel üretilmedi (Nano Banana 3'e gönderilmek üzere prompt/teslim paketi hazırlandı).
+> **Kaynak:** `docs/qa/VISUAL_AUDIT_2026-12-17.md` (V05, V06, V10–V13, V15–V22, V30–V32, V49, V50, V57; WP-2, WP-10, WP-11, WP-12, WP-13, WP-14, WP-18); `tools/art/process_delivery.py`; `tools/art/generate_card_faces.py`; `Assets/_Project/Scripts/MiniGames/MiniGameVisualPlanner.cs` (`EuropeanWheelOrder`) ve `UI/MiniGames/VisualMiniGameViews.cs` (WP-2 rulet overlay'i, slot pencere konumları, kart ölçüleri).
+> **Paket / staging:** `references/out/packages/P11_paket/` (gitignore'lı; kök `OKUBENI.txt` + `P11A_minigames/`, `P11B_icons_map_street/`, `P11C_story_venue/` klasörleri; her birinde `README.txt`, `prompts.txt`, `refs/`). Toplu zip: `references/out/packages/P11_teslim_paketi.zip` (+ kopya `C:\Users\tuna9\Desktop\P11_teslim_paketi.zip`). Zip'ler commit edilmez.
+> **Teslim adları:** `P11A_minigames_teslim.zip`, `P11B_icons_map_street_teslim.zip`, `P11C_story_venue_teslim.zip` (veya hepsi tek `P11_teslim.zip`). Dosya adları `prompts.txt`'deki gibi birebirdir.
+> **Kapsam:** **53 istek / 53 dosya** — P11A **21** (17 çekirdek + 4 opsiyonel oyun içi ortam), P11B **18** (sayfa içlerinde 31 öğe: 8 ikon + 4 madalya + 3 rapor dekoru + 5 pin + 6 tabela + 12 prop), P11C **14** (2 gazete şablonu + 2 ara sahne + 8 chibi poz + 2 mekân dekoru). Prompt dili İngilizcedir (P11 STYLE BLOCK + Subject; her istekte ana + yedek/varyasyon); açıklamalar Türkçedir.
+> **Öncelik sırası:** (1) **P11A_minigames** — rulet → kartlar → slot → barbut → VFX → opsiyonel ortamlar; tek başına gönderilebilir. (2) **P11B_icons_map_street** — rapor ikonları → madalya/dekor → harita pinleri → sokak tabelaları → sokak propları. (3) **P11C_story_venue** — gazete şablonları → ara sahne 2/3–3/3 → gece mekânı pozları → bar/podyum dekoru.
+> **P10'da zaten üretilenler (bu pakette İSTENMEZ; `refs/` içinde referans):** 4 sokak köşesi, `casino_shell_bg`, 4 mini-game amblemi, `mg_marquee_panel_frame`, `report_stamp_loss`, `report_decor_frame`. Eksik 4 rapor görseli (`report_stamp_profit` + 3 Necmi duygu varyantı) ayrı otomasyonda üretiliyor; P11'de istenmez.
+> **Dosya adı kuralları:** Mevcut `Assets/_Project/Art/Generated` ve `Assets/_Project/Art/Cards` anahtarları ile P7/P8/P9 `DELIVERY_MANIFEST` dosyalarıyla çakışmayan yeni adlar kullanılır: `mg_roulette_*`, `mg_card_*`, `mg_slot_*`, `mg_barbut_*`, `mg_vfx_*`, `mg_bg_*` (P11A); `ui_rep_icon_*`, `ui_ms_medals_sheet_a`, `ui_rep_decor_set_a`, `map_pin_iso_*`, `itm_street_signs_sheet_a`, `art_street_props_sheet_*` (P11B); `ui_newspaper_blank_*`, `cut_opening_night_tier1_2/3`, `chr_guest_p11_*`, `chr_staff_p11_*`, `itm_bar_shelf_bottles_a`, `itm_stage_podium_decor_a` (P11C). Mevcut `.meta` dosyalarına dokunulmaz. Metin gereken alanlar (rulet çarkı/tahtası, kart köşe indeksleri, slot marquee, barbut tepsisi, tabelalar, gazete, afiş) görselde BOŞ bırakılır; yazıyı kod TMP ile basar (yalnız slot sembollerinde `BAR` ve `7` izinli).
+> **Manifest notu:** P11 teslimi işlenirken `tools/art/process_delivery.py` içine `P11_MANIFEST` eklenecektir (öneri: sprite/sheet/ikon dosyaları `ui`/`generic`, `mg_bg_*` ve `cut_*` `full_scene`, `chr_guest_p11_*` `layer` + guest_layer QC x=384 / y=933 ±25, `itm_*` `item` 512×512, `map_pin_iso_*` `item` 128×128, `ui_newspaper_blank_*` `ui` 1152×1536). Bu PR yalnız bu dokümanı değiştirir.
+
+### P11 alt paket özeti
+
+| Alt paket | Öncelik | İstek / dosya | İçerik | Teslim adı |
+|---|---|---|---|---|
+| **P11A_minigames** | 1 (tek başına gönderilebilir) | 21 / 21 (17 çekirdek + 4 opsiyonel) | Rulet çarkı (numarasız Avrupa tabanı + top + işaretçi + göbek) ve boş çuha bahis masası; J–Q–K portreli kart yüzleri (6 kart sayfası) + kart arkası; slot kabini + 6 sembol sayfası; zar 1–6 sayfası + barbut masa/tepsi; 6 ortak VFX; opsiyonel 4 oyun içi 16:9 ortam | `P11A_minigames_teslim.zip` |
+| **P11B_icons_map_street** | 2 | 18 / 18 (31 öğe) | 8× 128 px rapor ikonu; 2×2 bronz/gümüş/altın + yıldız rozeti sayfası; makbuz/banknot/altın dekor seti; 5 izometrik harita pini (YOU, rakip, mekân, etkinlik, kilometre taşı); 6'lı sokak tabelası sayfası (yazısız panelli); 2× 6'lı sokak prop/decal sayfası (12 öğe) | `P11B_icons_map_street_teslim.zip` |
+| **P11C_story_venue** | 3 | 14 / 14 | 2 dönem gazetesi boş şablonu (1152×1536); Opening Night ara sahne 2/3 ve 3/3 (1920×1080 opak; 1/3 mevcut `cut_opening_night_tier1.png`); 8 chibi guest/dealer/sanatçı poz varyantı (768×1024, x=384 / y=933); bar arkası şişe rafı + sahne podyumu dekoru (512×512) | `P11C_story_venue_teslim.zip` |
+
+### P11A dosya tablosu (öncelik sırasıyla)
+
+| Sıra | ID | Dosya | Boyut / Format | Kullanım / hedef |
+|---|---|---|---|---|
+| 01 | ART-P11A-01 | `mg_roulette_wheel_base_a.png` | 1024×1024 RGBA | Rulet çarkı tabanı; numarasız Avrupa sırası (tek 0), WP-2 overlay uyumlu |
+| 02 | ART-P11A-02 | `mg_roulette_ball_a.png` | 256×256 RGBA | Rulet topu |
+| 03 | ART-P11A-03 | `mg_roulette_pointer_a.png` | 256×256 RGBA | Rulet kazanan cep işaretçisi (altın elmas) |
+| 04 | ART-P11A-04 | `mg_roulette_hub_a.png` | 512×512 RGBA | Çark göbeği (boş merkez; sayıyı kod basar) |
+| 05 | ART-P11A-05 | `mg_roulette_felt_table_a.png` | 1240×660 RGBA | Boş yeşil çuha rulet bahis düzeni + chip halkaları |
+| 06 | ART-P11A-06 | `mg_card_court_sheet_a.png` | 1024×1024 RGBA | 3×2 J/Q/K portreli kart yüzleri (üst kırmızı, alt siyah; köşe indeksleri boş) |
+| 07 | ART-P11A-07 | `mg_card_back_a.png` | 512×720 RGBA | Kart arkası (lacivert/bordo/altın art-deco) |
+| 08 | ART-P11A-08 | `mg_slot_cabinet_body_a.png` | 1200×1300 RGBA | 1980'ler slot kabini (3 boş pencere, kol, coin tepsisi, boş marquee) |
+| 09 | ART-P11A-09 | `mg_slot_symbols_sheet_a.png` | 1344×756 RGBA | 6×2 sembol sayfası: kiraz, limon, zil, BAR, 7, elmas |
+| 10 | ART-P11A-10 | `mg_barbut_dice_sheet_a.png` | 1536×1024 RGBA | 3×2 zar yüzleri 1–6 |
+| 11 | ART-P11A-11 | `mg_barbut_table_tray_a.png` | 1344×756 opak | Barbut masa yüzeyi + boş merkez zar tepsisi |
+| 12 | ART-P11A-12 | `mg_vfx_confetti_gold_sheet_a.png` | 1344×756 RGBA | Altın konfeti 8 kare (4×2) |
+| 13 | ART-P11A-13 | `mg_vfx_coin_burst_sheet_a.png` | 1344×756 RGBA | Coin burst 8 kare (4×2) |
+| 14 | ART-P11A-14 | `mg_vfx_star_sparkle_sheet_a.png` | 1344×756 RGBA | Yıldız parıltısı 8 kare (4×2) |
+| 15 | ART-P11A-15 | `mg_vfx_chip_scatter_sheet_a.png` | 1344×756 RGBA | Fiş sıçraması 8 kare (4×2) |
+| 16 | ART-P11A-16 | `mg_vfx_win_flash_a.png` | 1024×1024 RGBA | WIN altın ışık patlaması |
+| 17 | ART-P11A-17 | `mg_vfx_loss_flash_a.png` | 1024×1024 RGBA | LOSS kızıl/lacivert darbe patlaması |
+| 18 | ART-P11A-18 | `mg_bg_hilo_table_a.png` | 1344×756 opak (opsiyonel) | Hi-Lo kart masası 16:9 ortam |
+| 19 | ART-P11A-19 | `mg_bg_roulette_scene_a.png` | 1344×756 opak (opsiyonel) | Rulet sahnesi 16:9 ortam |
+| 20 | ART-P11A-20 | `mg_bg_blackjack_table_a.png` | 1344×756 opak (opsiyonel) | Blackjack masası 16:9 ortam |
+| 21 | ART-P11A-21 | `mg_bg_barbut_corner_a.png` | 1344×756 opak (opsiyonel) | Barbut köşesi 16:9 ortam |
+
+### P11B dosya tablosu (öncelik sırasıyla)
+
+| Sıra | ID | Dosya | Boyut / Format | Kullanım / hedef |
+|---|---|---|---|---|
+| 01 | ART-P11B-01 | `ui_rep_icon_income_a.png` | 128×128 RGBA | Rapor ikonu — gelir |
+| 02 | ART-P11B-02 | `ui_rep_icon_expense_a.png` | 128×128 RGBA | Rapor ikonu — gider |
+| 03 | ART-P11B-03 | `ui_rep_icon_rent_a.png` | 128×128 RGBA | Rapor ikonu — kira |
+| 04 | ART-P11B-04 | `ui_rep_icon_wages_a.png` | 128×128 RGBA | Rapor ikonu — maaş |
+| 05 | ART-P11B-05 | `ui_rep_icon_electric_a.png` | 128×128 RGBA | Rapor ikonu — elektrik |
+| 06 | ART-P11B-06 | `ui_rep_icon_reputation_a.png` | 128×128 RGBA | Rapor ikonu — itibar |
+| 07 | ART-P11B-07 | `ui_rep_icon_heat_a.png` | 128×128 RGBA | Rapor ikonu — ısı |
+| 08 | ART-P11B-08 | `ui_rep_icon_trust_a.png` | 128×128 RGBA | Rapor ikonu — müşteri güveni |
+| 09 | ART-P11B-09 | `ui_ms_medals_sheet_a.png` | 1024×1024 RGBA | 2×2 milestone madalyaları: bronz, gümüş, altın, yıldız rozeti |
+| 10 | ART-P11B-10 | `ui_rep_decor_set_a.png` | 1344×756 RGBA | Rapor dekor seti: kıvrık makbuz, banknot destesi, altın yığını |
+| 11 | ART-P11B-11 | `map_pin_iso_you_a.png` | 128×128 RGBA | Harita pini — YOU (oyuncu mekânı, altın halkalı) |
+| 12 | ART-P11B-12 | `map_pin_iso_rival_a.png` | 128×128 RGBA | Harita pini — rakip mekân (mor neon vurgu yalnız burada) |
+| 13 | ART-P11B-13 | `map_pin_iso_venue_a.png` | 128×128 RGBA | Harita pini — mekân / arsa |
+| 14 | ART-P11B-14 | `map_pin_iso_event_a.png` | 128×128 RGBA | Harita pini — etkinlik |
+| 15 | ART-P11B-15 | `map_pin_iso_milestone_a.png` | 128×128 RGBA | Harita pini — kilometre taşı |
+| 16 | ART-P11B-16 | `itm_street_signs_sheet_a.png` | 1536×1024 RGBA | 3×2 sokak tabelası sayfası (Liquor, Pawn, Diner, Motel, Harbor Coffee, Bar; yazısız panelli) |
+| 17 | ART-P11B-17 | `art_street_props_sheet_a.png` | 1536×1024 RGBA | 3×2 sokak propları A (çöp kutusu, gazete kutusu, yangın musluğu, bank, telefon kulübesi, parkmetre) |
+| 18 | ART-P11B-18 | `art_street_props_sheet_b.png` | 1536×1024 RGBA | 3×2 sokak propları/decal B (duvar afişi, çatı tabelası, su birikintisi, koli, sandık, kâğıt/yaprak decal'ı) |
+
+### P11C dosya tablosu (öncelik sırasıyla)
+
+| Sıra | ID | Dosya | Boyut / Format | Kullanım / hedef |
+|---|---|---|---|---|
+| 01 | ART-P11C-01 | `ui_newspaper_blank_a.png` | 1152×1536 RGBA | Dönem gazetesi boş şablonu A (sabah baskısı; tüm metin alanları boş) |
+| 02 | ART-P11C-02 | `ui_newspaper_blank_b.png` | 1152×1536 RGBA | Dönem gazetesi boş şablonu B (akşam/ekstra; geniş foto, 3 sütun) |
+| 03 | ART-P11C-03 | `cut_opening_night_tier1_2.png` | 1920×1080 opak | Opening Night ara sahne 2/3 — Kara Necmi kapı çerçevesinde |
+| 04 | ART-P11C-04 | `cut_opening_night_tier1_3.png` | 1920×1080 opak | Opening Night ara sahne 3/3 — ıslak sokakta bas notası |
+| 05 | ART-P11C-05 | `chr_guest_p11_seated_toast_01.png` | 768×1024 RGBA | Oturan misafir — kadeh kaldıran adam |
+| 06 | ART-P11C-06 | `chr_guest_p11_seated_lady_01.png` | 768×1024 RGBA | Oturan misafir — kart yelpazeli kadın |
+| 07 | ART-P11C-07 | `chr_guest_p11_stand_chips_01.png` | 768×1024 RGBA | Ayakta misafir — fiş yığını tutan adam |
+| 08 | ART-P11C-08 | `chr_guest_p11_react_win_01.png` | 768×1024 RGBA | Misafir tepkisi — kazanç (iki kol havada) |
+| 09 | ART-P11C-09 | `chr_guest_p11_react_lose_01.png` | 768×1024 RGBA | Misafir tepkisi — kayıp (başını tutan) |
+| 10 | ART-P11C-10 | `chr_staff_p11_dealer_stand_01.png` | 768×1024 RGBA | Krupiye — ayakta kart karıştıran |
+| 11 | ART-P11C-11 | `chr_staff_p11_bartender_stand_01.png` | 768×1024 RGBA | Barmen — ayakta bardak silen |
+| 12 | ART-P11C-12 | `chr_staff_p11_performer_stand_01.png` | 768×1024 RGBA | Sahne sanatçısı — mikrofonlu 1980'ler solisti |
+| 13 | ART-P11C-13 | `itm_bar_shelf_bottles_a.png` | 512×512 RGBA | Bar arkası şişe rafı (izometrik eşya) |
+| 14 | ART-P11C-14 | `itm_stage_podium_decor_a.png` | 512×512 RGBA | Sahne podyumu + mikrofon + kadife perde (izometrik eşya) |
+
+### P11'de kullanılan STYLE BLOCK (her prompt'un başına aynen eklenir)
+
+```text
+Flat-color 2.5D isometric PC tycoon game art set in a late-1980s fictional harbor city underground casino, matching the hand-drawn cartoon style of the reference screenshots and P10 batch: clean vector-like rounded shapes, flat color fills with ONE hard cel-shadow tone, clean dark plum-charcoal ink outline (#29202B) of medium-thick weight, subtle flat painted grain allowed, rich 1980s palette (deep navy #141C2B, burgundy #6B1F2A, gold #F6C34E, brass #C9A45C, cream #F4EFE3, emerald felt #1C4E33, crimson #B82A28). NO gradients, NO airbrush, NO photorealism, NO 3D-render look, NO painterly texture. Characters are chibi: oversized round head about 45% of total height, small body, simple dot eyes, minimal facial features. Isometric object sprites use a 2:1 dimetric view from slightly above (camera 30° above horizon, 45° rotated), front facing toward the lower-left, filling about 75–80% of the canvas, centered, with clean edges. Unless the Subject says 'full-bleed scene', 'full-bleed opaque', or 'sprite sheet', use a perfectly flat solid light-grey background (#E6E6E6) or transparent RGBA, no floor, no cast shadow, no props. No text, letters, numbers, logos, UI or watermark anywhere unless the Subject explicitly permits the exact slot words "BAR" and "7"; where a sign, card, felt layout or label needs writing, leave that area blank because the game code prints the text on a separate layer. Only draw the elements the Subject lists.
+```
+
+> **İstek ayrıntıları:** 53 isteğin tamamı için Türkçe kompozisyon/güvenli alan/stil/negatif/QC notları ve ana + yedek İngilizce promptlar `references/out/packages/P11_paket/P11*/prompts.txt` içindedir; `refs/` klasörleri ilgili P10 batch1 görselleri, güncel r17/ahmet kareleri, mevcut sprite/kart/karakter görselleri ve `style_sheet_v01.jpg` (STY-001) ile optimize edilmiştir.
