@@ -543,6 +543,13 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite lockMedalSprite;
         [SerializeField] private Sprite cardBorderSprite;
 
+        // INT-THEME (P12): PLAN v3 Theme kartı için 3 tema illüstrasyonu
+        // (Coffeehouse/Neon Club/Palace Luxury). Boşsa eski prosedürel
+        // palet önizlemesi kullanılır.
+        [SerializeField] private Sprite themeCardArtCoffeehouse;
+        [SerializeField] private Sprite themeCardArtNeonClub;
+        [SerializeField] private Sprite themeCardArtPalace;
+
         public event Action<BuildCatalogTab> TabSelected;
         public event Action RotateRequested;
         public event Action MoveRequested;
@@ -1074,7 +1081,11 @@ namespace HouseEdge.UI
             bool themeCard = BuildCatalogRules.IsThemeCard(cardName, monogram);
             if (themeCard)
             {
-                sprite = ResolveThemePreviewSprite(title);
+                // INT-THEME: önce controller'ın ThemeKind'a göre geçirdiği P12
+                // illüstrasyonu; yoksa başlıktan çözülen P12 illüstrasyonu;
+                // o da yoksa eski prosedürel palet önizlemesi (fallback).
+                if (sprite == null) sprite = ResolveThemeArtSpriteByTitle(title);
+                if (sprite == null) sprite = ResolveThemePreviewSprite(title);
                 monogram = "";
             }
             if (sprite == null && (string.IsNullOrEmpty(monogram) || monogram.Trim().Length < 2))
@@ -1549,6 +1560,32 @@ namespace HouseEdge.UI
             cropped.name = source.name + "_fit";
             _croppedCardSprites[key] = cropped;
             return cropped;
+        }
+
+        /// <summary>
+        /// P12 tema kartı illüstrasyonu (INT-THEME): ThemeKind → atanmış sprite.
+        /// Ressam atanmamışsa veya tema kapsam dışıysa (Automatic / Retro Las Vegas)
+        /// null döner; çağıran eski prosedürel önizlemeye düşer.
+        /// </summary>
+        public Sprite ResolveThemeArtSprite(ThemeKind theme)
+        {
+            return ResolveThemeArtSpriteByKey(PlanPanelSkin.ThemeArtSpriteKey(theme));
+        }
+
+        public Sprite ResolveThemeArtSpriteByTitle(string title)
+        {
+            return ResolveThemeArtSpriteByKey(PlanPanelSkin.ThemeArtSpriteKeyForTitle(title));
+        }
+
+        private Sprite ResolveThemeArtSpriteByKey(string key)
+        {
+            switch (key)
+            {
+                case PlanPanelSkin.ThemeArtCoffeehouseKey: return themeCardArtCoffeehouse;
+                case PlanPanelSkin.ThemeArtNeonClubKey: return themeCardArtNeonClub;
+                case PlanPanelSkin.ThemeArtPalaceKey: return themeCardArtPalace;
+                default: return null;
+            }
         }
 
         /// <summary>Tema kartı için oda duvar/zemin/vurgu paletini gösteren önizleme sprite'ı.</summary>

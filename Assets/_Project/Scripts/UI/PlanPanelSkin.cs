@@ -227,6 +227,46 @@ namespace HouseEdge.UI
             return state == PlanCardState.Selected ? CardBorderGold : new Color(1f, 1f, 1f, 0f);
         }
 
+        // ------------------------------------------------------------------
+        // P12 tema/dekor kartı illüstrasyonları (INT-THEME, ART-P12-20..22)
+        // 3 tema için 4:3 opak PNG; Retro Las Vegas ve Automatic eski
+        // prosedürel palet önizlemesine düşer.
+        // ------------------------------------------------------------------
+        public const string ThemeArtCoffeehouseKey = "ui_plan_theme_card_coffeehouse_a";
+        public const string ThemeArtNeonClubKey = "ui_plan_theme_card_neonclub_a";
+        public const string ThemeArtPalaceKey = "ui_plan_theme_card_palace_a";
+        public const float ThemeArtAspect = 4f / 3f;
+
+        /// <summary>Tema türü → P12 tema kartı sprite anahtarı (yoksa "").</summary>
+        public static string ThemeArtSpriteKey(ThemeKind theme)
+        {
+            switch (theme)
+            {
+                case ThemeKind.Coffeehouse: return ThemeArtCoffeehouseKey;
+                case ThemeKind.NeonClub: return ThemeArtNeonClubKey;
+                case ThemeKind.PalaceLuxury: return ThemeArtPalaceKey;
+                default: return "";
+            }
+        }
+
+        /// <summary>Önizleme anahtarı ("coffeehouse" / "neonclub" / "palace") → sprite anahtarı.</summary>
+        public static string ThemeArtSpriteKeyForPreviewKey(string previewKey)
+        {
+            switch (previewKey)
+            {
+                case "coffeehouse": return ThemeArtCoffeehouseKey;
+                case "neonclub": return ThemeArtNeonClubKey;
+                case "palace": return ThemeArtPalaceKey;
+                default: return "";
+            }
+        }
+
+        /// <summary>Kart başlığı ("Theme: Coffeehouse" ...) → P12 tema kartı sprite anahtarı.</summary>
+        public static string ThemeArtSpriteKeyForTitle(string title)
+        {
+            return ThemeArtSpriteKeyForPreviewKey(BuildCatalogRules.ThemePreviewKey(title));
+        }
+
         public static Color ReadinessTileColor(bool ok)
         {
             return ok ? ReadinessOkBack : ReadinessWarnBack;
