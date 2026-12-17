@@ -50,6 +50,10 @@ namespace HouseEdge.Editor
         {
             root.gameObject.AddComponent<StreetPlayPanel>();
 
+            // P11B sokak dolgusu (tabela + prop + decal): nokta/NPC/HUD'nin arkasında,
+            // diorama zemini/cepheleriyle aynı düzlemde; tıklama alanlarını büyütmez.
+            BuildStreetDecor(ctx, root);
+
             // --- Oyun noktaları (H-03) ---
             var spotsRoot = Child(root, "SpotsRoot", typeof(RectTransform));
             AddRect(spotsRoot, root, "SpotsRoot", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -327,6 +331,28 @@ namespace HouseEdge.Editor
                 blockRect.sizeDelta = new Vector2(7f, 9f);
                 blockRect.anchoredPosition = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * 12.6f;
                 blockRect.localRotation = Quaternion.Euler(0f, 0f, angles[k]);
+            }
+        }
+
+        private static void BuildStreetDecor(BuilderContext ctx, Transform root)
+        {
+            var decorRoot = Child(root, "StreetDecorRoot", typeof(RectTransform));
+            AddRect(decorRoot, root, "StreetDecorRoot", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            decorRoot.transform.SetAsFirstSibling();
+            StreetDecorEntry[] entries = StreetDecorLayout.Entries;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                StreetDecorEntry entry = entries[i];
+                var decorObj = Child(decorRoot.transform, entry.SpriteKey, typeof(RectTransform), typeof(Image));
+                var image = decorObj.GetComponent<Image>();
+                image.raycastTarget = false;
+                image.color = entry.Tint;
+                image.preserveAspect = false;
+                Sprite sprite = FindSprite(ctx, entry.SpriteKey);
+                if (sprite != null) image.sprite = sprite;
+                else Debug.LogWarning("[SceneBuilder] Sokak dekor sprite'ı bulunamadı: " + entry.SpriteKey);
+                PlaceAbsolute(decorObj.transform, entry.Rect,
+                    StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
             }
         }
 
@@ -795,6 +821,7 @@ namespace HouseEdge.Editor
                 { "_themeSprites.ChipRing", "ui_tbl_chip_ring" },
                 { "_themeSprites.ChipCream", "ui_tbl_chip_cream" },
                 { "_themeSprites.ShellCup", "ui_tbl_shell_cup_a" },
+                { "_themeSprites.ShellCupEmpty", "ui_shell_cup_empty_a" },
                 { "_themeSprites.Pearl", "ui_tbl_shell_pearl" },
                 { "_themeSprites.DiceTray", "ui_tbl_dice_tray" },
                 { "_themeSprites.HiloTray", "ui_tbl_hilo_tray" },
@@ -809,6 +836,37 @@ namespace HouseEdge.Editor
                 SerializedProperty prop = serialized.FindProperty(themeSprites[i, 0]);
                 if (prop != null) prop.objectReferenceValue = FindSprite(ctx, themeSprites[i, 1]);
             }
+
+            // INT-STREET: P12 Shell kupa altı — inci ödülü (256²) eski 64² görselin
+            // yerine, boş kupa + 6 kareli kupa FX dizisi ayrı alanlara bağlanır.
+            SerializedProperty pearlProp = serialized.FindProperty("_themeSprites.Pearl");
+            if (pearlProp != null)
+                pearlProp.objectReferenceValue = FindSprite(ctx, "ui_shell_pearl_a", "ui_tbl_shell_pearl");
+            SerializedProperty cupFxProp = serialized.FindProperty("_shellCupFxSprites");
+            if (cupFxProp != null)
+            {
+                cupFxProp.arraySize = StreetMiniTableView.ShellRevealFxFrameCount;
+                for (int i = 0; i < StreetMiniTableView.ShellRevealFxFrameCount; i++)
+                {
+                    string fxKey = "ui_shell_cup_fx_0" + (i + 1) + "_a";
+                    cupFxProp.GetArrayElementAtIndex(i).objectReferenceValue = FindSprite(ctx, fxKey);
+                }
+            }
+
+            // INT-STREET: P10 sokak köşeleri — spot seçilince mini masa modalının
+            // arka perdesi (DimImage) ilgili köşe sahnesini koyu tonla gösterir.
+            SerializedProperty cornerHiLo = serialized.FindProperty("_cornerHiLoSprite");
+            if (cornerHiLo != null)
+                cornerHiLo.objectReferenceValue = FindSprite(ctx, StreetMiniTableView.CornerBackdropKey(GameKind.HiLo));
+            SerializedProperty cornerCraps = serialized.FindProperty("_cornerCrapsSprite");
+            if (cornerCraps != null)
+                cornerCraps.objectReferenceValue = FindSprite(ctx, StreetMiniTableView.CornerBackdropKey(GameKind.StreetCraps));
+            SerializedProperty cornerShell = serialized.FindProperty("_cornerShellSprite");
+            if (cornerShell != null)
+                cornerShell.objectReferenceValue = FindSprite(ctx, StreetMiniTableView.CornerBackdropKey(GameKind.ShellGame));
+            SerializedProperty cornerHighCard = serialized.FindProperty("_cornerHighCardSprite");
+            if (cornerHighCard != null)
+                cornerHighCard.objectReferenceValue = FindSprite(ctx, StreetMiniTableView.CornerBackdropKey(GameKind.HighCard));
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
