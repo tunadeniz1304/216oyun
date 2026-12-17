@@ -753,14 +753,18 @@ namespace HouseEdge.Tests
             Assert.IsFalse(HudLayout.Overlaps(topRight, hint));
 
             // Mekan sol sutunu: OBJECTIVES + 5 satirlik EVENT LOG alti, ogretici
-            // balonu ve arac cubugu ustu; plan paneli (x>=1384) ile cakismaz.
+            // balonu ve arac cubugu ustu; plan paneli (x>=1344) ile cakismaz.
             Rect planPanel = HudLayout.PlanPanelRect();
             Rect buildRibbon = HudLayout.BuildRibbonRect();
             Rect buildActionBar = HudLayout.BuildActionBarRect();
             Rect venueBubble = HudLayout.TutorialBubbleVenueCompactRect();
-            Assert.AreEqual(1384f, planPanel.x, 0.01f);
-            Assert.AreEqual(130f, planPanel.y, 0.01f);
+            Assert.AreEqual(1344f, planPanel.x, 0.01f);
+            Assert.AreEqual(112f, planPanel.y, 0.01f);
+            Assert.AreEqual(1904f, planPanel.x + planPanel.width, 0.01f);
             Assert.AreEqual(984f, planPanel.y + planPanel.height, 0.01f);
+            Assert.IsFalse(HudLayout.Overlaps(buildActionBar, planPanel), "alt aksiyon cubugu PLAN panelinin altina tasmaz");
+            Assert.IsFalse(HudLayout.Overlaps(buildActionBar, toolbar), "alt aksiyon cubugu sol ikon cubuguyla cakismaz");
+            Assert.LessOrEqual(buildActionBar.x + buildActionBar.width, planPanel.x - 16f + 0.01f);
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, objectives));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, eventLogMax));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, toolbar));
@@ -772,7 +776,7 @@ namespace HouseEdge.Tests
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, speed));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, capsule));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, HudLayout.MiniGameHostRect()));
-            Assert.LessOrEqual(leftColumn.x + leftColumn.width, 1384f - 8f);
+            Assert.LessOrEqual(leftColumn.x + leftColumn.width, 1344f - 8f);
             Assert.GreaterOrEqual(leftColumn.y - (eventLogMax.y + eventLogMax.height), 8f);
             Assert.GreaterOrEqual(bubbleDefault.y - (leftColumn.y + leftColumn.height), 8f);
 
