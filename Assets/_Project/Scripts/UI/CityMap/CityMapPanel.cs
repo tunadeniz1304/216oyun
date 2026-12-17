@@ -104,6 +104,13 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite pinDiceSprite;
         [SerializeField] private Sprite pinBreezeSprite;
         [SerializeField] private Sprite pinYouSprite;
+        // INT-STREET / P11B izometrik pin seti (map_pin_iso_*): eski düz damla
+        // pinlerin yerine geçer; boşsa eski sprite'lara geri düşülür.
+        [SerializeField] private Sprite pinIsoYouSprite;
+        [SerializeField] private Sprite pinIsoRivalSprite;
+        [SerializeField] private Sprite pinIsoVenueSprite;
+        [SerializeField] private Sprite pinIsoEventSprite;
+        [SerializeField] private Sprite pinIsoMilestoneSprite;
         [SerializeField] private Sprite pinLabelSprite;
         [SerializeField] private Sprite pinGlowSprite;
 
@@ -241,6 +248,13 @@ namespace HouseEdge.UI
             _buyButton = UiLookup.FindButton(transform, "BuyButton", OnBuyClicked);
             _buyLabel = UiLookup.FindText(transform, "BuyButton/Label");
             CacheBuyButtonDefaults();
+            // INT-STREET: P11B kilometre taşı pini CITY MILESTONES kartı ikonu olarak desteklenir.
+            Image milestoneIcon = UiLookup.FindImage(transform, "MilestonesIcon");
+            if (milestoneIcon != null && pinIsoMilestoneSprite != null)
+            {
+                milestoneIcon.sprite = pinIsoMilestoneSprite;
+                milestoneIcon.color = Color.white;
+            }
 
             _neighborhoodButtons[0] = UiLookup.FindButton(transform, "NeighborhoodHarborButton",
                 delegate { AudioManager.Click(); SelectNeighborhood(Neighborhood.Harbor); });
@@ -848,17 +862,48 @@ namespace HouseEdge.UI
             return 0;
         }
 
+        /// <summary>
+        /// P11B izometrik pin rolü: Owned → YOU, Rival → rakip, ForSale → mekân,
+        /// LockedTier (kilitli üst basamak önizlemesi) → etkinlik/özel işaret.
+        /// Null pin eski varsayılan (owned/casino) yolunu korur.
+        /// </summary>
+        public static string IsoPinRoleFor(CityMapPin pin)
+        {
+            if (pin == null) return null;
+            switch (pin.Kind)
+            {
+                case CityMapPinKind.Owned: return "you";
+                case CityMapPinKind.Rival: return "rival";
+                case CityMapPinKind.LockedTier: return "event";
+                default: return "venue";
+            }
+        }
+
         private Sprite PinSpriteFor(CityMapPin pin)
         {
-            if (pin == null) return pinCasinoSprite;
-            if (pin.Kind == CityMapPinKind.Owned) return pinCasinoSprite;
+            string role = IsoPinRoleFor(pin);
+            if (role == "you" && pinIsoYouSprite != null) return pinIsoYouSprite;
+            if (role == "rival" && pinIsoRivalSprite != null) return pinIsoRivalSprite;
+            if (role == "venue" && pinIsoVenueSprite != null) return pinIsoVenueSprite;
+            if (role == "event" && pinIsoEventSprite != null) return pinIsoEventSprite;
+            if (pin == null)
+                return pinIsoVenueSprite != null ? pinIsoVenueSprite : pinCasinoSprite;
+            if (pin.Kind == CityMapPinKind.Owned)
+                return pinIsoYouSprite != null ? pinIsoYouSprite : pinCasinoSprite;
             if (pin.Kind == CityMapPinKind.Rival)
             {
                 string rivalId = pin.Rival != null ? pin.Rival.RivalId : "";
-                if (rivalId == RivalDefaults.GoldenPalaceId) return pinCasinoSprite;
-                if (rivalId == RivalDefaults.VelvetClubId) return pinClubSprite;
-                if (rivalId == RivalDefaults.HarborCoffeeId) return pinBreezeSprite;
+                if (rivalId == RivalDefaults.GoldenPalaceId)
+                    return pinIsoRivalSprite != null ? pinIsoRivalSprite : pinCasinoSprite;
+                if (rivalId == RivalDefaults.VelvetClubId)
+                    return pinIsoRivalSprite != null ? pinIsoRivalSprite : pinClubSprite;
+                if (rivalId == RivalDefaults.HarborCoffeeId)
+                    return pinIsoRivalSprite != null ? pinIsoRivalSprite : pinBreezeSprite;
+                if (pinIsoRivalSprite != null) return pinIsoRivalSprite;
             }
+            if (pin.Kind == CityMapPinKind.LockedTier && pinIsoEventSprite != null)
+                return pinIsoEventSprite;
+            if (pinIsoVenueSprite != null) return pinIsoVenueSprite;
             switch (pin.Neighborhood)
             {
                 case Neighborhood.Market: return pinClubSprite;

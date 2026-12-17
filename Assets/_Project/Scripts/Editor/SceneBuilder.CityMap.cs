@@ -466,7 +466,8 @@ namespace HouseEdge.Editor
             Image milestonesCard = CityMapCard(ctx, canvasRoot, "CityMilestonesCard", true,
                 CityMapRightX, milestonesTop, CityMapRightWidth, milestonesHeight);
             Transform milestones = milestonesCard.transform;
-            Sprite milestoneIconSprite = FindSprite(ctx, "icon_ai_event_badge_a", "icon_ai_star_a");
+            Sprite milestoneIconSprite = FindSprite(ctx, "map_pin_iso_milestone_a",
+                "icon_ai_event_badge_a", "icon_ai_star_a");
             if (milestoneIconSprite != null)
             {
                 GameObject iconObj = Child(milestones, "MilestonesIcon", typeof(RectTransform), typeof(Image));
@@ -674,6 +675,13 @@ namespace HouseEdge.Editor
             SetSerializedRef(panelComponent, "pinDiceSprite", FindSprite(ctx, "ui_pin_dice_a"));
             SetSerializedRef(panelComponent, "pinBreezeSprite", FindSprite(ctx, "ui_pin_breeze_a"));
             SetSerializedRef(panelComponent, "pinYouSprite", FindSprite(ctx, "ui_pin_you_a"));
+            // INT-STREET: P11B izometrik pin seti (map_pin_iso_*); eski duz damlalar
+            // yedek olarak korunur (secilen pin ipucu noktasinda kalir).
+            SetSerializedRef(panelComponent, "pinIsoYouSprite", FindSprite(ctx, "map_pin_iso_you_a"));
+            SetSerializedRef(panelComponent, "pinIsoRivalSprite", FindSprite(ctx, "map_pin_iso_rival_a"));
+            SetSerializedRef(panelComponent, "pinIsoVenueSprite", FindSprite(ctx, "map_pin_iso_venue_a"));
+            SetSerializedRef(panelComponent, "pinIsoEventSprite", FindSprite(ctx, "map_pin_iso_event_a"));
+            SetSerializedRef(panelComponent, "pinIsoMilestoneSprite", FindSprite(ctx, "map_pin_iso_milestone_a"));
             // Yuvarlak etiket kapsulu: yalniz kapsul/kart sprite'i (buyuk 9-slice
             // cerceve 34-40px kapsulde bozulmasin); yoksa duz krem renk yedegi.
             SetSerializedRef(panelComponent, "pinLabelSprite",
