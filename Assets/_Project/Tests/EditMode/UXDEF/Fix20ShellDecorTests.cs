@@ -150,18 +150,23 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
-        public void HiLoChipRail_HoldsFourChipsInGridWithSelectedRing()
+        public void HiLoChipRail_HoldsFiveChipsInGridWithSelectedRing()
         {
+            // V66: raf pasif bilgi göstergesidir; alt sırayla aynı 5 fiş ve aynı seçim.
             UiLayoutRect rail = StreetMiniTableLayout.HiLoRailRect;
-            Assert.AreEqual(4, StreetMiniTableLayout.HiLoRailChipCount);
+            Assert.AreEqual(5, StreetMiniTableLayout.HiLoRailChipCount);
+            Assert.AreEqual(MiniTableTheme.BetChipCount, StreetMiniTableLayout.HiLoRailChipCount);
+            Assert.AreEqual(MiniTableTheme.BetChipValues, StreetMiniTableLayout.HiLoRailChipValues);
+            Assert.AreEqual(MiniTableTheme.BetChipLabels, StreetMiniTableLayout.HiLoRailChipLabels);
+            Assert.AreEqual("$500", StreetMiniTableLayout.HiLoRailChipLabels[4]);
             Assert.GreaterOrEqual(StreetMiniTableLayout.HiLoRailChipSize, 44f, "fisler okunur boyutta");
             Assert.Less(StreetMiniTableLayout.HiLoRailSelectedRingSize, StreetMiniTableLayout.HiLoRailCellHeight);
             Assert.Greater(StreetMiniTableLayout.HiLoRailSelectedRingSize, StreetMiniTableLayout.HiLoRailChipSize,
                 "secili halka fisin cevresini sarar");
             Assert.GreaterOrEqual(StreetMiniTableLayout.HiLoRailChipLabelFontSize, 16f);
 
-            UiLayoutRect[] cells = new UiLayoutRect[4];
-            for (int i = 0; i < 4; i++)
+            UiLayoutRect[] cells = new UiLayoutRect[StreetMiniTableLayout.HiLoRailChipCount];
+            for (int i = 0; i < cells.Length; i++)
             {
                 UiLayoutRect cell = StreetMiniTableLayout.HiLoRailCellRect(i);
                 UiLayoutRect chip = StreetMiniTableLayout.HiLoRailChipRect(i);
@@ -175,13 +180,17 @@ namespace HouseEdge.Tests.UXDEF
                 Assert.Greater(StreetMiniTableLayout.HiLoRailChipRect(i).X + StreetMiniTableLayout.HiLoRailChipSize * 0.5f,
                     cell.X);
             }
-            for (int i = 0; i < 4; i++)
-                for (int j = i + 1; j < 4; j++)
+            for (int i = 0; i < cells.Length; i++)
+                for (int j = i + 1; j < cells.Length; j++)
                     Assert.IsFalse(cells[i].Intersects(cells[j]), "hucre " + i + "/" + j + " cakismaz");
             Assert.IsTrue(StreetMiniTableLayout.HiLoRailTitleRect.Inside(rail), "raf basligi raf icinde");
-            Assert.AreNotEqual(StreetMiniTableLayout.HiLoRailChipRect(0).X, StreetMiniTableLayout.HiLoRailChipRect(1).X);
-            Assert.AreEqual(StreetMiniTableLayout.HiLoRailChipRect(0).X, StreetMiniTableLayout.HiLoRailChipRect(2).X, 0.01f);
-            Assert.Greater(StreetMiniTableLayout.HiLoRailChipRect(2).Y, StreetMiniTableLayout.HiLoRailChipRect(0).Y);
+            Assert.AreEqual(StreetMiniTableLayout.HiLoRailChipRect(0).Y, StreetMiniTableLayout.HiLoRailChipRect(2).Y, 0.01f);
+            Assert.Greater(StreetMiniTableLayout.HiLoRailChipRect(3).Y, StreetMiniTableLayout.HiLoRailChipRect(0).Y);
+            Assert.AreEqual(0, StreetMiniTableLayout.SelectedRailChipIndex(10));
+            Assert.AreEqual(4, StreetMiniTableLayout.SelectedRailChipIndex(500));
+            for (int bet = 10; bet <= 500; bet += 15)
+                Assert.AreEqual(MiniTableTheme.SelectedBetChipIndex(bet),
+                    StreetMiniTableLayout.SelectedRailChipIndex(bet), "ayni secim indeksi: " + bet);
         }
 
         // ------------------------------------------------------------

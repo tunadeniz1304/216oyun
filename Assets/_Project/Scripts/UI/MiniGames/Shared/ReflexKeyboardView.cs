@@ -54,10 +54,14 @@ namespace HouseEdge.UI
             _config = config;
         }
 
-        public void StartChallenge()
+        public void StartChallenge(string targetSequenceOverride = null)
         {
             if (_session == null || _input == null || _config == null) return;
-            _session.Start(_config);
+            var sequenceSession = _session as ReflexChallengeSession;
+            if (sequenceSession != null && !string.IsNullOrEmpty(targetSequenceOverride))
+                sequenceSession.Start(_config, targetSequenceOverride);
+            else
+                _session.Start(_config);
             _input.Reset();
             _sequence.Clear();
             ElapsedSeconds = 0f;

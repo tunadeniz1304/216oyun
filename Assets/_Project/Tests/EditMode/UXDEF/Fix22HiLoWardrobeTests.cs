@@ -275,16 +275,18 @@ namespace HouseEdge.Tests.UXDEF
         public void HiLo_SelectedChipRailMappingMatchesBetChips_AndFallbackPolicyPreserved()
         {
             Assert.AreEqual(StreetBetChips.ChipValues, StreetMiniTableLayout.HiLoRailChipValues);
-            Assert.AreEqual(4, StreetMiniTableLayout.HiLoRailChipCount);
+            Assert.AreEqual(5, StreetMiniTableLayout.HiLoRailChipCount);
             Assert.AreEqual(0, StreetMiniTableLayout.SelectedRailChipIndex(10));
             Assert.AreEqual(1, StreetMiniTableLayout.SelectedRailChipIndex(25));
             Assert.AreEqual(2, StreetMiniTableLayout.SelectedRailChipIndex(50));
             Assert.AreEqual(3, StreetMiniTableLayout.SelectedRailChipIndex(100));
+            Assert.AreEqual(4, StreetMiniTableLayout.SelectedRailChipIndex(500));
             Assert.AreEqual(1, StreetMiniTableLayout.SelectedRailChipIndex(30), "30 -> en büyük <=30 fiş (25)");
             Assert.AreEqual(0, StreetMiniTableLayout.SelectedRailChipIndex(5), "min altı -> $10");
-            Assert.AreEqual(3, StreetMiniTableLayout.SelectedRailChipIndex(500), "tavan üstü -> $100");
+            Assert.AreEqual(4, StreetMiniTableLayout.SelectedRailChipIndex(500), "tavan üstü -> $100");
             Assert.AreEqual("$10", StreetMiniTableLayout.HiLoRailChipLabels[0]);
-            Assert.AreEqual("$100", StreetMiniTableLayout.HiLoRailChipLabels[3]);
+            Assert.AreEqual("$100", StreetMiniTableLayout.HiLoRailChipLabels[3], "ucuncu etiket");
+            Assert.AreEqual("$500", StreetMiniTableLayout.HiLoRailChipLabels[4], "pasif altin fis etiketi $500");
 
             // P7 gelene kadar $10 fallback'i korunur; gerçek asset gelince otomatik birincil.
             Assert.IsTrue(StreetMiniTableView.UseChipFallback(true, true));
@@ -293,7 +295,7 @@ namespace HouseEdge.Tests.UXDEF
             Assert.AreEqual("#4A6FA5", UiTheme.ToHex(StreetMiniTableView.ChipFallbackBodyColor).ToUpperInvariant());
             Assert.GreaterOrEqual(StreetMiniTableLayout.HiLoRailChipSize, 44f);
             Assert.Greater(StreetMiniTableLayout.HiLoRailSelectedRingSize, StreetMiniTableLayout.HiLoRailChipSize);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < StreetMiniTableLayout.HiLoRailChipCount; i++)
             {
                 UiLayoutRect chip = StreetMiniTableLayout.HiLoRailChipRect(i);
                 Assert.IsTrue(chip.Inside(StreetMiniTableLayout.HiLoRailRect), "raf fişi " + i + " raf içinde");

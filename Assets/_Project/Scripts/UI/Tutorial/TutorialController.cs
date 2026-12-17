@@ -92,17 +92,55 @@ namespace HouseEdge.UI
             body = step != null ? step.TextEn : "";
             hint = step != null ? step.HintEn : "";
             venueCompact = false;
-            if (step == null || sceneName != SceneNames.Venue) return;
-            venueCompact = true;
-            hint = "";
-            if (phase == NightPhase.Open || phase == NightPhase.DecisionEvent)
-                body = VenueOpenHintBody;
-            else if (phase == NightPhase.Report)
-                body = VenueGenericHintBody;
-            else if (step.Id == "table_and_dealer" || step.Id == "get_venue" || step.Id == "open_night")
-                body = VenuePlaceTableBody;
-            else
-                body = VenuePlanHintBody;
+            if (step == null) return;
+            if (sceneName == SceneNames.Venue)
+            {
+                venueCompact = true;
+                hint = "";
+                if (phase == NightPhase.Open || phase == NightPhase.DecisionEvent)
+                    body = VenueOpenHintBody;
+                else if (phase == NightPhase.Report)
+                    body = VenueGenericHintBody;
+                else if (step.Id == "table_and_dealer" || step.Id == "get_venue" || step.Id == "open_night")
+                    body = VenuePlaceTableBody;
+                else
+                    body = VenuePlanHintBody;
+                return;
+            }
+            // V65: Night 2 hedef adımı ("$500 harita") tam genişlik diyalog yerine
+            // kompakt, kapatılabilir ipucu kartı olarak kalır.
+            if (IsCompactStreetStep(sceneName, step))
+            {
+                venueCompact = true;
+                hint = "";
+            }
+        }
+
+        public const string StreetGoalStepId = "chase_500";
+
+        /// <summary>Night 2 "$500 hedef" adımı sokakta kompakt kart olarak gösterilir.</summary>
+        public static bool IsCompactStreetStep(string sceneName, NecmiTutorialStep step)
+        {
+            return sceneName == SceneNames.Street && step != null && step.Id == StreetGoalStepId;
+        }
+
+        /// <summary>Kompakt sokak ipucu GOT IT ile kapatılabilir (ilerleme durumu değişmez).</summary>
+        public static bool CompactHintDismissible(string sceneName, NecmiTutorialStep step)
+        {
+            return IsCompactStreetStep(sceneName, step);
+        }
+
+        public static bool ShowNextButtonFor(NecmiTutorialStep step, bool compact, bool compactDismissible)
+        {
+            if (step == null) return false;
+            return step.AllowManualNext || (compact && compactDismissible);
+        }
+
+        public static bool ShowSkipButtonFor(NecmiTutorialStep step, bool compact, bool compactDismissible)
+        {
+            if (step == null) return false;
+            if (compact && (step.AllowManualNext || compactDismissible)) return false;
+            return true;
         }
 
         /// <summary>Mekân planında/gecesinde en az bir yerleşim (masa/eşya) var mı?</summary>
@@ -154,6 +192,7 @@ namespace HouseEdge.UI
         private Transform _modalScope;
         private bool _evaluating;
         private float _pollTimer;
+        private string _dismissedStepId = "";
 
         private GameObject _overlayRoot;
         private GameObject _bubbleRoot;
@@ -416,6 +455,7 @@ namespace HouseEdge.UI
             if (!force && _tutorial != null && ReferenceEquals(_boundState, state)) return;
 
             _boundState = state;
+            _dismissedStepId = "";
             if (_tutorial != null) _tutorial.Changed -= OnTutorialChanged;
             _tutorial = NecmiTutorialSession.Restore(state, LoadStepsCached());
             // Ayarlarda kapatma yalnizca balonu gizler (RefreshBubble);
@@ -494,6 +534,15 @@ namespace HouseEdge.UI
         {
             AudioManager.Click();
             EnsureTutorialFromState();
+            string sceneName = SceneManager.GetActiveScene().name;
+            NecmiTutorialStep step = _tutorial != null ? _tutorial.CurrentStep : null;
+            if (step != null && IsCompactStreetStep(sceneName, step) && !step.AllowManualNext)
+            {
+                // V65: kompakt Night 2 ipucu kapatılır; adım $500'e ulaşılınca ilerler.
+                _dismissedStepId = step.Id;
+                RefreshBubble();
+                return;
+            }
             if (_tutorial != null && _tutorial.AdvanceManually()) SaveProgress();
             RefreshBubble();
         }
@@ -589,8 +638,12 @@ namespace HouseEdge.UI
                 ResolveBubbleText(sceneName, step, phase, out body, out hint, out venueCompact);
             }
             bool hasText = !string.IsNullOrEmpty(body) || !string.IsNullOrEmpty(hint);
+            bool compactDismissible = sceneName != SceneNames.Venue && CompactHintDismissible(sceneName, step);
+            bool dismissed = step != null && !string.IsNullOrEmpty(_dismissedStepId)
+                && _dismissedStepId == step.Id && compactDismissible;
             bool show = ShouldShowBubble(approvedScene, hasStep,
-                _tutorial != null && _tutorial.IsComplete, IsDisabledInSettings, enabled, blocking, hasText);
+                _tutorial != null && _tutorial.IsComplete, IsDisabledInSettings, enabled, blocking, hasText)
+                && !dismissed;
             _bubbleRoot.SetActive(show);
             if (!show) return;
 
@@ -605,9 +658,10 @@ namespace HouseEdge.UI
             UiLookup.SetText(_bodyText, body);
             UiLookup.SetText(_hintText, hint);
             if (_hintText != null) _hintText.gameObject.SetActive(!venueCompact && !string.IsNullOrEmpty(hint));
-            if (_nextButton != null) _nextButton.gameObject.SetActive(step.AllowManualNext);
+            if (_nextButton != null)
+                _nextButton.gameObject.SetActive(ShowNextButtonFor(step, venueCompact, compactDismissible));
             if (_skipButton != null)
-                _skipButton.gameObject.SetActive(!(venueCompact && step.AllowManualNext));
+                _skipButton.gameObject.SetActive(ShowSkipButtonFor(step, venueCompact, compactDismissible));
             ApplyBubbleLayout(venueCompact, body);
         }
 

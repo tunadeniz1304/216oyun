@@ -324,7 +324,10 @@ namespace HouseEdge.UI
         private void RefreshTableIdle()
         {
             if (_tableView != null)
-                _tableView.SetCheatHint(CheatHintText(_selectedKind));
+            {
+                _tableView.SetCheatHint(CheatHintText(_selectedKind, CheatSkillNow()));
+                if (_selectedKind == GameKind.ShellGame) _tableView.SetCupsPlayable(false);
+            }
             RefreshBetRail();
             ClearActions();
             SetCheatButtonEnabled(false);
@@ -640,7 +643,15 @@ namespace HouseEdge.UI
             }
             // H-23: gece hız tuşları, klavye refleksi sürerken Space'i yutmasın.
             SetExternalPause(true);
-            _reflexView.StartChallenge();
+            if (_selectedKind == GameKind.ShellGame)
+            {
+                // V60: ekranda gösterilen hedef dizi ile klavye meydan okuması aynı olsun.
+                _reflexView.StartChallenge(ShellCheatSequence(cheatSkill));
+            }
+            else
+            {
+                _reflexView.StartChallenge();
+            }
             if (_actionsRoot != null) _actionsRoot.gameObject.SetActive(false);
             SetCheatButtonEnabled(false);
             Toast(_selectedKind == GameKind.ShellGame
@@ -748,6 +759,7 @@ namespace HouseEdge.UI
             if (_tableView != null)
             {
                 _tableView.SetCupsPlayable(false);
+                _tableView.SetShellPrompt(StreetMiniTableView.ShellCaughtPrompt);
                 _tableView.SetResult(CaughtPenaltyMessage(), false);
             }
             UiLookup.SetActive(transform, "CaughtPanel", true);
@@ -882,13 +894,33 @@ namespace HouseEdge.UI
             }
         }
 
-        private static string CheatHintText(GameKind kind)
+        private int CheatSkillNow()
+        {
+            GameState state = CurrentState();
+            return state != null && state.Player != null ? state.Player.CheatSkill : 1;
+        }
+
+        /// <summary>Üç kâğıt hile hedef dizisi; ekranda gösterilen ve klavyenin beklediği aynı dizi.</summary>
+        public static string ShellCheatSequence(int cheatSkill)
+        {
+            ReflexChallengeConfig config = StreetGameRules.BuildReflexConfig(GameKind.ShellGame, cheatSkill);
+            return ReflexChallengeSession.GenerateSequence(config);
+        }
+
+        public static string CheatHintText(GameKind kind)
+        {
+            return CheatHintText(kind, 1);
+        }
+
+        public static string CheatHintText(GameKind kind, int cheatSkill)
         {
             switch (kind)
             {
                 case GameKind.HiLo: return "Cheat: time the bar to swap the next card in your favour.";
                 case GameKind.StreetCraps: return "Cheat: stop the sweep on your call to load the dice.";
-                case GameKind.ShellGame: return "Cheat: type the shown sequence to mark the cup.";
+                case GameKind.ShellGame:
+                    return "Cheat: type " + StreetSequenceDisplay.FormatTarget(ShellCheatSequence(cheatSkill))
+                        + " to mark the cup.";
                 case GameKind.HighCard: return "Cheat: slap Space when the spotter blinks to load the draw.";
                 default: return "Cheat: keyboard only (D-08).";
             }
