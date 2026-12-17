@@ -7,6 +7,7 @@ Bu dosya proje talimatıdır: her ajan işine başlamadan önce okur. Kurallar k
 - Her iş için TAZE alt ajan aç.
 - Uzun ömürlü ajanı onlarca iş boyunca (QA turları, merge kuyruğu, düzeltme üstüne düzeltme) tekrar kullanma. Oturum ID'siyle devam yalnız aynı dosyada çok kısa bir ek iş için kullanılır.
 - Ajan context'i şişmişse görevi kes; yeni ajana dosya + çıktı referansıyla devret. Şişmiş context'le devam etme.
+- Özel roller `docs/agents/README.md` altında tanımlıdır; her çağrıda taze ajan + rol dosyası kullanılır. Build/zip yalnız kullanıcı açıkça istediğinde Release Manager ile yapılır.
 
 ## İş paketleri
 
