@@ -1310,16 +1310,22 @@ namespace HouseEdge.Editor
             var buyButton = MakeButton(ctx, panel, "BuyButton", "Buy", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Success);
             PlacePanelRect(buyButton.gameObject, buyX, WardrobeShopPanel.ButtonTop,
                 WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, buyButton, UiTheme.HudCashIconKey, UiTheme.Ink900, 18f);
+            AddButtonIcon(ctx, buyButton, UiTheme.HudCashIconKey, UiTheme.Ink900,
+                WardrobeShopPanel.ButtonIconSize, WardrobeShopPanel.ButtonIconX,
+                WardrobeShopPanel.ButtonTextRightPad);
             var equipButton = MakeButton(ctx, panel, "EquipButton", "Wear", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Secondary);
             PlacePanelRect(equipButton.gameObject, buyX + WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap,
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, equipButton, UiTheme.HudTrustHighIconKey, UiTheme.Ink900, 18f);
+            AddButtonIcon(ctx, equipButton, UiTheme.HudTrustHighIconKey, UiTheme.Ink900,
+                WardrobeShopPanel.ButtonIconSize, WardrobeShopPanel.ButtonIconX,
+                WardrobeShopPanel.ButtonTextRightPad);
             var unequipButton = MakeButton(ctx, panel, "UnequipButton", "Remove", WardrobeShopPanel.ButtonFontSize, ButtonVariant.Danger);
             PlacePanelRect(unequipButton.gameObject,
                 buyX + 2f * (WardrobeShopPanel.ButtonWidth + WardrobeShopPanel.ButtonGap),
                 WardrobeShopPanel.ButtonTop, WardrobeShopPanel.ButtonWidth, WardrobeShopPanel.ButtonHeight);
-            AddButtonIcon(ctx, unequipButton, "icon_ai_event_trash_a", UiTheme.Cream100, 18f);
+            AddButtonIcon(ctx, unequipButton, "icon_ai_event_trash_a", UiTheme.Cream100,
+                WardrobeShopPanel.ButtonIconSize, WardrobeShopPanel.ButtonIconX,
+                WardrobeShopPanel.ButtonTextRightPad);
 
             var closeButton = MakeButton(ctx, panel, "CloseButton", "Close", 22f, ButtonVariant.Secondary);
             PlacePanelRect(closeButton.gameObject, WardrobeShopPanel.CloseButtonX, WardrobeShopPanel.CloseButtonTop,
@@ -1525,7 +1531,20 @@ namespace HouseEdge.Editor
             descText.fontSizeMax = WardrobeShopPanel.DetailDescFontSize;
             descText.fontSizeMin = 14f;
             descText.verticalAlignment = VerticalAlignmentOptions.Top;
-            PlacePanelRect(descText.gameObject, padX, WardrobeShopPanel.DetailDescTop, innerWidth, 170f);
+            PlacePanelRect(descText.gameObject, padX, WardrobeShopPanel.DetailDescTop, innerWidth,
+                WardrobeShopPanel.DetailListHintTop - WardrobeShopPanel.DetailDescTop - 4f);
+
+            // V46: seçili satır listeden kaydırılınca detay kartında mini etiket.
+            var listHintText = MakeText(ctx, card, "DetailListHintText", "",
+                WardrobeShopPanel.DetailListHintFontSize, TextAlignmentOptions.TopLeft, false, UiTheme.Gold400);
+            listHintText.textWrappingMode = TextWrappingModes.Normal;
+            listHintText.overflowMode = TextOverflowModes.Ellipsis;
+            listHintText.enableAutoSizing = true;
+            listHintText.fontSizeMax = WardrobeShopPanel.DetailListHintFontSize;
+            listHintText.fontSizeMin = WardrobeShopPanel.DetailListHintFontSizeMin;
+            listHintText.verticalAlignment = VerticalAlignmentOptions.Top;
+            PlacePanelRect(listHintText.gameObject, padX, WardrobeShopPanel.DetailListHintTop, innerWidth,
+                WardrobeShopPanel.DetailListHintHeight);
 
             // Eski tek metin detayı (sahne eski kurulduysa yedek olarak kalır).
             var legacy = MakeText(ctx, card, "DetailText", "", WardrobeShopPanel.DetailFontSize,
@@ -1539,7 +1558,7 @@ namespace HouseEdge.Editor
 
         // Butona sol tarafta ikon ekler ve etiketi sağa kaydırır.
         private static void AddButtonIcon(BuilderContext ctx, Button button, string spriteKey, Color color,
-            float size)
+            float size, float iconX = 14f, float labelRightPad = 10f)
         {
             if (button == null) return;
             Sprite sprite = FindSprite(ctx, spriteKey);
@@ -1549,7 +1568,7 @@ namespace HouseEdge.Editor
             iconRect.anchorMin = new Vector2(0f, 0.5f);
             iconRect.anchorMax = new Vector2(0f, 0.5f);
             iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(14f, 0f);
+            iconRect.anchoredPosition = new Vector2(iconX, 0f);
             iconRect.sizeDelta = new Vector2(size, size);
             var iconImage = iconObj.GetComponent<Image>();
             iconImage.sprite = sprite;
@@ -1561,8 +1580,8 @@ namespace HouseEdge.Editor
             if (label != null)
             {
                 var labelRect = label.GetComponent<RectTransform>();
-                labelRect.offsetMin = new Vector2(14f + size + 8f, labelRect.offsetMin.y);
-                labelRect.offsetMax = new Vector2(-10f, labelRect.offsetMax.y);
+                labelRect.offsetMin = new Vector2(iconX + size + 8f, labelRect.offsetMin.y);
+                labelRect.offsetMax = new Vector2(-labelRightPad, labelRect.offsetMax.y);
                 var labelText = label.GetComponent<TextMeshProUGUI>();
                 if (labelText != null)
                 {
