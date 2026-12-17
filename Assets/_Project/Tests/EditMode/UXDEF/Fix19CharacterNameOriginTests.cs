@@ -392,6 +392,107 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(UiTheme.ContrastRatio(UiTheme.InkGold, cream), Is.GreaterThanOrEqualTo(4.5f));
         }
 
+        // ------------------------------------------------------------------
+        // 6. WP-8 (V39/V40): kimlik binding'i ve nitelik dugmesi durumlari
+        // ------------------------------------------------------------------
+
+        [Test]
+        public void IdentityPlate_MatchesSummaryFromSameDraft_AfterRandomize()
+        {
+            var draft = CharacterCreationDraftFromDefault();
+            draft.DisplayName = "Lucky Tony";
+            draft.Nickname = "";
+            draft.VenueName = "";
+            CharacterRandomizer.FillMissingNames(draft, new SystemRandomSource(7));
+
+            string plateName = CharacterCreationPanel.FormatIdentityPlateName(draft);
+            string plateVenue = CharacterCreationPanel.FormatIdentityPlateVenue(draft);
+            string summary = CharacterCreationPanel.FormatSummaryLine(draft);
+            Assert.That(draft.Nickname, Is.Not.Empty);
+            Assert.That(draft.VenueName, Is.Not.Empty);
+            string expectedNick = CharacterCreationPanel.SanitizeVisibleName(
+                draft.Nickname, CharacterCreationPanel.DefaultPlayerName, false);
+            string expectedVenue = CharacterCreationPanel.SanitizeVisibleName(draft.VenueName, "Back Room", true);
+            Assert.That(plateName, Is.EqualTo("Lucky Tony \"" + expectedNick + "\""));
+            Assert.That(plateVenue, Is.EqualTo(expectedVenue));
+            Assert.That(summary, Does.StartWith(plateName + " · "));
+            Assert.That(summary, Does.Contain("Venue: " + plateVenue));
+
+            // Ornek vakalar: Fingers / Tin Roof Casino celiskisiz.
+            draft.DisplayName = "Lucky Tony";
+            draft.Nickname = "Fingers";
+            draft.VenueName = "Tin Roof Casino";
+            Assert.That(CharacterCreationPanel.FormatIdentityPlateName(draft),
+                Is.EqualTo("Lucky Tony \"Fingers\""));
+            Assert.That(CharacterCreationPanel.FormatIdentityPlateVenue(draft),
+                Is.EqualTo("Tin Roof Casino"));
+            StringAssert.StartsWith("Lucky Tony \"Fingers\" · ", CharacterCreationPanel.FormatSummaryLine(draft));
+            StringAssert.Contains("Venue: Tin Roof Casino", CharacterCreationPanel.FormatSummaryLine(draft));
+
+            // QA/test adlari levhada da temizlenir; bos mekan bos kalir.
+            draft.DisplayName = "Smoke Tester";
+            draft.Nickname = "Smoke";
+            draft.VenueName = "Smoke Club";
+            Assert.That(CharacterCreationPanel.FormatIdentityPlateName(draft),
+                Is.EqualTo("Lucky Tony \"Tony\""));
+            Assert.That(CharacterCreationPanel.FormatIdentityPlateVenue(draft), Is.EqualTo("Back Room"));
+            draft.Nickname = "";
+            draft.VenueName = "";
+            Assert.That(CharacterCreationPanel.FormatIdentityPlateName(draft), Is.EqualTo("Lucky Tony"));
+            Assert.That(CharacterCreationPanel.FormatIdentityPlateVenue(draft), Is.EqualTo(""));
+            Assert.That(CharacterCreationPanel.FormatSummaryLine(draft), Does.Not.Contain("Venue:"));
+        }
+
+        [Test]
+        public void AttributeButtons_DisabledAtBaseCapAndWhenNoPointsLeft()
+        {
+            var draft = CharacterCreationDraftFromDefault();
+            draft.OriginId = CharacterOriginCatalog.DockRatId;
+            draft.Charisma = 1;
+            draft.StreetSmarts = 2; // koken bonusu
+            draft.Cool = 1;
+            draft.UnspentPoints = 2;
+
+            // Taban: iki eksi de pasif; + acik (puan var, tavanin alti).
+            Assert.That(CharacterCreationPanel.CanRefundPoint(draft, PlayerAttributeKind.Charisma), Is.False);
+            Assert.That(CharacterCreationPanel.CanRefundPoint(draft, PlayerAttributeKind.StreetSmarts), Is.False,
+                "koken bonusu geri alinamaz");
+            Assert.That(CharacterCreationPanel.CanRefundPoint(draft, PlayerAttributeKind.Cool), Is.False);
+            Assert.That(CharacterCreationPanel.CanSpendPoint(draft, PlayerAttributeKind.Charisma), Is.True);
+            Assert.That(CharacterCreationPanel.CanSpendPoint(draft, PlayerAttributeKind.StreetSmarts), Is.True);
+            Assert.That(CharacterCreationPanel.FormatUnspentCounter(draft), Is.EqualTo("UNSPENT POINTS: 2"));
+
+            // Iki puan harcaninca sayac 0 ve tum + pasif; harcanan - acik.
+            draft.Charisma = 3;
+            draft.UnspentPoints = 0;
+            Assert.That(CharacterCreationPanel.FormatUnspentCounter(draft), Is.EqualTo("UNSPENT POINTS: 0"));
+            foreach (PlayerAttributeKind kind in new[]
+            {
+                PlayerAttributeKind.Charisma, PlayerAttributeKind.StreetSmarts, PlayerAttributeKind.Cool
+            })
+            {
+                Assert.That(CharacterCreationPanel.CanSpendPoint(draft, kind), Is.False, "+ pasif: " + kind);
+            }
+            Assert.That(CharacterCreationPanel.CanRefundPoint(draft, PlayerAttributeKind.Charisma), Is.True);
+            Assert.That(CharacterCreationPanel.CanRefundPoint(draft, PlayerAttributeKind.StreetSmarts), Is.False);
+            Assert.That(CharacterCreationPanel.CanRefundPoint(draft, PlayerAttributeKind.Cool), Is.False);
+
+            // Tavanda (5) puan olsa bile + pasif.
+            draft.UnspentPoints = 1;
+            draft.Charisma = CharacterValidator.MaxAttributeValue;
+            Assert.That(CharacterCreationPanel.CanSpendPoint(draft, PlayerAttributeKind.Charisma), Is.False);
+            Assert.That(CharacterCreationPanel.CanSpendPoint(draft, PlayerAttributeKind.Cool), Is.True);
+            Assert.That(CharacterCreationPanel.CanRefundPoint(draft, PlayerAttributeKind.Charisma), Is.True);
+
+            // Pasif gorunum aktiften ayrisir ve sayac sutunu kart icindedir.
+            Assert.That(CharacterCreationPanel.AttributeButtonDisabledAlpha, Is.LessThan(0.5f));
+            Assert.That(CharacterCreationPanel.AttributeButtonDisabledTextColor.a,
+                Is.LessThan(CharacterCreationPanel.AttributeButtonTextColor.a));
+            Assert.That(CharacterCreationPanel.RightCardRectFits(
+                CharacterCreationPanel.RightContentLeft, CharacterCreationPanel.AttributePointsTopY,
+                CharacterCreationPanel.ContentWidth, CharacterCreationPanel.AttributePointsHeight), Is.True);
+        }
+
         private static CharacterCreationDraft CharacterCreationDraftFromDefault()
         {
             return CharacterOptionCatalog.CreateDefaultDraft();

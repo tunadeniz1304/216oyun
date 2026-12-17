@@ -108,7 +108,7 @@ namespace HouseEdge.Editor
             PlaceFixed(stepIndicator.gameObject, stepCounterRect.x, stepCounterRect.y,
                 stepCounterRect.width, stepCounterRect.height);
 
-            var summaryText = MakeText(ctx, root, "SummaryText", "", 18f, TextAlignmentOptions.Center, false, UiTheme.Light100);
+            var summaryText = MakeText(ctx, root, "SummaryText", "", 19f, TextAlignmentOptions.Center, false, CharacterCreationPanel.SummaryTextColor);
             summaryText.textWrappingMode = TextWrappingModes.NoWrap;
             summaryText.overflowMode = TextOverflowModes.Ellipsis;
             PlaceFixed(summaryText.gameObject, 400f, 150f, 1120f, 24f);
@@ -127,14 +127,20 @@ namespace HouseEdge.Editor
             genderLabel.characterSpacing = 2f;
             PlaceFixed(genderLabel.gameObject, CharacterCreationPanel.LeftContentLeft, 0f, 180f, 28f);
             var male = MakeButton(ctx, gender, "GenderMaleButton", "MALE", 22f, ButtonVariant.Secondary);
-            PlaceFixed(male.gameObject, CharacterCreationPanel.LeftContentLeft, 34f, 178f, 48f);
+            PlaceFixed(male.gameObject, CharacterCreationPanel.LeftContentLeft, CharacterCreationPanel.GenderButtonY,
+                CharacterCreationPanel.GenderButtonWidth, CharacterCreationPanel.GenderButtonHeight);
             var female = MakeButton(ctx, gender, "GenderFemaleButton", "FEMALE", 22f, ButtonVariant.Secondary);
-            PlaceFixed(female.gameObject, CharacterCreationPanel.LeftContentLeft + 188f, 34f, 180f, 48f);
+            PlaceFixed(female.gameObject,
+                CharacterCreationPanel.LeftContentLeft + CharacterCreationPanel.GenderButtonWidth
+                    + CharacterCreationPanel.GenderButtonGap,
+                CharacterCreationPanel.GenderButtonY, CharacterCreationPanel.GenderButtonWidth,
+                CharacterCreationPanel.GenderButtonHeight);
             var genderHint = MakeText(ctx, gender, "GenderHintText", "Pick a look — you can dress up later.", 16f,
                 TextAlignmentOptions.Left, false, UiTheme.Hex("33475B"));
             genderHint.textWrappingMode = TextWrappingModes.NoWrap;
             genderHint.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(genderHint.gameObject, CharacterCreationPanel.LeftContentLeft, 90f, 344f, 26f);
+            PlaceFixed(genderHint.gameObject, CharacterCreationPanel.LeftContentLeft, CharacterCreationPanel.GenderHintY,
+                CharacterCreationPanel.ContentWidth, CharacterCreationPanel.GenderHintHeight);
 
             var appearance = Section(leftCard, "AppearanceSection", 264f, 420f);
             string[][] rows =
@@ -154,7 +160,8 @@ namespace HouseEdge.Editor
                 rowLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
                 rowLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 rowLabel.overflowMode = TextOverflowModes.Ellipsis;
-                PlaceFixed(rowLabel.gameObject, CharacterCreationPanel.LeftContentLeft, y + 3f, 144f, 42f);
+                PlaceFixed(rowLabel.gameObject, CharacterCreationPanel.LeftContentLeft, y + 3f,
+                    CharacterCreationPanel.AppearanceLabelWidth, 42f);
                 // Secili deger etiketi ("Hair 1/4") her satirda gorunur.
                 Rect valueRect = CharacterCreationPanel.AppearanceValueRect(i);
                 var valueText = MakeText(ctx, appearance, valueNames[i], "", 18f,
@@ -185,7 +192,9 @@ namespace HouseEdge.Editor
                 Button swatch = MakeButton(ctx, appearance, swatchName, skinNames[s], 18f, ButtonVariant.Secondary);
                 var swatchImage = swatch.GetComponent<Image>();
                 if (swatchImage != null) swatchImage.pixelsPerUnitMultiplier = 1.6f;
-                PlaceFixed(swatch.gameObject, CharacterCreationPanel.LeftContentLeft + s * 128f, 330f, 112f, 56f);
+                PlaceFixed(swatch.gameObject, CharacterCreationPanel.SkinSwatchX(s),
+                    CharacterCreationPanel.SkinSwatchY, CharacterCreationPanel.SkinSwatchWidth,
+                    CharacterCreationPanel.SkinSwatchHeight);
             }
 
             // --- Merkez önizleme panosu + podium + chibi ---
@@ -231,7 +240,8 @@ namespace HouseEdge.Editor
             hintStatsTitle.textWrappingMode = TextWrappingModes.NoWrap;
             hintStatsTitle.overflowMode = TextOverflowModes.Ellipsis;
             PlaceFixed(hintStatsTitle.gameObject, CharacterCreationPanel.RightContentLeft,
-                CharacterCreationPanel.HintStatsTitleTopY, 228f, CharacterCreationPanel.HintStatsTitleHeight);
+                CharacterCreationPanel.HintStatsTitleTopY, CharacterCreationPanel.HintStatsTitleWidth,
+                CharacterCreationPanel.HintStatsTitleHeight);
 
             // "Unspent: 2" altin cip (ipucu adiminda da ayni dil).
             Image hintPointsChip = MakePill(ctx, stepHint, "HintPointsChip",
@@ -329,22 +339,42 @@ namespace HouseEdge.Editor
                 "Street Smarts — spot cheats, traps and hot corners sooner.",
                 "Cool — calm under pressure; raises your street bet limit."
             };
+            // WP-8 (V40): adim basligi + aciklama, sonra tam genislikte sayac
+            // ve nitelik satirlari (hepsi altin cerceveden >= 24 px icerde).
+            var attrTitle = MakeTextRole(ctx, attributes, "AttributesTitle", CharacterCreationPanel.AttributesTitleText,
+                TextRole.H3, TextAlignmentOptions.MidlineLeft, PanelVariant.Cream, UiTheme.Ink900);
+            attrTitle.fontSize = 22f;
+            attrTitle.characterSpacing = 1f;
+            attrTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
+            attrTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            attrTitle.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(attrTitle.gameObject, CharacterCreationPanel.RightContentLeft,
+                CharacterCreationPanel.AttributeTitleTopY, CharacterCreationPanel.ContentWidth,
+                CharacterCreationPanel.AttributeTitleHeight);
+            var attrBody = MakeText(ctx, attributes, "AttributesBody", CharacterCreationPanel.AttributesBodyText,
+                16f, TextAlignmentOptions.MidlineLeft, false, UiTheme.Hex("2D3E50"));
+            attrBody.verticalAlignment = VerticalAlignmentOptions.Middle;
+            attrBody.textWrappingMode = TextWrappingModes.NoWrap;
+            attrBody.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(attrBody.gameObject, CharacterCreationPanel.RightContentLeft,
+                CharacterCreationPanel.AttributeBodyTopY, CharacterCreationPanel.ContentWidth,
+                CharacterCreationPanel.AttributeBodyHeight);
+
             // "Unspent" altin cip: puan varken altin zemin + koyu metin.
             Image pointsChip = MakePill(ctx, attributes, "PointsChip", CharacterCreationPanel.UnspentChipColor);
             pointsChip.color = CharacterCreationPanel.UnspentChipColor;
-            const float chipWidth = 216f;
-            float chipX = CharacterCreationPanel.RightContentLeft
-                + (CharacterCreationPanel.ContentWidth - chipWidth) * 0.5f;
-            PlaceFixed(pointsChip.gameObject, chipX, CharacterCreationPanel.AttributePointsTopY,
-                chipWidth, CharacterCreationPanel.AttributePointsHeight);
-            var pointsText = MakeTextRole(ctx, attributes, "PointsText", "UNSPENT: 2", TextRole.BodyL,
+            PlaceFixed(pointsChip.gameObject, CharacterCreationPanel.RightContentLeft,
+                CharacterCreationPanel.AttributePointsTopY, CharacterCreationPanel.ContentWidth,
+                CharacterCreationPanel.AttributePointsHeight);
+            var pointsText = MakeTextRole(ctx, attributes, "PointsText", "UNSPENT POINTS: 2", TextRole.BodyL,
                 TextAlignmentOptions.Center, PanelVariant.Cream, CharacterCreationPanel.UnspentChipTextColor);
             pointsText.fontSize = 18f;
             pointsText.characterSpacing = 2f;
             pointsText.fontStyle = FontStyles.Bold;
             pointsText.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceFixed(pointsText.gameObject, chipX, CharacterCreationPanel.AttributePointsTopY,
-                chipWidth, CharacterCreationPanel.AttributePointsHeight);
+            PlaceFixed(pointsText.gameObject, CharacterCreationPanel.RightContentLeft,
+                CharacterCreationPanel.AttributePointsTopY, CharacterCreationPanel.ContentWidth,
+                CharacterCreationPanel.AttributePointsHeight);
             for (int i = 0; i < attrNames.Length; i++)
             {
                 float y = CharacterCreationPanel.AttributeRowStartY + i * CharacterCreationPanel.AttributeRowStepY;
@@ -358,7 +388,8 @@ namespace HouseEdge.Editor
                 // 22 px satır 26.4 px ister; 24 px kutuda Ellipsis metni hiç çizmiyordu.
                 // Kutu 30 px, merkez (y + 12) aynı kalır.
                 PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft,
-                    y - CharacterCreationPanel.AttributeLabelLift, 204f, CharacterCreationPanel.AttributeLabelHeight);
+                    y - CharacterCreationPanel.AttributeLabelLift, CharacterCreationPanel.AttributeLabelWidth,
+                    CharacterCreationPanel.AttributeLabelHeight);
                 for (int pip = 0; pip < CharacterCreationPanel.AttributePipCount; pip++)
                 {
                     Rect pipRect = CharacterCreationPanel.AttributePipRect(i, pip);
@@ -783,6 +814,8 @@ namespace HouseEdge.Editor
             PlaceFixed(surfaceObj, 3f, 3f, CharacterCreationPanel.ContentWidth - 6f,
                 CharacterCreationPanel.OriginCardHeight - 6f);
 
+            // WP-8 (V34): icerik altin cerceveden 24+ px icerde — ikon kuculdu,
+            // metin ve onay rozeti daralan kart icerik genisligine gore hizalandi.
             Sprite pill = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
             var iconBackObj = Child(root.transform, "IconBack", typeof(RectTransform), typeof(Image));
             var iconBack = iconBackObj.GetComponent<Image>();
@@ -794,7 +827,7 @@ namespace HouseEdge.Editor
             }
             iconBack.color = UiTheme.Hex("F1E4C6");
             iconBack.raycastTarget = false;
-            PlaceFixed(iconBackObj, 12f, 17f, 42f, 42f);
+            PlaceFixed(iconBackObj, 10f, 18f, 38f, 38f);
 
             var iconObj = Child(root.transform, "Icon", typeof(RectTransform), typeof(Image));
             var icon = iconObj.GetComponent<Image>();
@@ -802,8 +835,11 @@ namespace HouseEdge.Editor
             icon.preserveAspect = true;
             icon.color = UiTheme.Ink900;
             icon.raycastTarget = false;
-            PlaceFixed(iconObj, 19f, 24f, 28f, 28f);
+            PlaceFixed(iconObj, 16f, 24f, 26f, 26f);
 
+            float textLeft = 52f;
+            float badgeLeft = CharacterCreationPanel.ContentWidth - 34f;
+            float textWidth = badgeLeft - 4f - textLeft;
             var title = MakeText(ctx, root.transform, "TitleText", option.Title,
                 CharacterCreationPanel.OriginCardTitleFontSize, TextAlignmentOptions.MidlineLeft, false, UiTheme.Ink900);
             title.fontStyle = FontStyles.Bold;
@@ -813,7 +849,7 @@ namespace HouseEdge.Editor
             title.raycastTarget = false;
             // Üç satır kartın yüzünde (3..67) kalır; açıklama 16 px için 20 px yükseklik
             // (19 px kutuda Ellipsis metni hiç çizmiyordu).
-            PlaceFixed(title.gameObject, 62f, 3f, 264f, 24f);
+            PlaceFixed(title.gameObject, textLeft, 3f, textWidth, 24f);
 
             var desc = MakeText(ctx, root.transform, "DescText", option.Description,
                 CharacterCreationPanel.OriginCardDescFontSize, TextAlignmentOptions.MidlineLeft, false, UiTheme.Hex("2D3E50"));
@@ -821,7 +857,7 @@ namespace HouseEdge.Editor
             desc.textWrappingMode = TextWrappingModes.NoWrap;
             desc.overflowMode = TextOverflowModes.Ellipsis;
             desc.raycastTarget = false;
-            PlaceFixed(desc.gameObject, 62f, 27f, 294f, 20f);
+            PlaceFixed(desc.gameObject, textLeft, 27f, textWidth, 20f);
 
             var bonus = MakeText(ctx, root.transform, "BonusText",
                 CharacterOriginCatalog.FormatBonusEn(option.Id), CharacterCreationPanel.OriginCardBonusFontSize,
@@ -831,7 +867,7 @@ namespace HouseEdge.Editor
             bonus.textWrappingMode = TextWrappingModes.NoWrap;
             bonus.overflowMode = TextOverflowModes.Ellipsis;
             bonus.raycastTarget = false;
-            PlaceFixed(bonus.gameObject, 62f, 47f, 294f, 20f);
+            PlaceFixed(bonus.gameObject, textLeft, 47f, textWidth, 20f);
 
             var badgeObj = Child(root.transform, "CheckBadge", typeof(RectTransform), typeof(Image));
             var badge = badgeObj.GetComponent<Image>();
@@ -843,7 +879,7 @@ namespace HouseEdge.Editor
             }
             badge.color = CharacterCreationPanel.OriginCheckBadgeColor;
             badge.raycastTarget = false;
-            PlaceFixed(badgeObj, 334f, 2f, 24f, 24f);
+            PlaceFixed(badgeObj, badgeLeft, 2f, 24f, 24f);
 
             var checkObj = Child(badgeObj.transform, "Checkmark", typeof(RectTransform), typeof(Image));
             var check = checkObj.GetComponent<Image>();
@@ -917,6 +953,8 @@ namespace HouseEdge.Editor
             PlaceTopLeft(namePlate.transform, CharacterCreationPanel.PreviewNamePlateX,
                 CharacterCreationPanel.PreviewNamePlateY, CharacterCreationPanel.PreviewNamePlateWidth,
                 CharacterCreationPanel.PreviewNamePlateHeight);
+            // WP-8 (V39): ust satir ad + takma ad, alt satir mekan adi — hepsi
+            // Draft alanlarindan gelir (ozet satiriyla ayni bicimlendirici).
             var previewName = MakeText(ctx, previewRect, "PreviewNameText",
                 CharacterCreationPanel.DefaultPlayerName, CharacterCreationPanel.PreviewNameFontSize,
                 TextAlignmentOptions.Center, false, UiTheme.Light100);
@@ -926,8 +964,18 @@ namespace HouseEdge.Editor
             previewName.overflowMode = TextOverflowModes.Ellipsis;
             previewName.raycastTarget = false;
             PlaceTopLeft(previewName.transform, CharacterCreationPanel.PreviewNamePlateX,
-                CharacterCreationPanel.PreviewNamePlateY + 2f, CharacterCreationPanel.PreviewNamePlateWidth,
-                CharacterCreationPanel.PreviewNamePlateHeight - 4f);
+                CharacterCreationPanel.PreviewNamePlateY + CharacterCreationPanel.PreviewNameTextTop,
+                CharacterCreationPanel.PreviewNamePlateWidth, CharacterCreationPanel.PreviewNameTextHeight);
+            var previewVenue = MakeText(ctx, previewRect, "PreviewVenueText", "",
+                CharacterCreationPanel.PreviewVenueFontSize,
+                TextAlignmentOptions.Center, false, CharacterCreationPanel.PreviewVenueTextColor);
+            previewVenue.verticalAlignment = VerticalAlignmentOptions.Middle;
+            previewVenue.textWrappingMode = TextWrappingModes.NoWrap;
+            previewVenue.overflowMode = TextOverflowModes.Ellipsis;
+            previewVenue.raycastTarget = false;
+            PlaceTopLeft(previewVenue.transform, CharacterCreationPanel.PreviewNamePlateX,
+                CharacterCreationPanel.PreviewNamePlateY + CharacterCreationPanel.PreviewVenueTextTop,
+                CharacterCreationPanel.PreviewNamePlateWidth, CharacterCreationPanel.PreviewVenueTextHeight);
 
             // UI-G2: podyum altinda zemin yansimasi — krem isik havuzu ve
             // altin yansima bandi (karakterin ayagi podyuma basar, yansima
