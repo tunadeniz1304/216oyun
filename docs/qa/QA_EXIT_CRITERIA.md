@@ -55,8 +55,9 @@ Alt iterasyon adı `rN.k` (ör. `r18.1`, `r18.2`): aynı ana tur içindeki fix�
 | 9 | **Reviewer onayı** | Taze Reviewer raporunda **blocking (REV-P0/P1) açık bulgu yok**; diff kapsam/doğruluk/test kalitesi/güvenlik-gizli regresyon/atıf kuralı (`Co-Authored-By` yok) kontrolü tamam; karar **ONAY**. | `docs/qa/QA_REVIEW_rN(.k).md` | ☐ |
 | 10 | **Depo & süreç** | Tüm fix PR'ları `main`'e merge; `origin/main` son commit'leri QA raporlarıyla uyumlu; ana klasör senkron; `opencode.jsonc` yerel ayarı korunmuş/commit'lenmemiş; build/paketler `.gitignore`'da ve commit'siz; `SMOKE_BUGS_wave1_rN.md` + lint/HCI/review/exit-check dosyaları yazılmış ve commit'li. | `git log origin/main`, `git status`, `gh pr list`, dosya kontrolü | ☐ |
 | 11 | **Build + zip (opsiyonel kapı)** | Yalnız kullanıcı onayıyla: `House Edge/Build/Windows (Release)` başarılı; `Builds/Windows/HouseEdge_v<version>_win64.zip` üretilmiş; `bundleVersion` artışı ve sürüm notu tutarlı. Exe çalıştırılmaz; doğrulama Unity içi smoke + build log/raporu ile yapılır. Onay yoksa **N/A** işlenir, Fail sayılmaz. | `Builds/Windows/build_report.txt`, zip boyut/tarih, `SMOKE_BUGS_wave1_rN.md` | ☐ |
+| 12 | **Serbest oynanış / insan doğrulama kapısı (son kapı)** | Kullanıcı veya yetkili insan oyuncuyla en az ~20–30 dk yönlendirmesiz serbest oynanış; kritik akışlar baştan sona tamamlanır; ölü son/bloklayıcı (S1) yok; `[Canlı]` HCI maddeleri doğrulanır; bulgular `docs/qa/PLAYTEST_NOTES_r18.md` (veya kullanıcı notu) olarak kaydedilir. Makine kapıları PASS olsa bile bu kapı PASS olmadan exit sayılmaz; durum `BEKLEMEDE (kullanıcı)` olarak izlenir. | `docs/qa/PLAYTEST_CHECKLIST_r18.md`, `docs/qa/PLAYTEST_NOTES_r18.md`, ekran görüntüleri/loglar | ☐ BEKLEMEDE (kullanıcı) |
 
-**Kural:** Her madde `Pass`, `Fail` veya (yalnız 11 için) `N/A` olarak kanıt bağlantısıyla doldurulur. `Fail` veya boş madde varken tur kapanmaz.
+**Kural:** Her madde `Pass`, `Fail` veya (yalnız 11 için) `N/A` olarak kanıt bağlantısıyla doldurulur. `Fail` veya boş madde varken tur kapanmaz. 12. madde makine kapılarından bağımsız olarak kullanıcı/yetkili insan oyuncu tarafından yürütülür; makine kapıları (1–11) PASS olsa bile 12 PASS olmadan exit sayılmaz ve tabloda/raporda `BEKLEMEDE (kullanıcı)` olarak izlenir.
 
 ## 3. Reviewer iş tanımı ve checklist
 
@@ -113,6 +114,7 @@ Alt iterasyon adı `rN.k` (ör. `r18.1`, `r18.2`): aynı ana tur içindeki fix�
 | 9 Reviewer | Blocking REV yok; karar ONAY | ... | ☐ |
 | 10 Depo & süreç | PR'lar merge; main senkron; raporlar commit'li | ... | ☐ |
 | 11 Build + zip (opsiyonel) | Kullanıcı onayı; build başarılı; zip + sürüm tutarlı | ... | ☐ Pass / N/A |
+| 12 Serbest oynanış / insan doğrulama (son kapı) | ≥20–30 dk serbest oynanış; kritik akışlar tamam; S1/bloklayıcı yok; `[Canlı]` maddeler doğrulandı | `PLAYTEST_NOTES_r18.md` + kare/log | ☐ BEKLEMEDE (kullanıcı) / Pass / Koşullu / Fail |
 
 ### 5.2 Reviewer bulgu şablonu
 
@@ -143,3 +145,30 @@ Alt iterasyon adı `rN.k` (ör. `r18.1`, `r18.2`): aynı ana tur içindeki fix�
 | 9 Review | Yok | Fix PR'ları açıldıkça `QA_REVIEW_r18.k.md` üretilecek. |
 | 10 Depo & süreç | Devam | r18 dalı `qa/wave1-retest18`; `opencode.jsonc` yerel değişikliği commit'lenmemeli. |
 | 11 Build + zip | Kullanıcı onayı bekliyor | Otomatik çalıştırılmaz; onay verilirse exit'e dahil edilir. |
+| 12 Serbest oynanış / insan doğrulama | **BEKLEMEDE (kullanıcı)** | Makine kapıları PASS olsa bile exit için zorunlu son kapı; ajanlar gerçek fare/klavye/pencere odağı ve exe çalıştıramaz. Kontrol listesi: `docs/qa/PLAYTEST_CHECKLIST_r18.md`; bulgular: `docs/qa/PLAYTEST_NOTES_r18.md`. |
+
+## 12. Serbest Oynanış / İnsan Doğrulama Kapısı (son kapı)
+
+**İlke:** Otomatik testler, smoke koşusu, kare seti, lint ve HCI incelemesi **destekleyici katmandır**; asıl doğrulama gerçek bir oyuncu gibi **serbest (keşifsel) oynanıştır**. Programatik `Button.onClick` çağıran smoke sürücüsü görünür hedefi olmayan butonu, tıklanabilirliği bozulmuş modalı, kilitli kalan ekranı veya "hissi" bozuk bir akışı geçmiş sayabilir (r18 örnekleri: karakter ekranı dışarı kaymışken smoke PASS, gazetede CONTINUE ekran dışındayken smoke kapatmış saydı). Bu yüzden son söz insan oyuncunundur.
+
+**Kim yürütür:** `AGENTS.md` gereği ajanlar **gerçek fare/klavye/pencere odağı kullanamaz ve exe çalıştıramaz**. Bu kapı kullanıcı veya yetkili bir insan oyuncu tarafından yürütülür; kullanıcı bu kısıtı açıkça kaldırmadıkça ajanlar adına "oynadım" diyemez. Ajanların görevi hazırlık (`docs/qa/PLAYTEST_CHECKLIST_r18.md`), bulguların kaydı ve exit tablosunda durumun `BEKLEMEDE (kullanıcı)` olarak izlenmesidir. Kullanıcı kısıtı açıkça kaldırırsa kapı ayrı yetkilendirilmiş bir oturumda, aynı kriter ve kayıt formatıyla koşulur.
+
+**Kriterler:**
+1. **Süre ve özgürlük:** En az ~20–30 dakika, yönlendirme olmadan, oyuncunun kendi seçtiği sırada serbest/keşifsel oynanış (checklist akışları yol haritasıdır; sıra ve ara keşifler serbesttir).
+2. **Kritik akışların baştan sona tamamlanması:** İlk açılış/menü → karakter oluşturma → sokak oyunları → ilk sokak raporu → ilk mekân/PLAN/gece → rapor/karar → şehir haritası → kayıt/yükleme/ayarlar → gazete/ara sahne. Her akış baştan sona, gerçek fare/klavye girdisiyle bitirilebilmelidir.
+3. **Ölü son / bloklayıcı yok:** İlerlemeyi durduran çıkışsız ekran/modal (örn. kapatılamayan gazete), crash/hang, kayıt kaybı veya yanlış ekonomi/veri gösteren S1 bulgu yok.
+4. **`[Canlı]` HCI maddelerinin doğrulanması:** `docs/qa/HCI_REVIEW_r18.md` ve değerlendirici raporlarındaki `[Canlı]` / `[Canlı/retest gerekli]` etiketli maddeler ve canlı doğrulama listeleri (L-xx) checklist'teki `[Canlı]` tablosuyla tek tek denenir; sonuç (doğrulandı / sorun var / denenemedi + neden) yazılır.
+5. **Bulgu kaydı:** Her bulgu `docs/qa/PLAYTEST_NOTES_r18.md` (veya kullanıcı notu) dosyasına şu alanlarla yazılır: ekran adı, ne yaptığın, ne beklediğin, ne olduğu, şiddet (S1–S3), kare/log yolu (varsa). Bulgular ajanlara fix için bu dosya üzerinden aktarılır.
+6. **Karar:** Aşağıdaki PASS / KOŞULLU / FAIL ölçütünden biri gerekçesiyle verilir.
+
+**PASS / KOŞULLU / FAIL ölçütü:**
+
+| Karar | Ölçüt | Exit'e etkisi |
+|---|---|---|
+| **PASS** | ≥20–30 dk serbest oynanış yapıldı; kritik akışların tamamı baştan sona tamamlandı; S1/bloklayıcı/ölü son yok; `[Canlı]` maddeleri denendi ve yalnız kozmetik/S3 notlar kaldı; bulgular kaydedildi. | 12. madde `Pass`; makine kapıları da Pass ise tur exit edebilir. |
+| **KOŞULLU** | Akışlar tamamlandı, S1 yok; ancak en az bir S2 veya doğrulanamayan `[Canlı]` maddesi var. Kalan her madde için gerekçeli kabul/erteleme ya da küçük fix + kısa tekrar oynanış kaydı gerekir. | 12. madde `KOŞULLU`; koşullar yazılı kapanmadan/ kullanıcı kalan maddeleri açıkça kabul etmeden exit sayılmaz. |
+| **FAIL** | Herhangi bir S1 / bloklayıcı bulgu (çıkışsız modal, ilerlemeyi durduran dead-end, crash/hang, kayıt kaybı), kritik akışlardan birinin baştan sona tamamlanamaması veya 20–30 dk'lık oturumun yapılmaması. | 12. madde `Fail`; tur kapanmaz; fix ajanı düzeltir, ardından insan kapısı yeniden yürütülür. |
+
+**İzleme:** Makine kapıları (1–11) PASS olsa bile bu kapı PASS olmadan QA turu exit sayılmaz. `QA_EXIT_CHECK_rN.md`, ana rapor ve ekrandaki durum satırında bu madde, insan oturumu tamamlanana kadar **`BEKLEMEDE (kullanıcı)`** olarak yazılır; oturum sonunda `PASS` / `KOŞULLU` / `FAIL` + `PLAYTEST_NOTES_r18.md` bağlantısıyla güncellenir.
+
+**İlgili dosyalar:** `docs/qa/PLAYTEST_CHECKLIST_r18.md` (kullanıcının uygulayacağı kontrol listesi), `docs/qa/PLAYTEST_NOTES_r18.md` (bulgu kaydı; oturumda oluşturulur), `docs/qa/HCI_REVIEW_r18.md` (`[Canlı]` maddeleri), `AGENTS.md` (girdi/odağa dair kural).
