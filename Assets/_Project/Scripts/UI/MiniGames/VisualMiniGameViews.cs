@@ -355,6 +355,10 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect HiLoWinGlow = new UiLayoutRect(136f, 50f, 192f, 254f);
         public static readonly UiLayoutRect HiLoInfo = new UiLayoutRect(440f, 130f, 400f, 84f);
         public static readonly UiLayoutRect HiLoRules = new UiLayoutRect(860f, 58f, 370f, 230f);
+        // V16: "double" yerine mevcut çarpan formülü — doğru çağrı potu kart olasılığının
+        // ödediği oranla çarpar; altın rozet biriken güncel çarpanı gösterir.
+        public const string HiLoRulesText =
+            "Guess if the next card is\nHIGHER or LOWER.\n\nCorrect calls multiply the pot\nby the next-card odds.\nWrong call loses the hand.";
         public static readonly UiLayoutRect HiLoDivider = new UiLayoutRect(40f, 290f, 1220f, 2f);
         public static readonly UiLayoutRect HiLoPrevLabel = new UiLayoutRect(400f, 294f, 500f, 22f);
         public const int HiLoHistoryCount = 5;
@@ -583,8 +587,12 @@ namespace HouseEdge.UI
         private readonly List<CardSlot> _playerSlots = new List<CardSlot>();
 
         // Rulet
+        private static Sprite _rouletteRingSprite;
+        private static Sprite _rouletteBallSprite;
         private GameObject _rouletteRoot;
         private Image _wheelImage;
+        private RectTransform _rouletteMarkerRect;
+        private Image _rouletteBallImage;
         private TextMeshProUGUI _rouletteCenterText;
         private TextMeshProUGUI _rouletteInfoText;
         private TextMeshProUGUI _rouletteWinNumText;
@@ -634,6 +642,7 @@ namespace HouseEdge.UI
             public Image Highlight;
             public Outline HighlightOutline;
             public Image Chip;
+            public GameObject WinFrame;
             public TextMeshProUGUI Label;
             public string LabelText;
         }
@@ -933,8 +942,7 @@ namespace HouseEdge.UI
                 rulesTitle.characterSpacing = 1.2f;
                 MiniGameUiStyle.PlaceFixed(rulesTitle.gameObject, 14f, 16f, rulesRect.Width - 28f, 30f);
                 TextMeshProUGUI rulesBody = MiniGameUiStyle.CreateText(rulesCard.transform, "HiLoRulesBody",
-                    "Guess if the next card is\nHIGHER or LOWER.\n\nCorrect calls double your pot.\nWrong call loses the hand.",
-                    18f, MiniGameUiStyle.Text);
+                    MiniGameVisualLayout.HiLoRulesText, 18f, MiniGameUiStyle.Text);
                 rulesBody.fontStyle = FontStyles.Normal;
                 rulesBody.alignment = TextAlignmentOptions.Center;
                 rulesBody.textWrappingMode = TextWrappingModes.Normal;
@@ -1439,10 +1447,22 @@ namespace HouseEdge.UI
                 _wheelImage.raycastTarget = false;
                 _wheelImage.color = rouletteWheelSprite != null ? Color.white : MiniGameUiStyle.WoodDark;
 
-                // Üst işaretçi (altın elmas)
+                // V57: statik çark sprite'ı 0..37 sıralı / 38 cep olduğundan, doğru
+                // Avrupa dizilimi (37 cep) + numaralar sprite üzerine kaplama olarak çizilir.
+                BuildRouletteWheelOverlay(wheelObj.transform, wheelRect.Width);
+
+                // Üst işaretçi (altın elmas) — RefreshRoulette'te kazanan cebe döner.
                 var marker = MiniGameUiStyle.CreateImage(wheelObj.transform, "WheelMarker", null,
                     MiniGameUiStyle.Gold, 153f, -4f, 16f, 16f);
-                marker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                _rouletteMarkerRect = marker.rectTransform;
+                CenterRouletteNode(_rouletteMarkerRect, 16f, 16f);
+                _rouletteMarkerRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+                // V57: top (krem daire) kazanan cebin üzerinde durur.
+                _rouletteBallImage = MiniGameUiStyle.CreateImage(wheelObj.transform, "WheelBall",
+                    RouletteBallSprite(), Color.white, 0f, 0f, 14f, 14f);
+                CenterRouletteNode(_rouletteBallImage.rectTransform, 14f, 14f);
+                _rouletteBallImage.gameObject.SetActive(false);
 
                 // Göbek: koyu daire + son sayı
                 Image hub;
@@ -1674,6 +1694,24 @@ namespace HouseEdge.UI
                 chipObj.SetActive(false);
             }
 
+            // V57: kazanan cep çerçevesi (seçili bahisten bağımsız altın vurgu).
+            var winFrameObj = new GameObject("WinFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
+            winFrameObj.transform.SetParent(obj.transform, false);
+            var winFrameRect = winFrameObj.GetComponent<RectTransform>();
+            winFrameRect.anchorMin = Vector2.zero;
+            winFrameRect.anchorMax = Vector2.one;
+            winFrameRect.offsetMin = new Vector2(1f, 1f);
+            winFrameRect.offsetMax = new Vector2(-1f, -1f);
+            var winFrameImage = winFrameObj.GetComponent<Image>();
+            winFrameImage.sprite = roulettePillSprite;
+            winFrameImage.type = roulettePillSprite != null ? Image.Type.Sliced : Image.Type.Simple;
+            winFrameImage.color = new Color(1f, 0.86f, 0.45f, 0.16f);
+            winFrameImage.raycastTarget = false;
+            var winFrameOutline = winFrameObj.GetComponent<Outline>();
+            winFrameOutline.effectDistance = new Vector2(3f, -3f);
+            winFrameOutline.effectColor = MiniGameUiStyle.Gold;
+            winFrameObj.SetActive(false);
+
             // FIX-15: seçili bahis etiketi ("RED", "BLACK", "EVEN", "2:1", "0".."36").
             // Yalnız seçiliyken görünür; altın kapsül üzerinde koyu 18 px metin.
             string labelText = MiniGameVisualPlanner.RouletteCellLabel(code);
@@ -1703,6 +1741,7 @@ namespace HouseEdge.UI
                 Highlight = highlight,
                 HighlightOutline = highlightOutline,
                 Chip = chip,
+                WinFrame = winFrameObj,
                 Label = betLabel,
                 LabelText = labelText
             });
@@ -1726,6 +1765,7 @@ namespace HouseEdge.UI
             {
                 _rouletteLastNet = session.Result.NetProfit;
             }
+            UpdateRouletteWheelIndicator(pocket);
             UiLookup.SetText(_rouletteCenterText, string.IsNullOrEmpty(pocket) ? "—" : pocket);
             if (_rouletteWinNumText != null)
             {
@@ -1764,6 +1804,8 @@ namespace HouseEdge.UI
             if (roulette != null && !string.IsNullOrEmpty(roulette.CurrentBetType)) code = roulette.CurrentBetType;
             if (string.IsNullOrEmpty(code) && _host != null) code = _host.SelectedRouletteBetCode;
             code = NormalizeBetCode(code);
+            string pocket = roulette != null ? roulette.LastPocketLabel : "";
+            string winningCode = MiniGameVisualPlanner.RouletteWinningCellCode(pocket);
             for (int i = 0; i < _rouletteCells.Count; i++)
             {
                 RouletteCellRef cell = _rouletteCells[i];
@@ -1780,7 +1822,173 @@ namespace HouseEdge.UI
                 if (cell.Label != null) cell.Label.gameObject.SetActive(selected && hasLabel);
                 // Etiketli hücrede altın kapsülün üstünde koyu yazı var; ayrı çip işareti gerekmez.
                 if (cell.Chip != null) cell.Chip.gameObject.SetActive(selected && !hasLabel);
+                // V57: kazanan sayı hücresi altın çerçeveyle her zaman vurgulanır.
+                bool winning = !string.IsNullOrEmpty(winningCode) && cell.Code == winningCode;
+                if (cell.WinFrame != null && cell.WinFrame.activeSelf != winning) cell.WinFrame.SetActive(winning);
             }
+        }
+
+        // ---------------------------------------------------------------- V57: rulet çarkı kaplaması
+
+        private static void CenterRouletteNode(RectTransform rect, float width, float height)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>
+        /// Statik çark sprite'ının yanlış numaralarını örten, gerçek Avrupa dizilimini
+        /// (37 cep, 0 saat 12 yönünde, listedeki sırayla saat yönünde) ve cep
+        /// numaralarını çizen kaplama. Dış ahşap bant sprite üzerindeki eski topu da kapatır.
+        /// </summary>
+        private static void BuildRouletteWheelOverlay(Transform wheelRoot, float wheelSize)
+        {
+            var overlay = MiniGameUiStyle.CreateImage(wheelRoot, "WheelCorrectRing", RouletteRingSprite(),
+                Color.white, 0f, 0f, wheelSize, wheelSize);
+            overlay.preserveAspect = true;
+
+            string[] order = MiniGameVisualPlanner.EuropeanWheelOrder;
+            float half = wheelSize * 0.5f;
+            float labelRadius = half * 0.60f;
+            float segmentAngle = 360f / order.Length;
+            for (int i = 0; i < order.Length; i++)
+            {
+                string pocket = order[i];
+                TextMeshProUGUI label = MiniGameUiStyle.CreateText(wheelRoot, "WheelLabel" + i,
+                    pocket, 10f, new Color32(0xFF, 0xF4, 0xD6, 0xFF));
+                label.fontStyle = FontStyles.Bold;
+                label.alignment = TextAlignmentOptions.Center;
+                label.verticalAlignment = VerticalAlignmentOptions.Middle;
+                label.enableAutoSizing = false;
+                label.fontSize = 10f;
+                label.fontSizeMin = 10f;
+                label.fontSizeMax = 10f;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.overflowMode = TextOverflowModes.Overflow;
+                CenterRouletteNode(label.rectTransform, 24f, 14f);
+                float theta = i * segmentAngle;
+                float rad = theta * Mathf.Deg2Rad;
+                label.rectTransform.anchoredPosition = new Vector2(
+                    Mathf.Sin(rad) * labelRadius, Mathf.Cos(rad) * labelRadius);
+                label.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -theta);
+            }
+        }
+
+        private void UpdateRouletteWheelIndicator(string pocket)
+        {
+            if (_rouletteRoot == null) return;
+            float half = MiniGameVisualLayout.RouletteWheel.Width * 0.5f;
+            bool hasPocket = !string.IsNullOrEmpty(pocket) && MiniGameVisualPlanner.RouletteWheelIndex(pocket) >= 0;
+            float angle = hasPocket ? MiniGameVisualPlanner.RouletteWheelAngleDegrees(pocket) : 0f;
+            float rad = angle * Mathf.Deg2Rad;
+            Vector2 dir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
+            if (_rouletteMarkerRect != null)
+            {
+                _rouletteMarkerRect.anchoredPosition = dir * (half * 0.925f);
+                _rouletteMarkerRect.localRotation = Quaternion.Euler(0f, 0f, 45f - angle);
+            }
+            if (_rouletteBallImage != null)
+            {
+                if (_rouletteBallImage.gameObject.activeSelf != hasPocket)
+                    _rouletteBallImage.gameObject.SetActive(hasPocket);
+                if (hasPocket) _rouletteBallImage.rectTransform.anchoredPosition = dir * (half * 0.735f);
+            }
+        }
+
+        private static Sprite RouletteRingSprite()
+        {
+            if (_rouletteRingSprite != null) return _rouletteRingSprite;
+            const int size = 512;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            string[] order = MiniGameVisualPlanner.EuropeanWheelOrder;
+            float center = (size - 1) * 0.5f;
+            float half = size * 0.5f;
+            float rInner = half * 0.371f;
+            float rOuter = half * 0.799f;
+            float rGoldOuter = half * 0.813f;
+            float rWoodOuter = half * 0.892f;
+            float rEdgeOuter = half * 0.905f;
+            Color gold = new Color32(0xC9, 0xA4, 0x5C, 0xFF);
+            Color wood = new Color32(0x8B, 0x64, 0x45, 0xFF);
+            Color red = new Color32(0xB8, 0x2A, 0x28, 0xFF);
+            Color black = new Color32(0x1C, 0x1E, 0x24, 0xFF);
+            Color green = new Color32(0x26, 0x8C, 0x4A, 0xFF);
+            float segment = 360f / order.Length;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    Color c = new Color(0f, 0f, 0f, 0f);
+                    if (r >= rInner && r <= rEdgeOuter)
+                    {
+                        if (r < rOuter)
+                        {
+                            float theta = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;
+                            if (theta < 0f) theta += 360f;
+                            int index = Mathf.FloorToInt((theta + segment * 0.5f) / segment) % order.Length;
+                            string pocket = order[index];
+                            if (pocket == "0") c = green;
+                            else c = MiniGameVisualPlanner.IsRedNumber(int.Parse(pocket, CultureInfo.InvariantCulture))
+                                ? red : black;
+                            float localAngle = Mathf.Repeat(theta + segment * 0.5f, segment) - segment * 0.5f;
+                            float boundary = Mathf.Abs(localAngle) / segment; // 0..0.5
+                            if (boundary > 0.435f) c = gold;
+                            if (r - rInner < 2.2f || rOuter - r < 2.2f) c = gold;
+                        }
+                        else if (r < rGoldOuter) c = gold;
+                        else if (r < rWoodOuter) c = wood;
+                        else c = gold;
+                    }
+                    pixels[y * size + x] = c;
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _rouletteRingSprite = Sprite.Create(texture, new Rect(0, 0, size, size),
+                new Vector2(0.5f, 0.5f), 100f);
+            _rouletteRingSprite.name = "RouletteEuropeanRing";
+            return _rouletteRingSprite;
+        }
+
+        private static Sprite RouletteBallSprite()
+        {
+            if (_rouletteBallSprite != null) return _rouletteBallSprite;
+            const int size = 32;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[size * size];
+            float center = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    Color c;
+                    if (d <= center * 0.66f) c = new Color32(0xFF, 0xF4, 0xD6, 0xFF);
+                    else if (d <= center * 0.86f) c = new Color32(0x2A, 0x1C, 0x12, 0xFF);
+                    else c = new Color(0f, 0f, 0f, 0f);
+                    pixels[y * size + x] = c;
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _rouletteBallSprite = Sprite.Create(texture, new Rect(0, 0, size, size),
+                new Vector2(0.5f, 0.5f), 100f);
+            _rouletteBallSprite.name = "RouletteWheelBall";
+            return _rouletteBallSprite;
         }
 
         private void RefreshRouletteHistory()

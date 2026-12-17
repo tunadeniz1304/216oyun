@@ -396,16 +396,16 @@ namespace HouseEdge.UI
                     bool wins = higher ? nextRank > hiLo.CurrentCard.Rank : nextRank < hiLo.CurrentCard.Rank;
                     chance = wins ? 1f : 0f;
                 }
-                bool possible = cashingOut || chance > 0f;
+                // İmkânsız taraf hiç çizilmez: "%0 x1.00" butonu oluşmaz.
+                if (!cashingOut && chance <= 0f) continue;
                 string label = cashingOut ? "Cash out $" + cashOut
-                    : (higher ? "Higher " : "Lower ") + Percent(chance);
-                if (!cashingOut && possible) label += " x" + factor.ToString("0.00");
+                    : (higher ? "Higher " : "Lower ") + Percent(chance) + " x" + factor.ToString("0.00");
                 Button button = UiLookup.CreateListButton(_actionsRoot, label, delegate
                 {
                     AudioManager.Click();
                     Act(new MiniGameAction { ActionId = actionId });
                 }, null);
-                if (button != null) button.interactable = possible;
+                if (button != null) button.interactable = true;
             }
         }
 
@@ -665,10 +665,8 @@ namespace HouseEdge.UI
             if (resolution.Caught)
             {
                 // CaughtCutsceneRequested senkron ateşlendi; panel oradan açıldı.
-                _activeSession = null;
-                _cheatLockActive = false;
-                RefreshSpots();
-                RefreshCash();
+                // Yine de temizle: eski Higher/Lower ve START HAND pasif kalsın.
+                EnterCaughtState();
                 return;
             }
 
@@ -731,18 +729,46 @@ namespace HouseEdge.UI
 
         private void OnCaught(string code)
         {
-            UiLookup.SetActive(transform, "CaughtPanel", true);
+            EnterCaughtState();
+        }
+
+        /// <summary>
+        /// Yakalanma durumu: aktif el kapanır, seçim butonları temizlenir, START HAND
+        /// ve CHEAT pasifleşir; ceza paneli (CaughtPanel) ve ceza satırı gösterilir.
+        /// </summary>
+        private void EnterCaughtState()
+        {
+            _activeSession = null;
+            _cheatLockActive = false;
+            _pendingCrapsGuess = "";
+            ClearActions();
+            if (_actionsRoot != null) _actionsRoot.gameObject.SetActive(true);
+            RefreshTableIdle();
+            SetCheatButtonEnabled(false);
             if (_tableView != null)
             {
                 _tableView.SetCupsPlayable(false);
-                _tableView.SetResult("Caught cheating!", false);
+                _tableView.SetResult(CaughtPenaltyMessage(), false);
             }
-            _activeSession = null;
-            _cheatLockActive = false;
-            SetCheatButtonEnabled(false);
+            UiLookup.SetActive(transform, "CaughtPanel", true);
             RefreshSpots();
             if (_session != null) _session.RaiseStateChanged();
             else RefreshCash();
+        }
+
+        private string CaughtPenaltyMessage()
+        {
+            int penalty = _streetController != null && _streetController.Flow != null
+                ? _streetController.Flow.LastCaughtPenalty : 0;
+            return CaughtMessage(StreetSceneController.GetDisplayName(_selectedKind), penalty);
+        }
+
+        public static string CaughtMessage(string displayName, int penalty)
+        {
+            string name = string.IsNullOrEmpty(displayName) ? "This corner" : displayName;
+            return penalty > 0
+                ? "Caught cheating! Penalty $" + penalty + " — " + name + " is closed tonight."
+                : "Caught cheating! " + name + " is closed tonight.";
         }
 
         private void OnEndNightClicked()

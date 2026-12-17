@@ -178,10 +178,25 @@ namespace HouseEdge.MiniGames
             get
             {
                 if (State != MiniGameSessionState.AwaitingAction) return new List<MiniGameActionDefinition>();
+                // İmkânsız taraf (ör. A üstünde LOWER) hiç aksiyon olarak sunulmaz;
+                // %0 / x1.00 butonu ne sokakta ne mekânda oluşur.
+                bool highEnabled;
+                bool lowEnabled;
+                if (_riggedNextCard.HasValue)
+                {
+                    highEnabled = _riggedNextCard.Value.Rank > CurrentCard.Rank;
+                    lowEnabled = _riggedNextCard.Value.Rank < CurrentCard.Rank;
+                }
+                else
+                {
+                    var probs = CurrentProbabilities;
+                    highEnabled = probs.PHigh > 0f;
+                    lowEnabled = probs.PLow > 0f;
+                }
                 return new List<MiniGameActionDefinition>
                 {
-                    ActionDef(MiniGameActionIds.GuessHigh, "Higher"),
-                    ActionDef(MiniGameActionIds.GuessLow, "Lower"),
+                    ActionDef(MiniGameActionIds.GuessHigh, "Higher", enabled: highEnabled),
+                    ActionDef(MiniGameActionIds.GuessLow, "Lower", enabled: lowEnabled),
                     ActionDef(MiniGameActionIds.CashOut, "Cash Out", enabled: CorrectGuesses > 0)
                 };
             }

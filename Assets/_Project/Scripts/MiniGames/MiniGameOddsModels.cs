@@ -72,6 +72,9 @@ namespace HouseEdge.MiniGames
                 bool guessHigh = probs.PHigh >= probs.PLow;
                 if (rng.NextFloat() >= MiniGameHelpers.Clamp01(effectivePolicy.DecisionSkill))
                     guessHigh = !guessHigh;
+                // İmkânsız taraf aksiyon olarak sunulmaz (V62); bot da o tarafa bahis yapamaz.
+                if (guessHigh && probs.PHigh <= 0f && probs.PLow > 0f) guessHigh = false;
+                else if (!guessHigh && probs.PLow <= 0f && probs.PHigh > 0f) guessHigh = true;
                 session.Act(new MiniGameAction { ActionId = guessHigh ? MiniGameActionIds.GuessHigh : MiniGameActionIds.GuessLow });
             }
 
