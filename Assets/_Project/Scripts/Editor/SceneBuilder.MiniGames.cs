@@ -340,18 +340,70 @@ namespace HouseEdge.Editor
         private static void FillMiniGameVisualSprites(BuilderContext ctx, VisualMiniGameViews visuals)
         {
             if (visuals == null) return;
-            SetSerializedRef(visuals, "rouletteWheelSprite", FindSprite(ctx, "ui_roulette_wheel_ai_a"));
-            SetSerializedRef(visuals, "rouletteFeltSprite", FindSprite(ctx, "ui_roulette_felt_a"));
-            SetSerializedRef(visuals, "slotCabinetSprite", FindSprite(ctx, "ui_slot_cabinet_a"));
+            // P11A tabanları öncelikli; teslim yoksa eski UI sprite'larına düşer.
+            SetSerializedRef(visuals, "rouletteWheelSprite",
+                FindSprite(ctx, "mg_roulette_wheel_base_a", "ui_roulette_wheel_ai_a"));
+            SetSerializedRef(visuals, "rouletteFeltSprite",
+                FindSprite(ctx, "mg_roulette_felt_table_a", "ui_roulette_felt_a"));
+            SetSerializedRef(visuals, "slotCabinetSprite",
+                FindSprite(ctx, "mg_slot_cabinet_body_a", "ui_slot_cabinet_a"));
             SetSerializedRef(visuals, "hiLoFeltSprite", FindSprite(ctx, "ui_table_felt_hilo_a"));
             SetSerializedRef(visuals, "chipBlankSprite", FindSprite(ctx, "ui_rp3_chip_a"));
             // FIX-15: seçili rulet bahis hücresinin altın kapsülü (9-slice pill).
             SetSerializedRef(visuals, "roulettePillSprite", FindSprite(ctx, "ui_pill_bg_a"));
-            var sprites = new List<UnityEngine.Object>();
-            string atlasPath = ArtGeneratedFolder + "/ui_slot_symbols_a.png";
-            UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(atlasPath);
-            string[] names = { "slot_cherry", "slot_lemon", "slot_bell", "slot_bar", "slot_seven", "slot_diamond" };
-            for (int i = 0; i < names.Length; i++)
+
+            // P11A rulet parçaları (top, işaretçi, göbek).
+            SetSerializedRef(visuals, "rouletteHubSprite", FindSprite(ctx, "mg_roulette_hub_a"));
+            SetSerializedRef(visuals, "rouletteBallArtSprite", FindSprite(ctx, "mg_roulette_ball_a"));
+            SetSerializedRef(visuals, "roulettePointerSprite", FindSprite(ctx, "mg_roulette_pointer_a"));
+
+            // P10 kabuk + amblemler + P11A oyun içi arka planlar.
+            SetSerializedRef(visuals, "shellBackgroundSprite", FindSprite(ctx, MiniGameVisualPlanner.ShellBackgroundSpriteKey));
+            SetSerializedRef(visuals, "marqueeFrameSprite", FindSprite(ctx, MiniGameVisualPlanner.MarqueePanelFrameSpriteKey));
+            var emblems = new List<UnityEngine.Object>();
+            var backdrops = new List<UnityEngine.Object>();
+            for (int i = 0; i < 4; i++)
+            {
+                emblems.Add(FindSprite(ctx, MiniGameVisualPlanner.EmblemSpriteKeys[i]));
+                string backdropKey = MiniGameVisualPlanner.KindBackdropSpriteKeys[i];
+                backdrops.Add(string.IsNullOrEmpty(backdropKey) ? null : FindSprite(ctx, backdropKey));
+            }
+            SetSerializedSpriteArray(visuals, "emblemSprites", emblems);
+            SetSerializedSpriteArray(visuals, "kindBackdropSprites", backdrops);
+
+            // P11A ortak kazanç/kayıp VFX'leri (tek kare flash + 4x2 sayfa dilimleri).
+            SetSerializedRef(visuals, "vfxWinFlashSprite", FindSprite(ctx, "mg_vfx_win_flash_a"));
+            SetSerializedRef(visuals, "vfxLossFlashSprite", FindSprite(ctx, "mg_vfx_loss_flash_a"));
+            SetSerializedSpriteArray(visuals, "vfxConfettiSprites",
+                LoadSheetSprites("mg_vfx_confetti_gold_sheet_a", MiniGameVisualPlanner.VfxConfettiFrameNames));
+            SetSerializedSpriteArray(visuals, "vfxCoinBurstSprites",
+                LoadSheetSprites("mg_vfx_coin_burst_sheet_a", MiniGameVisualPlanner.VfxCoinBurstFrameNames));
+            SetSerializedSpriteArray(visuals, "vfxStarSprites",
+                LoadSheetSprites("mg_vfx_star_sparkle_sheet_a", MiniGameVisualPlanner.VfxStarFrameNames));
+            SetSerializedSpriteArray(visuals, "vfxChipSprites",
+                LoadSheetSprites("mg_vfx_chip_scatter_sheet_a", MiniGameVisualPlanner.VfxChipFrameNames));
+
+            // Slot sembolleri: yeni P11A sayfası (düz üst satır + madalyon alt satır), yoksa eski atlas.
+            List<UnityEngine.Object> slotSymbols = LoadSheetSprites("mg_slot_symbols_sheet_a",
+                MiniGameVisualPlanner.SlotSymbolSheetSliceNames);
+            if (slotSymbols.Count == 0)
+            {
+                slotSymbols = LoadSheetSprites("ui_slot_symbols_a",
+                    new[] { "slot_cherry", "slot_lemon", "slot_bell", "slot_bar", "slot_seven", "slot_diamond" });
+            }
+            SetSerializedSpriteArray(visuals, "slotSymbolSprites", slotSymbols);
+            List<UnityEngine.Object> slotAltSymbols = LoadSheetSprites("mg_slot_symbols_sheet_a",
+                MiniGameVisualPlanner.SlotSymbolAltSheetSliceNames);
+            SetSerializedSpriteArray(visuals, "slotSymbolAltSprites", slotAltSymbols);
+        }
+
+        /// <summary>Çoklu sprite .meta dilimlerini ad sırasıyla yükler (eksik dilimde null).</summary>
+        private static List<UnityEngine.Object> LoadSheetSprites(string sheetKey, string[] spriteNames)
+        {
+            var result = new List<UnityEngine.Object>();
+            string path = ArtGeneratedFolder + "/" + sheetKey + ".png";
+            UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(path);
+            for (int i = 0; i < spriteNames.Length; i++)
             {
                 Sprite found = null;
                 if (assets != null)
@@ -359,16 +411,16 @@ namespace HouseEdge.Editor
                     for (int a = 0; a < assets.Length; a++)
                     {
                         var sprite = assets[a] as Sprite;
-                        if (sprite != null && sprite.name == names[i])
+                        if (sprite != null && sprite.name == spriteNames[i])
                         {
                             found = sprite;
                             break;
                         }
                     }
                 }
-                sprites.Add(found);
+                result.Add(found);
             }
-            SetSerializedSpriteArray(visuals, "slotSymbolSprites", sprites);
+            return result;
         }
 
         // H-10: kart sprite'ları Art/Cards klasöründen host'un seri alanına yazılır
@@ -421,9 +473,11 @@ namespace HouseEdge.Editor
             {
                 return string.Compare(a.name, b.name, StringComparison.Ordinal);
             });
-            // AI kart arkasi (840x1200) varsa Kenney 64px yerine onu kullan.
+            // P11A kart arkasi (512x720) -> eski AI kart arkasi -> Kenney yedek.
+            var p11Back = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Generated/mg_card_back_a.png");
             var aiBack = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Generated/card_back_ai_a.png");
-            if (aiBack != null) back = aiBack;
+            if (p11Back != null) back = p11Back;
+            else if (aiBack != null) back = aiBack;
             var serialized = new SerializedObject(host);
             SerializedProperty property = serialized.FindProperty("cardSprites");
             if (property == null)

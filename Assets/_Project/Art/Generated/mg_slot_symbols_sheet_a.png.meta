@@ -1,0 +1,452 @@
+fileFormatVersion: 2
+guid: 4954b7c8377e16b90369ee41b6c4b9ad
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6000000000000000000
+    second: mg_slot_cherry
+  - first:
+      213: -5999999999999999899
+    second: mg_slot_lemon
+  - first:
+      213: -5999999999999999798
+    second: mg_slot_bell
+  - first:
+      213: -5999999999999999697
+    second: mg_slot_bar
+  - first:
+      213: -5999999999999999596
+    second: mg_slot_seven
+  - first:
+      213: -5999999999999999495
+    second: mg_slot_diamond
+  - first:
+      213: -5999999999999999394
+    second: mg_slot_cherry_alt
+  - first:
+      213: -5999999999999999293
+    second: mg_slot_lemon_alt
+  - first:
+      213: -5999999999999999192
+    second: mg_slot_bell_alt
+  - first:
+      213: -5999999999999999091
+    second: mg_slot_bar_alt
+  - first:
+      213: -5999999999999998990
+    second: mg_slot_seven_alt
+  - first:
+      213: -5999999999999998889
+    second: mg_slot_diamond_alt
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: mg_slot_cherry
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 467
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af76f0b62e26e3a9edca882329a8b637
+      internalID: -6000000000000000000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_lemon
+      rect:
+        serializedVersion: 2
+        x: 236
+        y: 467
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f67454bf081debd34368dd2c4950a852
+      internalID: -5999999999999999899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_bell
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 467
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c470b486e8da2de0cbf161b0ca877894
+      internalID: -5999999999999999798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_bar
+      rect:
+        serializedVersion: 2
+        x: 684
+        y: 467
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48846e652bec0395544350e5b7b226a0
+      internalID: -5999999999999999697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_seven
+      rect:
+        serializedVersion: 2
+        x: 908
+        y: 467
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbd7cb1a0ff82f9e2055c3205abee6b4
+      internalID: -5999999999999999596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_diamond
+      rect:
+        serializedVersion: 2
+        x: 1132
+        y: 467
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 973df4de47b62f25993911b7684ccd1f
+      internalID: -5999999999999999495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_cherry_alt
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 89
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07ee1d4daa63f218215e6cbfaf30f89a
+      internalID: -5999999999999999394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_lemon_alt
+      rect:
+        serializedVersion: 2
+        x: 236
+        y: 89
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e45ccb774a552fe6c6594a0533338be
+      internalID: -5999999999999999293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_bell_alt
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 89
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bd6690e8ee56eef3bf2448c81b7f772
+      internalID: -5999999999999999192
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_bar_alt
+      rect:
+        serializedVersion: 2
+        x: 684
+        y: 89
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ca2a29d6bfc81cfaebd6239b3a3c9ba
+      internalID: -5999999999999999091
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_seven_alt
+      rect:
+        serializedVersion: 2
+        x: 908
+        y: 89
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbec586bfec774c788e47c49068fcea4
+      internalID: -5999999999999998990
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_slot_diamond_alt
+      rect:
+        serializedVersion: 2
+        x: 1132
+        y: 89
+        width: 200
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d4b839028f8285a165ee6509ed76c6f
+      internalID: -5999999999999998889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      mg_slot_cherry: -6000000000000000000
+      mg_slot_lemon: -5999999999999999899
+      mg_slot_bell: -5999999999999999798
+      mg_slot_bar: -5999999999999999697
+      mg_slot_seven: -5999999999999999596
+      mg_slot_diamond: -5999999999999999495
+      mg_slot_cherry_alt: -5999999999999999394
+      mg_slot_lemon_alt: -5999999999999999293
+      mg_slot_bell_alt: -5999999999999999192
+      mg_slot_bar_alt: -5999999999999999091
+      mg_slot_seven_alt: -5999999999999998990
+      mg_slot_diamond_alt: -5999999999999998889
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

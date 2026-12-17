@@ -412,9 +412,10 @@ namespace HouseEdge.UI
         // UI-G4: kabin "makine" gibi okunsun diye cam penceresi, altın kazanç çizgisi,
         // üst tabela ve alt bilgi şeridi. Hepsi kabin dikdörtgeni içinde.
         public static readonly UiLayoutRect SlotMarquee = new UiLayoutRect(478f, 30f, 344f, 66f);
-        public static readonly UiLayoutRect SlotReelWindow = new UiLayoutRect(496f, 134f, 308f, 104f);
+        // P11A slot kabini (1200x1300): makara pencereleri x=%22/%46.2/%70.5, y≈%42.
+        public static readonly UiLayoutRect SlotReelWindow = new UiLayoutRect(486f, 136f, 296f, 101f);
         public static readonly UiLayoutRect SlotWinGlow = new UiLayoutRect(470f, 108f, 360f, 156f);
-        public static readonly UiLayoutRect SlotPayline = new UiLayoutRect(498f, 185f, 304f, 3f);
+        public static readonly UiLayoutRect SlotPayline = new UiLayoutRect(488f, 185f, 292f, 3f);
         public static readonly UiLayoutRect SlotFooter = new UiLayoutRect(478f, 336f, 344f, 84f);
         // SlotInfo kartı çocukları (tablo koordinatı = SlotInfo.X/Y + kart içi konum).
         public static readonly UiLayoutRect SlotWinRow = new UiLayoutRect(896f, 98f, 368f, 60f);
@@ -422,12 +423,16 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect SlotInfoText = new UiLayoutRect(900f, 264f, 360f, 100f);
         public static readonly UiLayoutRect SlotFootnote = new UiLayoutRect(892f, 390f, 376f, 26f);
         public const float SlotReelSize = 92f;
+        public const float SlotReelCenterYFraction = 0.42f;
+        // P11A kabin pencere merkezleri (kabin dikdörtgenine oranla).
+        public static readonly float[] SlotReelCenterXFractions = { 0.22f, 0.462f, 0.705f };
 
         public static UiLayoutRect SlotReel(int index)
         {
-            float fracX = index <= 0 ? 285f / 1200f : (index == 1 ? 600f / 1200f : 915f / 1200f);
+            int i = index <= 0 ? 0 : (index == 1 ? 1 : 2);
+            float fracX = SlotReelCenterXFractions[i];
             float centerX = SlotCabinet.X + SlotCabinet.Width * fracX;
-            float centerY = SlotCabinet.Y + SlotCabinet.Height * (545f / 1300f);
+            float centerY = SlotCabinet.Y + SlotCabinet.Height * SlotReelCenterYFraction;
             return new UiLayoutRect(centerX - SlotReelSize * 0.5f, centerY - SlotReelSize * 0.5f,
                 SlotReelSize, SlotReelSize);
         }
@@ -545,6 +550,35 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite hiLoFeltSprite;
         [SerializeField] private Sprite chipBlankSprite;
         [SerializeField] private Sprite roulettePillSprite;
+        // P10 + P11A mini oyun sanat bağlantıları (SceneBuilder doldurur; boşsa eski fallback).
+        [SerializeField] private Sprite rouletteHubSprite;
+        [SerializeField] private Sprite rouletteBallArtSprite;
+        [SerializeField] private Sprite roulettePointerSprite;
+        [SerializeField] private Sprite[] slotSymbolAltSprites;
+        [SerializeField] private Sprite shellBackgroundSprite;
+        [SerializeField] private Sprite marqueeFrameSprite;
+        [SerializeField] private Sprite[] emblemSprites;
+        [SerializeField] private Sprite[] kindBackdropSprites;
+        [SerializeField] private Sprite vfxWinFlashSprite;
+        [SerializeField] private Sprite vfxLossFlashSprite;
+        [SerializeField] private Sprite[] vfxConfettiSprites;
+        [SerializeField] private Sprite[] vfxCoinBurstSprites;
+        [SerializeField] private Sprite[] vfxStarSprites;
+        [SerializeField] private Sprite[] vfxChipSprites;
+
+        private Image _shellKindBackdrop;
+        private Image _titleEmblem;
+        private Image _fxWinFlash;
+        private JuiceFlash _fxWinFlashComp;
+        private Image _fxLossFlash;
+        private JuiceFlash _fxLossFlashComp;
+        private MiniGameSheetFx _fxConfetti;
+        private MiniGameSheetFx _fxCoinBurst;
+        private MiniGameSheetFx _fxStar;
+        private MiniGameSheetFx _fxChip;
+        private IMiniGameSession _fxSession;
+        private bool _rouletteMarkerUsesArt;
+        private bool _rouletteBallUsesArt;
 
         private MiniGamePlayerHost _host;
         private Transform _panelRoot;
@@ -722,10 +756,12 @@ namespace HouseEdge.UI
                 MiniGameHostLayout.VisualTable.X, MiniGameHostLayout.VisualTable.Y,
                 TableWidth, TableHeight);
 
+            EnsureShellPresentation(panelRoot);
             EnsureHiLoRoot();
             EnsureBlackjackRoot();
             EnsureRouletteRoot();
             EnsureSlotRoot();
+            EnsureResultFx();
             EnsureBetChips(panelRoot);
             ShowForKind(GameKind.HiLo);
         }
@@ -737,6 +773,188 @@ namespace HouseEdge.UI
             if (_blackjackRoot != null) _blackjackRoot.SetActive(kind == GameKind.Blackjack);
             if (_rouletteRoot != null) _rouletteRoot.SetActive(kind == GameKind.Roulette);
             if (_slotRoot != null) _slotRoot.SetActive(kind == GameKind.Slot);
+            UpdateShellForKind(kind);
+        }
+
+        // ---------------------------------------------------------------- casino kabuğu (P10 + P11A)
+
+        private Sprite KindSprite(Sprite[] sprites, int index)
+        {
+            if (sprites == null || index < 0 || index >= sprites.Length) return null;
+            return sprites[index];
+        }
+
+        private void EnsureShellPresentation(Transform panelRoot)
+        {
+            if (panelRoot == null) return;
+            Transform hostRoot = panelRoot.parent;
+            if (hostRoot == null) return;
+            bool hasShell = shellBackgroundSprite != null || marqueeFrameSprite != null
+                || (kindBackdropSprites != null && kindBackdropSprites.Length > 0);
+            if (hasShell)
+            {
+                Transform shell = hostRoot.Find("MiniGameShellRoot");
+                if (shell == null)
+                {
+                    var shellObj = new GameObject("MiniGameShellRoot", typeof(RectTransform));
+                    shellObj.transform.SetParent(hostRoot, false);
+                    MiniGameUiStyle.Stretch(shellObj.GetComponent<RectTransform>(), 0f, 0f);
+                    shell = shellObj.transform;
+                    int panelIndex = panelRoot.GetSiblingIndex();
+                    shell.SetSiblingIndex(Mathf.Max(0, panelIndex));
+                }
+                Image common = UiLookup.FindImage(shell, "MiniGameShellBackdrop");
+                if (common == null && shellBackgroundSprite != null)
+                {
+                    common = MiniGameUiStyle.CreateImage(shell, "MiniGameShellBackdrop", shellBackgroundSprite,
+                        Color.white, 0f, 0f, 0f, 0f, false);
+                    var rect = common.rectTransform;
+                    rect.anchorMin = Vector2.zero;
+                    rect.anchorMax = Vector2.one;
+                    rect.offsetMin = Vector2.zero;
+                    rect.offsetMax = Vector2.zero;
+                }
+                _shellKindBackdrop = UiLookup.FindImage(shell, "MiniGameKindBackdrop");
+                if (_shellKindBackdrop == null)
+                {
+                    _shellKindBackdrop = MiniGameUiStyle.CreateImage(shell, "MiniGameKindBackdrop", null,
+                        Color.white, 0f, 0f, 0f, 0f, false);
+                    var rect = _shellKindBackdrop.rectTransform;
+                    rect.anchorMin = Vector2.zero;
+                    rect.anchorMax = Vector2.one;
+                    rect.offsetMin = Vector2.zero;
+                    rect.offsetMax = Vector2.zero;
+                }
+                Transform existingFrame = hostRoot.Find("MiniGameMarqueeFrame");
+                if (existingFrame == null && marqueeFrameSprite != null)
+                {
+                    Image frame = MiniGameUiStyle.CreateImage(hostRoot, "MiniGameMarqueeFrame", marqueeFrameSprite,
+                        Color.white, 0f, 0f, 0f, 0f, true);
+                    var rect = frame.rectTransform;
+                    rect.anchorMin = new Vector2(0.5f, 0.5f);
+                    rect.anchorMax = new Vector2(0.5f, 0.5f);
+                    rect.pivot = new Vector2(0.5f, 0.5f);
+                    rect.anchoredPosition = Vector2.zero;
+                    rect.sizeDelta = new Vector2(1580f, 888f);
+                    frame.transform.SetSiblingIndex(panelRoot.GetSiblingIndex());
+                }
+            }
+            _titleEmblem = UiLookup.FindImage(panelRoot, "TitleEmblem");
+            if (_titleEmblem == null && emblemSprites != null && emblemSprites.Length > 0)
+            {
+                _titleEmblem = MiniGameUiStyle.CreateImage(panelRoot, "TitleEmblem", null, Color.white,
+                    424f, 30f, 78f, 54f, true);
+                _titleEmblem.gameObject.SetActive(false);
+            }
+        }
+
+        private void UpdateShellForKind(GameKind kind)
+        {
+            if (_shellKindBackdrop != null)
+            {
+                Sprite backdrop = KindSprite(kindBackdropSprites, MiniGameVisualPlanner.HostKindIndex(kind));
+                _shellKindBackdrop.sprite = backdrop;
+                _shellKindBackdrop.enabled = backdrop != null;
+            }
+            if (_titleEmblem != null)
+            {
+                Sprite emblem = KindSprite(emblemSprites, MiniGameVisualPlanner.HostKindIndex(kind));
+                _titleEmblem.sprite = emblem;
+                if (_titleEmblem.gameObject.activeSelf != (emblem != null))
+                    _titleEmblem.gameObject.SetActive(emblem != null);
+            }
+        }
+
+        // ---------------------------------------------------------------- kazanç/kayıp VFX (P11A)
+
+        private void EnsureResultFx()
+        {
+            if (_visualRoot == null) return;
+            bool anyVfx = vfxWinFlashSprite != null || vfxLossFlashSprite != null
+                || (vfxConfettiSprites != null && vfxConfettiSprites.Length > 0)
+                || (vfxCoinBurstSprites != null && vfxCoinBurstSprites.Length > 0)
+                || (vfxStarSprites != null && vfxStarSprites.Length > 0)
+                || (vfxChipSprites != null && vfxChipSprites.Length > 0);
+            if (!anyVfx) return;
+            Transform root = _visualRoot.Find("ResultFxRoot");
+            if (root == null)
+            {
+                var rootObj = new GameObject("ResultFxRoot", typeof(RectTransform));
+                rootObj.transform.SetParent(_visualRoot, false);
+                root = rootObj.transform;
+                MiniGameUiStyle.Stretch(rootObj.GetComponent<RectTransform>(), 0f, 0f);
+            }
+            _fxWinFlash = CreateFxImage(root, "WinFlash", vfxWinFlashSprite, 435f, 6f, 430f, 430f, out _fxWinFlashComp);
+            _fxLossFlash = CreateFxImage(root, "LossFlash", vfxLossFlashSprite, 470f, 41f, 360f, 360f, out _fxLossFlashComp);
+            _fxConfetti = CreateSheetFx(root, "ConfettiFx", 460f, 7f, 380f, 428f);
+            _fxCoinBurst = CreateSheetFx(root, "CoinBurstFx", 460f, 7f, 380f, 428f);
+            _fxStar = CreateSheetFx(root, "StarFx", 500f, 52f, 300f, 338f);
+            _fxChip = CreateSheetFx(root, "ChipFx", 460f, 7f, 380f, 428f);
+        }
+
+        private Image CreateFxImage(Transform parent, string name, Sprite sprite, float x, float y,
+            float width, float height, out JuiceFlash flash)
+        {
+            flash = null;
+            Image image = MiniGameUiStyle.CreateImage(parent, name, sprite, new Color(1f, 1f, 1f, 0.9f),
+                x, y, width, height, true);
+            if (image == null) return null;
+            image.gameObject.SetActive(false);
+            if (sprite != null)
+            {
+                flash = image.gameObject.AddComponent<JuiceFlash>();
+            }
+            return image;
+        }
+
+        private MiniGameSheetFx CreateSheetFx(Transform parent, string name, float x, float y, float width, float height)
+        {
+            Image image = MiniGameUiStyle.CreateImage(parent, name, null, Color.white, x, y, width, height, true);
+            if (image == null) return null;
+            image.enabled = false;
+            return image.gameObject.AddComponent<MiniGameSheetFx>();
+        }
+
+        private static bool HasSprites(Sprite[] sprites)
+        {
+            return sprites != null && sprites.Length > 0;
+        }
+
+        private void ObserveResultFx(IMiniGameSession session)
+        {
+            if (session == null)
+            {
+                _fxSession = null;
+                return;
+            }
+            if (session.State != MiniGameSessionState.Resolved || session.Result == null) return;
+            if (_fxSession == session) return;
+            _fxSession = session;
+            int net = session.Result.NetProfit;
+            if (net > 0) PlayWinFx();
+            else if (net < 0) PlayLossFx();
+        }
+
+        private void PlayWinFx()
+        {
+            if (_fxWinFlash != null)
+            {
+                _fxWinFlash.gameObject.SetActive(true);
+                if (_fxWinFlashComp != null) _fxWinFlashComp.Play(0.38f);
+            }
+            if (_fxConfetti != null && HasSprites(vfxConfettiSprites)) _fxConfetti.Play(vfxConfettiSprites, 0.62f);
+            if (_fxCoinBurst != null && HasSprites(vfxCoinBurstSprites)) _fxCoinBurst.Play(vfxCoinBurstSprites, 0.62f);
+            if (_fxStar != null && HasSprites(vfxStarSprites)) _fxStar.Play(vfxStarSprites, 0.5f);
+        }
+
+        private void PlayLossFx()
+        {
+            if (_fxLossFlash != null)
+            {
+                _fxLossFlash.gameObject.SetActive(true);
+                if (_fxLossFlashComp != null) _fxLossFlashComp.Play(0.35f);
+            }
+            if (_fxChip != null && HasSprites(vfxChipSprites)) _fxChip.Play(vfxChipSprites, 0.6f);
         }
 
         public void SetMaxBet(int cash)
@@ -755,6 +973,7 @@ namespace HouseEdge.UI
             if (session == null)
             {
                 _juicedSession = null;
+                _fxSession = null;
                 RefreshBlackjack(null);
                 RefreshRoulette(null);
                 RefreshSlot(null);
@@ -764,13 +983,13 @@ namespace HouseEdge.UI
 
             ShowForKind(session.Kind);
             var hiLo = session as HiLoSession;
-            if (hiLo != null) { RefreshHiLo(hiLo); ObserveJuice(session); return; }
+            if (hiLo != null) { RefreshHiLo(hiLo); ObserveJuice(session); ObserveResultFx(session); return; }
             var blackjack = session as BlackjackSession;
-            if (blackjack != null) { RefreshBlackjack(blackjack); ObserveJuice(session); return; }
+            if (blackjack != null) { RefreshBlackjack(blackjack); ObserveJuice(session); ObserveResultFx(session); return; }
             var roulette = session as RouletteSession;
-            if (roulette != null) { RefreshRoulette(roulette); return; }
+            if (roulette != null) { RefreshRoulette(roulette); ObserveResultFx(session); return; }
             var slot = session as SlotSession;
-            if (slot != null) { RefreshSlot(slot); ObserveJuice(session); }
+            if (slot != null) { RefreshSlot(slot); ObserveJuice(session); ObserveResultFx(session); }
         }
 
         // ---------------------------------------------------------------- kazanç juice'u (MR-06)
@@ -1446,29 +1665,52 @@ namespace HouseEdge.UI
                 _wheelImage.preserveAspect = true;
                 _wheelImage.raycastTarget = false;
                 _wheelImage.color = rouletteWheelSprite != null ? Color.white : MiniGameUiStyle.WoodDark;
+                bool wheelArt = rouletteWheelSprite != null
+                    && MiniGameVisualPlanner.IsRouletteWheelArtSpriteName(rouletteWheelSprite.name);
 
-                // V57: statik çark sprite'ı 0..37 sıralı / 38 cep olduğundan, doğru
-                // Avrupa dizilimi (37 cep) + numaralar sprite üzerine kaplama olarak çizilir.
-                BuildRouletteWheelOverlay(wheelObj.transform, wheelRect.Width);
+                // V57: eski statik çark sprite'ı 0..37 sıralı / 38 cep olduğundan, doğru
+                // Avrupa dizilimi (37 cep) + numaralar kaplama olarak çizilirdi. P11A çark
+                // tabanı doğru Avrupa dizilimini taşıdığı için yalnız numaralar çizilir.
+                BuildRouletteWheelOverlay(wheelObj.transform, wheelRect.Width, wheelArt);
 
-                // Üst işaretçi (altın elmas) — RefreshRoulette'te kazanan cebe döner.
-                var marker = MiniGameUiStyle.CreateImage(wheelObj.transform, "WheelMarker", null,
-                    MiniGameUiStyle.Gold, 153f, -4f, 16f, 16f);
-                _rouletteMarkerRect = marker.rectTransform;
-                CenterRouletteNode(_rouletteMarkerRect, 16f, 16f);
-                _rouletteMarkerRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                // Üst işaretçi — P11A altın elmas işaretçi varsa o, yoksa eski elmas kare.
+                if (roulettePointerSprite != null)
+                {
+                    Image pointer = MiniGameUiStyle.CreateImage(wheelObj.transform, "WheelMarker",
+                        roulettePointerSprite, Color.white, 0f, 0f, 34f, 34f, true);
+                    _rouletteMarkerRect = pointer.rectTransform;
+                    CenterRouletteNode(_rouletteMarkerRect, 34f, 34f);
+                    _rouletteMarkerUsesArt = true;
+                }
+                else
+                {
+                    var marker = MiniGameUiStyle.CreateImage(wheelObj.transform, "WheelMarker", null,
+                        MiniGameUiStyle.Gold, 153f, -4f, 16f, 16f);
+                    _rouletteMarkerRect = marker.rectTransform;
+                    CenterRouletteNode(_rouletteMarkerRect, 16f, 16f);
+                    _rouletteMarkerRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                    _rouletteMarkerUsesArt = false;
+                }
 
-                // V57: top (krem daire) kazanan cebin üzerinde durur.
+                // V57: top kazanan cebin üzerinde durur (P11A fildişi top sprite'ı öncelikli).
+                Sprite ballSprite = rouletteBallArtSprite != null ? rouletteBallArtSprite : RouletteBallSprite();
+                float ballSize = rouletteBallArtSprite != null ? 24f : 14f;
+                _rouletteBallUsesArt = rouletteBallArtSprite != null;
                 _rouletteBallImage = MiniGameUiStyle.CreateImage(wheelObj.transform, "WheelBall",
-                    RouletteBallSprite(), Color.white, 0f, 0f, 14f, 14f);
-                CenterRouletteNode(_rouletteBallImage.rectTransform, 14f, 14f);
+                    ballSprite, Color.white, 0f, 0f, ballSize, ballSize, true);
+                CenterRouletteNode(_rouletteBallImage.rectTransform, ballSize, ballSize);
                 _rouletteBallImage.gameObject.SetActive(false);
 
-                // Göbek: koyu daire + son sayı
+                // Göbek: P11A madalyon (boş koyu merkeze kazanan sayı basılır) veya eski daire.
                 Image hub;
-                const float hubSize = 84f;
+                float hubSize = rouletteHubSprite != null ? 118f : 84f;
                 float hubPos = (322f - hubSize) * 0.5f;
-                if (chipBlankSprite != null)
+                if (rouletteHubSprite != null)
+                {
+                    hub = MiniGameUiStyle.CreateImage(wheelObj.transform, "RouletteHub", rouletteHubSprite,
+                        Color.white, hubPos, hubPos, hubSize, hubSize, true);
+                }
+                else if (chipBlankSprite != null)
                 {
                     hub = MiniGameUiStyle.CreateImage(wheelObj.transform, "RouletteHub", chipBlankSprite,
                         MiniGameUiStyle.Header, hubPos, hubPos, hubSize, hubSize);
@@ -1610,7 +1852,8 @@ namespace HouseEdge.UI
             const float designW = 1240f;
             const float designH = 660f;
 
-            AddRouletteCell(felt, cellsRoot.transform, designW, designH, "straight:0", 24f, 60f, 82f, 432f);
+            // P11A çuha: 0 sütunu x≈26..80, y=61..431 (sayı ızgarası ve düzine satırıyla çakışmaz).
+            AddRouletteCell(felt, cellsRoot.transform, designW, designH, "straight:0", 26f, 61f, 80f, 431f);
             for (int col = 0; col < 12; col++)
             {
                 for (int row = 0; row < 3; row++)
@@ -1845,15 +2088,18 @@ namespace HouseEdge.UI
         /// (37 cep, 0 saat 12 yönünde, listedeki sırayla saat yönünde) ve cep
         /// numaralarını çizen kaplama. Dış ahşap bant sprite üzerindeki eski topu da kapatır.
         /// </summary>
-        private static void BuildRouletteWheelOverlay(Transform wheelRoot, float wheelSize)
+        private static void BuildRouletteWheelOverlay(Transform wheelRoot, float wheelSize, bool useArtWheel)
         {
-            var overlay = MiniGameUiStyle.CreateImage(wheelRoot, "WheelCorrectRing", RouletteRingSprite(),
-                Color.white, 0f, 0f, wheelSize, wheelSize);
-            overlay.preserveAspect = true;
+            if (!useArtWheel)
+            {
+                var overlay = MiniGameUiStyle.CreateImage(wheelRoot, "WheelCorrectRing", RouletteRingSprite(),
+                    Color.white, 0f, 0f, wheelSize, wheelSize);
+                overlay.preserveAspect = true;
+            }
 
             string[] order = MiniGameVisualPlanner.EuropeanWheelOrder;
             float half = wheelSize * 0.5f;
-            float labelRadius = half * 0.60f;
+            float labelRadius = half * (useArtWheel ? 0.575f : 0.60f);
             float segmentAngle = 360f / order.Length;
             for (int i = 0; i < order.Length; i++)
             {
@@ -1888,14 +2134,26 @@ namespace HouseEdge.UI
             Vector2 dir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
             if (_rouletteMarkerRect != null)
             {
-                _rouletteMarkerRect.anchoredPosition = dir * (half * 0.925f);
-                _rouletteMarkerRect.localRotation = Quaternion.Euler(0f, 0f, 45f - angle);
+                if (_rouletteMarkerUsesArt)
+                {
+                    _rouletteMarkerRect.anchoredPosition = dir * (half * 0.90f);
+                    _rouletteMarkerRect.localRotation = Quaternion.Euler(0f, 0f, -angle);
+                }
+                else
+                {
+                    _rouletteMarkerRect.anchoredPosition = dir * (half * 0.925f);
+                    _rouletteMarkerRect.localRotation = Quaternion.Euler(0f, 0f, 45f - angle);
+                }
             }
             if (_rouletteBallImage != null)
             {
                 if (_rouletteBallImage.gameObject.activeSelf != hasPocket)
                     _rouletteBallImage.gameObject.SetActive(hasPocket);
-                if (hasPocket) _rouletteBallImage.rectTransform.anchoredPosition = dir * (half * 0.735f);
+                if (hasPocket)
+                {
+                    _rouletteBallImage.rectTransform.anchoredPosition =
+                        dir * (half * (_rouletteBallUsesArt ? 0.66f : 0.735f));
+                }
             }
         }
 
@@ -2092,7 +2350,8 @@ namespace HouseEdge.UI
                     float rowY = 54f + i * 58f;
                     MiniGameUiStyle.CreatePanel(paytable.transform, "PayRow" + i, MiniGameUiStyle.Row,
                         MiniGameUiStyle.GoldBorder, 10f, rowY, 270f, 48f, 0.25f);
-                    Sprite sym = ResolveSlotSymbol(symbolIds[i]);
+                    Sprite sym = ResolveSlotSymbolAlt(symbolIds[i]);
+                    if (sym == null) sym = ResolveSlotSymbol(symbolIds[i]);
                     if (sym != null)
                     {
                         MiniGameUiStyle.CreateImage(paytable.transform, "PayIcon" + i, sym, Color.white,
@@ -2302,20 +2561,31 @@ namespace HouseEdge.UI
             MiniGameUiStyle.PlaceFixed(valueText.gameObject, 112f, 10f, 242f, 40f);
         }
 
+        private static int SlotSymbolIndex(string symbolId)
+        {
+            if (string.IsNullOrEmpty(symbolId)) return -1;
+            string id = symbolId.ToLowerInvariant();
+            if (id.Contains("cherry")) return 0;
+            if (id.Contains("lemon")) return 1;
+            if (id.Contains("bell")) return 2;
+            if (id.Contains("bar")) return 3;
+            if (id.Contains("seven") || id == "7") return 4;
+            if (id.Contains("diamond")) return 5;
+            return -1;
+        }
+
         private Sprite ResolveSlotSymbol(string symbolId)
         {
-            if (slotSymbolSprites == null || slotSymbolSprites.Length == 0 || string.IsNullOrEmpty(symbolId))
-                return null;
-            string id = symbolId.ToLowerInvariant();
-            int index;
-            if (id.Contains("cherry")) index = 0;
-            else if (id.Contains("lemon")) index = 1;
-            else if (id.Contains("bell")) index = 2;
-            else if (id.Contains("bar")) index = 3;
-            else if (id.Contains("seven") || id == "7") index = 4;
-            else if (id.Contains("diamond")) index = 5;
-            else return null;
-            return index < slotSymbolSprites.Length ? slotSymbolSprites[index] : null;
+            int index = SlotSymbolIndex(symbolId);
+            if (index < 0 || slotSymbolSprites == null || index >= slotSymbolSprites.Length) return null;
+            return slotSymbolSprites[index];
+        }
+
+        private Sprite ResolveSlotSymbolAlt(string symbolId)
+        {
+            int index = SlotSymbolIndex(symbolId);
+            if (index < 0 || slotSymbolAltSprites == null || index >= slotSymbolAltSprites.Length) return null;
+            return slotSymbolAltSprites[index];
         }
 
         private void RefreshSlot(SlotSession session)
@@ -2595,6 +2865,63 @@ namespace HouseEdge.UI
                 slot.Label = UiLookup.FindText(child, "CardLabel");
                 slots.Add(slot);
             }
+        }
+    }
+
+    /// <summary>
+    /// P11A 4x2 VFX sayfalarını (8 kare) tek seferlik oynatan hafif UI oynatıcı.
+    /// Kareler SceneBuilder tarafından dilim sprite'ları olarak atanır; boşsa no-op.
+    /// </summary>
+    public class MiniGameSheetFx : MonoBehaviour
+    {
+        private Image _image;
+        private Sprite[] _frames;
+        private float _duration = 0.6f;
+        private float _elapsed;
+        private bool _playing;
+
+        public bool IsPlaying { get { return _playing; } }
+
+        public void Play(Sprite[] frames, float duration)
+        {
+            if (frames == null || frames.Length == 0) return;
+            if (_image == null) _image = GetComponent<Image>();
+            if (_image == null) return;
+            _frames = frames;
+            _duration = Mathf.Max(0.05f, duration);
+            _elapsed = 0f;
+            _playing = true;
+            Apply(0f);
+        }
+
+        public void Stop()
+        {
+            _playing = false;
+            if (_image != null) _image.enabled = false;
+        }
+
+        private void Update()
+        {
+            if (!_playing) return;
+            _elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(_elapsed / _duration);
+            Apply(t);
+            if (t >= 1f)
+            {
+                _playing = false;
+                if (_image != null) _image.enabled = false;
+            }
+        }
+
+        private void Apply(float t)
+        {
+            if (_image == null || _frames == null || _frames.Length == 0) return;
+            int index = Mathf.Min(_frames.Length - 1, Mathf.FloorToInt(t * _frames.Length));
+            Sprite frame = _frames[index];
+            if (frame == null) return;
+            _image.enabled = true;
+            _image.sprite = frame;
+            _image.color = Color.white;
         }
     }
 }
