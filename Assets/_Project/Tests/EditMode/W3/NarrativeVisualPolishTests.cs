@@ -101,8 +101,9 @@ namespace HouseEdge.Tests.W3
         public void Newspaper_AllTexts_AreReadableAndInsideSheetAndCanvas()
         {
             Rect sheet = NewspaperPanel.SheetRectOnScreen;
-            Assert.AreEqual(1080f, sheet.width, 0.01f);
-            Assert.AreEqual(780f, sheet.height, 0.01f);
+            Assert.AreEqual(660f, sheet.width, 0.01f, "P11C 3:4 dikey gazete sayfasi genislik.");
+            Assert.AreEqual(880f, sheet.height, 0.01f, "P11C 3:4 dikey gazete sayfasi yukseklik.");
+            Assert.AreEqual(3f / 4f, sheet.width / sheet.height, 0.0005f, "Gazete sayfasi 3:4 sablon oraninda olmali.");
             Assert.IsTrue(Inside(sheet, 1920f, 1080f, 16f), "Gazete kagidi 1920x1080 icinde guvenli payla olmali.");
 
             for (int i = 0; i < NewspaperPanel.TextLayouts.Length; i++)

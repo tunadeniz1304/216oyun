@@ -38,6 +38,10 @@ namespace HouseEdge.UI
         public const float CaptionMaxFontSize = 24f;
         public const float CaptionMinFontSize = 22f;
         public const float ProgressFontSize = 18f;
+        // P11C Opening Night 2/3 ve 3/3 kareleri (1/3 mevcut cut_opening_night_tier1).
+        public const string OpeningTier1Page1Key = "cut_opening_night_tier1";
+        public const string OpeningTier1Page2Key = "cut_opening_night_tier1_2";
+        public const string OpeningTier1Page3Key = "cut_opening_night_tier1_3";
 
         // 16:9 kesit cercevesi (1344x756) ust/alt bantlarin arasina ortalanir.
         public static readonly Rect FrameRect = new Rect(288f, 127f, 1344f, 756f);
@@ -66,6 +70,8 @@ namespace HouseEdge.UI
 
         // Sahne kurucusu kesit gorsellerini baglar (Resources altinda degil).
         [SerializeField] private Sprite frameOpeningTier1;
+        [SerializeField] private Sprite frameOpeningTier1Page2;
+        [SerializeField] private Sprite frameOpeningTier1Page3;
         [SerializeField] private Sprite frameOpeningTier2;
         [SerializeField] private Sprite frameOpeningTier3;
         [SerializeField] private Sprite frameRaid;
@@ -115,6 +121,18 @@ namespace HouseEdge.UI
         public static string FormatSpeakerLabel(string speaker)
         {
             return string.IsNullOrWhiteSpace(speaker) ? "" : speaker.Trim().ToUpperInvariant();
+        }
+
+        /// <summary>Opening Night sayfa sirasi (0..2) -> P11C illüstrasyon anahtari.</summary>
+        public static string OpeningTier1FrameKeyForPage(int pageIndex)
+        {
+            switch (pageIndex)
+            {
+                case 0: return OpeningTier1Page1Key;
+                case 1: return OpeningTier1Page2Key;
+                case 2: return OpeningTier1Page3Key;
+                default: return "";
+            }
         }
 
         // Panel inaktif kurulursa Awake ertelenir ve ilk Play() kendini
@@ -334,7 +352,13 @@ namespace HouseEdge.UI
             Sprite mapped = null;
             switch (imageId)
             {
-                case "cut_opening_night_tier1": mapped = frameOpeningTier1; break;
+                case OpeningTier1Page1Key: mapped = frameOpeningTier1; break;
+                case OpeningTier1Page2Key:
+                    mapped = frameOpeningTier1Page2 != null ? frameOpeningTier1Page2 : frameOpeningTier1;
+                    break;
+                case OpeningTier1Page3Key:
+                    mapped = frameOpeningTier1Page3 != null ? frameOpeningTier1Page3 : frameOpeningTier1;
+                    break;
                 case "cut_opening_club_tier2": mapped = frameOpeningTier2; break;
                 case "cut_opening_casino_tier3": mapped = frameOpeningTier3; break;
                 case "cut_first_raid": mapped = frameRaid; break;

@@ -221,8 +221,8 @@ namespace HouseEdge.Simulation
             {
                 Cutscene("first_opening", NarrativeTriggerKind.FirstVenue, "Opening Night",
                     Frame("cut_opening_night_tier1", "One borrowed key, one dusty room, and a sign that buzzes like a hornet.", ""),
-                    Frame("cut_opening_night_tier1", "Kara Necmi leans on the doorframe. \"Light the lamps, kid. The harbor is watching.\"", "Kara Necmi"),
-                    Frame("cut_opening_night_tier1", "Somewhere down the wet street a bass note rolls in. The night has started.", "")),
+                    Frame("cut_opening_night_tier1_2", "Kara Necmi leans on the doorframe. \"Light the lamps, kid. The harbor is watching.\"", "Kara Necmi"),
+                    Frame("cut_opening_night_tier1_3", "Somewhere down the wet street a bass note rolls in. The night has started.", "")),
                 Cutscene("tier2_opening", NarrativeTriggerKind.VenueTier2Opening, "The Club Opens",
                     Frame("cut_opening_club_tier2", "A bigger room, a brighter sign, and a door that finally means something.", ""),
                     Frame("cut_opening_club_tier2", "\"Twice the tables, twice the trouble,\" Necmi says, grinning at the new rent.", "Kara Necmi"),

@@ -71,45 +71,60 @@ namespace HouseEdge.UI
     {
         public const float ReferenceWidth = 1920f;
         public const float ReferenceHeight = 1080f;
-        public const float SheetWidth = 1080f;
-        public const float SheetHeight = 780f;
+        // P11C gazete sablonlari 3:4 dikey (1152x1536); panel sayfasi da ayni orana
+        // cekildi (660x880) ki sablon ezilmeden tam sayfayi kaplasin.
+        public const float SheetWidth = 660f;
+        public const float SheetHeight = 880f;
         public const float MinReadableFontSize = 16f;
         public const float MastheadMaxFontSize = 42f;
         public const float HeadlineMaxFontSize = 46f;
-        public const string TemplateSpriteKey = "ui_newspaper_template_a";
+        // P11C bos gazete sablonlari (ART-P11C-01/02). A birincil sablon, B duzeltilmis
+        // aksam/ekstra varyant. P7'nin seffaf _a anahtari geriye uyum icin gecerli kalir;
+        // eski opak ui_newspaper_template(_0) hicbir kosulda kabul edilmez.
+        public const string TemplateSpriteKey = "ui_newspaper_blank_a";
+        public const string TemplateVariantSpriteKey = "ui_newspaper_blank_b";
+        public const string LegacyTransparentTemplateKey = "ui_newspaper_template_a";
         public const string LegacyTemplateSpriteKey = "ui_newspaper_template";
+        // P12 gazete halftone haber fotograflari (3:2, 1200x800).
+        public const string PhotoHarborSpriteKey = "ui_newspaper_photo_harbor_a";
+        public const string PhotoRivalSpriteKey = "ui_newspaper_photo_rival_a";
+        public const string PhotoRaidSpriteKey = "ui_newspaper_photo_raid_a";
+        public const float PhotoAspect = 3f / 2f;
         public const string MastheadNodeName = "MastheadText";
         public const string HeadlineNodeName = "HeadlineText";
 
-        // Kagidin 1920x1080 referans tuvalindeki konumu (merkezde 1080x780).
-        public static readonly Rect SheetRectOnScreen = new Rect(420f, 150f, SheetWidth, SheetHeight);
+        // Kagidin 1920x1080 referans tuvalindeki konumu (merkezde 660x880, 3:4).
+        public static readonly Rect SheetRectOnScreen = new Rect(630f, 60f, SheetWidth, SheetHeight);
         // CONTINUE dugmesi: alt ortada, alt kenardan 54 px yukarida 280x56.
         public static readonly Rect ContinueRectOnScreen = new Rect(820f, 970f, 280f, 56f);
 
         // Gazete yuzeyindeki tum TMP dugumleri (ad, rect, min/max punto, varsayilan metin).
+        // Rect koordinatlari 660x880 sayfanin sol-ust kosesine goredir ve P11C A
+        // sablonunun bos alanlarina (masthead kutusu, manset/alt manset cerceveleri,
+        // foto cercevesi + caption, pull-quote braketleri, sidebar ve govde) oturur.
         // Ayni ad iki kez yer alamaz; masthead ve manset tekil dugumdur.
         public static readonly NewspaperTextLayout[] TextLayouts =
         {
-            new NewspaperTextLayout("MastheadText", 190f, 28f, 700f, 56f, 24f, 42f, "THE DAILY CHRONICLE"),
-            new NewspaperTextLayout("DateLeftText", 40f, 92f, 330f, 24f, 16f, 16f, "VOL. 42  -  EDITION 11"),
-            new NewspaperTextLayout("DateCenterText", 370f, 92f, 340f, 24f, 16f, 16f, "HARBOR CITY  -  MORNING EDITION"),
-            new NewspaperTextLayout("DateRightText", 710f, 92f, 330f, 24f, 16f, 16f, "PRICE: 5 CENTS"),
-            new NewspaperTextLayout("HeadlineText", 40f, 138f, 1000f, 108f, 28f, 46f, ""),
-            new NewspaperTextLayout("SubheadlineText", 80f, 254f, 920f, 44f, 16f, 24f, ""),
-            new NewspaperTextLayout("PhotoCaptionText", 40f, 592f, 660f, 24f, 16f, 16f, "Harbor Bay - morning edition photograph"),
-            new NewspaperTextLayout("QuoteText", 520f, 368f, 168f, 140f, 16f, 18f, "\"The harbor never sleeps.\nIt just counts.\""),
-            new NewspaperTextLayout("QuoteByText", 520f, 520f, 168f, 32f, 16f, 16f, "- Old Docks Proverb"),
-            new NewspaperTextLayout("BodyText", 40f, 624f, 660f, 122f, 16f, 21f, ""),
-            new NewspaperTextLayout("SideHeaderText", 734f, 320f, 306f, 26f, 17f, 17f, "ALSO INSIDE"),
-            new NewspaperTextLayout("SideTitle1Text", 734f, 360f, 306f, 26f, 19f, 19f, "Harbor rents climb"),
-            new NewspaperTextLayout("SideBody1Text", 734f, 386f, 306f, 42f, 16f, 16f, "Dockland landlords raise the weekly rate again."),
-            new NewspaperTextLayout("SideTitle2Text", 734f, 442f, 306f, 26f, 19f, 19f, "Ferry schedule shifts"),
-            new NewspaperTextLayout("SideBody2Text", 734f, 468f, 306f, 42f, 16f, 16f, "Morning crossings move to the half hour."),
-            new NewspaperTextLayout("SideTitle3Text", 734f, 524f, 306f, 26f, 19f, 19f, "Late fog warning"),
-            new NewspaperTextLayout("SideBody3Text", 734f, 550f, 306f, 42f, 16f, 16f, "Lamplighters keep the waterfront lit until dawn."),
-            new NewspaperTextLayout("SideTitle4Text", 734f, 606f, 306f, 26f, 19f, 19f, "Patrols step up"),
-            new NewspaperTextLayout("SideBody4Text", 734f, 632f, 306f, 42f, 16f, 16f, "Police add a second beat along the pier."),
-            new NewspaperTextLayout("WeatherText", 742f, 680f, 290f, 58f, 16f, 16f, "WEATHER\nFog at dawn, clearing by noon."),
+            new NewspaperTextLayout("MastheadText", 136f, 72f, 388f, 54f, 24f, 42f, "THE DAILY CHRONICLE"),
+            new NewspaperTextLayout("DateLeftText", 48f, 86f, 62f, 24f, 16f, 16f, "VOL. 42"),
+            new NewspaperTextLayout("DateCenterText", 58f, 142f, 544f, 21f, 16f, 16f, "HARBOR CITY  -  MORNING EDITION"),
+            new NewspaperTextLayout("DateRightText", 550f, 86f, 62f, 24f, 16f, 16f, "5 CENTS"),
+            new NewspaperTextLayout("HeadlineText", 56f, 181f, 548f, 92f, 28f, 46f, ""),
+            new NewspaperTextLayout("SubheadlineText", 58f, 287f, 544f, 30f, 16f, 24f, ""),
+            new NewspaperTextLayout("PhotoCaptionText", 50f, 622f, 326f, 22f, 16f, 16f, "Harbor Bay - morning edition photograph"),
+            new NewspaperTextLayout("QuoteText", 416f, 338f, 180f, 58f, 16f, 18f, "\"The harbor never sleeps.\nIt just counts.\""),
+            new NewspaperTextLayout("QuoteByText", 416f, 399f, 180f, 22f, 16f, 16f, "- Old Docks Proverb"),
+            new NewspaperTextLayout("BodyText", 90f, 660f, 288f, 196f, 16f, 21f, ""),
+            new NewspaperTextLayout("SideHeaderText", 400f, 425f, 212f, 20f, 17f, 17f, "ALSO INSIDE"),
+            new NewspaperTextLayout("SideTitle1Text", 400f, 473f, 212f, 24f, 19f, 19f, "Harbor rents climb"),
+            new NewspaperTextLayout("SideBody1Text", 400f, 497f, 212f, 20f, 16f, 16f, "Dockland rents rise again."),
+            new NewspaperTextLayout("SideTitle2Text", 400f, 521f, 212f, 24f, 19f, 19f, "Ferry schedule shifts"),
+            new NewspaperTextLayout("SideBody2Text", 400f, 545f, 212f, 20f, 16f, 16f, "Ferry runs move to half-hour."),
+            new NewspaperTextLayout("SideTitle3Text", 400f, 577f, 212f, 24f, 19f, 19f, "Late fog warning"),
+            new NewspaperTextLayout("SideBody3Text", 400f, 601f, 212f, 20f, 16f, 16f, "Beacons kept lit until dawn."),
+            new NewspaperTextLayout("SideTitle4Text", 400f, 699f, 212f, 24f, 19f, 19f, "Patrols step up"),
+            new NewspaperTextLayout("SideBody4Text", 400f, 723f, 212f, 20f, 16f, 16f, "Extra beat on the pier."),
+            new NewspaperTextLayout("WeatherText", 520f, 779f, 92f, 46f, 16f, 16f, "WEATHER\nDawn fog."),
         };
 
         public static NewspaperTextLayout TextSpec(string name)
@@ -134,16 +149,36 @@ namespace HouseEdge.UI
 
         private static bool StartsWithTemplateKey(string name)
         {
-            return !string.IsNullOrEmpty(name)
-                && name.StartsWith(TemplateSpriteKey, StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(name)) return false;
+            return name.StartsWith(TemplateSpriteKey, StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith(TemplateVariantSpriteKey, StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith(LegacyTransparentTemplateKey, StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsLegacyTemplateName(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
-            if (name.StartsWith(TemplateSpriteKey, StringComparison.OrdinalIgnoreCase)) return false;
+            if (StartsWithTemplateKey(name)) return false;
             return name.Equals(LegacyTemplateSpriteKey, StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith(LegacyTemplateSpriteKey + "_", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>P11C A (sabah) / B (duzeltilmis aksam-ekstra) sablon anahtari.</summary>
+        public static string ResolveTemplateKey(bool eveningVariant)
+        {
+            return eveningVariant ? TemplateVariantSpriteKey : TemplateSpriteKey;
+        }
+
+        /// <summary>Gazete olayina P12 halftone haber fotografi anahtari (yoksa liman fotografi).</summary>
+        public static string PhotoKeyForEntry(string entryId)
+        {
+            switch ((entryId ?? "").Trim())
+            {
+                case "raid": return PhotoRaidSpriteKey;
+                case "rank_changed":
+                case "big_jackpot": return PhotoRivalSpriteKey;
+                default: return PhotoHarborSpriteKey;
+            }
         }
 
         public static bool IsUsableTemplateSprite(Sprite sprite)
