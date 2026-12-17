@@ -44,6 +44,15 @@ namespace HouseEdge.UI
         // FIX-16 (r10): bos durum basligi + gercek rakip adlari iceren 4 satir
         // onizleme; gri isim barlari kaldirildi, tum metinler >= 16 px.
         public const string EmptyTitleText = "First ranking table opens on Night 7";
+        // V64: tek siralama metrigi = mekan degeri; formül tek satirda, iki panelde de ayni.
+        public const string EmptyTipFormulaText = RivalLeaderboard.FormulaLine;
+        public const string EmptyTipClimbText = "Raise venue value with better tables, rooms and stronger venues to climb.";
+        public const string EmptyTipRankBadgeText = "Your city rank stays live in the top-right badge.";
+        public static readonly string[] EmptyTipTexts =
+        {
+            EmptyTipFormulaText, EmptyTipClimbText, EmptyTipRankBadgeText
+        };
+        public static readonly string[] EmptyColumnHeaders = { "RANK", "VENUE", "VENUE VALUE", "WEEKLY" };
         public const string LiveTableTitleText = "CITY LEADERBOARD · LIVE STANDINGS";
         public const string WeeklyTableTitleText = "CITY LEADERBOARD · WEEKLY TABLE";
         public const float EmptyMinFontSize = 16f;
@@ -103,7 +112,6 @@ namespace HouseEdge.UI
             public string Name;
             public string Value;
             public string Weekly;
-            public string Reputation;
             public bool IsPlayer;
             public bool HasData;
         }
@@ -133,8 +141,6 @@ namespace HouseEdge.UI
                     row.Name = source.IsPlayer ? name + " (YOU)" : name;
                     row.Value = HudTextFormatter.FormatCash(source.VenueValue);
                     row.Weekly = HudTextFormatter.FormatCash(source.WeeklyValue) + "/wk";
-                    row.Reputation = ((int)Math.Round(source.Reputation)).ToString(
-                        System.Globalization.CultureInfo.InvariantCulture);
                 }
                 else
                 {
@@ -142,7 +148,6 @@ namespace HouseEdge.UI
                     row.Name = "—";
                     row.Value = "—";
                     row.Weekly = "—";
-                    row.Reputation = "—";
                 }
                 rows.Add(row);
             }
@@ -460,14 +465,25 @@ namespace HouseEdge.UI
                 _badgeText.fontSizeMin = 15f;
             }
             if (_tableTitleText != null) _tableTitleText.text = LiveTableTitleText;
+            // V64: eski prefab'daki 5. REP kolonu/kolon hucresi calisma aninda da gizlenir.
+            for (int c = 0; c < EmptyColumnHeaders.Length; c++)
+            {
+                TextMeshProUGUI header = _tablePreview != null
+                    ? UiLookup.FindText(_tablePreview, "ColumnHeader" + c) : null;
+                if (header != null) header.text = EmptyColumnHeaders[c];
+            }
             if (_tablePreview != null)
             {
+                Transform legacyHeader = _tablePreview.Find("ColumnHeader" + EmptyColumnHeaders.Length);
+                if (legacyHeader != null) legacyHeader.gameObject.SetActive(false);
                 for (int r = 0; r < EmptyTableRowCount; r++)
                 {
                     Transform row = _tablePreview.Find("PreviewRow" + (r + 1));
                     if (row == null) continue;
                     Transform nameBar = row.Find("NameBar");
                     if (nameBar != null) nameBar.gameObject.SetActive(false);
+                    Transform legacyValue = row.Find("Value2");
+                    if (legacyValue != null) legacyValue.gameObject.SetActive(false);
                     if (row.Find("VenueNameText") != null) continue;
                     Transform rankTransform = row.Find("RankText");
                     TextMeshProUGUI rankText = rankTransform != null
@@ -498,6 +514,11 @@ namespace HouseEdge.UI
                     rect.anchoredPosition = new Vector2(EmptyVenueNameLeft, 0f);
                     rect.sizeDelta = new Vector2(EmptyVenueNameWidth, EmptyTableRowHeight);
                 }
+            }
+            for (int i = 0; i < EmptyTipTexts.Length; i++)
+            {
+                TextMeshProUGUI tip = UiLookup.FindText(emptyRoot, "TipText" + i);
+                if (tip != null) tip.text = EmptyTipTexts[i];
             }
             TextMeshProUGUI[] texts = _emptyStateRoot.GetComponentsInChildren<TextMeshProUGUI>(true);
             for (int i = 0; i < texts.Length; i++)
@@ -547,7 +568,7 @@ namespace HouseEdge.UI
                 if (row == null) continue;
                 RankingPreviewRow data = r < rows.Count ? rows[r] : new RankingPreviewRow
                 {
-                    Rank = r + 1, RankText = "#" + (r + 1), Name = "—", Value = "—", Weekly = "—", Reputation = "—"
+                    Rank = r + 1, RankText = "#" + (r + 1), Name = "—", Value = "—", Weekly = "—"
                 };
                 SetChildText(row, "RankText", data.RankText);
                 SetChildText(row, "VenueNameText", data.Name);
@@ -558,7 +579,6 @@ namespace HouseEdge.UI
                 }
                 SetChildText(row, "Value0", data.Value);
                 SetChildText(row, "Value1", data.Weekly);
-                SetChildText(row, "Value2", data.Reputation);
                 var rowImage = row.GetComponent<UnityEngine.UI.Image>();
                 if (rowImage != null)
                 {
@@ -799,7 +819,7 @@ namespace HouseEdge.UI
             return "=";
         }
 
-        /// <summary>Tek satır: "#1 Velvet Club (you) ^1 · $15,000 · $840/wk · Rep 45".</summary>
+        /// <summary>Tek satır: "#1 Velvet Club (you) ^1 · $15,000 · $840/wk" (tek metrik: mekan degeri).</summary>
         public static string FormatRankLine(RankEntryState entry)
         {
             if (entry == null) return "";
@@ -807,8 +827,7 @@ namespace HouseEdge.UI
             if (entry.IsPlayer) name += " (you)";
             return "#" + entry.Rank + " " + name + " " + FormatRankArrow(entry)
                 + " · " + HudTextFormatter.FormatCash(entry.Value)
-                + " · " + HudTextFormatter.FormatCash(entry.WeeklyIncome) + "/wk"
-                + " · Rep " + (int)Math.Round(entry.Reputation);
+                + " · " + HudTextFormatter.FormatCash(entry.WeeklyIncome) + "/wk";
         }
 
         public static string FormatSnapshot(WeeklyRankSnapshotState snapshot)
@@ -816,7 +835,7 @@ namespace HouseEdge.UI
             if (snapshot == null || snapshot.Entries == null || snapshot.Entries.Count == 0)
                 return "No weekly ranking yet.";
             var builder = new StringBuilder();
-            builder.AppendLine("Venue value · weekly income · reputation");
+            builder.AppendLine(RivalLeaderboard.FormulaLine);
             foreach (RankEntryState entry in snapshot.Entries)
                 builder.AppendLine(FormatRankLine(entry));
             return builder.ToString().TrimEnd();

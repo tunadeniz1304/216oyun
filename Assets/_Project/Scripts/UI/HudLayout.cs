@@ -336,13 +336,13 @@ namespace HouseEdge.UI
                 SideChromeButtonWidth, SideChromeButtonHeight);
         }
 
-        // --- Plan paneli (sağ panel) ve inşa modu çerçevesi (FIX-7) ---
-        // SceneBuilder.Build: BuildPanelTopValue = HudBottomOffset(110) + 20 = 130.
-        public const float PlanPanelLeft = 1920f - 16f - 520f; // 1384
-        public const float PlanPanelTop = 130f;
+        // --- Plan paneli (sağ panel) ve inşa modu çerçevesi (FIX-7 / WP-7) ---
+        // SceneBuilder.Build: 560 px panel sağdan 16, üstten 112, alttan 96 (y=984).
+        public const float PlanPanelWidth = 560f;
+        public const float PlanPanelLeft = ReferenceWidth - 16f - PlanPanelWidth; // 1344
+        public const float PlanPanelTop = 112f;
         public const float PlanPanelBottomMargin = 96f;
-        public const float PlanPanelWidth = 520f;
-        public const float PlanPanelHeight = ReferenceHeight - PlanPanelBottomMargin - PlanPanelTop; // 854
+        public const float PlanPanelHeight = ReferenceHeight - PlanPanelBottomMargin - PlanPanelTop; // 872
 
         public static Rect PlanPanelRect()
         {
@@ -372,10 +372,44 @@ namespace HouseEdge.UI
             return TopLeftRect(ReferenceWidth * 0.5f - 150f, 108f, 300f, 50f);
         }
 
-        /// <summary>Alt aksiyon çubuğu (ROTATE/MOVE/SELL/UPKEEP/DONE), alt orta.</summary>
+        /// <summary>
+        /// Alt aksiyon çubuğu (ROTATE/MOVE/SELL/UPKEEP/DONE). WP-7 (V07): sol alt
+        /// ikon çubuğu (sağ 401) ile PLAN paneli (sol 1344) arasındaki güvenli
+        /// alana oturur; panelin altına/kuşağına taşmaz, DONE düğmesi panel dışında kalır.
+        /// </summary>
+        public const float BuildActionBarLeft = 412f;
+        public const float BuildActionBarBottom = 16f;
+        public const float BuildActionBarWidth = 916f;
+        public const float BuildActionBarHeight = 72f;
+        public const float BuildActionButtonY = 12f;
+        public const float BuildActionButtonHeight = 48f;
+        public const float BuildRotateButtonX = 14f;
+        public const float BuildRotateButtonWidth = 136f;
+        public const float BuildMoveButtonX = 156f;
+        public const float BuildMoveButtonWidth = 116f;
+        public const float BuildSellButtonX = 278f;
+        public const float BuildSellButtonWidth = 116f;
+        public const float BuildActionDividerX = 404f;
+        public const float BuildActionDividerY = 14f;
+        public const float BuildActionDividerWidth = 2f;
+        public const float BuildActionDividerHeight = 44f;
+        public const float BuildActionUpkeepX = 418f;
+        public const float BuildActionUpkeepWidth = 262f;
+        public const float BuildDoneButtonX = 696f;
+        public const float BuildDoneButtonY = 6f;
+        public const float BuildDoneButtonWidth = 204f;
+        public const float BuildDoneButtonHeight = 60f;
+        public const float BuildDoneLabelY = 5f;
+        public const float BuildDoneLabelHeight = 24f;
+        public const float BuildDoneSubLabelY = 29f;
+        public const float BuildDoneSubLabelHeight = 13f;
+        public const float BuildDoneSubLabelFontSize = 12f;
+
         public static Rect BuildActionBarRect()
         {
-            return TopLeftRect(ReferenceWidth * 0.5f - 550f, ReferenceHeight - 16f - 72f, 1100f, 72f);
+            return TopLeftRect(BuildActionBarLeft,
+                ReferenceHeight - BuildActionBarBottom - BuildActionBarHeight,
+                BuildActionBarWidth, BuildActionBarHeight);
         }
 
         // --- Toast / bildirim paneli (BUG-R7-03) ---

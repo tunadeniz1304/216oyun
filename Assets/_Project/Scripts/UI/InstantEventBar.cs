@@ -15,9 +15,11 @@ namespace HouseEdge.UI
     /// <summary>
     /// Anlık olay günlüğü (RP-2, R-15): sol üstte OBJECTIVES altındaki krem
     /// EVENT LOG kartı. EventManager ikon spawn ettiğinde satır çıkar
-    /// (ikon 28 px + olay metni 18 px + kalan süre); satıra tıklama hazırlıklı
-    /// aksiyonu uygular (teknisyen/fedai varsa otomatik çözülmüş olur, yoksa
-    /// varsayılan çözüm). Oyun durmaz — gece gerçek zamanlı akmaya devam eder.
+    /// (ikon 40 px + olay metni 18 px + kalan süre); V59: satıra veya dünya
+    /// pinine tıklama, olayı hemen çözmeden önce başlık/açıklama/seçenek/etki
+    /// içeren olay kartını açar; olay karttaki eylem onaylanınca çözülür ve
+    /// EVENT LOG satırı "· RESOLVED" durumuyla kalır. Oyun durmaz — gece
+    /// gerçek zamanlı akmaya devam eder.
     /// </summary>
     public class InstantEventBar : MonoBehaviour
     {
@@ -46,13 +48,19 @@ namespace HouseEdge.UI
         public static readonly Color IconFrameColor = UiTheme.Gold400;
         public static readonly Color CaptionColor = UiTheme.Ink900;
         public static readonly Color FallbackGlyphColor = UiTheme.Gold400;
+        // V59: Çözülmüş olay satırı EVENT LOG'da kalır; yumuşak yeşil zemin,
+        // koyu yeşil çerçeve ve "· RESOLVED" etiketiyle aktif satırdan ayrılır.
+        public static readonly Color ResolvedRowSurfaceColor = UiTheme.GreenSoft;
+        public static readonly Color ResolvedRowFrameColor = UiTheme.Green700;
+        public static readonly Color ResolvedCaptionColor = UiTheme.Ink900;
 
         // FIX-23 (r10 / VP10-05) + FIX-25 (r11 / BUG-R11-03): anlık olayın
-        // mekândaki dünya pini — 44 px, koyu lacivert zemin + altın halka +
+        // mekândaki dünya pini — 46 px, koyu lacivert zemin + altın halka +
         // kırmızı iç disk + krem ünlem, hafif nabız. Canvas kökünde HUD'ın
-        // altında (diorama üstünde, modal altında) durur; tıklanınca EVENT LOG
-        // satırı altın çerçeveyle vurgulanır + kısa olay özeti toast'ı açılır.
+        // altında (diorama üstünde, modal altında) durur; V59'da tıklanınca
+        // olay kartını açar ve pin ancak karttaki eylem onaylanınca kalkar.
         public const string WorldPinsRootName = "WorldPinsRoot";
+        public const string CardRootName = InstantEventCard.RootName;
         public const float WorldPinSize = 46f;
         public const float WorldPinSizeMin = 44f;
         public const float WorldPinSizeMax = 48f;
@@ -81,6 +89,11 @@ namespace HouseEdge.UI
         private Camera _pinCamera;
         private string _focusedInstanceId = "";
         private float _focusUntilUnscaled = -1f;
+        private InstantEventCard _eventCard;
+        private int _resolvedKeyCounter;
+        private readonly List<ResolvedLogEntry> _resolvedLog = new List<ResolvedLogEntry>();
+        private readonly Dictionary<string, EventsResolutionResult> _lastResolutionByInstance =
+            new Dictionary<string, EventsResolutionResult>();
         private readonly Dictionary<string, GameObject> _iconByInstance = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, GameObject> _hoverRingByInstance = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, RectTransform> _pinRects = new Dictionary<string, RectTransform>();
@@ -88,6 +101,15 @@ namespace HouseEdge.UI
         private readonly HashSet<string> _loggedPins = new HashSet<string>();
         private bool _pinsHiddenLogged;
         private static Sprite _pinSprite;
+
+        private sealed class ResolvedLogEntry
+        {
+            public string Key = "";
+            public string InstanceId = "";
+            public EventInstanceState Snapshot;
+            public InstantEventCardView View;
+            public int NightNumber;
+        }
 
         public int VisibleIconCount { get { return _iconByInstance.Count; } }
         public int VisiblePinCount { get { return _pinRects.Count; } }
@@ -129,6 +151,9 @@ namespace HouseEdge.UI
             Unsubscribe();
             _session = session;
             _eventManager = eventManager;
+            _resolvedLog.Clear();
+            _lastResolutionByInstance.Clear();
+            if (_eventCard != null) _eventCard.Hide();
             Subscribe();
             Refresh();
         }
@@ -229,6 +254,8 @@ namespace HouseEdge.UI
             _eventManager.InstantResolved += OnResolved;
             _eventManager.InstantEscalated -= OnEscalated;
             _eventManager.InstantEscalated += OnEscalated;
+            _eventManager.ResolutionApplied -= OnResolutionApplied;
+            _eventManager.ResolutionApplied += OnResolutionApplied;
         }
 
         private void Unsubscribe()
@@ -237,6 +264,13 @@ namespace HouseEdge.UI
             _eventManager.InstantSpawned -= OnSpawned;
             _eventManager.InstantResolved -= OnResolved;
             _eventManager.InstantEscalated -= OnEscalated;
+            _eventManager.ResolutionApplied -= OnResolutionApplied;
+        }
+
+        private void OnResolutionApplied(EventsResolutionResult result)
+        {
+            if (result == null || result.Instance == null || string.IsNullOrEmpty(result.Instance.InstanceId)) return;
+            _lastResolutionByInstance[result.Instance.InstanceId] = result;
         }
 
         private void OnSpawned(EventInstanceState instance)
@@ -246,7 +280,17 @@ namespace HouseEdge.UI
 
         private void OnResolved(EventInstanceState instance)
         {
+            RecordResolvedEntry(instance);
             Refresh();
+            if (instance != null && _eventCard != null && _eventCard.IsShowing
+                && _eventCard.IsPreview && _eventCard.CurrentInstanceId == instance.InstanceId)
+            {
+                ResolvedLogEntry entry = FindResolvedEntry(instance.InstanceId);
+                if (entry != null)
+                {
+                    _eventCard.ShowView(entry.InstanceId, entry.View, false, OnCardActionClicked, OnCardCloseClicked);
+                }
+            }
         }
 
         private void OnEscalated(EventsTickResult result)
@@ -254,28 +298,72 @@ namespace HouseEdge.UI
             Refresh();
         }
 
-        /// <summary>State.ActiveInstantEvents'i EVENT LOG satırlarıyla eşitler (pull modeli, ARCH §7).</summary>
+        /// <summary>
+        /// State.ActiveInstantEvents (aktif) + bu gece çözülmüş olay günlüğünü
+        /// EVENT LOG satırlarıyla eşitler. V59: çözülen olay satırı silinmez,
+        /// "· RESOLVED" durumuyla kalır; pin yalnız aktif (çözülmemiş) olay
+        /// için çizilir.
+        /// </summary>
         public void Refresh()
         {
             ResolveRoots();
             GameState state = _session != null ? _session.State : null;
             if (state == null || _iconsRoot == null) return;
 
-            var wanted = new HashSet<string>();
-            for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
+            // Önceki geceye ait çözülmüş satırları düşür.
+            for (int i = _resolvedLog.Count - 1; i >= 0; i--)
             {
-                EventInstanceState instance = state.ActiveInstantEvents[i];
-                if (instance == null || instance.IsResolved) continue;
-                wanted.Add(instance.InstanceId);
-                if (!_iconByInstance.ContainsKey(instance.InstanceId))
+                ResolvedLogEntry entry = _resolvedLog[i];
+                if (entry == null || entry.NightNumber != state.NightNumber) _resolvedLog.RemoveAt(i);
+            }
+
+            var active = new List<EventInstanceState>();
+            if (state.ActiveInstantEvents != null)
+            {
+                for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
                 {
-                    if (_iconByInstance.Count >= MaxVisibleRows) continue;
-                    CreateIcon(instance);
+                    EventInstanceState instance = state.ActiveInstantEvents[i];
+                    if (instance != null && !instance.IsResolved) active.Add(instance);
+                }
+            }
+
+            var wanted = new HashSet<string>();
+            int shown = 0;
+            for (int i = 0; i < active.Count && shown < MaxVisibleRows; i++)
+            {
+                EventInstanceState instance = active[i];
+                string key = instance.InstanceId;
+                wanted.Add(key);
+                if (!_iconByInstance.ContainsKey(key))
+                {
+                    CreateIcon(instance, key, null);
                 }
                 else
                 {
                     // Kalan süre etiketi her yenilemede güncellenir.
-                    UpdateCaption(_iconByInstance[instance.InstanceId], instance);
+                    UpdateCaption(_iconByInstance[key], instance);
+                }
+                if (_iconByInstance[key] != null) _iconByInstance[key].transform.SetSiblingIndex(shown);
+                shown++;
+            }
+
+            int remaining = MaxVisibleRows - shown;
+            if (remaining > 0 && _resolvedLog.Count > 0)
+            {
+                int start = Mathf.Max(0, _resolvedLog.Count - remaining);
+                for (int i = start; i < _resolvedLog.Count; i++)
+                {
+                    ResolvedLogEntry entry = _resolvedLog[i];
+                    if (entry == null || entry.Snapshot == null) continue;
+                    string key = entry.Key;
+                    if (wanted.Contains(key)) continue;
+                    wanted.Add(key);
+                    if (!_iconByInstance.ContainsKey(key))
+                    {
+                        CreateIcon(entry.Snapshot, key, entry);
+                    }
+                    if (_iconByInstance[key] != null) _iconByInstance[key].transform.SetSiblingIndex(shown);
+                    shown++;
                 }
             }
 
@@ -310,7 +398,174 @@ namespace HouseEdge.UI
                     }
                 }
             }
+
+            // Kart önizlemedeyken olay dışarıdan çözülmüş/kaldırılmışsa sonuç
+            // görünümüne geç; aksi halde bayat kart kalmasın.
+            if (_eventCard != null && _eventCard.IsShowing && _eventCard.IsPreview)
+            {
+                bool stillActive = false;
+                for (int i = 0; i < active.Count; i++)
+                {
+                    if (active[i].InstanceId == _eventCard.CurrentInstanceId)
+                    {
+                        stillActive = true;
+                        break;
+                    }
+                }
+                if (!stillActive)
+                {
+                    ResolvedLogEntry entry = FindResolvedEntry(_eventCard.CurrentInstanceId);
+                    if (entry != null)
+                    {
+                        _eventCard.ShowView(entry.InstanceId, entry.View, false, OnCardActionClicked, OnCardCloseClicked);
+                    }
+                    else
+                    {
+                        _eventCard.Hide();
+                    }
+                }
+            }
+
             RefreshWorldPins(state);
+        }
+
+        private void RecordResolvedEntry(EventInstanceState instance)
+        {
+            if (instance == null) return;
+            for (int i = 0; i < _resolvedLog.Count; i++)
+            {
+                ResolvedLogEntry existing = _resolvedLog[i];
+                if (existing != null && ReferenceEquals(existing.Snapshot, instance)) return;
+            }
+            GameState state = _session != null ? _session.State : null;
+            EventsResolutionResult result;
+            _lastResolutionByInstance.TryGetValue(instance.InstanceId, out result);
+            _lastResolutionByInstance.Remove(instance.InstanceId);
+            ExtendedEventDefinitionData definition = _eventManager != null
+                ? _eventManager.GetDefinition(instance.EventDefinitionId)
+                : null;
+            bool autoHandled = !string.IsNullOrEmpty(instance.AutoHandledBy);
+            InstantEventCardView view = InstantEventCard.BuildResolved(instance, definition, result, autoHandled);
+            int night = instance.SpawnedNight;
+            if (state != null && state.NightNumber != 0 && night == 0) night = state.NightNumber;
+            var entry = new ResolvedLogEntry();
+            entry.Key = "resolved:" + (++_resolvedKeyCounter) + ":" + instance.InstanceId;
+            entry.InstanceId = instance.InstanceId;
+            entry.Snapshot = instance;
+            entry.View = view;
+            entry.NightNumber = night;
+            _resolvedLog.Add(entry);
+        }
+
+        private ResolvedLogEntry FindResolvedEntry(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId)) return null;
+            for (int i = _resolvedLog.Count - 1; i >= 0; i--)
+            {
+                ResolvedLogEntry entry = _resolvedLog[i];
+                if (entry != null && entry.InstanceId == instanceId) return entry;
+            }
+            return null;
+        }
+
+        private static EventInstanceState FindActiveInstance(GameState state, string instanceId)
+        {
+            if (state == null || state.ActiveInstantEvents == null || string.IsNullOrEmpty(instanceId)) return null;
+            for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
+            {
+                EventInstanceState instance = state.ActiveInstantEvents[i];
+                if (instance != null && !instance.IsResolved && instance.InstanceId == instanceId) return instance;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// V59: pin veya EVENT LOG satırı tıklaması. Olayı çözmez; başlık,
+        /// açıklama, eylem seçeneği ve etki özetini içeren kartı açar. Olay
+        /// ancak karttaki eylem onaylanınca çözülür ve pin o zaman kalkar.
+        /// </summary>
+        public void OpenEventCard(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId) || _session == null) return;
+            GameState state = _session.State;
+            EventInstanceState instance = FindActiveInstance(state, instanceId);
+            if (instance == null) return;
+            ExtendedEventDefinitionData definition = _eventManager != null
+                ? _eventManager.GetDefinition(instance.EventDefinitionId)
+                : null;
+            EnsureEventCard();
+            if (_eventCard == null) return;
+            InstantEventCardView view = InstantEventCard.BuildPreview(instance, definition);
+            _eventCard.ShowView(instanceId, view, true, OnCardActionClicked, OnCardCloseClicked);
+        }
+
+        private void OnCardActionClicked()
+        {
+            if (_eventCard == null) return;
+            if (_eventCard.IsPreview) ConfirmEventCardAction();
+            else HideEventCard();
+        }
+
+        private void OnCardCloseClicked()
+        {
+            HideEventCard();
+        }
+
+        private void ConfirmEventCardAction()
+        {
+            if (_eventCard == null || !_eventCard.IsPreview) return;
+            string instanceId = _eventCard.CurrentInstanceId;
+            if (string.IsNullOrEmpty(instanceId))
+            {
+                HideEventCard();
+                return;
+            }
+            EventsResolutionResult result = null;
+            if (_eventManager != null) result = _eventManager.ResolveInstantAction(instanceId);
+            ResolvedLogEntry entry = FindResolvedEntry(instanceId);
+            EventInstanceState snapshot = entry != null
+                ? entry.Snapshot
+                : FindActiveInstance(_session != null ? _session.State : null, instanceId);
+            ExtendedEventDefinitionData definition = _eventManager != null && snapshot != null
+                ? _eventManager.GetDefinition(snapshot.EventDefinitionId)
+                : null;
+            InstantEventCardView view = entry != null
+                ? entry.View
+                : InstantEventCard.BuildResolved(snapshot, definition, result,
+                    snapshot != null && !string.IsNullOrEmpty(snapshot.AutoHandledBy));
+            _eventCard.ShowView(instanceId, view, false, OnCardActionClicked, OnCardCloseClicked);
+            if (_session != null) _session.RaiseStateChanged();
+            Refresh();
+        }
+
+        private void HideEventCard()
+        {
+            if (_eventCard != null) _eventCard.Hide();
+        }
+
+        private void EnsureEventCard()
+        {
+            if (_eventCard != null) return;
+            Canvas canvas = GetComponentInParent<Canvas>();
+            Transform canvasRoot = canvas != null ? canvas.transform : transform;
+            Transform existing = UiLookup.FindChild(canvasRoot, InstantEventCard.RootName);
+            if (existing != null)
+            {
+                _eventCard = existing.GetComponent<InstantEventCard>();
+                if (_eventCard != null) return;
+            }
+            var obj = new GameObject(InstantEventCard.RootName, typeof(RectTransform));
+            obj.SetActive(false);
+            obj.transform.SetParent(canvasRoot, false);
+            var rect = obj.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+            }
+            _eventCard = obj.AddComponent<InstantEventCard>();
         }
 
         /// <summary>
@@ -326,6 +581,19 @@ namespace HouseEdge.UI
         public static bool ShouldShowWorldPinPanel(NightPhase phase, int activeInstantEventCount)
         {
             return activeInstantEventCount > 0 && IsWorldPinPhase(phase);
+        }
+
+        /// <summary>V59: pin katmanı yalnız çözülmemiş aktif olayları sayar.</summary>
+        public static int CountActiveInstantEvents(GameState state)
+        {
+            if (state == null || state.ActiveInstantEvents == null) return 0;
+            int count = 0;
+            for (int i = 0; i < state.ActiveInstantEvents.Count; i++)
+            {
+                EventInstanceState instance = state.ActiveInstantEvents[i];
+                if (instance != null && !instance.IsResolved) count++;
+            }
+            return count;
         }
 
         /// <summary>
@@ -403,7 +671,7 @@ namespace HouseEdge.UI
             button.onClick.AddListener(delegate
             {
                 AudioManager.Click();
-                FocusPin(instanceId);
+                OpenEventCard(instanceId);
             });
             _pinRects[instanceId] = rect;
             _pinImages[instanceId] = image;
@@ -411,9 +679,9 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// Pin tıklaması: ilgili EVENT LOG satırının altın halkasını vurgular
-        /// (FIX-18 hover halkası yeniden kullanılır) ve kısa olay özeti gösterir.
-        /// Olayı çözmez; çözme aksiyonu log satırındadır.
+        /// Pin tıklaması odak geri bildirimi: ilgili EVENT LOG satırının altın
+        /// halkasını vurgular ve kısa olay özeti gösterir. Olayı çözmez; V59'da
+        /// pin/olay satırı tıklaması olay kartını açar (OpenEventCard).
         /// </summary>
         public void FocusPin(string instanceId)
         {
@@ -614,7 +882,7 @@ namespace HouseEdge.UI
             if (_pinsRoot == null || _pinRects.Count == 0) return;
             GameState state = _session != null ? _session.State : null;
             bool show = state != null && state.ActiveInstantEvents != null
-                && ShouldShowWorldPinPanel(state.CurrentPhase, state.ActiveInstantEvents.Count);
+                && ShouldShowWorldPinPanel(state.CurrentPhase, CountActiveInstantEvents(state));
             if (!show)
             {
                 if (_pinsRoot.gameObject.activeSelf) _pinsRoot.gameObject.SetActive(false);
@@ -743,13 +1011,20 @@ namespace HouseEdge.UI
             _focusUntilUnscaled = -1f;
         }
 
-        private void CreateIcon(EventInstanceState instance)
+        private void CreateIcon(EventInstanceState instance, string rowKey, ResolvedLogEntry resolvedEntry)
         {
             string instanceId = instance.InstanceId;
-            string label = LabelFor(instance);
+            bool resolved = resolvedEntry != null;
+            string label = resolved
+                ? InstantEventCard.ResolvedCaption(resolvedEntry.View != null
+                    ? resolvedEntry.View.Title
+                    : TitleFor(instance))
+                : LabelFor(instance);
 
             // Satir: altin cerceveli krem kapsul + lacivert/altin ikon plakasi
             // + kisa olay metni; tamami tiklanabilir, hover'da altin halka yanar.
+            // V59: çözülmüş satır yeşil zemin/çerçeve ve "· RESOLVED" etiketiyle
+            // kalır, tıklanamaz (salt günlük kaydı).
             var rowObj = new GameObject("InstantIcon", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             rowObj.transform.SetParent(_iconsRoot, false);
             var rowRect = rowObj.GetComponent<RectTransform>();
@@ -766,9 +1041,9 @@ namespace HouseEdge.UI
             element.flexibleHeight = 0f;
 
             var image = rowObj.GetComponent<Image>();
-            image.color = RowSurfaceColor;
+            image.color = resolved ? ResolvedRowSurfaceColor : RowSurfaceColor;
             var frame = rowObj.AddComponent<Outline>();
-            frame.effectColor = RowFrameColor;
+            frame.effectColor = resolved ? ResolvedRowFrameColor : RowFrameColor;
             frame.effectDistance = new Vector2(RowFrameThickness, -RowFrameThickness);
             frame.useGraphicAlpha = false;
             var button = rowObj.GetComponent<Button>();
@@ -784,14 +1059,19 @@ namespace HouseEdge.UI
                 colorMultiplier = 1f,
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
-            button.onClick.AddListener(delegate
+            if (resolved)
             {
-                AudioManager.Click();
-                if (_eventManager != null) _eventManager.ResolveInstantAction(instanceId);
-                if (_session != null) _session.RaiseStateChanged();
-                Refresh();
-            });
-            rowObj.AddComponent<UiButtonHover>();
+                button.interactable = false;
+            }
+            else
+            {
+                button.onClick.AddListener(delegate
+                {
+                    AudioManager.Click();
+                    OpenEventCard(instanceId);
+                });
+                rowObj.AddComponent<UiButtonHover>();
+            }
 
             // Ikon plakasi: 44 px lacivert kare + 2 px altin cerceve; icinde 40 px
             // ikon (veya sprite yoksa altin "!" yedegi). EVENT LOG basligiyla sol
@@ -868,7 +1148,7 @@ namespace HouseEdge.UI
             caption.overflowMode = TextOverflowModes.Ellipsis;
             caption.alignment = TextAlignmentOptions.Left;
             caption.verticalAlignment = VerticalAlignmentOptions.Middle;
-            caption.color = CaptionColor;
+            caption.color = resolved ? ResolvedCaptionColor : CaptionColor;
             caption.raycastTarget = false;
             UiFontRegistry.ApplySemiBold(caption);
 
@@ -890,17 +1170,20 @@ namespace HouseEdge.UI
             CreateRingBar(hoverRing.transform, "Right", new Vector2(1f, 0f), new Vector2(1f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(HoverRingThickness, 0f));
             hoverRing.SetActive(false);
-            _hoverRingByInstance[instanceId] = hoverRing;
+            _hoverRingByInstance[rowKey] = hoverRing;
 
-            var trigger = rowObj.AddComponent<EventTrigger>();
-            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(delegate { if (hoverRing != null) hoverRing.SetActive(true); });
-            trigger.triggers.Add(enter);
-            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(delegate { if (hoverRing != null) hoverRing.SetActive(false); });
-            trigger.triggers.Add(exit);
+            if (!resolved)
+            {
+                var trigger = rowObj.AddComponent<EventTrigger>();
+                var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                enter.callback.AddListener(delegate { if (hoverRing != null) hoverRing.SetActive(true); });
+                trigger.triggers.Add(enter);
+                var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                exit.callback.AddListener(delegate { if (hoverRing != null) hoverRing.SetActive(false); });
+                trigger.triggers.Add(exit);
+            }
 
-            _iconByInstance[instanceId] = rowObj;
+            _iconByInstance[rowKey] = rowObj;
         }
 
         private static void CreateRingBar(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,

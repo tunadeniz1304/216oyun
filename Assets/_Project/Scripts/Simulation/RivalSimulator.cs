@@ -147,12 +147,8 @@ namespace HouseEdge.Simulation
                     entries.Add(entry);
                 }
             }
-            entries.Sort((a, b) =>
-            {
-                int cmp = b.Value.CompareTo(a.Value);
-                if (cmp != 0) return cmp;
-                return string.CompareOrdinal(a.Name, b.Name);
-            });
+            entries.Sort((a, b) => CompareStandings(a.Value, a.WeeklyIncome, a.Name,
+                b.Value, b.WeeklyIncome, b.Name));
             for (int i = 0; i < entries.Count; i++) entries[i].Rank = i + 1;
 
             WeeklyRankSnapshotState snapshot = new WeeklyRankSnapshotState();
@@ -201,33 +197,76 @@ namespace HouseEdge.Simulation
             }
         }
 
+        /// <summary>
+        /// Tek siralama formulu (D-14): once mekan degeri (yuksek once), esitlikte
+        /// haftalik gelir (yuksek once), o da esitse ad sozluk sirasi. Negatif deger
+        /// A'nin B'den onde geldigini gosterir; tum paneller ayni karsilastiriciyi kullanir.
+        /// </summary>
+        public static int CompareStandings(int valueA, int weeklyA, string nameA,
+            int valueB, int weeklyB, string nameB)
+        {
+            int byValue = valueB.CompareTo(valueA);
+            if (byValue != 0) return byValue;
+            int byWeekly = weeklyB.CompareTo(weeklyA);
+            if (byWeekly != 0) return byWeekly;
+            return string.CompareOrdinal(nameA ?? "", nameB ?? "");
+        }
+
+        private static string RivalDisplayName(RivalState rival)
+        {
+            if (rival == null) return "";
+            return !string.IsNullOrEmpty(rival.DisplayName)
+                ? rival.DisplayName
+                : MilestoneDefinitions.HumanizeId(rival.RivalId);
+        }
+
+        private sealed class LiveStandingEntry
+        {
+            public string Key = "";
+            public string Name = "";
+            public int Value = 0;
+            public int Weekly = 0;
+            public bool IsPlayer = false;
+            public RivalState Rival = null;
+        }
+
         public void UpdateLiveRanks(GameState state, IContentCatalog catalog)
         {
             if (state == null || state.Rivals == null) return;
             int playerValue = DebtCalculator.CalculateTotalVenueValue(state, catalog);
-            List<RivalState> ordered = new List<RivalState>();
-            ordered.AddRange(state.Rivals);
-            // Oyuncu dahil sıralama: değer azalan, isim sözlük (belirlenimci).
-            List<KeyValuePair<string, int>> all = new List<KeyValuePair<string, int>>();
-            all.Add(new KeyValuePair<string, int>("__player__", playerValue));
-            foreach (RivalState r in ordered) { if (r != null) all.Add(new KeyValuePair<string, int>(r.RivalId, r.VenueValue)); }
-            all.Sort((a, b) =>
+            // Oyuncu dahil siralama: mekan degeri azalan, esitlikte haftalik gelir azalan,
+            // sonra ad sozluk (belirlenimci); CompareStandings ile ayni formul.
+            var entries = new List<LiveStandingEntry>();
+            entries.Add(new LiveStandingEntry
             {
-                int cmp = b.Value.CompareTo(a.Value);
-                if (cmp != 0) return cmp;
-                return string.CompareOrdinal(a.Key, b.Key);
+                Key = "__player__", Name = GetPlayerDisplayName(state), Value = playerValue,
+                Weekly = state.WeeklyPlayerIncome, IsPlayer = true
             });
-            Dictionary<string, int> ranks = new Dictionary<string, int>();
-            for (int i = 0; i < all.Count; i++) ranks[all[i].Key] = i + 1;
-            foreach (RivalState rival in state.Rivals)
+            foreach (RivalState r in state.Rivals)
             {
-                if (rival != null && ranks.ContainsKey(rival.RivalId)) rival.Rank = ranks[rival.RivalId];
+                if (r == null) continue;
+                entries.Add(new LiveStandingEntry
+                {
+                    Key = r.RivalId, Name = RivalDisplayName(r), Value = r.VenueValue,
+                    Weekly = r.WeeklyRevenue, Rival = r
+                });
+            }
+            entries.Sort((a, b) =>
+            {
+                int cmp = CompareStandings(a.Value, a.Weekly, a.Name, b.Value, b.Weekly, b.Name);
+                if (cmp != 0) return cmp;
+                if (a.IsPlayer != b.IsPlayer) return a.IsPlayer ? -1 : 1;
+                return string.CompareOrdinal(a.Key ?? "", b.Key ?? "");
+            });
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Rival != null) entries[i].Rival.Rank = i + 1;
             }
         }
 
         /// <summary>
         /// Oyuncunun şehir sıralaması (1 tabanlı). Haftalık snapshot varsa resmî sıralama
-        /// odur (D-14); yoksa canlı mekân değeriyle hesaplanır.
+        /// odur (D-14); yoksa canlı mekân değeri ve aynı eşitlik formülüyle hesaplanır.
         /// </summary>
         public static int CalculateLivePlayerRank(GameState state, IContentCatalog catalog)
         {
@@ -235,12 +274,19 @@ namespace HouseEdge.Simulation
             if (snapshotRank > 0) return snapshotRank;
             if (state == null) return 1;
             int playerValue = DebtCalculator.CalculateTotalVenueValue(state, catalog);
+            string playerName = GetPlayerDisplayName(state);
+            int playerWeekly = state.WeeklyPlayerIncome;
             int ahead = 0;
             if (state.Rivals != null)
             {
                 foreach (RivalState rival in state.Rivals)
                 {
-                    if (rival != null && rival.VenueValue > playerValue) ahead++;
+                    if (rival == null) continue;
+                    if (CompareStandings(rival.VenueValue, rival.WeeklyRevenue, RivalDisplayName(rival),
+                        playerValue, playerWeekly, playerName) < 0)
+                    {
+                        ahead++;
+                    }
                 }
             }
             return ahead + 1;

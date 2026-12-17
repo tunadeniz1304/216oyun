@@ -37,9 +37,9 @@ namespace HouseEdge.Editor
         private const float BuildPanelWidth = 560f;
         private static float BuildPanelTopValue { get { return 112f; } }
         private const float BuildPanelBottom = 96f;
-        private const float BuildBarWidth = 1100f;
-        private const float BuildBarHeight = 72f;
-        private const float BuildBarBottom = 16f;
+        private const float BuildBarWidth = HudLayout.BuildActionBarWidth;
+        private const float BuildBarHeight = HudLayout.BuildActionBarHeight;
+        private const float BuildBarBottom = HudLayout.BuildActionBarBottom;
 
         private static readonly Color BuildRibbonInk = new Color32(0x1E, 0x2B, 0x3A, 0xFF);
         private static readonly Color BuildSuccessGreen = new Color32(0x4A, 0xB1, 0x6C, 0xFF);
@@ -986,10 +986,12 @@ namespace HouseEdge.Editor
         {
             var barObj = Child(root, "BuildActionBar", typeof(RectTransform), typeof(Image), typeof(Outline));
             var barRect = barObj.GetComponent<RectTransform>();
-            barRect.anchorMin = new Vector2(0.5f, 0f);
-            barRect.anchorMax = new Vector2(0.5f, 0f);
-            barRect.pivot = new Vector2(0.5f, 0f);
-            barRect.anchoredPosition = new Vector2(0f, BuildBarBottom);
+            // WP-7 (V07): panelin solundaki güvenli alana (x 412..1328) sol-alt hizalı
+            // çubuk; DONE düğmesi PLAN panelinin altında/kuşağında kalmaz.
+            barRect.anchorMin = new Vector2(0f, 0f);
+            barRect.anchorMax = new Vector2(0f, 0f);
+            barRect.pivot = new Vector2(0f, 0f);
+            barRect.anchoredPosition = new Vector2(HudLayout.BuildActionBarLeft, BuildBarBottom);
             barRect.sizeDelta = new Vector2(BuildBarWidth, BuildBarHeight);
             var barImage = barObj.GetComponent<Image>();
             barImage.color = UiTheme.ChipColor;
@@ -998,12 +1000,16 @@ namespace HouseEdge.Editor
             barOutline.effectColor = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g,
                 UiTheme.DimTextColor.b, 0.45f);
 
-            MakeBarAction(ctx, barObj.transform, "BuildRotateButton", "ROTATE", "R", 16f, 164f);
-            MakeBarAction(ctx, barObj.transform, "BuildMoveButton", "MOVE", "M", 184f, 148f);
-            MakeBarAction(ctx, barObj.transform, "BuildSellButton", "SELL", "S", 336f, 148f);
+            MakeBarAction(ctx, barObj.transform, "BuildRotateButton", "ROTATE", "R",
+                HudLayout.BuildRotateButtonX, HudLayout.BuildRotateButtonWidth);
+            MakeBarAction(ctx, barObj.transform, "BuildMoveButton", "MOVE", "M",
+                HudLayout.BuildMoveButtonX, HudLayout.BuildMoveButtonWidth);
+            MakeBarAction(ctx, barObj.transform, "BuildSellButton", "SELL", "S",
+                HudLayout.BuildSellButtonX, HudLayout.BuildSellButtonWidth);
 
             var divider = Child(barObj.transform, "Divider", typeof(RectTransform), typeof(Image));
-            PlaceFixed(divider, 498f, 14f, 2f, 44f);
+            PlaceFixed(divider, HudLayout.BuildActionDividerX, HudLayout.BuildActionDividerY,
+                HudLayout.BuildActionDividerWidth, HudLayout.BuildActionDividerHeight);
             divider.GetComponent<Image>().color = new Color(UiTheme.DimTextColor.r, UiTheme.DimTextColor.g,
                 UiTheme.DimTextColor.b, 0.45f);
             divider.GetComponent<Image>().raycastTarget = false;
@@ -1012,21 +1018,25 @@ namespace HouseEdge.Editor
                 12f, TextAlignmentOptions.Left, false, UiTheme.DimTextColor);
             upkeepLabel.characterSpacing = 1.5f;
             upkeepLabel.fontStyle = FontStyles.Bold;
-            PlaceFixed(upkeepLabel.gameObject, 516f, 12f, 260f, 18f);
+            PlaceFixed(upkeepLabel.gameObject, HudLayout.BuildActionUpkeepX, 12f,
+                HudLayout.BuildActionUpkeepWidth, 18f);
 
             TextMeshProUGUI upkeepValue = MakeText(ctx, barObj.transform, "UpkeepValueText", "$0",
                 24f, TextAlignmentOptions.Left, false, UiTheme.TextColor);
             upkeepValue.fontStyle = FontStyles.Bold;
-            PlaceFixed(upkeepValue.gameObject, 516f, 31f, 260f, 32f);
+            PlaceFixed(upkeepValue.gameObject, HudLayout.BuildActionUpkeepX, 31f,
+                HudLayout.BuildActionUpkeepWidth, 32f);
 
-            MakeDoneButton(ctx, barObj.transform, "BuildDoneButton", "DONE", "EXIT BUILD", 908f, 8f, 172f, 56f);
+            MakeDoneButton(ctx, barObj.transform, "BuildDoneButton", "DONE", "EXIT BUILD",
+                HudLayout.BuildDoneButtonX, HudLayout.BuildDoneButtonY,
+                HudLayout.BuildDoneButtonWidth, HudLayout.BuildDoneButtonHeight);
         }
 
         private static void MakeBarAction(BuilderContext ctx, Transform parent, string name, string label,
             string key, float x, float width)
         {
             var obj = Child(parent, name, typeof(RectTransform), typeof(Image), typeof(Button));
-            PlaceFixed(obj, x, 12f, width, 48f);
+            PlaceFixed(obj, x, HudLayout.BuildActionButtonY, width, HudLayout.BuildActionButtonHeight);
             var image = obj.GetComponent<Image>();
             image.color = new Color(1f, 1f, 1f, 0.001f);
             var button = obj.GetComponent<Button>();
@@ -1103,19 +1113,21 @@ namespace HouseEdge.Editor
             TextMeshProUGUI labelText = MakeText(ctx, obj.transform, "Label", label, 22f,
                 TextAlignmentOptions.Center, false, UiTheme.ButtonTextColor);
             labelText.fontStyle = FontStyles.Bold;
-            // ui_button_green_a: 52 px dilim kenarının alt 28 px'i koyu çizgi + bombe. 56 px
-            // butonda kenar 28 px'e ölçeklenir, alttaki ~15 px yüz değildir; iki satır yeşil
-            // yüzde (5..40) kalır. Eskiden 48 px butonda EXIT BUILD koyu bombenin üstündeydi.
-            PlaceFixed(labelText.gameObject, 4f, 5f, width - 8f, 24f);
+            // ui_button_green_a: 52 px dilim kenarının alt 28 px'i koyu çizgi + bombe. 60 px
+            // butonda kenar ~16 px'e ölçeklenir, koyu bombenin üstünde ~44 px yeşil yüz kalır;
+            // DONE (22 px) + EXIT BUILD (12 px, açık satır aralığı) ikisi de yeşil yüzde okunur.
+            PlaceFixed(labelText.gameObject, 4f, HudLayout.BuildDoneLabelY, width - 8f,
+                HudLayout.BuildDoneLabelHeight);
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.enableAutoSizing = true;
             labelText.fontSizeMax = 22f;
             labelText.fontSizeMin = 12f;
-            TextMeshProUGUI subText = MakeText(ctx, obj.transform, "SubLabel", sublabel, 11f,
-                TextAlignmentOptions.Center, false, UiTheme.ButtonTextColor);
+            TextMeshProUGUI subText = MakeText(ctx, obj.transform, "SubLabel", sublabel,
+                HudLayout.BuildDoneSubLabelFontSize, TextAlignmentOptions.Center, false, UiTheme.ButtonTextColor);
             subText.characterSpacing = 1.5f;
             subText.fontStyle = FontStyles.Bold;
-            PlaceFixed(subText.gameObject, 4f, 28f, width - 8f, 12f);
+            PlaceFixed(subText.gameObject, 4f, HudLayout.BuildDoneSubLabelY, width - 8f,
+                HudLayout.BuildDoneSubLabelHeight);
             subText.textWrappingMode = TextWrappingModes.NoWrap;
         }
 

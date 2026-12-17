@@ -48,8 +48,8 @@ namespace HouseEdge.UI
         public const float StepCounterWidth = 76f;
 
         // Sol kart: her satirda secili deger etiketi ("Hair 1/4").
-        public const float AppearanceValueX = 172f;
-        public const float AppearanceValueWidth = 110f;
+        public const float AppearanceValueX = 190f;
+        public const float AppearanceValueWidth = 84f;
         public const float AppearanceValueFontSize = 18f;
 
         // Sag kart: nitelik renk cubugu (5 pip) + deger madalyonu.
@@ -57,20 +57,20 @@ namespace HouseEdge.UI
         public const float AttributePipWidth = 20f;
         public const float AttributePipHeight = 8f;
         public const float AttributePipGap = 3f;
-        public const float AttributePipTopOffset = 26f;
+        public const float AttributePipTopOffset = 32f;
         public const float AttributeMedallionSize = 40f;
-        public const float AttributeMedallionX = 299f;
+        public const float AttributeMedallionX = 281f;
 
         // Ipuclari (Gender/Appearance) satirlari: kucuk pip cubugu + madalyon.
         public const int HintPipCount = 5;
-        public const float HintPipX = 196f;
+        public const float HintPipX = 224f;
         public const float HintPipTopOffset = 7f;
         public const float HintPipWidth = 18f;
         public const float HintPipHeight = 8f;
         public const float HintPipGap = 4f;
         public const float HintMedallionSize = 40f;
-        public const float HintMedallionX = 336f;
-        public const float HintDescWidth = 296f;
+        public const float HintMedallionX = 338f;
+        public const float HintDescWidth = 280f;
 
         // R8: Kart geometrisi ve ic bosluklar (1920x1080 referans). Kurucu ve
         // sinir kutusu testleri ayni sabitleri kullanir.
@@ -85,21 +85,47 @@ namespace HouseEdge.UI
         public const float RightCardWidth = 428f;
         public const float CardContentTop = 88f;
         public const float CardBottomPadding = 24f;
-        public const float LeftContentLeft = 24f;
-        public const float LeftContentRight = 392f;
-        public const float RightContentLeft = 28f;
-        public const float RightContentRight = 396f;
-        public const float ContentWidth = 368f;
+        // WP-8 (V34): Kart icindeki altin ic cizgi kartin dis kenarindan
+        // ~21 px iceride baslar; icerik bu cizgiden en az 24 px daha iceride
+        // durur (Toplam >= 45 px kart kenarina). Iki kart da ayni icerik
+        // genisligini paylasir.
+        public const float CardFrameInnerInset = 21f;
+        public const float MinCardInnerPadding = 24f;
+        public const float LeftContentLeft = 46f;
+        public const float LeftContentRight = 374f;
+        public const float RightContentLeft = 50f;
+        public const float RightContentRight = 378f;
+        public const float ContentWidth = 328f;
         public const float MinCardRightPadding = 24f;
 
         // Sol APPEARANCE kart satirlari.
         public const float AppearanceRowStartY = 6f;
         public const float AppearanceRowStepY = 74f;
-        public const float AppearancePrevX = 288f;
-        public const float AppearanceNextX = 344f;
-        public const float AppearanceButtonWidth = 48f;
-        public const float AppearanceButtonHeight = 48f;
-        public const float AppearanceLastRowBottom = 3f * AppearanceRowStepY + 6f + 42f;
+        public const float AppearanceLabelWidth = 140f;
+        public const float AppearancePrevX = 278f;
+        public const float AppearanceNextX = 330f;
+        public const float AppearanceButtonWidth = 44f;
+        public const float AppearanceButtonHeight = 44f;
+        public const float AppearanceLastRowBottom = 3f * AppearanceRowStepY + 6f + AppearanceButtonHeight;
+
+        // WP-8 (V34): cinsiyet dugmeleri icerik genisligini paylasir (158+12+158=328).
+        public const float GenderButtonY = 34f;
+        public const float GenderButtonWidth = 158f;
+        public const float GenderButtonHeight = 48f;
+        public const float GenderButtonGap = 12f;
+        public const float GenderHintY = 90f;
+        public const float GenderHintHeight = 26f;
+
+        // WP-8 (V34): ten tonu swatch'lari 3 x 104 + 2 x 8 = 328.
+        public const float SkinSwatchY = 330f;
+        public const float SkinSwatchWidth = 104f;
+        public const float SkinSwatchHeight = 56f;
+        public const float SkinSwatchGap = 8f;
+
+        public static float SkinSwatchX(int index)
+        {
+            return LeftContentLeft + index * (SkinSwatchWidth + SkinSwatchGap);
+        }
 
         // FIX-19: varsayilan ad, giris sinirlari ve ust-orta isim alani.
         public const string DefaultPlayerName = "Tony";
@@ -117,18 +143,26 @@ namespace HouseEdge.UI
         public const float TopNamePlaceholderFontSize = 22f;
 
         // FIX-19: podyum karti altindaki isim levhasi (kart-goreli koordinat).
+        // WP-8 (V39): levha ad + takma ad (ust satir) ve mekan adini (alt
+        // satir) ayni taslaktan gosterir; altin cizgiden >= 24 px icerde kalir.
         public const float PreviewNamePlateX = 70f;
-        public const float PreviewNamePlateY = 626f;
+        public const float PreviewNamePlateY = 616f;
         public const float PreviewNamePlateWidth = 320f;
-        public const float PreviewNamePlateHeight = 36f;
+        public const float PreviewNamePlateHeight = 54f;
+        public const float PreviewNameTextTop = 4f;
+        public const float PreviewNameTextHeight = 26f;
+        public const float PreviewVenueTextTop = 30f;
+        public const float PreviewVenueTextHeight = 20f;
         public const float PreviewNameFontSize = 20f;
+        public const float PreviewVenueFontSize = 16f;
 
         // FIX-19: sag kartin altinda her adimda gorunen kompakt koken bolumu.
-        // Ustteki adim icerigi 0..320 araliginda kalir; koken basligi 322'de baslar.
-        public const float OriginTitleTopY = 322f;
+        // WP-8 (V40): attributes adimina baslik + aciklama + sayac sigar;
+        // baslik 348'de baslar, kartlar 372..600 araliginda kalir.
+        public const float OriginTitleTopY = 348f;
         public const float OriginTitleHeight = 24f;
-        public const float OriginCardTopY = 350f;
-        public const float OriginCardHeight = 76f;
+        public const float OriginCardTopY = 372f;
+        public const float OriginCardHeight = 72f;
         public const float OriginCardGap = 6f;
         public const float OriginCardTitleFontSize = 20f;
         public const float OriginCardDescFontSize = 16f;
@@ -137,7 +171,7 @@ namespace HouseEdge.UI
 
         // Sag kart: adim bolumleri (FIX-19: koken bolumu icin sikistirilmis).
         public const float SectionHeight = 604f;
-        public const float StepContentMaxBottom = 320f;
+        public const float StepContentMaxBottom = 346f;
         public const float HintTitleTopY = 2f;
         public const float HintTitleHeight = 28f;
         public const float HintBodyTopY = 30f;
@@ -146,11 +180,12 @@ namespace HouseEdge.UI
         public const float HintStatsTitleTopY = 82f;
         public const float HintStatsTitleHeight = 24f;
         public const float HintPointsTopY = 82f;
-        public const float HintPointsX = 262f;
-        public const float HintPointsWidth = 134f;
+        public const float HintPointsWidth = 118f;
+        public const float HintPointsX = RightContentRight - HintPointsWidth;
+        public const float HintStatsTitleWidth = HintPointsX - 8f - RightContentLeft;
         public const float HintPointsHeight = 24f;
-        public const float HintValueX = 316f;
-        public const float HintValueWidth = 80f;
+        public const float HintValueX = RightContentRight - HintValueWidth;
+        public const float HintValueWidth = 40f;
         public const float HintRowStartY = 110f;
         public const float HintRowStepY = 68f;
         public const float HintRowNameHeight = 24f;
@@ -165,18 +200,26 @@ namespace HouseEdge.UI
         public const float IdentityInputHeight = 44f;
         public const float IdentityTipTopY = 240f;
         public const float IdentityTipHeight = 70f;
-        public const float AttributePointsTopY = 2f;
-        public const float AttributePointsHeight = 32f;
-        public const float AttributeRowStartY = 36f;
-        public const float AttributeLabelHeight = 30f;
-        public const float AttributeLabelLift = 3f;
-        public const float AttributeRowStepY = 92f;
+        // WP-8 (V40): attributes adimi baslik + aciklama + sayac + 3 satir.
+        public const string AttributesTitleText = "BUILD YOUR ATTRIBUTES";
+        public const string AttributesBodyText = "Spend all points to raise your stats.";
+        public const float AttributeTitleTopY = 0f;
+        public const float AttributeTitleHeight = 26f;
+        public const float AttributeBodyTopY = 28f;
+        public const float AttributeBodyHeight = 20f;
+        public const float AttributePointsTopY = 50f;
+        public const float AttributePointsHeight = 28f;
+        public const float AttributeRowStartY = 82f;
+        public const float AttributeLabelWidth = 166f;
+        public const float AttributeLabelHeight = 26f;
+        public const float AttributeLabelLift = 0f;
+        public const float AttributeRowStepY = 90f;
         public const float AttributeButtonSize = 42f;
-        public const float AttributeMinusX = 242f;
-        public const float AttributeValueX = 297f;
+        public const float AttributeMinusX = 224f;
+        public const float AttributeValueX = 279f;
         public const float AttributeValueWidth = 44f;
-        public const float AttributePlusX = 354f;
-        public const float AttributeDescTopOffset = 42f;
+        public const float AttributePlusX = 336f;
+        public const float AttributeDescTopOffset = 44f;
         public const float AttributeDescHeight = 38f;
         public const float AttributeLastDescBottom = AttributeRowStartY + 2f * AttributeRowStepY
             + AttributeDescTopOffset + AttributeDescHeight;
@@ -185,11 +228,11 @@ namespace HouseEdge.UI
         public const float ConfirmSubTopY = 38f;
         public const float ConfirmSubHeight = 24f;
         public const float ConfirmSummaryCardTopY = 66f;
-        public const float ConfirmSummaryCardHeight = 216f;
+        public const float ConfirmSummaryCardHeight = 224f;
         public const float ConfirmSummaryInnerPadX = 20f;
         public const float ConfirmSummaryInnerPadY = 12f;
         public const float ConfirmSummaryFontSize = 16f;
-        public const float ConfirmNoteTopY = 290f;
+        public const float ConfirmNoteTopY = 296f;
         public const float ConfirmNoteHeight = 22f;
         public const float ConfirmLastBottom = ConfirmNoteTopY + ConfirmNoteHeight;
 
@@ -239,10 +282,11 @@ namespace HouseEdge.UI
         /// <summary>FIX-19: podyum karti isim levhasi pano sinirlari icinde mi?</summary>
         public static bool PreviewNamePlateFits()
         {
-            return PreviewNamePlateX >= 0f && PreviewNamePlateY >= 0f
-                && PreviewNamePlateX + PreviewNamePlateWidth <= PreviewWidth + 0.01f
-                && PreviewNamePlateY + PreviewNamePlateHeight <= CardHeight + 0.01f
-                && PreviewNamePlateY >= 600f;
+            float minInset = CardFrameInnerInset + MinCardInnerPadding;
+            return PreviewNamePlateX >= minInset
+                && PreviewNamePlateY >= 600f
+                && PreviewNamePlateX + PreviewNamePlateWidth <= PreviewWidth - minInset + 0.01f
+                && PreviewNamePlateY + PreviewNamePlateHeight <= CardHeight - minInset + 0.01f;
         }
 
         // ------------------------------------------------------------------
@@ -408,6 +452,12 @@ namespace HouseEdge.UI
         public static readonly Color AttributeMedallionRingColor = UiTheme.GoldBorder;
         public static readonly Color UnspentChipColor = UiTheme.Gold400;
         public static readonly Color UnspentChipTextColor = UiTheme.Ink900;
+        // WP-8 (V39/V40): kimlik seridi, levha ve pasif nitelik dugmeleri.
+        public static readonly Color SummaryTextColor = UiTheme.Cream100;
+        public static readonly Color PreviewVenueTextColor = UiTheme.Light400;
+        public static readonly Color AttributeButtonTextColor = UiTheme.Ink900;
+        public static readonly Color AttributeButtonDisabledTextColor = UiTheme.WithAlpha(UiTheme.Ink900, 0.35f);
+        public const float AttributeButtonDisabledAlpha = 0.35f;
 
         // Merkez podyum sahne isigi / vinyet / zemin yansimasi ve nefes animasyonu.
         public const float PreviewVignetteAlpha = 0.32f;
@@ -437,6 +487,14 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _charismaDescText;
         private TextMeshProUGUI _streetSmartsDescText;
         private TextMeshProUGUI _coolDescText;
+        private readonly Button[] _attributeMinusButtons = new Button[3];
+        private readonly Button[] _attributePlusButtons = new Button[3];
+        private readonly TextMeshProUGUI[] _attributeMinusLabels = new TextMeshProUGUI[3];
+        private readonly TextMeshProUGUI[] _attributePlusLabels = new TextMeshProUGUI[3];
+        private readonly Image[] _attributeMinusImages = new Image[3];
+        private readonly Image[] _attributePlusImages = new Image[3];
+        private readonly Color[] _attributeMinusBaseColors = new Color[3];
+        private readonly Color[] _attributePlusBaseColors = new Color[3];
         private readonly Image[] _stepPipImages = new Image[StepCount];
         private readonly RectTransform[] _stepPipRects = new RectTransform[StepCount];
         private readonly Image[] _stepBadgeSurfaces = new Image[StepBadgeCount];
@@ -458,6 +516,7 @@ namespace HouseEdge.UI
         private TMP_InputField _venueNameInput;
         private TMP_InputField _topNameInput;
         private TextMeshProUGUI _previewNameText;
+        private TextMeshProUGUI _previewVenueText;
         private Image[] _originFrames;
         private Image[] _originSurfaces;
         private Image[] _originCheckBadges;
@@ -531,6 +590,7 @@ namespace HouseEdge.UI
             _hintPointsText = UiLookup.FindText(transform, "StepHintSection/HintPointsText");
             _confirmSummaryText = UiLookup.FindText(transform, "ConfirmSection/ConfirmSummaryText");
             _previewNameText = UiLookup.FindText(transform, "PreviewNameText");
+            _previewVenueText = UiLookup.FindText(transform, "PreviewVenueText");
 
             _topNameInput = UiLookup.FindInput(transform, "TopNameInput");
             if (_topNameInput != null)
@@ -791,7 +851,7 @@ namespace HouseEdge.UI
             UiLookup.SetText(_charismaDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Charisma));
             UiLookup.SetText(_streetSmartsDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.StreetSmarts));
             UiLookup.SetText(_coolDescText, CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Cool));
-            UiLookup.SetText(_pointsText, "UNSPENT: " + draft.UnspentPoints);
+            UiLookup.SetText(_pointsText, FormatUnspentCounter(draft));
             UiLookup.SetText(_hintCharismaValueText, draft.Charisma.ToString());
             UiLookup.SetText(_hintStreetSmartsValueText, draft.StreetSmarts.ToString());
             UiLookup.SetText(_hintCoolValueText, draft.Cool.ToString());
@@ -800,9 +860,10 @@ namespace HouseEdge.UI
             RefreshAppearanceValueLabels(draft);
             RefreshAttributePips(draft);
             RefreshUnspentChip(draft);
+            RefreshAttributeButtons(draft);
 
             UiLookup.SetText(_summaryText, FormatSummaryLine(draft));
-            UiLookup.SetText(_previewNameText, FormatDisplayName(draft));
+            RefreshPreviewIdentity(draft);
             controller.RefreshPreview();
         }
 
@@ -824,6 +885,68 @@ namespace HouseEdge.UI
                 + " · Face " + (draft.FaceIndex + 1) + "/" + CharacterOptionCatalog.FaceOptionCount
                 + "\nSkin " + (draft.SkinToneIndex + 1) + "/" + CharacterOptionCatalog.SkinToneCount
                 + " · Outfit " + (draft.OutfitIndex + 1) + "/" + CharacterOptionCatalog.StarterOutfitOptionCount;
+        }
+
+        /// <summary>WP-8 (V40): UNSPENT sayaci metni ("UNSPENT POINTS: 0").</summary>
+        public static string FormatUnspentCounter(CharacterCreationDraft draft)
+        {
+            int unspent = draft != null ? Math.Max(0, draft.UnspentPoints) : 0;
+            return "UNSPENT POINTS: " + unspent;
+        }
+
+        /// <summary>
+        /// WP-8 (V39): isim levhasinin ust satiri — ad + varsa tirnakli takma ad.
+        /// Ozet satiri, levha ve onay ekrani ayni taslak alanlarindan beslenir.
+        /// </summary>
+        public static string FormatIdentityPlateName(CharacterCreationDraft draft)
+        {
+            if (draft == null) return DefaultPlayerName;
+            string line = FormatDisplayName(draft);
+            if (!string.IsNullOrWhiteSpace(draft.Nickname))
+            {
+                line += " \"" + SanitizeVisibleName(draft.Nickname, DefaultPlayerName, false) + "\"";
+            }
+            return line;
+        }
+
+        /// <summary>
+        /// WP-8 (V39): isim levhasinin alt satiri — mekan adi (bos ise "").
+        /// Ozet satirindaki "Venue:" ile ayni SanitizeVisibleName kuralini kullanir.
+        /// </summary>
+        public static string FormatIdentityPlateVenue(CharacterCreationDraft draft)
+        {
+            if (draft == null || string.IsNullOrWhiteSpace(draft.VenueName)) return "";
+            return SanitizeVisibleName(draft.VenueName, "Back Room", true);
+        }
+
+        /// <summary>WP-8 (V40): '+' dugmesi tiklanabilir mi (puan var ve ust sinirin alti).</summary>
+        public static bool CanSpendPoint(CharacterCreationDraft draft, PlayerAttributeKind kind)
+        {
+            if (draft == null || draft.UnspentPoints <= 0) return false;
+            return GetDraftAttribute(draft, kind) < CharacterValidator.MaxAttributeValue;
+        }
+
+        /// <summary>
+        /// WP-8 (V40): '-' dugmesi tiklanabilir mi — koken bonusu geri alinamaz;
+        /// taban deger 1 + koken bonusudur (CharacterCreationSession ile ayni kural).
+        /// </summary>
+        public static bool CanRefundPoint(CharacterCreationDraft draft, PlayerAttributeKind kind)
+        {
+            if (draft == null) return false;
+            int minimum = CharacterValidator.MinAttributeValue
+                + CharacterOriginCatalog.GetAttributeBonus(draft.OriginId, kind);
+            return GetDraftAttribute(draft, kind) > minimum;
+        }
+
+        private static int GetDraftAttribute(CharacterCreationDraft draft, PlayerAttributeKind kind)
+        {
+            switch (kind)
+            {
+                case PlayerAttributeKind.Charisma: return draft.Charisma;
+                case PlayerAttributeKind.StreetSmarts: return draft.StreetSmarts;
+                case PlayerAttributeKind.Cool: return draft.Cool;
+                default: return CharacterValidator.MinAttributeValue;
+            }
         }
 
         /// <summary>FIX-19: ozet/podyum/onay icin gorunen ad (bos ise "Tony").</summary>
@@ -963,15 +1086,15 @@ namespace HouseEdge.UI
         public static string FormatSummaryLine(CharacterCreationDraft draft)
         {
             if (draft == null) return "";
-            string name = FormatDisplayName(draft);
-            string line = name;
-            if (!string.IsNullOrWhiteSpace(draft.Nickname)) line += " \"" + SanitizeVisibleName(draft.Nickname, DefaultPlayerName, false) + "\"";
+            // WP-8 (V39): ad + takma ad, isim levhasiyla ayni yardimcidan gelir.
+            string line = FormatIdentityPlateName(draft);
             line += " · " + draft.Gender
                 + " · Hair " + (draft.HairIndex + 1) + "/" + CharacterOptionCatalog.HairOptionCount
                 + " · Face " + (draft.FaceIndex + 1) + "/" + CharacterOptionCatalog.FaceOptionCount
                 + " · Skin " + (draft.SkinToneIndex + 1) + "/" + CharacterOptionCatalog.SkinToneCount
                 + " · Outfit " + (draft.OutfitIndex + 1) + "/" + CharacterOptionCatalog.StarterOutfitOptionCount;
-            if (!string.IsNullOrWhiteSpace(draft.VenueName)) line += " · Venue: " + SanitizeVisibleName(draft.VenueName, "Back Room", true);
+            string venue = FormatIdentityPlateVenue(draft);
+            if (!string.IsNullOrEmpty(venue)) line += " · Venue: " + venue;
             return line;
         }
 
@@ -1095,6 +1218,62 @@ namespace HouseEdge.UI
             }
         }
 
+        /// <summary>
+        /// WP-8 (V40): nitelik +/- dugmeleri taban/ust sinirda veya puan
+        /// bitince pasiflesir (tiklanamaz + soluk gri gorunum).
+        /// </summary>
+        private void RefreshAttributeButtons(CharacterCreationDraft draft)
+        {
+            PlayerAttributeKind[] kinds =
+            {
+                PlayerAttributeKind.Charisma, PlayerAttributeKind.StreetSmarts, PlayerAttributeKind.Cool
+            };
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                ApplyAttributeButtonState(_attributeMinusButtons[i], _attributeMinusLabels[i],
+                    _attributeMinusImages[i], _attributeMinusBaseColors[i], CanRefundPoint(draft, kinds[i]));
+                ApplyAttributeButtonState(_attributePlusButtons[i], _attributePlusLabels[i],
+                    _attributePlusImages[i], _attributePlusBaseColors[i], CanSpendPoint(draft, kinds[i]));
+            }
+        }
+
+        /// <summary>
+        /// WP-8 (V39): podyum levhasi — ad/takma ad her zaman ustte; mekan
+        /// varsa alt satira yazilir, yoksa ad levha ortasina ortalanir.
+        /// </summary>
+        private void RefreshPreviewIdentity(CharacterCreationDraft draft)
+        {
+            string name = FormatIdentityPlateName(draft);
+            string venue = FormatIdentityPlateVenue(draft);
+            UiLookup.SetText(_previewNameText, name);
+            UiLookup.SetText(_previewVenueText, venue);
+            if (_previewNameText != null)
+            {
+                bool hasVenue = !string.IsNullOrEmpty(venue);
+                RectTransform rect = _previewNameText.rectTransform;
+                float top = hasVenue ? PreviewNameTextTop : 0f;
+                float height = hasVenue ? PreviewNameTextHeight : PreviewNamePlateHeight;
+                rect.anchoredPosition = new Vector2(PreviewNamePlateX, -(PreviewNamePlateY + top));
+                rect.sizeDelta = new Vector2(PreviewNamePlateWidth, height);
+            }
+        }
+
+        private static void ApplyAttributeButtonState(Button button, TextMeshProUGUI label, Image image,
+            Color baseColor, bool enabled)
+        {
+            if (button != null) button.interactable = enabled;
+            if (label != null)
+            {
+                label.color = enabled ? AttributeButtonTextColor : AttributeButtonDisabledTextColor;
+            }
+            if (image != null)
+            {
+                image.color = enabled
+                    ? baseColor
+                    : new Color(baseColor.r, baseColor.g, baseColor.b, baseColor.a * AttributeButtonDisabledAlpha);
+            }
+        }
+
         // Randomize bos isimleri doldurunca input metinleri de guncellenir;
         // kullanicinin yazdigi metinle ayni degerdeyse dokunulmaz. FIX-19:
         // ust-orta isim alani ve kimlik adimi ayni DisplayName'e baglidir.
@@ -1140,16 +1319,28 @@ namespace HouseEdge.UI
 
         private void WireAttribute(string minusPath, string plusPath, PlayerAttributeKind kind)
         {
-            UiLookup.FindButton(transform, minusPath, delegate
+            int index = (int)kind;
+            Button minus = UiLookup.FindButton(transform, minusPath, delegate
             {
                 AudioManager.Click();
                 Controller().TryRefundPoint(kind);
             });
-            UiLookup.FindButton(transform, plusPath, delegate
+            Button plus = UiLookup.FindButton(transform, plusPath, delegate
             {
                 AudioManager.Click();
                 Controller().TrySpendPoint(kind);
             });
+            if (index < 0 || index >= 3) return;
+            _attributeMinusButtons[index] = minus;
+            _attributePlusButtons[index] = plus;
+            _attributeMinusLabels[index] = minus != null ? UiLookup.FindText(minus.transform, "Label") : null;
+            _attributePlusLabels[index] = plus != null ? UiLookup.FindText(plus.transform, "Label") : null;
+            _attributeMinusImages[index] = minus != null ? minus.GetComponent<Image>() : null;
+            _attributePlusImages[index] = plus != null ? plus.GetComponent<Image>() : null;
+            _attributeMinusBaseColors[index] = _attributeMinusImages[index] != null
+                ? _attributeMinusImages[index].color : Color.white;
+            _attributePlusBaseColors[index] = _attributePlusImages[index] != null
+                ? _attributePlusImages[index].color : Color.white;
         }
     }
 }

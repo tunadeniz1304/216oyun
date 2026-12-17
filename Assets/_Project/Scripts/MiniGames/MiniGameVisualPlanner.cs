@@ -182,6 +182,28 @@ namespace HouseEdge.MiniGames
             get { return EuropeanWheelOrder.Length + 1; }
         }
 
+        /// <summary>
+        /// V57: çark üzerindeki cep açısı (derece, 0 = saat 12, saat yönü pozitif).
+        /// Avrupa diziliminde 0 en üstte; bilinmeyen cep 0 döner.
+        /// </summary>
+        public static float RouletteWheelAngleDegrees(string pocketLabel)
+        {
+            int index = RouletteWheelIndex(pocketLabel);
+            if (index < 0 || index >= EuropeanWheelOrder.Length) return 0f;
+            return index * (360f / EuropeanWheelOrder.Length);
+        }
+
+        /// <summary>V57: kazanan cep etiketinin rulet tahtasındaki hücre kodu ("straight:32", "straight:0").</summary>
+        public static string RouletteWinningCellCode(string pocketLabel)
+        {
+            if (string.IsNullOrEmpty(pocketLabel)) return "";
+            string label = pocketLabel.Trim();
+            if (label == "0" || label == "00") return "straight:" + label;
+            int pocket;
+            if (!int.TryParse(label, out pocket) || pocket < 1 || pocket > 36) return "";
+            return "straight:" + pocket.ToString(CultureInfo.InvariantCulture);
+        }
+
         // ---------------------------------------------------------------- rulet (FIX-15)
 
         /// <summary>LAST NUMBERS listesinde tutulan en fazla geçmiş sayı (en az 6-8 hedefi).</summary>

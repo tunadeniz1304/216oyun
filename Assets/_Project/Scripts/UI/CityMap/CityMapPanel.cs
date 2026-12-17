@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
@@ -40,6 +39,9 @@ namespace HouseEdge.UI
         // R7: krem kart uzerinde okunur koyu lacivert-gri metin (kontrast >7:1).
         public static readonly Color CreamBodyInk = UiTheme.Hex("2D3E50");
         public static readonly Color CreamMutedInk = UiTheme.Hex("34465A");
+        // V61: devre disi "Locked" butonu yesil CTA gibi gorunmesin; notr gri yuzey + koyu metin.
+        public static readonly Color LockedButtonColor = UiTheme.Hex("A7AEB6");
+        public static readonly Color LockedButtonTextColor = UiTheme.Ink900;
         // Secili pin halkasi/parlamasi olculeri.
         private const float SelectedRingInset = 10f;
         private const float SelectedGlowSize = 172f;
@@ -118,6 +120,12 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _detailBodyText;
         private TextMeshProUGUI _detailLockText;
         private Button _buyButton;
+        private Image _buyButtonImage;
+        private Sprite _buyButtonDefaultSprite;
+        private Image.Type _buyButtonDefaultType;
+        private Color _buyButtonDefaultColor;
+        private ColorBlock _buyButtonDefaultColors;
+        private Color _buyLabelDefaultColor;
         private TextMeshProUGUI _buyLabel;
         private TextMeshProUGUI _leaveLabel;
 
@@ -232,6 +240,7 @@ namespace HouseEdge.UI
             _detailLockText = UiLookup.FindText(transform, "DetailLockText");
             _buyButton = UiLookup.FindButton(transform, "BuyButton", OnBuyClicked);
             _buyLabel = UiLookup.FindText(transform, "BuyButton/Label");
+            CacheBuyButtonDefaults();
 
             _neighborhoodButtons[0] = UiLookup.FindButton(transform, "NeighborhoodHarborButton",
                 delegate { AudioManager.Click(); SelectNeighborhood(Neighborhood.Harbor); });
@@ -296,6 +305,19 @@ namespace HouseEdge.UI
             StyleConfirmRuntimeButtons();
             if (_session == null) _session = GameSession.Instance;
             HideConflictingHudCards();
+        }
+
+        private void CacheBuyButtonDefaults()
+        {
+            if (_buyButton != null)
+            {
+                _buyButtonImage = _buyButton.GetComponent<Image>();
+                _buyButtonDefaultColors = _buyButton.colors;
+                _buyButtonDefaultType = _buyButtonImage != null ? _buyButtonImage.type : Image.Type.Simple;
+                _buyButtonDefaultSprite = _buyButtonImage != null ? _buyButtonImage.sprite : null;
+                _buyButtonDefaultColor = _buyButtonImage != null ? _buyButtonImage.color : Color.white;
+            }
+            if (_buyLabel != null) _buyLabelDefaultColor = _buyLabel.color;
         }
 
         private void ResolveDioramaRefs()
@@ -974,28 +996,66 @@ namespace HouseEdge.UI
             bool hasActiveVenue = state != null && RelocationCalculator.FindActiveVenue(state) != null;
             if (pin == null)
             {
-                _buyButton.interactable = false;
-                UiLookup.SetText(_buyLabel, "Buy venue");
+                SetBuyButtonLocked(true, "Buy venue");
             }
             else if (pin.Kind == CityMapPinKind.Rival)
             {
-                _buyButton.interactable = false;
-                UiLookup.SetText(_buyLabel, "Rival venue");
+                SetBuyButtonLocked(true, "Rival venue");
             }
             else if (pin.Kind == CityMapPinKind.Owned)
             {
-                _buyButton.interactable = false;
-                UiLookup.SetText(_buyLabel, "Your venue");
+                SetBuyButtonLocked(true, "Your venue");
             }
             else if (!pin.CanBuy)
             {
-                _buyButton.interactable = false;
-                UiLookup.SetText(_buyLabel, "Locked");
+                SetBuyButtonLocked(true, "Locked");
             }
             else
             {
-                _buyButton.interactable = true;
-                UiLookup.SetText(_buyLabel, hasActiveVenue ? "Relocate here" : "Buy venue");
+                SetBuyButtonLocked(false, hasActiveVenue ? "Relocate here" : "Buy venue");
+            }
+        }
+
+        /// <summary>
+        /// V61: devre disi kalan aksiyon butonlari (ozellikle "Locked") parlak yesil
+        /// CTA gibi gorunmesin; notr gri yuvarlak yuzey + koyu okunur metin kullanilir.
+        /// Alinabilir durumda prefab'in yesil sprite/ColorBlock degerleri geri konur.
+        /// </summary>
+        private void SetBuyButtonLocked(bool locked, string label)
+        {
+            if (_buyButton == null) return;
+            _buyButton.interactable = !locked;
+            UiLookup.SetText(_buyLabel, label);
+            if (_buyLabel != null)
+                _buyLabel.color = locked ? LockedButtonTextColor : _buyLabelDefaultColor;
+            if (_buyButtonImage != null)
+            {
+                if (locked)
+                {
+                    UiRoundedStyle.ApplySurface(_buyButtonImage, LockedButtonColor);
+                }
+                else
+                {
+                    _buyButtonImage.sprite = _buyButtonDefaultSprite;
+                    _buyButtonImage.type = _buyButtonDefaultType;
+                    _buyButtonImage.color = _buyButtonDefaultColor;
+                }
+            }
+            if (locked)
+            {
+                ColorBlock colors = _buyButton.colors;
+                colors.normalColor = Color.white;
+                colors.highlightedColor = Color.white;
+                colors.pressedColor = Color.white;
+                colors.selectedColor = Color.white;
+                colors.disabledColor = Color.white;
+                colors.colorMultiplier = 1f;
+                colors.fadeDuration = UiTheme.ButtonFadeDuration;
+                _buyButton.colors = colors;
+            }
+            else
+            {
+                _buyButton.colors = _buyButtonDefaultColors;
             }
         }
 
@@ -1122,8 +1182,7 @@ namespace HouseEdge.UI
                 }
                 if (view.MetaText != null)
                 {
-                    view.MetaText.text = "Rating " + row.RatingOutOfFive.ToString("0.0", CultureInfo.InvariantCulture)
-                        + " · Venue " + HudTextFormatter.FormatCash(row.VenueValue);
+                    view.MetaText.text = FormatLeaderboardMeta(row.VenueValue);
                     view.MetaText.color = WithAlpha(Color.white, 0.94f);
                 }
                 if (view.ProgressFill != null)
@@ -1157,6 +1216,15 @@ namespace HouseEdge.UI
             return trimmed;
         }
 
+        /// <summary>
+        /// V64: liderlik satirinin tek metrigi; siralama modalindaki "VENUE VALUE"
+        /// kolonuyla ayni ad, olcek ve deger ("Venue value $15,000").
+        /// </summary>
+        public static string FormatLeaderboardMeta(int venueValue)
+        {
+            return RivalLeaderboard.MetricName + " " + HudTextFormatter.FormatCash(venueValue);
+        }
+
         private static Color LeaderboardRowAccent(int rank, bool isPlayer)
         {
             if (isPlayer) return UiTheme.AccentGold;
@@ -1178,11 +1246,11 @@ namespace HouseEdge.UI
             if (snapshot != null && snapshot.Entries != null && snapshot.Entries.Count > 0)
             {
                 return "Weekly table · night " + snapshot.NightNumber
-                    + "\nRanked by venue value · weekly income shown";
+                    + "\n" + RivalLeaderboard.FormulaLine;
             }
             int liveRank = RivalSimulator.CalculateLivePlayerRank(state, catalog);
             return "Live city rank #" + liveRank + " · first weekly table on night " + interval
-                + "\nWeekly income accumulates until the table";
+                + "\n" + RivalLeaderboard.FormulaLine;
         }
 
         // ------------------------------------------------------------------

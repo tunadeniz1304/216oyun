@@ -137,6 +137,15 @@ namespace HouseEdge.UI
         // tek kaynaktan gelir (test: 1920×1080 sınır kutusu).
         public const string GhostHintText = "Click to place · R rotate · Esc cancel";
 
+        // WP-7 (V03): seçili eşya sahne üstünde altın ton + parlak ayak izi halkasıyla
+        // işaretlenir. Halka duvar/karakter sıralamasının üstünde, UI ve hayalet
+        // ipucunun altında durur (güncel/prefab eski sahnelerde de görünür).
+        public static readonly Color SelectedTintColor = new Color(1f, 0.88f, 0.45f, 1f);
+        public static readonly Color SelectionRingColor = new Color(1f, 0.82f, 0.34f, 1f);
+        public const int SelectionRingSortingOrder = VenueSorting.UiCanvasOrder - 180;
+        public const float SelectionRingBaseWidth = 1.5f;
+        public const float SelectionRingBaseHeight = 0.75f;
+
         private static Color BrightenGhostColor(Color baseColor)
         {
             return new Color(
@@ -168,6 +177,8 @@ namespace HouseEdge.UI
         private SpriteRenderer _renderer;
         private BoxCollider2D _collider;
         private SpriteRenderer _shadow;
+        private SpriteRenderer _selectionRing;
+        private static Sprite _selectionRingSprite;
         private int _gridX;
         private int _gridY;
         private int _widthCells = 1;
@@ -328,17 +339,79 @@ namespace HouseEdge.UI
             return _contactShadowSprite;
         }
 
-        /// <summary>H-25: seçili eşya altın ton alır; seçim kalkınca nötr beyaza döner.</summary>
+        /// <summary>H-25 / WP-7: seçili eşya altın ton + parlak elmas çerçeveyle işaretlenir.</summary>
         public void SetSelected(bool selected)
         {
             IsSelected = selected;
             if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
             if (_renderer != null)
             {
-                _renderer.color = selected
-                    ? new Color(1f, 0.88f, 0.45f, 1f)
-                    : Color.white;
+                _renderer.color = selected ? SelectedTintColor : Color.white;
             }
+            if (selected) UpdateSelectionRing();
+            else HideSelectionRing();
+        }
+
+        /// <summary>Ayak izi boyutuna göre seçim halkası ölçeği (halka sprite'ı 1.5×0.75 wu).</summary>
+        public static float SelectionRingScaleForFootprint(int widthCells, int heightCells)
+        {
+            int w = Mathf.Max(1, widthCells);
+            int h = Mathf.Max(1, heightCells);
+            return (w + h) / 3f * 1.05f;
+        }
+
+        private void UpdateSelectionRing()
+        {
+            if (_selectionRing == null)
+            {
+                var obj = new GameObject("SelectionRing");
+                obj.transform.SetParent(transform, false);
+                _selectionRing = obj.AddComponent<SpriteRenderer>();
+                _selectionRing.sprite = GetSelectionRingSprite();
+                _selectionRing.sortingLayerName = "Default";
+                _selectionRing.color = SelectionRingColor;
+            }
+            float scale = Mathf.Max(0.01f, _appliedScale);
+            float ringScale = SelectionRingScaleForFootprint(_widthCells, _heightCells) / scale;
+            _selectionRing.transform.localPosition = Vector3.zero;
+            _selectionRing.transform.localRotation = Quaternion.identity;
+            _selectionRing.transform.localScale = new Vector3(ringScale, ringScale, 1f);
+            _selectionRing.sortingOrder = SelectionRingSortingOrder;
+            _selectionRing.gameObject.SetActive(true);
+        }
+
+        private void HideSelectionRing()
+        {
+            if (_selectionRing != null) _selectionRing.gameObject.SetActive(false);
+        }
+
+        private static Sprite GetSelectionRingSprite()
+        {
+            if (_selectionRingSprite != null) return _selectionRingSprite;
+            const int w = 96;
+            const int h = 48;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Abs(x + 0.5f - w * 0.5f) / (w * 0.5f);
+                    float dy = Mathf.Abs(y + 0.5f - h * 0.5f) / (h * 0.5f);
+                    float c = dx + dy;
+                    float line = Mathf.Clamp01(1f - Mathf.Abs(c - 0.86f) / 0.085f);
+                    float glow = c > 0.86f && c < 1.10f ? 0.34f * (1f - (c - 0.86f) / 0.24f) : 0f;
+                    pixels[y * w + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Max(line, glow)));
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            _selectionRingSprite = Sprite.Create(texture, new Rect(0, 0, w, h),
+                new Vector2(0.5f, 0.5f), 64f);
+            _selectionRingSprite.name = "ItemSelectionRing";
+            return _selectionRingSprite;
         }
 
         /// <summary>Bu görünümün footprint'i verilen hücreyi kapsıyor mu?</summary>
