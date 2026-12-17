@@ -3628,7 +3628,12 @@ namespace HouseEdge.Editor
                 ? new Color(0f, 0f, 0f, 0.34f)
                 : new Color(0f, 0f, 0f, 0.28f);
             shadowImage.raycastTarget = false;
-            StretchCenter(shadow.transform, 0f, -14f, 1094f, 794f);
+            // P11C dikey 3:4 sayfa (660x880): golge/arka sayfa/kagit ayni merkezde.
+            Rect sheetOnScreen = NewspaperPanel.SheetRectOnScreen;
+            float sheetCenterOffsetY = NewspaperPanel.ReferenceHeight * 0.5f
+                - (sheetOnScreen.y + sheetOnScreen.height * 0.5f);
+            StretchCenter(shadow.transform, 0f, sheetCenterOffsetY - 14f,
+                NewspaperPanel.SheetWidth + 14f, NewspaperPanel.SheetHeight + 14f);
 
             var backSheet = Child(root, "PaperBackSheet", typeof(RectTransform), typeof(Image));
             var backImage = backSheet.GetComponent<Image>();
@@ -3637,11 +3642,15 @@ namespace HouseEdge.Editor
                 ? new Color(0.88f, 0.84f, 0.74f, 1f)
                 : new Color(0.86f, 0.82f, 0.72f, 1f);
             backImage.raycastTarget = false;
-            StretchCenter(backSheet.transform, 10f, -10f, 1080f, 780f);
+            StretchCenter(backSheet.transform, 10f, sheetCenterOffsetY - 10f,
+                NewspaperPanel.SheetWidth, NewspaperPanel.SheetHeight);
             backSheet.transform.localRotation = Quaternion.Euler(0f, 0f, -1.1f);
 
+            float sheetHalfW = NewspaperPanel.SheetWidth * 0.5f;
+            float sheetHalfH = NewspaperPanel.SheetHeight * 0.5f;
             var paper = PanelRoot(ctx, root, "NewspaperSheet", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-540f, -390f), new Vector2(540f, 390f), PanelVariant.Paper);
+                new Vector2(-sheetHalfW, sheetCenterOffsetY - sheetHalfH),
+                new Vector2(sheetHalfW, sheetCenterOffsetY + sheetHalfH), PanelVariant.Paper);
             var paperImage = paper.GetComponent<Image>();
             paperImage.color = paperImage.sprite != null
                 ? new Color(0.985f, 0.965f, 0.905f, 1f)
@@ -3656,7 +3665,8 @@ namespace HouseEdge.Editor
             // sablon modunda kod cizimi cetvel/cerceve dekoru ve arka sayfa
             // kapatilir; okunur TMP masthead/manset tek kaynak olarak kalir.
             // Eski opak ui_newspaper_template (_a'siz) bilerek zincire alinmaz.
-            Sprite templateSprite = FindSprite(ctx, NewspaperPanel.TemplateSpriteKey);
+            Sprite templateSprite = FindSprite(ctx, NewspaperPanel.TemplateSpriteKey,
+                NewspaperPanel.LegacyTransparentTemplateKey);
             bool usableTemplate = NewspaperPanel.IsUsableTemplateSpriteName(
                 templateSprite != null ? templateSprite.name : null,
                 templateSprite != null && templateSprite.texture != null ? templateSprite.texture.name : null);
@@ -3678,26 +3688,26 @@ namespace HouseEdge.Editor
             // --- Kod cizimi gazete dekoru (cetvel, cerceve, ayiricilar) ---
             var decor = Child(paper, "PaperDecor", typeof(RectTransform));
             AddRect(decor, paper, "PaperDecor", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            AddNewspaperRule(decor.transform, "MastheadTopRule", 40f, 22f, 1000f, 2f, ruleStrong);
-            AddNewspaperRule(decor.transform, "MastheadLeftRule", 40f, 57f, 148f, 2f, ruleSoft);
-            AddNewspaperRule(decor.transform, "MastheadRightRule", 892f, 57f, 148f, 2f, ruleSoft);
-            AddNewspaperRule(decor.transform, "MastheadRuleWide", 40f, 120f, 1000f, 3f, ruleStrong);
-            AddNewspaperRule(decor.transform, "MastheadRuleFine", 40f, 126f, 1000f, 1f, ruleSoft);
-            AddNewspaperRule(decor.transform, "SectionRule", 40f, 310f, 1000f, 2f, ruleStrong);
-            AddNewspaperRule(decor.transform, "ColumnDivider", 712f, 318f, 1.5f, 424f, ruleSoft);
-            AddNewspaperRule(decor.transform, "SideHeaderRule", 734f, 350f, 306f, 1f, ruleSoft);
-            AddNewspaperRule(decor.transform, "SideRule1", 734f, 432f, 306f, 1f, ruleSoft);
-            AddNewspaperRule(decor.transform, "SideRule2", 734f, 514f, 306f, 1f, ruleSoft);
-            AddNewspaperRule(decor.transform, "SideRule3", 734f, 596f, 306f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "MastheadTopRule", 44f, 46f, 572f, 2f, ruleStrong);
+            AddNewspaperRule(decor.transform, "MastheadLeftRule", 48f, 132f, 82f, 1.5f, ruleSoft);
+            AddNewspaperRule(decor.transform, "MastheadRightRule", 530f, 132f, 82f, 1.5f, ruleSoft);
+            AddNewspaperRule(decor.transform, "MastheadRuleWide", 44f, 166f, 572f, 2f, ruleStrong);
+            AddNewspaperRule(decor.transform, "MastheadRuleFine", 44f, 171f, 572f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SectionRule", 44f, 325f, 572f, 2f, ruleStrong);
+            AddNewspaperRule(decor.transform, "ColumnDivider", 398f, 330f, 1.5f, 510f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SideHeaderRule", 400f, 447f, 212f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SideRule1", 400f, 520f, 212f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SideRule2", 400f, 576f, 212f, 1f, ruleSoft);
+            AddNewspaperRule(decor.transform, "SideRule3", 400f, 697f, 212f, 1f, ruleSoft);
 
             // Foto cercevesi (bos gri kutu degil: gercek gorsel + koyu cerceve).
-            AddNewspaperRule(decor.transform, "PhotoFrame", 32f, 318f, 464f, 268f, new Color(0.09f, 0.13f, 0.18f, 1f));
-            AddNewspaperRule(decor.transform, "PhotoFrameInner", 36f, 322f, 456f, 260f, new Color(0.18f, 0.22f, 0.27f, 1f));
+            AddNewspaperRule(decor.transform, "PhotoFrame", 44f, 330f, 336f, 282f, new Color(0.09f, 0.13f, 0.18f, 1f));
+            AddNewspaperRule(decor.transform, "PhotoFrameInner", 48f, 334f, 328f, 274f, new Color(0.18f, 0.22f, 0.27f, 1f));
 
-            // Kose alintisi kutusu (fotografin saginda, ana kolon icinde).
-            AddNewspaperRule(decor.transform, "QuoteBoxBorder", 508f, 318f, 192f, 268f, ruleSoft);
-            AddNewspaperRule(decor.transform, "QuoteBoxFill", 509.5f, 319.5f, 189f, 265f, new Color(0.91f, 0.87f, 0.78f, 0.62f));
-            AddNewspaperRule(decor.transform, "QuoteBoxAccent", 572f, 340f, 64f, 3f, UiTheme.InkGold);
+            // Kose alintisi kutusu (fotografin saginda, pull-quote braket alaninda).
+            AddNewspaperRule(decor.transform, "QuoteBoxBorder", 405f, 330f, 205f, 105f, ruleSoft);
+            AddNewspaperRule(decor.transform, "QuoteBoxFill", 406.5f, 331.5f, 202f, 102f, new Color(0.91f, 0.87f, 0.78f, 0.62f));
+            AddNewspaperRule(decor.transform, "QuoteBoxAccent", 461f, 336f, 64f, 3f, UiTheme.InkGold);
 
             // Tum gazete metinleri tek tablodan (NewspaperPanel.TextLayouts) kurulur:
             // konum, minimum/maksimum punto ve varsayilan metin ayni sozlesmededir.
@@ -3746,11 +3756,11 @@ namespace HouseEdge.Editor
             // --- Fotograf + alt yazi ---
             var photo = Child(paper, "PhotoImage", typeof(RectTransform), typeof(Image));
             var photoImage = photo.GetComponent<Image>();
-            photoImage.sprite = FindSprite(ctx, "cut_opening_night_tier1");
+            photoImage.sprite = FindSprite(ctx, NewspaperPanel.PhotoHarborSpriteKey, "cut_opening_night_tier1");
             if (photoImage.sprite == null) photoImage.sprite = FindSprite(ctx, "bgd_street_corner");
             photoImage.preserveAspect = true;
             photoImage.raycastTarget = false;
-            PlaceFixed(photo, 40f, 326f, 448f, 252f);
+            PlaceFixed(photo, 52f, 338f, 320f, 266f);
 
             var photoCaption = makeText("PhotoCaptionText", null, TextAlignmentOptions.Left, false, inkSoft);
             photoCaption.fontStyle = FontStyles.Italic;
@@ -3775,16 +3785,16 @@ namespace HouseEdge.Editor
             sideHeader.characterSpacing = 2f;
             sideHeader.textWrappingMode = TextWrappingModes.NoWrap;
 
-            AddNewspaperSideItem(ctx, paper, 1, 360f, "Harbor rents climb",
-                "Dockland landlords raise the weekly rate again.", ink, inkSoft);
-            AddNewspaperSideItem(ctx, paper, 2, 442f, "Ferry schedule shifts",
-                "Morning crossings move to the half hour.", ink, inkSoft);
-            AddNewspaperSideItem(ctx, paper, 3, 524f, "Late fog warning",
-                "Lamplighters keep the waterfront lit until dawn.", ink, inkSoft);
-            AddNewspaperSideItem(ctx, paper, 4, 606f, "Patrols step up",
-                "Police add a second beat along the pier.", ink, inkSoft);
+            AddNewspaperSideItem(ctx, paper, 1, 473f, "Harbor rents climb",
+                "Dockland rents rise again.", ink, inkSoft);
+            AddNewspaperSideItem(ctx, paper, 2, 521f, "Ferry schedule shifts",
+                "Ferry runs move to half-hour.", ink, inkSoft);
+            AddNewspaperSideItem(ctx, paper, 3, 577f, "Late fog warning",
+                "Beacons kept lit until dawn.", ink, inkSoft);
+            AddNewspaperSideItem(ctx, paper, 4, 699f, "Patrols step up",
+                "Extra beat on the pier.", ink, inkSoft);
 
-            AddNewspaperRule(decor.transform, "WeatherBox", 734f, 680f, 306f, 58f, new Color(0.91f, 0.87f, 0.78f, 0.62f));
+            AddNewspaperRule(decor.transform, "WeatherBox", 518f, 776f, 96f, 52f, new Color(0.91f, 0.87f, 0.78f, 0.62f));
             var weather = makeText("WeatherText", null, TextAlignmentOptions.Center, true, inkSoft);
             weather.textWrappingMode = TextWrappingModes.Normal;
             weather.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -3794,14 +3804,22 @@ namespace HouseEdge.Editor
             Rect devam = NewspaperPanel.ContinueRectOnScreen;
             PlaceFixed(root.transform.Find("CloseButton").gameObject, devam.x, devam.y, devam.width, devam.height);
 
-            // Her gazete olayina uygun gercek gorsel (bos cerceve / gri kutu yok).
-            SetSerializedRef(newspaper, "photoDefault", FindSprite(ctx, "bgd_street_corner"));
-            SetSerializedRef(newspaper, "photoFirstVenue", FindSprite(ctx, "cut_opening_night_tier1"));
-            SetSerializedRef(newspaper, "photoRankChanged", FindSprite(ctx, "bgd_street_corner"));
-            SetSerializedRef(newspaper, "photoRankOne", FindSprite(ctx, "cut_rank_one"));
-            SetSerializedRef(newspaper, "photoRaid", FindSprite(ctx, "cut_first_raid"));
-            SetSerializedRef(newspaper, "photoBigJackpot", FindSprite(ctx, "cut_opening_casino_tier3"));
-            SetSerializedRef(newspaper, "photoForeclosure", FindSprite(ctx, "cut_foreclosure"));
+            // Her gazete olayina uygun P12 halftone haber fotografi; yeni sprite yoksa
+            // eski cutscene/sokak gorseline duser (fallback korunur).
+            SetSerializedRef(newspaper, "photoDefault",
+                FindSprite(ctx, NewspaperPanel.PhotoKeyForEntry("first_venue"), "bgd_street_corner"));
+            SetSerializedRef(newspaper, "photoFirstVenue",
+                FindSprite(ctx, NewspaperPanel.PhotoKeyForEntry("first_venue"), "cut_opening_night_tier1"));
+            SetSerializedRef(newspaper, "photoRankChanged",
+                FindSprite(ctx, NewspaperPanel.PhotoKeyForEntry("rank_changed"), "bgd_street_corner"));
+            SetSerializedRef(newspaper, "photoRankOne",
+                FindSprite(ctx, NewspaperPanel.PhotoKeyForEntry("rank_one"), "cut_rank_one"));
+            SetSerializedRef(newspaper, "photoRaid",
+                FindSprite(ctx, NewspaperPanel.PhotoKeyForEntry("raid"), "cut_first_raid"));
+            SetSerializedRef(newspaper, "photoBigJackpot",
+                FindSprite(ctx, NewspaperPanel.PhotoKeyForEntry("big_jackpot"), "cut_opening_casino_tier3"));
+            SetSerializedRef(newspaper, "photoForeclosure",
+                FindSprite(ctx, NewspaperPanel.PhotoKeyForEntry("foreclosure"), "cut_foreclosure"));
         }
 
         private static void BuildPhoneCallPanel(BuilderContext ctx, Transform root)
@@ -3979,6 +3997,10 @@ namespace HouseEdge.Editor
             PlaceFixed(root.transform.Find("SkipButton").gameObject, skipRect.x, skipRect.y, skipRect.width, skipRect.height);
 
             SetSerializedRef(player, "frameOpeningTier1", FindSprite(ctx, "cut_opening_night_tier1"));
+            SetSerializedRef(player, "frameOpeningTier1Page2",
+                FindSprite(ctx, CutscenePlayer.OpeningTier1Page2Key, CutscenePlayer.OpeningTier1Page1Key));
+            SetSerializedRef(player, "frameOpeningTier1Page3",
+                FindSprite(ctx, CutscenePlayer.OpeningTier1Page3Key, CutscenePlayer.OpeningTier1Page1Key));
             SetSerializedRef(player, "frameOpeningTier2", FindSprite(ctx, "cut_opening_club_tier2"));
             SetSerializedRef(player, "frameOpeningTier3", FindSprite(ctx, "cut_opening_casino_tier3"));
             SetSerializedRef(player, "frameRaid", FindSprite(ctx, "cut_first_raid"));
