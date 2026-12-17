@@ -19,6 +19,88 @@ namespace HouseEdge.MiniGames
         /// <summary>Bahis fişleri ($).</summary>
         public static readonly int[] BetChipDenominations = { 10, 25, 50, 100, 500 };
 
+        // ---------------------------------------------------------------- kabuk / sahne sanatı (P10 + P11A)
+
+        /// <summary>Ortak casino kabuk arka planı (P10, 1920x1080).</summary>
+        public const string ShellBackgroundSpriteKey = "casino_shell_bg";
+
+        /// <summary>Modal arkasındaki marquee çerçeve (P10, 1344x756).</summary>
+        public const string MarqueePanelFrameSpriteKey = "mg_marquee_panel_frame";
+
+        /// <summary>Host tür sırası: Hi-Lo, Roulette, Slot, Blackjack (sekme sırasıyla aynı).</summary>
+        public static readonly string[] EmblemSpriteKeys =
+        {
+            "mg_emblem_hilo", "mg_emblem_roulette", "mg_emblem_lucky_slots", "mg_emblem_blackjack"
+        };
+
+        /// <summary>Oyun başına tam ekran sahne arka planı; Slot için null (ortak kabuk kullanılır).</summary>
+        public static readonly string[] KindBackdropSpriteKeys =
+        {
+            "mg_bg_hilo_table_a", "mg_bg_roulette_scene_a", null, "mg_bg_blackjack_table_a"
+        };
+
+        /// <summary>P11A slot sembol sayfası dilim adları (üst satır düz, alt satır madalyon).</summary>
+        public static readonly string[] SlotSymbolSheetSliceNames =
+        {
+            "mg_slot_cherry", "mg_slot_lemon", "mg_slot_bell", "mg_slot_bar", "mg_slot_seven", "mg_slot_diamond"
+        };
+
+        public static readonly string[] SlotSymbolAltSheetSliceNames =
+        {
+            "mg_slot_cherry_alt", "mg_slot_lemon_alt", "mg_slot_bell_alt",
+            "mg_slot_bar_alt", "mg_slot_seven_alt", "mg_slot_diamond_alt"
+        };
+
+        /// <summary>P11A barbut zar sayfası dilim adları (1-6, üst satır 1-3, alt satır 4-6).</summary>
+        public static readonly string[] DiceSheetSliceNames =
+        {
+            "mg_die_1", "mg_die_2", "mg_die_3", "mg_die_4", "mg_die_5", "mg_die_6"
+        };
+
+        /// <summary>P11A VFX sayfaları 4x2 = 8 kare; kare adları sayfa ön ekiyle üretilir.</summary>
+        public const int VfxFrameCount = 8;
+
+        public static readonly string[] VfxConfettiFrameNames = BuildFrameNames("mg_vfx_confetti_gold_");
+        public static readonly string[] VfxCoinBurstFrameNames = BuildFrameNames("mg_vfx_coin_burst_");
+        public static readonly string[] VfxStarFrameNames = BuildFrameNames("mg_vfx_star_sparkle_");
+        public static readonly string[] VfxChipFrameNames = BuildFrameNames("mg_vfx_chip_scatter_");
+
+        private static string[] BuildFrameNames(string prefix)
+        {
+            var names = new string[VfxFrameCount];
+            for (int i = 0; i < VfxFrameCount; i++) names[i] = prefix + (i + 1).ToString(CultureInfo.InvariantCulture);
+            return names;
+        }
+
+        /// <summary>Host oyun türünün 0..3 dizin sırası (bilinmeyen türde 0 = Hi-Lo).</summary>
+        public static int HostKindIndex(GameKind kind)
+        {
+            switch (kind)
+            {
+                case GameKind.Roulette: return 1;
+                case GameKind.Slot: return 2;
+                case GameKind.Blackjack: return 3;
+                default: return 0;
+            }
+        }
+
+        public static string EmblemSpriteKey(GameKind kind)
+        {
+            return EmblemSpriteKeys[HostKindIndex(kind)];
+        }
+
+        public static string KindBackdropSpriteKey(GameKind kind)
+        {
+            return KindBackdropSpriteKeys[HostKindIndex(kind)];
+        }
+
+        /// <summary>Rulet çarkı sprite'ı P11A sanat tabanı mı (kod overlay'i yalnız numaraları çizer)?</summary>
+        public static bool IsRouletteWheelArtSpriteName(string spriteName)
+        {
+            if (string.IsNullOrEmpty(spriteName)) return false;
+            return spriteName.StartsWith("mg_roulette_wheel_base", StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>Avrupa rulet çarkı cep sırası (0'dan başlayarak saat yönü).</summary>
         public static readonly string[] EuropeanWheelOrder =
         {

@@ -1,0 +1,336 @@
+fileFormatVersion: 2
+guid: 1eaacc7b30ccf4dc381786ec9ff584ab
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6000000000000000000
+    second: mg_vfx_confetti_gold_1
+  - first:
+      213: -5999999999999999899
+    second: mg_vfx_confetti_gold_2
+  - first:
+      213: -5999999999999999798
+    second: mg_vfx_confetti_gold_3
+  - first:
+      213: -5999999999999999697
+    second: mg_vfx_confetti_gold_4
+  - first:
+      213: -5999999999999999596
+    second: mg_vfx_confetti_gold_5
+  - first:
+      213: -5999999999999999495
+    second: mg_vfx_confetti_gold_6
+  - first:
+      213: -5999999999999999394
+    second: mg_vfx_confetti_gold_7
+  - first:
+      213: -5999999999999999293
+    second: mg_vfx_confetti_gold_8
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: mg_vfx_confetti_gold_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 378
+        width: 336
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e690caabb3659479e30cfe4431bfc792
+      internalID: -6000000000000000000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_vfx_confetti_gold_2
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 378
+        width: 336
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b63697785c21f9ec9c9030b334d13ace
+      internalID: -5999999999999999899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_vfx_confetti_gold_3
+      rect:
+        serializedVersion: 2
+        x: 672
+        y: 378
+        width: 336
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27514ebd3aaf40846f12518e3fa7cc2b
+      internalID: -5999999999999999798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_vfx_confetti_gold_4
+      rect:
+        serializedVersion: 2
+        x: 1008
+        y: 378
+        width: 336
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a47def73cf004a8adf5da9e22b8a7132
+      internalID: -5999999999999999697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_vfx_confetti_gold_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 336
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37e608fad72879a1ab562023f2fd747e
+      internalID: -5999999999999999596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_vfx_confetti_gold_6
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 0
+        width: 336
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66f67611d1858ffa1a413c0f084ceae0
+      internalID: -5999999999999999495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_vfx_confetti_gold_7
+      rect:
+        serializedVersion: 2
+        x: 672
+        y: 0
+        width: 336
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fb243aea60c76d3f3e3f156d8ea9625
+      internalID: -5999999999999999394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    - serializedVersion: 2
+      name: mg_vfx_confetti_gold_8
+      rect:
+        serializedVersion: 2
+        x: 1008
+        y: 0
+        width: 336
+        height: 378
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58c1a49b8ac00a9a233710bba8df817e
+      internalID: -5999999999999999293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+      secondaryTextures: []
+      spriteCustomMetadata:
+        entries: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      mg_vfx_confetti_gold_1: -6000000000000000000
+      mg_vfx_confetti_gold_2: -5999999999999999899
+      mg_vfx_confetti_gold_3: -5999999999999999798
+      mg_vfx_confetti_gold_4: -5999999999999999697
+      mg_vfx_confetti_gold_5: -5999999999999999596
+      mg_vfx_confetti_gold_6: -5999999999999999495
+      mg_vfx_confetti_gold_7: -5999999999999999394
+      mg_vfx_confetti_gold_8: -5999999999999999293
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
