@@ -1012,7 +1012,8 @@ namespace HouseEdge.UI
             if (tab == BuildCatalogTab.Decor)
             {
                 string themeLabel = "Theme: " + DecorThemeDisplayName(_selectedDecorTheme);
-                view.AddItemCard("DecorThemeCard", null, "TH", themeLabel, "", "",
+                Sprite themeArt = view.ResolveThemeArtSprite(_selectedDecorTheme);
+                view.AddItemCard("DecorThemeCard", themeArt, "TH", themeLabel, "", "",
                     "Tap to change the decor theme", "DECOR", false, false, PastelDecor, delegate
                     {
                         AudioManager.Click();

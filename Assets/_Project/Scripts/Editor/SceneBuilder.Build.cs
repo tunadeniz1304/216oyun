@@ -657,6 +657,13 @@ namespace HouseEdge.Editor
             SetSerializedRef(view, "itemShadowSprite", FindSprite(ctx, "ui_plan_item_shadow"));
             SetSerializedRef(view, "lockMedalSprite", FindSprite(ctx, "ui_plan_lock_medal"));
             SetSerializedRef(view, "cardBorderSprite", FindSprite(ctx, "ui_plan_card_border"));
+            // INT-THEME (P12): PLAN v3 Theme kartı illüstrasyonları (3 tema; yoksa fallback).
+            SetSerializedRef(view, "themeCardArtCoffeehouse",
+                FindSprite(ctx, PlanPanelSkin.ThemeArtCoffeehouseKey));
+            SetSerializedRef(view, "themeCardArtNeonClub",
+                FindSprite(ctx, PlanPanelSkin.ThemeArtNeonClubKey));
+            SetSerializedRef(view, "themeCardArtPalace",
+                FindSprite(ctx, PlanPanelSkin.ThemeArtPalaceKey));
         }
 
         private static void SetButtonLabelBold(GameObject buttonObject)
