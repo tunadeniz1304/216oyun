@@ -388,7 +388,8 @@ namespace HouseEdge.Tests.RP1
                 Assert.AreEqual(first[i].SpriteKey, second[i].SpriteKey);
                 Assert.AreEqual(first[i].WorldX, second[i].WorldX, 0.0001f);
                 Assert.AreEqual(first[i].WorldY, second[i].WorldY, 0.0001f);
-                Assert.IsTrue(first[i].SpriteKey.StartsWith("chr_customer_") || first[i].SpriteKey.StartsWith("chr_staff_"),
+                Assert.IsTrue(first[i].SpriteKey.StartsWith("chr_customer_") || first[i].SpriteKey.StartsWith("chr_guest_")
+                    || first[i].SpriteKey.StartsWith("chr_staff_"),
                     "Ambient sprite anahtarı: " + first[i].SpriteKey);
                 Assert.GreaterOrEqual(first[i].WorldX, layout.MinX - 0.2f);
                 Assert.LessOrEqual(first[i].WorldX, layout.MaxX + 0.2f);

@@ -490,5 +490,13 @@
  "itm_wheel_of_fortune_standard_a": [
   0.500001,
   0.323943
+ ],
+ "itm_bar_shelf_bottles_a": [
+  0.500001,
+  0.417331
+ ],
+ "itm_stage_podium_decor_a": [
+  0.500001,
+  0.417331
  ]
 }

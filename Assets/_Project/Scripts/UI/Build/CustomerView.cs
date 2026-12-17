@@ -28,9 +28,16 @@ namespace HouseEdge.UI
         private Vector3 _doorPosition;
         private bool _exiting;
         private bool _arrivedAtDoor;
+        // P11C/P12 oturma pozu: koltukta yürüyüş sprite'ının yerine geçer; yoksa yürüyüş sprite'ı kalır.
+        private Sprite _walkSprite;
+        private Sprite _seatedSprite;
+        private string _seatedSpriteKey = "";
+        private bool _seatedSpriteApplied;
 
         public int CustomerIndex { get; private set; }
         public string SpriteKey { get; private set; }
+        public string SeatedSpriteKey { get { return _seatedSpriteKey; } }
+        public bool HasSeatedSprite { get { return _seatedSprite != null; } }
         public bool IsSeated { get; private set; }
         public bool IsExiting { get { return _exiting; } }
         public bool HasArrivedAtDoor { get { return _arrivedAtDoor; } }
@@ -50,8 +57,19 @@ namespace HouseEdge.UI
         public void Configure(int customerIndex, string spriteKey, Sprite sprite, Color tint,
             Vector3 doorPosition, Vector3 seatPosition, int sortingOrder)
         {
+            Configure(customerIndex, spriteKey, sprite, tint, doorPosition, seatPosition, sortingOrder, null, "");
+        }
+
+        public void Configure(int customerIndex, string spriteKey, Sprite sprite, Color tint,
+            Vector3 doorPosition, Vector3 seatPosition, int sortingOrder,
+            Sprite seatedSprite, string seatedSpriteKey)
+        {
             CustomerIndex = customerIndex;
             SpriteKey = spriteKey ?? "";
+            _walkSprite = sprite;
+            _seatedSprite = seatedSprite != null && !object.ReferenceEquals(seatedSprite, sprite) ? seatedSprite : null;
+            _seatedSpriteKey = _seatedSprite != null ? (seatedSpriteKey ?? "") : "";
+            _seatedSpriteApplied = false;
             _doorPosition = doorPosition;
             _seatPosition = seatPosition;
             _exiting = false;
@@ -88,6 +106,7 @@ namespace HouseEdge.UI
             if (_exiting) return;
             _exiting = true;
             IsSeated = false;
+            ApplySeatedSprite(false);
         }
 
         private void Update()
@@ -111,13 +130,35 @@ namespace HouseEdge.UI
                 }
                 else
                 {
-                    IsSeated = true;
+                    if (!IsSeated)
+                    {
+                        IsSeated = true;
+                        ApplySeatedSprite(true);
+                    }
                 }
                 return;
             }
-            IsSeated = false;
+            if (IsSeated)
+            {
+                IsSeated = false;
+                ApplySeatedSprite(false);
+            }
             UpdateFlip(transform.position, goal);
             transform.position += toGoal.normalized * step;
+        }
+
+        // Oturma pozu yalnız koltuktayken (ve çıkışta değilken) yürüyüş sprite'ının
+        // yerine geçer; aynı 768x1024 tuval olduğundan ölçek/kaldırma değişmez.
+        private void ApplySeatedSprite(bool seated)
+        {
+            if (_renderer == null) return;
+            bool useSeated = seated && _seatedSprite != null && !_exiting;
+            if (useSeated == _seatedSpriteApplied) return;
+            Sprite target = useSeated ? _seatedSprite : _walkSprite;
+            if (target == null) return;
+            _seatedSpriteApplied = useSeated;
+            _renderer.sprite = target;
+            ApplySpriteScale(target);
         }
 
         private void UpdateFlip(Vector3 from, Vector3 to)
