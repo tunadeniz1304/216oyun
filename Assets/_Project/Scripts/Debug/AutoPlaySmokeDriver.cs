@@ -1044,17 +1044,26 @@ namespace HouseEdge.SmokeTest
                     if (fedoraBtn != null) SafeInvoke(fedoraBtn, "wardrobe Fedora row (16d)");
                     yield return new WaitForSecondsRealtime(0.5f);
                     yield return Capture("16d_wardrobe_row_locked.png");
-                    // r15 diag: $1,000 satirini sec (16e fiyat cipi kaniti).
-                    Button priceBtn = null;
-                    foreach (var b in wardrobe.GetComponentsInChildren<Button>(true))
-                    {
-                        string allTxt = "";
-                        foreach (var t in b.GetComponentsInChildren<TextMeshProUGUI>(true)) allTxt += " " + (t.text ?? "");
-                        if (allTxt.IndexOf("1,000", StringComparison.Ordinal) >= 0) { priceBtn = b; break; }
-                    }
-                    FileLog("DIAG 16e priceRowFound=" + (priceBtn != null));
-                    if (priceBtn != null) SafeInvoke(priceBtn, "wardrobe $1000 row (16e)");
+                    // WP-9 (V44): kilitli Fedora'da Buy/Wear/Remove pasif gorunmeli.
+                    Button diagBuy = UiLookup.FindComponent<Button>(wardrobe.transform, "BuyButton");
+                    Button diagWear = UiLookup.FindComponent<Button>(wardrobe.transform, "EquipButton");
+                    Button diagRemove = UiLookup.FindComponent<Button>(wardrobe.transform, "UnequipButton");
+                    FileLog("DIAG 16d locked: buy='" + ButtonLabel(diagBuy) + "' interactable="
+                        + (diagBuy != null && diagBuy.interactable) + " wearInteractable="
+                        + (diagWear != null && diagWear.interactable) + " removeInteractable="
+                        + (diagRemove != null && diagRemove.interactable));
+                    // WP-9 (V44): acik ve uygun parca (Flat Cap) secilip satin alinir;
+                    // 16e satin alma sonrasi toast + Owned/Wear durumunu gosterir.
+                    Button flatCapBtn = FindButtonContaining(wardrobe.transform, "Flat Cap");
+                    if (flatCapBtn != null) SafeInvoke(flatCapBtn, "wardrobe Flat Cap row (16e pre)");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    FileLog("DIAG 16e beforeBuy: buy='" + ButtonLabel(diagBuy) + "' interactable="
+                        + (diagBuy != null && diagBuy.interactable));
+                    if (diagBuy != null && diagBuy.interactable) SafeInvoke(diagBuy, "wardrobe BuyButton (16e)");
                     yield return new WaitForSecondsRealtime(0.6f);
+                    FileLog("DIAG 16e afterBuy: buy='" + ButtonLabel(diagBuy) + "' interactable="
+                        + (diagBuy != null && diagBuy.interactable) + " wearInteractable="
+                        + (diagWear != null && diagWear.interactable));
                     yield return Capture("16e_wardrobe_buy_1000.png");
                     Button allBtn = FindButtonContaining(wardrobe.transform, "All");
                     if (allBtn != null) SafeInvoke(allBtn, "wardrobe All tab");
