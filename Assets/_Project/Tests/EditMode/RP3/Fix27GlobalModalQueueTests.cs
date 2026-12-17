@@ -1,6 +1,8 @@
 using System;
 using HouseEdge.UI;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace HouseEdge.Tests.RP3
 {
@@ -345,6 +347,105 @@ namespace HouseEdge.Tests.RP3
             Assert.IsFalse(NarrativeModalCoordinator.Shared.HasActiveModal);
             Assert.AreEqual(0, NarrativeModalCoordinator.Shared.PendingCount);
             Assert.IsFalse(NarrativeModalCoordinator.Shared.IsActive(decision));
+        }
+
+        // QA r18: Street girisinde dusuk kasa (< $100) Necmi telefonu acikken
+        // ShowStreet raporu kuyruga girer; telefon kapaninca pompa raporu acar.
+        [Test]
+        public void ExternalPhoneModal_QueuesStreetReport_AndPumpOpensItWhenPhoneCloses()
+        {
+            NarrativeModalCoordinator coordinator = NarrativeModalCoordinator.Shared;
+            var scope = new GameObject("QA18PhoneScope");
+            var phone = new GameObject("PhoneCallPanel", typeof(RectTransform), typeof(Image));
+            phone.transform.SetParent(scope.transform, false);
+            phone.GetComponent<Image>().color = Color.white;
+            var report = new GameObject(NarrativeModalChrome.ReportRootName);
+            report.transform.SetParent(scope.transform, false);
+            report.SetActive(false);
+            var reportOwner = new object();
+            try
+            {
+                bool phoneOpen = true;
+                Func<bool> blockedByPhone = delegate
+                {
+                    return phoneOpen
+                        && NarrativeModalChrome.IsAnyBlockingModalOpen(scope.transform, report);
+                };
+                int showCalls = 0;
+                bool requested = coordinator.RequestShow(reportOwner, "street_night_report",
+                    blockedByPhone, delegate
+                    {
+                        showCalls++;
+                        report.SetActive(true);
+                        return true;
+                    });
+                Assert.IsFalse(requested, "telefon acikken rapor hemen acilmamali");
+                Assert.AreEqual(1, coordinator.PendingCountFor(reportOwner));
+                Assert.AreEqual(0, showCalls);
+                Assert.IsFalse(report.activeSelf, "kuyruktaki rapor koku pasif kalmali");
+
+                // Telefon kapanir (CloseButton -> Close) ve ayni karede pompa calisir.
+                phoneOpen = false;
+                phone.SetActive(false);
+                Assert.IsTrue(coordinator.Pump(), "telefon kapaninca rapor acilmali");
+                Assert.AreEqual(1, showCalls);
+                Assert.IsTrue(report.activeSelf);
+                Assert.IsTrue(coordinator.IsActive(reportOwner));
+                Assert.AreEqual(0, coordinator.PendingCountFor(reportOwner));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(scope);
+                NarrativeModalCoordinator.ResetShared();
+            }
+        }
+
+        // QA r18: acik TablePanel (mini masa) raporu engeller; MiniTableRoot
+        // pasifken (masa kapali) engellemez ve bekleyen rapor acilir.
+        [Test]
+        public void ActiveTableModal_BlocksReport_InactiveTableRootDoesNot()
+        {
+            NarrativeModalCoordinator coordinator = NarrativeModalCoordinator.Shared;
+            var scope = new GameObject("QA18TableScope");
+            var tableRoot = new GameObject("MiniTableRoot", typeof(RectTransform));
+            tableRoot.transform.SetParent(scope.transform, false);
+            var tablePanel = new GameObject("TablePanel", typeof(RectTransform), typeof(Image));
+            tablePanel.transform.SetParent(tableRoot.transform, false);
+            tablePanel.GetComponent<Image>().color = Color.white;
+            var report = new GameObject(NarrativeModalChrome.ReportRootName);
+            report.transform.SetParent(scope.transform, false);
+            report.SetActive(false);
+            var reportOwner = new object();
+            try
+            {
+                Func<bool> blockedByTable = delegate
+                {
+                    return NarrativeModalChrome.IsAnyBlockingModalOpen(scope.transform, report);
+                };
+                int showCalls = 0;
+                bool requested = coordinator.RequestShow(reportOwner, "street_night_report",
+                    blockedByTable, delegate
+                    {
+                        showCalls++;
+                        report.SetActive(true);
+                        return true;
+                    });
+                Assert.IsFalse(requested, "acik masa modali raporu kuyruga almali");
+                Assert.AreEqual(1, coordinator.PendingCountFor(reportOwner));
+                Assert.IsFalse(report.activeSelf);
+
+                // Masa kapanir (StreetPlayPanel.OnCloseTableClicked / OnEndNightClicked Hide).
+                tableRoot.SetActive(false);
+                Assert.IsTrue(coordinator.Pump(), "masa kapaninca rapor acilmali");
+                Assert.AreEqual(1, showCalls);
+                Assert.IsTrue(report.activeSelf);
+                Assert.IsTrue(coordinator.IsActive(reportOwner));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(scope);
+                NarrativeModalCoordinator.ResetShared();
+            }
         }
     }
 }

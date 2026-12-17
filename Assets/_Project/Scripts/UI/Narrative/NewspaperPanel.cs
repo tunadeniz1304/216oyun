@@ -115,7 +115,7 @@ namespace HouseEdge.UI
             new NewspaperTextLayout("QuoteText", 416f, 338f, 180f, 58f, 16f, 18f, "\"The harbor never sleeps.\nIt just counts.\""),
             new NewspaperTextLayout("QuoteByText", 416f, 399f, 180f, 22f, 16f, 16f, "- Old Docks Proverb"),
             new NewspaperTextLayout("BodyText", 90f, 660f, 288f, 196f, 16f, 21f, ""),
-            new NewspaperTextLayout("SideHeaderText", 400f, 425f, 212f, 20f, 17f, 17f, "ALSO INSIDE"),
+            new NewspaperTextLayout("SideHeaderText", 400f, 425f, 212f, 22f, 17f, 17f, "ALSO INSIDE"),
             new NewspaperTextLayout("SideTitle1Text", 400f, 473f, 212f, 24f, 19f, 19f, "Harbor rents climb"),
             new NewspaperTextLayout("SideBody1Text", 400f, 497f, 212f, 20f, 16f, 16f, "Dockland rents rise again."),
             new NewspaperTextLayout("SideTitle2Text", 400f, 521f, 212f, 24f, 19f, 19f, "Ferry schedule shifts"),

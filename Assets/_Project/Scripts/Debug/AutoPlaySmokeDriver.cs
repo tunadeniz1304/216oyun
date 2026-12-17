@@ -570,24 +570,27 @@ namespace HouseEdge.SmokeTest
                 FileLog("ECONOMY street night " + night + " hands done: startCash=" + cashAtNightStart
                     + " afterHandsCash=" + cashAfterHands + " hands=" + handsThisNight
                     + " " + DebtSummary(GameSession.Instance));
+                streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                if (CloseStreetTableIfOpen(streetPanel))
+                    FileLog("DIAG street night " + night + ": acik masa modali EndNight oncesi kapatildi");
+                yield return DismissNarrative("street-before-endnight-" + night);
                 ClickButtonNamed("EndNightButton");
-                yield return WaitFor(() => ReportVisible(), 8f, "street night report night " + night);
+                yield return WaitForReportWithModalCleanup("street night report night " + night,
+                    "street-report-" + night, streetPanel, 10f);
                 if (!ReportVisible())
                 {
                     LogHostState("street-endnight");
-                    ClickButtonNamed("CloseButton");
-                    yield return new WaitForSecondsRealtime(0.6f);
-                    bool endRetry = ClickButtonNamed("EndNightButton");
-                    FileLog("DIAG street EndNight retry clicked=" + endRetry);
-                    yield return WaitFor(() => ReportVisible(), 10f, "street night report retry night " + night);
-                }
-                if (!ReportVisible() && streetCtrl != null)
-                {
-                    // Shortcut: dogrudan geciyi kapat.
-                    var directReport = streetCtrl.CompleteNight();
-                    FileLog("BUGCTX direct CompleteNight=" + (directReport != null));
-                    if (directReport != null && nightController != null) nightController.CompleteStreetNight(directReport);
-                    yield return WaitFor(() => ReportVisible(), 5f, "street night report night " + night + " (direct)");
+                    streetCtrl = FindInScene<StreetNightController>();
+                    nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+                    if (streetCtrl != null)
+                    {
+                        // Shortcut: dogrudan geciyi kapat.
+                        var directReport = streetCtrl.CompleteNight();
+                        FileLog("BUGCTX direct CompleteNight=" + (directReport != null));
+                        if (directReport != null && nightController != null) nightController.CompleteStreetNight(directReport);
+                        yield return WaitForReportWithModalCleanup("street night report night " + night + " (direct)",
+                            "street-report-direct-" + night, streetPanel, 5f);
+                    }
                 }
                 if (ReportVisible())
                 {
@@ -615,7 +618,9 @@ namespace HouseEdge.SmokeTest
                 int cashAfterNight = CashOf(GameSession.Instance);
                 FileLog("ECONOMY street night " + night + " after report: cash=" + cashAfterNight + " scene=" + SceneManager.GetActiveScene().name
                     + " " + DebtSummary(GameSession.Instance));
-                if (SceneManager.GetActiveScene().name == "CityMap" || cashAfterNight >= organicTargetCash)
+                // Organik hedef yalniz gercek kasadir; CityMap sahnesi (kestirme
+                // veya eski bir gecis) tek basina $500 basarisi sayilmaz.
+                if (cashAfterNight >= organicTargetCash)
                 {
                     reached500 = true;
                     break;
@@ -645,6 +650,12 @@ namespace HouseEdge.SmokeTest
                 if (sTop != null && sTop.State != null && cashTop < 3000
                     && SceneManager.GetActiveScene().name != "CareerSummary")
                 {
+                    if (SceneManager.GetActiveScene().name == "Street")
+                    {
+                        // Dusuk kasa (< $100) Street girisinde Necmi'nin telefonunu
+                        // acmis olabilir; top-up bu modali kapatmaz, once surucu kapatir.
+                        yield return DismissNarrative("street-topup-before");
+                    }
                     int delta = 3000 - cashTop;
                     if (sTop.ResourceEffects != null)
                     {
@@ -658,20 +669,59 @@ namespace HouseEdge.SmokeTest
                     {
                         // Esik bayragi gece kapanisinda islenir: top-up sonrasi bir
                         // gece kapatip Continue ile CityMap'e gec.
+                        var topStreetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                        if (CloseStreetTableIfOpen(topStreetPanel))
+                            FileLog("DIAG street-topup: acik masa modali EndNight oncesi kapatildi");
+                        yield return DismissNarrative("street-topup");
+                        nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
                         streetCtrl = FindInScene<StreetNightController>();
                         if (streetCtrl != null && !streetCtrl.IsNightBegun)
                         {
                             FileLog("BUGCTX street night begun degil; BeginStreetNight kestirmesi (top-up sonrasi kapanis icin)");
                             streetCtrl.BeginStreetNight();
+                            yield return new WaitForSecondsRealtime(0.2f);
                         }
                         ClickButtonNamed("EndNightButton");
-                        yield return WaitFor(() => ReportVisible(), 8f, "street night report after top-up");
+                        yield return WaitForReportWithModalCleanup("street night report after top-up",
+                            "street-topup-report", topStreetPanel, 10f);
+                        if (!ReportVisible())
+                        {
+                            LogHostState("street-topup-endnight");
+                            if (streetCtrl != null)
+                            {
+                                var directTopReport = streetCtrl.CompleteNight();
+                                FileLog("BUGCTX street topup direct CompleteNight=" + (directTopReport != null));
+                                if (directTopReport != null && nightController != null)
+                                    nightController.CompleteStreetNight(directTopReport);
+                                yield return WaitForReportWithModalCleanup("street night report after top-up (direct)",
+                                    "street-topup-report-direct", topStreetPanel, 5f);
+                            }
+                        }
                         if (ReportVisible())
                         {
                             ClickButtonIn(FindInScene<NightReportPanel>() != null
                                 ? FindInScene<NightReportPanel>().transform : null, "ContinueButton");
+                            // Top-up sonrasi kasa $3,000: Continue CityMap'e gecmeli;
+                            // Street'te kalmak basari sayilmaz.
+                            yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f,
+                                "citymap after top-up night");
+                            if (SceneManager.GetActiveScene().name != "CityMap")
+                            {
+                                LogHostState("street-topup-citymap");
+                                FileLog("BUGCTX top-up sonrasi CityMap acilmadi; SceneFlow.LoadCityMap kestirmesi");
+                                SceneFlow.LoadCityMap();
+                                yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 8f,
+                                    "citymap after top-up (shortcut)");
+                            }
                         }
-                        yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap" || SceneManager.GetActiveScene().name == "Street", 15f, "citymap after top-up night");
+                        else
+                        {
+                            LogHostState("street-topup-no-report");
+                            FileLog("BUGCTX street top-up raporu acilmadi; SceneFlow.LoadCityMap kestirmesi");
+                            SceneFlow.LoadCityMap();
+                            yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 8f,
+                                "citymap after top-up (fallback)");
+                        }
                     }
                 }
                 else
@@ -751,6 +801,34 @@ namespace HouseEdge.SmokeTest
             }
             yield return new WaitForSecondsRealtime(1.2f);
             yield return DismissNarrative("venue-buy");
+
+            // r18: Venue adimlarina girmeden once state'in gercekten Venue modunda
+            // ve aktif bir mekanla hazir oldugunu dogrula (bos Venue + mode=Street
+            // zincirleme FAIL uretir); degilse bir kez satin almayi tekrar dene.
+            bool venueReady = false;
+            for (int attempt = 0; attempt < 2 && !venueReady; attempt++)
+            {
+                GameSession vSession = GameSession.Instance;
+                NightMode vMode = vSession != null && vSession.State != null
+                    ? vSession.State.CurrentMode : NightMode.Street;
+                VenueInstanceState vActive = vSession != null ? vSession.GetActiveVenue() : null;
+                venueReady = SceneManager.GetActiveScene().name == "Venue"
+                    && vMode == NightMode.Venue && vActive != null;
+                FileLog("venue state check attempt=" + attempt + " scene="
+                    + SceneManager.GetActiveScene().name + " mode=" + vMode + " activeVenue="
+                    + (vActive != null ? vActive.DisplayName + "/" + vActive.InstanceId : "yok"));
+                if (venueReady) break;
+                var retryCityCtrl = FindInScene<CityMapController>();
+                if (retryCityCtrl != null)
+                {
+                    bool retryBought = retryCityCtrl.SelectVenue("venue_tier1_harbor", RelocationItemHandling.TransportItems);
+                    FileLog("venue state retry SelectVenue=" + retryBought
+                        + " reason=" + retryCityCtrl.LastFailureReason);
+                }
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            Step("venue state mode + active venue", venueReady,
+                venueReady ? "" : "scene=" + SceneManager.GetActiveScene().name + " state hazir degil");
 
             // --- 5. Venue Plan: eşya + personel + tadilat ---
             var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
@@ -2185,6 +2263,72 @@ namespace HouseEdge.SmokeTest
                 if (!acted) yield break;
                 yield return new WaitForSecondsRealtime(0.5f);
             }
+        }
+
+        private static bool HasOpenNarrativeModal()
+        {
+            var newspaper = FindInScene<NewspaperPanel>();
+            if (newspaper != null && newspaper.IsOpen) return true;
+            var phone = FindInScene<PhoneCallPanel>();
+            if (phone != null && phone.IsOpen) return true;
+            var cutscene = FindInScene<CutscenePlayer>();
+            return cutscene != null && cutscene.IsPlaying;
+        }
+
+        private static bool IsStreetTableOpen(StreetPlayPanel panel)
+        {
+            if (panel == null) return false;
+            StreetMiniTableView tableView = panel.GetComponentInChildren<StreetMiniTableView>(true);
+            return tableView != null && tableView.IsTableOpen;
+        }
+
+        // Acik sokak mini masasini urunun kendi CloseButton'iyla kapatir.
+        private static bool CloseStreetTableIfOpen(StreetPlayPanel panel)
+        {
+            if (panel == null) return false;
+            StreetMiniTableView tableView = panel.GetComponentInChildren<StreetMiniTableView>(true);
+            if (tableView == null || !tableView.IsTableOpen) return false;
+            Transform tablePanel = UiLookup.FindChild(panel.transform, "TablePanel");
+            Button close = tablePanel != null ? UiLookup.FindComponent<Button>(tablePanel, "CloseButton") : null;
+            if (close != null)
+            {
+                close.onClick.Invoke();
+                return true;
+            }
+            tableView.Hide();
+            return true;
+        }
+
+        // r18: Acik masa/anlati modali raporu modal kuyrugunda geciktirebilir.
+        // Rapor gorunene kadar bu modallari urun dugmeleriyle kapatir; rapor
+        // gercekten acilmazsa adim FAIL olur (zaman asimi + retry hilesi yok).
+        private IEnumerator WaitForReportWithModalCleanup(string stepName, string context,
+            StreetPlayPanel streetPanel, float timeoutSeconds)
+        {
+            float waited = 0f;
+            while (waited < timeoutSeconds)
+            {
+                if (ReportVisible()) break;
+                if (CloseStreetTableIfOpen(streetPanel))
+                {
+                    FileLog("DIAG " + context + ": acik street masa modali kapatildi");
+                }
+                if (HasOpenNarrativeModal())
+                {
+                    yield return DismissNarrative(context);
+                    waited += 0.5f;
+                }
+                if (ReportVisible()) break;
+                yield return new WaitForSecondsRealtime(0.25f);
+                waited += 0.25f;
+                if (Mathf.RoundToInt(waited * 4f) % 20 == 0)
+                {
+                    FileLog("wait " + stepName + " waited=" + waited + " scene=" + SceneManager.GetActiveScene().name
+                        + " tableOpen=" + IsStreetTableOpen(streetPanel) + " reportVisible=" + ReportVisible());
+                }
+            }
+            bool passed = ReportVisible();
+            Step(stepName, passed, passed ? "" : "timeout " + timeoutSeconds + "s");
         }
 
         // r6: karar karti ilk cikinca karele, sonra ilk secenegi uygula.

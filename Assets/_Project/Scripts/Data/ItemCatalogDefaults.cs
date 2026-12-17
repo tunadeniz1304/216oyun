@@ -96,6 +96,10 @@ namespace HouseEdge.Data
             Add(list, "toolbox", "Toolbox", ItemCategory.None, GameKind.None, 0, 0, 1, 1, 0, 0, 0, 0, 0, false, false, false, 1, 1, ThemeKind.None, "toolbox");
             Add(list, "trash_pile", "Trash Pile", ItemCategory.None, GameKind.None, 0, 0, 2, 2, 0, -2, -2, 0, 0, false, false, false, 1, 1, ThemeKind.None, "trash_pile");
             Add(list, "table_props_sheet", "Table Props Sheet", ItemCategory.None, GameKind.None, 0, 0, 1, 1, 0, 0, 0, 0, 0, false, false, false, 1, 1, ThemeKind.None, "table_props_sheet");
+            // P11C mekân arka plan dekorları (VenueDecorPlanner): satılık eşya
+            // değildir, yalnız bar/podyum dekor sprite ailelerinin katalog kaydıdır.
+            Add(list, "bar_shelf_bottles", "Bar Shelf Bottles", ItemCategory.None, GameKind.None, 0, 0, 2, 1, 0, 0, 0, 0, 0, false, false, false, 1, 1, ThemeKind.None, "bar_shelf_bottles");
+            Add(list, "stage_podium_decor", "Stage Podium Decor", ItemCategory.None, GameKind.None, 0, 0, 2, 1, 0, 0, 0, 0, 0, false, false, false, 1, 1, ThemeKind.None, "stage_podium_decor");
 
             return list;
         }

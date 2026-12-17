@@ -359,7 +359,8 @@ namespace HouseEdge.Editor
             // ve nitelik satirlari (hepsi altin cerceveden >= 24 px icerde).
             var attrTitle = MakeTextRole(ctx, attributes, "AttributesTitle", CharacterCreationPanel.AttributesTitleText,
                 TextRole.H3, TextAlignmentOptions.MidlineLeft, PanelVariant.Cream, UiTheme.Ink900);
-            attrTitle.fontSize = 22f;
+            // 21 px satır 25.2 px ister; 26 px kutuda Ellipsis ile kesilmeden sığar.
+            attrTitle.fontSize = 21f;
             attrTitle.characterSpacing = 1f;
             attrTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
             attrTitle.textWrappingMode = TextWrappingModes.NoWrap;
@@ -397,12 +398,12 @@ namespace HouseEdge.Editor
                 var attrLabel = MakeTextRole(ctx, attributes, attrNames[i] + "Label",
                     CharacterCreationPanel.AttributeDisplayName(i), TextRole.BodyL,
                     TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
-                attrLabel.fontSize = 22f;
+                // 21 px satır 25.2 px ister; 26 px kutuda Ellipsis metni çizer
+                // (22 px satır 26.4 px isteyip kutudan taşıyordu).
+                attrLabel.fontSize = 21f;
                 attrLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
                 attrLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 attrLabel.overflowMode = TextOverflowModes.Ellipsis;
-                // 22 px satır 26.4 px ister; 24 px kutuda Ellipsis metni hiç çizmiyordu.
-                // Kutu 30 px, merkez (y + 12) aynı kalır.
                 PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft,
                     y - CharacterCreationPanel.AttributeLabelLift, CharacterCreationPanel.AttributeLabelWidth,
                     CharacterCreationPanel.AttributeLabelHeight);

@@ -199,6 +199,16 @@ namespace HouseEdge.UI
                 return;
             }
             AudioManager.Click();
+            CloseTableModal();
+        }
+
+        /// <summary>
+        /// Açık mini masa modalını ve el durumunu kapatır. END NIGHT öncesi de
+        /// çağrılır: açık masa kökü modal koordinatöründe raporu kuyruğa sokup
+        /// gece raporunu geciktirmesin (QA r18).
+        /// </summary>
+        private void CloseTableModal()
+        {
             _activeSession = null;
             _cheatLockActive = false;
             _pendingCrapsGuess = "";
@@ -793,6 +803,9 @@ namespace HouseEdge.UI
                 return;
             }
             CancelChallengeSilently();
+            // Açık masa / yakalanma kartı gece raporunu modal kuyruğunda bekletmesin.
+            if (_tableView != null && _tableView.IsTableOpen) CloseTableModal();
+            UiLookup.SetActive(transform, "CaughtPanel", false);
             StreetNightReport report = _streetController.CompleteNight();
             if (report == null) { Toast("Nothing to close out."); return; }
             _nightController.CompleteStreetNight(report);
