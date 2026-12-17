@@ -492,14 +492,19 @@ namespace HouseEdge.Simulation
 
         // ---------------------------------------------------------------- kurulum
 
+        // Görsel düzeltme (duvar yerleşimi): odalar ana salonun ön-sağ /
+        // ön-sol kanatlarında kenar paylaşacak biçimde bitişik ve kompakt
+        // yerleştirilir. Böylece birleşik ayak izinin dışa bakan kuzey-batı /
+        // kuzey-doğu sınırı düzgün bir L/köşe silueti oluşturur; VenueWallPlanner
+        // yalnız bu dış sınırlara duvar çizer (oda içine kesen/çakışan duvar yok).
         private static VenueLayout BuildTier1()
         {
             return Build(VenueTier.Tier1, new[]
             {
                 Room(RoomKind.MainHall, 0, 0),
-                Room(RoomKind.ToiletCloakroom, 10, 2),
-                Room(RoomKind.Bar, 14, 1),
-                Room(RoomKind.FrontParavan, 10, 7)
+                Room(RoomKind.Bar, 10, -1),
+                Room(RoomKind.ToiletCloakroom, 13, 4),
+                Room(RoomKind.FrontParavan, 2, 8)
             });
         }
 
@@ -508,13 +513,13 @@ namespace HouseEdge.Simulation
             return Build(VenueTier.Tier2, new[]
             {
                 Room(RoomKind.MainHall, 0, 0),
-                Room(RoomKind.FrontParavan, -4, 8),
-                Room(RoomKind.HiddenEntrance, 1, 8),
-                Room(RoomKind.VipRoom, 0, 18),
-                Room(RoomKind.Bar, 0, 12),
-                Room(RoomKind.ToiletCloakroom, -4, 13),
-                Room(RoomKind.SlotSalon, 6, 9),
-                Room(RoomKind.CashOffice, 6, 17)
+                Room(RoomKind.SlotSalon, 10, 0),
+                Room(RoomKind.VipRoom, 0, 8),
+                Room(RoomKind.HiddenEntrance, 6, 8),
+                Room(RoomKind.Bar, 12, 8),
+                Room(RoomKind.FrontParavan, 6, 12),
+                Room(RoomKind.CashOffice, 11, 13),
+                Room(RoomKind.ToiletCloakroom, 0, 14)
             });
         }
 
@@ -523,14 +528,14 @@ namespace HouseEdge.Simulation
             return Build(VenueTier.Tier3, new[]
             {
                 Room(RoomKind.MainHall, 0, 0),
-                Room(RoomKind.HiddenEntrance, -4, 0),
-                Room(RoomKind.VipRoom, -5, -6),
-                Room(RoomKind.Stage, 7, -6),
-                Room(RoomKind.CashOffice, 1, -5),
-                Room(RoomKind.ToiletCloakroom, -9, -5),
-                Room(RoomKind.FrontParavan, -4, -10),
-                Room(RoomKind.SlotSalon, 1, -14),
-                Room(RoomKind.Bar, 1, 8)
+                Room(RoomKind.SlotSalon, 10, 0),
+                Room(RoomKind.VipRoom, 0, 8),
+                Room(RoomKind.Stage, 6, 8),
+                Room(RoomKind.FrontParavan, 14, 8),
+                Room(RoomKind.CashOffice, 14, 14),
+                Room(RoomKind.ToiletCloakroom, 10, 14),
+                Room(RoomKind.HiddenEntrance, 6, 14),
+                Room(RoomKind.Bar, 0, 14)
             });
         }
 
