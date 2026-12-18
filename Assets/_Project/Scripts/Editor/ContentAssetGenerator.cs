@@ -117,7 +117,7 @@ namespace HouseEdge.Editor
                 MaxRtp = 1f,
                 DefaultRtp = 1f,
                 StreetCheatSuccessChance = 0.75f,
-                StreetCatchChancePerAttempt = 0.020f,
+                StreetCatchChancePerAttempt = 0.030f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     new RuleVariantData { Id = StreetCrapsSession.VariantSevenHouseWins, DisplayNameEn = "Seven loses to the house", HouseEdge = 1f / 6f },
@@ -145,7 +145,7 @@ namespace HouseEdge.Editor
                 MaxRtp = 1.05f,
                 DefaultRtp = 1.05f,
                 StreetCheatSuccessChance = 0.60f,
-                StreetCatchChancePerAttempt = 0.045f,
+                StreetCatchChancePerAttempt = 0.065f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     // D-28: sokak ödemesi 3,15x (RTP %105).
@@ -171,7 +171,7 @@ namespace HouseEdge.Editor
                 MaxRtp = 1f - HighCardSession.DefaultHouseEdge,
                 DefaultRtp = 1f - HighCardSession.DefaultHouseEdge,
                 StreetCheatSuccessChance = 0.80f,
-                StreetCatchChancePerAttempt = 0.015f,
+                StreetCatchChancePerAttempt = 0.025f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     new RuleVariantData { Id = "standard", DisplayNameEn = "Standard", HouseEdge = HighCardSession.DefaultHouseEdge }
@@ -527,7 +527,7 @@ namespace HouseEdge.Editor
             VenueLayoutDefaults.CanonicalSize(RoomKind.ToiletCloakroom, out w, out h);
             AddRoom(list, "toilet_cloakroom", "Toilet and Cloakroom", RoomKind.ToiletCloakroom, 600, 15, w, h, 1, 0, 4, 0, 0, 0);
             VenueLayoutDefaults.CanonicalSize(RoomKind.Bar, out w, out h);
-            AddRoom(list, "bar", "Bar", RoomKind.Bar, 1200, 40, w, h, 1, 0, 0, 0, 0, 0);
+            AddRoom(list, "bar", "Bar", RoomKind.Bar, 1200, 25, w, h, 1, 0, 0, 0, 0, 0);
             VenueLayoutDefaults.CanonicalSize(RoomKind.SlotSalon, out w, out h);
             AddRoom(list, "slot_salon", "Slot Salon", RoomKind.SlotSalon, 2500, 80, w, h, 2, 3, 0, 0, 0, 0);
             VenueLayoutDefaults.CanonicalSize(RoomKind.CashOffice, out w, out h);

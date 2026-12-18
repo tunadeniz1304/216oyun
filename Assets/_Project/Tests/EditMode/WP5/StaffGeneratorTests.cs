@@ -150,6 +150,19 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void Tier2CandidatePool_CanOfferManager_D12PassivePathOpen()
+        {
+            GameState state = StaffTestStateFactory.MakeVenueState(VenueTier.Tier2, RoomKind.MainHall);
+            IReadOnlyList<StaffCandidateState> candidates =
+                new StaffGenerator().GenerateCandidates(state, new StaffTestCatalog(), new StaffTestRandom(17), 200);
+
+            bool hasManager = false;
+            foreach (StaffCandidateState c in candidates)
+                if (c.RoleKind == StaffRoleKind.Manager) { hasManager = true; break; }
+            Assert.IsTrue(hasManager, "Tier 2 aday havuzu Manager rolü üretebilmeli (BAL18-06)");
+        }
+
+        [Test]
         public void HigherTier_RaisesAverageSkill()
         {
             StaffGenerator generator = new StaffGenerator();
@@ -176,7 +189,8 @@ namespace HouseEdge.Tests
             AssertRole(StaffRoleKind.Cleaner, 15, 30, 1, 1);
             AssertRole(StaffRoleKind.Doorman, 30, 60, 2, 2);
             AssertRole(StaffRoleKind.Accountant, 60, 120, 2, 2);
-            AssertRole(StaffRoleKind.Manager, 100, 200, 3, 2);
+            // BAL18-06: BALANCE §6/§9 ve D-12 uyumu için Manager MinTier 3 -> 2.
+            AssertRole(StaffRoleKind.Manager, 100, 200, 2, 2);
             AssertRole(StaffRoleKind.Artist, 150, 400, 3, 2);
 
             StaffRoleData bartender = StaffRoleDefaults.GetByKind(StaffRoleKind.Bartender);

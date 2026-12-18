@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayNameEn: Mines Machine
   Category: 1
   GameKind: 10
-  PriceStandard: 1000
+  PriceStandard: 800
   NightlyUpkeep: 15
   WidthCells: 1
   HeightCells: 1

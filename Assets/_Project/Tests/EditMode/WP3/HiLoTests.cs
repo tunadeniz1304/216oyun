@@ -83,17 +83,57 @@ namespace HouseEdge.Tests.WP3
             Assert.That(session.GetCashOutAmount(), Is.EqualTo(0));
         }
 
-        // D-28: sokak Hi-Lo varyantında kenar −%5'tir (faktör 1,05/p); mekân
-        // varyantı (hilo_tie_house, %5) yukarıdaki testte aynı kartlarla 202 öder.
+        // D-28 + BAL18-01: sokak Hi-Lo varyantı 2 adım tavanlıdır ve adım kenarı
+        // 1 - sqrt(1,05) ≈ -0,0247'dir (2 adımda RTP %105, tek adımda ~%102,47).
         [Test]
-        public void StreetVariant_CorrectGuessPays105PercentOdds()
+        public void StreetVariant_CorrectGuessPaysCalibratedStepOdds()
         {
+            float step = 1f - HiLoMath.StreetStandardStepHouseEdge;
+            Assert.That(step * step, Is.EqualTo(1.05f).Within(1e-4), "2 adım RTP hedefi %105");
+
             var session = new HiLoSession(riggedDrawOrder: FrontLoadedDeck(7, 8, 9));
             session.StartRound(100, MiniGameVariantIds.HiLoStreetStandard, 0f, new TestRandom(1));
+            Assert.That(session.MaxCorrectGuesses, Is.EqualTo(2));
             session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh });
-            Assert.That(session.CurrentMultiplier, Is.EqualTo(1.05f / (24f / 51f)).Within(1e-4));
+            float expectedFactor = step / (24f / 51f);
+            Assert.That(session.CurrentMultiplier, Is.EqualTo(expectedFactor).Within(1e-4));
             var result = session.Act(new MiniGameAction { ActionId = MiniGameActionIds.CashOut });
-            Assert.That(result.GrossPayout, Is.EqualTo(223));
+            Assert.That(result.GrossPayout,
+                Is.EqualTo(MiniGameHelpers.RoundGross(100d * expectedFactor)));
+        }
+
+        [Test]
+        public void StreetVariant_SecondCorrectGuessForcesCashOutAtCap()
+        {
+            float step = 1f - HiLoMath.StreetStandardStepHouseEdge;
+            var session = new HiLoSession(riggedDrawOrder: FrontLoadedDeck(7, 8, 10));
+            session.StartRound(100, MiniGameVariantIds.HiLoStreetStandard, 0f, new TestRandom(1));
+            Assert.That(session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh }), Is.Null);
+            Assert.That(session.CorrectGuesses, Is.EqualTo(1));
+
+            // İkinci doğru tahmin (8 -> 10, p = 20/50) tavanı doldurur: zorunlu Cash Out.
+            var result = session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh });
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.Outcome, Is.EqualTo(MiniGameOutcome.CashedOut));
+            Assert.That(result.EndReasonCode, Is.EqualTo(MiniGameEndReasonCodes.CashOut));
+            Assert.That(session.CorrectGuesses, Is.EqualTo(2));
+            Assert.That(session.State, Is.EqualTo(MiniGameSessionState.Resolved));
+            float expectedMultiplier = (step / (24f / 51f)) * (step / (20f / 50f));
+            Assert.That(result.GrossPayout,
+                Is.EqualTo(MiniGameHelpers.RoundGross(100d * expectedMultiplier)));
+            Assert.Throws<InvalidOperationException>(() =>
+                session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh }));
+        }
+
+        [Test]
+        public void VenueHiLoVariant_IsNotCappedAtTwoSteps()
+        {
+            var session = new HiLoSession(riggedDrawOrder: FrontLoadedDeck(7, 8, 10));
+            session.StartRound(100, MiniGameVariantIds.HiLoTieHouse, 0f, new TestRandom(1));
+            Assert.That(session.MaxCorrectGuesses, Is.EqualTo(0));
+            Assert.That(session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh }), Is.Null);
+            Assert.That(session.Act(new MiniGameAction { ActionId = MiniGameActionIds.GuessHigh }), Is.Null);
+            Assert.That(session.State, Is.EqualTo(MiniGameSessionState.AwaitingAction));
         }
 
         [Test]

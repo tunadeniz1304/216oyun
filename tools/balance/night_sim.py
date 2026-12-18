@@ -597,7 +597,7 @@ class VenueNightRun:
         if bar_open and customers:
             bar_net = customers * cfg.barGrossSpendPerCustomer * cfg.barNetMarginFraction
             if self.staff_count("waiter"):
-                bar_net *= 1.10
+                bar_net *= cfg.waiterBarMultiplier
 
         # Olaylar: kavga ve soygun (basitlestirilmis)
         fight_heat = 0.0

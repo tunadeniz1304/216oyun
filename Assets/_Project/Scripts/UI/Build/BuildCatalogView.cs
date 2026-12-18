@@ -536,7 +536,7 @@ namespace HouseEdge.UI
     /// <summary>
     /// GAMEART-2 PLAN katalog görünümü: hap sekmeler, 2 sütunlu kart ızgarası
     /// (236×208, pastel vitrin + etki çipleri + kilit katmanı), alt aksiyon
-    /// çubuğu (ROTATE/MOVE/SELL/NIGHTLY UPKEEP/DONE) ve BUILD MODE kurdelesi.
+    /// çubuğu (ROTATE/MOVE/SELL/ITEM UPKEEP ONLY/DONE) ve BUILD MODE kurdelesi.
     /// Mantık (satın alma, personel, borç) PlanPanelController'dadır; bu sınıf
     /// yalnızca düzeni, sekme/kart görsellerini ve tıklama olaylarını yönetir.
     /// </summary>

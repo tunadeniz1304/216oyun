@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayNameEn: Barbut Table
   Category: 1
   GameKind: 2
-  PriceStandard: 300
+  PriceStandard: 1200
   NightlyUpkeep: 0
   WidthCells: 2
   HeightCells: 2
@@ -29,7 +29,7 @@ MonoBehaviour:
   IsMachine: 0
   RequiresDealer: 1
   DurabilityLossPerNight: 4
-  HandleFactor: 2.2
+  HandleFactor: 1.6
   HandleCapPerCustomer: 1500
   JackpotAmount: 0
   MinTier: 1

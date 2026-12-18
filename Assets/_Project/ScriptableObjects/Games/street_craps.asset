@@ -25,7 +25,7 @@ MonoBehaviour:
   MaxRtp: 1
   DefaultRtp: 1
   StreetCheatSuccessChance: 0.75
-  StreetCatchChancePerAttempt: 0.02
+  StreetCatchChancePerAttempt: 0.03
   RuleVariants:
   - Id: seven_house_wins
     DisplayNameEn: Seven loses to the house

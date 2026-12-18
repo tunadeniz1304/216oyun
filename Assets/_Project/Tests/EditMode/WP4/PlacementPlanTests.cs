@@ -373,9 +373,11 @@ namespace HouseEdge.Tests.WP4
             string breakdown = PlanPanelController.FormatFixedCostsBreakdown(estimate);
             Assert.AreEqual(estimate.Rent + estimate.Wages + estimate.Electricity + estimate.Agreements,
                 estimate.FixedExpenses);
-            StringAssert.Contains("Fixed costs: " + HudTextFormatter.FormatCash(estimate.FixedExpenses) + "/night", breakdown);
             StringAssert.Contains("Rent " + HudTextFormatter.FormatCash(estimate.Rent), breakdown);
             StringAssert.Contains("Wages " + HudTextFormatter.FormatCash(estimate.Wages), breakdown);
+            StringAssert.Contains("Electricity " + HudTextFormatter.FormatCash(estimate.Electricity), breakdown);
+            StringAssert.Contains("Agreements " + HudTextFormatter.FormatCash(estimate.Agreements), breakdown);
+            StringAssert.Contains("= " + HudTextFormatter.FormatCash(estimate.FixedExpenses) + "/night", breakdown);
         }
 
         [Test]

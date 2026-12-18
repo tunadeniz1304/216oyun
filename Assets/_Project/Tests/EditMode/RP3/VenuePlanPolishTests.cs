@@ -117,23 +117,25 @@ namespace HouseEdge.Tests.RP3
                 LowNet = 140, ExpectedNet = 459, HighNet = 886
             };
             string text = PlanPanelController.FormatFixedCostsBreakdown(estimate);
-            StringAssert.Contains("Fixed costs: $241/night", text);
             StringAssert.Contains("Rent $130", text);
             StringAssert.Contains("Wages $96", text);
             StringAssert.Contains("Electricity $15", text);
-            Assert.LessOrEqual(text.Length, 72, "15 px tek satıra sığar: " + text);
+            StringAssert.Contains("Agreements $0", text, "BAL18-08: sıfır kalem de görünür");
+            StringAssert.Contains("= $241/night", text);
+            Assert.LessOrEqual(text.Length, 74, "15 px tek satıra sığar: " + text);
 
             var withAgreements = new TonightEstimate
             {
                 Rent = 10, Wages = 20, Electricity = 5, Agreements = 7, FixedExpenses = 42
             };
             string all = PlanPanelController.FormatFixedCostsBreakdown(withAgreements);
-            StringAssert.Contains("Fixed costs: $42/night", all);
             StringAssert.Contains("Agreements $7", all);
+            StringAssert.Contains("= $42/night", all);
 
             string zero = PlanPanelController.FormatFixedCostsBreakdown(new TonightEstimate());
-            StringAssert.Contains("Fixed costs: $0/night", zero);
+            StringAssert.Contains("Rent $0 + Wages $0 + Electricity $0 + Agreements $0 = $0/night", zero);
             Assert.AreEqual("", PlanPanelController.FormatFixedCostsBreakdown(null));
+            Assert.AreEqual("ITEM UPKEEP ONLY", PlanPanelController.ItemUpkeepLabel);
         }
 
         [Test]

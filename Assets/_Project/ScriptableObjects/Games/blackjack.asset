@@ -23,18 +23,18 @@ MonoBehaviour:
   CanPlayerPlay: 1
   MinRtp: 0.976
   MaxRtp: 0.991
-  DefaultRtp: 0.991
+  DefaultRtp: 0.9783
   StreetCheatSuccessChance: 0.72
   StreetCatchChancePerAttempt: 0.025
   RuleVariants:
-  - Id: blackjack_3_2
-    DisplayNameEn: Blackjack pays 3:2
-    HouseEdge: 0.009000003
-    PayoutMultiplierOverride: 0
-    DealerHitsSoft17: 0
   - Id: blackjack_6_5
     DisplayNameEn: Blackjack pays 6:5
     HouseEdge: 0.021700025
+    PayoutMultiplierOverride: 0
+    DealerHitsSoft17: 0
+  - Id: blackjack_3_2
+    DisplayNameEn: Blackjack pays 3:2
+    HouseEdge: 0.009000003
     PayoutMultiplierOverride: 0
     DealerHitsSoft17: 0
   SlotSymbols: []

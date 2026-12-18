@@ -32,16 +32,20 @@ namespace HouseEdge.MiniGames
         public const float HitSoft17Penalty = 0.0021f;
         public const int DefaultDecks = 6;
 
-        /// <summary>Blackjack gross payout multiplier for a variant id (2.5 for 3:2/default, 2.2 for 6:5).</summary>
+        /// <summary>Blackjack gross payout multiplier for a variant id (2.5 for 3:2, 2.2 for 6:5; venue default is 6:5).</summary>
         public static float GrossPayoutForVariant(string ruleVariantId, RuleVariantData variant)
         {
-            if (ruleVariantId != null && ruleVariantId.IndexOf("6_5", StringComparison.OrdinalIgnoreCase) >= 0)
+            // BAL18-05: boş varyantta çözümlenen varyantın Id'si (mekân varsayılanı 6:5)
+            // de dikkate alınır; aksi hâlde ödeme 3:2'ye düşüp RTP uyuşmazlığı doğar.
+            string effectiveId = ruleVariantId;
+            if (string.IsNullOrEmpty(effectiveId) && variant != null) effectiveId = variant.Id;
+            if (effectiveId != null && effectiveId.IndexOf("6_5", StringComparison.OrdinalIgnoreCase) >= 0)
                 return GrossPayout65;
-            if (ruleVariantId != null && ruleVariantId.IndexOf("3_2", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (effectiveId != null && effectiveId.IndexOf("3_2", StringComparison.OrdinalIgnoreCase) >= 0)
                 return GrossPayout32;
             if (variant != null && variant.PayoutMultiplierOverride > 0f)
                 return variant.PayoutMultiplierOverride;
-            return GrossPayout32;
+            return GrossPayout65;
         }
 
         /// <summary>Dealer rule encoded in a variant id suffix: "_h17" hits soft 17, "_s17" stands. Null when not encoded.</summary>
@@ -253,7 +257,7 @@ namespace HouseEdge.MiniGames
         protected override void OnStartRound(int bet, string ruleVariantId, float targetRtp)
         {
             var variant = MiniGameHelpers.ResolveVariant(
-                _definition, MiniGameDefaults.Blackjack(), ruleVariantId, MiniGameVariantIds.Blackjack32);
+                _definition, MiniGameDefaults.Blackjack(), ruleVariantId, MiniGameVariantIds.Blackjack65);
             _blackjackGrossPayout = BlackjackMath.GrossPayoutForVariant(ruleVariantId, variant);
             var hitsSoft17 = BlackjackMath.DealerHitsSoft17ForVariant(ruleVariantId);
             // Reset per round: a "_h17" round must not leak into the next plain-variant round

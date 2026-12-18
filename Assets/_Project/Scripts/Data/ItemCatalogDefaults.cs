@@ -49,16 +49,21 @@ namespace HouseEdge.Data
             var list = new List<ItemCatalogEntry>();
 
             // MASTER / BALANCE Bölüm 4 (standart kalite).
+            // BAL18-07 ROI dengesi: Barbut $300→$1.200, Slot $800/$15→$1.000/$45,
+            // Çarkıfelek $1.000→$2.200, Crash $1.200→$900, Mines $1.000→$800;
+            // T1 tam kapasite geri ödemeleri 6-12 gece bandında. Hi-Lo/Rulet/
+            // Blackjack/Video Poker bantta kalır (D-03 ve BALANCE §10 varsayılanları).
+            // BAL18-09: bar tezgâhı gideri $10→$5.
             Add(list, "hilo_table", "Hi-Lo Table", ItemCategory.Game, GameKind.HiLo, 400, 0, 2, 2, 4, 2, 0, 0, 0, false, false, true, 1, 1, ThemeKind.None, "hilo_table");
-            Add(list, "street_craps_table", "Barbut Table", ItemCategory.Game, GameKind.StreetCraps, 300, 0, 2, 2, 6, 2, 0, 0, 0, false, false, true, 1, 2, ThemeKind.None, "craps_table");
-            Add(list, "slot_machine", "Slot Machine", ItemCategory.Game, GameKind.Slot, 800, 15, 1, 1, 1, 2, 0, 0, 0, true, true, false, 1, 1, ThemeKind.None, "slot_machine");
-            Add(list, "wheel_of_fortune", "Prize Wheel", ItemCategory.Game, GameKind.Wheel, 1000, 5, 2, 2, 4, 3, 0, 0, 0, true, true, false, 1, 2, ThemeKind.None, "wheel_of_fortune");
+            Add(list, "street_craps_table", "Barbut Table", ItemCategory.Game, GameKind.StreetCraps, 1200, 0, 2, 2, 6, 2, 0, 0, 0, false, false, true, 1, 2, ThemeKind.None, "craps_table");
+            Add(list, "slot_machine", "Slot Machine", ItemCategory.Game, GameKind.Slot, 1000, 45, 1, 1, 1, 2, 0, 0, 0, true, true, false, 1, 1, ThemeKind.None, "slot_machine");
+            Add(list, "wheel_of_fortune", "Prize Wheel", ItemCategory.Game, GameKind.Wheel, 2200, 5, 2, 2, 4, 3, 0, 0, 0, true, true, false, 1, 2, ThemeKind.None, "wheel_of_fortune");
             Add(list, "roulette_table", "Roulette Table", ItemCategory.Game, GameKind.Roulette, 3000, 0, 2, 2, 6, 6, 0, 0, 0, true, false, true, 1, 1, ThemeKind.None, "roulette_table");
             Add(list, "blackjack_table", "Blackjack Table", ItemCategory.Game, GameKind.Blackjack, 1500, 0, 2, 2, 5, 4, 0, 0, 0, false, false, true, 1, 1, ThemeKind.None, "blackjack_table");
-            Add(list, "crash_machine", "Rocket (Crash Machine)", ItemCategory.Game, GameKind.Crash, 1200, 20, 1, 1, 1, 4, 0, 0, 0, true, true, false, 2, 2, ThemeKind.None, "crash_arcade");
-            Add(list, "mines_machine", "Mines Machine", ItemCategory.Game, GameKind.Mines, 1000, 15, 1, 1, 1, 3, 0, 0, 0, true, true, false, 2, 2, ThemeKind.None, "mines_machine");
+            Add(list, "crash_machine", "Rocket (Crash Machine)", ItemCategory.Game, GameKind.Crash, 900, 20, 1, 1, 1, 4, 0, 0, 0, true, true, false, 2, 2, ThemeKind.None, "crash_arcade");
+            Add(list, "mines_machine", "Mines Machine", ItemCategory.Game, GameKind.Mines, 800, 15, 1, 1, 1, 3, 0, 0, 0, true, true, false, 2, 2, ThemeKind.None, "mines_machine");
             Add(list, "video_poker_machine", "Video Poker Machine", ItemCategory.Game, GameKind.VideoPoker, 900, 15, 1, 1, 1, 2, 0, 0, 0, true, true, false, 3, 2, ThemeKind.None, "video_poker_machine");
-            Add(list, "bar_counter", "Bar Counter", ItemCategory.Service, GameKind.None, 900, 10, 2, 1, 0, 1, 5, 0, 0, false, false, false, 1, 1, ThemeKind.None, "bar_counter");
+            Add(list, "bar_counter", "Bar Counter", ItemCategory.Service, GameKind.None, 900, 5, 2, 1, 0, 1, 5, 0, 0, false, false, false, 1, 1, ThemeKind.None, "bar_counter");
             Add(list, "air_conditioner", "Air Conditioner", ItemCategory.Comfort, GameKind.None, 700, 25, 1, 1, 0, 0, 6, 0, 0, true, false, false, 1, 1, ThemeKind.None, "air_conditioner");
             // seat_set ("Koltuk takımı", MASTER/BALANCE) ART sofa_set ailesidir:
             // ayak izi 2x1 BALANCE ile aynı; chair ayrı tekil eşyadır (aşağıda).
