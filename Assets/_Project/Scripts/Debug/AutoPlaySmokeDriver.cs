@@ -3077,7 +3077,7 @@ namespace HouseEdge.SmokeTest
             RectTransform rt = button.transform as RectTransform;
             if (rt == null)
             {
-                RecordClickRealFail(path, "<no_rect_transform>");
+                RecordClickRealFail(path, "<no_rect_transform>", "no_rect_transform");
                 return false;
             }
             Canvas.ForceUpdateCanvases();
@@ -3089,7 +3089,7 @@ namespace HouseEdge.SmokeTest
             EventSystem es = EventSystem.current;
             if (es == null)
             {
-                RecordClickRealFail(path, "<no_event_system>");
+                RecordClickRealFail(path, "<no_event_system>", "no_event_system");
                 return false;
             }
             Vector3 worldCenter = rt.TransformPoint(rt.rect.center);
