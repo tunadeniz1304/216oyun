@@ -267,14 +267,15 @@ namespace HouseEdge.UI
                 _hasLast = true;
                 double delta = next.Value - oldValue;
                 bool significant = Math.Abs(delta) > 0.0001;
-                if (significant && animateDuration > 0f)
+                if (significant && animateDuration > 0f && !A11ySettings.ReduceMotion)
                 {
                     _from = oldValue;
                     _to = next.Value;
                     _elapsed = 0f;
                     _animating = true;
                 }
-                if (significant)
+                // A11Y18-07: Reduce Motion acikken sayac anlik yazilir, pop/patlama yok.
+                if (significant && !A11ySettings.ReduceMotion)
                 {
                     if (popOnChange && _pop != null) _pop.PlayPulse();
                     if (burstOnChange && _burst != null) _burst.Burst(delta > 0.0, delta > 0.0 ? CoinBurstMath.DefaultCount : 10);
@@ -285,7 +286,7 @@ namespace HouseEdge.UI
                 _parsed = next;
                 _hasLast = true;
                 _animating = false;
-                if (popOnChange && _pop != null) _pop.PlayPulse();
+                if (popOnChange && _pop != null && !A11ySettings.ReduceMotion) _pop.PlayPulse();
             }
         }
     }

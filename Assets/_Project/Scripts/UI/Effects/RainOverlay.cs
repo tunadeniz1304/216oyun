@@ -65,6 +65,7 @@ namespace HouseEdge.UI
         private Material _material;
         private Texture2D _dropTexture;
         private bool _configured;
+        private bool _motionStopped;
 
         public int MaxParticles { get { return Mathf.Clamp(maxParticles, 1, RainSettings.MaxParticles); } }
 
@@ -77,7 +78,32 @@ namespace HouseEdge.UI
         private void OnEnable()
         {
             EnsureSystem();
-            if (_system != null) _system.Play(true);
+            if (_system != null)
+            {
+                _motionStopped = false;
+                _system.Play(true);
+            }
+            ApplyMotionPreference();
+        }
+
+        /// <summary>A11Y18-07: Reduce Motion acikken yagmur partikulu tamamen kapanir.</summary>
+        private void ApplyMotionPreference()
+        {
+            if (_system == null) return;
+            bool reduce = A11ySettings.ReduceMotion;
+            if (reduce)
+            {
+                if (_motionStopped) return;
+                _motionStopped = true;
+                _system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                if (_renderer != null) _renderer.enabled = false;
+            }
+            else if (_motionStopped)
+            {
+                _motionStopped = false;
+                if (_renderer != null) _renderer.enabled = true;
+                _system.Play(true);
+            }
         }
 
         private void OnDestroy()
@@ -93,6 +119,7 @@ namespace HouseEdge.UI
             Vector3 cam = _camera.transform.position;
             transform.position = new Vector3(cam.x, cam.y, 0f);
             if (!_configured || _system == null) return;
+            ApplyMotionPreference();
             // Pencere yeniden boyutlanırsa emisyon kutusunu güncelle.
             if (_system != null)
             {

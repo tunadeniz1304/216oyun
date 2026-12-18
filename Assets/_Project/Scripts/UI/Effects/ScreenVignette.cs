@@ -19,6 +19,19 @@ namespace HouseEdge.UI
 
         public static float StrengthAt(float baseStrength, float time)
         {
+            return StrengthAt(baseStrength, time, false);
+        }
+
+        /// <summary>A11Y18-07: reduceMotion acikken nabiz kapanir, sabit taban doner.</summary>
+        public static float StrengthAt(float baseStrength, float time, bool reduceMotion)
+        {
+            if (reduceMotion)
+            {
+                float steady = baseStrength;
+                if (steady < 0f) steady = 0f;
+                if (steady > 1f) steady = 1f;
+                return steady;
+            }
             double pulse = 1.0 + PulseAmplitude * Math.Sin(2.0 * Math.PI * time / PulsePeriod);
             double value = baseStrength * pulse;
             if (value < 0.0) value = 0.0;
@@ -70,7 +83,8 @@ namespace HouseEdge.UI
         {
             _elapsed += Time.unscaledDeltaTime;
             float fade = fadeInSeconds <= 0f ? 1f : Mathf.Clamp01(_elapsed / fadeInSeconds);
-            float s = animatePulse ? VignetteMath.StrengthAt(strength, Time.unscaledTime) : strength;
+            bool pulse = animatePulse && !A11ySettings.ReduceMotion;
+            float s = pulse ? VignetteMath.StrengthAt(strength, Time.unscaledTime) : strength;
             Apply(s * fade);
         }
 

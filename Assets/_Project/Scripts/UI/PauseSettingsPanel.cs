@@ -26,7 +26,9 @@ namespace HouseEdge.UI
         // Kurucu ve 1920×1080 sınır kutusu testleri aynı sabitleri kullanır.
         // ------------------------------------------------------------------
         public const float PanelWidth = 840f;
-        public const float PanelHeight = 640f;
+        // A11Y18-02: ACCESSIBILITY bolumu (metin olcegi, hareket azaltma,
+        // renk korlugu paleti, hile/refleks yardimi) eklendi; panel 964 px.
+        public const float PanelHeight = 964f;
         /// <summary>
         /// İçeriğin panel kenarından boşluğu. ui_panel_frame_ai_dark'ın altın çizgisi
         /// kenardan 24..29 px içeride; eskiden içerik 28'den başlayıp çizgiye değiyordu
@@ -43,6 +45,15 @@ namespace HouseEdge.UI
         public const float AudioSectionTop = 88f;
         public const float DisplaySectionTop = 270f;
         public const float GameplaySectionTop = 440f;
+        // A11Y18-02: 4. bolum ACCESSIBILITY — oyun ayarlarinin altinda, scroll
+        // gerektirmeyen kompakt 4 satir (3 secenek dugmesi / 2 anahtar).
+        public const float AccessibilitySectionTop = 600f;
+        public const float AccessibilityRowHeight = 44f;
+        public const float AccessibilityRowStep = 48f;
+        public const float AccessibilityOptionWidth = 104f;
+        public const float AccessibilityOptionGap = 8f;
+        public const float AccessibilityLabelFontSize = 19f;
+        public const float AccessibilityOptionFontSize = 18f;
         public const float SectionRuleX = 168f;
         public const float SectionIconSize = 22f;
         public const float SectionTitleFontSize = 19f;
@@ -76,10 +87,10 @@ namespace HouseEdge.UI
         public const float ToggleLabelFontSize = 21f;
         public const float ToggleRowHeight = 44f;
 
-        public const float ResumeTop = 526f;
+        public const float ResumeTop = 846f;
         public const float ResumeHeight = 56f;
         public const float ResumeWidth = 320f;
-        public const float BackToMenuTop = 590f;
+        public const float BackToMenuTop = 912f;
         // A11Y18-06: "Back to menu" düğmesi 44 px dokunma hedefi (18 px etiket sığar).
         public const float BackToMenuHeight = UiTheme.MinTouchTarget;
         public const float BackToMenuFontSize = 18f;
@@ -140,7 +151,8 @@ namespace HouseEdge.UI
         {
             if (index <= 0) return AudioSectionTop;
             if (index == 1) return DisplaySectionTop;
-            return GameplaySectionTop;
+            if (index == 2) return GameplaySectionTop;
+            return AccessibilitySectionTop;
         }
 
         public static Rect SectionTitleRect(int index)
@@ -189,6 +201,33 @@ namespace HouseEdge.UI
             return new Rect((PanelWidth - ResumeWidth) * 0.5f, ResumeTop, ResumeWidth, ResumeHeight);
         }
 
+        /// <summary>A11Y18-02: ACCESSIBILITY satirlari (0 metin olcegi, 1 hareket azaltma, 2 renk korlugu, 3 hile yardimi).</summary>
+        public static float AccessibilityRowTop(int index)
+        {
+            return AccessibilitySectionTop + SectionTitleHeight + 8f + index * AccessibilityRowStep;
+        }
+
+        public static Rect AccessibilityRowRect(int index)
+        {
+            return new Rect(ContentLeft, AccessibilityRowTop(index), ContentWidth, AccessibilityRowHeight);
+        }
+
+        /// <summary>Satir 0 (metin olcegi) ve satir 3 (hile yardimi) icin 3 secenekli parcali dugme.</summary>
+        public static Rect AccessibilityOptionRect(int rowIndex, int optionIndex)
+        {
+            float total = 3f * AccessibilityOptionWidth + 2f * AccessibilityOptionGap;
+            float start = ContentLeft + ContentWidth - total;
+            return new Rect(start + optionIndex * (AccessibilityOptionWidth + AccessibilityOptionGap),
+                AccessibilityRowTop(rowIndex), AccessibilityOptionWidth, AccessibilityRowHeight);
+        }
+
+        /// <summary>Satir 1 (hareket azaltma) ve satir 2 (renk korlugu) anahtar kutusu.</summary>
+        public static Rect AccessibilityToggleRect(int rowIndex)
+        {
+            float top = AccessibilityRowTop(rowIndex) + (AccessibilityRowHeight - SwitchHeight) * 0.5f;
+            return new Rect(ContentLeft + ContentWidth - SwitchWidth, top, SwitchWidth, SwitchHeight);
+        }
+
         public static bool ResolutionCardsFit()
         {
             Rect last = ResolutionCardRect(1);
@@ -224,7 +263,31 @@ namespace HouseEdge.UI
             if (gameplayTitle.yMin < ResolutionCardRect(0).yMax + 12f) return false;
             Rect tips = ToggleRowRect(1);
             if (tips.yMin < gameplayTitle.yMax + 4f) return false;
-            if (ResumeRect().yMin < tips.yMax + 12f) return false;
+            Rect accessibilityTitle = SectionTitleRect(3);
+            if (accessibilityTitle.yMin < tips.yMax + 8f) return false;
+            Rect prevA11y = accessibilityTitle;
+            for (int i = 0; i < 4; i++)
+            {
+                Rect row = AccessibilityRowRect(i);
+                if (row.height < UiTheme.MinTouchTarget) return false;
+                if (row.yMin < prevA11y.yMax + 4f) return false;
+                if (row.xMin < ContentLeft - 0.01f || row.xMax > PanelWidth - ContentLeft + 0.01f) return false;
+                prevA11y = row;
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Rect textOption = AccessibilityOptionRect(0, i);
+                Rect assistOption = AccessibilityOptionRect(3, i);
+                if (textOption.xMax > ContentLeft + ContentWidth + 0.01f) return false;
+                if (assistOption.xMax > ContentLeft + ContentWidth + 0.01f) return false;
+                if (textOption.yMin < AccessibilityRowRect(0).yMin - 0.01f) return false;
+                if (assistOption.yMax > AccessibilityRowRect(3).yMax + 0.01f) return false;
+            }
+            Rect reduceToggle = AccessibilityToggleRect(1);
+            Rect colorblindToggle = AccessibilityToggleRect(2);
+            if (reduceToggle.xMax > ContentLeft + ContentWidth + 0.01f) return false;
+            if (colorblindToggle.xMax > ContentLeft + ContentWidth + 0.01f) return false;
+            if (ResumeRect().yMin < prevA11y.yMax + 12f) return false;
             if (BackToMenuTop < ResumeRect().yMax + 8f) return false;
             if (BackToMenuHeight < UiTheme.MinTouchTarget) return false;
             return true;
@@ -250,6 +313,344 @@ namespace HouseEdge.UI
             if (float.IsNaN(value)) value = 0f;
             int percent = Mathf.RoundToInt(Mathf.Clamp01(value) * 100f);
             return percent.ToString(CultureInfo.InvariantCulture) + "%";
+        }
+
+        // ------------------------------------------------------------------
+        // A11Y18-02: ACCESSIBILITY bolumu (runtime idempotent kurucu)
+        // ------------------------------------------------------------------
+
+        private void EnsureAccessibilitySection()
+        {
+            if (_a11ySectionReady) return;
+            Transform parent = _panelObject != null ? _panelObject.transform : transform;
+            RectTransform panelRect = _panelObject != null ? _panelObject.transform as RectTransform : null;
+            if (panelRect != null)
+            {
+                Vector2 size = panelRect.sizeDelta;
+                if (size.x < PanelWidth - 0.01f || size.y < PanelHeight - 0.01f)
+                    panelRect.sizeDelta = new Vector2(Mathf.Max(size.x, PanelWidth), Mathf.Max(size.y, PanelHeight));
+            }
+            // Eski (Rebuild oncesi) prefabda alt dugmeler eski panele gore
+            // konumlanmis olabilir; yeni panel yuksekligine tasinir.
+            RepositionChild(parent, "ResumeButton", ResumeRect());
+            RepositionChild(parent, "SaveGameButton", new Rect(ContentLeft, ResumeTop, 212f, ResumeHeight));
+            RectTransform back = UiLookup.FindChild(parent, "BackToMenuButton") as RectTransform;
+            if (back != null) PlaceTopLeft(back, (PanelWidth - 240f) * 0.5f, BackToMenuTop, 240f, BackToMenuHeight);
+
+            EnsureA11ySectionTitle(parent);
+            EnsureA11yLabel(parent, "A11yTextSizeLabel", "Text size", AccessibilityRowTop(0),
+                ContentWidth - (3f * AccessibilityOptionWidth + 2f * AccessibilityOptionGap) - 16f);
+            EnsureA11yLabel(parent, "A11yReduceMotionLabel", "Reduce Motion", AccessibilityRowTop(1),
+                ContentWidth - SwitchWidth - 16f);
+            EnsureA11yLabel(parent, "A11yColorblindLabel", "Colorblind-friendly palette", AccessibilityRowTop(2),
+                ContentWidth - SwitchWidth - 16f);
+            EnsureA11yLabel(parent, "A11yAssistLabel", "Cheat / Reflex assist", AccessibilityRowTop(3),
+                ContentWidth - (3f * AccessibilityOptionWidth + 2f * AccessibilityOptionGap) - 16f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                _textSizeButtons[i] = EnsureA11yOption(parent, "A11yTextSizeOption" + i,
+                    AccessibilityOptionRect(0, i), A11ySettings.TextScaleLabels[i], false, i,
+                    _textSizeSurfaces, _textSizeOutlines, _textSizeLabels, i);
+                _assistButtons[i] = EnsureA11yOption(parent, "A11yAssistOption" + i,
+                    AccessibilityOptionRect(3, i), A11ySettings.AssistLabels[i], true, i,
+                    _assistSurfaces, _assistOutlines, _assistLabels, i);
+            }
+
+            _reduceMotionToggle = EnsureA11yToggle(parent, "A11yReduceMotionToggle", "A11yReduceMotionRowHit",
+                1, false);
+            _colorblindToggle = EnsureA11yToggle(parent, "A11yColorblindToggle", "A11yColorblindRowHit",
+                2, true);
+            _a11ySectionReady = true;
+            SyncAccessibilityControls();
+        }
+
+        private static void RepositionChild(Transform parent, string name, Rect rect)
+        {
+            if (parent == null) return;
+            RectTransform child = UiLookup.FindChild(parent, name) as RectTransform;
+            if (child == null) return;
+            PlaceTopLeft(child, rect.x, rect.y, rect.width, rect.height);
+        }
+
+        private static void PlaceTopLeft(RectTransform rect, float x, float top, float width, float height)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -top);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static void StretchRect(RectTransform rect, float left, float top, float right, float bottom)
+        {
+            if (rect == null) return;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = new Vector2(left, bottom);
+            rect.offsetMax = new Vector2(right, -top);
+        }
+
+        private void EnsureA11ySectionTitle(Transform parent)
+        {
+            TextMeshProUGUI title = UiLookup.FindText(parent, "AccessibilitySectionTitle");
+            if (title == null)
+            {
+                var obj = new GameObject("AccessibilitySectionTitle", typeof(RectTransform));
+                obj.transform.SetParent(parent, false);
+                title = obj.AddComponent<TextMeshProUGUI>();
+                UiFontRegistry.ApplyBold(title);
+            }
+            title.text = "ACCESSIBILITY";
+            title.fontSize = SectionTitleFontSize;
+            title.color = SectionTitleColor;
+            title.fontStyle = FontStyles.Bold;
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+            title.verticalAlignment = VerticalAlignmentOptions.Middle;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            title.raycastTarget = false;
+            PlaceTopLeft(title.rectTransform, ContentLeft, AccessibilitySectionTop, 300f, SectionTitleHeight);
+
+            Transform rule = UiLookup.FindChild(parent, "AccessibilitySectionRule");
+            Image ruleImage = rule != null ? rule.GetComponent<Image>() : null;
+            if (ruleImage == null)
+            {
+                var ruleObj = new GameObject("AccessibilitySectionRule", typeof(RectTransform), typeof(Image));
+                ruleObj.transform.SetParent(parent, false);
+                ruleImage = ruleObj.GetComponent<Image>();
+            }
+            ruleImage.color = SectionRuleColor;
+            ruleImage.raycastTarget = false;
+            PlaceTopLeft(ruleImage.rectTransform, SectionRuleX, AccessibilitySectionTop + SectionTitleHeight * 0.5f - 1f,
+                ContentWidth - SectionRuleX, 2f);
+        }
+
+        private TextMeshProUGUI EnsureA11yLabel(Transform parent, string name, string text, float top, float width)
+        {
+            TextMeshProUGUI label = UiLookup.FindText(parent, name);
+            if (label == null)
+            {
+                var obj = new GameObject(name, typeof(RectTransform));
+                obj.transform.SetParent(parent, false);
+                label = obj.AddComponent<TextMeshProUGUI>();
+                UiFontRegistry.ApplyBody(label);
+            }
+            label.text = text;
+            label.fontSize = AccessibilityLabelFontSize;
+            label.color = RowLabelColor;
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.raycastTarget = false;
+            PlaceTopLeft(label.rectTransform, ContentLeft, top, Mathf.Max(40f, width), AccessibilityRowHeight);
+            return label;
+        }
+
+        private Button EnsureA11yOption(Transform parent, string name, Rect rect, string text, bool assist, int optionIndex,
+            Image[] surfaces, Outline[] outlines, TextMeshProUGUI[] labels, int slot)
+        {
+            Transform existing = UiLookup.FindChild(parent, name);
+            GameObject obj;
+            if (existing != null)
+            {
+                obj = existing.gameObject;
+                PlaceTopLeft(obj.transform as RectTransform, rect.x, rect.y, rect.width, rect.height);
+            }
+            else
+            {
+                obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Button));
+                obj.transform.SetParent(parent, false);
+                PlaceTopLeft(obj.transform as RectTransform, rect.x, rect.y, rect.width, rect.height);
+            }
+            Image image = obj.GetComponent<Image>();
+            if (image == null) image = obj.AddComponent<Image>();
+            UiRoundedStyle.ApplySurface(image, UiTheme.Navy700);
+            Outline outline = obj.GetComponent<Outline>();
+            if (outline == null) outline = obj.AddComponent<Outline>();
+            outline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            Button button = obj.GetComponent<Button>();
+            if (button == null) button = obj.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
+                pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f),
+                colorMultiplier = 1f,
+                fadeDuration = UiTheme.ButtonFadeDuration
+            };
+            TextMeshProUGUI label = UiLookup.FindText(obj.transform, "Label");
+            if (label == null)
+            {
+                var labelObj = new GameObject("Label", typeof(RectTransform));
+                labelObj.transform.SetParent(obj.transform, false);
+                label = labelObj.AddComponent<TextMeshProUGUI>();
+                UiFontRegistry.ApplyBody(label);
+                label.alignment = TextAlignmentOptions.Center;
+                label.verticalAlignment = VerticalAlignmentOptions.Middle;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.overflowMode = TextOverflowModes.Ellipsis;
+                label.raycastTarget = false;
+                StretchRect(label.rectTransform, 6f, 2f, -6f, -2f);
+            }
+            label.text = text;
+            label.fontSize = AccessibilityOptionFontSize;
+            label.fontStyle = FontStyles.Bold;
+            button.onClick.RemoveAllListeners();
+            if (assist)
+            {
+                int captured = optionIndex;
+                button.onClick.AddListener(delegate
+                {
+                    AudioManager.Click();
+                    A11ySettings.AssistOption = captured;
+                    SyncAccessibilityControls();
+                });
+            }
+            else
+            {
+                int captured = optionIndex;
+                button.onClick.AddListener(delegate
+                {
+                    AudioManager.Click();
+                    A11ySettings.TextScaleOption = captured;
+                    SyncAccessibilityControls();
+                });
+            }
+            surfaces[slot] = image;
+            outlines[slot] = outline;
+            labels[slot] = label;
+            return button;
+        }
+
+        private Toggle EnsureA11yToggle(Transform parent, string toggleName, string hitName, int rowIndex, bool colorblind)
+        {
+            Rect toggleRect = AccessibilityToggleRect(rowIndex);
+            Transform existing = UiLookup.FindChild(parent, toggleName);
+            GameObject obj;
+            if (existing != null)
+            {
+                obj = existing.gameObject;
+                PlaceTopLeft(obj.transform as RectTransform, toggleRect.x, toggleRect.y, toggleRect.width, toggleRect.height);
+            }
+            else
+            {
+                obj = new GameObject(toggleName, typeof(RectTransform), typeof(Image), typeof(Outline));
+                obj.transform.SetParent(parent, false);
+                PlaceTopLeft(obj.transform as RectTransform, toggleRect.x, toggleRect.y, toggleRect.width, toggleRect.height);
+                Image track = obj.GetComponent<Image>();
+                UiRoundedStyle.ApplySurface(track, UiToggleSwitch.OffTrackColor);
+                Outline edge = obj.GetComponent<Outline>();
+                edge.effectColor = UiToggleSwitch.TrackEdgeColor;
+                edge.effectDistance = new Vector2(UiToggleSwitch.EdgeWidth, -UiToggleSwitch.EdgeWidth);
+
+                var knobObj = new GameObject("Knob", typeof(RectTransform), typeof(Image));
+                knobObj.transform.SetParent(obj.transform, false);
+                Image knobImage = knobObj.GetComponent<Image>();
+                UiRoundedStyle.ApplySurface(knobImage, UiToggleSwitch.OffKnobColor);
+                knobImage.raycastTarget = false;
+                RectTransform knobRect = knobObj.GetComponent<RectTransform>();
+                knobRect.anchorMin = new Vector2(0f, 0.5f);
+                knobRect.anchorMax = new Vector2(0f, 0.5f);
+                knobRect.pivot = new Vector2(0.5f, 0.5f);
+                knobRect.anchoredPosition = new Vector2(UiToggleSwitch.KnobPadding + UiToggleSwitch.KnobSize * 0.5f, 0f);
+                knobRect.sizeDelta = new Vector2(UiToggleSwitch.KnobSize, UiToggleSwitch.KnobSize);
+
+                var toggle = obj.AddComponent<Toggle>();
+                toggle.targetGraphic = track;
+                toggle.transition = Selectable.Transition.ColorTint;
+                toggle.colors = new ColorBlock
+                {
+                    normalColor = Color.white,
+                    highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
+                    pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f),
+                    selectedColor = Color.white,
+                    disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f),
+                    colorMultiplier = 1f,
+                    fadeDuration = UiTheme.ButtonFadeDuration
+                };
+                toggle.isOn = false;
+                obj.AddComponent<UiToggleSwitch>();
+            }
+            Toggle bound = obj.GetComponent<Toggle>();
+            if (bound == null) bound = obj.AddComponent<Toggle>();
+            // UiToggleSwitch kendi gorsel dinleyicisini onValueChanged'e ekler;
+            // RemoveAllListeners cagirma (gorsel guncellemeyi koparir).
+            bound.onValueChanged.AddListener(delegate (bool value)
+            {
+                if (_a11ySyncing) return;
+                AudioManager.Click();
+                if (colorblind) A11ySettings.Colorblind = value;
+                else A11ySettings.ReduceMotion = value;
+                SyncAccessibilityControls();
+            });
+
+            // 44 px satir tiklanabilirligi (odak sirasini bozmayan yardimci hedef).
+            Transform hitExisting = UiLookup.FindChild(parent, hitName);
+            GameObject hitObj;
+            if (hitExisting != null) hitObj = hitExisting.gameObject;
+            else
+            {
+                hitObj = new GameObject(hitName, typeof(RectTransform), typeof(Image), typeof(Button));
+                hitObj.transform.SetParent(parent, false);
+            }
+            Rect row = AccessibilityRowRect(rowIndex);
+            PlaceTopLeft(hitObj.transform as RectTransform, row.x, row.y, row.width, row.height);
+            Image hitImage = hitObj.GetComponent<Image>();
+            if (hitImage == null) hitImage = hitObj.AddComponent<Image>();
+            hitImage.color = new Color(0f, 0f, 0f, 0f);
+            hitImage.raycastTarget = true;
+            Button hit = hitObj.GetComponent<Button>();
+            if (hit == null) hit = hitObj.AddComponent<Button>();
+            hit.targetGraphic = hitImage;
+            hit.transition = Selectable.Transition.None;
+            hit.navigation = new Navigation { mode = Navigation.Mode.None };
+            hit.onClick.RemoveAllListeners();
+            Toggle capturedToggle = bound;
+            hit.onClick.AddListener(delegate
+            {
+                if (_a11ySyncing) return;
+                capturedToggle.isOn = !capturedToggle.isOn;
+            });
+            hitObj.transform.SetAsLastSibling();
+            return bound;
+        }
+
+        /// <summary>ACCESSIBILITY kontrollerini kalici ayarlardan senkronlar.</summary>
+        public void SyncAccessibilityControls()
+        {
+            if (!_a11ySectionReady) return;
+            _a11ySyncing = true;
+            if (_reduceMotionToggle != null) _reduceMotionToggle.SetIsOnWithoutNotify(A11ySettings.ReduceMotion);
+            if (_colorblindToggle != null) _colorblindToggle.SetIsOnWithoutNotify(A11ySettings.Colorblind);
+            int textSelected = A11ySettings.TextScaleOption;
+            int assistSelected = A11ySettings.AssistOption;
+            for (int i = 0; i < 3; i++)
+            {
+                ApplyA11yOptionVisual(_textSizeSurfaces[i], _textSizeOutlines[i], _textSizeLabels[i], i == textSelected);
+                ApplyA11yOptionVisual(_assistSurfaces[i], _assistOutlines[i], _assistLabels[i], i == assistSelected);
+            }
+            _a11ySyncing = false;
+        }
+
+        private static void ApplyA11yOptionVisual(Image surface, Outline outline, TextMeshProUGUI label, bool selected)
+        {
+            if (surface != null) surface.color = selected ? UiTheme.Gold400 : UiTheme.Navy700;
+            if (outline != null)
+            {
+                outline.effectColor = selected ? UiTheme.Gold400 : UiTheme.WithAlpha(UiTheme.GoldBorder, 0.55f);
+                outline.effectDistance = selected ? new Vector2(2.5f, -2.5f) : new Vector2(1.5f, -1.5f);
+            }
+            if (label != null) label.color = selected ? UiTheme.Ink900 : UiTheme.Light100;
         }
 
         // ------------------------------------------------------------------
@@ -300,6 +701,21 @@ namespace HouseEdge.UI
         {
             return gameplay ? GameplayPrimaryLabel : MenuPrimaryLabel;
         }
+
+        // A11Y18-02: ACCESSIBILITY bolumu runtime dugumleri (prefab Rebuild
+        // oncesi/sonrasi ayni adlarla idempotent kurulur/baglanir).
+        private readonly Button[] _textSizeButtons = new Button[3];
+        private readonly Button[] _assistButtons = new Button[3];
+        private readonly Image[] _textSizeSurfaces = new Image[3];
+        private readonly Image[] _assistSurfaces = new Image[3];
+        private readonly Outline[] _textSizeOutlines = new Outline[3];
+        private readonly Outline[] _assistOutlines = new Outline[3];
+        private readonly TextMeshProUGUI[] _textSizeLabels = new TextMeshProUGUI[3];
+        private readonly TextMeshProUGUI[] _assistLabels = new TextMeshProUGUI[3];
+        private Toggle _reduceMotionToggle;
+        private Toggle _colorblindToggle;
+        private bool _a11ySyncing;
+        private bool _a11ySectionReady;
 
         public void BindGameplay(NightController night, SaveSlotsPanel slots)
         {
@@ -434,6 +850,7 @@ namespace HouseEdge.UI
             // Kok aktif kalir (Esc Update'i islemeli); gizlenen kismi paneldir.
             _panelObject = UiLookup.FindObject(transform, "SettingsPanel");
             EnsureRowHitAreas();
+            EnsureAccessibilitySection();
             SetPanelVisible(false);
             IsOpen = false;
         }
@@ -473,6 +890,8 @@ namespace HouseEdge.UI
             var button = obj.GetComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.None;
+            // Saydam yardimci tiklama alani Tab sirasina girmez; anahtar kendisi odaklanir.
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
             Toggle captured = toggle;
             button.onClick.AddListener(delegate
             {
@@ -536,7 +955,7 @@ namespace HouseEdge.UI
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !ModalEscapeGuard.ConsumedThisFrame)
             {
                 HandleEscapePressed();
             }
@@ -563,6 +982,7 @@ namespace HouseEdge.UI
             {
                 if (_slots != null && _slots.IsOpen) _slots.Close();
                 else Close();
+                ModalEscapeGuard.Consume();
                 return true;
             }
             bool slotsOpen = _slots != null && _slots.IsOpen;
@@ -570,12 +990,22 @@ namespace HouseEdge.UI
             if (!ShouldOpenOnEscape(IsOpen, slotsOpen, otherModalOpen, ModalEscapeGuard.ConsumedThisFrame))
                 return false;
             Open();
+            ModalEscapeGuard.Consume();
             return true;
         }
 
         private bool IsOtherModalOpen()
         {
             if (NarrativeModalCoordinator.Shared.HasActiveModal) return true;
+            // A11Y18-01: odak kapsami kayitli herhangi bir modal (gazete, telefon,
+            // rapor, PLAN, personel, gardirop, kayit yuvalari, harita onayi vb.)
+            // acikken ESC yalniz onu kapatir; Ayarlar bunun ustune acilmaz.
+            if (FocusNavigator.HasOpenScopeOtherThan(gameObject)) return true;
+            // A11Y18-01: yerleştirme modu açıkken ESC önce yerleştirmeyi iptal eder,
+            // Ayarlar'ı açmaz (PlacementModeController ESC'yi tüketir).
+            PlacementModeController placement = Object.FindAnyObjectByType<PlacementModeController>(
+                FindObjectsInactive.Include);
+            if (placement != null && placement.Mode != PlacementInteractionMode.None) return true;
             Transform scope = transform.parent;
             if (scope == null) return false;
             return NarrativeModalChrome.IsAnyBlockingModalOpen(scope, gameObject);
@@ -622,17 +1052,24 @@ namespace HouseEdge.UI
             SetBackLabel(canSave ? "Save & return to menu" : "Back to menu");
             SetPanelVisible(true);
             IsOpen = true;
+            SyncAccessibilityControls();
+            // A11Y18-01: ilk odak RESUME; arka plan (HUD/PLAN vb.) odak kapsami
+            // acikken etkilesimsiz kalir, kapanista onceki odak geri yuklenir.
+            FocusNavigator.OpenPanel(this, _panelObject != null ? _panelObject : gameObject,
+                new[] { "ResumeButton" }, delegate { HandleEscapePressed(); });
         }
 
         private void OnDisable()
         {
             if (_night != null) _night.SettingsOpen = false;
+            if (IsOpen) FocusNavigator.CloseScope(this);
         }
 
         public void Close()
         {
             if (_night != null) _night.SettingsOpen = false;
             if (IsOpen && _slots != null && _slots.IsOpen) _slots.Close();
+            FocusNavigator.CloseScope(this);
             SetPanelVisible(false);
             IsOpen = false;
         }

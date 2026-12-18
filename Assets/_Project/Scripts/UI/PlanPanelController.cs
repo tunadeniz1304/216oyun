@@ -529,10 +529,17 @@ namespace HouseEdge.UI
                 _panelObject = panel != null ? panel.gameObject : null;
             }
             bool wasShown = _panelVisible;
+            if (!showPanel && wasShown) FocusNavigator.CloseScope(this);
             if (_panelObject != null && _panelObject.activeSelf != showPanel)
                 _panelObject.SetActive(showPanel);
             if (showPanel && !wasShown) StartPanelIntro();
             else if (!showPanel && wasShown) CancelPanelIntro();
+            // A11Y18-01: PLAN paneli açıkken odak kapsamı; Esc paneli kapatır.
+            if (showPanel && !wasShown && _panelObject != null)
+            {
+                FocusNavigator.OpenPanel(this, _panelObject,
+                    new[] { "TabGamesButton", "PlanCloseButton" }, delegate { ClosePanel(); });
+            }
             bool showToggle = ShouldShowPlanToggle(_planExpanded, reportVisible);
             if (_planToggleButton != null)
             {
@@ -836,7 +843,7 @@ namespace HouseEdge.UI
                 if (chip.Medal != null)
                 {
                     chip.Medal.sprite = UiGameBits.Circle();
-                    chip.Medal.color = PlanPanelSkin.ReadinessMedalColor(ok);
+                    chip.Medal.color = UiA11y.SemanticColor(PlanPanelSkin.ReadinessMedalColor(ok));
                 }
                 if (chip.Background != null)
                 {

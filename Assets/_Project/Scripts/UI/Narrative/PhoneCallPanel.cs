@@ -101,6 +101,8 @@ namespace HouseEdge.UI
             // (açık sokak mini masası/HUD dahil); kapanınca pasif zaten.
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
+            // A11Y18-01: telefon modalı ilk odak (GOT IT), odak tuzağı, Esc ile kapanır.
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "CloseButton" }, delegate { HandleDismissInput(true); });
         }
 
         private TextMeshProUGUI EnsureEscHint()
@@ -133,6 +135,7 @@ namespace HouseEdge.UI
 
         public void Close()
         {
+            FocusNavigator.CloseScope(this);
             if (!gameObject.activeSelf)
             {
                 return;
@@ -146,12 +149,14 @@ namespace HouseEdge.UI
             if (!gameObject.activeSelf) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null) return;
+            if (ModalEscapeGuard.ConsumedThisFrame) return;
             HandleDismissInput(keyboard.escapeKey.wasPressedThisFrame);
         }
 
         /// <summary>ESC ile kapatma (HCI18-16). Test edilebilir ortak kapatma yolu.</summary>
         public bool HandleDismissInput(bool escapePressed)
         {
+            if (escapePressed && ModalEscapeGuard.ConsumedThisFrame) return false;
             if (!escapePressed || !gameObject.activeSelf) return false;
             ModalEscapeGuard.Consume();
             Close();
