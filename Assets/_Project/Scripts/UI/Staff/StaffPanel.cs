@@ -599,14 +599,34 @@ namespace HouseEdge.UI
             _lastScrollOffset = 0f;
             _snapTarget = -1f;
             _scrollSettleTimer = ScrollSnapDelaySeconds;
+            // A11Y18-01: personel modalı ilk odak + odak tuzağı + Esc (iç kartlar önce kapanır).
+            FocusNavigator.OpenPanel(this, _panelObject != null ? _panelObject : gameObject,
+                null, HandleStaffEscape);
         }
 
         public void Close()
         {
+            FocusNavigator.CloseScope(this);
             CloseAssignmentCard();
             CloseFireConfirm();
             SetPanelVisible(false);
             _isOpen = false;
+        }
+
+        /// <summary>Esc: açık atama/fire onay kartı varsa onu, yoksa personel panelini kapatır.</summary>
+        private void HandleStaffEscape()
+        {
+            if (_assignmentCardRoot != null)
+            {
+                CloseAssignmentCard();
+                return;
+            }
+            if (_fireConfirmRoot != null)
+            {
+                CloseFireConfirm();
+                return;
+            }
+            Close();
         }
 
         public void Toggle()

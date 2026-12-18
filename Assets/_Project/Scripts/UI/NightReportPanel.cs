@@ -1015,6 +1015,8 @@ namespace HouseEdge.UI
             IsVisible = true;
             gameObject.SetActive(true);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
+            // A11Y18-01: gece raporu ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
         }
 
         private void ShowStreetNow(StreetNightReport report)
@@ -1032,10 +1034,12 @@ namespace HouseEdge.UI
             IsVisible = true;
             gameObject.SetActive(true);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
         }
 
         public void Hide()
         {
+            FocusNavigator.CloseScope(this);
             _showRequested = false;
             gameObject.SetActive(false);
             IsVisible = false;
@@ -1301,10 +1305,10 @@ namespace HouseEdge.UI
             UiLookup.SetText(_netLabel, NetResultLabel(amount, profitLabel, lossLabel));
             string netValue = HudTextFormatter.FormatSignedCash(amount);
             UiLookup.SetText(_netText, netValue);
-            if (_netText != null) _netText.color = NetResultTextColor(amount);
-            if (_netLabel != null) _netLabel.color = NetResultLabelColor(amount);
-            if (_netCardImage != null) _netCardImage.color = NetResultSurfaceColor(amount);
-            if (_netCardOutline != null) _netCardOutline.effectColor = NetResultBorderColor(amount);
+            if (_netText != null) _netText.color = UiA11y.SemanticColor(NetResultTextColor(amount));
+            if (_netLabel != null) _netLabel.color = UiA11y.SemanticColor(NetResultLabelColor(amount));
+            if (_netCardImage != null) _netCardImage.color = UiA11y.SemanticColor(NetResultSurfaceColor(amount));
+            if (_netCardOutline != null) _netCardOutline.effectColor = UiA11y.SemanticColor(NetResultBorderColor(amount));
             ApplyResultStamp(amount);
             // UI-G4 / MR-07: NET sayısı 0 → değer rulmanı (0.5 sn), kart kısa parlar.
             EnsureNetJuice();

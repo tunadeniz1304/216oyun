@@ -1132,8 +1132,9 @@ namespace HouseEdge.Editor
             canvas.sortingOrder = VenueSorting.UiCanvasOrder;
             var scaler = obj.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.referenceResolution = new Vector2(UiA11y.CanvasReferenceWidth, UiA11y.CanvasReferenceHeight);
+            // A11Y18-03: 1280x720 dahil ayni ölçek formülü UiA11y'de test edilir.
+            scaler.matchWidthOrHeight = UiA11y.CanvasMatchWidthOrHeight;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             return obj.transform;
         }

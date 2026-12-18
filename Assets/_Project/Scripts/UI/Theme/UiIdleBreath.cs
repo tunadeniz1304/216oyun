@@ -32,6 +32,11 @@ namespace HouseEdge.UI.Theme
 
         private void Update()
         {
+            if (A11ySettings.ReduceMotion)
+            {
+                if (transform.localScale != _baseScale) transform.localScale = _baseScale;
+                return;
+            }
             float amplitudeValue = Mathf.Clamp(amplitude, 0f, 0.05f);
             float period = Mathf.Max(0.5f, periodSeconds);
             _phase += Time.unscaledDeltaTime;

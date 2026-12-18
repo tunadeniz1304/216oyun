@@ -151,10 +151,14 @@ namespace HouseEdge.UI
         {
             Color positive = new Color32(0x7b, 0xe4, 0x95, 0xFF);
             Color negative = new Color32(0xff, 0x8a, 0x7a, 0xFF);
-            if (entry == null) return positive;
+            // A11Y18-08: renk korlugu paleti acikken yesil/kirmizi ciftler mavi/turuncuya doner.
+            bool cvd = A11ySettings.Colorblind;
+            if (entry == null) return cvd ? UiA11y.MapColor(positive) : positive;
             if (entry.Resource == ResourceKind.Heat)
-                return entry.Amount > 0f ? negative : positive;
-            return entry.IsPositive ? positive : negative;
+                return cvd ? UiA11y.MapColor(entry.Amount > 0f ? negative : positive)
+                    : (entry.Amount > 0f ? negative : positive);
+            Color chosen = entry.IsPositive ? positive : negative;
+            return cvd ? UiA11y.MapColor(chosen) : chosen;
         }
 
         /// <summary>Etki ikonu için satır metni: "Cash -$180", "Heat +5".</summary>
@@ -162,7 +166,11 @@ namespace HouseEdge.UI
         {
             if (entry == null) return "";
             string signed = entry.SignedText ?? "";
-            return string.IsNullOrEmpty(signed) ? entry.Label ?? "" : (entry.Label ?? "") + " " + signed;
+            string text = string.IsNullOrEmpty(signed) ? entry.Label ?? "" : (entry.Label ?? "") + " " + signed;
+            // A11Y18-08: renk korlugu modunda anlam renkten bagimsiz bir sembolle de tasinir.
+            if (!A11ySettings.Colorblind || string.IsNullOrEmpty(text)) return text;
+            if (text.IndexOf('+') >= 0 || text.IndexOf('-') >= 0 || text.IndexOf('\u2212') >= 0) return text;
+            return text + (entry.IsPositive ? " " + UiA11y.GlyphPositive : " " + UiA11y.GlyphNegative);
         }
 
         public static readonly string[] ArtSpriteKeys =
@@ -966,10 +974,13 @@ namespace HouseEdge.UI
             if (_tween == null) _tween = UiPopTween.Ensure(gameObject);
             if (_tween != null) _tween.PlayPanelIntro(FadeInSeconds, true);
             if (_nightController != null) _nightController.TryEnterDecisionEvent();
+            // A11Y18-01: karar kartı ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, gameObject, null, delegate { Dismiss(); });
         }
 
         public void Hide()
         {
+            FocusNavigator.CloseScope(this);
             _showRequested = false;
             _outcomeShowing = false;
             _currentDefinition = null;

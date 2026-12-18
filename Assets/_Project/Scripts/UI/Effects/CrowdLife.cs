@@ -112,6 +112,21 @@ namespace HouseEdge.UI
         private void LateUpdate()
         {
             if (!_ready) return;
+            if (A11ySettings.ReduceMotion)
+            {
+                if (Mathf.Abs(_appliedY) > 0.00001f)
+                {
+                    transform.position -= new Vector3(0f, _appliedY, 0f);
+                    _appliedY = 0f;
+                }
+                if (Mathf.Abs(_appliedSway) > 0.00001f)
+                {
+                    transform.localRotation = Quaternion.Euler(0f, 0f, _baseRotationZ);
+                    _appliedSway = 0f;
+                }
+                _weight = 0f;
+                return;
+            }
             bool seated = _customer == null || _customer.IsSeated;
             float target = seated ? 1f : 0f;
             _weight = Mathf.MoveTowards(_weight, target, Time.deltaTime * blendSpeed);
@@ -181,6 +196,12 @@ namespace HouseEdge.UI
 
         private void Update()
         {
+            // A11Y18-07: Reduce Motion acikken musteri kazanc balonlari gorunmez.
+            if (A11ySettings.ReduceMotion)
+            {
+                if (_showing) Hide();
+                return;
+            }
             bool seated = _customer == null || _customer.IsSeated;
             if (!seated)
             {

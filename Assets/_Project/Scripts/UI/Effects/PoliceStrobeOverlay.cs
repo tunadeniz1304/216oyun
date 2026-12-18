@@ -48,6 +48,17 @@ namespace HouseEdge.UI
             return EdgeIntensity(heat) * (1f - Phase(time));
         }
 
+        /// <summary>A11Y18-07: reduceMotion acikken strobe faz salinimi durur; sabit kenar.</summary>
+        public static float StaticRedEdgeAlpha(float heat)
+        {
+            return EdgeIntensity(heat);
+        }
+
+        public static float StaticBlueEdgeAlpha(float heat)
+        {
+            return EdgeIntensity(heat) * 0.5f;
+        }
+
         /// <summary>Heat &gt;= 85 iken ek kırmızı vinyet alfası.</summary>
         public static float RedVignetteAlpha(float heat)
         {
@@ -113,8 +124,9 @@ namespace HouseEdge.UI
             GameState state = _session != null ? _session.State : null;
             float heat = state != null && state.Resources != null ? state.Resources.Heat : 0f;
             CurrentHeat = heat;
-            float red = HeatStrobe.RedEdgeAlpha(heat, time);
-            float blue = HeatStrobe.BlueEdgeAlpha(heat, time);
+            bool reduceMotion = A11ySettings.ReduceMotion;
+            float red = reduceMotion ? HeatStrobe.StaticRedEdgeAlpha(heat) : HeatStrobe.RedEdgeAlpha(heat, time);
+            float blue = reduceMotion ? HeatStrobe.StaticBlueEdgeAlpha(heat) : HeatStrobe.BlueEdgeAlpha(heat, time);
             float vignette = HeatStrobe.RedVignetteAlpha(heat);
             CurrentRedAlpha = red;
             CurrentBlueAlpha = blue;

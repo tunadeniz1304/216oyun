@@ -143,7 +143,7 @@ namespace HouseEdge.Simulation
                     config.SequenceLength = 0;
                     break;
                 default: // Hi-Lo: çubuk periyodu sonunda hedef bölge
-                    config.TargetSeconds = StreetCheatTiming.HiLoBarPeriodSeconds * StreetCheatTiming.HiLoBarTargetPosition;
+                    config.TargetSeconds = StreetCheatTiming.EffectiveBarPeriodSeconds * StreetCheatTiming.HiLoBarTargetPosition;
                     config.SequenceLength = 0;
                     break;
             }
