@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: street_craps_table
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.Item
   Id: street_craps_table
-  DisplayNameEn: Street Craps Table
+  DisplayNameEn: Barbut Table
   Category: 1
   GameKind: 2
   PriceStandard: 300

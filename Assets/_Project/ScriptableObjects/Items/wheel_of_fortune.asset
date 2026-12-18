@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: wheel_of_fortune
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.Item
   Id: wheel_of_fortune
-  DisplayNameEn: Wheel of Fortune
+  DisplayNameEn: Prize Wheel
   Category: 1
   GameKind: 6
   PriceStandard: 1000

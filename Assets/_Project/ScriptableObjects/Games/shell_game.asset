@@ -28,7 +28,7 @@ MonoBehaviour:
   StreetCatchChancePerAttempt: 0.045
   RuleVariants:
   - Id: fair
-    DisplayNameEn: Street odds (x3.15)
+    DisplayNameEn: "Street odds (3.15\xD7)"
     HouseEdge: -0.05
     PayoutMultiplierOverride: 3.15
     DealerHitsSoft17: 0

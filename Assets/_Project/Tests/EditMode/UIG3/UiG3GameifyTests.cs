@@ -357,7 +357,7 @@ namespace HouseEdge.Tests.UIG3
             Assert.AreEqual(1f, fraction, 0.01f);
             Assert.IsTrue(complete);
 
-            Assert.IsTrue(UiGameBits.TryObjectiveProgress("Clean Fingers 0/3", out fraction, out complete));
+            Assert.IsTrue(UiGameBits.TryObjectiveProgress("Clean Getaway 0/3", out fraction, out complete));
             Assert.AreEqual(0f, fraction, 0.001f);
             Assert.IsFalse(complete);
 
@@ -376,7 +376,7 @@ namespace HouseEdge.Tests.UIG3
         [Test]
         public void ObjectiveIcons_MatchGoalKind()
         {
-            Assert.AreEqual(UiGameBits.UiGameIcon.Mask, UiGameBits.ObjectiveIconFor("Clean Fingers 0/3"));
+            Assert.AreEqual(UiGameBits.UiGameIcon.Mask, UiGameBits.ObjectiveIconFor("Clean Getaway 0/3"));
             Assert.AreEqual(UiGameBits.UiGameIcon.Bag, UiGameBits.ObjectiveIconFor("$188 / $500 to go"));
             Assert.AreEqual(UiGameBits.UiGameIcon.Building, UiGameBits.ObjectiveIconFor("First venue: $1,712 to go"));
             Assert.AreEqual(UiGameBits.UiGameIcon.Star, UiGameBits.ObjectiveIconFor("Big Night 588/$1,000"));

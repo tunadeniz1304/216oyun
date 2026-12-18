@@ -131,6 +131,32 @@ namespace HouseEdge.UI
             return "$0";
         }
 
+        /// <summary>
+        /// QA18 C3: tüm çarpan/oran metinleri tek merkezi biçimden geçer (kültürden
+        /// bağımsız ondalık nokta + tek glif "×"): "×1.91", "Pot ×1.00", "2×".
+        /// </summary>
+        public static string FormatMultiplier(float multiplier)
+        {
+            return "×" + multiplier.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Çarpanın sağ-sonek biçimi: 2 → "2×", 3.15 → "3.15×".</summary>
+        public static string FormatTimes(float multiplier)
+        {
+            return multiplier.ToString("0.##", CultureInfo.InvariantCulture) + "×";
+        }
+
+        /// <summary>Bahis çarpanı ifadesi: 2 → "pays 2×".</summary>
+        public static string FormatPays(float multiplier)
+        {
+            return "pays " + FormatTimes(multiplier);
+        }
+
+        public static string FormatPot(float multiplier)
+        {
+            return "Pot " + FormatMultiplier(multiplier);
+        }
+
         public static string FormatSignedFloat(float value, int decimals)
         {
             string sign = value > 0f ? "+" : (value < 0f ? "-" : "");

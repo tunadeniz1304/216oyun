@@ -77,11 +77,11 @@ namespace HouseEdge.Tests.RP3
             List<NightReportPanel.ReportRow> income = NightReportPanel.BuildIncomeRows(report);
             List<NightReportPanel.ReportRow> expenses = NightReportPanel.BuildExpenseRows(report);
 
-            int wagesIndex = expenses.FindIndex(r => r.Label == "Wages");
+            int wagesIndex = expenses.FindIndex(r => r.Label == "Wages (unpaid)");
             Assert.GreaterOrEqual(wagesIndex, 0, "maaş borcu varken Wages satırı düşmemeli");
             // Sıra: Rent, Wages, Electricity, Other cash (kâr raporuyla aynı şema).
             Assert.AreEqual("Rent", expenses[0].Label);
-            Assert.AreEqual("Wages", expenses[1].Label);
+            Assert.AreEqual("Wages (unpaid)", expenses[1].Label);
             Assert.AreEqual("Electricity", expenses[2].Label);
             Assert.AreEqual("Other cash", expenses[3].Label);
             Assert.AreEqual(0, expenses[wagesIndex].Amount, "ödenmeyen maaş gider toplamına yazılmaz");
@@ -95,10 +95,10 @@ namespace HouseEdge.Tests.RP3
             Assert.AreEqual(-39366, report.NetProfit);
 
             string body = NightReportPanel.FormatVenueReport(report);
-            StringAssert.Contains("Wages: $0", body);
+            StringAssert.Contains("Wages (unpaid): $0", body);
             // Ödenmeyen maaş rapordaki notlarda açıkça yazar.
             string notes = NightReportPanel.FormatReportNotes(report, FakeContentCatalog.CreateEmpty(), new GameState());
-            StringAssert.Contains("Unpaid wages: -$142", notes);
+            StringAssert.Contains("Unpaid wages (carried): -$142", notes);
         }
 
         [Test]
@@ -120,7 +120,7 @@ namespace HouseEdge.Tests.RP3
 
             // Ödenmeyen varyantta da çekirdek şema aynı; Wages $0 ile yerinde.
             List<NightReportPanel.ReportRow> unpaidRows = NightReportPanel.BuildExpenseRows(LossNightUnpaidWages());
-            CollectionAssert.AreEqual(new[] { "Rent", "Wages", "Electricity", "Other cash" }, Labels(unpaidRows));
+            CollectionAssert.AreEqual(new[] { "Rent", "Wages (unpaid)", "Electricity", "Other cash" }, Labels(unpaidRows));
         }
 
         private static string[] Labels(List<NightReportPanel.ReportRow> rows)
@@ -144,7 +144,7 @@ namespace HouseEdge.Tests.RP3
             Assert.AreEqual(0, report.Expenses.Wages, "nakit yetmeyince ödenen maaş 0 (mevcut kural)");
             Assert.AreEqual(1000, report.WagesDue, "maaş borcu raporda veri olarak taşınır");
             List<NightReportPanel.ReportRow> expenses = NightReportPanel.BuildExpenseRows(report);
-            Assert.IsTrue(expenses.Exists(r => r.Label == "Wages"), "simülasyon çıktısında Wages satırı var");
+            Assert.IsTrue(expenses.Exists(r => r.Label == "Wages (unpaid)"), "simülasyon çıktısında Wages (unpaid) satırı var");
             int totalIncome = NightReportPanel.SumAmounts(NightReportPanel.BuildIncomeRows(report));
             int totalExpenses = NightReportPanel.SumAmounts(expenses);
             Assert.AreEqual(report.NetProfit, totalIncome - totalExpenses, "NET = gelir − gider");

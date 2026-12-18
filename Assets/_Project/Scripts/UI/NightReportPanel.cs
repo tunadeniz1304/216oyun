@@ -110,7 +110,7 @@ namespace HouseEdge.UI
         {
             string key = (label ?? "").Trim().ToLowerInvariant();
             if (key == "rent") return "rent";
-            if (key == "wages") return "wages";
+            if (key == "wages" || key.StartsWith("wages ")) return "wages";
             if (key == "electricity") return "electric";
             return expense ? "expense" : "income";
         }
@@ -1068,7 +1068,7 @@ namespace HouseEdge.UI
             AddStreetCash(income, expenses, "Winning hands", report.HandWinnings);
             AddStreetCash(income, expenses, "Lost hands", -report.HandLosses);
             AddStreetCash(income, expenses, "Penalties", -report.Penalties);
-            AddStreetCash(income, expenses, "Necmi odd jobs", report.NecmiOddJobCash);
+            AddStreetCash(income, expenses, "Kara Necmi's odd jobs", report.NecmiOddJobCash);
             AddStreetCash(income, expenses, "Loan from Kara Necmi", report.LoanFromKaraNecmi);
             AddStreetCash(income, expenses, "Loan payments", -report.DebtPaid);
             AddStreetCash(income, expenses, "Milestones", report.MilestoneCash);
@@ -1130,6 +1130,18 @@ namespace HouseEdge.UI
 
             if (_loanStrip != null) _loanStrip.SetActive(false);
             UiLookup.SetText(_loanText, "");
+            UiLookup.SetText(_notesText, BuildStreetReportNotes(report));
+            ApplyMilestoneBadges(null);
+            UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
+        }
+
+        /// <summary>
+        /// Sokak raporu sağ-alt notları (panel + metin rapor aynı kaynak): hedef,
+        /// kapanan oyunlar, harita açılışı ve Kara Necmi'nin ufak işleri açıklaması.
+        /// </summary>
+        public static string BuildStreetReportNotes(StreetNightReport report)
+        {
+            if (report == null) return "";
             string goal = GoalProgress.FormatStreetReportGoal(
                 report.CashAfter,
                 report.CityMapUnlockCash,
@@ -1152,9 +1164,12 @@ namespace HouseEdge.UI
                 if (notes.Length > 0) notes.AppendLine();
                 notes.Append("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
             }
-            UiLookup.SetText(_notesText, notes.ToString());
-            ApplyMilestoneBadges(null);
-            UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
+            if (report.NecmiOddJobCash > 0)
+            {
+                if (notes.Length > 0) notes.AppendLine();
+                notes.Append("Kara Necmi's odd jobs: paid after 6+ street hands tonight.");
+            }
+            return notes.ToString();
         }
 
         /// <summary>Slot dolu mu? (BUG-R7-05: boş slotların noktası da gizlenir.)</summary>
@@ -1490,7 +1505,9 @@ namespace HouseEdge.UI
                 if (report.Expenses.Wages != 0)
                     AddExpense(rows, "Wages", report.Expenses.Wages);
                 else if (report.WagesDue > 0)
-                    rows.Add(new ReportRow("Wages", HudTextFormatter.FormatCash(0), 0));
+                    // HCI-R6-01: $0 satırı "unpaid" olduğunu açıkça söyler; taşınan borç
+                    // notlardaki "Unpaid wages (carried)" satırındadır, toplamlara girmez.
+                    rows.Add(new ReportRow("Wages (unpaid)", HudTextFormatter.FormatCash(0), 0));
                 AddExpense(rows, "Electricity", report.Expenses.Electricity);
                 AddExpense(rows, "Maintenance", report.Expenses.Maintenance);
                 AddExpense(rows, "Agreements", report.Expenses.Agreements);
@@ -1600,7 +1617,8 @@ namespace HouseEdge.UI
             int unpaidWages = Math.Max(0, report.WagesDue - paidWages);
             if (unpaidWages > 0)
             {
-                lines.Add("Unpaid wages: " + HudTextFormatter.FormatCash(-unpaidWages));
+                // HCI-R6-01: taşınan borç; bu gecenin gider toplamına ve NET'e dahil değildir.
+                lines.Add("Unpaid wages (carried): " + HudTextFormatter.FormatCash(-unpaidWages));
             }
             if (report.DebtInstallmentPaid > 0)
             {
@@ -1644,7 +1662,9 @@ namespace HouseEdge.UI
             if (report.Expenses != null)
             {
                 builder.Append("Rent: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Rent)).AppendLine();
-                builder.Append("Wages: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Wages)).AppendLine();
+                bool unpaidWageRow = report.Expenses.Wages == 0 && report.WagesDue > 0;
+                builder.Append(unpaidWageRow ? "Wages (unpaid): " : "Wages: ")
+                    .Append(HudTextFormatter.FormatCash(-report.Expenses.Wages)).AppendLine();
                 builder.Append("Electricity: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Electricity)).AppendLine();
                 builder.Append("Maintenance: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Maintenance)).AppendLine();
                 builder.Append("Agreements: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Agreements)).AppendLine();
@@ -1921,12 +1941,10 @@ namespace HouseEdge.UI
             {
                 builder.Append("Closed tonight: ").Append(closedNames).AppendLine();
             }
-            if (report.CityMapUnlockedNow)
+            string streetNotes = BuildStreetReportNotes(report);
+            if (!string.IsNullOrEmpty(streetNotes))
             {
-                int threshold = report.CityMapUnlockCash > 0
-                    ? report.CityMapUnlockCash
-                    : GoalProgress.DefaultCityMapUnlockCash;
-                builder.AppendLine("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
+                builder.AppendLine(streetNotes);
             }
             return builder.ToString().TrimEnd();
         }

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.GameType
   Id: wheel_of_fortune
   Kind: 6
-  DisplayNameEn: Wheel of Fortune
+  DisplayNameEn: Prize Wheel
   MinTier: 1
   Wave: 2
   IsStreetGame: 0

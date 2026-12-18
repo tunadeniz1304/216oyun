@@ -113,7 +113,8 @@ namespace HouseEdge.UI
         public const float ShellInfoIconFontSize = 18f;
         public static readonly string[] ShellInfoValues =
         {
-            "3 CUPS", "3.15×", "0", "CHEAT"
+            "3 CUPS", "Pays " + HudTextFormatter.FormatTimes(3.15f),
+            "Pays " + HudTextFormatter.FormatTimes(0f), "CHEAT"
         };
         public static readonly string[] ShellInfoLabels =
         {
@@ -636,6 +637,10 @@ namespace HouseEdge.UI
         public const string StartHandLabel = "START HAND";
         public const string HandInProgressLabel = "HAND IN PROGRESS";
 
+        // HCI18-14: Barbut seçim düğmeleri ödeme oranını kendi üzerinde taşır.
+        public static readonly string CrapsUnderLabel = "Under 7 · " + HudTextFormatter.FormatPays(2f);
+        public static readonly string CrapsOverLabel = "Over 7 · " + HudTextFormatter.FormatPays(2f);
+
         // V60: üç kâğıt masa ipucu durumları tek kaynaktan; sonuçtan sonra eski
         // "Pick a cup to lift." metni kalmaz. HCI18-13: el öncesi/boşta ipucu
         // "Choose a bet and press START HAND."; kupa kaldırma yalnız el içinde.
@@ -650,7 +655,7 @@ namespace HouseEdge.UI
             int cup = Mathf.Clamp(position, 0, MiniTableTheme.CupCount - 1) + 1;
             return correct
                 ? "You picked the pearl! Cup " + cup + " pays."
-                : "Empty cup! The pearl was under cup " + cup + ".";
+                : "Empty cup — the pearl was under cup " + cup + ".";
         }
 
         private string _startHandBlockedLabel = "";
@@ -759,6 +764,8 @@ namespace HouseEdge.UI
             _overImage = UiLookup.FindImage(transform, "CrapsVisual/OverButton");
             _underLabel = _underImage != null ? UiLookup.FindText(_underImage.transform, "Label") : null;
             _overLabel = _overImage != null ? UiLookup.FindText(_overImage.transform, "Label") : null;
+            UiLookup.SetText(_underLabel, CrapsUnderLabel);
+            UiLookup.SetText(_overLabel, CrapsOverLabel);
             _underSkin = GuessButtonSkin.Capture(_underImage);
             _overSkin = GuessButtonSkin.Capture(_overImage);
             EnsureStreetJuice();

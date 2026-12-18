@@ -637,9 +637,9 @@ namespace HouseEdge.Editor
             var diceSum = MakeText(ctx, crapsObj.transform, "DiceSumText", "", 26f, TextAlignmentOptions.Center, false, UiTheme.Light100);
             ApplyFont(diceSum, ctx.BodyBoldFont ?? ctx.BodyFont);
             StretchCenter(diceSum.transform, 0f, -48f, 840f, 42f);
-            MakeButton(ctx, crapsObj.transform, "UnderButton", "UNDER 7", 24f, ButtonVariant.Secondary);
+            MakeButton(ctx, crapsObj.transform, "UnderButton", StreetMiniTableView.CrapsUnderLabel, 24f, ButtonVariant.Secondary);
             StretchCenter(crapsObj.transform.Find("UnderButton"), -175f, -112f, 320f, 60f);
-            MakeButton(ctx, crapsObj.transform, "OverButton", "OVER 7", 24f, ButtonVariant.Secondary);
+            MakeButton(ctx, crapsObj.transform, "OverButton", StreetMiniTableView.CrapsOverLabel, 24f, ButtonVariant.Secondary);
             StretchCenter(crapsObj.transform.Find("OverButton"), 175f, -112f, 320f, 60f);
 
             // Üç kâğıt: üç kupa (H-07). FIX-13: üstte tek satırlık "Pick a cup to lift."

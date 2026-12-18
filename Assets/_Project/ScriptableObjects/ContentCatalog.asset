@@ -278,7 +278,7 @@ MonoBehaviour:
     WheelSlices: []
   - Id: wheel_of_fortune
     Kind: 6
-    DisplayNameEn: Wheel of Fortune
+    DisplayNameEn: Prize Wheel
     MinTier: 1
     Wave: 2
     IsStreetGame: 0
@@ -512,7 +512,7 @@ MonoBehaviour:
     StreetCatchChancePerAttempt: 0.045
     RuleVariants:
     - Id: fair
-      DisplayNameEn: Street odds (x3.15)
+      DisplayNameEn: "Street odds (3.15\xD7)"
       HouseEdge: -0.05
       PayoutMultiplierOverride: 3.15
       DealerHitsSoft17: 0
@@ -565,7 +565,7 @@ MonoBehaviour:
     Wave: 1
     Theme: 0
   - Id: street_craps_table
-    DisplayNameEn: Street Craps Table
+    DisplayNameEn: Barbut Table
     Category: 1
     GameKind: 2
     PriceStandard: 300
@@ -611,7 +611,7 @@ MonoBehaviour:
     Wave: 1
     Theme: 0
   - Id: wheel_of_fortune
-    DisplayNameEn: Wheel of Fortune
+    DisplayNameEn: Prize Wheel
     Category: 1
     GameKind: 6
     PriceStandard: 1000
@@ -2853,7 +2853,7 @@ MonoBehaviour:
     HasRequiredFlag: 0
   - Id: decision_hasan_amca_again
     TitleEn: Hasan Amca Is Back Again
-    BodyEn: Hasan Amca arrives with his usual polite nod and his small, careful stake folded in a handkerchief. Your staff know his tea order and his chair. You know what this money was meant for, and so, quietly, does he. Tonight, like every night, the door is yours to open or close.
+    BodyEn: Hasan Amca ("Uncle Hasan" to the regulars) arrives with his usual polite nod and his small, careful stake folded in a handkerchief. Your staff know his tea order and his chair. You know what this money was meant for, and so, quietly, does he. Tonight, like every night, the door is yours to open or close.
     SpeakerNameEn: Hasan Amca
     PortraitId: hasan_amca
     IconId: 
@@ -3328,8 +3328,8 @@ MonoBehaviour:
     HasRequiredFlag: 0
   - Id: decision_loan_shark_collectors_at_door
     TitleEn: Riza's Men Are at the Door
-    BodyEn: Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Tefeci Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.
-    SpeakerNameEn: Tefeci Riza
+    BodyEn: Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.
+    SpeakerNameEn: Riza
     PortraitId: tefeci_riza
     IconId: 
     Kind: 1
@@ -5264,7 +5264,7 @@ MonoBehaviour:
     RewardFeatureId: city_map
     RewardTitleId: 
   - Id: street_cheats_3
-    DisplayNameEn: Clean Fingers
+    DisplayNameEn: Clean Getaway
     DescriptionEn: Pull off 3 street cheats without getting caught.
     Metric: 1
     Threshold: 3

@@ -1586,7 +1586,7 @@ namespace HouseEdge.UI
             if (hiLo != null)
             {
                 builder.Append("\nCard: ").Append(CardLabel(hiLo.CurrentCard))
-                    .Append(" · multiplier x").Append(hiLo.CurrentMultiplier.ToString("0.00"));
+                    .Append(" · multiplier ").Append(HudTextFormatter.FormatMultiplier(hiLo.CurrentMultiplier));
                 UpdateCardImage(hiLo.CurrentCard);
                 return builder.ToString();
             }

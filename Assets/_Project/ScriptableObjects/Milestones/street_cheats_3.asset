@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: street_cheats_3
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.Milestone
   Id: street_cheats_3
-  DisplayNameEn: Clean Fingers
+  DisplayNameEn: Clean Getaway
   DescriptionEn: Pull off 3 street cheats without getting caught.
   Metric: 1
   Threshold: 3

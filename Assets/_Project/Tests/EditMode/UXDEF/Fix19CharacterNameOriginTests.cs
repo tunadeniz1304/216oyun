@@ -413,7 +413,7 @@ namespace HouseEdge.Tests.UXDEF
             string expectedNick = CharacterCreationPanel.SanitizeVisibleName(
                 draft.Nickname, CharacterCreationPanel.DefaultPlayerName, false);
             string expectedVenue = CharacterCreationPanel.SanitizeVisibleName(draft.VenueName, "Back Room", true);
-            Assert.That(plateName, Is.EqualTo("Lucky Tony \"" + expectedNick + "\""));
+            Assert.That(plateName, Is.EqualTo(expectedNick == "Tony" ? "Lucky Tony" : "Lucky Tony \"" + expectedNick + "\""));
             Assert.That(plateVenue, Is.EqualTo(expectedVenue));
             Assert.That(summary, Does.StartWith(plateName + " · "));
             Assert.That(summary, Does.Contain("Venue: " + plateVenue));
@@ -434,7 +434,7 @@ namespace HouseEdge.Tests.UXDEF
             draft.Nickname = "Smoke";
             draft.VenueName = "Smoke Club";
             Assert.That(CharacterCreationPanel.FormatIdentityPlateName(draft),
-                Is.EqualTo("Lucky Tony \"Tony\""));
+                Is.EqualTo("Lucky Tony"), "takma ad adin icinde tekrar etmez (R4-04)");
             Assert.That(CharacterCreationPanel.FormatIdentityPlateVenue(draft), Is.EqualTo("Back Room"));
             draft.Nickname = "";
             draft.VenueName = "";

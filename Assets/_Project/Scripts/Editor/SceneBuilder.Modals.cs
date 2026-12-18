@@ -1908,7 +1908,7 @@ namespace HouseEdge.Editor
             MakeText(ctx, content, "CandidatesHeadingText", "Candidates", 26f, TextAlignmentOptions.Left, false, UiTheme.Light100);
             StyleSectionHeading(content.transform.Find("CandidatesHeadingText"), 26f);
             PlaceSectionText(content.transform.Find("CandidatesHeadingText"), 24f, 190f, 400f, 34f);
-            var refreshButton = MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 20f);
+            var refreshButton = MakeButton(ctx, content, "RefreshCandidatesButton", StaffPanel.RefreshCandidatesButtonLabel, 20f);
             PlaceSectionText(refreshButton.transform, 940f, 190f, StaffPanel.RefreshButtonWidth, StaffPanel.RefreshButtonHeight);
             AddButtonIcon(ctx, refreshButton, "icon_ai_tool_hire_a", UiTheme.Ink900, 18f);
             AddVerticalList(content, "CandidateListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),

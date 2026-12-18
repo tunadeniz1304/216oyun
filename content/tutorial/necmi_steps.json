@@ -15,7 +15,7 @@
       "trigger": "game_selected",
       "portrait_id": "chr_kara_necmi_portrait_teasing",
       "allow_manual_next": false,
-      "text_en": "See those corners? Cards, craps, shells, high card. Pick one and step up like you own the pavement.",
+      "text_en": "See those corners? High card, Hi-Lo, Barbut, shells. Pick one and step up like you own the pavement.",
       "hint_en": "Click a street game, then set your bet."
     },
     {

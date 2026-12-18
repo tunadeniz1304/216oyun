@@ -956,7 +956,11 @@ namespace HouseEdge.UI
             string line = FormatDisplayName(draft);
             if (!string.IsNullOrWhiteSpace(draft.Nickname))
             {
-                line += " \"" + SanitizeVisibleName(draft.Nickname, DefaultPlayerName, false) + "\"";
+                string nickname = SanitizeVisibleName(draft.Nickname, DefaultPlayerName, false);
+                // R4-04: "Lucky Tony \"Tony\"" gibi takma ad adın içinde zaten geçiyorsa
+                // tekrar etme; tırnak yalnız gerçekten farklı bir kimlik katıyorsa eklenir.
+                bool duplicate = line.IndexOf(nickname, System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!duplicate) line += " \"" + nickname + "\"";
             }
             return line;
         }

@@ -149,7 +149,7 @@ namespace HouseEdge.MiniGames
             {
                 Id = "craps_table",
                 Kind = GameKind.StreetCraps,
-                DisplayNameEn = "Street Craps Table",
+                DisplayNameEn = "Barbut Table",
                 MinTier = 1,
                 Wave = 2,
                 IsStreetGame = false,
@@ -174,7 +174,7 @@ namespace HouseEdge.MiniGames
             {
                 Id = "wheel_of_fortune",
                 Kind = GameKind.Wheel,
-                DisplayNameEn = "Wheel of Fortune",
+                DisplayNameEn = "Prize Wheel",
                 MinTier = 1,
                 Wave = 2,
                 IsStreetGame = false,

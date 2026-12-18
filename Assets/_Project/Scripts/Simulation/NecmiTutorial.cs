@@ -58,7 +58,7 @@ namespace HouseEdge.Simulation
                     "Welcome to the wet end of the harbor, kid. I'm Kara Necmi. Around here, luck finds the brave — and the quick.",
                     "Press GOT IT, then pick a street game."),
                 Step("pick_spot", TutorialTrigger.GameSelected, TeasingPortraitId, false,
-                    "See those corners? Cards, craps, shells, high card. Pick one and step up like you own the pavement.",
+                    "See those corners? High card, Hi-Lo, Barbut, shells. Pick one and step up like you own the pavement.",
                     "Click a street game, then set your bet."),
                 Step("place_bet", TutorialTrigger.BetPlaced, NeutralPortraitId, false,
                     "Good. Now the part where money gets brave. Set a bet you can afford to lose — small bets keep you in tonight's story.",

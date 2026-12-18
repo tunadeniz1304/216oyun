@@ -247,7 +247,7 @@ namespace HouseEdge.Tests.RP3
             float titleWidth = BuildCatalogRules.CardWidth - 2f * BuildCatalogRules.CardSidePadding;
             string[] titles =
             {
-                "Hi-Lo Table", "Street Craps Table", "Slot Machine", "Wheel of Fortune",
+                "Hi-Lo Table", "Barbut Table", "Slot Machine", "Prize Wheel",
                 "Rocket (Crash Machine)", "Video Poker Machine", "VIP Lounge Table", "Theme: Automatic"
             };
             for (int i = 0; i < titles.Length; i++)

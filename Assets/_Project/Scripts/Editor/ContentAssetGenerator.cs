@@ -146,7 +146,7 @@ namespace HouseEdge.Editor
                 RuleVariants = new List<RuleVariantData>
                 {
                     // D-28: sokak ödemesi 3,15x (RTP %105).
-                    new RuleVariantData { Id = "fair", DisplayNameEn = "Street odds (x3.15)", HouseEdge = -0.05f, PayoutMultiplierOverride = ShellGameSession.DefaultStreetMultiplier }
+                    new RuleVariantData { Id = "fair", DisplayNameEn = "Street odds (3.15×)", HouseEdge = -0.05f, PayoutMultiplierOverride = ShellGameSession.DefaultStreetMultiplier }
                 }
             };
         }

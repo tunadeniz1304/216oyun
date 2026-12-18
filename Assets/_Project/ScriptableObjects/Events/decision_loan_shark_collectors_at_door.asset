@@ -15,9 +15,9 @@ MonoBehaviour:
   Id: decision_loan_shark_collectors_at_door
   Category: underworld
   TitleEn: Riza's Men Are at the Door
-  BodyEn: Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Tefeci Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.
+  BodyEn: Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.
   DescriptionEn: 
-  SpeakerNameEn: Tefeci Riza
+  SpeakerNameEn: Riza
   PortraitId: tefeci_riza
   IconId: 
   IconSprite: {fileID: 0}

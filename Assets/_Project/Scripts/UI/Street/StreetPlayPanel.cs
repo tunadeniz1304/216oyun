@@ -397,8 +397,8 @@ namespace HouseEdge.UI
             _tableView.SetHiLoCards(
                 _tableView.GetCardSprite(hiLo.CurrentCard), openLabel,
                 nextSprite, nextLabel,
-                "Pot x" + _activeSession.CurrentMultiplier.ToString("0.00")
-                + (hiLo.CorrectGuesses > 0 ? " · Cash out $" + cashOut
+                HudTextFormatter.FormatPot(_activeSession.CurrentMultiplier)
+                + (hiLo.CorrectGuesses > 0 ? " · Cash out " + HudTextFormatter.FormatCash(cashOut)
                     : hiLo.TieLoses ? " · Ties lose" : " · Ties refund"));
 
             var actions = _activeSession.AvailableActions;
@@ -420,8 +420,9 @@ namespace HouseEdge.UI
                 }
                 // İmkânsız taraf hiç çizilmez: "%0 x1.00" butonu oluşmaz.
                 if (!cashingOut && chance <= 0f) continue;
-                string label = cashingOut ? "Cash out $" + cashOut
-                    : (higher ? "Higher " : "Lower ") + Percent(chance) + " x" + factor.ToString("0.00");
+                string label = cashingOut ? "Cash out " + HudTextFormatter.FormatCash(cashOut)
+                    : (higher ? "Higher " : "Lower ") + Percent(chance) + " "
+                        + HudTextFormatter.FormatMultiplier(factor);
                 Button button = UiLookup.CreateListButton(_actionsRoot, label, delegate
                 {
                     AudioManager.Click();
@@ -479,19 +480,26 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// Barbut çuhasındaki ipucu. Boşta kuralı da söyler (D-28: Under/Over 2x öder,
-        /// 7 gelirse bahis tam iade), seçim yapıldıysa sıradaki adımı gösterir.
+        /// Barbut çuhasındaki ipucu. Boşta ve el sırasında kuralı da söyler (D-28:
+        /// Under/Over 2× öder, 7 gelirse bahis tam iade), seçim yapıldıysa sıradaki
+        /// adımı gösterir. HCI18-14: el açıkken de kural satırı kaybolmaz.
         /// </summary>
         public static string CrapsPrompt(string guess, bool handOpen)
         {
             string chosen = guess == StreetCrapsSession.GuessUnder ? "Under 7"
                 : guess == StreetCrapsSession.GuessOver ? "Over 7" : "";
             if (handOpen)
-                return chosen.Length == 0 ? "Pick under or over 7, then roll." : chosen + " chosen — roll!";
-            return chosen.Length == 0 ? CrapsRulePrompt : chosen + " chosen · press START HAND.";
+            {
+                return chosen.Length == 0
+                    ? CrapsPayRule + ". Pick a side and roll!"
+                    : chosen + " chosen — " + CrapsPayShortRule + ". Roll!";
+            }
+            return chosen.Length == 0 ? CrapsRulePrompt : chosen + " — " + CrapsPayShortRule + ". START HAND.";
         }
 
-        public const string CrapsRulePrompt = "Pick under or over 7. Pays 2x, a 7 refunds.";
+        public static readonly string CrapsPayRule = "Pays " + HudTextFormatter.FormatTimes(2f) + ", a 7 refunds";
+        private static readonly string CrapsPayShortRule = "Pays " + HudTextFormatter.FormatTimes(2f) + ", 7 refunds";
+        public static readonly string CrapsRulePrompt = "Pick under or over 7. " + CrapsPayRule + ".";
 
         private void RefreshShellTable()
         {
@@ -543,7 +551,7 @@ namespace HouseEdge.UI
                     ? Mathf.Max(0f, (1f - high.ResolveHouseEdge() - HighCardSession.TieProbability) / pWin)
                     : 0f;
                 string label = (guessHigh ? "Higher " : "Lower ") + Percent(pWin)
-                    + " x" + mult.ToString("0.00");
+                    + " " + HudTextFormatter.FormatMultiplier(mult);
                 string actionId = def.ActionId;
                 UiLookup.CreateListButton(_actionsRoot, label, delegate
                 {
@@ -573,7 +581,7 @@ namespace HouseEdge.UI
             }
             if (result != null)
             {
-                ShowHandResult(result);
+                ShowHandResult(result, action);
                 if (chain != null && _tableView != null)
                     _tableView.ShowHiLoResult(previous, chain.CurrentCard, action.ActionId);
                 if (_session != null) _session.RaiseStateChanged();
@@ -590,14 +598,16 @@ namespace HouseEdge.UI
             RefreshCash();
         }
 
-        private void ShowHandResult(MiniGameRoundResult result)
+        private void ShowHandResult(MiniGameRoundResult result, MiniGameAction action)
         {
             if (result == null) return;
             bool favourable = result.NetProfit > 0 || result.Outcome == MiniGameOutcome.CashedOut;
             bool bad = result.NetProfit < 0;
-            string text = "Result: " + OutcomeLabel(result.Outcome)
-                + " · payout " + HudTextFormatter.FormatCash(result.GrossPayout)
-                + " · net " + HudTextFormatter.FormatSignedCash(result.NetProfit);
+            var resolvedSession = _activeSession;
+            var highResolved = resolvedSession as HighCardSession;
+            string text = FormatHandResultText(result, _selectedKind, action != null ? action.ActionId : "",
+                highResolved != null ? highResolved.PlayerRank : -1,
+                highResolved != null ? highResolved.DrawnRank : -1);
             if (_tableView != null) _tableView.SetResult(text, !bad);
             if (favourable && AudioManager.Instance != null) AudioManager.Instance.PlayChip();
 
@@ -885,6 +895,45 @@ namespace HouseEdge.UI
         private void Toast(string message)
         {
             if (_session != null) _session.ShowToast(message);
+        }
+
+        /// <summary>
+        /// R6-05 / HCI18-14: High Card sonuç başlığı seçilen yönü ve çekilen kartı
+        /// açıkça söyler: "Higher than 7 · Drawn Jack".
+        /// </summary>
+        public static string HighCardResultLead(string actionId, int playerRank, int drawnRank)
+        {
+            if (playerRank < 2 || drawnRank < 2) return "";
+            string direction = actionId == HighCardSession.ActionGuessHigh ? "Higher" : "Lower";
+            return direction + " than " + RankLabel(playerRank) + " · Drawn " + RankLabel(drawnRank);
+        }
+
+        /// <summary>
+        /// El sonucu satırının tek merkezi üreticisi (saf, test edilebilir): High Card
+        /// yön + çekilen kart, Shell kupa/sonuç, diğerleri "Result: ...".
+        /// </summary>
+        public static string FormatHandResultText(MiniGameRoundResult result, GameKind kind, string actionId,
+            int playerRank, int drawnRank)
+        {
+            if (result == null) return "";
+            string outcome = OutcomeLabel(result.Outcome);
+            string payout = HudTextFormatter.FormatCash(result.GrossPayout);
+            string net = HudTextFormatter.FormatSignedCash(result.NetProfit);
+            if (kind == GameKind.HighCard && playerRank >= 2 && drawnRank >= 2)
+            {
+                return HighCardResultLead(actionId, playerRank, drawnRank) + " · " + outcome
+                    + " · payout " + payout + " · net " + net;
+            }
+            if (kind == GameKind.ShellGame)
+            {
+                if (result.Outcome == MiniGameOutcome.Won)
+                    return "Right cup · won " + HudTextFormatter.FormatCash(result.NetProfit)
+                        + " · payout " + payout + " · net " + net;
+                if (result.Outcome == MiniGameOutcome.Lost)
+                    return "Wrong cup · lost " + HudTextFormatter.FormatCash(-result.NetProfit)
+                        + " · payout " + payout + " · net " + net;
+            }
+            return "Result: " + outcome + " · payout " + payout + " · net " + net;
         }
 
         /// <summary>El sonucu satırındaki sonuç adı; enum adı (ör. "CashedOut") oyuncuya gösterilmez.</summary>

@@ -93,7 +93,7 @@ namespace HouseEdge.Tests.UXDEF
             Assert.LessOrEqual(StaffPanel.CardTextLeft + StaffPanel.CardFatigueX + StaffPanel.MeterWidth,
                 StaffPanel.CardActionLeft, "metre kolonu eylem bandina binmez");
             Assert.LessOrEqual(StaffPanel.CardActionLeft
-                    + StaffPanel.ActionRowWidth("Leave", "Bonus $30", "Raise $66", "Table", "Fire"),
+                    + StaffPanel.ActionRowWidth("Leave", "Bonus $30", "Raise $66", "Assign", "Fire"),
                 StaffPanel.CardRightEdge + 0.01f, "bes eylem tek satirda karta sigar");
             Assert.LessOrEqual(StaffPanel.CardActionTop + StaffPanel.CardActionHeight,
                 StaffPanel.RosterRowHeight - 4f, "eylem bandi kart alt kenarina tasmaz");
@@ -183,8 +183,8 @@ namespace HouseEdge.Tests.UXDEF
                 Assert.IsFalse(string.IsNullOrEmpty(StreetMiniTableLayout.ShellInfoLabels[i]));
             }
             Assert.AreEqual("3 CUPS", StreetMiniTableLayout.ShellInfoValues[0]);
-            Assert.AreEqual("3.15×", StreetMiniTableLayout.ShellInfoValues[1], "dogru kupa 3.15x (mevcut sokak kurali)");
-            Assert.AreEqual("0", StreetMiniTableLayout.ShellInfoValues[2], "yanlis kupa 0");
+            Assert.AreEqual("Pays 3.15×", StreetMiniTableLayout.ShellInfoValues[1], "dogru kupa 3.15x (mevcut sokak kurali)");
+            Assert.AreEqual("Pays 0×", StreetMiniTableLayout.ShellInfoValues[2], "yanlis kupa 0");
             Assert.AreEqual("CHEAT", StreetMiniTableLayout.ShellInfoValues[3]);
             StringAssert.Contains("Right cup", StreetMiniTableLayout.ShellInfoLabels[1]);
             StringAssert.Contains("Wrong cup", StreetMiniTableLayout.ShellInfoLabels[2]);
