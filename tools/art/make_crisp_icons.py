@@ -6,9 +6,11 @@ Yaptigi is:
      altina yedekler; sonraki calismalarda daima yedekten uretir (idempotent).
   2. Kucultmeden once koyu konturu (koyu piksel maskesini morfolojik genisletme
      ile) hedef olcekte ~2 px kalacak sekilde kalinlastirir.
-  3. Hedef boyut = goruntulendigi en buyuk boyutun 2 kati, en az 64 en fazla
-     128 px (en uzun kenar). Yuksek kaliteli (premultiplied alpha + LANCZOS)
-     kucultur ve UnsharpMask ile hafif keskinlestirir.
+  3. Hedef boyut oncelikle sanat entegrasyon testlerindeki spesifikasyon
+     tablosundan (SPEC_TARGET_PX) alinir; orada olmayan ikonlarda goruntulendigi
+     en buyuk boyutun 2 kati, en az 64 en fazla 128 px (en uzun kenar) kurali
+     uygulanir. Yuksek kaliteli (premultiplied alpha + LANCZOS) kucultur ve
+     UnsharpMask ile hafif keskinlestirir.
   4. Ayni dosya adina yazar; ikon .meta dosyalarinda yalnizca enableMipMap 0,
      filterMode 1, maxTextureSize 128, textureCompression 0 alanlarini duzenler.
 
@@ -160,6 +162,62 @@ ICON_DISPLAY_PX = {
     "ui_tbl_icon_play": 24,
 }
 
+# Sanat entegrasyon testlerinde boyutu birebir denetlenen ikonlar icin
+# spesifikasyon hedefleri (px, kare kenari). Bu tablo ICON_DISPLAY_PX'ten
+# onceliklidir; testte beklenen boyut = uretilen PNG boyutu olmalidir.
+#   - P12MenuArtIntegrationTests.P12OriginIcons_Are64SquareTransparentSprites -> 64
+#   - IntModalsArtIntegrationTests.P10_P11B_ReportArt_AreAtTargetSizeWithMeta -> 128 (satir ikonlari + madalyalar)
+#   - IntModalsArtIntegrationTests.P12_StaffArt_SheetsAreSlicedIntoIndividualSprites -> 64
+#   - IntModalsArtIntegrationTests.P12_DecisionArt_PaperIs9Slice64_EffectIconsSliced -> 64
+SPEC_TARGET_PX = {
+    # P12MenuArtIntegrationTests: koken mini ikonlari
+    "ui_icon_origin_dock_rat_a": 64,
+    "ui_icon_origin_ex_bookkeeper_a": 64,
+    "ui_icon_origin_street_hustler_a": 64,
+    # IntModalsArtIntegrationTests: P10/P11B gece raporu satir ikonlari
+    "ui_rep_icon_electric_a": 128,
+    "ui_rep_icon_expense_a": 128,
+    "ui_rep_icon_heat_a": 128,
+    "ui_rep_icon_income_a": 128,
+    "ui_rep_icon_rent_a": 128,
+    "ui_rep_icon_reputation_a": 128,
+    "ui_rep_icon_trust_a": 128,
+    "ui_rep_icon_wages_a": 128,
+    # IntModalsArtIntegrationTests: P10/P11B gece raporu madalyalari
+    "ui_ms_medal_bronze_a": 128,
+    "ui_ms_medal_gold_a": 128,
+    "ui_ms_medal_silver_a": 128,
+    "ui_ms_medal_star_a": 128,
+    # IntModalsArtIntegrationTests: P12 personel ikonlari
+    "ui_staff_role_accountant_a": 64,
+    "ui_staff_role_artist_a": 64,
+    "ui_staff_role_bartender_a": 64,
+    "ui_staff_role_cleaner_a": 64,
+    "ui_staff_role_dealer_a": 64,
+    "ui_staff_role_doorman_a": 64,
+    "ui_staff_role_manager_a": 64,
+    "ui_staff_role_security_a": 64,
+    "ui_staff_role_technician_a": 64,
+    "ui_staff_role_waiter_a": 64,
+    "ui_staff_trait_bruiser_a": 64,
+    "ui_staff_trait_eager_a": 64,
+    "ui_staff_trait_honest_a": 64,
+    "ui_staff_trait_informant_a": 64,
+    "ui_staff_trait_lazy_a": 64,
+    "ui_staff_trait_lightfingers_a": 64,
+    "ui_staff_stat_fatigue_a": 64,
+    "ui_staff_stat_loyalty_a": 64,
+    "ui_staff_stat_morale_a": 64,
+    "ui_staff_stat_skill_a": 64,
+    # IntModalsArtIntegrationTests: P12 karar karti etki ikonlari
+    "ui_decision_effect_cash_a": 64,
+    "ui_decision_effect_commissioner_a": 64,
+    "ui_decision_effect_heat_a": 64,
+    "ui_decision_effect_reputation_a": 64,
+    "ui_decision_effect_risk_a": 64,
+    "ui_decision_effect_trust_a": 64,
+}
+
 # Kare olmayan ikonlar icin (genislik, yukseklik) goruntuleme olcusu.
 NON_SQUARE_DISPLAY = {
     "ui_g_icon_ratio_169": (72.0, 40.5),
@@ -178,7 +236,15 @@ def clamp(v: float, lo: float, hi: float) -> float:
 
 
 def target_size_for(name: str, src_w: int, src_h: int) -> tuple[int, int]:
-    """Hedef PNG boyutu: goruntuleme boyutunun 2 kati, 64..128 px (uzun kenar)."""
+    """Hedef PNG boyutu: once test spesifikasyonu, yoksa goruntuleme x2 (64..128 px)."""
+    if name in SPEC_TARGET_PX:
+        target = int(SPEC_TARGET_PX[name])
+        if src_w == src_h:
+            return target, target
+        if src_w > src_h:
+            return target, max(1, int(round(src_h * target / src_w)))
+        return max(1, int(round(src_w * target / src_h))), target
+
     if name in NON_SQUARE_DISPLAY:
         dw, dh = NON_SQUARE_DISPLAY[name]
         display_long = max(dw, dh)

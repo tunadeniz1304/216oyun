@@ -87,6 +87,23 @@ namespace HouseEdge.Tests.W3
             return "";
         }
 
+        // Unity 6 TextureImporter .meta dosyalarina bu yerlesik referansi kendisi yazar.
+        private const string BuiltInTextureImporterScript =
+            "{fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}";
+
+        private static void AssertNoForeignImporterScript(string meta, string key)
+        {
+            string[] lines = meta.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                int idx = lines[i].IndexOf("script:", StringComparison.Ordinal);
+                if (idx < 0) continue;
+                string value = lines[i].Substring(idx + "script:".Length).Trim();
+                Assert.AreEqual(BuiltInTextureImporterScript, value,
+                    key + " yalnız yerleşik TextureImporter script referansına izin verir: " + lines[i].Trim());
+            }
+        }
+
         private static void AssertSpriteMeta(string key, HashSet<string> guids)
         {
             string metaPath = Path.Combine(GeneratedDir, key + ".png.meta");
@@ -96,7 +113,7 @@ namespace HouseEdge.Tests.W3
             Assert.That(meta, Does.Contain("spriteMode: 1"), key + " Single sprite");
             Assert.That(meta, Does.Contain("alphaIsTransparency: 1"), key + " alfa");
             Assert.That(meta, Does.Contain("enableMipMap: 0"), key + " mipmap kapali");
-            Assert.That(meta, Does.Not.Contain("script: {fileID: 21037"), key + " importer script satiri olmamali");
+            AssertNoForeignImporterScript(meta, key);
             string guid = MetaGuid(metaPath);
             Assert.AreEqual(32, guid.Length, key + " GUID uzunlugu");
             Assert.IsTrue(guids.Add(guid), key + " GUID benzersiz olmali");
