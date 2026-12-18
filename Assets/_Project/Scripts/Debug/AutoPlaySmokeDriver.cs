@@ -1247,12 +1247,18 @@ namespace HouseEdge.SmokeTest
                 FileLog("DIAG desks placed total=" + CountPlacements(session1));
             }
 
+            // QA18 D2: aday/atama kartlari Staff sekmesinde gorunur; gercek
+            // sekme dugmesine tiklayip aktif kartlari kullan (pasif/gorunmez
+            // dugmeye onClick.Invoke yok).
+            if (planPanel != null)
+                yield return SelectPlanTabCo(planPanel.transform, "TabStaffButton", "venue-hire");
             // Krupiye (Dealer) adayi bulana kadar en fazla 3 kez tazele; yoksa
             // ilk adayi ise al ve bunu gunluge dusur.
             Button candidate = null;
             for (int attempt = 0; attempt < 5 && candidate == null; attempt++)
             {
-                ClickButtonNamed("RefreshCandidatesButton");
+                Button refreshBtn = FindActiveButtonIn(planPanel != null ? planPanel.transform : null, "RefreshCandidatesButton");
+                ClickActiveButton(refreshBtn, "venue refresh candidates attempt " + attempt);
                 yield return new WaitForSecondsRealtime(0.8f);
                 // r4: panelde "Assign dealer" satiri da "Dealer" icerir; aday
                 // dugmesi yalniz CandidateButtonsRoot icinde ve o satir haric aranir.
@@ -1277,7 +1283,7 @@ namespace HouseEdge.SmokeTest
             }
             bool hired = candidate != null;
             string hiredLabel = hired ? ButtonLabel(candidate) : "";
-            if (hired) candidate.onClick.Invoke();
+            if (hired) hired = ClickActiveButton(candidate, "venue hire first candidate");
             yield return new WaitForSecondsRealtime(0.6f);
             int staffCount = session1 != null && session1.State != null && session1.State.Staff != null
                 ? session1.State.Staff.Count : -1;
@@ -1324,19 +1330,27 @@ namespace HouseEdge.SmokeTest
                 }
             }
 
-            bool trashClicked = ClickButtonNamed("CleanTrashButton");
+            // QA18 D2: CleanTrashButton yalniz Rooms sekmesinde aktiftir; gercek
+            // sekme dugmesiyle acilir, aktif dugmeye tiklanir.
+            yield return SelectPlanTabCo(planPanel != null ? planPanel.transform : null, "TabRoomsButton", "venue-trash");
+            yield return new WaitForSecondsRealtime(0.15f);
+            Button trashBtn = FindActiveButtonIn(planPanel != null ? planPanel.transform : null, "CleanTrashButton");
+            bool trashClicked = ClickActiveButton(trashBtn, "venue clean trash");
             yield return new WaitForSecondsRealtime(0.6f);
             Step("venue clean trash click", trashClicked, "placements=" + CountPlacements(session1));
 
-            // Tadilat dugmesi yalnizca RenovationButtonsRoot icinde aranir;
-            // tum panelde "Trash" aramak sabit CleanTrashButton'a isabet eder.
+            // Tadilat dugmesi yalnizca RenovationButtonsRoot icinde aranir ve
+            // Renovation sekmesinde aktiftir; tum panelde "Trash" aramak sabit
+            // CleanTrashButton'a isabet eder.
+            yield return SelectPlanTabCo(planPanel != null ? planPanel.transform : null, "TabRenovationButton", "venue-renovation");
+            yield return new WaitForSecondsRealtime(0.15f);
             Transform renovationRoot = planPanel != null
                 ? UiLookup.FindChild(planPanel.transform, "BuildSection/RenovationButtonsRoot") : null;
-            Button renovation = renovationRoot != null ? renovationRoot.GetComponentInChildren<Button>(true) : null;
-            bool renovated = renovation != null;
-            if (renovated) renovation.onClick.Invoke();
+            Button renovation = renovationRoot != null ? renovationRoot.GetComponentInChildren<Button>(false) : null;
+            bool renovated = renovation != null && ClickActiveButton(renovation, "venue renovation");
             yield return new WaitForSecondsRealtime(0.5f);
             Step("venue renovation click", renovated, renovated ? ButtonLabel(renovation) : "no renovation button");
+            yield return SelectPlanTabCo(planPanel != null ? planPanel.transform : null, "TabGamesButton", "venue-renovation-restore");
             // r5: tema dugmesi + katalogda yeni esyalar listede mi, gunlukle.
             FileLog("venue plan buttons containing 'Theme': " + DescribeButtonsNamedContaining("Theme"));
             FileLog("venue plan item Hi-Lo labels sample: " + DescribeButtonsNamedContaining("Table"));
@@ -1613,9 +1627,21 @@ namespace HouseEdge.SmokeTest
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
-            ClickButtonNamed("OpenNightButton");
+            // QA18 D2: C2 OPEN NIGHT kilidi tum hazirlik kosullarini ister; once
+            // gercek UI akislariyla (cop/krupiye/guc) hazirla, sonra aktif butona bas.
+            yield return PrepareVenueNightCo("tier1-night1");
+            ClickOpenNightButton("tier1-night1");
             yield return new WaitForSecondsRealtime(1f);
             var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+            if (nc != null && !nc.IsNightOpen)
+            {
+                float openWait = 0f;
+                while (openWait < 2f && !nc.IsNightOpen)
+                {
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    openWait += 0.25f;
+                }
+            }
             bool nightOpened = nc != null && nc.IsNightOpen;
             FileLog("venue night opened=" + nightOpened + " phase="
                 + (nc != null && nc.Flow != null && nc.Flow.State != null ? nc.Flow.State.CurrentPhase.ToString() : "?"));
@@ -2125,21 +2151,9 @@ namespace HouseEdge.SmokeTest
             Step("venue night report shown", reportShown, "waited=" + waited + "s");
             if (!reportShown)
             {
-                // Shortcut: uydurma raporla paneli goster (screenshot icin), sonra devam et.
-                FileLog("BUGCTX gece raporu organik gosterilmedi; uydurma rapor kestirmesi");
-                var rp2 = FindInScene<NightReportPanel>();
-                var fake = new NightReport();
-                fake.NightNumber = session1 != null && session1.State != null ? session1.State.NightNumber : 1;
-                fake.CustomersServed = 12;
-                fake.TotalBet = 600;
-                fake.GrossGamingRevenue = 480;
-                fake.DrinkRevenue = 35;
-                fake.NetProfit = 120;
-                fake.CashAfter = CashOf(session1);
-                if (rp2 != null) rp2.Show(fake);
-                yield return new WaitForSecondsRealtime(0.6f);
-                reportShown = ReportVisible();
-                Step("venue night report shown (shortcut)", reportShown, "");
+                // QA18 D2: uydurma/kestirme rapor kaldirildi; gece gercekten
+                // acilmazsa FAIL kalir ve 12_report sahte veriyle uretilmez.
+                FileLog("BUGCTX gece raporu organik gosterilmedi; kestirme rapor uretilmedi");
             }
             if (reportShown)
             {
@@ -2178,8 +2192,22 @@ namespace HouseEdge.SmokeTest
             {
                 FileLog("DIAG loss-night top-up: " + CashTopUpTo(30000, "loss-night"));
                 int cashBeforeLoss = CashOf(GameSession.Instance);
-                ClickButtonNamed("OpenNightButton");
+                yield return PrepareVenueNightCo("tier1-loss-night");
+                ClickOpenNightButton("tier1-loss-night");
                 yield return new WaitForSecondsRealtime(1.2f);
+                var ncLoss = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+                if (ncLoss != null && !ncLoss.IsNightOpen)
+                {
+                    float lossOpenWait = 0f;
+                    while (lossOpenWait < 2f && !ncLoss.IsNightOpen)
+                    {
+                        yield return new WaitForSecondsRealtime(0.25f);
+                        lossOpenWait += 0.25f;
+                    }
+                }
+                FileLog("loss-night open: nightOpened=" + (ncLoss != null && ncLoss.IsNightOpen)
+                    + " phase=" + (ncLoss != null && ncLoss.Flow != null && ncLoss.Flow.State != null
+                        ? ncLoss.Flow.State.CurrentPhase.ToString() : "?"));
                 yield return DismissNarrative("loss-night-open");
                 ClickButtonNamed("Speed3Button");
                 yield return new WaitForSecondsRealtime(0.8f);
@@ -3239,46 +3267,404 @@ namespace HouseEdge.SmokeTest
             }
         }
 
-        private IEnumerator HireDealerCo(string context)
+        // ---------------------------------------------------------------- QA18 D2 gece hazirlik
+
+        public enum SmokeNightPrepAction
         {
-            var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
-            Button candidate = null;
-            for (int attempt = 0; attempt < 5 && candidate == null; attempt++)
+            None,
+            CleanTrash,
+            HireDealer,
+            RefreshCandidates,
+            AssignDealer,
+            BuyPower,
+            Blocked
+        }
+
+        /// <summary>
+        /// QA18 D2: aday listesindeki taze (henuz kadroda ayni StaffId ile
+        /// olmayan) Dealer adayi mi? Sahne yeniden yuklenince deterministik RNG
+        /// ayni aday kimliklerini uretebilir; bu filtre ayni kisi ikinci kez
+        /// ise alinip eski atamayi bozmaz.
+        /// </summary>
+        public static bool IsFreshDealerCandidate(GameState state, StaffCandidateState candidate)
+        {
+            if (state == null || candidate == null || candidate.RoleKind != StaffRoleKind.Dealer)
+                return false;
+            if (string.IsNullOrEmpty(candidate.CandidateId)) return false;
+            return StaffManager.FindStaff(state, "staff_" + candidate.CandidateId) == null;
+        }
+
+        public static int CountFreshDealerCandidates(GameState state)
+        {
+            if (state == null || state.PendingCandidates == null) return 0;
+            int count = 0;
+            for (int i = 0; i < state.PendingCandidates.Count; i++)
+                if (IsFreshDealerCandidate(state, state.PendingCandidates[i])) count++;
+            return count;
+        }
+
+        private static string FindFreshDealerCandidateId(GameState state)
+        {
+            if (state == null || state.PendingCandidates == null) return null;
+            for (int i = 0; i < state.PendingCandidates.Count; i++)
             {
-                ClickButtonNamed("RefreshCandidatesButton");
-                yield return new WaitForSecondsRealtime(0.7f);
-                Transform candRoot = planPanel != null
-                    ? UiLookup.FindChild(planPanel.transform, "StaffSection/CandidateButtonsRoot") : null;
-                if (candRoot != null)
+                StaffCandidateState c = state.PendingCandidates[i];
+                if (IsFreshDealerCandidate(state, c)) return c.CandidateId;
+            }
+            return null;
+        }
+
+        /// <summary>Kadrodaki bos (izinli olmayan, masaya atanmamis) tekil krupIyeler.</summary>
+        public static List<StaffMemberState> IdleDealers(GameState state)
+        {
+            var idle = new List<StaffMemberState>();
+            if (state == null || state.Staff == null) return idle;
+            var seen = new HashSet<string>();
+            for (int i = 0; i < state.Staff.Count; i++)
+            {
+                StaffMemberState member = state.Staff[i];
+                if (member == null || member.RoleKind != StaffRoleKind.Dealer) continue;
+                if (StaffManager.IsOnLeaveTonight(state, member)) continue;
+                if (!string.IsNullOrEmpty(member.AssignedPlacementId)) continue;
+                if (!string.IsNullOrEmpty(member.StaffId) && !seen.Add(member.StaffId)) continue;
+                idle.Add(member);
+            }
+            return idle;
+        }
+
+        public static int CountIdleDealers(GameState state)
+        {
+            return IdleDealers(state).Count;
+        }
+
+        /// <summary>
+        /// QA18 D2: hazirlik sirasinda siradaki gercek UI adimi (saf karar).
+        /// C2 OPEN NIGHT kilidi (PlanReadinessChecker) degismeden sadece engeli
+        /// mevcut UI akislariyla kapatacak aksiyonu secer.
+        /// </summary>
+        public static SmokeNightPrepAction NextNightPrepAction(PlanReadinessResult readiness,
+            int freshDealerCandidates, int idleDealers)
+        {
+            if (readiness == null) return SmokeNightPrepAction.Blocked;
+            if (readiness.CanOpenNight) return SmokeNightPrepAction.None;
+            if (!readiness.HasVenue || !readiness.HasPlacedTable) return SmokeNightPrepAction.Blocked;
+            if (readiness.MissingDealerCount > 0)
+            {
+                if (idleDealers > 0) return SmokeNightPrepAction.AssignDealer;
+                if (freshDealerCandidates > 0) return SmokeNightPrepAction.HireDealer;
+                return SmokeNightPrepAction.RefreshCandidates;
+            }
+            if (readiness.TrashPileCount > 0) return SmokeNightPrepAction.CleanTrash;
+            PlanReadinessItem power = FindReadinessItemById(readiness, "renovation");
+            if (power != null && !power.IsOk) return SmokeNightPrepAction.BuyPower;
+            return SmokeNightPrepAction.Blocked;
+        }
+
+        public static string DescribeNightPrepBlockers(PlanReadinessResult readiness)
+        {
+            if (readiness == null) return "readiness null";
+            if (readiness.Items == null || readiness.Items.Count == 0)
+                return readiness.CanOpenNight ? "" : "no readiness items";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < readiness.Items.Count; i++)
+            {
+                PlanReadinessItem item = readiness.Items[i];
+                if (item == null || item.IsOk) continue;
+                if (sb.Length > 0) sb.Append("; ");
+                sb.Append(string.IsNullOrEmpty(item.Id) ? "item" : item.Id)
+                    .Append(": ")
+                    .Append(!string.IsNullOrEmpty(item.Detail) ? item.Detail
+                        : (!string.IsNullOrEmpty(item.Label) ? item.Label : "blocked"));
+            }
+            if (sb.Length == 0 && !readiness.CanOpenNight) sb.Append("readiness incomplete");
+            return sb.ToString();
+        }
+
+        public static string FormatNightPrepReadiness(PlanReadinessResult readiness,
+            int freshDealerCandidates, int idleDealers)
+        {
+            if (readiness == null) return "canOpen=False readiness=null";
+            return "canOpen=" + readiness.CanOpenNight
+                + " venue=" + readiness.HasVenue
+                + " placed=" + readiness.PlacedGameTableCount
+                + " active=" + readiness.ActiveTableCount
+                + " dealersRequired=" + readiness.DealerRequiredCount
+                + " missingDealers=" + readiness.MissingDealerCount
+                + " idleDealers=" + idleDealers
+                + " freshDealerCandidates=" + freshDealerCandidates
+                + " trash=" + readiness.TrashPileCount
+                + " blockers=[" + DescribeNightPrepBlockers(readiness) + "]";
+        }
+
+        private static PlanReadinessItem FindReadinessItemById(PlanReadinessResult readiness, string id)
+        {
+            if (readiness == null || readiness.Items == null) return null;
+            for (int i = 0; i < readiness.Items.Count; i++)
+            {
+                PlanReadinessItem item = readiness.Items[i];
+                if (item != null && item.Id == id) return item;
+            }
+            return null;
+        }
+
+        private static string RenovationOkFlag(PlanReadinessResult readiness)
+        {
+            PlanReadinessItem item = FindReadinessItemById(readiness, "renovation");
+            return item == null ? "?" : (item.IsOk ? "ok" : "fail");
+        }
+
+        private static string FindUnstaffedDealerPlacementId(GameState state, VenueInstanceState venue, IContentCatalog catalog)
+        {
+            if (state == null || venue == null || venue.Rooms == null) return null;
+            for (int r = 0; r < venue.Rooms.Count; r++)
+            {
+                RoomInstanceState room = venue.Rooms[r];
+                if (room == null || room.Placements == null) continue;
+                for (int p = 0; p < room.Placements.Count; p++)
                 {
-                    foreach (var b in candRoot.GetComponentsInChildren<Button>(true))
+                    ItemPlacementState placement = room.Placements[p];
+                    if (placement == null || placement.IsBroken) continue;
+                    if (!VenueSnapshotCalculator.PlacementRequiresDealer(placement, catalog)) continue;
+                    if (StaffManager.GetAssignedDealer(state, placement.PlacementId) == null)
+                        return placement.PlacementId;
+                }
+            }
+            return null;
+        }
+
+        private static Button FindActiveButtonNamed(string objectName)
+        {
+            foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Exclude))
+            {
+                if (b.name == objectName && b.gameObject.activeInHierarchy) return b;
+            }
+            return null;
+        }
+
+        private static Button FindActiveButtonIn(Transform root, string objectName)
+        {
+            if (root == null) return null;
+            foreach (Button b in root.GetComponentsInChildren<Button>(false))
+            {
+                if (b.name == objectName && b.gameObject.activeInHierarchy) return b;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// QA18 D2: yalniz aktif ve interactable dugmeye tiklar; pasif/gizli
+        /// dugmeye zorla onClick.Invoke yapmaz. Sonucu gunluge yazar.
+        /// </summary>
+        private static bool ClickActiveButton(Button button, string context)
+        {
+            if (button == null)
+            {
+                FileLog("UI click[" + context + "]: buton yok -> tiklanmadi");
+                return false;
+            }
+            bool active = button.gameObject.activeInHierarchy;
+            bool interactable = button.interactable;
+            if (!active || !interactable)
+            {
+                FileLog("UI click[" + context + "]: '" + ButtonLabel(button) + "' active=" + active
+                    + " interactable=" + interactable + " -> tiklanmadi");
+                return false;
+            }
+            return SafeInvoke(button, context);
+        }
+
+        /// <summary>PLAN paneli sekmesini gercek sekme dugmesiyle degistirir.</summary>
+        private IEnumerator SelectPlanTabCo(Transform planRoot, string tabButtonName, string context)
+        {
+            if (planRoot == null)
+            {
+                FileLog("NIGHTPREP[" + context + "] PlanPanel yok; tab=" + tabButtonName);
+                yield break;
+            }
+            Button tab = FindActiveButtonIn(planRoot, tabButtonName);
+            if (!ClickActiveButton(tab, "plan tab " + tabButtonName + " [" + context + "]"))
+                yield break;
+            yield return new WaitForSecondsRealtime(0.25f);
+        }
+
+        private bool ClickOpenNightButton(string context)
+        {
+            Button openBtn = FindActiveButtonNamed("OpenNightButton");
+            bool found = openBtn != null;
+            bool active = openBtn != null && openBtn.gameObject.activeInHierarchy;
+            bool interactable = openBtn != null && openBtn.interactable;
+            FileLog("night open click[" + context + "]: found=" + found + " active=" + active
+                + " interactable=" + interactable);
+            if (!found || !active || !interactable) return false;
+            return ClickActiveButton(openBtn, "open night [" + context + "]");
+        }
+
+        /// <summary>
+        /// QA18 D2: OPEN NIGHT oncesi C2 hazirlik kosullarini (aktif masa,
+        /// krupiye atama/gerekirse ise alma, cop temizleme, guc) mevcut UI
+        /// akislariyla saglar: Rooms -> CleanTrashButton, Staff -> aday/atama
+        /// kartlari + NEW CANDIDATES, Renovation -> Electrical karti. Idempotent:
+        /// hazirsa tiklamaz, yalniz readiness + buton durumunu dogrular.
+        /// </summary>
+        private IEnumerator PrepareVenueNightCo(string context)
+        {
+            var actions = new System.Text.StringBuilder();
+            int refreshCount = 0;
+            int stuck = 0;
+            bool loopReady = false;
+            for (int guard = 0; guard < 40; guard++)
+            {
+                GameSession s = GameSession.Instance;
+                GameState state = s != null ? s.State : null;
+                VenueInstanceState venue = s != null ? s.GetActiveVenue() : null;
+                IContentCatalog catalog = s != null ? s.Catalog : null;
+                if (state == null || venue == null || catalog == null)
+                {
+                    FileLog("NIGHTPREP[" + context + "] state/venue/catalog yok");
+                    break;
+                }
+                var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+                PlanReadinessResult readiness = PlanReadinessChecker.Evaluate(state, venue, catalog);
+                int fresh = CountFreshDealerCandidates(state);
+                int idle = CountIdleDealers(state);
+                SmokeNightPrepAction action = NextNightPrepAction(readiness, fresh, idle);
+                string signature = readiness.CanOpenNight + "|" + readiness.MissingDealerCount
+                    + "|" + readiness.TrashPileCount + "|" + readiness.PlacedGameTableCount
+                    + "|" + readiness.ActiveTableCount + "|" + RenovationOkFlag(readiness) + "|" + fresh;
+                FileLog("NIGHTPREP[" + context + "] step=" + guard + " action=" + action + " "
+                    + FormatNightPrepReadiness(readiness, fresh, idle));
+                if (action == SmokeNightPrepAction.None)
+                {
+                    loopReady = true;
+                    break;
+                }
+                if (action == SmokeNightPrepAction.Blocked)
+                {
+                    FileLog("NIGHTPREP[" + context + "] engel: " + DescribeNightPrepBlockers(readiness));
+                    break;
+                }
+                Transform planRoot = planPanel != null ? planPanel.transform : null;
+                if (action == SmokeNightPrepAction.CleanTrash)
+                {
+                    yield return SelectPlanTabCo(planRoot, "TabRoomsButton", context);
+                    Button clean = FindActiveButtonIn(planRoot, "CleanTrashButton");
+                    if (!ClickActiveButton(clean, "clean trash [" + context + "]")) break;
+                    actions.Append("clean_trash ");
+                }
+                else if (action == SmokeNightPrepAction.HireDealer)
+                {
+                    string cid = FindFreshDealerCandidateId(state);
+                    if (string.IsNullOrEmpty(cid))
                     {
-                        string lbl = ButtonLabel(b);
-                        if (lbl.Contains("Dealer") && !lbl.Contains("Assign dealer")) { candidate = b; break; }
+                        FileLog("NIGHTPREP[" + context + "] taze dealer adayi yok");
+                        break;
+                    }
+                    yield return SelectPlanTabCo(planRoot, "TabStaffButton", context);
+                    Button card = FindActiveButtonIn(planRoot, "CandidateCard_" + cid);
+                    if (!ClickActiveButton(card, "hire dealer [" + context + "] " + cid)) break;
+                    actions.Append("hire_dealer(").Append(cid).Append(") ");
+                }
+                else if (action == SmokeNightPrepAction.RefreshCandidates)
+                {
+                    if (refreshCount >= 20)
+                    {
+                        FileLog("NIGHTPREP[" + context + "] aday yenileme siniri asildi (20)");
+                        break;
+                    }
+                    yield return SelectPlanTabCo(planRoot, "TabStaffButton", context);
+                    Button refresh = FindActiveButtonIn(planRoot, "RefreshCandidatesButton");
+                    if (!ClickActiveButton(refresh, "refresh candidates [" + context + "]")) break;
+                    refreshCount++;
+                    actions.Append("refresh_candidates ");
+                }
+                else if (action == SmokeNightPrepAction.AssignDealer)
+                {
+                    string placementId = FindUnstaffedDealerPlacementId(state, venue, catalog);
+                    if (string.IsNullOrEmpty(placementId))
+                    {
+                        FileLog("NIGHTPREP[" + context + "] atanacak bos masa bulunamadi");
+                        break;
+                    }
+                    yield return SelectPlanTabCo(planRoot, "TabStaffButton", context);
+                    Button card = FindActiveButtonIn(planRoot, "DealerAssignCard_" + placementId);
+                    if (!ClickActiveButton(card, "assign dealer [" + context + "] " + placementId)) break;
+                    actions.Append("assign_dealer(").Append(placementId).Append(") ");
+                }
+                else if (action == SmokeNightPrepAction.BuyPower)
+                {
+                    yield return SelectPlanTabCo(planRoot, "TabRenovationButton", context);
+                    Button card = FindActiveButtonIn(planRoot, "RenovationCard_electrical");
+                    if (!ClickActiveButton(card, "buy power [" + context + "]")) break;
+                    actions.Append("buy_power ");
+                }
+                // Durumun oturmasi icin kisa bekleme + bir kare.
+                yield return new WaitForSecondsRealtime(0.35f);
+                yield return null;
+                GameSession sa = GameSession.Instance;
+                GameState stateA = sa != null ? sa.State : null;
+                VenueInstanceState venueA = sa != null ? sa.GetActiveVenue() : null;
+                IContentCatalog catalogA = sa != null ? sa.Catalog : null;
+                if (stateA != null && venueA != null && catalogA != null)
+                {
+                    PlanReadinessResult after = PlanReadinessChecker.Evaluate(stateA, venueA, catalogA);
+                    int freshAfter = CountFreshDealerCandidates(stateA);
+                    string afterSig = after.CanOpenNight + "|" + after.MissingDealerCount
+                        + "|" + after.TrashPileCount + "|" + after.PlacedGameTableCount
+                        + "|" + after.ActiveTableCount + "|" + RenovationOkFlag(after) + "|" + freshAfter;
+                    if (afterSig == signature) stuck++; else stuck = 0;
+                    if (stuck >= 2)
+                    {
+                        FileLog("NIGHTPREP[" + context + "] aksiyon ilerleme saglamadi (" + action + ") sig=" + afterSig);
+                        break;
                     }
                 }
             }
-            GameSession s = GameSession.Instance;
-            if (candidate != null)
+            var panelNow = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+            if (panelNow != null)
             {
-                string lbl = ButtonLabel(candidate);
-                candidate.onClick.Invoke();
-                yield return new WaitForSecondsRealtime(0.5f);
-                FileLog("tierflow[" + context + "] hired via plan: " + lbl);
-                yield break;
+                Button gamesTab = FindActiveButtonIn(panelNow.transform, "TabGamesButton");
+                if (gamesTab != null && gamesTab.interactable)
+                {
+                    SafeInvoke(gamesTab, "restore games tab [" + context + "]");
+                    yield return new WaitForSecondsRealtime(0.25f);
+                }
             }
-            var sm = FindInScene<StaffManager>();
-            if (sm != null && s != null && s.State != null && s.State.PendingCandidates.Count > 0)
+            Button openBtn = FindActiveButtonNamed("OpenNightButton");
+            if (openBtn == null)
             {
-                string cid = null;
-                foreach (var pc in s.State.PendingCandidates)
-                    if (pc != null && pc.RoleKind == StaffRoleKind.Dealer) { cid = pc.CandidateId; break; }
-                if (cid == null) cid = s.State.PendingCandidates[0].CandidateId;
-                string vid = s.GetActiveVenue() != null ? s.GetActiveVenue().InstanceId : "";
-                bool ok = sm.HireCandidate(cid, vid, "");
-                FileLog("BUGCTX tierflow direct HireCandidate=" + ok + " cid=" + cid);
-                yield return new WaitForSecondsRealtime(0.4f);
+                Button toggle = FindActiveButtonNamed("PlanToggleButton");
+                if (toggle != null && toggle.interactable)
+                {
+                    SafeInvoke(toggle, "plan toggle open [" + context + "]");
+                    yield return new WaitForSecondsRealtime(0.3f);
+                }
+                openBtn = FindActiveButtonNamed("OpenNightButton");
             }
+            yield return null;
+            GameSession sf = GameSession.Instance;
+            GameState finalState = sf != null ? sf.State : null;
+            VenueInstanceState finalVenue = sf != null ? sf.GetActiveVenue() : null;
+            IContentCatalog finalCatalog = sf != null ? sf.Catalog : null;
+            PlanReadinessResult finalReadiness = finalState != null && finalVenue != null && finalCatalog != null
+                ? PlanReadinessChecker.Evaluate(finalState, finalVenue, finalCatalog) : null;
+            int finalFresh = CountFreshDealerCandidates(finalState);
+            int finalIdle = CountIdleDealers(finalState);
+            bool canOpen = finalReadiness != null && finalReadiness.CanOpenNight;
+            bool openFound = openBtn != null;
+            bool openActive = openBtn != null && openBtn.gameObject.activeInHierarchy;
+            bool openInteractable = openBtn != null && openBtn.interactable;
+            bool ok = loopReady && canOpen && openActive && openInteractable;
+            string detail = "canOpen=" + canOpen + " openBtn=" + openFound + " active=" + openActive
+                + " interactable=" + openInteractable
+                + " actions=" + (actions.Length > 0 ? actions.ToString().Trim() : "none")
+                + " " + FormatNightPrepReadiness(finalReadiness, finalFresh, finalIdle);
+            if (!ok)
+            {
+                detail += " blockers=[" + DescribeNightPrepBlockers(finalReadiness) + "]";
+                FileLog("BUGCTX night prep FAIL[" + context + "]: " + detail);
+            }
+            FileLog("NIGHTPREP[" + context + "] ready=" + ok + " " + detail);
+            Step("night prep ready [" + context + "]", ok, detail);
         }
 
         private IEnumerator RelocateCo(string pinLabelContains, string confirmCapture, string context)
@@ -3343,10 +3729,10 @@ namespace HouseEdge.SmokeTest
         private IEnumerator RunTierNightCo(string tag, string crowdCapture)
         {
             yield return PlaceHiLoViaModeCo(tag);
-            yield return HireDealerCo(tag);
             var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
-            ClickButtonNamed("CleanTrashButton");
-            yield return new WaitForSecondsRealtime(0.5f);
+            // QA18 D2: tier2/tier3'te de ayni hazirlik yardimcisi (krupiye aday/atama
+            // kartlari, cop temizleme, guc) idempotent calisir; pasif butona basilmaz.
+            yield return PrepareVenueNightCo(tag);
             FileLog("tierflow[" + tag + "] readiness='" + TextOfObjectNamed("ReadinessText") + "' estimate='" + TextOfObjectNamed("TonightEstimateText") + "'");
             int cashBefore = CashOf(GameSession.Instance);
             {
@@ -3399,8 +3785,18 @@ namespace HouseEdge.SmokeTest
                     }
                 }
             }
-            ClickButtonNamed("OpenNightButton");
+            ClickOpenNightButton("tierflow-" + tag);
             yield return new WaitForSecondsRealtime(1.2f);
+            var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+            if (nc != null && !nc.IsNightOpen)
+            {
+                float tierOpenWait = 0f;
+                while (tierOpenWait < 2f && !nc.IsNightOpen)
+                {
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    tierOpenWait += 0.25f;
+                }
+            }
             yield return DismissNarrative("tierflow-night-" + tag);
             {
                 var hostNight2 = FindInScene<MiniGamePlayerHost>();
@@ -3411,7 +3807,6 @@ namespace HouseEdge.SmokeTest
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
-            var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
             FileLog("tierflow[" + tag + "] night opened=" + (nc != null && nc.IsNightOpen) + " cashBefore=" + cashBefore);
             ClickButtonNamed("Speed3Button");
             yield return new WaitForSecondsRealtime(5f);
