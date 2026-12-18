@@ -305,6 +305,43 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f8dda291b40ca149904b6c1fe96ecd4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.UI.InstantEventBar
+  cardArtSprites:
+  - key: icon_ai_event_alarm_a
+    sprite: {fileID: 21300000, guid: fbeb7f11716bde843b24ca59eaa8c3cf, type: 3}
+  - key: icon_ai_event_badge_a
+    sprite: {fileID: 21300000, guid: b197e8cdad422cf4baec9ee3a4734f63, type: 3}
+  - key: icon_ai_event_bottle_a
+    sprite: {fileID: 21300000, guid: 85a1fb5a9d6a4ad4684a643532c890f3, type: 3}
+  - key: icon_ai_event_eye_a
+    sprite: {fileID: 21300000, guid: 16d4b1de2bf57f9479f5cd0b85cad8ef, type: 3}
+  - key: icon_ai_event_glove_a
+    sprite: {fileID: 21300000, guid: f40db8543473eea42bb85ca0788e1624, type: 3}
+  - key: icon_ai_event_pipe_a
+    sprite: {fileID: 21300000, guid: 1991f2a08babf4e499845b232b3fed9a, type: 3}
+  - key: icon_ai_event_power_a
+    sprite: {fileID: 21300000, guid: d869fb70321e64243a65141723cd9f6f, type: 3}
+  - key: icon_ai_event_queue_a
+    sprite: {fileID: 21300000, guid: 211b84f582e896f4ca4f4ead3aa75dc9, type: 3}
+  - key: icon_ai_event_roulette_a
+    sprite: {fileID: 21300000, guid: 14d5978329995fa4ab75c230594c1a72, type: 3}
+  - key: icon_ai_event_trash_a
+    sprite: {fileID: 21300000, guid: 31024c02d5220f247ab14ee679b1d04e, type: 3}
+  - key: icon_ai_event_trophy_a
+    sprite: {fileID: 21300000, guid: d1f46776d9d6186409f07644ea5fb0e3, type: 3}
+  - key: icon_ai_event_vipstar_a
+    sprite: {fileID: 21300000, guid: 5cb51560eaf3f4e4f9dc5ecbc871e309, type: 3}
+  - key: icon_ai_event_wrench_a
+    sprite: {fileID: 21300000, guid: b909663f32c34a04fb3a8b86364451c5, type: 3}
+  - key: dec_gold_glow
+    sprite: {fileID: 21300000, guid: 0a6e76328a54d5dc10e7395cba2dd62c, type: 3}
+  - key: dec_gold_vignette
+    sprite: {fileID: 21300000, guid: ccc6c748fbdb441f9c3ccc4459f58e65, type: 3}
+  - key: ui_g_medallion_gold
+    sprite: {fileID: 21300000, guid: 58fc60420783461b9a006aeb8f742db6, type: 3}
+  - key: ui_card_cream_a
+    sprite: {fileID: 21300000, guid: 82621e0d8fd34fe9837f2910b562cf2f, type: 3}
+  - key: ui_plan_corner
+    sprite: {fileID: 21300000, guid: 1764972a3d1a53b690b11ff41d350fc2, type: 3}
 --- !u!1 &6479385226911228552
 GameObject:
   m_ObjectHideFlags: 0

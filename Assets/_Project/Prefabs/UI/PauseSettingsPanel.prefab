@@ -696,8 +696,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 14, y: 0}
-  m_SizeDelta: {x: 22, y: 22}
+  m_AnchoredPosition: {x: 16, y: 0}
+  m_SizeDelta: {x: 24, y: 24}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9007284789168130380
 CanvasRenderer:
@@ -871,7 +871,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "ESC \xB7 RESUME"
+  m_text: "ESC \xB7 CLOSE"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
   m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
@@ -988,7 +988,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -344}
+  m_AnchoredPosition: {x: 44, y: -352}
   m_SizeDelta: {x: 368, y: 76}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &8499279330831317145
@@ -1544,8 +1544,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 14, y: 0}
-  m_SizeDelta: {x: 22, y: 22}
+  m_AnchoredPosition: {x: 16, y: 0}
+  m_SizeDelta: {x: 24, y: 24}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3386389499564412960
 CanvasRenderer:
@@ -1676,7 +1676,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -516}
+  m_AnchoredPosition: {x: 44, y: -526}
   m_SizeDelta: {x: 212, y: 56}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &293143382988520189
@@ -1846,7 +1846,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -124}
+  m_AnchoredPosition: {x: 44, y: -118}
   m_SizeDelta: {x: 534, y: 26}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &422303936545830439
@@ -1989,7 +1989,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 260, y: -516}
+  m_AnchoredPosition: {x: 260, y: -526}
   m_SizeDelta: {x: 320, y: 56}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2879566657513896450
@@ -2138,7 +2138,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 634, y: -225}
+  m_AnchoredPosition: {x: 634, y: -224}
   m_SizeDelta: {x: 162, y: 32}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1404922907545994563
@@ -3045,8 +3045,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -470}
-  m_SizeDelta: {x: 52, y: 28}
+  m_AnchoredPosition: {x: 44, y: -476}
+  m_SizeDelta: {x: 56, y: 32}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &8027198815936975518
 CanvasRenderer:
@@ -3158,7 +3158,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0.95686275, g: 0.94509804, b: 0.9098039, a: 0.45}
+  m_EffectColor: {r: 0.95686275, g: 0.94509804, b: 0.9098039, a: 0.55}
   m_EffectDistance: {x: 1.5, y: -1.5}
   m_UseGraphicAlpha: 1
 --- !u!1 &6272367057467965849
@@ -3227,7 +3227,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: RESUME
+  m_text: CLOSE
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 05e9a7b9c1ba32747b423173426a2409, type: 2}
   m_sharedMaterial: {fileID: 5158984974244143394, guid: 05e9a7b9c1ba32747b423173426a2409, type: 2}
@@ -3412,7 +3412,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -436}
+  m_AnchoredPosition: {x: 44, y: -440}
   m_SizeDelta: {x: 752, y: 26}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &6632771351744472517
@@ -3451,7 +3451,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 110, y: -470}
-  m_SizeDelta: {x: 642, y: 32}
+  m_SizeDelta: {x: 642, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &3951410941337518978
 CanvasRenderer:
@@ -3475,13 +3475,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 7269536013076001822, guid: 5fcd2ab0f4545164eae62828973a0552, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Kara Necmi tips
+  m_text: Kara Necmi's tips
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 5fcd2ab0f4545164eae62828973a0552, type: 2}
   m_sharedMaterial: {fileID: 7269536013076001822, guid: 5fcd2ab0f4545164eae62828973a0552, type: 2}
@@ -3759,7 +3759,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 1280 x 720
+  m_text: "1280 \xD7 720"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
   m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
@@ -3945,8 +3945,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -224}
-  m_SizeDelta: {x: 574, y: 34}
+  m_AnchoredPosition: {x: 44, y: -218}
+  m_SizeDelta: {x: 574, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &7078541208843592218
 MonoBehaviour:
@@ -4421,8 +4421,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 110, y: -304}
-  m_SizeDelta: {x: 642, y: 32}
+  m_AnchoredPosition: {x: 110, y: -300}
+  m_SizeDelta: {x: 642, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &8217740108965156352
 CanvasRenderer:
@@ -4446,7 +4446,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 7269536013076001822, guid: 5fcd2ab0f4545164eae62828973a0552, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -4637,7 +4637,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -92}
+  m_AnchoredPosition: {x: 44, y: -88}
   m_SizeDelta: {x: 752, y: 26}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &7695767161696951937
@@ -4712,7 +4712,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -196}
+  m_AnchoredPosition: {x: 44, y: -192}
   m_SizeDelta: {x: 534, y: 26}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &5873535728876931409
@@ -5075,7 +5075,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 428, y: -344}
+  m_AnchoredPosition: {x: 428, y: -352}
   m_SizeDelta: {x: 368, y: 76}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &5230478476387249694
@@ -5251,7 +5251,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 634, y: -153}
+  m_AnchoredPosition: {x: 634, y: -150}
   m_SizeDelta: {x: 162, y: 32}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1231374159016281400
@@ -5344,8 +5344,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -152}
-  m_SizeDelta: {x: 574, y: 34}
+  m_AnchoredPosition: {x: 44, y: -144}
+  m_SizeDelta: {x: 574, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &6649126157855451434
 MonoBehaviour:
@@ -5603,7 +5603,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 1920 x 1080
+  m_text: "1920 \xD7 1080"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
   m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
@@ -6069,8 +6069,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 44, y: -304}
-  m_SizeDelta: {x: 52, y: 28}
+  m_AnchoredPosition: {x: 44, y: -306}
+  m_SizeDelta: {x: 56, y: 32}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1051325683441374878
 CanvasRenderer:
@@ -6182,7 +6182,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0.95686275, g: 0.94509804, b: 0.9098039, a: 0.45}
+  m_EffectColor: {r: 0.95686275, g: 0.94509804, b: 0.9098039, a: 0.55}
   m_EffectDistance: {x: 1.5, y: -1.5}
   m_UseGraphicAlpha: 1
 --- !u!1 &8852624417722701614
@@ -6299,8 +6299,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 300, y: -582}
-  m_SizeDelta: {x: 240, y: 32}
+  m_AnchoredPosition: {x: 300, y: -590}
+  m_SizeDelta: {x: 240, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &656680077997661818
 CanvasRenderer:

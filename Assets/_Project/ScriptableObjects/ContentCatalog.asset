@@ -182,7 +182,7 @@ MonoBehaviour:
       DealerHitsSoft17: 0
     - Id: street_standard
       DisplayNameEn: "Street table \u2014 regulars' odds"
-      HouseEdge: -0.024695076
+      HouseEdge: -0.024695039
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []
@@ -200,7 +200,7 @@ MonoBehaviour:
     MaxRtp: 0.972973
     DefaultRtp: 0.972973
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: roulette_european
       DisplayNameEn: European (single zero)
@@ -227,7 +227,7 @@ MonoBehaviour:
     MaxRtp: 0.97
     DefaultRtp: 0.9
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants: []
     SlotSymbols:
     - SymbolId: cherry
@@ -262,7 +262,7 @@ MonoBehaviour:
     MaxRtp: 0.991
     DefaultRtp: 0.9783
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: blackjack_6_5
       DisplayNameEn: Blackjack pays 6:5
@@ -272,6 +272,33 @@ MonoBehaviour:
     - Id: blackjack_3_2
       DisplayNameEn: Blackjack pays 3:2
       HouseEdge: 0.009000003
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: craps_table
+    Kind: 2
+    DisplayNameEn: Barbut Table
+    MinTier: 1
+    Wave: 2
+    IsStreetGame: 0
+    RequiresDealer: 1
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.8333333
+    MaxRtp: 0.9166667
+    DefaultRtp: 0.9166667
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.04
+    RuleVariants:
+    - Id: seven_half_refund
+      DisplayNameEn: Seven refunds half the stake
+      HouseEdge: 0.083333336
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: seven_house_wins
+      DisplayNameEn: Seven loses to the house
+      HouseEdge: 0.16666667
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []
@@ -289,7 +316,7 @@ MonoBehaviour:
     MaxRtp: 0.9
     DefaultRtp: 0.9
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: wheel_rtp90
       DisplayNameEn: Wheel RTP 90%
@@ -396,7 +423,7 @@ MonoBehaviour:
     MaxRtp: 0.97
     DefaultRtp: 0.95
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants: []
     SlotSymbols: []
     WheelSlices: []
@@ -413,7 +440,7 @@ MonoBehaviour:
     MaxRtp: 0.97
     DefaultRtp: 0.95
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: mines_5
       DisplayNameEn: 5 mines
@@ -445,7 +472,7 @@ MonoBehaviour:
     MaxRtp: 0.9905
     DefaultRtp: 0.9451
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: vp_6_5
       DisplayNameEn: 6/5 (Full House 6, Flush 5)
@@ -460,33 +487,6 @@ MonoBehaviour:
     - Id: vp_8_5
       DisplayNameEn: 8/5 (Full House 8, Flush 5)
       HouseEdge: 0.032000005
-      PayoutMultiplierOverride: 0
-      DealerHitsSoft17: 0
-    SlotSymbols: []
-    WheelSlices: []
-  - Id: craps_table
-    Kind: 2
-    DisplayNameEn: Barbut Table
-    MinTier: 1
-    Wave: 2
-    IsStreetGame: 0
-    RequiresDealer: 1
-    CanBeRigged: 1
-    CanPlayerPlay: 1
-    MinRtp: 0.8333333
-    MaxRtp: 0.9166667
-    DefaultRtp: 0.9166667
-    StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
-    RuleVariants:
-    - Id: seven_half_refund
-      DisplayNameEn: Seven refunds half the stake
-      HouseEdge: 0.083333336
-      PayoutMultiplierOverride: 0
-      DealerHitsSoft17: 0
-    - Id: seven_house_wins
-      DisplayNameEn: Seven loses to the house
-      HouseEdge: 0.16666667
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []
@@ -1380,6 +1380,52 @@ MonoBehaviour:
     PriceStandard: 0
     NightlyUpkeep: 0
     WidthCells: 1
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: bar_shelf_bottles
+    DisplayNameEn: Bar Shelf Bottles
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: stage_podium_decor
+    DisplayNameEn: Stage Podium Decor
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 2
     HeightCells: 1
     Capacity: 0
     Attraction: 0

@@ -103,9 +103,11 @@ namespace HouseEdge.UI
         public const float ContentBottomPadding = 16f;
         public const float HeadingHeight = 30f;
         public const float HeadingGap = 2f;
-        public const float SectionGap = 6f;
+        // A11Y18-06 RefreshButtonHeight 44 px olduktan sonra 3+3+atama ilk görünümde
+        // 705 px viewport'a sığsın diye bölüm/buton boşlukları 6→4 (toplam 8 px).
+        public const float SectionGap = 4f;
         public const float RefreshButtonHeight = UiTheme.MinTouchTarget; // A11Y18-06: 44 px hedef
-        public const float RefreshGap = 6f;
+        public const float RefreshGap = 4f;
         public const float RefreshButtonWidth = 280f;
         public const float InfoRowHeight = 52f;
         public const float LockedLineHeight = 28f;

@@ -553,15 +553,17 @@ namespace HouseEdge.Tests.UXDEF
 
             var expected = new Dictionary<string, int[]>
             {
-                { "street_craps_table", new[] { 1200, 0, 2 } },
+                // BAL18-05: Rulet/Blackjack MinTier 1->2 smoke diag (T1 gerçek katalog
+                // tıklaması) bağımlılığı nedeniyle ertelendi; Barbut BALANCE §4'te 1.
+                { "street_craps_table", new[] { 1200, 0, 1 } },
                 { "slot_machine", new[] { 1000, 45, 1 } },
-                { "wheel_of_fortune", new[] { 2200, 5, 2 } },
+                { "wheel_of_fortune", new[] { 2200, 5, 1 } },
                 { "crash_machine", new[] { 900, 20, 2 } },
                 { "mines_machine", new[] { 800, 15, 2 } },
                 { "hilo_table", new[] { 400, 0, 1 } },
                 { "bar_counter", new[] { 900, 5, 1 } },
-                { "roulette_table", new[] { 3000, 0, 2 } },
-                { "blackjack_table", new[] { 1500, 0, 2 } },
+                { "roulette_table", new[] { 3000, 0, 1 } },
+                { "blackjack_table", new[] { 1500, 0, 1 } },
                 { "video_poker_machine", new[] { 900, 15, 3 } }
             };
             List<ItemCatalogEntry> defaults = ItemCatalogDefaults.CreateAll();

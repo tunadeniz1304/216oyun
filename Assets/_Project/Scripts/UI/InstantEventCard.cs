@@ -112,7 +112,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _medallionGlyph;
         private Image _accentImage;
         private Image _medallionGlow;
-        private Image _medallionRing;
+        private Outline _medallionRing;
         private Image _medallionIcon;
         private Image _medallionSurface;
         private Button _actionButton;
@@ -550,7 +550,7 @@ namespace HouseEdge.UI
                 : UiTheme.WithAlpha(UiTheme.Gold400, 0.14f);
             _medallionGlow.preserveAspect = true;
             _medallionGlow.raycastTarget = false;
-            PlaceTopLeft(glowObj.transform, MedallionLeft - 26f, MedallionTop - 26f,
+            PlaceTopLeft(glowObj.GetComponent<RectTransform>(), MedallionLeft - 26f, MedallionTop - 26f,
                 MedallionSize + 52f, MedallionSize + 52f);
 
             var medallionObj = new GameObject("Medallion", typeof(RectTransform), typeof(Image), typeof(Outline));
@@ -735,7 +735,7 @@ namespace HouseEdge.UI
                 img.preserveAspect = true;
                 img.color = CornerOrnamentColor;
                 img.raycastTarget = false;
-                PlaceTopLeft(cornerObj.transform,
+                PlaceTopLeft(cornerObj.GetComponent<RectTransform>(),
                     dirX > 0f ? x : x - CornerOrnamentLength * 1.6f,
                     dirY > 0f ? y : y - CornerOrnamentLength * 1.6f,
                     CornerOrnamentLength * 1.6f, CornerOrnamentLength * 1.6f);
@@ -748,7 +748,7 @@ namespace HouseEdge.UI
             var hImage = hObj.GetComponent<Image>();
             hImage.color = CornerOrnamentColor;
             hImage.raycastTarget = false;
-            PlaceTopLeft(hObj.transform, hx, vy, CornerOrnamentLength, CornerOrnamentThickness);
+            PlaceTopLeft(hObj.GetComponent<RectTransform>(), hx, vy, CornerOrnamentLength, CornerOrnamentThickness);
             float vx = dirX > 0f ? x : x - CornerOrnamentThickness;
             float hy = dirY > 0f ? y : y - CornerOrnamentLength;
             var vObj = new GameObject(name + "_V", typeof(RectTransform), typeof(Image));
@@ -756,7 +756,7 @@ namespace HouseEdge.UI
             var vImage = vObj.GetComponent<Image>();
             vImage.color = CornerOrnamentColor;
             vImage.raycastTarget = false;
-            PlaceTopLeft(vObj.transform, vx, hy, CornerOrnamentThickness, CornerOrnamentLength);
+            PlaceTopLeft(vObj.GetComponent<RectTransform>(), vx, hy, CornerOrnamentThickness, CornerOrnamentLength);
         }
 
         public void SetArtSprites(List<EventArtSpriteEntry> entries)

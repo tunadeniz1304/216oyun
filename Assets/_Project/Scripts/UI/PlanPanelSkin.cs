@@ -274,6 +274,7 @@ namespace HouseEdge.UI
         /// <summary>Kart başlığı ("Theme: Coffeehouse" ...) → P12 tema kartı sprite anahtarı.</summary>
         public static string ThemeArtSpriteKeyForTitle(string title)
         {
+            if (string.IsNullOrEmpty(title)) return "";
             return ThemeArtSpriteKeyForPreviewKey(BuildCatalogRules.ThemePreviewKey(title));
         }
 

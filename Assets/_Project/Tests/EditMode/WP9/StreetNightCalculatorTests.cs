@@ -25,6 +25,9 @@ namespace HouseEdge.Tests.WP9
         {
             var calc = new StreetNightCalculator();
             var safest = new StreetCheatInput();
+            // BAL18-04 tabanları yükseltti (Hi-Lo 0.04); en düşük tabanlı oyun
+            // (HighCard 0.025) + en düşük zorlukla alt sınır klamplenmesi sınanır.
+            safest.Kind = GameKind.HighCard;
             safest.Bet = 0;
             safest.CheatSkill = 5;
             safest.OpponentAttention = 0f;

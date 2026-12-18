@@ -42,7 +42,9 @@ namespace HouseEdge.UI
         // (14 px, ör. "3 CUPS · ONE PEARL"); bilgi satırı 94..116'da nefes alır.
         public static readonly UiLayoutRect HeaderBand = new UiLayoutRect(30f, 36f, 1120f, 54f);
         public static readonly UiLayoutRect Title = new UiLayoutRect(250f, 36f, 680f, 38f);
-        public static readonly UiLayoutRect Subtitle = new UiLayoutRect(360f, 74f, 400f, 16f);
+        // A11Y18-03: alt başlık 16 px; en uzun alt başlık ("HIGHER OR LOWER — BEAT THE
+        // HOUSE") kutuya sığsın diye genişlik 400→420 (merkez sabit, kapatma düğmesine uzak).
+        public static readonly UiLayoutRect Subtitle = new UiLayoutRect(350f, 74f, 420f, 16f);
         public static readonly UiLayoutRect CloseButton = new UiLayoutRect(1088f, 42f, 44f, 44f);
         public static readonly UiLayoutRect InfoText = new UiLayoutRect(30f, 94f, 1120f, 22f);
         public static readonly UiLayoutRect VisualRoot = new UiLayoutRect(30f, 126f, 1120f, 300f);

@@ -518,7 +518,8 @@ namespace HouseEdge.Tests.WP9
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
             GameState state = NewStreetState(100, 3, 1);
-            flow.BeginStreetNight(state, new BalanceConfigData());
+            // BAL18-03 kademeli stipend bu neti maskelemesin: stipend kapalı.
+            flow.BeginStreetNight(state, new BalanceConfigData { StreetNightStipendCash = 0 });
             flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 50, 150));
             StreetNightReport first = flow.CompleteStreetNight(state);
             Assert.IsNotNull(first);
@@ -534,7 +535,8 @@ namespace HouseEdge.Tests.WP9
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
             GameState state = NewStreetState(200, 1, 1);
-            flow.BeginStreetNight(state, new BalanceConfigData());
+            // BAL18-03 kademeli stipend satır/net eşleşmesini maskelemesin: stipend kapalı.
+            flow.BeginStreetNight(state, new BalanceConfigData { StreetNightStipendCash = 0 });
             flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 0));
             flow.RecordHandResult(state, GameKind.HighCard, Hand(GameKind.HighCard, 10, 0));
             StreetNightReport report = flow.CompleteStreetNight(state);
