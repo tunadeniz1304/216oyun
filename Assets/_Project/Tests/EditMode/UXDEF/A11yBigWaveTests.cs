@@ -420,10 +420,11 @@ namespace HouseEdge.Tests.UXDEF
             Assert.AreEqual(0.28f, VignetteMath.StrengthAt(0.28f, 1.234f, true), 0.0001f);
             Assert.AreEqual(HeatStrobe.EdgeIntensity(90f), HeatStrobe.StaticRedEdgeAlpha(90f), 0.0001f);
             Assert.AreEqual(HeatStrobe.EdgeIntensity(90f) * 0.5f, HeatStrobe.StaticBlueEdgeAlpha(90f), 0.0001f);
-            Assert.AreEqual(HeatStrobe.StaticRedEdgeAlpha(75f), HeatStrobe.StaticRedEdgeAlpha(75f), 0.0001f);
+            Assert.AreEqual(HeatStrobe.EdgeIntensity(75f), HeatStrobe.StaticRedEdgeAlpha(75f), 0.0001f);
 
             // Kapaliyken eski (animasyonlu) davranis surer.
-            Assert.AreNotEqual(1f, FlickerMath.Evaluate(FlickerMode.BulbWarm, 1.1f, 0.2f, 0.06f, false), 0.0001f);
+            float animated = FlickerMath.Evaluate(FlickerMode.BulbWarm, 1.1f, 0.2f, 0.06f, false);
+            Assert.Greater(Mathf.Abs(animated - 1f), 0.0001f, "Reduce Motion kapaliyken titreme animasyonlu kalir");
         }
 
         [Test]

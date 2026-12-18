@@ -21,6 +21,13 @@ namespace HouseEdge.Tests.W3
         private const float PanelWidth = 1120f;
         private const float PanelHeight = 680f;
 
+        [SetUp]
+        public void SetUp()
+        {
+            // A11Y18-01 oncesi testlerden ayni karede kalan Esc tuketimini temizle.
+            ModalEscapeGuard.Reset();
+        }
+
         private static bool Overlaps(Rect a, Rect b)
         {
             return a.x + a.width > b.x + 0.01f && b.x + b.width > a.x + 0.01f
