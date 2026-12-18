@@ -1017,7 +1017,7 @@ namespace HouseEdge.UI
         public bool BeginBuyPlacement(ItemDefinitionData item, ItemQuality quality, ThemeKind theme)
         {
             ResolveReferences();
-            if (item == null || _buildManager == null) { Toast("Build manager is unavailable."); return false; }
+            if (item == null || _buildManager == null) { Toast("Can't place items right now — try again."); return false; }
             RoomInstanceState room = FirstRoom();
             if (room == null)
             {

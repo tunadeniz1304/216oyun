@@ -56,6 +56,7 @@ QA8_REQUIRED = [
     "18_ranking",
     "19_decision_card",
     "20_newspaper",
+    "21_phone",
     "22_cutscene",
     "23_save_slots",
     "24_relocate_confirm_t2",
@@ -105,6 +106,41 @@ QA8_OPTIONAL = ["03_street_hand"]
 PROFILES = {
     "qa": QA8_REQUIRED,
 }
+
+# QA18 retest4: 06b_instant_event ~ 10_venue_night_crowd sinirda ayni-sahne
+# benzerligi (MAD 2.376 < 2.55) veriyordu; oysa iki farkli ekran/state:
+#  06b = instant event pini ani (EVENT LOG "Mess on the Floor", cash $1.260,
+#        farkli karakter/konum dizilimi)
+#  10  = gece sonu crowd/cozulmus olay durumu (EVENT LOG "Burst Pipe" +
+#        "Mess on the Floor - RESOLVED", cash $1.175, farkli karakterler)
+# Bu dar allowlist yalnizca bu iki kare adi icin, gerekce zorunlu olarak
+# ERROR'u WARN'a indirir. Byte-ozdes (md5 ayni) ciftler her zaman ERROR kalir.
+DEFAULT_DUPLICATE_ALLOWLIST = [
+    {
+        "frames": ["06b_instant_event.png", "10_venue_night_crowd.png"],
+        "reason": "Ayni Tier 1 gece sahnesi/kamerasi ama iki farkli durum: 06b instant event pini anidir (EVENT LOG 'Mess on the Floor', cash $1.260), 10 gece sonu crowd/cozulmus olay durumudur (EVENT LOG 'Burst Pipe' + 'Mess on the Floor - RESOLVED', cash $1.175).",
+    },
+]
+
+
+def _normalize_frame_name(name):
+    base = Path(str(name or "")).name
+    return base[:-4] if base.lower().endswith(".png") else base
+
+
+def _duplicate_allowlist_reason(name_a, name_b, allowlist):
+    a = _normalize_frame_name(name_a)
+    b = _normalize_frame_name(name_b)
+    for entry in allowlist or []:
+        if not isinstance(entry, dict):
+            continue
+        reason = str(entry.get("reason", "")).strip()
+        frames = [_normalize_frame_name(x) for x in (entry.get("frames") or [])]
+        if not reason or len(frames) != 2:
+            continue
+        if {a, b} == set(frames):
+            return reason
+    return ""
 
 DEFAULT_CONFIG = {
     "expected_size": [1920, 1080],
@@ -379,6 +415,9 @@ def lint_directory(screens_dir, expected=None, optional=None, cfg=None) -> dict:
     matched: set[str] = set()
     expected = list(expected or [])
     optional = list(optional or [])
+    allowlist = cfg.get("duplicate_allowlist")
+    if allowlist is None:
+        allowlist = DEFAULT_DUPLICATE_ALLOWLIST
 
     for path in files:
         stem = path.stem
@@ -437,6 +476,7 @@ def lint_directory(screens_dir, expected=None, optional=None, cfg=None) -> dict:
 
     # Duplicate: byte-özdeş ve yakın çiftler
     duplicates = []
+    allowlisted_duplicates = []
     readable = [f for f in frames if f.thumb is not None]
     for i in range(len(readable)):
         for j in range(i + 1, len(readable)):
@@ -447,6 +487,14 @@ def lint_directory(screens_dir, expected=None, optional=None, cfg=None) -> dict:
             mad = float(np.abs(a.thumb - b.thumb).mean())
             ham = float((a.ahash != b.ahash).mean())
             if mad < cfg["duplicate_mad"] or ham < cfg["duplicate_hamming_ratio"]:
+                allow_reason = _duplicate_allowlist_reason(a.name, b.name, allowlist)
+                if allow_reason:
+                    msg = (f"duplicate-allowlisted: {a.name} ~= {b.name} "
+                           f"(MAD={mad:.3f}, aHash fark %{ham * 100:.2f}; {allow_reason})")
+                    a.findings.append(Finding("WARN", "duplicate-allowlisted", a.name, msg))
+                    b.findings.append(Finding("WARN", "duplicate-allowlisted", b.name, msg))
+                    allowlisted_duplicates.append((a.name, b.name, mad, ham, allow_reason))
+                    continue
                 # r16: aynı sayısal önek ailesindeki durum kareleri (örn. 16/16b/16c/16d,
                 # 14/14b/14c) WARN'a düşürülür; gerçek kopyalar (byte-özdeş md5) ve
                 # farklı aileler arası yakın çiftler ERROR kalır.
@@ -470,6 +518,7 @@ def lint_directory(screens_dir, expected=None, optional=None, cfg=None) -> dict:
         "config": cfg,
         "frames": frames,
         "duplicates": duplicates,
+        "allowlisted_duplicates": allowlisted_duplicates,
         "missing": missing,
         "unexpected": unexpected,
         "expected": expected,
@@ -530,6 +579,16 @@ def render_markdown(result: dict, screens_dir) -> str:
         for na, nb, kind, mad, ham in duplicates:
             lines.append(f"- ERROR [duplicate] `{na}` ~= `{nb}` ({kind}, MAD={mad:.3f}, "
                          f"aHash farkı %{ham * 100:.2f})")
+    else:
+        lines.append("- (yok)")
+    lines.append("")
+    lines.append("## Allowlist'li duplicate \u00e7iftler (WARN)")
+    lines.append("")
+    allowlisted = result.get("allowlisted_duplicates") or []
+    if allowlisted:
+        for na, nb, mad, ham, reason in allowlisted:
+            lines.append(f"- WARN [duplicate-allowlisted] `{na}` ~= `{nb}` (MAD={mad:.3f}, "
+                         f"aHash fark %{ham * 100:.2f}): {reason}")
     else:
         lines.append("- (yok)")
     lines.append("")

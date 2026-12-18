@@ -210,7 +210,7 @@ namespace HouseEdge.Simulation
                     CallerEn = "Kara Necmi",
                     PortraitId = "chr_kara_necmi_portrait_serious",
                     LineEn = "Your pockets sound emptier than a Sunday dock, kid. I can hear the gulls laughing.",
-                    SubLineEn = "A hundred will carry you to tomorrow. Do not spend it twice."
+                    SubLineEn = "Here's $100 to keep you in the game tonight. End the night under $10 and you owe me."
                 }
             };
         }

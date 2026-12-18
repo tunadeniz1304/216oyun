@@ -220,24 +220,9 @@ namespace HouseEdge.UI
             var lines = new List<string>();
             if (bundle == null) return lines;
 
-            if (bundle.HasCash && bundle.Cash != 0f)
-                lines.Add("Cash " + SignedMoney(bundle.Cash));
-            if (bundle.HasCashPercent && bundle.CashPercent != 0f)
-                lines.Add("Cash " + SignedNumber(bundle.CashPercent) + "%");
-            if (bundle.HasReputation && bundle.Reputation != 0f)
-                lines.Add("Reputation " + SignedNumber(bundle.Reputation));
-            if (bundle.HasHeat && bundle.Heat != 0f)
-                lines.Add("Heat " + SignedNumber(bundle.Heat));
-            if (bundle.HasSatisfaction && bundle.Satisfaction != 0f)
-                lines.Add("Satisfaction " + SignedNumber(bundle.Satisfaction));
-            if (bundle.HasTrust && bundle.Trust != 0f)
-                lines.Add("Customer Trust " + SignedNumber(bundle.Trust));
-            if (bundle.HasCommissionerRelation && bundle.CommissionerRelation != 0f)
-                lines.Add("Commissioner Relation " + SignedNumber(bundle.CommissionerRelation));
-            if (bundle.HasCreditScore && bundle.CreditScore != 0)
-                lines.Add("Credit Score " + SignedInt(bundle.CreditScore));
-            if (bundle.HasPrestige && bundle.Prestige != 0)
-                lines.Add("Prestige " + SignedInt(bundle.Prestige));
+            // QA18 / COPY18-04: skaler etkiler karar kartiyla ayni ortak
+            // formatter'dan gecer (Reputation 0-5 puan, Trust/Heat yuzde).
+            lines.AddRange(DecisionEffectPreview.FormatScalarEffectLines(bundle));
 
             if (bundle.VenueEffects != null)
             {

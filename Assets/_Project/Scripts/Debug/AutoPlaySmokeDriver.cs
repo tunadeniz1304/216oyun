@@ -726,6 +726,50 @@ namespace HouseEdge.SmokeTest
             UnityEngine.Debug.Log("[AutoPlaySmoke] ECONOMY street organic reach $500 (balance target, non-gating): " + organicDetail);
             Step("street organic economy loop", nightsUsed > 0 && !string.IsNullOrEmpty(economyTrail),
                 "nights=" + nightsUsed + " cash=" + CashOf(GameSession.Instance) + " targetReached=" + reached500);
+            // QA18 / HCI18-16: dusuk kasa (< $100) Necmi telefonu karesi (21_phone).
+            // Organik dongude kasa esigin altina inmeyebilir; Street modunda kasa
+            // $50'ye cekilip NarrativeDirector tetiklenir, telefon gercek
+            // CloseButton (GOT IT) ile kapatilir; ardindan top-up akisi devam eder.
+            if (SceneManager.GetActiveScene().name == "Street" && !_shotPhone)
+            {
+                GameSession sPhone = GameSession.Instance;
+                NarrativeDirector phoneDirector = FindInScene<NarrativeDirector>();
+                if (sPhone != null && sPhone.State != null && phoneDirector != null)
+                {
+                    int cashBeforePhone = CashOf(sPhone);
+                    if (cashBeforePhone >= NarrativeTriggers.NecmiLowCashThreshold)
+                    {
+                        int deltaPhone = 50 - cashBeforePhone;
+                        if (sPhone.ResourceEffects != null)
+                        {
+                            sPhone.ResourceEffects.ApplyDelta(sPhone.State, ResourceKind.Cash, deltaPhone);
+                        }
+                        FileLog("DEBUGCASH low-cash phone: cash " + cashBeforePhone + " -> " + CashOf(sPhone));
+                    }
+                    yield return DismissNarrative("street-before-lowcash-phone");
+                    phoneDirector.EvaluateNow();
+                    float phoneWaited = 0f;
+                    var phonePanel = FindInScene<PhoneCallPanel>();
+                    while (phoneWaited < 4f && (phonePanel == null || !phonePanel.IsOpen))
+                    {
+                        yield return new WaitForSecondsRealtime(0.25f);
+                        phoneWaited += 0.25f;
+                        phonePanel = FindInScene<PhoneCallPanel>();
+                    }
+                    bool phoneOpen = phonePanel != null && phonePanel.IsOpen;
+                    FileLog("DIAG low-cash phone open=" + phoneOpen + " waited=" + phoneWaited.ToString("0.0")
+                        + " cash=" + CashOf(sPhone) + " shot=" + _shotPhone);
+                    yield return DismissNarrative("street-lowcash-phone");
+                    Step("phone call low cash screenshot", _shotPhone,
+                        "open=" + phoneOpen + " shot=" + _shotPhone + " cashBefore=" + cashBeforePhone);
+                }
+                else
+                {
+                    FileLog("DIAG low-cash phone skipped: session=" + (sPhone != null)
+                        + " state=" + (sPhone != null && sPhone.State != null)
+                        + " director=" + (phoneDirector != null));
+                }
+            }
             // Bloklanma kestirmesi (yalnizca gerekliyse): 8 gecede $1,500'e
             // ulasilamadiysa ya da ilk mekan ($1,500) + Hi-Lo masasi ($400) icin
             // kasa yetersizse debug nakitle $3,000'a tamamla ve devam et.

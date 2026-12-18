@@ -1211,7 +1211,7 @@ namespace HouseEdge.UI
             if (item == null) return;
             if (EnsureBuildManager() == null)
             {
-                Toast("Build manager is unavailable.");
+                Toast("Can't place items right now — try again.");
                 return;
             }
             // Oda liste uretilirken degil tiklama aninda cozunur (bayat
@@ -1526,7 +1526,7 @@ namespace HouseEdge.UI
                 ? _debtManager.TryTakeBankLoan(_session.State, _session.Catalog, amount, out reason)
                 : _debtManager.TryTakeLoanShark(_session.State, _session.Catalog, amount, out reason);
             Toast(ok ? "Loan approved: " + HudTextFormatter.FormatCash(amount)
-                : "Loan refused (" + reason + ").");
+                : PlayerErrorMessages.LoanFailure(reason));
             if (_session != null) _session.RaiseStateChanged();
         }
 

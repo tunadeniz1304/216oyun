@@ -5,6 +5,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
 using HouseEdge.MiniGames;
 using HouseEdge.Simulation;
+using HouseEdge.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -178,7 +179,7 @@ namespace HouseEdge.Managers
             bool opened = _flow.TryOpenNight(out reason);
             if (!opened)
             {
-                WarnToast("Cannot open the night: " + reason);
+                WarnToast(PlayerErrorMessages.NightFailure(reason));
                 return false;
             }
             if (eventManager != null) eventManager.BeginNight();

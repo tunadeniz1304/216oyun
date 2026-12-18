@@ -1425,7 +1425,7 @@ namespace HouseEdge.UI
                 // Sessiz donme (BUG-03 belirti) yerine neden hem gorunur hem loglu olsun.
                 LastFailureReason = "missing_manager";
                 Debug.LogWarning("[CityMapPanel] CityMapController bulunamadi; mekan secimi yapilamadi.");
-                Toast("Cannot take this venue (missing_manager).");
+                Toast(PlayerErrorMessages.VenueFailure("missing_manager"));
                 Refresh();
                 return;
             }
@@ -1447,7 +1447,7 @@ namespace HouseEdge.UI
                 string reason = !string.IsNullOrEmpty(_controller.LastLockReasonEn)
                     ? _controller.LastLockReasonEn
                     : LastFailureReason;
-                Toast("Cannot take this venue (" + reason + ").");
+                Toast(PlayerErrorMessages.VenueFailure(reason));
                 Refresh();
             }
         }
@@ -1683,16 +1683,7 @@ namespace HouseEdge.UI
 
         public static string FormatPreviewFailure(string reasonCode)
         {
-            switch (reasonCode)
-            {
-                case "insufficient_cash": return "Not enough cash after the sale and costs.";
-                case "items_do_not_fit": return "Some items do not fit in the new venue.";
-                case "passive_not_eligible": return "The old venue can only be kept passive with a manager assigned.";
-                case "tier_skip": return "Tiers cannot be skipped — take the next tier first.";
-                case "already_owned": return "You already own this venue.";
-                case "city_map_locked": return "The city map is not open yet.";
-                default: return "Cannot relocate (" + (reasonCode ?? "unknown") + ").";
-            }
+            return PlayerErrorMessages.PreviewFailure(reasonCode);
         }
 
         private void ConfirmRelocation()
@@ -1707,7 +1698,7 @@ namespace HouseEdge.UI
             }
             else
             {
-                Toast("Cannot relocate (" + LastFailureReason + ").");
+                Toast(PlayerErrorMessages.RelocationFailure(LastFailureReason));
                 RefreshConfirmation();
             }
         }
@@ -1729,7 +1720,7 @@ namespace HouseEdge.UI
             {
                 LastFailureReason = "missing_manager";
                 Debug.LogWarning("[CityMapPanel] CityMapController bulunamadi; mekan secimi yapilamadi.");
-                Toast("Cannot take this venue (missing_manager).");
+                Toast(PlayerErrorMessages.VenueFailure("missing_manager"));
                 Refresh();
                 return;
             }

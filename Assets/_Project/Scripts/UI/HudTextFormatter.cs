@@ -5,6 +5,111 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.UI
 {
     /// <summary>
+    /// COPY18-34: oyuncuya gorunen hata/toast metinleri icin merkezi sozluk.
+    /// Ham snake_case reason kodlari ve exception mesajlari asla dogrudan
+    /// toast'a basilmaz; bilinmeyen kodlar guvenli oyuncu diline duser.
+    /// </summary>
+    public static class PlayerErrorMessages
+    {
+        public const string StreetActionUnavailable = "That move isn't available right now.";
+        public const string GenericUnavailable = "That move isn't available right now.";
+
+        public static string LoanFailure(string reasonCode)
+        {
+            switch ((reasonCode ?? "").Trim().ToLowerInvariant())
+            {
+                case "credit_score_too_low": return "Loan refused — your credit score is too low.";
+                case "credit_limit_exhausted": return "Loan refused — your credit limit is used up.";
+                case "amount_exceeds_limit": return "Loan refused — that's more than your credit limit allows.";
+                case "missed_installments": return "Loan refused — you have a missed installment.";
+                case "defaulted_history": return "Loan refused — the bank won't lend after a default.";
+                case "no_venue": return "Loan refused — you need an active venue to take a bank loan.";
+                case "invalid_principal": return "Enter a loan amount greater than $0.";
+                case "iou_already_open": return "You already owe Kara Necmi an IOU.";
+                case "invalid_state": return "Loan refused — it isn't available right now.";
+                default: return "Loan refused — it isn't available right now.";
+            }
+        }
+
+        public static string VenueFailure(string reasonOrSentence)
+        {
+            string reason = (reasonOrSentence ?? "").Trim();
+            // Pinlerden gelen hazir oyuncu cumlesi (bosluk icerir) aynen korunur.
+            if (reason.IndexOf(' ') >= 0) return reason;
+            switch (reason.ToLowerInvariant())
+            {
+                case "missing_manager": return "You can't take this venue yet — assign a manager to it first.";
+                case "insufficient_cash": return "Not enough cash after the sale and costs.";
+                case "items_do_not_fit": return "Some items do not fit in the new venue.";
+                case "passive_not_eligible": return "The old venue can only be kept passive with a manager assigned.";
+                case "tier_skip": return "You can't relocate there yet — move up one tier at a time.";
+                case "already_owned": return "You already own this venue.";
+                case "city_map_locked": return "The city map is not open yet.";
+                case "rival_venue": return "That venue belongs to a rival.";
+                case "locked": return "This venue isn't available yet.";
+                case "unknown_venue": return "That venue can't be found right now.";
+                case "invalid_argument": return "That venue can't be selected right now.";
+                default: return "You can't take this venue right now.";
+            }
+        }
+
+        public static string RelocationFailure(string reasonCode)
+        {
+            switch ((reasonCode ?? "").Trim().ToLowerInvariant())
+            {
+                case "insufficient_cash": return "Not enough cash after the sale and costs.";
+                case "items_do_not_fit": return "Some items do not fit in the new venue.";
+                case "passive_not_eligible": return "The old venue can only be kept passive with a manager assigned.";
+                case "tier_skip": return "You can't relocate there yet — move up one tier at a time.";
+                case "already_owned": return "You already own this venue.";
+                case "city_map_locked": return "The city map is not open yet.";
+                case "missing_manager": return "You can't take this venue yet — assign a manager to it first.";
+                case "rival_venue": return "That venue belongs to a rival.";
+                case "locked": return "This venue isn't available yet.";
+                case "unknown_venue": return "That venue can't be found right now.";
+                case "invalid_argument":
+                default: return "You can't relocate there right now.";
+            }
+        }
+
+        public static string PreviewFailure(string reasonCode)
+        {
+            return RelocationFailure(reasonCode);
+        }
+
+        public static string NightFailure(string reasonCode)
+        {
+            switch ((reasonCode ?? "").Trim().ToLowerInvariant())
+            {
+                case "game_over": return "This career is over.";
+                case "street_mode": return "You can't open a venue night from the street.";
+                case "not_in_plan_phase": return "The night is already running.";
+                case "not_configured":
+                case "simulator_missing":
+                default: return "You can't open the night right now — try again in a moment.";
+            }
+        }
+
+        public static string StreetReason(string reasonCode)
+        {
+            switch ((reasonCode ?? "").Trim().ToLowerInvariant())
+            {
+                case "game_closed_tonight": return "that spot is closed tonight.";
+                case "hand_limit_reached": return "you've played all the hands allowed here tonight.";
+                case "night_hand_limit_reached": return "no street hands left tonight.";
+                case "bet_below_minimum": return "the minimum bet is $10.";
+                case "bet_above_limit": return "that bet is above your street limit (see Max).";
+                case "session_unavailable":
+                case "night_not_begun":
+                case "not_street_mode":
+                case "invalid_street_game":
+                case "state_missing":
+                default: return "this game isn't available right now.";
+            }
+        }
+    }
+
+    /// <summary>
     /// HUD/rapor metin biçimlendirmesi (D-18 İngilizce). Saf C# sınıfı:
     /// Unity bağımlılığı yoktur, EditMode testlerinde doğrudan doğrulanır.
     /// </summary>

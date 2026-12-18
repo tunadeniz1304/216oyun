@@ -3839,33 +3839,65 @@ namespace HouseEdge.Editor
 
         private static void BuildPhoneCallPanel(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<PhoneCallPanel>();
+            var phone = root.gameObject.AddComponent<PhoneCallPanel>();
             AddModalDim(root);
             var panel = PanelRoot(ctx, root, "PhoneSheet", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-560f, -340f), new Vector2(560f, 340f), PanelVariant.Navy);
 
+            // QA18 / HCI18-16: telefon gorseli sol kolonda 3:4 (1152x1536) ve
+            // bozulmadan durur; portre/metin/satir/butonlar sag kolonda ayri
+            // dark zemin uzerinde kalir, metin gorselin ustune binmez.
             var template = Child(panel, "TemplateImage", typeof(RectTransform), typeof(Image));
             var templateImage = template.GetComponent<Image>();
             Sprite sprite = FindSprite(ctx, "ui_phone_template");
             if (sprite != null) templateImage.sprite = sprite;
-            AddRect(template, panel, "TemplateImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            templateImage.preserveAspect = true;
+            PlaceFixed(template, 36f, 40f, 450f, 600f);
 
             var portrait = Child(panel, "PortraitImage", typeof(RectTransform), typeof(Image));
             var portraitImage = portrait.GetComponent<Image>();
             portraitImage.preserveAspect = true;
-            Sprite portraitSprite = FindSprite(ctx, "chr_commissioner_haydar_portrait_neutral");
-            if (portraitSprite != null) portraitImage.sprite = portraitSprite;
-            PlaceFixed(portrait, 48f, 64f, 300f, 300f);
+            // Varsayilan portre yok: SceneBuilder asagida gercek karakter
+            // sprite'larini seri alanlara baglar; eslesmeyen aramada panel
+            // yanlis kisiyi (komiser) gostermez.
+            portraitImage.sprite = null;
+            PlaceFixed(portrait, 520f, 56f, 164f, 164f);
 
-            var caller = MakeText(ctx, panel, "CallerText", "", 34f, TextAlignmentOptions.Left, true, UiTheme.Light100);
-            PlaceFixed(caller.gameObject, 384f, 64f, 680f, 48f);
-            MakeText(ctx, panel, "LineText", "", 28f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalText);
-            PlaceFixed(panel.transform.Find("LineText").gameObject, 384f, 128f, 680f, 260f);
-            MakeText(ctx, panel, "SubLineText", "", 22f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalMuted);
-            PlaceFixed(panel.transform.Find("SubLineText").gameObject, 384f, 404f, 680f, 80f);
+            var caller = MakeText(ctx, panel, "CallerText", "", 32f, TextAlignmentOptions.Left, true, UiTheme.Light100);
+            caller.enableAutoSizing = true;
+            caller.fontSizeMax = 32f;
+            caller.fontSizeMin = 22f;
+            caller.textWrappingMode = TextWrappingModes.NoWrap;
+            caller.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(caller.gameObject, 708f, 76f, 364f, 48f);
 
-            MakeButton(ctx, panel, "CloseButton", "HANG UP", 24f, ButtonVariant.Primary);
+            var line = MakeText(ctx, panel, "LineText", "", 24f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalText);
+            line.enableAutoSizing = true;
+            line.fontSizeMax = 24f;
+            line.fontSizeMin = 18f;
+            line.lineSpacing = 3f;
+            line.textWrappingMode = TextWrappingModes.Normal;
+            line.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(line.gameObject, 520f, 248f, 560f, 160f);
+
+            var subLine = MakeText(ctx, panel, "SubLineText", "", 22f, TextAlignmentOptions.TopLeft, true, UiTheme.Amber300);
+            subLine.enableAutoSizing = true;
+            subLine.fontSizeMax = 22f;
+            subLine.fontSizeMin = 17f;
+            subLine.lineSpacing = 2f;
+            subLine.textWrappingMode = TextWrappingModes.Normal;
+            subLine.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(subLine.gameObject, 520f, 424f, 560f, 104f);
+
+            MakeButton(ctx, panel, "CloseButton", "GOT IT", 24f, ButtonVariant.Primary);
             PlaceFixed(panel.transform.Find("CloseButton").gameObject, 780f, 584f, 260f, 56f);
+
+            SetSerializedRef(phone, "portraitCommissioner",
+                FindSprite(ctx, "chr_commissioner_haydar_portrait_angry", "chr_commissioner_haydar_portrait_neutral"));
+            SetSerializedRef(phone, "portraitRiza",
+                FindSprite(ctx, "chr_tefeci_riza_portrait_cold", "chr_tefeci_riza_portrait_friendly"));
+            SetSerializedRef(phone, "portraitNecmi",
+                FindSprite(ctx, "chr_kara_necmi_portrait_serious", "chr_kara_necmi_portrait_neutral"));
         }
 
         private static void BuildCutscenePanel(BuilderContext ctx, Transform root)

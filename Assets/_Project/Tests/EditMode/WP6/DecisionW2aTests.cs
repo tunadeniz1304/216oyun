@@ -187,11 +187,11 @@ namespace HouseEdge.Tests
             Assert.AreEqual(6, entries.Count);
             string line = DecisionEffectPreview.FormatLine(bundle);
             StringAssert.Contains("Cash -$180", line);
-            StringAssert.Contains("Heat +5", line);
-            StringAssert.Contains("Reputation -3", line);
-            StringAssert.Contains("Trust +6", line);
-            StringAssert.Contains("Commissioner +12", line);
-            StringAssert.Contains("Credit +2", line);
+            StringAssert.Contains("Heat +5%", line);
+            StringAssert.Contains("Reputation -0.15", line);
+            StringAssert.Contains("Customer Trust +6%", line);
+            StringAssert.Contains("Commissioner relation +12", line);
+            StringAssert.Contains("Credit score +2", line);
 
             string rich = DecisionEffectPreview.FormatRichLine(bundle);
             StringAssert.Contains("#7be495", rich, "pozitif yeşil");
@@ -206,6 +206,21 @@ namespace HouseEdge.Tests
 
             var percent = new EventEffectBundleData { HasCashPercent = true, CashPercent = -10f };
             StringAssert.Contains("Cash -10%", DecisionEffectPreview.FormatLine(percent));
+
+            // COPY18-04: karar karti HUD/rapor olceginde gosterir (0-100 ham puan degil).
+            var scaled = new EventEffectBundleData
+            {
+                HasReputation = true, Reputation = 2f,
+                HasTrust = true, Trust = 6f,
+                HasHeat = true, Heat = 3f,
+                HasSatisfaction = true, Satisfaction = -8f
+            };
+            string scaledLine = DecisionEffectPreview.FormatLine(scaled);
+            StringAssert.Contains("Reputation +0.1", scaledLine);
+            StringAssert.Contains("Customer Trust +6%", scaledLine);
+            StringAssert.Contains("Heat +3%", scaledLine);
+            StringAssert.Contains("Guest satisfaction -8", scaledLine);
+            StringAssert.DoesNotContain("Reputation +2", scaledLine);
         }
 
         // --- Etki uygulama + rapor verisi --------------------------------------

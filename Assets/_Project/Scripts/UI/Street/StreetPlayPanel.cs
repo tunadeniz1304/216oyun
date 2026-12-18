@@ -294,7 +294,7 @@ namespace HouseEdge.UI
         {
             if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction) return;
             AudioManager.Click();
-            if (_streetController == null) { Toast("Street controller is not ready."); return; }
+            if (_streetController == null) { Toast("This table isn't ready yet — try again in a moment."); return; }
             int bet = StreetBetChips.Clamp(_bet, MinBetNow(), MaxBetNow());
             string reason;
             IMiniGameSession session;
@@ -556,7 +556,9 @@ namespace HouseEdge.UI
             }
             catch (System.InvalidOperationException ex)
             {
-                Toast("That move is not available: " + ex.Message);
+                // COPY18-34: istisna metni oyuncuya sizmasin; ayrinti yalniz gelistirici logunda.
+                Debug.LogWarning("[StreetPlayPanel] move rejected: " + ex.Message);
+                Toast(PlayerErrorMessages.StreetActionUnavailable);
                 RefreshTable();
                 return;
             }
@@ -633,7 +635,7 @@ namespace HouseEdge.UI
             }
             if (_reflexView == null || _keyboardAdapter == null)
             {
-                Toast("Keyboard challenge is not ready.");
+                Toast("The cheat challenge isn't ready — try again.");
                 return;
             }
             if (_selectedKind == GameKind.StreetCraps && string.IsNullOrEmpty(_pendingCrapsGuess))
@@ -807,7 +809,7 @@ namespace HouseEdge.UI
             if (_tableView != null && _tableView.IsTableOpen) CloseTableModal();
             UiLookup.SetActive(transform, "CaughtPanel", false);
             StreetNightReport report = _streetController.CompleteNight();
-            if (report == null) { Toast("Nothing to close out."); return; }
+            if (report == null) { Toast("There's nothing to close out tonight."); return; }
             _nightController.CompleteStreetNight(report);
         }
 
@@ -935,7 +937,7 @@ namespace HouseEdge.UI
                     return "Cheat: type " + StreetSequenceDisplay.FormatTarget(ShellCheatSequence(cheatSkill))
                         + " to mark the cup.";
                 case GameKind.HighCard: return "Cheat: slap Space when the spotter blinks to load the draw.";
-                default: return "Cheat: keyboard only (D-08).";
+                default: return "Cheat: keyboard only.";
             }
         }
 
@@ -956,16 +958,7 @@ namespace HouseEdge.UI
 
         private static string ReasonText(string reasonCode)
         {
-            switch (reasonCode)
-            {
-                case "game_closed_tonight": return "that spot is closed tonight.";
-                case "hand_limit_reached": return "hand limit reached here tonight.";
-                case "night_hand_limit_reached": return "no street hands left tonight.";
-                case "bet_below_minimum": return "minimum bet is $10.";
-                case "bet_above_limit": return "bet above your street limit (see Max).";
-                case "session_unavailable": return "game unavailable.";
-                default: return reasonCode ?? "unavailable.";
-            }
+            return PlayerErrorMessages.StreetReason(reasonCode);
         }
     }
 }
