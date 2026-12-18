@@ -5,11 +5,9 @@ using UnityEngine;
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Gece açıkken masasına yürüyen chibi müşterinin görünümü (UX-C / P5, H-12).
-    /// Yol bulma yoktur: kapı konumundan koltuğa izometrik iki bacaklı görsel
-    /// yolla (önce bir izometrik eksen, sonra diğeri) ilerler, varınca kısa bir
-    /// "oturma" squash'ıyla oturur; gece sonunda kapıya dönüp yok olur (controller
-    /// temizler). Hareket yönüne göre flipX D-25 ile uyumludur (sol/sağ ayna).
+    /// Kapıdan koltuşa planlanan hücreleri izler. Erken çıkışta dahi yalnız
+    /// yürünmüş kesimi tersine izler ve kapıda controller tarafından temizlenir.
+    /// Hareket yönüne göre flipX D-25 ile uyumludur (sol/sağ ayna).
     /// RP-1: görünür chibi boyu 1.10 wu (≈90 px @1080p), ayak tabanı koltuk
     /// noktasına oturur ve altına temas gölgesi düşer.
     /// FP-1: yürürken adım zıplaması (~4 px, ~2.5 adım/sn), temas anında kısa
@@ -32,11 +30,17 @@ namespace HouseEdge.UI
 
         private SpriteRenderer _renderer;
         private SpriteRenderer _shadow;
-        private Vector3 _seatPosition;
-        private Vector3 _doorPosition;
-        private bool _walkToActive;
+        private IsoWorldPosition[] _route;
+        private Vector3 _origin;
+        private Vector3 _feet;
+        private int _next;
+        private Color _tint;
         private bool _exiting;
         private bool _arrivedAtDoor;
+        private bool _walkToActive;
+        private bool _moving;
+        private bool _inboundHadPath;
+        private bool _fadeFromStart;
         // P11C/P12 oturma pozu: koltukta yürüyüş sprite'ının yerine geçer; yoksa yürüyüş sprite'ı kalır.
         private Sprite _walkSprite;
         private Sprite _seatedSprite;
@@ -46,22 +50,16 @@ namespace HouseEdge.UI
         // FP-1: mantıksal taban (ayak) noktası animasyondan ayrıdır; görünür
         // kayma transform.position'a fark (delta) olarak eklenir. Böylece
         // CrowdIdleBob'un LateUpdate'te eklediği bob farkı korunur.
-        private Vector3 _groundPosition;
-        private Vector3 _pathCorner;
-        private Vector3 _pathEnd;
-        private int _legIndex;
-        private bool _pathActive;
-        private bool _inboundHadPath;
-        private bool _sitActive;
-        private float _sitElapsed;
+        private Vector3 _appliedFeet;
+        private Vector3 _appliedVisualOffset;
+        private Vector3 _baseScale = Vector3.one;
+        private float _liftBase;
+        private float _bounceWorld;
         private float _speedScale = 1f;
         private float _stepPhase;
         private float _walkTime;
-        private float _bounceWorld;
-        private Vector3 _baseScale = Vector3.one;
-        private float _liftBase;
-        private Vector3 _appliedGroundPosition;
-        private Vector3 _appliedVisualOffset;
+        private bool _sitActive;
+        private float _sitElapsed;
         private float _currentScaleX = 1f;
         private float _currentScaleY = 1f;
         private float _visualRotationZ;
@@ -76,11 +74,11 @@ namespace HouseEdge.UI
         /// <summary>FP-1: yürüyüş yalpalama/oturma dönüşü; CrowdIdleBob buna ekler.</summary>
         public float VisualRotationZ { get { return _visualRotationZ; } }
         /// <summary>FP-1b: gezinme/yürüyüş yolu sürüyor mu (kapı→koltuk, ambient hedef, çıkış)?</summary>
-        public bool IsMoving { get { return _pathActive; } }
+        public bool IsMoving { get { return _moving; } }
         /// <summary>FP-1b: mantıksal ayak tabanı (animasyon/bob hariç).</summary>
-        public Vector3 GroundPosition { get { return _groundPosition; } }
+        public Vector3 GroundPosition { get { return _feet; } }
         /// <summary>FP-1: oturma squash'ı bitince ya da duran ayakta figürde idle bob devralabilir.</summary>
-        public bool CanIdleBob { get { return !_pathActive && !_sitActive && !_exiting && !_arrivedAtDoor; } }
+        public bool CanIdleBob { get { return !_moving && !_sitActive && !_exiting && !_arrivedAtDoor; } }
 
         /// <summary>Kapıya vardıktan sonra controller'ın temizlik için tetiklediği olay.</summary>
         public event Action<CustomerView> ArrivedAtDoor;
@@ -100,38 +98,63 @@ namespace HouseEdge.UI
         public void Configure(int customerIndex, string spriteKey, Sprite sprite, Color tint,
             Vector3 doorPosition, Vector3 seatPosition, int sortingOrder)
         {
-            Configure(customerIndex, spriteKey, sprite, tint, doorPosition, seatPosition, sortingOrder, null, "");
+            _feet = doorPosition;
+            Configure(customerIndex, spriteKey, sprite, tint, doorPosition, sortingOrder, null, "");
+            UpdateFlip(doorPosition, seatPosition);
         }
 
-        public void Configure(int customerIndex, string spriteKey, Sprite sprite, Color tint,
-            Vector3 doorPosition, Vector3 seatPosition, int sortingOrder,
+        public void ConfigureRoute(VenueCustomerAssignment assignment, Vector3 origin, Sprite sprite,
+            Color tint, Sprite seatedSprite)
+        {
+            _origin = origin;
+            _route = assignment.Route;
+            _next = _route != null && _route.Length > 1 ? 1 : 0;
+            _feet = Point(0);
+            _tint = tint;
+            bool hadPath = _route != null && _route.Length > 1
+                && Vector3.Distance(Point(0), Point(_route.Length - 1)) > 0.02f;
+            Configure(assignment.CustomerIndex, assignment.SpriteKey, sprite, tint, _feet,
+                VenueSorting.WalkingOrder(_route[0].Y), seatedSprite, assignment.SeatedSpriteKey);
+            _inboundHadPath = hadPath;
+            _fadeFromStart = true;
+            _moving = hadPath;
+            if (_route != null && _route.Length > 1)
+            {
+                UpdateFlip(_feet, Point(_next));
+                UpdateFootPosition();
+                ApplyPose(1f, 1f, 0f, 0f, 1f);
+            }
+        }
+
+        private Vector3 Point(int index)
+        {
+            return _origin + new Vector3(_route[index].X, _route[index].Y, 0f);
+        }
+
+        private void Configure(int customerIndex, string spriteKey, Sprite sprite, Color tint,
+            Vector3 doorPosition, int sortingOrder,
             Sprite seatedSprite, string seatedSpriteKey)
         {
             CustomerIndex = customerIndex;
             SpriteKey = spriteKey ?? "";
+            _tint = tint;
             _walkSprite = sprite;
             _seatedSprite = seatedSprite != null && !object.ReferenceEquals(seatedSprite, sprite) ? seatedSprite : null;
             _seatedSpriteKey = _seatedSprite != null ? (seatedSpriteKey ?? "") : "";
             _seatedSpriteApplied = false;
-            _doorPosition = doorPosition;
-            _seatPosition = seatPosition;
             _exiting = false;
             _arrivedAtDoor = false;
             _walkToActive = false;
+            _moving = false;
+            _sitActive = false;
+            _sitElapsed = 0f;
+            _inboundHadPath = false;
+            _fadeFromStart = false;
             IsSeated = false;
             // FP-1: müşteri başına deterministik hız ±%15 ve adım fazı.
             _speedScale = CrowdWalkMath.SpeedScaleFor(customerIndex);
             _stepPhase = CrowdWalkMath.StepPhaseFor(customerIndex);
             _walkTime = 0f;
-            _groundPosition = doorPosition;
-            _pathEnd = seatPosition;
-            _pathCorner = CrowdWalkMath.IsoCorner(doorPosition, seatPosition);
-            _legIndex = 0;
-            _pathActive = true;
-            _sitActive = false;
-            _sitElapsed = 0f;
-            float pathDistance = Vector3.Distance(doorPosition, seatPosition);
-            _inboundHadPath = pathDistance > 0.02f;
             _currentScaleX = 1f;
             _currentScaleY = 1f;
             _visualRotationZ = 0f;
@@ -155,11 +178,11 @@ namespace HouseEdge.UI
             }
             transform.localScale = _baseScale;
             transform.localRotation = Quaternion.identity;
-            _appliedGroundPosition = doorPosition;
+            _appliedFeet = doorPosition;
             _appliedVisualOffset = new Vector3(0f, _liftBase, 0f);
             transform.position = doorPosition + _appliedVisualOffset;
             EnsureShadow(sortingOrder);
-            UpdateFlip(doorPosition, seatPosition);
+            ApplyShadowPose(1f);
         }
 
         public void SetFacing(bool faceLeft)
@@ -175,9 +198,10 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// FP-1b: genel gezinme API'si — mevcut ayak tabanından hedefe FP-1
-        /// izometrik iki bacaklı yoluyla yürür (adım zıplaması/squash/yalpalama).
-        /// Varışta oturma pozu/squash'ı uygulanmaz; ayakta idle bob'a döner.
+        /// FP-1b: genel gezinme API'si — mevcut ayak tabanından hedefe yürür.
+        /// Hareket #171 rota noktaları üzerinden ilerler (iki noktalı dünya hedefi);
+        /// görsel his (adım zıplaması/squash/yalpalama) korunur. Varışta oturma
+        /// pozu/squash'ı uygulanmaz; ayakta idle bob'a döner.
         /// </summary>
         public void WalkTo(Vector3 target)
         {
@@ -187,140 +211,137 @@ namespace HouseEdge.UI
             _sitElapsed = 0f;
             ApplySeatedSprite(false);
             if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
-            Vector3 start = _groundPosition;
-            _pathEnd = target;
-            _legIndex = 0;
-            _walkTime = 0f;
+            if (_bounceWorld <= 0f) _bounceWorld = ResolveBounceWorld();
+            Vector3 start = _feet;
+            _walkToActive = false;
+            _fadeFromStart = false;
             if (Vector3.Distance(start, target) <= 0.02f)
             {
-                _groundPosition = target;
-                _pathCorner = target;
-                _pathActive = false;
-                _walkToActive = false;
+                _feet = target;
+                _route = null;
+                _next = 0;
+                _moving = false;
+                _inboundHadPath = false;
+                UpdateFootPosition();
                 ApplyPose(1f, 1f, 0f, 0f, 1f);
                 return;
             }
-            _pathCorner = CrowdWalkMath.IsoCorner(start, target);
-            _pathActive = true;
+            _route = new IsoWorldPosition[2];
+            _route[0] = new IsoWorldPosition(start.x - _origin.x, start.y - _origin.y);
+            _route[1] = new IsoWorldPosition(target.x - _origin.x, target.y - _origin.y);
+            _next = 1;
             _walkToActive = true;
+            _moving = true;
+            _inboundHadPath = false;
+            _walkTime = 0f;
+            UpdateFlip(start, target);
             ApplyPose(1f, 1f, 0f, 0f, 1f);
-            UpdateFlip(start, _pathCorner);
         }
 
         public void BeginExit()
         {
             if (_exiting) return;
             _exiting = true;
+            _next = Mathf.Max(0, _next - 1);
             IsSeated = false;
             _sitActive = false;
             _sitElapsed = 0f;
             _walkToActive = false;
             ApplySeatedSprite(false);
-            // Çıkış yolu mevcut taban noktadan kapıya iki izometrik bacaklıdır;
-            // yürüyüş animasyonu yeniden başlar.
-            _pathCorner = CrowdWalkMath.IsoCorner(_groundPosition, _doorPosition);
-            _pathEnd = _doorPosition;
-            _legIndex = 0;
-            _pathActive = true;
+            _moving = _route != null && _route.Length > 1;
             _walkTime = 0f;
+            if (_route != null && _route.Length > 0) UpdateFlip(_feet, Point(_next));
             ApplyPose(1f, 1f, 0f, 0f, 1f);
-            UpdateFlip(_groundPosition, _pathCorner);
         }
 
         private void Update()
         {
             if (_arrivedAtDoor) return;
-            if (_pathActive)
+            if (_moving)
             {
-                TickWalk();
+                Advance(Time.deltaTime);
                 return;
             }
             if (_sitActive) TickSit();
         }
 
-        private void TickWalk()
+        public void Advance(float deltaTime)
         {
-            float budget = moveSpeed * _speedScale * Time.deltaTime;
-            if (AdvancePath(budget))
+            if (_route == null || IsSeated || _arrivedAtDoor || !_moving) return;
+            float dt = Mathf.Max(0f, deltaTime);
+            float step = moveSpeed * _speedScale * dt;
+            bool arrivedAtSeat = false;
+            bool arrivedAtTarget = false;
+            while (step > 0f)
             {
-                OnReachedPathEnd();
-                return;
-            }
-            _walkTime += Time.deltaTime;
-            UpdateFlip(_groundPosition, CurrentLegTarget());
-            ApplyWalkPose();
-        }
-
-        private Vector3 CurrentLegTarget()
-        {
-            return _legIndex == 0 ? _pathCorner : _pathEnd;
-        }
-
-        // Bütçeyi bacaklar arasında taşırarak izometrik köşe üzerinden ilerler.
-        private bool AdvancePath(float budget)
-        {
-            float remaining = Mathf.Max(0f, budget);
-            while (_legIndex < 2)
-            {
-                Vector3 target = _legIndex == 0 ? _pathCorner : _pathEnd;
-                Vector3 toTarget = target - _groundPosition;
-                float distance = toTarget.magnitude;
-                if (distance <= PathArrivalEpsilon)
+                Vector3 target = Point(_next);
+                UpdateFlip(_feet, target);
+                float distance = Vector3.Distance(_feet, target);
+                _feet = Vector3.MoveTowards(_feet, target, step);
+                if (step < distance) break;
+                step -= distance;
+                if (_exiting && _next == 0)
                 {
-                    _groundPosition = target;
-                    _legIndex++;
-                    continue;
+                    _arrivedAtDoor = true;
+                    break;
                 }
-                if (remaining >= distance)
+                if (!_exiting && _next == _route.Length - 1)
                 {
-                    _groundPosition = target;
-                    remaining -= distance;
-                    _legIndex++;
-                    continue;
+                    if (_walkToActive) arrivedAtTarget = true;
+                    else arrivedAtSeat = true;
+                    break;
                 }
-                _groundPosition += toTarget * (remaining / distance);
-                return false;
+                _next += _exiting ? -1 : 1;
             }
-            return true;
-        }
-
-        private void OnReachedPathEnd()
-        {
-            _pathActive = false;
-            if (_exiting)
+            _walkTime += dt;
+            UpdateFootPosition();
+            if (_arrivedAtDoor)
             {
-                _groundPosition = _doorPosition;
-                _arrivedAtDoor = true;
+                _moving = false;
+                _walkToActive = false;
+                _sitActive = false;
+                _sitElapsed = 0f;
+                IsSeated = false;
+                ApplySeatedSprite(false);
                 ApplyPose(1f, 1f, 0f, 0f, 1f);
                 if (ArrivedAtDoor != null) ArrivedAtDoor(this);
                 return;
             }
-            if (_walkToActive)
+            if (arrivedAtTarget)
             {
+                _moving = false;
                 _walkToActive = false;
-                _groundPosition = _pathEnd;
                 IsSeated = false;
                 _sitActive = false;
                 _sitElapsed = 0f;
+                _route = null;
+                _next = 0;
                 ApplySeatedSprite(false);
+                UpdateFootPosition();
                 ApplyPose(1f, 1f, 0f, 0f, 1f);
                 if (ArrivedAtTarget != null) ArrivedAtTarget(this);
                 return;
             }
-            _groundPosition = _seatPosition;
-            IsSeated = true;
-            ApplySeatedSprite(true);
-            if (_inboundHadPath)
+            if (arrivedAtSeat)
             {
-                _sitActive = true;
-                _sitElapsed = 0f;
-                ApplySitPose(0f);
+                IsSeated = true;
+                _moving = false;
+                ApplySeatedSprite(true);
+                UpdateFootPosition();
+                if (_inboundHadPath)
+                {
+                    _sitActive = true;
+                    _sitElapsed = 0f;
+                    ApplySitPose(0f);
+                }
+                else
+                {
+                    _sitActive = false;
+                    ApplyPose(1f, 1f, 0f, 0f, 1f);
+                }
+                return;
             }
-            else
-            {
-                _sitActive = false;
-                ApplyPose(1f, 1f, 0f, 0f, 1f);
-            }
+            ApplyWalkPose();
         }
 
         private void TickSit()
@@ -368,11 +389,31 @@ namespace HouseEdge.UI
             transform.localScale = new Vector3(_baseScale.x * scaleX, _baseScale.y * scaleY, _baseScale.z);
             transform.localRotation = Quaternion.Euler(0f, 0f, rotationZ);
             Vector3 visualOffset = new Vector3(0f, _liftBase * scaleY + bounceWorld, 0f);
-            Vector3 delta = (_groundPosition - _appliedGroundPosition) + (visualOffset - _appliedVisualOffset);
+            Vector3 delta = (_feet - _appliedFeet) + (visualOffset - _appliedVisualOffset);
             if (delta.sqrMagnitude > 0.0000000001f) transform.position += delta;
-            _appliedGroundPosition = _groundPosition;
+            _appliedFeet = _feet;
             _appliedVisualOffset = visualOffset;
             ApplyShadowPose(shadowFactor);
+        }
+
+        private void UpdateFootPosition()
+        {
+            int order = VenueSorting.WalkingOrder(_feet.y - _origin.y);
+            if (_renderer != null) _renderer.sortingOrder = order;
+            if (_shadow != null) _shadow.sortingOrder = order - 1;
+            float alpha = 1f;
+            if (_fadeFromStart && _route != null && _route.Length > 0)
+            {
+                alpha = Mathf.Clamp01(Vector3.Distance(_feet, Point(0)) / 0.3f);
+            }
+            if (_renderer != null)
+            {
+                _renderer.color = new Color(_tint.r, _tint.g, _tint.b, _tint.a * alpha);
+            }
+            if (_shadow != null)
+            {
+                _shadow.color = new Color(0f, 0f, 0f, 0.32f * alpha);
+            }
         }
 
         // Oturma pozu yalnız koltuktayken (ve çıkışta değilken) yürüyüş sprite'ının
@@ -405,6 +446,9 @@ namespace HouseEdge.UI
             return CrowdLifeMath.PixelsToWorld(CrowdWalkMath.BouncePixels, Screen.height, cam.orthographicSize);
         }
 
+        // Sprite pivotu merkezdedir; ayak tabanı tuvalin altından ~%10
+        // içeridedir. Taban noktası hedefe otursun diye gövde o kadar yukarı
+        // kaldırılır (ölçeklenmiş yerel birim).
         private void ApplySpriteScale(Sprite sprite)
         {
             if (sprite == null) return;

@@ -256,8 +256,9 @@ namespace HouseEdge.Editor
         }
 
         // UX-C: chibi müşteri/personel sprite'ları Art/Generated'dan kalabalık
-        // denetleyicisinin seri dizilerine yazılır (yoksa çalışma anı yer tutucu).
-        private static void FillVenueCrowdSprites(VenueCrowdController crowd)
+        // denetleyicisinin seri dizilerine yazılır. VEN-V-01: aynı bağlama
+        // build/Play mode sahne işlemede de koşar (VenueCrowdSpriteBinder).
+        internal static void FillVenueCrowdSprites(VenueCrowdController crowd)
         {
             var customers = new List<UnityEngine.Object>();
             var staff = new List<UnityEngine.Object>();
@@ -267,6 +268,46 @@ namespace HouseEdge.Editor
             CollectCharacterSprites("chr_staff_", staff);
             SetSerializedSpriteArray(crowd, "customerSprites", customers);
             SetSerializedSpriteArray(crowd, "staffSprites", staff);
+            crowd.InvalidateCrowdSpriteCache();
+        }
+
+        // VEN-V-01: tam yeniden üretim (Rebuild All Scenes) olmadan yalnız
+        // Venue.unity'deki kalabalık sprite dizilerini Art/Generated'a eşitler.
+        [MenuItem("House Edge/Build/Refresh Venue Crowd Sprites")]
+        public static void RefreshVenueCrowdSprites()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("[SceneBuilder] Venue kalabalık sprite'ları Play mode'da yenilenmez.");
+                return;
+            }
+            string path = ScenesFolder + "/Venue.unity";
+            Scene scene = SceneManager.GetSceneByPath(path);
+            bool openedHere = !scene.IsValid() || !scene.isLoaded;
+            if (!openedHere && scene.isDirty)
+            {
+                Debug.LogWarning("[SceneBuilder] Venue.unity'de kaydedilmemiş değişiklik var, sprite'lar yenilenmedi.");
+                return;
+            }
+            if (openedHere) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
+            {
+                int count = VenueCrowdSpriteBinder.BindScene(scene);
+                if (count == 0)
+                {
+                    Debug.LogWarning("[SceneBuilder] Venue.unity içinde VenueCrowdController bulunamadı.");
+                    return;
+                }
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (EditorSceneManager.SaveScene(scene))
+                    Debug.Log("[SceneBuilder] Venue kalabalık sprite'ları yenilendi (" + count + " denetleyici).");
+                else
+                    Debug.LogError("[SceneBuilder] Venue.unity kaydedilemedi.");
+            }
+            finally
+            {
+                if (openedHere) EditorSceneManager.CloseScene(scene, true);
+            }
         }
 
         // INT-VENUE: gece dünya VFX sayfaları (P12 fx_venue_* 4x2) — VenueNightFx
@@ -285,6 +326,8 @@ namespace HouseEdge.Editor
             foreach (string guid in guids)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
+                // Önek dışı dokuları hiç yükleme (Play mode sahne işlemede de koşar).
+                if (!Path.GetFileName(path).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 if (sprite != null && sprite.name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 {

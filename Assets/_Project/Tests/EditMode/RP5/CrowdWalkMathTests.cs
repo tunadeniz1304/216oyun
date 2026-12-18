@@ -8,8 +8,8 @@ namespace HouseEdge.Tests
 {
     /// <summary>
     /// FP-1 yürüyüş hissi saf eğri testleri: adım zıplaması, temas squash/stretch,
-    /// ±4° yalpalama, oturma squash'ı, gölge küçülmesi, deterministik hız/faz,
-    /// Reduce Motion azaltması ve izometrik iki bacaklı yol köşesi.
+    /// ±4° yalpalama, oturma squash'ı, gölge küçülmesi, deterministik hız/faz ve
+    /// Reduce Motion azaltması. (Yol #171 rota sistemindendir; IsoCorner kaldırıldı.)
     /// </summary>
     public class CrowdWalkMathTests
     {
@@ -170,62 +170,6 @@ namespace HouseEdge.Tests
             Assert.AreNotEqual(CrowdWalkMath.SpeedScaleFor(3), CrowdWalkMath.SpeedScaleFor(4));
             Assert.AreNotEqual(CrowdWalkMath.StepPhaseFor(3), CrowdWalkMath.StepPhaseFor(4));
             Assert.AreEqual(CrowdWalkMath.Hash01(-5, 1), CrowdWalkMath.Hash01(-5, 1));
-        }
-
-        [Test]
-        public void IsoCornerFormsTwoAxisAlignedLegsOnIsometricGrid()
-        {
-            var start = new Vector3(-1f, -3f, 0f);
-            var target = new Vector3(2.3f, 0.7f, 0f);
-            Vector3 corner = CrowdWalkMath.IsoCorner(start, target);
-            AssertAxisAligned(start, corner, true);
-            AssertAxisAligned(corner, target, false);
-            Assert.Greater(Vector3.Distance(start, corner), 0.001f);
-            Assert.Greater(Vector3.Distance(corner, target), 0.001f);
-            // İki bacağın vektör toplamı hedefi verir.
-            Vector3 sum = (corner - start) + (target - corner);
-            Assert.AreEqual(target.x, start.x + sum.x, 0.0001f);
-            Assert.AreEqual(target.y, start.y + sum.y, 0.0001f);
-
-            Vector3 yFirstCorner = CrowdWalkMath.IsoCorner(start, target, true);
-            AssertAxisAligned(start, yFirstCorner, false);
-            AssertAxisAligned(yFirstCorner, target, true);
-            Assert.AreEqual(target.x, yFirstCorner.x + (target.x - yFirstCorner.x), 0.0001f);
-        }
-
-        [Test]
-        public void IsoCornerLocatesLPathPredictably()
-        {
-            Vector3 origin = new Vector3(1.5f, 2f, 0f);
-            Vector3 corner = CrowdWalkMath.IsoCorner(origin, origin + new Vector3(1f, 0f, 0f));
-            Assert.AreEqual(origin.x + 0.5f, corner.x, 0.0001f);
-            Assert.AreEqual(origin.y - 0.25f, corner.y, 0.0001f);
-            Vector3 yFirst = CrowdWalkMath.IsoCorner(origin, origin + new Vector3(1f, 0f, 0f), true);
-            Assert.AreEqual(origin.x + 0.5f, yFirst.x, 0.0001f);
-            Assert.AreEqual(origin.y + 0.25f, yFirst.y, 0.0001f);
-            Vector3 zero = CrowdWalkMath.IsoCorner(origin, origin);
-            Assert.AreEqual(origin.x, zero.x, 0.0001f);
-            Assert.AreEqual(origin.y, zero.y, 0.0001f);
-        }
-
-        private static void AssertAxisAligned(Vector3 from, Vector3 to, bool holdGridY)
-        {
-            float gx0, gy0, gx1, gy1;
-            IsometricGridMath.WorldToGrid(from.x, from.y, out gx0, out gy0);
-            IsometricGridMath.WorldToGrid(to.x, to.y, out gx1, out gy1);
-            if (holdGridY)
-            {
-                Assert.AreEqual(gy0, gy1, 0.0001f, "ilk bacak izometrik X ekseninde olmalı (gridY sabit)");
-            }
-            else
-            {
-                Assert.AreEqual(gx0, gx1, 0.0001f, "ikinci bacak izometrik Y ekseninde olmalı (gridX sabit)");
-            }
-            if (Math.Abs(to.x - from.x) > 0.001f)
-            {
-                float slope = Math.Abs((to.y - from.y) / (to.x - from.x));
-                Assert.AreEqual(0.5f, slope, 0.0001f, "izometrik eksen eğimi 0.5 olmalı (çapraz kayma değil)");
-            }
         }
     }
 }

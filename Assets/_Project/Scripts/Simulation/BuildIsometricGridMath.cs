@@ -108,8 +108,9 @@ namespace HouseEdge.Simulation
         }
 
         /// <summary>
-        /// Tek hücre için sıralama: (x + y) * 10. Öndeki eşya (daha büyük x+y)
-        /// arkadakinin üstüne çizilir.
+        /// Tek hücre için diyagonal bandı: (x + y) * 10. Öndeki (daha büyük x+y)
+        /// arkadakinin üstüne çizilir. Eşyalar footprint aşırı yüklemesini kullanır
+        /// (aynı diyagonalde eşitlik kırıcı ekler).
         /// </summary>
         public static int GetSortingOrder(int gridX, int gridY)
         {
@@ -117,14 +118,31 @@ namespace HouseEdge.Simulation
         }
 
         /// <summary>
-        /// Footprint için sıralama, footprint'in en öndeki köşe hücresinden
+        /// Footprint (eşya) için sıralama, footprint'in en öndeki köşe hücresinden
         /// (gridX + w - 1, gridY + h - 1) alınır. Sprite merkezi kullanılmaz.
+        /// VEN-V-19: köşe hücresinin diyagonal bandına <see cref="DiagonalTieBreak"/>
+        /// eklenir; aynı diyagoneldeki farklı hücrelerdeki eşyalar eşit sıra almaz,
+        /// ekranda sağdaki önde çizilir.
         /// </summary>
         public static int GetSortingOrder(int gridX, int gridY, int widthCells, int heightCells)
         {
             int farX = gridX + Math.Max(0, widthCells - 1);
             int farY = gridY + Math.Max(0, heightCells - 1);
-            return GetSortingOrder(farX, farY);
+            return GetSortingOrder(farX, farY) + DiagonalTieBreak(farX, farY);
+        }
+
+        /// <summary>
+        /// VEN-V-19 eşitlik kırıcı: hücrenin kendi diyagoneli üzerindeki konumu,
+        /// ceil((x - y) / 2) = x - floor((x + y) / 2). Aynı diyagonalde x ile birer
+        /// artar (sağdaki önde); bir hücre öne (x+1 ya da y+1) geçince sıra 9-11
+        /// artar, yani diyagonal derinliği bozulmaz. Oda içi koordinatlarda
+        /// (en büyük oda 10x8) değer -3..+5 aralığında kaldığından oda içindeki iki
+        /// farklı hücre aynı sırayı alamaz.
+        /// </summary>
+        public static int DiagonalTieBreak(int gridX, int gridY)
+        {
+            int along = gridX - gridY;
+            return along >= 0 ? (along + 1) / 2 : -(-along / 2);
         }
     }
 }

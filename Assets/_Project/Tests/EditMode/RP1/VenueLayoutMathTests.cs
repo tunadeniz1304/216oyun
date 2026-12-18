@@ -370,6 +370,128 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
+        public void Ambient_CountChangesKeepTheSameRolePoseAndCell()
+        {
+            var snap = MultiRoomSnapshot();
+            var full = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 11);
+            Assert.AreEqual(11, full.Count);
+            for (int count = 1; count < full.Count; count++)
+            {
+                var subset = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, count);
+                Assert.AreEqual(count, subset.Count);
+                for (int i = 0; i < count; i++)
+                {
+                    Assert.AreEqual(full[i].Key, subset[i].Key);
+                    Assert.AreEqual(full[i].IsStaff, subset[i].IsStaff);
+                    Assert.AreEqual(full[i].RoleKind, subset[i].RoleKind);
+                    Assert.AreEqual(full[i].SpriteKey, subset[i].SpriteKey);
+                    Assert.AreEqual(full[i].FaceLeft, subset[i].FaceLeft);
+                    Assert.AreEqual(full[i].WorldX, subset[i].WorldX);
+                    Assert.AreEqual(full[i].WorldY, subset[i].WorldY);
+                }
+            }
+        }
+
+        [Test]
+        public void Ambient_FillsOnlySafeInteriorCells_EvenBeforeGuestsArrive()
+        {
+            var snap = MultiRoomSnapshot();
+            snap.Venue.Rooms[0].BlockedCells.Add(new GridCellState { X = 8, Y = 5 });
+            // TECH1-01: iç sınırlar sahip olunan odaların gerçek kökü ve boyutundan türetilir.
+            var hall = OwnedRoom(snap.Venue.Rooms[0]);
+            var bar = OwnedRoom(snap.Venue.Rooms[1]);
+            // Güncel T1 yerleşimi: Bar (10,0) 6x5 -> iç hücreler x=11..14, y=1..3 (y=0 duvar satırı).
+            Assert.AreEqual((11, 14, 1, 3), (bar.GridX + 1, bar.GridX + bar.Width - 2, bar.GridY + 1, bar.GridY + bar.Height - 2));
+            var openings = VenueCrowdPlanner.BuildOpenings(snap.Venue, snap.Tier);
+            var plan = VenueCrowdPlanner.BuildPlan(snap, 6, 7, true);
+            var entrance = new IsoWorldPosition(plan.DoorX, plan.DoorY);
+            var seats = plan.Customers;
+            Assert.AreEqual(6, seats.Count);
+            var figures = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 100);
+            int interiorCount = (hall.Width - 2) * (hall.Height - 2) + (bar.Width - 2) * (bar.Height - 2);
+            Assert.That(figures.Count, Is.InRange(11, interiorCount));
+            var taken = new HashSet<(int, int)>();
+            var guestBuffer = new HashSet<(int, int)>();
+            foreach (var figure in figures)
+            {
+                IsometricGridMath.WorldToCell(figure.WorldX, figure.WorldY, out int x, out int y);
+                Assert.IsTrue(taken.Add((x, y)));
+                if (!figure.IsStaff)
+                {
+                    Assert.IsFalse(guestBuffer.Contains((x, y)), $"C6 misafirler çok yakın ({x}, {y})");
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dy = -1; dy <= 1; dy++)
+                            guestBuffer.Add((x + dx, y + dy));
+                }
+                Assert.IsTrue(IsInterior(hall, x, y) || IsInterior(bar, x, y), $"Dış hücre ({x}, {y})");
+                Assert.IsFalse(x == 8 && y == 5, "engelli hücre");
+                Assert.IsFalse(x >= 2 && x <= 3 && y >= 1 && y <= 2, "rulet masası");
+                foreach (var opening in openings)
+                    if (opening.Kind == VenueOpeningKind.Door)
+                        Assert.IsTrue(System.Math.Abs(x - opening.CellX) > 1 || System.Math.Abs(y - opening.CellY) > 1);
+                AssertClear(entrance.X, entrance.Y);
+                foreach (var seat in seats) AssertClear(seat.SeatWorldX, seat.SeatWorldY);
+
+                void AssertClear(float worldX, float worldY)
+                {
+                    IsometricGridMath.WorldToCell(worldX, worldY, out int cx, out int cy);
+                    Assert.IsTrue(System.Math.Abs(x - cx) > 1 || System.Math.Abs(y - cy) > 1,
+                        $"({x}, {y}) hücresi ({cx}, {cy}) kapı veya koltuk hücresine çok yakın");
+                }
+            }
+
+            // C6: Bar'da son satır dahil ek bir misafirin sığacağı boş yer kalmaz.
+            int safeBarCells = 0;
+            for (int x = bar.GridX + 1; x < bar.GridX + bar.Width - 1; x++)
+            {
+                Assert.IsFalse(taken.Contains((x, bar.GridY)), $"Bar duvar satırında figür ({x}, {bar.GridY})");
+                for (int y = bar.GridY + 1; y < bar.GridY + bar.Height - 1; y++)
+                {
+                    if (IsReserved(x, y)) continue;
+                    safeBarCells++;
+                    Assert.IsTrue(taken.Contains((x, y)) || guestBuffer.Contains((x, y)),
+                        $"Bar içinde bir misafir daha sığar ({x}, {y})");
+                }
+            }
+            Assert.Greater(safeBarCells, 0);
+            for (int x = bar.GridX + 1; x < bar.GridX + bar.Width - 1; x++)
+                Assert.IsFalse(IsReserved(x, bar.GridY + bar.Height - 2), "Bar son iç satırı güvenli olmalı");
+
+            bool IsReserved(int x, int y)
+            {
+                foreach (var opening in openings)
+                    if (opening.Kind != VenueOpeningKind.Window
+                        && System.Math.Abs(x - opening.CellX) <= 1 && System.Math.Abs(y - opening.CellY) <= 1) return true;
+                foreach (var seat in seats)
+                {
+                    IsometricGridMath.WorldToCell(seat.SeatWorldX, seat.SeatWorldY, out int sx, out int sy);
+                    if (System.Math.Abs(x - sx) <= 1 && System.Math.Abs(y - sy) <= 1) return true;
+                }
+                return false;
+            }
+
+            bool IsInterior(RoomLayout room, int x, int y) =>
+                x > room.GridX && x < room.GridX + room.Width - 1 &&
+                y > room.GridY && y < room.GridY + room.Height - 1;
+
+            RoomLayout OwnedRoom(RoomInstanceState state)
+            {
+                Assert.IsTrue(VenueLayoutDefaults.TryGetRoomLayout(snap.Tier, state.Kind, out var room));
+                room.Width = System.Math.Min(state.GridWidth, room.Width);
+                room.Height = System.Math.Min(state.GridHeight, room.Height);
+                return room;
+            }
+        }
+
+        [Test]
+        public void Ambient_NoInteriorSpace_DoesNotFallBackToTheWall()
+        {
+            var snap = MultiRoomSnapshot();
+            foreach (var room in snap.Venue.Rooms) room.GridHeight = 2;
+            Assert.IsEmpty(VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 11));
+        }
+
+        [Test]
         public void CrowdPlanner_AmbientCrowd_TierTargets_AndDeterminism()
         {
             Assert.GreaterOrEqual(VenueCrowdPlanner.AmbientCountFor(VenueTier.Tier1, 0, 0), 8);

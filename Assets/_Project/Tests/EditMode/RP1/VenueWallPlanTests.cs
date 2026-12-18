@@ -46,7 +46,7 @@ namespace HouseEdge.Tests.RP1
                 for (int r = 0; r < runs.Count; r++)
                 {
                     VenueWallRun run = runs[r];
-                    Assert.GreaterOrEqual(run.Length, VenueWallPlanner.MinWallRunLength,
+                    Assert.GreaterOrEqual(run.Length, 3,
                         tier + " " + run.Room + " kısa yüzen duvar parçası çizilmemeli");
                     Assert.That(run.RoomIndex, Is.InRange(0, layout.Rooms.Length - 1));
                     RoomLayout room = layout.Rooms[run.RoomIndex];
@@ -77,6 +77,78 @@ namespace HouseEdge.Tests.RP1
                     }
                 }
             }
+        }
+
+        [Test]
+        public void WallRuns_CoverBothOuterAxesExactlyOnce_WithNoWallsAcrossRecesses()
+        {
+            foreach (VenueTier tier in AllTiers)
+            {
+                RoomLayout[] rooms = VenueLayoutDefaults.GetLayout(tier).Rooms;
+                var rows = new HashSet<int>();
+                var columns = new HashSet<int>();
+                foreach (RoomLayout room in rooms)
+                {
+                    Assert.GreaterOrEqual(room.GridX, 0);
+                    Assert.GreaterOrEqual(room.GridY, 0);
+                    // T1 paravanı x=2'de başlar. Sol duvarı ana salonu keser.
+                    if (room.GridX == 0)
+                        for (int y = 0; y < room.Height; y++) rows.Add(room.GridY + y);
+                    if (room.GridY == 0)
+                        for (int x = 0; x < room.Width; x++) columns.Add(room.GridX + x);
+                }
+                foreach (VenueWallRun run in VenueWallPlanner.BuildWallRuns(rooms))
+                {
+                    Assert.AreEqual(0, run.Left ? run.GridX : run.GridY,
+                        tier + " " + run.Room + " duvarı ana salon dış hattında olmalı");
+                    foreach (var cell in RunCells(run))
+                    {
+                        Assert.IsTrue(run.Left ? rows.Remove(cell.Value) : columns.Remove(cell.Key),
+                            tier + " aynı dış kenar iki kez çizildi: " + cell);
+                    }
+                }
+                Assert.IsEmpty(rows, tier + " sol duvarda boşluk");
+                Assert.IsEmpty(columns, tier + " sağ duvarda boşluk");
+            }
+        }
+
+        [Test]
+        public void WallRuns_PurchasingRoomOnlyAddsItsOwnWallsAndOpenings()
+        {
+            foreach (VenueTier tier in AllTiers)
+            {
+                RoomLayout[] rooms = VenueLayoutDefaults.GetLayout(tier).Rooms;
+                var owned = new bool[rooms.Length];
+                var complete = VenueWallPlanner.BuildWallRuns(rooms);
+                Assert.IsEmpty(VenueWallPlanner.BuildWallRuns(rooms, owned));
+                for (int i = 0; i < rooms.Length; i++)
+                {
+                    owned[i] = true;
+                    var runs = VenueWallPlanner.BuildWallRuns(rooms, owned);
+                    CollectionAssert.AreEqual(complete.FindAll(run => owned[run.RoomIndex]), runs,
+                        tier + " " + rooms[i].Kind + " satın alındığında yalnız o odanın duvarları eklenmeli");
+                    foreach (var opening in VenueWallPlanner.BuildOpenings(rooms, runs))
+                        Assert.IsTrue(owned[opening.RoomIndex], tier + " sahipsiz odaya açıklık eklenmemeli");
+                }
+            }
+        }
+
+        [Test]
+        public void WallRuns_KeepShortAxisEdges_ButSkipShortRecessesAndInteriorGaps()
+        {
+            var rooms = new[]
+            {
+                new RoomLayout(RoomKind.MainHall, "main_hall", 0, 0, 4, 4),
+                new RoomLayout(RoomKind.Bar, "bar", 4, -1, 4, 5),
+                new RoomLayout(RoomKind.ToiletCloakroom, "toilet_cloakroom", 10, 0, 2, 4)
+            };
+            var runs = VenueWallPlanner.BuildWallRuns(rooms);
+            Assert.IsFalse(runs.Exists(r => r.Room == RoomKind.Bar && r.Left));
+            Assert.IsTrue(runs.Exists(r => r.Room == RoomKind.Bar && !r.Left
+                && r.GridY == -1 && r.Length == 4));
+            Assert.IsTrue(runs.Exists(r => r.Room == RoomKind.ToiletCloakroom && !r.Left
+                && r.Length == 2));
+            Assert.IsFalse(runs.Exists(r => r.Room == RoomKind.ToiletCloakroom && r.Left));
         }
 
         [Test]
@@ -151,29 +223,29 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
-        public void Layouts_EveryRoomSharesAFullEdgeWithAnotherRoom()
+        public void Layouts_AllFloorCellsAreEdgeConnectedToMainHall()
         {
             foreach (VenueTier tier in AllTiers)
             {
-                VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
-                for (int i = 0; i < layout.Rooms.Length; i++)
+                var remaining = new HashSet<KeyValuePair<int, int>>();
+                foreach (RoomLayout room in VenueLayoutDefaults.GetLayout(tier).Rooms)
                 {
-                    RoomLayout room = layout.Rooms[i];
-                    int sharedCells = 0;
                     for (int y = 0; y < room.Height; y++)
-                    {
                         for (int x = 0; x < room.Width; x++)
-                        {
-                            int gx = room.GridX + x;
-                            int gy = room.GridY + y;
-                            if (VenueWallPlanner.IsOccupied(layout.Rooms, gx - 1, gy)) sharedCells++;
-                            if (VenueWallPlanner.IsOccupied(layout.Rooms, gx + 1, gy)) sharedCells++;
-                            if (VenueWallPlanner.IsOccupied(layout.Rooms, gx, gy - 1)) sharedCells++;
-                            if (VenueWallPlanner.IsOccupied(layout.Rooms, gx, gy + 1)) sharedCells++;
-                        }
-                    }
-                    Assert.Greater(sharedCells, 0, tier + " " + room.Kind + " en az bir odayla kenar paylaşmalı");
+                            remaining.Add(new KeyValuePair<int, int>(room.GridX + x, room.GridY + y));
                 }
+                var pending = new Queue<KeyValuePair<int, int>>();
+                pending.Enqueue(new KeyValuePair<int, int>(0, 0));
+                while (pending.Count > 0)
+                {
+                    var cell = pending.Dequeue();
+                    if (!remaining.Remove(cell)) continue;
+                    pending.Enqueue(new KeyValuePair<int, int>(cell.Key - 1, cell.Value));
+                    pending.Enqueue(new KeyValuePair<int, int>(cell.Key + 1, cell.Value));
+                    pending.Enqueue(new KeyValuePair<int, int>(cell.Key, cell.Value - 1));
+                    pending.Enqueue(new KeyValuePair<int, int>(cell.Key, cell.Value + 1));
+                }
+                Assert.IsEmpty(remaining, tier + " ana salonla kenar bağlantısı olmayan zemin");
             }
         }
 

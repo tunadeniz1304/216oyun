@@ -65,8 +65,8 @@ namespace HouseEdge.UI
     /// FP-1 yürüyüş hissi saf eğrileri: adım zıplaması (~4 px, 2.5 adım/sn),
     /// temas anında kısa squash/stretch (x 1.06 / y 0.94), adımla senkron ±4°
     /// yalpalama, zıplamayla küçülen temas gölgesi, varış "oturma" squash'ı
-    /// (0.15 sn), müşteri başına deterministik hız ±%15 ve adım fazı, izometrik
-    /// iki bacaklı köşe noktası ve Reduce Motion genlik çarpanı.
+    /// (0.15 sn), müşteri başına deterministik hız ±%15 ve adım fazı ve
+    /// Reduce Motion genlik çarpanı.
     /// </summary>
     public static class CrowdWalkMath
     {
@@ -175,27 +175,6 @@ namespace HouseEdge.UI
             return 1f - ShadowShrink * u;
         }
 
-        /// <summary>
-        /// İzometrik iki bacaklı yolun köşe noktası: varsayılan önce +X grid ekseni
-        /// (dünya (+0.5, -0.25)), sonra +Y grid ekseni (dünya (-0.5, -0.25)).
-        /// yFirst true ise sıra tersinedir. Duvar/çakışma yoktur; yalnız görsel yoldur.
-        /// </summary>
-        public static Vector3 IsoCorner(Vector3 start, Vector3 target, bool yFirst = false)
-        {
-            float dx = target.x - start.x;
-            float dy = target.y - start.y;
-            float halfX = IsometricGridMath.CellSizeX * 0.5f;
-            float halfY = IsometricGridMath.CellSizeY * 0.5f;
-            float a = dx / halfX;      // gridX - gridY
-            float b = -dy / halfY;     // gridX + gridY
-            float gridDX = (a + b) * 0.5f;
-            float gridDY = (b - a) * 0.5f;
-            if (yFirst)
-            {
-                return new Vector3(start.x - gridDY * halfX, start.y - gridDY * halfY, start.z);
-            }
-            return new Vector3(start.x + gridDX * halfX, start.y - gridDX * halfY, start.z);
-        }
     }
 
     /// <summary>
@@ -342,8 +321,10 @@ namespace HouseEdge.UI
                 _weight = 0f;
                 return;
             }
-            bool seated = _customer == null || _customer.CanIdleBob;
-            float target = seated ? 1f : 0f;
+            // FP-1: yürüyüş/oturma squash'ı sürerken bob söner; oturan ve sabit
+            // (devre dışı yürüyüş bileşenli) dekoratif misafir idle bob alır.
+            bool idle = _customer == null || _customer.CanIdleBob;
+            float target = idle ? 1f : 0f;
             _weight = Mathf.MoveTowards(_weight, target, Time.deltaTime * blendSpeed);
             float offsetY = CrowdLifeMath.BobOffset(Time.time * (CrowdLifeMath.BobPeriodSeconds / Mathf.Max(0.1f, bobPeriod)), _phase, _amplitudeWorld) * _weight;
             float deltaY = offsetY - _appliedY;
