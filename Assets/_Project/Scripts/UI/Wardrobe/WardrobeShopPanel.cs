@@ -88,8 +88,10 @@ namespace HouseEdge.UI
         public const float ButtonFontSize = 20f;
         // Ana eylem düğmeleri: ikon solda 12 px, 18 px; 8 px boşluk; metin 38 px'ten
         // başlar, sağda 8 px pay (ikon metne asla binmez).
-        public const float ButtonIconX = 12f;
-        public const float ButtonIconSize = 18f;
+        // ART retest12 (16*): ikon sol yuvarlak yaydan kırpılmasın diye 18 px
+        // içeride ve 20 px; etiket 46 px'ten başlar, sağda 8 px pay kalır.
+        public const float ButtonIconX = 18f;
+        public const float ButtonIconSize = 20f;
         public const float ButtonIconGap = 8f;
         public const float ButtonTextLeft = ButtonIconX + ButtonIconSize + ButtonIconGap;
         public const float ButtonTextRightPad = 8f;
@@ -97,7 +99,7 @@ namespace HouseEdge.UI
         public const float ButtonFontSizeMin = 16f;
         public const string BuyLockedLabel = "Locked";
         public const string BuyOwnedLabel = "Owned";
-        public const float ScrollHintTop = 752f;
+        public const float ScrollHintTop = 744f;
         public const float ScrollHintWidth = 672f;
         public const float SummaryTop = 88f;
         public const float SummaryHeight = 32f;
@@ -201,10 +203,11 @@ namespace HouseEdge.UI
         // yüksekliğinde yeterli kutu (1080p'de ~14 px, 720p'de ~9-10 px).
         public const float DetailPrestigeHelpTop = 468f;
         public const float DetailPrestigeHelpHeight = 88f;
-        public const float DetailPrestigeHelpFontSize = 14f;
-        public const float DetailPrestigeHelpFontSizeMin = 13f;
+        public const float DetailPrestigeHelpFontSize = 15f;
+        public const float DetailPrestigeHelpFontSizeMin = 14f;
+        // Daha kısa satırlar: 15 px'te 3-4 satıra sığar, 10-11 px'e küçülmez.
         public const string PrestigeHelpText =
-            "Quality = hire quality: 100+ Boosted, 300+ Strong.\nHigher Prestige brings more VIPs.";
+            "Quality = hire quality:\n100+ Boosted · 300+ Strong.\nHigher Prestige brings more VIPs.";
 
         public static readonly Color SelectedRowColor = new Color(0.25f, 0.20f, 0.11f, 0.98f);
         public static readonly Color EquippedRowColor = new Color(0.12f, 0.25f, 0.17f, 0.98f);
@@ -1443,7 +1446,7 @@ namespace HouseEdge.UI
             AudioManager.Click();
             string error;
             bool ok = _wardrobe.TryPurchase(_selectedOutfitId, out error);
-            Toast(ok ? "Bought. Now wear it from the shop panel." : ErrorText(error));
+            Toast(ok ? "Bought. Press WEAR to put it on." : ErrorText(error));
             AfterAction();
         }
 

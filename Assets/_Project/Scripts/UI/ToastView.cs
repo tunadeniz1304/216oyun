@@ -805,8 +805,10 @@ namespace HouseEdge.UI
             cardOutline.effectDistance = new Vector2(1f, -1f);
             cardOutline.effectColor = new Color(0.79f, 0.64f, 0.36f, 0.55f);
             var cardShadow = cardObj.AddComponent<Shadow>();
-            cardShadow.effectColor = new Color(0.10f, 0.14f, 0.20f, 0.22f);
-            cardShadow.effectDistance = new Vector2(0f, -2f);
+            // ART retest12 (09b-09d): kalabalık sahne konuklarının üstünde net okunan
+            // krem kart; gölge biraz güçlendirilir, z-sırası PlanPanel'in hemen altında.
+            cardShadow.effectColor = new Color(0.10f, 0.14f, 0.20f, 0.34f);
+            cardShadow.effectDistance = new Vector2(0f, -3f);
 
             var accentObj = new GameObject("RowAccent", typeof(RectTransform), typeof(Image));
             accentObj.transform.SetParent(slideObj.transform, false);
@@ -888,9 +890,20 @@ namespace HouseEdge.UI
                         break;
                     }
                 }
-                if (plan != null && transform.GetSiblingIndex() > plan.GetSiblingIndex())
+                if (plan != null)
                 {
-                    transform.SetSiblingIndex(plan.GetSiblingIndex());
+                    // Toast PlanPanel'in hemen altında kalır; böylece HUD/yan şerit/
+                    // sahne katmanlarının üstünde, PLAN'ın altındadır.
+                    int planIndex = plan.GetSiblingIndex();
+                    int toastIndex = transform.GetSiblingIndex();
+                    if (toastIndex > planIndex)
+                        transform.SetSiblingIndex(planIndex);
+                    else if (toastIndex < planIndex - 1)
+                        transform.SetSiblingIndex(planIndex - 1);
+                }
+                else if (transform.GetSiblingIndex() != parent.childCount - 1)
+                {
+                    transform.SetAsLastSibling();
                 }
             }
             else if (placement == HudLayout.ToastPlacement.ModalColumn)

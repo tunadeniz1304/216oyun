@@ -1375,11 +1375,12 @@ namespace HouseEdge.UI
             WeeklyRankSnapshotState snapshot = state.LatestRankSnapshot;
             if (snapshot != null && snapshot.Entries != null && snapshot.Entries.Count > 0)
             {
-                return "Weekly table · night " + snapshot.NightNumber
+                // ART retest12 (08*): kısa, ellipsis'e düşmeyen alt satır.
+                return "Weekly table · Night " + snapshot.NightNumber
                     + "\n" + RivalLeaderboard.FormulaLine;
             }
             int liveRank = RivalSimulator.CalculateLivePlayerRank(state, catalog);
-            return "Live city rank #" + liveRank + " · first weekly table on night " + interval
+            return "City rank #" + liveRank + " · First table: Night " + interval
                 + "\n" + RivalLeaderboard.FormulaLine;
         }
 

@@ -556,6 +556,9 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite themeCardArtCoffeehouse;
         [SerializeField] private Sprite themeCardArtNeonClub;
         [SerializeField] private Sprite themeCardArtPalace;
+        // ART18-06: P13 ART-REV-04/05 kartları (dosya yoksa null kalır, prosedürel önizleme).
+        [SerializeField] private Sprite themeCardArtAutomatic;
+        [SerializeField] private Sprite themeCardArtVegas;
 
         public event Action<BuildCatalogTab> TabSelected;
         public event Action RotateRequested;
@@ -1591,6 +1594,8 @@ namespace HouseEdge.UI
                 case PlanPanelSkin.ThemeArtCoffeehouseKey: return themeCardArtCoffeehouse;
                 case PlanPanelSkin.ThemeArtNeonClubKey: return themeCardArtNeonClub;
                 case PlanPanelSkin.ThemeArtPalaceKey: return themeCardArtPalace;
+                case PlanPanelSkin.ThemeArtAutomaticKey: return themeCardArtAutomatic;
+                case PlanPanelSkin.ThemeArtVegasKey: return themeCardArtVegas;
                 default: return null;
             }
         }

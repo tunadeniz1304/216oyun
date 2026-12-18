@@ -163,10 +163,10 @@ namespace HouseEdge.Tests.UXDEF
         public void NightReport_RowAndMetricIcons_MapToExistingSprites()
         {
             Assert.AreEqual("income", NightReportPanel.RowIconKey("Gaming revenue", false));
-            Assert.AreEqual("income", NightReportPanel.RowIconKey("Winning hands", false));
+            Assert.AreEqual("income", NightReportPanel.RowIconKey("Hands won", false));
             Assert.AreEqual("income", NightReportPanel.RowIconKey("Loan from Kara Necmi", false));
             Assert.AreEqual("expense", NightReportPanel.RowIconKey("Maintenance", true));
-            Assert.AreEqual("expense", NightReportPanel.RowIconKey("Lost hands", true));
+            Assert.AreEqual("expense", NightReportPanel.RowIconKey("Hands lost", true));
             Assert.AreEqual("rent", NightReportPanel.RowIconKey("Rent", true));
             Assert.AreEqual("wages", NightReportPanel.RowIconKey("Wages", true));
             Assert.AreEqual("electric", NightReportPanel.RowIconKey("Electricity", true));
@@ -223,8 +223,6 @@ namespace HouseEdge.Tests.UXDEF
             UiLayoutRect notes = NightReportPanel.NotesColumn;
             Assert.IsTrue(safe.Inside(new UiLayoutRect(0f, 0f, NightReportPanel.ReportPanelWidth, 780f)),
                 "güvenli zemin rapor paneli içinde");
-            Assert.LessOrEqual(cash.X - safe.X, 12f + 0.01f);
-            Assert.LessOrEqual(safe.Right - cash.Right, 12f + 0.01f);
             Assert.GreaterOrEqual(cash.X, safe.X + 8f, "Total Cash sol güvenli pay");
             Assert.GreaterOrEqual(safe.Right - cash.Right, 8f, "Total Cash sağ güvenli pay");
             Assert.GreaterOrEqual(cash.Y, safe.Y + 8f);
@@ -338,13 +336,17 @@ namespace HouseEdge.Tests.UXDEF
                 "kâğıt arka plan");
             AssertContrast(UiTheme.Gold400, DecisionEventCard.PaperBackdropTint, 4.5f,
                 "başlık altın / kâğıt arka plan");
-            Assert.GreaterOrEqual(DecisionEventCard.PaperBackdropLeft,
-                DecisionEventCard.PortraitLeft + DecisionEventCard.PortraitWidth + 12f,
-                "kâğıt arka plan illüstrasyon çerçevesiyle çakışmaz");
-            Assert.Less(DecisionEventCard.PaperBackdropLeft + 20f, DecisionEventCard.PanelWidth);
-            Assert.Less(DecisionEventCard.PaperBackdropTop, DecisionEventCard.TitleTop + 4f);
-            Assert.Less(DecisionEventCard.PanelHeight - DecisionEventCard.PaperBackdropBottom,
-                DecisionEventCard.PanelHeight);
+            // ART18-09: kâğıt dokusu tüm panelde tek arka plan katmanıdır; köşe
+            // süsleri sağdaki güvenli bantta kalır, seçenek satırlarına kopyalanmaz.
+            Assert.AreEqual(0f, DecisionEventCard.PaperBackdropLeft, 0.01f, "kâğıt arka plan paneli kaplar");
+            Assert.AreEqual(0f, DecisionEventCard.PaperBackdropTop, 0.01f);
+            Assert.AreEqual(0f, DecisionEventCard.PaperBackdropRight, 0.01f);
+            Assert.AreEqual(0f, DecisionEventCard.PaperBackdropBottom, 0.01f);
+            Assert.IsFalse(DecisionEventCard.PaperTextureOnChoiceRows,
+                "seçenek satırlarında kâğıt/köşe süsü tekrarı yok");
+            Assert.GreaterOrEqual(DecisionEventCard.ContentRightGap,
+                DecisionEventCard.PaperCornerSafeMargin - 0.01f,
+                "içerik kâğıt köşe süslerinin solunda güvenli payla kalır");
             Assert.GreaterOrEqual(DecisionEventCard.EffectIconSize, 14f, "etki ikonu okunur boyut");
         }
 

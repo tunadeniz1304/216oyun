@@ -151,15 +151,19 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect NotesColumn =
             new UiLayoutRect(RightColumnLeft, MilestoneNotesTop, RightColumnWidth, MilestoneNotesHeight);
 
-        // HCI-R4-01 / ART18-04: report_decor_frame'in sağ-alt banknot/altın
-        // yoğunluğu "Decisions/Next goal/Milestones" notları ve "Total Cash"
-        // metninin arkasına düşüyordu. Bu koyu güvenli zemin (dekor çerçevenin
-        // iç rengi) dekoru maskeler; not sütunu ve Total Cash rect'i içinde
-        // en az 8 px güvenli payla kalır. Layout/hesap değişmez, yalnız görünüm.
-        public const float SafeBackdropLeft = 748f;
-        public const float SafeBackdropTop = 540f;
-        public const float SafeBackdropWidth = 424f;
-        public const float SafeBackdropHeight = 214f;
+        // ART18-04 (P1): report_decor_frame tüm panelin arkasına gerilir; köşe
+        // dekorları (sol üst makbuz, sol alt pirinç "12"/zil, sağ üst altınlar,
+        // sağ alt banknotlar) içerik kartları/notlar/Total Cash ile çakışıyordu.
+        // Çözüm: dekor arka planda kalır, içerik güvenli alanı (sol/sağ/alt
+        // 28 px, üstte başlık şeridinin 6 px altı) koyu bir plakayla maskelenir.
+        // Tüm içerik (gelir/gider/sağ sütun/notlar/Total Cash) bu plağın
+        // içinde en az 8 px payla kalır; P13'te dekor çerçeve revize edilse de
+        // hesap aynı güvenli alanı garanti eder.
+        public const float SafeBackdropMargin = 28f;
+        public const float SafeBackdropLeft = 28f;
+        public const float SafeBackdropTop = 80f;
+        public const float SafeBackdropWidth = 1144f;
+        public const float SafeBackdropHeight = 672f;
         public static readonly Color SafeBackdropColor = UiTheme.Hex("18202D");
         public static readonly UiLayoutRect SafeBackdropRect =
             new UiLayoutRect(SafeBackdropLeft, SafeBackdropTop, SafeBackdropWidth, SafeBackdropHeight);
@@ -1092,8 +1096,8 @@ namespace HouseEdge.UI
         {
             income = new List<ReportRow>();
             expenses = new List<ReportRow>();
-            AddStreetCash(income, expenses, "Winning hands", report.HandWinnings);
-            AddStreetCash(income, expenses, "Lost hands", -report.HandLosses);
+            AddStreetCash(income, expenses, "Hands won", report.HandWinnings);
+            AddStreetCash(income, expenses, "Hands lost", -report.HandLosses);
             AddStreetCash(income, expenses, "Penalties", -report.Penalties);
             AddStreetCash(income, expenses, "Kara Necmi's odd jobs", report.NecmiOddJobCash);
             AddStreetCash(income, expenses, "Loan from Kara Necmi", report.LoanFromKaraNecmi);

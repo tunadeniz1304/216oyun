@@ -108,15 +108,15 @@ namespace HouseEdge.UI
         {
             new NewspaperTextLayout("MastheadText", 136f, 72f, 388f, 54f, 24f, 42f, "THE DAILY CHRONICLE"),
             new NewspaperTextLayout("DateLeftText", 48f, 86f, 62f, 24f, 16f, 16f, "VOL. 42"),
-            new NewspaperTextLayout("DateCenterText", 58f, 142f, 544f, 21f, 16f, 16f, "HARBOR CITY  -  MORNING EDITION"),
+            new NewspaperTextLayout("DateCenterText", 58f, 142f, 544f, 21f, 16f, 16f, "HARBOR CITY · MORNING EDITION"),
             new NewspaperTextLayout("DateRightText", 550f, 86f, 62f, 24f, 16f, 16f, "5 CENTS"),
             new NewspaperTextLayout("HeadlineText", 56f, 181f, 548f, 92f, 28f, 46f, ""),
             new NewspaperTextLayout("SubheadlineText", 58f, 287f, 544f, 30f, 16f, 24f, ""),
-            new NewspaperTextLayout("PhotoCaptionText", 50f, 622f, 326f, 22f, 16f, 16f, "Harbor Bay - morning edition photograph"),
-            new NewspaperTextLayout("QuoteText", 416f, 338f, 180f, 58f, 16f, 18f, "\"The harbor never sleeps.\nIt just counts.\""),
-            new NewspaperTextLayout("QuoteByText", 416f, 399f, 180f, 22f, 16f, 16f, "- Old Docks Proverb"),
+            new NewspaperTextLayout("PhotoCaptionText", 50f, 622f, 326f, 22f, 16f, 16f, "Harbor City — morning edition photograph"),
+            new NewspaperTextLayout("QuoteText", 416f, 334f, 180f, 56f, 16f, 18f, "\"The harbor never sleeps.\nIt just counts.\""),
+            new NewspaperTextLayout("QuoteByText", 416f, 392f, 180f, 20f, 16f, 16f, "— Old Docks Proverb"),
             new NewspaperTextLayout("BodyText", 90f, 660f, 288f, 196f, 16f, 21f, ""),
-            new NewspaperTextLayout("SideHeaderText", 400f, 425f, 212f, 22f, 17f, 17f, "ALSO INSIDE"),
+            new NewspaperTextLayout("SideHeaderText", 400f, 415f, 212f, 22f, 17f, 17f, "ALSO INSIDE"),
             new NewspaperTextLayout("SideTitle1Text", 400f, 473f, 212f, 24f, 19f, 19f, "Harbor rents climb"),
             new NewspaperTextLayout("SideBody1Text", 400f, 497f, 212f, 20f, 16f, 16f, "Dockland rents rise again."),
             new NewspaperTextLayout("SideTitle2Text", 400f, 521f, 212f, 24f, 19f, 19f, "Ferry schedule shifts"),
@@ -125,8 +125,29 @@ namespace HouseEdge.UI
             new NewspaperTextLayout("SideBody3Text", 400f, 601f, 212f, 20f, 16f, 16f, "Beacons kept lit until dawn."),
             new NewspaperTextLayout("SideTitle4Text", 400f, 699f, 212f, 24f, 19f, 19f, "Patrols step up"),
             new NewspaperTextLayout("SideBody4Text", 400f, 723f, 212f, 20f, 16f, 16f, "Extra beat on the pier."),
-            new NewspaperTextLayout("WeatherText", 520f, 779f, 92f, 46f, 16f, 16f, "WEATHER\nDawn fog."),
+            new NewspaperTextLayout("WeatherText", 520f, 780f, 92f, 44f, 16f, 16f, "WEATHER\nDawn fog."),
         };
+
+        // ART18-05 / HCI18-02: A şablonundaki dört boş mini kutu ve gövde başındaki
+        // boş drop-cap kutusu anlamlı içerikle doldurulur (P13 revizyonunda kutular
+        // kalksa bile bu etiketler bölüm/etiket olarak güvenli alanda kalır).
+        public static readonly NewspaperTextLayout[] OverlayLayouts =
+        {
+            new NewspaperTextLayout("DropCapText", 50f, 648f, 36f, 50f, 26f, 42f, ""),
+            new NewspaperTextLayout("Slot1Text", 398f, 444f, 100f, 26f, 16f, 16f, "DOCKS"),
+            new NewspaperTextLayout("Slot2Text", 516f, 444f, 99f, 26f, 16f, 16f, "FERRY"),
+            new NewspaperTextLayout("Slot3Text", 398f, 670f, 100f, 26f, 16f, 16f, "WEATHER"),
+            new NewspaperTextLayout("Slot4Text", 516f, 670f, 99f, 26f, 16f, 16f, "PATROL"),
+        };
+
+        public static NewspaperTextLayout OverlaySpec(string name)
+        {
+            for (int i = 0; i < OverlayLayouts.Length; i++)
+            {
+                if (string.Equals(OverlayLayouts[i].Name, name, StringComparison.Ordinal)) return OverlayLayouts[i];
+            }
+            return null;
+        }
 
         public static NewspaperTextLayout TextSpec(string name)
         {
@@ -221,6 +242,8 @@ namespace HouseEdge.UI
         private GameObject _photoFrameInner;
         private GameObject _weatherBox;
         private GameObject _backdrop;
+        private TextMeshProUGUI _dropCap;
+        private readonly TextMeshProUGUI[] _slotLabels = new TextMeshProUGUI[4];
         private bool _hasTemplate;
         private readonly NarrativeModalChrome _chrome = new NarrativeModalChrome();
 
@@ -284,6 +307,7 @@ namespace HouseEdge.UI
             _weatherBox = weatherBox != null ? weatherBox.gameObject : null;
             Transform backdrop = UiLookup.FindChild(transform, "Backdrop");
             _backdrop = backdrop != null ? backdrop.gameObject : null;
+            EnsureOverlayNodes(UiLookup.FindChild(transform, "NewspaperSheet"));
             if (_backdrop != null)
             {
                 Image backdropImage = _backdrop.GetComponent<Image>();
@@ -477,7 +501,8 @@ namespace HouseEdge.UI
             UiLookup.SetText(_masthead, "THE DAILY CHRONICLE");
             UiLookup.SetText(_headline, entry.HeadlineEn);
             UiLookup.SetText(_subheadline, entry.SubheadlineEn);
-            UiLookup.SetText(_body, entry.BodyEn);
+            ApplyBodyWithDropCap(entry.BodyEn);
+            ApplySlotLabels();
             ApplyPhoto(entry);
             StretchRoot();
             ApplyContinueButtonRect(UiLookup.FindChild(transform, "CloseButton") as RectTransform);
@@ -535,18 +560,103 @@ namespace HouseEdge.UI
             return photoDefault;
         }
 
+        private void EnsureOverlayNodes(Transform sheet)
+        {
+            if (sheet == null) sheet = transform;
+            _dropCap = UiLookup.FindText(transform, "DropCapText");
+            if (_dropCap == null) _dropCap = CreateOverlayText(sheet, OverlaySpec("DropCapText"), true, UiTheme.PaperInk);
+            if (_dropCap != null)
+            {
+                UiFontRegistry.ApplyBold(_dropCap);
+                _dropCap.color = UiTheme.PaperInk;
+                _dropCap.alignment = TextAlignmentOptions.Center;
+                _dropCap.verticalAlignment = VerticalAlignmentOptions.Middle;
+                _dropCap.textWrappingMode = TextWrappingModes.NoWrap;
+                _dropCap.overflowMode = TextOverflowModes.Overflow;
+                _dropCap.raycastTarget = false;
+            }
+            for (int i = 0; i < _slotLabels.Length; i++)
+            {
+                string nodeName = "Slot" + (i + 1) + "Text";
+                TextMeshProUGUI label = UiLookup.FindText(transform, nodeName);
+                if (label == null) label = CreateOverlayText(sheet, OverlaySpec(nodeName), true, UiTheme.InkGold);
+                _slotLabels[i] = label;
+                if (label == null) continue;
+                UiFontRegistry.ApplyBold(label);
+                label.color = UiTheme.InkGold;
+                label.alignment = TextAlignmentOptions.Center;
+                label.verticalAlignment = VerticalAlignmentOptions.Middle;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.overflowMode = TextOverflowModes.Truncate;
+                label.raycastTarget = false;
+            }
+        }
+
+        private static TextMeshProUGUI CreateOverlayText(Transform sheet, NewspaperTextLayout spec, bool bold, Color color)
+        {
+            if (sheet == null || spec == null) return null;
+            var obj = new GameObject(spec.Name, typeof(RectTransform));
+            obj.transform.SetParent(sheet, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(spec.Rect.x, -spec.Rect.y);
+            rect.sizeDelta = new Vector2(spec.Rect.width, spec.Rect.height);
+            var text = obj.AddComponent<TextMeshProUGUI>();
+            text.fontSize = spec.MaxFont;
+            text.fontSizeMax = spec.MaxFont;
+            text.fontSizeMin = spec.MinFont;
+            text.enableAutoSizing = spec.MinFont < spec.MaxFont - 0.01f;
+            text.color = color;
+            text.alignment = TextAlignmentOptions.Center;
+            text.verticalAlignment = VerticalAlignmentOptions.Middle;
+            text.raycastTarget = false;
+            if (bold) UiFontRegistry.ApplyBold(text); else UiFontRegistry.ApplyBody(text);
+            return text;
+        }
+
+        private void ApplyBodyWithDropCap(string body)
+        {
+            string text = body ?? "";
+            string cap = "";
+            string remainder = text;
+            if (text.Length > 0 && char.IsLetterOrDigit(text[0]))
+            {
+                cap = text.Substring(0, 1).ToUpperInvariant();
+                remainder = text.Substring(1).TrimStart();
+            }
+            if (_dropCap != null)
+            {
+                _dropCap.text = cap;
+                _dropCap.gameObject.SetActive(cap.Length > 0);
+            }
+            UiLookup.SetText(_body, remainder);
+        }
+
+        private void ApplySlotLabels()
+        {
+            for (int i = 0; i < _slotLabels.Length; i++)
+            {
+                TextMeshProUGUI label = _slotLabels[i];
+                if (label == null) continue;
+                NewspaperTextLayout spec = OverlaySpec("Slot" + (i + 1) + "Text");
+                label.text = spec != null ? spec.DefaultText : "";
+            }
+        }
+
         private static string CaptionFor(NewspaperEntry entry)
         {
             string id = entry != null ? entry.Id : "";
             switch (id)
             {
-                case "first_venue": return "Harbor Bay - a new room opens its doors.";
+                case "first_venue": return "Back Room on its first night — the docks were watching.";
                 case "rank_changed": return "The waterfront ledger, read at dawn.";
                 case "rank_one": return "A toast to the new king of the harbor.";
                 case "raid": return "Inspectors arrive before the morning tide.";
                 case "big_jackpot": return "The night the reels finally agreed.";
                 case "foreclosure": return "Sealed shut before the gulls came back.";
-                default: return "Harbor Bay - morning edition photograph.";
+                default: return "Harbor City — morning edition photograph.";
             }
         }
     }

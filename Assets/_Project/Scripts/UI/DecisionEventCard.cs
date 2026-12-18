@@ -44,7 +44,10 @@ namespace HouseEdge.UI
         public const float CategoryPlateHeight = 34f;
         public const float CategoryPlateWidth = 300f;
         public const float ContentLeft = 416f;
-        public const float ContentRightGap = 28f;
+        // ART18-09: sağ içerik güvenli payı 48 px; kâğıt dokusunun sağ köşe
+        // süsleri panelin sağ güvenli bandında kalır, seçenek satırlarının/
+        // metinlerin üstüne binmez.
+        public const float ContentRightGap = 48f;
         public const float TitleTop = 54f;
         public const float TitleHeight = 74f;
         public const float TitleRightGap = 78f;
@@ -117,15 +120,20 @@ namespace HouseEdge.UI
         public const float EffectIconSize = 16f;
         public const float EffectIconGap = 3f;
         public const float EffectEntryGap = 10f;
-        // Kâğıt dokusu koyu lacivertle çarpılır (P12-23 krem doku × tint = lacivert
-        // seçenek kartı; Light100 metin kontrastı korunur).
+        // ART18-09: kâğıt dokusu artık seçenek satırlarına uygulanmaz (her satıra
+        // kopyalanan altın köşe süsleri koyu tintte siyah leke gibi okunuyordu).
+        // Doku tek bir arka plan katmanıdır; tint açıldı (0.30/0.32/0.38) ki kâğıt
+        // damarı görünür olsun, Light100/Gold400 kontrastı ≥4.5:1 korunur.
+        // Sabitler geriye uyum/fallback için tutulur.
         public static readonly Color ChoicePaperUsableTint = new Color(0.185f, 0.255f, 0.375f, 1f);
         public static readonly Color ChoicePaperDisabledTint = new Color(0.105f, 0.155f, 0.225f, 1f);
-        public static readonly Color PaperBackdropTint = new Color(0.135f, 0.19f, 0.29f, 1f);
-        public const float PaperBackdropLeft = ContentLeft - 12f;
-        public const float PaperBackdropTop = 42f;
-        public const float PaperBackdropRight = 20f;
-        public const float PaperBackdropBottom = 20f;
+        public static readonly Color PaperBackdropTint = new Color(0.30f, 0.32f, 0.38f, 1f);
+        public const float PaperBackdropLeft = 0f;
+        public const float PaperBackdropTop = 0f;
+        public const float PaperBackdropRight = 0f;
+        public const float PaperBackdropBottom = 0f;
+        public const float PaperCornerSafeMargin = 48f;
+        public const bool PaperTextureOnChoiceRows = false;
 
         /// <summary>Etki kaynağı → etki ikonu dosya anahtarı (Risk bilinmeyen/kredi).</summary>
         public static string EffectIconKeyFor(ResourceKind resource)
@@ -1063,19 +1071,9 @@ namespace HouseEdge.UI
             rowRect.pivot = new Vector2(0.5f, 1f);
             rowRect.sizeDelta = new Vector2(0f, height);
             var image = row.GetComponent<Image>();
-            // INT-MODALS (P12-23): kâğıt dokusu 9-slice koyu lacivert tint ile;
-            // sprite yoksa eski düz lacivert zemin fallback'i.
-            Sprite paper = ResolveArtSprite(PaperTextureKey);
-            if (paper != null)
-            {
-                image.sprite = paper;
-                image.type = Image.Type.Sliced;
-                image.color = usable ? ChoicePaperUsableTint : ChoicePaperDisabledTint;
-            }
-            else
-            {
-                image.color = usable ? UiTheme.Navy700 : UiTheme.Navy900;
-            }
+            // ART18-09: seçenek satırı düz kadife lacivert yüzey + altın çerçeve;
+            // kâğıt dokusu ve köşe süsleri yalnız arka plan katmanında kalır.
+            UiRoundedStyle.ApplySurface(image, usable ? UiTheme.Navy700 : UiTheme.Navy900);
             // R-14: lacivert secenek satiri ince altin cerceveli.
             var outline = row.AddComponent<Outline>();
             outline.effectColor = usable

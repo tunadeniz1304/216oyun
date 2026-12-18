@@ -685,6 +685,12 @@ namespace HouseEdge.Editor
                 FindSprite(ctx, PlanPanelSkin.ThemeArtNeonClubKey));
             SetSerializedRef(view, "themeCardArtPalace",
                 FindSprite(ctx, PlanPanelSkin.ThemeArtPalaceKey));
+            // ART18-06: P13 Automatic / Retro Las Vegas kartları geldiğinde otomatik bağlanır;
+            // dosya yoksa FindSprite null döner ve prosedürel önizleme fallback'i korunur.
+            SetSerializedRef(view, "themeCardArtAutomatic",
+                FindSprite(ctx, PlanPanelSkin.ThemeArtAutomaticKey));
+            SetSerializedRef(view, "themeCardArtVegas",
+                FindSprite(ctx, PlanPanelSkin.ThemeArtVegasKey));
         }
 
         private static void SetButtonLabelBold(GameObject buttonObject)

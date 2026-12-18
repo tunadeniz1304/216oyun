@@ -69,7 +69,7 @@ namespace HouseEdge.Tests.UXDEF
             string body = NightReportPanel.FormatStreetReport(report);
             StringAssert.Contains("Changes tonight: Reputation No change · Heat No change · Customer Trust No change", body);
             // Mevcut gelir/gider/net değerleri değişmez.
-            StringAssert.Contains("Winning hands: +$162", body);
+            StringAssert.Contains("Hands won: +$162", body);
             StringAssert.Contains("Kara Necmi's odd jobs: +$30", body);
             StringAssert.Contains("Net change: +$77", body);
             StringAssert.Contains("Cash on hand: $277", body);

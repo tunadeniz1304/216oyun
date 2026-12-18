@@ -479,8 +479,10 @@ namespace HouseEdge.Simulation
     /// </summary>
     public static class CityMapPinLayout
     {
-        public const float DefaultPinWidth = 64f;
-        public const float DefaultPinHeight = 80f;
+        // ART retest12 (08*): pin ikonları 128 px kaynaktan küçülünce ~12 px'e
+        // düşüyordu; pin kutusu 72x88'e büyütülür (ikon ~%12 daha okunur).
+        public const float DefaultPinWidth = 72f;
+        public const float DefaultPinHeight = 88f;
         public const float DefaultLabelHeight = 34f;
         public const float MinLabelWidth = 120f;
         public const float MaxLabelWidth = 230f;

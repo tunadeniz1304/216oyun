@@ -132,6 +132,40 @@ namespace HouseEdge.Tests.W3
         }
 
         [Test]
+        public void Newspaper_OverlayLayouts_FillDropCapAndSideSlotsInsideSheetWithoutOverlap()
+        {
+            // ART18-05 / HCI18-02: boş drop-cap kutusu ve 4 boş mini kutu anlamlı
+            // metinle dolar; tüm overlay rect'leri sayfa içinde ve mevcut metinlerle
+            // çakışmaz (P13 şablon revizyonunda da güvenli alan aynıdır).
+            Assert.AreEqual(5, NewspaperPanel.OverlayLayouts.Length,
+                "1 drop-cap + 4 yan sütun etiketi");
+            for (int i = 0; i < NewspaperPanel.OverlayLayouts.Length; i++)
+            {
+                NewspaperTextLayout spec = NewspaperPanel.OverlayLayouts[i];
+                if (spec.Name != "DropCapText")
+                    Assert.IsFalse(string.IsNullOrEmpty(spec.DefaultText),
+                        "drop-cap dışındaki yuvalar varsayılan etiket taşır");
+                Assert.GreaterOrEqual(spec.MinFont, 16f, spec.Name + " min punto >=16");
+                Assert.IsTrue(Inside(spec.Rect, NewspaperPanel.SheetWidth, NewspaperPanel.SheetHeight),
+                    spec.Name + " gazete sayfası içinde");
+                for (int j = 0; j < NewspaperPanel.TextLayouts.Length; j++)
+                {
+                    NewspaperTextLayout other = NewspaperPanel.TextLayouts[j];
+                    Assert.IsFalse(Overlaps(spec.Rect, other.Rect),
+                        spec.Name + " / " + other.Name + " çakışmaz");
+                }
+                for (int j = i + 1; j < NewspaperPanel.OverlayLayouts.Length; j++)
+                {
+                    Assert.IsFalse(Overlaps(spec.Rect, NewspaperPanel.OverlayLayouts[j].Rect),
+                        spec.Name + " / " + NewspaperPanel.OverlayLayouts[j].Name + " çakışmaz");
+                }
+            }
+            Assert.IsFalse(NewspaperPanel.TextSpec("PhotoCaptionText").DefaultText.Contains("Harbor Bay"),
+                "foto altı şehir adı Harbor City olmalı");
+            StringAssert.Contains("HARBOR CITY", NewspaperPanel.TextSpec("DateCenterText").DefaultText);
+        }
+
+        [Test]
         public void Newspaper_TextLayouts_DoNotOverlapEachOther()
         {
             for (int i = 0; i < NewspaperPanel.TextLayouts.Length; i++)

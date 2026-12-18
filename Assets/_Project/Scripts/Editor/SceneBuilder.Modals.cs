@@ -1266,7 +1266,7 @@ namespace HouseEdge.Editor
             var panel = PanelRoot(ctx, root, "ShopPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f),
                 new Vector2(panelWidth * 0.5f, panelHeight * 0.5f), PanelVariant.Navy);
-            AddModalHeader(ctx, panel, "CLOTHING SHOP", "icon_ai_event_vipstar_a", false);
+            AddModalHeader(ctx, panel, "WARDROBE", "icon_ai_event_vipstar_a", false);
             TextMeshProUGUI shopTitle = UiLookup.FindText(panel, "TitleText");
             if (shopTitle != null)
             {
@@ -1403,7 +1403,7 @@ namespace HouseEdge.Editor
             hintObj.enableAutoSizing = true;
             hintObj.fontSizeMax = WardrobeShopPanel.ScrollHintFontSize;
             hintObj.fontSizeMin = WardrobeShopPanel.ScrollHintFontSizeMin;
-            PlacePanelText(hintObj.transform, WardrobeShopPanel.ViewportX, WardrobeShopPanel.ScrollHintTop,
+            PlacePanelText(hintObj.transform, WardrobeShopPanel.ViewportX + 4f, WardrobeShopPanel.ScrollHintTop,
                 WardrobeShopPanel.ScrollHintWidth, 24f);
 
             // Sag: prova sahnesi (ayna + spot + zemin) + secili parca detay karti.
@@ -2399,7 +2399,18 @@ namespace HouseEdge.Editor
         // tarafından IconsRoot altına kurulur (AutoPlay smoke IconsRoot arar).
         private static void BuildInstantEventBar(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<InstantEventBar>();
+            var instantEventBar = root.gameObject.AddComponent<InstantEventBar>();
+            // ART18-12: olay kartı madalyon/çerçeve sprite'larını prefab'a göm;
+            // runtime InstantEventCard bu tabloyu kullanır (yoksa prosedürel fallback).
+            var cardArt = new List<InstantEventCard.EventArtSpriteEntry>();
+            for (int i = 0; i < InstantEventCard.ArtSpriteKeys.Length; i++)
+            {
+                string key = InstantEventCard.ArtSpriteKeys[i];
+                Sprite art = FindSprite(ctx, key);
+                if (art != null)
+                    cardArt.Add(new InstantEventCard.EventArtSpriteEntry { key = key, sprite = art });
+            }
+            instantEventBar.cardArtSprites = cardArt;
             var card = MakeCard(ctx, root, "EventLogCard").gameObject;
             PlaceTopLeft(card.transform, HudLayout.EventLogLeft, HudLayout.EventLogTop,
                 HudLayout.EventLogWidth, InstantEventBar.CardHeightForRows(1));
@@ -3038,7 +3049,8 @@ namespace HouseEdge.Editor
                 new Vector2(-halfWidth, -halfHeight), new Vector2(halfWidth, halfHeight), PanelVariant.Navy);
             // Modal karartma panelin ilk cocugudur; panel gizlenince kapanir.
             AddModalDimInPanel(panel);
-            AddMedallionModalHeader(ctx, panel, "SETTINGS", "ui_g_icon_gear", false, "TitleText", "ESC · RESUME");
+            AddMedallionModalHeader(ctx, panel, "SETTINGS", "ui_g_icon_gear", false, "TitleText",
+                PauseSettingsPanel.MenuHeaderKicker);
 
             BuildSettingsSectionHeader(ctx, panel, 0, "SectionAudio", "AUDIO", "ui_g_icon_audio");
             BuildSettingsSliderRow(ctx, panel, "MasterVolumeSlider", "MasterVolumeValueText", "Master volume", 0);
@@ -3046,16 +3058,16 @@ namespace HouseEdge.Editor
 
             BuildSettingsSectionHeader(ctx, panel, 1, "SectionDisplay", "DISPLAY", "ui_g_icon_display");
             BuildSettingsSwitchRow(ctx, panel, "FullscreenToggle", "FullscreenLabel", "Fullscreen", 0);
-            BuildSettingsResolutionCard(ctx, panel, "Resolution1920Button", "1920 x 1080", "Full HD · 16:9", 0,
+            BuildSettingsResolutionCard(ctx, panel, "Resolution1920Button", "1920 × 1080", "Full HD · 16:9", 0,
                 UiTheme.SettingsResolutionMedKey);
-            BuildSettingsResolutionCard(ctx, panel, "Resolution720Button", "1280 x 720", "HD · 16:9", 1,
+            BuildSettingsResolutionCard(ctx, panel, "Resolution720Button", "1280 × 720", "HD · 16:9", 1,
                 UiTheme.SettingsResolutionLowKey);
 
             BuildSettingsSectionHeader(ctx, panel, 2, "SectionGameplay", "GAMEPLAY", "ui_g_icon_gameplay");
-            BuildSettingsSwitchRow(ctx, panel, "TutorialToggle", "TutorialLabel", "Kara Necmi tips", 1);
+            BuildSettingsSwitchRow(ctx, panel, "TutorialToggle", "TutorialLabel", "Kara Necmi's tips", 1);
 
             Rect resume = PauseSettingsPanel.ResumeRect();
-            Button resumeButton = MakeButton(ctx, panel, "ResumeButton", "RESUME", 24f, ButtonVariant.Primary);
+            Button resumeButton = MakeButton(ctx, panel, "ResumeButton", PauseSettingsPanel.MenuPrimaryLabel, 24f, ButtonVariant.Primary);
             PlaceFixed(resumeButton.gameObject, resume.x, resume.y, resume.width, resume.height);
             SettingsAddShadow(resumeButton.gameObject, 0.42f, -5f);
 
@@ -3839,6 +3851,26 @@ namespace HouseEdge.Editor
             var weather = makeText("WeatherText", null, TextAlignmentOptions.Center, true, inkSoft);
             weather.textWrappingMode = TextWrappingModes.Normal;
             weather.verticalAlignment = VerticalAlignmentOptions.Middle;
+
+            // ART18-05: şablonun boş drop-cap kutusu ve sağ sütundaki 4 boş mini
+            // kutu anlamlı metinle doldurulur (P13 şablon revizyonunda da güvenli).
+            for (int i = 0; i < NewspaperPanel.OverlayLayouts.Length; i++)
+            {
+                NewspaperTextLayout overlay = NewspaperPanel.OverlayLayouts[i];
+                bool isDropCap = overlay.Name == "DropCapText";
+                var overlayText = MakeText(ctx, paper, overlay.Name, overlay.DefaultText, overlay.MaxFont,
+                    TextAlignmentOptions.Center, true, isDropCap ? ink : UiTheme.InkGold);
+                overlayText.fontSize = overlay.MaxFont;
+                overlayText.fontSizeMax = overlay.MaxFont;
+                overlayText.fontSizeMin = overlay.MinFont;
+                overlayText.enableAutoSizing = overlay.MinFont < overlay.MaxFont - 0.01f;
+                overlayText.textWrappingMode = TextWrappingModes.NoWrap;
+                overlayText.overflowMode = isDropCap ? TextOverflowModes.Overflow : TextOverflowModes.Truncate;
+                overlayText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                overlayText.characterSpacing = isDropCap ? 0f : 1.5f;
+                PlaceFixed(overlayText.gameObject, overlay.Rect.x, overlay.Rect.y,
+                    overlay.Rect.width, overlay.Rect.height);
+            }
 
             // --- Devam dugmesi kagidin altinda, altin kapsul ---
             // Tam ekran kokte ust-sol (820,970) = 1920x1080 alt orta (ContinueRectOnScreen).
