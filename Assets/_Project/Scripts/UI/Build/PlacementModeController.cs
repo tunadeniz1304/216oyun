@@ -964,6 +964,8 @@ namespace HouseEdge.UI
             {
                 if (keyboard.escapeKey.wasPressedThisFrame && Mode != PlacementInteractionMode.None)
                 {
+                    // REV-05: ESC yerleştirmeyi iptal ettiyse Pause aynı karede açılmasın.
+                    ModalEscapeGuard.Consume();
                     CancelOrDeselect();
                     return;
                 }

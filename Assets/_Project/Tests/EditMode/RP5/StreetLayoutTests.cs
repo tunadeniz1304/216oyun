@@ -63,6 +63,10 @@ namespace HouseEdge.Tests
             {
                 for (int j = i + 1; j < rects.Count; j++)
                 {
+                    // Tooltip'ler hover'a ozeldir; ayni anda yalniz biri gorunur
+                    // (StreetSpotView digerlerini gizli tutar), bu yuzden iki
+                    // tooltip'in ayni anda cakismamasi beklenmez.
+                    if (rects[i].Name.EndsWith(".Tooltip") && rects[j].Name.EndsWith(".Tooltip")) continue;
                     Assert.IsFalse(HudLayout.Overlaps(rects[i].Rect, rects[j].Rect),
                         rects[i].Name + " overlaps " + rects[j].Name + " (" + rects[i].Rect + " x " + rects[j].Rect + ")");
                 }
@@ -185,8 +189,8 @@ namespace HouseEdge.Tests
                 {
                     string n = visible[v].Name;
                     bool own = n.StartsWith(kinds[i].ToString() + ".");
-                    if (own || n.StartsWith("HUD.") || n == "Street.Hint" || n == "Street.Bubble"
-                        || n == "Necmi.Label" || n == "Necmi.Npc") continue;
+                    if (own || n.EndsWith(".Tooltip") || n.StartsWith("HUD.") || n == "Street.Hint"
+                        || n == "Street.Bubble" || n == "Necmi.Label" || n == "Necmi.Npc") continue;
                     Assert.IsFalse(HudLayout.Overlaps(click, visible[v].Rect),
                         kinds[i] + " click covers " + n);
                 }

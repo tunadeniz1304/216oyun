@@ -87,13 +87,15 @@ namespace HouseEdge.Editor
                 StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
 
             var necmiPill = MakePill(ctx, spotsRoot.transform, "NecmiLabelPill");
-            ApplyStreetPlaqueStyle(necmiPill, true);
+            // HCI18-08: Necmi tıklanabilir bir oyun noktası değil; altın çerçeve/
+            // çivi yerine ayrı, daha soluk NPC plaket stili kullanır.
+            ApplyStreetNpcPlaqueStyle(necmiPill);
             PlaceAbsolute(necmiPill.transform, StreetLayout.NecmiLabelRect,
                 StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
             var necmiLabel = MakeTextRole(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi",
-                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, StreetLayout.PlaqueTextColor);
+                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, StreetLayout.NpcPlaqueTextColor);
             necmiLabel.fontSize = StreetLayout.SpotLabelFontSize;
-            necmiLabel.fontStyle = FontStyles.Bold;
+            necmiLabel.fontStyle = FontStyles.Normal;
             necmiLabel.textWrappingMode = TextWrappingModes.NoWrap;
             necmiLabel.overflowMode = TextOverflowModes.Ellipsis;
             necmiLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -587,6 +589,19 @@ namespace HouseEdge.Editor
         /// Sokak ad plaketi: lacivert dolgu + altın ince çerçeve; istenirse üst
         /// kenar ortasına prop tabanına uzanan küçük krem/lacivert çivi ekler.
         /// </summary>
+        /// <summary>
+        /// HCI18-08: tıklanamayan NPC plaketi (soğuk çelik dolgu + soluk ince
+        /// çerçeve, altın yok, çivi yok) — oyun noktası plaketlerinden ayrılır.
+        /// </summary>
+        private static void ApplyStreetNpcPlaqueStyle(Image pill)
+        {
+            if (pill == null) return;
+            pill.color = StreetLayout.NpcPlaqueFillColor;
+            var outline = pill.gameObject.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectColor = StreetLayout.NpcPlaqueBorderColor;
+        }
+
         private static void ApplyStreetPlaqueStyle(Image pill, bool withPin)
         {
             if (pill == null) return;

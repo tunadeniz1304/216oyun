@@ -106,8 +106,11 @@ namespace HouseEdge.UI
         public const string OldVenueToggleKeepLabel = "Keep venue";
         public const float ConfirmTitleRightPadding = 24f;
         public const float ConfirmDimAlpha = 0.66f;
-        public const float ConfirmSwitchPillWidth = 86f;
+        // HCI-R11-02: "Sell items"/"Keep venue" 16 px bold tek satırda nefes payıyla sığsın.
+        public const float ConfirmSwitchPillWidth = 112f;
         public const float ConfirmSwitchPillHeight = 28f;
+        public const float ConfirmSwitchPillX = 436f;
+        public const float ConfirmSwitchTextInsetX = 6f;
 
         public static readonly Color ConfirmDimColor = new Color(
             UiTheme.Navy900.r, UiTheme.Navy900.g, UiTheme.Navy900.b, ConfirmDimAlpha);

@@ -76,7 +76,9 @@ namespace HouseEdge.UI
         public const float DetailX = 1016f;
         public const float DetailTop = 132f;
         public const float DetailWidth = ContentRight - DetailX;
-        public const float DetailHeight = 520f;
+        // HCI-R11-03: alt açıklama bloğu 14 px okunur punto ile 5 satıra sığsın
+        // diye detay kartı 40 px uzar (bilek/buton bandı 716'da başlar, 24 px nefes).
+        public const float DetailHeight = 560f;
         public const float ButtonTop = 716f;
         public const float ButtonWidth = 156f;
         public const float ButtonHeight = 52f;
@@ -195,10 +197,12 @@ namespace HouseEdge.UI
         public const float DetailListHintFontSize = 16f;
         public const float DetailListHintFontSizeMin = 14f;
         // HCI18-26: Prestige/Quality'nin oyunda ne yaptığını kısa açıklama (mevcut PrestigeEffects).
+        // HCI-R11-03: 10-13 px auto-size yerine okunur 14 px (min 13) ve 2 satır
+        // yüksekliğinde yeterli kutu (1080p'de ~14 px, 720p'de ~9-10 px).
         public const float DetailPrestigeHelpTop = 468f;
-        public const float DetailPrestigeHelpHeight = 50f;
-        public const float DetailPrestigeHelpFontSize = 13f;
-        public const float DetailPrestigeHelpFontSizeMin = 10f;
+        public const float DetailPrestigeHelpHeight = 88f;
+        public const float DetailPrestigeHelpFontSize = 14f;
+        public const float DetailPrestigeHelpFontSizeMin = 13f;
         public const string PrestigeHelpText =
             "Quality = hire quality: 100+ Boosted, 300+ Strong.\nHigher Prestige brings more VIPs.";
 

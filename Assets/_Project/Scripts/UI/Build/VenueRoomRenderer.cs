@@ -689,6 +689,7 @@ namespace HouseEdge.UI
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
+                ModalEscapeGuard.Consume();
                 ClearPreviewSelection();
             }
         }

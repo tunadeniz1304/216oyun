@@ -32,6 +32,14 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite portraitRiza;
         [SerializeField] private Sprite portraitNecmi;
         public const string EscHintText = "ESC · CLOSE";
+        // HCI-R11-01: ipucu altın çerçeve çizgisinin üstünde, GOT IT ile çerçeve
+        // arasındaki güvenli iç payda durur (çizgiye binmez).
+        public const float EscHintX = 780f;
+        public const float EscHintTop = 548f;
+        public const float EscHintWidth = 260f;
+        public const float EscHintHeight = 22f;
+        public const float EscHintFontSize = 15f;
+        public const float EscHintFontSizeMin = 13f;
 
         private TextMeshProUGUI _caller;
         private TextMeshProUGUI _line;
@@ -105,13 +113,13 @@ namespace HouseEdge.UI
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(780f, -642f);
-            rect.sizeDelta = new Vector2(260f, 22f);
+            rect.anchoredPosition = new Vector2(EscHintX, -EscHintTop);
+            rect.sizeDelta = new Vector2(EscHintWidth, EscHintHeight);
             var tmp = obj.AddComponent<TextMeshProUGUI>();
             tmp.text = EscHintText;
-            tmp.fontSize = 15f;
-            tmp.fontSizeMax = 15f;
-            tmp.fontSizeMin = 13f;
+            tmp.fontSize = EscHintFontSize;
+            tmp.fontSizeMax = EscHintFontSize;
+            tmp.fontSizeMin = EscHintFontSizeMin;
             tmp.enableAutoSizing = true;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -145,6 +153,7 @@ namespace HouseEdge.UI
         public bool HandleDismissInput(bool escapePressed)
         {
             if (!escapePressed || !gameObject.activeSelf) return false;
+            ModalEscapeGuard.Consume();
             Close();
             return true;
         }

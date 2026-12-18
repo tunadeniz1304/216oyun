@@ -440,10 +440,47 @@ namespace HouseEdge.UI
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
-                if (IsOpen && _slots != null && _slots.IsOpen) _slots.Close();
-                else if (IsOpen) Close();
-                else Open();
+                HandleEscapePressed();
             }
+        }
+
+        /// <summary>
+        /// REV-05: ESC yalnızca en üst modalı kapatır. Pause açıkken ESC önce
+        /// açık kayıt slotlarını, sonra Pause'u kapatır; Pause kapalıyken başka
+        /// bir engelleyici modal açıksa ya da aynı karede bir modal ESC'yi
+        /// tükettiyse Ayarlar açılmaz.
+        /// </summary>
+        public static bool ShouldOpenOnEscape(bool isOpen, bool slotsOpen, bool otherModalOpen, bool escapeConsumedThisFrame)
+        {
+            if (isOpen || slotsOpen) return false;
+            if (escapeConsumedThisFrame) return false;
+            if (otherModalOpen) return false;
+            return true;
+        }
+
+        /// <summary>ESC girişini işler (test edilebilir; klavye olayından bağımsız).</summary>
+        public bool HandleEscapePressed()
+        {
+            if (IsOpen)
+            {
+                if (_slots != null && _slots.IsOpen) _slots.Close();
+                else Close();
+                return true;
+            }
+            bool slotsOpen = _slots != null && _slots.IsOpen;
+            bool otherModalOpen = IsOtherModalOpen();
+            if (!ShouldOpenOnEscape(IsOpen, slotsOpen, otherModalOpen, ModalEscapeGuard.ConsumedThisFrame))
+                return false;
+            Open();
+            return true;
+        }
+
+        private bool IsOtherModalOpen()
+        {
+            if (NarrativeModalCoordinator.Shared.HasActiveModal) return true;
+            Transform scope = transform.parent;
+            if (scope == null) return false;
+            return NarrativeModalChrome.IsAnyBlockingModalOpen(scope, gameObject);
         }
 
         public void Open()

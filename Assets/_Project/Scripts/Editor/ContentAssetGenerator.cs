@@ -84,9 +84,12 @@ namespace HouseEdge.Editor
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Slot));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Blackjack));
             // WP3b Dalga 2 venue oyunlari (MiniGameDefaults artik bunlari da kapsar).
-            // StreetCraps'in venue (craps_table) tanimi ayni Kind'i paylastigi icin
-            // katalogda tekrar uretilmez; sokak tanimi (street_craps) asagida kalir,
-            // CrapsTableSession tanimsizsa MiniGameDefaults.CrapsTable()'a duser.
+            // REV-06 / BAL18-05: StreetCraps Kind'ini paylasan iki tanim var.
+            // Mekan tanimi (craps_table, varsayilan seven_half_refund ~%91,67 RTP)
+            // once gelir; TryGetGameByKind(StreetCraps) mekan varsayilanini doner.
+            // Sokak tanimi (street_craps) Id ile ayrica kayitlidir ve sokak akisi
+            // (StreetGameRules.GetDefaultVariantId) seven_full_refund kullanir.
+            AddGame(list, MiniGameDefaults.CrapsTable());
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Wheel));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Crash));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Mines));

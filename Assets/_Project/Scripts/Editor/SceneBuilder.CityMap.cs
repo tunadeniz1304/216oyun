@@ -741,7 +741,7 @@ namespace HouseEdge.Editor
             }
             pillImage.color = UiTheme.Gold400;
             pillImage.raycastTarget = false;
-            PlaceFixed(switchPill, 462f, 11f, CityMapPanel.ConfirmSwitchPillWidth,
+            PlaceFixed(switchPill, CityMapPanel.ConfirmSwitchPillX, 11f, CityMapPanel.ConfirmSwitchPillWidth,
                 CityMapPanel.ConfirmSwitchPillHeight);
             string initialSwitchText = name == "ItemsModeButton"
                 ? CityMapPanel.ItemsToggleSellLabel : CityMapPanel.OldVenueToggleSellLabel;
@@ -754,7 +754,8 @@ namespace HouseEdge.Editor
             switchText.fontSizeMin = 14f;
             switchText.textWrappingMode = TextWrappingModes.NoWrap;
             switchText.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(switchText.gameObject, 0f, 0f, CityMapPanel.ConfirmSwitchPillWidth,
+            PlaceFixed(switchText.gameObject, CityMapPanel.ConfirmSwitchTextInsetX, 0f,
+                CityMapPanel.ConfirmSwitchPillWidth - 2f * CityMapPanel.ConfirmSwitchTextInsetX,
                 CityMapPanel.ConfirmSwitchPillHeight);
         }
 

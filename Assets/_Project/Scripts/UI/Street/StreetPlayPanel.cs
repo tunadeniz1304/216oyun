@@ -277,9 +277,7 @@ namespace HouseEdge.UI
             string band = StreetSceneController.CatchRiskBand(_selectedKind, _bet, cheatSkill, out risk);
             if (_tableView != null)
             {
-                _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
-                    + " · bet $" + min + "–$" + max
-                    + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
+                _tableView.SetInfoText(FormatInfoText(_selectedKind, min, max, band, risk));
                 // HCI18-11: el açıkken START HAND pasif ve etiketi "HAND IN PROGRESS"
                 // (parlak yeşil kalıp yanlışlıkla tıklanabilir sanılmasın).
                 string block = handActive
@@ -288,6 +286,19 @@ namespace HouseEdge.UI
                 _tableView.SetStartHandBlocked(BlockedStartLabel(block));
                 _tableView.SetBetInfo(_bet, min, max, cash, !handActive);
             }
+        }
+
+        /// <summary>HCI-R11-04: High Card'da As yüksektir; Hi-Lo'nun "Ace is low" kuralından farkı info satırında yazar.</summary>
+        public const string HighCardAceHint = "Ace is high";
+
+        /// <summary>Mini masa üst bilgi satırı (saf, test edilebilir). High Card'da As kuralını açıkça ekler.</summary>
+        public static string FormatInfoText(GameKind kind, int minBet, int maxBet, string riskBand, float risk)
+        {
+            string text = StreetSceneController.GetDisplayName(kind)
+                + " · bet $" + minBet + "–$" + maxBet
+                + " · catch risk " + riskBand + " (~" + Mathf.RoundToInt(risk * 100f) + "%)";
+            if (kind == GameKind.HighCard) text += " · " + HighCardAceHint;
+            return text;
         }
 
         /// <summary>Kilitli START HAND düğmesinin üzerinde okunan kısa neden.</summary>

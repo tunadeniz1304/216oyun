@@ -464,6 +464,33 @@ MonoBehaviour:
       DealerHitsSoft17: 0
     SlotSymbols: []
     WheelSlices: []
+  - Id: craps_table
+    Kind: 2
+    DisplayNameEn: Barbut Table
+    MinTier: 1
+    Wave: 2
+    IsStreetGame: 0
+    RequiresDealer: 1
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.8333333
+    MaxRtp: 0.9166667
+    DefaultRtp: 0.9166667
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.025
+    RuleVariants:
+    - Id: seven_half_refund
+      DisplayNameEn: Seven refunds half the stake
+      HouseEdge: 0.083333336
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: seven_house_wins
+      DisplayNameEn: Seven loses to the house
+      HouseEdge: 0.16666667
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    SlotSymbols: []
+    WheelSlices: []
   - Id: street_craps
     Kind: 2
     DisplayNameEn: Street Craps

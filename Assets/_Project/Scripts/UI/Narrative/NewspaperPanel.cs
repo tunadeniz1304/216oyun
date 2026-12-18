@@ -422,6 +422,7 @@ namespace HouseEdge.UI
         {
             if (!gameObject.activeSelf) return false;
             if (!escapePressed && !confirmPressed) return false;
+            if (escapePressed) ModalEscapeGuard.Consume();
             Close();
             return true;
         }

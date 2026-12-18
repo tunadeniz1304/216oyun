@@ -3918,13 +3918,19 @@ namespace HouseEdge.Editor
 
             MakeButton(ctx, panel, "CloseButton", "GOT IT", 24f, ButtonVariant.Primary);
             PlaceFixed(panel.transform.Find("CloseButton").gameObject, 780f, 584f, 260f, 56f);
-            // HCI18-16: ESC ile kapatma kodda var; görünür ipucu etiketi eklendi.
-            var escHint = MakeText(ctx, panel, "EscHintText", PhoneCallPanel.EscHintText, 15f,
-                TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
+            // HCI18-16 + HCI-R11-01: ESC ile kapatma kodda var; görünür ipucu
+            // etiketi GOT IT ile altın çerçeve çizgisi arasındaki güvenli iç
+            // payda durur (çizgiye binmez).
+            var escHint = MakeText(ctx, panel, "EscHintText", PhoneCallPanel.EscHintText,
+                PhoneCallPanel.EscHintFontSize, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
             escHint.verticalAlignment = VerticalAlignmentOptions.Middle;
+            escHint.enableAutoSizing = true;
+            escHint.fontSizeMax = PhoneCallPanel.EscHintFontSize;
+            escHint.fontSizeMin = PhoneCallPanel.EscHintFontSizeMin;
             escHint.textWrappingMode = TextWrappingModes.NoWrap;
             escHint.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(escHint.gameObject, 780f, 642f, 260f, 22f);
+            PlaceFixed(escHint.gameObject, PhoneCallPanel.EscHintX, PhoneCallPanel.EscHintTop,
+                PhoneCallPanel.EscHintWidth, PhoneCallPanel.EscHintHeight);
 
             SetSerializedRef(phone, "portraitCommissioner",
                 FindSprite(ctx, "chr_commissioner_haydar_portrait_angry", "chr_commissioner_haydar_portrait_neutral"));
