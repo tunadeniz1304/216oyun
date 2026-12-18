@@ -67,7 +67,7 @@ MonoBehaviour:
     SatisfactionDropPerToleranceExcess: 6
     SatisfactionComfortBonusPerPoint: 0.25
     SatisfactionSecurityBonusPerPoint: 0.2
-    StreetCaughtStakeLossRatio: 0.05
+    StreetCaughtStakeLossRatio: 0.25
     PassiveVenueIncomeRatio: 0.6
     PassiveHeatPerTier1: 1
     PassiveHeatPerTier2: 2
@@ -91,10 +91,10 @@ MonoBehaviour:
     SatisfactionGenerosityBonusCap: 8
     SatisfactionDealerSkillBonusPerPoint: 1.5
     ReputationChangeDivisor: 10
-    BarGrossSpendPerCustomer: 14
+    BarGrossSpendPerCustomer: 18
     BarNetMarginFraction: 0.6
     BarServiceSatisfactionBonus: 2
-    WaiterBarMultiplier: 1.1
+    WaiterBarMultiplier: 1.25
     StreetVenueReadyCash: 3000
     StreetHandsPerNight: 12
     StreetBetFractionOfBankroll: 0.15
@@ -102,7 +102,7 @@ MonoBehaviour:
     StreetBetMax: 400
     StreetNightStipendCash: 30
     StreetCheatSuccessChance: 0.72
-    StreetCheatCatchChancePerAttempt: 0.025
+    StreetCheatCatchChancePerAttempt: 0.04
     StreetCatchDifficultyRiskPerPoint: 0.015
     StreetCatchBetRiskMax: 0.2
     StreetCatchAttentionRiskMax: 0.15
@@ -168,7 +168,7 @@ MonoBehaviour:
     MaxRtp: 1
     DefaultRtp: 0.95
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: hilo_tie_house
       DisplayNameEn: Tie loses to the house
@@ -182,7 +182,7 @@ MonoBehaviour:
       DealerHitsSoft17: 0
     - Id: street_standard
       DisplayNameEn: "Street table \u2014 regulars' odds"
-      HouseEdge: -0.05
+      HouseEdge: -0.024695076
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []
@@ -260,18 +260,18 @@ MonoBehaviour:
     CanPlayerPlay: 1
     MinRtp: 0.976
     MaxRtp: 0.991
-    DefaultRtp: 0.991
+    DefaultRtp: 0.9783
     StreetCheatSuccessChance: 0.72
     StreetCatchChancePerAttempt: 0.025
     RuleVariants:
-    - Id: blackjack_3_2
-      DisplayNameEn: Blackjack pays 3:2
-      HouseEdge: 0.009000003
-      PayoutMultiplierOverride: 0
-      DealerHitsSoft17: 0
     - Id: blackjack_6_5
       DisplayNameEn: Blackjack pays 6:5
       HouseEdge: 0.021700025
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: blackjack_3_2
+      DisplayNameEn: Blackjack pays 3:2
+      HouseEdge: 0.009000003
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []
@@ -504,7 +504,7 @@ MonoBehaviour:
     MaxRtp: 1
     DefaultRtp: 1
     StreetCheatSuccessChance: 0.75
-    StreetCatchChancePerAttempt: 0.02
+    StreetCatchChancePerAttempt: 0.03
     RuleVariants:
     - Id: seven_house_wins
       DisplayNameEn: Seven loses to the house
@@ -536,7 +536,7 @@ MonoBehaviour:
     MaxRtp: 1.05
     DefaultRtp: 1.05
     StreetCheatSuccessChance: 0.6
-    StreetCatchChancePerAttempt: 0.045
+    StreetCatchChancePerAttempt: 0.065
     RuleVariants:
     - Id: fair
       DisplayNameEn: "Street odds (3.15\xD7)"
@@ -558,7 +558,7 @@ MonoBehaviour:
     MaxRtp: 1.05
     DefaultRtp: 1.05
     StreetCheatSuccessChance: 0.8
-    StreetCatchChancePerAttempt: 0.015
+    StreetCatchChancePerAttempt: 0.025
     RuleVariants:
     - Id: standard
       DisplayNameEn: Standard
@@ -595,7 +595,7 @@ MonoBehaviour:
     DisplayNameEn: Barbut Table
     Category: 1
     GameKind: 2
-    PriceStandard: 300
+    PriceStandard: 1200
     NightlyUpkeep: 0
     WidthCells: 2
     HeightCells: 2
@@ -608,7 +608,7 @@ MonoBehaviour:
     IsMachine: 0
     RequiresDealer: 1
     DurabilityLossPerNight: 4
-    HandleFactor: 2.2
+    HandleFactor: 1.6
     HandleCapPerCustomer: 1500
     JackpotAmount: 0
     MinTier: 1
@@ -618,8 +618,8 @@ MonoBehaviour:
     DisplayNameEn: Slot Machine
     Category: 1
     GameKind: 5
-    PriceStandard: 800
-    NightlyUpkeep: 15
+    PriceStandard: 1000
+    NightlyUpkeep: 45
     WidthCells: 1
     HeightCells: 1
     Capacity: 1
@@ -641,7 +641,7 @@ MonoBehaviour:
     DisplayNameEn: Prize Wheel
     Category: 1
     GameKind: 6
-    PriceStandard: 1000
+    PriceStandard: 2200
     NightlyUpkeep: 5
     WidthCells: 2
     HeightCells: 2
@@ -710,7 +710,7 @@ MonoBehaviour:
     DisplayNameEn: Rocket (Crash Machine)
     Category: 1
     GameKind: 9
-    PriceStandard: 1200
+    PriceStandard: 900
     NightlyUpkeep: 20
     WidthCells: 1
     HeightCells: 1
@@ -733,7 +733,7 @@ MonoBehaviour:
     DisplayNameEn: Mines Machine
     Category: 1
     GameKind: 10
-    PriceStandard: 1000
+    PriceStandard: 800
     NightlyUpkeep: 15
     WidthCells: 1
     HeightCells: 1
@@ -780,7 +780,7 @@ MonoBehaviour:
     Category: 2
     GameKind: 0
     PriceStandard: 900
-    NightlyUpkeep: 10
+    NightlyUpkeep: 5
     WidthCells: 2
     HeightCells: 1
     Capacity: 0
@@ -1443,7 +1443,7 @@ MonoBehaviour:
     DisplayNameEn: Bar
     Kind: 4
     InstallCost: 1200
-    NightlyRentIncrease: 40
+    NightlyRentIncrease: 25
     GridWidth: 6
     GridHeight: 5
     MinTier: 1
@@ -1809,7 +1809,7 @@ MonoBehaviour:
     WageMax: 200
     HasRequiredRoom: 0
     RequiredRoomKind: 0
-    MinTier: 3
+    MinTier: 2
     Wave: 2
     IsAvailableAtStart: 0
   - Id: artist

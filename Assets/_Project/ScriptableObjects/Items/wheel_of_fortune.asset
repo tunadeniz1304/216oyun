@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayNameEn: Prize Wheel
   Category: 1
   GameKind: 6
-  PriceStandard: 1000
+  PriceStandard: 2200
   NightlyUpkeep: 5
   WidthCells: 2
   HeightCells: 2

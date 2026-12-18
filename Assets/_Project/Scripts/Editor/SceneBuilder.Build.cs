@@ -652,7 +652,7 @@ namespace HouseEdge.Editor
             // --- BUILD MODE kurdelesi (HUD altı, üst orta) ---
             BuildModeRibbon(ctx, root);
 
-            // --- Alt aksiyon çubuğu (ROTATE/MOVE/SELL/NIGHTLY UPKEEP/DONE) ---
+            // --- Alt aksiyon çubuğu (ROTATE/MOVE/SELL/ITEM UPKEEP ONLY/DONE) ---
             BuildActionBar(ctx, root);
 
             FillCatalogItemSprites(ctx, catalogView);
@@ -1042,7 +1042,7 @@ namespace HouseEdge.Editor
                 UiTheme.DimTextColor.b, 0.45f);
             divider.GetComponent<Image>().raycastTarget = false;
 
-            TextMeshProUGUI upkeepLabel = MakeText(ctx, barObj.transform, "UpkeepLabel", "ITEM UPKEEP",
+            TextMeshProUGUI upkeepLabel = MakeText(ctx, barObj.transform, "UpkeepLabel", PlanPanelController.ItemUpkeepLabel,
                 12f, TextAlignmentOptions.Left, false, UiTheme.Ink600);
             upkeepLabel.characterSpacing = 1.5f;
             upkeepLabel.fontStyle = FontStyles.Bold;

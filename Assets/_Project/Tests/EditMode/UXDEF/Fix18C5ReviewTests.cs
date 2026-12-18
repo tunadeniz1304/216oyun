@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Reflection;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
@@ -479,6 +480,142 @@ namespace HouseEdge.Tests.UXDEF
                 Assert.AreEqual(StreetLayout.PlaqueFillColor, image.color);
                 Assert.AreNotEqual(StreetLayout.NpcPlaqueFillColor, image.color);
             }
+        }
+
+        // ------------------------------------------------------------ BAL18-05/06/07/08
+
+        [Test]
+        public void Catalog_BlackjackDefaultsTo6To5_AndDefaultAssignmentPersists()
+        {
+            ContentCatalog catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(
+                "Assets/_Project/ScriptableObjects/ContentCatalog.asset");
+            Assert.IsNotNull(catalog);
+            GameDefinitionData bj;
+            Assert.IsTrue(catalog.TryGetGame("blackjack", out bj), "blackjack kaydi olmali");
+            Assert.AreEqual(MiniGameVariantIds.Blackjack65, bj.RuleVariants[0].Id,
+                "BAL18-05: mekan varsayilan varyanti 6:5 (ilk sirada)");
+            Assert.AreEqual(1f - BlackjackMath.ExpectedRtp65StandSoft17, bj.RuleVariants[0].HouseEdge, 1e-4f);
+            Assert.AreEqual(BlackjackMath.ExpectedRtp65StandSoft17, bj.DefaultRtp, 1e-4f);
+            Assert.IsTrue(bj.RuleVariants.Exists(v => v.Id == MiniGameVariantIds.Blackjack32),
+                "3:2 durust masa acik secim olarak kalmali");
+
+            string variantId;
+            float targetRtp;
+            MiniGameVisualPlanner.ResolveSeatRule(null, bj, out variantId, out targetRtp);
+            Assert.AreEqual(MiniGameVariantIds.Blackjack65, variantId);
+            Assert.AreEqual(BlackjackMath.ExpectedRtp65StandSoft17, targetRtp, 1e-4f);
+
+            var defaultSession = new BlackjackSession(bj);
+            defaultSession.StartRound(100, variantId, targetRtp, new SeededTestRandom(7));
+            Assert.AreEqual(BlackjackMath.ExpectedRtp65StandSoft17, defaultSession.TargetRtp, 1e-4f,
+                "bos/atanmis varyantla acilan mekan masasi 6:5 RTP tasir");
+
+            var emptyVariantSession = new BlackjackSession(bj);
+            emptyVariantSession.StartRound(100, "", 0f, new SeededTestRandom(7));
+            Assert.AreEqual(BlackjackMath.ExpectedRtp65StandSoft17, emptyVariantSession.TargetRtp, 1e-4f);
+
+            var explicit32 = new BlackjackSession(bj);
+            explicit32.StartRound(100, MiniGameVariantIds.Blackjack32, 0f, new SeededTestRandom(7));
+            Assert.AreEqual(BlackjackMath.ExpectedRtp32StandSoft17, explicit32.TargetRtp, 1e-4f);
+
+            GameType blackjackAsset = AssetDatabase.LoadAssetAtPath<GameType>(
+                "Assets/_Project/ScriptableObjects/Games/blackjack.asset");
+            Assert.IsNotNull(blackjackAsset, "blackjack.asset");
+            Assert.AreEqual(MiniGameVariantIds.Blackjack65, blackjackAsset.RuleVariants[0].Id);
+            Assert.AreEqual(BlackjackMath.ExpectedRtp65StandSoft17, blackjackAsset.DefaultRtp, 1e-4f);
+
+            GameType hiLoAsset = AssetDatabase.LoadAssetAtPath<GameType>(
+                "Assets/_Project/ScriptableObjects/Games/hi_lo.asset");
+            Assert.IsNotNull(hiLoAsset, "hi_lo.asset");
+            RuleVariantData streetVariant = hiLoAsset.RuleVariants.Find(v => v.Id == MiniGameVariantIds.HiLoStreetStandard);
+            Assert.IsNotNull(streetVariant, "hi_lo.asset street_standard varyanti");
+            Assert.AreEqual(HiLoMath.StreetStandardStepHouseEdge, streetVariant.HouseEdge, 1e-4f);
+        }
+
+        [Test]
+        public void Catalog_Bal18Tuning_MatchesGeneratorAndBalanceDefaults()
+        {
+            ContentCatalog catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(
+                "Assets/_Project/ScriptableObjects/ContentCatalog.asset");
+            Assert.IsNotNull(catalog);
+            BalanceConfig balanceAsset = AssetDatabase.LoadAssetAtPath<BalanceConfig>(
+                "Assets/_Project/ScriptableObjects/BalanceConfig.asset");
+            Assert.IsNotNull(balanceAsset, "BalanceConfig.asset");
+            Assert.AreEqual(0.25f, catalog.Balance.StreetCaughtStakeLossRatio, 1e-4f);
+            Assert.AreEqual(0.25f, balanceAsset.Data.StreetCaughtStakeLossRatio, 1e-4f);
+            Assert.AreEqual(18f, catalog.Balance.BarGrossSpendPerCustomer, 1e-4f);
+            Assert.AreEqual(18f, balanceAsset.Data.BarGrossSpendPerCustomer, 1e-4f);
+            Assert.AreEqual(1.25f, catalog.Balance.WaiterBarMultiplier, 1e-4f);
+            Assert.AreEqual(1.25f, balanceAsset.Data.WaiterBarMultiplier, 1e-4f);
+            Assert.AreEqual(30, catalog.Balance.StreetNightStipendCash);
+            Assert.AreEqual(0.04f, catalog.Balance.StreetCheatCatchChancePerAttempt, 1e-4f);
+            Assert.AreEqual(0.04f, balanceAsset.Data.StreetCheatCatchChancePerAttempt, 1e-4f);
+
+            var expected = new Dictionary<string, int[]>
+            {
+                { "street_craps_table", new[] { 1200, 0, 2 } },
+                { "slot_machine", new[] { 1000, 45, 1 } },
+                { "wheel_of_fortune", new[] { 2200, 5, 2 } },
+                { "crash_machine", new[] { 900, 20, 2 } },
+                { "mines_machine", new[] { 800, 15, 2 } },
+                { "hilo_table", new[] { 400, 0, 1 } },
+                { "bar_counter", new[] { 900, 5, 1 } },
+                { "roulette_table", new[] { 3000, 0, 2 } },
+                { "blackjack_table", new[] { 1500, 0, 2 } },
+                { "video_poker_machine", new[] { 900, 15, 3 } }
+            };
+            List<ItemCatalogEntry> defaults = ItemCatalogDefaults.CreateAll();
+            foreach (var pair in expected)
+            {
+                ItemDefinitionData item;
+                Assert.IsTrue(catalog.TryGetItem(pair.Key, out item), pair.Key + " katalogda olmali");
+                Assert.AreEqual(pair.Value[0], item.PriceStandard, pair.Key + " fiyat");
+                Assert.AreEqual(pair.Value[1], item.NightlyUpkeep, pair.Key + " gider");
+                Assert.AreEqual(pair.Value[2], item.MinTier, pair.Key + " MinTier");
+                ItemCatalogEntry entry = defaults.Find(e => e.Data.Id == pair.Key);
+                Assert.IsNotNull(entry, pair.Key + " ItemCatalogDefaults");
+                Assert.AreEqual(item.PriceStandard, entry.Data.PriceStandard, pair.Key + " generator fiyat senkronu");
+                Assert.AreEqual(item.NightlyUpkeep, entry.Data.NightlyUpkeep, pair.Key + " generator gider senkronu");
+                HouseEdge.Data.Item itemAsset = AssetDatabase.LoadAssetAtPath<HouseEdge.Data.Item>(
+                    "Assets/_Project/ScriptableObjects/Items/" + pair.Key + ".asset");
+                Assert.IsNotNull(itemAsset, pair.Key + ".asset");
+                Assert.AreEqual(item.PriceStandard, itemAsset.PriceStandard, pair.Key + " item asset fiyat");
+                Assert.AreEqual(item.NightlyUpkeep, itemAsset.NightlyUpkeep, pair.Key + " item asset gider");
+            }
+            ItemDefinitionData craps;
+            Assert.IsTrue(catalog.TryGetItem("street_craps_table", out craps));
+            Assert.AreEqual(EconomyBalanceDefaults.HandleFactorFor(GameKind.StreetCraps), craps.HandleFactor, 1e-4f);
+            ItemDefinitionData wheel;
+            Assert.IsTrue(catalog.TryGetItem("wheel_of_fortune", out wheel));
+            Assert.AreEqual(EconomyBalanceDefaults.HandleFactorFor(GameKind.Wheel), wheel.HandleFactor, 1e-4f);
+            ItemDefinitionData slot;
+            Assert.IsTrue(catalog.TryGetItem("slot_machine", out slot));
+            Assert.AreEqual(7.5f, slot.HandleFactor, 1e-4f);
+
+            RoomDefinitionData bar;
+            Assert.IsTrue(catalog.TryGetRoom("bar", out bar), "bar odasi");
+            Assert.AreEqual(25, bar.NightlyRentIncrease, "BAL18-09 bar kirası");
+
+            StaffRoleData manager;
+            Assert.IsTrue(catalog.TryGetStaffRole("manager", out manager), "manager rolu");
+            Assert.AreEqual(2, manager.MinTier, "BAL18-06 Manager MinTier 2");
+        }
+
+        [Test]
+        public void PlanPanelPrefab_ItemUpkeepLabelIsExplicit()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Project/Prefabs/UI/PlanPanel.prefab");
+            Assert.IsNotNull(prefab, "PlanPanel.prefab");
+            bool foundLabel = false;
+            TextMeshProUGUI[] texts = prefab.GetComponentsInChildren<TextMeshProUGUI>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i] == null) continue;
+                StringAssert.DoesNotContain("NIGHTLY UPKEEP", texts[i].text ?? "");
+                if (texts[i].text == PlanPanelController.ItemUpkeepLabel) foundLabel = true;
+            }
+            Assert.IsTrue(foundLabel, "PlanPanel prefab 'ITEM UPKEEP ONLY' etiketini tasimali");
         }
     }
 }

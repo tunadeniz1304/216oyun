@@ -1765,21 +1765,23 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// HCI18-20: gelir ile net arasındaki farkın görünür dökümü. Yalnız
+        /// HCI18-20 + BAL18-08: gelir ile net arasındaki farkın görünür dökümü. Yalnız
         /// TonightEstimate'in mevcut alanlarını biçimler (hesap/denge değiştirmez):
-        /// Rent + Wages + Electricity + Agreements == FixedExpenses.
+        /// Rent + Wages + Electricity + Agreements == FixedExpenses. Dört kalem de
+        /// (sıfır olsa bile) görünür; böylece "ITEM UPKEEP" etiketiyle karışmaz.
         /// </summary>
         public static string FormatFixedCostsBreakdown(TonightEstimate estimate)
         {
             if (estimate == null) return "";
-            var parts = new List<string>();
-            parts.Add("Fixed costs: " + HudTextFormatter.FormatCash(Mathf.Max(0, estimate.FixedExpenses)) + "/night");
-            if (estimate.Rent > 0) parts.Add("Rent " + HudTextFormatter.FormatCash(estimate.Rent));
-            if (estimate.Wages > 0) parts.Add("Wages " + HudTextFormatter.FormatCash(estimate.Wages));
-            if (estimate.Electricity > 0) parts.Add("Electricity " + HudTextFormatter.FormatCash(estimate.Electricity));
-            if (estimate.Agreements > 0) parts.Add("Agreements " + HudTextFormatter.FormatCash(estimate.Agreements));
-            return string.Join(" · ", parts.ToArray());
+            return "Rent " + HudTextFormatter.FormatCash(Mathf.Max(0, estimate.Rent))
+                + " + Wages " + HudTextFormatter.FormatCash(Mathf.Max(0, estimate.Wages))
+                + " + Electricity " + HudTextFormatter.FormatCash(Mathf.Max(0, estimate.Electricity))
+                + " + Agreements " + HudTextFormatter.FormatCash(Mathf.Max(0, estimate.Agreements))
+                + " = " + HudTextFormatter.FormatCash(Mathf.Max(0, estimate.FixedExpenses)) + "/night";
         }
+
+        /// <summary>Alt bar etiketi yalnız eşya işletme giderini kapsar (kira/maaş hariç).</summary>
+        public const string ItemUpkeepLabel = "ITEM UPKEEP ONLY";
 
         private string CompactHintText()
         {

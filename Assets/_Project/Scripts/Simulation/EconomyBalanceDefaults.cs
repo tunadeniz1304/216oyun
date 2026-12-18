@@ -59,7 +59,9 @@ namespace HouseEdge.Simulation
             switch (kind)
             {
                 case GameKind.HiLo: return 1.8f; // D-27: 1,2 -> 1,8 (ilk mekân gecesi D-03)
-                case GameKind.StreetCraps: return 2.2f;
+                // BAL18-07 ROI dengesi: Barbut 2,2 -> 1,6 (fiyat $1.200; T1 geri ödeme
+                // ~6,5-7,1 gece); Çark handle 3,6 kalır, fiyat $2.200 ile geri ödeme ~6,0.
+                case GameKind.StreetCraps: return 1.6f;
                 case GameKind.Slot: return 7.5f;
                 case GameKind.Wheel: return 3.6f;
                 case GameKind.Roulette: return 9.5f;
@@ -115,10 +117,11 @@ namespace HouseEdge.Simulation
         public const float TechnicianBreakChanceMultiplier = 0.4f;
         public const float TechnicianRepairCostMultiplier = 0.8f;
 
-        // Bar: oda + tezgâh + barmen şartı; garson geliri %10 artırır.
-        public const float BarGrossSpendPerCustomer = 14f;
+        // Bar: oda + tezgâh + barmen şartı; garson geliri %25 artırır (BAL18-09:
+        // $14→$18 brüt harcama, garson 1,10→1,25; erken basamaklarda başabaş ~6,7 müşteri).
+        public const float BarGrossSpendPerCustomer = 18f;
         public const float BarNetMarginFraction = 0.60f;
-        public const float WaiterBarMultiplier = 1.10f;
+        public const float WaiterBarMultiplier = 1.25f;
 
         // Muhasebeci varsa kira + işletme giderinde indirim (BALANCE 2.3).
         public const float AccountantExpenseDiscountFraction = 0.05f;

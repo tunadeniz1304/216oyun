@@ -185,9 +185,9 @@ namespace HouseEdge.Tests.WP2
 
             NightReport report = new NightSimulator().SimulateWholeNight(state, catalog, null);
 
-            // BALANCE 2.2: müşteri başına $14 * %60 marj = $8,40 -> kayıt başına $8 yuvarlanır, 8 müşteri = $64.
+            // BALANCE 2.2 + BAL18-09: müşteri başına $18 * %60 marj = $10,80 -> kayıt başına $11 yuvarlanır, 8 müşteri = $88.
             // Bar tezgâhı işletme gideri ($10) elektrik/işletme kalemindedir.
-            Assert.AreEqual(64, report.DrinkRevenue);
+            Assert.AreEqual(88, report.DrinkRevenue);
             Assert.AreEqual(60, report.Expenses.Rent);
             Assert.AreEqual(85, report.Expenses.Wages);
             Assert.AreEqual(10, report.Expenses.Electricity);

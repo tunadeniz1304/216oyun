@@ -17,7 +17,7 @@ MonoBehaviour:
   Category: 2
   GameKind: 0
   PriceStandard: 900
-  NightlyUpkeep: 10
+  NightlyUpkeep: 5
   WidthCells: 2
   HeightCells: 1
   Capacity: 0

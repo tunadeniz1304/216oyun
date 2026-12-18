@@ -100,17 +100,19 @@ ITEMS = {
                       handleFactor=1.8, houseEdgeDefault=0.05,
                       requiresDealer=True, breakable=False, minTier=1,
                       footprint="2x2"),
-    "streetCrapsTable": dict(price=300, nightlyOperatingCost=0, capacity=6,
+    # BAL18-07 ROI: Barbut $300->$1.200 ve handle 2,2->1,6; Slot $800/$15->$1.000/$45;
+    # Cark $1.000->$2.200 (handle 3,6 kalir) (T1 geri odeme 6-12 gece bandi).
+    "streetCrapsTable": dict(price=1200, nightlyOperatingCost=0, capacity=6,
                              attraction=2, comfort=0, security=0, privacy=0,
-                             handleFactor=2.2, houseEdgeDefault=1/12,
+                             handleFactor=1.6, houseEdgeDefault=1/12,
                              requiresDealer=True, breakable=False, minTier=1,
                              footprint="2x2"),
-    "slotMachine": dict(price=800, nightlyOperatingCost=15, capacity=1,
+    "slotMachine": dict(price=1000, nightlyOperatingCost=45, capacity=1,
                         attraction=2, comfort=0, security=0, privacy=0,
                         handleFactor=7.5, houseEdgeDefault=0.10,
                         requiresDealer=False, breakable=True, minTier=1,
                         footprint="1x1"),
-    "wheelOfFortune": dict(price=1000, nightlyOperatingCost=5, capacity=4,
+    "wheelOfFortune": dict(price=2200, nightlyOperatingCost=5, capacity=4,
                            attraction=3, comfort=0, security=0, privacy=0,
                            handleFactor=3.6, houseEdgeDefault=0.10,
                            requiresDealer=False, breakable=True, minTier=1,
@@ -125,12 +127,13 @@ ITEMS = {
                            handleFactor=11.0, houseEdgeDefault=0.02,
                            requiresDealer=True, breakable=False, minTier=2,
                            footprint="2x2"),
-    "crashMachine": dict(price=1200, nightlyOperatingCost=20, capacity=1,
+    # BAL18-07: Crash $1.200->$900, Mines $1.000->$800 (T1 geri odeme <=12 gece).
+    "crashMachine": dict(price=900, nightlyOperatingCost=20, capacity=1,
                          attraction=4, comfort=0, security=0, privacy=0,
                          handleFactor=9.5, houseEdgeDefault=0.05,
                          requiresDealer=False, breakable=True, minTier=2,
                          footprint="1x1"),
-    "minesMachine": dict(price=1000, nightlyOperatingCost=15, capacity=1,
+    "minesMachine": dict(price=800, nightlyOperatingCost=15, capacity=1,
                          attraction=3, comfort=0, security=0, privacy=0,
                          handleFactor=7.5, houseEdgeDefault=0.05,
                          requiresDealer=False, breakable=True, minTier=2,
@@ -140,7 +143,7 @@ ITEMS = {
                               handleFactor=9.0, houseEdgeDefault=0.0556,
                               requiresDealer=False, breakable=True, minTier=3,
                               footprint="1x1"),
-    "barCounter": dict(price=900, nightlyOperatingCost=10, capacity=0,
+    "barCounter": dict(price=900, nightlyOperatingCost=5, capacity=0,
                        attraction=1, comfort=5, security=0, privacy=0,
                        handleFactor=0.0, houseEdgeDefault=0.0,
                        requiresDealer=False, breakable=False, minTier=1,
@@ -227,7 +230,7 @@ ROOMS = {
                    privacyByTier={1: 5, 2: 10, 3: 15}, minTier=1),
     "toilet": dict(setupCost=600, rentIncreasePerNight=15, minTier=1,
                    comfort=4),
-    "bar": dict(setupCost=1200, rentIncreasePerNight=40, minTier=1),
+    "bar": dict(setupCost=1200, rentIncreasePerNight=25, minTier=1),  # BAL18-09: 40->25
     "slotSalon": dict(setupCost=2500, rentIncreasePerNight=80, minTier=2,
                      attraction=3),
     "cashOffice": dict(setupCost=2000, rentIncreasePerNight=30, minTier=2,
@@ -281,9 +284,10 @@ generosityBonusCap = 8.0
 dealerSkillSatisfactionBonusPerPoint = 1.5  # (yetenek-3) ile carpilir
 reputationChangeDivisor = 10.0  # itibar degisimi = (ort memnuniyet-50)/10
 
-# Bar geliri: musteri basi brut harcamasi ve net payi
-barGrossSpendPerCustomer = 14.0
+# Bar geliri: musteri basi brut harcamasi ve net payi (BAL18-09: 14->18, garson 1,25)
+barGrossSpendPerCustomer = 18.0
 barNetMarginFraction = 0.6
+waiterBarMultiplier = 1.25
 
 # ------------------------------------------------------------------- isi
 heatTierBasePerNight = {1: 2.0, 2: 4.0, 3: 6.0}
@@ -345,23 +349,28 @@ streetBetMin = 10
 streetBetMax = 400
 streetBetPerCoolPoint = 50  # Unity StreetGameRules.BetPerCoolPoint / BalanceConfigData.StreetBetPerCoolPoint
 streetCheatSuccessChance = 0.72
-streetCheatCatchChancePerAttempt = 0.025
-streetCatchPenaltyStakeFraction = 0.05  # ana paranin %5'i (MASTER)
-# D-28 sokak oranlari: sokak masalari durust oyuncuya hafif pozitif EV verir
-# (yerlesiklerin "sokak surnagi" fedasi); mekan masalari degismez.
-streetHiLoHouseEdge = -0.05          # sokak Hi-Lo varyanti (esitlikte ev); RTP %105/adim
+streetCheatCatchChancePerAttempt = 0.04
+streetCatchPenaltyStakeFraction = 0.25  # BAL18-04: ana paranin %25'i (MASTER %5)
+# D-28 + BAL18-01: sokak Hi-Lo varyanti 2 adim tavanli; adim kenari 1 - sqrt(1,05)
+# (tek adim ~%102,47, iki adim tam %105; eski sinirsiz zincirde (1,05)^k idi).
+streetHiLoHouseEdge = 1.0 - (1.05 ** 0.5)
+streetHiLoMaxSteps = 2               # HiLoSession street_standard zorunlu Cash Out
 streetHighCardHouseEdge = -0.05      # yuksek kart; beraberlik iadesiyle RTP %105
 streetShellPayoutMultiplier = 3.15   # uc kagit odemesi; RTP 3,15/3 = %105
 streetCrapsSevenRefundFraction = 1.0  # sokak barbutunda yedide bahis tam iade (RTP %100)
-streetNightStipendCash = 30          # D-28: Necmi'nin ufak isleri, gece basina
-streetNightStipendMinHands = 6       # odeme kosulu: o gece en az bu kadar el
-streetVenueReadyCash = 3000  # mekan 1500 + 2 Hi-Lo masasi 800 + temizlik/tadilat + craps masasi + yedek
+# BAL18-03: kademeli Necmi odemesi: el basina $5, 6 elde tavan $30 (4 el=$20).
+streetNightStipendCash = 30          # D-28: Necmi'nin ufak isleri tavan tutari
+streetNightStipendMinHands = 6       # tavan icin el sayisi (kademeli: tutar*min(el,6)/6)
+streetVenueReadyCash = 3000  # BAL18-12 acik: barbut $300->$1200 sonrasi esik yeniden hesaplanmali
 # Sokak oyunlari bazinda hile zamanlamasi basarisi ve basarili hile basina
 # yakalanma sansi (onerilen baslangic degerleri; tempo simulasyonu Hi-Lo'yu kullanir)
 streetCheatSuccessByGame = {"hiLo": 0.72, "streetCraps": 0.75,
                             "threeCard": 0.60, "highCardFlip": 0.80}
-streetCheatCatchChanceByGame = {"hiLo": 0.025, "streetCraps": 0.020,
-                                "threeCard": 0.045, "highCardFlip": 0.015}
+streetCheatCatchChanceByGame = {"hiLo": 0.040, "streetCraps": 0.030,
+                                "threeCard": 0.065, "highCardFlip": 0.025}
+# BAL18-04: Shell gibi yuksek odemeli hilede yakalanma kazanc carpariyla olceklenir:
+# 1 + (3,15 - 2) / 4 = 1,2875 (StreetNightCalculator.ShellPayoutRiskScale).
+streetCatchShellPayoutScale = 1.2875
 openingTrashPilesByTier = {1: 4, 2: 2, 3: 0}
 machineItemKeys = ("slotMachine", "wheelOfFortune", "crashMachine",
                    "minesMachine", "videoPokerMachine")

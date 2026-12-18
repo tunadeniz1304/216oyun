@@ -458,6 +458,9 @@ namespace HouseEdge.SmokeTest
             int nightsUsed = 0;
             string economyTrail = "";
             const int organicTargetCash = 500;
+            // BAL18-02: $500 organik hedefi bilgi amaçlıdır (gating değil). D-28 dürüst
+            // profilde medyan 8-10 gece olduğundan 6 gecelik smoke ufku hedef garanti
+            // etmez; reached500/nights/cash/trail bilgi logu olarak yazılır.
             const int maxOrganicNights = 6;
             for (int night = 1; night <= maxOrganicNights && !reached500; night++)
             {
@@ -765,9 +768,10 @@ namespace HouseEdge.SmokeTest
                         yield return PlayStreetDemoHand("ShellSpot", "05d_shell.png", "shell");
                     }
                 }
-                // FIX-28: Necmi'nin ufak isleri odulu en az 6 el oynanmasini ister
-                // (StreetGameRules.NecmiOddJobMinHands). Oyuncunun gercek gece akisi
-                // gibi eksik kalan 2 el minimum bahisle Yuksek Kart'ta oynanir.
+                // FIX-28 + BAL18-03: Necmi'nin ufak isleri kademeli oder (el basina $5,
+                // 6 elde tavan $30; StreetGameRules.CalculateNecmiOddJobCash). Smoke tam
+                // tavani gormek icin 6 ele tamamlar: eksik eller minimum bahisle Yuksek
+                // Kart'ta oynanir (gercek oyuncu akisi gibi).
                 {
                     var streetFlowForFill = FindInScene<StreetNightController>();
                     int totalHandsTonight = streetFlowForFill != null && streetFlowForFill.Flow != null
@@ -781,10 +785,16 @@ namespace HouseEdge.SmokeTest
                 int cashAfterHands = CashOf(GameSession.Instance);
                 int totalHandsLogged = FindInScene<StreetNightController>() != null
                     ? FindInScene<StreetNightController>().Flow.GetTotalHandsPlayed() : handsThisNight;
-                economyTrail += " night" + night + "(start=" + cashAtNightStart + ",hands=" + totalHandsLogged + ",after=" + cashAfterHands + ");";
+                GameSession stipendSession = GameSession.Instance;
+                BalanceConfigData stipendBalance = stipendSession != null && stipendSession.Catalog != null
+                    ? stipendSession.Catalog.Balance : null;
+                int stipendTonight = StreetGameRules.CalculateNecmiOddJobCash(totalHandsLogged,
+                    stipendBalance != null ? stipendBalance.StreetNightStipendCash : 0);
+                economyTrail += " night" + night + "(start=" + cashAtNightStart + ",hands=" + totalHandsLogged
+                    + ",stipend=" + stipendTonight + ",after=" + cashAfterHands + ");";
                 FileLog("ECONOMY street night " + night + " hands done: startCash=" + cashAtNightStart
-                    + " afterHandsCash=" + cashAfterHands + " hands=" + totalHandsLogged + " (hilo=" + handsThisNight + ")"
-                    + " " + DebtSummary(GameSession.Instance));
+                    + " afterHandsCash=" + cashAfterHands + " hands=" + totalHandsLogged + " (hilo=" + handsThisNight
+                    + ") stipendTonight=" + stipendTonight + " " + DebtSummary(GameSession.Instance));
                 // QA18 / D1: 21_phone karesi akistan bagimsiz alinir. Street aktifken
                 // son organik gece ya da bu gece CityMap esigini acabilecekse END NIGHT
                 // oncesi kasa $50'ye cekilip Necmi telefonu acilir; boylece Continue
@@ -795,9 +805,6 @@ namespace HouseEdge.SmokeTest
                     BalanceConfigData balProj = sProj != null && sProj.Catalog != null
                         ? sProj.Catalog.Balance : null;
                     int unlockThreshold = GoalProgress.GetCityMapUnlockCash(balProj);
-                    int stipend = balProj != null && balProj.StreetNightStipendCash > 0
-                        ? balProj.StreetNightStipendCash : 0;
-                    int stipendTonight = totalHandsLogged >= StreetGameRules.NecmiOddJobMinHands ? stipend : 0;
                     bool likelyUnlock = unlockThreshold > 0
                         && cashAfterHands + stipendTonight >= unlockThreshold;
                     bool lastOrganicNight = night >= maxOrganicNights;
@@ -881,10 +888,10 @@ namespace HouseEdge.SmokeTest
                     break;
                 }
             }
-            // FIX-28: $500 hedefi denge/RNG'ye bagli bir ekonomi hedefidir (eski run'da
-            // 6 gecede kasa $123; sahte PASS yok). Denge parametreleri onay olmadan
-            // degistirilmez; gercek deger bilgi amacli loglanir, mekanik dongu adimlarla
-            // (el/rapor/autosave) dogrulanir.
+            // FIX-28 + BAL18-02: $500 hedefi D-28 dürüst profile göre medyan 8-10 gece
+            // sürer; 6 gecelik smoke ufku gating degildir (eski FAIL sahte alarmdi).
+            // reached500/nights/cash/trail bilgi logu olarak yazilir; mekanik dongu
+            // adimlarla (el/rapor/autosave) dogrulanir.
             string organicDetail = "reached500=" + reached500 + " nights=" + nightsUsed
                 + " cash=" + CashOf(GameSession.Instance) + " trail:" + economyTrail;
             FileLog("ECONOMY street organic reach $500 (balance target, non-gating): " + organicDetail);
@@ -4066,8 +4073,8 @@ namespace HouseEdge.SmokeTest
         }
 
         // Sokak Hi-Lo elini gercek aksiyon dugmeleriyle oynar: gorunen karta
-        // gore olasiligi yuksek yona basar, 2 dogru tahmin sonrasi Cash Out yapar
-        // (debug nakit/kestirme degil; oyuncunun karti goren dugme secimi).
+        // gore olasiligi yuksek yona basar; BAL18-01 ile 2. dogru tahmin
+        // oturumu otomatik Cash Out ile kapatir (zorunlu 2 adim tavani).
         private static IEnumerator PlayStreetHandSmart(StreetPlayPanel streetPanel, string context)
         {
             for (int i = 0; i < 16; i++)

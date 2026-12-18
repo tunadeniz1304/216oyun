@@ -48,13 +48,14 @@ namespace HouseEdge.MiniGames
                 MinRtp = 0f,
                 MaxRtp = 1f,
                 DefaultRtp = 0.95f,
+                StreetCatchChancePerAttempt = 0.04f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     new RuleVariantData { Id = MiniGameVariantIds.HiLoTieHouse, DisplayNameEn = "Tie loses to the house", HouseEdge = 0.05f },
                     new RuleVariantData { Id = MiniGameVariantIds.HiLoTiePush, DisplayNameEn = "Tie refunds the stake", HouseEdge = 0f },
-                    // D-28: yalnız sokak oturumu bu varyantı seçer (StreetGameRules);
-                    // mekân varsayılanı ilk varyanttır, D-03 ekonomisi değişmez.
-                    new RuleVariantData { Id = MiniGameVariantIds.HiLoStreetStandard, DisplayNameEn = "Street table — regulars' odds", HouseEdge = -0.05f }
+                    // D-28 + BAL18-01: yalnız sokak oturumu bu varyantı seçer (StreetGameRules);
+                    // 2 adım tavanı + adım kenarı 1 - sqrt(1,05) ≈ -0,0247 (2 adımda RTP %105).
+                    new RuleVariantData { Id = MiniGameVariantIds.HiLoStreetStandard, DisplayNameEn = "Street table — regulars' odds", HouseEdge = HiLoMath.StreetStandardStepHouseEdge }
                 }
             };
         }
@@ -134,11 +135,13 @@ namespace HouseEdge.MiniGames
                 CanPlayerPlay = true,
                 MinRtp = 0.976f,
                 MaxRtp = 0.991f,
-                DefaultRtp = BlackjackMath.ExpectedRtp32StandSoft17,
+                // BAL18-05: mekân varsayılanı BALANCE §10.8 ile 6:5'tir (~%2,17 ev
+                // avantajı); 3:2 dürüst masa varyantı açık seçim olarak ikinci sırada kalır.
+                DefaultRtp = BlackjackMath.ExpectedRtp65StandSoft17,
                 RuleVariants = new List<RuleVariantData>
                 {
-                    new RuleVariantData { Id = MiniGameVariantIds.Blackjack32, DisplayNameEn = "Blackjack pays 3:2", HouseEdge = 1f - BlackjackMath.ExpectedRtp32StandSoft17 },
-                    new RuleVariantData { Id = MiniGameVariantIds.Blackjack65, DisplayNameEn = "Blackjack pays 6:5", HouseEdge = 1f - BlackjackMath.ExpectedRtp65StandSoft17 }
+                    new RuleVariantData { Id = MiniGameVariantIds.Blackjack65, DisplayNameEn = "Blackjack pays 6:5", HouseEdge = 1f - BlackjackMath.ExpectedRtp65StandSoft17 },
+                    new RuleVariantData { Id = MiniGameVariantIds.Blackjack32, DisplayNameEn = "Blackjack pays 3:2", HouseEdge = 1f - BlackjackMath.ExpectedRtp32StandSoft17 }
                 }
             };
         }

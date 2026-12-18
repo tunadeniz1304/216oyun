@@ -208,6 +208,8 @@ namespace HouseEdge.Core.Contracts
     public interface IStreetNightCalculator
     {
         StreetCheatResolution ResolveCheat(GameState state, StreetCheatInput input, IGameRandom rng);
+        /// <summary>Yakalanma cezası: o gece tüm sokak oyunlarında kazanılan pozitif net
+        /// (<paramref name="streetCashWonTonight"/>) + bahsin StreetCaughtStakeLossRatio'su.</summary>
         int CalculateCaughtPenalty(int bet, int streetCashWonTonight, BalanceConfigData balance);
         void CloseGameForNight(GameState state, GameKind kind);
     }

@@ -19,6 +19,6 @@ MonoBehaviour:
   WageMax: 200
   HasRequiredRoom: 0
   RequiredRoomKind: 0
-  MinTier: 3
+  MinTier: 2
   Wave: 2
   IsAvailableAtStart: 0

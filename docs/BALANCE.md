@@ -123,9 +123,13 @@ makinelerde çevireceği tutarı sınırlar.
 Bar geliri (bar odası + bar tezgâhı + barmen varsa):
 
 ```
-barGeliri = gelenMüşteri × barGrossSpendPerCustomer ($14) × barNetMarginFraction (0,60)
-garson varsa × 1,10
+barGeliri = gelenMüşteri × barGrossSpendPerCustomer ($18) × barNetMarginFraction (0,60)
+garson varsa × 1,25
 ```
+
+BAL18-09 notu: brüt harcama $14→$18, garson çarpanı 1,10→1,25, bar odası kirası
+$40→$25 ve bar tezgâhı gideri $10→$5 yapıldı; başabaş 10,95 müşteriden ~6,7
+müşteriye indi (T1 8 müşteri artık hafif kârlı, T2 14+ müşteride anlamlı).
 
 ### 2.3 Gider kalemleri (gece raporundaki beş kalem)
 
@@ -191,47 +195,51 @@ Mekân açılışı için gerekli kasa eşiği:
 
 | Anahtar | Değer | Açıklama |
 | --- | --- | --- |
-| `streetVenueReadyCash` | $3.000 | Mekân $1.500 + 2 Hi-Lo masası $800 + çöp temizliği $120 + ilk genişleme (barbut masası) $300 + yedek. İlk mekân paketi göstergesi ayrıca $1.900'dür ($1.500 mekân + $400 ilk masa; H-02). |
+| `streetVenueReadyCash` | $3.000 | Mekân $1.500 + 2 Hi-Lo masası $800 + çöp temizliği $120 + ilk genişleme (barbut masası) $300 + yedek. İlk mekân paketi göstergesi ayrıca $1.900'dür ($1.500 mekân + $400 ilk masa; H-02). Not: BAL18-07 ile barbut masası $1.200 olduğundan bu referans eşiğin yeniden hesaplanması BAL18-12 kullanıcı kararına bırakıldı. |
 | `streetHandsPerNight` | 12 | Bir sokak gecesinde toplam el tavanı (D-27: oyun başına 4 tavanıyla birlikte uygulanır). |
 | `streetBetFractionOfBankroll` | 0,15 | El başına bahsin kasaya oranı (D-27: 0,25 → 0,15). |
 | `streetBetMin` | $10 | En küçük sokak bahsi. |
 | `streetBetMax` | $400 | En büyük sokak bahsi. |
-| `streetHiLoHouseEdge` | −0,05 | D-28: yalnız sokak Hi-Lo varyantında (`street_standard`, eşitlikte ev); adım başına RTP %105. Mekân Hi-Lo'su %5'te kalır (Bölüm 10.1). |
+| `streetHiLoHouseEdge` | −0,024695 | BAL18-01: sokak Hi-Lo varyantı (`street_standard`, eşitlikte ev) en fazla **2 adım** oynanır (2. doğru tahminde zorunlu Cash Out); adım kenarı 1 − √1,05 ≈ −%2,47. **El RTP'si politikaya bağlıdır:** 2 adımda tam %105, tek adımda ≈%102,47. Mekân Hi-Lo'su %5'te kalır (Bölüm 10.1). |
+| `streetHiLoMaxSteps` | 2 | Sokak Hi-Lo adım tavanı (HiLoMath.StreetStandardMaxCorrectGuesses). |
 | `streetHighCardHouseEdge` | −0,05 | D-28: yüksek kart kenarı; beraberlik iadesiyle RTP %105. |
 | `streetShellPayoutMultiplier` | 3,15 | D-28: üç kâğıt doğru kupada 3,15x öder (3x yerine; RTP %105). |
 | `streetCrapsSevenRefundFraction` | 1,0 | D-28: sokak barbutunda yedi gelirse bahsin tamamı iade (yarısı yerine; RTP %100). Mekân barbut masası yarı iadede kalır (Bölüm 10.2). |
-| `streetNightStipendCash` | $30 | D-28: Kara Necmi'nin ufak işleri — o gece en az `streetNightStipendMinHands` el oynandıysa gece sonunda ödenen sabit tutar. |
-| `streetNightStipendMinHands` | 6 | D-28 ödeme koşulu (el oynamadan gece kapatmak ödemeyi farm'layamaz). |
+| `streetNightStipendCash` | $30 | D-28 + BAL18-03: Kara Necmi'nin ufak işleri — kademeli ödeme el başına $5, 6 elde bu tavana ulaşır (4 el $20). |
+| `streetNightStipendMinHands` | 6 | Tam stipend için el sayısı (el oynamadan gece kapatmak ödeme vermez). |
 | `streetCheatSuccessChance` | 0,72 | Hi-Lo'da hile zamanlamasının tutma şansı (Bölüm kabulünde oyuncu becerisiyle ölçeklenir). |
-| `streetCheatCatchChancePerAttempt` | 0,025 | Başarılı hile denemesi başına yakalanma şansı (Hi-Lo). |
+| `streetCheatCatchChancePerAttempt` | 0,04 | BAL18-04: başarılı hile denemesi başına yakalanma tabanı (Hi-Lo; Shell'de ödeme ölçeği ×1,2875). |
 | `streetCheatGoodBaseSeconds` | 0,35 sn | Hile Good zamanlama penceresi tabanı (Perfect tabanı 0,05 sn korunur; beceri ölçeğiyle genişler). Eski 0,20 sn çok dardı (HB paketi, H-05 kalanı). |
-| `streetCatchPenaltyStakeFraction` | 0,05 | Yakalanınca ana paranın kaybı oranı (MASTER kuralı: o gece kazanılanların tamamı + ana paranın %5'i). |
+| `streetCatchPenaltyStakeFraction` | 0,25 | BAL18-04: yakalanınca ana paranın kaybı oranı (eski %5); cezaya o gecenin **tüm sokak oyunlarındaki pozitif neti** dahil edilir. |
 
 Oyun bazında başlangıç değerleri (tasarım önerisi; tempo simülasyonu
 Hi-Lo kullanır, diğerleri oyun içi ayar tablosuna bu değerlerle girer):
 
 | Sokak oyunu | `streetCheatSuccessByGame` | `streetCheatCatchChanceByGame` |
 | --- | --- | --- |
-| Hi-Lo (`hiLo`) | 0,72 | 0,025 |
-| Barbut (`streetCraps`) | 0,75 | 0,020 |
-| Üç kâğıt (`threeCard`) | 0,60 | 0,045 |
-| Yüksek kart / yazı-tura (`highCardFlip`) | 0,80 | 0,015 |
+| Hi-Lo (`hiLo`) | 0,72 | 0,040 |
+| Barbut (`streetCraps`) | 0,75 | 0,030 |
+| Üç kâğıt (`threeCard`) | 0,60 | 0,065 (×1,2875 ödeme ölçeği) |
+| Yüksek kart / yazı-tura (`highCardFlip`) | 0,80 | 0,025 |
 
 Yakalanma şansı oyunun zorluğu, karşı tarafın dikkati ve bahis büyüklüğüyle
-artar; hile becerisiyle azalır (MASTER kuralı). D-27 ile canlı formül
+artar; hile becerisiyle azalır (MASTER kuralı). D-27 + BAL18-04 ile canlı formula
 (`StreetNightCalculator`) bu tabanlara bağlanır:
 
 ```
-risk = taban(oyun) × (1 + bahis/250) × kaliteÇarpanı × dikkat × beceri × zorluk
-  taban: Hi-Lo 0,025 · Barbut 0,020 · Üç kâğıt 0,045 · Yüksek kart 0,015
+risk = taban(oyun) × ödemeÖlçeği(Shell ×1,2875) × (1 + bahis/250)
+       × kaliteÇarpanı × dikkat × beceri × zorluk
+  taban: Hi-Lo 0,040 · Barbut 0,030 · Üç kâğıt 0,065 · Yüksek kart 0,025
   kalite: Perfect ×0,85 · Good ×1,15 · Poor ×2,2 + 0,06
   nötr düzeltmeler: dikkat 0,5 → ×1,0 · beceri 3 → ×1,0 · oyun zorluğu → ×1,0
   (dikkat/beceri/zorluk oyun zorluğu ve karşı dikkatle monoton ölçeklenir)
 ```
 
-Örnek ($50 bahis, nötr düzeltmeler): Hi-Lo Perfect %2,6 · Good %3,5;
-üç kâğıt Perfect %4,6 · Good %6,2. Tempo simülasyonunda Hi-Lo tabanı
-(%2,5) sabit kullanılır. Yakalanınca o sokak noktası o gece kapanır.
+Örnek ($25 bahis, beceri 1, Good): Hi-Lo ~%5,8 · Barbut ~%4,4 · Üç kâğıt
+~%12,2 · Yüksek kart ~%3,6; $100 bahiste sırasıyla ~%9,3 / %7,4 / %16,7 /
+%5,6. Bu kombinasyon (yeni tabanlar + %25 bahis kaybı + tüm gece neti cezası)
+hileli gecenin beklenen netini $25 bahiste ~$143'ten ~$63'e düşürürken hileli
+$500 medyanını 2. gecede korur. Yakalanınca yakalanılan nokta o gece kapanır.
 Şehir haritası $500'de açılır (D-07); mekân alımı yukarıdaki eşik
 dolunca yapılır (Bölüm 14'teki varsayıma bakınız).
 
@@ -249,38 +257,40 @@ kapısız varyant $500 medyanını 1. geceye indirirdi.
 **D-28 dürüst yol ayarı (QA r5 ekonomi gözlemi).** Hiç hile yapmayan oyuncu
 eski oranlarla ($200 başlangıç, Hi-Lo %95 RTP) $500'e pratikte ulaşamıyordu.
 Sokak masaları artık yerleşiklere hafif pozitif EV verir: Hi-Lo sokak
-varyantı ve yüksek kart −%5 kenarla %105 RTP, üç kâğıt 3,15x (%105), barbut
-yedide tam iade (%100). Gerekçe kurgusaldır: sokak operatörleri düzenliyi
-cazip oranlarla içeride tutar; çoğunluk yönünü seçip ilk doğru tahminde
-çıkan oyuncu bu "sokak kurnazlığı" payını toplar. Mekân masalarının
+varyantı 2 adım tavanıyla (2 adımda %105, tek adımda ~%102,47), yüksek kart
+−%5 kenarla %105 RTP, üç kâğıt 3,15x (%105), barbut yedide tam iade (%100).
+Gerekçe kurgusaldır: sokak operatörleri düzenliyi cazip oranlarla içeride
+tutar; çoğunluk yönünü seçen oyuncu bu "sokak kurnazlığı" payını toplar.
+**El RTP'si politikaya bağlıdır:** Hi-Lo'da 2 adım (tavan) oynayan oyuncu
+%105 alır, ilk doğru tahminde çıkan ~%102,47 alır; eski sınırsız zincirdeki
+(1,05)^k büyümesi tavanla kaldırılmıştır (BAL18-01). Mekân masalarının
 oranları (Hi-Lo %5, barbut yarı iade vb.) ve ilk mekân gecesi ekonomisi
-(D-03, örnek gece +$28,43) değişmez. Ayrıca o gece en az 6 el oynayan
-oyuncuya gece sonunda Kara Necmi'nin ufak işleri $30 ödenir
-(`StreetNightFlow.CompleteStreetNight`; ödeme IOU ve harita açılışı
-kontrollerinden önce işlenir, rapor alanına `NecmiOddJobCash` olarak
-yazılır). Bahis tavanı (%15) ve gece el sayısı (12) D-27'deki gibi kalır.
+(D-03, örnek gece +$28,43) değişmez. Ayrıca Kara Necmi'nin ufak işleri
+kademelidir: o gece oynanan el başına $5, 6 elde tavan $30 (4 el $20;
+BAL18-03). Ödeme IOU ve harita açılışı kontrollerinden önce işlenir,
+rapor alanına `NecmiOddJobCash` olarak yazılır. Bahis tavanı (%15) ve gece
+el sayısı (12) D-27'deki gibi kalır.
 
 Ölçüm `tools/balance/street_sim.py` (1.000 koşu, seed 20261214; dürüst
-profil: kasanın %5'i bahis, EV sıralı oyunlar, Hi-Lo ilk doğru sonrası
-çıkış; hileli profil: refleks %55, tavan bahis, BALANCE yakalanma
+profil: kasanın %5'i bahis, EV sıralı oyunlar, Hi-Lo 2 adım tavanı; hileli
+profil: refleks %55, tavan bahis, tüm gece neti cezalı BALANCE yakalanma
 formülü; iflas = $500'den önce gece sonunda kasanın $10 altına düşmesi):
 
 | Profil | $500'e ulaşma | Medyan | p90 | 13. geceye kadar | İflas |
 | --- | --- | --- | --- | --- | --- |
-| Dürüst (D-28 oranları + $30 iş) | %100,0 | 8. gece | 14. gece | %86,8 | %0,0 |
-| Hileli (D-28 oranları) | %100,0 | 2. gece | 3. gece | %100,0 | %0,0 |
+| Dürüst (D-28 + BAL18-01/03; 12 el) | %100,0 | 8. gece | 15. gece | %86,6 | %0,0 |
+| Dürüst (4 el/gece; kademeli $20) | %100,0 | 13. gece | 25. gece | %54,7 | %0,0 |
+| Hileli (BAL18-04 risk/ceza) | %100,0 | 2. gece | 4. gece | %100,0 | %0,0 |
 | Dürüst (eski oranlar, işsiz; aynı profil) | %7,5 | 17. gece* | 44. gece* | %2,9 | %83,7 |
 
 *Medyan/p90, ulaşan %7,5'lik dilim üzerinden (koşullu) verilmiştir; eski
-dürüst yolun fiilî medyanı yoktur. Dürüst profil tavan bahisle (%15)
-koşulursa medyan 5. gece, p90 17. gece, iflas %0,2 çıkar — temkinli
-(%5) profil hedef banda (medyan 8–10) oturanıdır. p90 hedefi (≤13)
-1 gece sapmayla tutturulamamıştır; koşulların %86,8'i 13. geceye kadar
-ulaşır. Hileli yol eski oranlarla da medyan 2. gecedir; D-28 oranları
-hileyi hızlandırmaz, oyuncu hâlâ hileyle belirgin hızlıdır. Bölüm 13'teki
+dürüst yolun fiilî medyanı yoktur. Dürüst 12-el profili hedef banda
+(medyan 8–10) oturur; p90 hedefi (≤13–14) 1 gece sapmayla tutturulamaz
+(2 adımlı Hi-Lo varyansı; tek adımlı oyuncu ~%102,47 RTP ile daha düşük
+oynaklıkta kalır). Hileli yol medyan 2. gecede kalır; ancak yeni risk/ceza
+kombinasyonu beklenen gece netini belirgin düşürür (Bölüm 3.4). Bölüm 13
 tempo simülasyonunun sokak fazı D-27'nin basitleştirilmiş Hi-Lo hile
-modeliyle bilinçli olarak değiştirilmedi; mekân sonrası sayılar aynen
-kalır, sokak ölçümü bu bölümdeki simdir.
+modeliyle bilinçli olarak değiştirilmedi; sokak ölçümü bu bölümdeki simdir.
 
 ---
 
@@ -296,15 +306,15 @@ dayanıklılık kaybı 8 puan/gece; standart ×1,0 / ×1,0 / 4 puan; lüks ×2,0
 | Anahtar | Eşya | Fiyat ($) | Gece gideri ($) | Kapasite | Cazibe | Konfor | Güvenlik | Gizlilik | `handleFactor` | `handleCapPerCustomer` ($) | Krupiye | Bozulur | Ayak izi | En erken |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `hiLoTable` | Hi-Lo masası | 400 | 0 | 4 | +2 | 0 | 0 | 0 | 1,8 | 800 | Evet | Hayır | 2x2 | 1 |
-| `streetCrapsTable` | Barbut masası | 300 | 0 | 6 | +2 | 0 | 0 | 0 | 2,2 | 1.500 | Evet | Hayır | 2x2 | 1 |
-| `slotMachine` | Slot makinesi | 800 | 15 | 1 | +2 | 0 | 0 | 0 | 7,5 | 2.500 | Hayır | Evet | 1x1 | 1 |
-| `wheelOfFortune` | Çarkıfelek | 1.000 | 5 | 4 | +3 | 0 | 0 | 0 | 3,6 | 2.000 | Hayır | Evet | 2x2 | 1 |
+| `streetCrapsTable` | Barbut masası | 1.200 | 0 | 6 | +2 | 0 | 0 | 0 | 1,6 | 1.500 | Evet | Hayır | 2x2 | 1 |
+| `slotMachine` | Slot makinesi | 1.000 | 45 | 1 | +2 | 0 | 0 | 0 | 7,5 | 2.500 | Hayır | Evet | 1x1 | 1 |
+| `wheelOfFortune` | Çarkıfelek | 2.200 | 5 | 4 | +3 | 0 | 0 | 0 | 3,6 | 2.000 | Hayır | Evet | 2x2 | 1 |
 | `rouletteTable` | Rulet masası | 3.000 | 0 | 6 | +6 | 0 | 0 | 0 | 9,5 | 5.000 | Evet | Evet (ayar kayar) | 2x2 | 2 |
 | `blackjackTable` | Blackjack masası | 1.500 | 0 | 5 | +4 | 0 | 0 | 0 | 11,0 | 6.000 | Evet | Hayır | 2x2 | 2 |
-| `crashMachine` | Roket (crash) | 1.200 | 20 | 1 | +4 | 0 | 0 | 0 | 9,5 | 4.000 | Hayır | Evet | 1x1 | 2 |
-| `minesMachine` | Mines makinesi | 1.000 | 15 | 1 | +3 | 0 | 0 | 0 | 7,5 | 4.000 | Hayır | Evet | 1x1 | 2 |
+| `crashMachine` | Roket (crash) | 900 | 20 | 1 | +4 | 0 | 0 | 0 | 9,5 | 4.000 | Hayır | Evet | 1x1 | 2 |
+| `minesMachine` | Mines makinesi | 800 | 15 | 1 | +3 | 0 | 0 | 0 | 7,5 | 4.000 | Hayır | Evet | 1x1 | 2 |
 | `videoPokerMachine` | Video poker | 900 | 15 | 1 | +2 | 0 | 0 | 0 | 9,0 | 4.000 | Hayır | Evet | 1x1 | 3 |
-| `barCounter` | Bar tezgâhı | 900 | 10 | 0 | +1 | +5 | 0 | 0 | – | – | Hayır | Hayır | 2x1 | 1 |
+| `barCounter` | Bar tezgâhı | 900 | 5 | 0 | +1 | +5 | 0 | 0 | – | – | Hayır | Hayır | 2x1 | 1 |
 | `airConditioner` | Klima | 700 | 25 | 0 | 0 | +6 | 0 | 0 | – | – | Hayır | Evet | 1x1 | 1 |
 | `seatSet` | Koltuk takımı | 400 | 0 | 0 | 0 | +3 | 0 | 0 | – | – | Hayır | Hayır | 2x1 | 1 |
 | `chandelier` | Avize | 1.200 | 10 | 0 | +5 | +1 | 0 | 0 | – | – | Hayır | Hayır | 1x1 | 1 |
@@ -331,6 +341,18 @@ Eşyaların varsayılan kural/ev avantajları Bölüm 10'da oyun oyun tanımlıd
 (örn. slot varsayılanı RTP %90, blackjack varsayılanı 6:5, video poker
 varsayılanı 6/5 tablosu). Cazibe–gizlilik takası: neon tabela cazibeyi
 artırırken gizliliği düşürür.
+
+**BAL18-07 ROI dengesi notu:** T1 tam kapasite (ağırlıklı bütçe×risk $279,
+krupiye yetenek 1 $30 / yetenek 3 $50, onarım amortize) geri ödeme geceleri
+hedef 6–12 bandına çekildi: Barbut ~6,5–7,1 · Slot ~6,6 · Çarkıfelek ~6,0 ·
+Crash ~9,4–9,1 · Mines ~10,6–10,3 · Hi-Lo 6,0–8,3 · Video Poker 8,4–8,1 ·
+Rulet 8,7–9,0 · Blackjack (6:5) ~5,2–5,4 (bandın alt sınırında). Barbut fiyat
+$300→$1.200 ve handleFactor 2,2→1,6; Slot $800/$15→$1.000/$45; Çarkıfelek
+$1.000→$2.200; Crash $1.200→$900; Mines $1.000→$800. Hi-Lo (D-03 örnek
+gecesi) ve Rulet/VP/Blackjack değerleri bilinçli olarak korunmuştur. Dekorasyon
+cazibe etkisi (0,12/puan) bu turda değiştirilmedi (geniş etkili; kullanıcı
+kararı). Yeni `night_sim` baseline'ı Bölüm 13'tedir: T1 gelir düşüşü T2/T3
+temposunu Bölüm 13 hedeflerinin gerisine taşır (BAL18-10 kalibrasyonu).
 
 ### 4.1 Katalog genişlemesi — sprite aileleri (2026-12-14)
 
@@ -383,7 +405,7 @@ rug şablonu 2x2, denge 1x1). Farkın giderilmesi ayrı denge kararıdır.
 | `mainHall` | Ana salon | Mekânla gelir | 0 | Masa ve makine yerleştirme | 1 |
 | `facade` | Paravan ön yüz | Basamaka göre 500 / 1.500 / 3.000 (yükseltme) | 10 / 30 / 50 (yükseltmede) | Gizlilik +5 / +10 / +15; banka kredisi bu işletmeyle verilir | 1 |
 | `toilet` | Tuvalet ve vestiyer | 600 | 15 | Konfor +4 | 1 |
-| `bar` | Bar | 1.200 | 40 | Bar tezgâhı ve içki geliri | 1 |
+| `bar` | Bar | 1.200 | 25 | Bar tezgâhı ve içki geliri (BAL18-09: kira 40→25) | 1 |
 | `slotSalon` | Slot salonu | 2.500 | 80 | Cazibe +3 | 2 |
 | `cashOffice` | Kasa odası | 2.000 | 30 | Güvenlik +5 | 2 |
 | `hiddenEntrance` | Gizli giriş | 1.800 | 20 | Gizlilik +8; baskından kaçış | 2 |
@@ -415,7 +437,7 @@ tablosu varsayılan stratejinin örnek seçimleridir.
 | --- | --- | --- | --- | --- |
 | `dealer` | Krupiye | 30–65 | Yetenek 1–5 → 30 / 38 / 50 / 62 / 65 | Masa başına 1 kişi. Kayıp oranı yeteneğe göre %4 / %3 / %2 / %1 / %0. (Tavan D-27 ile $80 → $65.) |
 | `security` | Güvenlik / fedai | 40–90 | Varsayılan (3, $60) | Güvenlik skoruna yetenek×2 ekler; kavga şansını düşürür. 15 müşteriye 1 önerilir. |
-| `waiter` | Garson | 20–45 | Varsayılan (2, $32) | Bar geliri ×1,10. 10 müşteriye 1 önerilir. |
+| `waiter` | Garson | 20–45 | Varsayılan (2, $32) | Bar geliri ×1,25 (BAL18-09). 10 müşteriye 1 önerilir. |
 | `bartender` | Barmen | 25–60 | Varsayılan (3, $42) | Barın açık olması için gerekli (Dalga 1, D-05). |
 | `technician` | Teknisyen | 35–70 | Varsayılan (3, $52) | Arıza şansı ×0,4, onarım bedeli ×0,8. Başından açık (D-05). 6 makineye 1 önerilir. |
 | `cleaner` | Temizlikçi | 15–30 | Varsayılan (2, $22) | Konfora yetenek kadar puan ekler. |
@@ -584,9 +606,11 @@ yönü seçer. İki eşitlik kuralı vardır:
 ev kuralında %94,99, iade kuralında %99,92'dir.) Zincir oynamada her adım
 avantaj çarpanını yeniden uygular; k adım sonra beklenen dönüş
 `(1 − avantaj)^k` olur. Ölçüm tek adımlık oyundadır (Bölüm 12).
-D-28 notu: sokakta Hi-Lo ayrı `street_standard` varyantıyla oynanır
-(eşitlikte ev, kenar −%5; adım RTP'si %105). Mekân masası yukarıdaki
-%5 kenarlı kuralda kalır; Bölüm 11 örnek gecesi bu yüzden değişmez.
+D-28 + BAL18-01 notu: sokakta Hi-Lo ayrı `street_standard` varyantıyla
+oynanır (eşitlikte ev; 2 adım tavanı, adım kenarı 1 − √1,05 ≈ −%2,47).
+**El RTP'si politikaya bağlıdır:** 2 adımda tam %105, tek adımda ≈%102,47.
+Mekân masası yukarıdaki %5 kenarlı kuralda kalır ve adım tavanı yoktur;
+Bölüm 11 örnek gecesi bu yüzden değişmez.
 
 ### 10.2 Sokak barbutu / street craps
 
@@ -711,7 +735,9 @@ double ilk iki kartta ve temel stratejiye göre (sert 9–11'de, yumuşak
 | 6:5 | 6/5 | ~%2,0 |
 
 Mekân ekonomisinde masanın varsayılan kuralı 6:5'tir
-(`houseEdgeDefault` = 0,02). Monte Carlo ölçümü split'siz basit
+(`houseEdgeDefault` = 0,02; BAL18-05: katalog ve `MiniGameDefaults`
+varyant sırası da 6:5 ilk sırada olacak şekilde hizalandı, 3:2 açık seçim
+olarak ikinci sırada kalır). Monte Carlo ölçümü split'siz basit
 stratejiyle koşulmuştur; bu, RTP'nin alt sınırıdır (Bölüm 12).
 Temel strateji tablosu `minigames_mc.py` içindeki `bj_decide`
 fonksiyonundadır (sert/yumuşak toplamlara göre dur/çek/iki kat).
@@ -878,7 +904,7 @@ Varsayılan oyuncu stratejisi:
    (Bölüm 9). Borç yalnız kasa eksiye düştüğünde Bölüm 8 kurallarıyla
    alınır; 200 koşunun hiçbirinde gerek olmamıştır.
 
-Sonuçlar (200 koşu):
+Sonuçlar (200 koşu, BAL18-07 ROI değişiklikleri öncesi baseline):
 
 | Ölçü | Ortalama | Medyan | p25 | p75 | Min | Maks |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -911,6 +937,18 @@ mekân alımı 8. gece, ilk mekân gecesi 9, 2. basamak 26. gece,
 ilk iki mekân gecesinde izde +$93 ve +$46 yazar; D-03'ün tek-masalı
 açılış senaryosu Bölüm 11'dedir (+$28,43).
 
+**BAL18-07/01/03 sonrası yeni baseline (200 koşu, aynı tohum):** $500 açılış
+medyanı 4. gece (p25 3, p75 5), $1.900 paketi medyanı 9. gece (p25 7, p75 11),
+mekân alımı medyanı 10. gece; 2. basamak ilk gecesi medyan **59** (p25 58,
+p75 60, min 55, maks 60), 3. basamak 60 gecede veri yok; 60. gece kasa medyanı
+~$2.537 (p25 ~$1.576, p75 ~$4.192). Yani ROI bandına çekilen T1 eşyaları
+(özellikle Barbut geliri ve Slot gideri) eski varsayılan alım sırasında
+birikimi yavaşlatır ve T2/T3 hedefleri 60 geceye sığmaz. Bu, yukarıdaki
+tablonun yerine geçen yeni gerçekliktir; tempo hedeflerine dönüş için
+T1/T2 gelir kaldıraçlarının (`attractionDemandPerPoint`, erken `handleFactor`
+veya taşınma eşiği) yeniden kalibre edilmesi gerekir (BAL18-10 — kullanıcı
+kararı).
+
 Kalan gecikmenin nedeni aritmetiktir: 2. basamağa taşınma $6.000 bedel
 artı yaklaşık $6.000'lik ilk yatırım demektir; itibar ve talep ilk
 gecelerden itibaren ancak kademeli büyür. Bu boşluğu kapatmanın
@@ -937,9 +975,9 @@ bakılacak yer `attractionDemandPerPoint` ve erken oyun
    müşterinin çevirebileceği tutarı sınırlar. MASTER formülündeki
    `bütçe × risk` tabanı Hi-Lo'da D-27 ile 1,8 çarpanıyla korunur; örnek gece
    bu tabanla hesaplanır.
-4. **Bar geliri:** müşteri başına $14 brüt harcama ve %60 net pay,
-   garsonla %10 artış. MASTER barın içki geliri verdiğini söyler, tutarı
-   vermez.
+4. **Bar geliri:** müşteri başına $18 brüt harcama ve %60 net pay,
+   garsonla %25 artış (BAL18-09; önceki $14 / %10). MASTER barın içki geliri
+   verdiğini söyler, tutarı vermez.
 5. **Sokak fazı:** el sayısı (12), bahis oranı (%15, D-27) ve hile başarı/
    yakalanma şansları bu dokümanın ayar değerleridir. Tempo simülasyonunda
    (Bölüm 13) yalnız Hi-Lo oynanır; D-28 sokak oranları ve Necmi ödemesi
@@ -1049,7 +1087,7 @@ değil içerik `Id`'leridir; karşılıkları tabloda alan bazında verilmiştir
 | `generosityBonusCap` | — | ✚ yeni alan önerisi: `SatisfactionGenerosityBonusCap` (8) |
 | `dealerSkillSatisfactionBonusPerPoint` | — | ✚ yeni alan önerisi: `SatisfactionDealerSkillBonusPerPoint` (1,5) |
 | `reputationChangeDivisor` | — | ✚ yeni alan önerisi: `ReputationChangeDivisor` (10) |
-| `barGrossSpendPerCustomer` | — | ✚ yeni alan önerisi: `BarGrossSpendPerCustomer` (14) |
+| `barGrossSpendPerCustomer` | `BalanceConfigData.BarGrossSpendPerCustomer` | ✓ 18 (BAL18-09) |
 | `barNetMarginFraction` | — | ✚ yeni alan önerisi: `BarNetMarginFraction` (0,60) |
 
 ### 16.3 Sokak fazı (Bölüm 3)
@@ -1062,11 +1100,11 @@ değil içerik `Id`'leridir; karşılıkları tabloda alan bazında verilmiştir
 | `streetBetMin` | — (WP9 `StreetGameRules.MinBet`=10, const) | ✚ yeni alan önerisi: `StreetBetMin` (10; değer aynı, DTO'ya taşınmalı) |
 | `streetBetMax` | — | ✚ yeni alan önerisi: `StreetBetMax` (400; ⚠ WP9 üst sınırı 50×Soğukkanlılık, en çok $250 — model farkı) |
 | `streetCheatSuccessChance` | — | ✚ yeni alan önerisi: `StreetCheatSuccessChance` (0,72; simülasyonun sabit şansı, WP9 kalite modelini kullanır) |
-| `streetCheatCatchChancePerAttempt` | — | ✚ yeni alan önerisi: `StreetCheatCatchChancePerAttempt` (0,025) |
-| `streetCatchPenaltyStakeFraction` | `BalanceConfigData.StreetCaughtStakeLossRatio` | ✓ 0,05 |
-| `streetNightStipendCash` | `BalanceConfigData.StreetNightStipendCash` | ✓ $30 (D-28) |
-| `streetNightStipendMinHands` | `StreetGameRules.NecmiOddJobMinHands` (const) | → 6 (D-28) |
-| `streetHiLoHouseEdge` / `streetHighCardHouseEdge` | `RuleVariantData.HouseEdge` (sokak varyantları: hi_lo `street_standard`, high_card `standard`) | → −0,05 / −0,05 (D-28; mekân varyantları ayrı) |
+| `streetCheatCatchChancePerAttempt` | `BalanceConfigData.StreetCheatCatchChancePerAttempt` | ✓ 0,04 (BAL18-04; oyun bazlı tabanlar `StreetNightCalculator`) |
+| `streetCatchPenaltyStakeFraction` | `BalanceConfigData.StreetCaughtStakeLossRatio` | ✓ 0,25 (BAL18-04; + o gecenin tüm sokak pozitif neti) |
+| `streetNightStipendCash` | `BalanceConfigData.StreetNightStipendCash` | ✓ $30 tavan (D-28 + BAL18-03 kademeli $5/el) |
+| `streetNightStipendMinHands` | `StreetGameRules.NecmiOddJobMinHands` (const) | → 6 tavan eli (BAL18-03; `CalculateNecmiOddJobCash`) |
+| `streetHiLoHouseEdge` / `streetHighCardHouseEdge` | `RuleVariantData.HouseEdge` (sokak varyantları: hi_lo `street_standard`, high_card `standard`) | → −0,024695 / −0,05 (BAL18-01 2 adım tavanı; mekân varyantları ayrı) |
 | `streetShellPayoutMultiplier` | `RuleVariantData.PayoutMultiplierOverride` (shell_game `fair`) / `ShellGameSession.DefaultStreetMultiplier` | → 3,15 (D-28) |
 | `streetCrapsSevenRefundFraction` | `StreetCrapsSession` `seven_full_refund` varyantı | → 1,0 tam iade (D-28; DTO alanı yok, varyant davranışı) |
 | `streetCheatSuccessByGame` / `streetCheatCatchChanceByGame` | — | ✚ yeni alan önerisi: `GameDefinitionData.StreetCheatSuccessChance` / `StreetCatchChancePerAttempt` (oyun başına) |
@@ -1276,3 +1314,10 @@ BALANCE anahtarları (Unity `BalanceConfigData`/DTO karşılıkları Bölüm 16'
   iade); gece başına ≥6 el için $30 Necmi ufak işleri ödemesi eklendi.
   `street_sim.py` dürüst/hileli 1.000 koşuluk ölçümü Bölüm 3'e işlendi;
   mekân oranları ve Bölüm 13 tempo sayıları değişmedi.
+- v4 (BAL18 dalgası): Sokak Hi-Lo 2 adım tavanı + adım kenarı 1−√1,05
+  (BAL18-01); Necmi ödemesi kademeli $5×min(el,6) (BAL18-03); hile risk
+  tabanları, Shell ödeme ölçeği, %25 bahis kaybı ve tüm gece neti cezası
+  (BAL18-04); T1 eşya ROI ayarları, bar parametreleri (BAL18-07/09); Blackjack
+  varsayılan 6:5 sırası ve Barbut katalog varsayılanı (BAL18-05); Manager
+  MinTier 2 (BAL18-06); PLAN sabit gider dökümü (BAL18-08). Yeni tempo
+  baseline'ı Bölüm 13'te; T2/T3 kalibrasyonu açık (BAL18-10).
