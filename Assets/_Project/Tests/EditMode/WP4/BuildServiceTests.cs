@@ -350,8 +350,8 @@ namespace HouseEdge.Tests.WP4
             int cashBefore = state.Resources.Cash;
             BuildOperationResult cleaned = BuildVenueService.TryCleanTrashPile(state, venue, room, 0, 0, catalog);
             Assert.IsTrue(cleaned.Success);
-            Assert.AreEqual(30, cleaned.CashCharged);
-            Assert.AreEqual(cashBefore - 30, state.Resources.Cash);
+            Assert.AreEqual(0, cleaned.CashCharged);
+            Assert.AreEqual(cashBefore, state.Resources.Cash);
             Assert.AreEqual(1, room.BlockedCells.Count);
 
             BuildOperationResult placed = BuildVenueService.TryBuyAndPlace(state, venue, room,
@@ -388,15 +388,45 @@ namespace HouseEdge.Tests.WP4
                 BuildOperationResult result = BuildVenueService.TryCleanTrashPile(
                     state, venue, room, next.X, next.Y, catalog);
                 Assert.IsTrue(result.Success, "yigin temizlenebilmeli: (" + next.X + "," + next.Y + ")");
+                Assert.AreEqual(0, result.CashCharged);
                 cleaned++;
             }
 
             Assert.AreEqual(initialPiles, cleaned);
             Assert.AreEqual(0, room.BlockedCells.Count);
-            Assert.AreEqual(cashBefore - initialPiles * 30, state.Resources.Cash);
+            Assert.AreEqual(cashBefore, state.Resources.Cash);
             BuildOperationResult extra = BuildVenueService.TryCleanTrashPile(state, venue, room, 0, 0, catalog);
             Assert.IsFalse(extra.Success);
             Assert.AreEqual("trash_not_found", extra.ReasonCode);
+        }
+
+        [Test]
+        public void Trash_CleanupWithZeroCashSucceedsAndLeavesCashUnchanged()
+        {
+            var catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStateWithVenue(catalog, "venue_tier1_harbor", 0);
+            VenueInstanceState venue = state.Venues[0];
+            RoomInstanceState room = venue.Rooms[0];
+            Assert.AreEqual(0, state.Resources.Cash);
+            Assert.Greater(room.BlockedCells.Count, 0);
+
+            GridCellState cell = room.BlockedCells[0];
+            BuildOperationResult direct = BuildVenueService.TryCleanTrashPile(
+                state, venue, room, cell.X, cell.Y, catalog);
+            Assert.IsTrue(direct.Success);
+            Assert.AreEqual("", direct.ReasonCode);
+            Assert.AreEqual(0, direct.CashCharged);
+            Assert.AreEqual(0, state.Resources.Cash);
+
+            int remaining = room.BlockedCells.Count;
+            Assert.Greater(remaining, 0);
+            BuildOperationResult viaRenovation = BuildVenueService.TryCompleteRenovation(
+                state, venue, room, "trash_cleanup", catalog);
+            Assert.IsTrue(viaRenovation.Success);
+            Assert.AreEqual("", viaRenovation.ReasonCode);
+            Assert.AreEqual(0, viaRenovation.CashCharged);
+            Assert.AreEqual(0, state.Resources.Cash);
+            Assert.AreEqual(remaining - 1, room.BlockedCells.Count);
         }
 
         [Test]

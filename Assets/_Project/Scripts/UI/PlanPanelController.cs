@@ -1323,8 +1323,10 @@ namespace HouseEdge.UI
                 if (renovation == null) continue;
                 string renovationId = renovation.Id;
                 string title = RenovationDisplayName(renovation);
+                string price = renovation.Kind == RenovationKind.TrashCleanup
+                    ? "Free" : HudTextFormatter.FormatCash(renovation.Cost);
                 view.AddRenovationCard("RenovationCard_" + renovationId, null, Monogram(title), title,
-                    HudTextFormatter.FormatCash(renovation.Cost), "", RenovationEffectSummary(renovation),
+                    price, "", RenovationEffectSummary(renovation),
                     "UPGRADE", false, PastelDecor, delegate
                     {
                         AudioManager.Click();
@@ -1365,8 +1367,6 @@ namespace HouseEdge.UI
             BuildOperationResult result = _buildManager.TryCleanTrashPile(room, cell.X, cell.Y);
             string message;
             if (result != null && result.Success) message = "Trash cleared.";
-            else if (result != null && result.ReasonCode == "insufficient_cash")
-                message = "Not enough cash to clean trash.";
             else if (result != null && result.ReasonCode == "trash_not_found")
                 message = "No trash piles to clean.";
             else message = "Could not clear the trash.";
