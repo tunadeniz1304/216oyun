@@ -1021,7 +1021,7 @@ namespace HouseEdge.UI
                 string themeLabel = "Theme: " + DecorThemeDisplayName(_selectedDecorTheme);
                 Sprite themeArt = view.ResolveThemeArtSprite(_selectedDecorTheme);
                 view.AddItemCard("DecorThemeCard", themeArt, "TH", themeLabel, "", "",
-                    "Tap to change the decor theme", "DECOR", false, false, PastelDecor, delegate
+                    "Click to change decor theme", "DECOR", false, false, PastelDecor, delegate
                     {
                         AudioManager.Click();
                         _selectedDecorTheme = NextDecorTheme(_selectedDecorTheme);
@@ -1425,7 +1425,7 @@ namespace HouseEdge.UI
                     string dealerName = dealer != null ? dealer.DisplayName : "No dealer";
                     string title = tableName + " · " + dealerName;
                     view.AddCandidateCard("DealerAssignCard_" + placementId, null, "DL", title, "", "",
-                        "Tap to cycle dealer", "DEALER", false, PastelSecurity, delegate
+                        "Click to cycle dealer", "DEALER", false, PastelSecurity, delegate
                         {
                             AudioManager.Click();
                             if (_staffManager == null)

@@ -267,7 +267,27 @@ namespace HouseEdge.UI
         private SaveSlotsPanel _slots;
         private Button _saveButton;
         private Button _backButton;
+        private Button _resumeButton;
+        private TextMeshProUGUI _resumeLabel;
+        private TextMeshProUGUI _headerKicker;
         private bool _exitArmed;
+
+        // HCI18-03 / COPY18-51: menüde ayarlar "ESC · CLOSE" + alt CLOSE;
+        // oyun içi duraklatma yalnız alt RESUME (çift RESUME/ESC·RESUME yok).
+        public const string MenuHeaderKicker = "ESC \u00B7 CLOSE";
+        public const string GameplayHeaderKicker = "";
+        public const string MenuPrimaryLabel = "CLOSE";
+        public const string GameplayPrimaryLabel = "RESUME";
+
+        public static string HeaderKickerFor(bool gameplay)
+        {
+            return gameplay ? GameplayHeaderKicker : MenuHeaderKicker;
+        }
+
+        public static string PrimaryLabelFor(bool gameplay)
+        {
+            return gameplay ? GameplayPrimaryLabel : MenuPrimaryLabel;
+        }
 
         public void BindGameplay(NightController night, SaveSlotsPanel slots)
         {
@@ -384,7 +404,10 @@ namespace HouseEdge.UI
             }
             UiLookup.FindButton(transform, "Resolution1920Button", delegate { AudioManager.Click(); SetResolution(1920, 1080); });
             UiLookup.FindButton(transform, "Resolution720Button", delegate { AudioManager.Click(); SetResolution(1280, 720); });
-            UiLookup.FindButton(transform, "ResumeButton", delegate { AudioManager.Click(); Close(); });
+            _resumeButton = UiLookup.FindButton(transform, "ResumeButton", delegate { AudioManager.Click(); Close(); });
+            _resumeLabel = _resumeButton != null ? UiLookup.FindText(_resumeButton.transform, "Label") : null;
+            _headerKicker = UiLookup.FindText(transform, "Header/HeaderKicker");
+            ApplyContextLabels(IsGameplayContext());
             _backButton = UiLookup.FindButton(transform, "BackToMenuButton", BackToMenu);
             _saveButton = UiLookup.FindButton(transform, "SaveGameButton", delegate
             {
@@ -483,6 +506,24 @@ namespace HouseEdge.UI
             return NarrativeModalChrome.IsAnyBlockingModalOpen(scope, gameObject);
         }
 
+        public bool IsGameplayContext()
+        {
+            var session = GameSession.Instance;
+            return gameObject.scene.name != SceneNames.MainMenu
+                && session != null && session.HasActiveGame;
+        }
+
+        private void ApplyContextLabels(bool gameplay)
+        {
+            if (_resumeLabel != null) _resumeLabel.text = PrimaryLabelFor(gameplay);
+            if (_headerKicker != null)
+            {
+                string kicker = HeaderKickerFor(gameplay);
+                _headerKicker.text = kicker;
+                _headerKicker.gameObject.SetActive(!string.IsNullOrEmpty(kicker));
+            }
+        }
+
         public void Open()
         {
             SyncFromAudio();
@@ -491,6 +532,7 @@ namespace HouseEdge.UI
             var session = GameSession.Instance;
             bool gameplay = gameObject.scene.name != SceneNames.MainMenu
                 && session != null && session.HasActiveGame;
+            ApplyContextLabels(gameplay);
             bool canSave = gameplay && session.State.CurrentPhase == NightPhase.Plan;
             if (_night != null) _night.SettingsOpen = true;
             if (_saveButton != null)

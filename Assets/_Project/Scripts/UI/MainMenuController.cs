@@ -411,7 +411,14 @@ namespace HouseEdge.UI
                     if (_continueHintLabel != null) _continueHintLabel.color = ContinueHintTextColor;
                 }
             }
-            if (_loadButton != null) _loadButton.interactable = hasSave || ResolveSlotsPanel() != null;
+            if (_loadButton != null)
+            {
+                // HCI18-33: kayıt yokken LOAD GAME pasif (krem/aktif görünmez).
+                _loadButton.interactable = hasSave;
+                ColorBlock loadColors = _loadButton.colors;
+                loadColors.disabledColor = ContinueDisabledTint;
+                _loadButton.colors = loadColors;
+            }
         }
 
         private GameObject EnsureNewGameWarningObject()

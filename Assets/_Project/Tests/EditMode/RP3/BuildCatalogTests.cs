@@ -269,7 +269,7 @@ namespace HouseEdge.Tests.RP3
                 Assert.LessOrEqual(PlanPanelSkin.EffectChipWidth(effects[i]), 103f, effects[i] + " çipi sığar");
             }
             // Uzun açıklama etiketleri 15 px'te tek satıra sığar (TMP min 15, taşma yok).
-            Assert.LessOrEqual("Tap to change the decor theme".Length, 30);
+            Assert.LessOrEqual("Click to change decor theme".Length, 30);
             Assert.LessOrEqual("Skill 3 · Loyalty 4 · Tap to hire".Length, 34);
             Assert.LessOrEqual("MOVE · ROTATE · SELL".Length, 20);
             Assert.LessOrEqual(PlanPanelSkin.ContextChipWidth("MOVE · ROTATE · SELL"),
@@ -427,10 +427,10 @@ namespace HouseEdge.Tests.RP3
             Assert.AreEqual(PlanEffectKind.Security, PlanPanelSkin.ClassifyEffect("+5 Sec"));
             Assert.AreEqual(PlanEffectKind.Grid, PlanPanelSkin.ClassifyEffect("2x1"));
 
-            List<PlanEffectChip> plain = PlanPanelSkin.ParseEffectChips("Tap to change the decor theme");
+            List<PlanEffectChip> plain = PlanPanelSkin.ParseEffectChips("Click to change decor theme");
             Assert.AreEqual(1, plain.Count);
             Assert.AreEqual(PlanEffectKind.Text, plain[0].Kind);
-            Assert.AreEqual("Tap to change the decor theme", plain[0].Label);
+            Assert.AreEqual("Click to change decor theme", plain[0].Label);
             Assert.AreEqual(0, PlanPanelSkin.ParseEffectChips("").Count);
 
             // Çipler kartın 212 px'lik etki satırına sığar ve metinleri 15 px Bold okunur.

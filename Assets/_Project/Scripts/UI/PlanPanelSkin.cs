@@ -235,9 +235,14 @@ namespace HouseEdge.UI
         public const string ThemeArtCoffeehouseKey = "ui_plan_theme_card_coffeehouse_a";
         public const string ThemeArtNeonClubKey = "ui_plan_theme_card_neonclub_a";
         public const string ThemeArtPalaceKey = "ui_plan_theme_card_palace_a";
+        // ART18-06 / ART-REV-04/05: P13 revizyon paketiyle gelecek Automatic ve
+        // Retro Las Vegas kartları. Dosya/bağlama yokken ResolveThemeArtSprite null
+        // döner ve mevcut prosedürel palet önizlemesi güvenli fallback olarak kalır.
+        public const string ThemeArtAutomaticKey = "ui_plan_theme_card_automatic_a";
+        public const string ThemeArtVegasKey = "ui_plan_theme_card_vegas_a";
         public const float ThemeArtAspect = 4f / 3f;
 
-        /// <summary>Tema türü → P12 tema kartı sprite anahtarı (yoksa "").</summary>
+        /// <summary>Tema türü → tema kartı sprite anahtarı.</summary>
         public static string ThemeArtSpriteKey(ThemeKind theme)
         {
             switch (theme)
@@ -245,11 +250,13 @@ namespace HouseEdge.UI
                 case ThemeKind.Coffeehouse: return ThemeArtCoffeehouseKey;
                 case ThemeKind.NeonClub: return ThemeArtNeonClubKey;
                 case ThemeKind.PalaceLuxury: return ThemeArtPalaceKey;
+                case ThemeKind.RetroLasVegas: return ThemeArtVegasKey;
+                case ThemeKind.None: return ThemeArtAutomaticKey;
                 default: return "";
             }
         }
 
-        /// <summary>Önizleme anahtarı ("coffeehouse" / "neonclub" / "palace") → sprite anahtarı.</summary>
+        /// <summary>Önizleme anahtarı ("coffeehouse" / "neonclub" / "palace" / "vegas" / "automatic") → sprite anahtarı.</summary>
         public static string ThemeArtSpriteKeyForPreviewKey(string previewKey)
         {
             switch (previewKey)
@@ -257,6 +264,8 @@ namespace HouseEdge.UI
                 case "coffeehouse": return ThemeArtCoffeehouseKey;
                 case "neonclub": return ThemeArtNeonClubKey;
                 case "palace": return ThemeArtPalaceKey;
+                case "vegas": return ThemeArtVegasKey;
+                case "automatic": return ThemeArtAutomaticKey;
                 default: return "";
             }
         }

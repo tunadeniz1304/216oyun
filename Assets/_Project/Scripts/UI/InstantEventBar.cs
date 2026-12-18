@@ -90,6 +90,10 @@ namespace HouseEdge.UI
         private string _focusedInstanceId = "";
         private float _focusUntilUnscaled = -1f;
         private InstantEventCard _eventCard;
+        // ART18-12: olay kartı madalyon/çerçeve sprite referansları (SceneBuilder bağlar;
+        // eski prefab'da boşsa kart prosedürel fallback ve Resources halesiyle çizilir).
+        public List<InstantEventCard.EventArtSpriteEntry> cardArtSprites =
+            new List<InstantEventCard.EventArtSpriteEntry>();
         private int _resolvedKeyCounter;
         private readonly List<ResolvedLogEntry> _resolvedLog = new List<ResolvedLogEntry>();
         private readonly Dictionary<string, EventsResolutionResult> _lastResolutionByInstance =
@@ -564,7 +568,11 @@ namespace HouseEdge.UI
             if (existing != null)
             {
                 _eventCard = existing.GetComponent<InstantEventCard>();
-                if (_eventCard != null) return;
+                if (_eventCard != null)
+                {
+                    _eventCard.SetArtSprites(cardArtSprites);
+                    return;
+                }
             }
             var obj = new GameObject(InstantEventCard.RootName, typeof(RectTransform));
             obj.SetActive(false);
@@ -578,6 +586,7 @@ namespace HouseEdge.UI
                 rect.offsetMax = Vector2.zero;
             }
             _eventCard = obj.AddComponent<InstantEventCard>();
+            _eventCard.SetArtSprites(cardArtSprites);
         }
 
         /// <summary>

@@ -309,7 +309,7 @@ namespace HouseEdge.Editor
             compassText.alignment = TextAlignmentOptions.Center;
 
             TextMeshProUGUI titleText = CityMapText(ctx, canvasRoot, "TitleText",
-                "CITY OVERVIEW: HARBOR BAY", 34f, TextAlignmentOptions.MidlineLeft, Color.white, true);
+                "CITY OVERVIEW: HARBOR CITY", 34f, TextAlignmentOptions.MidlineLeft, Color.white, true);
             CityMapPlace(titleText, 72f, 116f, 600f, 44f, true, false, true, 24f);
             titleText.characterSpacing = 4f;
 
