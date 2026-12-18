@@ -15,24 +15,31 @@ namespace HouseEdge.Editor
 {
     /// <summary>
     /// Windows ve macOS masaüstü derlemeleri.
-    /// Menüler: House Edge &gt; Build &gt; Windows (Release / Development), macOS (Release).
+    /// Menüler: House Edge &gt; Build &gt; Windows (Release / Development / Smoke), macOS (Release).
     /// Batchmode'dan da çağrılabilir:
     ///   -executeMethod HouseEdge.Editor.BuildTools.BuildWindowsRelease
     ///   -executeMethod HouseEdge.Editor.BuildTools.BuildWindowsDevelopment
+    ///   -executeMethod HouseEdge.Editor.BuildTools.BuildWindowsSmoke
     ///   -executeMethod HouseEdge.Editor.BuildTools.BuildMacRelease
     /// Builds/macOS/Release/House Edge.app
-    /// Çıktı: Builds/Windows/&lt;Release|Development&gt;/HouseEdge.exe (proje kökü),
-    /// özet aynı klasöre build_report.txt olarak da yazılır.
+    /// Çıktı: Builds/Windows/&lt;Release|Development|Smoke&gt;/HouseEdge.exe (proje kökü),
+    /// özet aynı klasöre build_report.txt olarak da yazılır. Smoke build'i yalnız
+    /// Windows içindir ve zip üretmez.
     ///
-    /// Release'te debug/smoke araçları zaten build'e girmez (ekstra önlem gerekmez):
-    /// bu dosya Editor asmdef'inde (includePlatforms: Editor), AutoPlaySmokeMenu de
-    /// öyle; Scripts/Debug altındaki AutoPlaySmokeDriver ise dosyası boyunca
-    /// #if UNITY_EDITOR ile kapılı, yani player build'inde içi boş.
+    /// Release/Development build'lerinde HOUSEEDGE_SMOKE tanımlı değildir; bu dosya
+    /// Editor asmdef'inde (includePlatforms: Editor), AutoPlaySmokeMenu de öyle;
+    /// Scripts/Debug altındaki AutoPlaySmokeDriver ise yalnız
+    /// `#if UNITY_EDITOR || HOUSEEDGE_SMOKE` ile derlenir, yani Release/Development
+    /// player build'inde içi boştur. Smoke build'inde HOUSEEDGE_SMOKE yalnız
+    /// BuildPlayerOptions.extraScriptingDefines ile o derlemeye verilir
+    /// (PlayerSettings kalıcı değiştirilmez).
     /// </summary>
     public static class BuildTools
     {
         private const string ReleaseConfiguration = "Release";
         private const string DevelopmentConfiguration = "Development";
+        private const string SmokeConfiguration = "Smoke";
+        private const string SmokeScriptingDefine = "HOUSEEDGE_SMOKE";
         private const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
         private const string ExecutableName = "HouseEdge.exe";
         private const string ReportFileName = "build_report.txt";
@@ -47,6 +54,12 @@ namespace HouseEdge.Editor
         public static void BuildWindowsDevelopment()
         {
             BuildDesktop(BuildTarget.StandaloneWindows64, DevelopmentConfiguration);
+        }
+
+        [MenuItem("House Edge/Build/Windows (Smoke)")]
+        public static void BuildWindowsSmoke()
+        {
+            BuildDesktop(BuildTarget.StandaloneWindows64, SmokeConfiguration);
         }
 
         [MenuItem("House Edge/Build/macOS (Release)")]
@@ -64,7 +77,8 @@ namespace HouseEdge.Editor
         {
             string platform = PlatformName(target);
             string executable = target == BuildTarget.StandaloneOSX ? "House Edge.app" : ExecutableName;
-            bool development = configuration == DevelopmentConfiguration;
+            bool smoke = configuration == SmokeConfiguration;
+            bool development = configuration == DevelopmentConfiguration || smoke;
             string projectRoot = GetProjectRoot();
             string outputDirectory = Path.Combine(projectRoot, "Builds", platform, configuration);
             string outputPath = Path.Combine(outputDirectory, executable);
@@ -121,6 +135,10 @@ namespace HouseEdge.Editor
                 target = target,
                 options = development ? BuildOptions.Development : BuildOptions.None
             };
+            if (smoke)
+            {
+                options.extraScriptingDefines = new[] { SmokeScriptingDefine };
+            }
 
             Debug.Log("[HouseEdge.Build] " + platform + " (" + configuration + ") build başlıyor: sürüm=" + version
                 + ", hedef=" + outputPath + ", sahne=" + scenes.Length);

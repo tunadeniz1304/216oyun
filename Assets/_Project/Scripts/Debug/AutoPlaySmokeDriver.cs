@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR || HOUSEEDGE_SMOKE
 using System;
 using System.Collections;
 using System.Reflection;
@@ -21,7 +21,8 @@ using UnityEngine.UI;
 namespace HouseEdge.SmokeTest
 {
     /// <summary>
-    /// Editoryal Play duman surucusu (yalniz UNITY_EDITOR): menuden baslatilir,
+    /// Editoryal Play duman surucusu (Editor: AutoPlaySmoke menusu; smoke build:
+    /// -autoplaysmoke): menuden/komut satirindan baslatilir,
     /// butonlari gercekten tiklayarak MainMenu -> karakter -> Street (Hi-Lo eli
     /// + debug nakit) -> CityMap -> Venue Plan (esya/personel/tadilat) -> gece
     /// (hiz/duraklat/mini oyun) -> rapor -> sonraki gece -> Continue akisini
@@ -157,10 +158,17 @@ namespace HouseEdge.SmokeTest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Spawn()
         {
+#if UNITY_EDITOR
             bool diag = UnityEditor.EditorPrefs.GetBool(DiagPrefsKey, false);
             if (!UnityEditor.EditorPrefs.GetBool(PrefsKey, false) && !diag) return;
             UnityEditor.EditorPrefs.SetBool(PrefsKey, false);
             if (diag) UnityEditor.EditorPrefs.SetBool(DiagPrefsKey, false);
+#else
+            // Player (yalniz HOUSEEDGE_SMOKE build'i): komut satirinda
+            // -autoplaysmoke yoksa surucu baslamaz.
+            bool diag = false;
+            if (!HasAutoPlaySmokeCommandLineArg()) return;
+#endif
             _diagSpawn = diag;
             // Editor arka planda/odaksizken PlayerLoop'un duraklamamasi icin:
             // pencere odaklama/simülasyon YOK, akis kendi Update/coroutine
@@ -171,6 +179,21 @@ namespace HouseEdge.SmokeTest
             obj.AddComponent<AutoPlaySmokeDriver>();
             FileLog("spawned");
         }
+
+#if !UNITY_EDITOR
+        private static bool HasAutoPlaySmokeCommandLineArg()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (string.Equals(args[i], "-autoplaysmoke", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+#endif
 
         private void OnEnable()
         {
@@ -2416,7 +2439,12 @@ namespace HouseEdge.SmokeTest
             UnityEngine.Debug.Log("[AutoPlaySmoke] ===== OZET: " + _results.Count + " adim, hata=" + _failures + " =====");
             for (int i = 0; i < _results.Count; i++) UnityEngine.Debug.Log("[AutoPlaySmoke] " + _results[i]);
             yield return new WaitForSecondsRealtime(1f);
+#if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
+#else
+            FileLog("run complete, Application.Quit");
+            Application.Quit();
+#endif
         }
 
         private IEnumerator WaitFor(Func<bool> condition, float timeoutSeconds, string stepName)
