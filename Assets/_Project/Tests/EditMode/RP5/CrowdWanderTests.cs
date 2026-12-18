@@ -179,7 +179,9 @@ namespace HouseEdge.Tests
                 {
                     List<VenueAmbientAssignment> list =
                         VenueCrowdPlanner.BuildAmbientAssignments(snap, tiers[t], night, 11);
-                    Assert.AreEqual(11, list.Count);
+                    // #171: ambient sayısı odadaki boş zemin kapasitesiyle sınırlanır (istenen üst sınırdır).
+                    Assert.Greater(list.Count, 0, "ambient kalabalık boş olmamalı");
+                    Assert.LessOrEqual(list.Count, 11, "ambient sayısı istenen değeri aşmamalı");
                     for (int i = 0; i < list.Count; i++)
                     {
                         VenueAmbientAssignment a = list[i];
