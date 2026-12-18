@@ -705,7 +705,7 @@ namespace HouseEdge.UI
             if (!_cashAnimating) return;
             _cashAnimElapsed += dt;
             float p = _cashAnimDuration <= 0f ? 1f : Mathf.Clamp01(_cashAnimElapsed / _cashAnimDuration);
-            int shown = HudTextFormatter.CashRollAt((int)Math.Round(_cashAnimFrom), _cashAnimTo, p);
+            int shown = HudTextFormatter.CashRollAt(Mathf.RoundToInt(_cashAnimFrom), _cashAnimTo, p);
             _cashShown = shown;
             WriteCashText(HudTextFormatter.FormatCash(shown));
             if (p >= 1f)
