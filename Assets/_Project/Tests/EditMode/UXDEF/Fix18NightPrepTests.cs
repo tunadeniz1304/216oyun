@@ -32,8 +32,8 @@ namespace HouseEdge.Tests.UXDEF
             });
             result.Items.Add(new PlanReadinessItem
             {
-                Id = "tables", IsOk = missingDealers == 0, IsBlocking = true,
-                Detail = missingDealers == 0 ? "1 active table(s) ready" : "Table placed but closed tonight"
+                Id = "tables", IsOk = true, IsBlocking = true,
+                Detail = missingDealers == 0 ? "1 active table(s) ready" : "Table placed but closed tonight (see dealer line below)"
             });
             result.Items.Add(new PlanReadinessItem
             {
