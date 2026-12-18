@@ -2752,7 +2752,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Confirm relocation
+  m_text: Relocate here
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
   m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
@@ -13817,7 +13817,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 6, y: 0}
+  m_AnchoredPosition: {x: 6, y: -0}
   m_SizeDelta: {x: 100, y: 28}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &7186613454556875851
@@ -13848,7 +13848,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SWITCH
+  m_text: Sell items
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
   m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
@@ -14688,7 +14688,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 6, y: 0}
+  m_AnchoredPosition: {x: 6, y: -0}
   m_SizeDelta: {x: 100, y: 28}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &7098511232825805841
@@ -14719,7 +14719,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SWITCH
+  m_text: Sell venue
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
   m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}

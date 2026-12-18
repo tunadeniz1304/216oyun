@@ -2491,6 +2491,17 @@ namespace HouseEdge.SmokeTest
             LogCaptureMeta(fileName);
         }
 
+        /// <summary>
+        /// QA18 fix T1 (REV-10): rapor paneli acikken HUD/oyun durumu bir sonraki
+        /// geceye donmus olur (NightFlow rapor sonrasi State.NightNumber++).
+        /// CAPTUREMETA oynanan rapor gecesini yazmali; aksi halde +1 kaymasi olur.
+        /// </summary>
+        public static int CaptureNightNumber(int stateNight, bool reportVisible, int reportNight)
+        {
+            if (reportVisible && reportNight > 0) return reportNight;
+            return stateNight;
+        }
+
         // r14: her kareden hemen sonra kanit metadatasini loga yaz (kare <-> log birebir).
         private void LogCaptureMeta(string fileName)
         {
@@ -2500,15 +2511,17 @@ namespace HouseEdge.SmokeTest
                 sb.Append("CAPTUREMETA file=").Append(fileName);
                 sb.Append(" scene=").Append(SceneManager.GetActiveScene().name);
                 GameSession gs = GameSession.Instance;
+                var rp = FindInScene<NightReportPanel>();
+                bool reportVisible = rp != null && rp.IsVisible;
+                int reportNight = rp != null ? rp.LastReportNight : 0;
                 if (gs != null && gs.State != null)
                 {
-                    sb.Append(" night=").Append(gs.State.NightNumber)
+                    sb.Append(" night=").Append(CaptureNightNumber(gs.State.NightNumber, reportVisible, reportNight))
                         .Append(" phase=").Append(gs.State.CurrentPhase)
                         .Append(" mode=").Append(gs.State.CurrentMode)
                         .Append(" cash=").Append(CashOf(gs));
                 }
-                var rp = FindInScene<NightReportPanel>();
-                if (rp != null && rp.IsVisible)
+                if (reportVisible)
                 {
                     sb.Append(" REPORT first='").Append(FirstLine(rp.LastBodyText ?? ""))
                         .Append("' totalCashText='").Append(TextOfObjectNamed("TotalCashText")).Append("'");

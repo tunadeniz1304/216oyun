@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Data;
@@ -70,7 +71,7 @@ namespace HouseEdge.Editor
         // 16:9) 17.78 birim oldugundan kaydirma -328/1920*17.78 = -3.04.
         private const float VenueContentOffsetX = -3.04f;
 
-        private class BuilderContext
+        public class BuilderContext
         {
             public ContentCatalog Catalog;
             /// <summary>Limelight: yalnız logo yedeği, gazete manşeti, kesit başlığı (≥40 px).</summary>
@@ -392,9 +393,45 @@ namespace HouseEdge.Editor
             SavePrefab(ctx, "NarrativeDirectorPanel", delegate (Transform root) { BuildNarrativeDirectorPanel(ctx, root); });
         }
 
-        private delegate void PanelBuilder(Transform root);
+        public delegate void PanelBuilder(Transform root);
 
-        private static void SavePrefab(BuilderContext ctx, string prefabName, PanelBuilder builder)
+        private const string StableTempFolder = PrefabsFolder + "/__idstable_tmp__";
+
+        private static void CleanupTempAsset(string tempPath)
+        {
+            if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(tempPath) != null)
+            {
+                AssetDatabase.DeleteAsset(tempPath);
+            }
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+            if (File.Exists(tempPath + ".meta")) File.Delete(tempPath + ".meta");
+        }
+
+        private static string EnsureStableTempFolder()
+        {
+            if (!AssetDatabase.IsValidFolder(StableTempFolder))
+            {
+                AssetDatabase.CreateFolder(PrefabsFolder, "__idstable_tmp__");
+            }
+            return StableTempFolder;
+        }
+
+        private static void CleanupStableTempFolderIfEmpty()
+        {
+            if (!AssetDatabase.IsValidFolder(StableTempFolder)) return;
+            string absolute = Path.GetFullPath(StableTempFolder);
+            if (Directory.Exists(absolute) && Directory.GetFiles(absolute).Length == 0
+                && Directory.GetDirectories(absolute).Length == 0)
+            {
+                AssetDatabase.DeleteAsset(StableTempFolder);
+            }
+        }
+
+        // QA18 fix T1 (REV-07 / TECH18-01): prefab uretimi idempotenttir.
+        // Eski prefab'daki nesne/bilesen kimlikleri hiyerarsi yoluyla yeni
+        // icerige tasinir; boylece sahnelerdeki prefab-instance override
+        // hedefleri rebuild'de bayatlamaz.
+        public static void SavePrefab(BuilderContext ctx, string prefabName, PanelBuilder builder)
         {
             var rootObject = new GameObject(prefabName, typeof(RectTransform));
             SceneManager.MoveGameObjectToScene(rootObject, ctx.WorkshopScene);
@@ -415,10 +452,35 @@ namespace HouseEdge.Editor
                 rootRect.offsetMin = Vector2.zero;
                 rootRect.offsetMax = Vector2.zero;
             }
-            // Mevcut prefabı silmeden üstüne yaz (varsa eski dosyada kalması
-            // gereken referanslar kopmasın).
-            PrefabUtility.SaveAsPrefabAsset(rootObject, path);
-            UnityEngine.Object.DestroyImmediate(rootObject);
+            bool existed = File.Exists(path);
+            string oldYaml = existed ? File.ReadAllText(path) : null;
+            string tempFolder = EnsureStableTempFolder();
+            string tempPath = tempFolder + "/" + prefabName + ".prefab";
+            try
+            {
+                CleanupTempAsset(tempPath);
+                PrefabUtility.SaveAsPrefabAsset(rootObject, tempPath);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rootObject);
+            }
+            if (!File.Exists(tempPath))
+            {
+                Debug.LogError("[SceneBuilder] Prefab gecici dosyasi yazilamadi: " + tempPath);
+                CleanupStableTempFolderIfEmpty();
+                return;
+            }
+            string newYaml = File.ReadAllText(tempPath);
+            if (existed && !string.IsNullOrEmpty(oldYaml))
+            {
+                newYaml = StableIdYaml.RemapPrefabYaml(oldYaml, newYaml);
+            }
+            File.WriteAllText(path, newYaml, new UTF8Encoding(false));
+            CleanupTempAsset(tempPath);
+            CleanupStableTempFolderIfEmpty();
+            AssetDatabase.ImportAsset(path,
+                ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
         }
 
         private static RectTransform AddRect(GameObject obj, Transform parent, string name,
@@ -936,11 +998,19 @@ namespace HouseEdge.Editor
                     if (Application.isBatchMode) throw;
                 }
             }
+            // QA18 fix T1: rebuild sonrasi ana menu acik kalir.
+            string mainMenuPath = ScenesFolder + "/MainMenu.unity";
+            if (File.Exists(mainMenuPath))
+            {
+                EditorSceneManager.OpenScene(mainMenuPath, OpenSceneMode.Single);
+            }
         }
 
         private static void BuildScene(BuilderContext ctx, string sceneName)
         {
             string path = ScenesFolder + "/" + sceneName + ".unity";
+            bool existed = File.Exists(path);
+            string oldYaml = existed ? File.ReadAllText(path) : null;
             Scene scene;
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null)
             {
@@ -982,8 +1052,23 @@ namespace HouseEdge.Editor
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, path);
-            Debug.Log("[SceneBuilder] Built scene: " + path);
+            // QA18 fix T1: ara sahneye kaydet, eski sahneyle hiyerarsi
+            // kimligi uzerinden yerel fileID'leri sabitle, nihai dosyaya yaz.
+            string tempScenePath = ScenesFolder + "/__stable_" + sceneName + ".unity";
+            CleanupTempAsset(tempScenePath);
+            EditorSceneManager.SaveScene(scene, tempScenePath);
+            string newYaml = File.ReadAllText(tempScenePath);
+            string finalYaml = oldYaml != null
+                ? StableIdYaml.RemapSceneYaml(oldYaml, newYaml)
+                : newYaml;
+            File.WriteAllText(path, finalYaml, new UTF8Encoding(false));
+            AssetDatabase.ImportAsset(path,
+                ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            // Ayni karede nihai yolu Single modda ac: gecici sahne kapanir,
+            // "son yuklu sahne kapatilamaz" uyarisi olusmaz.
+            EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            CleanupTempAsset(tempScenePath);
+            Debug.Log("[SceneBuilder] Built scene: " + path + (existed ? " (stable ids)" : ""));
         }
 
         private static void DeleteRoot(Scene scene, string name)

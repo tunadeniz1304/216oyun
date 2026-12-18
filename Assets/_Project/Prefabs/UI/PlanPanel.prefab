@@ -3533,7 +3533,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 
+  m_text: "\u200B"
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
   m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}

@@ -308,6 +308,8 @@ namespace HouseEdge.UI
 
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
+        /// <summary>Gosterilen son raporun oynanan gece numarasi (1-tabanli).</summary>
+        public int LastReportNight { get; private set; }
 
         // FIX-24 / FIX-27 (BUG-R11-01, BUG-R12-01): tek modal kuralı süreç
         // genelindeki ortak NarrativeModalCoordinator üzerinden yürür. Karar
@@ -534,13 +536,20 @@ namespace HouseEdge.UI
             TextMeshProUGUI metricsTitle = UiLookup.FindText(transform, "KeyMetricsCard/KeyMetricsTitle");
             if (metricsTitle != null)
             {
-                metricsTitle.text = KeyMetricsTitleText;
+                // QA18 fix T1 (REV-08): yeni prefab basligi builder'dan gelir;
+                // runtime yalnizca eski/bos prefab icin yedek olarak uygular.
+                bool legacyTitle = string.IsNullOrEmpty(metricsTitle.text)
+                    || metricsTitle.text == "KEY METRICS";
+                if (legacyTitle)
+                {
+                    metricsTitle.text = KeyMetricsTitleText;
                 // Eski prefab'daki 18px/260px başlık yeni Δ metnine dar kalmasın.
                 metricsTitle.fontSize = 16f;
                 metricsTitle.fontSizeMax = 16f;
                 metricsTitle.characterSpacing = 2f;
-                if (metricsTitle.rectTransform != null)
-                    metricsTitle.rectTransform.sizeDelta = new Vector2(360f, 26f);
+                    if (metricsTitle.rectTransform != null)
+                        metricsTitle.rectTransform.sizeDelta = new Vector2(360f, 26f);
+                }
             }
             _totalCashText = UiLookup.FindText(transform, "TotalCashText");
             EnsureReportJuice();
@@ -987,6 +996,7 @@ namespace HouseEdge.UI
         {
             if (report == null) return;
             ResolveReportNodes();
+            LastReportNight = ReportNightNumber(report.NightNumber);
             UiLookup.SetText(_titleText, FormatVenueReportTitle(report.NightNumber));
             // H-21: milestone/olay adları katalogdan, hırsız ismi güncel
             // personelden çözülür (rapor sözleşmesinde bu alanlar yok).
@@ -1011,6 +1021,7 @@ namespace HouseEdge.UI
         {
             if (report == null) return;
             ResolveReportNodes();
+            LastReportNight = ReportNightNumber(report.NightNumber);
             UiLookup.SetText(_titleText, FormatStreetReportTitle(report.NightNumber));
             string body = FormatStreetReport(report);
             LastBodyText = body;

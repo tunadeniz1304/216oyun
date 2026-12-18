@@ -85,26 +85,47 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(12, store.LastLoadedSavedNight);
         }
 
+        /// <summary>
+        /// QA18 fix T1 (REV-09): test gercek SaveManager ile gecersiz/çakışan
+        /// geçici dosya üretip Debug.LogError basıyordu (Console kirliliği).
+        /// Yazma hatası artık yan etkisiz sahte slot yöneticisiyle sınanır.
+        /// </summary>
+        private sealed class FailingSlotSaveManager : ISlotSaveManager
+        {
+            public int SaveAttempts;
+            public string AutosavePath { get { return "fake_autosave.json"; } }
+            public bool HasAutosave() { return false; }
+            public void SaveNightEnd(GameState state) { }
+            public bool TryLoad(out GameState state) { state = null; return false; }
+            public void DeleteAutosave() { }
+            public bool SaveToSlot(int slotId, GameState state) { SaveAttempts++; return false; }
+            public bool TryLoadSlot(int slotId, out GameState state) { state = null; return false; }
+            public bool HasSlot(int slotId) { return false; }
+            public void DeleteSlot(int slotId) { }
+            public bool TryGetSlotSummary(int slotId, out SaveSlotSummary summary)
+            {
+                summary = SaveSlotSummary.Empty(slotId);
+                return false;
+            }
+            public bool HasAnySlot() { return false; }
+        }
+
         [TestCase(SaveSlots.Autosave)]
         [TestCase(SaveSlots.FirstManual)]
         public void Session_WriteFailureReturnsFalseAndPreservesLivePhase(int slot)
         {
-            Directory.CreateDirectory(_directory);
-            File.WriteAllText(_path, "blocked");
             var root = new UnityEngine.GameObject("SaveFailureTest");
             try
             {
-                var manager = root.AddComponent<HouseEdge.Managers.SaveManager>();
-                manager.ConfigureSavePath(Path.Combine(_path, "save.json"));
+                var failing = new FailingSlotSaveManager();
                 var session = root.AddComponent<GameSession>();
-                session.BindSaveManager(manager);
+                session.BindSaveManager(failing);
                 var state = session.StartNewGame(new NewGameOptions());
                 state.CurrentPhase = NightPhase.Open;
-                UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error,
-                    new System.Text.RegularExpressions.Regex(@"Save to slot " + slot + " failed:"));
+
                 Assert.IsFalse(session.SaveToSlot(slot));
-                Assert.AreEqual(NightPhase.Open, state.CurrentPhase);
-                Assert.AreEqual("blocked", File.ReadAllText(_path));
+                Assert.AreEqual(1, failing.SaveAttempts, "slot yöneticisine tam bir yazma denemesi gitmeli");
+                Assert.AreEqual(NightPhase.Open, state.CurrentPhase, "başarısız yazma canlı fazı bozmamalı");
             }
             finally
             {

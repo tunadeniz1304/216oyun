@@ -2334,7 +2334,107 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "# House Edge - Credits\n\nHouse Edge includes third-party assets under the licenses listed below.\nEntries marked CC BY require attribution and are listed with title, author,\nlicense and source URL. CC0 assets are listed as a courtesy; no attribution\nis required for them.\n\nThis game is fiction and does not promote real gambling.\n\n## 2D Art & UI\n\n- \"Playing Cards Pack\" (large card set) by Kenney - CC0 - https://kenney.nl/assets/playing-cards-pack - in `Assets/_Project/Art/Cards/`\n- \"UI Pack\" (Blue/Default basic buttons and slides, plus a small Extra subset) by Kenney - CC0 - https://kenney.nl/assets/ui-pack - in `Assets/_Project/Art/UI/`\n- Original artwork produced for House Edge with Google Gemini (Nano Banana 3) - in `Assets/_Project/Art/Generated/`\n\n## Icons\n\n### CC BY (attribution required)\n\n- HUD icons by Lorc (cash, fireball, punch, fist, eyeball, drop, key, hazard-sign, auto-repair, moon, poker-hand) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNGs resized to 256x256 for House Edge.\n- HUD icons by Delapouite (money-stack, coins-pile, star-medal, thumb-up, shaking-hands, police-car, bank, credits-currency, piggy-bank, beer-bottle, wine-bottle, ringing-alarm, trash-can, meeple-group, three-friends, trophy-cup, handcuffed, perspective-dice-six (file: dice-six)) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNGs resized to 256x256 for House Edge.\n- HUD icons by Carl Olsen (flame) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNG resized to 256x256 for House Edge.\n- HUD icons by Andy Meneely (police-badge) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNG resized to 256x256 for House Edge.\n- HUD icons by Sbed (wrench) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNGs resized to 256x256 for House Edge.\n\n## Fonts\n\nAll fonts below are under the SIL Open Font License 1.1 (OFL); the OFL texts\nship next to the font files in `Assets/_Project/Art/Fonts/`.\n\n- \"Limelight\" by Sorkin Type Co - SIL Open Font License 1.1 - https://fonts.google.com/specimen/Limelight - display/title font (`Limelight-Regular.ttf`)\n- \"Barlow\" by The Barlow Project Authors - SIL Open Font License 1.1 - https://fonts.google.com/specimen/Barlow - body font (`Barlow-Regular.ttf`, `Barlow-SemiBold.ttf`, `Barlow-Bold.ttf`)\n- \"Liberation Sans\" (TextMeshPro Essential Resources default font) - SIL Open Font License 1.1 - shipped with the TextMeshPro package under `Assets/TextMesh Pro/`\n\n## Sound Effects\n\nAll imported sound effects are CC0.\n\n- \"Casino Audio\" by Kenney - CC0 - https://kenney.nl/assets/casino-audio - in `Assets/_Project/Audio/SFX/Casino/`\n- \"Interface Sounds\" by Kenney - CC0 - https://kenney.nl/assets/interface-sounds - in `Assets/_Project/Audio/SFX/Interface/`\n- \"12 Coin Sound Effects\" by StarNinjas (one file, `coin.ogg`) - CC0 - https://opengameart.org/content/12-coin-sound-effects\n- \"Win Jingle\" by Fupi (one file, `win_jingle.ogg`) - CC0 - https://opengameart.org/content/win-jingle\n- \"Storm & Siren\" by TinyWorlds (one file, `siren.ogg`) - CC0 - https://opengameart.org/content/storm-siren\n\n## Ambience\n\nAll imported ambience is CC0.\n\n- \"Rain (loopable)\" by Ylmir (one file, `rain_loop.ogg`) - CC0 - https://opengameart.org/content/rain-loopable\n- \"Foghorn Kinda Gross\" by Musheran (one file, `foghorn.mp3`) - CC0 - https://opengameart.org/content/foghorn-kinda-gross\n\n## Music\n\nNo third-party music is included in this build.\n\n## Tools\n\n- Unity - game engine - https://unity.com\n- Blender - 3D model preparation and isometric rendering - https://www.blender.org\n- Python and Pillow - art and asset pipeline tooling\n"
+  m_text: '# House Edge - Credits
+
+
+    House Edge includes third-party assets under the licenses listed below.
+
+    Entries marked CC BY require attribution and are listed with title, author,
+
+    license and source URL. CC0 assets are listed as a courtesy; no attribution
+
+    is required for them.
+
+
+    This game is fiction and does not promote real gambling.
+
+
+    ## 2D Art & UI
+
+
+    - "Playing Cards Pack" (large card set) by Kenney - CC0 - https://kenney.nl/assets/playing-cards-pack - in `Assets/_Project/Art/Cards/`
+
+    - "UI Pack" (Blue/Default basic buttons and slides, plus a small Extra subset) by Kenney - CC0 - https://kenney.nl/assets/ui-pack - in `Assets/_Project/Art/UI/`
+
+    - Original artwork produced for House Edge with Google Gemini (Nano Banana 3) - in `Assets/_Project/Art/Generated/`
+
+
+    ## Icons
+
+
+    ### CC BY (attribution required)
+
+
+    - HUD icons by Lorc (cash, fireball, punch, fist, eyeball, drop, key, hazard-sign, auto-repair, moon, poker-hand) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNGs resized to 256x256 for House Edge.
+
+    - HUD icons by Delapouite (money-stack, coins-pile, star-medal, thumb-up, shaking-hands, police-car, bank, credits-currency, piggy-bank, beer-bottle, wine-bottle, ringing-alarm, trash-can, meeple-group, three-friends, trophy-cup, handcuffed, perspective-dice-six (file: dice-six)) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNGs resized to 256x256 for House Edge.
+
+    - HUD icons by Carl Olsen (flame) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNG resized to 256x256 for House Edge.
+
+    - HUD icons by Andy Meneely (police-badge) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNG resized to 256x256 for House Edge.
+
+    - HUD icons by Sbed (wrench) - CC BY 3.0 - https://game-icons.net - Modifications: 512x512 PNGs resized to 256x256 for House Edge.
+
+
+    ## Fonts
+
+
+    All fonts below are under the SIL Open Font License 1.1 (OFL); the OFL texts
+
+    ship next to the font files in `Assets/_Project/Art/Fonts/`.
+
+
+    - "Limelight" by Sorkin Type Co - SIL Open Font License 1.1 - https://fonts.google.com/specimen/Limelight - display/title font (`Limelight-Regular.ttf`)
+
+    - "Barlow" by The Barlow Project Authors - SIL Open Font License 1.1 - https://fonts.google.com/specimen/Barlow - body font (`Barlow-Regular.ttf`, `Barlow-SemiBold.ttf`, `Barlow-Bold.ttf`)
+
+    - "Liberation Sans" (TextMeshPro Essential Resources default font) - SIL Open Font License 1.1 - shipped with the TextMeshPro package under `Assets/TextMesh Pro/`
+
+
+    ## Sound Effects
+
+
+    All imported sound effects are CC0.
+
+
+    - "Casino Audio" by Kenney - CC0 - https://kenney.nl/assets/casino-audio - in `Assets/_Project/Audio/SFX/Casino/`
+
+    - "Interface Sounds" by Kenney - CC0 - https://kenney.nl/assets/interface-sounds - in `Assets/_Project/Audio/SFX/Interface/`
+
+    - "12 Coin Sound Effects" by StarNinjas (one file, `coin.ogg`) - CC0 - https://opengameart.org/content/12-coin-sound-effects
+
+    - "Win Jingle" by Fupi (one file, `win_jingle.ogg`) - CC0 - https://opengameart.org/content/win-jingle
+
+    - "Storm & Siren" by TinyWorlds (one file, `siren.ogg`) - CC0 - https://opengameart.org/content/storm-siren
+
+
+    ## Ambience
+
+
+    All imported ambience is CC0.
+
+
+    - "Rain (loopable)" by Ylmir (one file, `rain_loop.ogg`) - CC0 - https://opengameart.org/content/rain-loopable
+
+    - "Foghorn Kinda Gross" by Musheran (one file, `foghorn.mp3`) - CC0 - https://opengameart.org/content/foghorn-kinda-gross
+
+
+    ## Music
+
+
+    No third-party music is included in this build.
+
+
+    ## Tools
+
+
+    - Unity - game engine - https://unity.com
+
+    - Blender - 3D model preparation and isometric rendering - https://www.blender.org
+
+    - Python and Pillow - art and asset pipeline tooling
+
+'
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
   m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
@@ -5581,6 +5681,7 @@ RectTransform:
   - {fileID: 3239063465533836697}
   - {fileID: 7203379212857092814}
   - {fileID: 2018852961962271701}
+  - {fileID: 5711921921225346963}
   - {fileID: 7562247209618298146}
   m_Father: {fileID: 7661865421319827855}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -7137,10 +7238,10 @@ RectTransform:
   - {fileID: 1926275926318940423}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &5744576849506690778
 MonoBehaviour:
@@ -7154,6 +7255,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd1640b0db59d0445b11c0879a9f1b81, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.UI.MainMenuController
+  goldButtonSprite: {fileID: 21300000, guid: b177e691ce620c74896850ca6ee80dc4, type: 3}
+  creamButtonSprite: {fileID: 21300000, guid: 2aacabfccd354a76a0280a7c711808fa, type: 3}
 --- !u!1 &8079461162948353888
 GameObject:
   m_ObjectHideFlags: 0
@@ -8096,3 +8199,235 @@ RectTransform:
   m_AnchoredPosition: {x: 630, y: 0}
   m_SizeDelta: {x: 1260, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &2143038247073386980
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7155555459095202068}
+  m_CullTransparentMesh: 1
+--- !u!114 &1801711836344596739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7155555459095202068}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: OVERWRITES SAVE
+  m_TextDirection: 0
+  m_fontAsset: {fileID: 11400000, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
+  m_sharedMaterial: {fileID: -2131233002575482504, guid: 098361970e22abf45964f2a3a8caaac2, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 0.11764706, g: 0.16862746, b: 0.22745098, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: 0
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 1.2
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656bu
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!224 &4851867483367298014
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7155555459095202068}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5711921921225346963}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -16, y: -2}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &7132835115178192293
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5100866964568657281}
+  m_CullTransparentMesh: 1
+--- !u!114 &5545695832672392452
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5100866964568657281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
+  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.45}
+  m_EffectDistance: {x: 0, y: -4}
+  m_UseGraphicAlpha: 1
+--- !u!114 &1772228242008373093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5100866964568657281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.99215686, g: 0.8392157, b: 0.48235294, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 78035716191448e7a0b88ac88e794427, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!224 &5711921921225346963
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5100866964568657281}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4851867483367298014}
+  m_Father: {fileID: 6613003788688408970}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -318, y: 40}
+  m_SizeDelta: {x: 196, y: 36}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &5100866964568657281
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5711921921225346963}
+  - component: {fileID: 7132835115178192293}
+  - component: {fileID: 1772228242008373093}
+  - component: {fileID: 5545695832672392452}
+  m_Layer: 0
+  m_Name: NewGameWarningText
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!1 &7155555459095202068
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4851867483367298014}
+  - component: {fileID: 2143038247073386980}
+  - component: {fileID: 1801711836344596739}
+  m_Layer: 0
+  m_Name: NewGameWarningLabel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1

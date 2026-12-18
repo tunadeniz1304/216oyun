@@ -62,3 +62,7 @@ references/*.zip
 # Yerel çalışma klasörleri (commitlenmez)
 art_inbox/
 references/out/
+
+# Python
+__pycache__/
+*.pyc

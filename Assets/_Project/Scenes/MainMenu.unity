@@ -384,11 +384,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c7f5224d09d165d40ade82942e8a0cb7, type: 3}
---- !u!224 &897450616 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 502074592439266643, guid: c7f5224d09d165d40ade82942e8a0cb7, type: 3}
-  m_PrefabInstance: {fileID: 897450615}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &903432059
 GameObject:
   m_ObjectHideFlags: 0
@@ -486,7 +481,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1002600863}
-  - {fileID: 897450616}
+  - {fileID: 1366679577}
   - {fileID: 1927520480}
   - {fileID: 1192845656}
   - {fileID: 1519032090}
@@ -1298,3 +1293,8 @@ SceneRoots:
   - {fileID: 503305174}
   - {fileID: 1490493190}
   - {fileID: 928887915}
+--- !u!224 &1366679577 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 1753084896935423619, guid: c7f5224d09d165d40ade82942e8a0cb7, type: 3}
+  m_PrefabInstance: {fileID: 897450615}
+  m_PrefabAsset: {fileID: 0}
