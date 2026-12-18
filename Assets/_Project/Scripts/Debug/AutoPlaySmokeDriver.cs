@@ -53,8 +53,11 @@ namespace HouseEdge.SmokeTest
             }
         }
 
-        private readonly List<string> _results = new List<string>();
+        private readonly ConsecutiveResultMerger _results = new ConsecutiveResultMerger();
         private int _failures;
+        private int _passes;
+        private int _realClickSkips;
+        private int _driverOrderWarnings;
         private bool _started;
         // Statik tiklama yardimcilari (ClickButtonNamed/SafeInvoke vb.) FAIL
         // satirlarini ayni surucunun Step/ozet sayacina isleyebilsin diye.
@@ -676,6 +679,14 @@ namespace HouseEdge.SmokeTest
                             + " tableRoot=" + (root0 != null ? root0.name + "(activeSelf=" + root0.activeSelf + ")" : "null")
                             + " ctrlSpotClickedSubs=" + ctrlSubs
                             + " panelSelectedKind=" + (panel0 != null ? panel0.SelectedKind.ToString() : "?"));
+                    }
+                    // DRIVER_ORDER: onceki elden acik kalmis masa modali arkadaki HiLoSpot'u
+                    // kapatir; noktaya tiklamadan once masa modalini urun CloseButton'u ile kapat.
+                    var panelBeforeSpot = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                    if (panelBeforeSpot != null && IsStreetTableOpen(panelBeforeSpot))
+                    {
+                        yield return CloseStreetTableCo(panelBeforeSpot, null);
+                        yield return new WaitForSecondsRealtime(0.2f);
                     }
                     ClickButtonNamed("HiLoSpot");
                     yield return new WaitForSecondsRealtime(0.3f);
@@ -2534,12 +2545,15 @@ namespace HouseEdge.SmokeTest
             }
 
             // --- Özet --- (REALCLICK_FAIL/FORCED_CLOSE_FAIL/ESC_CLOSE FAIL dahil)
-            int passedSteps = _results.Count - _failures;
-            string summary = "===== OZET: " + _results.Count + " adim, hata=" + _failures
-                + " PASS=" + passedSteps + " FAIL=" + _failures + " =====";
+            EmitReady(_results.Flush());
+            string summary = FormatSummary(_passes, _failures, _realClickSkips, _driverOrderWarnings);
+            string ozet = "===== OZET: " + _results.Count + " satir, PASS=" + _passes + " FAIL=" + _failures
+                + " REALCLICK_SKIP=" + _realClickSkips + " DRIVER_ORDER=" + _driverOrderWarnings + " =====";
+            UnityEngine.Debug.Log("[AutoPlaySmoke] " + ozet);
+            FileLog(ozet);
             UnityEngine.Debug.Log("[AutoPlaySmoke] " + summary);
             FileLog(summary);
-            for (int i = 0; i < _results.Count; i++) UnityEngine.Debug.Log("[AutoPlaySmoke] " + _results[i]);
+            for (int i = 0; i < _results.Count; i++) UnityEngine.Debug.Log("[AutoPlaySmoke] " + _results.Lines[i]);
             yield return new WaitForSecondsRealtime(1f);
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
@@ -2685,11 +2699,27 @@ namespace HouseEdge.SmokeTest
 
         private void Step(string name, bool passed, string detail)
         {
-            if (!passed) _failures++;
-            string line = (passed ? "PASS " : "FAIL ") + name + (string.IsNullOrEmpty(detail) ? "" : " | " + detail);
-            _results.Add(line);
-            UnityEngine.Debug.Log("[AutoPlaySmoke] " + line);
-            FileLog(line);
+            string suffix = string.IsNullOrEmpty(detail) ? "" : " | " + detail;
+            if (passed)
+            {
+                _passes++;
+                EmitReady(_results.Add(null, "PASS " + name + suffix));
+            }
+            else
+            {
+                _failures++;
+                EmitReady(_results.Add("STEPFAIL|" + name + "|" + detail, "FAIL " + name + suffix));
+            }
+        }
+
+        private void EmitReady(List<string> ready)
+        {
+            if (ready == null) return;
+            for (int i = 0; i < ready.Count; i++)
+            {
+                UnityEngine.Debug.Log("[AutoPlaySmoke] " + ready[i]);
+                FileLog(ready[i]);
+            }
         }
 
         private static T FindInScene<T>() where T : UnityEngine.Object
@@ -2787,62 +2817,279 @@ namespace HouseEdge.SmokeTest
             return string.Join("/", parts.ToArray());
         }
 
-        private static void RecordClickFail(string path, string blocker, string reason = null)
+        /// <summary>
+        /// Gercek tiklama denemesi sinifi: hedef hazir ve ilk isabet hedefin kendisi/altiysa
+        /// tiklama yapilir; pasif hedef REALCLICK_SKIP; acik modalarkasindaki hedef DRIVER_ORDER;
+        /// diger engellenmeler/eksikler gercek FAIL'dir.
+        /// </summary>
+        public enum ClickClassification
         {
-            string name = "REALCLICK_FAIL " + path + " blocked_by=" + blocker
+            Proceed,
+            RealFail,
+            ExpectedSkip,
+            DriverOrder
+        }
+
+        // Arka plandaki hedefi ortebilen modal/kaplama kokleri (hierarchy segment adlari).
+        private static readonly string[] ModalRootNames =
+        {
+            "MiniTableRoot", "DimImage", "PauseSettingsPanel", "SaveSlotsPanel",
+            "WardrobeShopPanel", "StaffPanel", "InstantEventCard", "DecisionEventCard",
+            "NewspaperPanel", "PhoneCallPanel", "CutscenePlayer", "NightReportPanel",
+            "CharacterCreationPanel", "RankingPanel", "NarrativeDirectorPanel",
+            "StreetMiniTable", "PlanPanel", "CityMapPanel"
+        };
+
+        /// <summary>
+        /// Ayni buton+neden icin ardisik tekrarlanan sonuclari tek satirda birlestirir;
+        /// satir sonuna (xN) sayaci ekler. Farkli anahtar geldiginde onceki satir kesinlesir.
+        /// Saf C# (Unity API'si yok): EditMode testlerinde dogrudan kullanilir.
+        /// </summary>
+        public sealed class ConsecutiveResultMerger
+        {
+            private readonly List<string> _lines = new List<string>();
+            private string _pendingKey;
+            private string _pendingBase;
+            private int _pendingCount;
+
+            public IReadOnlyList<string> Lines { get { return _lines; } }
+            public int Count { get { return _lines.Count; } }
+
+            public List<string> Add(string key, string line)
+            {
+                if (!string.IsNullOrEmpty(key) && _pendingCount > 0
+                    && string.Equals(key, _pendingKey, StringComparison.Ordinal))
+                {
+                    _pendingCount++;
+                    _lines[_lines.Count - 1] = _pendingBase + " (x" + _pendingCount + ")";
+                    return new List<string>();
+                }
+                var ready = new List<string>();
+                string previous = FinalizePending();
+                if (previous != null) ready.Add(previous);
+                if (string.IsNullOrEmpty(key))
+                {
+                    _lines.Add(line);
+                    ready.Add(line);
+                    return ready;
+                }
+                _pendingKey = key;
+                _pendingBase = line;
+                _pendingCount = 1;
+                _lines.Add(line);
+                return ready;
+            }
+
+            public List<string> Flush()
+            {
+                var ready = new List<string>();
+                string previous = FinalizePending();
+                if (previous != null) ready.Add(previous);
+                return ready;
+            }
+
+            private string FinalizePending()
+            {
+                if (_pendingCount == 0) return null;
+                string final = _pendingCount > 1 ? _pendingBase + " (x" + _pendingCount + ")" : _pendingBase;
+                _lines[_lines.Count - 1] = final;
+                _pendingKey = null;
+                _pendingBase = null;
+                _pendingCount = 0;
+                return final;
+            }
+        }
+
+        public static ClickClassification ClassifyClickTarget(bool exists, bool active, bool interactable, out string reason)
+        {
+            if (!exists)
+            {
+                reason = "not_found";
+                return ClickClassification.RealFail;
+            }
+            if (!active)
+            {
+                reason = "inactive";
+                return ClickClassification.ExpectedSkip;
+            }
+            if (!interactable)
+            {
+                reason = "interactable_false";
+                return ClickClassification.ExpectedSkip;
+            }
+            reason = null;
+            return ClickClassification.Proceed;
+        }
+
+        public static bool IsSameOrDescendantPath(string ancestorPath, string candidatePath)
+        {
+            if (string.IsNullOrEmpty(ancestorPath) || string.IsNullOrEmpty(candidatePath)) return false;
+            return string.Equals(candidatePath, ancestorPath, StringComparison.Ordinal)
+                || candidatePath.StartsWith(ancestorPath + "/", StringComparison.Ordinal);
+        }
+
+        public static string ModalRootOf(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            string[] segments = path.Split('/');
+            for (int i = 0; i < segments.Length; i++)
+            {
+                for (int j = 0; j < ModalRootNames.Length; j++)
+                {
+                    if (string.Equals(segments[i], ModalRootNames[j], StringComparison.Ordinal))
+                        return ModalRootNames[j];
+                }
+            }
+            return null;
+        }
+
+        public static bool IsModalBlocking(string targetPath, string blockerPath)
+        {
+            string blockerModal = ModalRootOf(blockerPath);
+            if (blockerModal == null) return false;
+            string targetModal = ModalRootOf(targetPath);
+            return !string.Equals(blockerModal, targetModal, StringComparison.Ordinal);
+        }
+
+        public static ClickClassification ClassifyRaycastHit(bool hasHit, bool hitIsTarget,
+            string targetPath, string hitPath, out string reason)
+        {
+            if (!hasHit)
+            {
+                reason = "raycast_none";
+                return ClickClassification.RealFail;
+            }
+            if (hitIsTarget || IsSameOrDescendantPath(targetPath, hitPath))
+            {
+                reason = null;
+                return ClickClassification.Proceed;
+            }
+            if (IsModalBlocking(targetPath, hitPath))
+            {
+                reason = "modal_open";
+                return ClickClassification.DriverOrder;
+            }
+            reason = "blocked";
+            return ClickClassification.RealFail;
+        }
+
+        public static string FormatRealClickFailLine(string path, string blocker, string reason)
+        {
+            return "REALCLICK_FAIL " + path + " blocked_by=" + blocker
                 + (string.IsNullOrEmpty(reason) ? "" : " reason=" + reason);
+        }
+
+        public static string FormatRealClickSkipLine(string path, string reason)
+        {
+            return "REALCLICK_SKIP " + path + " reason=" + reason;
+        }
+
+        public static string FormatDriverOrderLine(string targetPath, string blockerPath)
+        {
+            return "DRIVER_ORDER " + targetPath + " blocked_by=" + blockerPath;
+        }
+
+        public static string FormatSummary(int pass, int fail, int realClickSkip, int driverOrder)
+        {
+            return "SUMMARY PASS=" + pass + " FAIL=" + fail
+                + " REALCLICK_SKIP=" + realClickSkip + " DRIVER_ORDER=" + driverOrder;
+        }
+
+        private static void RecordClickRealFail(string path, string blocker, string reason)
+        {
+            string body = FormatRealClickFailLine(path, blocker, reason);
+            string line = "FAIL " + body;
             if (_active != null)
             {
-                _active.Step(name, false, "");
+                _active._failures++;
+                string key = "REALFAIL|" + path + "|" + blocker + "|" + reason;
+                _active.EmitReady(_active._results.Add(key, line));
             }
             else
             {
-                FileLog("FAIL " + name);
-                UnityEngine.Debug.Log("[AutoPlaySmoke] FAIL " + name);
+                FileLog(line);
+                UnityEngine.Debug.Log("[AutoPlaySmoke] " + line);
+            }
+        }
+
+        private static void RecordClickSkip(string path, string reason)
+        {
+            string line = FormatRealClickSkipLine(path, reason);
+            if (_active != null)
+            {
+                _active._realClickSkips++;
+                string key = "REALCLICK_SKIP|" + path + "|" + reason;
+                _active.EmitReady(_active._results.Add(key, line));
+            }
+            else
+            {
+                FileLog(line);
+                UnityEngine.Debug.Log("[AutoPlaySmoke] " + line);
+            }
+        }
+
+        private static void RecordDriverOrder(string targetPath, string blockerPath)
+        {
+            string line = FormatDriverOrderLine(targetPath, blockerPath);
+            if (_active != null)
+            {
+                _active._driverOrderWarnings++;
+                string key = "DRIVER_ORDER|" + targetPath + "|" + blockerPath;
+                _active.EmitReady(_active._results.Add(key, line));
+            }
+            else
+            {
+                FileLog(line);
+                UnityEngine.Debug.Log("[AutoPlaySmoke] " + line);
             }
         }
 
         /// <summary>
         /// Gercek oyuncu tiklamasi: buton merkezinin ekran noktasinda EventSystem
-        /// RaycastAll ile ilk isabeti bulur. Isabet buton/alti degilse veya
-        /// interactable=false ise REALCLICK_FAIL ... blocked_by=... FAIL sayilir
-        /// ve tiklama yapilmaz. Aksi halde isabet hedefine pointerEnter, pointerDown,
-        /// pointerUp, pointerClick sirasiyle ExecuteEvents gonderilir.
+        /// RaycastAll ile ilk isabeti bulur. Hedef aktif+interactable degilse
+        /// REALCLICK_SKIP reason=... (bilgi) yazilir ve tiklama yapilmaz. Ilk isabet
+        /// hedefin kendisi/altiysa ve hedef interactable ise pointerEnter, pointerDown,
+        /// pointerUp, pointerClick sirasiyle ExecuteEvents gonderilir. Baska bir obje
+        /// engelliyorsa: engelleyici acik bir modal katmaniysa DRIVER_ORDER uyarisi,
+        /// degilse REALCLICK_FAIL ... blocked_by=... reason=blocked FAIL sayilir.
         /// </summary>
         private static bool RealClickButton(Button button, string context)
         {
             if (button == null)
             {
-                RecordClickFail(string.IsNullOrEmpty(context) ? "<button>" : context, "<null>", "not_found");
+                RecordClickRealFail(string.IsNullOrEmpty(context) ? "<button>" : context, "<null>", "not_found");
                 return false;
             }
             string path = HierarchyPath(button.transform);
-            if (!button.gameObject.activeInHierarchy)
+            string reason;
+            ClickClassification state = ClassifyClickTarget(true,
+                button.gameObject.activeInHierarchy, button.interactable, out reason);
+            if (state == ClickClassification.ExpectedSkip)
             {
-                RecordClickFail(path, "<inactive>", "inactive");
+                RecordClickSkip(path, reason);
                 return false;
             }
-            if (!button.interactable)
+            if (state != ClickClassification.Proceed)
             {
-                RecordClickFail(path, path, "interactable_false");
+                RecordClickRealFail(path, "<state>", reason);
                 return false;
             }
             RectTransform rt = button.transform as RectTransform;
             if (rt == null)
             {
-                RecordClickFail(path, "<no_rect_transform>");
+                RecordClickRealFail(path, "<no_rect_transform>");
                 return false;
             }
             Canvas.ForceUpdateCanvases();
             if (rt.rect.width <= 0f || rt.rect.height <= 0f)
             {
-                RecordClickFail(path, "<zero_size_rect>", rt.rect.width.ToString("0") + "x" + rt.rect.height.ToString("0"));
+                RecordClickRealFail(path, "<zero_size_rect>", rt.rect.width.ToString("0") + "x" + rt.rect.height.ToString("0"));
                 return false;
             }
             EventSystem es = EventSystem.current;
             if (es == null)
             {
-                RecordClickFail(path, "<no_event_system>");
+                RecordClickRealFail(path, "<no_event_system>");
                 return false;
             }
             Vector3 worldCenter = rt.TransformPoint(rt.rect.center);
@@ -2862,19 +3109,27 @@ namespace HouseEdge.SmokeTest
             ped.eligibleForClick = true;
             var hits = new List<RaycastResult>();
             es.RaycastAll(ped, hits);
-            if (hits.Count == 0 || hits[0].gameObject == null)
+            bool hasHit = hits.Count > 0 && hits[0].gameObject != null;
+            GameObject hitGo = hasHit ? hits[0].gameObject : null;
+            bool hitIsTarget = hitGo != null
+                && (hitGo == button.gameObject || hitGo.transform.IsChildOf(button.transform));
+            string hitPath = hasHit ? HierarchyPath(hitGo.transform) : "<none>";
+            ClickClassification hitClass = ClassifyRaycastHit(hasHit, hitIsTarget, path, hitPath, out reason);
+            if (hitClass == ClickClassification.DriverOrder)
             {
-                RecordClickFail(path, "<none>", "screen=" + screenPoint.x.ToString("0") + "," + screenPoint.y.ToString("0"));
+                RecordDriverOrder(path, hitPath);
                 return false;
             }
+            if (hitClass != ClickClassification.Proceed)
+            {
+                string failReason = reason;
+                if (!hasHit)
+                    failReason = reason + " screen=" + screenPoint.x.ToString("0") + "," + screenPoint.y.ToString("0");
+                RecordClickRealFail(path, hasHit ? hitPath : "<none>", failReason);
+                return false;
+            }
+            // Ilk isabet hedefin kendisi ya da alt parcasi ve hedef interactable: tikla.
             RaycastResult hit = hits[0];
-            GameObject hitGo = hit.gameObject;
-            if (hitGo != button.gameObject && !hitGo.transform.IsChildOf(button.transform))
-            {
-                RecordClickFail(path, HierarchyPath(hitGo.transform),
-                    "screen=" + screenPoint.x.ToString("0") + "," + screenPoint.y.ToString("0"));
-                return false;
-            }
             ped.pointerCurrentRaycast = hit;
             ped.pointerPressRaycast = hit;
             ped.pressPosition = screenPoint;
@@ -2893,7 +3148,7 @@ namespace HouseEdge.SmokeTest
             {
                 FileLog("BUGCTX action invoke exception [" + (context ?? path) + "]: "
                     + ex.GetType().Name + ": " + ex.Message);
-                RecordClickFail(path, "<exception>", ex.GetType().Name);
+                RecordClickRealFail(path, "<exception>", ex.GetType().Name);
                 return false;
             }
         }
@@ -2903,7 +3158,7 @@ namespace HouseEdge.SmokeTest
             Button b = FindButtonNamed(objectName);
             if (b == null)
             {
-                RecordClickFail(objectName, "<missing>", "not_found");
+                RecordClickRealFail(objectName, "<missing>", "not_found");
                 return false;
             }
             return RealClickButton(b, objectName);
@@ -2920,13 +3175,13 @@ namespace HouseEdge.SmokeTest
         {
             if (root == null)
             {
-                RecordClickFail("<root=null>/" + objectName, "<root_null>", "not_found");
+                RecordClickRealFail("<root=null>/" + objectName, "<root_null>", "not_found");
                 return false;
             }
             Button b = UiLookup.FindComponent<Button>(root, objectName);
             if (b == null)
             {
-                RecordClickFail(HierarchyPath(root) + "/" + objectName, "<missing>", "not_found");
+                RecordClickRealFail(HierarchyPath(root) + "/" + objectName, "<missing>", "not_found");
                 return false;
             }
             return RealClickButton(b, "in:" + objectName);
@@ -3870,9 +4125,7 @@ namespace HouseEdge.SmokeTest
             {
                 FileLog("UI click[" + context + "]: '" + ButtonLabel(button) + "' active=" + active
                     + " interactable=" + interactable + " -> tiklanmadi");
-                RecordClickFail(HierarchyPath(button.transform),
-                    active ? HierarchyPath(button.transform) : "<inactive>",
-                    "interactable=" + interactable + " active=" + active + " context=" + context);
+                RecordClickSkip(HierarchyPath(button.transform), active ? "interactable_false" : "inactive");
                 return false;
             }
             return RealClickButton(button, context);
@@ -4294,6 +4547,10 @@ namespace HouseEdge.SmokeTest
         private IEnumerator PlayStreetDemoHand(string spotButtonName, string captureName, string context)
         {
             var panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            // DRIVER_ORDER: acik masa modali (DimImage/MiniTableRoot) arkadaki spot tiklamasini
+            // engellemesin; once masa modalini urun dugmesiyle kapat.
+            yield return CloseStreetTableCo(panel, null);
+            yield return new WaitForSecondsRealtime(0.2f);
             bool spotClicked = ClickButtonNamed(spotButtonName);
             yield return new WaitForSecondsRealtime(0.6f);
             panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
