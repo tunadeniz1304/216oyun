@@ -548,14 +548,15 @@ namespace HouseEdge.UI
         /// <summary>Bahis fişi: tavan kasadır (UX-C/H-08 mekân karşılığı).</summary>
         public void OnBetChipClicked(int amount)
         {
-            AudioManager.Click();
+            // FP-6: fis koyma/bahis sesi (varyasyonlu chip-lay + chips-handle havuzu).
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayChipLay();
             SetBetAmount(MiniGameVisualPlanner.ApplyChip(ParseBet(), amount, MaxBet()));
         }
 
         /// <summary>+/− bahis adımı.</summary>
         public void OnBetStepClicked(int delta)
         {
-            AudioManager.Click();
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayChipHandle();
             SetBetAmount(MiniGameVisualPlanner.AdjustBet(ParseBet(), delta, MaxBet()));
         }
 
@@ -582,7 +583,7 @@ namespace HouseEdge.UI
         public void OnRouletteBetSelected(string betCode)
         {
             if (string.IsNullOrWhiteSpace(betCode)) return;
-            AudioManager.Click();
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayChipLay();
             if (_rouletteBetInput != null) _rouletteBetInput.text = betCode.Trim();
             RefreshVisualsForCurrent();
         }
@@ -1485,12 +1486,57 @@ namespace HouseEdge.UI
                 RefreshTable();
                 return;
             }
+            PlayActionSound(actionId, _activeSession.Kind);
             BindConcreteView(_activeSession);
             if (_activeSession.State == MiniGameSessionState.Resolved)
             {
                 Settle(result != null ? result : _activeSession.Result);
             }
             RefreshTable();
+        }
+
+        // FP-6: mini oyun hamlesinin masa sesi (kart koyma/kaydirma, fis, zar, slot).
+        private void PlayActionSound(string actionId, GameKind kind)
+        {
+            AudioManager audio = AudioManager.Instance;
+            if (audio == null || string.IsNullOrEmpty(actionId)) return;
+            if (actionId == MiniGameActionIds.Hit
+                || actionId == MiniGameActionIds.GuessHigh
+                || actionId == MiniGameActionIds.GuessLow
+                || actionId == MiniGameActionIds.DoubleDown
+                || actionId == MiniGameActionIds.Draw)
+            {
+                audio.PlayCardPlace();
+            }
+            else if (actionId == MiniGameActionIds.Deal)
+            {
+                audio.PlayCard();
+            }
+            else if (actionId == MiniGameActionIds.Stand)
+            {
+                audio.PlayCardSlide();
+            }
+            else if (actionId == MiniGameActionIds.PlaceBet)
+            {
+                audio.PlayChipLay();
+            }
+            else if (actionId == MiniGameActionIds.Spin)
+            {
+                if (kind == GameKind.Slot) audio.PlaySlotSpin();
+                else audio.PlayDiceShake();
+            }
+            else if (actionId == MiniGameActionIds.Roll)
+            {
+                audio.PlayDice();
+            }
+            else if (actionId == MiniGameActionIds.CashOut)
+            {
+                audio.PlayChipHandle();
+            }
+            else
+            {
+                audio.PlayChipLay(0.7f);
+            }
         }
 
         private void Settle(MiniGameRoundResult result)
@@ -1514,10 +1560,12 @@ namespace HouseEdge.UI
                 if (jackpot)
                 {
                     audio.PlayJackpot();
+                    audio.PlayWinPayout(0.9f);
                 }
                 else if (result.NetProfit > 0)
                 {
-                    audio.PlayChip();
+                    // FP-6: kazanc/odeme sesi (chips-stack + chips-collide havuzu).
+                    audio.PlayWinPayout();
                 }
             }
             // H-16: kazanç altın/yeşil, kayıp kırmızı; büyük kazançta nabız.
@@ -1709,16 +1757,18 @@ namespace HouseEdge.UI
             {
                 case GameKind.HiLo:
                 case GameKind.Blackjack:
-                    audio.PlayCard();
+                    // FP-6: karistirma + kart dagitma.
+                    audio.PlayCardShuffle();
+                    audio.PlayCardPlace();
                     break;
                 case GameKind.Roulette:
-                    audio.PlayDice();
+                    audio.PlayChipLay();
                     break;
                 case GameKind.Slot:
                     audio.PlaySlotSpin();
                     break;
                 default:
-                    audio.PlayChip();
+                    audio.PlayChipLay();
                     break;
             }
         }

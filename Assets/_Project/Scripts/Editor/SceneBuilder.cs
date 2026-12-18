@@ -338,15 +338,34 @@ namespace HouseEdge.Editor
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 if (clip == null) continue;
                 string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
-                ctx.ClipsByName[name] = clip;
-                if (name.Contains("jackpot")) ctx.Sfx[SfxKind.Jackpot] = clip;
-                else if (name.Contains("card")) ctx.Sfx[SfxKind.CardDeal] = clip;
-                else if (name.Contains("dice")) ctx.Sfx[SfxKind.DiceRoll] = clip;
-                else if (name.Contains("chip")) ctx.Sfx[SfxKind.ChipStack] = clip;
-                else if (name.Contains("slot")) ctx.Sfx[SfxKind.SlotSpin] = clip;
-                else if (name.Contains("cash") || name.Contains("register")) ctx.Sfx[SfxKind.CashRegister] = clip;
-                else if (name.Contains("click") || name.Contains("ui")) ctx.Sfx[SfxKind.UiClick] = clip;
-                else if (name.Contains("rain")) ctx.RainClip = clip;
+                // FP-6: ayni adli Kenney klibi hem SFX/Casino hem Kenney/CasinoAudio
+                // altinda olabilir; tercih edilen kopya Kenney/CasinoAudio'dur.
+                if (!ctx.ClipsByName.ContainsKey(name)
+                    || path.IndexOf("/Kenney/CasinoAudio/", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ctx.ClipsByName[name] = clip;
+            }
+            // FP-6: tekil yuvalar artik isimle deterministik dolar (FindAssets sirasi karisik).
+            AssignSingleAudioClip(ctx, SfxKind.CardDeal, "card-slide-1", "card-place-1", "card-slide-2");
+            AssignSingleAudioClip(ctx, SfxKind.DiceRoll, "dice-throw-1", "die-throw-1", "dice-shake-1");
+            AssignSingleAudioClip(ctx, SfxKind.ChipStack, "chips-stack-1", "chips-stack-2", "chip-lay-1");
+            AssignSingleAudioClip(ctx, SfxKind.SlotSpin, "chips-handle-1", "chips-handle-2", "chips-stack-1");
+            AssignSingleAudioClip(ctx, SfxKind.Jackpot, "win_jingle", "chips-stack-1");
+            AssignSingleAudioClip(ctx, SfxKind.UiClick, "click_001", "click_002", "select_001");
+            AssignSingleAudioClip(ctx, SfxKind.CashRegister, "coin", "coin_001");
+            AudioClip rain;
+            if (ctx.ClipsByName.TryGetValue("rain_loop", out rain) && rain != null) ctx.RainClip = rain;
+        }
+
+        private static void AssignSingleAudioClip(BuilderContext ctx, SfxKind kind, params string[] names)
+        {
+            for (int i = 0; i < names.Length; i++)
+            {
+                AudioClip clip;
+                if (ctx.ClipsByName.TryGetValue(names[i], out clip) && clip != null)
+                {
+                    ctx.Sfx[kind] = clip;
+                    return;
+                }
             }
         }
 
@@ -355,7 +374,51 @@ namespace HouseEdge.Editor
             if (audio == null) return;
             foreach (var pair in ctx.Sfx) audio.SetClip(pair.Key, pair.Value);
             ApplyAtmosphereAudioClips(audio, ctx.ClipsByName);
+            ApplyVariationAudioClips(audio, ctx);
             if (ctx.RainClip != null) audio.SetAmbienceClip(AmbienceKind.StreetRain, ctx.RainClip);
+        }
+
+        // FP-6: her kumarhane olayi icin 2-6 kliplik varyasyon havuzu.
+        private static void ApplyVariationAudioClips(AudioManager audio, BuilderContext ctx)
+        {
+            audio.SetVariationClips(SfxKind.CardDeal, ResolveAudioClips(ctx,
+                "card-slide-1", "card-slide-2", "card-slide-3", "card-slide-4", "card-place-1", "card-place-2"));
+            audio.SetVariationClips(SfxKind.CardPlace, ResolveAudioClips(ctx,
+                "card-place-1", "card-place-2", "card-place-3", "card-place-4"));
+            audio.SetVariationClips(SfxKind.CardSlide, ResolveAudioClips(ctx,
+                "card-slide-1", "card-slide-2", "card-slide-3", "card-slide-4", "card-slide-5", "card-slide-6"));
+            audio.SetVariationClips(SfxKind.CardShuffle, ResolveAudioClips(ctx,
+                "card-shuffle", "card-fan-1", "card-fan-2"));
+            audio.SetVariationClips(SfxKind.ChipLay, ResolveAudioClips(ctx,
+                "chip-lay-1", "chip-lay-2", "chip-lay-3", "chips-handle-1", "chips-handle-2", "chips-handle-3"));
+            audio.SetVariationClips(SfxKind.ChipHandle, ResolveAudioClips(ctx,
+                "chips-handle-1", "chips-handle-2", "chips-handle-3", "chips-handle-4", "chips-handle-5", "chips-handle-6"));
+            audio.SetVariationClips(SfxKind.ChipStack, ResolveAudioClips(ctx,
+                "chips-stack-1", "chips-stack-2", "chips-stack-3", "chips-stack-4", "chips-stack-5", "chips-stack-6"));
+            audio.SetVariationClips(SfxKind.ChipCollide, ResolveAudioClips(ctx,
+                "chips-collide-1", "chips-collide-2", "chips-collide-3", "chips-collide-4"));
+            audio.SetVariationClips(SfxKind.Payout, ResolveAudioClips(ctx,
+                "chips-stack-1", "chips-stack-2", "chips-stack-3", "chips-collide-1", "chips-collide-2", "chips-collide-3"));
+            audio.SetVariationClips(SfxKind.DiceShake, ResolveAudioClips(ctx,
+                "dice-shake-1", "dice-shake-2", "dice-shake-3"));
+            AudioClip[] diceThrow = ResolveAudioClips(ctx,
+                "dice-throw-1", "dice-throw-2", "dice-throw-3", "die-throw-1", "die-throw-2", "die-throw-3");
+            audio.SetVariationClips(SfxKind.DiceRoll, diceThrow);
+            audio.SetVariationClips(SfxKind.DiceThrow, diceThrow);
+            audio.SetVariationClips(SfxKind.SlotSpin, ResolveAudioClips(ctx,
+                "chips-handle-1", "chips-handle-2", "chips-handle-3"));
+        }
+
+        private static AudioClip[] ResolveAudioClips(BuilderContext ctx, params string[] names)
+        {
+            var clips = new List<AudioClip>();
+            for (int i = 0; i < names.Length; i++)
+            {
+                AudioClip clip;
+                if (ctx.ClipsByName.TryGetValue(names[i], out clip) && clip != null && !clips.Contains(clip))
+                    clips.Add(clip);
+            }
+            return clips.Count > 0 ? clips.ToArray() : null;
         }
 
         // ------------------------------------------------------------------

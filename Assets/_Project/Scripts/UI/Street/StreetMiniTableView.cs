@@ -3614,6 +3614,8 @@ namespace HouseEdge.UI
 
         public void StartShuffle()
         {
+            // FP-6: uc kagit karistirma sesi (card-shuffle + card-fan havuzu).
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayCardShuffle();
             _shuffling = true;
             _shuffleSeconds = 0f;
             _revealDone = false;
