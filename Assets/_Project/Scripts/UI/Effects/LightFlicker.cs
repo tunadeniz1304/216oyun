@@ -28,6 +28,16 @@ namespace HouseEdge.UI
 
         public static float Evaluate(FlickerMode mode, float time, float seed, float amplitude)
         {
+            return Evaluate(mode, time, seed, amplitude, false);
+        }
+
+        /// <summary>
+        /// A11Y18-07: reduceMotion acikken titreme kapanir ve sabit 1 doner
+        /// (LightFlicker bileseni de bu yollu kullanir).
+        /// </summary>
+        public static float Evaluate(FlickerMode mode, float time, float seed, float amplitude, bool reduceMotion)
+        {
+            if (reduceMotion) return 1f;
             float amp = Math.Abs(amplitude);
             switch (mode)
             {
@@ -154,7 +164,7 @@ namespace HouseEdge.UI
         private void Update()
         {
             float time = (Time.time + _timeOffset) * Mathf.Max(0.01f, speed);
-            float multiplier = FlickerMath.Evaluate(mode, time, seed, amplitude);
+            float multiplier = FlickerMath.Evaluate(mode, time, seed, amplitude, A11ySettings.ReduceMotion);
             Apply(multiplier);
         }
 

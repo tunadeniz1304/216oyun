@@ -74,7 +74,7 @@ namespace HouseEdge.Tests.UXDEF
             StringAssert.Contains("lights die", view.Description);
             Assert.AreEqual("Light candles and play on", view.ActionLabel);
             Assert.AreEqual(InstantEventCard.EventCategoryLabel, view.Category);
-            Assert.IsTrue(view.EffectLines.Contains("Satisfaction -3"),
+            Assert.IsTrue(view.EffectLines.Contains("Guest satisfaction -3"),
                 "onay öncesi eylem etkisi önizlemede görünür");
         }
 
@@ -97,8 +97,8 @@ namespace HouseEdge.Tests.UXDEF
             Assert.AreEqual(InstantEventCard.ResolvedCategoryLabel, view.Category);
             StringAssert.Contains("Light candles and play on", view.Description);
             Assert.AreEqual(InstantEventCard.ContinueLabel, view.ActionLabel);
-            Assert.IsTrue(view.EffectLines.Contains("Satisfaction -3"));
-            Assert.IsFalse(view.EffectLines.Contains("Satisfaction -10"),
+            Assert.IsTrue(view.EffectLines.Contains("Guest satisfaction -3"));
+            Assert.IsFalse(view.EffectLines.Contains("Guest satisfaction -10"),
                 "ihmal etkisi değil uygulanan eylem etkisi gösterilir");
         }
 
@@ -119,7 +119,7 @@ namespace HouseEdge.Tests.UXDEF
 
             Assert.AreEqual(InstantEventCard.AutoResolvedCategoryLabel, view.Category);
             StringAssert.Contains("generator", view.Description);
-            Assert.IsTrue(view.EffectLines.Contains("Satisfaction -2"));
+            Assert.IsTrue(view.EffectLines.Contains("Guest satisfaction -2"));
         }
 
         [Test]
@@ -136,7 +136,7 @@ namespace HouseEdge.Tests.UXDEF
                 PowerOutageInstance(), PowerOutageDefinition(), result, false);
 
             Assert.AreEqual(InstantEventCard.IgnoredCategoryLabel, view.Category);
-            Assert.IsTrue(view.EffectLines.Contains("Satisfaction -10"));
+            Assert.IsTrue(view.EffectLines.Contains("Guest satisfaction -10"));
         }
 
         [Test]
@@ -229,11 +229,11 @@ namespace HouseEdge.Tests.UXDEF
 
             List<string> lines = InstantEventCard.FormatEffects(bundle);
             CollectionAssert.Contains(lines, "Cash -$120");
-            CollectionAssert.Contains(lines, "Reputation -1.5");
-            CollectionAssert.Contains(lines, "Heat +4");
-            CollectionAssert.Contains(lines, "Customer Trust +2");
-            CollectionAssert.Contains(lines, "Commissioner Relation +3");
-            CollectionAssert.Contains(lines, "Credit Score -5");
+            CollectionAssert.Contains(lines, "Reputation -0.08");
+            CollectionAssert.Contains(lines, "Heat +4%");
+            CollectionAssert.Contains(lines, "Customer Trust +2%");
+            CollectionAssert.Contains(lines, "Commissioner relation +3");
+            CollectionAssert.Contains(lines, "Credit score -5");
             CollectionAssert.Contains(lines, "Prestige +4");
             CollectionAssert.Contains(lines, "Main hall cleanliness +8");
             CollectionAssert.Contains(lines, "Main hall closed tonight");
@@ -282,6 +282,31 @@ namespace HouseEdge.Tests.UXDEF
             Assert.LessOrEqual(InstantEventCard.CardWidth, HudLayout.ReferenceWidth);
             Assert.LessOrEqual(InstantEventCard.CardHeight, HudLayout.ReferenceHeight);
             Assert.GreaterOrEqual(InstantEventCard.CloseSize, 44f);
+        }
+
+        // FIX-28: Olay kartının iç paneli generic "CardPanel" adını kullanmaz;
+        // bu ad modal kök listesindeydi ve açık olay kartı rapor/karar kuyruğunu
+        // kilitliyordu. Kök adı ise bilinçli olarak engelleyici modal sayılır.
+        [Test]
+        public void InstantEventCardPanelName_DoesNotCollideWithModalRootNames()
+        {
+            Assert.AreEqual("EventCardPanel", InstantEventCard.PanelName);
+            Assert.AreNotEqual("CardPanel", InstantEventCard.PanelName);
+            Assert.IsFalse(ToastView.IsModalRootName(InstantEventCard.PanelName));
+            Assert.IsTrue(ToastView.IsModalRootName(InstantEventCard.RootName));
+        }
+
+        [Test]
+        public void InstantEventCard_AutoClosesWhenNightEndsIntoReportOrPlan()
+        {
+            Assert.IsTrue(InstantEventBar.ShouldAutoCloseCardForPhase(NightPhase.Report),
+                "rapor fazında açık olay kartı kapanmalı");
+            Assert.IsTrue(InstantEventBar.ShouldAutoCloseCardForPhase(NightPhase.Plan),
+                "plan fazında açık olay kartı kapanmalı");
+            Assert.IsFalse(InstantEventBar.ShouldAutoCloseCardForPhase(NightPhase.Open),
+                "Open fazında V59 kart akışı (önizleme→sonuç) korunur");
+            Assert.IsFalse(InstantEventBar.ShouldAutoCloseCardForPhase(NightPhase.DecisionEvent),
+                "karar olayı fazında kart akışı Chrome tarafından yönetilir");
         }
     }
 }

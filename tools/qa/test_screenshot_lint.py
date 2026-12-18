@@ -150,6 +150,55 @@ class TestScreenshotLint(unittest.TestCase):
         result = sl.lint_directory(self.dir, expected=["02b"])
         self.assertEqual(result["missing"], [])
 
+    def test_allowlisted_near_duplicate_is_warn_with_reason(self):
+        a = noise(10)
+        b = a.copy()
+        b[0:8, 0:8] = 0
+        save(self.dir, "06b_instant_event.png", a)
+        save(self.dir, "10_venue_night_crowd.png", b)
+        allowlist = [{
+            "frames": ["06b_instant_event.png", "10_venue_night_crowd.png"],
+            "reason": "iki farkli oyun durumu",
+        }]
+        result = sl.lint_directory(
+            self.dir,
+            expected=["06b_instant_event", "10_venue_night_crowd"],
+            cfg={"duplicate_allowlist": allowlist},
+        )
+        self.assertEqual(result["duplicates"], [])
+        self.assertEqual(len(result["allowlisted_duplicates"]), 1)
+        self.assertIn("duplicate-allowlisted", codes(result, "06b_instant_event.png"))
+        self.assertIn("duplicate-allowlisted", codes(result, "10_venue_night_crowd.png"))
+        self.assertNotIn("duplicate", codes(result, "06b_instant_event.png"))
+        md = sl.render_markdown(result, self.dir)
+        self.assertIn("iki farkli oyun durumu", md)
+        self.assertIn("duplicate-allowlisted", md)
+
+    def test_allowlist_never_suppresses_byte_identical_duplicate(self):
+        a = noise(11)
+        save(self.dir, "06b_instant_event.png", a)
+        save(self.dir, "10_venue_night_crowd.png", a.copy())
+        allowlist = [{
+            "frames": ["06b_instant_event.png", "10_venue_night_crowd.png"],
+            "reason": "semantik gerekce",
+        }]
+        result = sl.lint_directory(
+            self.dir,
+            expected=["06b_instant_event", "10_venue_night_crowd"],
+            cfg={"duplicate_allowlist": allowlist},
+        )
+        self.assertEqual(len(result["duplicates"]), 1)
+        self.assertEqual(result["allowlisted_duplicates"], [])
+        self.assertIn("duplicate", codes(result, "06b_instant_event.png"))
+        self.assertNotIn("duplicate-allowlisted", codes(result, "06b_instant_event.png"))
+
+    def test_default_allowlist_is_narrow_and_has_reason(self):
+        self.assertIn("21_phone", sl.QA8_REQUIRED)
+        self.assertGreaterEqual(len(sl.DEFAULT_DUPLICATE_ALLOWLIST), 1)
+        for entry in sl.DEFAULT_DUPLICATE_ALLOWLIST:
+            self.assertEqual(2, len(entry["frames"]))
+            self.assertTrue(entry["reason"].strip())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

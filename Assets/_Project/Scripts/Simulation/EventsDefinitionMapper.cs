@@ -317,7 +317,7 @@ namespace HouseEdge.Simulation
             {
                 case "kara_necmi": return "Kara Necmi";
                 case "commissioner_haydar": return "Commissioner Haydar";
-                case "tefeci_riza": return "Tefeci Riza";
+                case "tefeci_riza": return "Riza";
                 case "hasan_amca": return "Hasan Amca";
                 default: return "";
             }

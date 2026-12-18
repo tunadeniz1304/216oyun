@@ -25,7 +25,7 @@ MonoBehaviour:
   MaxRtp: 0.97
   DefaultRtp: 0.9
   StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.025
+  StreetCatchChancePerAttempt: 0.04
   RuleVariants: []
   SlotSymbols:
   - SymbolId: cherry

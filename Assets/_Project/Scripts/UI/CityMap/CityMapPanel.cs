@@ -26,6 +26,28 @@ namespace HouseEdge.UI
         // Harita kökü ölçüsü (SceneBuilder.CityMap ile aynı 16:9 oran).
         public const float MapWidth = 1380f;
         public const float MapHeight = 776f;
+        // HCI18-R4 sağ sütun kart ölçüleri (SceneBuilder.CityMap + düzen testleri).
+        // ui_panel_frame_ai_dark 9-slice iç altın çizgisi kart içinde ~26..29 px'te
+        // olduğundan başlık/ikon güvenli üst payı 32 px'ten başlar; kartlar 152..970
+        // aralığına (alt aksiyon çubuğu 984) tam sığar.
+        public const float RightColumnTop = 152f;
+        public const float RightColumnBottom = 970f;
+        public const float CardSafeTop = 32f;
+        public const float CardTitleTop = 33f;
+        public const float CardTitleHeight = 30f;
+        public const float CardIconTop = 34f;
+        public const float CardIconSize = 28f;
+        public const float LeaderboardHeight = 444f;
+        public const float LeaderboardRowTop = 64f;
+        public const float LeaderboardRowHeight = 58f;
+        public const float LeaderboardRowPitch = 62f;
+        public const float LeaderboardFooterTop = 374f;
+        public const float LeaderboardFooterHeight = 38f;
+        public const float LeaderboardCardGap = 14f;
+        public const float MilestonesHeight = 360f;
+        public const float MilestoneRowTop = 63f;
+        public const float MilestoneRowHeight = 94f;
+        public const float MilestoneRowPitch = 96f;
         private const int LeaderboardRowCount = 5;
         private const int MilestoneRowCount = 3;
         private const float MilestoneBarWidth = 224f;
@@ -76,10 +98,24 @@ namespace HouseEdge.UI
         public const float ConfirmValueFontSize = 19f;
         public const float ConfirmValueMinFontSize = 15f;
         public const float ConfirmButtonFontSize = 22f;
+        // HCI18-29: muğlak "SWITCH" yerine net eylem metinleri.
+        public const string ConfirmButtonLabel = "Relocate here";
+        public const string ItemsToggleSellLabel = "Sell items";
+        public const string ItemsToggleMoveLabel = "Move items";
+        public const string OldVenueToggleSellLabel = "Sell venue";
+        public const string OldVenueToggleKeepLabel = "Keep venue";
         public const float ConfirmTitleRightPadding = 24f;
         public const float ConfirmDimAlpha = 0.66f;
-        public const float ConfirmSwitchPillWidth = 86f;
+        // HCI-R11-02: "Sell items"/"Keep venue" 16 px bold tek satırda nefes payıyla sığsın.
+        public const float ConfirmSwitchPillWidth = 112f;
         public const float ConfirmSwitchPillHeight = 28f;
+        public const float ConfirmSwitchPillX = 436f;
+        public const float ConfirmSwitchTextInsetX = 6f;
+        // HCI-R12-02 / B1: değer etiketi kapsülün 14 px solunda biter; "Move 4 items"
+        // son harfi kapsülün altında kalmaz (126 + 296 = 422; kapsül 436'da).
+        public const float ConfirmRowValueX = 126f;
+        public const float ConfirmRowValueWidth = 296f;
+        public const float ConfirmSwitchMinGap = 8f;
 
         public static readonly Color ConfirmDimColor = new Color(
             UiTheme.Navy900.r, UiTheme.Navy900.g, UiTheme.Navy900.b, ConfirmDimAlpha);
@@ -157,12 +193,16 @@ namespace HouseEdge.UI
         private Button _confirmButton;
         private Button _itemsModeButton;
         private TextMeshProUGUI _itemsModeLabel;
+        private TextMeshProUGUI _itemsSwitchLabel;
         private Button _oldVenueButton;
         private TextMeshProUGUI _oldVenueLabel;
+        private TextMeshProUGUI _oldVenueSwitchLabel;
         private readonly List<GameObject> _confirmHiddenRoots = new List<GameObject>();
         private CityMapPin _pendingPin;
         private RelocationOptions _pendingOptions = new RelocationOptions();
         private bool _confirmOpen;
+        private int _lastObservedCash;
+        private bool _hasObservedCash;
 
         // ---- Onay penceresi 1920x1080 sinir kutusu yardimcilari ----
 
@@ -308,6 +348,7 @@ namespace HouseEdge.UI
             _itemsModeLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/ItemsModeButton/Label");
             Transform itemsSwitch = UiLookup.FindChild(transform, "RelocationConfirmPanel/SummaryCard/ItemsModeButton/SwitchPill");
             _itemsSwitch = itemsSwitch != null ? itemsSwitch.gameObject : null;
+            _itemsSwitchLabel = itemsSwitch != null ? UiLookup.FindText(itemsSwitch, "SwitchLabel") : null;
             _oldVenueButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton", delegate
             {
                 AudioManager.Click();
@@ -316,6 +357,12 @@ namespace HouseEdge.UI
             _oldVenueLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton/Label");
             Transform oldVenueSwitch = UiLookup.FindChild(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton/SwitchPill");
             _oldVenueSwitch = oldVenueSwitch != null ? oldVenueSwitch.gameObject : null;
+            _oldVenueSwitchLabel = oldVenueSwitch != null ? UiLookup.FindText(oldVenueSwitch, "SwitchLabel") : null;
+            if (_confirmButton != null)
+            {
+                TextMeshProUGUI confirmLabel = _confirmButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (confirmLabel != null) confirmLabel.text = ConfirmButtonLabel;
+            }
             StyleConfirmRuntimeButtons();
             if (_session == null) _session = GameSession.Instance;
             HideConflictingHudCards();
@@ -411,8 +458,30 @@ namespace HouseEdge.UI
         private void OnDisable()
         {
             if (_controller != null) _controller.VenueSelected -= OnVenueSelected;
+            _hasObservedCash = false;
             RestoreConfirmChrome();
             RestoreTutorialAfterMap();
+        }
+
+        // Harita acikken kasa degisirse (debug top-up, pasif gelir, dis state
+        // guncellemesi) pin kilitleri ve BuyButton eski nakit durumuna gore
+        // bayat kalmasin: gorunurken nakit degisimini yakalayip yeniden ciz.
+        private void Update()
+        {
+            if (_confirmOpen) return;
+            GameSession session = _session != null ? _session : GameSession.Instance;
+            GameState state = session != null ? session.State : null;
+            if (state == null || state.Resources == null) return;
+            int cash = state.Resources.Cash;
+            if (!_hasObservedCash)
+            {
+                _hasObservedCash = true;
+                _lastObservedCash = cash;
+                return;
+            }
+            if (cash == _lastObservedCash) return;
+            _lastObservedCash = cash;
+            Refresh();
         }
 
         // R7 / VP7-11: Sehir haritasi acikken Necmi ogretici karti haritanin ve
@@ -481,6 +550,12 @@ namespace HouseEdge.UI
                 return;
             }
             _controller.Refresh();
+            GameState refreshState = _session != null ? _session.State : null;
+            if (refreshState != null && refreshState.Resources != null)
+            {
+                _lastObservedCash = refreshState.Resources.Cash;
+                _hasObservedCash = true;
+            }
             UiLookup.SetText(_summaryText, AppendFirstVenuePackageLine(_controller.SummaryText ?? ""));
             RefreshPins();
             RefreshDetail();
@@ -498,6 +573,10 @@ namespace HouseEdge.UI
             UiLookup.ClearChildren(_pinsRoot);
             var pins = _controller != null ? _controller.Pins : null;
             if (pins == null) return;
+            // Nakit/kilit durumu cizim oncesi guncel state'ten tazelenir.
+            CityMapPinCatalog.RefreshAvailability(pins,
+                _session != null ? _session.State : null,
+                _session != null ? _session.Catalog : null);
 
             if (pins.Count > 0 && _isMapLayout)
             {
@@ -1023,6 +1102,12 @@ namespace HouseEdge.UI
         {
             CityMapPin pin = _controller != null ? _controller.SelectedPin : null;
             GameState state = _session != null ? _session.State : null;
+            if (pin != null)
+            {
+                // Detay karti ve BuyButton her zaman guncel nakit/kilit durumunu gostersin.
+                CityMapPinCatalog.RefreshAvailability(_controller != null ? _controller.Pins : null,
+                    state, _session != null ? _session.Catalog : null);
+            }
             UiLookup.SetText(_detailTitleText, pin != null ? pin.TitleEn : "City Map");
             string body = FormatDetailBodyEn(pin, state);
             string status = FormatDetailStatusEn(pin, state);
@@ -1290,11 +1375,12 @@ namespace HouseEdge.UI
             WeeklyRankSnapshotState snapshot = state.LatestRankSnapshot;
             if (snapshot != null && snapshot.Entries != null && snapshot.Entries.Count > 0)
             {
-                return "Weekly table · night " + snapshot.NightNumber
+                // ART retest12 (08*): kısa, ellipsis'e düşmeyen alt satır.
+                return "Weekly table · Night " + snapshot.NightNumber
                     + "\n" + RivalLeaderboard.FormulaLine;
             }
             int liveRank = RivalSimulator.CalculateLivePlayerRank(state, catalog);
-            return "Live city rank #" + liveRank + " · first weekly table on night " + interval
+            return "City rank #" + liveRank + " · First table: Night " + interval
                 + "\n" + RivalLeaderboard.FormulaLine;
         }
 
@@ -1385,7 +1471,7 @@ namespace HouseEdge.UI
                 // Sessiz donme (BUG-03 belirti) yerine neden hem gorunur hem loglu olsun.
                 LastFailureReason = "missing_manager";
                 Debug.LogWarning("[CityMapPanel] CityMapController bulunamadi; mekan secimi yapilamadi.");
-                Toast("Cannot take this venue (missing_manager).");
+                Toast(PlayerErrorMessages.VenueFailure("missing_manager"));
                 Refresh();
                 return;
             }
@@ -1407,7 +1493,7 @@ namespace HouseEdge.UI
                 string reason = !string.IsNullOrEmpty(_controller.LastLockReasonEn)
                     ? _controller.LastLockReasonEn
                     : LastFailureReason;
-                Toast("Cannot take this venue (" + reason + ").");
+                Toast(PlayerErrorMessages.VenueFailure(reason));
                 Refresh();
             }
         }
@@ -1428,10 +1514,14 @@ namespace HouseEdge.UI
             if (_confirmRoot != null) _confirmRoot.SetActive(true);
             HideConfirmChrome();
             RefreshConfirmation();
+            // A11Y18-01: harita onay modalı ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, _confirmRoot != null ? _confirmRoot : gameObject,
+                new[] { "ConfirmButton", "CancelButton" }, delegate { CloseConfirmation(); });
         }
 
         private void CloseConfirmation()
         {
+            FocusNavigator.CloseScope(this);
             _confirmOpen = false;
             _pendingPin = null;
             if (_confirmRoot != null && _confirmRoot.activeSelf) _confirmRoot.SetActive(false);
@@ -1514,7 +1604,25 @@ namespace HouseEdge.UI
                 if (_oldVenueSwitch.activeSelf != showOldSwitch) _oldVenueSwitch.SetActive(showOldSwitch);
             }
             if (_itemsSwitch != null && !_itemsSwitch.activeSelf) _itemsSwitch.SetActive(true);
+            UiLookup.SetText(_itemsSwitchLabel, ItemsToggleLabel(_pendingOptions));
+            UiLookup.SetText(_oldVenueSwitchLabel, OldVenueToggleLabel(_pendingOptions));
             if (_confirmButton != null) _confirmButton.interactable = preview != null && preview.CanRelocate;
+        }
+
+        /// <summary>HCI18-29: satırdaki kapsül tıklanınca ne olacağını söyler (şu anki modun tersi).</summary>
+        public static string ItemsToggleLabel(RelocationOptions options)
+        {
+            return options != null && options.ItemHandling == RelocationItemHandling.SellItems
+                ? ItemsToggleMoveLabel
+                : ItemsToggleSellLabel;
+        }
+
+        /// <summary>HCI18-29: eski mekân kapsülü mevcut seçimin tersi eylemi yazar.</summary>
+        public static string OldVenueToggleLabel(RelocationOptions options)
+        {
+            return options != null && options.OldVenueDisposition == OldVenueDisposition.KeepPassive
+                ? OldVenueToggleSellLabel
+                : OldVenueToggleKeepLabel;
         }
 
         // ---- Onay penceresi tek ozet formatlayicilari (saf, test edilebilir) ----
@@ -1643,16 +1751,7 @@ namespace HouseEdge.UI
 
         public static string FormatPreviewFailure(string reasonCode)
         {
-            switch (reasonCode)
-            {
-                case "insufficient_cash": return "Not enough cash after the sale and costs.";
-                case "items_do_not_fit": return "Some items do not fit in the new venue.";
-                case "passive_not_eligible": return "The old venue can only be kept passive with a manager assigned.";
-                case "tier_skip": return "Tiers cannot be skipped — take the next tier first.";
-                case "already_owned": return "You already own this venue.";
-                case "city_map_locked": return "The city map is not open yet.";
-                default: return "Cannot relocate (" + (reasonCode ?? "unknown") + ").";
-            }
+            return PlayerErrorMessages.PreviewFailure(reasonCode);
         }
 
         private void ConfirmRelocation()
@@ -1667,7 +1766,7 @@ namespace HouseEdge.UI
             }
             else
             {
-                Toast("Cannot relocate (" + LastFailureReason + ").");
+                Toast(PlayerErrorMessages.RelocationFailure(LastFailureReason));
                 RefreshConfirmation();
             }
         }
@@ -1689,7 +1788,7 @@ namespace HouseEdge.UI
             {
                 LastFailureReason = "missing_manager";
                 Debug.LogWarning("[CityMapPanel] CityMapController bulunamadi; mekan secimi yapilamadi.");
-                Toast("Cannot take this venue (missing_manager).");
+                Toast(PlayerErrorMessages.VenueFailure("missing_manager"));
                 Refresh();
                 return;
             }

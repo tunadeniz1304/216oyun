@@ -34,21 +34,173 @@ namespace HouseEdge.Simulation
 
             if (bundle.HasCashPercent && bundle.CashPercent != 0f)
             {
-                AddEntry(entries, ResourceKind.Cash, "Cash",
+                AddEntry(entries, ResourceKind.Cash, EffectLabel(ResourceKind.Cash),
                     FormatSignedPercent(bundle.CashPercent), bundle.CashPercent);
             }
             if (bundle.HasCash)
             {
-                AddEntry(entries, ResourceKind.Cash, "Cash", FormatSignedCash(bundle.Cash), bundle.Cash);
+                AddEntry(entries, ResourceKind.Cash, EffectLabel(ResourceKind.Cash),
+                    FormatScalarDelta(ResourceKind.Cash, bundle.Cash), bundle.Cash);
             }
-            if (bundle.HasHeat) { AddEntry(entries, ResourceKind.Heat, "Heat", FormatSigned(bundle.Heat), bundle.Heat); }
-            if (bundle.HasReputation) { AddEntry(entries, ResourceKind.Reputation, "Reputation", FormatSigned(bundle.Reputation), bundle.Reputation); }
-            if (bundle.HasTrust) { AddEntry(entries, ResourceKind.CustomerTrust, "Trust", FormatSigned(bundle.Trust), bundle.Trust); }
-            if (bundle.HasSatisfaction) { AddEntry(entries, ResourceKind.Satisfaction, "Satisfaction", FormatSigned(bundle.Satisfaction), bundle.Satisfaction); }
-            if (bundle.HasCommissionerRelation) { AddEntry(entries, ResourceKind.CommissionerRelation, "Commissioner", FormatSigned(bundle.CommissionerRelation), bundle.CommissionerRelation); }
-            if (bundle.HasCreditScore) { AddEntry(entries, ResourceKind.CreditScore, "Credit", FormatSigned(bundle.CreditScore), bundle.CreditScore); }
-            if (bundle.HasPrestige) { AddEntry(entries, ResourceKind.Prestige, "Prestige", FormatSigned(bundle.Prestige), bundle.Prestige); }
+            if (bundle.HasHeat)
+            {
+                AddEntry(entries, ResourceKind.Heat, EffectLabel(ResourceKind.Heat),
+                    FormatScalarDelta(ResourceKind.Heat, bundle.Heat), bundle.Heat);
+            }
+            if (bundle.HasReputation)
+            {
+                AddEntry(entries, ResourceKind.Reputation, EffectLabel(ResourceKind.Reputation),
+                    FormatScalarDelta(ResourceKind.Reputation, bundle.Reputation), bundle.Reputation);
+            }
+            if (bundle.HasTrust)
+            {
+                AddEntry(entries, ResourceKind.CustomerTrust, EffectLabel(ResourceKind.CustomerTrust),
+                    FormatScalarDelta(ResourceKind.CustomerTrust, bundle.Trust), bundle.Trust);
+            }
+            if (bundle.HasSatisfaction)
+            {
+                AddEntry(entries, ResourceKind.Satisfaction, EffectLabel(ResourceKind.Satisfaction),
+                    FormatScalarDelta(ResourceKind.Satisfaction, bundle.Satisfaction), bundle.Satisfaction);
+            }
+            if (bundle.HasCommissionerRelation)
+            {
+                AddEntry(entries, ResourceKind.CommissionerRelation, EffectLabel(ResourceKind.CommissionerRelation),
+                    FormatScalarDelta(ResourceKind.CommissionerRelation, bundle.CommissionerRelation), bundle.CommissionerRelation);
+            }
+            if (bundle.HasCreditScore)
+            {
+                AddEntry(entries, ResourceKind.CreditScore, EffectLabel(ResourceKind.CreditScore),
+                    FormatScalarDelta(ResourceKind.CreditScore, bundle.CreditScore), bundle.CreditScore);
+            }
+            if (bundle.HasPrestige)
+            {
+                AddEntry(entries, ResourceKind.Prestige, EffectLabel(ResourceKind.Prestige),
+                    FormatScalarDelta(ResourceKind.Prestige, bundle.Prestige), bundle.Prestige);
+            }
             return entries;
+        }
+
+        /// <summary>
+        /// Karar ve anlik olay etkileri icin ortak kaynak etiketi ve olcekli
+        /// isaretli deger (HUD/rapor olcegi): Reputation 0-5 yildiz puan?
+        /// (ham 0-100 * 5/100), Heat/Customer Trust yuzde, Satisfaction /
+        /// Commissioner relation / Credit score / Prestige /100 veya puan.
+        /// </summary>
+        public static string EffectLabel(ResourceKind resource)
+        {
+            switch (resource)
+            {
+                case ResourceKind.Cash: return "Cash";
+                case ResourceKind.Heat: return "Heat";
+                case ResourceKind.Reputation: return "Reputation";
+                case ResourceKind.CustomerTrust: return "Customer Trust";
+                case ResourceKind.Satisfaction: return "Guest satisfaction";
+                case ResourceKind.CommissionerRelation: return "Commissioner relation";
+                case ResourceKind.CreditScore: return "Credit score";
+                case ResourceKind.Prestige: return "Prestige";
+                default: return "";
+            }
+        }
+
+        public static string FormatScalarDelta(ResourceKind resource, float amount)
+        {
+            switch (resource)
+            {
+                case ResourceKind.Cash: return FormatSignedCash(amount);
+                case ResourceKind.Heat:
+                case ResourceKind.CustomerTrust: return FormatSignedPercentDelta(amount);
+                case ResourceKind.Reputation: return FormatReputationRatingDelta(amount);
+                case ResourceKind.Satisfaction:
+                case ResourceKind.CommissionerRelation:
+                case ResourceKind.CreditScore:
+                case ResourceKind.Prestige: return FormatSignedIntDelta(amount);
+                default: return "";
+            }
+        }
+
+        public static string FormatScalarLine(ResourceKind resource, float amount)
+        {
+            string signed = FormatScalarDelta(resource, amount);
+            if (string.IsNullOrEmpty(signed)) return "";
+            string label = EffectLabel(resource);
+            return string.IsNullOrEmpty(label) ? signed : label + " " + signed;
+        }
+
+        /// <summary>Anlik olay karti (InstantEventCard) ve karar karti ortak skaler etki satirlari.</summary>
+        public static List<string> FormatScalarEffectLines(EventEffectBundleData bundle)
+        {
+            List<string> lines = new List<string>();
+            if (bundle == null) return lines;
+            if (bundle.HasCash && bundle.Cash != 0f)
+            {
+                string line = FormatScalarLine(ResourceKind.Cash, bundle.Cash);
+                if (!string.IsNullOrEmpty(line)) lines.Add(line);
+            }
+            if (bundle.HasCashPercent && bundle.CashPercent != 0f)
+            {
+                string signed = FormatSignedPercent(bundle.CashPercent);
+                if (!string.IsNullOrEmpty(signed)) lines.Add("Cash " + signed);
+            }
+            if (bundle.HasReputation && bundle.Reputation != 0f)
+            {
+                string line = FormatScalarLine(ResourceKind.Reputation, bundle.Reputation);
+                if (!string.IsNullOrEmpty(line)) lines.Add(line);
+            }
+            if (bundle.HasHeat && bundle.Heat != 0f)
+            {
+                string line = FormatScalarLine(ResourceKind.Heat, bundle.Heat);
+                if (!string.IsNullOrEmpty(line)) lines.Add(line);
+            }
+            if (bundle.HasSatisfaction && bundle.Satisfaction != 0f)
+            {
+                string line = FormatScalarLine(ResourceKind.Satisfaction, bundle.Satisfaction);
+                if (!string.IsNullOrEmpty(line)) lines.Add(line);
+            }
+            if (bundle.HasTrust && bundle.Trust != 0f)
+            {
+                string line = FormatScalarLine(ResourceKind.CustomerTrust, bundle.Trust);
+                if (!string.IsNullOrEmpty(line)) lines.Add(line);
+            }
+            if (bundle.HasCommissionerRelation && bundle.CommissionerRelation != 0f)
+            {
+                string line = FormatScalarLine(ResourceKind.CommissionerRelation, bundle.CommissionerRelation);
+                if (!string.IsNullOrEmpty(line)) lines.Add(line);
+            }
+            if (bundle.HasCreditScore && bundle.CreditScore != 0)
+            {
+                string line = FormatScalarLine(ResourceKind.CreditScore, bundle.CreditScore);
+                if (!string.IsNullOrEmpty(line)) lines.Add(line);
+            }
+            if (bundle.HasPrestige && bundle.Prestige != 0)
+            {
+                string line = FormatScalarLine(ResourceKind.Prestige, bundle.Prestige);
+                if (!string.IsNullOrEmpty(line)) lines.Add(line);
+            }
+            return lines;
+        }
+
+        /// <summary>HudTextFormatter.FormatReputationRatingDelta ile ayni olcek ve yuvarlama.</summary>
+        public static string FormatReputationRatingDelta(float delta0To100)
+        {
+            double rating = Math.Round(delta0To100 * 5.0 / 100.0, 2, MidpointRounding.AwayFromZero);
+            if (rating == 0.0) return "";
+            string sign = rating > 0.0 ? "+" : "-";
+            return sign + Math.Abs(rating).ToString("0.0#", CultureInfo.InvariantCulture);
+        }
+
+        private static string FormatSignedPercentDelta(float amount)
+        {
+            long rounded = (long)Math.Round(amount);
+            if (rounded == 0) return "";
+            return (rounded > 0 ? "+" : "") + rounded.ToString(CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static string FormatSignedIntDelta(float amount)
+        {
+            long rounded = (long)Math.Round(amount);
+            if (rounded == 0) return "";
+            return rounded > 0 ? "+" + rounded.ToString(CultureInfo.InvariantCulture)
+                                : rounded.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>Düz metin önizleme: "Cash -$180 · Heat +5 · Trust +6".</summary>
@@ -226,7 +378,7 @@ namespace HouseEdge.Simulation
 
         private static void AddEntry(List<DecisionEffectPreviewEntry> entries, ResourceKind resource, string label, string signedText, float amount)
         {
-            if (Math.Abs(amount) < 0.5f && signedText.IndexOf('%') < 0)
+            if (string.IsNullOrEmpty(signedText))
             {
                 return;
             }
@@ -237,17 +389,6 @@ namespace HouseEdge.Simulation
             entry.IsPositive = amount >= 0f;
             entry.Amount = amount;
             entries.Add(entry);
-        }
-
-        private static string FormatSigned(float amount)
-        {
-            long rounded = (long)Math.Round(amount);
-            if (rounded == 0)
-            {
-                return "";
-            }
-            return rounded > 0 ? "+" + rounded.ToString(CultureInfo.InvariantCulture)
-                                : rounded.ToString(CultureInfo.InvariantCulture);
         }
 
         private static string FormatSignedCash(float amount)

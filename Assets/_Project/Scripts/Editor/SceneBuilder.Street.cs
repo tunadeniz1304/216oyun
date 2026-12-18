@@ -87,13 +87,15 @@ namespace HouseEdge.Editor
                 StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
 
             var necmiPill = MakePill(ctx, spotsRoot.transform, "NecmiLabelPill");
-            ApplyStreetPlaqueStyle(necmiPill, true);
+            // HCI18-08: Necmi tıklanabilir bir oyun noktası değil; altın çerçeve/
+            // çivi yerine ayrı, daha soluk NPC plaket stili kullanır.
+            ApplyStreetNpcPlaqueStyle(necmiPill);
             PlaceAbsolute(necmiPill.transform, StreetLayout.NecmiLabelRect,
                 StreetLayout.ReferenceWidth, StreetLayout.ReferenceHeight);
             var necmiLabel = MakeTextRole(ctx, spotsRoot.transform, "NecmiLabel", "Kara Necmi",
-                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, StreetLayout.PlaqueTextColor);
+                TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, StreetLayout.NpcPlaqueTextColor);
             necmiLabel.fontSize = StreetLayout.SpotLabelFontSize;
-            necmiLabel.fontStyle = FontStyles.Bold;
+            necmiLabel.fontStyle = FontStyles.Normal;
             necmiLabel.textWrappingMode = TextWrappingModes.NoWrap;
             necmiLabel.overflowMode = TextOverflowModes.Ellipsis;
             necmiLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -109,7 +111,7 @@ namespace HouseEdge.Editor
             Rect hintLayout = StreetLayout.HintRect;
             var hintPill = MakePill(ctx, root, "HintPill");
             PlaceTopLeftFixed(hintPill.transform, hintLayout.x, hintLayout.y, hintLayout.width, hintLayout.height);
-            var hintText = MakeTextRole(ctx, root, "HintText", "Pick a corner to play.",
+            var hintText = MakeTextRole(ctx, root, "HintText", TutorialController.StreetHintPillText,
                 TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
             hintText.fontSize = StreetLayout.HintFontSize;
             hintText.fontStyle = FontStyles.Bold;
@@ -167,7 +169,7 @@ namespace HouseEdge.Editor
             StretchTop(streetTitle.transform, StreetLayout.TableTitleTop, StreetLayout.TableTitleHeight);
             MakeButton(ctx, tablePanel, "CloseButton", "X", 22f, ButtonVariant.Secondary);
             PlaceFixed(tablePanel.transform.Find("CloseButton").gameObject, 1104f, 22f, 56f, 48f);
-            MakeText(ctx, tablePanel, "InfoText", "", 22f, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
+            MakeText(ctx, tablePanel, "InfoText", "", StreetMiniTableLayout.InfoFontSize, TextAlignmentOptions.Center, false, UiTheme.Light100);
             StretchTop(tablePanel.transform.Find("InfoText"), StreetLayout.TableInfoTop, StreetLayout.TableInfoHeight);
 
             var visualRoot = Child(tablePanel, "VisualRoot", typeof(RectTransform));
@@ -587,6 +589,19 @@ namespace HouseEdge.Editor
         /// Sokak ad plaketi: lacivert dolgu + altın ince çerçeve; istenirse üst
         /// kenar ortasına prop tabanına uzanan küçük krem/lacivert çivi ekler.
         /// </summary>
+        /// <summary>
+        /// HCI18-08: tıklanamayan NPC plaketi (soğuk çelik dolgu + soluk ince
+        /// çerçeve, altın yok, çivi yok) — oyun noktası plaketlerinden ayrılır.
+        /// </summary>
+        private static void ApplyStreetNpcPlaqueStyle(Image pill)
+        {
+            if (pill == null) return;
+            pill.color = StreetLayout.NpcPlaqueFillColor;
+            var outline = pill.gameObject.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectColor = StreetLayout.NpcPlaqueBorderColor;
+        }
+
         private static void ApplyStreetPlaqueStyle(Image pill, bool withPin)
         {
             if (pill == null) return;
@@ -637,9 +652,9 @@ namespace HouseEdge.Editor
             var diceSum = MakeText(ctx, crapsObj.transform, "DiceSumText", "", 26f, TextAlignmentOptions.Center, false, UiTheme.Light100);
             ApplyFont(diceSum, ctx.BodyBoldFont ?? ctx.BodyFont);
             StretchCenter(diceSum.transform, 0f, -48f, 840f, 42f);
-            MakeButton(ctx, crapsObj.transform, "UnderButton", "UNDER 7", 24f, ButtonVariant.Secondary);
+            MakeButton(ctx, crapsObj.transform, "UnderButton", StreetMiniTableView.CrapsUnderLabel, 24f, ButtonVariant.Secondary);
             StretchCenter(crapsObj.transform.Find("UnderButton"), -175f, -112f, 320f, 60f);
-            MakeButton(ctx, crapsObj.transform, "OverButton", "OVER 7", 24f, ButtonVariant.Secondary);
+            MakeButton(ctx, crapsObj.transform, "OverButton", StreetMiniTableView.CrapsOverLabel, 24f, ButtonVariant.Secondary);
             StretchCenter(crapsObj.transform.Find("OverButton"), 175f, -112f, 320f, 60f);
 
             // Üç kâğıt: üç kupa (H-07). FIX-13: üstte tek satırlık "Pick a cup to lift."
@@ -647,7 +662,8 @@ namespace HouseEdge.Editor
             // karıştırma (lift 18 px) sırasında bile ipucu/etiket spriteların üstüne binmesin.
             var shellObj = Child(visualRoot, "ShellVisual", typeof(RectTransform));
             AddRect(shellObj, visualRoot, "ShellVisual", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            var shellPrompt = MakeTextRole(ctx, shellObj.transform, "ShellPromptText", "Pick a cup to lift.",
+            var shellPrompt = MakeTextRole(ctx, shellObj.transform, "ShellPromptText",
+                StreetMiniTableView.ShellIdlePrompt,
                 TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Light100);
             shellPrompt.fontSize = StreetMiniTableLayout.ShellPromptFontSize;
             shellPrompt.fontStyle = FontStyles.Bold;

@@ -92,8 +92,9 @@ namespace HouseEdge.UI
         // Hazırlık karoları
         public static readonly Color ReadinessOkBack = Hex("E8F4EA");
         public static readonly Color ReadinessWarnBack = Hex("FFF3DC");
-        public static readonly Color ReadinessOkMedal = Hex("3E9E63");
-        public static readonly Color ReadinessWarnMedal = Hex("C97C10");
+        // A11Y18-05: madalyonlar zeminden ≥5.5:1 ayrışır (eski 2.96 / 3.00 sınırdaydı).
+        public static readonly Color ReadinessOkMedal = Hex("1B6E45");
+        public static readonly Color ReadinessWarnMedal = Hex("8A4B00");
         public static readonly Color ReadinessInk = Hex("1E2B3A");
 
         // Gece istatistik madalyonları (sıra: kişi / ciro / net)
@@ -235,9 +236,14 @@ namespace HouseEdge.UI
         public const string ThemeArtCoffeehouseKey = "ui_plan_theme_card_coffeehouse_a";
         public const string ThemeArtNeonClubKey = "ui_plan_theme_card_neonclub_a";
         public const string ThemeArtPalaceKey = "ui_plan_theme_card_palace_a";
+        // ART18-06 / ART-REV-04/05: P13 revizyon paketiyle gelecek Automatic ve
+        // Retro Las Vegas kartları. Dosya/bağlama yokken ResolveThemeArtSprite null
+        // döner ve mevcut prosedürel palet önizlemesi güvenli fallback olarak kalır.
+        public const string ThemeArtAutomaticKey = "ui_plan_theme_card_automatic_a";
+        public const string ThemeArtVegasKey = "ui_plan_theme_card_vegas_a";
         public const float ThemeArtAspect = 4f / 3f;
 
-        /// <summary>Tema türü → P12 tema kartı sprite anahtarı (yoksa "").</summary>
+        /// <summary>Tema türü → tema kartı sprite anahtarı.</summary>
         public static string ThemeArtSpriteKey(ThemeKind theme)
         {
             switch (theme)
@@ -245,11 +251,13 @@ namespace HouseEdge.UI
                 case ThemeKind.Coffeehouse: return ThemeArtCoffeehouseKey;
                 case ThemeKind.NeonClub: return ThemeArtNeonClubKey;
                 case ThemeKind.PalaceLuxury: return ThemeArtPalaceKey;
+                case ThemeKind.RetroLasVegas: return ThemeArtVegasKey;
+                case ThemeKind.None: return ThemeArtAutomaticKey;
                 default: return "";
             }
         }
 
-        /// <summary>Önizleme anahtarı ("coffeehouse" / "neonclub" / "palace") → sprite anahtarı.</summary>
+        /// <summary>Önizleme anahtarı ("coffeehouse" / "neonclub" / "palace" / "vegas" / "automatic") → sprite anahtarı.</summary>
         public static string ThemeArtSpriteKeyForPreviewKey(string previewKey)
         {
             switch (previewKey)
@@ -257,6 +265,8 @@ namespace HouseEdge.UI
                 case "coffeehouse": return ThemeArtCoffeehouseKey;
                 case "neonclub": return ThemeArtNeonClubKey;
                 case "palace": return ThemeArtPalaceKey;
+                case "vegas": return ThemeArtVegasKey;
+                case "automatic": return ThemeArtAutomaticKey;
                 default: return "";
             }
         }
@@ -264,6 +274,7 @@ namespace HouseEdge.UI
         /// <summary>Kart başlığı ("Theme: Coffeehouse" ...) → P12 tema kartı sprite anahtarı.</summary>
         public static string ThemeArtSpriteKeyForTitle(string title)
         {
+            if (string.IsNullOrEmpty(title)) return "";
             return ThemeArtSpriteKeyForPreviewKey(BuildCatalogRules.ThemePreviewKey(title));
         }
 
@@ -404,11 +415,11 @@ namespace HouseEdge.UI
             return chips;
         }
 
-        /// <summary>Etki çipi genişliği (15 Bold etiket + 12 px ikon + iç pay).</summary>
+        /// <summary>Etki çipi genişliği (16 Bold etiket + 12 px ikon + iç pay; A11Y18-03).</summary>
         public static float EffectChipWidth(string label)
         {
             int length = string.IsNullOrEmpty(label) ? 0 : label.Length;
-            return Mathf.Clamp(26f + length * 8.2f, 60f, 103f);
+            return Mathf.Clamp(30f + length * 9.2f, 66f, 103f);
         }
 
         /// <summary>"Tier 2" / "Tier 3" kilit çipi metni.</summary>
@@ -417,11 +428,11 @@ namespace HouseEdge.UI
             return "Tier " + Mathf.Max(2, minTier);
         }
 
-        /// <summary>Bağlam çipi genişliği (MOVE · ROTATE · SELL 186 px'e sığar).</summary>
+        /// <summary>Bağlam çipi genişliği (16 Bold; MOVE · ROTATE · SELL 186 px'e sığar).</summary>
         public static float ContextChipWidth(string chip)
         {
             if (string.IsNullOrEmpty(chip)) return 0f;
-            return Mathf.Clamp(40f + chip.Length * 8.2f, 78f, 186f);
+            return Mathf.Clamp(40f + chip.Length * 8.8f, 78f, 186f);
         }
 
         /// <summary>Bağlam metni sığdığında genişletilmiş kutu genişliği.</summary>
@@ -452,18 +463,19 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// Sekme etiketi punto boyutu: 15 px altına inmeden ikon + etiket
-        /// butona sığacak şekilde (gerekirse) küçültülür.
+        /// Sekme etiketi punto boyutu: 16 px tabanın altına inmeden ikon + etiket
+        /// butona sığacak şekilde (gerekirse) küçültülür (A11Y18-03).
         /// </summary>
         public static float TabLabelFontSize(string label, float buttonWidth, float maxFont, float iconSize,
-            float horizontalPadding = 5f, float iconGap = 5f, float minFont = 15f)
+            float horizontalPadding = 5f, float iconGap = 5f, float minFont = 16f)
         {
             float available = buttonWidth - iconSize - iconGap - horizontalPadding * 2f;
-            if (available <= 0f) return minFont;
+            float floor = Mathf.Min(minFont, maxFont);
+            if (available <= 0f) return floor;
             float widthAtMax = EstimateBoldTextWidth(label, maxFont);
             if (widthAtMax <= available) return maxFont;
             float scaled = maxFont * available / widthAtMax;
-            return Mathf.Max(minFont, Mathf.Min(maxFont, scaled));
+            return Mathf.Max(floor, Mathf.Min(maxFont, scaled));
         }
 
         /// <summary>İkon + etiket grubunun buton içindeki sol başlangıç x'i (ortalı).</summary>

@@ -141,7 +141,8 @@ namespace HouseEdge.Tests.WP9
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
             GameState state = NewStreetState(200, 1, 1);
-            flow.BeginStreetNight(state, new BalanceConfigData());
+            // Kademeli stipend (BAL18-03) IOU taban testini maskelemesin: stipend kapalı.
+            flow.BeginStreetNight(state, new BalanceConfigData { StreetNightStipendCash = 0 });
             for (int i = 0; i < 4; i++)
             {
                 flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 50, 0));
@@ -170,7 +171,7 @@ namespace HouseEdge.Tests.WP9
 
             // Ertesi gece kasa yeterliyse borç yok.
             state.NightNumber = 2;
-            flow.BeginStreetNight(state, new BalanceConfigData());
+            flow.BeginStreetNight(state, new BalanceConfigData { StreetNightStipendCash = 0 });
             StreetNightReport night2 = flow.CompleteStreetNight(state);
             Assert.AreEqual(0, night2.LoanFromKaraNecmi);
             Assert.AreEqual(1, state.Debts.Count);
@@ -178,7 +179,7 @@ namespace HouseEdge.Tests.WP9
             // Gece 3'te kasa yine düşerse bile ilk IOU hâlâ açıkken Necmi
             // yenisini vermez (D-26 sınırı: en fazla bir açık IOU).
             state.NightNumber = 3;
-            flow.BeginStreetNight(state, new BalanceConfigData());
+            flow.BeginStreetNight(state, new BalanceConfigData { StreetNightStipendCash = 0 });
             flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 100, 5));
             Assert.AreEqual(5, state.Resources.Cash);
             StreetNightReport night3 = flow.CompleteStreetNight(state);
@@ -189,7 +190,7 @@ namespace HouseEdge.Tests.WP9
             loan.Status = DebtStatus.PaidOff;
             loan.RemainingPrincipal = 0;
             state.NightNumber = 4;
-            flow.BeginStreetNight(state, new BalanceConfigData());
+            flow.BeginStreetNight(state, new BalanceConfigData { StreetNightStipendCash = 0 });
             StreetNightReport night4 = flow.CompleteStreetNight(state);
             Assert.AreEqual(100, night4.LoanFromKaraNecmi);
             Assert.AreEqual(2, state.Debts.Count);
@@ -289,25 +290,43 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
-        public void Caught_ConfiscatesGameWinningsPlusStakeAndClosesPoint()
+        public void Caught_ConfiscatesAllNightWinningsPlusQuarterStakeAndClosesPoint()
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
-            GameState state = NewStreetState(100, 5, 2);
+            GameState state = NewStreetState(200, 5, 2);
             flow.BeginStreetNight(state, new BalanceConfigData());
             flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 100, 300));
-            // Kasa 300; bu eli 200 net kazandı. Yakalanma: 200 + %5*100 = 205 ceza.
+            flow.RecordHandResult(state, GameKind.ShellGame, Hand(GameKind.ShellGame, 100, 150));
+            // Kasa 450; HiLo +200, Shell +50 (toplam pozitif net 250).
+            // BAL18-04: ceza = tüm gece kazancı 250 + %25*100 = 275.
             int penalty = flow.ApplyCaughtPenalty(state, GameKind.HiLo, 100);
-            Assert.AreEqual(205, penalty);
+            Assert.AreEqual(275, penalty);
             Assert.AreEqual(flow.LastCaughtPenalty, penalty);
-            Assert.AreEqual(95, state.Resources.Cash);
+            Assert.AreEqual(175, state.Resources.Cash);
             Assert.AreEqual(0, flow.GetNetWon(GameKind.HiLo));
+            Assert.AreEqual(0, flow.GetNetWon(GameKind.ShellGame), "tüm gece neti sıfırlanır");
             Assert.AreEqual(0, state.Street.CashEarnedTonight);
             Assert.AreEqual(1, state.Career.StreetTimesCaught);
             string reason;
             Assert.IsFalse(flow.CanPlayGame(state, GameKind.HiLo, 50, out reason));
             Assert.AreEqual("game_closed_tonight", reason);
-            // Kasa $95: %15 tavanı (D-27) $14; diğer nokta $10 ile açık kalır.
+            // Kasa $175: %15 tavanı (D-27) $26; diğer nokta $10 ile açık kalır.
             Assert.IsTrue(flow.CanPlayGame(state, GameKind.HighCard, 10, out reason));
+        }
+
+        [Test]
+        public void Caught_SecondCatchDoesNotDoubleChargeAlreadyConfiscatedWinnings()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(200, 5, 2);
+            flow.BeginStreetNight(state, new BalanceConfigData());
+            flow.RecordHandResult(state, GameKind.ShellGame, Hand(GameKind.ShellGame, 100, 200));
+            Assert.AreEqual(125, flow.ApplyCaughtPenalty(state, GameKind.ShellGame, 100));
+            // 100 net + 25 bahis cezası; kasa 300-125=175.
+            Assert.AreEqual(175, state.Resources.Cash);
+            flow.RecordHandResult(state, GameKind.HighCard, Hand(GameKind.HighCard, 10, 30));
+            // Yeni +20 kazanç; ikinci yakalanma 20 + %25*10 = 23 ceza (önceki 100 tekrar sayılmaz).
+            Assert.AreEqual(23, flow.ApplyCaughtPenalty(state, GameKind.HighCard, 10));
         }
 
         [Test]
@@ -341,10 +360,13 @@ namespace HouseEdge.Tests.WP9
             flow.BeginStreetNight(state, balance);
             flow.RecordHandResult(state, GameKind.ShellGame, Hand(GameKind.ShellGame, 250, 500));
             int penalty = flow.ApplyCaughtPenalty(state, GameKind.ShellGame, 100);
-            // ceza = o gece shell kârı (250) + ana para %5 (5) = 255; kasa 350-255=95
-            Assert.AreEqual(255, penalty);
-            Assert.AreEqual(95, state.Resources.Cash);
+            // BAL18-04: ceza = o gece shell kârı (250) + bahsin %25'i (25) = 275;
+            // kasa 350-275=75; 1 el için kademeli Necmi $5 → kapanış 80.
+            Assert.AreEqual(275, penalty);
+            Assert.AreEqual(75, state.Resources.Cash);
             StreetNightReport night1 = flow.CompleteStreetNight(state);
+            Assert.AreEqual(5, night1.NecmiOddJobCash);
+            Assert.AreEqual(80, night1.CashAfter);
             Assert.IsFalse(night1.CityMapUnlockedNow);
             Assert.IsFalse(state.Street.IsCityMapUnlocked);
 
@@ -353,35 +375,35 @@ namespace HouseEdge.Tests.WP9
             flow.BeginStreetNight(state, balance);
             CollectionAssert.IsEmpty(state.Street.ClosedGameIds);
             string reason;
-            // Kasa $95: %15 tavanı (D-27) $14; $10 bahis açık noktada geçerlidir.
+            // Kasa $80: %15 tavanı (D-27) $12; $10 bahis açık noktada geçerlidir.
             Assert.IsTrue(flow.CanPlayGame(state, GameKind.ShellGame, 10, out reason));
 
-            // Geceler 2-4: dürüst kazanç; 5. gecenin ortasında $500 aşılır.
+            // Geceler 2-4: dürüst kazanç + kademeli stipend; 5. gecede $500 aşılır.
             Action<int, int, int> grind = (bet, gross, hands) =>
             {
                 for (int i = 0; i < hands; i++)
                     flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, bet, gross));
             };
-            grind(100, 200, 2); // +200 → 295
+            grind(100, 200, 2); // +200 → 280, stipend 2 el = $10 → 290
             flow.CompleteStreetNight(state);
             state.NightNumber = 3;
             flow.BeginStreetNight(state, balance);
-            grind(100, 200, 1); // +100 → 395
+            grind(100, 200, 1); // +100 → 390, stipend $5 → 395
             flow.CompleteStreetNight(state);
             Assert.IsFalse(state.Street.IsCityMapUnlocked);
 
             state.NightNumber = 4;
             flow.BeginStreetNight(state, balance);
-            grind(100, 200, 1); // +100 → 495 (henüz açılmadı)
+            grind(50, 100, 1); // +50 → 445, stipend $5 → 450 (henüz açılmadı)
             StreetNightReport night4 = flow.CompleteStreetNight(state);
             Assert.IsFalse(night4.CityMapUnlockedNow);
 
             state.NightNumber = 5;
             flow.BeginStreetNight(state, balance);
-            grind(50, 100, 1); // +50 → 545
+            grind(50, 100, 1); // +50 → 500, stipend $5 → 505
             StreetNightReport night5 = flow.CompleteStreetNight(state);
             Assert.AreEqual(5, night5.NightNumber);
-            Assert.AreEqual(545, night5.CashAfter);
+            Assert.AreEqual(505, night5.CashAfter);
             Assert.IsTrue(night5.CityMapUnlockedNow);
             Assert.IsTrue(state.Street.IsCityMapUnlocked);
             CollectionAssert.Contains(state.UnlockedFeatureIds, "city_map");
@@ -393,8 +415,8 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(1, count);
         }
 
-        // D-28: Necmi'nin ufak işleri — o gece en az 6 el oynandıysa gece sonunda
-        // sabit ödeme; daha az elde ödeme yok (el oynamadan gece kapatmak farm'lanamaz).
+        // D-28 + BAL18-03: Necmi'nin ufak işleri kademeli — el başına $5,
+        // 6 elde tavan $30; 4 el $20; 0 el $0 (farm engellenir).
         [Test]
         public void CompleteStreetNight_PaysNecmiOddJobsAtSixHands()
         {
@@ -413,18 +435,37 @@ namespace HouseEdge.Tests.WP9
         }
 
         [Test]
-        public void CompleteStreetNight_NoNecmiOddJobsBelowSixHands()
+        public void CompleteStreetNight_PaysNecmiOddJobsPerHandBelowSix()
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
             GameState state = NewStreetState(200, 2, 1);
             flow.BeginStreetNight(state, new BalanceConfigData());
-            for (int i = 0; i < StreetGameRules.NecmiOddJobMinHands - 1; i++)
+            for (int i = 0; i < 4; i++)
                 flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 10));
+
+            StreetNightReport report = flow.CompleteStreetNight(state);
+            Assert.IsNotNull(report);
+            Assert.AreEqual(20, report.NecmiOddJobCash);
+            Assert.AreEqual(220, report.CashAfter);
+
+            // 5 el → $25
+            Assert.AreEqual(25, StreetGameRules.CalculateNecmiOddJobCash(5, 30));
+            Assert.AreEqual(5, StreetGameRules.CalculateNecmiOddJobCash(1, 30));
+            Assert.AreEqual(30, StreetGameRules.CalculateNecmiOddJobCash(20, 30));
+        }
+
+        [Test]
+        public void CompleteStreetNight_NoNecmiOddJobsWithZeroHands()
+        {
+            var flow = new StreetNightFlow(new StreetNightCalculator());
+            GameState state = NewStreetState(200, 2, 1);
+            flow.BeginStreetNight(state, new BalanceConfigData());
 
             StreetNightReport report = flow.CompleteStreetNight(state);
             Assert.IsNotNull(report);
             Assert.AreEqual(0, report.NecmiOddJobCash);
             Assert.AreEqual(200, report.CashAfter);
+            Assert.AreEqual(0, StreetGameRules.CalculateNecmiOddJobCash(0, 30));
             // İkinci kapanışta da ödeme yok (rapor zaten yok).
             Assert.IsNull(flow.CompleteStreetNight(state));
             Assert.AreEqual(200, state.Resources.Cash);
@@ -477,7 +518,8 @@ namespace HouseEdge.Tests.WP9
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
             GameState state = NewStreetState(100, 3, 1);
-            flow.BeginStreetNight(state, new BalanceConfigData());
+            // BAL18-03 kademeli stipend bu neti maskelemesin: stipend kapalı.
+            flow.BeginStreetNight(state, new BalanceConfigData { StreetNightStipendCash = 0 });
             flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 50, 150));
             StreetNightReport first = flow.CompleteStreetNight(state);
             Assert.IsNotNull(first);
@@ -493,7 +535,8 @@ namespace HouseEdge.Tests.WP9
         {
             var flow = new StreetNightFlow(new StreetNightCalculator());
             GameState state = NewStreetState(200, 1, 1);
-            flow.BeginStreetNight(state, new BalanceConfigData());
+            // BAL18-03 kademeli stipend satır/net eşleşmesini maskelemesin: stipend kapalı.
+            flow.BeginStreetNight(state, new BalanceConfigData { StreetNightStipendCash = 0 });
             flow.RecordHandResult(state, GameKind.HiLo, Hand(GameKind.HiLo, 10, 0));
             flow.RecordHandResult(state, GameKind.HighCard, Hand(GameKind.HighCard, 10, 0));
             StreetNightReport report = flow.CompleteStreetNight(state);

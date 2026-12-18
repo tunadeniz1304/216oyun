@@ -184,13 +184,13 @@ namespace HouseEdge.Tests.RP3
         [Test]
         public void CardTypography_AllTextsAtLeastFifteenPixelsAndInsideCardBounds()
         {
-            // GAMEART-2: ad 19 Bold, fiyat 18 Bold, bakım/etki/rozet/çip 15 px.
+            // A11Y18-03: ad 19 Bold, fiyat 18 Bold, bakım/etki/rozet 16 px taban.
             Assert.AreEqual(19f, BuildCatalogRules.CardNameFontSize, 0.01f);
             Assert.AreEqual(18f, BuildCatalogRules.CardPriceFontSize, 0.01f);
-            Assert.AreEqual(15f, BuildCatalogRules.CardUpkeepFontSize, 0.01f);
-            Assert.AreEqual(15f, BuildCatalogRules.CardEffectFontSize, 0.01f);
-            Assert.AreEqual(15f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
-            Assert.GreaterOrEqual(BuildCatalogRules.CardTextMinSize, 15f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardUpkeepFontSize, 0.01f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardEffectFontSize, 0.01f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
+            Assert.GreaterOrEqual(BuildCatalogRules.CardTextMinSize, 16f);
             Assert.LessOrEqual(BuildCatalogRules.CardTextMinSize, 16f);
             Assert.That(BuildCatalogRules.CardNameFontSize, Is.InRange(18f, 20f));
             Assert.That(BuildCatalogRules.CardPriceFontSize, Is.InRange(17f, 19f));
@@ -247,7 +247,7 @@ namespace HouseEdge.Tests.RP3
             float titleWidth = BuildCatalogRules.CardWidth - 2f * BuildCatalogRules.CardSidePadding;
             string[] titles =
             {
-                "Hi-Lo Table", "Street Craps Table", "Slot Machine", "Wheel of Fortune",
+                "Hi-Lo Table", "Barbut Table", "Slot Machine", "Prize Wheel",
                 "Rocket (Crash Machine)", "Video Poker Machine", "VIP Lounge Table", "Theme: Automatic"
             };
             for (int i = 0; i < titles.Length; i++)
@@ -269,7 +269,7 @@ namespace HouseEdge.Tests.RP3
                 Assert.LessOrEqual(PlanPanelSkin.EffectChipWidth(effects[i]), 103f, effects[i] + " çipi sığar");
             }
             // Uzun açıklama etiketleri 15 px'te tek satıra sığar (TMP min 15, taşma yok).
-            Assert.LessOrEqual("Tap to change the decor theme".Length, 30);
+            Assert.LessOrEqual("Click to change decor theme".Length, 30);
             Assert.LessOrEqual("Skill 3 · Loyalty 4 · Tap to hire".Length, 34);
             Assert.LessOrEqual("MOVE · ROTATE · SELL".Length, 20);
             Assert.LessOrEqual(PlanPanelSkin.ContextChipWidth("MOVE · ROTATE · SELL"),
@@ -427,10 +427,10 @@ namespace HouseEdge.Tests.RP3
             Assert.AreEqual(PlanEffectKind.Security, PlanPanelSkin.ClassifyEffect("+5 Sec"));
             Assert.AreEqual(PlanEffectKind.Grid, PlanPanelSkin.ClassifyEffect("2x1"));
 
-            List<PlanEffectChip> plain = PlanPanelSkin.ParseEffectChips("Tap to change the decor theme");
+            List<PlanEffectChip> plain = PlanPanelSkin.ParseEffectChips("Click to change decor theme");
             Assert.AreEqual(1, plain.Count);
             Assert.AreEqual(PlanEffectKind.Text, plain[0].Kind);
-            Assert.AreEqual("Tap to change the decor theme", plain[0].Label);
+            Assert.AreEqual("Click to change decor theme", plain[0].Label);
             Assert.AreEqual(0, PlanPanelSkin.ParseEffectChips("").Count);
 
             // Çipler kartın 212 px'lik etki satırına sığar ve metinleri 15 px Bold okunur.
@@ -449,7 +449,7 @@ namespace HouseEdge.Tests.RP3
                 int spread = Mathf.Max(r, Mathf.Max(g, b)) - Mathf.Min(r, Mathf.Min(g, b));
                 Assert.GreaterOrEqual(spread, 12, kind + " çipi renkli");
             }
-            Assert.AreEqual(15f, BuildCatalogRules.CardEffectFontSize, 0.01f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardEffectFontSize, 0.01f);
             Assert.LessOrEqual(PlanPanelSkin.EffectChipWidth("+12 Att"),
                 BuildCatalogRules.CardWidth - 2f * BuildCatalogRules.CardSidePadding);
             Assert.Greater(PlanPanelSkin.EffectChipWidth("+4 Cap"), 50f);
@@ -466,10 +466,10 @@ namespace HouseEdge.Tests.RP3
             // Bölüm başlığı 16 Bold, gövde/etiketler 15-17 px; hiçbir metin 15 altı değil.
             Assert.That(BuildCatalogRules.ReadinessHeadingFontSize, Is.InRange(15f, 18f));
             Assert.AreEqual(44f, BuildCatalogRules.PrimaryTabHeight, 0.01f);
-            Assert.AreEqual(32f, BuildCatalogRules.SecondaryTabHeight, 0.01f);
+            Assert.AreEqual(44f, BuildCatalogRules.SecondaryTabHeight, 0.01f);
             Assert.AreEqual(6f, BuildCatalogRules.PrimaryTabGap, 0.01f);
             Assert.AreEqual(6f, BuildCatalogRules.SecondaryTabGap, 0.01f);
-            Assert.AreEqual(6f, BuildCatalogRules.PrimaryRowGap, 0.01f);
+            Assert.AreEqual(4f, BuildCatalogRules.PrimaryRowGap, 0.01f);
             Assert.AreEqual(8f, BuildCatalogRules.ChipGapX, 0.01f);
             Assert.AreEqual(8f, BuildCatalogRules.ChipGapY, 0.01f);
             Assert.AreEqual(8f, BuildCatalogRules.StatChipGap, 0.01f);

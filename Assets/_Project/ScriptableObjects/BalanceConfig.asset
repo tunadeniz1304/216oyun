@@ -67,7 +67,7 @@ MonoBehaviour:
     SatisfactionDropPerToleranceExcess: 6
     SatisfactionComfortBonusPerPoint: 0.25
     SatisfactionSecurityBonusPerPoint: 0.2
-    StreetCaughtStakeLossRatio: 0.05
+    StreetCaughtStakeLossRatio: 0.25
     PassiveVenueIncomeRatio: 0.6
     PassiveHeatPerTier1: 1
     PassiveHeatPerTier2: 2
@@ -91,10 +91,10 @@ MonoBehaviour:
     SatisfactionGenerosityBonusCap: 8
     SatisfactionDealerSkillBonusPerPoint: 1.5
     ReputationChangeDivisor: 10
-    BarGrossSpendPerCustomer: 14
+    BarGrossSpendPerCustomer: 18
     BarNetMarginFraction: 0.6
     BarServiceSatisfactionBonus: 2
-    WaiterBarMultiplier: 1.1
+    WaiterBarMultiplier: 1.25
     StreetVenueReadyCash: 3000
     StreetHandsPerNight: 12
     StreetBetFractionOfBankroll: 0.15
@@ -102,7 +102,7 @@ MonoBehaviour:
     StreetBetMax: 400
     StreetNightStipendCash: 30
     StreetCheatSuccessChance: 0.72
-    StreetCheatCatchChancePerAttempt: 0.025
+    StreetCheatCatchChancePerAttempt: 0.04
     StreetCatchDifficultyRiskPerPoint: 0.015
     StreetCatchBetRiskMax: 0.2
     StreetCatchAttentionRiskMax: 0.15

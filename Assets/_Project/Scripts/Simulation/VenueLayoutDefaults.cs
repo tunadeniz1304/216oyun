@@ -79,9 +79,11 @@ namespace HouseEdge.Simulation
         public int HeightCells;
         public float Scale;
         public int SortingBias;
+        /// <summary>Tavana asılan dekor (avize) için dünya Y yükseltmesi; 0 = zemine oturur.</summary>
+        public float YOffset;
 
         public Tier3DecorSpec(RoomKind room, string spriteKey, int gridX, int gridY,
-            int widthCells, int heightCells, float scale, int sortingBias)
+            int widthCells, int heightCells, float scale, int sortingBias, float yOffset = 0f)
         {
             Room = room;
             SpriteKey = spriteKey;
@@ -91,6 +93,7 @@ namespace HouseEdge.Simulation
             HeightCells = heightCells;
             Scale = scale;
             SortingBias = sortingBias;
+            YOffset = yOffset;
         }
     }
 
@@ -250,11 +253,15 @@ namespace HouseEdge.Simulation
         private static readonly Tier3DecorSpec[] Tier3Decor =
         {
             new Tier3DecorSpec(RoomKind.Stage, Tier3StageSprite, 3, 2, 2, 2, 1.38f, 0),
-            new Tier3DecorSpec(RoomKind.Bar, Tier3BarCounterSprite, 2, 1, 2, 1, 2.00f, 0),
-            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 2, 2, 1, 1, 1.75f, 0),
-            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 3, 2, 1, 1, 1.75f, 0),
+            // Bar: P11C sise rafi (arka plan dekoru) (2,0)'da; eski tezgah 2 karo
+            // onde (2,2)'de durur, tabureler onun onunde. Boylece raf dolabin
+            // arkasinda yarim kalmaz, bar nisi okunur.
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarCounterSprite, 2, 2, 2, 1, 2.00f, 0),
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 2, 3, 1, 1, 1.75f, 0),
+            new Tier3DecorSpec(RoomKind.Bar, Tier3BarStoolSprite, 3, 3, 1, 1, 1.75f, 0),
             new Tier3DecorSpec(RoomKind.VipRoom, Tier3VipTableSprite, 2, 2, 1, 1, 2.50f, 0),
-            new Tier3DecorSpec(RoomKind.VipRoom, Tier3ChandelierSprite, 3, 3, 1, 1, 2.30f, 100)
+            // Avize zemine oturmaz: tavan yuksekligine (duvar ustu ~1.95 wu) asilir.
+            new Tier3DecorSpec(RoomKind.VipRoom, Tier3ChandelierSprite, 3, 3, 1, 1, 2.30f, 100, 1.12f)
         };
 
         /// <summary>Tier3 varsayilan dekor onizleme listesi (salt okunur kullanim icin).</summary>
@@ -439,11 +446,11 @@ namespace HouseEdge.Simulation
         /// <summary>Musteri/personel kapisi: ana salonun on-sol Kenar hucre merkezi.</summary>
         public static IsoWorldPosition EntranceWorldPosition(VenueLayout layout)
         {
-            if (layout == null) return new IsoWorldPosition(-3.4f, 0.7f);
+            if (layout == null) layout = GetLayout(VenueTier.Tier1);
             RoomLayout main;
             if (!layout.TryGetRoom(RoomKind.MainHall, out main))
             {
-                return new IsoWorldPosition(-3.4f, 0.7f);
+                return IsometricGridMath.RoomCellCenterToWorld(0, 0, 5, 7);
             }
             int localX = main.Width / 2;
             int localY = main.Height - 1;
@@ -500,37 +507,45 @@ namespace HouseEdge.Simulation
 
         // ---------------------------------------------------------------- kurulum
 
-        // Görsel düzeltme (duvar yerleşimi): odalar ana salonun ön-sağ /
-        // ön-sol kanatlarında kenar paylaşacak biçimde bitişik ve kompakt
-        // yerleştirilir. Böylece birleşik ayak izinin dışa bakan kuzey-batı /
-        // kuzey-doğu sınırı düzgün bir L/köşe silueti oluşturur; VenueWallPlanner
-        // yalnız bu dış sınırlara duvar çizer (oda içine kesen/çakışan duvar yok).
+        // Görsel düzeltme (duvar yerleşimi): odalar ana salona tam kenar
+        // paylaşacak biçimde bitişik yerleştirilir (köşe teması / diagonal boşluk
+        // yok). T1: Bar ana salonun sağ duvarına, Tuvalet Bar'ın altına ve ana
+        // salonun sağ-alt sınırına, Paravan ana salonun ön-sol kenarına bitişir.
+        // Böylece zemin tek parça akar, sağ duvar (ana salon + bar) tek düz çizgi
+        // olur; ortada kopuk zemin adası / ön panel kalmaz.
         private static VenueLayout BuildTier1()
         {
             return Build(VenueTier.Tier1, new[]
             {
                 Room(RoomKind.MainHall, 0, 0),
-                Room(RoomKind.Bar, 10, -1),
-                Room(RoomKind.ToiletCloakroom, 13, 4),
+                Room(RoomKind.Bar, 10, 0),
+                Room(RoomKind.ToiletCloakroom, 10, 5),
                 Room(RoomKind.FrontParavan, 2, 8)
             });
         }
 
+        // T2: ana salon + slot salon üst sırada; sağda ön paravan + tuvalet;
+        // alt sırada VIP + bar + kasa + gizli giriş. Tüm odalar kenar paylaşır,
+        // ayak izi deliksizdir (her satır 0'dan başlar, genişlik artmaz) ve bar
+        // ana salon/VIP/kasa arasında bitişiktir (ayrık bar adası yok).
         private static VenueLayout BuildTier2()
         {
             return Build(VenueTier.Tier2, new[]
             {
                 Room(RoomKind.MainHall, 0, 0),
                 Room(RoomKind.SlotSalon, 10, 0),
+                Room(RoomKind.FrontParavan, 18, 0),
+                Room(RoomKind.ToiletCloakroom, 18, 4),
                 Room(RoomKind.VipRoom, 0, 8),
-                Room(RoomKind.HiddenEntrance, 6, 8),
-                Room(RoomKind.Bar, 12, 8),
-                Room(RoomKind.FrontParavan, 6, 12),
-                Room(RoomKind.CashOffice, 11, 13),
-                Room(RoomKind.ToiletCloakroom, 0, 14)
+                Room(RoomKind.Bar, 6, 8),
+                Room(RoomKind.CashOffice, 12, 8),
+                Room(RoomKind.HiddenEntrance, 17, 8)
             });
         }
 
+        // T3: kompakt tek salon + açık podyum: üstte ana salon + slot, ortada
+        // VIP + sahne + gizli giriş, altta bar + kasa, en önde paravan + tuvalet.
+        // Merdiven ayak izi ve kopuk odalar kaldırıldı; podyumun önü açık.
         private static VenueLayout BuildTier3()
         {
             return Build(VenueTier.Tier3, new[]
@@ -539,11 +554,11 @@ namespace HouseEdge.Simulation
                 Room(RoomKind.SlotSalon, 10, 0),
                 Room(RoomKind.VipRoom, 0, 8),
                 Room(RoomKind.Stage, 6, 8),
-                Room(RoomKind.FrontParavan, 14, 8),
-                Room(RoomKind.CashOffice, 14, 14),
-                Room(RoomKind.ToiletCloakroom, 10, 14),
-                Room(RoomKind.HiddenEntrance, 6, 14),
-                Room(RoomKind.Bar, 0, 14)
+                Room(RoomKind.HiddenEntrance, 14, 8),
+                Room(RoomKind.Bar, 0, 14),
+                Room(RoomKind.CashOffice, 6, 14),
+                Room(RoomKind.FrontParavan, 0, 19),
+                Room(RoomKind.ToiletCloakroom, 5, 19)
             });
         }
 

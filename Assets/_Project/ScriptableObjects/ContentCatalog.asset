@@ -67,7 +67,7 @@ MonoBehaviour:
     SatisfactionDropPerToleranceExcess: 6
     SatisfactionComfortBonusPerPoint: 0.25
     SatisfactionSecurityBonusPerPoint: 0.2
-    StreetCaughtStakeLossRatio: 0.05
+    StreetCaughtStakeLossRatio: 0.25
     PassiveVenueIncomeRatio: 0.6
     PassiveHeatPerTier1: 1
     PassiveHeatPerTier2: 2
@@ -91,10 +91,10 @@ MonoBehaviour:
     SatisfactionGenerosityBonusCap: 8
     SatisfactionDealerSkillBonusPerPoint: 1.5
     ReputationChangeDivisor: 10
-    BarGrossSpendPerCustomer: 14
+    BarGrossSpendPerCustomer: 18
     BarNetMarginFraction: 0.6
     BarServiceSatisfactionBonus: 2
-    WaiterBarMultiplier: 1.1
+    WaiterBarMultiplier: 1.25
     StreetVenueReadyCash: 3000
     StreetHandsPerNight: 12
     StreetBetFractionOfBankroll: 0.15
@@ -102,7 +102,7 @@ MonoBehaviour:
     StreetBetMax: 400
     StreetNightStipendCash: 30
     StreetCheatSuccessChance: 0.72
-    StreetCheatCatchChancePerAttempt: 0.025
+    StreetCheatCatchChancePerAttempt: 0.04
     StreetCatchDifficultyRiskPerPoint: 0.015
     StreetCatchBetRiskMax: 0.2
     StreetCatchAttentionRiskMax: 0.15
@@ -168,7 +168,7 @@ MonoBehaviour:
     MaxRtp: 1
     DefaultRtp: 0.95
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: hilo_tie_house
       DisplayNameEn: Tie loses to the house
@@ -182,7 +182,7 @@ MonoBehaviour:
       DealerHitsSoft17: 0
     - Id: street_standard
       DisplayNameEn: "Street table \u2014 regulars' odds"
-      HouseEdge: -0.05
+      HouseEdge: -0.024695039
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []
@@ -200,7 +200,7 @@ MonoBehaviour:
     MaxRtp: 0.972973
     DefaultRtp: 0.972973
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: roulette_european
       DisplayNameEn: European (single zero)
@@ -227,7 +227,7 @@ MonoBehaviour:
     MaxRtp: 0.97
     DefaultRtp: 0.9
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants: []
     SlotSymbols:
     - SymbolId: cherry
@@ -260,25 +260,52 @@ MonoBehaviour:
     CanPlayerPlay: 1
     MinRtp: 0.976
     MaxRtp: 0.991
-    DefaultRtp: 0.991
+    DefaultRtp: 0.9783
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
+    - Id: blackjack_6_5
+      DisplayNameEn: Blackjack pays 6:5
+      HouseEdge: 0.021700025
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
     - Id: blackjack_3_2
       DisplayNameEn: Blackjack pays 3:2
       HouseEdge: 0.009000003
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
-    - Id: blackjack_6_5
-      DisplayNameEn: Blackjack pays 6:5
-      HouseEdge: 0.021700025
+    SlotSymbols: []
+    WheelSlices: []
+  - Id: craps_table
+    Kind: 2
+    DisplayNameEn: Barbut Table
+    MinTier: 1
+    Wave: 2
+    IsStreetGame: 0
+    RequiresDealer: 1
+    CanBeRigged: 1
+    CanPlayerPlay: 1
+    MinRtp: 0.8333333
+    MaxRtp: 0.9166667
+    DefaultRtp: 0.9166667
+    StreetCheatSuccessChance: 0.72
+    StreetCatchChancePerAttempt: 0.04
+    RuleVariants:
+    - Id: seven_half_refund
+      DisplayNameEn: Seven refunds half the stake
+      HouseEdge: 0.083333336
+      PayoutMultiplierOverride: 0
+      DealerHitsSoft17: 0
+    - Id: seven_house_wins
+      DisplayNameEn: Seven loses to the house
+      HouseEdge: 0.16666667
       PayoutMultiplierOverride: 0
       DealerHitsSoft17: 0
     SlotSymbols: []
     WheelSlices: []
   - Id: wheel_of_fortune
     Kind: 6
-    DisplayNameEn: Wheel of Fortune
+    DisplayNameEn: Prize Wheel
     MinTier: 1
     Wave: 2
     IsStreetGame: 0
@@ -289,7 +316,7 @@ MonoBehaviour:
     MaxRtp: 0.9
     DefaultRtp: 0.9
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: wheel_rtp90
       DisplayNameEn: Wheel RTP 90%
@@ -396,7 +423,7 @@ MonoBehaviour:
     MaxRtp: 0.97
     DefaultRtp: 0.95
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants: []
     SlotSymbols: []
     WheelSlices: []
@@ -413,7 +440,7 @@ MonoBehaviour:
     MaxRtp: 0.97
     DefaultRtp: 0.95
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: mines_5
       DisplayNameEn: 5 mines
@@ -445,7 +472,7 @@ MonoBehaviour:
     MaxRtp: 0.9905
     DefaultRtp: 0.9451
     StreetCheatSuccessChance: 0.72
-    StreetCatchChancePerAttempt: 0.025
+    StreetCatchChancePerAttempt: 0.04
     RuleVariants:
     - Id: vp_6_5
       DisplayNameEn: 6/5 (Full House 6, Flush 5)
@@ -477,7 +504,7 @@ MonoBehaviour:
     MaxRtp: 1
     DefaultRtp: 1
     StreetCheatSuccessChance: 0.75
-    StreetCatchChancePerAttempt: 0.02
+    StreetCatchChancePerAttempt: 0.03
     RuleVariants:
     - Id: seven_house_wins
       DisplayNameEn: Seven loses to the house
@@ -509,10 +536,10 @@ MonoBehaviour:
     MaxRtp: 1.05
     DefaultRtp: 1.05
     StreetCheatSuccessChance: 0.6
-    StreetCatchChancePerAttempt: 0.045
+    StreetCatchChancePerAttempt: 0.065
     RuleVariants:
     - Id: fair
-      DisplayNameEn: Street odds (x3.15)
+      DisplayNameEn: "Street odds (3.15\xD7)"
       HouseEdge: -0.05
       PayoutMultiplierOverride: 3.15
       DealerHitsSoft17: 0
@@ -531,7 +558,7 @@ MonoBehaviour:
     MaxRtp: 1.05
     DefaultRtp: 1.05
     StreetCheatSuccessChance: 0.8
-    StreetCatchChancePerAttempt: 0.015
+    StreetCatchChancePerAttempt: 0.025
     RuleVariants:
     - Id: standard
       DisplayNameEn: Standard
@@ -565,10 +592,10 @@ MonoBehaviour:
     Wave: 1
     Theme: 0
   - Id: street_craps_table
-    DisplayNameEn: Street Craps Table
+    DisplayNameEn: Barbut Table
     Category: 1
     GameKind: 2
-    PriceStandard: 300
+    PriceStandard: 1200
     NightlyUpkeep: 0
     WidthCells: 2
     HeightCells: 2
@@ -581,7 +608,7 @@ MonoBehaviour:
     IsMachine: 0
     RequiresDealer: 1
     DurabilityLossPerNight: 4
-    HandleFactor: 2.2
+    HandleFactor: 1.6
     HandleCapPerCustomer: 1500
     JackpotAmount: 0
     MinTier: 1
@@ -591,8 +618,8 @@ MonoBehaviour:
     DisplayNameEn: Slot Machine
     Category: 1
     GameKind: 5
-    PriceStandard: 800
-    NightlyUpkeep: 15
+    PriceStandard: 1000
+    NightlyUpkeep: 45
     WidthCells: 1
     HeightCells: 1
     Capacity: 1
@@ -611,10 +638,10 @@ MonoBehaviour:
     Wave: 1
     Theme: 0
   - Id: wheel_of_fortune
-    DisplayNameEn: Wheel of Fortune
+    DisplayNameEn: Prize Wheel
     Category: 1
     GameKind: 6
-    PriceStandard: 1000
+    PriceStandard: 2200
     NightlyUpkeep: 5
     WidthCells: 2
     HeightCells: 2
@@ -683,7 +710,7 @@ MonoBehaviour:
     DisplayNameEn: Rocket (Crash Machine)
     Category: 1
     GameKind: 9
-    PriceStandard: 1200
+    PriceStandard: 900
     NightlyUpkeep: 20
     WidthCells: 1
     HeightCells: 1
@@ -706,7 +733,7 @@ MonoBehaviour:
     DisplayNameEn: Mines Machine
     Category: 1
     GameKind: 10
-    PriceStandard: 1000
+    PriceStandard: 800
     NightlyUpkeep: 15
     WidthCells: 1
     HeightCells: 1
@@ -753,7 +780,7 @@ MonoBehaviour:
     Category: 2
     GameKind: 0
     PriceStandard: 900
-    NightlyUpkeep: 10
+    NightlyUpkeep: 5
     WidthCells: 2
     HeightCells: 1
     Capacity: 0
@@ -1369,6 +1396,52 @@ MonoBehaviour:
     MinTier: 1
     Wave: 1
     Theme: 0
+  - Id: bar_shelf_bottles
+    DisplayNameEn: Bar Shelf Bottles
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
+  - Id: stage_podium_decor
+    DisplayNameEn: Stage Podium Decor
+    Category: 0
+    GameKind: 0
+    PriceStandard: 0
+    NightlyUpkeep: 0
+    WidthCells: 2
+    HeightCells: 1
+    Capacity: 0
+    Attraction: 0
+    Comfort: 0
+    Security: 0
+    Concealment: 0
+    CanBreak: 0
+    IsMachine: 0
+    RequiresDealer: 0
+    DurabilityLossPerNight: 4
+    HandleFactor: 1
+    HandleCapPerCustomer: 0
+    JackpotAmount: 0
+    MinTier: 1
+    Wave: 1
+    Theme: 0
   rooms:
   - Id: main_hall
     DisplayNameEn: Main Hall
@@ -1416,7 +1489,7 @@ MonoBehaviour:
     DisplayNameEn: Bar
     Kind: 4
     InstallCost: 1200
-    NightlyRentIncrease: 40
+    NightlyRentIncrease: 25
     GridWidth: 6
     GridHeight: 5
     MinTier: 1
@@ -1782,7 +1855,7 @@ MonoBehaviour:
     WageMax: 200
     HasRequiredRoom: 0
     RequiredRoomKind: 0
-    MinTier: 3
+    MinTier: 2
     Wave: 2
     IsAvailableAtStart: 0
   - Id: artist
@@ -2853,7 +2926,7 @@ MonoBehaviour:
     HasRequiredFlag: 0
   - Id: decision_hasan_amca_again
     TitleEn: Hasan Amca Is Back Again
-    BodyEn: Hasan Amca arrives with his usual polite nod and his small, careful stake folded in a handkerchief. Your staff know his tea order and his chair. You know what this money was meant for, and so, quietly, does he. Tonight, like every night, the door is yours to open or close.
+    BodyEn: Hasan Amca ("Uncle Hasan" to the regulars) arrives with his usual polite nod and his small, careful stake folded in a handkerchief. Your staff know his tea order and his chair. You know what this money was meant for, and so, quietly, does he. Tonight, like every night, the door is yours to open or close.
     SpeakerNameEn: Hasan Amca
     PortraitId: hasan_amca
     IconId: 
@@ -3328,8 +3401,8 @@ MonoBehaviour:
     HasRequiredFlag: 0
   - Id: decision_loan_shark_collectors_at_door
     TitleEn: Riza's Men Are at the Door
-    BodyEn: Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Tefeci Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.
-    SpeakerNameEn: Tefeci Riza
+    BodyEn: Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.
+    SpeakerNameEn: Riza
     PortraitId: tefeci_riza
     IconId: 
     Kind: 1
@@ -5264,7 +5337,7 @@ MonoBehaviour:
     RewardFeatureId: city_map
     RewardTitleId: 
   - Id: street_cheats_3
-    DisplayNameEn: Clean Fingers
+    DisplayNameEn: Clean Getaway
     DescriptionEn: Pull off 3 street cheats without getting caught.
     Metric: 1
     Threshold: 3

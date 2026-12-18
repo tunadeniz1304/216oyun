@@ -337,7 +337,9 @@ namespace HouseEdge.Tests.UXDEF
             Vector2 expectedRef = InstantEventPinLayout.OrthographicWorldToReference(
                 world, cameraPos, framing.OrthoSize, 16f / 9f);
             // Ana salon ekranın üst-sağ PLAN bölgesinde değil, diorama merkezinde.
-            Assert.That(expectedRef.x, Is.InRange(620f, 850f), "hedef yatayda ana salon");
+            // (V01/V02: T1'de Bar ana salona sağdan bitişince diorama sınırları
+            // hafif sağa genişledi; ana salon hâlâ görünür alanın sol-orta bandında.)
+            Assert.That(expectedRef.x, Is.InRange(620f, 880f), "hedef yatayda ana salon");
             Assert.That(expectedRef.y, Is.InRange(380f, 540f), "hedef dikeyde ana salon");
 
             int[][] resolutions = { new[] { 1024, 576 }, new[] { 1920, 1080 } };

@@ -25,7 +25,7 @@ MonoBehaviour:
   MaxRtp: 1.05
   DefaultRtp: 1.05
   StreetCheatSuccessChance: 0.8
-  StreetCatchChancePerAttempt: 0.015
+  StreetCatchChancePerAttempt: 0.025
   RuleVariants:
   - Id: standard
     DisplayNameEn: Standard

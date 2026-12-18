@@ -839,7 +839,7 @@
     "titleEn": "Hasan Amca Is Back Again",
     "portraitKey": "hasan_amca",
     "wave": 2,
-    "bodyEn": "Hasan Amca arrives with his usual polite nod and his small, careful stake folded in a handkerchief. Your staff know his tea order and his chair. You know what this money was meant for, and so, quietly, does he. Tonight, like every night, the door is yours to open or close.",
+    "bodyEn": "Hasan Amca (\"Uncle Hasan\" to the regulars) arrives with his usual polite nod and his small, careful stake folded in a handkerchief. Your staff know his tea order and his chair. You know what this money was meant for, and so, quietly, does he. Tonight, like every night, the door is yours to open or close.",
     "conditions": {
       "minTier": 1,
       "maxTier": null,
@@ -2123,7 +2123,7 @@
     "titleEn": "Riza's Men Are at the Door",
     "portraitKey": "tefeci_riza",
     "wave": 2,
-    "bodyEn": "Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Tefeci Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.",
+    "bodyEn": "Two polite men in heavy coats are waiting by your door with their hats in their hands and your name on a scrap of paper. Riza's money has come due, and his patience - his most famous product - has officially expired. The queue off the street has gone very quiet.",
     "conditions": {
       "minTier": 1,
       "maxTier": null,

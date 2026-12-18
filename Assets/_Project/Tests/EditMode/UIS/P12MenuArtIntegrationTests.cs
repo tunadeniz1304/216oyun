@@ -163,16 +163,36 @@ namespace HouseEdge.Tests
         }
 
         [Test]
-        public void P12NecmiPortraits_AreNotImportedIntoGenerated()
+        public void P13NecmiEmotionPortraits_AreKeyed768x1024RgbaPngs()
         {
-            string[] excluded =
+            // P12'nin uyumsuz Necmi portreleri (ART-REV-01..03) P13'te yeniden
+            // uretilip keyed seffaf PNG olarak entegre edildi. .meta dosyalari
+            // Unity import'unda olusur; burada yalniz PNG sozlesmesi denetlenir.
+            string[] keys =
             {
                 "necmi_emotion_pleased", "necmi_emotion_neutral", "necmi_emotion_angry"
             };
-            for (int i = 0; i < excluded.Length; i++)
+            for (int i = 0; i < keys.Length; i++)
             {
-                Assert.IsFalse(File.Exists(Path.Combine(GeneratedDir, excluded[i] + ".png")),
-                    "P12 Necmi portresi kullanılmamalı: " + excluded[i]);
+                string path = Path.Combine(GeneratedDir, keys[i] + ".png");
+                Assert.IsTrue(File.Exists(path), "P13 Necmi duygu portresi yok: " + keys[i]);
+                Assert.Greater(new FileInfo(path).Length, 200 * 1024, keys[i] + " placeholder degil");
+                byte[] header = ReadPngHeader(path);
+                Assert.AreEqual(768, PngWidth(header), keys[i] + " genislik");
+                Assert.AreEqual(1024, PngHeight(header), keys[i] + " yukseklik");
+                Assert.AreEqual(6, header[25], keys[i] + " RGBA keyed olmali");
+            }
+            // Eski Necmi portreleri (telefon, egitim, karar karti, ara sahne)
+            // kendi adlariyla korunur.
+            string[] legacy =
+            {
+                "chr_kara_necmi_portrait_neutral", "chr_kara_necmi_portrait_serious",
+                "chr_kara_necmi_portrait_teasing"
+            };
+            for (int i = 0; i < legacy.Length; i++)
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(GeneratedDir, legacy[i] + ".png")),
+                    "Eski Necmi portresi korunmali: " + legacy[i]);
             }
         }
 

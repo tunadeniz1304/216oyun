@@ -1125,7 +1125,8 @@ namespace HouseEdge.UI
                 UiLayoutRect chipRect = MiniGameVisualLayout.HiLoMultiplierChip;
                 Image chipBack = MiniGameUiStyle.CreatePanel(table, "HiLoMultiplierChip", MiniGameUiStyle.Gold,
                     MiniGameJuice.GainGold, chipRect.X, chipRect.Y, chipRect.Width, chipRect.Height, 0.95f);
-                _hiLoMultiplierText = MiniGameUiStyle.CreateText(chipBack.transform, "HiLoMultiplierText", "x1.00", 22f,
+                _hiLoMultiplierText = MiniGameUiStyle.CreateText(chipBack.transform, "HiLoMultiplierText",
+                    HudTextFormatter.FormatMultiplier(1f), 22f,
                     MiniGameUiStyle.Ink);
                 _hiLoMultiplierText.fontStyle = FontStyles.Bold;
                 _hiLoMultiplierText.alignment = TextAlignmentOptions.Center;
@@ -1236,7 +1237,7 @@ namespace HouseEdge.UI
                 _hiLoHistory.Clear();
                 _hiLoSeenKey = "";
                 UiLookup.SetText(_hiLoPotText, "POT: $0");
-                UiLookup.SetText(_hiLoMultiplierText, "x1.00");
+                UiLookup.SetText(_hiLoMultiplierText, HudTextFormatter.FormatMultiplier(1f));
                 UiLookup.SetText(_hiLoInfoText, "Place your bet and press SIT DOWN");
                 SetHiLoCard(null, true);
                 ApplyHiLoWinStyle(false);
@@ -1271,9 +1272,8 @@ namespace HouseEdge.UI
                 shownPot = Math.Max(0, session.GetCashOutAmount());
             }
             UiLookup.SetText(_hiLoPotText, "POT: " + HudTextFormatter.FormatCash(shownPot));
-            UiLookup.SetText(_hiLoMultiplierText,
-                "x" + session.CurrentMultiplier.ToString("0.00", CultureInfo.InvariantCulture));
-            string info = "Multiplier x" + session.CurrentMultiplier.ToString("0.00", CultureInfo.InvariantCulture);
+            UiLookup.SetText(_hiLoMultiplierText, HudTextFormatter.FormatMultiplier(session.CurrentMultiplier));
+            string info = "Multiplier " + HudTextFormatter.FormatMultiplier(session.CurrentMultiplier);
             if (session.State == MiniGameSessionState.AwaitingAction)
             {
                 info = "Pick HIGHER or LOWER";
@@ -2344,7 +2344,7 @@ namespace HouseEdge.UI
                 MiniGameUiStyle.PlaceFixed(payTitle.gameObject, 8f, 14f, 274f, 28f);
                 string[] symbolIds = { "seven", "bar", "bell", "lemon", "cherry", "diamond" };
                 string[] labels = { "7 · 7 · 7", "BAR", "BELL", "LEMON", "CHERRY", "DIAMOND" };
-                string[] payouts = { "x120", "x50", "x20", "x12", "x8", "x800" };
+                string[] payouts = { "×120", "×50", "×20", "×12", "×8", "×800" };
                 for (int i = 0; i < symbolIds.Length; i++)
                 {
                     float rowY = 54f + i * 58f;
@@ -2380,7 +2380,7 @@ namespace HouseEdge.UI
                     cabRect.X, cabRect.Y, cabRect.Width, cabRect.Height, slotCabinetSprite != null);
                 if (cabinet != null) cabinet.transform.SetSiblingIndex(2);
 
-                // UI-G4: üst tabela (BOŞ alanı doldurur) — "TOP PAY x800" altın plaka.
+                // UI-G4: üst tabela (BOŞ alanı doldurur) — "TOP PAY ×800" altın plaka.
                 UiLayoutRect marqueeRect = MiniGameVisualLayout.SlotMarquee;
                 Image marquee = MiniGameUiStyle.CreatePanel(root, "SlotMarquee", new Color32(0x2A, 0x0F, 0x12, 0xD9),
                     MiniGameJuice.GainGold, marqueeRect.X, marqueeRect.Y,
@@ -2391,7 +2391,7 @@ namespace HouseEdge.UI
                 MiniGameUiStyle.CreateImage(marquee.transform, "MarqueeCoinRight", coinIcon,
                     MiniGameUiStyle.Gold, marqueeRect.Width - 42f, 18f, 30f, 30f, true);
                 TextMeshProUGUI marqueeTitle = MiniGameUiStyle.CreateText(marquee.transform, "MarqueeTitle",
-                    "TOP PAY x800", 26f, MiniGameJuice.GainGold);
+                    "TOP PAY ×800", 26f, MiniGameJuice.GainGold);
                 marqueeTitle.fontStyle = FontStyles.Bold;
                 marqueeTitle.alignment = TextAlignmentOptions.Center;
                 marqueeTitle.characterSpacing = 1.5f;
@@ -2468,7 +2468,7 @@ namespace HouseEdge.UI
                         footerRect.Width * 0.5f - 62f + i * 26f, 10f, 20f, 20f, true);
                 }
                 TextMeshProUGUI footerText = MiniGameUiStyle.CreateText(footer.transform, "SlotFooterText",
-                    "PAYS LEFT TO RIGHT · x800 TOP", 18f, MiniGameUiStyle.Cream);
+                    "PAYS LEFT TO RIGHT · ×800 TOP", 18f, MiniGameUiStyle.Cream);
                 footerText.fontStyle = FontStyles.Bold;
                 footerText.alignment = TextAlignmentOptions.Center;
                 MiniGameUiStyle.PlaceFixed(footerText.gameObject, 8f, 40f, footerRect.Width - 16f, 30f);

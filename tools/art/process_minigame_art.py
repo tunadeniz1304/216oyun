@@ -22,7 +22,7 @@ import sys
 from collections import deque
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 
 # ------------------------------------------------------------------ ortak yardimcilar
@@ -546,6 +546,107 @@ def process_dice_sheet(src, dst):
     return sheet
 
 
+def _resize_rgba_premultiplied(im, size):
+    """RGBA'yi alfa ile carpip LANCZOS ile kucultur; saydam kenarda koyu hale olmaz."""
+    arr = np.array(im.convert("RGBA")).astype(np.float32)
+    alpha = arr[:, :, 3:4] / 255.0
+    prem = np.concatenate([arr[:, :, :3] * alpha, arr[:, :, 3:4]], axis=2)
+    chans = []
+    for c in range(4):
+        ch = Image.fromarray(np.clip(prem[:, :, c], 0, 255).astype(np.uint8), "L")
+        chans.append(np.array(ch.resize(size, Image.Resampling.LANCZOS)).astype(np.float32))
+    out_a = chans[3]
+    out_rgb = np.stack(chans[0:3], axis=2) / np.maximum((out_a / 255.0)[:, :, None], 1e-3)
+    out = np.concatenate([np.clip(out_rgb, 0, 255), out_a[:, :, None]], axis=2).astype(np.uint8)
+    out[out[:, :, 3] < 4] = 0
+    return Image.fromarray(out, "RGBA")
+
+
+def derive_barbut_dice_tray(table_im, canvas_w=440, canvas_h=150, margin=2):
+    """Barbut masa gorselinden seffaf zeminli tepsi sprite'i turetir.
+
+    Kaynak tablada cuha + kesikli sari kilavuz cerceve pişmiş durumdadir; eski
+    dilim bunlarla birlikte kesiliyordu (opak yesil dikdortgen yama). Burada
+    yalniz tepsi (ahsa cerceve), zar kabi ve iki fis/yuvarlak (buyuk bagli
+    bilesenler) secilir; cuha, kesikli cizgi ve masa cercevesi seffaf kalir.
+    Tepsinin ici de seffaftir; oyunun kendi cuhasi arkadan gorunur.
+    """
+    rgb_full = np.array(table_im.convert("RGB"))
+    arr = rgb_full.astype(np.int16)
+    H, W = arr.shape[:2]
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    # Cuha (yesil baskin; uzerindeki koyu golsler dahil) arka plan sayilir.
+    felt = (g > r + 8) & (g >= b + 2) & (g > 35)
+    fg = ~felt
+    # Arama bolgesi: masa ahsa cercevesinin icinde kalan cuha alani.
+    x0, x1 = int(round(W * 0.08)), int(round(W * 0.94))
+    y0, y1 = int(round(H * 0.21)), int(round(H * 0.86))
+    reg = fg[y0:y1, x0:x1]
+    rh, rw = reg.shape
+    lab = np.zeros((rh, rw), np.int32)
+    keep = np.zeros((H, W), bool)
+    cur = 0
+    for yy in range(rh):
+        for xx in range(rw):
+            if not reg[yy, xx] or lab[yy, xx]:
+                continue
+            cur += 1
+            q = deque([(yy, xx)])
+            lab[yy, xx] = cur
+            pts = []
+            touches_border = False
+            while q:
+                cy, cx = q.popleft()
+                pts.append((cy, cx))
+                if cx == 0 or cy == 0 or cx == rw - 1 or cy == rh - 1:
+                    touches_border = True
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    ny, nx = cy + dy, cx + dx
+                    if 0 <= ny < rh and 0 <= nx < rw and reg[ny, nx] and not lab[ny, nx]:
+                        lab[ny, nx] = cur
+                        q.append((ny, nx))
+            if len(pts) < 1200 or touches_border:
+                continue  # kesikli cizgi parcalari / masa cercevesi
+            min_x = min(p[1] for p in pts) + x0
+            min_y = min(p[0] for p in pts) + y0
+            max_y = max(p[0] for p in pts) + y0
+            if len(pts) < 4000 and min_x > W * 0.72 and min_y > H * 0.68 and max_y > H * 0.78:
+                continue  # kucuk tebesir cubugu: kadraj oranini bozmasin
+            for py, px in pts:
+                keep[py + y0, px + x0] = True
+    if not keep.any():
+        return Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    ys, xs = np.where(keep)
+    bx0, bx1, by0, by1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+    pad = 12
+    cx0, cx1 = max(0, bx0 - pad), min(W, bx1 + pad)
+    cy0, cy1 = max(0, by0 - pad), min(H, by1 + pad)
+    obj = keep[cy0:cy1, cx0:cx1]
+    rgb = rgb_full[cy0:cy1, cx0:cx1]
+    h, w = obj.shape
+    # Yumusak temas golgesi: nesne silueti (+4,+6 px kaydirilmis) blur x 0.42.
+    m_img = Image.fromarray((obj * 255).astype(np.uint8), "L")
+    sh_arr = np.array(m_img.filter(ImageFilter.GaussianBlur(7))).astype(np.float32) / 255.0
+    sh_arr = np.roll(sh_arr, 6, axis=0)
+    sh_arr = np.roll(sh_arr, 4, axis=1)
+    rgba = np.zeros((h, w, 4), np.uint8)
+    rgba[:, :, 3] = np.clip(sh_arr * 255.0 * 0.42, 0, 255).astype(np.uint8)
+    rgba[obj, 0:3] = rgb[obj]
+    rgba[obj, 3] = 255
+    src = Image.fromarray(rgba, "RGBA")
+    alpha = rgba[:, :, 3]
+    ys, xs = np.where(alpha > 0)
+    src = src.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    sw, sh = src.size
+    scale = min((canvas_w - 2 * margin) / float(sw), (canvas_h - 2 * margin) / float(sh))
+    nw = max(1, int(round(sw * scale)))
+    nh = max(1, int(round(sh * scale)))
+    small = _resize_rgba_premultiplied(src, (nw, nh))
+    canvas = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    canvas.alpha_composite(small, ((canvas_w - nw) // 2, (canvas_h - nh) // 2))
+    return canvas
+
+
 def process_barbut_table_tray(src, dst):
     im = load_rgba(src)
     im = im.resize((1344, 756), Image.Resampling.LANCZOS)
@@ -555,12 +656,11 @@ def process_barbut_table_tray(src, dst):
     save_png(out, dst)
     write_single_meta(dst)
 
-    # Street barbut zar tepsisi (440x150 rect) icin tablanin merkezinden turetilmis
-    # 2.93:1 tepsi dilimi: tepsi + zar kabi + kenar fişleri; ayni oran, esneme yok.
-    raw = load_rgba(src)
-    crop = raw.crop((195, 343, 2525, 1139)).resize((440, 150), Image.Resampling.LANCZOS)
+    # Street barbut zar tepsisi (440x150 rect): cuha/kilavuz cizgisi seffaf,
+    # yalniz tepsi + zar kabi + fisler; 2.93:1 oran korunur.
+    tray = derive_barbut_dice_tray(out)
     out2 = os.path.join(os.path.dirname(dst), "mg_barbut_dice_tray_a.png")
-    save_png(crop, out2)
+    save_png(tray, out2)
     # Border 0: Image.Type.Sliced esit/non-uniform esneme yapmaz; oran birebir.
     write_single_meta(out2)
     return out

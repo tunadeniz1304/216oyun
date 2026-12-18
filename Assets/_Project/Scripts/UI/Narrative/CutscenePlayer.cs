@@ -65,6 +65,7 @@ namespace HouseEdge.UI
         private Image _frameImage;
         private GameObject _portraitRoot;
         private Image _portraitImage;
+        private Button _skipButton;
         private bool _finishedRaised;
         private readonly NarrativeModalChrome _chrome = new NarrativeModalChrome();
 
@@ -211,6 +212,8 @@ namespace HouseEdge.UI
                 AudioManager.Click();
                 Skip();
             });
+            _skipButton = UiLookup.FindComponent<Button>(transform, "SkipButton");
+            if (_skipButton != null) UiFocusRing.Ensure(_skipButton.gameObject);
             gameObject.SetActive(false);
         }
 
@@ -259,6 +262,8 @@ namespace HouseEdge.UI
             transform.SetAsLastSibling();
             _chrome.Apply(gameObject);
             RefreshFrame();
+            // A11Y18-01: cutscene SKIP düğmesi odaklanabilir; Space ilerletir, Esc/SKIP kapatır.
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "SkipButton" }, delegate { Skip(); });
         }
 
         /// <summary>Bir sonraki kareye gec; son kareden sonra oynatici kapanir.</summary>
@@ -331,6 +336,7 @@ namespace HouseEdge.UI
 
         private void Finish()
         {
+            FocusNavigator.CloseScope(this);
             _chrome.Restore();
             gameObject.SetActive(false);
             if (!_finishedRaised)

@@ -220,6 +220,46 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
+        public void RefreshAvailability_UpdatesStalePinAfterCashChanges()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStreetState(600, false);
+            IReadOnlyList<CityMapPin> pins = CityMapPinCatalog.GetPins(state, catalog);
+            CityMapPin pin = FindPin(pins, "venue_tier1_harbor");
+
+            Assert.That(pin, Is.Not.Null);
+            Assert.That(pin.CanBuy, Is.False);
+            Assert.That(pin.LockReasonEn, Is.EqualTo("Need $1,500."));
+            Assert.That(CityMapPinCatalog.GetPinLabelEn(pin), Does.Contain("LOCKED"));
+
+            // QA18: harita acikken kasa artarsa (top-up/pasif gelir) eski pin
+            // aninda satin alinabilir hale gelmeli; LOCKED etiketi kalkmali.
+            state.Resources.Cash = 3000;
+            CityMapPinCatalog.RefreshAvailability(pins, state, catalog);
+
+            Assert.That(pin.Kind, Is.EqualTo(CityMapPinKind.ForSale));
+            Assert.That(pin.CanBuy, Is.True, "guncel nakit fiyati karsiliyor");
+            Assert.That(pin.LockReasonEn, Is.Empty);
+            Assert.That(pin.ShortLabelEn, Does.Not.Contain("locked"));
+            Assert.That(CityMapPinCatalog.GetPinLabelEn(pin), Does.Not.Contain("LOCKED"));
+            Assert.That(pin.TitleEn, Is.EqualTo("Harbor · Tier 1 · Back Room"));
+
+            // Kasa tekrar duserse kilit geri gelir (tek yonlu bayatlik yok).
+            state.Resources.Cash = 700;
+            CityMapPinCatalog.RefreshAvailability(pins, state, catalog);
+
+            Assert.That(pin.CanBuy, Is.False);
+            Assert.That(pin.LockReasonEn, Is.EqualTo("Need $1,500."));
+            Assert.That(CityMapPinCatalog.GetPinLabelEn(pin), Does.Contain("LOCKED"));
+
+            // Kilitli ust basamak pinleri satin alinabilir olmaz.
+            CityMapPin tier2 = FindPin(pins, "venue_tier2_market");
+            Assert.That(tier2, Is.Not.Null);
+            Assert.That(tier2.CanBuy, Is.False);
+            Assert.That(tier2.LockReasonEn, Is.Not.Empty);
+        }
+
+        [Test]
         public void GetLockReason_AlreadyOwned()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();

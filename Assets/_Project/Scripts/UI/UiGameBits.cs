@@ -500,7 +500,8 @@ namespace HouseEdge.UI
         {
             if (string.IsNullOrEmpty(text)) return UiGameIcon.Star;
             string lower = text.ToLowerInvariant();
-            if (lower.Contains("clean fingers") || lower.Contains("finger") || lower.Contains("mask")) return UiGameIcon.Mask;
+            if (lower.Contains("clean getaway") || lower.Contains("clean fingers") || lower.Contains("finger")
+                || lower.Contains("mask")) return UiGameIcon.Mask;
             if (lower.Contains("map")) return UiGameIcon.Map;
             if (lower.Contains("trash") || lower.Contains("pile")) return UiGameIcon.Trash;
             if (lower.Contains("dealer") || lower.Contains("staff") || lower.Contains("hire")) return UiGameIcon.Staff;
@@ -513,7 +514,7 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// "$188 / $500 · $312 to go" / "Clean Fingers 0/3" / "$1,440/500" metninden
+        /// "$188 / $500 · $312 to go" / "Clean Getaway 0/3" / "$1,440/500" metninden
         /// ilerleme oranı ve tamamlanma durumu. Metin iki sayı içermiyorsa false.
         /// </summary>
         public static bool TryObjectiveProgress(string text, out float fraction, out bool complete)

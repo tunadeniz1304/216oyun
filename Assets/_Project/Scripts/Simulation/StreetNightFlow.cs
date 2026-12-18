@@ -41,7 +41,8 @@ namespace HouseEdge.Simulation
 
         /// <summary>Bu gece Kara Necmi'den alınan faizsiz IOU tutarı (D-26); 0 = borç yok.</summary>
         public int LoanFromKaraNecmi = 0;
-        /// <summary>D-28: bu gece Necmi'nin ufak işlerinden alınan sabit ödeme; 0 = koşul yok.</summary>
+        /// <summary>D-28 + BAL18-03: bu gece Necmi'nin ufak işlerinden alınan kademeli ödeme
+        /// (el başına $5, 6 elde tavan $30); 0 = el oynanmadı.</summary>
         public int NecmiOddJobCash = 0;
         public bool CityMapUnlockedNow = false;
         /// <summary>Rapor sonrası harita durumu ve eşik tutarları (H-01/H-02 rapor satırı).</summary>
@@ -204,6 +205,16 @@ namespace HouseEdge.Simulation
             return _netWonPerGame.TryGetValue(kind, out v) ? v : 0;
         }
 
+        // BAL18-04: yakalanma cezası o gecenin TÜM sokak oyunlarındaki pozitif
+        // netini kapsar (sadece yakalanılan oyunun neti değil).
+        public int GetTotalWonTonight()
+        {
+            int total = 0;
+            foreach (KeyValuePair<GameKind, int> pair in _netWonPerGame)
+                if (pair.Value > 0) total += pair.Value;
+            return total;
+        }
+
         public void RecordHandResult(GameState state, GameKind kind, MiniGameRoundResult result)
         {
             if (state == null || result == null) return;
@@ -262,10 +273,15 @@ namespace HouseEdge.Simulation
 
         private int ApplyCaught(GameState state, GameKind kind, int bet)
         {
-            int penalty = _calculator.CalculateCaughtPenalty(bet, GetNetWon(kind), _balance);
+            // BAL18-04: ceza yakalanılan oyunun değil, o gecenin tüm sokak
+            // kazançlarının iadesi + bahsin %25'i (StreetCaughtStakeLossRatio).
+            int penalty = _calculator.CalculateCaughtPenalty(bet, GetTotalWonTonight(), _balance);
             state.Resources.Cash -= penalty;
             _penalties += penalty;
-            _netWonPerGame[kind] = 0;
+            // Bu gecenin tüm sokak net defteri sıfırlanır: ikinci bir yakalanma
+            // aynı kazancı tekrar cezalandırmaz.
+            var keys = new List<GameKind>(_netWonPerGame.Keys);
+            for (int i = 0; i < keys.Count; i++) _netWonPerGame[keys[i]] = 0;
             state.Street.CashEarnedTonight = TotalPositiveNet();
             _calculator.CloseGameForNight(state, kind);
             state.Career.StreetTimesCaught++;
@@ -279,16 +295,16 @@ namespace HouseEdge.Simulation
             // Başlamamış (ya da zaten kapatılmış) gecede rapor üretilmez: ikinci
             // "End night" çağrısı sahte raporla geceyi/autosave'i tekrar ilerletmez.
             if (!_begun) return null;
-            // D-28: Necmi'nin ufak işleri — o gece en az NecmiOddJobMinHands el
-            // oynandıysa gece sonunda sabit ödeme. IOU kontrolünden önce ödenir:
-            // geceyi çalışan oyuncunun kasası ödemeyle min bahsin üstüne çıkabilir.
+            // D-28 + BAL18-03: Necmi'nin ufak işleri kademeli ödeme — o gece oynanan
+            // her el için $5, 6 elde tavan (StreetNightStipendCash = $30). IOU
+            // kontrolünden önce ödenir: geceyi çalışan oyuncunun kasası ödemeyle
+            // min bahsin üstüne çıkabilir. 0 elle ödeme yoktur (farm engellenir).
             int stipendAmount = 0;
-            if (state.CurrentMode == NightMode.Street && !state.IsGameOver
-                && _balance != null && _balance.StreetNightStipendCash > 0
-                && state.Street.HandsPlayedTonight >= StreetGameRules.NecmiOddJobMinHands)
+            if (state.CurrentMode == NightMode.Street && !state.IsGameOver && _balance != null)
             {
-                stipendAmount = _balance.StreetNightStipendCash;
-                state.Resources.Cash += stipendAmount;
+                stipendAmount = StreetGameRules.CalculateNecmiOddJobCash(
+                    state.Street.HandsPlayedTonight, _balance.StreetNightStipendCash);
+                if (stipendAmount > 0) state.Resources.Cash += stipendAmount;
             }
             // D-26 ekonomi tabanı: sokak gecesi sonunda kasa min bahsin
             // altındaysa Kara Necmi faizsiz IOU verir ($100, 5 gecelik

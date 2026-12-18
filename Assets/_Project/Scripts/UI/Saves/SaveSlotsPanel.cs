@@ -26,6 +26,7 @@ namespace HouseEdge.UI
         private Transform _cardsRoot;
         private int _armedDeleteSlot = -1;
         private int _armedSaveSlot = -1;
+        private int _lastSavedSlotId = -1;
         private bool _saving;
 
         public event Action<int> SlotPicked;
@@ -90,6 +91,7 @@ namespace HouseEdge.UI
         {
             _saving = saving;
             _armedSaveSlot = -1;
+            _lastSavedSlotId = -1;
             GameObject backdrop = UiLookup.FindObject(transform, "BackdropImage");
             if (backdrop != null && backdrop.activeSelf != ShowsMenuBackdrop(saving))
                 backdrop.SetActive(ShowsMenuBackdrop(saving));
@@ -107,10 +109,13 @@ namespace HouseEdge.UI
                 UiPopTween panelTween = panel != null ? UiPopTween.Ensure(panel.gameObject) : tween;
                 panelTween.PlayPanelIntro();
             }
+            // A11Y18-01: kayıt yuvaları modalı ilk odak + odak tuzağı + Esc ile kapanır.
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "CloseButton" }, delegate { Close(); });
         }
 
         public void Close()
         {
+            FocusNavigator.CloseScope(this);
             if (!gameObject.activeSelf) return;
             gameObject.SetActive(false);
             if (Closed != null) Closed();
@@ -121,6 +126,11 @@ namespace HouseEdge.UI
             if (_cardsRoot == null) _cardsRoot = UiLookup.FindChild(transform, "CardsRoot");
             if (_cardsRoot == null) return;
             UiLookup.ClearChildren(_cardsRoot);
+            // 23c: save modunda yalnız 3 manuel slot vardır; kartları dikeyde
+            // ortalayarak alt bölümdeki büyük boşluğu dengeleriz (load modu 4 kart üstten).
+            var cardsLayout = _cardsRoot.GetComponent<VerticalLayoutGroup>();
+            if (cardsLayout != null)
+                cardsLayout.childAlignment = _saving ? TextAnchor.MiddleCenter : TextAnchor.UpperCenter;
             List<SaveSlotSummary> summaries = _session != null
                 ? _session.GetSlotSummaries()
                 : EmptySummaries();
@@ -200,7 +210,8 @@ namespace HouseEdge.UI
         public static readonly Color AutosaveSurface = UiTheme.Hex("24413F");
         public static readonly Color EmptySurface = UiTheme.Hex("1A2634");
         public static readonly Color CardHoverSurface = UiTheme.Hex("35485F");
-        public static readonly Color DateColor = UiTheme.Hex("93A3B3");
+        // A11Y18-05: kayıt tarihi koyu zeminlerde (autosave #24413F ~8.3:1, kart #2C3949 ~8.8:1).
+        public static readonly Color DateColor = UiTheme.ModalBodyText;
 
         /// <summary>Kartın durumu (renk/rozet/çerçeve seçimini belirler).</summary>
         public enum SlotCardState
@@ -230,8 +241,18 @@ namespace HouseEdge.UI
         /// <summary>Kasa çipi: binlik ayırıcılı ("$78,038").</summary>
         public static string FormatCashChip(int cash)
         {
-            return HudTextFormatter.FormatCash(cash);
+            // HCI18-04 / A11Y18-08: negatif kasa cipi kalici uyari sembolu tasir.
+            string formatted = HudTextFormatter.FormatCash(cash);
+            return cash < 0 ? NegativeCashGlyph + " " + formatted : formatted;
         }
+
+        /// <summary>HCI18-04: negatif kasa cipi yesil degil kirmizi/uyari tonundadir.</summary>
+        public static ChipTone CashChipTone(int cash)
+        {
+            return cash < 0 ? ChipTone.Red : ChipTone.Green;
+        }
+
+        public const string NegativeCashGlyph = "\u25BC"; // ▼
 
         /// <summary>Mekân çipi metni: kayıt varsa mekân, boşsa yönlendirme.</summary>
         public static string FormatVenueChip(SaveSlotSummary summary)
@@ -266,6 +287,15 @@ namespace HouseEdge.UI
             if (summary == null) return "";
             if (summary.SlotId == SaveSlots.Autosave) return "";
             return summary.SlotLabel != null ? summary.SlotLabel.ToUpperInvariant() : "";
+        }
+
+        /// <summary>HCI18-33 / 23b: boş autosave satırında da "AUTOSAVE" etiketi.</summary>
+        public static string FormatSlotTagForCard(SaveSlotSummary summary)
+        {
+            if (summary == null) return "";
+            if (summary.SlotId == SaveSlots.Autosave)
+                return summary.Exists ? "" : "AUTOSAVE";
+            return FormatSlotTag(summary);
         }
 
         /// <summary>Slot madalyonu (72 px altın çerçeveli ikon).</summary>
@@ -370,12 +400,13 @@ namespace HouseEdge.UI
             bool empty = state == SlotCardState.Empty;
             bool autosave = state == SlotCardState.Autosave;
             bool damaged = state == SlotCardState.Damaged;
+            bool justSaved = _saving && summary.Exists && summary.SlotId == _lastSavedSlotId;
 
-            Color surface = autosave ? AutosaveSurface : (empty ? EmptySurface : CardBackgroundColor);
+            Color surface = justSaved ? AutosaveSurface : (autosave ? AutosaveSurface : (empty ? EmptySurface : CardBackgroundColor));
             var cardImage = card.GetComponent<Image>();
             UiGameCards.ApplyCard(cardImage, surface);
             Image frame = UiGameCards.Frame(card.transform, "HoverFrame",
-                new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0f), 1.5f);
+                justSaved ? UiTheme.Gold400 : new Color(UiTheme.Gold400.r, UiTheme.Gold400.g, UiTheme.Gold400.b, 0f), 1.5f);
             UiGameCards.AddHover(card, cardImage, surface, CardHoverSurface, cardRect, frame,
                 UiTheme.Gold400, 0f);
 
@@ -414,7 +445,7 @@ namespace HouseEdge.UI
                     : UiTheme.Light400, true);
             UiGameCards.Place(title.rectTransform, nameRect.x, nameRect.y, nameRect.width, nameRect.height);
 
-            string slotTag = FormatSlotTag(summary);
+            string slotTag = FormatSlotTagForCard(summary);
             if (!string.IsNullOrEmpty(slotTag))
             {
                 RectTransform tag = UiGameCards.Chip(card.transform, "SlotTag", GameIcon.Tag, slotTag,
@@ -442,7 +473,7 @@ namespace HouseEdge.UI
             if (summary.Exists)
             {
                 RectTransform cashChip = UiGameCards.Chip(card.transform, "CashChip", GameIcon.Coin,
-                    FormatCashChip(summary.Cash), ChipTone.Green, 16f, CardChipHeight,
+                    FormatCashChip(summary.Cash), CashChipTone(summary.Cash), 16f, CardChipHeight,
                     UiGameCards.MinSaveCashChip);
                 UiGameCards.Place(cashChip, cursor, CardChipTop, cashChip.sizeDelta.x, CardChipHeight);
                 cursor += cashChip.sizeDelta.x + UiGameCards.ChipGap;
@@ -541,6 +572,7 @@ namespace HouseEdge.UI
 
             _armedSaveSlot = -1;
             bool saved = _session.SaveToSlot(slotId);
+            if (saved) _lastSavedSlotId = slotId;
             UiLookup.SetText(UiLookup.FindText(transform, "TitleText"),
                 saved ? "SAVED TO SLOT " + slotId : "SAVE FAILED · TRY AGAIN");
             Refresh();

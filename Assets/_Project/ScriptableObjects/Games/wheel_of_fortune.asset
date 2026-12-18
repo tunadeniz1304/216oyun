@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.GameType
   Id: wheel_of_fortune
   Kind: 6
-  DisplayNameEn: Wheel of Fortune
+  DisplayNameEn: Prize Wheel
   MinTier: 1
   Wave: 2
   IsStreetGame: 0
@@ -25,7 +25,7 @@ MonoBehaviour:
   MaxRtp: 0.9
   DefaultRtp: 0.9
   StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.025
+  StreetCatchChancePerAttempt: 0.04
   RuleVariants:
   - Id: wheel_rtp90
     DisplayNameEn: Wheel RTP 90%

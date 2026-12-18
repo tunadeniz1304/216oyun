@@ -20,7 +20,7 @@ namespace HouseEdge.Tests.UIG3
     {
         private static readonly string[] ItemNames =
         {
-            "Hi-Lo Table", "Street Craps Table", "Slot Machine", "Wheel of Fortune",
+            "Hi-Lo Table", "Barbut Table", "Slot Machine", "Prize Wheel",
             "Blackjack Table", "Video Poker Machine", "VIP Lounge Table", "Chandelier"
         };
 

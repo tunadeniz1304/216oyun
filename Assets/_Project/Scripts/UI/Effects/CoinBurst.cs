@@ -116,6 +116,8 @@ namespace HouseEdge.UI
         /// <summary>Altın (veya kayıp) patlaması başlatır; toplam havuz 24'ü geçmez.</summary>
         public void Burst(bool gain, int count = CoinBurstMath.DefaultCount)
         {
+            // A11Y18-07: Reduce Motion acikken altin/kayip parcacik patlamasi kapali.
+            if (A11ySettings.ReduceMotion) return;
             int wanted = Mathf.Clamp(count, 1, CoinBurstMath.MaxPooledParticles);
             Sprite sprite = particleSprite != null ? particleSprite : ResolveRuntimeSprite();
             for (int i = 0; i < wanted; i++)

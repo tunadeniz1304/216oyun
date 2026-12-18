@@ -217,6 +217,11 @@ namespace HouseEdge.Tests.UIG3
             Assert.AreEqual(3f * 156f, total, 0.01f);
             Assert.AreEqual(8f, BuildCatalogRules.StatChipGap, 0.01f);
             float rowBottom = BuildCatalogRules.StatRowTop + BuildCatalogRules.StatChipHeight;
+            Assert.LessOrEqual(rowBottom, BuildCatalogRules.FixedCostsTop,
+                "HCI18-20 sabit gider satırı istatistik karolarına binmez");
+            Assert.LessOrEqual(BuildCatalogRules.FixedCostsTop + BuildCatalogRules.FixedCostsHeight,
+                BuildCatalogRules.ContextRowTop, "sabit gider satırı bağlam satırına binmez");
+            Assert.GreaterOrEqual(BuildCatalogRules.FixedCostsFontSize, 14f, "sabit gider dökümü okunur boyut");
             Assert.LessOrEqual(rowBottom, BuildCatalogRules.ContextRowTop, "istatistik satırı bağlam satırına binmez");
             Assert.LessOrEqual(BuildCatalogRules.ContextRowTop + BuildCatalogRules.ContextRowHeight,
                 BuildCatalogRules.StatusHeight, "bağlam satırı durum bölgesinin içinde kalır");
@@ -297,7 +302,7 @@ namespace HouseEdge.Tests.UIG3
             }));
             // Rozet kartın sağ üstünde kalır ve vitrinin içinden taşmaz.
             Assert.GreaterOrEqual(BuildCatalogRules.CardBadgeHeight, 18f);
-            Assert.AreEqual(15f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
             Assert.LessOrEqual(BuildCatalogRules.CardBadgeMaxWidth, 124f);
             Assert.Greater(BuildCatalogRules.CardBadgeMaxWidth, BuildCatalogRules.CardBadgeHeight);
             Assert.LessOrEqual(BuildCatalogRules.CardBadgeTop + BuildCatalogRules.CardBadgeHeight,
@@ -320,7 +325,8 @@ namespace HouseEdge.Tests.UIG3
             Assert.LessOrEqual(cardHeight, HudLayout.ObjectivesMaxHeight);
             Assert.LessOrEqual(HudLayout.ObjectivesTop + cardHeight, 300f,
                 "OBJECTIVES kartı EVENT LOG kartına binmez");
-            Assert.GreaterOrEqual(HudLayout.ObjectivesRowFontSize, 17f);
+            Assert.GreaterOrEqual(HudLayout.ObjectivesRowFontSize, 18f);
+            Assert.GreaterOrEqual(HudLayout.ObjectivesRowFontSizeMin, 16f);
             Assert.GreaterOrEqual(HudLayout.ObjectivesTitleFontSize, 18f);
             Assert.GreaterOrEqual(HudLayout.ObjectivesIconSize, 22f);
 
@@ -352,7 +358,7 @@ namespace HouseEdge.Tests.UIG3
             Assert.AreEqual(1f, fraction, 0.01f);
             Assert.IsTrue(complete);
 
-            Assert.IsTrue(UiGameBits.TryObjectiveProgress("Clean Fingers 0/3", out fraction, out complete));
+            Assert.IsTrue(UiGameBits.TryObjectiveProgress("Clean Getaway 0/3", out fraction, out complete));
             Assert.AreEqual(0f, fraction, 0.001f);
             Assert.IsFalse(complete);
 
@@ -371,7 +377,7 @@ namespace HouseEdge.Tests.UIG3
         [Test]
         public void ObjectiveIcons_MatchGoalKind()
         {
-            Assert.AreEqual(UiGameBits.UiGameIcon.Mask, UiGameBits.ObjectiveIconFor("Clean Fingers 0/3"));
+            Assert.AreEqual(UiGameBits.UiGameIcon.Mask, UiGameBits.ObjectiveIconFor("Clean Getaway 0/3"));
             Assert.AreEqual(UiGameBits.UiGameIcon.Bag, UiGameBits.ObjectiveIconFor("$188 / $500 to go"));
             Assert.AreEqual(UiGameBits.UiGameIcon.Building, UiGameBits.ObjectiveIconFor("First venue: $1,712 to go"));
             Assert.AreEqual(UiGameBits.UiGameIcon.Star, UiGameBits.ObjectiveIconFor("Big Night 588/$1,000"));

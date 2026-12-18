@@ -5,6 +5,32 @@ using UnityEngine;
 namespace HouseEdge.UI
 {
     /// <summary>
+    /// REV-05 (QA18 C5): aynı karede ESC'yi tüketen modal ile Pause/Settings
+    /// dinleyicisi çakışmasın. Telefon/gazete/yerleştirme ESC'yi kapatma için
+    /// tükettiğinde Pause aynı karede açılmaz; modal açıkken zaten Pause
+    /// <see cref="NarrativeModalChrome.IsAnyBlockingModalOpen"/> ile kapalı kalır.
+    /// </summary>
+    public static class ModalEscapeGuard
+    {
+        private static int _consumedFrame = -1;
+
+        public static void Consume()
+        {
+            _consumedFrame = Time.frameCount;
+        }
+
+        public static bool ConsumedThisFrame
+        {
+            get { return _consumedFrame == Time.frameCount; }
+        }
+
+        public static void Reset()
+        {
+            _consumedFrame = -1;
+        }
+    }
+
+    /// <summary>
     /// FIX-17 (r10): tek-modal kuyruğu. Bir modal (rapor/karar kartı/anlatı)
     /// gösterilmek istendiğinde başka bir modal açıksa istek burada bekletilir;
     /// açık modal kapanınca kuyruğun başındaki istek gösterilir.

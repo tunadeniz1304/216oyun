@@ -16,8 +16,8 @@ MonoBehaviour:
   DisplayNameEn: Slot Machine
   Category: 1
   GameKind: 5
-  PriceStandard: 800
-  NightlyUpkeep: 15
+  PriceStandard: 1000
+  NightlyUpkeep: 45
   WidthCells: 1
   HeightCells: 1
   Capacity: 1

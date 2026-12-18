@@ -84,9 +84,12 @@ namespace HouseEdge.Editor
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Slot));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Blackjack));
             // WP3b Dalga 2 venue oyunlari (MiniGameDefaults artik bunlari da kapsar).
-            // StreetCraps'in venue (craps_table) tanimi ayni Kind'i paylastigi icin
-            // katalogda tekrar uretilmez; sokak tanimi (street_craps) asagida kalir,
-            // CrapsTableSession tanimsizsa MiniGameDefaults.CrapsTable()'a duser.
+            // REV-06 / BAL18-05: StreetCraps Kind'ini paylasan iki tanim var.
+            // Mekan tanimi (craps_table, varsayilan seven_half_refund ~%91,67 RTP)
+            // once gelir; TryGetGameByKind(StreetCraps) mekan varsayilanini doner.
+            // Sokak tanimi (street_craps) Id ile ayrica kayitlidir ve sokak akisi
+            // (StreetGameRules.GetDefaultVariantId) seven_full_refund kullanir.
+            AddGame(list, MiniGameDefaults.CrapsTable());
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Wheel));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Crash));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Mines));
@@ -114,7 +117,7 @@ namespace HouseEdge.Editor
                 MaxRtp = 1f,
                 DefaultRtp = 1f,
                 StreetCheatSuccessChance = 0.75f,
-                StreetCatchChancePerAttempt = 0.020f,
+                StreetCatchChancePerAttempt = 0.030f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     new RuleVariantData { Id = StreetCrapsSession.VariantSevenHouseWins, DisplayNameEn = "Seven loses to the house", HouseEdge = 1f / 6f },
@@ -142,11 +145,11 @@ namespace HouseEdge.Editor
                 MaxRtp = 1.05f,
                 DefaultRtp = 1.05f,
                 StreetCheatSuccessChance = 0.60f,
-                StreetCatchChancePerAttempt = 0.045f,
+                StreetCatchChancePerAttempt = 0.065f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     // D-28: sokak ödemesi 3,15x (RTP %105).
-                    new RuleVariantData { Id = "fair", DisplayNameEn = "Street odds (x3.15)", HouseEdge = -0.05f, PayoutMultiplierOverride = ShellGameSession.DefaultStreetMultiplier }
+                    new RuleVariantData { Id = "fair", DisplayNameEn = "Street odds (3.15×)", HouseEdge = -0.05f, PayoutMultiplierOverride = ShellGameSession.DefaultStreetMultiplier }
                 }
             };
         }
@@ -168,7 +171,7 @@ namespace HouseEdge.Editor
                 MaxRtp = 1f - HighCardSession.DefaultHouseEdge,
                 DefaultRtp = 1f - HighCardSession.DefaultHouseEdge,
                 StreetCheatSuccessChance = 0.80f,
-                StreetCatchChancePerAttempt = 0.015f,
+                StreetCatchChancePerAttempt = 0.025f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     new RuleVariantData { Id = "standard", DisplayNameEn = "Standard", HouseEdge = HighCardSession.DefaultHouseEdge }
@@ -524,7 +527,7 @@ namespace HouseEdge.Editor
             VenueLayoutDefaults.CanonicalSize(RoomKind.ToiletCloakroom, out w, out h);
             AddRoom(list, "toilet_cloakroom", "Toilet and Cloakroom", RoomKind.ToiletCloakroom, 600, 15, w, h, 1, 0, 4, 0, 0, 0);
             VenueLayoutDefaults.CanonicalSize(RoomKind.Bar, out w, out h);
-            AddRoom(list, "bar", "Bar", RoomKind.Bar, 1200, 40, w, h, 1, 0, 0, 0, 0, 0);
+            AddRoom(list, "bar", "Bar", RoomKind.Bar, 1200, 25, w, h, 1, 0, 0, 0, 0, 0);
             VenueLayoutDefaults.CanonicalSize(RoomKind.SlotSalon, out w, out h);
             AddRoom(list, "slot_salon", "Slot Salon", RoomKind.SlotSalon, 2500, 80, w, h, 2, 3, 0, 0, 0, 0);
             VenueLayoutDefaults.CanonicalSize(RoomKind.CashOffice, out w, out h);

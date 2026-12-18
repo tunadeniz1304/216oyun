@@ -8,8 +8,10 @@ namespace HouseEdge.MiniGames
     /// Hi-Lo odds model. The bot guesses the more probable side (flipped with probability
     /// 1 - DecisionSkill), cashes out when the running multiplier reaches TargetCashOutMultiplier,
     /// and otherwise continues with probability Aggressiveness per decision.
-    /// GetExpectedRtp is the per-first-guess RTP (1 - HE); realised RTP under a multi-step policy
-    /// compounds the per-guess edge (tie-house) and is measured by SimulateCustomerRoundPayout.
+    /// GetExpectedRtp is the per-first-guess RTP (1 - HE). Realised RTP depends on the policy:
+    /// venue variants compound (1 - HE)^k while street_standard is capped at 2 steps by the
+    /// session (BAL18-01) and calibrated so the 2-step RTP is 1.05; SimulateCustomerRoundPayout
+    /// measures the realised value.
     /// </summary>
     public class HiLoOddsModel : IGameOddsModel
     {
@@ -247,7 +249,7 @@ namespace HouseEdge.MiniGames
                 var def = _definition ?? MiniGameDefaults.Blackjack();
                 return def.RuleVariants != null && def.RuleVariants.Count > 0
                     ? def.RuleVariants[0].Id
-                    : MiniGameVariantIds.Blackjack32;
+                    : MiniGameVariantIds.Blackjack65;
             }
         }
 
@@ -260,7 +262,7 @@ namespace HouseEdge.MiniGames
         {
             string effectiveId = ResolveVariantId(ruleVariantId);
             var variant = MiniGameHelpers.ResolveVariant(
-                _definition, MiniGameDefaults.Blackjack(), effectiveId, MiniGameVariantIds.Blackjack32);
+                _definition, MiniGameDefaults.Blackjack(), effectiveId, MiniGameVariantIds.Blackjack65);
             float gross = BlackjackMath.GrossPayoutForVariant(effectiveId, variant);
             bool hitsSoft17 = BlackjackMath.DealerHitsSoft17ForVariant(effectiveId) ?? false;
             return BlackjackMath.ExpectedRtp(gross, hitsSoft17);

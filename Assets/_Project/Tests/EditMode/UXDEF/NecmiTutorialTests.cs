@@ -168,6 +168,56 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
+        public void HintCopy_MatchesButtonCasing_AndContentJsonStaysInSync()
+        {
+            List<NecmiTutorialStep> steps = NecmiDialogueCatalog.CreateDefaultSteps();
+            foreach (NecmiTutorialStep step in steps)
+            {
+                Assert.That(step.HintEn, Does.Not.Contain("Got it"), step.Id + " buton adı GOT IT ile aynı büyük harf");
+            }
+            NecmiTutorialStep welcome = steps.Find(s => s.Id == "welcome");
+            Assert.That(welcome.HintEn, Is.EqualTo("Press GOT IT, then pick a street game."));
+            NecmiTutorialStep report = steps.Find(s => s.Id == "read_report");
+            Assert.That(report.HintEn, Does.EndWith("press GOT IT."));
+
+            string path = ResolveContentFile("necmi_steps.json");
+            Assert.That(System.IO.File.Exists(path), Is.True, "content/tutorial/necmi_steps.json bulunmalı: " + path);
+            List<NecmiTutorialStep> parsed;
+            string error;
+            Assert.That(NecmiDialogueCatalog.TryParseSteps(System.IO.File.ReadAllText(path), out parsed, out error),
+                Is.True, error);
+            Assert.That(parsed.Count, Is.EqualTo(steps.Count));
+            for (int i = 0; i < steps.Count; i++)
+            {
+                Assert.That(parsed[i].Id, Is.EqualTo(steps[i].Id));
+                Assert.That(parsed[i].TextEn, Is.EqualTo(steps[i].TextEn), steps[i].Id + " text_en tek kaynak");
+                Assert.That(parsed[i].HintEn, Is.EqualTo(steps[i].HintEn), steps[i].Id + " hint_en tek kaynak");
+            }
+        }
+
+        private static string ResolveContentFile(string fileName)
+        {
+            string[] starts =
+            {
+                System.IO.Directory.GetCurrentDirectory(),
+                System.AppContext.BaseDirectory,
+                TestContext.CurrentContext.TestDirectory,
+                UnityEngine.Application.dataPath
+            };
+            for (int s = 0; s < starts.Length; s++)
+            {
+                if (string.IsNullOrEmpty(starts[s])) continue;
+                var dir = new System.IO.DirectoryInfo(starts[s]);
+                for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
+                {
+                    string candidate = System.IO.Path.Combine(dir.FullName, "content", "tutorial", fileName);
+                    if (System.IO.File.Exists(candidate)) return candidate;
+                }
+            }
+            return System.IO.Path.Combine("content", "tutorial", fileName);
+        }
+
+        [Test]
         public void TryParseSteps_ParsesContentJsonShape()
         {
             string json = "{\"steps\":["

@@ -193,6 +193,36 @@ namespace HouseEdge.Simulation
             return string.IsNullOrEmpty(GetLockReasonEn(state, target, catalog));
         }
 
+        /// <summary>
+        /// Harita acikken nakit/state degisirse (or. debug top-up, pasif gelir) mevcut
+        /// pinlerin kilit durumunu guncel durumdan yeniden hesaplar. Pin kimligi/konumu
+        /// korunur; yalniz ForSale/LockedTier pinlerin kilit metni ve satin alinabilirligi
+        /// tazelenir. Boylece eski nakitla olusmus "LOCKED" etiketi ve pasif BuyButton
+        /// state degisiminden sonra bayat kalmaz.
+        /// </summary>
+        public static void RefreshAvailability(IReadOnlyList<CityMapPin> pins, GameState state, IContentCatalog catalog)
+        {
+            if (pins == null || state == null || catalog == null) return;
+            for (int i = 0; i < pins.Count; i++)
+            {
+                CityMapPin pin = pins[i];
+                if (pin == null || pin.Venue == null) continue;
+                if (pin.Kind == CityMapPinKind.ForSale)
+                {
+                    string reason = GetLockReasonEn(state, pin.Venue, catalog) ?? "";
+                    pin.LockReasonEn = reason;
+                    pin.CanBuy = string.IsNullOrEmpty(reason);
+                    pin.ShortLabelEn = VenueShortName(pin.Venue) + " · " + FormatCash(pin.Price)
+                        + (pin.CanBuy ? "" : " (locked)");
+                }
+                else if (pin.Kind == CityMapPinKind.LockedTier)
+                {
+                    pin.LockReasonEn = GetLockReasonEn(state, pin.Venue, catalog) ?? "";
+                    pin.CanBuy = false;
+                }
+            }
+        }
+
         private static VenueDefinitionData FindVenueForTier(IContentCatalog catalog, Neighborhood neighborhood, VenueTier tier)
         {
             if (catalog == null || catalog.Venues == null) return null;
@@ -449,8 +479,10 @@ namespace HouseEdge.Simulation
     /// </summary>
     public static class CityMapPinLayout
     {
-        public const float DefaultPinWidth = 64f;
-        public const float DefaultPinHeight = 80f;
+        // ART retest12 (08*): pin ikonları 128 px kaynaktan küçülünce ~12 px'e
+        // düşüyordu; pin kutusu 72x88'e büyütülür (ikon ~%12 daha okunur).
+        public const float DefaultPinWidth = 72f;
+        public const float DefaultPinHeight = 88f;
         public const float DefaultLabelHeight = 34f;
         public const float MinLabelWidth = 120f;
         public const float MaxLabelWidth = 230f;

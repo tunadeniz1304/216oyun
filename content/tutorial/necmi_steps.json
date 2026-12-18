@@ -8,14 +8,14 @@
       "portrait_id": "chr_kara_necmi_portrait_neutral",
       "allow_manual_next": true,
       "text_en": "Welcome to the wet end of the harbor, kid. I'm Kara Necmi. Around here, luck finds the brave — and the quick.",
-      "hint_en": "Press Got it, then pick a corner game."
+      "hint_en": "Press GOT IT, then pick a street game."
     },
     {
       "id": "pick_spot",
       "trigger": "game_selected",
       "portrait_id": "chr_kara_necmi_portrait_teasing",
       "allow_manual_next": false,
-      "text_en": "See those corners? Cards, craps, shells, high card. Pick one and step up like you own the pavement.",
+      "text_en": "See those corners? High card, Hi-Lo, Barbut, shells. Pick one and step up like you own the pavement.",
       "hint_en": "Click a street game, then set your bet."
     },
     {
@@ -88,7 +88,7 @@
       "portrait_id": "chr_kara_necmi_portrait_neutral",
       "allow_manual_next": true,
       "text_en": "Last lesson: read the report. Every dollar tells you who fed you and who nicked you. Now go make the harbor rich — starting with yourself.",
-      "hint_en": "Skim the night report, then press Got it."
+      "hint_en": "Skim the night report, then press GOT IT."
     }
   ]
 }

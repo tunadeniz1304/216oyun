@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayNameEn: Bar
   Kind: 4
   InstallCost: 1200
-  NightlyRentIncrease: 40
+  NightlyRentIncrease: 25
   GridWidth: 6
   GridHeight: 5
   MinTier: 1

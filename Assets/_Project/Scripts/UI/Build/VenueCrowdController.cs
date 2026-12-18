@@ -16,10 +16,21 @@ namespace HouseEdge.UI
     /// noktasına kayar, krupiye masasının arkasında / garson-barmen bar yanında
     /// görünür, masa durum balonları (aktif / krupiyesiz / arıza) gösterilir.
     /// Gece sonunda müşteriler kapıya döner, personel ve balonlar temizlenir.
+    /// VEN-M-03: gece görseli Open VE DecisionEvent boyunca yaşar; karar kartı
+    /// kalabalığı/personeli silmez, yalnız gerçek gece sonu (Report/Plan, mod
+    /// değişimi ya da yeni gece numarası) temizler.
     /// Sprite'lar SceneBuilder tarafından doldurulur; yoksa renkli yer tutucu.
     /// </summary>
     public class VenueCrowdController : MonoBehaviour
     {
+        /// <summary>Bir karede gece görseli yaşam döngüsünün yapacağı iş.</summary>
+        public enum NightVisualAction
+        {
+            None = 0,
+            BeginNight = 1,
+            EndNight = 2
+        }
+
         [SerializeField] private Sprite[] customerSprites;
         [SerializeField] private Sprite[] staffSprites;
 
@@ -46,8 +57,14 @@ namespace HouseEdge.UI
         private VenueNightSnapshot _snapshot;
         private bool _snapshotReady;
         private bool _nightActive;
+        private int _activeNightNumber;
         private int _sliceCustomersAccumulated;
         private int _nightNumber;
+
+        // Headless/test kaynakları: null ise BuildManager snapshot'ı ve NightFlow
+        // müşteri sayısı kullanılır (oyun akışı bunları hiç ayarlamaz).
+        private Func<VenueNightSnapshot> _snapshotSourceOverride;
+        private Func<int> _arrivalsSourceOverride;
 
         private void OnEnable()
         {
@@ -88,25 +105,76 @@ namespace HouseEdge.UI
             EnsureWiring();
             GameState state = SessionState();
             if (state == null) return;
-            bool open = state.CurrentMode == NightMode.Venue && state.CurrentPhase == NightPhase.Open && !_nightActive;
-            bool isOpen = state.CurrentMode == NightMode.Venue && state.CurrentPhase == NightPhase.Open;
-            if (open)
+            TickNight(state);
+            // RP-1: Plan ve Open fazlarında dekoratif kalabalık her zaman
+            // görünür; gerçek müşteri/personel arttıkça toplam hedefe tamamlar.
+            SyncAmbient(state);
+        }
+
+        /// <summary>
+        /// Mekân gecesi Open'dan Report'a kadar sürer; karar kartı (DecisionEvent)
+        /// gecenin içindedir, sonu değildir (VEN-M-03).
+        /// </summary>
+        public static bool IsVenueNightRunning(NightMode mode, NightPhase phase)
+        {
+            return mode == NightMode.Venue
+                && (phase == NightPhase.Open || phase == NightPhase.DecisionEvent);
+        }
+
+        /// <summary>
+        /// Saf yaşam döngüsü kararı: gece görseli yalnız gece başında kurulur,
+        /// yalnız gerçek gece sonunda (Report/Plan, mod değişimi) ya da gece
+        /// numarası değişince (yeni gece) yeniden kurulur. Open ↔ DecisionEvent
+        /// geçişi hiçbir şey yapmaz.
+        /// </summary>
+        public static NightVisualAction DecideNightVisualAction(
+            bool nightActive, int activeNightNumber, NightMode mode, NightPhase phase, int nightNumber)
+        {
+            bool running = IsVenueNightRunning(mode, phase);
+            if (!nightActive) return running ? NightVisualAction.BeginNight : NightVisualAction.None;
+            if (!running) return NightVisualAction.EndNight;
+            return nightNumber != activeNightNumber ? NightVisualAction.BeginNight : NightVisualAction.None;
+        }
+
+        /// <summary>
+        /// Headless/test kancası: snapshot'ı BuildManager yerine, gelen müşteri
+        /// sayısını NightFlow yerine verilen kaynaklardan okur. Oyun akışı çağırmaz;
+        /// null geçmek varsayılan kaynaklara döner.
+        /// </summary>
+        public void UseHeadlessSources(Func<VenueNightSnapshot> snapshotSource, Func<int> arrivalsSource)
+        {
+            _snapshotSourceOverride = snapshotSource;
+            _arrivalsSourceOverride = arrivalsSource;
+            _snapshotReady = false;
+        }
+
+        /// <summary>Update'in gece yaşam döngüsü adımını verilen durumla bir kez işletir (headless/test).</summary>
+        public void TickNightLifecycle(GameState state)
+        {
+            if (state == null) return;
+            TickNight(state);
+        }
+
+        private void TickNight(GameState state)
+        {
+            NightVisualAction action = DecideNightVisualAction(
+                _nightActive, _activeNightNumber, state.CurrentMode, state.CurrentPhase, state.NightNumber);
+            if (action == NightVisualAction.BeginNight)
             {
                 BeginNightVisuals(state);
             }
-            else if (_nightActive && !isOpen)
+            else if (action == NightVisualAction.EndNight)
             {
                 EndNightVisuals(state);
             }
 
-            if (_nightActive && isOpen)
+            // DecisionEvent'te sim duraklar: yeni varış eklenmez, mevcut kalabalık
+            // ve personel yerinde kalır (kendi idle/yürüyüş tween'leri sürer).
+            if (_nightActive && state.CurrentPhase == NightPhase.Open)
             {
                 int desired = DesiredCustomers();
                 SyncCustomers(desired, state);
             }
-            // RP-1: Plan ve Open fazlarında dekoratif kalabalık her zaman
-            // görünür; gerçek müşteri/personel arttıkça toplam hedefe tamamlar.
-            SyncAmbient(state);
         }
 
         private VenueTier ResolveAmbientTier(GameState state)
@@ -188,6 +256,7 @@ namespace HouseEdge.UI
         private void BeginNightVisuals(GameState state)
         {
             _nightActive = true;
+            _activeNightNumber = state.NightNumber;
             _sliceCustomersAccumulated = 0;
             _nightNumber = state.NightNumber;
             ClearCrowd(instant: true);
@@ -218,6 +287,11 @@ namespace HouseEdge.UI
         private int DesiredCustomers()
         {
             int fromSim = 0;
+            if (_arrivalsSourceOverride != null)
+            {
+                fromSim = Math.Max(0, _arrivalsSourceOverride());
+                return Math.Max(fromSim, _sliceCustomersAccumulated);
+            }
             NightFlow flow = _nightController != null ? _nightController.Flow : null;
             if (flow != null && flow.Sim != null) fromSim = flow.Sim.CustomersArrived;
             return Math.Max(fromSim, _sliceCustomersAccumulated);
@@ -253,7 +327,9 @@ namespace HouseEdge.UI
             Sprite seatedSprite = placeholder ? null : ResolveSprite(assignment.SeatedSpriteKey);
             Color tint = placeholder ? ArchetypeTint(assignment.Archetype) : Color.white;
             Vector3 origin = RoomOrigin();
-            Vector3 door = origin + new Vector3(VenueCrowdPlanner.DoorOffsetX, VenueCrowdPlanner.DoorOffsetY, 0f);
+            VenueTier doorTier = _snapshot != null ? VenueLayoutDefaults.NormalizeTier(_snapshot.Tier) : VenueTier.Tier1;
+            IsoWorldPosition doorPoint = VenueCrowdPlanner.DoorPositionFor(doorTier);
+            Vector3 door = origin + new Vector3(doorPoint.X, doorPoint.Y, 0f);
             Vector3 seat = origin + new Vector3(assignment.SeatWorldX, assignment.SeatWorldY, 0f);
             view.Configure(assignment.CustomerIndex, assignment.SpriteKey, sprite, tint, door, seat, assignment.SortingOrder,
                 seatedSprite, assignment.SeatedSpriteKey);
@@ -334,8 +410,17 @@ namespace HouseEdge.UI
                     view = obj.AddComponent<VenueStatusBalloonView>();
                     _balloonsByPlacement[info.PlacementId] = view;
                 }
+                float clampMinX = float.NegativeInfinity;
+                float clampMaxX = float.PositiveInfinity;
+                if (_snapshot != null)
+                {
+                    VenueLayout layout = VenueLayoutDefaults.GetLayout(_snapshot.Tier);
+                    clampMinX = layout.MinX;
+                    clampMaxX = layout.MaxX;
+                }
                 view.Configure(info.PlacementId, info.Status,
-                    origin + new Vector3(info.WorldX, info.WorldY, 0f), info.SortingOrder);
+                    origin + new Vector3(info.WorldX, info.WorldY, 0f), info.SortingOrder,
+                    origin.x + clampMinX, origin.x + clampMaxX);
             }
             var stale = new List<string>();
             foreach (KeyValuePair<string, VenueStatusBalloonView> pair in _balloonsByPlacement)
@@ -425,6 +510,12 @@ namespace HouseEdge.UI
             if (!force && _snapshotReady && _snapshot != null) return;
             _snapshot = null;
             _snapshotReady = false;
+            if (_snapshotSourceOverride != null)
+            {
+                _snapshot = _snapshotSourceOverride();
+                _snapshotReady = _snapshot != null;
+                return;
+            }
             GameState state = SessionState();
             if (state == null) return;
             ResolveAll();

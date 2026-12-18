@@ -23,7 +23,10 @@ namespace HouseEdge.UI
         public static readonly Color VelvetBurgundy = new Color32(0x5E, 0x1A, 0x24, 0xFF);
         public static readonly Color FeltDeep = new Color32(0x1D, 0x4A, 0x36, 0xFF);
         public static readonly Color InfoCardInk = UiTheme.Ink900;
-        public static readonly Color InfoCardLabelInk = new Color32(0x51, 0x3F, 0x2C, 0xFF);
+        // A11Y18-04: krem kart etiketleri koyu kahve #4A3F32 (≥7.8:1) ve
+        // "Pays 3.15×" değeri koyu yeşil #175E3A (≥5.4:1, eski Green700 sınırdaydı).
+        public static readonly Color InfoCardLabelInk = UiTheme.Hex("4A3F32");
+        public static readonly Color InfoCardPositiveInk = UiTheme.Hex("175E3A");
         public static readonly Color InfoCardValueGold = new Color32(0x7A, 0x4E, 0x0C, 0xFF);
         public static readonly Color SubtitleCream = new Color32(0xF2, 0xDD, 0xA8, 0xFF);
         public static readonly Color WineBand = new Color32(0x4A, 0x16, 0x1E, 0xFF);
@@ -158,8 +161,8 @@ namespace HouseEdge.UI
         public const float InfoCardGap = 16f;
         public const float InfoCardIconSize = 32f;
         public const float InfoIconSize = 32f;
-        public const float InfoCardValueFontSize = 16f;
-        public const float InfoCardLabelFontSize = 16f;
+        public const float InfoCardValueFontSize = 18f;
+        public const float InfoCardLabelFontSize = 18f;
         public const float InfoCardTextLeft = 50f;
 
         /// <summary>Bilgi kartı dikdörtgeni (panel-yerel, ShellInfoStrip içinde): [0..2] krem kart, [3] ipucu alanı.</summary>

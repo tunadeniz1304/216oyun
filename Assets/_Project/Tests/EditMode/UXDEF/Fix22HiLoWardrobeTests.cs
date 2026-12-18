@@ -198,7 +198,7 @@ namespace HouseEdge.Tests.UXDEF
                     StreetMiniTableLayout.HiLoPromptFontSize, 0.62f),
                 StreetMiniTableLayout.HiLoPromptActiveRect.Width - 16f, "el içi ipucu sığar");
             Assert.LessOrEqual(
-                EstimateTextWidth("Pot x1.00 · Cash out $30", StreetMiniTableLayout.HiLoPotFontSize, 0.62f),
+                EstimateTextWidth("Pot ×1.00 · Cash out $30", StreetMiniTableLayout.HiLoPotFontSize, 0.62f),
                 StreetMiniTableLayout.HiLoPotRect.Width - 16f, "pot etiketi sığar");
             Assert.LessOrEqual(StreetMiniTableLayout.HiLoPromptActiveRect.Right + 8f,
                 StreetMiniTableLayout.HiLoPotRect.X, "el içi ipucu ve pot çakışmaz");
@@ -324,7 +324,7 @@ namespace HouseEdge.Tests.UXDEF
             }
             Assert.GreaterOrEqual(StreetMiniTableLayout.ActionFontSize, 22f, "aksiyon etiketi büyük");
 
-            string[] labels = { "Higher 63% x1.67", "Lower 37% x3.35", "Cash out $30" };
+            string[] labels = { "Higher 63% ×1.67", "Lower 37% ×3.35", "Cash out $30" };
             for (int i = 0; i < labels.Length; i++)
             {
                 Assert.LessOrEqual(
