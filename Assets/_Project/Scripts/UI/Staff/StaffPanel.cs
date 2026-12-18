@@ -591,6 +591,7 @@ namespace HouseEdge.UI
             EnsureStaff();
             Refresh();
             SetPanelVisible(true);
+            UiPanelTween.Show(_panelObject, _dimObject);
             _isOpen = true;
             if (_scrollRect != null)
             {
@@ -611,8 +612,8 @@ namespace HouseEdge.UI
             FocusNavigator.CloseScope(this);
             CloseAssignmentCard();
             CloseFireConfirm();
-            SetPanelVisible(false);
             _isOpen = false;
+            UiPanelTween.Hide(_panelObject, _dimObject, delegate { if (!_isOpen) SetPanelVisible(false); });
         }
 
         /// <summary>Esc: açık atama/fire onay kartı varsa onu, yoksa personel panelini kapatır.</summary>

@@ -374,6 +374,9 @@ namespace HouseEdge.UI
         private bool _hasPendingVenueReport;
         private NightReport _pendingVenueReport;
         private bool _hasPendingStreetReport;
+        private GameObject _reportPanel;
+        private GameObject _dimObject;
+        private int _lastNetAmount;
         private StreetNightReport _pendingStreetReport;
 
         public int PendingReportCount
@@ -492,6 +495,8 @@ namespace HouseEdge.UI
 
         private void ResolveReportNodes()
         {
+            if (_reportPanel == null) _reportPanel = UiLookup.FindObject(transform, "ReportPanel");
+            if (_dimObject == null) _dimObject = UiLookup.FindObject(transform, "ModalDim");
             EnsureHeaderNodes();
             _netLabel = UiLookup.FindText(transform, "NetProfitCard/NetProfitLabel");
             _netText = UiLookup.FindText(transform, "NetProfitCard/NetProfitText");
@@ -1093,8 +1098,11 @@ namespace HouseEdge.UI
             _showRequested = true;
             IsVisible = true;
             gameObject.SetActive(true);
+            UiPanelTween.Show(_reportPanel, _dimObject);
             CoinFlyFx.PlayFrom(_totalCashText != null ? _totalCashText.transform : transform, report.CashAfter - report.CashBeforeNight);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
+            if (_lastNetAmount > 0) MiniGameJuiceFx.PlayBigWin(transform);
+            else if (_lastNetAmount < 0) MiniGameJuiceFx.PlayLoss(transform);
             // A11Y18-01: gece raporu ilk odak + odak tuzağı + Esc ile kapatma.
             FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
         }
@@ -1113,8 +1121,11 @@ namespace HouseEdge.UI
             _showRequested = true;
             IsVisible = true;
             gameObject.SetActive(true);
+            UiPanelTween.Show(_reportPanel, _dimObject);
             CoinFlyFx.PlayFrom(_totalCashText != null ? _totalCashText.transform : transform, report.ResolveNetChange());
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
+            if (_lastNetAmount > 0) MiniGameJuiceFx.PlayBigWin(transform);
+            else if (_lastNetAmount < 0) MiniGameJuiceFx.PlayLoss(transform);
             FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
         }
 
@@ -1122,8 +1133,8 @@ namespace HouseEdge.UI
         {
             FocusNavigator.CloseScope(this);
             _showRequested = false;
-            gameObject.SetActive(false);
             IsVisible = false;
+            UiPanelTween.Hide(_reportPanel, _dimObject, delegate { if (!IsVisible) gameObject.SetActive(false); });
             _hasPendingVenueReport = false;
             _pendingVenueReport = null;
             _hasPendingStreetReport = false;
@@ -1385,6 +1396,7 @@ namespace HouseEdge.UI
 
         private void SetNetResult(int amount, string profitLabel, string lossLabel)
         {
+            _lastNetAmount = amount;
             UiLookup.SetText(_netLabel, NetResultLabel(amount, profitLabel, lossLabel));
             string netValue = HudTextFormatter.FormatSignedCash(amount);
             UiLookup.SetText(_netText, netValue);

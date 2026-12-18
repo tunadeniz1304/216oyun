@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using HouseEdge.UI.Theme;
+using PrimeTween;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -164,6 +166,35 @@ namespace HouseEdge.UI
             _glow = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             _glow.name = "MiniGameJuiceGlow";
             return _glow;
+        }
+
+        private static Sprite _vignette;
+
+        /// <summary>Kayıp geri bildirimi için yumuşak radyal vinyet (merkez şeffaf, kenar opak).</summary>
+        public static Sprite Vignette()
+        {
+            if (_vignette != null) return _vignette;
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            float half = size * 0.5f;
+            float maxDistance = Mathf.Sqrt(2f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f - half) / half;
+                    float dy = (y + 0.5f - half) / half;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy) / maxDistance;
+                    float a = VignetteMath.RadialAlpha(d);
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            texture.Apply();
+            _vignette = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            _vignette.name = "MiniGameJuiceVignette";
+            return _vignette;
         }
 
         private static Sprite BuildIcon(MiniGameIconKind kind)
@@ -684,20 +715,25 @@ namespace HouseEdge.UI
     }
 
     /// <summary>
-    /// Basınca küçük pop (0.94) + hover büyümesi (1.03) — kapsül düğmelere dokunsal
-    /// geri bildirim. Aynı butonda iki ayrı ölçek yazıcısı olmasın diye UiButtonHover
-    /// devre dışı bırakılır (titreşimsiz tek kaynak).
+    /// C5 buton geri bildirimi (PrimeTween): basınca 0.92'ye ezilme (60 ms) → bırakınca
+    /// 1.06'ya zıplayıp 1.0'a oturma (180 ms, back-out); hover'da 1.03 + hafif parlama.
+    /// Reduce Motion açıkken hareket genliği %80 azalır. Aynı butonda iki ayrı ölçek
+    /// yazıcısı olmasın diye UiButtonHover devre dışı bırakılır.
     /// </summary>
     public class UiPressPop : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
         IPointerExitHandler, IPointerEnterHandler
     {
         private Vector3 _base = Vector3.one;
         private Button _button;
+        private Graphic _glowGraphic;
+        private Color _glowBaseColor = Color.white;
+        private bool _glowLit;
+        private Tween _scaleTween;
+        private Tween _glowTween;
         private bool _captured;
         private bool _pressed;
         private bool _hovered;
-        private float _current = 1f;
-        private float _target = 1f;
+        private float _currentScale = 1f;
 
         public bool IsPressed { get { return _pressed; } }
 
@@ -713,20 +749,22 @@ namespace HouseEdge.UI
                 _base = transform.localScale;
                 _captured = true;
             }
+            StopTweens();
             _pressed = false;
             _hovered = false;
-            _current = 1f;
-            _target = 1f;
+            _currentScale = 1f;
             transform.localScale = _base;
+            RestoreGlow();
         }
 
         private void OnDisable()
         {
+            StopTweens();
             _pressed = false;
             _hovered = false;
-            _current = 1f;
-            _target = 1f;
+            _currentScale = 1f;
             if (_captured) transform.localScale = _base;
+            RestoreGlow();
         }
 
         private bool Interactable()
@@ -734,51 +772,141 @@ namespace HouseEdge.UI
             return _button == null || _button.interactable;
         }
 
+        private void StopScaleTween()
+        {
+            if (_scaleTween.isAlive) _scaleTween.Stop();
+            _scaleTween = default(Tween);
+        }
+
+        private void StopGlowTween()
+        {
+            if (_glowTween.isAlive) _glowTween.Stop();
+            _glowTween = default(Tween);
+        }
+
+        private void StopTweens()
+        {
+            StopScaleTween();
+            StopGlowTween();
+        }
+
+        private void ApplyScale(float scale)
+        {
+            _currentScale = scale;
+            transform.localScale = new Vector3(_base.x * scale, _base.y * scale, _base.z);
+        }
+
+        private void PlayScaleTo(float target, float duration)
+        {
+            StopScaleTween();
+            if (Mathf.Abs(_currentScale - target) < 0.0005f)
+            {
+                ApplyScale(target);
+                return;
+            }
+            _scaleTween = Tween.Custom(this, _currentScale, target, duration,
+                    delegate (UiPressPop self, float value) { self.ApplyScale(value); }, Ease.OutCubic, useUnscaledTime: true)
+                .OnComplete(this, delegate (UiPressPop self) { self._scaleTween = default(Tween); });
+        }
+
+        private void PlayGlow(Color target, bool restoreBaseOnComplete)
+        {
+            if (_glowGraphic == null)
+            {
+                _glowGraphic = GetComponent<Graphic>();
+                if (_glowGraphic == null) return;
+            }
+            StopGlowTween();
+            Color from = _glowGraphic.color;
+            if (Mathf.Abs(from.r - target.r) < 0.001f && Mathf.Abs(from.g - target.g) < 0.001f
+                && Mathf.Abs(from.b - target.b) < 0.001f)
+            {
+                if (restoreBaseOnComplete) _glowLit = false;
+                return;
+            }
+            _glowTween = Tween.Custom(this, from, target, PopMath.ButtonHoverDuration,
+                    delegate (UiPressPop self, Color value) { self.ApplyGlow(value); }, Ease.OutQuad, useUnscaledTime: true)
+                .OnComplete(this, delegate (UiPressPop self)
+                {
+                    self._glowTween = default(Tween);
+                    if (restoreBaseOnComplete) self._glowLit = false;
+                });
+        }
+
+        private void ApplyGlow(Color value)
+        {
+            if (_glowGraphic != null) _glowGraphic.color = value;
+        }
+
+        private void RestoreGlow()
+        {
+            StopGlowTween();
+            if (_glowLit && _glowGraphic != null) _glowGraphic.color = _glowBaseColor;
+            _glowLit = false;
+        }
+
         public void OnPointerEnter(PointerEventData eventData)
         {
+            if (!Interactable())
+            {
+                _hovered = false;
+                return;
+            }
             _hovered = true;
-            Recompute();
+            if (_glowGraphic == null) _glowGraphic = GetComponent<Graphic>();
+            if (!_glowLit && _glowGraphic != null)
+            {
+                _glowBaseColor = _glowGraphic.color;
+                _glowLit = true;
+            }
+            if (_glowLit && _glowGraphic != null) PlayGlow(PopMath.HoverGlowColor(_glowBaseColor), false);
+            if (!_pressed)
+                PlayScaleTo(PopMath.HoverScaleAt(1f, A11ySettings.ReduceMotion), PopMath.ButtonHoverDuration);
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
             _hovered = false;
             _pressed = false;
-            Recompute();
+            if (_captured) PlayScaleTo(1f, PopMath.ButtonHoverDuration);
+            if (_glowLit && _glowGraphic != null && PopMath.HoverGlowColor(_glowBaseColor) != _glowBaseColor)
+                PlayGlow(_glowBaseColor, true);
+            else
+                _glowLit = false;
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
             if (!Interactable()) return;
             _pressed = true;
-            Recompute();
+            float target = PopMath.PressScaleAt(1f, A11ySettings.ReduceMotion);
+            PlayScaleTo(target, PopMath.ButtonPressDuration);
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
+            if (!_pressed) return;
             _pressed = false;
-            Recompute();
+            bool reduceMotion = A11ySettings.ReduceMotion;
+            StopScaleTween();
+            float depth = 1f - PopMath.ButtonPressScale;
+            float startFactor = Mathf.Clamp01((1f - _currentScale) / Mathf.Max(0.0001f, depth));
+            _scaleTween = Tween.Custom(this, 0f, 1f, PopMath.ButtonReleaseDuration,
+                    delegate (UiPressPop self, float t)
+                    {
+                        float relative = PopMath.ReleaseScale(t, reduceMotion) - 1f;
+                        self.ApplyScale(1f + relative * startFactor);
+                    }, Ease.Linear, useUnscaledTime: true)
+                .OnComplete(this, delegate (UiPressPop self) { self.FinishRelease(); });
         }
 
-        private void Recompute()
+        private void FinishRelease()
         {
-            if (!Interactable() || A11ySettings.ReduceMotion)
-            {
-                _target = 1f;
-                return;
-            }
-            _target = _pressed
-                ? MiniGameJuiceMath.PressScale
-                : (_hovered ? UiTheme.ButtonHoverScale : 1f);
-        }
-
-        private void Update()
-        {
-            if (Mathf.Abs(_current - _target) < 0.001f) return;
-            float blend = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
-            _current = Mathf.Lerp(_current, _target, blend);
-            if (Mathf.Abs(_current - _target) < 0.002f) _current = _target;
-            transform.localScale = new Vector3(_base.x * _current, _base.y * _current, _base.z);
+            _scaleTween = default(Tween);
+            _currentScale = 1f;
+            if (_captured) transform.localScale = _base;
+            if (_hovered && Interactable())
+                PlayScaleTo(PopMath.HoverScaleAt(1f, A11ySettings.ReduceMotion), PopMath.ButtonHoverDuration);
         }
 
         public static void Attach(Button button)
@@ -836,6 +964,253 @@ namespace HouseEdge.UI
         public static string WinLabelText(int netProfit)
         {
             return HudTextFormatter.FormatSignedCash(netProfit);
+        }
+    }
+
+    /// <summary>
+    /// C5 büyük kazanç / kayıp ekran geri bildirimi saf matematiği: kısa sarsıntı
+    /// (0.18 sn, 6 px), beyaz flaş (0.25 → 0, 0.2 sn) ve kayıpta kırmızı vinyet nabzı.
+    /// Reduce Motion açıkken genlikler %80 azalır. UnityEngine çağrısı yapmaz.
+    /// </summary>
+    public static class ScreenJuiceMath
+    {
+        public const float ShakeDuration = 0.18f;
+        public const float ShakePixels = 6f;
+        public const float FlashDuration = 0.2f;
+        public const float FlashPeakAlpha = 0.25f;
+        public const float LossVignetteDuration = 0.28f;
+        public const float LossVignettePeakAlpha = 0.34f;
+        public const float ReduceMotionScale = 0.2f;
+
+        public static float Clamp01(float value)
+        {
+            if (value < 0f) return 0f;
+            if (value > 1f) return 1f;
+            return value;
+        }
+
+        public static float MotionScale(bool reduceMotion)
+        {
+            return reduceMotion ? ReduceMotionScale : 1f;
+        }
+
+        public static float ShakeAmplitude(bool reduceMotion = false)
+        {
+            return ShakePixels * MotionScale(reduceMotion);
+        }
+
+        /// <summary>Kısa sönümlü sarsıntı (aynı px genliğinde x ve y için kullanılır).</summary>
+        public static float ShakeOffset(float progress01, bool reduceMotion = false)
+        {
+            float t = Clamp01(progress01);
+            if (t <= 0f || t >= 1f) return 0f;
+            double decay = (1.0 - t) * (1.0 - t);
+            return (float)(ShakeAmplitude(reduceMotion) * decay * Math.Sin(2.0 * Math.PI * 4.5 * t));
+        }
+
+        /// <summary>Beyaz flaş: anında 0.25, 0.2 sn'de 0'a söner.</summary>
+        public static float FlashAlpha(float progress01, bool reduceMotion = false)
+        {
+            float t = Clamp01(progress01);
+            if (t >= 1f) return 0f;
+            double u = 1.0 - t;
+            double fade = u * u * u;
+            return (float)(FlashPeakAlpha * MotionScale(reduceMotion) * fade);
+        }
+
+        /// <summary>Kırmızı vinyet nabzı: 0 → tepe → 0 (sinüs).</summary>
+        public static float LossVignetteAlpha(float progress01, bool reduceMotion = false)
+        {
+            float t = Clamp01(progress01);
+            if (t <= 0f || t >= 1f) return 0f;
+            return (float)(LossVignettePeakAlpha * MotionScale(reduceMotion) * Math.Sin(Math.PI * t));
+        }
+    }
+
+    /// <summary>
+    /// Canvas kökünde yaşayan ekran geri bildirimi: PrimeTween shake + beyaz flaş Image +
+    /// kayıp kırmızı vinyet Image. MiniGameJuiceFx.PlayBigWin / PlayLoss ile çağrılır.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class MiniGameScreenFx : MonoBehaviour
+    {
+        private Image _flash;
+        private Image _vignette;
+        private Tween _shakeTween;
+        private Tween _flashTween;
+        private Tween _vignetteTween;
+        private Vector3 _basePosition;
+        private bool _baseCaptured;
+
+        public static MiniGameScreenFx EnsureFor(Transform source)
+        {
+            if (source == null) return null;
+            Canvas canvas = source.GetComponentInParent<Canvas>(true);
+            if (canvas == null) return null;
+            Transform root = canvas.rootCanvas != null ? canvas.rootCanvas.transform : canvas.transform;
+            if (root == null) return null;
+            MiniGameScreenFx fx = root.GetComponent<MiniGameScreenFx>();
+            if (fx == null) fx = root.gameObject.AddComponent<MiniGameScreenFx>();
+            return fx;
+        }
+
+        private void OnDisable()
+        {
+            StopTweens();
+            RestorePosition();
+            HideImage(_flash);
+            HideImage(_vignette);
+        }
+
+        private void StopTweens()
+        {
+            if (_shakeTween.isAlive) _shakeTween.Stop();
+            if (_flashTween.isAlive) _flashTween.Stop();
+            if (_vignetteTween.isAlive) _vignetteTween.Stop();
+            _shakeTween = default(Tween);
+            _flashTween = default(Tween);
+            _vignetteTween = default(Tween);
+        }
+
+        private void CaptureBase()
+        {
+            if (_baseCaptured) return;
+            _basePosition = transform.localPosition;
+            _baseCaptured = true;
+        }
+
+        private void RestorePosition()
+        {
+            if (!_baseCaptured) return;
+            transform.localPosition = _basePosition;
+        }
+
+        private Image EnsureOverlay(ref Image image, string name)
+        {
+            if (image != null) return image;
+            Transform existing = transform.Find(name);
+            if (existing != null) image = existing.GetComponent<Image>();
+            if (image == null)
+            {
+                var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+                obj.layer = gameObject.layer;
+                obj.transform.SetParent(transform, false);
+                var rect = obj.GetComponent<RectTransform>();
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                image = obj.GetComponent<Image>();
+            }
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static void HideImage(Image image)
+        {
+            if (image == null) return;
+            Color color = image.color;
+            color.a = 0f;
+            image.color = color;
+            if (image.gameObject.activeSelf) image.gameObject.SetActive(false);
+        }
+
+        private void PlayShake(bool reduceMotion)
+        {
+            if (_shakeTween.isAlive) _shakeTween.Stop();
+            CaptureBase();
+            RestorePosition();
+            float amplitude = ScreenJuiceMath.ShakeAmplitude(reduceMotion);
+            _shakeTween = Tween.ShakeLocalPosition(transform, new Vector3(amplitude, amplitude * 0.7f, 0f),
+                    ScreenJuiceMath.ShakeDuration, 26f, true, Ease.Default, 0f, 1, 0f, 0f, true)
+                .OnComplete(this, delegate (MiniGameScreenFx self)
+                {
+                    self._shakeTween = default(Tween);
+                    self.RestorePosition();
+                });
+        }
+
+        private void PlayFlash(bool reduceMotion)
+        {
+            if (_flashTween.isAlive) _flashTween.Stop();
+            _flash = EnsureOverlay(ref _flash, "ScreenJuiceFlash");
+            if (_flash == null) return;
+            _flash.transform.SetAsLastSibling();
+            if (!_flash.gameObject.activeSelf) _flash.gameObject.SetActive(true);
+            Color color = Color.white;
+            color.a = ScreenJuiceMath.FlashAlpha(0f, reduceMotion);
+            _flash.color = color;
+            _flashTween = Tween.Custom(this, 0f, 1f, ScreenJuiceMath.FlashDuration,
+                    delegate (MiniGameScreenFx self, float t) { self.ApplyFlash(t, reduceMotion); }, Ease.Linear, useUnscaledTime: true)
+                .OnComplete(this, delegate (MiniGameScreenFx self)
+                {
+                    self._flashTween = default(Tween);
+                    HideImage(self._flash);
+                });
+        }
+
+        private void ApplyFlash(float progress01, bool reduceMotion)
+        {
+            if (_flash == null) return;
+            Color color = Color.white;
+            color.a = ScreenJuiceMath.FlashAlpha(progress01, reduceMotion);
+            _flash.color = color;
+        }
+
+        private void PlayLossVignette(bool reduceMotion)
+        {
+            if (_vignetteTween.isAlive) _vignetteTween.Stop();
+            _vignette = EnsureOverlay(ref _vignette, "ScreenJuiceLossVignette");
+            if (_vignette == null) return;
+            if (_vignette.sprite == null) _vignette.sprite = MiniGameJuiceSprites.Vignette();
+            _vignette.transform.SetAsLastSibling();
+            if (!_vignette.gameObject.activeSelf) _vignette.gameObject.SetActive(true);
+            Color color = UiTheme.ModalDanger;
+            color.a = 0f;
+            _vignette.color = color;
+            _vignetteTween = Tween.Custom(this, 0f, 1f, ScreenJuiceMath.LossVignetteDuration,
+                    delegate (MiniGameScreenFx self, float t) { self.ApplyLossVignette(t, reduceMotion); }, Ease.Linear, useUnscaledTime: true)
+                .OnComplete(this, delegate (MiniGameScreenFx self)
+                {
+                    self._vignetteTween = default(Tween);
+                    HideImage(self._vignette);
+                });
+        }
+
+        private void ApplyLossVignette(float progress01, bool reduceMotion)
+        {
+            if (_vignette == null) return;
+            Color color = UiTheme.ModalDanger;
+            color.a = ScreenJuiceMath.LossVignetteAlpha(progress01, reduceMotion);
+            _vignette.color = color;
+        }
+
+        public void PlayWin()
+        {
+            bool reduceMotion = A11ySettings.ReduceMotion;
+            PlayShake(reduceMotion);
+            PlayFlash(reduceMotion);
+        }
+
+        public void PlayLoss()
+        {
+            PlayLossVignette(A11ySettings.ReduceMotion);
+        }
+    }
+
+    /// <summary>C5 kısayolları: büyük kazançta sarsıntı + beyaz flaş, kayıpta kırmızı vinyet nabzı.</summary>
+    public static class MiniGameJuiceFx
+    {
+        public static void PlayBigWin(Transform source)
+        {
+            MiniGameScreenFx fx = MiniGameScreenFx.EnsureFor(source);
+            if (fx != null) fx.PlayWin();
+        }
+
+        public static void PlayLoss(Transform source)
+        {
+            MiniGameScreenFx fx = MiniGameScreenFx.EnsureFor(source);
+            if (fx != null) fx.PlayLoss();
         }
     }
 }

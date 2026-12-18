@@ -1575,6 +1575,8 @@ namespace HouseEdge.UI
                 _resultText.color = ResultColorFor(result.NetProfit, result.Bet);
             }
             ApplyResultBand(result);
+            if (jackpot) MiniGameJuiceFx.PlayBigWin(transform);
+            else if (result.NetProfit < 0) MiniGameJuiceFx.PlayLoss(transform);
             if (jackpot)
             {
                 _resultPulseElapsed = 0f;
