@@ -109,10 +109,13 @@ namespace HouseEdge.UI
                 UiPopTween panelTween = panel != null ? UiPopTween.Ensure(panel.gameObject) : tween;
                 panelTween.PlayPanelIntro();
             }
+            // A11Y18-01: kayıt yuvaları modalı ilk odak + odak tuzağı + Esc ile kapanır.
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "CloseButton" }, delegate { Close(); });
         }
 
         public void Close()
         {
+            FocusNavigator.CloseScope(this);
             if (!gameObject.activeSelf) return;
             gameObject.SetActive(false);
             if (Closed != null) Closed();
@@ -238,8 +241,18 @@ namespace HouseEdge.UI
         /// <summary>Kasa çipi: binlik ayırıcılı ("$78,038").</summary>
         public static string FormatCashChip(int cash)
         {
-            return HudTextFormatter.FormatCash(cash);
+            // HCI18-04 / A11Y18-08: negatif kasa cipi kalici uyari sembolu tasir.
+            string formatted = HudTextFormatter.FormatCash(cash);
+            return cash < 0 ? NegativeCashGlyph + " " + formatted : formatted;
         }
+
+        /// <summary>HCI18-04: negatif kasa cipi yesil degil kirmizi/uyari tonundadir.</summary>
+        public static ChipTone CashChipTone(int cash)
+        {
+            return cash < 0 ? ChipTone.Red : ChipTone.Green;
+        }
+
+        public const string NegativeCashGlyph = "\u25BC"; // ▼
 
         /// <summary>Mekân çipi metni: kayıt varsa mekân, boşsa yönlendirme.</summary>
         public static string FormatVenueChip(SaveSlotSummary summary)
@@ -460,7 +473,7 @@ namespace HouseEdge.UI
             if (summary.Exists)
             {
                 RectTransform cashChip = UiGameCards.Chip(card.transform, "CashChip", GameIcon.Coin,
-                    FormatCashChip(summary.Cash), ChipTone.Green, 16f, CardChipHeight,
+                    FormatCashChip(summary.Cash), CashChipTone(summary.Cash), 16f, CardChipHeight,
                     UiGameCards.MinSaveCashChip);
                 UiGameCards.Place(cashChip, cursor, CardChipTop, cashChip.sizeDelta.x, CardChipHeight);
                 cursor += cashChip.sizeDelta.x + UiGameCards.ChipGap;

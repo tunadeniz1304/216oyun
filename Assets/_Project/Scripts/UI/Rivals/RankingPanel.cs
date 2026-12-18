@@ -769,10 +769,13 @@ namespace HouseEdge.UI
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             SetVisualsVisible(true);
             IsVisible = true;
+            // A11Y18-01: sıralama modalı ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, gameObject, null, delegate { Hide(); });
         }
 
         public void Hide()
         {
+            FocusNavigator.CloseScope(this);
             _pendingSnapshot = null;
             RestoreBackgroundNodes();
             SetVisualsVisible(false);
@@ -829,6 +832,7 @@ namespace HouseEdge.UI
                     if (!gameObject.activeSelf) gameObject.SetActive(true);
                     SetVisualsVisible(true);
                     IsVisible = true;
+                    FocusNavigator.OpenPanel(this, gameObject, null, delegate { Hide(); });
                 }
                 return;
             }

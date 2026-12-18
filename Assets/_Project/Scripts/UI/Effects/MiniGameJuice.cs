@@ -375,6 +375,19 @@ namespace HouseEdge.UI
         private void Apply(float t)
         {
             var rect = (RectTransform)transform;
+            if (A11ySettings.ReduceMotion)
+            {
+                // A11Y18-07: yuzer etiket sabit kalir (yukselme/pop yok).
+                rect.anchoredPosition = _baseAnchored;
+                rect.localScale = Vector3.one;
+                if (_text != null)
+                {
+                    Color c = _text.color;
+                    c.a = (1f - t) > 0.6f ? 1f : Mathf.Clamp01(((1f - t) / 0.6f));
+                    _text.color = c;
+                }
+                return;
+            }
             rect.anchoredPosition = _baseAnchored + new Vector2(0f, MiniGameJuiceMath.FloatRise(t));
             float s = MiniGameJuiceMath.FloatScale(t);
             rect.localScale = new Vector3(s, s, 1f);
@@ -466,6 +479,11 @@ namespace HouseEdge.UI
 
         public void Play(float duration = -1f)
         {
+            if (A11ySettings.ReduceMotion)
+            {
+                _playing = false;
+                return;
+            }
             Capture();
             if (_image == null) return;
             // Oynatma anındaki renk tonu (kazanç altın / kayıp kırmızı) taban alınır;
@@ -539,6 +557,11 @@ namespace HouseEdge.UI
 
         public void Play(float duration = -1f)
         {
+            if (A11ySettings.ReduceMotion)
+            {
+                _playing = false;
+                return;
+            }
             Capture();
             if (_outline == null) return;
             // Her oynatmada güncel çerçeve rengi taban alınır (kayıp/kazanç rengi korunur).
@@ -615,6 +638,13 @@ namespace HouseEdge.UI
         {
             Resolve();
             _finalText = finalText ?? "";
+            if (A11ySettings.ReduceMotion)
+            {
+                _playing = false;
+                _resolved = true;
+                if (_text != null) _text.text = _finalText;
+                return;
+            }
             _duration = duration > 0f ? duration : MiniGameJuiceMath.ReportCountDuration;
             _elapsed = 0f;
             _playing = true;
@@ -732,7 +762,7 @@ namespace HouseEdge.UI
 
         private void Recompute()
         {
-            if (!Interactable())
+            if (!Interactable() || A11ySettings.ReduceMotion)
             {
                 _target = 1f;
                 return;

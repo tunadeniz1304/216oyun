@@ -141,6 +141,12 @@ namespace HouseEdge.UI
         /// <summary>Çip dolgusu.</summary>
         public static Color ChipBackground(ChipTone tone)
         {
+            // A11Y18-08: renk korlugu paleti acikken yesil/kirmizi cipler mavi/turuncuya doner.
+            if (A11ySettings.Colorblind)
+            {
+                if (tone == ChipTone.Green) return UiA11y.ColorblindBlueFill;
+                if (tone == ChipTone.Red) return UiA11y.ColorblindAmberFill;
+            }
             switch (tone)
             {
                 case ChipTone.Cream: return ChipCreamSurface;

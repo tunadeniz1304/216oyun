@@ -470,6 +470,7 @@ namespace HouseEdge.UI
         public bool HandleDismissInput(bool escapePressed, bool confirmPressed)
         {
             if (!gameObject.activeSelf) return false;
+            if (escapePressed && ModalEscapeGuard.ConsumedThisFrame) escapePressed = false;
             if (!escapePressed && !confirmPressed) return false;
             if (escapePressed) ModalEscapeGuard.Consume();
             Close();
@@ -534,10 +535,14 @@ namespace HouseEdge.UI
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             _chrome.Apply(gameObject);
+            // A11Y18-01: gazete modalı ilk odak (CONTINUE), odak tuzağı, Esc ile kapanır.
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "CloseButton" },
+                delegate { HandleDismissInput(true, false); });
         }
 
         public void Close()
         {
+            FocusNavigator.CloseScope(this);
             if (!gameObject.activeSelf)
             {
                 return;

@@ -1,11 +1,14 @@
 using System;
 using HouseEdge.Core.Contracts;
+using HouseEdge.UI;
 
 namespace HouseEdge.Simulation
 {
     // Hi-Lo kart değiştirme zamanlama çubuğu: hedef pencere, ritim ve tolerans.
     // Hile becerisi pencereyi genişletir (MASTER: "zamanlama penceresi genişler").
     // Zamanlama gösterimi Unity katmanındadır (§1.2); burası yalnızca saf puanlamadır.
+    // A11Y18-02 (HCI18-17): Ayarlar'daki Cheat/Reflex Assist (Normal/Wide/Slow)
+    // pencereleri ve çubuk periyodunu buradan ölçekler; Normal'de davranış aynıdır.
     public static class StreetCheatTiming
     {
         public const float PerfectBaseSeconds = 0.05f;
@@ -16,6 +19,12 @@ namespace HouseEdge.Simulation
 
         // Çubuk ritmi: bir tam tur süresi ve hedef bölgenin çubuktaki konumu.
         public const float HiLoBarPeriodSeconds = 2.0f;
+
+        /// <summary>A11Y18-02: Assist=Slow iken çubuk periyodu ×1,5 (Normal/Wide'da ×1).</summary>
+        public static float EffectiveBarPeriodSeconds
+        {
+            get { return HiLoBarPeriodSeconds * A11ySettings.AssistBarPeriodMultiplier; }
+        }
         public const float HiLoBarTargetPosition = 0.9f;
 
         // Refleks başarısı eşiği: altında Poor/Miss sayılır, risk ani yükselir (§5.5).
@@ -29,12 +38,12 @@ namespace HouseEdge.Simulation
 
         public static float GetPerfectWindow(int cheatSkill)
         {
-            return PerfectBaseSeconds * GetWindowScale(cheatSkill);
+            return PerfectBaseSeconds * GetWindowScale(cheatSkill) * A11ySettings.AssistWindowMultiplier;
         }
 
         public static float GetGoodWindow(int cheatSkill)
         {
-            return GoodBaseSeconds * GetWindowScale(cheatSkill);
+            return GoodBaseSeconds * GetWindowScale(cheatSkill) * A11ySettings.AssistWindowMultiplier;
         }
 
         // Çubuk konumu hatasını saniyeye çevirir, sonra Evaluate'a devreder.

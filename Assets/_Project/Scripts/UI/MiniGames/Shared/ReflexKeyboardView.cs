@@ -23,7 +23,15 @@ namespace HouseEdge.UI
 
         // Görsel zamanlama çubuğu/dizi gösterimi için salt-okunur erişim (H-04/H-07).
         public ReflexChallengeConfig ActiveConfig { get { return _config; } }
-        public float BarPeriodSeconds { get { return _barPeriodSeconds > 0f ? _barPeriodSeconds : 2f; } }
+        public float BarPeriodSeconds
+        {
+            get
+            {
+                float basePeriod = _barPeriodSeconds > 0f ? _barPeriodSeconds : 2f;
+                // A11Y18-02: Assist=Slow çubuk periyodunu ×1,5 yapar (Normal/Wide ×1).
+                return basePeriod * A11ySettings.AssistBarPeriodMultiplier;
+            }
+        }
         public float BarTargetPosition01 { get { return _barTargetPosition; } }
         public string EnteredSequenceText { get { return _sequence.ToString(); } }
         public string TargetSequenceText
@@ -73,7 +81,7 @@ namespace HouseEdge.UI
         {
             if (!IsRunning || _session == null || _input == null || _config == null) return;
             ElapsedSeconds += Time.deltaTime;
-            float period = _barPeriodSeconds > 0f ? _barPeriodSeconds : 2f;
+            float period = BarPeriodSeconds;
             BarPosition01 = (ElapsedSeconds % period) / period;
 
             if (_config.Kind == ReflexKind.SequenceKeys)

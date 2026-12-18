@@ -191,6 +191,25 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
+        /// A11Y18-01: klavye yerleştirme imleci — ok tuşu adımı. Yeni hücre
+        /// (footprint) odanın içinde kalıyorsa true ve koordinatları verir;
+        /// kenarda engellenir.
+        /// </summary>
+        public static bool TryStepCell(RoomInstanceState room, int cellX, int cellY, int dx, int dy,
+            int width, int height, out int nextX, out int nextY)
+        {
+            nextX = cellX;
+            nextY = cellY;
+            if (room == null || (dx == 0 && dy == 0)) return false;
+            int nx = cellX + dx;
+            int ny = cellY + dy;
+            if (!IsFootprintInsideRoom(room, nx, ny, width, height)) return false;
+            nextX = nx;
+            nextY = ny;
+            return true;
+        }
+
+        /// <summary>
         /// FIX-23 (r10 / VP10-13): seçili eşya için odanın İLK GEÇERLİ hücresini
         /// bulur (soldan sağa, yukarıdan aşağıya). Hayalet yerleştirme moduna
         /// girerken oda dışına/dama zemine düşmesin diye kullanılır. Durum yazmaz.
@@ -978,7 +997,8 @@ namespace HouseEdge.UI
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && !IsTextInputFocused())
             {
-                if (keyboard.escapeKey.wasPressedThisFrame && Mode != PlacementInteractionMode.None)
+                if (keyboard.escapeKey.wasPressedThisFrame && Mode != PlacementInteractionMode.None
+                    && !ModalEscapeGuard.ConsumedThisFrame)
                 {
                     // REV-05: ESC yerleştirmeyi iptal ettiyse Pause aynı karede açılmasın.
                     ModalEscapeGuard.Consume();
@@ -988,6 +1008,45 @@ namespace HouseEdge.UI
                 if (keyboard.rKey.wasPressedThisFrame)
                 {
                     RotateByInput();
+                }
+                // A11Y18-01: yerleştirme modunda ok tuşlarıyla hücre imleci + Enter ile koy.
+                if (Mode == PlacementInteractionMode.Buying || Mode == PlacementInteractionMode.Moving)
+                {
+                    int stepX = 0;
+                    int stepY = 0;
+                    if (keyboard.leftArrowKey.wasPressedThisFrame) stepX = -1;
+                    else if (keyboard.rightArrowKey.wasPressedThisFrame) stepX = 1;
+                    if (keyboard.upArrowKey.wasPressedThisFrame) stepY = -1;
+                    else if (keyboard.downArrowKey.wasPressedThisFrame) stepY = 1;
+                    bool confirm = keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame;
+                    if (stepX != 0 || stepY != 0 || confirm)
+                    {
+                        RoomInstanceState keyboardRoom = FirstRoom();
+                        if (keyboardRoom != null)
+                        {
+                            if (!_hasGhostCell) AssignDefaultGhostCell(keyboardRoom);
+                            if (stepX != 0 || stepY != 0)
+                            {
+                                int moveWidth, moveHeight;
+                                PlacementLogic.GetRotatedSize(_pendingItem, _rotationQuarterTurns,
+                                    out moveWidth, out moveHeight);
+                                int nextX, nextY;
+                                if (PlacementLogic.TryStepCell(keyboardRoom, _ghostX, _ghostY, stepX, stepY,
+                                    moveWidth, moveHeight, out nextX, out nextY))
+                                {
+                                    _ghostX = nextX;
+                                    _ghostY = nextY;
+                                    _hasGhostCell = true;
+                                    RefreshGhostPreview();
+                                }
+                            }
+                            if (confirm && _hasGhostCell)
+                            {
+                                HandleCellClick(_ghostX, _ghostY);
+                                return;
+                            }
+                        }
+                    }
                 }
             }
 

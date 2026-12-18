@@ -835,6 +835,11 @@ namespace HouseEdge.UI
             IsShowing = true;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            // A11Y18-01: anlık olay kartı ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, gameObject, null, delegate
+            {
+                if (IsShowing) Hide();
+            });
         }
 
         private void ApplyMedallion(string iconKey, bool resolved, string title)
@@ -872,6 +877,7 @@ namespace HouseEdge.UI
 
         public void Hide()
         {
+            FocusNavigator.CloseScope(this);
             IsShowing = false;
             IsPreview = false;
             CurrentInstanceId = "";

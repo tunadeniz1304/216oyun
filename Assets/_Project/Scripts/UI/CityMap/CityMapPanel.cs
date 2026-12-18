@@ -1514,10 +1514,14 @@ namespace HouseEdge.UI
             if (_confirmRoot != null) _confirmRoot.SetActive(true);
             HideConfirmChrome();
             RefreshConfirmation();
+            // A11Y18-01: harita onay modalı ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, _confirmRoot != null ? _confirmRoot : gameObject,
+                new[] { "ConfirmButton", "CancelButton" }, delegate { CloseConfirmation(); });
         }
 
         private void CloseConfirmation()
         {
+            FocusNavigator.CloseScope(this);
             _confirmOpen = false;
             _pendingPin = null;
             if (_confirmRoot != null && _confirmRoot.activeSelf) _confirmRoot.SetActive(false);

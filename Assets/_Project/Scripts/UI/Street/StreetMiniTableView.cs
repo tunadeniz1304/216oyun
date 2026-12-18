@@ -603,10 +603,13 @@ namespace HouseEdge.UI
         public static Color ActionButtonBackground(string label)
         {
             string lower = (label ?? "").ToLowerInvariant();
-            if (lower.Contains("lower")) return UiTheme.Red600;
-            if (lower.Contains("cash")) return UiTheme.Gold400;
-            if (lower.Contains("higher") || lower.Contains("roll")) return UiTheme.Green500;
-            return UiTheme.Navy700;
+            Color color;
+            if (lower.Contains("lower")) color = UiTheme.Red600;
+            else if (lower.Contains("cash")) return UiTheme.Gold400;
+            else if (lower.Contains("higher") || lower.Contains("roll")) color = UiTheme.Green500;
+            else return UiTheme.Navy700;
+            // A11Y18-08: renk korlugu paleti yesil/kirmizi aksiyonlarini mavi/turuncuya cevirir.
+            return A11ySettings.Colorblind ? UiA11y.MapColor(color) : color;
         }
 
         public static Color ActionButtonForeground(string label)
@@ -3014,11 +3017,18 @@ namespace HouseEdge.UI
         // GAMEART-1: canlı arka plan (spot ışığı nabzı) + barbut zar popu.
         private void UpdateTableFx(float dt)
         {
+            bool reduceMotion = A11ySettings.ReduceMotion;
             if (_spotGlow != null)
             {
                 Color c = _spotGlow.color;
-                c.a = SpotBaseAlpha + Mathf.Sin(Time.unscaledTime * 1.1f) * 0.035f;
+                c.a = reduceMotion ? SpotBaseAlpha : SpotBaseAlpha + Mathf.Sin(Time.unscaledTime * 1.1f) * 0.035f;
                 _spotGlow.color = c;
+            }
+            if (reduceMotion && _dicePopActive)
+            {
+                _dicePopActive = false;
+                if (_dice1Image != null) _dice1Image.rectTransform.localScale = Vector3.one;
+                if (_dice2Image != null) _dice2Image.rectTransform.localScale = Vector3.one;
             }
             if (_dicePopActive)
             {
@@ -3059,7 +3069,8 @@ namespace HouseEdge.UI
                 {
                     _cupShakeRemaining[i] = Mathf.Max(0f, _cupShakeRemaining[i] - dt);
                     float progress = 1f - (_cupShakeRemaining[i] / MiniTableTheme.CupShakeDuration);
-                    shakeX = PopMath.ShakeOffset(progress, MiniTableTheme.CupShakeAmplitude);
+                    // A11Y18-07: Reduce Motion acikken fincan sarsintisi kapali.
+                    shakeX = A11ySettings.ReduceMotion ? 0f : PopMath.ShakeOffset(progress, MiniTableTheme.CupShakeAmplitude);
                 }
                 rect.anchoredPosition = new Vector2(_cupBasePositions[i].x + shakeX,
                     _cupBasePositions[i].y + _cupLift[i]);
