@@ -3303,6 +3303,35 @@ namespace HouseEdge.SmokeTest
             return count;
         }
 
+        /// <summary>
+        /// QA18 D3: aday yenileme denemelerinde teshis icin aday rollerini
+        /// (ve kimliklerini) ozetler; "neden dealer yok" sorusunu logdan
+        /// cevaplar, sahte PASS uretmez.
+        /// </summary>
+        public static string DescribePendingCandidates(GameState state)
+        {
+            if (state == null || state.PendingCandidates == null || state.PendingCandidates.Count == 0)
+                return "none";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < state.PendingCandidates.Count; i++)
+            {
+                StaffCandidateState candidate = state.PendingCandidates[i];
+                if (sb.Length > 0) sb.Append(",");
+                if (candidate == null)
+                {
+                    sb.Append("null");
+                    continue;
+                }
+                sb.Append(candidate.RoleKind);
+                if (!string.IsNullOrEmpty(candidate.CandidateId))
+                    sb.Append("[")
+                        .Append(candidate.CandidateId)
+                        .Append(IsFreshDealerCandidate(state, candidate) ? ":fresh" : "")
+                        .Append("]");
+            }
+            return sb.ToString();
+        }
+
         private static string FindFreshDealerCandidateId(GameState state)
         {
             if (state == null || state.PendingCandidates == null) return null;
@@ -3358,6 +3387,24 @@ namespace HouseEdge.SmokeTest
             PlanReadinessItem power = FindReadinessItemById(readiness, "renovation");
             if (power != null && !power.IsOk) return SmokeNightPrepAction.BuyPower;
             return SmokeNightPrepAction.Blocked;
+        }
+
+        /// <summary>
+        /// QA18 D3: aday yenileme siniri. StaffGenerator adaylari rastgele
+        /// rollerle urettigi icin ust uste birkac yenilemede Dealer gelmeyebilir;
+        /// RefreshCandidates hazirlik imzasini degistirmez, bu yuzden "ilerleme
+        /// yok" sayaciyla degil kendi butcesiyle sinirlanir (varsayilan 20
+        /// deneme ~60 aday; Dealer olasiligi tier3'te bile ihmal edilebilir
+        /// duzeyde kalir). Diger aksiyonlar 2 ardil ilerlemesiz adimda durur.
+        /// </summary>
+        public const int NightPrepMaxCandidateRefreshes = 20;
+
+        public static bool ShouldAbortNightPrepLoop(SmokeNightPrepAction action, int stuckCount,
+            int refreshAttempts, int maxRefreshAttempts = NightPrepMaxCandidateRefreshes)
+        {
+            if (action == SmokeNightPrepAction.RefreshCandidates)
+                return refreshAttempts >= Math.Max(1, maxRefreshAttempts);
+            return stuckCount >= 2;
         }
 
         public static string DescribeNightPrepBlockers(PlanReadinessResult readiness)
@@ -3531,7 +3578,8 @@ namespace HouseEdge.SmokeTest
                 string signature = readiness.CanOpenNight + "|" + readiness.MissingDealerCount
                     + "|" + readiness.TrashPileCount + "|" + readiness.PlacedGameTableCount
                     + "|" + readiness.ActiveTableCount + "|" + RenovationOkFlag(readiness) + "|" + fresh;
-                FileLog("NIGHTPREP[" + context + "] step=" + guard + " action=" + action + " "
+                FileLog("NIGHTPREP[" + context + "] step=" + guard + " action=" + action
+                    + " pending=[" + DescribePendingCandidates(state) + "] "
                     + FormatNightPrepReadiness(readiness, fresh, idle));
                 if (action == SmokeNightPrepAction.None)
                 {
@@ -3566,9 +3614,11 @@ namespace HouseEdge.SmokeTest
                 }
                 else if (action == SmokeNightPrepAction.RefreshCandidates)
                 {
-                    if (refreshCount >= 20)
+                    if (ShouldAbortNightPrepLoop(action, stuck, refreshCount))
                     {
-                        FileLog("NIGHTPREP[" + context + "] aday yenileme siniri asildi (20)");
+                        FileLog("NIGHTPREP[" + context + "] aday yenileme siniri asildi ("
+                            + refreshCount + "/" + NightPrepMaxCandidateRefreshes + ") fresh=" + fresh
+                            + " idleDealers=" + idle + " pending=[" + DescribePendingCandidates(state) + "]");
                         break;
                     }
                     yield return SelectPlanTabCo(planRoot, "TabStaffButton", context);
@@ -3611,11 +3661,26 @@ namespace HouseEdge.SmokeTest
                     string afterSig = after.CanOpenNight + "|" + after.MissingDealerCount
                         + "|" + after.TrashPileCount + "|" + after.PlacedGameTableCount
                         + "|" + after.ActiveTableCount + "|" + RenovationOkFlag(after) + "|" + freshAfter;
-                    if (afterSig == signature) stuck++; else stuck = 0;
-                    if (stuck >= 2)
+                    if (action == SmokeNightPrepAction.RefreshCandidates)
                     {
-                        FileLog("NIGHTPREP[" + context + "] aksiyon ilerleme saglamadi (" + action + ") sig=" + afterSig);
-                        break;
+                        // QA18 D3: yeni aday listesi rastgele roller icerebilir; Dealer
+                        // gelmeden readiness imzasi degismez. Bu yuzden yenileme
+                        // "ilerleme yok" sayacini artirmaz; kendi deneme butcesi vardir.
+                        stuck = 0;
+                        FileLog("NIGHTPREP[" + context + "] refresh=" + refreshCount + "/"
+                            + NightPrepMaxCandidateRefreshes + " fresh=" + freshAfter
+                            + " missingDealers=" + after.MissingDealerCount
+                            + " pending=[" + DescribePendingCandidates(stateA) + "]");
+                    }
+                    else
+                    {
+                        if (afterSig == signature) stuck++; else stuck = 0;
+                        if (ShouldAbortNightPrepLoop(action, stuck, refreshCount))
+                        {
+                            FileLog("NIGHTPREP[" + context + "] aksiyon ilerleme saglamadi (" + action
+                                + ") sig=" + afterSig + " pending=[" + DescribePendingCandidates(stateA) + "]");
+                            break;
+                        }
                     }
                 }
             }
@@ -3660,7 +3725,8 @@ namespace HouseEdge.SmokeTest
                 + " " + FormatNightPrepReadiness(finalReadiness, finalFresh, finalIdle);
             if (!ok)
             {
-                detail += " blockers=[" + DescribeNightPrepBlockers(finalReadiness) + "]";
+                detail += " blockers=[" + DescribeNightPrepBlockers(finalReadiness) + "]"
+                    + " pending=[" + DescribePendingCandidates(finalState) + "]";
                 FileLog("BUGCTX night prep FAIL[" + context + "]: " + detail);
             }
             FileLog("NIGHTPREP[" + context + "] ready=" + ok + " " + detail);

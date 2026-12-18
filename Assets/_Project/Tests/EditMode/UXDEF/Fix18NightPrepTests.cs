@@ -91,6 +91,93 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
+        public void Tier3TwoMissingDealers_HiresFreshCandidatesAndAssignsIdleWithoutRehire()
+        {
+            PlanReadinessResult missingTwo = MakeReadiness(2, 0, true);
+            missingTwo.DealerRequiredCount = 2;
+            Assert.IsFalse(missingTwo.CanOpenNight);
+            Assert.AreEqual(AutoPlaySmokeDriver.SmokeNightPrepAction.HireDealer,
+                AutoPlaySmokeDriver.NextNightPrepAction(missingTwo, 2, 0));
+            Assert.AreEqual(AutoPlaySmokeDriver.SmokeNightPrepAction.HireDealer,
+                AutoPlaySmokeDriver.NextNightPrepAction(MakeReadiness(1, 0, true), 1, 0));
+            Assert.AreEqual(AutoPlaySmokeDriver.SmokeNightPrepAction.AssignDealer,
+                AutoPlaySmokeDriver.NextNightPrepAction(MakeReadiness(1, 0, true), 0, 1),
+                "mevcut bos krupiye varsa yeni aday ise alinmaz, atanir");
+            Assert.AreEqual(AutoPlaySmokeDriver.SmokeNightPrepAction.RefreshCandidates,
+                AutoPlaySmokeDriver.NextNightPrepAction(missingTwo, 0, 0),
+                "uygun aday yoksa yenileme denenir");
+        }
+
+        [Test]
+        public void RefreshCandidates_NoSignatureProgress_RetriesUntilBudget()
+        {
+            // D3 regresyonu: RefreshCandidates readiness imzasini degistirmez
+            // (Dealer gelmeden missingDealers/fresh ayni kalir). Eskiden stuck>=2
+            // donguyu 2. denemede kiriyordu; artik yenileme kendi butcesiyle sinirli.
+            Assert.GreaterOrEqual(AutoPlaySmokeDriver.NightPrepMaxCandidateRefreshes, 10);
+            Assert.IsFalse(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.RefreshCandidates, 2, 2));
+            Assert.IsFalse(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.RefreshCandidates, 50,
+                AutoPlaySmokeDriver.NightPrepMaxCandidateRefreshes - 1));
+            Assert.IsTrue(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.RefreshCandidates, 0,
+                AutoPlaySmokeDriver.NightPrepMaxCandidateRefreshes));
+            Assert.IsFalse(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.RefreshCandidates, 0, 5, 6));
+            Assert.IsTrue(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.RefreshCandidates, 0, 6, 6));
+        }
+
+        [Test]
+        public void OtherPrepActions_AbortAfterTwoStuckSteps()
+        {
+            Assert.IsFalse(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.CleanTrash, 1, 0));
+            Assert.IsTrue(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.CleanTrash, 2, 0));
+            Assert.IsTrue(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.HireDealer, 2, 5));
+            Assert.IsTrue(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.AssignDealer, 2, 5));
+            Assert.IsTrue(AutoPlaySmokeDriver.ShouldAbortNightPrepLoop(
+                AutoPlaySmokeDriver.SmokeNightPrepAction.BuyPower, 2, 5));
+        }
+
+        [Test]
+        public void PendingCandidates_DescriptionListsRolesAndFreshDealerMarker()
+        {
+            Assert.AreEqual("none", AutoPlaySmokeDriver.DescribePendingCandidates(null));
+            Assert.AreEqual("none", AutoPlaySmokeDriver.DescribePendingCandidates(new GameState()));
+
+            var state = new GameState();
+            state.Staff.Add(new StaffMemberState
+            {
+                StaffId = "staff_cand_n8_dealer_0_stale",
+                RoleKind = StaffRoleKind.Dealer,
+                DisplayName = "Old Dealer"
+            });
+            state.PendingCandidates.Add(new StaffCandidateState
+            {
+                CandidateId = "cand_n8_dealer_0_stale", RoleKind = StaffRoleKind.Dealer
+            });
+            state.PendingCandidates.Add(new StaffCandidateState
+            {
+                CandidateId = "cand_n11_dealer_1_fresh", RoleKind = StaffRoleKind.Dealer
+            });
+            state.PendingCandidates.Add(new StaffCandidateState
+            {
+                CandidateId = "cand_n11_waiter_2", RoleKind = StaffRoleKind.Waiter
+            });
+
+            string line = AutoPlaySmokeDriver.DescribePendingCandidates(state);
+            StringAssert.Contains("Dealer[cand_n8_dealer_0_stale]", line);
+            StringAssert.Contains("Dealer[cand_n11_dealer_1_fresh:fresh]", line);
+            StringAssert.Contains("Waiter[cand_n11_waiter_2]", line);
+            StringAssert.DoesNotContain("stale:fresh", line);
+        }
+
+        [Test]
         public void PowerWarning_MapsToBuyPower()
         {
             PlanReadinessResult blocked = MakeReadiness(0, 0, false);
