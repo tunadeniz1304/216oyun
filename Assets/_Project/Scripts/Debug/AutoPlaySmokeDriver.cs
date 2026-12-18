@@ -63,11 +63,78 @@ namespace HouseEdge.SmokeTest
         // r6: anlatı/karar panelleri ilk gorunumde bir kez karelenir.
         private bool _shotNewspaper;
         private bool _shotPhone;
+        private bool _phoneStepRecorded;
         private bool _shotCutscene;
         private bool _shotDecision;
         // QA18: 03_street_hand opsiyonel karesi artik farkli bir sokak eli/oyunu
         // (High Card) gosterir; 05b/05g Hi-Lo eliyle ayni saniye-kare olmasin.
         private bool _shotStreetHand;
+
+        /// <summary>
+        /// QA18 / D1: diag smoke'ta hile yakalanma zarini deterministik kilar
+        /// (test-only). Yalnizca ilk NextBool cagrisini false dondurur; diger
+        /// tum cagrilar ve sonraki zarlar gercek RNG'ye devredilir. Urun kodu
+        /// degismez; surucu sarmalayiciyi yalniz cheat denemesi sirasinda takar.
+        /// </summary>
+        public sealed class SmokeNoCatchRandom : IGameRandom
+        {
+            private readonly IGameRandom _inner;
+            private bool _suppressNextBool;
+
+            public SmokeNoCatchRandom(IGameRandom inner, bool suppressNextBool)
+            {
+                _inner = inner;
+                _suppressNextBool = suppressNextBool;
+            }
+
+            public bool ForcedNotCaughtLastRoll { get; private set; }
+
+            public bool NextBool(float probability)
+            {
+                if (_suppressNextBool)
+                {
+                    _suppressNextBool = false;
+                    ForcedNotCaughtLastRoll = true;
+                    return false;
+                }
+                ForcedNotCaughtLastRoll = false;
+                return _inner != null && _inner.NextBool(probability);
+            }
+
+            public int NextInt(int minInclusive, int maxExclusive)
+            {
+                return _inner != null ? _inner.NextInt(minInclusive, maxExclusive) : minInclusive;
+            }
+
+            public float NextFloat()
+            {
+                return _inner != null ? _inner.NextFloat() : 0f;
+            }
+
+            public void Shuffle<T>(IList<T> items)
+            {
+                if (_inner != null) _inner.Shuffle(items);
+            }
+        }
+
+        /// <summary>
+        /// QA18 / D1: yakalanma sonrasi oyun o gece kapali oldugu icin sürücü
+        /// ayni masada yeni el denemez; terminal engel nedenleri el dongusunu bitirir.
+        /// </summary>
+        public static bool IsTerminalStreetHandBlock(string reasonCode)
+        {
+            switch (reasonCode)
+            {
+                case "game_closed_tonight":
+                case "hand_limit_reached":
+                case "night_hand_limit_reached":
+                case "not_street_mode":
+                case "night_not_begun":
+                    return true;
+                default:
+                    return false;
+            }
+        }
 
         private static string LogPath
         {
@@ -450,6 +517,7 @@ namespace HouseEdge.SmokeTest
                     int bet = cashNow < 50 ? cashNow : 50;
                     // r4: sokak bahis tavani kasanin orani ($197'de $49 gibi);
                     // sabit $50 tavani asarsa el acilmaz. Tavana gore kis.
+                    bool hiLoBlockedTerminal = false;
                     if (streetCtrl != null && streetCtrl.Flow != null
                         && GameSession.Instance != null && GameSession.Instance.State != null)
                     {
@@ -457,8 +525,19 @@ namespace HouseEdge.SmokeTest
                         if (cap > 0 && bet > cap) bet = cap;
                         string why;
                         if (!streetCtrl.Flow.CanPlayGame(GameSession.Instance.State, GameKind.HiLo, bet, out why))
+                        {
                             FileLog("street CanPlayGame night=" + night + " hand=" + hand + " bet=" + bet + " cap=" + cap + " why=" + why);
+                            // QA18 / D1: caught branch HiLo'yu geceye kapatir; kapali/bitti
+                            // masada yeni el denemek (StartHandButton) yetim oturum birakir ve
+                            // raporu/END NIGHT'i bloklar. Terminal engelde HiLo el dongusu biter.
+                            if (IsTerminalStreetHandBlock(why))
+                            {
+                                FileLog("DIAG street night " + night + " hand=" + hand + ": terminal engel (" + why + "), kalan HiLo elleri atlaniyor");
+                                hiLoBlockedTerminal = true;
+                            }
+                        }
                     }
+                    if (hiLoBlockedTerminal) break;
                     // UX-B: noktaya tıklanır, bahis serbest kutu yerine fiş rayıyla ayarlanır (H-08).
                     // r5 derin tani (yalniz ilk el): zincirin hangi halkasi kirik?
                     if (night == 1 && hand == 1)
@@ -528,6 +607,17 @@ namespace HouseEdge.SmokeTest
                             + " title='" + TextOfObjectNamed("TitleText") + "'");
                     }
                     streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                    // QA18 / D1: nokta tiklamasi reddedilmis olabilir (masa kapali vb.);
+                    // masa acik ve secili oyun HiLo degilse START HAND'a basma (yetim oturum yok).
+                    if (streetPanel == null || !IsStreetTableOpen(streetPanel)
+                        || streetPanel.SelectedKind != GameKind.HiLo)
+                    {
+                        FileLog("street table not ready for HiLo night=" + night + " hand=" + hand
+                            + " tableOpen=" + IsStreetTableOpen(streetPanel)
+                            + " selectedKind=" + (streetPanel != null ? streetPanel.SelectedKind.ToString() : "?")
+                            + " cash=" + cashNow);
+                        break;
+                    }
                     for (int step = 0; step < 40 && streetPanel != null
                         && streetPanel.SelectedBet > StreetGameRules.MinBet; step++)
                         ClickButtonNamed("BetMinusButton");
@@ -543,7 +633,8 @@ namespace HouseEdge.SmokeTest
                         yield return Capture("05_street_minitable_hilo.png");
                     ClickButtonNamed("StartHandButton");
                     yield return new WaitForSecondsRealtime(0.8f);
-                    bool handStarted = streetPanel != null && streetPanel.ActiveSession != null;
+                    bool handStarted = streetPanel != null && streetPanel.ActiveSession != null
+                        && IsStreetTableOpen(streetPanel);
                     {
                         var tv2 = FindAnyObjectByType<StreetMiniTableView>(FindObjectsInactive.Include);
                         FileLog("starthand diag night=" + night + " hand=" + hand + " started=" + handStarted
@@ -575,6 +666,28 @@ namespace HouseEdge.SmokeTest
                         // r5 (H-04): hile zamanlama cubugu ekranda ciziliyor mu?
                         yield return Capture("05b_cheat_bar.png");
                         yield return new WaitForSecondsRealtime(0.35f);
+                        // QA18 / D1: diag smoke'ta hile yakalanma zari deterministik olarak
+                        // caught=False dondurulur (test-only RNG sarmalayici; urun kodu degismez).
+                        // Reflex basarisi (zamanlama) gercek akista kaldigi icin basarili/basarisiz
+                        // hile sonucu akilli dugmelerle yine surulur; yalniz yakalanma elenir.
+                        FieldInfo cheatRngField = null;
+                        IGameRandom originalCheatRng = null;
+                        if (_diagMode && streetCtrl != null)
+                        {
+                            cheatRngField = typeof(StreetNightController).GetField(
+                                "_rng", BindingFlags.NonPublic | BindingFlags.Instance);
+                            originalCheatRng = cheatRngField != null
+                                ? cheatRngField.GetValue(streetCtrl) as IGameRandom : null;
+                            if (originalCheatRng != null)
+                            {
+                                cheatRngField.SetValue(streetCtrl, new SmokeNoCatchRandom(originalCheatRng, true));
+                                FileLog("DIAG cheat determinism: caught=False sabitlendi (test-only rng sarmalayici)");
+                            }
+                            else
+                            {
+                                FileLog("DIAG cheat determinism: _rng bulunamadi, mevcut rastgelelik korunuyor");
+                            }
+                        }
                         // r5: Space enjeksiyonu bazen tek seferde refleksi bitirmiyor;
                         // aksiyonlar geri gelene / el cozulene kadar Space'i tekrarla.
                         for (int spaceTry = 0; spaceTry < 4; spaceTry++)
@@ -594,6 +707,11 @@ namespace HouseEdge.SmokeTest
                             if (reflexDone) break;
                         }
                         yield return new WaitForSecondsRealtime(0.4f);
+                        if (cheatRngField != null && originalCheatRng != null && streetCtrl != null)
+                        {
+                            cheatRngField.SetValue(streetCtrl, originalCheatRng);
+                            FileLog("DIAG cheat determinism: rng geri yuklendi");
+                        }
                         bool caughtPanel = false;
                         if (streetPanel != null)
                         {
@@ -603,8 +721,27 @@ namespace HouseEdge.SmokeTest
                         if (caughtPanel)
                         {
                             FileLog("street cheat outcome: CAUGHT panel gosterildi");
-                            ClickButtonNamed("CaughtContinueButton");
+                            bool caughtContinueClicked = ClickButtonNamed("CaughtContinueButton");
                             yield return new WaitForSecondsRealtime(0.4f);
+                            // QA18 / D1 caught recovery: ceza panelini ve acik masa modalini
+                            // urun dugmeleriyle kapat; aktif oturum yakalaninca null olur,
+                            // boylece END NIGHT / rapor akisi bloklanmadan devam eder.
+                            if (streetPanel != null)
+                            {
+                                Transform caughtAfter = UiLookup.FindChild(streetPanel.transform, "CaughtPanel");
+                                if (caughtAfter != null && caughtAfter.gameObject.activeInHierarchy)
+                                    UiLookup.SetActive(streetPanel.transform, "CaughtPanel", false);
+                                if (CloseStreetTableIfOpen(streetPanel))
+                                {
+                                    yield return new WaitForSecondsRealtime(0.25f);
+                                    FileLog("DIAG caught branch: masa modali kapatildi tableOpen="
+                                        + IsStreetTableOpen(streetPanel));
+                                }
+                            }
+                            FileLog("DIAG caught branch recovery: continue=" + caughtContinueClicked
+                                + " activeSession=" + (streetPanel != null && streetPanel.ActiveSession != null)
+                                + " tableOpen=" + IsStreetTableOpen(streetPanel)
+                                + " cash=" + CashOf(GameSession.Instance));
                         }
                         else if (streetPanel.ActiveSession != null)
                         {
@@ -648,6 +785,30 @@ namespace HouseEdge.SmokeTest
                 FileLog("ECONOMY street night " + night + " hands done: startCash=" + cashAtNightStart
                     + " afterHandsCash=" + cashAfterHands + " hands=" + totalHandsLogged + " (hilo=" + handsThisNight + ")"
                     + " " + DebtSummary(GameSession.Instance));
+                // QA18 / D1: 21_phone karesi akistan bagimsiz alinir. Street aktifken
+                // son organik gece ya da bu gece CityMap esigini acabilecekse END NIGHT
+                // oncesi kasa $50'ye cekilip Necmi telefonu acilir; boylece Continue
+                // CityMap'e gecse bile 21_phone atlanmaz ve kapatma sonrasi akis devam eder.
+                if (!_shotPhone && SceneManager.GetActiveScene().name == "Street")
+                {
+                    GameSession sProj = GameSession.Instance;
+                    BalanceConfigData balProj = sProj != null && sProj.Catalog != null
+                        ? sProj.Catalog.Balance : null;
+                    int unlockThreshold = GoalProgress.GetCityMapUnlockCash(balProj);
+                    int stipend = balProj != null && balProj.StreetNightStipendCash > 0
+                        ? balProj.StreetNightStipendCash : 0;
+                    int stipendTonight = totalHandsLogged >= StreetGameRules.NecmiOddJobMinHands ? stipend : 0;
+                    bool likelyUnlock = unlockThreshold > 0
+                        && cashAfterHands + stipendTonight >= unlockThreshold;
+                    bool lastOrganicNight = night >= maxOrganicNights;
+                    if (likelyUnlock || lastOrganicNight)
+                    {
+                        FileLog("DIAG low-cash phone early context=night" + night
+                            + " likelyUnlock=" + likelyUnlock + " lastOrganicNight=" + lastOrganicNight
+                            + " cash=" + cashAfterHands);
+                        yield return CaptureLowCashPhoneCo("night" + night);
+                    }
+                }
                 streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
                 if (CloseStreetTableIfOpen(streetPanel))
                     FileLog("DIAG street night " + night + ": acik masa modali EndNight oncesi kapatildi");
@@ -726,48 +887,18 @@ namespace HouseEdge.SmokeTest
             UnityEngine.Debug.Log("[AutoPlaySmoke] ECONOMY street organic reach $500 (balance target, non-gating): " + organicDetail);
             Step("street organic economy loop", nightsUsed > 0 && !string.IsNullOrEmpty(economyTrail),
                 "nights=" + nightsUsed + " cash=" + CashOf(GameSession.Instance) + " targetReached=" + reached500);
-            // QA18 / HCI18-16: dusuk kasa (< $100) Necmi telefonu karesi (21_phone).
-            // Organik dongude kasa esigin altina inmeyebilir; Street modunda kasa
-            // $50'ye cekilip NarrativeDirector tetiklenir, telefon gercek
-            // CloseButton (GOT IT) ile kapatilir; ardindan top-up akisi devam eder.
-            if (SceneManager.GetActiveScene().name == "Street" && !_shotPhone)
+            // QA18 / HCI18-16 + D1: dusuk kasa (< $100) Necmi telefonu karesi (21_phone).
+            // Asil tetik Street icindeki gece dongusunde (END NIGHT oncesi) calisir;
+            // buradaki cagri, dongu Street'te bittiyse kalan guvenlik agidir.
+            if (!_shotPhone)
             {
-                GameSession sPhone = GameSession.Instance;
-                NarrativeDirector phoneDirector = FindInScene<NarrativeDirector>();
-                if (sPhone != null && sPhone.State != null && phoneDirector != null)
+                if (SceneManager.GetActiveScene().name == "Street")
                 {
-                    int cashBeforePhone = CashOf(sPhone);
-                    if (cashBeforePhone >= NarrativeTriggers.NecmiLowCashThreshold)
-                    {
-                        int deltaPhone = 50 - cashBeforePhone;
-                        if (sPhone.ResourceEffects != null)
-                        {
-                            sPhone.ResourceEffects.ApplyDelta(sPhone.State, ResourceKind.Cash, deltaPhone);
-                        }
-                        FileLog("DEBUGCASH low-cash phone: cash " + cashBeforePhone + " -> " + CashOf(sPhone));
-                    }
-                    yield return DismissNarrative("street-before-lowcash-phone");
-                    phoneDirector.EvaluateNow();
-                    float phoneWaited = 0f;
-                    var phonePanel = FindInScene<PhoneCallPanel>();
-                    while (phoneWaited < 4f && (phonePanel == null || !phonePanel.IsOpen))
-                    {
-                        yield return new WaitForSecondsRealtime(0.25f);
-                        phoneWaited += 0.25f;
-                        phonePanel = FindInScene<PhoneCallPanel>();
-                    }
-                    bool phoneOpen = phonePanel != null && phonePanel.IsOpen;
-                    FileLog("DIAG low-cash phone open=" + phoneOpen + " waited=" + phoneWaited.ToString("0.0")
-                        + " cash=" + CashOf(sPhone) + " shot=" + _shotPhone);
-                    yield return DismissNarrative("street-lowcash-phone");
-                    Step("phone call low cash screenshot", _shotPhone,
-                        "open=" + phoneOpen + " shot=" + _shotPhone + " cashBefore=" + cashBeforePhone);
+                    yield return CaptureLowCashPhoneCo("after-organic");
                 }
                 else
                 {
-                    FileLog("DIAG low-cash phone skipped: session=" + (sPhone != null)
-                        + " state=" + (sPhone != null && sPhone.State != null)
-                        + " director=" + (phoneDirector != null));
+                    FileLog("DIAG low-cash phone deferred: scene=" + SceneManager.GetActiveScene().name);
                 }
             }
             // Bloklanma kestirmesi (yalnizca gerekliyse): 8 gecede $1,500'e
@@ -790,6 +921,9 @@ namespace HouseEdge.SmokeTest
                     {
                         sTop.ResourceEffects.ApplyDelta(sTop.State, ResourceKind.Cash, delta);
                     }
+                    // Debug enjeksiyonu Resources.Cash'i dogrudan degistirir; HUD'u
+                    // state ile tutarli tutmak icin StateChanged yayilir (08_citymap).
+                    sTop.RaiseStateChanged();
                     FileLog("DEBUGCASH top-up: cash " + cashTop + " -> " + CashOf(sTop)
                         + " (ekonomi/bloklanma kestirmesi; organik kosu ustte gunluklu)");
                     Step("debug cash top-up (blocked/economy)", CashOf(sTop) >= 3000,
@@ -2670,6 +2804,62 @@ namespace HouseEdge.SmokeTest
             }
         }
 
+        // QA18 / D1: dusuk kasa Necmi telefonu (21_phone) tek yardimci; Street aktifken
+        // kasa esigin altina cekilir, NarrativeDirector.EvaluateNow ile telefon acilir,
+        // DismissNarrative kareyi yakalayip gercek CloseButton (GOT IT) ile kapatir.
+        private IEnumerator CaptureLowCashPhoneCo(string context)
+        {
+            if (_shotPhone) yield break;
+            if (SceneManager.GetActiveScene().name != "Street")
+            {
+                FileLog("DIAG low-cash phone deferred[" + context + "]: scene=" + SceneManager.GetActiveScene().name);
+                yield break;
+            }
+            GameSession sPhone = GameSession.Instance;
+            NarrativeDirector phoneDirector = FindInScene<NarrativeDirector>();
+            if (sPhone == null || sPhone.State == null || phoneDirector == null)
+            {
+                FileLog("DIAG low-cash phone skipped[" + context + "]: session=" + (sPhone != null)
+                    + " state=" + (sPhone != null && sPhone.State != null)
+                    + " director=" + (phoneDirector != null));
+                yield break;
+            }
+            int cashBeforePhone = CashOf(sPhone);
+            if (cashBeforePhone >= NarrativeTriggers.NecmiLowCashThreshold)
+            {
+                int deltaPhone = 50 - cashBeforePhone;
+                if (sPhone.ResourceEffects != null)
+                {
+                    sPhone.ResourceEffects.ApplyDelta(sPhone.State, ResourceKind.Cash, deltaPhone);
+                }
+                sPhone.RaiseStateChanged();
+                FileLog("DEBUGCASH low-cash phone[" + context + "]: cash " + cashBeforePhone
+                    + " -> " + CashOf(sPhone));
+            }
+            yield return DismissNarrative("street-before-lowcash-phone-" + context);
+            phoneDirector.EvaluateNow();
+            float phoneWaited = 0f;
+            var phonePanel = FindInScene<PhoneCallPanel>();
+            while (phoneWaited < 4f && (phonePanel == null || !phonePanel.IsOpen))
+            {
+                yield return new WaitForSecondsRealtime(0.25f);
+                phoneWaited += 0.25f;
+                phonePanel = FindInScene<PhoneCallPanel>();
+            }
+            bool phoneOpen = phonePanel != null && phonePanel.IsOpen;
+            FileLog("DIAG low-cash phone[" + context + "]: open=" + phoneOpen
+                + " waited=" + phoneWaited.ToString("0.0")
+                + " cash=" + CashOf(sPhone) + " shot=" + _shotPhone);
+            yield return DismissNarrative("street-lowcash-phone-" + context);
+            if (!_phoneStepRecorded)
+            {
+                _phoneStepRecorded = true;
+                Step("phone call low cash screenshot", _shotPhone,
+                    "open=" + phoneOpen + " shot=" + _shotPhone + " cashBefore=" + cashBeforePhone
+                    + " context=" + context);
+            }
+        }
+
         private static bool HasOpenNarrativeModal()
         {
             var newspaper = FindInScene<NewspaperPanel>();
@@ -2695,13 +2885,10 @@ namespace HouseEdge.SmokeTest
             if (tableView == null || !tableView.IsTableOpen) return false;
             Transform tablePanel = UiLookup.FindChild(panel.transform, "TablePanel");
             Button close = tablePanel != null ? UiLookup.FindComponent<Button>(tablePanel, "CloseButton") : null;
-            if (close != null)
-            {
-                close.onClick.Invoke();
-                return true;
-            }
-            tableView.Hide();
-            return true;
+            if (close != null) close.onClick.Invoke();
+            // Kapanma reddedilmis olabilir (awaiting el); oturum yoksa görünümü kapat.
+            if (panel.ActiveSession == null && tableView.IsTableOpen) tableView.Hide();
+            return !tableView.IsTableOpen;
         }
 
         // r18 fix: Rapor NET PROFIT/LOSS kutusu JuiceCountUp ile 0'dan nihai

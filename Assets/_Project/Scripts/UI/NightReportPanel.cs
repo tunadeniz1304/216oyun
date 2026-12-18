@@ -332,8 +332,7 @@ namespace HouseEdge.UI
 
         private void Awake()
         {
-            _titleText = UiLookup.FindText(transform, "TitleText");
-            _bodyText = UiLookup.FindText(transform, "BodyText");
+            EnsureHeaderNodes();
             ResolveReportNodes();
             UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
             UiLookup.FindButton(transform, "Header/HeaderCloseButton", OnContinueClicked);
@@ -388,8 +387,38 @@ namespace HouseEdge.UI
             if (_nightController != null) _nightController.AdvanceAfterReport();
         }
 
+        /// <summary>
+        /// QA18 / D1: rapor paneli ilk Show cagrisinda pasif olabilir; bu durumda
+        /// Awake henuz calismaz ve baslik/govde alanlari null kalir. Show*Now
+        /// ResolveReportNodes uzerinden basligi gec cozer (tek kaynak).
+        /// </summary>
+        private void EnsureHeaderNodes()
+        {
+            if (_titleText == null) _titleText = UiLookup.FindText(transform, "TitleText");
+            if (_bodyText == null) _bodyText = UiLookup.FindText(transform, "BodyText");
+        }
+
+        /// <summary>Rapor gece numarasi 1-tabanlidir (GameStateValidator: NightNumber >= 1).</summary>
+        public static int ReportNightNumber(int nightNumber)
+        {
+            return nightNumber < 1 ? 1 : nightNumber;
+        }
+
+        /// <summary>Mekan gece raporu basligi: tek kaynak (tum 12* rapor kareleri).</summary>
+        public static string FormatVenueReportTitle(int nightNumber)
+        {
+            return "END OF NIGHT " + ReportNightNumber(nightNumber) + " REPORT";
+        }
+
+        /// <summary>Sokak gece raporu basligi: tek kaynak.</summary>
+        public static string FormatStreetReportTitle(int nightNumber)
+        {
+            return "NIGHT " + ReportNightNumber(nightNumber) + " STREET REPORT";
+        }
+
         private void ResolveReportNodes()
         {
+            EnsureHeaderNodes();
             _netLabel = UiLookup.FindText(transform, "NetProfitCard/NetProfitLabel");
             _netText = UiLookup.FindText(transform, "NetProfitCard/NetProfitText");
             _netCardImage = UiLookup.FindImage(transform, "NetProfitCard");
@@ -927,7 +956,7 @@ namespace HouseEdge.UI
         {
             if (report == null) return;
             ResolveReportNodes();
-            UiLookup.SetText(_titleText, "END OF NIGHT " + report.NightNumber + " REPORT");
+            UiLookup.SetText(_titleText, FormatVenueReportTitle(report.NightNumber));
             // H-21: milestone/olay adları katalogdan, hırsız ismi güncel
             // personelden çözülür (rapor sözleşmesinde bu alanlar yok).
             GameSession session = GameSession.Instance;
@@ -951,7 +980,7 @@ namespace HouseEdge.UI
         {
             if (report == null) return;
             ResolveReportNodes();
-            UiLookup.SetText(_titleText, "NIGHT " + report.NightNumber + " STREET REPORT");
+            UiLookup.SetText(_titleText, FormatStreetReportTitle(report.NightNumber));
             string body = FormatStreetReport(report);
             LastBodyText = body;
             UiLookup.SetText(_bodyText, "");
