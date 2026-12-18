@@ -251,6 +251,12 @@ namespace HouseEdge.Editor
                 PlanPanelSkin.CloseSurface, PlanPanelSkin.InkNavy, new Color(0f, 0f, 0f, 0f));
             PlaceFixed(closeButton.gameObject, closeLeft, BuildCatalogRules.HeaderTop + (openNightHeight - closeHeight) * 0.5f,
                 closeWidth, closeHeight);
+            // C1: başlıkta daraltma düğmesi (»), kapatma X'inin solunda 44×44 hedef.
+            Button collapseButton = MakePlanPillButton(ctx, panel, "PlanCollapseButton", "»", 16f,
+                PlanPanelSkin.CloseSurface, PlanPanelSkin.InkNavy, new Color(0f, 0f, 0f, 0f));
+            PlaceFixed(collapseButton.gameObject, closeLeft - 8f - closeWidth,
+                BuildCatalogRules.HeaderTop + (openNightHeight - closeHeight) * 0.5f,
+                closeWidth, closeHeight);
 
             var openObj = Child(panel, "OpenNightButton", typeof(RectTransform), typeof(Image), typeof(Button));
             PlaceFixed(openObj, openNightLeft, BuildCatalogRules.HeaderTop, openNightWidth, openNightHeight);
@@ -651,6 +657,9 @@ namespace HouseEdge.Editor
                 HudLayout.PlanToggleWidth, HudLayout.PlanToggleHeight);
             SetButtonLabelBold(planToggle.gameObject);
 
+            // --- C1: sağ kenarda ince dikey PLAN sekmesi + OPEN NIGHT ---
+            BuildPlanSideTab(ctx, root);
+
             // --- BUILD MODE kurdelesi (HUD altı, üst orta) ---
             BuildModeRibbon(ctx, root);
 
@@ -659,6 +668,76 @@ namespace HouseEdge.Editor
 
             FillCatalogItemSprites(ctx, catalogView);
             FillCatalogPlanSprites(ctx, catalogView);
+        }
+
+        /// <summary>
+        /// C1: panel daraltıldığında sağ kenarda kalan ince dikey sekme — dikey
+        /// PLAN yazısı (tıklayınca paneli açar) + altta OPEN NIGHT düğmesi.
+        /// PlanPanelController çalışma anında aynı adlarla bulup bağlar.
+        /// </summary>
+        private static void BuildPlanSideTab(BuilderContext ctx, Transform root)
+        {
+            var tabObj = Child(root, "PlanSideTab", typeof(RectTransform), typeof(Image),
+                typeof(Button), typeof(CanvasGroup));
+            var rect = tabObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 0.5f);
+            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.pivot = new Vector2(1f, 0.5f);
+            rect.anchoredPosition = new Vector2(-PlanPanelSkin.SideTabRightInset, 0f);
+            rect.sizeDelta = new Vector2(PlanPanelSkin.SideTabWidth, PlanPanelSkin.SideTabHeight);
+
+            var image = tabObj.GetComponent<Image>();
+            Sprite pill = FindSprite(ctx, "ui_plan_pill", "ui_plan_tile", "ui_pill_bg_a");
+            if (pill != null)
+            {
+                image.sprite = pill;
+                image.type = Image.Type.Sliced;
+                image.color = PlanPanelSkin.PaperColor;
+            }
+            else
+            {
+                image.color = PlanPanelSkin.PaperColor;
+            }
+            image.raycastTarget = true;
+            var outline = tabObj.AddComponent<Outline>();
+            outline.effectColor = PlanPanelSkin.GoldBorder;
+            outline.effectDistance = new Vector2(2f, -2f);
+            var shadow = tabObj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.07f, 0.11f, 0.17f, 0.22f);
+            shadow.effectDistance = new Vector2(-2f, -2f);
+            shadow.useGraphicAlpha = true;
+
+            var button = tabObj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Button.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f),
+                pressedColor = new Color(0.94f, 0.94f, 0.94f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.72f, 0.72f, 0.70f, 0.80f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.1f
+            };
+
+            TextMeshProUGUI label = MakePlanText(ctx, tabObj.transform, "Label", "P\nL\nA\nN",
+                24f, ctx.BodyBoldFont, PlanPanelSkin.InkNavy, TextAlignmentOptions.Center);
+            var labelRect = label.rectTransform;
+            labelRect.anchorMin = new Vector2(0f, 0f);
+            labelRect.anchorMax = new Vector2(1f, 1f);
+            labelRect.offsetMin = new Vector2(2f,
+                PlanPanelSkin.SideTabOpenHeight + PlanPanelSkin.SideTabOpenBottom + 4f);
+            labelRect.offsetMax = new Vector2(-2f, -PlanPanelSkin.SideTabLabelTop);
+
+            Button openButton = MakePlanPillButton(ctx, tabObj.transform, "OpenNightButton", "OPEN\nNIGHT",
+                15f, PlanPanelSkin.Gold, PlanPanelSkin.OpenNightInk, PlanPanelSkin.GoldBorder);
+            var openRect = openButton.GetComponent<RectTransform>();
+            openRect.anchorMin = new Vector2(0.5f, 0f);
+            openRect.anchorMax = new Vector2(0.5f, 0f);
+            openRect.pivot = new Vector2(0.5f, 0f);
+            openRect.anchoredPosition = new Vector2(0f, PlanPanelSkin.SideTabOpenBottom);
+            openRect.sizeDelta = new Vector2(PlanPanelSkin.SideTabOpenWidth, PlanPanelSkin.SideTabOpenHeight);
         }
 
         private static void CreatePlanCorner(Transform panel, string name, Sprite sprite, float x, float y,

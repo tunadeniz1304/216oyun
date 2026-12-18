@@ -7,6 +7,8 @@ using HouseEdge.Simulation;
 using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace HouseEdge.UI
@@ -76,17 +78,37 @@ namespace HouseEdge.UI
         // altın PLAN düğmesi açar, panel başlığındaki × kapatır.
         private Button _planToggleButton;
         private Button _planCloseButton;
+        private Button _planCollapseButton;
+        private Button _sideTabButton;
+        private Button _sideOpenNightButton;
+        private GameObject _sideTabObject;
+        private RectTransform _sideTabRect;
+        private CanvasGroup _sideTabCanvasGroup;
+        private Vector2 _sideTabBasePosition;
+        private bool _sideTabPositionCaptured;
         private bool _planExpanded;
         private bool _panelStateInitialized;
         private NightPhase _lastPhase;
         private bool _panelVisible;
-        // GAMEART-2: panel açılışı 160 ms fade + 12 px slide.
+        // FIX-11 kullanıcı tercihi + C1 oturum hafızası: kullanıcı paneli
+        // daralttıysa/ açtıysa aynı oturumdaki yeni sahne/panel kurulumunda korunur.
+        private static bool _sessionHasCollapsePreference;
+        private static bool _sessionCollapsedPreference;
+        // Plan fazından geceye geçerken panelin son hâli; rapor/Plan'a dönünce geri gelir.
+        private bool _expandedBeforeNight;
+        private bool _hasExpandedBeforeNight;
+        // C1: panel açılışı/gözden kayboluşu 0.25 sn yatay kayma + fade.
         private CanvasGroup _panelCanvasGroup;
         private RectTransform _panelRect;
         private Vector2 _panelBasePosition;
         private bool _panelPositionCaptured;
-        private bool _panelIntroActive;
-        private float _panelIntroElapsed;
+        private bool _panelVisibilityInitialized;
+        private bool _collapseAnimating;
+        private float _collapseProgress;
+        private float _collapseFrom;
+        private float _collapseTo;
+        private float _collapseElapsed;
+        private float _collapseDuration = PlanPanelSkin.CollapseSeconds;
 
         /// <summary>Sahnedeki etkin PlanPanelController (kamera çerçevesi bunu sorar).</summary>
         public static PlanPanelController Active { get; private set; }
@@ -214,7 +236,7 @@ namespace HouseEdge.UI
         private void Awake()
         {
             Resolve();
-            UiLookup.FindButton(transform, "OpenNightButton", delegate
+            UiLookup.FindButton(transform, "PlanPanel/OpenNightButton", delegate
             {
                 AudioManager.Click();
                 OnOpenNightClicked();
@@ -231,6 +253,7 @@ namespace HouseEdge.UI
                 _planCloseButton.onClick.RemoveListener(OnPlanCloseClicked);
                 _planCloseButton.onClick.AddListener(OnPlanCloseClicked);
             }
+            EnsureCollapseChrome();
             // H-25: kalite dongusu (Cheap -> Standard -> Luxury) ve yerlestirme iptali.
             UiLookup.FindButton(transform, "QualityButton", delegate
             {
@@ -256,7 +279,7 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "BankLoanButton", delegate { AudioManager.Click(); TakeLoan(DebtSource.Bank); });
             UiLookup.FindButton(transform, "LoanSharkButton", delegate { AudioManager.Click(); TakeLoan(DebtSource.LoanShark); });
             UiLookup.FindButton(transform, "BribeButton", delegate { AudioManager.Click(); PayBribe(); });
-            _openNightButton = UiLookup.FindComponent<Button>(transform, "OpenNightButton");
+            _openNightButton = UiLookup.FindComponent<Button>(transform, "PlanPanel/OpenNightButton");
             ConfigurePlanButtons();
             if (_session == null) _session = GameSession.Instance;
             EnsureCatalogView();
@@ -294,13 +317,58 @@ namespace HouseEdge.UI
         /// <summary>Faz değişince panel varsayılana döner; aynı fazda kullanıcı seçimi korunur.</summary>
         public static bool NextPanelExpanded(NightPhase previousPhase, NightPhase currentPhase, bool previousExpanded)
         {
-            return previousPhase == currentPhase ? previousExpanded : DefaultPanelExpanded(currentPhase);
+            return NextPanelExpanded(previousPhase, currentPhase, previousExpanded,
+                false, false, false, false);
+        }
+
+        /// <summary>
+        /// C1: faz geçişi kuralı. Gece (Open/Decision/Report) paneli otomatik
+        /// daraltır; Plan fazına dönünce geceden önceki hâl (yoksa oturum tercihi,
+        /// yoksa varsayılan açık) geri gelir. Aynı fazda kullanıcı seçimi korunur.
+        /// </summary>
+        public static bool NextPanelExpanded(NightPhase previousPhase, NightPhase currentPhase,
+            bool previousExpanded, bool expandedBeforeNight, bool hasExpandedBeforeNight,
+            bool sessionCollapsed, bool hasSessionPreference)
+        {
+            if (previousPhase == currentPhase) return previousExpanded;
+            if (currentPhase == NightPhase.Plan)
+            {
+                if (hasExpandedBeforeNight) return expandedBeforeNight;
+                if (hasSessionPreference) return !sessionCollapsed;
+            }
+            return DefaultPanelExpanded(currentPhase);
+        }
+
+        /// <summary>Panelin ilk açılış durumu: Plan'da oturum tercihi varsa o, yoksa varsayılan.</summary>
+        public static bool InitialPanelExpanded(NightPhase phase, bool sessionCollapsed,
+            bool hasSessionPreference)
+        {
+            if (phase == NightPhase.Plan && hasSessionPreference) return !sessionCollapsed;
+            return DefaultPanelExpanded(phase);
         }
 
         /// <summary>Panel yalnız açıkken ve rapor arkasında değilken görünür.</summary>
         public static bool ShouldShowPlanPanel(bool expanded, bool reportVisible)
         {
             return expanded && !reportVisible;
+        }
+
+        /// <summary>
+        /// C1: daraltılmış hâlde ince dikey yan sekme görünür (rapor arkasında
+        /// değilken). Sekmede PLAN yazısı + OPEN NIGHT düğmesi bulunur.
+        /// </summary>
+        public static bool ShouldShowSideTab(bool expanded, bool reportVisible)
+        {
+            return !expanded && !reportVisible;
+        }
+
+        /// <summary>
+        /// C1: yan sekmedeki OPEN NIGHT düğmesi yalnız Plan fazında, rapor
+        /// yokken ve hazırlık uygunsa etkindir (ana düğmeyle aynı kural).
+        /// </summary>
+        public static bool SideOpenNightEnabled(NightPhase phase, bool canOpenNight, bool reportVisible)
+        {
+            return phase == NightPhase.Plan && canOpenNight && !reportVisible;
         }
 
         /// <summary>Sağ üstteki PLAN açma düğmesi yalnız panel kapalıyken (rapor yokken) görünür.</summary>
@@ -313,6 +381,17 @@ namespace HouseEdge.UI
         public static bool ShouldShowBuildChrome(NightPhase phase, bool expanded, bool reportVisible)
         {
             return phase == NightPhase.Plan && ShouldShowPlanPanel(expanded, reportVisible);
+        }
+
+        /// <summary>Oturum boyunca hatırlanan daraltma tercihi (test/telemetri).</summary>
+        public static bool SessionCollapsedPreference { get { return _sessionCollapsedPreference; } }
+        public static bool SessionHasCollapsePreference { get { return _sessionHasCollapsePreference; } }
+
+        /// <summary>EditMode testleri için oturum tercihi hafızasını sıfırlar.</summary>
+        public static void ResetSessionCollapseForTests()
+        {
+            _sessionHasCollapsePreference = false;
+            _sessionCollapsedPreference = false;
         }
 
         public void TogglePanel()
@@ -342,6 +421,9 @@ namespace HouseEdge.UI
                 }
             }
             _planExpanded = expanded;
+            // Kullanıcının seçimi oturum boyunca hatırlanır (sahne/panel yeniden kurulsa da).
+            _sessionHasCollapsePreference = true;
+            _sessionCollapsedPreference = !expanded;
             ResetScrollToTop();
             Refresh();
         }
@@ -362,6 +444,24 @@ namespace HouseEdge.UI
         {
             AudioManager.Click();
             ClosePanel();
+        }
+
+        private void OnPlanCollapseClicked()
+        {
+            AudioManager.Click();
+            ClosePanel();
+        }
+
+        private void OnSideTabClicked()
+        {
+            AudioManager.Click();
+            OpenPanel();
+        }
+
+        private void OnSideOpenNightClicked()
+        {
+            AudioManager.Click();
+            OnOpenNightClicked();
         }
 
         private void Subscribe()
@@ -424,13 +524,22 @@ namespace HouseEdge.UI
             bool inPlan = phase == NightPhase.Plan;
             if (!_panelStateInitialized)
             {
-                _planExpanded = DefaultPanelExpanded(phase);
+                _planExpanded = InitialPanelExpanded(phase, _sessionCollapsedPreference,
+                    _sessionHasCollapsePreference);
                 _lastPhase = phase;
                 _panelStateInitialized = true;
             }
             else if (_lastPhase != phase)
             {
-                _planExpanded = NextPanelExpanded(_lastPhase, phase, _planExpanded);
+                if (_lastPhase == NightPhase.Plan && phase != NightPhase.Plan)
+                {
+                    _expandedBeforeNight = _planExpanded;
+                    _hasExpandedBeforeNight = true;
+                }
+                _planExpanded = NextPanelExpanded(_lastPhase, phase, _planExpanded,
+                    _expandedBeforeNight, _hasExpandedBeforeNight,
+                    _sessionCollapsedPreference, _sessionHasCollapsePreference);
+                if (phase == NightPhase.Plan) _hasExpandedBeforeNight = false;
                 _lastPhase = phase;
             }
             bool reportVisible = IsReportVisible();
@@ -462,6 +571,10 @@ namespace HouseEdge.UI
             UiLookup.SetText(_fixedCostsText, FormatFixedCostsBreakdown(estimate));
             if (_openNightButton != null)
                 _openNightButton.interactable = inPlan && showPanel && _lastReadiness.CanOpenNight;
+            // C1: daraltılmış yan sekmedeki OPEN NIGHT da aynı readiness kapısına bağlı.
+            if (_sideOpenNightButton != null)
+                _sideOpenNightButton.interactable = SideOpenNightEnabled(
+                    phase, _lastReadiness.CanOpenNight, reportVisible);
             ApplyContextRow(_placementController);
             UpdateQualityButtonLabel();
             if (_cancelPlacementButton != null)
@@ -517,35 +630,70 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// FIX-11: panel kökü, sağ üst PLAN açma düğmesi, başlıktaki × ve BUILD
-        /// MODE/aksiyon çubuğu tek yerden açılır/kapanır. Rapor açıkken hepsi gizlenir.
+        /// C1: panel kökü, başlık daraltma düğmesi, ince yan sekme (PLAN +
+        /// OPEN NIGHT), BUILD MODE/aksiyon çubuğu tek yerden yönetilir.
+        /// Açık↔daraltılmış geçişi 0.25 sn yatay kayma animasyonuyla olur;
+        /// rapor açıkken panel ve sekme tamamen gizlenir.
         /// </summary>
         private void ApplyPanelVisibility(BuildCatalogView view, NightPhase phase,
             bool reportVisible, bool showPanel)
         {
-            if (_panelObject == null)
-            {
-                Transform panel = transform.Find("PlanPanel");
-                _panelObject = panel != null ? panel.gameObject : null;
-            }
+            EnsureCollapseChrome();
             bool wasShown = _panelVisible;
             if (!showPanel && wasShown) FocusNavigator.CloseScope(this);
-            if (_panelObject != null && _panelObject.activeSelf != showPanel)
-                _panelObject.SetActive(showPanel);
-            if (showPanel && !wasShown) StartPanelIntro();
-            else if (!showPanel && wasShown) CancelPanelIntro();
-            // A11Y18-01: PLAN paneli açıkken odak kapsamı; Esc paneli kapatır.
-            if (showPanel && !wasShown && _panelObject != null)
+            bool reduceMotion = A11ySettings.ReduceMotion;
+            if (!_panelVisibilityInitialized)
             {
-                FocusNavigator.OpenPanel(this, _panelObject,
-                    new[] { "TabGamesButton", "PlanCloseButton" }, delegate { ClosePanel(); });
+                _panelVisibilityInitialized = true;
+                _collapseAnimating = false;
+                _collapseProgress = _planExpanded ? 0f : 1f;
+                bool showSide = ShouldShowSideTab(_planExpanded, reportVisible);
+                SetBodyActive(showPanel);
+                SetSideTabActive(showSide);
+                ApplyCollapseVisuals(reduceMotion);
+            }
+            else if (reportVisible)
+            {
+                _collapseAnimating = false;
+                _collapseProgress = _planExpanded ? 0f : 1f;
+                SetBodyActive(false);
+                SetSideTabActive(false);
+                ApplyCollapseVisuals(reduceMotion);
+            }
+            else
+            {
+                float target = _planExpanded ? 0f : 1f;
+                if (_collapseAnimating && Mathf.Approximately(_collapseTo, target))
+                {
+                    // Aynı hedefe animasyon sürüyor; yeniden başlatma.
+                }
+                else if (!Mathf.Approximately(_collapseProgress, target))
+                {
+                    StartCollapseAnimation(_collapseProgress, target);
+                }
+                else
+                {
+                    _collapseAnimating = false;
+                    SetBodyActive(_planExpanded);
+                    SetSideTabActive(!_planExpanded);
+                    ApplyCollapseVisuals(reduceMotion);
+                }
             }
             bool showToggle = ShouldShowPlanToggle(_planExpanded, reportVisible);
             if (_planToggleButton != null)
             {
-                if (_planToggleButton.gameObject.activeSelf != showToggle)
-                    _planToggleButton.gameObject.SetActive(showToggle);
-                _planToggleButton.interactable = showToggle;
+                // C1: sağ kenardaki ince yan sekme açma görevini üstlenir; eski
+                // sağ üst PLAN düğmesi yalnız sekme kurulamazsa yedek kalır.
+                bool toggleActive = showToggle && _sideTabObject == null;
+                if (_planToggleButton.gameObject.activeSelf != toggleActive)
+                    _planToggleButton.gameObject.SetActive(toggleActive);
+                _planToggleButton.interactable = toggleActive;
+            }
+            if (_planCollapseButton != null)
+            {
+                if (_planCollapseButton.gameObject.activeSelf != showPanel)
+                    _planCollapseButton.gameObject.SetActive(showPanel);
+                _planCollapseButton.interactable = showPanel;
             }
             if (_planCloseButton != null)
             {
@@ -553,65 +701,121 @@ namespace HouseEdge.UI
                     _planCloseButton.gameObject.SetActive(showPanel);
                 _planCloseButton.interactable = showPanel;
             }
+            // A11Y18-01: PLAN paneli açıkken odak kapsamı; Esc paneli kapatır.
+            // Daraltma/kapatma düğmeleri kapsamdan önce etkinleştirilir ki
+            // FocusNavigator odak halkası ve gezinme zincirine dahil etsin.
+            if (showPanel && !wasShown && _panelObject != null)
+            {
+                FocusNavigator.OpenPanel(this, _panelObject,
+                    new[] { "TabGamesButton", "PlanCollapseButton", "PlanCloseButton" },
+                    delegate { ClosePanel(); });
+            }
             if (view == null) view = _catalogView;
             if (view != null)
                 view.SetBuildChromeVisible(ShouldShowBuildChrome(phase, _planExpanded, reportVisible));
             _panelVisible = showPanel;
         }
 
+        private void SetBodyActive(bool active)
+        {
+            if (_panelObject != null && _panelObject.activeSelf != active)
+                _panelObject.SetActive(active);
+        }
+
+        private void SetSideTabActive(bool active)
+        {
+            if (_sideTabObject != null && _sideTabObject.activeSelf != active)
+                _sideTabObject.SetActive(active);
+        }
+
+        private void StartCollapseAnimation(float from, float to)
+        {
+            _collapseFrom = from;
+            _collapseTo = to;
+            _collapseElapsed = 0f;
+            float distance = Mathf.Max(0.05f, Mathf.Abs(to - from));
+            _collapseDuration = PlanPanelSkin.CollapseSeconds * distance;
+            _collapseAnimating = true;
+            // Geçiş boyunca iki yüzey de görünür: panel sağa kayarken sekme içeri girer.
+            SetBodyActive(true);
+            SetSideTabActive(true);
+            ApplyCollapseVisuals(A11ySettings.ReduceMotion);
+        }
+
+        private void ApplyCollapseVisuals(bool reduceMotion)
+        {
+            float progress = Mathf.Clamp01(_collapseProgress);
+            if (_panelCanvasGroup != null)
+            {
+                _panelCanvasGroup.alpha = PlanPanelSkin.CollapsePanelAlpha(progress);
+                bool expanded = progress < 0.5f;
+                _panelCanvasGroup.blocksRaycasts = expanded;
+                _panelCanvasGroup.interactable = expanded;
+            }
+            if (_panelRect != null && _panelPositionCaptured)
+            {
+                float offsetX = PlanPanelSkin.CollapsePanelOffsetX(progress,
+                    PlanPanelSkin.CollapseTravelPixels, reduceMotion);
+                _panelRect.anchoredPosition = _panelBasePosition + new Vector2(offsetX, 0f);
+            }
+            if (_sideTabCanvasGroup != null)
+            {
+                _sideTabCanvasGroup.alpha = progress <= 0.001f ? 0f : Mathf.Clamp01(progress * 1.2f);
+                bool usable = progress >= 0.99f;
+                _sideTabCanvasGroup.blocksRaycasts = usable;
+                _sideTabCanvasGroup.interactable = usable;
+            }
+            if (_sideTabRect != null && _sideTabPositionCaptured)
+            {
+                float tabOffset = PlanPanelSkin.CollapseTabOffsetX(progress,
+                    PlanPanelSkin.SideTabSlidePixels, reduceMotion);
+                _sideTabRect.anchoredPosition = _sideTabBasePosition + new Vector2(tabOffset, 0f);
+            }
+        }
+
+        private void UpdateCollapseAnimation()
+        {
+            if (!_collapseAnimating) return;
+            _collapseElapsed += Time.unscaledDeltaTime;
+            float t = PlanPanelSkin.CollapseProgress(_collapseElapsed, _collapseDuration);
+            _collapseProgress = Mathf.LerpUnclamped(_collapseFrom, _collapseTo, t);
+            ApplyCollapseVisuals(A11ySettings.ReduceMotion);
+            if (_collapseElapsed >= _collapseDuration)
+            {
+                _collapseAnimating = false;
+                _collapseProgress = _collapseTo;
+                bool reportVisible = IsReportVisible();
+                bool expanded = _collapseProgress <= 0.001f;
+                SetBodyActive(expanded && !reportVisible);
+                SetSideTabActive(!expanded && !reportVisible);
+                ApplyCollapseVisuals(A11ySettings.ReduceMotion);
+            }
+        }
+
         private void Update()
         {
-            UpdatePanelIntro();
+            UpdateCollapseAnimation();
             // FIX-7/FIX-11: rapor modali acikken PLAN paneli + PLAN düğmesi + BUILD MODE
             // + DONE cubugu gizlenir (modal backdrop'i arkada yalnizca karartilmis
             // diorama birakir); rapor kapaninca panel onceki durumuna doner.
             bool hide = IsReportVisible();
             if (hide != _reportHidden) Refresh();
+            HandlePlanShortcut();
         }
 
-        private void StartPanelIntro()
+        /// <summary>C1: Tab kısayolu paneli daraltır/açar (Esc davranışı aynen kalır).</summary>
+        private void HandlePlanShortcut()
         {
-            if (!Application.isPlaying || _panelObject == null) return;
-            if (_panelCanvasGroup == null)
-            {
-                _panelCanvasGroup = _panelObject.GetComponent<CanvasGroup>();
-                if (_panelCanvasGroup == null) _panelCanvasGroup = _panelObject.AddComponent<CanvasGroup>();
-            }
-            if (_panelRect == null) _panelRect = _panelObject.GetComponent<RectTransform>();
-            if (_panelRect != null && !_panelPositionCaptured)
-            {
-                _panelBasePosition = _panelRect.anchoredPosition;
-                _panelPositionCaptured = true;
-            }
-            _panelIntroElapsed = 0f;
-            _panelIntroActive = true;
-            if (_panelCanvasGroup != null) _panelCanvasGroup.alpha = 0f;
-            if (_panelRect != null)
-                _panelRect.anchoredPosition = _panelBasePosition + new Vector2(PlanPanelSkin.PanelIntroSlidePixels, 0f);
-        }
-
-        private void CancelPanelIntro()
-        {
-            if (!_panelIntroActive) return;
-            _panelIntroActive = false;
-            if (_panelCanvasGroup != null) _panelCanvasGroup.alpha = 1f;
-            if (_panelRect != null && _panelPositionCaptured) _panelRect.anchoredPosition = _panelBasePosition;
-        }
-
-        private void UpdatePanelIntro()
-        {
-            if (!_panelIntroActive) return;
-            _panelIntroElapsed += Time.unscaledDeltaTime;
-            float alpha = PlanPanelSkin.IntroAlpha(_panelIntroElapsed);
-            float offsetX = PlanPanelSkin.IntroOffsetX(_panelIntroElapsed);
-            if (_panelCanvasGroup != null) _panelCanvasGroup.alpha = alpha;
-            if (_panelRect != null) _panelRect.anchoredPosition = _panelBasePosition + new Vector2(offsetX, 0f);
-            if (_panelIntroElapsed >= PlanPanelSkin.PanelIntroSeconds)
-            {
-                _panelIntroActive = false;
-                if (_panelCanvasGroup != null) _panelCanvasGroup.alpha = 1f;
-                if (_panelRect != null) _panelRect.anchoredPosition = _panelBasePosition;
-            }
+            if (_reportHidden) return;
+            if (FocusNavigator.HasOpenScopeOtherThan(this)) return;
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return;
+            if (!keyboard.tabKey.wasPressedThisFrame) return;
+            if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed) return;
+            EventSystem es = EventSystem.current;
+            GameObject selected = es != null ? es.currentSelectedGameObject : null;
+            if (selected != null && selected.GetComponentInParent<TMP_InputField>() != null) return;
+            TogglePanel();
         }
 
         private bool IsReportVisible()
@@ -1844,6 +2048,241 @@ namespace HouseEdge.UI
             if (_session != null) _session.ShowToast(message);
         }
 
+        // ---------------------------------------------------------------- C1 katlanma / yan sekme kurulumu
+
+        /// <summary>
+        /// C1: başlık çubuğu daraltma düğmesi (»), ince dikey yan sekme (PLAN
+        /// yazısı + OPEN NIGHT) ve olay bağlantılarını idempotent kurar. Prefab
+        /// eski sürümden geliyorsa (yeni düğmeler yoksa) runtime'da üretir.
+        /// </summary>
+        private void EnsureCollapseChrome()
+        {
+            EnsurePanelVisuals();
+            EnsureHeaderCollapseButton();
+            EnsureSideTab();
+        }
+
+        private void EnsurePanelVisuals()
+        {
+            if (_panelObject == null)
+            {
+                Transform panel = transform.Find("PlanPanel");
+                _panelObject = panel != null ? panel.gameObject : null;
+            }
+            if (_panelObject == null) return;
+            if (_panelRect == null) _panelRect = _panelObject.GetComponent<RectTransform>();
+            if (_panelCanvasGroup == null)
+            {
+                _panelCanvasGroup = _panelObject.GetComponent<CanvasGroup>();
+                if (_panelCanvasGroup == null) _panelCanvasGroup = _panelObject.AddComponent<CanvasGroup>();
+            }
+            if (_panelRect != null && !_panelPositionCaptured)
+            {
+                _panelBasePosition = _panelRect.anchoredPosition;
+                _panelPositionCaptured = true;
+            }
+        }
+
+        private void EnsureHeaderCollapseButton()
+        {
+            Transform existing = UiLookup.FindChild(transform, "PlanPanel/PlanCollapseButton");
+            if (existing == null)
+            {
+                Transform closeT = UiLookup.FindChild(transform, "PlanPanel/PlanCloseButton");
+                if (closeT != null)
+                {
+                    // Eski prefabda daraltma düğmesi yok: kapatma kapsülünü klonla,
+                    // başlıkta soluna yerleştir ve «» etiketiyle daraltmaya bağla.
+                    GameObject clone = Instantiate(closeT.gameObject, closeT.parent);
+                    clone.name = "PlanCollapseButton";
+                    var cloneRect = clone.GetComponent<RectTransform>();
+                    var closeRect = closeT.GetComponent<RectTransform>();
+                    if (cloneRect != null && closeRect != null)
+                    {
+                        cloneRect.anchorMin = closeRect.anchorMin;
+                        cloneRect.anchorMax = closeRect.anchorMax;
+                        cloneRect.pivot = closeRect.pivot;
+                        cloneRect.sizeDelta = closeRect.sizeDelta;
+                        cloneRect.anchoredPosition = closeRect.anchoredPosition
+                            + new Vector2(-(closeRect.sizeDelta.x + 8f), 0f);
+                    }
+                    TextMeshProUGUI label = clone.GetComponentInChildren<TextMeshProUGUI>(true);
+                    if (label != null)
+                    {
+                        label.text = "»";
+                        UiFontRegistry.ApplyBold(label);
+                    }
+                    existing = clone.transform;
+                }
+            }
+            if (existing == null) return;
+            _planCollapseButton = existing.GetComponent<Button>();
+            if (_planCollapseButton == null) return;
+            _planCollapseButton.onClick.RemoveAllListeners();
+            _planCollapseButton.onClick.AddListener(OnPlanCollapseClicked);
+            if (_planCollapseButton.navigation.mode == Navigation.Mode.None)
+            {
+                Navigation nav = _planCollapseButton.navigation;
+                nav.mode = Navigation.Mode.Automatic;
+                _planCollapseButton.navigation = nav;
+            }
+        }
+
+        private void EnsureSideTab()
+        {
+            if (_sideTabObject == null)
+            {
+                Transform tab = transform.Find("PlanSideTab");
+                if (tab == null) tab = BuildSideTabRuntime();
+                if (tab == null) return;
+                _sideTabObject = tab.gameObject;
+                _sideTabRect = tab as RectTransform;
+                _sideTabCanvasGroup = _sideTabObject.GetComponent<CanvasGroup>();
+                if (_sideTabCanvasGroup == null)
+                    _sideTabCanvasGroup = _sideTabObject.AddComponent<CanvasGroup>();
+                if (_sideTabRect != null && !_sideTabPositionCaptured)
+                {
+                    _sideTabBasePosition = _sideTabRect.anchoredPosition;
+                    _sideTabPositionCaptured = true;
+                }
+            }
+            if (_sideTabButton == null && _sideTabObject != null)
+                _sideTabButton = _sideTabObject.GetComponent<Button>();
+            if (_sideTabButton != null)
+            {
+                _sideTabButton.onClick.RemoveAllListeners();
+                _sideTabButton.onClick.AddListener(OnSideTabClicked);
+                if (_sideTabButton.navigation.mode == Navigation.Mode.None)
+                {
+                    Navigation nav = _sideTabButton.navigation;
+                    nav.mode = Navigation.Mode.Automatic;
+                    _sideTabButton.navigation = nav;
+                }
+            }
+            if (_sideOpenNightButton == null && _sideTabObject != null)
+            {
+                Transform openT = _sideTabObject.transform.Find("OpenNightButton");
+                if (openT != null) _sideOpenNightButton = openT.GetComponent<Button>();
+            }
+            if (_sideOpenNightButton != null)
+            {
+                _sideOpenNightButton.onClick.RemoveAllListeners();
+                _sideOpenNightButton.onClick.AddListener(OnSideOpenNightClicked);
+            }
+        }
+
+        private Transform BuildSideTabRuntime()
+        {
+            var tabObj = new GameObject("PlanSideTab", typeof(RectTransform), typeof(Image),
+                typeof(Button), typeof(CanvasGroup));
+            tabObj.transform.SetParent(transform, false);
+            var rect = tabObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 0.5f);
+            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.pivot = new Vector2(1f, 0.5f);
+            rect.anchoredPosition = new Vector2(-PlanPanelSkin.SideTabRightInset, 0f);
+            rect.sizeDelta = new Vector2(PlanPanelSkin.SideTabWidth, PlanPanelSkin.SideTabHeight);
+
+            var image = tabObj.GetComponent<Image>();
+            image.sprite = UiGameBits.Rounded(18);
+            image.type = Image.Type.Sliced;
+            image.preserveAspect = false;
+            image.color = PlanPanelSkin.PaperColor;
+            image.raycastTarget = true;
+            var outline = tabObj.AddComponent<Outline>();
+            outline.effectColor = PlanPanelSkin.GoldBorder;
+            outline.effectDistance = new Vector2(2f, -2f);
+            var shadow = tabObj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.07f, 0.11f, 0.17f, 0.22f);
+            shadow.effectDistance = new Vector2(-2f, -2f);
+            shadow.useGraphicAlpha = true;
+
+            var button = tabObj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f),
+                pressedColor = new Color(0.94f, 0.94f, 0.94f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.72f, 0.72f, 0.70f, 0.80f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.1f
+            };
+
+            var labelObj = new GameObject("Label", typeof(RectTransform));
+            labelObj.transform.SetParent(tabObj.transform, false);
+            var labelRect = labelObj.GetComponent<RectTransform>();
+            labelRect.anchorMin = new Vector2(0f, 0f);
+            labelRect.anchorMax = new Vector2(1f, 1f);
+            labelRect.offsetMin = new Vector2(2f,
+                PlanPanelSkin.SideTabOpenHeight + PlanPanelSkin.SideTabOpenBottom + 4f);
+            labelRect.offsetMax = new Vector2(-2f, -PlanPanelSkin.SideTabLabelTop);
+            var label = labelObj.AddComponent<TextMeshProUGUI>();
+            UiFontRegistry.ApplyBold(label);
+            label.text = "P\nL\nA\nN";
+            label.fontSize = 24f;
+            label.fontSizeMax = 24f;
+            label.fontSizeMin = 24f;
+            label.enableAutoSizing = false;
+            label.alignment = TextAlignmentOptions.Center;
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            label.color = PlanPanelSkin.InkNavy;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.raycastTarget = false;
+
+            var openObj = new GameObject("OpenNightButton", typeof(RectTransform), typeof(Image),
+                typeof(Button));
+            openObj.transform.SetParent(tabObj.transform, false);
+            var openRect = openObj.GetComponent<RectTransform>();
+            openRect.anchorMin = new Vector2(0.5f, 0f);
+            openRect.anchorMax = new Vector2(0.5f, 0f);
+            openRect.pivot = new Vector2(0.5f, 0f);
+            openRect.anchoredPosition = new Vector2(0f, PlanPanelSkin.SideTabOpenBottom);
+            openRect.sizeDelta = new Vector2(PlanPanelSkin.SideTabOpenWidth, PlanPanelSkin.SideTabOpenHeight);
+            var openImage = openObj.GetComponent<Image>();
+            openImage.sprite = UiGameBits.Rounded(12);
+            openImage.type = Image.Type.Sliced;
+            openImage.preserveAspect = false;
+            openImage.color = PlanPanelSkin.Gold;
+            openImage.raycastTarget = true;
+            var openButton = openObj.GetComponent<Button>();
+            openButton.targetGraphic = openImage;
+            openButton.transition = Selectable.Transition.ColorTint;
+            openButton.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f),
+                pressedColor = new Color(0.94f, 0.94f, 0.94f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.58f, 0.60f, 0.58f, 0.55f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.1f
+            };
+
+            var openLabelObj = new GameObject("Label", typeof(RectTransform));
+            openLabelObj.transform.SetParent(openObj.transform, false);
+            var openLabelRect = openLabelObj.GetComponent<RectTransform>();
+            openLabelRect.anchorMin = Vector2.zero;
+            openLabelRect.anchorMax = Vector2.one;
+            openLabelRect.offsetMin = new Vector2(2f, 2f);
+            openLabelRect.offsetMax = new Vector2(-2f, -2f);
+            var openLabel = openLabelObj.AddComponent<TextMeshProUGUI>();
+            UiFontRegistry.ApplyBold(openLabel);
+            openLabel.text = "OPEN\nNIGHT";
+            openLabel.fontSize = 15f;
+            openLabel.fontSizeMax = 15f;
+            openLabel.fontSizeMin = 13f;
+            openLabel.enableAutoSizing = true;
+            openLabel.alignment = TextAlignmentOptions.Center;
+            openLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            openLabel.color = PlanPanelSkin.OpenNightInk;
+            openLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            openLabel.raycastTarget = false;
+            return tabObj.transform;
+        }
+
         private void Resolve()
         {
             _summaryText = UiLookup.FindText(transform, "SummaryText");
@@ -1867,6 +2306,7 @@ namespace HouseEdge.UI
                 if (texts[i] != null && texts[i].font == null) UiFontRegistry.ApplyBody(texts[i]);
             }
             ConfigurePlanButtons();
+            EnsureCollapseChrome();
         }
 
         /// <summary>UI-G3: hazırlık rozetleri, istatistik çipleri ve bağlam satırı.</summary>

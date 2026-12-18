@@ -150,6 +150,22 @@ namespace HouseEdge.UI
         public const float TabFadeSeconds = 0.12f;
         public const float CardPressScale = 0.96f;
 
+        // C1 (sahne önde, panel geride): PLAN paneli katlanma / ince yan sekme.
+        // Panel 0.25 sn yatay kaymayla sağ kenara çekilir; daraltılmış hâlde
+        // yalnızca dikey PLAN sekmesi + OPEN NIGHT düğmesi kalır.
+        public const float CollapseSeconds = 0.25f;
+        public const float CollapseTravelPixels = 576f; // 560 panel + 16 sağ pay
+        public const float SideTabWidth = 64f;
+        public const float SideTabHeight = 336f;
+        public const float SideTabRightInset = 0f;
+        public const float SideTabSlidePixels = 28f;
+        public const float SideTabOpenWidth = 52f;
+        public const float SideTabOpenHeight = 92f;
+        public const float SideTabOpenBottom = 12f;
+        public const float SideTabLabelTop = 14f;
+        // Reduce Motion açıkken kayma genliği %80 azalır (en fazla %20 kalır).
+        public const float CollapseReducedMotionScale = 0.2f;
+
         public static Color Hex(string value)
         {
             return UiTheme.Hex(value);
@@ -517,6 +533,50 @@ namespace HouseEdge.UI
         public static float TabFadeAlpha(float elapsedSeconds, float durationSeconds = TabFadeSeconds)
         {
             return EaseOutCubic(Clamp01(elapsedSeconds / Mathf.Max(0.0001f, durationSeconds)));
+        }
+
+        /// <summary>Simetrik yavaşla-hızlan eğrisi (0→1); katlanma kayması için.</summary>
+        public static float EaseInOutCubic(float t)
+        {
+            float p = Clamp01(t);
+            if (p < 0.5f) return 4f * p * p * p;
+            float u = -2f * p + 2f;
+            return 1f - u * u * u * 0.5f;
+        }
+
+        /// <summary>
+        /// C1: 0.25 sn'lik katlanma/açılma ilerlemesi (0 = açık, 1 = daraltılmış).
+        /// Ham süre oranına EaseInOutCubic uygulanır; süre bitince 1 döner.
+        /// </summary>
+        public static float CollapseProgress(float elapsedSeconds,
+            float durationSeconds = CollapseSeconds)
+        {
+            float p = Clamp01(elapsedSeconds / Mathf.Max(0.0001f, durationSeconds));
+            return EaseInOutCubic(p);
+        }
+
+        /// <summary>Reduce Motion açıkken hareket genliği çarpanı (0.2 → %80 azalma).</summary>
+        public static float CollapseMotionScale(bool reduceMotion)
+        {
+            return reduceMotion ? CollapseReducedMotionScale : 1f;
+        }
+
+        /// <summary>Panelin sağa doğru yatay kayma ofseti (px, pozitif = sağ).</summary>
+        public static float CollapsePanelOffsetX(float progress01, float travelPixels, bool reduceMotion)
+        {
+            return Clamp01(progress01) * Mathf.Max(0f, travelPixels) * CollapseMotionScale(reduceMotion);
+        }
+
+        /// <summary>Yan sekmenin sağdan içeri kayma ofseti (px; daraltılmışta 0).</summary>
+        public static float CollapseTabOffsetX(float progress01, float travelPixels, bool reduceMotion)
+        {
+            return (1f - Clamp01(progress01)) * Mathf.Max(0f, travelPixels) * CollapseMotionScale(reduceMotion);
+        }
+
+        /// <summary>Panel gövdesinin katlanma boyunca alfa değeri (1→0).</summary>
+        public static float CollapsePanelAlpha(float progress01)
+        {
+            return 1f - Clamp01(progress01);
         }
 
         /// <summary>Basılı bırakma pop eğrisi: 0.96 → 1.0 (hafif taşma ile).</summary>
