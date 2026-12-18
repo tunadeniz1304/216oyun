@@ -62,11 +62,149 @@ namespace HouseEdge.UI
     }
 
     /// <summary>
+    /// FP-1 yürüyüş hissi saf eğrileri: adım zıplaması (~4 px, 2.5 adım/sn),
+    /// temas anında kısa squash/stretch (x 1.06 / y 0.94), adımla senkron ±4°
+    /// yalpalama, zıplamayla küçülen temas gölgesi, varış "oturma" squash'ı
+    /// (0.15 sn), müşteri başına deterministik hız ±%15 ve adım fazı, izometrik
+    /// iki bacaklı köşe noktası ve Reduce Motion genlik çarpanı.
+    /// </summary>
+    public static class CrowdWalkMath
+    {
+        public const float StepRate = 2.5f;
+        public const float BouncePixels = 4f;
+        public const float StepSquashAmount = 0.06f;
+        public const float SquashWindow = 0.35f;
+        public const float WaddleDegrees = 4f;
+        public const float ShadowShrink = 0.14f;
+        public const float SitDuration = 0.15f;
+        public const float SitSquashAmount = 0.08f;
+        public const float SpeedVariationMin = 0.85f;
+        public const float SpeedVariationMax = 1.15f;
+        public const float ReducedMotionScale = 0.1f;
+
+        /// <summary>Reduce Motion açıkken görsel genlik çarpanı (≥%80 azalma).</summary>
+        public static float MotionScale(bool reduceMotion)
+        {
+            return reduceMotion ? ReducedMotionScale : 1f;
+        }
+
+        /// <summary>Müşteri başına deterministik hız çarpanı: 0.85–1.15 (±%15).</summary>
+        public static float SpeedScaleFor(int customerIndex)
+        {
+            return SpeedVariationMin + (SpeedVariationMax - SpeedVariationMin) * Hash01(customerIndex, 1);
+        }
+
+        /// <summary>Müşteri başına deterministik başlangıç adım fazı [0,1).</summary>
+        public static float StepPhaseFor(int customerIndex)
+        {
+            return Hash01(customerIndex, 2);
+        }
+
+        /// <summary>customerIndex + tuzdan süreçler arası deterministik [0,1] değer.</summary>
+        public static float Hash01(int customerIndex, int salt)
+        {
+            unchecked
+            {
+                uint h = (uint)customerIndex * 747796405u + 2891336453u + (uint)salt * 2246822519u;
+                h ^= h >> 16;
+                h *= 2246822519u;
+                h ^= h >> 13;
+                h *= 3266489917u;
+                h ^= h >> 16;
+                return (h & 0xFFFFFFu) / 16777215f;
+            }
+        }
+
+        /// <summary>Adım döngüsü fazı (1.0 = bir adım); time saniye, phase başlangıç fazı.</summary>
+        public static float StepPhaseAt(float time, float phase)
+        {
+            return time * StepRate + phase;
+        }
+
+        /// <summary>Adım zıplaması 0..1: temas anında 0, adım ortasında 1.</summary>
+        public static float BounceUnit(float phase)
+        {
+            return (float)Math.Abs(Math.Sin(Math.PI * phase));
+        }
+
+        /// <summary>Adımla senkron ±4° yalpalama; her adımda işaret değiştirir.</summary>
+        public static float WaddleAngle(float phase, float motionScale = 1f)
+        {
+            return WaddleDegrees * motionScale * (float)Math.Sin(2.0 * Math.PI * phase);
+        }
+
+        /// <summary>Temas anındaki kısa squash darbesi (0..1); pencere dışında 0.</summary>
+        public static float ContactSquash01(float phase)
+        {
+            double frac = phase - Math.Floor(phase);
+            if (frac >= SquashWindow) return 0f;
+            return (float)(0.5 * (1.0 + Math.Cos(Math.PI * frac / SquashWindow)));
+        }
+
+        public static float WalkScaleX(float phase, float motionScale = 1f)
+        {
+            return 1f + StepSquashAmount * ContactSquash01(phase) * motionScale;
+        }
+
+        public static float WalkScaleY(float phase, float motionScale = 1f)
+        {
+            return 1f - StepSquashAmount * ContactSquash01(phase) * motionScale;
+        }
+
+        /// <summary>Varış oturma squash zarfı: 0→1→0, tek tepe (progress 0..1).</summary>
+        public static float SitSquash01(float progress01)
+        {
+            if (progress01 <= 0f || progress01 >= 1f) return 0f;
+            return (float)Math.Sin(Math.PI * progress01);
+        }
+
+        public static float SitScaleX(float progress01, float motionScale = 1f)
+        {
+            return 1f + SitSquashAmount * SitSquash01(progress01) * motionScale;
+        }
+
+        public static float SitScaleY(float progress01, float motionScale = 1f)
+        {
+            return 1f - SitSquashAmount * SitSquash01(progress01) * motionScale;
+        }
+
+        /// <summary>Gölge ölçeği: yükseldikçe (bounceUnit 0..1) hafif küçülür.</summary>
+        public static float ShadowScale(float bounceUnit)
+        {
+            float u = bounceUnit < 0f ? 0f : bounceUnit > 1f ? 1f : bounceUnit;
+            return 1f - ShadowShrink * u;
+        }
+
+        /// <summary>
+        /// İzometrik iki bacaklı yolun köşe noktası: varsayılan önce +X grid ekseni
+        /// (dünya (+0.5, -0.25)), sonra +Y grid ekseni (dünya (-0.5, -0.25)).
+        /// yFirst true ise sıra tersinedir. Duvar/çakışma yoktur; yalnız görsel yoldur.
+        /// </summary>
+        public static Vector3 IsoCorner(Vector3 start, Vector3 target, bool yFirst = false)
+        {
+            float dx = target.x - start.x;
+            float dy = target.y - start.y;
+            float halfX = IsometricGridMath.CellSizeX * 0.5f;
+            float halfY = IsometricGridMath.CellSizeY * 0.5f;
+            float a = dx / halfX;      // gridX - gridY
+            float b = -dy / halfY;     // gridX + gridY
+            float gridDX = (a + b) * 0.5f;
+            float gridDY = (b - a) * 0.5f;
+            if (yFirst)
+            {
+                return new Vector3(start.x - gridDY * halfX, start.y - gridDY * halfY, start.z);
+            }
+            return new Vector3(start.x + gridDX * halfX, start.y - gridDX * halfY, start.z);
+        }
+    }
+
+    /// <summary>
     /// Chibi müşteri/personel görünümüne eklenen idle bob + oturma salıncılığı.
     /// CustomerView'in pozisyon güncellemesiyle çakışmaz (LateUpdate'te fark
     /// uygulanır, hareket eden müşteride sönümlenir); Salınım açısı kamera
     /// orthographicSize'ından piksel→dünya dönüşümüyle hesaplanır (RP-1 kamera
-    /// değişiminde ±2 px korunur).
+    /// değişiminde ±2 px korunur). FP-1: yürüyüş yalpalama açısı CustomerView'den
+    /// eklenir; oturma squash'ı bitmeden idle bob başlamaz.
     /// </summary>
     public class CrowdIdleBob : MonoBehaviour
     {
@@ -97,13 +235,18 @@ namespace HouseEdge.UI
             _ready = true;
         }
 
+        private float ViewRotationZ()
+        {
+            return _customer != null ? _customer.VisualRotationZ : 0f;
+        }
+
         private void OnDisable()
         {
             if (!_ready) return;
             if (Mathf.Abs(_appliedY) > 0.00001f)
                 transform.position -= new Vector3(0f, _appliedY, 0f);
-            if (Mathf.Abs(_appliedSway) > 0.00001f)
-                transform.localRotation = Quaternion.Euler(0f, 0f, _baseRotationZ);
+            if (Mathf.Abs(_appliedSway) > 0.00001f || Mathf.Abs(ViewRotationZ()) > 0.0001f)
+                transform.localRotation = Quaternion.Euler(0f, 0f, _baseRotationZ + ViewRotationZ());
             _appliedY = 0f;
             _appliedSway = 0f;
             _weight = 0f;
@@ -114,6 +257,7 @@ namespace HouseEdge.UI
             if (!_ready) return;
             if (A11ySettings.ReduceMotion)
             {
+                bool resetRotation = false;
                 if (Mathf.Abs(_appliedY) > 0.00001f)
                 {
                     transform.position -= new Vector3(0f, _appliedY, 0f);
@@ -121,13 +265,15 @@ namespace HouseEdge.UI
                 }
                 if (Mathf.Abs(_appliedSway) > 0.00001f)
                 {
-                    transform.localRotation = Quaternion.Euler(0f, 0f, _baseRotationZ);
                     _appliedSway = 0f;
+                    resetRotation = true;
                 }
+                if (resetRotation)
+                    transform.localRotation = Quaternion.Euler(0f, 0f, _baseRotationZ + ViewRotationZ());
                 _weight = 0f;
                 return;
             }
-            bool seated = _customer == null || _customer.IsSeated;
+            bool seated = _customer == null || _customer.CanIdleBob;
             float target = seated ? 1f : 0f;
             _weight = Mathf.MoveTowards(_weight, target, Time.deltaTime * blendSpeed);
             float offsetY = CrowdLifeMath.BobOffset(Time.time * (CrowdLifeMath.BobPeriodSeconds / Mathf.Max(0.1f, bobPeriod)), _phase, _amplitudeWorld) * _weight;
@@ -141,7 +287,7 @@ namespace HouseEdge.UI
             if (Mathf.Abs(sway - _appliedSway) > 0.0001f)
             {
                 _appliedSway = sway;
-                transform.localRotation = Quaternion.Euler(0f, 0f, _baseRotationZ + sway);
+                transform.localRotation = Quaternion.Euler(0f, 0f, _baseRotationZ + sway + ViewRotationZ());
             }
         }
 
