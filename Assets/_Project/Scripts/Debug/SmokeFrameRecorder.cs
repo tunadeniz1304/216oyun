@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 
 namespace HouseEdge.SmokeTest
 {
@@ -177,10 +178,22 @@ namespace HouseEdge.SmokeTest
                 if (full == null) return;
 
                 int targetHeight = Mathf.Max(1, Mathf.RoundToInt(full.height * (TargetWidth / (float)full.width)));
-                rt = RenderTexture.GetTemporary(TargetWidth, targetHeight, 0, RenderTextureFormat.ARGB32);
+                // Linear color space (ProjectSettings m_ActiveColorSpace: 1): ekran goruntusu zaten
+                // sRGB kodlanmis baytlardir. GetTemporary'nin varsayilan readWrite degeri (sRGB)
+                // CaptureScreenshotAsTexture'nin lineer etiketli dokusunu sRGB render target'a
+                // yazarken ikinci bir Linear->sRGB kodlama uyguluyor ve kareyi yikiyor.
+                // Render target'in renk uzayini kaynak dokunun ornekleme uzayina esitleyerek
+                // donusumu etkisiz (decode+encode = ayni bayt) hale getiriyoruz:
+                // sRGB kaynak -> sRGB RT, lineer etiketli kaynak -> Linear RT (ham kopya).
+                RenderTextureReadWrite readWrite = GraphicsFormatUtility.IsSRGBFormat(full.graphicsFormat)
+                    ? RenderTextureReadWrite.sRGB
+                    : RenderTextureReadWrite.Linear;
+                rt = RenderTexture.GetTemporary(TargetWidth, targetHeight, 0, RenderTextureFormat.ARGB32, readWrite);
                 Graphics.Blit(full, rt);
                 RenderTexture.active = rt;
-                scaled = new Texture2D(TargetWidth, targetHeight, TextureFormat.RGB24, false);
+                // linear=false (sRGB) hedef: ReadPixels RT baytlarini oldugu gibi kopyalar,
+                // EncodeToJPG bu sRGB baytlarini yazar; ScreenCapture PNG tonuyla eslesir.
+                scaled = new Texture2D(TargetWidth, targetHeight, TextureFormat.RGB24, false, false);
                 scaled.ReadPixels(new Rect(0, 0, TargetWidth, targetHeight), 0, 0, false);
                 scaled.Apply(false, false);
 
