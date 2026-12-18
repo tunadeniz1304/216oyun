@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Data;
 using HouseEdge.MiniGames;
 using HouseEdge.Simulation;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 
 namespace HouseEdge.Tests.WP8
 {
@@ -164,16 +167,214 @@ namespace HouseEdge.Tests.WP8
             }
         }
 
-        [TestCase(0)]
-        [TestCase(1)]
-        public void Routes_BlockedDoorOrLanding_QueueWithoutMovingThroughObstacles(int y)
+        // TECH1-ROUTE-01 alternatifli durum: kapı ya da iç eşiği eşyayla kapalı.
+        [TestCase(VenueTier.Tier1, 0)]
+        [TestCase(VenueTier.Tier1, 1)]
+        [TestCase(VenueTier.Tier2, 0)]
+        [TestCase(VenueTier.Tier3, 1)]
+        public void Routes_BlockedDoorOrLanding_UseAccessibleDrawnDoor(VenueTier tier, int y)
         {
-            var snapshot = RouteSnapshot(VenueTier.Tier1);
-            snapshot.Venue.Rooms[0].Placements.Add(new ItemPlacementState { GridX = 5, GridY = y });
+            var snapshot = RouteSnapshot(tier);
+            var hall = snapshot.Venue.Rooms[0];
+            hall.Placements.Add(new ItemPlacementState { GridX = 5, GridY = y });
+            string before = JsonUtility.ToJson(snapshot.Venue);
             var plan = VenueCrowdPlanner.BuildPlan(snapshot, 6, 1, true);
             Assert.AreEqual(6, plan.TotalSeatCapacity);
-            Assert.IsEmpty(plan.Customers);
+            Assert.AreEqual(6, plan.Customers.Count);
+            Assert.AreEqual(0, plan.QueuedCustomerCount);
+            Assert.AreEqual(before, JsonUtility.ToJson(snapshot.Venue), "kayıt verisi değişmemeli");
+
+            var door = DrawnMainDoor(snapshot.Venue, tier);
+            Assert.AreNotEqual(5, door.CellX, "kapalı kapı/eşik yerine komşu duvar hücresi");
+            AssertRoutesUseDrawnDoor(plan, door, OccupiedCells(hall));
+        }
+
+        // TECH1-ROUTE-01 kapalı durum: ana salonun hiçbir duvar hücresinin iç eşiği boş değil.
+        [Test]
+        public void Routes_NoAccessibleOpening_KeepsSafeQueue()
+        {
+            var snapshot = RouteSnapshot(VenueTier.Tier1);
+            var hall = snapshot.Venue.Rooms[0];
+            for (int x = 1; x < hall.GridWidth; x++) hall.BlockedCells.Add(new GridCellState { X = x, Y = 1 });
+            for (int y = 3; y < hall.GridHeight; y++) hall.BlockedCells.Add(new GridCellState { X = 1, Y = y });
+            var plan = VenueCrowdPlanner.BuildPlan(snapshot, 6, 1, true);
+            Assert.AreEqual(6, plan.TotalSeatCapacity);
+            Assert.IsEmpty(plan.Customers, "engelden geçen rota kurulmamalı");
             Assert.AreEqual(6, plan.QueuedCustomerCount);
+            var door = DrawnMainDoor(snapshot.Venue, VenueTier.Tier1);
+            Assert.AreEqual(5, door.CellX);
+            Assert.AreEqual(0, door.CellY);
+        }
+
+        // TECH1-ROUTE-01: 7. gece kaydının kopyası. bar_counter (4,0) 2x1 çizili ana
+        // kapı hücresini (5,0) kaplıyor; krupiye yok, aktif masa yalnız slot.
+        private static VenueInstanceState Night7Venue()
+        {
+            var hall = new RoomInstanceState
+            {
+                RoomInstanceId = "n7_main", RoomDefinitionId = "main_hall", Kind = RoomKind.MainHall,
+                GridWidth = 10, GridHeight = 8
+            };
+            void Add(string itemId, GameKind kind, int x, int y, int width, int height) =>
+                hall.Placements.Add(new ItemPlacementState
+                {
+                    PlacementId = "n7_" + itemId + "_" + x + "_" + y, ItemDefinitionId = itemId, GameKind = kind,
+                    GridX = x, GridY = y, WidthCells = width, HeightCells = height
+                });
+            Add("steel_safe", GameKind.None, 1, 1, 1, 1);
+            Add("hilo_table", GameKind.HiLo, 2, 4, 2, 2);
+            Add("street_craps_table", GameKind.StreetCraps, 5, 4, 2, 2);
+            Add("slot_machine", GameKind.Slot, 0, 2, 1, 1);
+            Add("blackjack_table", GameKind.Blackjack, 3, 1, 2, 2);
+            Add("roulette_table", GameKind.Roulette, 6, 2, 2, 2);
+            Add("hilo_table", GameKind.HiLo, 8, 1, 2, 2);
+            Add("bar_counter", GameKind.None, 4, 0, 2, 1);
+            hall.BlockedCells.Add(new GridCellState { X = 2, Y = 0 });
+            hall.BlockedCells.Add(new GridCellState { X = 3, Y = 0 });
+            var venue = new VenueInstanceState
+            {
+                InstanceId = "n7", VenueDefinitionId = "venue_tier1_harbor", Tier = VenueTier.Tier1,
+                Status = VenueStatus.Active, ElectricalInstalled = true, PlumbingInstalled = true
+            };
+            venue.Rooms.Add(hall);
+            venue.Rooms.Add(new RoomInstanceState { RoomDefinitionId = "front_paravan", Kind = RoomKind.FrontParavan, GridWidth = 5, GridHeight = 4 });
+            venue.Rooms.Add(new RoomInstanceState { RoomDefinitionId = "bar", Kind = RoomKind.Bar, GridWidth = 6, GridHeight = 5 });
+            return venue;
+        }
+
+        [Test]
+        public void Routes_Night7BarCounterOverDoor_CatalogTableStillSeatsCustomers()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>("Assets/_Project/ScriptableObjects/ContentCatalog.asset");
+            Assert.IsNotNull(catalog, "ContentCatalog.asset");
+            var venue = Night7Venue();
+            var state = new GameState { NightNumber = 7, ActiveVenueInstanceId = venue.InstanceId };
+            state.Venues.Add(venue);
+            string before = JsonUtility.ToJson(venue);
+            var snapshot = VenueSnapshotCalculator.Calculate(state, venue, catalog);
+            Assert.IsNotEmpty(snapshot.ActiveGamePlacements, "katalogdan aktif masa");
+
+            var plan = VenueCrowdPlanner.BuildPlan(snapshot, 4, 7, true);
+            Assert.Greater(plan.TotalSeatCapacity, 0);
+            Assert.GreaterOrEqual(plan.Customers.Count, 1, "giriş yüzünden bütün gece müşteri gizleniyor");
+            Assert.AreEqual(before, JsonUtility.ToJson(venue), "kayıt verisi değişmemeli");
+
+            var door = DrawnMainDoor(venue, VenueTier.Tier1);
+            Assert.IsFalse(door.CellX == 5 && door.CellY == 0, "tezgâhın kapattığı kapı çizilmemeli");
+            var footprints = OccupiedCells(venue.Rooms[0]);
+            Assert.IsFalse(footprints.Contains((door.CellX, door.CellY)), "kapı hücresi boş");
+            Assert.IsFalse(footprints.Contains((door.CellX + (door.Left ? 1 : 0), door.CellY + (door.Left ? 0 : 1))), "iç eşik boş");
+            AssertRoutesUseDrawnDoor(plan, door, footprints);
+        }
+
+        // Duvar kenarındaki kapı tabanı: VenueRoomRenderer.EdgePoint(s = 0.5) ile aynı nokta.
+        private static IsoWorldPosition DoorBase(VenueOpeningPlan door)
+        {
+            float topX = (door.CellX - door.CellY) * 0.5f;
+            float topY = -(door.CellX + door.CellY) * 0.25f + 0.25f;
+            return new IsoWorldPosition(topX + (door.Left ? -0.25f : 0.25f), topY - 0.125f);
+        }
+
+        private static VenueOpeningPlan DrawnMainDoor(VenueInstanceState venue, VenueTier tier)
+        {
+            var doors = VenueCrowdPlanner.BuildOpenings(venue, tier)
+                .FindAll(o => o.Room == RoomKind.MainHall && o.Kind == VenueOpeningKind.Door);
+            Assert.AreEqual(1, doors.Count, "tek ana kapı çizilmeli");
+            return doors[0];
+        }
+
+        private static HashSet<(int, int)> OccupiedCells(RoomInstanceState room)
+        {
+            var cells = new HashSet<(int, int)>();
+            foreach (var p in room.Placements)
+                for (int dx = 0; dx < System.Math.Max(1, p.WidthCells); dx++)
+                    for (int dy = 0; dy < System.Math.Max(1, p.HeightCells); dy++)
+                        cells.Add((p.GridX + dx, p.GridY + dy));
+            foreach (var c in room.BlockedCells) cells.Add((c.X, c.Y));
+            return cells;
+        }
+
+        // Giriş ve ters çıkış rotanın ilk noktasıdır: çizili kapıya ≤ 0,3 wu, adımlar engelsiz.
+        private static void AssertRoutesUseDrawnDoor(VenueCrowdPlan plan, VenueOpeningPlan door, HashSet<(int, int)> footprints)
+        {
+            var doorBase = DoorBase(door);
+            var doorCenter = IsometricGridMath.GridCellCenterToWorld(door.CellX, door.CellY);
+            Assert.AreEqual(doorCenter.X, plan.DoorX);
+            Assert.AreEqual(doorCenter.Y, plan.DoorY);
+            foreach (var assignment in plan.Customers)
+            {
+                var route = assignment.Route;
+                float dx = route[0].X - doorBase.X, dy = route[0].Y - doorBase.Y;
+                Assert.LessOrEqual(System.Math.Sqrt(dx * dx + dy * dy), 0.3, "giriş/çıkış çizili kapıda");
+                Assert.Greater(route.Length, 1);
+                for (int i = 1; i < route.Length; i++)
+                {
+                    IsometricGridMath.WorldToCell(route[i].X, route[i].Y, out int x, out int y);
+                    Assert.IsFalse(footprints.Contains((x, y)), $"rota engelden geçiyor ({x}, {y})");
+                }
+            }
+        }
+
+        // TECH1-ROUTE-02: çıkış tek karede başlar; eşit uzunluktaki iki rota kapıya
+        // giden ortak son hücrelerde (eşik + kapı) birleşir.
+        [Test]
+        public void Exits_EqualLengthRoutesOnSharedCorridor_DoNotOverlap()
+        {
+            var plan = VenueCrowdPlanner.BuildPlan(RouteSnapshot(VenueTier.Tier1), 6, 1, true);
+            var routes = plan.Customers.ConvertAll(c => c.Route);
+            var lengths = routes.ConvertAll(VenueCrowdPlanner.RouteLength);
+            int equalPairs = 0;
+            for (int i = 0; i < routes.Count; i++)
+                for (int j = i + 1; j < routes.Count; j++)
+                    if (System.Math.Abs(lengths[i] - lengths[j]) < 0.0001f && routes[i][1].Equals(routes[j][1])
+                        && routes[i][0].Equals(routes[j][0])) equalPairs++;
+            Assert.Greater(equalPairs, 0, "senaryo: eşit uzunlukta, ortak son iki hücreli rota çifti");
+
+            const float speed = 1.9f;
+            Assert.Less(MinExitGap(routes, new float[routes.Count], speed), 0.05f, "aynı karede çıkış üst üste biner");
+            float[] delays = VenueCrowdPlanner.ExitDelays(lengths, speed, VenueCrowdPlanner.ExitSpacing);
+            Assert.GreaterOrEqual(MinExitGap(routes, delays, speed), 0.3f);
+            float longest = 0f;
+            foreach (float delay in delays) longest = System.Math.Max(longest, delay);
+            Assert.Less(longest, 6f * VenueCrowdPlanner.ExitSpacing / speed, "bekleme makul kalmalı");
+        }
+
+        private static float MinExitGap(List<IsoWorldPosition[]> routes, float[] delays, float speed)
+        {
+            float min = float.MaxValue;
+            for (float t = 0f; t < 30f; t += 0.01f)
+            {
+                for (int i = 0; i < routes.Count; i++)
+                {
+                    if (!TryExitPoint(routes[i], (t - delays[i]) * speed, out var a)) continue;
+                    for (int j = i + 1; j < routes.Count; j++)
+                    {
+                        if (!TryExitPoint(routes[j], (t - delays[j]) * speed, out var b)) continue;
+                        float dx = a.X - b.X, dy = a.Y - b.Y;
+                        min = System.Math.Min(min, (float)System.Math.Sqrt(dx * dx + dy * dy));
+                    }
+                }
+            }
+            return min;
+        }
+
+        // Koltuktan kapıya ters rota üzerindeki nokta; beklerken ya da kapıya varınca yürümüyor.
+        private static bool TryExitPoint(IsoWorldPosition[] route, float walked, out IsoWorldPosition point)
+        {
+            point = default;
+            if (walked < 0f) return false;
+            for (int i = route.Length - 1; i > 0; i--)
+            {
+                float dx = route[i - 1].X - route[i].X, dy = route[i - 1].Y - route[i].Y;
+                float length = (float)System.Math.Sqrt(dx * dx + dy * dy);
+                if (walked < length)
+                {
+                    point = new IsoWorldPosition(route[i].X + dx * walked / length, route[i].Y + dy * walked / length);
+                    return true;
+                }
+                walked -= length;
+            }
+            return false;
         }
 
         [Test]

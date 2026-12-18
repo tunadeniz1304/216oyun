@@ -284,6 +284,12 @@ namespace HouseEdge.UI
                         .Append(':').Append(room.Placements != null ? room.Placements.Count : 0).Append(',');
                 }
             }
+            // TECH1-ROUTE-01: eşya taşıması (sayı aynı kalsa da) ana kapıyı başka hücreye geçirebilir.
+            foreach (VenueOpeningPlan opening in VenueCrowdPlanner.BuildOpenings(venue, VenueLayoutDefaults.NormalizeTier(venue.Tier)))
+            {
+                if (opening.Room == RoomKind.MainHall && opening.Kind == VenueOpeningKind.Door)
+                    sb.Append("door:").Append(opening.CellX).Append(',').Append(opening.CellY).Append(opening.Left ? 'L' : 'R');
+            }
             return sb.ToString();
         }
 
@@ -390,7 +396,9 @@ namespace HouseEdge.UI
                 PlaceWallRun(run, sprite);
             }
 
-            List<VenueOpeningPlan> openings = VenueWallPlanner.BuildOpenings(effectiveRooms, wallRuns);
+            // TECH1-ROUTE-01: ana kapı, müşteri rotasıyla aynı kaynaktan (eşya kapıyı
+            // ya da eşiğini kapatıyorsa erişilebilir duvar hücresi) çizilir.
+            List<VenueOpeningPlan> openings = VenueCrowdPlanner.BuildOpenings(venue, tier);
             for (int i = 0; i < openings.Count; i++)
             {
                 PlaceEdgeOpening(openings[i], tierNumber);

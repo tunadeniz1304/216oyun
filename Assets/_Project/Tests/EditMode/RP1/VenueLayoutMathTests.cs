@@ -395,12 +395,15 @@ namespace HouseEdge.Tests.RP1
         {
             var snap = MultiRoomSnapshot();
             snap.Venue.Rooms[0].BlockedCells.Add(new GridCellState { X = 8, Y = 5 });
-            var layout = VenueLayoutDefaults.GetLayout(snap.Tier);
-            Assert.IsTrue(layout.TryGetRoom(RoomKind.MainHall, out var hall));
-            Assert.IsTrue(layout.TryGetRoom(RoomKind.Bar, out var bar));
-            var openings = VenueWallPlanner.BuildOpenings(layout.Rooms, VenueWallPlanner.BuildWallRuns(layout.Rooms));
-            var entrance = VenueLayoutDefaults.EntranceWorldPosition(layout);
-            var seats = VenueCrowdPlanner.BuildPlan(snap, 6, 7, true).Customers;
+            // TECH1-01: iç sınırlar sahip olunan odaların gerçek kökü ve boyutundan türetilir.
+            var hall = OwnedRoom(snap.Venue.Rooms[0]);
+            var bar = OwnedRoom(snap.Venue.Rooms[1]);
+            // Güncel T1 yerleşimi: Bar (10,0) 6x5 -> iç hücreler x=11..14, y=1..3 (y=0 duvar satırı).
+            Assert.AreEqual((11, 14, 1, 3), (bar.GridX + 1, bar.GridX + bar.Width - 2, bar.GridY + 1, bar.GridY + bar.Height - 2));
+            var openings = VenueCrowdPlanner.BuildOpenings(snap.Venue, snap.Tier);
+            var plan = VenueCrowdPlanner.BuildPlan(snap, 6, 7, true);
+            var entrance = new IsoWorldPosition(plan.DoorX, plan.DoorY);
+            var seats = plan.Customers;
             Assert.AreEqual(6, seats.Count);
             var figures = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 100);
             int interiorCount = (hall.Width - 2) * (hall.Height - 2) + (bar.Width - 2) * (bar.Height - 2);
@@ -427,14 +430,47 @@ namespace HouseEdge.Tests.RP1
                 }
             }
 
-            // Bu yerleşimde Bar'ın son iç satırının tamamı boş ve güvenli.
-            int lastBarRow = bar.GridY + bar.Height - 2;
+            // Bar'da kapı ya da koltuk komşuluğuna girmeyen her iç hücre (son satır
+            // y=3 dahil) dolar; Bar'ın y=0 duvar satırına hiç figür düşmez.
+            int safeBarCells = 0;
             for (int x = bar.GridX + 1; x < bar.GridX + bar.Width - 1; x++)
-                Assert.IsTrue(taken.Contains((x, lastBarRow)), $"Bar iç hücresi boş kaldı ({x}, {lastBarRow})");
+            {
+                Assert.IsFalse(taken.Contains((x, bar.GridY)), $"Bar duvar satırında figür ({x}, {bar.GridY})");
+                for (int y = bar.GridY + 1; y < bar.GridY + bar.Height - 1; y++)
+                {
+                    if (IsReserved(x, y)) continue;
+                    safeBarCells++;
+                    Assert.IsTrue(taken.Contains((x, y)), $"Bar iç hücresi boş kaldı ({x}, {y})");
+                }
+            }
+            Assert.Greater(safeBarCells, 0);
+            for (int x = bar.GridX + 1; x < bar.GridX + bar.Width - 1; x++)
+                Assert.IsFalse(IsReserved(x, bar.GridY + bar.Height - 2), "Bar son iç satırı güvenli olmalı");
+
+            bool IsReserved(int x, int y)
+            {
+                foreach (var opening in openings)
+                    if (opening.Kind != VenueOpeningKind.Window
+                        && System.Math.Abs(x - opening.CellX) <= 1 && System.Math.Abs(y - opening.CellY) <= 1) return true;
+                foreach (var seat in seats)
+                {
+                    IsometricGridMath.WorldToCell(seat.SeatWorldX, seat.SeatWorldY, out int sx, out int sy);
+                    if (System.Math.Abs(x - sx) <= 1 && System.Math.Abs(y - sy) <= 1) return true;
+                }
+                return false;
+            }
 
             bool IsInterior(RoomLayout room, int x, int y) =>
                 x > room.GridX && x < room.GridX + room.Width - 1 &&
                 y > room.GridY && y < room.GridY + room.Height - 1;
+
+            RoomLayout OwnedRoom(RoomInstanceState state)
+            {
+                Assert.IsTrue(VenueLayoutDefaults.TryGetRoomLayout(snap.Tier, state.Kind, out var room));
+                room.Width = System.Math.Min(state.GridWidth, room.Width);
+                room.Height = System.Math.Min(state.GridHeight, room.Height);
+                return room;
+            }
         }
 
         [Test]

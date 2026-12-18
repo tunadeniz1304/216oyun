@@ -70,6 +70,11 @@ namespace HouseEdge.UI
         private VenueCrowdPlan _nightPlan;
         private float _untilNextEntry;
         private const float EntryInterval = 0.45f;
+        // CustomerView.moveSpeed varsayılanı; müşteriler AddComponent ile kurulur.
+        private const float CustomerWalkSpeed = 1.9f;
+        // TECH1-ROUTE-02: gece sonunda sırası gelmemiş çıkışlar (kalan bekleme sn).
+        private readonly List<KeyValuePair<CustomerView, float>> _pendingExits =
+            new List<KeyValuePair<CustomerView, float>>();
 
         // Headless/test kaynakları: null ise BuildManager snapshot'ı ve NightFlow
         // müşteri sayısı kullanılır (oyun akışı bunları hiç ayarlamaz).
@@ -182,6 +187,7 @@ namespace HouseEdge.UI
             {
                 EndNightVisuals(state);
             }
+            TickPendingExits(deltaTime);
 
             // DecisionEvent'te sim duraklar: yeni varış eklenmez, mevcut kalabalık
             // ve personel yerinde kalır (kendi idle/yürüyüş tween'leri sürer).
@@ -300,20 +306,55 @@ namespace HouseEdge.UI
 
         private void EndNightVisuals(GameState state)
         {
+            VenueCrowdPlan plan = _nightPlan;
             _nightActive = false;
             _nightPlan = null;
             // Personel gece vardiyası biter; müşteriler kapıya kayar (ayrılış tween'i).
             ClearStaff();
-            var exiting = new List<CustomerView>(_customersByIndex.Values);
-            for (int i = 0; i < exiting.Count; i++)
-            {
-                if (exiting[i] != null) exiting[i].BeginExit();
-            }
+            ScheduleExits(plan);
             // Az sonra yeni arıza/krupiyesiz durumu balonlara yansır.
             if (!_snapshotReady) _ambientDirty = true;
             RefreshSnapshot(force: true);
             SyncBalloons(nightOpen: false);
             _sliceCustomersAccumulated = 0;
+        }
+
+        // TECH1-ROUTE-02: eşit yollu müşteriler ortak koridorda üst üste yürümesin;
+        // kapıya yakın olan önce kalkar, gerekirse sonraki kısa bir süre bekler.
+        private void ScheduleExits(VenueCrowdPlan plan)
+        {
+            _pendingExits.Clear();
+            var exiting = new List<CustomerView>(_customersByIndex.Values);
+            var remaining = new float[exiting.Count];
+            for (int i = 0; i < exiting.Count; i++)
+            {
+                int index = exiting[i] != null ? exiting[i].CustomerIndex : -1;
+                remaining[i] = plan != null && index >= 0 && index < plan.Customers.Count
+                    ? VenueCrowdPlanner.RouteLength(plan.Customers[index].Route) : 0f;
+            }
+            float[] delays = VenueCrowdPlanner.ExitDelays(remaining, CustomerWalkSpeed, VenueCrowdPlanner.ExitSpacing);
+            for (int i = 0; i < exiting.Count; i++)
+            {
+                if (exiting[i] == null) continue;
+                if (delays[i] <= 0f) exiting[i].BeginExit();
+                else _pendingExits.Add(new KeyValuePair<CustomerView, float>(exiting[i], delays[i]));
+            }
+        }
+
+        private void TickPendingExits(float deltaTime)
+        {
+            for (int i = _pendingExits.Count - 1; i >= 0; i--)
+            {
+                CustomerView view = _pendingExits[i].Key;
+                float wait = _pendingExits[i].Value - deltaTime;
+                if (view != null && wait > 0f)
+                {
+                    _pendingExits[i] = new KeyValuePair<CustomerView, float>(view, wait);
+                    continue;
+                }
+                _pendingExits.RemoveAt(i);
+                if (view != null) view.BeginExit();
+            }
         }
 
         private int DesiredCustomers()
@@ -433,6 +474,7 @@ namespace HouseEdge.UI
 
         private void ClearCrowd(bool instant)
         {
+            _pendingExits.Clear();
             ClearStaff();
             var customers = new List<CustomerView>(_customersByIndex.Values);
             for (int i = 0; i < customers.Count; i++)

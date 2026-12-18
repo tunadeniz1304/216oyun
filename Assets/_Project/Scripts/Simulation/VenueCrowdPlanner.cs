@@ -827,27 +827,139 @@ namespace HouseEdge.Simulation
         {
             public readonly List<RoomLayout> Rooms = new List<RoomLayout>();
             public readonly HashSet<(int, int)> Occupied = new HashSet<(int, int)>();
+            // Eşya/yuva ayak izi kimliği; engel hücreleri ve varsayılan dekor burada yok.
+            public readonly Dictionary<(int, int), int> Footprints = new Dictionary<(int, int), int>();
+            public RoomLayout[] EffectiveRooms;
+            public List<VenueWallRun> Walls;
             public List<VenueOpeningPlan> Openings;
             public IsoWorldPosition Entrance;
             private readonly Dictionary<(int, int), (int x, int y)> _previous =
                 new Dictionary<(int, int), (int, int)>();
 
-            // Tek, sınırlı tarama. Yalnız ortak kenardan geçilir; köşeden engel kesilmez.
-            public void ConnectSeats(List<VenueWallRun> walls, List<VenueSeatSlot> slots)
+            /// <summary>Sahip olunan zemin; eşya, engel ve duvar hücreleri hariç.</summary>
+            public HashSet<(int, int)> FreeCells()
             {
-                if (!VenueLayoutDefaults.TryGetEntrance(Openings, out var opening)) return;
-                var door = (opening.CellX, opening.CellY);
-                Entrance = IsometricGridMath.GridCellCenterToWorld(opening.CellX, opening.CellY);
-                if (Occupied.Contains(door)) return;
                 var free = new HashSet<(int, int)>();
                 foreach (var room in Rooms)
                     for (int x = room.GridX; x < room.GridX + room.Width; x++)
                         for (int y = room.GridY; y < room.GridY + room.Height; y++)
                             free.Add((x, y));
                 free.ExceptWith(Occupied);
-                foreach (var wall in walls)
+                foreach (var wall in Walls)
                     for (int i = 0; i < wall.Length; i++)
                         free.Remove((wall.GridX + (wall.Left ? 0 : i), wall.GridY + (wall.Left ? i : 0)));
+                return free;
+            }
+
+            /// <summary>
+            /// TECH1-ROUTE-01: ana kapı hücresi ya da iç eşiği eşyayla kapalıysa (ya da
+            /// eşik, eşyaların çoğuna ulaşmayan kapalı bir cebe açılıyorsa) kayda dokunmadan
+            /// ana salonun çizili duvarındaki başka bir hücreye geçer. Aday sırası: tercih
+            /// edilen kapı, sağ duvar (ortaya yakın), sol duvar. Puan: eşiğin açıldığı serbest
+            /// bölgenin dokunduğu eşya sayısı, sonra bölge büyüklüğü; eşitlikte önceki aday
+            /// kalır, yani bağlı bir salonda kapı yerinden oynamaz. Erişilebilir hücre yoksa
+            /// kapı yerinde kalır ve ConnectSeats güvenli kuyruğa düşer.
+            /// Çizim (VenueRoomRenderer) ve rota aynı listeyi kullanır.
+            /// </summary>
+            public void ResolveEntrance()
+            {
+                int index = Openings.FindIndex(o => o.Room == RoomKind.MainHall && o.Kind == VenueOpeningKind.Door);
+                if (index < 0) return;
+                VenueOpeningPlan preferred = Openings[index];
+                RoomLayout hall = EffectiveRooms[preferred.RoomIndex];
+                var free = FreeCells();
+                var component = new Dictionary<(int, int), int>();
+                var touched = new List<HashSet<int>>();
+                var sizes = new List<int>();
+
+                VenueOpeningPlan best = preferred;
+                int bestTouched = -1, bestSize = 0;
+                Consider(preferred);
+                AddSide(false, hall.Width / 2);
+                AddSide(true, hall.Height / 3);
+                if (bestTouched < 0) return;
+                Openings[index] = best;
+                // Kapı sol duvara geçip pencereye denk gelirse pencere çizilmez.
+                Openings.RemoveAll(o => o.Kind == VenueOpeningKind.Window && o.RoomIndex == best.RoomIndex
+                    && o.Left == best.Left && o.CellX == best.CellX && o.CellY == best.CellY);
+
+                void AddSide(bool left, int preferredIndex)
+                {
+                    var cells = new List<int>();
+                    foreach (var wall in Walls)
+                    {
+                        if (wall.RoomIndex != preferred.RoomIndex || wall.Left != left) continue;
+                        for (int i = 0; i < wall.Length; i++)
+                            cells.Add(left ? wall.GridY + i - hall.GridY : wall.GridX + i - hall.GridX);
+                    }
+                    cells.Sort((a, b) =>
+                    {
+                        int byDistance = Math.Abs(a - preferredIndex).CompareTo(Math.Abs(b - preferredIndex));
+                        return byDistance != 0 ? byDistance : a.CompareTo(b);
+                    });
+                    foreach (int cell in cells)
+                    {
+                        int x = left ? hall.GridX : hall.GridX + cell;
+                        int y = left ? hall.GridY + cell : hall.GridY;
+                        Consider(new VenueOpeningPlan
+                        {
+                            RoomIndex = preferred.RoomIndex, Room = preferred.Room, Kind = preferred.Kind,
+                            Left = left, CellX = x, CellY = y, DiagonalSum = x + y
+                        });
+                    }
+                }
+
+                void Consider(VenueOpeningPlan door)
+                {
+                    var landing = (door.CellX + (door.Left ? 1 : 0), door.CellY + (door.Left ? 0 : 1));
+                    if (Occupied.Contains((door.CellX, door.CellY)) || !free.Contains(landing)) return;
+                    if (!component.TryGetValue(landing, out int id)) id = Label(landing);
+                    int reach = touched[id].Count;
+                    if (reach < bestTouched || (reach == bestTouched && sizes[id] <= bestSize)) return;
+                    best = door;
+                    bestTouched = reach;
+                    bestSize = sizes[id];
+                }
+
+                int Label((int, int) start)
+                {
+                    int id = sizes.Count;
+                    var reached = new HashSet<int>();
+                    var queue = new Queue<(int x, int y)>();
+                    component.Add(start, id);
+                    queue.Enqueue(start);
+                    int size = 0;
+                    while (queue.Count > 0)
+                    {
+                        var cell = queue.Dequeue();
+                        size++;
+                        Visit((cell.x, cell.y + 1));
+                        Visit((cell.x + 1, cell.y));
+                        Visit((cell.x - 1, cell.y));
+                        Visit((cell.x, cell.y - 1));
+                    }
+                    sizes.Add(size);
+                    touched.Add(reached);
+                    return id;
+
+                    void Visit((int, int) next)
+                    {
+                        if (Footprints.TryGetValue(next, out int footprint)) reached.Add(footprint);
+                        if (!free.Contains(next) || component.ContainsKey(next)) return;
+                        component.Add(next, id);
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+
+            // Tek, sınırlı tarama. Yalnız ortak kenardan geçilir; köşeden engel kesilmez.
+            public void ConnectSeats(List<VenueSeatSlot> slots)
+            {
+                if (!VenueLayoutDefaults.TryGetEntrance(Openings, out var opening)) return;
+                var door = (opening.CellX, opening.CellY);
+                Entrance = IsometricGridMath.GridCellCenterToWorld(opening.CellX, opening.CellY);
+                if (Occupied.Contains(door)) return;
+                var free = FreeCells();
 
                 var queue = new Queue<(int x, int y)>();
                 queue.Enqueue(door);
@@ -937,14 +1049,79 @@ namespace HouseEdge.Simulation
             }
         }
 
+        /// <summary>Çıkışta ardışık iki müşterinin kapıya kalan yolu arasındaki en küçük fark (wu).</summary>
+        public const float ExitSpacing = 0.85f;
+
+        /// <summary>Rotanın koltuktan kapıya yürünen dünya uzunluğu.</summary>
+        public static float RouteLength(IsoWorldPosition[] route)
+        {
+            float length = 0f;
+            if (route == null) return length;
+            for (int i = 1; i < route.Length; i++)
+            {
+                float dx = route[i].X - route[i - 1].X;
+                float dy = route[i].Y - route[i - 1].Y;
+                length += (float)Math.Sqrt(dx * dx + dy * dy);
+            }
+            return length;
+        }
+
+        /// <summary>
+        /// TECH1-ROUTE-02: rotalar kapıdan çıkan tek bir öncül ağacındadır, gece sonunda
+        /// herkes aynı karede kalkarsa eşit uzunluktaki iki müşteri ortak koridorda üst
+        /// üste yürür. Kapıya kalan yola göre sıralanır; ardışık iki müşterinin kalan yolu
+        /// yürürken en az <paramref name="spacing"/> farklı kalacak kadar bekleme verilir.
+        /// Kalan yolu zaten yeterince farklı olan müşteri beklemez.
+        /// </summary>
+        public static float[] ExitDelays(IList<float> remainingDistances, float speed, float spacing)
+        {
+            int count = remainingDistances != null ? remainingDistances.Count : 0;
+            var delays = new float[count];
+            if (count < 2 || speed <= 0f) return delays;
+            var order = new int[count];
+            for (int i = 0; i < count; i++) order[i] = i;
+            Array.Sort(order, (a, b) =>
+            {
+                int byDistance = remainingDistances[a].CompareTo(remainingDistances[b]);
+                return byDistance != 0 ? byDistance : a.CompareTo(b);
+            });
+            for (int k = 1; k < count; k++)
+            {
+                int previous = order[k - 1];
+                int current = order[k];
+                float gap = remainingDistances[current] - remainingDistances[previous];
+                delays[current] = Math.Max(0f, delays[previous] + (spacing - gap) / speed);
+            }
+            return delays;
+        }
+
+        /// <summary>
+        /// TECH1-ROUTE-01: mekânın çizilen açıklıkları. Ana kapı, müşteri rotasıyla
+        /// aynı kurala göre (kapalı kapı/eşikte erişilebilir duvar hücresi) seçilir;
+        /// VenueRoomRenderer bu listeyi çizer, BuildPlan aynı kapıdan rota kurar.
+        /// </summary>
+        public static List<VenueOpeningPlan> BuildOpenings(VenueInstanceState venue, VenueTier tier)
+        {
+            return BuildFloorGeometry(venue, tier, null).Openings;
+        }
+
         private static CrowdFloor BuildFloor(VenueNightSnapshot snapshot, VenueTier tier, List<VenueSeatSlot> slots)
+        {
+            var floor = BuildFloorGeometry(snapshot?.Venue, tier, slots);
+            floor.ConnectSeats(slots);
+            return floor;
+        }
+
+        private static CrowdFloor BuildFloorGeometry(VenueInstanceState venue, VenueTier tier,
+            List<VenueSeatSlot> legacySlots)
         {
             var floor = new CrowdFloor();
             VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
             var occupied = floor.Occupied;
             var effectiveRooms = (RoomLayout[])layout.Rooms.Clone();
             var ownedFlags = new bool[effectiveRooms.Length];
-            var owned = snapshot?.Venue?.Rooms;
+            var owned = venue?.Rooms;
+            int footprintId = 0;
             for (int i = 0; i < effectiveRooms.Length; i++)
             {
                 RoomLayout room = effectiveRooms[i];
@@ -952,12 +1129,13 @@ namespace HouseEdge.Simulation
                 if (state == null)
                 {
                     // Oda bilgisi taşımayan tek salon snapshot'ında yuvalar ana salona aittir.
-                    if (snapshot?.Venue == null && room.Kind == RoomKind.MainHall)
+                    if (venue == null && room.Kind == RoomKind.MainHall)
                     {
                         ownedFlags[i] = true;
                         floor.Rooms.Add(room);
-                        foreach (var slot in slots)
-                            Block(room, slot.GridX, slot.GridY, slot.WidthCells, slot.HeightCells);
+                        if (legacySlots != null)
+                            foreach (var slot in legacySlots)
+                                Block(room, slot.GridX, slot.GridY, slot.WidthCells, slot.HeightCells, footprintId++);
                     }
                     continue;
                 }
@@ -973,12 +1151,12 @@ namespace HouseEdge.Simulation
                     foreach (ItemPlacementState item in state.Placements)
                     {
                         if (item == null) continue;
-                        Block(room, item.GridX, item.GridY, item.WidthCells, item.HeightCells);
+                        Block(room, item.GridX, item.GridY, item.WidthCells, item.HeightCells, footprintId++);
                     }
                 }
                 if (tier == VenueTier.Tier3 && Tier3DecorPreviewRules.ShouldShowDefaultDecor(true, state.Placements?.Count ?? 0))
                     foreach (var decor in VenueLayoutDefaults.Tier3DefaultDecorFor(room.Kind))
-                        Block(room, decor.GridX, decor.GridY, decor.WidthCells, decor.HeightCells);
+                        Block(room, decor.GridX, decor.GridY, decor.WidthCells, decor.HeightCells, -1);
                 if (state.BlockedCells != null)
                 {
                     foreach (GridCellState cell in state.BlockedCells)
@@ -986,16 +1164,21 @@ namespace HouseEdge.Simulation
                 }
             }
 
-            var walls = VenueWallPlanner.BuildWallRuns(effectiveRooms, ownedFlags);
-            floor.Openings = VenueWallPlanner.BuildOpenings(effectiveRooms, walls);
-            floor.ConnectSeats(walls, slots);
+            floor.EffectiveRooms = effectiveRooms;
+            floor.Walls = VenueWallPlanner.BuildWallRuns(effectiveRooms, ownedFlags);
+            floor.Openings = VenueWallPlanner.BuildOpenings(effectiveRooms, floor.Walls);
+            floor.ResolveEntrance();
             return floor;
 
-            void Block(RoomLayout room, int x, int y, int width, int height)
+            void Block(RoomLayout room, int x, int y, int width, int height, int id)
             {
                 for (int dx = 0; dx < Math.Min(room.Width, Math.Max(1, width)); dx++)
                     for (int dy = 0; dy < Math.Min(room.Height, Math.Max(1, height)); dy++)
-                        occupied.Add((room.GridX + x + dx, room.GridY + y + dy));
+                    {
+                        var cell = (room.GridX + x + dx, room.GridY + y + dy);
+                        occupied.Add(cell);
+                        if (id >= 0) floor.Footprints[cell] = id;
+                    }
             }
         }
 
