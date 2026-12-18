@@ -298,6 +298,7 @@ namespace HouseEdge.UI
 
             TextMeshProUGUI note = UiLookup.FindText(transform, "ResponsibilityText");
             UiLookup.SetText(note, ResponsibilityNote);
+            if (note != null) note.color = UiTheme.Ink900;
             UiFontRegistry.ApplyBody(note);
             TextMeshProUGUI title = UiLookup.FindText(transform, "TitleText");
             TMP_FontAsset displayFont = UiFontRegistry.ResolveTitle();

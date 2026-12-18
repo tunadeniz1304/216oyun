@@ -107,8 +107,9 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect ShellInfoStrip = new UiLayoutRect(30f, 654f, 1120f, 96f);
         public const float ShellInfoCellWidth = 280f;
         public const int ShellInfoColumnCount = 4;
-        public const float ShellInfoValueFontSize = 16f;
-        public const float ShellInfoLabelFontSize = 16f;
+        // A11Y18-04/03: üç kâğıt bilgi kartı değer/etiket 18 px (1080 tabanı).
+        public const float ShellInfoValueFontSize = 18f;
+        public const float ShellInfoLabelFontSize = 18f;
         public const float ShellInfoIconSize = 32f;
         public const float ShellInfoIconFontSize = 18f;
         public static readonly string[] ShellInfoValues =
@@ -344,9 +345,10 @@ namespace HouseEdge.UI
         // Yazı boyutları
         public const float TitleFontSize = 27f;
         public const float TitleFontSizeMin = 22f;
-        public const float SubtitleFontSize = 14f;
+        // A11Y18-03/04: alt başlık 14→16, bilgi satırı 20→18 taban (1080).
+        public const float SubtitleFontSize = 16f;
         public const float CloseFontSize = 20f;
-        public const float InfoFontSize = 20f;
+        public const float InfoFontSize = 18f;
         public const float InfoFontSizeMin = 18f;
         public const float ResultFontSize = 22f;
         public const float ResultFontSizeMin = 18f;
@@ -621,15 +623,21 @@ namespace HouseEdge.UI
         public const float ActionIdleBorderWidth = 1.5f;
         public const float ActionHighlightBorderWidth = 3f;
 
-        // HCI18-11 / A11Y18-04: START HAND aktifken koyu mürekkep parlak gloss
-        // gövdede 2.85:1 kalıyordu; krem metin gerçek gövdede ~4.5:1, gloss
-        // şeridinde ≥3.0 (24 bold büyük metin). Pasifken (el açık/limit/kilit)
-        // yeşil aktif gibi görünmez: desatüre koyu yeşil-gri zemin + açık gri
-        // etiket (Green500 × tint = #354A49; Light100 ile ~6.2:1, Cream ~8.3:1).
+        // HCI18-11 / A11Y18-04: START HAND artık gloss sprite'sız DÜZ gövde kullanır.
+        // Aktif: düz koyu yeşil #1B6E45 + Cream100 = 5.53:1 (24 bold büyük eşiği
+        // rahat aşar). Pasifken (el açık/limit/kilit) yeşil aktif gibi görünmez:
+        // desatüre koyu yeşil-gri zemin (Green500 × tint = #354A49) + açık gri
+        // etiket (6.86:1). CHEAT de gloss şeridi metnin arkasından geçmeyen düz
+        // koyu kırmızı #8E2A26 üzerine Cream100 (7.41:1) kullanır.
         public static readonly Color StartHandActiveForeground = UiTheme.Cream100;
-        public static readonly Color StartHandActiveBodyColor = UiTheme.Hex("277D48");
+        public static readonly Color StartHandActiveBodyColor = UiTheme.Green700;
+        public static readonly Color CheatActiveBodyColor = UiTheme.Red700;
         public static readonly Color DisabledActionForeground = UiTheme.Hex("D5DDE3");
         public static readonly Color DisabledGreenTint = new Color(0.72f, 0.42f, 0.68f, 0.80f);
+        public static readonly Color StartHandDisabledBodyColor = new Color(
+            UiTheme.Green500.r * DisabledGreenTint.r,
+            UiTheme.Green500.g * DisabledGreenTint.g,
+            UiTheme.Green500.b * DisabledGreenTint.b, 1f);
 
         // Kupalar yalnız "Pick a cup" anında tıklanır; geri kalan zamanda (boşta,
         // karıştırma, açılış) Button varsayılan disabledColor'ı (alfa 0.5) kupaları
@@ -638,6 +646,8 @@ namespace HouseEdge.UI
 
         public const string StartHandLabel = "START HAND";
         public const string HandInProgressLabel = "HAND IN PROGRESS";
+        /// <summary>A11Y18-04: pasif aksiyon etiketi ön eki (ör. "Locked · Roll dice").</summary>
+        public const string LockedActionPrefix = "Locked · ";
 
         // HCI18-14: Barbut seçim düğmeleri ödeme oranını kendi üzerinde taşır.
         public static readonly string CrapsUnderLabel = "Under 7 · " + HudTextFormatter.FormatPays(2f);
@@ -723,7 +733,8 @@ namespace HouseEdge.UI
             return favourable ? UiTheme.ModalSuccess : UiTheme.ModalDanger;
         }
 
-        public static Color InfoForeground { get { return UiTheme.Light400; } }
+        /// <summary>A11Y18-04: bilgi satırı koyu zemin üzerinde Light100 (#EAF0F4, ≥10:1).</summary>
+        public static Color InfoForeground { get { return UiTheme.Light100; } }
         public static Color TitleForeground { get { return UiTheme.Light100; } }
 
         private Transform _actionsRoot;
@@ -930,7 +941,8 @@ namespace HouseEdge.UI
                 float textX = card.X + (hint ? 48f : MiniTableTheme.InfoCardTextLeft);
                 float textWidth = card.Width - (hint ? 54f : MiniTableTheme.InfoCardTextLeft + 6f);
                 Color valueColor = hint ? UiTheme.Gold400
-                    : (i == 1 ? UiTheme.Green700 : (i == 2 ? UiTheme.Red700 : MiniTableTheme.InfoCardInk));
+                    : (i == 1 ? MiniTableTheme.InfoCardPositiveInk
+                        : (i == 2 ? UiTheme.Red700 : MiniTableTheme.InfoCardInk));
                 var valueObj = CreateShellInfoText(_shellInfoContent.transform, "Value" + i,
                     StreetMiniTableLayout.ShellInfoValues[i],
                     StreetMiniTableLayout.ShellInfoValueFontSize, valueColor, FontStyles.Bold, true);
@@ -1432,7 +1444,7 @@ namespace HouseEdge.UI
             StyleBetRailControls();
 
             StyleCapsuleButton(transform.Find("StartHandButton"), ThemeSprite("BtnGreen"),
-                StartHandActiveForeground, 24f, "IconPlay", 42f, 12f, true);
+                StartHandActiveForeground, 24f, "IconPlay", 42f, 12f, true, StartHandActiveBodyColor);
             PlaceFixedNode(transform.Find("StartHandButton"), StreetMiniTableLayout.StartHandButton);
 
             PlaceFixedNode(_maxBetText != null ? _maxBetText.transform : null, StreetMiniTableLayout.MaxBetText);
@@ -1441,7 +1453,8 @@ namespace HouseEdge.UI
             if (_maxBetText != null) UiFontRegistry.ApplySemiBold(_maxBetText);
 
             Transform cheatButton = transform.Find("CheatButton");
-            StyleCapsuleButton(cheatButton, ThemeSprite("BtnRed"), UiTheme.Cream100, 21f, "IconKeyboard", 42f, 10f, false);
+            StyleCapsuleButton(cheatButton, ThemeSprite("BtnRed"), UiTheme.Cream100, 21f, "IconKeyboard", 42f, 10f, false,
+                CheatActiveBodyColor);
             PlaceFixedNode(cheatButton, StreetMiniTableLayout.CheatButton);
 
             PlaceFixedNode(_cheatHintText != null ? _cheatHintText.transform : null, StreetMiniTableLayout.CheatHintText);
@@ -1742,15 +1755,22 @@ namespace HouseEdge.UI
             }
         }
 
-        /// <summary>START HAND / CHEAT / aksiyon kapsüllerini tema sprite'ı + ikonla boyar.</summary>
+        /// <summary>START HAND / CHEAT / aksiyon kapsüllerini tema sprite'ı + ikonla boyar.
+        /// flatSurfaceColor verilirse gloss sprite'ı yerine düz yuvarlak yüzey kullanılır
+        /// (A11Y18-04: metnin arkasından gloss şeridi geçmez, kontrast garanti edilir).</summary>
         private void StyleCapsuleButton(Transform buttonTransform, Sprite sprite, Color textColor,
-            float fontSize, string iconField, float labelLeftInset, float labelRightInset, bool hoverGlow)
+            float fontSize, string iconField, float labelLeftInset, float labelRightInset, bool hoverGlow,
+            Color? flatSurfaceColor = null)
         {
             if (buttonTransform == null) return;
             var image = buttonTransform.GetComponent<Image>();
             if (image != null)
             {
-                if (sprite != null)
+                if (flatSurfaceColor.HasValue)
+                {
+                    UiRoundedStyle.ApplySurface(image, flatSurfaceColor.Value);
+                }
+                else if (sprite != null)
                 {
                     image.sprite = sprite;
                     image.type = Image.Type.Sliced;
@@ -3090,11 +3110,21 @@ namespace HouseEdge.UI
                 string labelText = "";
                 TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
                 if (label != null) labelText = label.text ?? "";
-                string lower = labelText.ToLowerInvariant();
+                // A11Y18-04: pasif aksiyon (ör. çağrı seçilmeden Roll dice) kilit
+                // metniyle işaretlenir; taban etiket deterministik geri alınır.
+                const string lockPrefix = LockedActionPrefix;
+                bool hadLockPrefix = labelText.StartsWith(lockPrefix, StringComparison.OrdinalIgnoreCase);
+                string baseLabel = hadLockPrefix ? labelText.Substring(lockPrefix.Length) : labelText;
+                string lower = baseLabel.ToLowerInvariant();
                 bool isRoll = lower.Contains("roll");
                 bool enabled = button.interactable;
-                Color bg = ActionButtonBackground(labelText);
-                Color fg = ActionButtonForeground(labelText);
+                if (label != null)
+                {
+                    string displayed = enabled ? baseLabel : lockPrefix + baseLabel;
+                    if (label.text != displayed) label.text = displayed;
+                }
+                Color bg = ActionButtonBackground(baseLabel);
+                Color fg = ActionButtonForeground(baseLabel);
 
                 // VP8-17 / BUG-R9-04: yeşil Higher/Roll ve altın Cash out koyu mürekkep,
                 // kırmızı Lower krem metin (tümü ≥4.5:1). Düğmeler panelin kapsül diliyle
@@ -3367,7 +3397,8 @@ namespace HouseEdge.UI
             Transform start = transform.Find("StartHandButton");
             if (start == null) return;
             var image = start.GetComponent<Image>();
-            if (image != null) image.color = interactable ? Color.white : DisabledGreenTint;
+            if (image != null)
+                image.color = interactable ? StartHandActiveBodyColor : StartHandDisabledBodyColor;
             Color foreground = interactable ? StartHandActiveForeground : DisabledActionForeground;
             TextMeshProUGUI label = UiLookup.FindText(start, "Label");
             if (label != null) label.color = foreground;

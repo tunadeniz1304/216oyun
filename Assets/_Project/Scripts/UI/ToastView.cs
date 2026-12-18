@@ -520,10 +520,10 @@ namespace HouseEdge.UI
                     UiLookup.SetText(slot, text);
                     slot.color = KindColor(_singleMode ? ToastKind.Info : visible[i].Kind);
                     slot.fontSizeMax = HudLayout.ToastRowFontSize;
-                    slot.fontSizeMin = 12f;
+                    slot.fontSizeMin = HudLayout.ToastRowFontSizeMin;
                     slot.textWrappingMode = TextWrappingModes.Normal;
                     // Ellipsis YOK: uzun mesaj 2 satıra sarılır, kart yüksekliği büyür;
-                    // 2 satıra sığmayan aşırı uzun metin yazı boyutunu küçültür (18→12).
+                    // 2 satıra sığmayan aşırı uzun metin yazı boyutunu küçültür (18→14).
                     slot.overflowMode = TextOverflowModes.Overflow;
                     slot.alignment = TextAlignmentOptions.Left;
                     slot.lineSpacing = 0f;

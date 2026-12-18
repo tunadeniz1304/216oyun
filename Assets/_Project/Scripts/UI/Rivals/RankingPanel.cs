@@ -111,7 +111,11 @@ namespace HouseEdge.UI
         public static readonly Color EmptyTitleColor = UiTheme.Gold400;
         public static readonly Color EmptyBodyColor = UiTheme.ModalBodyText;
         public static readonly Color EmptyVenueNameColor = UiTheme.Light100;
-        public static readonly Color EmptyPlayerNameColor = UiTheme.Gold400;
+        // A11Y18-05: seçili oyuncu satırı metni krem (#F4F1E8; ölçülen satır zemini
+        // #6C572D üzerinde 6.12:1 — eski altın 4.22:1 kalıyordu).
+        public static readonly Color EmptyPlayerNameColor = UiTheme.Cream100;
+        /// <summary>Ölçülen seçili oyuncu satırı zemini (ekran karesi #6C572D) — kontrast testi.</summary>
+        public static readonly Color SelectedPlayerRowComposedSurface = UiTheme.Hex("6C572D");
 
         /// <summary>Bos durum onizleme satiri (saf veri; EditMode testleri).</summary>
         public struct RankingPreviewRow

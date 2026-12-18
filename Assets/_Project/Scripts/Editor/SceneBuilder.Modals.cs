@@ -2647,7 +2647,7 @@ namespace HouseEdge.Editor
                 DecisionEventCard.CategoryFontSize, TextAlignmentOptions.Center, true, UiTheme.Gold400);
             categoryText.fontSize = DecisionEventCard.CategoryFontSize;
             categoryText.fontSizeMax = DecisionEventCard.CategoryFontSize;
-            categoryText.fontSizeMin = 11f;
+            categoryText.fontSizeMin = DecisionEventCard.CategoryFontSizeMin;
             categoryText.enableAutoSizing = true;
             categoryText.characterSpacing = 2.5f;
             categoryText.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -3176,7 +3176,8 @@ namespace HouseEdge.Editor
                 closeRect.anchorMax = new Vector2(1f, 0.5f);
                 closeRect.pivot = new Vector2(1f, 0.5f);
                 closeRect.anchoredPosition = new Vector2(-10f, 0f);
-                closeRect.sizeDelta = new Vector2(40f, 40f);
+                // A11Y18-06: başlık kapatma X'i 44×44 dokunma hedefi.
+                closeRect.sizeDelta = new Vector2(44f, 44f);
             }
             return header;
         }
@@ -3364,11 +3365,13 @@ namespace HouseEdge.Editor
             StretchFull(valueText.rectTransform, 10f, 2f, -10f, -2f);
         }
 
-        // Gercek anahtar: 52×28 ray (kapali lacivert / acik yesil), 22 px
-        // yuvarlak topuz, krem ince kenar; durum UiToggleSwitch'te.
+        // Gercek anahtar: 56×32 ray (kapali lacivert / acik yesil), 24 px
+        // yuvarlak topuz, 1.5 px krem %55 kenar; 44 px satir PauseSettingsPanel'de
+        // tamamen tiklanabilir; durum UiToggleSwitch'te.
         private static void BuildSettingsSwitchRow(BuilderContext ctx, RectTransform panel, string toggleName,
             string labelName, string label, int index)
         {
+            Rect row = PauseSettingsPanel.ToggleRowRect(index);
             Rect rect = PauseSettingsPanel.ToggleSwitchRect(index);
             var toggleObj = Child(panel, toggleName, typeof(RectTransform), typeof(Image), typeof(Toggle),
                 typeof(UiToggleSwitch));
@@ -3384,7 +3387,7 @@ namespace HouseEdge.Editor
             bgImage.color = PauseSettingsPanel.ToggleOffColor;
             var outline = toggleObj.AddComponent<Outline>();
             outline.effectColor = UiToggleSwitch.TrackEdgeColor;
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectDistance = new Vector2(UiToggleSwitch.EdgeWidth, -UiToggleSwitch.EdgeWidth);
 
             var toggle = toggleObj.GetComponent<Toggle>();
             toggle.targetGraphic = bgImage;
@@ -3433,7 +3436,8 @@ namespace HouseEdge.Editor
             labelText.verticalAlignment = VerticalAlignmentOptions.Middle;
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(labelText.gameObject, PauseSettingsPanel.ToggleLabelX, rect.y,
+            labelText.raycastTarget = false;
+            PlaceFixed(labelText.gameObject, PauseSettingsPanel.ToggleLabelX, row.y,
                 PauseSettingsPanel.ContentWidth - PauseSettingsPanel.ToggleLabelX,
                 PauseSettingsPanel.ToggleRowHeight);
         }
@@ -3722,7 +3726,8 @@ namespace HouseEdge.Editor
             template.SetActive(usableTemplate);
 
             Color ink = UiTheme.PaperInk;
-            Color inkSoft = UiTheme.PaperMuted;
+            // A11Y18-05: gazete ikincil mürekkebi #4A3E3A (kâğıt üzerinde ≥8:1).
+            Color inkSoft = UiTheme.PaperSoftInk;
             Color ruleStrong = new Color(ink.r, ink.g, ink.b, 0.85f);
             Color ruleSoft = new Color(ink.r, ink.g, ink.b, 0.35f);
 

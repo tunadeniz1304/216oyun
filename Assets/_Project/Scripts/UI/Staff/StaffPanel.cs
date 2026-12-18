@@ -104,7 +104,7 @@ namespace HouseEdge.UI
         public const float HeadingHeight = 30f;
         public const float HeadingGap = 2f;
         public const float SectionGap = 6f;
-        public const float RefreshButtonHeight = 36f;
+        public const float RefreshButtonHeight = UiTheme.MinTouchTarget; // A11Y18-06: 44 px hedef
         public const float RefreshGap = 6f;
         public const float RefreshButtonWidth = 280f;
         public const float InfoRowHeight = 52f;
@@ -149,8 +149,9 @@ namespace HouseEdge.UI
         public const float SummaryFontSize = 20f;
         public const float RowTitleFontSize = 22f;
         public const float CandidateTitleFontSize = 21f;
-        public const float RowBodyFontSize = 17f;
-        public const float CandidateBodyFontSize = 16f;
+        // A11Y18-03: gövde/aday satırları 18 px taban.
+        public const float RowBodyFontSize = 18f;
+        public const float CandidateBodyFontSize = 18f;
         public const float BarLabelFontSize = 18f;
         public const float ActionButtonFontSize = 18f;
         public const float LockedRolesFontSize = 18f;
@@ -177,7 +178,9 @@ namespace HouseEdge.UI
         public const float CardFatigueX = 250f;
         public const float CardActionLeft = 600f;
         public const float CardActionTop = 62f;
-        public const float CardActionHeight = 40f;
+        // A11Y18-06: Assign/Fire dahil tüm personel aksiyonları 44 px yükseklik
+        // (Fire ayrıca onay diyaloğu ister: FireConfirmState).
+        public const float CardActionHeight = UiTheme.MinTouchTarget;
         public const float CardActionGap = 6f;
         public const float CardActionIconSize = 16f;
         public const float CardActionFontSize = 18f;
@@ -1819,7 +1822,7 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// Kart eylem düğmesi: ikon + etiket, 40 px yüksek kapsül. Krem ikincil,
+        /// Kart eylem düğmesi: ikon + etiket, 44 px yüksek kapsül. Krem ikincil,
         /// yeşil olumlu, kırmızı tehlike. Tümü hover'da hafif büyür.
         /// </summary>
         private static Button CreateCardButton(Transform parent, string name, string labelText, GameIcon icon,

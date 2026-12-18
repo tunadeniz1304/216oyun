@@ -217,9 +217,10 @@ namespace HouseEdge.Editor
             infoRect.anchoredPosition = new Vector2(-24f, 20f);
             infoRect.sizeDelta = new Vector2(660f, 56f);
             MenuAddShadow(infoPill.gameObject, 0.36f, -4f);
+            // A11Y18-05: ayar/menü footer metni Ink900 + açık krem zemin (≥12:1).
             TextMeshProUGUI responsibility = MakeText(ctx, infoPill.transform, "ResponsibilityText",
                 MainMenuController.ResponsibilityNote, 18f, TextAlignmentOptions.Left, false,
-                UiTheme.Hex("2E3D4C"));
+                UiTheme.Ink900);
             responsibility.verticalAlignment = VerticalAlignmentOptions.Middle;
             var noteRect = responsibility.rectTransform;
             noteRect.anchorMin = new Vector2(0f, 0f);

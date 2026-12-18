@@ -144,7 +144,8 @@ namespace HouseEdge.UI
         // ---- kategori sekmeleri (başlık şeridi) ----
 
         public const int CategoryTabCount = 4;
-        public const float CategoryTabHeight = 34f;
+        // A11Y18-06: sekmeler 44 px yükseklik (dokunma hedefi).
+        public const float CategoryTabHeight = 44f;
         public const float CategoryTabGap = 8f;
         public const float CategoryTabTop = 20f;
         public const float CategoryTabWidth = 160f;
@@ -195,14 +196,14 @@ namespace HouseEdge.UI
         public const float DetailListHintTop = 420f;
         public const float DetailListHintHeight = 48f;
         public const float DetailListHintFontSize = 16f;
-        public const float DetailListHintFontSizeMin = 14f;
+        public const float DetailListHintFontSizeMin = 16f;
         // HCI18-26: Prestige/Quality'nin oyunda ne yaptığını kısa açıklama (mevcut PrestigeEffects).
-        // HCI-R11-03: 10-13 px auto-size yerine okunur 14 px (min 13) ve 2 satır
-        // yüksekliğinde yeterli kutu (1080p'de ~14 px, 720p'de ~9-10 px).
+        // HCI-R11-03 + A11Y18-03: 10-13 px auto-size yerine okunur 14 px taban
+        // (min 14 — daha fazla küçülmez) ve 2 satır yüksekliğinde yeterli kutu.
         public const float DetailPrestigeHelpTop = 468f;
         public const float DetailPrestigeHelpHeight = 88f;
         public const float DetailPrestigeHelpFontSize = 14f;
-        public const float DetailPrestigeHelpFontSizeMin = 13f;
+        public const float DetailPrestigeHelpFontSizeMin = 14f;
         public const string PrestigeHelpText =
             "Quality = hire quality: 100+ Boosted, 300+ Strong.\nHigher Prestige brings more VIPs.";
 
@@ -211,6 +212,11 @@ namespace HouseEdge.UI
         public static readonly Color NormalRowColor = new Color(0.12f, 0.17f, 0.24f, 0.96f);
         public static readonly Color LockedRowColor = new Color(0.09f, 0.10f, 0.14f, 0.95f);
         public static readonly Color RowNameColor = UiTheme.Light100;
+        // A11Y18-05: kilitli (seçili) satır adı Light100 (#EAF0F4) — seçili kahve
+        // satır zemininde 5.97:1 (eski Light400 3.35:1 kalıyordu).
+        public static readonly Color LockedRowNameColor = UiTheme.Light100;
+        /// <summary>Ölçülen seçili+kilitli satır zemini (ekran karesi 16d #6B582F) — kontrast testi.</summary>
+        public static readonly Color SelectedLockedRowComposedSurface = UiTheme.Hex("6B582F");
         public static readonly Color RowMetaColor = UiTheme.ModalBodyText;
         public static readonly Color BuyButtonColor = UiTheme.Green500;
         public static readonly Color BuyButtonTextColor = UiTheme.Ink900;
@@ -1088,7 +1094,7 @@ namespace HouseEdge.UI
                 -12f - RowStatusReserve);
             nameLabel.overflowMode = TextOverflowModes.Ellipsis;
             nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            if (locked) nameLabel.color = UiTheme.Light400;
+            if (locked) nameLabel.color = LockedRowNameColor;
 
             CreateRowChips(row.transform, entry);
 

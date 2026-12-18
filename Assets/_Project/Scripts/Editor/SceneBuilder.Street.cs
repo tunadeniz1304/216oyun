@@ -169,7 +169,7 @@ namespace HouseEdge.Editor
             StretchTop(streetTitle.transform, StreetLayout.TableTitleTop, StreetLayout.TableTitleHeight);
             MakeButton(ctx, tablePanel, "CloseButton", "X", 22f, ButtonVariant.Secondary);
             PlaceFixed(tablePanel.transform.Find("CloseButton").gameObject, 1104f, 22f, 56f, 48f);
-            MakeText(ctx, tablePanel, "InfoText", "", 22f, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
+            MakeText(ctx, tablePanel, "InfoText", "", StreetMiniTableLayout.InfoFontSize, TextAlignmentOptions.Center, false, UiTheme.Light100);
             StretchTop(tablePanel.transform.Find("InfoText"), StreetLayout.TableInfoTop, StreetLayout.TableInfoHeight);
 
             var visualRoot = Child(tablePanel, "VisualRoot", typeof(RectTransform));
