@@ -66,7 +66,9 @@ namespace HouseEdge.UI
         public const float ObjectivesBarHeight = 10f;
         public const int ObjectivesMaxRows = 3;
         public const float ObjectivesTitleFontSize = 18f;
-        public const float ObjectivesRowFontSize = 17f;
+        // A11Y18-03: OBJECTIVES satırı 17→18 px; auto-size tabanı 16 px.
+        public const float ObjectivesRowFontSize = 18f;
+        public const float ObjectivesRowFontSizeMin = 16f;
         public const float ObjectivesIconSize = 22f;
         public const float ObjectivesIconLeft = 0f;
         public const float ObjectivesTextLeft = 30f;
@@ -352,12 +354,13 @@ namespace HouseEdge.UI
         // FIX-11 (r10): gece/plan paneli açma düğmesi — sağ üstte, City Rank
         // rozetinin 8 px altında küçük altın "PLAN" kapsülü. Panel açıkken ve
         // rapor/karartma arkasında gizlenir; kapalıyken diorama tam geniş görünür.
+        // A11Y18-06: PLAN açma düğmesi 48 px yükseklik, kapatma X'i 44×44.
         public const float PlanToggleWidth = 144f;
-        public const float PlanToggleHeight = 38f;
+        public const float PlanToggleHeight = 48f;
         public const float PlanToggleRight = 16f;
         public const float PlanToggleTop = 102f;
-        public const float PlanCloseButtonWidth = 34f;
-        public const float PlanCloseButtonHeight = 36f;
+        public const float PlanCloseButtonWidth = 44f;
+        public const float PlanCloseButtonHeight = 44f;
         public const float PlanCloseGap = 8f;
 
         public static Rect PlanToggleRect()
@@ -427,6 +430,8 @@ namespace HouseEdge.UI
         // fazla 170 px → güvenli 172 px dikdörtgenin içinde kalır; metin asla ellipsis
         // ile kesilmez (gerekirse TMP yazıyı 18→12 px küçültür).
         public const float ToastRowFontSize = 18f;
+        /// <summary>A11Y18-03: toast auto-size tabanı 12→14 px (okunur alt sınır).</summary>
+        public const float ToastRowFontSizeMin = 14f;
         public const float ToastIconSize = 26f;
         public const float ToastIconLeft = 12f;
         public const float ToastTextLeft = 48f;

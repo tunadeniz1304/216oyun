@@ -85,14 +85,16 @@ namespace HouseEdge.UI
         public const float TitleFontSize = 28f;
         public const float TitleFontSizeMin = 22f;
         public const float BodyFontSize = 19f;
-        public const float BodyFontSizeMin = 15f;
+        public const float BodyFontSizeMin = 16f;
         public const float ChoiceTitleFontSize = 18f;
-        public const float ChoiceTitleFontSizeMin = 15f;
-        public const float ChoiceEffectFontSize = 15f;
-        public const float ChoiceEffectFontSizeMin = 13f;
+        public const float ChoiceTitleFontSizeMin = 16f;
+        // A11Y18-03: karar etki satırı 15 (min 13) → 16 px taban; kategori 14 → 16.
+        public const float ChoiceEffectFontSize = 16f;
+        public const float ChoiceEffectFontSizeMin = 16f;
         public const float SpeakerFontSize = 20f;
-        public const float SpeakerFontSizeMin = 15f;
-        public const float CategoryFontSize = 14f;
+        public const float SpeakerFontSizeMin = 16f;
+        public const float CategoryFontSize = 16f;
+        public const float CategoryFontSizeMin = 14f;
         public const float CloseFontSize = 22f;
         public const float FadeInSeconds = 0.15f;
 
@@ -876,7 +878,7 @@ namespace HouseEdge.UI
             {
                 _categoryText.fontSize = CategoryFontSize;
                 _categoryText.fontSizeMax = CategoryFontSize;
-                _categoryText.fontSizeMin = 11f;
+                _categoryText.fontSizeMin = CategoryFontSizeMin;
                 _categoryText.enableAutoSizing = true;
                 _categoryText.color = UiTheme.Gold400;
                 _categoryText.characterSpacing = 2.5f;
@@ -1149,8 +1151,8 @@ namespace HouseEdge.UI
                 previewRect.anchorMin = new Vector2(0f, 0f);
                 previewRect.anchorMax = new Vector2(1f, 0f);
                 previewRect.pivot = new Vector2(0.5f, 0f);
-                previewRect.anchoredPosition = new Vector2(0f, 5f);
-                previewRect.sizeDelta = new Vector2(-36f, 20f);
+                previewRect.anchoredPosition = new Vector2(0f, 4f);
+                previewRect.sizeDelta = new Vector2(-36f, 22f);
                 var previewText = previewObj.AddComponent<TextMeshProUGUI>();
                 previewText.text = previewRich;
                 previewText.alignment = TextAlignmentOptions.Left;
@@ -1635,7 +1637,7 @@ namespace HouseEdge.UI
             {
                 _categoryText.fontSize = CategoryFontSize;
                 _categoryText.fontSizeMax = CategoryFontSize;
-                _categoryText.fontSizeMin = 11f;
+                _categoryText.fontSizeMin = CategoryFontSizeMin;
                 _categoryText.enableAutoSizing = true;
                 _categoryText.color = UiTheme.Gold400;
                 _categoryText.characterSpacing = 2.5f;

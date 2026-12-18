@@ -207,7 +207,8 @@ namespace HouseEdge.UI
         public static readonly Color AutosaveSurface = UiTheme.Hex("24413F");
         public static readonly Color EmptySurface = UiTheme.Hex("1A2634");
         public static readonly Color CardHoverSurface = UiTheme.Hex("35485F");
-        public static readonly Color DateColor = UiTheme.Hex("93A3B3");
+        // A11Y18-05: kayıt tarihi koyu zeminlerde (autosave #24413F ~8.3:1, kart #2C3949 ~8.8:1).
+        public static readonly Color DateColor = UiTheme.ModalBodyText;
 
         /// <summary>Kartın durumu (renk/rozet/çerçeve seçimini belirler).</summary>
         public enum SlotCardState

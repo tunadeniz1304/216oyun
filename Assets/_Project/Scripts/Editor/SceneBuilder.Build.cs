@@ -242,13 +242,15 @@ namespace HouseEdge.Editor
 
             const float openNightWidth = 200f;
             const float openNightHeight = 52f;
-            const float closeSize = 32f;
+            // A11Y18-06: PLAN kapatma X 44×44 dokunma hedefi.
+            float closeWidth = HudLayout.PlanCloseButtonWidth;
+            float closeHeight = HudLayout.PlanCloseButtonHeight;
             float openNightLeft = BuildCatalogRules.PanelPadX + BuildCatalogRules.PanelInnerWidth - openNightWidth;
-            float closeLeft = openNightLeft - 8f - closeSize;
+            float closeLeft = openNightLeft - 8f - closeWidth;
             Button closeButton = MakePlanPillButton(ctx, panel, "PlanCloseButton", "X", 16f,
                 PlanPanelSkin.CloseSurface, PlanPanelSkin.InkNavy, new Color(0f, 0f, 0f, 0f));
-            PlaceFixed(closeButton.gameObject, closeLeft, BuildCatalogRules.HeaderTop + (openNightHeight - closeSize) * 0.5f,
-                closeSize, closeSize);
+            PlaceFixed(closeButton.gameObject, closeLeft, BuildCatalogRules.HeaderTop + (openNightHeight - closeHeight) * 0.5f,
+                closeWidth, closeHeight);
 
             var openObj = Child(panel, "OpenNightButton", typeof(RectTransform), typeof(Image), typeof(Button));
             PlaceFixed(openObj, openNightLeft, BuildCatalogRules.HeaderTop, openNightWidth, openNightHeight);
@@ -318,7 +320,7 @@ namespace HouseEdge.Editor
             // HCI18-19: başlık hazır değilken somut engeli yazar ("NOT READY · Assign a dealer first").
             heading.enableAutoSizing = true;
             heading.fontSizeMax = BuildCatalogRules.ReadinessHeadingFontSize;
-            heading.fontSizeMin = 14f;
+            heading.fontSizeMin = 16f;
             heading.textWrappingMode = TextWrappingModes.NoWrap;
             heading.overflowMode = TextOverflowModes.Ellipsis;
             PlaceFixed(heading.gameObject, 15f, BuildCatalogRules.ReadinessHeadingTop,
@@ -446,7 +448,7 @@ namespace HouseEdge.Editor
                 TextAlignmentOptions.Left);
             fixedCosts.enableAutoSizing = true;
             fixedCosts.fontSizeMax = BuildCatalogRules.FixedCostsFontSize;
-            fixedCosts.fontSizeMin = 12f;
+            fixedCosts.fontSizeMin = BuildCatalogRules.CardTextMinSize;
             fixedCosts.textWrappingMode = TextWrappingModes.NoWrap;
             fixedCosts.overflowMode = TextOverflowModes.Ellipsis;
             fixedCosts.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -506,8 +508,8 @@ namespace HouseEdge.Editor
             var contextChipTextRect = contextChipText.rectTransform;
             contextChipTextRect.anchorMin = Vector2.zero;
             contextChipTextRect.anchorMax = Vector2.one;
-            contextChipTextRect.offsetMin = new Vector2(4f, 0f);
-            contextChipTextRect.offsetMax = new Vector2(-4f, 0f);
+            contextChipTextRect.offsetMin = new Vector2(2f, 0f);
+            contextChipTextRect.offsetMax = new Vector2(-2f, 0f);
             contextChipText.enableAutoSizing = true;
             contextChipText.fontSizeMax = BuildCatalogRules.ContextChipFontSize;
             contextChipText.fontSizeMin = BuildCatalogRules.CardTextMinSize;

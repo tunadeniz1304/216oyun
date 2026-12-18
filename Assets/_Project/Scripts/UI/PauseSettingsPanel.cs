@@ -37,19 +37,22 @@ namespace HouseEdge.UI
         public const float ContentWidth = PanelWidth - 2f * ContentLeft;
         public const float HeaderHeight = 60f;
         public const float SectionTitleHeight = 26f;
-        public const float AudioSectionTop = 92f;
+        // A11Y18-06: slider satırı 44 px, toggle satırı 44 px (tüm satır tıklanır),
+        // kompakt düğmeler ≥44 px. Dikey bütçe 640 px panele sığacak şekilde yeniden
+        // aralıklandı (ContentFits testi tek kaynak).
+        public const float AudioSectionTop = 88f;
         public const float DisplaySectionTop = 270f;
-        public const float GameplaySectionTop = 436f;
+        public const float GameplaySectionTop = 440f;
         public const float SectionRuleX = 168f;
         public const float SectionIconSize = 22f;
         public const float SectionTitleFontSize = 19f;
 
-        public const float SliderLabelTop = 124f;
-        public const float SliderRowTop = 152f;
-        public const float SliderRowStep = 72f;
+        public const float SliderLabelTop = 118f;
+        public const float SliderRowTop = 144f;
+        public const float SliderRowStep = 74f;
         public const float RowLabelHeight = 26f;
         public const float RowLabelFontSize = 21f;
-        public const float SliderRowHeight = 34f;
+        public const float SliderRowHeight = 44f;
         public const float SliderWidth = ContentWidth - ValueChipWidth - ValueChipGap;
         public const float ValueChipGap = 16f;
         public const float SliderTrackHeight = 16f;
@@ -60,26 +63,25 @@ namespace HouseEdge.UI
         public const float ValueChipHeight = 32f;
         public const float PercentFontSize = 20f;
 
-        public const float FullscreenRowTop = 302f;
-        public const float ResolutionCardTop = 344f;
+        public const float FullscreenRowTop = 300f;
+        public const float ResolutionCardTop = 352f;
         public const float ResolutionCardWidth = (ContentWidth - ResolutionCardGap) * 0.5f;
         public const float ResolutionCardHeight = 76f;
         public const float ResolutionCardGap = 16f;
-        public const float TipsRowTop = 468f;
+        public const float TipsRowTop = 470f;
         public const float SwitchWidth = UiToggleSwitch.TrackWidth;
         public const float SwitchHeight = UiToggleSwitch.TrackHeight;
         public const float SwitchKnobSize = UiToggleSwitch.KnobSize;
         public const float ToggleLabelX = ContentLeft + 66f;
         public const float ToggleLabelFontSize = 21f;
-        public const float ToggleRowHeight = 32f;
+        public const float ToggleRowHeight = 44f;
 
-        public const float ResumeTop = 516f;
+        public const float ResumeTop = 526f;
         public const float ResumeHeight = 56f;
         public const float ResumeWidth = 320f;
-        public const float BackToMenuTop = 582f;
-        // 18 px etiket 21.6 px satır ister; düğme etiketi (yükseklik - 8) en az bu kadar
-        // olmalı, yoksa Ellipsis "Back to menu"yu hiç çizmez.
-        public const float BackToMenuHeight = 32f;
+        public const float BackToMenuTop = 590f;
+        // A11Y18-06: "Back to menu" düğmesi 44 px dokunma hedefi (18 px etiket sığar).
+        public const float BackToMenuHeight = UiTheme.MinTouchTarget;
         public const float BackToMenuFontSize = 18f;
 
         // Çözünürlük kartı iç düzeni (kart-göreli).
@@ -128,6 +130,7 @@ namespace HouseEdge.UI
         public static readonly Color ToggleOffColor = UiToggleSwitch.OffTrackColor;
         public static readonly Color ToggleKnobColor = UiToggleSwitch.OffKnobColor;
         public static readonly Color ToggleOnKnobColor = UiToggleSwitch.OnKnobColor;
+        public static readonly Color ToggleEdgeColor = UiToggleSwitch.TrackEdgeColor;
 
         // ------------------------------------------------------------------
         // Saf yerleşim yardımcıları (test edilebilir)
@@ -157,14 +160,22 @@ namespace HouseEdge.UI
 
         public static Rect ValueChipRect(int index)
         {
-            return new Rect(ValueChipX, SliderRowTop + index * SliderRowStep + 1f,
+            return new Rect(ValueChipX, SliderRowTop + index * SliderRowStep + (SliderRowHeight - ValueChipHeight) * 0.5f,
                 ValueChipWidth, ValueChipHeight);
         }
 
-        public static Rect ToggleSwitchRect(int index)
+        /// <summary>A11Y18-06: tüm satırın tıklanabilir 44 px hedef dikdörtgeni.</summary>
+        public static Rect ToggleRowRect(int index)
         {
             float top = index == 0 ? FullscreenRowTop : TipsRowTop;
-            return new Rect(ContentLeft, top + 2f, SwitchWidth, SwitchHeight);
+            return new Rect(ContentLeft, top, ContentWidth, ToggleRowHeight);
+        }
+
+        /// <summary>Görünür anahtar rayı (56×32) satır içinde dikey ortalanır.</summary>
+        public static Rect ToggleSwitchRect(int index)
+        {
+            Rect row = ToggleRowRect(index);
+            return new Rect(row.x, row.y + (ToggleRowHeight - SwitchHeight) * 0.5f, SwitchWidth, SwitchHeight);
         }
 
         public static Rect ResolutionCardRect(int index)
@@ -206,15 +217,16 @@ namespace HouseEdge.UI
             }
             Rect displayTitle = SectionTitleRect(1);
             if (displayTitle.yMin < prev.yMax + 8f) return false;
-            Rect fullscreen = ToggleSwitchRect(0);
+            Rect fullscreen = ToggleRowRect(0);
             if (fullscreen.yMin < displayTitle.yMax + 4f) return false;
             if (ResolutionCardTop < fullscreen.yMax + 8f) return false;
             Rect gameplayTitle = SectionTitleRect(2);
             if (gameplayTitle.yMin < ResolutionCardRect(0).yMax + 12f) return false;
-            Rect tips = ToggleSwitchRect(1);
+            Rect tips = ToggleRowRect(1);
             if (tips.yMin < gameplayTitle.yMax + 4f) return false;
             if (ResumeRect().yMin < tips.yMax + 12f) return false;
             if (BackToMenuTop < ResumeRect().yMax + 8f) return false;
+            if (BackToMenuHeight < UiTheme.MinTouchTarget) return false;
             return true;
         }
 
@@ -421,8 +433,71 @@ namespace HouseEdge.UI
             SyncTutorialToggle();
             // Kok aktif kalir (Esc Update'i islemeli); gizlenen kismi paneldir.
             _panelObject = UiLookup.FindObject(transform, "SettingsPanel");
+            EnsureRowHitAreas();
             SetPanelVisible(false);
             IsOpen = false;
+        }
+
+        /// <summary>
+        /// A11Y18-06: toggle satırının tamamı (44 px yükseklik) tıklanabilir ve
+        /// slider'ın kendi rayı 44 px yükseklikte saydam bir tıklama yüzeyi alır.
+        /// Eski prefab'larda da çalışır; yeniden kurulumda SceneBuilder aynı
+        /// geometriyi üretir.
+        /// </summary>
+        private void EnsureRowHitAreas()
+        {
+            Transform parent = _panelObject != null ? _panelObject.transform : transform;
+            EnsureToggleRowHitArea(parent, "FullscreenRowHit", 0, _fullscreenToggle);
+            EnsureToggleRowHitArea(parent, "TutorialRowHit", 1, _tutorialToggle);
+            EnsureSliderHitSurface(_masterSlider, 0);
+            EnsureSliderHitSurface(_sfxSlider, 1);
+        }
+
+        private static void EnsureToggleRowHitArea(Transform parent, string name, int index, Toggle toggle)
+        {
+            if (parent == null || toggle == null) return;
+            if (parent.Find(name) != null) return;
+            var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            obj.transform.SetParent(parent, false);
+            obj.transform.SetAsLastSibling();
+            Rect row = ToggleRowRect(index);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(row.x, -row.y);
+            rect.sizeDelta = new Vector2(row.width, row.height);
+            var image = obj.GetComponent<Image>();
+            image.color = new Color(0f, 0f, 0f, 0f);
+            image.raycastTarget = true;
+            var button = obj.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.None;
+            Toggle captured = toggle;
+            button.onClick.AddListener(delegate
+            {
+                AudioManager.Click();
+                captured.isOn = !captured.isOn;
+            });
+        }
+
+        private static void EnsureSliderHitSurface(Slider slider, int index)
+        {
+            if (slider == null) return;
+            Rect row = SliderRowRect(index);
+            var rect = slider.transform as RectTransform;
+            if (rect != null)
+            {
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.anchoredPosition = new Vector2(row.x, -row.y);
+                rect.sizeDelta = new Vector2(row.width, row.height);
+            }
+            Image hit = slider.GetComponent<Image>();
+            if (hit == null) hit = slider.gameObject.AddComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0f);
+            hit.raycastTarget = true;
         }
 
         private void BindResolutionCard(int index, Button button)

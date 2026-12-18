@@ -250,7 +250,7 @@ namespace HouseEdge.Editor
                     TextAlignmentOptions.TopLeft, PanelVariant.Cream, UiTheme.Ink900);
                 goal.fontSize = HudLayout.ObjectivesRowFontSize;
                 goal.fontSizeMax = HudLayout.ObjectivesRowFontSize;
-                goal.fontSizeMin = 14f;
+                goal.fontSizeMin = HudLayout.ObjectivesRowFontSizeMin;
                 goal.enableAutoSizing = true;
                 goal.textWrappingMode = TextWrappingModes.NoWrap;
                 goal.overflowMode = TextOverflowModes.Ellipsis;

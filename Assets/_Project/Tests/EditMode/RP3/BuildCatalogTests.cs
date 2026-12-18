@@ -184,13 +184,13 @@ namespace HouseEdge.Tests.RP3
         [Test]
         public void CardTypography_AllTextsAtLeastFifteenPixelsAndInsideCardBounds()
         {
-            // GAMEART-2: ad 19 Bold, fiyat 18 Bold, bakım/etki/rozet/çip 15 px.
+            // A11Y18-03: ad 19 Bold, fiyat 18 Bold, bakım/etki/rozet 16 px taban.
             Assert.AreEqual(19f, BuildCatalogRules.CardNameFontSize, 0.01f);
             Assert.AreEqual(18f, BuildCatalogRules.CardPriceFontSize, 0.01f);
-            Assert.AreEqual(15f, BuildCatalogRules.CardUpkeepFontSize, 0.01f);
-            Assert.AreEqual(15f, BuildCatalogRules.CardEffectFontSize, 0.01f);
-            Assert.AreEqual(15f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
-            Assert.GreaterOrEqual(BuildCatalogRules.CardTextMinSize, 15f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardUpkeepFontSize, 0.01f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardEffectFontSize, 0.01f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
+            Assert.GreaterOrEqual(BuildCatalogRules.CardTextMinSize, 16f);
             Assert.LessOrEqual(BuildCatalogRules.CardTextMinSize, 16f);
             Assert.That(BuildCatalogRules.CardNameFontSize, Is.InRange(18f, 20f));
             Assert.That(BuildCatalogRules.CardPriceFontSize, Is.InRange(17f, 19f));
@@ -449,7 +449,7 @@ namespace HouseEdge.Tests.RP3
                 int spread = Mathf.Max(r, Mathf.Max(g, b)) - Mathf.Min(r, Mathf.Min(g, b));
                 Assert.GreaterOrEqual(spread, 12, kind + " çipi renkli");
             }
-            Assert.AreEqual(15f, BuildCatalogRules.CardEffectFontSize, 0.01f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardEffectFontSize, 0.01f);
             Assert.LessOrEqual(PlanPanelSkin.EffectChipWidth("+12 Att"),
                 BuildCatalogRules.CardWidth - 2f * BuildCatalogRules.CardSidePadding);
             Assert.Greater(PlanPanelSkin.EffectChipWidth("+4 Cap"), 50f);
@@ -466,10 +466,10 @@ namespace HouseEdge.Tests.RP3
             // Bölüm başlığı 16 Bold, gövde/etiketler 15-17 px; hiçbir metin 15 altı değil.
             Assert.That(BuildCatalogRules.ReadinessHeadingFontSize, Is.InRange(15f, 18f));
             Assert.AreEqual(44f, BuildCatalogRules.PrimaryTabHeight, 0.01f);
-            Assert.AreEqual(32f, BuildCatalogRules.SecondaryTabHeight, 0.01f);
+            Assert.AreEqual(44f, BuildCatalogRules.SecondaryTabHeight, 0.01f);
             Assert.AreEqual(6f, BuildCatalogRules.PrimaryTabGap, 0.01f);
             Assert.AreEqual(6f, BuildCatalogRules.SecondaryTabGap, 0.01f);
-            Assert.AreEqual(6f, BuildCatalogRules.PrimaryRowGap, 0.01f);
+            Assert.AreEqual(4f, BuildCatalogRules.PrimaryRowGap, 0.01f);
             Assert.AreEqual(8f, BuildCatalogRules.ChipGapX, 0.01f);
             Assert.AreEqual(8f, BuildCatalogRules.ChipGapY, 0.01f);
             Assert.AreEqual(8f, BuildCatalogRules.StatChipGap, 0.01f);

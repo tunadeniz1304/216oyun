@@ -152,10 +152,10 @@ namespace HouseEdge.Tests.WP5Visual
             Assert.IsFalse(UiGameBits.TryObjectiveProgress(open, out fraction, out complete),
                 "açık satırında ilerleme çubuğu yok (tamamlandı tiki)");
             Assert.IsTrue(complete, "Map OPEN tamamlanmış sayılır");
-            Assert.LessOrEqual(EstimateWidth(locked, HudLayout.ObjectivesRowFontSize),
+            Assert.LessOrEqual(EstimateWidth(locked, HudLayout.ObjectivesRowFontSizeMin),
                 HudLayout.ObjectivesWidth - HudLayout.ObjectivesContentInset * 2f
-                    - HudLayout.ObjectivesTextLeft - HudLayout.ObjectivesTickSize - HudLayout.ObjectivesTickRight - 4f + 8f,
-                "HUD satırı 339 px karta sığar (otomatik küçültme payıyla)");
+                    - HudLayout.ObjectivesTextLeft - HudLayout.ObjectivesTickSize - HudLayout.ObjectivesTickRight - 4f,
+                "HUD satırı 339 px karta 18→16 px otomatik küçültmeyle kesilmeden sığar");
         }
 
         [Test]

@@ -302,7 +302,7 @@ namespace HouseEdge.Tests.UIG3
             }));
             // Rozet kartın sağ üstünde kalır ve vitrinin içinden taşmaz.
             Assert.GreaterOrEqual(BuildCatalogRules.CardBadgeHeight, 18f);
-            Assert.AreEqual(15f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
+            Assert.AreEqual(16f, BuildCatalogRules.CardBadgeFontSize, 0.01f);
             Assert.LessOrEqual(BuildCatalogRules.CardBadgeMaxWidth, 124f);
             Assert.Greater(BuildCatalogRules.CardBadgeMaxWidth, BuildCatalogRules.CardBadgeHeight);
             Assert.LessOrEqual(BuildCatalogRules.CardBadgeTop + BuildCatalogRules.CardBadgeHeight,
@@ -325,7 +325,8 @@ namespace HouseEdge.Tests.UIG3
             Assert.LessOrEqual(cardHeight, HudLayout.ObjectivesMaxHeight);
             Assert.LessOrEqual(HudLayout.ObjectivesTop + cardHeight, 300f,
                 "OBJECTIVES kartı EVENT LOG kartına binmez");
-            Assert.GreaterOrEqual(HudLayout.ObjectivesRowFontSize, 17f);
+            Assert.GreaterOrEqual(HudLayout.ObjectivesRowFontSize, 18f);
+            Assert.GreaterOrEqual(HudLayout.ObjectivesRowFontSizeMin, 16f);
             Assert.GreaterOrEqual(HudLayout.ObjectivesTitleFontSize, 18f);
             Assert.GreaterOrEqual(HudLayout.ObjectivesIconSize, 22f);
 

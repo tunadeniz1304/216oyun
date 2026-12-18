@@ -338,7 +338,9 @@ namespace HouseEdge.UI
             ApplyCleanInk(_photoCaption);
 
             Color ink = UiTheme.PaperInk;
-            Color muted = UiTheme.PaperMuted;
+            // A11Y18-05: gazete ikincil metni (yan sütun alt satırları, caption,
+            // quoteBy, tarih, hava durumu) koyu mürekkep #4A3E3A — kâğıtta ≥8:1.
+            Color muted = UiTheme.PaperSoftInk;
             if (_masthead != null)
             {
                 _masthead.color = ink;
@@ -377,6 +379,9 @@ namespace HouseEdge.UI
                 _body.overflowMode = TextOverflowModes.Truncate;
             }
             if (_photoCaption != null) _photoCaption.color = muted;
+            // Yan sütun/caption/quoteBy düğümleri prefab'da eski PaperMuted ile
+            // gelebilir; çalışma anında da okunur mürekkebe çekilir.
+            ApplySecondaryInk(muted);
 
             // P7 seffaf gazete sablonu (_a) varsa birincil zemin odur; yoksa
             // kod cizimi krem kagit dekoru gorunur. Eski opak ui_newspaper_template
@@ -398,6 +403,26 @@ namespace HouseEdge.UI
             });
             if (closeButton != null) closeButton.interactable = true;
             gameObject.SetActive(false);
+        }
+
+        private static readonly string[] SecondaryInkNodes =
+        {
+            "DateLeftText", "DateCenterText", "DateRightText", "SubheadlineText",
+            "PhotoCaptionText", "QuoteByText", "WeatherText",
+            "SideBody1Text", "SideBody2Text", "SideBody3Text", "SideBody4Text"
+        };
+
+        private void ApplySecondaryInk(Color ink)
+        {
+            for (int i = 0; i < SecondaryInkNodes.Length; i++)
+            {
+                TextMeshProUGUI text = UiLookup.FindText(transform, SecondaryInkNodes[i]);
+                if (text != null) text.color = ink;
+            }
+            if (_subheadline == null) _subheadline = UiLookup.FindText(transform, "SubheadlineText");
+            if (_photoCaption == null) _photoCaption = UiLookup.FindText(transform, "PhotoCaptionText");
+            if (_subheadline != null) _subheadline.color = ink;
+            if (_photoCaption != null) _photoCaption.color = ink;
         }
 
         // Kok panel her zaman tam ekran; eski prefabda esnek degilse bile

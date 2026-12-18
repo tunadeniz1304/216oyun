@@ -74,9 +74,25 @@ namespace HouseEdge.Tests.UXDEF
                 Assert.That(PauseSettingsPanel.PercentFontSize, Is.GreaterThanOrEqualTo(18f));
             }
 
-            // Tutamac ray icinde kalir (32 px halka, 16 px ray).
+            // Tutamac ray icinde kalir (32 px halka, 16 px ray); A11Y18-06 satir 44 px.
             Assert.That(PauseSettingsPanel.SliderKnobOuter, Is.GreaterThan(PauseSettingsPanel.SliderTrackHeight));
             Assert.That(PauseSettingsPanel.SliderKnobInner, Is.LessThan(PauseSettingsPanel.SliderKnobOuter));
+            Assert.That(PauseSettingsPanel.SliderRowHeight, Is.EqualTo(44f).Within(0.01f),
+                "A11Y18-06 slider satiri 44 px");
+            Assert.That(PauseSettingsPanel.SliderKnobOuter, Is.InRange(28f, 32f), "topuz 28-32 px");
+            Assert.That(PauseSettingsPanel.BackToMenuHeight, Is.GreaterThanOrEqualTo(44f), "geri dugmesi 44 px");
+            for (int i = 0; i < 2; i++)
+            {
+                Rect row = PauseSettingsPanel.ToggleRowRect(i);
+                Assert.That(row.height, Is.EqualTo(44f).Within(0.01f), "toggle satiri " + i + " 44 px");
+                Rect track = PauseSettingsPanel.ToggleSwitchRect(i);
+                Assert.That(track.width, Is.EqualTo(56f).Within(0.01f));
+                Assert.That(track.height, Is.EqualTo(32f).Within(0.01f));
+                Assert.That(track.xMin, Is.GreaterThanOrEqualTo(row.xMin - 0.01f));
+                Assert.That(track.xMax, Is.LessThanOrEqualTo(row.xMax + 0.01f));
+                Assert.That(track.yMin, Is.GreaterThanOrEqualTo(row.yMin - 0.01f));
+                Assert.That(track.yMax, Is.LessThanOrEqualTo(row.yMax + 0.01f));
+            }
         }
 
         [Test]
@@ -113,9 +129,9 @@ namespace HouseEdge.Tests.UXDEF
         [Test]
         public void Settings_ToggleSwitch_GeometryIs52x28WithRoundKnob()
         {
-            Assert.That(PauseSettingsPanel.SwitchWidth, Is.EqualTo(52f).Within(0.01f));
-            Assert.That(PauseSettingsPanel.SwitchHeight, Is.EqualTo(28f).Within(0.01f));
-            Assert.That(PauseSettingsPanel.SwitchKnobSize, Is.EqualTo(22f).Within(0.01f));
+            Assert.That(PauseSettingsPanel.SwitchWidth, Is.EqualTo(56f).Within(0.01f));
+            Assert.That(PauseSettingsPanel.SwitchHeight, Is.EqualTo(32f).Within(0.01f));
+            Assert.That(PauseSettingsPanel.SwitchKnobSize, Is.EqualTo(24f).Within(0.01f));
             Assert.That(PauseSettingsPanel.SwitchKnobSize, Is.LessThan(PauseSettingsPanel.SwitchHeight),
                 "topuz rayin icine sigar");
             Assert.That(PauseSettingsPanel.SwitchKnobSize, Is.GreaterThanOrEqualTo(18f),
@@ -156,7 +172,12 @@ namespace HouseEdge.Tests.UXDEF
                 "krem/altin topuz yesil rayda ayrilir");
             Assert.That(UiTheme.Gold400, Is.Not.EqualTo(PauseSettingsPanel.ToggleOnColor),
                 "acik durum altin degil yesil vurgu");
-            Assert.That(UiToggleSwitch.TrackEdgeColor.a, Is.GreaterThan(0.2f), "krem ince kenar var");
+            Assert.That(UiToggleSwitch.TrackEdgeColor.a, Is.GreaterThanOrEqualTo(0.55f),
+                "A11Y18-05 krem %55 ince kenar");
+            Assert.That(UiToggleSwitch.EdgeWidth, Is.EqualTo(1.5f).Within(0.01f), "1.5 px kenarlik");
+            Color edgeOnPanel = Color.Lerp(UiTheme.Navy800, UiToggleSwitch.TrackEdgeColor, UiToggleSwitch.TrackEdgeColor.a);
+            Assert.That(UiTheme.ContrastRatio(edgeOnPanel, UiTheme.Navy800), Is.GreaterThanOrEqualTo(3f),
+                "kapali ray kenarligi panelden >=3:1 ayrilir");
             // Panel sabitleri tek eslemeyi (UiToggleSwitch) birebir yansitir.
             Assert.That(PauseSettingsPanel.ToggleOnColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)));
             Assert.That(PauseSettingsPanel.ToggleOffColor, Is.EqualTo(UiToggleSwitch.TrackColor(false)));
@@ -171,16 +192,16 @@ namespace HouseEdge.Tests.UXDEF
         [Test]
         public void Settings_ToggleVisual_OnAndOffMapToExactKnobXAndColors()
         {
-            // R15 kontrati: 52x28 ray, 22 px topuz, 3 px yan pay.
-            Assert.That(UiToggleSwitch.KnobX(false), Is.EqualTo(14f).Within(0.01f),
-                "kapali: topuz solda (3 + 22/2)");
-            Assert.That(UiToggleSwitch.KnobX(true), Is.EqualTo(38f).Within(0.01f),
-                "acik: topuz sagda (52 - 3 - 22/2)");
+            // A11Y18-06 kontrati: 56x32 ray, 24 px topuz, 4 px yan pay.
+            Assert.That(UiToggleSwitch.KnobX(false), Is.EqualTo(16f).Within(0.01f),
+                "kapali: topuz solda (4 + 24/2)");
+            Assert.That(UiToggleSwitch.KnobX(true), Is.EqualTo(40f).Within(0.01f),
+                "acik: topuz sagda (56 - 4 - 24/2)");
             Assert.That(UiToggleSwitch.KnobX(true) - UiToggleSwitch.KnobX(false), Is.EqualTo(24f).Within(0.01f));
             Assert.That(UiToggleSwitch.KnobX(false) - UiToggleSwitch.KnobSize * 0.5f,
-                Is.EqualTo(UiToggleSwitch.KnobPadding).Within(0.01f), "kapali topuz sol kenara 3 px");
+                Is.EqualTo(UiToggleSwitch.KnobPadding).Within(0.01f), "kapali topuz sol kenara 4 px");
             Assert.That(UiToggleSwitch.TrackWidth - (UiToggleSwitch.KnobX(true) + UiToggleSwitch.KnobSize * 0.5f),
-                Is.EqualTo(UiToggleSwitch.KnobPadding).Within(0.01f), "acik topuz sag kenara 3 px");
+                Is.EqualTo(UiToggleSwitch.KnobPadding).Within(0.01f), "acik topuz sag kenara 4 px");
 
             Assert.That(UiToggleSwitch.TrackColor(true), Is.EqualTo(UiTheme.Green500), "acik ray yesil");
             Assert.That(UiToggleSwitch.TrackColor(false), Is.EqualTo(UiTheme.Navy700), "kapali ray lacivert");
@@ -207,7 +228,7 @@ namespace HouseEdge.Tests.UXDEF
         {
             var state = new UiToggleSwitchState();
             state.ApplyState(false, true);
-            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.01f));
+            Assert.That(state.KnobX, Is.EqualTo(16f).Within(0.01f));
             Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(false)));
             Assert.That(state.Animating, Is.False);
 
@@ -215,33 +236,33 @@ namespace HouseEdge.Tests.UXDEF
             state.ApplyState(true, false);
             Assert.That(state.IsOn, Is.True);
             Assert.That(state.Animating, Is.True);
-            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.01f), "gecis mevcut konumdan baslar");
+            Assert.That(state.KnobX, Is.EqualTo(16f).Within(0.01f), "gecis mevcut konumdan baslar");
 
             // 0.03 sn: topuz yolda, henuz hedefte degil.
             state.Advance(0.03f);
             Assert.That(state.Animating, Is.True);
-            Assert.That(state.KnobX, Is.GreaterThan(14f));
-            Assert.That(state.KnobX, Is.LessThan(38f));
+            Assert.That(state.KnobX, Is.GreaterThan(16f));
+            Assert.That(state.KnobX, Is.LessThan(40f));
             Assert.That(state.TrackColor, Is.Not.EqualTo(UiToggleSwitch.TrackColor(true)),
                 "gecis sirasinda ray henuz tam yesil degil");
 
             // 0.03 + 0.09 = 0.12 sn: hedefe kesin oturur (asilmaz).
             state.Advance(0.09f);
             Assert.That(state.Animating, Is.False);
-            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f), "acik topuz sagda");
+            Assert.That(state.KnobX, Is.EqualTo(40f).Within(0.001f), "acik topuz sagda");
             Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)), "ray yesil");
             Assert.That(state.KnobColor, Is.EqualTo(UiToggleSwitch.KnobColor(true)), "topuz altin");
             Assert.That(state.EdgeColor, Is.EqualTo(UiToggleSwitch.EdgeColor(true)));
 
             // Sonraki kareler konumu bozmaz (overshoot yok).
             state.Advance(0.5f);
-            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f));
+            Assert.That(state.KnobX, Is.EqualTo(40f).Within(0.001f));
             Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)));
 
             // Kapatma yolu da ayni hedefe doner.
             state.ApplyState(false, false);
             state.Advance(0.2f);
-            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.001f));
+            Assert.That(state.KnobX, Is.EqualTo(16f).Within(0.001f));
             Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(false)));
         }
 
@@ -252,7 +273,7 @@ namespace HouseEdge.Tests.UXDEF
             var state = new UiToggleSwitchState();
             state.ApplyState(true, true);
             Assert.That(state.Animating, Is.False);
-            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f), "ilk karede topuz sagda");
+            Assert.That(state.KnobX, Is.EqualTo(40f).Within(0.001f), "ilk karede topuz sagda");
             Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)), "ilk karede ray yesil");
             Assert.That(state.KnobColor, Is.EqualTo(UiToggleSwitch.KnobColor(true)));
             Assert.That(state.Progress, Is.EqualTo(1f).Within(0.001f));
@@ -261,16 +282,16 @@ namespace HouseEdge.Tests.UXDEF
             //    Toggle.isOn ile karsilastirip ApplyState(false, false) cagirir.
             state.ApplyState(false, false);
             state.Advance(0.06f);
-            Assert.That(state.KnobX, Is.LessThan(38f));
-            Assert.That(state.KnobX, Is.GreaterThan(14f));
+            Assert.That(state.KnobX, Is.LessThan(40f));
+            Assert.That(state.KnobX, Is.GreaterThan(16f));
             state.Advance(0.06f);
-            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.001f), "kapanma hedefe oturdu");
+            Assert.That(state.KnobX, Is.EqualTo(16f).Within(0.001f), "kapanma hedefe oturdu");
             Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(false)));
 
             // 3) Panel kapanip yeniden acilir: SyncFromAudio tercihi SetIsOnWithoutNotify
             //    ile yazar, OnEnable ApplyState(instant) -> acik durum ilk karede gorunur.
             state.ApplyState(true, true);
-            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f));
+            Assert.That(state.KnobX, Is.EqualTo(40f).Within(0.001f));
             Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)));
             Assert.That(state.IsOn, Is.True);
         }
@@ -288,7 +309,7 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(state.IsOn, Is.True);
             Assert.That(state.TrackColor, Is.EqualTo(midTrack), "ayni hedef gecisi bozmaz");
             state.Advance(0.12f);
-            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f));
+            Assert.That(state.KnobX, Is.EqualTo(40f).Within(0.001f));
 
             // Hizli ac-kapa-ac: son hedef acik kalir.
             state.ApplyState(false, false);
@@ -300,7 +321,7 @@ namespace HouseEdge.Tests.UXDEF
             state.ApplyState(true, false);
             state.Advance(0.12f);
             Assert.That(state.IsOn, Is.True);
-            Assert.That(state.KnobX, Is.EqualTo(38f).Within(0.001f));
+            Assert.That(state.KnobX, Is.EqualTo(40f).Within(0.001f));
             Assert.That(state.TrackColor, Is.EqualTo(UiToggleSwitch.TrackColor(true)));
 
             // Kapanirken (OnDisable) animasyon hedefe tamamlanir.
@@ -308,7 +329,7 @@ namespace HouseEdge.Tests.UXDEF
             state.Advance(0.05f);
             state.ApplyState(state.IsOn, true);
             Assert.That(state.Animating, Is.False);
-            Assert.That(state.KnobX, Is.EqualTo(14f).Within(0.001f));
+            Assert.That(state.KnobX, Is.EqualTo(16f).Within(0.001f));
         }
 
         // ------------------------------------------------------------------
