@@ -439,12 +439,20 @@ namespace HouseEdge.UI
             if (!selectable.interactable) return false;
             if (selectable.navigation.mode == Navigation.Mode.None) return false;
             // Ust CanvasGroup'lardan biri etkilesimi/gorunurlugu kapatmissa atla.
+            // C5 panel acilis tween'i sirasinda alfa gorsel olarak 0'dan baslar; bu
+            // odagi engellemez, kapsam animasyondan bagimsiz hemen kurulur.
             Transform node = selectable.transform;
             while (node != null)
             {
                 CanvasGroup group = node.GetComponent<CanvasGroup>();
-                if (group != null && (!group.interactable || !group.blocksRaycasts || group.alpha <= 0.01f))
-                    return false;
+                if (group != null)
+                {
+                    UiPanelTween openingTween = group.GetComponent<UiPanelTween>();
+                    bool isOpening = openingTween != null && openingTween.IsOpening;
+                    if (PanelTweenMath.IsFocusBlockedByCanvasGroup(
+                            group.alpha, group.interactable, group.blocksRaycasts, isOpening))
+                        return false;
+                }
                 node = node.parent;
             }
             return true;

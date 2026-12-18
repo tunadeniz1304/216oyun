@@ -139,6 +139,19 @@ namespace HouseEdge.Tests
             Assert.LessOrEqual(reducedClose, normalClose * 0.2f + 0.0001f);
         }
 
+        [Test]
+        public void PanelOpeningFadeDoesNotBlockFocus()
+        {
+            // C5: acilis tween'i alfa 0'dan baslasa da odak kapsami hemen kurulur.
+            Assert.IsFalse(PanelTweenMath.IsFocusBlockedByCanvasGroup(0f, true, true, true));
+            Assert.IsFalse(PanelTweenMath.IsFocusBlockedByCanvasGroup(0.5f, true, true, true));
+            // Tween disinda alfa ~0 gizli sayilir; etkilesim/raycast kapaliysa her zaman engellenir.
+            Assert.IsTrue(PanelTweenMath.IsFocusBlockedByCanvasGroup(0f, true, true, false));
+            Assert.IsFalse(PanelTweenMath.IsFocusBlockedByCanvasGroup(1f, true, true, false));
+            Assert.IsTrue(PanelTweenMath.IsFocusBlockedByCanvasGroup(0f, false, true, true));
+            Assert.IsTrue(PanelTweenMath.IsFocusBlockedByCanvasGroup(0f, true, false, true));
+        }
+
         // ---------------------------------------------------------------- ekran
 
         [Test]

@@ -77,6 +77,18 @@ namespace HouseEdge.UI
         {
             return baseAlpha * Clamp01(progress01);
         }
+
+        /// <summary>
+        /// CanvasGroup bir odagi engelliyor mu? Etkilesim/raycast kapaliysa her zaman
+        /// engeller. Görsel alfa 0'dan baslasa bile acilis tween'i sirasinda odak
+        /// engellenmez; tween yokken alfa ~0 ise oge gizli sayilir.
+        /// </summary>
+        public static bool IsFocusBlockedByCanvasGroup(float alpha, bool interactable, bool blocksRaycasts, bool isOpening)
+        {
+            if (!interactable || !blocksRaycasts) return true;
+            if (isOpening) return false;
+            return alpha <= 0.01f;
+        }
     }
 
     /// <summary>
@@ -102,8 +114,10 @@ namespace HouseEdge.UI
         private float _hideStartDimAlpha;
         private Action _onHidden;
         private bool _hiding;
+        private bool _opening;
 
         public bool IsHiding { get { return _hiding; } }
+        public bool IsOpening { get { return _opening; } }
 
         public static UiPanelTween Ensure(GameObject panel)
         {
@@ -199,6 +213,7 @@ namespace HouseEdge.UI
             Capture();
             StopTween();
             _hiding = false;
+            _opening = true;
             _onHidden = null;
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             PrepareDim(dim);
@@ -234,6 +249,7 @@ namespace HouseEdge.UI
         {
             _tween = default(Tween);
             _hiding = false;
+            _opening = false;
             _currentScale = 1f;
             if (_captured) transform.localScale = _baseScale;
             CanvasGroup group = EnsureCanvasGroup();
@@ -251,6 +267,7 @@ namespace HouseEdge.UI
         {
             Capture();
             StopTween();
+            _opening = false;
             if (dim != null && (_dim == null || _dim.gameObject != dim)) PrepareDim(dim);
             else if (_dim == null) PrepareDim(dim);
             CanvasGroup group = EnsureCanvasGroup();
@@ -286,6 +303,7 @@ namespace HouseEdge.UI
         private void FinishHide()
         {
             _tween = default(Tween);
+            _opening = false;
             RestoreAfterHide();
             Action callback = _onHidden;
             _onHidden = null;
@@ -321,6 +339,7 @@ namespace HouseEdge.UI
             StopTween();
             _onHidden = null;
             _hiding = false;
+            _opening = false;
             RestoreAfterHide();
         }
     }
