@@ -2053,6 +2053,24 @@ namespace HouseEdge.Editor
                 NightReportPanel.SafeBackdropHeight);
             AddModalHeader(ctx, panel, "END OF NIGHT REPORT", UiTheme.HudMoonIconKey, true);
 
+            // P13 / ART-REV-01..03: rapor net sonucuna gore degisen Necmi duygu
+            // portresi (baslik seridinin sag boslugu). Baslangicta notr; runtime
+            // ApplyNecmiEmotion kar -> pleased, zarar -> angry, basabas -> neutral
+            // secer. Dosya/alan yoksa image kapali kalir (guvenli fallback).
+            var necmiPortraitObj = Child(panel, "NecmiEmotionPortrait", typeof(RectTransform), typeof(Image));
+            var necmiPortraitImage = necmiPortraitObj.GetComponent<Image>();
+            necmiPortraitImage.sprite = FindSprite(ctx, NightReportPanel.NecmiEmotionNeutralKey);
+            necmiPortraitImage.enabled = necmiPortraitImage.sprite != null;
+            necmiPortraitImage.color = Color.white;
+            necmiPortraitImage.preserveAspect = true;
+            necmiPortraitImage.raycastTarget = false;
+            var necmiPortraitOutline = necmiPortraitObj.AddComponent<Outline>();
+            necmiPortraitOutline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.85f);
+            necmiPortraitOutline.effectDistance = new Vector2(1f, -1f);
+            PlaceTopLeft(necmiPortraitObj.transform, NightReportPanel.NecmiPortraitLeft,
+                NightReportPanel.NecmiPortraitTop, NightReportPanel.NecmiPortraitWidth,
+                NightReportPanel.NecmiPortraitHeight);
+
             // Sol sütun: INCOME
             var income = MakeNavySubCard(ctx, panel, "IncomeColumn", UiTheme.Navy700);
             PlaceTopLeft(income.transform, 28f, 88f, 356f, 588f);
@@ -2363,6 +2381,14 @@ namespace HouseEdge.Editor
             SetSerializedRef(reportPanel, "medalSilverSprite", FindSprite(ctx, NightReportPanel.MedalSilverKey));
             SetSerializedRef(reportPanel, "medalGoldSprite", FindSprite(ctx, NightReportPanel.MedalGoldKey));
             SetSerializedRef(reportPanel, "medalStarSprite", FindSprite(ctx, NightReportPanel.MedalStarKey));
+            // P13 / ART-REV-01..03: Necmi duygu portreleri (eski chr_kara_necmi_portrait_*
+            // kullanimlari degismez; bunlar yalniz rapor paneli duygu secimidir).
+            SetSerializedRef(reportPanel, "necmiEmotionPleasedSprite",
+                FindSprite(ctx, NightReportPanel.NecmiEmotionPleasedKey));
+            SetSerializedRef(reportPanel, "necmiEmotionNeutralSprite",
+                FindSprite(ctx, NightReportPanel.NecmiEmotionNeutralKey));
+            SetSerializedRef(reportPanel, "necmiEmotionAngrySprite",
+                FindSprite(ctx, NightReportPanel.NecmiEmotionAngryKey));
         }
 
         private static void AddReportDecorImage(BuilderContext ctx, Transform parent, string name, string spriteKey,

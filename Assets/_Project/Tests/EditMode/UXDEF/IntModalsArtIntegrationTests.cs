@@ -153,8 +153,14 @@ namespace HouseEdge.Tests.UXDEF
             }
             Assert.Contains(DecisionEventCard.PaperTextureKey, DecisionEventCard.ArtSpriteKeys,
                 "kâğıt dokusu ArtSpriteKeys'te olmalı");
-            Assert.IsFalse(File.Exists(Path.Combine(GeneratedDir, "necmi_emotion_pleased.png")),
-                "P12 Necmi duygu portreleri (uyumsuz) kullanılmamalı");
+            // P13 / ART-REV-01..03: Necmi duygu portreleri artik Generated'da
+            // (rapor paneli duygu secimi); karar karti portre listesi degismez.
+            string[] necmiEmotions = { "necmi_emotion_pleased", "necmi_emotion_neutral", "necmi_emotion_angry" };
+            for (int i = 0; i < necmiEmotions.Length; i++)
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(GeneratedDir, necmiEmotions[i] + ".png")),
+                    "P13 Necmi duygu portresi yok: " + necmiEmotions[i]);
+            }
         }
 
         // ------------------------------------------------------------ rapor
