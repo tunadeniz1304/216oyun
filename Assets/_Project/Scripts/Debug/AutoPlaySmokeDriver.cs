@@ -3469,12 +3469,19 @@ namespace HouseEdge.SmokeTest
             bool spotClicked = ClickButtonNamed(spotButtonName);
             yield return new WaitForSecondsRealtime(0.6f);
             panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            // HCI18-13: Shell el öncesi karesi (05d_shell) START HAND'den ÖNCE alınır;
+            // böylece "Choose a bet and press START HAND." + kilitli kupalar kanıtlanır.
+            // Eskiden kare el başladıktan sonra alınıyor, "Pick a cup to lift." görünüyordu.
+            if (context == "shell")
+            {
+                yield return Capture(captureName);
+            }
             ClickButtonNamed("StartHandButton");
             yield return new WaitForSecondsRealtime(1.2f);
             bool started = panel != null && panel.ActiveSession != null;
             FileLog("demo hand " + context + ": spot=" + spotClicked + " started=" + started
                 + " cash=" + CashOf(GameSession.Instance));
-            yield return Capture(captureName);
+            if (context != "shell") yield return Capture(captureName);
             if (!started) yield break;
             if (context == "craps")
             {

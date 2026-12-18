@@ -107,6 +107,36 @@ namespace HouseEdge.Tests.RP3
         }
 
         [Test]
+        public void FixedCostsBreakdown_ListsComponentsAndMatchesFixedTotal()
+        {
+            var estimate = new TonightEstimate
+            {
+                HasActiveTables = true, Customers = 7,
+                Rent = 130, Wages = 96, Electricity = 15, Agreements = 0, FixedExpenses = 241,
+                LowRevenue = 381, ExpectedRevenue = 700, HighRevenue = 1127,
+                LowNet = 140, ExpectedNet = 459, HighNet = 886
+            };
+            string text = PlanPanelController.FormatFixedCostsBreakdown(estimate);
+            StringAssert.Contains("Fixed costs: $241/night", text);
+            StringAssert.Contains("Rent $130", text);
+            StringAssert.Contains("Wages $96", text);
+            StringAssert.Contains("Electricity $15", text);
+            Assert.LessOrEqual(text.Length, 72, "15 px tek satıra sığar: " + text);
+
+            var withAgreements = new TonightEstimate
+            {
+                Rent = 10, Wages = 20, Electricity = 5, Agreements = 7, FixedExpenses = 42
+            };
+            string all = PlanPanelController.FormatFixedCostsBreakdown(withAgreements);
+            StringAssert.Contains("Fixed costs: $42/night", all);
+            StringAssert.Contains("Agreements $7", all);
+
+            string zero = PlanPanelController.FormatFixedCostsBreakdown(new TonightEstimate());
+            StringAssert.Contains("Fixed costs: $0/night", zero);
+            Assert.AreEqual("", PlanPanelController.FormatFixedCostsBreakdown(null));
+        }
+
+        [Test]
         public void TutorialBubble_InVenueReplacesStreetPinHintWithVenueContext()
         {
             var steps = NecmiDialogueCatalog.CreateDefaultSteps();

@@ -60,12 +60,21 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(UiTheme.Navy700, StreetMiniTableView.ActionButtonBackground("Call it"));
             Assert.AreEqual(UiTheme.Cream100, StreetMiniTableView.ActionButtonForeground("Call it"));
 
-            // START HAND kilitliyken de koyu metin yeşil üzerinde okunur kalır.
-            Color disabledGreen = new Color(
+            // HCI18-11 / A11Y18-04: START HAND aktifken krem etiket gerçek gloss
+            // gövdesinde ≥4.5:1; pasifken desatüre koyu yeşil-gri zemin + açık
+            // etiket ile parlak yeşilden belirgin ayrışır (tıklanamaz).
+            Color disabledBg = new Color(
                 UiTheme.Green500.r * StreetMiniTableView.DisabledGreenTint.r,
                 UiTheme.Green500.g * StreetMiniTableView.DisabledGreenTint.g,
                 UiTheme.Green500.b * StreetMiniTableView.DisabledGreenTint.b, 1f);
-            AssertContrast(UiTheme.Ink900, disabledGreen, 4.5f, "START HAND disabled");
+            AssertContrast(UiTheme.Cream100, StreetMiniTableView.StartHandActiveBodyColor, 4.5f,
+                "START HAND aktif (ölçülen gloss gövdesi)");
+            AssertContrast(StreetMiniTableView.DisabledActionForeground, disabledBg, 4.5f,
+                "START HAND pasif etiketi");
+            Assert.AreEqual(UiTheme.Cream100, StreetMiniTableView.StartHandActiveForeground);
+            Assert.Less(Mathf.Abs(disabledBg.g - disabledBg.b), 0.03f, "pasif zemin yeşil değil, nötr koyu ton");
+            Assert.Greater(UiTheme.Green500.g - UiTheme.Green500.b, 0.2f, "aktif yeşil belirgin");
+            Assert.Less(disabledBg.g, UiTheme.Green500.g * 0.6f, "pasif yeşil kanalı belirgin sönük");
         }
 
         [Test]

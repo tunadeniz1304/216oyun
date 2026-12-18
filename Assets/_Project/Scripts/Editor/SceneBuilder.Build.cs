@@ -273,7 +273,8 @@ namespace HouseEdge.Editor
                 highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f),
                 pressedColor = new Color(0.94f, 0.94f, 0.94f, 1f),
                 selectedColor = Color.white,
-                disabledColor = new Color(0.72f, 0.72f, 0.70f, 0.80f),
+                // HCI18-19: hazırlık eksikken OPEN NIGHT belirgin pasif (soluk gri-altın, yarı saydam).
+                disabledColor = new Color(0.58f, 0.60f, 0.58f, 0.55f),
                 colorMultiplier = 1f,
                 fadeDuration = 0.1f
             };
@@ -314,8 +315,14 @@ namespace HouseEdge.Editor
                 "READY TO OPEN?", BuildCatalogRules.ReadinessHeadingFontSize, ctx.BodyBoldFont,
                 PlanPanelSkin.InkNavy, TextAlignmentOptions.Left);
             heading.characterSpacing = 1.4f;
-            PlaceFixed(heading.gameObject, 15f, BuildCatalogRules.ReadinessHeadingTop, 340f,
-                BuildCatalogRules.ReadinessHeadingHeight);
+            // HCI18-19: başlık hazır değilken somut engeli yazar ("NOT READY · Assign a dealer first").
+            heading.enableAutoSizing = true;
+            heading.fontSizeMax = BuildCatalogRules.ReadinessHeadingFontSize;
+            heading.fontSizeMin = 14f;
+            heading.textWrappingMode = TextWrappingModes.NoWrap;
+            heading.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(heading.gameObject, 15f, BuildCatalogRules.ReadinessHeadingTop,
+                BuildCatalogRules.PanelInnerWidth - 15f, BuildCatalogRules.ReadinessHeadingHeight);
 
             // Hazırlık karoları (2 sütun × 3 satır): yumuşak renkli karo + madalyon + 15 Bold metin
             Sprite tileSprite = FindSprite(ctx, "ui_plan_tile", "ui_plan_pill");
@@ -431,6 +438,20 @@ namespace HouseEdge.Editor
                 PlaceFixed(statLabel.gameObject, BuildCatalogRules.StatValueLeft, 23f,
                     statWidth - BuildCatalogRules.StatValueLeft - 4f, 17f);
             }
+
+            // HCI18-20: sabit gider dökümü (Rent + Wages + Electricity + Agreements) —
+            // net tahminin altında tek satır, tek kaynak TonightEstimate.FixedExpenses.
+            TextMeshProUGUI fixedCosts = MakePlanText(ctx, statusObj.transform, "FixedCostsText", "",
+                BuildCatalogRules.FixedCostsFontSize, ctx.BodySemiBoldFont, PlanPanelSkin.InkMuted,
+                TextAlignmentOptions.Left);
+            fixedCosts.enableAutoSizing = true;
+            fixedCosts.fontSizeMax = BuildCatalogRules.FixedCostsFontSize;
+            fixedCosts.fontSizeMin = 12f;
+            fixedCosts.textWrappingMode = TextWrappingModes.NoWrap;
+            fixedCosts.overflowMode = TextOverflowModes.Ellipsis;
+            fixedCosts.verticalAlignment = VerticalAlignmentOptions.Middle;
+            PlaceFixed(fixedCosts.gameObject, 0f, BuildCatalogRules.FixedCostsTop,
+                BuildCatalogRules.PanelInnerWidth, BuildCatalogRules.FixedCostsHeight);
 
             // Seçili eşya şeridi: yumuşak lacivert şerit + ikon + krem metin + altın çip
             var context = Child(statusObj.transform, "ContextRow", typeof(RectTransform), typeof(Image));
@@ -1021,8 +1042,8 @@ namespace HouseEdge.Editor
                 UiTheme.DimTextColor.b, 0.45f);
             divider.GetComponent<Image>().raycastTarget = false;
 
-            TextMeshProUGUI upkeepLabel = MakeText(ctx, barObj.transform, "UpkeepLabel", "NIGHTLY UPKEEP",
-                12f, TextAlignmentOptions.Left, false, UiTheme.DimTextColor);
+            TextMeshProUGUI upkeepLabel = MakeText(ctx, barObj.transform, "UpkeepLabel", "ITEM UPKEEP",
+                12f, TextAlignmentOptions.Left, false, UiTheme.Ink600);
             upkeepLabel.characterSpacing = 1.5f;
             upkeepLabel.fontStyle = FontStyles.Bold;
             PlaceFixed(upkeepLabel.gameObject, HudLayout.BuildActionUpkeepX, 12f,

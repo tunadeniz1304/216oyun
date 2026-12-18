@@ -26,6 +26,28 @@ namespace HouseEdge.UI
         // Harita kökü ölçüsü (SceneBuilder.CityMap ile aynı 16:9 oran).
         public const float MapWidth = 1380f;
         public const float MapHeight = 776f;
+        // HCI18-R4 sağ sütun kart ölçüleri (SceneBuilder.CityMap + düzen testleri).
+        // ui_panel_frame_ai_dark 9-slice iç altın çizgisi kart içinde ~26..29 px'te
+        // olduğundan başlık/ikon güvenli üst payı 32 px'ten başlar; kartlar 152..970
+        // aralığına (alt aksiyon çubuğu 984) tam sığar.
+        public const float RightColumnTop = 152f;
+        public const float RightColumnBottom = 970f;
+        public const float CardSafeTop = 32f;
+        public const float CardTitleTop = 33f;
+        public const float CardTitleHeight = 30f;
+        public const float CardIconTop = 34f;
+        public const float CardIconSize = 28f;
+        public const float LeaderboardHeight = 444f;
+        public const float LeaderboardRowTop = 64f;
+        public const float LeaderboardRowHeight = 58f;
+        public const float LeaderboardRowPitch = 62f;
+        public const float LeaderboardFooterTop = 374f;
+        public const float LeaderboardFooterHeight = 38f;
+        public const float LeaderboardCardGap = 14f;
+        public const float MilestonesHeight = 360f;
+        public const float MilestoneRowTop = 63f;
+        public const float MilestoneRowHeight = 94f;
+        public const float MilestoneRowPitch = 96f;
         private const int LeaderboardRowCount = 5;
         private const int MilestoneRowCount = 3;
         private const float MilestoneBarWidth = 224f;

@@ -50,6 +50,28 @@ namespace HouseEdge.Tests.WP5Visual
             // V60: pre-hand'de (editable) ve el sırasında/kilitliyken buton görünür kalır.
             Assert.IsTrue(StreetMiniTableLayout.StartHandButtonVisible(true));
             Assert.IsTrue(StreetMiniTableLayout.StartHandButtonVisible(false));
+            // HCI18-11: el açıkken buton pasif ve nedeni etikette yazar (parlak yeşil kalmaz).
+            Assert.AreEqual("HAND IN PROGRESS", StreetMiniTableView.HandInProgressLabel);
+            Assert.AreEqual(StreetMiniTableView.HandInProgressLabel,
+                StreetPlayPanel.BlockedStartLabel(StreetMiniTableView.HandInProgressLabel));
+            Assert.AreEqual(HouseEdge.Simulation.StreetGameRules.MaxHandsPerGamePerNight + "/"
+                + HouseEdge.Simulation.StreetGameRules.MaxHandsPerGamePerNight + " HANDS PLAYED",
+                StreetPlayPanel.BlockedStartLabel("hand_limit_reached"));
+            Assert.AreEqual("NO HANDS LEFT", StreetPlayPanel.BlockedStartLabel("night_hand_limit_reached"));
+            Assert.AreEqual("CLOSED TONIGHT", StreetPlayPanel.BlockedStartLabel("game_closed_tonight"));
+            Assert.AreEqual("", StreetPlayPanel.BlockedStartLabel(""));
+        }
+
+        [Test]
+        public void ShellIdlePrompt_IsSingleSource_AndDiffersFromPickPrompt()
+        {
+            // HCI18-13: el öncesi/boşta tek kaynak "Choose a bet and press START HAND.";
+            // "Pick a cup to lift." yalnız el başladıktan sonra (kupalar oynanabilirken) görünür.
+            Assert.AreEqual("Choose a bet and press START HAND.", StreetMiniTableView.ShellIdlePrompt);
+            Assert.AreEqual("Pick a cup to lift.", StreetMiniTableView.ShellPickPrompt);
+            Assert.AreNotEqual(StreetMiniTableView.ShellIdlePrompt, StreetMiniTableView.ShellPickPrompt);
+            StringAssert.Contains("START HAND", StreetMiniTableView.ShellIdlePrompt);
+            StringAssert.Contains("cup", StreetMiniTableView.ShellPickPrompt.ToLowerInvariant());
         }
 
         [Test]

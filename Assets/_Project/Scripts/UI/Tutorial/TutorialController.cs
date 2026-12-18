@@ -35,6 +35,19 @@ namespace HouseEdge.UI
         public const string VenueSetupHintBody = "Place your first table from the Plan catalog, then assign a dealer.";
         public const string VenueGenericHintBody = "Tap a table to play, or open the Plan panel to check the night.";
 
+        // HCI18-09: sokak sahnesindeki krem ipucu kapsülünün tek metin kaynağı.
+        // Tutorial açıkken (veya tamamlanmışken) bu statik kapsül gizlenir; yalnız
+        // Ayarlar'da "Kara Necmi tips" kapatıldığında yedek ipucu olarak görünür.
+        public const string StreetHintPillText = "Pick a corner to play.";
+        // A11Y18-05: yardımcı tutorial satırı krem üzerinde ≥4.5:1 (ölçülen Ink600
+        // ince glifte 3.4–4.0'a düşüyordu; bu koyu ton ~8:1).
+        public static readonly Color TutorialHintColor = UiTheme.Hex("3B495A");
+
+        public static bool ShouldShowStreetHintPill(bool streetScene, bool disabledInSettings, bool bubbleVisible)
+        {
+            return streetScene && disabledInSettings && !bubbleVisible;
+        }
+
         // FIX-17 (BUG-R10-07 kök nedeni): TMP'de maxVisibleLines = 0 "hiç satır
         // görünmez" demektir (karakter köşeleri sıfıra çekilir, gövde tamamen
         // kaybolur). Gövde metni için büyük bir üst sınır kullanılır.
@@ -641,10 +654,12 @@ namespace HouseEdge.UI
             bool compactDismissible = sceneName != SceneNames.Venue && CompactHintDismissible(sceneName, step);
             bool dismissed = step != null && !string.IsNullOrEmpty(_dismissedStepId)
                 && _dismissedStepId == step.Id && compactDismissible;
+            bool disabledInSettings = IsDisabledInSettings;
             bool show = ShouldShowBubble(approvedScene, hasStep,
-                _tutorial != null && _tutorial.IsComplete, IsDisabledInSettings, enabled, blocking, hasText)
+                _tutorial != null && _tutorial.IsComplete, disabledInSettings, enabled, blocking, hasText)
                 && !dismissed;
             _bubbleRoot.SetActive(show);
+            ApplyStreetHintPill(sceneName == SceneNames.Street, disabledInSettings, show);
             if (!show) return;
 
             Sprite portrait = ResolvePortrait(step.PortraitId);
@@ -712,6 +727,30 @@ namespace HouseEdge.UI
                 if (detailCard == null || detailCard.activeInHierarchy) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// HCI18-09: statik "Pick a corner to play." kapsülü tutorial balonuyla aynı
+        /// talimatı tekrar etmesin; tutorial aktifken/tamamlanmışken gizlenir. Yalnız
+        /// Ayarlar'da ipuçları kapatıldığında yedek olarak görünür.
+        /// </summary>
+        private void ApplyStreetHintPill(bool streetScene, bool disabledInSettings, bool bubbleVisible)
+        {
+            if (_streetPanel == null) return;
+            bool show = ShouldShowStreetHintPill(streetScene, disabledInSettings, bubbleVisible);
+            Transform root = _streetPanel.transform;
+            Transform pill = root.Find("HintPill");
+            Transform text = root.Find("HintText");
+            if (pill != null && pill.gameObject.activeSelf != show) pill.gameObject.SetActive(show);
+            if (text != null)
+            {
+                if (show)
+                {
+                    TextMeshProUGUI label = text.GetComponent<TextMeshProUGUI>();
+                    if (label != null) label.text = StreetHintPillText;
+                }
+                if (text.gameObject.activeSelf != show) text.gameObject.SetActive(show);
+            }
         }
 
         private void ResolveModalScope()
@@ -923,7 +962,7 @@ namespace HouseEdge.UI
             _bodyText.textWrappingMode = TextWrappingModes.Normal;
             _bodyText.overflowMode = TextOverflowModes.Overflow;
 
-            _hintText = MakeText(bubble.transform, "HintText", "", 18f, TextAlignmentOptions.TopLeft, UiTheme.Ink600);
+            _hintText = MakeText(bubble.transform, "HintText", "", 18f, TextAlignmentOptions.TopLeft, TutorialHintColor);
             Place(_hintText.rectTransform, new Vector2(154f, 14f), new Vector2(500f, 56f));
             _hintText.textWrappingMode = TextWrappingModes.Normal;
             _hintText.overflowMode = TextOverflowModes.Truncate;

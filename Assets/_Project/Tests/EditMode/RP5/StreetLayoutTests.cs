@@ -262,6 +262,34 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void StreetHintPillPolicy_HidesWhileTutorialActiveOrComplete_FallbackOnlyWhenTipsDisabled()
+        {
+            // HCI18-09: statik "Pick a corner to play." kapsülü balon görünürken,
+            // tutorial tamamlanmışken veya normal oyunda tekrar etmez; yalnız
+            // Ayarlar'da ipuçları kapatıldığında yedek ipucu olarak görünür.
+            Assert.IsFalse(TutorialController.ShouldShowStreetHintPill(true, false, true),
+                "tutorial balonu açıkken statik kapsül gizli");
+            Assert.IsFalse(TutorialController.ShouldShowStreetHintPill(true, false, false),
+                "tutorial tamamlanınca/aktifken kapsül gizli (Night 7 dahil)");
+            Assert.IsTrue(TutorialController.ShouldShowStreetHintPill(true, true, false),
+                "ipuçları ayarlardan kapatılınca yedek ipucu görünür");
+            Assert.IsFalse(TutorialController.ShouldShowStreetHintPill(false, true, false),
+                "diğer sahnelerde sokak kapsülü yok");
+            Assert.IsFalse(TutorialController.ShouldShowStreetHintPill(true, true, true));
+            Assert.AreEqual("Pick a corner to play.", TutorialController.StreetHintPillText);
+        }
+
+        [Test]
+        public void TutorialHintColor_ReachesContrastOnCream()
+        {
+            float ratio = HouseEdge.UI.Theme.UiTheme.ContrastRatio(
+                TutorialController.TutorialHintColor, HouseEdge.UI.Theme.UiTheme.Cream100);
+            Assert.GreaterOrEqual(ratio, 7f, "A11Y18-05: tutorial yardımcı satırı kremde ≥7:1 (ölçülen ~8:1)");
+            Assert.AreNotEqual(HouseEdge.UI.Theme.UiTheme.Ink600, TutorialController.TutorialHintColor,
+                "eski düşük kontrastlı Ink600 kullanılmaz");
+        }
+
+        [Test]
         public void TutorialBubblePolicyHidesDuringAnyBlockingOverlay()
         {
             Assert.IsTrue(TutorialController.ShouldShowBubble(true, true, false, false, true, false));

@@ -217,6 +217,11 @@ namespace HouseEdge.Tests.UIG3
             Assert.AreEqual(3f * 156f, total, 0.01f);
             Assert.AreEqual(8f, BuildCatalogRules.StatChipGap, 0.01f);
             float rowBottom = BuildCatalogRules.StatRowTop + BuildCatalogRules.StatChipHeight;
+            Assert.LessOrEqual(rowBottom, BuildCatalogRules.FixedCostsTop,
+                "HCI18-20 sabit gider satırı istatistik karolarına binmez");
+            Assert.LessOrEqual(BuildCatalogRules.FixedCostsTop + BuildCatalogRules.FixedCostsHeight,
+                BuildCatalogRules.ContextRowTop, "sabit gider satırı bağlam satırına binmez");
+            Assert.GreaterOrEqual(BuildCatalogRules.FixedCostsFontSize, 14f, "sabit gider dökümü okunur boyut");
             Assert.LessOrEqual(rowBottom, BuildCatalogRules.ContextRowTop, "istatistik satırı bağlam satırına binmez");
             Assert.LessOrEqual(BuildCatalogRules.ContextRowTop + BuildCatalogRules.ContextRowHeight,
                 BuildCatalogRules.StatusHeight, "bağlam satırı durum bölgesinin içinde kalır");

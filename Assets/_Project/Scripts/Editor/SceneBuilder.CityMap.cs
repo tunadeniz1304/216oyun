@@ -385,8 +385,10 @@ namespace HouseEdge.Editor
 
             // ------------------------------------------------------------
             // 5) Sag sutun: CITY LEADERBOARD (navy + altin cerceve)
+            // HCI18-R4: baslik/ikon 9-slice altin cizgisinin (ust ~26..29 px) altinda,
+            // 32 px guvenli ust paydan baslar; satirlar ve alt yazi kart icine sigar.
             // ------------------------------------------------------------
-            float leaderboardHeight = 432f;
+            float leaderboardHeight = CityMapPanel.LeaderboardHeight;
             Image leaderboardCard = CityMapCard(ctx, canvasRoot, "CityLeaderboardCard", true,
                 CityMapRightX, CityMapTopY, CityMapRightWidth, leaderboardHeight);
             Transform leaderboard = leaderboardCard.transform;
@@ -399,12 +401,13 @@ namespace HouseEdge.Editor
                 icon.sprite = trophySprite;
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
-                PlaceFixed(iconObj, 18f, 15f, 28f, 28f);
+                PlaceFixed(iconObj, 18f, CityMapPanel.CardIconTop, CityMapPanel.CardIconSize, CityMapPanel.CardIconSize);
                 cardTitleX = 54f;
             }
             TextMeshProUGUI leaderboardTitle = CityMapText(ctx, leaderboard, "LeaderboardTitleText",
                 "CITY LEADERBOARD", 24f, TextAlignmentOptions.MidlineLeft, Color.white, true);
-            CityMapPlace(leaderboardTitle, cardTitleX, 12f, 460f - cardTitleX - 16f, 36f, true, true, false);
+            CityMapPlace(leaderboardTitle, cardTitleX, CityMapPanel.CardTitleTop, 460f - cardTitleX - 16f,
+                CityMapPanel.CardTitleHeight, true, true, false);
 
             var leaderboardRows = Child(leaderboard, "LeaderboardRows", typeof(RectTransform));
             RectTransform lrRect = leaderboardRows.GetComponent<RectTransform>();
@@ -414,20 +417,21 @@ namespace HouseEdge.Editor
             lrRect.offsetMax = Vector2.zero;
             for (int i = 0; i < 5; i++)
             {
-                float rowY = 54f + i * 66f;
+                float rowY = CityMapPanel.LeaderboardRowTop + i * CityMapPanel.LeaderboardRowPitch;
+                float rowH = CityMapPanel.LeaderboardRowHeight;
                 GameObject row = Child(leaderboardRows.transform, "LeaderboardRow" + (i + 1), typeof(RectTransform));
-                PlaceFixed(row, 16f, rowY, 428f, 60f);
+                PlaceFixed(row, 16f, rowY, 428f, rowH);
 
                 Image rowBorder = CityMapRoundedImage(ctx, row.transform, "RowBorder",
                     "ui_card_cream_a", "ui_pill_bg_a");
                 rowBorder.color = CityMapAlpha(UiTheme.AccentGold, 0.8f);
-                PlaceFixed(rowBorder.gameObject, 0f, 0f, 428f, 60f);
+                PlaceFixed(rowBorder.gameObject, 0f, 0f, 428f, rowH);
                 CityMapAddShadow(rowBorder.gameObject, 0.25f, -2f);
 
                 Image rowFill = CityMapRoundedImage(ctx, row.transform, "RowFill",
                     "ui_card_cream_a", "ui_pill_bg_a");
                 rowFill.color = UiTheme.ModalDimColor;
-                PlaceFixed(rowFill.gameObject, 2f, 2f, 424f, 56f);
+                PlaceFixed(rowFill.gameObject, 2f, 2f, 424f, rowH - 4f);
 
                 TextMeshProUGUI rankText = CityMapText(ctx, row.transform, "RankText", "#" + (i + 1),
                     22f, TextAlignmentOptions.MidlineLeft, UiTheme.AccentGold, true);
@@ -450,19 +454,19 @@ namespace HouseEdge.Editor
             }
             TextMeshProUGUI leaderboardFooter = CityMapText(ctx, leaderboard, "LeaderboardFooterText", "",
                 17f, TextAlignmentOptions.Center, CityMapAlpha(Color.white, 0.88f), false);
-            CityMapPlace(leaderboardFooter, 16f, 380f, 428f, 46f, false, true, false);
+            CityMapPlace(leaderboardFooter, 16f, CityMapPanel.LeaderboardFooterTop, 428f,
+                CityMapPanel.LeaderboardFooterHeight, false, true, false);
             leaderboardFooter.lineSpacing = -2f;
 
             // ------------------------------------------------------------
             // 6) Sag sutun: CITY MILESTONES (navy kart + 3 krem satir)
             // ------------------------------------------------------------
-            float milestonesTop = CityMapTopY + leaderboardHeight + CityMapCardGap;
-            // Satır kartının alt 7 px'i bombe (ui_card_cream_a); ödül satırı ve ilerleme
-            // çubuğu yüzde kalsın diye satır 100 px, kart 372 px (alt kenar 970, aksiyon
-            // çubuğuna 14 px = CityMapCardGap).
-            const float milestoneRowHeight = 100f;
-            const float milestoneRowStep = 104f;
-            float milestonesHeight = 372f;
+            float milestonesTop = CityMapTopY + leaderboardHeight + CityMapPanel.LeaderboardCardGap;
+            // HCI18-R4: baslik altin cizginin altinda (33..63); 3 satir 63..349,
+            // kart 360 px (alt kenar 970, aksiyon cubuguna 14 px = LeaderboardCardGap).
+            float milestoneRowHeight = CityMapPanel.MilestoneRowHeight;
+            float milestoneRowStep = CityMapPanel.MilestoneRowPitch;
+            float milestonesHeight = CityMapPanel.MilestonesHeight;
             Image milestonesCard = CityMapCard(ctx, canvasRoot, "CityMilestonesCard", true,
                 CityMapRightX, milestonesTop, CityMapRightWidth, milestonesHeight);
             Transform milestones = milestonesCard.transform;
@@ -475,12 +479,13 @@ namespace HouseEdge.Editor
                 icon.sprite = milestoneIconSprite;
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
-                PlaceFixed(iconObj, 18f, 14f, 28f, 28f);
+                PlaceFixed(iconObj, 18f, CityMapPanel.CardIconTop, CityMapPanel.CardIconSize, CityMapPanel.CardIconSize);
             }
             float milestonesTitleX = milestoneIconSprite != null ? 54f : 20f;
             TextMeshProUGUI milestonesTitle = CityMapText(ctx, milestones, "MilestonesTitleText",
                 "CITY MILESTONES", 24f, TextAlignmentOptions.MidlineLeft, Color.white, true);
-            CityMapPlace(milestonesTitle, milestonesTitleX, 11f, 460f - milestonesTitleX - 16f, 36f, true, true, false);
+            CityMapPlace(milestonesTitle, milestonesTitleX, CityMapPanel.CardTitleTop, 460f - milestonesTitleX - 16f,
+                CityMapPanel.CardTitleHeight, true, true, false);
 
             var milestonesRoot = Child(milestones, "MilestonesRoot", typeof(RectTransform));
             RectTransform msRect = milestonesRoot.GetComponent<RectTransform>();
@@ -492,7 +497,7 @@ namespace HouseEdge.Editor
             Color milestoneMutedInk = UiTheme.Hex("34465A");
             for (int i = 0; i < 3; i++)
             {
-                float rowY = 52f + i * milestoneRowStep;
+                float rowY = CityMapPanel.MilestoneRowTop + i * milestoneRowStep;
                 Image row = CityMapRoundedImage(ctx, milestonesRoot.transform, "MilestoneRow" + (i + 1),
                     "ui_card_cream_a", "ui_panel_frame_ai_a");
                 if (row.sprite == null) row.color = UiTheme.PanelColor;
@@ -518,7 +523,8 @@ namespace HouseEdge.Editor
                 CityMapPlace(rewardText, 46f, 63f, 220f, 19f, true, true, true, 13f);
                 rewardText.lineSpacing = -6f;
 
-                CityMapProgressBar(ctx, row.transform, "ProgressBg", 46f, 86f, 224f, 4f,
+                // HCI18-R4: satır 94 px; ilerleme çubuğu alt bombe (7 px) üstünde kalır (83+4=87).
+                CityMapProgressBar(ctx, row.transform, "ProgressBg", 46f, 83f, 224f, 4f,
                     CityMapAlpha(UiTheme.DimTextColor, 0.28f), UiTheme.Green700);
 
                 Image badgeBg = CityMapRoundedImage(ctx, row.transform, "BadgeBg",

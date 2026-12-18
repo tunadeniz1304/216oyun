@@ -363,9 +363,10 @@ namespace HouseEdge.UI
         public bool HasActiveTable { get { return ActiveTableCount > 0; } }
         public bool HasPlacedTable { get { return PlacedGameTableCount > 0; } }
         /// <summary>
-        /// Bloklayan madde yoksa true. Krupiyesiz masa açılışı engellemez
-        /// (NightController uyarısı korunur); yalnızca mekânsızlık ve
-        /// hiç masa yerleştirilmemiş olması geceyi açtırmaz.
+        /// HCI18-19: gece ancak hazırlık listesindeki her madde tamamsa açılır.
+        /// Mekân/masa/krupiye/çöp/güç eksikken OPEN NIGHT pasiftir ve panel
+        /// başlığında somut engel yazar; krupiyesiz masayla gece başlayıp
+        /// 3,5 sn'lik uyarı toast'ına düşmez. En az bir aktif masa zorunludur.
         /// </summary>
         public bool CanOpenNight
         {
@@ -373,9 +374,9 @@ namespace HouseEdge.UI
             {
                 for (int i = 0; i < Items.Count; i++)
                 {
-                    if (Items[i] != null && Items[i].IsBlocking && !Items[i].IsOk) return false;
+                    if (Items[i] != null && !Items[i].IsOk) return false;
                 }
-                return HasVenue && HasPlacedTable;
+                return HasVenue && HasPlacedTable && HasActiveTable;
             }
         }
 
@@ -392,8 +393,8 @@ namespace HouseEdge.UI
     /// <summary>
     /// H-20 hazır-oluş denetimi. Satırlar VenueSnapshotCalculator (gece anlık görüntüsü),
     /// oda çöp listeleri ve tadilat kayıtlarından türetilir; hiçbir durum değiştirilmez.
-    /// Bloklayan: mekân yokluğu ve hiç masa yerleştirilmemiş olması.
-    /// Uyarı: krupiyesiz masa, çöp, güç/tadilat (gece uyarıyla yine açılır).
+    /// HCI18-19: tüm satırlar engelleyicidir — mekân, aktif masa, krupiye, çöp veya
+    /// güç eksikken gece açılmaz; OPEN NIGHT pasif kalır ve neden panelde yazar.
     /// </summary>
     public static class PlanReadinessChecker
     {
@@ -468,7 +469,7 @@ namespace HouseEdge.UI
                 Id = "dealers",
                 Label = "Dealer assigned",
                 IsOk = result.MissingDealerCount == 0,
-                IsBlocking = false,
+                IsBlocking = true,
                 Detail = result.MissingDealerCount == 0
                     ? (result.DealerRequiredCount > 0 ? "All dealer tables staffed" : "No dealer table needs staff")
                     : result.MissingDealerCount + " table(s) closed tonight — assign a dealer"
@@ -478,7 +479,7 @@ namespace HouseEdge.UI
                 Id = "trash",
                 Label = "Trash cleared",
                 IsOk = result.TrashPileCount == 0,
-                IsBlocking = false,
+                IsBlocking = true,
                 Detail = result.TrashPileCount == 0
                     ? "No trash piles"
                     : result.TrashPileCount + " pile(s) block cells — use Clean trash"
@@ -488,7 +489,7 @@ namespace HouseEdge.UI
                 Id = "renovation",
                 Label = "Renovation / power",
                 IsOk = !powerWarning,
-                IsBlocking = false,
+                IsBlocking = true,
                 Detail = powerWarning
                     ? "Electrical needed: machine limit (" + machineLimit + ") reached"
                     : (result.CompletedRenovationCount > 0

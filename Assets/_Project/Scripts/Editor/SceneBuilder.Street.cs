@@ -109,7 +109,7 @@ namespace HouseEdge.Editor
             Rect hintLayout = StreetLayout.HintRect;
             var hintPill = MakePill(ctx, root, "HintPill");
             PlaceTopLeftFixed(hintPill.transform, hintLayout.x, hintLayout.y, hintLayout.width, hintLayout.height);
-            var hintText = MakeTextRole(ctx, root, "HintText", "Pick a corner to play.",
+            var hintText = MakeTextRole(ctx, root, "HintText", TutorialController.StreetHintPillText,
                 TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
             hintText.fontSize = StreetLayout.HintFontSize;
             hintText.fontStyle = FontStyles.Bold;
@@ -647,7 +647,8 @@ namespace HouseEdge.Editor
             // karıştırma (lift 18 px) sırasında bile ipucu/etiket spriteların üstüne binmesin.
             var shellObj = Child(visualRoot, "ShellVisual", typeof(RectTransform));
             AddRect(shellObj, visualRoot, "ShellVisual", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            var shellPrompt = MakeTextRole(ctx, shellObj.transform, "ShellPromptText", "Pick a cup to lift.",
+            var shellPrompt = MakeTextRole(ctx, shellObj.transform, "ShellPromptText",
+                StreetMiniTableView.ShellIdlePrompt,
                 TextRole.BodyL, TextAlignmentOptions.Center, PanelVariant.Navy, UiTheme.Light100);
             shellPrompt.fontSize = StreetMiniTableLayout.ShellPromptFontSize;
             shellPrompt.fontStyle = FontStyles.Bold;

@@ -268,15 +268,18 @@ namespace HouseEdge.UI
                 _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
                     + " · bet $" + min + "–$" + max
                     + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
-                string block = !handActive && _streetController != null
-                    ? _streetController.HandBlockReason(_selectedKind) : "";
+                // HCI18-11: el açıkken START HAND pasif ve etiketi "HAND IN PROGRESS"
+                // (parlak yeşil kalıp yanlışlıkla tıklanabilir sanılmasın).
+                string block = handActive
+                    ? StreetMiniTableView.HandInProgressLabel
+                    : (_streetController != null ? _streetController.HandBlockReason(_selectedKind) : "");
                 _tableView.SetStartHandBlocked(BlockedStartLabel(block));
                 _tableView.SetBetInfo(_bet, min, max, cash, !handActive);
             }
         }
 
         /// <summary>Kilitli START HAND düğmesinin üzerinde okunan kısa neden.</summary>
-        private static string BlockedStartLabel(string reasonCode)
+        public static string BlockedStartLabel(string reasonCode)
         {
             switch (reasonCode)
             {
@@ -284,6 +287,7 @@ namespace HouseEdge.UI
                     + StreetGameRules.MaxHandsPerGamePerNight + " HANDS PLAYED";
                 case "night_hand_limit_reached": return "NO HANDS LEFT";
                 case "game_closed_tonight": return "CLOSED TONIGHT";
+                case StreetMiniTableView.HandInProgressLabel: return StreetMiniTableView.HandInProgressLabel;
                 default: return "";
             }
         }
@@ -292,7 +296,12 @@ namespace HouseEdge.UI
 
         private void OnStartHandClicked()
         {
-            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction) return;
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction)
+            {
+                // Buton pasifken normalde buraya gelinmez; programatik çağrıda da sessiz yutma.
+                Toast("Finish this hand first — or cheat your way out of it.");
+                return;
+            }
             AudioManager.Click();
             if (_streetController == null) { Toast("This table isn't ready yet — try again in a moment."); return; }
             int bet = StreetBetChips.Clamp(_bet, MinBetNow(), MaxBetNow());

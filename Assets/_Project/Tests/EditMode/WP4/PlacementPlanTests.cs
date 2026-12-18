@@ -235,7 +235,7 @@ namespace HouseEdge.Tests.WP4
         }
 
         [Test]
-        public void Readiness_DealerlessTable_WarnsButDoesNotBlockOpening()
+        public void Readiness_DealerlessTable_BlocksOpeningWithReason()
         {
             BuildVenueService.TryBuyAndPlace(_state, _venue, _room,
                 "hilo_table", ItemQuality.Standard, 0, 0, 0, _catalog);
@@ -245,17 +245,20 @@ namespace HouseEdge.Tests.WP4
             Assert.AreEqual(1, result.MissingDealerCount);
             Assert.AreEqual(0, result.ActiveTableCount);
             Assert.AreEqual(1, result.PlacedGameTableCount);
-            // Masa var ama krupiyesiz: NightController uyarısıyla gece açılır.
-            Assert.IsTrue(result.CanOpenNight);
+            // HCI18-19: krupiyesiz masa geceyi açtırmaz; OPEN NIGHT pasif kalır,
+            // panel başlığı somut nedeni yazar (3,5 sn toast'a düşmez).
+            Assert.IsFalse(result.CanOpenNight);
+            Assert.AreEqual("dealers", result.FirstBlockingFailure().Id);
+            Assert.AreEqual("NOT READY · Assign a dealer first", PlanPanelController.FormatReadinessHeading(result));
 
             PlanReadinessItem dealers = result.Items.Find(i => i.Id == "dealers");
             Assert.IsNotNull(dealers);
             Assert.IsFalse(dealers.IsOk);
-            Assert.IsFalse(dealers.IsBlocking);
+            Assert.IsTrue(dealers.IsBlocking);
         }
 
         [Test]
-        public void Readiness_WithDealerTableAndTrash_CanOpenWithWarning()
+        public void Readiness_WithDealerTableAndTrash_BlocksUntilTrashCleared()
         {
             AddDealer("dealer_1", 40, 3);
             BuildVenueService.TryBuyAndPlace(_state, _venue, _room,
@@ -266,13 +269,28 @@ namespace HouseEdge.Tests.WP4
             Assert.AreEqual(1, result.ActiveTableCount);
             Assert.AreEqual(0, result.MissingDealerCount);
             Assert.AreEqual(1, result.TrashPileCount);
-            // Çöp uyarısı açılışı engellemez (NightController davranışı korunur).
-            Assert.IsTrue(result.CanOpenNight);
+            Assert.IsFalse(result.CanOpenNight);
+            Assert.AreEqual("trash", result.FirstBlockingFailure().Id);
+            Assert.AreEqual("NOT READY · Clean the trash first", PlanPanelController.FormatReadinessHeading(result));
 
             PlanReadinessItem trash = result.Items.Find(i => i.Id == "trash");
             Assert.IsNotNull(trash);
             Assert.IsFalse(trash.IsOk);
-            Assert.IsFalse(trash.IsBlocking);
+            Assert.IsTrue(trash.IsBlocking);
+
+            _room.BlockedCells.Clear();
+            PlanReadinessResult ready = PlanReadinessChecker.Evaluate(_state, _venue, _catalog);
+            Assert.IsTrue(ready.CanOpenNight, "dealer + aktif masa + temiz oda hazır");
+            Assert.AreEqual("READY TO OPEN?", PlanPanelController.FormatReadinessHeading(ready));
+            Assert.IsNull(ready.FirstBlockingFailure());
+        }
+
+        [Test]
+        public void Readiness_NoPlacedTable_HeadingSaysPlaceTableFirst()
+        {
+            PlanReadinessResult result = PlanReadinessChecker.Evaluate(_state, _venue, _catalog);
+            Assert.IsFalse(result.CanOpenNight);
+            Assert.AreEqual("NOT READY · Place a table first", PlanPanelController.FormatReadinessHeading(result));
         }
 
         [Test]
@@ -291,6 +309,9 @@ namespace HouseEdge.Tests.WP4
             PlanReadinessItem renovation = result.Items.Find(i => i.Id == "renovation");
             Assert.IsNotNull(renovation);
             Assert.IsFalse(renovation.IsOk);
+            Assert.IsTrue(renovation.IsBlocking);
+            Assert.IsFalse(result.CanOpenNight);
+            Assert.AreEqual("NOT READY · Add electricity first", PlanPanelController.FormatReadinessHeading(result));
             StringAssert.Contains("Electrical needed", renovation.Detail);
         }
 
@@ -347,6 +368,14 @@ namespace HouseEdge.Tests.WP4
             string text = TonightEstimateCalculator.Format(estimate);
             StringAssert.Contains("Tonight's estimate", text);
             StringAssert.Contains("4 customers", text);
+
+            // HCI18-20: gelir-net farkı sabit gider dökümüyle görünür; tek kaynak estimate.
+            string breakdown = PlanPanelController.FormatFixedCostsBreakdown(estimate);
+            Assert.AreEqual(estimate.Rent + estimate.Wages + estimate.Electricity + estimate.Agreements,
+                estimate.FixedExpenses);
+            StringAssert.Contains("Fixed costs: " + HudTextFormatter.FormatCash(estimate.FixedExpenses) + "/night", breakdown);
+            StringAssert.Contains("Rent " + HudTextFormatter.FormatCash(estimate.Rent), breakdown);
+            StringAssert.Contains("Wages " + HudTextFormatter.FormatCash(estimate.Wages), breakdown);
         }
 
         [Test]

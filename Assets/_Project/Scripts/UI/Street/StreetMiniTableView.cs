@@ -618,9 +618,15 @@ namespace HouseEdge.UI
         public const float ActionIdleBorderWidth = 1.5f;
         public const float ActionHighlightBorderWidth = 3f;
 
-        // Başlamış elde CHEAT açıkken START HAND kilitlenir; yeşil zemin koyu metinle
-        // okunur kalsın diye devre dışı tonu hafif tutulur (Green500 × 0.94 / Ink900 = 4.72:1).
-        public static readonly Color DisabledGreenTint = new Color(0.94f, 0.94f, 0.94f, 1f);
+        // HCI18-11 / A11Y18-04: START HAND aktifken koyu mürekkep parlak gloss
+        // gövdede 2.85:1 kalıyordu; krem metin gerçek gövdede ~4.5:1, gloss
+        // şeridinde ≥3.0 (24 bold büyük metin). Pasifken (el açık/limit/kilit)
+        // yeşil aktif gibi görünmez: desatüre koyu yeşil-gri zemin + açık gri
+        // etiket (Green500 × tint = #354A49; Light100 ile ~6.2:1, Cream ~8.3:1).
+        public static readonly Color StartHandActiveForeground = UiTheme.Cream100;
+        public static readonly Color StartHandActiveBodyColor = UiTheme.Hex("277D48");
+        public static readonly Color DisabledActionForeground = UiTheme.Hex("D5DDE3");
+        public static readonly Color DisabledGreenTint = new Color(0.72f, 0.42f, 0.68f, 0.80f);
 
         // Kupalar yalnız "Pick a cup" anında tıklanır; geri kalan zamanda (boşta,
         // karıştırma, açılış) Button varsayılan disabledColor'ı (alfa 0.5) kupaları
@@ -628,9 +634,11 @@ namespace HouseEdge.UI
         public static readonly Color CupDisabledTint = Color.white;
 
         public const string StartHandLabel = "START HAND";
+        public const string HandInProgressLabel = "HAND IN PROGRESS";
 
         // V60: üç kâğıt masa ipucu durumları tek kaynaktan; sonuçtan sonra eski
-        // "Pick a cup to lift." metni kalmaz.
+        // "Pick a cup to lift." metni kalmaz. HCI18-13: el öncesi/boşta ipucu
+        // "Choose a bet and press START HAND."; kupa kaldırma yalnız el içinde.
         public const string ShellIdlePrompt = "Choose a bet and press START HAND.";
         public const string ShellShufflePrompt = "Watch the cups...";
         public const string ShellPickPrompt = "Pick a cup to lift.";
@@ -1415,7 +1423,7 @@ namespace HouseEdge.UI
             StyleBetRailControls();
 
             StyleCapsuleButton(transform.Find("StartHandButton"), ThemeSprite("BtnGreen"),
-                UiTheme.Ink900, 24f, "IconPlay", 42f, 12f, true);
+                StartHandActiveForeground, 24f, "IconPlay", 42f, 12f, true);
             PlaceFixedNode(transform.Find("StartHandButton"), StreetMiniTableLayout.StartHandButton);
 
             PlaceFixedNode(_maxBetText != null ? _maxBetText.transform : null, StreetMiniTableLayout.MaxBetText);
@@ -1439,9 +1447,11 @@ namespace HouseEdge.UI
             if (startButton != null)
             {
                 ColorBlock colors = startButton.colors;
-                colors.disabledColor = StreetMiniTableView.DisabledGreenTint;
+                colors.disabledColor = Color.white;
+                colors.colorMultiplier = 1f;
                 startButton.colors = colors;
             }
+            ApplyStartHandVisual(startButton == null || startButton.interactable);
 
             StyleGuessButton(_underImage, _underLabel, false, _underSkin);
             StyleGuessButton(_overImage, _overLabel, false, _overSkin);
@@ -3040,6 +3050,7 @@ namespace HouseEdge.UI
                 var label = buttons[i].GetComponentInChildren<TextMeshProUGUI>(true);
                 // Yeni üretilen düğmeler aynı etiketle gelse bile yeniden stillenir.
                 signature.Append(buttons[i].GetEntityId().ToString()).Append(':')
+                    .Append(buttons[i].interactable ? '1' : '0').Append(':')
                     .Append(label != null ? label.text : buttons[i].name).Append('|');
             }
             string sig = signature.ToString();
@@ -3072,6 +3083,7 @@ namespace HouseEdge.UI
                 if (label != null) labelText = label.text ?? "";
                 string lower = labelText.ToLowerInvariant();
                 bool isRoll = lower.Contains("roll");
+                bool enabled = button.interactable;
                 Color bg = ActionButtonBackground(labelText);
                 Color fg = ActionButtonForeground(labelText);
 
@@ -3136,6 +3148,19 @@ namespace HouseEdge.UI
                             image.color = bg;
                         }
                     }
+                    // HCI18-11: pasif aksiyon (çağrı seçilmeden Roll dice) aktif yeşil
+                    // görünmesin — desatüre koyu ton, açık gri etiket, tıklanamaz.
+                    image.color = enabled ? image.color : DisabledGreenTint;
+                }
+                ColorBlock actionColors = button.colors;
+                actionColors.disabledColor = Color.white;
+                actionColors.colorMultiplier = 1f;
+                button.colors = actionColors;
+                if (!enabled)
+                {
+                    // CanvasRenderer'ı yeni disabled tonuyla tazele (eski 0.75 gri kalmasın).
+                    button.interactable = true;
+                    button.interactable = false;
                 }
                 var outline = button.GetComponent<Outline>();
                 if (outline == null) outline = button.gameObject.AddComponent<Outline>();
@@ -3147,7 +3172,8 @@ namespace HouseEdge.UI
                 if (label != null)
                 {
                     StyleText(label, isRoll ? StreetMiniTableLayout.ActionFontSizeRoll : StreetMiniTableLayout.ActionFontSize,
-                        StreetMiniTableLayout.ActionFontSizeMin, fg, TextAlignmentOptions.Center, FontStyles.Bold, false, true);
+                        StreetMiniTableLayout.ActionFontSizeMin, enabled ? fg : DisabledActionForeground,
+                        TextAlignmentOptions.Center, FontStyles.Bold, false, true);
                     var labelRect = label.rectTransform;
                     labelRect.anchorMin = Vector2.zero;
                     labelRect.anchorMax = Vector2.one;
@@ -3316,8 +3342,40 @@ namespace HouseEdge.UI
             // V66: raf pasif olduğu için kapalı fiş solmaz; etkileşimli alttaki
             // sıra zaten SetBetControlAvailable ile opaklıkla pasifleşir.
             UiLookup.SetActive(transform, "StartHandButton", StreetMiniTableLayout.StartHandButtonVisible(editable));
-            SetButtonInteractable("StartHandButton", editable && maxBet >= minBet
-                && string.IsNullOrEmpty(_startHandBlockedLabel));
+            bool canStartHand = editable && maxBet >= minBet && string.IsNullOrEmpty(_startHandBlockedLabel);
+            SetButtonInteractable("StartHandButton", canStartHand);
+            ApplyStartHandVisual(canStartHand);
+        }
+
+        /// <summary>
+        /// HCI18-11: START HAND görünümü etkileşim durumuyla tek kaynaktan senkron.
+        /// Aktif: parlak yeşil + krem etiket; pasif (el açık / limit / kilit):
+        /// desatüre koyu zemin + açık gri etiket, tıklanamaz. Sahne koyu
+        /// ColorTint disabled rengini kullanmadığı için zemin Image.color ile verilir.
+        /// </summary>
+        private void ApplyStartHandVisual(bool interactable)
+        {
+            Transform start = transform.Find("StartHandButton");
+            if (start == null) return;
+            var image = start.GetComponent<Image>();
+            if (image != null) image.color = interactable ? Color.white : DisabledGreenTint;
+            Color foreground = interactable ? StartHandActiveForeground : DisabledActionForeground;
+            TextMeshProUGUI label = UiLookup.FindText(start, "Label");
+            if (label != null) label.color = foreground;
+            Transform icon = start.Find("TblButtonIcon");
+            if (icon != null)
+            {
+                var iconImage = icon.GetComponent<Image>();
+                if (iconImage != null) iconImage.color = foreground;
+            }
+            Button button = start.GetComponent<Button>();
+            if (button != null)
+            {
+                ColorBlock colors = button.colors;
+                colors.disabledColor = Color.white;
+                colors.colorMultiplier = 1f;
+                button.colors = colors;
+            }
         }
 
         /// <summary>

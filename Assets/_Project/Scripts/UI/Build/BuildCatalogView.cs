@@ -322,13 +322,15 @@ namespace HouseEdge.UI
         public const float HeaderTop = 8f;
         public const float HeaderHeight = 52f;
         public const float StatusTop = 64f;
-        public const float StatusHeight = 192f;
+        // HCI18-20: 192 -> 198 px; sabit gider döküm satırı (FixedCostsText) sığar,
+        // StatusTop + StatusHeight = 262 = PrimaryTabsTop (taşma yok).
+        public const float StatusHeight = 198f;
         public const float StatusPadLeft = 0f;
         public const float StatusPadRight = 0f;
         public const float StatusColumnGap = 8f;
         public const float ReadinessHeadingTop = 0f;
         public const float ReadinessHeadingHeight = 20f;
-        public const float ReadinessTilesTop = 22f;
+        public const float ReadinessTilesTop = 20f;
         public const float PrimaryTabsTop = 262f;
         public const float PrimaryTabHeight = 44f;
         public const float PrimaryTabGap = 6f;
@@ -357,7 +359,7 @@ namespace HouseEdge.UI
         public const float ChipWidth = 238f;
         public const float ChipHeight = 24f;
         public const float ChipGapY = 8f;
-        public const float ChipRowTop = 22f;
+        public const float ChipRowTop = 20f;
         public const float ChipIconSize = 12f;
         public const float ChipMedalSize = 18f;
         public const float ChipIconLeft = 10f;
@@ -368,8 +370,8 @@ namespace HouseEdge.UI
 
         // --- Gece istatistik madalyonları (kişi / ciro / net; eşit 3 karo) ---
         public const int StatChipCount = 3;
-        public const float StatRowTop = 116f;
-        public const float StatChipHeight = 44f;
+        public const float StatRowTop = 110f;
+        public const float StatChipHeight = 40f;
         public const float StatChipGap = 8f;
         public const float StatChipWidth = 156f;
         public const float StatGuestsWidth = 156f;
@@ -383,9 +385,14 @@ namespace HouseEdge.UI
         public const float StatValueFontSize = 18f;
         public const float StatLabelFontSize = 15f;
 
-        // --- Seçili eşya / ipucu şeridi (yumuşak lacivert şerit, 26 px) ---
-        public const float ContextRowTop = 166f;
-        public const float ContextRowHeight = 26f;
+        // --- HCI18-20: sabit gider döküm satırı (Rent + Wages + Electricity + Agreements) ---
+        public const float FixedCostsTop = 152f;
+        public const float FixedCostsHeight = 20f;
+        public const float FixedCostsFontSize = 15f;
+
+        // --- Seçili eşya / ipucu şeridi (yumuşak lacivert şerit, 24 px) ---
+        public const float ContextRowTop = 174f;
+        public const float ContextRowHeight = 24f;
         public const float ContextIconSize = 16f;
         public const float ContextIconLeft = 10f;
         public const float ContextTextLeft = 32f;

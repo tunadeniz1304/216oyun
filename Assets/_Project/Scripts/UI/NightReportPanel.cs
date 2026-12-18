@@ -147,6 +147,21 @@ namespace HouseEdge.UI
         public static readonly UiLayoutRect NotesColumn =
             new UiLayoutRect(RightColumnLeft, MilestoneNotesTop, RightColumnWidth, MilestoneNotesHeight);
 
+        // HCI-R4-01 / ART18-04: report_decor_frame'in sağ-alt banknot/altın
+        // yoğunluğu "Decisions/Next goal/Milestones" notları ve "Total Cash"
+        // metninin arkasına düşüyordu. Bu koyu güvenli zemin (dekor çerçevenin
+        // iç rengi) dekoru maskeler; not sütunu ve Total Cash rect'i içinde
+        // en az 8 px güvenli payla kalır. Layout/hesap değişmez, yalnız görünüm.
+        public const float SafeBackdropLeft = 748f;
+        public const float SafeBackdropTop = 540f;
+        public const float SafeBackdropWidth = 424f;
+        public const float SafeBackdropHeight = 214f;
+        public static readonly Color SafeBackdropColor = UiTheme.Hex("18202D");
+        public static readonly UiLayoutRect SafeBackdropRect =
+            new UiLayoutRect(SafeBackdropLeft, SafeBackdropTop, SafeBackdropWidth, SafeBackdropHeight);
+        public static readonly UiLayoutRect TotalCashRect =
+            new UiLayoutRect(RightColumnLeft, TotalCashTop, RightColumnWidth, TotalCashHeight);
+
         /// <summary>Gösterilen milestone yıldızlarının toplam grup genişliği (0 ise 0).</summary>
         public static float MilestoneIconGroupWidth(int count)
         {

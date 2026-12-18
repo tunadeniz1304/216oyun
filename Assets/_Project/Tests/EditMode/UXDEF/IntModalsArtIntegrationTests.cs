@@ -215,6 +215,30 @@ namespace HouseEdge.Tests.UXDEF
             UiLayoutRect four = NightReportPanel.MilestoneTextRect(NightReportPanel.MaxMilestoneBadges,
                 NightReportPanel.NotesColumn);
             Assert.GreaterOrEqual(four.Width, 320f);
+
+            // HCI-R4-01 / ART18-04: sağ-alt dekor (banknot/altın) notları ve Total Cash'i
+            // örtmesin; koyu güvenli zemin ikisini de en az 8 px payla içerir.
+            UiLayoutRect safe = NightReportPanel.SafeBackdropRect;
+            UiLayoutRect cash = NightReportPanel.TotalCashRect;
+            UiLayoutRect notes = NightReportPanel.NotesColumn;
+            Assert.IsTrue(safe.Inside(new UiLayoutRect(0f, 0f, NightReportPanel.ReportPanelWidth, 780f)),
+                "güvenli zemin rapor paneli içinde");
+            Assert.LessOrEqual(cash.X - safe.X, 12f + 0.01f);
+            Assert.LessOrEqual(safe.Right - cash.Right, 12f + 0.01f);
+            Assert.GreaterOrEqual(cash.X, safe.X + 8f, "Total Cash sol güvenli pay");
+            Assert.GreaterOrEqual(safe.Right - cash.Right, 8f, "Total Cash sağ güvenli pay");
+            Assert.GreaterOrEqual(cash.Y, safe.Y + 8f);
+            Assert.GreaterOrEqual(safe.Bottom - cash.Bottom, 8f);
+            Assert.GreaterOrEqual(notes.X, safe.X + 8f, "not sütunu sol güvenli pay");
+            Assert.GreaterOrEqual(safe.Right - notes.Right, 8f, "not sütunu sağ güvenli pay");
+            Assert.GreaterOrEqual(notes.Y, safe.Y + 8f);
+            Assert.GreaterOrEqual(safe.Bottom - notes.Bottom, 8f);
+            Assert.AreNotEqual(safe.Y, cash.Y, "dekor maskesi sabit güvenli zemin");
+            Color backdrop = NightReportPanel.SafeBackdropColor;
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.Light100, backdrop), 4.5f,
+                "not/Total Cash açık metni koyu güvenli zeminde okunur");
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.ModalMuted, backdrop), 4.5f,
+                "rapor not metni güvenli zeminde ≥4.5:1");
         }
 
         // ------------------------------------------------------------ personel
@@ -333,6 +357,7 @@ namespace HouseEdge.Tests.UXDEF
                 "SceneBuilder.Modals.cs");
             string source = File.ReadAllText(path);
             StringAssert.Contains("ReportDecorFrame", source);
+            StringAssert.Contains("ReportSafeBackdrop", source);
             StringAssert.Contains("ResultStamp", source);
             StringAssert.Contains("stampProfitSprite", source);
             StringAssert.Contains("reportIconIncome", source);

@@ -2029,6 +2029,15 @@ namespace HouseEdge.Editor
             decorFrameRect.anchorMax = Vector2.one;
             decorFrameRect.offsetMin = Vector2.zero;
             decorFrameRect.offsetMax = Vector2.zero;
+            // HCI-R4-01 / ART18-04: sağ-alt dekor (banknot/altın) notlar ve Total Cash
+            // metinlerinin arkasına binmesin — dekor çerçevenin iç rengiyle aynı
+            // koyu güvenli zemin dekorun üstüne, içerik kartlarının/metinlerin altına.
+            var decorSafeBackdrop = MakeNavySubCard(ctx, panel, "ReportSafeBackdrop",
+                NightReportPanel.SafeBackdropColor);
+            decorSafeBackdrop.raycastTarget = false;
+            PlaceTopLeft(decorSafeBackdrop.transform, NightReportPanel.SafeBackdropLeft,
+                NightReportPanel.SafeBackdropTop, NightReportPanel.SafeBackdropWidth,
+                NightReportPanel.SafeBackdropHeight);
             AddModalHeader(ctx, panel, "END OF NIGHT REPORT", UiTheme.HudMoonIconKey, true);
 
             // Sol sütun: INCOME

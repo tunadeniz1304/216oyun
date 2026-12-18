@@ -56,7 +56,7 @@ namespace HouseEdge.Simulation
             {
                 Step("welcome", TutorialTrigger.ManualNext, NeutralPortraitId, true,
                     "Welcome to the wet end of the harbor, kid. I'm Kara Necmi. Around here, luck finds the brave — and the quick.",
-                    "Press Got it, then pick a corner game."),
+                    "Press GOT IT, then pick a street game."),
                 Step("pick_spot", TutorialTrigger.GameSelected, TeasingPortraitId, false,
                     "See those corners? Cards, craps, shells, high card. Pick one and step up like you own the pavement.",
                     "Click a street game, then set your bet."),
@@ -86,7 +86,7 @@ namespace HouseEdge.Simulation
                     "Press Open the night in the Plan panel."),
                 Step("read_report", TutorialTrigger.ReportShown, NeutralPortraitId, true,
                     "Last lesson: read the report. Every dollar tells you who fed you and who nicked you. Now go make the harbor rich — starting with yourself.",
-                    "Skim the night report, then press Got it.")
+                    "Skim the night report, then press GOT IT.")
             };
         }
 

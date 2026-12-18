@@ -33,6 +33,8 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _readinessText2;
         private TextMeshProUGUI _estimateText;
         private TextMeshProUGUI _placementHintText;
+        private TextMeshProUGUI _readinessHeading;
+        private TextMeshProUGUI _fixedCostsText;
 
         /// <summary>Hiçbir eşya seçili değilken bağlam satırında görünen ipucu.</summary>
         public const string IdleContextHint = "Pick a card below, then click a cell to place it.";
@@ -434,7 +436,6 @@ namespace HouseEdge.UI
             bool reportVisible = IsReportVisible();
             _reportHidden = reportVisible;
             bool showPanel = ShouldShowPlanPanel(_planExpanded, reportVisible);
-            if (_openNightButton != null) _openNightButton.interactable = inPlan && showPanel;
             UiLookup.SetText(_summaryText, SummaryLine(phase));
 
             UiLookup.SetText(_buildSummaryText, BuildSummary(state));
@@ -455,6 +456,12 @@ namespace HouseEdge.UI
             UiLookup.SetText(_placementHintText, CompactHintText());
             ApplyReadinessChips(_lastReadiness, activeVenue);
             ApplyEstimateChips(estimate);
+            // HCI18-19: OPEN NIGHT yalnız gerçekten açılabilirken aktiftir; başlık
+            // hazır değilse somut engeli söyler ("NOT READY · Assign a dealer first").
+            UiLookup.SetText(_readinessHeading, FormatReadinessHeading(_lastReadiness));
+            UiLookup.SetText(_fixedCostsText, FormatFixedCostsBreakdown(estimate));
+            if (_openNightButton != null)
+                _openNightButton.interactable = inPlan && showPanel && _lastReadiness.CanOpenNight;
             ApplyContextRow(_placementController);
             UpdateQualityButtonLabel();
             if (_cancelPlacementButton != null)
@@ -1720,6 +1727,60 @@ namespace HouseEdge.UI
             return HudTextFormatter.FormatCash(low) + separator + HudTextFormatter.FormatCash(high);
         }
 
+        /// <summary>
+        /// HCI18-19: durum kartı başlığı. Hazır değilken ilk engelleyici maddenin
+        /// kısa, eylem odaklı nedenini yazar; başlık "READY TO OPEN?" sorusuyla
+        /// çelişmez. OPEN NIGHT butonu bu durumda pasiftir.
+        /// </summary>
+        public static string FormatReadinessHeading(PlanReadinessResult result)
+        {
+            if (result == null) return "NOT READY · Check the venue";
+            if (result.CanOpenNight) return "READY TO OPEN?";
+            string reason = ReadinessBlockedReason(result);
+            return string.IsNullOrEmpty(reason) ? "NOT READY TO OPEN" : "NOT READY · " + reason;
+        }
+
+        /// <summary>Hazırlık eksikken gösterilen kısa engel nedeni (durum kartı başlığı/tooltip).</summary>
+        public static string ReadinessBlockedReason(PlanReadinessResult result)
+        {
+            if (result == null) return "";
+            for (int i = 0; i < result.Items.Count; i++)
+            {
+                PlanReadinessItem item = result.Items[i];
+                if (item == null || item.IsOk) continue;
+                switch (item.Id)
+                {
+                    case "venue": return "Buy a venue first";
+                    case "tables": return "Place a table first";
+                    case "dealers": return "Assign a dealer first";
+                    case "trash": return "Clean the trash first";
+                    case "renovation": return "Add electricity first";
+                    default: return string.IsNullOrEmpty(item.Label) ? "Finish preparation" : item.Label;
+                }
+            }
+            if (!result.HasVenue) return "Buy a venue first";
+            if (!result.HasPlacedTable) return "Place a table first";
+            if (!result.HasActiveTable) return "Assign a dealer first";
+            return "";
+        }
+
+        /// <summary>
+        /// HCI18-20: gelir ile net arasındaki farkın görünür dökümü. Yalnız
+        /// TonightEstimate'in mevcut alanlarını biçimler (hesap/denge değiştirmez):
+        /// Rent + Wages + Electricity + Agreements == FixedExpenses.
+        /// </summary>
+        public static string FormatFixedCostsBreakdown(TonightEstimate estimate)
+        {
+            if (estimate == null) return "";
+            var parts = new List<string>();
+            parts.Add("Fixed costs: " + HudTextFormatter.FormatCash(Mathf.Max(0, estimate.FixedExpenses)) + "/night");
+            if (estimate.Rent > 0) parts.Add("Rent " + HudTextFormatter.FormatCash(estimate.Rent));
+            if (estimate.Wages > 0) parts.Add("Wages " + HudTextFormatter.FormatCash(estimate.Wages));
+            if (estimate.Electricity > 0) parts.Add("Electricity " + HudTextFormatter.FormatCash(estimate.Electricity));
+            if (estimate.Agreements > 0) parts.Add("Agreements " + HudTextFormatter.FormatCash(estimate.Agreements));
+            return string.Join(" · ", parts.ToArray());
+        }
+
         private string CompactHintText()
         {
             PlacementModeController controller = _placementController;
@@ -1759,6 +1820,8 @@ namespace HouseEdge.UI
             _readinessText2 = UiLookup.FindText(transform, "ReadinessText2");
             _estimateText = UiLookup.FindText(transform, "TonightEstimateText");
             _placementHintText = UiLookup.FindText(transform, "PlacementHintText");
+            _readinessHeading = UiLookup.FindText(transform, "ReadinessHeading");
+            _fixedCostsText = UiLookup.FindText(transform, "FixedCostsText");
             _staffSummaryText = UiLookup.FindText(transform, "StaffSummaryText");
             _creditText = UiLookup.FindText(transform, "CreditText");
             _bribeText = UiLookup.FindText(transform, "BribeText");
