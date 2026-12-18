@@ -1355,15 +1355,22 @@ namespace HouseEdge.UI
         private void OnCleanTrashClicked()
         {
             if (EnsureBuildManager() == null) { Toast("Build manager is unavailable."); return; }
-            RoomInstanceState room = FirstRoom(_session.State);
-            if (room == null || room.BlockedCells == null || room.BlockedCells.Count == 0)
+            RoomInstanceState room = FirstRoomWithTrash(_session.State);
+            if (room == null)
             {
                 Toast("No trash piles to clean.");
                 return;
             }
             GridCellState cell = room.BlockedCells[0];
             BuildOperationResult result = _buildManager.TryCleanTrashPile(room, cell.X, cell.Y);
-            Toast(result != null && result.Success ? "Trash cleared." : "Could not clear the trash.");
+            string message;
+            if (result != null && result.Success) message = "Trash cleared.";
+            else if (result != null && result.ReasonCode == "insufficient_cash")
+                message = "Not enough cash to clean trash.";
+            else if (result != null && result.ReasonCode == "trash_not_found")
+                message = "No trash piles to clean.";
+            else message = "Could not clear the trash.";
+            Toast(message);
             if (_session != null) _session.RaiseStateChanged();
         }
 
@@ -1574,6 +1581,22 @@ namespace HouseEdge.UI
             VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
             if (venue == null || venue.Rooms.Count == 0) return null;
             return venue.Rooms[0];
+        }
+
+        /// <summary>
+        /// RB18-01 / FP-0: hazırlık çöp sayımı tüm odaları kapsar; temizleme
+        /// eylemi de ilk odada yığın yoksa çöpü olan ilk odayı temizler.
+        /// </summary>
+        private RoomInstanceState FirstRoomWithTrash(GameState state)
+        {
+            VenueInstanceState venue = _session != null ? _session.GetActiveVenue() : null;
+            if (venue == null || venue.Rooms == null) return null;
+            for (int i = 0; i < venue.Rooms.Count; i++)
+            {
+                RoomInstanceState room = venue.Rooms[i];
+                if (room != null && room.BlockedCells != null && room.BlockedCells.Count > 0) return room;
+            }
+            return null;
         }
 
         // BUG-R3-05: enum adi (MainHall/FrontParavan/...) butona oldugu gibi

@@ -3562,6 +3562,18 @@ namespace HouseEdge.SmokeTest
             }
         }
 
+        private static int FindTrashCleanupCost(IContentCatalog catalog)
+        {
+            if (catalog == null || catalog.Renovations == null) return 0;
+            for (int i = 0; i < catalog.Renovations.Count; i++)
+            {
+                RenovationDefinitionData renovation = catalog.Renovations[i];
+                if (renovation != null && renovation.Kind == RenovationKind.TrashCleanup)
+                    return Math.Max(0, renovation.Cost);
+            }
+            return 0;
+        }
+
         // r7: tier2/tier3 debug akislari icin yardimcilar.
         private static string CashTopUpTo(int target, string context)
         {
@@ -3952,6 +3964,24 @@ namespace HouseEdge.SmokeTest
                 Transform planRoot = planPanel != null ? planPanel.transform : null;
                 if (action == SmokeNightPrepAction.CleanTrash)
                 {
+                    // RB18-01 / FP-0: BAL18 sonrasi Slot $1.000 fiyatiyla smoke
+                    // kasasi temizlik ucretinin altinda kalabiliyor (trash=1,
+                    // cash=10); hazirlik gercek UI tiklamasiyla devam etsin diye
+                    // yalniz eksik temizlik butcesi debug nakitle tamamlanir.
+                    int cleanupCost = FindTrashCleanupCost(catalog);
+                    if (cleanupCost > 0 && state.Resources != null && s.ResourceEffects != null)
+                    {
+                        int remaining = Math.Max(1, readiness.TrashPileCount);
+                        int needed = cleanupCost * remaining;
+                        if (state.Resources.Cash < needed)
+                        {
+                            int cashBeforeTopUp = state.Resources.Cash;
+                            s.ResourceEffects.ApplyDelta(state, ResourceKind.Cash, needed - cashBeforeTopUp);
+                            FileLog("DEBUGCASH[" + context + "/clean-trash] top-up: cash "
+                                + cashBeforeTopUp + " -> " + state.Resources.Cash
+                                + " (remaining=" + remaining + ", cost=" + cleanupCost + ")");
+                        }
+                    }
                     yield return SelectPlanTabCo(planRoot, "TabRoomsButton", context);
                     Button clean = FindActiveButtonIn(planRoot, "CleanTrashButton");
                     if (!ClickActiveButton(clean, "clean trash [" + context + "]")) break;

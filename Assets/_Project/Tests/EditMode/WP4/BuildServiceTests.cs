@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
 using NUnit.Framework;
@@ -356,6 +357,46 @@ namespace HouseEdge.Tests.WP4
             BuildOperationResult placed = BuildVenueService.TryBuyAndPlace(state, venue, room,
                 "slot_machine", ItemQuality.Standard, 0, 0, 0, catalog);
             Assert.IsTrue(placed.Success);
+        }
+
+        [Test]
+        public void Trash_AllInitialPiles_AreInsideGridAndCleanable()
+        {
+            var catalog = Wp4TestData.MakeCatalog();
+            GameState state = Wp4TestData.MakeStateWithVenue(catalog, "venue_tier1_harbor", 100000);
+            VenueInstanceState venue = state.Venues[0];
+            RoomInstanceState room = venue.Rooms[0];
+            int initialPiles = room.BlockedCells.Count;
+            Assert.AreEqual(2, initialPiles);
+            var seen = new HashSet<long>();
+            for (int i = 0; i < initialPiles; i++)
+            {
+                GridCellState cell = room.BlockedCells[i];
+                Assert.GreaterOrEqual(cell.X, 0);
+                Assert.GreaterOrEqual(cell.Y, 0);
+                Assert.Less(cell.X, room.GridWidth);
+                Assert.Less(cell.Y, room.GridHeight);
+                long key = ((long)cell.X << 32) ^ (uint)cell.Y;
+                Assert.IsTrue(seen.Add(key), "ayni hucrede iki yigin olmamali");
+            }
+
+            int cashBefore = state.Resources.Cash;
+            int cleaned = 0;
+            while (room.BlockedCells.Count > 0)
+            {
+                GridCellState next = room.BlockedCells[0];
+                BuildOperationResult result = BuildVenueService.TryCleanTrashPile(
+                    state, venue, room, next.X, next.Y, catalog);
+                Assert.IsTrue(result.Success, "yigin temizlenebilmeli: (" + next.X + "," + next.Y + ")");
+                cleaned++;
+            }
+
+            Assert.AreEqual(initialPiles, cleaned);
+            Assert.AreEqual(0, room.BlockedCells.Count);
+            Assert.AreEqual(cashBefore - initialPiles * 30, state.Resources.Cash);
+            BuildOperationResult extra = BuildVenueService.TryCleanTrashPile(state, venue, room, 0, 0, catalog);
+            Assert.IsFalse(extra.Success);
+            Assert.AreEqual("trash_not_found", extra.ReasonCode);
         }
 
         [Test]
