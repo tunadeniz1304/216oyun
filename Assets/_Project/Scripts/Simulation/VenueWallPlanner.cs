@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
 
@@ -22,6 +23,18 @@ namespace HouseEdge.Simulation
     {
         public int RoomIndex;
         public RoomKind Room;
+        public bool Left;
+        public int GridX;
+        public int GridY;
+        public int Length;
+    }
+
+    /// <summary>
+    /// Aynı düz çizgi üzerinde bitişik oda duvar koşularının birleştirilmiş
+    /// geometrik parçası (oda başına ayrı ölçeklenen kopuk panelleri önler).
+    /// </summary>
+    public struct VenueWallSegment
+    {
         public bool Left;
         public int GridX;
         public int GridY;
@@ -69,10 +82,14 @@ namespace HouseEdge.Simulation
                 if (room.Width <= 0 || room.Height <= 0) continue;
 
                 // Sol (kuzey-batı) duvar: x = GridX kenarı, y boyunca Height hücre.
+                // Cutaway: arkasında (ekranda yukarısında, kuzey-batı çaprazında)
+                // başka bir oda hücresi olan duvar hücresi çizilmez; aksi halde ön
+                // plandaki odanın duvarı arkadaki odanın içini/podyumunu keser.
                 int runStart = -1;
                 for (int y = 0; y <= room.Height; y++)
                 {
-                    bool exposed = y < room.Height && !occupied.Contains(Key(room.GridX - 1, room.GridY + y));
+                    bool exposed = y < room.Height && !occupied.Contains(Key(room.GridX - 1, room.GridY + y))
+                        && !OccludesInterior(occupied, room.GridX, room.GridY + y);
                     if (exposed)
                     {
                         if (runStart < 0) runStart = y;
@@ -100,7 +117,8 @@ namespace HouseEdge.Simulation
                 runStart = -1;
                 for (int x = 0; x <= room.Width; x++)
                 {
-                    bool exposed = x < room.Width && !occupied.Contains(Key(room.GridX + x, room.GridY - 1));
+                    bool exposed = x < room.Width && !occupied.Contains(Key(room.GridX + x, room.GridY - 1))
+                        && !OccludesInterior(occupied, room.GridX + x, room.GridY);
                     if (exposed)
                     {
                         if (runStart < 0) runStart = x;
@@ -242,6 +260,132 @@ namespace HouseEdge.Simulation
                     return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Duvar hücresinin (cellX, cellY) görüş hattında (ekranda aynı X'te
+        /// yukarı = ızgarada (-1,-1) çaprazı) başka bir oda hücresi var mı?
+        /// Varsa bu duvar parçası arkadaki odayı keser; cutaway için çizilmez.
+        /// </summary>
+        private static bool OccludesInterior(HashSet<long> occupied, int cellX, int cellY)
+        {
+            for (int t = 1; t < 128; t++)
+            {
+                if (occupied.Contains(Key(cellX - t, cellY - t))) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Bitişik/örtüşen aynı çizgi koşularını (ör. ana salon sağ duvarı +
+        /// slot salon sağ duvarı) tek sürekli duvar segmentine birleştirir.
+        /// Renderer her segmenti tek parça ritmiyle çizer: duvar yüksekliği ve
+        /// panel aralığı oda sınırlarında değişmez.
+        /// </summary>
+        public static List<VenueWallSegment> BuildWallSegments(IList<VenueWallRun> runs)
+        {
+            var segments = new List<VenueWallSegment>();
+            if (runs == null || runs.Count == 0) return segments;
+            var leftGroups = new Dictionary<int, List<VenueWallRun>>();
+            var rightGroups = new Dictionary<int, List<VenueWallRun>>();
+            for (int i = 0; i < runs.Count; i++)
+            {
+                VenueWallRun run = runs[i];
+                if (run.Length <= 0) continue;
+                Dictionary<int, List<VenueWallRun>> groups = run.Left ? leftGroups : rightGroups;
+                int key = run.Left ? run.GridX : run.GridY;
+                List<VenueWallRun> list;
+                if (!groups.TryGetValue(key, out list))
+                {
+                    list = new List<VenueWallRun>();
+                    groups[key] = list;
+                }
+                list.Add(run);
+            }
+            MergeGroups(leftGroups, true, segments);
+            MergeGroups(rightGroups, false, segments);
+            return segments;
+        }
+
+        private static void MergeGroups(Dictionary<int, List<VenueWallRun>> groups, bool left,
+            List<VenueWallSegment> segments)
+        {
+            var keys = new List<int>(groups.Keys);
+            keys.Sort();
+            for (int k = 0; k < keys.Count; k++)
+            {
+                int key = keys[k];
+                List<VenueWallRun> list = groups[key];
+                list.Sort(delegate(VenueWallRun a, VenueWallRun b)
+                {
+                    int sa = left ? a.GridY : a.GridX;
+                    int sb = left ? b.GridY : b.GridX;
+                    if (sa != sb) return sa.CompareTo(sb);
+                    return a.Length.CompareTo(b.Length);
+                });
+                int start = left ? list[0].GridY : list[0].GridX;
+                int end = start + list[0].Length;
+                for (int i = 1; i < list.Count; i++)
+                {
+                    int s = left ? list[i].GridY : list[i].GridX;
+                    int e = s + list[i].Length;
+                    if (s <= end)
+                    {
+                        if (e > end) end = e;
+                        continue;
+                    }
+                    segments.Add(MakeSegment(left, key, start, end));
+                    start = s;
+                    end = e;
+                }
+                segments.Add(MakeSegment(left, key, start, end));
+            }
+        }
+
+        private static VenueWallSegment MakeSegment(bool left, int key, int start, int end)
+        {
+            return new VenueWallSegment
+            {
+                Left = left,
+                GridX = left ? key : start,
+                GridY = left ? start : key,
+                Length = end - start
+            };
+        }
+
+        /// <summary>Hücreyi (x,y) içeren ilk odanın indeksi; yoksa -1.</summary>
+        public static int RoomIndexAt(IList<RoomLayout> rooms, int x, int y)
+        {
+            if (rooms == null) return -1;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomLayout r = rooms[i];
+                if (x >= r.GridX && x < r.GridX + r.Width && y >= r.GridY && y < r.GridY + r.Height)
+                    return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Duvara sığdırılacak panel sayısı: tabana yuvarlanmış (ceil) değer,
+        /// böylece her panel doğal uzunluğundan kısa kalır ve duvar yüksekliği
+        /// hedefe yakın/altında kalır; panel başına aşırı uzama/ksalma olmaz.
+        /// </summary>
+        public static int WallPieceCount(float spanWorld, float naturalLenWorld)
+        {
+            if (naturalLenWorld <= 0.01f || spanWorld <= 0f) return 1;
+            int count = (int)Math.Ceiling(spanWorld / naturalLenWorld);
+            return count < 1 ? 1 : count;
+        }
+
+        /// <summary>Panelin kapsadığı ilk hücre indeksi (sıralama için arka hücre).</summary>
+        public static int WallPieceStartCell(int pieceIndex, int pieceCount, int length)
+        {
+            if (pieceCount < 1) pieceCount = 1;
+            if (length < 1) length = 1;
+            if (pieceIndex < 0) pieceIndex = 0;
+            if (pieceIndex >= pieceCount) pieceIndex = pieceCount - 1;
+            return (int)Math.Floor(pieceIndex * (double)length / pieceCount);
         }
 
         private static HashSet<long> BuildOccupancy(IList<RoomLayout> rooms)

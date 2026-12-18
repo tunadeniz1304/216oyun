@@ -388,12 +388,13 @@ namespace HouseEdge.UI
             // arkadaki odayı kesmez; kapı/pencere de yalnız çizilen duvar
             // hücrelerinin üzerine oturur.
             List<VenueWallRun> wallRuns = VenueWallPlanner.BuildWallRuns(effectiveRooms);
-            for (int i = 0; i < wallRuns.Count; i++)
+            // Aynı düz çizgideki bitişik oda koşularını (ör. ana salon + slot
+            // salon sağ duvarı) tek segmentte birleştir; panel ritmi ve duvar
+            // yüksekliği oda sınırlarında kopmasın.
+            List<VenueWallSegment> wallSegments = VenueWallPlanner.BuildWallSegments(wallRuns);
+            for (int i = 0; i < wallSegments.Count; i++)
             {
-                VenueWallRun run = wallRuns[i];
-                Sprite sprite = PickWallSprite(run.Left ? wallLeft : wallRight, tierNumber,
-                    states[run.RoomIndex]);
-                PlaceWallRun(run, sprite, wallTints[run.RoomIndex]);
+                PlaceWallRun(wallSegments[i], effectiveRooms, states, wallTints, tierNumber);
             }
 
             List<VenueOpeningPlan> openings = VenueWallPlanner.BuildOpenings(effectiveRooms, wallRuns);
@@ -498,7 +499,8 @@ namespace HouseEdge.UI
                     slot.GridX, slot.GridY, spec.GridX, spec.GridY, w, h);
                 var obj = new GameObject("Decor_" + spec.SpriteKey + "_" + i);
                 obj.transform.SetParent(decorParent.transform, false);
-                obj.transform.position = new Vector3(world.X, world.Y, 0f);
+                // YOffset: tavana asilan dekor (avize) zeminden yukarida durur.
+                obj.transform.position = new Vector3(world.X, world.Y + spec.YOffset, 0f);
                 float scale = spec.Scale > 0f ? spec.Scale : 1f;
                 obj.transform.localScale = new Vector3(scale, scale, 1f);
                 var sr = obj.AddComponent<SpriteRenderer>();
@@ -876,9 +878,9 @@ namespace HouseEdge.UI
             return index >= 0 && index < set.Length ? set[index] : null;
         }
 
-        private void PlaceWallRun(VenueWallRun run, Sprite sprite, Color tint)
+        private void PlaceWallRun(VenueWallSegment run, RoomLayout[] rooms, int[] states,
+            Color[] wallTints, int tierNumber)
         {
-            if (sprite == null) return;
             bool left = run.Left;
             int length = run.Length;
             float span = length * 0.5f;
@@ -887,19 +889,31 @@ namespace HouseEdge.UI
             float slope = left ? LeftWallSlope : RightWallSlope;
             // Hedef duvar yuksekligi + egim 0.5 icin dogal parca uzunlugu.
             float naturalLen = contentWidthWorld * (TargetWallHeight / faceHeightWorld) * (slope / 0.5f);
-            int count = Mathf.Max(1, Mathf.RoundToInt(span / Mathf.Max(0.5f, naturalLen)));
+            // Ceil: panel basina kisa kalir; duvar hedef yuksekligi asmaz, uzun
+            // ve kisa kenarlar arasindaki yukseklik farki kapanir.
+            int count = VenueWallPlanner.WallPieceCount(span, naturalLen);
             float pieceLen = span / count;
             float scaleX = pieceLen / contentWidthWorld;
             // Egim 0.5'e esitlenir: taban cizgisi zemin kenariyla bire bir oturur.
             float scaleY = scaleX * (0.5f / slope);
             float baseLocalY = left ? LeftWallBaseLocalY : RightWallBaseLocalY;
 
-            var runParent = new GameObject("Walls_" + run.Room + (left ? "_L" : "_R"));
+            var runParent = new GameObject("Walls_" + (left ? "L" : "R") + "_" + run.GridX + "_" + run.GridY);
             runParent.transform.SetParent(_tileRoot, false);
             for (int i = 0; i < count; i++)
             {
                 float s = (i + 0.5f) / count;
                 Vector2 basePoint = EdgePoint(run.GridX, run.GridY, left, length, s);
+                // Panelin ait oldugu oda: kapsadigi ilk hucrenin odasi (sprite/tint).
+                int pieceStartCell = VenueWallPlanner.WallPieceStartCell(i, count, length);
+                int pcx = left ? run.GridX : run.GridX + pieceStartCell;
+                int pcy = left ? run.GridY + pieceStartCell : run.GridY;
+                int owner = VenueWallPlanner.RoomIndexAt(rooms, pcx, pcy);
+                if (owner < 0) owner = 0;
+                Sprite sprite = PickWallSprite(left ? wallLeft : wallRight, tierNumber, states[owner]);
+                if (sprite == null) continue;
+                Color tint = wallTints[owner];
+
                 var obj = new GameObject("W" + i);
                 obj.transform.SetParent(runParent.transform, false);
                 obj.transform.position = new Vector3(
@@ -911,8 +925,9 @@ namespace HouseEdge.UI
                 sr.sprite = sprite;
                 sr.color = tint;
                 sr.sortingLayerName = "Default";
-                int cellIndex = Mathf.Clamp(Mathf.FloorToInt(s * length), 0, length - 1);
-                int diag = run.GridX + run.GridY + cellIndex;
+                // Siralama panelin ILK hucresine gore: panelin kapsadigi tum ic
+                // hucrelerdeki konuk/esyalar duvarin onunde kalir (yarim konuk yok).
+                int diag = run.GridX + run.GridY + pieceStartCell;
                 sr.sortingOrder = VenueSorting.WallOrder(diag);
             }
         }
