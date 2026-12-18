@@ -127,8 +127,9 @@ namespace HouseEdge.UI
                 _weight = 0f;
                 return;
             }
-            bool seated = _customer == null || _customer.IsSeated;
-            float target = seated ? 1f : 0f;
+            // Dekoratif misafirin yürüyüş bileşeni kapalıdır, ayakta idle kalır.
+            bool idle = _customer == null || !_customer.enabled || _customer.IsSeated;
+            float target = idle ? 1f : 0f;
             _weight = Mathf.MoveTowards(_weight, target, Time.deltaTime * blendSpeed);
             float offsetY = CrowdLifeMath.BobOffset(Time.time * (CrowdLifeMath.BobPeriodSeconds / Mathf.Max(0.1f, bobPeriod)), _phase, _amplitudeWorld) * _weight;
             float deltaY = offsetY - _appliedY;

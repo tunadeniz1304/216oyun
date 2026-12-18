@@ -755,7 +755,7 @@ namespace HouseEdge.Tests.RP1
                 int cx, cy;
                 IsometricGridMath.WorldToCell(entrance.X, entrance.Y, out cx, out cy);
                 Assert.AreEqual(main.GridX + main.Width / 2, cx, tier + " kapı ana salon hücresinde (X)");
-                Assert.AreEqual(main.GridY + main.Height - 1, cy, tier + " kapı ana salon ön sırasında (Y)");
+                Assert.AreEqual(main.GridY, cy, tier + " kapı ana salonun sağ duvarında (Y)");
 
                 // Bar slotu yokken barmen/garson kapı fallback'i ayak izi dışına düşmez.
                 VenueNightSnapshot snap = AllRoomsSnapshot(tier);
@@ -765,8 +765,19 @@ namespace HouseEdge.Tests.RP1
                     new StaffMemberState { StaffId = "s-waiter", RoleKind = StaffRoleKind.Waiter }
                 };
                 VenueCrowdPlan plan = VenueCrowdPlanner.BuildPlan(snap, 0, 5, nightOpen: true);
-                Assert.AreEqual(entrance.X, plan.DoorX, 0.001f, tier + " plan kapısı ayak izi içinde (X)");
-                Assert.AreEqual(entrance.Y, plan.DoorY, 0.001f, tier + " plan kapısı ayak izi içinde (Y)");
+                Assert.AreEqual(entrance.X, plan.DoorX, 0.001f, tier + " boş salon kapısı (X)");
+                Assert.AreEqual(entrance.Y, plan.DoorY, 0.001f, tier + " boş salon kapısı (Y)");
+
+                // Kapı hücresi kapatıldığında personel de çizilen yeni kapıyı kullanır.
+                var hall = snap.Venue.Rooms.Find(room => room.Kind == RoomKind.MainHall);
+                hall.BlockedCells.Add(new GridCellState { X = cx - main.GridX, Y = cy - main.GridY });
+                plan = VenueCrowdPlanner.BuildPlan(snap, 0, 5, nightOpen: true);
+                Assert.IsTrue(VenueLayoutDefaults.TryGetEntrance(
+                    VenueCrowdPlanner.BuildOpenings(snap.Venue, tier), out var door));
+                Assert.AreNotEqual((cx, cy), (door.CellX, door.CellY), tier + " engelli kapı taşınmalı");
+                var drawn = IsometricGridMath.GridCellCenterToWorld(door.CellX, door.CellY);
+                Assert.AreEqual(drawn.X, plan.DoorX, 0.001f, tier + " plan çizilen kapıyı kullanmalı (X)");
+                Assert.AreEqual(drawn.Y, plan.DoorY, 0.001f, tier + " plan çizilen kapıyı kullanmalı (Y)");
                 Assert.AreEqual(2, plan.Staff.Count);
                 for (int i = 0; i < plan.Staff.Count; i++)
                 {

@@ -3394,8 +3394,10 @@ MonoBehaviour:
   customerSprites:
   - {fileID: 21300000, guid: b59eb9e45eaf2ea499c089b2b57779f3, type: 3}
   - {fileID: 21300000, guid: 82f041f3e475a0243b19ee90cca6112a, type: 3}
+  - {fileID: 21300000, guid: 1c0ee2989a4752e46b81988f0e4e603c, type: 3}
   - {fileID: 21300000, guid: a5eef3c7a86fd4e47ad66f9d2b3f6235, type: 3}
   - {fileID: 21300000, guid: 16cdd1a830b00b1458c0f9647c778d0d, type: 3}
+  - {fileID: 21300000, guid: f44ef585971ae9a499c009ab589d4579, type: 3}
   - {fileID: 21300000, guid: c820f7095a474614b9eb2a6cba60b23c, type: 3}
   - {fileID: 21300000, guid: 761b7408bb9f8e340a8760e80fa402ba, type: 3}
   - {fileID: 21300000, guid: 24c0e30d42c04cb597677202311aec96, type: 3}

@@ -443,18 +443,26 @@ namespace HouseEdge.Simulation
             return GetLayout(tier).Rooms;
         }
 
-        /// <summary>Musteri/personel kapisi: ana salonun on-sol Kenar hucre merkezi.</summary>
+        /// <summary>Çizilen ana kapının hemen içindeki hücre merkezi.</summary>
         public static IsoWorldPosition EntranceWorldPosition(VenueLayout layout)
         {
-            if (layout == null) layout = GetLayout(VenueTier.Tier1);
-            RoomLayout main;
-            if (!layout.TryGetRoom(RoomKind.MainHall, out main))
+            var rooms = (layout ?? GetLayout(VenueTier.Tier1)).Rooms;
+            var openings = VenueWallPlanner.BuildOpenings(rooms, VenueWallPlanner.BuildWallRuns(rooms));
+            return TryGetEntrance(openings, out var door)
+                ? IsometricGridMath.GridCellCenterToWorld(door.CellX, door.CellY)
+                : default;
+        }
+
+        public static bool TryGetEntrance(List<VenueOpeningPlan> openings, out VenueOpeningPlan door)
+        {
+            foreach (var opening in openings)
             {
-                return IsometricGridMath.RoomCellCenterToWorld(0, 0, 5, 7);
+                if (opening.Room != RoomKind.MainHall || opening.Kind != VenueOpeningKind.Door) continue;
+                door = opening;
+                return true;
             }
-            int localX = main.Width / 2;
-            int localY = main.Height - 1;
-            return IsometricGridMath.RoomCellCenterToWorld(main.GridX, main.GridY, localX, localY);
+            door = default;
+            return false;
         }
 
         /// <summary>Basamaga gore kamera ortho boyutu (min 6.6; buyuk mekan sigdirir).</summary>

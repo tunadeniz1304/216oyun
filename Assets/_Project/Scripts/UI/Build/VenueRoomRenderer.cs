@@ -279,6 +279,12 @@ namespace HouseEdge.UI
                         .Append(':').Append(room.Placements != null ? room.Placements.Count : 0).Append(',');
                 }
             }
+            // TECH1-ROUTE-01: eşya taşıması (sayı aynı kalsa da) ana kapıyı başka hücreye geçirebilir.
+            foreach (VenueOpeningPlan opening in VenueCrowdPlanner.BuildOpenings(venue, VenueLayoutDefaults.NormalizeTier(venue.Tier)))
+            {
+                if (opening.Room == RoomKind.MainHall && opening.Kind == VenueOpeningKind.Door)
+                    sb.Append("door:").Append(opening.CellX).Append(',').Append(opening.CellY).Append(opening.Left ? 'L' : 'R');
+            }
             return sb.ToString();
         }
 
@@ -413,12 +419,13 @@ namespace HouseEdge.UI
                 PlaceWallSegment(seg, states, wallTints, tierNumber, endOfLine);
             }
 
-            List<VenueOpeningPlan> openings = VenueWallPlanner.BuildOpenings(effectiveRooms, wallRuns);
+            // TECH1-ROUTE-01: ana kapı, müşteri rotasıyla aynı kaynaktan (eşya kapıyı
+            // ya da eşiğini kapatıyorsa erişilebilir duvar hücresi) çizilir.
+            List<VenueOpeningPlan> openings = VenueCrowdPlanner.BuildOpenings(venue, tier);
             for (int i = 0; i < openings.Count; i++)
             {
-                VenueOpeningPlan opening = openings[i];
-                if (!ownedFlags[opening.RoomIndex]) continue;
-                PlaceEdgeOpening(opening, tierNumber);
+                if (!ownedFlags[openings[i].RoomIndex]) continue;
+                PlaceEdgeOpening(openings[i], tierNumber, wallRuns);
             }
         }
 
@@ -894,6 +901,45 @@ namespace HouseEdge.UI
             return index >= 0 && index < set.Length ? set[index] : null;
         }
 
+        /// <summary>Duvar hattının sprite parça sayısı (hedef duvar yüksekliğinde doğal parça boyu).</summary>
+        public static int WallPieceCount(VenueWallRun run, int tier = 1, int state = RoomTileSet.StateDamaged)
+        {
+            var metric = VenueWallMetrics.Get(run.Left, tier, state);
+            return VenueWallMetrics.PlanSegment(metric, run.Length * 0.5f, VenueWallMetrics.WallRenderHeight).PanelCount;
+        }
+
+        /// <summary>
+        /// Duvar hattının her sprite parçasının sortingOrder'ı (parça sırasıyla).
+        /// VEN-V-05: parçalar kendi merkez hücresinden değil, hattın en arka (ilk)
+        /// hücresinden sıralanır; çok hücreli parça odadaki kişi/eşyanın önüne geçmez.
+        /// </summary>
+        public static int[] WallPieceSortingOrders(VenueWallRun run, int tier = 1, int state = RoomTileSet.StateDamaged)
+        {
+            int count = WallPieceCount(run, tier, state);
+            var orders = new int[count];
+            int order = VenueSorting.WallRunOrder(run);
+            for (int i = 0; i < count; i++) orders[i] = order;
+            return orders;
+        }
+
+        /// <summary>
+        /// Açıklık (kapı/pencere/kasa/gizli geçit) sprite'ının sortingOrder'ı.
+        /// VEN-V-12: oturduğu duvar hattının üstünde, oda içeriğinin altında.
+        /// </summary>
+        public static int OpeningSortingOrder(VenueOpeningPlan opening, IList<VenueWallRun> runs)
+        {
+            return VenueSorting.OpeningOrder(opening, runs);
+        }
+
+        /// <summary>
+        /// VEN-V-12: açıklık sprite'ları sağ (kuzey-doğu) duvar yönünde çizilmiştir;
+        /// sol (kuzey-batı) duvardakiler yatay aynalanır, yoksa ters eğimle taşar.
+        /// </summary>
+        public static bool OpeningFlipX(VenueOpeningPlan opening)
+        {
+            return opening.Left;
+        }
+
         private void PlaceWallSegment(VenueWallSegment run, int[] states, Color[] wallTints,
             int tierNumber, bool endOfLine)
         {
@@ -930,11 +976,8 @@ namespace HouseEdge.UI
                 sr.sprite = panelSprite;
                 sr.color = tint;
                 sr.sortingLayerName = "Default";
-                // Siralama panelin ILK hucresine gore: panelin kapsadigi tum ic
-                // hucrelerdeki konuk/esyalar duvarin onunde kalir.
-                int pieceStartCell = VenueWallPlanner.WallPieceStartCell(i, plan.PanelCount, length);
-                int diag = run.GridX + run.GridY + pieceStartCell;
-                sr.sortingOrder = VenueSorting.WallOrder(diag);
+                // VEN-V-05: her panel hattin ilk hucresinden siralanir.
+                sr.sortingOrder = VenueSorting.WallOrder(run.GridX + run.GridY);
             }
         }
 
@@ -981,7 +1024,7 @@ namespace HouseEdge.UI
             return new Vector2(topX + s * length * 0.5f, topY - s * length * 0.25f);
         }
 
-        private void PlaceEdgeOpening(VenueOpeningPlan opening, int tier)
+        private void PlaceEdgeOpening(VenueOpeningPlan opening, int tier, IList<VenueWallRun> runs)
         {
             Sprite sprite;
             float baseLocalY;
@@ -1020,7 +1063,8 @@ namespace HouseEdge.UI
             sr.sprite = sprite;
             sr.color = Color.white;
             sr.sortingLayerName = "Default";
-            sr.sortingOrder = VenueSorting.ClampBelowUi(VenueSorting.WallOrder(opening.DiagonalSum) + 2);
+            sr.flipX = OpeningFlipX(opening);
+            sr.sortingOrder = OpeningSortingOrder(opening, runs);
         }
 
         // ---------------------------------------------------------------- kamera
