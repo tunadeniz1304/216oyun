@@ -25,6 +25,40 @@ namespace HouseEdge.UI
     {
         private TextMeshProUGUI _cashText;
         private NumericPop _cashPop;
+        // B8 para akışı: sayaç yuvarlanması, kısa renk parlaması, 1.08 pop ve
+        // büyük artışta "+$X" etiketi. NumericPop devre dışı bırakılır (0.25 sn
+        // sabit animasyonu ve metin savaşı olmasın); SnapTo çağrıları yine çalışır,
+        // LateUpdate dış metin değişimini yakalayıp sayacı ona eşitler.
+        public static readonly Color CashGainTextColor = UiTheme.Green700;
+        public static readonly Color CashLossTextColor = UiTheme.Red700;
+        public static readonly Color CashGainGlowColor = UiTheme.Green500;
+        public static readonly Color CashLossGlowColor = UiTheme.Red600;
+        private const float CashDeltaLabelX = 90f;
+        private const float CashDeltaLabelY = 16f;
+        private const float CashDeltaLabelWidth = 112f;
+        private const float CashDeltaLabelHeight = 26f;
+        private Image _cashFlashGlow;
+        private TextMeshProUGUI _cashDeltaLabel;
+        private RectTransform _cashDeltaRect;
+        private UiPopTween _cashPopTween;
+        private bool _cashColorCaptured;
+        private Color _cashBaseColor = UiTheme.Ink900;
+        private bool _cashInitialized;
+        private double _cashShown;
+        private string _cashWrittenText = "";
+        private bool _cashAnimating;
+        private float _cashAnimElapsed;
+        private float _cashAnimDuration;
+        private double _cashAnimFrom;
+        private int _cashAnimTo;
+        private bool _cashFlashing;
+        private float _cashFlashElapsed;
+        private Color _cashFlashTextColor = UiTheme.Green700;
+        private Color _cashFlashGlowColor = UiTheme.Green500;
+        private bool _cashDeltaActive;
+        private float _cashDeltaElapsed;
+        private bool _cashDeferralActive;
+        private bool _cashDeferralDirty;
         private TextMeshProUGUI _reputationText;
         private TextMeshProUGUI _heatText;
         private TextMeshProUGUI _trustText;
@@ -258,12 +292,22 @@ namespace HouseEdge.UI
             GameState state = _session != null ? _session.State : null;
             if (state == null) return;
 
-            // V55: sokakta üst HUD ile alt gece paneli aynı state.Resources.Cash'i
-            // aynı anda okumalı; NumericPop ara değer gösterirse ikisi ayrışıyordu.
-            string cashText = HudTextFormatter.FormatCash(state.Resources.Cash);
-            UiLookup.SetText(_cashText, cashText);
-            if (_cashPop == null && _cashText != null) _cashPop = _cashText.GetComponent<NumericPop>();
-            if (ShouldSnapCashToState(state.CurrentMode) && _cashPop != null) _cashPop.SnapTo(cashText);
+            // B8: nakit değişimi 0.6/1.0 sn eski→yeni yuvarlanır; jeton uçuşu
+            // sırasında son jeton varana dek (OnCoinFlyArrived) ertelenir.
+            // V55: sokakta jeton uçuşu yoksa eski anlık eşitleme korunur.
+            if (_cashDeferralActive)
+            {
+                _cashDeferralDirty = true;
+            }
+            else if (!_cashInitialized)
+            {
+                InitCashCounter(state.Resources.Cash);
+            }
+            else
+            {
+                SyncCashExternalText();
+                ApplyCashTarget(state.Resources.Cash, ShouldSnapCashToState(state.CurrentMode), false);
+            }
             UiLookup.SetText(_reputationText, HudTextFormatter.FormatReputationDecimal(state.Resources.Reputation));
             UiLookup.SetText(_heatText, HudTextFormatter.FormatPercentShort(state.Resources.Heat));
             UiLookup.SetText(_trustText, HudTextFormatter.FormatPercentShort(state.Resources.CustomerTrust));
@@ -492,16 +536,337 @@ namespace HouseEdge.UI
         /// <summary>
         /// Sokakta kasa anlık güncellenmeli (rapor ve alt panel ile birebir);
         /// mekân gecesinde sayı popu animasyonu serbest kalır (V55).
+        /// B8: jeton uçuşlu kazançlarda son jeton varınca sayaç yuvarlanır.
         /// </summary>
         public static bool ShouldSnapCashToState(NightMode mode)
         {
             return mode == NightMode.Street;
         }
 
+        // ------------------------------------------------------------------
+        // B8 para akışı: HUD nakit sayacı
+        // ------------------------------------------------------------------
+
+        private void LateUpdate()
+        {
+            float dt = Time.unscaledDeltaTime;
+            if (_cashInitialized && _cashText != null) SyncCashExternalText();
+            UpdateCashAnimation(dt);
+            UpdateCashFlash(dt);
+            UpdateCashDeltaLabel(dt);
+        }
+
+        /// <summary>B8: jeton uçuşu başladı; sayaç son jeton varana dek atlamasın.</summary>
+        public void BeginCoinFlyDeferral()
+        {
+            if (_cashDeferralActive) return;
+            _cashDeferralActive = true;
+            _cashDeferralDirty = false;
+        }
+
+        /// <summary>
+        /// B8: son jeton HUD nakit ikonuna vardı. Uçuş sırasında nakit değiştiyse
+        /// eski değerden yeni değere yuvarlanır; değişmediyse yalnız kısa yeşil
+        /// parlama + pop olur (ör. gece sonu raporu Total Cash uçuşu).
+        /// </summary>
+        public void OnCoinFlyArrived(int amount)
+        {
+            bool dirty = _cashDeferralActive && _cashDeferralDirty;
+            _cashDeferralActive = false;
+            _cashDeferralDirty = false;
+            GameState state = _session != null ? _session.State : null;
+            if (state == null || state.Resources == null || _cashText == null) return;
+            if (!_cashInitialized)
+            {
+                InitCashCounter(state.Resources.Cash);
+                return;
+            }
+            SyncCashExternalText();
+            if (dirty)
+            {
+                // Sokakta da jetonla gelen kazanç yuvarlanır (V55 snap'i uçuşsuz
+                // değişimlerde geçerli).
+                ApplyCashTarget(state.Resources.Cash, false, amount > 0);
+            }
+            else if (amount > 0)
+            {
+                PlayCashGainFeedback();
+            }
+        }
+
+        /// <summary>B8: HUD nakit ikonunun ekran (piksel) merkezi — jeton hedefi.</summary>
+        public Vector3 GetCashAnchorScreenPoint()
+        {
+            Transform anchor = null;
+            if (_cashText != null && _cashText.transform.parent != null)
+                anchor = _cashText.transform.parent.Find("CashIcon");
+            if (anchor == null && _cashText != null) anchor = _cashText.transform;
+            if (anchor == null) return new Vector3(Screen.width * 0.5f, Screen.height - 48f, 0f);
+            Canvas canvas = GetComponentInParent<Canvas>();
+            Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? canvas.worldCamera : null;
+            return RectTransformUtility.WorldToScreenPoint(camera, anchor.position);
+        }
+
+        private void InitCashCounter(int target)
+        {
+            _cashInitialized = true;
+            _cashShown = target;
+            _cashAnimating = false;
+            WriteCashText(HudTextFormatter.FormatCash(target));
+        }
+
+        private void WriteCashText(string text)
+        {
+            if (_cashText == null) return;
+            UiLookup.SetText(_cashText, text);
+            _cashWrittenText = text;
+        }
+
+        /// <summary>Dış yazım (ör. rapor SnapTo) metni değiştirdiyse sayacı ona eşitler.</summary>
+        private void SyncCashExternalText()
+        {
+            if (_cashText == null) return;
+            string raw = _cashText.text ?? "";
+            if (raw == _cashWrittenText) return;
+            NumericPopMath.ParsedText parsed;
+            if (NumericPopMath.TryParse(raw, out parsed) && parsed.HasNumber)
+            {
+                _cashShown = parsed.Value;
+                _cashAnimating = false;
+            }
+            _cashWrittenText = raw;
+        }
+
+        private void ApplyCashTarget(int target, bool snap, bool forceFeedback)
+        {
+            if (_cashText == null) return;
+            double shown = _cashAnimating ? CurrentCashAnimatedValue() : _cashShown;
+            int delta = target - (int)Mathf.Round((float)shown);
+            if (delta == 0)
+            {
+                _cashAnimating = false;
+                _cashShown = target;
+                WriteCashText(HudTextFormatter.FormatCash(target));
+                if (forceFeedback && target > 0) PlayCashGainFeedback();
+                return;
+            }
+            if (snap)
+            {
+                _cashAnimating = false;
+                _cashShown = target;
+                WriteCashText(HudTextFormatter.FormatCash(target));
+                return;
+            }
+            if (A11ySettings.ReduceMotion)
+            {
+                // Reduce Motion: hareket genliği %100 azalır; değer anında yazılır.
+                _cashAnimating = false;
+                _cashShown = target;
+                WriteCashText(HudTextFormatter.FormatCash(target));
+                if (delta > 0) StartCashFlash(true);
+                return;
+            }
+            StartCashRoll(shown, target, delta);
+        }
+
+        private double CurrentCashAnimatedValue()
+        {
+            if (!_cashAnimating || _cashAnimDuration <= 0f) return _cashShown;
+            float p = Mathf.Clamp01(_cashAnimElapsed / _cashAnimDuration);
+            double eased = HudTextFormatter.EaseOutCashRoll(p);
+            return _cashAnimFrom + (_cashAnimTo - _cashAnimFrom) * eased;
+        }
+
+        private void StartCashRoll(double from, int target, int delta)
+        {
+            _cashAnimFrom = from;
+            _cashAnimTo = target;
+            _cashAnimElapsed = 0f;
+            _cashAnimDuration = HudTextFormatter.CashRollDurationFor(delta);
+            _cashAnimating = true;
+            if (delta > 0)
+            {
+                StartCashFlash(true);
+                if (_cashPopTween == null && _cashText != null)
+                    _cashPopTween = UiPopTween.Ensure(_cashText.gameObject);
+                if (_cashPopTween != null)
+                    _cashPopTween.PlayPulse(HudTextFormatter.CashPopAmplitude, HudTextFormatter.CashPopDuration);
+                if (HudTextFormatter.IsBigCashGain(delta)) StartCashDeltaLabel(delta);
+            }
+            else
+            {
+                StartCashFlash(false);
+            }
+        }
+
+        private void UpdateCashAnimation(float dt)
+        {
+            if (!_cashAnimating) return;
+            _cashAnimElapsed += dt;
+            float p = _cashAnimDuration <= 0f ? 1f : Mathf.Clamp01(_cashAnimElapsed / _cashAnimDuration);
+            int shown = HudTextFormatter.CashRollAt((int)Math.Round(_cashAnimFrom), _cashAnimTo, p);
+            _cashShown = shown;
+            WriteCashText(HudTextFormatter.FormatCash(shown));
+            if (p >= 1f)
+            {
+                _cashAnimating = false;
+                _cashShown = _cashAnimTo;
+                WriteCashText(HudTextFormatter.FormatCash(_cashAnimTo));
+            }
+        }
+
+        private void PlayCashGainFeedback()
+        {
+            StartCashFlash(true);
+            if (_cashPopTween == null && _cashText != null)
+                _cashPopTween = UiPopTween.Ensure(_cashText.gameObject);
+            if (_cashPopTween != null)
+                _cashPopTween.PlayPulse(HudTextFormatter.CashPopAmplitude, HudTextFormatter.CashPopDuration);
+        }
+
+        private void StartCashFlash(bool gain)
+        {
+            EnsureCashFx();
+            _cashFlashTextColor = gain ? CashGainTextColor : CashLossTextColor;
+            _cashFlashGlowColor = gain ? CashGainGlowColor : CashLossGlowColor;
+            _cashFlashElapsed = 0f;
+            _cashFlashing = true;
+            ApplyCashFlash(0f);
+        }
+
+        private void UpdateCashFlash(float dt)
+        {
+            if (!_cashFlashing) return;
+            _cashFlashElapsed += dt;
+            float t = Mathf.Clamp01(_cashFlashElapsed / Mathf.Max(0.01f, HudTextFormatter.CashFlashDuration));
+            ApplyCashFlash(HudTextFormatter.CashFlashAlpha(t));
+            if (t >= 1f)
+            {
+                _cashFlashing = false;
+                ApplyCashFlash(0f);
+            }
+        }
+
+        private void ApplyCashFlash(float k)
+        {
+            if (_cashText != null)
+                _cashText.color = Color.Lerp(_cashBaseColor, _cashFlashTextColor, Mathf.Clamp01(k) * 0.9f);
+            if (_cashFlashGlow != null)
+            {
+                Color glow = _cashFlashGlowColor;
+                glow.a = Mathf.Clamp01(k) * 0.55f;
+                _cashFlashGlow.color = glow;
+            }
+        }
+
+        private void StartCashDeltaLabel(int delta)
+        {
+            EnsureCashFx();
+            if (_cashDeltaLabel == null) return;
+            _cashDeltaLabel.text = HudTextFormatter.FormatSignedCash(delta);
+            _cashDeltaLabel.color = CashGainTextColor;
+            _cashDeltaElapsed = 0f;
+            _cashDeltaActive = true;
+            _cashDeltaLabel.gameObject.SetActive(true);
+            ApplyCashDeltaLabel(0f);
+        }
+
+        private void UpdateCashDeltaLabel(float dt)
+        {
+            if (!_cashDeltaActive) return;
+            _cashDeltaElapsed += dt;
+            float t = Mathf.Clamp01(_cashDeltaElapsed / Mathf.Max(0.01f, HudTextFormatter.CashDeltaLabelDuration));
+            ApplyCashDeltaLabel(t);
+            if (t >= 1f)
+            {
+                _cashDeltaActive = false;
+                if (_cashDeltaLabel != null) _cashDeltaLabel.gameObject.SetActive(false);
+            }
+        }
+
+        private void ApplyCashDeltaLabel(float t)
+        {
+            if (_cashDeltaLabel == null) return;
+            float rise = HudTextFormatter.CashDeltaLabelRiseAt(t, A11ySettings.ReduceMotion);
+            if (_cashDeltaRect != null)
+                _cashDeltaRect.anchoredPosition = new Vector2(CashDeltaLabelX, -(CashDeltaLabelY - rise));
+            Color c = CashGainTextColor;
+            c.a = HudTextFormatter.CashDeltaLabelAlpha(t);
+            _cashDeltaLabel.color = c;
+        }
+
+        private void EnsureCashFx()
+        {
+            if (_cashText == null) return;
+            Transform cell = _cashText.transform.parent;
+            if (cell == null) return;
+            if (_cashFlashGlow == null)
+            {
+                Transform existing = cell.Find("CashFlashGlow");
+                if (existing != null) _cashFlashGlow = existing.GetComponent<Image>();
+                if (_cashFlashGlow == null)
+                {
+                    var obj = new GameObject("CashFlashGlow", typeof(RectTransform), typeof(Image));
+                    obj.transform.SetParent(cell, false);
+                    obj.transform.SetAsFirstSibling();
+                    var rect = (RectTransform)obj.transform;
+                    rect.anchorMin = new Vector2(0f, 1f);
+                    rect.anchorMax = new Vector2(0f, 1f);
+                    rect.pivot = new Vector2(0f, 1f);
+                    rect.anchoredPosition = new Vector2(24f, -14f);
+                    rect.sizeDelta = new Vector2(182f, 64f);
+                    _cashFlashGlow = obj.GetComponent<Image>();
+                    _cashFlashGlow.sprite = MiniGameJuiceSprites.Glow();
+                    _cashFlashGlow.raycastTarget = false;
+                    _cashFlashGlow.color = new Color(CashGainGlowColor.r, CashGainGlowColor.g,
+                        CashGainGlowColor.b, 0f);
+                }
+            }
+            if (_cashDeltaLabel == null)
+            {
+                Transform existing = cell.Find("CashDeltaLabel");
+                if (existing != null) _cashDeltaLabel = existing.GetComponent<TextMeshProUGUI>();
+                if (_cashDeltaLabel == null)
+                {
+                    var obj = new GameObject("CashDeltaLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    obj.transform.SetParent(cell, false);
+                    var rect = (RectTransform)obj.transform;
+                    rect.anchorMin = new Vector2(0f, 1f);
+                    rect.anchorMax = new Vector2(0f, 1f);
+                    rect.pivot = new Vector2(0f, 1f);
+                    rect.anchoredPosition = new Vector2(CashDeltaLabelX, -CashDeltaLabelY);
+                    rect.sizeDelta = new Vector2(CashDeltaLabelWidth, CashDeltaLabelHeight);
+                    _cashDeltaLabel = obj.GetComponent<TextMeshProUGUI>();
+                    _cashDeltaLabel.fontStyle = FontStyles.Bold;
+                    _cashDeltaLabel.alignment = TextAlignmentOptions.Right;
+                    _cashDeltaLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+                    _cashDeltaLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                    _cashDeltaLabel.overflowMode = TextOverflowModes.Overflow;
+                    _cashDeltaLabel.fontSize = 20f;
+                    _cashDeltaLabel.fontSizeMax = 20f;
+                    _cashDeltaLabel.fontSizeMin = 14f;
+                    _cashDeltaLabel.enableAutoSizing = true;
+                    _cashDeltaLabel.raycastTarget = false;
+                    UiFontRegistry.ApplyBody(_cashDeltaLabel);
+                    _cashDeltaLabel.color = CashGainTextColor;
+                    obj.SetActive(false);
+                }
+            }
+            if (_cashDeltaLabel != null && _cashDeltaRect == null) _cashDeltaRect = _cashDeltaLabel.rectTransform;
+        }
+
         private void ResolveTexts()
         {
             _cashText = UiLookup.FindText(transform, "HudCapsule/CashCell/CashText");
             _cashPop = _cashText != null ? _cashText.GetComponent<NumericPop>() : null;
+            // B8: kendi nakit sayacımız çalışsın; NumericPop yalnız SnapTo için pasif kalsın.
+            if (_cashPop != null) _cashPop.enabled = false;
+            if (_cashText != null && !_cashColorCaptured)
+            {
+                _cashBaseColor = _cashText.color;
+                _cashColorCaptured = true;
+            }
             _reputationText = UiLookup.FindText(transform, "HudCapsule/ReputationCell/ReputationText");
             _heatText = UiLookup.FindText(transform, "HudCapsule/HeatCell/HeatText");
             _trustText = UiLookup.FindText(transform, "HudCapsule/TrustCell/TrustText");

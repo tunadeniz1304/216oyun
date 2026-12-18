@@ -3335,6 +3335,7 @@ namespace HouseEdge.UI
             }
             if (net == 0) return;
             bool won = MiniTableTheme.IsWinningResult(favourable, net);
+            if (won) CoinFlyFx.PlayFrom(_resultText != null ? _resultText.transform : transform, net);
             Vector2 floatPoint = MiniTableTheme.CashFloatPoint(_currentKind, _lastClickedCup);
             FloatingCashText.Play(transform, floatPoint.x, floatPoint.y, MiniTableTheme.SignedCashText(net),
                 won ? MiniGameJuice.GainGold : MiniGameJuice.LossRed, 42f);

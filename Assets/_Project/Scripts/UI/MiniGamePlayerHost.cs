@@ -1551,6 +1551,7 @@ namespace HouseEdge.UI
                 {
                     state.Career.BiggestMiniGameWin = result.NetProfit;
                 }
+                CoinFlyFx.PlayFrom(_resultText != null ? _resultText.transform : transform, result.NetProfit);
                 _session.RaiseStateChanged();
             }
             bool jackpot = MiniGameVisualPlanner.IsJackpotWin(result.NetProfit, result.Bet);

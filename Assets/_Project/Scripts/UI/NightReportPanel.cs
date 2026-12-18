@@ -1093,6 +1093,7 @@ namespace HouseEdge.UI
             _showRequested = true;
             IsVisible = true;
             gameObject.SetActive(true);
+            CoinFlyFx.PlayFrom(_totalCashText != null ? _totalCashText.transform : transform, report.CashAfter - report.CashBeforeNight);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
             // A11Y18-01: gece raporu ilk odak + odak tuzağı + Esc ile kapatma.
             FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
@@ -1112,6 +1113,7 @@ namespace HouseEdge.UI
             _showRequested = true;
             IsVisible = true;
             gameObject.SetActive(true);
+            CoinFlyFx.PlayFrom(_totalCashText != null ? _totalCashText.transform : transform, report.ResolveNetChange());
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
             FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
         }
