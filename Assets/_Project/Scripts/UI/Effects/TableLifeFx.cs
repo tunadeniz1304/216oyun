@@ -213,7 +213,8 @@ namespace HouseEdge.UI
         /// </summary>
         public static float WinFlashIntensity(float progress01)
         {
-            if (progress01 <= 0f) return 1f;
+            if (progress01 < 0f) return 0f;
+            if (progress01 == 0f) return 1f;
             if (progress01 >= 1f) return 0f;
             double wave = 0.5 + 0.5 * Math.Cos(2.0 * Math.PI * progress01 * MachineWinFlashCycles);
             double fade = progress01 > 0.9f ? (1.0 - progress01) / 0.1 : 1.0;
