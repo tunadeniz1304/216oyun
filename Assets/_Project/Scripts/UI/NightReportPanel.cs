@@ -109,6 +109,51 @@ namespace HouseEdge.UI
         public const float RowIconSize = 24f;
         public const float MetricIconSize = 18f;
 
+        // P13 / ART-REV-01..03: Kara Necmi'nin gece raporu duygu portresi.
+        // Kar -> memnun, zarar -> ofkeli, basabas -> notr. Eski
+        // chr_kara_necmi_portrait_* portreleri (telefon, egitim, karar, ara sahne)
+        // kendi anahtarlariyla kullanilmaya devam eder; bu uc dosya ayri asset'tir.
+        public const string NecmiEmotionPleasedKey = "necmi_emotion_pleased";
+        public const string NecmiEmotionNeutralKey = "necmi_emotion_neutral";
+        public const string NecmiEmotionAngryKey = "necmi_emotion_angry";
+        public const float NecmiPortraitLeft = 1066f;
+        public const float NecmiPortraitTop = 17f;
+        public const float NecmiPortraitWidth = 42f;
+        public const float NecmiPortraitHeight = 56f;
+
+        /// <summary>Rapor net sonucuna gore Necmi'nin duygu portresi.</summary>
+        public enum NecmiReportEmotion
+        {
+            Neutral = 0,
+            Pleased = 1,
+            Angry = 2
+        }
+
+        /// <summary>Net tutar -> duygu: kar memnun, zarar ofkeli, sifir notr.</summary>
+        public static NecmiReportEmotion NecmiEmotionForAmount(int netAmount)
+        {
+            if (netAmount > 0) return NecmiReportEmotion.Pleased;
+            if (netAmount < 0) return NecmiReportEmotion.Angry;
+            return NecmiReportEmotion.Neutral;
+        }
+
+        /// <summary>Duygu -> Art/Generated sprite anahtari (necmi_emotion_*).</summary>
+        public static string NecmiEmotionSpriteKey(NecmiReportEmotion emotion)
+        {
+            switch (emotion)
+            {
+                case NecmiReportEmotion.Pleased: return NecmiEmotionPleasedKey;
+                case NecmiReportEmotion.Angry: return NecmiEmotionAngryKey;
+                default: return NecmiEmotionNeutralKey;
+            }
+        }
+
+        /// <summary>Net tutar -> sprite anahtari (kar pleased, zarar angry, sifir neutral).</summary>
+        public static string NecmiEmotionSpriteKeyForAmount(int netAmount)
+        {
+            return NecmiEmotionSpriteKey(NecmiEmotionForAmount(netAmount));
+        }
+
         /// <summary>Rapor satır ikonu anahtarı: gider kalemi eşlemesi + gelir/gider genel ikonu.</summary>
         public static string RowIconKey(string label, bool expense)
         {
@@ -256,6 +301,9 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite medalSilverSprite;
         [SerializeField] private Sprite medalGoldSprite;
         [SerializeField] private Sprite medalStarSprite;
+        [SerializeField] private Sprite necmiEmotionPleasedSprite;
+        [SerializeField] private Sprite necmiEmotionNeutralSprite;
+        [SerializeField] private Sprite necmiEmotionAngrySprite;
 
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
@@ -282,6 +330,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI[] _metricValues;
         private Image[] _metricDots;
         private Image _resultStamp;
+        private Image _necmiPortrait;
         private RectTransform[] _chartBars;
         private Image[] _chartBarImages;
         private TextMeshProUGUI[] _chartLabels;
@@ -449,6 +498,7 @@ namespace HouseEdge.UI
             _netCardImage = UiLookup.FindImage(transform, "NetProfitCard");
             _netCardOutline = _netCardImage != null ? _netCardImage.GetComponent<Outline>() : null;
             _resultStamp = UiLookup.FindImage(transform, "ResultStamp");
+            _necmiPortrait = UiLookup.FindImage(transform, "NecmiEmotionPortrait");
             if (_incomeLabels == null || _incomeLabels.Length != MaxIncomeRows)
             {
                 _incomeLabels = new TextMeshProUGUI[MaxIncomeRows];
@@ -881,6 +931,31 @@ namespace HouseEdge.UI
             _resultStamp.preserveAspect = true;
         }
 
+        private Sprite ResolveNecmiEmotionSprite(NecmiReportEmotion emotion)
+        {
+            switch (emotion)
+            {
+                case NecmiReportEmotion.Pleased: return necmiEmotionPleasedSprite;
+                case NecmiReportEmotion.Angry: return necmiEmotionAngrySprite;
+                default: return necmiEmotionNeutralSprite;
+            }
+        }
+
+        /// <summary>
+        /// P13: rapor sonucuna gore Necmi duygu portresini uygular. Eski prefab'da
+        /// NecmiEmotionPortrait dugumu veya sprite alanlari yoksa sessizce no-op olur
+        /// (kutuphane/derleme guvenli).
+        /// </summary>
+        private void ApplyNecmiEmotion(int netAmount)
+        {
+            if (_necmiPortrait == null) return;
+            Sprite sprite = ResolveNecmiEmotionSprite(NecmiEmotionForAmount(netAmount));
+            _necmiPortrait.sprite = sprite;
+            _necmiPortrait.enabled = sprite != null;
+            _necmiPortrait.color = Color.white;
+            _necmiPortrait.preserveAspect = true;
+        }
+
         /// <summary>NEXT NIGHT altın CTA: basınca pop + açılışta kısa nabız.</summary>
         private void EnsureContinueJuice()
         {
@@ -1073,6 +1148,7 @@ namespace HouseEdge.UI
                 "Customers served: " + report.CustomersServed + " · Total bets: " + HudTextFormatter.FormatCash(report.TotalBet));
 
             SetNetResult(report.NetProfit, NetProfitLabelText, NetLossLabelText);
+            ApplyNecmiEmotion(report.NetProfit);
             SetMetric(0, FormatReputationMetricDelta(report.ReputationDelta),
                 report.ReputationDelta >= 0f);
             SetMetric(1, FormatPercentMetricDelta(report.HeatDelta), report.HeatDelta <= 0f);
@@ -1147,6 +1223,7 @@ namespace HouseEdge.UI
 
             int netChange = report.ResolveNetChange();
             SetNetResult(netChange, NetProfitLabelText, NetLossLabelText);
+            ApplyNecmiEmotion(netChange);
             SetMetric(0, FormatReputationMetricDelta(report.ReputationDelta),
                 report.ReputationDelta >= 0f);
             SetMetric(1, FormatPercentMetricDelta(report.HeatDelta), report.HeatDelta <= 0f);
