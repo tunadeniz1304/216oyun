@@ -51,6 +51,54 @@ namespace HouseEdge.Simulation
             return ClampBelowUi(WorldBaseOrder + gridDiagonalSum * 10 - 6);
         }
 
+        /// <summary>
+        /// VEN-V-05: duvar hattı (ve hattın tüm sprite parçaları) kapsadığı en arka
+        /// hücrenin, yani hattın ilk hücresinin diyagonalinden sıralanır. Parça
+        /// merkez hücresinden sıralanınca çok hücreli parça, hattın gerisindeki
+        /// hücrelerde duran kişi/eşyanın önüne geçip onları yarıdan kesiyordu.
+        /// Hattın ilk hücresi odanın en arka hücresinden geride olamadığı için
+        /// duvar odadaki her kişi/eşyanın (en küçük ofset: krupiye −2) altında
+        /// kalır; daha arka diyagonaldeki (duvarın arkasında kalan) içerik ise
+        /// duvarın altında kalmaya devam eder.
+        /// </summary>
+        public static int WallRunOrder(VenueWallRun run)
+        {
+            return WallOrder(run.GridX + run.GridY);
+        }
+
+        /// <summary>Açıklığın oturduğu duvar hattının üstündeki pay (kişi/eşya bandının altında).</summary>
+        public const int OpeningAboveWall = 2;
+
+        /// <summary>
+        /// VEN-V-12: kapı/pencere/kasa/gizli geçit, oturduğu duvar hattının hemen
+        /// üstünde çizilir (duvar parçası onu örtmez), oda içeriğinin altında kalır
+        /// (önünden geçen kişi kapının önünde görünür). Açıklık bir hatta oturmuyorsa
+        /// kendi hücresinin diyagonaline düşer.
+        /// </summary>
+        public static int OpeningOrder(VenueOpeningPlan opening, IList<VenueWallRun> runs)
+        {
+            if (runs != null)
+            {
+                for (int i = 0; i < runs.Count; i++)
+                {
+                    if (WallRunCovers(runs[i], opening))
+                        return ClampBelowUi(WallRunOrder(runs[i]) + OpeningAboveWall);
+                }
+            }
+            return ClampBelowUi(WallOrder(opening.DiagonalSum) + OpeningAboveWall);
+        }
+
+        /// <summary>Açıklığın hücresi aynı yöndeki duvar hattının üzerinde mi.</summary>
+        public static bool WallRunCovers(VenueWallRun run, VenueOpeningPlan opening)
+        {
+            if (run.Left != opening.Left) return false;
+            if (run.Left)
+                return opening.CellX == run.GridX && opening.CellY >= run.GridY
+                    && opening.CellY < run.GridY + run.Length;
+            return opening.CellY == run.GridY && opening.CellX >= run.GridX
+                && opening.CellX < run.GridX + run.Length;
+        }
+
         public static int ClampBelowUi(int order)
         {
             if (order >= UiCanvasOrder) return UiCanvasOrder - 1;

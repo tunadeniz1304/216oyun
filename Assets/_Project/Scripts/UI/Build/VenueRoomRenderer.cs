@@ -401,7 +401,7 @@ namespace HouseEdge.UI
             List<VenueOpeningPlan> openings = VenueCrowdPlanner.BuildOpenings(venue, tier);
             for (int i = 0; i < openings.Count; i++)
             {
-                PlaceEdgeOpening(openings[i], tierNumber);
+                PlaceEdgeOpening(openings[i], tierNumber, wallRuns);
             }
         }
 
@@ -875,6 +875,51 @@ namespace HouseEdge.UI
             return index >= 0 && index < set.Length ? set[index] : null;
         }
 
+        /// <summary>Duvar hattının sprite parça sayısı (hedef duvar yüksekliğinde doğal parça boyu).</summary>
+        public static int WallPieceCount(VenueWallRun run)
+        {
+            bool left = run.Left;
+            float span = run.Length * 0.5f;
+            float contentWidthWorld = (left ? LeftWallContentWidthPx : RightWallContentWidthPx) / RomPixelsPerUnit;
+            float faceHeightWorld = (left ? LeftWallFaceHeightPx : RightWallFaceHeightPx) / RomPixelsPerUnit;
+            float slope = left ? LeftWallSlope : RightWallSlope;
+            // Hedef duvar yuksekligi + egim 0.5 icin dogal parca uzunlugu.
+            float naturalLen = contentWidthWorld * (TargetWallHeight / faceHeightWorld) * (slope / 0.5f);
+            return Mathf.Max(1, Mathf.RoundToInt(span / Mathf.Max(0.5f, naturalLen)));
+        }
+
+        /// <summary>
+        /// Duvar hattının her sprite parçasının sortingOrder'ı (parça sırasıyla).
+        /// VEN-V-05: parçalar kendi merkez hücresinden değil, hattın en arka (ilk)
+        /// hücresinden sıralanır; çok hücreli parça odadaki kişi/eşyanın önüne geçmez.
+        /// </summary>
+        public static int[] WallPieceSortingOrders(VenueWallRun run)
+        {
+            int count = WallPieceCount(run);
+            var orders = new int[count];
+            int order = VenueSorting.WallRunOrder(run);
+            for (int i = 0; i < count; i++) orders[i] = order;
+            return orders;
+        }
+
+        /// <summary>
+        /// Açıklık (kapı/pencere/kasa/gizli geçit) sprite'ının sortingOrder'ı.
+        /// VEN-V-12: oturduğu duvar hattının üstünde, oda içeriğinin altında.
+        /// </summary>
+        public static int OpeningSortingOrder(VenueOpeningPlan opening, IList<VenueWallRun> runs)
+        {
+            return VenueSorting.OpeningOrder(opening, runs);
+        }
+
+        /// <summary>
+        /// VEN-V-12: açıklık sprite'ları sağ (kuzey-doğu) duvar yönünde çizilmiştir;
+        /// sol (kuzey-batı) duvardakiler yatay aynalanır, yoksa ters eğimle taşar.
+        /// </summary>
+        public static bool OpeningFlipX(VenueOpeningPlan opening)
+        {
+            return opening.Left;
+        }
+
         private void PlaceWallRun(VenueWallRun run, Sprite sprite)
         {
             if (sprite == null) return;
@@ -882,11 +927,9 @@ namespace HouseEdge.UI
             int length = run.Length;
             float span = length * 0.5f;
             float contentWidthWorld = (left ? LeftWallContentWidthPx : RightWallContentWidthPx) / RomPixelsPerUnit;
-            float faceHeightWorld = (left ? LeftWallFaceHeightPx : RightWallFaceHeightPx) / RomPixelsPerUnit;
             float slope = left ? LeftWallSlope : RightWallSlope;
-            // Hedef duvar yuksekligi + egim 0.5 icin dogal parca uzunlugu.
-            float naturalLen = contentWidthWorld * (TargetWallHeight / faceHeightWorld) * (slope / 0.5f);
-            int count = Mathf.Max(1, Mathf.RoundToInt(span / Mathf.Max(0.5f, naturalLen)));
+            int[] orders = WallPieceSortingOrders(run);
+            int count = orders.Length;
             float pieceLen = span / count;
             float scaleX = pieceLen / contentWidthWorld;
             // Egim 0.5'e esitlenir: taban cizgisi zemin kenariyla bire bir oturur.
@@ -909,9 +952,7 @@ namespace HouseEdge.UI
                 var sr = obj.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
                 sr.sortingLayerName = "Default";
-                int cellIndex = Mathf.Clamp(Mathf.FloorToInt(s * length), 0, length - 1);
-                int diag = run.GridX + run.GridY + cellIndex;
-                sr.sortingOrder = VenueSorting.WallOrder(diag);
+                sr.sortingOrder = orders[i];
             }
         }
 
@@ -928,7 +969,7 @@ namespace HouseEdge.UI
             return new Vector2(topX + s * length * 0.5f, topY - s * length * 0.25f);
         }
 
-        private void PlaceEdgeOpening(VenueOpeningPlan opening, int tier)
+        private void PlaceEdgeOpening(VenueOpeningPlan opening, int tier, IList<VenueWallRun> runs)
         {
             Sprite sprite;
             float baseLocalY;
@@ -966,8 +1007,9 @@ namespace HouseEdge.UI
             var sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.color = Color.white;
+            sr.flipX = OpeningFlipX(opening);
             sr.sortingLayerName = "Default";
-            sr.sortingOrder = VenueSorting.ClampBelowUi(VenueSorting.WallOrder(opening.DiagonalSum) + 2);
+            sr.sortingOrder = OpeningSortingOrder(opening, runs);
         }
 
         // ---------------------------------------------------------------- kamera
