@@ -33,8 +33,8 @@ namespace HouseEdge.Tests
             Assert.AreEqual(4f, StaffLifeMath.DealIntervalMin, 0.0001f);
             Assert.AreEqual(7f, StaffLifeMath.DealIntervalMax, 0.0001f);
             Assert.AreEqual(0.35f, StaffLifeMath.DealDurationSeconds, 0.0001f);
-            Assert.AreEqual(3f, StaffLifeMath.DealLeanDegrees, 0.0001f);
-            Assert.AreEqual(2f, StaffLifeMath.DealDipPixels, 0.0001f);
+            Assert.AreEqual(3f, StaffLifeMath.DealLeanMaxDegrees, 0.0001f);
+            Assert.AreEqual(2f, StaffLifeMath.DealDipMaxPixels, 0.0001f);
             Assert.AreEqual(0.4f, StaffLifeMath.CardFlightSeconds, 0.0001f);
             Assert.AreEqual(6f, StaffLifeMath.PatrolIntervalMin, 0.0001f);
             Assert.AreEqual(12f, StaffLifeMath.PatrolIntervalMax, 0.0001f);

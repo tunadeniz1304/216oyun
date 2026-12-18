@@ -33,8 +33,8 @@ namespace HouseEdge.UI
         public const float DealFirstDelayMin = 1.2f;
         public const float DealFirstDelayMax = 2.6f;
         public const float DealDurationSeconds = 0.35f;
-        public const float DealLeanDegrees = 3f;
-        public const float DealDipPixels = 2f;
+        public const float DealLeanMaxDegrees = 3f;
+        public const float DealDipMaxPixels = 2f;
         public const float CardFlightSeconds = 0.4f;
         public const float CardArcHeight = 0.28f;
         public const float CardFadeStart = 0.65f;
@@ -111,13 +111,13 @@ namespace HouseEdge.UI
         /// <summary>Öne eğilme açısı (+3° tepe, pencere dışında 0), hareket çarpanıyla.</summary>
         public static float DealLeanDegrees(float progress01, float motionScale)
         {
-            return DealLeanDegrees * DealEnvelope(progress01) * motionScale;
+            return DealLeanMaxDegrees * DealEnvelope(progress01) * motionScale;
         }
 
         /// <summary>Dağıt sırasında y kayması (piksel, negatif = aşağı; tepe -2 px).</summary>
         public static float DealDipPixels(float progress01, float motionScale)
         {
-            return -DealDipPixels * DealEnvelope(progress01) * motionScale;
+            return -DealDipMaxPixels * DealEnvelope(progress01) * motionScale;
         }
 
         /// <summary>Kart sönümü: %65'e kadar opak, sonra 1'e kadar 0.</summary>
