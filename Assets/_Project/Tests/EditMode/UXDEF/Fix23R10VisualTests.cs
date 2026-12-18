@@ -326,28 +326,26 @@ namespace HouseEdge.Tests.UXDEF
             // ortasına düşer. Dünya→ekran dönüşümü kamera piksel dikdörtgenine
             // göre yapılmalı; Game view 1024x576 iken yakalama RenderTexture'ı
             // 1920x1080 olsa da aynı referans noktaya oturmalı.
-            // Gerçek oyundaki kanonik ana salon (10x8).
-            _room.GridWidth = 10;
-            _room.GridHeight = 8;
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(VenueTier.Tier1);
+            Assert.IsTrue(layout.TryGetRoom(RoomKind.MainHall, out RoomLayout hall));
+            _room.GridWidth = hall.Width;
+            _room.GridHeight = hall.Height;
             var noTarget = new EventInstanceState { InstanceId = "evt-mess", Kind = EventKind.Instant };
             Vector3 world = InstantEventBar.PinWorldPosition(noTarget, _venue, Vector3.zero);
             VenueCameraFraming framing = VenueLayoutDefaults.ComputeCameraFraming(
-                VenueTier.Tier1, 16f / 9f, panelOpen: false);
+                layout, 16f / 9f, panelOpen: false);
             Vector3 cameraPos = new Vector3(framing.CenterX, framing.CenterY, -10f);
             Vector2 expectedRef = InstantEventPinLayout.OrthographicWorldToReference(
                 world, cameraPos, framing.OrthoSize, 16f / 9f);
-            // Ana salon ekranın üst-sağ PLAN bölgesinde değil, diorama merkezinde.
-            Assert.That(expectedRef.x, Is.InRange(620f, 850f), "hedef yatayda ana salon");
-            Assert.That(expectedRef.y, Is.InRange(380f, 540f), "hedef dikeyde ana salon");
 
             int[][] resolutions = { new[] { 1024, 576 }, new[] { 1920, 1080 } };
             for (int i = 0; i < resolutions.Length; i++)
             {
                 float w = resolutions[i][0];
                 float h = resolutions[i][1];
-                float nx = expectedRef.x / HudLayout.ReferenceWidth;
-                float nyBottom = 1f - expectedRef.y / HudLayout.ReferenceHeight;
-                var camScreen = new Vector2(nx * w, nyBottom * h);
+                var camScreen = new Vector2(
+                    (0.5f + (world.x - framing.CenterX) / framing.ViewWidth) * w,
+                    (0.5f + (world.y - framing.CenterY) / framing.ViewHeight) * h);
                 Vector2 mapped = InstantEventPinLayout.CameraScreenToReference(
                     camScreen, new Rect(0f, 0f, w, h));
                 Assert.AreEqual(expectedRef.x, mapped.x, 0.01f,
@@ -377,13 +375,16 @@ namespace HouseEdge.Tests.UXDEF
             Assert.LessOrEqual(System.Math.Abs(dx), 0.01f, "yerel→referans X ±8 px içinde (tam eşleşme)");
             Assert.LessOrEqual(System.Math.Abs(dy), 0.01f, "yerel→referans Y ±8 px içinde (tam eşleşme)");
 
-            // Pin merkezi ana salonun ekran dikdörtgeni içinde.
+            // TEST2-01: Komşu odalar kadrajı değiştirir. Salonun ekrandaki
+            // merkezini güncel yerleşimin dört köşe hücresinden hesapla.
+            int lastX = hall.GridX + hall.Width - 1;
+            int lastY = hall.GridY + hall.Height - 1;
             IsoWorldPosition[] cornerWorld =
             {
-                IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 0, 0, 1, 1),
-                IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 9, 0, 1, 1),
-                IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 0, 7, 1, 1),
-                IsometricGridMath.RoomFootprintCenterToWorld(0, 0, 9, 7, 1, 1)
+                IsometricGridMath.GridCellCenterToWorld(hall.GridX, hall.GridY),
+                IsometricGridMath.GridCellCenterToWorld(lastX, hall.GridY),
+                IsometricGridMath.GridCellCenterToWorld(hall.GridX, lastY),
+                IsometricGridMath.GridCellCenterToWorld(lastX, lastY)
             };
             Vector2[] corners = new Vector2[cornerWorld.Length];
             for (int i = 0; i < cornerWorld.Length; i++)
@@ -400,10 +401,15 @@ namespace HouseEdge.Tests.UXDEF
                 minY = Mathf.Min(minY, corners[i].y);
                 maxY = Mathf.Max(maxY, corners[i].y);
             }
-            Assert.That(expectedRef.x, Is.InRange(minX, maxX), "pin X hedef oda dikdörtgeni içinde");
-            Assert.That(expectedRef.y, Is.InRange(minY, maxY), "pin Y hedef oda dikdörtgeni içinde");
-            Assert.That(minX, Is.LessThan(expectedRef.x));
-            Assert.That(maxY, Is.GreaterThan(expectedRef.y));
+            float roomLiftPx = (InstantEventBar.WorldPinHeightOffset + 0.15f)
+                * HudLayout.ReferenceHeight / framing.ViewHeight;
+            Assert.AreEqual((minX + maxX) * 0.5f, pinRect.center.x, 0.01f, "pin salonun yatay merkezinde");
+            Assert.AreEqual((minY + maxY) * 0.5f - roomLiftPx, pinRect.center.y, 0.01f,
+                "pin salon merkezinin oda pini yüksekliği kadar üstünde");
+            Assert.That(pinRect.xMin, Is.GreaterThanOrEqualTo(minX));
+            Assert.That(pinRect.xMax, Is.LessThanOrEqualTo(maxX));
+            Assert.That(pinRect.yMin, Is.GreaterThanOrEqualTo(minY));
+            Assert.That(pinRect.yMax, Is.LessThanOrEqualTo(maxY));
         }
 
         [Test]

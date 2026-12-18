@@ -70,6 +70,39 @@ namespace HouseEdge.Tests.WP8
 
         // ---------------------------------------------------------------- GameObject sürekliliği
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Customer_FollowsDepthAndRetracesRouteToDoor(bool exitEarly)
+        {
+            _host = new GameObject("RouteTest");
+            var view = _host.AddComponent<CustomerView>();
+            var sprite = _host.GetComponent<SpriteRenderer>();
+            var assignment = VenueCrowdPlanner.BuildPlan(MakeSnapshot(), 1, 1, true).Customers[0];
+            var origin = new Vector3(2f, -3f, 0f);
+            view.ConfigureRoute(assignment, origin, null, Color.white, null);
+            var shadow = _host.transform.Find("Shadow").GetComponent<SpriteRenderer>();
+            var door = shadow.transform.position;
+            Assert.AreEqual(origin.x + assignment.Route[0].X, door.x, 0.001f);
+            Assert.AreEqual(origin.y + assignment.Route[0].Y, door.y, 0.001f);
+            int initial = sprite.sortingOrder;
+            view.Advance(0.15f);
+            Assert.Greater(sprite.sortingOrder, initial);
+            Assert.Less(sprite.sortingOrder, initial + IsometricGridMath.SortingOrderPerDiagonal);
+            Assert.AreEqual(sprite.sortingOrder - 1, shadow.sortingOrder);
+            Assert.IsFalse(view.IsSeated);
+            if (!exitEarly)
+            {
+                view.Advance(20f);
+                Assert.IsTrue(view.IsSeated);
+                Assert.AreEqual(assignment.SortingOrder, sprite.sortingOrder);
+            }
+            view.BeginExit();
+            view.Advance(exitEarly ? 0.16f : 20f);
+            Assert.IsTrue(view.HasArrivedAtDoor);
+            Assert.AreEqual(initial, sprite.sortingOrder);
+            Assert.Less(Vector3.Distance(door, shadow.transform.position), 0.001f);
+        }
+
         [Test]
         public void OpenDecisionOpen_KeepsStaffAndCustomerObjects_IdentityAndPosition()
         {
@@ -84,13 +117,16 @@ namespace HouseEdge.Tests.WP8
             state.NightNumber = 6;
             state.CurrentPhase = NightPhase.Plan;
             controller.TickNightLifecycle(state);
-            Assert.IsNull(GameObject.Find("VenueCrowdRoot"), "Plan fazında gece kalabalığı kurulmaz");
+            Assert.IsEmpty(CollectCustomers(), "Plan fazında gerçek müşteri bulunmaz");
+            Assert.IsEmpty(CollectStaff(), "Plan fazında vardiya başlamaz");
 
             // Gece açılır: personel + 4 müşteri.
             state.CurrentPhase = NightPhase.Open;
             arrivals = 4;
-            controller.TickNightLifecycle(state);
-            controller.TickNightLifecycle(state);
+            controller.TickNightLifecycle(state, 0f);
+            controller.TickNightLifecycle(state, 0.2f);
+            Assert.AreEqual(1, CollectCustomers().Count, "kapıda aynı anda tek giriş");
+            for (int i = 0; i < 3; i++) controller.TickNightLifecycle(state, 0.5f);
 
             List<StaffView> staff = CollectStaff();
             List<CustomerView> customers = CollectCustomers();
@@ -118,8 +154,8 @@ namespace HouseEdge.Tests.WP8
 
             // Karar kapanır, gece sürer: eski nesneler aynen yerinde, yeni varışlar eklenir.
             state.CurrentPhase = NightPhase.Open;
-            controller.TickNightLifecycle(state);
-            controller.TickNightLifecycle(state);
+            controller.TickNightLifecycle(state, 0.5f);
+            controller.TickNightLifecycle(state, 0.5f);
 
             AssertSameObjectsAndPositions(staffBefore, CollectStaff(), "karardan dönüşte personel");
             List<CustomerView> after = CollectCustomers();
@@ -133,7 +169,72 @@ namespace HouseEdge.Tests.WP8
             AssertNoneExiting(after, "karardan dönüşte");
         }
 
+        [Test]
+        public void Ambient_PlanAndNight_OnlyToggleTailAcrossArrivalsAndDecision()
+        {
+            VenueNightSnapshot snapshot = MakeSnapshot();
+            int arrivals = 0;
+            _host = new GameObject("VenueAmbientLifecycleTests_Host");
+            var controller = _host.AddComponent<VenueCrowdController>();
+            controller.UseHeadlessSources(() => snapshot, () => arrivals);
+            var state = new GameState { CurrentMode = NightMode.Venue, NightNumber = 6, CurrentPhase = NightPhase.Plan };
+            controller.TickNightLifecycle(state);
+            var plan = CollectAmbient();
+            Assert.IsNotEmpty(plan);
+
+            state.CurrentPhase = NightPhase.Open;
+            controller.TickNightLifecycle(state);
+            var open = CollectAmbient();
+            Assert.AreEqual(7, open.Count);
+            foreach (var pair in plan) Assert.AreSame(pair.Value, open[pair.Key]);
+            var positions = Positions(new List<SpriteRenderer>(open.Values));
+            var sprites = new Dictionary<string, Sprite>();
+            foreach (var pair in open)
+            {
+                sprites.Add(pair.Key, pair.Value.sprite);
+                Assert.IsNotNull(pair.Value.GetComponent<CrowdIdleBob>());
+                Assert.IsNull(pair.Value.GetComponent<CrowdWinBalloon>());
+                var guest = pair.Value.GetComponent<CustomerView>();
+                if (guest != null) Assert.IsFalse(guest.enabled, "dekoratif misafir hedefe yürümemeli");
+            }
+
+            arrivals = 1;
+            CheckVisible(6);
+            state.CurrentPhase = NightPhase.DecisionEvent;
+            arrivals = 2;
+            CheckVisible(6);
+            state.CurrentPhase = NightPhase.Open;
+            CheckVisible(5);
+            arrivals = 6;
+            CheckVisible(3);
+
+            void CheckVisible(int expected)
+            {
+                for (int i = 0; i < arrivals; i++) controller.TickNightLifecycle(state, 0.5f);
+                var visible = CollectAmbient();
+                Assert.AreEqual(expected, visible.Count);
+                Assert.LessOrEqual(plan.Count * 2, visible.Count);
+                foreach (var pair in visible)
+                {
+                    Assert.AreSame(open[pair.Key], pair.Value);
+                    Assert.AreSame(sprites[pair.Key], pair.Value.sprite);
+                    Assert.AreEqual(positions[pair.Value], pair.Value.transform.position);
+                }
+            }
+        }
+
         // ---------------------------------------------------------------- yardımcılar
+
+        private static Dictionary<string, SpriteRenderer> CollectAmbient()
+        {
+            var visible = new Dictionary<string, SpriteRenderer>();
+            var root = GameObject.Find("VenueCrowdRoot");
+            if (root == null) return visible;
+            foreach (Transform child in root.transform)
+                if (child.gameObject.activeSelf && child.name.StartsWith("Ambient_"))
+                    visible.Add(child.name, child.GetComponent<SpriteRenderer>());
+            return visible;
+        }
 
         private static List<StaffView> CollectStaff()
         {
@@ -204,7 +305,7 @@ namespace HouseEdge.Tests.WP8
             {
                 MakePlacement("place_roulette", 3, 1, 2, 2, "roulette_table", ItemCategory.Game, GameKind.Roulette, 6, true, dealerRoulette),
                 MakePlacement("place_hilo", 1, 1, 1, 1, "hilo_table", ItemCategory.Game, GameKind.HiLo, 4, true, dealerHilo),
-                MakePlacement("place_bar", 4, 0, 2, 1, "bar_counter", ItemCategory.Service, GameKind.None, 0, false, null),
+                MakePlacement("place_bar", 7, 0, 2, 1, "bar_counter", ItemCategory.Service, GameKind.None, 0, false, null),
             };
             snap.AllPlacements[2].IsActiveGame = false;
             snap.ActiveGamePlacements = new List<VenuePlacementSnapshot> { snap.AllPlacements[0], snap.AllPlacements[1] };

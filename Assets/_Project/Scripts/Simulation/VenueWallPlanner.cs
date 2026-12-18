@@ -41,90 +41,76 @@ namespace HouseEdge.Simulation
     }
 
     /// <summary>
-    /// RP-1 / görsel düzeltme: çok odalı mekânın duvarlarını oda başına
-    /// bağımsız iki arka duvar olarak değil, tüm odaların birleşik
-    /// ayak izinin (footprint) dışa bakan kuzey-batı / kuzey-doğu
-    /// sınırlarından üretir. Böylece:
-    ///  - Ortak oda sınırlarındaki iç kenarlara duvar çizilmez (öndeki odanın
-    ///    arka duvarı arkadaki odayı kesmez).
-    ///  - Kısa çıkıntı/oyuk kenarlarındaki tek hücrelik yüzen duvar kırıntıları
-    ///    (MinWallRunLength altı) çizilmez.
-    ///  - Kapı/pencere/kasa/gizli geçit yalnız gerçekten çizilen bir duvar
-    ///    hücresinin üzerine konur; duvarsız odada havada kapı kalmaz.
-    /// Saf C# (UnityEngine yok): EditMode testlerinde doğrudan doğrulanır.
+    /// Her satır ve sütunda yalnız en arkadaki hücre duvar taşır.
+    /// Bir girintinin öte yanında zemin varsa araya duvar girmez.
     /// </summary>
     public static class VenueWallPlanner
     {
-        public const int MinWallRunLength = 3;
-
-        public static List<VenueWallRun> BuildWallRuns(IList<RoomLayout> rooms)
+        public static List<VenueWallRun> BuildWallRuns(IList<RoomLayout> rooms,
+            IList<bool> owned = null)
         {
             var runs = new List<VenueWallRun>();
             if (rooms == null) return runs;
-            var occupied = BuildOccupancy(rooms);
+            if (owned != null && owned.Count != rooms.Count)
+                throw new System.ArgumentException("Her oda için bir sahiplik bilgisi gerekir.", nameof(owned));
+
+            // Satın alınmamış odalar da zemin silüetinin parçası. Satın alma
+            // mevcut odaların duvarlarını başka bir hatta taşımamalı.
+            var leftByRow = new Dictionary<int, int>();
+            var topByColumn = new Dictionary<int, int>();
+            foreach (RoomLayout room in rooms)
+            {
+                if (room.Width <= 0 || room.Height <= 0) continue;
+                RecordEdge(leftByRow, room.GridY, room.Height, room.GridX);
+                RecordEdge(topByColumn, room.GridX, room.Width, room.GridY);
+            }
 
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomLayout room = rooms[i];
-                if (room.Width <= 0 || room.Height <= 0) continue;
-
-                // Sol (kuzey-batı) duvar: x = GridX kenarı, y boyunca Height hücre.
-                int runStart = -1;
-                for (int y = 0; y <= room.Height; y++)
-                {
-                    bool exposed = y < room.Height && !occupied.Contains(Key(room.GridX - 1, room.GridY + y));
-                    if (exposed)
-                    {
-                        if (runStart < 0) runStart = y;
-                    }
-                    else if (runStart >= 0)
-                    {
-                        int length = y - runStart;
-                        if (length >= MinWallRunLength)
-                        {
-                            runs.Add(new VenueWallRun
-                            {
-                                RoomIndex = i,
-                                Room = room.Kind,
-                                Left = true,
-                                GridX = room.GridX,
-                                GridY = room.GridY + runStart,
-                                Length = length
-                            });
-                        }
-                        runStart = -1;
-                    }
-                }
-
-                // Sağ (kuzey-doğu) duvar: y = GridY kenarı, x boyunca Width hücre.
-                runStart = -1;
-                for (int x = 0; x <= room.Width; x++)
-                {
-                    bool exposed = x < room.Width && !occupied.Contains(Key(room.GridX + x, room.GridY - 1));
-                    if (exposed)
-                    {
-                        if (runStart < 0) runStart = x;
-                    }
-                    else if (runStart >= 0)
-                    {
-                        int length = x - runStart;
-                        if (length >= MinWallRunLength)
-                        {
-                            runs.Add(new VenueWallRun
-                            {
-                                RoomIndex = i,
-                                Room = room.Kind,
-                                Left = false,
-                                GridX = room.GridX + runStart,
-                                GridY = room.GridY,
-                                Length = length
-                            });
-                        }
-                        runStart = -1;
-                    }
-                }
+                if (room.Width <= 0 || room.Height <= 0 || (owned != null && !owned[i])) continue;
+                AppendRuns(runs, leftByRow, room, i, true);
+                AppendRuns(runs, topByColumn, room, i, false);
             }
             return runs;
+        }
+
+        private static void RecordEdge(Dictionary<int, int> edge, int start, int length, int position)
+        {
+            for (int i = start; i < start + length; i++)
+            {
+                if (!edge.TryGetValue(i, out int current) || position < current)
+                    edge[i] = position;
+            }
+        }
+
+        private static void AppendRuns(List<VenueWallRun> runs, Dictionary<int, int> edge,
+            RoomLayout room, int roomIndex, bool left)
+        {
+            int position = left ? room.GridX : room.GridY;
+            int start = left ? room.GridY : room.GridX;
+            int end = start + (left ? room.Height : room.Width);
+            int cursor = start;
+            while (cursor < end)
+            {
+                if (edge[cursor] != position)
+                {
+                    cursor++;
+                    continue;
+                }
+                int first = cursor;
+                while (cursor < end && edge[cursor] == position) cursor++;
+                // Dış silüette kısa bir kenarı atlamak arka planda delik açar.
+                runs.Add(new VenueWallRun
+                {
+                    RoomIndex = roomIndex,
+                    Room = room.Kind,
+                    Left = left,
+                    GridX = left ? position : first,
+                    GridY = left ? first : position,
+                    Length = cursor - first
+                });
+            }
         }
 
         /// <summary>
@@ -242,24 +228,6 @@ namespace HouseEdge.Simulation
                     return true;
             }
             return false;
-        }
-
-        private static HashSet<long> BuildOccupancy(IList<RoomLayout> rooms)
-        {
-            var occupied = new HashSet<long>();
-            for (int i = 0; i < rooms.Count; i++)
-            {
-                RoomLayout r = rooms[i];
-                for (int y = 0; y < r.Height; y++)
-                    for (int x = 0; x < r.Width; x++)
-                        occupied.Add(Key(r.GridX + x, r.GridY + y));
-            }
-            return occupied;
-        }
-
-        private static long Key(int x, int y)
-        {
-            return ((long)x << 32) ^ (uint)y;
         }
     }
 }

@@ -90,7 +90,7 @@ namespace HouseEdge.UI
         private const float RightWallFaceHeightPx = 422f;
         private const float RightWallSlope = 0.441f;
         private const float RomPixelsPerUnit = 128f;
-        private const float TargetWallHeight = 1.95f;
+        private const float TargetWallHeight = VenueLayoutDefaults.WallHeightWorld;
 
         private const float LeftWallBaseLocalY = -1.961f;
         private const float RightWallBaseLocalY = -1.648f;
@@ -128,7 +128,6 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite stagePodiumDecor;
 
         private static readonly Color ShellFloorTint = new Color(0.36f, 0.41f, 0.50f, 0.92f);
-        private static readonly Color ShellWallTint = new Color(0.48f, 0.52f, 0.60f, 0.92f);
 
         private BuildManager _buildManager;
         private GameSession _session;
@@ -346,7 +345,6 @@ namespace HouseEdge.UI
             var effectiveRooms = new RoomLayout[layout.Rooms.Length];
             var ownedFlags = new bool[layout.Rooms.Length];
             var states = new int[layout.Rooms.Length];
-            var wallTints = new Color[layout.Rooms.Length];
             for (int i = 0; i < layout.Rooms.Length; i++)
             {
                 RoomLayout slot = layout.Rooms[i];
@@ -354,16 +352,12 @@ namespace HouseEdge.UI
                 bool isOwned = owned != null;
                 int width = isOwned ? Mathf.Clamp(owned.GridWidth, 1, slot.Width) : slot.Width;
                 int height = isOwned ? Mathf.Clamp(owned.GridHeight, 1, slot.Height) : slot.Height;
-                int state = isOwned
-                    ? RoomTileSet.RenovationState(RoomTileSet.RenovationLevel(owned, venue))
-                    : RoomTileSet.StateDamaged;
                 Color floorTint = isOwned ? Color.white : ShellFloorTint;
-                Color wallTint = isOwned ? Color.white : ShellWallTint;
                 effectiveRooms[i] = new RoomLayout(slot.Kind, slot.RoomDefinitionId,
                     slot.GridX, slot.GridY, width, height);
                 ownedFlags[i] = isOwned;
-                states[i] = state;
-                wallTints[i] = wallTint;
+                if (isOwned)
+                    states[i] = RoomTileSet.RenovationState(RoomTileSet.RenovationLevel(owned, venue));
 
                 BuildRoomFloors(slot, width, height, tierNumber, floorTint);
                 // FIX-26 (VP10-09 / BUG-R11-06): Tier3 varsayilan dekor onizlemesi
@@ -387,21 +381,19 @@ namespace HouseEdge.UI
             // sınırlarından çizilir. Böylece ortak oda sınırına çizilen duvar
             // arkadaki odayı kesmez; kapı/pencere de yalnız çizilen duvar
             // hücrelerinin üzerine oturur.
-            List<VenueWallRun> wallRuns = VenueWallPlanner.BuildWallRuns(effectiveRooms);
+            List<VenueWallRun> wallRuns = VenueWallPlanner.BuildWallRuns(effectiveRooms, ownedFlags);
             for (int i = 0; i < wallRuns.Count; i++)
             {
                 VenueWallRun run = wallRuns[i];
                 Sprite sprite = PickWallSprite(run.Left ? wallLeft : wallRight, tierNumber,
                     states[run.RoomIndex]);
-                PlaceWallRun(run, sprite, wallTints[run.RoomIndex]);
+                PlaceWallRun(run, sprite);
             }
 
             List<VenueOpeningPlan> openings = VenueWallPlanner.BuildOpenings(effectiveRooms, wallRuns);
             for (int i = 0; i < openings.Count; i++)
             {
-                VenueOpeningPlan opening = openings[i];
-                if (!ownedFlags[opening.RoomIndex]) continue;
-                PlaceEdgeOpening(opening, tierNumber);
+                PlaceEdgeOpening(openings[i], tierNumber);
             }
         }
 
@@ -875,7 +867,7 @@ namespace HouseEdge.UI
             return index >= 0 && index < set.Length ? set[index] : null;
         }
 
-        private void PlaceWallRun(VenueWallRun run, Sprite sprite, Color tint)
+        private void PlaceWallRun(VenueWallRun run, Sprite sprite)
         {
             if (sprite == null) return;
             bool left = run.Left;
@@ -908,7 +900,6 @@ namespace HouseEdge.UI
                 obj.transform.localScale = new Vector3(scaleX, scaleY, 1f);
                 var sr = obj.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
-                sr.color = tint;
                 sr.sortingLayerName = "Default";
                 int cellIndex = Mathf.Clamp(Mathf.FloorToInt(s * length), 0, length - 1);
                 int diag = run.GridX + run.GridY + cellIndex;

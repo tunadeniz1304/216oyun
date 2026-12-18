@@ -73,7 +73,7 @@ namespace HouseEdge.Tests.WP8
                 MakePlacement("place_hilo", 1, 1, 1, 1, "hilo_table", ItemCategory.Game, GameKind.HiLo, 4, true, false, true, dealerHilo),
                 MakePlacement("place_broken_slot", 0, 3, 1, 1, "slot_machine", ItemCategory.Game, GameKind.Slot, 1, false, true, false, null),
                 MakePlacement("place_dealerless", 2, 3, 1, 1, "blackjack_table", ItemCategory.Game, GameKind.Blackjack, 5, true, false, false, null),
-                MakePlacement("place_bar", 4, 0, 2, 1, "bar_counter", ItemCategory.Service, GameKind.None, 0, false, false, false, null),
+                MakePlacement("place_bar", 7, 0, 2, 1, "bar_counter", ItemCategory.Service, GameKind.None, 0, false, false, false, null),
             };
             snap.ActiveGamePlacements = new List<VenuePlacementSnapshot> { snap.AllPlacements[0], snap.AllPlacements[1] };
             return snap;
@@ -105,6 +105,93 @@ namespace HouseEdge.Tests.WP8
         }
 
         // ---------------------------------------------------------------- koltuk eşleme
+
+        private static VenueNightSnapshot RouteSnapshot(VenueTier tier, int width = 10)
+        {
+            var table = MakePlacement("roulette", 2, 4, 2, 2, "roulette_table", ItemCategory.Game,
+                GameKind.Roulette, 6, false, false, true, null);
+            var room = new RoomInstanceState { Kind = RoomKind.MainHall, GridWidth = width, GridHeight = 8 };
+            room.Placements.Add(table.Placement);
+            room.Placements.Add(new ItemPlacementState { GridX = 2, GridY = 2, WidthCells = 4, HeightCells = 1 });
+            room.BlockedCells.Add(new GridCellState { X = 1, Y = 2 });
+            var venue = new VenueInstanceState { Tier = tier };
+            venue.Rooms.Add(room);
+            var snapshot = new VenueNightSnapshot { Tier = tier, Venue = venue };
+            snapshot.AllPlacements.Add(table);
+            return snapshot;
+        }
+
+        [TestCase(VenueTier.Tier1, 10)]
+        [TestCase(VenueTier.Tier2, 10)]
+        [TestCase(VenueTier.Tier3, 10)]
+        [TestCase(VenueTier.Tier1, 7)]
+        public void Routes_StartAtDrawnDoorAndStayOnFreeOwnedCells(VenueTier tier, int width)
+        {
+            var snapshot = RouteSnapshot(tier, width);
+            var plan = VenueCrowdPlanner.BuildPlan(snapshot, 6, 1, true);
+            var rooms = (RoomLayout[])VenueLayoutDefaults.GetLayout(tier).Rooms.Clone();
+            int hall = System.Array.FindIndex(rooms, r => r.Kind == RoomKind.MainHall);
+            rooms[hall].Width = width;
+            var flags = new bool[rooms.Length];
+            flags[hall] = true;
+            var walls = VenueWallPlanner.BuildWallRuns(rooms, flags);
+            var door = VenueWallPlanner.BuildOpenings(rooms, walls)
+                .Find(o => o.Room == RoomKind.MainHall && o.Kind == VenueOpeningKind.Door);
+            var start = IsometricGridMath.GridCellCenterToWorld(door.CellX, door.CellY);
+            Assert.AreEqual(start.X, plan.DoorX);
+            Assert.AreEqual(start.Y, plan.DoorY);
+            Assert.AreEqual(6, plan.Customers.Count);
+            var seats = new HashSet<(float, float)>();
+            foreach (var assignment in plan.Customers)
+            {
+                var route = assignment.Route;
+                Assert.AreEqual(start, route[0]);
+                int lastX = door.CellX, lastY = door.CellY;
+                for (int i = 1; i < route.Length; i++)
+                {
+                    IsometricGridMath.WorldToCell(route[i].X, route[i].Y, out int x, out int y);
+                    Assert.AreEqual(1, System.Math.Abs(x - lastX) + System.Math.Abs(y - lastY));
+                    Assert.That(x, Is.InRange(1, width - 1));
+                    Assert.That(y, Is.InRange(1, 7));
+                    Assert.IsFalse(y == 2 && x <= 5, "engelli hücre ve tezgâh");
+                    Assert.IsFalse(x >= 2 && x <= 3 && y >= 4 && y <= 5, "rulet");
+                    lastX = x;
+                    lastY = y;
+                }
+                Assert.AreEqual(assignment.SeatWorldX, route[route.Length - 1].X);
+                Assert.AreEqual(assignment.SeatWorldY, route[route.Length - 1].Y);
+                Assert.IsTrue(seats.Add((assignment.SeatWorldX, assignment.SeatWorldY)));
+            }
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void Routes_BlockedDoorOrLanding_QueueWithoutMovingThroughObstacles(int y)
+        {
+            var snapshot = RouteSnapshot(VenueTier.Tier1);
+            snapshot.Venue.Rooms[0].Placements.Add(new ItemPlacementState { GridX = 5, GridY = y });
+            var plan = VenueCrowdPlanner.BuildPlan(snapshot, 6, 1, true);
+            Assert.AreEqual(6, plan.TotalSeatCapacity);
+            Assert.IsEmpty(plan.Customers);
+            Assert.AreEqual(6, plan.QueuedCustomerCount);
+        }
+
+        [Test]
+        public void Routes_DoNotBridgeUnownedRooms()
+        {
+            var snapshot = RouteSnapshot(VenueTier.Tier2);
+            var salon = new RoomInstanceState { Kind = RoomKind.SlotSalon, GridWidth = 8, GridHeight = 8 };
+            snapshot.Venue.Rooms.Add(salon);
+            snapshot.Venue.Rooms[0].Placements.RemoveAt(0);
+            salon.Placements.Add(snapshot.AllPlacements[0].Placement);
+            var connected = VenueCrowdPlanner.BuildPlan(snapshot, 1, 1, true);
+            Assert.AreEqual(1, connected.Customers.Count);
+            IsometricGridMath.WorldToCell(connected.Customers[0].SeatWorldX,
+                connected.Customers[0].SeatWorldY, out int x, out _);
+            Assert.GreaterOrEqual(x, 10);
+            snapshot.Venue.Rooms[0].GridWidth = 9;
+            Assert.IsEmpty(VenueCrowdPlanner.BuildPlan(snapshot, 1, 1, true).Customers);
+        }
 
         [Test]
         public void Plan_DistributesCustomersRoundRobinAcrossActiveTables()

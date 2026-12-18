@@ -5,9 +5,8 @@ using UnityEngine;
 namespace HouseEdge.UI
 {
     /// <summary>
-    /// Gece açıkken masasına kayan chibi müşterinin görünümü (UX-C / P5, H-12).
-    /// Yol bulma yoktur: kapı konumundan koltuğa düz tween ile ilerler,
-    /// varınca oturur; gece sonunda kapıya dönüp yok olur (controller temizler).
+    /// Kapıdan koltuğa planlanan hücreleri izler. Erken çıkışta dahi yalnız
+    /// yürünmüş kesimi tersine izler ve kapıda controller tarafından temizlenir.
     /// Hareket yönüne göre flipX D-25 ile uyumludur (sol/sağ ayna).
     /// RP-1: görünür chibi boyu 1.10 wu (≈90 px @1080p), ayak tabanı koltuk
     /// noktasına oturur ve altına temas gölgesi düşer.
@@ -24,8 +23,11 @@ namespace HouseEdge.UI
 
         private SpriteRenderer _renderer;
         private SpriteRenderer _shadow;
-        private Vector3 _seatPosition;
-        private Vector3 _doorPosition;
+        private IsoWorldPosition[] _route;
+        private Vector3 _origin;
+        private Vector3 _feet;
+        private int _next;
+        private Color _tint;
         private bool _exiting;
         private bool _arrivedAtDoor;
         // P11C/P12 oturma pozu: koltukta yürüyüş sprite'ının yerine geçer; yoksa yürüyüş sprite'ı kalır.
@@ -57,11 +59,31 @@ namespace HouseEdge.UI
         public void Configure(int customerIndex, string spriteKey, Sprite sprite, Color tint,
             Vector3 doorPosition, Vector3 seatPosition, int sortingOrder)
         {
-            Configure(customerIndex, spriteKey, sprite, tint, doorPosition, seatPosition, sortingOrder, null, "");
+            Configure(customerIndex, spriteKey, sprite, tint, doorPosition, sortingOrder, null, "");
+            UpdateFlip(doorPosition, seatPosition);
         }
 
-        public void Configure(int customerIndex, string spriteKey, Sprite sprite, Color tint,
-            Vector3 doorPosition, Vector3 seatPosition, int sortingOrder,
+        public void ConfigureRoute(VenueCustomerAssignment assignment, Vector3 origin, Sprite sprite,
+            Color tint, Sprite seatedSprite)
+        {
+            _origin = origin;
+            _route = assignment.Route;
+            _next = 1;
+            _feet = Point(0);
+            _tint = tint;
+            Configure(assignment.CustomerIndex, assignment.SpriteKey, sprite, tint, _feet,
+                VenueSorting.WalkingOrder(_route[0].Y), seatedSprite, assignment.SeatedSpriteKey);
+            UpdateFlip(_feet, Point(_next));
+            UpdateFootPosition();
+        }
+
+        private Vector3 Point(int index)
+        {
+            return _origin + new Vector3(_route[index].X, _route[index].Y, 0f);
+        }
+
+        private void Configure(int customerIndex, string spriteKey, Sprite sprite, Color tint,
+            Vector3 doorPosition, int sortingOrder,
             Sprite seatedSprite, string seatedSpriteKey)
         {
             CustomerIndex = customerIndex;
@@ -70,8 +92,6 @@ namespace HouseEdge.UI
             _seatedSprite = seatedSprite != null && !object.ReferenceEquals(seatedSprite, sprite) ? seatedSprite : null;
             _seatedSpriteKey = _seatedSprite != null ? (seatedSpriteKey ?? "") : "";
             _seatedSpriteApplied = false;
-            _doorPosition = doorPosition;
-            _seatPosition = seatPosition;
             _exiting = false;
             _arrivedAtDoor = false;
             IsSeated = false;
@@ -93,7 +113,6 @@ namespace HouseEdge.UI
             }
             EnsureShadow(sortingOrder);
             transform.position = doorPosition + CharacterLift();
-            UpdateFlip(doorPosition, seatPosition);
         }
 
         public void SetFacing(bool faceLeft)
@@ -105,46 +124,54 @@ namespace HouseEdge.UI
         {
             if (_exiting) return;
             _exiting = true;
+            _next = Mathf.Max(0, _next - 1);
             IsSeated = false;
             ApplySeatedSprite(false);
         }
 
         private void Update()
         {
-            Vector3 target = _exiting ? _doorPosition : _seatPosition;
-            Vector3 lift = CharacterLift();
-            Vector3 goal = target + lift;
-            Vector3 toGoal = goal - transform.position;
-            float distance = toGoal.magnitude;
-            float step = moveSpeed * Time.deltaTime;
-            if (distance <= Mathf.Max(0.02f, step))
+            Advance(Time.deltaTime);
+        }
+
+        public void Advance(float deltaTime)
+        {
+            if (_route == null || IsSeated || _arrivedAtDoor) return;
+            float step = moveSpeed * deltaTime;
+            while (step > 0f)
             {
-                transform.position = goal;
-                if (_exiting)
+                Vector3 target = Point(_next);
+                UpdateFlip(_feet, target);
+                float distance = Vector3.Distance(_feet, target);
+                _feet = Vector3.MoveTowards(_feet, target, step);
+                if (step < distance) break;
+                step -= distance;
+                if (_exiting && _next == 0)
                 {
-                    if (!_arrivedAtDoor)
-                    {
-                        _arrivedAtDoor = true;
-                        if (ArrivedAtDoor != null) ArrivedAtDoor(this);
-                    }
+                    _arrivedAtDoor = true;
+                    break;
                 }
-                else
+                if (!_exiting && _next == _route.Length - 1)
                 {
-                    if (!IsSeated)
-                    {
-                        IsSeated = true;
-                        ApplySeatedSprite(true);
-                    }
+                    IsSeated = true;
+                    ApplySeatedSprite(true);
+                    break;
                 }
-                return;
+                _next += _exiting ? -1 : 1;
             }
-            if (IsSeated)
-            {
-                IsSeated = false;
-                ApplySeatedSprite(false);
-            }
-            UpdateFlip(transform.position, goal);
-            transform.position += toGoal.normalized * step;
+            UpdateFootPosition();
+            if (_arrivedAtDoor) ArrivedAtDoor?.Invoke(this);
+        }
+
+        private void UpdateFootPosition()
+        {
+            transform.position = _feet + CharacterLift();
+            int order = VenueSorting.WalkingOrder(_feet.y - _origin.y);
+            _renderer.sortingOrder = order;
+            _shadow.sortingOrder = order - 1;
+            float alpha = Mathf.Clamp01(Vector3.Distance(_feet, Point(0)) / 0.3f);
+            _renderer.color = new Color(_tint.r, _tint.g, _tint.b, _tint.a * alpha);
+            _shadow.color = new Color(0f, 0f, 0f, 0.32f * alpha);
         }
 
         // Oturma pozu yalnız koltuktayken (ve çıkışta değilken) yürüyüş sprite'ının

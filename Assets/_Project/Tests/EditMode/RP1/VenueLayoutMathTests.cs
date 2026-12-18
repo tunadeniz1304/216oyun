@@ -368,6 +368,84 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
+        public void Ambient_CountChangesKeepTheSameRolePoseAndCell()
+        {
+            var snap = MultiRoomSnapshot();
+            var full = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 11);
+            Assert.AreEqual(11, full.Count);
+            for (int count = 1; count < full.Count; count++)
+            {
+                var subset = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, count);
+                Assert.AreEqual(count, subset.Count);
+                for (int i = 0; i < count; i++)
+                {
+                    Assert.AreEqual(full[i].Key, subset[i].Key);
+                    Assert.AreEqual(full[i].IsStaff, subset[i].IsStaff);
+                    Assert.AreEqual(full[i].RoleKind, subset[i].RoleKind);
+                    Assert.AreEqual(full[i].SpriteKey, subset[i].SpriteKey);
+                    Assert.AreEqual(full[i].FaceLeft, subset[i].FaceLeft);
+                    Assert.AreEqual(full[i].WorldX, subset[i].WorldX);
+                    Assert.AreEqual(full[i].WorldY, subset[i].WorldY);
+                }
+            }
+        }
+
+        [Test]
+        public void Ambient_FillsOnlySafeInteriorCells_EvenBeforeGuestsArrive()
+        {
+            var snap = MultiRoomSnapshot();
+            snap.Venue.Rooms[0].BlockedCells.Add(new GridCellState { X = 8, Y = 5 });
+            var layout = VenueLayoutDefaults.GetLayout(snap.Tier);
+            Assert.IsTrue(layout.TryGetRoom(RoomKind.MainHall, out var hall));
+            Assert.IsTrue(layout.TryGetRoom(RoomKind.Bar, out var bar));
+            var openings = VenueWallPlanner.BuildOpenings(layout.Rooms, VenueWallPlanner.BuildWallRuns(layout.Rooms));
+            var entrance = VenueLayoutDefaults.EntranceWorldPosition(layout);
+            var seats = VenueCrowdPlanner.BuildPlan(snap, 6, 7, true).Customers;
+            Assert.AreEqual(6, seats.Count);
+            var figures = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 100);
+            int interiorCount = (hall.Width - 2) * (hall.Height - 2) + (bar.Width - 2) * (bar.Height - 2);
+            Assert.That(figures.Count, Is.InRange(11, interiorCount));
+            var taken = new HashSet<(int, int)>();
+            foreach (var figure in figures)
+            {
+                IsometricGridMath.WorldToCell(figure.WorldX, figure.WorldY, out int x, out int y);
+                Assert.IsTrue(taken.Add((x, y)));
+                Assert.IsTrue(IsInterior(hall, x, y) || IsInterior(bar, x, y), $"Dış hücre ({x}, {y})");
+                Assert.IsFalse(x == 8 && y == 5, "engelli hücre");
+                Assert.IsFalse(x >= 2 && x <= 3 && y >= 1 && y <= 2, "rulet masası");
+                foreach (var opening in openings)
+                    if (opening.Kind == VenueOpeningKind.Door)
+                        Assert.IsTrue(System.Math.Abs(x - opening.CellX) > 1 || System.Math.Abs(y - opening.CellY) > 1);
+                AssertClear(entrance.X, entrance.Y);
+                foreach (var seat in seats) AssertClear(seat.SeatWorldX, seat.SeatWorldY);
+
+                void AssertClear(float worldX, float worldY)
+                {
+                    IsometricGridMath.WorldToCell(worldX, worldY, out int cx, out int cy);
+                    Assert.IsTrue(System.Math.Abs(x - cx) > 1 || System.Math.Abs(y - cy) > 1,
+                        $"({x}, {y}) hücresi ({cx}, {cy}) kapı veya koltuk hücresine çok yakın");
+                }
+            }
+
+            // Bu yerleşimde Bar'ın son iç satırının tamamı boş ve güvenli.
+            int lastBarRow = bar.GridY + bar.Height - 2;
+            for (int x = bar.GridX + 1; x < bar.GridX + bar.Width - 1; x++)
+                Assert.IsTrue(taken.Contains((x, lastBarRow)), $"Bar iç hücresi boş kaldı ({x}, {lastBarRow})");
+
+            bool IsInterior(RoomLayout room, int x, int y) =>
+                x > room.GridX && x < room.GridX + room.Width - 1 &&
+                y > room.GridY && y < room.GridY + room.Height - 1;
+        }
+
+        [Test]
+        public void Ambient_NoInteriorSpace_DoesNotFallBackToTheWall()
+        {
+            var snap = MultiRoomSnapshot();
+            foreach (var room in snap.Venue.Rooms) room.GridHeight = 2;
+            Assert.IsEmpty(VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 11));
+        }
+
+        [Test]
         public void CrowdPlanner_AmbientCrowd_TierTargets_AndDeterminism()
         {
             Assert.GreaterOrEqual(VenueCrowdPlanner.AmbientCountFor(VenueTier.Tier1, 0, 0), 8);

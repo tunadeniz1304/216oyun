@@ -19,7 +19,11 @@ namespace HouseEdge.UI
     /// VEN-M-03: gece görseli Open VE DecisionEvent boyunca yaşar; karar kartı
     /// kalabalığı/personeli silmez, yalnız gerçek gece sonu (Report/Plan, mod
     /// değişimi ya da yeni gece numarası) temizler.
-    /// Sprite'lar SceneBuilder tarafından doldurulur; yoksa renkli yer tutucu.
+    /// Sprite dizileri SceneBuilder ile, ayrıca her player build'inde ve Play
+    /// mode sahne yüklemesinde VenueCrowdSpriteBinder ile Art/Generated'dan
+    /// doldurulur (VEN-V-01); sahnenin ne zaman üretildiğine bağlı değildir.
+    /// Bağlı olmayan poz anahtarı rolün taban sprite'ına düşer; renkli yer
+    /// tutucu yalnız son çaredir ve Editor'de tek uyarıyla bildirilir.
     /// </summary>
     public class VenueCrowdController : MonoBehaviour
     {
@@ -43,12 +47,16 @@ namespace HouseEdge.UI
         private Transform _crowdRoot;
 
         private readonly Dictionary<string, Sprite> _spritesByKey = new Dictionary<string, Sprite>();
+        // VEN-V-01: tam eşleşmeyle çözülemeyen anahtar → kullanılan yedek (null: yedek yok).
+        private readonly SortedDictionary<string, string> _unresolvedSprites =
+            new SortedDictionary<string, string>(StringComparer.Ordinal);
+        private bool _unresolvedReported;
         private readonly Dictionary<int, CustomerView> _customersByIndex = new Dictionary<int, CustomerView>();
         private readonly Dictionary<string, StaffView> _staffById = new Dictionary<string, StaffView>();
         private readonly Dictionary<string, VenueStatusBalloonView> _balloonsByPlacement = new Dictionary<string, VenueStatusBalloonView>();
-        // RP-1: dekoratif (ekonomiden bağımsız) kalabalık — ayrı sözlük, gece
-        // temizliğinden etkilenmez.
-        private readonly Dictionary<string, GameObject> _ambientViews = new Dictionary<string, GameObject>();
+        // VEN-M-01: sabit gece listesinin yalnızca ilk N figürü görünür.
+        private List<VenueAmbientAssignment> _ambientPlan;
+        private readonly List<GameObject> _ambientViews = new List<GameObject>();
         private bool _ambientDirty = true;
         private int _lastAmbientCount = -1;
         private VenueTier _lastAmbientTier = VenueTier.Street;
@@ -59,7 +67,9 @@ namespace HouseEdge.UI
         private bool _nightActive;
         private int _activeNightNumber;
         private int _sliceCustomersAccumulated;
-        private int _nightNumber;
+        private VenueCrowdPlan _nightPlan;
+        private float _untilNextEntry;
+        private const float EntryInterval = 0.45f;
 
         // Headless/test kaynakları: null ise BuildManager snapshot'ı ve NightFlow
         // müşteri sayısı kullanılır (oyun akışı bunları hiç ayarlamaz).
@@ -76,7 +86,7 @@ namespace HouseEdge.UI
                 _buildManager.BuildChanged += OnBuildChanged;
             }
             RefreshSnapshotAndBalloons(false);
-            _ambientDirty = true;
+            if (!_nightActive) _ambientDirty = true;
         }
 
         private void Start()
@@ -84,7 +94,7 @@ namespace HouseEdge.UI
             ResolveAll();
             EnsureWiring();
             RefreshSnapshotAndBalloons(false);
-            _ambientDirty = true;
+            if (!_nightActive) _ambientDirty = true;
         }
 
         private void OnDisable()
@@ -105,10 +115,8 @@ namespace HouseEdge.UI
             EnsureWiring();
             GameState state = SessionState();
             if (state == null) return;
-            TickNight(state);
-            // RP-1: Plan ve Open fazlarında dekoratif kalabalık her zaman
-            // görünür; gerçek müşteri/personel arttıkça toplam hedefe tamamlar.
-            SyncAmbient(state);
+            TickNightLifecycle(state);
+            ReportUnresolvedSpritesOnce();
         }
 
         /// <summary>
@@ -146,16 +154,23 @@ namespace HouseEdge.UI
             _snapshotSourceOverride = snapshotSource;
             _arrivalsSourceOverride = arrivalsSource;
             _snapshotReady = false;
+            _ambientDirty = true;
         }
 
         /// <summary>Update'in gece yaşam döngüsü adımını verilen durumla bir kez işletir (headless/test).</summary>
         public void TickNightLifecycle(GameState state)
         {
-            if (state == null) return;
-            TickNight(state);
+            TickNightLifecycle(state, Time.deltaTime);
         }
 
-        private void TickNight(GameState state)
+        public void TickNightLifecycle(GameState state, float deltaTime)
+        {
+            if (state == null) return;
+            TickNight(state, deltaTime);
+            SyncAmbient(state);
+        }
+
+        private void TickNight(GameState state, float deltaTime)
         {
             NightVisualAction action = DecideNightVisualAction(
                 _nightActive, _activeNightNumber, state.CurrentMode, state.CurrentPhase, state.NightNumber);
@@ -172,8 +187,13 @@ namespace HouseEdge.UI
             // ve personel yerinde kalır (kendi idle/yürüyüş tween'leri sürer).
             if (_nightActive && state.CurrentPhase == NightPhase.Open)
             {
-                int desired = DesiredCustomers();
-                SyncCustomers(desired, state);
+                _untilNextEntry -= deltaTime;
+                int next = _customersByIndex.Count;
+                if (_untilNextEntry <= 0f && next < _nightPlan.Customers.Count && next < DesiredCustomers())
+                {
+                    _customersByIndex.Add(next, SpawnCustomer(_nightPlan.Customers[next]));
+                    _untilNextEntry = EntryInterval;
+                }
             }
         }
 
@@ -190,34 +210,41 @@ namespace HouseEdge.UI
 
         private void SyncAmbient(GameState state)
         {
+            if (_ambientDirty && !_nightActive) RefreshSnapshot(force: false);
             VenueTier tier = ResolveAmbientTier(state);
-            int night = state != null ? state.NightNumber : 1;
-            int realCustomers = _customersByIndex.Count;
-            int realStaff = _staffById.Count;
-            int count = VenueCrowdPlanner.AmbientCountFor(tier, realCustomers, realStaff);
-            if (!_ambientDirty && count == _lastAmbientCount && tier == _lastAmbientTier && night == _lastAmbientNight)
+            int night = state.NightNumber;
+            if (_ambientDirty || tier != _lastAmbientTier || night != _lastAmbientNight)
             {
-                return;
+                ClearAmbient();
+                _ambientPlan = VenueCrowdPlanner.BuildAmbientAssignments(
+                    _snapshot, tier, night, VenueCrowdPlanner.AmbientTargetTotal(tier));
+                _ambientDirty = false;
+                _lastAmbientCount = -1;
+                _lastAmbientTier = tier;
+                _lastAmbientNight = night;
             }
-            _ambientDirty = false;
+            // Az yer kalmış bir salonda bile Plan, en yoğun gecenin dekoratif
+            // tabanının yarısını geçmez. Karar kartında gece sayısı korunur.
+            int count = _nightActive
+                ? Math.Min(_ambientPlan.Count, VenueCrowdPlanner.AmbientCountFor(tier, _customersByIndex.Count, _staffById.Count))
+                : Math.Min(_ambientPlan.Count, VenueCrowdPlanner.AmbientMinimum(tier)) / 2;
+            if (count == _lastAmbientCount) return;
             _lastAmbientCount = count;
-            _lastAmbientTier = tier;
-            _lastAmbientNight = night;
-            RebuildAmbient(tier, night, count);
+            for (int i = 0; i < _ambientViews.Count; i++)
+            {
+                bool visible = i < count;
+                if (_ambientViews[i].activeSelf != visible) _ambientViews[i].SetActive(visible);
+            }
+            if (count > _ambientViews.Count) SpawnAmbientUntil(count);
         }
 
-        private void RebuildAmbient(VenueTier tier, int nightNumber, int count)
+        private void SpawnAmbientUntil(int count)
         {
-            ClearAmbient();
-            if (count <= 0) return;
             EnsureCrowdRoot();
             Vector3 origin = RoomOrigin();
-            List<VenueAmbientAssignment> assignments =
-                VenueCrowdPlanner.BuildAmbientAssignments(_snapshot, tier, nightNumber, count);
-            for (int i = 0; i < assignments.Count; i++)
+            for (int i = _ambientViews.Count; i < count; i++)
             {
-                VenueAmbientAssignment a = assignments[i];
-                if (a == null) continue;
+                VenueAmbientAssignment a = _ambientPlan[i];
                 var obj = new GameObject("Ambient_" + a.Key + "_" + a.SpriteKey);
                 obj.transform.SetParent(_crowdRoot, false);
                 obj.AddComponent<SpriteRenderer>();
@@ -237,16 +264,19 @@ namespace HouseEdge.UI
                     Color tint = placeholder ? new Color(0.72f, 0.55f, 0.35f, 1f) : Color.white;
                     view.Configure(100000 + i, a.SpriteKey, sprite, tint, pos, pos, a.SortingOrder);
                     view.SetFacing(a.FaceLeft);
+                    // Ayakta duran misafir hedefe yürüyüp her kare idle ofsetini sıfırlamasın.
+                    view.enabled = false;
                 }
-                _ambientViews[a.Key] = obj;
+                obj.AddComponent<CrowdIdleBob>();
+                _ambientViews.Add(obj);
             }
         }
 
         private void ClearAmbient()
         {
-            foreach (KeyValuePair<string, GameObject> pair in _ambientViews)
+            foreach (GameObject obj in _ambientViews)
             {
-                if (pair.Value != null) Destroy(pair.Value);
+                if (obj != null) Destroy(obj);
             }
             _ambientViews.Clear();
         }
@@ -258,19 +288,20 @@ namespace HouseEdge.UI
             _nightActive = true;
             _activeNightNumber = state.NightNumber;
             _sliceCustomersAccumulated = 0;
-            _nightNumber = state.NightNumber;
+            _untilNextEntry = 0f;
             ClearCrowd(instant: true);
+            if (!_snapshotReady) _ambientDirty = true;
             RefreshSnapshot(force: true);
-            VenueCrowdPlan plan = VenueCrowdPlanner.BuildPlan(_snapshot, 0, _nightNumber, nightOpen: true);
-            SpawnStaff(plan);
+            // Yerleşim gece boyunca sabit; rotaları her kare yeniden hesaplama.
+            _nightPlan = VenueCrowdPlanner.BuildPlan(_snapshot, int.MaxValue, state.NightNumber, nightOpen: true);
+            SpawnStaff(_nightPlan);
             SyncBalloons(nightOpen: true);
-            int desired = DesiredCustomers();
-            if (desired > 0) SyncCustomers(desired, state);
         }
 
         private void EndNightVisuals(GameState state)
         {
             _nightActive = false;
+            _nightPlan = null;
             // Personel gece vardiyası biter; müşteriler kapıya kayar (ayrılış tween'i).
             ClearStaff();
             var exiting = new List<CustomerView>(_customersByIndex.Values);
@@ -279,6 +310,7 @@ namespace HouseEdge.UI
                 if (exiting[i] != null) exiting[i].BeginExit();
             }
             // Az sonra yeni arıza/krupiyesiz durumu balonlara yansır.
+            if (!_snapshotReady) _ambientDirty = true;
             RefreshSnapshot(force: true);
             SyncBalloons(nightOpen: false);
             _sliceCustomersAccumulated = 0;
@@ -297,20 +329,6 @@ namespace HouseEdge.UI
             return Math.Max(fromSim, _sliceCustomersAccumulated);
         }
 
-        private void SyncCustomers(int desired, GameState state)
-        {
-            if (state != null) _nightNumber = state.NightNumber;
-            VenueCrowdPlan plan = VenueCrowdPlanner.BuildPlan(_snapshot, desired, _nightNumber, nightOpen: true);
-            for (int i = 0; i < plan.Customers.Count; i++)
-            {
-                VenueCustomerAssignment assignment = plan.Customers[i];
-                if (_customersByIndex.ContainsKey(assignment.CustomerIndex)) continue;
-                CustomerView view = SpawnCustomer(assignment);
-                if (view != null) _customersByIndex[assignment.CustomerIndex] = view;
-            }
-            PruneArrivedCustomers();
-        }
-
         private CustomerView SpawnCustomer(VenueCustomerAssignment assignment)
         {
             EnsureCrowdRoot();
@@ -326,11 +344,7 @@ namespace HouseEdge.UI
             // P11C/P12 oturma pozu: eşleşen poz yoksa yürüyüş sprite'ı fallback olarak kalır.
             Sprite seatedSprite = placeholder ? null : ResolveSprite(assignment.SeatedSpriteKey);
             Color tint = placeholder ? ArchetypeTint(assignment.Archetype) : Color.white;
-            Vector3 origin = RoomOrigin();
-            Vector3 door = origin + new Vector3(VenueCrowdPlanner.DoorOffsetX, VenueCrowdPlanner.DoorOffsetY, 0f);
-            Vector3 seat = origin + new Vector3(assignment.SeatWorldX, assignment.SeatWorldY, 0f);
-            view.Configure(assignment.CustomerIndex, assignment.SpriteKey, sprite, tint, door, seat, assignment.SortingOrder,
-                seatedSprite, assignment.SeatedSpriteKey);
+            view.ConfigureRoute(assignment, RoomOrigin(), sprite, tint, seatedSprite);
             return view;
         }
 
@@ -339,24 +353,6 @@ namespace HouseEdge.UI
             if (view == null) return;
             _customersByIndex.Remove(view.CustomerIndex);
             Destroy(view.gameObject);
-        }
-
-        private void PruneArrivedCustomers()
-        {
-            var arrived = new List<int>();
-            foreach (KeyValuePair<int, CustomerView> pair in _customersByIndex)
-            {
-                if (pair.Value != null && pair.Value.HasArrivedAtDoor) arrived.Add(pair.Key);
-            }
-            for (int i = 0; i < arrived.Count; i++)
-            {
-                CustomerView view;
-                if (_customersByIndex.TryGetValue(arrived[i], out view))
-                {
-                    _customersByIndex.Remove(arrived[i]);
-                    if (view != null) Destroy(view.gameObject);
-                }
-            }
         }
 
         private void SpawnStaff(VenueCrowdPlan plan)
@@ -458,9 +454,9 @@ namespace HouseEdge.UI
         private void OnBuildChanged()
         {
             _snapshotReady = false;
-            _ambientDirty = true;
             if (!_nightActive)
             {
+                _ambientDirty = true;
                 RefreshSnapshotAndBalloons(false);
             }
         }
@@ -591,6 +587,16 @@ namespace HouseEdge.UI
 
         // ---------------------------------------------------------------- sprite/renk
 
+#if UNITY_EDITOR
+        // SceneBuilder seri dizileri, etkin bir denetleyicide de değiştirebilir.
+        public void InvalidateCrowdSpriteCache()
+        {
+            _spritesByKey.Clear();
+            _unresolvedSprites.Clear();
+            _unresolvedReported = false;
+        }
+#endif
+
         private void EnsureSpriteMap()
         {
             if (_spritesByKey.Count > 0) return;
@@ -611,21 +617,100 @@ namespace HouseEdge.UI
             }
         }
 
+        /// <summary>
+        /// Kalabalık sprite anahtarını bağlı dizilerden çözer: tam eşleşme →
+        /// aynı rolün _01 varyantı → poz anahtarının rol tabanı; hiçbiri yoksa
+        /// null (çağıran yer tutucu/yürüyüş pozu kullanır). Headless/test kancası.
+        /// </summary>
+        public Sprite ResolveCrowdSprite(string spriteKey)
+        {
+            return ResolveSprite(spriteKey);
+        }
+
+        /// <summary>
+        /// VEN-V-01: P11C/P12 poz anahtarının rol taban sprite anahtarı (son çare
+        /// yedeği). chr_staff_pNN_&lt;rol&gt;_&lt;poz&gt;_NN → chr_staff_&lt;rol&gt;_01;
+        /// ayakta misafir pozu chr_guest_* → yerel müdavim sprite'ı. Oturma
+        /// pozları (seated/sit) ve diğer anahtarlar null döner: CustomerView
+        /// oturma pozu yoksa yürüyüş sprite'ını korur.
+        /// </summary>
+        public static string RoleBaseSpriteKey(string spriteKey)
+        {
+            if (string.IsNullOrEmpty(spriteKey)) return null;
+            string key = spriteKey.ToLowerInvariant();
+            if (key.Contains("_seated") || key.Contains("_sit_")) return null;
+            const string posedStaffPrefix = "chr_staff_p";
+            if (key.StartsWith(posedStaffPrefix, StringComparison.Ordinal))
+            {
+                int roleStart = key.IndexOf('_', posedStaffPrefix.Length);
+                if (roleStart <= posedStaffPrefix.Length) return null;
+                // "p11"/"p12" paket segmenti yalnız rakam olmalı (chr_staff_performer_01 poz değildir).
+                for (int i = posedStaffPrefix.Length; i < roleStart; i++)
+                {
+                    if (!char.IsDigit(key[i])) return null;
+                }
+                int roleEnd = key.IndexOf('_', roleStart + 1);
+                if (roleEnd <= roleStart + 1) return null;
+                return "chr_staff_" + key.Substring(roleStart + 1, roleEnd - roleStart - 1) + "_01";
+            }
+            if (key.StartsWith("chr_guest_", StringComparison.Ordinal))
+            {
+                return VenueCrowdPlanner.SpriteKeyForArchetype(CustomerArchetypeKind.LocalRegular);
+            }
+            return null;
+        }
+
         private Sprite ResolveSprite(string spriteKey)
         {
             if (string.IsNullOrEmpty(spriteKey)) return null;
             EnsureSpriteMap();
-            Sprite sprite;
-            if (_spritesByKey.TryGetValue(spriteKey.ToLowerInvariant(), out sprite)) return sprite;
-            // Varyant dosyası eksikse aynı rolün 01 varyantına düş (renkli yer tutucu yerine gerçek sprite).
             string key = spriteKey.ToLowerInvariant();
+            Sprite sprite;
+            if (_spritesByKey.TryGetValue(key, out sprite)) return sprite;
+            // Varyant dosyası eksikse aynı rolün 01 varyantına düş (renkli yer tutucu yerine gerçek sprite).
             if (key.Length > 3 && key[key.Length - 3] == '_' && key[key.Length - 2] == '0'
                 && key[key.Length - 1] >= '1' && key[key.Length - 1] <= '9')
             {
                 string baseKey = key.Substring(0, key.Length - 1) + "1";
-                if (_spritesByKey.TryGetValue(baseKey, out sprite)) return sprite;
+                if (_spritesByKey.TryGetValue(baseKey, out sprite))
+                {
+                    NoteUnresolvedSprite(key, baseKey);
+                    return sprite;
+                }
             }
+            // VEN-V-01: poz anahtarı bağlı değilse rolün taban sprite'ına düş.
+            string roleBaseKey = RoleBaseSpriteKey(key);
+            if (roleBaseKey != null && _spritesByKey.TryGetValue(roleBaseKey, out sprite))
+            {
+                NoteUnresolvedSprite(key, roleBaseKey);
+                return sprite;
+            }
+            NoteUnresolvedSprite(key, null);
             return null;
+        }
+
+        private void NoteUnresolvedSprite(string key, string fallbackKey)
+        {
+            if (!_unresolvedSprites.ContainsKey(key)) _unresolvedSprites[key] = fallbackKey;
+        }
+
+        // VEN-V-01: Editor'de her bağlama için tek uyarı (aynı karedeki tüm eksikler).
+        private void ReportUnresolvedSpritesOnce()
+        {
+#if UNITY_EDITOR
+            if (_unresolvedReported || _unresolvedSprites.Count == 0) return;
+            _unresolvedReported = true;
+            var parts = new List<string>(_unresolvedSprites.Count);
+            foreach (KeyValuePair<string, string> pair in _unresolvedSprites)
+            {
+                parts.Add(pair.Key + " -> " + (pair.Value ?? "yedek yok (yer tutucu / yürüyüş pozu)"));
+            }
+            Debug.LogWarning("[VenueCrowd] " + _unresolvedSprites.Count
+                + " kalabalık sprite anahtarı VenueCrowdController dizilerinde bağlı değil (VEN-V-01): "
+                + string.Join(", ", parts)
+                + ". Art/Generated'da sprite'ı olduğunu doğrulayın; sahne için"
+                + " 'House Edge/Build/Refresh Venue Crowd Sprites'.", this);
+#endif
         }
 
         private static Sprite GetPlaceholderSprite()

@@ -190,7 +190,7 @@ namespace HouseEdge.Simulation
     {
         // Sokak sahnesi / eski referans taban ortho degeri.
         public const float BaseOrthoSize = 6.6f;
-        public const float WallHeightWorld = 1.9f;
+        public const float WallHeightWorld = 1.95f;
         // RP-1/FIX-7 hedefi: diorama ekranin ~%72-80 genisligi, %75-80 yuksekligi
         // (kenarlarda slate arka plan payi, ust/alt HUD icin nefes alani).
         public const float WidthFill = 0.74f;
@@ -436,18 +436,26 @@ namespace HouseEdge.Simulation
             return GetLayout(tier).Rooms;
         }
 
-        /// <summary>Musteri/personel kapisi: ana salonun on-sol Kenar hucre merkezi.</summary>
+        /// <summary>Çizilen ana kapının hemen içindeki hücre merkezi.</summary>
         public static IsoWorldPosition EntranceWorldPosition(VenueLayout layout)
         {
-            if (layout == null) return new IsoWorldPosition(-3.4f, 0.7f);
-            RoomLayout main;
-            if (!layout.TryGetRoom(RoomKind.MainHall, out main))
+            var rooms = layout?.Rooms;
+            var openings = VenueWallPlanner.BuildOpenings(rooms, VenueWallPlanner.BuildWallRuns(rooms));
+            return TryGetEntrance(openings, out var door)
+                ? IsometricGridMath.GridCellCenterToWorld(door.CellX, door.CellY)
+                : default;
+        }
+
+        public static bool TryGetEntrance(List<VenueOpeningPlan> openings, out VenueOpeningPlan door)
+        {
+            foreach (var opening in openings)
             {
-                return new IsoWorldPosition(-3.4f, 0.7f);
+                if (opening.Room != RoomKind.MainHall || opening.Kind != VenueOpeningKind.Door) continue;
+                door = opening;
+                return true;
             }
-            int localX = main.Width / 2;
-            int localY = main.Height - 1;
-            return IsometricGridMath.RoomCellCenterToWorld(main.GridX, main.GridY, localX, localY);
+            door = default;
+            return false;
         }
 
         /// <summary>Basamaga gore kamera ortho boyutu (min 6.6; buyuk mekan sigdirir).</summary>
@@ -510,9 +518,9 @@ namespace HouseEdge.Simulation
             return Build(VenueTier.Tier1, new[]
             {
                 Room(RoomKind.MainHall, 0, 0),
-                Room(RoomKind.Bar, 10, -1),
-                Room(RoomKind.ToiletCloakroom, 13, 4),
-                Room(RoomKind.FrontParavan, 2, 8)
+                Room(RoomKind.Bar, 10, 0),
+                Room(RoomKind.ToiletCloakroom, 10, 5),
+                Room(RoomKind.FrontParavan, 0, 8)
             });
         }
 
@@ -523,9 +531,9 @@ namespace HouseEdge.Simulation
                 Room(RoomKind.MainHall, 0, 0),
                 Room(RoomKind.SlotSalon, 10, 0),
                 Room(RoomKind.VipRoom, 0, 8),
-                Room(RoomKind.HiddenEntrance, 6, 8),
-                Room(RoomKind.Bar, 12, 8),
-                Room(RoomKind.FrontParavan, 6, 12),
+                Room(RoomKind.HiddenEntrance, 6, 12),
+                Room(RoomKind.Bar, 11, 8),
+                Room(RoomKind.FrontParavan, 6, 8),
                 Room(RoomKind.CashOffice, 11, 13),
                 Room(RoomKind.ToiletCloakroom, 0, 14)
             });
@@ -540,9 +548,9 @@ namespace HouseEdge.Simulation
                 Room(RoomKind.VipRoom, 0, 8),
                 Room(RoomKind.Stage, 6, 8),
                 Room(RoomKind.FrontParavan, 14, 8),
-                Room(RoomKind.CashOffice, 14, 14),
-                Room(RoomKind.ToiletCloakroom, 10, 14),
-                Room(RoomKind.HiddenEntrance, 6, 14),
+                Room(RoomKind.CashOffice, 16, 12),
+                Room(RoomKind.ToiletCloakroom, 18, 4),
+                Room(RoomKind.HiddenEntrance, 18, 0),
                 Room(RoomKind.Bar, 0, 14)
             });
         }
