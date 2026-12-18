@@ -41,6 +41,7 @@ namespace HouseEdge.UI
         private NightFlow _subscribedFlow;
         private Transform _customersRoot;
         private Transform _crowdRoot;
+        private TableLifeFx _tableLifeFx;
 
         private readonly Dictionary<string, Sprite> _spritesByKey = new Dictionary<string, Sprite>();
         private readonly Dictionary<int, CustomerView> _customersByIndex = new Dictionary<int, CustomerView>();
@@ -105,6 +106,7 @@ namespace HouseEdge.UI
         private void OnDisable()
         {
             if (_buildManager != null) _buildManager.BuildChanged -= OnBuildChanged;
+            if (_tableLifeFx != null) _tableLifeFx.EndNight();
             UnsubscribeFlow();
         }
 
@@ -407,6 +409,9 @@ namespace HouseEdge.UI
             VenueCrowdPlan plan = VenueCrowdPlanner.BuildPlan(_snapshot, 0, _nightNumber, nightOpen: true);
             SpawnStaff(plan);
             SyncBalloons(nightOpen: true);
+            // FP-4: aktif masalarda masa hayatı efektleri (kart/fiş/çark/ışık/zar).
+            EnsureTableLifeFx();
+            if (_tableLifeFx != null) _tableLifeFx.BeginNight(BuildTableLifeSpots(plan.Slots), _nightNumber);
             int desired = DesiredCustomers();
             if (desired > 0) SyncCustomers(desired, state);
         }
@@ -414,6 +419,7 @@ namespace HouseEdge.UI
         private void EndNightVisuals(GameState state)
         {
             _nightActive = false;
+            if (_tableLifeFx != null) _tableLifeFx.EndNight();
             // Personel gece vardiyası biter; müşteriler kapıya kayar (ayrılış tween'i).
             ClearStaff();
             var exiting = new List<CustomerView>(_customersByIndex.Values);
@@ -621,7 +627,11 @@ namespace HouseEdge.UI
 
         private void OnSliceCompleted(NightSliceResult result)
         {
-            if (result != null) _sliceCustomersAccumulated += Math.Max(0, result.CustomersArrivedThisSlice);
+            if (result != null)
+            {
+                _sliceCustomersAccumulated += Math.Max(0, result.CustomersArrivedThisSlice);
+                if (_tableLifeFx != null) _tableLifeFx.NotifySliceRevenue(result.GrossRevenueThisSlice);
+            }
         }
 
         private void EnsureWiring()
@@ -640,6 +650,39 @@ namespace HouseEdge.UI
         {
             if (_subscribedFlow != null) _subscribedFlow.SliceCompleted -= OnSliceCompleted;
             _subscribedFlow = null;
+        }
+
+        /// <summary>
+        /// FP-4: gece görseli kökü altında tek TableLifeFx bileşeni oluşturur
+        /// (gece başında kurulur, rapor/plan fazında EndNight ile söner).
+        /// </summary>
+        private void EnsureTableLifeFx()
+        {
+            if (_tableLifeFx != null) return;
+            EnsureCrowdRoot();
+            var obj = new GameObject("VenueTableLifeFx");
+            obj.transform.SetParent(_crowdRoot, false);
+            _tableLifeFx = obj.AddComponent<TableLifeFx>();
+        }
+
+        /// <summary>FP-4: aktif oyun masalarının dünya konumu + türü (salt veri).</summary>
+        private List<TableLifeFx.TableSpot> BuildTableLifeSpots(List<VenueSeatSlot> slots)
+        {
+            var spots = new List<TableLifeFx.TableSpot>();
+            if (slots == null) return spots;
+            Vector3 origin = RoomOrigin();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                VenueSeatSlot slot = slots[i];
+                if (slot == null || !slot.IsGame || !slot.IsActiveGame) continue;
+                var spot = new TableLifeFx.TableSpot();
+                spot.PlacementId = slot.PlacementId ?? "";
+                spot.GameKind = slot.GameKind;
+                spot.Position = origin + new Vector3(slot.CenterX, slot.CenterY, 0f);
+                spot.SortingOrder = VenueSorting.ItemOrder(slot.FootprintSortingOrder);
+                spots.Add(spot);
+            }
+            return spots;
         }
 
         private void RefreshSnapshotAndBalloons(bool nightOpen)
