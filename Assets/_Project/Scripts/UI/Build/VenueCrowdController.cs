@@ -49,6 +49,21 @@ namespace HouseEdge.UI
         // RP-1: dekoratif (ekonomiden bağımsız) kalabalık — ayrı sözlük, gece
         // temizliğinden etkilenmez.
         private readonly Dictionary<string, GameObject> _ambientViews = new Dictionary<string, GameObject>();
+        // FP-1b: ambient misafir gezinme durumu (personel sabit kalır).
+        private sealed class AmbientWanderState
+        {
+            public CustomerView View;
+            public List<VenueWanderTarget> Targets;
+            public int Seed;
+            public int Cycle;
+            public int TargetIndex = -1;
+            public float IdleRemaining;
+            public bool IsWalking;
+            public int SortingOrder = int.MinValue;
+        }
+        private readonly List<AmbientWanderState> _ambientWalkers = new List<AmbientWanderState>();
+        private readonly Dictionary<RoomKind, List<VenueWanderTarget>> _ambientTargetsByRoom =
+            new Dictionary<RoomKind, List<VenueWanderTarget>>();
         private bool _ambientDirty = true;
         private int _lastAmbientCount = -1;
         private VenueTier _lastAmbientTier = VenueTier.Street;
@@ -109,6 +124,7 @@ namespace HouseEdge.UI
             // RP-1: Plan ve Open fazlarında dekoratif kalabalık her zaman
             // görünür; gerçek müşteri/personel arttıkça toplam hedefe tamamlar.
             SyncAmbient(state);
+            TickAmbientWander(Time.deltaTime);
         }
 
         /// <summary>
@@ -214,6 +230,7 @@ namespace HouseEdge.UI
             Vector3 origin = RoomOrigin();
             List<VenueAmbientAssignment> assignments =
                 VenueCrowdPlanner.BuildAmbientAssignments(_snapshot, tier, nightNumber, count);
+            BuildAmbientWanderTargets(tier);
             for (int i = 0; i < assignments.Count; i++)
             {
                 VenueAmbientAssignment a = assignments[i];
@@ -230,6 +247,8 @@ namespace HouseEdge.UI
                     StaffView view = obj.AddComponent<StaffView>();
                     Color tint = placeholder ? StaffTint(a.RoleKind) : Color.white;
                     view.Configure(a.Key, a.SpriteKey, sprite, tint, pos, a.SortingOrder, a.FaceLeft);
+                    // FP-1b: ambient personel de idle bob alır (FP-1 kuralı: Reduce Motion'da söner).
+                    obj.AddComponent<CrowdIdleBob>();
                 }
                 else
                 {
@@ -237,9 +256,131 @@ namespace HouseEdge.UI
                     Color tint = placeholder ? new Color(0.72f, 0.55f, 0.35f, 1f) : Color.white;
                     view.Configure(100000 + i, a.SpriteKey, sprite, tint, pos, pos, a.SortingOrder);
                     view.SetFacing(a.FaceLeft);
+                    // FP-1b: ambient misafirler ayakta idle bob alır; gezinme döngüsü WalkTo ile sürer.
+                    obj.AddComponent<CrowdIdleBob>();
+                    AddAmbientWanderer(view, a, nightNumber, tier);
                 }
                 _ambientViews[a.Key] = obj;
             }
+        }
+
+        private void BuildAmbientWanderTargets(VenueTier tier)
+        {
+            _ambientTargetsByRoom.Clear();
+            List<VenueWanderTarget> all = VenueCrowdPlanner.BuildAmbientWanderTargets(_snapshot, tier);
+            for (int i = 0; i < all.Count; i++)
+            {
+                VenueWanderTarget target = all[i];
+                if (target == null) continue;
+                List<VenueWanderTarget> list;
+                if (!_ambientTargetsByRoom.TryGetValue(target.RoomKind, out list))
+                {
+                    list = new List<VenueWanderTarget>();
+                    _ambientTargetsByRoom[target.RoomKind] = list;
+                }
+                list.Add(target);
+            }
+        }
+
+        private void AddAmbientWanderer(CustomerView view, VenueAmbientAssignment assignment, int nightNumber, VenueTier tier)
+        {
+            if (view == null || assignment == null) return;
+            int seed = unchecked((int)VenueCrowdPlanner.StableHash(
+                "wander|" + nightNumber + "|" + VenueLayoutDefaults.NormalizeTier(tier) + "|" + assignment.Key));
+            var state = new AmbientWanderState();
+            state.View = view;
+            state.Seed = seed;
+            state.Cycle = 0;
+            state.TargetIndex = -1;
+            state.IsWalking = false;
+            state.IdleRemaining = CrowdWanderMath.IdleSeconds(seed, state.Cycle, A11ySettings.ReduceMotion);
+            List<VenueWanderTarget> targets;
+            if (!_ambientTargetsByRoom.TryGetValue(assignment.RoomKind, out targets))
+            {
+                _ambientTargetsByRoom.TryGetValue(RoomKind.MainHall, out targets);
+            }
+            state.Targets = targets;
+            _ambientWalkers.Add(state);
+        }
+
+        private void TickAmbientWander(float deltaTime)
+        {
+            int count = _ambientWalkers.Count;
+            if (count == 0) return;
+            bool reduceMotion = A11ySettings.ReduceMotion;
+            int active = 0;
+            for (int i = 0; i < count; i++)
+            {
+                AmbientWanderState state = _ambientWalkers[i];
+                if (state != null && state.View != null && state.IsWalking) active++;
+            }
+            int maxWalkers = CrowdWanderMath.MaxWalkers(count);
+            Vector3 origin = RoomOrigin();
+            for (int i = 0; i < count; i++)
+            {
+                AmbientWanderState state = _ambientWalkers[i];
+                if (state == null || state.View == null) continue;
+                if (state.IsWalking)
+                {
+                    if (!state.View.IsMoving)
+                    {
+                        state.IsWalking = false;
+                        if (active > 0) active--;
+                        state.Cycle++;
+                        state.IdleRemaining = CrowdWanderMath.IdleSeconds(state.Seed, state.Cycle, reduceMotion);
+                    }
+                    else
+                    {
+                        UpdateAmbientSorting(state, origin);
+                        continue;
+                    }
+                }
+                state.IdleRemaining -= deltaTime;
+                if (state.IdleRemaining > 0f) continue;
+                if (active >= maxWalkers || state.Targets == null || state.Targets.Count == 0)
+                {
+                    state.IdleRemaining = CrowdWanderMath.RetrySeconds;
+                    continue;
+                }
+                int targetIndex = CrowdWanderMath.PickTargetIndex(
+                    state.Seed, state.Cycle, state.TargetIndex, state.Targets.Count);
+                if (targetIndex < 0)
+                {
+                    state.IdleRemaining = CrowdWanderMath.RetrySeconds;
+                    continue;
+                }
+                VenueWanderTarget target = state.Targets[targetIndex];
+                Vector3 world = origin + new Vector3(target.WorldX, target.WorldY, 0f);
+                state.TargetIndex = targetIndex;
+                state.IsWalking = true;
+                state.View.WalkTo(world);
+                if (state.View.IsMoving)
+                {
+                    active++;
+                }
+                else
+                {
+                    state.IsWalking = false;
+                    state.Cycle++;
+                    state.IdleRemaining = CrowdWanderMath.IdleSeconds(state.Seed, state.Cycle, reduceMotion);
+                }
+                UpdateAmbientSorting(state, origin);
+            }
+        }
+
+        private static void UpdateAmbientSorting(AmbientWanderState state, Vector3 origin)
+        {
+            if (state == null || state.View == null) return;
+            Vector3 ground = state.View.GroundPosition;
+            float gridX, gridY;
+            IsometricGridMath.WorldToGrid(ground.x - origin.x, ground.y - origin.y, out gridX, out gridY);
+            int cellX = (int)Math.Round(gridX);
+            int cellY = (int)Math.Round(gridY);
+            int order = VenueSorting.PersonOrder(
+                (cellX + cellY) * IsometricGridMath.SortingOrderPerDiagonal, 1);
+            if (order == state.SortingOrder) return;
+            state.SortingOrder = order;
+            state.View.SetSortingOrder(order);
         }
 
         private void ClearAmbient()
@@ -249,6 +390,8 @@ namespace HouseEdge.UI
                 if (pair.Value != null) Destroy(pair.Value);
             }
             _ambientViews.Clear();
+            _ambientWalkers.Clear();
+            _ambientTargetsByRoom.Clear();
         }
 
         // ---------------------------------------------------------------- gece

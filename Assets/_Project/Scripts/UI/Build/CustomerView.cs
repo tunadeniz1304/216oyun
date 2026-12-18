@@ -34,6 +34,7 @@ namespace HouseEdge.UI
         private SpriteRenderer _shadow;
         private Vector3 _seatPosition;
         private Vector3 _doorPosition;
+        private bool _walkToActive;
         private bool _exiting;
         private bool _arrivedAtDoor;
         // P11C/P12 oturma pozu: koltukta yürüyüş sprite'ının yerine geçer; yoksa yürüyüş sprite'ı kalır.
@@ -59,6 +60,7 @@ namespace HouseEdge.UI
         private float _bounceWorld;
         private Vector3 _baseScale = Vector3.one;
         private float _liftBase;
+        private Vector3 _appliedGroundPosition;
         private Vector3 _appliedVisualOffset;
         private float _currentScaleX = 1f;
         private float _currentScaleY = 1f;
@@ -73,11 +75,17 @@ namespace HouseEdge.UI
         public bool HasArrivedAtDoor { get { return _arrivedAtDoor; } }
         /// <summary>FP-1: yürüyüş yalpalama/oturma dönüşü; CrowdIdleBob buna ekler.</summary>
         public float VisualRotationZ { get { return _visualRotationZ; } }
-        /// <summary>FP-1: oturma squash'ı bitince idle bob devralabilir.</summary>
-        public bool CanIdleBob { get { return IsSeated && !_sitActive; } }
+        /// <summary>FP-1b: gezinme/yürüyüş yolu sürüyor mu (kapı→koltuk, ambient hedef, çıkış)?</summary>
+        public bool IsMoving { get { return _pathActive; } }
+        /// <summary>FP-1b: mantıksal ayak tabanı (animasyon/bob hariç).</summary>
+        public Vector3 GroundPosition { get { return _groundPosition; } }
+        /// <summary>FP-1: oturma squash'ı bitince ya da duran ayakta figürde idle bob devralabilir.</summary>
+        public bool CanIdleBob { get { return !_pathActive && !_sitActive && !_exiting && !_arrivedAtDoor; } }
 
         /// <summary>Kapıya vardıktan sonra controller'ın temizlik için tetiklediği olay.</summary>
         public event Action<CustomerView> ArrivedAtDoor;
+        /// <summary>FP-1b: WalkTo hedefine varınca tetiklenir.</summary>
+        public event Action<CustomerView> ArrivedAtTarget;
 
         private void Awake()
         {
@@ -109,6 +117,7 @@ namespace HouseEdge.UI
             _seatPosition = seatPosition;
             _exiting = false;
             _arrivedAtDoor = false;
+            _walkToActive = false;
             IsSeated = false;
             // FP-1: müşteri başına deterministik hız ±%15 ve adım fazı.
             _speedScale = CrowdWalkMath.SpeedScaleFor(customerIndex);
@@ -146,6 +155,7 @@ namespace HouseEdge.UI
             }
             transform.localScale = _baseScale;
             transform.localRotation = Quaternion.identity;
+            _appliedGroundPosition = doorPosition;
             _appliedVisualOffset = new Vector3(0f, _liftBase, 0f);
             transform.position = doorPosition + _appliedVisualOffset;
             EnsureShadow(sortingOrder);
@@ -157,6 +167,46 @@ namespace HouseEdge.UI
             if (_renderer != null) _renderer.flipX = faceLeft;
         }
 
+        /// <summary>FP-1b: gezinirken ayak hücresine göre derinlik sıralamasını günceller.</summary>
+        public void SetSortingOrder(int sortingOrder)
+        {
+            if (_renderer != null) _renderer.sortingOrder = sortingOrder;
+            if (_shadow != null) _shadow.sortingOrder = VenueSorting.ClampBelowUi(sortingOrder - 1);
+        }
+
+        /// <summary>
+        /// FP-1b: genel gezinme API'si — mevcut ayak tabanından hedefe FP-1
+        /// izometrik iki bacaklı yoluyla yürür (adım zıplaması/squash/yalpalama).
+        /// Varışta oturma pozu/squash'ı uygulanmaz; ayakta idle bob'a döner.
+        /// </summary>
+        public void WalkTo(Vector3 target)
+        {
+            if (_exiting || _arrivedAtDoor) return;
+            IsSeated = false;
+            _sitActive = false;
+            _sitElapsed = 0f;
+            ApplySeatedSprite(false);
+            if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
+            Vector3 start = _groundPosition;
+            _pathEnd = target;
+            _legIndex = 0;
+            _walkTime = 0f;
+            if (Vector3.Distance(start, target) <= 0.02f)
+            {
+                _groundPosition = target;
+                _pathCorner = target;
+                _pathActive = false;
+                _walkToActive = false;
+                ApplyPose(1f, 1f, 0f, 0f, 1f);
+                return;
+            }
+            _pathCorner = CrowdWalkMath.IsoCorner(start, target);
+            _pathActive = true;
+            _walkToActive = true;
+            ApplyPose(1f, 1f, 0f, 0f, 1f);
+            UpdateFlip(start, _pathCorner);
+        }
+
         public void BeginExit()
         {
             if (_exiting) return;
@@ -164,6 +214,7 @@ namespace HouseEdge.UI
             IsSeated = false;
             _sitActive = false;
             _sitElapsed = 0f;
+            _walkToActive = false;
             ApplySeatedSprite(false);
             // Çıkış yolu mevcut taban noktadan kapıya iki izometrik bacaklıdır;
             // yürüyüş animasyonu yeniden başlar.
@@ -244,6 +295,18 @@ namespace HouseEdge.UI
                 if (ArrivedAtDoor != null) ArrivedAtDoor(this);
                 return;
             }
+            if (_walkToActive)
+            {
+                _walkToActive = false;
+                _groundPosition = _pathEnd;
+                IsSeated = false;
+                _sitActive = false;
+                _sitElapsed = 0f;
+                ApplySeatedSprite(false);
+                ApplyPose(1f, 1f, 0f, 0f, 1f);
+                if (ArrivedAtTarget != null) ArrivedAtTarget(this);
+                return;
+            }
             _groundPosition = _seatPosition;
             IsSeated = true;
             ApplySeatedSprite(true);
@@ -305,8 +368,9 @@ namespace HouseEdge.UI
             transform.localScale = new Vector3(_baseScale.x * scaleX, _baseScale.y * scaleY, _baseScale.z);
             transform.localRotation = Quaternion.Euler(0f, 0f, rotationZ);
             Vector3 visualOffset = new Vector3(0f, _liftBase * scaleY + bounceWorld, 0f);
-            Vector3 delta = visualOffset - _appliedVisualOffset;
+            Vector3 delta = (_groundPosition - _appliedGroundPosition) + (visualOffset - _appliedVisualOffset);
             if (delta.sqrMagnitude > 0.0000000001f) transform.position += delta;
+            _appliedGroundPosition = _groundPosition;
             _appliedVisualOffset = visualOffset;
             ApplyShadowPose(shadowFactor);
         }

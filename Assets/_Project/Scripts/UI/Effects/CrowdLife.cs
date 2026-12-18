@@ -199,6 +199,75 @@ namespace HouseEdge.UI
     }
 
     /// <summary>
+    /// FP-1b ambient gezinme saf fonksiyonları: deterministik bekleme süresi
+    /// (3–9 sn; Reduce Motion'da iki katı → gezinme sıklığı yarıya iner),
+    /// aynı anda yürüyebilecek en fazla ambient oranı (~%40), deterministik
+    /// hedef seçimi ve hash. Zamanlama/hedef seçimi yalnız burada hesaplanır;
+    /// controller yalnız sonucu uygular.
+    /// </summary>
+    public static class CrowdWanderMath
+    {
+        public const float IdleMinSeconds = 3f;
+        public const float IdleMaxSeconds = 9f;
+        public const float MaxWalkingFraction = 0.4f;
+        public const float ReducedMotionFrequencyScale = 2f;
+        public const float RetrySeconds = 0.75f;
+
+        /// <summary>Ambient misafir sayısına göre aynı anda yürüyebilecek en fazla kişi (~%40).</summary>
+        public static int MaxWalkers(int guestCount)
+        {
+            if (guestCount <= 0) return 0;
+            int cap = (int)Math.Floor(guestCount * MaxWalkingFraction);
+            return cap < 1 ? 1 : cap;
+        }
+
+        /// <summary>Deterministik bekleme süresi: normal 3–9 sn, Reduce Motion'da 2× (sıklık yarıya).</summary>
+        public static float IdleSeconds(int seed, int cycle, bool reduceMotion)
+        {
+            float u = Hash01(seed, cycle + 17);
+            float seconds = IdleMinSeconds + (IdleMaxSeconds - IdleMinSeconds) * u;
+            return reduceMotion ? seconds * ReducedMotionFrequencyScale : seconds;
+        }
+
+        /// <summary>Deterministik hedef sırası; aynı hedefte kalıp sayılmaması için mevcut indeksi atlar.</summary>
+        public static int PickTargetIndex(int seed, int cycle, int currentTargetIndex, int candidateCount)
+        {
+            if (candidateCount <= 0) return -1;
+            if (candidateCount == 1) return 0;
+            int index = (int)(Hash01(seed, cycle + 1009) * candidateCount);
+            if (index >= candidateCount) index = candidateCount - 1;
+            if (index < 0) index = 0;
+            if (currentTargetIndex >= 0 && index == currentTargetIndex % candidateCount)
+            {
+                int step = 1 + (int)(Hash01(seed, cycle + 2017) * (candidateCount - 1));
+                if (step >= candidateCount) step = candidateCount - 1;
+                index = (index + step) % candidateCount;
+            }
+            return index;
+        }
+
+        public static bool CanStartWalk(int activeWalkers, int guestCount)
+        {
+            return activeWalkers < MaxWalkers(guestCount);
+        }
+
+        /// <summary>seed + tuzdan süreçler arası deterministik [0,1] değer.</summary>
+        public static float Hash01(int seed, int salt)
+        {
+            unchecked
+            {
+                uint h = (uint)seed * 747796405u + 2891336453u + (uint)salt * 2246822519u;
+                h ^= h >> 16;
+                h *= 2246822519u;
+                h ^= h >> 13;
+                h *= 3266489917u;
+                h ^= h >> 16;
+                return (h & 0xFFFFFFu) / 16777215f;
+            }
+        }
+    }
+
+    /// <summary>
     /// Chibi müşteri/personel görünümüne eklenen idle bob + oturma salıncılığı.
     /// CustomerView'in pozisyon güncellemesiyle çakışmaz (LateUpdate'te fark
     /// uygulanır, hareket eden müşteride sönümlenir); Salınım açısı kamera
