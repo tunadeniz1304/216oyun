@@ -5,6 +5,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.MiniGames;
 using HouseEdge.UI;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace HouseEdge.Tests.WP9
 {
@@ -80,6 +81,85 @@ namespace HouseEdge.Tests.WP9
             AssertAsset("mg_barbut_dice_sheet_a.png", 1536, 1024, 2);
             AssertAsset("mg_barbut_table_tray_a.png", 1344, 756, 1);
             AssertAsset("mg_barbut_dice_tray_a.png", 440, 150, 1);
+        }
+
+        [Test]
+        public void BarbutDiceTray_HasTransparentFeltBackground_AndNoOpaqueGreenPatch()
+        {
+            // VISUAL_GATE (a) / ART18-02: 440x150 zar tepsisi eskiden cuha arka
+            // planiyla birlikte opak kesiliyordu (alpha 255, yesil dikdortgen yama).
+            // Yeni sprite: zemin/kesikli kilavuz seffaf, yalniz tepsi + zar kabi + fisler.
+            string path = Path.Combine(GeneratedDir, "mg_barbut_dice_tray_a.png");
+            Assert.IsTrue(File.Exists(path), "Barbut tepsi sprite'i yok");
+            byte[] data = File.ReadAllBytes(path);
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            try
+            {
+                Assert.IsTrue(tex.LoadImage(data), "Barbut tepsi PNG'si cozulmeli");
+                Assert.AreEqual(440, tex.width, "tepsi genisligi");
+                Assert.AreEqual(150, tex.height, "tepsi yuksekligi");
+                Color32[] px = tex.GetPixels32();
+                int w = tex.width, h = tex.height, total = w * h;
+                int transparent = 0, opaque = 0, semi = 0, opaqueGreen = 0, wood = 0, gold = 0;
+                int minX = w, maxX = -1, minY = h, maxY = -1;
+                for (int y = 0; y < h; y++)
+                {
+                    for (int x = 0; x < w; x++)
+                    {
+                        Color32 c = px[y * w + x];
+                        if (c.a == 0) transparent++;
+                        else if (c.a >= 250) opaque++;
+                        else semi++;
+                        if (c.a > 128)
+                        {
+                            int r = c.r, g = c.g, b = c.b;
+                            if (g > r + 12 && g > b + 2) opaqueGreen++;
+                            if (r > g + 10 && g >= b) wood++;
+                            if (r > 150 && g > 110 && b < 120) gold++;
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+                // 1) Dort kose ve tum kenar tamamen seffaf.
+                Assert.LessOrEqual(px[0].a, 8, "sol-ust kose seffaf");
+                Assert.LessOrEqual(px[w - 1].a, 8, "sag-ust kose seffaf");
+                Assert.LessOrEqual(px[(h - 1) * w].a, 8, "sol-alt kose seffaf");
+                Assert.LessOrEqual(px[(h - 1) * w + w - 1].a, 8, "sag-alt kose seffaf");
+                for (int x = 0; x < w; x++)
+                {
+                    Assert.LessOrEqual(px[x].a, 8, "ust kenar seffaf x=" + x);
+                    Assert.LessOrEqual(px[(h - 1) * w + x].a, 8, "alt kenar seffaf x=" + x);
+                }
+                for (int y = 0; y < h; y++)
+                {
+                    Assert.LessOrEqual(px[y * w].a, 8, "sol kenar seffaf y=" + y);
+                    Assert.LessOrEqual(px[y * w + w - 1].a, 8, "sag kenar seffaf y=" + y);
+                }
+                // 2) Arka planin cogu seffaf; tepsi/kap/fisler okunur dolulukta.
+                Assert.Greater((float)transparent / total, 0.55f, "arka plan agirlikli seffaf olmali");
+                Assert.That((float)opaque / total, Is.InRange(0.15f, 0.38f), "yalniz nesneler opak");
+                Assert.Less((float)semi / total, 0.25f, "asiri yari saydam alan yok");
+                // 3) Opak yesil cuha / kesikli sari kilavuz pikseli kalmamali.
+                Assert.LessOrEqual(opaqueGreen, total / 100, "opak cuha dikdortgeni kalmamali");
+                Assert.Greater(wood, 3000, "ahsap tepsi cercevesi opak");
+                Assert.Greater(gold, 500, "altin koseler/fisler opak");
+                // 4) Icerik tuval icinde, kenara yapisik degil ve yatayda dengeli.
+                Assert.GreaterOrEqual(minX, 2, "sol marj");
+                Assert.GreaterOrEqual(minY, 2, "ust marj");
+                Assert.LessOrEqual(maxX, w - 3, "sag marj");
+                Assert.LessOrEqual(maxY, h - 3, "alt marj");
+                float centerX = (minX + maxX) * 0.5f;
+                Assert.That(centerX, Is.InRange(w * 0.5f - 16f, w * 0.5f + 16f), "icerik yatayda ortali");
+                // 5) Tepsinin ici seffaf: oyunun kendi cuhasi arkadan gorunur (yama yok).
+                Assert.LessOrEqual(px[(h / 2) * w + (w / 2)].a, 16, "tepsi ici seffaf");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
         }
 
         [Test]

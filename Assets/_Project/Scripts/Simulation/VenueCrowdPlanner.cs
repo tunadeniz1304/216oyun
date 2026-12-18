@@ -235,6 +235,16 @@ namespace HouseEdge.Simulation
     /// </summary>
     public static class VenueCrowdPlanner
     {
+        /// <summary>Kapı ofseti (eski sabit; artık tier ayak izine göre EntranceWorldPosition kullanılır).</summary>
+        public const float DoorOffsetX = -1f;
+        public const float DoorOffsetY = -3f;
+
+        /// <summary>Verilen basamakta müşteri/personel kapısı (ana salon ön-kenar hücresi).</summary>
+        public static IsoWorldPosition DoorPositionFor(VenueTier tier)
+        {
+            return VenueLayoutDefaults.EntranceWorldPosition(VenueLayoutDefaults.GetLayout(tier));
+        }
+
         private static readonly float[] SeatOffsetX =
         {
             0f, -0.72f, 0.72f, -1.12f, 1.12f, -0.86f, -0.45f, 0.45f
@@ -1205,6 +1215,9 @@ namespace HouseEdge.Simulation
                 if (tier == VenueTier.Tier3 && Tier3DecorPreviewRules.ShouldShowDefaultDecor(true, state.Placements?.Count ?? 0))
                     foreach (var decor in VenueLayoutDefaults.Tier3DefaultDecorFor(room.Kind))
                         Block(room, decor.GridX, decor.GridY, decor.WidthCells, decor.HeightCells, -1);
+                foreach (var decor in VenueDecorPlanner.DecorFor(tier, room.Kind))
+                    if (VenueDecorPlanner.FitsRoom(decor, room.Width, room.Height))
+                        Block(room, decor.GridX, decor.GridY, decor.WidthCells, decor.HeightCells, -1);
                 if (state.BlockedCells != null)
                 {
                     foreach (GridCellState cell in state.BlockedCells)
@@ -1257,6 +1270,19 @@ namespace HouseEdge.Simulation
             AddRole(RoomKind.Stage, StaffRoleKind.Artist);
             AddRole(RoomKind.MainHall, StaffRoleKind.Security);
 
+            // Raf önünü personele, perde arkasını dekora bırak.
+            foreach (var room in rooms)
+                foreach (var decor in VenueDecorPlanner.DecorFor(tier, room.Kind))
+                {
+                    if (!VenueDecorPlanner.FitsRoom(decor, room.Width, room.Height)) continue;
+                    if (decor.SpriteKey == VenueDecorPlanner.BarShelfSpriteKey)
+                        for (int x = decor.GridX - 1; x <= decor.GridX + decor.WidthCells; x++)
+                            occupied.Add((room.GridX + x, room.GridY + decor.GridY + 1));
+                    if (decor.SpriteKey == VenueDecorPlanner.StagePodiumSpriteKey)
+                        for (int x = 2; x <= 5; x++)
+                            occupied.Add((room.GridX + x, room.GridY + 2));
+                }
+
             // Her turda dolu odaları atla. Güvenli hücre kalmazsa hedefin altında kal.
             while (result.Count < count)
             {
@@ -1279,7 +1305,7 @@ namespace HouseEdge.Simulation
                 foreach (RoomLayout room in rooms)
                 {
                     if (room.Kind != kind) continue;
-                    var staff = PickAmbientCell(room, nightNumber, result.Count, occupied);
+                    var staff = PickAmbientCell(room, nightNumber, result.Count, occupied, role);
                     if (staff == null) return;
                     staff.IsStaff = true;
                     staff.RoleKind = role;
@@ -1290,6 +1316,18 @@ namespace HouseEdge.Simulation
             }
         }
 
+        /// <summary>Rol personeli için sabit görünür çapa (raf/podyum önü).</summary>
+        private static bool TryPreferredRoleCell(RoomKind kind, StaffRoleKind role, out int cellX, out int cellY)
+        {
+            cellX = 0;
+            cellY = 0;
+            if (kind == RoomKind.Bar && role == StaffRoleKind.Bartender) { cellX = 2; cellY = 1; return true; }
+            if (kind == RoomKind.Bar && role == StaffRoleKind.Waiter) { cellX = 4; cellY = 1; return true; }
+            if (kind == RoomKind.Stage && role == StaffRoleKind.Artist) { cellX = 3; cellY = 4; return true; }
+            if (kind == RoomKind.MainHall && role == StaffRoleKind.Security) { cellX = 5; cellY = 7; return true; }
+            return false;
+        }
+
         private static void ReserveAround(HashSet<(int, int)> occupied, int x, int y)
         {
             for (int dx = -1; dx <= 1; dx++)
@@ -1298,7 +1336,7 @@ namespace HouseEdge.Simulation
         }
 
         private static VenueAmbientAssignment PickAmbientCell(RoomLayout room, int night, int index,
-            HashSet<(int, int)> occupied)
+            HashSet<(int, int)> occupied, StaffRoleKind? role = null)
         {
             int width = room.Width - 2;
             int height = room.Height - 2;
@@ -1306,6 +1344,13 @@ namespace HouseEdge.Simulation
             uint hash = StableHash("cell|" + night + "|" + index + "|" + room.Kind);
             int size = width * height;
             int first = (int)(hash % (uint)size);
+            bool preferred = false;
+            if (role.HasValue && TryPreferredRoleCell(room.Kind, role.Value, out int px, out int py)
+                && px >= 1 && py >= 1 && px <= width && py <= height)
+            {
+                preferred = true;
+                first = (py - 1) * width + px - 1;
+            }
             int bestX = 0, bestY = 0, fewestNeighbours = int.MaxValue;
             for (int offset = 0; offset < size; offset++)
             {
@@ -1313,6 +1358,14 @@ namespace HouseEdge.Simulation
                 int x = room.GridX + 1 + cell % width;
                 int y = room.GridY + 1 + cell / width;
                 if (occupied.Contains((x, y))) continue;
+                if (room.Kind == RoomKind.Stage && y < room.GridY + 2) continue;
+                if (preferred && offset == 0)
+                {
+                    bestX = x;
+                    bestY = y;
+                    fewestNeighbours = 0;
+                    break;
+                }
                 // Yakın komşusu az olan hücreyi tercih et, eşitlikte gece sırası belirlesin.
                 int neighbours = 0;
                 for (int dx = -1; dx <= 1; dx++)
@@ -1325,7 +1378,8 @@ namespace HouseEdge.Simulation
                 if (neighbours == 0) break;
             }
             if (fewestNeighbours == int.MaxValue) return null;
-            occupied.Add((bestX, bestY));
+            if (role.HasValue) occupied.Add((bestX, bestY));
+            else ReserveAround(occupied, bestX, bestY);
             IsoWorldPosition world = IsometricGridMath.GridCellCenterToWorld(bestX, bestY);
             return new VenueAmbientAssignment
             {

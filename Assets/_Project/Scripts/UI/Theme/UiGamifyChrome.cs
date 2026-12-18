@@ -5,9 +5,10 @@ using UnityEngine.UI;
 namespace HouseEdge.UI.Theme
 {
     /// <summary>
-    /// Ayarlar ekranının gerçek anahtar (switch) görünümü: 52×28 ray, yuvarlak
-    /// topuz. Kapalıda lacivert ray + krem topuz, açıkta yeşil ray + altın
-    /// topuz; topuz x konumu 0,12 sn'lik (unscaled) yumuşak geçişle kayar.
+    /// Ayarlar ekranının gerçek anahtar (switch) görünümü: 56×32 ray, 24 px
+    /// yuvarlak topuz (A11Y18-06). Kapalıda lacivert ray + krem topuz, açıkta
+    /// yeşil ray + altın topuz; topuz x konumu 0,12 sn'lik (unscaled) yumuşak
+    /// geçişle kayar. Kapalı ray 1.5 px krem %55 kenarlıkla zeminden ayrılır.
     ///
     /// Tek doğruluk kaynağı <see cref="Toggle.isOn"/>'dur: görsel her karede
     /// Toggle.isOn ile karşılaştırılır (tıklama, SetIsOnWithoutNotify ve
@@ -16,10 +17,12 @@ namespace HouseEdge.UI.Theme
     /// </summary>
     public class UiToggleSwitch : MonoBehaviour
     {
-        public const float TrackWidth = 52f;
-        public const float TrackHeight = 28f;
-        public const float KnobSize = 22f;
-        public const float KnobPadding = 3f;
+        public const float TrackWidth = 56f;
+        public const float TrackHeight = 32f;
+        public const float KnobSize = 24f;
+        public const float KnobPadding = 4f;
+        /// <summary>Kenarlık kalınlığı (px, A11Y18-05 ≥3:1 UI bileşeni).</summary>
+        public const float EdgeWidth = 1.5f;
         /// <summary>Topuz/renk geçiş süresi (saniye, unscaled).</summary>
         public const float AnimationSeconds = 0.12f;
 
@@ -27,7 +30,7 @@ namespace HouseEdge.UI.Theme
         public static readonly Color OnTrackColor = UiTheme.Green500;
         public static readonly Color OffKnobColor = UiTheme.Cream100;
         public static readonly Color OnKnobColor = UiTheme.Amber300;
-        public static readonly Color TrackEdgeColor = UiTheme.WithAlpha(UiTheme.Cream100, 0.45f);
+        public static readonly Color TrackEdgeColor = UiTheme.WithAlpha(UiTheme.Cream100, 0.55f);
         public static readonly Color OnEdgeColor = UiTheme.WithAlpha(UiTheme.Gold400, 0.9f);
 
         // ------------------------------------------------------------------
@@ -169,7 +172,7 @@ namespace HouseEdge.UI.Theme
             if (_edge != null)
             {
                 _edge.effectColor = _state.EdgeColor;
-                _edge.effectDistance = new Vector2(1.5f, -1.5f);
+                _edge.effectDistance = new Vector2(EdgeWidth, -EdgeWidth);
             }
         }
     }

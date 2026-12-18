@@ -106,7 +106,9 @@ namespace HouseEdge.Tests.RP1
                 float widthFraction = layout.WidthWorld / frame.ViewWidth;
                 float heightFraction = layout.HeightWorld / frame.ViewHeight;
                 Assert.That(widthFraction, Is.InRange(0.65f, 0.82f), "Diorama genişliği ekranın %65-82'si: " + tier);
-                Assert.That(heightFraction, Is.InRange(0.72f, 0.86f), "Diorama yüksekliği ekranın %72-86'sı: " + tier);
+                // C7: T2/T3 kompakt (deliksiz) ayak izi daha yatay olduğundan yükseklik
+                // oranı %60-64'e iner; genişlik güvenli alanı doldurur, taşma yok.
+                Assert.That(heightFraction, Is.InRange(0.60f, 0.86f), "Diorama yüksekliği ekranın %60-86'sı: " + tier);
                 // İçerik görünür alanın dışına taşmamalı.
                 Assert.LessOrEqual(layout.MaxX, frame.CenterX + frame.ViewWidth * 0.5f + 0.001f);
                 Assert.GreaterOrEqual(layout.MinX, frame.CenterX - frame.ViewWidth * 0.5f - 0.001f);
@@ -161,7 +163,7 @@ namespace HouseEdge.Tests.RP1
                 float widthFraction = (rightPx - leftPx) / 1920f;
                 float heightFraction = (bottomPx - topPx) / 1080f;
                 Assert.That(widthFraction, Is.InRange(0.66f, 0.76f), tier + " genislik orani");
-                Assert.That(heightFraction, Is.InRange(0.66f, 0.84f), tier + " yukseklik orani");
+                Assert.That(heightFraction, Is.InRange(0.55f, 0.84f), tier + " yukseklik orani");
             }
             // Panel açıkken güvenli alan (x 20..1328) / merkez (~674) sabitleri tutarlı.
             Assert.AreEqual(560f, VenueLayoutDefaults.PanelWidthPx, 0.01f);
@@ -409,10 +411,18 @@ namespace HouseEdge.Tests.RP1
             int interiorCount = (hall.Width - 2) * (hall.Height - 2) + (bar.Width - 2) * (bar.Height - 2);
             Assert.That(figures.Count, Is.InRange(11, interiorCount));
             var taken = new HashSet<(int, int)>();
+            var guestBuffer = new HashSet<(int, int)>();
             foreach (var figure in figures)
             {
                 IsometricGridMath.WorldToCell(figure.WorldX, figure.WorldY, out int x, out int y);
                 Assert.IsTrue(taken.Add((x, y)));
+                if (!figure.IsStaff)
+                {
+                    Assert.IsFalse(guestBuffer.Contains((x, y)), $"C6 misafirler çok yakın ({x}, {y})");
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dy = -1; dy <= 1; dy++)
+                            guestBuffer.Add((x + dx, y + dy));
+                }
                 Assert.IsTrue(IsInterior(hall, x, y) || IsInterior(bar, x, y), $"Dış hücre ({x}, {y})");
                 Assert.IsFalse(x == 8 && y == 5, "engelli hücre");
                 Assert.IsFalse(x >= 2 && x <= 3 && y >= 1 && y <= 2, "rulet masası");
@@ -430,8 +440,7 @@ namespace HouseEdge.Tests.RP1
                 }
             }
 
-            // Bar'da kapı ya da koltuk komşuluğuna girmeyen her iç hücre (son satır
-            // y=3 dahil) dolar; Bar'ın y=0 duvar satırına hiç figür düşmez.
+            // C6: Bar'da son satır dahil ek bir misafirin sığacağı boş yer kalmaz.
             int safeBarCells = 0;
             for (int x = bar.GridX + 1; x < bar.GridX + bar.Width - 1; x++)
             {
@@ -440,7 +449,8 @@ namespace HouseEdge.Tests.RP1
                 {
                     if (IsReserved(x, y)) continue;
                     safeBarCells++;
-                    Assert.IsTrue(taken.Contains((x, y)), $"Bar iç hücresi boş kaldı ({x}, {y})");
+                    Assert.IsTrue(taken.Contains((x, y)) || guestBuffer.Contains((x, y)),
+                        $"Bar içinde bir misafir daha sığar ({x}, {y})");
                 }
             }
             Assert.Greater(safeBarCells, 0);

@@ -1,8 +1,11 @@
 using System.Collections.Generic;
+using HouseEdge.Simulation;
 using HouseEdge.UI;
 using HouseEdge.UI.Theme;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HouseEdge.Tests.W3
 {
@@ -129,6 +132,40 @@ namespace HouseEdge.Tests.W3
         }
 
         [Test]
+        public void Newspaper_OverlayLayouts_FillDropCapAndSideSlotsInsideSheetWithoutOverlap()
+        {
+            // ART18-05 / HCI18-02: boş drop-cap kutusu ve 4 boş mini kutu anlamlı
+            // metinle dolar; tüm overlay rect'leri sayfa içinde ve mevcut metinlerle
+            // çakışmaz (P13 şablon revizyonunda da güvenli alan aynıdır).
+            Assert.AreEqual(5, NewspaperPanel.OverlayLayouts.Length,
+                "1 drop-cap + 4 yan sütun etiketi");
+            for (int i = 0; i < NewspaperPanel.OverlayLayouts.Length; i++)
+            {
+                NewspaperTextLayout spec = NewspaperPanel.OverlayLayouts[i];
+                if (spec.Name != "DropCapText")
+                    Assert.IsFalse(string.IsNullOrEmpty(spec.DefaultText),
+                        "drop-cap dışındaki yuvalar varsayılan etiket taşır");
+                Assert.GreaterOrEqual(spec.MinFont, 16f, spec.Name + " min punto >=16");
+                Assert.IsTrue(Inside(spec.Rect, NewspaperPanel.SheetWidth, NewspaperPanel.SheetHeight),
+                    spec.Name + " gazete sayfası içinde");
+                for (int j = 0; j < NewspaperPanel.TextLayouts.Length; j++)
+                {
+                    NewspaperTextLayout other = NewspaperPanel.TextLayouts[j];
+                    Assert.IsFalse(Overlaps(spec.Rect, other.Rect),
+                        spec.Name + " / " + other.Name + " çakışmaz");
+                }
+                for (int j = i + 1; j < NewspaperPanel.OverlayLayouts.Length; j++)
+                {
+                    Assert.IsFalse(Overlaps(spec.Rect, NewspaperPanel.OverlayLayouts[j].Rect),
+                        spec.Name + " / " + NewspaperPanel.OverlayLayouts[j].Name + " çakışmaz");
+                }
+            }
+            Assert.IsFalse(NewspaperPanel.TextSpec("PhotoCaptionText").DefaultText.Contains("Harbor Bay"),
+                "foto altı şehir adı Harbor City olmalı");
+            StringAssert.Contains("HARBOR CITY", NewspaperPanel.TextSpec("DateCenterText").DefaultText);
+        }
+
+        [Test]
         public void Newspaper_TextLayouts_DoNotOverlapEachOther()
         {
             for (int i = 0; i < NewspaperPanel.TextLayouts.Length; i++)
@@ -160,6 +197,84 @@ namespace HouseEdge.Tests.W3
             Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.PaperInk, UiTheme.Cream100), 4.5f);
             Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.PaperMuted, UiTheme.Cream100), 4.5f);
             Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.InkGold, UiTheme.Cream100), 4.5f);
+        }
+
+        // QA18 / HCI18-02: Gazete modalı dead-end regresyonu. Prefab örneği açılınca
+        // kök tam ekran gergin, CONTINUE görünür/tıklanabilir olmalı; CONTINUE, arka
+        // plan ve ESC/Space/Enter kapatma yolları paneli kapatıp Closed fırlatmalı.
+        [Test]
+        public void Newspaper_RuntimePrefab_ShowAndClosePaths_FireClosedAndRestoreFlow()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Project/Prefabs/UI/NewspaperPanel.prefab");
+            Assert.IsNotNull(prefab, "NewspaperPanel.prefab");
+            GameObject instance = null;
+            try
+            {
+                instance = Object.Instantiate(prefab);
+                var panel = instance.GetComponent<NewspaperPanel>();
+                Assert.IsNotNull(panel, "NewspaperPanel bileşeni");
+                int closedCount = 0;
+                panel.Closed += delegate { closedCount++; };
+                var entry = new NewspaperEntry
+                {
+                    Id = "first_venue",
+                    HeadlineEn = "NEW CLUB LIGHTS UP THE HARBOR!",
+                    SubheadlineEn = "Back Room opens its doors on the docks",
+                    BodyEn = "A fresh set of lamps burned through the fog last night."
+                };
+
+                // 1) CONTINUE butonu
+                panel.Show(entry);
+                Assert.IsTrue(panel.IsOpen, "Show sonrası gazete açık");
+                var rootRect = instance.transform as RectTransform;
+                Assert.AreEqual(Vector2.zero, rootRect.anchorMin, "runtime kök gergin anchorMin");
+                Assert.AreEqual(Vector2.one, rootRect.anchorMax, "runtime kök gergin anchorMax");
+                Transform closeTransform = UiLookup.FindChild(instance.transform, "CloseButton");
+                Assert.IsNotNull(closeTransform, "CloseButton");
+                var closeButton = closeTransform.GetComponent<Button>();
+                Assert.IsNotNull(closeButton, "CONTINUE Button bileşeni");
+                Assert.IsTrue(closeButton.interactable, "CONTINUE tıklanabilir");
+                Assert.IsTrue(closeButton.gameObject.activeInHierarchy, "CONTINUE görünür");
+                var closeRect = closeTransform as RectTransform;
+                Assert.IsNotNull(closeRect);
+                Rect expected = NewspaperPanel.ContinueRectOnScreen;
+                Assert.AreEqual(expected.x, closeRect.anchoredPosition.x, 0.01f, "CONTINUE x");
+                Assert.AreEqual(-expected.y, closeRect.anchoredPosition.y, 0.01f, "CONTINUE y");
+                Assert.AreEqual(expected.width, closeRect.sizeDelta.x, 0.01f, "CONTINUE genişlik");
+                Assert.AreEqual(expected.height, closeRect.sizeDelta.y, 0.01f, "CONTINUE yükseklik");
+                closeButton.onClick.Invoke();
+                Assert.IsFalse(panel.IsOpen, "CONTINUE kapatmalı");
+                Assert.AreEqual(1, closedCount, "CONTINUE Closed fırlatmalı");
+
+                // 2) Arka plan (Backdrop) tıklaması
+                panel.Show(entry);
+                Transform backdrop = UiLookup.FindChild(instance.transform, "Backdrop");
+                Assert.IsNotNull(backdrop, "Backdrop");
+                var backdropButton = backdrop.GetComponent<Button>();
+                Assert.IsNotNull(backdropButton, "Backdrop tıklama dinleyicisi");
+                Assert.AreEqual(Selectable.Transition.None, backdropButton.transition, "Backdrop renk tonu değiştirmemeli");
+                backdropButton.onClick.Invoke();
+                Assert.IsFalse(panel.IsOpen, "Arka plan tıklaması kapatmalı");
+                Assert.AreEqual(2, closedCount, "Arka plan Closed fırlatmalı");
+
+                // 3) ESC ve Space/Enter (Update'in çağırdığı ortak kapatma yolu)
+                panel.Show(entry);
+                Assert.IsFalse(panel.HandleDismissInput(false, false), "girdi yokken kapanmamalı");
+                Assert.IsTrue(panel.IsOpen, "boş girdi paneli açık bırakmalı");
+                Assert.IsTrue(panel.HandleDismissInput(true, false), "ESC kapatmalı");
+                Assert.IsFalse(panel.IsOpen, "ESC sonrası kapalı");
+                Assert.AreEqual(3, closedCount, "ESC Closed fırlatmalı");
+
+                panel.Show(entry);
+                Assert.IsTrue(panel.HandleDismissInput(false, true), "Space/Enter kapatmalı");
+                Assert.IsFalse(panel.IsOpen, "Space/Enter sonrası kapalı");
+                Assert.AreEqual(4, closedCount, "Space/Enter Closed fırlatmalı");
+            }
+            finally
+            {
+                if (instance != null) Object.DestroyImmediate(instance);
+            }
         }
 
         // ---------------------------------------------------------------

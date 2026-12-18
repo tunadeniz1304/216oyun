@@ -494,6 +494,9 @@ namespace HouseEdge.UI
         public IMiniGameSession ActiveSession { get { return _activeSession; } }
         public bool IsOpen { get; private set; }
 
+        /// <summary>Seçili oyun türü (sekme/başlık/görsel tek kaynağı; smoke doğrulaması için).</summary>
+        public GameKind SelectedKind { get { return _selectedKind; } }
+
         /// <summary>Test/tanı için son kapanış nedeni.</summary>
         public MiniGameHostCloseReason LastCloseReason { get; private set; }
 
@@ -1583,7 +1586,7 @@ namespace HouseEdge.UI
             if (hiLo != null)
             {
                 builder.Append("\nCard: ").Append(CardLabel(hiLo.CurrentCard))
-                    .Append(" · multiplier x").Append(hiLo.CurrentMultiplier.ToString("0.00"));
+                    .Append(" · multiplier ").Append(HudTextFormatter.FormatMultiplier(hiLo.CurrentMultiplier));
                 UpdateCardImage(hiLo.CurrentCard);
                 return builder.ToString();
             }

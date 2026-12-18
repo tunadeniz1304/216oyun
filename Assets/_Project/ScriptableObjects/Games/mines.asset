@@ -25,7 +25,7 @@ MonoBehaviour:
   MaxRtp: 0.97
   DefaultRtp: 0.95
   StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.025
+  StreetCatchChancePerAttempt: 0.04
   RuleVariants:
   - Id: mines_5
     DisplayNameEn: 5 mines

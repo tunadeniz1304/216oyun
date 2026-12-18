@@ -25,10 +25,10 @@ MonoBehaviour:
   MaxRtp: 1.05
   DefaultRtp: 1.05
   StreetCheatSuccessChance: 0.6
-  StreetCatchChancePerAttempt: 0.045
+  StreetCatchChancePerAttempt: 0.065
   RuleVariants:
   - Id: fair
-    DisplayNameEn: Street odds (x3.15)
+    DisplayNameEn: "Street odds (3.15\xD7)"
     HouseEdge: -0.05
     PayoutMultiplierOverride: 3.15
     DealerHitsSoft17: 0

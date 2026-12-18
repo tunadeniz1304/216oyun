@@ -23,8 +23,9 @@ namespace HouseEdge.Simulation
                 Make("cleaner", StaffRoleKind.Cleaner, "Cleaner", 15, 30, false, RoomKind.None, 1, 1, true),
                 Make("doorman", StaffRoleKind.Doorman, "Doorman", 30, 60, false, RoomKind.None, 2, 2, false),
                 Make("accountant", StaffRoleKind.Accountant, "Accountant", 60, 120, true, RoomKind.CashOffice, 2, 2, false),
-                // D-12: mudur 2->3 gecisinde pasif mekani calistirir; bu yuzden calisir durumda.
-                Make("manager", StaffRoleKind.Manager, "Manager", 100, 200, false, RoomKind.None, 3, 2, false),
+                // D-12 + BAL18-06: mudur 2->3 gecisinde pasif mekani calistirir; BALANCE §6/§9
+                // "en erken basamak 2" ile hizali olarak MinTier 3 -> 2.
+                Make("manager", StaffRoleKind.Manager, "Manager", 100, 200, false, RoomKind.None, 2, 2, false),
                 Make("artist", StaffRoleKind.Artist, "Artist", 150, 400, true, RoomKind.Stage, 3, 2, false),
             };
         }

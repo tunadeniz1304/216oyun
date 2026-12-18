@@ -107,6 +107,38 @@ namespace HouseEdge.Tests.RP3
         }
 
         [Test]
+        public void FixedCostsBreakdown_ListsComponentsAndMatchesFixedTotal()
+        {
+            var estimate = new TonightEstimate
+            {
+                HasActiveTables = true, Customers = 7,
+                Rent = 130, Wages = 96, Electricity = 15, Agreements = 0, FixedExpenses = 241,
+                LowRevenue = 381, ExpectedRevenue = 700, HighRevenue = 1127,
+                LowNet = 140, ExpectedNet = 459, HighNet = 886
+            };
+            string text = PlanPanelController.FormatFixedCostsBreakdown(estimate);
+            StringAssert.Contains("Rent $130", text);
+            StringAssert.Contains("Wages $96", text);
+            StringAssert.Contains("Electricity $15", text);
+            StringAssert.Contains("Agreements $0", text, "BAL18-08: sıfır kalem de görünür");
+            StringAssert.Contains("= $241/night", text);
+            Assert.LessOrEqual(text.Length, 74, "15 px tek satıra sığar: " + text);
+
+            var withAgreements = new TonightEstimate
+            {
+                Rent = 10, Wages = 20, Electricity = 5, Agreements = 7, FixedExpenses = 42
+            };
+            string all = PlanPanelController.FormatFixedCostsBreakdown(withAgreements);
+            StringAssert.Contains("Agreements $7", all);
+            StringAssert.Contains("= $42/night", all);
+
+            string zero = PlanPanelController.FormatFixedCostsBreakdown(new TonightEstimate());
+            StringAssert.Contains("Rent $0 + Wages $0 + Electricity $0 + Agreements $0 = $0/night", zero);
+            Assert.AreEqual("", PlanPanelController.FormatFixedCostsBreakdown(null));
+            Assert.AreEqual("ITEM UPKEEP ONLY", PlanPanelController.ItemUpkeepLabel);
+        }
+
+        [Test]
         public void TutorialBubble_InVenueReplacesStreetPinHintWithVenueContext()
         {
             var steps = NecmiDialogueCatalog.CreateDefaultSteps();

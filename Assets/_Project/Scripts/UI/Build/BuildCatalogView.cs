@@ -39,7 +39,8 @@ namespace HouseEdge.UI
         public const float CardHeight = 208f;
         public const float CardGap = 12f;
         public const float CardRowGap = 12f;
-        public const float CardTextMinSize = 15f;
+        // A11Y18-03: kart metin tabanı 16 px (ad/fiyat auto-size 16'nın altına inmez).
+        public const float CardTextMinSize = 16f;
         public const float CardCornerRadius = 16f;
         public const float CardShowcaseInset = 5f;
         public const float CardShowcaseTop = 5f;
@@ -54,7 +55,7 @@ namespace HouseEdge.UI
         public const float CardPriceFontSize = 18f;
         public const float CardEffectTop = 175f;
         public const float CardEffectHeight = 22f;
-        public const float CardEffectFontSize = 15f;
+        public const float CardEffectFontSize = 16f;
         public const float CardTextHeight = 24f;
         public const float CardCoinLeft = 12f;
         public const float CardCoinTop = 153f;
@@ -63,12 +64,12 @@ namespace HouseEdge.UI
         public const float CardPriceWidth = 92f;
         public const float CardUpkeepLeft = 128f;
         public const float CardUpkeepRightMargin = 12f;
-        public const float CardUpkeepFontSize = 15f;
+        public const float CardUpkeepFontSize = 16f;
         public const float CardSidePadding = 12f;
         public const float CardBadgeHeight = 22f;
         public const float CardBadgeTop = 11f;
         public const float CardBadgeRight = 11f;
-        public const float CardBadgeFontSize = 15f;
+        public const float CardBadgeFontSize = 16f;
         public const float CardBadgeMaxWidth = 124f;
         public const float CardBadgeIconSize = 13f;
         public const float CardLockMedalSize = 52f;
@@ -322,30 +323,33 @@ namespace HouseEdge.UI
         public const float HeaderTop = 8f;
         public const float HeaderHeight = 52f;
         public const float StatusTop = 64f;
-        public const float StatusHeight = 192f;
+        // HCI18-20: 192 -> 198 px; sabit gider döküm satırı (FixedCostsText) sığar,
+        // StatusTop + StatusHeight = 262 = PrimaryTabsTop (taşma yok).
+        public const float StatusHeight = 198f;
         public const float StatusPadLeft = 0f;
         public const float StatusPadRight = 0f;
         public const float StatusColumnGap = 8f;
         public const float ReadinessHeadingTop = 0f;
         public const float ReadinessHeadingHeight = 20f;
-        public const float ReadinessTilesTop = 22f;
+        public const float ReadinessTilesTop = 20f;
         public const float PrimaryTabsTop = 262f;
+        // A11Y18-06: ana ve alt sekmeler 44 px yükseklik; A11Y18-03: sekme yazıları 16 px.
         public const float PrimaryTabHeight = 44f;
         public const float PrimaryTabGap = 6f;
-        public const float PrimaryRowGap = 6f;
-        public const float SecondaryTabsTop = 362f;
-        public const float SecondaryTabHeight = 32f;
+        public const float PrimaryRowGap = 4f;
+        public const float SecondaryTabsTop = 358f;
+        public const float SecondaryTabHeight = 44f;
         public const float SecondaryTabGap = 6f;
-        public const float ViewportTop = 400f;
+        public const float ViewportTop = 404f;
         public const float ViewportHeight = 432f;
-        public const float FooterTop = 836f;
+        public const float FooterTop = 840f;
         public const float FooterHeight = 28f;
         public const float StatusFontSize = 17f;
         public const float SummaryFontSize = 18f;
         public const float EstimateFontSize = 16f;
         public const float HintFontSize = 16f;
-        public const float PrimaryTabFontSize = 15f;
-        public const float SecondaryTabFontSize = 15f;
+        public const float PrimaryTabFontSize = 16f;
+        public const float SecondaryTabFontSize = 16f;
         public const float HeaderTitleFontSize = 28f;
         public const float OpenNightFontSize = 19f;
         public const float ReadinessHeadingFontSize = 18f;
@@ -357,19 +361,19 @@ namespace HouseEdge.UI
         public const float ChipWidth = 238f;
         public const float ChipHeight = 24f;
         public const float ChipGapY = 8f;
-        public const float ChipRowTop = 22f;
+        public const float ChipRowTop = 20f;
         public const float ChipIconSize = 12f;
         public const float ChipMedalSize = 18f;
         public const float ChipIconLeft = 10f;
         public const float ChipLabelLeft = 34f;
-        public const float ChipLabelFontSize = 15f;
+        public const float ChipLabelFontSize = 16f;
         public const float ChipAccentWidth = 0f;
         public const float ChipCornerRadius = 10f;
 
         // --- Gece istatistik madalyonları (kişi / ciro / net; eşit 3 karo) ---
         public const int StatChipCount = 3;
-        public const float StatRowTop = 116f;
-        public const float StatChipHeight = 44f;
+        public const float StatRowTop = 110f;
+        public const float StatChipHeight = 40f;
         public const float StatChipGap = 8f;
         public const float StatChipWidth = 156f;
         public const float StatGuestsWidth = 156f;
@@ -383,17 +387,22 @@ namespace HouseEdge.UI
         public const float StatValueFontSize = 18f;
         public const float StatLabelFontSize = 15f;
 
-        // --- Seçili eşya / ipucu şeridi (yumuşak lacivert şerit, 26 px) ---
-        public const float ContextRowTop = 166f;
-        public const float ContextRowHeight = 26f;
+        // --- HCI18-20: sabit gider döküm satırı (Rent + Wages + Electricity + Agreements) ---
+        public const float FixedCostsTop = 150f;
+        public const float FixedCostsHeight = 22f;
+        public const float FixedCostsFontSize = 16f;
+
+        // --- Seçili eşya / ipucu şeridi (yumuşak lacivert şerit, 24 px) ---
+        public const float ContextRowTop = 174f;
+        public const float ContextRowHeight = 24f;
         public const float ContextIconSize = 16f;
         public const float ContextIconLeft = 10f;
         public const float ContextTextLeft = 32f;
-        public const float ContextFontSize = 15f;
+        public const float ContextFontSize = 16f;
         public const float ContextChipWidth = 184f;
-        public const float ContextChipHeight = 20f;
+        public const float ContextChipHeight = 22f;
         public const float ContextChipRight = 4f;
-        public const float ContextChipFontSize = 15f;
+        public const float ContextChipFontSize = 16f;
 
         // Alt sekmeler: eşit olmayan kompakt genişlikler (metin 15 px'in altına
         // inmesin): ROOMS 78, RENOVATE 106, STAFF 76, FINANCE 94, CITY MAP 106.
@@ -527,7 +536,7 @@ namespace HouseEdge.UI
     /// <summary>
     /// GAMEART-2 PLAN katalog görünümü: hap sekmeler, 2 sütunlu kart ızgarası
     /// (236×208, pastel vitrin + etki çipleri + kilit katmanı), alt aksiyon
-    /// çubuğu (ROTATE/MOVE/SELL/NIGHTLY UPKEEP/DONE) ve BUILD MODE kurdelesi.
+    /// çubuğu (ROTATE/MOVE/SELL/ITEM UPKEEP ONLY/DONE) ve BUILD MODE kurdelesi.
     /// Mantık (satın alma, personel, borç) PlanPanelController'dadır; bu sınıf
     /// yalnızca düzeni, sekme/kart görsellerini ve tıklama olaylarını yönetir.
     /// </summary>
@@ -549,6 +558,9 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite themeCardArtCoffeehouse;
         [SerializeField] private Sprite themeCardArtNeonClub;
         [SerializeField] private Sprite themeCardArtPalace;
+        // ART18-06: P13 ART-REV-04/05 kartları (dosya yoksa null kalır, prosedürel önizleme).
+        [SerializeField] private Sprite themeCardArtAutomatic;
+        [SerializeField] private Sprite themeCardArtVegas;
 
         public event Action<BuildCatalogTab> TabSelected;
         public event Action RotateRequested;
@@ -1302,7 +1314,7 @@ namespace HouseEdge.UI
                     BuildCatalogRules.CardLockChipTop, BuildCatalogRules.CardLockChipWidth,
                     BuildCatalogRules.CardLockChipHeight);
                 TextMeshProUGUI lockLabel = CreateCardText("Label", lockChip.transform,
-                    string.IsNullOrEmpty(lockHint) ? "Tier 2" : lockHint.Trim(), 15f,
+                    string.IsNullOrEmpty(lockHint) ? "Tier 2" : lockHint.Trim(), BuildCatalogRules.CardBadgeFontSize,
                     PlanPanelSkin.ContextChipInk, true, false, TextAlignmentOptions.Center);
                 var lockLabelRect = lockLabel.rectTransform;
                 lockLabelRect.anchorMin = Vector2.zero;
@@ -1584,6 +1596,8 @@ namespace HouseEdge.UI
                 case PlanPanelSkin.ThemeArtCoffeehouseKey: return themeCardArtCoffeehouse;
                 case PlanPanelSkin.ThemeArtNeonClubKey: return themeCardArtNeonClub;
                 case PlanPanelSkin.ThemeArtPalaceKey: return themeCardArtPalace;
+                case PlanPanelSkin.ThemeArtAutomaticKey: return themeCardArtAutomatic;
+                case PlanPanelSkin.ThemeArtVegasKey: return themeCardArtVegas;
                 default: return null;
             }
         }

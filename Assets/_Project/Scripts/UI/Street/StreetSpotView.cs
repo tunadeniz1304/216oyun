@@ -13,7 +13,8 @@ namespace HouseEdge.UI
     /// kapalıysa "Closed tonight" bandı. Görsel/sprite atamalarını
     /// SceneBuilder yapar; bu bileşen yalnızca durumu sunar.
     /// </summary>
-    public class StreetSpotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public class StreetSpotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
+        ISelectHandler, IDeselectHandler
     {
         public GameKind SpotKind;
 
@@ -29,9 +30,13 @@ namespace HouseEdge.UI
         private GameObject _tooltip;
         private TextMeshProUGUI _tooltipText;
         private GameObject _playBalloon;
+        private Button _button;
         private bool _closed;
+        private bool _hovered;
+        private bool _selected;
 
         public bool IsClosed { get { return _closed; } }
+        public bool IsFocused { get { return _selected; } }
 
         private void Awake()
         {
@@ -48,15 +53,18 @@ namespace HouseEdge.UI
             _tooltipText = UiLookup.FindText(transform, "TooltipPanel/TooltipText");
             _playBalloon = UiLookup.FindObject(transform, "PlayBalloon");
 
-            Button button = GetComponent<Button>();
-            if (button != null)
+            _button = GetComponent<Button>();
+            if (_button != null)
             {
-                if (_propImage != null) button.targetGraphic = _propImage;
-                button.onClick.AddListener(OnClicked);
+                if (_propImage != null) _button.targetGraphic = _propImage;
+                _button.onClick.AddListener(OnClicked);
+                // A11Y18-01: klavye odağında görünür 3 px altın odak halkası.
+                UiFocusRing.Ensure(gameObject);
             }
+            _hovered = false;
+            _selected = false;
             SetClosed(_closed);
-            if (_tooltip != null) _tooltip.SetActive(false);
-            if (_playBalloon != null) _playBalloon.SetActive(false);
+            ApplyHighlight(false);
         }
 
         private void OnDisable()
@@ -90,28 +98,51 @@ namespace HouseEdge.UI
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            // Hover büyütmesi tabanı zeminden kaldırmasın: merkez pivotlu ölçek
-            // alt kenarı aşağı kaçırdığı için aynı miktar yukarı telafi edilir.
-            if (_propRect != null)
-            {
-                _propRect.localScale = new Vector3(HoverScale, HoverScale, 1f);
-                float lift = _propBaseSize.y * (HoverScale - 1f) * 0.5f;
-                _propRect.anchoredPosition = _propBaseAnchor + new Vector2(0f, lift);
-            }
-            if (_tooltip != null) _tooltip.SetActive(true);
-            // MR-13 / VP8-37: hover/seçimde etiket üstünde kompakt altın "PLAY" balonu.
-            if (_playBalloon != null) _playBalloon.SetActive(!_closed);
+            _hovered = true;
+            ApplyHighlight(true);
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
+            _hovered = false;
+            ApplyHighlight(_selected);
+        }
+
+        // A11Y18-01: klavye odaklanması hover ile aynı tooltip/PLAY balonu ve
+        // büyütmeyi gösterir; Tab sırasında seçili nokta görünür kalır.
+        public void OnSelect(BaseEventData eventData)
+        {
+            _selected = true;
+            ApplyHighlight(true);
+        }
+
+        public void OnDeselect(BaseEventData eventData)
+        {
+            _selected = false;
+            ApplyHighlight(_hovered);
+        }
+
+        private void ApplyHighlight(bool highlight)
+        {
             if (_propRect != null)
             {
-                _propRect.localScale = Vector3.one;
-                _propRect.anchoredPosition = _propBaseAnchor;
+                if (highlight)
+                {
+                    // Hover büyütmesi tabanı zeminden kaldırmasın: merkez pivotlu ölçek
+                    // alt kenarı aşağı kaçırdığı için aynı miktar yukarı telafi edilir.
+                    _propRect.localScale = new Vector3(HoverScale, HoverScale, 1f);
+                    float lift = _propBaseSize.y * (HoverScale - 1f) * 0.5f;
+                    _propRect.anchoredPosition = _propBaseAnchor + new Vector2(0f, lift);
+                }
+                else
+                {
+                    _propRect.localScale = Vector3.one;
+                    _propRect.anchoredPosition = _propBaseAnchor;
+                }
             }
-            if (_tooltip != null) _tooltip.SetActive(false);
-            if (_playBalloon != null) _playBalloon.SetActive(false);
+            if (_tooltip != null && _tooltip.activeSelf != highlight) _tooltip.SetActive(highlight);
+            bool showPlay = highlight && !_closed;
+            if (_playBalloon != null && _playBalloon.activeSelf != showPlay) _playBalloon.SetActive(showPlay);
         }
     }
 }

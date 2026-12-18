@@ -76,7 +76,9 @@ namespace HouseEdge.UI
         public const float DetailX = 1016f;
         public const float DetailTop = 132f;
         public const float DetailWidth = ContentRight - DetailX;
-        public const float DetailHeight = 520f;
+        // HCI-R11-03: alt açıklama bloğu 14 px okunur punto ile 5 satıra sığsın
+        // diye detay kartı 40 px uzar (bilek/buton bandı 716'da başlar, 24 px nefes).
+        public const float DetailHeight = 560f;
         public const float ButtonTop = 716f;
         public const float ButtonWidth = 156f;
         public const float ButtonHeight = 52f;
@@ -86,8 +88,10 @@ namespace HouseEdge.UI
         public const float ButtonFontSize = 20f;
         // Ana eylem düğmeleri: ikon solda 12 px, 18 px; 8 px boşluk; metin 38 px'ten
         // başlar, sağda 8 px pay (ikon metne asla binmez).
-        public const float ButtonIconX = 12f;
-        public const float ButtonIconSize = 18f;
+        // ART retest12 (16*): ikon sol yuvarlak yaydan kırpılmasın diye 18 px
+        // içeride ve 20 px; etiket 46 px'ten başlar, sağda 8 px pay kalır.
+        public const float ButtonIconX = 18f;
+        public const float ButtonIconSize = 20f;
         public const float ButtonIconGap = 8f;
         public const float ButtonTextLeft = ButtonIconX + ButtonIconSize + ButtonIconGap;
         public const float ButtonTextRightPad = 8f;
@@ -95,7 +99,7 @@ namespace HouseEdge.UI
         public const float ButtonFontSizeMin = 16f;
         public const string BuyLockedLabel = "Locked";
         public const string BuyOwnedLabel = "Owned";
-        public const float ScrollHintTop = 752f;
+        public const float ScrollHintTop = 744f;
         public const float ScrollHintWidth = 672f;
         public const float SummaryTop = 88f;
         public const float SummaryHeight = 32f;
@@ -142,7 +146,8 @@ namespace HouseEdge.UI
         // ---- kategori sekmeleri (başlık şeridi) ----
 
         public const int CategoryTabCount = 4;
-        public const float CategoryTabHeight = 34f;
+        // A11Y18-06: sekmeler 44 px yükseklik (dokunma hedefi).
+        public const float CategoryTabHeight = 44f;
         public const float CategoryTabGap = 8f;
         public const float CategoryTabTop = 20f;
         public const float CategoryTabWidth = 160f;
@@ -193,13 +198,28 @@ namespace HouseEdge.UI
         public const float DetailListHintTop = 420f;
         public const float DetailListHintHeight = 48f;
         public const float DetailListHintFontSize = 16f;
-        public const float DetailListHintFontSizeMin = 14f;
+        public const float DetailListHintFontSizeMin = 16f;
+        // HCI18-26: Prestige/Quality'nin oyunda ne yaptığını kısa açıklama (mevcut PrestigeEffects).
+        // HCI-R11-03 + A11Y18-03: 10-13 px auto-size yerine okunur 14 px taban
+        // (min 14 — daha fazla küçülmez) ve 2 satır yüksekliğinde yeterli kutu.
+        public const float DetailPrestigeHelpTop = 468f;
+        public const float DetailPrestigeHelpHeight = 88f;
+        // Daha kısa satırlar: 15 px'te 3-4 satıra sığar, 10-11 px'e küçülmez.
+        public const float DetailPrestigeHelpFontSize = 15f;
+        public const float DetailPrestigeHelpFontSizeMin = 14f;
+        public const string PrestigeHelpText =
+            "Quality = hire quality:\n100+ Boosted · 300+ Strong.\nHigher Prestige brings more VIPs.";
 
         public static readonly Color SelectedRowColor = new Color(0.25f, 0.20f, 0.11f, 0.98f);
         public static readonly Color EquippedRowColor = new Color(0.12f, 0.25f, 0.17f, 0.98f);
         public static readonly Color NormalRowColor = new Color(0.12f, 0.17f, 0.24f, 0.96f);
         public static readonly Color LockedRowColor = new Color(0.09f, 0.10f, 0.14f, 0.95f);
         public static readonly Color RowNameColor = UiTheme.Light100;
+        // A11Y18-05: kilitli (seçili) satır adı Light100 (#EAF0F4) — seçili kahve
+        // satır zemininde 5.97:1 (eski Light400 3.35:1 kalıyordu).
+        public static readonly Color LockedRowNameColor = UiTheme.Light100;
+        /// <summary>Ölçülen seçili+kilitli satır zemini (ekran karesi 16d #6B582F) — kontrast testi.</summary>
+        public static readonly Color SelectedLockedRowComposedSurface = UiTheme.Hex("6B582F");
         public static readonly Color RowMetaColor = UiTheme.ModalBodyText;
         public static readonly Color BuyButtonColor = UiTheme.Green500;
         public static readonly Color BuyButtonTextColor = UiTheme.Ink900;
@@ -255,6 +275,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _detailStatusText;
         private TextMeshProUGUI _detailDescText;
         private TextMeshProUGUI _detailListHintText;
+        private TextMeshProUGUI _detailPrestigeHelpText;
         private TextMeshProUGUI _previewLabelText;
         private GameObject _detailCoinIcon;
         private ScrollRect _listScroll;
@@ -459,6 +480,13 @@ namespace HouseEdge.UI
             Rect detail = DetailScreenRect();
             return new Rect(detail.x + DetailPadX, detail.y + DetailListHintTop,
                 DetailInnerWidth, DetailListHintHeight);
+        }
+
+        public static Rect DetailPrestigeHelpScreenRect()
+        {
+            Rect detail = DetailScreenRect();
+            return new Rect(detail.x + DetailPadX, detail.y + DetailPrestigeHelpTop,
+                DetailInnerWidth, DetailPrestigeHelpHeight);
         }
 
         public static Rect DetailPriceScreenRect()
@@ -854,10 +882,14 @@ namespace HouseEdge.UI
             UpdateScrollState();
             UiPopTween tween = _panelObject != null ? UiPopTween.Ensure(_panelObject) : null;
             if (tween != null) tween.PlayPanelIntro();
+            // A11Y18-01: gardırop modalı ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, _panelObject != null ? _panelObject : gameObject,
+                null, delegate { Close(); });
         }
 
         public void Close()
         {
+            FocusNavigator.CloseScope(this);
             SetPanelVisible(false);
             _isOpen = false;
         }
@@ -884,6 +916,8 @@ namespace HouseEdge.UI
             int prestige = _wardrobe != null ? _wardrobe.RecalculatePrestige() : state.Secondary.Prestige;
             UiLookup.SetText(_prestigeText, FormatPrestigeLine(prestige, state.Resources.Cash));
             UiLookup.SetText(_qualityText, QualityLabelForPrestige(prestige));
+            if (_detailPrestigeHelpText == null) _detailPrestigeHelpText = EnsureDetailPrestigeHelp();
+            if (_detailPrestigeHelpText != null) _detailPrestigeHelpText.text = PrestigeHelpText;
             if (_effectsText != null)
             {
                 _effectsText.text = "";
@@ -1067,7 +1101,7 @@ namespace HouseEdge.UI
                 -12f - RowStatusReserve);
             nameLabel.overflowMode = TextOverflowModes.Ellipsis;
             nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            if (locked) nameLabel.color = UiTheme.Light400;
+            if (locked) nameLabel.color = LockedRowNameColor;
 
             CreateRowChips(row.transform, entry);
 
@@ -1422,7 +1456,7 @@ namespace HouseEdge.UI
             AudioManager.Click();
             string error;
             bool ok = _wardrobe.TryPurchase(_selectedOutfitId, out error);
-            Toast(ok ? "Bought. Now wear it from the shop panel." : ErrorText(error));
+            Toast(ok ? "Bought. Press WEAR to put it on." : ErrorText(error));
             AfterAction();
         }
 
@@ -1508,6 +1542,34 @@ namespace HouseEdge.UI
                 _lastMiniText = mini;
                 UiLookup.SetText(_detailListHintText, mini);
             }
+        }
+
+        private TextMeshProUGUI EnsureDetailPrestigeHelp()
+        {
+            Transform detailCard = UiLookup.FindChild(transform, "DetailCard");
+            if (detailCard == null) return null;
+            var obj = new GameObject("DetailPrestigeHelpText", typeof(RectTransform));
+            obj.transform.SetParent(detailCard, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(DetailPadX, -DetailPrestigeHelpTop);
+            rect.sizeDelta = new Vector2(DetailInnerWidth, DetailPrestigeHelpHeight);
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = PrestigeHelpText;
+            tmp.alignment = TextAlignmentOptions.TopLeft;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Top;
+            tmp.fontSize = DetailPrestigeHelpFontSize;
+            tmp.fontSizeMax = DetailPrestigeHelpFontSize;
+            tmp.fontSizeMin = DetailPrestigeHelpFontSizeMin;
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.color = UiTheme.Light400;
+            tmp.raycastTarget = false;
+            UiFontRegistry.ApplyBody(tmp);
+            return tmp;
         }
 
         private TextMeshProUGUI EnsureDetailListHint()
@@ -1743,6 +1805,8 @@ namespace HouseEdge.UI
             _detailDescText = UiLookup.FindText(transform, "DetailDescText");
             _detailListHintText = UiLookup.FindText(transform, "DetailListHintText");
             if (_detailListHintText == null) _detailListHintText = EnsureDetailListHint();
+            _detailPrestigeHelpText = UiLookup.FindText(transform, "DetailPrestigeHelpText");
+            if (_detailPrestigeHelpText == null) _detailPrestigeHelpText = EnsureDetailPrestigeHelp();
             _previewLabelText = UiLookup.FindText(transform, "PreviewLabel");
             _detailCoinIcon = UiLookup.FindObject(transform, "DetailCoinIcon");
             Transform viewport = UiLookup.FindChild(transform, "ListViewport");

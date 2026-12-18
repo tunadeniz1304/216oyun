@@ -153,8 +153,14 @@ namespace HouseEdge.Tests.UXDEF
             }
             Assert.Contains(DecisionEventCard.PaperTextureKey, DecisionEventCard.ArtSpriteKeys,
                 "kâğıt dokusu ArtSpriteKeys'te olmalı");
-            Assert.IsFalse(File.Exists(Path.Combine(GeneratedDir, "necmi_emotion_pleased.png")),
-                "P12 Necmi duygu portreleri (uyumsuz) kullanılmamalı");
+            // P13 / ART-REV-01..03: Necmi duygu portreleri artik Generated'da
+            // (rapor paneli duygu secimi); karar karti portre listesi degismez.
+            string[] necmiEmotions = { "necmi_emotion_pleased", "necmi_emotion_neutral", "necmi_emotion_angry" };
+            for (int i = 0; i < necmiEmotions.Length; i++)
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(GeneratedDir, necmiEmotions[i] + ".png")),
+                    "P13 Necmi duygu portresi yok: " + necmiEmotions[i]);
+            }
         }
 
         // ------------------------------------------------------------ rapor
@@ -163,10 +169,10 @@ namespace HouseEdge.Tests.UXDEF
         public void NightReport_RowAndMetricIcons_MapToExistingSprites()
         {
             Assert.AreEqual("income", NightReportPanel.RowIconKey("Gaming revenue", false));
-            Assert.AreEqual("income", NightReportPanel.RowIconKey("Winning hands", false));
+            Assert.AreEqual("income", NightReportPanel.RowIconKey("Hands won", false));
             Assert.AreEqual("income", NightReportPanel.RowIconKey("Loan from Kara Necmi", false));
             Assert.AreEqual("expense", NightReportPanel.RowIconKey("Maintenance", true));
-            Assert.AreEqual("expense", NightReportPanel.RowIconKey("Lost hands", true));
+            Assert.AreEqual("expense", NightReportPanel.RowIconKey("Hands lost", true));
             Assert.AreEqual("rent", NightReportPanel.RowIconKey("Rent", true));
             Assert.AreEqual("wages", NightReportPanel.RowIconKey("Wages", true));
             Assert.AreEqual("electric", NightReportPanel.RowIconKey("Electricity", true));
@@ -215,6 +221,28 @@ namespace HouseEdge.Tests.UXDEF
             UiLayoutRect four = NightReportPanel.MilestoneTextRect(NightReportPanel.MaxMilestoneBadges,
                 NightReportPanel.NotesColumn);
             Assert.GreaterOrEqual(four.Width, 320f);
+
+            // HCI-R4-01 / ART18-04: sağ-alt dekor (banknot/altın) notları ve Total Cash'i
+            // örtmesin; koyu güvenli zemin ikisini de en az 8 px payla içerir.
+            UiLayoutRect safe = NightReportPanel.SafeBackdropRect;
+            UiLayoutRect cash = NightReportPanel.TotalCashRect;
+            UiLayoutRect notes = NightReportPanel.NotesColumn;
+            Assert.IsTrue(safe.Inside(new UiLayoutRect(0f, 0f, NightReportPanel.ReportPanelWidth, 780f)),
+                "güvenli zemin rapor paneli içinde");
+            Assert.GreaterOrEqual(cash.X, safe.X + 8f, "Total Cash sol güvenli pay");
+            Assert.GreaterOrEqual(safe.Right - cash.Right, 8f, "Total Cash sağ güvenli pay");
+            Assert.GreaterOrEqual(cash.Y, safe.Y + 8f);
+            Assert.GreaterOrEqual(safe.Bottom - cash.Bottom, 8f);
+            Assert.GreaterOrEqual(notes.X, safe.X + 8f, "not sütunu sol güvenli pay");
+            Assert.GreaterOrEqual(safe.Right - notes.Right, 8f, "not sütunu sağ güvenli pay");
+            Assert.GreaterOrEqual(notes.Y, safe.Y + 8f);
+            Assert.GreaterOrEqual(safe.Bottom - notes.Bottom, 8f);
+            Assert.AreNotEqual(safe.Y, cash.Y, "dekor maskesi sabit güvenli zemin");
+            Color backdrop = NightReportPanel.SafeBackdropColor;
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.Light100, backdrop), 4.5f,
+                "not/Total Cash açık metni koyu güvenli zeminde okunur");
+            Assert.GreaterOrEqual(UiTheme.ContrastRatio(UiTheme.ModalMuted, backdrop), 4.5f,
+                "rapor not metni güvenli zeminde ≥4.5:1");
         }
 
         // ------------------------------------------------------------ personel
@@ -314,13 +342,17 @@ namespace HouseEdge.Tests.UXDEF
                 "kâğıt arka plan");
             AssertContrast(UiTheme.Gold400, DecisionEventCard.PaperBackdropTint, 4.5f,
                 "başlık altın / kâğıt arka plan");
-            Assert.GreaterOrEqual(DecisionEventCard.PaperBackdropLeft,
-                DecisionEventCard.PortraitLeft + DecisionEventCard.PortraitWidth + 12f,
-                "kâğıt arka plan illüstrasyon çerçevesiyle çakışmaz");
-            Assert.Less(DecisionEventCard.PaperBackdropLeft + 20f, DecisionEventCard.PanelWidth);
-            Assert.Less(DecisionEventCard.PaperBackdropTop, DecisionEventCard.TitleTop + 4f);
-            Assert.Less(DecisionEventCard.PanelHeight - DecisionEventCard.PaperBackdropBottom,
-                DecisionEventCard.PanelHeight);
+            // ART18-09: kâğıt dokusu tüm panelde tek arka plan katmanıdır; köşe
+            // süsleri sağdaki güvenli bantta kalır, seçenek satırlarına kopyalanmaz.
+            Assert.AreEqual(0f, DecisionEventCard.PaperBackdropLeft, 0.01f, "kâğıt arka plan paneli kaplar");
+            Assert.AreEqual(0f, DecisionEventCard.PaperBackdropTop, 0.01f);
+            Assert.AreEqual(0f, DecisionEventCard.PaperBackdropRight, 0.01f);
+            Assert.AreEqual(0f, DecisionEventCard.PaperBackdropBottom, 0.01f);
+            Assert.IsFalse(DecisionEventCard.PaperTextureOnChoiceRows,
+                "seçenek satırlarında kâğıt/köşe süsü tekrarı yok");
+            Assert.GreaterOrEqual(DecisionEventCard.ContentRightGap,
+                DecisionEventCard.PaperCornerSafeMargin - 0.01f,
+                "içerik kâğıt köşe süslerinin solunda güvenli payla kalır");
             Assert.GreaterOrEqual(DecisionEventCard.EffectIconSize, 14f, "etki ikonu okunur boyut");
         }
 
@@ -333,6 +365,7 @@ namespace HouseEdge.Tests.UXDEF
                 "SceneBuilder.Modals.cs");
             string source = File.ReadAllText(path);
             StringAssert.Contains("ReportDecorFrame", source);
+            StringAssert.Contains("ReportSafeBackdrop", source);
             StringAssert.Contains("ResultStamp", source);
             StringAssert.Contains("stampProfitSprite", source);
             StringAssert.Contains("reportIconIncome", source);

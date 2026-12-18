@@ -38,6 +38,10 @@ namespace HouseEdge.UI
         public const int MaxIncomeRows = 5;
         public const int MaxExpenseRows = 8;
         public const int SevenNightCount = 7;
+        // HCI18-15: KEY METRICS bir seviye değil gece değişimidir (Δ); sıfır "No change" yazar.
+        public const string KeyMetricsTitleText = "KEY METRICS · Δ TONIGHT";
+        public const string MetricNoChangeText = "No change";
+        public const float NotesLineSpacing = 3f;
 
         // FIX-16 (r10): NET sonuç kartı tek kaynak. Aynı renk/etiket/zemin
         // kuralları hem mekân hem sokak raporunda (gece overlay'i dahil)
@@ -105,12 +109,57 @@ namespace HouseEdge.UI
         public const float RowIconSize = 24f;
         public const float MetricIconSize = 18f;
 
+        // P13 / ART-REV-01..03: Kara Necmi'nin gece raporu duygu portresi.
+        // Kar -> memnun, zarar -> ofkeli, basabas -> notr. Eski
+        // chr_kara_necmi_portrait_* portreleri (telefon, egitim, karar, ara sahne)
+        // kendi anahtarlariyla kullanilmaya devam eder; bu uc dosya ayri asset'tir.
+        public const string NecmiEmotionPleasedKey = "necmi_emotion_pleased";
+        public const string NecmiEmotionNeutralKey = "necmi_emotion_neutral";
+        public const string NecmiEmotionAngryKey = "necmi_emotion_angry";
+        public const float NecmiPortraitLeft = 1066f;
+        public const float NecmiPortraitTop = 17f;
+        public const float NecmiPortraitWidth = 42f;
+        public const float NecmiPortraitHeight = 56f;
+
+        /// <summary>Rapor net sonucuna gore Necmi'nin duygu portresi.</summary>
+        public enum NecmiReportEmotion
+        {
+            Neutral = 0,
+            Pleased = 1,
+            Angry = 2
+        }
+
+        /// <summary>Net tutar -> duygu: kar memnun, zarar ofkeli, sifir notr.</summary>
+        public static NecmiReportEmotion NecmiEmotionForAmount(int netAmount)
+        {
+            if (netAmount > 0) return NecmiReportEmotion.Pleased;
+            if (netAmount < 0) return NecmiReportEmotion.Angry;
+            return NecmiReportEmotion.Neutral;
+        }
+
+        /// <summary>Duygu -> Art/Generated sprite anahtari (necmi_emotion_*).</summary>
+        public static string NecmiEmotionSpriteKey(NecmiReportEmotion emotion)
+        {
+            switch (emotion)
+            {
+                case NecmiReportEmotion.Pleased: return NecmiEmotionPleasedKey;
+                case NecmiReportEmotion.Angry: return NecmiEmotionAngryKey;
+                default: return NecmiEmotionNeutralKey;
+            }
+        }
+
+        /// <summary>Net tutar -> sprite anahtari (kar pleased, zarar angry, sifir neutral).</summary>
+        public static string NecmiEmotionSpriteKeyForAmount(int netAmount)
+        {
+            return NecmiEmotionSpriteKey(NecmiEmotionForAmount(netAmount));
+        }
+
         /// <summary>Rapor satır ikonu anahtarı: gider kalemi eşlemesi + gelir/gider genel ikonu.</summary>
         public static string RowIconKey(string label, bool expense)
         {
             string key = (label ?? "").Trim().ToLowerInvariant();
             if (key == "rent") return "rent";
-            if (key == "wages") return "wages";
+            if (key == "wages" || key.StartsWith("wages ")) return "wages";
             if (key == "electricity") return "electric";
             return expense ? "expense" : "income";
         }
@@ -146,6 +195,25 @@ namespace HouseEdge.UI
         /// <summary>Rapor notları sütunu (panel içi 760,554 400x138) — sınır kutusu testleri için.</summary>
         public static readonly UiLayoutRect NotesColumn =
             new UiLayoutRect(RightColumnLeft, MilestoneNotesTop, RightColumnWidth, MilestoneNotesHeight);
+
+        // ART18-04 (P1): report_decor_frame tüm panelin arkasına gerilir; köşe
+        // dekorları (sol üst makbuz, sol alt pirinç "12"/zil, sağ üst altınlar,
+        // sağ alt banknotlar) içerik kartları/notlar/Total Cash ile çakışıyordu.
+        // Çözüm: dekor arka planda kalır, içerik güvenli alanı (sol/sağ/alt
+        // 28 px, üstte başlık şeridinin 6 px altı) koyu bir plakayla maskelenir.
+        // Tüm içerik (gelir/gider/sağ sütun/notlar/Total Cash) bu plağın
+        // içinde en az 8 px payla kalır; P13'te dekor çerçeve revize edilse de
+        // hesap aynı güvenli alanı garanti eder.
+        public const float SafeBackdropMargin = 28f;
+        public const float SafeBackdropLeft = 28f;
+        public const float SafeBackdropTop = 80f;
+        public const float SafeBackdropWidth = 1144f;
+        public const float SafeBackdropHeight = 672f;
+        public static readonly Color SafeBackdropColor = UiTheme.Hex("18202D");
+        public static readonly UiLayoutRect SafeBackdropRect =
+            new UiLayoutRect(SafeBackdropLeft, SafeBackdropTop, SafeBackdropWidth, SafeBackdropHeight);
+        public static readonly UiLayoutRect TotalCashRect =
+            new UiLayoutRect(RightColumnLeft, TotalCashTop, RightColumnWidth, TotalCashHeight);
 
         /// <summary>Gösterilen milestone yıldızlarının toplam grup genişliği (0 ise 0).</summary>
         public static float MilestoneIconGroupWidth(int count)
@@ -233,6 +301,9 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite medalSilverSprite;
         [SerializeField] private Sprite medalGoldSprite;
         [SerializeField] private Sprite medalStarSprite;
+        [SerializeField] private Sprite necmiEmotionPleasedSprite;
+        [SerializeField] private Sprite necmiEmotionNeutralSprite;
+        [SerializeField] private Sprite necmiEmotionAngrySprite;
 
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _bodyText;
@@ -259,6 +330,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI[] _metricValues;
         private Image[] _metricDots;
         private Image _resultStamp;
+        private Image _necmiPortrait;
         private RectTransform[] _chartBars;
         private Image[] _chartBarImages;
         private TextMeshProUGUI[] _chartLabels;
@@ -289,6 +361,8 @@ namespace HouseEdge.UI
 
         public bool IsVisible { get; private set; }
         public string LastBodyText { get; private set; }
+        /// <summary>Gosterilen son raporun oynanan gece numarasi (1-tabanli).</summary>
+        public int LastReportNight { get; private set; }
 
         // FIX-24 / FIX-27 (BUG-R11-01, BUG-R12-01): tek modal kuralı süreç
         // genelindeki ortak NarrativeModalCoordinator üzerinden yürür. Karar
@@ -332,8 +406,7 @@ namespace HouseEdge.UI
 
         private void Awake()
         {
-            _titleText = UiLookup.FindText(transform, "TitleText");
-            _bodyText = UiLookup.FindText(transform, "BodyText");
+            EnsureHeaderNodes();
             ResolveReportNodes();
             UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
             UiLookup.FindButton(transform, "Header/HeaderCloseButton", OnContinueClicked);
@@ -388,13 +461,44 @@ namespace HouseEdge.UI
             if (_nightController != null) _nightController.AdvanceAfterReport();
         }
 
+        /// <summary>
+        /// QA18 / D1: rapor paneli ilk Show cagrisinda pasif olabilir; bu durumda
+        /// Awake henuz calismaz ve baslik/govde alanlari null kalir. Show*Now
+        /// ResolveReportNodes uzerinden basligi gec cozer (tek kaynak).
+        /// </summary>
+        private void EnsureHeaderNodes()
+        {
+            if (_titleText == null) _titleText = UiLookup.FindText(transform, "TitleText");
+            if (_bodyText == null) _bodyText = UiLookup.FindText(transform, "BodyText");
+        }
+
+        /// <summary>Rapor gece numarasi 1-tabanlidir (GameStateValidator: NightNumber >= 1).</summary>
+        public static int ReportNightNumber(int nightNumber)
+        {
+            return nightNumber < 1 ? 1 : nightNumber;
+        }
+
+        /// <summary>Mekan gece raporu basligi: tek kaynak (tum 12* rapor kareleri).</summary>
+        public static string FormatVenueReportTitle(int nightNumber)
+        {
+            return "END OF NIGHT " + ReportNightNumber(nightNumber) + " REPORT";
+        }
+
+        /// <summary>Sokak gece raporu basligi: tek kaynak.</summary>
+        public static string FormatStreetReportTitle(int nightNumber)
+        {
+            return "NIGHT " + ReportNightNumber(nightNumber) + " STREET REPORT";
+        }
+
         private void ResolveReportNodes()
         {
+            EnsureHeaderNodes();
             _netLabel = UiLookup.FindText(transform, "NetProfitCard/NetProfitLabel");
             _netText = UiLookup.FindText(transform, "NetProfitCard/NetProfitText");
             _netCardImage = UiLookup.FindImage(transform, "NetProfitCard");
             _netCardOutline = _netCardImage != null ? _netCardImage.GetComponent<Outline>() : null;
             _resultStamp = UiLookup.FindImage(transform, "ResultStamp");
+            _necmiPortrait = UiLookup.FindImage(transform, "NecmiEmotionPortrait");
             if (_incomeLabels == null || _incomeLabels.Length != MaxIncomeRows)
             {
                 _incomeLabels = new TextMeshProUGUI[MaxIncomeRows];
@@ -482,6 +586,25 @@ namespace HouseEdge.UI
             _loanStrip = loan != null ? loan.gameObject : null;
             _loanText = UiLookup.FindText(transform, "LoanReminder/LoanReminderText");
             _notesText = UiLookup.FindText(transform, "ReportNotesText");
+            if (_notesText != null) _notesText.lineSpacing = NotesLineSpacing;
+            TextMeshProUGUI metricsTitle = UiLookup.FindText(transform, "KeyMetricsCard/KeyMetricsTitle");
+            if (metricsTitle != null)
+            {
+                // QA18 fix T1 (REV-08): yeni prefab basligi builder'dan gelir;
+                // runtime yalnizca eski/bos prefab icin yedek olarak uygular.
+                bool legacyTitle = string.IsNullOrEmpty(metricsTitle.text)
+                    || metricsTitle.text == "KEY METRICS";
+                if (legacyTitle)
+                {
+                    metricsTitle.text = KeyMetricsTitleText;
+                // Eski prefab'daki 18px/260px başlık yeni Δ metnine dar kalmasın.
+                metricsTitle.fontSize = 16f;
+                metricsTitle.fontSizeMax = 16f;
+                metricsTitle.characterSpacing = 2f;
+                    if (metricsTitle.rectTransform != null)
+                        metricsTitle.rectTransform.sizeDelta = new Vector2(360f, 26f);
+                }
+            }
             _totalCashText = UiLookup.FindText(transform, "TotalCashText");
             EnsureReportJuice();
         }
@@ -808,6 +931,31 @@ namespace HouseEdge.UI
             _resultStamp.preserveAspect = true;
         }
 
+        private Sprite ResolveNecmiEmotionSprite(NecmiReportEmotion emotion)
+        {
+            switch (emotion)
+            {
+                case NecmiReportEmotion.Pleased: return necmiEmotionPleasedSprite;
+                case NecmiReportEmotion.Angry: return necmiEmotionAngrySprite;
+                default: return necmiEmotionNeutralSprite;
+            }
+        }
+
+        /// <summary>
+        /// P13: rapor sonucuna gore Necmi duygu portresini uygular. Eski prefab'da
+        /// NecmiEmotionPortrait dugumu veya sprite alanlari yoksa sessizce no-op olur
+        /// (kutuphane/derleme guvenli).
+        /// </summary>
+        private void ApplyNecmiEmotion(int netAmount)
+        {
+            if (_necmiPortrait == null) return;
+            Sprite sprite = ResolveNecmiEmotionSprite(NecmiEmotionForAmount(netAmount));
+            _necmiPortrait.sprite = sprite;
+            _necmiPortrait.enabled = sprite != null;
+            _necmiPortrait.color = Color.white;
+            _necmiPortrait.preserveAspect = true;
+        }
+
         /// <summary>NEXT NIGHT altın CTA: basınca pop + açılışta kısa nabız.</summary>
         private void EnsureContinueJuice()
         {
@@ -927,7 +1075,8 @@ namespace HouseEdge.UI
         {
             if (report == null) return;
             ResolveReportNodes();
-            UiLookup.SetText(_titleText, "END OF NIGHT " + report.NightNumber + " REPORT");
+            LastReportNight = ReportNightNumber(report.NightNumber);
+            UiLookup.SetText(_titleText, FormatVenueReportTitle(report.NightNumber));
             // H-21: milestone/olay adları katalogdan, hırsız ismi güncel
             // personelden çözülür (rapor sözleşmesinde bu alanlar yok).
             GameSession session = GameSession.Instance;
@@ -945,13 +1094,16 @@ namespace HouseEdge.UI
             IsVisible = true;
             gameObject.SetActive(true);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
+            // A11Y18-01: gece raporu ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
         }
 
         private void ShowStreetNow(StreetNightReport report)
         {
             if (report == null) return;
             ResolveReportNodes();
-            UiLookup.SetText(_titleText, "NIGHT " + report.NightNumber + " STREET REPORT");
+            LastReportNight = ReportNightNumber(report.NightNumber);
+            UiLookup.SetText(_titleText, FormatStreetReportTitle(report.NightNumber));
             string body = FormatStreetReport(report);
             LastBodyText = body;
             UiLookup.SetText(_bodyText, "");
@@ -961,10 +1113,12 @@ namespace HouseEdge.UI
             IsVisible = true;
             gameObject.SetActive(true);
             NarrativeModalChrome.PresentActiveModal(this, gameObject);
+            FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
         }
 
         public void Hide()
         {
+            FocusNavigator.CloseScope(this);
             _showRequested = false;
             gameObject.SetActive(false);
             IsVisible = false;
@@ -998,10 +1152,11 @@ namespace HouseEdge.UI
                 "Customers served: " + report.CustomersServed + " · Total bets: " + HudTextFormatter.FormatCash(report.TotalBet));
 
             SetNetResult(report.NetProfit, NetProfitLabelText, NetLossLabelText);
-            SetMetric(0, HudTextFormatter.FormatReputationRatingDelta(report.ReputationDelta),
+            ApplyNecmiEmotion(report.NetProfit);
+            SetMetric(0, FormatReputationMetricDelta(report.ReputationDelta),
                 report.ReputationDelta >= 0f);
-            SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
-            SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
+            SetMetric(1, FormatPercentMetricDelta(report.HeatDelta), report.HeatDelta <= 0f);
+            SetMetric(2, FormatPercentMetricDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
             ApplyMetricIcons();
 
             List<NightNetPoint> venueHistory = ResolveNightHistory("venue", state != null ? state.SaveId : "");
@@ -1021,10 +1176,10 @@ namespace HouseEdge.UI
         {
             income = new List<ReportRow>();
             expenses = new List<ReportRow>();
-            AddStreetCash(income, expenses, "Winning hands", report.HandWinnings);
-            AddStreetCash(income, expenses, "Lost hands", -report.HandLosses);
+            AddStreetCash(income, expenses, "Hands won", report.HandWinnings);
+            AddStreetCash(income, expenses, "Hands lost", -report.HandLosses);
             AddStreetCash(income, expenses, "Penalties", -report.Penalties);
-            AddStreetCash(income, expenses, "Necmi odd jobs", report.NecmiOddJobCash);
+            AddStreetCash(income, expenses, "Kara Necmi's odd jobs", report.NecmiOddJobCash);
             AddStreetCash(income, expenses, "Loan from Kara Necmi", report.LoanFromKaraNecmi);
             AddStreetCash(income, expenses, "Loan payments", -report.DebtPaid);
             AddStreetCash(income, expenses, "Milestones", report.MilestoneCash);
@@ -1072,10 +1227,11 @@ namespace HouseEdge.UI
 
             int netChange = report.ResolveNetChange();
             SetNetResult(netChange, NetProfitLabelText, NetLossLabelText);
-            SetMetric(0, HudTextFormatter.FormatReputationRatingDelta(report.ReputationDelta),
+            ApplyNecmiEmotion(netChange);
+            SetMetric(0, FormatReputationMetricDelta(report.ReputationDelta),
                 report.ReputationDelta >= 0f);
-            SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
-            SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
+            SetMetric(1, FormatPercentMetricDelta(report.HeatDelta), report.HeatDelta <= 0f);
+            SetMetric(2, FormatPercentMetricDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
             ApplyMetricIcons();
 
             GameSession session = GameSession.Instance;
@@ -1086,6 +1242,18 @@ namespace HouseEdge.UI
 
             if (_loanStrip != null) _loanStrip.SetActive(false);
             UiLookup.SetText(_loanText, "");
+            UiLookup.SetText(_notesText, BuildStreetReportNotes(report));
+            ApplyMilestoneBadges(null);
+            UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
+        }
+
+        /// <summary>
+        /// Sokak raporu sağ-alt notları (panel + metin rapor aynı kaynak): hedef,
+        /// kapanan oyunlar, harita açılışı ve Kara Necmi'nin ufak işleri açıklaması.
+        /// </summary>
+        public static string BuildStreetReportNotes(StreetNightReport report)
+        {
+            if (report == null) return "";
             string goal = GoalProgress.FormatStreetReportGoal(
                 report.CashAfter,
                 report.CityMapUnlockCash,
@@ -1108,9 +1276,12 @@ namespace HouseEdge.UI
                 if (notes.Length > 0) notes.AppendLine();
                 notes.Append("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
             }
-            UiLookup.SetText(_notesText, notes.ToString());
-            ApplyMilestoneBadges(null);
-            UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
+            if (report.NecmiOddJobCash > 0)
+            {
+                if (notes.Length > 0) notes.AppendLine();
+                notes.Append("Kara Necmi's odd jobs: paid after 6+ street hands tonight.");
+            }
+            return notes.ToString();
         }
 
         /// <summary>Slot dolu mu? (BUG-R7-05: boş slotların noktası da gizlenir.)</summary>
@@ -1215,10 +1386,10 @@ namespace HouseEdge.UI
             UiLookup.SetText(_netLabel, NetResultLabel(amount, profitLabel, lossLabel));
             string netValue = HudTextFormatter.FormatSignedCash(amount);
             UiLookup.SetText(_netText, netValue);
-            if (_netText != null) _netText.color = NetResultTextColor(amount);
-            if (_netLabel != null) _netLabel.color = NetResultLabelColor(amount);
-            if (_netCardImage != null) _netCardImage.color = NetResultSurfaceColor(amount);
-            if (_netCardOutline != null) _netCardOutline.effectColor = NetResultBorderColor(amount);
+            if (_netText != null) _netText.color = UiA11y.SemanticColor(NetResultTextColor(amount));
+            if (_netLabel != null) _netLabel.color = UiA11y.SemanticColor(NetResultLabelColor(amount));
+            if (_netCardImage != null) _netCardImage.color = UiA11y.SemanticColor(NetResultSurfaceColor(amount));
+            if (_netCardOutline != null) _netCardOutline.effectColor = UiA11y.SemanticColor(NetResultBorderColor(amount));
             ApplyResultStamp(amount);
             // UI-G4 / MR-07: NET sayısı 0 → değer rulmanı (0.5 sn), kart kısa parlar.
             EnsureNetJuice();
@@ -1249,6 +1420,12 @@ namespace HouseEdge.UI
 
         private void SetMetric(int index, string text, bool positive)
         {
+            // HCI18-15: sıfır değişim ne iyi ne kötü; nötr renkle "No change" yazılır.
+            if (text == MetricNoChangeText)
+            {
+                SetMetricRaw(index, text, UiTheme.Light100);
+                return;
+            }
             SetMetricRaw(index, text, positive ? UiTheme.ModalSuccess : UiTheme.ModalDanger);
         }
 
@@ -1446,7 +1623,9 @@ namespace HouseEdge.UI
                 if (report.Expenses.Wages != 0)
                     AddExpense(rows, "Wages", report.Expenses.Wages);
                 else if (report.WagesDue > 0)
-                    rows.Add(new ReportRow("Wages", HudTextFormatter.FormatCash(0), 0));
+                    // HCI-R6-01: $0 satırı "unpaid" olduğunu açıkça söyler; taşınan borç
+                    // notlardaki "Unpaid wages (carried)" satırındadır, toplamlara girmez.
+                    rows.Add(new ReportRow("Wages (unpaid)", HudTextFormatter.FormatCash(0), 0));
                 AddExpense(rows, "Electricity", report.Expenses.Electricity);
                 AddExpense(rows, "Maintenance", report.Expenses.Maintenance);
                 AddExpense(rows, "Agreements", report.Expenses.Agreements);
@@ -1492,6 +1671,24 @@ namespace HouseEdge.UI
             int rounded = (int)Math.Round(delta);
             string sign = rounded > 0 ? "+" : (rounded < 0 ? "-" : "");
             return sign + Math.Abs(rounded).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+        }
+
+        /// <summary>
+        /// HCI18-15: rapor/panel KEY METRICS delta dili. Reputation HUD'un 5 üzerinden
+        /// ölçeğinde işaretli (+0.2 / -0.1); değişim yoksa açıkça "No change".
+        /// </summary>
+        public static string FormatReputationMetricDelta(float delta)
+        {
+            string formatted = HudTextFormatter.FormatReputationRatingDelta(delta);
+            if (formatted == "0.0" || formatted == "-0.0" || formatted == "+0.0") return MetricNoChangeText;
+            return formatted;
+        }
+
+        /// <summary>HCI18-15: Heat/Customer Trust yüzde puanı delta dili; sıfır "No change".</summary>
+        public static string FormatPercentMetricDelta(float delta)
+        {
+            string formatted = FormatHeatDelta(delta);
+            return formatted == "0%" ? MetricNoChangeText : formatted;
         }
 
         /// <summary>
@@ -1544,7 +1741,8 @@ namespace HouseEdge.UI
             }
             List<string> eventNames = ResolveEventNames(report, catalog, state);
             if (eventNames.Count > 0) lines.Add("Events: " + string.Join(", ", eventNames));
-            List<string> decisions = FormatDecisionResolutionLines(report);
+            // R10-04: panel notlarında uzun sonuç metni yerine kararın adı + seçimi (ferah, taşmasız).
+            List<string> decisions = FormatDecisionChoiceLines(report);
             if (decisions.Count > 0) lines.Add("Decisions: " + string.Join("; ", decisions));
             List<string> passive = FormatPassiveVenueLines(report, state);
             if (passive.Count > 0) lines.Add("Held venues: " + string.Join("; ", passive));
@@ -1556,7 +1754,15 @@ namespace HouseEdge.UI
             int unpaidWages = Math.Max(0, report.WagesDue - paidWages);
             if (unpaidWages > 0)
             {
-                lines.Add("Unpaid wages: " + HudTextFormatter.FormatCash(-unpaidWages));
+                // HCI-R6-01: taşınan borç; bu gecenin gider toplamına ve NET'e dahil değildir.
+                lines.Add("Unpaid wages (carried): " + HudTextFormatter.FormatCash(-unpaidWages));
+            }
+            // R10-04: plan maaşı ile rapor maaşı farkı (ör. karar zammı) kısa kalem olarak açıklanır.
+            if (report.WagesPlanned > 0 && paidWages > report.WagesPlanned
+                && report.DecisionResolutions != null && report.DecisionResolutions.Count > 0)
+            {
+                lines.Add("Wage raise tonight: +" + HudTextFormatter.FormatCash(paidWages - report.WagesPlanned)
+                    + "/night (plan " + HudTextFormatter.FormatCash(report.WagesPlanned) + ").");
             }
             if (report.DebtInstallmentPaid > 0)
             {
@@ -1600,7 +1806,9 @@ namespace HouseEdge.UI
             if (report.Expenses != null)
             {
                 builder.Append("Rent: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Rent)).AppendLine();
-                builder.Append("Wages: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Wages)).AppendLine();
+                bool unpaidWageRow = report.Expenses.Wages == 0 && report.WagesDue > 0;
+                builder.Append(unpaidWageRow ? "Wages (unpaid): " : "Wages: ")
+                    .Append(HudTextFormatter.FormatCash(-report.Expenses.Wages)).AppendLine();
                 builder.Append("Electricity: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Electricity)).AppendLine();
                 builder.Append("Maintenance: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Maintenance)).AppendLine();
                 builder.Append("Agreements: ").Append(HudTextFormatter.FormatCash(-report.Expenses.Agreements)).AppendLine();
@@ -1794,6 +2002,17 @@ namespace HouseEdge.UI
         /// </summary>
         public static List<string> FormatDecisionResolutionLines(NightReport report)
         {
+            return FormatDecisionLines(report, true);
+        }
+
+        /// <summary>R10-04: panel notları için kısa karar satırları (başlık — seçim; uzun sonuç yok).</summary>
+        public static List<string> FormatDecisionChoiceLines(NightReport report)
+        {
+            return FormatDecisionLines(report, false);
+        }
+
+        private static List<string> FormatDecisionLines(NightReport report, bool includeOutcome)
+        {
             var lines = new List<string>();
             if (report == null || report.DecisionResolutions == null) return lines;
             for (int i = 0; i < report.DecisionResolutions.Count; i++)
@@ -1807,7 +2026,7 @@ namespace HouseEdge.UI
                     ? record.ChoiceLabelEn : HudTextFormatter.HumanizeId(record.ChoiceId);
                 string line = title;
                 if (!string.IsNullOrEmpty(choice)) line += " — " + choice;
-                if (!string.IsNullOrEmpty(record.OutcomeTextEn)) line += ": " + record.OutcomeTextEn;
+                if (includeOutcome && !string.IsNullOrEmpty(record.OutcomeTextEn)) line += ": " + record.OutcomeTextEn;
                 lines.Add(line);
             }
             return lines;
@@ -1864,6 +2083,9 @@ namespace HouseEdge.UI
             BuildStreetRows(report, out var income, out var expenses);
             foreach (var row in income) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
             foreach (var row in expenses) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
+            builder.Append("Changes tonight: Reputation ").Append(FormatReputationMetricDelta(report.ReputationDelta))
+                .Append(" · Heat ").Append(FormatPercentMetricDelta(report.HeatDelta))
+                .Append(" · Customer Trust ").Append(FormatPercentMetricDelta(report.CustomerTrustDelta)).AppendLine();
             builder.Append("Cash on hand: ").Append(HudTextFormatter.FormatCash(report.CashAfter)).AppendLine();
             // H-01/H-02: sıradaki eşik her sokak raporunda yazılıdır.
             builder.Append(GoalProgress.FormatStreetReportGoal(
@@ -1877,12 +2099,10 @@ namespace HouseEdge.UI
             {
                 builder.Append("Closed tonight: ").Append(closedNames).AppendLine();
             }
-            if (report.CityMapUnlockedNow)
+            string streetNotes = BuildStreetReportNotes(report);
+            if (!string.IsNullOrEmpty(streetNotes))
             {
-                int threshold = report.CityMapUnlockCash > 0
-                    ? report.CityMapUnlockCash
-                    : GoalProgress.DefaultCityMapUnlockCash;
-                builder.AppendLine("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
+                builder.AppendLine(streetNotes);
             }
             return builder.ToString().TrimEnd();
         }

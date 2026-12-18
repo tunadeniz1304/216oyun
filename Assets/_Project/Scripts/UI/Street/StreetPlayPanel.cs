@@ -41,6 +41,7 @@ namespace HouseEdge.UI
         private int _bet = StreetGameRules.MinBet;
         private string _pendingCrapsGuess = "";
         private bool _externalPauseHeld;
+        private HudController _hudForModalDim;
         // Başarılı hile bu el adımının sonucunu kilitledi; adım çözülene dek
         // ikinci hile kapalıdır (aynı elde sayaç/beceri kasılamaz).
         private bool _cheatLockActive;
@@ -134,6 +135,15 @@ namespace HouseEdge.UI
         {
             Unsubscribe();
             CancelChallengeSilently();
+            SetHudModalDim(false);
+        }
+
+        /// <summary>HCI18-10: mini masa modalı açıkken dış HUD/Objectives/araç çubuğu dim + kilisiz.</summary>
+        private void SetHudModalDim(bool dimmed)
+        {
+            if (dimmed && _hudForModalDim == null)
+                _hudForModalDim = FindAnyObjectByType<HudController>(FindObjectsInactive.Include);
+            if (_hudForModalDim != null) _hudForModalDim.SetStreetModalDim(dimmed);
         }
 
         private void Subscribe()
@@ -185,6 +195,7 @@ namespace HouseEdge.UI
                 _tableView.SetCrapsGuess("");
                 _tableView.SetCupMark(-1);
             }
+            SetHudModalDim(true);
             RefreshTableIdle();
             RefreshSpots();
             if (SpotSelected != null) SpotSelected(kind);
@@ -199,10 +210,21 @@ namespace HouseEdge.UI
                 return;
             }
             AudioManager.Click();
+            CloseTableModal();
+        }
+
+        /// <summary>
+        /// Açık mini masa modalını ve el durumunu kapatır. END NIGHT öncesi de
+        /// çağrılır: açık masa kökü modal koordinatöründe raporu kuyruğa sokup
+        /// gece raporunu geciktirmesin (QA r18).
+        /// </summary>
+        private void CloseTableModal()
+        {
             _activeSession = null;
             _cheatLockActive = false;
             _pendingCrapsGuess = "";
             if (_tableView != null) _tableView.Hide();
+            SetHudModalDim(false);
         }
 
         // ------------------------------------------------------------ Bahis
@@ -255,18 +277,32 @@ namespace HouseEdge.UI
             string band = StreetSceneController.CatchRiskBand(_selectedKind, _bet, cheatSkill, out risk);
             if (_tableView != null)
             {
-                _tableView.SetInfoText(StreetSceneController.GetDisplayName(_selectedKind)
-                    + " · bet $" + min + "–$" + max
-                    + " · catch risk " + band + " (~" + Mathf.RoundToInt(risk * 100f) + "%)");
-                string block = !handActive && _streetController != null
-                    ? _streetController.HandBlockReason(_selectedKind) : "";
+                _tableView.SetInfoText(FormatInfoText(_selectedKind, min, max, band, risk));
+                // HCI18-11: el açıkken START HAND pasif ve etiketi "HAND IN PROGRESS"
+                // (parlak yeşil kalıp yanlışlıkla tıklanabilir sanılmasın).
+                string block = handActive
+                    ? StreetMiniTableView.HandInProgressLabel
+                    : (_streetController != null ? _streetController.HandBlockReason(_selectedKind) : "");
                 _tableView.SetStartHandBlocked(BlockedStartLabel(block));
                 _tableView.SetBetInfo(_bet, min, max, cash, !handActive);
             }
         }
 
+        /// <summary>HCI-R11-04: High Card'da As yüksektir; Hi-Lo'nun "Ace is low" kuralından farkı info satırında yazar.</summary>
+        public const string HighCardAceHint = "Ace is high";
+
+        /// <summary>Mini masa üst bilgi satırı (saf, test edilebilir). High Card'da As kuralını açıkça ekler.</summary>
+        public static string FormatInfoText(GameKind kind, int minBet, int maxBet, string riskBand, float risk)
+        {
+            string text = StreetSceneController.GetDisplayName(kind)
+                + " · bet $" + minBet + "–$" + maxBet
+                + " · catch risk " + riskBand + " (~" + Mathf.RoundToInt(risk * 100f) + "%)";
+            if (kind == GameKind.HighCard) text += " · " + HighCardAceHint;
+            return text;
+        }
+
         /// <summary>Kilitli START HAND düğmesinin üzerinde okunan kısa neden.</summary>
-        private static string BlockedStartLabel(string reasonCode)
+        public static string BlockedStartLabel(string reasonCode)
         {
             switch (reasonCode)
             {
@@ -274,6 +310,7 @@ namespace HouseEdge.UI
                     + StreetGameRules.MaxHandsPerGamePerNight + " HANDS PLAYED";
                 case "night_hand_limit_reached": return "NO HANDS LEFT";
                 case "game_closed_tonight": return "CLOSED TONIGHT";
+                case StreetMiniTableView.HandInProgressLabel: return StreetMiniTableView.HandInProgressLabel;
                 default: return "";
             }
         }
@@ -282,9 +319,14 @@ namespace HouseEdge.UI
 
         private void OnStartHandClicked()
         {
-            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction) return;
+            if (_activeSession != null && _activeSession.State == MiniGameSessionState.AwaitingAction)
+            {
+                // Buton pasifken normalde buraya gelinmez; programatik çağrıda da sessiz yutma.
+                Toast("Finish this hand first — or cheat your way out of it.");
+                return;
+            }
             AudioManager.Click();
-            if (_streetController == null) { Toast("Street controller is not ready."); return; }
+            if (_streetController == null) { Toast("This table isn't ready yet — try again in a moment."); return; }
             int bet = StreetBetChips.Clamp(_bet, MinBetNow(), MaxBetNow());
             string reason;
             IMiniGameSession session;
@@ -378,8 +420,8 @@ namespace HouseEdge.UI
             _tableView.SetHiLoCards(
                 _tableView.GetCardSprite(hiLo.CurrentCard), openLabel,
                 nextSprite, nextLabel,
-                "Pot x" + _activeSession.CurrentMultiplier.ToString("0.00")
-                + (hiLo.CorrectGuesses > 0 ? " · Cash out $" + cashOut
+                HudTextFormatter.FormatPot(_activeSession.CurrentMultiplier)
+                + (hiLo.CorrectGuesses > 0 ? " · Cash out " + HudTextFormatter.FormatCash(cashOut)
                     : hiLo.TieLoses ? " · Ties lose" : " · Ties refund"));
 
             var actions = _activeSession.AvailableActions;
@@ -401,8 +443,9 @@ namespace HouseEdge.UI
                 }
                 // İmkânsız taraf hiç çizilmez: "%0 x1.00" butonu oluşmaz.
                 if (!cashingOut && chance <= 0f) continue;
-                string label = cashingOut ? "Cash out $" + cashOut
-                    : (higher ? "Higher " : "Lower ") + Percent(chance) + " x" + factor.ToString("0.00");
+                string label = cashingOut ? "Cash out " + HudTextFormatter.FormatCash(cashOut)
+                    : (higher ? "Higher " : "Lower ") + Percent(chance) + " "
+                        + HudTextFormatter.FormatMultiplier(factor);
                 Button button = UiLookup.CreateListButton(_actionsRoot, label, delegate
                 {
                     AudioManager.Click();
@@ -460,19 +503,26 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// Barbut çuhasındaki ipucu. Boşta kuralı da söyler (D-28: Under/Over 2x öder,
-        /// 7 gelirse bahis tam iade), seçim yapıldıysa sıradaki adımı gösterir.
+        /// Barbut çuhasındaki ipucu. Boşta ve el sırasında kuralı da söyler (D-28:
+        /// Under/Over 2× öder, 7 gelirse bahis tam iade), seçim yapıldıysa sıradaki
+        /// adımı gösterir. HCI18-14: el açıkken de kural satırı kaybolmaz.
         /// </summary>
         public static string CrapsPrompt(string guess, bool handOpen)
         {
             string chosen = guess == StreetCrapsSession.GuessUnder ? "Under 7"
                 : guess == StreetCrapsSession.GuessOver ? "Over 7" : "";
             if (handOpen)
-                return chosen.Length == 0 ? "Pick under or over 7, then roll." : chosen + " chosen — roll!";
-            return chosen.Length == 0 ? CrapsRulePrompt : chosen + " chosen · press START HAND.";
+            {
+                return chosen.Length == 0
+                    ? CrapsPayRule + ". Pick a side and roll!"
+                    : chosen + " chosen — " + CrapsPayShortRule + ". Roll!";
+            }
+            return chosen.Length == 0 ? CrapsRulePrompt : chosen + " — " + CrapsPayShortRule + ". START HAND.";
         }
 
-        public const string CrapsRulePrompt = "Pick under or over 7. Pays 2x, a 7 refunds.";
+        public static readonly string CrapsPayRule = "Pays " + HudTextFormatter.FormatTimes(2f) + ", a 7 refunds";
+        private static readonly string CrapsPayShortRule = "Pays " + HudTextFormatter.FormatTimes(2f) + ", 7 refunds";
+        public static readonly string CrapsRulePrompt = "Pick under or over 7. " + CrapsPayRule + ".";
 
         private void RefreshShellTable()
         {
@@ -524,7 +574,7 @@ namespace HouseEdge.UI
                     ? Mathf.Max(0f, (1f - high.ResolveHouseEdge() - HighCardSession.TieProbability) / pWin)
                     : 0f;
                 string label = (guessHigh ? "Higher " : "Lower ") + Percent(pWin)
-                    + " x" + mult.ToString("0.00");
+                    + " " + HudTextFormatter.FormatMultiplier(mult);
                 string actionId = def.ActionId;
                 UiLookup.CreateListButton(_actionsRoot, label, delegate
                 {
@@ -546,13 +596,15 @@ namespace HouseEdge.UI
             }
             catch (System.InvalidOperationException ex)
             {
-                Toast("That move is not available: " + ex.Message);
+                // COPY18-34: istisna metni oyuncuya sizmasin; ayrinti yalniz gelistirici logunda.
+                Debug.LogWarning("[StreetPlayPanel] move rejected: " + ex.Message);
+                Toast(PlayerErrorMessages.StreetActionUnavailable);
                 RefreshTable();
                 return;
             }
             if (result != null)
             {
-                ShowHandResult(result);
+                ShowHandResult(result, action);
                 if (chain != null && _tableView != null)
                     _tableView.ShowHiLoResult(previous, chain.CurrentCard, action.ActionId);
                 if (_session != null) _session.RaiseStateChanged();
@@ -569,14 +621,16 @@ namespace HouseEdge.UI
             RefreshCash();
         }
 
-        private void ShowHandResult(MiniGameRoundResult result)
+        private void ShowHandResult(MiniGameRoundResult result, MiniGameAction action)
         {
             if (result == null) return;
             bool favourable = result.NetProfit > 0 || result.Outcome == MiniGameOutcome.CashedOut;
             bool bad = result.NetProfit < 0;
-            string text = "Result: " + OutcomeLabel(result.Outcome)
-                + " · payout " + HudTextFormatter.FormatCash(result.GrossPayout)
-                + " · net " + HudTextFormatter.FormatSignedCash(result.NetProfit);
+            var resolvedSession = _activeSession;
+            var highResolved = resolvedSession as HighCardSession;
+            string text = FormatHandResultText(result, _selectedKind, action != null ? action.ActionId : "",
+                highResolved != null ? highResolved.PlayerRank : -1,
+                highResolved != null ? highResolved.DrawnRank : -1);
             if (_tableView != null) _tableView.SetResult(text, !bad);
             if (favourable && AudioManager.Instance != null) AudioManager.Instance.PlayChip();
 
@@ -623,7 +677,7 @@ namespace HouseEdge.UI
             }
             if (_reflexView == null || _keyboardAdapter == null)
             {
-                Toast("Keyboard challenge is not ready.");
+                Toast("The cheat challenge isn't ready — try again.");
                 return;
             }
             if (_selectedKind == GameKind.StreetCraps && string.IsNullOrEmpty(_pendingCrapsGuess))
@@ -793,8 +847,11 @@ namespace HouseEdge.UI
                 return;
             }
             CancelChallengeSilently();
+            // Açık masa / yakalanma kartı gece raporunu modal kuyruğunda bekletmesin.
+            if (_tableView != null && _tableView.IsTableOpen) CloseTableModal();
+            UiLookup.SetActive(transform, "CaughtPanel", false);
             StreetNightReport report = _streetController.CompleteNight();
-            if (report == null) { Toast("Nothing to close out."); return; }
+            if (report == null) { Toast("There's nothing to close out tonight."); return; }
             _nightController.CompleteStreetNight(report);
         }
 
@@ -863,6 +920,45 @@ namespace HouseEdge.UI
             if (_session != null) _session.ShowToast(message);
         }
 
+        /// <summary>
+        /// R6-05 / HCI18-14: High Card sonuç başlığı seçilen yönü ve çekilen kartı
+        /// açıkça söyler: "Higher than 7 · Drawn Jack".
+        /// </summary>
+        public static string HighCardResultLead(string actionId, int playerRank, int drawnRank)
+        {
+            if (playerRank < 2 || drawnRank < 2) return "";
+            string direction = actionId == HighCardSession.ActionGuessHigh ? "Higher" : "Lower";
+            return direction + " than " + RankLabel(playerRank) + " · Drawn " + RankLabel(drawnRank);
+        }
+
+        /// <summary>
+        /// El sonucu satırının tek merkezi üreticisi (saf, test edilebilir): High Card
+        /// yön + çekilen kart, Shell kupa/sonuç, diğerleri "Result: ...".
+        /// </summary>
+        public static string FormatHandResultText(MiniGameRoundResult result, GameKind kind, string actionId,
+            int playerRank, int drawnRank)
+        {
+            if (result == null) return "";
+            string outcome = OutcomeLabel(result.Outcome);
+            string payout = HudTextFormatter.FormatCash(result.GrossPayout);
+            string net = HudTextFormatter.FormatSignedCash(result.NetProfit);
+            if (kind == GameKind.HighCard && playerRank >= 2 && drawnRank >= 2)
+            {
+                return HighCardResultLead(actionId, playerRank, drawnRank) + " · " + outcome
+                    + " · payout " + payout + " · net " + net;
+            }
+            if (kind == GameKind.ShellGame)
+            {
+                if (result.Outcome == MiniGameOutcome.Won)
+                    return "Right cup · won " + HudTextFormatter.FormatCash(result.NetProfit)
+                        + " · payout " + payout + " · net " + net;
+                if (result.Outcome == MiniGameOutcome.Lost)
+                    return "Wrong cup · lost " + HudTextFormatter.FormatCash(-result.NetProfit)
+                        + " · payout " + payout + " · net " + net;
+            }
+            return "Result: " + outcome + " · payout " + payout + " · net " + net;
+        }
+
         /// <summary>El sonucu satırındaki sonuç adı; enum adı (ör. "CashedOut") oyuncuya gösterilmez.</summary>
         public static string OutcomeLabel(MiniGameOutcome outcome)
         {
@@ -912,6 +1008,9 @@ namespace HouseEdge.UI
             return CheatHintText(kind, 1);
         }
 
+        /// <summary>HCI18-36: Shell cheat komutunun tek kaynağı (kart etiketiyle aynı eylem).</summary>
+        public const string ShellCheatAction = "mark the cup";
+
         public static string CheatHintText(GameKind kind, int cheatSkill)
         {
             switch (kind)
@@ -920,9 +1019,9 @@ namespace HouseEdge.UI
                 case GameKind.StreetCraps: return "Cheat: stop the sweep on your call to load the dice.";
                 case GameKind.ShellGame:
                     return "Cheat: type " + StreetSequenceDisplay.FormatTarget(ShellCheatSequence(cheatSkill))
-                        + " to mark the cup.";
+                        + " to " + ShellCheatAction + ".";
                 case GameKind.HighCard: return "Cheat: slap Space when the spotter blinks to load the draw.";
-                default: return "Cheat: keyboard only (D-08).";
+                default: return "Cheat: keyboard only.";
             }
         }
 
@@ -943,16 +1042,7 @@ namespace HouseEdge.UI
 
         private static string ReasonText(string reasonCode)
         {
-            switch (reasonCode)
-            {
-                case "game_closed_tonight": return "that spot is closed tonight.";
-                case "hand_limit_reached": return "hand limit reached here tonight.";
-                case "night_hand_limit_reached": return "no street hands left tonight.";
-                case "bet_below_minimum": return "minimum bet is $10.";
-                case "bet_above_limit": return "bet above your street limit (see Max).";
-                case "session_unavailable": return "game unavailable.";
-                default: return reasonCode ?? "unavailable.";
-            }
+            return PlayerErrorMessages.StreetReason(reasonCode);
         }
     }
 }

@@ -197,15 +197,18 @@ namespace HouseEdge.Tests.WP8
             }
             Assert.IsTrue(sawLeftOpening, "en az bir sol duvar açıklığı (pencere/kapı) denenmeli");
 
-            // Ön Paravan kapısı (T1, sol duvar) kendi duvarının üstünde çizilir.
-            RoomLayout[] t1 = VenueLayoutDefaults.GetLayout(VenueTier.Tier1).Rooms;
-            List<VenueWallRun> t1Runs = VenueWallPlanner.BuildWallRuns(t1);
-            VenueOpeningPlan paravanDoor = VenueCrowdPlanner.BuildOpenings(FullVenue(VenueTier.Tier1), VenueTier.Tier1)
+            // T1'de salonu kesen paravan duvarı ve üzerindeki kapı çizilmez.
+            Assert.IsFalse(VenueCrowdPlanner.BuildOpenings(FullVenue(VenueTier.Tier1), VenueTier.Tier1)
+                .Exists(o => o.Room == RoomKind.FrontParavan));
+            // T3'te paravan sol dış duvara bitişik.
+            RoomLayout[] t3 = VenueLayoutDefaults.GetLayout(VenueTier.Tier3).Rooms;
+            List<VenueWallRun> t3Runs = VenueWallPlanner.BuildWallRuns(t3);
+            VenueOpeningPlan paravanDoor = VenueCrowdPlanner.BuildOpenings(FullVenue(VenueTier.Tier3), VenueTier.Tier3)
                 .Find(o => o.Room == RoomKind.FrontParavan && o.Kind == VenueOpeningKind.Door);
-            Assert.AreEqual(RoomKind.FrontParavan, paravanDoor.Room, "T1 Ön Paravan kapısı çizilmeli");
+            Assert.AreEqual(RoomKind.FrontParavan, paravanDoor.Room, "T3 Ön Paravan kapısı çizilmeli");
             Assert.IsTrue(paravanDoor.Left);
-            Assert.IsTrue(TryFindCoveringRun(t1Runs, paravanDoor, out VenueWallRun paravanWall, out _));
-            Assert.Greater(VenueRoomRenderer.OpeningSortingOrder(paravanDoor, t1Runs),
+            Assert.IsTrue(TryFindCoveringRun(t3Runs, paravanDoor, out VenueWallRun paravanWall, out _));
+            Assert.Greater(VenueRoomRenderer.OpeningSortingOrder(paravanDoor, t3Runs),
                 Max(VenueRoomRenderer.WallPieceSortingOrders(paravanWall)), "Ön Paravan kapısı duvarın üstünde");
             Assert.IsTrue(VenueRoomRenderer.OpeningFlipX(paravanDoor));
         }
@@ -262,44 +265,43 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
-        public void FrontRoomWall_StillHidesContentBehindIt()
+        public void FrontRoomWall_ThatWouldHideContent_IsOmitted()
         {
-            // Ön paravan ana salonun önüne ve sağına kaymış eski yerleşim: paravanın sol
-            // duvarı (x=2) ana salonun (0,7) köşesinin önünde durur. Duvar sırasını oda
-            // içeriğinin altına çekmek bu arka içeriği duvarın önüne geçirmemeli.
+            // Önce örnek duvarın salonu gerçekten örteceğini doğrula.
             var rooms = new[]
             {
                 new RoomLayout(RoomKind.MainHall, "main_hall", 0, 0, 10, 8),
                 new RoomLayout(RoomKind.FrontParavan, "front_paravan", 2, 8, 5, 4)
             };
+            var frontWall = new VenueWallRun
+            {
+                RoomIndex = 1, Room = RoomKind.FrontParavan, Left = true, GridX = 2, GridY = 8, Length = 4
+            };
+            Assert.IsTrue(IsOccludedBy(frontWall, 0, 7));
+            var pieces = VenueRoomRenderer.WallPieceSortingOrders(frontWall);
+            Assert.IsNotEmpty(pieces);
+            foreach (int piece in pieces) Assert.Less(HighestContentOrder(rooms[0], 0, 7), piece);
+
             var layouts = new List<RoomLayout[]> { rooms };
             foreach (VenueTier tier in AllTiers) layouts.Add(VenueLayoutDefaults.GetLayout(tier).Rooms);
 
-            int hidden = 0;
             foreach (RoomLayout[] layout in layouts)
             {
                 foreach (VenueWallRun run in VenueWallPlanner.BuildWallRuns(layout))
                 {
-                    int lowestPiece = int.MaxValue;
-                    foreach (int piece in VenueRoomRenderer.WallPieceSortingOrders(run))
-                        lowestPiece = Math.Min(lowestPiece, piece);
                     foreach (RoomLayout room in layout)
                     {
                         for (int y = 0; y < room.Height; y++)
                         {
                             for (int x = 0; x < room.Width; x++)
                             {
-                                if (!IsOccludedBy(run, room.GridX + x, room.GridY + y)) continue;
-                                hidden++;
-                                Assert.Less(HighestContentOrder(room, x, y), lowestPiece,
-                                    run.Room + " duvarının arkasındaki " + room.Kind + " (" + x + "," + y
-                                    + ") içeriği duvarın önüne geçmemeli");
+                                Assert.IsFalse(IsOccludedBy(run, room.GridX + x, room.GridY + y),
+                                    run.Room + " duvarı " + room.Kind + " (" + x + "," + y + ") hücresini örtmemeli");
                             }
                         }
                     }
                 }
             }
-            Assert.Greater(hidden, 0, "duvar arkasında kalan en az bir hücre denenmeli");
         }
 
         /// <summary>

@@ -4,12 +4,12 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.Simulation
 {
     // Sokak hilesi çözümleyici (ARCHITECTURE §5.5, IStreetNightCalculator).
-    // Yakalanma riski (D-27): BALANCE Bölüm 3 oyun-bazlı tabanlar canlıdır —
-    // risk = taban(oyun) x (1 + bahis/250) x kaliteÇarpanı x dikkat/beceri/
-    // zorluk düzeltmeleri; Poor kalitede FailSpike eklenir. Nötr girdi
-    // (dikkat 0,5; beceri 3; oyun zorluğu) tabanları bire bir verir:
-    // Hi-Lo $50 bahiste Perfect ~%2,6, Good ~%3,5. Eski toplamsal katsayı
-    // sabitleri uyumluluk için korunur; canlı formül tabanları kullanır.
+    // Yakalanma riski (D-27 + BAL18-04): BALANCE Bölüm 3 oyun-bazlı tabanlar canlıdır —
+    // risk = taban(oyun) x ödemeÖlçeği(Shell) x (1 + bahis/250) x kaliteÇarpanı x
+    // dikkat/beceri/zorluk düzeltmeleri; Poor kalitede FailSpike eklenir. Nötr girdi
+    // (dikkat 0,5; beceri 3; oyun zorluğu) tabanları bire bir verir; yüksek bahis
+    // (1 + bahis/250) ve beceri 1 (x1,15) riski hissedilir biçimde yükseltir. Eski
+    // toplamsal katsayı sabitleri uyumluluk için korunur; canlı formül tabanları kullanır.
     public class StreetNightCalculator : IStreetNightCalculator
     {
         public const float DifficultyRiskPerPoint = 0.015f;
@@ -21,11 +21,18 @@ namespace HouseEdge.Simulation
         public const float MinCatchRisk = 0.01f;
         public const float MaxCatchRisk = 0.85f;
 
-        // BALANCE Bölüm 3 yakalanma tabanları (başarılı hile denemesi başına).
-        public const float CatchBaseHiLo = 0.025f;
-        public const float CatchBaseStreetCraps = 0.020f;
-        public const float CatchBaseShellGame = 0.045f;
-        public const float CatchBaseHighCard = 0.015f;
+        // BALANCE Bölüm 3 + BAL18-04 yakalanma tabanları (başarılı hile denemesi başına).
+        // Eski değerler (0,025/0,020/0,045/0,015) hile EV'sini bahsin %33-122'sine
+        // çıkarıyordu; yeni tabanlar + %25 bahis kaybı + tüm gece neti cezasıyla
+        // ($25, beceri 1, Good) efektif risk Hi-Lo ~%5,8 · Barbut ~%4,4 ·
+        // Shell ~%12,2 · Yüksek kart ~%3,6 olur.
+        public const float CatchBaseHiLo = 0.040f;
+        public const float CatchBaseStreetCraps = 0.030f;
+        public const float CatchBaseShellGame = 0.065f;
+        public const float CatchBaseHighCard = 0.025f;
+        // BAL18-04: yüksek ödemeli Shell (3,15x) hilesi kazanç çarpanıyla ölçeklenir:
+        // 1 + (3,15 - 2) / 4 = 1,2875. Diğer oyunlarda ölçek 1'dir.
+        public const float ShellPayoutRiskScale = 1.2875f;
         public const float PerfectQualityMultiplier = 0.85f;
         public const float GoodQualityMultiplier = 1.15f;
         public const float PoorQualityMultiplier = 2.2f;
@@ -72,7 +79,8 @@ namespace HouseEdge.Simulation
             float difficultyFactor = 1f + (input.GameDifficulty - baselineDifficulty) * 0.03f;
             if (difficultyFactor < 0.5f) difficultyFactor = 0.5f;
             if (difficultyFactor > 1.5f) difficultyFactor = 1.5f;
-            float risk = GetCatchBase(input.Kind) * betFactor * qualityMultiplier
+            float payoutScale = input.Kind == GameKind.ShellGame ? ShellPayoutRiskScale : 1f;
+            float risk = GetCatchBase(input.Kind) * payoutScale * betFactor * qualityMultiplier
                 * attentionFactor * skillFactor * difficultyFactor;
             if (poor) risk += FailSpike;
             if (risk < MinCatchRisk) return MinCatchRisk;
@@ -94,12 +102,12 @@ namespace HouseEdge.Simulation
             return resolution;
         }
 
-        // Ceza = o oyunda o gece kazanılanın tamamı + ana paranın %5'i (MASTER, §5.5).
-        // streetCashWonTonight parametresi sözleşme gereği çağıran tarafça o oyunun
-        // gece net kârı olarak verilir; negatif değer 0 sayılır.
+        // Ceza = o gece sokakta kazanılan tüm net (tüm oyunların pozitif neti) + ana
+        // paranın StreetCaughtStakeLossRatio'su (BAL18-04: varsayılan %25; MASTER'ın
+        // %5'i sembolikti). Negatif değer 0 sayılır.
         public int CalculateCaughtPenalty(int bet, int streetCashWonTonight, BalanceConfigData balance)
         {
-            float ratio = balance != null ? balance.StreetCaughtStakeLossRatio : 0.05f;
+            float ratio = balance != null ? balance.StreetCaughtStakeLossRatio : 0.25f;
             int stakePart = (int)Math.Round(Math.Max(0, bet) * ratio, MidpointRounding.AwayFromZero);
             return Math.Max(0, streetCashWonTonight) + stakePart;
         }

@@ -53,10 +53,32 @@ namespace HouseEdge.UI
         private Button _speed1Button;
         private Button _speed2Button;
         private Button _speed3Button;
+        // HCI18-10: sokak mini masa modalı açıkken üst HUD/Objectives/araç çubuğu
+        // karartılır ve tıklamaları engellenir; masa kapanınca eski haline döner.
+        public const float StreetModalDimAlpha = 0.32f;
+        private CanvasGroup _modalDimGroup;
+        private bool _modalDimmed;
 
         private GameSession _session;
         private NightController _nightController;
         private MilestoneManager _milestoneManager;
+
+        /// <summary>HCI18-10: sokak mini masa modalı açıkken HUD'u karartır/kilitler.</summary>
+        public void SetStreetModalDim(bool dimmed)
+        {
+            if (_modalDimmed == dimmed && _modalDimGroup != null) return;
+            _modalDimmed = dimmed;
+            if (_modalDimGroup == null)
+            {
+                _modalDimGroup = GetComponent<CanvasGroup>();
+                if (_modalDimGroup == null) _modalDimGroup = gameObject.AddComponent<CanvasGroup>();
+            }
+            _modalDimGroup.alpha = dimmed ? StreetModalDimAlpha : 1f;
+            _modalDimGroup.interactable = !dimmed;
+            _modalDimGroup.blocksRaycasts = !dimmed;
+        }
+
+        public bool IsStreetModalDimmed { get { return _modalDimmed; } }
 
         public void Bind(GameSession session, NightController nightController, MilestoneManager milestoneManager)
         {

@@ -166,6 +166,35 @@ namespace HouseEdge.Tests.W3
             Assert.IsTrue(Contains(NarrativeTriggers.Evaluate(broke, null, content), NarrativeKind.PhoneCall, "necmi_street"));
         }
 
+        // QA r18: dusuk kasa tetikleyicisi tam esikte ($100) calmaz, $99'da Street'te
+        // calar, bir kez gorulunce tekrar etmez; mekan modunda dusuk kasa bu aramayi acmaz.
+        [Test]
+        public void NecmiStreet_LowCashThreshold_StreetOnly_AndSeenOnce()
+        {
+            NarrativeContent content = NarrativeCatalog.CreateDefaults();
+
+            GameState atThreshold = GameStateFactory.CreateNewGame();
+            atThreshold.CurrentMode = NightMode.Street;
+            atThreshold.Resources.Cash = NarrativeTriggers.NecmiLowCashThreshold;
+            Assert.IsFalse(Contains(NarrativeTriggers.Evaluate(atThreshold, null, content),
+                NarrativeKind.PhoneCall, "necmi_street"), "esikte ($100) Necmi aramaz");
+
+            GameState below = GameStateFactory.CreateNewGame();
+            below.CurrentMode = NightMode.Street;
+            below.Resources.Cash = NarrativeTriggers.NecmiLowCashThreshold - 1;
+            List<NarrativeEvent> events = NarrativeTriggers.Evaluate(below, null, content);
+            NarrativeEvent call = FindEvent(events, "necmi_street", NarrativeKind.PhoneCall);
+            Assert.IsNotNull(call, "$99 Street'te necmi_street tetiklenir");
+            NarrativeTriggers.MarkSeen(below, call);
+            Assert.IsFalse(Contains(NarrativeTriggers.Evaluate(below, null, content),
+                NarrativeKind.PhoneCall, "necmi_street"), "gorulen arama tekrar etmez");
+
+            GameState venue = StateWithVenue("Deniz Evi", VenueTier.Tier1);
+            venue.Resources.Cash = 40;
+            Assert.IsFalse(Contains(NarrativeTriggers.Evaluate(venue, null, content),
+                NarrativeKind.PhoneCall, "necmi_street"), "mekan modunda dusuk kasa Street aramasi acmaz");
+        }
+
         [Test]
         public void Format_ReplacesVenuePlayerAmountRank()
         {

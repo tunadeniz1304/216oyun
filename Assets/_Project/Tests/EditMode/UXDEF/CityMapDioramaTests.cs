@@ -273,5 +273,39 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(all[1].IsPlayer, Is.True);
             Assert.That(all[1].WeeklyValue, Is.EqualTo(700));
         }
+
+        [Test]
+        public void RightColumnCardTitlesSitInSafeArea_AndCardsFitColumn()
+        {
+            // HCI18-R4/08_citymap: 9-slice iç altın çizgi ~26..29 px'te biter; başlık ve
+            // ikon güvenli üst paydan (>=32) başlar, kartın üst kenarına binmez.
+            Assert.GreaterOrEqual(CityMapPanel.CardSafeTop, 32f);
+            Assert.GreaterOrEqual(CityMapPanel.CardTitleTop, CityMapPanel.CardSafeTop);
+            Assert.GreaterOrEqual(CityMapPanel.CardTitleTop, 29f + 3f, "başlık altın çizginin altında");
+            Assert.LessOrEqual(CityMapPanel.CardTitleTop + CityMapPanel.CardTitleHeight,
+                CityMapPanel.LeaderboardRowTop, "başlık ilk sıraya binmez");
+            Assert.LessOrEqual(CityMapPanel.CardTitleTop + CityMapPanel.CardTitleHeight,
+                CityMapPanel.MilestoneRowTop, "milestone başlığı ilk satıra binmez");
+            Assert.GreaterOrEqual(CityMapPanel.CardIconTop, CityMapPanel.CardSafeTop);
+            Assert.LessOrEqual(CityMapPanel.CardIconTop + CityMapPanel.CardIconSize,
+                CityMapPanel.LeaderboardRowTop);
+            Assert.GreaterOrEqual(CityMapPanel.LeaderboardRowTop, CityMapPanel.CardSafeTop);
+            Assert.LessOrEqual(
+                CityMapPanel.LeaderboardRowTop + 4f * CityMapPanel.LeaderboardRowPitch + CityMapPanel.LeaderboardRowHeight,
+                CityMapPanel.LeaderboardFooterTop, "5 satır alt yazıya binmez");
+            Assert.LessOrEqual(CityMapPanel.LeaderboardFooterTop + CityMapPanel.LeaderboardFooterHeight,
+                CityMapPanel.LeaderboardHeight, "alt yazı kart içinde kalır");
+            float milestonesTop = CityMapPanel.RightColumnTop + CityMapPanel.LeaderboardHeight
+                + CityMapPanel.LeaderboardCardGap;
+            Assert.AreEqual(CityMapPanel.RightColumnBottom, milestonesTop + CityMapPanel.MilestonesHeight, 0.01f,
+                "sağ sütun kartları aksiyon çubuğunun üstünde biter");
+            Assert.GreaterOrEqual(CityMapPanel.MilestoneRowTop, CityMapPanel.CardSafeTop);
+            float milestoneLastRowBottom = CityMapPanel.MilestoneRowTop
+                + 2f * CityMapPanel.MilestoneRowPitch + CityMapPanel.MilestoneRowHeight;
+            Assert.LessOrEqual(milestoneLastRowBottom, CityMapPanel.MilestonesHeight,
+                "3 milestone satırı kart içinde kalır");
+            Assert.LessOrEqual(CityMapPanel.MilestonesHeight - milestoneLastRowBottom, 16f,
+                "alt satır kart alt kenarına dengeli payla oturur");
+        }
     }
 }

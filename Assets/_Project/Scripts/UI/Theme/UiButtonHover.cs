@@ -51,6 +51,12 @@ namespace HouseEdge.UI.Theme
 
         private void Update()
         {
+            if (A11ySettings.ReduceMotion)
+            {
+                _targetScale = 1f;
+                if (transform.localScale != Vector3.one) transform.localScale = Vector3.one;
+                return;
+            }
             float current = transform.localScale.x;
             if (Mathf.Approximately(current, _targetScale)) return;
             float blend = 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime);

@@ -81,19 +81,10 @@ namespace HouseEdge.UI
     /// </summary>
     public class VenueRoomRenderer : MonoBehaviour
     {
-        // Duvar sprite ölçüleri (1024x1024, PPU 128, merkez pivot): ölçülen
-        // içerik genişliği / yüz yüksekliği / taban eğimi (piksel oranı).
-        private const float LeftWallContentWidthPx = 688f;
-        private const float LeftWallFaceHeightPx = 500f;
-        private const float LeftWallSlope = 0.443f;
-        private const float RightWallContentWidthPx = 449f;
-        private const float RightWallFaceHeightPx = 422f;
-        private const float RightWallSlope = 0.441f;
-        private const float RomPixelsPerUnit = 128f;
-        private const float TargetWallHeight = VenueLayoutDefaults.WallHeightWorld;
-
-        private const float LeftWallBaseLocalY = -1.961f;
-        private const float RightWallBaseLocalY = -1.648f;
+        // Duvar sprite ölçüleri artık VenueWallMetrics tablosundan gelir (18 sprite'ın
+        // gerçek alpha>=128 içerik ölçümü: genişlik, yüz yüksekliği, eğim, taban).
+        // Tüm paneller ortak VenueWallMetrics.WallRenderHeight yüksekliğinde çizilir;
+        // yatayda panel sprite'tan kırpılır (bindirme/boşluk yok, üst ray sürekli).
         private const float DoorBaseLocalY = -2.508f;
         private const float WindowBaseLocalY = -2.617f;
         private const float VaultBaseLocalY = -2.984f;
@@ -127,7 +118,11 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite barShelfBottles;
         [SerializeField] private Sprite stagePodiumDecor;
 
-        private static readonly Color ShellFloorTint = new Color(0.36f, 0.41f, 0.50f, 0.92f);
+        private static readonly Color ShellFloorTint = new Color(0.68f, 0.72f, 0.80f, 1f);
+        private static readonly Color ShellWallTint = new Color(0.72f, 0.75f, 0.82f, 1f);
+
+        private readonly Dictionary<string, Sprite> _croppedWallSprites = new Dictionary<string, Sprite>();
+        private readonly List<Sprite> _croppedWallSpriteList = new List<Sprite>();
 
         private BuildManager _buildManager;
         private GameSession _session;
@@ -332,6 +327,12 @@ namespace HouseEdge.UI
                 _tileRoot = null;
             }
             _previewViews.Clear();
+            for (int i = 0; i < _croppedWallSpriteList.Count; i++)
+            {
+                if (_croppedWallSpriteList[i] != null) Destroy(_croppedWallSpriteList[i]);
+            }
+            _croppedWallSpriteList.Clear();
+            _croppedWallSprites.Clear();
         }
 
         private void Rebuild(VenueInstanceState venue)
@@ -351,6 +352,7 @@ namespace HouseEdge.UI
             var effectiveRooms = new RoomLayout[layout.Rooms.Length];
             var ownedFlags = new bool[layout.Rooms.Length];
             var states = new int[layout.Rooms.Length];
+            var wallTints = new Color[layout.Rooms.Length];
             for (int i = 0; i < layout.Rooms.Length; i++)
             {
                 RoomLayout slot = layout.Rooms[i];
@@ -358,12 +360,16 @@ namespace HouseEdge.UI
                 bool isOwned = owned != null;
                 int width = isOwned ? Mathf.Clamp(owned.GridWidth, 1, slot.Width) : slot.Width;
                 int height = isOwned ? Mathf.Clamp(owned.GridHeight, 1, slot.Height) : slot.Height;
+                int state = isOwned
+                    ? RoomTileSet.RenovationState(RoomTileSet.RenovationLevel(owned, venue))
+                    : RoomTileSet.StateDamaged;
                 Color floorTint = isOwned ? Color.white : ShellFloorTint;
+                Color wallTint = isOwned ? Color.white : ShellWallTint;
                 effectiveRooms[i] = new RoomLayout(slot.Kind, slot.RoomDefinitionId,
                     slot.GridX, slot.GridY, width, height);
                 ownedFlags[i] = isOwned;
-                if (isOwned)
-                    states[i] = RoomTileSet.RenovationState(RoomTileSet.RenovationLevel(owned, venue));
+                states[i] = state;
+                wallTints[i] = wallTint;
 
                 BuildRoomFloors(slot, width, height, tierNumber, floorTint);
                 // FIX-26 (VP10-09 / BUG-R11-06): Tier3 varsayilan dekor onizlemesi
@@ -387,13 +393,30 @@ namespace HouseEdge.UI
             // sınırlarından çizilir. Böylece ortak oda sınırına çizilen duvar
             // arkadaki odayı kesmez; kapı/pencere de yalnız çizilen duvar
             // hücrelerinin üzerine oturur.
-            List<VenueWallRun> wallRuns = VenueWallPlanner.BuildWallRuns(effectiveRooms, ownedFlags);
-            for (int i = 0; i < wallRuns.Count; i++)
+            List<VenueWallRun> wallRuns = VenueWallPlanner.BuildWallRuns(effectiveRooms);
+            // Aynı düz çizgideki bitişik oda koşularını (ör. ana salon + slot
+            // salon sağ duvarı) tek segmentte birleştir; panel ritmi ve duvar
+            // yüksekliği oda sınırlarında kopmasın.
+            List<VenueWallSegment> wallSegments = VenueWallPlanner.BuildWallSegments(wallRuns);
+            for (int i = 0; i < wallSegments.Count; i++)
             {
-                VenueWallRun run = wallRuns[i];
-                Sprite sprite = PickWallSprite(run.Left ? wallLeft : wallRight, tierNumber,
-                    states[run.RoomIndex]);
-                PlaceWallRun(run, sprite);
+                bool endOfLine = true;
+                VenueWallSegment seg = wallSegments[i];
+                for (int j = 0; j < wallSegments.Count; j++)
+                {
+                    if (j == i) continue;
+                    VenueWallSegment other = wallSegments[j];
+                    if (other.Left != seg.Left) continue;
+                    if (seg.Left)
+                    {
+                        if (other.GridX == seg.GridX && other.GridY == seg.GridY + seg.Length) { endOfLine = false; break; }
+                    }
+                    else
+                    {
+                        if (other.GridY == seg.GridY && other.GridX == seg.GridX + seg.Length) { endOfLine = false; break; }
+                    }
+                }
+                PlaceWallSegment(seg, states, wallTints, tierNumber, endOfLine);
             }
 
             // TECH1-ROUTE-01: ana kapı, müşteri rotasıyla aynı kaynaktan (eşya kapıyı
@@ -401,6 +424,7 @@ namespace HouseEdge.UI
             List<VenueOpeningPlan> openings = VenueCrowdPlanner.BuildOpenings(venue, tier);
             for (int i = 0; i < openings.Count; i++)
             {
+                if (!ownedFlags[openings[i].RoomIndex]) continue;
                 PlaceEdgeOpening(openings[i], tierNumber, wallRuns);
             }
         }
@@ -498,7 +522,8 @@ namespace HouseEdge.UI
                     slot.GridX, slot.GridY, spec.GridX, spec.GridY, w, h);
                 var obj = new GameObject("Decor_" + spec.SpriteKey + "_" + i);
                 obj.transform.SetParent(decorParent.transform, false);
-                obj.transform.position = new Vector3(world.X, world.Y, 0f);
+                // YOffset: tavana asilan dekor (avize) zeminden yukarida durur.
+                obj.transform.position = new Vector3(world.X, world.Y + spec.YOffset, 0f);
                 float scale = spec.Scale > 0f ? spec.Scale : 1f;
                 obj.transform.localScale = new Vector3(scale, scale, 1f);
                 var sr = obj.AddComponent<SpriteRenderer>();
@@ -687,8 +712,9 @@ namespace HouseEdge.UI
                 return;
             }
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !ModalEscapeGuard.ConsumedThisFrame)
             {
+                ModalEscapeGuard.Consume();
                 ClearPreviewSelection();
             }
         }
@@ -876,16 +902,10 @@ namespace HouseEdge.UI
         }
 
         /// <summary>Duvar hattının sprite parça sayısı (hedef duvar yüksekliğinde doğal parça boyu).</summary>
-        public static int WallPieceCount(VenueWallRun run)
+        public static int WallPieceCount(VenueWallRun run, int tier = 1, int state = RoomTileSet.StateDamaged)
         {
-            bool left = run.Left;
-            float span = run.Length * 0.5f;
-            float contentWidthWorld = (left ? LeftWallContentWidthPx : RightWallContentWidthPx) / RomPixelsPerUnit;
-            float faceHeightWorld = (left ? LeftWallFaceHeightPx : RightWallFaceHeightPx) / RomPixelsPerUnit;
-            float slope = left ? LeftWallSlope : RightWallSlope;
-            // Hedef duvar yuksekligi + egim 0.5 icin dogal parca uzunlugu.
-            float naturalLen = contentWidthWorld * (TargetWallHeight / faceHeightWorld) * (slope / 0.5f);
-            return Mathf.Max(1, Mathf.RoundToInt(span / Mathf.Max(0.5f, naturalLen)));
+            var metric = VenueWallMetrics.Get(run.Left, tier, state);
+            return VenueWallMetrics.PlanSegment(metric, run.Length * 0.5f, VenueWallMetrics.WallRenderHeight).PanelCount;
         }
 
         /// <summary>
@@ -893,9 +913,9 @@ namespace HouseEdge.UI
         /// VEN-V-05: parçalar kendi merkez hücresinden değil, hattın en arka (ilk)
         /// hücresinden sıralanır; çok hücreli parça odadaki kişi/eşyanın önüne geçmez.
         /// </summary>
-        public static int[] WallPieceSortingOrders(VenueWallRun run)
+        public static int[] WallPieceSortingOrders(VenueWallRun run, int tier = 1, int state = RoomTileSet.StateDamaged)
         {
-            int count = WallPieceCount(run);
+            int count = WallPieceCount(run, tier, state);
             var orders = new int[count];
             int order = VenueSorting.WallRunOrder(run);
             for (int i = 0; i < count; i++) orders[i] = order;
@@ -920,40 +940,75 @@ namespace HouseEdge.UI
             return opening.Left;
         }
 
-        private void PlaceWallRun(VenueWallRun run, Sprite sprite)
+        private void PlaceWallSegment(VenueWallSegment run, int[] states, Color[] wallTints,
+            int tierNumber, bool endOfLine)
         {
-            if (sprite == null) return;
             bool left = run.Left;
             int length = run.Length;
             float span = length * 0.5f;
-            float contentWidthWorld = (left ? LeftWallContentWidthPx : RightWallContentWidthPx) / RomPixelsPerUnit;
-            float slope = left ? LeftWallSlope : RightWallSlope;
-            int[] orders = WallPieceSortingOrders(run);
-            int count = orders.Length;
-            float pieceLen = span / count;
-            float scaleX = pieceLen / contentWidthWorld;
-            // Egim 0.5'e esitlenir: taban cizgisi zemin kenariyla bire bir oturur.
-            float scaleY = scaleX * (0.5f / slope);
-            float baseLocalY = left ? LeftWallBaseLocalY : RightWallBaseLocalY;
+            int owner = run.RoomIndex;
+            if (owner < 0 || owner >= states.Length) owner = 0;
+            int state = states[owner];
+            Sprite sprite = PickWallSprite(left ? wallLeft : wallRight, tierNumber, state);
+            if (sprite == null) return;
+            Color tint = wallTints[owner];
+            VenueWallSpriteMetric metric = VenueWallMetrics.Get(left, tierNumber, state);
+            VenueWallPanelPlan plan = VenueWallMetrics.PlanSegment(
+                metric, span, VenueWallMetrics.WallRenderHeight);
 
-            var runParent = new GameObject("Walls_" + run.Room + (left ? "_L" : "_R"));
+            var runParent = new GameObject("Walls_" + (left ? "L" : "R") + "_" + run.GridX + "_" + run.GridY
+                + "_" + run.Room);
             runParent.transform.SetParent(_tileRoot, false);
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < plan.PanelCount; i++)
             {
-                float s = (i + 0.5f) / count;
+                float s = (i + 0.5f) / plan.PanelCount;
                 Vector2 basePoint = EdgePoint(run.GridX, run.GridY, left, length, s);
+                bool lastPanel = i == plan.PanelCount - 1;
+                bool startAnchored = !(lastPanel && endOfLine);
+                Sprite panelSprite = GetCroppedWallSprite(sprite, metric, left, plan.CropWidthPx, startAnchored);
+                if (panelSprite == null) continue;
+
                 var obj = new GameObject("W" + i);
                 obj.transform.SetParent(runParent.transform, false);
-                obj.transform.position = new Vector3(
-                    basePoint.x,
-                    basePoint.y - baseLocalY * scaleY,
-                    0f);
-                obj.transform.localScale = new Vector3(scaleX, scaleY, 1f);
+                obj.transform.position = new Vector3(basePoint.x, basePoint.y, 0f);
+                obj.transform.localScale = new Vector3(plan.ScaleX, plan.ScaleY, 1f);
                 var sr = obj.AddComponent<SpriteRenderer>();
-                sr.sprite = sprite;
+                sr.sprite = panelSprite;
+                sr.color = tint;
                 sr.sortingLayerName = "Default";
-                sr.sortingOrder = orders[i];
+                // VEN-V-05: her panel hattin ilk hucresinden siralanir.
+                sr.sortingOrder = VenueSorting.WallOrder(run.GridX + run.GridY);
             }
+        }
+
+        /// <summary>
+        /// Duvar sprite'ından yatay kırpılmış panel sprite'ı (cache'li). Panel yüksekliği
+        /// ve eğim tüm segmentte sabit kalır; kırpma genişliği pieceLen'e birebir eşit
+        /// olduğu için komşu paneller bindirmez/boşluk bırakmaz.
+        /// </summary>
+        private Sprite GetCroppedWallSprite(Sprite source, VenueWallSpriteMetric metric,
+            bool leftWall, float cropWidthPx, bool startAnchored)
+        {
+            if (source == null) return null;
+            int widthKey = Mathf.RoundToInt(cropWidthPx * 100f);
+            string key = source.name + "|" + widthKey + "|" + (leftWall ? "L" : "R")
+                + "|" + (startAnchored ? "S" : "E");
+            Sprite cached;
+            if (_croppedWallSprites.TryGetValue(key, out cached) && cached != null) return cached;
+
+            Rect src = source.rect;
+            float cropStart = VenueWallMetrics.CropStartPx(metric, cropWidthPx, leftWall, startAnchored);
+            float maxStart = Mathf.Max(0f, src.width - cropWidthPx);
+            cropStart = Mathf.Clamp(cropStart, 0f, maxStart);
+            float pivotY = VenueWallMetrics.CropPivotYNormalized(metric, cropStart, cropWidthPx);
+            var rect = new Rect(src.x + cropStart, src.y, cropWidthPx, src.height);
+            var pivot = new Vector2(0.5f, Mathf.Clamp(pivotY, 0f, 1f));
+            Sprite cropped = Sprite.Create(source.texture, rect, pivot,
+                VenueWallMetrics.PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            cropped.name = source.name + "_crop" + widthKey;
+            _croppedWallSprites[key] = cropped;
+            _croppedWallSpriteList.Add(cropped);
+            return cropped;
         }
 
         /// <summary>
@@ -1007,8 +1062,8 @@ namespace HouseEdge.UI
             var sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.color = Color.white;
-            sr.flipX = OpeningFlipX(opening);
             sr.sortingLayerName = "Default";
+            sr.flipX = OpeningFlipX(opening);
             sr.sortingOrder = OpeningSortingOrder(opening, runs);
         }
 

@@ -90,6 +90,10 @@ namespace HouseEdge.UI
         private string _focusedInstanceId = "";
         private float _focusUntilUnscaled = -1f;
         private InstantEventCard _eventCard;
+        // ART18-12: olay kartı madalyon/çerçeve sprite referansları (SceneBuilder bağlar;
+        // eski prefab'da boşsa kart prosedürel fallback ve Resources halesiyle çizilir).
+        public List<InstantEventCard.EventArtSpriteEntry> cardArtSprites =
+            new List<InstantEventCard.EventArtSpriteEntry>();
         private int _resolvedKeyCounter;
         private readonly List<ResolvedLogEntry> _resolvedLog = new List<ResolvedLogEntry>();
         private readonly Dictionary<string, EventsResolutionResult> _lastResolutionByInstance =
@@ -281,6 +285,18 @@ namespace HouseEdge.UI
         private void OnResolved(EventInstanceState instance)
         {
             RecordResolvedEntry(instance);
+            // FIX-28: gece bittiğinde (rapor/plan fazı) açık olay kartı artık
+            // gece-içi bir önizleme değildir; kapanır ki rapor/karar modalı
+            // kuyrukta beklemeden görünsün. Açık fazda (Open/DecisionEvent)
+            // sonuç görünümüne geçme davranışı (V59) korunur.
+            GameState state = _session != null ? _session.State : null;
+            if (state != null && _eventCard != null && _eventCard.IsShowing
+                && ShouldAutoCloseCardForPhase(state.CurrentPhase))
+            {
+                _eventCard.Hide();
+                Refresh();
+                return;
+            }
             Refresh();
             if (instance != null && _eventCard != null && _eventCard.IsShowing
                 && _eventCard.IsPreview && _eventCard.CurrentInstanceId == instance.InstanceId)
@@ -552,7 +568,11 @@ namespace HouseEdge.UI
             if (existing != null)
             {
                 _eventCard = existing.GetComponent<InstantEventCard>();
-                if (_eventCard != null) return;
+                if (_eventCard != null)
+                {
+                    _eventCard.SetArtSprites(cardArtSprites);
+                    return;
+                }
             }
             var obj = new GameObject(InstantEventCard.RootName, typeof(RectTransform));
             obj.SetActive(false);
@@ -566,6 +586,7 @@ namespace HouseEdge.UI
                 rect.offsetMax = Vector2.zero;
             }
             _eventCard = obj.AddComponent<InstantEventCard>();
+            _eventCard.SetArtSprites(cardArtSprites);
         }
 
         /// <summary>
@@ -575,6 +596,17 @@ namespace HouseEdge.UI
         public static bool ShouldShowWorldPin(EventInstanceState instance, NightPhase phase)
         {
             return instance != null && !instance.IsResolved && IsWorldPinPhase(phase);
+        }
+
+        /// <summary>
+        /// FIX-28: gece raporu/plan fazına geçilince gece-içi olay kartı kapanır;
+        /// rapor ve karar modalları açık kartın arkasında kuyruğa takılmaz.
+        /// Open/DecisionEvent fazlarında V59 kart davranışı (önizleme → sonuç → devam)
+        /// aynen korunur.
+        /// </summary>
+        public static bool ShouldAutoCloseCardForPhase(NightPhase phase)
+        {
+            return phase == NightPhase.Report || phase == NightPhase.Plan;
         }
 
         /// <summary>Aktif olay yoksa veya faz pin dışıysa pin katmanı tamamen kapalıdır.</summary>
@@ -873,8 +905,19 @@ namespace HouseEdge.UI
 
         private void LateUpdate()
         {
+            CloseCardIfNightPhaseEnded();
             UpdateWorldPins();
             UpdatePinFocus();
+        }
+
+        private void CloseCardIfNightPhaseEnded()
+        {
+            if (_eventCard == null || !_eventCard.IsShowing) return;
+            GameState state = _session != null ? _session.State : null;
+            if (state != null && ShouldAutoCloseCardForPhase(state.CurrentPhase))
+            {
+                _eventCard.Hide();
+            }
         }
 
         private void UpdateWorldPins()

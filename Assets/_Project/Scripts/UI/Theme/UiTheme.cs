@@ -116,6 +116,8 @@ namespace HouseEdge.UI.Theme
         public static readonly Color NetProfitBorder = Hex("3F8F7A");
         public static readonly Color ModalBodyText = Hex("D8E0E6");
         public static readonly Color PaperInk = Hex("2A2320");
+        /// <summary>A11Y18-05: gazete ikincil mürekkebi (#4A3E3A) — kâğıt üzerinde ≥8:1.</summary>
+        public static readonly Color PaperSoftInk = Hex("4A3E3A");
 
         // ---- Geriye uyum aliases (ana kod + diğer RP paketleri) ----
 
@@ -243,6 +245,8 @@ namespace HouseEdge.UI.Theme
         // Boşluklar / ölçüler
         // ------------------------------------------------------------------
 
+        /// <summary>A11Y18-06: 1080p referansında asgari dokunma hedefi (44×44).</summary>
+        public const float MinTouchTarget = 44f;
         public const float PanelPadding = 24f;
         public const float ModalPadding = 28f;
         public const float ButtonSpacing = 14f;

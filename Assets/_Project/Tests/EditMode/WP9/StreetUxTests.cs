@@ -3,6 +3,7 @@ using NUnit.Framework;
 using HouseEdge.Core.Contracts;
 using HouseEdge.MiniGames;
 using HouseEdge.Simulation;
+using HouseEdge.SmokeTest;
 
 namespace HouseEdge.Tests.WP9
 {
@@ -339,6 +340,69 @@ namespace HouseEdge.Tests.WP9
             StreetTimingBarZones clamped = StreetTimingBarModel.ComputeZones(0.98f, 0.05f, 0.20f);
             Assert.AreEqual(1f, clamped.GoodMax, 0.0001f);
             Assert.AreEqual(1f, clamped.PerfectMax, 0.0001f);
+        }
+
+        // ------------------------------------------------------------ QA18 / D1
+
+        private sealed class CountingRandom : IGameRandom
+        {
+            public int BoolCalls;
+            public int IntCalls;
+            public int FloatCalls;
+
+            public int NextInt(int minInclusive, int maxExclusive)
+            {
+                IntCalls++;
+                return maxExclusive > minInclusive ? maxExclusive - 1 : minInclusive;
+            }
+
+            public float NextFloat()
+            {
+                FloatCalls++;
+                return 0.75f;
+            }
+
+            public bool NextBool(float probability)
+            {
+                BoolCalls++;
+                return true;
+            }
+
+            public void Shuffle<T>(IList<T> items) { }
+        }
+
+        [Test]
+        public void SmokeNoCatchRandom_ForcesCheatRollFalse_ThenDelegates()
+        {
+            var inner = new CountingRandom();
+            var wrapped = new AutoPlaySmokeDriver.SmokeNoCatchRandom(inner, true);
+
+            Assert.IsFalse(wrapped.NextBool(0.99f), "ilk (cheat) zar caught=False donmeli");
+            Assert.IsTrue(wrapped.ForcedNotCaughtLastRoll);
+            Assert.AreEqual(0, inner.BoolCalls, "cheat zari gercek RNG'yi tuketmemeli");
+
+            Assert.IsTrue(wrapped.NextBool(0.99f), "sonraki zarlar gercek RNG'ye devredilmeli");
+            Assert.IsFalse(wrapped.ForcedNotCaughtLastRoll);
+            Assert.AreEqual(1, inner.BoolCalls);
+            Assert.AreEqual(9, wrapped.NextInt(0, 10));
+            Assert.AreEqual(1, inner.IntCalls);
+            Assert.AreEqual(0.75f, wrapped.NextFloat(), 0.0001f);
+            Assert.AreEqual(1, inner.FloatCalls);
+        }
+
+        [Test]
+        public void SmokeStreetHandLoop_StopsOnCaughtGameClosedToday()
+        {
+            // Retest5 zinciri: caught -> HiLo geceye kapanir -> ayni masada el
+            // denemek yetim oturum/rapor blokaji yaratir; terminal engeller donguyu bitirir.
+            Assert.IsTrue(AutoPlaySmokeDriver.IsTerminalStreetHandBlock("game_closed_tonight"));
+            Assert.IsTrue(AutoPlaySmokeDriver.IsTerminalStreetHandBlock("hand_limit_reached"));
+            Assert.IsTrue(AutoPlaySmokeDriver.IsTerminalStreetHandBlock("night_hand_limit_reached"));
+            Assert.IsTrue(AutoPlaySmokeDriver.IsTerminalStreetHandBlock("not_street_mode"));
+            Assert.IsTrue(AutoPlaySmokeDriver.IsTerminalStreetHandBlock("night_not_begun"));
+            Assert.IsFalse(AutoPlaySmokeDriver.IsTerminalStreetHandBlock("bet_below_minimum"));
+            Assert.IsFalse(AutoPlaySmokeDriver.IsTerminalStreetHandBlock("bet_above_limit"));
+            Assert.IsFalse(AutoPlaySmokeDriver.IsTerminalStreetHandBlock(""));
         }
     }
 }

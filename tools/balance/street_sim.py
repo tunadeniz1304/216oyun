@@ -5,9 +5,10 @@ Iki profil de $200 kasayla baslar; olcu, $500 sehir haritasi esigine
 kac gecede ulasildigidir (60 gece ufku). Unity oturumlarinin gercek
 odemelerini modeller:
 
-- Hi-Lo (sokak varyanti, esitlikte ev): acik kart desteden, kalan 51
-  karttan cogunluk yonu tahmin edilir; ilk dogru tahminden sonra nakde
-  cevrilir. Odeme carpanı (1 - evAvantaji) / pCogunluk.
+- Hi-Lo (sokak varyanti, esitlikte ev): acik kart desteden, kalan
+  karttan cogunluk yonu tahmin edilir. BAL18-01: en fazla
+  --hilo-steps (varsayilan 2) adim oynanir ve 2. dogru tahminde zorunlu
+  Cash Out yapilir; adim kenari 1 - sqrt(1,05) (iki adimda RTP %105).
 - Barbut (sokak): alt/ust 7 tahmini, kazanan 2,00x; yedi gelirse bahis
   streetCrapsSevenRefundFraction kadar iade edilir.
 - Uc kagit: dogru kupa streetShellPayoutMultiplier oder (3,15x).
@@ -22,18 +23,20 @@ el, oyun basina 4 el (StreetGameRules.MaxHandsPerGamePerNight).
 Durust profil (D-28 hedefin olculdugu oyuncu): hile yok; her gece el
 tavaninin tamami oynanir, oyun sirasi teorik RTP'ye gore (Hi-Lo ->
 Uc kagit -> Yuksek kart -> Barbut; esitlikte bu sira); bahis kasanin
-%5'i (en az $10). Gece sonunda en az streetNightStipendMinHands el
-oynandiysa Necmi'nin ufak isleri streetNightStipendCash oder.
+%5'i (en az $10). BAL18-03: Necmi'nin ufak isleri kademelidir
+(el basina $5; streetNightStipendCash tavanina streetNightStipendMinHands
+elde ulasilir; 4 el=$20, 6 el=$30).
 
 Hileli profil: her elde hile denenir; refleks basarisi %55 (D-27
 simulasyon varsayimi, acemi oyuncu). Basarili refleks eli garanti
 kazandirir (barbut 2,00x, uc kagit 3,15x, Hi-Lo/Yuksek kart cogunluk
 carpani); basarisiz refleksde el durust oynanir. Yakalanma riski her
-denemede BALANCE Bolum 3 formuluyledir (taban x (1 + bahis/250) x
-kalite x 1,15 beceri1; basarili = Good x1,15, basarisiz = Poor
-x2,2 + 0,06). Yakalaninca ceza = o oyunda o gece kazanilan + bahsin
-%5'i ve nokta o gece kapanir. Bahis tavanin tamami. Sira: Uc kagit ->
-Barbut -> Hi-Lo -> Yuksek kart (garanti kazanc buyuklugune gore).
+denemede BALANCE Bolum 3 + BAL18-04 formuluyledir (taban x odemeOlcegi
+(Shell x1,2875) x (1 + bahis/250) x kalite x 1,15 beceri1; basarili =
+Good x1,15, basarisiz = Poor x2,2 + 0,06). Yakalaninca ceza = O GECENIN
+TUM sokak kazancinin iadesi + bahsin %25'i ve nokta o gece kapanir.
+Bahis tavanin tamami. Sira: Uc kagit -> Barbut -> Hi-Lo -> Yuksek kart
+(garanti kazanc buyuklugune gore).
 
 Iflas olcutu: $500'e ulasmadan once kasa gece sonunda (odemeden sonra)
 min bahsin ($10) altina duserse kosu "iflas (IOU tetiklenir)" sayilir
@@ -80,14 +83,47 @@ def hilo_open(rng):
     return max(higher, lower), lower, p_major
 
 
-def hilo_honest_net(rng, bet, edge):
-    win_slots, _lose_slots, p_major = hilo_open(rng)
-    if rng.randrange(51) < win_slots:
-        return round_gross(bet * (1.0 - edge) / p_major) - bet
-    return -bet  # yanlis yon veya esitlik (ev kazanir)
+def make_deck(rng):
+    deck = []
+    for rank in range(1, 14):
+        deck.extend([rank, rank, rank, rank])
+    rng.shuffle(deck)
+    return deck
+
+
+def hilo_honest_net(rng, bet, edge, steps=2):
+    """Sokak Hi-Lo (cogunluk yonu); en fazla `steps` dogru tahmin (BAL18-01)."""
+    if steps <= 1:
+        win_slots, _lose_slots, p_major = hilo_open(rng)
+        if rng.randrange(51) < win_slots:
+            return round_gross(bet * (1.0 - edge) / p_major) - bet
+        return -bet  # yanlis yon veya esitlik (ev kazanir)
+    deck = make_deck(rng)
+    current = deck.pop()
+    multiplier = 1.0
+    for _ in range(steps):
+        higher = sum(1 for c in deck if c > current)
+        lower = sum(1 for c in deck if c < current)
+        total = len(deck)
+        if total == 0 or (higher == 0 and lower == 0):
+            break
+        go_high = higher >= lower
+        p_major = (higher if go_high else lower) / total
+        if p_major <= 0:
+            return -bet
+        nxt = deck.pop()
+        if nxt == current:
+            return -bet  # esitlikte ev kazanir
+        if (nxt > current) if go_high else (nxt < current):
+            multiplier *= (1.0 - edge) / p_major
+            current = nxt
+        else:
+            return -bet
+    return round_gross(bet * multiplier) - bet
 
 
 def hilo_rigged_net(rng, bet, edge):
+    # Hile tek cekilisi kilitler; oyuncu ilk dogru tahminden sonra nakde cevirir.
     _win, _lose, p_major = hilo_open(rng)
     return round_gross(bet * (1.0 - edge) / p_major) - bet
 
@@ -134,7 +170,7 @@ def highcard_rigged_net(rng, bet, edge):
 
 def honest_net(rng, game, bet, p):
     if game == "hilo":
-        return hilo_honest_net(rng, bet, p["hilo_edge"])
+        return hilo_honest_net(rng, bet, p["hilo_edge"], p["hilo_steps"])
     if game == "craps":
         return craps_honest_net(rng, bet, p)
     if game == "shell":
@@ -164,10 +200,19 @@ def theoretical_rtps(p):
 def catch_risk(game, bet, reflex_ok):
     base = p_catch_base(game)
     quality = 1.15 if reflex_ok else 2.2
-    risk = base * (1.0 + bet / 250.0) * quality * 1.15  # beceri 1 katsayisi
+    payout_scale = cfg.streetCatchShellPayoutScale if game == "shell" else 1.0
+    risk = base * payout_scale * (1.0 + bet / 250.0) * quality * 1.15  # beceri 1 katsayisi
     if not reflex_ok:
         risk += 0.06
     return max(0.01, min(0.85, risk))
+
+
+def necmi_stipend(hands, p):
+    """BAL18-03: el basina $5, 6 elde tavan (StreetGameRules.CalculateNecmiOddJobCash)."""
+    if hands <= 0 or p["stipend"] <= 0:
+        return 0
+    capped = min(hands, p["stipend_min_hands"])
+    return min(p["stipend"], p["stipend"] * capped // p["stipend_min_hands"])
 
 
 def p_catch_base(game):
@@ -196,8 +241,9 @@ def run_honest(rng, p, order):
                     return night, False
             if hands >= p["hands_per_night"]:
                 break
-        if hands >= p["stipend_min_hands"]:
-            cash += p["stipend"]
+        pay = necmi_stipend(hands, p)
+        if pay > 0:
+            cash += pay
             if cash >= p["target"]:
                 return night, False
         if cash < p["bet_min"]:
@@ -209,8 +255,8 @@ def run_cheater(rng, p, order):
     cash = float(cfg.startingCash)
     for night in range(1, 61):
         hands = 0
+        net_by_game = {game: 0 for game in order}
         for game in order:
-            net_tonight = 0
             for _ in range(cfg.streetMaxHandsPerGame):
                 if hands >= p["hands_per_night"] or cash < p["bet_min"]:
                     break
@@ -220,19 +266,24 @@ def run_cheater(rng, p, order):
                 reflex_ok = rng.random() < p["reflex_success"]
                 risk = catch_risk(game, bet, reflex_ok)
                 if rng.random() < risk:
-                    penalty = max(0, net_tonight) + round_gross(bet * cfg.streetCatchPenaltyStakeFraction)
+                    # BAL18-04: ceza o gecenin tum sokak netini kapsar.
+                    won_tonight = sum(max(0, v) for v in net_by_game.values())
+                    penalty = won_tonight + round_gross(bet * cfg.streetCatchPenaltyStakeFraction)
                     cash -= penalty
+                    for key in net_by_game:
+                        net_by_game[key] = 0
                     break  # nokta bu gece kapanir
                 net = rigged_net(rng, game, bet, p) if reflex_ok else honest_net(rng, game, bet, p)
                 cash += net
-                net_tonight += net
+                net_by_game[game] += net
                 hands += 1
                 if cash >= p["target"]:
                     return night, False
             if hands >= p["hands_per_night"]:
                 break
-        if hands >= p["stipend_min_hands"]:
-            cash += p["stipend"]
+        pay = necmi_stipend(hands, p)
+        if pay > 0:
+            cash += pay
             if cash >= p["target"]:
                 return night, False
         if cash < p["bet_min"]:
@@ -281,6 +332,8 @@ def main():
     parser.add_argument("--bet-fraction", type=float, default=None, help="varsayilan cfg.streetBetFractionOfBankroll")
     parser.add_argument("--hands", type=int, default=None)
     parser.add_argument("--stipend", type=int, default=None)
+    parser.add_argument("--hilo-steps", type=int, default=2,
+                        help="sokak Hi-Lo adim tavani (BAL18-01: 2)")
     parser.add_argument("--hilo-edge", type=float, default=None)
     parser.add_argument("--highcard-edge", type=float, default=None)
     parser.add_argument("--shell-mult", type=float, default=None)
@@ -296,6 +349,7 @@ def main():
         "cool": args.cool,
         "hands_per_night": cfg.streetHandsPerNight if args.hands is None else args.hands,
         "hilo_edge": cfg.streetHiLoHouseEdge if args.hilo_edge is None else args.hilo_edge,
+        "hilo_steps": max(1, args.hilo_steps),
         "highcard_edge": cfg.streetHighCardHouseEdge if args.highcard_edge is None else args.highcard_edge,
         "shell_mult": cfg.streetShellPayoutMultiplier if args.shell_mult is None else args.shell_mult,
         "craps_win_mult": 2.0,
@@ -315,9 +369,9 @@ def main():
           % (args.runs, args.seed, p["cool"], p["target"]))
     print("RTP: Hi-Lo %%%.1f · Uc kagit %%%.1f · Yuksek kart %%%.1f · Barbut %%%.1f"
           % (rtps["hilo"] * 100, rtps["shell"] * 100, rtps["highcard"] * 100, rtps["craps"] * 100))
-    print("Bahis tavani kasanin %%%.0f'i; durust profil kasanin %%%.0f'i ile oynar; gece %d el; Necmi isi $%d (>=%d el)"
+    print("Bahis tavani kasanin %%%.0f'i; durust profil kasanin %%%.0f'i ile oynar; gece %d el; HiLo adim %d; Necmi isi $%d tavan (>=%d el, el basi $5)"
           % (p["bet_fraction"] * 100, p["honest_bet_fraction"] * 100, p["hands_per_night"],
-             p["stipend"], p["stipend_min_hands"]))
+             p["hilo_steps"], p["stipend"], p["stipend_min_hands"]))
     print("-" * 72)
     nights, ruins = evaluate(run_honest, honest_order, p, args.runs, args.seed)
     summarize("Durust   ", nights, ruins, args.runs)

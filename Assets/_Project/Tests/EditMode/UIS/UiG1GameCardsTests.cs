@@ -332,7 +332,7 @@ namespace HouseEdge.Tests.UIS
             Assert.LessOrEqual(StaffPanel.CardTextLeft + StaffPanel.CardNameWidth,
                 StaffPanel.CardRoleChipX, "ad sütunu rol çipinin solunda kalır");
             Assert.LessOrEqual(StaffPanel.CardActionLeft
-                    + StaffPanel.ActionRowWidth("Leave", "Bonus $30", "Raise $66", "Table", "Fire"),
+                    + StaffPanel.ActionRowWidth("Leave", "Bonus $30", "Raise $66", "Assign", "Fire"),
                 StaffPanel.CardRightEdge + 0.01f, "beş eylem tek satırda");
             Assert.LessOrEqual(StaffPanel.CardActionTop + StaffPanel.CardActionHeight,
                 StaffPanel.RosterRowHeight - 4f, "eylem bandı kart içinde");

@@ -55,14 +55,86 @@ namespace HouseEdge.SmokeTest
         private readonly List<string> _results = new List<string>();
         private int _failures;
         private bool _started;
+        // FIX-28: host sekme secimi dogrulamasi (SelectHostKindCo sonucu).
+        private bool _kindSelected;
         // r8 diag: teshis kosusu (masa yerlestir + krupiye ata + karar zorla + instant zorla).
         private bool _diagMode;
         private static bool _diagSpawn;
         // r6: anlatı/karar panelleri ilk gorunumde bir kez karelenir.
         private bool _shotNewspaper;
         private bool _shotPhone;
+        private bool _phoneStepRecorded;
         private bool _shotCutscene;
         private bool _shotDecision;
+        // QA18: 03_street_hand opsiyonel karesi artik farkli bir sokak eli/oyunu
+        // (High Card) gosterir; 05b/05g Hi-Lo eliyle ayni saniye-kare olmasin.
+        private bool _shotStreetHand;
+
+        /// <summary>
+        /// QA18 / D1: diag smoke'ta hile yakalanma zarini deterministik kilar
+        /// (test-only). Yalnizca ilk NextBool cagrisini false dondurur; diger
+        /// tum cagrilar ve sonraki zarlar gercek RNG'ye devredilir. Urun kodu
+        /// degismez; surucu sarmalayiciyi yalniz cheat denemesi sirasinda takar.
+        /// </summary>
+        public sealed class SmokeNoCatchRandom : IGameRandom
+        {
+            private readonly IGameRandom _inner;
+            private bool _suppressNextBool;
+
+            public SmokeNoCatchRandom(IGameRandom inner, bool suppressNextBool)
+            {
+                _inner = inner;
+                _suppressNextBool = suppressNextBool;
+            }
+
+            public bool ForcedNotCaughtLastRoll { get; private set; }
+
+            public bool NextBool(float probability)
+            {
+                if (_suppressNextBool)
+                {
+                    _suppressNextBool = false;
+                    ForcedNotCaughtLastRoll = true;
+                    return false;
+                }
+                ForcedNotCaughtLastRoll = false;
+                return _inner != null && _inner.NextBool(probability);
+            }
+
+            public int NextInt(int minInclusive, int maxExclusive)
+            {
+                return _inner != null ? _inner.NextInt(minInclusive, maxExclusive) : minInclusive;
+            }
+
+            public float NextFloat()
+            {
+                return _inner != null ? _inner.NextFloat() : 0f;
+            }
+
+            public void Shuffle<T>(IList<T> items)
+            {
+                if (_inner != null) _inner.Shuffle(items);
+            }
+        }
+
+        /// <summary>
+        /// QA18 / D1: yakalanma sonrasi oyun o gece kapali oldugu icin sürücü
+        /// ayni masada yeni el denemez; terminal engel nedenleri el dongusunu bitirir.
+        /// </summary>
+        public static bool IsTerminalStreetHandBlock(string reasonCode)
+        {
+            switch (reasonCode)
+            {
+                case "game_closed_tonight":
+                case "hand_limit_reached":
+                case "night_hand_limit_reached":
+                case "not_street_mode":
+                case "night_not_begun":
+                    return true;
+                default:
+                    return false;
+            }
+        }
 
         private static string LogPath
         {
@@ -226,6 +298,22 @@ namespace HouseEdge.SmokeTest
             // --- 2. Karakter yaratma ---
             yield return WaitFor(() => FindInScene<CharacterCreationPanel>() != null
                 && FindInScene<CharacterCreationPanel>().gameObject.activeInHierarchy, 15f, "character panel open");
+            // FIX-28: prefab kökü tam ekran gergin olmalı; layout bir kare otursun.
+            // (Eskiden kök 100x100 merkezde kalınca paneller sağdan taşıyordu.)
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.25f);
+            {
+                var creationPanelForRect = FindInScene<CharacterCreationPanel>();
+                var creationRootRect = creationPanelForRect != null
+                    ? creationPanelForRect.transform as RectTransform : null;
+                FileLog("DIAG character panel rect=" + (creationRootRect != null
+                    ? creationRootRect.rect.width.ToString("0") + "x" + creationRootRect.rect.height.ToString("0")
+                    : "?")
+                    + " anchors=" + (creationRootRect != null
+                        ? creationRootRect.anchorMin.x.ToString("0.#") + ".." + creationRootRect.anchorMax.x.ToString("0.#")
+                        : "?"));
+            }
             var creationController = FindInScene<CharacterCreationController>();
             // FIX-19: ust-orta isim alani gercek TMP_InputField; QA karelerinde
             // dolu gorunmesi icin adi en basta yaz (gercek klavye yok).
@@ -331,6 +419,12 @@ namespace HouseEdge.SmokeTest
                     bool tutNext = ClickButtonIn(tutorial.transform, "NextButton");
                     FileLog("tutorial NextButton clicked=" + tutNext);
                     yield return new WaitForSecondsRealtime(0.5f);
+                    // QA18: 03_tutorial tam panel, 04_street_scene temiz sokak
+                    // (Hi-Lo ipucu + PLAY) olsun; ayni panelin ikinci adimi 03 ile
+                    // neredeyse ayni kareyi uretiyordu (HCI18-02 lint duplicate).
+                    bool tutSkipped = ClickButtonIn(tutorial.transform, "SkipButton");
+                    FileLog("tutorial SkipButton clicked=" + tutSkipped + " (04 temiz sokak)");
+                    yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
             // r5 (H-03): tam ekran sokak + 4 nokta; HiLoSpot'a Unity-ici hover
@@ -364,13 +458,53 @@ namespace HouseEdge.SmokeTest
             int nightsUsed = 0;
             string economyTrail = "";
             const int organicTargetCash = 500;
+            // BAL18-02: $500 organik hedefi bilgi amaçlıdır (gating değil). D-28 dürüst
+            // profilde medyan 8-10 gece olduğundan 6 gecelik smoke ufku hedef garanti
+            // etmez; reached500/nights/cash/trail bilgi logu olarak yazılır.
             const int maxOrganicNights = 6;
             for (int night = 1; night <= maxOrganicNights && !reached500; night++)
             {
                 nightsUsed = night;
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Street", 15f, "street scene night " + night);
                 yield return new WaitForSecondsRealtime(1f);
-                if (_diagMode && night == 2) yield return Capture("07_hud_goal.png");
+                if (_diagMode && night == 2)
+                {
+                    // QA18: tutorial 04'te atlandigi icin 07_hud_goal bos sokak
+                    // olmasin; HiLo disindaki aktif bir noktaya hover ipucu + PLAY
+                    // ile Night 2 HUD hedef karesi 04'ten belirgin ayrilir.
+                    string otherSpot = null;
+                    string[] preferredSpots = { "ShellSpot", "CrapsSpot", "HighCardSpot" };
+                    foreach (string wantedSpot in preferredSpots)
+                    {
+                        foreach (Button sb in FindObjectsByType<Button>(FindObjectsInactive.Exclude))
+                        {
+                            if (sb == null || !sb.gameObject.activeInHierarchy || sb.name != wantedSpot) continue;
+                            otherSpot = sb.name;
+                            break;
+                        }
+                        if (!string.IsNullOrEmpty(otherSpot)) break;
+                    }
+                    if (string.IsNullOrEmpty(otherSpot))
+                    {
+                        foreach (Button sb in FindObjectsByType<Button>(FindObjectsInactive.Exclude))
+                        {
+                            if (sb == null || !sb.gameObject.activeInHierarchy) continue;
+                            if (sb.name == "HiLoSpot") continue;
+                            if (sb.name.EndsWith("Spot", StringComparison.Ordinal)) { otherSpot = sb.name; break; }
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(otherSpot))
+                    {
+                        FileLog("DIAG 07 hover noktasi=" + otherSpot);
+                        HoverObjectNamed(otherSpot);
+                        yield return new WaitForSecondsRealtime(0.4f);
+                    }
+                    else
+                    {
+                        FileLog("DIAG 07 hover: baska sokak noktasi bulunamadi");
+                    }
+                    yield return Capture("07_hud_goal.png");
+                }
                 nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
                 streetCtrl = FindInScene<StreetNightController>();
                 int cashAtNightStart = CashOf(GameSession.Instance);
@@ -386,6 +520,7 @@ namespace HouseEdge.SmokeTest
                     int bet = cashNow < 50 ? cashNow : 50;
                     // r4: sokak bahis tavani kasanin orani ($197'de $49 gibi);
                     // sabit $50 tavani asarsa el acilmaz. Tavana gore kis.
+                    bool hiLoBlockedTerminal = false;
                     if (streetCtrl != null && streetCtrl.Flow != null
                         && GameSession.Instance != null && GameSession.Instance.State != null)
                     {
@@ -393,8 +528,19 @@ namespace HouseEdge.SmokeTest
                         if (cap > 0 && bet > cap) bet = cap;
                         string why;
                         if (!streetCtrl.Flow.CanPlayGame(GameSession.Instance.State, GameKind.HiLo, bet, out why))
+                        {
                             FileLog("street CanPlayGame night=" + night + " hand=" + hand + " bet=" + bet + " cap=" + cap + " why=" + why);
+                            // QA18 / D1: caught branch HiLo'yu geceye kapatir; kapali/bitti
+                            // masada yeni el denemek (StartHandButton) yetim oturum birakir ve
+                            // raporu/END NIGHT'i bloklar. Terminal engelde HiLo el dongusu biter.
+                            if (IsTerminalStreetHandBlock(why))
+                            {
+                                FileLog("DIAG street night " + night + " hand=" + hand + ": terminal engel (" + why + "), kalan HiLo elleri atlaniyor");
+                                hiLoBlockedTerminal = true;
+                            }
+                        }
                     }
+                    if (hiLoBlockedTerminal) break;
                     // UX-B: noktaya tıklanır, bahis serbest kutu yerine fiş rayıyla ayarlanır (H-08).
                     // r5 derin tani (yalniz ilk el): zincirin hangi halkasi kirik?
                     if (night == 1 && hand == 1)
@@ -464,6 +610,17 @@ namespace HouseEdge.SmokeTest
                             + " title='" + TextOfObjectNamed("TitleText") + "'");
                     }
                     streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                    // QA18 / D1: nokta tiklamasi reddedilmis olabilir (masa kapali vb.);
+                    // masa acik ve secili oyun HiLo degilse START HAND'a basma (yetim oturum yok).
+                    if (streetPanel == null || !IsStreetTableOpen(streetPanel)
+                        || streetPanel.SelectedKind != GameKind.HiLo)
+                    {
+                        FileLog("street table not ready for HiLo night=" + night + " hand=" + hand
+                            + " tableOpen=" + IsStreetTableOpen(streetPanel)
+                            + " selectedKind=" + (streetPanel != null ? streetPanel.SelectedKind.ToString() : "?")
+                            + " cash=" + cashNow);
+                        break;
+                    }
                     for (int step = 0; step < 40 && streetPanel != null
                         && streetPanel.SelectedBet > StreetGameRules.MinBet; step++)
                         ClickButtonNamed("BetMinusButton");
@@ -479,7 +636,8 @@ namespace HouseEdge.SmokeTest
                         yield return Capture("05_street_minitable_hilo.png");
                     ClickButtonNamed("StartHandButton");
                     yield return new WaitForSecondsRealtime(0.8f);
-                    bool handStarted = streetPanel != null && streetPanel.ActiveSession != null;
+                    bool handStarted = streetPanel != null && streetPanel.ActiveSession != null
+                        && IsStreetTableOpen(streetPanel);
                     {
                         var tv2 = FindAnyObjectByType<StreetMiniTableView>(FindObjectsInactive.Include);
                         FileLog("starthand diag night=" + night + " hand=" + hand + " started=" + handStarted
@@ -490,7 +648,6 @@ namespace HouseEdge.SmokeTest
                     if (night == 1 && hand == 1)
                     {
                         Step("street Hi-Lo hand started", handStarted, handStarted ? "" : "session null");
-                        yield return Capture("03_street_hand.png");
                     }
                     if (!handStarted)
                     {
@@ -512,6 +669,28 @@ namespace HouseEdge.SmokeTest
                         // r5 (H-04): hile zamanlama cubugu ekranda ciziliyor mu?
                         yield return Capture("05b_cheat_bar.png");
                         yield return new WaitForSecondsRealtime(0.35f);
+                        // QA18 / D1: diag smoke'ta hile yakalanma zari deterministik olarak
+                        // caught=False dondurulur (test-only RNG sarmalayici; urun kodu degismez).
+                        // Reflex basarisi (zamanlama) gercek akista kaldigi icin basarili/basarisiz
+                        // hile sonucu akilli dugmelerle yine surulur; yalniz yakalanma elenir.
+                        FieldInfo cheatRngField = null;
+                        IGameRandom originalCheatRng = null;
+                        if (_diagMode && streetCtrl != null)
+                        {
+                            cheatRngField = typeof(StreetNightController).GetField(
+                                "_rng", BindingFlags.NonPublic | BindingFlags.Instance);
+                            originalCheatRng = cheatRngField != null
+                                ? cheatRngField.GetValue(streetCtrl) as IGameRandom : null;
+                            if (originalCheatRng != null)
+                            {
+                                cheatRngField.SetValue(streetCtrl, new SmokeNoCatchRandom(originalCheatRng, true));
+                                FileLog("DIAG cheat determinism: caught=False sabitlendi (test-only rng sarmalayici)");
+                            }
+                            else
+                            {
+                                FileLog("DIAG cheat determinism: _rng bulunamadi, mevcut rastgelelik korunuyor");
+                            }
+                        }
                         // r5: Space enjeksiyonu bazen tek seferde refleksi bitirmiyor;
                         // aksiyonlar geri gelene / el cozulene kadar Space'i tekrarla.
                         for (int spaceTry = 0; spaceTry < 4; spaceTry++)
@@ -531,6 +710,11 @@ namespace HouseEdge.SmokeTest
                             if (reflexDone) break;
                         }
                         yield return new WaitForSecondsRealtime(0.4f);
+                        if (cheatRngField != null && originalCheatRng != null && streetCtrl != null)
+                        {
+                            cheatRngField.SetValue(streetCtrl, originalCheatRng);
+                            FileLog("DIAG cheat determinism: rng geri yuklendi");
+                        }
                         bool caughtPanel = false;
                         if (streetPanel != null)
                         {
@@ -540,8 +724,27 @@ namespace HouseEdge.SmokeTest
                         if (caughtPanel)
                         {
                             FileLog("street cheat outcome: CAUGHT panel gosterildi");
-                            ClickButtonNamed("CaughtContinueButton");
+                            bool caughtContinueClicked = ClickButtonNamed("CaughtContinueButton");
                             yield return new WaitForSecondsRealtime(0.4f);
+                            // QA18 / D1 caught recovery: ceza panelini ve acik masa modalini
+                            // urun dugmeleriyle kapat; aktif oturum yakalaninca null olur,
+                            // boylece END NIGHT / rapor akisi bloklanmadan devam eder.
+                            if (streetPanel != null)
+                            {
+                                Transform caughtAfter = UiLookup.FindChild(streetPanel.transform, "CaughtPanel");
+                                if (caughtAfter != null && caughtAfter.gameObject.activeInHierarchy)
+                                    UiLookup.SetActive(streetPanel.transform, "CaughtPanel", false);
+                                if (CloseStreetTableIfOpen(streetPanel))
+                                {
+                                    yield return new WaitForSecondsRealtime(0.25f);
+                                    FileLog("DIAG caught branch: masa modali kapatildi tableOpen="
+                                        + IsStreetTableOpen(streetPanel));
+                                }
+                            }
+                            FileLog("DIAG caught branch recovery: continue=" + caughtContinueClicked
+                                + " activeSession=" + (streetPanel != null && streetPanel.ActiveSession != null)
+                                + " tableOpen=" + IsStreetTableOpen(streetPanel)
+                                + " cash=" + CashOf(GameSession.Instance));
                         }
                         else if (streetPanel.ActiveSession != null)
                         {
@@ -565,34 +768,85 @@ namespace HouseEdge.SmokeTest
                         yield return PlayStreetDemoHand("ShellSpot", "05d_shell.png", "shell");
                     }
                 }
+                // FIX-28 + BAL18-03: Necmi'nin ufak isleri kademeli oder (el basina $5,
+                // 6 elde tavan $30; StreetGameRules.CalculateNecmiOddJobCash). Smoke tam
+                // tavani gormek icin 6 ele tamamlar: eksik eller minimum bahisle Yuksek
+                // Kart'ta oynanir (gercek oyuncu akisi gibi).
+                {
+                    var streetFlowForFill = FindInScene<StreetNightController>();
+                    int totalHandsTonight = streetFlowForFill != null && streetFlowForFill.Flow != null
+                        ? streetFlowForFill.Flow.GetTotalHandsPlayed() : handsThisNight;
+                    int missingHands = StreetGameRules.NecmiOddJobMinHands - totalHandsTonight;
+                    for (int f = 0; f < missingHands && CashOf(GameSession.Instance) >= StreetGameRules.MinBet; f++)
+                    {
+                        yield return PlayStreetFillerHandCo("night" + night + "-filler" + f);
+                    }
+                }
                 int cashAfterHands = CashOf(GameSession.Instance);
-                economyTrail += " night" + night + "(start=" + cashAtNightStart + ",hands=" + handsThisNight + ",after=" + cashAfterHands + ");";
+                int totalHandsLogged = FindInScene<StreetNightController>() != null
+                    ? FindInScene<StreetNightController>().Flow.GetTotalHandsPlayed() : handsThisNight;
+                GameSession stipendSession = GameSession.Instance;
+                BalanceConfigData stipendBalance = stipendSession != null && stipendSession.Catalog != null
+                    ? stipendSession.Catalog.Balance : null;
+                int stipendTonight = StreetGameRules.CalculateNecmiOddJobCash(totalHandsLogged,
+                    stipendBalance != null ? stipendBalance.StreetNightStipendCash : 0);
+                economyTrail += " night" + night + "(start=" + cashAtNightStart + ",hands=" + totalHandsLogged
+                    + ",stipend=" + stipendTonight + ",after=" + cashAfterHands + ");";
                 FileLog("ECONOMY street night " + night + " hands done: startCash=" + cashAtNightStart
-                    + " afterHandsCash=" + cashAfterHands + " hands=" + handsThisNight
-                    + " " + DebtSummary(GameSession.Instance));
+                    + " afterHandsCash=" + cashAfterHands + " hands=" + totalHandsLogged + " (hilo=" + handsThisNight
+                    + ") stipendTonight=" + stipendTonight + " " + DebtSummary(GameSession.Instance));
+                // QA18 / D1: 21_phone karesi akistan bagimsiz alinir. Street aktifken
+                // son organik gece ya da bu gece CityMap esigini acabilecekse END NIGHT
+                // oncesi kasa $50'ye cekilip Necmi telefonu acilir; boylece Continue
+                // CityMap'e gecse bile 21_phone atlanmaz ve kapatma sonrasi akis devam eder.
+                if (!_shotPhone && SceneManager.GetActiveScene().name == "Street")
+                {
+                    GameSession sProj = GameSession.Instance;
+                    BalanceConfigData balProj = sProj != null && sProj.Catalog != null
+                        ? sProj.Catalog.Balance : null;
+                    int unlockThreshold = GoalProgress.GetCityMapUnlockCash(balProj);
+                    bool likelyUnlock = unlockThreshold > 0
+                        && cashAfterHands + stipendTonight >= unlockThreshold;
+                    bool lastOrganicNight = night >= maxOrganicNights;
+                    // QA18 C4 / R8-01: 21_phone bağlamı açık masa modalından ve unlock
+                    // tahmininden bağımsız, sabit ve temiz bir gece noktasında alınır (Night 2).
+                    bool phoneContextNight = night == 2;
+                    if (!_shotPhone && (phoneContextNight || likelyUnlock || lastOrganicNight))
+                    {
+                        FileLog("DIAG low-cash phone early context=night" + night
+                            + " likelyUnlock=" + likelyUnlock + " lastOrganicNight=" + lastOrganicNight
+                            + " fixedContext=" + phoneContextNight
+                            + " cash=" + cashAfterHands);
+                        yield return CaptureLowCashPhoneCo("night" + night);
+                    }
+                }
+                streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                if (CloseStreetTableIfOpen(streetPanel))
+                    FileLog("DIAG street night " + night + ": acik masa modali EndNight oncesi kapatildi");
+                yield return DismissNarrative("street-before-endnight-" + night);
                 ClickButtonNamed("EndNightButton");
-                yield return WaitFor(() => ReportVisible(), 8f, "street night report night " + night);
+                yield return WaitForReportWithModalCleanup("street night report night " + night,
+                    "street-report-" + night, streetPanel, 10f);
                 if (!ReportVisible())
                 {
                     LogHostState("street-endnight");
-                    ClickButtonNamed("CloseButton");
-                    yield return new WaitForSecondsRealtime(0.6f);
-                    bool endRetry = ClickButtonNamed("EndNightButton");
-                    FileLog("DIAG street EndNight retry clicked=" + endRetry);
-                    yield return WaitFor(() => ReportVisible(), 10f, "street night report retry night " + night);
-                }
-                if (!ReportVisible() && streetCtrl != null)
-                {
-                    // Shortcut: dogrudan geciyi kapat.
-                    var directReport = streetCtrl.CompleteNight();
-                    FileLog("BUGCTX direct CompleteNight=" + (directReport != null));
-                    if (directReport != null && nightController != null) nightController.CompleteStreetNight(directReport);
-                    yield return WaitFor(() => ReportVisible(), 5f, "street night report night " + night + " (direct)");
+                    streetCtrl = FindInScene<StreetNightController>();
+                    nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+                    if (streetCtrl != null)
+                    {
+                        // Shortcut: dogrudan geciyi kapat.
+                        var directReport = streetCtrl.CompleteNight();
+                        FileLog("BUGCTX direct CompleteNight=" + (directReport != null));
+                        if (directReport != null && nightController != null) nightController.CompleteStreetNight(directReport);
+                        yield return WaitForReportWithModalCleanup("street night report night " + night + " (direct)",
+                            "street-report-direct-" + night, streetPanel, 5f);
+                    }
                 }
                 if (ReportVisible())
                 {
                     if (night == 1)
                     {
+                        yield return WaitForReportCountUpCo();
                         yield return Capture("06_street_report.png");
                         List<string> streetSaves = ListSaveFiles();
                         Step("street autosave after street night", streetSaves.Count > 0,
@@ -615,7 +869,9 @@ namespace HouseEdge.SmokeTest
                 int cashAfterNight = CashOf(GameSession.Instance);
                 FileLog("ECONOMY street night " + night + " after report: cash=" + cashAfterNight + " scene=" + SceneManager.GetActiveScene().name
                     + " " + DebtSummary(GameSession.Instance));
-                if (SceneManager.GetActiveScene().name == "CityMap" || cashAfterNight >= organicTargetCash)
+                // Organik hedef yalniz gercek kasadir; CityMap sahnesi (kestirme
+                // veya eski bir gecis) tek basina $500 basarisi sayilmaz.
+                if (cashAfterNight >= organicTargetCash)
                 {
                     reached500 = true;
                     break;
@@ -632,10 +888,30 @@ namespace HouseEdge.SmokeTest
                     break;
                 }
             }
-            Step("street organic reach $500", reached500,
-                "nights=" + nightsUsed + " cash=" + CashOf(GameSession.Instance) + " trail:" + economyTrail);
-            FileLog("ECONOMY street organic summary: reached500=" + reached500 + " nightsUsed=" + nightsUsed
-                + " finalCash=" + CashOf(GameSession.Instance) + " trail:" + economyTrail);
+            // FIX-28 + BAL18-02: $500 hedefi D-28 dürüst profile göre medyan 8-10 gece
+            // sürer; 6 gecelik smoke ufku gating degildir (eski FAIL sahte alarmdi).
+            // reached500/nights/cash/trail bilgi logu olarak yazilir; mekanik dongu
+            // adimlarla (el/rapor/autosave) dogrulanir.
+            string organicDetail = "reached500=" + reached500 + " nights=" + nightsUsed
+                + " cash=" + CashOf(GameSession.Instance) + " trail:" + economyTrail;
+            FileLog("ECONOMY street organic reach $500 (balance target, non-gating): " + organicDetail);
+            UnityEngine.Debug.Log("[AutoPlaySmoke] ECONOMY street organic reach $500 (balance target, non-gating): " + organicDetail);
+            Step("street organic economy loop", nightsUsed > 0 && !string.IsNullOrEmpty(economyTrail),
+                "nights=" + nightsUsed + " cash=" + CashOf(GameSession.Instance) + " targetReached=" + reached500);
+            // QA18 / HCI18-16 + D1: dusuk kasa (< $100) Necmi telefonu karesi (21_phone).
+            // Asil tetik Street icindeki gece dongusunde (END NIGHT oncesi) calisir;
+            // buradaki cagri, dongu Street'te bittiyse kalan guvenlik agidir.
+            if (!_shotPhone)
+            {
+                if (SceneManager.GetActiveScene().name == "Street")
+                {
+                    yield return CaptureLowCashPhoneCo("after-organic");
+                }
+                else
+                {
+                    FileLog("DIAG low-cash phone deferred: scene=" + SceneManager.GetActiveScene().name);
+                }
+            }
             // Bloklanma kestirmesi (yalnizca gerekliyse): 8 gecede $1,500'e
             // ulasilamadiysa ya da ilk mekan ($1,500) + Hi-Lo masasi ($400) icin
             // kasa yetersizse debug nakitle $3,000'a tamamla ve devam et.
@@ -645,11 +921,20 @@ namespace HouseEdge.SmokeTest
                 if (sTop != null && sTop.State != null && cashTop < 3000
                     && SceneManager.GetActiveScene().name != "CareerSummary")
                 {
+                    if (SceneManager.GetActiveScene().name == "Street")
+                    {
+                        // Dusuk kasa (< $100) Street girisinde Necmi'nin telefonunu
+                        // acmis olabilir; top-up bu modali kapatmaz, once surucu kapatir.
+                        yield return DismissNarrative("street-topup-before");
+                    }
                     int delta = 3000 - cashTop;
                     if (sTop.ResourceEffects != null)
                     {
                         sTop.ResourceEffects.ApplyDelta(sTop.State, ResourceKind.Cash, delta);
                     }
+                    // Debug enjeksiyonu Resources.Cash'i dogrudan degistirir; HUD'u
+                    // state ile tutarli tutmak icin StateChanged yayilir (08_citymap).
+                    sTop.RaiseStateChanged();
                     FileLog("DEBUGCASH top-up: cash " + cashTop + " -> " + CashOf(sTop)
                         + " (ekonomi/bloklanma kestirmesi; organik kosu ustte gunluklu)");
                     Step("debug cash top-up (blocked/economy)", CashOf(sTop) >= 3000,
@@ -658,20 +943,59 @@ namespace HouseEdge.SmokeTest
                     {
                         // Esik bayragi gece kapanisinda islenir: top-up sonrasi bir
                         // gece kapatip Continue ile CityMap'e gec.
+                        var topStreetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                        if (CloseStreetTableIfOpen(topStreetPanel))
+                            FileLog("DIAG street-topup: acik masa modali EndNight oncesi kapatildi");
+                        yield return DismissNarrative("street-topup");
+                        nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
                         streetCtrl = FindInScene<StreetNightController>();
                         if (streetCtrl != null && !streetCtrl.IsNightBegun)
                         {
                             FileLog("BUGCTX street night begun degil; BeginStreetNight kestirmesi (top-up sonrasi kapanis icin)");
                             streetCtrl.BeginStreetNight();
+                            yield return new WaitForSecondsRealtime(0.2f);
                         }
                         ClickButtonNamed("EndNightButton");
-                        yield return WaitFor(() => ReportVisible(), 8f, "street night report after top-up");
+                        yield return WaitForReportWithModalCleanup("street night report after top-up",
+                            "street-topup-report", topStreetPanel, 10f);
+                        if (!ReportVisible())
+                        {
+                            LogHostState("street-topup-endnight");
+                            if (streetCtrl != null)
+                            {
+                                var directTopReport = streetCtrl.CompleteNight();
+                                FileLog("BUGCTX street topup direct CompleteNight=" + (directTopReport != null));
+                                if (directTopReport != null && nightController != null)
+                                    nightController.CompleteStreetNight(directTopReport);
+                                yield return WaitForReportWithModalCleanup("street night report after top-up (direct)",
+                                    "street-topup-report-direct", topStreetPanel, 5f);
+                            }
+                        }
                         if (ReportVisible())
                         {
                             ClickButtonIn(FindInScene<NightReportPanel>() != null
                                 ? FindInScene<NightReportPanel>().transform : null, "ContinueButton");
+                            // Top-up sonrasi kasa $3,000: Continue CityMap'e gecmeli;
+                            // Street'te kalmak basari sayilmaz.
+                            yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f,
+                                "citymap after top-up night");
+                            if (SceneManager.GetActiveScene().name != "CityMap")
+                            {
+                                LogHostState("street-topup-citymap");
+                                FileLog("BUGCTX top-up sonrasi CityMap acilmadi; SceneFlow.LoadCityMap kestirmesi");
+                                SceneFlow.LoadCityMap();
+                                yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 8f,
+                                    "citymap after top-up (shortcut)");
+                            }
                         }
-                        yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap" || SceneManager.GetActiveScene().name == "Street", 15f, "citymap after top-up night");
+                        else
+                        {
+                            LogHostState("street-topup-no-report");
+                            FileLog("BUGCTX street top-up raporu acilmadi; SceneFlow.LoadCityMap kestirmesi");
+                            SceneFlow.LoadCityMap();
+                            yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 8f,
+                                "citymap after top-up (fallback)");
+                        }
                     }
                 }
                 else
@@ -701,19 +1025,46 @@ namespace HouseEdge.SmokeTest
             }
             yield return DismissNarrative("citymap");
             var cityMapPanel = FindAnyObjectByType<CityMapPanel>(FindObjectsInactive.Include);
-            // r5 (H-18): gorsel harita pinleri PinsRoot altinda; ilk pine tikla,
-            // detay kartindaki kilit nedenini gunlukle, sonra BuyButton.
+            // r5 (H-18): gorsel harita pinleri PinsRoot altinda; satin alinabilir
+            // ForSale pinini sec (yoksa ilk ForSale, o da yoksa ilk pin), detay
+            // kartindaki kilit nedenini gunlukle, sonra BuyButton.
             Button venueButton = null;
             if (cityMapPanel != null)
             {
                 Transform pinsRoot = UiLookup.FindChild(cityMapPanel.transform, "PinsRoot");
                 if (pinsRoot != null)
                 {
+                    var pinCtrl = FindInScene<CityMapController>();
+                    int chosenIndex = -1;
+                    int firstForSaleIndex = -1;
+                    if (pinCtrl != null && pinCtrl.Pins != null)
+                    {
+                        for (int i = 0; i < pinCtrl.Pins.Count; i++)
+                        {
+                            CityMapPin p = pinCtrl.Pins[i];
+                            if (p == null) continue;
+                            if (p.Kind == CityMapPinKind.ForSale)
+                            {
+                                if (firstForSaleIndex < 0) firstForSaleIndex = i;
+                                if (chosenIndex < 0 && p.CanBuy) chosenIndex = i;
+                            }
+                        }
+                        if (chosenIndex < 0) chosenIndex = firstForSaleIndex;
+                    }
+                    var pinButtons = new List<Button>();
                     foreach (Button b in pinsRoot.GetComponentsInChildren<Button>(true))
                     {
-                        FileLog("citymap pin button: " + ButtonLabel(b));
-                        if (venueButton == null) venueButton = b;
+                        FileLog("citymap pin button: " + b.name + " = " + ButtonLabel(b));
+                        pinButtons.Add(b);
                     }
+                    for (int i = 0; i < pinButtons.Count; i++)
+                    {
+                        Button b = pinButtons[i];
+                        int idx = -1;
+                        if (b.name.StartsWith("Pin_")) int.TryParse(b.name.Substring(4), out idx);
+                        if (chosenIndex >= 0 && idx == chosenIndex) venueButton = b;
+                    }
+                    if (venueButton == null && pinButtons.Count > 0) venueButton = pinButtons[0];
                 }
                 if (venueButton == null)
                 {
@@ -729,10 +1080,28 @@ namespace HouseEdge.SmokeTest
             bool buyClicked = false;
             if (SceneManager.GetActiveScene().name != "Venue")
             {
-                buyClicked = ClickButtonNamed("BuyButton");
-                FileLog("citymap BuyButton clicked=" + buyClicked);
+                Button buyButton = FindButtonNamed("BuyButton");
+                bool buyInteractable = buyButton != null && buyButton.interactable
+                    && buyButton.gameObject.activeInHierarchy;
+                FileLog("citymap BuyButton state: found=" + (buyButton != null)
+                    + " interactable=" + buyInteractable + " label='" + ButtonLabel(buyButton) + "'");
+                if (!buyInteractable && cityMapPanel != null)
+                {
+                    // Urun tarafi nakit degisimini kacirdiysa paneli tazele; bu
+                    // bir kestirme degil, kullanicinin gordugu kilitli butonu acar.
+                    cityMapPanel.Refresh();
+                    yield return null;
+                    buyButton = FindButtonNamed("BuyButton");
+                    buyInteractable = buyButton != null && buyButton.interactable
+                        && buyButton.gameObject.activeInHierarchy;
+                    FileLog("BUGCTX citymap BuyButton kilitliydi; Refresh sonrasi interactable="
+                        + buyInteractable + " label='" + ButtonLabel(buyButton) + "'");
+                }
+                buyClicked = buyInteractable && ClickButtonNamed("BuyButton");
+                FileLog("citymap BuyButton clicked=" + buyClicked + " interactable=" + buyInteractable);
             }
             Step("citymap first venue click", venueClicked, venueClicked ? ButtonLabel(venueButton) : "no venue button");
+            Step("citymap BuyButton enabled", buyClicked, "buyClicked=" + buyClicked);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 10f, "venue scene");
             if (SceneManager.GetActiveScene().name != "Venue")
             {
@@ -751,6 +1120,34 @@ namespace HouseEdge.SmokeTest
             }
             yield return new WaitForSecondsRealtime(1.2f);
             yield return DismissNarrative("venue-buy");
+
+            // r18: Venue adimlarina girmeden once state'in gercekten Venue modunda
+            // ve aktif bir mekanla hazir oldugunu dogrula (bos Venue + mode=Street
+            // zincirleme FAIL uretir); degilse bir kez satin almayi tekrar dene.
+            bool venueReady = false;
+            for (int attempt = 0; attempt < 2 && !venueReady; attempt++)
+            {
+                GameSession vSession = GameSession.Instance;
+                NightMode vMode = vSession != null && vSession.State != null
+                    ? vSession.State.CurrentMode : NightMode.Street;
+                VenueInstanceState vActive = vSession != null ? vSession.GetActiveVenue() : null;
+                venueReady = SceneManager.GetActiveScene().name == "Venue"
+                    && vMode == NightMode.Venue && vActive != null;
+                FileLog("venue state check attempt=" + attempt + " scene="
+                    + SceneManager.GetActiveScene().name + " mode=" + vMode + " activeVenue="
+                    + (vActive != null ? vActive.DisplayName + "/" + vActive.InstanceId : "yok"));
+                if (venueReady) break;
+                var retryCityCtrl = FindInScene<CityMapController>();
+                if (retryCityCtrl != null)
+                {
+                    bool retryBought = retryCityCtrl.SelectVenue("venue_tier1_harbor", RelocationItemHandling.TransportItems);
+                    FileLog("venue state retry SelectVenue=" + retryBought
+                        + " reason=" + retryCityCtrl.LastFailureReason);
+                }
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            Step("venue state mode + active venue", venueReady,
+                venueReady ? "" : "scene=" + SceneManager.GetActiveScene().name + " state hazir degil");
 
             // --- 5. Venue Plan: eşya + personel + tadilat ---
             var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
@@ -861,12 +1258,18 @@ namespace HouseEdge.SmokeTest
                 FileLog("DIAG desks placed total=" + CountPlacements(session1));
             }
 
+            // QA18 D2: aday/atama kartlari Staff sekmesinde gorunur; gercek
+            // sekme dugmesine tiklayip aktif kartlari kullan (pasif/gorunmez
+            // dugmeye onClick.Invoke yok).
+            if (planPanel != null)
+                yield return SelectPlanTabCo(planPanel.transform, "TabStaffButton", "venue-hire");
             // Krupiye (Dealer) adayi bulana kadar en fazla 3 kez tazele; yoksa
             // ilk adayi ise al ve bunu gunluge dusur.
             Button candidate = null;
             for (int attempt = 0; attempt < 5 && candidate == null; attempt++)
             {
-                ClickButtonNamed("RefreshCandidatesButton");
+                Button refreshBtn = FindActiveButtonIn(planPanel != null ? planPanel.transform : null, "RefreshCandidatesButton");
+                ClickActiveButton(refreshBtn, "venue refresh candidates attempt " + attempt);
                 yield return new WaitForSecondsRealtime(0.8f);
                 // r4: panelde "Assign dealer" satiri da "Dealer" icerir; aday
                 // dugmesi yalniz CandidateButtonsRoot icinde ve o satir haric aranir.
@@ -891,7 +1294,7 @@ namespace HouseEdge.SmokeTest
             }
             bool hired = candidate != null;
             string hiredLabel = hired ? ButtonLabel(candidate) : "";
-            if (hired) candidate.onClick.Invoke();
+            if (hired) hired = ClickActiveButton(candidate, "venue hire first candidate");
             yield return new WaitForSecondsRealtime(0.6f);
             int staffCount = session1 != null && session1.State != null && session1.State.Staff != null
                 ? session1.State.Staff.Count : -1;
@@ -938,19 +1341,27 @@ namespace HouseEdge.SmokeTest
                 }
             }
 
-            bool trashClicked = ClickButtonNamed("CleanTrashButton");
+            // QA18 D2: CleanTrashButton yalniz Rooms sekmesinde aktiftir; gercek
+            // sekme dugmesiyle acilir, aktif dugmeye tiklanir.
+            yield return SelectPlanTabCo(planPanel != null ? planPanel.transform : null, "TabRoomsButton", "venue-trash");
+            yield return new WaitForSecondsRealtime(0.15f);
+            Button trashBtn = FindActiveButtonIn(planPanel != null ? planPanel.transform : null, "CleanTrashButton");
+            bool trashClicked = ClickActiveButton(trashBtn, "venue clean trash");
             yield return new WaitForSecondsRealtime(0.6f);
             Step("venue clean trash click", trashClicked, "placements=" + CountPlacements(session1));
 
-            // Tadilat dugmesi yalnizca RenovationButtonsRoot icinde aranir;
-            // tum panelde "Trash" aramak sabit CleanTrashButton'a isabet eder.
+            // Tadilat dugmesi yalnizca RenovationButtonsRoot icinde aranir ve
+            // Renovation sekmesinde aktiftir; tum panelde "Trash" aramak sabit
+            // CleanTrashButton'a isabet eder.
+            yield return SelectPlanTabCo(planPanel != null ? planPanel.transform : null, "TabRenovationButton", "venue-renovation");
+            yield return new WaitForSecondsRealtime(0.15f);
             Transform renovationRoot = planPanel != null
                 ? UiLookup.FindChild(planPanel.transform, "BuildSection/RenovationButtonsRoot") : null;
-            Button renovation = renovationRoot != null ? renovationRoot.GetComponentInChildren<Button>(true) : null;
-            bool renovated = renovation != null;
-            if (renovated) renovation.onClick.Invoke();
+            Button renovation = renovationRoot != null ? renovationRoot.GetComponentInChildren<Button>(false) : null;
+            bool renovated = renovation != null && ClickActiveButton(renovation, "venue renovation");
             yield return new WaitForSecondsRealtime(0.5f);
             Step("venue renovation click", renovated, renovated ? ButtonLabel(renovation) : "no renovation button");
+            yield return SelectPlanTabCo(planPanel != null ? planPanel.transform : null, "TabGamesButton", "venue-renovation-restore");
             // r5: tema dugmesi + katalogda yeni esyalar listede mi, gunlukle.
             FileLog("venue plan buttons containing 'Theme': " + DescribeButtonsNamedContaining("Theme"));
             FileLog("venue plan item Hi-Lo labels sample: " + DescribeButtonsNamedContaining("Table"));
@@ -986,6 +1397,11 @@ namespace HouseEdge.SmokeTest
                     yield return new WaitForSecondsRealtime(0.8f);
                 }
                 yield return Capture("09d_toast_overlap_full.png");
+                // FIX-28: diag toast enjeksiyonlari 09/09f/09e temiz plan karelerine
+                // sizmasin; toast omru (3.5 sn) bitsin ve secili yerlestirme modu kapansin.
+                yield return new WaitForSecondsRealtime(4.0f);
+                ClickButtonNamed("CancelPlacementButton");
+                yield return new WaitForSecondsRealtime(0.3f);
             }
             yield return Capture("09_venue_plan.png");
             if (_diagMode)
@@ -1000,24 +1416,82 @@ namespace HouseEdge.SmokeTest
             if (_diagMode) LogHostState("plan-09");
             if (_diagMode)
             {
-                // r14 diag: pause uzerinden kayit slotlari (23c, mekan arka plani).
-                ClickButtonNamed("PauseButton");
-                yield return new WaitForSecondsRealtime(0.7f);
+                // QA18 / HCI-R2-02: gercek oyuncu akisiyla kayit slotu karesi:
+                // ESC (pause) -> SAVE GAME -> SaveSlotsPanel (Plan'da aktif) -> Slot 1'e
+                // kaydet -> slot 1 dolu detayini gosteren kare -> panel/pause kapat.
+                // Eskiden pause'da "Load" dugmesi araniyordu; oyuncu-ici pause
+                // panelinde yalniz SAVE GAME var (Load Game ana menudedir). Plan
+                // ekranindaki PauseButton gece hizi pause'udur, ayarlar panelini acmaz.
+                yield return PressEscapeKey();
+                yield return new WaitForSecondsRealtime(0.5f);
                 var pauseP = FindInScene<PauseSettingsPanel>();
-                Button loadBtn = pauseP != null ? FindButtonContaining(pauseP.transform, "Load") : null;
-                FileLog("DIAG 23c pauseLoadBtn=" + (loadBtn != null ? ButtonLabel(loadBtn) : "yok"));
-                if (loadBtn != null) SafeInvoke(loadBtn, "pause load slots (23c)");
+                bool pauseOpen = pauseP != null && pauseP.IsOpen;
+                if (!pauseOpen && pauseP != null)
+                {
+                    FileLog("BUGCTX 23c ESC pause acmadi; PauseSettingsPanel.Open kestirmesi");
+                    pauseP.Open();
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    pauseOpen = pauseP.IsOpen;
+                }
+                FileLog("DIAG 23c pauseOpen=" + pauseOpen);
+                Button saveBtn = pauseP != null ? UiLookup.FindComponent<Button>(pauseP.transform, "SaveGameButton") : null;
+                if (saveBtn == null && pauseP != null) saveBtn = FindButtonContaining(pauseP.transform, "SAVE");
+                FileLog("DIAG 23c pauseSaveBtn=" + (saveBtn != null ? ButtonLabel(saveBtn) : "yok")
+                    + " active=" + (saveBtn != null && saveBtn.gameObject.activeInHierarchy)
+                    + " interactable=" + (saveBtn != null && saveBtn.interactable));
+                if (saveBtn != null && saveBtn.gameObject.activeInHierarchy && saveBtn.interactable)
+                    SafeInvoke(saveBtn, "pause save slots (23c)");
                 yield return new WaitForSecondsRealtime(0.8f);
                 var slotsP = FindInScene<SaveSlotsPanel>();
-                FileLog("DIAG 23c slots open=" + (slotsP != null && slotsP.gameObject.activeInHierarchy));
-                yield return Capture("23c_save_slots_slot1.png");
-                if (slotsP != null)
+                bool slotsOpen = slotsP != null && slotsP.IsOpen;
+                FileLog("DIAG 23c slots open=" + slotsOpen);
+                if (slotsOpen)
                 {
-                    Button backBtn2 = FindButtonContaining(slotsP.transform, "Back");
-                    if (backBtn2 != null) SafeInvoke(backBtn2, "slots back (23c)");
+                    Button slot1Save = FindSlotCardButton(slotsP.transform, "SlotCard1", "SaveButton");
+                    int saveClicks = 0;
+                    for (int attempt = 0; attempt < 2 && slot1Save != null; attempt++)
+                    {
+                        string lbl = ButtonLabel(slot1Save);
+                        FileLog("DIAG 23c slot1 save btn='" + lbl + "' interactable=" + slot1Save.interactable
+                            + " active=" + slot1Save.gameObject.activeInHierarchy);
+                        if (!slot1Save.interactable || !slot1Save.gameObject.activeInHierarchy) break;
+                        SafeInvoke(slot1Save, "slot1 save (23c) attempt" + attempt);
+                        saveClicks++;
+                        yield return new WaitForSecondsRealtime(0.6f);
+                        var slotsNow = FindInScene<SaveSlotsPanel>();
+                        slot1Save = FindSlotCardButton(slotsNow != null ? slotsNow.transform : null, "SlotCard1", "SaveButton");
+                        if (slot1Save == null) break;
+                        string after = ButtonLabel(slot1Save);
+                        FileLog("DIAG 23c slot1 save btn after='" + after + "'");
+                        // Ilk tik bos slota yazar (etiket Overwrite'a doner); dolu
+                        // slotta ilk tik onay kurar ("Confirm overwrite"), ikinci
+                        // tik gercekten kaydeder.
+                        if (after.IndexOf("Confirm", StringComparison.OrdinalIgnoreCase) < 0) break;
+                    }
+                    GameSession gs23 = GameSession.Instance;
+                    bool slot1Has = gs23 != null && gs23.HasSlot(1);
+                    slotsP = FindInScene<SaveSlotsPanel>();
+                    TextMeshProUGUI slotsTitle = slotsP != null ? UiLookup.FindText(slotsP.transform, "TitleText") : null;
+                    FileLog("DIAG 23c slot1 saved=" + slot1Has + " clicks=" + saveClicks
+                        + " title='" + (slotsTitle != null ? slotsTitle.text : "?") + "'");
+                    Transform card1 = FindSlotCard(slotsP != null ? slotsP.transform : null, "SlotCard1");
+                    if (card1 != null)
+                    {
+                        var cardSb = new System.Text.StringBuilder();
+                        foreach (TextMeshProUGUI tmp in card1.GetComponentsInChildren<TextMeshProUGUI>(true))
+                            cardSb.Append("'").Append(tmp.text).Append("' ");
+                        FileLog("DIAG 23c slot1 card=" + cardSb);
+                    }
+                    yield return Capture("23c_save_slots_slot1.png");
+                    bool backClicked = ClickButtonIn(slotsP != null ? slotsP.transform : null, "CloseButton");
+                    if (!backClicked && slotsP != null) slotsP.Close();
                     yield return new WaitForSecondsRealtime(0.5f);
                 }
-                if (pauseP != null)
+                else
+                {
+                    yield return Capture("23c_save_slots_slot1.png");
+                }
+                if (pauseP != null && pauseP.IsOpen)
                 {
                     if (!ClickButtonIn(pauseP.transform, "ResumeButton")) ClickButtonIn(pauseP.transform, "CloseButton");
                     yield return new WaitForSecondsRealtime(0.5f);
@@ -1102,7 +1576,45 @@ namespace HouseEdge.SmokeTest
                     if (srStaff != null) { srStaff.verticalNormalizedPosition = 0f; yield return new WaitForSecondsRealtime(0.6f); }
                     yield return Capture("17b_staff_scrolled.png");
                     if (srStaff != null) { srStaff.verticalNormalizedPosition = 0.45f; yield return new WaitForSecondsRealtime(0.6f); }
+                    // r18 fix: yalniz kaydirilmis listeyi degil, Assignments satirina
+                    // tiklayarak acilan gercek atama kartini karele (V48).
+                    Transform assignmentRoot = UiLookup.FindChild(staffPanel.transform, "AssignmentListRoot");
+                    Button assignmentRow = null;
+                    if (assignmentRoot != null)
+                    {
+                        foreach (Button b in assignmentRoot.GetComponentsInChildren<Button>(true))
+                        {
+                            if (b.gameObject.activeInHierarchy) { assignmentRow = b; break; }
+                        }
+                    }
+                    bool assignCardOpened = false;
+                    if (assignmentRow != null)
+                    {
+                        string assignRowLabel = ButtonLabel(assignmentRow);
+                        SafeInvoke(assignmentRow, "staff assignment row (17c)");
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        Transform assignCard = UiLookup.FindChild(staffPanel.transform, "AssignmentCard");
+                        assignCardOpened = staffPanel.IsAssignmentCardOpen && assignCard != null
+                            && assignCard.gameObject.activeInHierarchy;
+                        FileLog("DIAG 17c assignment card: row='" + assignRowLabel + "' opened=" + assignCardOpened
+                            + " isOpen=" + staffPanel.IsAssignmentCardOpen);
+                        if (assignCard != null)
+                            FileLog("DIAG 17c assignment card nodes: " + string.Join(" | ",
+                                assignCard.GetComponentsInChildren<Transform>(true).Length + " transforms"));
+                    }
+                    else
+                    {
+                        FileLog("DIAG 17c assignment card: AssignmentListRoot satiri yok");
+                    }
                     yield return Capture("17c_staff_assignment_card.png");
+                    Step("staff assignment card opens", assignCardOpened, "");
+                    if (assignCardOpened)
+                    {
+                        Button cancelCard = UiLookup.FindComponent<Button>(staffPanel.transform, "AssignmentCard/CancelButton");
+                        if (cancelCard != null) SafeInvoke(cancelCard, "staff assignment card cancel");
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        FileLog("DIAG 17c assignment card after cancel open=" + staffPanel.IsAssignmentCardOpen);
+                    }
                     if (srStaff != null) srStaff.verticalNormalizedPosition = 1f;
                 }
                 if (staffPanel != null)
@@ -1126,9 +1638,21 @@ namespace HouseEdge.SmokeTest
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
-            ClickButtonNamed("OpenNightButton");
+            // QA18 D2: C2 OPEN NIGHT kilidi tum hazirlik kosullarini ister; once
+            // gercek UI akislariyla (cop/krupiye/guc) hazirla, sonra aktif butona bas.
+            yield return PrepareVenueNightCo("tier1-night1");
+            ClickOpenNightButton("tier1-night1");
             yield return new WaitForSecondsRealtime(1f);
             var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+            if (nc != null && !nc.IsNightOpen)
+            {
+                float openWait = 0f;
+                while (openWait < 2f && !nc.IsNightOpen)
+                {
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    openWait += 0.25f;
+                }
+            }
             bool nightOpened = nc != null && nc.IsNightOpen;
             FileLog("venue night opened=" + nightOpened + " phase="
                 + (nc != null && nc.Flow != null && nc.Flow.State != null ? nc.Flow.State.CurrentPhase.ToString() : "?"));
@@ -1234,6 +1758,10 @@ namespace HouseEdge.SmokeTest
                         instantOk = icon != null && SafeInvoke(icon, "instant event icon");
                         yield return new WaitForSecondsRealtime(0.6f);
                         if (_diagMode) yield return Capture("06c_event_pin_clicked.png");
+                        // FIX-28: V59 kartı eylem onayıyla çözülür, CONTINUE/Close ile
+                        // kapanır. Kart açık bırakılırsa sonraki minigame karelerini
+                        // örter ve gece raporu/karar modalını kilitler.
+                        yield return ResolveInstantEventCardCo();
                         break;
                     }
                 }
@@ -1255,13 +1783,15 @@ namespace HouseEdge.SmokeTest
             yield return new WaitForSecondsRealtime(0.6f);
             if (host != null) hostOpened = hostOpened || host.IsOpen;
             bool hiloOk = false;
+            bool hiloSelected = false;
             if (host != null && host.IsOpen)
             {
-                ClickButtonIn(host.transform, "KindHiLoButton");
+                yield return SelectHostKindCo(host, "KindHiLoButton", GameKind.HiLo);
+                hiloSelected = _kindSelected;
                 SetInputIn(host.transform, "BetInput", "25");
                 ClickButtonIn(host.transform, "StartButton");
                 yield return new WaitForSecondsRealtime(0.8f);
-                hiloOk = host.ActiveSession != null;
+                hiloOk = hiloSelected && host.ActiveSession != null && host.ActiveSession.Kind == GameKind.HiLo;
                 for (int i = 0; i < 6 && host.ActiveSession != null
                     && host.ActiveSession.State != MiniGameSessionState.Resolved; i++)
                 {
@@ -1273,7 +1803,8 @@ namespace HouseEdge.SmokeTest
                 hiloOk = hiloOk && host.ActiveSession != null;
             }
             Step("venue minigame Hi-Lo opened", hostOpened && hiloOk,
-                "hostOpen=" + hostOpened + " session=" + (host != null && host.ActiveSession != null));
+                "hostOpen=" + hostOpened + " selected=" + hiloSelected + " session=" + (host != null && host.ActiveSession != null)
+                + " kind=" + (host != null && host.ActiveSession != null ? host.ActiveSession.Kind.ToString() : "-"));
             if (host != null) yield return Capture("08_minigame.png");
             if (host != null)
             {
@@ -1284,6 +1815,7 @@ namespace HouseEdge.SmokeTest
             // --- 6c. Mini oyun: rulet ---
             bool rouletteOk = false;
             bool hostReopened = false;
+            bool rouletteSelected = false;
             if (host != null)
             {
                 hostReopened = OpenHostViaHud(host);
@@ -1291,12 +1823,16 @@ namespace HouseEdge.SmokeTest
                 if (host.IsOpen) hostReopened = true;
                 if (host.IsOpen)
                 {
-                    ClickButtonIn(host.transform, "KindRouletteButton");
+                    yield return SelectHostKindCo(host, "KindRouletteButton", GameKind.Roulette);
+                    rouletteSelected = _kindSelected;
+                }
+                if (host.IsOpen && rouletteSelected)
+                {
                     SetInputIn(host.transform, "BetInput", "25");
                     SetInputIn(host.transform, "RouletteBetInput", "red");
                     ClickButtonIn(host.transform, "StartButton");
                     yield return new WaitForSecondsRealtime(0.8f);
-                    rouletteOk = host.ActiveSession != null;
+                    rouletteOk = host.ActiveSession != null && host.ActiveSession.Kind == GameKind.Roulette;
                     // Rulet sirasi: once place_bet, sonra spin (bahissiz spin
                     // Act icinde InvalidOperationException firlatir).
                     Transform actionsRoot = UiLookup.FindChild(host.transform, "ActionsRoot");
@@ -1326,11 +1862,14 @@ namespace HouseEdge.SmokeTest
                 rouletteGated = rb != null && !rb.interactable;
                 FileLog("roulette seat gate: buttonInteractable=" + (rb != null && rb.interactable) + " gated=" + rouletteGated);
             }
-            Step("venue minigame Roulette opened", hostReopened && (rouletteOk || rouletteGated),
-                "hostOpen=" + hostReopened + " session=" + (host != null && host.ActiveSession != null) + " seatGated=" + rouletteGated);
-            if (host != null) yield return Capture("13_minigame_roulette.png");
+            Step("venue minigame Roulette opened", hostReopened && ((rouletteSelected && rouletteOk) || rouletteGated),
+                "hostOpen=" + hostReopened + " selected=" + rouletteSelected
+                + " session=" + (host != null && host.ActiveSession != null)
+                + " kind=" + (host != null && host.ActiveSession != null ? host.ActiveSession.Kind.ToString() : "-")
+                + " seatGated=" + rouletteGated);
+            if (host != null && rouletteSelected) yield return Capture("13_minigame_roulette.png");
             // r10 diag: ek spinlerle LAST NUMBERS'i doldur (13b coklu kare).
-            if (_diagMode && host != null && host.IsOpen && host.ActiveSession != null)
+            if (_diagMode && host != null && host.IsOpen && host.ActiveSession != null && rouletteSelected)
             {
                 int spins = 0;
                 for (int i = 0; i < 10 && spins < 4; i++)
@@ -1362,6 +1901,7 @@ namespace HouseEdge.SmokeTest
             // --- 6c2. Mini oyun: slot (RP-3 kabin gorseli) ---
             bool slotOk = false;
             bool hostReopenedSlot = false;
+            bool slotSelected = false;
             if (host != null)
             {
                 hostReopenedSlot = OpenHostViaHud(host);
@@ -1369,11 +1909,15 @@ namespace HouseEdge.SmokeTest
                 if (host.IsOpen) hostReopenedSlot = true;
                 if (host.IsOpen)
                 {
-                    ClickButtonIn(host.transform, "KindSlotButton");
+                    yield return SelectHostKindCo(host, "KindSlotButton", GameKind.Slot);
+                    slotSelected = _kindSelected;
+                }
+                if (host.IsOpen && slotSelected)
+                {
                     SetInputIn(host.transform, "BetInput", "25");
                     ClickButtonIn(host.transform, "StartButton");
                     yield return new WaitForSecondsRealtime(1.2f);
-                    slotOk = host.ActiveSession != null;
+                    slotOk = host.ActiveSession != null && host.ActiveSession.Kind == GameKind.Slot;
                     yield return Capture("08c_minigame_slot.png");
                     for (int i = 0; i < 5 && host.ActiveSession != null
                         && host.ActiveSession.State != MiniGameSessionState.Resolved; i++)
@@ -1396,29 +1940,32 @@ namespace HouseEdge.SmokeTest
             }
             if (_diagMode && host != null && host.IsOpen)
             {
-                ClickButtonIn(host.transform, "KindSlotButton");
-                SetInputIn(host.transform, "BetInput", "10");
-                ClickButtonIn(host.transform, "StartButton");
-                yield return new WaitForSecondsRealtime(1f);
-                bool slotWon = false;
-                int slotSpins = 0;
-                for (int i = 0; i < 80 && !slotWon; i++)
+                yield return SelectHostKindCo(host, "KindSlotButton", GameKind.Slot);
+                if (_kindSelected)
                 {
-                    var slotSession = host.ActiveSession as SlotSession;
-                    if (slotSession != null && MiniGameVisualPlanner.SlotIsWinningLine(slotSession.ReelSymbolIds))
+                    SetInputIn(host.transform, "BetInput", "10");
+                    ClickButtonIn(host.transform, "StartButton");
+                    yield return new WaitForSecondsRealtime(1f);
+                    bool slotWon = false;
+                    int slotSpins = 0;
+                    for (int i = 0; i < 80 && !slotWon; i++)
                     {
-                        slotWon = true;
-                        break;
+                        var slotSession = host.ActiveSession as SlotSession;
+                        if (slotSession != null && MiniGameVisualPlanner.SlotIsWinningLine(slotSession.ReelSymbolIds))
+                        {
+                            slotWon = true;
+                            break;
+                        }
+                        Transform arSlot = UiLookup.FindChild(host.transform, "ActionsRoot");
+                        Button spinBtn2 = FindButtonContaining(arSlot, "SPIN") ?? FindFirstActionButton(host.transform, null);
+                        if (spinBtn2 == null) break;
+                        if (!SafeInvoke(spinBtn2, "slot win spin " + ButtonLabel(spinBtn2))) break;
+                        slotSpins++;
+                        yield return new WaitForSecondsRealtime(0.7f);
                     }
-                    Transform arSlot = UiLookup.FindChild(host.transform, "ActionsRoot");
-                    Button spinBtn2 = FindButtonContaining(arSlot, "SPIN") ?? FindFirstActionButton(host.transform, null);
-                    if (spinBtn2 == null) break;
-                    if (!SafeInvoke(spinBtn2, "slot win spin " + ButtonLabel(spinBtn2))) break;
-                    slotSpins++;
-                    yield return new WaitForSecondsRealtime(0.7f);
+                    FileLog("DIAG slot win hunt spins=" + slotSpins + " won=" + slotWon);
+                    yield return Capture("08c_minigame_slot_win.png");
                 }
-                FileLog("DIAG slot win hunt spins=" + slotSpins + " won=" + slotWon);
-                yield return Capture("08c_minigame_slot_win.png");
             }
             bool slotGated = false;
             if (host != null)
@@ -1427,8 +1974,11 @@ namespace HouseEdge.SmokeTest
                 slotGated = sb != null && !sb.interactable;
                 FileLog("slot seat gate: buttonInteractable=" + (sb != null && sb.interactable) + " gated=" + slotGated);
             }
-            Step("venue minigame Slot opened", hostReopenedSlot && (slotOk || slotGated),
-                "hostOpen=" + hostReopenedSlot + " session=" + (host != null && host.ActiveSession != null) + " seatGated=" + slotGated);
+            Step("venue minigame Slot opened", hostReopenedSlot && ((slotSelected && slotOk) || slotGated),
+                "hostOpen=" + hostReopenedSlot + " selected=" + slotSelected
+                + " session=" + (host != null && host.ActiveSession != null)
+                + " kind=" + (host != null && host.ActiveSession != null ? host.ActiveSession.Kind.ToString() : "-")
+                + " seatGated=" + slotGated);
             if (host != null)
             {
                 if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
@@ -1438,6 +1988,7 @@ namespace HouseEdge.SmokeTest
             // --- 6d. Mini oyun: blackjack (r5 gorsel kartlar) ---
             bool blackjackOk = false;
             bool hostReopenedBj = false;
+            bool blackjackSelected = false;
             if (host != null)
             {
                 hostReopenedBj = OpenHostViaHud(host);
@@ -1445,11 +1996,15 @@ namespace HouseEdge.SmokeTest
                 if (host.IsOpen) hostReopenedBj = true;
                 if (host.IsOpen)
                 {
-                    ClickButtonIn(host.transform, "KindBlackjackButton");
+                    yield return SelectHostKindCo(host, "KindBlackjackButton", GameKind.Blackjack);
+                    blackjackSelected = _kindSelected;
+                }
+                if (host.IsOpen && blackjackSelected)
+                {
                     SetInputIn(host.transform, "BetInput", "25");
                     ClickButtonIn(host.transform, "StartButton");
                     yield return new WaitForSecondsRealtime(1.2f);
-                    blackjackOk = host.ActiveSession != null;
+                    blackjackOk = host.ActiveSession != null && host.ActiveSession.Kind == GameKind.Blackjack;
                     yield return Capture("14_minigame_blackjack.png");
                     for (int i = 0; i < 6 && host.ActiveSession != null
                         && host.ActiveSession.State != MiniGameSessionState.Resolved; i++)
@@ -1463,20 +2018,23 @@ namespace HouseEdge.SmokeTest
                 }
             }
             // r10 diag: 10'luk kart goruntulenene kadar yeni turlar ac (14b kaniti).
-            if (_diagMode && host != null && host.ActiveSession as BlackjackSession == null)
+            if (_diagMode && blackjackSelected && host != null && host.ActiveSession as BlackjackSession == null)
             {
                 if (!host.IsOpen) OpenHostViaHud(host);
                 yield return new WaitForSecondsRealtime(0.6f);
                 if (host.IsOpen)
                 {
-                    ClickButtonIn(host.transform, "KindBlackjackButton");
-                    SetInputIn(host.transform, "BetInput", "25");
-                    ClickButtonIn(host.transform, "StartButton");
+                    yield return SelectHostKindCo(host, "KindBlackjackButton", GameKind.Blackjack);
+                    if (host.SelectedKind == GameKind.Blackjack)
+                    {
+                        SetInputIn(host.transform, "BetInput", "25");
+                        ClickButtonIn(host.transform, "StartButton");
+                    }
                     yield return new WaitForSecondsRealtime(1.2f);
                     FileLog("DIAG bj hunt session hazir=" + (host.ActiveSession as BlackjackSession != null));
                 }
             }
-            if (_diagMode && host != null && host.IsOpen)
+            if (_diagMode && host != null && host.IsOpen && blackjackSelected)
             {
                 bool foundTen = false;
                 for (int attempt = 0; attempt < 12 && !foundTen; attempt++)
@@ -1505,9 +2063,12 @@ namespace HouseEdge.SmokeTest
                         yield return new WaitForSecondsRealtime(0.6f);
                         if (host.IsOpen)
                         {
-                            ClickButtonIn(host.transform, "KindBlackjackButton");
-                            SetInputIn(host.transform, "BetInput", "25");
-                            ClickButtonIn(host.transform, "StartButton");
+                            yield return SelectHostKindCo(host, "KindBlackjackButton", GameKind.Blackjack);
+                            if (host.SelectedKind == GameKind.Blackjack)
+                            {
+                                SetInputIn(host.transform, "BetInput", "25");
+                                ClickButtonIn(host.transform, "StartButton");
+                            }
                         }
                     }
                     yield return new WaitForSecondsRealtime(0.9f);
@@ -1515,7 +2076,7 @@ namespace HouseEdge.SmokeTest
                 if (!foundTen) FileLog("DIAG bj10: 10'luk kart bulunamadi, 14b cekilemedi");
             }
             // r11 diag: gorunur As/yuzlu (A/J/Q/K) kartli yeni tur yakala (14c kaniti).
-            if (_diagMode && host != null && host.IsOpen)
+            if (_diagMode && blackjackSelected && host != null && host.IsOpen)
             {
                 bool foundFace = false;
                 for (int attempt = 0; attempt < 12 && !foundFace; attempt++)
@@ -1544,9 +2105,12 @@ namespace HouseEdge.SmokeTest
                         yield return new WaitForSecondsRealtime(0.6f);
                         if (host.IsOpen)
                         {
-                            ClickButtonIn(host.transform, "KindBlackjackButton");
-                            SetInputIn(host.transform, "BetInput", "25");
-                            ClickButtonIn(host.transform, "StartButton");
+                            yield return SelectHostKindCo(host, "KindBlackjackButton", GameKind.Blackjack);
+                            if (host.SelectedKind == GameKind.Blackjack)
+                            {
+                                SetInputIn(host.transform, "BetInput", "25");
+                                ClickButtonIn(host.transform, "StartButton");
+                            }
                         }
                     }
                     yield return new WaitForSecondsRealtime(0.9f);
@@ -1560,8 +2124,11 @@ namespace HouseEdge.SmokeTest
                 blackjackGated = bb != null && !bb.interactable;
                 FileLog("blackjack seat gate: buttonInteractable=" + (bb != null && bb.interactable) + " gated=" + blackjackGated);
             }
-            Step("venue minigame Blackjack opened", hostReopenedBj && (blackjackOk || blackjackGated),
-                "hostOpen=" + hostReopenedBj + " session=" + (host != null && host.ActiveSession != null) + " seatGated=" + blackjackGated);
+            Step("venue minigame Blackjack opened", hostReopenedBj && ((blackjackSelected && blackjackOk) || blackjackGated),
+                "hostOpen=" + hostReopenedBj + " selected=" + blackjackSelected
+                + " session=" + (host != null && host.ActiveSession != null)
+                + " kind=" + (host != null && host.ActiveSession != null ? host.ActiveSession.Kind.ToString() : "-")
+                + " seatGated=" + blackjackGated);
             if (host != null)
             {
                 if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
@@ -1595,21 +2162,9 @@ namespace HouseEdge.SmokeTest
             Step("venue night report shown", reportShown, "waited=" + waited + "s");
             if (!reportShown)
             {
-                // Shortcut: uydurma raporla paneli goster (screenshot icin), sonra devam et.
-                FileLog("BUGCTX gece raporu organik gosterilmedi; uydurma rapor kestirmesi");
-                var rp2 = FindInScene<NightReportPanel>();
-                var fake = new NightReport();
-                fake.NightNumber = session1 != null && session1.State != null ? session1.State.NightNumber : 1;
-                fake.CustomersServed = 12;
-                fake.TotalBet = 600;
-                fake.GrossGamingRevenue = 480;
-                fake.DrinkRevenue = 35;
-                fake.NetProfit = 120;
-                fake.CashAfter = CashOf(session1);
-                if (rp2 != null) rp2.Show(fake);
-                yield return new WaitForSecondsRealtime(0.6f);
-                reportShown = ReportVisible();
-                Step("venue night report shown (shortcut)", reportShown, "");
+                // QA18 D2: uydurma/kestirme rapor kaldirildi; gece gercekten
+                // acilmazsa FAIL kalir ve 12_report sahte veriyle uretilmez.
+                FileLog("BUGCTX gece raporu organik gosterilmedi; kestirme rapor uretilmedi");
             }
             if (reportShown)
             {
@@ -1629,9 +2184,9 @@ namespace HouseEdge.SmokeTest
                 // r10 diag: karar karti raporun ustune bindiyse once temizle (modal katmani kaniti ayrica gunluklenir).
                 if (_diagMode) yield return ClearDecisionOverReportCo();
                 yield return null;
-                yield return null;
                 var rpCheck = FindInScene<NightReportPanel>();
                 FileLog("DIAG 12 oncesi rapor aktif=" + (rpCheck != null && rpCheck.gameObject.activeInHierarchy) + " visible=" + (rpCheck != null && rpCheck.IsVisible));
+                yield return WaitForReportCountUpCo();
                 yield return Capture("12_report.png");
                 ClickButtonIn(rp != null ? rp.transform : null, "ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue"
@@ -1648,8 +2203,22 @@ namespace HouseEdge.SmokeTest
             {
                 FileLog("DIAG loss-night top-up: " + CashTopUpTo(30000, "loss-night"));
                 int cashBeforeLoss = CashOf(GameSession.Instance);
-                ClickButtonNamed("OpenNightButton");
+                yield return PrepareVenueNightCo("tier1-loss-night");
+                ClickOpenNightButton("tier1-loss-night");
                 yield return new WaitForSecondsRealtime(1.2f);
+                var ncLoss = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+                if (ncLoss != null && !ncLoss.IsNightOpen)
+                {
+                    float lossOpenWait = 0f;
+                    while (lossOpenWait < 2f && !ncLoss.IsNightOpen)
+                    {
+                        yield return new WaitForSecondsRealtime(0.25f);
+                        lossOpenWait += 0.25f;
+                    }
+                }
+                FileLog("loss-night open: nightOpened=" + (ncLoss != null && ncLoss.IsNightOpen)
+                    + " phase=" + (ncLoss != null && ncLoss.Flow != null && ncLoss.Flow.State != null
+                        ? ncLoss.Flow.State.CurrentPhase.ToString() : "?"));
                 yield return DismissNarrative("loss-night-open");
                 ClickButtonNamed("Speed3Button");
                 yield return new WaitForSecondsRealtime(0.8f);
@@ -1674,8 +2243,10 @@ namespace HouseEdge.SmokeTest
                     + " cashBefore=" + cashBeforeLoss + " cashNow=" + CashOf(GameSession.Instance));
                 if (lossShown)
                 {
+                    yield return WaitForReportCountUpCo();
                     yield return Capture("12c_after_decision.png");
                     yield return new WaitForSecondsRealtime(3f);
+                    yield return WaitForReportCountUpCo();
                     yield return Capture("12b_report_loss.png");
                     var rpLoss = FindInScene<NightReportPanel>();
                     FileLog("DIAG loss report body: " + (rpLoss != null && rpLoss.LastBodyText != null ? rpLoss.LastBodyText.Replace("\n", " / ") : "?"));
@@ -1708,21 +2279,46 @@ namespace HouseEdge.SmokeTest
                 yield return RelocateCo("Basement", null, "tier3");
                 yield return RunTierNightCo("tier3", "26_tier3_night.png");
 
+                // FIX-28: Tier 3 en ust basamaktir; GoalProgress.CanOpenCityMapFromVenue
+                // taşınma haritasını bilinçli olarak kapatır ("Tier 3 is the top...").
+                // CityMapButton'ın gerçek geçişi tier1->2 ve tier2->3 RelocateCo
+                // adımlarında doğrulanır; burada tier3'te beklenen ret kapısı doğrulanır.
+                GameSession mapSession = GameSession.Instance;
+                int currentTier = 0;
+                if (mapSession != null && mapSession.GetActiveVenue() != null)
+                    currentTier = (int)mapSession.GetActiveVenue().Tier;
+                bool atTopTier = currentTier >= (int)VenueTier.Tier3;
                 bool mapClicked = ClickButtonNamed("CityMapButton");
-                FileLog("venue CityMapButton clicked=" + mapClicked);
-                if (mapClicked)
+                yield return new WaitForSecondsRealtime(0.6f);
+                bool cityMapReached = SceneManager.GetActiveScene().name == "CityMap";
+                bool topTierRefused = false;
+                string topTierReason = "";
+                if (atTopTier && !cityMapReached)
                 {
-                    yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f, "citymap via relocate button");
+                    topTierRefused = !GoalProgress.CanOpenCityMapFromVenue(
+                        mapSession != null ? mapSession.State : null, out topTierReason);
+                }
+                FileLog("venue CityMapButton clicked=" + mapClicked + " tier=" + currentTier
+                    + " cityMapReached=" + cityMapReached + " topTierGate=" + topTierRefused
+                    + " reason='" + topTierReason + "'");
+                Step("venue CityMap/Relocate button",
+                    mapClicked && (cityMapReached || (atTopTier && topTierRefused)),
+                    cityMapReached ? "scene=CityMap"
+                        : (atTopTier && topTierRefused
+                            ? "tier3 top gate (relocation intentionally closed): " + topTierReason
+                            : "timeout/blocked scene=" + SceneManager.GetActiveScene().name));
+                if (cityMapReached || _diagMode)
+                {
+                    // r12 diag: hafta sonrasi siralama (18b canli degerler kaniti).
+                    if (SceneManager.GetActiveScene().name != "CityMap")
+                    {
+                        FileLog("DIAG 18b: tier3 top gate sonrasi siralama karesi icin kestirme gecis");
+                        SceneFlow.LoadCityMap();
+                        yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f, "citymap (18b)");
+                        yield return new WaitForSecondsRealtime(0.8f);
+                    }
                     if (_diagMode)
                     {
-                        // r12 diag: hafta sonrasi siralama (18b canli degerler kaniti).
-                        if (SceneManager.GetActiveScene().name != "CityMap")
-                        {
-                            FileLog("DIAG 18b: CityMap sahnesine kestirme gecis");
-                            SceneFlow.LoadCityMap();
-                            yield return WaitFor(() => SceneManager.GetActiveScene().name == "CityMap", 15f, "citymap (18b)");
-                            yield return new WaitForSecondsRealtime(0.8f);
-                        }
                         bool rank2 = ClickButtonNamed("RankingsButton");
                         yield return new WaitForSecondsRealtime(0.8f);
                         var ranking2 = FindInScene<RankingPanel>();
@@ -1731,7 +2327,7 @@ namespace HouseEdge.SmokeTest
                         if (ranking2 != null) ClickButtonIn(ranking2.transform, "CloseButton");
                         yield return new WaitForSecondsRealtime(0.4f);
                     }
-                    if (!_diagMode) yield return Capture("08b_citymap_relocate.png");
+                    if (!_diagMode && cityMapReached) yield return Capture("08b_citymap_relocate.png");
                     // Haritadan geri: LeaveButton ("Back") mekana doner (yoksa kestirme gunluklenir).
                     bool backClicked = ClickButtonNamed("LeaveButton");
                     FileLog("citymap LeaveButton clicked=" + backClicked);
@@ -1745,10 +2341,6 @@ namespace HouseEdge.SmokeTest
                         SceneFlow.LoadVenue();
                         yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 15f, "venue via citymap back (shortcut)");
                     }
-                }
-                else
-                {
-                    Step("venue CityMap/Relocate button", false, "CityMapButton bulunamadi/disabled");
                 }
             }
 
@@ -1906,6 +2498,17 @@ namespace HouseEdge.SmokeTest
             LogCaptureMeta(fileName);
         }
 
+        /// <summary>
+        /// QA18 fix T1 (REV-10): rapor paneli acikken HUD/oyun durumu bir sonraki
+        /// geceye donmus olur (NightFlow rapor sonrasi State.NightNumber++).
+        /// CAPTUREMETA oynanan rapor gecesini yazmali; aksi halde +1 kaymasi olur.
+        /// </summary>
+        public static int CaptureNightNumber(int stateNight, bool reportVisible, int reportNight)
+        {
+            if (reportVisible && reportNight > 0) return reportNight;
+            return stateNight;
+        }
+
         // r14: her kareden hemen sonra kanit metadatasini loga yaz (kare <-> log birebir).
         private void LogCaptureMeta(string fileName)
         {
@@ -1915,15 +2518,17 @@ namespace HouseEdge.SmokeTest
                 sb.Append("CAPTUREMETA file=").Append(fileName);
                 sb.Append(" scene=").Append(SceneManager.GetActiveScene().name);
                 GameSession gs = GameSession.Instance;
+                var rp = FindInScene<NightReportPanel>();
+                bool reportVisible = rp != null && rp.IsVisible;
+                int reportNight = rp != null ? rp.LastReportNight : 0;
                 if (gs != null && gs.State != null)
                 {
-                    sb.Append(" night=").Append(gs.State.NightNumber)
+                    sb.Append(" night=").Append(CaptureNightNumber(gs.State.NightNumber, reportVisible, reportNight))
                         .Append(" phase=").Append(gs.State.CurrentPhase)
                         .Append(" mode=").Append(gs.State.CurrentMode)
                         .Append(" cash=").Append(CashOf(gs));
                 }
-                var rp = FindInScene<NightReportPanel>();
-                if (rp != null && rp.IsVisible)
+                if (reportVisible)
                 {
                     sb.Append(" REPORT first='").Append(FirstLine(rp.LastBodyText ?? ""))
                         .Append("' totalCashText='").Append(TextOfObjectNamed("TotalCashText")).Append("'");
@@ -2072,6 +2677,70 @@ namespace HouseEdge.SmokeTest
             return true;
         }
 
+        // FIX-28: V59 anlik olay kartini gercek kullanici akisiyla bitir:
+        // onizleme -> eylem onayi (olay cozulur, sonuc gorunumu) -> CONTINUE (kapanir).
+        // Kart acik kalirsa sonraki kareleri orter ve rapor/karar modalini bloklar.
+        private IEnumerator ResolveInstantEventCardCo()
+        {
+            var card = FindInScene<InstantEventCard>();
+            if (card == null || !card.IsShowing || !card.gameObject.activeInHierarchy)
+            {
+                FileLog("DIAG instant event card: acik kart yok");
+                yield break;
+            }
+            string instanceId = card.CurrentInstanceId ?? "";
+            bool preview = card.IsPreview;
+            Button actionBtn = UiLookup.FindComponent<Button>(card.transform, "ActionButton");
+            string actionLabel = actionBtn != null ? ButtonLabel(actionBtn) : "";
+            if (actionBtn != null) SafeInvoke(actionBtn, "instant event card action (resolve)");
+            yield return new WaitForSecondsRealtime(0.5f);
+            bool resolvedShown = card.IsShowing && !card.IsPreview;
+            FileLog("DIAG instant event card: id=" + instanceId + " action='" + actionLabel
+                + "' preview=" + preview + " resolvedShown=" + resolvedShown);
+            if (card.IsShowing)
+            {
+                actionBtn = UiLookup.FindComponent<Button>(card.transform, "ActionButton");
+                if (actionBtn != null) SafeInvoke(actionBtn, "instant event card action (continue/close)");
+                yield return new WaitForSecondsRealtime(0.35f);
+            }
+            if (card.IsShowing)
+            {
+                ClickButtonIn(card.transform, "CloseButton");
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+            GameState state = GameSession.Instance != null ? GameSession.Instance.State : null;
+            int activeLeft = state != null ? InstantEventBar.CountActiveInstantEvents(state) : -1;
+            bool closed = !card.IsShowing && !card.gameObject.activeInHierarchy;
+            Step("instant event card resolved and closed", closed,
+                "id=" + instanceId + " preview=" + preview + " action='" + actionLabel
+                + "' closed=" + closed + " activeLeft=" + activeLeft);
+        }
+
+        // FIX-28: host oyun sekmesini yalniz etkin dugmeyle degistirir ve
+        // state.SelectedKind eslesmesini dogrular; pasif/koltuk kapali sekmede
+        // eski oyunun oturumu yanlislikla baslatilmaz.
+        private IEnumerator SelectHostKindCo(MiniGamePlayerHost host, string buttonName, GameKind kind)
+        {
+            _kindSelected = false;
+            if (host == null) yield break;
+            Button button = UiLookup.FindComponent<Button>(host.transform, buttonName);
+            if (button == null)
+            {
+                FileLog("DIAG kind " + kind + " button yok: " + buttonName);
+                yield break;
+            }
+            if (!button.interactable)
+            {
+                FileLog("DIAG kind " + kind + " seat gated (button pasif) hostKind=" + host.SelectedKind);
+                yield break;
+            }
+            button.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.35f);
+            _kindSelected = host.IsOpen && host.SelectedKind == kind;
+            FileLog("DIAG kind " + kind + " selected=" + _kindSelected + " hostKind=" + host.SelectedKind
+                + " title='" + TextOfObjectNamed("TitleText") + "'");
+        }
+
         private static void SetInputNamed(string objectName, string value)
         {
             foreach (TMP_InputField input in FindObjectsByType<TMP_InputField>(FindObjectsInactive.Include))
@@ -2185,6 +2854,166 @@ namespace HouseEdge.SmokeTest
                 if (!acted) yield break;
                 yield return new WaitForSecondsRealtime(0.5f);
             }
+        }
+
+        // QA18 / D1: dusuk kasa Necmi telefonu (21_phone) tek yardimci; Street aktifken
+        // kasa esigin altina cekilir, NarrativeDirector.EvaluateNow ile telefon acilir,
+        // DismissNarrative kareyi yakalayip gercek CloseButton (GOT IT) ile kapatir.
+        private IEnumerator CaptureLowCashPhoneCo(string context)
+        {
+            if (_shotPhone) yield break;
+            if (SceneManager.GetActiveScene().name != "Street")
+            {
+                FileLog("DIAG low-cash phone deferred[" + context + "]: scene=" + SceneManager.GetActiveScene().name);
+                yield break;
+            }
+            // R8-01: telefon açılmadan önce açık sokak mini masa modalı gerçek kapatma
+            // düğmesiyle kapatılır; böylece telefon arkasında/üstünde masa kalmaz.
+            var streetPanelPhone = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            if (streetPanelPhone != null && IsStreetTableOpen(streetPanelPhone))
+            {
+                bool tableClosed = CloseStreetTableIfOpen(streetPanelPhone);
+                FileLog("DIAG low-cash phone[" + context + "]: open street table closed=" + tableClosed);
+                yield return new WaitForSecondsRealtime(0.3f);
+            }
+            GameSession sPhone = GameSession.Instance;
+            NarrativeDirector phoneDirector = FindInScene<NarrativeDirector>();
+            if (sPhone == null || sPhone.State == null || phoneDirector == null)
+            {
+                FileLog("DIAG low-cash phone skipped[" + context + "]: session=" + (sPhone != null)
+                    + " state=" + (sPhone != null && sPhone.State != null)
+                    + " director=" + (phoneDirector != null));
+                yield break;
+            }
+            int cashBeforePhone = CashOf(sPhone);
+            if (cashBeforePhone >= NarrativeTriggers.NecmiLowCashThreshold)
+            {
+                int deltaPhone = 50 - cashBeforePhone;
+                if (sPhone.ResourceEffects != null)
+                {
+                    sPhone.ResourceEffects.ApplyDelta(sPhone.State, ResourceKind.Cash, deltaPhone);
+                }
+                sPhone.RaiseStateChanged();
+                FileLog("DEBUGCASH low-cash phone[" + context + "]: cash " + cashBeforePhone
+                    + " -> " + CashOf(sPhone));
+            }
+            yield return DismissNarrative("street-before-lowcash-phone-" + context);
+            phoneDirector.EvaluateNow();
+            float phoneWaited = 0f;
+            var phonePanel = FindInScene<PhoneCallPanel>();
+            while (phoneWaited < 4f && (phonePanel == null || !phonePanel.IsOpen))
+            {
+                yield return new WaitForSecondsRealtime(0.25f);
+                phoneWaited += 0.25f;
+                phonePanel = FindInScene<PhoneCallPanel>();
+            }
+            bool phoneOpen = phonePanel != null && phonePanel.IsOpen;
+            FileLog("DIAG low-cash phone[" + context + "]: open=" + phoneOpen
+                + " waited=" + phoneWaited.ToString("0.0")
+                + " cash=" + CashOf(sPhone) + " shot=" + _shotPhone);
+            yield return DismissNarrative("street-lowcash-phone-" + context);
+            if (!_phoneStepRecorded)
+            {
+                _phoneStepRecorded = true;
+                Step("phone call low cash screenshot", _shotPhone,
+                    "open=" + phoneOpen + " shot=" + _shotPhone + " cashBefore=" + cashBeforePhone
+                    + " context=" + context);
+            }
+        }
+
+        private static bool HasOpenNarrativeModal()
+        {
+            var newspaper = FindInScene<NewspaperPanel>();
+            if (newspaper != null && newspaper.IsOpen) return true;
+            var phone = FindInScene<PhoneCallPanel>();
+            if (phone != null && phone.IsOpen) return true;
+            var cutscene = FindInScene<CutscenePlayer>();
+            return cutscene != null && cutscene.IsPlaying;
+        }
+
+        private static bool IsStreetTableOpen(StreetPlayPanel panel)
+        {
+            if (panel == null) return false;
+            StreetMiniTableView tableView = panel.GetComponentInChildren<StreetMiniTableView>(true);
+            return tableView != null && tableView.IsTableOpen;
+        }
+
+        // Acik sokak mini masasini urunun kendi CloseButton'iyla kapatir.
+        private static bool CloseStreetTableIfOpen(StreetPlayPanel panel)
+        {
+            if (panel == null) return false;
+            StreetMiniTableView tableView = panel.GetComponentInChildren<StreetMiniTableView>(true);
+            if (tableView == null || !tableView.IsTableOpen) return false;
+            Transform tablePanel = UiLookup.FindChild(panel.transform, "TablePanel");
+            Button close = tablePanel != null ? UiLookup.FindComponent<Button>(tablePanel, "CloseButton") : null;
+            if (close != null) close.onClick.Invoke();
+            // Kapanma reddedilmis olabilir (awaiting el); oturum yoksa görünümü kapat.
+            if (panel.ActiveSession == null && tableView.IsTableOpen) tableView.Hide();
+            return !tableView.IsTableOpen;
+        }
+
+        // r18 fix: Rapor NET PROFIT/LOSS kutusu JuiceCountUp ile 0'dan nihai
+        // degere ~0.5 sn sayar (NightReportPanel.NetCountDurationSeconds). Kare
+        // sayim bitmeden alinirsa kutu govde/grafikle tutarsiz (or. +$382 vs
+        // +$393) gorunur; bu veri hatasi degil capture timing'idir. Sayim
+        // tamamlanana (ve son kare nihai metni yazana) kadar bekle.
+        private IEnumerator WaitForReportCountUpCo()
+        {
+            var rp = FindInScene<NightReportPanel>();
+            Transform net = rp != null ? UiLookup.FindChild(rp.transform, "NetProfitCard/NetProfitText") : null;
+            JuiceCountUp countUp = net != null ? net.GetComponent<JuiceCountUp>() : null;
+            float waited = 0f;
+            float limit = NightReportPanel.NetCountDurationSeconds + 1.5f;
+            if (countUp != null)
+            {
+                while (countUp.IsPlaying && waited < limit)
+                {
+                    waited += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+            }
+            else
+            {
+                yield return new WaitForSecondsRealtime(NightReportPanel.NetCountDurationSeconds + 0.15f);
+            }
+            // Son karede metnin nihai degere yazilmasi icin bir kare daha.
+            yield return null;
+            FileLog("DIAG report count-up waited=" + waited.ToString("0.00") + "s found=" + (countUp != null)
+                + " playing=" + (countUp != null && countUp.IsPlaying)
+                + " resolved=" + (countUp != null && countUp.HasResolved)
+                + " shown='" + (countUp != null ? countUp.ShownText : "?") + "'");
+        }
+
+        // r18: Acik masa/anlati modali raporu modal kuyrugunda geciktirebilir.
+        // Rapor gorunene kadar bu modallari urun dugmeleriyle kapatir; rapor
+        // gercekten acilmazsa adim FAIL olur (zaman asimi + retry hilesi yok).
+        private IEnumerator WaitForReportWithModalCleanup(string stepName, string context,
+            StreetPlayPanel streetPanel, float timeoutSeconds)
+        {
+            float waited = 0f;
+            while (waited < timeoutSeconds)
+            {
+                if (ReportVisible()) break;
+                if (CloseStreetTableIfOpen(streetPanel))
+                {
+                    FileLog("DIAG " + context + ": acik street masa modali kapatildi");
+                }
+                if (HasOpenNarrativeModal())
+                {
+                    yield return DismissNarrative(context);
+                    waited += 0.5f;
+                }
+                if (ReportVisible()) break;
+                yield return new WaitForSecondsRealtime(0.25f);
+                waited += 0.25f;
+                if (Mathf.RoundToInt(waited * 4f) % 20 == 0)
+                {
+                    FileLog("wait " + stepName + " waited=" + waited + " scene=" + SceneManager.GetActiveScene().name
+                        + " tableOpen=" + IsStreetTableOpen(streetPanel) + " reportVisible=" + ReportVisible());
+                }
+            }
+            bool passed = ReportVisible();
+            Step(stepName, passed, passed ? "" : "timeout " + timeoutSeconds + "s");
         }
 
         // r6: karar karti ilk cikinca karele, sonra ilk secenegi uygula.
@@ -2332,17 +3161,21 @@ namespace HouseEdge.SmokeTest
                 + " placed=" + placed + " total=" + CountPlacements(GameSession.Instance));
         }
 
-        // r8 diag: krupiyesiz rulet/blackjack masasina aday kiralayip dogrudan ata.
+        // r8 diag / FIX-28: krupiye gerektiren tum masalara (rulet/blackjack dahil)
+        // gercek aday listesinden krupiye kirala ve masaya ata. Boylece host
+        // sekmeleri koltuk kapisina takilmaz; minigame kareleri dogru oyunu gosterir.
         private IEnumerator HireAssignDealerDiagCo(string context)
         {
             GameSession s = GameSession.Instance;
             var sm = FindInScene<StaffManager>();
+            var nightCtrl = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
             if (s == null || s.State == null || sm == null)
             {
                 FileLog("DIAG dealer[" + context + "] session/staffmanager yok");
                 yield break;
             }
-            for (int round = 0; round < 3; round++)
+            IContentCatalog catalog = s.Catalog;
+            for (int round = 0; round < 6; round++)
             {
                 VenueInstanceState av = s.GetActiveVenue();
                 ItemPlacementState target = null;
@@ -2353,57 +3186,57 @@ namespace HouseEdge.SmokeTest
                         if (room.Placements == null) continue;
                         foreach (var pl in room.Placements)
                         {
-                            if (pl == null || !string.IsNullOrEmpty(pl.AssignedDealerStaffId)) continue;
-                            string id = pl.ItemDefinitionId ?? "";
-                            if (id.IndexOf("roulette", StringComparison.OrdinalIgnoreCase) >= 0
-                                || id.IndexOf("blackjack", StringComparison.OrdinalIgnoreCase) >= 0)
-                            { target = pl; break; }
+                            if (pl == null) continue;
+                            if (!VenueSnapshotCalculator.PlacementRequiresDealer(pl, catalog)) continue;
+                            if (StaffManager.GetAssignedDealer(s.State, pl.PlacementId) != null) continue;
+                            target = pl;
+                            break;
                         }
                         if (target != null) break;
                     }
                 }
                 if (target == null)
                 {
-                    FileLog("DIAG dealer[" + context + "] krupiyesiz rulet/blackjack masasi yok");
+                    FileLog("DIAG dealer[" + context + "] tum masalarin krupiyesi hazir (round=" + round + ")");
                     yield break;
                 }
-                Button candidate = null;
-                var planPanelDiag = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
-                for (int attempt = 0; attempt < 5 && candidate == null; attempt++)
+                string cid = null;
+                for (int attempt = 0; attempt < 6 && cid == null; attempt++)
                 {
-                    ClickButtonNamed("RefreshCandidatesButton");
-                    yield return new WaitForSecondsRealtime(0.7f);
-                    Transform candRoot = planPanelDiag != null
-                        ? UiLookup.FindChild(planPanelDiag.transform, "StaffSection/CandidateButtonsRoot") : null;
-                    if (candRoot != null)
+                    if (s.State.PendingCandidates != null)
                     {
-                        foreach (var b in candRoot.GetComponentsInChildren<Button>(true))
+                        foreach (var pc in s.State.PendingCandidates)
                         {
-                            string lbl = ButtonLabel(b);
-                            if (lbl.Contains("Dealer") && !lbl.Contains("Assign dealer")) { candidate = b; break; }
+                            if (pc != null && pc.RoleKind == StaffRoleKind.Dealer)
+                            {
+                                cid = pc.CandidateId;
+                                break;
+                            }
                         }
                     }
+                    if (cid != null) break;
+                    if (sm != null && nightCtrl != null)
+                    {
+                        sm.RefreshCandidates(nightCtrl.CreateNightRng(), 3);
+                    }
+                    else
+                    {
+                        ClickButtonNamed("RefreshCandidatesButton");
+                    }
+                    yield return new WaitForSecondsRealtime(0.2f);
                 }
-                if (candidate == null)
+                if (cid == null)
                 {
-                    FileLog("DIAG dealer[" + context + "] dealer adayi yok");
+                    FileLog("DIAG dealer[" + context + "] dealer adayi yok (refresh denendi)");
                     yield break;
                 }
-                candidate.onClick.Invoke();
-                yield return new WaitForSecondsRealtime(0.6f);
-                string staffId = null;
-                if (s.State.Staff != null)
-                {
-                    foreach (var st in s.State.Staff)
-                    {
-                        if (st != null && st.RoleKind == StaffRoleKind.Dealer && string.IsNullOrEmpty(st.AssignedPlacementId))
-                        { staffId = st.StaffId; break; }
-                    }
-                }
-                bool assigned = staffId != null && sm.AssignDealer(staffId, target.PlacementId);
-                FileLog("DIAG dealer[" + context + "] round=" + round + " staff=" + staffId
-                    + " placement=" + target.PlacementId + " item=" + target.ItemDefinitionId + " assigned=" + assigned);
-                yield return new WaitForSecondsRealtime(0.4f);
+                string vid = av != null ? av.InstanceId : "";
+                bool hired = sm.HireCandidate(cid, vid, target.PlacementId);
+                bool assigned = StaffManager.GetAssignedDealer(s.State, target.PlacementId) != null;
+                FileLog("DIAG dealer[" + context + "] round=" + round + " cand=" + cid
+                    + " placement=" + target.PlacementId + " item=" + target.ItemDefinitionId
+                    + " hired=" + hired + " assigned=" + assigned);
+                yield return new WaitForSecondsRealtime(0.25f);
             }
         }
 
@@ -2467,46 +3300,470 @@ namespace HouseEdge.SmokeTest
             }
         }
 
-        private IEnumerator HireDealerCo(string context)
+        // ---------------------------------------------------------------- QA18 D2 gece hazirlik
+
+        public enum SmokeNightPrepAction
         {
-            var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
-            Button candidate = null;
-            for (int attempt = 0; attempt < 5 && candidate == null; attempt++)
+            None,
+            CleanTrash,
+            HireDealer,
+            RefreshCandidates,
+            AssignDealer,
+            BuyPower,
+            Blocked
+        }
+
+        /// <summary>
+        /// QA18 D2: aday listesindeki taze (henuz kadroda ayni StaffId ile
+        /// olmayan) Dealer adayi mi? Sahne yeniden yuklenince deterministik RNG
+        /// ayni aday kimliklerini uretebilir; bu filtre ayni kisi ikinci kez
+        /// ise alinip eski atamayi bozmaz.
+        /// </summary>
+        public static bool IsFreshDealerCandidate(GameState state, StaffCandidateState candidate)
+        {
+            if (state == null || candidate == null || candidate.RoleKind != StaffRoleKind.Dealer)
+                return false;
+            if (string.IsNullOrEmpty(candidate.CandidateId)) return false;
+            return StaffManager.FindStaff(state, "staff_" + candidate.CandidateId) == null;
+        }
+
+        public static int CountFreshDealerCandidates(GameState state)
+        {
+            if (state == null || state.PendingCandidates == null) return 0;
+            int count = 0;
+            for (int i = 0; i < state.PendingCandidates.Count; i++)
+                if (IsFreshDealerCandidate(state, state.PendingCandidates[i])) count++;
+            return count;
+        }
+
+        /// <summary>
+        /// QA18 D3: aday yenileme denemelerinde teshis icin aday rollerini
+        /// (ve kimliklerini) ozetler; "neden dealer yok" sorusunu logdan
+        /// cevaplar, sahte PASS uretmez.
+        /// </summary>
+        public static string DescribePendingCandidates(GameState state)
+        {
+            if (state == null || state.PendingCandidates == null || state.PendingCandidates.Count == 0)
+                return "none";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < state.PendingCandidates.Count; i++)
             {
-                ClickButtonNamed("RefreshCandidatesButton");
-                yield return new WaitForSecondsRealtime(0.7f);
-                Transform candRoot = planPanel != null
-                    ? UiLookup.FindChild(planPanel.transform, "StaffSection/CandidateButtonsRoot") : null;
-                if (candRoot != null)
+                StaffCandidateState candidate = state.PendingCandidates[i];
+                if (sb.Length > 0) sb.Append(",");
+                if (candidate == null)
                 {
-                    foreach (var b in candRoot.GetComponentsInChildren<Button>(true))
+                    sb.Append("null");
+                    continue;
+                }
+                sb.Append(candidate.RoleKind);
+                if (!string.IsNullOrEmpty(candidate.CandidateId))
+                    sb.Append("[")
+                        .Append(candidate.CandidateId)
+                        .Append(IsFreshDealerCandidate(state, candidate) ? ":fresh" : "")
+                        .Append("]");
+            }
+            return sb.ToString();
+        }
+
+        private static string FindFreshDealerCandidateId(GameState state)
+        {
+            if (state == null || state.PendingCandidates == null) return null;
+            for (int i = 0; i < state.PendingCandidates.Count; i++)
+            {
+                StaffCandidateState c = state.PendingCandidates[i];
+                if (IsFreshDealerCandidate(state, c)) return c.CandidateId;
+            }
+            return null;
+        }
+
+        /// <summary>Kadrodaki bos (izinli olmayan, masaya atanmamis) tekil krupIyeler.</summary>
+        public static List<StaffMemberState> IdleDealers(GameState state)
+        {
+            var idle = new List<StaffMemberState>();
+            if (state == null || state.Staff == null) return idle;
+            var seen = new HashSet<string>();
+            for (int i = 0; i < state.Staff.Count; i++)
+            {
+                StaffMemberState member = state.Staff[i];
+                if (member == null || member.RoleKind != StaffRoleKind.Dealer) continue;
+                if (StaffManager.IsOnLeaveTonight(state, member)) continue;
+                if (!string.IsNullOrEmpty(member.AssignedPlacementId)) continue;
+                if (!string.IsNullOrEmpty(member.StaffId) && !seen.Add(member.StaffId)) continue;
+                idle.Add(member);
+            }
+            return idle;
+        }
+
+        public static int CountIdleDealers(GameState state)
+        {
+            return IdleDealers(state).Count;
+        }
+
+        /// <summary>
+        /// QA18 D2: hazirlik sirasinda siradaki gercek UI adimi (saf karar).
+        /// C2 OPEN NIGHT kilidi (PlanReadinessChecker) degismeden sadece engeli
+        /// mevcut UI akislariyla kapatacak aksiyonu secer.
+        /// </summary>
+        public static SmokeNightPrepAction NextNightPrepAction(PlanReadinessResult readiness,
+            int freshDealerCandidates, int idleDealers)
+        {
+            if (readiness == null) return SmokeNightPrepAction.Blocked;
+            if (readiness.CanOpenNight) return SmokeNightPrepAction.None;
+            if (!readiness.HasVenue || !readiness.HasPlacedTable) return SmokeNightPrepAction.Blocked;
+            if (readiness.MissingDealerCount > 0)
+            {
+                if (idleDealers > 0) return SmokeNightPrepAction.AssignDealer;
+                if (freshDealerCandidates > 0) return SmokeNightPrepAction.HireDealer;
+                return SmokeNightPrepAction.RefreshCandidates;
+            }
+            if (readiness.TrashPileCount > 0) return SmokeNightPrepAction.CleanTrash;
+            PlanReadinessItem power = FindReadinessItemById(readiness, "renovation");
+            if (power != null && !power.IsOk) return SmokeNightPrepAction.BuyPower;
+            return SmokeNightPrepAction.Blocked;
+        }
+
+        /// <summary>
+        /// QA18 D3: aday yenileme siniri. StaffGenerator adaylari rastgele
+        /// rollerle urettigi icin ust uste birkac yenilemede Dealer gelmeyebilir;
+        /// RefreshCandidates hazirlik imzasini degistirmez, bu yuzden "ilerleme
+        /// yok" sayaciyla degil kendi butcesiyle sinirlanir (varsayilan 20
+        /// deneme ~60 aday; Dealer olasiligi tier3'te bile ihmal edilebilir
+        /// duzeyde kalir). Diger aksiyonlar 2 ardil ilerlemesiz adimda durur.
+        /// </summary>
+        public const int NightPrepMaxCandidateRefreshes = 20;
+
+        public static bool ShouldAbortNightPrepLoop(SmokeNightPrepAction action, int stuckCount,
+            int refreshAttempts, int maxRefreshAttempts = NightPrepMaxCandidateRefreshes)
+        {
+            if (action == SmokeNightPrepAction.RefreshCandidates)
+                return refreshAttempts >= Math.Max(1, maxRefreshAttempts);
+            return stuckCount >= 2;
+        }
+
+        public static string DescribeNightPrepBlockers(PlanReadinessResult readiness)
+        {
+            if (readiness == null) return "readiness null";
+            if (readiness.Items == null || readiness.Items.Count == 0)
+                return readiness.CanOpenNight ? "" : "no readiness items";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < readiness.Items.Count; i++)
+            {
+                PlanReadinessItem item = readiness.Items[i];
+                if (item == null || item.IsOk) continue;
+                if (sb.Length > 0) sb.Append("; ");
+                sb.Append(string.IsNullOrEmpty(item.Id) ? "item" : item.Id)
+                    .Append(": ")
+                    .Append(!string.IsNullOrEmpty(item.Detail) ? item.Detail
+                        : (!string.IsNullOrEmpty(item.Label) ? item.Label : "blocked"));
+            }
+            if (sb.Length == 0 && !readiness.CanOpenNight) sb.Append("readiness incomplete");
+            return sb.ToString();
+        }
+
+        public static string FormatNightPrepReadiness(PlanReadinessResult readiness,
+            int freshDealerCandidates, int idleDealers)
+        {
+            if (readiness == null) return "canOpen=False readiness=null";
+            return "canOpen=" + readiness.CanOpenNight
+                + " venue=" + readiness.HasVenue
+                + " placed=" + readiness.PlacedGameTableCount
+                + " active=" + readiness.ActiveTableCount
+                + " dealersRequired=" + readiness.DealerRequiredCount
+                + " missingDealers=" + readiness.MissingDealerCount
+                + " idleDealers=" + idleDealers
+                + " freshDealerCandidates=" + freshDealerCandidates
+                + " trash=" + readiness.TrashPileCount
+                + " blockers=[" + DescribeNightPrepBlockers(readiness) + "]";
+        }
+
+        private static PlanReadinessItem FindReadinessItemById(PlanReadinessResult readiness, string id)
+        {
+            if (readiness == null || readiness.Items == null) return null;
+            for (int i = 0; i < readiness.Items.Count; i++)
+            {
+                PlanReadinessItem item = readiness.Items[i];
+                if (item != null && item.Id == id) return item;
+            }
+            return null;
+        }
+
+        private static string RenovationOkFlag(PlanReadinessResult readiness)
+        {
+            PlanReadinessItem item = FindReadinessItemById(readiness, "renovation");
+            return item == null ? "?" : (item.IsOk ? "ok" : "fail");
+        }
+
+        private static string FindUnstaffedDealerPlacementId(GameState state, VenueInstanceState venue, IContentCatalog catalog)
+        {
+            if (state == null || venue == null || venue.Rooms == null) return null;
+            for (int r = 0; r < venue.Rooms.Count; r++)
+            {
+                RoomInstanceState room = venue.Rooms[r];
+                if (room == null || room.Placements == null) continue;
+                for (int p = 0; p < room.Placements.Count; p++)
+                {
+                    ItemPlacementState placement = room.Placements[p];
+                    if (placement == null || placement.IsBroken) continue;
+                    if (!VenueSnapshotCalculator.PlacementRequiresDealer(placement, catalog)) continue;
+                    if (StaffManager.GetAssignedDealer(state, placement.PlacementId) == null)
+                        return placement.PlacementId;
+                }
+            }
+            return null;
+        }
+
+        private static Button FindActiveButtonNamed(string objectName)
+        {
+            foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Exclude))
+            {
+                if (b.name == objectName && b.gameObject.activeInHierarchy) return b;
+            }
+            return null;
+        }
+
+        private static Button FindActiveButtonIn(Transform root, string objectName)
+        {
+            if (root == null) return null;
+            foreach (Button b in root.GetComponentsInChildren<Button>(false))
+            {
+                if (b.name == objectName && b.gameObject.activeInHierarchy) return b;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// QA18 D2: yalniz aktif ve interactable dugmeye tiklar; pasif/gizli
+        /// dugmeye zorla onClick.Invoke yapmaz. Sonucu gunluge yazar.
+        /// </summary>
+        private static bool ClickActiveButton(Button button, string context)
+        {
+            if (button == null)
+            {
+                FileLog("UI click[" + context + "]: buton yok -> tiklanmadi");
+                return false;
+            }
+            bool active = button.gameObject.activeInHierarchy;
+            bool interactable = button.interactable;
+            if (!active || !interactable)
+            {
+                FileLog("UI click[" + context + "]: '" + ButtonLabel(button) + "' active=" + active
+                    + " interactable=" + interactable + " -> tiklanmadi");
+                return false;
+            }
+            return SafeInvoke(button, context);
+        }
+
+        /// <summary>PLAN paneli sekmesini gercek sekme dugmesiyle degistirir.</summary>
+        private IEnumerator SelectPlanTabCo(Transform planRoot, string tabButtonName, string context)
+        {
+            if (planRoot == null)
+            {
+                FileLog("NIGHTPREP[" + context + "] PlanPanel yok; tab=" + tabButtonName);
+                yield break;
+            }
+            Button tab = FindActiveButtonIn(planRoot, tabButtonName);
+            if (!ClickActiveButton(tab, "plan tab " + tabButtonName + " [" + context + "]"))
+                yield break;
+            yield return new WaitForSecondsRealtime(0.25f);
+        }
+
+        private bool ClickOpenNightButton(string context)
+        {
+            Button openBtn = FindActiveButtonNamed("OpenNightButton");
+            bool found = openBtn != null;
+            bool active = openBtn != null && openBtn.gameObject.activeInHierarchy;
+            bool interactable = openBtn != null && openBtn.interactable;
+            FileLog("night open click[" + context + "]: found=" + found + " active=" + active
+                + " interactable=" + interactable);
+            if (!found || !active || !interactable) return false;
+            return ClickActiveButton(openBtn, "open night [" + context + "]");
+        }
+
+        /// <summary>
+        /// QA18 D2: OPEN NIGHT oncesi C2 hazirlik kosullarini (aktif masa,
+        /// krupiye atama/gerekirse ise alma, cop temizleme, guc) mevcut UI
+        /// akislariyla saglar: Rooms -> CleanTrashButton, Staff -> aday/atama
+        /// kartlari + NEW CANDIDATES, Renovation -> Electrical karti. Idempotent:
+        /// hazirsa tiklamaz, yalniz readiness + buton durumunu dogrular.
+        /// </summary>
+        private IEnumerator PrepareVenueNightCo(string context)
+        {
+            var actions = new System.Text.StringBuilder();
+            int refreshCount = 0;
+            int stuck = 0;
+            bool loopReady = false;
+            for (int guard = 0; guard < 40; guard++)
+            {
+                GameSession s = GameSession.Instance;
+                GameState state = s != null ? s.State : null;
+                VenueInstanceState venue = s != null ? s.GetActiveVenue() : null;
+                IContentCatalog catalog = s != null ? s.Catalog : null;
+                if (state == null || venue == null || catalog == null)
+                {
+                    FileLog("NIGHTPREP[" + context + "] state/venue/catalog yok");
+                    break;
+                }
+                var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+                PlanReadinessResult readiness = PlanReadinessChecker.Evaluate(state, venue, catalog);
+                int fresh = CountFreshDealerCandidates(state);
+                int idle = CountIdleDealers(state);
+                SmokeNightPrepAction action = NextNightPrepAction(readiness, fresh, idle);
+                string signature = readiness.CanOpenNight + "|" + readiness.MissingDealerCount
+                    + "|" + readiness.TrashPileCount + "|" + readiness.PlacedGameTableCount
+                    + "|" + readiness.ActiveTableCount + "|" + RenovationOkFlag(readiness) + "|" + fresh;
+                FileLog("NIGHTPREP[" + context + "] step=" + guard + " action=" + action
+                    + " pending=[" + DescribePendingCandidates(state) + "] "
+                    + FormatNightPrepReadiness(readiness, fresh, idle));
+                if (action == SmokeNightPrepAction.None)
+                {
+                    loopReady = true;
+                    break;
+                }
+                if (action == SmokeNightPrepAction.Blocked)
+                {
+                    FileLog("NIGHTPREP[" + context + "] engel: " + DescribeNightPrepBlockers(readiness));
+                    break;
+                }
+                Transform planRoot = planPanel != null ? planPanel.transform : null;
+                if (action == SmokeNightPrepAction.CleanTrash)
+                {
+                    yield return SelectPlanTabCo(planRoot, "TabRoomsButton", context);
+                    Button clean = FindActiveButtonIn(planRoot, "CleanTrashButton");
+                    if (!ClickActiveButton(clean, "clean trash [" + context + "]")) break;
+                    actions.Append("clean_trash ");
+                }
+                else if (action == SmokeNightPrepAction.HireDealer)
+                {
+                    string cid = FindFreshDealerCandidateId(state);
+                    if (string.IsNullOrEmpty(cid))
                     {
-                        string lbl = ButtonLabel(b);
-                        if (lbl.Contains("Dealer") && !lbl.Contains("Assign dealer")) { candidate = b; break; }
+                        FileLog("NIGHTPREP[" + context + "] taze dealer adayi yok");
+                        break;
+                    }
+                    yield return SelectPlanTabCo(planRoot, "TabStaffButton", context);
+                    Button card = FindActiveButtonIn(planRoot, "CandidateCard_" + cid);
+                    if (!ClickActiveButton(card, "hire dealer [" + context + "] " + cid)) break;
+                    actions.Append("hire_dealer(").Append(cid).Append(") ");
+                }
+                else if (action == SmokeNightPrepAction.RefreshCandidates)
+                {
+                    if (ShouldAbortNightPrepLoop(action, stuck, refreshCount))
+                    {
+                        FileLog("NIGHTPREP[" + context + "] aday yenileme siniri asildi ("
+                            + refreshCount + "/" + NightPrepMaxCandidateRefreshes + ") fresh=" + fresh
+                            + " idleDealers=" + idle + " pending=[" + DescribePendingCandidates(state) + "]");
+                        break;
+                    }
+                    yield return SelectPlanTabCo(planRoot, "TabStaffButton", context);
+                    Button refresh = FindActiveButtonIn(planRoot, "RefreshCandidatesButton");
+                    if (!ClickActiveButton(refresh, "refresh candidates [" + context + "]")) break;
+                    refreshCount++;
+                    actions.Append("refresh_candidates ");
+                }
+                else if (action == SmokeNightPrepAction.AssignDealer)
+                {
+                    string placementId = FindUnstaffedDealerPlacementId(state, venue, catalog);
+                    if (string.IsNullOrEmpty(placementId))
+                    {
+                        FileLog("NIGHTPREP[" + context + "] atanacak bos masa bulunamadi");
+                        break;
+                    }
+                    yield return SelectPlanTabCo(planRoot, "TabStaffButton", context);
+                    Button card = FindActiveButtonIn(planRoot, "DealerAssignCard_" + placementId);
+                    if (!ClickActiveButton(card, "assign dealer [" + context + "] " + placementId)) break;
+                    actions.Append("assign_dealer(").Append(placementId).Append(") ");
+                }
+                else if (action == SmokeNightPrepAction.BuyPower)
+                {
+                    yield return SelectPlanTabCo(planRoot, "TabRenovationButton", context);
+                    Button card = FindActiveButtonIn(planRoot, "RenovationCard_electrical");
+                    if (!ClickActiveButton(card, "buy power [" + context + "]")) break;
+                    actions.Append("buy_power ");
+                }
+                // Durumun oturmasi icin kisa bekleme + bir kare.
+                yield return new WaitForSecondsRealtime(0.35f);
+                yield return null;
+                GameSession sa = GameSession.Instance;
+                GameState stateA = sa != null ? sa.State : null;
+                VenueInstanceState venueA = sa != null ? sa.GetActiveVenue() : null;
+                IContentCatalog catalogA = sa != null ? sa.Catalog : null;
+                if (stateA != null && venueA != null && catalogA != null)
+                {
+                    PlanReadinessResult after = PlanReadinessChecker.Evaluate(stateA, venueA, catalogA);
+                    int freshAfter = CountFreshDealerCandidates(stateA);
+                    string afterSig = after.CanOpenNight + "|" + after.MissingDealerCount
+                        + "|" + after.TrashPileCount + "|" + after.PlacedGameTableCount
+                        + "|" + after.ActiveTableCount + "|" + RenovationOkFlag(after) + "|" + freshAfter;
+                    if (action == SmokeNightPrepAction.RefreshCandidates)
+                    {
+                        // QA18 D3: yeni aday listesi rastgele roller icerebilir; Dealer
+                        // gelmeden readiness imzasi degismez. Bu yuzden yenileme
+                        // "ilerleme yok" sayacini artirmaz; kendi deneme butcesi vardir.
+                        stuck = 0;
+                        FileLog("NIGHTPREP[" + context + "] refresh=" + refreshCount + "/"
+                            + NightPrepMaxCandidateRefreshes + " fresh=" + freshAfter
+                            + " missingDealers=" + after.MissingDealerCount
+                            + " pending=[" + DescribePendingCandidates(stateA) + "]");
+                    }
+                    else
+                    {
+                        if (afterSig == signature) stuck++; else stuck = 0;
+                        if (ShouldAbortNightPrepLoop(action, stuck, refreshCount))
+                        {
+                            FileLog("NIGHTPREP[" + context + "] aksiyon ilerleme saglamadi (" + action
+                                + ") sig=" + afterSig + " pending=[" + DescribePendingCandidates(stateA) + "]");
+                            break;
+                        }
                     }
                 }
             }
-            GameSession s = GameSession.Instance;
-            if (candidate != null)
+            var panelNow = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
+            if (panelNow != null)
             {
-                string lbl = ButtonLabel(candidate);
-                candidate.onClick.Invoke();
-                yield return new WaitForSecondsRealtime(0.5f);
-                FileLog("tierflow[" + context + "] hired via plan: " + lbl);
-                yield break;
+                Button gamesTab = FindActiveButtonIn(panelNow.transform, "TabGamesButton");
+                if (gamesTab != null && gamesTab.interactable)
+                {
+                    SafeInvoke(gamesTab, "restore games tab [" + context + "]");
+                    yield return new WaitForSecondsRealtime(0.25f);
+                }
             }
-            var sm = FindInScene<StaffManager>();
-            if (sm != null && s != null && s.State != null && s.State.PendingCandidates.Count > 0)
+            Button openBtn = FindActiveButtonNamed("OpenNightButton");
+            if (openBtn == null)
             {
-                string cid = null;
-                foreach (var pc in s.State.PendingCandidates)
-                    if (pc != null && pc.RoleKind == StaffRoleKind.Dealer) { cid = pc.CandidateId; break; }
-                if (cid == null) cid = s.State.PendingCandidates[0].CandidateId;
-                string vid = s.GetActiveVenue() != null ? s.GetActiveVenue().InstanceId : "";
-                bool ok = sm.HireCandidate(cid, vid, "");
-                FileLog("BUGCTX tierflow direct HireCandidate=" + ok + " cid=" + cid);
-                yield return new WaitForSecondsRealtime(0.4f);
+                Button toggle = FindActiveButtonNamed("PlanToggleButton");
+                if (toggle != null && toggle.interactable)
+                {
+                    SafeInvoke(toggle, "plan toggle open [" + context + "]");
+                    yield return new WaitForSecondsRealtime(0.3f);
+                }
+                openBtn = FindActiveButtonNamed("OpenNightButton");
             }
+            yield return null;
+            GameSession sf = GameSession.Instance;
+            GameState finalState = sf != null ? sf.State : null;
+            VenueInstanceState finalVenue = sf != null ? sf.GetActiveVenue() : null;
+            IContentCatalog finalCatalog = sf != null ? sf.Catalog : null;
+            PlanReadinessResult finalReadiness = finalState != null && finalVenue != null && finalCatalog != null
+                ? PlanReadinessChecker.Evaluate(finalState, finalVenue, finalCatalog) : null;
+            int finalFresh = CountFreshDealerCandidates(finalState);
+            int finalIdle = CountIdleDealers(finalState);
+            bool canOpen = finalReadiness != null && finalReadiness.CanOpenNight;
+            bool openFound = openBtn != null;
+            bool openActive = openBtn != null && openBtn.gameObject.activeInHierarchy;
+            bool openInteractable = openBtn != null && openBtn.interactable;
+            bool ok = loopReady && canOpen && openActive && openInteractable;
+            string detail = "canOpen=" + canOpen + " openBtn=" + openFound + " active=" + openActive
+                + " interactable=" + openInteractable
+                + " actions=" + (actions.Length > 0 ? actions.ToString().Trim() : "none")
+                + " " + FormatNightPrepReadiness(finalReadiness, finalFresh, finalIdle);
+            if (!ok)
+            {
+                detail += " blockers=[" + DescribeNightPrepBlockers(finalReadiness) + "]"
+                    + " pending=[" + DescribePendingCandidates(finalState) + "]";
+                FileLog("BUGCTX night prep FAIL[" + context + "]: " + detail);
+            }
+            FileLog("NIGHTPREP[" + context + "] ready=" + ok + " " + detail);
+            Step("night prep ready [" + context + "]", ok, detail);
         }
 
         private IEnumerator RelocateCo(string pinLabelContains, string confirmCapture, string context)
@@ -2536,6 +3793,11 @@ namespace HouseEdge.SmokeTest
             if (pin != null) pin.onClick.Invoke();
             yield return new WaitForSecondsRealtime(0.7f);
             FileLog("tierflow[" + context + "] pin clicked=" + (pin != null) + " detailBody='" + TextOfObjectNamed("DetailBodyText") + "' lock='" + TextOfObjectNamed("DetailLockText") + "'");
+            // QA18: 08b (tier3) haritada hedef mekan pin'i + detay karti / Relocate
+            // durumunu gosterir; 24 (tier2) ise relocation onay modalini gosterir.
+            // Eskiden ikisi de ayni modal kompozisyonuydu (08b~24 lint duplicate).
+            if (_diagMode && string.IsNullOrEmpty(confirmCapture))
+                yield return Capture("08b_citymap_relocate.png");
             Transform confirmRoot = cityMapPanel != null ? UiLookup.FindChild(cityMapPanel.transform, "RelocationConfirmPanel") : null;
             bool confirmOpen = confirmRoot != null && confirmRoot.gameObject.activeInHierarchy;
             if (!confirmOpen)
@@ -2556,8 +3818,6 @@ namespace HouseEdge.SmokeTest
             if (confirmOpen)
             {
                 if (!string.IsNullOrEmpty(confirmCapture)) yield return Capture(confirmCapture);
-                // r9: 08b gercek tasinma onayini tier3 akisinda cek (tier2 24 karesinden farkli venue).
-                if (_diagMode && string.IsNullOrEmpty(confirmCapture)) yield return Capture("08b_citymap_relocate.png");
                 ClickButtonIn(confirmRoot, "ConfirmButton");
             }
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "Venue", 20f, "tierflow venue " + context);
@@ -2568,10 +3828,10 @@ namespace HouseEdge.SmokeTest
         private IEnumerator RunTierNightCo(string tag, string crowdCapture)
         {
             yield return PlaceHiLoViaModeCo(tag);
-            yield return HireDealerCo(tag);
             var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
-            ClickButtonNamed("CleanTrashButton");
-            yield return new WaitForSecondsRealtime(0.5f);
+            // QA18 D2: tier2/tier3'te de ayni hazirlik yardimcisi (krupiye aday/atama
+            // kartlari, cop temizleme, guc) idempotent calisir; pasif butona basilmaz.
+            yield return PrepareVenueNightCo(tag);
             FileLog("tierflow[" + tag + "] readiness='" + TextOfObjectNamed("ReadinessText") + "' estimate='" + TextOfObjectNamed("TonightEstimateText") + "'");
             int cashBefore = CashOf(GameSession.Instance);
             {
@@ -2599,23 +3859,43 @@ namespace HouseEdge.SmokeTest
                             ?? FindButtonWithAnyText(planPanel != null ? planPanel.transform : null, "Chandelier");
                         if (chBtn != null) { SafeInvoke(chBtn, "tier3 decor select Chandelier"); yield return new WaitForSecondsRealtime(0.7f); }
                         yield return Capture("26c_tier3_decor_selected.png");
-                        yield return PressEscapeKey();
-                        yield return new WaitForSecondsRealtime(0.4f);
+                        // FIX-28: dekor secimi hayalet yerlestirme modunu acar; 26d
+                        // temiz plan karesi icin gercek CANCEL dugmesiyle kapat (Esc
+                        // enjeksiyonu pause acip yerlestirmeyi acik birakabiliyordu).
+                        var plcTier3 = FindInScene<PlacementModeController>();
+                        if (plcTier3 != null && plcTier3.Mode != PlacementInteractionMode.None)
+                        {
+                            if (!ClickButtonNamed("CancelPlacementButton")) plcTier3.CancelPlacement();
+                            yield return new WaitForSecondsRealtime(0.4f);
+                            for (int w = 0; w < 16 && plcTier3.Mode != PlacementInteractionMode.None; w++)
+                                yield return new WaitForSecondsRealtime(0.1f);
+                        }
                         var pauseP2 = FindInScene<PauseSettingsPanel>();
                         if (pauseP2 != null && pauseP2.gameObject.activeInHierarchy)
                         {
-                            FileLog("DIAG tier3 pause open after Esc; closing");
+                            FileLog("DIAG tier3 pause open after cancel; closing");
                             if (!ClickButtonIn(pauseP2.transform, "ResumeButton")) ClickButtonIn(pauseP2.transform, "CloseButton");
                             yield return new WaitForSecondsRealtime(0.5f);
                         }
+                        FileLog("DIAG tier3 26d oncesi placementMode=" + (plcTier3 != null ? plcTier3.Mode.ToString() : "?"));
                         ClickButtonNamed("TabGamesButton");
                         yield return new WaitForSecondsRealtime(0.5f);
                         yield return Capture("26d_tier3_plan_v3.png");
                     }
                 }
             }
-            ClickButtonNamed("OpenNightButton");
+            ClickOpenNightButton("tierflow-" + tag);
             yield return new WaitForSecondsRealtime(1.2f);
+            var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
+            if (nc != null && !nc.IsNightOpen)
+            {
+                float tierOpenWait = 0f;
+                while (tierOpenWait < 2f && !nc.IsNightOpen)
+                {
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    tierOpenWait += 0.25f;
+                }
+            }
             yield return DismissNarrative("tierflow-night-" + tag);
             {
                 var hostNight2 = FindInScene<MiniGamePlayerHost>();
@@ -2626,7 +3906,6 @@ namespace HouseEdge.SmokeTest
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
-            var nc = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
             FileLog("tierflow[" + tag + "] night opened=" + (nc != null && nc.IsNightOpen) + " cashBefore=" + cashBefore);
             ClickButtonNamed("Speed3Button");
             yield return new WaitForSecondsRealtime(5f);
@@ -2656,6 +3935,8 @@ namespace HouseEdge.SmokeTest
                 + (rp != null ? FirstLines(rp.LastBodyText, 6) : "?") + "' cashAfter=" + CashOf(GameSession.Instance));
             if (ReportVisible())
             {
+                // r18 fix: NET kutusu count-up bitmeden kare alinmasin.
+                yield return WaitForReportCountUpCo();
                 // r12 diag: tier2 raporundan Wages satiri kaniti (12d).
                 if (_diagMode && tag == "tier2") yield return Capture("12d_report_wages.png");
                 // r15 diag: tier3 raporundan milestone yildizlari kaniti (12e).
@@ -2682,12 +3963,19 @@ namespace HouseEdge.SmokeTest
             bool spotClicked = ClickButtonNamed(spotButtonName);
             yield return new WaitForSecondsRealtime(0.6f);
             panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            // HCI18-13: Shell el öncesi karesi (05d_shell) START HAND'den ÖNCE alınır;
+            // böylece "Choose a bet and press START HAND." + kilitli kupalar kanıtlanır.
+            // Eskiden kare el başladıktan sonra alınıyor, "Pick a cup to lift." görünüyordu.
+            if (context == "shell")
+            {
+                yield return Capture(captureName);
+            }
             ClickButtonNamed("StartHandButton");
             yield return new WaitForSecondsRealtime(1.2f);
             bool started = panel != null && panel.ActiveSession != null;
             FileLog("demo hand " + context + ": spot=" + spotClicked + " started=" + started
                 + " cash=" + CashOf(GameSession.Instance));
-            yield return Capture(captureName);
+            if (context != "shell") yield return Capture(captureName);
             if (!started) yield break;
             if (context == "craps")
             {
@@ -2729,9 +4017,64 @@ namespace HouseEdge.SmokeTest
             yield return new WaitForSecondsRealtime(0.4f);
         }
 
+        // FIX-28: Gecenin 6+ el oynanmasi (Necmi ufak isleri odulü) icin gercek
+        // dugmelerle minimum bahisli tek adimlik Yuksek Kart eli oynar. Boylece
+        // organik kosu, oyuncunun fiilen yapabilecegi gece akisini izler.
+        private IEnumerator PlayStreetFillerHandCo(string context)
+        {
+            var panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            if (CloseStreetTableIfOpen(panel))
+                yield return new WaitForSecondsRealtime(0.25f);
+            var streetCtrl = FindInScene<StreetNightController>();
+            if (streetCtrl == null || !streetCtrl.IsConfigured)
+            {
+                FileLog("street filler[" + context + "] controller hazir degil");
+                yield break;
+            }
+            ClickButtonNamed("HighCardSpot");
+            yield return new WaitForSecondsRealtime(0.35f);
+            panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            if (panel == null || !IsStreetTableOpen(panel) || panel.SelectedKind != GameKind.HighCard)
+            {
+                FileLog("street filler[" + context + "] HighCard masasi acilmadi kind="
+                    + (panel != null ? panel.SelectedKind.ToString() : "?"));
+                yield break;
+            }
+            for (int step = 0; step < 40 && panel.SelectedBet > StreetGameRules.MinBet; step++)
+                ClickButtonNamed("BetMinusButton");
+            int bet = panel.SelectedBet;
+            ClickButtonNamed("StartHandButton");
+            yield return new WaitForSecondsRealtime(0.6f);
+            if (panel.ActiveSession == null)
+            {
+                FileLog("street filler[" + context + "] el baslamadi bet=" + bet + " cash=" + CashOf(GameSession.Instance));
+                if (CloseStreetTableIfOpen(panel)) yield return new WaitForSecondsRealtime(0.2f);
+                yield break;
+            }
+            var high = panel.ActiveSession as HighCardSession;
+            string choice = high != null && high.PlayerRank >= 8 ? "Lower" : "Higher";
+            Transform actionsRoot = UiLookup.FindChild(panel.transform, "ActionsRoot");
+            Button action = FindButtonContaining(actionsRoot, choice)
+                ?? FindFirstActionButton(panel.transform, null);
+            bool acted = action != null && SafeInvoke(action, "street filler action " + (action != null ? ButtonLabel(action) : context));
+            yield return new WaitForSecondsRealtime(0.5f);
+            FileLog("street filler[" + context + "] bet=" + bet + " choice=" + choice + " acted=" + acted
+                + " cash=" + CashOf(GameSession.Instance));
+            // QA18: 03_street_hand opsiyonel karesi artik yeni bir sokak elinin
+            // sonucu (High Card, iki acik kart + sonuc satiri, aksiyon dugmeleri
+            // temiz). Eskiden ilk Hi-Lo elinin aktif haliydi ve 05b/05g ile
+            // neredeyse ayni kareyi uretiyordu (03~05b, 03~05g lint ERROR).
+            if (!_shotStreetHand && panel != null && IsStreetTableOpen(panel) && panel.ActiveSession == null)
+            {
+                _shotStreetHand = true;
+                yield return Capture("03_street_hand.png");
+            }
+            if (CloseStreetTableIfOpen(panel)) yield return new WaitForSecondsRealtime(0.25f);
+        }
+
         // Sokak Hi-Lo elini gercek aksiyon dugmeleriyle oynar: gorunen karta
-        // gore olasiligi yuksek yona basar, 2 dogru tahmin sonrasi Cash Out yapar
-        // (debug nakit/kestirme degil; oyuncunun karti goren dugme secimi).
+        // gore olasiligi yuksek yona basar; BAL18-01 ile 2. dogru tahmin
+        // oturumu otomatik Cash Out ile kapatir (zorunlu 2 adim tavani).
         private static IEnumerator PlayStreetHandSmart(StreetPlayPanel streetPanel, string context)
         {
             for (int i = 0; i < 16; i++)
@@ -2931,6 +4274,22 @@ namespace HouseEdge.SmokeTest
                 catch (Exception ex) { FileLog("stale save delete err: " + ex.Message); }
             }
             FileLog("stale saves deleted=" + deleted + " (once: " + string.Join(", ", files) + ")");
+        }
+
+        private static Transform FindSlotCard(Transform slotsRoot, string cardName)
+        {
+            if (slotsRoot == null || string.IsNullOrEmpty(cardName)) return null;
+            foreach (Transform t in slotsRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != null && t.name == cardName) return t;
+            }
+            return null;
+        }
+
+        private static Button FindSlotCardButton(Transform slotsRoot, string cardName, string buttonName)
+        {
+            Transform card = FindSlotCard(slotsRoot, cardName);
+            return card != null ? UiLookup.FindComponent<Button>(card, buttonName) : null;
         }
 
         private static Button FindButtonContaining(Transform root, string text)

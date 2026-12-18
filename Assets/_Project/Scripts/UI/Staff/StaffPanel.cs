@@ -59,9 +59,15 @@ namespace HouseEdge.UI
         public const float AssignmentCardRowHeight = 38f;
         public const float AssignmentCardRowSpacing = 3f;
         public const int AssignmentCardMaxRows = 5;
-        public const float AssignmentCardRowsTop = 206f;
+        public const float AssignmentCardRowsTop = 208f;
         public const float AssignmentCardContentLeft = 64f;
         public const float AssignmentCardContentWidth = 640f;
+        // R10-03: atama kartı istatistik kolon başlıkları (ikon+sayı sırasıyla aynı x).
+        public const float AssignmentStatHeaderTop = 192f;
+        public const float AssignmentStatHeaderHeight = 14f;
+        public const float AssignmentStatHeaderFontSize = 12f;
+        public static readonly string[] AssignmentStatHeaders = { "Skill", "Loyalty", "Morale", "Fatigue" };
+        public static readonly float[] AssignmentStatColumnX = { 278f, 334f, 390f, 446f };
 
         /// <summary>Rol ikonu dosya anahtarı (StaffRoleKind sırasıyla aynı).</summary>
         public static string RoleIconSpriteKey(StaffRoleKind kind)
@@ -97,9 +103,11 @@ namespace HouseEdge.UI
         public const float ContentBottomPadding = 16f;
         public const float HeadingHeight = 30f;
         public const float HeadingGap = 2f;
-        public const float SectionGap = 6f;
-        public const float RefreshButtonHeight = 36f;
-        public const float RefreshGap = 6f;
+        // A11Y18-06 RefreshButtonHeight 44 px olduktan sonra 3+3+atama ilk görünümde
+        // 705 px viewport'a sığsın diye bölüm/buton boşlukları 6→4 (toplam 8 px).
+        public const float SectionGap = 4f;
+        public const float RefreshButtonHeight = UiTheme.MinTouchTarget; // A11Y18-06: 44 px hedef
+        public const float RefreshGap = 4f;
         public const float RefreshButtonWidth = 280f;
         public const float InfoRowHeight = 52f;
         public const float LockedLineHeight = 28f;
@@ -143,8 +151,9 @@ namespace HouseEdge.UI
         public const float SummaryFontSize = 20f;
         public const float RowTitleFontSize = 22f;
         public const float CandidateTitleFontSize = 21f;
-        public const float RowBodyFontSize = 17f;
-        public const float CandidateBodyFontSize = 16f;
+        // A11Y18-03: gövde/aday satırları 18 px taban.
+        public const float RowBodyFontSize = 18f;
+        public const float CandidateBodyFontSize = 18f;
         public const float BarLabelFontSize = 18f;
         public const float ActionButtonFontSize = 18f;
         public const float LockedRolesFontSize = 18f;
@@ -171,7 +180,9 @@ namespace HouseEdge.UI
         public const float CardFatigueX = 250f;
         public const float CardActionLeft = 600f;
         public const float CardActionTop = 62f;
-        public const float CardActionHeight = 40f;
+        // A11Y18-06: Assign/Fire dahil tüm personel aksiyonları 44 px yükseklik
+        // (Fire ayrıca onay diyaloğu ister: FireConfirmState).
+        public const float CardActionHeight = UiTheme.MinTouchTarget;
         public const float CardActionGap = 6f;
         public const float CardActionIconSize = 16f;
         public const float CardActionFontSize = 18f;
@@ -220,6 +231,52 @@ namespace HouseEdge.UI
         public static readonly Color HeadingRibbonColor = UiTheme.Hex("F0E4C8");
         public static readonly Color HeadingRibbonTextColor = UiTheme.Ink900;
         public static readonly Color HeadingCountColor = UiTheme.Hex("8A5E14");
+
+        // QA18 C3 / HCI18-27: personel paneli metinleri tek kaynaktan.
+        public const string HiddenTraitLabel = "Trait: reveals after first shift";
+        public const string NoTraitLabel = "No trait";
+        public const string AssignDealerButtonLabel = "Assign";
+        public const string DealerAssignedToast = "Dealer assigned to a free table.";
+        public const string RefreshCandidatesButtonLabel = "New candidates";
+        public const string FireConfirmTitleText = "FIRE STAFF?";
+        public const string FireConfirmConfirmLabel = "Fire";
+        public const string FireConfirmCancelLabel = "Cancel";
+        public const string FiredToast = "Fired.";
+
+        // Onay diyaloğu durumu (saf, test edilebilir): Fire tek başına işten çıkarmaz.
+        public sealed class FireConfirmState
+        {
+            private string _pendingStaffId = "";
+            public bool IsPending { get { return !string.IsNullOrEmpty(_pendingStaffId); } }
+            public string PendingStaffId { get { return _pendingStaffId; } }
+            public bool Request(string staffId)
+            {
+                if (string.IsNullOrEmpty(staffId)) return false;
+                _pendingStaffId = staffId;
+                return true;
+            }
+            public void Cancel() { _pendingStaffId = ""; }
+            public string Confirm()
+            {
+                string id = _pendingStaffId;
+                _pendingStaffId = "";
+                return id;
+            }
+        }
+
+        public static string FormatTraitChipText(StaffTrait trait, bool revealed)
+        {
+            if (!revealed) return HiddenTraitLabel;
+            if (trait == StaffTrait.Unknown) return NoTraitLabel;
+            string name = StaffManager.GetTraitDisplayName(trait, true);
+            return string.IsNullOrEmpty(name) ? NoTraitLabel : name;
+        }
+
+        public static string BuildFireConfirmMessage(string displayName)
+        {
+            string name = string.IsNullOrWhiteSpace(displayName) ? "this staff member" : displayName.Trim();
+            return "Fire " + name + "? This can't be undone.";
+        }
 
         /// <summary>Kaydirma icerigindeki bolum dikdortgenleri (sol-ust orijin).</summary>
         public struct SectionLayout
@@ -292,9 +349,12 @@ namespace HouseEdge.UI
         private Button _openerButton;
         private bool _openerAttached;
         private RectTransform _assignmentCardRoot;
+        private RectTransform _fireConfirmRoot;
+        private readonly FireConfirmState _fireConfirmState = new FireConfirmState();
 
         public bool IsOpen { get { return _isOpen; } }
         public bool IsAssignmentCardOpen { get { return _assignmentCardRoot != null; } }
+        public bool IsFireConfirmOpen { get { return _fireConfirmRoot != null; } }
 
         // ---- 1920x1080 sinir kutusu ve renk yardimcilari (saf, test edilebilir) ----
 
@@ -541,13 +601,34 @@ namespace HouseEdge.UI
             _lastScrollOffset = 0f;
             _snapTarget = -1f;
             _scrollSettleTimer = ScrollSnapDelaySeconds;
+            // A11Y18-01: personel modalı ilk odak + odak tuzağı + Esc (iç kartlar önce kapanır).
+            FocusNavigator.OpenPanel(this, _panelObject != null ? _panelObject : gameObject,
+                null, HandleStaffEscape);
         }
 
         public void Close()
         {
+            FocusNavigator.CloseScope(this);
             CloseAssignmentCard();
+            CloseFireConfirm();
             SetPanelVisible(false);
             _isOpen = false;
+        }
+
+        /// <summary>Esc: açık atama/fire onay kartı varsa onu, yoksa personel panelini kapatır.</summary>
+        private void HandleStaffEscape()
+        {
+            if (_assignmentCardRoot != null)
+            {
+                CloseAssignmentCard();
+                return;
+            }
+            if (_fireConfirmRoot != null)
+            {
+                CloseFireConfirm();
+                return;
+            }
+            Close();
         }
 
         public void Toggle()
@@ -575,6 +656,7 @@ namespace HouseEdge.UI
             if (venue == null) venue = StaffGenerator.FindActiveVenue(state);
             UiLookup.SetText(_summaryText, BuildSummary(state, venue));
             CloseAssignmentCard();
+            CloseFireConfirm();
 
             RebuildRoster(state, catalog);
             RebuildCandidates(state, catalog);
@@ -1205,12 +1287,12 @@ namespace HouseEdge.UI
             UiGameCards.Place(roleChip, CardRoleChipX, CardNameTop, roleChip.sizeDelta.x, CardChipHeight);
             ApplyChipIconArt(roleChip, FindRoleSprite(member.RoleKind));
 
-            // Gizli ozellik: acik ise adi, kapali ise altin "?" rozeti.
+            // Gizli ozellik: acik ise ad + kisa aciklama, kapali ise ne zaman acilacagi yazar.
             bool traitRevealed = member.TraitRevealed;
-            string traitName = StaffManager.GetTraitDisplayName(member.HiddenTrait, traitRevealed);
-            string traitText = traitRevealed && !string.IsNullOrEmpty(traitName) ? traitName : "Trait ?";
+            bool traitKnown = traitRevealed && member.HiddenTrait != StaffTrait.Unknown;
+            string traitText = FormatTraitChipText(member.HiddenTrait, traitRevealed);
             RectTransform traitChip = UiGameCards.Chip(row.transform, "TraitChip",
-                GameIcon.Sparkle, traitText, traitRevealed ? ChipTone.Gold : ChipTone.Muted, 16f, CardChipHeight,
+                GameIcon.Sparkle, traitText, traitKnown ? ChipTone.Gold : ChipTone.Muted, 16f, CardChipHeight,
                 UiGameCards.MinTraitChip);
             UiGameCards.Place(traitChip, CardTraitChipX, CardNameTop, traitChip.sizeDelta.x, CardChipHeight);
             ApplyChipIconArt(traitChip, traitRevealed ? FindTraitSprite(member.HiddenTrait) : null);
@@ -1288,12 +1370,12 @@ namespace HouseEdge.UI
 
             if (member.RoleKind == StaffRoleKind.Dealer)
             {
-                Button assignButton = CreateCardButton(row.transform, "AssignButton", "Table", GameIcon.Table,
-                    ChipTone.Cream, x, ActionButtonWidth("Table"), delegate
+                Button assignButton = CreateCardButton(row.transform, "AssignButton", AssignDealerButtonLabel, GameIcon.Table,
+                    ChipTone.Cream, x, ActionButtonWidth(AssignDealerButtonLabel), delegate
                     {
                         AudioManager.Click();
                         StaffOk(EnsureStaffManager() != null && EnsureStaffManager().TryAssignDealerToFreeTable(staffId),
-                            "Dealer seated at a free table.");
+                            DealerAssignedToast);
                     });
                 x += assignButton.GetComponent<RectTransform>().sizeDelta.x + CardActionGap;
             }
@@ -1315,7 +1397,8 @@ namespace HouseEdge.UI
                 ActionButtonWidth("Fire"), delegate
                 {
                     AudioManager.Click();
-                    StaffOk(EnsureStaffManager() != null && EnsureStaffManager().FireStaff(staffId), "Fired.");
+                    // HCI18-28: yanlislikla isten cikarmayi onle; once onay diyalogu.
+                    if (_fireConfirmState.Request(staffId)) OpenFireConfirm(member);
                 });
         }
 
@@ -1394,7 +1477,8 @@ namespace HouseEdge.UI
             _candidateRowCount = 0;
             if (state.PendingCandidates == null || state.PendingCandidates.Count == 0)
             {
-                CreateInfoRow(_candidateRoot, "No candidates yet — press New candidates (needs an active venue).");
+                CreateInfoRow(_candidateRoot, "No candidates yet — press " + RefreshCandidatesButtonLabel
+                    + " (needs an active venue).");
                 return;
             }
             for (int i = 0; i < state.PendingCandidates.Count; i++)
@@ -1465,7 +1549,7 @@ namespace HouseEdge.UI
             UiGameCards.Place(nightChip, cursor, 34f, nightChip.sizeDelta.x, CardChipHeight);
 
             RectTransform traitChip = UiGameCards.Chip(row.transform, "TraitChip", GameIcon.Sparkle,
-                "Hidden trait", ChipTone.Muted, 16f, CardChipHeight, UiGameCards.MinTraitChip);
+                HiddenTraitLabel, ChipTone.Muted, 16f, CardChipHeight, UiGameCards.MinTraitChip);
             UiGameCards.Place(traitChip, CardTextLeft, 62f, traitChip.sizeDelta.x, CardChipHeight);
 
             Button hireButton = CreateCardButton(row.transform, "HireButton", "Hire", GameIcon.Check,
@@ -1760,7 +1844,7 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// Kart eylem düğmesi: ikon + etiket, 40 px yüksek kapsül. Krem ikincil,
+        /// Kart eylem düğmesi: ikon + etiket, 44 px yüksek kapsül. Krem ikincil,
         /// yeşil olumlu, kırmızı tehlike. Tümü hover'da hafif büyür.
         /// </summary>
         private static Button CreateCardButton(Transform parent, string name, string labelText, GameIcon icon,
@@ -1932,6 +2016,88 @@ namespace HouseEdge.UI
             }
         }
 
+        private void CloseFireConfirm()
+        {
+            _fireConfirmState.Cancel();
+            if (_fireConfirmRoot != null)
+            {
+                Destroy(_fireConfirmRoot.gameObject);
+                _fireConfirmRoot = null;
+            }
+        }
+
+        /// <summary>
+        /// HCI18-28: Fire için onay diyaloğu. Onaylanmadan personel işten çıkarılmaz;
+        /// Cancel / kapatma hiçbir şeyi değiştirmez, Fire mevcut davranışı çağırır.
+        /// </summary>
+        private void OpenFireConfirm(StaffMemberState member)
+        {
+            if (member == null)
+            {
+                _fireConfirmState.Cancel();
+                return;
+            }
+            CloseAssignmentCard();
+            if (_fireConfirmRoot != null)
+            {
+                Destroy(_fireConfirmRoot.gameObject);
+                _fireConfirmRoot = null;
+            }
+            Transform parent = _panelObject != null ? _panelObject.transform : transform;
+            var root = new GameObject("FireConfirmRoot", typeof(RectTransform), typeof(Image));
+            root.transform.SetParent(parent, false);
+            var rootRect = root.GetComponent<RectTransform>();
+            rootRect.anchorMin = Vector2.zero;
+            rootRect.anchorMax = Vector2.one;
+            rootRect.offsetMin = Vector2.zero;
+            rootRect.offsetMax = Vector2.zero;
+            var scrim = root.GetComponent<Image>();
+            scrim.color = new Color(UiTheme.Navy900.r, UiTheme.Navy900.g, UiTheme.Navy900.b, 0.72f);
+            scrim.raycastTarget = true;
+            _fireConfirmRoot = rootRect;
+
+            var card = new GameObject("FireConfirmCard", typeof(RectTransform), typeof(Image));
+            card.transform.SetParent(root.transform, false);
+            var cardRect = card.GetComponent<RectTransform>();
+            cardRect.anchorMin = new Vector2(0.5f, 0.5f);
+            cardRect.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRect.pivot = new Vector2(0.5f, 0.5f);
+            cardRect.anchoredPosition = Vector2.zero;
+            cardRect.sizeDelta = new Vector2(620f, 300f);
+            var bg = card.GetComponent<Image>();
+            bg.sprite = null;
+            bg.color = UiTheme.Hex("162232");
+            bg.raycastTarget = false;
+            var outline = card.AddComponent<Outline>();
+            outline.effectColor = UiTheme.GoldBorder;
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            TextMeshProUGUI title = UiGameCards.Label(card.transform, "FireConfirmTitle", FireConfirmTitleText,
+                26f, UiTheme.Gold400, true, TextAlignmentOptions.Center, 16f);
+            UiGameCards.Place(title.rectTransform, 24f, 26f, 572f, 40f);
+            TextMeshProUGUI body = UiGameCards.Label(card.transform, "FireConfirmBody",
+                BuildFireConfirmMessage(member.DisplayName), 20f, UiTheme.Light100, false,
+                TextAlignmentOptions.Center, 14f);
+            UiGameCards.Place(body.rectTransform, 34f, 86f, 552f, 110f);
+
+            string staffId = member.StaffId;
+            CreateAssignmentCardButton(card.transform, "FireConfirmCancelButton", FireConfirmCancelLabel,
+                96f, 224f, 200f, 48f, UiTheme.Cream100, UiTheme.Ink900, true, delegate
+                {
+                    AudioManager.Click();
+                    CloseFireConfirm();
+                });
+            CreateAssignmentCardButton(card.transform, "FireConfirmButton", FireConfirmConfirmLabel,
+                324f, 224f, 200f, 48f, UiTheme.Red600, UiTheme.Cream100, true, delegate
+                {
+                    AudioManager.Click();
+                    string confirmed = _fireConfirmState.Confirm();
+                    CloseFireConfirm();
+                    if (string.IsNullOrEmpty(confirmed)) return;
+                    StaffOk(EnsureStaffManager() != null && EnsureStaffManager().FireStaff(confirmed), FiredToast);
+                });
+        }
+
         /// <summary>
         /// V48 / WP-17: atama satırına tıklanınca P12-19 atama kartı (düz doku, 16:10)
         /// açılır; uygun personel stat/trait ikonlarıyla listelenir, Assign/Current/Cancel.
@@ -1994,9 +2160,17 @@ namespace HouseEdge.UI
             }
             string currentId = current != null ? current.StaffId : "";
             TextMeshProUGUI currentLabel = UiGameCards.Label(root.transform, "Current",
-                "Current: " + (current != null ? current.DisplayName : "none"), 15f, UiTheme.PaperInk, true,
+                "Current: " + (current != null ? current.DisplayName : "none"), 14f, UiTheme.PaperInk, true,
                 TextAlignmentOptions.Left, 12f);
-            UiGameCards.Place(currentLabel.rectTransform, 68f, 180f, 608f, 24f);
+            UiGameCards.Place(currentLabel.rectTransform, 68f, 172f, 608f, 20f);
+            for (int h = 0; h < AssignmentStatHeaders.Length; h++)
+            {
+                TextMeshProUGUI header = UiGameCards.Label(root.transform, "StatHeader" + h,
+                    AssignmentStatHeaders[h], AssignmentStatHeaderFontSize, UiTheme.Ink600, true,
+                    TextAlignmentOptions.Left, 11f);
+                UiGameCards.Place(header.rectTransform, AssignmentStatColumnX[h], AssignmentStatHeaderTop,
+                    54f, AssignmentStatHeaderHeight);
+            }
 
             var eligible = new List<StaffMemberState>();
             if (state.Staff != null)
@@ -2079,10 +2253,10 @@ namespace HouseEdge.UI
                 UiGameCards.Place(traitLabel.rectTransform, 194f, 8f, 82f, 22f);
             }
 
-            AddAssignmentStat(rowRect, "Skill", StatSkill, member.Skill, 278f);
-            AddAssignmentStat(rowRect, "Loyalty", StatLoyalty, member.Loyalty, 334f);
-            AddAssignmentStat(rowRect, "Morale", StatMorale, member.Morale, 390f);
-            AddAssignmentStat(rowRect, "Fatigue", StatFatigue, member.Fatigue, 446f);
+            AddAssignmentStat(rowRect, "Skill", StatSkill, member.Skill, AssignmentStatColumnX[0]);
+            AddAssignmentStat(rowRect, "Loyalty", StatLoyalty, member.Loyalty, AssignmentStatColumnX[1]);
+            AddAssignmentStat(rowRect, "Morale", StatMorale, member.Morale, AssignmentStatColumnX[2]);
+            AddAssignmentStat(rowRect, "Fatigue", StatFatigue, member.Fatigue, AssignmentStatColumnX[3]);
 
             bool isCurrent = !string.IsNullOrEmpty(currentId)
                 && string.Equals(currentId, member.StaffId, System.StringComparison.Ordinal);
@@ -2325,6 +2499,11 @@ namespace HouseEdge.UI
             _candidateRoot = UiLookup.FindChild(transform, "CandidateListRoot");
             _assignmentRoot = UiLookup.FindChild(transform, "AssignmentListRoot");
             _refreshButton = UiLookup.FindChild(transform, "RefreshCandidatesButton");
+            if (_refreshButton != null)
+            {
+                TextMeshProUGUI refreshLabel = UiLookup.FindText(_refreshButton, "Label");
+                UiLookup.SetText(refreshLabel, RefreshCandidatesButtonLabel);
+            }
             EnsureHeadingRibbons();
             ConfigureListSpacing(_rosterRoot);
             ConfigureListSpacing(_candidateRoot);

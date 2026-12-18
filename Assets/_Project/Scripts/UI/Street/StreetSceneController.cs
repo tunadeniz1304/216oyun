@@ -101,6 +101,12 @@ namespace HouseEdge.UI
         public static readonly Color PlaqueFillColor = new Color(0.086f, 0.133f, 0.204f, 0.92f);
         public static readonly Color PlaqueTextColor = new Color(0.957f, 0.945f, 0.910f, 1f);
         public static readonly Color PlaqueBorderColor = new Color(0.741f, 0.627f, 0.408f, 0.92f);
+        // HCI18-08: tıklanamayan NPC (Kara Necmi) plaketi, oyuncuya tıklanabilir
+        // oyun noktalarından ayırt edilsin diye altın çerçevesiz/çivisiz, soğuk
+        // çelik dolgulu ve soluk metinli ayrı bir stil kullanır.
+        public static readonly Color NpcPlaqueFillColor = new Color(0.105f, 0.135f, 0.185f, 0.82f);
+        public static readonly Color NpcPlaqueTextColor = new Color(0.80f, 0.84f, 0.88f, 1f);
+        public static readonly Color NpcPlaqueBorderColor = new Color(0.46f, 0.52f, 0.59f, 0.60f);
         // Görsel düzeltme: Necmi'nin adı da diğer noktalar gibi ayak hizasının
         // hemen altında durur (havada asılı UI çipi görünümü yerine zemine basan plaket).
         public static readonly Rect NecmiLabelRect = new Rect(921f, 700f, 180f, SpotLabelHeight);
@@ -226,6 +232,18 @@ namespace HouseEdge.UI
             Rect npcVisible;
             float foot;
             Rect npcRect = AnchoredCharacter(npcKey, npcGroundX, npcGroundY, out npcVisible, out foot);
+            // HCI18-07: tooltip kuyruğu kendi prop'una baksın; kartı sabit x'e
+            // koymak yerine prop görünür alanının yatay merkezine ortala.
+            // Tooltip tutorial ipucu kapsülüyle dikeyde kesişiyorsa (High Card)
+            // kapsülün sağına 8 px nefesle kaydır ki HUD örtülmesin.
+            float tooltipX = propVisible.center.x - TooltipWidth * 0.5f;
+            if (tooltipRect.y < HintRect.yMax && tooltipRect.y + TooltipHeight > HintRect.yMin
+                && tooltipX < HintRect.xMax + 8f && tooltipX + TooltipWidth > HintRect.xMin)
+            {
+                tooltipX = HintRect.xMax + 8f;
+            }
+            tooltipX = Mathf.Clamp(tooltipX, 16f, ReferenceWidth - 16f - TooltipWidth);
+            var anchoredTooltip = new Rect(tooltipX, tooltipRect.y, TooltipWidth, TooltipHeight);
             float shadowWidth = Mathf.Max(64f, propVisible.width * 1.18f + 22f);
             float contactWidth = Mathf.Max(34f, propVisible.width * 0.78f);
             return new StreetSpotLayout
@@ -249,7 +267,7 @@ namespace HouseEdge.UI
                 NpcVisibleRect = npcVisible,
                 LabelRect = labelRect,
                 PlayBalloonRect = PlayBalloonRectFor(labelRect),
-                TooltipRect = tooltipRect
+                TooltipRect = anchoredTooltip
             };
         }
 

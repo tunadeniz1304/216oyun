@@ -3,6 +3,7 @@
     "rootNamespace": "HouseEdge.Tests",
     "references": [
         "HouseEdge.Runtime",
+        "HouseEdge.Editor",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",

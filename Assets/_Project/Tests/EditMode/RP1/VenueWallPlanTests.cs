@@ -91,8 +91,11 @@ namespace HouseEdge.Tests.RP1
                 {
                     Assert.GreaterOrEqual(room.GridX, 0);
                     Assert.GreaterOrEqual(room.GridY, 0);
-                    for (int y = 0; y < room.Height; y++) rows.Add(room.GridY + y);
-                    for (int x = 0; x < room.Width; x++) columns.Add(room.GridX + x);
+                    // T1 paravanı x=2'de başlar. Sol duvarı ana salonu keser.
+                    if (room.GridX == 0)
+                        for (int y = 0; y < room.Height; y++) rows.Add(room.GridY + y);
+                    if (room.GridY == 0)
+                        for (int x = 0; x < room.Width; x++) columns.Add(room.GridX + x);
                 }
                 foreach (VenueWallRun run in VenueWallPlanner.BuildWallRuns(rooms))
                 {
@@ -131,7 +134,7 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
-        public void WallRuns_KeepShortExteriorSteps_ButSkipEdgesFacingInteriorGaps()
+        public void WallRuns_KeepShortAxisEdges_ButSkipShortRecessesAndInteriorGaps()
         {
             var rooms = new[]
             {
@@ -140,8 +143,9 @@ namespace HouseEdge.Tests.RP1
                 new RoomLayout(RoomKind.ToiletCloakroom, "toilet_cloakroom", 10, 0, 2, 4)
             };
             var runs = VenueWallPlanner.BuildWallRuns(rooms);
-            Assert.IsTrue(runs.Exists(r => r.Room == RoomKind.Bar && r.Left
-                && r.GridY == -1 && r.Length == 1));
+            Assert.IsFalse(runs.Exists(r => r.Room == RoomKind.Bar && r.Left));
+            Assert.IsTrue(runs.Exists(r => r.Room == RoomKind.Bar && !r.Left
+                && r.GridY == -1 && r.Length == 4));
             Assert.IsTrue(runs.Exists(r => r.Room == RoomKind.ToiletCloakroom && !r.Left
                 && r.Length == 2));
             Assert.IsFalse(runs.Exists(r => r.Room == RoomKind.ToiletCloakroom && r.Left));

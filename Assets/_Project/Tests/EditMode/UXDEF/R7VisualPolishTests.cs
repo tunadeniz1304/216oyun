@@ -212,7 +212,7 @@ namespace HouseEdge.Tests.UXDEF
             string sanitized = CharacterCreationPanel.FormatSummaryLine(draft);
             Assert.That(sanitized, Does.Not.Contain("Smoke"));
             Assert.That(sanitized, Does.Not.Contain("Unnamed"));
-            Assert.That(sanitized, Does.StartWith("Lucky Tony \"Tony\" · "));
+            Assert.That(sanitized, Does.StartWith("Lucky Tony · "));
             Assert.That(sanitized, Does.Contain("Venue: Back Room"));
             Assert.That(CityMapPanel.SanitizePlayerDisplayName("Smoke Tester"), Is.EqualTo("Lucky Tony"));
             Assert.That(CityMapPanel.SanitizePlayerDisplayName("Rival Boss"), Is.EqualTo("Rival Boss"));

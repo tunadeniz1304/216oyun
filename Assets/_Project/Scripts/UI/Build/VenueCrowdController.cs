@@ -445,8 +445,17 @@ namespace HouseEdge.UI
                     view = obj.AddComponent<VenueStatusBalloonView>();
                     _balloonsByPlacement[info.PlacementId] = view;
                 }
+                float clampMinX = float.NegativeInfinity;
+                float clampMaxX = float.PositiveInfinity;
+                if (_snapshot != null)
+                {
+                    VenueLayout layout = VenueLayoutDefaults.GetLayout(_snapshot.Tier);
+                    clampMinX = layout.MinX;
+                    clampMaxX = layout.MaxX;
+                }
                 view.Configure(info.PlacementId, info.Status,
-                    origin + new Vector3(info.WorldX, info.WorldY, 0f), info.SortingOrder);
+                    origin + new Vector3(info.WorldX, info.WorldY, 0f), info.SortingOrder,
+                    origin.x + clampMinX, origin.x + clampMaxX);
             }
             var stale = new List<string>();
             foreach (KeyValuePair<string, VenueStatusBalloonView> pair in _balloonsByPlacement)

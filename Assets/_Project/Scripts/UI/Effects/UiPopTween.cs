@@ -117,6 +117,7 @@ namespace HouseEdge.UI
         /// <summary>1.0 → 1.15 → 1.0 pop (varsayılan 0.2 sn).</summary>
         public void PlayPulse(float amplitude = -1f, float duration = -1f)
         {
+            if (A11ySettings.ReduceMotion) return;
             if (!_captured) Capture();
             if (amplitude >= 0f) pulseAmplitude = amplitude;
             if (duration > 0f) pulseDuration = duration;
@@ -127,6 +128,14 @@ namespace HouseEdge.UI
         /// <summary>Panel/modal açılışı: ölçek 0.98 → 1.0 + alfa 0 → 1 (0.18 sn).</summary>
         public void PlayPanelIntro(float duration = -1f, bool fade = true)
         {
+            if (A11ySettings.ReduceMotion)
+            {
+                if (!_captured) Capture();
+                transform.localScale = _baseScale;
+                if (_canvasGroup != null) _canvasGroup.alpha = 1f;
+                _introActive = false;
+                return;
+            }
             if (!_captured) Capture();
             _introActive = true;
             _introElapsed = 0f;
@@ -143,6 +152,7 @@ namespace HouseEdge.UI
         /// <summary>CAUGHT! / baskın sarsıntısı: genlik piksel, süre sn.</summary>
         public void PlayShake(float amplitudePixels, float durationSeconds = 0.18f)
         {
+            if (A11ySettings.ReduceMotion) return;
             if (!_captured) Capture();
             _basePosition = transform.localPosition;
             _shakeAmplitude = amplitudePixels;
@@ -153,6 +163,22 @@ namespace HouseEdge.UI
 
         private void Update()
         {
+            if (A11ySettings.ReduceMotion)
+            {
+                if (_introActive || _pulseActive || _shakeActive)
+                {
+                    _introActive = false;
+                    _pulseActive = false;
+                    _shakeActive = false;
+                    if (_captured)
+                    {
+                        transform.localScale = _baseScale;
+                        transform.localPosition = _basePosition;
+                    }
+                    if (_canvasGroup != null) _canvasGroup.alpha = 1f;
+                }
+                return;
+            }
             float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
 
             if (_introActive)

@@ -8,6 +8,7 @@ using HouseEdge.Simulation;
 using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HouseEdge.UI
 {
@@ -94,6 +95,14 @@ namespace HouseEdge.UI
         public const float CloseTop = 598f;
         public const float CloseWidth = 280f;
         public const float CloseHeight = 56f;
+        // HCI18-30: tek başlık (modal başlığı) + tek birincil CTA (CLOSE); iç başlık/tablo
+        // başlığı ve altın LIVE rozeti kaldırıldı — rozet ikincil bilgi çipidir.
+        public const string PrimaryCtaLabel = "CLOSE";
+        public const bool ShowDuplicateInnerHeading = false;
+        public const bool ShowTableHeading = false;
+        public static readonly Color BadgeInfoBackground = UiTheme.Navy700;
+        public static readonly Color BadgeInfoBorder = UiTheme.GoldBorder;
+        public static readonly Color BadgeInfoTextColor = UiTheme.Gold400;
 
         public static readonly Color EmptyTableSurface = UiTheme.Hex("111A28");
         public static readonly Color EmptyTableRowSurface = UiTheme.Hex("1C2D3F");
@@ -102,7 +111,11 @@ namespace HouseEdge.UI
         public static readonly Color EmptyTitleColor = UiTheme.Gold400;
         public static readonly Color EmptyBodyColor = UiTheme.ModalBodyText;
         public static readonly Color EmptyVenueNameColor = UiTheme.Light100;
-        public static readonly Color EmptyPlayerNameColor = UiTheme.Gold400;
+        // A11Y18-05: seçili oyuncu satırı metni krem (#F4F1E8; ölçülen satır zemini
+        // #6C572D üzerinde 6.12:1 — eski altın 4.22:1 kalıyordu).
+        public static readonly Color EmptyPlayerNameColor = UiTheme.Cream100;
+        /// <summary>Ölçülen seçili oyuncu satırı zemini (ekran karesi #6C572D) — kontrast testi.</summary>
+        public static readonly Color SelectedPlayerRowComposedSurface = UiTheme.Hex("6C572D");
 
         /// <summary>Bos durum onizleme satiri (saf veri; EditMode testleri).</summary>
         public struct RankingPreviewRow
@@ -450,19 +463,35 @@ namespace HouseEdge.UI
                 _emptyTitleText.text = EmptyTitleText;
                 _emptyTitleText.characterSpacing = 1f;
                 _emptyTitleText.color = EmptyTitleColor;
+                // HCI18-30: modal başlığı tek net başlık; aynı metni tekrar eden iç başlık gizlenir.
+                if (_emptyTitleText.gameObject.activeSelf) _emptyTitleText.gameObject.SetActive(false);
             }
             Transform table = UiLookup.FindChild(emptyRoot, "TablePreview");
             _tablePreview = table;
             _tableTitleText = table != null ? UiLookup.FindText(table, "TableTitle") : null;
             _tablePostedText = table != null ? UiLookup.FindText(table, "TablePostedText") : null;
+            if (_tableTitleText != null && _tableTitleText.gameObject.activeSelf)
+                _tableTitleText.gameObject.SetActive(false);
             _badgeText = UiLookup.FindText(emptyRoot, "FirstTableBadge/FirstTableBadgeText");
             if (_badgeText != null)
             {
-                // FIX-26: snapshot rozeti ("WEEK 1 · POSTED NIGHT 7") 330 px altin
-                // kapsüle sigsin diye 20 -> 15 px otomatik kucultme.
+                // FIX-26: snapshot rozeti ("WEEK 1 · POSTED NIGHT 7") 330 px kapsüle sigsin.
+                // HCI18-30: altin buton gorunumu yerine ikincil bilgi cipi (lacivert zemin,
+                // altin cerceve, altin metin); tek birincil CTA CLOSE kalir.
                 _badgeText.enableAutoSizing = true;
                 _badgeText.fontSizeMax = BadgeFontSize;
                 _badgeText.fontSizeMin = 15f;
+                _badgeText.color = BadgeInfoTextColor;
+                Transform badgeRoot = _badgeText.transform.parent;
+                Image badgeImage = badgeRoot != null ? badgeRoot.GetComponent<Image>() : null;
+                if (badgeImage != null)
+                {
+                    badgeImage.color = BadgeInfoBackground;
+                    Outline badgeOutline = badgeRoot.GetComponent<Outline>();
+                    if (badgeOutline == null) badgeOutline = badgeRoot.gameObject.AddComponent<Outline>();
+                    badgeOutline.effectColor = BadgeInfoBorder;
+                    badgeOutline.effectDistance = new Vector2(1.5f, -1.5f);
+                }
             }
             if (_tableTitleText != null) _tableTitleText.text = LiveTableTitleText;
             // V64: eski prefab'daki 5. REP kolonu/kolon hucresi calisma aninda da gizlenir.
@@ -740,10 +769,13 @@ namespace HouseEdge.UI
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             SetVisualsVisible(true);
             IsVisible = true;
+            // A11Y18-01: sıralama modalı ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, gameObject, null, delegate { Hide(); });
         }
 
         public void Hide()
         {
+            FocusNavigator.CloseScope(this);
             _pendingSnapshot = null;
             RestoreBackgroundNodes();
             SetVisualsVisible(false);
@@ -800,6 +832,7 @@ namespace HouseEdge.UI
                     if (!gameObject.activeSelf) gameObject.SetActive(true);
                     SetVisualsVisible(true);
                     IsVisible = true;
+                    FocusNavigator.OpenPanel(this, gameObject, null, delegate { Hide(); });
                 }
                 return;
             }

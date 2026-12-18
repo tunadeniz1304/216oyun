@@ -44,7 +44,10 @@ namespace HouseEdge.UI
         public const float CategoryPlateHeight = 34f;
         public const float CategoryPlateWidth = 300f;
         public const float ContentLeft = 416f;
-        public const float ContentRightGap = 28f;
+        // ART18-09: sağ içerik güvenli payı 48 px; kâğıt dokusunun sağ köşe
+        // süsleri panelin sağ güvenli bandında kalır, seçenek satırlarının/
+        // metinlerin üstüne binmez.
+        public const float ContentRightGap = 48f;
         public const float TitleTop = 54f;
         public const float TitleHeight = 74f;
         public const float TitleRightGap = 78f;
@@ -82,14 +85,16 @@ namespace HouseEdge.UI
         public const float TitleFontSize = 28f;
         public const float TitleFontSizeMin = 22f;
         public const float BodyFontSize = 19f;
-        public const float BodyFontSizeMin = 15f;
+        public const float BodyFontSizeMin = 16f;
         public const float ChoiceTitleFontSize = 18f;
-        public const float ChoiceTitleFontSizeMin = 15f;
-        public const float ChoiceEffectFontSize = 15f;
-        public const float ChoiceEffectFontSizeMin = 13f;
+        public const float ChoiceTitleFontSizeMin = 16f;
+        // A11Y18-03: karar etki satırı 15 (min 13) → 16 px taban; kategori 14 → 16.
+        public const float ChoiceEffectFontSize = 16f;
+        public const float ChoiceEffectFontSizeMin = 16f;
         public const float SpeakerFontSize = 20f;
-        public const float SpeakerFontSizeMin = 15f;
-        public const float CategoryFontSize = 14f;
+        public const float SpeakerFontSizeMin = 16f;
+        public const float CategoryFontSize = 16f;
+        public const float CategoryFontSizeMin = 14f;
         public const float CloseFontSize = 22f;
         public const float FadeInSeconds = 0.15f;
 
@@ -117,15 +122,20 @@ namespace HouseEdge.UI
         public const float EffectIconSize = 16f;
         public const float EffectIconGap = 3f;
         public const float EffectEntryGap = 10f;
-        // Kâğıt dokusu koyu lacivertle çarpılır (P12-23 krem doku × tint = lacivert
-        // seçenek kartı; Light100 metin kontrastı korunur).
+        // ART18-09: kâğıt dokusu artık seçenek satırlarına uygulanmaz (her satıra
+        // kopyalanan altın köşe süsleri koyu tintte siyah leke gibi okunuyordu).
+        // Doku tek bir arka plan katmanıdır; tint açıldı (0.30/0.32/0.38) ki kâğıt
+        // damarı görünür olsun, Light100/Gold400 kontrastı ≥4.5:1 korunur.
+        // Sabitler geriye uyum/fallback için tutulur.
         public static readonly Color ChoicePaperUsableTint = new Color(0.185f, 0.255f, 0.375f, 1f);
         public static readonly Color ChoicePaperDisabledTint = new Color(0.105f, 0.155f, 0.225f, 1f);
-        public static readonly Color PaperBackdropTint = new Color(0.135f, 0.19f, 0.29f, 1f);
-        public const float PaperBackdropLeft = ContentLeft - 12f;
-        public const float PaperBackdropTop = 42f;
-        public const float PaperBackdropRight = 20f;
-        public const float PaperBackdropBottom = 20f;
+        public static readonly Color PaperBackdropTint = new Color(0.30f, 0.32f, 0.38f, 1f);
+        public const float PaperBackdropLeft = 0f;
+        public const float PaperBackdropTop = 0f;
+        public const float PaperBackdropRight = 0f;
+        public const float PaperBackdropBottom = 0f;
+        public const float PaperCornerSafeMargin = 48f;
+        public const bool PaperTextureOnChoiceRows = false;
 
         /// <summary>Etki kaynağı → etki ikonu dosya anahtarı (Risk bilinmeyen/kredi).</summary>
         public static string EffectIconKeyFor(ResourceKind resource)
@@ -149,10 +159,14 @@ namespace HouseEdge.UI
         {
             Color positive = new Color32(0x7b, 0xe4, 0x95, 0xFF);
             Color negative = new Color32(0xff, 0x8a, 0x7a, 0xFF);
-            if (entry == null) return positive;
+            // A11Y18-08: renk korlugu paleti acikken yesil/kirmizi ciftler mavi/turuncuya doner.
+            bool cvd = A11ySettings.Colorblind;
+            if (entry == null) return cvd ? UiA11y.MapColor(positive) : positive;
             if (entry.Resource == ResourceKind.Heat)
-                return entry.Amount > 0f ? negative : positive;
-            return entry.IsPositive ? positive : negative;
+                return cvd ? UiA11y.MapColor(entry.Amount > 0f ? negative : positive)
+                    : (entry.Amount > 0f ? negative : positive);
+            Color chosen = entry.IsPositive ? positive : negative;
+            return cvd ? UiA11y.MapColor(chosen) : chosen;
         }
 
         /// <summary>Etki ikonu için satır metni: "Cash -$180", "Heat +5".</summary>
@@ -160,7 +174,11 @@ namespace HouseEdge.UI
         {
             if (entry == null) return "";
             string signed = entry.SignedText ?? "";
-            return string.IsNullOrEmpty(signed) ? entry.Label ?? "" : (entry.Label ?? "") + " " + signed;
+            string text = string.IsNullOrEmpty(signed) ? entry.Label ?? "" : (entry.Label ?? "") + " " + signed;
+            // A11Y18-08: renk korlugu modunda anlam renkten bagimsiz bir sembolle de tasinir.
+            if (!A11ySettings.Colorblind || string.IsNullOrEmpty(text)) return text;
+            if (text.IndexOf('+') >= 0 || text.IndexOf('-') >= 0 || text.IndexOf('\u2212') >= 0) return text;
+            return text + (entry.IsPositive ? " " + UiA11y.GlyphPositive : " " + UiA11y.GlyphNegative);
         }
 
         public static readonly string[] ArtSpriteKeys =
@@ -868,7 +886,7 @@ namespace HouseEdge.UI
             {
                 _categoryText.fontSize = CategoryFontSize;
                 _categoryText.fontSizeMax = CategoryFontSize;
-                _categoryText.fontSizeMin = 11f;
+                _categoryText.fontSizeMin = CategoryFontSizeMin;
                 _categoryText.enableAutoSizing = true;
                 _categoryText.color = UiTheme.Gold400;
                 _categoryText.characterSpacing = 2.5f;
@@ -964,10 +982,13 @@ namespace HouseEdge.UI
             if (_tween == null) _tween = UiPopTween.Ensure(gameObject);
             if (_tween != null) _tween.PlayPanelIntro(FadeInSeconds, true);
             if (_nightController != null) _nightController.TryEnterDecisionEvent();
+            // A11Y18-01: karar kartı ilk odak + odak tuzağı + Esc ile kapatma.
+            FocusNavigator.OpenPanel(this, gameObject, null, delegate { Dismiss(); });
         }
 
         public void Hide()
         {
+            FocusNavigator.CloseScope(this);
             _showRequested = false;
             _outcomeShowing = false;
             _currentDefinition = null;
@@ -1063,19 +1084,9 @@ namespace HouseEdge.UI
             rowRect.pivot = new Vector2(0.5f, 1f);
             rowRect.sizeDelta = new Vector2(0f, height);
             var image = row.GetComponent<Image>();
-            // INT-MODALS (P12-23): kâğıt dokusu 9-slice koyu lacivert tint ile;
-            // sprite yoksa eski düz lacivert zemin fallback'i.
-            Sprite paper = ResolveArtSprite(PaperTextureKey);
-            if (paper != null)
-            {
-                image.sprite = paper;
-                image.type = Image.Type.Sliced;
-                image.color = usable ? ChoicePaperUsableTint : ChoicePaperDisabledTint;
-            }
-            else
-            {
-                image.color = usable ? UiTheme.Navy700 : UiTheme.Navy900;
-            }
+            // ART18-09: seçenek satırı düz kadife lacivert yüzey + altın çerçeve;
+            // kâğıt dokusu ve köşe süsleri yalnız arka plan katmanında kalır.
+            UiRoundedStyle.ApplySurface(image, usable ? UiTheme.Navy700 : UiTheme.Navy900);
             // R-14: lacivert secenek satiri ince altin cerceveli.
             var outline = row.AddComponent<Outline>();
             outline.effectColor = usable
@@ -1151,8 +1162,8 @@ namespace HouseEdge.UI
                 previewRect.anchorMin = new Vector2(0f, 0f);
                 previewRect.anchorMax = new Vector2(1f, 0f);
                 previewRect.pivot = new Vector2(0.5f, 0f);
-                previewRect.anchoredPosition = new Vector2(0f, 5f);
-                previewRect.sizeDelta = new Vector2(-36f, 20f);
+                previewRect.anchoredPosition = new Vector2(0f, 4f);
+                previewRect.sizeDelta = new Vector2(-36f, 22f);
                 var previewText = previewObj.AddComponent<TextMeshProUGUI>();
                 previewText.text = previewRich;
                 previewText.alignment = TextAlignmentOptions.Left;
@@ -1637,7 +1648,7 @@ namespace HouseEdge.UI
             {
                 _categoryText.fontSize = CategoryFontSize;
                 _categoryText.fontSizeMax = CategoryFontSize;
-                _categoryText.fontSizeMin = 11f;
+                _categoryText.fontSizeMin = CategoryFontSizeMin;
                 _categoryText.enableAutoSizing = true;
                 _categoryText.color = UiTheme.Gold400;
                 _categoryText.characterSpacing = 2.5f;

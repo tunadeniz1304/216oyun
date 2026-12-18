@@ -359,7 +359,8 @@ namespace HouseEdge.Editor
             // ve nitelik satirlari (hepsi altin cerceveden >= 24 px icerde).
             var attrTitle = MakeTextRole(ctx, attributes, "AttributesTitle", CharacterCreationPanel.AttributesTitleText,
                 TextRole.H3, TextAlignmentOptions.MidlineLeft, PanelVariant.Cream, UiTheme.Ink900);
-            attrTitle.fontSize = 22f;
+            // 21 px satır 25.2 px ister; 26 px kutuda Ellipsis ile kesilmeden sığar.
+            attrTitle.fontSize = 21f;
             attrTitle.characterSpacing = 1f;
             attrTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
             attrTitle.textWrappingMode = TextWrappingModes.NoWrap;
@@ -397,12 +398,12 @@ namespace HouseEdge.Editor
                 var attrLabel = MakeTextRole(ctx, attributes, attrNames[i] + "Label",
                     CharacterCreationPanel.AttributeDisplayName(i), TextRole.BodyL,
                     TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.Ink900);
-                attrLabel.fontSize = 22f;
+                // 21 px satır 25.2 px ister; 26 px kutuda Ellipsis metni çizer
+                // (22 px satır 26.4 px isteyip kutudan taşıyordu).
+                attrLabel.fontSize = 21f;
                 attrLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
                 attrLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 attrLabel.overflowMode = TextOverflowModes.Ellipsis;
-                // 22 px satır 26.4 px ister; 24 px kutuda Ellipsis metni hiç çizmiyordu.
-                // Kutu 30 px, merkez (y + 12) aynı kalır.
                 PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft,
                     y - CharacterCreationPanel.AttributeLabelLift, CharacterCreationPanel.AttributeLabelWidth,
                     CharacterCreationPanel.AttributeLabelHeight);
@@ -1265,7 +1266,7 @@ namespace HouseEdge.Editor
             var panel = PanelRoot(ctx, root, "ShopPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-panelWidth * 0.5f, -panelHeight * 0.5f),
                 new Vector2(panelWidth * 0.5f, panelHeight * 0.5f), PanelVariant.Navy);
-            AddModalHeader(ctx, panel, "CLOTHING SHOP", "icon_ai_event_vipstar_a", false);
+            AddModalHeader(ctx, panel, "WARDROBE", "icon_ai_event_vipstar_a", false);
             TextMeshProUGUI shopTitle = UiLookup.FindText(panel, "TitleText");
             if (shopTitle != null)
             {
@@ -1402,7 +1403,7 @@ namespace HouseEdge.Editor
             hintObj.enableAutoSizing = true;
             hintObj.fontSizeMax = WardrobeShopPanel.ScrollHintFontSize;
             hintObj.fontSizeMin = WardrobeShopPanel.ScrollHintFontSizeMin;
-            PlacePanelText(hintObj.transform, WardrobeShopPanel.ViewportX, WardrobeShopPanel.ScrollHintTop,
+            PlacePanelText(hintObj.transform, WardrobeShopPanel.ViewportX + 4f, WardrobeShopPanel.ScrollHintTop,
                 WardrobeShopPanel.ScrollHintWidth, 24f);
 
             // Sag: prova sahnesi (ayna + spot + zemin) + secili parca detay karti.
@@ -1671,6 +1672,19 @@ namespace HouseEdge.Editor
             PlacePanelRect(listHintText.gameObject, padX, WardrobeShopPanel.DetailListHintTop, innerWidth,
                 WardrobeShopPanel.DetailListHintHeight);
 
+            // HCI18-26: Prestige/Quality kısa açıklaması (detay kartı altı; mini etiketin altında).
+            var prestigeHelp = MakeText(ctx, card, "DetailPrestigeHelpText",
+                WardrobeShopPanel.PrestigeHelpText, WardrobeShopPanel.DetailPrestigeHelpFontSize,
+                TextAlignmentOptions.TopLeft, false, UiTheme.Light400);
+            prestigeHelp.textWrappingMode = TextWrappingModes.Normal;
+            prestigeHelp.overflowMode = TextOverflowModes.Ellipsis;
+            prestigeHelp.enableAutoSizing = true;
+            prestigeHelp.fontSizeMax = WardrobeShopPanel.DetailPrestigeHelpFontSize;
+            prestigeHelp.fontSizeMin = WardrobeShopPanel.DetailPrestigeHelpFontSizeMin;
+            prestigeHelp.verticalAlignment = VerticalAlignmentOptions.Top;
+            PlacePanelRect(prestigeHelp.gameObject, padX, WardrobeShopPanel.DetailPrestigeHelpTop, innerWidth,
+                WardrobeShopPanel.DetailPrestigeHelpHeight);
+
             // Eski tek metin detayı (sahne eski kurulduysa yedek olarak kalır).
             var legacy = MakeText(ctx, card, "DetailText", "", WardrobeShopPanel.DetailFontSize,
                 TextAlignmentOptions.TopLeft, false, UiTheme.Light100);
@@ -1907,7 +1921,7 @@ namespace HouseEdge.Editor
             MakeText(ctx, content, "CandidatesHeadingText", "Candidates", 26f, TextAlignmentOptions.Left, false, UiTheme.Light100);
             StyleSectionHeading(content.transform.Find("CandidatesHeadingText"), 26f);
             PlaceSectionText(content.transform.Find("CandidatesHeadingText"), 24f, 190f, 400f, 34f);
-            var refreshButton = MakeButton(ctx, content, "RefreshCandidatesButton", "New candidates (3)", 20f);
+            var refreshButton = MakeButton(ctx, content, "RefreshCandidatesButton", StaffPanel.RefreshCandidatesButtonLabel, 20f);
             PlaceSectionText(refreshButton.transform, 940f, 190f, StaffPanel.RefreshButtonWidth, StaffPanel.RefreshButtonHeight);
             AddButtonIcon(ctx, refreshButton, "icon_ai_tool_hire_a", UiTheme.Ink900, 18f);
             AddVerticalList(content, "CandidateListRoot", new Vector2(0f, 1f), new Vector2(1f, 1f),
@@ -2028,7 +2042,34 @@ namespace HouseEdge.Editor
             decorFrameRect.anchorMax = Vector2.one;
             decorFrameRect.offsetMin = Vector2.zero;
             decorFrameRect.offsetMax = Vector2.zero;
+            // HCI-R4-01 / ART18-04: sağ-alt dekor (banknot/altın) notlar ve Total Cash
+            // metinlerinin arkasına binmesin — dekor çerçevenin iç rengiyle aynı
+            // koyu güvenli zemin dekorun üstüne, içerik kartlarının/metinlerin altına.
+            var decorSafeBackdrop = MakeNavySubCard(ctx, panel, "ReportSafeBackdrop",
+                NightReportPanel.SafeBackdropColor);
+            decorSafeBackdrop.raycastTarget = false;
+            PlaceTopLeft(decorSafeBackdrop.transform, NightReportPanel.SafeBackdropLeft,
+                NightReportPanel.SafeBackdropTop, NightReportPanel.SafeBackdropWidth,
+                NightReportPanel.SafeBackdropHeight);
             AddModalHeader(ctx, panel, "END OF NIGHT REPORT", UiTheme.HudMoonIconKey, true);
+
+            // P13 / ART-REV-01..03: rapor net sonucuna gore degisen Necmi duygu
+            // portresi (baslik seridinin sag boslugu). Baslangicta notr; runtime
+            // ApplyNecmiEmotion kar -> pleased, zarar -> angry, basabas -> neutral
+            // secer. Dosya/alan yoksa image kapali kalir (guvenli fallback).
+            var necmiPortraitObj = Child(panel, "NecmiEmotionPortrait", typeof(RectTransform), typeof(Image));
+            var necmiPortraitImage = necmiPortraitObj.GetComponent<Image>();
+            necmiPortraitImage.sprite = FindSprite(ctx, NightReportPanel.NecmiEmotionNeutralKey);
+            necmiPortraitImage.enabled = necmiPortraitImage.sprite != null;
+            necmiPortraitImage.color = Color.white;
+            necmiPortraitImage.preserveAspect = true;
+            necmiPortraitImage.raycastTarget = false;
+            var necmiPortraitOutline = necmiPortraitObj.AddComponent<Outline>();
+            necmiPortraitOutline.effectColor = UiTheme.WithAlpha(UiTheme.GoldBorder, 0.85f);
+            necmiPortraitOutline.effectDistance = new Vector2(1f, -1f);
+            PlaceTopLeft(necmiPortraitObj.transform, NightReportPanel.NecmiPortraitLeft,
+                NightReportPanel.NecmiPortraitTop, NightReportPanel.NecmiPortraitWidth,
+                NightReportPanel.NecmiPortraitHeight);
 
             // Sol sütun: INCOME
             var income = MakeNavySubCard(ctx, panel, "IncomeColumn", UiTheme.Navy700);
@@ -2202,12 +2243,12 @@ namespace HouseEdge.Editor
 
             var metrics = MakeNavySubCard(ctx, panel, "KeyMetricsCard", UiTheme.Navy700);
             PlaceTopLeft(metrics.transform, 760f, 208f, 400f, 132f);
-            var metricsTitle = MakeTextRole(ctx, metrics.transform, "KeyMetricsTitle", "KEY METRICS", TextRole.Caption,
+            var metricsTitle = MakeTextRole(ctx, metrics.transform, "KeyMetricsTitle", NightReportPanel.KeyMetricsTitleText, TextRole.Caption,
                 TextAlignmentOptions.Left, PanelVariant.Navy, UiTheme.Light100);
-            metricsTitle.fontSize = 18f;
-            metricsTitle.characterSpacing = 3f;
+            metricsTitle.fontSize = 16f;
+            metricsTitle.characterSpacing = 2f;
             metricsTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceTopLeft(metricsTitle.transform, 16f, 10f, 260f, 26f);
+            PlaceTopLeft(metricsTitle.transform, 16f, 10f, 360f, 26f);
             string[] metricNames = { "Reputation", "Heat", "Customer Trust" };
             string[] metricKeys = { "Reputation", "Heat", "Trust" };
             for (int i = 0; i < metricNames.Length; i++)
@@ -2302,6 +2343,7 @@ namespace HouseEdge.Editor
             notesText.enableAutoSizing = true;
             notesText.fontSizeMax = 16f;
             notesText.fontSizeMin = 11f;
+            notesText.lineSpacing = NightReportPanel.NotesLineSpacing;
             PlaceTopLeft(notesText.transform, 760f, 554f, 400f, 138f);
 
             // Alt şerit: NEXT NIGHT (x 450..750, dikey merkez 721) ile
@@ -2339,6 +2381,14 @@ namespace HouseEdge.Editor
             SetSerializedRef(reportPanel, "medalSilverSprite", FindSprite(ctx, NightReportPanel.MedalSilverKey));
             SetSerializedRef(reportPanel, "medalGoldSprite", FindSprite(ctx, NightReportPanel.MedalGoldKey));
             SetSerializedRef(reportPanel, "medalStarSprite", FindSprite(ctx, NightReportPanel.MedalStarKey));
+            // P13 / ART-REV-01..03: Necmi duygu portreleri (eski chr_kara_necmi_portrait_*
+            // kullanimlari degismez; bunlar yalniz rapor paneli duygu secimidir).
+            SetSerializedRef(reportPanel, "necmiEmotionPleasedSprite",
+                FindSprite(ctx, NightReportPanel.NecmiEmotionPleasedKey));
+            SetSerializedRef(reportPanel, "necmiEmotionNeutralSprite",
+                FindSprite(ctx, NightReportPanel.NecmiEmotionNeutralKey));
+            SetSerializedRef(reportPanel, "necmiEmotionAngrySprite",
+                FindSprite(ctx, NightReportPanel.NecmiEmotionAngryKey));
         }
 
         private static void AddReportDecorImage(BuilderContext ctx, Transform parent, string name, string spriteKey,
@@ -2375,7 +2425,18 @@ namespace HouseEdge.Editor
         // tarafından IconsRoot altına kurulur (AutoPlay smoke IconsRoot arar).
         private static void BuildInstantEventBar(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<InstantEventBar>();
+            var instantEventBar = root.gameObject.AddComponent<InstantEventBar>();
+            // ART18-12: olay kartı madalyon/çerçeve sprite'larını prefab'a göm;
+            // runtime InstantEventCard bu tabloyu kullanır (yoksa prosedürel fallback).
+            var cardArt = new List<InstantEventCard.EventArtSpriteEntry>();
+            for (int i = 0; i < InstantEventCard.ArtSpriteKeys.Length; i++)
+            {
+                string key = InstantEventCard.ArtSpriteKeys[i];
+                Sprite art = FindSprite(ctx, key);
+                if (art != null)
+                    cardArt.Add(new InstantEventCard.EventArtSpriteEntry { key = key, sprite = art });
+            }
+            instantEventBar.cardArtSprites = cardArt;
             var card = MakeCard(ctx, root, "EventLogCard").gameObject;
             PlaceTopLeft(card.transform, HudLayout.EventLogLeft, HudLayout.EventLogTop,
                 HudLayout.EventLogWidth, InstantEventBar.CardHeightForRows(1));
@@ -2623,7 +2684,7 @@ namespace HouseEdge.Editor
                 DecisionEventCard.CategoryFontSize, TextAlignmentOptions.Center, true, UiTheme.Gold400);
             categoryText.fontSize = DecisionEventCard.CategoryFontSize;
             categoryText.fontSizeMax = DecisionEventCard.CategoryFontSize;
-            categoryText.fontSizeMin = 11f;
+            categoryText.fontSizeMin = DecisionEventCard.CategoryFontSizeMin;
             categoryText.enableAutoSizing = true;
             categoryText.characterSpacing = 2.5f;
             categoryText.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -2939,12 +3000,16 @@ namespace HouseEdge.Editor
 
             var badge = Child(root, "FirstTableBadge", typeof(RectTransform), typeof(Image));
             ApplyPillStyle(ctx, badge.GetComponent<Image>());
-            badge.GetComponent<Image>().color = UiTheme.Gold400;
+            // HCI18-30: altin buton gorunumu yerine ikincil bilgi cipi.
+            badge.GetComponent<Image>().color = RankingPanel.BadgeInfoBackground;
             badge.GetComponent<Image>().raycastTarget = false;
+            var badgeOutline = badge.AddComponent<Outline>();
+            badgeOutline.effectColor = RankingPanel.BadgeInfoBorder;
+            badgeOutline.effectDistance = new Vector2(1.5f, -1.5f);
             PlaceTopLeft(badge.transform, RankingPanel.BadgeX, RankingPanel.BadgeTop,
                 RankingPanel.BadgeWidth, RankingPanel.BadgeHeight);
             var badgeText = MakeText(ctx, badge.transform, "FirstTableBadgeText", "FIRST TABLE · NIGHT 7",
-                RankingPanel.BadgeFontSize, TextAlignmentOptions.Center, false, UiTheme.Ink900);
+                RankingPanel.BadgeFontSize, TextAlignmentOptions.Center, false, RankingPanel.BadgeInfoTextColor);
             ApplyFont(badgeText, ctx.BodyBoldFont ?? ctx.BodyFont);
             badgeText.characterSpacing = 1.5f;
             badgeText.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -3010,7 +3075,8 @@ namespace HouseEdge.Editor
                 new Vector2(-halfWidth, -halfHeight), new Vector2(halfWidth, halfHeight), PanelVariant.Navy);
             // Modal karartma panelin ilk cocugudur; panel gizlenince kapanir.
             AddModalDimInPanel(panel);
-            AddMedallionModalHeader(ctx, panel, "SETTINGS", "ui_g_icon_gear", false, "TitleText", "ESC · RESUME");
+            AddMedallionModalHeader(ctx, panel, "SETTINGS", "ui_g_icon_gear", false, "TitleText",
+                PauseSettingsPanel.MenuHeaderKicker);
 
             BuildSettingsSectionHeader(ctx, panel, 0, "SectionAudio", "AUDIO", "ui_g_icon_audio");
             BuildSettingsSliderRow(ctx, panel, "MasterVolumeSlider", "MasterVolumeValueText", "Master volume", 0);
@@ -3018,16 +3084,16 @@ namespace HouseEdge.Editor
 
             BuildSettingsSectionHeader(ctx, panel, 1, "SectionDisplay", "DISPLAY", "ui_g_icon_display");
             BuildSettingsSwitchRow(ctx, panel, "FullscreenToggle", "FullscreenLabel", "Fullscreen", 0);
-            BuildSettingsResolutionCard(ctx, panel, "Resolution1920Button", "1920 x 1080", "Full HD · 16:9", 0,
+            BuildSettingsResolutionCard(ctx, panel, "Resolution1920Button", "1920 × 1080", "Full HD · 16:9", 0,
                 UiTheme.SettingsResolutionMedKey);
-            BuildSettingsResolutionCard(ctx, panel, "Resolution720Button", "1280 x 720", "HD · 16:9", 1,
+            BuildSettingsResolutionCard(ctx, panel, "Resolution720Button", "1280 × 720", "HD · 16:9", 1,
                 UiTheme.SettingsResolutionLowKey);
 
             BuildSettingsSectionHeader(ctx, panel, 2, "SectionGameplay", "GAMEPLAY", "ui_g_icon_gameplay");
-            BuildSettingsSwitchRow(ctx, panel, "TutorialToggle", "TutorialLabel", "Kara Necmi tips", 1);
+            BuildSettingsSwitchRow(ctx, panel, "TutorialToggle", "TutorialLabel", "Kara Necmi's tips", 1);
 
             Rect resume = PauseSettingsPanel.ResumeRect();
-            Button resumeButton = MakeButton(ctx, panel, "ResumeButton", "RESUME", 24f, ButtonVariant.Primary);
+            Button resumeButton = MakeButton(ctx, panel, "ResumeButton", PauseSettingsPanel.MenuPrimaryLabel, 24f, ButtonVariant.Primary);
             PlaceFixed(resumeButton.gameObject, resume.x, resume.y, resume.width, resume.height);
             SettingsAddShadow(resumeButton.gameObject, 0.42f, -5f);
 
@@ -3148,7 +3214,8 @@ namespace HouseEdge.Editor
                 closeRect.anchorMax = new Vector2(1f, 0.5f);
                 closeRect.pivot = new Vector2(1f, 0.5f);
                 closeRect.anchoredPosition = new Vector2(-10f, 0f);
-                closeRect.sizeDelta = new Vector2(40f, 40f);
+                // A11Y18-06: başlık kapatma X'i 44×44 dokunma hedefi.
+                closeRect.sizeDelta = new Vector2(44f, 44f);
             }
             return header;
         }
@@ -3336,11 +3403,13 @@ namespace HouseEdge.Editor
             StretchFull(valueText.rectTransform, 10f, 2f, -10f, -2f);
         }
 
-        // Gercek anahtar: 52×28 ray (kapali lacivert / acik yesil), 22 px
-        // yuvarlak topuz, krem ince kenar; durum UiToggleSwitch'te.
+        // Gercek anahtar: 56×32 ray (kapali lacivert / acik yesil), 24 px
+        // yuvarlak topuz, 1.5 px krem %55 kenar; 44 px satir PauseSettingsPanel'de
+        // tamamen tiklanabilir; durum UiToggleSwitch'te.
         private static void BuildSettingsSwitchRow(BuilderContext ctx, RectTransform panel, string toggleName,
             string labelName, string label, int index)
         {
+            Rect row = PauseSettingsPanel.ToggleRowRect(index);
             Rect rect = PauseSettingsPanel.ToggleSwitchRect(index);
             var toggleObj = Child(panel, toggleName, typeof(RectTransform), typeof(Image), typeof(Toggle),
                 typeof(UiToggleSwitch));
@@ -3356,7 +3425,7 @@ namespace HouseEdge.Editor
             bgImage.color = PauseSettingsPanel.ToggleOffColor;
             var outline = toggleObj.AddComponent<Outline>();
             outline.effectColor = UiToggleSwitch.TrackEdgeColor;
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.effectDistance = new Vector2(UiToggleSwitch.EdgeWidth, -UiToggleSwitch.EdgeWidth);
 
             var toggle = toggleObj.GetComponent<Toggle>();
             toggle.targetGraphic = bgImage;
@@ -3405,7 +3474,8 @@ namespace HouseEdge.Editor
             labelText.verticalAlignment = VerticalAlignmentOptions.Middle;
             labelText.textWrappingMode = TextWrappingModes.NoWrap;
             labelText.overflowMode = TextOverflowModes.Ellipsis;
-            PlaceFixed(labelText.gameObject, PauseSettingsPanel.ToggleLabelX, rect.y,
+            labelText.raycastTarget = false;
+            PlaceFixed(labelText.gameObject, PauseSettingsPanel.ToggleLabelX, row.y,
                 PauseSettingsPanel.ContentWidth - PauseSettingsPanel.ToggleLabelX,
                 PauseSettingsPanel.ToggleRowHeight);
         }
@@ -3598,6 +3668,19 @@ namespace HouseEdge.Editor
         private static void BuildNewspaperPanel(BuilderContext ctx, Transform root)
         {
             var newspaper = root.gameObject.AddComponent<NewspaperPanel>();
+            // QA18 / HCI18-02: gazete koku kendi basina tam ekran gergin olmali;
+            // 100x100 merkez anchor'da CONTINUE (820,-970) ekran disina dusuyordu.
+            // SavePrefab da ayni kurali uygular; burada acikca yazilir ki prefab
+            // yolu degisse bile gazete koku esnemesini kaybetmesin.
+            var rootRect = root as RectTransform;
+            if (rootRect != null)
+            {
+                rootRect.anchorMin = Vector2.zero;
+                rootRect.anchorMax = Vector2.one;
+                rootRect.pivot = new Vector2(0.5f, 0.5f);
+                rootRect.offsetMin = Vector2.zero;
+                rootRect.offsetMax = Vector2.zero;
+            }
 
             // Tam ekran yari saydam lacivert backdrop; arka sahne karartilir.
             var backdrop = Child(root, "Backdrop", typeof(RectTransform), typeof(Image));
@@ -3681,7 +3764,8 @@ namespace HouseEdge.Editor
             template.SetActive(usableTemplate);
 
             Color ink = UiTheme.PaperInk;
-            Color inkSoft = UiTheme.PaperMuted;
+            // A11Y18-05: gazete ikincil mürekkebi #4A3E3A (kâğıt üzerinde ≥8:1).
+            Color inkSoft = UiTheme.PaperSoftInk;
             Color ruleStrong = new Color(ink.r, ink.g, ink.b, 0.85f);
             Color ruleSoft = new Color(ink.r, ink.g, ink.b, 0.35f);
 
@@ -3799,7 +3883,28 @@ namespace HouseEdge.Editor
             weather.textWrappingMode = TextWrappingModes.Normal;
             weather.verticalAlignment = VerticalAlignmentOptions.Middle;
 
+            // ART18-05: şablonun boş drop-cap kutusu ve sağ sütundaki 4 boş mini
+            // kutu anlamlı metinle doldurulur (P13 şablon revizyonunda da güvenli).
+            for (int i = 0; i < NewspaperPanel.OverlayLayouts.Length; i++)
+            {
+                NewspaperTextLayout overlay = NewspaperPanel.OverlayLayouts[i];
+                bool isDropCap = overlay.Name == "DropCapText";
+                var overlayText = MakeText(ctx, paper, overlay.Name, overlay.DefaultText, overlay.MaxFont,
+                    TextAlignmentOptions.Center, true, isDropCap ? ink : UiTheme.InkGold);
+                overlayText.fontSize = overlay.MaxFont;
+                overlayText.fontSizeMax = overlay.MaxFont;
+                overlayText.fontSizeMin = overlay.MinFont;
+                overlayText.enableAutoSizing = overlay.MinFont < overlay.MaxFont - 0.01f;
+                overlayText.textWrappingMode = TextWrappingModes.NoWrap;
+                overlayText.overflowMode = isDropCap ? TextOverflowModes.Overflow : TextOverflowModes.Truncate;
+                overlayText.verticalAlignment = VerticalAlignmentOptions.Middle;
+                overlayText.characterSpacing = isDropCap ? 0f : 1.5f;
+                PlaceFixed(overlayText.gameObject, overlay.Rect.x, overlay.Rect.y,
+                    overlay.Rect.width, overlay.Rect.height);
+            }
+
             // --- Devam dugmesi kagidin altinda, altin kapsul ---
+            // Tam ekran kokte ust-sol (820,970) = 1920x1080 alt orta (ContinueRectOnScreen).
             MakeButton(ctx, root, "CloseButton", "CONTINUE", 24f, ButtonVariant.Primary);
             Rect devam = NewspaperPanel.ContinueRectOnScreen;
             PlaceFixed(root.transform.Find("CloseButton").gameObject, devam.x, devam.y, devam.width, devam.height);
@@ -3824,33 +3929,78 @@ namespace HouseEdge.Editor
 
         private static void BuildPhoneCallPanel(BuilderContext ctx, Transform root)
         {
-            root.gameObject.AddComponent<PhoneCallPanel>();
+            var phone = root.gameObject.AddComponent<PhoneCallPanel>();
             AddModalDim(root);
             var panel = PanelRoot(ctx, root, "PhoneSheet", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-560f, -340f), new Vector2(560f, 340f), PanelVariant.Navy);
 
+            // QA18 / HCI18-16: telefon gorseli sol kolonda 3:4 (1152x1536) ve
+            // bozulmadan durur; portre/metin/satir/butonlar sag kolonda ayri
+            // dark zemin uzerinde kalir, metin gorselin ustune binmez.
             var template = Child(panel, "TemplateImage", typeof(RectTransform), typeof(Image));
             var templateImage = template.GetComponent<Image>();
             Sprite sprite = FindSprite(ctx, "ui_phone_template");
             if (sprite != null) templateImage.sprite = sprite;
-            AddRect(template, panel, "TemplateImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            templateImage.preserveAspect = true;
+            PlaceFixed(template, 36f, 40f, 450f, 600f);
 
             var portrait = Child(panel, "PortraitImage", typeof(RectTransform), typeof(Image));
             var portraitImage = portrait.GetComponent<Image>();
             portraitImage.preserveAspect = true;
-            Sprite portraitSprite = FindSprite(ctx, "chr_commissioner_haydar_portrait_neutral");
-            if (portraitSprite != null) portraitImage.sprite = portraitSprite;
-            PlaceFixed(portrait, 48f, 64f, 300f, 300f);
+            // Varsayilan portre yok: SceneBuilder asagida gercek karakter
+            // sprite'larini seri alanlara baglar; eslesmeyen aramada panel
+            // yanlis kisiyi (komiser) gostermez.
+            portraitImage.sprite = null;
+            PlaceFixed(portrait, 520f, 56f, 164f, 164f);
 
-            var caller = MakeText(ctx, panel, "CallerText", "", 34f, TextAlignmentOptions.Left, true, UiTheme.Light100);
-            PlaceFixed(caller.gameObject, 384f, 64f, 680f, 48f);
-            MakeText(ctx, panel, "LineText", "", 28f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalText);
-            PlaceFixed(panel.transform.Find("LineText").gameObject, 384f, 128f, 680f, 260f);
-            MakeText(ctx, panel, "SubLineText", "", 22f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalMuted);
-            PlaceFixed(panel.transform.Find("SubLineText").gameObject, 384f, 404f, 680f, 80f);
+            var caller = MakeText(ctx, panel, "CallerText", "", 32f, TextAlignmentOptions.Left, true, UiTheme.Light100);
+            caller.enableAutoSizing = true;
+            caller.fontSizeMax = 32f;
+            caller.fontSizeMin = 22f;
+            caller.textWrappingMode = TextWrappingModes.NoWrap;
+            caller.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(caller.gameObject, 708f, 76f, 364f, 48f);
 
-            MakeButton(ctx, panel, "CloseButton", "HANG UP", 24f, ButtonVariant.Primary);
+            var line = MakeText(ctx, panel, "LineText", "", 24f, TextAlignmentOptions.TopLeft, false, UiTheme.ModalText);
+            line.enableAutoSizing = true;
+            line.fontSizeMax = 24f;
+            line.fontSizeMin = 18f;
+            line.lineSpacing = 3f;
+            line.textWrappingMode = TextWrappingModes.Normal;
+            line.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(line.gameObject, 520f, 248f, 560f, 160f);
+
+            var subLine = MakeText(ctx, panel, "SubLineText", "", 22f, TextAlignmentOptions.TopLeft, true, UiTheme.Amber300);
+            subLine.enableAutoSizing = true;
+            subLine.fontSizeMax = 22f;
+            subLine.fontSizeMin = 17f;
+            subLine.lineSpacing = 2f;
+            subLine.textWrappingMode = TextWrappingModes.Normal;
+            subLine.overflowMode = TextOverflowModes.Truncate;
+            PlaceFixed(subLine.gameObject, 520f, 424f, 560f, 104f);
+
+            MakeButton(ctx, panel, "CloseButton", "GOT IT", 24f, ButtonVariant.Primary);
             PlaceFixed(panel.transform.Find("CloseButton").gameObject, 780f, 584f, 260f, 56f);
+            // HCI18-16 + HCI-R11-01: ESC ile kapatma kodda var; görünür ipucu
+            // etiketi GOT IT ile altın çerçeve çizgisi arasındaki güvenli iç
+            // payda durur (çizgiye binmez).
+            var escHint = MakeText(ctx, panel, "EscHintText", PhoneCallPanel.EscHintText,
+                PhoneCallPanel.EscHintFontSize, TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
+            escHint.verticalAlignment = VerticalAlignmentOptions.Middle;
+            escHint.enableAutoSizing = true;
+            escHint.fontSizeMax = PhoneCallPanel.EscHintFontSize;
+            escHint.fontSizeMin = PhoneCallPanel.EscHintFontSizeMin;
+            escHint.textWrappingMode = TextWrappingModes.NoWrap;
+            escHint.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(escHint.gameObject, PhoneCallPanel.EscHintX, PhoneCallPanel.EscHintTop,
+                PhoneCallPanel.EscHintWidth, PhoneCallPanel.EscHintHeight);
+
+            SetSerializedRef(phone, "portraitCommissioner",
+                FindSprite(ctx, "chr_commissioner_haydar_portrait_angry", "chr_commissioner_haydar_portrait_neutral"));
+            SetSerializedRef(phone, "portraitRiza",
+                FindSprite(ctx, "chr_tefeci_riza_portrait_cold", "chr_tefeci_riza_portrait_friendly"));
+            SetSerializedRef(phone, "portraitNecmi",
+                FindSprite(ctx, "chr_kara_necmi_portrait_serious", "chr_kara_necmi_portrait_neutral"));
         }
 
         private static void BuildCutscenePanel(BuilderContext ctx, Transform root)

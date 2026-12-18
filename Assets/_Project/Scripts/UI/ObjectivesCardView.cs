@@ -116,7 +116,7 @@ namespace HouseEdge.UI
                 {
                     row.Text.fontSize = HudLayout.ObjectivesRowFontSize;
                     row.Text.fontSizeMax = HudLayout.ObjectivesRowFontSize;
-                    row.Text.fontSizeMin = 14f;
+                    row.Text.fontSizeMin = HudLayout.ObjectivesRowFontSizeMin;
                     row.Text.enableAutoSizing = true;
                     row.Text.textWrappingMode = TextWrappingModes.NoWrap;
                     row.Text.overflowMode = TextOverflowModes.Ellipsis;

@@ -158,6 +158,11 @@ namespace HouseEdge.Editor
                 MenuAddIcon(ctx, menuButton, MainMenuController.MenuIconKey(i));
                 menuButton.gameObject.AddComponent<UiGoldOutlineHover>();
             }
+            MainMenuController menuRoleController = root.GetComponent<MainMenuController>();
+            SetSerializedRef(menuRoleController, "goldButtonSprite",
+                FindSprite(ctx, UiTheme.ButtonSpriteKey, UiTheme.ButtonSpriteFallbackKey));
+            SetSerializedRef(menuRoleController, "creamButtonSprite",
+                FindSprite(ctx, UiTheme.ButtonCreamSpriteKey, UiTheme.ButtonCreamFallbackKey));
             // R7/R8: CONTINUE pasifken (kayit yokken) diger krem butonlardan belirgin
             // sekilde gri/pasif gorunsun: gri tint + koyu-gri etiket + krem
             // "NO SAVE YET" kapsulu; kayit varken altin cerceve (MainMenuController).
@@ -186,6 +191,23 @@ namespace HouseEdge.Editor
             continueHintLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
             StretchFull(continueHintLabel.rectTransform, 8f, 1f, -8f, -1f);
 
+            // HCI18-05: kayit varken NEW GAME ikincil olur ve yaninda "OVERWRITES SAVE" uyari cipi cikar.
+            Rect warningRect = MainMenuController.NewGameWarningRect();
+            Image warningPill = MakePill(ctx, column, "NewGameWarningText", UiTheme.Amber300);
+            warningPill.color = UiTheme.Amber300;
+            MenuAddShadow(warningPill.gameObject, 0.45f, -4f);
+            StretchCenter(warningPill.transform,
+                warningRect.x + warningRect.width * 0.5f,
+                warningRect.y + warningRect.height * 0.5f,
+                warningRect.width, warningRect.height);
+            TextMeshProUGUI warningLabel = MakeText(ctx, warningPill.transform, "NewGameWarningLabel",
+                MainMenuController.NewGameWarningText, 16f, TextAlignmentOptions.Center, false, UiTheme.Ink900);
+            warningLabel.characterSpacing = 1.2f;
+            warningLabel.fontStyle = FontStyles.Bold;
+            warningLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+            StretchFull(warningLabel.rectTransform, 8f, 1f, -8f, -1f);
+            warningPill.gameObject.SetActive(false);
+
             // Sag alt: krem bilgi kapsulu (sorumluluk notu + surum).
             var infoPill = MakePill(ctx, column, "InfoPill", UiTheme.Cream100);
             var infoRect = infoPill.rectTransform;
@@ -195,9 +217,10 @@ namespace HouseEdge.Editor
             infoRect.anchoredPosition = new Vector2(-24f, 20f);
             infoRect.sizeDelta = new Vector2(660f, 56f);
             MenuAddShadow(infoPill.gameObject, 0.36f, -4f);
+            // A11Y18-05: ayar/menü footer metni Ink900 + açık krem zemin (≥12:1).
             TextMeshProUGUI responsibility = MakeText(ctx, infoPill.transform, "ResponsibilityText",
                 MainMenuController.ResponsibilityNote, 18f, TextAlignmentOptions.Left, false,
-                UiTheme.Hex("2E3D4C"));
+                UiTheme.Ink900);
             responsibility.verticalAlignment = VerticalAlignmentOptions.Middle;
             var noteRect = responsibility.rectTransform;
             noteRect.anchorMin = new Vector2(0f, 0f);

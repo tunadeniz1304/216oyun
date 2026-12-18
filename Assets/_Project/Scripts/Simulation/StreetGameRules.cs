@@ -15,10 +15,22 @@ namespace HouseEdge.Simulation
         public const int BetPerCoolPoint = 50;
         public const int MaxHandsPerGamePerNight = 4;
 
-        /// <summary>D-28: Kara Necmi'nin ufak işleri ödemesi için o gece oynanması gereken
-        /// en az el sayısı (tutar BalanceConfigData.StreetNightStipendCash). El oynamadan
-        /// gece kapatıp ödemeyi farm'lamak engellenir.</summary>
+        /// <summary>D-28 + BAL18-03: Kara Necmi'nin ufak işleri kademeli ödemesi — o gece
+        /// oynanan her el için $5 (NecmiOddJobCashPerHand), bu el sayısında üst sınıra
+        /// (BalanceConfigData.StreetNightStipendCash = $30) ulaşır. El oynamadan gece
+        /// kapatmak ödeme vermez; 4 elli gece $20 alır (eski 6-el uçurumu kapatıldı).</summary>
         public const int NecmiOddJobMinHands = 6;
+        public const int NecmiOddJobCashPerHand = 5;
+
+        /// <summary>Gece sonunda Necmi ufak işleri ödemesi: el başına $5 (üst sınır
+        /// StreetNightStipendCash; 6 elde $30). maxStipendCash &lt;= 0 ise ödeme yok.</summary>
+        public static int CalculateNecmiOddJobCash(int handsPlayed, int maxStipendCash)
+        {
+            if (handsPlayed <= 0 || maxStipendCash <= 0) return 0;
+            int cappedHands = handsPlayed < NecmiOddJobMinHands ? handsPlayed : NecmiOddJobMinHands;
+            int amount = maxStipendCash * cappedHands / NecmiOddJobMinHands;
+            return amount > maxStipendCash ? maxStipendCash : amount;
+        }
         public const string CityMapFeatureId = "city_map";
 
         // Bahis büyüklüğü riskinin normalizasyon referansı: Soğukkanlılık 5'te üst sınır ($250).
@@ -143,7 +155,7 @@ namespace HouseEdge.Simulation
                     config.SequenceLength = 0;
                     break;
                 default: // Hi-Lo: çubuk periyodu sonunda hedef bölge
-                    config.TargetSeconds = StreetCheatTiming.HiLoBarPeriodSeconds * StreetCheatTiming.HiLoBarTargetPosition;
+                    config.TargetSeconds = StreetCheatTiming.EffectiveBarPeriodSeconds * StreetCheatTiming.HiLoBarTargetPosition;
                     config.SequenceLength = 0;
                     break;
             }

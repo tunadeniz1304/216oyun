@@ -35,6 +35,33 @@ namespace HouseEdge.UI
         public const string VenueSetupHintBody = "Place your first table from the Plan catalog, then assign a dealer.";
         public const string VenueGenericHintBody = "Tap a table to play, or open the Plan panel to check the night.";
 
+        // HCI18-09: sokak sahnesindeki krem ipucu kapsülünün tek metin kaynağı.
+        // Tutorial açıkken (veya tamamlanmışken) bu statik kapsül gizlenir; yalnız
+        // Ayarlar'da "Kara Necmi tips" kapatıldığında yedek ipucu olarak görünür.
+        public const string StreetHintPillText = "Pick a corner to play.";
+        // A11Y18-05: yardımcı tutorial satırı krem üzerinde ≥4.5:1 (ölçülen Ink600
+        // ince glifte 3.4–4.0'a düşüyordu; bu koyu ton ~8:1).
+        public static readonly Color TutorialHintColor = UiTheme.Hex("3B495A");
+
+        // A11Y18-03/06: ipucu satırı Truncate yerine sarma + 18→16 px auto-size;
+        // kompakt kart düğmeleri 44 px; varsayılan kart düğmeleri 48/44 px.
+        public const float HintFontSize = 18f;
+        public const float HintFontSizeMin = 16f;
+        public const float HintRectTop = 12f;
+        public const float HintRectWidth = 500f;
+        public const float HintRectHeight = 60f;
+        public const float NextButtonWidth = 164f;
+        public const float NextButtonHeight = 48f;
+        public const float SkipButtonWidth = 164f;
+        public const float SkipButtonHeight = 44f;
+        public const float CompactButtonWidth = 152f;
+        public const float CompactButtonHeight = 44f;
+
+        public static bool ShouldShowStreetHintPill(bool streetScene, bool disabledInSettings, bool bubbleVisible)
+        {
+            return streetScene && disabledInSettings && !bubbleVisible;
+        }
+
         // FIX-17 (BUG-R10-07 kök nedeni): TMP'de maxVisibleLines = 0 "hiç satır
         // görünmez" demektir (karakter köşeleri sıfıra çekilir, gövde tamamen
         // kaybolur). Gövde metni için büyük bir üst sınır kullanılır.
@@ -641,10 +668,12 @@ namespace HouseEdge.UI
             bool compactDismissible = sceneName != SceneNames.Venue && CompactHintDismissible(sceneName, step);
             bool dismissed = step != null && !string.IsNullOrEmpty(_dismissedStepId)
                 && _dismissedStepId == step.Id && compactDismissible;
+            bool disabledInSettings = IsDisabledInSettings;
             bool show = ShouldShowBubble(approvedScene, hasStep,
-                _tutorial != null && _tutorial.IsComplete, IsDisabledInSettings, enabled, blocking, hasText)
+                _tutorial != null && _tutorial.IsComplete, disabledInSettings, enabled, blocking, hasText)
                 && !dismissed;
             _bubbleRoot.SetActive(show);
+            ApplyStreetHintPill(sceneName == SceneNames.Street, disabledInSettings, show);
             if (!show) return;
 
             Sprite portrait = ResolvePortrait(step.PortraitId);
@@ -714,6 +743,30 @@ namespace HouseEdge.UI
             return false;
         }
 
+        /// <summary>
+        /// HCI18-09: statik "Pick a corner to play." kapsülü tutorial balonuyla aynı
+        /// talimatı tekrar etmesin; tutorial aktifken/tamamlanmışken gizlenir. Yalnız
+        /// Ayarlar'da ipuçları kapatıldığında yedek olarak görünür.
+        /// </summary>
+        private void ApplyStreetHintPill(bool streetScene, bool disabledInSettings, bool bubbleVisible)
+        {
+            if (_streetPanel == null) return;
+            bool show = ShouldShowStreetHintPill(streetScene, disabledInSettings, bubbleVisible);
+            Transform root = _streetPanel.transform;
+            Transform pill = root.Find("HintPill");
+            Transform text = root.Find("HintText");
+            if (pill != null && pill.gameObject.activeSelf != show) pill.gameObject.SetActive(show);
+            if (text != null)
+            {
+                if (show)
+                {
+                    TextMeshProUGUI label = text.GetComponent<TextMeshProUGUI>();
+                    if (label != null) label.text = StreetHintPillText;
+                }
+                if (text.gameObject.activeSelf != show) text.gameObject.SetActive(show);
+            }
+        }
+
         private void ResolveModalScope()
         {
             Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
@@ -769,16 +822,17 @@ namespace HouseEdge.UI
                     _bodyText.color = UiTheme.Ink900;
                 }
                 if (_hintRect != null) Place(_hintRect, new Vector2(88f, 4f), new Vector2(1f, 1f));
-                Vector2 actionPos = new Vector2(width - 12f - 152f, height - 8f - 32f);
+                Vector2 actionPos = new Vector2(width - 12f - CompactButtonWidth,
+                    height - 8f - CompactButtonHeight);
                 if (_nextRect != null)
                 {
-                    Place(_nextRect, actionPos, new Vector2(152f, 32f));
+                    Place(_nextRect, actionPos, new Vector2(CompactButtonWidth, CompactButtonHeight));
                     SetButtonLabelSize(_nextButton, 16f);
                 }
                 if (_skipRect != null)
                 {
-                    Place(_skipRect, actionPos, new Vector2(152f, 32f));
-                    SetButtonLabelSize(_skipButton, 15f);
+                    Place(_skipRect, actionPos, new Vector2(CompactButtonWidth, CompactButtonHeight));
+                    SetButtonLabelSize(_skipButton, 16f);
                 }
                 return;
             }
@@ -807,21 +861,26 @@ namespace HouseEdge.UI
             }
             if (_hintRect != null)
             {
-                Place(_hintRect, new Vector2(154f, 14f), new Vector2(500f, 56f));
+                Place(_hintRect, new Vector2(154f, HintRectTop), new Vector2(HintRectWidth, HintRectHeight));
                 if (_hintText != null)
                 {
-                    _hintText.fontSize = 18f;
-                    _hintText.overflowMode = TextOverflowModes.Truncate;
+                    // A11Y18-03: kesme yerine sarma + 18→16 px güvenli otomatik sığdırma.
+                    _hintText.enableAutoSizing = true;
+                    _hintText.fontSize = HintFontSize;
+                    _hintText.fontSizeMax = HintFontSize;
+                    _hintText.fontSizeMin = HintFontSizeMin;
+                    _hintText.textWrappingMode = TextWrappingModes.Normal;
+                    _hintText.overflowMode = TextOverflowModes.Overflow;
                 }
             }
             if (_nextRect != null)
             {
-                Place(_nextRect, new Vector2(676f, 132f), new Vector2(164f, 48f));
+                Place(_nextRect, new Vector2(676f, 132f), new Vector2(NextButtonWidth, NextButtonHeight));
                 SetButtonLabelSize(_nextButton, 18f);
             }
             if (_skipRect != null)
             {
-                Place(_skipRect, new Vector2(676f, 76f), new Vector2(164f, 44f));
+                Place(_skipRect, new Vector2(676f, 76f), new Vector2(SkipButtonWidth, SkipButtonHeight));
                 SetButtonLabelSize(_skipButton, 18f);
             }
         }
@@ -923,16 +982,21 @@ namespace HouseEdge.UI
             _bodyText.textWrappingMode = TextWrappingModes.Normal;
             _bodyText.overflowMode = TextOverflowModes.Overflow;
 
-            _hintText = MakeText(bubble.transform, "HintText", "", 18f, TextAlignmentOptions.TopLeft, UiTheme.Ink600);
-            Place(_hintText.rectTransform, new Vector2(154f, 14f), new Vector2(500f, 56f));
+            _hintText = MakeText(bubble.transform, "HintText", "", HintFontSize, TextAlignmentOptions.TopLeft, TutorialHintColor);
+            Place(_hintText.rectTransform, new Vector2(154f, HintRectTop), new Vector2(HintRectWidth, HintRectHeight));
             _hintText.textWrappingMode = TextWrappingModes.Normal;
-            _hintText.overflowMode = TextOverflowModes.Truncate;
+            _hintText.overflowMode = TextOverflowModes.Overflow;
+            _hintText.enableAutoSizing = true;
+            _hintText.fontSizeMax = HintFontSize;
+            _hintText.fontSizeMin = HintFontSizeMin;
             _hintRect = _hintText.rectTransform;
 
-            _nextButton = MakeButton(bubble.transform, "NextButton", "GOT IT", new Vector2(676f, 132f), new Vector2(164f, 48f), true);
+            _nextButton = MakeButton(bubble.transform, "NextButton", "GOT IT", new Vector2(676f, 132f),
+                new Vector2(NextButtonWidth, NextButtonHeight), true);
             _nextButton.onClick.AddListener(OnNextClicked);
             _nextRect = _nextButton.GetComponent<RectTransform>();
-            _skipButton = MakeButton(bubble.transform, "SkipButton", "SKIP TUTORIAL", new Vector2(676f, 76f), new Vector2(164f, 44f), false);
+            _skipButton = MakeButton(bubble.transform, "SkipButton", "SKIP TUTORIAL", new Vector2(676f, 76f),
+                new Vector2(SkipButtonWidth, SkipButtonHeight), false);
             _skipButton.onClick.AddListener(OnSkipClicked);
             _skipRect = _skipButton.GetComponent<RectTransform>();
 

@@ -64,7 +64,7 @@ namespace HouseEdge.Core.Contracts
         public float SatisfactionDropPerToleranceExcess = 6f;
         public float SatisfactionComfortBonusPerPoint = 0.25f;
         public float SatisfactionSecurityBonusPerPoint = 0.2f;
-        public float StreetCaughtStakeLossRatio = 0.05f;
+        public float StreetCaughtStakeLossRatio = 0.25f;
 
         /// <summary>
         /// Pasif mekân verimliliği (kesir; BALANCE passiveVenueEfficiency = 0,60).
@@ -101,10 +101,10 @@ namespace HouseEdge.Core.Contracts
         public float SatisfactionGenerosityBonusCap = 8f;
         public float SatisfactionDealerSkillBonusPerPoint = 1.5f;
         public float ReputationChangeDivisor = 10f;
-        public float BarGrossSpendPerCustomer = 14f;
+        public float BarGrossSpendPerCustomer = 18f;
         public float BarNetMarginFraction = 0.60f;
         public float BarServiceSatisfactionBonus = 2f;
-        public float WaiterBarMultiplier = 1.10f;
+        public float WaiterBarMultiplier = 1.25f;
 
         // Bölüm 16.3: sokak fazı simülasyon sabitleri (WP9 hesap katsayılarıyla birlikte).
         public int StreetVenueReadyCash = 3000;
@@ -112,11 +112,11 @@ namespace HouseEdge.Core.Contracts
         public float StreetBetFractionOfBankroll = 0.15f;
         public int StreetBetMin = 10;
         public int StreetBetMax = 400;
-        /// <summary>D-28: Kara Necmi'nin ufak işleri — sokak gecesi sonunda, o gece en az
-        /// StreetGameRules.NecmiOddJobMinHands el oynandıysa ödenen sabit tutar ($).</summary>
+        /// <summary>D-28 + BAL18-03: Kara Necmi'nin ufak işleri üst sınırı ($): el başına
+        /// $5 (StreetNightStipendCash / NecmiOddJobMinHands), 6 elde bu tutara ulaşır.</summary>
         public int StreetNightStipendCash = 30;
         public float StreetCheatSuccessChance = 0.72f;
-        public float StreetCheatCatchChancePerAttempt = 0.025f;
+        public float StreetCheatCatchChancePerAttempt = 0.04f;
         public float StreetCatchDifficultyRiskPerPoint = 0.015f;
         public float StreetCatchBetRiskMax = 0.20f;
         public float StreetCatchAttentionRiskMax = 0.15f;
@@ -235,11 +235,11 @@ namespace HouseEdge.Core.Contracts
         public float StreetCheatSuccessChance = 0.72f;
 
         /// <summary>
-        /// Sokak oyunlarında başarılı hile denemesi başına yakalanma şansı (kesir).
-        /// Varsayılan Hi-Lo değeridir (0,025); BALANCE Bölüm 3: Craps 0,020,
-        /// Shell 0,045, HighCard 0,015.
+        /// Sokak oyunlarında başarılı hile denemesi başına yakalanma şansı (temel, kesir).
+        /// BAL18-04: Hi-Lo 0,04 · Craps 0,03 · Shell 0,065 (yüksek ödeme ölçeği ayrıca
+        /// uygulanır) · HighCard 0,025.
         /// </summary>
-        public float StreetCatchChancePerAttempt = 0.025f;
+        public float StreetCatchChancePerAttempt = 0.04f;
         public List<RuleVariantData> RuleVariants = new List<RuleVariantData>();
         public List<SlotSymbolData> SlotSymbols = new List<SlotSymbolData>();
         public List<WheelSliceData> WheelSlices = new List<WheelSliceData>();

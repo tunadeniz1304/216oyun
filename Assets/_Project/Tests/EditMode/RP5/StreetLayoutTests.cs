@@ -63,6 +63,10 @@ namespace HouseEdge.Tests
             {
                 for (int j = i + 1; j < rects.Count; j++)
                 {
+                    // Tooltip'ler hover'a ozeldir; ayni anda yalniz biri gorunur
+                    // (StreetSpotView digerlerini gizli tutar), bu yuzden iki
+                    // tooltip'in ayni anda cakismamasi beklenmez.
+                    if (rects[i].Name.EndsWith(".Tooltip") && rects[j].Name.EndsWith(".Tooltip")) continue;
                     Assert.IsFalse(HudLayout.Overlaps(rects[i].Rect, rects[j].Rect),
                         rects[i].Name + " overlaps " + rects[j].Name + " (" + rects[i].Rect + " x " + rects[j].Rect + ")");
                 }
@@ -185,8 +189,8 @@ namespace HouseEdge.Tests
                 {
                     string n = visible[v].Name;
                     bool own = n.StartsWith(kinds[i].ToString() + ".");
-                    if (own || n.StartsWith("HUD.") || n == "Street.Hint" || n == "Street.Bubble"
-                        || n == "Necmi.Label" || n == "Necmi.Npc") continue;
+                    if (own || n.EndsWith(".Tooltip") || n.StartsWith("HUD.") || n == "Street.Hint"
+                        || n == "Street.Bubble" || n == "Necmi.Label" || n == "Necmi.Npc") continue;
                     Assert.IsFalse(HudLayout.Overlaps(click, visible[v].Rect),
                         kinds[i] + " click covers " + n);
                 }
@@ -259,6 +263,34 @@ namespace HouseEdge.Tests
             Assert.AreEqual(42f / 255f, StreetLayout.BackgroundClearColor.g, 0.002f);
             Assert.AreEqual(54f / 255f, StreetLayout.BackgroundClearColor.b, 0.002f);
             Assert.AreEqual(1f, StreetLayout.BackgroundClearColor.a, 0.001f);
+        }
+
+        [Test]
+        public void StreetHintPillPolicy_HidesWhileTutorialActiveOrComplete_FallbackOnlyWhenTipsDisabled()
+        {
+            // HCI18-09: statik "Pick a corner to play." kapsülü balon görünürken,
+            // tutorial tamamlanmışken veya normal oyunda tekrar etmez; yalnız
+            // Ayarlar'da ipuçları kapatıldığında yedek ipucu olarak görünür.
+            Assert.IsFalse(TutorialController.ShouldShowStreetHintPill(true, false, true),
+                "tutorial balonu açıkken statik kapsül gizli");
+            Assert.IsFalse(TutorialController.ShouldShowStreetHintPill(true, false, false),
+                "tutorial tamamlanınca/aktifken kapsül gizli (Night 7 dahil)");
+            Assert.IsTrue(TutorialController.ShouldShowStreetHintPill(true, true, false),
+                "ipuçları ayarlardan kapatılınca yedek ipucu görünür");
+            Assert.IsFalse(TutorialController.ShouldShowStreetHintPill(false, true, false),
+                "diğer sahnelerde sokak kapsülü yok");
+            Assert.IsFalse(TutorialController.ShouldShowStreetHintPill(true, true, true));
+            Assert.AreEqual("Pick a corner to play.", TutorialController.StreetHintPillText);
+        }
+
+        [Test]
+        public void TutorialHintColor_ReachesContrastOnCream()
+        {
+            float ratio = HouseEdge.UI.Theme.UiTheme.ContrastRatio(
+                TutorialController.TutorialHintColor, HouseEdge.UI.Theme.UiTheme.Cream100);
+            Assert.GreaterOrEqual(ratio, 7f, "A11Y18-05: tutorial yardımcı satırı kremde ≥7:1 (ölçülen ~8:1)");
+            Assert.AreNotEqual(HouseEdge.UI.Theme.UiTheme.Ink600, TutorialController.TutorialHintColor,
+                "eski düşük kontrastlı Ink600 kullanılmaz");
         }
 
         [Test]

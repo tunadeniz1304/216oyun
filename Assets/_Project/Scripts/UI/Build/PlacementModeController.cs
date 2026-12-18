@@ -191,6 +191,25 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
+        /// A11Y18-01: klavye yerleştirme imleci — ok tuşu adımı. Yeni hücre
+        /// (footprint) odanın içinde kalıyorsa true ve koordinatları verir;
+        /// kenarda engellenir.
+        /// </summary>
+        public static bool TryStepCell(RoomInstanceState room, int cellX, int cellY, int dx, int dy,
+            int width, int height, out int nextX, out int nextY)
+        {
+            nextX = cellX;
+            nextY = cellY;
+            if (room == null || (dx == 0 && dy == 0)) return false;
+            int nx = cellX + dx;
+            int ny = cellY + dy;
+            if (!IsFootprintInsideRoom(room, nx, ny, width, height)) return false;
+            nextX = nx;
+            nextY = ny;
+            return true;
+        }
+
+        /// <summary>
         /// FIX-23 (r10 / VP10-13): seçili eşya için odanın İLK GEÇERLİ hücresini
         /// bulur (soldan sağa, yukarıdan aşağıya). Hayalet yerleştirme moduna
         /// girerken oda dışına/dama zemine düşmesin diye kullanılır. Durum yazmaz.
@@ -363,9 +382,10 @@ namespace HouseEdge.UI
         public bool HasActiveTable { get { return ActiveTableCount > 0; } }
         public bool HasPlacedTable { get { return PlacedGameTableCount > 0; } }
         /// <summary>
-        /// Bloklayan madde yoksa true. Krupiyesiz masa açılışı engellemez
-        /// (NightController uyarısı korunur); yalnızca mekânsızlık ve
-        /// hiç masa yerleştirilmemiş olması geceyi açtırmaz.
+        /// HCI18-19: gece ancak hazırlık listesindeki her madde tamamsa açılır.
+        /// Mekân/masa/krupiye/çöp/güç eksikken OPEN NIGHT pasiftir ve panel
+        /// başlığında somut engel yazar; krupiyesiz masayla gece başlayıp
+        /// 3,5 sn'lik uyarı toast'ına düşmez. En az bir aktif masa zorunludur.
         /// </summary>
         public bool CanOpenNight
         {
@@ -373,9 +393,9 @@ namespace HouseEdge.UI
             {
                 for (int i = 0; i < Items.Count; i++)
                 {
-                    if (Items[i] != null && Items[i].IsBlocking && !Items[i].IsOk) return false;
+                    if (Items[i] != null && !Items[i].IsOk) return false;
                 }
-                return HasVenue && HasPlacedTable;
+                return HasVenue && HasPlacedTable && HasActiveTable;
             }
         }
 
@@ -392,8 +412,8 @@ namespace HouseEdge.UI
     /// <summary>
     /// H-20 hazır-oluş denetimi. Satırlar VenueSnapshotCalculator (gece anlık görüntüsü),
     /// oda çöp listeleri ve tadilat kayıtlarından türetilir; hiçbir durum değiştirilmez.
-    /// Bloklayan: mekân yokluğu ve hiç masa yerleştirilmemiş olması.
-    /// Uyarı: krupiyesiz masa, çöp, güç/tadilat (gece uyarıyla yine açılır).
+    /// HCI18-19: tüm satırlar engelleyicidir — mekân, aktif masa, krupiye, çöp veya
+    /// güç eksikken gece açılmaz; OPEN NIGHT pasif kalır ve neden panelde yazar.
     /// </summary>
     public static class PlanReadinessChecker
     {
@@ -468,7 +488,7 @@ namespace HouseEdge.UI
                 Id = "dealers",
                 Label = "Dealer assigned",
                 IsOk = result.MissingDealerCount == 0,
-                IsBlocking = false,
+                IsBlocking = true,
                 Detail = result.MissingDealerCount == 0
                     ? (result.DealerRequiredCount > 0 ? "All dealer tables staffed" : "No dealer table needs staff")
                     : result.MissingDealerCount + " table(s) closed tonight — assign a dealer"
@@ -478,7 +498,7 @@ namespace HouseEdge.UI
                 Id = "trash",
                 Label = "Trash cleared",
                 IsOk = result.TrashPileCount == 0,
-                IsBlocking = false,
+                IsBlocking = true,
                 Detail = result.TrashPileCount == 0
                     ? "No trash piles"
                     : result.TrashPileCount + " pile(s) block cells — use Clean trash"
@@ -488,7 +508,7 @@ namespace HouseEdge.UI
                 Id = "renovation",
                 Label = "Renovation / power",
                 IsOk = !powerWarning,
-                IsBlocking = false,
+                IsBlocking = true,
                 Detail = powerWarning
                     ? "Electrical needed: machine limit (" + machineLimit + ") reached"
                     : (result.CompletedRenovationCount > 0
@@ -696,6 +716,22 @@ namespace HouseEdge.UI
         public static readonly Color SurfaceColor = UiTheme.Navy900;
         public static readonly Color BorderColor = UiTheme.GoldBorder;
         public static readonly Color TextColor = UiTheme.Cream100;
+
+        /// <summary>
+        /// İpucu canvas RectTransform'unu kesin 420x42 referans boyutuna sabitler.
+        /// Canvas ilk kurulumda ScreenSpaceOverlay boyutunu (1920x1080) korursa
+        /// "Pill" görseli tüm ekranı kaplayıp sahneyi karartıyor ve hayalet nesneyi
+        /// örtüyordu (26c/15). Her güncellemede açıkça uygulanır.
+        /// </summary>
+        public static void ApplyHintRect(RectTransform rect, float scale)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(HintWidth, HintHeight);
+            rect.localScale = new Vector3(scale, scale, 1f);
+        }
 
         private static Rect[] _blockers;
 
@@ -961,14 +997,56 @@ namespace HouseEdge.UI
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && !IsTextInputFocused())
             {
-                if (keyboard.escapeKey.wasPressedThisFrame && Mode != PlacementInteractionMode.None)
+                if (keyboard.escapeKey.wasPressedThisFrame && Mode != PlacementInteractionMode.None
+                    && !ModalEscapeGuard.ConsumedThisFrame)
                 {
+                    // REV-05: ESC yerleştirmeyi iptal ettiyse Pause aynı karede açılmasın.
+                    ModalEscapeGuard.Consume();
                     CancelOrDeselect();
                     return;
                 }
                 if (keyboard.rKey.wasPressedThisFrame)
                 {
                     RotateByInput();
+                }
+                // A11Y18-01: yerleştirme modunda ok tuşlarıyla hücre imleci + Enter ile koy.
+                if (Mode == PlacementInteractionMode.Buying || Mode == PlacementInteractionMode.Moving)
+                {
+                    int stepX = 0;
+                    int stepY = 0;
+                    if (keyboard.leftArrowKey.wasPressedThisFrame) stepX = -1;
+                    else if (keyboard.rightArrowKey.wasPressedThisFrame) stepX = 1;
+                    if (keyboard.upArrowKey.wasPressedThisFrame) stepY = -1;
+                    else if (keyboard.downArrowKey.wasPressedThisFrame) stepY = 1;
+                    bool confirm = keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame;
+                    if (stepX != 0 || stepY != 0 || confirm)
+                    {
+                        RoomInstanceState keyboardRoom = FirstRoom();
+                        if (keyboardRoom != null)
+                        {
+                            if (!_hasGhostCell) AssignDefaultGhostCell(keyboardRoom);
+                            if (stepX != 0 || stepY != 0)
+                            {
+                                int moveWidth, moveHeight;
+                                PlacementLogic.GetRotatedSize(_pendingItem, _rotationQuarterTurns,
+                                    out moveWidth, out moveHeight);
+                                int nextX, nextY;
+                                if (PlacementLogic.TryStepCell(keyboardRoom, _ghostX, _ghostY, stepX, stepY,
+                                    moveWidth, moveHeight, out nextX, out nextY))
+                                {
+                                    _ghostX = nextX;
+                                    _ghostY = nextY;
+                                    _hasGhostCell = true;
+                                    RefreshGhostPreview();
+                                }
+                            }
+                            if (confirm && _hasGhostCell)
+                            {
+                                HandleCellClick(_ghostX, _ghostY);
+                                return;
+                            }
+                        }
+                    }
                 }
             }
 
@@ -1017,7 +1095,7 @@ namespace HouseEdge.UI
         public bool BeginBuyPlacement(ItemDefinitionData item, ItemQuality quality, ThemeKind theme)
         {
             ResolveReferences();
-            if (item == null || _buildManager == null) { Toast("Build manager is unavailable."); return false; }
+            if (item == null || _buildManager == null) { Toast("Can't place items right now — try again."); return false; }
             RoomInstanceState room = FirstRoom();
             if (room == null)
             {
@@ -1604,19 +1682,14 @@ namespace HouseEdge.UI
             // Aynı GameObject'te Canvas+Image root canvas'ı ScreenSpace gibi
             // davranıp ipucu dolgusunu (Navy900) tüm ekrana yayıyor ve sahneyi
             // karartıyordu. Arka plan ayrı bir çocuk "Pill" nesnesindedir.
-            var hintObj = new GameObject("GhostHint",
-                typeof(RectTransform), typeof(Canvas));
+            var hintObj = new GameObject("GhostHint", typeof(RectTransform));
             hintObj.transform.SetParent(_ghostRoot.transform, false);
-            _ghostHintCanvas = hintObj.GetComponent<Canvas>();
+            _ghostHintCanvas = hintObj.AddComponent<Canvas>();
             _ghostHintCanvas.renderMode = RenderMode.WorldSpace;
             _ghostHintCanvas.sortingLayerName = "Default";
             _ghostHintCanvas.sortingOrder = VenueSorting.UiCanvasOrder - 40;
             _ghostHintRect = hintObj.GetComponent<RectTransform>();
-            _ghostHintRect.anchorMin = new Vector2(0.5f, 0.5f);
-            _ghostHintRect.anchorMax = new Vector2(0.5f, 0.5f);
-            _ghostHintRect.pivot = new Vector2(0.5f, 0.5f);
-            _ghostHintRect.sizeDelta = new Vector2(
-                PlacementGhostHintLayout.HintWidth, PlacementGhostHintLayout.HintHeight);
+            PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, 1f);
 
             _ghostHintPillSprite = CreateHintPillSprite();
             var pillObj = new GameObject("Pill", typeof(RectTransform), typeof(Image));
@@ -1659,6 +1732,8 @@ namespace HouseEdge.UI
         {
             if (_ghostHintCanvas == null) return;
             _ghostHintCanvas.gameObject.SetActive(true);
+            if (_ghostHintRect != null)
+                PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, _ghostHintRect.localScale.x);
             if (_ghostHintLabel != null)
             {
                 _ghostHintLabel.text = PlacementGhostHintLayout.HintText;
@@ -1688,9 +1763,9 @@ namespace HouseEdge.UI
                 new Vector3(pixelX, pixelY, Mathf.Abs(camera.transform.position.z)));
             worldCenter.z = 0f;
             // Canvas _ghostRoot altında; kök orijin konumunda (0,0,0) ölçek 1.
-            _ghostHintRect.position = worldCenter;
             float scale = worldUnitsPerPixel;
-            _ghostHintRect.localScale = new Vector3(scale, scale, 1f);
+            PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, scale);
+            _ghostHintRect.position = worldCenter;
         }
 
         private static Sprite CreateHintPillSprite()

@@ -117,10 +117,16 @@ namespace HouseEdge.Tests
             Assert.AreEqual(PlanPanelSkin.ThemeArtPalaceKey,
                 PlanPanelSkin.ThemeArtSpriteKey(ThemeKind.PalaceLuxury));
 
-            // P12 illüstrasyonu olmayan temalar eski prosedürel önizlemeye düşer.
-            Assert.AreEqual("", PlanPanelSkin.ThemeArtSpriteKey(ThemeKind.None));
-            Assert.AreEqual("", PlanPanelSkin.ThemeArtSpriteKey(ThemeKind.RetroLasVegas));
+            // ART18-06: Automatic/Retro Las Vegas anahtarları P13 kartları için
+            // bağlıdır; dosya/bağlama yoksa ResolveThemeArtSprite null döner ve
+            // prosedürel önizleme fallback'i korunur. Bilinmeyen tema hâlâ "".
+            Assert.AreEqual(PlanPanelSkin.ThemeArtAutomaticKey,
+                PlanPanelSkin.ThemeArtSpriteKey(ThemeKind.None));
+            Assert.AreEqual(PlanPanelSkin.ThemeArtVegasKey,
+                PlanPanelSkin.ThemeArtSpriteKey(ThemeKind.RetroLasVegas));
             Assert.AreEqual("", PlanPanelSkin.ThemeArtSpriteKey((ThemeKind)99));
+            StringAssert.Contains("automatic", PlanPanelSkin.ThemeArtAutomaticKey);
+            StringAssert.Contains("vegas", PlanPanelSkin.ThemeArtVegasKey);
 
             // Kart başlığından aynı eşleme (View/Controller başlık yolu).
             Assert.AreEqual(PlanPanelSkin.ThemeArtCoffeehouseKey,
@@ -129,8 +135,10 @@ namespace HouseEdge.Tests
                 PlanPanelSkin.ThemeArtSpriteKeyForTitle("Theme: Neon Club"));
             Assert.AreEqual(PlanPanelSkin.ThemeArtPalaceKey,
                 PlanPanelSkin.ThemeArtSpriteKeyForTitle("Theme: Palace Luxury"));
-            Assert.AreEqual("", PlanPanelSkin.ThemeArtSpriteKeyForTitle("Theme: Automatic"));
-            Assert.AreEqual("", PlanPanelSkin.ThemeArtSpriteKeyForTitle("Theme: Retro Las Vegas"));
+            Assert.AreEqual(PlanPanelSkin.ThemeArtAutomaticKey,
+                PlanPanelSkin.ThemeArtSpriteKeyForTitle("Theme: Automatic"));
+            Assert.AreEqual(PlanPanelSkin.ThemeArtVegasKey,
+                PlanPanelSkin.ThemeArtSpriteKeyForTitle("Theme: Retro Las Vegas"));
             Assert.AreEqual("", PlanPanelSkin.ThemeArtSpriteKeyForTitle(null));
 
             // Mevcut prosedürel fallback anahtarları ve paletleri korunur.
@@ -139,8 +147,9 @@ namespace HouseEdge.Tests
             Assert.AreEqual("palace", BuildCatalogRules.ThemePreviewKey("Theme: Palace Luxury"));
             Assert.AreEqual("vegas", BuildCatalogRules.ThemePreviewKey("Theme: Retro Las Vegas"));
             Assert.AreEqual("automatic", BuildCatalogRules.ThemePreviewKey("Theme: Automatic"));
-            Assert.AreEqual("", PlanPanelSkin.ThemeArtSpriteKeyForPreviewKey("vegas"));
-            Assert.AreEqual("", PlanPanelSkin.ThemeArtSpriteKeyForPreviewKey("automatic"));
+            Assert.AreEqual(PlanPanelSkin.ThemeArtVegasKey, PlanPanelSkin.ThemeArtSpriteKeyForPreviewKey("vegas"));
+            Assert.AreEqual(PlanPanelSkin.ThemeArtAutomaticKey,
+                PlanPanelSkin.ThemeArtSpriteKeyForPreviewKey("automatic"));
         }
 
         [Test]

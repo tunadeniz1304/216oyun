@@ -36,7 +36,7 @@ namespace HouseEdge.Tests.WP9
         {
             string[] labels =
             {
-                "Higher %63 x1.67", "Lower %37 x3.35", "Cash out $30", "Roll dice", "Call it"
+                "Higher %63 ×1.67", "Lower %37 ×3.35", "Cash out $30", "Roll dice", "Call it"
             };
             for (int i = 0; i < labels.Length; i++)
             {
@@ -46,13 +46,13 @@ namespace HouseEdge.Tests.WP9
             }
 
             // VP8-17 / BUG-R9-04: Higher yeşil üzerine koyu mürekkep (beyaz değil).
-            Assert.AreEqual(UiTheme.Green500, StreetMiniTableView.ActionButtonBackground("Higher %63 x1.67"));
-            Assert.AreEqual(UiTheme.Ink900, StreetMiniTableView.ActionButtonForeground("Higher %63 x1.67"));
+            Assert.AreEqual(UiTheme.Green500, StreetMiniTableView.ActionButtonBackground("Higher %63 ×1.67"));
+            Assert.AreEqual(UiTheme.Ink900, StreetMiniTableView.ActionButtonForeground("Higher %63 ×1.67"));
             Assert.Less(UiTheme.ContrastRatio(Color.white, UiTheme.Green500), 4.5f,
                 "beyaz/yeşil 2.7:1 kabul edilemez");
 
-            Assert.AreEqual(UiTheme.Red600, StreetMiniTableView.ActionButtonBackground("Lower %37 x3.35"));
-            Assert.AreEqual(UiTheme.Cream100, StreetMiniTableView.ActionButtonForeground("Lower %37 x3.35"));
+            Assert.AreEqual(UiTheme.Red600, StreetMiniTableView.ActionButtonBackground("Lower %37 ×3.35"));
+            Assert.AreEqual(UiTheme.Cream100, StreetMiniTableView.ActionButtonForeground("Lower %37 ×3.35"));
             Assert.AreEqual(UiTheme.Gold400, StreetMiniTableView.ActionButtonBackground("Cash out $30"));
             Assert.AreEqual(UiTheme.Ink900, StreetMiniTableView.ActionButtonForeground("Cash out $30"));
             Assert.AreEqual(UiTheme.Green500, StreetMiniTableView.ActionButtonBackground("Roll dice"));
@@ -60,12 +60,21 @@ namespace HouseEdge.Tests.WP9
             Assert.AreEqual(UiTheme.Navy700, StreetMiniTableView.ActionButtonBackground("Call it"));
             Assert.AreEqual(UiTheme.Cream100, StreetMiniTableView.ActionButtonForeground("Call it"));
 
-            // START HAND kilitliyken de koyu metin yeşil üzerinde okunur kalır.
-            Color disabledGreen = new Color(
+            // HCI18-11 / A11Y18-04: START HAND aktifken krem etiket gerçek gloss
+            // gövdesinde ≥4.5:1; pasifken desatüre koyu yeşil-gri zemin + açık
+            // etiket ile parlak yeşilden belirgin ayrışır (tıklanamaz).
+            Color disabledBg = new Color(
                 UiTheme.Green500.r * StreetMiniTableView.DisabledGreenTint.r,
                 UiTheme.Green500.g * StreetMiniTableView.DisabledGreenTint.g,
                 UiTheme.Green500.b * StreetMiniTableView.DisabledGreenTint.b, 1f);
-            AssertContrast(UiTheme.Ink900, disabledGreen, 4.5f, "START HAND disabled");
+            AssertContrast(UiTheme.Cream100, StreetMiniTableView.StartHandActiveBodyColor, 4.5f,
+                "START HAND aktif (ölçülen gloss gövdesi)");
+            AssertContrast(StreetMiniTableView.DisabledActionForeground, disabledBg, 4.5f,
+                "START HAND pasif etiketi");
+            Assert.AreEqual(UiTheme.Cream100, StreetMiniTableView.StartHandActiveForeground);
+            Assert.Less(Mathf.Abs(disabledBg.g - disabledBg.b), 0.03f, "pasif zemin yeşil değil, nötr koyu ton");
+            Assert.Greater(UiTheme.Green500.g - UiTheme.Green500.b, 0.2f, "aktif yeşil belirgin");
+            Assert.Less(disabledBg.g, UiTheme.Green500.g * 0.6f, "pasif yeşil kanalı belirgin sönük");
         }
 
         [Test]
@@ -210,7 +219,7 @@ namespace HouseEdge.Tests.WP9
         {
             // Boştaki masa kuralı söyler; kural sokak varsayılanıyla (D-28: yedide tam iade) tutarlı.
             string idle = StreetPlayPanel.CrapsPrompt("", false);
-            StringAssert.Contains("2x", idle);
+            StringAssert.Contains("2×", idle);
             StringAssert.Contains("7 refunds", idle);
             Assert.AreEqual(HouseEdge.MiniGames.MiniGameVariantIds.CrapsSevenFullRefund,
                 HouseEdge.Simulation.StreetGameRules.GetDefaultVariantId(GameKind.StreetCraps));
@@ -218,8 +227,11 @@ namespace HouseEdge.Tests.WP9
             // El açılmadan yapılan seçim kabul edilir ve sıradaki adım START HAND'dir.
             StringAssert.Contains("START HAND",
                 StreetPlayPanel.CrapsPrompt(HouseEdge.MiniGames.StreetCrapsSession.GuessUnder, false));
-            StringAssert.Contains("roll",
-                StreetPlayPanel.CrapsPrompt(HouseEdge.MiniGames.StreetCrapsSession.GuessOver, true));
+            string handPrompt = StreetPlayPanel.CrapsPrompt(
+                HouseEdge.MiniGames.StreetCrapsSession.GuessOver, true);
+            StringAssert.Contains("roll", handPrompt.ToLowerInvariant());
+            StringAssert.Contains("2×", handPrompt);
+            StringAssert.Contains("7 refunds", handPrompt);
 
             string[] prompts =
             {
@@ -594,8 +606,8 @@ namespace HouseEdge.Tests.WP9
                 }
             }
             Assert.AreEqual("3 CUPS", StreetMiniTableLayout.ShellInfoValues[0]);
-            Assert.AreEqual("3.15×", StreetMiniTableLayout.ShellInfoValues[1]);
-            Assert.AreEqual("0", StreetMiniTableLayout.ShellInfoValues[2]);
+            Assert.AreEqual("Pays 3.15×", StreetMiniTableLayout.ShellInfoValues[1]);
+            Assert.AreEqual("Pays 0×", StreetMiniTableLayout.ShellInfoValues[2]);
             Assert.AreEqual("CHEAT", StreetMiniTableLayout.ShellInfoValues[3]);
         }
 
@@ -723,9 +735,9 @@ namespace HouseEdge.Tests.WP9
                     MiniTableTheme.BetChipSize - 8f, "fiş değeri " + MiniTableTheme.BetChipLabels[i] + " sığar");
             Assert.LessOrEqual(EstimateWidth("Pick a cup to lift.", StreetMiniTableLayout.ShellPromptFontSize),
                 StreetMiniTableLayout.ShellPrompt.Width - 16f);
-            Assert.LessOrEqual(EstimateWidth("UNDER 7", StreetMiniTableLayout.GuessFontSize),
+            Assert.LessOrEqual(EstimateWidth(StreetMiniTableView.CrapsUnderLabel, StreetMiniTableLayout.GuessFontSize),
                 StreetMiniTableLayout.UnderButton.Width - 40f - 10f);
-            Assert.LessOrEqual(EstimateWidth("OVER 7", StreetMiniTableLayout.GuessFontSize),
+            Assert.LessOrEqual(EstimateWidth(StreetMiniTableView.CrapsOverLabel, StreetMiniTableLayout.GuessFontSize),
                 StreetMiniTableLayout.OverButton.Width - 40f - 10f);
             Assert.LessOrEqual(EstimateWidth("Result: Lose · payout $0 · net -$500", StreetMiniTableLayout.ResultFontSize),
                 StreetMiniTableLayout.ResultText.Width - 8f);

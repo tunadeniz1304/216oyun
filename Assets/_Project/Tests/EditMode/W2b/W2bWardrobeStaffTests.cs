@@ -204,7 +204,8 @@ namespace HouseEdge.Tests.W2b
             Assert.AreEqual("", StaffManager.GetRoleGateReason(tier1, catalog, Role(StaffRoleKind.Dealer)));
             Assert.That(StaffManager.GetRoleGateReason(tier1, catalog, Role(StaffRoleKind.Bartender)), Does.Contain("Bar"));
             Assert.AreEqual("Tier 2 venue", StaffManager.GetRoleGateReason(tier1, catalog, Role(StaffRoleKind.Doorman)));
-            Assert.AreEqual("Tier 3 venue", StaffManager.GetRoleGateReason(tier1, catalog, Role(StaffRoleKind.Manager)));
+            // BAL18-06: Manager MinTier 3 -> 2; Tier 1'de kilitli, Tier 2'de acik.
+            Assert.AreEqual("Tier 2 venue", StaffManager.GetRoleGateReason(tier1, catalog, Role(StaffRoleKind.Manager)));
             Assert.AreEqual("Tier 3 venue", StaffManager.GetRoleGateReason(tier1, catalog, Role(StaffRoleKind.Artist)));
 
             GameState tier2 = StaffTestStateFactory.MakeVenueState(
@@ -212,6 +213,8 @@ namespace HouseEdge.Tests.W2b
             Assert.AreEqual("", StaffManager.GetRoleGateReason(tier2, catalog, Role(StaffRoleKind.Bartender)));
             Assert.AreEqual("", StaffManager.GetRoleGateReason(tier2, catalog, Role(StaffRoleKind.Accountant)));
             Assert.AreEqual("", StaffManager.GetRoleGateReason(tier2, catalog, Role(StaffRoleKind.Doorman)));
+            Assert.AreEqual("", StaffManager.GetRoleGateReason(tier2, catalog, Role(StaffRoleKind.Manager)),
+                "Tier 2'de mudur alinabilmeli (BAL18-06)");
             Assert.AreEqual("Tier 3 venue", StaffManager.GetRoleGateReason(tier2, catalog, Role(StaffRoleKind.Artist)));
 
             GameState tier3 = StaffTestStateFactory.MakeVenueState(
