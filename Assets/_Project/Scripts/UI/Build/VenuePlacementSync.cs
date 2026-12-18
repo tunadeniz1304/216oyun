@@ -24,8 +24,12 @@ namespace HouseEdge.UI
 
         private BuildManager _buildManager;
         private Transform _itemsRoot;
+        private const string TrashPileItemId = "trash_pile";
+        private const float TrashPileScale = 1f;
+
         private readonly Dictionary<string, Item> _itemsById = new Dictionary<string, Item>();
         private readonly Dictionary<string, ItemPlacementView> _viewsById = new Dictionary<string, ItemPlacementView>();
+        private readonly Dictionary<string, GameObject> _trashViewsById = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, Sprite> _scaledSpriteByKey = new Dictionary<string, Sprite>();
         private string _selectedPlacementId = "";
 
@@ -70,12 +74,13 @@ namespace HouseEdge.UI
             VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
 
             var alive = new HashSet<string>();
+            var aliveTrash = new HashSet<string>();
             if (venue != null && venue.Rooms != null)
             {
                 for (int r = 0; r < venue.Rooms.Count; r++)
                 {
                     RoomInstanceState room = venue.Rooms[r];
-                    if (room == null || room.Placements == null) continue;
+                    if (room == null) continue;
                     RoomKind kind = VenueLayoutDefaults.ResolveRoomKind(room);
                     RoomLayout roomLayout;
                     int roomOriginOffsetX = 0;
@@ -88,33 +93,69 @@ namespace HouseEdge.UI
                         sortingOffset = IsometricGridMath.RoomSortingOffset(roomLayout.GridX, roomLayout.GridY);
                     }
                     Vector3 origin = _itemsRoot.position;
-                    for (int i = 0; i < room.Placements.Count; i++)
+                    // Oda kökü dünya ofseti: oda ızgarasındaki (GridX, GridY)
+                    // köşe hücresinin merkezine karşılık gelen kaydırma.
+                    // Ana salon (0,0) olduğundan eski tek-oda davranışıyla aynıdır.
+                    IsoWorldPosition roomOffset = IsometricGridMath.GridCellCenterToWorld(
+                        roomOriginOffsetX, roomOriginOffsetY);
+                    Vector3 roomOriginWorld = new Vector3(
+                        origin.x + roomOffset.X, origin.y + roomOffset.Y, origin.z);
+                    if (room.Placements != null)
                     {
-                        ItemPlacementState placement = room.Placements[i];
-                        if (placement == null || string.IsNullOrEmpty(placement.PlacementId)) continue;
-                        string key = RoomScopedKey(room, placement);
-                        alive.Add(key);
-                        ItemPlacementView view;
-                        if (!_viewsById.TryGetValue(key, out view) || view == null)
+                        for (int i = 0; i < room.Placements.Count; i++)
                         {
-                            var obj = new GameObject("Item_" + placement.ItemDefinitionId + "_" + placement.PlacementId);
-                            obj.transform.SetParent(_itemsRoot, false);
-                            var itemRenderer = obj.AddComponent<SpriteRenderer>();
-                            // BUG-R4-01: dünya sprite'ı Default katmanında, UI altında.
-                            itemRenderer.sortingLayerName = "Default";
-                            view = obj.AddComponent<ItemPlacementView>();
-                            _viewsById[key] = view;
+                            ItemPlacementState placement = room.Placements[i];
+                            if (placement == null || string.IsNullOrEmpty(placement.PlacementId)) continue;
+                            string key = RoomScopedKey(room, placement);
+                            alive.Add(key);
+                            ItemPlacementView view;
+                            if (!_viewsById.TryGetValue(key, out view) || view == null)
+                            {
+                                var obj = new GameObject("Item_" + placement.ItemDefinitionId + "_" + placement.PlacementId);
+                                obj.transform.SetParent(_itemsRoot, false);
+                                var itemRenderer = obj.AddComponent<SpriteRenderer>();
+                                // BUG-R4-01: dünya sprite'ı Default katmanında, UI altında.
+                                itemRenderer.sortingLayerName = "Default";
+                                view = obj.AddComponent<ItemPlacementView>();
+                                _viewsById[key] = view;
+                            }
+                            view.Configure(placement, roomOriginWorld, ResolveSprite(placement, room), sortingOffset);
+                            // H-25: seçili eşya altın tonla işaretlenir (PlacementModeController).
+                            view.SetSelected(placement.PlacementId == _selectedPlacementId);
                         }
-                        // Oda kökü dünya ofseti: oda ızgarasındaki (GridX, GridY)
-                        // köşe hücresinin merkezine karşılık gelen kaydırma.
-                        // Ana salon (0,0) olduğundan eski tek-oda davranışıyla aynıdır.
-                        IsoWorldPosition roomOffset = IsometricGridMath.GridCellCenterToWorld(
-                            roomOriginOffsetX, roomOriginOffsetY);
-                        Vector3 roomOriginWorld = new Vector3(
-                            origin.x + roomOffset.X, origin.y + roomOffset.Y, origin.z);
-                        view.Configure(placement, roomOriginWorld, ResolveSprite(placement, room), sortingOffset);
-                        // H-25: seçili eşya altın tonla işaretlenir (PlacementModeController).
-                        view.SetSelected(placement.PlacementId == _selectedPlacementId);
+                    }
+                    // RB18-01 / FP-0: BlockedCells'teki her çöp yığını görünür
+                    // bir sprite olarak çizilir; sayılan ama görünmeyen yığın kalmasın.
+                    if (room.BlockedCells != null)
+                    {
+                        Sprite trashSprite = ResolveTrashSprite();
+                        for (int b = 0; b < room.BlockedCells.Count; b++)
+                        {
+                            GridCellState cell = room.BlockedCells[b];
+                            if (cell == null) continue;
+                            string trashKey = TrashScopedKey(room, cell);
+                            aliveTrash.Add(trashKey);
+                            GameObject trashView;
+                            if (!_trashViewsById.TryGetValue(trashKey, out trashView) || trashView == null)
+                            {
+                                trashView = new GameObject("Trash_" + cell.X + "_" + cell.Y);
+                                trashView.transform.SetParent(_itemsRoot, false);
+                                var trashRenderer = trashView.AddComponent<SpriteRenderer>();
+                                trashRenderer.sortingLayerName = "Default";
+                                _trashViewsById[trashKey] = trashView;
+                            }
+                            IsoWorldPosition localCell = IsometricGridMath.GridCellCenterToWorld(cell.X, cell.Y);
+                            trashView.transform.position = new Vector3(
+                                roomOriginWorld.x + localCell.X, roomOriginWorld.y + localCell.Y, roomOriginWorld.z);
+                            trashView.transform.localScale = new Vector3(TrashPileScale, TrashPileScale, 1f);
+                            SpriteRenderer renderer = trashView.GetComponent<SpriteRenderer>();
+                            if (renderer != null)
+                            {
+                                renderer.sprite = trashSprite;
+                                renderer.sortingOrder = VenueSorting.ItemOrder(
+                                    IsometricGridMath.GetSortingOrder(cell.X, cell.Y) + sortingOffset);
+                            }
+                        }
                     }
                 }
             }
@@ -130,12 +171,29 @@ namespace HouseEdge.UI
                 _viewsById.Remove(stale[i]);
                 if (view != null) Destroy(view.gameObject);
             }
+            var staleTrash = new List<string>();
+            foreach (KeyValuePair<string, GameObject> pair in _trashViewsById)
+            {
+                if (!aliveTrash.Contains(pair.Key)) staleTrash.Add(pair.Key);
+            }
+            for (int i = 0; i < staleTrash.Count; i++)
+            {
+                GameObject trashView = _trashViewsById[staleTrash[i]];
+                _trashViewsById.Remove(staleTrash[i]);
+                if (trashView != null) Destroy(trashView);
+            }
         }
 
         private static string RoomScopedKey(RoomInstanceState room, ItemPlacementState placement)
         {
             string roomId = room != null ? (room.RoomInstanceId ?? "") : "";
             return roomId + "|" + placement.PlacementId;
+        }
+
+        private static string TrashScopedKey(RoomInstanceState room, GridCellState cell)
+        {
+            string roomId = room != null ? (room.RoomInstanceId ?? "") : "";
+            return "trash|" + roomId + "|" + cell.X + "|" + cell.Y;
         }
 
         /// <summary>H-25: seçili yerleşimi vurgular; boş kimlik vurguyu kaldırır.</summary>
@@ -189,6 +247,22 @@ namespace HouseEdge.UI
             scaled.name = sprite.name + "_x" + scale.ToString("0.00");
             _scaledSpriteByKey[key] = scaled;
             return scaled;
+        }
+
+        /// <summary>
+        /// RB18-01 / FP-0: BlockedCells çöp yığını sprite'ı. Tek hücrelik
+        /// engel için katalogdaki "trash_pile" prop ailesinin standart
+        /// sprite'ı 1x1 hücre ölçeğinde kullanılır.
+        /// </summary>
+        private Sprite ResolveTrashSprite()
+        {
+            EnsureItemMap();
+            Item item;
+            if (_itemsById.TryGetValue(TrashPileItemId, out item) && item != null)
+            {
+                return item.GetSprite(ItemQuality.Standard, ThemeKind.None);
+            }
+            return null;
         }
 
         private Sprite ResolveSprite(ItemPlacementState placement, RoomInstanceState room)

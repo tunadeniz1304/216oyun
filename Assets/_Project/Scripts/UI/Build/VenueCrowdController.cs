@@ -45,6 +45,7 @@ namespace HouseEdge.UI
         private NightFlow _subscribedFlow;
         private Transform _customersRoot;
         private Transform _crowdRoot;
+        private TableLifeFx _tableLifeFx;
 
         private readonly Dictionary<string, Sprite> _spritesByKey = new Dictionary<string, Sprite>();
         // VEN-V-01: tam eşleşmeyle çözülemeyen anahtar → kullanılan yedek (null: yedek yok).
@@ -57,6 +58,22 @@ namespace HouseEdge.UI
         // VEN-M-01: sabit gece listesinin yalnızca ilk N figürü görünür.
         private List<VenueAmbientAssignment> _ambientPlan;
         private readonly List<GameObject> _ambientViews = new List<GameObject>();
+        // FP-1b: ambient misafir gezinme durumu (personel sabit kalır); liste
+        // _ambientViews ile aynı indekste ilerler (personel girdisi null).
+        private sealed class AmbientWanderState
+        {
+            public CustomerView View;
+            public List<VenueWanderTarget> Targets;
+            public int Seed;
+            public int Cycle;
+            public int TargetIndex = -1;
+            public float IdleRemaining;
+            public bool IsWalking;
+            public int SortingOrder = int.MinValue;
+        }
+        private readonly List<AmbientWanderState> _ambientWalkers = new List<AmbientWanderState>();
+        private readonly Dictionary<RoomKind, List<VenueWanderTarget>> _ambientTargetsByRoom =
+            new Dictionary<RoomKind, List<VenueWanderTarget>>();
         private bool _ambientDirty = true;
         private int _lastAmbientCount = -1;
         private VenueTier _lastAmbientTier = VenueTier.Street;
@@ -105,6 +122,7 @@ namespace HouseEdge.UI
         private void OnDisable()
         {
             if (_buildManager != null) _buildManager.BuildChanged -= OnBuildChanged;
+            if (_tableLifeFx != null) _tableLifeFx.EndNight();
             UnsubscribeFlow();
         }
 
@@ -122,6 +140,8 @@ namespace HouseEdge.UI
             if (state == null) return;
             TickNightLifecycle(state);
             ReportUnresolvedSpritesOnce();
+            // FP-1b: #171 ambient figürleri statiktir; yalnız onlara gezinme uygulanır.
+            TickAmbientWander(Time.deltaTime);
         }
 
         /// <summary>
@@ -224,6 +244,7 @@ namespace HouseEdge.UI
                 ClearAmbient();
                 _ambientPlan = VenueCrowdPlanner.BuildAmbientAssignments(
                     _snapshot, tier, night, VenueCrowdPlanner.AmbientTargetTotal(tier));
+                BuildAmbientWanderTargets(tier);
                 _ambientDirty = false;
                 _lastAmbientCount = -1;
                 _lastAmbientTier = tier;
@@ -258,6 +279,7 @@ namespace HouseEdge.UI
                 bool placeholder = sprite == null;
                 if (placeholder) sprite = GetPlaceholderSprite();
                 Vector3 pos = origin + new Vector3(a.WorldX, a.WorldY, 0f);
+                AmbientWanderState wanderer = null;
                 if (a.IsStaff)
                 {
                     StaffView view = obj.AddComponent<StaffView>();
@@ -272,10 +294,142 @@ namespace HouseEdge.UI
                     view.SetFacing(a.FaceLeft);
                     // Ayakta duran misafir hedefe yürüyüp her kare idle ofsetini sıfırlamasın.
                     view.enabled = false;
+                    // FP-1b: gezinme döngüsü bu statik misafirler için WalkTo/Advance sürer.
+                    wanderer = CreateAmbientWanderer(view, a, _lastAmbientNight, _lastAmbientTier);
                 }
                 obj.AddComponent<CrowdIdleBob>();
                 _ambientViews.Add(obj);
+                _ambientWalkers.Add(wanderer);
             }
+        }
+
+        private void BuildAmbientWanderTargets(VenueTier tier)
+        {
+            _ambientTargetsByRoom.Clear();
+            List<VenueWanderTarget> all = VenueCrowdPlanner.BuildAmbientWanderTargets(_snapshot, tier);
+            for (int i = 0; i < all.Count; i++)
+            {
+                VenueWanderTarget target = all[i];
+                if (target == null) continue;
+                List<VenueWanderTarget> list;
+                if (!_ambientTargetsByRoom.TryGetValue(target.RoomKind, out list))
+                {
+                    list = new List<VenueWanderTarget>();
+                    _ambientTargetsByRoom[target.RoomKind] = list;
+                }
+                list.Add(target);
+            }
+        }
+
+        private AmbientWanderState CreateAmbientWanderer(CustomerView view, VenueAmbientAssignment assignment,
+            int nightNumber, VenueTier tier)
+        {
+            if (view == null || assignment == null) return null;
+            int seed = unchecked((int)VenueCrowdPlanner.StableHash(
+                "wander|" + nightNumber + "|" + VenueLayoutDefaults.NormalizeTier(tier) + "|" + assignment.Key));
+            var state = new AmbientWanderState();
+            state.View = view;
+            state.Seed = seed;
+            state.Cycle = 0;
+            state.TargetIndex = -1;
+            state.IsWalking = false;
+            state.IdleRemaining = CrowdWanderMath.IdleSeconds(seed, state.Cycle, A11ySettings.ReduceMotion);
+            List<VenueWanderTarget> targets;
+            if (!_ambientTargetsByRoom.TryGetValue(assignment.RoomKind, out targets))
+            {
+                _ambientTargetsByRoom.TryGetValue(RoomKind.MainHall, out targets);
+            }
+            state.Targets = targets;
+            return state;
+        }
+
+        private void TickAmbientWander(float deltaTime)
+        {
+            int count = _ambientWalkers.Count;
+            if (count == 0) return;
+            bool reduceMotion = A11ySettings.ReduceMotion;
+            int guestCount = 0;
+            int active = 0;
+            for (int i = 0; i < count; i++)
+            {
+                AmbientWanderState state = _ambientWalkers[i];
+                if (state == null || state.View == null) continue;
+                if (!state.View.gameObject.activeInHierarchy) continue;
+                guestCount++;
+                if (state.IsWalking) active++;
+            }
+            if (guestCount == 0) return;
+            int maxWalkers = CrowdWanderMath.MaxWalkers(guestCount);
+            Vector3 origin = RoomOrigin();
+            for (int i = 0; i < count; i++)
+            {
+                AmbientWanderState state = _ambientWalkers[i];
+                if (state == null || state.View == null) continue;
+                if (!state.View.gameObject.activeInHierarchy) continue;
+                if (state.IsWalking)
+                {
+                    // CustomerView yürüyüş bileşeni devre dışıdır (idle bob için);
+                    // gezinme hareketini controller sürer.
+                    state.View.Advance(deltaTime);
+                    UpdateAmbientSorting(state, origin);
+                    if (!state.View.IsMoving)
+                    {
+                        state.IsWalking = false;
+                        if (active > 0) active--;
+                        state.Cycle++;
+                        state.IdleRemaining = CrowdWanderMath.IdleSeconds(state.Seed, state.Cycle, reduceMotion);
+                    }
+                    else
+                    {
+                        continue;
+                    }
+                }
+                state.IdleRemaining -= deltaTime;
+                if (state.IdleRemaining > 0f) continue;
+                if (active >= maxWalkers || state.Targets == null || state.Targets.Count == 0)
+                {
+                    state.IdleRemaining = CrowdWanderMath.RetrySeconds;
+                    continue;
+                }
+                int targetIndex = CrowdWanderMath.PickTargetIndex(
+                    state.Seed, state.Cycle, state.TargetIndex, state.Targets.Count);
+                if (targetIndex < 0)
+                {
+                    state.IdleRemaining = CrowdWanderMath.RetrySeconds;
+                    continue;
+                }
+                VenueWanderTarget target = state.Targets[targetIndex];
+                Vector3 world = origin + new Vector3(target.WorldX, target.WorldY, 0f);
+                state.TargetIndex = targetIndex;
+                state.IsWalking = true;
+                state.View.WalkTo(world);
+                if (state.View.IsMoving)
+                {
+                    active++;
+                }
+                else
+                {
+                    state.IsWalking = false;
+                    state.Cycle++;
+                    state.IdleRemaining = CrowdWanderMath.IdleSeconds(state.Seed, state.Cycle, reduceMotion);
+                }
+                UpdateAmbientSorting(state, origin);
+            }
+        }
+
+        private static void UpdateAmbientSorting(AmbientWanderState state, Vector3 origin)
+        {
+            if (state == null || state.View == null) return;
+            Vector3 ground = state.View.GroundPosition;
+            float gridX, gridY;
+            IsometricGridMath.WorldToGrid(ground.x - origin.x, ground.y - origin.y, out gridX, out gridY);
+            int cellX = (int)Math.Round(gridX);
+            int cellY = (int)Math.Round(gridY);
+            int order = VenueSorting.PersonOrder(
+                (cellX + cellY) * IsometricGridMath.SortingOrderPerDiagonal, 1);
+            if (order == state.SortingOrder) return;
+            state.SortingOrder = order;
+            state.View.SetSortingOrder(order);
         }
 
         private void ClearAmbient()
@@ -285,6 +439,8 @@ namespace HouseEdge.UI
                 if (obj != null) Destroy(obj);
             }
             _ambientViews.Clear();
+            _ambientWalkers.Clear();
+            _ambientTargetsByRoom.Clear();
         }
 
         // ---------------------------------------------------------------- gece
@@ -302,6 +458,9 @@ namespace HouseEdge.UI
             _nightPlan = VenueCrowdPlanner.BuildPlan(_snapshot, int.MaxValue, state.NightNumber, nightOpen: true);
             SpawnStaff(_nightPlan);
             SyncBalloons(nightOpen: true);
+            // FP-4: aktif masalarda masa hayatı efektleri (kart/fiş/çark/ışık/zar).
+            EnsureTableLifeFx();
+            if (_tableLifeFx != null) _tableLifeFx.BeginNight(BuildTableLifeSpots(_nightPlan.Slots), state.NightNumber);
         }
 
         private void EndNightVisuals(GameState state)
@@ -309,6 +468,7 @@ namespace HouseEdge.UI
             VenueCrowdPlan plan = _nightPlan;
             _nightActive = false;
             _nightPlan = null;
+            if (_tableLifeFx != null) _tableLifeFx.EndNight();
             // Personel gece vardiyası biter; müşteriler kapıya kayar (ayrılış tween'i).
             ClearStaff();
             ScheduleExits(plan);
@@ -514,7 +674,11 @@ namespace HouseEdge.UI
 
         private void OnSliceCompleted(NightSliceResult result)
         {
-            if (result != null) _sliceCustomersAccumulated += Math.Max(0, result.CustomersArrivedThisSlice);
+            if (result != null)
+            {
+                _sliceCustomersAccumulated += Math.Max(0, result.CustomersArrivedThisSlice);
+                if (_tableLifeFx != null) _tableLifeFx.NotifySliceRevenue(result.GrossRevenueThisSlice);
+            }
         }
 
         private void EnsureWiring()
@@ -533,6 +697,39 @@ namespace HouseEdge.UI
         {
             if (_subscribedFlow != null) _subscribedFlow.SliceCompleted -= OnSliceCompleted;
             _subscribedFlow = null;
+        }
+
+        /// <summary>
+        /// FP-4: gece görseli kökü altında tek TableLifeFx bileşeni oluşturur
+        /// (gece başında kurulur, rapor/plan fazında EndNight ile söner).
+        /// </summary>
+        private void EnsureTableLifeFx()
+        {
+            if (_tableLifeFx != null) return;
+            EnsureCrowdRoot();
+            var obj = new GameObject("VenueTableLifeFx");
+            obj.transform.SetParent(_crowdRoot, false);
+            _tableLifeFx = obj.AddComponent<TableLifeFx>();
+        }
+
+        /// <summary>FP-4: aktif oyun masalarının dünya konumu + türü (salt veri).</summary>
+        private List<TableLifeFx.TableSpot> BuildTableLifeSpots(List<VenueSeatSlot> slots)
+        {
+            var spots = new List<TableLifeFx.TableSpot>();
+            if (slots == null) return spots;
+            Vector3 origin = RoomOrigin();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                VenueSeatSlot slot = slots[i];
+                if (slot == null || !slot.IsGame || !slot.IsActiveGame) continue;
+                var spot = new TableLifeFx.TableSpot();
+                spot.PlacementId = slot.PlacementId ?? "";
+                spot.GameKind = slot.GameKind;
+                spot.Position = origin + new Vector3(slot.CenterX, slot.CenterY, 0f);
+                spot.SortingOrder = VenueSorting.ItemOrder(slot.FootprintSortingOrder);
+                spots.Add(spot);
+            }
+            return spots;
         }
 
         private void RefreshSnapshotAndBalloons(bool nightOpen)

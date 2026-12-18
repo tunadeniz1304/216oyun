@@ -7,6 +7,7 @@ using HouseEdge.Simulation;
 using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace HouseEdge.UI
@@ -708,6 +709,7 @@ namespace HouseEdge.UI
             WireAttribute("AttributesSection/CharismaMinusButton", "AttributesSection/CharismaPlusButton", PlayerAttributeKind.Charisma);
             WireAttribute("AttributesSection/StreetSmartsMinusButton", "AttributesSection/StreetSmartsPlusButton", PlayerAttributeKind.StreetSmarts);
             WireAttribute("AttributesSection/CoolMinusButton", "AttributesSection/CoolPlusButton", PlayerAttributeKind.Cool);
+            HardenAttributeSectionRaycasts();
 
             UiLookup.FindButton(transform, "RandomizeButton", delegate
             {
@@ -1373,18 +1375,20 @@ namespace HouseEdge.UI
             if (input != null) input.onValueChanged.AddListener(delegate (string v) { onChange(v); });
         }
 
+        private int _lastAttributeActionFrame = -1;
+        private int _lastAttributeActionKind = -1;
+        private bool _lastAttributeActionRefund;
+
         private void WireAttribute(string minusPath, string plusPath, PlayerAttributeKind kind)
         {
             int index = (int)kind;
             Button minus = UiLookup.FindButton(transform, minusPath, delegate
             {
-                AudioManager.Click();
-                Controller().TryRefundPoint(kind);
+                HandleAttributeAction(kind, true);
             });
             Button plus = UiLookup.FindButton(transform, plusPath, delegate
             {
-                AudioManager.Click();
-                Controller().TrySpendPoint(kind);
+                HandleAttributeAction(kind, false);
             });
             if (index < 0 || index >= 3) return;
             _attributeMinusButtons[index] = minus;
@@ -1397,6 +1401,68 @@ namespace HouseEdge.UI
                 ? _attributeMinusImages[index].color : Color.white;
             _attributePlusBaseColors[index] = _attributePlusImages[index] != null
                 ? _attributePlusImages[index].color : Color.white;
+            WireAttributePointerUp(minus, kind, true);
+            WireAttributePointerUp(plus, kind, false);
+        }
+
+        // PT263-02: InputSystemUIInputModule bir tıklamayı yalnız basış ve
+        // bırakış aynı IPointerClickHandler hedefinde kalırsa gönderir. 42x42
+        // yuvarlak düğmede basışta UiButtonHover ölçeği küçülürken imleç
+        // kenara yakınsa bırakış Button yerine kartı vurabilir; onClick hiç
+        // çalışmaz. PointerUp, basışın başladığı Button GameObject'ine her
+        // durumda gider; bu yüzden aynı işleyiciyi PointerUp'a da bağlarız.
+        // onClick ile aynı karede ikisi birden gelirse tek işlem yapılır.
+        private void WireAttributePointerUp(Button button, PlayerAttributeKind kind, bool refund)
+        {
+            if (button == null) return;
+            EventTrigger trigger = button.GetComponent<EventTrigger>();
+            if (trigger == null) trigger = button.gameObject.AddComponent<EventTrigger>();
+            if (trigger.triggers == null) trigger.triggers = new List<EventTrigger.Entry>();
+            var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+            entry.callback.AddListener(delegate (BaseEventData data)
+            {
+                PointerEventData pointer = data as PointerEventData;
+                if (pointer != null && pointer.button != PointerEventData.InputButton.Left) return;
+                HandleAttributeAction(kind, refund);
+            });
+            trigger.triggers.Add(entry);
+        }
+
+        // PT263-02: deger etiketi/aciklama/pip/rozet gibi süs grafikleri
+        // raycast hedefi olmasın; yalnız altı düğmenin kendi Image'i ışın alsın.
+        private void HardenAttributeSectionRaycasts()
+        {
+            Transform attributes = UiLookup.FindChild(transform, "AttributesSection");
+            if (attributes == null) return;
+            Graphic[] graphics = attributes.GetComponentsInChildren<Graphic>(true);
+            for (int i = 0; i < graphics.Length; i++)
+            {
+                Graphic graphic = graphics[i];
+                if (graphic == null) continue;
+                if (graphic.GetComponent<Button>() != null) continue;
+                graphic.raycastTarget = false;
+            }
+        }
+
+        private void HandleAttributeAction(PlayerAttributeKind kind, bool refund)
+        {
+            int kindIndex = (int)kind;
+            int frame = Time.frameCount;
+            if (frame == _lastAttributeActionFrame && kindIndex == _lastAttributeActionKind
+                && refund == _lastAttributeActionRefund)
+            {
+                return;
+            }
+            CharacterCreationController controller = Controller();
+            if (controller == null || controller.Draft == null) return;
+            CharacterCreationDraft draft = controller.Draft;
+            if (refund ? !CanRefundPoint(draft, kind) : !CanSpendPoint(draft, kind)) return;
+            _lastAttributeActionFrame = frame;
+            _lastAttributeActionKind = kindIndex;
+            _lastAttributeActionRefund = refund;
+            AudioManager.Click();
+            bool changed = refund ? controller.TryRefundPoint(kind) : controller.TrySpendPoint(kind);
+            if (changed) Refresh();
         }
     }
 }

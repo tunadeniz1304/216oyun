@@ -61,6 +61,10 @@ namespace HouseEdge.UI
             float scaleY = Mathf.Max(0.01f, Mathf.Abs(transform.localScale.y));
             float lift = (0.5f - CustomerView.FootBottomFraction) * canvasWorld * scaleY;
             transform.position = position + new Vector3(0f, lift, 0f);
+            // FP-2: personel canlılığı (idle salınım, dağıt jesti, devriye).
+            StaffLife life = GetComponent<StaffLife>();
+            if (life == null) life = gameObject.AddComponent<StaffLife>();
+            life.Configure(StaffId, SpriteKey, faceLeft, sortingOrder);
         }
 
         private void EnsureShadow(int sortingOrder, Sprite sprite)

@@ -16,6 +16,19 @@ namespace HouseEdge.UI
         public const float PanelIntroFromScale = 0.98f;
         public const float PanelIntroDuration = 0.18f;
 
+        // C5 geri bildirim kalıpları (UiPressPop / PrimeTween bu sabitleri kullanır).
+        // Reduce Motion açıkken hareket genliği en az %80 azalır (kalan %20).
+        public const float MotionReduceScale = 0.2f;
+        public const float ButtonPressScale = 0.92f;
+        public const float ButtonPressDuration = 0.06f;
+        public const float ButtonReleasePeakScale = 1.06f;
+        public const float ButtonReleaseDuration = 0.18f;
+        public const float ButtonHoverScale = 1.03f;
+        public const float ButtonHoverDuration = 0.12f;
+        public const float ButtonHoverLighten = 0.14f;
+        // OutBack sabiti: 0.92 → 1.0 salınımında tepe tam 1.06 olacak şekilde seçildi.
+        public const float ReleaseBackOvershoot = 6.68f;
+
         public static float Clamp01(float value)
         {
             if (value < 0f) return 0f;
@@ -48,6 +61,58 @@ namespace HouseEdge.UI
             if (progress01 <= 0f || progress01 >= 1f) return 0f;
             double decay = (1.0 - progress01) * (1.0 - progress01);
             return (float)(amplitudePixels * decay * Math.Sin(2.0 * Math.PI * 3.5 * progress01));
+        }
+
+        /// <summary>Reduce Motion çarpanı: açıkken genlik %20'ye düşer (%80 azalma).</summary>
+        public static float MotionScale(bool reduceMotion)
+        {
+            return reduceMotion ? MotionReduceScale : 1f;
+        }
+
+        /// <summary>Standart OutBack eğrisi: 0→1 (ara tepe 1'in üstünde), t=0'da 0, t=1'de 1.</summary>
+        public static float EaseOutBack(float progress01, float overshoot = 1.70158f)
+        {
+            double t = Clamp01(progress01);
+            double u = 1.0 - t;
+            double c1 = overshoot;
+            double c3 = c1 + 1.0;
+            return (float)(1.0 - c3 * u * u * u + c1 * u * u);
+        }
+
+        /// <summary>Basış eğrisi: 1.0 → 0.92 (60 ms, ease-out).</summary>
+        public static float PressScaleAt(float progress01, bool reduceMotion = false)
+        {
+            float depth = (1f - ButtonPressScale) * MotionScale(reduceMotion);
+            return 1f - depth * EaseOutCubic(progress01);
+        }
+
+        /// <summary>
+        /// Bırakış eğrisi: 0.92 başlar, 1.06 tepesine zıplar, 1.0'a oturur (180 ms, back-out).
+        /// OutBack'in 1'in altına inen salınımı kullanılır; Reduce Motion'da genlik %20.
+        /// </summary>
+        public static float ReleaseScale(float progress01, bool reduceMotion = false)
+        {
+            float depth = (1f - ButtonPressScale) * MotionScale(reduceMotion);
+            float back = 1f - EaseOutBack(progress01, ReleaseBackOvershoot);
+            return 1f - depth * back;
+        }
+
+        /// <summary>Hover ölçeği: 1.0 → 1.03 (ease-out).</summary>
+        public static float HoverScaleAt(float progress01, bool reduceMotion = false)
+        {
+            float lift = (ButtonHoverScale - 1f) * MotionScale(reduceMotion);
+            return 1f + lift * EaseOutCubic(progress01);
+        }
+
+        /// <summary>Hover hafif parlama: taban rengi beyaza doğru kısmen açar (alfa korunur).</summary>
+        public static Color HoverGlowColor(Color baseColor, float amount = ButtonHoverLighten)
+        {
+            float k = Clamp01(amount);
+            return new Color(
+                baseColor.r + (1f - baseColor.r) * k,
+                baseColor.g + (1f - baseColor.g) * k,
+                baseColor.b + (1f - baseColor.b) * k,
+                baseColor.a);
         }
     }
 

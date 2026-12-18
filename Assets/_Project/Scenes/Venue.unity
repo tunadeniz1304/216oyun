@@ -1967,6 +1967,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7660381220273975908, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
       insertIndex: -1
       addedObject: {fileID: 819742785}
+    - targetCorrespondingSourceObject: {fileID: 2068354373432178538, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1682232374}
     - targetCorrespondingSourceObject: {fileID: 4111332115108258455, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
       insertIndex: -1
       addedObject: {fileID: 819742784}
@@ -2024,6 +2027,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3845358382185441555, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1286978666}
+    - targetCorrespondingSourceObject: {fileID: 457989527766357765, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 632121000}
+    - targetCorrespondingSourceObject: {fileID: 6993855068895992641, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 76470038}
     - targetCorrespondingSourceObject: {fileID: 8192364898859542419, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
       insertIndex: -1
       addedObject: {fileID: 827836032}
@@ -3284,13 +3293,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 24f9df8dc9e8b40468fb469f3885e3af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.AudioManager
-  cardDealClip: {fileID: 8300000, guid: b8a558b20b93abf4384e4c00206df98f, type: 3}
-  diceRollClip: {fileID: 8300000, guid: f9525f0b65ae3a042ab86b2966356313, type: 3}
-  chipStackClip: {fileID: 8300000, guid: e5e7f179b9ff2f24eb1a8e0ca6212611, type: 3}
-  slotSpinClip: {fileID: 0}
-  jackpotClip: {fileID: 0}
-  uiClickClip: {fileID: 8300000, guid: 8f21c3cc2c366f442957609554ad2043, type: 3}
-  cashRegisterClip: {fileID: 0}
+  cardDealClip: {fileID: 8300000, guid: 161132734b9243b2810fda6f00ea17a5, type: 3}
+  diceRollClip: {fileID: 8300000, guid: a2295ff4fdd64530b398d1feed8886eb, type: 3}
+  chipStackClip: {fileID: 8300000, guid: cd084d1d1a744727b66a139545ce7d12, type: 3}
+  slotSpinClip: {fileID: 8300000, guid: 7ecf25586d754603be5650b10dde457f, type: 3}
+  jackpotClip: {fileID: 8300000, guid: fa1f32d94170b6849b803b93c60eb96b, type: 3}
+  uiClickClip: {fileID: 8300000, guid: c93f53e4636431b4e95494452529a3c5, type: 3}
+  cashRegisterClip: {fileID: 8300000, guid: 4702ea6c11ad59e43ab1dd14a9d8117e, type: 3}
   streetRainClip: {fileID: 8300000, guid: 6431494a6a4cb904ea8694e369343c82, type: 3}
   coinClip: {fileID: 8300000, guid: 4702ea6c11ad59e43ab1dd14a9d8117e, type: 3}
   winJingleClip: {fileID: 8300000, guid: fa1f32d94170b6849b803b93c60eb96b, type: 3}
@@ -3300,8 +3309,100 @@ MonoBehaviour:
   closeClip: {fileID: 8300000, guid: 51d7a7ee3d2d32348bba398bea50f8dd, type: 3}
   selectClip: {fileID: 8300000, guid: a587646640880a640964b93d73384f93, type: 3}
   sirenClip: {fileID: 8300000, guid: 2b6f0c99fa765184b956c1efd2260ba2, type: 3}
-  cardPlaceClip: {fileID: 8300000, guid: c7af6bde08a5d9c42966c3e3bd3cd543, type: 3}
-  chipLayClip: {fileID: 8300000, guid: e29b21309df834f479af1c4e8fc84e63, type: 3}
+  cardPlaceClip: {fileID: 8300000, guid: e7100c391c714fdd83c0e5b5540f9026, type: 3}
+  chipLayClip: {fileID: 8300000, guid: 9ac8a2d248884adca846f153b1abc22b, type: 3}
+  sfxPools:
+  - kind: 0
+    clips:
+    - {fileID: 8300000, guid: 161132734b9243b2810fda6f00ea17a5, type: 3}
+    - {fileID: 8300000, guid: 61a24ba5b8e24595842c12bbfcb90a8b, type: 3}
+    - {fileID: 8300000, guid: 1ab66b00417149e6a1325fc3460bf1f5, type: 3}
+    - {fileID: 8300000, guid: fd5a057aac5b487da1cdbbd8d07f971f, type: 3}
+    - {fileID: 8300000, guid: e7100c391c714fdd83c0e5b5540f9026, type: 3}
+    - {fileID: 8300000, guid: ef5b7d990e934927b8939d21924ac7df, type: 3}
+  - kind: 16
+    clips:
+    - {fileID: 8300000, guid: e7100c391c714fdd83c0e5b5540f9026, type: 3}
+    - {fileID: 8300000, guid: ef5b7d990e934927b8939d21924ac7df, type: 3}
+    - {fileID: 8300000, guid: 39e3f04f7afa40e983fcecd2feb718ff, type: 3}
+    - {fileID: 8300000, guid: e9970a76dfce4b9abc7d6b4f6e29a49d, type: 3}
+  - kind: 18
+    clips:
+    - {fileID: 8300000, guid: 161132734b9243b2810fda6f00ea17a5, type: 3}
+    - {fileID: 8300000, guid: 61a24ba5b8e24595842c12bbfcb90a8b, type: 3}
+    - {fileID: 8300000, guid: 1ab66b00417149e6a1325fc3460bf1f5, type: 3}
+    - {fileID: 8300000, guid: fd5a057aac5b487da1cdbbd8d07f971f, type: 3}
+    - {fileID: 8300000, guid: fe9f01b2d5cd4e5fb7a5169530d33e7e, type: 3}
+    - {fileID: 8300000, guid: 8c124e49f2724403bc8c06a332780b10, type: 3}
+  - kind: 19
+    clips:
+    - {fileID: 8300000, guid: d744dadb01a74502bb525af7893e945d, type: 3}
+    - {fileID: 8300000, guid: d6a2d35ed07c42a7beb50c4dd5110adc, type: 3}
+    - {fileID: 8300000, guid: 7865ed71a66849cb8d29ae2a7090c7e2, type: 3}
+  - kind: 17
+    clips:
+    - {fileID: 8300000, guid: 9ac8a2d248884adca846f153b1abc22b, type: 3}
+    - {fileID: 8300000, guid: f5a3ef4282a1473f844f1ba73a026f96, type: 3}
+    - {fileID: 8300000, guid: ee370ccf5f8840c8bb0235c1e3e930d6, type: 3}
+    - {fileID: 8300000, guid: 7ecf25586d754603be5650b10dde457f, type: 3}
+    - {fileID: 8300000, guid: 9d19f4f572d34ac08d21f6b83e9878b7, type: 3}
+    - {fileID: 8300000, guid: 288f6264ad714ceeab8c61e86078d7c8, type: 3}
+  - kind: 20
+    clips:
+    - {fileID: 8300000, guid: 7ecf25586d754603be5650b10dde457f, type: 3}
+    - {fileID: 8300000, guid: 9d19f4f572d34ac08d21f6b83e9878b7, type: 3}
+    - {fileID: 8300000, guid: 288f6264ad714ceeab8c61e86078d7c8, type: 3}
+    - {fileID: 8300000, guid: b4d49ad668cd4603980290b3dde04a9c, type: 3}
+    - {fileID: 8300000, guid: 6e2fc67203494d98857725e13a976114, type: 3}
+    - {fileID: 8300000, guid: 0d18090353d1429ebdbbbbb2afc7d67e, type: 3}
+  - kind: 2
+    clips:
+    - {fileID: 8300000, guid: cd084d1d1a744727b66a139545ce7d12, type: 3}
+    - {fileID: 8300000, guid: b2679540b7ae4be2804d67fa9c2d573c, type: 3}
+    - {fileID: 8300000, guid: 2f014ec984404b25b1f59efcfa2fe729, type: 3}
+    - {fileID: 8300000, guid: 22301c44ad614ca79bd8a7453941e6a2, type: 3}
+    - {fileID: 8300000, guid: 6937e6213f624d01b27ad98c44531d01, type: 3}
+    - {fileID: 8300000, guid: 9b04057ea64746e5bd95b2df6f0ae71b, type: 3}
+  - kind: 21
+    clips:
+    - {fileID: 8300000, guid: 5d2ecf30d9ac48da8f46940b3a67eaa3, type: 3}
+    - {fileID: 8300000, guid: 4c54718ea37649398983dfd01da7018c, type: 3}
+    - {fileID: 8300000, guid: 9be5d3d51949477181eb291e70ac2e2f, type: 3}
+    - {fileID: 8300000, guid: bb732ecf307643bf95b60bbda64a899b, type: 3}
+  - kind: 22
+    clips:
+    - {fileID: 8300000, guid: cd084d1d1a744727b66a139545ce7d12, type: 3}
+    - {fileID: 8300000, guid: b2679540b7ae4be2804d67fa9c2d573c, type: 3}
+    - {fileID: 8300000, guid: 2f014ec984404b25b1f59efcfa2fe729, type: 3}
+    - {fileID: 8300000, guid: 5d2ecf30d9ac48da8f46940b3a67eaa3, type: 3}
+    - {fileID: 8300000, guid: 4c54718ea37649398983dfd01da7018c, type: 3}
+    - {fileID: 8300000, guid: 9be5d3d51949477181eb291e70ac2e2f, type: 3}
+  - kind: 23
+    clips:
+    - {fileID: 8300000, guid: 7dbfb0e87b2c423e820ee58e61e7f679, type: 3}
+    - {fileID: 8300000, guid: c0808efb56944387b0baa1f99f8b0a7e, type: 3}
+    - {fileID: 8300000, guid: 4205278854fe4e67b1894c0461124c0a, type: 3}
+  - kind: 1
+    clips:
+    - {fileID: 8300000, guid: a2295ff4fdd64530b398d1feed8886eb, type: 3}
+    - {fileID: 8300000, guid: 86de8217627841839bca4ac9b04438bf, type: 3}
+    - {fileID: 8300000, guid: 7b988daaf974444e81877dc92ba7b946, type: 3}
+    - {fileID: 8300000, guid: 167c01c687914ede91d5c7d53ebcb4a8, type: 3}
+    - {fileID: 8300000, guid: d8336aedec1248ffadc2ae47e18fc26c, type: 3}
+    - {fileID: 8300000, guid: e25cbcf64e8045d5a16a6b7a6b7e02fe, type: 3}
+  - kind: 24
+    clips:
+    - {fileID: 8300000, guid: a2295ff4fdd64530b398d1feed8886eb, type: 3}
+    - {fileID: 8300000, guid: 86de8217627841839bca4ac9b04438bf, type: 3}
+    - {fileID: 8300000, guid: 7b988daaf974444e81877dc92ba7b946, type: 3}
+    - {fileID: 8300000, guid: 167c01c687914ede91d5c7d53ebcb4a8, type: 3}
+    - {fileID: 8300000, guid: d8336aedec1248ffadc2ae47e18fc26c, type: 3}
+    - {fileID: 8300000, guid: e25cbcf64e8045d5a16a6b7a6b7e02fe, type: 3}
+  - kind: 3
+    clips:
+    - {fileID: 8300000, guid: 7ecf25586d754603be5650b10dde457f, type: 3}
+    - {fileID: 8300000, guid: 9d19f4f572d34ac08d21f6b83e9878b7, type: 3}
+    - {fileID: 8300000, guid: 288f6264ad714ceeab8c61e86078d7c8, type: 3}
   masterVolume: 1
   sfxVolume: 1
 --- !u!4 &1427520879
@@ -5026,4 +5127,58 @@ GameObject:
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 6227445058030148652, guid: 445423163de3040b19e174f7f5c1e252, type: 3}
   m_PrefabInstance: {fileID: 1325798477}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1682232374
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1682232369}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &632121000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1682232349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &76470038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1682232348}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!1 &1682232369 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2068354373432178538, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
+  m_PrefabInstance: {fileID: 819742755}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1682232349 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 457989527766357765, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
+  m_PrefabInstance: {fileID: 819742755}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1682232348 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6993855068895992641, guid: b5c42308a0a57294baff25c962ff5244, type: 3}
+  m_PrefabInstance: {fileID: 819742755}
   m_PrefabAsset: {fileID: 0}

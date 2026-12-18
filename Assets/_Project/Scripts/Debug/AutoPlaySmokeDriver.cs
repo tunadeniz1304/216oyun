@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR || HOUSEEDGE_SMOKE
 using System;
 using System.Collections;
 using System.Reflection;
@@ -21,7 +21,8 @@ using UnityEngine.UI;
 namespace HouseEdge.SmokeTest
 {
     /// <summary>
-    /// Editoryal Play duman surucusu (yalniz UNITY_EDITOR): menuden baslatilir,
+    /// Editoryal Play duman surucusu (Editor: AutoPlaySmoke menusu; smoke build:
+    /// -autoplaysmoke): menuden/komut satirindan baslatilir,
     /// butonlari gercekten tiklayarak MainMenu -> karakter -> Street (Hi-Lo eli
     /// + debug nakit) -> CityMap -> Venue Plan (esya/personel/tadilat) -> gece
     /// (hiz/duraklat/mini oyun) -> rapor -> sonraki gece -> Continue akisini
@@ -52,9 +53,15 @@ namespace HouseEdge.SmokeTest
             }
         }
 
-        private readonly List<string> _results = new List<string>();
+        private readonly ConsecutiveResultMerger _results = new ConsecutiveResultMerger();
         private int _failures;
+        private int _passes;
+        private int _realClickSkips;
+        private int _driverOrderWarnings;
         private bool _started;
+        // Statik tiklama yardimcilari (ClickButtonNamed/SafeInvoke vb.) FAIL
+        // satirlarini ayni surucunun Step/ozet sayacina isleyebilsin diye.
+        private static AutoPlaySmokeDriver _active;
         // FIX-28: host sekme secimi dogrulamasi (SelectHostKindCo sonucu).
         private bool _kindSelected;
         // r8 diag: teshis kosusu (masa yerlestir + krupiye ata + karar zorla + instant zorla).
@@ -157,10 +164,17 @@ namespace HouseEdge.SmokeTest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Spawn()
         {
+#if UNITY_EDITOR
             bool diag = UnityEditor.EditorPrefs.GetBool(DiagPrefsKey, false);
             if (!UnityEditor.EditorPrefs.GetBool(PrefsKey, false) && !diag) return;
             UnityEditor.EditorPrefs.SetBool(PrefsKey, false);
             if (diag) UnityEditor.EditorPrefs.SetBool(DiagPrefsKey, false);
+#else
+            // Player (yalniz HOUSEEDGE_SMOKE build'i): komut satirinda
+            // -autoplaysmoke yoksa surucu baslamaz.
+            bool diag = false;
+            if (!HasAutoPlaySmokeCommandLineArg()) return;
+#endif
             _diagSpawn = diag;
             // Editor arka planda/odaksizken PlayerLoop'un duraklamamasi icin:
             // pencere odaklama/simülasyon YOK, akis kendi Update/coroutine
@@ -172,9 +186,25 @@ namespace HouseEdge.SmokeTest
             FileLog("spawned");
         }
 
+#if !UNITY_EDITOR
+        private static bool HasAutoPlaySmokeCommandLineArg()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (string.Equals(args[i], "-autoplaysmoke", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+#endif
+
         private void OnEnable()
         {
             Application.runInBackground = true;
+            _active = this;
             if (_started) return;
             _started = true;
             _diagMode = _diagSpawn;
@@ -240,7 +270,10 @@ namespace HouseEdge.SmokeTest
                     if (resBtn != null) SafeInvoke(resBtn, "settings resolution 1280");
                     yield return new WaitForSecondsRealtime(0.4f);
                     // r15: paneli kapatip yeniden ac (toggle gorsel senkron kaniti).
-                    if (!ClickButtonIn(pausePanel.transform, "ResumeButton")) ClickButtonIn(pausePanel.transform, "CloseButton");
+                    yield return ClosePanelWithFallbackCo(pausePanel.transform, "ResumeButton", "PauseSettingsPanel",
+                        delegate { return pausePanel != null && pausePanel.IsOpen; },
+                        delegate { if (pausePanel != null) pausePanel.Close(); },
+                        "HeaderCloseButton", "CloseButton");
                     yield return new WaitForSecondsRealtime(0.5f);
                     ClickButtonNamed("SettingsButton");
                     yield return new WaitForSecondsRealtime(0.8f);
@@ -252,7 +285,10 @@ namespace HouseEdge.SmokeTest
                     FileLog("DIAG 27b reopen fullscreen isOn=" + (fsToggle2 != null && fsToggle2.isOn));
                     yield return Capture("27b_settings_toggle.png");
                     // r16 diag: kapat-ac sonrasi secim korunuyor mu (27c)?
-                    if (!ClickButtonIn(pausePanel.transform, "ResumeButton")) ClickButtonIn(pausePanel.transform, "CloseButton");
+                    yield return ClosePanelWithFallbackCo(pausePanel.transform, "ResumeButton", "PauseSettingsPanel",
+                        delegate { return pausePanel != null && pausePanel.IsOpen; },
+                        delegate { if (pausePanel != null) pausePanel.Close(); },
+                        "HeaderCloseButton", "CloseButton");
                     yield return new WaitForSecondsRealtime(0.5f);
                     ClickButtonNamed("SettingsButton");
                     yield return new WaitForSecondsRealtime(0.8f);
@@ -266,12 +302,12 @@ namespace HouseEdge.SmokeTest
                 }
                 if (pausePanel != null)
                 {
-                    // RP2 ayar paneli kapanisi RESUME dugmesiyle.
-                    if (!ClickButtonIn(pausePanel.transform, "ResumeButton"))
-                    {
-                        if (!ClickButtonIn(pausePanel.transform, "HeaderCloseButton"))
-                            ClickButtonIn(pausePanel.transform, "CloseButton");
-                    }
+                    // RP2 ayar paneli kapanisi RESUME dugmesiyle (gercek tiklama,
+                    // gerekirse yedek dugmeler + Escape + FAIL'li zorla kapatma).
+                    yield return ClosePanelWithFallbackCo(pausePanel.transform, "ResumeButton", "PauseSettingsPanel",
+                        delegate { return pausePanel != null && pausePanel.IsOpen; },
+                        delegate { if (pausePanel != null) pausePanel.Close(); },
+                        "HeaderCloseButton", "CloseButton");
                     yield return new WaitForSecondsRealtime(0.4f);
                     FileLog("settings panel after close: active=" + pausePanel.gameObject.activeInHierarchy);
                 }
@@ -365,17 +401,83 @@ namespace HouseEdge.SmokeTest
             if (_diagMode)
             {
                 // r13 diag: bir puan harca (nitelik cubugu/madalyon dolumu kaniti, 02d).
-                ClickButtonNamed("CharismaPlusButton");
+                // Randomize tum puanlari harcadiysa pasif + dugmesine basma.
+                int diagUnspentBefore = creationController != null && creationController.Draft != null
+                    ? creationController.Draft.UnspentPoints : 0;
+                bool diagSpent = diagUnspentBefore > 0 && ClickButtonNamed("CharismaPlusButton");
+                FileLog("DIAG r13 attribute + clicked=" + diagSpent + " unspentBefore=" + diagUnspentBefore
+                    + " unspentAfter=" + (creationController != null && creationController.Draft != null
+                        ? creationController.Draft.UnspentPoints : -1));
                 yield return new WaitForSecondsRealtime(0.4f);
                 yield return Capture("02d_character_attributes.png");
             }
-            // Ozellik adimi: gercek arti dugmeleri (2 puan Charisma'ya).
-            bool plusOk = ClickButtonNamed("CharismaPlusButton") && ClickButtonNamed("CharismaPlusButton");
-            if (!plusOk && creationController != null)
+            // PT263-02: Randomize puanlari harcadiysa once gercek − ile puan
+            // iade et, sonra gercek + ile harcamayi dogrula (pasif dugmeye basma).
+            if (creationController != null && creationController.Draft != null
+                && creationController.Draft.UnspentPoints == 0)
             {
-                FileLog("BUGCTX CharismaPlusButton bulunamadi; TrySpendPoint kestirmesi");
-                creationController.TrySpendPoint(PlayerAttributeKind.Charisma);
-                creationController.TrySpendPoint(PlayerAttributeKind.Charisma);
+                CharacterCreationDraft d0 = creationController.Draft;
+                PlayerAttributeKind refundKind = PlayerAttributeKind.Charisma;
+                string minusButtonName = "CharismaMinusButton";
+                if (d0.Charisma <= 1)
+                {
+                    if (d0.StreetSmarts > 1)
+                    {
+                        refundKind = PlayerAttributeKind.StreetSmarts;
+                        minusButtonName = "StreetSmartsMinusButton";
+                    }
+                    else if (d0.Cool > 1)
+                    {
+                        refundKind = PlayerAttributeKind.Cool;
+                        minusButtonName = "CoolMinusButton";
+                    }
+                }
+                int unspentBeforeMinus = d0.UnspentPoints;
+                bool minusClicked = ClickButtonNamed(minusButtonName);
+                yield return new WaitForSecondsRealtime(0.2f);
+                int unspentAfterMinus = creationController.Draft != null
+                    ? creationController.Draft.UnspentPoints : -1;
+                bool minusOk = minusClicked && unspentAfterMinus > unspentBeforeMinus;
+                Step("character attribute - refunds point", minusOk,
+                    "button=" + minusButtonName + " clicked=" + minusClicked
+                    + " unspent=" + unspentBeforeMinus + "->" + unspentAfterMinus);
+                if (!minusOk)
+                {
+                    FileLog("BUGCTX " + minusButtonName + " tiklamasi puan iade etmedi (PT263-02); TryRefundPoint kestirmesi");
+                    creationController.TryRefundPoint(refundKind);
+                    yield return new WaitForSecondsRealtime(0.15f);
+                }
+            }
+            // Ozellik adimi: kalan puanlari gercek arti dugmesiyle harca.
+            int pointUnspentBefore = creationController != null && creationController.Draft != null
+                ? creationController.Draft.UnspentPoints : 0;
+            bool plusOk = true;
+            int plusClicks = 0;
+            for (int p = 0; p < pointUnspentBefore; p++)
+            {
+                if (!ClickButtonNamed("CharismaPlusButton"))
+                {
+                    plusOk = false;
+                    break;
+                }
+                plusClicks++;
+                yield return new WaitForSecondsRealtime(0.1f);
+            }
+            int pointUnspentAfter = creationController != null && creationController.Draft != null
+                ? creationController.Draft.UnspentPoints : -1;
+            bool pointsSpent = plusOk && pointUnspentAfter == 0;
+            Step("character attribute + spends points", pointsSpent,
+                "clicks=" + plusClicks + "/" + pointUnspentBefore
+                + " unspent=" + pointUnspentBefore + "->" + pointUnspentAfter);
+            if (!pointsSpent && creationController != null)
+            {
+                FileLog("BUGCTX CharismaPlusButton tiklamasi puan harcamadi (PT263-02); TrySpendPoint kestirmesi");
+                for (int guard = 0; guard < 4 && creationController.Draft != null
+                    && creationController.Draft.UnspentPoints > 0; guard++)
+                {
+                    if (!creationController.TrySpendPoint(PlayerAttributeKind.Charisma)) break;
+                }
+                yield return new WaitForSecondsRealtime(0.15f);
             }
             ClickButtonNamed("NextButton"); // Ozellik -> Onay
             yield return new WaitForSecondsRealtime(0.4f);
@@ -578,6 +680,14 @@ namespace HouseEdge.SmokeTest
                             + " ctrlSpotClickedSubs=" + ctrlSubs
                             + " panelSelectedKind=" + (panel0 != null ? panel0.SelectedKind.ToString() : "?"));
                     }
+                    // DRIVER_ORDER: onceki elden acik kalmis masa modali arkadaki HiLoSpot'u
+                    // kapatir; noktaya tiklamadan once masa modalini urun CloseButton'u ile kapat.
+                    var panelBeforeSpot = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+                    if (panelBeforeSpot != null && IsStreetTableOpen(panelBeforeSpot))
+                    {
+                        yield return CloseStreetTableCo(panelBeforeSpot, null);
+                        yield return new WaitForSecondsRealtime(0.2f);
+                    }
                     ClickButtonNamed("HiLoSpot");
                     yield return new WaitForSecondsRealtime(0.3f);
                     if (night == 1 && hand == 1)
@@ -734,7 +844,10 @@ namespace HouseEdge.SmokeTest
                                 Transform caughtAfter = UiLookup.FindChild(streetPanel.transform, "CaughtPanel");
                                 if (caughtAfter != null && caughtAfter.gameObject.activeInHierarchy)
                                     UiLookup.SetActive(streetPanel.transform, "CaughtPanel", false);
-                                if (CloseStreetTableIfOpen(streetPanel))
+                                bool caughtTableClosed = false;
+                                yield return CloseStreetTableCo(streetPanel,
+                                    delegate (bool r) { caughtTableClosed = r; });
+                                if (caughtTableClosed)
                                 {
                                     yield return new WaitForSecondsRealtime(0.25f);
                                     FileLog("DIAG caught branch: masa modali kapatildi tableOpen="
@@ -821,7 +934,9 @@ namespace HouseEdge.SmokeTest
                     }
                 }
                 streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
-                if (CloseStreetTableIfOpen(streetPanel))
+                bool nightTableClosed = false;
+                yield return CloseStreetTableCo(streetPanel, delegate (bool r) { nightTableClosed = r; });
+                if (nightTableClosed)
                     FileLog("DIAG street night " + night + ": acik masa modali EndNight oncesi kapatildi");
                 yield return DismissNarrative("street-before-endnight-" + night);
                 ClickButtonNamed("EndNightButton");
@@ -944,7 +1059,9 @@ namespace HouseEdge.SmokeTest
                         // Esik bayragi gece kapanisinda islenir: top-up sonrasi bir
                         // gece kapatip Continue ile CityMap'e gec.
                         var topStreetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
-                        if (CloseStreetTableIfOpen(topStreetPanel))
+                        bool topTableClosed = false;
+                        yield return CloseStreetTableCo(topStreetPanel, delegate (bool r) { topTableClosed = r; });
+                        if (topTableClosed)
                             FileLog("DIAG street-topup: acik masa modali EndNight oncesi kapatildi");
                         yield return DismissNarrative("street-topup");
                         nightController = FindAnyObjectByType<NightController>(FindObjectsInactive.Include);
@@ -1019,7 +1136,9 @@ namespace HouseEdge.SmokeTest
                 if (rankingOpen) yield return Capture("18_ranking.png");
                 if (ranking != null)
                 {
-                    ClickButtonIn(ranking.transform, "CloseButton");
+                    yield return ClosePanelWithFallbackCo(ranking.transform, "CloseButton", "RankingPanel",
+                        delegate { return ranking != null && ranking.gameObject.activeInHierarchy; },
+                        null);
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
@@ -1072,8 +1191,7 @@ namespace HouseEdge.SmokeTest
                     if (venuesRoot != null) venueButton = venuesRoot.GetComponentInChildren<Button>(true);
                 }
             }
-            bool venueClicked = venueButton != null;
-            if (venueClicked) venueButton.onClick.Invoke();
+            bool venueClicked = venueButton != null && RealClickButton(venueButton, "citymap venue pin");
             yield return new WaitForSecondsRealtime(0.6f);
             FileLog("citymap detail lock text: '" + TextOfObjectNamed("DetailLockText") + "' body: '"
                 + TextOfObjectNamed("DetailBodyText") + "'");
@@ -1153,8 +1271,7 @@ namespace HouseEdge.SmokeTest
             var planPanel = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
             Button hiloButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Hi-Lo Table")
                 ?? FindButtonWithAnyText(planPanel != null ? planPanel.transform : null, "Hi-Lo Table");
-            bool hiloClicked = hiloButton != null;
-            if (hiloClicked) hiloButton.onClick.Invoke();
+            bool hiloClicked = hiloButton != null && RealClickButton(hiloButton, "plan catalog Hi-Lo Table");
             yield return new WaitForSecondsRealtime(0.8f);
             GameSession session1 = GameSession.Instance;
             // r6 (H-25): katalog tiklamasi artik hayalet yerlestirme modunu acar.
@@ -1225,8 +1342,7 @@ namespace HouseEdge.SmokeTest
             {
                 Button slotButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Slot Machine")
                     ?? FindButtonWithAnyText(planPanel != null ? planPanel.transform : null, "Slot Machine");
-                bool slotClicked = slotButton != null;
-                if (slotClicked) slotButton.onClick.Invoke();
+                bool slotClicked = slotButton != null && RealClickButton(slotButton, "plan catalog Slot Machine");
                 yield return new WaitForSecondsRealtime(0.7f);
                 var plc2 = FindInScene<PlacementModeController>();
                 int beforeSlot = CountPlacements(session1);
@@ -1483,8 +1599,10 @@ namespace HouseEdge.SmokeTest
                         FileLog("DIAG 23c slot1 card=" + cardSb);
                     }
                     yield return Capture("23c_save_slots_slot1.png");
-                    bool backClicked = ClickButtonIn(slotsP != null ? slotsP.transform : null, "CloseButton");
-                    if (!backClicked && slotsP != null) slotsP.Close();
+                    yield return ClosePanelWithFallbackCo(slotsP != null ? slotsP.transform : null,
+                        "CloseButton", "SaveSlotsPanel",
+                        delegate { return slotsP != null && slotsP.IsOpen; },
+                        delegate { if (slotsP != null) slotsP.Close(); });
                     yield return new WaitForSecondsRealtime(0.5f);
                 }
                 else
@@ -1493,7 +1611,10 @@ namespace HouseEdge.SmokeTest
                 }
                 if (pauseP != null && pauseP.IsOpen)
                 {
-                    if (!ClickButtonIn(pauseP.transform, "ResumeButton")) ClickButtonIn(pauseP.transform, "CloseButton");
+                    yield return ClosePanelWithFallbackCo(pauseP.transform, "ResumeButton", "PauseSettingsPanel",
+                        delegate { return pauseP != null && pauseP.IsOpen; },
+                        delegate { if (pauseP != null) pauseP.Close(); },
+                        "HeaderCloseButton", "CloseButton");
                     yield return new WaitForSecondsRealtime(0.5f);
                 }
             }
@@ -1559,7 +1680,9 @@ namespace HouseEdge.SmokeTest
                         Button firstItem = shopRoot.GetComponentInChildren<Button>(true);
                         FileLog("wardrobe first item button in ShopListRoot: " + (firstItem != null ? ButtonLabel(firstItem) : "yok"));
                     }
-                    ClickButtonIn(wardrobe.transform, "CloseButton");
+                    yield return ClosePanelWithFallbackCo(wardrobe.transform, "CloseButton", "WardrobeShopPanel",
+                        delegate { return wardrobe != null && wardrobe.IsOpen; },
+                        delegate { if (wardrobe != null) wardrobe.Close(); });
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
@@ -1619,8 +1742,10 @@ namespace HouseEdge.SmokeTest
                 }
                 if (staffPanel != null)
                 {
-                    if (!ClickButtonIn(staffPanel.transform, "CloseButton"))
-                        ClickButtonNamed("StaffButton");
+                    yield return ClosePanelWithFallbackCo(staffPanel.transform, "CloseButton", "StaffPanel",
+                        delegate { return staffPanel != null && staffPanel.IsOpen; },
+                        delegate { if (staffPanel != null) staffPanel.Close(); },
+                        "StaffButton");
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
@@ -1634,7 +1759,9 @@ namespace HouseEdge.SmokeTest
                 if (hostPre != null && hostPre.IsOpen)
                 {
                     FileLog("host open before night; closing so crowd/decision are visible");
-                    if (!ClickButtonIn(hostPre.transform, "CloseButton")) hostPre.Close();
+                    yield return ClosePanelWithFallbackCo(hostPre.transform, "CloseButton", "MiniGamePlayerHost",
+                        delegate { return hostPre != null && hostPre.IsOpen; },
+                        delegate { if (hostPre != null) hostPre.Close(); });
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
@@ -1662,7 +1789,9 @@ namespace HouseEdge.SmokeTest
                 if (hostNight != null && hostNight.IsOpen)
                 {
                     FileLog("host open at night start; closing so crowd/decision visible");
-                    if (!ClickButtonIn(hostNight.transform, "CloseButton")) hostNight.Close();
+                    yield return ClosePanelWithFallbackCo(hostNight.transform, "CloseButton", "MiniGamePlayerHost",
+                        delegate { return hostNight != null && hostNight.IsOpen; },
+                        delegate { if (hostNight != null) hostNight.Close(); });
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
@@ -1808,7 +1937,7 @@ namespace HouseEdge.SmokeTest
             if (host != null) yield return Capture("08_minigame.png");
             if (host != null)
             {
-                if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                yield return ClosePanelWithFallbackCo(host.transform, "CloseButton", "MiniGamePlayerHost", delegate { return host != null && host.IsOpen; }, delegate { if (host != null) host.Close(); });
                 yield return new WaitForSecondsRealtime(0.4f);
             }
 
@@ -1894,7 +2023,7 @@ namespace HouseEdge.SmokeTest
             }
             if (host != null)
             {
-                if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                yield return ClosePanelWithFallbackCo(host.transform, "CloseButton", "MiniGamePlayerHost", delegate { return host != null && host.IsOpen; }, delegate { if (host != null) host.Close(); });
                 yield return new WaitForSecondsRealtime(0.4f);
             }
 
@@ -1933,7 +2062,7 @@ namespace HouseEdge.SmokeTest
             // r14 diag: $10 bahisle yeniden acip kazanc cizgisi yakala (08c win kaniti).
             if (_diagMode && host != null && host.IsOpen)
             {
-                if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                yield return ClosePanelWithFallbackCo(host.transform, "CloseButton", "MiniGamePlayerHost", delegate { return host != null && host.IsOpen; }, delegate { if (host != null) host.Close(); });
                 yield return new WaitForSecondsRealtime(0.4f);
                 OpenHostViaHud(host);
                 yield return new WaitForSecondsRealtime(0.6f);
@@ -1981,7 +2110,7 @@ namespace HouseEdge.SmokeTest
                 + " seatGated=" + slotGated);
             if (host != null)
             {
-                if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                yield return ClosePanelWithFallbackCo(host.transform, "CloseButton", "MiniGamePlayerHost", delegate { return host != null && host.IsOpen; }, delegate { if (host != null) host.Close(); });
                 yield return new WaitForSecondsRealtime(0.4f);
             }
 
@@ -2057,7 +2186,7 @@ namespace HouseEdge.SmokeTest
                     }
                     else
                     {
-                        if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                        yield return ClosePanelWithFallbackCo(host.transform, "CloseButton", "MiniGamePlayerHost", delegate { return host != null && host.IsOpen; }, delegate { if (host != null) host.Close(); });
                         yield return new WaitForSecondsRealtime(0.4f);
                         OpenHostViaHud(host);
                         yield return new WaitForSecondsRealtime(0.6f);
@@ -2099,7 +2228,7 @@ namespace HouseEdge.SmokeTest
                     }
                     else
                     {
-                        if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                        yield return ClosePanelWithFallbackCo(host.transform, "CloseButton", "MiniGamePlayerHost", delegate { return host != null && host.IsOpen; }, delegate { if (host != null) host.Close(); });
                         yield return new WaitForSecondsRealtime(0.4f);
                         OpenHostViaHud(host);
                         yield return new WaitForSecondsRealtime(0.6f);
@@ -2131,7 +2260,7 @@ namespace HouseEdge.SmokeTest
                 + " seatGated=" + blackjackGated);
             if (host != null)
             {
-                if (!ClickButtonIn(host.transform, "CloseButton")) host.Close();
+                yield return ClosePanelWithFallbackCo(host.transform, "CloseButton", "MiniGamePlayerHost", delegate { return host != null && host.IsOpen; }, delegate { if (host != null) host.Close(); });
                 yield return new WaitForSecondsRealtime(0.4f);
             }
 
@@ -2324,7 +2453,10 @@ namespace HouseEdge.SmokeTest
                         var ranking2 = FindInScene<RankingPanel>();
                         FileLog("DIAG 18b ranking clicked=" + rank2 + " open=" + (ranking2 != null && ranking2.gameObject.activeInHierarchy));
                         yield return Capture("18b_ranking_after_week.png");
-                        if (ranking2 != null) ClickButtonIn(ranking2.transform, "CloseButton");
+                        if (ranking2 != null)
+                            yield return ClosePanelWithFallbackCo(ranking2.transform, "CloseButton", "RankingPanel",
+                                delegate { return ranking2 != null && ranking2.gameObject.activeInHierarchy; },
+                                null);
                         yield return new WaitForSecondsRealtime(0.4f);
                     }
                     if (!_diagMode && cityMapReached) yield return Capture("08b_citymap_relocate.png");
@@ -2393,7 +2525,7 @@ namespace HouseEdge.SmokeTest
                     }
                     if (firstLoad != null)
                     {
-                        firstLoad.onClick.Invoke();
+                        RealClickButton(firstLoad, "slot card LoadButton");
                         yield return WaitFor(() => SceneManager.GetActiveScene().name != "MainMenu", 20f, "slot load loads game scene");
                         loadedViaSlots = SceneManager.GetActiveScene().name != "MainMenu";
                         Step("slot panel load", loadedViaSlots, "scene=" + SceneManager.GetActiveScene().name);
@@ -2406,17 +2538,29 @@ namespace HouseEdge.SmokeTest
             }
             if (!loadedViaSlots)
             {
-                if (continueOk) continueButton.onClick.Invoke();
+                if (continueOk) RealClickButton(continueButton, "main menu ContinueButton");
                 yield return WaitFor(() => SceneManager.GetActiveScene().name != "MainMenu", 20f, "continue loads game scene");
                 Step("continue loaded scene", SceneManager.GetActiveScene().name != "MainMenu",
                     "scene=" + SceneManager.GetActiveScene().name);
             }
 
-            // --- Özet ---
-            UnityEngine.Debug.Log("[AutoPlaySmoke] ===== OZET: " + _results.Count + " adim, hata=" + _failures + " =====");
-            for (int i = 0; i < _results.Count; i++) UnityEngine.Debug.Log("[AutoPlaySmoke] " + _results[i]);
+            // --- Özet --- (REALCLICK_FAIL/FORCED_CLOSE_FAIL/ESC_CLOSE FAIL dahil)
+            EmitReady(_results.Flush());
+            string summary = FormatSummary(_passes, _failures, _realClickSkips, _driverOrderWarnings);
+            string ozet = "===== OZET: " + _results.Count + " satir, PASS=" + _passes + " FAIL=" + _failures
+                + " REALCLICK_SKIP=" + _realClickSkips + " DRIVER_ORDER=" + _driverOrderWarnings + " =====";
+            UnityEngine.Debug.Log("[AutoPlaySmoke] " + ozet);
+            FileLog(ozet);
+            UnityEngine.Debug.Log("[AutoPlaySmoke] " + summary);
+            FileLog(summary);
+            for (int i = 0; i < _results.Count; i++) UnityEngine.Debug.Log("[AutoPlaySmoke] " + _results.Lines[i]);
             yield return new WaitForSecondsRealtime(1f);
+#if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
+#else
+            FileLog("run complete, Application.Quit");
+            Application.Quit();
+#endif
         }
 
         private IEnumerator WaitFor(Func<bool> condition, float timeoutSeconds, string stepName)
@@ -2555,11 +2699,27 @@ namespace HouseEdge.SmokeTest
 
         private void Step(string name, bool passed, string detail)
         {
-            if (!passed) _failures++;
-            string line = (passed ? "PASS " : "FAIL ") + name + (string.IsNullOrEmpty(detail) ? "" : " | " + detail);
-            _results.Add(line);
-            UnityEngine.Debug.Log("[AutoPlaySmoke] " + line);
-            FileLog(line);
+            string suffix = string.IsNullOrEmpty(detail) ? "" : " | " + detail;
+            if (passed)
+            {
+                _passes++;
+                EmitReady(_results.Add(null, "PASS " + name + suffix));
+            }
+            else
+            {
+                _failures++;
+                EmitReady(_results.Add("STEPFAIL|" + name + "|" + detail, "FAIL " + name + suffix));
+            }
+        }
+
+        private void EmitReady(List<string> ready)
+        {
+            if (ready == null) return;
+            for (int i = 0; i < ready.Count; i++)
+            {
+                UnityEngine.Debug.Log("[AutoPlaySmoke] " + ready[i]);
+                FileLog(ready[i]);
+            }
         }
 
         private static T FindInScene<T>() where T : UnityEngine.Object
@@ -2643,38 +2803,431 @@ namespace HouseEdge.SmokeTest
             return best;
         }
 
+        private static string HierarchyPath(Transform t)
+        {
+            if (t == null) return "<null>";
+            var parts = new List<string>();
+            Transform cur = t;
+            while (cur != null)
+            {
+                parts.Add(cur.name);
+                cur = cur.parent;
+            }
+            parts.Reverse();
+            return string.Join("/", parts.ToArray());
+        }
+
+        /// <summary>
+        /// Gercek tiklama denemesi sinifi: hedef hazir ve ilk isabet hedefin kendisi/altiysa
+        /// tiklama yapilir; pasif hedef REALCLICK_SKIP; acik modalarkasindaki hedef DRIVER_ORDER;
+        /// diger engellenmeler/eksikler gercek FAIL'dir.
+        /// </summary>
+        public enum ClickClassification
+        {
+            Proceed,
+            RealFail,
+            ExpectedSkip,
+            DriverOrder
+        }
+
+        // Arka plandaki hedefi ortebilen modal/kaplama kokleri (hierarchy segment adlari).
+        private static readonly string[] ModalRootNames =
+        {
+            "MiniTableRoot", "DimImage", "PauseSettingsPanel", "SaveSlotsPanel",
+            "WardrobeShopPanel", "StaffPanel", "InstantEventCard", "DecisionEventCard",
+            "NewspaperPanel", "PhoneCallPanel", "CutscenePlayer", "NightReportPanel",
+            "CharacterCreationPanel", "RankingPanel", "NarrativeDirectorPanel",
+            "StreetMiniTable", "PlanPanel", "CityMapPanel"
+        };
+
+        /// <summary>
+        /// Ayni buton+neden icin ardisik tekrarlanan sonuclari tek satirda birlestirir;
+        /// satir sonuna (xN) sayaci ekler. Farkli anahtar geldiginde onceki satir kesinlesir.
+        /// Saf C# (Unity API'si yok): EditMode testlerinde dogrudan kullanilir.
+        /// </summary>
+        public sealed class ConsecutiveResultMerger
+        {
+            private readonly List<string> _lines = new List<string>();
+            private string _pendingKey;
+            private string _pendingBase;
+            private int _pendingCount;
+
+            public IReadOnlyList<string> Lines { get { return _lines; } }
+            public int Count { get { return _lines.Count; } }
+
+            public List<string> Add(string key, string line)
+            {
+                if (!string.IsNullOrEmpty(key) && _pendingCount > 0
+                    && string.Equals(key, _pendingKey, StringComparison.Ordinal))
+                {
+                    _pendingCount++;
+                    _lines[_lines.Count - 1] = _pendingBase + " (x" + _pendingCount + ")";
+                    return new List<string>();
+                }
+                var ready = new List<string>();
+                string previous = FinalizePending();
+                if (previous != null) ready.Add(previous);
+                if (string.IsNullOrEmpty(key))
+                {
+                    _lines.Add(line);
+                    ready.Add(line);
+                    return ready;
+                }
+                _pendingKey = key;
+                _pendingBase = line;
+                _pendingCount = 1;
+                _lines.Add(line);
+                return ready;
+            }
+
+            public List<string> Flush()
+            {
+                var ready = new List<string>();
+                string previous = FinalizePending();
+                if (previous != null) ready.Add(previous);
+                return ready;
+            }
+
+            private string FinalizePending()
+            {
+                if (_pendingCount == 0) return null;
+                string final = _pendingCount > 1 ? _pendingBase + " (x" + _pendingCount + ")" : _pendingBase;
+                _lines[_lines.Count - 1] = final;
+                _pendingKey = null;
+                _pendingBase = null;
+                _pendingCount = 0;
+                return final;
+            }
+        }
+
+        public static ClickClassification ClassifyClickTarget(bool exists, bool active, bool interactable, out string reason)
+        {
+            if (!exists)
+            {
+                reason = "not_found";
+                return ClickClassification.RealFail;
+            }
+            if (!active)
+            {
+                reason = "inactive";
+                return ClickClassification.ExpectedSkip;
+            }
+            if (!interactable)
+            {
+                reason = "interactable_false";
+                return ClickClassification.ExpectedSkip;
+            }
+            reason = null;
+            return ClickClassification.Proceed;
+        }
+
+        public static bool IsSameOrDescendantPath(string ancestorPath, string candidatePath)
+        {
+            if (string.IsNullOrEmpty(ancestorPath) || string.IsNullOrEmpty(candidatePath)) return false;
+            return string.Equals(candidatePath, ancestorPath, StringComparison.Ordinal)
+                || candidatePath.StartsWith(ancestorPath + "/", StringComparison.Ordinal);
+        }
+
+        public static string ModalRootOf(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            string[] segments = path.Split('/');
+            for (int i = 0; i < segments.Length; i++)
+            {
+                for (int j = 0; j < ModalRootNames.Length; j++)
+                {
+                    if (string.Equals(segments[i], ModalRootNames[j], StringComparison.Ordinal))
+                        return ModalRootNames[j];
+                }
+            }
+            return null;
+        }
+
+        public static bool IsModalBlocking(string targetPath, string blockerPath)
+        {
+            string blockerModal = ModalRootOf(blockerPath);
+            if (blockerModal == null) return false;
+            string targetModal = ModalRootOf(targetPath);
+            return !string.Equals(blockerModal, targetModal, StringComparison.Ordinal);
+        }
+
+        public static ClickClassification ClassifyRaycastHit(bool hasHit, bool hitIsTarget,
+            string targetPath, string hitPath, out string reason)
+        {
+            if (!hasHit)
+            {
+                reason = "raycast_none";
+                return ClickClassification.RealFail;
+            }
+            if (hitIsTarget || IsSameOrDescendantPath(targetPath, hitPath))
+            {
+                reason = null;
+                return ClickClassification.Proceed;
+            }
+            if (IsModalBlocking(targetPath, hitPath))
+            {
+                reason = "modal_open";
+                return ClickClassification.DriverOrder;
+            }
+            reason = "blocked";
+            return ClickClassification.RealFail;
+        }
+
+        public static string FormatRealClickFailLine(string path, string blocker, string reason)
+        {
+            return "REALCLICK_FAIL " + path + " blocked_by=" + blocker
+                + (string.IsNullOrEmpty(reason) ? "" : " reason=" + reason);
+        }
+
+        public static string FormatRealClickSkipLine(string path, string reason)
+        {
+            return "REALCLICK_SKIP " + path + " reason=" + reason;
+        }
+
+        public static string FormatDriverOrderLine(string targetPath, string blockerPath)
+        {
+            return "DRIVER_ORDER " + targetPath + " blocked_by=" + blockerPath;
+        }
+
+        public static string FormatSummary(int pass, int fail, int realClickSkip, int driverOrder)
+        {
+            return "SUMMARY PASS=" + pass + " FAIL=" + fail
+                + " REALCLICK_SKIP=" + realClickSkip + " DRIVER_ORDER=" + driverOrder;
+        }
+
+        private static void RecordClickRealFail(string path, string blocker, string reason)
+        {
+            string body = FormatRealClickFailLine(path, blocker, reason);
+            string line = "FAIL " + body;
+            if (_active != null)
+            {
+                _active._failures++;
+                string key = "REALFAIL|" + path + "|" + blocker + "|" + reason;
+                _active.EmitReady(_active._results.Add(key, line));
+            }
+            else
+            {
+                FileLog(line);
+                UnityEngine.Debug.Log("[AutoPlaySmoke] " + line);
+            }
+        }
+
+        private static void RecordClickSkip(string path, string reason)
+        {
+            string line = FormatRealClickSkipLine(path, reason);
+            if (_active != null)
+            {
+                _active._realClickSkips++;
+                string key = "REALCLICK_SKIP|" + path + "|" + reason;
+                _active.EmitReady(_active._results.Add(key, line));
+            }
+            else
+            {
+                FileLog(line);
+                UnityEngine.Debug.Log("[AutoPlaySmoke] " + line);
+            }
+        }
+
+        private static void RecordDriverOrder(string targetPath, string blockerPath)
+        {
+            string line = FormatDriverOrderLine(targetPath, blockerPath);
+            if (_active != null)
+            {
+                _active._driverOrderWarnings++;
+                string key = "DRIVER_ORDER|" + targetPath + "|" + blockerPath;
+                _active.EmitReady(_active._results.Add(key, line));
+            }
+            else
+            {
+                FileLog(line);
+                UnityEngine.Debug.Log("[AutoPlaySmoke] " + line);
+            }
+        }
+
+        /// <summary>
+        /// Gercek oyuncu tiklamasi: buton merkezinin ekran noktasinda EventSystem
+        /// RaycastAll ile ilk isabeti bulur. Hedef aktif+interactable degilse
+        /// REALCLICK_SKIP reason=... (bilgi) yazilir ve tiklama yapilmaz. Ilk isabet
+        /// hedefin kendisi/altiysa ve hedef interactable ise pointerEnter, pointerDown,
+        /// pointerUp, pointerClick sirasiyle ExecuteEvents gonderilir. Baska bir obje
+        /// engelliyorsa: engelleyici acik bir modal katmaniysa DRIVER_ORDER uyarisi,
+        /// degilse REALCLICK_FAIL ... blocked_by=... reason=blocked FAIL sayilir.
+        /// </summary>
+        private static bool RealClickButton(Button button, string context)
+        {
+            if (button == null)
+            {
+                RecordClickRealFail(string.IsNullOrEmpty(context) ? "<button>" : context, "<null>", "not_found");
+                return false;
+            }
+            string path = HierarchyPath(button.transform);
+            string reason;
+            ClickClassification state = ClassifyClickTarget(true,
+                button.gameObject.activeInHierarchy, button.interactable, out reason);
+            if (state == ClickClassification.ExpectedSkip)
+            {
+                RecordClickSkip(path, reason);
+                return false;
+            }
+            if (state != ClickClassification.Proceed)
+            {
+                RecordClickRealFail(path, "<state>", reason);
+                return false;
+            }
+            RectTransform rt = button.transform as RectTransform;
+            if (rt == null)
+            {
+                RecordClickRealFail(path, "<no_rect_transform>", "no_rect_transform");
+                return false;
+            }
+            Canvas.ForceUpdateCanvases();
+            if (rt.rect.width <= 0f || rt.rect.height <= 0f)
+            {
+                RecordClickRealFail(path, "<zero_size_rect>", rt.rect.width.ToString("0") + "x" + rt.rect.height.ToString("0"));
+                return false;
+            }
+            EventSystem es = EventSystem.current;
+            if (es == null)
+            {
+                RecordClickRealFail(path, "<no_event_system>", "no_event_system");
+                return false;
+            }
+            Vector3 worldCenter = rt.TransformPoint(rt.rect.center);
+            Canvas canvas = rt.GetComponentInParent<Canvas>();
+            Camera cam = null;
+            if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            {
+                cam = canvas.worldCamera != null ? canvas.worldCamera : Camera.main;
+            }
+            Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(cam, worldCenter);
+            var ped = new PointerEventData(es);
+            ped.position = screenPoint;
+            ped.delta = Vector2.zero;
+            ped.button = PointerEventData.InputButton.Left;
+            ped.clickCount = 1;
+            ped.pointerId = -1;
+            ped.eligibleForClick = true;
+            var hits = new List<RaycastResult>();
+            es.RaycastAll(ped, hits);
+            bool hasHit = hits.Count > 0 && hits[0].gameObject != null;
+            GameObject hitGo = hasHit ? hits[0].gameObject : null;
+            bool hitIsTarget = hitGo != null
+                && (hitGo == button.gameObject || hitGo.transform.IsChildOf(button.transform));
+            string hitPath = hasHit ? HierarchyPath(hitGo.transform) : "<none>";
+            ClickClassification hitClass = ClassifyRaycastHit(hasHit, hitIsTarget, path, hitPath, out reason);
+            if (hitClass == ClickClassification.DriverOrder)
+            {
+                RecordDriverOrder(path, hitPath);
+                return false;
+            }
+            if (hitClass != ClickClassification.Proceed)
+            {
+                string failReason = reason;
+                if (!hasHit)
+                    failReason = reason + " screen=" + screenPoint.x.ToString("0") + "," + screenPoint.y.ToString("0");
+                RecordClickRealFail(path, hasHit ? hitPath : "<none>", failReason);
+                return false;
+            }
+            // Ilk isabet hedefin kendisi ya da alt parcasi ve hedef interactable: tikla.
+            RaycastResult hit = hits[0];
+            ped.pointerCurrentRaycast = hit;
+            ped.pointerPressRaycast = hit;
+            ped.pressPosition = screenPoint;
+            try
+            {
+                ExecuteEvents.ExecuteHierarchy(hitGo, ped, ExecuteEvents.pointerEnterHandler);
+                ped.rawPointerPress = hitGo;
+                GameObject pressTarget = ExecuteEvents.ExecuteHierarchy(hitGo, ped, ExecuteEvents.pointerDownHandler);
+                if (pressTarget == null) pressTarget = hitGo;
+                ped.pointerPress = pressTarget;
+                ExecuteEvents.Execute(pressTarget, ped, ExecuteEvents.pointerUpHandler);
+                ExecuteEvents.Execute(pressTarget, ped, ExecuteEvents.pointerClickHandler);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                FileLog("BUGCTX action invoke exception [" + (context ?? path) + "]: "
+                    + ex.GetType().Name + ": " + ex.Message);
+                RecordClickRealFail(path, "<exception>", ex.GetType().Name);
+                return false;
+            }
+        }
+
         private static bool ClickButtonNamed(string objectName)
         {
             Button b = FindButtonNamed(objectName);
-            if (b == null) return false;
-            b.onClick.Invoke();
-            return true;
+            if (b == null)
+            {
+                RecordClickRealFail(objectName, "<missing>", "not_found");
+                return false;
+            }
+            return RealClickButton(b, objectName);
         }
 
         // Aksiyon dugmesi tiklari oyun kodunda istisna firlatirsa surucunun
         // coroutine'i olmesin (RAPORLA-VE-GEC): istisna gunluklenir, false donulur.
         private static bool SafeInvoke(Button button, string context)
         {
-            if (button == null) return false;
-            try
-            {
-                button.onClick.Invoke();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                FileLog("BUGCTX action invoke exception [" + context + "]: " + ex.GetType().Name + ": " + ex.Message);
-                return false;
-            }
+            return RealClickButton(button, context);
         }
 
         private static bool ClickButtonIn(Transform root, string objectName)
         {
-            if (root == null) return false;
+            if (root == null)
+            {
+                RecordClickRealFail("<root=null>/" + objectName, "<root_null>", "not_found");
+                return false;
+            }
             Button b = UiLookup.FindComponent<Button>(root, objectName);
-            if (b == null) return false;
-            b.onClick.Invoke();
-            return true;
+            if (b == null)
+            {
+                RecordClickRealFail(HierarchyPath(root) + "/" + objectName, "<missing>", "not_found");
+                return false;
+            }
+            return RealClickButton(b, "in:" + objectName);
+        }
+
+        /// <summary>
+        /// Panel kapatma: once gercek tiklama ile birincil (ve varsa yedek)
+        /// dugmeleri dener, kapanmazsa Escape enjekte eder ve ESC_CLOSE pass|fail
+        /// <panel> yazar. Hala aciksa zorla kapatmayi FORCED_CLOSE_FAIL <panel>
+        /// FAIL satiriyla kayda gecirir (smoke devam edebilsin diye).
+        /// </summary>
+        private IEnumerator ClosePanelWithFallbackCo(Transform root, string primaryButtonName, string panelName,
+            Func<bool> isOpen, Action forcedClose, params string[] altButtons)
+        {
+            bool open = isOpen != null && isOpen();
+            if (!open) yield break;
+            ClickButtonIn(root, primaryButtonName);
+            yield return new WaitForSecondsRealtime(0.35f);
+            open = isOpen();
+            if (!open) yield break;
+            if (altButtons != null)
+            {
+                for (int i = 0; i < altButtons.Length && open; i++)
+                {
+                    if (string.IsNullOrEmpty(altButtons[i])) continue;
+                    Button alt = root != null ? UiLookup.FindComponent<Button>(root, altButtons[i]) : null;
+                    if (alt == null) alt = FindButtonNamed(altButtons[i]);
+                    if (alt == null) continue;
+                    RealClickButton(alt, "alt close:" + altButtons[i]);
+                    yield return new WaitForSecondsRealtime(0.35f);
+                    open = isOpen();
+                }
+                if (!open) yield break;
+            }
+            yield return PressEscapeKey();
+            yield return new WaitForSecondsRealtime(0.35f);
+            open = isOpen();
+            Step((open ? "ESC_CLOSE fail " : "ESC_CLOSE pass ") + panelName, !open, "");
+            if (!open) yield break;
+            if (forcedClose != null)
+            {
+                Step("FORCED_CLOSE_FAIL " + panelName, false, "");
+                try { forcedClose(); }
+                catch (Exception ex) { FileLog("FORCED_CLOSE exception " + panelName + ": " + ex.Message); }
+                yield return new WaitForSecondsRealtime(0.35f);
+            }
         }
 
         // FIX-28: V59 anlik olay kartini gercek kullanici akisiyla bitir:
@@ -2705,7 +3258,9 @@ namespace HouseEdge.SmokeTest
             }
             if (card.IsShowing)
             {
-                ClickButtonIn(card.transform, "CloseButton");
+                yield return ClosePanelWithFallbackCo(card.transform, "CloseButton", "InstantEventCard",
+                    delegate { return card != null && card.IsShowing; },
+                    delegate { if (card != null) card.Hide(); });
                 yield return new WaitForSecondsRealtime(0.25f);
             }
             GameState state = GameSession.Instance != null ? GameSession.Instance.State : null;
@@ -2734,7 +3289,11 @@ namespace HouseEdge.SmokeTest
                 FileLog("DIAG kind " + kind + " seat gated (button pasif) hostKind=" + host.SelectedKind);
                 yield break;
             }
-            button.onClick.Invoke();
+            if (!RealClickButton(button, "host kind " + kind))
+            {
+                FileLog("DIAG kind " + kind + " tiklama basarisiz; secim denenmedi");
+                yield break;
+            }
             yield return new WaitForSecondsRealtime(0.35f);
             _kindSelected = host.IsOpen && host.SelectedKind == kind;
             FileLog("DIAG kind " + kind + " selected=" + _kindSelected + " hostKind=" + host.SelectedKind
@@ -2834,22 +3393,30 @@ namespace HouseEdge.SmokeTest
                 {
                     if (!_shotNewspaper) { _shotNewspaper = true; yield return Capture("20_newspaper.png"); }
                     FileLog("narrative[" + context + "]: newspaper kapatiliyor");
-                    acted = ClickButtonIn(newspaper.transform, "CloseButton") || ClickButtonNamed("CloseButton");
+                    yield return ClosePanelWithFallbackCo(newspaper.transform, "CloseButton", "NewspaperPanel",
+                        delegate { return newspaper != null && newspaper.IsOpen; },
+                        delegate { if (newspaper != null) newspaper.Close(); });
+                    acted = true;
                 }
                 var phone = FindInScene<PhoneCallPanel>();
                 if (phone != null && phone.IsOpen)
                 {
                     if (!_shotPhone) { _shotPhone = true; yield return Capture("21_phone.png"); }
                     FileLog("narrative[" + context + "]: phone kapatiliyor");
-                    acted = ClickButtonIn(phone.transform, "CloseButton") || acted;
+                    yield return ClosePanelWithFallbackCo(phone.transform, "CloseButton", "PhoneCallPanel",
+                        delegate { return phone != null && phone.IsOpen; },
+                        delegate { if (phone != null) phone.Close(); });
+                    acted = true;
                 }
                 var cutscene = FindInScene<CutscenePlayer>();
                 if (cutscene != null && cutscene.IsPlaying)
                 {
                     if (!_shotCutscene) { _shotCutscene = true; yield return Capture("22_cutscene.png"); }
                     FileLog("narrative[" + context + "]: cutscene atlaniyor");
-                    acted = ClickButtonIn(cutscene.transform, "SkipButton") || acted;
-                    if (!acted) { cutscene.Skip(); acted = true; }
+                    yield return ClosePanelWithFallbackCo(cutscene.transform, "SkipButton", "CutscenePlayer",
+                        delegate { return cutscene != null && cutscene.IsPlaying; },
+                        delegate { if (cutscene != null) cutscene.Skip(); });
+                    acted = true;
                 }
                 if (!acted) yield break;
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -2872,7 +3439,8 @@ namespace HouseEdge.SmokeTest
             var streetPanelPhone = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
             if (streetPanelPhone != null && IsStreetTableOpen(streetPanelPhone))
             {
-                bool tableClosed = CloseStreetTableIfOpen(streetPanelPhone);
+                bool tableClosed = false;
+                yield return CloseStreetTableCo(streetPanelPhone, delegate (bool r) { tableClosed = r; });
                 FileLog("DIAG low-cash phone[" + context + "]: open street table closed=" + tableClosed);
                 yield return new WaitForSecondsRealtime(0.3f);
             }
@@ -2938,18 +3506,22 @@ namespace HouseEdge.SmokeTest
             return tableView != null && tableView.IsTableOpen;
         }
 
-        // Acik sokak mini masasini urunun kendi CloseButton'iyla kapatir.
-        private static bool CloseStreetTableIfOpen(StreetPlayPanel panel)
+        // Acik sokak mini masasini gercek CloseButton tiklamasi + Escape ile kapatir;
+        // olmazsa FORCED_CLOSE_FAIL StreetMiniTable kaydiyla Hide() eder.
+        private IEnumerator CloseStreetTableCo(StreetPlayPanel panel, Action<bool> onDone)
         {
-            if (panel == null) return false;
+            bool wasOpen = IsStreetTableOpen(panel);
+            if (!wasOpen)
+            {
+                if (onDone != null) onDone(false);
+                yield break;
+            }
             StreetMiniTableView tableView = panel.GetComponentInChildren<StreetMiniTableView>(true);
-            if (tableView == null || !tableView.IsTableOpen) return false;
             Transform tablePanel = UiLookup.FindChild(panel.transform, "TablePanel");
-            Button close = tablePanel != null ? UiLookup.FindComponent<Button>(tablePanel, "CloseButton") : null;
-            if (close != null) close.onClick.Invoke();
-            // Kapanma reddedilmis olabilir (awaiting el); oturum yoksa görünümü kapat.
-            if (panel.ActiveSession == null && tableView.IsTableOpen) tableView.Hide();
-            return !tableView.IsTableOpen;
+            yield return ClosePanelWithFallbackCo(tablePanel, "CloseButton", "StreetMiniTable",
+                delegate { return IsStreetTableOpen(panel); },
+                delegate { if (tableView != null) tableView.Hide(); });
+            if (onDone != null) onDone(!IsStreetTableOpen(panel));
         }
 
         // r18 fix: Rapor NET PROFIT/LOSS kutusu JuiceCountUp ile 0'dan nihai
@@ -2994,9 +3566,15 @@ namespace HouseEdge.SmokeTest
             while (waited < timeoutSeconds)
             {
                 if (ReportVisible()) break;
-                if (CloseStreetTableIfOpen(streetPanel))
+                if (IsStreetTableOpen(streetPanel))
                 {
-                    FileLog("DIAG " + context + ": acik street masa modali kapatildi");
+                    bool cleanupTableClosed = false;
+                    yield return CloseStreetTableCo(streetPanel,
+                        delegate (bool r) { cleanupTableClosed = r; });
+                    if (cleanupTableClosed)
+                    {
+                        FileLog("DIAG " + context + ": acik street masa modali kapatildi");
+                    }
                 }
                 if (HasOpenNarrativeModal())
                 {
@@ -3140,8 +3718,7 @@ namespace HouseEdge.SmokeTest
             var planPanelDiag = FindAnyObjectByType<PlanPanelController>(FindObjectsInactive.Include);
             Button btn = FindButtonContaining(planPanelDiag != null ? planPanelDiag.transform : null, catalogLabel)
                 ?? FindButtonWithAnyText(planPanelDiag != null ? planPanelDiag.transform : null, catalogLabel);
-            bool clicked = btn != null;
-            if (clicked) btn.onClick.Invoke();
+            bool clicked = btn != null && RealClickButton(btn, "diag catalog " + catalogLabel);
             yield return new WaitForSecondsRealtime(0.7f);
             var plc = FindInScene<PlacementModeController>();
             bool placed = false;
@@ -3265,7 +3842,7 @@ namespace HouseEdge.SmokeTest
                 FileLog("tierflow[" + context + "] Hi-Lo katalog dugmesi yok");
                 yield break;
             }
-            hiloButton.onClick.Invoke();
+            RealClickButton(hiloButton, "tierflow place Hi-Lo");
             yield return new WaitForSecondsRealtime(0.7f);
             var plc = FindInScene<PlacementModeController>();
             yield return MoveVirtualMouseToCenter();
@@ -3548,9 +4125,10 @@ namespace HouseEdge.SmokeTest
             {
                 FileLog("UI click[" + context + "]: '" + ButtonLabel(button) + "' active=" + active
                     + " interactable=" + interactable + " -> tiklanmadi");
+                RecordClickSkip(HierarchyPath(button.transform), active ? "interactable_false" : "inactive");
                 return false;
             }
-            return SafeInvoke(button, context);
+            return RealClickButton(button, context);
         }
 
         /// <summary>PLAN paneli sekmesini gercek sekme dugmesiyle degistirir.</summary>
@@ -3627,6 +4205,8 @@ namespace HouseEdge.SmokeTest
                 Transform planRoot = planPanel != null ? planPanel.transform : null;
                 if (action == SmokeNightPrepAction.CleanTrash)
                 {
+                    // FP-0b: cop temizligi bedava; debug nakit tamamlama yok,
+                    // gercek CleanTrashButton tiklamasi korunur.
                     yield return SelectPlanTabCo(planRoot, "TabRoomsButton", context);
                     Button clean = FindActiveButtonIn(planRoot, "CleanTrashButton");
                     if (!ClickActiveButton(clean, "clean trash [" + context + "]")) break;
@@ -3790,7 +4370,7 @@ namespace HouseEdge.SmokeTest
                     }
                 }
             }
-            if (pin != null) pin.onClick.Invoke();
+            if (pin != null) RealClickButton(pin, "tierflow citymap pin");
             yield return new WaitForSecondsRealtime(0.7f);
             FileLog("tierflow[" + context + "] pin clicked=" + (pin != null) + " detailBody='" + TextOfObjectNamed("DetailBodyText") + "' lock='" + TextOfObjectNamed("DetailLockText") + "'");
             // QA18: 08b (tier3) haritada hedef mekan pin'i + detay karti / Relocate
@@ -3839,7 +4419,9 @@ namespace HouseEdge.SmokeTest
                 if (hostPre2 != null && hostPre2.IsOpen)
                 {
                     FileLog("tierflow[" + tag + "] host open before night; closing");
-                    if (!ClickButtonIn(hostPre2.transform, "CloseButton")) hostPre2.Close();
+                    yield return ClosePanelWithFallbackCo(hostPre2.transform, "CloseButton", "MiniGamePlayerHost",
+                        delegate { return hostPre2 != null && hostPre2.IsOpen; },
+                        delegate { if (hostPre2 != null) hostPre2.Close(); });
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
@@ -3874,7 +4456,10 @@ namespace HouseEdge.SmokeTest
                         if (pauseP2 != null && pauseP2.gameObject.activeInHierarchy)
                         {
                             FileLog("DIAG tier3 pause open after cancel; closing");
-                            if (!ClickButtonIn(pauseP2.transform, "ResumeButton")) ClickButtonIn(pauseP2.transform, "CloseButton");
+                            yield return ClosePanelWithFallbackCo(pauseP2.transform, "ResumeButton", "PauseSettingsPanel",
+                                delegate { return pauseP2 != null && pauseP2.IsOpen; },
+                                delegate { if (pauseP2 != null) pauseP2.Close(); },
+                                "HeaderCloseButton", "CloseButton");
                             yield return new WaitForSecondsRealtime(0.5f);
                         }
                         FileLog("DIAG tier3 26d oncesi placementMode=" + (plcTier3 != null ? plcTier3.Mode.ToString() : "?"));
@@ -3902,7 +4487,9 @@ namespace HouseEdge.SmokeTest
                 if (hostNight2 != null && hostNight2.IsOpen)
                 {
                     FileLog("tierflow[" + tag + "] host open at night start; closing");
-                    if (!ClickButtonIn(hostNight2.transform, "CloseButton")) hostNight2.Close();
+                    yield return ClosePanelWithFallbackCo(hostNight2.transform, "CloseButton", "MiniGamePlayerHost",
+                        delegate { return hostNight2 != null && hostNight2.IsOpen; },
+                        delegate { if (hostNight2 != null) hostNight2.Close(); });
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
             }
@@ -3960,6 +4547,10 @@ namespace HouseEdge.SmokeTest
         private IEnumerator PlayStreetDemoHand(string spotButtonName, string captureName, string context)
         {
             var panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            // DRIVER_ORDER: acik masa modali (DimImage/MiniTableRoot) arkadaki spot tiklamasini
+            // engellemesin; once masa modalini urun dugmesiyle kapat.
+            yield return CloseStreetTableCo(panel, null);
+            yield return new WaitForSecondsRealtime(0.2f);
             bool spotClicked = ClickButtonNamed(spotButtonName);
             yield return new WaitForSecondsRealtime(0.6f);
             panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
@@ -4013,7 +4604,7 @@ namespace HouseEdge.SmokeTest
                 + " cash=" + CashOf(GameSession.Instance));
             Step("street demo hand " + context, started, "spot=" + spotButtonName);
             // Mini masayi kapat (varsa) ve sokak sahnesine don.
-            ClickButtonNamed("CloseButton");
+            yield return CloseStreetTableCo(panel, null);
             yield return new WaitForSecondsRealtime(0.4f);
         }
 
@@ -4023,8 +4614,8 @@ namespace HouseEdge.SmokeTest
         private IEnumerator PlayStreetFillerHandCo(string context)
         {
             var panel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
-            if (CloseStreetTableIfOpen(panel))
-                yield return new WaitForSecondsRealtime(0.25f);
+            yield return CloseStreetTableCo(panel, null);
+            yield return new WaitForSecondsRealtime(0.25f);
             var streetCtrl = FindInScene<StreetNightController>();
             if (streetCtrl == null || !streetCtrl.IsConfigured)
             {
@@ -4048,7 +4639,8 @@ namespace HouseEdge.SmokeTest
             if (panel.ActiveSession == null)
             {
                 FileLog("street filler[" + context + "] el baslamadi bet=" + bet + " cash=" + CashOf(GameSession.Instance));
-                if (CloseStreetTableIfOpen(panel)) yield return new WaitForSecondsRealtime(0.2f);
+                yield return CloseStreetTableCo(panel, null);
+                yield return new WaitForSecondsRealtime(0.2f);
                 yield break;
             }
             var high = panel.ActiveSession as HighCardSession;
@@ -4069,7 +4661,8 @@ namespace HouseEdge.SmokeTest
                 _shotStreetHand = true;
                 yield return Capture("03_street_hand.png");
             }
-            if (CloseStreetTableIfOpen(panel)) yield return new WaitForSecondsRealtime(0.25f);
+            yield return CloseStreetTableCo(panel, null);
+            yield return new WaitForSecondsRealtime(0.25f);
         }
 
         // Sokak Hi-Lo elini gercek aksiyon dugmeleriyle oynar: gorunen karta

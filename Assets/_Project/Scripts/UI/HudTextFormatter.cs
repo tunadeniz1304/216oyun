@@ -131,6 +131,92 @@ namespace HouseEdge.UI
             return "$0";
         }
 
+        // --- B8 para akışı: nakit sayacı yuvarlanması ve geri bildirim zamanlaması (saf) ---
+
+        /// <summary>Normal nakit sayacı yuvarlanma süresi (sn).</summary>
+        public const float CashRollDuration = 0.6f;
+        /// <summary>Büyük artışta (≥$500) sayaç yuvarlanma süresi (sn).</summary>
+        public const float CashBigRollDuration = 1.0f;
+        /// <summary>Büyük artış eşiği ($).</summary>
+        public const int CashBigGainThreshold = 500;
+        /// <summary>Artışta kısa pop genliği (1.0 → 1.08 → 1.0).</summary>
+        public const float CashPopAmplitude = 0.08f;
+        public const float CashPopDuration = 0.25f;
+        /// <summary>Kısa yeşil/kırmızı parlama süresi (sn).</summary>
+        public const float CashFlashDuration = 0.28f;
+        /// <summary>Büyük artışta "+$X" etiketi süresi (sn) ve yükselme mesafesi (px).</summary>
+        public const float CashDeltaLabelDuration = 0.7f;
+        public const float CashDeltaLabelRise = 12f;
+        /// <summary>Reduce Motion açıkken hareket genliği çarpanı (≥%80 azalma).</summary>
+        public const float ReduceMotionAmplitudeScale = 0.2f;
+
+        /// <summary>0..1 ilerlemede nakit sayacı ease-out cubic eğrisi.</summary>
+        public static float EaseOutCashRoll(float progress01)
+        {
+            double t = progress01 <= 0f ? 0.0 : progress01 >= 1f ? 1.0 : progress01;
+            double u = 1.0 - t;
+            return (float)(1.0 - u * u * u);
+        }
+
+        public static bool IsBigCashGain(int delta)
+        {
+            return delta >= CashBigGainThreshold;
+        }
+
+        /// <summary>Artış büyükse (≥$500) 1.0 sn, değilse 0.6 sn.</summary>
+        public static float CashRollDurationFor(int delta)
+        {
+            return IsBigCashGain(delta) ? CashBigRollDuration : CashRollDuration;
+        }
+
+        /// <summary>Eski→yeni nakit sayacı ara değeri (tam sayıya yuvarlanır).</summary>
+        public static int CashRollAt(int from, int to, float progress01)
+        {
+            if (progress01 <= 0f) return from;
+            if (progress01 >= 1f) return to;
+            double eased = EaseOutCashRoll(progress01);
+            double value = from + (to - (double)from) * eased;
+            return (int)Math.Round(value, MidpointRounding.AwayFromZero);
+        }
+
+        public static string FormatCashRoll(int from, int to, float progress01)
+        {
+            return FormatCash(CashRollAt(from, to, progress01));
+        }
+
+        /// <summary>Kısa parlama eğrisi: 0 → 1 → 0 (sinüs tepe).</summary>
+        public static float CashFlashAlpha(float progress01)
+        {
+            if (progress01 <= 0f || progress01 >= 1f) return 0f;
+            return (float)Math.Sin(Math.PI * progress01);
+        }
+
+        /// <summary>"+$X" etiketi alfası: ilk %45 tam görünür, sonra yumuşak sönüm.</summary>
+        public static float CashDeltaLabelAlpha(float progress01)
+        {
+            if (progress01 <= 0f) return 1f;
+            if (progress01 >= 1f) return 0f;
+            const double hold = 0.45;
+            if (progress01 <= hold) return 1f;
+            double u = (progress01 - hold) / (1.0 - hold);
+            return (float)(1.0 - u * u);
+        }
+
+        /// <summary>"+$X" etiket yükselmesi (px): ease-out; Reduce Motion'da genlik %20.</summary>
+        public static float CashDeltaLabelRiseAt(float progress01, bool reduceMotion)
+        {
+            float eased = EaseOutCashRoll(progress01);
+            return CashDeltaLabelRise * eased * (reduceMotion ? ReduceMotionAmplitudeScale : 1f);
+        }
+
+        /// <summary>Pop ölçeği: 1.0 → 1.08 → 1.0; Reduce Motion'da hareket yok (1.0).</summary>
+        public static float CashPopScaleAt(float progress01, bool reduceMotion)
+        {
+            if (reduceMotion) return 1f;
+            if (progress01 <= 0f || progress01 >= 1f) return 1f;
+            return 1f + CashPopAmplitude * (float)Math.Sin(Math.PI * progress01);
+        }
+
         /// <summary>
         /// QA18 C3: tüm çarpan/oran metinleri tek merkezi biçimden geçer (kültürden
         /// bağımsız ondalık nokta + tek glif "×"): "×1.91", "Pot ×1.00", "2×".

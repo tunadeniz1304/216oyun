@@ -45,14 +45,35 @@ namespace HouseEdge.Editor
         {
             root.gameObject.AddComponent<HudController>();
 
+            // UI-2: tek anahtar (HudLayout.UseKenneyKit) Kenney 9-slice HUD'a gecirir.
+            bool kenney = HudLayout.UseKenneyKit;
+            Sprite kenneyPanel = kenney ? FindKenneyHudSprite(HudLayout.PanelSpriteKeyFor(true)) : null;
+            Sprite kenneyButton = kenney ? FindKenneyHudSprite(HudLayout.ButtonSpriteKeyFor(true)) : null;
+            Sprite kenneyDanger = kenney ? FindKenneyHudSprite(HudLayout.PausedSpriteKeyFor(true)) : null;
+            Sprite kenneyChip = kenney ? FindKenneyHudSprite(HudLayout.KenneyChipSpriteKey) : null;
+            Sprite kenneyFlat = kenney ? FindKenneyHudSprite(HudLayout.BarSpriteKeyFor(true)) : null;
+            Sprite kenneyStar = kenney ? FindKenneyHudSprite(HudLayout.ReputationStarSpriteKeyFor(true)) : null;
+            bool kenneyActive = kenney && kenneyPanel != null;
+            if (kenney && kenneyPanel == null)
+                Debug.LogWarning("[SceneBuilder] Kenney HUD sprite'lari bulunamadi; eski HUD stiline donuldu: " + HudLayout.KenneyHudFolder);
+
             // --- Üst ortada 5 hücreli krem kapsül ---
             var capsuleShadow = Child(root, "HudCapsuleShadow", typeof(RectTransform), typeof(Image));
-            ApplyPillStyle(ctx, capsuleShadow.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.28f));
-            capsuleShadow.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.28f);
+            var capsuleShadowImage = capsuleShadow.GetComponent<Image>();
+            if (kenneyActive)
+            {
+                ApplyKenneySlice(capsuleShadowImage, kenneyPanel, new Color(0.05f, 0.08f, 0.12f, 0.30f));
+            }
+            else
+            {
+                ApplyPillStyle(ctx, capsuleShadowImage, new Color(0f, 0f, 0f, 0.28f));
+                capsuleShadowImage.color = new Color(0f, 0f, 0f, 0.28f);
+            }
             AnchorTopCenter(capsuleShadow, 0f, -HudLayout.CapsuleTop - 4f, HudLayout.CapsuleWidth, HudLayout.CapsuleHeight);
             PlaceAt(capsuleShadow, HudLayout.CapsuleLeft, HudLayout.CapsuleTop, HudLayout.CapsuleWidth, HudLayout.CapsuleHeight);
 
             var capsule = MakePill(ctx, root, "HudCapsule");
+            if (kenneyActive) ApplyKenneySlice(capsule, kenneyPanel, Color.white);
             PlaceTopLeft(capsule.transform, HudLayout.CapsuleLeft, HudLayout.CapsuleTop,
                 HudLayout.CapsuleWidth, HudLayout.CapsuleHeight);
 
@@ -79,7 +100,9 @@ namespace HouseEdge.Editor
             PlaceTopLeft(repCell.transform, HudLayout.CapsuleCellWidth, 0f, HudLayout.CapsuleCellWidth, HudLayout.CapsuleHeight);
             MakeHudCellIcon(ctx, repCell.transform, "ReputationIcon", UiTheme.HudReputationIconKey, 12f, 30f);
             MakeHudCellLabel(ctx, repCell.transform, "ReputationLabel", HudLayout.CellLabels[1], 52f, 8f, 146f);
-            Sprite starSprite = FindSprite(ctx, UiTheme.HudReputationIconKey, "star-medal");
+            Sprite starSprite = kenneyActive && kenneyStar != null
+                ? kenneyStar
+                : FindSprite(ctx, UiTheme.HudReputationIconKey, "star-medal");
             for (int s = 0; s < 5; s++)
             {
                 var star = Child(repCell.transform, "ReputationStar" + s, typeof(RectTransform), typeof(Image));
@@ -87,7 +110,7 @@ namespace HouseEdge.Editor
                 if (starSprite != null) starImage.sprite = starSprite;
                 starImage.preserveAspect = true;
                 starImage.raycastTarget = false;
-                starImage.color = UiTheme.Gold400;
+                starImage.color = kenneyActive && kenneyStar != null ? Color.white : UiTheme.Gold400;
                 PlaceTopLeft(star.transform, 52f + s * 18f, 50f, 17f, 17f);
             }
             MakeHudCellValue(ctx, repCell.transform, "ReputationText", "1.0", 146f, 40f, 52f, 28f);
@@ -98,13 +121,24 @@ namespace HouseEdge.Editor
             MakeHudCellIcon(ctx, heatCell.transform, "HeatIcon", UiTheme.HudHeatIconKey, 12f, 27f);
             MakeHudCellLabel(ctx, heatCell.transform, "HeatLabel", HudLayout.CellLabels[2], 52f, 8f, 146f);
             var heatTrack = Child(heatCell.transform, "HeatBarTrack", typeof(RectTransform), typeof(Image));
-            ApplyPillStyle(ctx, heatTrack.GetComponent<Image>(), UiTheme.CreamLine);
-            heatTrack.GetComponent<Image>().color = UiTheme.CreamLine;
-            heatTrack.GetComponent<Image>().raycastTarget = false;
+            var heatTrackImage = heatTrack.GetComponent<Image>();
+            if (kenneyActive && kenneyFlat != null)
+            {
+                heatTrackImage.sprite = kenneyFlat;
+                heatTrackImage.type = Image.Type.Simple;
+                heatTrackImage.color = UiTheme.CreamLine;
+            }
+            else
+            {
+                ApplyPillStyle(ctx, heatTrackImage, UiTheme.CreamLine);
+                heatTrackImage.color = UiTheme.CreamLine;
+            }
+            heatTrackImage.raycastTarget = false;
             PlaceTopLeft(heatTrack.transform, 52f, 52f, 96f, 12f);
             var heatFillObj = Child(heatTrack.transform, "HeatBarFill", typeof(RectTransform), typeof(Image));
             var heatFill = heatFillObj.GetComponent<Image>();
             heatFill.color = UiTheme.Green500;
+            if (kenneyActive && kenneyFlat != null) heatFill.sprite = kenneyFlat;
             heatFill.type = Image.Type.Filled;
             heatFill.fillMethod = Image.FillMethod.Horizontal;
             heatFill.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -133,6 +167,7 @@ namespace HouseEdge.Editor
 
             // --- Sol üst LICENSED rozeti (219×92 @ 21,21) ---
             var licensed = MakePill(ctx, root, "LicensedBadge");
+            if (kenneyActive) ApplyKenneySlice(licensed, kenneyPanel, Color.white);
             PlaceTopLeft(licensed.transform, HudLayout.LicensedLeft, HudLayout.LicensedTop,
                 HudLayout.LicensedWidth, HudLayout.LicensedHeight);
             var licenseIcon = Child(licensed.transform, "LicensedIcon", typeof(RectTransform), typeof(Image));
@@ -164,6 +199,7 @@ namespace HouseEdge.Editor
 
             // --- Sağ üst City Rank rozeti (219×73 @ 1680,21) ---
             var rank = MakePill(ctx, root, "CityRankBadge");
+            if (kenneyActive) ApplyKenneySlice(rank, kenneyPanel, Color.white);
             PlaceTopLeft(rank.transform, HudLayout.CityRankLeft, HudLayout.CityRankTop,
                 HudLayout.CityRankWidth, HudLayout.CityRankHeight);
             var rankIcon = Child(rank.transform, "CityRankIcon", typeof(RectTransform), typeof(Image));
@@ -204,6 +240,14 @@ namespace HouseEdge.Editor
             var goalsOutline = goals.AddComponent<Outline>();
             goalsOutline.effectDistance = new Vector2(1.25f, -1.25f);
             goalsOutline.effectColor = new Color(0.72f, 0.60f, 0.36f, 0.45f);
+            if (kenneyActive)
+            {
+                // Kenney paneli kendi tam cercevesini ve alt dudagini tasir;
+                // Unity Outline/Shadow cift cerceve yapmasin (keskin kenar).
+                ApplyKenneySlice(goalsImage, kenneyPanel, Color.white);
+                goalsShadow.enabled = false;
+                goalsOutline.enabled = false;
+            }
             goals.AddComponent<ObjectivesCardView>();
 
             var objectivesTitle = MakeTextRole(ctx, goals.transform, "ObjectivesTitle", "OBJECTIVES", TextRole.H3,
@@ -218,8 +262,14 @@ namespace HouseEdge.Editor
             PlaceTopLeft(objectivesTitle.transform, HudLayout.ObjectivesContentInset, 10f,
                 HudLayout.ObjectivesWidth - HudLayout.ObjectivesContentInset * 2f, 24f);
             var titleAccent = Child(goals.transform, "ObjectivesAccent", typeof(RectTransform), typeof(Image));
-            titleAccent.GetComponent<Image>().color = UiTheme.Gold400;
-            titleAccent.GetComponent<Image>().raycastTarget = false;
+            var titleAccentImage = titleAccent.GetComponent<Image>();
+            if (kenneyActive && kenneyFlat != null)
+            {
+                titleAccentImage.sprite = kenneyFlat;
+                titleAccentImage.type = Image.Type.Simple;
+            }
+            titleAccentImage.color = UiTheme.Gold400;
+            titleAccentImage.raycastTarget = false;
             PlaceTopLeft(titleAccent.transform, HudLayout.ObjectivesContentInset, 33f,
                 HudLayout.ObjectivesTitleAccentWidth, HudLayout.ObjectivesTitleAccentHeight);
 
@@ -259,7 +309,9 @@ namespace HouseEdge.Editor
                     HudLayout.ObjectivesRowTextHeight);
                 var barTrack = Child(row.transform, "GoalBarTrack" + index, typeof(RectTransform), typeof(Image));
                 var barTrackImage = barTrack.GetComponent<Image>();
-                Sprite barSprite = FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
+                Sprite barSprite = kenneyActive && kenneyFlat != null
+                    ? kenneyFlat
+                    : FindSprite(ctx, UiTheme.PillSpriteKey, UiTheme.CardSpriteKey);
                 if (barSprite != null)
                 {
                     barTrackImage.sprite = barSprite;
@@ -295,6 +347,7 @@ namespace HouseEdge.Editor
 
             // --- Sol alt ikon araç çubuğu (380×58 @ 21,1000) ---
             var toolbar = MakePill(ctx, root, "BottomToolbar");
+            if (kenneyActive) ApplyKenneySlice(toolbar, kenneyPanel, Color.white);
             PlaceTopLeft(toolbar.transform, HudLayout.ToolbarLeft, HudLayout.ToolbarTop,
                 HudLayout.ToolbarWidth, HudLayout.ToolbarHeight);
             // 5. öğe "Tables" (MiniGameButton): mekân gecesinde masa host'unu açar;
@@ -316,6 +369,21 @@ namespace HouseEdge.Editor
                 toolObj.AddComponent<UiButtonHover>();
                 PlaceTopLeft(toolObj.transform, i * HudLayout.ToolbarItemWidth + 4f, 5f,
                     HudLayout.ToolbarItemWidth - 8f, HudLayout.ToolbarHeight - 10f);
+                if (kenneyActive && kenneyChip != null)
+                {
+                    var chipObj = Child(toolObj.transform, "Chip", typeof(RectTransform), typeof(Image));
+                    var chipImage = chipObj.GetComponent<Image>();
+                    chipImage.sprite = kenneyChip;
+                    chipImage.type = Image.Type.Simple;
+                    chipImage.preserveAspect = true;
+                    chipImage.color = Color.white;
+                    chipImage.raycastTarget = false;
+                    const float chipSize = 40f;
+                    PlaceTopLeft(chipObj.transform,
+                        (HudLayout.ToolbarItemWidth - 8f - chipSize) * 0.5f,
+                        (HudLayout.ToolbarHeight - 10f - chipSize) * 0.5f,
+                        chipSize, chipSize);
+                }
                 Sprite icon = FindSprite(ctx, toolIcons[i], toolFallbacks[i]);
                 var iconObj = Child(toolObj.transform, "Icon", typeof(RectTransform), typeof(Image));
                 var iconImage = iconObj.GetComponent<Image>();
@@ -335,7 +403,14 @@ namespace HouseEdge.Editor
             // --- Sağ alt hız kapsülü (287×56 @ 1603,1009) ---
             var speedObj = Child(root, "SpeedControls", typeof(RectTransform));
             var speedBg = speedObj.AddComponent<Image>();
-            ApplyPillStyle(ctx, speedBg);
+            if (kenneyActive)
+            {
+                ApplyKenneySlice(speedBg, kenneyPanel, Color.white);
+            }
+            else
+            {
+                ApplyPillStyle(ctx, speedBg);
+            }
             speedBg.raycastTarget = false;
             var speed = speedObj.GetComponent<RectTransform>();
             speed.anchorMin = new Vector2(1f, 0f);
@@ -350,7 +425,17 @@ namespace HouseEdge.Editor
             {
                 Button b = MakeButton(ctx, speed, speedButtons[i], speedLabels[i], 22f, ButtonVariant.Secondary);
                 var bImage = b.GetComponent<Image>();
-                if (bImage != null) bImage.pixelsPerUnitMultiplier = 2f; // 9-slice 52 → 26: 42×46 düğmeye sığar
+                if (bImage != null && kenneyActive && kenneyButton != null)
+                {
+                    bImage.sprite = kenneyButton;
+                    bImage.type = Image.Type.Sliced;
+                    bImage.pixelsPerUnitMultiplier = 1f;
+                    bImage.color = Color.white;
+                }
+                else if (bImage != null)
+                {
+                    bImage.pixelsPerUnitMultiplier = 2f; // 9-slice 52 → 26: 42×46 düğmeye sığar
+                }
                 PlaceFixed(b.gameObject, 5f + i * 46f, 5f, 42f, 46f);
             }
             MakeTextRole(ctx, speed, "TimeLeftText", "16s", TextRole.BodyL,
@@ -364,16 +449,23 @@ namespace HouseEdge.Editor
             // PAUSED kırmızı kapsülü hız barının üstünde (R-15/R-17).
             var paused = MakePill(ctx, root, "PausedBadge");
             paused.color = Color.white;
-            Sprite pillSprite = FindSprite(ctx, UiTheme.PillSpriteKey);
-            if (pillSprite != null)
+            if (kenneyActive && kenneyDanger != null)
             {
-                paused.sprite = pillSprite;
-                paused.type = Image.Type.Sliced;
-                paused.color = UiTheme.Red600;
+                ApplyKenneySlice(paused, kenneyDanger, Color.white);
             }
             else
             {
-                paused.color = UiTheme.Red600;
+                Sprite pillSprite = FindSprite(ctx, UiTheme.PillSpriteKey);
+                if (pillSprite != null)
+                {
+                    paused.sprite = pillSprite;
+                    paused.type = Image.Type.Sliced;
+                    paused.color = UiTheme.Red600;
+                }
+                else
+                {
+                    paused.color = UiTheme.Red600;
+                }
             }
             PlaceTopLeft(paused.transform, HudLayout.SpeedLeft + (HudLayout.SpeedWidth - HudLayout.SpeedPausedWidth) * 0.5f,
                 HudLayout.SpeedTop - HudLayout.SpeedPausedHeight - 2f, HudLayout.SpeedPausedWidth, HudLayout.SpeedPausedHeight);
@@ -384,6 +476,27 @@ namespace HouseEdge.Editor
             pausedText.verticalAlignment = VerticalAlignmentOptions.Middle;
             StretchFull(pausedText.rectTransform, 6f, 1f, -6f, -1f);
             paused.gameObject.SetActive(false);
+        }
+
+        /// <summary>UI-2: Kenney HUD sprite'ini sabit klasorden yukler (yoksa null).</summary>
+        private static Sprite FindKenneyHudSprite(string spriteKey)
+        {
+            string path = HudLayout.KenneySpritePath(spriteKey);
+            if (string.IsNullOrEmpty(path)) return null;
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private static Image ApplyKenneySlice(Image image, Sprite sprite, Color color)
+        {
+            if (image == null) return null;
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier = 1f;
+            }
+            image.color = color;
+            return image;
         }
 
         private struct ButtonColors

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Managers;
 using HouseEdge.MiniGames;
+using HouseEdge.Simulation;
 using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
@@ -747,6 +748,12 @@ namespace HouseEdge.UI
         private string _actionsSignature = "";
         private bool _viewSkinApplied;
         private bool _initialized;
+        // PT263-01: masa kapatma hattı. CloseButton'ın onClick'i StreetPlayPanel.Awake'te
+        // runtime bağlanır; Esc/panel dışı tıklama aynı hattı RequestClose üzerinden tetikler.
+        private Button _closeButton;
+        private MiniTableBackdropRelay _backdropRelay;
+        // PT263-03: fiş rayı elde düzenlenebilir mi (el açıkken false).
+        private bool _betEditable = true;
 
         private void Awake()
         {
@@ -856,7 +863,11 @@ namespace HouseEdge.UI
             _actionsRoot = UiLookup.FindChild(transform, "ActionsRoot");
             _visualRoot = UiLookup.FindChild(transform, "VisualRoot");
             _timingBarRoot = UiLookup.FindChild(transform, "TimingBarRoot");
-            if (_root != null) _cornerBackdrop = UiLookup.FindImage(_root.transform, "DimImage");
+            if (_root != null)
+            {
+                _cornerBackdrop = UiLookup.FindImage(_root.transform, "DimImage");
+                EnsureBackdropRelay();
+            }
             ApplyViewSkin();
             EnsureShellInfoStrip();
             UpdateShellInfoVisibility();
@@ -1170,6 +1181,8 @@ namespace HouseEdge.UI
                 _cornerBackdrop.sprite = null;
                 _cornerBackdrop.color = UiTheme.ModalDimColor;
             }
+            // Panel dışı tıklama DimImage'e düşer (masa içi TablePanel görseli öndedir).
+            _cornerBackdrop.raycastTarget = true;
         }
 
         private Image CreateFixedImage(string name, UiLayoutRect rect, Sprite sprite, Color fallback, bool sliced)
@@ -1529,6 +1542,7 @@ namespace HouseEdge.UI
             StyleText(closeLabel, StreetMiniTableLayout.CloseFontSize, 16f, MiniTableTheme.GoldBright,
                 TextAlignmentOptions.Center, FontStyles.Bold, false, true);
             Button button = close.GetComponent<Button>();
+            _closeButton = button;
             if (button != null) UiPressPop.Attach(button);
         }
 
@@ -3280,14 +3294,64 @@ namespace HouseEdge.UI
             // GAMEART-1: modal açılışı 180 ms fade + scale (PopMath.PanelIntro).
             if (_panelPop == null) _panelPop = UiPopTween.Ensure(gameObject);
             if (_panelPop != null) _panelPop.PlayPanelIntro(0.18f, true);
+            OpenCloseScope();
         }
 
         public void Hide()
         {
             EnsureInitialized();
+            CloseCloseScope();
             StopShuffle();
             ResetCupReveal();
             if (_root != null) _root.SetActive(false);
+        }
+
+        // PT263-01: panel dışı karartma (DimImage) tıklaması da kapatma isteği üretir.
+        private void EnsureBackdropRelay()
+        {
+            if (_cornerBackdrop == null) return;
+            _cornerBackdrop.raycastTarget = true;
+            _backdropRelay = _cornerBackdrop.GetComponent<MiniTableBackdropRelay>();
+            if (_backdropRelay == null)
+                _backdropRelay = _cornerBackdrop.gameObject.AddComponent<MiniTableBackdropRelay>();
+            _backdropRelay.Clicked = RequestClose;
+        }
+
+        // A11Y18-01 deseni: masa açıkken FocusNavigator kapsamı açılır; Esc en üstteki
+        // kapsamın EscapeAction'ını (RequestClose) çalıştırır. Hide kapsamı kapatır.
+        private void OpenCloseScope()
+        {
+            if (_root == null) return;
+            FocusNavigator.OpenScope(this, _root, null, RequestClose);
+        }
+
+        private void CloseCloseScope()
+        {
+            FocusNavigator.CloseScope(this);
+        }
+
+        /// <summary>
+        /// PT263-01: X / Esc / panel dışı DimImage tıklamasının ortak kapatma isteği.
+        /// El sürerken (fiş rayı pasifken) masa açık kalır. Aksi halde CloseButton'ın
+        /// runtime onClick hattı (StreetPlayPanel.Awake → OnCloseTableClicked →
+        /// CloseTableModal) çalıştırılır; dinleyici yoksa görünüm kapanır.
+        /// </summary>
+        public void RequestClose()
+        {
+            EnsureInitialized();
+            if (!IsTableOpen) return;
+            if (!_betEditable) return;
+            if (_closeButton == null)
+            {
+                Transform close = transform.Find("CloseButton");
+                if (close != null) _closeButton = close.GetComponent<Button>();
+            }
+            if (_closeButton != null)
+            {
+                _closeButton.onClick.Invoke();
+                if (!IsTableOpen) return;
+            }
+            Hide();
         }
 
         public void SetInfoText(string text)
@@ -3335,6 +3399,7 @@ namespace HouseEdge.UI
             }
             if (net == 0) return;
             bool won = MiniTableTheme.IsWinningResult(favourable, net);
+            if (won) CoinFlyFx.PlayFrom(_resultText != null ? _resultText.transform : transform, net);
             Vector2 floatPoint = MiniTableTheme.CashFloatPoint(_currentKind, _lastClickedCup);
             FloatingCashText.Play(transform, floatPoint.x, floatPoint.y, MiniTableTheme.SignedCashText(net),
                 won ? MiniGameJuice.GainGold : MiniGameJuice.LossRed, 42f);
@@ -3374,8 +3439,21 @@ namespace HouseEdge.UI
             if (_lossVignetteFlash != null) _lossVignetteFlash.Play(0.62f);
         }
 
+        /// <summary>
+        /// PT263-03: fiş tıklanabilir mi — el düzenlenebilirken fiş değeri bahse
+        /// eklenir ve tavan kırpması sonrası bahis değişir. Ör. bahis $15, tavan $29
+        /// iken $25 fişi $29 yapacağı için seçilebilir kalır (StreetBetChips.AddChip
+        /// ile kırpılır); yalnız bahis zaten tavan/el açıkken fiş pasifleşir.
+        /// </summary>
+        public static bool IsBetChipSelectable(int bet, int chipValue, int minBet, int maxBet, bool editable)
+        {
+            if (!editable || chipValue <= 0) return false;
+            return StreetBetChips.AddChip(bet, chipValue, minBet, maxBet) != bet;
+        }
+
         public void SetBetInfo(int bet, int minBet, int maxBet, int cash, bool editable)
         {
+            _betEditable = editable;
             UiLookup.SetText(_betText, "BET $" + bet);
             UiLookup.SetText(_maxBetText,
                 "Max $" + maxBet + " · min $" + minBet + " · cash $" + cash);
@@ -3389,7 +3467,7 @@ namespace HouseEdge.UI
             {
                 int amount = MiniTableTheme.BetChipValues[i];
                 SetBetControlAvailable("Chip" + amount + "Button",
-                    MiniTableTheme.IsBetChipAvailable(bet, amount, maxBet, editable));
+                    IsBetChipSelectable(bet, amount, minBet, maxBet, editable));
             }
             // V66: raf pasif olduğu için kapalı fiş solmaz; etkileşimli alttaki
             // sıra zaten SetBetControlAvailable ile opaklıkla pasifleşir.
@@ -3614,6 +3692,8 @@ namespace HouseEdge.UI
 
         public void StartShuffle()
         {
+            // FP-6: uc kagit karistirma sesi (card-shuffle + card-fan havuzu).
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayCardShuffle();
             _shuffling = true;
             _shuffleSeconds = 0f;
             _revealDone = false;
@@ -3989,6 +4069,21 @@ namespace HouseEdge.UI
             float width = on ? StreetMiniTableView.ActionHighlightBorderWidth
                 : StreetMiniTableView.ActionIdleBorderWidth;
             _outline.effectDistance = new Vector2(width, -width);
+        }
+    }
+
+    /// <summary>
+    /// PT263-01: panel dışı karartma (DimImage) sol tıklamasını görünümün kapatma
+    /// isteğine iletir. Selectable değildir; FocusNavigator odak halkasına girmez.
+    /// </summary>
+    public class MiniTableBackdropRelay : MonoBehaviour, UnityEngine.EventSystems.IPointerClickHandler
+    {
+        public Action Clicked;
+
+        public void OnPointerClick(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            if (eventData == null || eventData.button != UnityEngine.EventSystems.PointerEventData.InputButton.Left) return;
+            if (Clicked != null) Clicked();
         }
     }
 }

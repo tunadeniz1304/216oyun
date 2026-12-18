@@ -324,6 +324,29 @@ namespace HouseEdge.UI
             }
         }
 
+        /// <summary>
+        /// FP-5: eşya ışığı için atmosfer eğrisini seçer. Neon tabela ve renkli sahne/neon
+        /// kaynakları yavaş nabız + seyrek kısa titreme (NeonPulse); masa üstü sıcak ışık
+        /// havuzları çok hafif nefes (TableBreath); diğerleri mevcut titremesini korur.
+        /// </summary>
+        public static FlickerMode SelectAmbientFlickerMode(VenueFixtureLightKind kind,
+            AtmosphereSceneKind scene, FlickerMode fallback)
+        {
+            switch (kind)
+            {
+                case VenueFixtureLightKind.Neon:
+                    return FlickerMode.NeonPulse;
+                case VenueFixtureLightKind.StageGlow:
+                    return FlickerMode.NeonPulse;
+                case VenueFixtureLightKind.MachineGlow:
+                    return scene == AtmosphereSceneKind.Tier2 ? FlickerMode.NeonPulse : fallback;
+                case VenueFixtureLightKind.TableGlow:
+                    return FlickerMode.TableBreath;
+                default:
+                    return fallback;
+            }
+        }
+
         /// <summary>Basamağın sabit ankrajları (diorama sınırına göre 0..1 oran).</summary>
         public static Vector2[] AmbientAnchors(AtmosphereSceneKind kind)
         {
@@ -438,6 +461,7 @@ namespace HouseEdge.UI
         private SpriteRenderer _streetPoolGlow;
         private ParticleSystem _dust;
         private ParticleSystemRenderer _dustRenderer;
+        private AmbientHaze _ambientHaze;
 
         private GameSession _session;
         private BuildManager _buildManager;
@@ -577,6 +601,8 @@ namespace HouseEdge.UI
                 _litRefreshTimer = 0f;
                 RefreshLitMaterials();
             }
+
+            UpdateAmbientHaze();
         }
 
         // ---------------------------------------------------------------- profil
@@ -693,9 +719,10 @@ namespace HouseEdge.UI
                     out intensityScale, out radiusScale, out glowScale, out flickerMode, out flickerAmplitude)) continue;
                 float inner = _profile.PointInnerRadius * radiusScale;
                 float outer = _profile.PointOuterRadius * radiusScale;
+                FlickerMode ambientMode = TierLightPalette.SelectAmbientFlickerMode(candidate.Kind, _profile.Kind, flickerMode);
                 CreatePointLight(slot, new Vector3(candidate.WorldX, candidate.WorldY, 0f), color,
                     _profile.PointIntensity * intensityScale, inner, outer, _profile.Falloff,
-                    _profile.GlowDiameter * glowScale, _profile.GlowAlpha, flickerMode, flickerAmplitude,
+                    _profile.GlowDiameter * glowScale, _profile.GlowAlpha, ambientMode, flickerAmplitude,
                     _profile.FlickerSpeed, seedBase + slot * 1.37f);
                 slot++;
             }
@@ -723,7 +750,28 @@ namespace HouseEdge.UI
             }
 
             ConfigureDust(bounds);
+            ConfigureAmbientHaze(bounds);
             RefreshLitMaterials();
+        }
+
+        private void ConfigureAmbientHaze(Bounds bounds)
+        {
+            if (_ambientHaze == null)
+            {
+                var hazeObj = new GameObject("AmbientHaze");
+                hazeObj.transform.SetParent(transform, false);
+                _ambientHaze = hazeObj.AddComponent<AmbientHaze>();
+            }
+            _ambientHaze.Configure(bounds, _profile.DustColor);
+        }
+
+        private void UpdateAmbientHaze()
+        {
+            if (_ambientHaze == null) return;
+            GameSession session = GameSession.Instance;
+            GameState state = session != null ? session.State : null;
+            bool night = state != null && AmbientHazeMath.IsVenueNightView(state.CurrentMode, state.CurrentPhase);
+            _ambientHaze.SetNightActive(night);
         }
 
         private void ClearSpawnedLights()

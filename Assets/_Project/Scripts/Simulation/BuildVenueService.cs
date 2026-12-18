@@ -354,7 +354,7 @@ namespace HouseEdge.Simulation
                     return result;
                 }
 
-                return CleanFirstTrashPile(state, venue, room, definition, catalog);
+                return CleanFirstTrashPile(state, venue, room, catalog);
             }
 
             if (definition.MinTier > (int)venue.Tier)
@@ -431,13 +431,8 @@ namespace HouseEdge.Simulation
                 return result;
             }
 
-            if (state.Resources.Cash < definition.Cost)
-            {
-                result.ReasonCode = "insufficient_cash";
-                return result;
-            }
-
-            state.Resources.Cash -= definition.Cost;
+            // FP-0b (kullanici karari, 18 Aralik 2026): cop temizligi bedavadir.
+            // Katalogdaki maliyetten bagimsiz olarak nakit kontrolu/kesintisi yok.
             room.BlockedCells.Remove(pile);
             if (state.Career != null)
             {
@@ -447,12 +442,12 @@ namespace HouseEdge.Simulation
             BuildMetricsCalculator.Recalculate(venue, catalog);
             result.Success = true;
             result.RoomInstanceId = room.RoomInstanceId;
-            result.CashCharged = definition.Cost;
+            result.CashCharged = 0;
             return result;
         }
 
         private static BuildOperationResult CleanFirstTrashPile(GameState state, VenueInstanceState venue,
-            RoomInstanceState room, RenovationDefinitionData definition, IContentCatalog catalog)
+            RoomInstanceState room, IContentCatalog catalog)
         {
             var result = new BuildOperationResult { RoomInstanceId = room.RoomInstanceId };
             if (room.BlockedCells == null || room.BlockedCells.Count == 0)
@@ -461,13 +456,7 @@ namespace HouseEdge.Simulation
                 return result;
             }
 
-            if (state.Resources.Cash < definition.Cost)
-            {
-                result.ReasonCode = "insufficient_cash";
-                return result;
-            }
-
-            state.Resources.Cash -= definition.Cost;
+            // FP-0b: cop temizligi bedava; nakit 0 olsa da basarili olur.
             room.BlockedCells.RemoveAt(0);
             if (state.Career != null)
             {
@@ -476,7 +465,7 @@ namespace HouseEdge.Simulation
 
             BuildMetricsCalculator.Recalculate(venue, catalog);
             result.Success = true;
-            result.CashCharged = definition.Cost;
+            result.CashCharged = 0;
             return result;
         }
 

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using HouseEdge.Core;
+using HouseEdge.Core.Contracts;
 using UnityEngine;
 
 namespace HouseEdge.Managers
@@ -24,7 +26,15 @@ namespace HouseEdge.Managers
         Select = 14,
         Siren = 15,
         CardPlace = 16,
-        ChipLay = 17
+        ChipLay = 17,
+        // FP-6: varyasyonlu kumarhane sesleri (mevcut numaralar korunur).
+        CardSlide = 18,
+        CardShuffle = 19,
+        ChipHandle = 20,
+        ChipCollide = 21,
+        Payout = 22,
+        DiceShake = 23,
+        DiceThrow = 24
     }
 
     public enum AmbienceKind
@@ -33,11 +43,23 @@ namespace HouseEdge.Managers
         StreetRain = 1
     }
 
+    /// <summary>FP-6: ayni olay icin birden fazla klip havuzu (SceneBuilder doldurur).</summary>
+    [Serializable]
+    public class SfxClipPool
+    {
+        public SfxKind kind;
+        public AudioClip[] clips;
+    }
+
     /// <summary>
     /// Ses yöneticisi: Inspector'daki klip yuvalarından çalar; klip atanmamışsa
     /// sessizce geçer (uyarı bir kez yazılır). Klipler entegrasyonda
-    /// Assets/_Project/Audio/SFX altındaki Kenney casino paketi dosyalarından
-    /// atanır; SceneBuilder yol bulursa doldurur, bulamazsa boş bırakır.
+    /// Assets/_Project/Audio/SFX ve Assets/_Project/Audio/Kenney/CasinoAudio
+    /// altındaki Kenney casino paketi dosyalarından atanır; SceneBuilder yol
+    /// bulursa doldurur, bulamazsa boş bırakır.
+    /// FP-6: her olay icin 2-6 kliplik varyasyon havuzu (SfxKind basina) ve
+    /// ±%6 pitch varyasyonu; mekan gecesi Open fazinda 3-8 sn arayla dusuk
+    /// sesli rastgele masa ambiyansi (kart/fis) calar.
     /// GameSession gibi kalıcıdır (DontDestroyOnLoad), sahne kopyası yok edilir.
     /// BUG-R2-01: yinelenen örnek yalnızca bileşenini yok eder (Destroy(this));
     /// SceneBuilder bu bileşeni Systems'ten ayrı "Audio" köküne koyar, böylece
@@ -46,6 +68,19 @@ namespace HouseEdge.Managers
     public class AudioManager : MonoBehaviour
     {
         public static AudioManager Instance { get; private set; }
+
+        private const float PitchVariance = 0.06f;
+        private const int SfxSourceCount = 4;
+        private const float TableAmbienceMinInterval = 3f;
+        private const float TableAmbienceMaxInterval = 8f;
+        private const float TableAmbienceMinVolume = 0.16f;
+        private const float TableAmbienceMaxVolume = 0.28f;
+
+        private static readonly SfxKind[] TableAmbienceKinds =
+        {
+            SfxKind.CardPlace, SfxKind.CardSlide, SfxKind.ChipLay,
+            SfxKind.ChipHandle, SfxKind.ChipStack, SfxKind.ChipCollide
+        };
 
         [SerializeField] private AudioClip cardDealClip;
         [SerializeField] private AudioClip diceRollClip;
@@ -66,17 +101,26 @@ namespace HouseEdge.Managers
         [SerializeField] private AudioClip sirenClip;
         [SerializeField] private AudioClip cardPlaceClip;
         [SerializeField] private AudioClip chipLayClip;
+        // FP-6: olay basina varyasyon havuzlari (SceneBuilder doldurur; bossa tek klibe duser).
+        [SerializeField] private SfxClipPool[] sfxPools;
 
         [SerializeField] private float masterVolume = 1f;
         [SerializeField] private float sfxVolume = 1f;
 
-        private AudioSource _sfxSource;
+        private AudioSource[] _sfxSources;
+        private int _sfxSourceCursor;
         private AudioSource _ambienceSource;
         private bool _warnedMissing;
+        private readonly Dictionary<SfxKind, AudioClip[]> _poolCache = new Dictionary<SfxKind, AudioClip[]>();
+        private System.Random _rng;
+        private float _tableAmbienceTimer;
+        private bool _tableAmbienceActive;
 
         public float MasterVolume { get { return masterVolume; } }
         public float SfxVolume { get { return sfxVolume; } }
         public bool IsAmbiencePlaying { get { return _ambienceSource != null && _ambienceSource.isPlaying; } }
+        /// <summary>FP-6: mekan gecesi Open fazinda masa ambiyansi zamanlayicisi etkin mi?</summary>
+        public bool IsTableAmbienceActive { get { return _tableAmbienceActive; } }
 
         private void Awake()
         {
@@ -87,13 +131,28 @@ namespace HouseEdge.Managers
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            _sfxSource = gameObject.AddComponent<AudioSource>();
-            _sfxSource.playOnAwake = false;
-            _sfxSource.loop = false;
+            _rng = new System.Random(unchecked(Environment.TickCount * 397) ^ Guid.NewGuid().GetHashCode());
+            _sfxSources = new AudioSource[SfxSourceCount];
+            for (int i = 0; i < SfxSourceCount; i++)
+            {
+                // FP-6: her tek-atim icin ayri kaynak; pitch varyasyonu calan diger
+                // sesleri bozmasin ve ust uste binen fis/kart sesleri kesilmesin.
+                var source = gameObject.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.loop = false;
+                source.spatialBlend = 0f;
+                _sfxSources[i] = source;
+            }
             _ambienceSource = gameObject.AddComponent<AudioSource>();
             _ambienceSource.playOnAwake = false;
             _ambienceSource.loop = true;
+            RebuildPoolCache();
             LoadVolumes();
+        }
+
+        private void Update()
+        {
+            UpdateTableAmbience(Time.unscaledDeltaTime);
         }
 
         private void OnDestroy()
@@ -122,14 +181,14 @@ namespace HouseEdge.Managers
 
         public void PlaySfx(SfxKind kind, float volumeScale)
         {
-            if (_sfxSource == null) return;
+            if (_sfxSources == null) return;
             AudioClip clip = GetClip(kind);
             if (clip == null)
             {
                 WarnMissingOnce(kind.ToString());
                 return;
             }
-            _sfxSource.PlayOneShot(clip, Mathf.Clamp01(volumeScale));
+            PlayClip(clip, volumeScale);
         }
 
         public void PlayCard() { PlaySfx(SfxKind.CardDeal); }
@@ -149,7 +208,17 @@ namespace HouseEdge.Managers
         public void PlaySelect() { PlaySfx(SfxKind.Select); }
         public void PlaySiren() { PlaySfx(SfxKind.Siren); }
         public void PlayCardPlace() { PlaySfx(SfxKind.CardPlace); }
+        public void PlayCardPlace(float volumeScale) { PlaySfx(SfxKind.CardPlace, volumeScale); }
         public void PlayChipLay() { PlaySfx(SfxKind.ChipLay); }
+        public void PlayChipLay(float volumeScale) { PlaySfx(SfxKind.ChipLay, volumeScale); }
+        // FP-6 varyasyonlu kumarhane olaylari.
+        public void PlayCardSlide() { PlaySfx(SfxKind.CardSlide); }
+        public void PlayCardShuffle() { PlaySfx(SfxKind.CardShuffle); }
+        public void PlayChipHandle() { PlaySfx(SfxKind.ChipHandle); }
+        public void PlayChipCollide() { PlaySfx(SfxKind.ChipCollide); }
+        public void PlayWinPayout() { PlaySfx(SfxKind.Payout); }
+        public void PlayWinPayout(float volumeScale) { PlaySfx(SfxKind.Payout, volumeScale); }
+        public void PlayDiceShake() { PlaySfx(SfxKind.DiceShake); }
 
         public bool HasClip(SfxKind kind)
         {
@@ -177,9 +246,20 @@ namespace HouseEdge.Managers
 
         public AudioClip GetClip(SfxKind kind)
         {
+            if (_rng == null) _rng = new System.Random();
+            AudioClip[] pool;
+            if (TryGetPool(kind, out pool))
+            {
+                return pool[_rng.Next(pool.Length)];
+            }
+            return GetLegacyClip(kind);
+        }
+
+        private AudioClip GetLegacyClip(SfxKind kind)
+        {
             switch (kind)
             {
-                case SfxKind.CardDeal: return cardDealClip;
+                case SfxKind.CardDeal: return cardDealClip != null ? cardDealClip : cardPlaceClip;
                 case SfxKind.DiceRoll: return diceRollClip;
                 case SfxKind.ChipStack: return chipStackClip;
                 case SfxKind.SlotSpin: return slotSpinClip != null ? slotSpinClip : chipStackClip;
@@ -196,6 +276,14 @@ namespace HouseEdge.Managers
                 case SfxKind.Siren: return sirenClip;
                 case SfxKind.CardPlace: return cardPlaceClip;
                 case SfxKind.ChipLay: return chipLayClip;
+                // FP-6: havuz henuz baglanmamis (eski sahne) ise tek klibe dus.
+                case SfxKind.CardSlide: return cardPlaceClip != null ? cardPlaceClip : cardDealClip;
+                case SfxKind.CardShuffle: return cardDealClip;
+                case SfxKind.ChipHandle: return chipLayClip != null ? chipLayClip : chipStackClip;
+                case SfxKind.ChipCollide: return chipStackClip;
+                case SfxKind.Payout: return chipStackClip;
+                case SfxKind.DiceShake: return diceRollClip;
+                case SfxKind.DiceThrow: return diceRollClip;
                 default: return null;
             }
         }
@@ -225,6 +313,116 @@ namespace HouseEdge.Managers
             }
         }
 
+        /// <summary>FP-6: bir olay icin varyasyon havuzunu baglar (SceneBuilder cagirir).</summary>
+        public void SetVariationClips(SfxKind kind, AudioClip[] clips)
+        {
+            if (clips == null || clips.Length == 0) return;
+            var filtered = new List<AudioClip>(clips.Length);
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (clips[i] != null && !filtered.Contains(clips[i])) filtered.Add(clips[i]);
+            }
+            if (filtered.Count == 0) return;
+            if (sfxPools == null) sfxPools = new SfxClipPool[0];
+            for (int i = 0; i < sfxPools.Length; i++)
+            {
+                if (sfxPools[i] != null && sfxPools[i].kind == kind)
+                {
+                    sfxPools[i].clips = filtered.ToArray();
+                    RebuildPoolCache();
+                    return;
+                }
+            }
+            var next = new SfxClipPool[sfxPools.Length + 1];
+            Array.Copy(sfxPools, next, sfxPools.Length);
+            next[next.Length - 1] = new SfxClipPool { kind = kind, clips = filtered.ToArray() };
+            sfxPools = next;
+            RebuildPoolCache();
+        }
+
+        private void RebuildPoolCache()
+        {
+            _poolCache.Clear();
+            if (sfxPools == null) return;
+            for (int i = 0; i < sfxPools.Length; i++)
+            {
+                SfxClipPool entry = sfxPools[i];
+                if (entry == null || entry.clips == null || entry.clips.Length == 0) continue;
+                var valid = new List<AudioClip>(entry.clips.Length);
+                for (int j = 0; j < entry.clips.Length; j++)
+                {
+                    if (entry.clips[j] != null) valid.Add(entry.clips[j]);
+                }
+                if (valid.Count > 0) _poolCache[entry.kind] = valid.ToArray();
+            }
+        }
+
+        private bool TryGetPool(SfxKind kind, out AudioClip[] pool)
+        {
+            if (_poolCache.Count == 0 && sfxPools != null && sfxPools.Length > 0) RebuildPoolCache();
+            if (_poolCache.TryGetValue(kind, out pool) && pool != null && pool.Length > 0) return true;
+            pool = null;
+            return false;
+        }
+
+        private void PlayClip(AudioClip clip, float volumeScale)
+        {
+            if (clip == null || _sfxSources == null || _sfxSources.Length == 0) return;
+            if (_rng == null) _rng = new System.Random();
+            AudioSource source = _sfxSources[_sfxSourceCursor % _sfxSources.Length];
+            _sfxSourceCursor = (_sfxSourceCursor + 1) % _sfxSources.Length;
+            // ±%6 pitch varyasyonu: ayni ses tekrarinda robotik tekrar hissini kirar.
+            source.pitch = 1f + ((float)_rng.NextDouble() * 2f - 1f) * PitchVariance;
+            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale));
+        }
+
+        private void UpdateTableAmbience(float dt)
+        {
+            GameSession session = GameSession.Instance;
+            GameState state = session != null ? session.State : null;
+            bool venueOpen = state != null
+                && state.CurrentMode == NightMode.Venue
+                && state.CurrentPhase == NightPhase.Open;
+            if (!venueOpen)
+            {
+                _tableAmbienceActive = false;
+                _tableAmbienceTimer = 0f;
+                return;
+            }
+            if (!_tableAmbienceActive)
+            {
+                _tableAmbienceActive = true;
+                _tableAmbienceTimer = NextTableAmbienceDelay();
+                return;
+            }
+            if (dt < 0f) dt = 0f;
+            if (dt > 0.25f) dt = 0.25f;
+            _tableAmbienceTimer -= dt;
+            if (_tableAmbienceTimer > 0f) return;
+            PlayTableAmbienceBlip();
+            _tableAmbienceTimer = NextTableAmbienceDelay();
+        }
+
+        private float NextTableAmbienceDelay()
+        {
+            if (_rng == null) _rng = new System.Random();
+            return TableAmbienceMinInterval
+                + (float)_rng.NextDouble() * (TableAmbienceMaxInterval - TableAmbienceMinInterval);
+        }
+
+        private void PlayTableAmbienceBlip()
+        {
+            if (_sfxSources == null || _sfxSources.Length == 0) return;
+            if (_rng == null) _rng = new System.Random();
+            // Kisik sesli, rastgele kart/fis sesi: gece boyunca masalarda oyun oynandigi hissi.
+            SfxKind kind = TableAmbienceKinds[_rng.Next(TableAmbienceKinds.Length)];
+            AudioClip clip = GetClip(kind);
+            if (clip == null) return;
+            float volume = TableAmbienceMinVolume
+                + (float)_rng.NextDouble() * (TableAmbienceMaxVolume - TableAmbienceMinVolume);
+            PlayClip(clip, volume);
+        }
+
         public void SetAmbienceClip(AmbienceKind kind, AudioClip clip)
         {
             if (kind == AmbienceKind.StreetRain) streetRainClip = clip;
@@ -239,7 +437,13 @@ namespace HouseEdge.Managers
         private void ApplyVolumes()
         {
             float volume = Mathf.Clamp01(masterVolume * sfxVolume);
-            if (_sfxSource != null) _sfxSource.volume = volume;
+            if (_sfxSources != null)
+            {
+                for (int i = 0; i < _sfxSources.Length; i++)
+                {
+                    if (_sfxSources[i] != null) _sfxSources[i].volume = volume;
+                }
+            }
             if (_ambienceSource != null) _ambienceSource.volume = volume;
         }
 

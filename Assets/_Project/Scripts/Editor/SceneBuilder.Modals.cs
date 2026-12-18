@@ -365,6 +365,7 @@ namespace HouseEdge.Editor
             attrTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
             attrTitle.textWrappingMode = TextWrappingModes.NoWrap;
             attrTitle.overflowMode = TextOverflowModes.Ellipsis;
+            attrTitle.raycastTarget = false;
             PlaceFixed(attrTitle.gameObject, CharacterCreationPanel.RightContentLeft,
                 CharacterCreationPanel.AttributeTitleTopY, CharacterCreationPanel.ContentWidth,
                 CharacterCreationPanel.AttributeTitleHeight);
@@ -373,6 +374,7 @@ namespace HouseEdge.Editor
             attrBody.verticalAlignment = VerticalAlignmentOptions.Middle;
             attrBody.textWrappingMode = TextWrappingModes.NoWrap;
             attrBody.overflowMode = TextOverflowModes.Ellipsis;
+            attrBody.raycastTarget = false;
             PlaceFixed(attrBody.gameObject, CharacterCreationPanel.RightContentLeft,
                 CharacterCreationPanel.AttributeBodyTopY, CharacterCreationPanel.ContentWidth,
                 CharacterCreationPanel.AttributeBodyHeight);
@@ -389,6 +391,7 @@ namespace HouseEdge.Editor
             pointsText.characterSpacing = 2f;
             pointsText.fontStyle = FontStyles.Bold;
             pointsText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            pointsText.raycastTarget = false;
             PlaceFixed(pointsText.gameObject, CharacterCreationPanel.RightContentLeft,
                 CharacterCreationPanel.AttributePointsTopY, CharacterCreationPanel.ContentWidth,
                 CharacterCreationPanel.AttributePointsHeight);
@@ -404,6 +407,7 @@ namespace HouseEdge.Editor
                 attrLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
                 attrLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 attrLabel.overflowMode = TextOverflowModes.Ellipsis;
+                attrLabel.raycastTarget = false;
                 PlaceFixed(attrLabel.gameObject, CharacterCreationPanel.RightContentLeft,
                     y - CharacterCreationPanel.AttributeLabelLift, CharacterCreationPanel.AttributeLabelWidth,
                     CharacterCreationPanel.AttributeLabelHeight);
@@ -418,6 +422,7 @@ namespace HouseEdge.Editor
                 MakeValueMedallion(ctx, attributes, attrNames[i] + "Medallion",
                     CharacterCreationPanel.AttributeMedallionRect(i));
                 var minus = MakeButton(ctx, attributes, attrNames[i] + "MinusButton", "-", 24f, ButtonVariant.Secondary);
+                DisableChildRaycasts(minus);
                 var minusImage = minus.GetComponent<Image>();
                 if (minusImage != null) minusImage.pixelsPerUnitMultiplier = 2f;
                 PlaceFixed(minus.gameObject, CharacterCreationPanel.AttributeMinusX, y,
@@ -428,9 +433,11 @@ namespace HouseEdge.Editor
                 valueText.verticalAlignment = VerticalAlignmentOptions.Middle;
                 valueText.textWrappingMode = TextWrappingModes.NoWrap;
                 valueText.overflowMode = TextOverflowModes.Overflow;
+                valueText.raycastTarget = false;
                 PlaceFixed(valueText.gameObject, CharacterCreationPanel.AttributeValueX, y,
                     CharacterCreationPanel.AttributeValueWidth, CharacterCreationPanel.AttributeButtonSize);
                 var plus = MakeButton(ctx, attributes, attrNames[i] + "PlusButton", "+", 24f, ButtonVariant.Success);
+                DisableChildRaycasts(plus);
                 var plusImage = plus.GetComponent<Image>();
                 if (plusImage != null) plusImage.pixelsPerUnitMultiplier = 2f;
                 PlaceFixed(plus.gameObject, CharacterCreationPanel.AttributePlusX, y,
@@ -439,6 +446,7 @@ namespace HouseEdge.Editor
                     TextAlignmentOptions.TopLeft, false, UiTheme.Hex("2D3E50"));
                 desc.textWrappingMode = TextWrappingModes.Normal;
                 desc.lineSpacing = 0f;
+                desc.raycastTarget = false;
                 PlaceFixed(desc.gameObject, CharacterCreationPanel.RightContentLeft,
                     y + CharacterCreationPanel.AttributeDescTopOffset, CharacterCreationPanel.ContentWidth,
                     CharacterCreationPanel.AttributeDescHeight);
@@ -689,6 +697,20 @@ namespace HouseEdge.Editor
             core.color = CharacterCreationPanel.AttributeMedallionColor;
             core.raycastTarget = false;
             StretchFull(core.rectTransform, 3f, 3f, -3f, -3f);
+        }
+
+        // PT263-02: düğmenin altındaki etiket/ikon grafikleri ışın almasın;
+        // yalnız düğmenin kendi Image'i hedef kalsın.
+        private static void DisableChildRaycasts(Button button)
+        {
+            if (button == null) return;
+            Graphic[] graphics = button.GetComponentsInChildren<Graphic>(true);
+            for (int i = 0; i < graphics.Length; i++)
+            {
+                Graphic graphic = graphics[i];
+                if (graphic == null || graphic.gameObject == button.gameObject) continue;
+                graphic.raycastTarget = false;
+            }
         }
 
         // FIX-19: ust-orta isim alani — R-11'daki krem isim kutusu. TMP_InputField

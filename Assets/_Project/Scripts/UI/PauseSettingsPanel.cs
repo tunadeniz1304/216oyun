@@ -676,6 +676,7 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite resolutionMedThumbnail;
         [SerializeField] private Sprite resolutionHighThumbnail;
         private GameObject _panelObject;
+        private GameObject _dimObject;
         private NightController _night;
         private SaveSlotsPanel _slots;
         private Button _saveButton;
@@ -849,6 +850,7 @@ namespace HouseEdge.UI
             SyncTutorialToggle();
             // Kok aktif kalir (Esc Update'i islemeli); gizlenen kismi paneldir.
             _panelObject = UiLookup.FindObject(transform, "SettingsPanel");
+            _dimObject = _panelObject != null ? UiLookup.FindObject(_panelObject.transform, "ModalDim") : null;
             EnsureRowHitAreas();
             EnsureAccessibilitySection();
             SetPanelVisible(false);
@@ -1052,6 +1054,7 @@ namespace HouseEdge.UI
             SetBackLabel(canSave ? "Save & return to menu" : "Back to menu");
             SetPanelVisible(true);
             IsOpen = true;
+            UiPanelTween.Show(_panelObject, _dimObject);
             SyncAccessibilityControls();
             // A11Y18-01: ilk odak RESUME; arka plan (HUD/PLAN vb.) odak kapsami
             // acikken etkilesimsiz kalir, kapanista onceki odak geri yuklenir.
@@ -1070,8 +1073,8 @@ namespace HouseEdge.UI
             if (_night != null) _night.SettingsOpen = false;
             if (IsOpen && _slots != null && _slots.IsOpen) _slots.Close();
             FocusNavigator.CloseScope(this);
-            SetPanelVisible(false);
             IsOpen = false;
+            UiPanelTween.Hide(_panelObject, _dimObject, delegate { if (!IsOpen) SetPanelVisible(false); });
         }
 
         public void Toggle()

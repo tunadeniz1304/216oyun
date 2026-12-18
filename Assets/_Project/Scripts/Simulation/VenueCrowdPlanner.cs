@@ -164,6 +164,20 @@ namespace HouseEdge.Simulation
         public float WorldY;
         public int SortingOrder;
         public bool FaceLeft;
+        // FP-1b: ambient gezinme hedefleri aynı oda içinde seçilir.
+        public RoomKind RoomKind = RoomKind.None;
+    }
+
+    /// <summary>FP-1b: ambient misafirin yürüyebileceği boş oda hücresi (saf veri).</summary>
+    public class VenueWanderTarget
+    {
+        public RoomKind RoomKind = RoomKind.None;
+        public int CellX;
+        public int CellY;
+        public float WorldX;
+        public float WorldY;
+        public bool NearItem;
+        public int SortingOrder;
     }
 
     /// <summary>Görsel müşterinin koltuk ataması (oda köküne göre dünya konumu).</summary>
@@ -837,6 +851,19 @@ namespace HouseEdge.Simulation
 
         public const string WhaleGuestSpriteKey = "chr_customer_whale_01";
 
+        // FP-1b: ayakta duran misafir sprite'ları (oturur poz dönüşümü için).
+        private static readonly string[] StandingGuestSpriteKeys =
+        {
+            "chr_customer_shopkeeper_01",
+            "chr_customer_tourist_01",
+            "chr_customer_gambler_01",
+            "chr_customer_cheat_01",
+            "chr_customer_undercover_01",
+            "chr_guest_p11_stand_chips_01",
+            "chr_guest_p11_react_win_01",
+            "chr_guest_p11_react_lose_01"
+        };
+
         /// <summary>Dekoratif misafir sprite anahtarı: deterministik havuz; balina yalnız Tier3.</summary>
         public static string PickAmbientGuestSpriteKey(int nightNumber, VenueTier tier, int index)
         {
@@ -844,6 +871,50 @@ namespace HouseEdge.Simulation
             if (VenueLayoutDefaults.NormalizeTier(tier) == VenueTier.Tier3 && hash % 6u == 0u)
                 return WhaleGuestSpriteKey;
             return GuestSpriteKeys[(int)((hash / 6u) % (uint)GuestSpriteKeys.Length)];
+        }
+
+        /// <summary>FP-1b: sprite oturur pozda mı (açık zeminde havada oturma görünümü verir)?</summary>
+        public static bool IsSeatedPoseSpriteKey(string spriteKey)
+        {
+            if (string.IsNullOrEmpty(spriteKey)) return false;
+            switch (spriteKey)
+            {
+                case "chr_guest_p12_lean_01":
+                case "chr_guest_p12_cheer_01":
+                case "chr_guest_p12_sad_01":
+                case SeatedToastSpriteKey:
+                case SeatedLadySpriteKey:
+                case SeatedGuestP12SpriteKey:
+                case CustomerGamblerSitSpriteKey:
+                case CustomerTouristSitSpriteKey:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// FP-1b: oturur pozdaki ambient sprite'ı ayakta karşılığına çevirir
+        /// (yoksa deterministik ayakta havuza düşer); böylece açık zeminde
+        /// havada oturan figür kalmaz.
+        /// </summary>
+        public static string StandingGuestSpriteKeyFor(string spriteKey, int nightNumber, VenueTier tier, int index)
+        {
+            if (!IsSeatedPoseSpriteKey(spriteKey)) return spriteKey;
+            switch (spriteKey)
+            {
+                case CustomerGamblerSitSpriteKey: return "chr_customer_gambler_01";
+                case CustomerTouristSitSpriteKey: return "chr_customer_tourist_01";
+                case "chr_guest_p12_lean_01": return "chr_guest_p11_stand_chips_01";
+                case "chr_guest_p12_cheer_01": return "chr_guest_p11_react_win_01";
+                case "chr_guest_p12_sad_01": return "chr_guest_p11_react_lose_01";
+                case SeatedToastSpriteKey: return "chr_guest_p11_stand_chips_01";
+                case SeatedLadySpriteKey: return "chr_guest_p11_react_win_01";
+                default:
+                    VenueTier normalized = VenueLayoutDefaults.NormalizeTier(tier);
+                    uint hash = StableHash("stand|" + nightNumber + "|" + (int)normalized + "|" + index);
+                    return StandingGuestSpriteKeys[(int)(hash % (uint)StandingGuestSpriteKeys.Length)];
+            }
         }
 
         /// <summary>Basamağa göre hedef toplam chibi (gerçek müşteri + personel + ambient).</summary>
@@ -1292,7 +1363,9 @@ namespace HouseEdge.Simulation
                     if (result.Count == count) break;
                     var guest = PickAmbientCell(room, nightNumber, result.Count, occupied);
                     if (guest == null) continue;
-                    guest.SpriteKey = PickAmbientGuestSpriteKey(nightNumber, tier, result.Count);
+                    // FP-1b: oturur pozdaki P12 sprite'ları açık zeminde havada oturmasın; ayakta karşılığa geç.
+                    guest.SpriteKey = StandingGuestSpriteKeyFor(
+                        PickAmbientGuestSpriteKey(nightNumber, tier, result.Count), nightNumber, tier, result.Count);
                     result.Add(guest);
                 }
                 if (before == result.Count) break;
@@ -1384,11 +1457,90 @@ namespace HouseEdge.Simulation
             return new VenueAmbientAssignment
             {
                 Key = "amb_" + index,
+                RoomKind = room.Kind,
                 WorldX = world.X,
                 WorldY = world.Y,
                 SortingOrder = VenueSorting.PersonOrder(IsometricGridMath.GetSortingOrder(bestX, bestY), 1),
                 FaceLeft = (hash & 0x80000000u) != 0
             };
+        }
+
+        /// <summary>
+        /// FP-1b: ambient misafirlerin yürüyebileceği boş oda hücreleri (saf,
+        /// deterministik). #171 CrowdFloor zeminini kullanır: oda sınırları
+        /// içinde kalır; eşya/dekor/çöp/açıklık/duvar hücrelerini dışlar;
+        /// eşyaya komşu hücreleri NearItem olarak işaretler. Dönen
+        /// WorldX/WorldY oda köküne göredir (BuildAmbientAssignments ile aynı uzay).
+        /// </summary>
+        public static List<VenueWanderTarget> BuildAmbientWanderTargets(
+            VenueNightSnapshot snapshot, VenueTier tier)
+        {
+            VenueTier normalized = VenueLayoutDefaults.NormalizeTier(tier);
+            var slots = BuildSlots(snapshot);
+            var floor = BuildFloor(snapshot, normalized, slots);
+            foreach (VenueOpeningPlan opening in floor.Openings)
+            {
+                if (opening.Kind != VenueOpeningKind.Window)
+                    ReserveAround(floor.Occupied, opening.CellX, opening.CellY);
+            }
+            foreach (var slot in slots)
+                foreach (var seat in slot.SeatCells) ReserveAround(floor.Occupied, seat.x, seat.y);
+            HashSet<(int, int)> free = floor.FreeCells();
+            var rooms = new List<RoomLayout>(floor.Rooms);
+            rooms.Sort(delegate(RoomLayout a, RoomLayout b)
+            {
+                if (a.Kind == RoomKind.MainHall) return b.Kind == RoomKind.MainHall ? 0 : -1;
+                if (b.Kind == RoomKind.MainHall) return 1;
+                return a.Kind.CompareTo(b.Kind);
+            });
+            var result = new List<VenueWanderTarget>();
+            for (int r = 0; r < rooms.Count; r++)
+            {
+                RoomLayout roomLayout = rooms[r];
+                RoomKind kind = roomLayout.Kind;
+                for (int y = 0; y < roomLayout.Height; y++)
+                {
+                    for (int x = 0; x < roomLayout.Width; x++)
+                    {
+                        int gx = roomLayout.GridX + x;
+                        int gy = roomLayout.GridY + y;
+                        if (!free.Contains((gx, gy))) continue;
+                        IsoWorldPosition world = IsometricGridMath.RoomCellCenterToWorld(
+                            roomLayout.GridX, roomLayout.GridY, x, y);
+                        uint jitter = StableHash("wander|" + normalized + "|" + kind + "|" + x + "|" + y);
+                        float jx = (((jitter % 1000u) / 1000f) - 0.5f) * 0.24f;
+                        float jy = ((((jitter / 1000u) % 1000u) / 1000f) - 0.5f) * 0.10f;
+                        var target = new VenueWanderTarget();
+                        target.RoomKind = kind;
+                        target.CellX = x;
+                        target.CellY = y;
+                        target.WorldX = world.X + jx;
+                        target.WorldY = world.Y + jy;
+                        target.NearItem = IsAdjacentToItemFootprint(floor.Footprints, gx, gy);
+                        target.SortingOrder = VenueSorting.PersonOrder(
+                            IsometricGridMath.GetSortingOrder(gx, gy), 1);
+                        result.Add(target);
+                    }
+                }
+            }
+            return result;
+        }
+
+        private static bool IsAdjacentToItemFootprint(Dictionary<(int, int), int> footprints,
+            int gridX, int gridY)
+        {
+            if (footprints == null) return false;
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    int footprint;
+                    if (footprints.TryGetValue((gridX + dx, gridY + dy), out footprint) && footprint >= 0)
+                        return true;
+                }
+            }
+            return false;
         }
 
         private static string PickAmbientStaffSpriteKey(StaffRoleKind role, uint hash)

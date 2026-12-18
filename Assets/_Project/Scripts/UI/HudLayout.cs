@@ -1,4 +1,5 @@
 using System;
+using HouseEdge.UI.Theme;
 using UnityEngine;
 
 namespace HouseEdge.UI
@@ -17,6 +18,71 @@ namespace HouseEdge.UI
     {
         public const float ReferenceWidth = 1920f;
         public const float ReferenceHeight = 1080f;
+
+        // ------------------------------------------------------------------
+        // UI-2: Kenney UI Pack (CC0) HUD kiti — krem/altin/lacivert palet.
+        // Anahtar build (SceneBuilder.Hud) zamaninda okunur; false eski krem
+        // kapsul/kart gorunumunu birebir korur.
+        // ------------------------------------------------------------------
+
+        /// <summary>true: HUD panelleri/butonlari Kenney 9-slice parcalariyla cizilir.</summary>
+        public static bool UseKenneyKit { get; set; } = true;
+
+        public const string KenneyHudFolder = "Assets/_Project/Art/KenneyUI";
+        public const string KenneyPanelSpriteKey = "kenney_hud_panel";
+        public const string KenneyButtonSpriteKey = "kenney_hud_button";
+        public const string KenneyGoldSpriteKey = "kenney_hud_gold";
+        public const string KenneyDangerSpriteKey = "kenney_hud_danger";
+        public const string KenneyChipSpriteKey = "kenney_hud_chip";
+        public const string KenneyFlatSpriteKey = "kenney_hud_flat";
+        public const string KenneyStarSpriteKey = "kenney_hud_star";
+        /// <summary>Double (384x128) parcalarda 9-slice cerceve dilimi (px).</summary>
+        public const int KenneySliceBorderPixels = 24;
+        /// <summary>Double (2x) parcalar icin sprite PPU (canvas'a 1x olceklenir).</summary>
+        public const float KenneyPixelsPerUnit = 200f;
+
+        /// <summary>Kapsul/rozet/kart/arac cubugu zemini: Kenney panel ya da eski kapsul.</summary>
+        public static string PanelSpriteKeyFor(bool kenney)
+        {
+            return kenney ? KenneyPanelSpriteKey : UiTheme.PillSpriteKey;
+        }
+
+        /// <summary>OBJECTIVES karti zemini: Kenney panel ya da eski krem kart.</summary>
+        public static string CardSpriteKeyFor(bool kenney)
+        {
+            return kenney ? KenneyPanelSpriteKey : UiTheme.CardSpriteKey;
+        }
+
+        /// <summary>Hiz dugmeleri: Kenney buton ya da eski MakeButton stili (null = dokunma).</summary>
+        public static string ButtonSpriteKeyFor(bool kenney)
+        {
+            return kenney ? KenneyButtonSpriteKey : null;
+        }
+
+        /// <summary>PAUSED rozeti: Kenney kirmizi parca ya da eski kapsul.</summary>
+        public static string PausedSpriteKeyFor(bool kenney)
+        {
+            return kenney ? KenneyDangerSpriteKey : UiTheme.PillSpriteKey;
+        }
+
+        /// <summary>OBJECTIVES ilerleme cubugu / vurgu cizgisi gibi duz zeminler.</summary>
+        public static string BarSpriteKeyFor(bool kenney)
+        {
+            return kenney ? KenneyFlatSpriteKey : UiTheme.PillSpriteKey;
+        }
+
+        /// <summary>Yildiz ikonu: Kenney yildizi ya da mevcut AI ikonu anahtari.</summary>
+        public static string ReputationStarSpriteKeyFor(bool kenney)
+        {
+            return kenney ? KenneyStarSpriteKey : UiTheme.HudReputationIconKey;
+        }
+
+        /// <summary>Kenney sprite'inin tam asset yolu (saf; Editor yuklemesi cagirana ait).</summary>
+        public static string KenneySpritePath(string spriteKey)
+        {
+            if (string.IsNullOrEmpty(spriteKey)) return null;
+            return KenneyHudFolder + "/" + spriteKey + ".png";
+        }
 
         // --- Üst ortada 5 hücreli krem kapsül (≈1032×88 @ üst 14, yatay merkez) ---
         public const float CapsuleWidth = 1032f;

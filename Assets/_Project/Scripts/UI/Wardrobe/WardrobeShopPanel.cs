@@ -880,8 +880,7 @@ namespace HouseEdge.UI
             SetPanelVisible(true);
             _isOpen = true;
             UpdateScrollState();
-            UiPopTween tween = _panelObject != null ? UiPopTween.Ensure(_panelObject) : null;
-            if (tween != null) tween.PlayPanelIntro();
+            UiPanelTween.Show(_panelObject, _dimObject);
             // A11Y18-01: gardırop modalı ilk odak + odak tuzağı + Esc ile kapatma.
             FocusNavigator.OpenPanel(this, _panelObject != null ? _panelObject : gameObject,
                 null, delegate { Close(); });
@@ -890,8 +889,8 @@ namespace HouseEdge.UI
         public void Close()
         {
             FocusNavigator.CloseScope(this);
-            SetPanelVisible(false);
             _isOpen = false;
+            UiPanelTween.Hide(_panelObject, _dimObject, delegate { if (!_isOpen) SetPanelVisible(false); });
         }
 
         public void Toggle()
