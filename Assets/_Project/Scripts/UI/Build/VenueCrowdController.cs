@@ -253,7 +253,9 @@ namespace HouseEdge.UI
             Sprite seatedSprite = placeholder ? null : ResolveSprite(assignment.SeatedSpriteKey);
             Color tint = placeholder ? ArchetypeTint(assignment.Archetype) : Color.white;
             Vector3 origin = RoomOrigin();
-            Vector3 door = origin + new Vector3(VenueCrowdPlanner.DoorOffsetX, VenueCrowdPlanner.DoorOffsetY, 0f);
+            VenueTier doorTier = _snapshot != null ? VenueLayoutDefaults.NormalizeTier(_snapshot.Tier) : VenueTier.Tier1;
+            IsoWorldPosition doorPoint = VenueCrowdPlanner.DoorPositionFor(doorTier);
+            Vector3 door = origin + new Vector3(doorPoint.X, doorPoint.Y, 0f);
             Vector3 seat = origin + new Vector3(assignment.SeatWorldX, assignment.SeatWorldY, 0f);
             view.Configure(assignment.CustomerIndex, assignment.SpriteKey, sprite, tint, door, seat, assignment.SortingOrder,
                 seatedSprite, assignment.SeatedSpriteKey);
@@ -334,8 +336,17 @@ namespace HouseEdge.UI
                     view = obj.AddComponent<VenueStatusBalloonView>();
                     _balloonsByPlacement[info.PlacementId] = view;
                 }
+                float clampMinX = float.NegativeInfinity;
+                float clampMaxX = float.PositiveInfinity;
+                if (_snapshot != null)
+                {
+                    VenueLayout layout = VenueLayoutDefaults.GetLayout(_snapshot.Tier);
+                    clampMinX = layout.MinX;
+                    clampMaxX = layout.MaxX;
+                }
                 view.Configure(info.PlacementId, info.Status,
-                    origin + new Vector3(info.WorldX, info.WorldY, 0f), info.SortingOrder);
+                    origin + new Vector3(info.WorldX, info.WorldY, 0f), info.SortingOrder,
+                    origin.x + clampMinX, origin.x + clampMaxX);
             }
             var stale = new List<string>();
             foreach (KeyValuePair<string, VenueStatusBalloonView> pair in _balloonsByPlacement)

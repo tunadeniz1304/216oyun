@@ -446,11 +446,11 @@ namespace HouseEdge.Simulation
         /// <summary>Musteri/personel kapisi: ana salonun on-sol Kenar hucre merkezi.</summary>
         public static IsoWorldPosition EntranceWorldPosition(VenueLayout layout)
         {
-            if (layout == null) return new IsoWorldPosition(-3.4f, 0.7f);
+            if (layout == null) layout = GetLayout(VenueTier.Tier1);
             RoomLayout main;
             if (!layout.TryGetRoom(RoomKind.MainHall, out main))
             {
-                return new IsoWorldPosition(-3.4f, 0.7f);
+                return IsometricGridMath.RoomCellCenterToWorld(0, 0, 5, 7);
             }
             int localX = main.Width / 2;
             int localY = main.Height - 1;
@@ -524,21 +524,28 @@ namespace HouseEdge.Simulation
             });
         }
 
+        // T2: ana salon + slot salon üst sırada; sağda ön paravan + tuvalet;
+        // alt sırada VIP + bar + kasa + gizli giriş. Tüm odalar kenar paylaşır,
+        // ayak izi deliksizdir (her satır 0'dan başlar, genişlik artmaz) ve bar
+        // ana salon/VIP/kasa arasında bitişiktir (ayrık bar adası yok).
         private static VenueLayout BuildTier2()
         {
             return Build(VenueTier.Tier2, new[]
             {
                 Room(RoomKind.MainHall, 0, 0),
                 Room(RoomKind.SlotSalon, 10, 0),
+                Room(RoomKind.FrontParavan, 18, 0),
+                Room(RoomKind.ToiletCloakroom, 18, 4),
                 Room(RoomKind.VipRoom, 0, 8),
-                Room(RoomKind.HiddenEntrance, 6, 8),
-                Room(RoomKind.Bar, 12, 8),
-                Room(RoomKind.FrontParavan, 6, 12),
-                Room(RoomKind.CashOffice, 11, 13),
-                Room(RoomKind.ToiletCloakroom, 0, 14)
+                Room(RoomKind.Bar, 6, 8),
+                Room(RoomKind.CashOffice, 12, 8),
+                Room(RoomKind.HiddenEntrance, 17, 8)
             });
         }
 
+        // T3: kompakt tek salon + açık podyum: üstte ana salon + slot, ortada
+        // VIP + sahne + gizli giriş, altta bar + kasa, en önde paravan + tuvalet.
+        // Merdiven ayak izi ve kopuk odalar kaldırıldı; podyumun önü açık.
         private static VenueLayout BuildTier3()
         {
             return Build(VenueTier.Tier3, new[]
@@ -547,11 +554,11 @@ namespace HouseEdge.Simulation
                 Room(RoomKind.SlotSalon, 10, 0),
                 Room(RoomKind.VipRoom, 0, 8),
                 Room(RoomKind.Stage, 6, 8),
-                Room(RoomKind.FrontParavan, 14, 8),
-                Room(RoomKind.CashOffice, 14, 14),
-                Room(RoomKind.ToiletCloakroom, 10, 14),
-                Room(RoomKind.HiddenEntrance, 6, 14),
-                Room(RoomKind.Bar, 0, 14)
+                Room(RoomKind.HiddenEntrance, 14, 8),
+                Room(RoomKind.Bar, 0, 14),
+                Room(RoomKind.CashOffice, 6, 14),
+                Room(RoomKind.FrontParavan, 0, 19),
+                Room(RoomKind.ToiletCloakroom, 5, 19)
             });
         }
 

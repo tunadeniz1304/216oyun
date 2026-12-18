@@ -698,6 +698,22 @@ namespace HouseEdge.UI
         public static readonly Color BorderColor = UiTheme.GoldBorder;
         public static readonly Color TextColor = UiTheme.Cream100;
 
+        /// <summary>
+        /// İpucu canvas RectTransform'unu kesin 420x42 referans boyutuna sabitler.
+        /// Canvas ilk kurulumda ScreenSpaceOverlay boyutunu (1920x1080) korursa
+        /// "Pill" görseli tüm ekranı kaplayıp sahneyi karartıyor ve hayalet nesneyi
+        /// örtüyordu (26c/15). Her güncellemede açıkça uygulanır.
+        /// </summary>
+        public static void ApplyHintRect(RectTransform rect, float scale)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(HintWidth, HintHeight);
+            rect.localScale = new Vector3(scale, scale, 1f);
+        }
+
         private static Rect[] _blockers;
 
         /// <summary>İpucu pilinin kaçınması gereken HUD/panel dikdörtgenleri.</summary>
@@ -1607,19 +1623,14 @@ namespace HouseEdge.UI
             // Aynı GameObject'te Canvas+Image root canvas'ı ScreenSpace gibi
             // davranıp ipucu dolgusunu (Navy900) tüm ekrana yayıyor ve sahneyi
             // karartıyordu. Arka plan ayrı bir çocuk "Pill" nesnesindedir.
-            var hintObj = new GameObject("GhostHint",
-                typeof(RectTransform), typeof(Canvas));
+            var hintObj = new GameObject("GhostHint", typeof(RectTransform));
             hintObj.transform.SetParent(_ghostRoot.transform, false);
-            _ghostHintCanvas = hintObj.GetComponent<Canvas>();
+            _ghostHintCanvas = hintObj.AddComponent<Canvas>();
             _ghostHintCanvas.renderMode = RenderMode.WorldSpace;
             _ghostHintCanvas.sortingLayerName = "Default";
             _ghostHintCanvas.sortingOrder = VenueSorting.UiCanvasOrder - 40;
             _ghostHintRect = hintObj.GetComponent<RectTransform>();
-            _ghostHintRect.anchorMin = new Vector2(0.5f, 0.5f);
-            _ghostHintRect.anchorMax = new Vector2(0.5f, 0.5f);
-            _ghostHintRect.pivot = new Vector2(0.5f, 0.5f);
-            _ghostHintRect.sizeDelta = new Vector2(
-                PlacementGhostHintLayout.HintWidth, PlacementGhostHintLayout.HintHeight);
+            PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, 1f);
 
             _ghostHintPillSprite = CreateHintPillSprite();
             var pillObj = new GameObject("Pill", typeof(RectTransform), typeof(Image));
@@ -1662,6 +1673,8 @@ namespace HouseEdge.UI
         {
             if (_ghostHintCanvas == null) return;
             _ghostHintCanvas.gameObject.SetActive(true);
+            if (_ghostHintRect != null)
+                PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, _ghostHintRect.localScale.x);
             if (_ghostHintLabel != null)
             {
                 _ghostHintLabel.text = PlacementGhostHintLayout.HintText;
@@ -1691,9 +1704,9 @@ namespace HouseEdge.UI
                 new Vector3(pixelX, pixelY, Mathf.Abs(camera.transform.position.z)));
             worldCenter.z = 0f;
             // Canvas _ghostRoot altında; kök orijin konumunda (0,0,0) ölçek 1.
-            _ghostHintRect.position = worldCenter;
             float scale = worldUnitsPerPixel;
-            _ghostHintRect.localScale = new Vector3(scale, scale, 1f);
+            PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, scale);
+            _ghostHintRect.position = worldCenter;
         }
 
         private static Sprite CreateHintPillSprite()

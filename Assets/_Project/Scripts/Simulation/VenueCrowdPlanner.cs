@@ -179,9 +179,15 @@ namespace HouseEdge.Simulation
     /// </summary>
     public static class VenueCrowdPlanner
     {
-        /// <summary>Kapı ofseti (oda köküne göre): sol kenar girişi.</summary>
-        public const float DoorOffsetX = -3.4f;
-        public const float DoorOffsetY = 0.7f;
+        /// <summary>Kapı ofseti (eski sabit; artık tier ayak izine göre EntranceWorldPosition kullanılır).</summary>
+        public const float DoorOffsetX = -1f;
+        public const float DoorOffsetY = -3f;
+
+        /// <summary>Verilen basamakta müşteri/personel kapısı (ana salon ön-kenar hücresi).</summary>
+        public static IsoWorldPosition DoorPositionFor(VenueTier tier)
+        {
+            return VenueLayoutDefaults.EntranceWorldPosition(VenueLayoutDefaults.GetLayout(tier));
+        }
 
         private static readonly float[] SeatOffsetX =
         {
@@ -287,7 +293,7 @@ namespace HouseEdge.Simulation
         {
             if (snapshot == null || snapshot.Venue == null)
             {
-                return new IsoWorldPosition(DoorOffsetX, DoorOffsetY);
+                return DoorPositionFor(VenueTier.Tier1);
             }
             VenueLayout layout = VenueLayoutDefaults.GetLayout(snapshot.Tier);
             IsoWorldPosition entrance = VenueLayoutDefaults.EntranceWorldPosition(layout);
@@ -622,6 +628,7 @@ namespace HouseEdge.Simulation
 
             VenueSeatSlot barSlot = null;
             VenueSeatSlot firstActiveSlot = null;
+            IsoWorldPosition entrance = EntryPoint(snapshot);
             var slotByPlacement = new Dictionary<string, VenueSeatSlot>();
             for (int i = 0; i < slots.Count; i++)
             {
@@ -698,8 +705,8 @@ namespace HouseEdge.Simulation
                     else
                     {
                         assignment.AnchorKind = VenueStaffAnchorKind.Door;
-                        assignment.WorldX = DoorOffsetX + 0.9f;
-                        assignment.WorldY = DoorOffsetY;
+                        assignment.WorldX = entrance.X + 0.9f;
+                        assignment.WorldY = entrance.Y;
                         assignment.OffsetX = assignment.WorldX;
                         assignment.OffsetY = assignment.WorldY;
                         assignment.SortingOrder = VenueSorting.PersonOrder(0, 30);
@@ -725,8 +732,8 @@ namespace HouseEdge.Simulation
                     else
                     {
                         assignment.AnchorKind = VenueStaffAnchorKind.Door;
-                        assignment.WorldX = DoorOffsetX + 1.4f;
-                        assignment.WorldY = DoorOffsetY - 0.3f;
+                        assignment.WorldX = entrance.X + 1.4f;
+                        assignment.WorldY = entrance.Y - 0.3f;
                         assignment.OffsetX = assignment.WorldX;
                         assignment.OffsetY = assignment.WorldY;
                         assignment.SortingOrder = VenueSorting.PersonOrder(0, 31);
@@ -845,6 +852,7 @@ namespace HouseEdge.Simulation
             VenueLayout layout = VenueLayoutDefaults.GetLayout(normalized);
             var rooms = new List<RoomKind>();
             var occupied = new HashSet<string>();
+            var hardOccupied = new HashSet<string>();
             var placementCounts = new Dictionary<RoomKind, int>();
             if (snapshot != null && snapshot.Venue != null && snapshot.Venue.Rooms != null)
             {
@@ -868,7 +876,11 @@ namespace HouseEdge.Simulation
                             int h = Math.Max(1, placement.HeightCells);
                             for (int dx = 0; dx < w; dx++)
                                 for (int dy = 0; dy < h; dy++)
-                                    occupied.Add(kind + "|" + (placement.GridX + dx) + "|" + (placement.GridY + dy));
+                                {
+                                    string pk = kind + "|" + (placement.GridX + dx) + "|" + (placement.GridY + dy);
+                                    occupied.Add(pk);
+                                    hardOccupied.Add(pk);
+                                }
                         }
                     }
                     if (room.BlockedCells != null)
@@ -876,7 +888,12 @@ namespace HouseEdge.Simulation
                         for (int b = 0; b < room.BlockedCells.Count; b++)
                         {
                             GridCellState cell = room.BlockedCells[b];
-                            if (cell != null) occupied.Add(kind + "|" + cell.X + "|" + cell.Y);
+                            if (cell != null)
+                            {
+                                string ck = kind + "|" + cell.X + "|" + cell.Y;
+                                occupied.Add(ck);
+                                hardOccupied.Add(ck);
+                            }
                         }
                     }
                 }
@@ -889,10 +906,14 @@ namespace HouseEdge.Simulation
             // Görsel çakışma önleme: Tier3 varsayılan dekor önizlemesi (podyum,
             // bar tezgahı/tabure, VIP masa, avize) ve P11C arka plan dekoru
             // (bar rafı, sahne podyumu) gerçek yerleşim sayılmadığından konuk
-            // hücresi seçiminde dolu sayılır; konuk podyumun/rafın üstüne binmez.
+            // hücresi seçiminde dolu sayılır. Ayrıca raf/perde çevresi (komşu
+            // hücreler) boş bırakılır: konuk rafın veya podyum perdesinin arkasında
+            // yarım görünmez (C6 kuralı tüm tier'lara genişletildi).
             for (int r = 0; r < rooms.Count; r++)
             {
                 RoomKind kind = rooms[r];
+                RoomLayout roomLayout;
+                layout.TryGetRoom(kind, out roomLayout);
                 int placed = placementCounts.ContainsKey(kind) ? placementCounts[kind] : 0;
                 if (normalized == VenueTier.Tier3 && Tier3DecorPreviewRules.ShouldShowDefaultDecor(placed > 0, placed))
                 {
@@ -904,7 +925,11 @@ namespace HouseEdge.Simulation
                         int h = Math.Max(1, spec.HeightCells);
                         for (int dx = 0; dx < w; dx++)
                             for (int dy = 0; dy < h; dy++)
-                                occupied.Add(kind + "|" + (spec.GridX + dx) + "|" + (spec.GridY + dy));
+                            {
+                                string dk = kind + "|" + (spec.GridX + dx) + "|" + (spec.GridY + dy);
+                                occupied.Add(dk);
+                                hardOccupied.Add(dk);
+                            }
                     }
                 }
                 List<VenueBackdropDecorSpec> backdrop = VenueDecorPlanner.DecorFor(normalized, kind);
@@ -915,15 +940,43 @@ namespace HouseEdge.Simulation
                     int h = Math.Max(1, spec.HeightCells);
                     for (int dx = 0; dx < w; dx++)
                         for (int dy = 0; dy < h; dy++)
-                            occupied.Add(kind + "|" + (spec.GridX + dx) + "|" + (spec.GridY + dy));
+                        {
+                            string bk = kind + "|" + (spec.GridX + dx) + "|" + (spec.GridY + dy);
+                            occupied.Add(bk);
+                            hardOccupied.Add(bk);
+                        }
+                    if (spec.SpriteKey == VenueDecorPlanner.BarShelfSpriteKey && roomLayout.Width > 0)
+                    {
+                        // Raf sırası (y=0) ve rafın hemen önü (x=1..4, y=1): barmen/konuk
+                        // rafın arkasında veya sol kenarında yarım kalmasın.
+                        for (int x = 0; x < roomLayout.Width; x++) occupied.Add(kind + "|" + x + "|" + spec.GridY);
+                        int yFront = spec.GridY + 1;
+                        if (yFront < roomLayout.Height)
+                        {
+                            for (int x = Math.Max(0, spec.GridX - 1);
+                                 x <= Math.Min(roomLayout.Width - 1, spec.GridX + spec.WidthCells); x++)
+                                occupied.Add(kind + "|" + x + "|" + yFront);
+                        }
+                    }
+                    if (spec.SpriteKey == VenueDecorPlanner.StagePodiumSpriteKey && roomLayout.Width > 0)
+                    {
+                        // Podyum perdesi arkası (y=0..1 tüm sıra) ve podyum ön kenarı (x=2..5, y=2):
+                        // konuk perdenin arkasında yarım görünmez, podyum hücrelerine binmez.
+                        for (int x = 0; x < roomLayout.Width; x++)
+                        {
+                            occupied.Add(kind + "|" + x + "|0");
+                            occupied.Add(kind + "|" + x + "|1");
+                        }
+                        for (int x = 2; x <= Math.Min(5, roomLayout.Width - 1); x++)
+                            occupied.Add(kind + "|" + x + "|2");
+                    }
                 }
             }
-            // Arka duvar diplerine (x=0 sol duvar / y=0 sağ duvar) yapışık
-            // hücreler ikincil tercih: konuklar duvar yüzüne binmesin, açık ön
-            // kenarlara ve içeriğe dağılsın.
+            // Duvar hücrelerine (x=0 sol duvar / y=0 sağ duvar sırası) hiçbir konuk
+            // seçilmez: konuk duvar kaidesine oturmaz, duvarın arkasında/üstünde kalmaz.
             HashSet<string> wallAdjacent = BuildWallAdjacentCells(layout);
             // Ana salon önce gelsin (eski bağlantı/tutarlılık).
-            rooms.Sort(delegate (RoomKind a, RoomKind b)
+            rooms.Sort(delegate(RoomKind a, RoomKind b)
             {
                 if (a == RoomKind.MainHall) return -1;
                 if (b == RoomKind.MainHall) return 1;
@@ -947,18 +1000,41 @@ namespace HouseEdge.Simulation
             }
 
             var usedCells = new HashSet<string>();
+            var usedGlobal = new HashSet<long>();
             int index = 0;
-            // 1) Rol personeli
+            // 1) Rol personeli: raf/podyum önünde sabit görünür çapa hücreleri.
             for (int r = 0; r < plannedRoles.Count && index < count; r++)
             {
                 RoomKind kind = plannedRoles[r].Key;
                 StaffRoleKind role = plannedRoles[r].Value;
                 RoomLayout roomLayout;
                 if (!layout.TryGetRoom(kind, out roomLayout)) continue;
-                int cx, cy;
-                if (!PickAmbientCell(roomLayout, kind, nightNumber, index, occupied, usedCells, true, wallAdjacent, out cx, out cy))
+                int cx = 0, cy = 0;
+                bool found = false;
+                int prefX, prefY;
+                if (TryPreferredRoleCell(kind, role, out prefX, out prefY)
+                    && prefX >= 0 && prefY >= 0 && prefX < roomLayout.Width && prefY < roomLayout.Height)
                 {
-                    continue;
+                    string pk = kind + "|" + prefX + "|" + prefY;
+                    if (!hardOccupied.Contains(pk) && !usedCells.Contains(pk))
+                    {
+                        cx = prefX;
+                        cy = prefY;
+                        found = true;
+                    }
+                }
+                if (!found)
+                {
+                    if (!PickAmbientCell(roomLayout, kind, nightNumber, index, occupied, usedCells,
+                        true, wallAdjacent, usedGlobal, out cx, out cy))
+                    {
+                        continue;
+                    }
+                }
+                else
+                {
+                    usedCells.Add(kind + "|" + cx + "|" + cy);
+                    usedGlobal.Add(GlobalCellKey(roomLayout.GridX + cx, roomLayout.GridY + cy));
                 }
                 var assignment = BuildAmbientAt(layout, roomLayout, kind, cx, cy, index, nightNumber);
                 assignment.IsStaff = true;
@@ -984,7 +1060,8 @@ namespace HouseEdge.Simulation
                 RoomLayout roomLayout = roomOrder[roomCursor % roomOrder.Count];
                 roomCursor++;
                 int cx, cy;
-                if (!PickAmbientCell(roomLayout, roomLayout.Kind, nightNumber, index, occupied, usedCells, false, wallAdjacent, out cx, out cy))
+                if (!PickAmbientCell(roomLayout, roomLayout.Kind, nightNumber, index, occupied, usedCells,
+                    false, wallAdjacent, usedGlobal, out cx, out cy))
                 {
                     continue;
                 }
@@ -997,39 +1074,41 @@ namespace HouseEdge.Simulation
             return result;
         }
 
+        /// <summary>Rol personeli için sabit görünür çapa (raf/podyum önü).</summary>
+        private static bool TryPreferredRoleCell(RoomKind kind, StaffRoleKind role, out int cellX, out int cellY)
+        {
+            cellX = 0;
+            cellY = 0;
+            if (kind == RoomKind.Bar && role == StaffRoleKind.Bartender) { cellX = 2; cellY = 1; return true; }
+            if (kind == RoomKind.Bar && role == StaffRoleKind.Waiter) { cellX = 4; cellY = 1; return true; }
+            if (kind == RoomKind.Stage && role == StaffRoleKind.Artist) { cellX = 3; cellY = 4; return true; }
+            if (kind == RoomKind.MainHall && role == StaffRoleKind.Security) { cellX = 5; cellY = 7; return true; }
+            return false;
+        }
+
+        private static long GlobalCellKey(int gridX, int gridY)
+        {
+            return ((long)gridX << 32) ^ (uint)gridY;
+        }
+
         private static HashSet<string> BuildWallAdjacentCells(VenueLayout layout)
         {
             var result = new HashSet<string>();
             if (layout == null) return result;
             List<VenueWallRun> runs = VenueWallPlanner.BuildWallRuns(layout.Rooms);
-            var hasLeft = new HashSet<RoomKind>();
-            var hasRight = new HashSet<RoomKind>();
             for (int i = 0; i < runs.Count; i++)
             {
                 VenueWallRun run = runs[i];
-                // Koşunun ilk hücresi odanın kenarında mı? (duvarın odası = koşuyu üreten oda)
-                RoomKind roomKind = run.Room;
-                if (run.Left)
+                RoomLayout room;
+                if (!layout.TryGetRoom(run.Room, out room)) continue;
+                for (int o = 0; o < run.Length; o++)
                 {
-                    RoomLayout room;
-                    if (layout.TryGetRoom(roomKind, out room) && run.GridX == room.GridX) hasLeft.Add(roomKind);
-                }
-                else
-                {
-                    RoomLayout room;
-                    if (layout.TryGetRoom(roomKind, out room) && run.GridY == room.GridY) hasRight.Add(roomKind);
-                }
-            }
-            for (int i = 0; i < layout.Rooms.Length; i++)
-            {
-                RoomLayout room = layout.Rooms[i];
-                if (hasLeft.Contains(room.Kind))
-                {
-                    for (int y = 0; y < room.Height; y++) result.Add(room.Kind + "|0|" + y);
-                }
-                if (hasRight.Contains(room.Kind))
-                {
-                    for (int x = 0; x < room.Width; x++) result.Add(room.Kind + "|" + x + "|0");
+                    int gx = run.Left ? run.GridX : run.GridX + o;
+                    int gy = run.Left ? run.GridY + o : run.GridY;
+                    int lx = gx - room.GridX;
+                    int ly = gy - room.GridY;
+                    if (lx >= 0 && ly >= 0 && lx < room.Width && ly < room.Height)
+                        result.Add(room.Kind + "|" + lx + "|" + ly);
                 }
             }
             return result;
@@ -1037,26 +1116,47 @@ namespace HouseEdge.Simulation
 
         private static bool PickAmbientCell(RoomLayout roomLayout, RoomKind kind, int nightNumber, int index,
             HashSet<string> occupied, HashSet<string> usedCells, bool preferBackEdge,
-            HashSet<string> wallAdjacent, out int cellX, out int cellY)
+            HashSet<string> wallAdjacent, HashSet<long> usedGlobal, out int cellX, out int cellY)
         {
             cellX = 0;
             cellY = 0;
             int bestScore = int.MaxValue;
             bool found = false;
-            for (int y = 0; y < roomLayout.Height; y++)
+            int roomW = roomLayout.Width;
+            int roomH = roomLayout.Height;
+            for (int y = 0; y < roomH; y++)
             {
-                for (int x = 0; x < roomLayout.Width; x++)
+                for (int x = 0; x < roomW; x++)
                 {
                     string key = kind + "|" + x + "|" + y;
                     if (occupied.Contains(key) || usedCells.Contains(key)) continue;
-                    bool border = x == 0 || y == 0 || x == roomLayout.Width - 1 || y == roomLayout.Height - 1;
-                    // Kenar hücreleri önce; deterministik karıştırma hash ile.
+                    // Duvar hücreleri (duvar kaidesi) tamamen dışarıda.
+                    if (wallAdjacent != null && wallAdjacent.Contains(key)) continue;
+                    int gx = roomLayout.GridX + x;
+                    int gy = roomLayout.GridY + y;
                     uint h = StableHash("cell|" + nightNumber + "|" + index + "|" + key);
-                    int wallPenalty = wallAdjacent != null && wallAdjacent.Contains(key) ? 2500 : 0;
-                    // Duvar dibi hücreler (ör. x=0/y=0 arka duvar sırası) açık kenar
-                    // hücrelerinden sonra gelir; arka kenar bonusu da onlara uygulanmaz.
-                    int backBonus = preferBackEdge && y == 0 && wallPenalty == 0 ? -5000 : 0;
-                    int score = ((border ? 0 : 100000) + wallPenalty + backBonus) + (int)(h % 997u);
+                    int score = (int)(h % 997u);
+                    // Komşuluk yasağı: aynı/bitişik hücrede başka konuk varsa ağır ceza,
+                    // 2-3 karo yakında hafif ceza (sol üst köşe yığılması kapanır).
+                    int minDist = 99;
+                    if (usedGlobal != null)
+                    {
+                        foreach (long gk in usedGlobal)
+                        {
+                            int ugx = (int)(gk >> 32);
+                            int ugy = (int)(gk & 0xFFFFFFFFL);
+                            int ddx = Math.Abs(ugx - gx);
+                            int ddy = Math.Abs(ugy - gy);
+                            int d = ddx > ddy ? ddx : ddy;
+                            if (d < minDist) minDist = d;
+                        }
+                    }
+                    if (minDist <= 1) score += 30000;
+                    else if (minDist == 2) score += 3500;
+                    else if (minDist == 3) score += 600;
+                    bool nearCorner = (x <= 1 || x >= roomW - 2) && (y <= 1 || y >= roomH - 2);
+                    if (nearCorner) score += 1200;
+                    if (preferBackEdge && y <= 1) score -= 400;
                     if (score < bestScore)
                     {
                         bestScore = score;
@@ -1066,7 +1166,11 @@ namespace HouseEdge.Simulation
                     }
                 }
             }
-            if (found) usedCells.Add(kind + "|" + cellX + "|" + cellY);
+            if (found)
+            {
+                usedCells.Add(kind + "|" + cellX + "|" + cellY);
+                if (usedGlobal != null) usedGlobal.Add(GlobalCellKey(roomLayout.GridX + cellX, roomLayout.GridY + cellY));
+            }
             return found;
         }
 

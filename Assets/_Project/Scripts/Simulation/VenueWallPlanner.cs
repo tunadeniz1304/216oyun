@@ -39,6 +39,9 @@ namespace HouseEdge.Simulation
         public int GridX;
         public int GridY;
         public int Length;
+        /// <summary>Segmentin tek sahibi olan oda (sprite durumu/tint/shell geçişi bu sınırda değişir).</summary>
+        public int RoomIndex;
+        public RoomKind Room;
     }
 
     /// <summary>Duvar üzerine oturan kapı/pencere planı.</summary>
@@ -277,23 +280,23 @@ namespace HouseEdge.Simulation
         }
 
         /// <summary>
-        /// Bitişik/örtüşen aynı çizgi koşularını (ör. ana salon sağ duvarı +
-        /// slot salon sağ duvarı) tek sürekli duvar segmentine birleştirir.
-        /// Renderer her segmenti tek parça ritmiyle çizer: duvar yüksekliği ve
-        /// panel aralığı oda sınırlarında değişmez.
+        /// Duvar koşularını oda sınırında bölünmüş segmentlere çevirir: her segment
+        /// tek bir odanın kenarıdır (sahiplik/tint/shell geçişi oda sınırında olur;
+        /// bir panel iki odaya birden ait olmaz). Aynı odanın aynı çizgideki bitişik
+        /// koşuları yine tek segmentte birleşir.
         /// </summary>
         public static List<VenueWallSegment> BuildWallSegments(IList<VenueWallRun> runs)
         {
             var segments = new List<VenueWallSegment>();
             if (runs == null || runs.Count == 0) return segments;
-            var leftGroups = new Dictionary<int, List<VenueWallRun>>();
-            var rightGroups = new Dictionary<int, List<VenueWallRun>>();
+            var leftGroups = new Dictionary<long, List<VenueWallRun>>();
+            var rightGroups = new Dictionary<long, List<VenueWallRun>>();
             for (int i = 0; i < runs.Count; i++)
             {
                 VenueWallRun run = runs[i];
                 if (run.Length <= 0) continue;
-                Dictionary<int, List<VenueWallRun>> groups = run.Left ? leftGroups : rightGroups;
-                int key = run.Left ? run.GridX : run.GridY;
+                Dictionary<long, List<VenueWallRun>> groups = run.Left ? leftGroups : rightGroups;
+                long key = GroupKey(run.Left ? run.GridX : run.GridY, run.RoomIndex);
                 List<VenueWallRun> list;
                 if (!groups.TryGetValue(key, out list))
                 {
@@ -307,15 +310,22 @@ namespace HouseEdge.Simulation
             return segments;
         }
 
-        private static void MergeGroups(Dictionary<int, List<VenueWallRun>> groups, bool left,
+        private static long GroupKey(int lineKey, int roomIndex)
+        {
+            return ((long)lineKey << 32) ^ (uint)roomIndex;
+        }
+
+        private static void MergeGroups(Dictionary<long, List<VenueWallRun>> groups, bool left,
             List<VenueWallSegment> segments)
         {
-            var keys = new List<int>(groups.Keys);
+            var keys = new List<long>(groups.Keys);
             keys.Sort();
             for (int k = 0; k < keys.Count; k++)
             {
-                int key = keys[k];
-                List<VenueWallRun> list = groups[key];
+                long groupKey = keys[k];
+                int lineKey = (int)(groupKey >> 32);
+                int roomIndex = (int)(uint)(groupKey & 0xFFFFFFFFL);
+                List<VenueWallRun> list = groups[groupKey];
                 list.Sort(delegate(VenueWallRun a, VenueWallRun b)
                 {
                     int sa = left ? a.GridY : a.GridX;
@@ -325,6 +335,7 @@ namespace HouseEdge.Simulation
                 });
                 int start = left ? list[0].GridY : list[0].GridX;
                 int end = start + list[0].Length;
+                RoomKind room = list[0].Room;
                 for (int i = 1; i < list.Count; i++)
                 {
                     int s = left ? list[i].GridY : list[i].GridX;
@@ -334,22 +345,25 @@ namespace HouseEdge.Simulation
                         if (e > end) end = e;
                         continue;
                     }
-                    segments.Add(MakeSegment(left, key, start, end));
+                    segments.Add(MakeSegment(left, lineKey, start, end, roomIndex, room));
                     start = s;
                     end = e;
                 }
-                segments.Add(MakeSegment(left, key, start, end));
+                segments.Add(MakeSegment(left, lineKey, start, end, roomIndex, room));
             }
         }
 
-        private static VenueWallSegment MakeSegment(bool left, int key, int start, int end)
+        private static VenueWallSegment MakeSegment(bool left, int key, int start, int end,
+            int roomIndex, RoomKind room)
         {
             return new VenueWallSegment
             {
                 Left = left,
                 GridX = left ? key : start,
                 GridY = left ? start : key,
-                Length = end - start
+                Length = end - start,
+                RoomIndex = roomIndex,
+                Room = room
             };
         }
 

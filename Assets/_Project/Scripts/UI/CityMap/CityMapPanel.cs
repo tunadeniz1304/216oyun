@@ -111,6 +111,11 @@ namespace HouseEdge.UI
         public const float ConfirmSwitchPillHeight = 28f;
         public const float ConfirmSwitchPillX = 436f;
         public const float ConfirmSwitchTextInsetX = 6f;
+        // HCI-R12-02 / B1: değer etiketi kapsülün 14 px solunda biter; "Move 4 items"
+        // son harfi kapsülün altında kalmaz (126 + 296 = 422; kapsül 436'da).
+        public const float ConfirmRowValueX = 126f;
+        public const float ConfirmRowValueWidth = 296f;
+        public const float ConfirmSwitchMinGap = 8f;
 
         public static readonly Color ConfirmDimColor = new Color(
             UiTheme.Navy900.r, UiTheme.Navy900.g, UiTheme.Navy900.b, ConfirmDimAlpha);

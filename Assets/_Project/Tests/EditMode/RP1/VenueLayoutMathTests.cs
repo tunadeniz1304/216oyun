@@ -106,7 +106,9 @@ namespace HouseEdge.Tests.RP1
                 float widthFraction = layout.WidthWorld / frame.ViewWidth;
                 float heightFraction = layout.HeightWorld / frame.ViewHeight;
                 Assert.That(widthFraction, Is.InRange(0.65f, 0.82f), "Diorama genişliği ekranın %65-82'si: " + tier);
-                Assert.That(heightFraction, Is.InRange(0.72f, 0.86f), "Diorama yüksekliği ekranın %72-86'sı: " + tier);
+                // C7: T2/T3 kompakt (deliksiz) ayak izi daha yatay olduğundan yükseklik
+                // oranı %60-64'e iner; genişlik güvenli alanı doldurur, taşma yok.
+                Assert.That(heightFraction, Is.InRange(0.60f, 0.86f), "Diorama yüksekliği ekranın %60-86'sı: " + tier);
                 // İçerik görünür alanın dışına taşmamalı.
                 Assert.LessOrEqual(layout.MaxX, frame.CenterX + frame.ViewWidth * 0.5f + 0.001f);
                 Assert.GreaterOrEqual(layout.MinX, frame.CenterX - frame.ViewWidth * 0.5f - 0.001f);
@@ -161,7 +163,7 @@ namespace HouseEdge.Tests.RP1
                 float widthFraction = (rightPx - leftPx) / 1920f;
                 float heightFraction = (bottomPx - topPx) / 1080f;
                 Assert.That(widthFraction, Is.InRange(0.66f, 0.76f), tier + " genislik orani");
-                Assert.That(heightFraction, Is.InRange(0.66f, 0.84f), tier + " yukseklik orani");
+                Assert.That(heightFraction, Is.InRange(0.55f, 0.84f), tier + " yukseklik orani");
             }
             // Panel açıkken güvenli alan (x 20..1328) / merkez (~674) sabitleri tutarlı.
             Assert.AreEqual(560f, VenueLayoutDefaults.PanelWidthPx, 0.01f);

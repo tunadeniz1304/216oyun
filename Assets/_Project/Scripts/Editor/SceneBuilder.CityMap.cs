@@ -728,7 +728,8 @@ namespace HouseEdge.Editor
 
             var valueLabel = CityMapText(ctx, obj.transform, "Label", "", CityMapPanel.ConfirmValueFontSize,
                 TextAlignmentOptions.MidlineRight, CityMapPanel.ConfirmRowValueColor, false);
-            CityMapPlace(valueLabel, 126f, 0f, 326f, CityMapPanel.ConfirmRowHeight, true, true, true,
+            CityMapPlace(valueLabel, CityMapPanel.ConfirmRowValueX, 0f, CityMapPanel.ConfirmRowValueWidth,
+                CityMapPanel.ConfirmRowHeight, true, true, true,
                 CityMapPanel.ConfirmValueMinFontSize);
 
             var switchPill = Child(obj.transform, "SwitchPill", typeof(RectTransform), typeof(Image));
