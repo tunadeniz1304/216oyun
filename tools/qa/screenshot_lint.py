@@ -107,18 +107,18 @@ PROFILES = {
     "qa": QA8_REQUIRED,
 }
 
-# QA18 retest4: 06b_instant_event ~ 10_venue_night_crowd sinirda ayni-sahne
-# benzerligi (MAD 2.376 < 2.55) veriyordu; oysa iki farkli ekran/state:
-#  06b = instant event pini ani (EVENT LOG "Mess on the Floor", cash $1.260,
+# QA18 retest4 / R6-03: 06b_instant_event ~ 10_venue_night_crowd sinirda ayni-sahne
+# benzerligi verir; oysa iki farkli ekran/state'tir (guncel retest10 durumu):
+#  06b = instant event pini ani (Fight Starting pini/olayi, cash $1,200,
 #        farkli karakter/konum dizilimi)
-#  10  = gece sonu crowd/cozulmus olay durumu (EVENT LOG "Burst Pipe" +
-#        "Mess on the Floor - RESOLVED", cash $1.175, farkli karakterler)
+# 10  = gece sonu crowd/cozulmus olay durumu (EVENT LOG "Fight Starting ·
+#        RESOLVED", cash $1,115, farkli karakterler; olaylar RNG ile secilir)
 # Bu dar allowlist yalnizca bu iki kare adi icin, gerekce zorunlu olarak
 # ERROR'u WARN'a indirir. Byte-ozdes (md5 ayni) ciftler her zaman ERROR kalir.
 DEFAULT_DUPLICATE_ALLOWLIST = [
     {
         "frames": ["06b_instant_event.png", "10_venue_night_crowd.png"],
-        "reason": "Ayni Tier 1 gece sahnesi/kamerasi ama iki farkli durum: 06b instant event pini anidir (EVENT LOG 'Mess on the Floor', cash $1.260), 10 gece sonu crowd/cozulmus olay durumudur (EVENT LOG 'Burst Pipe' + 'Mess on the Floor - RESOLVED', cash $1.175).",
+        "reason": "Ayni Tier 1 gece sahnesi/kamerasi ama iki farkli durum: 06b instant event pini anidir (Fight Starting pini, cash $1,200), 10 gece sonu crowd/cozulmus olay durumudur (EVENT LOG 'Fight Starting · RESOLVED', cash $1,115; olaylar RNG ile secilir).",
     },
 ]
 

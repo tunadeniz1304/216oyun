@@ -38,6 +38,10 @@ namespace HouseEdge.UI
         public const int MaxIncomeRows = 5;
         public const int MaxExpenseRows = 8;
         public const int SevenNightCount = 7;
+        // HCI18-15: KEY METRICS bir seviye değil gece değişimidir (Δ); sıfır "No change" yazar.
+        public const string KeyMetricsTitleText = "KEY METRICS · Δ TONIGHT";
+        public const string MetricNoChangeText = "No change";
+        public const float NotesLineSpacing = 3f;
 
         // FIX-16 (r10): NET sonuç kartı tek kaynak. Aynı renk/etiket/zemin
         // kuralları hem mekân hem sokak raporunda (gece overlay'i dahil)
@@ -526,6 +530,18 @@ namespace HouseEdge.UI
             _loanStrip = loan != null ? loan.gameObject : null;
             _loanText = UiLookup.FindText(transform, "LoanReminder/LoanReminderText");
             _notesText = UiLookup.FindText(transform, "ReportNotesText");
+            if (_notesText != null) _notesText.lineSpacing = NotesLineSpacing;
+            TextMeshProUGUI metricsTitle = UiLookup.FindText(transform, "KeyMetricsCard/KeyMetricsTitle");
+            if (metricsTitle != null)
+            {
+                metricsTitle.text = KeyMetricsTitleText;
+                // Eski prefab'daki 18px/260px başlık yeni Δ metnine dar kalmasın.
+                metricsTitle.fontSize = 16f;
+                metricsTitle.fontSizeMax = 16f;
+                metricsTitle.characterSpacing = 2f;
+                if (metricsTitle.rectTransform != null)
+                    metricsTitle.rectTransform.sizeDelta = new Vector2(360f, 26f);
+            }
             _totalCashText = UiLookup.FindText(transform, "TotalCashText");
             EnsureReportJuice();
         }
@@ -1042,10 +1058,10 @@ namespace HouseEdge.UI
                 "Customers served: " + report.CustomersServed + " · Total bets: " + HudTextFormatter.FormatCash(report.TotalBet));
 
             SetNetResult(report.NetProfit, NetProfitLabelText, NetLossLabelText);
-            SetMetric(0, HudTextFormatter.FormatReputationRatingDelta(report.ReputationDelta),
+            SetMetric(0, FormatReputationMetricDelta(report.ReputationDelta),
                 report.ReputationDelta >= 0f);
-            SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
-            SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
+            SetMetric(1, FormatPercentMetricDelta(report.HeatDelta), report.HeatDelta <= 0f);
+            SetMetric(2, FormatPercentMetricDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
             ApplyMetricIcons();
 
             List<NightNetPoint> venueHistory = ResolveNightHistory("venue", state != null ? state.SaveId : "");
@@ -1116,10 +1132,10 @@ namespace HouseEdge.UI
 
             int netChange = report.ResolveNetChange();
             SetNetResult(netChange, NetProfitLabelText, NetLossLabelText);
-            SetMetric(0, HudTextFormatter.FormatReputationRatingDelta(report.ReputationDelta),
+            SetMetric(0, FormatReputationMetricDelta(report.ReputationDelta),
                 report.ReputationDelta >= 0f);
-            SetMetric(1, FormatHeatDelta(report.HeatDelta), report.HeatDelta <= 0f);
-            SetMetric(2, FormatHeatDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
+            SetMetric(1, FormatPercentMetricDelta(report.HeatDelta), report.HeatDelta <= 0f);
+            SetMetric(2, FormatPercentMetricDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
             ApplyMetricIcons();
 
             GameSession session = GameSession.Instance;
@@ -1308,6 +1324,12 @@ namespace HouseEdge.UI
 
         private void SetMetric(int index, string text, bool positive)
         {
+            // HCI18-15: sıfır değişim ne iyi ne kötü; nötr renkle "No change" yazılır.
+            if (text == MetricNoChangeText)
+            {
+                SetMetricRaw(index, text, UiTheme.Light100);
+                return;
+            }
             SetMetricRaw(index, text, positive ? UiTheme.ModalSuccess : UiTheme.ModalDanger);
         }
 
@@ -1556,6 +1578,24 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
+        /// HCI18-15: rapor/panel KEY METRICS delta dili. Reputation HUD'un 5 üzerinden
+        /// ölçeğinde işaretli (+0.2 / -0.1); değişim yoksa açıkça "No change".
+        /// </summary>
+        public static string FormatReputationMetricDelta(float delta)
+        {
+            string formatted = HudTextFormatter.FormatReputationRatingDelta(delta);
+            if (formatted == "0.0" || formatted == "-0.0" || formatted == "+0.0") return MetricNoChangeText;
+            return formatted;
+        }
+
+        /// <summary>HCI18-15: Heat/Customer Trust yüzde puanı delta dili; sıfır "No change".</summary>
+        public static string FormatPercentMetricDelta(float delta)
+        {
+            string formatted = FormatHeatDelta(delta);
+            return formatted == "0%" ? MetricNoChangeText : formatted;
+        }
+
+        /// <summary>
         /// Son 7 gece net dizisi: önceki + yeni değer, en fazla 7 kalacak şekilde kırpılır.
         /// </summary>
         public static List<int> PushSevenNightHistory(IReadOnlyList<int> previous, int netProfit)
@@ -1605,7 +1645,8 @@ namespace HouseEdge.UI
             }
             List<string> eventNames = ResolveEventNames(report, catalog, state);
             if (eventNames.Count > 0) lines.Add("Events: " + string.Join(", ", eventNames));
-            List<string> decisions = FormatDecisionResolutionLines(report);
+            // R10-04: panel notlarında uzun sonuç metni yerine kararın adı + seçimi (ferah, taşmasız).
+            List<string> decisions = FormatDecisionChoiceLines(report);
             if (decisions.Count > 0) lines.Add("Decisions: " + string.Join("; ", decisions));
             List<string> passive = FormatPassiveVenueLines(report, state);
             if (passive.Count > 0) lines.Add("Held venues: " + string.Join("; ", passive));
@@ -1619,6 +1660,13 @@ namespace HouseEdge.UI
             {
                 // HCI-R6-01: taşınan borç; bu gecenin gider toplamına ve NET'e dahil değildir.
                 lines.Add("Unpaid wages (carried): " + HudTextFormatter.FormatCash(-unpaidWages));
+            }
+            // R10-04: plan maaşı ile rapor maaşı farkı (ör. karar zammı) kısa kalem olarak açıklanır.
+            if (report.WagesPlanned > 0 && paidWages > report.WagesPlanned
+                && report.DecisionResolutions != null && report.DecisionResolutions.Count > 0)
+            {
+                lines.Add("Wage raise tonight: +" + HudTextFormatter.FormatCash(paidWages - report.WagesPlanned)
+                    + "/night (plan " + HudTextFormatter.FormatCash(report.WagesPlanned) + ").");
             }
             if (report.DebtInstallmentPaid > 0)
             {
@@ -1858,6 +1906,17 @@ namespace HouseEdge.UI
         /// </summary>
         public static List<string> FormatDecisionResolutionLines(NightReport report)
         {
+            return FormatDecisionLines(report, true);
+        }
+
+        /// <summary>R10-04: panel notları için kısa karar satırları (başlık — seçim; uzun sonuç yok).</summary>
+        public static List<string> FormatDecisionChoiceLines(NightReport report)
+        {
+            return FormatDecisionLines(report, false);
+        }
+
+        private static List<string> FormatDecisionLines(NightReport report, bool includeOutcome)
+        {
             var lines = new List<string>();
             if (report == null || report.DecisionResolutions == null) return lines;
             for (int i = 0; i < report.DecisionResolutions.Count; i++)
@@ -1871,7 +1930,7 @@ namespace HouseEdge.UI
                     ? record.ChoiceLabelEn : HudTextFormatter.HumanizeId(record.ChoiceId);
                 string line = title;
                 if (!string.IsNullOrEmpty(choice)) line += " — " + choice;
-                if (!string.IsNullOrEmpty(record.OutcomeTextEn)) line += ": " + record.OutcomeTextEn;
+                if (includeOutcome && !string.IsNullOrEmpty(record.OutcomeTextEn)) line += ": " + record.OutcomeTextEn;
                 lines.Add(line);
             }
             return lines;
@@ -1928,6 +1987,9 @@ namespace HouseEdge.UI
             BuildStreetRows(report, out var income, out var expenses);
             foreach (var row in income) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
             foreach (var row in expenses) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
+            builder.Append("Changes tonight: Reputation ").Append(FormatReputationMetricDelta(report.ReputationDelta))
+                .Append(" · Heat ").Append(FormatPercentMetricDelta(report.HeatDelta))
+                .Append(" · Customer Trust ").Append(FormatPercentMetricDelta(report.CustomerTrustDelta)).AppendLine();
             builder.Append("Cash on hand: ").Append(HudTextFormatter.FormatCash(report.CashAfter)).AppendLine();
             // H-01/H-02: sıradaki eşik her sokak raporunda yazılıdır.
             builder.Append(GoalProgress.FormatStreetReportGoal(

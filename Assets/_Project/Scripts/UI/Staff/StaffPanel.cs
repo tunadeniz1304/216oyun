@@ -59,9 +59,15 @@ namespace HouseEdge.UI
         public const float AssignmentCardRowHeight = 38f;
         public const float AssignmentCardRowSpacing = 3f;
         public const int AssignmentCardMaxRows = 5;
-        public const float AssignmentCardRowsTop = 206f;
+        public const float AssignmentCardRowsTop = 208f;
         public const float AssignmentCardContentLeft = 64f;
         public const float AssignmentCardContentWidth = 640f;
+        // R10-03: atama kartı istatistik kolon başlıkları (ikon+sayı sırasıyla aynı x).
+        public const float AssignmentStatHeaderTop = 192f;
+        public const float AssignmentStatHeaderHeight = 14f;
+        public const float AssignmentStatHeaderFontSize = 12f;
+        public static readonly string[] AssignmentStatHeaders = { "Skill", "Loyalty", "Morale", "Fatigue" };
+        public static readonly float[] AssignmentStatColumnX = { 278f, 334f, 390f, 446f };
 
         /// <summary>Rol ikonu dosya anahtarı (StaffRoleKind sırasıyla aynı).</summary>
         public static string RoleIconSpriteKey(StaffRoleKind kind)
@@ -2129,9 +2135,17 @@ namespace HouseEdge.UI
             }
             string currentId = current != null ? current.StaffId : "";
             TextMeshProUGUI currentLabel = UiGameCards.Label(root.transform, "Current",
-                "Current: " + (current != null ? current.DisplayName : "none"), 15f, UiTheme.PaperInk, true,
+                "Current: " + (current != null ? current.DisplayName : "none"), 14f, UiTheme.PaperInk, true,
                 TextAlignmentOptions.Left, 12f);
-            UiGameCards.Place(currentLabel.rectTransform, 68f, 180f, 608f, 24f);
+            UiGameCards.Place(currentLabel.rectTransform, 68f, 172f, 608f, 20f);
+            for (int h = 0; h < AssignmentStatHeaders.Length; h++)
+            {
+                TextMeshProUGUI header = UiGameCards.Label(root.transform, "StatHeader" + h,
+                    AssignmentStatHeaders[h], AssignmentStatHeaderFontSize, UiTheme.Ink600, true,
+                    TextAlignmentOptions.Left, 11f);
+                UiGameCards.Place(header.rectTransform, AssignmentStatColumnX[h], AssignmentStatHeaderTop,
+                    54f, AssignmentStatHeaderHeight);
+            }
 
             var eligible = new List<StaffMemberState>();
             if (state.Staff != null)
@@ -2214,10 +2228,10 @@ namespace HouseEdge.UI
                 UiGameCards.Place(traitLabel.rectTransform, 194f, 8f, 82f, 22f);
             }
 
-            AddAssignmentStat(rowRect, "Skill", StatSkill, member.Skill, 278f);
-            AddAssignmentStat(rowRect, "Loyalty", StatLoyalty, member.Loyalty, 334f);
-            AddAssignmentStat(rowRect, "Morale", StatMorale, member.Morale, 390f);
-            AddAssignmentStat(rowRect, "Fatigue", StatFatigue, member.Fatigue, 446f);
+            AddAssignmentStat(rowRect, "Skill", StatSkill, member.Skill, AssignmentStatColumnX[0]);
+            AddAssignmentStat(rowRect, "Loyalty", StatLoyalty, member.Loyalty, AssignmentStatColumnX[1]);
+            AddAssignmentStat(rowRect, "Morale", StatMorale, member.Morale, AssignmentStatColumnX[2]);
+            AddAssignmentStat(rowRect, "Fatigue", StatFatigue, member.Fatigue, AssignmentStatColumnX[3]);
 
             bool isCurrent = !string.IsNullOrEmpty(currentId)
                 && string.Equals(currentId, member.StaffId, System.StringComparison.Ordinal);

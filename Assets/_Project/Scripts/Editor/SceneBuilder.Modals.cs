@@ -1672,6 +1672,19 @@ namespace HouseEdge.Editor
             PlacePanelRect(listHintText.gameObject, padX, WardrobeShopPanel.DetailListHintTop, innerWidth,
                 WardrobeShopPanel.DetailListHintHeight);
 
+            // HCI18-26: Prestige/Quality kısa açıklaması (detay kartı altı; mini etiketin altında).
+            var prestigeHelp = MakeText(ctx, card, "DetailPrestigeHelpText",
+                WardrobeShopPanel.PrestigeHelpText, WardrobeShopPanel.DetailPrestigeHelpFontSize,
+                TextAlignmentOptions.TopLeft, false, UiTheme.Light400);
+            prestigeHelp.textWrappingMode = TextWrappingModes.Normal;
+            prestigeHelp.overflowMode = TextOverflowModes.Ellipsis;
+            prestigeHelp.enableAutoSizing = true;
+            prestigeHelp.fontSizeMax = WardrobeShopPanel.DetailPrestigeHelpFontSize;
+            prestigeHelp.fontSizeMin = WardrobeShopPanel.DetailPrestigeHelpFontSizeMin;
+            prestigeHelp.verticalAlignment = VerticalAlignmentOptions.Top;
+            PlacePanelRect(prestigeHelp.gameObject, padX, WardrobeShopPanel.DetailPrestigeHelpTop, innerWidth,
+                WardrobeShopPanel.DetailPrestigeHelpHeight);
+
             // Eski tek metin detayı (sahne eski kurulduysa yedek olarak kalır).
             var legacy = MakeText(ctx, card, "DetailText", "", WardrobeShopPanel.DetailFontSize,
                 TextAlignmentOptions.TopLeft, false, UiTheme.Light100);
@@ -2212,12 +2225,12 @@ namespace HouseEdge.Editor
 
             var metrics = MakeNavySubCard(ctx, panel, "KeyMetricsCard", UiTheme.Navy700);
             PlaceTopLeft(metrics.transform, 760f, 208f, 400f, 132f);
-            var metricsTitle = MakeTextRole(ctx, metrics.transform, "KeyMetricsTitle", "KEY METRICS", TextRole.Caption,
+            var metricsTitle = MakeTextRole(ctx, metrics.transform, "KeyMetricsTitle", NightReportPanel.KeyMetricsTitleText, TextRole.Caption,
                 TextAlignmentOptions.Left, PanelVariant.Navy, UiTheme.Light100);
-            metricsTitle.fontSize = 18f;
-            metricsTitle.characterSpacing = 3f;
+            metricsTitle.fontSize = 16f;
+            metricsTitle.characterSpacing = 2f;
             metricsTitle.verticalAlignment = VerticalAlignmentOptions.Middle;
-            PlaceTopLeft(metricsTitle.transform, 16f, 10f, 260f, 26f);
+            PlaceTopLeft(metricsTitle.transform, 16f, 10f, 360f, 26f);
             string[] metricNames = { "Reputation", "Heat", "Customer Trust" };
             string[] metricKeys = { "Reputation", "Heat", "Trust" };
             for (int i = 0; i < metricNames.Length; i++)
@@ -2312,6 +2325,7 @@ namespace HouseEdge.Editor
             notesText.enableAutoSizing = true;
             notesText.fontSizeMax = 16f;
             notesText.fontSizeMin = 11f;
+            notesText.lineSpacing = NightReportPanel.NotesLineSpacing;
             PlaceTopLeft(notesText.transform, 760f, 554f, 400f, 138f);
 
             // Alt şerit: NEXT NIGHT (x 450..750, dikey merkez 721) ile
@@ -2949,12 +2963,16 @@ namespace HouseEdge.Editor
 
             var badge = Child(root, "FirstTableBadge", typeof(RectTransform), typeof(Image));
             ApplyPillStyle(ctx, badge.GetComponent<Image>());
-            badge.GetComponent<Image>().color = UiTheme.Gold400;
+            // HCI18-30: altin buton gorunumu yerine ikincil bilgi cipi.
+            badge.GetComponent<Image>().color = RankingPanel.BadgeInfoBackground;
             badge.GetComponent<Image>().raycastTarget = false;
+            var badgeOutline = badge.AddComponent<Outline>();
+            badgeOutline.effectColor = RankingPanel.BadgeInfoBorder;
+            badgeOutline.effectDistance = new Vector2(1.5f, -1.5f);
             PlaceTopLeft(badge.transform, RankingPanel.BadgeX, RankingPanel.BadgeTop,
                 RankingPanel.BadgeWidth, RankingPanel.BadgeHeight);
             var badgeText = MakeText(ctx, badge.transform, "FirstTableBadgeText", "FIRST TABLE · NIGHT 7",
-                RankingPanel.BadgeFontSize, TextAlignmentOptions.Center, false, UiTheme.Ink900);
+                RankingPanel.BadgeFontSize, TextAlignmentOptions.Center, false, RankingPanel.BadgeInfoTextColor);
             ApplyFont(badgeText, ctx.BodyBoldFont ?? ctx.BodyFont);
             badgeText.characterSpacing = 1.5f;
             badgeText.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -3900,6 +3918,13 @@ namespace HouseEdge.Editor
 
             MakeButton(ctx, panel, "CloseButton", "GOT IT", 24f, ButtonVariant.Primary);
             PlaceFixed(panel.transform.Find("CloseButton").gameObject, 780f, 584f, 260f, 56f);
+            // HCI18-16: ESC ile kapatma kodda var; görünür ipucu etiketi eklendi.
+            var escHint = MakeText(ctx, panel, "EscHintText", PhoneCallPanel.EscHintText, 15f,
+                TextAlignmentOptions.Center, false, UiTheme.ModalMuted);
+            escHint.verticalAlignment = VerticalAlignmentOptions.Middle;
+            escHint.textWrappingMode = TextWrappingModes.NoWrap;
+            escHint.overflowMode = TextOverflowModes.Ellipsis;
+            PlaceFixed(escHint.gameObject, 780f, 642f, 260f, 22f);
 
             SetSerializedRef(phone, "portraitCommissioner",
                 FindSprite(ctx, "chr_commissioner_haydar_portrait_angry", "chr_commissioner_haydar_portrait_neutral"));

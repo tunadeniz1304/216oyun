@@ -118,6 +118,8 @@ namespace HouseEdge.Core.Contracts
         /// listeler ve odenmeyen kismi not olarak yazar.
         /// </summary>
         public int WagesDue = 0;
+        /// <summary>Gece planındaki maaş borcu (gece içi karar zamları öncesi); R10-04 fark açıklaması.</summary>
+        public int WagesPlanned = 0;
         public int PassiveNetTotal = 0;
 
         /// <summary>Bu gece çalışan pasif (müdürlü) mekânların tek tek sonuçları; toplamı PassiveNetTotal'dır. Rapor UI satırları buradan çizer (HC).</summary>

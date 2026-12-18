@@ -194,6 +194,13 @@ namespace HouseEdge.UI
         public const float DetailListHintHeight = 48f;
         public const float DetailListHintFontSize = 16f;
         public const float DetailListHintFontSizeMin = 14f;
+        // HCI18-26: Prestige/Quality'nin oyunda ne yaptığını kısa açıklama (mevcut PrestigeEffects).
+        public const float DetailPrestigeHelpTop = 468f;
+        public const float DetailPrestigeHelpHeight = 50f;
+        public const float DetailPrestigeHelpFontSize = 13f;
+        public const float DetailPrestigeHelpFontSizeMin = 10f;
+        public const string PrestigeHelpText =
+            "Quality = hire quality: 100+ Boosted, 300+ Strong.\nHigher Prestige brings more VIPs.";
 
         public static readonly Color SelectedRowColor = new Color(0.25f, 0.20f, 0.11f, 0.98f);
         public static readonly Color EquippedRowColor = new Color(0.12f, 0.25f, 0.17f, 0.98f);
@@ -255,6 +262,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _detailStatusText;
         private TextMeshProUGUI _detailDescText;
         private TextMeshProUGUI _detailListHintText;
+        private TextMeshProUGUI _detailPrestigeHelpText;
         private TextMeshProUGUI _previewLabelText;
         private GameObject _detailCoinIcon;
         private ScrollRect _listScroll;
@@ -459,6 +467,13 @@ namespace HouseEdge.UI
             Rect detail = DetailScreenRect();
             return new Rect(detail.x + DetailPadX, detail.y + DetailListHintTop,
                 DetailInnerWidth, DetailListHintHeight);
+        }
+
+        public static Rect DetailPrestigeHelpScreenRect()
+        {
+            Rect detail = DetailScreenRect();
+            return new Rect(detail.x + DetailPadX, detail.y + DetailPrestigeHelpTop,
+                DetailInnerWidth, DetailPrestigeHelpHeight);
         }
 
         public static Rect DetailPriceScreenRect()
@@ -884,6 +899,8 @@ namespace HouseEdge.UI
             int prestige = _wardrobe != null ? _wardrobe.RecalculatePrestige() : state.Secondary.Prestige;
             UiLookup.SetText(_prestigeText, FormatPrestigeLine(prestige, state.Resources.Cash));
             UiLookup.SetText(_qualityText, QualityLabelForPrestige(prestige));
+            if (_detailPrestigeHelpText == null) _detailPrestigeHelpText = EnsureDetailPrestigeHelp();
+            if (_detailPrestigeHelpText != null) _detailPrestigeHelpText.text = PrestigeHelpText;
             if (_effectsText != null)
             {
                 _effectsText.text = "";
@@ -1510,6 +1527,34 @@ namespace HouseEdge.UI
             }
         }
 
+        private TextMeshProUGUI EnsureDetailPrestigeHelp()
+        {
+            Transform detailCard = UiLookup.FindChild(transform, "DetailCard");
+            if (detailCard == null) return null;
+            var obj = new GameObject("DetailPrestigeHelpText", typeof(RectTransform));
+            obj.transform.SetParent(detailCard, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(DetailPadX, -DetailPrestigeHelpTop);
+            rect.sizeDelta = new Vector2(DetailInnerWidth, DetailPrestigeHelpHeight);
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = PrestigeHelpText;
+            tmp.alignment = TextAlignmentOptions.TopLeft;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Top;
+            tmp.fontSize = DetailPrestigeHelpFontSize;
+            tmp.fontSizeMax = DetailPrestigeHelpFontSize;
+            tmp.fontSizeMin = DetailPrestigeHelpFontSizeMin;
+            tmp.enableAutoSizing = true;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.color = UiTheme.Light400;
+            tmp.raycastTarget = false;
+            UiFontRegistry.ApplyBody(tmp);
+            return tmp;
+        }
+
         private TextMeshProUGUI EnsureDetailListHint()
         {
             Transform detailCard = UiLookup.FindChild(transform, "DetailCard");
@@ -1743,6 +1788,8 @@ namespace HouseEdge.UI
             _detailDescText = UiLookup.FindText(transform, "DetailDescText");
             _detailListHintText = UiLookup.FindText(transform, "DetailListHintText");
             if (_detailListHintText == null) _detailListHintText = EnsureDetailListHint();
+            _detailPrestigeHelpText = UiLookup.FindText(transform, "DetailPrestigeHelpText");
+            if (_detailPrestigeHelpText == null) _detailPrestigeHelpText = EnsureDetailPrestigeHelp();
             _previewLabelText = UiLookup.FindText(transform, "PreviewLabel");
             _detailCoinIcon = UiLookup.FindObject(transform, "DetailCoinIcon");
             Transform viewport = UiLookup.FindChild(transform, "ListViewport");

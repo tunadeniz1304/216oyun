@@ -1,6 +1,7 @@
 using System;
 using HouseEdge.Managers;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -30,10 +31,12 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite portraitCommissioner;
         [SerializeField] private Sprite portraitRiza;
         [SerializeField] private Sprite portraitNecmi;
+        public const string EscHintText = "ESC · CLOSE";
 
         private TextMeshProUGUI _caller;
         private TextMeshProUGUI _line;
         private TextMeshProUGUI _subLine;
+        private TextMeshProUGUI _escHint;
         private Image _portraitImage;
 
         public event Action Closed;
@@ -63,6 +66,8 @@ namespace HouseEdge.UI
             UiFontRegistry.ApplyTitle(_caller);
             UiFontRegistry.ApplyBody(_line);
             UiFontRegistry.ApplyBody(_subLine);
+            _escHint = UiLookup.FindText(transform, "EscHintText");
+            if (_escHint == null) _escHint = EnsureEscHint();
             UiLookup.FindButton(transform, "CloseButton", delegate
             {
                 AudioManager.Click();
@@ -84,7 +89,38 @@ namespace HouseEdge.UI
             UiLookup.SetText(_line, entry.LineEn);
             UiLookup.SetText(_subLine, entry.SubLineEn);
             ApplyPortrait(entry);
+            // HCI18-16 / R8-01: telefon her zaman en üst modal katmanında görünür
+            // (açık sokak mini masası/HUD dahil); kapanınca pasif zaten.
+            transform.SetAsLastSibling();
             gameObject.SetActive(true);
+        }
+
+        private TextMeshProUGUI EnsureEscHint()
+        {
+            Transform sheet = UiLookup.FindChild(transform, "PhoneSheet");
+            if (sheet == null) return null;
+            var obj = new GameObject("EscHintText", typeof(RectTransform));
+            obj.transform.SetParent(sheet, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(780f, -642f);
+            rect.sizeDelta = new Vector2(260f, 22f);
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = EscHintText;
+            tmp.fontSize = 15f;
+            tmp.fontSizeMax = 15f;
+            tmp.fontSizeMin = 13f;
+            tmp.enableAutoSizing = true;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.color = UiTheme.ModalMuted;
+            tmp.raycastTarget = false;
+            UiFontRegistry.ApplyBody(tmp);
+            return tmp;
         }
 
         public void Close()

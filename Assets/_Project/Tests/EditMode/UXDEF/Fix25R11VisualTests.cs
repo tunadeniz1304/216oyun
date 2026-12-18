@@ -188,7 +188,9 @@ namespace HouseEdge.Tests.UXDEF
             Assert.AreEqual("CHEAT", StreetMiniTableLayout.ShellInfoValues[3]);
             StringAssert.Contains("Right cup", StreetMiniTableLayout.ShellInfoLabels[1]);
             StringAssert.Contains("Wrong cup", StreetMiniTableLayout.ShellInfoLabels[2]);
-            StringAssert.Contains("Type the sequence", StreetMiniTableLayout.ShellInfoLabels[3]);
+            StringAssert.Contains("Mark the cup", StreetMiniTableLayout.ShellInfoLabels[3]);
+            Assert.IsFalse(StreetMiniTableLayout.ShellInfoLabels[3].Contains("Type the sequence"),
+                "HCI18-36: aynı yönerge kartta ve üst satırda tekrarlanmaz");
             Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoValueFontSize, 16f);
             Assert.LessOrEqual(StreetMiniTableLayout.ShellInfoValueFontSize, 18f);
             Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoLabelFontSize, 16f);

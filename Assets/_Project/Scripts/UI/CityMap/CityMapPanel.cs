@@ -98,6 +98,12 @@ namespace HouseEdge.UI
         public const float ConfirmValueFontSize = 19f;
         public const float ConfirmValueMinFontSize = 15f;
         public const float ConfirmButtonFontSize = 22f;
+        // HCI18-29: muğlak "SWITCH" yerine net eylem metinleri.
+        public const string ConfirmButtonLabel = "Relocate here";
+        public const string ItemsToggleSellLabel = "Sell items";
+        public const string ItemsToggleMoveLabel = "Move items";
+        public const string OldVenueToggleSellLabel = "Sell venue";
+        public const string OldVenueToggleKeepLabel = "Keep venue";
         public const float ConfirmTitleRightPadding = 24f;
         public const float ConfirmDimAlpha = 0.66f;
         public const float ConfirmSwitchPillWidth = 86f;
@@ -179,8 +185,10 @@ namespace HouseEdge.UI
         private Button _confirmButton;
         private Button _itemsModeButton;
         private TextMeshProUGUI _itemsModeLabel;
+        private TextMeshProUGUI _itemsSwitchLabel;
         private Button _oldVenueButton;
         private TextMeshProUGUI _oldVenueLabel;
+        private TextMeshProUGUI _oldVenueSwitchLabel;
         private readonly List<GameObject> _confirmHiddenRoots = new List<GameObject>();
         private CityMapPin _pendingPin;
         private RelocationOptions _pendingOptions = new RelocationOptions();
@@ -332,6 +340,7 @@ namespace HouseEdge.UI
             _itemsModeLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/ItemsModeButton/Label");
             Transform itemsSwitch = UiLookup.FindChild(transform, "RelocationConfirmPanel/SummaryCard/ItemsModeButton/SwitchPill");
             _itemsSwitch = itemsSwitch != null ? itemsSwitch.gameObject : null;
+            _itemsSwitchLabel = itemsSwitch != null ? UiLookup.FindText(itemsSwitch, "SwitchLabel") : null;
             _oldVenueButton = UiLookup.FindButton(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton", delegate
             {
                 AudioManager.Click();
@@ -340,6 +349,12 @@ namespace HouseEdge.UI
             _oldVenueLabel = UiLookup.FindText(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton/Label");
             Transform oldVenueSwitch = UiLookup.FindChild(transform, "RelocationConfirmPanel/SummaryCard/OldVenueButton/SwitchPill");
             _oldVenueSwitch = oldVenueSwitch != null ? oldVenueSwitch.gameObject : null;
+            _oldVenueSwitchLabel = oldVenueSwitch != null ? UiLookup.FindText(oldVenueSwitch, "SwitchLabel") : null;
+            if (_confirmButton != null)
+            {
+                TextMeshProUGUI confirmLabel = _confirmButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (confirmLabel != null) confirmLabel.text = ConfirmButtonLabel;
+            }
             StyleConfirmRuntimeButtons();
             if (_session == null) _session = GameSession.Instance;
             HideConflictingHudCards();
@@ -1576,7 +1591,25 @@ namespace HouseEdge.UI
                 if (_oldVenueSwitch.activeSelf != showOldSwitch) _oldVenueSwitch.SetActive(showOldSwitch);
             }
             if (_itemsSwitch != null && !_itemsSwitch.activeSelf) _itemsSwitch.SetActive(true);
+            UiLookup.SetText(_itemsSwitchLabel, ItemsToggleLabel(_pendingOptions));
+            UiLookup.SetText(_oldVenueSwitchLabel, OldVenueToggleLabel(_pendingOptions));
             if (_confirmButton != null) _confirmButton.interactable = preview != null && preview.CanRelocate;
+        }
+
+        /// <summary>HCI18-29: satırdaki kapsül tıklanınca ne olacağını söyler (şu anki modun tersi).</summary>
+        public static string ItemsToggleLabel(RelocationOptions options)
+        {
+            return options != null && options.ItemHandling == RelocationItemHandling.SellItems
+                ? ItemsToggleMoveLabel
+                : ItemsToggleSellLabel;
+        }
+
+        /// <summary>HCI18-29: eski mekân kapsülü mevcut seçimin tersi eylemi yazar.</summary>
+        public static string OldVenueToggleLabel(RelocationOptions options)
+        {
+            return options != null && options.OldVenueDisposition == OldVenueDisposition.KeepPassive
+                ? OldVenueToggleSellLabel
+                : OldVenueToggleKeepLabel;
         }
 
         // ---- Onay penceresi tek ozet formatlayicilari (saf, test edilebilir) ----

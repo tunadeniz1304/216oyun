@@ -801,10 +801,14 @@ namespace HouseEdge.SmokeTest
                     bool likelyUnlock = unlockThreshold > 0
                         && cashAfterHands + stipendTonight >= unlockThreshold;
                     bool lastOrganicNight = night >= maxOrganicNights;
-                    if (likelyUnlock || lastOrganicNight)
+                    // QA18 C4 / R8-01: 21_phone bağlamı açık masa modalından ve unlock
+                    // tahmininden bağımsız, sabit ve temiz bir gece noktasında alınır (Night 2).
+                    bool phoneContextNight = night == 2;
+                    if (!_shotPhone && (phoneContextNight || likelyUnlock || lastOrganicNight))
                     {
                         FileLog("DIAG low-cash phone early context=night" + night
                             + " likelyUnlock=" + likelyUnlock + " lastOrganicNight=" + lastOrganicNight
+                            + " fixedContext=" + phoneContextNight
                             + " cash=" + cashAfterHands);
                         yield return CaptureLowCashPhoneCo("night" + night);
                     }
@@ -2842,6 +2846,15 @@ namespace HouseEdge.SmokeTest
             {
                 FileLog("DIAG low-cash phone deferred[" + context + "]: scene=" + SceneManager.GetActiveScene().name);
                 yield break;
+            }
+            // R8-01: telefon açılmadan önce açık sokak mini masa modalı gerçek kapatma
+            // düğmesiyle kapatılır; böylece telefon arkasında/üstünde masa kalmaz.
+            var streetPanelPhone = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
+            if (streetPanelPhone != null && IsStreetTableOpen(streetPanelPhone))
+            {
+                bool tableClosed = CloseStreetTableIfOpen(streetPanelPhone);
+                FileLog("DIAG low-cash phone[" + context + "]: open street table closed=" + tableClosed);
+                yield return new WaitForSecondsRealtime(0.3f);
             }
             GameSession sPhone = GameSession.Instance;
             NarrativeDirector phoneDirector = FindInScene<NarrativeDirector>();

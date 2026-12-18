@@ -45,6 +45,11 @@ namespace HouseEdge.UI
         public const float ContinueHintWidth = 164f;
         public const float ContinueHintHeight = 36f;
         public const float ContinueHintGap = 14f;
+        // HCI18-05: kayıt varken NEW GAME ikincil (uyarı çipli), CONTINUE birincil altın.
+        public const float NewGameWarningWidth = 196f;
+        public const string NewGameWarningText = "OVERWRITES SAVE";
+        public const string PrimaryRoleWhenSave = "Continue";
+        public const string SecondaryRoleWhenSave = "NewGame";
 
         // UI-G2: logo alti altin kimlik satiri + buton ikonlari (22 px).
         public const string MenuTagline = "EST. 1987 · HARBOR CITY";
@@ -119,6 +124,15 @@ namespace HouseEdge.UI
                 ContinueHintWidth, ContinueHintHeight);
         }
 
+        /// <summary>HCI18-05: kayıt varken NEW GAME satırının sağındaki "OVERWRITES SAVE" uyarı çipi.</summary>
+        public static Rect NewGameWarningRect()
+        {
+            Vector2 newGameCenter = MenuButtonCenter(0);
+            float x = newGameCenter.x + UiTheme.MenuButtonWidth * 0.5f + ContinueHintGap;
+            return new Rect(x, newGameCenter.y - ContinueHintHeight * 0.5f,
+                NewGameWarningWidth, ContinueHintHeight);
+        }
+
         // W3 kayıt slotu paneli tip güvenli çözülür (bkz. ResolveSlotsPanel);
         // isim tabanlı arama yok.
 
@@ -126,8 +140,18 @@ namespace HouseEdge.UI
         private CharacterCreationPanel _creationPanel;
         private PauseSettingsPanel _settingsPanel;
         private SaveSlotsPanel _slotsPanel;
+        [SerializeField] private Sprite goldButtonSprite;
+        [SerializeField] private Sprite creamButtonSprite;
+        private Button _newGameButton;
         private Button _continueButton;
         private Button _loadButton;
+        private Image _newGameImage;
+        private Image _continueImage;
+        private Sprite _newGameDefaultSprite;
+        private Sprite _continueDefaultSprite;
+        private TextMeshProUGUI _newGameLabel;
+        private Image _newGameIcon;
+        private GameObject _newGameWarningObject;
         private TextMeshProUGUI _continueLabel;
         private Image _continueIcon;
         private GameObject _continueHintObject;
@@ -223,9 +247,20 @@ namespace HouseEdge.UI
                 _slotsPanel.SlotPicked += OnSlotPicked;
                 _slotsPanel.Closed += OnSlotsClosed;
             }
-            UiLookup.FindButton(transform, "NewGameButton", OnNewGameClicked);
+            _newGameButton = UiLookup.FindButton(transform, "NewGameButton", OnNewGameClicked);
             _continueButton = UiLookup.FindButton(transform, "ContinueButton", OnContinueClicked);
             _loadButton = UiLookup.FindButton(transform, "LoadButton", OnLoadClicked);
+            _newGameImage = _newGameButton != null ? _newGameButton.GetComponent<Image>() : null;
+            _continueImage = _continueButton != null ? _continueButton.GetComponent<Image>() : null;
+            _newGameDefaultSprite = _newGameImage != null ? _newGameImage.sprite : null;
+            _continueDefaultSprite = _continueImage != null ? _continueImage.sprite : null;
+            _newGameLabel = UiLookup.FindText(transform, "NewGameButton/Label");
+            _newGameIcon = UiLookup.FindImage(transform, "NewGameButton/Icon");
+            _newGameWarningObject = UiLookup.FindObject(transform, "NewGameWarningText");
+            if (_newGameWarningObject == null)
+                _newGameWarningObject = UiLookup.FindObject(transform, "MenuColumn/NewGameWarningText");
+            // Eski prefab'larda da çalışsın: uyarı çipi yoksa çalışma anında kurulur.
+            if (_newGameWarningObject == null) _newGameWarningObject = EnsureNewGameWarningObject();
             UiLookup.FindButton(transform, "CreditsButton", delegate
             {
                 AudioManager.Click();
@@ -328,6 +363,13 @@ namespace HouseEdge.UI
         {
             if (_session == null) _session = GameSession.Instance;
             bool hasSave = HasSave;
+            // HCI18-05: kayıt varken CONTINUE birincil altın, NEW GAME ikincil krem + uyarı çipi.
+            ApplyMenuButtonRole(_continueButton, _continueImage, _continueLabel, _continueIcon,
+                hasSave, _continueDefaultSprite);
+            ApplyMenuButtonRole(_newGameButton, _newGameImage, _newGameLabel, _newGameIcon,
+                !hasSave, _newGameDefaultSprite);
+            if (_newGameWarningObject != null && _newGameWarningObject.activeSelf != hasSave)
+                _newGameWarningObject.SetActive(hasSave);
             if (_continueButton != null)
             {
                 _continueButton.interactable = hasSave;
@@ -352,7 +394,7 @@ namespace HouseEdge.UI
             if (_continueLabel != null)
             {
                 _continueLabel.color = hasSave
-                    ? UiTheme.ButtonTextColorFor(ButtonVariant.Secondary)
+                    ? UiTheme.ButtonTextColorFor(ButtonVariant.Primary)
                     : ContinueDisabledTextColor;
             }
             if (_continueIcon != null)
@@ -370,6 +412,61 @@ namespace HouseEdge.UI
                 }
             }
             if (_loadButton != null) _loadButton.interactable = hasSave || ResolveSlotsPanel() != null;
+        }
+
+        private GameObject EnsureNewGameWarningObject()
+        {
+            Transform column = UiLookup.FindChild(transform, "MenuColumn");
+            if (column == null) column = transform;
+            var obj = new GameObject("NewGameWarningText", typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(column, false);
+            Rect rect = NewGameWarningRect();
+            var rectTransform = obj.GetComponent<RectTransform>();
+            rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            rectTransform.anchoredPosition = new Vector2(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f);
+            rectTransform.sizeDelta = new Vector2(rect.width, rect.height);
+            Image image = obj.GetComponent<Image>();
+            UiRoundedStyle.ApplySurface(image, UiTheme.Amber300);
+            image.raycastTarget = false;
+            Shadow shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            shadow.effectDistance = new Vector2(0f, -4f);
+            shadow.useGraphicAlpha = true;
+            TextMeshProUGUI label = UiGameCards.Label(obj.transform, "NewGameWarningLabel",
+                NewGameWarningText, 16f, UiTheme.Ink900, true, TextAlignmentOptions.Center, 1.2f);
+            RectTransform labelRect = label.rectTransform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(8f, 1f);
+            labelRect.offsetMax = new Vector2(-8f, -1f);
+            obj.SetActive(false);
+            return obj;
+        }
+
+        private void ApplyMenuButtonRole(Button button, Image image, TextMeshProUGUI label, Image icon,
+            bool primary, Sprite defaultSprite)
+        {
+            if (button == null) return;
+            if (image != null)
+            {
+                Sprite roleSprite = primary ? goldButtonSprite : creamButtonSprite;
+                if (roleSprite == null) roleSprite = defaultSprite;
+                if (roleSprite != null)
+                {
+                    image.sprite = roleSprite;
+                    image.type = Image.Type.Sliced;
+                    image.color = Color.white;
+                }
+                else
+                {
+                    image.sprite = null;
+                    image.color = UiTheme.ButtonColorFor(primary ? ButtonVariant.Primary : ButtonVariant.Secondary);
+                }
+            }
+            if (label != null) label.color = UiTheme.ButtonTextColorFor(primary ? ButtonVariant.Primary : ButtonVariant.Secondary);
+            if (icon != null) icon.color = UiTheme.Ink900;
         }
 
         // ------------------------------------------------------------------

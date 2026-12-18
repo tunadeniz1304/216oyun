@@ -41,6 +41,7 @@ namespace HouseEdge.UI
         private int _bet = StreetGameRules.MinBet;
         private string _pendingCrapsGuess = "";
         private bool _externalPauseHeld;
+        private HudController _hudForModalDim;
         // Başarılı hile bu el adımının sonucunu kilitledi; adım çözülene dek
         // ikinci hile kapalıdır (aynı elde sayaç/beceri kasılamaz).
         private bool _cheatLockActive;
@@ -134,6 +135,15 @@ namespace HouseEdge.UI
         {
             Unsubscribe();
             CancelChallengeSilently();
+            SetHudModalDim(false);
+        }
+
+        /// <summary>HCI18-10: mini masa modalı açıkken dış HUD/Objectives/araç çubuğu dim + kilisiz.</summary>
+        private void SetHudModalDim(bool dimmed)
+        {
+            if (dimmed && _hudForModalDim == null)
+                _hudForModalDim = FindAnyObjectByType<HudController>(FindObjectsInactive.Include);
+            if (_hudForModalDim != null) _hudForModalDim.SetStreetModalDim(dimmed);
         }
 
         private void Subscribe()
@@ -185,6 +195,7 @@ namespace HouseEdge.UI
                 _tableView.SetCrapsGuess("");
                 _tableView.SetCupMark(-1);
             }
+            SetHudModalDim(true);
             RefreshTableIdle();
             RefreshSpots();
             if (SpotSelected != null) SpotSelected(kind);
@@ -213,6 +224,7 @@ namespace HouseEdge.UI
             _cheatLockActive = false;
             _pendingCrapsGuess = "";
             if (_tableView != null) _tableView.Hide();
+            SetHudModalDim(false);
         }
 
         // ------------------------------------------------------------ Bahis
@@ -985,6 +997,9 @@ namespace HouseEdge.UI
             return CheatHintText(kind, 1);
         }
 
+        /// <summary>HCI18-36: Shell cheat komutunun tek kaynağı (kart etiketiyle aynı eylem).</summary>
+        public const string ShellCheatAction = "mark the cup";
+
         public static string CheatHintText(GameKind kind, int cheatSkill)
         {
             switch (kind)
@@ -993,7 +1008,7 @@ namespace HouseEdge.UI
                 case GameKind.StreetCraps: return "Cheat: stop the sweep on your call to load the dice.";
                 case GameKind.ShellGame:
                     return "Cheat: type " + StreetSequenceDisplay.FormatTarget(ShellCheatSequence(cheatSkill))
-                        + " to mark the cup.";
+                        + " to " + ShellCheatAction + ".";
                 case GameKind.HighCard: return "Cheat: slap Space when the spotter blinks to load the draw.";
                 default: return "Cheat: keyboard only.";
             }

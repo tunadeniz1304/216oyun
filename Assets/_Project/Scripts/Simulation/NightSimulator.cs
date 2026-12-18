@@ -403,6 +403,7 @@ namespace HouseEdge.Simulation
             report.IncidentCount = incidentCount;
             report.Expenses = expenses;
             report.WagesDue = wagesDue;
+            report.WagesPlanned = ctx.PlannedExpenses != null ? ctx.PlannedExpenses.Wages : 0;
             report.PassiveNetTotal = passiveNet;
             report.PassiveVenues = passiveResults;
             // D-14 haftalık sıralama ekranı: oyuncunun brüt mekân geliri hafta boyunca birikir.

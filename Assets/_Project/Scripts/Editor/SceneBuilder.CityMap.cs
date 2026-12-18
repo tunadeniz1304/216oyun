@@ -664,7 +664,7 @@ namespace HouseEdge.Editor
             confirmFailure.gameObject.SetActive(false);
 
             Button confirmButton = CityMapButton(ctx, confirm.transform, "ConfirmButton",
-                "Confirm relocation", CityMapPanel.ConfirmButtonFontSize, CityMapButtonKind.Green);
+                CityMapPanel.ConfirmButtonLabel, CityMapPanel.ConfirmButtonFontSize, CityMapButtonKind.Green);
             PlaceFixed(confirmButton.gameObject, CityMapPanel.ConfirmButtonX, CityMapPanel.ConfirmButtonTop,
                 CityMapPanel.ConfirmButtonWidth, CityMapPanel.ConfirmButtonHeight);
             CityMapAddShadow(confirmButton.gameObject, 0.3f, -3f);
@@ -743,7 +743,9 @@ namespace HouseEdge.Editor
             pillImage.raycastTarget = false;
             PlaceFixed(switchPill, 462f, 11f, CityMapPanel.ConfirmSwitchPillWidth,
                 CityMapPanel.ConfirmSwitchPillHeight);
-            var switchText = CityMapText(ctx, switchPill.transform, "SwitchLabel", "SWITCH", 16f,
+            string initialSwitchText = name == "ItemsModeButton"
+                ? CityMapPanel.ItemsToggleSellLabel : CityMapPanel.OldVenueToggleSellLabel;
+            var switchText = CityMapText(ctx, switchPill.transform, "SwitchLabel", initialSwitchText, 16f,
                 TextAlignmentOptions.Center, UiTheme.Ink900, true);
             switchText.characterSpacing = 1f;
             switchText.verticalAlignment = VerticalAlignmentOptions.Middle;

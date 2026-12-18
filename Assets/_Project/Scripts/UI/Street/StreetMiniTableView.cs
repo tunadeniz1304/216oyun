@@ -116,9 +116,11 @@ namespace HouseEdge.UI
             "3 CUPS", "Pays " + HudTextFormatter.FormatTimes(3.15f),
             "Pays " + HudTextFormatter.FormatTimes(0f), "CHEAT"
         };
+        // HCI18-36: CHEAT kartı yalnız amacı söyler ("Mark the cup"); tam dizi/komut
+        // tek yerde, üst ipucu satırında (StreetPlayPanel.CheatHintText) verilir.
         public static readonly string[] ShellInfoLabels =
         {
-            "Pick one cup", "Right cup", "Wrong cup", "Type the sequence"
+            "Pick one cup", "Right cup", "Wrong cup", "Mark the cup"
         };
         public static readonly string[] ShellInfoIconSymbols =
         {
