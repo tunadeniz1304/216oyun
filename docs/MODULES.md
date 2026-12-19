@@ -10,15 +10,16 @@
 | --- | --- | --- | --- |
 | M01 | Sokak ve oyuncu mini oyunlarını kaldırma + kayıt v3 migrasyonu | kaldırılacak | 1 |
 | M02 | Başlangıç akışı ve karakter | kısmi | 2 |
-| M03 | Şehir haritası, taşınma ve rakipler | kısmi | 10 |
-| M04 | Mekân inşası ve yerleşim | kısmi | 5 |
+| M03 | Şehir haritası, taşınma ve rakipler | kısmi | 11 |
+| M04 | Mekân inşası ve yerleşim | kısmi | 6 |
 | M05 | Gece simülasyonu ve ekonomi | tamam (D-29 ayarı eksik) | 3 |
-| M06 | Gece fazı aktif yönetimi (D-29 karar 1) | eksik | 6 |
-| M07 | Personel ve müşteriler | kısmi | 7 |
-| M08 | Olaylar ve anlatı | kısmi | 8 |
-| M09 | İlerleme, borç ve oyun sonu | kısmi | 9 |
+| M06 | Gece fazı aktif yönetimi (D-29 karar 1) | eksik | 7 |
+| M07 | Personel ve müşteriler | kısmi | 8 |
+| M08 | Olaylar ve anlatı | kısmi | 9 |
+| M09 | İlerleme, borç ve oyun sonu | kısmi | 10 |
 | M10 | Arayüz, HUD ve erişilebilirlik | kısmi | 12 |
-| M11 | Oyun hissi (juice) ve ses | kısmi | 11 |
+| M11a | Juice temeli (tween, para akışı, temel ses) | kısmi | 5 |
+| M11b | Juice ileri (arka ¾ görünüş, partikül, cila) | kısmi | 13 |
 | M12 | Sanat hattı normalizasyonu | kısmi | 4 |
 
 Durum anlamları: **tamam** = D-29 sonrası oynanışta işlevi eksiksiz, yalnız regresyon kontrolü gerekir · **kısmi** = çalışan çekirdek var, D-29 uyarlaması veya eksik parça var · **eksik** = oynanışta henüz yok · **kaldırılacak** = D-29 ile koddan/sahneden çıkacak.
@@ -42,11 +43,11 @@ Bu dosyadaki asset sayıları 2026-12-19'da `docs/tycoon-pivot` dalında (`5d657
 | Kod/SO anahtarı | 502: 446 var · 20 var (önek) · 5 yedek ad · 31 "eksik" |
 | "Eksik" 31'in dağılımı | 21'i M01'de (sokak/oyuncu mini oyunu; D-29 ile gereksiz). Kalan 10'u gerçekte eksik değil: `rom_door_t`, `chr_staff_p` (dinamik önek), `button_bg`, `ui_newspaper_template_a` (eski yedek ad), `ui_g_card_round/dashed_frame/disc/frame/pill` (`UiGameCards` çalışma anında üretiyor), `report_shown` (öğretici tetik kimliği, sprite değil) |
 | ART_REQUESTS'te istenip diskte olmayan | **28**: 2'si D-29 ile iptal (`bgd_street_plaza_a`, `card_faces_ai_sheet_a`), 1'inin yerine geçen dosya var (`ui_newspaper_template_a` → `ui_newspaper_blank_a`) → **açık istek 25** |
-| D-29 ile doğan yeni ihtiyaç | **16**: 6 müşteri arşetipi + 10 personel rolü için arka ¾ görünüş (diskte arka görünüş yok; M11) |
+| D-29 ile doğan yeni ihtiyaç | **16**: 6 müşteri arşetipi + 10 personel rolü için arka ¾ görünüş (diskte arka görünüş yok; M11b) |
 | **Toplam eksik asset** | **41** (25 açık istek + 16 yeni) |
 | Diskte olup D-29 ile gereksiz kalan | **142** dosya adı (M01 listesi) |
 
-Disk dağılımı (695 ad): M01 142 · M02 30 · M03 14 · M04 163 · M07 39 · M08 43 · M09 5 · M10 256 · M11 3.
+Disk dağılımı (695 ad): M01 142 · M02 30 · M03 14 · M04 163 · M07 39 · M08 43 · M09 5 · M10 256 · M11a/M11b 3 (`fx_venue_*_sheet_a`; coin sayfası M11a'da, diğer ikisi M11b'de kullanılır).
 
 ---
 
@@ -68,12 +69,12 @@ Disk dağılımı (695 ad): M01 142 · M02 30 · M03 14 · M04 163 · M07 39 · 
 - **Kayıt v3 migrasyonu (`Scripts/Core/SaveFileStore.cs`):** `SaveSchema.CurrentVersion = 3`; `Migrate1To2` desenindeki gibi statik `Migrate2To3(SaveEnvelope)` yazılır ve kurucuda `RegisterMigration(2, Migrate2To3)` ile kaydedilir. Kurallar (DECISIONS D-29 ek karar 2):
   1. Sokak verileri silinir/varsayılana döner: `Street` alanı boşaltılır, `CheatSkill`, `SuccessfulStreetCheats`, `StreetTimesCaught` sıfırlanır, `Debts` içinden `Source = IOU` kayıtları çıkarılır, `Milestones` içinden `cash_500_street`, `street_cheats_3`, `first_venue` kayıtları çıkarılır.
   2. `ActiveVenueInstanceId` doluysa kayıt kaldığı yerden devam eder (`CurrentMode = Venue`, gece numarası ve kaynaklar aynen).
-  3. Mekân yoksa (sokak aşaması): `Resources.Cash = 3000`, `CurrentMode = Venue` öncesi harita akışı, yüklemede CityMap açılır. Gece sayacının (`NightNumber`) 1'e dönüp dönmeyeceği açık sorudur (aşağıda); karar gelene kadar uygulama gece sayacını **korur**.
+  3. Mekân yoksa (sokak aşaması): `Resources.Cash = 3000`, gece sayacı `NightNumber = 1`'e döner, `CurrentMode = Venue` öncesi harita akışı, yüklemede CityMap açılır; yani oyuncu $3.000 ile şehir haritasından sıfırdan başlar (DECISIONS D-29 ek karar 2). Mekânı olan kayıtta (kural 2) gece sayacı **korunur**.
   4. Migrasyon sonrası `GameStateValidator` hatasız geçer; migrasyon başarısızsa mevcut davranış korunur (kayıt reddedilir, log yazılır).
 - **Asset ihtiyacı:** Yeni asset yok. Bu modüle düşen **139 kod/SO anahtarı** (114 var, 2 önek, 2 yedek ad, 21 eksik — örn. `mg_die_1…6`, `mg_slot_bar`, `chip_stack_500_a`) ve diskte **142 dosya adı** (örn. `bgd_street_corner*`, `itm_street_prop_*`, `card_*` 57 kart yüzü, `mg_*`, `dice_face_*`, `chip_stack_*`, `chr_operator_*`, `ui_shell_cup_*`, `casino_shell_bg`) **D-29 ile gereksizdir**. ART_REQUESTS'teki 2 açık istek (`bgd_street_plaza_a`, `card_faces_ai_sheet_a`) iptal. Dosyalar bu modülde hemen silinmez: önce referanslar kalkar, sonra ayrı bir temizlik paketi `Art/Generated` ve `Art/Cards` altından siler (silmeden önce `ContentAssetGenerator` ve `CREDITS` kayıtları kontrol edilir). Masa üstü yakın plan görünümü ileride istenirse `card_*`/`dice_face_*` yeniden değerlendirilir.
 - **Durum:** kaldırılacak.
-- **Kabul kriteri:** `grep -rniE "StreetNight|StreetState|CheatSkill|ShellGame|HighCardSession|MiniGamePlayerHost|ReflexChallenge|LoadStreet" Assets/_Project/Scripts` yalnız `[Obsolete]` enum/alan bildirimlerini döndürür; `Street.unity`, `StreetPlayPanel.prefab`, `MiniGameHostPanel.prefab` ve 3 sokak oyunu + 2 sokak kilometre taşı asset'i yoktur; Unity derlemesi 0 hata, EditMode + PlayMode testleri yeşildir; `Rebuild All Scenes` iki kez koşulunca 0 diff verir ve Build Settings'te 4 sahne kalır; yeni oyun MainMenu → karakter → CityMap'e $3.000 ile gelir; elle hazırlanmış üç v2 kaydı (sokakta $450, mekânlı 12. gece, mekânlı + açık IOU) için `SaveFileStoreTests` v3 migrasyon testleri yukarıdaki 4 kuralı doğrular.
-- **Bağımlılıklar:** Yok (ilk modül). M02, M05, M06, M09 bunu bekler.
+- **Kabul kriteri:** `grep -rniE "StreetNight|StreetState|CheatSkill|ShellGame|HighCardSession|MiniGamePlayerHost|ReflexChallenge|LoadStreet" Assets/_Project/Scripts` yalnız `[Obsolete]` enum/alan bildirimlerini döndürür; `Street.unity`, `StreetPlayPanel.prefab`, `MiniGameHostPanel.prefab` ve 3 sokak oyunu + 2 sokak kilometre taşı asset'i yoktur; Unity derlemesi 0 hata, EditMode + PlayMode testleri yeşildir; `Rebuild All Scenes` iki kez koşulunca 0 diff verir ve Build Settings'te 4 sahne kalır; yeni oyun MainMenu → karakter → CityMap'e $3.000 ile gelir; elle hazırlanmış üç v2 kaydı (sokakta $450 ve 5. gece → $3.000 ve 1. gece; mekânlı 12. gece → 12. gece; mekânlı + açık IOU) için `SaveFileStoreTests` v3 migrasyon testleri yukarıdaki 4 kuralı doğrular.
+- **Bağımlılıklar:** Yok (ilk modül). M02, M05, M06, M09, M11a bunu bekler.
 
 ## M02 — Başlangıç akışı ve karakter
 
@@ -104,14 +105,14 @@ Disk dağılımı (695 ad): M01 142 · M02 30 · M03 14 · M04 163 · M07 39 · 
 - **`Rebuild All Scenes` notu:** Eşya yerleşimleri sahnede değil `GameState`'tedir ve çalışma anında `VenuePlacementSync` ile kurulur; rebuild onları etkilemez. Ancak Venue sahnesindeki `Grid`, `RoomsRoot`, `ItemsRoot`, `CustomersRoot`, `VenueBackground`, `Global Light 2D`, `Main Camera`, `Canvas` kökleri her rebuild'de silinip koddan yeniden kurulur; bu köklerin altına **elle** konan dekor, ışık veya konum ayarı kaybolur (ayrıntı M12).
 - **Durum:** kısmi (sistem ve testler var; 3 oda parçası eksik; Plan dışı fazda yerleştirme kapalı — canlı yerleştirme M06'nın işidir).
 - **Kabul kriteri:** WP4 + RP1 + `WP8/VenueDepthSortingTests` testleri yeşil; QA karesinde 3 basamağın her birinde 4 temanın duvar/zemin seti ve 0/90/180/270 döndürmede doğru sprite (A / A flipX) görünür; açık 3 oda parçası teslim edilip M12 kalite kapısından geçer ya da kabul edilmiş yer tutucuyla işaretlenir; `Rebuild All Scenes` ×2 = 0 diff.
-- **Bağımlılıklar:** M01, M12 (yeni sanat girişi için).
+- **Bağımlılıklar:** M01, M12 (yeni sanat girişi için), M11a (satın alma/yerleştirme efekti ve buton tween'leri).
 
 ## M05 — Gece simülasyonu ve ekonomi
 
 - **Amaç:** Dört fazlı gece makinesi, müşteri simülasyonu (odds modelleri + bot politikası), beş gider kalemli rapor, ısı/baskın ve pasif mekân hesabını D-29 başlangıç ekonomisine ($3.000) göre doğrulamak.
 - **MASTER bölümü:** Çekirdek döngüler; Mekan yönetimi ve ekonomi (gece formülleri, ısı, hile/rigging, para/borç); Bir oyunun dengesi nasıl kurulur.
 - **Kapsam:** `Scripts/Simulation/NightSimulator.cs`, `NightFlow.cs`, `EconomyCalculator.cs`, `EconomyBalanceDefaults.cs`, `CustomerSpawner.cs`, `PassiveVenueSimulator.cs`, `PassiveVenueReportLines.cs`, `VenueSnapshotCalculator.cs`, `SeedMixer.cs`, `SystemRandomSource.cs`; `Scripts/MiniGames/*Session.cs` + `MiniGameOddsModels.cs` (müşteri tarafı, mekân oyunları); `Scripts/Managers/NightController.cs`; `Scripts/Data/BalanceConfig.cs`, `GameType.cs`, `CustomerArchetype.cs`; `ScriptableObjects/BalanceConfig.asset`, `Games/` (9 mekân oyunu), `CustomerArchetypes/` (6); `docs/BALANCE.md`; `tools/balance/` (`night_sim.py`, `balance_config.py`, `example_night.py`, `minigames_mc.py`).
-- **Asset ihtiyacı:** Yok (hesap modülü; görsel karşılıkları M04/M07/M11'de).
+- **Asset ihtiyacı:** Yok (hesap modülü; görsel karşılıkları M04/M07/M11a/M11b'de).
 - **Durum:** tamam (D-29 ayarı eksik): formüller, Monte Carlo ve D-03 örnek gecesi testli. Eksik olan: `StartingCash` 200 → 3000 (`BalanceConfig.asset`, `ContentDefinitions.cs` varsayılanı, `BALANCE.md` §1), `BALANCE.md` §3 sokak bölümünün "D-29 ile geçersiz" işaretlenmesi, §13 tempo simülasyonunun $3.000 ile yeniden koşulması, §16.3 sokak alanlarının kaldırılması. Bu, D-29 ek karar 1'in takip işidir.
 - **Kabul kriteri:** `night_sim.py` 200 koşuda $3.000 başlangıçla: 1. gece Liman + Hi-Lo masası açılabilir, ilk 3 gecede iflas oranı %0, 2. basamağa medyan taşınma 18–24. gece, 3. basamağa 34–40. gece; sonuçlar `BALANCE.md` §13'e tabloyla yazılır; `BalanceConfig.asset` ve DTO varsayılanı aynı değeri taşır; WP2 + WP3 Monte Carlo testleri yeşil.
 - **Bağımlılıklar:** M01 (sokak alanları kalkmış olmalı).
@@ -124,17 +125,17 @@ Disk dağılımı (695 ad): M01 142 · M02 30 · M03 14 · M04 163 · M07 39 · 
 - **Asset ihtiyacı:** 13 anlık olayın 13 ikonu diskte (`icon_ai_event_*`, 0 eksik). Yeni ihtiyaç: sürükleme hedef işareti ve personel "görevde" rozeti — kodla çizilen UI (UiGameCards/UiTheme) ile karşılanır, yeni sprite istenmez. "Polis devriyesi yaklaşıyor" olayı ve görseli **ertelendi** (D-29 ek karar 3); bu modül yalnız mevcut `instant_plainclothes_officer_spotted` ile çalışır.
 - **Durum:** eksik. Var olan: anlık olaylar listeden tıklanarak çözülebiliyor (`EventManager.ResolveInstantAction`, `InstantEventBar`) ve tırmanma (K41) çalışıyor. Yok olan: olay ikonunun **sahnede** (müşterinin/makinenin üstünde) tıklanması, personel sürükle-bırak (`Scripts` altında hiçbir `IDragHandler` yok), Open fazında yerleştirme/kural değişikliği.
 - **Kabul kriteri:** Open fazında (1) sahnedeki her anlık olay ikonu tıklanınca `ResolveInstantAction` çağrılır ve ikon kaybolur; (2) bir fedai/garson/teknisyen/temizlikçi ilgili olayın üstüne sürüklenince olay o personelin rolüyle `AutoHandledBy` olarak kapanır ve personel sahnede hedefe yürür; (3) Open fazında eşya alınıp yerleştirilebilir, taşınabilir, kalite yükseltilebilir, masa kuralı/RTP değiştirilebilir; bedel Plan fazıyla aynıdır ve değişiklik bir sonraki dilimin hesabına girer (EditMode testi: aynı seed'de dilim 2'de eklenen masa dilim 3 gelirine yansır); 1x/2x/3x/duraklat'ta üç etkileşim de çalışır; karar kartı açıkken etkileşimler kilitlidir; QA duman testinde her etkileşim için kare + log vardır; playtest'te "gece fazında sıkıldım" işareti gece başına 1/5'in altında (MASTER P3).
-- **Bağımlılıklar:** M01, M04 (yerleştirme), M05 (dilim hesabı), M07 (personel görünümü yürüyüş hedefi için; paralel ilerleyebilir).
+- **Bağımlılıklar:** M01, M04 (yerleştirme), M05 (dilim hesabı), M11a (olay ikonu pop-in'i, uçan para/"+$" ve tıklama sesi bu yardımcılarla yapılır), M07 (personel görünümü yürüyüş hedefi için; paralel ilerleyebilir).
 
 ## M07 — Personel ve müşteriler
 
 - **Amaç:** 10 personel rolünün işe alımı, moral/yorgunluk/izin ve gizli özellikleri ile 6 müşteri arşetipinin sahnedeki görünüşü ve davranışı.
 - **MASTER bölümü:** Mekan inşası → Personel; Karakterler → Müşteri arşetipleri, Isı ve müşteri güveni.
 - **Kapsam:** `Scripts/Simulation/Staff*.cs` (4 dosya), `CustomerSpawner.cs`, `VenueCrowdPlanner.cs`; `Scripts/Managers/StaffManager.cs`; `Scripts/UI/Staff/StaffPanel.cs`, `Scripts/UI/Build/StaffView.cs`, `CustomerView.cs`, `VenueCrowdController.cs`; `Scripts/UI/Effects/CrowdLife.cs`, `StaffLife.cs`; `Scripts/Editor/VenueCrowdSpriteBinder.cs`; `Scripts/Data/StaffRole.cs`, `CustomerArchetype.cs`; `ScriptableObjects/StaffRoles/` (10), `CustomerArchetypes/` (6); `Prefabs/UI/StaffPanel.prefab`.
-- **Asset ihtiyacı:** 41 kod/SO anahtarı (30 var, 10 önek — `chr_staff_<rol>` + `_0n` dinamik, 1 "eksik" `chr_staff_p` = poz öneki → **0 gerçek eksik**); diskte 39 dosya (`chr_staff_*` 22, `chr_customer_*` 8, `chr_guest_p11/p12_*` 9). ART_REQUESTS açık istek **9**: `chr_customer_whale_sit_01`, `chr_guest_01…08` (P11/P12 poz setleri bunların bir kısmını karşılıyor olabilir; teslim paketi açılmadan önce Art Director ile teyit edilir). Arka ¾ görünüşler (16 sprite) M11'dedir. D-29 ile gereksiz: `chr_operator_craps_01`, `chr_operator_shell_01` (M01).
+- **Asset ihtiyacı:** 41 kod/SO anahtarı (30 var, 10 önek — `chr_staff_<rol>` + `_0n` dinamik, 1 "eksik" `chr_staff_p` = poz öneki → **0 gerçek eksik**); diskte 39 dosya (`chr_staff_*` 22, `chr_customer_*` 8, `chr_guest_p11/p12_*` 9). ART_REQUESTS açık istek **9**: `chr_customer_whale_sit_01`, `chr_guest_01…08` (P11/P12 poz setleri bunların bir kısmını karşılıyor olabilir; teslim paketi açılmadan önce Art Director ile teyit edilir). Arka ¾ görünüşler (16 sprite) M11b'dedir. D-29 ile gereksiz: `chr_operator_craps_01`, `chr_operator_shell_01` (M01).
 - **Durum:** kısmi (sistem ve kalabalık yaşamı var; 4 yönlü görünüş ve personelin olaya yürümesi yok).
 - **Kabul kriteri:** WP5 + RP5 kalabalık testleri yeşil; QA karesinde her basamakta 10 rolün işe alınabilen alt kümesi ve 6 arşetip sahnede ayırt edilebilir sprite ile görünür (Hileci ve Sivil Polis 2. basamaktan, Balina 3. basamaktan); personel panelinde izin işareti yorgunluğu sıfırlar (birim test); açık 9 istek teslim edilir ya da "P11/P12 ile karşılandı" diye ART_REQUESTS'te kapatılır.
-- **Bağımlılıklar:** M01, M12.
+- **Bağımlılıklar:** M01, M12, M11a (yürüyüş sallanması ve ortak tween'ler).
 
 ## M08 — Olaylar ve anlatı
 
@@ -164,17 +165,27 @@ Disk dağılımı (695 ad): M01 142 · M02 30 · M03 14 · M04 163 · M07 39 · 
 - **Asset ihtiyacı:** 96 kod/SO anahtarı (84 var, 5 önek, 1 yedek ad, 6 "eksik": `button_bg` eski yedek ad, `ui_g_card_round/dashed_frame/disc/frame/pill` `UiGameCards` tarafından çalışma anında üretiliyor → **0 gerçek eksik**); diskte 256 dosya. ART_REQUESTS açık istek **2**: `ui_rep_decor_set_a`, `ui_report_room_illustration_a`. D-29 ile gereksiz: Cheat/Reflex Assist ayar satırının görselleri yoktur (yalnız metin), sokak HUD çipleri M01'de sayıldı.
 - **Durum:** kısmi (HUD/paneller ve A11y dalgaları birleşik; sokak hedef metinleri ve Cheat/Reflex Assist kaldırılacak; QA18 görsel bulguları açık).
 - **Kabul kriteri:** HUD'da 5 kaynak + gece/faz + hız kontrolleri 1920×1080 ve 1280×720'de kırpılmadan görünür (QA karesi, `UIS/ModalChromeClippingTests` yeşil); Ayarlar'da Cheat/Reflex Assist yoktur; hiçbir UI metninde "street", "cheat skill", "$500 map" geçmez (`grep` + EditMode metin testi); `PlayMode/ClickabilityAuditTests` ve `ModalCloseMatrixTests` yeşil; QA_EXIT_CRITERIA 1–11 maddeleri bu modül için işaretlenir.
-- **Bağımlılıklar:** M01, M06 (gece fazı UI'ı), M09 (hedef kartı).
+- **Bağımlılıklar:** M01, M06 (gece fazı UI'ı), M09 (hedef kartı), M11a (HUD yukarı sayan sayaç ve buton sıkışma/zıplama tween'leri).
 
-## M11 — Oyun hissi (juice) ve ses
+## M11a — Juice temeli (tween, para akışı, temel ses)
 
-- **Amaç:** Tycoon'un "canlı mekân" hissini vermek: tween'ler (PrimeTween kurulu), partiküller, masadan kasaya uçan para ve uçan "+$X" yazıları, büyük kazanç/jackpot anı, 4 yönlü müşteri/personel görünüşü (ön ¾ + arka ¾ + flipX), kodla yürüyüş sallanması (bob/waddle), ortam ve SFX katmanı (D-19).
+- **Amaç:** Oyun hissini erkenden ve ucuza kurmak (oyuncunun/ekibin en büyük şikâyeti oyun hissi): ortak tween yardımcıları (buton sıkışma/zıplama, panel/kart pop-in; PrimeTween kurulu), masadan HUD nakit çipine uçan para ve uçan "+$X" yazısı, yukarı sayan sayaç, eşya satın alma/yerleştirme efekti, temel SFX (D-19) ve kodla müşteri/personel yürüyüş sallanması (bob/sway; yeni asset gerektirmez). Sonraki modüller (M04, M06, M07, M10) yeni efekt yazmaz, bu yardımcıları çağırır. **Kesilemez.**
 - **MASTER bölümü:** Görsel stil; Amaçlanan oyuncu deneyimi; `docs/FULL_GAME_ROADMAP.md` B1–B9, C5; `docs/FEEL_PASS_TIER1.md`; `docs/qa/GAME_FEEL_PX_STANDARD.md`.
-- **Kapsam:** `Scripts/UI/Effects/` (17 dosya: `CoinFlyFx`, `CoinBurst`, `NumericPop`, `UiPopTween`, `UiPanelTween`, `UiCardLift`, `CrowdLife`, `StaffLife`, `TableLifeFx`, `VenueNightFx`, `TierLightRig`, `LightFlicker`, `AmbientHaze`, `ScreenVignette`, `RainOverlay`, `PoliceStrobeOverlay`, `MiniGameJuice`); `Scripts/Simulation/VenueNightFxPlanner.cs`; `Scripts/UI/Build/CustomerView.cs`, `StaffView.cs`; `Scripts/Managers/AudioManager.cs`, `UiButtonSound.cs`; `Audio/SFX/`, `Audio/Ambience/`, `Audio/Kenney/`.
-- **Asset ihtiyacı:** 4 kod/SO anahtarı (4 var, 0 eksik; `fx_venue_*_sheet_a` 3 dosya). **Yeni ihtiyaç 16 sprite:** 6 müşteri arşetipi + 10 personel rolü için **arka ¾** görünüş (diskte arka görünüş yok; mevcut `chr_customer_*`/`chr_staff_*` ön ¾ kabul edilir; diğer iki yön flipX). Bu istek ART_REQUESTS'e M12 kalite kapısı kurulduktan sonra eklenir. Ses: 214 ses dosyası var (`Audio/SFX` 157, `Audio/Kenney` 55, `Audio/Ambience` 2); müzik D-19 gereği backlog'dadır. D-29 ile gereksiz: mini oyun masa yakın plan juice'u (`MiniGameJuice`'un yalnız oyuncu host'una ait kısmı).
-- **Durum:** kısmi (tween/coin/numeric pop/idle bob/waddle ve tier ışık rig'i var; arka ¾ görünüş ve yöne göre sprite seçimi yok; partikül sistemi (`ParticleSystem`) kullanılmıyor, efektler sprite sheet).
-- **Kabul kriteri:** Hareket eden her müşteri/personel hareket yönüne göre 4 görünümden birini gösterir (yukarı-sol/yukarı-sağ = arka ¾ ± flipX, aşağı-sol/aşağı-sağ = ön ¾ ± flipX; EditMode testi yön → sprite/flip eşlemesini doğrular); yürürken bob genliği 2–4 px, durunca sıfırlanır; her masa gelir dilimi sonunda masadan HUD nakit çipine uçan para + "+$X" görünür ve HUD sayacı yuvarlanarak artar; jackpot olayında ışık + partikül + ses 1,5 sn içinde biter; "Reduce Motion" açıkken sallanma ve ekran sarsıntısı kapanır; QA kare dizisi (en az 3 kare/sn) ve `UIS/JuiceFeedbackMathTests`, `UXDEF/UiG4JuiceTests` yeşil.
-- **Bağımlılıklar:** M07 (görünüm bileşenleri), M12 (arka ¾ sprite'ların normalizasyonu), M06 (gece olay anları).
+- **Kapsam:** `Scripts/UI/Effects/` içinden `UiPopTween`, `UiPanelTween`, `UiCardLift`, `NumericPop`, `CoinFlyFx`, `CoinBurst`, `CrowdLife`, `StaffLife`, `MiniGameJuice` (yalnız HUD/gece raporu kullanan kısmı); `Scripts/UI/Build/CustomerView.cs`, `StaffView.cs` (yalnız bob/sway); `Scripts/UI/Build/ItemPlacementView.cs` (satın alma/yerleştirme efekti bağlantısı); `Scripts/Managers/AudioManager.cs`, `UiButtonSound.cs`; `Audio/SFX/`, `Audio/Kenney/`.
+- **Asset ihtiyacı:** Yeni asset yok. Kullanılan: `fx_venue_coin_sheet_a` (diskte); ses için 214 dosyanın `Audio/SFX` (157) ve `Audio/Kenney` (55) kısmı. Müzik D-19 gereği backlog'dadır. D-29 ile gereksiz: mini oyun masa yakın plan juice'u (`MiniGameJuice`'un yalnız oyuncu host'una ait kısmı; M01'de kalkar).
+- **Durum:** kısmi (tween/coin/numeric pop/idle bob/waddle bileşenleri var; ortak yardımcı API'si, her gelir diliminde para akışı, satın alma/yerleştirme efekti ve tutarlı SFX bağlantısı yok).
+- **Kabul kriteri:** Tüm butonlar basılınca sıkışıp geri zıplar ve tık sesi çalar; paneller/kartlar pop-in ile açılır (ortak yardımcıdan; EditMode testi tween süre/ölçek değerlerini doğrular); her masa gelir dilimi sonunda masadan HUD nakit çipine uçan para + "+$X" görünür ve HUD nakit sayacı yukarı sayarak hedef değere ulaşır; eşya satın alınıp yerleştirilince efekt + ses oynar; yürüyen müşteri/personelde bob genliği 2–4 px, durunca sıfırlanır; "Reduce Motion" açıkken sallanma/zıplama kapanır ve sayaç anında hedef değeri gösterir; QA kare dizisi (en az 3 kare/sn) ve `UIS/JuiceFeedbackMathTests`, `UXDEF/UiG4JuiceTests` yeşil.
+- **Bağımlılıklar:** M01 (`MiniGameJuice`'un oyuncu host kısmı kalkmış olmalı), M05 (gelir dilimi olayları; sırada önce biter). M04, M06, M07, M10 bunu bekler.
+
+## M11b — Juice ileri (arka ¾ görünüş, partikül, cila)
+
+- **Amaç:** M11a temelinin üstüne ileri cila: 4 yönlü müşteri/personel görünüşü (ön ¾ + arka ¾ + flipX), partiküller, büyük kazanç/jackpot anı, ortam katmanı ve ek ışık/atmosfer efektleri. **Zaman yetmezse ilk kesilecek kısım budur** (kesme sırası 1).
+- **MASTER bölümü:** Görsel stil; Amaçlanan oyuncu deneyimi; `docs/FULL_GAME_ROADMAP.md` B1–B9, C5; `docs/FEEL_PASS_TIER1.md`; `docs/qa/GAME_FEEL_PX_STANDARD.md`.
+- **Kapsam:** `Scripts/UI/Build/CustomerView.cs`, `StaffView.cs` (yön → sprite/flip seçimi); `Scripts/Editor/VenueCrowdSpriteBinder.cs`; `Scripts/UI/Effects/` içinden `TableLifeFx`, `VenueNightFx`, `TierLightRig`, `LightFlicker`, `AmbientHaze`, `ScreenVignette`, `RainOverlay`, `PoliceStrobeOverlay`; `Scripts/Simulation/VenueNightFxPlanner.cs`; `Audio/Ambience/`.
+- **Asset ihtiyacı:** `fx_venue_betslip_sheet_a`, `fx_venue_light_pulse_sheet_a` (diskte). **Yeni ihtiyaç 16 sprite:** 6 müşteri arşetipi + 10 personel rolü için **arka ¾** görünüş (diskte arka görünüş yok; mevcut `chr_customer_*`/`chr_staff_*` ön ¾ kabul edilir; diğer iki yön flipX). Bu istek ART_REQUESTS'e M12 kalite kapısı kurulduktan sonra eklenir. Ses: `Audio/Ambience` 2 dosya.
+- **Durum:** kısmi (tier ışık rig'i ve sprite sheet efektleri var; arka ¾ görünüş ve yöne göre sprite seçimi yok; partikül sistemi (`ParticleSystem`) kullanılmıyor).
+- **Kabul kriteri:** Hareket eden her müşteri/personel hareket yönüne göre 4 görünümden birini gösterir (yukarı-sol/yukarı-sağ = arka ¾ ± flipX, aşağı-sol/aşağı-sağ = ön ¾ ± flipX; EditMode testi yön → sprite/flip eşlemesini doğrular); jackpot olayında ışık + partikül + ses 1,5 sn içinde biter; "Reduce Motion" açıkken ekran sarsıntısı ve partikül patlamaları kapanır; QA kare dizisi (en az 3 kare/sn) yeşil; M11a kabul kriterleri gerilemez.
+- **Bağımlılıklar:** M11a (temel yardımcılar), M07 (görünüm bileşenleri), M12 (arka ¾ sprite'ların normalizasyonu), M06 (gece olay anları).
 
 ## M12 — Sanat hattı normalizasyonu
 
@@ -190,7 +201,7 @@ Disk dağılımı (695 ad): M01 142 · M02 30 · M03 14 · M04 163 · M07 39 · 
 - **Asset ihtiyacı:** Bu modülün kendi asset'i yoktur; çıktı, tüm modüllerin asset'leri için tek bir normalizasyon ve kapı sözleşmesidir: kategori başına hedef tuval boyutu, pivot (ayak tabanı / merkez), PPU (eşya 128; karakter/oda için tek değer sabitlenir), palet (STYLE BLOCK v3 renk listesi) ve ışık. Kalite kapısının ilk girdisi: 41 eksik asset (25 açık istek + 16 arka ¾) ve 30 KB altındaki 3 yer tutucu boyutlu `chr_player_face_0n`.
 - **Durum:** kısmi (`process_delivery.py` teslim başına anahtarlama/kırpma/pivot yapıyor, eşya importer'ı PPU ve pivotu sabitliyor; ortak palet normalizasyonu, karakter/oda için tek PPU, otomatik "geçti/kaldı" raporu, ortak 2D ışık ve color grading yok).
 - **Kabul kriteri:** Tek komut (`python tools/art/process_delivery.py ...` ya da yeni eşdeğeri) bir teslim ZIP'ini işler ve her dosya için boyut, pivot, PPU, alfa kenarı, palet sapması (STYLE BLOCK paletine ΔE ortalaması eşik altı) ve ad sözleşmesi kontrollerini "PASS/FAIL" satırıyla `docs/qa/` altına rapor eder; testleri (`tools/art/test_process_delivery.py`) yeşil; Venue sahnesinde ortak Global Light 2D + color grading SceneBuilder kodundan kurulur ve `Rebuild All Scenes` ×2 = 0 diff verir; 3 basamağın QA karesinde karakter, eşya ve arka plan aynı ışık/renk dilindedir (Art Director ajanı değerlendirmesi `docs/qa/` altında).
-- **Bağımlılıklar:** Yok (M01'den sonra başlar ki sokak asset'leri kapıya girmesin). M04, M07, M08, M11'in sanat paketleri bunu bekler.
+- **Bağımlılıklar:** Yok (M01'den sonra başlar ki sokak asset'leri kapıya girmesin). M04, M07, M08, M11b'nin sanat paketleri bunu bekler (M11a yeni asset gerektirmez).
 
 ---
 
@@ -204,27 +215,27 @@ Bugün 19 Aralık 2026 (Cumartesi); teslim 10 Ocak 2027 23:59 → **23 takvim g�
 | 2 | M02 Başlangıç ve karakter | 22 Ara | 1 gün | Yeni akışın ilk 5 dakikası; açılış ödülü M03/M09'u besler. |
 | 3 | M05 Gece simülasyonu ve ekonomi | 23 Ara | 1 gün | $3.000 başlangıçla tempo doğrulanmadan M06/M09 dengesi tartışılamaz (D-29 ek karar 1 takibi). |
 | 4 | M12 Sanat hattı normalizasyonu | 24–25 Ara | 2 gün | Sanat üretimi modül modül ilerleyecek; kapı ve ortak ışık önce kurulmazsa her teslim yeniden elden geçer. Teslim paketleri bu tarihten sonra paralel üretilebilir. |
-| 5 | M04 Mekân inşası ve yerleşim | 26 Ara | 1 gün | Büyük kısmı hazır; canlı yerleştirmeden (M06) önce sağlam taban. |
-| 6 | M06 Gece fazı aktif yönetimi | 27–31 Ara | 5 gün | D-29'un asıl yeni oynanışı; en riskli ve en büyük modül, zaman tamponu bırakmak için ortada. |
-| 7 | M07 Personel ve müşteriler | 1–2 Oca | 2 gün | M06'daki personel yönlendirmeyi görsel olarak tamamlar; sanat paketi M12'den geçer. |
-| 8 | M08 Olaylar ve anlatı | 3 Oca | 1 gün | Öğretici yeni akışa göre yeniden yazılır; karar görselleri gelirse bağlanır. |
-| 9 | M09 İlerleme, borç ve oyun sonu | 4 Oca | 1 gün | 11 kilometre taşı ve oyun sonu; "başı ve sonu olan oyun" kabulü için şart. |
-| 10 | M03 Şehir haritası, taşınma, rakipler | 5 Oca | 1 gün | Çekirdeği çalışıyor; yalnız D-29 uyarlaması ve 2 görsel. |
-| 11 | M11 Oyun hissi ve ses | 6–7 Oca | 2 gün | Mevcut efektlerin üstüne arka ¾ görünüş ve para akışı; sanat teslimine bağlı. |
-| 12 | M10 Arayüz, HUD, erişilebilirlik | 8 Oca | 1 gün | Son metin/yerleşim cilası tüm modüller bittikten sonra bir kez yapılır. |
+| 5 | M11a Juice temeli | 26 Ara | 1 gün | Oyuncunun/ekibin en büyük şikâyeti oyun hissi; temel ucuzdur ve yeni asset istemez. Sonraki modüller (M04, M06, M07, M10) bu yardımcıları kullanır; sonradan eklenirse her modül yeniden elden geçer. |
+| 6 | M04 Mekân inşası ve yerleşim | 27 Ara | 1 gün | Büyük kısmı hazır; canlı yerleştirmeden (M06) önce sağlam taban; satın alma/yerleştirme efekti M11a'dan gelir. |
+| 7 | M06 Gece fazı aktif yönetimi | 28 Ara–1 Oca | 5 gün | D-29'un asıl yeni oynanışı; en riskli ve en büyük modül, zaman tamponu bırakmak için ortada. |
+| 8 | M07 Personel ve müşteriler | 2–3 Oca | 2 gün | M06'daki personel yönlendirmeyi görsel olarak tamamlar; sanat paketi M12'den geçer. |
+| 9 | M08 Olaylar ve anlatı | 4 Oca | 1 gün | Öğretici yeni akışa göre yeniden yazılır; karar görselleri gelirse bağlanır. |
+| 10 | M09 İlerleme, borç ve oyun sonu | 5 Oca | 1 gün | 11 kilometre taşı ve oyun sonu; "başı ve sonu olan oyun" kabulü için şart. |
+| 11 | M03 Şehir haritası, taşınma, rakipler | 6 Oca | 1 gün | Çekirdeği çalışıyor; yalnız D-29 uyarlaması ve 2 görsel. |
+| 12 | M10 Arayüz, HUD, erişilebilirlik | 7 Oca | 1 gün | Son metin/yerleşim cilası çekirdek modüller bittikten sonra bir kez yapılır (M11b UI metni/yerleşimi değiştirmez). |
+| 13 | M11b Juice ileri | 8 Oca | 1 gün | Arka ¾ görünüş, partikül ve ek cila; sanat teslimine bağlı. Sonda durur ki zaman yetmezse kesilmesi başka modülü etkilemesin. |
 | — | Tampon: tam QA turu, build + zip (Release Manager), teslim | 9–10 Oca | 2 gün | `AGENTS.md` QA turu 5 adım; exit kriter 12 (insan oynanışı). |
 
 **Zaman yetmezse kesme sırası:**
 
-1. **M11'in ileri kısmı** kesilir: arka ¾ görünüş (16 sprite) ve yeni partiküller yapılmaz; mevcut tween/coin/bob efektleriyle teslim edilir. M11 kabul kriterinin yalnız "para akışı + Reduce Motion" maddeleri tutulur.
+1. **M11b** tümüyle kesilir: arka ¾ görünüş (16 sprite), partiküller ve ek cila yapılmaz; oyun M11a temeliyle (tween, para akışı, sayaç, bob/sway, temel ses) teslim edilir.
 2. **M10 cilası** daraltılır: yalnız sokak metinleri ve Cheat/Reflex Assist kaldırılır, görsel QA bulguları backlog'a yazılır.
 3. **M03'ün 3. basamak/rakip cilası** (D-15 nihai modeli, `bg_city_overview_night_a`) backlog'a kalır; basit rakip modeli ve mevcut harita görseliyle teslim edilir.
 4. Son çare olarak **M06'nın sürükle-bırak etkileşimi** "personele tıkla → hedefe tıkla" biçimine indirilir (aynı işlev, daha az UI işi). M06'nın üç etkileşimi D-29 ile Dalga 1 çekirdeğidir; tümden kesilmez.
 
-**Kesilmeyecekler:** M01, M02, M05, M06 (çekirdek), M09 (oyun sonu), M12'nin kalite kapısı (yoksa gelen sanat oyuna giremez).
+**Kesilmeyecekler:** M01, M02, M05, M06 (çekirdek), M09 (oyun sonu), M11a (oyun hissi temeli; sonraki modüller onu kullanır), M12'nin kalite kapısı (yoksa gelen sanat oyuna giremez).
 
 ## Açık sorular
 
-1. Sokak aşamasındaki eski kayıt v3'e taşınırken `NightNumber` 1'e mi döner, yoksa korunur mu? (Şu an plan: korunur.) Karar M01 kabulünden önce gerekir.
-2. "Polis devriyesi yaklaşıyor" ayrı anlık olay olacak mı? (D-29 ek karar 3 ile ertelendi; M06 bu olay olmadan kabul edilir.)
-3. `chr_guest_01…08` istekleri P11/P12 poz setleriyle karşılanmış sayılıp ART_REQUESTS'te kapatılabilir mi? (M07 kabulünden önce Art Director teyidi.)
+1. "Polis devriyesi yaklaşıyor" ayrı anlık olay olacak mı? (D-29 ek karar 3 ile ertelendi; M06 bu olay olmadan kabul edilir.)
+2. `chr_guest_01…08` istekleri P11/P12 poz setleriyle karşılanmış sayılıp ART_REQUESTS'te kapatılabilir mi? (M07 kabulünden önce Art Director teyidi.)
