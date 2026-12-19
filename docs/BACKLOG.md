@@ -10,11 +10,11 @@ Kapsam notu: Temel ses efektleri (kart, zar, slot, jackpot) D-19 ile Dalga 1'ded
 
 ### Mekân basamağına göre müzik kimliği
 
-Müzik kimliği, mekânın basamağına (ve sokak perdesine) göre değişir; oyuncu taşındığında veya mekân değiştiğinde parça seti çapraz geçişle (crossfade) yenilenir.
+Müzik kimliği, mekânın basamağına (ve şehir haritasına) göre değişir; oyuncu taşındığında veya mekân değiştiğinde parça seti çapraz geçişle (crossfade) yenilenir.
 
 | Yer | Kimlik | Önerilen içerik |
 | --- | --- | --- |
-| Sokak / liman (açılış perdesi) | Soğuk ve minimal | Yağmur sesi, liman düdüğü, uzak trafik ambiyansı üzerine minimal synth |
+| Şehir haritası / liman (açılış; sokak perdesi D-29 ile kalktı) | Soğuk ve minimal | Yağmur sesi, liman düdüğü, uzak trafik ambiyansı üzerine minimal synth |
 | 1. basamak — kahvehane arka oda | Dumanlı ve sıcak | Caz/lounge döngüleri; akustik bağlama dokunuşlu enstrümantal parçalar |
 | 2. basamak — neon kulüp | Enerjik, dönem hissi | 1980'ler synthwave / italo-disco tarzı parçalar |
 | 3. basamak — otel bodrumu | Lüks ve gösterişli | Big band / swing ve lüks caz parçaları |
@@ -37,7 +37,7 @@ Kısa, tek vuruşluk sesler büyük anları işaretler; çalarken ana müziği k
 | An | Stinger önerisi |
 | --- | --- |
 | Jackpot | Kazanç vurgusu (jeton/arp benzeri kısa motif) |
-| Yakalanma | Sert başarısızlık vuruşu |
+| Hileli masa yakalandı | Sert başarısızlık vuruşu |
 | Haciz | Kapanış hissi veren tek vuruş |
 | Açılış gecesi | Yeni mekân açılışına uygun kısa fanfar/motif |
 
@@ -74,4 +74,7 @@ Her parçanın lisansı indirme sayfasından aynen kaydedilir ve `CREDITS.md`'ye
 | --- | --- | --- |
 | Çizgi roman sayfaları | Zaman kalırsa (D-20) | Siyah bantlı ara sahneler, gazete manşetleri ve telefon ekranlarından sonra gelir; yalnızca büyük anlar için ve ek sanat zamanı kaldığında üretilir |
 | Çoklu kayıt slotu | Dalga 3 (D-10) | Dalga 1'de her gece sonunda tek slot otomatik kayıt yeterlidir. Slot listesi, kayıt formatı tek slot varsayımıyla kilitlenmeden tasarlanır ki Dalga 3'te çoklu slota genişletmek `GameState` veri yapısını yeniden yazmayı gerektirmesin |
+| Sokak perdesi ve oyuncunun kumar oynaması | **Kaldırıldı (D-29)** | Street sahnesi, 4 sokak oyunu, hile mini oyunları, yakalanma/dayak sahnesi, oyuncunun masaya oturması, Hi-Lo mikro döngüsü, balina düellosu ve 6 özel yüksek bahisli oyun, hile becerisi, kilometre taşı (eski) #1–#2, Ayarlar'daki Cheat/Reflex Assist. Backlog'a geri alınmaz; yeniden açılması yeni bir karar gerektirir |
+| Özel oyun ödüllerinin yeniden dağıtımı | Fikir (D-29 sonrası) | Kaldırılan özel yüksek bahisli oyunların para dışı ödülleri (nadir eşya, "Saray" dekor seti, yatırımcı kredisi, mahalle tavla turnuvası itibarı) karar olaylarına veya kilometre taşlarına taşınabilir; olay sayıları D-06 ile birlikte değerlendirilir |
+| D-29 takip dokümanları | Açık | `ARCHITECTURE.md` (Street sahnesi, WP9, `StreetState`, `CheatSkill`, oyuncu mini oyun barındırma), `BALANCE.md` (`startingCash` $3.000 önerisi, Bölüm 3 ve 16.3 sokak alanları, Bölüm 13 tempo yeniden koşusu), `ART_REQUESTS.md` (sokak/dayak/hile görselleri) D-29'a göre güncellenecek |
 | D-15 rakip modeli onayı | **Onay bekliyor** | Önerilen ortak müşteri pazarı modeli (D-15) proje sahibi onayına sunulmuştur. Onay gelene kadar basit "sabit oran + rastgele" model de kullanılmaz, nihai rakip büyüme kuralı uygulanmaz; onay sonrası katsayılar `docs/BALANCE.md`'ye işlenir ve `RivalManager` buna göre yazılır |
