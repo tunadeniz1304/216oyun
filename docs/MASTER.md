@@ -135,7 +135,7 @@ Oyunun omurgası **sıfırdan büyümedir**: kahvehanenin harap arka odasından 
 
 ### Akış: başlangıç → şehir haritası → mekanlar
 
-1. **Başlangıç:** Oyuncu karakterini yaratır (D-11) ve bir başlangıç sermayesi alır. Önerilen değer **$3.000**'dır; playtest ile ayarlanacaktır (gerekçe D-29). Sokak perdesi yoktur (D-29).
+1. **Başlangıç:** Oyuncu karakterini yaratır (D-11) ve **$3.000** başlangıç sermayesi alır (D-29 ek kararı ile onaylandı; playtest ince ayarı için deneme aralığı $2.500–3.500). Sokak perdesi yoktur (D-29).
 2. **Şehir haritası (baştan açık):** Haritada üç mahalle, her mahallede bir satılık mekan (D-13) ve rakip mekanlar görünür. Oyuncu 1. basamak mekanı (Liman, $1.500) buradan seçip satın alır; unvan "Arka Oda Sahibi" ve açılış gecesi sahnesi bu anda verilir. 1. gece, ilk mekan gecesidir.
 3. **Mekan:** Oyuncu seçtiği mekanı temizler, tadilat eder, oda oda genişletir. Mekanın sınırına ulaşınca haritaya dönüp daha güvenli ve daha büyük bir mekana taşınabilir. Yani büyüme iki katmanlıdır: mekan içinde genişleme ve mekan değiştirme.
 
