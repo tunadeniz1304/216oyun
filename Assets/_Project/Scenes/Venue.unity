@@ -1141,9 +1141,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4933305161838917980, guid: 4667dfe03b163ee428ce0bac755dafc5, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1379075347}
-    - targetCorrespondingSourceObject: {fileID: 1357338293011961449, guid: 4667dfe03b163ee428ce0bac755dafc5, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 885762119}
     - targetCorrespondingSourceObject: {fileID: 7437410129951891684, guid: 4667dfe03b163ee428ce0bac755dafc5, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1820850953}
@@ -1180,11 +1177,6 @@ GameObject:
 --- !u!1 &535003456 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7437410129951891684, guid: 4667dfe03b163ee428ce0bac755dafc5, type: 3}
-  m_PrefabInstance: {fileID: 535003451}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &535003457 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 1357338293011961449, guid: 4667dfe03b163ee428ce0bac755dafc5, type: 3}
   m_PrefabInstance: {fileID: 535003451}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &535003458 stripped
@@ -2067,19 +2059,6 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 819742774}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
-  cooldownSeconds: 0.05
---- !u!114 &885762119
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 535003457}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
@@ -3384,7 +3363,6 @@ MonoBehaviour:
   milestoneManager: {fileID: 0}
   debtManager: {fileID: 0}
   rivalManager: {fileID: 0}
-  streetController: {fileID: 0}
 --- !u!114 &1451201734
 MonoBehaviour:
   m_ObjectHideFlags: 0

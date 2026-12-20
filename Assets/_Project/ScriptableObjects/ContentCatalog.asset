@@ -1441,7 +1441,7 @@ MonoBehaviour:
   - Id: trash_cleanup
     DisplayNameEn: Trash Cleanup
     Kind: 0
-    Cost: 0
+    Cost: 30
     MinTier: 1
     Wave: 1
     IsPerTrashPile: 1
