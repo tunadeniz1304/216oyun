@@ -94,6 +94,10 @@ namespace HouseEdge.UI
         // daralttıysa/ açtıysa aynı oturumdaki yeni sahne/panel kurulumunda korunur.
         private static bool _sessionHasCollapsePreference;
         private static bool _sessionCollapsedPreference;
+        // M01-QA-03: tercih yalnız kaydedildiği oyunun (GameState) ömrü boyunca geçerlidir.
+        // Statik alanlar Play Mode (domain reload kapalı), testler ve yeni oyun/yükleme
+        // arasında sızıyordu; eski oturumdaki daraltma yeni oyunda PLAN panelini katlı açıyordu.
+        private static WeakReference _sessionPreferenceOwner;
         // Plan fazından geceye geçerken panelin son hâli; rapor/Plan'a dönünce geri gelir.
         private bool _expandedBeforeNight;
         private bool _hasExpandedBeforeNight;
@@ -392,6 +396,34 @@ namespace HouseEdge.UI
         {
             _sessionHasCollapsePreference = false;
             _sessionCollapsedPreference = false;
+            _sessionPreferenceOwner = null;
+        }
+
+        /// <summary>
+        /// M01-QA-03: kullanıcı tercihini, kaydedildiği oyun durumuna (GameState) bağlar.
+        /// Yeni oyun/kayıt yükleme yeni bir GameState üretir; eski tercih orada geçersizdir.
+        /// </summary>
+        public static void RememberSessionCollapsePreference(bool expanded, object owningState)
+        {
+            _sessionHasCollapsePreference = true;
+            _sessionCollapsedPreference = !expanded;
+            _sessionPreferenceOwner = owningState != null ? new WeakReference(owningState) : null;
+        }
+
+        /// <summary>
+        /// Kayıtlı tercih başka bir oyun durumuna aitse (yeni oyun, yükleme, önceki Play
+        /// oturumu/test sızıntısı) siler; panel varsayılana (Plan'da açık) döner.
+        /// Silme olduysa true döner.
+        /// </summary>
+        public static bool DiscardStaleSessionCollapsePreference(object currentState)
+        {
+            if (!_sessionHasCollapsePreference) return false;
+            object owner = _sessionPreferenceOwner != null ? _sessionPreferenceOwner.Target : null;
+            if (owner != null && ReferenceEquals(owner, currentState)) return false;
+            _sessionHasCollapsePreference = false;
+            _sessionCollapsedPreference = false;
+            _sessionPreferenceOwner = null;
+            return true;
         }
 
         public void TogglePanel()
@@ -422,8 +454,7 @@ namespace HouseEdge.UI
             }
             _planExpanded = expanded;
             // Kullanıcının seçimi oturum boyunca hatırlanır (sahne/panel yeniden kurulsa da).
-            _sessionHasCollapsePreference = true;
-            _sessionCollapsedPreference = !expanded;
+            RememberSessionCollapsePreference(expanded, _session != null ? _session.State : null);
             ResetScrollToTop();
             Refresh();
         }
@@ -522,6 +553,7 @@ namespace HouseEdge.UI
 
             NightPhase phase = state.CurrentPhase;
             bool inPlan = phase == NightPhase.Plan;
+            DiscardStaleSessionCollapsePreference(state);
             if (!_panelStateInitialized)
             {
                 _planExpanded = InitialPanelExpanded(phase, _sessionCollapsedPreference,
