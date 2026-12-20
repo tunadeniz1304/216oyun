@@ -25,8 +25,8 @@ namespace HouseEdge.Simulation
         public const bool DefaultEnabled = true;
 
         /// <summary>
-        /// Tek oda çerçevesi için ortho tabanı. Eski 5,2 tabanı 10x8 odayı ekranın ~%55'ine hapseder;
-        /// 10x8 odada uyum zaten ~3,7 verir, bu taban yalnız küçük odada aşırı yakınlaşmayı keser.
+        /// Tek oda çerçevesi için ortho tabanı. Eski 5,2 tabanı 10x10 odayı ekranın ~%55'ine hapseder;
+        /// 10x10 odada uyum 16:9'da zaten ~4,0 (panel açıkken ~4,3; ölçüldü) verir, bu taban yalnız küçük odada aşırı yakınlaşmayı keser.
         /// </summary>
         public const float MinOrthoSize = 3.4f;
 

@@ -140,9 +140,9 @@ namespace HouseEdge.Tests.RP1
         {
             // Her segment tek bir odanın kenarıdır; sahiplik/tint/shell geçişi oda
             // sınırında olur. Toplam sol/sağ sınır uzunlukları korunur ve kesintisizdir.
-            int[] expectedLeft = { 8, 14, 23 };
+            int[] expectedLeft = { 10, 21, 25 };
             int[] expectedRight = { 16, 23, 18 };
-            int[] expectedSegments = { 3, 5, 6 };
+            int[] expectedSegments = { 3, 6, 6 };
             for (int t = 0; t < AllTiers.Length; t++)
             {
                 VenueTier tier = AllTiers[t];
@@ -468,7 +468,7 @@ namespace HouseEdge.Tests.RP1
 
             // T2/T3: ayak izi deliksiz (her hücrenin sol ve üst komşusu dolu ya da
             // sınırda) → duvarlar yalnız dış görünen çevreyi (x=0 ve y=0) kesintisiz sarar;
-            // bar ana salon/VIP/kasa arasında bitişik; podyum önü açık.
+            // bar ana salon/VIP'e bitişik (M13-G: Bar-Kasa ve Sahne-VIP düşürüldü); podyum önü açık.
             foreach (VenueTier tier in new[] { VenueTier.Tier2, VenueTier.Tier3 })
             {
                 VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
@@ -505,7 +505,9 @@ namespace HouseEdge.Tests.RP1
             Assert.IsTrue(t2.TryGetRoom(RoomKind.HiddenEntrance, out t2Hidden));
             Assert.IsTrue(HasSharedEdge(t2Bar, t2Hall), "T2 bar ana salona bitişik");
             Assert.IsTrue(HasSharedEdge(t2Bar, t2Vip), "T2 bar VIP'e bitişik");
-            Assert.IsTrue(HasSharedEdge(t2Bar, t2Cash), "T2 bar kasaya bitişik");
+            // M13-G: Bar-Kasa bitişikliği düşürüldü. 10x10 ana salon (slot 8x8'den 2 hücre yüksek)
+            // deliksiz ayak izi kuralıyla birlikte hem Bar'ı ana salonun altına (y=10) hem de Kasa'yı
+            // bara bitişik koymaya izin vermiyor; Kasa slot salonun altında (y=8) kalıyor.
             Assert.IsTrue(HasSharedEdge(t2Hidden, t2Cash), "T2 gizli giriş kasaya bitişik");
 
             VenueLayout t3 = VenueLayoutDefaults.GetLayout(VenueTier.Tier3);
@@ -520,7 +522,9 @@ namespace HouseEdge.Tests.RP1
             Assert.IsTrue(HasSharedEdge(t3Bar, t3Cash), "T3 bar kasaya bitişik");
             Assert.IsTrue(HasSharedEdge(t3Bar, t3Front), "T3 bar paravana bitişik");
             Assert.IsTrue(HasSharedEdge(t3Stage, t3Hall), "T3 sahne ana salona bitişik");
-            Assert.IsTrue(HasSharedEdge(t3Stage, t3Vip), "T3 sahne VIP'e bitişik");
+            // M13-G: Sahne-VIP bitişikliği düşürüldü. 10x10 ana salon + deliksiz ayak izi kuralı
+            // sahneyi slot salonun altına (10,8), VIP'i ana salonun altına (0,10) iter; ikisi
+            // ayrık sütunlarda kalır. Sahne ana salona bitişik kalır (aşağıdaki assert).
             Assert.IsTrue(HasSharedEdge(t3Front, t3Bar), "T3 paravan bara bitişik");
             // Podyum/sahne odasının önünde başka oda duvarı yok (sahne açık).
             Assert.AreEqual(8, t3Stage.Width);

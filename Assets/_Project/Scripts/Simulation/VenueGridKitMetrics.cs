@@ -142,23 +142,36 @@ namespace HouseEdge.Simulation
     /// zemin &lt; duvar &lt; eşya/karakter.
     /// <list type="bullet">
     /// <item>Zemin: <c>FloorOrder + (gx + gy)</c> (global hücre; eski renderer ile aynı).</item>
-    /// <item>Duvar parçası: <c>WallOrder(gx + gy) + alt sıra</c> = -1000 + 10·(gx+gy) - 6 + {0,1,2};
-    /// parça kendi hücresinin diyagonalinden sıralanır (parça başına 1 hücre).</item>
+    /// <item>Duvar parçası: <c>WallOrder(gx + gy) + alt sıra</c> = -1000 + 10·(gx+gy) - 6 + alt sıra;
+    /// parça kendi hücresinin diyagonalinden sıralanır (parça başına 1 hücre). Alt sıra: sol segment 0,
+    /// sağ segment 1, iç köşe 2; serbest uçlar kendi segmentlerinin <see cref="VenueGridKitSorting.SubOrderEndBonus"/>
+    /// (+1) üstündedir (sol uç 1, sağ uç 2) — uç, son segmentle aynı hücrede çakıştığından eşitlikte
+    /// segmentin altında kalırsa uç yüzünün ilk sütunları yüz renginde görünürdü.</item>
     /// <item>Eşya: <c>ItemOrder(10·(farX+farY) + DiagonalTieBreak)</c> (oda ofseti dahil global diyagonal d').
-    /// Oda içi yerel x-y &gt;= -7 (10x8'e kadar) iken eşya sırası en az 10·d' - 3'tür; duvar tavanı
-    /// 10·d - 4 olduğundan aynı veya daha öndeki diyagonaldeki (d' &gt;= d) her eşya/karakter
-    /// (karakter ofseti en az -2) duvar parçasının üstünde çizilir. Sol duvar (alt sıra 0) için güvenli
-    /// sınır x-y &gt;= -11'dir (uzun 1xN odalar; testte doğrulanır).</item>
+    /// Oda içi yerel x-y &gt;= -9 (10x10'a kadar) iken eşya sırası en az 10·d' - 4'tür (tie-break -4).
+    /// İç köşe parçası yalnız odanın ilk diyagonalindedir (orada en küçük eşya sırası ≥ 10·d_köşe + 0);
+    /// köşe dışındaki en yüksek duvar parçası sağ uçtur (10·d - 4). Sağ uç ile eşya sırası yalnız
+    /// <c>w = h = 10</c> odada, ekranın zıt iki ucundaki hücre çiftinde (sağ uç (w-1,0) ve eşya (0,h-1), aynı
+    /// diyagonal) eşit olabilir; bu iki parça ekranda hiç çakışmaz. Diğer her durumda aynı veya daha öndeki
+    /// diyagonaldeki (d' &gt;= d) her eşya/karakter (karakter ofseti en az -2) duvar parçasının üstünde çizilir.
+    /// Sol duvar segmenti (alt sıra 0) için güvenli sınır x-y &gt;= -11'dir; sol uç (alt sıra 1) için
+    /// x-y &gt;= -9'dur (h &lt;= 10; en büyük oda 10x10): 1x11+ odada uç, en uçtaki hücrenin eşyasıyla eşitlenir.</item>
     /// </list>
-    /// Duvar alt sırası en çok +2 olduğundan duvar tavanı 10·d - 4 (sağ duvar 10·d - 5); bantlar çakışmaz.
-    /// Sol/sağ duvar ve uç/köşe parçaları piksel olarak ayrıktır; alt sıra yalnız Unity'nin kararsız
-    /// eşit-sıra davranışını deterministik yapar.
+    /// Sol/sağ duvar ve uç/köşe parçaları piksel olarak ayrıktır (uç ile segment aynı hücrede ama uç
+    /// yüzü segmentin üstüne biner: bu çift +1 ile sıralanır); diğer alt sıra farkları yalnız Unity'nin
+    /// kararsız eşit-sıra davranışını deterministik yapar.
     /// </summary>
     public static class VenueGridKitSorting
     {
         public const int SubOrderLeft = 0;
         public const int SubOrderRight = 1;
         public const int SubOrderCorner = 2;
+
+        /// <summary>
+        /// Serbest uç parçası, son segmentle aynı hücrede olduğundan segmentin (kendi tarafındaki) alt
+        /// sırasına eklenen deterministik pay: uç her zaman son segmentin üstünde çizilir.
+        /// </summary>
+        public const int SubOrderEndBonus = 1;
 
         public static int FloorOrder(int gridX, int gridY)
         {
@@ -171,11 +184,13 @@ namespace HouseEdge.Simulation
             switch (kind)
             {
                 case VenueGridKitPieceKind.WallLeft:
-                case VenueGridKitPieceKind.WallLeftEnd:
                     sub = SubOrderLeft; break;
+                case VenueGridKitPieceKind.WallLeftEnd:
+                    sub = SubOrderLeft + SubOrderEndBonus; break;
                 case VenueGridKitPieceKind.WallRight:
-                case VenueGridKitPieceKind.WallRightEnd:
                     sub = SubOrderRight; break;
+                case VenueGridKitPieceKind.WallRightEnd:
+                    sub = SubOrderRight + SubOrderEndBonus; break;
                 case VenueGridKitPieceKind.CornerInner:
                     sub = SubOrderCorner; break;
                 default:

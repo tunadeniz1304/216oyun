@@ -26,7 +26,7 @@ namespace HouseEdge.Tests.RP1
             Assert.AreEqual(0, main.GridX);
             Assert.AreEqual(0, main.GridY);
             Assert.AreEqual(10, main.Width);
-            Assert.AreEqual(8, main.Height);
+            Assert.AreEqual(10, main.Height, "M13-G: Tier-1 ana salon kanonik boyutu 10x10");
 
             Assert.IsTrue(t1.TryGetRoom(RoomKind.Bar, out _));
             Assert.IsTrue(t1.TryGetRoom(RoomKind.FrontParavan, out _));
@@ -108,7 +108,9 @@ namespace HouseEdge.Tests.RP1
                 Assert.That(widthFraction, Is.InRange(0.65f, 0.82f), "Diorama genişliği ekranın %65-82'si: " + tier);
                 // C7: T2/T3 kompakt (deliksiz) ayak izi daha yatay olduğundan yükseklik
                 // oranı %60-64'e iner; genişlik güvenli alanı doldurur, taşma yok.
-                Assert.That(heightFraction, Is.InRange(0.60f, 0.86f), "Diorama yüksekliği ekranın %60-86'sı: " + tier);
+                // M13-G: 10x10 ana salonla T2'nin ayak izi daha da yataylaştı (VIP aşağı indi);
+                // yükseklik oranı ~%56'ya düşer. Alt sınır 0,55'e çekildi, taşma yine yok.
+                Assert.That(heightFraction, Is.InRange(0.55f, 0.86f), "Diorama yüksekliği ekranın %60-86'sı: " + tier);
                 // İçerik görünür alanın dışına taşmamalı.
                 Assert.LessOrEqual(layout.MaxX, frame.CenterX + frame.ViewWidth * 0.5f + 0.001f);
                 Assert.GreaterOrEqual(layout.MinX, frame.CenterX - frame.ViewWidth * 0.5f - 0.001f);
@@ -163,7 +165,8 @@ namespace HouseEdge.Tests.RP1
                 float widthFraction = (rightPx - leftPx) / 1920f;
                 float heightFraction = (bottomPx - topPx) / 1080f;
                 Assert.That(widthFraction, Is.InRange(0.66f, 0.76f), tier + " genislik orani");
-                Assert.That(heightFraction, Is.InRange(0.55f, 0.84f), tier + " yukseklik orani");
+                // M13-G: T2 yataylaştığından (10x10 ana salon) panel açıkken oran ~%52'ye iner.
+                Assert.That(heightFraction, Is.InRange(0.50f, 0.84f), tier + " yukseklik orani");
             }
             // Panel açıkken güvenli alan (x 20..1328) / merkez (~674) sabitleri tutarlı.
             Assert.AreEqual(560f, VenueLayoutDefaults.PanelWidthPx, 0.01f);
@@ -238,7 +241,7 @@ namespace HouseEdge.Tests.RP1
             };
             Assert.IsTrue(VenueLayoutDefaults.TryUpgradeLegacyRoom(room));
             Assert.AreEqual(10, room.GridWidth);
-            Assert.AreEqual(8, room.GridHeight);
+            Assert.AreEqual(10, room.GridHeight);
             Assert.AreEqual(1, room.Placements.Count);
             // İkinci çağrı idempotent.
             Assert.IsFalse(VenueLayoutDefaults.TryUpgradeLegacyRoom(room));

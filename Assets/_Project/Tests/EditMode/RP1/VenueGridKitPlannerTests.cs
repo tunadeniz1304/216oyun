@@ -45,6 +45,24 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
+        public void MainHall10x10_PieceCounts()
+        {
+            // M13-G: Tier-1 ana salon kanonik boyutu 10x10.
+            var plan = VenueGridKitPlanner.Plan(0, 0, 10, 10, "warm_wood");
+            Assert.AreEqual(100, Count(plan, VenueGridKitPieceKind.Floor));
+            Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallLeft));
+            Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallRight));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallLeftEnd));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightEnd));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.CornerInner));
+            Assert.AreEqual(100 + 10 + 10 + 3, plan.Count);
+            var le = Of(plan, VenueGridKitPieceKind.WallLeftEnd).Single();
+            var re = Of(plan, VenueGridKitPieceKind.WallRightEnd).Single();
+            Assert.AreEqual((0, 9), (le.CellX, le.CellY));
+            Assert.AreEqual((9, 0), (re.CellX, re.CellY));
+        }
+
+        [Test]
         public void FloorPieces_AreOnePerCell_AtCellCenters()
         {
             var plan = VenueGridKitPlanner.Plan(0, 0, 10, 8, null);
@@ -189,9 +207,13 @@ namespace HouseEdge.Tests.RP1
         // ---------------- Sıralama sözleşmesi ----------------
 
         [TestCase(0, 0, 10, 8)]
+        [TestCase(0, 0, 10, 10)]
         [TestCase(10, 5, 4, 4)]
         [TestCase(2, 8, 5, 4)]
-        [TestCase(0, 0, 1, 12)]
+        [TestCase(2, 10, 5, 4)]
+        // 1xN: sol uç (alt sıra 1) en uçtaki hücrenin eşyasıyla ancak h <= 10'a kadar ayrışır
+        // (10'dan uzun odalar yok; en büyük oda 10x10). 12x1 sağ uçta bu sınır yok.
+        [TestCase(0, 0, 1, 10)]
         [TestCase(0, 0, 12, 1)]
         public void Sorting_FloorBelowWallBelowItemsAndPeople(int rx, int ry, int w, int h)
         {
@@ -218,6 +240,20 @@ namespace HouseEdge.Tests.RP1
                     foreach (var wp in walls)
                     {
                         if (wp.CellX + wp.CellY > diag) continue;
+                        // Tek istisna: w == h odada (10x10) sağ uç (rx+w-1, ry) ile en uzak sol hücre
+                        // (rx, ry+h-1) aynı diyagonaldedir ve sıra değeri eşitlenir (örn. 10x10'da 86).
+                        // İkisi ekranın zıt uçlarındadır (sağ uç sağ köşede, hücre sol köşede), piksel
+                        // olarak hiç üst üste binmez; bu yüzden eşitlik çizim hatası doğurmaz.
+                        bool oppositeEndsTie = wp.Kind == VenueGridKitPieceKind.WallRightEnd
+                            && lx == 0 && ly == h - 1 && wp.CellX + wp.CellY == diag;
+                        if (oppositeEndsTie)
+                        {
+                            Assert.GreaterOrEqual(itemOrder, wp.SortingOrder,
+                                $"eşya ({lx},{ly}) sağ uç ({wp.CellX},{wp.CellY}) altında kalmamalı (zıt uç, eşitlik serbest)");
+                            Assert.GreaterOrEqual(personOrder, wp.SortingOrder,
+                                $"kişi ({lx},{ly}) sağ uç ({wp.CellX},{wp.CellY}) altında kalmamalı (zıt uç, eşitlik serbest)");
+                            continue;
+                        }
                         Assert.Greater(itemOrder, wp.SortingOrder,
                             $"eşya ({lx},{ly}) duvar {wp.Kind} ({wp.CellX},{wp.CellY}) üstünde olmalı");
                         Assert.Greater(personOrder, wp.SortingOrder,
@@ -262,6 +298,33 @@ namespace HouseEdge.Tests.RP1
             int corner = Of(plan, VenueGridKitPieceKind.CornerInner).Single().SortingOrder;
             Assert.Less(left00, right00);
             Assert.Less(right00, corner);
+        }
+
+        [TestCase(1, 1)]
+        [TestCase(2, 2)]
+        [TestCase(1, 5)]
+        [TestCase(5, 1)]
+        [TestCase(10, 8)]
+        [TestCase(10, 10)]
+        public void Sorting_FreeEnds_DrawnAboveTheirLastSegment(int w, int h)
+        {
+            // Uç parçası son segmentle aynı hücrede ve uç yüzü segmentin üstüne biner; eşit sırada
+            // uç segmentin altında kalırsa uç yüzünün ilk sütunları segment renginde görünürdü.
+            var plan = VenueGridKitPlanner.Plan(0, 0, w, h, null);
+            var le = Of(plan, VenueGridKitPieceKind.WallLeftEnd).Single();
+            var re = Of(plan, VenueGridKitPieceKind.WallRightEnd).Single();
+            var lastLeft = Of(plan, VenueGridKitPieceKind.WallLeft).Single(p => p.CellX == le.CellX && p.CellY == le.CellY);
+            var lastRight = Of(plan, VenueGridKitPieceKind.WallRight).Single(p => p.CellX == re.CellX && p.CellY == re.CellY);
+            Assert.Greater(le.SortingOrder, lastLeft.SortingOrder, "sol uç son sol segmentin üstünde");
+            Assert.Greater(re.SortingOrder, lastRight.SortingOrder, "sağ uç son sağ segmentin üstünde");
+            Assert.AreEqual(VenueGridKitSorting.SubOrderEndBonus, le.SortingOrder - lastLeft.SortingOrder);
+            Assert.AreEqual(VenueGridKitSorting.SubOrderEndBonus, re.SortingOrder - lastRight.SortingOrder);
+            // Uç parçası kendi hücresinin diyagonalinden sıralanır: öndeki segmentlerin altına inmez.
+            foreach (var p in Of(plan, VenueGridKitPieceKind.WallLeft).Concat(Of(plan, VenueGridKitPieceKind.WallRight)))
+            {
+                if (p.CellX + p.CellY < le.CellX + le.CellY) Assert.Less(p.SortingOrder, le.SortingOrder);
+                if (p.CellX + p.CellY < re.CellX + re.CellY) Assert.Less(p.SortingOrder, re.SortingOrder);
+            }
         }
 
         // ---------------- Stil çözümü ----------------

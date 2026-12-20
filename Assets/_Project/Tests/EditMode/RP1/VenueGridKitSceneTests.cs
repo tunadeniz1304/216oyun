@@ -87,29 +87,29 @@ namespace HouseEdge.Tests.RP1
         // ------------------------------------------------------------ çizilecek oda
 
         [Test]
-        public void TryGetMainHall_FullHallIs10x8AtOrigin_AndOwnedSizeIsClampedToSlot()
+        public void TryGetMainHall_FullHallIs10x10AtOrigin_AndOwnedSizeIsClampedToSlot()
         {
             Assert.IsTrue(VenueGridKitScene.TryGetMainHall(Venue(VenueTier.Tier1, RoomKind.MainHall), out RoomLayout hall));
             Assert.AreEqual(0, hall.GridX);
             Assert.AreEqual(0, hall.GridY);
             Assert.AreEqual(10, hall.Width);
-            Assert.AreEqual(8, hall.Height);
+            Assert.AreEqual(10, hall.Height);
 
             VenueInstanceState venue = Venue(VenueTier.Tier1, RoomKind.MainHall);
             venue.Rooms[0].GridWidth = 6;
             venue.Rooms[0].GridHeight = 50;
             Assert.IsTrue(VenueGridKitScene.TryGetMainHall(venue, out hall));
             Assert.AreEqual(6, hall.Width);
-            Assert.AreEqual(8, hall.Height, "slot kanonik boyutuna kelepçe (eski yolla aynı kural)");
+            Assert.AreEqual(10, hall.Height, "slot kanonik boyutuna kelepçe (eski yolla aynı kural)");
         }
 
         [Test]
-        public void PlanRoom_Hall10x8_ProducesFullKitWithoutShellOrDoorPieces()
+        public void PlanRoom_Hall10x10_ProducesFullKitWithoutShellOrDoorPieces()
         {
             Assert.IsTrue(VenueGridKitScene.TryGetMainHall(Venue(VenueTier.Tier1, RoomKind.MainHall), out RoomLayout hall));
             var plan = VenueGridKitScene.PlanRoom(hall, "warm_wood");
-            Assert.AreEqual(80 + 8 + 1 + 10 + 1 + 1, plan.Count);
-            Assert.IsTrue(plan.All(p => p.CellX >= 0 && p.CellX < 10 && p.CellY >= 0 && p.CellY < 8),
+            Assert.AreEqual(100 + 10 + 1 + 10 + 1 + 1, plan.Count);
+            Assert.IsTrue(plan.All(p => p.CellX >= 0 && p.CellX < 10 && p.CellY >= 0 && p.CellY < 10),
                 "yalnız ana salon hücreleri; Bar/Tuvalet kabukları ve kapı parçası yok");
         }
 
@@ -164,7 +164,7 @@ namespace HouseEdge.Tests.RP1
         [Test]
         public void Framing_SingleHall_FillsVisibleAreaAndStaysInsideSafeBand()
         {
-            RoomLayout hall = Hall(10, 8);
+            RoomLayout hall = Hall(10, 10);
             foreach (bool panelOpen in new[] { true, false })
             {
                 VenueCameraFraming frame = VenueGridKitScene.ComputeFraming(VenueTier.Tier1, hall, Aspect, panelOpen);
@@ -195,7 +195,7 @@ namespace HouseEdge.Tests.RP1
         [Test]
         public void Framing_DrawnWallEndsAndSidePadStayInsideSafeBand()
         {
-            RoomLayout hall = Hall(10, 8);
+            RoomLayout hall = Hall(10, 10);
             foreach (float aspect in new[] { Aspect, 1459f / 821f, 16f / 10f })
             foreach (bool panelOpen in new[] { true, false })
             {
@@ -223,7 +223,7 @@ namespace HouseEdge.Tests.RP1
         [Test]
         public void Framing_SidePadDoesNotMoveTheCenter()
         {
-            RoomLayout hall = Hall(10, 8);
+            RoomLayout hall = Hall(10, 10);
             VenueLayout layout = VenueLayoutDefaults.BuildLayout(VenueTier.Tier1, new[] { hall },
                 VenueGridKitMetrics.WallHeightWu);
             VenueCameraFraming kit = VenueGridKitScene.ComputeFraming(VenueTier.Tier1, hall, Aspect, false);
@@ -234,7 +234,7 @@ namespace HouseEdge.Tests.RP1
         public void Framing_SingleHall_IsTighterThanAllSlotsFrame()
         {
             VenueCameraFraming all = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier1, Aspect, true);
-            VenueCameraFraming single = VenueGridKitScene.ComputeFraming(VenueTier.Tier1, Hall(10, 8), Aspect, true);
+            VenueCameraFraming single = VenueGridKitScene.ComputeFraming(VenueTier.Tier1, Hall(10, 10), Aspect, true);
             Assert.Less(single.OrthoSize, all.OrthoSize, "tek oda tüm slotlardan daha yakın çerçevelenir");
             Assert.Less(single.CenterX, all.CenterX, "kamera ana salona (sola) kayar; kabuk odalar çerçeveyi sağa çekmez");
         }
@@ -250,9 +250,9 @@ namespace HouseEdge.Tests.RP1
         [Test]
         public void Framing_UsesGridKitWallHeightNotLegacy()
         {
-            VenueLayout kit = VenueLayoutDefaults.BuildLayout(VenueTier.Tier1, new[] { Hall(10, 8) },
+            VenueLayout kit = VenueLayoutDefaults.BuildLayout(VenueTier.Tier1, new[] { Hall(10, 10) },
                 VenueGridKitMetrics.WallHeightWu);
-            VenueLayout legacy = VenueLayoutDefaults.BuildLayout(VenueTier.Tier1, new[] { Hall(10, 8) },
+            VenueLayout legacy = VenueLayoutDefaults.BuildLayout(VenueTier.Tier1, new[] { Hall(10, 10) },
                 VenueLayoutDefaults.WallHeightWorld);
             Assert.AreEqual(VenueLayoutDefaults.WallHeightWorld - VenueGridKitMetrics.WallHeightWu,
                 legacy.MaxY - kit.MaxY, 1e-4f);
