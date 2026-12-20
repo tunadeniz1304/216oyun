@@ -189,7 +189,8 @@ namespace HouseEdge.Tests.PlayMode
                         if (IsModalOpen(row.Id))
                         {
                             failures.Add("(a) Kapatma tıklaması: '" + row.CloseControlPath
-                                + "' modalı kapatmadı [" + row.Name + "] — " + click.Describe());
+                                + "' modalı kapatmadı [" + row.Name + "] — " + click.Describe()
+                                + " — " + DescribeCloseButton(closeButton));
                         }
                         else if (!IsPreviousScreenActive(row.Id))
                         {
@@ -238,6 +239,42 @@ namespace HouseEdge.Tests.PlayMode
                 }
                 Assert.Fail(sb.ToString());
             }
+        }
+
+        /// <summary>
+        /// M01-QA2-01 tanı bilgisi: tıklama doğru hedefe düşüp modal kapanmıyorsa nedeni
+        /// ayırt eder (Button.interactable, üst CanvasGroup zinciri, onClick dinleyici sayısı).
+        /// Test davranışını değiştirmez; yalnız hata mesajına ek bilgi yazar.
+        /// </summary>
+        private static string DescribeCloseButton(Button button)
+        {
+            if (button == null) return "buton yok";
+            var sb = new StringBuilder();
+            sb.Append("buton[interactable=").Append(button.interactable)
+                .Append(", IsInteractable=").Append(button.IsInteractable())
+                .Append(", aktifEtkin=").Append(button.isActiveAndEnabled)
+                .Append(", onClick(kalıcı=").Append(button.onClick.GetPersistentEventCount())
+                .Append(", çalışma=").Append(PlayModeTestSupport.GetRuntimeListenerCount(button.onClick))
+                .Append(")]");
+            sb.Append(" canvasGroup[");
+            Transform node = button.transform;
+            bool any = false;
+            while (node != null)
+            {
+                CanvasGroup group = node.GetComponent<CanvasGroup>();
+                if (group != null)
+                {
+                    if (any) sb.Append("; ");
+                    sb.Append(node.name).Append(":a=").Append(group.alpha.ToString("0.##"))
+                        .Append(",i=").Append(group.interactable)
+                        .Append(",r=").Append(group.blocksRaycasts)
+                        .Append(",ign=").Append(group.ignoreParentGroups);
+                    any = true;
+                }
+                node = node.parent;
+            }
+            sb.Append("]");
+            return sb.ToString();
         }
 
         // ------------------------------------------------------------
