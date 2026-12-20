@@ -543,7 +543,8 @@ namespace HouseEdge.Tests.UXDEF
             Assert.AreEqual(2, PlayerPrefs.GetInt("he_a11y_text_scale", -1));
             Assert.AreEqual(1, PlayerPrefs.GetInt("he_a11y_reduce_motion", -1));
             Assert.AreEqual(1, PlayerPrefs.GetInt("he_a11y_colorblind", -1));
-            Assert.AreEqual(2, PlayerPrefs.GetInt("he_a11y_assist", -1));
+            // D-29: Reflex/Cheat Assist kalkti; A11ySettings artik he_a11y_assist yazmaz.
+            Assert.AreEqual(-1, PlayerPrefs.GetInt("he_a11y_assist", -1));
             Assert.AreEqual(1.30f, A11ySettings.TextScale, 0.0001f);
             Assert.IsTrue(A11ySettings.ReduceMotion);
             Assert.IsTrue(A11ySettings.Colorblind);
