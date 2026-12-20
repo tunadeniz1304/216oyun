@@ -139,6 +139,12 @@
 
 ---
 
+## Duvar/zemin (D-30 E, Ek 10): harici paket kullanılmıyor
+
+Durum (2026-12-20): **Kenney Furniture Kit adayı bırakıldı** (D-30 Ek 10; kit pahlı iç köşe ve esnetilmiş panel sorunları nedeniyle elendi, referans bile gerekmez). Buggy Studio yedeği de kullanılmaz. Duvar ve zemin parçaları **kendi basit kutu-geometri kitimizle, saf 2D betikle (Pillow)** üretilir; bu nedenle Aşama 1'de **harici lisans ve `CREDITS.md` kaydı gerekmez** (kendi üretimimiz). Yüzey dokuları (M13 Aşama 2) Nano Banana ile üretilir; yapay zekâ kullanımı final raporunda belirtilir (D-24).
+
+Not: Bu karar yalnız duvar/zemin hattını etkiler. Kenney **UI, kart, ses, parçacık** paketleri (CC0) ve game-icons/Iconify ikon setleri bu dosyanın diğer bölümlerinde aynen geçerlidir. D-25'teki "Blender 3D render'ları oyunda kullanılmaz" ifadesi mimari parçalar için de aynen sürer.
+
 ## Otomasyona En Uygun Kaynaklar (Öncelik Sırası)
 
 Script/API ile doğrudan, hesap derdi olmadan veya tek token ile beslenebilenler:
