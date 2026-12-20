@@ -1339,7 +1339,8 @@ namespace HouseEdge.Simulation
             AddRole(RoomKind.Bar, StaffRoleKind.Bartender);
             AddRole(RoomKind.Bar, StaffRoleKind.Waiter);
             AddRole(RoomKind.Stage, StaffRoleKind.Artist);
-            AddRole(RoomKind.MainHall, StaffRoleKind.Security);
+            // PT19-04: MainHall güvenlik figürü kaldırıldı; gerçek personel BuildPlan/SpawnStaff'tan çizilir.
+            // Rol bulunamazsa (yalnız MainHall) AddRole sessizce döner, kalan sayı misafirle dolar.
 
             // Raf önünü personele, perde arkasını dekora bırak.
             foreach (var room in rooms)
@@ -1397,7 +1398,6 @@ namespace HouseEdge.Simulation
             if (kind == RoomKind.Bar && role == StaffRoleKind.Bartender) { cellX = 2; cellY = 1; return true; }
             if (kind == RoomKind.Bar && role == StaffRoleKind.Waiter) { cellX = 4; cellY = 1; return true; }
             if (kind == RoomKind.Stage && role == StaffRoleKind.Artist) { cellX = 3; cellY = 4; return true; }
-            if (kind == RoomKind.MainHall && role == StaffRoleKind.Security) { cellX = 5; cellY = 7; return true; }
             return false;
         }
 

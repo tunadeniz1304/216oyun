@@ -369,12 +369,57 @@ namespace HouseEdge.Tests.RP1
             Assert.Greater(barSlot.FootprintSortingOrder, 0);
         }
 
+        // PT19-04: ambient MainHall güvenlik figürü kaldırıldı.
+        [Test]
+        public void Ambient_MainHallOnly_PlanPhase_HasNoSecurityOrAnyStaffFigure()
+        {
+            var snap = MultiRoomSnapshot();
+            snap.Venue.Rooms.RemoveAt(1);
+            snap.AllPlacements.RemoveAt(1);
+            foreach (var tier in AllTiers)
+            {
+                for (int night = 1; night <= 6; night++)
+                {
+                    // Plan fazında controller AmbientMinimum/2 kadar figür gösterir; boş rol listesi takılmamalı.
+                    int planCount = VenueCrowdPlanner.AmbientMinimum(tier) / 2;
+                    Assert.Greater(planCount, 0);
+                    List<VenueAmbientAssignment> list = null;
+                    Assert.DoesNotThrow(() => list = VenueCrowdPlanner.BuildAmbientAssignments(
+                        snap, tier, night, VenueCrowdPlanner.AmbientTargetTotal(tier)));
+                    Assert.Greater(list.Count, 0, "rol yokken de misafirle dolmalı");
+                    Assert.GreaterOrEqual(list.Count, planCount);
+                    foreach (var a in list)
+                    {
+                        Assert.IsFalse(a.IsStaff, "yalnız MainHall: ambient personel figürü olmamalı: " + a.Key);
+                        Assert.IsFalse(a.SpriteKey.StartsWith("chr_staff_security"), a.SpriteKey);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void Ambient_WithBar_StillSpawnsBartender_ButNeverSecurity()
+        {
+            var snap = MultiRoomSnapshot();
+            List<VenueAmbientAssignment> list = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 11);
+            bool bartender = false;
+            foreach (var a in list)
+            {
+                if (a.IsStaff && a.RoleKind == StaffRoleKind.Bartender) bartender = true;
+                Assert.IsFalse(a.IsStaff && a.RoleKind == StaffRoleKind.Security, "ambient güvenlik olmamalı");
+                Assert.IsFalse(a.SpriteKey.StartsWith("chr_staff_security"), a.SpriteKey);
+            }
+            Assert.IsTrue(bartender, "Bar sahipken bartender ambient'i gelmeli");
+            Assert.That(list.Count, Is.InRange(9, 11));
+        }
+
         [Test]
         public void Ambient_CountChangesKeepTheSameRolePoseAndCell()
         {
             var snap = MultiRoomSnapshot();
             var full = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 11);
-            Assert.AreEqual(11, full.Count);
+            // PT19-04: güvenlik ambient'i kalkınca zemin kapasitesi 11 yerine 9 figüre yeter (#171).
+            Assert.That(full.Count, Is.InRange(9, 11));
             for (int count = 1; count < full.Count; count++)
             {
                 var subset = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, count);
@@ -409,7 +454,7 @@ namespace HouseEdge.Tests.RP1
             Assert.AreEqual(6, seats.Count);
             var figures = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 100);
             int interiorCount = (hall.Width - 2) * (hall.Height - 2) + (bar.Width - 2) * (bar.Height - 2);
-            Assert.That(figures.Count, Is.InRange(11, interiorCount));
+            Assert.That(figures.Count, Is.InRange(9, interiorCount));
             var taken = new HashSet<(int, int)>();
             var guestBuffer = new HashSet<(int, int)>();
             foreach (var figure in figures)
