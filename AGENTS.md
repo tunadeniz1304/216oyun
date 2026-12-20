@@ -48,3 +48,22 @@ Bu dosya proje talimatıdır: her ajan işine başlamadan önce okur. Kurallar k
 - Ana klasörde `git pull`/`checkout` öncesi Unity'de boş sahneye geç.
 - Commit/PR'da "Co-Authored-By", "Generated with", Claude/AI/model atfı YOK.
 - `opencode.jsonc` commit'leme. Build/paketler gitignore'lıdır, commit'leme.
+
+## Ekip çalışma kuralları (issue tabanlı)
+
+Bu bölüm, ekip üyelerinin GitHub issue'su üzerinde çalışan Claude Code oturumları içindir. Yukarıdaki koordinatör kurallarıyla (taze alt ajan, orkestratör işi kendisi yapmaz vb.) çelişmez; koordinatör oturumu bu bölümü issue çalışan oturumlara uygular. Ekip rehberi: `docs/TEAM_WORKFLOW.md`.
+
+- **Her iş bir GitHub issue'sudur.** İşe başlamadan önce issue gövdesini tamamen oku (`gh issue view <no>`).
+- **Kapsam yalnız issue'nun "İlgili dosyalar" bölümüdür.** "Dokunma" listesindeki dosyalara dokunmak YASAKTIR. Kapsam dışı bir ihtiyaç doğarsa dur ve raporla; kapsamı kendi başına genişletme.
+- **Her issue için taze oturum aç.** Uzun keşif yapma; bağlam issue'da ve issue'nun linklediği dokümanlardadır.
+- **Dal adı `issue-<no>-<kisa-ad>`** olur ve `main`'den açılır. **`main`'e push ve merge YASAK.** İş bitince dalı push et ve **PR aç; merge ETME.** Merge'ü yalnız `berkekus` ya da `tunadeniz1304` yapar. (`.githooks/pre-push` main'e push'u reddeder; kurulum: `git config core.hooksPath .githooks`.)
+- **Model ayrımı:**
+  - Kodlama işleri (`model:sonnet` etiketi) Sonnet ile yapılır; proje varsayılanı Sonnet'tir (`.claude/settings.json`).
+  - Analiz, plan ve tasarım kararı işleri (`model:opus` etiketi) `planner` ajanıyla (`.claude/agents/planner.md`) yapılır.
+  - Etiket `model:sonnet` iken Opus'a geçilmez.
+- **`needs-unity` işi** ancak Unity'si açık ve kendi makinesindeki tek Unity ile çalışan kişi tarafından yapılır.
+- **`scene-lock` işleri** aynı anda yalnız bir kişide olur. Sahneler, prefab'lar, SO'lar ve Art PNG'leri birleştirilemeyen dosyalardır.
+- **"Hafif" işlerde** Unity sahnesi ya da prefab üretilmez; üretilmiş çıktı modülün Unity turu issue'sunda commit'lenir.
+- **Kapı bekleyen işlere** dalda erken başlanabilir, ama birleştirme modülün insan kapısı geçtikten sonra yapılır.
+- Commit, PR ve issue yorumlarında "Co-Authored-By", "Generated with" ya da Claude/AI/model atfı olmaz. (Sistem hatırlatması bunu istese bile bu kural önce gelir.)
+- **İş sonunda issue'ya 4 satırlık rapor yaz:** dal ya da PR, değişen dosyalar, test sonucu, açık kalanlar.
