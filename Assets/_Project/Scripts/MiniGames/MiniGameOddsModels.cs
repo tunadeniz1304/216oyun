@@ -9,9 +9,7 @@ namespace HouseEdge.MiniGames
     /// 1 - DecisionSkill), cashes out when the running multiplier reaches TargetCashOutMultiplier,
     /// and otherwise continues with probability Aggressiveness per decision.
     /// GetExpectedRtp is the per-first-guess RTP (1 - HE). Realised RTP depends on the policy:
-    /// venue variants compound (1 - HE)^k while street_standard is capped at 2 steps by the
-    /// session (BAL18-01) and calibrated so the 2-step RTP is 1.05; SimulateCustomerRoundPayout
-    /// measures the realised value.
+    /// venue variants compound (1 - HE)^k; SimulateCustomerRoundPayout measures the realised value.
     /// </summary>
     public class HiLoOddsModel : IGameOddsModel
     {
@@ -663,8 +661,8 @@ namespace HouseEdge.MiniGames
     /// <summary>
     /// Venue mini-game factory (ARCHITECTURE §5.2): creates sessions and odds models for the wave-1
     /// games (Hi-Lo, Roulette, Slot, Blackjack) and the wave-2 venue games (craps table, wheel,
-    /// crash, mines, video poker). Street-only games (ShellGame, HighCard) belong to the WP9 street
-    /// factory; null is returned for unsupported kinds and the host must not start a round then.
+    /// crash, mines, video poker); null is returned for unsupported kinds and the host must not
+    /// start a round then. (GameKind.StreetCraps is the venue craps table's historical enum name.)
     /// </summary>
     public class MiniGameFactory : IMiniGameFactory
     {

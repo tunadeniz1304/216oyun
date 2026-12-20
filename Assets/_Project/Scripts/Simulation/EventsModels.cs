@@ -191,8 +191,6 @@ namespace HouseEdge.Simulation
         public int StreetSmartsDelta = 0;
         public bool HasComposureDelta = false;
         public int ComposureDelta = 0;
-        public bool HasCheatSkillDelta = false;
-        public int CheatSkillDelta = 0;
     }
 
     [Serializable]

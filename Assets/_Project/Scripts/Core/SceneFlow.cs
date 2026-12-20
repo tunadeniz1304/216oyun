@@ -16,11 +16,6 @@ namespace HouseEdge.Core
             Load(SceneNames.MainMenu);
         }
 
-        public static void LoadStreet()
-        {
-            Load(SceneNames.Street);
-        }
-
         public static void LoadCityMap()
         {
             Load(SceneNames.CityMap);
@@ -38,7 +33,7 @@ namespace HouseEdge.Core
 
         /// <summary>
         /// D-29 oyun ici rota: aktif mekan varsa Venue, yoksa CityMap
-        /// (1. basamak mekan secimi). Sokak sahnesine hicbir durumda donulmez.
+        /// (1. basamak mekan secimi).
         /// Saf karar; EditMode testlerinde dogrulanir.
         /// </summary>
         public static string SceneForActiveVenue(GameState state)

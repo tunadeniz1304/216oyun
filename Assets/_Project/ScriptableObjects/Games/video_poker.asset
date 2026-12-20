@@ -17,15 +17,12 @@ MonoBehaviour:
   DisplayNameEn: Video Poker (Jacks or Better)
   MinTier: 3
   Wave: 2
-  IsStreetGame: 0
   RequiresDealer: 0
   CanBeRigged: 1
   CanPlayerPlay: 1
   MinRtp: 0.9451
   MaxRtp: 0.9905
   DefaultRtp: 0.9451
-  StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.04
   RuleVariants:
   - Id: vp_6_5
     DisplayNameEn: 6/5 (Full House 6, Flush 5)

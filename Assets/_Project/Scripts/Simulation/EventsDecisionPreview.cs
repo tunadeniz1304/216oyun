@@ -431,8 +431,6 @@ namespace HouseEdge.Simulation
                 case "street_smarts": return "Street Smarts";
                 case "cool":
                 case "composure": return "Cool";
-                case "cheatskill":
-                case "cheat_skill": return "Cheat Skill";
                 default: return Prettify(attributeKey);
             }
         }

@@ -577,8 +577,6 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(sceneBuilder, Does.Contain("chr_kara_necmi_portrait_neutral"));
             Assert.That(sceneBuilder, Does.Contain("chr_kara_necmi_portrait_teasing"));
             Assert.That(sceneBuilder, Does.Contain("chr_kara_necmi_portrait_serious"));
-            string street = File.ReadAllText(GeneratorPath("SceneBuilder.Street.cs"));
-            Assert.That(street, Does.Contain("chr_kara_necmi_fullbody_teasing_a"));
             Assert.That(modals, Does.Contain("chr_kara_necmi_portrait_serious"));
         }
     }

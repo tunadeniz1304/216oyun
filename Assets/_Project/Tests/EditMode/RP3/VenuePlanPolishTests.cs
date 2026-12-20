@@ -139,46 +139,6 @@ namespace HouseEdge.Tests.RP3
         }
 
         [Test]
-        public void TutorialBubble_InVenueReplacesStreetPinHintWithVenueContext()
-        {
-            var steps = NecmiDialogueCatalog.CreateDefaultSteps();
-            NecmiTutorialStep openMap = null;
-            NecmiTutorialStep tableDealer = null;
-            for (int i = 0; i < steps.Count; i++)
-            {
-                if (steps[i].Id == "open_map") openMap = steps[i];
-                if (steps[i].Id == "table_and_dealer") tableDealer = steps[i];
-            }
-            Assert.IsNotNull(openMap);
-            Assert.IsNotNull(tableDealer);
-
-            string body, hint;
-            bool compact;
-            TutorialController.ResolveBubbleText(SceneNames.Venue, openMap, NightPhase.Plan, out body, out hint, out compact);
-            Assert.IsTrue(compact, "mekânda sokak/harita adımı kompakt karta geçer");
-            Assert.AreEqual(TutorialController.VenuePlanHintBody, body);
-            Assert.AreEqual("", hint);
-            Assert.IsFalse(body.Contains("neighborhood pin"), "bağlamsız şehir haritası ipucu kalmaz");
-            Assert.IsFalse(string.IsNullOrEmpty(body), "boş gövde asla olmaz");
-
-            TutorialController.ResolveBubbleText(SceneNames.Venue, openMap, NightPhase.Open, out body, out hint, out compact);
-            Assert.IsTrue(compact);
-            Assert.AreEqual(TutorialController.VenueOpenHintBody, body);
-
-            // Sokakta aynı adım orijinal metnini korur.
-            TutorialController.ResolveBubbleText(SceneNames.Street, openMap, NightPhase.Open, out body, out hint, out compact);
-            Assert.IsFalse(compact);
-            Assert.AreEqual(openMap.TextEn, body);
-            Assert.AreEqual(openMap.HintEn, hint);
-
-            // Mekâna uygun adım (masa + krupiye) bağlamsal kısa metne çözülür, kompakt karta geçer.
-            TutorialController.ResolveBubbleText(SceneNames.Venue, tableDealer, NightPhase.Plan, out body, out hint, out compact);
-            Assert.IsTrue(compact);
-            Assert.AreEqual(TutorialController.VenuePlaceTableBody, body);
-            Assert.AreEqual("", hint);
-        }
-
-        [Test]
         public void TutorialBubble_OutOfContextStepsAreDetected()
         {
             Assert.IsTrue(TutorialController.IsOutOfContextVenueStep("open_map"));
@@ -263,7 +223,7 @@ namespace HouseEdge.Tests.RP3
                 TutorialController.ResolveVenueHintBody("open_night", NightPhase.Open, true, true, "long step text"));
             Assert.AreEqual(TutorialController.VenueOpenHintBody,
                 TutorialController.ResolveVenueHintBody("read_report", NightPhase.DecisionEvent, true, true, "long step text"));
-            // Bağlamsız sokak adımı bile mekânda kısa mekân metnine döner.
+            // Bağlamsız harita adımı bile mekânda kısa mekân metnine döner.
             string outOfContext = TutorialController.ResolveVenueHintBody("open_map", NightPhase.Plan, false, false,
                 "Tap a neighborhood pin on the city map.");
             Assert.IsFalse(outOfContext.Contains("pin"));

@@ -386,9 +386,8 @@ namespace HouseEdge.Data
 
         private static void ValidateGame(GameDefinitionData item, string label, CatalogValidationResult result)
         {
-            // D-28: sokak oyunları oyuncuya hafif pozitif EV verebilir (RTP > %100);
-            // mekân oyunları %100 tavanına tabidir.
-            float rtpCeiling = item.IsStreetGame ? 1.5f : 1f;
+            // Mekân oyunları %100 RTP tavanına tabidir (D-29: sokak oyunları kalktı).
+            const float rtpCeiling = 1f;
             if (item.MinRtp < 0f || item.MinRtp > rtpCeiling || item.MaxRtp < 0f || item.MaxRtp > rtpCeiling)
             {
                 result.Errors.Add(label + " RTP range must be within [0," + rtpCeiling + "].");

@@ -213,18 +213,6 @@ namespace HouseEdge.Tests.UXDEF
         // ------------------------------------------------------------ eylem kapsülleri
 
         [Test]
-        public void ActionCapsules_HitStandDoubleHierarchyKeepsContrast()
-        {
-            // HIT yeşil + koyu mürekkep, STAND altın + koyu mürekkep, DOUBLE krem + koyu mürekkep.
-            AssertContrast(MiniGameUiStyle.Ink, MiniGameUiStyle.Success, 4.5f, "HIT");
-            AssertContrast(MiniGameUiStyle.Ink, MiniGameUiStyle.Gold, 4.5f, "STAND");
-            AssertContrast(MiniGameUiStyle.Ink, MiniGameUiStyle.Cream, 4.5f, "DOUBLE DOWN");
-            AssertContrast(MiniGameUiStyle.Cream, MiniGameUiStyle.Danger, 4.5f, "LOWER");
-            Assert.AreNotEqual(MiniGameUiStyle.Success, MiniGameUiStyle.Gold);
-            Assert.AreNotEqual(MiniGameUiStyle.Gold, MiniGameUiStyle.Cream);
-        }
-
-        [Test]
         public void IconKindEnum_CoversEveryJuiceRole()
         {
             // Rapor madalyonları (bag/receipt/chart), milestone yıldızı, eylem ikonları
@@ -246,146 +234,9 @@ namespace HouseEdge.Tests.UXDEF
 
         // ------------------------------------------------------------ slot masası
 
-        [Test]
-        public void SlotManifest_NewDecorStaysInsideCabinet()
-        {
-            UiLayoutRect cabinet = MiniGameVisualLayout.SlotCabinet;
-            UiLayoutRect[] decor =
-            {
-                MiniGameVisualLayout.SlotMarquee, MiniGameVisualLayout.SlotReelWindow,
-                MiniGameVisualLayout.SlotPayline, MiniGameVisualLayout.SlotFooter
-            };
-            for (int i = 0; i < decor.Length; i++)
-            {
-                Assert.IsTrue(decor[i].Inside(cabinet), "slot dekor kabin içinde: " + decor[i].X + "," + decor[i].Y);
-            }
-            Assert.IsTrue(MiniGameVisualLayout.SlotWinGlow.Inside(MiniGameVisualLayout.SlotBackdrop),
-                "kazanç parlaması masa içinde kalmalı");
-            // Kazanan çizgi makara penceresinin dikey ortasında.
-            float windowCenter = MiniGameVisualLayout.SlotReelWindow.Y
-                + MiniGameVisualLayout.SlotReelWindow.Height * 0.5f;
-            float paylineCenter = MiniGameVisualLayout.SlotPayline.Y
-                + MiniGameVisualLayout.SlotPayline.Height * 0.5f;
-            Assert.AreEqual(windowCenter, paylineCenter, 1.5f, "altın kazanan çizgi makara merkezinde");
-            for (int i = 0; i < 3; i++)
-            {
-                UiLayoutRect reel = MiniGameVisualLayout.SlotReel(i);
-                Assert.IsTrue(reel.Inside(MiniGameVisualLayout.SlotReelWindow),
-                    "makara cam penceresi tüm makaraları kapsamalı: Reel" + i);
-            }
-        }
-
-        [Test]
-        public void SlotManifest_PaylineCrossesAllThreeReels()
-        {
-            UiLayoutRect line = MiniGameVisualLayout.SlotPayline;
-            for (int i = 0; i < 3; i++)
-            {
-                UiLayoutRect reel = MiniGameVisualLayout.SlotReel(i);
-                Assert.LessOrEqual(line.X, reel.X + 0.01f, "çizgi Reel" + i + " solundan başlar");
-                Assert.GreaterOrEqual(line.Right, reel.Right - 0.01f, "çizgi Reel" + i + " sağını kapsar");
-            }
-        }
-
-        [Test]
-        public void SlotManifest_SpecsIncludeGamifiedLayers()
-        {
-            List<MiniGameVisualLayerSpec> specs = MiniGameVisualLayout.ContentSpecs(GameKind.Slot);
-            string[] required = { "SlotMarquee", "SlotReelWindow", "SlotPayline", "SlotFooter" };
-            for (int i = 0; i < required.Length; i++)
-            {
-                bool found = false;
-                for (int k = 0; k < specs.Count; k++)
-                {
-                    if (specs[k].Name != required[i]) continue;
-                    found = true;
-                    Assert.AreEqual("SlotVisualRoot", specs[k].Parent);
-                    Assert.AreEqual(MiniGameVisualLayerKind.Content, specs[k].Kind);
-                    Assert.IsTrue(specs[k].InitiallyActive);
-                    Assert.IsTrue(specs[k].Rect.Inside(MiniGameVisualLayout.SlotCabinet));
-                }
-                Assert.IsTrue(found, "slot manifest katmanı eksik: " + required[i]);
-            }
-        }
-
         // ------------------------------------------------------------ blackjack masası
 
-        [Test]
-        public void BlackjackManifest_CapsulesAndPlaqueClearCards()
-        {
-            UiLayoutRect felt = MiniGameVisualLayout.FeltRect;
-            Assert.IsTrue(MiniGameVisualLayout.BlackjackDealerCapsule.Inside(felt));
-            Assert.IsTrue(MiniGameVisualLayout.BlackjackPlayerCapsule.Inside(felt));
-            Assert.IsTrue(MiniGameVisualLayout.BlackjackRulePlaque.Inside(felt));
-            Assert.IsFalse(MiniGameVisualLayout.BlackjackRulePlaque.Intersects(
-                MiniGameVisualLayout.BlackjackRow(7, MiniGameVisualLayout.BlackjackPlayerRowTop)),
-                "tabela 7 kartlık elde bile kartlarla çakışmamalı");
-            // Toplam kapsülleri etiketleri kapsar, satırlara değmez.
-            Assert.IsTrue(MiniGameVisualLayout.BlackjackDealerLabel.Inside(
-                MiniGameVisualLayout.BlackjackDealerCapsule));
-            Assert.IsTrue(MiniGameVisualLayout.BlackjackPlayerLabel.Inside(
-                MiniGameVisualLayout.BlackjackPlayerCapsule));
-            Assert.LessOrEqual(MiniGameVisualLayout.BlackjackDealerCapsule.Bottom,
-                MiniGameVisualLayout.BlackjackRow(1, MiniGameVisualLayout.BlackjackDealerRowTop).Y);
-            Assert.LessOrEqual(MiniGameVisualLayout.BlackjackPlayerCapsule.Bottom,
-                MiniGameVisualLayout.BlackjackRow(1, MiniGameVisualLayout.BlackjackPlayerRowTop).Y);
-            // Kapsül metinleri: 26 px kalın etiketler kapsül yüksekliğine sığar.
-            Assert.GreaterOrEqual(MiniGameVisualLayout.BlackjackDealerCapsule.Height,
-                MiniGameVisualLayout.BlackjackLabelFontSize + 14f);
-            Assert.GreaterOrEqual(MiniGameVisualLayout.BlackjackDealerCapsule.Width, 320f);
-        }
-
-        [Test]
-        public void BlackjackManifest_SpecsContainCapsuleAndPlaque()
-        {
-            List<MiniGameVisualLayerSpec> specs = MiniGameVisualLayout.ContentSpecs(GameKind.Blackjack);
-            string[] required = { "DealerHandCapsule", "PlayerHandCapsule", "BjRulePlaque" };
-            for (int i = 0; i < required.Length; i++)
-            {
-                bool found = false;
-                for (int k = 0; k < specs.Count; k++)
-                {
-                    if (specs[k].Name != required[i]) continue;
-                    found = true;
-                    Assert.AreEqual("BjFelt", specs[k].Parent);
-                    Assert.IsTrue(specs[k].Rect.Inside(MiniGameVisualLayout.FeltRect));
-                }
-                Assert.IsTrue(found, "blackjack manifest katmanı eksik: " + required[i]);
-            }
-        }
-
         // ------------------------------------------------------------ Hi-Lo masası
-
-        [Test]
-        public void HiLoManifest_MultiplierChipSitsBetweenPotAndRules()
-        {
-            UiLayoutRect pot = MiniGameVisualLayout.HiLoPot;
-            UiLayoutRect chip = MiniGameVisualLayout.HiLoMultiplierChip;
-            UiLayoutRect rules = MiniGameVisualLayout.HiLoRules;
-            Assert.IsTrue(chip.Inside(MiniGameVisualLayout.FeltRect));
-            Assert.GreaterOrEqual(chip.X, pot.Right, "çarpan çipi potun sağında");
-            Assert.LessOrEqual(chip.Right, rules.X, "çarpan çipi kural kartına değmez");
-            Assert.IsFalse(chip.Intersects(pot));
-            Assert.IsFalse(chip.Intersects(rules));
-            Assert.IsTrue(MiniGameVisualLayout.HiLoWinGlow.Inside(MiniGameVisualLayout.FeltRect),
-                "kazanan kart parlaması masa içinde");
-        }
-
-        [Test]
-        public void HiLoManifest_SpecsContainMultiplierChip()
-        {
-            List<MiniGameVisualLayerSpec> specs = MiniGameVisualLayout.ContentSpecs(GameKind.HiLo);
-            bool found = false;
-            for (int i = 0; i < specs.Count; i++)
-            {
-                if (specs[i].Name != "HiLoMultiplierChip") continue;
-                found = true;
-                Assert.AreEqual("HiLoFelt", specs[i].Parent);
-                Assert.AreEqual(MiniGameVisualLayerKind.Content, specs[i].Kind);
-                Assert.IsTrue(specs[i].InitiallyActive);
-            }
-            Assert.IsTrue(found, "HiLo manifestinde çarpan çipi olmalı");
-        }
 
         // ------------------------------------------------------------ kapasite/performans
 

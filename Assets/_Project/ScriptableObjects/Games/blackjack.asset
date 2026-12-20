@@ -17,15 +17,12 @@ MonoBehaviour:
   DisplayNameEn: Blackjack
   MinTier: 1
   Wave: 1
-  IsStreetGame: 0
   RequiresDealer: 1
   CanBeRigged: 1
   CanPlayerPlay: 1
   MinRtp: 0.976
   MaxRtp: 0.991
   DefaultRtp: 0.9783
-  StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.04
   RuleVariants:
   - Id: blackjack_6_5
     DisplayNameEn: Blackjack pays 6:5

@@ -242,21 +242,18 @@ namespace HouseEdge.UI
     {
         // Modal/kart açıkken toast sağdaki güvenli şeride çekilir (BUG-R7-03).
         // Adlar mevcut prefab/scriptlerden doğrulandı:
-        //  - FIX-1 host: prefab kökü "MiniGameHostPanel", panel çocuğu "MiniGamePanel"
         //  - FIX-2 cutscene: prefab kökü "CutscenePanel" (CutscenePlayer kökte, panel çocuğu yok)
         //  - FIX-5 gazete/telefon: "NewspaperPanel"/"NewspaperSheet", "PhoneCallPanel"/"PhoneSheet"
-        //  - sokak mini masası: "TablePanel"; diğer modallar: ShopPanel, StaffPanel, ReportPanel,
-        //    CardPanel, RankingPanelRoot, SlotsPanel, SettingsPanel, SummaryPanel.
+        //  - diğer modallar: ShopPanel, StaffPanel, ReportPanel, CardPanel, RankingPanelRoot,
+        //    SlotsPanel, SettingsPanel, SummaryPanel.
+        //  D-29: oyuncu mini oyun hostu (MiniGameHostPanel/MiniGamePanel), sokak
+        //  masası (TablePanel) ve yakalanma kartı (CaughtPanel) kaldırıldı.
         private static readonly string[] ModalRootNames =
         {
             "ShopPanel", "StaffPanel", "ReportPanel", "CardPanel", "RankingPanelRoot",
             "SlotsPanel", "SettingsPanel", "SummaryPanel",
-            "MiniGameHostPanel", "MiniGamePanel", "TablePanel",
             "CutscenePanel", "NewspaperPanel", "NewspaperSheet",
-            "PhoneCallPanel", "PhoneSheet",
-            // FIX-14: sokakta yakalanma kartı tam ekran bir panel; yan düğmeler
-            // ve toast bu açıkken de modal kuralına tabidir.
-            "CaughtPanel"
+            "PhoneCallPanel", "PhoneSheet"
         };
 
         public static bool IsModalRootName(string name)
@@ -655,16 +652,14 @@ namespace HouseEdge.UI
             string sceneName = SceneManager.GetActiveScene().name;
             // r9 (BUG-R9-01): PLAN paneli gorunurken baska bir kokun "modal" sayilmasi
             // toast'i sag seride (PLAN/OPEN NIGHT uzerine) tasıyordu (09/25/26 kareleri).
-            // Plan gorunurken host disinda sag serit secilmez; host aciksa modal korunur.
+            // Plan gorunurken sag serit secilmez (D-29: mini oyun hostu kalkti).
             Transform scope = transform.parent != null ? transform.parent : transform;
             for (int i = 0; i < scope.childCount; i++)
             {
                 Transform child = scope.GetChild(i);
                 if (child != null && child.name == "PlanPanel" && child.gameObject.activeInHierarchy)
                 {
-                    Transform host = scope.Find("MiniGameHostPanel");
-                    bool hostOpen = host != null && host.gameObject.activeInHierarchy;
-                    return hostOpen ? HudLayout.ToastPlacement.ModalColumn : HudLayout.ToastPlacement.LeftColumn;
+                    return HudLayout.ToastPlacement.LeftColumn;
                 }
             }
             return HudLayout.ToastPlacementFor(sceneName, IsBlockingModalOpen());

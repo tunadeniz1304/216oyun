@@ -25,7 +25,6 @@ namespace HouseEdge.Data
         public int RewardCash = 0;
         public int RewardCommissionerRelation = 0;
         public int RewardAttributePoints = 0;
-        public int RewardCheatSkill = 0;
         public string RewardFeatureId = "";
         public string RewardTitleId = "";
 
@@ -45,7 +44,6 @@ namespace HouseEdge.Data
             data.RewardCash = RewardCash;
             data.RewardCommissionerRelation = RewardCommissionerRelation;
             data.RewardAttributePoints = RewardAttributePoints;
-            data.RewardCheatSkill = RewardCheatSkill;
             data.RewardFeatureId = RewardFeatureId;
             data.RewardTitleId = RewardTitleId;
             return data;
@@ -57,7 +55,6 @@ namespace HouseEdge.Data
             if (RequiredTier < 0) RequiredTier = 0;
             if (Threshold < 0f) Threshold = 0f;
             if (RewardAttributePoints < 0) RewardAttributePoints = 0;
-            if (RewardCheatSkill < 0) RewardCheatSkill = 0;
         }
 
         public void CopyFromData(MilestoneDefinitionData data)
@@ -76,7 +73,6 @@ namespace HouseEdge.Data
             RewardCash = data.RewardCash;
             RewardCommissionerRelation = data.RewardCommissionerRelation;
             RewardAttributePoints = data.RewardAttributePoints;
-            RewardCheatSkill = data.RewardCheatSkill;
             RewardFeatureId = data.RewardFeatureId;
             RewardTitleId = data.RewardTitleId;
         }

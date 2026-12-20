@@ -70,11 +70,10 @@ namespace HouseEdge.Core
             state.TotalNights = balance.TotalNights > 0 ? balance.TotalNights : DefaultTotalNights;
             state.IsEndless = false;
             state.CurrentPhase = NightPhase.Plan;
-            // D-29: sokak asamasi yok; oyun CityMap'te 1. basamak mekan
-            // secimiyle baslar. Mod, mekan alinana kadar "mekan oncesi"
-            // degerinde kalir (Venue modu aktif mekan ister, bkz.
+            // D-29: oyun CityMap'te 1. basamak mekan secimiyle baslar. Mekan
+            // oncesi durum = Venue modu + bos ActiveVenueInstanceId (bkz.
             // GameStateValidator); yukleme rotasi SceneFlow.SceneForGame'dir.
-            state.CurrentMode = NightMode.Street;
+            state.CurrentMode = NightMode.Venue;
             state.CurrentNeighborhood = Neighborhood.Harbor;
             state.ActiveVenueInstanceId = "";
 
@@ -93,7 +92,6 @@ namespace HouseEdge.Core
             state.Player.Attributes.StreetSmarts = ClampAttribute(options.StreetSmarts);
             state.Player.Attributes.Cool = ClampAttribute(options.Cool);
             state.Player.Attributes.UnspentPoints = Math.Max(0, balance.AttributePointsAtStart);
-            state.Player.CheatSkill = ClampAttribute(balance.StartingCheatSkill);
 
             state.Resources.Cash = balance.StartingCash;
             state.Resources.Reputation = ClampRange(balance.StartingReputation, 0f, 100f);
@@ -108,14 +106,6 @@ namespace HouseEdge.Core
             state.Secondary.Prestige = 0;
 
             state.Career = new CareerStatsState();
-            state.Street = new StreetState();
-            // D-29: harita bastan aciktir ($500 esigi yok).
-            state.Street.IsCityMapUnlocked = true;
-            state.Street.ClosedGameIds = new List<string>();
-            state.Street.ClosedUntilNight = 0;
-            state.Street.CashEarnedTonight = 0;
-            state.Street.HandsPlayedTonight = 0;
-
             state.Venues = new List<VenueInstanceState>();
             state.Staff = new List<StaffMemberState>();
             state.PendingCandidates = new List<StaffCandidateState>();
@@ -131,7 +121,7 @@ namespace HouseEdge.Core
             state.PendingDecisionEventId = "";
             state.PendingDecisionEventInstanceId = "";
             state.TonightPlan = new NightPlanState();
-            state.TonightPlan.Mode = NightMode.Street;
+            state.TonightPlan.Mode = NightMode.Venue;
             state.TonightPlan.StaffOnLeaveIds = new List<string>();
             state.TonightPlan.SpecialModifierFlagKeys = new List<string>();
             state.IsGameOver = false;

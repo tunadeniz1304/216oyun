@@ -20,7 +20,8 @@ namespace HouseEdge.Core
     // Katalog verilirse §2.9.3 ayak izi tutarlılığı da denetlenir;
     // katalogsuz çağrıda yalnızca kayıt içi tutarlılık bakılır.
     // Aralık düzeltmesi burada yapılmaz (yazıcılar clamp uygular);
-    // Normalize yalnızca null nesne/liste/metni doldurur.
+    // Normalize yalnızca null nesne/liste/metni doldurur ve eski NightMode
+    // değerini (D-29 öncesi sokak gecesi) Venue'ya çevirir.
     public static class GameStateValidator
     {
         public static GameStateValidationResult Validate(GameState state)
@@ -128,12 +129,14 @@ namespace HouseEdge.Core
                 state.Career = new CareerStatsState();
             }
 
-            if (state.Street == null)
+            // D-29: tek oyun modu Venue'dur. Eski kayitlardaki sokak gecesi
+            // degeri (NightMode 0) ve tanimsiz degerler Venue'ya cevrilir;
+            // mekan oncesi durum bos ActiveVenueInstanceId ile ifade edilir.
+            state.CurrentMode = NormalizeMode(state.CurrentMode);
+            if (state.TonightPlan != null)
             {
-                state.Street = new StreetState();
+                state.TonightPlan.Mode = NormalizeMode(state.TonightPlan.Mode);
             }
-
-            state.Street.ClosedGameIds = NullToEmpty(state.Street.ClosedGameIds);
 
             if (state.TonightPlan == null)
             {
@@ -174,6 +177,24 @@ namespace HouseEdge.Core
                     snapshot.Entries = NullToEmpty(snapshot.Entries);
                 }
             }
+        }
+
+        /// <summary>
+        /// D-29: NightMode yalniz Venue degerini tasir. Eski sokak gecesi (0) ya da
+        /// tanimsiz bir tamsayi Venue'ya doner (JsonUtility enum'u tamsayi yazar).
+        /// </summary>
+        public static NightMode NormalizeMode(NightMode mode)
+        {
+            return mode == NightMode.Venue ? mode : NightMode.Venue;
+        }
+
+        /// <summary>
+        /// Mekan oncesi durum: hic aktif mekan yok (yeni oyun ya da v2 sokak
+        /// kaydinin v3 karsiligi). Oyun CityMap'te ilk mekan secimiyle devam eder.
+        /// </summary>
+        public static bool IsBeforeFirstVenue(GameState state)
+        {
+            return state != null && string.IsNullOrEmpty(state.ActiveVenueInstanceId);
         }
 
         private static void NormalizeVenue(VenueInstanceState venue)
@@ -224,7 +245,6 @@ namespace HouseEdge.Core
                 result.Errors.Add("Player.Attributes is null.");
             }
 
-            ValidateAttribute(state.Player.CheatSkill, "Player.CheatSkill", result);
         }
 
         private static void ValidateResources(GameState state, GameStateValidationResult result)
@@ -271,11 +291,6 @@ namespace HouseEdge.Core
             if (state.Career == null)
             {
                 result.Errors.Add("Career is null.");
-            }
-
-            if (state.Street == null)
-            {
-                result.Errors.Add("Street is null.");
             }
 
             if (state.TonightPlan == null)
@@ -341,11 +356,6 @@ namespace HouseEdge.Core
                 {
                     result.Errors.Add("ActiveVenueInstanceId does not match the single Active venue.");
                 }
-
-                if (state.CurrentMode == NightMode.Street)
-                {
-                    result.Errors.Add("ActiveVenueInstanceId is set but CurrentMode is Street.");
-                }
             }
             else
             {
@@ -354,10 +364,8 @@ namespace HouseEdge.Core
                     result.Errors.Add("An Active venue exists but ActiveVenueInstanceId is empty.");
                 }
 
-                if (state.CurrentMode == NightMode.Venue)
-                {
-                    result.Errors.Add("CurrentMode is Venue but ActiveVenueInstanceId is empty.");
-                }
+                // D-29: aktif mekani olmayan durum gecerlidir (mekan oncesi:
+                // CityMap'te ilk mekan secimi ya da mekan kaybi sonrasi).
             }
         }
 

@@ -21,68 +21,6 @@ namespace HouseEdge.Tests.UXDEF
                 label + " kontrast " + ratio.ToString("0.00") + " < " + min.ToString("0.00"));
         }
 
-        private static Color DisabledGreenBackground()
-        {
-            return new Color(
-                UiTheme.Green500.r * StreetMiniTableView.DisabledGreenTint.r,
-                UiTheme.Green500.g * StreetMiniTableView.DisabledGreenTint.g,
-                UiTheme.Green500.b * StreetMiniTableView.DisabledGreenTint.b, 1f);
-        }
-
-        // ------------------------------------------------------------ A11Y18-04 sokak masası
-
-        [Test]
-        public void A11y04_StartHandCheatAndDisabledAction_MeetContrast()
-        {
-            Assert.AreEqual(UiTheme.Green700, StreetMiniTableView.StartHandActiveBodyColor,
-                "START HAND düz koyu yeşil gövde (gloss sprite yok)");
-            Assert.AreEqual(UiTheme.Cream100, StreetMiniTableView.StartHandActiveForeground);
-            AssertContrast(StreetMiniTableView.StartHandActiveForeground,
-                StreetMiniTableView.StartHandActiveBodyColor, 4.5f, "START HAND aktif krem/koyu yeşil");
-            AssertContrast(StreetMiniTableView.DisabledActionForeground,
-                StreetMiniTableView.StartHandDisabledBodyColor, 4.5f, "START HAND pasif etiket");
-
-            Assert.AreEqual(UiTheme.Red700, StreetMiniTableView.CheatActiveBodyColor,
-                "CHEAT düz koyu kırmızı (gloss şeridi metnin arkasından geçmez)");
-            AssertContrast(UiTheme.Cream100, StreetMiniTableView.CheatActiveBodyColor, 4.5f,
-                "CHEAT krem/koyu kırmızı");
-
-            // Pasif Roll dice: açık etiket + kilit metni ön eki.
-            Assert.GreaterOrEqual(StreetMiniTableView.LockedActionPrefix.IndexOf("Lock", System.StringComparison.Ordinal), 0);
-            AssertContrast(StreetMiniTableView.DisabledActionForeground, DisabledGreenBackground(), 4.5f,
-                "pasif Roll dice etiketi");
-            Assert.GreaterOrEqual(UiTheme.ContrastRatio(StreetMiniTableView.DisabledActionForeground,
-                DisabledGreenBackground()), 3f, "pasif etiket ≥3:1");
-        }
-
-        [Test]
-        public void A11y04_StreetInfoLineAndShellInfoCards_MeetContrast()
-        {
-            Assert.AreEqual(UiTheme.Light100, StreetMiniTableView.InfoForeground,
-                "bilgi satırı Light100 / Cream100");
-            AssertContrast(StreetMiniTableView.InfoForeground, UiTheme.Navy800, 7f, "bilgi satırı / Navy800");
-            AssertContrast(StreetMiniTableView.InfoForeground, UiTheme.Navy900, 7f, "bilgi satırı / Navy900");
-            AssertContrast(StreetMiniTableView.InfoForeground, UiTheme.Felt700, 4.5f, "bilgi satırı / çuha");
-
-            Color cardCream = UiTheme.Hex("F5EAD2");
-            Color measuredCard = UiTheme.Hex("EDDFC2");
-            Color measuredValueCard = UiTheme.Hex("E5D7BE");
-            Assert.AreEqual(UiTheme.Hex("4A3F32"), MiniTableTheme.InfoCardLabelInk);
-            Assert.AreEqual(UiTheme.Hex("175E3A"), MiniTableTheme.InfoCardPositiveInk);
-            AssertContrast(MiniTableTheme.InfoCardLabelInk, cardCream, 7f, "ShellInfo etiketi / krem kart");
-            AssertContrast(MiniTableTheme.InfoCardLabelInk, measuredCard, 7f, "ShellInfo etiketi / ölçülen kart");
-            AssertContrast(MiniTableTheme.InfoCardInk, measuredValueCard, 7f, "ShellInfo değeri / ölçülen kart");
-            AssertContrast(MiniTableTheme.InfoCardPositiveInk, measuredValueCard, 4.5f,
-                "3.15× koyu yeşil / ölçülen kart");
-            AssertContrast(MiniTableTheme.InfoCardPositiveInk, cardCream, 4.5f, "3.15× / krem kart");
-            AssertContrast(UiTheme.Red700, measuredValueCard, 4.5f, "Pays 0× kırmızı / kart");
-
-            Assert.AreEqual(18f, StreetMiniTableLayout.ShellInfoValueFontSize, 0.01f);
-            Assert.AreEqual(18f, StreetMiniTableLayout.ShellInfoLabelFontSize, 0.01f);
-            Assert.AreEqual(18f, MiniTableTheme.InfoCardValueFontSize, 0.01f);
-            Assert.AreEqual(18f, MiniTableTheme.InfoCardLabelFontSize, 0.01f);
-        }
-
         // ------------------------------------------------------------ A11Y18-05 ikincil kontrastlar
 
         [Test]
@@ -139,15 +77,22 @@ namespace HouseEdge.Tests.UXDEF
         // ------------------------------------------------------------ A11Y18-03 tipografi + taşma
 
         [Test]
+        public void A11y03_TutorialHintWrapsAndFitsWithoutTruncation()
+        {
+            // Eski Truncate + 500×56 kutu yerine 60 px yüksek kutu, 16 px tabanla 3 satır sığar.
+            Assert.That(TutorialController.HintRectHeight, Is.GreaterThanOrEqualTo(TutorialController.HintFontSizeMin * 1.2f * 3f - 0.5f),
+                "ipucu 3 satırı kesmeden alır");
+            Assert.That(TutorialController.HintRectTop + TutorialController.HintRectHeight, Is.LessThanOrEqualTo(76f),
+                "ipucu gövde metnine (y=76) binmez");
+            Assert.That(TutorialController.HintRectWidth, Is.GreaterThan(0f));
+        }
+
+        // ------------------------------------------------------------ A11Y18-06 hedef boyutları
+
+
+        [Test]
         public void A11y03_CriticalTextBasesRaised_AndBoxesFitLineHeight()
         {
-            // Sokak
-            Assert.That(StreetMiniTableLayout.InfoFontSize, Is.InRange(16f, 18f));
-            Assert.That(StreetMiniTableLayout.SubtitleFontSize, Is.GreaterThanOrEqualTo(16f));
-            Assert.That(StreetMiniTableLayout.ShellInfoValueFontSize, Is.GreaterThanOrEqualTo(18f));
-            Assert.That(StreetMiniTableLayout.ShellInfoLabelFontSize, Is.GreaterThanOrEqualTo(18f));
-            Assert.That(StreetMiniTableLayout.InfoText.Height, Is.GreaterThanOrEqualTo(
-                StreetMiniTableLayout.InfoFontSize * 1.2f), "bilgi satırı kutusu 18 px satır yüksekliğine yeter");
 
             // Karar kartı
             Assert.That(DecisionEventCard.ChoiceEffectFontSize, Is.InRange(16f, 17f));
@@ -194,30 +139,10 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
-        public void A11y03_TutorialHintWrapsAndFitsWithoutTruncation()
-        {
-            // Eski Truncate + 500×56 kutu yerine 60 px yüksek kutu, 16 px tabanla 3 satır sığar.
-            Assert.That(TutorialController.HintRectHeight, Is.GreaterThanOrEqualTo(TutorialController.HintFontSizeMin * 1.2f * 3f - 0.5f),
-                "ipucu 3 satırı kesmeden alır");
-            Assert.That(TutorialController.HintRectTop + TutorialController.HintRectHeight, Is.LessThanOrEqualTo(76f),
-                "ipucu gövde metnine (y=76) binmez");
-            Assert.That(TutorialController.HintRectWidth, Is.GreaterThan(0f));
-        }
-
-        // ------------------------------------------------------------ A11Y18-06 hedef boyutları
-
-        [Test]
         public void A11y06_TargetsMeet44px_AndLayoutsStayDisjoint()
         {
             Assert.AreEqual(44f, UiTheme.MinTouchTarget, 0.001f);
 
-            // Sokak
-            Assert.AreEqual(44f, StreetMiniTableLayout.CloseButton.Width, 0.01f);
-            Assert.AreEqual(44f, StreetMiniTableLayout.CloseButton.Height, 0.01f);
-            Assert.GreaterOrEqual(StreetMiniTableLayout.StartHandButton.Height, 44f);
-            Assert.GreaterOrEqual(StreetMiniTableLayout.CheatButton.Height, 44f);
-            Assert.GreaterOrEqual(StreetMiniTableLayout.BetMinusButton.Width, 44f);
-            Assert.GreaterOrEqual(StreetMiniTableLayout.BetMinusButton.Height, 44f);
 
             // PLAN X, toggle, sekmeler ve dikey bantlar
             Assert.AreEqual(44f, HudLayout.PlanCloseButtonWidth, 0.01f);

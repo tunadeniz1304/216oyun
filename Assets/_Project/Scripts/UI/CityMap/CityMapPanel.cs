@@ -1019,8 +1019,8 @@ namespace HouseEdge.UI
             return color;
         }
 
-        // H-02 (UX-A): $500 haritayı açar ama ilk mekân paketi (mekân + ilk masa)
-        // ayrıca yazılıdır. Mekân zaten varsa satır gizlenir (taşınma bağlamı).
+        // H-02 (UX-A): ilk mekân paketi (mekân + ilk masa) özet altında
+        // yazılıdır. Mekân zaten varsa satır gizlenir (taşınma bağlamı).
         // UX-E görsel harita paneliyle aynı özet alanında ikinci satırdır.
         private string AppendFirstVenuePackageLine(string summary)
         {

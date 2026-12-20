@@ -19,7 +19,6 @@ namespace HouseEdge.Core.Contracts
         public float StartingCustomerTrust = 50f;
         public float StartingCommissionerRelation = 20f;
         public int StartingCreditScore = 50;
-        public int StartingCheatSkill = 1;
         public int AttributePointsAtStart = 2;
         public int TotalNights = 60;
         public int NightSliceCount = 4;
@@ -27,7 +26,6 @@ namespace HouseEdge.Core.Contracts
         public int BaseCustomersTier1 = 8;
         public int BaseCustomersTier2 = 14;
         public int BaseCustomersTier3 = 22;
-        public int CityMapUnlockCash = 500;
         public float BaseHeatTier1 = 2f;
         public float BaseHeatTier2 = 4f;
         public float BaseHeatTier3 = 6f;
@@ -67,7 +65,6 @@ namespace HouseEdge.Core.Contracts
         public float SatisfactionDropPerToleranceExcess = 6f;
         public float SatisfactionComfortBonusPerPoint = 0.25f;
         public float SatisfactionSecurityBonusPerPoint = 0.2f;
-        public float StreetCaughtStakeLossRatio = 0.25f;
 
         /// <summary>
         /// Pasif mekân verimliliği (kesir; BALANCE passiveVenueEfficiency = 0,60).
@@ -108,31 +105,6 @@ namespace HouseEdge.Core.Contracts
         public float BarNetMarginFraction = 0.60f;
         public float BarServiceSatisfactionBonus = 2f;
         public float WaiterBarMultiplier = 1.25f;
-
-        // Bölüm 16.3: sokak fazı simülasyon sabitleri (WP9 hesap katsayılarıyla birlikte).
-        public int StreetVenueReadyCash = 3000;
-        public int StreetHandsPerNight = 12;
-        public float StreetBetFractionOfBankroll = 0.15f;
-        public int StreetBetMin = 10;
-        public int StreetBetMax = 400;
-        /// <summary>D-28 + BAL18-03: Kara Necmi'nin ufak işleri üst sınırı ($): el başına
-        /// $5 (StreetNightStipendCash / NecmiOddJobMinHands), 6 elde bu tutara ulaşır.</summary>
-        public int StreetNightStipendCash = 30;
-        public float StreetCheatSuccessChance = 0.72f;
-        public float StreetCheatCatchChancePerAttempt = 0.04f;
-        public float StreetCatchDifficultyRiskPerPoint = 0.015f;
-        public float StreetCatchBetRiskMax = 0.20f;
-        public float StreetCatchAttentionRiskMax = 0.15f;
-        public float StreetCatchSkillReductionMax = 0.12f;
-        public float StreetCatchReflexReductionMax = 0.10f;
-        public float StreetCatchFailSpike = 0.06f;
-        public float StreetCatchMinRisk = 0.01f;
-        public float StreetCatchMaxRisk = 0.85f;
-        public int StreetBetPerCoolPoint = 50;
-        public int StreetMaxHandsPerGamePerNight = 4;
-        public float StreetCheatPerfectBaseSeconds = 0.05f;
-        public float StreetCheatGoodBaseSeconds = 0.35f;
-        public float StreetCheatWindowScalePerSkill = 0.25f;
 
         // Bölüm 16.4: kalite etkisi, dayanıklılık ve personel katsayıları
         // (WP2: DealerLossPerMissingSkillPoint, PerformerAttractionBonus,
@@ -223,26 +195,12 @@ namespace HouseEdge.Core.Contracts
         public string DisplayNameEn = "";
         public int MinTier = 0;
         public int Wave = 1;
-        public bool IsStreetGame = false;
         public bool RequiresDealer = false;
         public bool CanBeRigged = false;
         public bool CanPlayerPlay = true;
         public float MinRtp = 0.85f;
         public float MaxRtp = 0.97f;
         public float DefaultRtp = 0.92f;
-
-        /// <summary>
-        /// Sokak oyunlarında oyun başına hile başarısı (kesir). Varsayılan Hi-Lo
-        /// değeridir (0,72); BALANCE Bölüm 3: Craps 0,75, Shell 0,60, HighCard 0,80.
-        /// </summary>
-        public float StreetCheatSuccessChance = 0.72f;
-
-        /// <summary>
-        /// Sokak oyunlarında başarılı hile denemesi başına yakalanma şansı (temel, kesir).
-        /// BAL18-04: Hi-Lo 0,04 · Craps 0,03 · Shell 0,065 (yüksek ödeme ölçeği ayrıca
-        /// uygulanır) · HighCard 0,025.
-        /// </summary>
-        public float StreetCatchChancePerAttempt = 0.04f;
         public List<RuleVariantData> RuleVariants = new List<RuleVariantData>();
         public List<SlotSymbolData> SlotSymbols = new List<SlotSymbolData>();
         public List<WheelSliceData> WheelSlices = new List<WheelSliceData>();
@@ -512,7 +470,6 @@ namespace HouseEdge.Core.Contracts
         /// <summary>CommissionerRelation ödül tutarı (örn. baskınsız 5 gece taşı +10).</summary>
         public int RewardCommissionerRelation = 0;
         public int RewardAttributePoints = 0;
-        public int RewardCheatSkill = 0;
         public string RewardFeatureId = "";
         public string RewardTitleId = "";
     }

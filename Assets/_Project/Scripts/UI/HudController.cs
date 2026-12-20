@@ -80,39 +80,18 @@ namespace HouseEdge.UI
         private Image _nightIcon;
         private GameObject _pausedBadgeObject;
         // H-17: hız kontrolleri + Tables (araç çubuğu 5. öğesi) yalnız mekân
-        // gecesi açıkken görünür/etkin; sokak ve CityMap'te gizlenir.
+        // gecesi açıkken görünür/etkin; CityMap'te gizlenir. D-29: Tables
+        // düğmesi (oyuncu mini oyunları) kalktı, nesnesi hep gizli tutulur.
         private GameObject _speedControlsObject;
         private GameObject _tablesButtonObject;
         private Button _pauseButton;
         private Button _speed1Button;
         private Button _speed2Button;
         private Button _speed3Button;
-        // HCI18-10: sokak mini masa modalı açıkken üst HUD/Objectives/araç çubuğu
-        // karartılır ve tıklamaları engellenir; masa kapanınca eski haline döner.
-        public const float StreetModalDimAlpha = 0.32f;
-        private CanvasGroup _modalDimGroup;
-        private bool _modalDimmed;
 
         private GameSession _session;
         private NightController _nightController;
         private MilestoneManager _milestoneManager;
-
-        /// <summary>HCI18-10: sokak mini masa modalı açıkken HUD'u karartır/kilitler.</summary>
-        public void SetStreetModalDim(bool dimmed)
-        {
-            if (_modalDimmed == dimmed && _modalDimGroup != null) return;
-            _modalDimmed = dimmed;
-            if (_modalDimGroup == null)
-            {
-                _modalDimGroup = GetComponent<CanvasGroup>();
-                if (_modalDimGroup == null) _modalDimGroup = gameObject.AddComponent<CanvasGroup>();
-            }
-            _modalDimGroup.alpha = dimmed ? StreetModalDimAlpha : 1f;
-            _modalDimGroup.interactable = !dimmed;
-            _modalDimGroup.blocksRaycasts = !dimmed;
-        }
-
-        public bool IsStreetModalDimmed { get { return _modalDimmed; } }
 
         public void Bind(GameSession session, NightController nightController, MilestoneManager milestoneManager)
         {
@@ -137,14 +116,6 @@ namespace HouseEdge.UI
             UiLookup.FindButton(transform, "SpeedControls/Speed1Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(1); });
             UiLookup.FindButton(transform, "SpeedControls/Speed2Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(2); });
             UiLookup.FindButton(transform, "SpeedControls/Speed3Button", delegate { AudioManager.Click(); if (IsVenueNightOpen() && _nightController != null) _nightController.SetSpeedKey(3); });
-            UiLookup.FindButton(transform, "MiniGameButton", delegate
-            {
-                if (!IsVenueNightOpen()) return;
-                AudioManager.Click();
-                var host = FindAnyObjectByType<MiniGamePlayerHost>(FindObjectsInactive.Include);
-                if (host != null) host.Open();
-                else if (_session != null) _session.ShowToast("No tables here.");
-            });
             UiLookup.FindButton(transform, "BottomToolbar/ToolbarBuildButton", OnBuildClicked);
             UiLookup.FindButton(transform, "BottomToolbar/ToolbarHireButton", OnHireClicked);
             UiLookup.FindButton(transform, "BottomToolbar/ToolbarFinanceButton", OnFinanceClicked);
@@ -294,7 +265,7 @@ namespace HouseEdge.UI
 
             // B8: nakit değişimi 0.6/1.0 sn eski→yeni yuvarlanır; jeton uçuşu
             // sırasında son jeton varana dek (OnCoinFlyArrived) ertelenir.
-            // V55: sokakta jeton uçuşu yoksa eski anlık eşitleme korunur.
+            // V55: jeton uçuşu yoksa eski anlık eşitleme korunur.
             if (_cashDeferralActive)
             {
                 _cashDeferralDirty = true;
@@ -324,7 +295,8 @@ namespace HouseEdge.UI
             bool showControls = HudTextFormatter.ShowVenueNightControls(
                 state.CurrentMode, state.CurrentPhase);
             SetObjectActive(_speedControlsObject, showControls);
-            SetObjectActive(_tablesButtonObject, showControls);
+            // D-29: oyuncu masaya oturmaz; eski prefab'daki Tables dugmesi gizli kalir.
+            SetObjectActive(_tablesButtonObject, false);
             RefreshSpeedText();
             RefreshGoals(state);
         }
@@ -375,7 +347,8 @@ namespace HouseEdge.UI
             if (sceneName == "CityMap" || sceneName == "CityMapScene") return "CITY MAP · " + state.CurrentPhase.ToString().ToUpperInvariant();
             if (sceneName == "Venue" || sceneName == "VenueScene") return "VENUE · " + state.CurrentPhase.ToString().ToUpperInvariant();
             if (sceneName == "CareerSummary") return "CAREER SUMMARY";
-            return "STREET · " + state.CurrentPhase.ToString().ToUpperInvariant();
+            // D-29: sokak sahnesi yok; mekan oncesi HUD sehir haritasidir.
+            return "CITY MAP · " + state.CurrentPhase.ToString().ToUpperInvariant();
         }
 
         private static void SetObjectActive(GameObject obj, bool active)
@@ -434,33 +407,17 @@ namespace HouseEdge.UI
             bool firstRowComplete = false;
             IContentCatalog catalog = _session != null ? _session.Catalog : null;
             BalanceConfigData balance = catalog != null ? catalog.Balance : null;
-            int threshold = GoalProgress.GetCityMapUnlockCash(balance);
             int cash = state.Resources != null ? state.Resources.Cash : 0;
             bool hasVenue = GoalProgress.HasOwnedVenue(state);
             if (!hasVenue)
             {
-                // Kompakt satırlar (339 px krem kart, BUG-R5-07 taşma düzeltmesi):
-                // "Map: $200 / $500 · $300 to go" / "First venue: $1,700 to go".
-                bool unlocked = BuildCityMapService.IsUnlocked(state, balance);
-                string progress = GoalProgress.FormatHudMapGoal(cash, threshold, unlocked);
-                if (unlocked)
-                {
-                    lines.Add(progress);
-                    bulletColors.Add(UiTheme.Green700);
-                    firstRowComplete = true;
-                }
-                else
-                {
-                    lines.Add(progress);
-                    bulletColors.Add(UiTheme.Gold500);
-                }
                 int venueTarget = GoalProgress.GetFirstVenuePriceCash(catalog) + GoalProgress.GetFirstTablePriceCash(catalog);
                 int venueToGo = Mathf.Max(0, venueTarget - cash);
                 lines.Add(venueToGo <= 0
                     ? "First venue: READY"
                     : "First venue: " + HudTextFormatter.FormatCash(venueToGo) + " to go");
                 bulletColors.Add(venueToGo <= 0 ? UiTheme.Green700 : UiTheme.Gold500);
-                fill = GoalProgress.ProgressFraction(cash, threshold);
+                fill = GoalProgress.ProgressFraction(cash, venueTarget);
             }
             else
             {
@@ -477,8 +434,6 @@ namespace HouseEdge.UI
                     {
                         MilestoneDefinitionData goal = goals[i];
                         if (goal == null || IsCompleted(state, goal.Id)) continue;
-                        // $500 taşı GoalProgress satırıyla aynı bilgidir; tekrarlama.
-                        if (!hasVenue && goal.Id == MilestoneDefinitions.IdCash500) continue;
                         float current = CurrentGoalValue(state, goal.Id);
                         string name = string.IsNullOrEmpty(goal.DisplayNameEn)
                             ? HudTextFormatter.HumanizeId(goal.Id) : goal.DisplayNameEn;
@@ -534,13 +489,13 @@ namespace HouseEdge.UI
         }
 
         /// <summary>
-        /// Sokakta kasa anlık güncellenmeli (rapor ve alt panel ile birebir);
-        /// mekân gecesinde sayı popu animasyonu serbest kalır (V55).
+        /// Mekân gecesinde sayı popu animasyonu serbest kalır (V55); D-29 ile
+        /// anlık kasa eşitlemesi isteyen sokak modu kalktı.
         /// B8: jeton uçuşlu kazançlarda son jeton varınca sayaç yuvarlanır.
         /// </summary>
         public static bool ShouldSnapCashToState(NightMode mode)
         {
-            return mode == NightMode.Street;
+            return false;
         }
 
         // ------------------------------------------------------------------
@@ -584,7 +539,7 @@ namespace HouseEdge.UI
             SyncCashExternalText();
             if (dirty)
             {
-                // Sokakta da jetonla gelen kazanç yuvarlanır (V55 snap'i uçuşsuz
+                // Jetonla gelen kazanç yuvarlanır (V55 snap'i uçuşsuz
                 // değişimlerde geçerli).
                 ApplyCashTarget(state.Resources.Cash, false, amount > 0);
             }

@@ -187,7 +187,7 @@ namespace HouseEdge.Editor
             licensedText.textWrappingMode = TextWrappingModes.NoWrap;
             licensedText.verticalAlignment = VerticalAlignmentOptions.Middle;
             PlaceTopLeft(licensedText.transform, 66f, 16f, 145f, 32f);
-            var tierText = MakeTextRole(ctx, licensed.transform, "TierText", "STREET", TextRole.Caption,
+            var tierText = MakeTextRole(ctx, licensed.transform, "TierText", "CITY MAP", TextRole.Caption,
                 TextAlignmentOptions.Left, PanelVariant.Cream, UiTheme.InkGold);
             tierText.enableAutoSizing = true;
             tierText.fontSizeMax = UiTheme.CaptionFontSize;
@@ -350,12 +350,11 @@ namespace HouseEdge.Editor
             if (kenneyActive) ApplyKenneySlice(toolbar, kenneyPanel, Color.white);
             PlaceTopLeft(toolbar.transform, HudLayout.ToolbarLeft, HudLayout.ToolbarTop,
                 HudLayout.ToolbarWidth, HudLayout.ToolbarHeight);
-            // 5. öğe "Tables" (MiniGameButton): mekân gecesinde masa host'unu açar;
-            // AutoPlaySmoke/mevcut akış bu isimle butonu arar.
-            string[] toolNames = { "ToolbarBuildButton", "ToolbarHireButton", "ToolbarFinanceButton", "ToolbarStatsButton", "MiniGameButton" };
-            string[] toolIcons = { UiTheme.HudToolBuildIconKey, UiTheme.HudToolHireIconKey, UiTheme.HudToolFinanceIconKey, UiTheme.HudToolStatsIconKey, "icon_ai_event_roulette_a" };
-            string[] toolFallbacks = { "icon_ai_event_wrench_a", "icon_ai_handshake_a", "icon_ai_cash_a", "icon_ai_star_a", "icon_ai_card_a" };
-            string[] toolLabels = { "Build", "Hire", "Finance", "Stats", "Tables" };
+            // D-29: oyuncu masaya oturmadigi icin eski 5. oge "Tables" (MiniGameButton) yok.
+            string[] toolNames = { "ToolbarBuildButton", "ToolbarHireButton", "ToolbarFinanceButton", "ToolbarStatsButton" };
+            string[] toolIcons = { UiTheme.HudToolBuildIconKey, UiTheme.HudToolHireIconKey, UiTheme.HudToolFinanceIconKey, UiTheme.HudToolStatsIconKey };
+            string[] toolFallbacks = { "icon_ai_event_wrench_a", "icon_ai_handshake_a", "icon_ai_cash_a", "icon_ai_star_a" };
+            string[] toolLabels = { "Build", "Hire", "Finance", "Stats" };
             for (int i = 0; i < toolNames.Length; i++)
             {
                 var toolObj = Child(toolbar.transform, toolNames[i], typeof(RectTransform), typeof(Image), typeof(Button));

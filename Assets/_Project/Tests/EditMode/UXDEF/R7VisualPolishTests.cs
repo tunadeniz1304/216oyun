@@ -177,7 +177,7 @@ namespace HouseEdge.Tests.UXDEF
         public void CityMap_ForSaleYouPin_StillClearOfBubbleAndPins()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(3000, false);
+            GameState state = Wp4TestData.MakePreVenueState(3000);
             IReadOnlyList<CityMapPin> pins = CityMapPinCatalog.GetPins(state, catalog);
             Assert.That(pins.Count, Is.GreaterThanOrEqualTo(4));
             int you = 0;

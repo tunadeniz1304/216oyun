@@ -107,7 +107,7 @@ namespace HouseEdge.Tests.UXDEF
                 PlayerErrorMessages.VenueFailure("missing_manager"));
             Assert.AreEqual("You can't relocate there yet — move up one tier at a time.",
                 PlayerErrorMessages.RelocationFailure("tier_skip"));
-            Assert.AreEqual("That move isn't available right now.", PlayerErrorMessages.StreetActionUnavailable);
+            Assert.AreEqual("That move isn't available right now.", PlayerErrorMessages.GenericUnavailable);
             Assert.AreEqual("You can't take this venue yet — assign a manager to it first.",
                 CityMapPanel.FormatPreviewFailure("missing_manager"));
 
@@ -123,13 +123,7 @@ namespace HouseEdge.Tests.UXDEF
                 "tier_skip", "already_owned", "city_map_locked", "rival_venue", "locked",
                 "unknown_venue", "invalid_argument", "unknown_venue_code"
             };
-            string[] nightCodes = { "not_configured", "simulator_missing", "game_over", "street_mode", "not_in_plan_phase" };
-            string[] streetCodes =
-            {
-                "game_closed_tonight", "hand_limit_reached", "night_hand_limit_reached",
-                "bet_below_minimum", "bet_above_limit", "session_unavailable", "night_not_begun",
-                "not_street_mode", "invalid_street_game", "state_missing", "unknown_street_reason"
-            };
+            string[] nightCodes = { "not_configured", "simulator_missing", "game_over", "no_active_venue", "not_in_plan_phase" };
             Regex rawKey = new Regex("[a-z]+_[a-z_]+", RegexOptions.CultureInvariant);
             for (int i = 0; i < debtCodes.Length; i++)
                 AssertClean(PlayerErrorMessages.LoanFailure(debtCodes[i]), debtCodes[i], rawKey);
@@ -141,8 +135,6 @@ namespace HouseEdge.Tests.UXDEF
             }
             for (int i = 0; i < nightCodes.Length; i++)
                 AssertClean(PlayerErrorMessages.NightFailure(nightCodes[i]), nightCodes[i], rawKey);
-            for (int i = 0; i < streetCodes.Length; i++)
-                AssertClean(PlayerErrorMessages.StreetReason(streetCodes[i]), streetCodes[i], rawKey);
 
             // Hazir pin kilit cumlesi (bosluklu) aynen korunur.
             Assert.AreEqual("Locked - needs Tier 2", PlayerErrorMessages.VenueFailure("Locked - needs Tier 2"));
@@ -166,7 +158,6 @@ namespace HouseEdge.Tests.UXDEF
             {
                 "Assets/_Project/Scripts/UI/PlanPanelController.cs",
                 "Assets/_Project/Scripts/UI/CityMap/CityMapPanel.cs",
-                "Assets/_Project/Scripts/UI/Street/StreetPlayPanel.cs",
                 "Assets/_Project/Scripts/Managers/NightController.cs"
             };
             string[] forbidden =

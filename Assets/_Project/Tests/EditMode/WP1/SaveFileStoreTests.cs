@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using HouseEdge.Core;
 using HouseEdge.Core.Contracts;
 using NUnit.Framework;
@@ -386,7 +387,6 @@ namespace HouseEdge.Tests.WP1
             GameState state = GameStateFactory.CreateNewGame();
             state.NightNumber = 5;
             state.Resources.Cash = 2200;
-            state.Player.CheatSkill = 2;
             state.Career.NightsPlayed = 4;
             state.Milestones.Add(new MilestoneProgressState { MilestoneId = "cash_500_street", IsCompleted = true, CompletedNight = 1 });
 
@@ -408,7 +408,6 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(3, loadedEnvelope.SchemaVersion);
             Assert.AreEqual(5, loaded.NightNumber);
             Assert.AreEqual(2200, loaded.Resources.Cash);
-            Assert.AreEqual(2, loaded.Player.CheatSkill);
             Assert.AreEqual(4, loaded.Career.NightsPlayed);
             Assert.IsNotNull(FindMilestone(loaded, "cash_500_street"));
             // Yuklenen kayit dosyaya dokunmaz.
@@ -424,7 +423,7 @@ namespace HouseEdge.Tests.WP1
             envelope.SchemaVersion = 1;
             envelope.SavedNight = state.NightNumber;
             envelope.State = state;
-            File.WriteAllText(_path, _serializer.Serialize(envelope));
+            File.WriteAllText(_path, InjectLegacyStreetFields(_serializer.Serialize(envelope)));
 
             SaveFileStore store = new SaveFileStore(_path, _serializer);
             GameState loaded;
@@ -454,6 +453,79 @@ namespace HouseEdge.Tests.WP1
         }
 
         [Test]
+        public void MigrateV2ToV3_LegacyStreetJson_IsIgnoredAndNotWrittenBack()
+        {
+            GameState state = CreateStreetStageV2State();
+            WriteV2Envelope(state);
+            StringAssert.Contains("\"CheatSkill\"", File.ReadAllText(_path), "test girdisi eski alanlari icermeli");
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            GameState loaded;
+            Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
+            Assert.IsTrue(store.TrySave(loaded), store.LastError);
+            string rewritten = File.ReadAllText(_path);
+            StringAssert.DoesNotContain("\"Street\"", rewritten);
+            StringAssert.DoesNotContain("CheatSkill", rewritten);
+            StringAssert.DoesNotContain("SuccessfulStreetCheats", rewritten);
+        }
+
+        [Test]
+        public void LoadV3Save_LegacyStreetModeValue_NormalizesToVenue()
+        {
+            // M01 1. paketin yazdigi v3 mekan oncesi kayit NightMode 0 tasiyabilir.
+            GameState state = GameStateFactory.CreateNewGame();
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            Assert.IsTrue(store.TrySave(state), store.LastError);
+            // Kaydetme normalize eder; eski 0 degerini dosyaya elle geri yaz.
+            string json = File.ReadAllText(_path);
+            json = Regex.Replace(json, "\"CurrentMode\"(\\s*):(\\s*)1\\b", "\"CurrentMode\"$1:${2}0");
+            json = Regex.Replace(json, "\"Mode\"(\\s*):(\\s*)1\\b", "\"Mode\"$1:${2}0");
+            File.WriteAllText(_path, json);
+            Assert.IsTrue(Regex.IsMatch(json, "\"CurrentMode\"\\s*:\\s*0\\b"), "eski deger 0 yazilmali");
+            Assert.AreEqual((NightMode)0, LegacyStreetMode);
+
+            GameState loaded;
+            Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
+            Assert.AreEqual(NightMode.Venue, loaded.CurrentMode);
+            Assert.AreEqual(NightMode.Venue, loaded.TonightPlan.Mode);
+            Assert.IsTrue(GameStateValidator.IsBeforeFirstVenue(loaded));
+            Assert.AreEqual(SceneNames.CityMap, SceneFlow.SceneForGame(loaded));
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(1, 1)]
+        [TestCase(5, 1)]
+        [TestCase(6, 1)]
+        [TestCase(7, 2)]
+        [TestCase(11, 6)]
+        [TestCase(12, 7)]
+        public void Migrate2To3_RemapsTutorialStepPastRemovedStreetSteps(int oldIndex, int expected)
+        {
+            GameState state = CreateStreetStageV2State();
+            state.Flags.Add(new FlagState { Key = "tutorial_step", IntValue = oldIndex });
+            SaveEnvelope envelope = new SaveEnvelope();
+            envelope.SchemaVersion = 2;
+            envelope.SavedNight = 5;
+            envelope.State = state;
+
+            Assert.IsTrue(SaveFileStore.Migrate2To3(envelope));
+            Assert.AreEqual(expected, FindFlag(state, "tutorial_step").IntValue);
+        }
+
+        [Test]
+        public void Migrate2To3_KeepsFirstVenueMilestone()
+        {
+            GameState state = CreateStreetStageV2State();
+            SaveEnvelope envelope = new SaveEnvelope();
+            envelope.SchemaVersion = 2;
+            envelope.SavedNight = 5;
+            envelope.State = state;
+
+            Assert.IsTrue(SaveFileStore.Migrate2To3(envelope));
+            Assert.IsNotNull(FindMilestone(state, "first_venue"), "first_venue kilometre tasi kalir (D-29 karari)");
+        }
+
+        [Test]
         public void Migrate2To3_NullEnvelopeOrState_IsDeclined()
         {
             Assert.IsFalse(SaveFileStore.Migrate2To3(null));
@@ -474,8 +546,9 @@ namespace HouseEdge.Tests.WP1
             state.SchemaVersion = 2;
             state.NightNumber = 5;
             state.Resources.Cash = 450;
-            state.CurrentMode = NightMode.Street;
-            state.Street.IsCityMapUnlocked = false;
+            // v2 sokak gecesi: NightMode 0 (D-29 ile enum'dan kalkti).
+            state.CurrentMode = LegacyStreetMode;
+            state.TonightPlan.Mode = LegacyStreetMode;
             state.Career.NightsPlayed = 4;
             state.Career.TotalProfitLifetime = 250;
             state.PendingDecisionEventId = "necmi_street_offer";
@@ -485,13 +558,6 @@ namespace HouseEdge.Tests.WP1
 
         private static void AddStreetLeftovers(GameState state)
         {
-            state.Street.ClosedGameIds.Add("shell_game");
-            state.Street.ClosedUntilNight = 9;
-            state.Street.CashEarnedTonight = 120;
-            state.Street.HandsPlayedTonight = 7;
-            state.Player.CheatSkill = 3;
-            state.Career.SuccessfulStreetCheats = 2;
-            state.Career.StreetTimesCaught = 1;
             state.Debts.Add(new DebtState
             {
                 DebtId = "iou_necmi",
@@ -510,17 +576,32 @@ namespace HouseEdge.Tests.WP1
             state.Flags.Add(new FlagState { Key = "milestone_completed_street_cheats_3", BoolValue = true, IntValue = 4 });
         }
 
+        private static readonly NightMode LegacyStreetMode = (NightMode)0;
+
+        /// <summary>
+        /// v2 JSON'unda olup D-29 ile sozlesmeden kalkan alanlari (GameState.Street,
+        /// Player.CheatSkill, sokak kariyer sayaclari) eski kayit gibi yazar.
+        /// </summary>
+        private static string InjectLegacyStreetFields(string json)
+        {
+            json = Regex.Replace(json, "\"Career\"\\s*:\\s*\\{", delegate (Match m)
+            {
+                return "\"Street\": { \"IsCityMapUnlocked\": false, \"ClosedGameIds\": [\"shell_game\"], "
+                    + "\"ClosedUntilNight\": 9, \"CashEarnedTonight\": 120, \"HandsPlayedTonight\": 7 },\n"
+                    + m.Value + " \"SuccessfulStreetCheats\": 2, \"StreetTimesCaught\": 1,";
+            });
+            json = Regex.Replace(json, "\"Player\"\\s*:\\s*\\{", delegate (Match m)
+            {
+                return m.Value + " \"CheatSkill\": 3,";
+            });
+            return json;
+        }
+
         private static void AssertStreetDataCleared(GameState state)
         {
-            Assert.IsNotNull(state.Street);
-            Assert.AreEqual(0, state.Street.ClosedGameIds.Count);
-            Assert.AreEqual(0, state.Street.ClosedUntilNight);
-            Assert.AreEqual(0, state.Street.CashEarnedTonight);
-            Assert.AreEqual(0, state.Street.HandsPlayedTonight);
-            Assert.IsTrue(state.Street.IsCityMapUnlocked, "D-29: harita kilidi yok");
-            Assert.AreEqual(1, state.Player.CheatSkill);
-            Assert.AreEqual(0, state.Career.SuccessfulStreetCheats);
-            Assert.AreEqual(0, state.Career.StreetTimesCaught);
+            // Street/CheatSkill/sokak sayaclari sozlesmede yok; eski NightMode 0 Venue'ya doner.
+            Assert.AreEqual(NightMode.Venue, state.CurrentMode);
+            Assert.AreEqual(NightMode.Venue, state.TonightPlan.Mode);
             foreach (DebtState debt in state.Debts)
             {
                 Assert.AreNotEqual(DebtSource.IOU, debt.Source, "IOU borcu kalmamali");
@@ -556,7 +637,7 @@ namespace HouseEdge.Tests.WP1
             envelope.SlotId = SaveSlots.Autosave;
             envelope.SavedAtUtc = "2026-12-01T00:00:00.0000000Z";
             envelope.State = state;
-            File.WriteAllText(_path, _serializer.Serialize(envelope));
+            File.WriteAllText(_path, InjectLegacyStreetFields(_serializer.Serialize(envelope)));
         }
 
         private void WriteEnvelopeWithVersion(int version)
@@ -604,8 +685,6 @@ namespace HouseEdge.Tests.WP1
             state.Player.PerkIds.Add("police_friend");
             state.Flags.Add(new FlagState { Key = "story_flag", BoolValue = true, IntValue = 2 });
             state.UnlockedFeatureIds.Add("city_map");
-            state.Street.ClosedGameIds.Add("hi_lo");
-            state.Street.CashEarnedTonight = 80;
 
             VenueInstanceState venue = new VenueInstanceState();
             venue.InstanceId = "venue_1";

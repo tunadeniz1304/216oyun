@@ -17,15 +17,12 @@ MonoBehaviour:
   DisplayNameEn: Roulette
   MinTier: 1
   Wave: 1
-  IsStreetGame: 0
   RequiresDealer: 1
   CanBeRigged: 1
   CanPlayerPlay: 1
   MinRtp: 0.94736844
   MaxRtp: 0.972973
   DefaultRtp: 0.972973
-  StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.04
   RuleVariants:
   - Id: roulette_european
     DisplayNameEn: European (single zero)

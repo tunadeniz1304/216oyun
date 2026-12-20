@@ -263,54 +263,6 @@ namespace HouseEdge.Tests.UXDEF
         // ==================================================================
 
         [Test]
-        public void A11ySettings_RoundTripThroughPlayerPrefs_WithHeKeys()
-        {
-            Assert.AreEqual(0, A11ySettings.TextScaleOption);
-            Assert.AreEqual(1f, A11ySettings.TextScale, 0.0001f);
-            Assert.IsFalse(A11ySettings.ReduceMotion);
-            Assert.IsFalse(A11ySettings.Colorblind);
-            Assert.AreEqual(0, A11ySettings.AssistOption);
-
-            A11ySettings.TextScaleOption = 2;
-            A11ySettings.ReduceMotion = true;
-            A11ySettings.Colorblind = true;
-            A11ySettings.AssistOption = 2;
-
-            Assert.AreEqual(2, PlayerPrefs.GetInt("he_a11y_text_scale", -1));
-            Assert.AreEqual(1, PlayerPrefs.GetInt("he_a11y_reduce_motion", -1));
-            Assert.AreEqual(1, PlayerPrefs.GetInt("he_a11y_colorblind", -1));
-            Assert.AreEqual(2, PlayerPrefs.GetInt("he_a11y_assist", -1));
-            Assert.AreEqual(1.30f, A11ySettings.TextScale, 0.0001f);
-            Assert.IsTrue(A11ySettings.ReduceMotion);
-            Assert.IsTrue(A11ySettings.Colorblind);
-            Assert.AreEqual(A11ySettings.AssistMode.Slow, A11ySettings.Assist);
-            Assert.AreEqual(1.5f, A11ySettings.AssistBarPeriodMultiplier, 0.0001f);
-            Assert.AreEqual(1f, A11ySettings.AssistWindowMultiplier, 0.0001f);
-
-            A11ySettings.AssistOption = 1;
-            Assert.AreEqual(1.5f, A11ySettings.AssistWindowMultiplier, 0.0001f);
-            Assert.AreEqual(1f, A11ySettings.AssistBarPeriodMultiplier, 0.0001f);
-
-            A11ySettings.TextScaleOption = 99;
-            Assert.AreEqual(2, A11ySettings.TextScaleOption, "secenek siniri kirpilir");
-            A11ySettings.AssistOption = -5;
-            Assert.AreEqual(0, A11ySettings.AssistOption);
-        }
-
-        [Test]
-        public void A11ySettings_ClampsAndFormatsLabels()
-        {
-            Assert.AreEqual("100%", A11ySettings.FormatTextScaleOption(0));
-            Assert.AreEqual("115%", A11ySettings.FormatTextScaleOption(1));
-            Assert.AreEqual("130%", A11ySettings.FormatTextScaleOption(2));
-            Assert.AreEqual("Normal", A11ySettings.FormatAssistOption(0));
-            Assert.AreEqual("Wide", A11ySettings.FormatAssistOption(1));
-            Assert.AreEqual("Slow", A11ySettings.FormatAssistOption(2));
-            Assert.AreEqual(1.15f, A11ySettings.TextScaleFactors[1], 0.0001f);
-            Assert.AreEqual(1.30f, A11ySettings.TextScaleFactors[2], 0.0001f);
-        }
-
-        [Test]
         public void TextScale_AppliesMultiplierToFontAndAutoSizeBounds_Idempotently()
         {
             var obj = new GameObject("ScaledText", typeof(RectTransform));
@@ -524,95 +476,9 @@ namespace HouseEdge.Tests.UXDEF
             Assert.IsFalse(string.IsNullOrEmpty(UiA11y.GlyphDown));
         }
 
-        [Test]
-        public void ColorblindPalette_AffectsDecisionChips_Actions_SaveSlots_AndKeepsGlyphs()
-        {
-            var positiveEntry = new DecisionEffectPreviewEntry
-            {
-                Resource = ResourceKind.Cash, Label = "Cash", SignedText = "+$150",
-                IsPositive = true, Amount = 150f
-            };
-            var negativeEntry = new DecisionEffectPreviewEntry
-            {
-                Resource = ResourceKind.Cash, Label = "Cash", SignedText = "",
-                IsPositive = false, Amount = -150f
-            };
-            Color originalPositive = new Color32(0x7b, 0xe4, 0x95, 0xff);
-            Color originalNegative = new Color32(0xff, 0x8a, 0x7a, 0xff);
-            Assert.AreEqual(originalPositive, DecisionEventCard.EffectEntryColor(positiveEntry));
-            Assert.AreEqual(originalNegative, DecisionEventCard.EffectEntryColor(negativeEntry));
-
-            A11ySettings.Colorblind = true;
-            Assert.AreEqual(UiA11y.ColorblindBlue, DecisionEventCard.EffectEntryColor(positiveEntry));
-            Assert.AreEqual(UiA11y.ColorblindOrange, DecisionEventCard.EffectEntryColor(negativeEntry));
-            StringAssert.Contains(UiA11y.GlyphNegative, DecisionEventCard.EffectEntryText(negativeEntry),
-                "renk korlugu modunda isaret sembolu zorlanir");
-            Assert.AreEqual(UiA11y.ColorblindBlueFill, StreetMiniTableView.ActionButtonBackground("Higher"));
-            Assert.AreEqual(UiA11y.ColorblindAmberFill, StreetMiniTableView.ActionButtonBackground("Lower"));
-            AssertContrast(StreetMiniTableView.ActionButtonForeground("Higher"),
-                StreetMiniTableView.ActionButtonBackground("Higher"), 4.5f, "Higher butonu CVD");
-            AssertContrast(StreetMiniTableView.ActionButtonForeground("Lower"),
-                StreetMiniTableView.ActionButtonBackground("Lower"), 4.5f, "Lower butonu CVD");
-            Assert.AreEqual(UiA11y.ColorblindAmberFill, UiGameCards.ChipBackground(ChipTone.Red));
-            Assert.AreEqual(UiA11y.ColorblindBlueFill, UiGameCards.ChipBackground(ChipTone.Green));
-            Assert.AreEqual(UiA11y.ColorblindBlueOnLight,
-                UiA11y.SemanticColor(PlanPanelSkin.ReadinessOkMedal));
-
-            // 23_save_slots: negatif kasa cipi daima uyari tonu + kalici sembol tasir (HCI18-04).
-            Assert.AreEqual(ChipTone.Red, SaveSlotsPanel.CashChipTone(-9251));
-            Assert.AreEqual(ChipTone.Green, SaveSlotsPanel.CashChipTone(78038));
-            Assert.AreEqual("$78,038", SaveSlotsPanel.FormatCashChip(78038));
-            StringAssert.StartsWith(SaveSlotsPanel.NegativeCashGlyph, SaveSlotsPanel.FormatCashChip(-9251));
-            Assert.IsTrue(StreetMiniTableView.ActionButtonBackground("Lower") != UiTheme.Red600);
-
-            A11ySettings.Colorblind = false;
-            Assert.AreEqual(UiTheme.Green500, StreetMiniTableView.ActionButtonBackground("Higher"));
-            Assert.AreEqual(UiTheme.Red600, StreetMiniTableView.ActionButtonBackground("Lower"));
-            Assert.AreEqual(ChipTone.Red, SaveSlotsPanel.CashChipTone(-1), "sembol/tone ayardan bagimsiz");
-        }
-
         // ==================================================================
         // A11Y18-02: Cheat/Reflex Assist
         // ==================================================================
-
-        [Test]
-        public void AssistTiming_NormalWideSlow_ScaleWindowsAndBarPeriod()
-        {
-            Assert.AreEqual(0, A11ySettings.AssistOption);
-            Assert.AreEqual(StreetCheatTiming.GoodBaseSeconds, StreetCheatTiming.GetGoodWindow(1), 0.0001f);
-            Assert.AreEqual(StreetCheatTiming.PerfectBaseSeconds, StreetCheatTiming.GetPerfectWindow(1), 0.0001f);
-            Assert.AreEqual(StreetCheatTiming.HiLoBarPeriodSeconds, StreetCheatTiming.EffectiveBarPeriodSeconds, 0.0001f);
-
-            // Wide: +%50 zaman penceresi, cubuk periyodu ayni.
-            A11ySettings.Assist = A11ySettings.AssistMode.Wide;
-            Assert.AreEqual(StreetCheatTiming.GoodBaseSeconds * 1.5f, StreetCheatTiming.GetGoodWindow(1), 0.0001f);
-            Assert.AreEqual(StreetCheatTiming.PerfectBaseSeconds * 1.5f, StreetCheatTiming.GetPerfectWindow(1), 0.0001f);
-            Assert.AreEqual(StreetCheatTiming.HiLoBarPeriodSeconds, StreetCheatTiming.EffectiveBarPeriodSeconds, 0.0001f);
-            ReflexChallengeConfig wideCfg = StreetGameRules.BuildReflexConfig(GameKind.HiLo, 1);
-            Assert.AreEqual(StreetCheatTiming.GoodBaseSeconds * 1.5f, wideCfg.GoodWindowSeconds, 0.0001f);
-
-            // Slow: bar periyodu x1.5, pencere normal.
-            A11ySettings.Assist = A11ySettings.AssistMode.Slow;
-            Assert.AreEqual(StreetCheatTiming.GoodBaseSeconds, StreetCheatTiming.GetGoodWindow(1), 0.0001f);
-            Assert.AreEqual(StreetCheatTiming.HiLoBarPeriodSeconds * 1.5f,
-                StreetCheatTiming.EffectiveBarPeriodSeconds, 0.0001f);
-            ReflexChallengeConfig slowCfg = StreetGameRules.BuildReflexConfig(GameKind.HiLo, 1);
-            Assert.AreEqual(StreetCheatTiming.HiLoBarPeriodSeconds * 1.5f * StreetCheatTiming.HiLoBarTargetPosition,
-                slowCfg.TargetSeconds, 0.0001f);
-
-            var viewObj = new GameObject("ReflexView", typeof(RectTransform));
-            try
-            {
-                ReflexKeyboardView view = viewObj.AddComponent<ReflexKeyboardView>();
-                Assert.AreEqual(3f, view.BarPeriodSeconds, 0.0001f, "Slow cubuk periyodu 3 sn");
-                A11ySettings.Assist = A11ySettings.AssistMode.Normal;
-                Assert.AreEqual(2f, view.BarPeriodSeconds, 0.0001f);
-            }
-            finally
-            {
-                Object.DestroyImmediate(viewObj);
-            }
-        }
 
         // ==================================================================
         // Ayarlar paneli layout + runtime ACCESSIBILITY bolumu
@@ -661,6 +527,47 @@ namespace HouseEdge.Tests.UXDEF
                 PauseSettingsPanel.PanelHeight);
         }
 
+
+        [Test]
+        public void A11ySettings_RoundTripThroughPlayerPrefs_WithHeKeys()
+        {
+            Assert.AreEqual(0, A11ySettings.TextScaleOption);
+            Assert.AreEqual(1f, A11ySettings.TextScale, 0.0001f);
+            Assert.IsFalse(A11ySettings.ReduceMotion);
+            Assert.IsFalse(A11ySettings.Colorblind);
+
+            A11ySettings.TextScaleOption = 2;
+            A11ySettings.ReduceMotion = true;
+            A11ySettings.Colorblind = true;
+
+            Assert.AreEqual(2, PlayerPrefs.GetInt("he_a11y_text_scale", -1));
+            Assert.AreEqual(1, PlayerPrefs.GetInt("he_a11y_reduce_motion", -1));
+            Assert.AreEqual(1, PlayerPrefs.GetInt("he_a11y_colorblind", -1));
+            Assert.AreEqual(2, PlayerPrefs.GetInt("he_a11y_assist", -1));
+            Assert.AreEqual(1.30f, A11ySettings.TextScale, 0.0001f);
+            Assert.IsTrue(A11ySettings.ReduceMotion);
+            Assert.IsTrue(A11ySettings.Colorblind);
+
+
+            A11ySettings.TextScaleOption = 99;
+            Assert.AreEqual(2, A11ySettings.TextScaleOption, "secenek siniri kirpilir");
+            // D-29: refleks yardim ayari kalkti; eski he_a11y_assist anahtari
+            // diger ayarlari bozmaz.
+            PlayerPrefs.SetInt("he_a11y_assist", 2);
+            Assert.IsTrue(A11ySettings.ReduceMotion);
+            Assert.AreEqual(2, A11ySettings.TextScaleOption);
+        }
+
+        [Test]
+        public void A11ySettings_ClampsAndFormatsLabels()
+        {
+            Assert.AreEqual("100%", A11ySettings.FormatTextScaleOption(0));
+            Assert.AreEqual("115%", A11ySettings.FormatTextScaleOption(1));
+            Assert.AreEqual("130%", A11ySettings.FormatTextScaleOption(2));
+            Assert.AreEqual(1.15f, A11ySettings.TextScaleFactors[1], 0.0001f);
+            Assert.AreEqual(1.30f, A11ySettings.TextScaleFactors[2], 0.0001f);
+        }
+
         [Test]
         public void SettingsPanel_RuntimeCreatesAccessibilityControls_AndOpensFocusScope()
         {
@@ -684,13 +591,10 @@ namespace HouseEdge.Tests.UXDEF
 
                 Assert.IsNotNull(UiLookup.FindText(panel, "AccessibilitySectionTitle"), "ACCESSIBILITY basligi");
                 Assert.IsNotNull(UiLookup.FindChild(panel, "A11yTextSizeLabel"));
-                Assert.IsNotNull(UiLookup.FindChild(panel, "A11yAssistLabel"));
                 for (int i = 0; i < 3; i++)
                 {
                     Assert.IsNotNull(UiLookup.FindComponent<Button>(panel, "A11yTextSizeOption" + i),
                         "metin olcegi secenegi " + i);
-                    Assert.IsNotNull(UiLookup.FindComponent<Button>(panel, "A11yAssistOption" + i),
-                        "hile yardimi secenegi " + i);
                 }
                 Toggle reduce = UiLookup.FindComponent<Toggle>(panel, "A11yReduceMotionToggle");
                 Toggle colorblind = UiLookup.FindComponent<Toggle>(panel, "A11yColorblindToggle");
@@ -701,7 +605,6 @@ namespace HouseEdge.Tests.UXDEF
 
                 // Secili secenek gorseli ayarla senkron.
                 A11ySettings.TextScaleOption = 1;
-                A11ySettings.AssistOption = 2;
                 A11ySettings.ReduceMotion = true;
                 A11ySettings.Colorblind = true;
                 pause.SyncAccessibilityControls();
@@ -711,8 +614,6 @@ namespace HouseEdge.Tests.UXDEF
                 Image idleText = UiLookup.FindComponent<Image>(panel, "A11yTextSizeOption0");
                 Assert.AreEqual(UiTheme.Gold400, selectedText.color);
                 Assert.AreEqual(UiTheme.Navy700, idleText.color);
-                Image selectedAssist = UiLookup.FindComponent<Image>(panel, "A11yAssistOption2");
-                Assert.AreEqual(UiTheme.Gold400, selectedAssist.color);
 
                 // Acilista ilk odak RESUME, arka plan etkilesimsiz; kapanista geri doner.
                 Button bgButton = extra.GetComponent<Button>();
@@ -735,6 +636,44 @@ namespace HouseEdge.Tests.UXDEF
                 if (instance != null) Object.DestroyImmediate(instance);
                 Object.DestroyImmediate(extra);
             }
+        }
+
+        [Test]
+        public void ColorblindPalette_AffectsDecisionChips_Actions_SaveSlots_AndKeepsGlyphs()
+        {
+            var positiveEntry = new DecisionEffectPreviewEntry
+            {
+                Resource = ResourceKind.Cash, Label = "Cash", SignedText = "+$150",
+                IsPositive = true, Amount = 150f
+            };
+            var negativeEntry = new DecisionEffectPreviewEntry
+            {
+                Resource = ResourceKind.Cash, Label = "Cash", SignedText = "",
+                IsPositive = false, Amount = -150f
+            };
+            Color originalPositive = new Color32(0x7b, 0xe4, 0x95, 0xff);
+            Color originalNegative = new Color32(0xff, 0x8a, 0x7a, 0xff);
+            Assert.AreEqual(originalPositive, DecisionEventCard.EffectEntryColor(positiveEntry));
+            Assert.AreEqual(originalNegative, DecisionEventCard.EffectEntryColor(negativeEntry));
+
+            A11ySettings.Colorblind = true;
+            Assert.AreEqual(UiA11y.ColorblindBlue, DecisionEventCard.EffectEntryColor(positiveEntry));
+            Assert.AreEqual(UiA11y.ColorblindOrange, DecisionEventCard.EffectEntryColor(negativeEntry));
+            StringAssert.Contains(UiA11y.GlyphNegative, DecisionEventCard.EffectEntryText(negativeEntry),
+                "renk korlugu modunda isaret sembolu zorlanir");
+            Assert.AreEqual(UiA11y.ColorblindAmberFill, UiGameCards.ChipBackground(ChipTone.Red));
+            Assert.AreEqual(UiA11y.ColorblindBlueFill, UiGameCards.ChipBackground(ChipTone.Green));
+            Assert.AreEqual(UiA11y.ColorblindBlueOnLight,
+                UiA11y.SemanticColor(PlanPanelSkin.ReadinessOkMedal));
+
+            // 23_save_slots: negatif kasa cipi daima uyari tonu + kalici sembol tasir (HCI18-04).
+            Assert.AreEqual(ChipTone.Red, SaveSlotsPanel.CashChipTone(-9251));
+            Assert.AreEqual(ChipTone.Green, SaveSlotsPanel.CashChipTone(78038));
+            Assert.AreEqual("$78,038", SaveSlotsPanel.FormatCashChip(78038));
+            StringAssert.StartsWith(SaveSlotsPanel.NegativeCashGlyph, SaveSlotsPanel.FormatCashChip(-9251));
+
+            A11ySettings.Colorblind = false;
+            Assert.AreEqual(ChipTone.Red, SaveSlotsPanel.CashChipTone(-1), "sembol/tone ayardan bagimsiz");
         }
     }
 }

@@ -260,7 +260,7 @@ namespace HouseEdge.UI
             if (summary == null) return "";
             if (summary.Exists)
             {
-                return string.IsNullOrEmpty(summary.VenueName) ? "Street" : summary.VenueName;
+                return string.IsNullOrEmpty(summary.VenueName) ? "City Map" : summary.VenueName;
             }
             return summary.FileExists ? "Damaged save" : "No save yet";
         }

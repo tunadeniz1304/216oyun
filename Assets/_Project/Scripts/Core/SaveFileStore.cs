@@ -148,10 +148,10 @@ namespace HouseEdge.Core
 
         /// <summary>
         /// v2 -> v3 (D-29 saf tycoon, DECISIONS D-29 ek karar 2):
-        /// 1) Sokak verileri temizlenir/varsayilana doner: StreetState yenilenir
-        ///    (harita kilidi yok), CheatSkill varsayilana, sokak kariyer sayaclari
-        ///    sifira; Kara Necmi IOU borclari ve kaldirilan sokak kilometre
-        ///    taslarinin ilerleme kayitlari silinir.
+        /// 1) Sokak verileri temizlenir: Street/CheatSkill/sokak kariyer sayaclari
+        ///    sozlesmeden kalktigi icin yuklemede yok sayilir, NightMode 0 Venue'ya
+        ///    doner; Kara Necmi IOU borclari, kaldirilan sokak kilometre taslarinin
+        ///    ilerleme kayitlari silinir, ogretici adim indeksi yeni listeye eslenir.
         /// 2) Aktif mekani olan kayit kaldigi yerden devam eder: gece sayaci,
         ///    nakit ve kaynaklar aynen kalir, mod Venue'dur.
         /// 3) Hic mekan sahibi olmamis (sokak asamasindaki) kayit V3StartingCash
@@ -169,18 +169,14 @@ namespace HouseEdge.Core
 
             GameState state = envelope.State;
 
-            // Kural 1: sokak verileri.
-            StreetState street = new StreetState();
-            street.IsCityMapUnlocked = true;
-            state.Street = street;
-            if (state.Player != null)
+            // Kural 1: sokak verileri. Street, Player.CheatSkill ve sokak kariyer
+            // sayaclari (SuccessfulStreetCheats/StreetTimesCaught) artik sozlesmede
+            // yoktur; eski JSON'daki bu alanlari serilestirici yok sayar.
+            // NightMode 0 (sokak gecesi) Venue'ya cevrilir.
+            state.CurrentMode = GameStateValidator.NormalizeMode(state.CurrentMode);
+            if (state.TonightPlan != null)
             {
-                state.Player.CheatSkill = new PlayerState().CheatSkill;
-            }
-            if (state.Career != null)
-            {
-                state.Career.SuccessfulStreetCheats = 0;
-                state.Career.StreetTimesCaught = 0;
+                state.TonightPlan.Mode = GameStateValidator.NormalizeMode(state.TonightPlan.Mode);
             }
             if (state.Debts != null)
             {
@@ -202,6 +198,7 @@ namespace HouseEdge.Core
                 {
                     return flag == null || IsRemovedStreetMilestoneFlag(flag.Key);
                 });
+                RemapTutorialStepFlag(state.Flags);
             }
 
             bool hasActiveVenue = !string.IsNullOrEmpty(state.ActiveVenueInstanceId);
@@ -224,7 +221,8 @@ namespace HouseEdge.Core
                 // (NightsPlayed dahil) kariyer ozeti/60 gece hesabina girmez.
                 state.Career = new CareerStatsState();
                 state.CurrentPhase = NightPhase.Plan;
-                state.CurrentMode = NightMode.Street; // mekan oncesi: Venue modu aktif mekan ister
+                // Mekan oncesi durum: Venue modu + bos ActiveVenueInstanceId.
+                state.CurrentMode = NightMode.Venue;
                 state.PendingDecisionEventId = "";
                 state.PendingDecisionEventInstanceId = "";
                 state.ActiveInstantEvents = new List<EventInstanceState>();
@@ -235,6 +233,26 @@ namespace HouseEdge.Core
             envelope.SchemaVersion = 3;
             state.SchemaVersion = 3;
             return true;
+        }
+
+        // D-29: Necmi ogreticisinden 5 sokak adimi (pick_spot, place_bet,
+        // cheat_space, end_night, chase_500; eski indeks 1..5) kaldirildi. Eski
+        // indeks yeni listeye esler: 0 -> 0, 1..6 -> 1 (open_map), >= 7 -> -5.
+        private const string TutorialStepFlagKey = "tutorial_step";
+        private const int RemovedTutorialStepCount = 5;
+
+        private static void RemapTutorialStepFlag(List<FlagState> flags)
+        {
+            for (int i = 0; i < flags.Count; i++)
+            {
+                FlagState flag = flags[i];
+                if (flag == null || flag.Key != TutorialStepFlagKey) continue;
+                int oldIndex = flag.IntValue;
+                if (oldIndex <= 0) continue;
+                flag.IntValue = oldIndex <= RemovedTutorialStepCount + 1
+                    ? 1
+                    : oldIndex - RemovedTutorialStepCount;
+            }
         }
 
         private static bool IsRemovedStreetMilestone(string milestoneId)

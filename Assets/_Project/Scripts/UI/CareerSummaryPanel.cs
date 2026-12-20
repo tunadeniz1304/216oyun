@@ -129,7 +129,7 @@ namespace HouseEdge.UI
                 case "casino_opening": return "Opening the casino.";
                 case "club_opening": return "Opening the club.";
                 case "venue_opening": return "Opening the first back room.";
-                default: return "Sixty nights on the street and in the rooms.";
+                default: return "Sixty nights in the rooms.";
             }
         }
     }

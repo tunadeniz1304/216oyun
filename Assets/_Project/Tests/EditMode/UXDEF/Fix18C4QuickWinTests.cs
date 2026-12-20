@@ -40,47 +40,6 @@ namespace HouseEdge.Tests.UXDEF
 
         // ------------------------------------------------------------ HCI18-15
 
-        [Test]
-        public void KeyMetrics_UseDeltaLanguage_AndZeroIsExplicitNoChange()
-        {
-            StringAssert.Contains("Δ", NightReportPanel.KeyMetricsTitleText);
-            Assert.AreEqual(NightReportPanel.MetricNoChangeText,
-                NightReportPanel.FormatReputationMetricDelta(0f));
-            Assert.AreEqual(NightReportPanel.MetricNoChangeText,
-                NightReportPanel.FormatReputationMetricDelta(0.05f),
-                "5'lik ölçekte 0'a yuvarlanan değişim sıfır sayılır");
-            Assert.AreEqual("+0.2", NightReportPanel.FormatReputationMetricDelta(4f));
-            Assert.AreEqual("-0.1", NightReportPanel.FormatReputationMetricDelta(-2f));
-            Assert.AreEqual(NightReportPanel.MetricNoChangeText, NightReportPanel.FormatPercentMetricDelta(0f));
-            Assert.AreEqual("+2%", NightReportPanel.FormatPercentMetricDelta(2f));
-            Assert.AreEqual("-4%", NightReportPanel.FormatPercentMetricDelta(-3.6f));
-
-            var report = new StreetNightReport
-            {
-                NightNumber = 1,
-                HandsPlayedTonight = 6,
-                HandWinnings = 162,
-                HandLosses = 115,
-                NecmiOddJobCash = 30,
-                CashAfter = 277,
-                CashAtNightStart = 200,
-                HasCashBaseline = true
-            };
-            string body = NightReportPanel.FormatStreetReport(report);
-            StringAssert.Contains("Changes tonight: Reputation No change · Heat No change · Customer Trust No change", body);
-            // Mevcut gelir/gider/net değerleri değişmez.
-            StringAssert.Contains("Hands won: +$162", body);
-            StringAssert.Contains("Kara Necmi's odd jobs: +$30", body);
-            StringAssert.Contains("Net change: +$77", body);
-            StringAssert.Contains("Cash on hand: $277", body);
-
-            report.ReputationDelta = 4f;
-            report.HeatDelta = -2f;
-            report.CustomerTrustDelta = 1.2f;
-            string changed = NightReportPanel.FormatStreetReport(report);
-            StringAssert.Contains("Reputation +0.2 · Heat -2% · Customer Trust +1%", changed);
-        }
-
         // ------------------------------------------------------------ HCI18-29 / 30
 
         [Test]
@@ -144,21 +103,6 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         // ------------------------------------------------------------ HCI18-36
-
-        [Test]
-        public void ShellCheatCard_DoesNotRepeatTheSequenceInstruction()
-        {
-            string sequence = StreetPlayPanel.ShellCheatSequence(1);
-            string spaced = StreetSequenceDisplay.FormatTarget(sequence);
-            string hint = StreetPlayPanel.CheatHintText(GameKind.ShellGame, 1);
-            StringAssert.Contains(spaced, hint, "dizi tek yerde (üst ipucu) görünür");
-            StringAssert.Contains(StreetPlayPanel.ShellCheatAction, hint);
-            Assert.IsFalse(StreetMiniTableLayout.ShellInfoLabels[3].Contains("Type the sequence"));
-            Assert.IsFalse(StreetMiniTableLayout.ShellInfoLabels[3].Contains(spaced));
-            Assert.AreEqual("Mark the cup", StreetMiniTableLayout.ShellInfoLabels[3]);
-            Assert.AreEqual("Pays 3.15×", StreetMiniTableLayout.ShellInfoValues[1]);
-            Assert.AreEqual("Pays 0×", StreetMiniTableLayout.ShellInfoValues[2]);
-        }
 
         // ------------------------------------------------------------ R10-03
 
@@ -279,14 +223,5 @@ namespace HouseEdge.Tests.UXDEF
             Assert.LessOrEqual(warning.xMax, panel.xMax - 16f, "uyarı çipi ekran içinde");
         }
 
-        // ------------------------------------------------------------ HCI18-10
-
-        [Test]
-        public void StreetMiniTable_DimsHudWhileOpen_ConstantIsReadable()
-        {
-            Assert.That(HudController.StreetModalDimAlpha, Is.InRange(0.2f, 0.6f),
-                "HUD karartması okunur aralıkta olmalı");
-            Assert.Less(HudController.StreetModalDimAlpha, 1f);
-        }
     }
 }

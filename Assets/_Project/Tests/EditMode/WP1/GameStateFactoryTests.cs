@@ -21,10 +21,8 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(1, state.NightNumber);
             Assert.AreEqual("", state.ActiveVenueInstanceId);
             Assert.AreEqual(0, state.Venues.Count);
-            Assert.IsTrue(state.Street.IsCityMapUnlocked, "D-29: harita bastan acik.");
-            Assert.IsTrue(HouseEdge.Simulation.BuildCityMapService.IsUnlocked(state, new BalanceConfigData()));
             Assert.AreEqual(SceneNames.CityMap, SceneFlow.SceneForGame(state));
-            Assert.AreNotEqual(SceneNames.Street, SceneFlow.SceneForGame(state));
+            Assert.IsTrue(GameStateValidator.IsBeforeFirstVenue(state), "D-29: mekan oncesi durum");
             Assert.IsTrue(GameStateValidator.Validate(state).IsValid, string.Join("; ", GameStateValidator.Validate(state).Errors));
         }
 
@@ -74,7 +72,7 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(1, state.NightNumber);
             Assert.AreEqual(60, state.TotalNights);
             Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
-            Assert.AreEqual(NightMode.Street, state.CurrentMode);
+            Assert.AreEqual(NightMode.Venue, state.CurrentMode);
             Assert.AreEqual(Neighborhood.Harbor, state.CurrentNeighborhood);
             Assert.AreEqual(3000, state.Resources.Cash);
             Assert.AreEqual(20f, state.Resources.Reputation);
@@ -87,7 +85,6 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(0, state.Secondary.CreditLimit);
             Assert.AreEqual(0, state.Secondary.Prestige);
             Assert.AreEqual(2, state.Player.Attributes.UnspentPoints);
-            Assert.AreEqual(1, state.Player.CheatSkill);
             Assert.AreEqual(1, state.Player.Attributes.Charisma);
             Assert.False(state.IsGameOver);
             Assert.AreEqual(GameEndReason.None, state.EndReason);
@@ -107,7 +104,6 @@ namespace HouseEdge.Tests.WP1
             balance.StartingCash = 250;
             balance.StartingReputation = 35f;
             balance.StartingCustomerTrust = 65f;
-            balance.StartingCheatSkill = 3;
             balance.AttributePointsAtStart = 2;
             balance.TotalNights = 60;
 
@@ -136,7 +132,6 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(250, state.Resources.Cash);
             Assert.AreEqual(35f, state.Resources.Reputation);
             Assert.AreEqual(65f, state.Resources.CustomerTrust);
-            Assert.AreEqual(3, state.Player.CheatSkill);
             Assert.AreEqual(5, state.Player.Attributes.Charisma);
             Assert.AreEqual(1, state.Player.Attributes.StreetSmarts);
             Assert.AreEqual(3, state.Player.Attributes.Cool);
@@ -183,9 +178,36 @@ namespace HouseEdge.Tests.WP1
             state.ActiveVenueInstanceId = "missing_venue";
             Assert.IsFalse(GameStateValidator.Validate(state).IsValid);
 
-            state = GameStateFactory.CreateNewGame();
-            state.CurrentMode = NightMode.Venue;
-            Assert.IsFalse(GameStateValidator.Validate(state).IsValid);
+            // D-29: Venue modu + bos aktif mekan artik gecerli mekan oncesi durumdur
+            // (PreVenueState_VenueModeWithoutActiveVenue_IsValid); burada reddedilmez.
+        }
+
+        [Test]
+        public void PreVenueState_VenueModeWithoutActiveVenue_IsValid()
+        {
+            // D-29: mekan oncesi durum = Venue modu + bos ActiveVenueInstanceId (CityMap'te ilk mekan secimi).
+            GameState state = GameStateFactory.CreateNewGame(null, new BalanceConfigData());
+            Assert.AreEqual(NightMode.Venue, state.CurrentMode);
+            Assert.AreEqual("", state.ActiveVenueInstanceId);
+            GameStateValidationResult result = GameStateValidator.Validate(state);
+            Assert.IsTrue(result.IsValid, string.Join("; ", result.Errors));
+        }
+
+        [Test]
+        public void NightMode_VenueKeepsSerializedValueOne_AndLegacyZeroNormalizes()
+        {
+            // JsonUtility enum'u tamsayi yazar: Venue = 1 degismemeli, 0 (eski sokak) tanimsizdir.
+            Assert.AreEqual(1, (int)NightMode.Venue);
+            Assert.IsFalse(System.Enum.IsDefined(typeof(NightMode), 0));
+            Assert.AreEqual(NightMode.Venue, GameStateValidator.NormalizeMode((NightMode)0));
+            Assert.AreEqual(NightMode.Venue, GameStateValidator.NormalizeMode((NightMode)7));
+
+            GameState state = GameStateFactory.CreateNewGame(null, new BalanceConfigData());
+            state.CurrentMode = (NightMode)0;
+            state.TonightPlan.Mode = (NightMode)0;
+            GameStateValidator.Normalize(state);
+            Assert.AreEqual(NightMode.Venue, state.CurrentMode);
+            Assert.AreEqual(NightMode.Venue, state.TonightPlan.Mode);
         }
 
         [Test]

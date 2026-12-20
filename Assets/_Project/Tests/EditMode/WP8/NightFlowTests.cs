@@ -39,18 +39,22 @@ namespace HouseEdge.Tests.WP8
             state.CurrentPhase = NightPhase.Plan;
             state.Career.NightsPlayed = nightsPlayed;
             state.Resources.Cash = 1000;
+            // D-29: gece yalniz aktif mekanla acilir (mekan oncesi durum gece acmaz).
+            var venue = new VenueInstanceState { InstanceId = "v_test", Status = VenueStatus.Active, Tier = VenueTier.Tier1 };
+            state.Venues.Add(venue);
+            state.ActiveVenueInstanceId = venue.InstanceId;
             return state;
         }
 
-        private static GameState StreetState(int cash)
+        [Test]
+        public void PreVenueState_CannotOpenNight()
         {
             var state = new GameState();
-            state.CurrentMode = NightMode.Street;
-            state.NightNumber = 1;
-            state.TotalNights = 60;
             state.CurrentPhase = NightPhase.Plan;
-            state.Resources.Cash = cash;
-            return state;
+            NightFlow flow = MakeFlow(state);
+            Assert.IsFalse(flow.TryOpenNight(out string reason));
+            Assert.AreEqual("no_active_venue", reason);
+            Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
         }
 
         [Test]
@@ -205,87 +209,6 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
-        public void StreetNight_Reaching500_UnlocksCityMapAndAdvances()
-        {
-            GameState state = StreetState(600);
-            NightFlow flow = MakeFlow(state);
-            Assert.IsTrue(flow.BeginStreetOpen());
-
-            var report = new StreetNightReport();
-            report.NetChangeTonight = 500;
-            report.CashAfter = 600;
-            NightFlowOutcome outcome = flow.CompleteStreetNight(report);
-
-            Assert.AreEqual(NightFlowOutcome.CityMapUnlocked, outcome);
-            Assert.IsTrue(BuildCityMapService.IsUnlocked(state, _catalog.Balance));
-            Assert.AreEqual(2, state.NightNumber);
-            Assert.AreEqual(1, state.Career.NightsPlayed);
-            Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
-            Assert.AreEqual(1, _autosaves);
-        }
-
-        [Test]
-        public void StreetNight_MilestoneUnlockIsPersistedBeforeAutosave()
-        {
-            var state = StreetState(490);
-            _catalog.Balance.CityMapUnlockCash = 510;
-            _catalog.VenuesList.Clear();
-            _catalog.VenuesList.Add(new VenueDefinitionData { Tier = VenueTier.Tier1, PurchasePrice = 1275 });
-            _catalog.ItemsList.Clear();
-            _catalog.ItemsList.Add(new ItemDefinitionData { GameKind = GameKind.HiLo, PriceStandard = 350 });
-            var flow = MakeFlow(state);
-            Assert.IsTrue(flow.BeginStreetOpen());
-            flow.StreetPostNightProcessor = r => { state.Resources.Cash += 20; r.CashAfter += 20; };
-            flow.AutosaveRequested += () => Assert.IsTrue(state.Street.IsCityMapUnlocked);
-            var report = new StreetNightReport { CashAfter = 490 };
-            Assert.AreEqual(NightFlowOutcome.CityMapUnlocked, flow.CompleteStreetNight(report));
-            Assert.IsTrue(report.CityMapUnlockedNow && report.IsCityMapUnlocked);
-            Assert.AreEqual(510, report.CityMapUnlockCash);
-            Assert.AreEqual(1275, report.FirstVenuePriceCash);
-            Assert.AreEqual(350, report.FirstTablePriceCash);
-            state.Resources.Cash = 40;
-            Assert.IsTrue(BuildCityMapService.IsUnlocked(state, _catalog.Balance));
-            Assert.IsFalse(BuildCityMapService.UnlockIfEligible(state, _catalog.Balance));
-            Assert.AreEqual(1, state.UnlockedFeatureIds.FindAll(id => id == StreetGameRules.CityMapFeatureId).Count);
-        }
-
-        [Test]
-        public void StreetNight_BelowThreshold_StaysOnStreetNextNight()
-        {
-            GameState state = StreetState(200);
-            NightFlow flow = MakeFlow(state);
-            Assert.IsTrue(flow.BeginStreetOpen());
-
-            var report = new StreetNightReport();
-            report.NetChangeTonight = 100;
-            report.CashAfter = 200;
-            NightFlowOutcome outcome = flow.CompleteStreetNight(report);
-
-            Assert.AreEqual(NightFlowOutcome.ContinueNextNight, outcome);
-            Assert.IsFalse(BuildCityMapService.IsUnlocked(state, _catalog.Balance));
-            Assert.AreEqual(2, state.NightNumber);
-        }
-
-        [Test]
-        public void StreetNight_SecondCompleteCall_DoesNotAdvanceAgain()
-        {
-            GameState state = StreetState(600);
-            NightFlow flow = MakeFlow(state);
-            Assert.IsTrue(flow.BeginStreetOpen());
-
-            var report = new StreetNightReport();
-            report.NetChangeTonight = 500;
-            report.CashAfter = 600;
-            flow.CompleteStreetNight(report);
-            flow.CompleteStreetNight(report);
-
-            Assert.AreEqual(2, state.NightNumber);
-            Assert.AreEqual(1, state.Career.NightsPlayed);
-            Assert.AreEqual(500, state.Career.TotalProfitLifetime);
-            Assert.AreEqual(1, _autosaves);
-        }
-
-        [Test]
         public void SixtiethNight_CompletesCareer_AndSummaryShouldShow()
         {
             GameState state = VenueState(60, 59);
@@ -333,15 +256,6 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
-        public void StreetMode_CannotOpenAsVenueNight()
-        {
-            GameState state = StreetState(300);
-            NightFlow flow = MakeFlow(state);
-            Assert.IsFalse(flow.TryOpenNight(out string reason));
-            Assert.AreEqual("street_mode", reason);
-        }
-
-        [Test]
         public void HudFormatting_CashNightAndReportExpensesAreSeparateLines()
         {
             Assert.AreEqual("$0", HudTextFormatter.FormatCash(0));
@@ -365,117 +279,6 @@ namespace HouseEdge.Tests.WP8
             StringAssert.Contains("Agreements: -$2", text);
         }
 
-        // BUG-R2-02: konum etiketi aktif sahneden/mekandan gelir; mekan
-        // yokken her yerde "Street" yazilmaz.
-        [Test]
-        public void HudLocation_UsesSceneAndActiveVenue()
-        {
-            Assert.AreEqual("Street", HudTextFormatter.FormatLocation(null, "Street", NightMode.Street));
-            Assert.AreEqual("City Map", HudTextFormatter.FormatLocation(null, "CityMap", NightMode.Venue));
-            Assert.AreEqual("Venue", HudTextFormatter.FormatLocation(null, "Venue", NightMode.Venue));
-            Assert.AreEqual("Street", HudTextFormatter.FormatLocation(null, "", NightMode.Street));
-            Assert.AreEqual("Venue", HudTextFormatter.FormatLocation(null, "", NightMode.Venue));
-
-            var venue = new VenueInstanceState
-            {
-                Tier = VenueTier.Tier2,
-                DisplayName = "The Velvet Ace",
-                Neighborhood = Neighborhood.Market
-            };
-            Assert.AreEqual("Venue · Tier 2 · The Velvet Ace · Market",
-                HudTextFormatter.FormatLocation(venue, "CityMap", NightMode.Venue));
-        }
-
-        // BUG-01/02/07 ucundan uca: sahne acilisi (Begin+Open) -> el -> End night
-        // -> sokak raporu event'i (ShowStreet aboneligi) -> autosave (fake SaveManager).
-        [Test]
-        public void StreetFlow_BeginHandEnd_ReportShownAndAutosavedOnce()
-        {
-            GameState state = StreetState(450);
-            NightFlow flow = MakeFlow(state);
-            var fakeSave = new FakeSaveManager();
-            // NightController.OnFlowAutosave'in yaptigi kupon: autosave istegi SaveManager'a.
-            flow.AutosaveRequested += delegate { fakeSave.SaveNightEnd(state); };
-            StreetNightReport shown = null;
-            flow.StreetNightCompleted += delegate (StreetNightReport r) { shown = r; };
-
-            var streetFlow = new StreetNightFlow(new StreetNightCalculator());
-            streetFlow.BeginStreetNight(state, _catalog.Balance);
-            // Panel/bootstrap ikinci kez baslatsa bile gece resetlenmez.
-            streetFlow.BeginStreetNight(state, _catalog.Balance);
-            Assert.IsTrue(flow.BeginStreetOpen());
-            Assert.AreEqual(NightPhase.Open, state.CurrentPhase);
-
-            string reason;
-            Assert.IsTrue(streetFlow.CanPlayGame(state, GameKind.HiLo, 50, out reason), reason);
-            var hand = new MiniGameRoundResult();
-            hand.Kind = GameKind.HiLo;
-            hand.Bet = 50;
-            hand.GrossPayout = 150;
-            hand.NetProfit = 100;
-            hand.Outcome = MiniGameOutcome.Won;
-            streetFlow.RecordHandResult(state, GameKind.HiLo, hand);
-            Assert.AreEqual(550, state.Resources.Cash);
-
-            StreetNightReport report = streetFlow.CompleteStreetNight(state);
-            Assert.IsNotNull(report);
-            Assert.IsTrue(report.CityMapUnlockedNow);
-            NightFlowOutcome outcome = flow.CompleteStreetNight(report);
-
-            Assert.AreEqual(NightFlowOutcome.CityMapUnlocked, outcome);
-            Assert.AreSame(report, shown, "Sokak raporu paneli tetiklenmeli (BUG-02).");
-            Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
-            Assert.AreEqual(2, state.NightNumber);
-            Assert.AreEqual(1, fakeSave.SaveNightEndCalls, "Gece sonu autosave yazilmali (BUG-07).");
-            Assert.AreEqual(2, fakeSave.LastSavedNightNumber, "Autosave sonraki geceyi tasimali.");
-            Assert.AreEqual(NightPhase.Plan, fakeSave.LastSavedPhase);
-
-            // Ikinci "End night": rapor yok, gece/autosave ikinci kez ilerlemez.
-            Assert.IsNull(streetFlow.CompleteStreetNight(state));
-            flow.CompleteStreetNight(report);
-            Assert.AreEqual(2, state.NightNumber);
-            Assert.AreEqual(1, fakeSave.SaveNightEndCalls);
-        }
-
-        // Desync guvenligi: sokak gecesi baslayip NightFlow Open fazi acilmamissa
-        // bile End night raporu ve autosave'i sessizce yutmaz (BUG-02/07 kok neden).
-        [Test]
-        public void StreetNight_CompleteWithoutOpenPhase_StillClosesOutOnce()
-        {
-            GameState state = StreetState(200);
-            NightFlow flow = MakeFlow(state);
-            var fakeSave = new FakeSaveManager();
-            flow.AutosaveRequested += delegate { fakeSave.SaveNightEnd(state); };
-            StreetNightReport shown = null;
-            flow.StreetNightCompleted += delegate (StreetNightReport r) { shown = r; };
-
-            var streetFlow = new StreetNightFlow(new StreetNightCalculator());
-            streetFlow.BeginStreetNight(state, _catalog.Balance);
-            Assert.AreEqual(NightPhase.Plan, state.CurrentPhase, "Open fazi bilerek acilmadi.");
-            string reason;
-            // Kasa $200, %15 tavanı (D-27) $30'dur.
-            Assert.IsTrue(streetFlow.CanPlayGame(state, GameKind.HiLo, 30, out reason), reason);
-            var hand = new MiniGameRoundResult();
-            hand.Kind = GameKind.HiLo;
-            hand.Bet = 50;
-            hand.GrossPayout = 100;
-            hand.NetProfit = 50;
-            hand.Outcome = MiniGameOutcome.Won;
-            streetFlow.RecordHandResult(state, GameKind.HiLo, hand);
-
-            StreetNightReport report = streetFlow.CompleteStreetNight(state);
-            Assert.IsNotNull(report);
-            NightFlowOutcome outcome = flow.CompleteStreetNight(report);
-
-            Assert.AreEqual(NightFlowOutcome.ContinueNextNight, outcome);
-            Assert.AreSame(report, shown);
-            Assert.AreEqual(2, state.NightNumber);
-            Assert.AreEqual(1, fakeSave.SaveNightEndCalls);
-            flow.CompleteStreetNight(report);
-            Assert.AreEqual(2, state.NightNumber);
-            Assert.AreEqual(1, fakeSave.SaveNightEndCalls);
-        }
-
         private sealed class FakeSaveManager : ISaveManager
         {
             public int SaveNightEndCalls;
@@ -494,6 +297,25 @@ namespace HouseEdge.Tests.WP8
 
             public bool TryLoad(out GameState state) { state = null; return false; }
             public void DeleteAutosave() { }
+        }
+
+        // BUG-R2-02: konum etiketi aktif sahneden/mekandan gelir; mekan
+        // yokken sahne adi (City Map) yazilir.
+        [Test]
+        public void HudLocation_UsesSceneAndActiveVenue()
+        {
+            Assert.AreEqual("City Map", HudTextFormatter.FormatLocation(null, "CityMap", NightMode.Venue));
+            Assert.AreEqual("Venue", HudTextFormatter.FormatLocation(null, "Venue", NightMode.Venue));
+            Assert.AreEqual("Venue", HudTextFormatter.FormatLocation(null, "", NightMode.Venue));
+
+            var venue = new VenueInstanceState
+            {
+                Tier = VenueTier.Tier2,
+                DisplayName = "The Velvet Ace",
+                Neighborhood = Neighborhood.Market
+            };
+            Assert.AreEqual("Venue · Tier 2 · The Velvet Ace · Market",
+                HudTextFormatter.FormatLocation(venue, "CityMap", NightMode.Venue));
         }
     }
 }

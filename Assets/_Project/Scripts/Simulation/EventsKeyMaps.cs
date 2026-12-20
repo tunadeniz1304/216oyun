@@ -150,8 +150,6 @@ namespace HouseEdge.Simulation
                 case "street_smarts": return state.Player.Attributes.StreetSmarts;
                 case "cool":
                 case "composure": return state.Player.Attributes.Cool;
-                case "cheatskill":
-                case "cheat_skill": return state.Player.CheatSkill;
                 default: return 0;
             }
         }
@@ -164,8 +162,6 @@ namespace HouseEdge.Simulation
                 case "streetsmarts":
                 case "street_smarts":
                 case "composure":
-                case "cheatskill":
-                case "cheat_skill":
                     return true;
                 default:
                     return false;
@@ -256,10 +252,10 @@ namespace HouseEdge.Simulation
             return null;
         }
 
-        // 0 = sokak fazi, 1-3 = mekan basamagi (README kosul sozlugu).
+        // 0 = aktif mekan yok (mekan oncesi), 1-3 = mekan basamagi (README kosul sozlugu).
         public static int GetActiveTier(GameState state)
         {
-            if (state == null || state.CurrentMode == NightMode.Street)
+            if (state == null)
             {
                 return 0;
             }

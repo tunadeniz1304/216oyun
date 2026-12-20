@@ -9,9 +9,6 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/MainMenu.unity
     guid: 156a43a252387df429eb0b4725f30c72
   - enabled: 1
-    path: Assets/_Project/Scenes/Street.unity
-    guid: 969d845ca3f5df940b89523985cdcb93
-  - enabled: 1
     path: Assets/_Project/Scenes/CityMap.unity
     guid: 16864fb680db6bb49ae1deb0567a7fd7
   - enabled: 1

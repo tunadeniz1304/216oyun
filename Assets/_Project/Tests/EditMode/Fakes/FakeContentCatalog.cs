@@ -347,7 +347,7 @@ namespace HouseEdge.Tests.Fakes
             g.DisplayNameEn = name;
             g.MinTier = minTier;
             g.Wave = 1;
-            g.IsStreetGame = isStreet;
+            _ = isStreet; // D-29: sokak oyunu bayragi kalkti; imza cagiranlar icin korunur.
             g.RequiresDealer = requiresDealer;
             g.CanBeRigged = canBeRigged;
             g.CanPlayerPlay = true;

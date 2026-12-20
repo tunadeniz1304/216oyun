@@ -12,13 +12,14 @@ namespace HouseEdge.Tests
     [TestFixture]
     public class SmokeDriverClickClassificationTests
     {
-        private const string HiloSpot = "Canvas/StreetPlayPanel/SpotsRoot/HiLoSpot";
-        private const string CrapsSpot = "Canvas/StreetPlayPanel/SpotsRoot/CrapsSpot";
-        private const string StartHand = "Canvas/StreetPlayPanel/MiniTableRoot/TablePanel/StartHandButton";
-        private const string OverButton = "Canvas/StreetPlayPanel/MiniTableRoot/TablePanel/VisualRoot/CrapsVisual/OverButton";
-        private const string BetMinus = "Canvas/StreetPlayPanel/MiniTableRoot/TablePanel/BetMinusButton";
-        private const string Chip10 = "Canvas/StreetPlayPanel/MiniTableRoot/TablePanel/Chip10Button";
-        private const string DimImage = "Canvas/StreetPlayPanel/MiniTableRoot/DimImage";
+        // D-29: ornek yollar sokak masasindan mekan HUD/personel paneline tasindi.
+        private const string HiloSpot = "Canvas/HudRoot/Toolbar/StaffButton";
+        private const string CrapsSpot = "Canvas/HudRoot/Toolbar/WardrobeButton";
+        private const string StartHand = "Canvas/StaffPanel/Panel/RefreshButton";
+        private const string OverButton = "Canvas/StaffPanel/Panel/Candidates/Card0/HireButton";
+        private const string BetMinus = "Canvas/WardrobeShopPanel/ShopPanel/BuyButton";
+        private const string Chip10 = "Canvas/StaffPanel/Panel/CloseButton";
+        private const string DimImage = "Canvas/StaffPanel/DimImage";
 
         [Test]
         public void TargetActiveAndInteractable_Proceeds()
@@ -103,7 +104,7 @@ namespace HouseEdge.Tests
         public void NonModalBlocker_OnReadyTarget_IsRealFail()
         {
             string reason;
-            string blocker = "Canvas/StreetPlayPanel/SpotsRoot/ShellSpot";
+            string blocker = "Canvas/HudRoot/Toolbar/RankingButton";
             var cls = AutoPlaySmokeDriver.ClassifyRaycastHit(true, false, HiloSpot, blocker, out reason);
             Assert.AreEqual(AutoPlaySmokeDriver.ClickClassification.RealFail, cls);
             Assert.AreEqual("blocked", reason);

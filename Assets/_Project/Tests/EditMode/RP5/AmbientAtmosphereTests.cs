@@ -280,6 +280,7 @@ namespace HouseEdge.Tests
             }
         }
 
+
         [Test]
         public void AmbientHazeRunsOnlyInVenueNightViewAndRespectsReduceMotion()
         {
@@ -287,10 +288,6 @@ namespace HouseEdge.Tests
             Assert.IsTrue(AmbientHazeMath.IsVenueNightView(NightMode.Venue, NightPhase.DecisionEvent));
             Assert.IsFalse(AmbientHazeMath.IsVenueNightView(NightMode.Venue, NightPhase.Plan));
             Assert.IsFalse(AmbientHazeMath.IsVenueNightView(NightMode.Venue, NightPhase.Report));
-            Assert.IsFalse(AmbientHazeMath.IsVenueNightView(NightMode.Street, NightPhase.Plan));
-            Assert.IsFalse(AmbientHazeMath.IsVenueNightView(NightMode.Street, NightPhase.Open));
-            Assert.IsFalse(AmbientHazeMath.IsVenueNightView(NightMode.Street, NightPhase.DecisionEvent));
-            Assert.IsFalse(AmbientHazeMath.IsVenueNightView(NightMode.Street, NightPhase.Report));
 
             Assert.AreEqual(1f, AmbientHazeMath.DriftScale(false), 0.00001f);
             float reduced = AmbientHazeMath.DriftScale(true);

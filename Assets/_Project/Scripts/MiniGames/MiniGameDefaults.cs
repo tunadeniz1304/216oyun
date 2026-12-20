@@ -40,7 +40,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Hi-Lo",
                 MinTier = 1,
                 Wave = 1,
-                IsStreetGame = true,
                 RequiresDealer = false,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
@@ -48,14 +47,10 @@ namespace HouseEdge.MiniGames
                 MinRtp = 0f,
                 MaxRtp = 1f,
                 DefaultRtp = 0.95f,
-                StreetCatchChancePerAttempt = 0.04f,
                 RuleVariants = new List<RuleVariantData>
                 {
                     new RuleVariantData { Id = MiniGameVariantIds.HiLoTieHouse, DisplayNameEn = "Tie loses to the house", HouseEdge = 0.05f },
-                    new RuleVariantData { Id = MiniGameVariantIds.HiLoTiePush, DisplayNameEn = "Tie refunds the stake", HouseEdge = 0f },
-                    // D-28 + BAL18-01: yalnız sokak oturumu bu varyantı seçer (StreetGameRules);
-                    // 2 adım tavanı + adım kenarı 1 - sqrt(1,05) ≈ -0,0247 (2 adımda RTP %105).
-                    new RuleVariantData { Id = MiniGameVariantIds.HiLoStreetStandard, DisplayNameEn = "Street table — regulars' odds", HouseEdge = HiLoMath.StreetStandardStepHouseEdge }
+                    new RuleVariantData { Id = MiniGameVariantIds.HiLoTiePush, DisplayNameEn = "Tie refunds the stake", HouseEdge = 0f }
                 }
             };
         }
@@ -69,7 +64,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Roulette",
                 MinTier = 1,
                 Wave = 1,
-                IsStreetGame = false,
                 RequiresDealer = true,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
@@ -93,7 +87,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Slot Machine",
                 MinTier = 1,
                 Wave = 1,
-                IsStreetGame = false,
                 RequiresDealer = false,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
@@ -129,7 +122,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Blackjack",
                 MinTier = 1,
                 Wave = 1,
-                IsStreetGame = false,
                 RequiresDealer = true,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
@@ -155,7 +147,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Barbut Table",
                 MinTier = 1,
                 Wave = 2,
-                IsStreetGame = false,
                 RequiresDealer = true,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
@@ -180,7 +171,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Prize Wheel",
                 MinTier = 1,
                 Wave = 2,
-                IsStreetGame = false,
                 RequiresDealer = false,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
@@ -206,7 +196,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Crash (Rocket)",
                 MinTier = 2,
                 Wave = 2,
-                IsStreetGame = false,
                 RequiresDealer = false,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
@@ -227,7 +216,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Mines",
                 MinTier = 2,
                 Wave = 2,
-                IsStreetGame = false,
                 RequiresDealer = false,
                 CanBeRigged = true,
                 CanPlayerPlay = true,
@@ -253,7 +241,6 @@ namespace HouseEdge.MiniGames
                 DisplayNameEn = "Video Poker (Jacks or Better)",
                 MinTier = 3,
                 Wave = 2,
-                IsStreetGame = false,
                 RequiresDealer = false,
                 CanBeRigged = true,
                 CanPlayerPlay = true,

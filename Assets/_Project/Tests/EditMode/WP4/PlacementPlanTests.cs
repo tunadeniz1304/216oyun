@@ -318,8 +318,8 @@ namespace HouseEdge.Tests.WP4
         [Test]
         public void Readiness_NoVenue_Blocks()
         {
-            var streetState = Wp4TestData.MakeStreetState(1000, true);
-            PlanReadinessResult result = PlanReadinessChecker.Evaluate(streetState, null, _catalog);
+            var preVenueState = Wp4TestData.MakePreVenueState(1000);
+            PlanReadinessResult result = PlanReadinessChecker.Evaluate(preVenueState, null, _catalog);
             Assert.IsFalse(result.HasVenue);
             Assert.IsFalse(result.CanOpenNight);
             Assert.AreEqual("venue", result.FirstBlockingFailure().Id);

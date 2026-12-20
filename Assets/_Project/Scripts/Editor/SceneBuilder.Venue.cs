@@ -168,7 +168,6 @@ namespace HouseEdge.Editor
             InstantiatePanel(ctx, "NightReportPanel", canvas);
             InstantiatePanel(ctx, "InstantEventBar", canvas);
             InstantiatePanel(ctx, "DecisionEventCard", canvas, false);
-            InstantiatePanel(ctx, "MiniGameHostPanel", canvas);
             InstantiatePanel(ctx, "RankingPanel", canvas);
             InstantiatePanel(ctx, "ThemeSetBadge", canvas);
             InstantiatePanel(ctx, "PauseSettingsPanel", canvas);

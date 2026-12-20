@@ -17,15 +17,12 @@ MonoBehaviour:
   DisplayNameEn: Crash (Rocket)
   MinTier: 2
   Wave: 2
-  IsStreetGame: 0
   RequiresDealer: 0
   CanBeRigged: 1
   CanPlayerPlay: 1
   MinRtp: 0.92
   MaxRtp: 0.97
   DefaultRtp: 0.95
-  StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.04
   RuleVariants: []
   SlotSymbols: []
   WheelSlices: []

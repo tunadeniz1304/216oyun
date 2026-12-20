@@ -9,37 +9,22 @@ namespace HouseEdge.Tests.WP4
     public class CityMapServiceTests
     {
         [Test]
-        public void IsUnlocked_CashThreshold500()
-        {
-            BalanceConfigData balance = new BalanceConfigData();
-            Assert.AreEqual(500, balance.CityMapUnlockCash);
-            Assert.IsFalse(BuildCityMapService.IsUnlocked(Wp4TestData.MakeStreetState(499, false), balance));
-            Assert.IsTrue(BuildCityMapService.IsUnlocked(Wp4TestData.MakeStreetState(500, false), balance));
-        }
-
-        [Test]
-        public void IsUnlocked_FlagWinsEvenWithLowCash()
-        {
-            BalanceConfigData balance = new BalanceConfigData();
-            Assert.IsTrue(BuildCityMapService.IsUnlocked(Wp4TestData.MakeStreetState(0, true), balance));
-        }
-
-        [Test]
-        public void GetAvailableVenues_LockedByCashShowsNone()
+        public void GetAvailableVenues_NoCityMapLock_ListsVenuesBeforeFirstPurchase()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(499, false);
+            GameState state = Wp4TestData.MakePreVenueState(499);
 
             IReadOnlyList<VenueDefinitionData> available = BuildCityMapService.GetAvailableVenues(state, catalog);
 
-            Assert.AreEqual(0, available.Count);
+            // D-29: $500 harita kilidi kalkti; mekan oncesi durumda da pinler listelenir.
+            Assert.Greater(available.Count, 0);
         }
 
         [Test]
         public void GetAvailableVenues_CashThresholdShowsTier1WithoutFlag()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(500, false);
+            GameState state = Wp4TestData.MakePreVenueState(500);
 
             IReadOnlyList<VenueDefinitionData> available = BuildCityMapService.GetAvailableVenues(state, catalog);
 
@@ -51,7 +36,7 @@ namespace HouseEdge.Tests.WP4
         public void GetAvailableVenues_NoVenueShowsOnlyTier1()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(500, true);
+            GameState state = Wp4TestData.MakePreVenueState(500);
 
             IReadOnlyList<VenueDefinitionData> available = BuildCityMapService.GetAvailableVenues(state, catalog);
 
@@ -70,7 +55,7 @@ namespace HouseEdge.Tests.WP4
                 PurchasePrice = 1200, BaseRentPerNight = 50, MaxRooms = 3,
                 InitialRoomKinds = new List<RoomKind> { RoomKind.MainHall }, Wave = 1
             });
-            GameState state = Wp4TestData.MakeStreetState(500, true);
+            GameState state = Wp4TestData.MakePreVenueState(500);
 
             IReadOnlyList<VenueDefinitionData> available = BuildCityMapService.GetAvailableVenues(state, catalog);
 

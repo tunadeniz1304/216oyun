@@ -145,9 +145,8 @@ namespace HouseEdge.MiniGames
             return value;
         }
 
-        /// <summary>Ev avantajı kırpması: negatif kenara izin verir (D-28 sokak Hi-Lo
-        /// varyantı −%5 ile oyuncuya hafif pozitif EV verir); venue varyantları ≥ 0 olduğu
-        /// için mekân ekonomisi değişmez. Alt sınır −%50, üst sınır %100.</summary>
+        /// <summary>Ev avantajı kırpması: alt sınır −%50, üst sınır %100 (mekân
+        /// varyantları ≥ 0'dır).</summary>
         public static float ClampHouseEdge(float value)
         {
             if (float.IsNaN(value)) return 0f;

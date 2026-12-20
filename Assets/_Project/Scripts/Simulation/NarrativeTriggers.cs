@@ -465,7 +465,7 @@ namespace HouseEdge.Simulation
     ///  - haciz: rapor ForeclosureTriggered veya EndReason=Foreclosed ->
     ///    ara sahne + gazete (bir kez).
     ///  - telefonlar: isi yukselince Komiser; kacirilan taksit varsa Riza
-    ///    (gece basina); sokakta nakit dibe vurunca / IOU borcu varsa Necmi.
+    ///    (gece basina); acik Kara Necmi IOU borcu varsa Necmi.
     /// </summary>
     public static class NarrativeTriggers
     {
@@ -724,11 +724,6 @@ namespace HouseEdge.Simulation
         private static bool ShouldCallNecmi(GameState state)
         {
             if (state == null) return false;
-            if (state.CurrentMode == NightMode.Street && state.Resources != null
-                && state.Resources.Cash < NecmiLowCashThreshold)
-            {
-                return true;
-            }
             if (state.Debts != null)
             {
                 for (int i = 0; i < state.Debts.Count; i++)

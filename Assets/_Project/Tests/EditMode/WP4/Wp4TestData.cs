@@ -171,11 +171,10 @@ namespace HouseEdge.Tests.WP4
             return state;
         }
 
-        public static GameState MakeStreetState(int cash, bool cityMapUnlocked)
+        public static GameState MakePreVenueState(int cash)
         {
             var state = new GameState();
             state.Resources.Cash = cash;
-            state.Street.IsCityMapUnlocked = cityMapUnlocked;
             return state;
         }
 

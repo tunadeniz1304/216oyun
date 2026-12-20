@@ -12,12 +12,8 @@ namespace HouseEdge.Simulation
     public enum TutorialTrigger
     {
         None = 0,
-        StreetOpened = 1,
-        GameSelected = 2,
-        BetPlaced = 3,
-        CheatAttempted = 4,
-        NightEnded = 5,
-        CityMapGoalReached = 6,
+        // 1-6: D-29 ile kaldirilan sokak adimlarinin tetikleyicileri; sayilar
+        // yeniden kullanilmaz.
         CityMapOpened = 7,
         VenueOwned = 8,
         TableAndDealerReady = 9,
@@ -55,28 +51,13 @@ namespace HouseEdge.Simulation
             return new List<NecmiTutorialStep>
             {
                 Step("welcome", TutorialTrigger.ManualNext, NeutralPortraitId, true,
-                    "Welcome to the wet end of the harbor, kid. I'm Kara Necmi. Around here, luck finds the brave — and the quick.",
-                    "Press GOT IT, then pick a street game."),
-                Step("pick_spot", TutorialTrigger.GameSelected, TeasingPortraitId, false,
-                    "See those corners? High card, Hi-Lo, Barbut, shells. Pick one and step up like you own the pavement.",
-                    "Click a street game, then set your bet."),
-                Step("place_bet", TutorialTrigger.BetPlaced, NeutralPortraitId, false,
-                    "Good. Now the part where money gets brave. Set a bet you can afford to lose — small bets keep you in tonight's story.",
-                    "Type a bet and press Start hand."),
-                Step("cheat_space", TutorialTrigger.CheatAttempted, SeriousPortraitId, false,
-                    "Now the harbor trick: during a hand, hit Cheat and tap Space when the marker hits the zone. Clean hands pay less. Dirty hands pay rent — if you aren't caught.",
-                    "Start a hand, press Cheat, then Space in the zone."),
-                Step("end_night", TutorialTrigger.NightEnded, NeutralPortraitId, false,
-                    "Enough for one lesson. End the night and see what the corner taught your wallet.",
-                    "Press End night when you're done playing."),
-                Step("chase_500", TutorialTrigger.CityMapGoalReached, SeriousPortraitId, false,
-                    "Here's the ladder, kid: reach $500 and the city map cracks open. Not glory yet — a door. Doors matter.",
-                    "Keep playing the street corners until your cash reaches $500."),
+                    "Welcome to the wet end of the harbor, kid. I'm Kara Necmi. You've got $3,000 and a city full of empty rooms. Let's make one of them yours.",
+                    "Press GOT IT, then look at the city map."),
                 Step("open_map", TutorialTrigger.CityMapOpened, TeasingPortraitId, false,
                     "There it is — the whole dirty city on one sheet. Harbor, Market, Seaside. Pick a neighborhood with room to dream.",
                     "Tap a neighborhood pin on the city map."),
                 Step("get_venue", TutorialTrigger.VenueOwned, NeutralPortraitId, false,
-                    "Buy a place and you're no longer a rumor on the corner. You're a landlord of bad decisions. Congratulations.",
+                    "Buy a place and you're no longer a rumor on the harbor. You're a landlord of bad decisions. Congratulations.",
                     "Select a for-sale venue, check the price, then press Buy."),
                 Step("table_and_dealer", TutorialTrigger.TableAndDealerReady, SeriousPortraitId, false,
                     "A venue without a table is just a damp room with opinions. Place a game table, then put a dealer on it before you open.",
@@ -108,12 +89,6 @@ namespace HouseEdge.Simulation
         {
             switch ((value ?? "").Trim())
             {
-                case "street_opened": return TutorialTrigger.StreetOpened;
-                case "game_selected": return TutorialTrigger.GameSelected;
-                case "bet_placed": return TutorialTrigger.BetPlaced;
-                case "cheat_attempted": return TutorialTrigger.CheatAttempted;
-                case "night_ended": return TutorialTrigger.NightEnded;
-                case "city_map_goal": return TutorialTrigger.CityMapGoalReached;
                 case "city_map_opened": return TutorialTrigger.CityMapOpened;
                 case "venue_owned": return TutorialTrigger.VenueOwned;
                 case "table_and_dealer_ready": return TutorialTrigger.TableAndDealerReady;
@@ -128,12 +103,6 @@ namespace HouseEdge.Simulation
         {
             switch (trigger)
             {
-                case TutorialTrigger.StreetOpened: return "street_opened";
-                case TutorialTrigger.GameSelected: return "game_selected";
-                case TutorialTrigger.BetPlaced: return "bet_placed";
-                case TutorialTrigger.CheatAttempted: return "cheat_attempted";
-                case TutorialTrigger.NightEnded: return "night_ended";
-                case TutorialTrigger.CityMapGoalReached: return "city_map_goal";
                 case TutorialTrigger.CityMapOpened: return "city_map_opened";
                 case TutorialTrigger.VenueOwned: return "venue_owned";
                 case TutorialTrigger.TableAndDealerReady: return "table_and_dealer_ready";
@@ -225,9 +194,6 @@ namespace HouseEdge.Simulation
         private int _index;
         private bool _skipped;
         private bool _baselineCaptured;
-        private int _baselineCheats;
-        private int _baselineCaught;
-        private int _enteredNight;
 
         public event Action Changed;
 
@@ -283,7 +249,7 @@ namespace HouseEdge.Simulation
 
         /// <summary>
         /// GameState anlik goruntusunden dogrudan kanitlanabilen gecisleri
-        /// degerlendirir (el oynandi, $500 asildi, harita acildi, mekan/masa/
+        /// degerlendirir (harita acildi, mekan/masa/
         /// krupiye hazir, gece acildi, rapor fazi). Tek cagrida en fazla bir
         /// adim ilerler; cagiran istenirse donguyle tekrar cagirir.
         /// </summary>
@@ -295,38 +261,6 @@ namespace HouseEdge.Simulation
             CaptureBaselines(state);
             switch (current.Id)
             {
-                case "pick_spot":
-                    if (state.Street != null && state.Street.HandsPlayedTonight > 0)
-                    {
-                        return AdvanceFromEvaluate(TutorialTrigger.GameSelected, state);
-                    }
-                    return false;
-                case "place_bet":
-                    if (state.Street != null && state.Street.HandsPlayedTonight > 0)
-                    {
-                        return AdvanceFromEvaluate(TutorialTrigger.BetPlaced, state);
-                    }
-                    return false;
-                case "cheat_space":
-                    if (state.Career != null
-                        && (state.Career.SuccessfulStreetCheats > _baselineCheats
-                            || state.Career.StreetTimesCaught > _baselineCaught))
-                    {
-                        return AdvanceFromEvaluate(TutorialTrigger.CheatAttempted, state);
-                    }
-                    return false;
-                case "end_night":
-                    if (state.CurrentPhase == NightPhase.Report || state.NightNumber > _enteredNight)
-                    {
-                        return AdvanceFromEvaluate(TutorialTrigger.NightEnded, state);
-                    }
-                    return false;
-                case "chase_500":
-                    if (BuildCityMapService.IsUnlocked(state, balance ?? new BalanceConfigData()))
-                    {
-                        return AdvanceFromEvaluate(TutorialTrigger.CityMapGoalReached, state);
-                    }
-                    return false;
                 case "open_map":
                     if (sceneName == SceneNames.CityMap)
                     {
@@ -408,15 +342,6 @@ namespace HouseEdge.Simulation
             if (_baselineCaptured || IsComplete) return;
             NecmiTutorialStep current = CurrentStep;
             if (current == null) return;
-            if (current.Id == "cheat_space" && state.Career != null)
-            {
-                _baselineCheats = state.Career.SuccessfulStreetCheats;
-                _baselineCaught = state.Career.StreetTimesCaught;
-            }
-            if (current.Id == "end_night")
-            {
-                _enteredNight = state.NightNumber;
-            }
             _baselineCaptured = true;
         }
 

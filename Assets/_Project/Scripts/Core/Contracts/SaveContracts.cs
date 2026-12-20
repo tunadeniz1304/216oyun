@@ -164,9 +164,12 @@ namespace HouseEdge.Core.Contracts
             return "Player";
         }
 
+        /// <summary>D-29: mekan oncesi kayit etiketi (eskiden "Street").</summary>
+        public const string NoVenueLabel = "City Map";
+
         public static string VenueDisplayName(GameState state)
         {
-            if (state == null) return "Street";
+            if (state == null) return NoVenueLabel;
             GameStateAccessView active = FindActiveVenueView(state);
             if (active != null && !string.IsNullOrEmpty(active.DisplayName)) return active.DisplayName;
             if (state.Venues != null)
@@ -181,7 +184,7 @@ namespace HouseEdge.Core.Contracts
                     }
                 }
             }
-            return "Street";
+            return NoVenueLabel;
         }
 
         // GameStateAccess (Core) Contracts'a bagimli olmadigi icin burada

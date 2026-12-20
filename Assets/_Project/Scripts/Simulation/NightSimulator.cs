@@ -96,7 +96,7 @@ namespace HouseEdge.Simulation
             NightSliceResult result = new NightSliceResult();
             result.SliceIndex = sliceIndex;
 
-            if (!ctx.IsStreet && ctx.Snapshot != null)
+            if (ctx.Snapshot != null)
             {
                 int chunk = NextChunkSize(ctx, sim);
                 int betSum = 0;
@@ -164,10 +164,10 @@ namespace HouseEdge.Simulation
             report.Mode = sim.Mode;
             report.AverageSatisfaction = RunningSatisfaction(sim);
 
-            if (ctx.IsStreet || ctx.Snapshot == null)
+            if (ctx.Snapshot == null)
             {
-                // Sokak gecesi WP9'undur; mekân simülatörü sokakta gelir/gider/ısı değiştirmez.
-                // Borç vadesi sokakta da gelebilir (tefeci şartsızdır, BALANCE §8): enjekte
+                // Aktif mekân yoksa simülatör gelir/gider/ısı değiştirmez.
+                // Borç vadesi yine gelebilir (tefeci şartsızdır, BALANCE §8): enjekte
                 // edilmiş DebtCalculator çağrılır; taksiti nakitten kendisi düşer, burada
                 // ikinci kez düşülmez.
                 report.AverageSatisfaction = state.Resources != null ? state.Resources.TonightSatisfaction : 50f;
@@ -492,7 +492,6 @@ namespace HouseEdge.Simulation
             NightContext ctx = new NightContext();
             ctx.NightNumber = sim.NightNumber != 0 ? sim.NightNumber : state.NightNumber;
             ctx.MasterSeed = state.MasterSeed;
-            ctx.IsStreet = state.CurrentMode == NightMode.Street;
             ctx.CashAtNightStart = state.Resources != null ? state.Resources.Cash : 0;
 
             VenueInstanceState active = VenueSnapshotCalculator.FindActiveVenue(state);
@@ -502,12 +501,9 @@ namespace HouseEdge.Simulation
             {
                 sim.NightNumber = ctx.NightNumber;
             }
-            if (sim.Mode == NightMode.Street && state.CurrentMode == NightMode.Venue)
-            {
-                sim.Mode = state.CurrentMode;
-            }
+            sim.Mode = NightMode.Venue;
 
-            if (ctx.IsStreet || active == null)
+            if (active == null)
             {
                 ctx.Snapshot = null;
                 ctx.Customers = new List<NightCustomerRecord>();
@@ -790,7 +786,6 @@ namespace HouseEdge.Simulation
             public int MasterSeed;
             public int SeedBase;
             public string VenueInstanceId = "";
-            public bool IsStreet;
             public int CashAtNightStart;
             public VenueNightSnapshot Snapshot;
             public List<NightCustomerRecord> Customers = new List<NightCustomerRecord>();
