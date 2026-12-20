@@ -64,6 +64,8 @@ namespace HouseEdge.Tests.UXDEF
             // Oyuncuya gorunen eski metinler (CharacterCreationPanel).
             new[] { @"raises your street bet limit", "Cool aciklamasi: sokak bahis limiti metni kaldirildi" },
             new[] { @"hot corners", "Street Smarts aciklamasi: 'hot corners' sokak metni kaldirildi" },
+            // Kumarla ilgili perk (PT19-01): mini oyun bahis limiti artik yok.
+            new[] { @"perk_daredevil", "perk_daredevil kaldirildi (ContentCatalog/Perks asset'i bayat)" },
         };
 
         /// <summary>
@@ -121,6 +123,7 @@ namespace HouseEdge.Tests.UXDEF
             "256ad5cd9f6249449de02a1608c07e96", // StreetSceneController.cs
             "5c7c4f1380f94d6d901fdceb656a7127", // StreetSpotView.cs
             "2d41d11c39e1474388df3393db2735a7", // StreetTimingBarView.cs
+            "f2adb4b8b07fd644ead2dcc5492219fe", // perk_daredevil.asset
         };
 
         private static string RepoRoot()

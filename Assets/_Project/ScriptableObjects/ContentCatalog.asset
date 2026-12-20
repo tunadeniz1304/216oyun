@@ -1785,11 +1785,6 @@ MonoBehaviour:
     DescriptionEn: Bribes are 25% more effective.
     Code: police_friend
     Wave: 3
-  - Id: perk_daredevil
-    DisplayNameEn: Daredevil
-    DescriptionEn: Bet limit doubled in mini games.
-    Code: daredevil
-    Wave: 3
   - Id: perk_sweet_talker
     DisplayNameEn: Sweet Talker
     DescriptionEn: Extra option in angry customer events.

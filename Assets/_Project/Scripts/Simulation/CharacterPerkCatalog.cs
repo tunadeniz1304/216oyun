@@ -4,8 +4,8 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.Simulation
 {
     /// <summary>
-    /// MASTER "Yetenek kartlari" bolumundeki 6 ornek perk (ikinci oncelik,
-    /// Wave 3). Kodlar ARCH 3.7'deki orneklerle ayni tutulur
+    /// MASTER "Yetenek kartlari" bolumundeki 5 ornek perk (ikinci oncelik,
+    /// Wave 3; PT19-01: kumarla ilgili perk_daredevil kaldirildi). Kodlar ARCH 3.7'deki orneklerle ayni tutulur
     /// (bargain_hunter, police_friend); kullanildiklari hesap noktalarinda
     /// PlayerState.PerkIds icinde Code aranir, merkezi perk servisi yoktur.
     /// </summary>
@@ -37,14 +37,6 @@ namespace HouseEdge.Simulation
                     DisplayNameEn = "Police Friend",
                     DescriptionEn = "Bribes are 25% more effective.",
                     Code = "police_friend",
-                    Wave = 3
-                },
-                new PerkDefinitionData
-                {
-                    Id = "perk_daredevil",
-                    DisplayNameEn = "Daredevil",
-                    DescriptionEn = "Bet limit doubled in mini games.",
-                    Code = "daredevil",
                     Wave = 3
                 },
                 new PerkDefinitionData
