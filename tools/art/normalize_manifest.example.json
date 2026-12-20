@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "approval_status": "PENDING_ART_DIRECTOR_APPROVAL",
+  "defaults": {
+    "category": "floor_object",
+    "pivot_depth": 0.75,
+    "name_pattern": "^itm_[a-z0-9_]+_a\\.png$"
+  },
+  "objects": {
+    "itm_slot_machine_standard_a": { "footprint": [1, 1] },
+    "itm_plant_standard_a": { "footprint": [1, 1], "height_class": "tall" },
+    "itm_bar_counter_standard_a": { "footprint": [2, 1] },
+    "itm_roulette_table_standard_a": { "footprint": [2, 2], "height_class": "low" },
+    "itm_chandelier_standard_a": { "footprint": [1, 1], "allow_translucent": true },
+    "itm_wall_painting_standard_a": { "footprint": [1, 1], "category": "wall_object" }
+  }
+}
