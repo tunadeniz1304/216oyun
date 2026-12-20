@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ContentCatalog
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.ContentCatalog
   balance:
-    StartingCash: 200
+    StartingCash: 3000
     StartingReputation: 20
     StartingHeat: 0
     StartingCustomerTrust: 50

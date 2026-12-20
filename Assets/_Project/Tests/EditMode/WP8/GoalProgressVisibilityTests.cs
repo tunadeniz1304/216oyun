@@ -77,7 +77,8 @@ namespace HouseEdge.Tests.WP8
         {
             var state = new GameState();
             state.Resources.Cash = 600;
-            Assert.AreEqual("RETURN TO STREET", CityMapPanel.ReturnLabel(state));
+            // D-29: mekan yokken donulecek sokak yok; donus dugmesi gizli.
+            Assert.IsFalse(CityMapPanel.ShowReturnButton(state));
             StringAssert.Contains("First venue: $1,500 + table",
                 CityMapPanel.FormatFirstVenuePackageLine(state, null));
 
@@ -86,6 +87,7 @@ namespace HouseEdge.Tests.WP8
             venue.Status = VenueStatus.Active;
             state.Venues.Add(venue);
             Assert.AreEqual("RETURN TO CASINO", CityMapPanel.ReturnLabel(state));
+            Assert.IsTrue(CityMapPanel.ShowReturnButton(state));
             Assert.AreEqual("", CityMapPanel.FormatFirstVenuePackageLine(state, null));
         }
 

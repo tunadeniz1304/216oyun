@@ -88,19 +88,8 @@ namespace HouseEdge.UI
                 : GameEndChecker.ContinueEndless(state);
             if (!ok) return;
             if (_session != null) _session.RaiseStateChanged();
-            if (RelocationCalculator.FindActiveVenue(state) != null)
-            {
-                SceneFlow.LoadVenue();
-            }
-            else if (BuildCityMapService.IsUnlocked(state, _session.Catalog != null ? _session.Catalog.Balance : null)
-                && (state.Venues == null || state.Venues.Count == 0))
-            {
-                SceneFlow.LoadCityMap();
-            }
-            else
-            {
-                SceneFlow.LoadStreet();
-            }
+            // D-29: mekan yoksa sokak yerine sehir haritasi.
+            SceneFlow.Load(SceneFlow.SceneForActiveVenue(state));
         }
 
         /// <summary>Saf biçimlendirme (test edilebilir).</summary>

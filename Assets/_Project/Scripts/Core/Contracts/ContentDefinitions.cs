@@ -10,7 +10,10 @@ namespace HouseEdge.Core.Contracts
     [Serializable]
     public class BalanceConfigData
     {
-        public int StartingCash = 200;
+        /// <summary>D-29 ek karar 1: oyun sokaksiz, $3.000 sermayeyle sehir haritasindan baslar.</summary>
+        public const int DefaultStartingCash = 3000;
+
+        public int StartingCash = DefaultStartingCash;
         public float StartingReputation = 20f;
         public float StartingHeat = 0f;
         public float StartingCustomerTrust = 50f;

@@ -14,8 +14,22 @@ namespace HouseEdge.Core
         /// SavedAtUtc alanlari eklendi; v1->v2 yerlesik migrasyonu
         /// SaveFileStore'da kayitlidir, alanlar eksikse guvenli varsayilanlar
         /// dokunulur (tarih bos kalir, slot kimligi dosya yolundan alinir).
+        /// v3 (D-29 saf tycoon): sokak asamasi kalkti. v2->v3 yerlesik
+        /// migrasyonu (SaveFileStore.Migrate2To3) sokak verilerini temizler;
+        /// mekanli kayit kaldigi yerden devam eder, sokak asamasindaki kayit
+        /// V3StartingCash ile 1. geceden sehir haritasinda baslar.
         /// </summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
+
+        /// <summary>
+        /// Coklu slot zarfinin geldigi surum (W3). Bu surum ve sonrasi tek-slot
+        /// eski kayit degildir; EnsureLegacyMigratedToSlot1 yalniz daha eski
+        /// (v1) autosave dosyasini slot 1'e tasir.
+        /// </summary>
+        public const int MultiSlotVersion = 2;
+
+        /// <summary>D-29 ek karar 1: sokak asamasindaki eski kaydin ve yeni oyunun baslangic nakdi ($).</summary>
+        public const int V3StartingCash = BalanceConfigData.DefaultStartingCash;
     }
 
     // JsonUtility (Unity) ile test ortamları (dotnet) arasındaki köprü.
@@ -85,6 +99,7 @@ namespace HouseEdge.Core
             // Yerlesik migrasyonlar once kayitlanir; cagiran ayni surumden
             // kendi migrasyonunu verirse o ustune yazar (RegisterMigration).
             RegisterMigration(1, Migrate1To2);
+            RegisterMigration(2, Migrate2To3);
             if (migrations != null)
             {
                 foreach (KeyValuePair<int, SaveMigration> pair in migrations)
@@ -121,6 +136,120 @@ namespace HouseEdge.Core
                 envelope.SlotId = SaveSlots.Autosave;
             }
             return true;
+        }
+
+        // D-29 ile kaldirilan sokak kilometre taslari (#1 sokakta $500, #2 sokakta
+        // 3 hile). Sabitler burada tutulur: sokak kodu silinse de migrasyon calisir.
+        private static readonly string[] RemovedStreetMilestoneIds =
+        {
+            "cash_500_street",
+            "street_cheats_3",
+        };
+
+        /// <summary>
+        /// v2 -> v3 (D-29 saf tycoon, DECISIONS D-29 ek karar 2):
+        /// 1) Sokak verileri temizlenir/varsayilana doner: StreetState yenilenir
+        ///    (harita kilidi yok), CheatSkill varsayilana, sokak kariyer sayaclari
+        ///    sifira; Kara Necmi IOU borclari ve kaldirilan sokak kilometre
+        ///    taslarinin ilerleme kayitlari silinir.
+        /// 2) Aktif mekani olan kayit kaldigi yerden devam eder: gece sayaci,
+        ///    nakit ve kaynaklar aynen kalir, mod Venue'dur.
+        /// 3) Hic mekan sahibi olmamis (sokak asamasindaki) kayit V3StartingCash
+        ///    nakit, 1. gece ve sifir kariyer sayaclariyla sehir haritasindan
+        ///    baslar (mod mekan oncesi harita akisi; yukleme rotasi CityMap'tir).
+        /// Oyun sonu kaydi (IsGameOver) ve mekanini kaybetmis kayit sifirlanmaz;
+        /// yalniz sokak verisi temizlenir. Basarisizlik yukleyicide reddedilir.
+        /// </summary>
+        public static bool Migrate2To3(SaveEnvelope envelope)
+        {
+            if (envelope == null || envelope.State == null)
+            {
+                return false;
+            }
+
+            GameState state = envelope.State;
+
+            // Kural 1: sokak verileri.
+            StreetState street = new StreetState();
+            street.IsCityMapUnlocked = true;
+            state.Street = street;
+            if (state.Player != null)
+            {
+                state.Player.CheatSkill = new PlayerState().CheatSkill;
+            }
+            if (state.Career != null)
+            {
+                state.Career.SuccessfulStreetCheats = 0;
+                state.Career.StreetTimesCaught = 0;
+            }
+            if (state.Debts != null)
+            {
+                state.Debts.RemoveAll(delegate(DebtState debt)
+                {
+                    return debt == null || debt.Source == DebtSource.IOU;
+                });
+            }
+            if (state.Milestones != null)
+            {
+                state.Milestones.RemoveAll(delegate(MilestoneProgressState progress)
+                {
+                    return progress == null || IsRemovedStreetMilestone(progress.MilestoneId);
+                });
+            }
+            if (state.Flags != null)
+            {
+                state.Flags.RemoveAll(delegate(FlagState flag)
+                {
+                    return flag == null || IsRemovedStreetMilestoneFlag(flag.Key);
+                });
+            }
+
+            bool hasActiveVenue = !string.IsNullOrEmpty(state.ActiveVenueInstanceId);
+            bool everOwnedVenue = state.Venues != null && state.Venues.Count > 0;
+            if (hasActiveVenue)
+            {
+                // Kural 2: mekanli kayit kaldigi yerden devam eder.
+                state.CurrentMode = NightMode.Venue;
+            }
+            else if (!everOwnedVenue && !state.IsGameOver)
+            {
+                // Kural 3: sokak asamasi -> sehir haritasindan sifirdan baslangic.
+                if (state.Resources == null)
+                {
+                    state.Resources = new ResourceState();
+                }
+                state.Resources.Cash = SaveSchema.V3StartingCash;
+                state.NightNumber = 1;
+                // Sifirdan baslangic: sokak gecelerinin kariyer sayaclari
+                // (NightsPlayed dahil) kariyer ozeti/60 gece hesabina girmez.
+                state.Career = new CareerStatsState();
+                state.CurrentPhase = NightPhase.Plan;
+                state.CurrentMode = NightMode.Street; // mekan oncesi: Venue modu aktif mekan ister
+                state.PendingDecisionEventId = "";
+                state.PendingDecisionEventInstanceId = "";
+                state.ActiveInstantEvents = new List<EventInstanceState>();
+                state.TonightPlan = new NightPlanState();
+                envelope.SavedNight = 1;
+            }
+
+            envelope.SchemaVersion = 3;
+            state.SchemaVersion = 3;
+            return true;
+        }
+
+        private static bool IsRemovedStreetMilestone(string milestoneId)
+        {
+            return Array.IndexOf(RemovedStreetMilestoneIds, milestoneId) >= 0;
+        }
+
+        private static bool IsRemovedStreetMilestoneFlag(string key)
+        {
+            const string prefix = "milestone_completed_";
+            if (string.IsNullOrEmpty(key) || !key.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            return IsRemovedStreetMilestone(key.Substring(prefix.Length));
         }
 
         public void RegisterMigration(int fromVersion, SaveMigration migration)
@@ -405,7 +534,7 @@ namespace HouseEdge.Core
         /// <summary>
         /// D-10/W3 gecisi: eski tek-slot (v1) autosave dosyasi slot 1'e
         /// TASINIR (kopyalanmaz). Sartlar: autosave dosyasi var, slot 1
-        /// bos, dosya okunabiliyor ve sema surumu guncel surumden eski.
+        /// bos, dosya okunabiliyor ve sema surumu coklu slot surumunden (v2) eski.
         /// Tasimadan once orijinal dosyanin ".bak" yedegi alinir; yedek
         /// alinamazsa tasima yapilmaz (veri kaybi penceresi acilmaz).
         /// Yeni v2 autosave'e dokunulmaz; bozuk dosyaya dokunulmaz (asıl
@@ -431,7 +560,9 @@ namespace HouseEdge.Core
                     return false;
                 }
 
-                if (peek.SchemaVersion >= SaveSchema.CurrentVersion)
+                // v2+ zarflar zaten coklu slottur; v2 autosave bir v3 migrasyonu
+                // bekliyor olsa da slot 1'e tasinmaz (yuklemede migrasyon kosar).
+                if (peek.SchemaVersion >= SaveSchema.MultiSlotVersion)
                 {
                     return false;
                 }

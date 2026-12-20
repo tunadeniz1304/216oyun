@@ -230,8 +230,8 @@ namespace HouseEdge.Managers
                     SceneFlow.LoadCityMap();
                     break;
                 default:
-                    if (state.CurrentMode == NightMode.Street) SceneFlow.LoadStreet();
-                    else SceneFlow.LoadVenue();
+                    // D-29: mekan yoksa sokak yerine sehir haritasi.
+                    SceneFlow.Load(SceneFlow.SceneForActiveVenue(state));
                     break;
             }
         }

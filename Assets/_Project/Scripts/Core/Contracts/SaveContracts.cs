@@ -6,7 +6,7 @@ namespace HouseEdge.Core.Contracts
     [Serializable]
     public class SaveEnvelope
     {
-        public int SchemaVersion = 2;
+        public int SchemaVersion = 3;
         public int SavedNight = 1;
         /// <summary>0 = autosave, 1..3 = manuel slotlar (bkz. SaveSlots).</summary>
         public int SlotId = 0;

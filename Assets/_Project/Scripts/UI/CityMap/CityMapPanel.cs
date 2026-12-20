@@ -171,6 +171,7 @@ namespace HouseEdge.UI
         private Color _buyLabelDefaultColor;
         private TextMeshProUGUI _buyLabel;
         private TextMeshProUGUI _leaveLabel;
+        private Button _leaveButton;
 
         private readonly Button[] _neighborhoodButtons = new Button[3];
         private readonly Image[] _neighborhoodImages = new Image[3];
@@ -308,7 +309,7 @@ namespace HouseEdge.UI
             }
 
             _leaveLabel = UiLookup.FindText(transform, "LeaveButton/Label");
-            UiLookup.FindButton(transform, "LeaveButton", delegate
+            _leaveButton = UiLookup.FindButton(transform, "LeaveButton", delegate
             {
                 AudioManager.Click();
                 LeaveMap();
@@ -532,15 +533,23 @@ namespace HouseEdge.UI
             return _milestoneManager;
         }
 
+        // D-29: sokak yok; mekan alinmadan donulecek sahne de yoktur. Donus
+        // dugmesi yalniz aktif mekan varken gorunur (ana menu Pause'tadir).
         public static string ReturnLabel(GameState state)
         {
-            return RelocationCalculator.FindActiveVenue(state) == null
-                ? "RETURN TO STREET" : "RETURN TO CASINO";
+            return "RETURN TO CASINO";
+        }
+
+        public static bool ShowReturnButton(GameState state)
+        {
+            return RelocationCalculator.FindActiveVenue(state) != null;
         }
 
         public void Refresh()
         {
-            UiLookup.SetText(_leaveLabel, ReturnLabel(_session != null ? _session.State : null));
+            GameState returnState = _session != null ? _session.State : null;
+            UiLookup.SetText(_leaveLabel, ReturnLabel(returnState));
+            if (_leaveButton != null) _leaveButton.gameObject.SetActive(ShowReturnButton(returnState));
             if (EnsureController() == null)
             {
                 UiLookup.SetText(_summaryText, AppendFirstVenuePackageLine("City map is unavailable."));
@@ -1816,13 +1825,10 @@ namespace HouseEdge.UI
         private void LeaveMap()
         {
             GameState state = _session != null ? _session.State : null;
+            // D-29: mekan yokken donus dugmesi gizlidir; sokaga donulmez.
             if (state != null && RelocationCalculator.FindActiveVenue(state) != null)
             {
                 SceneFlow.LoadVenue();
-            }
-            else
-            {
-                SceneFlow.LoadStreet();
             }
         }
 

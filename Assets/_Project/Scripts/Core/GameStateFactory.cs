@@ -70,6 +70,10 @@ namespace HouseEdge.Core
             state.TotalNights = balance.TotalNights > 0 ? balance.TotalNights : DefaultTotalNights;
             state.IsEndless = false;
             state.CurrentPhase = NightPhase.Plan;
+            // D-29: sokak asamasi yok; oyun CityMap'te 1. basamak mekan
+            // secimiyle baslar. Mod, mekan alinana kadar "mekan oncesi"
+            // degerinde kalir (Venue modu aktif mekan ister, bkz.
+            // GameStateValidator); yukleme rotasi SceneFlow.SceneForGame'dir.
             state.CurrentMode = NightMode.Street;
             state.CurrentNeighborhood = Neighborhood.Harbor;
             state.ActiveVenueInstanceId = "";
@@ -105,7 +109,8 @@ namespace HouseEdge.Core
 
             state.Career = new CareerStatsState();
             state.Street = new StreetState();
-            state.Street.IsCityMapUnlocked = false;
+            // D-29: harita bastan aciktir ($500 esigi yok).
+            state.Street.IsCityMapUnlocked = true;
             state.Street.ClosedGameIds = new List<string>();
             state.Street.ClosedUntilNight = 0;
             state.Street.CashEarnedTonight = 0;

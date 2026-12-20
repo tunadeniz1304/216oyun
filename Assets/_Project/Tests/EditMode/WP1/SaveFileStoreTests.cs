@@ -301,6 +301,264 @@ namespace HouseEdge.Tests.WP1
             Assert.IsTrue(File.Exists(nested));
         }
 
+        // ---------------------------------------------------------------
+        // M01 / D-29: v2 -> v3 migrasyonu (DECISIONS D-29 ek karar 2)
+        // ---------------------------------------------------------------
+
+        [Test]
+        public void MigrateV2ToV3_StreetStageSave_StartsOnCityMapWith3000AtNight1()
+        {
+            GameState state = CreateStreetStageV2State();
+            WriteV2Envelope(state);
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            SaveEnvelope envelope;
+            Assert.IsTrue(store.TryLoadEnvelope(SaveSlots.Autosave, out envelope), store.LastError);
+            GameState loaded = envelope.State;
+
+            Assert.AreEqual(3, SaveSchema.CurrentVersion);
+            Assert.AreEqual(SaveSchema.CurrentVersion, envelope.SchemaVersion);
+            Assert.AreEqual(SaveSchema.CurrentVersion, loaded.SchemaVersion);
+            Assert.AreEqual(3000, loaded.Resources.Cash);
+            Assert.AreEqual(1, loaded.NightNumber);
+            Assert.AreEqual(1, store.LastLoadedSavedNight);
+            Assert.AreEqual(1, envelope.SavedNight);
+            Assert.AreEqual(NightPhase.Plan, loaded.CurrentPhase);
+            Assert.AreEqual("", loaded.ActiveVenueInstanceId);
+            Assert.AreEqual(SceneNames.CityMap, SceneFlow.SceneForGame(loaded));
+            Assert.AreEqual(0, loaded.Career.NightsPlayed);
+            Assert.AreEqual(0, loaded.Career.TotalProfitLifetime);
+            Assert.AreEqual("", loaded.PendingDecisionEventId);
+            Assert.AreEqual("StreetKid", loaded.Player.DisplayName);
+            Assert.AreEqual(3, loaded.Player.Attributes.Charisma);
+
+            AssertStreetDataCleared(loaded);
+            Assert.IsTrue(GameStateValidator.Validate(loaded).IsValid,
+                string.Join("; ", GameStateValidator.Validate(loaded).Errors));
+        }
+
+        [Test]
+        public void MigrateV2ToV3_VenueSave_KeepsNightCashAndVenue_ClearsStreetData()
+        {
+            GameState state = CreateRichState();
+            state.SchemaVersion = 2;
+            state.NightNumber = 12;
+            state.Resources.Cash = 2500;
+            AddStreetLeftovers(state);
+            WriteV2Envelope(state);
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            SaveEnvelope envelope;
+            Assert.IsTrue(store.TryLoadEnvelope(SaveSlots.Autosave, out envelope), store.LastError);
+            GameState loaded = envelope.State;
+
+            Assert.AreEqual(SaveSchema.CurrentVersion, envelope.SchemaVersion);
+            Assert.AreEqual(12, loaded.NightNumber);
+            Assert.AreEqual(12, store.LastLoadedSavedNight);
+            Assert.AreEqual(2500, loaded.Resources.Cash);
+            Assert.AreEqual("venue_1", loaded.ActiveVenueInstanceId);
+            Assert.AreEqual(NightMode.Venue, loaded.CurrentMode);
+            Assert.AreEqual(1, loaded.Venues.Count);
+            Assert.AreEqual("Joker's Place", loaded.Venues[0].DisplayName);
+            Assert.AreEqual(1, loaded.Staff.Count);
+            Assert.AreEqual(6, loaded.Career.NightsPlayed);
+            Assert.AreEqual(9000, loaded.Career.TotalProfitLifetime);
+            Assert.AreEqual(SceneNames.Venue, SceneFlow.SceneForGame(loaded));
+
+            // Banka borcu kalir, yalniz Kara Necmi IOU'su silinir.
+            Assert.AreEqual(1, loaded.Debts.Count);
+            Assert.AreEqual(DebtSource.Bank, loaded.Debts[0].Source);
+            Assert.AreEqual("debt_1", loaded.Debts[0].DebtId);
+            AssertStreetDataCleared(loaded);
+            // Mekan kilometre taslari ve ilgisiz bayraklar korunur.
+            Assert.IsNotNull(FindMilestone(loaded, "first_venue"));
+            Assert.IsTrue(FindMilestone(loaded, "first_venue").IsCompleted);
+            Assert.IsNotNull(FindFlag(loaded, "story_flag"));
+            Assert.IsTrue(GameStateValidator.Validate(loaded).IsValid,
+                string.Join("; ", GameStateValidator.Validate(loaded).Errors));
+        }
+
+        [Test]
+        public void LoadV3Save_IsNotMigrated()
+        {
+            // v3 kayitta mekansiz durum (CityMap'te secim bekleyen oyun) bile
+            // migrasyondan gecmez: nakit ve gece aynen kalir.
+            GameState state = GameStateFactory.CreateNewGame();
+            state.NightNumber = 5;
+            state.Resources.Cash = 2200;
+            state.Player.CheatSkill = 2;
+            state.Career.NightsPlayed = 4;
+            state.Milestones.Add(new MilestoneProgressState { MilestoneId = "cash_500_street", IsCompleted = true, CompletedNight = 1 });
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            Assert.IsTrue(store.TrySave(state), store.LastError);
+            string savedJson = File.ReadAllText(_path);
+
+            int calls = 0;
+            store.RegisterMigration(2, delegate(SaveEnvelope envelope)
+            {
+                calls++;
+                return SaveFileStore.Migrate2To3(envelope);
+            });
+
+            SaveEnvelope loadedEnvelope;
+            Assert.IsTrue(store.TryLoadEnvelope(SaveSlots.Autosave, out loadedEnvelope), store.LastError);
+            GameState loaded = loadedEnvelope.State;
+            Assert.AreEqual(0, calls, "v3 kayit migrasyon zincirine girmemeli");
+            Assert.AreEqual(3, loadedEnvelope.SchemaVersion);
+            Assert.AreEqual(5, loaded.NightNumber);
+            Assert.AreEqual(2200, loaded.Resources.Cash);
+            Assert.AreEqual(2, loaded.Player.CheatSkill);
+            Assert.AreEqual(4, loaded.Career.NightsPlayed);
+            Assert.IsNotNull(FindMilestone(loaded, "cash_500_street"));
+            // Yuklenen kayit dosyaya dokunmaz.
+            Assert.AreEqual(savedJson, File.ReadAllText(_path));
+        }
+
+        [Test]
+        public void MigrateV1Save_ChainsThroughV2ToV3()
+        {
+            GameState state = CreateStreetStageV2State();
+            state.SchemaVersion = 1;
+            SaveEnvelope envelope = new SaveEnvelope();
+            envelope.SchemaVersion = 1;
+            envelope.SavedNight = state.NightNumber;
+            envelope.State = state;
+            File.WriteAllText(_path, _serializer.Serialize(envelope));
+
+            SaveFileStore store = new SaveFileStore(_path, _serializer);
+            GameState loaded;
+            Assert.IsTrue(store.TryLoad(out loaded), store.LastError);
+            Assert.AreEqual(SaveSchema.CurrentVersion, loaded.SchemaVersion);
+            Assert.AreEqual(3000, loaded.Resources.Cash);
+            Assert.AreEqual(1, loaded.NightNumber);
+            AssertStreetDataCleared(loaded);
+        }
+
+        [Test]
+        public void Migrate2To3_GameOverWithoutVenue_IsNotResetToNewStart()
+        {
+            GameState state = CreateStreetStageV2State();
+            state.IsGameOver = true;
+            state.EndReason = GameEndReason.Foreclosed;
+            SaveEnvelope envelope = new SaveEnvelope();
+            envelope.SchemaVersion = 2;
+            envelope.SavedNight = 5;
+            envelope.State = state;
+
+            Assert.IsTrue(SaveFileStore.Migrate2To3(envelope));
+            Assert.AreEqual(3, envelope.SchemaVersion);
+            Assert.AreEqual(5, state.NightNumber);
+            Assert.AreEqual(450, state.Resources.Cash);
+            AssertStreetDataCleared(state);
+        }
+
+        [Test]
+        public void Migrate2To3_NullEnvelopeOrState_IsDeclined()
+        {
+            Assert.IsFalse(SaveFileStore.Migrate2To3(null));
+            SaveEnvelope empty = new SaveEnvelope();
+            empty.SchemaVersion = 2;
+            empty.State = null;
+            Assert.IsFalse(SaveFileStore.Migrate2To3(empty));
+        }
+
+        private static GameState CreateStreetStageV2State()
+        {
+            NewGameOptions options = new NewGameOptions();
+            options.PlayerDisplayName = "StreetKid";
+            options.Charisma = 3;
+            options.SaveId = "save-street";
+            options.MasterSeed = 4242;
+            GameState state = GameStateFactory.CreateNewGame(options, new BalanceConfigData());
+            state.SchemaVersion = 2;
+            state.NightNumber = 5;
+            state.Resources.Cash = 450;
+            state.CurrentMode = NightMode.Street;
+            state.Street.IsCityMapUnlocked = false;
+            state.Career.NightsPlayed = 4;
+            state.Career.TotalProfitLifetime = 250;
+            state.PendingDecisionEventId = "necmi_street_offer";
+            AddStreetLeftovers(state);
+            return state;
+        }
+
+        private static void AddStreetLeftovers(GameState state)
+        {
+            state.Street.ClosedGameIds.Add("shell_game");
+            state.Street.ClosedUntilNight = 9;
+            state.Street.CashEarnedTonight = 120;
+            state.Street.HandsPlayedTonight = 7;
+            state.Player.CheatSkill = 3;
+            state.Career.SuccessfulStreetCheats = 2;
+            state.Career.StreetTimesCaught = 1;
+            state.Debts.Add(new DebtState
+            {
+                DebtId = "iou_necmi",
+                Source = DebtSource.IOU,
+                Status = DebtStatus.Active,
+                Principal = 50,
+                RemainingPrincipal = 50,
+                TermNights = 3,
+                StartNight = 2,
+                InstallmentAmount = 0,
+                NextDueNight = 5
+            });
+            state.Milestones.Add(new MilestoneProgressState { MilestoneId = "cash_500_street", CurrentValue = 450f });
+            state.Milestones.Add(new MilestoneProgressState { MilestoneId = "street_cheats_3", CurrentValue = 2f });
+            state.Milestones.Add(new MilestoneProgressState { MilestoneId = "first_venue", CurrentValue = state.Venues.Count, IsCompleted = state.Venues.Count > 0, CompletedNight = state.Venues.Count > 0 ? 3 : -1 });
+            state.Flags.Add(new FlagState { Key = "milestone_completed_street_cheats_3", BoolValue = true, IntValue = 4 });
+        }
+
+        private static void AssertStreetDataCleared(GameState state)
+        {
+            Assert.IsNotNull(state.Street);
+            Assert.AreEqual(0, state.Street.ClosedGameIds.Count);
+            Assert.AreEqual(0, state.Street.ClosedUntilNight);
+            Assert.AreEqual(0, state.Street.CashEarnedTonight);
+            Assert.AreEqual(0, state.Street.HandsPlayedTonight);
+            Assert.IsTrue(state.Street.IsCityMapUnlocked, "D-29: harita kilidi yok");
+            Assert.AreEqual(1, state.Player.CheatSkill);
+            Assert.AreEqual(0, state.Career.SuccessfulStreetCheats);
+            Assert.AreEqual(0, state.Career.StreetTimesCaught);
+            foreach (DebtState debt in state.Debts)
+            {
+                Assert.AreNotEqual(DebtSource.IOU, debt.Source, "IOU borcu kalmamali");
+            }
+            Assert.IsNull(FindMilestone(state, "cash_500_street"));
+            Assert.IsNull(FindMilestone(state, "street_cheats_3"));
+            Assert.IsNull(FindFlag(state, "milestone_completed_street_cheats_3"));
+        }
+
+        private static MilestoneProgressState FindMilestone(GameState state, string id)
+        {
+            foreach (MilestoneProgressState progress in state.Milestones)
+            {
+                if (progress != null && progress.MilestoneId == id) return progress;
+            }
+            return null;
+        }
+
+        private static FlagState FindFlag(GameState state, string key)
+        {
+            foreach (FlagState flag in state.Flags)
+            {
+                if (flag != null && flag.Key == key) return flag;
+            }
+            return null;
+        }
+
+        private void WriteV2Envelope(GameState state)
+        {
+            SaveEnvelope envelope = new SaveEnvelope();
+            envelope.SchemaVersion = 2;
+            envelope.SavedNight = state.NightNumber;
+            envelope.SlotId = SaveSlots.Autosave;
+            envelope.SavedAtUtc = "2026-12-01T00:00:00.0000000Z";
+            envelope.State = state;
+            File.WriteAllText(_path, _serializer.Serialize(envelope));
+        }
+
         private void WriteEnvelopeWithVersion(int version)
         {
             GameState state = GameStateFactory.CreateNewGame();

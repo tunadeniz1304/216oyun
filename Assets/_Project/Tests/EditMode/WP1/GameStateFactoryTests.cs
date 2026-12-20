@@ -8,6 +8,63 @@ namespace HouseEdge.Tests.WP1
 {
     public class GameStateFactoryTests
     {
+        // M01 / D-29: yeni oyun sokaga girmeden $3.000 ile CityMap'ten baslar.
+        [Test]
+        public void NewGame_D29_StartsOnCityMapWithThreeThousandAndNoStreetGate()
+        {
+            Assert.AreEqual(3000, BalanceConfigData.DefaultStartingCash);
+            Assert.AreEqual(3000, new BalanceConfigData().StartingCash);
+
+            GameState state = GameStateFactory.CreateNewGame(new NewGameOptions(), new BalanceConfigData());
+
+            Assert.AreEqual(3000, state.Resources.Cash);
+            Assert.AreEqual(1, state.NightNumber);
+            Assert.AreEqual("", state.ActiveVenueInstanceId);
+            Assert.AreEqual(0, state.Venues.Count);
+            Assert.IsTrue(state.Street.IsCityMapUnlocked, "D-29: harita bastan acik.");
+            Assert.IsTrue(HouseEdge.Simulation.BuildCityMapService.IsUnlocked(state, new BalanceConfigData()));
+            Assert.AreEqual(SceneNames.CityMap, SceneFlow.SceneForGame(state));
+            Assert.AreNotEqual(SceneNames.Street, SceneFlow.SceneForGame(state));
+            Assert.IsTrue(GameStateValidator.Validate(state).IsValid, string.Join("; ", GameStateValidator.Validate(state).Errors));
+        }
+
+        [Test]
+        public void SceneForGame_RoutesActiveVenueToVenue_NoVenueToCityMap_NeverStreet()
+        {
+            Assert.AreEqual(SceneNames.MainMenu, SceneFlow.SceneForGame(null));
+
+            GameState state = GameStateFactory.CreateNewGame();
+            Assert.AreEqual(SceneNames.CityMap, SceneFlow.SceneForGame(state));
+            Assert.AreEqual(SceneNames.CityMap, SceneFlow.SceneForActiveVenue(state));
+
+            VenueInstanceState venue = new VenueInstanceState();
+            venue.InstanceId = "venue_1";
+            venue.Status = VenueStatus.Active;
+            state.Venues.Add(venue);
+            state.ActiveVenueInstanceId = "venue_1";
+            state.CurrentMode = NightMode.Venue;
+            Assert.AreEqual(SceneNames.Venue, SceneFlow.SceneForGame(state));
+
+            state.IsGameOver = true;
+            Assert.AreEqual(SceneNames.CareerSummary, SceneFlow.SceneForGame(state));
+        }
+
+        [Test]
+        public void BalanceAssets_D29_StartingCashIsThreeThousand()
+        {
+            string root = EventsTestHelpers.FindRepoRoot();
+            string[] assets =
+            {
+                System.IO.Path.Combine(root, "Assets", "_Project", "ScriptableObjects", "BalanceConfig.asset"),
+                System.IO.Path.Combine(root, "Assets", "_Project", "ScriptableObjects", "ContentCatalog.asset"),
+            };
+            for (int i = 0; i < assets.Length; i++)
+            {
+                string text = System.IO.File.ReadAllText(assets[i]);
+                StringAssert.Contains("StartingCash: 3000", text, assets[i]);
+            }
+        }
+
         [Test]
         public void NewGame_UsesContractBalanceDefaults()
         {
@@ -19,7 +76,7 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(NightPhase.Plan, state.CurrentPhase);
             Assert.AreEqual(NightMode.Street, state.CurrentMode);
             Assert.AreEqual(Neighborhood.Harbor, state.CurrentNeighborhood);
-            Assert.AreEqual(200, state.Resources.Cash);
+            Assert.AreEqual(3000, state.Resources.Cash);
             Assert.AreEqual(20f, state.Resources.Reputation);
             Assert.AreEqual(0f, state.Resources.Heat);
             Assert.AreEqual(50f, state.Resources.CustomerTrust);

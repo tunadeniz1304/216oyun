@@ -603,32 +603,8 @@ namespace HouseEdge.UI
         {
             // MainMenuController.RouteToLoadedGame ile ayni rota: panel
             // dinleyensiz kullanildiginda bile oyun dogru sahneye gider.
-            if (state == null) { SceneFlow.LoadMainMenu(); return; }
-            if (GameEndChecker.ShouldShowCareerSummary(state))
-            {
-                SceneFlow.LoadCareerSummary();
-                return;
-            }
-            if (state.CurrentMode == NightMode.Street)
-            {
-                GameSession session = _session != null ? _session : GameSession.Instance;
-                var balance = session != null && session.Catalog != null ? session.Catalog.Balance : null;
-                if (!BuildCityMapService.IsUnlocked(state, balance)
-                    || RelocationCalculator.FindActiveVenue(state) != null)
-                {
-                    SceneFlow.LoadStreet();
-                }
-                else if (state.Venues == null || state.Venues.Count == 0)
-                {
-                    SceneFlow.LoadCityMap();
-                }
-                else
-                {
-                    SceneFlow.LoadStreet();
-                }
-                return;
-            }
-            SceneFlow.LoadVenue();
+            // D-29: aktif mekan varsa Venue, yoksa CityMap (sokak dali kalkti).
+            SceneFlow.LoadForGame(state);
         }
 
         private static Button AddFixedButton(Transform parent, string name, string label,

@@ -91,7 +91,7 @@ namespace HouseEdge.Core.Contracts
     [Serializable]
     public class GameState
     {
-        public int SchemaVersion = 2;
+        public int SchemaVersion = 3;
         public string SaveId = "";
         public int MasterSeed = 0;
         public int NightNumber = 1;

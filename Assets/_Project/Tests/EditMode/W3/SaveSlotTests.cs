@@ -171,8 +171,11 @@ namespace HouseEdge.Tests.W3
             GameState loaded;
             Assert.IsTrue(store.TryLoadSlot(1, out loaded), store.LastError);
             Assert.AreEqual(SaveSchema.CurrentVersion, loaded.SchemaVersion);
-            Assert.AreEqual(7, loaded.NightNumber);
-            Assert.AreEqual(777, loaded.Resources.Cash);
+            Assert.AreEqual("LegacyPlayer", loaded.Player.DisplayName);
+            // D-29: mekansiz (sokak asamasindaki) v1 kayit v1->v2->v3 zincirinde
+            // $3.000 ve 1. geceyle sehir haritasindan baslar.
+            Assert.AreEqual(1, loaded.NightNumber);
+            Assert.AreEqual(SaveSchema.V3StartingCash, loaded.Resources.Cash);
 
             // Idempotent: ikinci cagrida tasima yok, slot 1 aynen durur.
             Assert.IsFalse(store.EnsureLegacyMigratedToSlot1());
@@ -203,6 +206,28 @@ namespace HouseEdge.Tests.W3
             Assert.IsFalse(store.EnsureLegacyMigratedToSlot1());
             Assert.IsTrue(File.Exists(_autosavePath));
             Assert.IsFalse(File.Exists(SaveSlots.PathForSlot(_autosavePath, 1)));
+        }
+
+        [Test]
+        public void V2AutosaveAwaitingV3Migration_IsNotMovedToSlot1()
+        {
+            GameState state = StateWith(6, 600, "Berke", "", "");
+            state.SchemaVersion = 2;
+            SaveEnvelope envelope = new SaveEnvelope();
+            envelope.SchemaVersion = 2;
+            envelope.SavedNight = 6;
+            envelope.SlotId = SaveSlots.Autosave;
+            envelope.State = state;
+            File.WriteAllText(_autosavePath, _serializer.Serialize(envelope));
+
+            SaveFileStore store = CreateStore();
+            Assert.IsFalse(store.EnsureLegacyMigratedToSlot1());
+            Assert.IsTrue(File.Exists(_autosavePath));
+            Assert.IsFalse(File.Exists(SaveSlots.PathForSlot(_autosavePath, 1)));
+
+            SaveEnvelope loaded;
+            Assert.IsTrue(store.TryLoadEnvelope(SaveSlots.Autosave, out loaded), store.LastError);
+            Assert.AreEqual(SaveSchema.CurrentVersion, loaded.SchemaVersion);
         }
 
         [Test]
