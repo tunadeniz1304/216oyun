@@ -149,10 +149,18 @@ namespace HouseEdge.Tests.WP8
             state.CurrentPhase = NightPhase.Open;
             controller.TickNightLifecycle(state);
             var open = CollectAmbient();
-            // PT19-04 (51cb6d2): ambient güvenlik figürü kalkınca bu T1 anlık görüntüsünde zemin yalnız
-            // 5 güvenli figüre yeter (güvenlikli planda 7'ydi). Gece açık, gelen 0, 4 personel:
-            // min(plan 5, 11 - 0 - 4 = 7) = 5.
-            Assert.AreEqual(5, open.Count);
+            // Beklenti sabit sayı değil, planlayıcının kendi kapasite hesabıdır (M13-H): ambient plan boyutu
+            // oda zemininin güvenle taşıdığı kadardır (PT19-04'te güvenlik figürü çıkınca 5'ti, 10x10 ana
+            // salonla M13-G'den beri 8). Oda büyüyünce sayı da büyür; test yalnız sayının
+            // min(plan, hedef - gelen - personel; taban) kuralına uymasını ve yalnız kuyruğun açılıp
+            // kapandığını doğrular.
+            const VenueTier tier = VenueTier.Tier1;
+            int planSize = VenueCrowdPlanner.BuildAmbientAssignments(
+                snapshot, tier, state.NightNumber, VenueCrowdPlanner.AmbientTargetTotal(tier)).Count;
+            Assert.GreaterOrEqual(planSize, VenueCrowdPlanner.AmbientMinimum(tier), "plan tabanın altına düşmemeli");
+            Assert.AreEqual(
+                System.Math.Min(planSize, VenueCrowdPlanner.AmbientCountFor(tier, 0, CollectStaff().Count)),
+                open.Count, "gece açılışında ambient sayısı kapasite kuralına uymalı");
             foreach (var pair in plan) Assert.AreSame(pair.Value, open[pair.Key]);
             var positions = Positions(new List<SpriteRenderer>(open.Values));
             var sprites = new Dictionary<string, Sprite>();
@@ -165,21 +173,26 @@ namespace HouseEdge.Tests.WP8
                 if (guest != null) Assert.IsFalse(guest.enabled, "dekoratif misafir hedefe yürümemeli");
             }
 
-            // Plan tavanı 5 olduğundan az gelende tavan, çok gelende AmbientMinimum (3) geçerlidir.
+            // Az gelende plan tavanı ya da hedefin kalanı, çok gelende AmbientMinimum geçerlidir;
+            // karar kartı sayıyı değiştirmez.
             arrivals = 1;
-            CheckVisible(5);
+            CheckVisible();
             state.CurrentPhase = NightPhase.DecisionEvent;
             arrivals = 2;
-            CheckVisible(5);
+            CheckVisible();
             state.CurrentPhase = NightPhase.Open;
-            CheckVisible(5);
+            CheckVisible();
             arrivals = 6;
-            CheckVisible(3);
+            CheckVisible();
+            Assert.AreEqual(VenueCrowdPlanner.AmbientMinimum(tier), CollectAmbient().Count,
+                "çok gelende ambient tabana iner");
 
-            void CheckVisible(int expected)
+            void CheckVisible()
             {
                 for (int i = 0; i < arrivals; i++) controller.TickNightLifecycle(state, 0.5f);
                 var visible = CollectAmbient();
+                int expected = System.Math.Min(planSize, VenueCrowdPlanner.AmbientCountFor(
+                    tier, CollectCustomers().Count, CollectStaff().Count));
                 Assert.AreEqual(expected, visible.Count);
                 Assert.LessOrEqual(plan.Count * 2, visible.Count);
                 foreach (var pair in visible)

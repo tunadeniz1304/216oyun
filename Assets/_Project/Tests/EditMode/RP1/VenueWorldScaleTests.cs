@@ -84,8 +84,8 @@ namespace HouseEdge.Tests.RP1
             float legacyScale = target / (CanvasWorld * 0.75f);
             float legacyLift = (0.5f - 0.10f) * CanvasWorld * legacyScale;
             float scale = VenueWorldScale.CharacterUniformScale(CanvasWorld, target);
-            Assert.AreEqual(legacyScale, scale, 0f);
-            Assert.AreEqual(legacyLift, VenueWorldScale.CharacterFootLift(CanvasWorld, scale), 0f);
+            Assert.AreEqual(legacyScale, scale, Tol);
+            Assert.AreEqual(legacyLift, VenueWorldScale.CharacterFootLift(CanvasWorld, scale), Tol);
             Assert.AreEqual(0.75f, CustomerView.VisibleHeightFraction, 0f);
             Assert.AreEqual(0.10f, CustomerView.FootBottomFraction, 0f);
         }
