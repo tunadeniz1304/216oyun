@@ -126,10 +126,13 @@ class KitTests(unittest.TestCase):
     def test_left_and_right_drawn_separately(self):
         l, r = self.P("wall_left_seg"), self.P("wall_right_seg")
         self.assertEqual((l.w, l.h), (r.w, r.h))
-        # alfa maskeleri aynalidir ama renkler (yuz golgesi) farkli: flipX degil, ayri cizim
-        for y in range(l.h):
-            for x in range(l.w):
-                self.assertEqual(opaque(l, x, y), opaque(r, r.w - 1 - x, y))
+        # cekirdek alfa maskeleri (birlesim tasmasi haric) aynalidir ama renkler (yuz golgesi) farkli: flipX degil, ayri cizim
+        sp = gk.piece_specs(CFG)
+        lc = gk.extract_piece(CFG, gk.get_skin("warm_wood"), sp["wall_left_seg"], seam_overlap=False)
+        rc = gk.extract_piece(CFG, gk.get_skin("warm_wood"), sp["wall_right_seg"], seam_overlap=False)
+        for y in range(lc.h):
+            for x in range(lc.w):
+                self.assertEqual(opaque(lc, x, y), opaque(rc, rc.w - 1 - x, y))
         c_l = l.get(l.w // 2, l.h // 2)
         c_r = r.get(r.w // 2, r.h // 2)
         self.assertNotEqual(c_l, c_r)
@@ -150,16 +153,31 @@ class KitTests(unittest.TestCase):
     def _compose(self, skin, nx=4, ny=4, **kw):
         return gk.compose_room(self.pieces[skin], nx, ny, CFG, **kw)
 
-    def test_composite_equals_direct_render_no_overlap(self):
+    def test_composite_equals_direct_render_overlap_is_same_color(self):
+        # Birlesim tasmasi (SEAM_OVERLAP_PX) yalniz AYNI renkli piksellerle ust uste biner: renk cakismasi yok.
+        # Tek tolerans: serbest sag uc yakininda en fazla 2 px (komsu segmentin tasmasi uc parcasinin disina cikar).
         for skin in SKIN_NAMES:
-            pix, overlaps = self._compose(skin)
-            self.assertEqual(overlaps, 0, skin)
             direct = gk.render_direct(CFG, gk.get_skin(skin), 4, 4)
+            pix, overlaps, conflicts = self._compose(skin)
+            self.assertGreater(overlaps, 0)
+            diff = {p for p in set(pix) | set(direct) if pix.get(p) != direct.get(p)}
+            self.assertLessEqual(len(diff), 2, (skin, sorted(diff)[:5]))
+            for (x, _y) in diff:
+                self.assertGreaterEqual(x, 64 * 4 - 1, "fark serbest sag uc disinda")
+            # kose/sol uc: hic fark yok (kose cizgisi kare kalir)
+            self.assertFalse([p for p in diff if p[0] <= 0])
+
+    def test_floor_only_composite_has_no_overlap(self):
+        for skin in SKIN_NAMES:
+            pix, overlaps, conflicts = self._compose(skin, walls=False)
+            self.assertEqual((overlaps, conflicts), (0, 0), skin)
+            direct = {p: c for p, c in gk.render_direct(CFG, gk.get_skin(skin), 4, 4).items()
+                      if gk.get_scene(CFG, 4, 4).labels()[p][0] == "floor"}
             self.assertEqual(pix, direct, skin)
 
     def test_walls_have_no_seams(self):
-        pix, overlaps = self._compose("warm_wood", floor=False)
-        self.assertEqual(overlaps, 0)
+        pix, overlaps, _conflicts = self._compose("warm_wood", floor=False)
+        self.assertGreater(overlaps, 0)       # birlesim tasmasi var
         cols = {}
         for (x, y) in pix:
             cols.setdefault(x, []).append(y)
@@ -167,9 +185,93 @@ class KitTests(unittest.TestCase):
             ys.sort()
             self.assertEqual(ys[-1] - ys[0] + 1, len(ys), "sutun %d: delik/dikis" % x)
 
+    def test_seam_overlap_only_on_wall_segments_and_matches_neighbor_color(self):
+        sk = gk.get_skin("warm_wood")
+        sp = gk.piece_specs(CFG)
+        for name in gk.PIECE_NAMES:
+            with_ov = gk.extract_piece(CFG, sk, sp[name])
+            without = gk.extract_piece(CFG, sk, sp[name], seam_overlap=False)
+            extra = [(x, y) for y in range(with_ov.h) for x in range(with_ov.w)
+                     if opaque(with_ov, x, y) and not opaque(without, x, y)]
+            if name in gk.SEAM_NEIGHBOR_DELTA:
+                self.assertGreater(len(extra), 100, name)
+                self.assertLess(len(extra), 400, name)
+            else:
+                self.assertEqual(extra, [], name)
+            self.assertEqual((with_ov.w, with_ov.h), (without.w, without.h))   # kutu/pivot sozlesmesi ayni
+
+    def _bilinear_composite(self, pieces, skin_name, shift=0.5):
+        """Walls-only oda; her parca Unity benzeri DUZ-ALFA bilinear (x'te `shift` px kaymis) ornekleyip
+        yesil zemin uzerine alfa-over birlestirilir. Dondurur: (piksel -> RGB, dogrudan cizim)."""
+        nx = ny = 4
+        labels = gk.get_scene(CFG, nx, ny).labels()
+        direct = {p: c for p, c in gk.render_direct(CFG, gk.get_skin(skin_name), nx, ny).items()
+                  if labels[p][0] != "floor"}
+        out = {}
+        for name, i, j in gk.draw_sequence(nx, ny, floor=False):
+            img = pieces[name]
+            ox, oy = gk.piece_origin(name, nx, ny, CFG, i, j)
+            for yy in range(img.h):
+                for xx in range(-1, img.w + 1):
+                    def tex(c):
+                        return img.get(c, yy) if 0 <= c < img.w else (0, 0, 0, 0)
+                    a_, b_ = tex(xx), tex(xx + 1)
+                    v = tuple(a_[k] * (1 - shift) + b_[k] * shift for k in range(4))
+                    al = v[3] / 255.0
+                    if al <= 0:
+                        continue
+                    p = (ox + xx, oy + yy)
+                    bg = out.get(p, (0.0, 255.0, 0.0))
+                    out[p] = tuple(v[k] * al + bg[k] * (1 - al) for k in range(3))
+        return out, direct
+
+    def _seam_error_pixels(self, pieces):
+        out, direct = self._bilinear_composite(pieces, "warm_wood")
+        bad = 0
+        for (x, y), rgba in direct.items():
+            nbrs = [direct.get((x + dx, y + dy)) for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 0, 1, 2)]
+            if any(n != rgba for n in nbrs):
+                continue                                       # yalniz duz renkli ic bolgeler (katman/kenar sinirlari disinda)
+            if abs(x) <= 3 or abs(abs(x) - 256) <= 16:
+                continue                                       # ic kose dikey cizgisi ve serbest uclar (tasarim geregi farkli renk)
+            got = out.get((x, y), (0, 255, 0))
+            if max(abs(got[k] - rgba[k]) for k in range(3)) > 8:
+                bad += 1
+        return bad
+
+    def test_bilinear_seam_invisible_vs_old_geometry(self):
+        sk = gk.get_skin("warm_wood")
+        sp = gk.piece_specs(CFG)
+        old = {n: gk.extract_piece(CFG, sk, sp[n], seam_overlap=False, bleed=False) for n in gk.PIECE_NAMES}
+        e_old = self._seam_error_pixels(old)
+        e_new = self._seam_error_pixels(self.pieces["warm_wood"])
+        self.assertGreater(e_old, 300, "eski uretim dikis gostermeliydi: %d px" % e_old)
+        # yeni: duvar yuzu/lambri dikisi yok; kalan <=8 px ic kose kapagi capraz kenarindadir (kapak, 1 px basamak)
+        self.assertLessEqual(e_new, 8, "yeni uretimde dikis kaldi: %d px" % e_new)
+
+    def test_bleed_fills_rgb_of_transparent_edge_pixels_only(self):
+        for name in gk.BLEED_PIECES:
+            img = self.P(name)
+            border = 0
+            for y in range(img.h):
+                for x in range(img.w):
+                    c = img.get(x, y)
+                    if c[3] == 0:
+                        if c[:3] != (0, 0, 0):
+                            border += 1
+                    else:
+                        self.assertEqual(c[3], 255)
+            self.assertGreater(border, 20, name)       # kenarda bleed var
+        t = self.P("floor_tile")                        # zemin dokunulmaz: hucre cizgisi gorunur kalsin
+        for y in range(t.h):
+            for x in range(t.w):
+                c = t.get(x, y)
+                if c[3] == 0:
+                    self.assertEqual(c, (0, 0, 0, 0))
+
     def test_inner_corner_is_straight_vertical_no_chamfer(self):
         sk = gk.get_skin("warm_wood")
-        pix, _ = self._compose("warm_wood")
+        pix = self._compose("warm_wood")[0]
         left = {sk.color(m, "l", 0, 0) for m in ("face", "rail", "lambri", "skirting")}
         right = {sk.color(m, "r", 0, 0) for m in ("face", "rail", "lambri", "skirting")}
         self.assertFalse(left & right)
@@ -191,9 +293,9 @@ class KitTests(unittest.TestCase):
     def test_poc_room_saved(self):
         out = os.environ.get("GRID_KIT_POC_OUT")
         for skin in SKIN_NAMES:
-            pix, _ = self._compose(skin)
+            pix = self._compose(skin)[0]
             img = gk.pixels_to_image(pix)
-            gpix, _ = self._compose(skin, debug_grid=True)
+            gpix = self._compose(skin, debug_grid=True)[0]
             gimg = gk.pixels_to_image(gpix)
             self.assertGreater(img.w, 500)
             if out:
