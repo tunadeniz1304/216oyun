@@ -30,6 +30,12 @@ namespace HouseEdge.Simulation
         /// </summary>
         public const float MinOrthoSize = 3.4f;
 
+        /// <summary>
+        /// M13-QA-02: iki yanda, duvar serbest uç kalınlığına ek rahat kenar payı (wu). Panel açıkken oda
+        /// ekran/panel kenarına değmesin (1920 genişlikte kenarlarda ~22 px ek boşluk).
+        /// </summary>
+        public const float SidePadWu = 0.15f;
+
         /// <summary>GridKit imza eki öneki (yalnız GridKit aktifken imzaya eklenir).</summary>
         public const string SignaturePrefix = "gk:";
 
@@ -105,12 +111,21 @@ namespace HouseEdge.Simulation
 
         /// <summary>
         /// Sahip olunan odalardan (GridKit duvar yüksekliğiyle) kamera çerçevesi. Çerçeve kabuk
-        /// odalarla değil yalnız verilen odalarla hesaplanır; eski 5,2 taban yerine
+        /// odalarla değil yalnız verilen odalarla hesaplanır; yanlara duvar kalınlığı + SidePadWu eklenir; eski 5,2 taban yerine
         /// <see cref="MinOrthoSize"/> kullanılır.
         /// </summary>
         public static VenueCameraFraming ComputeFraming(VenueTier tier, RoomLayout[] ownedRooms, float aspect, bool panelOpen)
         {
             VenueLayout layout = VenueLayoutDefaults.BuildLayout(tier, ownedRooms, VenueGridKitMetrics.WallHeightWu);
+            // M13-QA-02: serbest uç parçaları (WallThicknessWu) elmas sınırının dışına taşar; bu taşma ve
+            // rahat kenar payı çerçeve genişliğine eklenir (merkez simetrik kaldığı için değişmez).
+            if (layout.Rooms.Length > 0)
+            {
+                float pad = VenueGridKitMetrics.WallThicknessWu + SidePadWu;
+                layout.MinX -= pad;
+                layout.MaxX += pad;
+                layout.WidthWorld += 2f * pad;
+            }
             return VenueLayoutDefaults.ComputeCameraFraming(layout, aspect, panelOpen, MinOrthoSize);
         }
 

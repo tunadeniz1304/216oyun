@@ -64,6 +64,8 @@ namespace HouseEdge.Simulation
         public const float WallHeightWu = 1.15f;
         /// <summary>Duvar kalınlığı (yatay px); oda dışına (arkaya) taşar, zemin kısılmaz.</summary>
         public const int WallThicknessPx = 14;
+        /// <summary>Duvar kalınlığı dünya birimi (wu): serbest uç parçaları elmas köşesinin bu kadar dışına taşar.</summary>
+        public const float WallThicknessWu = (float)WallThicknessPx / PixelsPerUnit;
 
         /// <summary>Zemin elması 128x64, pivot merkez.</summary>
         public static readonly VenueGridKitPieceSpec Floor = new VenueGridKitPieceSpec

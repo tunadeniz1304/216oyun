@@ -149,7 +149,10 @@ namespace HouseEdge.Tests.WP8
             state.CurrentPhase = NightPhase.Open;
             controller.TickNightLifecycle(state);
             var open = CollectAmbient();
-            Assert.AreEqual(7, open.Count);
+            // PT19-04 (51cb6d2): ambient güvenlik figürü kalkınca bu T1 anlık görüntüsünde zemin yalnız
+            // 5 güvenli figüre yeter (güvenlikli planda 7'ydi). Gece açık, gelen 0, 4 personel:
+            // min(plan 5, 11 - 0 - 4 = 7) = 5.
+            Assert.AreEqual(5, open.Count);
             foreach (var pair in plan) Assert.AreSame(pair.Value, open[pair.Key]);
             var positions = Positions(new List<SpriteRenderer>(open.Values));
             var sprites = new Dictionary<string, Sprite>();
@@ -162,11 +165,12 @@ namespace HouseEdge.Tests.WP8
                 if (guest != null) Assert.IsFalse(guest.enabled, "dekoratif misafir hedefe yürümemeli");
             }
 
+            // Plan tavanı 5 olduğundan az gelende tavan, çok gelende AmbientMinimum (3) geçerlidir.
             arrivals = 1;
-            CheckVisible(6);
+            CheckVisible(5);
             state.CurrentPhase = NightPhase.DecisionEvent;
             arrivals = 2;
-            CheckVisible(6);
+            CheckVisible(5);
             state.CurrentPhase = NightPhase.Open;
             CheckVisible(5);
             arrivals = 6;

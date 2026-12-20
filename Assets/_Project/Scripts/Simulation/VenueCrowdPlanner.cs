@@ -285,7 +285,13 @@ namespace HouseEdge.Simulation
             }
         }
 
-        public static VenueCrowdPlan BuildPlan(VenueNightSnapshot snapshot, int desiredCustomers, int nightNumber, bool nightOpen)
+        /// <param name="confineStaffToRooms">
+        /// M13-D (M13-QA-01): true ise oda dışına düşen personel (garson/barmen/krupiye) en yakın boş oda
+        /// hücresine alınır. Yalnız GridKit tek ana salon çiziminde true verilir (alçak duvar, oda dışı
+        /// görünür); eski çizimde false kalır ve konumlar bire bir aynıdır.
+        /// </param>
+        public static VenueCrowdPlan BuildPlan(VenueNightSnapshot snapshot, int desiredCustomers, int nightNumber,
+            bool nightOpen, bool confineStaffToRooms = false)
         {
             var plan = new VenueCrowdPlan();
             plan.Slots = BuildSlots(snapshot);
@@ -356,6 +362,7 @@ namespace HouseEdge.Simulation
             plan.VisibleCustomerCount = plan.Customers.Count;
             plan.QueuedCustomerCount = desired - plan.VisibleCustomerCount;
             plan.Staff = BuildStaffAssignments(snapshot, plan.Slots, floor.Entrance);
+            if (confineStaffToRooms) ConfineStaffToRooms(plan.Staff, plan.Slots, floor);
             plan.TableStatuses = BuildTableStatuses(plan.Slots, nightOpen);
             return plan;
         }
@@ -801,6 +808,86 @@ namespace HouseEdge.Simulation
                 // Diğer roller görsel kalabalığa eklenmez (kapı/kasa sahnesi ayrı paketlerin konusu).
             }
             return result;
+        }
+
+        /// <summary>
+        /// M13-QA-01: personel çapaları (bar yanı ±0,85, krupiye masa arkası +0,62) duvara bitişik eşyada
+        /// oda dışına düşer. Oda dışındaki her personel, eşya/koltuk/kapı payı dışındaki en yakın boş oda
+        /// hücresinin merkezine alınır (aynı hücreye iki personel konmaz). Oda içindekilere dokunulmaz.
+        /// </summary>
+        private static void ConfineStaffToRooms(List<VenueStaffAssignment> staff, List<VenueSeatSlot> slots, CrowdFloor floor)
+        {
+            if (staff == null || staff.Count == 0 || floor == null || floor.Rooms.Count == 0) return;
+
+            var blocked = new HashSet<(int, int)>(floor.Occupied);
+            foreach (VenueSeatSlot slot in slots)
+                foreach (var seat in slot.SeatCells) blocked.Add(seat);
+            IsoWorldPosition entrance = floor.Entrance;
+            IsometricGridMath.WorldToGrid(entrance.X, entrance.Y, out float egx, out float egy);
+            ReserveAround(blocked, (int)Math.Round(egx), (int)Math.Round(egy));
+
+            // Önce oda içindekiler kendi hücrelerini tutar; sonra dışarıdakiler boş hücreye gider.
+            var taken = new HashSet<(int, int)>();
+            var outside = new List<VenueStaffAssignment>();
+            foreach (VenueStaffAssignment a in staff)
+            {
+                if (IsInsideAnyRoom(floor.Rooms, a.WorldX, a.WorldY, out var cell)) taken.Add(cell);
+                else outside.Add(a);
+            }
+
+            foreach (VenueStaffAssignment a in outside)
+            {
+                bool found = false;
+                float bestDist = float.MaxValue;
+                (int, int) best = (0, 0);
+                IsoWorldPosition bestWorld = default(IsoWorldPosition);
+                foreach (RoomLayout room in floor.Rooms)
+                {
+                    for (int x = 0; x < room.Width; x++)
+                    {
+                        for (int y = 0; y < room.Height; y++)
+                        {
+                            var cell = (room.GridX + x, room.GridY + y);
+                            if (blocked.Contains(cell) || taken.Contains(cell)) continue;
+                            IsoWorldPosition world = IsometricGridMath.GridCellCenterToWorld(cell.Item1, cell.Item2);
+                            float dx = world.X - a.WorldX;
+                            float dy = (world.Y - a.WorldY) * 2f;
+                            float dist = dx * dx + dy * dy;
+                            if (dist < bestDist - 0.00001f)
+                            {
+                                found = true;
+                                bestDist = dist;
+                                best = cell;
+                                bestWorld = world;
+                            }
+                        }
+                    }
+                }
+                if (!found) continue;
+                taken.Add(best);
+                float shiftX = bestWorld.X - a.WorldX;
+                float shiftY = bestWorld.Y - a.WorldY;
+                a.WorldX = bestWorld.X;
+                a.WorldY = bestWorld.Y;
+                a.OffsetX += shiftX;
+                a.OffsetY += shiftY;
+                a.SortingOrder = VenueSorting.WalkingOrder(a.WorldY);
+            }
+        }
+
+        private static bool IsInsideAnyRoom(List<RoomLayout> rooms, float worldX, float worldY, out (int, int) cell)
+        {
+            // Hücre merkezi tamsayı koordinattadır (sınır -0,5/+0,5): hücre = yuvarlanmış ızgara koordinatı.
+            IsometricGridMath.WorldToGrid(worldX, worldY, out float gx, out float gy);
+            int cx = (int)Math.Floor(gx + 0.5f);
+            int cy = (int)Math.Floor(gy + 0.5f);
+            cell = (cx, cy);
+            foreach (RoomLayout room in rooms)
+            {
+                if (cx >= room.GridX && cx < room.GridX + room.Width && cy >= room.GridY && cy < room.GridY + room.Height)
+                    return true;
+            }
+            return false;
         }
 
         private static VenueStaffAssignment NewStaffAssignment(StaffMemberState member, string seedId)

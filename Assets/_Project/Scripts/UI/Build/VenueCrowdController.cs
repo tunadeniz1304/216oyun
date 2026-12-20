@@ -76,6 +76,7 @@ namespace HouseEdge.UI
             new Dictionary<RoomKind, List<VenueWanderTarget>>();
         private bool _ambientDirty = true;
         private int _lastAmbientCount = -1;
+        private VenueRoomRenderer _roomRenderer;
         private VenueTier _lastAmbientTier = VenueTier.Street;
         private int _lastAmbientNight = -1;
 
@@ -455,7 +456,9 @@ namespace HouseEdge.UI
             if (!_snapshotReady) _ambientDirty = true;
             RefreshSnapshot(force: true);
             // Yerleşim gece boyunca sabit; rotaları her kare yeniden hesaplama.
-            _nightPlan = VenueCrowdPlanner.BuildPlan(_snapshot, int.MaxValue, state.NightNumber, nightOpen: true);
+            // M13-D (M13-QA-01): GridKit tek salon çiziminde personel oda içinde kalır; eski çizim aynen.
+            _nightPlan = VenueCrowdPlanner.BuildPlan(_snapshot, int.MaxValue, state.NightNumber, nightOpen: true,
+                confineStaffToRooms: IsGridKitDrawn(_snapshot != null ? _snapshot.Venue : null));
             SpawnStaff(_nightPlan);
             SyncBalloons(nightOpen: true);
             // FP-4: aktif masalarda masa hayatı efektleri (kart/fiş/çark/ışık/zar).
@@ -784,6 +787,13 @@ namespace HouseEdge.UI
                 obj.transform.SetParent(_customersRoot, false);
                 _crowdRoot = obj.transform;
             }
+        }
+
+        private bool IsGridKitDrawn(VenueInstanceState venue)
+        {
+            if (venue == null) return false;
+            if (_roomRenderer == null) _roomRenderer = FindAnyObjectByType<VenueRoomRenderer>(FindObjectsInactive.Include);
+            return _roomRenderer != null && _roomRenderer.IsGridKitActive(venue);
         }
 
         private Vector3 RoomOrigin()

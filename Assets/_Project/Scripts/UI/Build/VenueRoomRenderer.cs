@@ -338,6 +338,15 @@ namespace HouseEdge.UI
 
         public bool UseGridKit { get { return useGridKit; } }
 
+        /// <summary>
+        /// M13-D: GridKit bu mekânda gerçekten çiziliyor mu (bayrak + T1 + yalnız ana salon + stil hazır).
+        /// Kalabalık denetleyicisi personeli yalnız bu durumda oda içine kelepçeler; eski yol aynen kalır.
+        /// </summary>
+        public bool IsGridKitActive(VenueInstanceState venue)
+        {
+            return !string.IsNullOrEmpty(ResolveGridKitStyle(venue));
+        }
+
         public void Refresh(bool force)
         {
             Resolve();

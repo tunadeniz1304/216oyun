@@ -190,6 +190,46 @@ namespace HouseEdge.Tests.RP1
             }
         }
 
+        // M13-QA-02: serbest uç parçaları (14 px = WallThicknessWu) elmas sınırının dışına taşar;
+        // taşma dahil çizilen genişlik güvenli bantta kalır, kenarlarda gözle görülür boşluk bırakır.
+        [Test]
+        public void Framing_DrawnWallEndsAndSidePadStayInsideSafeBand()
+        {
+            RoomLayout hall = Hall(10, 8);
+            foreach (float aspect in new[] { Aspect, 1459f / 821f, 16f / 10f })
+            foreach (bool panelOpen in new[] { true, false })
+            {
+                VenueCameraFraming frame = VenueGridKitScene.ComputeFraming(VenueTier.Tier1, hall, aspect, panelOpen);
+                VenueLayout layout = VenueLayoutDefaults.BuildLayout(VenueTier.Tier1, new[] { hall },
+                    VenueGridKitMetrics.WallHeightWu);
+                float pxPerWu = 1080f / frame.ViewHeight;
+                float viewWidthPx = frame.ViewWidth * pxPerWu;
+                float drawnLeft = layout.MinX - VenueGridKitMetrics.WallThicknessWu;
+                float drawnRight = layout.MaxX + VenueGridKitMetrics.WallThicknessWu;
+                float leftPx = viewWidthPx * 0.5f + (drawnLeft - frame.CenterX) * pxPerWu;
+                float rightPx = viewWidthPx * 0.5f + (drawnRight - frame.CenterX) * pxPerWu;
+                // Piksel 1920 genişlik ölçeğine çevrilir.
+                float scale = 1920f / viewWidthPx;
+                leftPx *= scale;
+                rightPx *= scale;
+                float safeLeft = panelOpen ? VenueLayoutDefaults.PanelSideMargin : 0f;
+                float safeRight = panelOpen ? VenueLayoutDefaults.PanelVisibleRightPx : 1920f;
+                string tag = "aspect=" + aspect + " panelOpen=" + panelOpen;
+                Assert.GreaterOrEqual(leftPx, safeLeft + 15f, tag);
+                Assert.LessOrEqual(rightPx, safeRight - 15f, tag);
+            }
+        }
+
+        [Test]
+        public void Framing_SidePadDoesNotMoveTheCenter()
+        {
+            RoomLayout hall = Hall(10, 8);
+            VenueLayout layout = VenueLayoutDefaults.BuildLayout(VenueTier.Tier1, new[] { hall },
+                VenueGridKitMetrics.WallHeightWu);
+            VenueCameraFraming kit = VenueGridKitScene.ComputeFraming(VenueTier.Tier1, hall, Aspect, false);
+            Assert.AreEqual((layout.MinX + layout.MaxX) * 0.5f, kit.CenterX, 1e-4f);
+        }
+
         [Test]
         public void Framing_SingleHall_IsTighterThanAllSlotsFrame()
         {
