@@ -215,6 +215,8 @@ namespace HouseEdge.Core
             venue.VenueDefinitionId = NullToEmpty(venue.VenueDefinitionId);
             venue.DisplayName = NullToEmpty(venue.DisplayName);
             venue.ManagerStaffId = NullToEmpty(venue.ManagerStaffId);
+            // M13-B: bilinmeyen kimlik mutasyonsuz korunur (okuma tarafı varsayılana düşürür); yalnız null -> "".
+            venue.SurfaceStyleId = NullToEmpty(venue.SurfaceStyleId);
 
             for (int i = 0; i < venue.Rooms.Count; i++)
             {

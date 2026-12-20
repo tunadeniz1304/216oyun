@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 301e7f5b3cce5c177c2fc98fceab3f42, type: 3}
+  m_Name: warm_wood
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.SurfaceStyleSet
+  Id: warm_wood
+  DisplayNameEn: Warm Wood
+  FloorTile: {fileID: 21300000, guid: d0a7edd71357fe6e8965e5a2dad6f5fd, type: 3}
+  WallLeftSeg: {fileID: 21300000, guid: b1956b90a68c6eeaccfc1ee69a0281c9, type: 3}
+  WallRightSeg: {fileID: 21300000, guid: dc9bed9639486395ac9e8503e4154b24, type: 3}
+  WallLeftEnd: {fileID: 21300000, guid: 615cf73a1002f05c20de25f7062f1776, type: 3}
+  WallRightEnd: {fileID: 21300000, guid: 568fdd5c6ecd4c36b3bae1897e852bb4, type: 3}
+  CornerInner: {fileID: 21300000, guid: 7dd43ebe9b0afb38425fb2089dc8b7f4, type: 3}

@@ -66,6 +66,12 @@ namespace HouseEdge.Core.Contracts
         public string DisplayName = "";
         public string SignColorId = "";
         public string SignSymbolId = "";
+        /// <summary>
+        /// M13-B: mekânın duvar+zemin yüzey stili (tek alan; VenueSurfaceStyles kimlikleri).
+        /// Boş = varsayılan stil. Bilinmeyen kimlik kayıtta korunur; okuma tarafında
+        /// <c>VenueSurfaceStyles.Resolve</c> ile varsayılana düşer. Şema v3 kalır (alan yoksa "" kalır).
+        /// </summary>
+        public string SurfaceStyleId = "";
         public VenueStatus Status = VenueStatus.Active;
         public int ParavanLevel = 0;
         public bool FullGridUnlocked = false;

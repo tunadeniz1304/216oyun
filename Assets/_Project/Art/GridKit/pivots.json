@@ -1,0 +1,150 @@
+{
+  "cell_size_wu": [
+    1.0,
+    0.5
+  ],
+  "floor_tile_px": [
+    128,
+    64
+  ],
+  "pieces": {
+    "corner_inner": {
+      "file": "corner_inner.png",
+      "pivot_meaning": "ic kose noktasi (iki duvar yuzunun zemindeki kesisimi)",
+      "pivot_normalized_unity": [
+        0.5,
+        0.0
+      ],
+      "pivot_offset_from_reference_cell_center_wu": [
+        0.0,
+        0.25
+      ],
+      "pivot_px_from_top_left": [
+        14,
+        147
+      ],
+      "reference_cell": "hucre (0,0)",
+      "size_px": [
+        28,
+        147
+      ]
+    },
+    "floor_tile": {
+      "file": "floor_tile.png",
+      "pivot_meaning": "hucre merkezi",
+      "pivot_normalized_unity": [
+        0.5,
+        0.5
+      ],
+      "pivot_offset_from_reference_cell_center_wu": [
+        0.0,
+        0.0
+      ],
+      "pivot_px_from_top_left": [
+        64,
+        32
+      ],
+      "reference_cell": "ayni hucre",
+      "size_px": [
+        128,
+        64
+      ]
+    },
+    "wall_left_end": {
+      "file": "wall_left_end.png",
+      "pivot_meaning": "serbest ucun zemin kose noktasi (kalinlik yuzunun sag-alt kosesi)",
+      "pivot_normalized_unity": [
+        1.0,
+        0.0
+      ],
+      "pivot_offset_from_reference_cell_center_wu": [
+        -0.5,
+        0.0
+      ],
+      "pivot_px_from_top_left": [
+        14,
+        140
+      ],
+      "reference_cell": "duvarin son hucresi (0,N-1)",
+      "size_px": [
+        14,
+        140
+      ]
+    },
+    "wall_left_seg": {
+      "file": "wall_left_seg.png",
+      "pivot_meaning": "taban cizgisi (zemin kenari) orta noktasi",
+      "pivot_normalized_unity": [
+        0.5,
+        0.093023
+      ],
+      "pivot_offset_from_reference_cell_center_wu": [
+        -0.25,
+        0.125
+      ],
+      "pivot_px_from_top_left": [
+        46,
+        156
+      ],
+      "reference_cell": "hucre (0,k)",
+      "size_px": [
+        92,
+        172
+      ]
+    },
+    "wall_right_end": {
+      "file": "wall_right_end.png",
+      "pivot_meaning": "serbest ucun zemin kose noktasi (kalinlik yuzunun sol-alt kosesi)",
+      "pivot_normalized_unity": [
+        0.0,
+        0.0
+      ],
+      "pivot_offset_from_reference_cell_center_wu": [
+        0.5,
+        0.0
+      ],
+      "pivot_px_from_top_left": [
+        0,
+        140
+      ],
+      "reference_cell": "duvarin son hucresi (N-1,0)",
+      "size_px": [
+        14,
+        140
+      ]
+    },
+    "wall_right_seg": {
+      "file": "wall_right_seg.png",
+      "pivot_meaning": "taban cizgisi (zemin kenari) orta noktasi",
+      "pivot_normalized_unity": [
+        0.5,
+        0.093023
+      ],
+      "pivot_offset_from_reference_cell_center_wu": [
+        0.25,
+        0.125
+      ],
+      "pivot_px_from_top_left": [
+        46,
+        156
+      ],
+      "reference_cell": "hucre (k,0)",
+      "size_px": [
+        92,
+        172
+      ]
+    }
+  },
+  "ppu": 128,
+  "wall": {
+    "box_height_px": 133,
+    "cap_band_px": 14,
+    "lambri_px": 46,
+    "rail_px": 3,
+    "skirting_px": 7,
+    "thickness_cells": 0.21875,
+    "thickness_px_horizontal": 14,
+    "total_height_px": 147,
+    "total_height_wu": 1.148438
+  }
+}

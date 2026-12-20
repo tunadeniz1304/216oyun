@@ -43,6 +43,7 @@ namespace HouseEdge.Editor
             var themes = GenerateThemes();
             var balanceConfig = GenerateBalanceConfig();
             GenerateCharacterAppearance();
+            SurfaceStyleAssetGenerator.Generate(); // M13-B: duvar+zemin stil setleri
 
             var events = LoadEventCards();
             BindEventSprites(events);
