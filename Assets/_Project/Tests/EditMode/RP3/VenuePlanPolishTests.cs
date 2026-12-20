@@ -193,6 +193,28 @@ namespace HouseEdge.Tests.RP3
         }
 
         [Test]
+        public void BuildDone_HidesBuildChromeUntilANewPlacementOrSelectionStarts()
+        {
+            // PT19-03: DONE (EXIT BUILD) kurdeleyi ve alt aksiyon çubuğunu kapatır.
+            Assert.IsTrue(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, true, false, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, true, false, true),
+                "DONE sonrası kurdele + alt çubuk gizli");
+            // Diğer kapılar eskisi gibi: çıkılmamışken 3 argümanlı kural geçerli.
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Open, true, false, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, false, false, false));
+            Assert.IsFalse(PlanPanelController.ShouldShowBuildChrome(NightPhase.Plan, true, true, false));
+
+            // Çıkış kalıcıdır: etkin yerleştirme/seçim yokken korunur.
+            Assert.IsTrue(PlanPanelController.NextBuildModeExited(true, false, false));
+            // Yeni yerleştirme/taşıma/seçim veya Tier3 önizleme seçimi build moduna geri döndürür.
+            Assert.IsFalse(PlanPanelController.NextBuildModeExited(true, true, false));
+            Assert.IsFalse(PlanPanelController.NextBuildModeExited(true, false, true));
+            // Çıkılmamışken bayrak kendiliğinden kurulmaz.
+            Assert.IsFalse(PlanPanelController.NextBuildModeExited(false, false, false));
+            Assert.IsFalse(PlanPanelController.NextBuildModeExited(false, true, true));
+        }
+
+        [Test]
         public void PlanToggleButton_SitsTopRightBelowCityRankAndOnScreen()
         {
             Rect toggle = HudLayout.PlanToggleRect();

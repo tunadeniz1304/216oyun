@@ -73,6 +73,8 @@ namespace HouseEdge.UI
         private GameObject _panelObject;
         private NightReportPanel _reportPanel;
         private bool _reportHidden;
+        // PT19-03: DONE ile build modundan çıkıldı; kurdele + aksiyon çubuğu gizli.
+        private bool _buildModeExited;
         // FIX-11 (r10): PLAN paneli aç/kapa durumu. Open/gece fazında başta KAPALI
         // (sahne ağırlıklı görünüm), Plan/Build fazında açık varsayılan; sağ üstteki
         // altın PLAN düğmesi açar, panel başlığındaki × kapatır.
@@ -387,6 +389,26 @@ namespace HouseEdge.UI
             return phase == NightPhase.Plan && ShouldShowPlanPanel(expanded, reportVisible);
         }
 
+        /// <summary>
+        /// PT19-03: DONE (EXIT BUILD) ile build modundan çıkıldıysa BUILD MODE kurdelesi ve
+        /// alt aksiyon çubuğu, yeni bir yerleştirme/seçim başlayana dek gizli kalır.
+        /// </summary>
+        public static bool ShouldShowBuildChrome(NightPhase phase, bool expanded, bool reportVisible,
+            bool buildModeExited)
+        {
+            return !buildModeExited && ShouldShowBuildChrome(phase, expanded, reportVisible);
+        }
+
+        /// <summary>
+        /// PT19-03: "build modundan çıkıldı" bayrağının bir sonraki değeri. Çıkış, yeni bir
+        /// yerleştirme/taşıma/seçim (placementActive) ya da Tier3 önizleme seçimi başlayınca
+        /// biter; aksi halde DONE ile verilen karar korunur.
+        /// </summary>
+        public static bool NextBuildModeExited(bool exited, bool placementActive, bool previewSelected)
+        {
+            return exited && !placementActive && !previewSelected;
+        }
+
         /// <summary>Oturum boyunca hatırlanan daraltma tercihi (test/telemetri).</summary>
         public static bool SessionCollapsedPreference { get { return _sessionCollapsedPreference; } }
         public static bool SessionHasCollapsePreference { get { return _sessionHasCollapsePreference; } }
@@ -573,7 +595,12 @@ namespace HouseEdge.UI
                     _sessionCollapsedPreference, _sessionHasCollapsePreference);
                 if (phase == NightPhase.Plan) _hasExpandedBeforeNight = false;
                 _lastPhase = phase;
+                // Yeni faz: build kromu varsayılan (görünür) haline döner.
+                _buildModeExited = false;
             }
+            _buildModeExited = NextBuildModeExited(_buildModeExited,
+                _placementController != null && _placementController.Mode != PlacementInteractionMode.None,
+                _roomRenderer != null && _roomRenderer.HasPreviewSelection);
             bool reportVisible = IsReportVisible();
             _reportHidden = reportVisible;
             bool showPanel = ShouldShowPlanPanel(_planExpanded, reportVisible);
@@ -744,7 +771,7 @@ namespace HouseEdge.UI
             }
             if (view == null) view = _catalogView;
             if (view != null)
-                view.SetBuildChromeVisible(ShouldShowBuildChrome(phase, _planExpanded, reportVisible));
+                view.SetBuildChromeVisible(ShouldShowBuildChrome(phase, _planExpanded, reportVisible, _buildModeExited));
             _panelVisible = showPanel;
         }
 
@@ -916,6 +943,9 @@ namespace HouseEdge.UI
                 controller.CancelPlacement();
             }
             if (EnsureRoomRenderer() != null) EnsureRoomRenderer().ClearPreviewSelection();
+            // PT19-03: DONE (EXIT BUILD) build modundan gerçekten çıkar: BUILD MODE kurdelesi ve
+            // alt aksiyon çubuğu kapanır; kart tıklayıp yeni yerleştirme başlayınca geri gelir.
+            _buildModeExited = true;
             Refresh();
         }
 
