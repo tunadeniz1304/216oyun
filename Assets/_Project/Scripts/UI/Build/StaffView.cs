@@ -45,8 +45,8 @@ namespace HouseEdge.UI
                     float heightWorld = sprite.rect.height / Mathf.Max(1f, sprite.pixelsPerUnit);
                     if (heightWorld > 0f)
                     {
-                        float visibleWorld = heightWorld * CustomerView.VisibleHeightFraction;
-                        float scale = targetHeight / visibleWorld;
+                        // M13-F: dünya ölçeği faktörü (ayak noktası lift ile sabit kalır).
+                        float scale = VenueWorldScale.CharacterUniformScale(heightWorld, targetHeight);
                         transform.localScale = new Vector3(scale, scale, 1f);
                     }
                 }
@@ -79,7 +79,7 @@ namespace HouseEdge.UI
             }
             if (_shadow.sprite == null) _shadow.sprite = ItemPlacementView.GetContactShadowSprite();
             float scale = Mathf.Max(0.01f, Mathf.Abs(transform.localScale.y));
-            const float worldWidth = 0.62f;
+            float worldWidth = 0.62f * VenueWorldScale.Factor;
             float worldHeight = worldWidth * 0.5f;
             _shadow.transform.localScale = new Vector3(worldWidth / scale, worldHeight / 0.5f / scale, 1f);
             float canvasWorld = sprite != null && sprite.pixelsPerUnit > 0f
