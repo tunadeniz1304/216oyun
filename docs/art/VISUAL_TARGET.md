@@ -1,8 +1,12 @@
 # House Edge — Görsel Hedef Spesifikasyonu (mekân)
 
-> **Durum:** TASLAK, 2026-12-20. Yalnız doküman ve ölçüm; kod, sahne, asset ve karar dosyaları (DECISIONS/MODULES) değişmedi. **Karar proje sahibinindir**; bu dosya M13 (mekân ızgara sistemi) ve M14 (arayüz) için girdi önerisidir.
+> **Durum:** 2026-12-20, **proje sahibi kararlarıyla güncellendi** (D-30 Ek 10–12: Kenney bırakıldı, kolon yok, katmanlı duvar, küçük Aşama 1 dilimi, tek duvar yüksekliği, seçilebilir stil). Yalnız doküman ve ölçüm; kod, sahne ve asset değişmedi. Bu dosya M13 (mekân ızgara sistemi) ve M14 (arayüz) için girdidir; ölçüler başlangıç değeridir (oynayarak ayarlanır).
 >
 > **Konu:** Proje sahibi Kenney denemesindeki duvar/zemin görünümünü beğenmedi (iç köşede çapraz pah; duvar, kapı ve pencereler çok uzun; "çok zor bir şey istemiyorum") ve hedef görünümü bir konsept görselle gösterdi. Bu dosya o görseli ölçer, parça setine ve üretim yoluna çevirir.
+>
+> **Konsept görsel yalnız bir ÖRNEK/yön göstergesidir (D-30 Ek 10 g):** rengi (mor neon vb.) ve hangi basamağa ait olduğu proje sahibi için önemli değil, bağlayıcı değildir. Aşağıdaki renk ve basamak ifadeleri ölçüm kaydıdır, karar değildir.
+>
+> **Onaylanan kararlar (D-30 Ek 10):** (1) **Kenney bırakıldı**; kendi basit kutu-geometri kitimiz, saf 2D betik (Pillow). (2) **Kolon yok**; iç köşe düz ve kare, köşe kapağı parçası + uç parçaları. (3) **Katmanlı duvar:** kalın kapak, yüz, lambri, süpürgelik; Aşama 1'de düz renkli yer tutucu (tek palet sözlüğü), **yüzey dokuları ve neon sonraki aşama**. (4) **Aşama 1 kapsamı:** yalnız iki arka duvar + ızgara zemin, tek dikdörtgen oda; kendi objelerini Build Mode ile yerleştirme. (5) **Duvar yüksekliği tek sabit, başlangıç 1,15 wu**; karakter ölçeği ayrı karar. (6) **Mekân özelleştirilebilir:** aynı geometriyle çoklu yüzey stili (skin), oyuncu seçer; seçim arayüzü sonraki dilim.
 >
 > **Kaynak görsel:** `docs/art/concept/venue_concept_r19.png` (2000×1125 PNG, 1,8 MB). **Dikkat:** teslim edilen özgün dosya 2720×1530'dur (istek metnindeki 2000×1125 değil); depo kopyası 2 MB sınırı için 2000×1125'e küçültüldü (×0,735). Tüm ölçümler **özgün 2720×1530** üzerinde yapıldı; tablolarda önce 2720 px, parantezde 2000 px (depo kopyası) yazılır. Oranlar (hücre, karakter boyu) çözünürlükten bağımsızdır.
 
@@ -28,16 +32,16 @@ Kamera **2:1 dimetrik**. Duvar tepe çizgisi ve neon şeritlerden ölçülen eğ
 | Katman | Ölçü (2720 px) | Oran | Not |
 | --- | --- | --- | --- |
 | Kapak (üst yüz + ön kenar) | ~13 px görünür bant (12–15) | ~%10 | Krem `#CEC0B0`; ince koyu kontur. Duvar kalınlığı **~0,21 hücre** (uç yüz genişliği 14,6 px) |
-| Neon şerit | ~6 px kalın, kapak altından ~14 px aşağıda | — | Mor/lila, duvar boyunca devam eder, **kolonlarda kesilir**, her kolon arasında yeniden başlar |
+| Neon şerit | ~6 px kalın, kapak altından ~14 px aşağıda | — | Mor/lila (renk bağlayıcı değil); konseptte kolonlarda kesilir. **Oyunda sonraki aşama (Ek 10 d)**; Aşama 1'de yok |
 | Mor duvar yüzü | ~75 px | ~%58 | `#3F3347`–`#4B374E` (slot odasında daha doygun `#4B2C5A`); hafif doku, neon çevresinde parlama |
 | Ahşap lambri (panel + üst çıta) | ~40 px | ~%31 | Orta kahve `#5C3A2F`, üst çıta açık `#B38F79`; dikdörtgen çukur paneller |
 | Süpürgelik | ~5–6 px | — | Lambrinin alt çıtası içinde |
 
-### 1.4 Köşe ve birleşim: kolonlar
-- Duvar parçaları birbirine **kare kesitli ahşap kolonlarla** bağlanır; **pahlı çapraz geçiş yoktur**. Kolon duvar yüzünden **içeri doğru taşar** (kesit yaklaşık 0,3 × 0,3 hücre), üstte ve altta açık renk bant (başlık/kaide), gövdede dikdörtgen çukur panel taşır.
+### 1.4 Köşe ve birleşim: konseptte kolonlar (oyunda kolonsuz, Ek 10 c)
+- **Gözlem (konsept):** Duvar parçaları birbirine **kare kesitli ahşap kolonlarla** bağlanır; **pahlı çapraz geçiş yoktur**. Kolon duvar yüzünden **içeri doğru taşar** (kesit yaklaşık 0,3 × 0,3 hücre), üstte ve altta açık renk bant (başlık/kaide), gövdede dikdörtgen çukur panel taşır.
 - Ölçü: ~48 px genişlik (yakın + yan yüz) × ~178 px yükseklik (taşma payı ~13 px düşülünce ~165 px ≈ duvar yüksekliği + küçük bir üst bant); yani kolon ≈ **0,35 wu × 1,2 wu**.
 - Dış köşe ve bölme duvarı uçları **kapakla kapanan düz kesit yüzdür** (dikdörtgen uç, pahsız).
-- Bu, Kenney denemesinde şikâyet edilen pahlı iç köşenin doğrudan karşılığıdır: **köşe ayrı bir köşe parçası değil, bir kolon yerleşimidir** (§3).
+- Konseptte Kenney denemesindeki pahlı iç köşe sorununu kolon çözüyor. **Proje sahibi kolon istemedi (Ek 10 c):** oyunda köşe **düz, kare, pahsız ve kolonsuz** çözülür: **köşe kapağı parçası + uç parçaları** (§3). Bu bölümdeki kolon ölçüleri yalnız konsept gözlemidir.
 
 ### 1.5 Işık
 Tek "ana" ışık yönü yok; ışık **kaynaktan** gelir: neon şeritlerin mor parlaması duvara, **duvar lambalarının (aplik) sıcak sarı halesi** ve masa lambalarının turuncu havuzu zemine/duvara yayılır; kenarlarda hafif vinyet. Yüzlerde **sol-arka duvar yüzü sağ-arka duvardan koyu** (sol yüz gölge, sağ yüz aydınlık; Kenney POC'taki kuralla aynı), kapak üst yüzü en açık. Nesne altlarında **yumuşak gölge lekesi** var.
@@ -95,10 +99,10 @@ Birimler: **wu** (1 hücre kenarı yatay = 1,0 wu = 128 px, PPU 128; 2:1 elmas 1
 | Duvar yüzü (kapak hariç) | ~137 | 1,0 W | — | ~234 | 1,04 wu (133 px) |
 | Kapak görünür bandı | ~13 (~10) | 0,095 W | — | ~6 px (0,1 birim kalınlık) | **0,11 wu (14 px)**; duvar kalınlığı **0,20 hücre** |
 | Mor yüz + lambri | ~75 + ~40 | %58 + %31 | tek parça sprite | tek renk yüz | üst yüz **0,68 wu**, lambri **0,36 wu** (süpürgelik 0,06 dahil) |
-| Neon şerit | 6 px kalın, kapak altından 14 px | 0,045 W / 0,10 W | yok | yok | **0,05 wu kalın; üst kenarı kapak altından 0,10 wu**; kolonlarda kesilir |
+| Neon şerit | 6 px kalın, kapak altından 14 px | 0,045 W / 0,10 W | yok | yok | **Sonraki aşama (Ek 10 d):** 0,05 wu kalın; üst kenarı kapak altından 0,10 wu; Aşama 1'de yok |
 | Alçak kesit duvar (ön) | ~68 (~50) | 0,50 W | yok (ekran karesinde öndeki duvarlar yarı saydam) | yok | **0,50 wu (64 px)** |
 | Diorama zemin kenarı | ~45 (~33) | 0,33 W | yok | yok | **0,30 wu (38 px)** (isteğe bağlı kozmetik) |
-| Kolon | 48×178 (35×131) | 0,35 W × 1,3 W | yok | yok | **kesit 0,30×0,30 hücre, yükseklik duvar+0,05 = 1,20 wu** |
+| Kolon | 48×178 (35×131) | 0,35 W × 1,3 W | yok | yok | **Kullanılmaz (Ek 10 c).** Konsept ölçüsü yalnız bilgi; köşe kapağı duvar yüksekliğinde (1,15 wu), kesit duvar kalınlığı (0,20 hücre) |
 | Kapı (cam çift), yükseklik / genişlik | 112 / ~100 (82 / ~74) | 0,82 W / 1,5 hücre | kapı sprite'ı 1,85 wu duvarla ölçekli | 2 hücrelik panelde kapı (~duvar boyu) | **0,92 wu açıklık (0,23 wu lento üstünde); çift kapı 2 hücre genişlik (1,5 cam + 0,25 söve ×2), tek kapı 1 hücre** |
 | Kapı / karakter | 112 / 110 | **~1,0–1,06 kb** | ~1,4–1,7 kb (kapı yüksekliği ölçülmedi; duvar boyuna göre kestirme) | ~1,4–1,7 kb (aynı kestirme) | **1,08 kb** (0,92 / 0,85) |
 | Çerçeve / tablo | ~75 genişlik × ~48 yükseklik (55×35) | 1,1 hücre × 0,35 W | `painting` 1×1 **zemin** eşyası | yok | **1 hücre × 0,35 wu; merkezi zeminden 0,60 wu** (duvar boyunun ~%52'si) |
@@ -117,43 +121,45 @@ Birimler: **wu** (1 hücre kenarı yatay = 1,0 wu = 128 px, PPU 128; 2:1 elmas 1
 - Duvar/karakter oranıyla bakıldığında fark küçük görünür (konsept 1,36; Kenney ve mevcut oyun ~1,77) çünkü **karakterler konseptte hücreye göre %24 küçük** (0,80 W; oyunda 1,05 W). Yani şikâyetin iki kökü var: **duvar çok yüksek** ve **karakterler çok büyük**. İkisi birlikte düzeltilirse konseptin hissi gelir; yalnız duvarı alçaltmak (karakter 1,05'te kalırsa duvar ~1,43–1,55 wu) oranı tutturur ama oda yine "sıkışık" okunur.
 - Kenney'de kapı/pencere 2 hücrelik panelin dikeyde 1,17× esnetilmiş hâliydi; konsept yüksekliğine inmek için aynı panelin ~0,59× sıkıştırılması gerekir (kulp ve çerçeve bozulur). Bu yüzden Kenney'i alçaltmak yerine kendi kitimizi öneriyorum (§7).
 
-### 2.2 Önerilen yeni sabitler (karar proje sahibinde; M13 spesifikasyonunun ilk maddesi olabilir)
-- `WallRenderHeight` ve `WallHeightWorld` → **tek sabit 1,15 wu** (tam yükseklik; `VenueLayoutDefaults` MaxY hesabı bunu kullanır).
-- Karakter hedef boyu 1,05 → **0,85 wu** (`CustomerView.targetHeight` ve personel görünümü; gölge, olay balonu ve masaya oturma ofsetleri buna bağlı yeniden doğrulanır). Karakter sprite'ı yeniden üretilmez, yalnız ölçek değişir.
+### 2.2 Yeni sabitler (Ek 10 f: duvar tek sabit, başlangıç 1,15 wu, ayarlanabilir; karakter ölçeği ayrı karar)
+- `WallRenderHeight` ve `WallHeightWorld` → **tek sabit, başlangıç 1,15 wu** (tam yükseklik; `VenueLayoutDefaults` MaxY hesabı bunu kullanır). Değer oynayarak ayarlanır.
+- **Karakter ölçeği ayrı karardır (oynayarak ayarlanır; M13 Aşama 1 diliminde dokunulmaz).** Öneri: karakter hedef boyu 1,05 → **0,85 wu** (`CustomerView.targetHeight` ve personel görünümü; gölge, olay balonu ve masaya oturma ofsetleri buna bağlı yeniden doğrulanır). Karakter sprite'ı yeniden üretilmez, yalnız ölçek değişir.
 - **Seçenek B (karakter 1,05'te kalırsa):** duvar 1,45 wu, kapı 1,15 wu; oda konseptten daha sıkışık okunur. **Önerilmez**, ama kod değişikliği en küçük yoldur.
 - Eşya sprite ölçekleri (1,0 / 1,38 / 1,70) bu görevde incelenmedi; mevcut `itm_slot_machine_standard_a` ölçülerine göre eşyalar zaten konsept ölçeğine yakın (slot 1,19 wu ≈ duvar 1,15 wu).
 
-## 3. Önerilen parça seti: kendi kutu-geometri duvar kitimiz (Kenney geometrisi olmadan)
+## 3. Parça seti: kendi kutu-geometri duvar kitimiz (Kenney bırakıldı, kolon yok; Ek 10)
 
-Tüm parçalar **eksen hizalı kutulardır** (zemin elması, duvar bir ince kutu, kolon kare kesitli kutu, kapak üstte düz bant). Her parça 128×64 px ızgarada **tam sayı piksel ofsetleriyle** yerleşir; zemin alfası ikili (binary) olur (Kenney POC'un dikişsizlik kuralı). Boyutlar §2'den; px değerleri 128-px hücrede, yaklaşık (betik kesin canvası hesaplar).
+Tüm parçalar **eksen hizalı kutulardır** (zemin elması, duvar bir ince kutu, köşe kapağı kare kesitli kutu, kapak üstte düz bant). Her parça 128×64 px ızgarada **tam sayı piksel ofsetleriyle** yerleşir; zemin alfası ikili (binary) olur (Kenney POC'un dikişsizlik kuralı). Boyutlar §2'den; px değerleri 128-px hücrede, yaklaşık (betik kesin canvası hesaplar). **Aşama 1 diliminde yalnız #1, #2, #3 ve #4 (köşe kapağı/uç) üretilir; renkler düz yer tutucudur (tek palet/stil sözlüğü).** #5–#9 M13 devam'dadır.
 
 | # | Parça | Tanım | Ölçü (wu / yaklaşık px) |
 | --- | --- | --- | --- |
 | 1 | **Zemin parçası** | 1 hücre elmas; doku: halı / parke / fayans; aile başına 2–3 doku, dikişsiz | 1,0×0,5 wu = 128×64 px |
-| 2 | **Sol (kuzey-batı) duvar segmenti, 1 hücre** | Yüz + kapak + lambri + süpürgelik + neon; kenar eğimi 0,5 | 1 hücre = 64 px yatay, tepe 32 px alçalır; yükseklik 1,15 wu (147 px); tuval ≈ 96×192 px, pivot taban köşesi |
+| 2 | **Sol (kuzey-batı) duvar segmenti, 1 hücre** | **Katmanlı:** kalın kapak + yüz + lambri + süpürgelik (neon sonraki aşama); kenar eğimi 0,5 | 1 hücre = 64 px yatay, tepe 32 px alçalır; yükseklik 1,15 wu (147 px); tuval ≈ 96×192 px, pivot taban köşesi |
 | 3 | **Sağ (kuzey-doğu) duvar segmenti** | Sol parçanın aynası **değil, ayrı üretilir** (ışık yönü: sağ yüz sol yüzden ~%10 açık; D-25 flipX burada ışığı bozar) | aynı |
-| 4 | **Kolon** | Kare kesitli kutu: 3 görünür yüz (üst, sol, sağ), kaide + başlık bandı, gövde paneli. **Köşelerde, T-birleşimlerde ve bölme duvarı uçlarında aynı kolon**: duvarlar kafes köşelerine (hücre köşe noktalarına) oturur, kolon o noktaya yerleşir | 0,30×0,30 hücre, yükseklik 1,20 wu; tuval ≈ 48×176 |
+| 4 | **Köşe kapağı ve uç parçaları (kolon yok)** | **Kolonsuz** köşe çözümü: (a) **iç köşe kapağı:** iki arka duvarın birleştiği düz, kare, pahsız köşe; kapak bandı köşede kesintisiz döner; (b) **uç parçası:** dış köşe, bölme duvarı ucu ve T-birleşimde kapakla kapanan düz dikdörtgen kesit (§1.4 son madde). Duvarlar kafes köşelerine oturur, parça o noktaya yerleşir | kesit = duvar kalınlığı (0,20 hücre); yükseklik duvarla aynı 1,15 wu |
 | 5 | **Kapı boşluğu segmenti** | Duvar parçası + açıklık (1 veya 2 hücre) + lento (0,23 wu) | açıklık 0,92 wu yükseklik |
 | 6 | **Alçak kesit duvar segmenti** (ön/bölme) | Kapak + krem dış yüz | 0,50 wu (64 px) |
 | 7 | **Diorama kenarı** (isteğe bağlı) | Zemin döşemesi koyu ahşap kenar | 0,30 wu |
 | 8 | **Cam çift kapı** (duvar nesnesi) | Çerçeve + yarı saydam cam + 2 kulp; kapı boşluğu segmentine takılır | 2 hücre genişlik, 0,92 wu yükseklik; sol/sağ yüz ayrı |
 | 9 | **Duvar nesnesi slotları** | Çerçeve, ayna, aplik, raf, saat, neon tabela, kamera; duvar yüzü düzlemine hizalı (sol: eğim −0,5, sağ: +0,5) | **Alçak** slot: lambri çıtası (0,20–0,36 wu), **Orta**: merkez 0,60 wu (çerçeve 1×0,35, aplik 0,20×0,25), **Yüksek**: merkez 0,90 wu (tabela, saat, kamera) |
 
-**Neden kolon = köşe:** konseptte ve REF-B'de birleşimleri kolon (REF-B'de ahşap kiriş) çözüyor; pah yok. Bu hem "köşe kare olsun" talebini karşılar hem parça sayısını azaltır: ayrı iç köşe, dış köşe ve T parçası yerine **tek kolon + iki duvar parçası**.
+**Neden kolonsuz köşe kapağı:** konseptte ve REF-B'de birleşimleri kolon/kiriş çözüyor; **proje sahibi kolon istemedi (Ek 10 c)** ama "köşe kare olsun, çapraz geçiş olmasın" şartı aynen geçerli. Kolonsuz çözüm: iki duvar parçası + **tek köşe kapağı** (iç köşe) ve **tek uç parçası** (dış köşe, bölme ucu, T); pah yoktur.
+
+**Stil (skin) kaydı (Ek 10 h):** parça geometrisi stilden bağımsızdır; yüzey (kapak/yüz/lambri/süpürgelik/zemin renkleri, Aşama 2'de doku) bir **stil kaydıdır** (stil kimliği + katman renkleri). Kit aynı geometriyle çoklu stil üretir; oyuncu duvar/zemin stilini seçer. Aşama 1'de tek varsayılan stil çalışır, veri yapısı çoklu stile hazırdır; seçim arayüzü sonraki dilimdir.
 
 ### 3.1 Üretim yöntemi karşılaştırması
 
-| Ölçüt | (a) Blender'da parametrik kutu geometrisi + doku | (b) Saf 2D betik (Pillow: paralelkenar yüzler, kapak, kolon, doku eşleme, kontur) |
+| Ölçüt | (a) Blender'da parametrik kutu geometrisi + doku | (b) Saf 2D betik (Pillow: paralelkenar yüzler, kapak, köşe kapağı, doku eşleme, kontur) |
 | --- | --- | --- |
 | İş | Kutu üretimi kolay; doku için kutu/dünya projeksiyonu gerekir (Kenney UV'si uygun değildi, kutular için kolay); ışık, Freestyle kontur ve 4× süper-örnekleme ayarı ve tutarlılığı | Her yüz bir afin (kayma) dönüşümüdür: sol yüz sol eğim, sağ yüz sağ eğim, kapak paralelkenar; kolon 3 dörtgen. Gölge tonu yüz başına çarpan |
 | Dikiş / örtüşme | Dikişsizlik kanıtı Kenney POC'ta var (sıfır boşluk) ama panel birleşiminde 1 px koyu çizgi çıktı | İnşa gereği kusursuz: tam sayı ofset, ikili alfa, boşluk yok |
 | Bağımlılık | Tek Blender kuralı: Blender meşgulken üretim bekler; EEVEE/Freestyle sürümüne bağlı | Yalnız Python (Pillow); `tools/art/` altındaki mevcut betik ve test düzenine uyar; CI'da birim testi mümkün |
-| Parametre değişimi (duvar yüksekliği, kolon kalınlığı) | Betik + yeniden render | Betik + yeniden çalıştır; saniyeler |
+| Parametre değişimi (duvar yüksekliği, duvar kalınlığı) | Betik + yeniden render | Betik + yeniden çalıştır; saniyeler |
 | Risk | Orta (kontur kalınlığı çözünürlükle oynar; doku projeksiyonu; Blender durumu) | **Düşük** (deterministik); risk: Pillow'da afin örneklemenin kenar yumuşatması (4× süper-örnekleme + sonra küçültme ile çözülür), kapı/pencere çukur derinliği için ek elle çizilen dörtgenler |
 | Kapı/pencere derinliği (söve içe girintisi) | Ücretsiz (gerçek derinlik) | Elle iki ek dörtgen (söve içi); küçük iş |
 | Doku zenginliği | Doku → kutu yüzü | Doku → afin yüz; aynı sonuç |
 
-**Öneri: (b).** Gerekçe: bütün parçalar ince kutular olduğu için gerçek 3D'ye gerek yok; saf 2D betik **deterministik, Blender bağımlılığı olmayan, test edilebilir ve dikişsizliği yapısı gereği garantileyen** yoldur. Blender yalnız **doğrulama referansı** (aynı odayı tek render alıp karşılaştırma; Kenney POC'taki "truth.png" yöntemi) ya da cam kapı gibi derinlikli tek tük parçalar için yedek olur. Yüzey dokuları Nano Banana'dan (**lambri ahşabı, mor duvar kâğıdı, parke, halı**), geometri ve neon şeridi (düz renk + parlama) betikten; D-30 E ("Nano Banana yalnız yüzey dokusu, script dönüştürür") ile birebir uyumludur.
+**Karar (Ek 10 b): (b).** Gerekçe: bütün parçalar ince kutular olduğu için gerçek 3D'ye gerek yok; saf 2D betik **deterministik, Blender bağımlılığı olmayan, test edilebilir ve dikişsizliği yapısı gereği garantileyen** yoldur. Blender yalnız **doğrulama referansı** (aynı odayı tek render alıp karşılaştırma; Kenney POC'taki "truth.png" yöntemi) ya da cam kapı gibi derinlikli tek tük parçalar için yedek olur. Yüzey dokuları **sonraki aşamada** (Aşama 2) Nano Banana'dan (**lambri ahşabı, duvar kâğıdı, parke, halı**; renkler bağlayıcı değil), geometri ve neon şeridi (düz renk + parlama) betikten; Aşama 1'de tüm yüzeyler düz renk yer tutucudur; D-30 E ("Nano Banana yalnız yüzey dokusu, script dönüştürür") ile birebir uyumludur.
 
 ## 4. Nesne envanteri
 
@@ -183,7 +189,7 @@ Sınıf: **Z** = zemin nesnesi (ayak izi + derinlik), **D** = duvar nesnesi (duv
 | Çerçeveli tablo / koyu ayna | D | duvar slotu (orta), 1 hücre | `wall_painting` (7 tema) var ama **zemin** 1×1 eşyası | ± / ✓ / ✓ |
 | Ahşap kapı (bar arkası koyu kapı) | D (yapısal açıklık) | duvar boşluğu 1 hücre | `rom_door_t1..t3` ✓ | ✓ / ✓ / ✓ |
 | **Cam çift kapı** | D (yapısal açıklık) | duvar boşluğu 2 hücre | **açık istek:** `rom_wall_glass_t2_a`, `rom_wall_glass_t3_a` (ART_REQUESTS) | — / ✓ / ✓ |
-| Ahşap kolonlar | duvar kiti | kafes noktası | yok (yeni kit parçası) | ± (kiriş) / ✓ / ✓ |
+| ~~Ahşap kolonlar~~ | — | — | **Kullanılmaz (Ek 10 c):** köşe kapağı + uç parçaları (§3 #4) | — |
 | Su birikintisi (zemin lekesi) | F (zemin kaplaması) | 1–2 hücre | yok (olay "Kirlilik" var, görsel leke yok) | ✓ / ✓ / ✓ |
 | Olay balonu (yuvarlak, beyaz halka, kuyruklu; yumruk/şişe/anahtar/damla/yıldız) | F | dünya üstü | ikonlar var: `icon_ai_event_glove/bottle/wrench/pipe/vipstar_a`; **balon kabı yok** (`VenueStatusBalloonView` düz renkli daire + "!") | ✓ / ✓ / ✓ |
 | Sahne | Z | 2×2 | `stage_platform` T3 — **konseptte görünmüyor** | — / — / ✓ |
@@ -212,21 +218,21 @@ Subject: Draw ONLY the [OBJECT] that appears in the concept image at [LOCATION I
 - **Neden:** tek ortak görsel tüm nesneler için aynı çizgi kalınlığını, paleti, "kesit mekân" oranını ve gölge dilini taşır; model yeni stil uydurmak yerine bu görseli örnek alır. Konseptin açısı ölçüldü (0,506–0,509, 2:1) ve oyun ızgarasıyla aynı; açı şablonu ayrıca sabitler.
 - **Riskler:** (1) *Çözünürlük:* konseptte bir slot ~165 px, masa ~90 px; model bunu "yeniden çizer", ayrıntı bozulabilir. (2) *Oklüzyon:* nesneler karakter/masa arkasında yarım; "tam çiz" talimatı gerekir, yine de hayal edilen kısım tutarsız olabilir. (3) *Pişmiş ışık:* konseptteki parlamalar, yumuşak gölgeler ve vinyet nesneye sızabilir; STYLE BLOCK "gradyan yok, gölge yok" der, şablon bunu açıkça yasaklar. (4) *Palet kayması* ve nesnelerin birbirine göre ölçeği: M12 normalizasyonu ayak izine göre ölçekler. (5) *Konseptin kendi ölçek tutarsızlığı* (duvar 123–178 px) nesneye de geçebilir; footprint şablonu bu yüzden zorunludur. (6) Konseptteki metinli parçalar ("Neon" yazısı) STYLE BLOCK ile çakışır; yazısız çizim istenir.
 
-### 5.3 Konsept hangi basamak gibi okunuyor?
-İstek metni "3. basamak" dedi; **MASTER renk diline göre konsept 2. basamak paletindedir** (mor neon, mor halı, ahşap bar; 2. basamak "depo kulübü" = mor neon). **3. basamağa ait dokunuşlar** da var: kırmızı yürüyüş halısı, pirinç kordon direkleri, cam çift kapı, "LICENSED" ve şehir sıralaması. Oda sayısı (3 oda) 2. basamağın "6 oda" sınırına da 3. basamağın "9 oda"sına da sığar. Öneri: konseptten **2. basamağın tam görünümü** türetilir; 3. basamak aynı kitle **altın/kırmızı** doku seti (kırmızı halı + bordo duvar kâğıdı + pirinç), kordon, cam kapı ve sahne ile ayrışır. Karar proje sahibinin: konsepti 2. basamak olarak mı, 3. basamak olarak mı adlandıralım?
+### 5.3 Konsept = örnek yön (Ek 10 g)
+Konsept bir **örnek/yön göstergesidir**; hangi basamağa ait okunduğu ve renk dili (mor neon vb.) proje sahibi için önemli değildir ve bağlayıcı değildir. **"Konsept 2. mi 3. mü basamak" sorusu kapandı.** Yön olarak geçerli olanlar: alçak kesit duvarlar (ön/bölme), katmanlı duvar, yoğun dekor, olay balonları, sade parlak HUD. Basamak farkları (renk/doku/dekor yoğunluğu) stil kayıtlarıyla (Ek 10 h) ve eşya kalitesiyle verilir; kararı M13/M04 spesifikasyonları ve oynanış verir, bu belge vermez.
 
 ### 5.4 1. basamak (arka oda) aynı kitten nasıl türetilir
-Aynı geometri (kutu kiti, 128×64, kolon yerine **kiriş/post**), farklı yüzey seti: duvar **tuğla + sıva + çatlak** (REF-B ve mevcut oyun dokusu), lambri **işlenmemiş ahşap**, neon yerine **sarkan ampul/aplik sarı ışık**, halı yerine **çıplak parke ve eski beton**, hasarlı/boyalı/sağlam üç durum (mevcut `damaged/painted/solid` mantığı). Eşyalar **cheap** varyantlarda; oyun sayısı 2 (Hi-Lo + barbut); kordon, cam kapı, kırmızı halı, neon yok. REF-B'deki ahşap kirişler zaten kolon yerleşimini örnekler. Yeni parça gerekmez; yalnız doku ve paleti değişir (M13 "aynı parça seti farklı dokularla 3 basamak" ilkesi).
+Aynı geometri (kutu kiti, 128×64, kolonsuz), farklı yüzey seti (stil kaydı): duvar **tuğla + sıva + çatlak** (REF-B ve mevcut oyun dokusu), lambri **işlenmemiş ahşap**, neon yerine **sarkan ampul/aplik sarı ışık**, halı yerine **çıplak parke ve eski beton**, hasarlı/boyalı/sağlam üç durum (mevcut `damaged/painted/solid` mantığı). Eşyalar **cheap** varyantlarda; oyun sayısı 2 (Hi-Lo + barbut); kordon, cam kapı, kırmızı halı, neon yok. Yeni parça gerekmez; yalnız stil kaydı (renk, sonra doku) değişir (M13 "aynı parça seti farklı stillerle 3 basamak" ilkesi). Tuğla/sıva/çatlak dokuları Aşama 2'dedir.
 
 ### 5.5 Sizden gerekenler
-**Şimdi başlayabilirsiniz (karar beklemeden):**
-1. **Pilot nesne seti** (5–6 görsel; asset üretimi sizin işiniz): sarı slot, bar tezgâhı 2×1, yuvarlak masa + sandalye seti, tekli koltuk, bitki, kordon direği. Amaç: stil çapası yolunun tutarlı çıktı verdiğini görmek. Nesnelerin ölçeği bu belgenin ölçüleriyle zaten uyumlu; duvar yüksekliği kararına bağlı değil.
-2. **Konsepti nihai hedef olarak onaylayın** ve §0/§2'deki "konsept tek illüstrasyon, oran hedefi" notunu kabul edin; özellikle **duvar 1,15 wu / karakter 0,85 wu** önerisi (Seçenek B de yazıldı).
-3. **Konsepti 2. basamak mı, 3. basamak mı sayacağımızı** söyleyin (§5.3).
+**Şimdi başlayabilirsiniz (D-30 Ek 12; karar beklemeden):**
+1. **Pilot nesne seti** (5–6 görsel; asset üretimi sizin işiniz; konsept stil çapası olarak verilir, boyutlar M12 normalize betiğiyle eşitlenir): sarı slot, bar tezgâhı 2×1, yuvarlak masa + sandalye seti, tekli koltuk, bitki, kordon direği. Amaç: stil çapası yolunun tutarlı çıktı verdiğini görmek. Nesnelerin ölçeği bu belgenin ölçüleriyle zaten uyumlu; duvar yüksekliği kararına bağlı değil.
+2. ~~Konsepti nihai hedef olarak onaylayın~~ **Kapandı (Ek 10 f, g):** konsept yalnız örnek yöndür; duvar tek sabit **1,15 wu** (başlangıç); karakter ölçeği (0,85 wu önerisi) ayrı karardır ve oynayarak ayarlanır.
+3. ~~Konsepti 2. mi 3. mü basamak sayacağız~~ **Kapandı (Ek 10 g):** bağlayıcı değil (§5.3).
 
 **Bekleyin (bağımlı):**
-- Duvar/zemin **doku setleri** (mor duvar kâğıdı, lambri ahşabı, parke, halı, tuğla): önce yukarıdaki geometri sabitleri ve kit (betik) onaylanmalı; ardından 1024×1024 dikişsiz doku şartnamesi yazılır.
-- **Cam çift kapı, kolon, duvar nesneleri (aplik, çerçeve):** önce duvar kiti geometrisi (betik prototipi) çıkmalı; kılavuz yüz şablonu olmadan istek yazılamaz.
+- Duvar/zemin **doku setleri** (duvar kâğıdı, lambri ahşabı, parke, halı, tuğla; sonraki aşama): önce yukarıdaki geometri sabitleri ve kit (betik) onaylanmalı; ardından 1024×1024 dikişsiz doku şartnamesi yazılır.
+- **Cam çift kapı, duvar nesneleri (aplik, çerçeve):** (M13 devam) önce duvar kiti geometrisi (betik prototipi) çıkmalı; kılavuz yüz şablonu olmadan istek yazılamaz.
 - **Arkadan ¾ oturma karakterleri** (konsept slot önünde oturanlar): M11b/M07'nin karakter sınıfı kararından sonra.
 - **Arayüz görselleri:** M14 örnek sayfa onayından sonra (D-30 Ek 2).
 
@@ -261,19 +267,19 @@ Konseptteki HUD **mevcut oyun HUD'uyla yapısal olarak neredeyse aynıdır** (19
 
 Not: proje sahibi önceki arayüzleri beğenmedi; **örnek sayfa onayı (D-30 Ek 2)** burada da geçerlidir. Bu tablo yalnız yapı önerisidir.
 
-## 7. Kenney kararı önerisi
+## 7. Kenney kararı (Ek 10 a: bırakıldı)
 - **Köşe pahı:** Kenney'in `wallCorner` parçası pahlı geometriye sahip; iç köşede ~6 px çentik üstte kalıyor. Parçanın modeli düzenlenmeden kare köşe çıkmaz; ayrıca dış köşe ve T-birleşim kitte yok (POC raporu).
 - **Yükseklik:** kit duvarı 1,29 hücre yüksekliğinde; 237 px yüz için dikeyde **1,17× esnetildi**; kapı/pencere yalnız 2 hücrelik panelde var (1 hücrelikte esneme 2,3×). Konsept yüksekliğine (~140 px) inmek için ~0,59× sıkıştırma gerekir; kapı/pencere bozulur.
 - **Doku:** kit UV'si bizim dokumuza uygun değil (POC sorun #1); konseptin lambri, mor duvar kâğıdı ve neonu zaten kit dışı katmanlar.
-- **Öneri:** **Kenney'i duvar/zemin hattından çıkarın, yalnız referans olarak tutun** (POC hattı ve ölçüm kanıtı arşivde kalır). Yerine §3'teki **kendi kutu-geometri kitimiz** (parça #1–#9) gelir. Gerekçe: şikâyetin iki kökü de (pah ve yükseklik) kit geometrisinden geliyor; kendi kitimizde duvar yüksekliği bir sayı, köşe bir kolon yerleşimi. Bu kararla D-30 Ek 7 ("Kenney Furniture Kit adayı") **reddedilmiş/değişmiş** olur; D-30 Ek 7'deki "alternatif yol: parçaları koddan çizmek (paralelkenar + Nano Banana dokusu)" doğrudan seçilmiş olur. Kenney CC0 olduğu için kullanılmadığı sürece `CREDITS.md`'ye işlenmesi gerekmez. **Bu yalnız öneridir; karar proje sahibinindir.**
+- **Karar (Ek 10 a):** **Kenney duvar/zemin hattından çıkarıldı** (referans bile gerekmez; öneri "yalnız referans" idi, proje sahibi bunu da gereksiz buldu) (POC hattı ve ölçüm kanıtı arşivde kalır). Yerine §3'teki **kendi kutu-geometri kitimiz** (parça #1–#9, kolonsuz) gelir. Gerekçe: şikâyetin iki kökü de (pah ve yükseklik) kit geometrisinden geliyor; kendi kitimizde duvar yüksekliği bir sayı, köşe düz bir köşe kapağı parçası. Bu kararla D-30 Ek 7 ("Kenney Furniture Kit adayı") **reddedildi**; D-30 Ek 7'deki "alternatif yol: parçaları koddan çizmek (paralelkenar + Nano Banana dokusu)" doğrudan seçilmiş olur. Kenney Furniture Kit kullanılmadığı için `CREDITS.md`'ye işlenmez. **Karar proje sahibi tarafından verildi (D-30 Ek 10).**
 
 ## 8. Gerçekçilik notu: konsepti oyunda yakalamak
 
 | Unsur | Durum | Neden / mevcut kod |
 | --- | --- | --- |
 | 2:1 kesit diorama, alçak ön duvar, tam arka duvar | **Yakalanabilir** | Mevcut ızgara ve duvar sistemi 2:1; kit + sabitler (§2–3) yeterli |
-| Kolonlu, kare köşeli duvar kiti | **Yakalanabilir** | Saf 2D betik; M13 işi |
-| Mor duvar, lambri, neon dili | **Yakalanabilir** | Doku + betik; neon parlaması Unity 2D ışık |
+| Kare köşeli, **kolonsuz** katmanlı duvar kiti | **Yakalanabilir** | Saf 2D betik; M13 Aşama 1 dilimi (düz renk) |
+| Duvar yüzeyi, lambri, neon dili (renk bağlayıcı değil) | **Yakalanabilir, sonraki aşama** | Doku + betik; neon parlaması Unity 2D ışık; Aşama 1'de düz renk |
 | Duvar lambası, çerçeve, tablo (duvar slotu) | **Yakalanabilir** (yeni sınıf) | D sınıfı M13'te tasarlanacak; bugün zemin eşyası |
 | Yoğun dekor (bitki, kordon, halı, sehpa, koltuk) | **Yakalanabilir, çok asset** | ~15 yeni nesne; Nano Banana + M12; dekor katalog işi |
 | Olay balonları (glifli yuvarlak balon) | **Yakalanabilir** | İkonlar var (`icon_ai_event_*`); `VenueStatusBalloonView` düz daire; yeni balon kabı (M06/M14) |
@@ -286,21 +292,23 @@ Not: proje sahibi önceki arayüzleri beğenmedi; **örnek sayfa onayı (D-30 Ek
 | Yumuşak ışık havuzları, vinyet | **Yakalanabilir** | M12 ortak 2D ışık/color grading (henüz yok: M12 durumu "kısmi") |
 | Illüstrasyon mükemmelliği (tutarlı ışık, mükemmel oran) | **Zor** | Konsept tek illüstrasyon ve kendi içinde tutarsız (§0); hedef his ve oran, piksel birebirliği değil |
 
-## 9. M13/M14'e yansıtılacaklar (öneri listesi; DECISIONS/MODULES bu görevde değişmedi)
+## 9. M13/M14'e yansıtılanlar (D-30 Ek 10–12 ile onaylandı; DECISIONS/MODULES güncellendi)
 
 **M13 (mekân ızgara görsel sistemi)**
-1. Duvar yüksekliği **tek sabit 1,15 wu**, karakter hedef boyu **0,85 wu**; Seçenek B (1,45/1,05) yedek. İki ayrı duvar sabiti ve zemin türü ölçekleri tek değere iner.
+1. Duvar yüksekliği **tek sabit, başlangıç 1,15 wu** (ayarlanabilir); karakter ölçeği (0,85 wu önerisi) **ayrı karar, oynayarak**; Seçenek B (1,45/1,05) yedek. İki ayrı duvar sabiti ve zemin türü ölçekleri tek değere iner.
 2. **Kesit kuralı:** arka duvarlar tam (1,15 wu), ön/bölme duvarları alçak 0,50 wu; diorama kenarı (0,30 wu) isteğe bağlı.
-3. **Köşe/T-birleşim = kare kolon** (0,30×0,30 hücre, kafes noktası); pahlı geçiş yok. Parça seti §3'teki #1–#9.
+3. **Köşe/T-birleşim = köşe kapağı + uç parçası; kolon yok** (proje sahibi istemedi); pahlı geçiş yok. Parça seti §3'teki #1–#9; Aşama 1 diliminde #1–#4.
 4. Üretim: **saf 2D betik** (Pillow, afin yüz, 4× süper-örnekleme, ikili zemin alfası, tam sayı ofset); Blender yalnız doğrulama referansı. Sol/sağ duvar ayrı üretilir (flipX yok).
 5. Duvar nesnesi sınıfı: slotlar **alçak / orta (0,60) / yüksek (0,90)**; çerçeve, aplik, raf, saat, kamera, neon tabela, cam çift kapı (2 hücre).
-6. Kenney: yalnız referans; D-30 Ek 7 yeniden yazılacak (öneri).
-7. Konsept **2. basamak paleti**; 3. ve 1. basamak aynı kitin doku setleridir (§5.3–5.4).
+6. **Kenney bırakıldı** (Ek 10 a); D-30 Ek 7 geçersiz.
+7. Konsept **örnek yön**; renk ve basamak eşlemesi bağlayıcı değil (§5.3). Basamaklar aynı kitin farklı **stil kayıtlarıdır** (§5.4).
 8. Eksik nesne listesi (§4): yuvarlak masa seti, tekli koltuk, sehpa, kordon, kırmızı yürüyüş halısı (çok hücreli), giriş paspası, resepsiyon masası, aplik, menü tahtası, cam çift kapı (açık istek `rom_wall_glass_t2/t3_a`), arızalı slot hâli, su lekesi.
+9. **Mekân stili (skin) seçilebilir** (Ek 10 h): kit aynı geometriyle çoklu stil; stil kaydı = kimlik + katman renkleri; seçim arayüzü M13 devam.
+10. **Aşama 1 kapsamı:** yalnız iki arka duvar + ızgara zemin, tek dikdörtgen oda, düz renkli katmanlı duvar (kalın kapak, yüz, lambri, süpürgelik); yüzey dokuları ve neon sonraki aşama; çoklu oda, bölme/alçak kesit duvar, duvar nesnesi slotları, cam çift kapı, kapı boşluğu ve harap varyantlar M13 devam.
 
 **M14 (arayüz)**
 1. Konsept HUD yapısı referanstır (§6.2): etiket-değer üst panel, ısı çubuğu işaretçisi, olay günlüğü paneli, ayrı beyaz araç düğmeleri, belirgin hız aktif durumu, glifli olay balonları.
-2. Örnek sayfa kuralı (D-30 Ek 2) geçerli; renk (soğuk açık gri) örnek sayfada test edilir, doğrudan benimsenmez.
+2. Örnek sayfa kuralı (D-30 Ek 2) geçerli; renk (soğuk açık gri) örnek sayfada test edilir, doğrudan benimsenmez (konsept rengi bağlayıcı değil).
 
 ## 10. Belirsizlikler
 - Hücre genişliği W≈137 px tahmini (±10); tüm "wu" değerleri buna bağlıdır. Oranlar (kb, duvar/W) daha sağlamdır ama konseptin kendi iç tutarsızlığı (duvar 123–178 px) yüzünden ±%20 pay vardır.

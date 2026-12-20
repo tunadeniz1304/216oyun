@@ -139,17 +139,11 @@
 
 ---
 
-## Duvar/zemin Aşama 1 adayları (D-30 E, Ek 7) — karar PoC sonrası
+## Duvar/zemin (D-30 E, Ek 10): harici paket kullanılmıyor
 
-Durum (2026-12-20): **henüz seçilmiş paket yoktur.** Aşağıdaki kayıtlar adaydır; karar, proof-of-concept sonucu proje sahibine sunulduktan sonra verilir. Projeye hiçbir dosya eklenmemiştir; kullanıma girince `CREDITS.md` kaydı (kaynak URL, lisans, indirme tarihi, değişiklik notu) ve final rapor kaydı zorunludur.
+Durum (2026-12-20): **Kenney Furniture Kit adayı bırakıldı** (D-30 Ek 10; kit pahlı iç köşe ve esnetilmiş panel sorunları nedeniyle elendi, referans bile gerekmez). Buggy Studio yedeği de kullanılmaz. Duvar ve zemin parçaları **kendi basit kutu-geometri kitimizle, saf 2D betikle (Pillow)** üretilir; bu nedenle Aşama 1'de **harici lisans ve `CREDITS.md` kaydı gerekmez** (kendi üretimimiz). Yüzey dokuları (M13 Aşama 2) Nano Banana ile üretilir; yapay zekâ kullanımı final raporunda belirtilir (D-24).
 
-| Aday | Lisans | Kullanım planı | Durum |
-|---|---|---|---|
-| [Kenney Furniture Kit](https://kenney.nl/assets) (3D modeller) | **CC0** (paket sayfasında ve zip içindeki `License.txt`'te doğrulandı); atıf zorunlu değil, `CREDITS.md`'ye yine yazılır | Blender'da modeller bizim 2:1 ızgaramıza (128 × 64 px hücre, PPU 128) göre düz renkli 2D PNG'ye render edilir; **yalnız mimari parçalar**: duvar, zemin, kapı, pencere, köşe. Mobilya, oyun eşyaları ve karakterler Nano Banana'da kalır (D-25). Oyun 2D kalır; 3D yalnız "stüdyo maketi" | **Aday.** PoC yürütülüyor (Blender render + mevcut mekânla yan yana karşılaştırma) |
-| Alternatif yol: koddan çizilen parçalar | Kendi üretimimiz (Nano Banana yüzey dokusu + parça dönüştürme script'i) | Duvar/zemin parçaları paralelkenar + doku olarak koddan çizilir; kapı/pencere gibi ayrıntılar için Kenney | Yedek yol |
-| Buggy Studio paketi | **Doğrulanamadı** | Yedek | Kullanılmadan önce yazardan lisans teyidi şart |
-
-Not: Bu, D-25'teki "Blender 3D render'ları oyunda kullanılmaz" ifadesini **mimari parçalar için** değiştirebilir (render → 2D PNG); PoC onaylanmadan yürürlüğe girmez.
+Not: Bu karar yalnız duvar/zemin hattını etkiler. Kenney **UI, kart, ses, parçacık** paketleri (CC0) ve game-icons/Iconify ikon setleri bu dosyanın diğer bölümlerinde aynen geçerlidir. D-25'teki "Blender 3D render'ları oyunda kullanılmaz" ifadesi mimari parçalar için de aynen sürer.
 
 ## Otomasyona En Uygun Kaynaklar (Öncelik Sırası)
 
