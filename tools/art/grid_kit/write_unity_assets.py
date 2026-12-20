@@ -8,6 +8,7 @@ Unity'de ilk acilista .meta dosyalarini yeniden yazabilir (sprite internalID ala
 Kullanim (repo kokunden):
     python -I tools/art/grid_kit/build_grid_kit.py --out <kit_cikti>
     python -I tools/art/grid_kit/write_unity_assets.py --kit <kit_cikti> --project .
+    python -I tools/art/grid_kit/write_unity_assets.py --kit <kit_cikti> --project . --png-only   # yalniz PNG (mevcut .meta korunur)
 
 Yazilanlar:
     Assets/_Project/Art/GridKit/<stil>/<parca>.png (+ .meta)       PPU 128, ozel pivot (pivots.json), Bilinear, sikistirmasiz
@@ -232,6 +233,9 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--kit", required=True, help="build_grid_kit.py --out klasoru")
     ap.add_argument("--project", default=".", help="Unity proje koku (Assets'in ustu)")
+    ap.add_argument("--png-only", action="store_true",
+                    help="yalniz PNG'leri guncelle (.meta/.asset/pivots.json'a dokunma): Unity'nin .meta'ya ekledigi sprite "
+                         "tablosunu korur; GUID/pivot degismeyen yeniden uretimler icin")
     args = ap.parse_args(argv)
 
     with open(os.path.join(args.kit, "pivots.json"), encoding="utf-8") as f:
@@ -243,6 +247,18 @@ def main(argv):
             return 1
 
     root = args.project
+    if args.png_only:
+        n = 0
+        for style in STYLES:
+            for part in PARTS:
+                dst = os.path.join(root, ART_ROOT, style, part + ".png")
+                if not os.path.exists(dst + ".meta"):
+                    print("--png-only: .meta yok, once tam yazim yapin: " + dst, file=sys.stderr)
+                    return 1
+                shutil.copyfile(os.path.join(args.kit, style, part + ".png"), dst)
+                n += 1
+        print("tamam (png-only): %d PNG" % n)
+        return 0
     art = os.path.join(root, ART_ROOT)
     so = os.path.join(root, SO_ROOT)
 

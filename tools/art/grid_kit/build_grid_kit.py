@@ -70,8 +70,10 @@ DEFAULT_CONFIG = Config()
 SKINS = {
     "warm_wood": dict(floor="#C9A06B", cap="#EADFC8", face="#D8C4A0", lambri="#7B4B2F",
                       rail="#B58558", skirting="#4C2E1D", end="#B9A98B", outline="#29202B"),
-    "dark_slate": dict(floor="#4B505A", cap="#9AA0AA", face="#3C4250", lambri="#262A33",
-                       rail="#5B6272", skirting="#14171C", end="#6B717D", outline="#29202B"),
+    # M13-QA-04: eski palet (zemin L~0,08 / yuz L~0,04-0,05) oyundaki koyu lacivert arka planla (RGB ~28,42,59 .. 55,62,68;
+    # L~0,02-0,05) 1,05-1,8:1 kontrasttaydi. Zemin ve yuzler acildi (zemin ~2,6-3,5:1, yuzler ~1,7-2,7:1, kapak 7+:1).
+    "dark_slate": dict(floor="#727E8A", cap="#C9D2DE", face="#62718A", lambri="#323C54",
+                       rail="#7F8EA8", skirting="#161A26", end="#8A96AA", outline="#29202B"),
     "mint_teal": dict(floor="#CDE9E0", cap="#F4FAF7", face="#86CFC0", lambri="#2F8683",
                       rail="#5FB1AB", skirting="#1E5755", end="#A5D3CB", outline="#29202B"),
 }
@@ -408,18 +410,67 @@ def piece_specs(cfg, n=REF_N, k=REF_K):
     return specs
 
 
-def extract_piece(cfg, skin, spec, outline=False, n=REF_N):
+# M13-E (M13-QA-03): oyunda (Bilinear, tam sayi olmayan olcek) duvar segmentlerinin dikey birlesim kenarinda
+# yari saydam + siyaha karisan kenar texeli ince koyu "dikis" cizgisi uretiyordu. Cozum iki parca:
+#  1) SEAM_OVERLAP_PX: segment, komsu segmentin birlesim tarafindaki ilk px sutununu AYNI RENKLE (duvar yuzu hucre
+#     boyunca duz/periyodik) tekrar icerir -> kenar texeli altinda hep opak ayni renk vardir (kutu boyutu/pivot ayni).
+#  2) bleed_transparent_rgb: alfa=0 piksellerin RGB'si en yakin opak piksel rengine kopyalanir (alfa 0 kalir);
+#     bilinear ornekleme siyahla karismaz. Zemin parcasi DOKUNULMAZ (zemin hucre cizgileri istenen izgara).
+SEAM_OVERLAP_PX = 2
+SEAM_NEIGHBOR_DELTA = {"wall_left_seg": -1, "wall_right_seg": 1}
+BLEED_PIECES = ("wall_left_seg", "wall_right_seg", "wall_left_end", "wall_right_end", "corner_inner")
+BLEED_PASSES = 2
+
+
+def bleed_transparent_rgb(img, passes=BLEED_PASSES):
+    """Alfa 0 piksellerin RGB'sini komsu opak renklerle doldurur (alfa degismez). Deterministik: sol, sag, ust, alt."""
+    for _ in range(passes):
+        fills = []
+        for y in range(img.h):
+            for x in range(img.w):
+                if img.alpha(x, y) != 0 or img.get(x, y)[:3] != (0, 0, 0):
+                    continue
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    nx_, ny_ = x + dx, y + dy
+                    if 0 <= nx_ < img.w and 0 <= ny_ < img.h:
+                        c = img.get(nx_, ny_)
+                        if c[3] != 0 or c[:3] != (0, 0, 0):
+                            fills.append((x, y, c[:3]))
+                            break
+        for x, y, rgb in fills:
+            img.set(x, y, rgb + (0,))
+    return img
+
+
+def _seam_neighbor_owner(spec):
+    """(komsu sahip, u araligi testi) - yalniz duvar segmentleri icin; yoksa None."""
+    d = SEAM_NEIGHBOR_DELTA.get(spec.name)
+    if d is None or SEAM_OVERLAP_PX <= 0:
+        return None
+    base, k = spec.owner
+    uspan = 2 * SEAM_OVERLAP_PX        # u: hucre boyunca 0..128 q; 1 px = 2 q
+    if d < 0:
+        return (base, k - 1), (lambda u: u >= 128 - uspan)
+    return (base, k + 1), (lambda u: u < uspan)
+
+
+def extract_piece(cfg, skin, spec, outline=False, n=REF_N, seam_overlap=True, bleed=True):
     scene = get_scene(cfg, n, n)
     labels = scene.labels()
     ol = outline_pixels(labels) if outline else set()
     x0, y0, w, h = spec.rect
+    nb = _seam_neighbor_owner(spec) if seam_overlap else None
     img = Image(w, h)
     for yy in range(h):
         for xx in range(w):
             p = (x0 + xx, y0 + yy)
             lab = labels.get(p)
-            if lab is not None and lab[1] == spec.owner:
+            if lab is None:
+                continue
+            if lab[1] == spec.owner or (nb is not None and lab[1] == nb[0] and nb[1](lab[2])):
                 img.set(xx, yy, pixel_rgba(cfg, skin, lab, p in ol))
+    if bleed and spec.name in BLEED_PIECES:
+        bleed_transparent_rgb(img)
     return img
 
 
@@ -485,23 +536,50 @@ def anchors(name, nx, ny, cfg, i=0, j=0):
     raise KeyError(name)
 
 
-def compose_room(pieces, nx, ny, cfg=DEFAULT_CONFIG, floor=True, walls=True, debug_grid=False):
-    """Parca goruntulerini pivotlarindan yerlestirir. (pikseller, ust-uste-binme sayisi)."""
-    specs = piece_specs(cfg)
-    pix = {}
-    overlaps = 0
+def draw_sequence(nx, ny, floor=True, walls=True, end_first=False):
+    """Unity cizim sirasi (VenueGridKitSorting): once zemin; duvarda kose tarafindan uca dogru k artar, ayni k'da
+    sol < sag, kose (0,0) sag'dan sonra. Serbest uc parcasi son segmentle AYNI sirada (esitlik): `end_first`
+    iki olasi sirayi da dener. [(parca, i, j), ...]"""
+    seq = []
+    if floor:
+        seq += [("floor_tile", i, j) for j in range(ny) for i in range(nx)]
+    if walls:
+        for k in range(max(nx, ny)):
+            if k < ny:
+                if end_first and k == ny - 1:
+                    seq.append(("wall_left_end", 0, 0))
+                seq.append(("wall_left_seg", k, 0))
+                if not end_first and k == ny - 1:
+                    seq.append(("wall_left_end", 0, 0))
+            if k < nx:
+                if end_first and k == nx - 1:
+                    seq.append(("wall_right_end", 0, 0))
+                seq.append(("wall_right_seg", k, 0))
+                if not end_first and k == nx - 1:
+                    seq.append(("wall_right_end", 0, 0))
+            if k == 0:
+                seq.append(("corner_inner", 0, 0))
+    return seq
 
-    def place(name, i, j):
-        nonlocal overlaps
+
+def piece_origin(name, nx, ny, cfg, i, j):
+    """Parca goruntusunun sol-ust kosesinin sahne koordinati."""
+    ax, ay = anchors(name, nx, ny, cfg, i, j)
+    px, py = piece_specs(cfg)[name].pivot_px
+    return ax - px, ay - py
+
+
+def compose_room(pieces, nx, ny, cfg=DEFAULT_CONFIG, floor=True, walls=True, debug_grid=False, end_first=False):
+    """Parca goruntulerini pivotlarindan Unity cizim sirasiyla (bkz. draw_sequence) yerlestirir.
+
+    Donus: (pikseller, ust-uste-binme sayisi, renk cakismasi sayisi). Ust uste binme yalniz duvar segmentlerinin
+    birlesim kenarindaki SEAM_OVERLAP_PX sutununda beklenir; cakisma (farkli renk) olmamali."""
+    pix = {}
+    overlaps = conflicts = 0
+    for name, i, j in draw_sequence(nx, ny, floor, walls, end_first):
         img = pieces[name]
-        ax, ay = anchors(name, nx, ny, cfg, i, j)
-        px, py = specs[name].pivot_px
-        ox, oy = ax - px, ay - py
-        mask = set()
-        for yy in range(img.h):
-            for xx in range(img.w):
-                if img.alpha(xx, yy):
-                    mask.add((xx, yy))
+        ox, oy = piece_origin(name, nx, ny, cfg, i, j)
+        mask = {(xx, yy) for yy in range(img.h) for xx in range(img.w) if img.alpha(xx, yy)}
         for (xx, yy) in mask:
             p = (ox + xx, oy + yy)
             rgba = img.get(xx, yy)
@@ -511,21 +589,10 @@ def compose_room(pieces, nx, ny, cfg=DEFAULT_CONFIG, floor=True, walls=True, deb
                     rgba = (rgba[0] * 3 // 5, rgba[1] * 3 // 5, rgba[2] * 3 // 5, 255)
             if p in pix:
                 overlaps += 1
+                if pix[p] != rgba:
+                    conflicts += 1
             pix[p] = rgba
-
-    if floor:
-        for j in range(ny):
-            for i in range(nx):
-                place("floor_tile", i, j)
-    if walls:
-        for k in range(ny):
-            place("wall_left_seg", k, 0)
-        for k in range(nx):
-            place("wall_right_seg", k, 0)
-        place("wall_left_end", 0, 0)
-        place("wall_right_end", 0, 0)
-        place("corner_inner", 0, 0)
-    return pix, overlaps
+    return pix, overlaps, conflicts
 
 
 def render_direct(cfg, skin, nx, ny, outline=False):
@@ -559,9 +626,9 @@ def build_skin(cfg, skin_name, out_root, outline=False):
     d = os.path.join(out_root, skin_name)
     for name, img in pieces.items():
         write_png(os.path.join(d, name + ".png"), img)
-    pix, _ = compose_room(pieces, 4, 4, cfg)
+    pix = compose_room(pieces, 4, 4, cfg)[0]
     write_png(os.path.join(d, "poc_room.png"), pixels_to_image(pix))
-    pix, _ = compose_room(pieces, 4, 4, cfg, debug_grid=True)
+    pix = compose_room(pieces, 4, 4, cfg, debug_grid=True)[0]
     write_png(os.path.join(d, "poc_room_grid.png"), pixels_to_image(pix))
     return d
 
