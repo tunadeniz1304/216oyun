@@ -18,7 +18,7 @@ MonoBehaviour:
   InstallCost: 0
   NightlyRentIncrease: 0
   GridWidth: 10
-  GridHeight: 8
+  GridHeight: 10
   MinTier: 1
   Wave: 1
   AttractionBonus: 0
