@@ -109,7 +109,7 @@ namespace HouseEdge.Tests.RP3
             int report = NarrativeModalChrome.CanvasRootOrderIndex("NightReportPanel");
             int newspaper = NarrativeModalChrome.CanvasRootOrderIndex("NewspaperPanel");
             int cutscene = NarrativeModalChrome.CanvasRootOrderIndex("CutscenePanel");
-            int host = NarrativeModalChrome.CanvasRootOrderIndex("MiniGameHostPanel");
+            Assert.AreEqual(-1, NarrativeModalChrome.CanvasRootOrderIndex("MiniGameHostPanel"), "D-29: host kalkti");
             int decision = NarrativeModalChrome.CanvasRootOrderIndex("DecisionEventCard");
             Assert.GreaterOrEqual(hud, 0);
             Assert.Greater(plan, hud, "PLAN HUD'ın üstünde");
@@ -118,7 +118,6 @@ namespace HouseEdge.Tests.RP3
             Assert.Greater(decision, report, "karar kartı raporun üstünde");
             Assert.Greater(decision, newspaper);
             Assert.Greater(decision, cutscene);
-            Assert.Greater(decision, host);
             Assert.AreEqual(-1, NarrativeModalChrome.CanvasRootOrderIndex("BilinmeyenRoot"));
             // Tek modal kuralı: karar ve rapor kök adları engelleyici sayılır.
             Assert.IsTrue(ToastView.IsModalRootName("DecisionEventCard"));

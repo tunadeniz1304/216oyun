@@ -220,29 +220,6 @@ namespace HouseEdge.Tests.WP8
 
         // --- H-17 / H-23 kapıları ---
 
-        [Test]
-        public void ShowVenueNightControls_OnlyVenueOpen()
-        {
-            Assert.IsTrue(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.Open));
-            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Street, NightPhase.Open));
-            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.Plan));
-            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.DecisionEvent));
-            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.Report));
-            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Street, NightPhase.Plan));
-        }
-
-        [Test]
-        public void SpeedKeyGate_OnlyVenueOpenWithoutExternalPause()
-        {
-            Assert.IsTrue(NightController.ShouldHandleSpeedKeys(NightMode.Venue, NightPhase.Open, false));
-            // Sokak gecesi Open olsa bile Space hile refleksine aittir.
-            Assert.IsFalse(NightController.ShouldHandleSpeedKeys(NightMode.Street, NightPhase.Open, false));
-            // Mini masa açıkken (dış duraklatma) tuşlar işlemez.
-            Assert.IsFalse(NightController.ShouldHandleSpeedKeys(NightMode.Venue, NightPhase.Open, true));
-            Assert.IsFalse(NightController.ShouldHandleSpeedKeys(NightMode.Venue, NightPhase.Plan, false));
-            Assert.IsFalse(NightController.ShouldHandleSpeedKeys(NightMode.Venue, NightPhase.DecisionEvent, false));
-        }
-
         // --- H-17/H-21 metin biçimleri ---
 
         [Test]
@@ -255,7 +232,7 @@ namespace HouseEdge.Tests.WP8
         [Test]
         public void HumanizeId_ReadableEnglish()
         {
-            Assert.AreEqual("Cash 500 street", HudTextFormatter.HumanizeId("cash_500_street"));
+            Assert.AreEqual("Big night test", HudTextFormatter.HumanizeId("big_night_test"));
             Assert.AreEqual("Rigged table caught", HudTextFormatter.HumanizeId("rigged_table_caught"));
             Assert.AreEqual("Foreclosure", HudTextFormatter.HumanizeId("foreclosure"));
             Assert.AreEqual("", HudTextFormatter.HumanizeId(""));
@@ -279,7 +256,7 @@ namespace HouseEdge.Tests.WP8
             FakeContentCatalog catalog = FakeContentCatalog.CreateEmpty();
             catalog.AddMilestone(new MilestoneDefinitionData
             {
-                Id = "cash_500_street",
+                Id = "big_night_test",
                 DisplayNameEn = "First $500",
                 Threshold = 500f
             });
@@ -312,20 +289,20 @@ namespace HouseEdge.Tests.WP8
         public void VenueReport_MilestoneIdsShownAsDisplayNames()
         {
             var report = new NightReport();
-            report.MilestoneIdsCompleted.Add("cash_500_street");
+            report.MilestoneIdsCompleted.Add("big_night_test");
             string body = NightReportPanel.FormatVenueReport(report, CatalogWithMilestoneAndEvent(), new GameState());
             StringAssert.Contains("Milestones: First $500", body);
-            StringAssert.DoesNotContain("cash_500_street", body);
+            StringAssert.DoesNotContain("big_night_test", body);
         }
 
         [Test]
         public void VenueReport_UnknownMilestoneHumanizedWithoutCatalog()
         {
             var report = new NightReport();
-            report.MilestoneIdsCompleted.Add("cash_500_street");
+            report.MilestoneIdsCompleted.Add("big_night_test");
             string body = NightReportPanel.FormatVenueReport(report);
-            StringAssert.Contains("Milestones: Cash 500 street", body);
-            Assert.IsFalse(body.Contains("cash_500_street"));
+            StringAssert.Contains("Milestones: Big night test", body);
+            Assert.IsFalse(body.Contains("big_night_test"));
         }
 
         [Test]
@@ -378,7 +355,7 @@ namespace HouseEdge.Tests.WP8
             var state = new GameState();
             state.Milestones.Add(new MilestoneProgressState
             {
-                MilestoneId = "cash_500_street", CurrentValue = 500f, IsCompleted = true
+                MilestoneId = "big_night_test", CurrentValue = 500f, IsCompleted = true
             });
             state.Milestones.Add(new MilestoneProgressState
             {
@@ -395,7 +372,7 @@ namespace HouseEdge.Tests.WP8
             var state = new GameState();
             state.Milestones.Add(new MilestoneProgressState
             {
-                MilestoneId = "cash_500_street", IsCompleted = true
+                MilestoneId = "big_night_test", IsCompleted = true
             });
             state.Milestones.Add(new MilestoneProgressState
             {
@@ -491,14 +468,24 @@ namespace HouseEdge.Tests.WP8
             Assert.AreEqual(0, NightReportPanel.FormatPassiveVenueLines(report, null).Count);
         }
 
+
         [Test]
-        public void StreetReport_TopLineIsColoredNetChange()
+        public void ShowVenueNightControls_OnlyVenueOpen()
         {
-            var report = new StreetNightReport { NetChangeTonight = 120, CashAfter = 620 };
-            string body = NightReportPanel.FormatStreetReport(report);
-            string firstLine = body.Split('\n')[0];
-            StringAssert.Contains("Net change: +$120", firstLine);
-            StringAssert.Contains("#63D67E", firstLine);
+            Assert.IsTrue(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.Open));
+            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.Plan));
+            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.DecisionEvent));
+            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.Report));
+        }
+
+        [Test]
+        public void SpeedKeyGate_OnlyVenueOpenWithoutExternalPause()
+        {
+            Assert.IsTrue(NightController.ShouldHandleSpeedKeys(NightMode.Venue, NightPhase.Open, false));
+            // Mini masa açıkken (dış duraklatma) tuşlar işlemez.
+            Assert.IsFalse(NightController.ShouldHandleSpeedKeys(NightMode.Venue, NightPhase.Open, true));
+            Assert.IsFalse(NightController.ShouldHandleSpeedKeys(NightMode.Venue, NightPhase.Plan, false));
+            Assert.IsFalse(NightController.ShouldHandleSpeedKeys(NightMode.Venue, NightPhase.DecisionEvent, false));
         }
     }
 }

@@ -28,7 +28,6 @@ namespace HouseEdge.Managers
         [SerializeField] private MilestoneManager milestoneManager;
         [SerializeField] private DebtManager debtManager;
         [SerializeField] private RivalManager rivalManager;
-        [SerializeField] private StreetNightController streetController;
 
         public bool SettingsOpen { get; set; }
         private NightFlow _flow;
@@ -42,11 +41,9 @@ namespace HouseEdge.Managers
             get { return _flow != null && _flow.State != null && _flow.State.CurrentPhase == NightPhase.Open; }
         }
         public NightReport LastReport { get { return _flow != null ? _flow.LastReport : null; } }
-        public StreetNightReport LastStreetReport { get { return _flow != null ? _flow.LastStreetReport : null; } }
         public NightFlowOutcome Outcome { get { return _flow != null ? _flow.Outcome : NightFlowOutcome.None; } }
 
         public event Action<NightReport> NightFinished;
-        public event Action<StreetNightReport> StreetNightFinished;
         public event Action<NightSpeed, bool> SpeedChanged;
 
         private void Awake()
@@ -66,12 +63,9 @@ namespace HouseEdge.Managers
             _flow.PhaseChanged += OnFlowPhaseChanged;
             _flow.SliceCompleted += OnFlowSliceCompleted;
             _flow.NightCompleted += OnFlowNightCompleted;
-            _flow.StreetNightCompleted += OnFlowStreetCompleted;
             _flow.AutosaveRequested += OnFlowAutosave;
             _flow.PostNightProcessor = ApplyPostNight;
-            _flow.StreetPostNightProcessor = ApplyStreetPostNight;
-            // Sokak gecesi burada acilmaz: tek yetkili baslatici GameBootstrap.Start
-            // (tum Awake'lerden sonra kosar; bkz. GameBootstrap). Yapilandirma
+            // Yapilandirma
             // Awake/ConfigureFromSession tarafindan ayrica cagrilir; burada
             // yalniz akis kurulur (EnsureFlow idempotenttir).
         }
@@ -83,7 +77,6 @@ namespace HouseEdge.Managers
                 _flow.PhaseChanged -= OnFlowPhaseChanged;
                 _flow.SliceCompleted -= OnFlowSliceCompleted;
                 _flow.NightCompleted -= OnFlowNightCompleted;
-                _flow.StreetNightCompleted -= OnFlowStreetCompleted;
                 _flow.AutosaveRequested -= OnFlowAutosave;
             }
         }
@@ -150,7 +143,7 @@ namespace HouseEdge.Managers
             return CreateRng(NextStreamCounter());
         }
 
-        /// <summary>Geceyi açar. Mekân gecesi: Plan → Open. Sokak gecesi street controller'a delege edilir.</summary>
+        /// <summary>Mekân gecesini açar: Plan → Open.</summary>
         public bool OpenNight()
         {
             // Bootstrap/Awake anında katalog veya yönetici henüz çözülememiş
@@ -159,11 +152,6 @@ namespace HouseEdge.Managers
             if (_flow == null || !_flow.IsConfigured) ConfigureFromSession();
             GameState state = SessionState();
             if (state == null || _flow == null) return false;
-
-            if (state.CurrentMode == NightMode.Street)
-            {
-                return OpenStreetNight();
-            }
 
             // BUG-R3-01 (d): krupiyesiz masalar bu gece kapalı kalır; oyuncuyu
             // açılışta uyar (gece yine de açılır).
@@ -187,34 +175,6 @@ namespace HouseEdge.Managers
             return true;
         }
 
-        private bool OpenStreetNight()
-        {
-            EnsureStreetConfigured();
-            if (streetController == null) return false;
-            if (streetController.BeginStreetNight() == null) return false;
-            // Idempotent: gece zaten acikken tekrar cagrilmak (bootstrap/panel
-            // guvenlik aglari) geceyi resetlemez, hata toast'i da basmaz.
-            bool alreadyOpen = _flow.State != null && _flow.State.CurrentPhase == NightPhase.Open;
-            if (!alreadyOpen && !_flow.BeginStreetOpen())
-            {
-                WarnToast("Cannot open the street night.");
-                return false;
-            }
-            if (Session() != null) Session().RaiseStateChanged();
-            AudioManager audio = AudioManager.Instance;
-            if (audio != null) audio.StartAmbience(AmbienceKind.StreetRain);
-            return true;
-        }
-
-        /// <summary>Sokak gecesini kapatır (Panel/StreetNightController.CompleteNight sonrası akış).</summary>
-        public NightFlowOutcome CompleteStreetNight(StreetNightReport report)
-        {
-            if (report == null || _flow == null) return NightFlowOutcome.None;
-            AudioManager audio = AudioManager.Instance;
-            if (audio != null) audio.StopAmbience();
-            return _flow.CompleteStreetNight(report);
-        }
-
         /// <summary>Rapor ekranındaki devam düğmesi: sonuca göre sahne geçişi.</summary>
         public void AdvanceAfterReport()
         {
@@ -226,12 +186,9 @@ namespace HouseEdge.Managers
                 case NightFlowOutcome.CareerComplete:
                     SceneFlow.LoadCareerSummary();
                     break;
-                case NightFlowOutcome.CityMapUnlocked:
-                    SceneFlow.LoadCityMap();
-                    break;
                 default:
-                    if (state.CurrentMode == NightMode.Street) SceneFlow.LoadStreet();
-                    else SceneFlow.LoadVenue();
+                    // D-29: mekan yoksa sehir haritasi.
+                    SceneFlow.Load(SceneFlow.SceneForActiveVenue(state));
                     break;
             }
         }
@@ -298,9 +255,8 @@ namespace HouseEdge.Managers
             if (keyboard == null) return;
             if (IsTextInputFocused()) return;
             if (_flow.State == null) return;
-            // H-23: Space/1/2/3 yalnız mekân gecesinin Open fazında işler;
-            // sokak gecesinde Space hile refleksine aittir, mini masa
-            // açıkken (dış duraklatma) hız tuşları masa girdisini yemez.
+            // H-23: Space/1/2/3 yalnız mekân gecesinin Open fazında ve dış
+            // duraklatma (modal) yokken işler.
             if (!ShouldHandleSpeedKeys(_flow.State.CurrentMode,
                     _flow.State.CurrentPhase, _flow.IsExternalPause)) return;
 
@@ -376,11 +332,6 @@ namespace HouseEdge.Managers
             if (NightFinished != null) NightFinished(report);
         }
 
-        private void OnFlowStreetCompleted(StreetNightReport report)
-        {
-            if (StreetNightFinished != null) StreetNightFinished(report);
-        }
-
         private void OnFlowAutosave()
         {
             GameSession session = Session();
@@ -445,67 +396,6 @@ namespace HouseEdge.Managers
             ApplyRivals(state, catalog);
         }
 
-        private void ApplyStreetPostNight(StreetNightReport report)
-        {
-            GameState state = SessionState();
-            IContentCatalog catalog = SessionCatalog();
-            if (state == null || catalog == null) return;
-
-            if (debtManager != null)
-            {
-                DebtNightResult debt = debtManager.ApplyNight(state, catalog, CreateRng(4102));
-                if (debt != null)
-                {
-                    // Taksit, sokak raporu kurulduktan sonra kasadan düşer;
-                    // raporu güncel kasayla tut (yeni IOU bu gece doğduğu için
-                    // ilk taksiti gelecek gecedir, burada tahsil edilmez).
-                    if (report != null && debt.PaidAmount != 0)
-                    {
-                        report.CashAfter -= debt.PaidAmount;
-                        report.DebtPaid = debt.PaidAmount;
-                        report.NetChangeTonight -= debt.PaidAmount;
-                    }
-                    if (debt.ForeclosureTriggered)
-                    {
-                        state.IsGameOver = true;
-                        state.EndReason = GameEndReason.Foreclosed;
-                    }
-                }
-            }
-
-            if (milestoneManager != null)
-            {
-                int cashBeforeMilestone = state.Resources != null ? state.Resources.Cash : 0;
-                var completions = milestoneManager.Evaluate(state, catalog);
-                GameSession session = Session();
-                if (session != null && completions != null)
-                {
-                    for (int i = 0; i < completions.Count; i++) session.NotifyMilestoneCompleted(completions[i]);
-                }
-                int milestoneCashDelta = (state.Resources != null ? state.Resources.Cash : cashBeforeMilestone) - cashBeforeMilestone;
-                if (report != null && milestoneCashDelta != 0)
-                {
-                    report.CashAfter += milestoneCashDelta;
-                    report.MilestoneCash = milestoneCashDelta;
-                    report.NetChangeTonight += milestoneCashDelta;
-                }
-            }
-
-            if (report != null) report.SyncNetChangeToCashDelta();
-
-            // D-26: Kara Necmi taban borcu StreetNightFlow'da doğdu; oyuncuya
-            // toast ile bildir (rapor satırı StreetNightReport'tadır).
-            if (report != null && report.LoanFromKaraNecmi > 0)
-            {
-                GameSession session = Session();
-                if (session != null)
-                {
-                    session.ShowToast("Kara Necmi lends you $"
-                        + report.LoanFromKaraNecmi + ". Do not make him regret it.");
-                }
-            }
-        }
-
         private void ApplyRivals(GameState state, IContentCatalog catalog)
         {
             if (rivalManager == null) return;
@@ -529,7 +419,6 @@ namespace HouseEdge.Managers
             if (milestoneManager == null) milestoneManager = FindManager<MilestoneManager>();
             if (debtManager == null) debtManager = FindManager<DebtManager>();
             if (rivalManager == null) rivalManager = FindManager<RivalManager>();
-            if (streetController == null) streetController = FindManager<StreetNightController>();
         }
 
         // Yöneticiler bu bileşenle aynı Systems kökündedir; önce kökte ara,
@@ -565,15 +454,6 @@ namespace HouseEdge.Managers
         {
             GameSession session = Session();
             return session != null && session.Catalog != null ? session.Catalog.Balance : null;
-        }
-
-        private void EnsureStreetConfigured()
-        {
-            if (streetController == null) AutoFind();
-            if (streetController == null || streetController.IsConfigured) return;
-            GameState state = SessionState();
-            streetController.Configure(state, SessionBalance(), CreateRng(7101),
-                new StreetMiniGameFactory(new MiniGameFactory()));
         }
 
         private void WarnToast(string message)

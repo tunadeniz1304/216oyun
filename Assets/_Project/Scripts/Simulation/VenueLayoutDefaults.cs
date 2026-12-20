@@ -347,7 +347,7 @@ namespace HouseEdge.Simulation
         {
             switch (kind)
             {
-                case RoomKind.MainHall: width = 10; height = 8; return;
+                case RoomKind.MainHall: width = 10; height = 10; return;
                 case RoomKind.FrontParavan: width = 5; height = 4; return;
                 case RoomKind.ToiletCloakroom: width = 4; height = 4; return;
                 case RoomKind.Bar: width = 6; height = 5; return;
@@ -478,12 +478,23 @@ namespace HouseEdge.Simulation
 
         public static VenueCameraFraming ComputeCameraFraming(VenueLayout layout, float aspect, bool panelOpen)
         {
+            return ComputeCameraFraming(layout, aspect, panelOpen, MinOrthoSize);
+        }
+
+        /// <summary>
+        /// M13-C: taban ortho boyutu parametreli çerçeve. Tek oda (GridKit) gösterilirken
+        /// 5,2'lik eski taban oda küçük kalmasın diye daha düşük verilir; 3 parametreli
+        /// aşırı yükleme (eski yol) davranışı değişmez.
+        /// </summary>
+        public static VenueCameraFraming ComputeCameraFraming(VenueLayout layout, float aspect, bool panelOpen,
+            float minOrthoSize)
+        {
             if (aspect < 0.1f) aspect = 16f / 9f;
             float contentWidth = layout != null ? layout.WidthWorld : 0f;
             float contentHeight = layout != null ? layout.HeightWorld : 0f;
             float fillWidth = panelOpen ? PanelVisibleWidthFill : WidthFill;
             float fillHeight = panelOpen ? AvailableHeightFill : HeightFill;
-            float ortho = MinOrthoSize;
+            float ortho = minOrthoSize;
             if (contentHeight > 0f)
             {
                 float fitHeight = contentHeight / (2f * fillHeight);
@@ -528,14 +539,17 @@ namespace HouseEdge.Simulation
                 Room(RoomKind.MainHall, 0, 0),
                 Room(RoomKind.Bar, 10, 0),
                 Room(RoomKind.ToiletCloakroom, 10, 5),
-                Room(RoomKind.FrontParavan, 2, 8)
+                Room(RoomKind.FrontParavan, 2, 10)
             });
         }
 
-        // T2: ana salon + slot salon üst sırada; sağda ön paravan + tuvalet;
-        // alt sırada VIP + bar + kasa + gizli giriş. Tüm odalar kenar paylaşır,
-        // ayak izi deliksizdir (her satır 0'dan başlar, genişlik artmaz) ve bar
-        // ana salon/VIP/kasa arasında bitişiktir (ayrık bar adası yok).
+        // T2: ana salon (10x10) + slot salon (8x8) üst sırada; sağda ön paravan + tuvalet.
+        // Ana salon 10 hücre yükseldiğinden (slot 8) alt sıra iki bölgeye ayrılır ve ayak izi
+        // deliksiz kalır (her sütunun yüksekliği soldan sağa azalmaz): ana salonun altında
+        // (y=10) Bar (6) + Gizli giriş (4) tam 10 hücreyi doldurur, Vip Bar'ın altına iner;
+        // slot salonun altında (y=8) Kasa ana salonun sağ kenarına ve slotun altına oturur.
+        // Bar ana salon + VIP'e, Gizli giriş Kasa'ya bitişiktir; Bar-Kasa bitişikliği 10x10
+        // ana salonla birlikte sağlanamaz (deliksiz ayak izi + oda boyutları), düşürüldü.
         private static VenueLayout BuildTier2()
         {
             return Build(VenueTier.Tier2, new[]
@@ -544,29 +558,32 @@ namespace HouseEdge.Simulation
                 Room(RoomKind.SlotSalon, 10, 0),
                 Room(RoomKind.FrontParavan, 18, 0),
                 Room(RoomKind.ToiletCloakroom, 18, 4),
-                Room(RoomKind.VipRoom, 0, 8),
-                Room(RoomKind.Bar, 6, 8),
-                Room(RoomKind.CashOffice, 12, 8),
-                Room(RoomKind.HiddenEntrance, 17, 8)
+                Room(RoomKind.Bar, 0, 10),
+                Room(RoomKind.HiddenEntrance, 6, 10),
+                Room(RoomKind.CashOffice, 10, 8),
+                Room(RoomKind.VipRoom, 0, 15)
             });
         }
 
-        // T3: kompakt tek salon + açık podyum: üstte ana salon + slot, ortada
-        // VIP + sahne + gizli giriş, altta bar + kasa, en önde paravan + tuvalet.
-        // Merdiven ayak izi ve kopuk odalar kaldırıldı; podyumun önü açık.
+        // T3: üstte ana salon (10x10) + slot (8x8); sahne slotun altında ana salonun sağ
+        // kenarına bitişik (y=8, 8x6 podyum); ana salonun altında VIP + tuvalet
+        // (6+4 = 10 hücre), onların altında kasa + gizli giriş, en altta bar + paravan.
+        // Ayak izi deliksizdir (sütun yükseklikleri soldan sağa azalmaz). Bar VIP, Kasa ve
+        // paravana, sahne ana salona bitişiktir; Sahne-VIP bitişikliği 10x10 ana salonla birlikte
+        // sağlanamaz, düşürüldü.
         private static VenueLayout BuildTier3()
         {
             return Build(VenueTier.Tier3, new[]
             {
                 Room(RoomKind.MainHall, 0, 0),
                 Room(RoomKind.SlotSalon, 10, 0),
-                Room(RoomKind.VipRoom, 0, 8),
-                Room(RoomKind.Stage, 6, 8),
-                Room(RoomKind.HiddenEntrance, 14, 8),
-                Room(RoomKind.Bar, 0, 14),
+                Room(RoomKind.Stage, 10, 8),
+                Room(RoomKind.VipRoom, 0, 10),
+                Room(RoomKind.ToiletCloakroom, 6, 10),
                 Room(RoomKind.CashOffice, 6, 14),
-                Room(RoomKind.FrontParavan, 0, 19),
-                Room(RoomKind.ToiletCloakroom, 5, 19)
+                Room(RoomKind.HiddenEntrance, 11, 14),
+                Room(RoomKind.Bar, 0, 16),
+                Room(RoomKind.FrontParavan, 0, 21)
             });
         }
 
@@ -586,7 +603,26 @@ namespace HouseEdge.Simulation
             return layout;
         }
 
+        /// <summary>
+        /// M13-C: verilen oda listesinden (ör. yalnız sahip olunan odalar) sınırları hesaplanmış
+        /// layout kurar. Kamera çerçevesi sahip olunan odalara göre alınır; duvar yüksekliği çağıranın
+        /// çizdiği duvara göre verilir (GridKit: <c>VenueGridKitMetrics.WallHeightWu</c>).
+        /// </summary>
+        public static VenueLayout BuildLayout(VenueTier tier, RoomLayout[] rooms, float wallHeightWorld)
+        {
+            var layout = new VenueLayout();
+            layout.Tier = tier;
+            layout.Rooms = rooms ?? new RoomLayout[0];
+            if (layout.Rooms.Length > 0) ComputeBounds(layout, wallHeightWorld);
+            return layout;
+        }
+
         private static void ComputeBounds(VenueLayout layout)
+        {
+            ComputeBounds(layout, WallHeightWorld);
+        }
+
+        private static void ComputeBounds(VenueLayout layout, float wallHeightWorld)
         {
             int minU = int.MaxValue, maxU = int.MinValue, minV = int.MaxValue, maxV = int.MinValue;
             for (int i = 0; i < layout.Rooms.Length; i++)
@@ -608,7 +644,7 @@ namespace HouseEdge.Simulation
             layout.MinX = minU * 0.5f - 0.5f;
             layout.MaxX = maxU * 0.5f + 0.5f;
             layout.MinY = -maxV * 0.25f - 0.25f;
-            layout.MaxY = -minV * 0.25f + 0.25f + WallHeightWorld;
+            layout.MaxY = -minV * 0.25f + 0.25f + wallHeightWorld;
             layout.WidthWorld = layout.MaxX - layout.MinX;
             layout.HeightWorld = layout.MaxY - layout.MinY;
         }

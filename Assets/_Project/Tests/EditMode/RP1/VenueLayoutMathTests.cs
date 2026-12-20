@@ -26,7 +26,7 @@ namespace HouseEdge.Tests.RP1
             Assert.AreEqual(0, main.GridX);
             Assert.AreEqual(0, main.GridY);
             Assert.AreEqual(10, main.Width);
-            Assert.AreEqual(8, main.Height);
+            Assert.AreEqual(10, main.Height, "M13-G: Tier-1 ana salon kanonik boyutu 10x10");
 
             Assert.IsTrue(t1.TryGetRoom(RoomKind.Bar, out _));
             Assert.IsTrue(t1.TryGetRoom(RoomKind.FrontParavan, out _));
@@ -108,7 +108,9 @@ namespace HouseEdge.Tests.RP1
                 Assert.That(widthFraction, Is.InRange(0.65f, 0.82f), "Diorama genişliği ekranın %65-82'si: " + tier);
                 // C7: T2/T3 kompakt (deliksiz) ayak izi daha yatay olduğundan yükseklik
                 // oranı %60-64'e iner; genişlik güvenli alanı doldurur, taşma yok.
-                Assert.That(heightFraction, Is.InRange(0.60f, 0.86f), "Diorama yüksekliği ekranın %60-86'sı: " + tier);
+                // M13-G: 10x10 ana salonla T2'nin ayak izi daha da yataylaştı (VIP aşağı indi);
+                // yükseklik oranı ~%56'ya düşer. Alt sınır 0,55'e çekildi, taşma yine yok.
+                Assert.That(heightFraction, Is.InRange(0.55f, 0.86f), "Diorama yüksekliği ekranın %60-86'sı: " + tier);
                 // İçerik görünür alanın dışına taşmamalı.
                 Assert.LessOrEqual(layout.MaxX, frame.CenterX + frame.ViewWidth * 0.5f + 0.001f);
                 Assert.GreaterOrEqual(layout.MinX, frame.CenterX - frame.ViewWidth * 0.5f - 0.001f);
@@ -163,7 +165,8 @@ namespace HouseEdge.Tests.RP1
                 float widthFraction = (rightPx - leftPx) / 1920f;
                 float heightFraction = (bottomPx - topPx) / 1080f;
                 Assert.That(widthFraction, Is.InRange(0.66f, 0.76f), tier + " genislik orani");
-                Assert.That(heightFraction, Is.InRange(0.55f, 0.84f), tier + " yukseklik orani");
+                // M13-G: T2 yataylaştığından (10x10 ana salon) panel açıkken oran ~%52'ye iner.
+                Assert.That(heightFraction, Is.InRange(0.50f, 0.84f), tier + " yukseklik orani");
             }
             // Panel açıkken güvenli alan (x 20..1328) / merkez (~674) sabitleri tutarlı.
             Assert.AreEqual(560f, VenueLayoutDefaults.PanelWidthPx, 0.01f);
@@ -238,7 +241,7 @@ namespace HouseEdge.Tests.RP1
             };
             Assert.IsTrue(VenueLayoutDefaults.TryUpgradeLegacyRoom(room));
             Assert.AreEqual(10, room.GridWidth);
-            Assert.AreEqual(8, room.GridHeight);
+            Assert.AreEqual(10, room.GridHeight);
             Assert.AreEqual(1, room.Placements.Count);
             // İkinci çağrı idempotent.
             Assert.IsFalse(VenueLayoutDefaults.TryUpgradeLegacyRoom(room));
@@ -369,12 +372,57 @@ namespace HouseEdge.Tests.RP1
             Assert.Greater(barSlot.FootprintSortingOrder, 0);
         }
 
+        // PT19-04: ambient MainHall güvenlik figürü kaldırıldı.
+        [Test]
+        public void Ambient_MainHallOnly_PlanPhase_HasNoSecurityOrAnyStaffFigure()
+        {
+            var snap = MultiRoomSnapshot();
+            snap.Venue.Rooms.RemoveAt(1);
+            snap.AllPlacements.RemoveAt(1);
+            foreach (var tier in AllTiers)
+            {
+                for (int night = 1; night <= 6; night++)
+                {
+                    // Plan fazında controller AmbientMinimum/2 kadar figür gösterir; boş rol listesi takılmamalı.
+                    int planCount = VenueCrowdPlanner.AmbientMinimum(tier) / 2;
+                    Assert.Greater(planCount, 0);
+                    List<VenueAmbientAssignment> list = null;
+                    Assert.DoesNotThrow(() => list = VenueCrowdPlanner.BuildAmbientAssignments(
+                        snap, tier, night, VenueCrowdPlanner.AmbientTargetTotal(tier)));
+                    Assert.Greater(list.Count, 0, "rol yokken de misafirle dolmalı");
+                    Assert.GreaterOrEqual(list.Count, planCount);
+                    foreach (var a in list)
+                    {
+                        Assert.IsFalse(a.IsStaff, "yalnız MainHall: ambient personel figürü olmamalı: " + a.Key);
+                        Assert.IsFalse(a.SpriteKey.StartsWith("chr_staff_security"), a.SpriteKey);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void Ambient_WithBar_StillSpawnsBartender_ButNeverSecurity()
+        {
+            var snap = MultiRoomSnapshot();
+            List<VenueAmbientAssignment> list = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 11);
+            bool bartender = false;
+            foreach (var a in list)
+            {
+                if (a.IsStaff && a.RoleKind == StaffRoleKind.Bartender) bartender = true;
+                Assert.IsFalse(a.IsStaff && a.RoleKind == StaffRoleKind.Security, "ambient güvenlik olmamalı");
+                Assert.IsFalse(a.SpriteKey.StartsWith("chr_staff_security"), a.SpriteKey);
+            }
+            Assert.IsTrue(bartender, "Bar sahipken bartender ambient'i gelmeli");
+            Assert.That(list.Count, Is.InRange(9, 11));
+        }
+
         [Test]
         public void Ambient_CountChangesKeepTheSameRolePoseAndCell()
         {
             var snap = MultiRoomSnapshot();
             var full = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 11);
-            Assert.AreEqual(11, full.Count);
+            // PT19-04: güvenlik ambient'i kalkınca zemin kapasitesi 11 yerine 9 figüre yeter (#171).
+            Assert.That(full.Count, Is.InRange(9, 11));
             for (int count = 1; count < full.Count; count++)
             {
                 var subset = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, count);
@@ -409,7 +457,7 @@ namespace HouseEdge.Tests.RP1
             Assert.AreEqual(6, seats.Count);
             var figures = VenueCrowdPlanner.BuildAmbientAssignments(snap, snap.Tier, 7, 100);
             int interiorCount = (hall.Width - 2) * (hall.Height - 2) + (bar.Width - 2) * (bar.Height - 2);
-            Assert.That(figures.Count, Is.InRange(11, interiorCount));
+            Assert.That(figures.Count, Is.InRange(9, interiorCount));
             var taken = new HashSet<(int, int)>();
             var guestBuffer = new HashSet<(int, int)>();
             foreach (var figure in figures)

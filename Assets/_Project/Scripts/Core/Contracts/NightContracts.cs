@@ -21,7 +21,7 @@ namespace HouseEdge.Core.Contracts
     [Serializable]
     public class NightPlanState
     {
-        public NightMode Mode = NightMode.Street;
+        public NightMode Mode = NightMode.Venue;
         public List<string> StaffOnLeaveIds = new List<string>();
 
         /// <summary>
@@ -58,7 +58,7 @@ namespace HouseEdge.Core.Contracts
     public class NightSimulationState
     {
         public int NightNumber = 0;
-        public NightMode Mode = NightMode.Street;
+        public NightMode Mode = NightMode.Venue;
         public int SliceIndex = 0;
         public int TotalSlicesPlanned = 4;
         public int CustomersArrived = 0;
@@ -104,7 +104,7 @@ namespace HouseEdge.Core.Contracts
     public class NightReport
     {
         public int NightNumber = 0;
-        public NightMode Mode = NightMode.Street;
+        public NightMode Mode = NightMode.Venue;
         public int CustomersServed = 0;
         public int TotalBet = 0;
         public int GrossGamingRevenue = 0;
@@ -165,26 +165,6 @@ namespace HouseEdge.Core.Contracts
         public float ReputationDelta = 0f;
     }
 
-    [Serializable]
-    public class StreetCheatInput
-    {
-        public GameKind Kind = GameKind.HiLo;
-        public int Bet = 0;
-        public int CheatSkill = 1;
-        public float OpponentAttention = 0.5f;
-        public float ReflexQuality = 0f;
-        public int GameDifficulty = 2;
-    }
-
-    [Serializable]
-    public class StreetCheatResolution
-    {
-        public bool Caught = false;
-        public float CatchRisk = 0f;
-        public float ReflexQuality = 0f;
-        public string EndReasonCode = "";
-    }
-
     public interface INightSimulator
     {
         NightSimulationState BeginNight(GameState state, IContentCatalog catalog, IGameRandom rng);
@@ -205,12 +185,4 @@ namespace HouseEdge.Core.Contracts
         PassiveVenueResult SimulatePassiveNight(GameState state, VenueInstanceState venue, IContentCatalog catalog, IGameRandom rng);
     }
 
-    public interface IStreetNightCalculator
-    {
-        StreetCheatResolution ResolveCheat(GameState state, StreetCheatInput input, IGameRandom rng);
-        /// <summary>Yakalanma cezası: o gece tüm sokak oyunlarında kazanılan pozitif net
-        /// (<paramref name="streetCashWonTonight"/>) + bahsin StreetCaughtStakeLossRatio'su.</summary>
-        int CalculateCaughtPenalty(int bet, int streetCashWonTonight, BalanceConfigData balance);
-        void CloseGameForNight(GameState state, GameKind kind);
-    }
 }

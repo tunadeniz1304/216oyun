@@ -64,7 +64,20 @@ namespace HouseEdge.Tests.UXDEF
             var stale = new List<string>();
             int checkedTargets = 0;
             string[] scenes = Directory.GetFiles(SceneFolder, "*.unity", SearchOption.TopDirectoryOnly);
-            Assert.GreaterOrEqual(scenes.Length, 5, "temel sahneler bulunmali");
+            // D-29/M01: Street sahnesi kalkti; beklenen sahne kumesi tam olarak 4.
+            var sceneNames = new List<string>();
+            for (int n = 0; n < scenes.Length; n++)
+            {
+                string name = Path.GetFileName(scenes[n]);
+                if (name.StartsWith("TempEmpty") || name.StartsWith("__stable_")) continue;
+                sceneNames.Add(name);
+            }
+            foreach (string expected in new[] { "MainMenu.unity", "CityMap.unity", "Venue.unity", "CareerSummary.unity" })
+            {
+                CollectionAssert.Contains(sceneNames, expected, "temel sahne bulunmali: " + expected);
+            }
+            CollectionAssert.DoesNotContain(sceneNames, "Street.unity", "Street sahnesi D-29 ile kaldirildi");
+            Assert.AreEqual(4, sceneNames.Count, "sahne kumesi: " + string.Join(", ", sceneNames));
             for (int s = 0; s < scenes.Length; s++)
             {
                 string scenePath = scenes[s].Replace('\\', '/');

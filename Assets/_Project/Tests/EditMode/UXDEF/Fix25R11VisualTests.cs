@@ -161,49 +161,6 @@ namespace HouseEdge.Tests.UXDEF
         // 3. Üç kâğıt bilgi şeridi + gölge (BUG-R11-04)
         // ------------------------------------------------------------
 
-        [Test]
-        public void Shell_InfoStripFillsLowerBandAndStatesPayoutRules()
-        {
-            UiLayoutRect strip = StreetMiniTableLayout.ShellInfoStrip;
-            UiLayoutRect safe = StreetMiniTableLayout.SafeContent;
-            Assert.IsTrue(strip.Inside(safe), "bilgi seridi guvenli icerikte");
-            Assert.GreaterOrEqual(strip.Y, StreetMiniTableLayout.CheatHintText.Bottom + 6f,
-                "serit cheat ipucunun altinda");
-            Assert.LessOrEqual(strip.Bottom, StreetMiniTableLayout.PanelHeight - 24f,
-                "serit panel alt cercevesine degmez");
-            Assert.GreaterOrEqual(strip.Height, 84f, "alt bos bandi doldurur");
-            Assert.AreEqual(4, StreetMiniTableLayout.ShellInfoColumnCount);
-            Assert.AreEqual(StreetMiniTableLayout.ShellInfoStrip.Width,
-                StreetMiniTableLayout.ShellInfoCellWidth * StreetMiniTableLayout.ShellInfoColumnCount, 0.01f);
-            for (int i = 0; i < StreetMiniTableLayout.ShellInfoColumnCount; i++)
-            {
-                UiLayoutRect cell = StreetMiniTableLayout.ShellInfoCellRect(i);
-                Assert.IsTrue(cell.Inside(strip), "sutun " + i + " serit icinde");
-                Assert.IsFalse(string.IsNullOrEmpty(StreetMiniTableLayout.ShellInfoValues[i]));
-                Assert.IsFalse(string.IsNullOrEmpty(StreetMiniTableLayout.ShellInfoLabels[i]));
-            }
-            Assert.AreEqual("3 CUPS", StreetMiniTableLayout.ShellInfoValues[0]);
-            Assert.AreEqual("Pays 3.15×", StreetMiniTableLayout.ShellInfoValues[1], "dogru kupa 3.15x (mevcut sokak kurali)");
-            Assert.AreEqual("Pays 0×", StreetMiniTableLayout.ShellInfoValues[2], "yanlis kupa 0");
-            Assert.AreEqual("CHEAT", StreetMiniTableLayout.ShellInfoValues[3]);
-            StringAssert.Contains("Right cup", StreetMiniTableLayout.ShellInfoLabels[1]);
-            StringAssert.Contains("Wrong cup", StreetMiniTableLayout.ShellInfoLabels[2]);
-            StringAssert.Contains("Mark the cup", StreetMiniTableLayout.ShellInfoLabels[3]);
-            Assert.IsFalse(StreetMiniTableLayout.ShellInfoLabels[3].Contains("Type the sequence"),
-                "HCI18-36: aynı yönerge kartta ve üst satırda tekrarlanmaz");
-            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoValueFontSize, 16f);
-            Assert.LessOrEqual(StreetMiniTableLayout.ShellInfoValueFontSize, 18f);
-            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoLabelFontSize, 16f);
-            Assert.LessOrEqual(StreetMiniTableLayout.ShellInfoLabelFontSize, 18f);
-            Assert.AreEqual(StreetMiniTableLayout.ShellInfoColumnCount, StreetMiniTableLayout.ShellInfoIconSymbols.Length);
-            for (int i = 0; i < StreetMiniTableLayout.ShellInfoIconSymbols.Length; i++)
-                Assert.IsFalse(string.IsNullOrEmpty(StreetMiniTableLayout.ShellInfoIconSymbols[i]), "ikon " + i);
-            Assert.GreaterOrEqual(StreetMiniTableLayout.ShellInfoIconSize, 32f);
-            AssertContrast(UiTheme.Gold400, UiTheme.Navy800, 4.5f, "bilgi seridi deger");
-            AssertContrast(UiTheme.Light100, UiTheme.Navy800, 4.5f, "bilgi seridi etiket");
-            Assert.LessOrEqual(StreetMiniTableLayout.EmptySpaceRatio(), 0.55f);
-        }
-
         // ------------------------------------------------------------
         // 3b. Dünya olay pini konumu ve yaşam döngüsü (BUG-R14-03)
         // ------------------------------------------------------------

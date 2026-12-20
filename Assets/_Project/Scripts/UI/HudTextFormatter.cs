@@ -11,7 +11,6 @@ namespace HouseEdge.UI
     /// </summary>
     public static class PlayerErrorMessages
     {
-        public const string StreetActionUnavailable = "That move isn't available right now.";
         public const string GenericUnavailable = "That move isn't available right now.";
 
         public static string LoanFailure(string reasonCode)
@@ -44,7 +43,6 @@ namespace HouseEdge.UI
                 case "passive_not_eligible": return "The old venue can only be kept passive with a manager assigned.";
                 case "tier_skip": return "You can't relocate there yet — move up one tier at a time.";
                 case "already_owned": return "You already own this venue.";
-                case "city_map_locked": return "The city map is not open yet.";
                 case "rival_venue": return "That venue belongs to a rival.";
                 case "locked": return "This venue isn't available yet.";
                 case "unknown_venue": return "That venue can't be found right now.";
@@ -62,7 +60,6 @@ namespace HouseEdge.UI
                 case "passive_not_eligible": return "The old venue can only be kept passive with a manager assigned.";
                 case "tier_skip": return "You can't relocate there yet — move up one tier at a time.";
                 case "already_owned": return "You already own this venue.";
-                case "city_map_locked": return "The city map is not open yet.";
                 case "missing_manager": return "You can't take this venue yet — assign a manager to it first.";
                 case "rival_venue": return "That venue belongs to a rival.";
                 case "locked": return "This venue isn't available yet.";
@@ -82,29 +79,11 @@ namespace HouseEdge.UI
             switch ((reasonCode ?? "").Trim().ToLowerInvariant())
             {
                 case "game_over": return "This career is over.";
-                case "street_mode": return "You can't open a venue night from the street.";
+                case "no_active_venue": return "Buy a venue on the city map before opening a night.";
                 case "not_in_plan_phase": return "The night is already running.";
                 case "not_configured":
                 case "simulator_missing":
                 default: return "You can't open the night right now — try again in a moment.";
-            }
-        }
-
-        public static string StreetReason(string reasonCode)
-        {
-            switch ((reasonCode ?? "").Trim().ToLowerInvariant())
-            {
-                case "game_closed_tonight": return "that spot is closed tonight.";
-                case "hand_limit_reached": return "you've played all the hands allowed here tonight.";
-                case "night_hand_limit_reached": return "no street hands left tonight.";
-                case "bet_below_minimum": return "the minimum bet is $10.";
-                case "bet_above_limit": return "that bet is above your street limit (see Max).";
-                case "session_unavailable":
-                case "night_not_begun":
-                case "not_street_mode":
-                case "invalid_street_game":
-                case "state_missing":
-                default: return "this game isn't available right now.";
             }
         }
     }
@@ -380,8 +359,8 @@ namespace HouseEdge.UI
 
         /// <summary>
         /// Konum etiketi (BUG-R2-02): aktif mekân varsa mekân adı + mahalle,
-        /// yoksa aktif sahne adı (Street/CityMap/Venue). Aktif mekân yokken
-        /// her yerde "Street" yazmak yanlış konum gösteriyordu.
+        /// yoksa aktif sahne adı (CityMap/Venue). D-29: sokak konumu kalktı;
+        /// mekân öncesi durum "City Map" gösterir.
         /// </summary>
         public static string FormatLocation(VenueInstanceState venue, string sceneName, NightMode mode)
         {
@@ -397,9 +376,6 @@ namespace HouseEdge.UI
 
             switch (sceneName)
             {
-                case "Street":
-                case "StreetScene":
-                    return "Street";
                 case "CityMap":
                 case "CityMapScene":
                     return "City Map";
@@ -412,7 +388,7 @@ namespace HouseEdge.UI
                     return "Main Menu";
             }
             if (!string.IsNullOrEmpty(sceneName)) return sceneName;
-            return mode == NightMode.Venue ? "Venue" : "Street";
+            return "Venue";
         }
 
         public static string FormatTimeRemaining(float gameSeconds)

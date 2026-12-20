@@ -11,7 +11,6 @@ namespace HouseEdge.Simulation
     {
         None = 0,
         ContinueNextNight = 1,
-        CityMapUnlocked = 2,
         CareerComplete = 3,
         GameOver = 4
     }
@@ -55,7 +54,6 @@ namespace HouseEdge.Simulation
         private Func<IGameRandom> _rngFactory;
         private float _sliceAccumulator;
         private bool _externalPause;
-        private bool _streetNightConsumed;
         private NightSpeed _speedBeforePause = NightSpeed.Normal;
 
         public GameState State { get; private set; }
@@ -63,7 +61,6 @@ namespace HouseEdge.Simulation
         public INightSimulator Simulator { get; private set; }
         public NightSimulationState Sim { get; private set; }
         public NightReport LastReport { get; private set; }
-        public StreetNightReport LastStreetReport { get; private set; }
         public NightFlowOutcome Outcome { get; private set; }
 
         public NightSpeed Speed { get; private set; }
@@ -108,7 +105,6 @@ namespace HouseEdge.Simulation
         public event Action<NightPhase, NightPhase> PhaseChanged;
         public event Action<NightSliceResult> SliceCompleted;
         public event Action<NightReport> NightCompleted;
-        public event Action<StreetNightReport> StreetNightCompleted;
         public event Action AutosaveRequested;
         public event Action<NightFlowOutcome> OutcomeDecided;
 
@@ -119,7 +115,6 @@ namespace HouseEdge.Simulation
         /// edilmediğinden çift uygulama oluşmaz.
         /// </summary>
         public Action<NightReport> PostNightProcessor { get; set; }
-        public Action<StreetNightReport> StreetPostNightProcessor { get; set; }
 
         public NightFlow(NightFlowSettings settings = null)
         {
@@ -138,11 +133,9 @@ namespace HouseEdge.Simulation
             _rngFactory = rngFactory;
             Sim = null;
             LastReport = null;
-            LastStreetReport = null;
             Outcome = NightFlowOutcome.None;
             _sliceAccumulator = 0f;
             _externalPause = false;
-            _streetNightConsumed = false;
             IsPaused = false;
             Speed = NightSpeed.Normal;
         }
@@ -170,29 +163,13 @@ namespace HouseEdge.Simulation
             if (!IsConfigured) { reasonCode = "not_configured"; return false; }
             if (Simulator == null) { reasonCode = "simulator_missing"; return false; }
             if (State.IsGameOver) { reasonCode = "game_over"; return false; }
-            if (State.CurrentMode == NightMode.Street) { reasonCode = "street_mode"; return false; }
+            // D-29: mekan oncesi durumda (CityMap, aktif mekan yok) gece acilmaz.
+            if (RelocationCalculator.FindActiveVenue(State) == null) { reasonCode = "no_active_venue"; return false; }
             if (State.CurrentPhase != NightPhase.Plan) { reasonCode = "not_in_plan_phase"; return false; }
 
             IGameRandom rng = _rngFactory();
             Sim = Simulator.BeginNight(State, Catalog, rng);
             _sliceAccumulator = 0f;
-            Outcome = NightFlowOutcome.None;
-            SetPhase(NightPhase.Open);
-            return true;
-        }
-
-        /// <summary>
-        /// Sokak gecesinde Open fazını açar. El hesabı StreetNightController'dadır;
-        /// bu çağrı yalnızca fazı ve ilerleme sayaçlarını sıfırlar.
-        /// </summary>
-        public bool BeginStreetOpen()
-        {
-            if (!IsConfigured || State.IsGameOver) return false;
-            if (State.CurrentMode != NightMode.Street) return false;
-            if (State.CurrentPhase != NightPhase.Plan) return false;
-            Sim = null;
-            _sliceAccumulator = 0f;
-            _streetNightConsumed = false;
             Outcome = NightFlowOutcome.None;
             SetPhase(NightPhase.Open);
             return true;
@@ -296,70 +273,6 @@ namespace HouseEdge.Simulation
                     return;
                 }
             }
-        }
-
-        /// <summary>
-        /// Sokak gecesini kapatır: StreetNightController'ın raporu kasaya zaten
-        /// işlediği için burada kariyer sayaçları, harita kapısı, autosave ve
-        /// gece ilerlemesi uygulanır (sokak raporu fazı mekân gecesiyle aynıdır).
-        /// </summary>
-        public NightFlowOutcome CompleteStreetNight(StreetNightReport report)
-        {
-            if (State == null || report == null) { Outcome = NightFlowOutcome.None; return Outcome; }
-            // Rapor yalnizca baslanmis sokak gecesinden uretilir (StreetNightFlow
-            // baslamamis/kapatilmis gecede null doner): Open fazi hic acilmamissa
-            // bile (kurulum desync'i) rapor + autosave sessizce yutulmaz. Ikinci
-            // cagri (cift tiklama) ayni raporu yeniden ilerletmez.
-            if (_streetNightConsumed) return Outcome;
-            _streetNightConsumed = true;
-            LastStreetReport = report;
-            if (StreetPostNightProcessor != null) StreetPostNightProcessor(report);
-
-            // Milestone rewards can cross the threshold after the last street hand.
-            var balance = Catalog?.Balance;
-            report.CityMapUnlockedNow |= BuildCityMapService.UnlockIfEligible(State, balance);
-            report.IsCityMapUnlocked = BuildCityMapService.IsUnlocked(State, balance);
-            report.CityMapUnlockCash = GoalProgress.GetCityMapUnlockCash(balance);
-            report.FirstVenuePriceCash = GoalProgress.GetFirstVenuePriceCash(Catalog);
-            report.FirstTablePriceCash = GoalProgress.GetFirstTablePriceCash(Catalog);
-
-            State.Career.NightsPlayed++;
-            State.Career.TotalProfitLifetime += report.NetChangeTonight;
-            if (report.NetChangeTonight > State.Career.BestSingleNightProfit)
-            {
-                State.Career.BestSingleNightProfit = report.NetChangeTonight;
-            }
-
-            bool loanSharkForeclosure = State.IsGameOver && State.EndReason == GameEndReason.Foreclosed;
-
-            SetPhase(NightPhase.Plan);
-            if (State.IsGameOver)
-            {
-                Outcome = NightFlowOutcome.GameOver;
-                RaiseAutosave();
-            }
-            else
-            {
-                State.NightNumber++;
-                RaiseAutosave();
-                if (!State.IsEndless && GameEndChecker.IsCareerTimeComplete(State))
-                {
-                    Outcome = NightFlowOutcome.CareerComplete;
-                }
-                else if (BuildCityMapService.IsUnlocked(State, Catalog != null ? Catalog.Balance : null)
-                    && RelocationCalculator.FindActiveVenue(State) == null)
-                {
-                    Outcome = NightFlowOutcome.CityMapUnlocked;
-                }
-                else
-                {
-                    Outcome = NightFlowOutcome.ContinueNextNight;
-                }
-            }
-            _ = loanSharkForeclosure;
-            if (StreetNightCompleted != null) StreetNightCompleted(report);
-            if (OutcomeDecided != null) OutcomeDecided(Outcome);
-            return Outcome;
         }
 
         private void FinishVenueNight()

@@ -276,6 +276,13 @@ namespace HouseEdge.UI
         /// </summary>
         public static float ScaleForFootprint(int widthCells, int heightCells)
         {
+            // M13-F: dünya ölçeği faktörü (varsayılan 1) eşya ölçeğini pivot (hücre) etrafında çarpar.
+            return BaseScaleForFootprint(widthCells, heightCells) * VenueWorldScale.Factor;
+        }
+
+        /// <summary>Dünya ölçeği faktörü uygulanmadan önceki RP-1 sınıf çarpanı (1.0 / 1.38 / 1.70).</summary>
+        public static float BaseScaleForFootprint(int widthCells, int heightCells)
+        {
             int w = Mathf.Max(1, widthCells);
             int h = Mathf.Max(1, heightCells);
             int max = Mathf.Max(w, h);
@@ -298,11 +305,11 @@ namespace HouseEdge.UI
             if (_shadow.sprite == null) _shadow.sprite = GetContactShadowSprite();
             float scale = Mathf.Max(0.01f, _appliedScale);
             int area = _widthCells * _heightCells;
-            float worldWidth = area >= 4 ? 1.65f : (area >= 2 ? 1.30f : 0.85f);
+            float worldWidth = (area >= 4 ? 1.65f : (area >= 2 ? 1.30f : 0.85f)) * VenueWorldScale.Factor;
             float worldHeight = worldWidth * 0.5f;
             // Gölge sprite'ı dünya 1x0.5 wu (PPU 64); ebeveyn ölçeğini geri al.
             _shadow.transform.localScale = new Vector3(worldWidth / scale, worldHeight / 0.5f / scale, 1f);
-            _shadow.transform.localPosition = new Vector3(0f, -0.05f / scale, 0f);
+            _shadow.transform.localPosition = new Vector3(0f, -0.05f * VenueWorldScale.Factor / scale, 0f);
             _shadow.color = new Color(0f, 0f, 0f, 0.30f);
             int ownerOrder = _renderer != null ? _renderer.sortingOrder : VenueSorting.ItemOrder(0);
             _shadow.sortingOrder = VenueSorting.ClampBelowUi(ownerOrder - 1);

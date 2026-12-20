@@ -29,7 +29,6 @@ namespace HouseEdge.Core.Contracts
         public List<string> TitleIds = new List<string>();
         public List<string> PerkIds = new List<string>();
         public AttributesState Attributes = new AttributesState();
-        public int CheatSkill = 1;
     }
 
     [Serializable]
@@ -61,23 +60,11 @@ namespace HouseEdge.Core.Contracts
         public int TotalCustomersServed = 0;
         public int TotalWagesPaid = 0;
         public int BiggestMiniGameWin = 0;
-        public int SuccessfulStreetCheats = 0;
-        public int StreetTimesCaught = 0;
         public int StaffHiredTotal = 0;
         public int TotalRenovationsDone = 0;
         public int WhalesServedTotal = 0;
         public int RiggedTablesCaughtTotal = 0;
         public int NightsPlayed = 0;
-    }
-
-    [Serializable]
-    public class StreetState
-    {
-        public bool IsCityMapUnlocked = false;
-        public List<string> ClosedGameIds = new List<string>();
-        public int ClosedUntilNight = 0;
-        public int CashEarnedTonight = 0;
-        public int HandsPlayedTonight = 0;
     }
 
     [Serializable]
@@ -91,14 +78,16 @@ namespace HouseEdge.Core.Contracts
     [Serializable]
     public class GameState
     {
-        public int SchemaVersion = 2;
+        public int SchemaVersion = 3;
         public string SaveId = "";
         public int MasterSeed = 0;
         public int NightNumber = 1;
         public int TotalNights = 60;
         public bool IsEndless = false;
         public NightPhase CurrentPhase = NightPhase.Plan;
-        public NightMode CurrentMode = NightMode.Street;
+        // D-29: tek oyun modu mekandir. Mekan oncesi (CityMap'te ilk mekan secimi)
+        // durum Venue modu + bos ActiveVenueInstanceId ile ifade edilir.
+        public NightMode CurrentMode = NightMode.Venue;
 
         /// <summary>Güncel oyun dalgası (1 = Dalga 1); içerik kilitleri buradan okunur.</summary>
         public int CurrentWave = 1;
@@ -108,7 +97,6 @@ namespace HouseEdge.Core.Contracts
         public ResourceState Resources = new ResourceState();
         public SecondaryState Secondary = new SecondaryState();
         public CareerStatsState Career = new CareerStatsState();
-        public StreetState Street = new StreetState();
         public List<VenueInstanceState> Venues = new List<VenueInstanceState>();
         public List<StaffMemberState> Staff = new List<StaffMemberState>();
         public List<StaffCandidateState> PendingCandidates = new List<StaffCandidateState>();

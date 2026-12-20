@@ -531,7 +531,6 @@ namespace HouseEdge.UI
             "NewspaperPanel",
             "PhoneCallPanel",
             "CutscenePanel",
-            "MiniGameHostPanel",
             "DecisionEventCard",
             "PauseSettingsPanel",
             "NarrativeDirectorPanel"
@@ -700,13 +699,6 @@ namespace HouseEdge.UI
                     // kalmalıdır; yoksa bekleyen modal kuyruğu işlemez.
                     if (child.GetComponent<NarrativeDirector>() != null) continue;
                     if (child.name == PumpObjectName) continue;
-                    MiniGamePlayerHost host = child.GetComponent<MiniGamePlayerHost>();
-                    if (host != null)
-                    {
-                        if (host.IsOpen) host.Close();
-                        if (child.gameObject.activeSelf) child.gameObject.SetActive(false);
-                        continue;
-                    }
                     if (!child.gameObject.activeSelf) continue;
                     // Kayıtlı modal kökleri yukarıdaki ön geçişte koordinatör
                     // üzerinden kapatıldı; buraya yalnız kayıtsız paneller gelir.

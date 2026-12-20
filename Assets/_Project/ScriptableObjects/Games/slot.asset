@@ -17,15 +17,12 @@ MonoBehaviour:
   DisplayNameEn: Slot Machine
   MinTier: 1
   Wave: 1
-  IsStreetGame: 0
   RequiresDealer: 0
   CanBeRigged: 1
   CanPlayerPlay: 1
   MinRtp: 0.85
   MaxRtp: 0.97
   DefaultRtp: 0.9
-  StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.04
   RuleVariants: []
   SlotSymbols:
   - SymbolId: cherry

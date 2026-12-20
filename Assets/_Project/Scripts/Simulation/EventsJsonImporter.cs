@@ -615,7 +615,6 @@ namespace HouseEdge.Simulation
                 attributeEffect.HasCharismaDelta = ReadNullableInt(attributes, "charisma", out attributeEffect.CharismaDelta);
                 attributeEffect.HasStreetSmartsDelta = ReadNullableInt(attributes, "streetSmarts", out attributeEffect.StreetSmartsDelta);
                 attributeEffect.HasComposureDelta = ReadNullableInt(attributes, "composure", out attributeEffect.ComposureDelta);
-                attributeEffect.HasCheatSkillDelta = ReadNullableInt(attributes, "cheatSkill", out attributeEffect.CheatSkillDelta);
                 bundle.AttributeEffects = attributeEffect;
             }
 

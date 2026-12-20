@@ -9,7 +9,7 @@ namespace HouseEdge.Simulation
         public const int Debt = 4;
         public const int Rivals = 5;
         public const int MiniGameCustomer = 6;
-        public const int StreetCheat = 7;
+        // 7: D-29 ile kaldirilan sokak hile akisi; deger yeniden kullanilmaz.
         public const int BlackjackShoe = 8;
     }
 

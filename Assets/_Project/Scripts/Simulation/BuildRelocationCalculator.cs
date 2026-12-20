@@ -104,15 +104,7 @@ namespace HouseEdge.Simulation
             }
 
             VenueInstanceState activeVenue = FindActiveVenue(state);
-            // Acilis kurali harita listesiyle ayni olmali (D-07): bayrak VEYA
-            // nakit esigi (BuildCityMapService.IsUnlocked). Yalniz bayraga
-            // bakmak, nakitle haritaya yonlendirilmis oyuncuyu kilitliyordu.
-            bool cityMapUnlocked = BuildCityMapService.IsUnlocked(state, balance);
-            if (activeVenue == null && !cityMapUnlocked)
-            {
-                reasonCode = "city_map_locked";
-                return false;
-            }
+            // D-29: harita bastan aciktir; ilk mekan alimi kilit beklemez.
 
             if (state.Venues != null)
             {

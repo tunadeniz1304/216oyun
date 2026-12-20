@@ -22,9 +22,11 @@ namespace HouseEdge.Core.Contracts
         Sold = 2
     }
 
+    // JsonUtility enum'u tamsayi yazar: Venue = 1 kalici degerdir. 0 (D-29 ile
+    // kaldirilan sokak gecesi) yeniden kullanilmaz; eski kayitta okunan 0,
+    // GameStateValidator.Normalize'da Venue'ya cevrilir.
     public enum NightMode
     {
-        Street = 0,
         Venue = 1
     }
 
@@ -260,6 +262,7 @@ namespace HouseEdge.Core.Contracts
     public enum MilestoneMetric
     {
         CashOnHand = 0,
+        [System.Obsolete("D-29: sokak/hile kaldirildi; deger eski kayit ve asset uyumlulugu icin ayrilmistir.")]
         SuccessfulStreetCheats = 1,
         VenuesOwned = 2,
         TotalRenovations = 3,
@@ -281,7 +284,9 @@ namespace HouseEdge.Core.Contracts
         None = 0,
         Cash = 1,
         AttributePoints = 2,
+        [System.Obsolete("D-29: sokak/hile kaldirildi; deger eski kayit ve asset uyumlulugu icin ayrilmistir.")]
         CheatSkill = 3,
+        [System.Obsolete("D-29: sokak/hile kaldirildi; deger eski kayit ve asset uyumlulugu icin ayrilmistir.")]
         UnlockCityMap = 4,
         UnlockFullGrid = 5,
         Title = 6,
@@ -318,7 +323,6 @@ namespace HouseEdge.Core.Contracts
     public static class SceneNames
     {
         public const string MainMenu = "MainMenu";
-        public const string Street = "Street";
         public const string CityMap = "CityMap";
         public const string Venue = "Venue";
         public const string CareerSummary = "CareerSummary";

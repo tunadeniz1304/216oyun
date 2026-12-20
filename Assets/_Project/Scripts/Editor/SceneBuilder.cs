@@ -58,7 +58,7 @@ namespace HouseEdge.Editor
         private static readonly Color DimColor = UiTheme.DimTextColor;
 
         // BUG-11/12/R2-04/R3: HUD toplam yuksekligi (ana kutucuk satiri + ince
-        // ikinci satir). Sag yan paneller (Plan, CityMap) ve StreetPanel bu
+        // ikinci satir). Sag yan paneller (Plan, CityMap) bu
         // yukseklik + 8px bosluk altindan baslar; hicbir HUD etiketi panel
         // altinda kalmaz.
         // RP-2: üst ortada 88 px kapsül + 14 px üst boşluk = 102 px HUD bandı.
@@ -440,8 +440,6 @@ namespace HouseEdge.Editor
             SavePrefab(ctx, "NightReportPanel", delegate (Transform root) { BuildNightReportPanel(ctx, root); });
             SavePrefab(ctx, "InstantEventBar", delegate (Transform root) { BuildInstantEventBar(ctx, root); });
             SavePrefab(ctx, "DecisionEventCard", delegate (Transform root) { BuildDecisionCard(ctx, root); });
-            SavePrefab(ctx, "MiniGameHostPanel", delegate (Transform root) { BuildMiniGameHostPanel(ctx, root); });
-            SavePrefab(ctx, "StreetPlayPanel", delegate (Transform root) { BuildStreetPlayPanel(ctx, root); });
             SavePrefab(ctx, "CityMapPanel", delegate (Transform root) { BuildCityMapPanel(ctx, root); });
             SavePrefab(ctx, "CareerSummaryPanel", delegate (Transform root) { BuildCareerSummaryPanel(ctx, root); });
             SavePrefab(ctx, "PauseSettingsPanel", delegate (Transform root) { BuildPauseSettingsPanel(ctx, root); });
@@ -1044,7 +1042,7 @@ namespace HouseEdge.Editor
         // Sahne kurulumu
         // ------------------------------------------------------------------
 
-        private static readonly string[] AllScenes = { "MainMenu", "Street", "CityMap", "Venue", "CareerSummary" };
+        private static readonly string[] AllScenes = { "MainMenu", "CityMap", "Venue", "CareerSummary" };
 
         private static void BuildScenes(BuilderContext ctx)
         {
@@ -1097,8 +1095,6 @@ namespace HouseEdge.Editor
             DeleteRoot(scene, "ItemsRoot");
             DeleteRoot(scene, "CustomersRoot");
             DeleteRoot(scene, "VenueBackground");
-            DeleteRoot(scene, "StreetBackground");
-            DeleteRoot(scene, "StreetSet");
 
             CreateCamera(scene);
             CreateGlobalLight(scene);
@@ -1108,7 +1104,6 @@ namespace HouseEdge.Editor
             switch (sceneName)
             {
                 case "MainMenu": BuildMainMenuScene(ctx, scene, canvas); break;
-                case "Street": BuildStreetScene(ctx, scene, canvas); break;
                 case "CityMap": BuildCityMapScene(ctx, scene, canvas); break;
                 case "Venue": BuildVenueScene(ctx, scene, canvas); break;
                 case "CareerSummary": BuildCareerSummaryScene(ctx, scene, canvas); break;
@@ -1279,9 +1274,7 @@ namespace HouseEdge.Editor
                 rect.offsetMin = Vector2.zero;
                 rect.offsetMax = Vector2.zero;
             }
-            // FIX-6: mini oyun hostu sahneye her zaman kapalı girer; runtime Open() açar.
-            bool keepInactive = prefabName == "MiniGameHostPanel";
-            instance.SetActive(active && !keepInactive);
+            instance.SetActive(active);
         }
 
         // Arka plan sprite'ini kamera gorunur yuksekligine (orthoSize 5 -> 10

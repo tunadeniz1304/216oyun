@@ -17,15 +17,12 @@ MonoBehaviour:
   DisplayNameEn: Barbut Table
   MinTier: 1
   Wave: 2
-  IsStreetGame: 0
   RequiresDealer: 1
   CanBeRigged: 1
   CanPlayerPlay: 1
   MinRtp: 0.8333333
   MaxRtp: 0.9166667
   DefaultRtp: 0.9166667
-  StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.04
   RuleVariants:
   - Id: seven_half_refund
     DisplayNameEn: Seven refunds half the stake

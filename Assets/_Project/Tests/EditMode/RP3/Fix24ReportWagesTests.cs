@@ -167,21 +167,6 @@ namespace HouseEdge.Tests.RP3
         }
 
         [Test]
-        public void ReportTitleFormat_AlwaysIncludesNightNumber_OneBasedRule()
-        {
-            // QA18 / D1: 12* rapor karelerinde baslik tek kaynaktan gelir ve gece
-            // numarasi her zaman gorunur (NightNumber 1-tabanli; <=0 -> 1).
-            Assert.AreEqual("END OF NIGHT 8 REPORT", NightReportPanel.FormatVenueReportTitle(8));
-            Assert.AreEqual("END OF NIGHT 2 REPORT", NightReportPanel.FormatVenueReportTitle(2));
-            Assert.AreEqual("END OF NIGHT 1 REPORT", NightReportPanel.FormatVenueReportTitle(1));
-            Assert.AreEqual("END OF NIGHT 1 REPORT", NightReportPanel.FormatVenueReportTitle(0));
-            Assert.AreEqual("NIGHT 1 STREET REPORT", NightReportPanel.FormatStreetReportTitle(1));
-            Assert.AreEqual("NIGHT 7 STREET REPORT", NightReportPanel.FormatStreetReportTitle(7));
-            Assert.AreEqual(1, NightReportPanel.ReportNightNumber(0));
-            Assert.AreEqual(4, NightReportPanel.ReportNightNumber(4));
-        }
-
-        [Test]
         public void InactiveReportPanel_ResolvesHeaderNodes_WithoutAwake()
         {
             // QA18 / D1 regresyonu: rapor paneli pasifken Awake calismadan Show
@@ -248,6 +233,19 @@ namespace HouseEdge.Tests.RP3
             Assert.IsTrue(slots[slots.Length - 2].HasData);
             Assert.AreEqual(482, slots[slots.Length - 2].Value);
             Assert.AreEqual(-39366, slots[slots.Length - 1].Value);
+        }
+
+        [Test]
+        public void ReportTitleFormat_AlwaysIncludesNightNumber_OneBasedRule()
+        {
+            // QA18 / D1: 12* rapor karelerinde baslik tek kaynaktan gelir ve gece
+            // numarasi her zaman gorunur (NightNumber 1-tabanli; <=0 -> 1).
+            Assert.AreEqual("END OF NIGHT 8 REPORT", NightReportPanel.FormatVenueReportTitle(8));
+            Assert.AreEqual("END OF NIGHT 2 REPORT", NightReportPanel.FormatVenueReportTitle(2));
+            Assert.AreEqual("END OF NIGHT 1 REPORT", NightReportPanel.FormatVenueReportTitle(1));
+            Assert.AreEqual("END OF NIGHT 1 REPORT", NightReportPanel.FormatVenueReportTitle(0));
+            Assert.AreEqual(1, NightReportPanel.ReportNightNumber(0));
+            Assert.AreEqual(4, NightReportPanel.ReportNightNumber(4));
         }
     }
 }

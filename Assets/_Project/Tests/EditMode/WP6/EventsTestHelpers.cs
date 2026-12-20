@@ -275,7 +275,7 @@ namespace HouseEdge.Tests
             GameState state = new GameState();
             state.NightNumber = nightNumber;
             state.MasterSeed = 12345;
-            state.CurrentMode = includeVenue ? NightMode.Venue : NightMode.Street;
+            state.CurrentMode = NightMode.Venue;
             state.Resources.Cash = 1000;
             state.Resources.Reputation = 20f;
             state.Resources.Heat = 0f;

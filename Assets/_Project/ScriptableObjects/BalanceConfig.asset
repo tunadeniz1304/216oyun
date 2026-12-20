@@ -13,13 +13,12 @@ MonoBehaviour:
   m_Name: BalanceConfig
   m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Data.BalanceConfig
   Data:
-    StartingCash: 200
+    StartingCash: 3000
     StartingReputation: 20
     StartingHeat: 0
     StartingCustomerTrust: 50
     StartingCommissionerRelation: 20
     StartingCreditScore: 50
-    StartingCheatSkill: 1
     AttributePointsAtStart: 2
     TotalNights: 60
     NightSliceCount: 4
@@ -27,7 +26,6 @@ MonoBehaviour:
     BaseCustomersTier1: 8
     BaseCustomersTier2: 14
     BaseCustomersTier3: 22
-    CityMapUnlockCash: 500
     BaseHeatTier1: 2
     BaseHeatTier2: 4
     BaseHeatTier3: 6
@@ -67,7 +65,6 @@ MonoBehaviour:
     SatisfactionDropPerToleranceExcess: 6
     SatisfactionComfortBonusPerPoint: 0.25
     SatisfactionSecurityBonusPerPoint: 0.2
-    StreetCaughtStakeLossRatio: 0.25
     PassiveVenueIncomeRatio: 0.6
     PassiveHeatPerTier1: 1
     PassiveHeatPerTier2: 2
@@ -95,27 +92,6 @@ MonoBehaviour:
     BarNetMarginFraction: 0.6
     BarServiceSatisfactionBonus: 2
     WaiterBarMultiplier: 1.25
-    StreetVenueReadyCash: 3000
-    StreetHandsPerNight: 12
-    StreetBetFractionOfBankroll: 0.15
-    StreetBetMin: 10
-    StreetBetMax: 400
-    StreetNightStipendCash: 30
-    StreetCheatSuccessChance: 0.72
-    StreetCheatCatchChancePerAttempt: 0.04
-    StreetCatchDifficultyRiskPerPoint: 0.015
-    StreetCatchBetRiskMax: 0.2
-    StreetCatchAttentionRiskMax: 0.15
-    StreetCatchSkillReductionMax: 0.12
-    StreetCatchReflexReductionMax: 0.1
-    StreetCatchFailSpike: 0.06
-    StreetCatchMinRisk: 0.01
-    StreetCatchMaxRisk: 0.85
-    StreetBetPerCoolPoint: 50
-    StreetMaxHandsPerGamePerNight: 4
-    StreetCheatPerfectBaseSeconds: 0.05
-    StreetCheatGoodBaseSeconds: 0.35
-    StreetCheatWindowScalePerSkill: 0.25
     QualityEffectMultiplierCheap: 0.7
     QualityEffectMultiplierStandard: 1
     QualityEffectMultiplierLuxury: 1.3

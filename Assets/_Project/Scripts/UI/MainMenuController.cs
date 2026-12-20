@@ -714,39 +714,18 @@ namespace HouseEdge.UI
         // Yönlendirme
         // ------------------------------------------------------------------
 
+        // D-29: yeni oyun sokaga girmez; karakter yaratma sonrasi CityMap'te
+        // $3.000 ile 1. basamak mekan secilir.
         private void RouteAfterNewGame(GameState state)
         {
             if (state == null) return;
-            SceneFlow.LoadStreet();
+            SceneFlow.LoadForGame(state);
         }
 
+        // D-29: aktif mekan varsa Venue, yoksa CityMap (sokak dali kalkti).
         private void RouteToLoadedGame(GameState state)
         {
-            if (state == null) { SceneFlow.LoadMainMenu(); return; }
-            if (GameEndChecker.ShouldShowCareerSummary(state))
-            {
-                SceneFlow.LoadCareerSummary();
-                return;
-            }
-            if (state.CurrentMode == NightMode.Street)
-            {
-                if (!BuildCityMapService.IsUnlocked(state, _session.Catalog != null ? _session.Catalog.Balance : null)
-                    || RelocationCalculator.FindActiveVenue(state) != null)
-                {
-                    SceneFlow.LoadStreet();
-                }
-                else if (state.Venues == null || state.Venues.Count == 0)
-                {
-                    // $500 barajı aşıldı ama mekân henüz yok: harita.
-                    SceneFlow.LoadCityMap();
-                }
-                else
-                {
-                    SceneFlow.LoadStreet();
-                }
-                return;
-            }
-            SceneFlow.LoadVenue();
+            SceneFlow.LoadForGame(state);
         }
     }
 }

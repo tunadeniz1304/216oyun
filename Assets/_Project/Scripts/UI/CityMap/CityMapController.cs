@@ -44,15 +44,6 @@ namespace HouseEdge.UI
             Refresh();
         }
 
-        public bool IsUnlocked
-        {
-            get
-            {
-                return relocationManager != null && relocationManager.Catalog != null
-                    && BuildCityMapService.IsUnlocked(relocationManager.State, relocationManager.Catalog.Balance);
-            }
-        }
-
         public void Refresh()
         {
             AvailableVenues = new List<VenueDefinitionData>();
@@ -74,24 +65,15 @@ namespace HouseEdge.UI
             RestoreSelection();
 
             int cash = state.Resources != null ? state.Resources.Cash : 0;
-            int requiredCash = catalog.Balance != null ? catalog.Balance.CityMapUnlockCash : 500;
-            bool hasActiveVenue = RelocationCalculator.FindActiveVenue(state) != null;
-            SummaryText = FormatSummaryText(cash, requiredCash, IsUnlocked, hasActiveVenue);
+            SummaryText = FormatSummaryText(cash);
         }
 
         /// <summary>
-        /// Harita sahnesi her zaman gezilebilir bir onizlemedir: kilitliyken
-        /// "harita kilitli" denmez, yalnizca mekan aliminin $500'de acilacagini
-        /// soyler. Saf C#, EditMode testlerinde dogrulanir.
+        /// Harita ozet satiri (D-29: harita bastan acik; $500 esigi yok).
+        /// Saf C#, EditMode testlerinde dogrulanir.
         /// </summary>
-        public static string FormatSummaryText(int cash, int requiredCash, bool isUnlocked, bool hasActiveVenue)
+        public static string FormatSummaryText(int cash)
         {
-            int threshold = requiredCash > 0 ? requiredCash : 500;
-            if (!isUnlocked && !hasActiveVenue)
-            {
-                return "City map preview — venue buying opens at " + HudTextFormatter.FormatCash(threshold)
-                    + " on the street. You have " + HudTextFormatter.FormatCash(cash) + ".";
-            }
             return "Cash " + HudTextFormatter.FormatCash(cash)
                 + " · Select a pin, then Buy or Relocate.";
         }

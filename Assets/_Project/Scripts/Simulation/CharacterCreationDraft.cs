@@ -59,7 +59,7 @@ namespace HouseEdge.Simulation
         /// Onaylanmis taslagi PlayerState'e yazar. Cagiran once
         /// CharacterValidator.ValidateDraft(draft, requireComplete: true)
         /// ile dogrulamalidir; bu metot dogrulama yapmaz, yalnizca tasir.
-        /// CheatSkill'e dokunmaz (yeni oyunda 1; artisi WP9/milestone'a aittir).
+        /// (D-29: hile becerisi yoktur.)
         /// </summary>
         public void ApplyToPlayer(PlayerState player)
         {
@@ -101,8 +101,6 @@ namespace HouseEdge.Simulation
             player.Attributes.StreetSmarts = StreetSmarts;
             player.Attributes.Cool = Cool;
             player.Attributes.UnspentPoints = UnspentPoints;
-
-            player.CheatSkill = Math.Max(1, Math.Min(5, player.CheatSkill));
         }
 
         /// <summary>

@@ -415,8 +415,6 @@ namespace HouseEdge.UI
                     lines.Add("Street Smarts " + SignedInt(attr.StreetSmartsDelta));
                 if (attr.HasComposureDelta && attr.ComposureDelta != 0)
                     lines.Add("Cool " + SignedInt(attr.ComposureDelta));
-                if (attr.HasCheatSkillDelta && attr.CheatSkillDelta != 0)
-                    lines.Add("Cheat Skill " + SignedInt(attr.CheatSkillDelta));
             }
 
             if (bundle.RivalEffects != null)

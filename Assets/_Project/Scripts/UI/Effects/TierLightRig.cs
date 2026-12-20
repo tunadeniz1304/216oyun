@@ -11,10 +11,10 @@ using UnityEngine.Rendering.Universal;
 
 namespace HouseEdge.UI
 {
-    /// <summary>Atmosfer bağlamı: sokak soğuk mavi/gri, basamaklar sıcak ampul / mor neon / altın-kırmızı.</summary>
+    /// <summary>Atmosfer bağlamı: basamaklar sıcak ampul / mor neon / altın-kırmızı.</summary>
     public enum AtmosphereSceneKind
     {
-        Street = 0,
+        // 0: D-29 ile kaldırılan sokak profili; değer yeniden kullanılmaz.
         Tier1 = 1,
         Tier2 = 2,
         Tier3 = 3
@@ -87,31 +87,6 @@ namespace HouseEdge.UI
         // Glow sprite'ı zemin karosunun üstünde, duvar/eşya/karakterlerin ALTINDA
         // çizilir: ışık havuzu zeminde kalır, nesnelerin üstüne sarı bulut binmez.
         public const int FloorGlowSortingOrder = VenueSorting.FloorOrder + 100;
-
-        // BUG-R7-10 / VP7-08: sokak lambası ışık profili — sıcak sarı havuz (zemin
-        // #F6D58A), düşük yoğunluk ve ince halo; beyaza klip yok, diorama detayı görünür.
-        private static readonly TierLightProfile StreetProfile = new TierLightProfile
-        {
-            Kind = AtmosphereSceneKind.Street,
-            Label = "Street",
-            GlobalColor = Rgb(0xBFD2F2),
-            GlobalIntensity = 0.82f,
-            PointColor = Rgb(0xF6D58A),
-            AccentColor = Rgb(0xF6D58A),
-            DustColor = Rgb(0xBFD4F2),
-            PointIntensity = 0.65f,
-            PointOuterRadius = 4.2f,
-            PointInnerRadius = 0.8f,
-            Falloff = 0.55f,
-            GlowDiameter = 2.4f,
-            GlowAlpha = 0.16f,
-            FlickerAmplitude = 0.05f,
-            FlickerSpeed = 1f,
-            NeonBurstFlicker = false,
-            AmbientLightCount = 1,
-            DustCount = 0,
-            GlobalTransitionSeconds = 1.2f
-        };
 
         private static readonly TierLightProfile Tier1Profile = new TierLightProfile
         {
@@ -207,7 +182,6 @@ namespace HouseEdge.UI
         {
             switch (kind)
             {
-                case AtmosphereSceneKind.Street: return StreetProfile;
                 case AtmosphereSceneKind.Tier2: return Tier2Profile;
                 case AtmosphereSceneKind.Tier3: return Tier3Profile;
                 default: return Tier1Profile;
@@ -421,22 +395,12 @@ namespace HouseEdge.UI
     /// Rebuild'de silip yeniden kurar). Global Light2D + basamağa göre nokta ışıklarını
     /// çalışma anında yerleştirilmiş eşya/oda görünümlerine ve ItemCatalog kategorisine
     /// göre kurar; RP-1'in çok odalı yerleşimi ve kamera değişikliği sonrası sabit dünya
-    /// koordinatı kullanmaz. Sokakta lamba ışığı kamera görüntü alanının oranlarına
-    /// çapalanır. Toplam Light2D sayısı TierLightPalette.HardLightBudget (24) altında kalır.
+    /// koordinatı kullanmaz. Toplam Light2D sayısı TierLightPalette.HardLightBudget (24) altında kalır.
     /// </summary>
     public class TierLightRig : MonoBehaviour
     {
         private const string RoomsRootName = "RoomsRoot";
         private const string ItemsRootName = "ItemsRoot";
-
-        // Sokak lambası altındaki yumuşak sıcak havuz (ek elips glow): düşük alfa,
-        // geniş yayılım; merkezde beyaz klip oluşturmaz (BUG-R7-10 / VP7-08).
-        public const float StreetLampPoolDiameter = 4.4f;
-        public const float StreetLampPoolVerticalScale = 0.42f;
-        public const float StreetLampPoolAlpha = 0.10f;
-        public static readonly Color StreetLampPoolColor = new Color(1f, 0.86f, 0.55f, 1f);
-        public static readonly Vector2 StreetLampViewport = new Vector2(0.582f, 0.432f);
-        public static readonly Vector2 StreetLampPoolViewport = new Vector2(0.563f, 0.286f);
 
         [SerializeField] private Light2D globalLight;
         [SerializeField] private AtmosphereSceneKind sceneKind = AtmosphereSceneKind.Tier1;
@@ -451,14 +415,12 @@ namespace HouseEdge.UI
         private AtmosphereSceneKind _activeKind;
         private VenueTier _lastTier = (VenueTier)(-1);
         private bool _initialized;
-        private bool _streetBuilt;
         private bool _layoutDirty = true;
         private float _layoutTimer;
         private int _layoutSignature;
 
         private Transform _lightsRoot;
         private readonly List<GameObject> _spawnedLights = new List<GameObject>();
-        private SpriteRenderer _streetPoolGlow;
         private ParticleSystem _dust;
         private ParticleSystemRenderer _dustRenderer;
         private AmbientHaze _ambientHaze;
@@ -531,13 +493,7 @@ namespace HouseEdge.UI
             if (!_initialized)
             {
                 ResolveSession();
-                if (sceneKind == AtmosphereSceneKind.Street)
-                {
-                    ApplyProfileImmediate(TierLightPalette.For(AtmosphereSceneKind.Street));
-                    BuildStreetLamp();
-                    _initialized = true;
-                }
-                else if (GameSession.Instance != null && GameSession.Instance.State != null)
+                if (GameSession.Instance != null && GameSession.Instance.State != null)
                 {
                     VenueTier tier = ResolveTier();
                     if (tier != _lastTier)
@@ -552,12 +508,6 @@ namespace HouseEdge.UI
                     }
                 }
                 if (!_initialized) return;
-            }
-
-            if (sceneKind == AtmosphereSceneKind.Street)
-            {
-                FollowStreetCamera();
-                return;
             }
 
             if (_globalBlend < 1f)
@@ -693,7 +643,6 @@ namespace HouseEdge.UI
         private void RebuildVenueLayout()
         {
             _layoutDirty = false;
-            if (_profile.Kind == AtmosphereSceneKind.Street) return;
             ClearSpawnedLights();
 
             int budget = Mathf.Clamp(maxPointLights, 0, TierLightPalette.MaxPointLights);
@@ -781,7 +730,6 @@ namespace HouseEdge.UI
                 if (_spawnedLights[i] != null) Destroy(_spawnedLights[i]);
             }
             _spawnedLights.Clear();
-            _streetPoolGlow = null;
         }
 
         private bool TryComputeDioramaBounds(out Bounds bounds)
@@ -1104,64 +1052,6 @@ namespace HouseEdge.UI
             }
             texture.Apply();
             return texture;
-        }
-
-        // ---------------------------------------------------------------- sokak
-
-        private void BuildStreetLamp()
-        {
-            if (_streetBuilt) return;
-            _streetBuilt = true;
-            ClearSpawnedLights();
-            Camera cam = _camera != null ? _camera : Camera.main;
-            _camera = cam;
-            // Işık konumu kamera görüntü alanı oranından gelir (bgd_street_corner lambası).
-            Vector3 lampPosition = ViewportToWorld(StreetLampViewport);
-            CreatePointLight(0, lampPosition, _profile.PointColor,
-                _profile.PointIntensity, _profile.PointInnerRadius, _profile.PointOuterRadius,
-                _profile.Falloff, _profile.GlowDiameter, _profile.GlowAlpha,
-                FlickerMode.BulbWarm, _profile.FlickerAmplitude, _profile.FlickerSpeed, 0.71f);
-
-            // Lambanın altındaki sıcak ışık havuzu (yumuşak elips), düşük alfa.
-            SpriteRenderer pool = CreateGlow(_lightsRoot, StreetLampPoolColor,
-                StreetLampPoolDiameter, StreetLampPoolAlpha, StreetLampPoolVerticalScale);
-            if (pool != null)
-            {
-                var poolRoot = new GameObject("StreetLampPool");
-                poolRoot.transform.SetParent(_lightsRoot, false);
-                pool.transform.SetParent(poolRoot.transform, true);
-                _streetPoolGlow = pool;
-            }
-        }
-
-        private void FollowStreetCamera()
-        {
-            Camera cam = _camera != null ? _camera : (_camera = Camera.main);
-            if (cam == null) return;
-            if (_spawnedLights.Count > 0 && _spawnedLights[0] != null)
-            {
-                Vector3 lamp = ViewportToWorld(StreetLampViewport);
-                _spawnedLights[0].transform.position = new Vector3(lamp.x, lamp.y, -0.05f);
-            }
-            if (_streetPoolGlow != null)
-            {
-                Vector3 pool = ViewportToWorld(StreetLampPoolViewport);
-                _streetPoolGlow.transform.position = new Vector3(pool.x, pool.y, 0.02f);
-                float natural = Mathf.Max(0.01f, _streetPoolGlow.sprite != null
-                    ? _streetPoolGlow.sprite.bounds.size.x : 2.56f);
-                float scale = StreetLampPoolDiameter / natural;
-                _streetPoolGlow.transform.localScale = new Vector3(scale, scale * StreetLampPoolVerticalScale, 1f);
-            }
-        }
-
-        private Vector3 ViewportToWorld(Vector2 viewport)
-        {
-            Camera cam = _camera != null ? _camera : Camera.main;
-            if (cam == null) return Vector3.zero;
-            float depth = Mathf.Abs(cam.transform.position.z);
-            Vector3 world = cam.ViewportToWorldPoint(new Vector3(viewport.x, viewport.y, depth));
-            world.z = 0f;
-            return world;
         }
 
         // ---------------------------------------------------------------- Sprite-Lit

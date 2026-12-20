@@ -188,38 +188,6 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
-        public void CityMilestones_AreReadOnlyAndIncludeCompletedProgress()
-        {
-            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            foreach (MilestoneDefinitionData def in Wave1()) catalog.MilestonesList.Add(def);
-            GameState state = Wp4TestData.MakeStreetState(600, false);
-
-            IReadOnlyList<MilestoneCardEntry> rows = MilestoneDefinitions.BuildCityMilestones(state, catalog, 3);
-            Assert.That(rows.Count, Is.EqualTo(3));
-            Assert.That(state.Milestones.Count, Is.EqualTo(0), "Builder must not mutate state.Milestones.");
-            for (int i = 0; i < rows.Count; i++)
-            {
-                Assert.That(rows[i].DisplayNameEn, Does.Not.Contain("_"));
-                Assert.That(rows[i].DescriptionEn, Is.Not.Empty);
-                Assert.That(rows[i].RewardLabelEn, Does.StartWith("Reward:"));
-                Assert.That(rows[i].BadgeLabelEn, Is.Not.Empty);
-                Assert.That(rows[i].Progress01, Is.InRange(0f, 1f));
-            }
-
-            MilestoneEvaluator.EnsureProgressEntries(state, catalog);
-            state.Milestones[0].IsCompleted = true;
-            state.Milestones[0].CompletedNight = 2;
-            state.Milestones[0].CurrentValue = 500f;
-            rows = MilestoneDefinitions.BuildCityMilestones(state, catalog, 3);
-            Assert.That(rows.Count, Is.EqualTo(3));
-            Assert.That(rows[0].Id, Is.EqualTo(MilestoneDefinitions.IdCash500));
-            Assert.That(rows[0].IsCompleted, Is.True);
-            Assert.That(rows[0].Progress01, Is.EqualTo(1f));
-            Assert.That(rows[1].Id, Is.EqualTo(MilestoneDefinitions.IdStreetCheats3));
-            Assert.That(rows[1].IsCompleted, Is.False);
-        }
-
-        [Test]
         public void Leaderboard_ReadOnly_RanksByVenueValueAndKeepsWeeklyIncome()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
@@ -253,7 +221,7 @@ namespace HouseEdge.Tests.UXDEF
         public void Leaderboard_UsesLatestSnapshotWhenPresent_AndRespectsMaxRows()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(1000, true);
+            GameState state = Wp4TestData.MakePreVenueState(1000);
             WeeklyRankSnapshotState snapshot = new WeeklyRankSnapshotState();
             snapshot.NightNumber = 7;
             snapshot.Entries.Add(new RankEntryState { Rank = 2, Name = "Player", IsPlayer = true, Value = 5000, WeeklyIncome = 700, Reputation = 40f });
@@ -306,6 +274,38 @@ namespace HouseEdge.Tests.UXDEF
                 "3 milestone satırı kart içinde kalır");
             Assert.LessOrEqual(CityMapPanel.MilestonesHeight - milestoneLastRowBottom, 16f,
                 "alt satır kart alt kenarına dengeli payla oturur");
+        }
+
+        [Test]
+        public void CityMilestones_AreReadOnlyAndIncludeCompletedProgress()
+        {
+            Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
+            foreach (MilestoneDefinitionData def in Wave1()) catalog.MilestonesList.Add(def);
+            GameState state = Wp4TestData.MakePreVenueState(600);
+
+            IReadOnlyList<MilestoneCardEntry> rows = MilestoneDefinitions.BuildCityMilestones(state, catalog, 3);
+            Assert.That(rows.Count, Is.EqualTo(3));
+            Assert.That(state.Milestones.Count, Is.EqualTo(0), "Builder must not mutate state.Milestones.");
+            for (int i = 0; i < rows.Count; i++)
+            {
+                Assert.That(rows[i].DisplayNameEn, Does.Not.Contain("_"));
+                Assert.That(rows[i].DescriptionEn, Is.Not.Empty);
+                Assert.That(rows[i].RewardLabelEn, Does.StartWith("Reward:"));
+                Assert.That(rows[i].BadgeLabelEn, Is.Not.Empty);
+                Assert.That(rows[i].Progress01, Is.InRange(0f, 1f));
+            }
+
+            MilestoneEvaluator.EnsureProgressEntries(state, catalog);
+            state.Milestones[0].IsCompleted = true;
+            state.Milestones[0].CompletedNight = 2;
+            state.Milestones[0].CurrentValue = 1f;
+            rows = MilestoneDefinitions.BuildCityMilestones(state, catalog, 3);
+            Assert.That(rows.Count, Is.EqualTo(3));
+            Assert.That(rows[0].Id, Is.EqualTo(MilestoneDefinitions.IdFirstVenue));
+            Assert.That(rows[0].IsCompleted, Is.True);
+            Assert.That(rows[0].Progress01, Is.EqualTo(1f));
+            Assert.That(rows[1].Id, Is.EqualTo(MilestoneDefinitions.IdFirstRenovation));
+            Assert.That(rows[1].IsCompleted, Is.False);
         }
     }
 }

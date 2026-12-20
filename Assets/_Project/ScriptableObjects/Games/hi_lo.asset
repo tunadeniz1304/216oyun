@@ -17,15 +17,12 @@ MonoBehaviour:
   DisplayNameEn: Hi-Lo
   MinTier: 1
   Wave: 1
-  IsStreetGame: 1
   RequiresDealer: 0
   CanBeRigged: 1
   CanPlayerPlay: 1
   MinRtp: 0
   MaxRtp: 1
   DefaultRtp: 0.95
-  StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.04
   RuleVariants:
   - Id: hilo_tie_house
     DisplayNameEn: Tie loses to the house
@@ -35,11 +32,6 @@ MonoBehaviour:
   - Id: hilo_tie_push
     DisplayNameEn: Tie refunds the stake
     HouseEdge: 0
-    PayoutMultiplierOverride: 0
-    DealerHitsSoft17: 0
-  - Id: street_standard
-    DisplayNameEn: "Street table \u2014 regulars' odds"
-    HouseEdge: -0.024695039
     PayoutMultiplierOverride: 0
     DealerHitsSoft17: 0
   SlotSymbols: []

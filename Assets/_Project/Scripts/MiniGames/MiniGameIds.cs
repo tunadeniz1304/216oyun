@@ -29,19 +29,14 @@ namespace HouseEdge.MiniGames
     {
         public const string HiLoTieHouse = "hilo_tie_house";
         public const string HiLoTiePush = "hilo_tie_push";
-        /// <summary>D-28 + BAL18-01 sokak Hi-Lo varyantı: eşitlikte ev kazanır, 2 adım
-        /// tavanı ve 1 - sqrt(1,05) ≈ −%2,47 adım kenarı (2 adımda RTP %105, tek adımda
-        /// ~%102,47). Yalnız sokak oturumunda seçilir (StreetGameRules varsayılanı);
-        /// mekân Hi-Lo ilk varyantı (hilo_tie_house, %5) kullanmaya devam eder.</summary>
-        public const string HiLoStreetStandard = "street_standard";
         public const string RouletteEuropean = "roulette_european";
         public const string RouletteAmerican = "roulette_american";
         public const string Blackjack32 = "blackjack_3_2";
         public const string Blackjack65 = "blackjack_6_5";
-        // Venue craps variants share the street ids (ARCHITECTURE §5.3: same core); venue default is the half-refund table (BALANCE §10.2).
+        // Venue craps variants (ARCHITECTURE §5.3); venue default is the half-refund table (BALANCE §10.2).
         public const string CrapsSevenHouseWins = "seven_house_wins";
         public const string CrapsSevenHalfRefund = "seven_half_refund";
-        /// <summary>D-28 sokak barbutu varsayılanı: yedide bahis tam iade (RTP %100).</summary>
+        /// <summary>Yedide bahis tam iade varyantı (RTP %100).</summary>
         public const string CrapsSevenFullRefund = "seven_full_refund";
         public const string WheelRtp90 = "wheel_rtp90";
         public const string WheelRtp85 = "wheel_rtp85";

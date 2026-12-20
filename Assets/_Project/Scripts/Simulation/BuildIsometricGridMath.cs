@@ -136,7 +136,7 @@ namespace HouseEdge.Simulation
         /// ceil((x - y) / 2) = x - floor((x + y) / 2). Aynı diyagonalde x ile birer
         /// artar (sağdaki önde); bir hücre öne (x+1 ya da y+1) geçince sıra 9-11
         /// artar, yani diyagonal derinliği bozulmaz. Oda içi koordinatlarda
-        /// (en büyük oda 10x8) değer -3..+5 aralığında kaldığından oda içindeki iki
+        /// (en büyük oda 10x10) değer -4..+5 aralığında kaldığından oda içindeki iki
         /// farklı hücre aynı sırayı alamaz.
         /// </summary>
         public static int DiagonalTieBreak(int gridX, int gridY)

@@ -27,7 +27,6 @@ namespace HouseEdge.Tests.UXDEF
         private const string PhonePrefabPath = "Assets/_Project/Prefabs/UI/PhoneCallPanel.prefab";
         private const string NewspaperPrefabPath = "Assets/_Project/Prefabs/UI/NewspaperPanel.prefab";
         private const string PausePrefabPath = "Assets/_Project/Prefabs/UI/PauseSettingsPanel.prefab";
-        private const string StreetPrefabPath = "Assets/_Project/Prefabs/UI/StreetPlayPanel.prefab";
         private const string WardrobePrefabPath = "Assets/_Project/Prefabs/UI/WardrobeShopPanel.prefab";
         private const string CityMapPrefabPath = "Assets/_Project/Prefabs/UI/CityMapPanel.prefab";
 
@@ -230,81 +229,6 @@ namespace HouseEdge.Tests.UXDEF
 
         // ------------------------------------------------------------ REV-06 BAL18-05 Barbut katalog
 
-        [Test]
-        public void Catalog_HasVenueCrapsTable_AsKindDefault_WithHalfRefundRtp()
-        {
-            ContentCatalog catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(
-                "Assets/_Project/ScriptableObjects/ContentCatalog.asset");
-            Assert.IsNotNull(catalog, "ContentCatalog.asset");
-
-            GameDefinitionData venue;
-            Assert.IsTrue(catalog.TryGetGame("craps_table", out venue), "craps_table kaydi olmali");
-            Assert.AreEqual(GameKind.StreetCraps, venue.Kind);
-            Assert.IsFalse(venue.IsStreetGame, "craps_table mekan oyunudur");
-            Assert.IsTrue(venue.RequiresDealer);
-            Assert.AreEqual(11f / 12f, venue.DefaultRtp, 1e-5f, "mekan varsayilan RTP 11/12 (~%91,67)");
-            Assert.GreaterOrEqual(venue.RuleVariants.Count, 2);
-            Assert.AreEqual(MiniGameVariantIds.CrapsSevenHalfRefund, venue.RuleVariants[0].Id,
-                "mekan varsayilan varyanti seven_half_refund");
-            Assert.AreEqual(1f / 12f, venue.RuleVariants[0].HouseEdge, 1e-5f);
-            Assert.IsTrue(venue.RuleVariants.Exists(v => v.Id == MiniGameVariantIds.CrapsSevenHouseWins),
-                "seven_house_wins secilebilir varyant olarak kalmali");
-
-            GameDefinitionData byKind;
-            Assert.IsTrue(catalog.TryGetGameByKind(GameKind.StreetCraps, out byKind));
-            Assert.AreEqual("craps_table", byKind.Id, "Kind lookup mekan varsayilanini donmeli");
-            Assert.AreEqual(MiniGameVariantIds.CrapsSevenHalfRefund, byKind.RuleVariants[0].Id);
-            Assert.AreEqual(11f / 12f, 1f - byKind.RuleVariants[0].HouseEdge, 1e-5f);
-
-            GameDefinitionData street;
-            Assert.IsTrue(catalog.TryGetGame("street_craps", out street), "sokak tanimi Id ile korunur");
-            Assert.IsTrue(street.IsStreetGame);
-            Assert.AreEqual(1f, street.DefaultRtp, 1e-5f);
-            Assert.IsTrue(street.RuleVariants.Exists(v => v.Id == MiniGameVariantIds.CrapsSevenFullRefund));
-            Assert.IsTrue(street.RuleVariants.Exists(v => v.Id == MiniGameVariantIds.CrapsSevenHouseWins));
-            Assert.AreEqual(MiniGameVariantIds.CrapsSevenFullRefund,
-                StreetGameRules.GetDefaultVariantId(GameKind.StreetCraps),
-                "sokak varsayilani D-28 tam iade kalir");
-
-            CatalogValidationResult validation = ContentCatalogValidator.Validate(catalog);
-            Assert.IsTrue(validation.IsValid, string.Join("; ", validation.Errors));
-        }
-
-        [Test]
-        public void VenueSeatRule_DefaultsToHalfRefund_AndExplicitHouseWinsStillSelectable()
-        {
-            ContentCatalog catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(
-                "Assets/_Project/ScriptableObjects/ContentCatalog.asset");
-            Assert.IsNotNull(catalog);
-            GameDefinitionData definition;
-            Assert.IsTrue(catalog.TryGetGameByKind(GameKind.StreetCraps, out definition));
-
-            string variantId;
-            float targetRtp;
-            MiniGameVisualPlanner.ResolveSeatRule(null, definition, out variantId, out targetRtp);
-            Assert.AreEqual(MiniGameVariantIds.CrapsSevenHalfRefund, variantId);
-            Assert.AreEqual(11f / 12f, targetRtp, 1e-5f);
-
-            var overrideSeat = new ItemPlacementState
-            {
-                RuleVariantId = MiniGameVariantIds.CrapsSevenHouseWins,
-                TargetRtp = 5f / 6f
-            };
-            MiniGameVisualPlanner.ResolveSeatRule(overrideSeat, definition, out variantId, out targetRtp);
-            Assert.AreEqual(MiniGameVariantIds.CrapsSevenHouseWins, variantId);
-            Assert.AreEqual(5f / 6f, targetRtp, 1e-5f);
-
-            var defaultSession = new CrapsTableSession(definition);
-            defaultSession.StartRound(100, "", 0f, new SeededTestRandom(7));
-            Assert.AreEqual(11f / 12f, defaultSession.TargetRtp, 1e-5f, "bos varyantta mekan varsayilani");
-            Assert.AreEqual(1f / 12f, defaultSession.HouseEdge, 1e-5f);
-
-            var houseSession = new CrapsTableSession(definition);
-            houseSession.StartRound(100, MiniGameVariantIds.CrapsSevenHouseWins, 5f / 6f, new SeededTestRandom(7));
-            Assert.AreEqual(5f / 6f, houseSession.TargetRtp, 1e-5f, "seven_house_wins acikca secilebilir");
-            Assert.AreEqual(1f / 6f, houseSession.HouseEdge, 1e-5f);
-        }
-
         // ------------------------------------------------------------ HCI-R11-01 telefon ESC ipucu
 
         [Test]
@@ -396,93 +320,56 @@ namespace HouseEdge.Tests.UXDEF
                 "detay karti prefab boyu guncel");
         }
 
-        // ------------------------------------------------------------ HCI-R11-04 High Card As yuksek
-
-        [Test]
-        public void StreetInfo_StatesAceIsHighForHighCard_AceIsLowStaysOnHiLo()
-        {
-            Assert.AreEqual("Ace is high", StreetPlayPanel.HighCardAceHint);
-            string high = StreetPlayPanel.FormatInfoText(GameKind.HighCard, 10, 30, "Low", 0.02f);
-            StringAssert.Contains("High-card lamp", high);
-            StringAssert.Contains("Ace is high", high);
-
-            string hilo = StreetPlayPanel.FormatInfoText(GameKind.HiLo, 10, 30, "Low", 0.03f);
-            StringAssert.DoesNotContain("Ace is high", hilo);
-            StringAssert.Contains("Hi-Lo case", hilo);
-            StringAssert.Contains("Ace is low", StreetMiniTableLayout.HiLoPromptActiveText);
-
-            string shell = StreetPlayPanel.FormatInfoText(GameKind.ShellGame, 10, 30, "Low", 0.02f);
-            Assert.IsFalse(shell.Contains("Ace is high"));
-            string craps = StreetPlayPanel.FormatInfoText(GameKind.StreetCraps, 10, 30, "Low", 0.02f);
-            Assert.IsFalse(craps.Contains("Ace is high"));
-
-            Assert.LessOrEqual(EstimateWidth(high, StreetMiniTableLayout.InfoFontSize),
-                StreetMiniTableLayout.InfoText.Width - 16f, "High Card bilgi satiri tasmaz");
-        }
-
-        // ------------------------------------------------------------ HCI18-07/08 sokak tooltip/plaket
-
-        [Test]
-        public void StreetTooltips_AnchorOverOwnProp_NotOffsetToSidewalk()
-        {
-            StreetSpotLayout hiLo = StreetLayout.For(GameKind.HiLo);
-            Assert.AreEqual(hiLo.PropVisibleRect.center.x, hiLo.TooltipRect.center.x, 0.05f,
-                "Hi-Lo tooltip kuyrugu prop'un ustunde (eski ~195 px saga kayma yok)");
-            Assert.Less(Mathf.Abs(hiLo.TooltipRect.center.x - hiLo.PropVisibleRect.center.x), 1f);
-
-            GameKind[] kinds = { GameKind.HiLo, GameKind.StreetCraps, GameKind.ShellGame, GameKind.HighCard };
-            for (int i = 0; i < kinds.Length; i++)
-            {
-                StreetSpotLayout s = StreetLayout.For(kinds[i]);
-                float expectedX = s.PropVisibleRect.center.x - StreetLayout.TooltipWidth * 0.5f;
-                Rect hint = StreetLayout.HintRect;
-                if (s.TooltipRect.yMin < hint.yMax && s.TooltipRect.yMax > hint.yMin
-                    && expectedX < hint.xMax + 8f && expectedX + StreetLayout.TooltipWidth > hint.xMin)
-                {
-                    expectedX = hint.xMax + 8f;
-                }
-                expectedX = Mathf.Clamp(expectedX, 16f, StreetLayout.ReferenceWidth - 16f - StreetLayout.TooltipWidth);
-                Assert.AreEqual(expectedX, s.TooltipRect.x, 0.05f, kinds[i] + " tooltip prop merkezine ortali");
-                Assert.IsFalse(Overlaps(s.TooltipRect, hint), kinds[i] + " tooltip ipucu kapsulunu örtmez");
-            }
-        }
-
-        [Test]
-        public void StreetNpcPlaque_IsVisuallyDistinctFromClickableSpotPlaques()
-        {
-            Assert.AreNotEqual(StreetLayout.PlaqueFillColor, StreetLayout.NpcPlaqueFillColor);
-            Assert.AreNotEqual(StreetLayout.PlaqueBorderColor, StreetLayout.NpcPlaqueBorderColor);
-            Assert.AreNotEqual(StreetLayout.PlaqueTextColor, StreetLayout.NpcPlaqueTextColor);
-            Assert.GreaterOrEqual(UiTheme.ContrastRatio(StreetLayout.NpcPlaqueTextColor,
-                StreetLayout.NpcPlaqueFillColor), 4.5f, "NPC plaketi okunur kontrast");
-            Assert.GreaterOrEqual(UiTheme.ContrastRatio(StreetLayout.NpcPlaqueTextColor,
-                StreetLayout.PlaqueFillColor), 4.5f, "NPC plaketi sokak zemininde okunur");
-
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StreetPrefabPath);
-            Assert.IsNotNull(prefab, StreetPrefabPath);
-            Transform necmiPill = UiLookup.FindChild(prefab.transform, "SpotsRoot/NecmiLabelPill");
-            Assert.IsNotNull(necmiPill, "NecmiLabelPill");
-            Transform necmiPin = UiLookup.FindChild(necmiPill, "Pin");
-            Assert.IsTrue(necmiPin == null || !necmiPin.gameObject.activeSelf,
-                "NPC plaketinde gorunur tiklama civisi yok");
-            Image necmiImage = necmiPill.GetComponent<Image>();
-            Assert.IsNotNull(necmiImage);
-            Assert.AreEqual(StreetLayout.NpcPlaqueFillColor, necmiImage.color);
-
-            string[] spots = { "HiLoSpot", "CrapsSpot", "ShellSpot", "HighCardSpot" };
-            for (int i = 0; i < spots.Length; i++)
-            {
-                Transform pill = UiLookup.FindChild(prefab.transform, "SpotsRoot/" + spots[i] + "/NamePill");
-                Assert.IsNotNull(pill, spots[i] + " NamePill");
-                Assert.IsNotNull(UiLookup.FindChild(pill, "Pin"), spots[i] + " tiklanabilir plakette civi var");
-                Image image = pill.GetComponent<Image>();
-                Assert.IsNotNull(image);
-                Assert.AreEqual(StreetLayout.PlaqueFillColor, image.color);
-                Assert.AreNotEqual(StreetLayout.NpcPlaqueFillColor, image.color);
-            }
-        }
-
         // ------------------------------------------------------------ BAL18-05/06/07/08
+
+        [Test]
+        public void PlanPanelPrefab_ItemUpkeepLabelIsExplicit()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Project/Prefabs/UI/PlanPanel.prefab");
+            Assert.IsNotNull(prefab, "PlanPanel.prefab");
+            bool foundLabel = false;
+            TextMeshProUGUI[] texts = prefab.GetComponentsInChildren<TextMeshProUGUI>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i] == null) continue;
+                StringAssert.DoesNotContain("NIGHTLY UPKEEP", texts[i].text ?? "");
+                if (texts[i].text == PlanPanelController.ItemUpkeepLabel) foundLabel = true;
+            }
+            Assert.IsTrue(foundLabel, "PlanPanel prefab 'ITEM UPKEEP ONLY' etiketini tasimali");
+        }
+
+        [Test]
+        public void Catalog_HasVenueCrapsTable_AsKindDefault_WithHalfRefundRtp()
+        {
+            ContentCatalog catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(
+                "Assets/_Project/ScriptableObjects/ContentCatalog.asset");
+            Assert.IsNotNull(catalog, "ContentCatalog.asset");
+
+            GameDefinitionData venue;
+            Assert.IsTrue(catalog.TryGetGame("craps_table", out venue), "craps_table kaydi olmali");
+            Assert.AreEqual(GameKind.StreetCraps, venue.Kind);
+            Assert.IsTrue(venue.RequiresDealer);
+            Assert.AreEqual(11f / 12f, venue.DefaultRtp, 1e-5f, "mekan varsayilan RTP 11/12 (~%91,67)");
+            Assert.GreaterOrEqual(venue.RuleVariants.Count, 2);
+            Assert.AreEqual(MiniGameVariantIds.CrapsSevenHalfRefund, venue.RuleVariants[0].Id,
+                "mekan varsayilan varyanti seven_half_refund");
+            Assert.AreEqual(1f / 12f, venue.RuleVariants[0].HouseEdge, 1e-5f);
+            Assert.IsTrue(venue.RuleVariants.Exists(v => v.Id == MiniGameVariantIds.CrapsSevenHouseWins),
+                "seven_house_wins secilebilir varyant olarak kalmali");
+
+            GameDefinitionData byKind;
+            Assert.IsTrue(catalog.TryGetGameByKind(GameKind.StreetCraps, out byKind));
+            Assert.AreEqual("craps_table", byKind.Id, "Kind lookup mekan varsayilanini donmeli");
+            Assert.AreEqual(MiniGameVariantIds.CrapsSevenHalfRefund, byKind.RuleVariants[0].Id);
+            Assert.AreEqual(11f / 12f, 1f - byKind.RuleVariants[0].HouseEdge, 1e-5f);
+
+            GameDefinitionData street;
+            Assert.IsFalse(catalog.TryGetGame("street_craps", out street), "D-29: sokak barbut tanimi silindi");
+
+            CatalogValidationResult validation = ContentCatalogValidator.Validate(catalog);
+            Assert.IsTrue(validation.IsValid, string.Join("; ", validation.Errors));
+        }
 
         [Test]
         public void Catalog_BlackjackDefaultsTo6To5_AndDefaultAssignmentPersists()
@@ -499,9 +386,9 @@ namespace HouseEdge.Tests.UXDEF
             Assert.IsTrue(bj.RuleVariants.Exists(v => v.Id == MiniGameVariantIds.Blackjack32),
                 "3:2 durust masa acik secim olarak kalmali");
 
-            string variantId;
-            float targetRtp;
-            MiniGameVisualPlanner.ResolveSeatRule(null, bj, out variantId, out targetRtp);
+            // Masa atamasi bos ise ilk varyant (6:5) mekan varsayilanidir.
+            string variantId = bj.RuleVariants[0].Id;
+            float targetRtp = 1f - bj.RuleVariants[0].HouseEdge;
             Assert.AreEqual(MiniGameVariantIds.Blackjack65, variantId);
             Assert.AreEqual(BlackjackMath.ExpectedRtp65StandSoft17, targetRtp, 1e-4f);
 
@@ -527,9 +414,8 @@ namespace HouseEdge.Tests.UXDEF
             GameType hiLoAsset = AssetDatabase.LoadAssetAtPath<GameType>(
                 "Assets/_Project/ScriptableObjects/Games/hi_lo.asset");
             Assert.IsNotNull(hiLoAsset, "hi_lo.asset");
-            RuleVariantData streetVariant = hiLoAsset.RuleVariants.Find(v => v.Id == MiniGameVariantIds.HiLoStreetStandard);
-            Assert.IsNotNull(streetVariant, "hi_lo.asset street_standard varyanti");
-            Assert.AreEqual(HiLoMath.StreetStandardStepHouseEdge, streetVariant.HouseEdge, 1e-4f);
+            Assert.IsNull(hiLoAsset.RuleVariants.Find(v => v.Id == "street_standard"),
+                "D-29: hi_lo.asset sokak varyanti silindi");
         }
 
         [Test]
@@ -541,15 +427,10 @@ namespace HouseEdge.Tests.UXDEF
             BalanceConfig balanceAsset = AssetDatabase.LoadAssetAtPath<BalanceConfig>(
                 "Assets/_Project/ScriptableObjects/BalanceConfig.asset");
             Assert.IsNotNull(balanceAsset, "BalanceConfig.asset");
-            Assert.AreEqual(0.25f, catalog.Balance.StreetCaughtStakeLossRatio, 1e-4f);
-            Assert.AreEqual(0.25f, balanceAsset.Data.StreetCaughtStakeLossRatio, 1e-4f);
             Assert.AreEqual(18f, catalog.Balance.BarGrossSpendPerCustomer, 1e-4f);
             Assert.AreEqual(18f, balanceAsset.Data.BarGrossSpendPerCustomer, 1e-4f);
             Assert.AreEqual(1.25f, catalog.Balance.WaiterBarMultiplier, 1e-4f);
             Assert.AreEqual(1.25f, balanceAsset.Data.WaiterBarMultiplier, 1e-4f);
-            Assert.AreEqual(30, catalog.Balance.StreetNightStipendCash);
-            Assert.AreEqual(0.04f, catalog.Balance.StreetCheatCatchChancePerAttempt, 1e-4f);
-            Assert.AreEqual(0.04f, balanceAsset.Data.StreetCheatCatchChancePerAttempt, 1e-4f);
 
             var expected = new Dictionary<string, int[]>
             {
@@ -601,23 +482,6 @@ namespace HouseEdge.Tests.UXDEF
             StaffRoleData manager;
             Assert.IsTrue(catalog.TryGetStaffRole("manager", out manager), "manager rolu");
             Assert.AreEqual(2, manager.MinTier, "BAL18-06 Manager MinTier 2");
-        }
-
-        [Test]
-        public void PlanPanelPrefab_ItemUpkeepLabelIsExplicit()
-        {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/_Project/Prefabs/UI/PlanPanel.prefab");
-            Assert.IsNotNull(prefab, "PlanPanel.prefab");
-            bool foundLabel = false;
-            TextMeshProUGUI[] texts = prefab.GetComponentsInChildren<TextMeshProUGUI>(true);
-            for (int i = 0; i < texts.Length; i++)
-            {
-                if (texts[i] == null) continue;
-                StringAssert.DoesNotContain("NIGHTLY UPKEEP", texts[i].text ?? "");
-                if (texts[i].text == PlanPanelController.ItemUpkeepLabel) foundLabel = true;
-            }
-            Assert.IsTrue(foundLabel, "PlanPanel prefab 'ITEM UPKEEP ONLY' etiketini tasimali");
         }
     }
 }

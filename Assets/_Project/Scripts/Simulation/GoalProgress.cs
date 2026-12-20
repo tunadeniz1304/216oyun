@@ -4,24 +4,15 @@ using HouseEdge.Core.Contracts;
 namespace HouseEdge.Simulation
 {
     /// <summary>
-    /// Hedef görünürlüğü (H-01/H-02, D-27): sokak ve harita ekranlarında
-    /// $500 harita eşiği ile ilk mekân paketi (mekân bedeli + ilk masa)
-    /// ilerlemesinin saf hesapları ve metinleri. HUD, CityMap paneli ve
-    /// gece raporu aynı eşikleri buradan okur; tek kaynak budur.
+    /// Hedef görünürlüğü (H-01/H-02, D-27; D-29 ile $500 harita eşiği kalktı):
+    /// ilk mekân paketi (mekân bedeli + ilk masa) ilerlemesinin saf hesapları
+    /// ve metinleri. HUD ve CityMap paneli aynı eşikleri buradan okur.
     /// </summary>
     public static class GoalProgress
     {
-        public const int DefaultCityMapUnlockCash = 500;
         public const int DefaultFirstVenuePriceCash = 1500;
         public const int DefaultFirstTablePriceCash = 400;
         public const int DefaultFirstVenuePackageCash = DefaultFirstVenuePriceCash + DefaultFirstTablePriceCash;
-
-        public static int GetCityMapUnlockCash(BalanceConfigData balance)
-        {
-            return balance != null && balance.CityMapUnlockCash > 0
-                ? balance.CityMapUnlockCash
-                : DefaultCityMapUnlockCash;
-        }
 
         // En ucuz 1. basamak mekân bedeli; katalog yoksa varsayılan $1.500.
         public static int GetFirstVenuePriceCash(IContentCatalog catalog)
@@ -82,29 +73,6 @@ namespace HouseEdge.Simulation
             return ratio;
         }
 
-        /// <summary>HUD OBJECTIVES ilk satırı: "$500 harita kilidi" ilerleme göstergesi tek kaynak.</summary>
-        public static string FormatHudMapGoal(int cash, int threshold, bool unlocked)
-        {
-            int effectiveThreshold = threshold > 0 ? threshold : DefaultCityMapUnlockCash;
-            int effectiveCash = cash > 0 ? cash : 0;
-            if (unlocked || effectiveCash >= effectiveThreshold)
-                return "Map OPEN \u00b7 " + FormatCash(effectiveThreshold) + " reached";
-            return "Map: " + FormatCash(effectiveCash) + " / " + FormatCash(effectiveThreshold)
-                + " \u00b7 " + FormatCash(CashToGo(effectiveCash, effectiveThreshold)) + " to go";
-        }
-
-        public static string FormatCityMapProgress(int cash, int threshold, bool unlocked)
-        {
-            int effectiveCash = cash > 0 ? cash : 0;
-            int effectiveThreshold = threshold > 0 ? threshold : DefaultCityMapUnlockCash;
-            if (unlocked || effectiveCash >= effectiveThreshold)
-            {
-                return "City map open — Open city map";
-            }
-            return "City map: " + FormatCash(effectiveCash) + " / " + FormatCash(effectiveThreshold)
-                + " — " + FormatCash(CashToGo(effectiveCash, effectiveThreshold)) + " to go";
-        }
-
         public static string FormatFirstVenuePackage(int cash, int firstVenuePriceCash, int firstTablePriceCash)
         {
             int venuePrice = firstVenuePriceCash > 0 ? firstVenuePriceCash : DefaultFirstVenuePriceCash;
@@ -114,20 +82,6 @@ namespace HouseEdge.Simulation
                 + FormatCash(packageCash) + ")";
             if (effectiveCash >= packageCash) return head + " — ready";
             return head + " — " + FormatCash(CashToGo(effectiveCash, packageCash)) + " to go";
-        }
-
-        /// <summary>Gece raporu satırı: harita kilitliyse kalan tutar, açıksa sonraki (mekân paketi) hedef.</summary>
-        public static string FormatStreetReportGoal(int cashAfter, int threshold, bool cityMapUnlocked,
-            int firstVenuePriceCash, int firstTablePriceCash)
-        {
-            int effectiveThreshold = threshold > 0 ? threshold : DefaultCityMapUnlockCash;
-            int effectiveCash = cashAfter > 0 ? cashAfter : 0;
-            if (!cityMapUnlocked && effectiveCash < effectiveThreshold)
-            {
-                return "Map unlocks at " + FormatCash(effectiveThreshold)
-                    + " — " + FormatCash(CashToGo(effectiveCash, effectiveThreshold)) + " to go";
-            }
-            return "Next: " + FormatFirstVenuePackage(cashAfter, firstVenuePriceCash, firstTablePriceCash);
         }
 
         /// <summary>

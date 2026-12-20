@@ -166,22 +166,11 @@ namespace HouseEdge.Simulation
             if (def.RewardCash != 0) state.Resources.Cash += def.RewardCash;
             if (def.RewardAttributePoints != 0 && state.Player != null && state.Player.Attributes != null)
                 state.Player.Attributes.UnspentPoints += def.RewardAttributePoints;
-            if (def.RewardCheatSkill != 0 && state.Player != null)
-            {
-                int skill = state.Player.CheatSkill + def.RewardCheatSkill;
-                if (skill < 1) skill = 1;
-                if (skill > 5) skill = 5;
-                state.Player.CheatSkill = skill;
-            }
             if (!string.IsNullOrEmpty(def.RewardTitleId) && state.Player != null && !state.Player.TitleIds.Contains(def.RewardTitleId))
                 state.Player.TitleIds.Add(def.RewardTitleId);
 
             switch (def.RewardKind)
             {
-                case MilestoneRewardKind.UnlockCityMap:
-                    if (state.Street != null) state.Street.IsCityMapUnlocked = true;
-                    AddFeature(state, MilestoneDefinitions.FeatureCityMap);
-                    break;
                 case MilestoneRewardKind.UnlockFullGrid:
                 {
                     VenueInstanceState active = DebtCalculator.GetActiveVenue(state);
@@ -254,8 +243,6 @@ namespace HouseEdge.Simulation
             {
                 case MilestoneMetric.CashOnHand:
                     return state.Resources.Cash;
-                case MilestoneMetric.SuccessfulStreetCheats:
-                    return state.Career.SuccessfulStreetCheats;
                 case MilestoneMetric.VenuesOwned:
                     return CountOwnedVenues(state);
                 case MilestoneMetric.TotalRenovations:

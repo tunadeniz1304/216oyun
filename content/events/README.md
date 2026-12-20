@@ -97,7 +97,7 @@ Efekt nesnesi yalnızca bu üst anahtarlara sahip olabilir:
   `interestRatePercent`, `durationNights`. Borç ödeme seçiminde `cash` net ödemeyi,
   `debtEffects.amount` kapatılan borcu anlatır; kredi çekip ödeme seçiminde örnek tutarlar
   `designNote`'da açıklanmıştır.
-- `attributeEffects`: `charisma`, `streetSmarts`, `composure`, `cheatSkill`.
+- `attributeEffects`: `charisma`, `streetSmarts`, `composure`.
 - `rivalEffects[]`: `rivalKey`, `reputationDelta`, `attractionDelta`, `relationDelta`.
 
 ## MASTER'dan sapmalar

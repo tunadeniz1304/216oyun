@@ -9,7 +9,6 @@ namespace HouseEdge.Tests
         private static readonly string[] ExpectedScenes =
         {
             "Assets/_Project/Scenes/MainMenu.unity",
-            "Assets/_Project/Scenes/Street.unity",
             "Assets/_Project/Scenes/CityMap.unity",
             "Assets/_Project/Scenes/Venue.unity",
             "Assets/_Project/Scenes/CareerSummary.unity"

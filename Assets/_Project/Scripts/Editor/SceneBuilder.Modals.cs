@@ -352,8 +352,8 @@ namespace HouseEdge.Editor
             string[] attrDescs =
             {
                 "Charisma — better deals, easier bribes, happier customers.",
-                "Street Smarts — spot cheats, traps and hot corners sooner.",
-                "Cool — calm under pressure; raises your street bet limit."
+                "Street Smarts — spot cheats, traps and trouble sooner.",
+                "Cool — calm under pressure when the night turns rough."
             };
             // WP-8 (V40): adim basligi + aciklama, sonra tam genislikte sayac
             // ve nitelik satirlari (hepsi altin cerceveden >= 24 px icerde).
@@ -454,7 +454,7 @@ namespace HouseEdge.Editor
 
             var confirm = Section(profileCard, "ConfirmSection",
                 CharacterCreationPanel.CardContentTop, CharacterCreationPanel.SectionHeight);
-            var confirmText = MakeTextRole(ctx, confirm, "ConfirmText", "READY TO HIT THE STREET?", TextRole.H3,
+            var confirmText = MakeTextRole(ctx, confirm, "ConfirmText", "READY TO HIT THE CITY?", TextRole.H3,
                 TextAlignmentOptions.Center, PanelVariant.Cream, UiTheme.Ink900);
             confirmText.fontSize = 24f;
             confirmText.fontSizeMax = 24f;
@@ -467,7 +467,7 @@ namespace HouseEdge.Editor
                 CharacterCreationPanel.ConfirmTitleTopY, CharacterCreationPanel.ContentWidth,
                 CharacterCreationPanel.ConfirmTitleHeight);
             var confirmSub = MakeText(ctx, confirm, "ConfirmSubText",
-                "Check your boss card before you hit the street.", 16f,
+                "Check your boss card before you hit the city.", 16f,
                 TextAlignmentOptions.Center, false, UiTheme.Ink600);
             confirmSub.textWrappingMode = TextWrappingModes.NoWrap;
             confirmSub.overflowMode = TextOverflowModes.Ellipsis;

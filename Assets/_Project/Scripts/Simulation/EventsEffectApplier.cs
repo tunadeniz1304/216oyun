@@ -247,10 +247,6 @@ namespace HouseEdge.Simulation
             {
                 state.Player.Attributes.Cool = Clamp15(state.Player.Attributes.Cool + effects.ComposureDelta);
             }
-            if (effects.HasCheatSkillDelta)
-            {
-                state.Player.CheatSkill = Clamp15(state.Player.CheatSkill + effects.CheatSkillDelta);
-            }
         }
 
         private static void ApplyStaffEffects(GameState state, List<EventStaffEffectData> effects, EventsEffectContext context)

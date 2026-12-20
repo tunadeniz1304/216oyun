@@ -202,6 +202,9 @@ namespace HouseEdge.UI
         }
 
         /// <summary>A11Y18-02: ACCESSIBILITY satirlari (0 metin olcegi, 1 hareket azaltma, 2 renk korlugu, 3 hile yardimi).</summary>
+        /// <summary>D-29: Text size, Reduce Motion, Colorblind (Cheat/Reflex assist satiri kalkti).</summary>
+        public const int AccessibilityRowCount = 3;
+
         public static float AccessibilityRowTop(int index)
         {
             return AccessibilitySectionTop + SectionTitleHeight + 8f + index * AccessibilityRowStep;
@@ -266,7 +269,7 @@ namespace HouseEdge.UI
             Rect accessibilityTitle = SectionTitleRect(3);
             if (accessibilityTitle.yMin < tips.yMax + 8f) return false;
             Rect prevA11y = accessibilityTitle;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < AccessibilityRowCount; i++)
             {
                 Rect row = AccessibilityRowRect(i);
                 if (row.height < UiTheme.MinTouchTarget) return false;
@@ -277,11 +280,8 @@ namespace HouseEdge.UI
             for (int i = 0; i < 3; i++)
             {
                 Rect textOption = AccessibilityOptionRect(0, i);
-                Rect assistOption = AccessibilityOptionRect(3, i);
                 if (textOption.xMax > ContentLeft + ContentWidth + 0.01f) return false;
-                if (assistOption.xMax > ContentLeft + ContentWidth + 0.01f) return false;
                 if (textOption.yMin < AccessibilityRowRect(0).yMin - 0.01f) return false;
-                if (assistOption.yMax > AccessibilityRowRect(3).yMax + 0.01f) return false;
             }
             Rect reduceToggle = AccessibilityToggleRect(1);
             Rect colorblindToggle = AccessibilityToggleRect(2);
@@ -344,17 +344,12 @@ namespace HouseEdge.UI
                 ContentWidth - SwitchWidth - 16f);
             EnsureA11yLabel(parent, "A11yColorblindLabel", "Colorblind-friendly palette", AccessibilityRowTop(2),
                 ContentWidth - SwitchWidth - 16f);
-            EnsureA11yLabel(parent, "A11yAssistLabel", "Cheat / Reflex assist", AccessibilityRowTop(3),
-                ContentWidth - (3f * AccessibilityOptionWidth + 2f * AccessibilityOptionGap) - 16f);
 
             for (int i = 0; i < 3; i++)
             {
                 _textSizeButtons[i] = EnsureA11yOption(parent, "A11yTextSizeOption" + i,
-                    AccessibilityOptionRect(0, i), A11ySettings.TextScaleLabels[i], false, i,
+                    AccessibilityOptionRect(0, i), A11ySettings.TextScaleLabels[i], i,
                     _textSizeSurfaces, _textSizeOutlines, _textSizeLabels, i);
-                _assistButtons[i] = EnsureA11yOption(parent, "A11yAssistOption" + i,
-                    AccessibilityOptionRect(3, i), A11ySettings.AssistLabels[i], true, i,
-                    _assistSurfaces, _assistOutlines, _assistLabels, i);
             }
 
             _reduceMotionToggle = EnsureA11yToggle(parent, "A11yReduceMotionToggle", "A11yReduceMotionRowHit",
@@ -451,7 +446,7 @@ namespace HouseEdge.UI
             return label;
         }
 
-        private Button EnsureA11yOption(Transform parent, string name, Rect rect, string text, bool assist, int optionIndex,
+        private Button EnsureA11yOption(Transform parent, string name, Rect rect, string text, int optionIndex,
             Image[] surfaces, Outline[] outlines, TextMeshProUGUI[] labels, int slot)
         {
             Transform existing = UiLookup.FindChild(parent, name);
@@ -506,17 +501,6 @@ namespace HouseEdge.UI
             label.fontSize = AccessibilityOptionFontSize;
             label.fontStyle = FontStyles.Bold;
             button.onClick.RemoveAllListeners();
-            if (assist)
-            {
-                int captured = optionIndex;
-                button.onClick.AddListener(delegate
-                {
-                    AudioManager.Click();
-                    A11ySettings.AssistOption = captured;
-                    SyncAccessibilityControls();
-                });
-            }
-            else
             {
                 int captured = optionIndex;
                 button.onClick.AddListener(delegate
@@ -633,11 +617,9 @@ namespace HouseEdge.UI
             if (_reduceMotionToggle != null) _reduceMotionToggle.SetIsOnWithoutNotify(A11ySettings.ReduceMotion);
             if (_colorblindToggle != null) _colorblindToggle.SetIsOnWithoutNotify(A11ySettings.Colorblind);
             int textSelected = A11ySettings.TextScaleOption;
-            int assistSelected = A11ySettings.AssistOption;
             for (int i = 0; i < 3; i++)
             {
                 ApplyA11yOptionVisual(_textSizeSurfaces[i], _textSizeOutlines[i], _textSizeLabels[i], i == textSelected);
-                ApplyA11yOptionVisual(_assistSurfaces[i], _assistOutlines[i], _assistLabels[i], i == assistSelected);
             }
             _a11ySyncing = false;
         }
@@ -706,13 +688,9 @@ namespace HouseEdge.UI
         // A11Y18-02: ACCESSIBILITY bolumu runtime dugumleri (prefab Rebuild
         // oncesi/sonrasi ayni adlarla idempotent kurulur/baglanir).
         private readonly Button[] _textSizeButtons = new Button[3];
-        private readonly Button[] _assistButtons = new Button[3];
         private readonly Image[] _textSizeSurfaces = new Image[3];
-        private readonly Image[] _assistSurfaces = new Image[3];
         private readonly Outline[] _textSizeOutlines = new Outline[3];
-        private readonly Outline[] _assistOutlines = new Outline[3];
         private readonly TextMeshProUGUI[] _textSizeLabels = new TextMeshProUGUI[3];
-        private readonly TextMeshProUGUI[] _assistLabels = new TextMeshProUGUI[3];
         private Toggle _reduceMotionToggle;
         private Toggle _colorblindToggle;
         private bool _a11ySyncing;

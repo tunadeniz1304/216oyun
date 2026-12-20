@@ -17,15 +17,12 @@ MonoBehaviour:
   DisplayNameEn: Prize Wheel
   MinTier: 1
   Wave: 2
-  IsStreetGame: 0
   RequiresDealer: 0
   CanBeRigged: 1
   CanPlayerPlay: 1
   MinRtp: 0.85
   MaxRtp: 0.9
   DefaultRtp: 0.9
-  StreetCheatSuccessChance: 0.72
-  StreetCatchChancePerAttempt: 0.04
   RuleVariants:
   - Id: wheel_rtp90
     DisplayNameEn: Wheel RTP 90%

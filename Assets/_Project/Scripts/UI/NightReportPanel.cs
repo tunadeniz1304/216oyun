@@ -16,7 +16,7 @@ namespace HouseEdge.UI
     /// Gece raporu paneli: gelir, beş gider kalemi ayrı ayrı (D-03 rapor
     /// görünürlüğü), net kâr ve kaynak değişimleri. Continue düğmesi
     /// NightController.AdvanceAfterReport'a delege edilir (sahne yönlendirmesi
-    /// oradadır: sokak/harita/mekân/kariyer özeti).
+    /// oradadır: harita/mekân/kariyer özeti).
     /// </summary>
     public class NightReportPanel : MonoBehaviour
     {
@@ -44,7 +44,7 @@ namespace HouseEdge.UI
         public const float NotesLineSpacing = 3f;
 
         // FIX-16 (r10): NET sonuç kartı tek kaynak. Aynı renk/etiket/zemin
-        // kuralları hem mekân hem sokak raporunda (gece overlay'i dahil)
+        // kuralları mekân raporunda (gece overlay'i dahil)
         // SetNetResult üzerinden uygulanır: negatif kırmızı, pozitif yeşil,
         // sıfır nötr. Kontrast: metin/zemin >= 4.5:1 (testli).
         public const string NetProfitLabelText = "NET PROFIT";
@@ -341,7 +341,7 @@ namespace HouseEdge.UI
         private TextMeshProUGUI _notesText;
         private TextMeshProUGUI _totalCashText;
         // Kayıt kimliği + mod başına 7 gecelik geçmiş; sahneler arasında
-        // (rapor sonrası LoadVenue/LoadStreet) korunur, yeni oyunda SaveId değişir.
+        // (rapor sonrası LoadVenue/LoadCityMap) korunur, yeni oyunda SaveId değişir.
         private static readonly Dictionary<string, List<NightNetPoint>> NightHistories =
             new Dictionary<string, List<NightNetPoint>>();
 
@@ -373,11 +373,9 @@ namespace HouseEdge.UI
         private bool _showRequested;
         private bool _hasPendingVenueReport;
         private NightReport _pendingVenueReport;
-        private bool _hasPendingStreetReport;
         private GameObject _reportPanel;
         private GameObject _dimObject;
         private int _lastNetAmount;
-        private StreetNightReport _pendingStreetReport;
 
         public int PendingReportCount
         {
@@ -387,7 +385,7 @@ namespace HouseEdge.UI
         /// <summary>Gece sonu raporu kuyrukta bekliyor mu? (teşhis/test)</summary>
         public bool HasPendingReport
         {
-            get { return _hasPendingVenueReport || _hasPendingStreetReport; }
+            get { return _hasPendingVenueReport; }
         }
 
         public void Bind(NightController nightController)
@@ -485,12 +483,6 @@ namespace HouseEdge.UI
         public static string FormatVenueReportTitle(int nightNumber)
         {
             return "END OF NIGHT " + ReportNightNumber(nightNumber) + " REPORT";
-        }
-
-        /// <summary>Sokak gece raporu basligi: tek kaynak.</summary>
-        public static string FormatStreetReportTitle(int nightNumber)
-        {
-            return "NIGHT " + ReportNightNumber(nightNumber) + " STREET REPORT";
         }
 
         private void ResolveReportNodes()
@@ -1007,7 +999,6 @@ namespace HouseEdge.UI
         }
 
         private const string VenueReportKey = "venue_night_report";
-        private const string StreetReportKey = "street_night_report";
 
         public void Show(NightReport report)
         {
@@ -1038,35 +1029,6 @@ namespace HouseEdge.UI
                 _hasPendingVenueReport = false;
                 _pendingVenueReport = null;
                 ShowVenueNow(pending);
-                return IsVisible;
-            });
-        }
-
-        public void ShowStreet(StreetNightReport report)
-        {
-            if (report == null) return;
-            NarrativeModalCoordinator coordinator = EnsureCoordinator();
-            EnsureModalRegistration();
-            if (coordinator.IsActive(this))
-            {
-                _hasPendingStreetReport = false;
-                _pendingStreetReport = null;
-                ShowStreetNow(report);
-                return;
-            }
-            if (_hasPendingStreetReport)
-            {
-                _pendingStreetReport = report;
-                return;
-            }
-            _hasPendingStreetReport = true;
-            _pendingStreetReport = report;
-            coordinator.RequestShow(this, StreetReportKey, BlockedByOtherModal, delegate
-            {
-                StreetNightReport pending = _pendingStreetReport ?? report;
-                _hasPendingStreetReport = false;
-                _pendingStreetReport = null;
-                ShowStreetNow(pending);
                 return IsVisible;
             });
         }
@@ -1107,28 +1069,6 @@ namespace HouseEdge.UI
             FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
         }
 
-        private void ShowStreetNow(StreetNightReport report)
-        {
-            if (report == null) return;
-            ResolveReportNodes();
-            LastReportNight = ReportNightNumber(report.NightNumber);
-            UiLookup.SetText(_titleText, FormatStreetReportTitle(report.NightNumber));
-            string body = FormatStreetReport(report);
-            LastBodyText = body;
-            UiLookup.SetText(_bodyText, "");
-            FillStreet(report);
-            SnapHudCashToReport(report.CashAfter);
-            _showRequested = true;
-            IsVisible = true;
-            gameObject.SetActive(true);
-            UiPanelTween.Show(_reportPanel, _dimObject);
-            CoinFlyFx.PlayFrom(_totalCashText != null ? _totalCashText.transform : transform, report.ResolveNetChange());
-            NarrativeModalChrome.PresentActiveModal(this, gameObject);
-            if (_lastNetAmount > 0) MiniGameJuiceFx.PlayBigWin(transform);
-            else if (_lastNetAmount < 0) MiniGameJuiceFx.PlayLoss(transform);
-            FocusNavigator.OpenPanel(this, gameObject, new[] { "ContinueButton" }, delegate { Hide(); });
-        }
-
         public void Hide()
         {
             FocusNavigator.CloseScope(this);
@@ -1137,8 +1077,6 @@ namespace HouseEdge.UI
             UiPanelTween.Hide(_reportPanel, _dimObject, delegate { if (!IsVisible) gameObject.SetActive(false); });
             _hasPendingVenueReport = false;
             _pendingVenueReport = null;
-            _hasPendingStreetReport = false;
-            _pendingStreetReport = null;
             // FIX-24: rapor kapandı; kuyruktaki karar kartı varsa aynı karede
             // açılır. Kendi bekleyen rapor istekleri (varsa) düşürülür.
             if (_coordinator != null)
@@ -1184,119 +1122,6 @@ namespace HouseEdge.UI
             UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
         }
 
-        public static void BuildStreetRows(StreetNightReport report,
-            out List<ReportRow> income, out List<ReportRow> expenses)
-        {
-            income = new List<ReportRow>();
-            expenses = new List<ReportRow>();
-            AddStreetCash(income, expenses, "Hands won", report.HandWinnings);
-            AddStreetCash(income, expenses, "Hands lost", -report.HandLosses);
-            AddStreetCash(income, expenses, "Penalties", -report.Penalties);
-            AddStreetCash(income, expenses, "Kara Necmi's odd jobs", report.NecmiOddJobCash);
-            AddStreetCash(income, expenses, "Loan from Kara Necmi", report.LoanFromKaraNecmi);
-            AddStreetCash(income, expenses, "Loan payments", -report.DebtPaid);
-            AddStreetCash(income, expenses, "Milestones", report.MilestoneCash);
-            int netChange = report.ResolveNetChange();
-            int remainder = netChange - (SumAmounts(income) - SumAmounts(expenses));
-            AddStreetCash(income, expenses, "Other cash", remainder);
-        }
-
-        /// <summary>
-        /// Kapanan oyun kimliklerini oyuncuya görünen adlara çevirir (V54):
-        /// "hi_lo" → "Hi-Lo case"; bilinmeyen kimlik ham snake_case yerine insanlaştırılır.
-        /// </summary>
-        public static string FormatClosedGameNames(IReadOnlyList<string> closedGameIds)
-        {
-            var names = new List<string>();
-            if (closedGameIds == null) return "";
-            for (int i = 0; i < closedGameIds.Count; i++)
-            {
-                string id = closedGameIds[i];
-                if (string.IsNullOrEmpty(id)) continue;
-                string name = StreetGameRules.GetDisplayNameById(id);
-                if (string.IsNullOrEmpty(name)) name = HudTextFormatter.HumanizeId(id);
-                if (!string.IsNullOrEmpty(name) && !names.Contains(name)) names.Add(name);
-            }
-            return string.Join(", ", names);
-        }
-
-        private static void AddStreetCash(List<ReportRow> income, List<ReportRow> expenses,
-            string label, int delta)
-        {
-            if (delta > 0) income.Add(new ReportRow(label, HudTextFormatter.FormatSignedCash(delta), delta));
-            if (delta < 0) AddExpense(expenses, label, -delta);
-        }
-
-        private void FillStreet(StreetNightReport report)
-        {
-            BuildStreetRows(report, out var income, out var expenses);
-            FillRows(_incomeLabels, _incomeValues, _incomeDots, _incomeRowRoots, income, false);
-            FillRows(_expenseLabels, _expenseValues, _expenseDots, _expenseRowRoots, expenses, true);
-            SetEmptyColumn(_incomeEmptyText, income.Count == 0);
-            SetEmptyColumn(_expenseEmptyText, expenses.Count == 0);
-            UiLookup.SetText(_incomeTotal, HudTextFormatter.FormatSignedCash(SumAmounts(income)));
-            UiLookup.SetText(_expenseTotal, HudTextFormatter.FormatCash(-SumAmounts(expenses)));
-            UiLookup.SetText(_customersText, "Hands played: " + report.HandsPlayedTonight);
-
-            int netChange = report.ResolveNetChange();
-            SetNetResult(netChange, NetProfitLabelText, NetLossLabelText);
-            ApplyNecmiEmotion(netChange);
-            SetMetric(0, FormatReputationMetricDelta(report.ReputationDelta),
-                report.ReputationDelta >= 0f);
-            SetMetric(1, FormatPercentMetricDelta(report.HeatDelta), report.HeatDelta <= 0f);
-            SetMetric(2, FormatPercentMetricDelta(report.CustomerTrustDelta), report.CustomerTrustDelta >= 0f);
-            ApplyMetricIcons();
-
-            GameSession session = GameSession.Instance;
-            GameState state = session != null ? session.State : null;
-            List<NightNetPoint> streetHistory = ResolveNightHistory("street", state != null ? state.SaveId : "");
-            RecordNightHistory(streetHistory, report.NightNumber, netChange);
-            FillSevenNightChart(streetHistory, report.NightNumber);
-
-            if (_loanStrip != null) _loanStrip.SetActive(false);
-            UiLookup.SetText(_loanText, "");
-            UiLookup.SetText(_notesText, BuildStreetReportNotes(report));
-            ApplyMilestoneBadges(null);
-            UiLookup.SetText(_totalCashText, FormatTotalCash(report.CashAfter));
-        }
-
-        /// <summary>
-        /// Sokak raporu sağ-alt notları (panel + metin rapor aynı kaynak): hedef,
-        /// kapanan oyunlar, harita açılışı ve Kara Necmi'nin ufak işleri açıklaması.
-        /// </summary>
-        public static string BuildStreetReportNotes(StreetNightReport report)
-        {
-            if (report == null) return "";
-            string goal = GoalProgress.FormatStreetReportGoal(
-                report.CashAfter,
-                report.CityMapUnlockCash,
-                report.IsCityMapUnlocked || report.CityMapUnlockedNow,
-                report.FirstVenuePriceCash,
-                report.FirstTablePriceCash);
-            var notes = new StringBuilder();
-            if (!string.IsNullOrEmpty(goal)) notes.Append(goal);
-            string closedNames = FormatClosedGameNames(report.ClosedGameIds);
-            if (!string.IsNullOrEmpty(closedNames))
-            {
-                if (notes.Length > 0) notes.AppendLine();
-                notes.Append("Closed tonight: ").Append(closedNames);
-            }
-            if (report.CityMapUnlockedNow)
-            {
-                int threshold = report.CityMapUnlockCash > 0
-                    ? report.CityMapUnlockCash
-                    : GoalProgress.DefaultCityMapUnlockCash;
-                if (notes.Length > 0) notes.AppendLine();
-                notes.Append("The city map is open — " + GoalProgress.FormatCash(threshold) + " reached.");
-            }
-            if (report.NecmiOddJobCash > 0)
-            {
-                if (notes.Length > 0) notes.AppendLine();
-                notes.Append("Kara Necmi's odd jobs: paid after 6+ street hands tonight.");
-            }
-            return notes.ToString();
-        }
-
         /// <summary>Slot dolu mu? (BUG-R7-05: boş slotların noktası da gizlenir.)</summary>
         public static bool IsRowFilled(int rowIndex, int rowCount)
         {
@@ -1329,7 +1154,7 @@ namespace HouseEdge.UI
             if (text.gameObject.activeSelf != empty) text.gameObject.SetActive(empty);
         }
 
-        /// <summary>Rapor Total Cash metni (mekân + sokak + HUD aynı biçim).</summary>
+        /// <summary>Rapor Total Cash metni (mekân raporu + HUD aynı biçim).</summary>
         public static string FormatTotalCash(int cashAfter)
         {
             return TotalCashPrefix + HudTextFormatter.FormatCash(cashAfter);
@@ -2087,38 +1912,5 @@ namespace HouseEdge.UI
             return rounded.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        public static string FormatStreetReport(StreetNightReport report)
-        {
-            if (report == null) return "";
-            var builder = new StringBuilder();
-            // H-21: sokak raporunda da net sonuç en üstte, büyük ve renkli; tek kaynak cash delta.
-            builder.Append(HudTextFormatter.FormatNetResult(report.ResolveNetChange(), "Net change")).AppendLine();
-            builder.Append("Hands played: ").Append(report.HandsPlayedTonight).AppendLine();
-            BuildStreetRows(report, out var income, out var expenses);
-            foreach (var row in income) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
-            foreach (var row in expenses) builder.Append(row.Label).Append(": ").AppendLine(row.Value);
-            builder.Append("Changes tonight: Reputation ").Append(FormatReputationMetricDelta(report.ReputationDelta))
-                .Append(" · Heat ").Append(FormatPercentMetricDelta(report.HeatDelta))
-                .Append(" · Customer Trust ").Append(FormatPercentMetricDelta(report.CustomerTrustDelta)).AppendLine();
-            builder.Append("Cash on hand: ").Append(HudTextFormatter.FormatCash(report.CashAfter)).AppendLine();
-            // H-01/H-02: sıradaki eşik her sokak raporunda yazılıdır.
-            builder.Append(GoalProgress.FormatStreetReportGoal(
-                report.CashAfter,
-                report.CityMapUnlockCash,
-                report.IsCityMapUnlocked || report.CityMapUnlockedNow,
-                report.FirstVenuePriceCash,
-                report.FirstTablePriceCash)).AppendLine();
-            string closedNames = FormatClosedGameNames(report.ClosedGameIds);
-            if (!string.IsNullOrEmpty(closedNames))
-            {
-                builder.Append("Closed tonight: ").Append(closedNames).AppendLine();
-            }
-            string streetNotes = BuildStreetReportNotes(report);
-            if (!string.IsNullOrEmpty(streetNotes))
-            {
-                builder.AppendLine(streetNotes);
-            }
-            return builder.ToString().TrimEnd();
-        }
     }
 }

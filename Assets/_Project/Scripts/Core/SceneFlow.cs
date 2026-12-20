@@ -1,5 +1,6 @@
 using System;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Simulation;
 using UnityEngine.SceneManagement;
 
 namespace HouseEdge.Core
@@ -15,11 +16,6 @@ namespace HouseEdge.Core
             Load(SceneNames.MainMenu);
         }
 
-        public static void LoadStreet()
-        {
-            Load(SceneNames.Street);
-        }
-
         public static void LoadCityMap()
         {
             Load(SceneNames.CityMap);
@@ -33,6 +29,43 @@ namespace HouseEdge.Core
         public static void LoadCareerSummary()
         {
             Load(SceneNames.CareerSummary);
+        }
+
+        /// <summary>
+        /// D-29 oyun ici rota: aktif mekan varsa Venue, yoksa CityMap
+        /// (1. basamak mekan secimi).
+        /// Saf karar; EditMode testlerinde dogrulanir.
+        /// </summary>
+        public static string SceneForActiveVenue(GameState state)
+        {
+            return RelocationCalculator.FindActiveVenue(state) != null
+                ? SceneNames.Venue
+                : SceneNames.CityMap;
+        }
+
+        /// <summary>
+        /// Yeni oyun ve kayit yukleme rotasi (MainMenu, SaveSlotsPanel):
+        /// durum yoksa MainMenu, kariyer ozeti bekliyorsa CareerSummary,
+        /// aksi halde SceneForActiveVenue.
+        /// </summary>
+        public static string SceneForGame(GameState state)
+        {
+            if (state == null)
+            {
+                return SceneNames.MainMenu;
+            }
+
+            if (GameEndChecker.ShouldShowCareerSummary(state))
+            {
+                return SceneNames.CareerSummary;
+            }
+
+            return SceneForActiveVenue(state);
+        }
+
+        public static void LoadForGame(GameState state)
+        {
+            Load(SceneForGame(state));
         }
 
         public static void Load(string sceneName)

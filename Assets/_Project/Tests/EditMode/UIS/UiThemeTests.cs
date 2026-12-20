@@ -372,7 +372,7 @@ namespace HouseEdge.Tests
             Assert.AreEqual(339f, HudLayout.ObjectivesWidth);
             Assert.AreEqual(26f, HudLayout.ObjectivesLeft);
             Assert.AreEqual(128f, HudLayout.ObjectivesTop);
-            Assert.AreEqual(380f, HudLayout.ToolbarWidth);
+            Assert.AreEqual(304f, HudLayout.ToolbarWidth); // D-29: Tables dugmesi kalkti, 4 oge
             Assert.AreEqual(58f, HudLayout.ToolbarHeight);
             Assert.AreEqual(287f, HudLayout.SpeedWidth);
             Assert.AreEqual(56f, HudLayout.SpeedHeight);
@@ -451,8 +451,6 @@ namespace HouseEdge.Tests
             Rect objectives = HudLayout.ObjectivesCardRect();
             Rect capsule = HudLayout.CapsuleGroupRect();
             Rect speed = HudLayout.SpeedBarRect();
-            Rect host = HudLayout.MiniGameHostRect();
-            Rect streetTable = HudLayout.StreetTableRect();
             Assert.IsTrue(HudLayout.IsOnScreen(bubbleDefault));
             Assert.IsTrue(HudLayout.IsOnScreen(bubbleCompact));
             // Varsayılan balon: araç çubuğu, olay günlüğü, hedef kartı, HUD ve hız barı ile çakışmaz.
@@ -461,31 +459,8 @@ namespace HouseEdge.Tests
             Assert.IsFalse(HudLayout.Overlaps(bubbleDefault, objectives), "balon x OBJECTIVES");
             Assert.IsFalse(HudLayout.Overlaps(bubbleDefault, capsule), "balon x HUD kapsülü");
             Assert.IsFalse(HudLayout.Overlaps(bubbleDefault, speed), "balon x hız barı");
-            // Modal açıkken kompakt balon: modalin (sonuç metni dahil) ve araç çubuğunun altında.
-            Assert.IsFalse(HudLayout.Overlaps(bubbleCompact, host), "kompakt balon x mini oyun modali");
-            Assert.IsFalse(HudLayout.Overlaps(bubbleCompact, streetTable), "kompakt balon x sokak masası");
+            // Kompakt balon araç çubuğunun altında kalır.
             Assert.IsFalse(HudLayout.Overlaps(bubbleCompact, toolbar), "kompakt balon x araç çubuğu");
-            Assert.IsFalse(HudLayout.Overlaps(bubbleCompact, HudLayout.StreetNightPanelRect()), "kompakt balon x gece paneli");
-            // Sokak ipucu kapsülü üst HUD ile çakışmaz.
-            Rect hint = HudLayout.StreetHintRect();
-            Assert.IsTrue(HudLayout.IsOnScreen(hint));
-            Assert.IsFalse(HudLayout.Overlaps(hint, capsule), "ipucu x HUD kapsülü");
-            Assert.IsFalse(HudLayout.Overlaps(hint, objectives), "ipucu x OBJECTIVES");
-            Assert.IsFalse(HudLayout.Overlaps(hint, HudLayout.CityRankBadgeRect()), "ipucu x City Rank");
-        }
-
-        [Test]
-        public void StreetNightPanelAndSpeedBarDoNotOverlapToolbarOrBubble()
-        {
-            Rect night = HudLayout.StreetNightPanelRect();
-            Assert.IsTrue(HudLayout.IsOnScreen(night));
-            Assert.IsFalse(HudLayout.Overlaps(night, HudLayout.ToolbarRect()), "gece paneli x araç çubuğu");
-            Assert.IsFalse(HudLayout.Overlaps(night, HudLayout.TutorialBubbleDefaultRect()), "gece paneli x varsayılan balon");
-            // Sokakta hız barı yalnız mekân gecesi açıkken görünür; gece paneliyle aynı köşede olsa da
-            // ShowVenueNightControls(Street) false olduğundan asla birlikte görünmez.
-            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Street, NightPhase.Open));
-            Assert.IsFalse(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.Plan));
-            Assert.IsTrue(HudTextFormatter.ShowVenueNightControls(NightMode.Venue, NightPhase.Open));
         }
 
         // --- Kısa HUD biçimleri (AD-24) ---
@@ -580,7 +555,7 @@ namespace HouseEdge.Tests
                 HudTextFormatter.FormatGoalProgress(MilestoneMetric.BestNightProfit, 1450f, 1000f, false));
             // Sayaçlar düz sayı kalır.
             Assert.AreEqual("0/3",
-                HudTextFormatter.FormatGoalProgress(MilestoneMetric.SuccessfulStreetCheats, 0f, 3f, false));
+                HudTextFormatter.FormatGoalProgress(MilestoneMetric.ThemesCompleted, 0f, 3f, false));
             Assert.AreEqual("1/1",
                 HudTextFormatter.FormatGoalProgress(MilestoneMetric.FirstVenueOwned, 1f, 1f, false));
             // Hedefler kartı yeni biçimi tamamlandı olarak okur.
@@ -729,15 +704,11 @@ namespace HouseEdge.Tests
             Rect eventLogMax = HudLayout.EventLogCardRect(5);
             Rect toolbar = HudLayout.ToolbarRect();
             Rect speed = HudLayout.SpeedBarRect();
-            Rect streetNight = HudLayout.StreetNightPanelRect();
             Rect bubbleDefault = HudLayout.TutorialBubbleDefaultRect();
             Rect bubbleCompact = HudLayout.TutorialBubbleCompactRect();
-            Rect streetTable = HudLayout.StreetTableRect();
-            Rect host = HudLayout.MiniGameHostRect();
-            Rect hint = HudLayout.StreetHintRect();
 
-            // Ust-sag: HUD rozetleri, OBJECTIVES, EVENT LOG, araclar, sokak ipucu
-            // ve mini masa/host ile cakismaz (kenar payi >= 8 px).
+            // Ust-sag: HUD rozetleri, OBJECTIVES, EVENT LOG ve araclarla
+            // cakismaz (kenar payi >= 8 px).
             Assert.IsFalse(HudLayout.Overlaps(topRight, capsule));
             Assert.IsFalse(HudLayout.Overlaps(topRight, cityRank));
             Assert.IsFalse(HudLayout.Overlaps(topRight, licensed));
@@ -745,12 +716,8 @@ namespace HouseEdge.Tests
             Assert.IsFalse(HudLayout.Overlaps(topRight, eventLogMax));
             Assert.IsFalse(HudLayout.Overlaps(topRight, toolbar));
             Assert.IsFalse(HudLayout.Overlaps(topRight, speed));
-            Assert.IsFalse(HudLayout.Overlaps(topRight, streetNight));
             Assert.IsFalse(HudLayout.Overlaps(topRight, bubbleDefault));
             Assert.IsFalse(HudLayout.Overlaps(topRight, bubbleCompact));
-            Assert.IsFalse(HudLayout.Overlaps(topRight, streetTable));
-            Assert.IsFalse(HudLayout.Overlaps(topRight, host));
-            Assert.IsFalse(HudLayout.Overlaps(topRight, hint));
 
             // Mekan sol sutunu: OBJECTIVES + 5 satirlik EVENT LOG alti, ogretici
             // balonu ve arac cubugu ustu; plan paneli (x>=1344) ile cakismaz.
@@ -775,7 +742,6 @@ namespace HouseEdge.Tests
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, buildActionBar));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, speed));
             Assert.IsFalse(HudLayout.Overlaps(leftColumn, capsule));
-            Assert.IsFalse(HudLayout.Overlaps(leftColumn, HudLayout.MiniGameHostRect()));
             Assert.LessOrEqual(leftColumn.x + leftColumn.width, 1344f - 8f);
             Assert.GreaterOrEqual(leftColumn.y - (eventLogMax.y + eventLogMax.height), 8f);
             Assert.GreaterOrEqual(bubbleDefault.y - (leftColumn.y + leftColumn.height), 8f);
@@ -798,8 +764,6 @@ namespace HouseEdge.Tests
             // elemanlariyla cakismaz; host'un gercek sag kenari 1640'tir.
             Rect[] modalPanels =
             {
-                HudLayout.TopLeftRect(280f, 120f, 1360f, 840f), // mini oyun hostu (gercek 1360x840)
-                streetTable,
                 HudLayout.TopLeftRect(320f, 140f, 1280f, 800f), // kiyafet / personel
                 HudLayout.TopLeftRect(340f, 140f, 1240f, 800f), // kayit slotlari
                 HudLayout.TopLeftRect(360f, 150f, 1200f, 780f), // gece raporu
@@ -811,7 +775,6 @@ namespace HouseEdge.Tests
             Assert.IsFalse(HudLayout.Overlaps(modalColumn, capsule));
             Assert.IsFalse(HudLayout.Overlaps(modalColumn, cityRank));
             Assert.IsFalse(HudLayout.Overlaps(modalColumn, speed));
-            Assert.IsFalse(HudLayout.Overlaps(modalColumn, streetNight));
             Assert.IsFalse(HudLayout.Overlaps(modalColumn, toolbar));
             Assert.IsFalse(HudLayout.Overlaps(modalColumn, bubbleCompact));
             Assert.IsFalse(HudLayout.Overlaps(modalColumn, bubbleDefault));
@@ -841,7 +804,7 @@ namespace HouseEdge.Tests
             Assert.AreEqual(HudLayout.ToastPlacement.CityMap,
                 HudLayout.ToastPlacementFor("CityMap", false));
             Assert.AreEqual(HudLayout.ToastPlacement.TopRight,
-                HudLayout.ToastPlacementFor("Street", false));
+                HudLayout.ToastPlacementFor("CareerSummary", false));
             Assert.AreEqual(HudLayout.ToastPlacement.TopRight,
                 HudLayout.ToastPlacementFor("MainMenu", false));
             Assert.AreEqual(3, HudLayout.ToastSlotCount);
@@ -905,7 +868,7 @@ namespace HouseEdge.Tests
             Assert.IsTrue(NightReportPanel.IsRowFilled(0, 1));
             Assert.IsTrue(NightReportPanel.IsRowFilled(2, 3));
             Assert.AreEqual(0, NightReportPanel.BuildExpenseRows(new NightReport()).Count);
-            // Sokak raporu: gider listesi bos, gelir listesi en az bir satir.
+            // Bos rapor: gider listesi bos, gelir listesi en az bir satir.
             Assert.AreEqual(0, NightReportPanel.BuildExpenseRows(new NightReport()).Count);
             Assert.AreEqual(1, NightReportPanel.BuildIncomeRows(new NightReport()).Count);
             // Genis gider senaryosu 8 satiri asmaz; bosluklar (0) satir uretmez.
@@ -1113,7 +1076,6 @@ namespace HouseEdge.Tests
             {
                 "ShopPanel", "StaffPanel", "ReportPanel", "CardPanel", "RankingPanelRoot",
                 "SlotsPanel", "SettingsPanel", "SummaryPanel",
-                "MiniGameHostPanel", "MiniGamePanel", "TablePanel",
                 "CutscenePanel", "NewspaperPanel", "NewspaperSheet",
                 "PhoneCallPanel", "PhoneSheet"
             };

@@ -8,8 +8,7 @@ namespace HouseEdge.MiniGames
     /// Pure venue craps-table maths (BALANCE §10.2). Two dice: the player guesses under 7 or over 7;
     /// a correct guess pays 2.00 gross. On 7 the variant decides: the house wins (RTP 30/36 = 83.33%)
     /// or half the stake is refunded (RTP 33/36 = 91.67%). The venue default is the half-refund table.
-    /// The street game (WP9 StreetCrapsSession) shares this core; the venue session follows the WP3
-    /// session-base contract (invalid actions throw) and reports TargetRtp from the variant.
+    /// The venue session follows the WP3 session-base contract (invalid actions throw) and reports TargetRtp from the variant.
     /// </summary>
     public static class CrapsMath
     {
@@ -120,7 +119,7 @@ namespace HouseEdge.MiniGames
             {
                 if (_sevenHalfRefund)
                 {
-                    // Matches the street core (StreetCrapsSession): integer half of the stake is returned.
+                    // Integer half of the stake is returned.
                     Resolve(MiniGameOutcome.Pushed, Bet / 2, MiniGameEndReasonCodes.CrapsSevenHalfRefund);
                 }
                 else

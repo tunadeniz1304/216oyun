@@ -317,7 +317,7 @@ namespace HouseEdge.Tests.UIG3
         public void ObjectivesCard_RowsAreTallerWithIconAndKeepCardHeight()
         {
             // UI-G3: satır 36 px (ikon 22 + metin 17 + ilerleme çubuğu) — kart
-            // yüksekliği 166 px'te kalır, EVENT LOG (300) ve sokak ipucu kaymaz.
+            // yüksekliği 166 px'te kalır, EVENT LOG (300) kaymaz.
             Assert.AreEqual(36f, HudLayout.ObjectivesRowHeight, 0.01f);
             Assert.GreaterOrEqual(HudLayout.ObjectivesRowHeight, 32f);
             float cardHeight = HudLayout.ObjectivesHeight(HudLayout.ObjectivesMaxRows);

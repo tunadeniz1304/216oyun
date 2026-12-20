@@ -167,8 +167,6 @@ MonoBehaviour:
         StreetSmartsDelta: 1
         HasComposureDelta: 0
         ComposureDelta: 0
-        HasCheatSkillDelta: 0
-        CheatSkillDelta: 0
       RivalEffects: []
       NoteEn: 
       HasRepairCostPercentOfItemPrice: 0
@@ -277,8 +275,6 @@ MonoBehaviour:
         StreetSmartsDelta: 0
         HasComposureDelta: 0
         ComposureDelta: 0
-        HasCheatSkillDelta: 0
-        CheatSkillDelta: 0
       RivalEffects: []
       NoteEn: 
       HasRepairCostPercentOfItemPrice: 0
@@ -383,8 +379,6 @@ MonoBehaviour:
       StreetSmartsDelta: 0
       HasComposureDelta: 0
       ComposureDelta: 0
-      HasCheatSkillDelta: 0
-      CheatSkillDelta: 0
     RivalEffects: []
     NoteEn: 
     HasRepairCostPercentOfItemPrice: 0
@@ -427,8 +421,6 @@ MonoBehaviour:
       StreetSmartsDelta: 0
       HasComposureDelta: 0
       ComposureDelta: 0
-      HasCheatSkillDelta: 0
-      CheatSkillDelta: 0
     RivalEffects: []
     NoteEn: 
     HasRepairCostPercentOfItemPrice: 0
@@ -471,8 +463,6 @@ MonoBehaviour:
       StreetSmartsDelta: 0
       HasComposureDelta: 0
       ComposureDelta: 0
-      HasCheatSkillDelta: 0
-      CheatSkillDelta: 0
     RivalEffects: []
     NoteEn: 
     HasRepairCostPercentOfItemPrice: 0

@@ -117,8 +117,8 @@ namespace HouseEdge.UI
         // --- Sol üst altında OBJECTIVES / MILESTONES krem kartı (339×166 @ 26,128) ---
         // UI-G3: düz metin satırları yerine ikonlu hedef satırları (22 px madalyon +
         // 17 px metin + satır içi ince ilerleme çubuğu + sağda tamamlandı tiki).
-        // Kart yüksekliği bilinçli olarak 166 px'te sabit: EVENT LOG (y=300) ve
-        // sokak ipucu kapsülü bu karta göre konumlanır (StreetLayout.HintRect).
+        // Kart yüksekliği bilinçli olarak 166 px'te sabit: EVENT LOG (y=300) bu
+        // karta göre konumlanır.
         public const float ObjectivesLeft = 26f;
         public const float ObjectivesTop = 128f;
         public const float ObjectivesWidth = 339f;
@@ -148,9 +148,9 @@ namespace HouseEdge.UI
         // --- Sol alt ikon araç çubuğu (380×58 @ 21,1000) ---
         public const float ToolbarLeft = 21f;
         public const float ToolbarTop = 1000f;
-        public const float ToolbarWidth = 380f;
+        public const float ToolbarWidth = 304f;
         public const float ToolbarHeight = 58f;
-        public const int ToolbarItemCount = 5;
+        public const int ToolbarItemCount = 4;
         public const float ToolbarItemWidth = ToolbarWidth / ToolbarItemCount; // 76
         public const float ToolbarIconSize = 30f;
 
@@ -292,18 +292,6 @@ namespace HouseEdge.UI
         {
             return TopLeftRect(SpeedLeft + (SpeedWidth - SpeedPausedWidth) * 0.5f,
                 SpeedTop - SpeedPausedHeight - 2f, SpeedPausedWidth, SpeedPausedHeight);
-        }
-
-        /// <summary>Sokak ipucu krem kapsülü (üst orta, HUD kapsülünün altında).</summary>
-        public static Rect StreetHintRect()
-        {
-            return TopLeftRect(ReferenceWidth * 0.5f - 360f, 114f, 720f, 46f);
-        }
-
-        /// <summary>Sokak gece paneli (sağ alt krem kart 360×128, sağ 21 / alt 22).</summary>
-        public static Rect StreetNightPanelRect()
-        {
-            return TopLeftRect(ReferenceWidth - 21f - 360f, ReferenceHeight - 22f - 128f, 360f, 128f);
         }
 
         /// <summary>Öğretici balonu (varsayılan): sol alt, 860×226, alt 92'de (araç çubuğu üstü).</summary>
@@ -687,18 +675,6 @@ namespace HouseEdge.UI
             if (sceneName == "Venue" || sceneName == "VenueScene") return ToastPlacement.LeftColumn;
             if (sceneName == "CityMap" || sceneName == "CityMapScene") return ToastPlacement.CityMap;
             return ToastPlacement.TopRight;
-        }
-
-        /// <summary>Mekân mini oyun host paneli (1160×800 ortada).</summary>
-        public static Rect MiniGameHostRect()
-        {
-            return TopLeftRect((ReferenceWidth - 1160f) * 0.5f, (ReferenceHeight - 800f) * 0.5f, 1160f, 800f);
-        }
-
-        /// <summary>Sokak mini masa paneli (1180×800 ortada).</summary>
-        public static Rect StreetTableRect()
-        {
-            return TopLeftRect((ReferenceWidth - 1180f) * 0.5f, (ReferenceHeight - 800f) * 0.5f, 1180f, 800f);
         }
 
         /// <summary>İki dikdörtgen pozitif alanla kesişiyor mu (kenara temas etmek serbest).</summary>

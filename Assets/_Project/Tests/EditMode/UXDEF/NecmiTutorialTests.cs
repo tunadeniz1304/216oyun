@@ -24,11 +24,10 @@ namespace HouseEdge.Tests.UXDEF
         {
             List<NecmiTutorialStep> steps = NecmiDialogueCatalog.CreateDefaultSteps();
 
-            Assert.That(steps.Count, Is.EqualTo(11));
+            Assert.That(steps.Count, Is.EqualTo(6));
             string[] ids =
             {
-                "welcome", "pick_spot", "place_bet", "cheat_space", "end_night",
-                "chase_500", "open_map", "get_venue", "table_and_dealer",
+                "welcome", "open_map", "get_venue", "table_and_dealer",
                 "open_night", "read_report"
             };
             for (int i = 0; i < ids.Length; i++)
@@ -39,36 +38,6 @@ namespace HouseEdge.Tests.UXDEF
                 Assert.That(NecmiDialogueCatalog.ParseTrigger(
                     NecmiDialogueCatalog.TriggerKey(steps[i].Trigger)), Is.EqualTo(steps[i].Trigger), ids[i]);
             }
-        }
-
-        [Test]
-        public void TryAdvance_OnlyMatchingTriggerAdvances()
-        {
-            var session = new NecmiTutorialSession(NecmiDialogueCatalog.CreateDefaultSteps());
-
-            Assert.That(session.CurrentStep.Id, Is.EqualTo("welcome"));
-            Assert.That(session.TryAdvance(TutorialTrigger.BetPlaced), Is.False);
-            Assert.That(session.StepIndex, Is.EqualTo(0));
-            Assert.That(session.AdvanceManually(), Is.True);
-            Assert.That(session.CurrentStep.Id, Is.EqualTo("pick_spot"));
-            Assert.That(session.AdvanceManually(), Is.False, "pick_spot is not manual");
-            Assert.That(session.TryAdvance(TutorialTrigger.GameSelected), Is.True);
-            Assert.That(session.CurrentStep.Id, Is.EqualTo("place_bet"));
-        }
-
-        [Test]
-        public void SaveAndRestore_KeepsStepIndexInGameStateFlags()
-        {
-            var state = new GameState();
-            var session = new NecmiTutorialSession(NecmiDialogueCatalog.CreateDefaultSteps());
-            session.AdvanceManually();
-            session.TryAdvance(TutorialTrigger.GameSelected);
-            session.SaveToState(state);
-
-            Assert.That(NecmiTutorialSession.GetFlagInt(state, NecmiTutorialSession.StepFlagKey, -1), Is.EqualTo(2));
-            NecmiTutorialSession restored = NecmiTutorialSession.Restore(state);
-            Assert.That(restored.CurrentStep.Id, Is.EqualTo("place_bet"));
-            Assert.That(NecmiTutorialSession.IsEnabled(state), Is.True);
         }
 
         [Test]
@@ -99,43 +68,16 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
-        public void EvaluateState_StreetHandsThenCheatBaseline()
-        {
-            var state = new GameState();
-            state.NightNumber = 1;
-            var session = new NecmiTutorialSession(
-                NecmiDialogueCatalog.CreateDefaultSteps(), IndexOfStep("pick_spot"));
-
-            Assert.That(session.EvaluateState(state, new BalanceConfigData(), "Street"), Is.False);
-            state.Street.HandsPlayedTonight = 1;
-            Assert.That(session.EvaluateState(state, new BalanceConfigData(), "Street"), Is.True);
-            Assert.That(session.CurrentStep.Id, Is.EqualTo("place_bet"));
-            Assert.That(session.EvaluateState(state, new BalanceConfigData(), "Street"), Is.True);
-            Assert.That(session.CurrentStep.Id, Is.EqualTo("cheat_space"));
-            // Baseline bu adimda yakalandi; ayni sayaclarla ilerlemez.
-            Assert.That(session.EvaluateState(state, new BalanceConfigData(), "Street"), Is.False);
-            state.Career.SuccessfulStreetCheats++;
-            Assert.That(session.EvaluateState(state, new BalanceConfigData(), "Street"), Is.True);
-            Assert.That(session.CurrentStep.Id, Is.EqualTo("end_night"));
-            state.NightNumber++;
-            Assert.That(session.EvaluateState(state, new BalanceConfigData(), "Street"), Is.True);
-            Assert.That(session.CurrentStep.Id, Is.EqualTo("chase_500"));
-        }
-
-        [Test]
-        public void EvaluateState_GoalMapVenueTableNightReport()
+        public void EvaluateState_MapVenueTableNightReport()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
             var state = new GameState();
-            state.Resources.Cash = 499;
+            state.Resources.Cash = 3000;
             var session = new NecmiTutorialSession(
-                NecmiDialogueCatalog.CreateDefaultSteps(), IndexOfStep("chase_500"));
+                NecmiDialogueCatalog.CreateDefaultSteps(), IndexOfStep("open_map"));
 
-            Assert.That(session.EvaluateState(state, catalog.Balance, "Street"), Is.False);
-            state.Resources.Cash = 500;
-            Assert.That(session.EvaluateState(state, catalog.Balance, "Street"), Is.True);
-            Assert.That(session.CurrentStep.Id, Is.EqualTo("open_map"));
-            Assert.That(session.EvaluateState(state, catalog.Balance, "Street"), Is.False);
+            // D-29: $500 sokak hedefi yok; open_map adimi CityMap sahnesinde tamamlanir.
+            Assert.That(session.EvaluateState(state, catalog.Balance, "MainMenu"), Is.False);
             Assert.That(session.EvaluateState(state, catalog.Balance, "CityMap"), Is.True);
             Assert.That(session.CurrentStep.Id, Is.EqualTo("get_venue"));
 
@@ -176,7 +118,7 @@ namespace HouseEdge.Tests.UXDEF
                 Assert.That(step.HintEn, Does.Not.Contain("Got it"), step.Id + " buton adı GOT IT ile aynı büyük harf");
             }
             NecmiTutorialStep welcome = steps.Find(s => s.Id == "welcome");
-            Assert.That(welcome.HintEn, Is.EqualTo("Press GOT IT, then pick a street game."));
+            Assert.That(welcome.HintEn, Is.EqualTo("Press GOT IT, then look at the city map."));
             NecmiTutorialStep report = steps.Find(s => s.Id == "read_report");
             Assert.That(report.HintEn, Does.EndWith("press GOT IT."));
 
@@ -217,6 +159,38 @@ namespace HouseEdge.Tests.UXDEF
             return System.IO.Path.Combine("content", "tutorial", fileName);
         }
 
+
+        [Test]
+        public void TryAdvance_OnlyMatchingTriggerAdvances()
+        {
+            var session = new NecmiTutorialSession(NecmiDialogueCatalog.CreateDefaultSteps());
+
+            Assert.That(session.CurrentStep.Id, Is.EqualTo("welcome"));
+            Assert.That(session.TryAdvance(TutorialTrigger.VenueOwned), Is.False);
+            Assert.That(session.StepIndex, Is.EqualTo(0));
+            Assert.That(session.AdvanceManually(), Is.True);
+            Assert.That(session.CurrentStep.Id, Is.EqualTo("open_map"));
+            Assert.That(session.AdvanceManually(), Is.False, "open_map is not manual");
+            Assert.That(session.TryAdvance(TutorialTrigger.VenueOwned), Is.False);
+            Assert.That(session.TryAdvance(TutorialTrigger.CityMapOpened), Is.True);
+            Assert.That(session.CurrentStep.Id, Is.EqualTo("get_venue"));
+        }
+
+        [Test]
+        public void SaveAndRestore_KeepsStepIndexInGameStateFlags()
+        {
+            var state = new GameState();
+            var session = new NecmiTutorialSession(NecmiDialogueCatalog.CreateDefaultSteps());
+            session.AdvanceManually();
+            session.TryAdvance(TutorialTrigger.CityMapOpened);
+            session.SaveToState(state);
+
+            Assert.That(NecmiTutorialSession.GetFlagInt(state, NecmiTutorialSession.StepFlagKey, -1), Is.EqualTo(2));
+            NecmiTutorialSession restored = NecmiTutorialSession.Restore(state);
+            Assert.That(restored.CurrentStep.Id, Is.EqualTo("get_venue"));
+            Assert.That(NecmiTutorialSession.IsEnabled(state), Is.True);
+        }
+
         [Test]
         public void TryParseSteps_ParsesContentJsonShape()
         {
@@ -224,9 +198,9 @@ namespace HouseEdge.Tests.UXDEF
                 + "{\"id\":\"welcome\",\"trigger\":\"manual_next\","
                 + "\"portrait_id\":\"chr_kara_necmi_portrait_neutral\",\"allow_manual_next\":true,"
                 + "\"text_en\":\"Welcome.\",\"hint_en\":\"Go.\"},"
-                + "{\"id\":\"chase_500\",\"trigger\":\"city_map_goal\","
+                + "{\"id\":\"get_venue\",\"trigger\":\"venue_owned\","
                 + "\"portrait_id\":\"chr_kara_necmi_portrait_serious\",\"allow_manual_next\":false,"
-                + "\"text_en\":\"Reach $500.\",\"hint_en\":\"Earn.\"}]}";
+                + "\"text_en\":\"Buy a venue.\",\"hint_en\":\"Earn.\"}]}";
 
             List<NecmiTutorialStep> steps;
             string error;
@@ -234,7 +208,7 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(steps.Count, Is.EqualTo(2));
             Assert.That(steps[0].Trigger, Is.EqualTo(TutorialTrigger.ManualNext));
             Assert.That(steps[0].AllowManualNext, Is.True);
-            Assert.That(steps[1].Trigger, Is.EqualTo(TutorialTrigger.CityMapGoalReached));
+            Assert.That(steps[1].Trigger, Is.EqualTo(TutorialTrigger.VenueOwned));
             Assert.That(steps[1].PortraitId, Is.EqualTo("chr_kara_necmi_portrait_serious"));
 
             Assert.That(NecmiDialogueCatalog.TryParseSteps("{}", out steps, out error), Is.False);

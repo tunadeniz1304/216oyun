@@ -126,20 +126,13 @@ namespace HouseEdge.Simulation
 
         /// <summary>
         /// Bir mekanin alinabilirlik nedeni. Bos metin = alinabilir.
-        /// Oncelik: harita kilidi > zaten sahip > basamak atlama > nakit.
+        /// Oncelik: zaten sahip > basamak atlama > nakit.
         /// </summary>
         public static string GetLockReasonEn(GameState state, VenueDefinitionData target, IContentCatalog catalog)
         {
             if (state == null || target == null) return "Venue unavailable.";
             BalanceConfigData balance = catalog != null ? catalog.Balance : null;
             VenueInstanceState active = RelocationCalculator.FindActiveVenue(state);
-            int requiredCash = balance != null ? balance.CityMapUnlockCash : 500;
-
-            if (active == null && !BuildCityMapService.IsUnlocked(state, balance))
-            {
-                return "Preview — reach " + FormatCash(requiredCash)
-                    + " on the street to unlock venue purchases.";
-            }
             if (state.Venues != null)
             {
                 for (int i = 0; i < state.Venues.Count; i++)

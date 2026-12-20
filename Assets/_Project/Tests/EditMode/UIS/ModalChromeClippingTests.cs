@@ -47,9 +47,8 @@ namespace HouseEdge.Tests
             {
                 "ShopPanel", "StaffPanel", "ReportPanel", "CardPanel", "RankingPanelRoot",
                 "SettingsPanel", "SummaryPanel", "SlotsPanel",
-                "MiniGameHostPanel", "MiniGamePanel", "TablePanel",
                 "CutscenePanel", "NewspaperPanel", "NewspaperSheet",
-                "PhoneCallPanel", "PhoneSheet", "CaughtPanel"
+                "PhoneCallPanel", "PhoneSheet"
             };
             for (int i = 0; i < blocking.Length; i++)
             {

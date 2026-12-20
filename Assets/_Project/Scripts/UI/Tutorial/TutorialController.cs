@@ -26,7 +26,7 @@ namespace HouseEdge.UI
         public const int OverlaySortingOrder = VenueSorting.UiCanvasOrder + 100;
 
         // FIX-7/FIX-11 (r10): mekân bağlamı ipucu metinleri — mekân planında/gecesinde
-        // sokak/harita adımları yerine kısa, bağlamsal tek satırlık yönlendirmeler.
+        // harita adımları yerine kısa, bağlamsal tek satırlık yönlendirmeler.
         // Boş metin asla gösterilmez; metin yoksa kart tamamen gizlenir.
         public const string VenuePlaceTableBody = "Place your first table from the Plan catalog, then assign a dealer.";
         public const string VenueAssignDealerBody = "Assign a dealer to your open table so guests can sit and play.";
@@ -35,10 +35,6 @@ namespace HouseEdge.UI
         public const string VenueSetupHintBody = "Place your first table from the Plan catalog, then assign a dealer.";
         public const string VenueGenericHintBody = "Tap a table to play, or open the Plan panel to check the night.";
 
-        // HCI18-09: sokak sahnesindeki krem ipucu kapsülünün tek metin kaynağı.
-        // Tutorial açıkken (veya tamamlanmışken) bu statik kapsül gizlenir; yalnız
-        // Ayarlar'da "Kara Necmi tips" kapatıldığında yedek ipucu olarak görünür.
-        public const string StreetHintPillText = "Pick a corner to play.";
         // A11Y18-05: yardımcı tutorial satırı krem üzerinde ≥4.5:1 (ölçülen Ink600
         // ince glifte 3.4–4.0'a düşüyordu; bu koyu ton ~8:1).
         public static readonly Color TutorialHintColor = UiTheme.Hex("3B495A");
@@ -56,11 +52,6 @@ namespace HouseEdge.UI
         public const float SkipButtonHeight = 44f;
         public const float CompactButtonWidth = 152f;
         public const float CompactButtonHeight = 44f;
-
-        public static bool ShouldShowStreetHintPill(bool streetScene, bool disabledInSettings, bool bubbleVisible)
-        {
-            return streetScene && disabledInSettings && !bubbleVisible;
-        }
 
         // FIX-17 (BUG-R10-07 kök nedeni): TMP'de maxVisibleLines = 0 "hiç satır
         // görünmez" demektir (karakter köşeleri sıfıra çekilir, gövde tamamen
@@ -134,29 +125,10 @@ namespace HouseEdge.UI
                     body = VenuePlanHintBody;
                 return;
             }
-            // V65: Night 2 hedef adımı ("$500 harita") tam genişlik diyalog yerine
-            // kompakt, kapatılabilir ipucu kartı olarak kalır.
-            if (IsCompactStreetStep(sceneName, step))
-            {
-                venueCompact = true;
-                hint = "";
-            }
         }
 
-        public const string StreetGoalStepId = "chase_500";
-
-        /// <summary>Night 2 "$500 hedef" adımı sokakta kompakt kart olarak gösterilir.</summary>
-        public static bool IsCompactStreetStep(string sceneName, NecmiTutorialStep step)
-        {
-            return sceneName == SceneNames.Street && step != null && step.Id == StreetGoalStepId;
-        }
-
-        /// <summary>Kompakt sokak ipucu GOT IT ile kapatılabilir (ilerleme durumu değişmez).</summary>
-        public static bool CompactHintDismissible(string sceneName, NecmiTutorialStep step)
-        {
-            return IsCompactStreetStep(sceneName, step);
-        }
-
+        /// <summary>compactDismissible: kompakt kart GOT IT ile kapatilabilir mi (D-29 sonrasi
+        /// varsayilan adimlarda yok; JSON adimlari icin korunur).</summary>
         public static bool ShowNextButtonFor(NecmiTutorialStep step, bool compact, bool compactDismissible)
         {
             if (step == null) return false;
@@ -203,8 +175,6 @@ namespace HouseEdge.UI
         private GameState _boundState;
         private NightController _nightController;
         private NightFlow _flow;
-        private StreetPlayPanel _streetPanel;
-        private MiniGamePlayerHost _host;
         private NightReportPanel _nightReport;
         private CutscenePlayer _cutscene;
         private DecisionEventCard _decisionCard;
@@ -219,7 +189,6 @@ namespace HouseEdge.UI
         private Transform _modalScope;
         private bool _evaluating;
         private float _pollTimer;
-        private string _dismissedStepId = "";
 
         private GameObject _overlayRoot;
         private GameObject _bubbleRoot;
@@ -259,7 +228,6 @@ namespace HouseEdge.UI
 
             if (_session == null) _session = GameSession.Instance;
             if (_nightController == null) ResolveNightController();
-            if (_streetPanel == null) ResolveStreetPanel();
             EnsureTutorialFromState();
             EvaluateNow();
             RefreshBubble();
@@ -302,49 +270,6 @@ namespace HouseEdge.UI
                 _session.MilestoneCompleted += OnMilestoneCompleted;
             }
             ResolveNightController();
-            ResolveStreetPanel();
-        }
-
-        // UX-B sokak olayları: nokta seçimi / bahisle el başlama / hile denemesi
-        // (EvaluateState yoklaması yedek olarak sürer; olaylar adımı anında ilerletir).
-        private void ResolveStreetPanel()
-        {
-            if (_streetPanel == null)
-            {
-                _streetPanel = FindAnyObjectByType<StreetPlayPanel>(FindObjectsInactive.Include);
-            }
-            if (_streetPanel == null) return;
-
-            _streetPanel.SpotSelected -= OnStreetSpotSelected;
-            _streetPanel.SpotSelected += OnStreetSpotSelected;
-            _streetPanel.BetPlaced -= OnStreetBetPlaced;
-            _streetPanel.BetPlaced += OnStreetBetPlaced;
-            _streetPanel.CheatAttempted -= OnStreetCheatAttempted;
-            _streetPanel.CheatAttempted += OnStreetCheatAttempted;
-        }
-
-        private void UnsubscribeStreetPanel()
-        {
-            if (_streetPanel == null) return;
-            _streetPanel.SpotSelected -= OnStreetSpotSelected;
-            _streetPanel.BetPlaced -= OnStreetBetPlaced;
-            _streetPanel.CheatAttempted -= OnStreetCheatAttempted;
-            _streetPanel = null;
-        }
-
-        private void OnStreetSpotSelected(GameKind kind)
-        {
-            Advance(TutorialTrigger.GameSelected);
-        }
-
-        private void OnStreetBetPlaced(int bet)
-        {
-            Advance(TutorialTrigger.BetPlaced);
-        }
-
-        private void OnStreetCheatAttempted()
-        {
-            Advance(TutorialTrigger.CheatAttempted);
         }
 
         private void UnsubscribeAll()
@@ -356,7 +281,6 @@ namespace HouseEdge.UI
                 _session.MilestoneCompleted -= OnMilestoneCompleted;
             }
             UnsubscribeNight();
-            UnsubscribeStreetPanel();
         }
 
         private void ResolveNightController()
@@ -369,8 +293,6 @@ namespace HouseEdge.UI
 
             _nightController.NightFinished -= OnVenueNightFinished;
             _nightController.NightFinished += OnVenueNightFinished;
-            _nightController.StreetNightFinished -= OnStreetNightFinished;
-            _nightController.StreetNightFinished += OnStreetNightFinished;
 
             NightFlow flow = _nightController.Flow;
             if (flow != null && !ReferenceEquals(flow, _flow))
@@ -381,8 +303,6 @@ namespace HouseEdge.UI
                 _flow.PhaseChanged += OnFlowPhaseChanged;
                 _flow.NightCompleted -= OnFlowNightCompleted;
                 _flow.NightCompleted += OnFlowNightCompleted;
-                _flow.StreetNightCompleted -= OnFlowStreetCompleted;
-                _flow.StreetNightCompleted += OnFlowStreetCompleted;
             }
         }
 
@@ -391,7 +311,6 @@ namespace HouseEdge.UI
             if (_nightController != null)
             {
                 _nightController.NightFinished -= OnVenueNightFinished;
-                _nightController.StreetNightFinished -= OnStreetNightFinished;
             }
             UnsubscribeFlow();
         }
@@ -401,7 +320,6 @@ namespace HouseEdge.UI
             if (_flow == null) return;
             _flow.PhaseChanged -= OnFlowPhaseChanged;
             _flow.NightCompleted -= OnFlowNightCompleted;
-            _flow.StreetNightCompleted -= OnFlowStreetCompleted;
             _flow = null;
         }
 
@@ -433,19 +351,9 @@ namespace HouseEdge.UI
             Advance(TutorialTrigger.ReportShown);
         }
 
-        private void OnFlowStreetCompleted(StreetNightReport report)
-        {
-            Advance(TutorialTrigger.NightEnded);
-        }
-
         private void OnVenueNightFinished(NightReport report)
         {
             Advance(TutorialTrigger.ReportShown);
-        }
-
-        private void OnStreetNightFinished(StreetNightReport report)
-        {
-            Advance(TutorialTrigger.NightEnded);
         }
 
         private void HandlePhaseChanged(NightPhase next)
@@ -482,7 +390,6 @@ namespace HouseEdge.UI
             if (!force && _tutorial != null && ReferenceEquals(_boundState, state)) return;
 
             _boundState = state;
-            _dismissedStepId = "";
             if (_tutorial != null) _tutorial.Changed -= OnTutorialChanged;
             _tutorial = NecmiTutorialSession.Restore(state, LoadStepsCached());
             // Ayarlarda kapatma yalnizca balonu gizler (RefreshBubble);
@@ -563,13 +470,6 @@ namespace HouseEdge.UI
             EnsureTutorialFromState();
             string sceneName = SceneManager.GetActiveScene().name;
             NecmiTutorialStep step = _tutorial != null ? _tutorial.CurrentStep : null;
-            if (step != null && IsCompactStreetStep(sceneName, step) && !step.AllowManualNext)
-            {
-                // V65: kompakt Night 2 ipucu kapatılır; adım $500'e ulaşılınca ilerler.
-                _dismissedStepId = step.Id;
-                RefreshBubble();
-                return;
-            }
             if (_tutorial != null && _tutorial.AdvanceManually()) SaveProgress();
             RefreshBubble();
         }
@@ -629,8 +529,7 @@ namespace HouseEdge.UI
             if (_bubbleRoot == null) return;
             GameState state = CurrentState();
             string sceneName = SceneManager.GetActiveScene().name;
-            bool approvedScene = sceneName == SceneNames.Street
-                || sceneName == SceneNames.CityMap
+            bool approvedScene = sceneName == SceneNames.CityMap
                 || sceneName == SceneNames.Venue;
             NecmiTutorialStep step = _tutorial != null ? _tutorial.CurrentStep : null;
             bool hasStep = state != null && step != null;
@@ -665,15 +564,11 @@ namespace HouseEdge.UI
                 ResolveBubbleText(sceneName, step, phase, out body, out hint, out venueCompact);
             }
             bool hasText = !string.IsNullOrEmpty(body) || !string.IsNullOrEmpty(hint);
-            bool compactDismissible = sceneName != SceneNames.Venue && CompactHintDismissible(sceneName, step);
-            bool dismissed = step != null && !string.IsNullOrEmpty(_dismissedStepId)
-                && _dismissedStepId == step.Id && compactDismissible;
+            bool compactDismissible = false;
             bool disabledInSettings = IsDisabledInSettings;
             bool show = ShouldShowBubble(approvedScene, hasStep,
-                _tutorial != null && _tutorial.IsComplete, disabledInSettings, enabled, blocking, hasText)
-                && !dismissed;
+                _tutorial != null && _tutorial.IsComplete, disabledInSettings, enabled, blocking, hasText);
             _bubbleRoot.SetActive(show);
-            ApplyStreetHintPill(sceneName == SceneNames.Street, disabledInSettings, show);
             if (!show) return;
 
             Sprite portrait = ResolvePortrait(step.PortraitId);
@@ -702,16 +597,6 @@ namespace HouseEdge.UI
             // modal varsa (rapor, karar, gazete, host, duraklatma...) balon gizli.
             if (_modalScope == null) ResolveModalScope();
             if (_modalScope != null && NarrativeModalChrome.IsAnyBlockingModalOpen(_modalScope)) return true;
-            if (_streetPanel == null) ResolveStreetPanel();
-            if (_streetPanel != null)
-            {
-                StreetMiniTableView table = _streetPanel.GetComponentInChildren<StreetMiniTableView>(true);
-                if (table != null && table.IsTableOpen) return true;
-                Transform caught = _streetPanel.transform.Find("CaughtPanel");
-                if (caught != null && caught.gameObject.activeInHierarchy) return true;
-            }
-            if (_host == null) _host = FindAnyObjectByType<MiniGamePlayerHost>(FindObjectsInactive.Include);
-            if (_host != null && _host.IsOpen) return true;
             if (_cutscene == null) _cutscene = FindAnyObjectByType<CutscenePlayer>(FindObjectsInactive.Include);
             if (_cutscene != null && _cutscene.IsPlaying) return true;
             if (_nightReport == null) _nightReport = FindAnyObjectByType<NightReportPanel>(FindObjectsInactive.Include);
@@ -741,30 +626,6 @@ namespace HouseEdge.UI
                 if (detailCard == null || detailCard.activeInHierarchy) return true;
             }
             return false;
-        }
-
-        /// <summary>
-        /// HCI18-09: statik "Pick a corner to play." kapsülü tutorial balonuyla aynı
-        /// talimatı tekrar etmesin; tutorial aktifken/tamamlanmışken gizlenir. Yalnız
-        /// Ayarlar'da ipuçları kapatıldığında yedek olarak görünür.
-        /// </summary>
-        private void ApplyStreetHintPill(bool streetScene, bool disabledInSettings, bool bubbleVisible)
-        {
-            if (_streetPanel == null) return;
-            bool show = ShouldShowStreetHintPill(streetScene, disabledInSettings, bubbleVisible);
-            Transform root = _streetPanel.transform;
-            Transform pill = root.Find("HintPill");
-            Transform text = root.Find("HintText");
-            if (pill != null && pill.gameObject.activeSelf != show) pill.gameObject.SetActive(show);
-            if (text != null)
-            {
-                if (show)
-                {
-                    TextMeshProUGUI label = text.GetComponent<TextMeshProUGUI>();
-                    if (label != null) label.text = StreetHintPillText;
-                }
-                if (text.gameObject.activeSelf != show) text.gameObject.SetActive(show);
-            }
         }
 
         private void ResolveModalScope()

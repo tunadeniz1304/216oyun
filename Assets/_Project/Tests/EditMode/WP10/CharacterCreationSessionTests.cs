@@ -153,10 +153,10 @@ namespace HouseEdge.Tests.WP10
     public class CharacterPerkCatalogTests
     {
         [Test]
-        public void ExamplePerks_HaveSixMasterPerks()
+        public void ExamplePerks_HaveFiveMasterPerks_NoGamblingPerk()
         {
             var perks = CharacterPerkCatalog.CreateExamplePerks();
-            Assert.That(perks.Count, Is.EqualTo(6));
+            Assert.That(perks.Count, Is.EqualTo(5));
 
             var codes = new System.Collections.Generic.HashSet<string>();
             foreach (PerkDefinitionData perk in perks)
@@ -168,6 +168,9 @@ namespace HouseEdge.Tests.WP10
 
             Assert.That(codes.Contains("bargain_hunter"), Is.True);
             Assert.That(codes.Contains("police_friend"), Is.True);
+            // PT19-01: kumarla ilgili tek perk (mini oyun bahis limiti) kaldirildi.
+            Assert.That(codes.Contains("daredevil"), Is.False);
+            Assert.That(CharacterPerkCatalog.GetByCode("daredevil"), Is.Null);
         }
 
         [Test]

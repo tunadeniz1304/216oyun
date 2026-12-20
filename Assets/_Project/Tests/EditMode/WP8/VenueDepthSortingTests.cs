@@ -270,17 +270,17 @@ namespace HouseEdge.Tests.WP8
             // Önce örnek duvarın salonu gerçekten örteceğini doğrula.
             var rooms = new[]
             {
-                new RoomLayout(RoomKind.MainHall, "main_hall", 0, 0, 10, 8),
-                new RoomLayout(RoomKind.FrontParavan, "front_paravan", 2, 8, 5, 4)
+                new RoomLayout(RoomKind.MainHall, "main_hall", 0, 0, 10, 10),
+                new RoomLayout(RoomKind.FrontParavan, "front_paravan", 2, 10, 5, 4)
             };
             var frontWall = new VenueWallRun
             {
-                RoomIndex = 1, Room = RoomKind.FrontParavan, Left = true, GridX = 2, GridY = 8, Length = 4
+                RoomIndex = 1, Room = RoomKind.FrontParavan, Left = true, GridX = 2, GridY = 10, Length = 4
             };
-            Assert.IsTrue(IsOccludedBy(frontWall, 0, 7));
+            Assert.IsTrue(IsOccludedBy(frontWall, 0, 9));
             var pieces = VenueRoomRenderer.WallPieceSortingOrders(frontWall);
             Assert.IsNotEmpty(pieces);
-            foreach (int piece in pieces) Assert.Less(HighestContentOrder(rooms[0], 0, 7), piece);
+            foreach (int piece in pieces) Assert.Less(HighestContentOrder(rooms[0], 0, 9), piece);
 
             var layouts = new List<RoomLayout[]> { rooms };
             foreach (VenueTier tier in AllTiers) layouts.Add(VenueLayoutDefaults.GetLayout(tier).Rooms);

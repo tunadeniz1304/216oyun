@@ -69,18 +69,6 @@ namespace HouseEdge.Tests
         }
 
         [Test]
-        public void StreetMode_GeneratesNoCandidates()
-        {
-            GameState state = StaffTestStateFactory.MakeVenueState(VenueTier.Tier1, RoomKind.MainHall);
-            state.CurrentMode = NightMode.Street;
-
-            IReadOnlyList<StaffCandidateState> candidates =
-                new StaffGenerator().GenerateCandidates(state, new StaffTestCatalog(), new StaffTestRandom(5), 3);
-
-            Assert.AreEqual(0, candidates.Count);
-        }
-
-        [Test]
         public void Tier1_OnlyWave1RolesWithoutBarRoom()
         {
             GameState state = StaffTestStateFactory.MakeVenueState(VenueTier.Tier1, RoomKind.MainHall);

@@ -23,7 +23,6 @@ namespace HouseEdge.Editor
         private static readonly string[] SceneNames =
         {
             "MainMenu",
-            "Street",
             "CityMap",
             "Venue",
             "CareerSummary"

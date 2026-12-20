@@ -349,10 +349,10 @@ namespace HouseEdge.Tests.RP3
             Assert.IsFalse(NarrativeModalCoordinator.Shared.IsActive(decision));
         }
 
-        // QA r18: Street girisinde dusuk kasa (< $100) Necmi telefonu acikken
-        // ShowStreet raporu kuyruga girer; telefon kapaninca pompa raporu acar.
+        // QA r18: Necmi telefonu acikken gece raporu
+        // kuyruga girer; telefon kapaninca pompa raporu acar.
         [Test]
-        public void ExternalPhoneModal_QueuesStreetReport_AndPumpOpensItWhenPhoneCloses()
+        public void ExternalPhoneModal_QueuesNightReport_AndPumpOpensItWhenPhoneCloses()
         {
             NarrativeModalCoordinator coordinator = NarrativeModalCoordinator.Shared;
             var scope = new GameObject("QA18PhoneScope");
@@ -372,7 +372,7 @@ namespace HouseEdge.Tests.RP3
                         && NarrativeModalChrome.IsAnyBlockingModalOpen(scope.transform, report);
                 };
                 int showCalls = 0;
-                bool requested = coordinator.RequestShow(reportOwner, "street_night_report",
+                bool requested = coordinator.RequestShow(reportOwner, "venue_night_report",
                     blockedByPhone, delegate
                     {
                         showCalls++;
@@ -400,16 +400,16 @@ namespace HouseEdge.Tests.RP3
             }
         }
 
-        // QA r18: acik TablePanel (mini masa) raporu engeller; MiniTableRoot
+        // QA r18: acik ShopPanel (tam ekran modal) raporu engeller; kok
         // pasifken (masa kapali) engellemez ve bekleyen rapor acilir.
         [Test]
         public void ActiveTableModal_BlocksReport_InactiveTableRootDoesNot()
         {
             NarrativeModalCoordinator coordinator = NarrativeModalCoordinator.Shared;
             var scope = new GameObject("QA18TableScope");
-            var tableRoot = new GameObject("MiniTableRoot", typeof(RectTransform));
+            var tableRoot = new GameObject("ShopRoot", typeof(RectTransform));
             tableRoot.transform.SetParent(scope.transform, false);
-            var tablePanel = new GameObject("TablePanel", typeof(RectTransform), typeof(Image));
+            var tablePanel = new GameObject("ShopPanel", typeof(RectTransform), typeof(Image));
             tablePanel.transform.SetParent(tableRoot.transform, false);
             tablePanel.GetComponent<Image>().color = Color.white;
             var report = new GameObject(NarrativeModalChrome.ReportRootName);
@@ -423,7 +423,7 @@ namespace HouseEdge.Tests.RP3
                     return NarrativeModalChrome.IsAnyBlockingModalOpen(scope.transform, report);
                 };
                 int showCalls = 0;
-                bool requested = coordinator.RequestShow(reportOwner, "street_night_report",
+                bool requested = coordinator.RequestShow(reportOwner, "venue_night_report",
                     blockedByTable, delegate
                     {
                         showCalls++;
@@ -434,7 +434,7 @@ namespace HouseEdge.Tests.RP3
                 Assert.AreEqual(1, coordinator.PendingCountFor(reportOwner));
                 Assert.IsFalse(report.activeSelf);
 
-                // Masa kapanir (StreetPlayPanel.OnCloseTableClicked / OnEndNightClicked Hide).
+                // Modal kapanir.
                 tableRoot.SetActive(false);
                 Assert.IsTrue(coordinator.Pump(), "masa kapaninca rapor acilmali");
                 Assert.AreEqual(1, showCalls);

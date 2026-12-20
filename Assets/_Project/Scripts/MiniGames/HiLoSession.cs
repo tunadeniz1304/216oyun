@@ -25,16 +25,6 @@ namespace HouseEdge.MiniGames
     /// </summary>
     public static class HiLoMath
     {
-        // BAL18-01: sokak Hi-Lo'su en fazla 2 adım oynanır (2. doğru tahminde zorunlu
-        // Cash Out). 2 adımlık toplam RTP hedefi %105'tir; adım kenarı bu yüzden
-        // (1 - e)^2 = 1,05 olacak şekilde kalibre edilir: e = 1 - sqrt(1,05) ≈ -0,0247
-        // (tek adımda RTP ≈ %102,47, iki adımda tam %105). Böylece eski sınırsız
-        // zincirdeki (1,05)^k büyümesi (k=3 → %116) ortadan kalkar.
-        public const int StreetStandardMaxCorrectGuesses = 2;
-        public const float StreetStandardTargetRtp = 1.05f;
-        public static readonly float StreetStandardStepHouseEdge =
-            1f - (float)System.Math.Sqrt(StreetStandardTargetRtp);
-
         /// <summary>Counts remaining cards per rank. <paramref name="rankCounts"/> is indexed 1..13 (index 0 unused).</summary>
         public static int CountCards(int[] rankCounts)
         {
@@ -119,8 +109,6 @@ namespace HouseEdge.MiniGames
         private float _houseEdge = 0.05f;
         private bool _tieLoses = true;
         private float _multiplier = 1f;
-        private int _maxCorrectGuesses;
-        private CardState? _riggedNextCard;
 
         /// <param name="definition">Game definition; null or missing variants fall back to MiniGameDefaults.HiLo().</param>
         /// <param name="riggedDrawOrder">
@@ -140,39 +128,11 @@ namespace HouseEdge.MiniGames
 
         public int CorrectGuesses { get; private set; }
 
-        /// <summary>0 = sınırsız (mekân varyantları); street_standard için 2 (BAL18-01).</summary>
-        public int MaxCorrectGuesses => _maxCorrectGuesses;
-
         public bool TieLoses => _tieLoses;
 
         public float HouseEdge => _houseEdge;
 
         public int RemainingCardCount => _remaining.Count;
-
-        /// <summary>Sokak hilesiyle kilitlenen sıradaki kart (henüz çekilmedi); yoksa null.</summary>
-        public CardState? RiggedNextCard { get { return _riggedNextCard; } }
-
-        /// <summary>
-        /// Sokak hilesi (H-05): sıradaki çekilişi mevcut kartın üstünde (veya altında)
-        /// bir kartla kilitler. Destede o yönde kart yoksa değiştirmez ve false döner.
-        /// Kilitleme, kartın desteden çıkarılmasıdır; aynı kart iki kez çekilemez.
-        /// </summary>
-        public bool TryRigNextCardTowards(bool higher)
-        {
-            if (State != MiniGameSessionState.AwaitingAction) return false;
-            if (_riggedDrawOrder != null && _remaining.Count == 0) return false;
-            EnsureRemainingForGuess();
-            for (int i = 0; i < _remaining.Count; i++)
-            {
-                int rank = _remaining[i].Rank;
-                bool fits = higher ? rank > CurrentCard.Rank : rank < CurrentCard.Rank;
-                if (!fits) continue;
-                _riggedNextCard = _remaining[i];
-                _remaining.RemoveAt(i);
-                return true;
-            }
-            return false;
-        }
 
         public override float CurrentMultiplier => _multiplier;
 
@@ -193,20 +153,12 @@ namespace HouseEdge.MiniGames
             {
                 if (State != MiniGameSessionState.AwaitingAction) return new List<MiniGameActionDefinition>();
                 // İmkânsız taraf (ör. A üstünde LOWER) hiç aksiyon olarak sunulmaz;
-                // %0 / x1.00 butonu ne sokakta ne mekânda oluşur.
+                // %0 / x1.00 butonu oluşmaz.
                 bool highEnabled;
                 bool lowEnabled;
-                if (_riggedNextCard.HasValue)
-                {
-                    highEnabled = _riggedNextCard.Value.Rank > CurrentCard.Rank;
-                    lowEnabled = _riggedNextCard.Value.Rank < CurrentCard.Rank;
-                }
-                else
-                {
-                    var probs = CurrentProbabilities;
-                    highEnabled = probs.PHigh > 0f;
-                    lowEnabled = probs.PLow > 0f;
-                }
+                var probs = CurrentProbabilities;
+                highEnabled = probs.PHigh > 0f;
+                lowEnabled = probs.PLow > 0f;
                 return new List<MiniGameActionDefinition>
                 {
                     ActionDef(MiniGameActionIds.GuessHigh, "Higher", enabled: highEnabled),
@@ -224,15 +176,10 @@ namespace HouseEdge.MiniGames
             _houseEdge = variant != null ? MiniGameHelpers.ClampHouseEdge(variant.HouseEdge) : 0.05f;
             _tieLoses = !isPushVariant;
             // Per-guess RTP: cashing out after the first correct guess returns (1 - HE) in expectation.
-            // Sokak varyantında adım kenarı 2 adımda %105 verecek şekilde kalibre edilir;
-            // ikinci doğru tahminde el otomatik Cash Out ile kapanır (BAL18-01).
             TargetRtp = 1f - _houseEdge;
-            _maxCorrectGuesses = ruleVariantId == MiniGameVariantIds.HiLoStreetStandard
-                ? HiLoMath.StreetStandardMaxCorrectGuesses : 0;
 
             _multiplier = 1f;
             CorrectGuesses = 0;
-            _riggedNextCard = null;
             _remaining = _riggedDrawOrder != null
                 ? new List<CardState>(_riggedDrawOrder)
                 : HiLoMath.BuildDeck();
@@ -274,13 +221,6 @@ namespace HouseEdge.MiniGames
 
             _multiplier *= guessHigh ? probs.FactorHigh : probs.FactorLow;
             CorrectGuesses++;
-            if (_maxCorrectGuesses > 0 && CorrectGuesses >= _maxCorrectGuesses)
-            {
-                // BAL18-01: sokak Hi-Lo'su 2 adım tavanına ulaştı; zorunlu Cash Out.
-                int gross = MiniGameHelpers.RoundGross(Bet * (double)_multiplier);
-                Resolve(MiniGameOutcome.CashedOut, gross, MiniGameEndReasonCodes.CashOut);
-                return;
-            }
             // Round continues: next guess is against the newly shown card.
         }
 
@@ -296,12 +236,6 @@ namespace HouseEdge.MiniGames
 
         private CardState DrawNext()
         {
-            if (_riggedNextCard.HasValue)
-            {
-                CardState rigged = _riggedNextCard.Value;
-                _riggedNextCard = null;
-                return rigged;
-            }
             if (_riggedDrawOrder != null)
             {
                 if (_remaining.Count == 0)

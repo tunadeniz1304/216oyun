@@ -1,3 +1,4 @@
+using System;
 using HouseEdge.Core.Contracts;
 using HouseEdge.UI;
 using NUnit.Framework;
@@ -178,6 +179,69 @@ namespace HouseEdge.Tests.RP3
                 "gece sırasında tekrar açılamaz");
             Assert.IsFalse(PlanPanelController.SideOpenNightEnabled(NightPhase.DecisionEvent, true, false));
             Assert.IsFalse(PlanPanelController.SideOpenNightEnabled(NightPhase.Report, true, false));
+        }
+
+        // M01-QA-03: katlama tercihi yalnız kaydedildiği oyun durumunda (GameState) geçerli;
+        // yeni oyun/yükleme/önceki Play oturumu sızıntısı PLAN panelini katlı açmamalı.
+        [Test]
+        public void SessionCollapsePreference_IsDiscardedForANewGameState()
+        {
+            PlanPanelController.ResetSessionCollapseForTests();
+            try
+            {
+                var oldGame = new GameState();
+                var newGame = new GameState();
+                PlanPanelController.RememberSessionCollapsePreference(false, oldGame);
+                Assert.IsTrue(PlanPanelController.SessionHasCollapsePreference);
+                Assert.IsTrue(PlanPanelController.SessionCollapsedPreference);
+
+                Assert.IsFalse(PlanPanelController.DiscardStaleSessionCollapsePreference(oldGame),
+                    "ayni oyunda (sahne degisimi) tercih korunur");
+                Assert.IsTrue(PlanPanelController.SessionHasCollapsePreference);
+                Assert.IsFalse(PlanPanelController.InitialPanelExpanded(NightPhase.Plan,
+                    PlanPanelController.SessionCollapsedPreference, PlanPanelController.SessionHasCollapsePreference));
+
+                Assert.IsTrue(PlanPanelController.DiscardStaleSessionCollapsePreference(newGame),
+                    "yeni oyun durumunda eski tercih silinir");
+                Assert.IsFalse(PlanPanelController.SessionHasCollapsePreference);
+                Assert.IsFalse(PlanPanelController.SessionCollapsedPreference);
+                Assert.IsTrue(PlanPanelController.InitialPanelExpanded(NightPhase.Plan,
+                    PlanPanelController.SessionCollapsedPreference, PlanPanelController.SessionHasCollapsePreference),
+                    "yeni oyunda PLAN paneli acik baslar");
+                GC.KeepAlive(oldGame);
+                GC.KeepAlive(newGame);
+            }
+            finally
+            {
+                PlanPanelController.ResetSessionCollapseForTests();
+            }
+        }
+
+        [Test]
+        public void SessionCollapsePreference_WithoutOwnerOrWithNullState_NeverSticks()
+        {
+            PlanPanelController.ResetSessionCollapseForTests();
+            try
+            {
+                Assert.IsFalse(PlanPanelController.DiscardStaleSessionCollapsePreference(new GameState()),
+                    "tercih yokken silinecek bir sey yok");
+
+                // Sahip bilinmeden kaydedilen tercih (oturum yok) herhangi bir gercek oyunda gecersizdir.
+                PlanPanelController.RememberSessionCollapsePreference(false, null);
+                Assert.IsTrue(PlanPanelController.DiscardStaleSessionCollapsePreference(new GameState()));
+                Assert.IsFalse(PlanPanelController.SessionHasCollapsePreference);
+
+                // Tercih acik (expanded=true) da kaydedilir ve ayni sekilde silinir.
+                var game = new GameState();
+                PlanPanelController.RememberSessionCollapsePreference(true, game);
+                Assert.IsFalse(PlanPanelController.SessionCollapsedPreference);
+                Assert.IsTrue(PlanPanelController.DiscardStaleSessionCollapsePreference(new GameState()));
+                GC.KeepAlive(game);
+            }
+            finally
+            {
+                PlanPanelController.ResetSessionCollapseForTests();
+            }
         }
     }
 }

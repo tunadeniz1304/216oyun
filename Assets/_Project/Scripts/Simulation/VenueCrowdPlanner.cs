@@ -285,7 +285,13 @@ namespace HouseEdge.Simulation
             }
         }
 
-        public static VenueCrowdPlan BuildPlan(VenueNightSnapshot snapshot, int desiredCustomers, int nightNumber, bool nightOpen)
+        /// <param name="confineStaffToRooms">
+        /// M13-D (M13-QA-01): true ise oda dışına düşen personel (garson/barmen/krupiye) en yakın boş oda
+        /// hücresine alınır. Yalnız GridKit tek ana salon çiziminde true verilir (alçak duvar, oda dışı
+        /// görünür); eski çizimde false kalır ve konumlar bire bir aynıdır.
+        /// </param>
+        public static VenueCrowdPlan BuildPlan(VenueNightSnapshot snapshot, int desiredCustomers, int nightNumber,
+            bool nightOpen, bool confineStaffToRooms = false)
         {
             var plan = new VenueCrowdPlan();
             plan.Slots = BuildSlots(snapshot);
@@ -356,6 +362,7 @@ namespace HouseEdge.Simulation
             plan.VisibleCustomerCount = plan.Customers.Count;
             plan.QueuedCustomerCount = desired - plan.VisibleCustomerCount;
             plan.Staff = BuildStaffAssignments(snapshot, plan.Slots, floor.Entrance);
+            if (confineStaffToRooms) ConfineStaffToRooms(plan.Staff, plan.Slots, floor);
             plan.TableStatuses = BuildTableStatuses(plan.Slots, nightOpen);
             return plan;
         }
@@ -671,7 +678,7 @@ namespace HouseEdge.Simulation
                 info.Status = status;
                 info.Glyph = StatusGlyph(status);
                 info.WorldX = slot.CenterX;
-                info.WorldY = slot.CenterY + 0.95f;
+                info.WorldY = slot.CenterY + VenueWorldScale.Scaled(0.95f);
                 info.SortingOrder = VenueSorting.BalloonOrder(VenueSorting.ItemOrder(slot.FootprintSortingOrder));
                 result.Add(info);
             }
@@ -709,7 +716,7 @@ namespace HouseEdge.Simulation
                 dealerAssignment.AnchorKind = VenueStaffAnchorKind.DealerTable;
                 dealerAssignment.PlacementId = slot.PlacementId;
                 dealerAssignment.OffsetX = 0f;
-                dealerAssignment.OffsetY = 0.62f;
+                dealerAssignment.OffsetY = VenueWorldScale.Scaled(0.62f);
                 dealerAssignment.WorldX = slot.CenterX + dealerAssignment.OffsetX;
                 dealerAssignment.WorldY = slot.CenterY + dealerAssignment.OffsetY;
                 dealerAssignment.SortingOrder = VenueSorting.PersonOrder(slot.FootprintSortingOrder, -2);
@@ -739,7 +746,7 @@ namespace HouseEdge.Simulation
                     dealerAssignment.AnchorKind = VenueStaffAnchorKind.DealerTable;
                     dealerAssignment.PlacementId = slot.PlacementId;
                     dealerAssignment.OffsetX = 0f;
-                    dealerAssignment.OffsetY = 0.62f;
+                    dealerAssignment.OffsetY = VenueWorldScale.Scaled(0.62f);
                     dealerAssignment.WorldX = slot.CenterX + dealerAssignment.OffsetX;
                     dealerAssignment.WorldY = slot.CenterY + dealerAssignment.OffsetY;
                     dealerAssignment.SortingOrder = VenueSorting.PersonOrder(slot.FootprintSortingOrder, -2);
@@ -752,11 +759,11 @@ namespace HouseEdge.Simulation
                     {
                         assignment.AnchorKind = VenueStaffAnchorKind.Bar;
                         assignment.PlacementId = barSlot.PlacementId;
-                        float side = bartenders % 2 == 0 ? 0.85f : -0.85f;
+                        float side = VenueWorldScale.Scaled(bartenders % 2 == 0 ? 0.85f : -0.85f);
                         assignment.OffsetX = side;
-                        assignment.OffsetY = 0.25f;
+                        assignment.OffsetY = VenueWorldScale.Scaled(0.25f);
                         assignment.WorldX = barSlot.CenterX + side;
-                        assignment.WorldY = barSlot.CenterY + 0.25f;
+                        assignment.WorldY = barSlot.CenterY + VenueWorldScale.Scaled(0.25f);
                         assignment.SortingOrder = VenueSorting.PersonOrder(barSlot.FootprintSortingOrder, 1);
                     }
                     else
@@ -779,9 +786,9 @@ namespace HouseEdge.Simulation
                     {
                         assignment.AnchorKind = VenueStaffAnchorKind.Bar;
                         assignment.PlacementId = anchor.PlacementId;
-                        float side = waiters % 2 == 0 ? -0.85f : 0.85f;
+                        float side = VenueWorldScale.Scaled(waiters % 2 == 0 ? -0.85f : 0.85f);
                         assignment.OffsetX = side;
-                        assignment.OffsetY = barSlot != null ? 0.25f : -1.05f;
+                        assignment.OffsetY = VenueWorldScale.Scaled(barSlot != null ? 0.25f : -1.05f);
                         assignment.WorldX = anchor.CenterX + side;
                         assignment.WorldY = anchor.CenterY + assignment.OffsetY;
                         assignment.SortingOrder = VenueSorting.PersonOrder(anchor.FootprintSortingOrder, 2);
@@ -801,6 +808,86 @@ namespace HouseEdge.Simulation
                 // Diğer roller görsel kalabalığa eklenmez (kapı/kasa sahnesi ayrı paketlerin konusu).
             }
             return result;
+        }
+
+        /// <summary>
+        /// M13-QA-01: personel çapaları (bar yanı ±0,85, krupiye masa arkası +0,62) duvara bitişik eşyada
+        /// oda dışına düşer. Oda dışındaki her personel, eşya/koltuk/kapı payı dışındaki en yakın boş oda
+        /// hücresinin merkezine alınır (aynı hücreye iki personel konmaz). Oda içindekilere dokunulmaz.
+        /// </summary>
+        private static void ConfineStaffToRooms(List<VenueStaffAssignment> staff, List<VenueSeatSlot> slots, CrowdFloor floor)
+        {
+            if (staff == null || staff.Count == 0 || floor == null || floor.Rooms.Count == 0) return;
+
+            var blocked = new HashSet<(int, int)>(floor.Occupied);
+            foreach (VenueSeatSlot slot in slots)
+                foreach (var seat in slot.SeatCells) blocked.Add(seat);
+            IsoWorldPosition entrance = floor.Entrance;
+            IsometricGridMath.WorldToGrid(entrance.X, entrance.Y, out float egx, out float egy);
+            ReserveAround(blocked, (int)Math.Round(egx), (int)Math.Round(egy));
+
+            // Önce oda içindekiler kendi hücrelerini tutar; sonra dışarıdakiler boş hücreye gider.
+            var taken = new HashSet<(int, int)>();
+            var outside = new List<VenueStaffAssignment>();
+            foreach (VenueStaffAssignment a in staff)
+            {
+                if (IsInsideAnyRoom(floor.Rooms, a.WorldX, a.WorldY, out var cell)) taken.Add(cell);
+                else outside.Add(a);
+            }
+
+            foreach (VenueStaffAssignment a in outside)
+            {
+                bool found = false;
+                float bestDist = float.MaxValue;
+                (int, int) best = (0, 0);
+                IsoWorldPosition bestWorld = default(IsoWorldPosition);
+                foreach (RoomLayout room in floor.Rooms)
+                {
+                    for (int x = 0; x < room.Width; x++)
+                    {
+                        for (int y = 0; y < room.Height; y++)
+                        {
+                            var cell = (room.GridX + x, room.GridY + y);
+                            if (blocked.Contains(cell) || taken.Contains(cell)) continue;
+                            IsoWorldPosition world = IsometricGridMath.GridCellCenterToWorld(cell.Item1, cell.Item2);
+                            float dx = world.X - a.WorldX;
+                            float dy = (world.Y - a.WorldY) * 2f;
+                            float dist = dx * dx + dy * dy;
+                            if (dist < bestDist - 0.00001f)
+                            {
+                                found = true;
+                                bestDist = dist;
+                                best = cell;
+                                bestWorld = world;
+                            }
+                        }
+                    }
+                }
+                if (!found) continue;
+                taken.Add(best);
+                float shiftX = bestWorld.X - a.WorldX;
+                float shiftY = bestWorld.Y - a.WorldY;
+                a.WorldX = bestWorld.X;
+                a.WorldY = bestWorld.Y;
+                a.OffsetX += shiftX;
+                a.OffsetY += shiftY;
+                a.SortingOrder = VenueSorting.WalkingOrder(a.WorldY);
+            }
+        }
+
+        private static bool IsInsideAnyRoom(List<RoomLayout> rooms, float worldX, float worldY, out (int, int) cell)
+        {
+            // Hücre merkezi tamsayı koordinattadır (sınır -0,5/+0,5): hücre = yuvarlanmış ızgara koordinatı.
+            IsometricGridMath.WorldToGrid(worldX, worldY, out float gx, out float gy);
+            int cx = (int)Math.Floor(gx + 0.5f);
+            int cy = (int)Math.Floor(gy + 0.5f);
+            cell = (cx, cy);
+            foreach (RoomLayout room in rooms)
+            {
+                if (cx >= room.GridX && cx < room.GridX + room.Width && cy >= room.GridY && cy < room.GridY + room.Height)
+                    return true;
+            }
+            return false;
         }
 
         private static VenueStaffAssignment NewStaffAssignment(StaffMemberState member, string seedId)
@@ -1339,7 +1426,8 @@ namespace HouseEdge.Simulation
             AddRole(RoomKind.Bar, StaffRoleKind.Bartender);
             AddRole(RoomKind.Bar, StaffRoleKind.Waiter);
             AddRole(RoomKind.Stage, StaffRoleKind.Artist);
-            AddRole(RoomKind.MainHall, StaffRoleKind.Security);
+            // PT19-04: MainHall güvenlik figürü kaldırıldı; gerçek personel BuildPlan/SpawnStaff'tan çizilir.
+            // Rol bulunamazsa (yalnız MainHall) AddRole sessizce döner, kalan sayı misafirle dolar.
 
             // Raf önünü personele, perde arkasını dekora bırak.
             foreach (var room in rooms)
@@ -1397,7 +1485,6 @@ namespace HouseEdge.Simulation
             if (kind == RoomKind.Bar && role == StaffRoleKind.Bartender) { cellX = 2; cellY = 1; return true; }
             if (kind == RoomKind.Bar && role == StaffRoleKind.Waiter) { cellX = 4; cellY = 1; return true; }
             if (kind == RoomKind.Stage && role == StaffRoleKind.Artist) { cellX = 3; cellY = 4; return true; }
-            if (kind == RoomKind.MainHall && role == StaffRoleKind.Security) { cellX = 5; cellY = 7; return true; }
             return false;
         }
 

@@ -82,6 +82,46 @@ namespace HouseEdge.Tests.WP10
         }
 
         [Test]
+        public void ApplyToVenue_SetsVenueDisplayNameTrimmed()
+        {
+            var draft = new CharacterCreationDraft { VenueName = "  Velvet Ace  " };
+            var venue = new VenueInstanceState();
+
+            draft.ApplyToVenue(venue);
+
+            Assert.That(venue.DisplayName, Is.EqualTo("Velvet Ace"));
+        }
+
+        [Test]
+        public void Wave1OutfitDefinitions_CountsAndUniqueIds()
+        {
+            List<OutfitDefinitionData> wave1 = CharacterOptionCatalog.CreateWave1OutfitDefinitions();
+            Assert.That(wave1.Count, Is.EqualTo(12)); // 8 sac + 4 baslangic
+
+            var ids = new HashSet<string>();
+            foreach (OutfitDefinitionData outfit in wave1)
+            {
+                Assert.That(ids.Add(outfit.Id), Is.True, "duplicate id " + outfit.Id);
+                Assert.That(outfit.Wave, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void Wave2ShopDefinitions_CountsAndSlots()
+        {
+            List<OutfitDefinitionData> wave2 = CharacterOptionCatalog.CreateWave2ShopOutfitDefinitions();
+            Assert.That(wave2.Count, Is.EqualTo(12)); // 6 parca x 2 varyant
+
+            var ids = new HashSet<string>();
+            foreach (OutfitDefinitionData outfit in wave2)
+            {
+                Assert.That(ids.Add(outfit.Id), Is.True, "duplicate id " + outfit.Id);
+                Assert.That(outfit.Wave, Is.EqualTo(2));
+                Assert.That(outfit.IsStarter, Is.False);
+            }
+        }
+
+        [Test]
         public void ApplyToPlayer_WritesIdsAttributesAndStarterOutfit()
         {
             var draft = new CharacterCreationDraft
@@ -115,18 +155,6 @@ namespace HouseEdge.Tests.WP10
             Assert.That(player.Attributes.Charisma, Is.EqualTo(2));
             Assert.That(player.Attributes.Cool, Is.EqualTo(2));
             Assert.That(player.Attributes.UnspentPoints, Is.EqualTo(0));
-            Assert.That(player.CheatSkill, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void ApplyToVenue_SetsVenueDisplayNameTrimmed()
-        {
-            var draft = new CharacterCreationDraft { VenueName = "  Velvet Ace  " };
-            var venue = new VenueInstanceState();
-
-            draft.ApplyToVenue(venue);
-
-            Assert.That(venue.DisplayName, Is.EqualTo("Velvet Ace"));
         }
 
         [Test]
@@ -138,36 +166,6 @@ namespace HouseEdge.Tests.WP10
             Assert.That(player.Attributes.StreetSmarts, Is.EqualTo(1));
             Assert.That(player.Attributes.Cool, Is.EqualTo(1));
             Assert.That(player.Attributes.UnspentPoints, Is.EqualTo(2));
-            Assert.That(player.CheatSkill, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void Wave1OutfitDefinitions_CountsAndUniqueIds()
-        {
-            List<OutfitDefinitionData> wave1 = CharacterOptionCatalog.CreateWave1OutfitDefinitions();
-            Assert.That(wave1.Count, Is.EqualTo(12)); // 8 sac + 4 baslangic
-
-            var ids = new HashSet<string>();
-            foreach (OutfitDefinitionData outfit in wave1)
-            {
-                Assert.That(ids.Add(outfit.Id), Is.True, "duplicate id " + outfit.Id);
-                Assert.That(outfit.Wave, Is.EqualTo(1));
-            }
-        }
-
-        [Test]
-        public void Wave2ShopDefinitions_CountsAndSlots()
-        {
-            List<OutfitDefinitionData> wave2 = CharacterOptionCatalog.CreateWave2ShopOutfitDefinitions();
-            Assert.That(wave2.Count, Is.EqualTo(12)); // 6 parca x 2 varyant
-
-            var ids = new HashSet<string>();
-            foreach (OutfitDefinitionData outfit in wave2)
-            {
-                Assert.That(ids.Add(outfit.Id), Is.True, "duplicate id " + outfit.Id);
-                Assert.That(outfit.Wave, Is.EqualTo(2));
-                Assert.That(outfit.IsStarter, Is.False);
-            }
         }
     }
 }

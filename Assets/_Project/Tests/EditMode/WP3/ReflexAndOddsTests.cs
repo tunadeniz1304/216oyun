@@ -21,126 +21,6 @@ namespace HouseEdge.Tests.WP3
             };
         }
 
-        private static ReflexResult SubmitTiming(ReflexKind kind, float errorSeconds)
-        {
-            var session = new ReflexChallengeSession();
-            session.Start(TimingConfig(kind));
-            return session.Submit(new ReflexSubmission { TimingErrorSeconds = errorSeconds });
-        }
-
-        [Test]
-        public void Timing_ErrorWithinPerfectWindow_IsPerfect()
-        {
-            var result = SubmitTiming(ReflexKind.TimingBar, 0.03f);
-            Assert.That(result.Grade, Is.EqualTo(ReflexGrade.Perfect));
-            Assert.That(result.IsSuccess, Is.True);
-            Assert.That(result.Quality, Is.GreaterThanOrEqualTo(0.9f).And.LessThanOrEqualTo(1f));
-        }
-
-        [Test]
-        public void Timing_ErrorWithinGoodWindow_IsGood_AndNegativeErrorUsesAbsoluteValue()
-        {
-            var result = SubmitTiming(ReflexKind.TimingStopwatch, -0.15f);
-            Assert.That(result.Grade, Is.EqualTo(ReflexGrade.Good));
-            Assert.That(result.Quality, Is.GreaterThan(0.6f).And.LessThan(0.9f));
-        }
-
-        [Test]
-        public void Timing_LargerError_IsPoorThenMiss()
-        {
-            var poor = SubmitTiming(ReflexKind.TimingBar, 0.40f); // > good (0.20), <= 2.5x good (0.50)
-            Assert.That(poor.Grade, Is.EqualTo(ReflexGrade.Poor));
-            Assert.That(poor.IsSuccess, Is.False);
-            Assert.That(poor.Quality, Is.InRange(0.25f, 0.6f));
-
-            var miss = SubmitTiming(ReflexKind.TimingBar, 2.0f);
-            Assert.That(miss.Grade, Is.EqualTo(ReflexGrade.Miss));
-            Assert.That(miss.Quality, Is.EqualTo(0f));
-        }
-
-        [Test]
-        public void Timing_QualityDecreasesMonotonicallyWithError()
-        {
-            float previous = float.MaxValue;
-            foreach (float error in new[] { 0f, 0.05f, 0.1f, 0.2f, 0.5f, 1.0f, 2.0f })
-            {
-                float quality = SubmitTiming(ReflexKind.TimingBar, error).Quality;
-                Assert.That(quality, Is.LessThanOrEqualTo(previous), "error " + error);
-                previous = quality;
-            }
-        }
-
-        [Test]
-        public void SubmitKeyPress_MapsElapsedTimeToTimingError()
-        {
-            var session = new ReflexChallengeSession();
-            session.Start(TimingConfig(ReflexKind.TimingStopwatch)); // target 2.0s
-            var result = session.SubmitKeyPress(2.03f);
-            Assert.That(result.Grade, Is.EqualTo(ReflexGrade.Perfect));
-        }
-
-        [Test]
-        public void Sequence_ExactEntry_IsPerfect_WrongEntryFails()
-        {
-            var session = new ReflexChallengeSession();
-            session.Start(TimingConfig(ReflexKind.SequenceKeys));
-            Assert.That(session.TargetSequence.Length, Is.EqualTo(4));
-
-            var exact = session.Submit(new ReflexSubmission { EnteredSequence = session.TargetSequence.ToLowerInvariant() });
-            Assert.That(exact.Grade, Is.EqualTo(ReflexGrade.Perfect));
-            Assert.That(exact.Quality, Is.EqualTo(1f));
-
-            var wrongSession = new ReflexChallengeSession();
-            wrongSession.Start(TimingConfig(ReflexKind.SequenceKeys));
-            var wrong = wrongSession.Submit(new ReflexSubmission { EnteredSequence = "!!!!!!!!" });
-            Assert.That(wrong.Grade, Is.EqualTo(ReflexGrade.Miss));
-            Assert.That(wrong.IsSuccess, Is.False);
-        }
-
-        [Test]
-        public void Sequence_PartialCredit_ForMostlyCorrectEntry()
-        {
-            var session = new ReflexChallengeSession();
-            session.Start(TimingConfig(ReflexKind.SequenceKeys), "ABCD");
-            var result = session.Submit(new ReflexSubmission { EnteredSequence = "ABCE" }); // 3/4 correct
-            Assert.That(result.Grade, Is.EqualTo(ReflexGrade.Good));
-            Assert.That(result.Quality, Is.EqualTo(0.75f).Within(1e-6));
-        }
-
-        [Test]
-        public void ReflexWindow_UsesReactionSeconds()
-        {
-            var config = TimingConfig(ReflexKind.ReflexWindow);
-            config.PerfectWindowSeconds = 0.25f;
-            config.GoodWindowSeconds = 0.45f;
-            var session = new ReflexChallengeSession();
-            session.Start(config);
-            var result = session.Submit(new ReflexSubmission { ReactionSeconds = 0.30f });
-            Assert.That(result.Grade, Is.EqualTo(ReflexGrade.Good));
-            Assert.That(result.IsSuccess, Is.True);
-        }
-
-        [Test]
-        public void Submit_BeforeStart_AndDoubleSubmit_Throw()
-        {
-            var session = new ReflexChallengeSession();
-            Assert.Throws<InvalidOperationException>(() =>
-                session.Submit(new ReflexSubmission { TimingErrorSeconds = 0f }));
-            session.Start(TimingConfig(ReflexKind.TimingBar));
-            Assert.That(session.Result, Is.Null);
-            session.Submit(new ReflexSubmission { TimingErrorSeconds = 0f });
-            Assert.That(session.Result, Is.Not.Null);
-            Assert.Throws<InvalidOperationException>(() =>
-                session.Submit(new ReflexSubmission { TimingErrorSeconds = 0f }));
-        }
-
-        [Test]
-        public void NanSubmission_IsAMissNotAnException()
-        {
-            var result = SubmitTiming(ReflexKind.TimingBar, float.NaN);
-            Assert.That(result.Grade, Is.EqualTo(ReflexGrade.Miss));
-            Assert.That(result.Quality, Is.EqualTo(0f));
-        }
     }
 
     [TestFixture]
@@ -167,7 +47,7 @@ namespace HouseEdge.Tests.WP3
         public void Factory_ReturnsNull_ForUnsupportedKinds()
         {
             // Wave-2 venue games (craps table, wheel, crash, mines, video poker) joined the factory in
-            // WP3b; only street-only games and None stay unsupported here (WP9 street factory owns them).
+            // WP3b; None and the D-29 removed street kinds (enum values kept for save/asset compat) stay unsupported.
             foreach (GameKind kind in new[] { GameKind.None, GameKind.ShellGame, GameKind.HighCard })
             {
                 Assert.That(_factory.CreateSession(kind, null), Is.Null, kind.ToString());

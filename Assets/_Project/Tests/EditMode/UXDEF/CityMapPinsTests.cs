@@ -31,17 +31,20 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
-        public void LockedMap_PinReasonSaysNeed500()
+        public void PreVenueMap_PinNeverMentionsStreetUnlock()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(400, false);
+            GameState state = Wp4TestData.MakePreVenueState(400);
 
             IReadOnlyList<CityMapPin> pins = CityMapPinCatalog.GetPins(state, catalog);
             CityMapPin pin = FindPin(pins, "venue_tier1_harbor");
 
             Assert.That(pin, Is.Not.Null);
             Assert.That(pin.CanBuy, Is.False);
-            Assert.That(pin.LockReasonEn, Is.EqualTo("Preview — reach $500 on the street to unlock venue purchases."));
+            // D-29: harita bastan acik; engel yalniz nakittir, sokak/$500 kilidi yok.
+            Assert.That(pin.LockReasonEn, Does.Not.Contain("$500"));
+            Assert.That(pin.LockReasonEn.ToLowerInvariant(), Does.Not.Contain("street"));
+            Assert.That(pin.LockReasonEn.ToLowerInvariant(), Does.Not.Contain("preview"));
             Assert.That(pin.LockReasonEn, Does.Not.Contain("open the city map"));
             Assert.That(pin.ShortLabelEn, Does.Contain("$1,500"));
         }
@@ -50,23 +53,6 @@ namespace HouseEdge.Tests.UXDEF
         // WP-6 (V61): harita onizleme dili, gri/devre disi Locked butonu,
         // milestone metni ve rakip kartindaki itibar olcegi.
         // ------------------------------------------------------------
-
-        [Test]
-        public void CityMapPreviewSummary_NeverClaimsMapIsLocked()
-        {
-            string preview = CityMapController.FormatSummaryText(200, 500, false, false);
-            StringAssert.Contains("preview", preview.ToLowerInvariant());
-            StringAssert.Contains("$500", preview);
-            StringAssert.Contains("$200", preview);
-            Assert.That(preview.ToLowerInvariant(), Does.Not.Contain("locked"));
-            Assert.That(preview, Does.Not.Contain("open the city map"));
-
-            string unlocked = CityMapController.FormatSummaryText(800, 500, true, false);
-            StringAssert.Contains("$800", unlocked);
-            StringAssert.Contains("Buy or Relocate", unlocked);
-            Assert.AreEqual(unlocked, CityMapController.FormatSummaryText(800, 500, false, true),
-                "aktif mekan varken tasinma ozeti de ayni");
-        }
 
         [Test]
         public void LockedBuyButton_IsNeutralGrayWithReadableText()
@@ -80,23 +66,10 @@ namespace HouseEdge.Tests.UXDEF
         }
 
         [Test]
-        public void First500Milestone_NamesVenueBuyingNotLockedMap()
-        {
-            MilestoneDefinitionData def = MilestoneDefinitions.FindHumanDefinition(
-                MilestoneDefinitions.IdCash500, null);
-            Assert.That(def, Is.Not.Null);
-            Assert.That(def.DescriptionEn, Does.Not.Contain("unlock the city map"));
-            StringAssert.Contains("venue buying", def.DescriptionEn);
-            string reward = MilestoneDefinitions.FormatRewardEn(def);
-            Assert.That(reward, Does.Not.Contain("City Map Unlock"));
-            StringAssert.Contains("Venue Buying", reward);
-        }
-
-        [Test]
         public void RivalDetail_UsesHudReputationScale()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(2000, true);
+            GameState state = Wp4TestData.MakePreVenueState(2000);
             state.Rivals = new List<RivalState>
             {
                 new RivalState
@@ -116,7 +89,7 @@ namespace HouseEdge.Tests.UXDEF
         public void UnlockedButPoor_PinReasonSaysNeedPrice()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(600, false);
+            GameState state = Wp4TestData.MakePreVenueState(600);
 
             CityMapPin pin = FindPin(CityMapPinCatalog.GetPins(state, catalog), "venue_tier1_harbor");
 
@@ -132,7 +105,7 @@ namespace HouseEdge.Tests.UXDEF
         public void RichEnough_PinIsBuyableWithoutLockReason()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(2000, true);
+            GameState state = Wp4TestData.MakePreVenueState(2000);
 
             CityMapPin pin = FindPin(CityMapPinCatalog.GetPins(state, catalog), "venue_tier1_harbor");
 
@@ -145,7 +118,7 @@ namespace HouseEdge.Tests.UXDEF
         public void NoVenueYet_Tier2PreviewSaysTierLocked()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(2000, true);
+            GameState state = Wp4TestData.MakePreVenueState(2000);
 
             CityMapPin pin = FindPin(CityMapPinCatalog.GetPins(state, catalog), "venue_tier2_market");
 
@@ -183,7 +156,7 @@ namespace HouseEdge.Tests.UXDEF
         public void RivalPins_ShowDefaultRivalNamesAndCannotBuy()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(2000, true);
+            GameState state = Wp4TestData.MakePreVenueState(2000);
 
             IReadOnlyList<CityMapPin> pins = CityMapPinCatalog.GetPins(state, catalog);
 
@@ -223,7 +196,7 @@ namespace HouseEdge.Tests.UXDEF
         public void RefreshAvailability_UpdatesStalePinAfterCashChanges()
         {
             Wp4FakeCatalog catalog = Wp4TestData.MakeCatalog();
-            GameState state = Wp4TestData.MakeStreetState(600, false);
+            GameState state = Wp4TestData.MakePreVenueState(600);
             IReadOnlyList<CityMapPin> pins = CityMapPinCatalog.GetPins(state, catalog);
             CityMapPin pin = FindPin(pins, "venue_tier1_harbor");
 
@@ -268,6 +241,18 @@ namespace HouseEdge.Tests.UXDEF
             catalog.TryGetVenue("venue_tier1_harbor", out def);
 
             Assert.That(CityMapPinCatalog.GetLockReasonEn(state, def, catalog), Is.EqualTo("Already yours."));
+        }
+
+        [Test]
+        public void CityMapPreviewSummary_NeverClaimsMapIsLocked()
+        {
+            // D-29: harita bastan aciktir; ozet hicbir zaman kilit/$500 hedefi anmaz.
+            string summary = CityMapController.FormatSummaryText(200);
+            StringAssert.Contains("$200", summary);
+            StringAssert.Contains("Buy or Relocate", summary);
+            Assert.That(summary.ToLowerInvariant(), Does.Not.Contain("locked"));
+            Assert.That(summary.ToLowerInvariant(), Does.Not.Contain("preview"));
+            Assert.That(summary, Does.Not.Contain("$500"));
         }
     }
 }

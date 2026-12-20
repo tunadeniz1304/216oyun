@@ -43,6 +43,7 @@ namespace HouseEdge.Editor
             var themes = GenerateThemes();
             var balanceConfig = GenerateBalanceConfig();
             GenerateCharacterAppearance();
+            SurfaceStyleAssetGenerator.Generate(); // M13-B: duvar+zemin stil setleri
 
             var events = LoadEventCards();
             BindEventSprites(events);
@@ -84,99 +85,15 @@ namespace HouseEdge.Editor
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Slot));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Blackjack));
             // WP3b Dalga 2 venue oyunlari (MiniGameDefaults artik bunlari da kapsar).
-            // REV-06 / BAL18-05: StreetCraps Kind'ini paylasan iki tanim var.
-            // Mekan tanimi (craps_table, varsayilan seven_half_refund ~%91,67 RTP)
-            // once gelir; TryGetGameByKind(StreetCraps) mekan varsayilanini doner.
-            // Sokak tanimi (street_craps) Id ile ayrica kayitlidir ve sokak akisi
-            // (StreetGameRules.GetDefaultVariantId) seven_full_refund kullanir.
+            // Mekan barbutu (craps_table, varsayilan seven_half_refund ~%91,67 RTP);
+            // GameKind.StreetCraps mekan masasinin tarihsel enum adidir. D-29 ile
+            // sokak oyunlari (street_craps, shell_game, high_card) uretilmez.
             AddGame(list, MiniGameDefaults.CrapsTable());
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Wheel));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Crash));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.Mines));
             AddGame(list, MiniGameDefaults.ForKind(GameKind.VideoPoker));
-            AddGame(list, StreetCraps());
-            AddGame(list, ShellGame());
-            AddGame(list, HighCard());
             return list;
-        }
-
-        private static GameDefinitionData StreetCraps()
-        {
-            return new GameDefinitionData
-            {
-                Id = "street_craps",
-                Kind = GameKind.StreetCraps,
-                DisplayNameEn = "Street Craps",
-                MinTier = 0,
-                Wave = 2,
-                IsStreetGame = true,
-                RequiresDealer = false,
-                CanBeRigged = false,
-                CanPlayerPlay = true,
-                MinRtp = 1f - 1f / 6f,
-                MaxRtp = 1f,
-                DefaultRtp = 1f,
-                StreetCheatSuccessChance = 0.75f,
-                StreetCatchChancePerAttempt = 0.030f,
-                RuleVariants = new List<RuleVariantData>
-                {
-                    new RuleVariantData { Id = StreetCrapsSession.VariantSevenHouseWins, DisplayNameEn = "Seven loses to the house", HouseEdge = 1f / 6f },
-                    new RuleVariantData { Id = StreetCrapsSession.VariantSevenHalfRefund, DisplayNameEn = "Seven refunds half", HouseEdge = 1f / 12f },
-                    // D-28: sokak varsayılanı (StreetGameRules) — yedide tam iade, RTP %100.
-                    new RuleVariantData { Id = StreetCrapsSession.VariantSevenFullRefund, DisplayNameEn = "Seven refunds the stake", HouseEdge = 0f }
-                }
-            };
-        }
-
-        private static GameDefinitionData ShellGame()
-        {
-            return new GameDefinitionData
-            {
-                Id = "shell_game",
-                Kind = GameKind.ShellGame,
-                DisplayNameEn = "Shell Game",
-                MinTier = 0,
-                Wave = 2,
-                IsStreetGame = true,
-                RequiresDealer = false,
-                CanBeRigged = false,
-                CanPlayerPlay = true,
-                MinRtp = 1.05f,
-                MaxRtp = 1.05f,
-                DefaultRtp = 1.05f,
-                StreetCheatSuccessChance = 0.60f,
-                StreetCatchChancePerAttempt = 0.065f,
-                RuleVariants = new List<RuleVariantData>
-                {
-                    // D-28: sokak ödemesi 3,15x (RTP %105).
-                    new RuleVariantData { Id = "fair", DisplayNameEn = "Street odds (3.15×)", HouseEdge = -0.05f, PayoutMultiplierOverride = ShellGameSession.DefaultStreetMultiplier }
-                }
-            };
-        }
-
-        private static GameDefinitionData HighCard()
-        {
-            return new GameDefinitionData
-            {
-                Id = "high_card",
-                Kind = GameKind.HighCard,
-                DisplayNameEn = "High Card",
-                MinTier = 0,
-                Wave = 2,
-                IsStreetGame = true,
-                RequiresDealer = false,
-                CanBeRigged = false,
-                CanPlayerPlay = true,
-                MinRtp = 1f - HighCardSession.DefaultHouseEdge,
-                MaxRtp = 1f - HighCardSession.DefaultHouseEdge,
-                DefaultRtp = 1f - HighCardSession.DefaultHouseEdge,
-                StreetCheatSuccessChance = 0.80f,
-                StreetCatchChancePerAttempt = 0.025f,
-                RuleVariants = new List<RuleVariantData>
-                {
-                    new RuleVariantData { Id = "standard", DisplayNameEn = "Standard", HouseEdge = HighCardSession.DefaultHouseEdge }
-                }
-            };
         }
 
         private static void AddGame(List<GameType> list, GameDefinitionData data)
@@ -188,15 +105,12 @@ namespace HouseEdge.Editor
             asset.DisplayNameEn = data.DisplayNameEn;
             asset.MinTier = data.MinTier;
             asset.Wave = data.Wave;
-            asset.IsStreetGame = data.IsStreetGame;
             asset.RequiresDealer = data.RequiresDealer;
             asset.CanBeRigged = data.CanBeRigged;
             asset.CanPlayerPlay = data.CanPlayerPlay;
             asset.MinRtp = data.MinRtp;
             asset.MaxRtp = data.MaxRtp;
             asset.DefaultRtp = data.DefaultRtp;
-            asset.StreetCheatSuccessChance = data.StreetCheatSuccessChance;
-            asset.StreetCatchChancePerAttempt = data.StreetCatchChancePerAttempt;
             asset.RuleVariants = CopyVariants(data.RuleVariants);
             asset.SlotSymbols = CopySymbols(data.SlotSymbols);
             asset.WheelSlices = CopySlices(data.WheelSlices);

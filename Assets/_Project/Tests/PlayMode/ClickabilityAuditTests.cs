@@ -119,18 +119,6 @@ namespace HouseEdge.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Street_ClickabilityAudit()
-        {
-            yield return PlayModeTestSupport.LoadScene("Street");
-            var report = new ClickabilityReport("Street");
-            yield return AuditSceneBase(report, "Street/scene");
-            yield return AuditStreetMiniTable(report);
-            yield return AuditPauseSettings(report, "PauseSettingsPanel[Street]");
-            yield return AuditSaveSlots(report, "SaveSlotsPanel[Street]");
-            report.AssertClean();
-        }
-
-        [UnityTest]
         public IEnumerator CityMap_ClickabilityAudit()
         {
             yield return PlayModeTestSupport.LoadScene("CityMap");
@@ -216,48 +204,6 @@ namespace HouseEdge.Tests.PlayMode
                 "PT263-02: Charisma '-' tıklaması UnspentPoints'i geri vermedi. " + minusClick.Describe());
 
             panel.Hide();
-            yield return null;
-        }
-
-        /// <summary>
-        /// PT263-03: Hi-Lo chip rail'inde $25 çipi, limit yeterliyken gerçek
-        /// raycast tıklamasıyla bahsi değiştirmelidir. Varsayılan limit altında
-        /// çipin pasif kalması ClickabilityAudit'in interactable=true kontrolüyle
-        /// ayrıca raporlanır.
-        /// </summary>
-        [UnityTest]
-        public IEnumerator Street_HiLo_Chip25_RaycastClickChangesBet_WhenLimitAllows()
-        {
-            yield return PlayModeTestSupport.LoadScene("Street");
-            GameSession session = GameSession.Instance;
-            Assert.IsNotNull(session, "GameSession.Instance null.");
-            Assert.IsNotNull(session.State, "GameSession.State null.");
-            session.State.Player.Attributes.Cool = 5;
-            session.State.Resources.Cash = 1000;
-            session.RaiseStateChanged();
-            yield return null;
-
-            StreetPlayPanel streetPanel = PlayModeTestSupport.FindInScene<StreetPlayPanel>();
-            StreetMiniTableView table = PlayModeTestSupport.FindInScene<StreetMiniTableView>();
-            Assert.IsNotNull(streetPanel, "StreetPlayPanel bulunamadı.");
-            Assert.IsNotNull(table, "StreetMiniTableView bulunamadı.");
-            OpenStreetTable(streetPanel, table, GameKind.HiLo);
-            yield return PlayModeTestSupport.SettlePanel(0.25f);
-            Assert.IsTrue(table.IsTableOpen, "Hi-Lo mini masası açılmadı.");
-
-            int betBefore = streetPanel.SelectedBet;
-            Button chip25 = UiLookup.FindComponent<Button>(table.transform, "Chip25Button");
-            Assert.IsNotNull(chip25, "Chip25Button bulunamadı.");
-            Assert.IsTrue(chip25.interactable,
-                "PT263-03: Limit yeterliyken ($" + betBefore + " + $25) Chip25Button interactable olmalı.");
-            RaycastClickResult click = PlayModeTestSupport.ClickThroughRaycast(chip25);
-            Assert.IsTrue(click.TopHitIsTargetOrDescendant,
-                "PT263-03: Chip25Button merkezinde üstte engelleyici var: " + click.Describe());
-            yield return null;
-            Assert.AreEqual(betBefore + 25, streetPanel.SelectedBet,
-                "PT263-03: $25 çipine tıklama bahsi değiştirmedi. " + click.Describe());
-
-            table.Hide();
             yield return null;
         }
 
@@ -408,27 +354,6 @@ namespace HouseEdge.Tests.PlayMode
             yield return PlayModeTestSupport.WaitFrames(2);
         }
 
-        private IEnumerator AuditStreetMiniTable(ClickabilityReport report)
-        {
-            StreetPlayPanel streetPanel = PlayModeTestSupport.FindInScene<StreetPlayPanel>();
-            StreetMiniTableView table = PlayModeTestSupport.FindInScene<StreetMiniTableView>();
-            if (streetPanel == null || table == null)
-            {
-                report.AddSetupFailure("StreetPlayPanel / StreetMiniTableView bulunamadı.");
-                yield break;
-            }
-            OpenStreetTable(streetPanel, table, GameKind.HiLo);
-            yield return PlayModeTestSupport.SettlePanel(0.25f);
-            if (!table.IsTableOpen)
-            {
-                report.AddSetupFailure("StreetMiniTableView (Hi-Lo) açılamadı.");
-                yield break;
-            }
-            AuditSurface(report, "StreetMiniTableView[HiLo]", table.transform);
-            table.Hide();
-            yield return PlayModeTestSupport.WaitFrames(2);
-        }
-
         // ------------------------------------------------------------
         // Çekirdek raycast/görünürlük/dinleyici denetimi
         // ------------------------------------------------------------
@@ -516,31 +441,6 @@ namespace HouseEdge.Tests.PlayMode
             }
         }
 
-        private static void OpenStreetTable(StreetPlayPanel streetPanel, StreetMiniTableView table, GameKind kind)
-        {
-            if (streetPanel != null)
-            {
-                MethodInfo onSpot = typeof(StreetPlayPanel).GetMethod("OnSpotClicked",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
-                if (onSpot != null)
-                {
-                    try
-                    {
-                        onSpot.Invoke(streetPanel, new object[] { kind });
-                        return;
-                    }
-                    catch (TargetInvocationException)
-                    {
-                        // Düşerse aşağıdaki doğrudan ShowFor yolu kullanılır.
-                    }
-                }
-            }
-            if (table != null)
-            {
-                table.ShowFor(kind, StreetSceneController.GetDisplayName(kind));
-            }
-        }
-
         private static IEnumerator CloseAllModalsForTest()
         {
             CharacterCreationPanel creation = PlayModeTestSupport.FindInScene<CharacterCreationPanel>();
@@ -555,8 +455,6 @@ namespace HouseEdge.Tests.PlayMode
             if (staff != null && staff.IsOpen) staff.Close();
             WardrobeShopPanel wardrobe = PlayModeTestSupport.FindInScene<WardrobeShopPanel>();
             if (wardrobe != null && wardrobe.IsOpen) wardrobe.Close();
-            StreetMiniTableView table = PlayModeTestSupport.FindInScene<StreetMiniTableView>();
-            if (table != null && table.IsTableOpen) table.Hide();
             PlanPanelController plan = PlayModeTestSupport.FindInScene<PlanPanelController>();
             if (plan != null && (plan.IsPanelVisible || plan.IsPanelExpanded)) plan.ClosePanel();
             yield return PlayModeTestSupport.WaitFrames(2);

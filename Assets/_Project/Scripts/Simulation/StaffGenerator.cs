@@ -40,12 +40,6 @@ namespace HouseEdge.Simulation
                     : 3;
             }
 
-            // Sokak fazinda personel uretimi yok (ARCH §3.5-1).
-            if (state.CurrentMode == NightMode.Street)
-            {
-                return result;
-            }
-
             VenueInstanceState venue = FindActiveVenue(state);
             if (venue == null)
             {

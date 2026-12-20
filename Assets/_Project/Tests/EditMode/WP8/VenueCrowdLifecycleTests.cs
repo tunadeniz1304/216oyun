@@ -32,42 +32,6 @@ namespace HouseEdge.Tests.WP8
 
         // ---------------------------------------------------------------- saf karar
 
-        [Test]
-        public void Decision_DecisionEventIsPartOfTheNight_OnlyRealNightEndCleansUp()
-        {
-            const int night = 6;
-            // Gece başlamadan.
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.None,
-                VenueCrowdController.DecideNightVisualAction(false, 0, NightMode.Venue, NightPhase.Plan, night));
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.BeginNight,
-                VenueCrowdController.DecideNightVisualAction(false, 0, NightMode.Venue, NightPhase.Open, night));
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.None,
-                VenueCrowdController.DecideNightVisualAction(false, 0, NightMode.Street, NightPhase.Open, night),
-                "sokak gecesi mekân kalabalığı kurmaz");
-
-            // Gece sürerken: Open ↔ DecisionEvent hiçbir şey yapmaz.
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.None,
-                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.DecisionEvent, night),
-                "karar kartı geceyi bitirmemeli (VEN-M-03)");
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.None,
-                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.Open, night),
-                "karardan Open'a dönüş geceyi yeniden kurmamalı (VEN-M-03)");
-
-            // Gerçek gece sonu.
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.EndNight,
-                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.Report, night));
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.EndNight,
-                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.Plan, night));
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.EndNight,
-                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Street, NightPhase.Open, night));
-            // Plan görülmeden yeni gece numarası: yeni gece olarak yeniden kur.
-            Assert.AreEqual(VenueCrowdController.NightVisualAction.BeginNight,
-                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.Open, night + 1));
-
-            Assert.IsTrue(VenueCrowdController.IsVenueNightRunning(NightMode.Venue, NightPhase.DecisionEvent));
-            Assert.IsFalse(VenueCrowdController.IsVenueNightRunning(NightMode.Venue, NightPhase.Report));
-        }
-
         // ---------------------------------------------------------------- GameObject sürekliliği
 
         [TestCase(false)]
@@ -185,7 +149,18 @@ namespace HouseEdge.Tests.WP8
             state.CurrentPhase = NightPhase.Open;
             controller.TickNightLifecycle(state);
             var open = CollectAmbient();
-            Assert.AreEqual(7, open.Count);
+            // Beklenti sabit sayı değil, planlayıcının kendi kapasite hesabıdır (M13-H): ambient plan boyutu
+            // oda zemininin güvenle taşıdığı kadardır (PT19-04'te güvenlik figürü çıkınca 5'ti, 10x10 ana
+            // salonla M13-G'den beri 8). Oda büyüyünce sayı da büyür; test yalnız sayının
+            // min(plan, hedef - gelen - personel; taban) kuralına uymasını ve yalnız kuyruğun açılıp
+            // kapandığını doğrular.
+            const VenueTier tier = VenueTier.Tier1;
+            int planSize = VenueCrowdPlanner.BuildAmbientAssignments(
+                snapshot, tier, state.NightNumber, VenueCrowdPlanner.AmbientTargetTotal(tier)).Count;
+            Assert.GreaterOrEqual(planSize, VenueCrowdPlanner.AmbientMinimum(tier), "plan tabanın altına düşmemeli");
+            Assert.AreEqual(
+                System.Math.Min(planSize, VenueCrowdPlanner.AmbientCountFor(tier, 0, CollectStaff().Count)),
+                open.Count, "gece açılışında ambient sayısı kapasite kuralına uymalı");
             foreach (var pair in plan) Assert.AreSame(pair.Value, open[pair.Key]);
             var positions = Positions(new List<SpriteRenderer>(open.Values));
             var sprites = new Dictionary<string, Sprite>();
@@ -198,20 +173,26 @@ namespace HouseEdge.Tests.WP8
                 if (guest != null) Assert.IsFalse(guest.enabled, "dekoratif misafir hedefe yürümemeli");
             }
 
+            // Az gelende plan tavanı ya da hedefin kalanı, çok gelende AmbientMinimum geçerlidir;
+            // karar kartı sayıyı değiştirmez.
             arrivals = 1;
-            CheckVisible(6);
+            CheckVisible();
             state.CurrentPhase = NightPhase.DecisionEvent;
             arrivals = 2;
-            CheckVisible(6);
+            CheckVisible();
             state.CurrentPhase = NightPhase.Open;
-            CheckVisible(5);
+            CheckVisible();
             arrivals = 6;
-            CheckVisible(3);
+            CheckVisible();
+            Assert.AreEqual(VenueCrowdPlanner.AmbientMinimum(tier), CollectAmbient().Count,
+                "çok gelende ambient tabana iner");
 
-            void CheckVisible(int expected)
+            void CheckVisible()
             {
                 for (int i = 0; i < arrivals; i++) controller.TickNightLifecycle(state, 0.5f);
                 var visible = CollectAmbient();
+                int expected = System.Math.Min(planSize, VenueCrowdPlanner.AmbientCountFor(
+                    tier, CollectCustomers().Count, CollectStaff().Count));
                 Assert.AreEqual(expected, visible.Count);
                 Assert.LessOrEqual(plan.Count * 2, visible.Count);
                 foreach (var pair in visible)
@@ -352,6 +333,37 @@ namespace HouseEdge.Tests.WP8
             member.Skill = 3;
             member.Loyalty = 3;
             return member;
+        }
+
+        [Test]
+        public void Decision_DecisionEventIsPartOfTheNight_OnlyRealNightEndCleansUp()
+        {
+            const int night = 6;
+            // Gece başlamadan.
+            Assert.AreEqual(VenueCrowdController.NightVisualAction.None,
+                VenueCrowdController.DecideNightVisualAction(false, 0, NightMode.Venue, NightPhase.Plan, night));
+            Assert.AreEqual(VenueCrowdController.NightVisualAction.BeginNight,
+                VenueCrowdController.DecideNightVisualAction(false, 0, NightMode.Venue, NightPhase.Open, night));
+
+            // Gece sürerken: Open ↔ DecisionEvent hiçbir şey yapmaz.
+            Assert.AreEqual(VenueCrowdController.NightVisualAction.None,
+                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.DecisionEvent, night),
+                "karar kartı geceyi bitirmemeli (VEN-M-03)");
+            Assert.AreEqual(VenueCrowdController.NightVisualAction.None,
+                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.Open, night),
+                "karardan Open'a dönüş geceyi yeniden kurmamalı (VEN-M-03)");
+
+            // Gerçek gece sonu.
+            Assert.AreEqual(VenueCrowdController.NightVisualAction.EndNight,
+                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.Report, night));
+            Assert.AreEqual(VenueCrowdController.NightVisualAction.EndNight,
+                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.Plan, night));
+            // Plan görülmeden yeni gece numarası: yeni gece olarak yeniden kur.
+            Assert.AreEqual(VenueCrowdController.NightVisualAction.BeginNight,
+                VenueCrowdController.DecideNightVisualAction(true, night, NightMode.Venue, NightPhase.Open, night + 1));
+
+            Assert.IsTrue(VenueCrowdController.IsVenueNightRunning(NightMode.Venue, NightPhase.DecisionEvent));
+            Assert.IsFalse(VenueCrowdController.IsVenueNightRunning(NightMode.Venue, NightPhase.Report));
         }
     }
 }

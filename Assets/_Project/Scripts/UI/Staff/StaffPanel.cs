@@ -1679,7 +1679,7 @@ namespace HouseEdge.UI
             var generated = _staffManager.RefreshCandidates(_nightController.CreateNightRng(), count);
             if (generated == null || generated.Count == 0)
             {
-                Toast("No candidates available right now (need an active venue, not street nights).");
+                Toast("No candidates available right now (you need an active venue first).");
             }
             if (_session != null) _session.RaiseStateChanged();
         }

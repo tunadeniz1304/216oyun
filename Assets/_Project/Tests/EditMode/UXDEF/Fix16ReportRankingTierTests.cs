@@ -54,35 +54,6 @@ namespace HouseEdge.Tests.UXDEF
             AssertContrast(NightReportPanel.NetResultBorderColor(-25), NightReportPanel.NetLossSurfaceColor, 1.5f, "kayip cercevesi");
         }
 
-        [Test]
-        public void ReportTotalCash_MatchesHudLedgerAndFinalSnapshot()
-        {
-            const int opening = 200;
-            const int net = -25;
-            var state = new GameState();
-            state.Resources.Cash = opening + net; // ledger sonucu
-            var report = new NightReport { NetProfit = net, CashAfter = state.Resources.Cash };
-
-            Assert.AreEqual("Total Cash: $175", NightReportPanel.FormatTotalCash(report.CashAfter));
-            Assert.IsTrue(NightReportPanel.MatchesReportCash(state, report.CashAfter));
-            Assert.AreEqual(report.CashAfter, NightReportPanel.ResolveHudCash(state, report.CashAfter),
-                "HUD kasa degeri rapor Total Cash ile ayni");
-            Assert.AreEqual("Total Cash: $175",
-                NightReportPanel.FormatTotalCash(report.CashAfter));
-            Assert.AreEqual(NightReportPanel.FormatTotalCash(state.Resources.Cash),
-                NightReportPanel.TotalCashPrefix + HudTextFormatter.FormatCash(state.Resources.Cash));
-
-            // HUD animasyonu ara deger gosterse bile raporun kesin son degeri esas alinir.
-            state.Resources.Cash = 183;
-            Assert.IsFalse(NightReportPanel.MatchesReportCash(state, report.CashAfter));
-            Assert.AreEqual(175, NightReportPanel.ResolveHudCash(state, report.CashAfter));
-
-            // Sokak raporu ayni bicim.
-            var street = new StreetNightReport { NetChangeTonight = net, CashAfter = 175 };
-            Assert.AreEqual("Total Cash: $175", NightReportPanel.FormatTotalCash(street.CashAfter));
-            Assert.AreEqual("NET LOSS", NightReportPanel.NetResultLabel(street.NetChangeTonight, "NET PROFIT", "NET LOSS"));
-        }
-
         // ------------------------------------------------------------
         // 2. Siralama bos durumu
         // ------------------------------------------------------------

@@ -42,6 +42,8 @@ namespace HouseEdge.UI
 
         private void OnEnable()
         {
+            VenueWorldScale.Changed -= Refresh;
+            VenueWorldScale.Changed += Refresh;
             ResolveItemsRoot();
             ResolveBuildManager();
             if (_buildManager != null)
@@ -53,6 +55,7 @@ namespace HouseEdge.UI
 
         private void OnDisable()
         {
+            VenueWorldScale.Changed -= Refresh;
             if (_buildManager != null)
             {
                 _buildManager.BuildChanged -= Refresh;
@@ -147,7 +150,8 @@ namespace HouseEdge.UI
                             IsoWorldPosition localCell = IsometricGridMath.GridCellCenterToWorld(cell.X, cell.Y);
                             trashView.transform.position = new Vector3(
                                 roomOriginWorld.x + localCell.X, roomOriginWorld.y + localCell.Y, roomOriginWorld.z);
-                            trashView.transform.localScale = new Vector3(TrashPileScale, TrashPileScale, 1f);
+                            float trashScale = TrashPileScale * VenueWorldScale.Factor;
+                            trashView.transform.localScale = new Vector3(trashScale, trashScale, 1f);
                             SpriteRenderer renderer = trashView.GetComponent<SpriteRenderer>();
                             if (renderer != null)
                             {

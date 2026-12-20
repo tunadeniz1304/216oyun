@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 namespace HouseEdge.Tests.PlayMode
 {
     /// <summary>
-    /// PT263-01 (sokak mini masası kapanmıyor: X, Escape ve dış tıklama) dahil
+    /// PT263-01 (X, Escape ve dış tıklama) dahil
     /// modal kapatma matrisi. Veri tablosu panel tipi → sahnedeki açma yolu,
     /// kapatma kontrolü ve önceki ekran eşlemesini taşır. Her modal satırı ayrı
     /// bir PlayMode testidir:
@@ -29,7 +29,6 @@ namespace HouseEdge.Tests.PlayMode
     {
         private enum ModalId
         {
-            StreetMiniTableView,
             CharacterCreationPanel,
             PauseSettingsPanel,
             StaffPanel,
@@ -63,9 +62,6 @@ namespace HouseEdge.Tests.PlayMode
         // Veri tablosu: panel tipi → sahne, açma yolu, kapatma kontrolü, önceki ekran.
         private static readonly ModalCase[] Matrix =
         {
-            new ModalCase(ModalId.StreetMiniTableView, "StreetMiniTableView (Hi-Lo)", "Street",
-                "StreetPlayPanel.OnSpotClicked(GameKind.HiLo) [yoksa StreetMiniTableView.ShowFor]",
-                "CloseButton", "StreetPlayPanel + SpotsRoot/HiLoSpot"),
             new ModalCase(ModalId.CharacterCreationPanel, "CharacterCreationPanel", "MainMenu",
                 "CharacterCreationPanel.Show(callback)", "CancelButton", "MainMenuController"),
             new ModalCase(ModalId.PauseSettingsPanel, "PauseSettingsPanel", "MainMenu",
@@ -108,12 +104,6 @@ namespace HouseEdge.Tests.PlayMode
         // ------------------------------------------------------------
         // Satır başına ayrı TestCase
         // ------------------------------------------------------------
-
-        [UnityTest]
-        public IEnumerator StreetMiniTableView_CloseButtonEscapeAndPreviousScreen()
-        {
-            yield return RunModalMatrix(ModalId.StreetMiniTableView);
-        }
 
         [UnityTest]
         public IEnumerator CharacterCreationPanel_CloseButtonEscapeAndPreviousScreen()
@@ -199,7 +189,8 @@ namespace HouseEdge.Tests.PlayMode
                         if (IsModalOpen(row.Id))
                         {
                             failures.Add("(a) Kapatma tıklaması: '" + row.CloseControlPath
-                                + "' modalı kapatmadı [" + row.Name + "] — " + click.Describe());
+                                + "' modalı kapatmadı [" + row.Name + "] — " + click.Describe()
+                                + " — " + DescribeCloseButton(closeButton));
                         }
                         else if (!IsPreviousScreenActive(row.Id))
                         {
@@ -250,6 +241,42 @@ namespace HouseEdge.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// M01-QA2-01 tanı bilgisi: tıklama doğru hedefe düşüp modal kapanmıyorsa nedeni
+        /// ayırt eder (Button.interactable, üst CanvasGroup zinciri, onClick dinleyici sayısı).
+        /// Test davranışını değiştirmez; yalnız hata mesajına ek bilgi yazar.
+        /// </summary>
+        private static string DescribeCloseButton(Button button)
+        {
+            if (button == null) return "buton yok";
+            var sb = new StringBuilder();
+            sb.Append("buton[interactable=").Append(button.interactable)
+                .Append(", IsInteractable=").Append(button.IsInteractable())
+                .Append(", aktifEtkin=").Append(button.isActiveAndEnabled)
+                .Append(", onClick(kalıcı=").Append(button.onClick.GetPersistentEventCount())
+                .Append(", çalışma=").Append(PlayModeTestSupport.GetRuntimeListenerCount(button.onClick))
+                .Append(")]");
+            sb.Append(" canvasGroup[");
+            Transform node = button.transform;
+            bool any = false;
+            while (node != null)
+            {
+                CanvasGroup group = node.GetComponent<CanvasGroup>();
+                if (group != null)
+                {
+                    if (any) sb.Append("; ");
+                    sb.Append(node.name).Append(":a=").Append(group.alpha.ToString("0.##"))
+                        .Append(",i=").Append(group.interactable)
+                        .Append(",r=").Append(group.blocksRaycasts)
+                        .Append(",ign=").Append(group.ignoreParentGroups);
+                    any = true;
+                }
+                node = node.parent;
+            }
+            sb.Append("]");
+            return sb.ToString();
+        }
+
         // ------------------------------------------------------------
         // Açma / kapatma / önceki ekran eşlemeleri
         // ------------------------------------------------------------
@@ -258,28 +285,6 @@ namespace HouseEdge.Tests.PlayMode
         {
             switch (row.Id)
             {
-                case ModalId.StreetMiniTableView:
-                {
-                    StreetPlayPanel streetPanel = PlayModeTestSupport.FindInScene<StreetPlayPanel>();
-                    StreetMiniTableView table = PlayModeTestSupport.FindInScene<StreetMiniTableView>();
-                    if (streetPanel == null || table == null) break;
-                    MethodInfo onSpot = typeof(StreetPlayPanel).GetMethod("OnSpotClicked",
-                        BindingFlags.Instance | BindingFlags.NonPublic);
-                    if (onSpot != null)
-                    {
-                        try
-                        {
-                            onSpot.Invoke(streetPanel, new object[] { GameKind.HiLo });
-                            break;
-                        }
-                        catch (TargetInvocationException)
-                        {
-                            // ShowFor yedek yoluna düş.
-                        }
-                    }
-                    table.ShowFor(GameKind.HiLo, StreetSceneController.GetDisplayName(GameKind.HiLo));
-                    break;
-                }
                 case ModalId.CharacterCreationPanel:
                 {
                     CharacterCreationPanel panel = PlayModeTestSupport.FindInScene<CharacterCreationPanel>();
@@ -335,11 +340,6 @@ namespace HouseEdge.Tests.PlayMode
         {
             switch (id)
             {
-                case ModalId.StreetMiniTableView:
-                {
-                    StreetMiniTableView table = PlayModeTestSupport.FindInScene<StreetMiniTableView>();
-                    return table != null && table.IsTableOpen;
-                }
                 case ModalId.CharacterCreationPanel:
                 {
                     CharacterCreationPanel panel = PlayModeTestSupport.FindInScene<CharacterCreationPanel>();
@@ -383,11 +383,6 @@ namespace HouseEdge.Tests.PlayMode
         {
             switch (row.Id)
             {
-                case ModalId.StreetMiniTableView:
-                {
-                    StreetMiniTableView table = PlayModeTestSupport.FindInScene<StreetMiniTableView>();
-                    return table != null ? UiLookup.FindChild(table.transform, row.CloseControlPath) : null;
-                }
                 case ModalId.CharacterCreationPanel:
                 {
                     CharacterCreationPanel panel = PlayModeTestSupport.FindInScene<CharacterCreationPanel>();
@@ -431,13 +426,6 @@ namespace HouseEdge.Tests.PlayMode
         {
             switch (id)
             {
-                case ModalId.StreetMiniTableView:
-                {
-                    StreetPlayPanel streetPanel = PlayModeTestSupport.FindInScene<StreetPlayPanel>();
-                    if (streetPanel == null || !streetPanel.gameObject.activeInHierarchy) return false;
-                    Transform spot = UiLookup.FindChild(streetPanel.transform, "SpotsRoot/HiLoSpot");
-                    return spot != null && spot.gameObject.activeInHierarchy;
-                }
                 case ModalId.CharacterCreationPanel:
                 case ModalId.PauseSettingsPanel:
                 case ModalId.SaveSlotsPanel:

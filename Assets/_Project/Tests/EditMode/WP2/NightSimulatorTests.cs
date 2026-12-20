@@ -527,24 +527,6 @@ namespace HouseEdge.Tests.WP2
         }
 
         [Test]
-        public void StreetMode_NightSimulatorLeavesCashAlone()
-        {
-            FakeContentCatalog catalog = new FakeContentCatalog();
-            GameState state = new GameState();
-            state.MasterSeed = 123;
-            state.NightNumber = 1;
-            state.CurrentMode = NightMode.Street;
-            state.Resources.Cash = 100;
-
-            NightReport report = new NightSimulator().SimulateWholeNight(state, catalog, null);
-
-            Assert.AreEqual(NightMode.Street, report.Mode);
-            Assert.AreEqual(0, report.NetProfit);
-            Assert.AreEqual(0, report.CustomersServed);
-            Assert.AreEqual(100, state.Resources.Cash);
-        }
-
-        [Test]
         public void Smoke_SixtyNightsNoNaNOrNegativeCounters()
         {
             FakeContentCatalog catalog = new FakeContentCatalog();
@@ -599,27 +581,6 @@ namespace HouseEdge.Tests.WP2
             // Isletme kari (NetProfit) borcu icermez; nakit = onceki + NetProfit - tek taksit.
             Assert.AreEqual(cashBefore + report.NetProfit - 100, report.CashAfter);
             Assert.AreEqual(report.CashAfter, state.Resources.Cash);
-        }
-
-        [Test]
-        public void DebtInstallment_StreetNightAlsoAppliedOnceWhenInjected()
-        {
-            FakeContentCatalog catalog = new FakeContentCatalog();
-            GameState state = new GameState();
-            state.MasterSeed = 123;
-            state.NightNumber = 1;
-            state.CurrentMode = NightMode.Street;
-            state.Resources.Cash = 100;
-            SelfDeductingDebtStub debtStub = new SelfDeductingDebtStub();
-            debtStub.Due = 100;
-            NightSimulator simulator = new NightSimulator(
-                new EconomyCalculator(), new PassiveVenueSimulator(), new StaffNightCalculator(), debtStub, null);
-
-            NightReport report = simulator.SimulateWholeNight(state, catalog, null);
-
-            Assert.AreEqual(1, debtStub.Calls);
-            Assert.AreEqual(0, report.CashAfter);
-            Assert.AreEqual(0, state.Resources.Cash);
         }
 
         [Test]

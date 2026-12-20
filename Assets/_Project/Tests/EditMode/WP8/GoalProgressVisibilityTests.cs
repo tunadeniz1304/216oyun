@@ -23,22 +23,6 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
-        public void FormatCityMapProgress_LockedShowsProgressAndRemaining()
-        {
-            Assert.AreEqual("City map: $199 / $500 — $301 to go",
-                GoalProgress.FormatCityMapProgress(199, 500, false));
-        }
-
-        [Test]
-        public void FormatCityMapProgress_UnlockedShowsOpenCall()
-        {
-            Assert.AreEqual("City map open — Open city map",
-                GoalProgress.FormatCityMapProgress(500, 500, false));
-            Assert.AreEqual("City map open — Open city map",
-                GoalProgress.FormatCityMapProgress(120, 500, true));
-        }
-
-        [Test]
         public void FormatFirstVenuePackage_ShowsVenuePlusTableThreshold()
         {
             Assert.AreEqual("First venue: $1,500 + table ($1,900) — $1,300 to go",
@@ -48,36 +32,12 @@ namespace HouseEdge.Tests.WP8
         }
 
         [Test]
-        public void FormatStreetReportGoal_LockedNamesMapUnlockAndRemainder()
-        {
-            Assert.AreEqual("Map unlocks at $500 — $301 to go",
-                GoalProgress.FormatStreetReportGoal(199, 500, false, 1500, 400));
-        }
-
-        [Test]
-        public void FormatStreetReportGoal_UnlockedNamesNextPackage()
-        {
-            Assert.AreEqual("Next: First venue: $1,500 + table ($1,900) — $1,400 to go",
-                GoalProgress.FormatStreetReportGoal(500, 500, true, 1500, 400));
-        }
-
-        [Test]
-        public void StreetReportText_IncludesMapUnlockLine()
-        {
-            var report = new StreetNightReport();
-            report.CashAfter = 199;
-            report.CityMapUnlockCash = 500;
-            report.IsCityMapUnlocked = false;
-            string body = NightReportPanel.FormatStreetReport(report);
-            StringAssert.Contains("Map unlocks at $500 — $301 to go", body);
-        }
-
-        [Test]
         public void CityMapPackageLine_HiddenOnceVenueOwned()
         {
             var state = new GameState();
             state.Resources.Cash = 600;
-            Assert.AreEqual("RETURN TO STREET", CityMapPanel.ReturnLabel(state));
+            // D-29: mekan yokken donulecek sokak yok; donus dugmesi gizli.
+            Assert.IsFalse(CityMapPanel.ShowReturnButton(state));
             StringAssert.Contains("First venue: $1,500 + table",
                 CityMapPanel.FormatFirstVenuePackageLine(state, null));
 
@@ -86,6 +46,7 @@ namespace HouseEdge.Tests.WP8
             venue.Status = VenueStatus.Active;
             state.Venues.Add(venue);
             Assert.AreEqual("RETURN TO CASINO", CityMapPanel.ReturnLabel(state));
+            Assert.IsTrue(CityMapPanel.ShowReturnButton(state));
             Assert.AreEqual("", CityMapPanel.FormatFirstVenuePackageLine(state, null));
         }
 
