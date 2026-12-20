@@ -23,8 +23,8 @@ namespace HouseEdge.UI
         // Görünür (alfa bbox) chibi boyu; sprite tuvalinin ~%75'i dolu.
         [SerializeField] private float targetHeight = 1.05f;
 
-        public const float VisibleHeightFraction = 0.75f;
-        public const float FootBottomFraction = 0.10f;
+        public const float VisibleHeightFraction = VenueWorldScale.CharacterVisibleHeightFraction;
+        public const float FootBottomFraction = VenueWorldScale.CharacterFootBottomFraction;
         private const float ShadowWorldWidth = 0.62f;
         private const float PathArrivalEpsilon = 0.0001f;
 
@@ -454,10 +454,11 @@ namespace HouseEdge.UI
             if (sprite == null) return;
             float heightWorld = sprite.rect.height / Mathf.Max(1f, sprite.pixelsPerUnit);
             if (heightWorld <= 0f) return;
-            float visibleWorld = heightWorld * VisibleHeightFraction;
-            float scale = targetHeight / visibleWorld;
+            // M13-F: görünür boy dünya ölçeği faktörüyle çarpılır; lift ölçekle orantılı
+            // olduğundan ayak noktası (çapa) ölçekten bağımsız sabit kalır.
+            float scale = VenueWorldScale.CharacterUniformScale(heightWorld, targetHeight);
             _baseScale = new Vector3(scale, scale, 1f);
-            _liftBase = (0.5f - FootBottomFraction) * heightWorld * scale;
+            _liftBase = VenueWorldScale.CharacterFootLift(heightWorld, scale);
         }
 
         private void EnsureShadow(int sortingOrder)
@@ -481,7 +482,7 @@ namespace HouseEdge.UI
             if (_shadow == null) return;
             float rootScaleX = Mathf.Max(0.0001f, Mathf.Abs(transform.localScale.x));
             float rootScaleY = Mathf.Max(0.0001f, Mathf.Abs(transform.localScale.y));
-            float width = ShadowWorldWidth * Mathf.Max(0.01f, shadowFactor);
+            float width = ShadowWorldWidth * VenueWorldScale.Factor * Mathf.Max(0.01f, shadowFactor);
             // Taban dünyada ayak hizasında (bob/animasyon dikey kayması hariç);
             // gölge ölçeği babanın animasyonlu ölçeğini telafi eder.
             _shadow.transform.localScale = new Vector3(width / rootScaleX, width / rootScaleY, 1f);

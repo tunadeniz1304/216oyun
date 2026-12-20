@@ -678,7 +678,7 @@ namespace HouseEdge.Simulation
                 info.Status = status;
                 info.Glyph = StatusGlyph(status);
                 info.WorldX = slot.CenterX;
-                info.WorldY = slot.CenterY + 0.95f;
+                info.WorldY = slot.CenterY + VenueWorldScale.Scaled(0.95f);
                 info.SortingOrder = VenueSorting.BalloonOrder(VenueSorting.ItemOrder(slot.FootprintSortingOrder));
                 result.Add(info);
             }
@@ -716,7 +716,7 @@ namespace HouseEdge.Simulation
                 dealerAssignment.AnchorKind = VenueStaffAnchorKind.DealerTable;
                 dealerAssignment.PlacementId = slot.PlacementId;
                 dealerAssignment.OffsetX = 0f;
-                dealerAssignment.OffsetY = 0.62f;
+                dealerAssignment.OffsetY = VenueWorldScale.Scaled(0.62f);
                 dealerAssignment.WorldX = slot.CenterX + dealerAssignment.OffsetX;
                 dealerAssignment.WorldY = slot.CenterY + dealerAssignment.OffsetY;
                 dealerAssignment.SortingOrder = VenueSorting.PersonOrder(slot.FootprintSortingOrder, -2);
@@ -746,7 +746,7 @@ namespace HouseEdge.Simulation
                     dealerAssignment.AnchorKind = VenueStaffAnchorKind.DealerTable;
                     dealerAssignment.PlacementId = slot.PlacementId;
                     dealerAssignment.OffsetX = 0f;
-                    dealerAssignment.OffsetY = 0.62f;
+                    dealerAssignment.OffsetY = VenueWorldScale.Scaled(0.62f);
                     dealerAssignment.WorldX = slot.CenterX + dealerAssignment.OffsetX;
                     dealerAssignment.WorldY = slot.CenterY + dealerAssignment.OffsetY;
                     dealerAssignment.SortingOrder = VenueSorting.PersonOrder(slot.FootprintSortingOrder, -2);
@@ -759,11 +759,11 @@ namespace HouseEdge.Simulation
                     {
                         assignment.AnchorKind = VenueStaffAnchorKind.Bar;
                         assignment.PlacementId = barSlot.PlacementId;
-                        float side = bartenders % 2 == 0 ? 0.85f : -0.85f;
+                        float side = VenueWorldScale.Scaled(bartenders % 2 == 0 ? 0.85f : -0.85f);
                         assignment.OffsetX = side;
-                        assignment.OffsetY = 0.25f;
+                        assignment.OffsetY = VenueWorldScale.Scaled(0.25f);
                         assignment.WorldX = barSlot.CenterX + side;
-                        assignment.WorldY = barSlot.CenterY + 0.25f;
+                        assignment.WorldY = barSlot.CenterY + VenueWorldScale.Scaled(0.25f);
                         assignment.SortingOrder = VenueSorting.PersonOrder(barSlot.FootprintSortingOrder, 1);
                     }
                     else
@@ -786,9 +786,9 @@ namespace HouseEdge.Simulation
                     {
                         assignment.AnchorKind = VenueStaffAnchorKind.Bar;
                         assignment.PlacementId = anchor.PlacementId;
-                        float side = waiters % 2 == 0 ? -0.85f : 0.85f;
+                        float side = VenueWorldScale.Scaled(waiters % 2 == 0 ? -0.85f : 0.85f);
                         assignment.OffsetX = side;
-                        assignment.OffsetY = barSlot != null ? 0.25f : -1.05f;
+                        assignment.OffsetY = VenueWorldScale.Scaled(barSlot != null ? 0.25f : -1.05f);
                         assignment.WorldX = anchor.CenterX + side;
                         assignment.WorldY = anchor.CenterY + assignment.OffsetY;
                         assignment.SortingOrder = VenueSorting.PersonOrder(anchor.FootprintSortingOrder, 2);

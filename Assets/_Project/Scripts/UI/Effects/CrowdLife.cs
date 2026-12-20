@@ -417,7 +417,7 @@ namespace HouseEdge.UI
                 }
                 if (_balloonRoot != null)
                 {
-                    Vector3 pos = transform.position + new Vector3(0f, heightOffset + CrowdLifeMath.BalloonRise(progress), 0f);
+                    Vector3 pos = transform.position + new Vector3(0f, heightOffset * VenueWorldScale.Factor + CrowdLifeMath.BalloonRise(progress), 0f);
                     _balloonRoot.transform.position = new Vector3(pos.x, pos.y, 0f);
                     float alpha = CrowdLifeMath.BalloonAlpha(progress);
                     if (_label != null) _label.color = new Color(0.49f, 0.89f, 0.58f, alpha);
@@ -441,7 +441,7 @@ namespace HouseEdge.UI
                 _label.color = new Color(0.49f, 0.89f, 0.58f, 1f);
             }
             _balloonRoot.SetActive(true);
-            Vector3 pos = transform.position + new Vector3(0f, heightOffset, 0f);
+            Vector3 pos = transform.position + new Vector3(0f, heightOffset * VenueWorldScale.Factor, 0f);
             _balloonRoot.transform.position = new Vector3(pos.x, pos.y, 0f);
         }
 
