@@ -31,12 +31,13 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
 | D-21 | Çelişmede dalga listesi esas alınır | Yürürlükte |
 | D-22 | Ekip: tek kişi | Yürürlükte |
 | D-23 | Teknik temel: Unity 6.7 LTS, URP 2D, yeni Input System, Git LFS | Yürürlükte |
-| D-24 | Sanat hattı: Blender render sprite'lar + görsel üretim | Kısmen geçersiz (eşya maddesi D-25 ile değişti) |
-| D-25 | Tüm oyun görselleri Nano Banana 3 ile; 3D render'lar yalnız kılavuz; eşyalar 2 yönlü («A» + flipX) | Yürürlükte |
+| D-24 | Sanat hattı: Blender render sprite'lar + görsel üretim | Kısmen geçersiz (eşya maddesi D-25 ile değişti; oda/duvar/zemin yüzeyleri ve UI D-30 ile değişti) |
+| D-25 | Tüm oyun görselleri Nano Banana 3 ile; 3D render'lar yalnız kılavuz; eşyalar 2 yönlü («A» + flipX) | Kısmen daraldı (oda yüzeyleri için "tüm görseller" ifadesi D-30 ile doku-yalnız şekline indi; eşya/karakter maddeleri ve 2 yön kuralı yürürlükte) |
 | D-26 | Sokak ekonomi tabanı: %25 bahis tavanı + Kara Necmi IOU borcu | Geçersiz (D-29) |
 | D-27 | Wave1 ekonomi ayarı: hedef görünürlüğü + sokak/mekân sayıları | Kısmen geçersiz (sokak ve $500 eşiği maddeleri D-29 ile kalktı; mekân maddeleri yürürlükte) |
 | D-28 | Sokak dürüst yolu: hafif pozitif EV oranları + Necmi ufak işleri | Geçersiz (D-29) |
-| D-29 | Saf tycoon'a geçiş: sokak perdesi ve oyuncunun kumar oynaması kaldırıldı | Yürürlükte |
+| D-29 | Saf tycoon'a geçiş: sokak perdesi ve oyuncunun kumar oynaması kaldırıldı | Yürürlükte ("Gözü kara" perk'ü ve çöp temizliği maliyeti notları D-30 ile değişti) |
+| D-30 | Oynanış revizyonu (r19): otomatik ilk tadilat, ücretsiz çırak krupiye, 1. basamakta 2 oyun, yönlendirmeli ilk gece, ızgara tabanlı mekân görseli, arayüz tasarım sistemi | Yürürlükte |
 
 ---
 
@@ -216,6 +217,7 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
   - **Her asset `CREDITS.md`'ye işlenir.**
 - **Uygulama notu:** Blender render sahnesi tek bir sabit ortografik izometrik kamera ve ölçeğiyle şablonlanır; sprite içe aktarma ayarları tüm eşyalarda aynıdır. Kaynak seçimi `docs/ASSET_SOURCES.md`'deki öncelik ve lisans politikasına göre yapılır; lisans kaydı (`CREDITS.md`) olmadan hiçbir asset projeye girmez.
 - **Durum notu:** Eşya maddesi D-25 ile geçersiz kılınmıştır; karakter/portre/UI maddesi ve lisans kuralı aynen geçerlidir.
+- **Durum notu (D-30):** UI görselleri maddesi daraldı: arayüz görselleri tek bir ortak tasarım sistemine göre yeniden yapılır, ikonlar için lisanslı setler (`docs/ASSET_SOURCES.md`: game-icons, Iconify, Kenney) önce değerlendirilir (D-30 F). Oda yüzeyleri (duvar/zemin) için yapay zekâ yalnız doku üretir (D-30 E). Lisans/`CREDITS.md` kuralı aynen geçerlidir.
 
 ### D-25 — Tüm oyun görselleri Nano Banana 3 ile; 3D render'lar yalnız kılavuz; eşyalar 2 yönlü
 
@@ -225,6 +227,7 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
   - **Eşyalar 2 yönlü üretilir:** «A» yönü = ön yüz sol-aşağıya (kameraya göre sağ-ön çapraz) bakan izometrik görünüm; diğer yön, A'nın **yatay aynasıdır** (Unity'de flipX ile elde edilir). **Arka yüz görünümleri yoktur; döndürme 2 yönle sınırlıdır.**
   - **WP4'teki 4 yön rotasyon mantığı bozulmaz:** rotasyon durumu (0/90/180/270°) aynen kalır, yalnız sprite eşlemesi değişir: **0° ve 180° = «A» görseli, 90° ve 270° = «A»nın yatay aynası (flipX)**. Dikdörtgen footprint'te doluluk takası (W↔D) eskisi gibi rotasyona göre uygulanır; sprite dosyası konumu/pivotu değiştirmez.
   - D-24'ün eşya maddesi geçersizdir; D-24'ün karakter/portre/UI ve lisans (`CREDITS.md`) maddeleri aynen geçerlidir. Tek metin istisnası Batch 2E'deki ROKET marquee yazısıdır.
+- **Durum notu (D-30):** "Oyundaki tüm görseller Nano Banana 3 ile üretilir" maddesi **oda yüzeyleri için doku-yalnız şekline daraldı**: duvar ve zemin parçaları artık tek ortak geometriyle (ızgara parçaları) kurulur; Nano Banana yalnız **yüzey dokusunu** (ahşap, tuğla, halı, duvar kâğıdı vb.) üretir, parçaya dönüştürmeyi bir script yapar. Önce ücretsiz bir izometrik paketle sistem kurulur, sonra paket görselleri bu dokulardan üretilen parçalarla değiştirilir (D-30 E, iki aşama). Eşya ve karakter maddeleri, 2 yönlü üretim ve "0°/180° = A, 90°/270° = A flipX" eşlemesi aynen geçerlidir; D-30 E bu eşlemeyi duvarda duran nesnelere (sol/sağ duvar yüzü) ve karakterlere genişletir.
 - **Uygulama notu:** Eşya sprite'ları `docs/ART_REQUESTS.md` Batch 1E/2E/1R altında `itm_<id>_<kalite>_a.png` / `rom_<parça>_a.png` adlarıyla istenir; kılavuz render'lar placeholder olarak geçici süre kullanılabilir. Unity tarafında eşya rotasyonu sprite değiştirerek değil yukarıdaki eşlemeyle (0/180 → A, 90/270 → A flipX) karşılanır. Üretim, ART_REQUESTS.md'deki P1–P5 paketleriyle beş kişiye bölünür.
 
 ### D-26 — Sokak ekonomi tabanı
@@ -312,3 +315,108 @@ Sayısal denge değerlerinin tek kaynağı bu dosya değildir: kira, maaş, olas
      - **Hâlâ sokak aşamasındaki kayıt** (mekân yok) **$3.000 nakitle şehir haritasından** başlar (`CurrentMode = Venue` öncesi harita akışı; harita kilidi yoktur) ve gece sayacı (`NightNumber`) **1'e döner**: oyuncu sıfırdan başlamış sayılır.
      - Uygulama ayrıntısı ve kabul kriteri `docs/MODULES.md` M01'dedir.
   3. **"Polis devriyesi yaklaşıyor" ayrı anlık olay sorusu ertelendi** — açık sorudur. Karar verilene kadar karar 1'deki "polis yaklaşıyor (sivil polis/devriye)" maddesi yalnız mevcut "sivil polis fark edildi" anlık olayı (`instant_plainclothes_officer_spotted`, `IncidentKind.UndercoverSpotted`) ile karşılanır; yeni devriye olayı, görseli ve dengesi iş paketine alınmaz.
+- **Durum notu (D-30, 2026-12-20):** (1) Alt karar 3'teki "Gözü kara perk'ü mekân etkisine çevrilir" maddesi geçersizdir; `perk_daredevil` kaldırılır (D-30, Perk). (2) Alt karar 2'nin gerekçesindeki "açılıştaki 4 çöp yığını × $30 = $120" kalemi geçersizdir: çöp temizleme oyun içi akıştan kalktı (D-30 A); $3.000 başlangıç sermayesinin yeniden doğrulanması M05'tedir. (3) "Oyuncu seçtiği mekânı temizler" ifadesi (MASTER Akış 3) ilk-giriş ara sahnesiyle değişti.
+
+### D-30 — Oynanış revizyonu (r19): otomatik ilk tadilat, ücretsiz çırak, 1. basamakta 2 oyun, yönlendirmeli ilk gece, ızgara tabanlı mekân görseli, arayüz tasarım sistemi
+
+- **Tarih:** 2026-12-20. **Karar veren:** proje sahibi (r19 elle oynanış geri bildiriminden sonra; kaynak ve ham bulgular `docs/qa/PLAYTEST_NOTES_r19.md`, `PT19-01…11`).
+- **İlgili MASTER.md bölümü / sorun:** D-29 sonrası ilk elle oynanışta (`feature/m01-tycoon-gecis` @ `e6fbd4e`) oyun tatmin etmedi: mekân alınınca oyuncu çöp yığınlarıyla ve personel/masa/krupiye yönetimiyle başbaşa kaldı, para harcayıp geceyi açamaz hâle geldi ("NOT READY · Assign a dealer first", PT19-10); mekân ve arayüz görselleri tutarsız ve kalitesiz bulundu (PT19-05/06/07); perk listesinde kumarla ilgili bir seçenek kaldı (PT19-01). Proje sahibinin hedefi **her modülü kusursuz tamamlamaktır**; bu karar plana zaman baskısı dili değil, bağımlılık sırası, zorluk ve kullanıcı girdisi ekler (bkz. `docs/MODULES.md`).
+- **Karar (özet):** A) ilk girişte otomatik tadilat/temizlik, çöp mekaniği kalkar · B) ilk mekânla ücretsiz çırak krupiye · C) 1. basamakta yalnız 2 oyun · D) yönlendirmeli ilk gece ve soft-lock'un imkânsızlığı · E) ızgara parçalarından kurulan, nesne sınıfları baştan tasarlanmış mekân görsel sistemi (iki aşamalı) · F) ortak arayüz tasarım sistemi · Perk: `perk_daredevil` kaldırılır.
+
+#### A — İlk girişte otomatik tadilat (çöp temizleme mekaniği kalkar)
+
+- **Karar:** Çöp temizleme (çöp yığını, yığın başına temizlik maliyeti, "N piles to clean" hazırlık koşulu, çöpün altındaki karelerin kilidi) **oyun içi akıştan kalkar**. Mekân satın alınınca bir kez **kısa bir ara sahne** oynar (işçiler, toz, öncesi-sonrası) ve oyun **temiz bir odayla** başlar. Mekân yükseltmeleri (duvar onarımı, zemin döşeme, elektrik, su, boya-tabela) **satın alma olarak kalır** (MASTER "Harap başlangıç" tablosunun çöp dışındaki satırları).
+- **Kapsam sınırı:** Kaldırılan şey yalnız açılıştaki çöp yığınları ve temizlik koşuludur. Gece içi "Kirlilik" anlık olayı ve temizlikçi personeli (MASTER Olay sistemi, Personel) bu karardan etkilenmez.
+- **Gerekçe:** Facebook tarzı oyunlarda ilk giriş akışı oyuncuyu hemen oyuna sokar; çöp temizliği öğretici değeri olmayan, yalnız engel olan bir adımdı (PT19-02, kare: "4 piles to clean" çipi gece açılışını bloklayan koşullardan biri).
+- **Açık sorular:** (1) 2. ve 3. basamak mekânlara da aynı ilk-giriş ara sahnesi uygulanacak mı? **Öneri: evet, kısa** (MASTER'da 2. basamak "yarı harap", 3. basamak "temiz" idi; ara sahne, mekânın tadilat öncesi/sonrası görünümünü birlikte gösterir). (2) Tadilat bedeli mekân fiyatına dahil mi, ayrıca düşülür mü? **Öneri: dahil** (D-29'daki $120 çöp kalemi kalkar); `docs/BALANCE.md` §1/§11 yeniden hesabı M05'tedir. (3) İlk-giriş sonrası duvar/zemin başlangıç yüzey durumu (hasarlı mı sade mi) M13'ün Aşama 1 spesifikasyonunda belirlenir.
+- **Etkilenen bölümler:** MASTER: Özet, Akış (3), Harap başlangıç, Kilometre taşları (#1), Tempo planı, Kapsam/Dalga 1, K46. Kod izi (silinecek/sadeleşecek): `Venue.InitialTrashPileCount`, `Renovation.IsPerTrashPile`, `PlanPanelController` "pile(s) to clean" ve `CleanTrashButton`, hazırlık sonucunda `TrashPileCount`, `ItemPlacementView.BlockedByTrash`, `itm_trash_pile_v1/v2_a`, `AutoPlaySmokeDriver`'daki `CleanTrash` eylemi, `NecmiTutorial` temizlik adımı. Modül: M15 (kaldırma + ara sahne), M04 (tadilat satın alımları), M05 (denge), M09 (kilometre taşı), M08 (öğretici metinleri).
+
+#### B — Ücretsiz çırak krupiye
+
+- **Karar:** İlk mekânla birlikte oyuncuya **deneyimsiz, ucuz bir çırak krupiye** gelir; daha iyi personel sonradan işe alınır (MASTER "Personel" aday kartı akışı aynen). Çırak, "Assign a dealer first" kilitlenmesinin (PT19-10) kök nedenini ortadan kaldırır.
+- **Gerekçe:** PT19-08: küçük mekânı başta ücretli personel olmadan işletmek ya da tecrübesiz/ucuz eleman almak istendi. Çırak ikisini birleştirir: oyuncu geceyi hemen açabilir, personel kararı ise sonraya kalır.
+- **Önerilen değerler (kesinleşmesi M05'te, `BALANCE.md`):** işe alım bedeli yok; Yetenek 1; maaş krupiye aralığının ($30–65) altında; gizli özellik "Dürüst" (öğretici güvenli kalsın). D-03 gece ekonomisi ($20–60 net) ve D-27'deki "yeni personelin ilk 2 gecesi hırsızlıktan muaf" kuralıyla birlikte yeniden doğrulanır.
+- **Etkilenen bölümler:** MASTER: Personel (krupiye satırı ve çırak notu), Kilometre taşları (#2 "İlk personelini işe al" yeniden düşünülür), Tempo planı. Modül: M15 (verilme ve ilk-gece atama adımı), M05 (maaş), M07 (çırak görünümü), M09 (kilometre taşı).
+
+#### C — 1. basamakta yalnız 2 oyun
+
+- **Karar:** 1. basamakta yalnız **2 oyun** açıktır: **Hi-Lo masası** ve **bir ucuz oyun**. **Slot makinesi ve çarkıfelek 2. basamağa** (`MinTier` = 2) alınır. Diğer oyunların basamakları değişmez (rulet, blackjack, crash, mines: 2; video poker: 3).
+- **Gerekçe (PT19-09):** Giriş seviyesi sadeleşir; "ilk hâli bitik mekânda her şey sıfırdan" hissi korunur ve oyuncuya basamak atlamak için somut bir ödül verilir.
+- **Açık soru — ikinci oyun hangisi? Öneri: Barbut (`streetCrapsTable`).** `BALANCE.md` verisine göre (§4 ve BAL18-07 ROI notu): Barbut $1.200, kapasite 6, krupiye ister (Hi-Lo ile aynı kavram: tek bir öğretim adımı), geri ödeme ~6,5–7,1 gece; Çarkıfelek $2.200, kapasite 4, krupiye istemeyen makine, geri ödeme ~6,0 gece (başlangıçta fiyatı fazla yüksek); Slot $1.000 ama zaten 2. basamağa alınıyor. Not: başlangıçta mekândan sonra kalan $1.500, Hi-Lo ($400) + Barbut ($1.200) = $1.600'ü karşılamaz; bu istenen bir "ilk büyüme alımı" olabilir ama M05 doğrulamasıyla teyit edilmelidir. "Ucuz" ifadesi fiyat değil "basit" ise Barbut fiyatının (BAL18-07'de $300'dan $1.200'e çıkarılmıştı) yeniden düşünülmesi M05 kararıdır.
+- **Not:** Daha sonra başka basit/ucuz oyunlar da eklenebilir (`docs/BACKLOG.md`).
+- **D-21 ile ilişki:** D-21 "dalga listesi basamak tablosuna üstündür" der. Bu karar açıkça **basamak kapısı kararıdır** ve sonradan verildiği için slot/çarkıfelek için geçerlidir; dalga listesi (üretim sırası) değişmez.
+- **Etkilenen bölümler:** MASTER: Mekan basamakları (1. ve 2. basamak "Açılanlar"), Mekan oyunları tablosu ("Basamak" sütunu), Eşya kataloğu notu. `BALANCE.md` §4 "En erken" sütunu, `ItemCatalogDefaults`/oyun SO'larında `MinTier`. Modül: M05 (basamak kapısı, denge), M04 (katalog filtresi).
+
+#### D — Yönlendirmeli ilk gece ve soft-lock'un imkânsızlığı
+
+- **Karar:** **İlk gece açılana kadar harcamalar kısıtlanır**; oyun sırayla zorunlu adımlar verir: **masa → krupiye (çırak ataması) → "Geceyi Aç"**. "Geceyi Aç" pasifse **nedenini ve ne yapılacağını** gösterir (tek tıkla ilgili adıma götürür). **Para harcayıp kilitlenme (soft-lock) imkânsız olmalıdır.**
+- **İnvaryant (test edilebilir):** İlk gece açılana kadar ulaşılabilen her oyun durumunda, nakitle karşılanabilen bir eylem dizisi geceyi açar. Bu EditMode'da tarama testiyle (olası harcama dizileri → "Geceyi Aç" erişilebilir mi) doğrulanır.
+- **Önerilen mekanizma:** (1) *Birincil:* kısıtlı harcama — öğretici adımları dışındaki sekmeler ("Rooms/Renovate/Decor/Staff/…" harcamaları) ilk gece açılana kadar kilitli ya da bir "açılış rezervi"ni (kalan zorunlu adımların maliyeti + bir gecelik gider) bozamaz; kilitli düğme nedenini yazar. (2) *İkincil — kurtarma yolu:* mevcut sistem incelendi: **eşya satışı** (`BuildManager.TrySellItem`, değerin %50'si, `DebtCalculator.ItemSaleRatio`), **banka kredisi** (mekân değerinin %50'si, `VenueValueForBankRatio`, asgari kredi notu 30) ve **tefeci** (D-29 ile Kara Necmi IOU borcu kalktı). Ek güvenlik olarak M15 spesifikasyonu önce bankanın ilk gece penceresinde gerçekten kullanılabildiğini doğrular (mekân değeri $1.500 → ~$750 limit); kullanılamıyorsa **tek seferlik, faizsiz "açılış avansı"** önerilir. Karar M15 spesifikasyonunda verilir; bu karar yalnız "kurtarma yolu olmalı" ilkesini kayda geçirir.
+- **Gerekçe:** PT19-10 (kare: nakit $450, "NOT READY · Assign a dealer first", görevler tamamlanamıyor) — oyuncu geceyi nasıl açacağını bulamadı.
+- **Etkilenen bölümler:** MASTER: Çekirdek döngüler (Faz 1), Amaçlanan oyuncu deneyimi, Başarısızlık/Para-borç, Tempo planı (1–20 gece satırı), Kilometre taşları. `NecmiTutorial` adımları (M08'den M15'e). Modül: M15 (asıl iş), M08 (Necmi metinleri), M10 (pasif düğme nedeni UI'ı), M09 (borç yolları).
+
+#### E — Izgara tabanlı mekân görsel sistemi (CarTown / Baking Life tarzı)
+
+- **Karar:** Duvar ve zemin **ızgara parçalarından** oluşur; **tek ortak geometri** (aynı parça boyutu ve izometrik açı) kullanılır. Oyuncu nesneleri serbestçe yerleştirir. **Nano Banana yalnız yüzey dokusu** (ahşap, tuğla, halı, duvar kâğıdı vb.) üretir; bir **script dokuları kusursuz kalıplı parçalara dönüştürür** (kenarlar kesintisiz birleşir, ortak gölge/ışık). Aynı parça seti farklı dokularla 3 basamağı kapsar.
+- **Gerekçe (PT19-05, PT19-07):** Mevcut mekân tek tek üretilmiş sprite'lara dayanıyor: `VenueWallMetrics.cs` 18 duvar sprite'ı için ayrı içerik genişliği, yüz yüksekliği ve taban eğimi tablosu tutuyor; `VenueRoomRenderer.cs` zemin türü başına ayrı ölçek sabitleri kullanıyor (0,1262 / 0,1432 / 0,1397 / 0,126); `ItemPlacementView.cs` eşya boyutuna göre ayrı ölçekler (1,0 / 1,38 / 1,70) uyguluyor. Yani parçalar ortak bir geometriye değil, ölçüme bağlı: bu, "duvarlar birbirinden farklı, zemin alakasız" bulgusunun kod karşılığıdır.
+- **Beş nesne sınıfı başından tasarlanır** (her sınıf için geometri, sıralama ve kabul M13 spesifikasyonunda yazılır):
+
+  | # | Sınıf | Tanım | Geometri / sıralama (mevcut koddan) |
+  | --- | --- | --- | --- |
+  | 1 | **Zemin parçaları** | Oda ızgarasındaki her hücreye 1 parça; kesintisiz birleşen 2:1 elmas | 1 hücre = 1,0 × 0,5 wu = 128 × 64 px elmas; sıralama `VenueSorting.FloorOrder (−1500) + (gx + gy)` |
+  | 2 | **Duvar parçaları (sol/sağ yüz)** | Odanın iki arka kenarındaki duvar; sol (kuzey-batı) ve sağ (kuzey-doğu) yüz ayrı parçadır | 1 hücre kenarı ekranda 0,5 wu yatay × 0,25 wu dikey (2:1, eğim 0,5); duvar yüksekliği şu an iki ayrı sabitte (aşağıya bakın); sıralama `VenueSorting.WallOrder(gx + gy) = −1000 + 10·(gx+gy) − 6` (ilk sıra eşyaların arkasında) |
+  | 3 | **Zemin üstünde duran nesneler** | Masa, makine, koltuk vb.; **ayak izi hücreleri** (w × h) + **derinlik sıralaması** | Sprite merkezi footprint merkezinde (`FootprintCenterToWorld`); sıralama footprint'in en ön köşe hücresinden: `GetSortingOrder = 10·(farX + farY) + DiagonalTieBreak`; D-25 döndürme eşlemesi (0°/180° = A, 90°/270° = A flipX, W↔D takası) |
+  | 4 | **Duvarda duran nesneler** | Tablo, raf, pencere, kapı, saat, kamera, neon tabela vb.; **duvar yüzü + slot**, **sol/sağ yüz varyantı** | Zemin ayak izi yoktur; duvar hücresi + yükseklik slotu ile adreslenir; sıralama `WallOrder + küçük ofset` (duvarın önünde, ilk sıra zemin nesnelerinin arkasında); sol/sağ yüz eğimi ±0,5 olduğundan sağ yüz, sol yüzün yatay aynası olarak üretilir (D-25'in «A + flipX» ilkesi); ışık/gölge yönü ortak kurala bağlanır. Mevcut `VenueOpeningKind` (kapı/pencere/kasa kapısı/gizli geçit) bu sınıfın **yapısal açıklık** alt türüdür; oyuncunun taşıyıp taşıyamayacağı M13'te karara bağlanır |
+  | 5 | **Zemin üstünde duran karakterler** | Müşteri, personel (ve varsa oyuncu avatarı) | **Ayak çapası** sprite'ın alt-ortasıdır (`CustomerView.FootBottomFraction` = 0,10; görünür yükseklik 0,75); yürürken `VenueSorting.WalkingOrder(footY)` (diyagonal = −2·footY / 0,5, ×10, +3), otururken masa footprint'ine göre `PersonOrder`; kabul: karakter bir nesnenin önünden/arkasından geçerken doğru sırada çizilir, hücre sınırında sıçrama olmaz |
+
+- **Geometri sabitleri (tek kaynak; spesifikasyon bunlara dayanır, yeni sabit uydurulmaz):**
+
+  | Sabit | Değer | Kaynak (ana kod, salt-okunur incelendi) |
+  | --- | --- | --- |
+  | Hücre boyutu (dünya) | X = 1,0 · Y = 0,5 | `Assets/_Project/Scripts/Simulation/BuildIsometricGridMath.cs` (`IsometricGridMath.CellSizeX/Y`) |
+  | Hücre (piksel) / PPU | 128 × 64 px · PPU 128 (2:1 dimetrik; `tile_px / cellSize.x = PPU`) | aynı dosya (`TilePixelWidth/Height`, `PixelsPerUnit`) |
+  | Izgara → dünya | `worldX = (x − y)·0,5`, `worldY = −(x + y)·0,25` | aynı dosya (`GridCellCenterToWorld`, Unity Isometric Grid ile bire bir) |
+  | Footprint merkezi | `((gx + (w−1)/2) − (gy + (h−1)/2))·0,5`, `−(… + …)·0,25` | aynı dosya (`FootprintCenterToWorld`, `RoomFootprintCenterToWorld`) |
+  | Sıralama | köşe diyagonali × 10 (`SortingOrderPerDiagonal`), aynı diyagonalde `DiagonalTieBreak` | aynı dosya (`GetSortingOrder`) |
+  | Katman tabanları | Background −2000 · Floor −1500 · WorldBase −1000 · UiCanvas 1000; `WallOrder`, `ItemOrder`, `PersonOrder`, `WalkingOrder`, `BalloonOrder` (+6) | `Scripts/Simulation/VenueCrowdPlanner.cs` (`VenueSorting`) |
+  | Duvar yüksekliği | `WallRenderHeight` = 1,85 wu (panel çizimi, 1024 px tuval) **ve** `WallHeightWorld` = 1,9 wu (yerleşim sınırı) — iki ayrı sabit | `Scripts/Simulation/VenueWallMetrics.cs`, `Scripts/Simulation/VenueLayoutDefaults.cs` |
+  | Mevcut tuval boyutları | Eşya 512 × 512 (PPU 128), zemin 1024 × 512, duvar/kapı/pencere 1024 × 1024, karakter 768 × 1024 | `Art/Generated` dosya başlıkları; `Scripts/Editor/ItemSpriteImportPostprocessor.cs` |
+  | Oda boyutları | Ana salon 10 × 8, paravan 5 × 4, tuvalet 4 × 4, bar 6 × 5, slot salonu 8 × 8, kasa 5 × 5, gizli giriş 4 × 4, VIP 6 × 6, sahne 8 × 6 | `Scripts/Simulation/VenueLayoutDefaults.cs` (`CanonicalSize`) |
+
+- **İki aşamalı yol (proje sahibinin ek kararı):**
+  - **Aşama 1 — ücretsiz paket:** Önce **lisansı uygun, ücretsiz bir izometrik duvar/zemin paketi** kullanılır; ızgara sistemi, beş nesne sınıfı ve yerleştirme bu paketle çalışır hâle getirilir. Paket seçimi için ayrı bir araştırma yürütülüyor; **seçilecek paket: henüz belirlenmedi** (bu belgede paket adı yazılmaz).
+  - **Aşama 2 — özel dokular:** Sistem oturunca **aynı parça geometrisi korunarak**, ekibin kendi isteğine göre detaylı doku/asset üretimi (Nano Banana dokusu + parça dönüştürme script'i) ile paket assetleri değiştirilir.
+  - **Gerekçe:** Geometri sabitleri tek yerde (yukarıdaki tablo ve kod) tutulur; paket değişince yalnız doku/parça görselleri değişir, kod ve yerleştirme aynı kalır. Böylece sistem, doku üretimini beklemeden denenir ve doğrulanır.
+  - **Açık soru — paket geometrisi ile mevcut ızgara sabitlerinin uyumu:** Seçilen paketin parça geometrisi (hücre oranı, duvar yüksekliği, açı) mevcut koddaki ızgara sabitleriyle (128 × 64 px, PPU 128, 2:1) uyuşmayabilir. İki yol var: **ızgara pakete uyarlanır** (kod sabitleri ve kayıtlı yerleşimler değişir) ya da **paket kodun ızgarasına uyarlanır** (parçalar yeniden ölçeklenir/kırpılır). Karar paket araştırması sonrası verilir; M13 spesifikasyonunun ilk maddesidir.
+  - **Lisans ve atıf görevi:** Seçilen paketin lisansı ve atıf bilgisi `CREDITS.md`'ye, `docs/ASSET_SOURCES.md`'ye ve **final rapora** işlenir (D-24 lisans kuralı; M13 Aşama 1 kabul kriteri).
+- **D-24 / D-25 ile ilişkisi (neyi değiştirir):** D-25'in "oyundaki tüm görseller Nano Banana 3 ile" maddesi **oda yüzeyleri için doku-yalnız şekline daralır**; eşyalar ve karakterler için D-25 aynen geçerlidir (Nano Banana, 2 yön + flipX). D-25'in 2 yön/flipX mantığı duvarda duran nesnelere (sol/sağ yüz) ve karakterlere genişletilir; D-25'in "3D render yalnız kılavuz" maddesi etkilenmez. D-24'ün "eşya Blender render" maddesi zaten D-25 ile geçersizdi; D-24'ün lisans/`CREDITS.md` kuralı aynen geçer. Mevcut `rom_wall_*`/`rom_floor_*` sprite'ları ve `VenueWallMetrics` ölçüm tablosu Aşama 1 kabulüne kadar yer tutucudur; sonra ayrı temizlik paketiyle kaldırılır.
+- **Etkilenen bölümler:** MASTER: Görsel stil ("Odalar", "Sanat kaynağı"), Yerleştirme (oda + ızgara), Dekor temaları. Modül: M13 (yeni), M04 (yerleştirme mantığı ve tadilat durumları), M12 (kalite kapısı ve ışık; oda/eşya normalizasyonu M13'e taşındı), M07 (karakter çapası), M11b (arka ¾ görünüş: karakter sınıfı spesifikasyonuna uyar).
+
+#### F — Arayüz tasarım sistemi
+
+- **Karar:** HUD, paneller ve ikonlar için **önce ortak tasarım ilkeleri** (çerçeve/9-slice, ikon boyutu ve ızgarası, renk, yazı, boşluk), **sonra üretim**. Kırpılmış/kaymış mevcut arayüz görselleri bu sisteme göre yeniden yapılır. **İlkeler proje sahibiyle birlikte belirlenir** (referans toplama gerekir); arayüz tasarımı yapay zekâya tek başına bırakılmaz.
+- **Gerekçe (PT19-06):** Mevcut arayüz görselleri tutarsız: `Assets/_Project/Art` ve `Resources` altında UI/ikon dosyaları aynı sistemden gelmiyor (boyut envanteri `docs/art/UI_DESIGN_PRINCIPLES.md`'de; örn. ikon benzeri dosyalar beş ayrı ailede ve 64, 68–128, 112–256, 256 px gibi farklı boyutlarda; PLAN paneli `Generated/ui_plan_*` 17 dosya 8 farklı boyutta).
+- **İkon kaynağı:** `docs/ASSET_SOURCES.md`'deki lisanslı setler önce değerlendirilir: **game-icons.net** (CC BY 3.0, yazar bazlı atıf; projede HUD için zaten Lorc/Delapouite vb. 32 ikon kullanılıyor, `CREDITS.md`), **Iconify** (set bazlı lisans; MIT/Apache/CC0 setler filtrelenir), **Kenney UI** (CC0). Tek bir set/stil ailesi tercih edilir; karar ilkeler belirlendikten sonra.
+- **Etkilenen bölümler:** MASTER: Görsel stil (arayüz paragrafı). Modül: M14 (yeni: ilkeler + üretim), M10 (uygulama, erişilebilirlik, 1920×1080 / 1280×720 kırpılmama), D-17 (font) aynen geçerli.
+
+#### Perk — `perk_daredevil` kaldırılır
+
+- **Karar:** Kumarla ilgili perk(ler) şimdilik kaldırılır. Kod incelemesine göre 6 perkten yalnız **`perk_daredevil` ("Gözü kara": mini oyunlarda bahis limiti iki katı)** kumarla ilgilidir; **diğer 5 perk kalır** (`perk_bargain_hunter`, `perk_handyman`, `perk_police_friend`, `perk_sweet_talker`, `perk_accountant_mind`). Yerine yeni bir perk konması **açık sorudur** (sonra karar verilir). Kodlanması ayrı fix paketinde yürütülüyor; bu belge yalnız kararı kaydeder.
+- **Gerekçe:** PT19-01; D-29'un "oyuncu kumar oynamaz" ilkesi.
+- **Etkilenen bölümler:** MASTER: Karakterler → Yetenek kartları (örnek listesi 6 → 5). D-29 alt karar 3'ün "Gözü kara mekân etkisine çevrilir" maddesi geçersiz. M02 kabul kriteri güncellendi.
+
+#### Gözlüklü karakter — araştırılıyor
+
+- Ekran görüntüsündeki gözlüklü, siyah takım elbiseli karakterin kimliği ve işlevi (PT19-04) kod incelemesiyle ayrı bir pakette **araştırılıyor**. Bu belgede kimliği hakkında tahmin yazılmaz; sonuç gelince bu satır ve M02/M07 güncellenir.
+
+#### Açık sorular (D-30)
+
+1. A: 2. ve 3. basamak mekânlarda da ilk-giriş ara sahnesi? (Öneri: evet, kısa.)
+2. C: 1. basamağın ikinci oyunu — barbut mu çarkıfelek mi? (Öneri: barbut; fiyat/"ucuz" yorumu M05'te.)
+3. Perk: `perk_daredevil`'in yerine yeni bir perk?
+4. E: Seçilen paketin geometrisi koddaki ızgaraya mı uyarlanacak, ızgara pakete mi? (Paket araştırması sonrası.)
+5. D: İlk gece kurtarma yolu — mevcut banka yeterli mi, yoksa tek seferlik "açılış avansı" mı? (M15 spesifikasyonu.)
+
+#### Uygulama notu
+
+Bu karar yalnız dokümanı değiştirir; kod, sahne ve asset değişikliği ayrı iş paketleridir (`docs/MODULES.md`: M13, M14, M15 yeni; M02, M04, M05, M08, M09, M10, M12 güncellendi). Yeniden koşulacaklar: `BALANCE.md` §1/§4/§11/§13 (çırak maaşı, basamak kapıları, çöp kaleminin çıkması, $3.000 başlangıcın doğrulanması). Paper prototype kiti ve kural kâğıdı (MASTER sonu) tarihî kayıttır; çöp/temizlik satırları D-30 ile geçersizdir.

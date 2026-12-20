@@ -1,4 +1,4 @@
-> Bu doküman "docs/House Edge — Oyun Konsepti ve Milestone 2 Rehberi.pdf" dosyasının Markdown dönüşümüdür. Çelişki olursa PDF esastır; ancak `docs/DECISIONS.md` kararlarıyla (özellikle **D-29: saf tycoon'a geçiş**, 2026-12-19) güncellenen bölümlerde bu Markdown ve `DECISIONS.md` esastır.
+> Bu doküman "docs/House Edge — Oyun Konsepti ve Milestone 2 Rehberi.pdf" dosyasının Markdown dönüşümüdür. Çelişki olursa PDF esastır; ancak `docs/DECISIONS.md` kararlarıyla (özellikle **D-29: saf tycoon'a geçiş**, 2026-12-19, ve **D-30: oynanış revizyonu**, 2026-12-20) güncellenen bölümlerde bu Markdown ve `DECISIONS.md` esastır.
 
 # House Edge — Tasarım Dokümanı v0.3
 
@@ -17,6 +17,13 @@ D-29 ile değişenler (2026-12-19, tycoon pivotu):
 - Gecenin açık fazı aktif yönetimle dolar: tıklanarak çözülen anlık olaylar, personeli sürükleyerek yönlendirme, gece sırasında canlı yerleştirme ve yükseltme.
 - Çekirdek döngü iki katmana (gece + meta) indi; kilometre taşları yeniden numaralandı. Kara Necmi danışman karakteri olarak kalır.
 
+D-30 ile değişenler (2026-12-20, r19 oynanış geri bildirimi):
+
+- Çöp temizleme oyun içi akıştan kalktı: mekân alınınca kısa bir ilk-giriş ara sahnesi (işçiler, toz, öncesi-sonrası) oynar ve oyun temiz bir odayla başlar; tadilat yükseltmeleri satın alma olarak kalır.
+- İlk mekânla ücretsiz bir çırak krupiye gelir; ilk gece yönlendirmelidir (masa → krupiye → "Geceyi Aç") ve oyuncu para harcayıp kilitlenemez.
+- 1. basamakta yalnız 2 oyun açıktır (Hi-Lo masası + bir ucuz oyun); slot ve çarkıfelek 2. basamaktadır.
+- Mekân duvar ve zeminleri ızgara parçalarından kurulur (doku yalnız yüzeydir); arayüz ortak bir tasarım sistemine göre yeniden yapılır. `perk_daredevil` kaldırıldı.
+
 v0.2'den v0.3'e değişenler (tarihî kayıt; sokakla ilgili maddeler D-29 ile geçersizdir):
 
 - Mekan hep yeraltında kalır; ruhsat ve yasallaşma yolu kaldırıldı. Güvenlik paravan mekan ve taşınmayla artar.
@@ -24,7 +31,7 @@ v0.2'den v0.3'e değişenler (tarihî kayıt; sokakla ilgili maddeler D-29 ile g
 - ~~Sokak perdesi zamanlama ve refleks tabanlı hileli kumar oyunlarıyla yeniden tasarlandı; yakalanmanın bedeli var.~~ (D-29 ile kaldırıldı)
 - Mekan oyunu sayısı 9'a çıktı (crash, arcade roket makinesi olarak 1980'lere uyarlandı); D-29 sonrası bunları yalnız müşteriler oynar.
 - Karakter geçmişi (origin) kaldırıldı; karakter sade başlar, kıyafet ve aksesuarlar satın alınır ve prestiji etkiler.
-- Personelde 10 rolün tamamı, moral ve yorgunluk var; 4 dekor teması var; harap mekan temizlik ve tadilatla açılır.
+- Personelde 10 rolün tamamı, moral ve yorgunluk var; 4 dekor teması var; mekan ilk girişte kendiliğinden toparlanır, yükseltmeler tadilatla yapılır (D-30).
 - Para birimi $. Oyun Unity'de sıfırdan yazılıyor; ders kitabındaki tutorial'lar temel alınmıyor.
 - Takvim: Syllabus'taki tarihler M2 için 18 Kasım, M3 için 16 Aralık, final teslim için 10 Ocak 2027 23:59. Güncel tarihleri ekip, hocanın sözlü açıklamasına göre takip ediyor.
 
@@ -77,7 +84,7 @@ Hedef olmayan: Gerçek parayla kumar arayan kullanıcılar. Oyunda gerçek para,
 
 ### Amaçlanan oyuncu deneyimi
 
-Oyuncu ilk 10 dakikada kısıtlı sermayeyle harap bir arka odayı devralan acemi bir patron gibi hissetmeli: her dolar ve her gece krizi önemlidir, ilk masayı nereye koyacağı ve ev avantajını ne kadar açacağı gerçek bir risktir. Ortada, sistemi çözdüğünü hissettiği bir "patronluk" hazzı yaşar: mekanı düzenler, personel tutar, rüşvet dağıtır, krizleri bastırır. Uzun vadede ise kendi tasarladığı kumarhaneye bakıp gurur duyar; her yeni oda, unvan ve sıralama basamağı bir ödüldür. Duygu eğrisi: gerilim → ustalık → gurur.
+Oyuncu ilk 10 dakikada kısıtlı sermayeyle eski bir arka odayı devralan (ilk girişte işçilerin hızlıca toparladığı) acemi bir patron gibi hissetmeli: her dolar ve her gece krizi önemlidir, ilk masayı nereye koyacağı ve ev avantajını ne kadar açacağı gerçek bir risktir. Ortada, sistemi çözdüğünü hissettiği bir "patronluk" hazzı yaşar: mekanı düzenler, personel tutar, rüşvet dağıtır, krizleri bastırır. Uzun vadede ise kendi tasarladığı kumarhaneye bakıp gurur duyar; her yeni oda, unvan ve sıralama basamağı bir ödüldür. Duygu eğrisi: gerilim → ustalık → gurur.
 
 MDA çerçevesinde (Ch. 2) hedeflenen estetikler: Challenge (kaynak dengesi ve gece krizlerine canlı müdahale), Fantasy (yeraltı patronu olmak), Expression (mekanı kendi zevkine göre kurmak), Discovery (yeni odalar, oyunlar ve olaylar). Narrative bilinçli olarak geri plandadır: anlatı, olayların içindeki kısa sahnelerle verilir.
 
@@ -112,7 +119,7 @@ Diyagram metni (D-29 sonrası):
 
 - **Meta döngü · sıfırdan büyüme (60 gece):** Nakit biriktir → Mekanı yükselt (eşya, oda, tadilat, personel) → Yeni içerik açılır → Kilometre taşı → Gerektiğinde daha büyük mekana taşın (Kilometre taşından Nakit biriktir'e geri dönüş oku; diyagramdan aşağı "her gece" etiketiyle gece döngüsüne iniş)
 - **Gece döngüsü · 2–3 dakika:**
-  - 1 · Plan — Masa, ev avantajı (kural/RTP), hile anahtarı, personel, izinler
+  - 1 · Plan — Masa, ev avantajı (kural/RTP), hile anahtarı, personel, izinler (ilk gecede yönlendirmeli: masa → krupiye → "Geceyi Aç", D-30 D)
   - 2 · Gece açılır — Müşteriler gelir, masalar işler; oyuncu canlı yönetir: anlık olaylara tıklar, personeli sürükleyerek yönlendirir, gerekirse eşya yerleştirir/yükseltir
   - 3 · Olay kartı — 2–3 seçenekli zor karar
   - 4 · Gece raporu — Kaynaklar ve borç sayacı güncellenir; Kara Necmi geceyi yorumlar
@@ -136,8 +143,8 @@ Oyunun omurgası **sıfırdan büyümedir**: kahvehanenin harap arka odasından 
 ### Akış: başlangıç → şehir haritası → mekanlar
 
 1. **Başlangıç:** Oyuncu karakterini yaratır (D-11) ve **$3.000** başlangıç sermayesi alır (D-29 ek kararı ile onaylandı; playtest ince ayarı için deneme aralığı $2.500–3.500). Sokak perdesi yoktur (D-29).
-2. **Şehir haritası (baştan açık):** Haritada üç mahalle, her mahallede bir satılık mekan (D-13) ve rakip mekanlar görünür. Oyuncu 1. basamak mekanı (Liman, $1.500) buradan seçip satın alır; unvan "Arka Oda Sahibi" ve açılış gecesi sahnesi bu anda verilir. 1. gece, ilk mekan gecesidir.
-3. **Mekan:** Oyuncu seçtiği mekanı temizler, tadilat eder, oda oda genişletir. Mekanın sınırına ulaşınca haritaya dönüp daha güvenli ve daha büyük bir mekana taşınabilir. Yani büyüme iki katmanlıdır: mekan içinde genişleme ve mekan değiştirme.
+2. **Şehir haritası (baştan açık):** Haritada üç mahalle, her mahallede bir satılık mekan (D-13) ve rakip mekanlar görünür. Oyuncu 1. basamak mekanı (Liman, $1.500) buradan seçip satın alır; unvan "Arka Oda Sahibi" ve açılış gecesi sahnesi bu anda verilir. Aynı anda **ilk-giriş ara sahnesi** oynar (D-30 A: işçiler odayı temizler ve toparlar, toz, öncesi-sonrası) ve oyun temiz bir odayla başlar; ilk mekanla birlikte **ücretsiz bir çırak krupiye** gelir (D-30 B). 1. gece, ilk mekan gecesidir ve **yönlendirmelidir** (D-30 D: masa → krupiye → "Geceyi Aç").
+3. **Mekan:** Oyuncu seçtiği mekanı tadilat eder (duvar, zemin, boya, tesisat), oda oda genişletir; temizlik oyuncunun işi değildir (ilk-giriş ara sahnesi yapar). Mekanın sınırına ulaşınca haritaya dönüp daha güvenli ve daha büyük bir mekana taşınabilir. Yani büyüme iki katmanlıdır: mekan içinde genişleme ve mekan değiştirme.
 
 ### Mekan basamakları
 
@@ -145,9 +152,11 @@ Rakamlar ilk tahmindir, paper playtest'te ayarlanacak.
 
 | Basamak | Örnek mekan ve paravanı | Mahalle | Satın alma / taşınma bedeli ($) | Güvenlik | Oda sınırı | Açılanlar |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Kahvehanenin arka odası (paravan: kahvehane) | Liman | 1.500 (başlangıç sermayesinden ödenir) | Düşük: ince duvar, tek kapı | 3 oda | Hi-Lo masası, barbut, slot, çarkıfelek; temizlik ve tadilat. Bazı eşya ve oyunlar kilitli |
-| 2 | Eski liman deposu (paravan: gece kulübü) | Çarşı | 6.000 | Orta: kapı görevlisi, gizli giriş yapılabilir | 6 oda | Rulet, blackjack, crash makinesi, mines, VIP oda, bar |
+| 1 | Kahvehanenin arka odası (paravan: kahvehane) | Liman | 1.500 (başlangıç sermayesinden ödenir) | Düşük: ince duvar, tek kapı | 3 oda | **Yalnız 2 oyun (D-30 C): Hi-Lo masası + barbut (öneri; ikinci oyun açık soru)**; tadilat yükseltmeleri. Slot ve çarkıfelek 2. basamakta. Bazı eşya ve oyunlar kilitli |
+| 2 | Eski liman deposu (paravan: gece kulübü) | Çarşı | 6.000 | Orta: kapı görevlisi, gizli giriş yapılabilir | 6 oda | Slot, çarkıfelek (D-30 C), rulet, blackjack, crash makinesi, mines, VIP oda, bar |
 | 3 | Otel bodrumu (paravan: otel) | Sahil | 15.000 | Yüksek: kalın duvar, birden çok çıkış | 9 oda | Video poker, sahne, tüm temalar, balina müşteriler |
+
+İlk-giriş ara sahnesi 1. basamak için tanımlıdır; 2. ve 3. basamak mekânlarda da (kısa) oynayıp oynamayacağı **açık sorudur** (D-30 A; öneri: evet). 1. basamakta yalnız 2 oyun açık olduğu için ilk büyüme adımı 2. basamağın oyunlarını beklemeden "ikinci oyun + yükseltme" kararlarıdır.
 
 Taşınma kuralları (öneri): Eşyalar yeni mekana taşınır (nakliye bedeli eşya değerinin %10'u) ya da satılır. İtibar korunur; ısı yeni adres sayesinde yarıya iner. Personel gelir, ama moralleri bir gece düşer. Eski mekan satılabilir.
 
@@ -157,13 +166,13 @@ Mahalleler: Liman ucuzdur ama polis sık devriye atar (ısı hızlı artar) ve m
 
 Ekranın köşesinde aktif 2–3 hedef durur; tamamlanan hedef bir ödül verir ve yenisini açar. Hedefleri görmezden gelmenin cezası yoktur.
 
-Oyunun açılışı (mekan seçimi) bir kilometre taşı değildir: eski #3 "İlk mekanını al" ödülü (unvan: Arka Oda Sahibi, açılış gecesi sahnesi) mekan seçildiğinde verilir. Eski #1 ve #2 (sokak) D-29 ile kaldırıldı; tablo yeniden numaralandı (eski → yeni eşleme D-29'da).
+Oyunun açılışı (mekan seçimi) bir kilometre taşı değildir: eski #3 "İlk mekanını al" ödülü (unvan: Arka Oda Sahibi, açılış gecesi sahnesi) mekan seçildiğinde verilir. Eski #1 ve #2 (sokak) D-29 ile kaldırıldı; tablo yeniden numaralandı (eski → yeni eşleme D-29'da). D-30 ile yeni #1–#3'ün tanımları çöp temizliğine, ilk personel alımına ve slot makinesine bağlı olmaktan çıktı; kesin metin, eşik ve ödül M09'dadır.
 
 | # | Kilometre taşı | Aşama | Ödül |
 | --- | --- | --- | --- |
-| 1 | Mekanı temizle ve ilk tadilatı yap | 1 | Izgaranın tamamı açılır |
-| 2 | İlk personelini işe al | 1 | Aday sayısı 3 → 4 |
-| 3 | İlk slot makinesini koy | 1 | Yeni ödül belirlenecek (D-05: teknisyen baştan açık) |
+| 1 | İlk tadilatı yap (duvar onarımı, zemin döşeme ya da boya ve tabela) *(D-30: çöp temizliği kalktı; ızgara baştan açık; ödül yeniden belirlenecek, M09)* | 1 | Yeni ödül belirlenecek |
+| 2 | İlk deneyimli krupiyeni işe al *(D-30 B: çırak ücretsiz gelir; kilometre taşı tanımı M09'da kesinleşir)* | 1 | Aday sayısı 3 → 4 |
+| 3 | İkinci oyun masanı koy *(D-30 C: slot 2. basamağa taşındı; ikinci oyun seçilince metin kesinleşir, M09)* | 1 | Yeni ödül belirlenecek (D-05: teknisyen baştan açık) |
 | 4 | Bir gecede $1.000 kâr et | 1 | +1 attribute puanı |
 | 5 | İtibarı 50'ye çıkar | 1–2 | Turist kafileleri gelmeye başlar |
 | 6 | Kulübe taşın | 2 | Unvan: Kulüp Patronu |
@@ -196,7 +205,7 @@ Her iki durumda da kariyer özeti erken gösterilir.
 
 | Geceler | Aşama | Oyuncunun odaklandığı şey | Yeni açılan |
 | --- | --- | --- | --- |
-| 1–20 | Basamak 1 | Mekan seçimi, temizlik ve tadilat (öğretici), ilk masalar ve personel, gece krizlerine canlı müdahale | Şehir haritası, yerleştirme, anlık olaylar, personel yönlendirme, arıza, ısı, kredi |
+| 1–20 | Basamak 1 | Mekan seçimi, yönlendirmeli ilk gece (öğretici), tadilat, Hi-Lo + ikinci oyun, personel, gece krizlerine canlı müdahale | Şehir haritası, yerleştirme, anlık olaylar, personel yönlendirme, arıza, ısı, kredi |
 | 21–40 | Basamak 2 | Genişleme, tema, kriz yönetimi | Rulet, crash, VIP, hileci, çete, rakipler |
 | 41–60 | Basamak 3 | Sıralamada zirve, balinalar | Sahne, video poker, VIP olayları |
 
@@ -215,9 +224,9 @@ Aşağıdaki 9 oyunun hepsi mekana yerleştirilebilir ve hepsini müşteriler oy
 | Oyun | Tür | Ev avantajı nasıl ayarlanır | Basamak | Not |
 | --- | --- | --- | --- | --- |
 | Hi-Lo masası | Kart masası | Kural: eşit kartta ev kazanır (%5) veya bahis iade (%0) | 1+ | Kahvehane müdavimlerinin tanıdık oyunu; açılış masası |
-| Street craps masası | Zar masası | Kural: 7'de ev kazanır (%16,7) veya 7'de yarısı iade (%8,3) | 1+ | Kalabalık ve düşük bütçeli müşteri |
-| Slot makinesi | Makine | RTP kaydırıcısı %85–%95 | 1+ | Yalnız gelen müşteri |
-| Çarkıfelek | Çark | Kural: dilim dağılımı (%10–%20) | 1+ | Acemi ve turist |
+| Street craps masası (barbut) | Zar masası | Kural: 7'de ev kazanır (%16,7) veya 7'de yarısı iade (%8,3) | 1+ *(D-30 C: 1. basamağın ikinci oyunu için öneri)* | Kalabalık ve düşük bütçeli müşteri |
+| Slot makinesi | Makine | RTP kaydırıcısı %85–%95 | 2+ *(D-30 C)* | Yalnız gelen müşteri |
+| Çarkıfelek | Çark | Kural: dilim dağılımı (%10–%20) | 2+ *(D-30 C)* | Acemi ve turist |
 | Rulet | Masa | Kural: Avrupa, tek sıfır (%2,7) veya Amerikan, çift sıfır (%5,26) | 2+ | Kumarhane hissinin simgesi |
 | Blackjack | Kart masası | Kural: blackjack 3:2 öder (%0,5) veya 6:5 öder (%2) | 2+ | Turist, kumarbaz |
 | Crash ("Roket" arcade makinesi) | Makine | RTP kaydırıcısı %92–%97 | 2+ | Aşağıdaki nota bakın |
@@ -238,7 +247,7 @@ Oyuncunun en çok vakit geçireceği yer burası olmalı: mekanı istediği gibi
 
 ### Yerleştirme: oda + ızgara
 
-Mekan odalardan oluşur; oyuncu oda içindeki ızgaraya eşyaları serbestçe yerleştirir, döndürür ve taşır. Izgara kare boyutu sabittir (1 kare = 1 slot makinesi, 2×2 = rulet masası). Yeni oda açmak mekan içinde büyümedir; oda sayısının sınırı mekan basamağına bağlıdır (bkz. Oyun yapısı). Yol bulma gerekmez; müşteriler boş bir oyun noktasına doğru yürür.
+Mekan odalardan oluşur; oyuncu oda içindeki ızgaraya eşyaları serbestçe yerleştirir, döndürür ve taşır. Izgara kare boyutu sabittir (1 kare = 1 slot makinesi, 2×2 = rulet masası). Duvar ve zemin de aynı ızgaranın parçalarından kurulur; yerleştirilen şeyler beş sınıftır: zemin parçaları, duvar parçaları (sol/sağ yüz), zemin üstünde duran nesneler (ayak izi hücreleri), duvarda duran nesneler (duvar yüzü + slot) ve zemin üstünde duran karakterler (D-30 E; geometri sabitleri `docs/DECISIONS.md` D-30'dadır). Yeni oda açmak mekan içinde büyümedir; oda sayısının sınırı mekan basamağına bağlıdır (bkz. Oyun yapısı). Yol bulma gerekmez; müşteriler boş bir oyun noktasına doğru yürür.
 
 ### Mekanın ölçülebilir özellikleri
 
@@ -254,13 +263,15 @@ Yerleştirilen her eşya mekanın beş değerinden birini veya birkaçını değ
 
 Cazibe ile gizlilik birbirine ters çalışır: parlak neon tabela müşteri çeker ama polisin de dikkatini çeker.
 
-### Harap başlangıç: temizlik ve tadilat
+### Başlangıç tadilatı ve yükseltmeler (D-30 A)
 
-İlk mekan harap devralınır; oyuncunun mekanda yaptığı ilk iş onu kullanılır hale getirmektir. Bu adım aynı zamanda öğretici (tutorial) görevi görür. 2. basamak mekan yarı harap, 3. basamak mekan temiz gelir.
+Mekân eski ve yıpranmış devralınır, ama oyuncu ilk girişte çöple uğraşmaz: mekân satın alınınca **kısa bir ara sahne** oynar (işçiler odayı temizler ve toparlar, toz kalkar, öncesi-sonrası gösterilir) ve oyun temiz bir odayla başlar. Çöp yığını, yığın başına temizlik maliyeti ve "N piles to clean" hazırlık koşulu yoktur. Bu, ilk geceyi yönlendirmeli öğreticiye (masa → krupiye → "Geceyi Aç") hemen başlatır. Ara sahnenin 2. ve 3. basamak mekânlara da uygulanıp uygulanmayacağı açık sorudur (öneri: evet, kısa).
+
+Tadilatlar **yükseltme** olarak kalır; oyuncu paraya göre sırasını seçer. Başlangıç duvar/zemin yüzey durumu (hasarlı mı sade mi) ızgara görsel sisteminin spesifikasyonunda belirlenir (D-30 E).
 
 | İş | Bedel ($) | Etkisi | Yapılmazsa |
 | --- | --- | --- | --- |
-| Çöp yığınını temizle | 20–50 (yığın başına) | Altındaki ızgara kareleri açılır | O karelere eşya konamaz |
+| ~~Çöp yığınını temizle~~ *(D-30 ile kaldırıldı; ilk-giriş ara sahnesi yapar)* | — | — | — |
 | Duvar onarımı | 300 | Konfor +5, ses yalıtımı (komşu şikayeti azalır) | Konfor tavanı düşük |
 | Zemin döşeme | 400 | Cazibe +4 | Ucuz görünüm |
 | Elektrik tesisatı | 600 | Makine sınırı kalkar, kesinti riski azalır | En fazla 2 makine; sık kesinti |
@@ -320,11 +331,13 @@ Aynı temadan en az 5 dekor eşyası bir odaya konursa set bonusu açılır: caz
 
 ### Personel
 
+İlk mekânla birlikte oyuncuya **deneyimsiz, ucuz bir çırak krupiye** verilir (işe alım bedeli yok, Yetenek 1; kesin değerler `BALANCE.md`'de); böylece ilk gece açılması için personel kararı gerekmez ve "Assign a dealer first" kilitlenmesi oluşmaz (D-30 B, D). Daha iyi personel sonradan işe alınır.
+
 Personel, her alımda çekilen 3 aday arasından seçilir. Her adayda iki görünür değer (Yetenek ve Sadakat, 1–5), bir maaş ve gizli bir özellik vardır. Maaş yeteneğe göre artar.
 
 | Rol | Gereklilik | Etkisi | Gecelik maaş ($) |
 | --- | --- | --- | --- |
-| Krupiye | Her masaya 1 | Masa açılır; yetenek hatayı, sadakat hırsızlığı belirler | 30–80 |
+| Krupiye | Her masaya 1 | Masa açılır; yetenek hatayı, sadakat hırsızlığı belirler. **İlk mekânla ücretsiz bir çırak krupiye gelir (D-30 B)** | 30–80 (çırak: aralığın altında, `BALANCE.md`'de) |
 | Güvenlik / fedai | 15 müşteriye 1 önerilir | Kavga, hileci ve soygun olaylarını çözer | 40–90 |
 | Garson | 10 müşteriye 1 | Konfor ve içki geliri | 20–45 |
 | Barmen | Bar varsa 1 | İçki geliri × yetenek | 25–60 |
@@ -449,7 +462,7 @@ Attribute'lar (1–5): Karizma (memnuniyet, rüşvet ve pazarlık), Sokak Zekas�
 
 Hile becerisi: D-29 ile kaldırıldı (oyuncu sokak hilesi yapmaz).
 
-Yetenek kartları (perk, ikinci öncelik): Her taşınmada 3 karttan biri seçilir. Örnekler: Pazarlıkçı (eşyalar %10 ucuz), Tamirci (arıza ihtimali %30 az), Polis dostu (rüşvetin etkisi +%25), Gözü kara (VIP ve balina masalarında bahis tavanı iki kat), Tatlı dil (sinirli müşteri olaylarında ek seçenek), Muhasebe kafası (gece raporunda gelecek gece tahmini).
+Yetenek kartları (perk, ikinci öncelik): Her taşınmada 3 karttan biri seçilir. 5 perk vardır; "Gözü kara" (bahis tavanı) D-30 ile kaldırıldı ve yerine yenisi konup konmayacağı açık sorudur. Örnekler: Pazarlıkçı (eşyalar %10 ucuz), Tamirci (arıza ihtimali %30 az), Polis dostu (rüşvetin etkisi +%25), Tatlı dil (sinirli müşteri olaylarında ek seçenek), Muhasebe kafası (gece raporunda gelecek gece tahmini).
 
 ### Isı ve müşteri güveni
 
@@ -641,9 +654,9 @@ Teknik: 2D izometrik sprite'lar, ortografik kamera. Gerçek 3D yoktur.
 
 Sanat yönü: Chibi karakterler (büyük yuvarlak kafa, küçük gövde, nokta gözler), düz renkler ve tek gölge tonu, sade ve okunaklı eşyalar. Oyun içi karakterler ekranın yaklaşık 1/20'si boyundadır; detay yerine okunabilirlik önceliklidir. Detaylı illüstrasyonlar yalnızca açılış ve yükleme ekranlarında kullanılır.
 
-Sanat kaynağı: İnternetteki hazır asset'ler araştırılır ve yapay zekayla stile uygun hale getirilir; gerektiği yerde ekibin yapay zekayla ürettiği modeller kullanılır. Oyun içi referans görseller hazırdır. Kullanılan her hazır asset'in lisansı ve yapay zeka kullanımı final raporunda belirtilir.
+Sanat kaynağı: İnternetteki hazır asset'ler araştırılır ve yapay zekayla stile uygun hale getirilir; gerektiği yerde ekibin yapay zekayla ürettiği modeller kullanılır. D-30 ile iki daraltma vardır: (1) **duvar ve zeminde** yapay zekâ yalnız yüzey dokusu üretir, parçaya dönüştürmeyi bir script yapar; önce ücretsiz bir izometrik paketle sistem kurulur, sonra paket görselleri bu dokulardan üretilen parçalarla değiştirilir; (2) **arayüzde** görseller ve ikonlar önce ortak bir tasarım sistemine bağlanır, ikon kaynağı olarak lisanslı setler (game-icons, Iconify, Kenney) değerlendirilir. Oyun içi referans görseller hazırdır. Kullanılan her hazır asset'in lisansı ve yapay zeka kullanımı final raporunda belirtilir.
 
-Odalar: Her oda düz bir arka plan üstünde kesit (cutaway) olarak çizilir; duvarlar ve zemin düz renk, eşyalar ayrı sprite'lardır ve ızgaraya yerleşir. Derinlik hissi sıralama katmanları (sorting layers) ve hafif gölgelerle verilir.
+Odalar: Her oda düz bir arka plan üstünde kesit (cutaway) olarak çizilir; duvarlar ve zemin ortak geometrili ızgara parçalarıdır (tek parça boyutu, tek izometrik açı; kenarlar kesintisiz birleşir, ortak gölge/ışık), eşyalar ayrı sprite'lardır ve ızgaraya yerleşir; duvara asılan nesneler duvar yüzü + slot ile, karakterler ayak çapasıyla yerleşir. Derinlik hissi sıralama katmanları (sorting layers) ve hafif gölgelerle verilir.
 
 Renk dili: Şehir haritası soğuk mavi ve gri; 1. basamak (kahvehane arkası) sarı ampul ışığı; 2. basamak (depo kulüp) mor neon; 3. basamak (otel bodrumu) altın ve kırmızı. Isı yükseldikçe ekran kenarlarına kırmızı-mavi polis ışığı yansır; bu, Ch. 12'deki dolaylı yönlendirmenin (görsel tasarım) bir örneğidir.
 
@@ -669,7 +682,7 @@ Kararlarla birlikte kapsam genişledi; bu yüzden kapsam "ne var, ne yok" yerine
 
 | Dalga | İçerik |
 | --- | --- |
-| 1. Çekirdek | Gerçek zamanlı gece döngüsü ve gece içi aktif yönetim (tıkla-çöz anlık olaylar, personeli sürükleyerek yönlendirme, canlı yerleştirme/yükseltme) · başlangıç sermayesi ve şehir haritasından 1. basamak mekan seçimi · 1. basamak mekan, oda + ızgara, temizlik ve tadilat · Hi-Lo masası · rulet, slot, blackjack · ekonomi, ısı, baskın, haciz · banka, tefeci, eşya satışı · krupiye, güvenlik, garson, teknisyen · anlık olaylar · kilometre taşları ve kariyer özeti · karakter yaratma (3 katman) |
+| 1. Çekirdek | Gerçek zamanlı gece döngüsü ve gece içi aktif yönetim (tıkla-çöz anlık olaylar, personeli sürükleyerek yönlendirme, canlı yerleştirme/yükseltme) · başlangıç sermayesi ve şehir haritasından 1. basamak mekan seçimi · 1. basamak mekan, oda + ızgara, ilk-giriş tadilat ara sahnesi ve tadilat yükseltmeleri, yönlendirmeli ilk gece, ücretsiz çırak krupiye · Hi-Lo masası · rulet, slot, blackjack (basamak kapısı: 1. basamakta yalnız Hi-Lo + bir ucuz oyun, D-30 C) · ekonomi, ısı, baskın, haciz · banka, tefeci, eşya satışı · krupiye, güvenlik, garson, teknisyen · anlık olaylar · kilometre taşları ve kariyer özeti · karakter yaratma (3 katman) |
 | 2. Genişleme | Taşınma, 2. ve 3. basamak · street craps, çarkıfelek, crash, mines, video poker · kalan 6 personel rolü, moral ve yorgunluk · karar olayları · kıyafet mağazası ve prestij · 4 tema · 3 rakip ve sıralama |
 | 3. Cila | Konuşma balonları, gazete manşetleri, büyük an ara sahneleri · yetenek kartları (perk) · ses efektleri · kayıt/yükleme · olay havuzunun tamamı (~50) |
 | Yok | Oyuncunun bizzat kumar oynaması: sokak perdesi, sokak oyunları, hile mini oyunları, masaya oturma, özel yüksek bahisli oyunlar (D-29) · Gerçek 3D · karakteri yürütme veya yol bulma · ruhsat ve yasallaşma · çok oyunculu · seslendirme · gerçek para veya satın alım · mobil sürüm |
@@ -687,7 +700,7 @@ Her sprint sonunda bir build alın ve en az bir kişiye oynatın. Bu, final rapo
 
 ## Paper prototype kiti
 
-> **D-29 ile geçersiz (tarihî kayıt):** Bu bölüm M2 paper prototipine aittir ve sokak perdesini, sokak hilesini ve oyuncunun Hi-Lo oynamasını içerir. D-29 sonrası dijital oyun için kaynak değildir; yalnız M2 teslim kanıtı olarak korunur.
+> **D-29 ile geçersiz (tarihî kayıt):** Bu bölüm M2 paper prototipine aittir ve sokak perdesini, sokak hilesini ve oyuncunun Hi-Lo oynamasını içerir. D-29 sonrası dijital oyun için kaynak değildir; yalnız M2 teslim kanıtı olarak korunur. D-30 ile ayrıca çöp yığını/temizlik satırları ve 1. basamak oyun listesi güncel değildir.
 
 M2 için iki ayrı paper prototype hazırlayın, çünkü farklı sorulara cevap verirler. Kitabın Ch. 9'daki ayırımı budur: paper prototype kuralları, ekonomiyi ve arayüz anlaşılabilirliğini test etmek için idealdir; zamanlama, refleks ve fizik için uygun değildir. Bizim oyunumuz zaten sıra tabanlı olduğu için kağıda çok iyi taşınır.
 
@@ -868,7 +881,7 @@ Ekip 14 Aralık'ta tüm kararları verdi; yalnızca K30 (ısı ve baskın ayarı
 | K1 | Kapsam | Must listesinin onayı (öncelikli) | v0.2 Must · v0.1 Must · ikisinin arası | Arası: v0.2'den ızgara ve karakter yaratma, v0.1'den tek oynanabilir oyun + rulet | İkisinin arası |  | Karar verildi |
 | K2 | Kapsam | Teknik temel tutorial (öncelikli) | Prospector Solitaire · Dungeon Delver · ikisinin parçaları | Prospector | Tutorial baz alınmayacak; oyun Unity'de sıfırdan yazılacak |  | Karar verildi |
 | K3 | Kapsam | Görsel yaklaşım | 2D izometrik sprite · low-poly 3D + ortografik kamera | 2D izometrik sprite | 2D izometrik sprite |  | Karar verildi |
-| K4 | Kapsam | Sanat kaynağı | Ekip çizer · CC0 hazır paketler · karışık | Karışık: karakterler ekipten, eşyalar paketten | Hazır asset'ler araştırılıp yapay zekayla iyileştirilecek; gerektiğinde ekibin AI ile ürettiği modeller; oyun içi referans görseller hazır |  | Karar verildi |
+| K4 | Kapsam | Sanat kaynağı | Ekip çizer · CC0 hazır paketler · karışık | Karışık: karakterler ekipten, eşyalar paketten | Hazır asset'ler araştırılıp yapay zekayla iyileştirilecek; gerektiğinde ekibin AI ile ürettiği modeller; oyun içi referans görseller hazır |  | Karar verildi; D-30: duvar/zeminde önce ücretsiz paket, sonra yapay zekâ dokusu; arayüzde ortak tasarım sistemi |
 | K5 | Kapsam | Teslim belgelerinin dili | Türkçe · İngilizce | Hocaya sorulacak; muhtemelen İngilizce | İngilizce |  | Karar verildi |
 | K6 | Ekip | Rol dağılımı | Tasarım/denge · Unity/C# · UI/sanat · olay yazımı/playtest | Her alana bir sorumlu, repo'da kişisel commit | Şimdilik tek kişilik planlanacak |  | Karar verildi |
 | K7 | Oynanış | Oyun süresi ve sonu (öncelikli) | 60 gece + kariyer özeti + devam · unvanla tamamlanır + devam · tamamen sonsuz | 60 gece (~90 dk), kariyer özeti, sonra sınırsız devam | 60 gece + kariyer özeti + sınırsız devam |  | Karar verildi |
@@ -879,7 +892,7 @@ Ekip 14 Aralık'ta tüm kararları verdi; yalnızca K30 (ısı ve baskın ayarı
 | K12 | Dünya | Para birimi | ₺ · kurgusal birim · çip | Kurgusal birim veya çip | $ |  | Karar verildi |
 | K13 | Oynanış | Başarısızlık durumu | Haciz + baskın · düşüş ve geri dönüş · klasik oyun sonu | Haciz + baskın | Haciz + baskın |  | Karar verildi |
 | K14 | Kumar | Oynanabilir mini oyun paketi (öncelikli) | A minimum · B önerilen · C geniş | B; M3'e yalnızca Hi-Lo | Hi-Lo, rulet, slot, blackjack + street craps, crash, mines, çarkıfelek, tek kişilik video poker |  | Karar verildi; D-29: bu oyunları yalnız müşteriler oynar |
-| K15 | Kumar | İşletilebilir içerik listesi | Katalogdaki 14 içerikten seçim | Hi-Lo, barbut, tavla salonu, slot, rulet, blackjack, çarkıfelek, TV bahis | K14'teki oyunların hepsi mekana konabilir; sokak oyunları ayrı (K16) |  | Karar verildi |
+| K15 | Kumar | İşletilebilir içerik listesi | Katalogdaki 14 içerikten seçim | Hi-Lo, barbut, tavla salonu, slot, rulet, blackjack, çarkıfelek, TV bahis | K14'teki oyunların hepsi mekana konabilir; sokak oyunları ayrı (K16) |  | Karar verildi; D-30 C: 1. basamakta yalnız Hi-Lo + bir ucuz oyun, slot ve çarkıfelek 2. basamakta |
 | K16 | Kumar | Sokakta para kazanma yolu | Deste takibi · üç kağıt · ayak işleri | Deste takibi + ayak işleri | Sokak oyunları: Hi-Lo, street craps/barbut, üç kâğıt, yüksek kart/yazı-tura. Zamanlama ve refleks tabanlı hile becerileri; zorluğa göre yakalanma riski; yakalanınca dayak ara sahnesi, o oyunda kazanılan para + ana paranın küçük bir yüzdesi (ör. %5) kaybedilir |  | D-29 ile geçersiz |
 | K17 | Kumar | Ev avantajı nasıl ayarlanır | Kaydırıcı (%) · oyun kuralı seçimi (örn. Avrupa/Amerikan rulet, 3:2/6:5) | Kural seçimi; daha gerçekçi ve öğretici | İkisi birden: masalarda kural seçimi, slotlarda RTP kaydırıcısı |  | Karar verildi |
 | K18 | Kumar | Hile mekaniği | Var, yakalanma sayısal · var, düşük/orta/yüksek · yok | Var, düşük/orta/yüksek | Var, risk düşük/orta/yüksek görünür |  | Karar verildi |
@@ -897,7 +910,7 @@ Ekip 14 Aralık'ta tüm kararları verdi; yalnızca K30 (ısı ve baskın ayarı
 | K30 | Ekonomi | Isı ve baskın kalibrasyonu | Mevcut tablo · daha sert · daha yumuşak | Paper playtest ile | Paper playtest'te ayarlanacak |  | Ertelendi |
 | K31 | Karakter | Görünüm özelleştirme derinliği | 3 katman · 6 katman · hazır avatar seçimi | 3 katman (saç, yüz, kıyafet) ile başla | 3 katman (saç, yüz, kıyafet); karakter varsayılan tişört ve pantolonla başlar, kıyafet ve aksesuarlar parayla alınır ve prestiji etkiler |  | Karar verildi |
 | K32 | Karakter | Geçmiş (origin) sayısı | 0 · 2 · 4 | 2–4 | Geçmiş yok |  | Karar verildi |
-| K33 | Karakter | Yetenek kartları (perk) | Var · yok | Var (Should) | Var, ikinci öncelik |  | Karar verildi |
+| K33 | Karakter | Yetenek kartları (perk) | Var · yok | Var (Should) | Var, ikinci öncelik |  | Karar verildi; D-30: "Gözü kara" kaldırıldı, 5 perk |
 | K34 | Karakter | Müşteri güveni ekranda görünür mü | Gizli · ün göstergesi · açık sayı | Gizli | Basit gösterge (düşük/orta/yüksek) |  | Karar verildi |
 | K35 | Olaylar | Gece başına olay sayısı | 1 sabit · seviyeye göre 1–2 · rastgele 0–2 | Seviyeye göre | Rastgele 0–2 |  | Karar verildi |
 | K36 | Olaylar | İlk sürümde olay sayısı (anlık + karar) | 20 · 30 · 40 | Anlık 8 + karar 15 (Must); anlık 12 + karar 25 (Should) | Havuzun tamamı (~50) |  | Karar verildi |
@@ -910,7 +923,7 @@ Ekip 14 Aralık'ta tüm kararları verdi; yalnızca K30 (ısı ve baskın ayarı
 | K43 | Oynanış | Sokaktan mekana geçiş (öncelikli) | A aynı sokak, tek sahne · B şehir haritası · C ayrı sahneler + geçiş kartı | A; "SATILIK" tabelalı bina baştan görünür, satın alınca kamera içeri girer | B: Şehir haritası |  | D-29 ile değişti: sokak yok, oyun şehir haritasından başlar |
 | K44 | Mekan | Seviye atlama: taşınma mı genişleme mi (öncelikli) | Yeni binaya taşınma · aynı binayı oda oda büyütme · ikisi birden | Aynı binayı büyütme; seviye = eşik (ör. Kulüp = 4 oda + rulet) | İkisi birden: ilk mekan düşük güvenlikli, geliştirme seçenekleri kısıtlı bir paravan mekan; oyuncu belirli ücret seviyelerinde daha güvenli ve daha çok geliştirme sunan mekanlara taşınabilir |  | Karar verildi |
 | K45 | Kapsam | Sanat yönü | Chibi, sade, düz renkli oyun içi stil · detaylı illüstrasyon | Chibi stil; detaylı görsel yalnızca açılış ve yükleme ekranında | Chibi, sade, düz renkli |  | Karar verildi |
-| K46 | Mekan | Harap mekan başlangıcı | Çöp yığınları temizlendikçe ızgara açılır · hazır boş oda | Temizleme; aynı zamanda öğretici adım | Çöp temizleme + tadilat (duvar, zemin, elektrik vb.) |  | Karar verildi |
+| K46 | Mekan | Harap mekan başlangıcı | Çöp yığınları temizlendikçe ızgara açılır · hazır boş oda | Temizleme; aynı zamanda öğretici adım | Çöp temizleme + tadilat (duvar, zemin, elektrik vb.) |  | Karar verildi; D-30 A ile değişti: çöp temizleme kalktı, ilk girişte otomatik tadilat ara sahnesi, tadilat yükseltmeleri kalır |
 
 Karar kaydı, final raporundaki tasarım gerekçesi (design rationale) bölümü için hazır bir kanıttır: her kararın alternatifleri ve seçilen yol burada kayıtlıdır.
 
