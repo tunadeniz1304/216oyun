@@ -60,3 +60,6 @@
 # İstisna: eskiden normal git ile commitlenmiş dosyalar (özel işaret yok)
 references/** -filter -diff -merge
 docs/*.pdf -filter -diff -merge
+
+# Git hook betikleri LF kalmali (CRLF sh shebang'ini bozar)
+.githooks/* text eol=lf

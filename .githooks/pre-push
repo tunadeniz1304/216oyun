@@ -1,0 +1,25 @@
+#!/bin/sh
+# House Edge: main dalina dogrudan push'u engeller.
+# Kurulum: git config core.hooksPath .githooks
+# Kacis (yalniz berkekus ve tunadeniz1304, birlestirme push'u icin): HE_ALLOW_MAIN_PUSH=1 git push
+
+zero=0000000000000000000000000000000000000000
+
+if [ "$HE_ALLOW_MAIN_PUSH" = "1" ]; then
+  exit 0
+fi
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "" >&2
+    echo "HATA: main dalina dogrudan push YASAK." >&2
+    echo "Dalini push et ve GitHub'da PR ac (merge etme):" >&2
+    echo "  git push -u origin <dal-adi>" >&2
+    echo "Merge'u yalniz berkekus ya da tunadeniz1304 yapar." >&2
+    echo "(Birlestirme push'u icin kacis HE_ALLOW_MAIN_PUSH=1 yalniz bu iki kisi icindir.)" >&2
+    echo "" >&2
+    exit 1
+  fi
+done
+
+exit 0
