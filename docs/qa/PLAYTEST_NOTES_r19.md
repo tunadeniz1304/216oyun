@@ -13,14 +13,14 @@ Bu dosya bulguları kaydeder; düzeltme yapmaz. Kararlar `docs/DECISIONS.md` **D
 
 ## Bulgular
 
-Kategori: **hata** (beklenen davranıştan sapma) · **tasarım** (davranış/akış kararı) · **görsel** (sanat/arayüz kalitesi). Durum: **karar → D-30** (karar verildi, doküman D-30'da; kod ayrı paket) · **fix paketinde** (kod düzeltmesi ayrı pakette yürüyor) · **araştırılıyor** (kök neden/kimlik inceleniyor, karar yok).
+Kategori: **hata** (beklenen davranıştan sapma) · **tasarım** (davranış/akış kararı) · **görsel** (sanat/arayüz kalitesi). Durum: **karar → D-30** (karar verildi, doküman D-30'da; kod ayrı paket) · **fix dalında, Unity doğrulaması bekliyor** (düzeltme `fix/m01-playtest-r19` dalında yazıldı; ayrı QA/doğrulama ajanı ve Unity'de elle doğrulanana kadar "çözüldü" sayılmaz) · **kapandı** (soru cevaplandı). Önceki durumlar "fix paketinde" ve "araştırılıyor" idi; 2026-12-20 itibarıyla güncellendi.
 
 | ID | Kategori | Bulgu (proje sahibinin gözlemi) | Durum |
 | --- | --- | --- | --- |
-| PT19-01 | tasarım | **Perk seçimi:** Kumar oynamayla ilgili perk(ler) olabilir; öyleyse şimdilik kaldırılsın. *(Kod gözlemi: 6 perk var; yalnız `perk_daredevil` "mini oyunlarda bahis limiti iki katı" kumarla ilgili; diğer 5'i tycoon'a uygun.)* | karar → D-30 (Perk); kodlama fix paketinde |
+| PT19-01 | tasarım | **Perk seçimi:** Kumar oynamayla ilgili perk(ler) olabilir; öyleyse şimdilik kaldırılsın. *(Kod gözlemi: 6 perk var; yalnız `perk_daredevil` "mini oyunlarda bahis limiti iki katı" kumarla ilgili; diğer 5'i tycoon'a uygun.)* | karar → D-30 (Perk); **fix dalında, Unity doğrulaması bekliyor** (`fix/m01-playtest-r19`) |
 | PT19-02 | tasarım | **Çöp temizleme:** Mekân alınınca çöp temizleme yalnız girişte olmalı. Facebook oyunlarındaki gibi, ilk girişte kendiliğinden tadilat/temizlik yaptırılıp oyuna başlanmalı. *(Kare: "4 piles to clean" çipi ve PLAN'daki temizlik adımı oyunu başlatmadan önce engel olarak duruyor.)* | karar → D-30 (A) |
-| PT19-03 | hata | **"Done (Exit build)" basınca alttaki menü kapanmıyor.** | fix paketinde |
-| PT19-04 | hata / tasarım | **Karakter:** Ekran görüntüsündeki gözlüklü karakterin kim olduğu ve ne işe yaradığı anlaşılmıyor; oyuncunun yarattığı karaktere benzemiyor. | araştırılıyor (kimliği kod incelemesiyle ayrı pakette; D-30'da tahmin yazılmadı) |
+| PT19-03 | hata | **"Done (Exit build)" basınca alttaki menü kapanmıyor.** *(Kök neden: `PlanPanelController.OnDoneRequested` yalnız yerleştirmeyi iptal ediyordu, BUILD MODE kurdelesini ve alt eylem çubuğunu kapatan yol yoktu. Düzeltme: ikisi birlikte kapanır; `68b5da6`.)* | **fix dalında, Unity doğrulaması bekliyor** (`fix/m01-playtest-r19`, `68b5da6`; D-30 Ek 6) |
+| PT19-04 | hata / tasarım | **Karakter:** Ekran görüntüsündeki gözlüklü karakterin kim olduğu ve ne işe yaradığı anlaşılmıyor; oyuncunun yarattığı karaktere benzemiyor. | **karakter sorusu kapandı; figür kaldırma fix dalında, Unity doğrulaması bekliyor** (`fix/m01-playtest-r19`). Kimlik: dekor "ambient" güvenlik figürü (`chr_staff_security_0N`, `VenueCrowdPlanner.BuildAmbientAssignments`); gerçek personel de oyuncu avatarı da değil. Oyuncunun mekânda görünmesi ertelendi (BACKLOG). D-30 Ek 3 |
 | PT19-05 | görsel | **Görsel kalite:** Assetler ve mekân çok kötü; assetler rastgele duruyor, duvarlar birbirinden farklı, zemin kötü. *(Kare: üç farklı zemin döşemesi yan yana; duvar parçaları farklı yükseklik/üslupta. Kod gözlemi: `VenueWallMetrics.cs` 18 duvar sprite'ı için ayrı genişlik, yüz yüksekliği ve eğim tablosu tutuyor; `VenueRoomRenderer.cs` zemin türü başına ayrı ölçek (0,1262 / 0,1432 / 0,1397 / 0,126) kullanıyor; yani parçalar ortak bir geometriye değil tek tek ölçülmüş sprite'lara bağlı.)* | karar → D-30 (E) |
 | PT19-06 | görsel | **HUD/arayüz:** Çoğu kırpılmış; AI üretimi arayüzde ikonlar yerinden kaymış. Claude'a bırakılmadan, ekibin ihtiyacına göre ortak bir tasarım prensibinde buluşulup hepsinin ona göre yeniden yapılması isteniyor. | karar → D-30 (F) |
 | PT19-07 | görsel / tasarım | **Duvar/zemin vizyonu:** CarTown, Baking Life gibi Facebook oyunlarındaki gibi; duvar ve zemin ızgara (grid) parçalarından oluşsun, oyuncu serbestçe obje yerleştirsin; assetler düzgün olsun. Mevcut zemin farklı/alakasız ve çirkin. | karar → D-30 (E) |
@@ -36,12 +36,17 @@ Kategori: **hata** (beklenen davranıştan sapma) · **tasarım** (davranış/ak
 | PT19-01 | Perk | M02 |
 | PT19-02 | A | M15 (çöp mekaniğinin kaldırılması + ara sahne); M04 (tadilat satın alımları) |
 | PT19-03 | — (hata) | M10 (modal/menü kapatma) — ayrı fix paketi |
-| PT19-04 | — (araştırma) | M02 (oyuncu avatarı ise) / M07 (personel veya figüran ise); sonuç gelince |
+| PT19-04 | Ek 3 (kapandı) | Yok (dekor figür kaldırıldı; avatar ertelendi). M07: "Güvenlik / fedai" personel rolü etkilenmez |
 | PT19-05, PT19-07 | E | M13 |
 | PT19-06 | F | M14 (üretim), M10 (uygulama ve erişilebilirlik) |
 | PT19-08 | B | M15, M05 (çırak maaşı), M07 (görünüm) |
 | PT19-09 | C | M05 (basamak kapısı ve denge), M04 (katalog) |
 | PT19-10 | D | M15 |
+
+## Fix dalı durumu ve açık tanı (2026-12-20)
+
+- **Dal:** `fix/m01-playtest-r19`; commit'ler `ee9c983`, `68b5da6`, `51cb6d2` (PT19-03 düzeltmesi: `68b5da6`). PT19-01 (perk), PT19-03 (Done) ve PT19-04 (güvenlik figürü) bu dalda ve **Unity doğrulaması bekliyor**; fix ajanı kendi PR testleri dışında "görsel doğrulandı" demez (`AGENTS.md`).
+- **M01-QA2-01** (iki PlayMode kapat-düğmesi testi; `docs/MODULES.md` M01): **kök neden kanıtlanamadı.** Ana hipotez: `FocusNavigator.TrapBackground` kapat düğmesini `interactable=false` bırakıyor (**kanıtsız hipotez**). Unity'de eklenen tanı mesajı ile netleşecek; hipotez doğrulanmadan düzeltme yazılmaz.
 
 ## Test edilemeyenler / sonraki oynanış
 

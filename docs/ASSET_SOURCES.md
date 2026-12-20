@@ -139,6 +139,18 @@
 
 ---
 
+## Duvar/zemin Aşama 1 adayları (D-30 E, Ek 7) — karar PoC sonrası
+
+Durum (2026-12-20): **henüz seçilmiş paket yoktur.** Aşağıdaki kayıtlar adaydır; karar, proof-of-concept sonucu proje sahibine sunulduktan sonra verilir. Projeye hiçbir dosya eklenmemiştir; kullanıma girince `CREDITS.md` kaydı (kaynak URL, lisans, indirme tarihi, değişiklik notu) ve final rapor kaydı zorunludur.
+
+| Aday | Lisans | Kullanım planı | Durum |
+|---|---|---|---|
+| [Kenney Furniture Kit](https://kenney.nl/assets) (3D modeller) | **CC0** (paket sayfasında ve zip içindeki `License.txt`'te doğrulandı); atıf zorunlu değil, `CREDITS.md`'ye yine yazılır | Blender'da modeller bizim 2:1 ızgaramıza (128 × 64 px hücre, PPU 128) göre düz renkli 2D PNG'ye render edilir; **yalnız mimari parçalar**: duvar, zemin, kapı, pencere, köşe. Mobilya, oyun eşyaları ve karakterler Nano Banana'da kalır (D-25). Oyun 2D kalır; 3D yalnız "stüdyo maketi" | **Aday.** PoC yürütülüyor (Blender render + mevcut mekânla yan yana karşılaştırma) |
+| Alternatif yol: koddan çizilen parçalar | Kendi üretimimiz (Nano Banana yüzey dokusu + parça dönüştürme script'i) | Duvar/zemin parçaları paralelkenar + doku olarak koddan çizilir; kapı/pencere gibi ayrıntılar için Kenney | Yedek yol |
+| Buggy Studio paketi | **Doğrulanamadı** | Yedek | Kullanılmadan önce yazardan lisans teyidi şart |
+
+Not: Bu, D-25'teki "Blender 3D render'ları oyunda kullanılmaz" ifadesini **mimari parçalar için** değiştirebilir (render → 2D PNG); PoC onaylanmadan yürürlüğe girmez.
+
 ## Otomasyona En Uygun Kaynaklar (Öncelik Sırası)
 
 Script/API ile doğrudan, hesap derdi olmadan veya tek token ile beslenebilenler:

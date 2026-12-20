@@ -2,13 +2,33 @@
 
 > **Durum:** İSKELET, 2026-12-20. İlkeler henüz **belirlenmedi**; bu dosya proje sahibiyle birlikte doldurulacak. Karar: `docs/DECISIONS.md` D-30 F; modül: `docs/MODULES.md` M14 (üretim) ve M10 (uygulama). Kaynak bulgu: `docs/qa/PLAYTEST_NOTES_r19.md` PT19-06 ("Çoğu kırpılmış, AI üretimi arayüzde ikonlar yerinden kaymış; Claude'a bırakılmadan, ekibin ihtiyacına göre ortak bir tasarım prensibinde buluşulup hepsinin ona göre yeniden yapılması isteniyor").
 >
+> **Güncelleme (2026-12-20, D-30 Ek 2):** Arayüz **tonu A** onaylandı (Bölüm 0). Proje sahibi daha önce üretilen arayüzleri beğenmediğini belirtti; bu yüzden ek kural: **toplu üretimden önce tek bir örnek sayfa hazırlanır ve proje sahibi onaylamadan hiçbir ekran toplu yeniden üretilmez** (Bölüm 0.2).
+>
 > **Kural:** Bu dosyadaki ilkeler onaylanmadan hiçbir arayüz görseli (ikon, çerçeve, düğme, panel parçası) üretilmez ya da yeniden üretilmez. Üretim, onaylı ilkelere göre yapılır ve otomatik kontrolden (boyut, alfa kenarı, palet; M12 kapısı) geçer.
+
+## 0. Onaylanan ton (D-30 Ek 2, 2026-12-20)
+
+### 0.1 Ton A — parlak, sade, okunaklı sosyal oyun stili
+
+Referanslar: CarTown, CityVille, Game Dev Tycoon. Somut yön:
+
+- iri, yuvarlak köşeli, renkli düğmeler;
+- büyük, okunaklı ikonlar;
+- üstte sayaçlar (HUD), altta kategori çubuğu;
+- pencerelerde **tek belirgin renkli ana buton** (diğer eylemler sönük);
+- parlak ve sade; mekânın dönem diline (1980'ler liman kumarhanesi) bağlı karanlık/neon bir panel dili değil.
+
+Bu, Bölüm 2'deki **2.1/3 (mekânla aynı dil mi, ayrı sade panel mi)** ve **2.2/4 (köşe dili)** sorularının yönünü yanıtlar (aşağıda işaretli). Ölçülebilir değerler (hex, px, 9-slice kenarları, ikon tuvali, yazı ölçeği) **hâlâ doldurulacaktır** (Bölüm 3) ve M14 Kapı 1'inde onaylanır; ton, ilkelerin yerini tutmaz.
+
+### 0.2 Örnek sayfa kuralı
+
+İlkeler yazıldıktan sonra, toplu üretimden önce **tek bir örnek sayfa** hazırlanır: düğme (ana/ikincil/pasif), panel çerçevesi, HUD çubuğu ve ikon örnekleri. **Proje sahibi onaylamadan hiçbir ekran toplu yeniden üretilmez** (M14 insan kapısı 1; `docs/MODULES.md`).
 
 ## 1. Süreç
 
 1. **Referans toplama** (proje sahibi, şimdi başlayabilir): beğendiğiniz oyun/uygulama arayüzü ekran görüntüleri; her birinin yanına "neyi beğendim" notu (bkz. Bölüm 2.1).
 2. **Soruların yanıtlanması** (Bölüm 2): somut seçimler.
-3. **İlkelerin yazılması** (Bölüm 3'ün doldurulması): her ilke ölçülebilir kural olarak yazılır (piksel, hex, oran). **Proje sahibi kapısı 1: onay.**
+3. **İlkelerin yazılması** (Bölüm 3'ün doldurulması): her ilke ölçülebilir kural olarak yazılır (piksel, hex, oran). **Örnek sayfa** (Bölüm 0.2) hazırlanır. **Proje sahibi kapısı 1: ilkeler ve örnek sayfa onayı.**
 4. **Üretim** (M14): ikon seti, çerçeve ailesi, prefab parça kütüphanesi; eski görsellerin yerine geçmesi.
 5. **Uygulama ve doğrulama** (M10): 1920×1080 ve 1280×720'de ekran ekran; **proje sahibi kapısı 2: elle gezme ve onay.**
 
@@ -17,12 +37,14 @@
 Her soruya mümkünse bir referans görseli ya da somut örnek eşlik etsin. "Bilmiyorum / referansa bakıp seçerim" geçerli bir yanıttır; bu durumda seçenekler yan yana kare olarak gösterilir.
 
 ### 2.1 Referans oyunlar ve arayüzler
-1. En çok sevdiğiniz 3–5 oyun/arayüz hangileri? (Tycoon/yönetim oyunları dahil: Game Dev Tycoon, Two Point Hospital, Papers, Please, Reigns MASTER'da referans; CarTown / Baking Life tarzı Facebook oyunları mekân tarafında referans.) Hangi ekranlarını (HUD, envanter/katalog, rapor, kart) örnek alalım?
+1. *(Kısmen yanıtlandı: CarTown, CityVille, Game Dev Tycoon; hangi ekranlarının örnek alınacağı örnek sayfa aşamasında netleşir.)* En çok sevdiğiniz 3–5 oyun/arayüz hangileri? (Tycoon/yönetim oyunları dahil: Game Dev Tycoon, Two Point Hospital, Papers, Please, Reigns MASTER'da referans; CarTown / Baking Life tarzı Facebook oyunları mekân tarafında referans.) Hangi ekranlarını (HUD, envanter/katalog, rapor, kart) örnek alalım?
 2. Bunlardan **kaçınmak** istediğiniz bir arayüz var mı (örn. "çok karışık", "çok çocuksu")?
 3. Arayüz mekânın görsel diliyle (1980'ler liman kumarhanesi, neon, sarı ampul) aynı mı konuşmalı, yoksa mekândan ayrı, sade bir "yönetim paneli" mi olmalı?
+   - **Yanıtlandı (ton A):** mekândan ayrı, parlak ve sade sosyal oyun arayüzü (CarTown/CityVille/Game Dev Tycoon). Mekân renk dilinin (basamağa göre sarı/mor/altın) arayüz vurgularında kullanılıp kullanılmayacağı Soru 8'de kalır.
 
 ### 2.2 Köşe ve kontur dili
 4. Köşeler: keskin, hafif yuvarlak, tam yuvarlak (hap/çip)? Bugünkü çerçeveler ve düğmeler için hangisi doğru?
+   - **Yanıtlandı (ton A):** iri, yuvarlak köşeli düğmeler; çerçevelerde yarıçap değeri Bölüm 3'te ölçülebilir değerle yazılır.
 5. Kontur: kontursuz düz dolgu, ince kontur, kalın "çizgi film" kontur? Gölge: yok / sert alt gölge / yumuşak?
 6. Derinlik: tamamen düz mü, hafif kabartma (gloss/gradient) mu? (Bugün Kenney paketlerinden `button_*_flat`, `_gloss`, `_gradient`, `_depth_flat` varyantları bir arada duruyor.)
 
@@ -130,7 +152,9 @@ Yöntem: `Assets/_Project` altındaki PNG dosyalarının başlıkları (genişli
 
 ## 7. Onay kontrol listesi (kapı 1)
 
-- [ ] Bölüm 2'deki sorular yanıtlandı (referans görselleriyle).
+- [x] Ton seçildi: A (Bölüm 0; 2026-12-20).
+- [ ] Bölüm 2'deki sorular yanıtlandı (referans görselleriyle); 2.1/3 ve 2.2/4 ton A ile yanıtlandı, kalanlar açık.
+- [ ] Örnek sayfa (düğme, panel çerçevesi, HUD çubuğu, ikon örnekleri) hazırlandı ve onaylandı; onaylanmadan toplu üretim yok.
 - [ ] Bölüm 3 tablosu ölçülebilir değerlerle dolduruldu.
 - [ ] İkon kaynağı (set/üretim) ve lisans/atıf politikası seçildi.
 - [ ] Gerekli ikon listesi (Bölüm 5 envanterinden çıkarılarak) onaylandı.
