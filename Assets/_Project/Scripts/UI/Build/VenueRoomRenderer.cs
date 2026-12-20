@@ -118,6 +118,12 @@ namespace HouseEdge.UI
         [SerializeField] private Sprite barShelfBottles;
         [SerializeField] private Sprite stagePodiumDecor;
 
+        // M13-C: GridKit dali (iki arka duvar + izgara zemin). Bayrak kapaliysa eski yol birebir
+        // calisir. Varsayilan VenueGridKitScene.DefaultEnabled; SceneBuilder surfaceStyles dizisini
+        // (SurfaceStyleSet asset'leri) doldurur.
+        [SerializeField] private bool useGridKit = VenueGridKitScene.DefaultEnabled;
+        [SerializeField] private SurfaceStyleSet[] surfaceStyles;
+
         private static readonly Color ShellFloorTint = new Color(0.68f, 0.72f, 0.80f, 1f);
         private static readonly Color ShellWallTint = new Color(0.72f, 0.75f, 0.82f, 1f);
 
@@ -130,6 +136,9 @@ namespace HouseEdge.UI
         private Camera _camera;
         private Transform _background;
         private string _signature = "";
+        private SurfaceStyleCatalog _surfaceCatalog;
+        private bool _gridKitActive;
+        private RoomLayout _gridKitRoom;
         private bool _dirty = true;
         private bool _cameraSnapped;
         private bool _signatureReady;
@@ -263,6 +272,16 @@ namespace HouseEdge.UI
         /// <summary>Oda/duvar degisimini tetikleyen imza; yalnizca degisince yeniden kurar.</summary>
         private static string BuildSignature(VenueInstanceState venue)
         {
+            return BuildSignature(venue, null);
+        }
+
+        /// <summary>
+        /// M13-C: <paramref name="gridKitStyleId"/> doluysa (GridKit aktif) cozulmus stil kimligi
+        /// imzaya eklenir; stil degisince imza degisir ve Rebuild kosar. Bos/null = eski yol, imza
+        /// eskisiyle ayni.
+        /// </summary>
+        public static string BuildSignature(VenueInstanceState venue, string gridKitStyleId)
+        {
             var sb = new System.Text.StringBuilder(64);
             sb.Append((int)VenueLayoutDefaults.NormalizeTier(venue.Tier)).Append('|');
             sb.Append(venue.ParavanLevel).Append('|');
@@ -285,8 +304,39 @@ namespace HouseEdge.UI
                 if (opening.Room == RoomKind.MainHall && opening.Kind == VenueOpeningKind.Door)
                     sb.Append("door:").Append(opening.CellX).Append(',').Append(opening.CellY).Append(opening.Left ? 'L' : 'R');
             }
+            sb.Append(VenueGridKitScene.SignatureSuffix(gridKitStyleId));
             return sb.ToString();
         }
+
+        // ---------------------------------------------------------------- M13-C GridKit karari
+
+        private SurfaceStyleCatalog SurfaceCatalog()
+        {
+            if (_surfaceCatalog == null) _surfaceCatalog = new SurfaceStyleCatalog(surfaceStyles);
+            return _surfaceCatalog;
+        }
+
+        /// <summary>
+        /// GridKit bu mekan icin aktifse cozulmus stil kimligini, degilse null dondurur
+        /// (bayrak kapali / T2-T3 / baska oda satin alinmis / stil sprite'lari eksik = eski yol).
+        /// </summary>
+        private string ResolveGridKitStyle(VenueInstanceState venue)
+        {
+            if (!VenueGridKitScene.IsEligible(useGridKit, venue)) return null;
+            string style = VenueSurfaceStyles.Resolve(venue.SurfaceStyleId);
+            return VenueGridKitRenderer.IsStyleReady(SurfaceCatalog(), style) ? style : null;
+        }
+
+        /// <summary>Inspector/SceneBuilder/test: bayrak ve stil setleri.</summary>
+        public void SetGridKit(bool enabled, SurfaceStyleSet[] styles)
+        {
+            useGridKit = enabled;
+            surfaceStyles = styles;
+            _surfaceCatalog = null;
+            _dirty = true;
+        }
+
+        public bool UseGridKit { get { return useGridKit; } }
 
         public void Refresh(bool force)
         {
@@ -295,7 +345,7 @@ namespace HouseEdge.UI
             VenueInstanceState venue = ActiveVenue(state);
             if (!force && venue != null)
             {
-                string sig = BuildSignature(venue);
+                string sig = BuildSignature(venue, ResolveGridKitStyle(venue));
                 if (_signatureReady && sig == _signature && _tileRoot != null && _tileRoot.gameObject != null)
                 {
                     return;
@@ -309,14 +359,15 @@ namespace HouseEdge.UI
                 return;
             }
             VenueLayoutDefaults.TryUpgradeLegacyRooms(venue);
-            string signature = BuildSignature(venue);
+            string gridKitStyle = ResolveGridKitStyle(venue);
+            string signature = BuildSignature(venue, gridKitStyle);
             if (!force && _signatureReady && signature == _signature && _tileRoot != null && _tileRoot.gameObject != null)
             {
                 return;
             }
             _signature = signature;
             _signatureReady = true;
-            Rebuild(venue);
+            Rebuild(venue, gridKitStyle);
         }
 
         private void ClearTiles()
@@ -327,6 +378,7 @@ namespace HouseEdge.UI
                 _tileRoot = null;
             }
             _previewViews.Clear();
+            _gridKitActive = false;
             for (int i = 0; i < _croppedWallSpriteList.Count; i++)
             {
                 if (_croppedWallSpriteList[i] != null) Destroy(_croppedWallSpriteList[i]);
@@ -335,7 +387,7 @@ namespace HouseEdge.UI
             _croppedWallSprites.Clear();
         }
 
-        private void Rebuild(VenueInstanceState venue)
+        private void Rebuild(VenueInstanceState venue, string gridKitStyle)
         {
             // Onizleme yeniden kurulurken secili onizleme kalkar (esya yerlestiyse
             // onizleme zaten kalkar; secim halkasi/IPUCU da temizlenir).
@@ -345,6 +397,19 @@ namespace HouseEdge.UI
             _tileRoot = rootObj.transform;
             _tileRoot.SetParent(transform, false);
             _tileRoot.position = Vector3.zero;
+
+            // M13-C: GridKit dali. Eski zemin/duvar/kabuk/kapi cizimi atlanir (cift cizim yok);
+            // kapi hucresi mantiksal kalir (VenueCrowdPlanner), musteriler cizilmeyen kapidan girer.
+            if (!string.IsNullOrEmpty(gridKitStyle) && VenueGridKitScene.TryGetMainHall(venue, out RoomLayout gridKitRoom))
+            {
+                List<VenueGridKitPiece> pieces = VenueGridKitScene.PlanRoom(gridKitRoom, gridKitStyle);
+                if (VenueGridKitRenderer.Build(_tileRoot, pieces, SurfaceCatalog()) > 0)
+                {
+                    _gridKitRoom = gridKitRoom;
+                    _gridKitActive = true;
+                    return;
+                }
+            }
 
             VenueTier tier = VenueLayoutDefaults.NormalizeTier(venue.Tier);
             int tierNumber = (int)tier;
@@ -1090,7 +1155,9 @@ namespace HouseEdge.UI
             PlanPanelController planPanel = PlanPanelController.Active;
             bool panelOpen = planPanel == null || planPanel.IsPanelExpanded;
             float aspect = _camera.aspect > 0.1f ? _camera.aspect : 16f / 9f;
-            VenueCameraFraming framing = VenueLayoutDefaults.ComputeCameraFraming(tier, aspect, panelOpen);
+            VenueCameraFraming framing = _gridKitActive
+                ? VenueGridKitScene.ComputeFraming(tier, _gridKitRoom, aspect, panelOpen)
+                : VenueLayoutDefaults.ComputeCameraFraming(tier, aspect, panelOpen);
             Vector3 target = new Vector3(framing.CenterX, framing.CenterY, _camera.transform.position.z);
             if (snap || !_cameraSnapped)
             {

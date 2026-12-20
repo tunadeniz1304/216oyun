@@ -73,8 +73,15 @@ namespace HouseEdge.Editor
             // panelin solundaki görünür alana sığar (FIX-7). FIX-11: gece/Open fazında
             // panel kapalı başlar; VenueRoomRenderer kamerayı tam genişliğe açar ve
             // panel kullanıcı tarafından açılınca panel payıyla yeniden çerçeveler.
+            // M13-C: GridKit açıkken ilk kadraj tek ana salona göre (çalışma anında
+            // VenueRoomRenderer aynı hesabı sürdürür); kapalıyken eski tüm-slot kadrajı.
             VenueCameraFraming tier1Frame = VenueLayoutDefaults.ComputeCameraFraming(
                 VenueTier.Tier1, 16f / 9f, panelOpen: true);
+            if (VenueGridKitScene.DefaultEnabled
+                && VenueLayoutDefaults.GetLayout(VenueTier.Tier1).TryGetRoom(RoomKind.MainHall, out RoomLayout gridKitHall))
+            {
+                tier1Frame = VenueGridKitScene.ComputeFraming(VenueTier.Tier1, gridKitHall, 16f / 9f, true);
+            }
             Camera venueCamera = Camera.main;
             if (venueCamera != null)
             {
@@ -223,6 +230,36 @@ namespace HouseEdge.Editor
             // INT-VENUE: bar arkası şişe rafı + sahne podyumu (P11C ART-P11C-13/14).
             SetSerializedRef(renderer, "barShelfBottles", FindSprite(ctx, VenueDecorPlanner.BarShelfSpriteKey));
             SetSerializedRef(renderer, "stagePodiumDecor", FindSprite(ctx, VenueDecorPlanner.StagePodiumSpriteKey));
+            FillVenueSurfaceStyles(renderer);
+        }
+
+        // M13-C: GridKit dalı. SurfaceStyleSet asset'leri (Generate All üretir:
+        // SurfaceStyleAssetGenerator) renderer'a diziyle bağlanır; bayrak
+        // VenueGridKitScene.DefaultEnabled ile kurulur (eski yola dönüş: sabiti
+        // false yapıp Rebuild All Scenes). Set bulunamazsa renderer GridKit'i
+        // kendiliğinden kapatır (eski yol) ve uyarı yazılır.
+        private static void FillVenueSurfaceStyles(VenueRoomRenderer renderer)
+        {
+            if (renderer == null) return;
+            string[] guids = AssetDatabase.FindAssets("t:SurfaceStyleSet",
+                new[] { SurfaceStyleAssetGenerator.SetFolder });
+            var sets = new List<UnityEngine.Object>();
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var set = AssetDatabase.LoadAssetAtPath<SurfaceStyleSet>(path);
+                if (set != null) sets.Add(set);
+            }
+            sets.Sort(delegate (UnityEngine.Object a, UnityEngine.Object b)
+            {
+                return string.Compare(a.name, b.name, StringComparison.Ordinal);
+            });
+            if (sets.Count == 0)
+            {
+                Debug.LogWarning("[SceneBuilder] SurfaceStyleSet bulunamadı; önce Generate All çalıştırın. GridKit eski yola düşer.");
+            }
+            SetSerializedSpriteArray(renderer, "surfaceStyles", sets);
+            SetSerializedPropertyBool(renderer, "useGridKit", VenueGridKitScene.DefaultEnabled);
         }
 
         private static void FillVenueItemAssets(VenuePlacementSync sync)
@@ -565,6 +602,20 @@ namespace HouseEdge.Editor
                 return;
             }
             property.intValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetSerializedPropertyBool(UnityEngine.Object target, string propertyName, bool value)
+        {
+            if (target == null) return;
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(propertyName);
+            if (property == null)
+            {
+                Debug.LogWarning("[SceneBuilder] Serialized alan bulunamadı: " + propertyName + " (" + target.GetType().Name + ")");
+                return;
+            }
+            property.boolValue = value;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

@@ -478,12 +478,23 @@ namespace HouseEdge.Simulation
 
         public static VenueCameraFraming ComputeCameraFraming(VenueLayout layout, float aspect, bool panelOpen)
         {
+            return ComputeCameraFraming(layout, aspect, panelOpen, MinOrthoSize);
+        }
+
+        /// <summary>
+        /// M13-C: taban ortho boyutu parametreli çerçeve. Tek oda (GridKit) gösterilirken
+        /// 5,2'lik eski taban oda küçük kalmasın diye daha düşük verilir; 3 parametreli
+        /// aşırı yükleme (eski yol) davranışı değişmez.
+        /// </summary>
+        public static VenueCameraFraming ComputeCameraFraming(VenueLayout layout, float aspect, bool panelOpen,
+            float minOrthoSize)
+        {
             if (aspect < 0.1f) aspect = 16f / 9f;
             float contentWidth = layout != null ? layout.WidthWorld : 0f;
             float contentHeight = layout != null ? layout.HeightWorld : 0f;
             float fillWidth = panelOpen ? PanelVisibleWidthFill : WidthFill;
             float fillHeight = panelOpen ? AvailableHeightFill : HeightFill;
-            float ortho = MinOrthoSize;
+            float ortho = minOrthoSize;
             if (contentHeight > 0f)
             {
                 float fitHeight = contentHeight / (2f * fillHeight);
@@ -586,7 +597,26 @@ namespace HouseEdge.Simulation
             return layout;
         }
 
+        /// <summary>
+        /// M13-C: verilen oda listesinden (ör. yalnız sahip olunan odalar) sınırları hesaplanmış
+        /// layout kurar. Kamera çerçevesi sahip olunan odalara göre alınır; duvar yüksekliği çağıranın
+        /// çizdiği duvara göre verilir (GridKit: <c>VenueGridKitMetrics.WallHeightWu</c>).
+        /// </summary>
+        public static VenueLayout BuildLayout(VenueTier tier, RoomLayout[] rooms, float wallHeightWorld)
+        {
+            var layout = new VenueLayout();
+            layout.Tier = tier;
+            layout.Rooms = rooms ?? new RoomLayout[0];
+            if (layout.Rooms.Length > 0) ComputeBounds(layout, wallHeightWorld);
+            return layout;
+        }
+
         private static void ComputeBounds(VenueLayout layout)
+        {
+            ComputeBounds(layout, WallHeightWorld);
+        }
+
+        private static void ComputeBounds(VenueLayout layout, float wallHeightWorld)
         {
             int minU = int.MaxValue, maxU = int.MinValue, minV = int.MaxValue, maxV = int.MinValue;
             for (int i = 0; i < layout.Rooms.Length; i++)
@@ -608,7 +638,7 @@ namespace HouseEdge.Simulation
             layout.MinX = minU * 0.5f - 0.5f;
             layout.MaxX = maxU * 0.5f + 0.5f;
             layout.MinY = -maxV * 0.25f - 0.25f;
-            layout.MaxY = -minV * 0.25f + 0.25f + WallHeightWorld;
+            layout.MaxY = -minV * 0.25f + 0.25f + wallHeightWorld;
             layout.WidthWorld = layout.MaxX - layout.MinX;
             layout.HeightWorld = layout.MaxY - layout.MinY;
         }
