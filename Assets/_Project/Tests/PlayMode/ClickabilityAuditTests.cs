@@ -528,6 +528,7 @@ namespace HouseEdge.Tests.PlayMode
         /// sayılır. Genel bir "interactable=false'u yoksay" kuralı YOKTUR. Nedenini
         /// gösteremeyen pasif düğme istisnaya alınmaz, ürün kodunda gizlenir
         /// (HE-07: boş slot Load/Delete, PLAN CANCEL, yan sekme OPEN NIGHT).
+        /// Çalışma anında üretilen kartlar için yolun son parçası '*' ile bitebilir.
         /// </summary>
         private sealed class PassiveButtonException
         {
@@ -544,6 +545,7 @@ namespace HouseEdge.Tests.PlayMode
         }
 
         private const string PlanNotReadyPrefix = "NOT READY";
+        private const string TierLockPrefix = "Tier ";
         private const string WardrobeWearableStatus = "In your wardrobe";
         private const string WardrobeWornStatus = "Worn right now";
 
@@ -573,6 +575,10 @@ namespace HouseEdge.Tests.PlayMode
                 "WardrobeShopPanel/ShopPanel/UnequipButton",
                 "V44: seçili parça üzerinde değilken Remove bilerek pasif; detay kartının durum satırı nedenini yazar.",
                 b => WardrobeStatusExplains(b, WardrobeWornStatus)),
+            new PassiveButtonException(
+                "BuildSection/ItemButtonsRoot/ItemCard_*",
+                "D-30 C/D: üst basamak eşyasının kartı bilerek kilitli; karttaki kilit rozeti açılacağı basamağı yazar ('Tier 2').",
+                TierLockReasonVisible),
         };
 
         private static PassiveButtonException FindPassiveButtonException(Button button, string path)
@@ -580,10 +586,21 @@ namespace HouseEdge.Tests.PlayMode
             for (int i = 0; i < PassiveButtonExceptions.Length; i++)
             {
                 PassiveButtonException exception = PassiveButtonExceptions[i];
-                if (!PathEndsWithSegments(path, exception.PathSuffix)) continue;
+                if (!PathMatches(path, exception.PathSuffix)) continue;
                 if (exception.ReasonVisible(button)) return exception;
             }
             return null;
+        }
+
+        private static bool PathMatches(string path, string pattern)
+        {
+            if (!pattern.EndsWith("*", StringComparison.Ordinal)) return PathEndsWithSegments(path, pattern);
+            int pathSlash = path.LastIndexOf('/');
+            int patternSlash = pattern.LastIndexOf('/');
+            if (pathSlash < 0 || patternSlash < 0) return false;
+            string namePrefix = pattern.Substring(patternSlash + 1, pattern.Length - patternSlash - 2);
+            return PathEndsWithSegments(path.Substring(0, pathSlash), pattern.Substring(0, patternSlash))
+                && path.Substring(pathSlash + 1).StartsWith(namePrefix, StringComparison.Ordinal);
         }
 
         private static bool PathEndsWithSegments(string path, string suffix)
@@ -609,6 +626,13 @@ namespace HouseEdge.Tests.PlayMode
             TextMeshProUGUI heading = UiLookup.FindText(plan.transform, "ReadinessHeading");
             return IsReasonTextVisible(heading)
                 && heading.text.Trim().StartsWith(PlanNotReadyPrefix, StringComparison.Ordinal);
+        }
+
+        private static bool TierLockReasonVisible(Button button)
+        {
+            TextMeshProUGUI chip = button != null ? UiLookup.FindText(button.transform, "LockChip/Label") : null;
+            return IsReasonTextVisible(chip)
+                && chip.text.Trim().StartsWith(TierLockPrefix, StringComparison.Ordinal);
         }
 
         /// <summary>
