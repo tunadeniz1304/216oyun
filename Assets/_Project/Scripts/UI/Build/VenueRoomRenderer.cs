@@ -423,15 +423,24 @@ namespace HouseEdge.UI
             VenueTier tier = VenueLayoutDefaults.NormalizeTier(venue.Tier);
             int tierNumber = (int)tier;
             VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
-            var effectiveRooms = new RoomLayout[layout.Rooms.Length];
+            // HE-27: eski yolda cizilen icerik = cercevelenen icerik. Sahip olunmayan kabuk
+            // odalar yalniz gorunur dekoru varsa (FIX-26 Tier3 onizlemeleri / Tier2+ backdrop)
+            // cizilir; karar kamera cercevesiyle ayni kuraldan gelir (ShellSlotHasVisibleDecor).
+            Tier3DecorSpec[] tier3Decor = VenueLayoutDefaults.Tier3DefaultDecor();
+            VenueBackdropDecorSpec[] backdropDecor = VenueDecorPlanner.SpecsForTests();
             var ownedFlags = new bool[layout.Rooms.Length];
-            var states = new int[layout.Rooms.Length];
-            var wallTints = new Color[layout.Rooms.Length];
+            var effectiveRooms = new List<RoomLayout>(layout.Rooms.Length);
+            var drawnStates = new List<int>(layout.Rooms.Length);
+            var drawnWallTints = new List<Color>(layout.Rooms.Length);
             for (int i = 0; i < layout.Rooms.Length; i++)
             {
                 RoomLayout slot = layout.Rooms[i];
                 RoomInstanceState owned = FindOwnedRoom(venue, slot.Kind);
                 bool isOwned = owned != null;
+                ownedFlags[i] = isOwned;
+                if (!isOwned && !VenueLayoutDefaults.ShellSlotHasVisibleDecor(tier, slot.Kind, slot.Width,
+                        slot.Height, tier3Decor, backdropDecor))
+                    continue;
                 int width = isOwned ? Mathf.Clamp(owned.GridWidth, 1, slot.Width) : slot.Width;
                 int height = isOwned ? Mathf.Clamp(owned.GridHeight, 1, slot.Height) : slot.Height;
                 int state = isOwned
@@ -439,11 +448,10 @@ namespace HouseEdge.UI
                     : RoomTileSet.StateDamaged;
                 Color floorTint = isOwned ? Color.white : ShellFloorTint;
                 Color wallTint = isOwned ? Color.white : ShellWallTint;
-                effectiveRooms[i] = new RoomLayout(slot.Kind, slot.RoomDefinitionId,
-                    slot.GridX, slot.GridY, width, height);
-                ownedFlags[i] = isOwned;
-                states[i] = state;
-                wallTints[i] = wallTint;
+                effectiveRooms.Add(new RoomLayout(slot.Kind, slot.RoomDefinitionId,
+                    slot.GridX, slot.GridY, width, height));
+                drawnStates.Add(state);
+                drawnWallTints.Add(wallTint);
 
                 BuildRoomFloors(slot, width, height, tierNumber, floorTint);
                 // FIX-26 (VP10-09 / BUG-R11-06): Tier3 varsayilan dekor onizlemesi
@@ -472,6 +480,8 @@ namespace HouseEdge.UI
             // salon sağ duvarı) tek segmentte birleştir; panel ritmi ve duvar
             // yüksekliği oda sınırlarında kopmasın.
             List<VenueWallSegment> wallSegments = VenueWallPlanner.BuildWallSegments(wallRuns);
+            int[] states = drawnStates.ToArray();
+            Color[] wallTints = drawnWallTints.ToArray();
             for (int i = 0; i < wallSegments.Count; i++)
             {
                 bool endOfLine = true;
@@ -1164,12 +1174,15 @@ namespace HouseEdge.UI
             PlanPanelController planPanel = PlanPanelController.Active;
             bool panelOpen = planPanel == null || planPanel.IsPanelExpanded;
             float aspect = _camera.aspect > 0.1f ? _camera.aspect : 16f / 9f;
-            // HE-27: eski yol de GridKit gibi yalnız sahip olunan odaları çerçeveler. M13-G sonrası
-            // T2 tüm-slot sınırı 22 wu'ya genişleyince tüm slotları çerçeveleyen eski yol odaları
-            // ~%16 küçültüyordu; kabuk odalar artık kamera çerçevesini büyütmez.
+            // HE-27: eski yol de GridKit gibi yalnız çizilecek odaları çerçeveler: sahip
+            // olunan odalar + görünür dekorlu kabuk odalar (FIX-26 Tier3 önizlemeleri /
+            // Tier2+ backdrop). M13-G sonrası tüm slotları çerçeveleyen eski yol T2
+            // odalarını ~%16 küçültüyordu; görünür içeriği olmayan kabuk odalar artık
+            // ne çizilir ne çerçevelenir. Spec listeleri sabit tablodur (alloc yok).
             VenueCameraFraming framing = _gridKitActive
                 ? VenueGridKitScene.ComputeFraming(tier, _gridKitRoom, aspect, panelOpen)
-                : VenueLayoutDefaults.ComputeOwnedCameraFraming(tier, venue != null ? venue.Rooms : null, aspect, panelOpen);
+                : VenueLayoutDefaults.ComputeOwnedCameraFraming(tier, venue != null ? venue.Rooms : null,
+                    aspect, panelOpen, VenueLayoutDefaults.Tier3DefaultDecor(), VenueDecorPlanner.SpecsForTests());
             Vector3 target = new Vector3(framing.CenterX, framing.CenterY, _camera.transform.position.z);
             if (snap || !_cameraSnapped)
             {
