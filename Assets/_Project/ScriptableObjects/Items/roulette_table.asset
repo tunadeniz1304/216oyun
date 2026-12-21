@@ -32,7 +32,7 @@ MonoBehaviour:
   HandleFactor: 9.5
   HandleCapPerCustomer: 5000
   JackpotAmount: 0
-  MinTier: 1
+  MinTier: 2
   Wave: 1
   Theme: 0
   SpriteStem: roulette_table

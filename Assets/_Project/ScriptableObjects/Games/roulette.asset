@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: roulette
   Kind: 7
   DisplayNameEn: Roulette
-  MinTier: 1
+  MinTier: 2
   Wave: 1
   RequiresDealer: 1
   CanBeRigged: 1

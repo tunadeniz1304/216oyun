@@ -32,7 +32,7 @@ MonoBehaviour:
   HandleFactor: 11
   HandleCapPerCustomer: 6000
   JackpotAmount: 0
-  MinTier: 1
+  MinTier: 2
   Wave: 1
   Theme: 0
   SpriteStem: blackjack_table

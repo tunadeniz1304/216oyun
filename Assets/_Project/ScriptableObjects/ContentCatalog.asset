@@ -158,7 +158,7 @@ MonoBehaviour:
   - Id: roulette
     Kind: 7
     DisplayNameEn: Roulette
-    MinTier: 1
+    MinTier: 2
     Wave: 1
     RequiresDealer: 1
     CanBeRigged: 1
@@ -182,7 +182,7 @@ MonoBehaviour:
   - Id: slot
     Kind: 5
     DisplayNameEn: Slot Machine
-    MinTier: 1
+    MinTier: 2
     Wave: 1
     RequiresDealer: 0
     CanBeRigged: 1
@@ -214,7 +214,7 @@ MonoBehaviour:
   - Id: blackjack
     Kind: 8
     DisplayNameEn: Blackjack
-    MinTier: 1
+    MinTier: 2
     Wave: 1
     RequiresDealer: 1
     CanBeRigged: 1
@@ -262,7 +262,7 @@ MonoBehaviour:
   - Id: wheel_of_fortune
     Kind: 6
     DisplayNameEn: Prize Wheel
-    MinTier: 1
+    MinTier: 2
     Wave: 2
     RequiresDealer: 0
     CanBeRigged: 1
@@ -502,7 +502,7 @@ MonoBehaviour:
     HandleFactor: 7.5
     HandleCapPerCustomer: 2500
     JackpotAmount: 0
-    MinTier: 1
+    MinTier: 2
     Wave: 1
     Theme: 0
   - Id: wheel_of_fortune
@@ -525,7 +525,7 @@ MonoBehaviour:
     HandleFactor: 3.6
     HandleCapPerCustomer: 2000
     JackpotAmount: 0
-    MinTier: 1
+    MinTier: 2
     Wave: 2
     Theme: 0
   - Id: roulette_table
@@ -548,7 +548,7 @@ MonoBehaviour:
     HandleFactor: 9.5
     HandleCapPerCustomer: 5000
     JackpotAmount: 0
-    MinTier: 1
+    MinTier: 2
     Wave: 1
     Theme: 0
   - Id: blackjack_table
@@ -571,7 +571,7 @@ MonoBehaviour:
     HandleFactor: 11
     HandleCapPerCustomer: 6000
     JackpotAmount: 0
-    MinTier: 1
+    MinTier: 2
     Wave: 1
     Theme: 0
   - Id: crash_machine
