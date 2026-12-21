@@ -30,6 +30,10 @@ Claude issue gövdesini `gh issue view <no>` ile okuyabilir. Kapsam dışı bir 
 - **`model:opus`** etiketli analiz/plan/tasarım kararı işleri: promptun başına "planner ajanıyla yap" ekle (`.claude/agents/planner.md`; yalnız `docs/` altına yazar, kod yazmaz).
 - Etiket `model:sonnet` iken Opus'a geçme (limit israfı).
 
+## Commit kimliği ve atıf
+
+Commit yazarı kendi GitHub kimliğiniz olmalı (`git config user.name` / `user.email`; noreply e-postası: `<id>+<kullanıcı>@users.noreply.github.com`). Atıf satırları `.claude/settings.json` ile kapalıdır; yine de commit'te Claude/AI satırı görürseniz silin. PR açıklamasına `Closes #<issue>` yazın.
+
 ## Birleştirme sırası
 
 Kural dosyalarının bulunduğu `docs/team-rules` dalı **ilk birleştirilecek dal**dır. Ondan önce yeni issue çalışması başlatma (kurallar main'de olmalı). Kapı bekleyen işlere dalda erken başlanabilir; birleştirme modülün insan kapısından sonra yapılır.
