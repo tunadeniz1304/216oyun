@@ -19,11 +19,13 @@ python -m venv .venv_art
 ```
 python -I tools/art/normalize_sprite.py --in <klasör|zip> --manifest <objects.json> --out <çıktı klasörü>
     [--bg auto|e6e6e6|green|transparent] [--code-scale none|legacy]
-    [--merge-pivots <mevcut pivots.json>] [--strict] [--check-only] [--no-sheet]
-python -I tools/art/test_normalize_sprite.py          # 29 birim testi
+    [--merge-pivots <mevcut pivots.json>] [--rule KEY=VALUE ...] [--strict] [--check-only] [--no-sheet]
+python -I tools/art/test_normalize_sprite.py          # birim testleri
 ```
 
-Çıkış kodu: `0` hepsi geçti, `1` en az bir RED (ya da `--strict` ile uyarı), `2` manifest/girdi hatası.
+`--rule` bir `DEFAULT_RULES` sayısını yalnız o koşu için değiştirir, tekrarlanabilir (ör. `--rule floor_width_fill=0.70 --rule pivot_depth=0.5`); manifestin `defaults` değerini ezer, nesne bazındaki değeri ezmez (`legacy_code_scale` ve `bg_flat_fraction` değiştirilemez). Kullanılan değerler `report.json` içindedir.
+
+Çıkış kodu: `0` hepsi geçti, `1` en az bir RED (ya da `--strict` ile uyarı), `2` manifest/girdi/kural hatası.
 ZIP girdisi `safe_extract` ile güvenli açılır (yalnız görüntü dosyaları, yol kaçışı reddedilir).
 
 Manifesti elle yazmak yerine katalogdan üret: `python -I tools/art/export_normalize_manifest.py --out references/out/m12/objects.json` (`ItemCatalogDefaults.cs` içindeki `width`/`height` + `spriteStem` ve diskteki `itm_*.png`; yalnız stdlib; `itm_chandelier_*` için `allow_translucent` yazar; yol bayrakları `--catalog`, `--items-dir`).
