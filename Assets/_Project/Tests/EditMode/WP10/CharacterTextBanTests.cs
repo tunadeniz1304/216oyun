@@ -41,7 +41,7 @@ namespace HouseEdge.Tests.WP10
         [TestCaseSource(nameof(Attributes))]
         public void AttributeDescription_IsNotEmpty_AndHasNoBannedWord(PlayerAttributeKind kind)
         {
-            string text = CharacterRandomizer.GetAttributeDescriptionEn(kind);
+            string text = CharacterCreationCopy.GetAttributeDescriptionEn(kind);
             Assert.That(string.IsNullOrWhiteSpace(text), Is.False, kind + " açıklaması boş");
             Assert.That(Banned.IsMatch(text), Is.False, kind + ": yasak kelime: \"" + text + "\"");
         }
