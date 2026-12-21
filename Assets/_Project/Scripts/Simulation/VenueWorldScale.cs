@@ -7,14 +7,14 @@ namespace HouseEdge.Simulation
     /// görsel boyutları bu faktörle çarpılır; zemin ızgarası ve duvar parçaları (128x64 hücre,
     /// 1.85/1.9, 1.15 sabitleri) DEĞİŞMEZ. Ölçek ayak noktası (pivot) etrafında uygulanır:
     /// eşya hücresinde yerinde kalır, karakter ayak çapasından büyür/küçülür; sıralama formülleri
-    /// ölçekten bağımsızdır. Varsayılan <see cref="DefaultFactor"/> = 1 (mevcut davranış birebir).
+    /// ölçekten bağımsızdır. Varsayılan <see cref="DefaultFactor"/> = 0,85 (D-30 Ek 13; proje sahibi onaylı).
     /// QA için <see cref="Override"/> çalışma zamanında ayarlanır (null = varsayılan);
     /// domain reload kapalı olduğundan Play girişinde sıfırlanır.
     /// </summary>
     public static class VenueWorldScale
     {
-        /// <summary>Varsayılan faktör: 1 = mevcut boyutlar.</summary>
-        public const float DefaultFactor = 1f;
+        /// <summary>Varsayılan faktör: 0,85 (D-30 Ek 13). 1 = eski boyutlar (QA için Override = 1f).</summary>
+        public const float DefaultFactor = 0.85f;
         public const float MinFactor = 0.25f;
         public const float MaxFactor = 2f;
 

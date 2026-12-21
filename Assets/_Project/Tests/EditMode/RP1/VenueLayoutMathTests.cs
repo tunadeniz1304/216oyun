@@ -620,12 +620,22 @@ namespace HouseEdge.Tests.RP1
         [Test]
         public void ItemScale_FootprintTargets()
         {
-            Assert.AreEqual(ItemPlacementView.ScaleSquareLarge, ItemPlacementView.ScaleForFootprint(2, 2), 0.0001f);
-            Assert.AreEqual(ItemPlacementView.ScaleWide, ItemPlacementView.ScaleForFootprint(2, 1), 0.0001f);
-            Assert.AreEqual(ItemPlacementView.ScaleWide, ItemPlacementView.ScaleForFootprint(1, 2), 0.0001f);
-            Assert.AreEqual(ItemPlacementView.ScaleSmall, ItemPlacementView.ScaleForFootprint(1, 1), 0.0001f);
-            // 2x2 masa görünür genişlik hedefi ~1.9-2.1 wu (0.36 x 4 x 1.38 ≈ 1.99 wu).
-            Assert.That(4f * 0.36f * ItemPlacementView.ScaleSquareLarge, Is.InRange(1.8f, 2.1f));
+            // HE-23: ScaleForFootprint dünya ölçeğiyle (varsayılan 0,85) çarpılır; bu test taban
+            // (Override = 1) boyutları doğrular, ölçekli çarpan VenueWorldScaleTests'te sınanır.
+            VenueWorldScale.Override = 1f;
+            try
+            {
+                Assert.AreEqual(ItemPlacementView.ScaleSquareLarge, ItemPlacementView.ScaleForFootprint(2, 2), 0.0001f);
+                Assert.AreEqual(ItemPlacementView.ScaleWide, ItemPlacementView.ScaleForFootprint(2, 1), 0.0001f);
+                Assert.AreEqual(ItemPlacementView.ScaleWide, ItemPlacementView.ScaleForFootprint(1, 2), 0.0001f);
+                Assert.AreEqual(ItemPlacementView.ScaleSmall, ItemPlacementView.ScaleForFootprint(1, 1), 0.0001f);
+                // 2x2 masa görünür genişlik hedefi ~1.9-2.1 wu (0.36 x 4 x 1.38 ≈ 1.99 wu).
+                Assert.That(4f * 0.36f * ItemPlacementView.ScaleSquareLarge, Is.InRange(1.8f, 2.1f));
+            }
+            finally
+            {
+                VenueWorldScale.ResetOverride();
+            }
         }
 
         private static VenueNightSnapshot MultiRoomSnapshot()
