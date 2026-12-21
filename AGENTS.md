@@ -62,6 +62,7 @@ Bu bölüm, ekip üyelerinin GitHub issue'su üzerinde çalışan Claude Code ot
   - Analiz, plan ve tasarım kararı işleri (`model:opus` etiketi) `planner` ajanıyla (`.claude/agents/planner.md`) yapılır.
   - Etiket `model:sonnet` iken Opus'a geçilmez.
 - **`needs-unity` işi** ancak Unity'si açık ve kendi makinesindeki tek Unity ile çalışan kişi tarafından yapılır.
+- **Commit kimliği ve atıf:** Commit yazarı kendi GitHub kimliğiniz olmalı (`git config user.name` / `user.email`; noreply e-postası: `<id>+<kullanıcı>@users.noreply.github.com`). Atıf satırları `.claude/settings.json` ile kapalıdır; yine de commit'te Claude/AI satırı görürseniz silin. PR açıklamasına `Closes #<issue>` yazın.
 - **`scene-lock` işleri** aynı anda yalnız bir kişide olur. Sahneler, prefab'lar, SO'lar ve Art PNG'leri birleştirilemeyen dosyalardır.
 - **"Hafif" işlerde** Unity sahnesi ya da prefab üretilmez; üretilmiş çıktı modülün Unity turu issue'sunda commit'lenir.
 - **Kapı bekleyen işlere** dalda erken başlanabilir, ama birleştirme modülün insan kapısı geçtikten sonra yapılır.
