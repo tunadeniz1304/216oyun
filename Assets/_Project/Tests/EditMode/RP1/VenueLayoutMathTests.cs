@@ -207,6 +207,42 @@ namespace HouseEdge.Tests.RP1
                 VenueLayoutDefaults.Tier3DefaultDecor(), BackdropDecorSpecs());
         }
 
+        private static List<RoomKind> DrawnRoomKinds(VenueTier tier, List<RoomInstanceState> rooms)
+        {
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
+            var buffer = new VenueDrawnRoom[layout.Rooms.Length];
+            int count = VenueLayoutDefaults.ResolveDrawnRooms(tier, rooms,
+                VenueLayoutDefaults.Tier3DefaultDecor(), BackdropDecorSpecs(), buffer);
+            var kinds = new List<RoomKind>(count);
+            for (int i = 0; i < count; i++) kinds.Add(buffer[i].Slot.Kind);
+            return kinds;
+        }
+
+        private static VenueCameraFraming ReferenceFrame(VenueTier tier, bool panelOpen, params RoomKind[] kinds)
+        {
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
+            var rooms = new RoomLayout[kinds.Length];
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                RoomLayout slot;
+                Assert.IsTrue(layout.TryGetRoom(kinds[i], out slot), tier + " " + kinds[i] + " slotu");
+                rooms[i] = slot;
+            }
+            VenueLayout reference = VenueLayoutDefaults.BuildLayout(tier, rooms, VenueLayoutDefaults.WallHeightWorld);
+            return VenueLayoutDefaults.ComputeCameraFraming(reference, 16f / 9f, panelOpen,
+                VenueLayoutDefaults.OwnedMinOrthoSize);
+        }
+
+        private static void AssertSameFraming(VenueCameraFraming expected, VenueCameraFraming actual, string context)
+        {
+            Assert.AreEqual(expected.OrthoSize, actual.OrthoSize, 0.0001f, context + " ortho");
+            Assert.AreEqual(expected.CenterX, actual.CenterX, 0.0001f, context + " CenterX");
+            Assert.AreEqual(expected.CenterY, actual.CenterY, 0.0001f, context + " CenterY");
+            Assert.AreEqual(expected.ViewWidth, actual.ViewWidth, 0.0001f, context + " ViewWidth");
+            Assert.AreEqual(expected.ViewHeight, actual.ViewHeight, 0.0001f, context + " ViewHeight");
+            Assert.AreEqual(expected.PanelShiftX, actual.PanelShiftX, 0.0001f, context + " PanelShiftX");
+        }
+
         private static void AssertBoundsInsideFrame(VenueCameraFraming frame, float minX, float maxX,
             float minY, float maxY, bool panelOpen, string context)
         {
@@ -416,6 +452,124 @@ namespace HouseEdge.Tests.RP1
                 barSlot.Width, barSlot.Height, VenueLayoutDefaults.Tier3DefaultDecor(), null));
             Assert.IsFalse(VenueLayoutDefaults.ShellSlotHasVisibleDecor(VenueTier.Tier3, RoomKind.SlotSalon,
                 barSlot.Width, barSlot.Height, VenueLayoutDefaults.Tier3DefaultDecor(), null));
+        }
+
+        [Test]
+        public void DrawnRooms_Tier3Start_TuvaletVeKasaCizilir_SlotSalonCizilmez()
+        {
+            // HE-76: T3 başlangıç tabanı MainHall + dekorlu Bar/Stage/VipRoom. Tuvalet (6,10 4x4)
+            // ve Kasa (6,14 5x5) bu tabanın dünya çerçevesine (duvar yüksekliği dahil) sığar;
+            // Slot salonu sığmaz, geri gelmemeli. Gizli giriş/Paravan da çerçeve dışında kalır.
+            VenueInstanceState venue = OwnedVenue(VenueTier.Tier3, RoomKind.MainHall);
+            List<RoomKind> drawn = DrawnRoomKinds(VenueTier.Tier3, venue.Rooms);
+            Assert.IsTrue(drawn.Contains(RoomKind.MainHall));
+            Assert.IsTrue(drawn.Contains(RoomKind.Bar));
+            Assert.IsTrue(drawn.Contains(RoomKind.Stage));
+            Assert.IsTrue(drawn.Contains(RoomKind.VipRoom));
+            Assert.IsTrue(drawn.Contains(RoomKind.ToiletCloakroom), "HE-76: Tuvalet zemini çizilir");
+            Assert.IsTrue(drawn.Contains(RoomKind.CashOffice), "HE-76: Kasa zemini çizilir");
+            Assert.IsFalse(drawn.Contains(RoomKind.SlotSalon), "HE-76: Slot salonu çerçeveyi büyütür, çizilmez");
+            Assert.IsFalse(drawn.Contains(RoomKind.HiddenEntrance));
+            Assert.IsFalse(drawn.Contains(RoomKind.FrontParavan));
+            Assert.AreEqual(6, drawn.Count);
+            // Dekor kuralı (ShellSlotHasVisibleDecor) değişmez; Tuvalet/Kasa dekoru yok, çizimleri dolgu kuralından.
+            Assert.IsFalse(ShellHasDecor(VenueTier.Tier3, RoomKind.ToiletCloakroom));
+            Assert.IsFalse(ShellHasDecor(VenueTier.Tier3, RoomKind.CashOffice));
+            // Kamera ölçeği/merkezi dolgu kabukları eklenmeden önceki taban çerçevesiyle aynı.
+            for (int panel = 0; panel < 2; panel++)
+            {
+                bool panelOpen = panel == 1;
+                VenueCameraFraming actual = OwnedFrame(VenueTier.Tier3, venue.Rooms, panelOpen);
+                VenueCameraFraming before = ReferenceFrame(VenueTier.Tier3, panelOpen,
+                    RoomKind.MainHall, RoomKind.Bar, RoomKind.Stage, RoomKind.VipRoom);
+                AssertSameFraming(before, actual, "T3 başlangıç panelOpen=" + panelOpen);
+                Assert.AreEqual(panelOpen ? 6.3991f : 6.1875f, actual.OrthoSize, 0.002f);
+            }
+        }
+
+        [Test]
+        public void DrawnRooms_Tier2Start_CizilenKumeVeKameraDegismez()
+        {
+            // HE-76: T2 başlangıçta MainHall + Bar dışında kabuk taban çerçevesine sığmaz;
+            // çizilen küme ve kamera ölçek/merkezi öncekiyle birebir aynı kalır.
+            VenueInstanceState venue = Tier2InitialVenue();
+            List<RoomKind> drawn = DrawnRoomKinds(VenueTier.Tier2, venue.Rooms);
+            Assert.AreEqual(2, drawn.Count, "T2 başlangıçta ek oda gelmemeli");
+            Assert.IsTrue(drawn.Contains(RoomKind.MainHall));
+            Assert.IsTrue(drawn.Contains(RoomKind.Bar));
+            for (int panel = 0; panel < 2; panel++)
+            {
+                bool panelOpen = panel == 1;
+                VenueCameraFraming actual = OwnedFrame(VenueTier.Tier2, venue.Rooms, panelOpen);
+                VenueCameraFraming before = ReferenceFrame(VenueTier.Tier2, panelOpen,
+                    RoomKind.MainHall, RoomKind.Bar);
+                AssertSameFraming(before, actual, "T2 başlangıç panelOpen=" + panelOpen);
+                Assert.AreEqual(panelOpen ? 5.1606f : 4.7508f, actual.OrthoSize, 0.002f);
+            }
+        }
+
+        [Test]
+        public void DrawnRooms_Tier1EskiYol_KabuklarGeriGelmez()
+        {
+            // HE-76: T1 eski yolunda (GridKit kapalı) hiçbir sahipsiz kabuk taban çerçevesine sığmaz;
+            // çizilen küme sahip olunan odalarla birebir aynı kalır (görünüm değişmez).
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(VenueTier.Tier1);
+            VenueInstanceState mainOnly = OwnedVenue(VenueTier.Tier1, RoomKind.MainHall);
+            List<RoomKind> drawn = DrawnRoomKinds(VenueTier.Tier1, mainOnly.Rooms);
+            Assert.AreEqual(1, drawn.Count);
+            Assert.IsTrue(drawn.Contains(RoomKind.MainHall));
+            for (int mask = 1; mask < (1 << layout.Rooms.Length); mask++)
+            {
+                var kinds = new List<RoomKind>();
+                for (int i = 0; i < layout.Rooms.Length; i++)
+                {
+                    if ((mask & (1 << i)) != 0) kinds.Add(layout.Rooms[i].Kind);
+                }
+                VenueInstanceState venue = OwnedVenue(VenueTier.Tier1, kinds.ToArray());
+                List<RoomKind> subsetDrawn = DrawnRoomKinds(VenueTier.Tier1, venue.Rooms);
+                Assert.AreEqual(kinds.Count, subsetDrawn.Count, "T1 eski yol ek oda çizmemeli: " + mask);
+                for (int k = 0; k < kinds.Count; k++)
+                    Assert.IsTrue(subsetDrawn.Contains(kinds[k]), "T1 sahip olunan çizilmeli: " + kinds[k]);
+            }
+        }
+
+        [Test]
+        public void DrawnRooms_EkOdaSatinAlinmis_T3VeT2Ornekleri()
+        {
+            // T3 MainHall + SlotSalon: taban Slot salonunu içerir; Tuvalet ve Kasa hâlâ tabana sığar.
+            VenueInstanceState t3 = OwnedVenue(VenueTier.Tier3, RoomKind.MainHall, RoomKind.SlotSalon);
+            List<RoomKind> t3Drawn = DrawnRoomKinds(VenueTier.Tier3, t3.Rooms);
+            Assert.IsTrue(t3Drawn.Contains(RoomKind.SlotSalon));
+            Assert.IsTrue(t3Drawn.Contains(RoomKind.ToiletCloakroom));
+            Assert.IsTrue(t3Drawn.Contains(RoomKind.CashOffice));
+            Assert.IsFalse(t3Drawn.Contains(RoomKind.HiddenEntrance));
+            Assert.IsFalse(t3Drawn.Contains(RoomKind.FrontParavan));
+            for (int panel = 0; panel < 2; panel++)
+            {
+                bool panelOpen = panel == 1;
+                AssertSameFraming(ReferenceFrame(VenueTier.Tier3, panelOpen,
+                    RoomKind.MainHall, RoomKind.SlotSalon, RoomKind.Bar, RoomKind.Stage, RoomKind.VipRoom),
+                    OwnedFrame(VenueTier.Tier3, t3.Rooms, panelOpen), "T3 ek oda panelOpen=" + panelOpen);
+            }
+
+            // T2 MainHall + SlotSalon (dekorlu Bar kabuğu backdrop'la tabanda): Gizli giriş tabana sığar.
+            VenueInstanceState t2 = OwnedVenue(VenueTier.Tier2, RoomKind.MainHall, RoomKind.SlotSalon);
+            List<RoomKind> t2Drawn = DrawnRoomKinds(VenueTier.Tier2, t2.Rooms);
+            Assert.IsTrue(t2Drawn.Contains(RoomKind.MainHall));
+            Assert.IsTrue(t2Drawn.Contains(RoomKind.SlotSalon));
+            Assert.IsTrue(t2Drawn.Contains(RoomKind.Bar), "T2 Bar backdrop'lı kabuk");
+            Assert.IsTrue(t2Drawn.Contains(RoomKind.HiddenEntrance), "T2 Gizli giriş tabana sığar");
+            Assert.IsFalse(t2Drawn.Contains(RoomKind.ToiletCloakroom));
+            Assert.IsFalse(t2Drawn.Contains(RoomKind.CashOffice));
+            Assert.IsFalse(t2Drawn.Contains(RoomKind.FrontParavan));
+            Assert.IsFalse(t2Drawn.Contains(RoomKind.VipRoom));
+            for (int panel = 0; panel < 2; panel++)
+            {
+                bool panelOpen = panel == 1;
+                AssertSameFraming(ReferenceFrame(VenueTier.Tier2, panelOpen,
+                    RoomKind.MainHall, RoomKind.SlotSalon, RoomKind.Bar),
+                    OwnedFrame(VenueTier.Tier2, t2.Rooms, panelOpen), "T2 ek oda panelOpen=" + panelOpen);
+            }
         }
 
         [Test]

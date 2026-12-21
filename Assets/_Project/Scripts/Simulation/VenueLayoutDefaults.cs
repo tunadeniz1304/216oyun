@@ -179,6 +179,20 @@ namespace HouseEdge.Simulation
     }
 
     /// <summary>
+    /// HE-76: cizilecek tek oda yuvasi. <see cref="Slot"/> yerlesimdeki kanonik yuva;
+    /// <see cref="Width"/>/<see cref="Height"/> sahipli odada kayittan gelen etkin (kirpilmis) boyut.
+    /// </summary>
+    public struct VenueDrawnRoom
+    {
+        public int SlotIndex;
+        public RoomLayout Slot;
+        public bool IsOwned;
+        public RoomInstanceState OwnedRoom;
+        public int Width;
+        public int Height;
+    }
+
+    /// <summary>
     /// Cok odali mekanin mantiksal yerlesimi, kamera cercevelemesi ve eski
     /// kayit boyut gocu. Saf C# (UnityEngine yok): EditMode testlerinde
     /// dogrudan cagrilir.
@@ -542,10 +556,11 @@ namespace HouseEdge.Simulation
         /// HE-27: eski yol çizim kuralı — sahip olunmayan kabuk oda görünür dekor taşıyor mu?
         /// Sahip olunan odalar her zaman çizilir; kabuk oda yalnız görünür içeriği varsa çizilir:
         /// Tier3 FIX-26 varsayılan dekor önizlemeleri (bar/sahne/avize/VIP) ve Tier2+ backdrop
-        /// dekoru (bar rafı, sahne podyumu). Görünür dekoru olmayan kabuklar ne çizilir ne
-        /// çerçevelenir. Çerçeve (<see cref="ComputeOwnedCameraFraming"/>) ve çizim
-        /// (<c>VenueRoomRenderer.Rebuild</c>) aynı kararı bu fonksiyondan alır. Saf fonksiyon:
-        /// UI/planlayıcı çağırmaz; dekor spec listeleri parametre olarak verilir (null = yok).
+        /// dekoru (bar rafı, sahne podyumu). Görünür dekoru olmayan kabuklar yalnız HE-76
+        /// dolgu kuralıyla (çizilecek taban odaların çerçevesine sığıyorsa) çizilebilir;
+        /// bkz. <see cref="ResolveDrawnRooms"/>. Çerçeve ve çizim aynı karar kümesini
+        /// <see cref="ResolveDrawnRooms"/> üzerinden alır. Saf fonksiyon: UI/planlayıcı
+        /// çağırmaz; dekor spec listeleri parametre olarak verilir (null = yok).
         /// </summary>
         public static bool ShellSlotHasVisibleDecor(VenueTier tier, RoomKind room, int slotWidth, int slotHeight,
             Tier3DecorSpec[] tier3Decor, VenueBackdropDecorSpec[] backdropDecor)
@@ -581,60 +596,145 @@ namespace HouseEdge.Simulation
         }
 
         /// <summary>
-        /// HE-27 / M13-G sonrası: eski yol (GridKit dışı) kamera çerçevesi, GridKit T1 gibi
+        /// HE-76: eski yolda çizilecek oda kümesinin tek kaynağı; <see cref="ComputeOwnedCameraFraming"/>
+        /// (UpdateCamera) ve <c>VenueRoomRenderer.Rebuild</c> aynı kümeyi buradan alır.
+        /// Çizilen = sahip olunan odalar + görünür dekorlu kabuklar (<see cref="ShellSlotHasVisibleDecor"/>)
+        /// + bu taban odaların dünya çerçevesine (duvar yüksekliği dahil) tümüyle sığan dekorsuz kabuklar.
+        /// Taban çerçeve dolgu kabukları EKLENMEDEN hesaplanır; bu yüzden dolan kabuklar kamera
+        /// ölçeğini/merkezini değiştirmez. Dönüş buffer'a yazılan oda sayısıdır (taban odalar yerleşim
+        /// sırasıyla, ardından dolgu kabukları yerleşim sırasıyla). Tahsis yapmaz.
+        /// </summary>
+        public static int ResolveDrawnRooms(VenueTier tier, IList<RoomInstanceState> ownedRooms,
+            Tier3DecorSpec[] tier3Decor, VenueBackdropDecorSpec[] backdropDecor, VenueDrawnRoom[] buffer)
+        {
+            VenueTier normalized = NormalizeTier(tier);
+            VenueLayout full = GetLayout(normalized);
+            if (buffer == null || buffer.Length < full.Rooms.Length)
+                throw new ArgumentException("Cizim tamponu tum oda yuvalarini tutmali.", nameof(buffer));
+
+            // 1) Taban (sahip olunan + dekorlu kabuklar): hem cizilecek hem cerceveyi belirler.
+            int minU = int.MaxValue, maxU = int.MinValue, minV = int.MaxValue, maxV = int.MinValue;
+            int count = 0;
+            for (int i = 0; i < full.Rooms.Length; i++)
+            {
+                RoomLayout slot = full.Rooms[i];
+                RoomInstanceState owned = FindOwnedRoom(ownedRooms, slot.Kind);
+                bool isOwned = owned != null;
+                if (!isOwned && !ShellSlotHasVisibleDecor(normalized, slot.Kind, slot.Width, slot.Height,
+                        tier3Decor, backdropDecor)) continue;
+                VenueDrawnRoom drawn = MakeDrawnRoom(i, slot, owned);
+                AccumulateBounds(slot.GridX, slot.GridY, drawn.Width, drawn.Height,
+                    ref minU, ref maxU, ref minV, ref maxV);
+                buffer[count++] = drawn;
+            }
+            if (count == 0) return 0;
+
+            float baseMinX, baseMaxX, baseMinY, baseMaxY;
+            WorldBoundsFromUV(minU, maxU, minV, maxV, WallHeightWorld,
+                out baseMinX, out baseMaxX, out baseMinY, out baseMaxY);
+
+            // 2) Dekorsuz kabuklar: yalniz taban cercevesine (duvar yuksekligi dahil dunya uzayinda)
+            // tümüyle sigiyorsa eklenir. Cerceveye eklenmedikleri icin kamera olcegi degismez.
+            const float fitEpsilon = 0.0001f;
+            for (int i = 0; i < full.Rooms.Length; i++)
+            {
+                if (ContainsSlot(buffer, count, i)) continue;
+                RoomLayout slot = full.Rooms[i];
+                int cMinU = int.MaxValue, cMaxU = int.MinValue, cMinV = int.MaxValue, cMaxV = int.MinValue;
+                AccumulateBounds(slot.GridX, slot.GridY, slot.Width, slot.Height,
+                    ref cMinU, ref cMaxU, ref cMinV, ref cMaxV);
+                float cMinX, cMaxX, cMinY, cMaxY;
+                WorldBoundsFromUV(cMinU, cMaxU, cMinV, cMaxV, WallHeightWorld,
+                    out cMinX, out cMaxX, out cMinY, out cMaxY);
+                if (cMinX < baseMinX - fitEpsilon || cMaxX > baseMaxX + fitEpsilon
+                    || cMinY < baseMinY - fitEpsilon || cMaxY > baseMaxY + fitEpsilon) continue;
+                buffer[count++] = MakeDrawnRoom(i, slot, null);
+            }
+            return count;
+        }
+
+        private static VenueDrawnRoom MakeDrawnRoom(int slotIndex, RoomLayout slot, RoomInstanceState owned)
+        {
+            VenueDrawnRoom drawn = new VenueDrawnRoom();
+            drawn.SlotIndex = slotIndex;
+            drawn.Slot = slot;
+            drawn.IsOwned = owned != null;
+            drawn.OwnedRoom = owned;
+            drawn.Width = owned != null ? Math.Max(1, Math.Min(owned.GridWidth, slot.Width)) : slot.Width;
+            drawn.Height = owned != null ? Math.Max(1, Math.Min(owned.GridHeight, slot.Height)) : slot.Height;
+            return drawn;
+        }
+
+        private static RoomInstanceState FindOwnedRoom(IList<RoomInstanceState> ownedRooms, RoomKind kind)
+        {
+            if (ownedRooms == null) return null;
+            for (int i = 0; i < ownedRooms.Count; i++)
+            {
+                RoomInstanceState candidate = ownedRooms[i];
+                if (candidate != null && ResolveRoomKind(candidate) == kind) return candidate;
+            }
+            return null;
+        }
+
+        private static bool ContainsSlot(VenueDrawnRoom[] buffer, int count, int slotIndex)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (buffer[i].SlotIndex == slotIndex) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// HE-27 / HE-76 / M13-G sonrası: eski yol (GridKit dışı) kamera çerçevesi, GridKit T1 gibi
         /// yalnız çizilecek odaları çerçeveler: sahip olunan odalar + görünür dekorlu kabuk
-        /// odalar (<see cref="ShellSlotHasVisibleDecor"/>). M13-G 10x10 ana salon + yeni T2
-        /// yerleşimi tüm slot sınırını 18,5x10,15 wu'dan 22,0x9,4 wu'ya genişletti; tüm slotları
-        /// çerçeveleyen eski yol ortho'yu 7,03'ten 8,36'ya (panel açık 7,64'ten 9,08'e) çıkarıp
-        /// T2 odalarını ~%16 küçültüyordu. T2 başlangıç odaları (MainHall 10x10 + Bar 6x5)
-        /// 12,5x7,15 wu → 16:9'da ortho 4,75 (panel açık 5,16). T3 başlangıç (MainHall +
-        /// FIX-26 önizlemeli Bar/Stage/VipRoom kabukları) 15,5x9,9 wu → ortho 6,19 (panel açık
-        /// 6,40). Dekorsuz kabuk slotlar çerçeveyi büyütmez; sahip olunan oda yoksa tüm-slot
-        /// çerçevesine düşülür; tüm odalar sahip olununca fit ≥ 5,2 olduğu için sonuç tüm-slot
-        /// çerçevesiyle aynıdır. UpdateCamera her karede çağırdığı için ayırma (alloc) yapmaz.
+        /// odalar (<see cref="ShellSlotHasVisibleDecor"/>). HE-76: çizilecek kümeyi
+        /// <see cref="ResolveDrawnRooms"/> verir; taban çerçeveye sığan dekorsuz kabuklar da
+        /// çizilir ama çerçeve onlar eklenmeden hesaplandığı için kamera ölçeği/merkezi değişmez.
+        /// M13-G 10x10 ana salon + yeni T2 yerleşimi tüm slot sınırını 18,5x10,15 wu'dan
+        /// 22,0x9,4 wu'ya genişletti; tüm slotları çerçeveleyen eski yol ortho'yu 7,03'ten
+        /// 8,36'ya (panel açık 7,64'ten 9,08'e) çıkarıp T2 odalarını ~%16 küçültüyordu.
+        /// T2 başlangıç odaları (MainHall 10x10 + Bar 6x5) 12,5x7,15 wu → 16:9'da ortho 4,75
+        /// (panel açık 5,16). T3 başlangıç (MainHall + FIX-26 önizlemeli Bar/Stage/VipRoom
+        /// kabukları) 15,5x9,9 wu → ortho 6,19 (panel açık 6,40). Dekorsuz kabuk slotlar
+        /// çerçeveyi büyütmez; sahip olunan oda yoksa tüm-slot çerçevesine düşülür; tüm odalar
+        /// sahip olununca fit ≥ 5,2 olduğu için sonuç tüm-slot çerçevesiyle aynıdır.
+        /// UpdateCamera her karede çağırdığı için ayırma (alloc) yapmaz; tampon çağırandan gelir.
         /// </summary>
         public static VenueCameraFraming ComputeOwnedCameraFraming(VenueTier tier,
             IList<RoomInstanceState> ownedRooms, float aspect, bool panelOpen,
             Tier3DecorSpec[] tier3Decor, VenueBackdropDecorSpec[] backdropDecor)
         {
+            return ComputeOwnedCameraFraming(tier, ownedRooms, aspect, panelOpen,
+                tier3Decor, backdropDecor, null);
+        }
+
+        public static VenueCameraFraming ComputeOwnedCameraFraming(VenueTier tier,
+            IList<RoomInstanceState> ownedRooms, float aspect, bool panelOpen,
+            Tier3DecorSpec[] tier3Decor, VenueBackdropDecorSpec[] backdropDecor,
+            VenueDrawnRoom[] drawBuffer)
+        {
             VenueTier normalized = NormalizeTier(tier);
             VenueLayout full = GetLayout(normalized);
             if (ownedRooms == null || ownedRooms.Count == 0) return ComputeCameraFraming(full, aspect, panelOpen);
+            VenueDrawnRoom[] buffer = drawBuffer;
+            if (buffer == null || buffer.Length < full.Rooms.Length) buffer = new VenueDrawnRoom[full.Rooms.Length];
+            int count = ResolveDrawnRooms(normalized, ownedRooms, tier3Decor, backdropDecor, buffer);
             int minU = int.MaxValue, maxU = int.MinValue, minV = int.MaxValue, maxV = int.MinValue;
             bool anyOwned = false;
-            for (int i = 0; i < full.Rooms.Length; i++)
+            for (int i = 0; i < count; i++)
             {
-                RoomLayout slot = full.Rooms[i];
-                RoomInstanceState owned = null;
-                for (int j = 0; j < ownedRooms.Count; j++)
-                {
-                    RoomInstanceState candidate = ownedRooms[j];
-                    if (candidate != null && ResolveRoomKind(candidate) == slot.Kind)
-                    {
-                        owned = candidate;
-                        break;
-                    }
-                }
-                if (owned == null)
-                {
-                    if (!ShellSlotHasVisibleDecor(normalized, slot.Kind, slot.Width, slot.Height,
-                            tier3Decor, backdropDecor)) continue;
-                    AccumulateBounds(slot.GridX, slot.GridY, slot.Width, slot.Height,
-                        ref minU, ref maxU, ref minV, ref maxV);
-                    continue;
-                }
-                anyOwned = true;
-                int width = Math.Max(1, Math.Min(owned.GridWidth, slot.Width));
-                int height = Math.Max(1, Math.Min(owned.GridHeight, slot.Height));
-                AccumulateBounds(slot.GridX, slot.GridY, width, height, ref minU, ref maxU, ref minV, ref maxV);
+                VenueDrawnRoom drawn = buffer[i];
+                if (drawn.IsOwned) anyOwned = true;
+                AccumulateBounds(drawn.Slot.GridX, drawn.Slot.GridY, drawn.Width, drawn.Height,
+                    ref minU, ref maxU, ref minV, ref maxV);
             }
             // Owner listesi yalniz null/bilinmeyen odalardan olusuyorsa da tüm-slot çerçevesine düşülür.
             if (!anyOwned) return ComputeCameraFraming(full, aspect, panelOpen);
             // ComputeBounds ile ayni donusum; burada yalniz cizilecek odalar biriktirildi.
-            float minX = minU * 0.5f - 0.5f;
-            float maxX = maxU * 0.5f + 0.5f;
-            float minY = -maxV * 0.25f - 0.25f;
-            float maxY = -minV * 0.25f + 0.25f + WallHeightWorld;
+            float minX, maxX, minY, maxY;
+            WorldBoundsFromUV(minU, maxU, minV, maxV, WallHeightWorld,
+                out minX, out maxX, out minY, out maxY);
             return ComputeCameraFraming(maxX - minX, maxY - minY, (minX + maxX) * 0.5f, (minY + maxY) * 0.5f,
                 aspect, panelOpen, OwnedMinOrthoSize);
         }
@@ -750,6 +850,16 @@ namespace HouseEdge.Simulation
             if (v2 > maxV) maxV = v2;
         }
 
+        /// <summary>Izgara u/v sinirlarini duvar yuksekligi dahil dunya dikdortgenine cevirir.</summary>
+        private static void WorldBoundsFromUV(int minU, int maxU, int minV, int maxV, float wallHeightWorld,
+            out float minX, out float maxX, out float minY, out float maxY)
+        {
+            minX = minU * 0.5f - 0.5f;
+            maxX = maxU * 0.5f + 0.5f;
+            minY = -maxV * 0.25f - 0.25f;
+            maxY = -minV * 0.25f + 0.25f + wallHeightWorld;
+        }
+
         private static void ComputeBounds(VenueLayout layout, float wallHeightWorld)
         {
             int minU = int.MaxValue, maxU = int.MinValue, minV = int.MaxValue, maxV = int.MinValue;
@@ -763,10 +873,8 @@ namespace HouseEdge.Simulation
             layout.MaxU = maxU;
             layout.MinV = minV;
             layout.MaxV = maxV;
-            layout.MinX = minU * 0.5f - 0.5f;
-            layout.MaxX = maxU * 0.5f + 0.5f;
-            layout.MinY = -maxV * 0.25f - 0.25f;
-            layout.MaxY = -minV * 0.25f + 0.25f + wallHeightWorld;
+            WorldBoundsFromUV(minU, maxU, minV, maxV, wallHeightWorld,
+                out layout.MinX, out layout.MaxX, out layout.MinY, out layout.MaxY);
             layout.WidthWorld = layout.MaxX - layout.MinX;
             layout.HeightWorld = layout.MaxY - layout.MinY;
         }
