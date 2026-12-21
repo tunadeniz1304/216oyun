@@ -717,6 +717,17 @@ namespace HouseEdge.UI
         public static readonly Color BorderColor = UiTheme.GoldBorder;
         public static readonly Color TextColor = UiTheme.Cream100;
 
+        // HE-25: Smoke çekiminde ScreenSpaceCamera kökü ekran boyutuna getirir.
+        // Koyu dolgu ve yazı, kökün boyutundan bağımsız kalmalı.
+        public static void ApplyHintContent(RectTransform pill, RectTransform label)
+        {
+            ApplyHintRect(pill, 1f);
+            pill.anchoredPosition = Vector2.zero;
+            ApplyHintRect(label, 1f);
+            label.anchoredPosition = Vector2.zero;
+            label.sizeDelta = new Vector2(HintWidth - 2f * HintPaddingX, HintHeight - 8f);
+        }
+
         /// <summary>
         /// İpucu canvas RectTransform'unu kesin 420x42 referans boyutuna sabitler.
         /// Canvas ilk kurulumda ScreenSpaceOverlay boyutunu (1920x1080) korursa
@@ -1715,10 +1726,6 @@ namespace HouseEdge.UI
             var pillObj = new GameObject("Pill", typeof(RectTransform), typeof(Image));
             pillObj.transform.SetParent(hintObj.transform, false);
             var pillRect = pillObj.GetComponent<RectTransform>();
-            pillRect.anchorMin = Vector2.zero;
-            pillRect.anchorMax = Vector2.one;
-            pillRect.offsetMin = Vector2.zero;
-            pillRect.offsetMax = Vector2.zero;
             var background = pillObj.GetComponent<Image>();
             background.sprite = _ghostHintPillSprite;
             background.type = Image.Type.Sliced;
@@ -1728,10 +1735,7 @@ namespace HouseEdge.UI
             var labelObj = new GameObject("Label", typeof(RectTransform));
             labelObj.transform.SetParent(hintObj.transform, false);
             var labelRect = labelObj.GetComponent<RectTransform>();
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(PlacementGhostHintLayout.HintPaddingX, 4f);
-            labelRect.offsetMax = new Vector2(-PlacementGhostHintLayout.HintPaddingX, -4f);
+            PlacementGhostHintLayout.ApplyHintContent(pillRect, labelRect);
             var label = labelObj.AddComponent<TextMeshProUGUI>();
             label.text = PlacementGhostHintLayout.HintText;
             label.fontSize = PlacementGhostHintLayout.HintFontSize;

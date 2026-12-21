@@ -102,6 +102,42 @@ namespace HouseEdge.Tests.UXDEF
             Assert.Greater(valid ? tint.g : tint.r, valid ? tint.r : tint.g);
         }
 
+        [Test]
+        public void PlacementGhost_HintContentStaysFixedInScreenSpaceCamera()
+        {
+            var cameraObject = new GameObject("PlacementCamera", typeof(Camera));
+            var hint = new GameObject("GhostHint", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var canvas = hint.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.WorldSpace;
+                PlacementGhostHintLayout.ApplyHintRect(hint.GetComponent<RectTransform>(), 1f);
+                var pill = new GameObject("Pill", typeof(RectTransform)).GetComponent<RectTransform>();
+                var label = new GameObject("Label", typeof(RectTransform)).GetComponent<RectTransform>();
+                pill.SetParent(hint.transform, false);
+                label.SetParent(hint.transform, false);
+                PlacementGhostHintLayout.ApplyHintContent(pill, label);
+
+                canvas.worldCamera = cameraObject.GetComponent<Camera>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                Canvas.ForceUpdateCanvases();
+
+                foreach (var child in new[] { pill, label })
+                {
+                    Assert.AreEqual(Vector2.one * 0.5f, child.anchorMin);
+                    Assert.AreEqual(child.anchorMin, child.anchorMax);
+                    Assert.AreEqual(Vector2.zero, child.anchoredPosition);
+                }
+                Assert.AreEqual(new Vector2(420f, 42f), pill.rect.size);
+                Assert.AreEqual(new Vector2(388f, 34f), label.rect.size);
+            }
+            finally
+            {
+                Object.DestroyImmediate(hint);
+                Object.DestroyImmediate(cameraObject);
+            }
+        }
+
         [TestCase(16f, 9f, 5f)]
         [TestCase(4f, 3f, 8f)]
         [TestCase(21f, 9f, 3f)]
