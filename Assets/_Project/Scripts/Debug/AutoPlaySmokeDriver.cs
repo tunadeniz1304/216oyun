@@ -637,6 +637,9 @@ namespace HouseEdge.SmokeTest
             // r8 diag: rulet + blackjack masalarini da yerlestir (koltuk kapisi kaniti icin).
             if (_diagMode)
             {
+                // HE-41: rulet/blackjack MinTier=2; T1'de katalogda kilitli oldugu icin asagidaki
+                // yerlestirmeler beklenen sekilde basarisiz olur (Step uretmez, DIAG placed=False).
+                // T2 diag kaniti icin ayri is gerekir (#213 notu).
                 FileLog("DIAG cash: " + CashTopUpTo(6000, "diag-desks"));
                 int beforeDiagRoulette = CountPlacements(session1);
                 yield return PlaceViaCatalogDiagCo("Roulette Table", "diag-roulette", beforeDiagRoulette);
