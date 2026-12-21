@@ -117,6 +117,26 @@ namespace HouseEdge.UI
             double eased = 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p);
             return from + (to - from) * eased;
         }
+
+        /// <summary>
+        /// HE-49: nakit sayacının <paramref name="elapsed"/> anında gösterdiği tam sayı.
+        /// 0'da from, duration'da tam to (eğri: HudTextFormatter.CashRollAt).
+        /// Reduce Motion açıkken ilk karede to.
+        /// </summary>
+        public static int CountAt(int from, int to, float elapsed, float duration, bool reduceMotion)
+        {
+            if (reduceMotion || duration <= 0f) return to;
+            return HudTextFormatter.CashRollAt(from, to, elapsed / duration);
+        }
+
+        /// <summary>
+        /// HE-49: gelen hedef, süren sayımın hedefiyle aynı mı. Aynıysa sayım baştan
+        /// başlatılmaz, kaldığı yerden sürer.
+        /// </summary>
+        public static bool IsSameCount(bool counting, int countingTo, int target)
+        {
+            return counting && countingTo == target;
+        }
     }
 
     /// <summary>

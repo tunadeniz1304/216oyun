@@ -596,6 +596,9 @@ namespace HouseEdge.UI
         private void ApplyCashTarget(int target, bool snap, bool forceFeedback)
         {
             if (_cashText == null) return;
+            // HE-49: aynı hedefe sayarken gelen StateChanged sayımı, pop'u ve parlamayı
+            // baştan başlatmasın.
+            if (!snap && NumericPopMath.IsSameCount(_cashAnimating, _cashAnimTo, target)) return;
             double shown = _cashAnimating ? CurrentCashAnimatedValue() : _cashShown;
             int delta = target - (int)Mathf.Round((float)shown);
             if (delta == 0)
@@ -659,16 +662,13 @@ namespace HouseEdge.UI
         {
             if (!_cashAnimating) return;
             _cashAnimElapsed += dt;
-            float p = _cashAnimDuration <= 0f ? 1f : Mathf.Clamp01(_cashAnimElapsed / _cashAnimDuration);
-            int shown = HudTextFormatter.CashRollAt((int)System.Math.Round(_cashAnimFrom), _cashAnimTo, p);
+            // Sayım sürerken Reduce Motion açılırsa hedef hemen yazılır.
+            bool reduceMotion = A11ySettings.ReduceMotion;
+            int shown = NumericPopMath.CountAt((int)System.Math.Round(_cashAnimFrom), _cashAnimTo,
+                _cashAnimElapsed, _cashAnimDuration, reduceMotion);
             _cashShown = shown;
             WriteCashText(HudTextFormatter.FormatCash(shown));
-            if (p >= 1f)
-            {
-                _cashAnimating = false;
-                _cashShown = _cashAnimTo;
-                WriteCashText(HudTextFormatter.FormatCash(_cashAnimTo));
-            }
+            if (reduceMotion || _cashAnimElapsed >= _cashAnimDuration) _cashAnimating = false;
         }
 
         private void PlayCashGainFeedback()
