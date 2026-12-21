@@ -746,6 +746,13 @@ namespace HouseEdge.UI
 
         private static Rect[] _blockers;
 
+        // Domain Reload kapalıyken önbellek bir sonraki Play'e taşınmasın.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _blockers = null;
+        }
+
         /// <summary>İpucu pilinin kaçınması gereken HUD/panel dikdörtgenleri.</summary>
         public static Rect[] Blockers()
         {
