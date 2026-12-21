@@ -108,6 +108,10 @@ namespace HouseEdge.UI
                 _buildManager.BuildChanged -= OnBuildChanged;
                 _buildManager.BuildChanged += OnBuildChanged;
             }
+            // HE-23: ambient misafirler yalnız kurulurken ölçeklenir ve önbellekte tutulur;
+            // dünya ölçeği değişince yeniden kurulmazlarsa eski boyutta kalırlar.
+            VenueWorldScale.Changed -= OnWorldScaleChanged;
+            VenueWorldScale.Changed += OnWorldScaleChanged;
             RefreshSnapshotAndBalloons(false);
             if (!_nightActive) _ambientDirty = true;
         }
@@ -123,12 +127,14 @@ namespace HouseEdge.UI
         private void OnDisable()
         {
             if (_buildManager != null) _buildManager.BuildChanged -= OnBuildChanged;
+            VenueWorldScale.Changed -= OnWorldScaleChanged;
             if (_tableLifeFx != null) _tableLifeFx.EndNight();
             UnsubscribeFlow();
         }
 
         private void OnDestroy()
         {
+            VenueWorldScale.Changed -= OnWorldScaleChanged;
             ClearCrowd(instant: true);
             ClearAmbient();
             if (_crowdRoot != null) Destroy(_crowdRoot.gameObject);
@@ -181,6 +187,9 @@ namespace HouseEdge.UI
             _arrivalsSourceOverride = arrivalsSource;
             _snapshotReady = false;
             _ambientDirty = true;
+            // Edit modda OnEnable çalışmaz; ölçek aboneliği headless kurulumda da kurulsun (HE-23).
+            VenueWorldScale.Changed -= OnWorldScaleChanged;
+            VenueWorldScale.Changed += OnWorldScaleChanged;
         }
 
         /// <summary>Update'in gece yaşam döngüsü adımını verilen durumla bir kez işletir (headless/test).</summary>
@@ -664,6 +673,16 @@ namespace HouseEdge.UI
         }
 
         // ---------------------------------------------------------------- wiring
+
+        /// <summary>
+        /// HE-23: dünya ölçeği (VenueWorldScale) değişti; ambient misafirler yeni ölçekle yeniden
+        /// kurulsun. Gece sırasında da geçerlidir (karşılaştırma kareleri gece karesidir), bu yüzden
+        /// OnBuildChanged'in aksine _nightActive'e bakılmaz.
+        /// </summary>
+        private void OnWorldScaleChanged()
+        {
+            _ambientDirty = true;
+        }
 
         private void OnBuildChanged()
         {
