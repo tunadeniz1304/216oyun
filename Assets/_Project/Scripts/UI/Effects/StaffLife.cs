@@ -488,8 +488,9 @@ namespace HouseEdge.UI
             Vector3 ground = Vector3.Lerp(from, to, progress);
 
             float phase = CrowdWalkMath.StepPhaseAt(_patrolWalkTime, _stepPhase);
-            float bounceUnit = CrowdWalkMath.BounceUnit(phase);
-            float bounceWorld = CrowdWalkMath.BouncePixels * motion * _worldPerPixel * bounceUnit;
+            // HE-50: bob genliği 2–4 px, dünya ölçeğiyle ölçeklenir; Reduce Motion'da 0.
+            float bounceWorld = CrowdWalkMath.WalkBobPixels(phase, 1f, reduceMotion, VenueWorldScale.Factor)
+                * _worldPerPixel;
             scaleX = CrowdWalkMath.WalkScaleX(phase, motion);
             scaleY = CrowdWalkMath.WalkScaleY(phase, motion);
             float waddle = CrowdWalkMath.WaddleAngle(phase, motion);

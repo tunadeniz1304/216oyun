@@ -81,6 +81,31 @@ namespace HouseEdge.UI
         public const float SpeedVariationMin = 0.85f;
         public const float SpeedVariationMax = 1.15f;
         public const float ReducedMotionScale = 0.1f;
+        /// <summary>HE-50: yürüme bob genliği alt/üst sınırı (piksel).</summary>
+        public const float WalkBobMinPixels = 2f;
+        public const float WalkBobMaxPixels = 4f;
+
+        /// <summary>
+        /// HE-50: yürüme bob genliği (piksel): BouncePixels × dünya ölçeği (VenueWorldScale.Factor, M13-F),
+        /// 2–4 px aralığına kelepçeli. Saf hesap.
+        /// </summary>
+        public static float WalkBobAmplitudePixels(float worldScale)
+        {
+            float scaled = BouncePixels * (worldScale > 0f ? worldScale : 0f);
+            if (scaled < WalkBobMinPixels) return WalkBobMinPixels;
+            if (scaled > WalkBobMaxPixels) return WalkBobMaxPixels;
+            return scaled;
+        }
+
+        /// <summary>
+        /// HE-50: yukarı-aşağı yürüme bob ofseti (piksel, ≥ 0). Durunca (hız ≤ 0) ve Reduce Motion açıkken
+        /// her zaman 0; yürürken 0..genlik arasında adım fazına göre değişir.
+        /// </summary>
+        public static float WalkBobPixels(float phase, float speed, bool reduceMotion, float worldScale = 1f)
+        {
+            if (reduceMotion || speed <= 0f) return 0f;
+            return WalkBobAmplitudePixels(worldScale) * BounceUnit(phase);
+        }
 
         /// <summary>Reduce Motion açıkken görsel genlik çarpanı (≥%80 azalma).</summary>
         public static float MotionScale(bool reduceMotion)
