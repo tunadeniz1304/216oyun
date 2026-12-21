@@ -15,7 +15,7 @@ namespace HouseEdge.UI
     public class UiCardLift : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         IPointerDownHandler, IPointerUpHandler
     {
-        private float _liftPixels = 3f;
+        private float _liftPixels = UiJuice.CardLiftPixels;
         private float _pressScale = 1f;
         private bool _liftEnabled = true;
         private bool _hovered;
@@ -45,8 +45,8 @@ namespace HouseEdge.UI
         private Vector2 _baseShadowPrimaryDistance;
         private Vector2 _baseShadowSecondaryDistance;
 
-        private const float PopDuration = 0.18f;
-        private const float ScaleBlendSpeed = 18f;
+        private const float PopDuration = UiJuice.CardPopDuration;
+        private const float ScaleBlendSpeed = UiJuice.CardScaleBlendSpeed;
 
         /// <summary>Kart üretildikten (konumu verildikten) sonra çağrılır.</summary>
         public void Configure(float liftPixels, bool disabled)
@@ -173,10 +173,12 @@ namespace HouseEdge.UI
         {
             if (!_captured) return;
             float dt = Time.unscaledDeltaTime;
+            // HE-48: Reduce Motion açıkken kaldırma anında son duruma geçer, basış/pop ölçeği oynamaz.
+            bool reduceMotion = UiJuice.ReduceMotion;
             if (_liftEnabled)
             {
                 float targetLift = _hovered ? _liftPixels : 0f;
-                float blend = 1f - Mathf.Exp(-16f * dt);
+                float blend = reduceMotion ? 1f : 1f - Mathf.Exp(-UiJuice.CardLiftBlendSpeed * dt);
                 float currentLift = (transform as RectTransform) != null
                     ? ((RectTransform)transform).anchoredPosition.y - _basePosition.y
                     : 0f;
@@ -185,7 +187,16 @@ namespace HouseEdge.UI
                 ApplyLift(nextLift);
             }
 
-            if (_pressScale < 0.999f)
+            if (reduceMotion)
+            {
+                _popActive = false;
+                if (_pressScale < 0.999f)
+                {
+                    _currentScale = 1f;
+                    transform.localScale = new Vector3(1f, 1f, 1f);
+                }
+            }
+            else if (_pressScale < 0.999f)
             {
                 if (_pressed)
                 {

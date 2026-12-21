@@ -11,23 +11,23 @@ namespace HouseEdge.UI
     /// </summary>
     public static class PopMath
     {
-        public const float CashPopAmplitude = 0.15f;
-        public const float CashPopDuration = 0.2f;
-        public const float PanelIntroFromScale = 0.98f;
-        public const float PanelIntroDuration = 0.18f;
+        public const float CashPopAmplitude = UiJuice.CashPopAmplitude;
+        public const float CashPopDuration = UiJuice.CashPopDuration;
+        public const float PanelIntroFromScale = UiJuice.PanelIntroFromScale;
+        public const float PanelIntroDuration = UiJuice.PanelIntroDuration;
 
         // C5 geri bildirim kalıpları (UiPressPop / PrimeTween bu sabitleri kullanır).
         // Reduce Motion açıkken hareket genliği en az %80 azalır (kalan %20).
-        public const float MotionReduceScale = 0.2f;
-        public const float ButtonPressScale = 0.92f;
-        public const float ButtonPressDuration = 0.06f;
-        public const float ButtonReleasePeakScale = 1.06f;
-        public const float ButtonReleaseDuration = 0.18f;
-        public const float ButtonHoverScale = 1.03f;
-        public const float ButtonHoverDuration = 0.12f;
-        public const float ButtonHoverLighten = 0.14f;
+        public const float MotionReduceScale = UiJuice.MotionReduceScale;
+        public const float ButtonPressScale = UiJuice.ButtonPressScale;
+        public const float ButtonPressDuration = UiJuice.ButtonPressDuration;
+        public const float ButtonReleasePeakScale = UiJuice.ButtonReleasePeakScale;
+        public const float ButtonReleaseDuration = UiJuice.ButtonReleaseDuration;
+        public const float ButtonHoverScale = UiJuice.ButtonHoverScale;
+        public const float ButtonHoverDuration = UiJuice.ButtonHoverDuration;
+        public const float ButtonHoverLighten = UiJuice.ButtonHoverLighten;
         // OutBack sabiti: 0.92 → 1.0 salınımında tepe tam 1.06 olacak şekilde seçildi.
-        public const float ReleaseBackOvershoot = 6.68f;
+        public const float ReleaseBackOvershoot = UiJuice.ButtonReleaseBackOvershoot;
 
         public static float Clamp01(float value)
         {
