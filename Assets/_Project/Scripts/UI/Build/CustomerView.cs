@@ -364,7 +364,10 @@ namespace HouseEdge.UI
             float bounce01 = CrowdWalkMath.BounceUnit(phase);
             float scaleX = CrowdWalkMath.WalkScaleX(phase, motion);
             float scaleY = CrowdWalkMath.WalkScaleY(phase, motion);
-            float bounceWorld = _bounceWorld * bounce01 * motion;
+            // HE-50: bob genliği 2–4 px, dünya ölçeğiyle ölçeklenir; durunca ve Reduce Motion'da 0.
+            float bobPixels = CrowdWalkMath.WalkBobPixels(
+                phase, _moving ? 1f : 0f, A11ySettings.ReduceMotion, VenueWorldScale.Factor);
+            float bounceWorld = _bounceWorld * (bobPixels / CrowdWalkMath.BouncePixels);
             float waddle = CrowdWalkMath.WaddleAngle(phase, motion);
             float shadowFactor = CrowdWalkMath.ShadowScale(bounce01 * motion);
             ApplyPose(scaleX, scaleY, bounceWorld, waddle, shadowFactor);

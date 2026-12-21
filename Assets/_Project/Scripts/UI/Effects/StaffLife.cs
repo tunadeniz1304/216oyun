@@ -374,7 +374,7 @@ namespace HouseEdge.UI
                     AnimateDealer(dt, motion, reduceMotion, ref pos, ref rot);
                     break;
                 case StaffLifeRole.Waiter:
-                    AnimateWaiter(dt, motion, ref pos, ref rot, ref scaleX, ref scaleY, ref flip);
+                    AnimateWaiter(dt, motion, reduceMotion, ref pos, ref rot, ref scaleX, ref scaleY, ref flip);
                     break;
                 case StaffLifeRole.Bartender:
                     AnimateIdleSway(motion, StaffLifeMath.BartenderSwayDegrees,
@@ -443,7 +443,7 @@ namespace HouseEdge.UI
             rot = _baseRotation * Quaternion.Euler(0f, 0f, sway + lean);
         }
 
-        private void AnimateWaiter(float dt, float motion, ref Vector3 pos, ref Quaternion rot,
+        private void AnimateWaiter(float dt, float motion, bool reduceMotion, ref Vector3 pos, ref Quaternion rot,
             ref float scaleX, ref float scaleY, ref bool flip)
         {
             float sway = StaffLifeMath.SwayDegrees(_time, _phase, StaffLifeMath.WaiterSwayDegrees,
@@ -488,8 +488,9 @@ namespace HouseEdge.UI
             Vector3 ground = Vector3.Lerp(from, to, progress);
 
             float phase = CrowdWalkMath.StepPhaseAt(_patrolWalkTime, _stepPhase);
-            float bounceUnit = CrowdWalkMath.BounceUnit(phase);
-            float bounceWorld = CrowdWalkMath.BouncePixels * motion * _worldPerPixel * bounceUnit;
+            // HE-50: bob genliği 2–4 px, dünya ölçeğiyle ölçeklenir; Reduce Motion'da 0.
+            float bounceWorld = CrowdWalkMath.WalkBobPixels(phase, 1f, reduceMotion, VenueWorldScale.Factor)
+                * _worldPerPixel;
             scaleX = CrowdWalkMath.WalkScaleX(phase, motion);
             scaleY = CrowdWalkMath.WalkScaleY(phase, motion);
             float waddle = CrowdWalkMath.WaddleAngle(phase, motion);
