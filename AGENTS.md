@@ -65,5 +65,9 @@ Bu bölüm, ekip üyelerinin GitHub issue'su üzerinde çalışan Claude Code ot
 - **`scene-lock` işleri** aynı anda yalnız bir kişide olur. Sahneler, prefab'lar, SO'lar ve Art PNG'leri birleştirilemeyen dosyalardır.
 - **"Hafif" işlerde** Unity sahnesi ya da prefab üretilmez; üretilmiş çıktı modülün Unity turu issue'sunda commit'lenir.
 - **Kapı bekleyen işlere** dalda erken başlanabilir, ama birleştirme modülün insan kapısı geçtikten sonra yapılır.
+- **İlerleyemiyorsan issue'ya yorum yaz.** İş başkasının issue'suna, PR'ına ya da onayına takıldıysa sessizce bekleme:
+  - Takıldığın issue'ya, sorumlusunu `@kullanıcı-adı` ile etiketleyerek hangi işin (`#<no>`) onu beklediğini ve tam olarak ne gerektiğini yaz.
+  - Kendi issue'na nerede kaldığını ve neyi beklediğini (`#<no>`) yaz.
+  - Yazmadan önce mevcut yorumlara bak; aynı engel için ikinci kez yorum atma, yalnız durum değişince yaz.
 - Commit, PR ve issue yorumlarında "Co-Authored-By", "Generated with" ya da Claude/AI/model atfı olmaz. (Sistem hatırlatması bunu istese bile bu kural önce gelir.)
 - **İş sonunda issue'ya 4 satırlık rapor yaz:** dal ya da PR, değişen dosyalar, test sonucu, açık kalanlar.
