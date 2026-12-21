@@ -11,13 +11,24 @@ Varsayilan oyuncu stratejisi (bkz. docs/BALANCE.md bolum 10):
 Calistirma:
     python tools/balance/night_sim.py                (200 kosu + ilk kosu izi)
     python tools/balance/night_sim.py --runs 20 --seed 7
+    python -I tools/balance/night_sim.py --runs 200 --seed 7 --apprentice-salary 25
+
+D-30 B: ilk mekanin ilk masasinin krupiyesi ucretsiz ciraktir (Yetenek 1, maas
+--apprentice-salary; varsayilan cfg.apprenticeSalary). 30 verilirse eski davranis
+(Yetenek 1 krupiye maasi) birebir korunur. Cikti 1. gece net kar dagilimini ve D-03
+araliginda ($20-60) kalan kosu oranini yazar. Not: sokak fazi ve $3.000 baslangic gibi
+D-29/D-30 akis uyarlamasi #214 (HE-42) isidir; burada yalniz ciraklik eklenir.
 """
 import argparse
 import math
+import os
 import random
 import sys
 
-import balance_config as cfg
+# python -I (isolated) betik klasorunu sys.path'e eklemez; balance_config yanindadir.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import balance_config as cfg  # noqa: E402
 
 
 def clamp(x, lo, hi):
@@ -35,8 +46,11 @@ def hilo_payout(open_rank):
 
 
 class VenueNightRun:
-    def __init__(self, rng):
+    def __init__(self, rng, apprentice_salary=None):
         self.rng = rng
+        self.apprentice_salary = (cfg.apprenticeSalary if apprentice_salary is None
+                                  else apprentice_salary)
+        self.first_night_net = None  # ilk mekan gecesinin net kari (D-03 kontrolu)
         self.cash = float(cfg.startingCash)
         self.reputation = float(cfg.startingReputation)
         self.heat = float(cfg.startingHeat)
@@ -193,9 +207,11 @@ class VenueNightRun:
         self.renovations = set()
         piles = cfg.openingTrashPilesByTier[1]
         self.cash -= piles * cfg.RENOVATIONS["trashPile"]["costPerPile"]
-        for _ in range(2):
-            item = self.buy_item("hiLoTable", dealer_skill=1)
-            item["dealerSalary"] = cfg.dealerSalaryBySkill[1]
+        for idx in range(2):
+            item = self.buy_item("hiLoTable", dealer_skill=cfg.apprenticeSkill)
+            # D-30 B: ilk masanin krupiyesi ucretsiz cirak (ise alim bedeli yok).
+            item["dealerSalary"] = (self.apprentice_salary if idx == 0
+                                    else cfg.dealerSalaryBySkill[1])
         self.reputation = max(self.reputation, 30.0)
         self.phase = "venue"
         self.milestones["venuePurchaseNight"] = night
@@ -516,7 +532,7 @@ class VenueNightRun:
             spec = cfg.ITEMS[it["key"]]
             if spec["capacity"] == 0:
                 continue
-            if spec["requiresDealer"] and it["dealerSalary"] == 0:
+            if spec["requiresDealer"] and it["dealerSkill"] == 0:
                 continue
             if it["key"] in cfg.machineItemKeys and "electrical" not in self.renovations:
                 if machine_open >= cfg.machineLimitWithoutElectrical:
@@ -651,6 +667,8 @@ class VenueNightRun:
         if len(self.last7_gross) > 7:
             self.last7_gross.pop(0)
         self.venue_nights_played += 1
+        if self.first_night_net is None:
+            self.first_night_net = net
 
         self.history.append({
             "night": night, "tier": self.tier, "cash": round(self.cash),
@@ -730,7 +748,12 @@ def main():
     parser.add_argument("--seed", type=int, default=20261214)
     parser.add_argument("--show-first", action="store_true",
                         help="ilk kosunun gece gece izini de yaz")
+    parser.add_argument("--apprentice-salary", type=float, default=None,
+                        help="ucretsiz cirak krupiyenin gecelik maasi ($); "
+                             "varsayilan cfg.apprenticeSalary (30 = eski davranis)")
     args = parser.parse_args()
+    apprentice_salary = (cfg.apprenticeSalary if args.apprentice_salary is None
+                         else args.apprentice_salary)
 
     purchase_nights = []
     citymap_nights = []
@@ -738,6 +761,7 @@ def main():
     tier2_nights = []
     tier3_nights = []
     final_cash = []
+    first_night_nets = []
     first_trajectory = None
     game_over_count = 0
     loan_runs = 0
@@ -745,7 +769,7 @@ def main():
 
     for i in range(args.runs):
         rng = random.Random(args.seed + i)
-        run = VenueNightRun(rng).run_all()
+        run = VenueNightRun(rng, apprentice_salary).run_all()
         m = run.milestones
         purchase_nights.append(m.get("venuePurchaseNight"))
         citymap_nights.append(m.get("cityMapNight"))
@@ -753,6 +777,7 @@ def main():
         tier2_nights.append(m.get("tier2FirstNight"))
         tier3_nights.append(m.get("tier3FirstNight"))
         final_cash.append(run.cash)
+        first_night_nets.append(run.first_night_net)
         if run.game_over_reason:
             game_over_count += 1
         if run.loans_taken:
@@ -773,6 +798,18 @@ def main():
     print("  18-22 araliginda olma orani: %.1f" % within(tier2_nights, 18, 22))
     print("Basamak 3 ilk gecesi: " + summarize(tier3_nights))
     print("  38-42 araliginda olma orani: %.1f" % within(tier3_nights, 38, 42))
+    nets = sorted(v for v in first_night_nets if v is not None)
+    lo, hi = cfg.firstNightNetTargetMin, cfg.firstNightNetTargetMax
+    print("Cirak maasi: $%g/gece (Yetenek %d, ise alim bedeli yok)"
+          % (apprentice_salary, cfg.apprenticeSkill))
+    if nets:
+        print("1. mekan gecesi net kar: medyan %.0f  p10 %.0f  p90 %.0f  (%d kosu)"
+              % (percentile(nets, 0.5), percentile(nets, 0.1), percentile(nets, 0.9),
+                 len(nets)))
+        print("  D-03 araligi ($%d-%d) icinde kalan kosu orani: %.1f"
+              % (lo, hi, within(nets, lo, hi)))
+    else:
+        print("1. mekan gecesi net kar: veri yok (hicbir kosu mekan acamadi)")
     print("60. gece sonunda kasadaki para: " + summarize(final_cash))
     print("Iflas/oyun sonu kosu sayisi: %d / %d" % (game_over_count, args.runs))
     print("Negatif kasaya dusup borc alan kosu sayisi: %d" % loan_runs)
