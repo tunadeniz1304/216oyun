@@ -631,30 +631,8 @@ namespace HouseEdge.SmokeTest
                 }
             }
 
-            // r8 (RP-3 slot gorseli): Slot Machine de yerlestir (koltuk kapisi kaniti icin).
-            {
-                Button slotButton = FindButtonContaining(planPanel != null ? planPanel.transform : null, "Slot Machine")
-                    ?? FindButtonWithAnyText(planPanel != null ? planPanel.transform : null, "Slot Machine");
-                bool slotClicked = slotButton != null && RealClickButton(slotButton, "plan catalog Slot Machine");
-                yield return new WaitForSecondsRealtime(0.7f);
-                var plc2 = FindInScene<PlacementModeController>();
-                int beforeSlot = CountPlacements(session1);
-                bool placedSlot = false;
-                if (plc2 != null)
-                {
-                    for (int y2 = 0; y2 <= 5 && !placedSlot; y2++)
-                    {
-                        for (int x2 = 0; x2 <= 5 && !placedSlot; x2++)
-                        {
-                            plc2.HandleCellClick(x2, y2);
-                            yield return new WaitForSecondsRealtime(0.15f);
-                            placedSlot = CountPlacements(session1) > beforeSlot;
-                        }
-                    }
-                }
-                FileLog("slot placement: clicked=" + slotClicked + " placed=" + placedSlot + " placements=" + CountPlacements(session1));
-                Step("venue place Slot Machine", placedSlot, "placements=" + CountPlacements(session1));
-            }
+            // HE-41 (D-30 C): 1. basamakta yalniz Hi-Lo + barbut acik; slot MinTier=2 oldugu icin
+            // T1 yerlesim adiminda yalniz Hi-Lo yerlestirilir (slot adimi kaldirildi).
 
             // r8 diag: rulet + blackjack masalarini da yerlestir (koltuk kapisi kaniti icin).
             if (_diagMode)
