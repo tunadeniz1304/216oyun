@@ -446,7 +446,11 @@ namespace HouseEdge.UI
         {
             foreach (GameObject obj in _ambientViews)
             {
-                if (obj != null) Destroy(obj);
+                if (obj == null) continue;
+                // EditMode testlerinde Destroy çağrısı hata verir ve nesne yaşamaya devam eder
+                // (eski ambient misafirler kalır); oyun dışında DestroyImmediate kullan.
+                if (Application.isPlaying) Destroy(obj);
+                else DestroyImmediate(obj);
             }
             _ambientViews.Clear();
             _ambientWalkers.Clear();

@@ -32,7 +32,7 @@ MonoBehaviour:
   HandleFactor: 3.6
   HandleCapPerCustomer: 2000
   JackpotAmount: 0
-  MinTier: 1
+  MinTier: 2
   Wave: 2
   Theme: 0
   SpriteStem: wheel_of_fortune

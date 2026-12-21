@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: blackjack
   Kind: 8
   DisplayNameEn: Blackjack
-  MinTier: 1
+  MinTier: 2
   Wave: 1
   RequiresDealer: 1
   CanBeRigged: 1
