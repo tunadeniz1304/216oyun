@@ -169,7 +169,7 @@ namespace HouseEdge.Simulation
                 case PlayerAttributeKind.Charisma:
                     return "Charisma — better deals, easier bribes, happier customers.";
                 case PlayerAttributeKind.StreetSmarts:
-                    return "Street Smarts — spot cheats, traps and trouble sooner.";
+                    return "Street Smarts — spot traps and trouble sooner.";
                 case PlayerAttributeKind.Cool:
                     return "Cool — calm under pressure when the night turns rough.";
                 default:

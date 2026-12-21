@@ -396,7 +396,7 @@ namespace HouseEdge.Simulation
             {
                 Id = DockRatId,
                 Title = "Dock Rat",
-                Description = "Dockside eye for a crooked game.",
+                Description = "Dockside eye for trouble before it walks in.",
                 BonusAttribute = PlayerAttributeKind.StreetSmarts,
                 IconKey = "eyeball"
             },
