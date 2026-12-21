@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: wheel_of_fortune
   Kind: 6
   DisplayNameEn: Prize Wheel
-  MinTier: 1
+  MinTier: 2
   Wave: 2
   RequiresDealer: 0
   CanBeRigged: 1

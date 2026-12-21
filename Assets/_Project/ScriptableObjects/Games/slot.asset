@@ -15,7 +15,7 @@ MonoBehaviour:
   Id: slot
   Kind: 5
   DisplayNameEn: Slot Machine
-  MinTier: 1
+  MinTier: 2
   Wave: 1
   RequiresDealer: 0
   CanBeRigged: 1

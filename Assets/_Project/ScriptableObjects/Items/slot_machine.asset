@@ -32,7 +32,7 @@ MonoBehaviour:
   HandleFactor: 7.5
   HandleCapPerCustomer: 2500
   JackpotAmount: 0
-  MinTier: 1
+  MinTier: 2
   Wave: 1
   Theme: 0
   SpriteStem: slot_machine
