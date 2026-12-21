@@ -30,8 +30,7 @@ namespace HouseEdge.Tests.PlayMode
     /// engelleyici objeyle raporlanır.
     /// HE-07 (#179): bilerek pasif tutulan ve nedenini ekranda gösteren (D-30 D)
     /// düğmeler yalnız PassiveButtonExceptions listesindeki dar
-    /// "yol + koşul" istisnalarıyla düşer; FocusNavigator yetim tuzağı satırları
-    /// (#178) istisna değildir, ihlal olarak kalır ve ayrıca etiketlenir.
+    /// "yol + koşul" istisnalarıyla düşer.
     /// </summary>
     [TestFixture]
     public class ClickabilityAuditTests
@@ -40,7 +39,6 @@ namespace HouseEdge.Tests.PlayMode
         {
             public string Surface;
             public string Path;
-            public bool AwaitsIssue178;
             public readonly List<string> Reasons = new List<string>();
 
             public override string ToString()
@@ -81,20 +79,10 @@ namespace HouseEdge.Tests.PlayMode
                         + AppliedExceptions.Count + " gerekçeli istisna).");
                     return;
                 }
-                int awaitingIssue178 = 0;
-                for (int i = 0; i < Violations.Count; i++)
-                {
-                    if (Violations[i].AwaitsIssue178) awaitingIssue178++;
-                }
                 var sb = new StringBuilder();
                 sb.Append("ClickabilityAudit ").Append(SceneName).Append(" — ")
                     .Append(AuditedButtons).Append(" buton, ")
                     .Append(Violations.Count).Append(" ihlal");
-                if (awaitingIssue178 > 0)
-                {
-                    sb.Append(" (bunlardan ").Append(awaitingIssue178)
-                        .Append(" tanesi FocusNavigator yetim tuzağı: #178/HE-06 bekliyor, istisna değil)");
-                }
                 if (SetupFailures.Count > 0)
                 {
                     sb.Append(", ").Append(SetupFailures.Count).Append(" kurulum hatası");
@@ -423,11 +411,6 @@ namespace HouseEdge.Tests.PlayMode
                         report.AppliedExceptions.Add("[" + surfaceName + "] " + violation.Path
                             + " — " + exception.Rationale);
                     }
-                    else if (IsIssue178OrphanTrapRow(report.SceneName, violation.Path))
-                    {
-                        violation.AwaitsIssue178 = true;
-                        violation.Reasons.Add("interactable=false [FocusNavigator yetim tuzağı: #178/HE-06 bekliyor]");
-                    }
                     else
                     {
                         violation.Reasons.Add("interactable=false");
@@ -645,51 +628,6 @@ namespace HouseEdge.Tests.PlayMode
         {
             return text != null && text.enabled && text.gameObject.activeInHierarchy
                 && !string.IsNullOrEmpty(text.text) && text.text.Trim().Length > 0;
-        }
-
-        // ------------------------------------------------------------
-        // HE-07 (#179): #178'e bağlı satırlar (istisna DEĞİL, yalnız etiket)
-        // ------------------------------------------------------------
-
-        /// <summary>
-        /// Venue yüklenirken PlanPanelController.OnEnable → Refresh → FocusNavigator.OpenPanel
-        /// → TrapBackground arka plan düğmelerini interactable=false yapıp kapsama yazar;
-        /// ardından sceneLoaded → FocusNavigatorHost.OnSceneLoaded →
-        /// FocusNavigator.ResetScopesForSceneChange kapsamı RestoreTrapped çağırmadan siler
-        /// ve düğmeler kalıcı pasif kalır (#178 / HE-06, HE-07 taban ölçümü §5). Bu satırlar
-        /// ihlal olarak sayılmaya devam eder; yalnız raporda ayrı etiketlenir.
-        /// #178 kapandığında liste ve etiket kaldırılmalıdır.
-        /// </summary>
-        private static readonly string[] Issue178OrphanTrapPaths =
-        {
-            "HudPanel/BottomToolbar/ToolbarBuildButton",
-            "HudPanel/BottomToolbar/ToolbarHireButton",
-            "HudPanel/BottomToolbar/ToolbarFinanceButton",
-            "HudPanel/BottomToolbar/ToolbarStatsButton",
-            "HudPanel/VenueSideChrome/WardrobeButton",
-            "HudPanel/VenueSideChrome/StaffButton",
-            "StaffPanel/StaffPanel/Viewport/Content/RefreshCandidatesButton",
-            "StaffPanel/StaffPanel/CloseButton",
-            "WardrobeShopPanel/ShopPanel/CategoryTabAll",
-            "WardrobeShopPanel/ShopPanel/CategoryTabSuits",
-            "WardrobeShopPanel/ShopPanel/CategoryTabHats",
-            "WardrobeShopPanel/ShopPanel/CategoryTabAccessories",
-            "WardrobeShopPanel/ShopPanel/CloseButton",
-            "RankingPanel/RankingPanelRoot/CloseButton",
-            "PauseSettingsPanel/SettingsPanel/Resolution1920Button",
-            "PauseSettingsPanel/SettingsPanel/Resolution720Button",
-            "PauseSettingsPanel/SettingsPanel/ResumeButton",
-            "PauseSettingsPanel/SettingsPanel/BackToMenuButton",
-        };
-
-        private static bool IsIssue178OrphanTrapRow(string sceneName, string path)
-        {
-            if (sceneName != "Venue") return false;
-            for (int i = 0; i < Issue178OrphanTrapPaths.Length; i++)
-            {
-                if (PathEndsWithSegments(path, Issue178OrphanTrapPaths[i])) return true;
-            }
-            return false;
         }
     }
 }
