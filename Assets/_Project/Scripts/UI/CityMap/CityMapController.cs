@@ -166,12 +166,7 @@ namespace HouseEdge.UI
             RelocationExecutionResult result;
             bool success = relocationManager.ExecuteRelocation(target, options, out result);
             LastFailureReason = success ? "" : (result != null ? result.ReasonCode : "invalid_argument");
-            if (success)
-            {
-                Action<RelocationExecutionResult> handler = VenueSelected;
-                if (handler != null) handler(result);
-                Refresh();
-            }
+            if (success) CompleteVenueSelection(result);
 
             return success;
         }
@@ -195,18 +190,22 @@ namespace HouseEdge.UI
             RelocationExecutionResult result;
             bool success = relocationManager.ExecuteRelocation(target, handling, out result);
             LastFailureReason = success ? "" : (result != null ? result.ReasonCode : "invalid_argument");
-            if (success)
-            {
-                Action<RelocationExecutionResult> handler = VenueSelected;
-                if (handler != null)
-                {
-                    handler(result);
-                }
-
-                Refresh();
-            }
+            if (success) CompleteVenueSelection(result);
 
             return success;
+        }
+
+        /// <summary>
+        /// Başarılı alımın/taşınmanın ortak son adımı. HE-36: ilk mekân unvanı,
+        /// VenueSelected dinleyicisi Venue sahnesine geçmeden önce verilir. Açılış
+        /// gecesi sahnesini Venue'da NarrativeTriggers bir kez kuyruğa alır.
+        /// </summary>
+        private void CompleteVenueSelection(RelocationExecutionResult result)
+        {
+            MilestoneDefinitions.GrantFirstVenueTitle(relocationManager.State);
+            Action<RelocationExecutionResult> handler = VenueSelected;
+            if (handler != null) handler(result);
+            Refresh();
         }
     }
 }

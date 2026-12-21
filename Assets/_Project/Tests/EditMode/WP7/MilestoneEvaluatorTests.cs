@@ -28,26 +28,24 @@ namespace HouseEdge.Tests.WP7
         }
 
         [Test]
-        public void Wave1Definitions_TwelveUniqueMilestonesWithMasterThresholds()
+        public void Wave1Definitions_ElevenUniqueMilestonesWithMasterThresholds()
         {
-            // D-29: sokak taşları (cash_500_street, street_cheats_3) kalktı; ilk taş first_venue.
+            // D-29: sokak taşları (cash_500_street, street_cheats_3) kalktı. HE-36: first_venue da
+            // taş değildir (ödülü satın almada verilir, bkz. WP10/FirstVenueRewardTests).
             List<MilestoneDefinitionData> defs = MilestoneDefinitions.CreateWave1Milestones();
-            Assert.AreEqual(12, defs.Count);
+            Assert.AreEqual(11, defs.Count);
             HashSet<string> ids = new HashSet<string>();
             foreach (MilestoneDefinitionData def in defs) Assert.IsTrue(ids.Add(def.Id), def.Id);
             Assert.IsFalse(ids.Contains("cash_500_street"));
             Assert.IsFalse(ids.Contains("street_cheats_3"));
-            Assert.AreEqual(MilestoneDefinitions.IdFirstVenue, defs[0].Id);
-            Assert.AreEqual(MilestoneMetric.FirstVenueOwned, defs[0].Metric);
+            Assert.IsFalse(ids.Contains(MilestoneDefinitions.IdFirstVenue));
+            Assert.AreEqual(MilestoneDefinitions.IdFirstRenovation, defs[0].Id);
+            Assert.AreEqual(MilestoneMetric.TotalRenovations, defs[0].Metric);
             Assert.AreEqual(1f, defs[0].Threshold);
-            Assert.AreEqual(MilestoneMetric.CityRankNumber, defs[11].Metric);
-            Assert.IsTrue(defs[11].LowerIsBetter);
-            Assert.AreEqual(1f, defs[11].Threshold);
-            Assert.AreEqual(MilestoneDefinitions.TitleKingOfTheHarbor, defs[11].RewardTitleId);
-            // İlk taş unvanı MASTER'daki "Arka Oda Sahibi"nin İngilizce karşılığıdır (D-18).
-            Assert.AreEqual("Back Room Owner", defs[0].DisplayNameEn);
-            Assert.AreEqual(MilestoneDefinitions.TitleBackRoomOwner, defs[0].RewardTitleId);
-            Assert.AreEqual(MilestoneRewardKind.Title, defs[0].RewardKind);
+            Assert.AreEqual(MilestoneMetric.CityRankNumber, defs[10].Metric);
+            Assert.IsTrue(defs[10].LowerIsBetter);
+            Assert.AreEqual(1f, defs[10].Threshold);
+            Assert.AreEqual(MilestoneDefinitions.TitleKingOfTheHarbor, defs[10].RewardTitleId);
         }
 
         [Test]
@@ -64,15 +62,15 @@ namespace HouseEdge.Tests.WP7
         public void TierTitles_GrantedAtTier2AndTier3()
         {
             GameState state = Wp7Factory.MakeState(10, 0);
-            CompleteFirst(state, 6);
+            CompleteFirst(state, 5);
             state.Venues.Add(Wp7Factory.MakeVenue("v2", "venue_tier2", VenueTier.Tier2, Neighborhood.Market));
             IReadOnlyList<MilestoneCompletionInfo> done = evaluator.Evaluate(state, catalog);
             Assert.AreEqual(1, done.Count);
             Assert.AreEqual(MilestoneDefinitions.IdMoveTier2, done[0].MilestoneId);
             CollectionAssert.Contains(state.Player.TitleIds, MilestoneDefinitions.TitleClubBoss);
 
-            CompleteFirst(state, 10);
-            // #12'nin aynı turda zincirlenmesini engellemek için önde bir rakip bırak.
+            CompleteFirst(state, 9);
+            // #11'in aynı turda zincirlenmesini engellemek için önde bir rakip bırak.
             state.Rivals.Add(new RivalState { RivalId = "boss", DisplayName = "Boss", VenueValue = 999999 });
             state.Venues.Clear();
             state.Venues.Add(Wp7Factory.MakeVenue("v3", "venue_tier3", VenueTier.Tier3, Neighborhood.Seaside));
@@ -86,7 +84,7 @@ namespace HouseEdge.Tests.WP7
         public void RaidFree5_ImprovesCommissionerRelation()
         {
             GameState state = Wp7Factory.MakeState(10, 0);
-            CompleteFirst(state, 7);
+            CompleteFirst(state, 6);
             state.Career.ConsecutiveRaidFreeNights = 5;
             state.Secondary.CommissionerRelation = 20f;
             evaluator.Evaluate(state, catalog);
@@ -98,7 +96,7 @@ namespace HouseEdge.Tests.WP7
         public void SlotMachineMetric_CompletesSixthMilestone()
         {
             GameState state = Wp7Factory.MakeState(10, 0);
-            CompleteFirst(state, 3);
+            CompleteFirst(state, 2);
             VenueInstanceState venue = Wp7Factory.MakeVenue("v1", "venue_tier1", VenueTier.Tier1, Neighborhood.Harbor);
             venue.Rooms[0].Placements.Add(Wp7Factory.MakePlacement("slot1", "item_slot", ItemQuality.Standard, GameKind.Slot));
             state.Venues.Add(venue);
@@ -111,7 +109,7 @@ namespace HouseEdge.Tests.WP7
         public void CityRank1_LowerIsBetterThreshold()
         {
             GameState state = Wp7Factory.MakeState(14, 0);
-            CompleteFirst(state, 11);
+            CompleteFirst(state, 10);
             RivalDefaults.EnsureDefaultRivals(state);
 
             WeeklyRankSnapshotState snapshot = new WeeklyRankSnapshotState();
@@ -139,38 +137,39 @@ namespace HouseEdge.Tests.WP7
         public void Evaluate_RewardsAreNotGrantedTwice()
         {
             GameState state = Wp7Factory.MakeState(2, 500);
-            state.Venues.Add(Wp7Factory.MakeVenue("v1", "venue_tier1", VenueTier.Tier1, Neighborhood.Harbor));
+            CompleteFirst(state, 5);
+            state.Venues.Add(Wp7Factory.MakeVenue("v2", "venue_tier2", VenueTier.Tier2, Neighborhood.Market));
             IReadOnlyList<MilestoneCompletionInfo> first = evaluator.Evaluate(state, catalog);
             Assert.AreEqual(1, first.Count);
-            Assert.AreEqual(MilestoneDefinitions.IdFirstVenue, first[0].MilestoneId);
+            Assert.AreEqual(MilestoneDefinitions.IdMoveTier2, first[0].MilestoneId);
             IReadOnlyList<MilestoneCompletionInfo> second = evaluator.Evaluate(state, catalog);
             Assert.AreEqual(0, second.Count);
             int titles = 0;
-            foreach (string id in state.Player.TitleIds) if (id == MilestoneDefinitions.TitleBackRoomOwner) titles++;
+            foreach (string id in state.Player.TitleIds) if (id == MilestoneDefinitions.TitleClubBoss) titles++;
             Assert.AreEqual(1, titles);
         }
 
         [Test]
         public void SequentialWindow_FourthMilestoneLockedUntilThirdCompletes()
         {
-            // D-29 sonrası pencere: #1 first_venue, #2 first_renovation, #3 first_staff;
-            // #4 first_slot, #3 bitmeden kilitli.
+            // HE-36 sonrası pencere: #1 first_renovation, #2 first_staff, #3 first_slot;
+            // #4 best_night_profit_1000, #3 bitmeden kilitli.
             GameState state = Wp7Factory.MakeState(3, 500);
             VenueInstanceState venue = Wp7Factory.MakeVenue("v1", "venue_tier1", VenueTier.Tier1, Neighborhood.Harbor);
-            venue.Rooms[0].Placements.Add(Wp7Factory.MakePlacement("slot1", "item_slot", ItemQuality.Standard, GameKind.Slot));
             state.Venues.Add(venue);
+            state.Career.BestSingleNightProfit = 1000;
 
             IReadOnlyList<MilestoneCompletionInfo> done = evaluator.Evaluate(state, catalog);
-            Assert.AreEqual(1, done.Count); // yalnız #1
-            MilestoneProgressState slot = MilestoneEvaluator.FindProgress(state, MilestoneDefinitions.IdFirstSlot);
-            Assert.IsFalse(slot.IsCompleted);
-            Assert.AreEqual(1f, slot.CurrentValue);
+            Assert.AreEqual(0, done.Count);
+            MilestoneProgressState bestNight = MilestoneEvaluator.FindProgress(state, MilestoneDefinitions.IdBestNight1000);
+            Assert.IsFalse(bestNight.IsCompleted);
+            Assert.AreEqual(1000f, bestNight.CurrentValue);
 
             // Aynı turda zincir: #3 biter, #4 açılır ve biter.
-            state.Career.StaffHiredTotal = 1;
+            venue.Rooms[0].Placements.Add(Wp7Factory.MakePlacement("slot1", "item_slot", ItemQuality.Standard, GameKind.Slot));
             evaluator.Evaluate(state, catalog);
-            Assert.IsTrue(MilestoneEvaluator.FindProgress(state, MilestoneDefinitions.IdFirstStaff).IsCompleted);
-            Assert.IsTrue(slot.IsCompleted);
+            Assert.IsTrue(MilestoneEvaluator.FindProgress(state, MilestoneDefinitions.IdFirstSlot).IsCompleted);
+            Assert.IsTrue(bestNight.IsCompleted);
         }
 
         [Test]
@@ -179,22 +178,24 @@ namespace HouseEdge.Tests.WP7
             GameState state = Wp7Factory.MakeState(1, 0);
             IReadOnlyList<MilestoneDefinitionData> goals = evaluator.SelectActiveGoals(state, catalog);
             Assert.AreEqual(3, goals.Count);
-            Assert.AreEqual(MilestoneDefinitions.IdFirstVenue, goals[0].Id);
-            Assert.AreEqual(MilestoneDefinitions.IdFirstRenovation, goals[1].Id);
-            Assert.AreEqual(MilestoneDefinitions.IdFirstStaff, goals[2].Id);
-
-            state.Venues.Add(Wp7Factory.MakeVenue("v1", "venue_tier1", VenueTier.Tier1, Neighborhood.Harbor));
-            evaluator.Evaluate(state, catalog);
-            goals = evaluator.SelectActiveGoals(state, catalog);
-            // #1 bitti; kilidi açık aktif hedefler #2 ve #3 (#4, #3 bitene dek kilitli).
-            Assert.AreEqual(2, goals.Count);
             Assert.AreEqual(MilestoneDefinitions.IdFirstRenovation, goals[0].Id);
             Assert.AreEqual(MilestoneDefinitions.IdFirstStaff, goals[1].Id);
+            Assert.AreEqual(MilestoneDefinitions.IdFirstSlot, goals[2].Id);
 
             state.Career.StaffHiredTotal = 1;
             evaluator.Evaluate(state, catalog);
             goals = evaluator.SelectActiveGoals(state, catalog);
+            // #2 bitti; kilidi açık aktif hedefler #1 ve #3 (#4, #3 bitene dek kilitli).
+            Assert.AreEqual(2, goals.Count);
+            Assert.AreEqual(MilestoneDefinitions.IdFirstRenovation, goals[0].Id);
             Assert.AreEqual(MilestoneDefinitions.IdFirstSlot, goals[1].Id);
+
+            VenueInstanceState venue = Wp7Factory.MakeVenue("v1", "venue_tier1", VenueTier.Tier1, Neighborhood.Harbor);
+            venue.Rooms[0].Placements.Add(Wp7Factory.MakePlacement("slot1", "item_slot", ItemQuality.Standard, GameKind.Slot));
+            state.Venues.Add(venue);
+            evaluator.Evaluate(state, catalog);
+            goals = evaluator.SelectActiveGoals(state, catalog);
+            Assert.AreEqual(MilestoneDefinitions.IdBestNight1000, goals[1].Id);
         }
 
         [Test]
