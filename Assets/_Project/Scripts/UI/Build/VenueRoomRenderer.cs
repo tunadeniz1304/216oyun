@@ -1164,9 +1164,12 @@ namespace HouseEdge.UI
             PlanPanelController planPanel = PlanPanelController.Active;
             bool panelOpen = planPanel == null || planPanel.IsPanelExpanded;
             float aspect = _camera.aspect > 0.1f ? _camera.aspect : 16f / 9f;
+            // HE-27: eski yol de GridKit gibi yalnız sahip olunan odaları çerçeveler. M13-G sonrası
+            // T2 tüm-slot sınırı 22 wu'ya genişleyince tüm slotları çerçeveleyen eski yol odaları
+            // ~%16 küçültüyordu; kabuk odalar artık kamera çerçevesini büyütmez.
             VenueCameraFraming framing = _gridKitActive
                 ? VenueGridKitScene.ComputeFraming(tier, _gridKitRoom, aspect, panelOpen)
-                : VenueLayoutDefaults.ComputeCameraFraming(tier, aspect, panelOpen);
+                : VenueLayoutDefaults.ComputeOwnedCameraFraming(tier, venue != null ? venue.Rooms : null, aspect, panelOpen);
             Vector3 target = new Vector3(framing.CenterX, framing.CenterY, _camera.transform.position.z);
             if (snap || !_cameraSnapped)
             {

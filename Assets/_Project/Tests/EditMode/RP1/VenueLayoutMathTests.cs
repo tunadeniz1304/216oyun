@@ -180,6 +180,138 @@ namespace HouseEdge.Tests.RP1
             Assert.IsTrue(VenueLayoutDefaults.PanelVisibleWidthFill < VenueLayoutDefaults.WidthFill);
         }
 
+        // HE-27: M13-G öncesi (e6fbd4e) T2 tüm-slot çerçevesi 16:9 referansı: 18,50 x 10,15 wu,
+        // ortho 7,031 (panel kapalı) / 7,638 (panel açık); doluluk %74,0 / %68,1 genişlik,
+        // %72,2 / %66,4 yükseklik. M13-G sonrası T2 çerçevesi bu oranları ±%5 korumalı.
+        private const float PreM13Tier2WidthFillClosed = 0.74f;
+        private const float PreM13Tier2WidthFillOpen = 1308f / 1920f;
+        private const float PreM13Tier2HeightFillClosed = 10.15f / (2f * 7.03125f);
+        private const float PreM13Tier2HeightFillOpen = 10.15f / (2f * 7.6376f);
+
+        private static VenueInstanceState Tier2InitialVenue(int mainHallWidth = 10, int mainHallHeight = 10)
+        {
+            var venue = new VenueInstanceState { Tier = VenueTier.Tier2 };
+            venue.Rooms = new List<RoomInstanceState>
+            {
+                new RoomInstanceState
+                {
+                    RoomInstanceId = "r-main", RoomDefinitionId = VenueLayoutDefaults.MainHallId, Kind = RoomKind.MainHall,
+                    GridWidth = mainHallWidth, GridHeight = mainHallHeight
+                },
+                new RoomInstanceState
+                {
+                    RoomInstanceId = "r-bar", RoomDefinitionId = VenueLayoutDefaults.BarId, Kind = RoomKind.Bar,
+                    GridWidth = 6, GridHeight = 5
+                }
+            };
+            return venue;
+        }
+
+        [Test]
+        public void CameraFraming_Tier2_EskiYol_TumSlotCercevesi_M13G_Sonrasi_Kuculdu()
+        {
+            // Tanı kanıtı: sahiplik bilmeyen tüm-slot çerçeve M13-G sonrası 22,0 x 9,4 wu olur;
+            // ortho 7,031 → 8,361 (+%19), yükseklik doluluğu %72 → %56, oda ölçeği ~%16 küçülür.
+            VenueLayout full = VenueLayoutDefaults.GetLayout(VenueTier.Tier2);
+            Assert.AreEqual(22.0f, full.WidthWorld, 0.001f);
+            Assert.AreEqual(9.4f, full.HeightWorld, 0.001f);
+            VenueCameraFraming closed = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier2, 16f / 9f, false);
+            Assert.AreEqual(8.361f, closed.OrthoSize, 0.002f);
+            Assert.Less(full.HeightWorld / closed.ViewHeight, 0.57f);
+            VenueCameraFraming open = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier2, 16f / 9f, true);
+            Assert.AreEqual(9.083f, open.OrthoSize, 0.002f);
+        }
+
+        [Test]
+        public void CameraFraming_Tier2_OwnedRooms_Sabittir_Ve_M13OncesiDoluluguKorur()
+        {
+            VenueInstanceState venue = Tier2InitialVenue();
+            float aspect = 16f / 9f;
+            Assert.AreEqual(7.03125f, 18.5f / (2f * aspect * PreM13Tier2WidthFillClosed), 0.001f);
+
+            // T2 başlangıç odaları: MainHall 10x10 (0,0) + Bar 6x5 (0,10) → 12,5 x 7,15 wu.
+            for (int panel = 0; panel < 2; panel++)
+            {
+                bool panelOpen = panel == 1;
+                VenueCameraFraming frame = VenueLayoutDefaults.ComputeOwnedCameraFraming(
+                    VenueTier.Tier2, venue.Rooms, aspect, panelOpen);
+                Assert.AreEqual(panelOpen ? 5.1606f : 4.7508f, frame.OrthoSize, 0.002f,
+                    "T2 sahip olunan oda ortho sabit (panelOpen=" + panelOpen + ")");
+                float widthFill = 12.5f / frame.ViewWidth;
+                float heightFill = 7.15f / frame.ViewHeight;
+                float preWidth = panelOpen ? PreM13Tier2WidthFillOpen : PreM13Tier2WidthFillClosed;
+                float preHeight = panelOpen ? PreM13Tier2HeightFillOpen : PreM13Tier2HeightFillClosed;
+                Assert.That(widthFill, Is.InRange(preWidth * 0.95f, preWidth * 1.05f),
+                    "T2 genişlik doluluğu M13 öncesiyle ±%5 (panelOpen=" + panelOpen + ")");
+                Assert.That(heightFill, Is.InRange(preHeight * 0.95f, preHeight * 1.05f),
+                    "T2 yükseklik doluluğu M13 öncesiyle ±%5 (panelOpen=" + panelOpen + ")");
+                // T1 GridKit tek oda doluluğuyla aynı hedef: %74,0 (kapalı) / %68,1 (açık).
+                Assert.AreEqual(panelOpen ? VenueLayoutDefaults.PanelVisibleWidthFill : VenueLayoutDefaults.WidthFill,
+                    widthFill, 0.002f, "T1 ile tutarlı genişlik doluluğu");
+            }
+
+            VenueCameraFraming newClosed = VenueLayoutDefaults.ComputeOwnedCameraFraming(
+                VenueTier.Tier2, venue.Rooms, aspect, false);
+            float pxNew = 1920f * 10f / newClosed.ViewWidth;
+            float pxFull = 1920f * 10f / VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier2, aspect, false).ViewWidth;
+            Assert.Greater(pxNew, pxFull * 1.5f, "T2 ana salonu eski tüm-slot çerçevesinden belirgin büyük");
+            Assert.AreEqual(1137f, pxNew, 3f);
+            // Eski kayıt (MainHall 10x8) aynı çerçeveyi verir (Bar sol/alt sınırı belirler).
+            VenueCameraFraming saved = VenueLayoutDefaults.ComputeOwnedCameraFraming(
+                VenueTier.Tier2, Tier2InitialVenue(10, 8).Rooms, aspect, false);
+            Assert.AreEqual(newClosed.OrthoSize, saved.OrthoSize, 0.0001f);
+            Assert.AreEqual(newClosed.CenterX, saved.CenterX, 0.0001f);
+            Assert.AreEqual(newClosed.CenterY, saved.CenterY, 0.0001f);
+        }
+
+        [Test]
+        public void CameraFraming_Tier2_PanelOpenOwnedRoomsStayInSafeBand()
+        {
+            VenueInstanceState venue = Tier2InitialVenue();
+            VenueCameraFraming frame = VenueLayoutDefaults.ComputeOwnedCameraFraming(
+                VenueTier.Tier2, venue.Rooms, 16f / 9f, true);
+            // Sahip olunan sınır kutusu: MinX -7,5, MaxX 5,0, MinY -5,0, MaxY 2,15.
+            float pxPerWu = 1080f / frame.ViewHeight;
+            float leftPx = 960f + (-7.5f - frame.CenterX) * pxPerWu;
+            float rightPx = 960f + (5.0f - frame.CenterX) * pxPerWu;
+            float topPx = 540f - (2.15f - frame.CenterY) * pxPerWu;
+            float bottomPx = 540f - (-5.0f - frame.CenterY) * pxPerWu;
+            Assert.GreaterOrEqual(leftPx, VenueLayoutDefaults.PanelSideMargin - 0.5f);
+            Assert.LessOrEqual(rightPx, VenueLayoutDefaults.PanelVisibleRightPx + 0.5f);
+            Assert.GreaterOrEqual(topPx, VenueLayoutDefaults.AvailableTop - 1f);
+            Assert.LessOrEqual(bottomPx, VenueLayoutDefaults.AvailableBottom + 1f);
+            Assert.AreEqual(5.1606f, frame.OrthoSize, 0.002f);
+            Assert.Greater(frame.PanelShiftX, 2f);
+        }
+
+        [Test]
+        public void CameraFraming_Tier2_FallbackAndFullyOwned()
+        {
+            float aspect = 16f / 9f;
+            VenueCameraFraming fullClosed = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier2, aspect, false);
+            // Sahip olunan oda yoksa tüm-slot çerçevesine düşer.
+            VenueCameraFraming empty = VenueLayoutDefaults.ComputeOwnedCameraFraming(VenueTier.Tier2, null, aspect, false);
+            Assert.AreEqual(fullClosed.OrthoSize, empty.OrthoSize, 0.0001f);
+            Assert.AreEqual(fullClosed.CenterX, empty.CenterX, 0.0001f);
+            // Tüm slotlar sahip olununca sonuç tüm-slot çerçevesiyle aynıdır.
+            VenueLayout layout = VenueLayoutDefaults.GetLayout(VenueTier.Tier2);
+            var allOwned = new List<RoomInstanceState>();
+            for (int i = 0; i < layout.Rooms.Length; i++)
+            {
+                RoomLayout slot = layout.Rooms[i];
+                allOwned.Add(new RoomInstanceState
+                {
+                    Kind = slot.Kind, RoomDefinitionId = slot.RoomDefinitionId,
+                    GridWidth = slot.Width, GridHeight = slot.Height
+                });
+            }
+            VenueCameraFraming all = VenueLayoutDefaults.ComputeOwnedCameraFraming(VenueTier.Tier2, allOwned, aspect, true);
+            VenueCameraFraming expected = VenueLayoutDefaults.ComputeCameraFraming(VenueTier.Tier2, aspect, true);
+            Assert.AreEqual(expected.OrthoSize, all.OrthoSize, 0.0001f);
+            Assert.AreEqual(expected.CenterX, all.CenterX, 0.0001f);
+            Assert.AreEqual(expected.CenterY, all.CenterY, 0.0001f);
+        }
+
         [Test]
         public void GridRoomAlignment_MainHallAtOrigin_OtherRoomsOffsetConsistently()
         {

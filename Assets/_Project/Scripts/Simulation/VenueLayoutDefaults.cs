@@ -489,9 +489,17 @@ namespace HouseEdge.Simulation
         public static VenueCameraFraming ComputeCameraFraming(VenueLayout layout, float aspect, bool panelOpen,
             float minOrthoSize)
         {
-            if (aspect < 0.1f) aspect = 16f / 9f;
             float contentWidth = layout != null ? layout.WidthWorld : 0f;
             float contentHeight = layout != null ? layout.HeightWorld : 0f;
+            float centerX = layout != null ? (layout.MinX + layout.MaxX) * 0.5f : 0f;
+            float centerY = layout != null ? (layout.MinY + layout.MaxY) * 0.5f : 0f;
+            return ComputeCameraFraming(contentWidth, contentHeight, centerX, centerY, aspect, panelOpen, minOrthoSize);
+        }
+
+        private static VenueCameraFraming ComputeCameraFraming(float contentWidth, float contentHeight,
+            float centerX, float centerY, float aspect, bool panelOpen, float minOrthoSize)
+        {
+            if (aspect < 0.1f) aspect = 16f / 9f;
             float fillWidth = panelOpen ? PanelVisibleWidthFill : WidthFill;
             float fillHeight = panelOpen ? AvailableHeightFill : HeightFill;
             float ortho = minOrthoSize;
@@ -510,8 +518,6 @@ namespace HouseEdge.Simulation
             framing.OrthoSize = ortho;
             framing.ViewHeight = ortho * 2f;
             framing.ViewWidth = framing.ViewHeight * aspect;
-            float centerX = layout != null ? (layout.MinX + layout.MaxX) * 0.5f : 0f;
-            float centerY = layout != null ? (layout.MinY + layout.MaxY) * 0.5f : 0f;
             framing.PanelShiftX = panelOpen
                 ? (0.5f - PanelVisibleCenterFraction) * framing.ViewWidth
                 : 0f;
@@ -522,6 +528,62 @@ namespace HouseEdge.Simulation
             float verticalOffsetPx = availableCenter - 540f;
             framing.CenterY = centerY + (verticalOffsetPx / 1080f) * framing.ViewHeight;
             return framing;
+        }
+
+        /// <summary>
+        /// HE-27: eski yol (GridKit dışı) sahip olunan oda çerçevesi için ortho tabanı.
+        /// GridKit tek oda tabanıyla (3,4) aynı: sahip olunan mekân T1'deki gibi dolar;
+        /// eski 5,2 tabanı 10x10 tek odayı ekranın ~%55 doluluğuna hapsediyordu.
+        /// </summary>
+        public const float OwnedMinOrthoSize = 3.4f;
+
+        /// <summary>
+        /// HE-27 / M13-G sonrası: eski yol (GridKit dışı) kamera çerçevesi, GridKit T1 gibi yalnız
+        /// sahip olunan odaları çerçeveler. M13-G 10x10 ana salon + yeni T2 yerleşimi tüm slot
+        /// sınırını 18,5x10,15 wu'dan 22,0x9,4 wu'ya genişletti; tüm slotları çerçeveleyen eski
+        /// yol ortho'yu 7,03'ten 8,36'ya (panel açık 7,64'ten 9,08'e) çıkarıp T2 odalarını ~%16
+        /// küçültüyordu. T2 başlangıç odaları (MainHall 10x10 + Bar 6x5) 12,5x7,15 wu → 16:9'da
+        /// ortho 4,75 (panel açık 5,16); genişlik doluluğu %74,0 / %68,1 (M13 öncesi T2:
+        /// %74,0 / %68,1), yükseklik %75,2 / %69,3 (M13 öncesi: %72,2 / %66,4). Kabuk (sahip
+        /// olunmayan) slotlar çerçeveyi büyütmez; oda boyutu eski yol çizimiyle aynı kuraldan
+        /// (slot konumu + kanonik slota kelepçeli sahip olunan boyut) gelir. Sahip olunan oda
+        /// yoksa tüm-slot çerçevesine düşülür; tüm odalar sahip olununca sonuç tüm-slot
+        /// çerçevesiyle aynıdır. UpdateCamera her karede çağırdığı için ayırma (alloc) yapmaz.
+        /// </summary>
+        public static VenueCameraFraming ComputeOwnedCameraFraming(VenueTier tier,
+            IList<RoomInstanceState> ownedRooms, float aspect, bool panelOpen)
+        {
+            VenueLayout full = GetLayout(tier);
+            if (ownedRooms == null || ownedRooms.Count == 0) return ComputeCameraFraming(full, aspect, panelOpen);
+            int minU = int.MaxValue, maxU = int.MinValue, minV = int.MaxValue, maxV = int.MinValue;
+            bool any = false;
+            for (int i = 0; i < full.Rooms.Length; i++)
+            {
+                RoomLayout slot = full.Rooms[i];
+                RoomInstanceState owned = null;
+                for (int j = 0; j < ownedRooms.Count; j++)
+                {
+                    RoomInstanceState candidate = ownedRooms[j];
+                    if (candidate != null && ResolveRoomKind(candidate) == slot.Kind)
+                    {
+                        owned = candidate;
+                        break;
+                    }
+                }
+                if (owned == null) continue;
+                int width = Math.Max(1, Math.Min(owned.GridWidth, slot.Width));
+                int height = Math.Max(1, Math.Min(owned.GridHeight, slot.Height));
+                AccumulateBounds(slot.GridX, slot.GridY, width, height, ref minU, ref maxU, ref minV, ref maxV);
+                any = true;
+            }
+            if (!any) return ComputeCameraFraming(full, aspect, panelOpen);
+            // ComputeBounds ile ayni donusum; burada yalniz sahip olunan odalar biriktirildi.
+            float minX = minU * 0.5f - 0.5f;
+            float maxX = maxU * 0.5f + 0.5f;
+            float minY = -maxV * 0.25f - 0.25f;
+            float maxY = -minV * 0.25f + 0.25f + WallHeightWorld;
+            return ComputeCameraFraming(maxX - minX, maxY - minY, (minX + maxX) * 0.5f, (minY + maxY) * 0.5f,
+                aspect, panelOpen, OwnedMinOrthoSize);
         }
 
         // ---------------------------------------------------------------- kurulum
@@ -622,20 +684,27 @@ namespace HouseEdge.Simulation
             ComputeBounds(layout, WallHeightWorld);
         }
 
+        private static void AccumulateBounds(int gridX, int gridY, int width, int height,
+            ref int minU, ref int maxU, ref int minV, ref int maxV)
+        {
+            int u1 = gridX - (gridY + height - 1);
+            int u2 = gridX + width - 1 - gridY;
+            int v1 = gridX + gridY;
+            int v2 = gridX + width - 1 + gridY + height - 1;
+            if (u1 < minU) minU = u1;
+            if (u2 > maxU) maxU = u2;
+            if (v1 < minV) minV = v1;
+            if (v2 > maxV) maxV = v2;
+        }
+
         private static void ComputeBounds(VenueLayout layout, float wallHeightWorld)
         {
             int minU = int.MaxValue, maxU = int.MinValue, minV = int.MaxValue, maxV = int.MinValue;
             for (int i = 0; i < layout.Rooms.Length; i++)
             {
                 RoomLayout room = layout.Rooms[i];
-                int u1 = room.GridX - (room.GridY + room.Height - 1);
-                int u2 = room.GridX + room.Width - 1 - room.GridY;
-                int v1 = room.GridX + room.GridY;
-                int v2 = room.GridX + room.Width - 1 + room.GridY + room.Height - 1;
-                if (u1 < minU) minU = u1;
-                if (u2 > maxU) maxU = u2;
-                if (v1 < minV) minV = v1;
-                if (v2 > maxV) maxV = v2;
+                AccumulateBounds(room.GridX, room.GridY, room.Width, room.Height,
+                    ref minU, ref maxU, ref minV, ref maxV);
             }
             layout.MinU = minU;
             layout.MaxU = maxU;
