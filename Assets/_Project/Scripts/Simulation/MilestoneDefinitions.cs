@@ -25,13 +25,16 @@ namespace HouseEdge.Simulation
     }
 
     /// <summary>
-    /// MASTER kilometre taşı tablosunun (D-29 sonrası 12 taş) veri karşılığı.
+    /// MASTER kilometre taşı tablosunun (D-29 sonrası 11 taş) veri karşılığı.
+    /// HE-36: ilk mekân alımı (first_venue) kilometre taşı değildir; ödülü mekân
+    /// satın alındığı anda verilir (bkz. GrantFirstVenueTitle).
     /// SO asset'leri bu veriden üretilir (bkz. Data/Milestone.cs); testler ve
     /// FakeContentCatalog buradaki DTO listesini kullanır. Oyun içi metinler İngilizce (D-18).
     /// #6 ödülü D-05 gereği teknisyen kilidi İÇERMEZ (RewardKind=None).
     /// </summary>
     public static class MilestoneDefinitions
     {
+        /// <summary>Emekli taş (HE-36): katalogda yok; yalnız eski kayıtlardaki ID'nin adını çözmek için durur.</summary>
         public const string IdFirstVenue = "first_venue";
         public const string IdFirstRenovation = "first_renovation";
         public const string IdFirstStaff = "first_staff";
@@ -60,7 +63,6 @@ namespace HouseEdge.Simulation
         public static List<MilestoneDefinitionData> CreateWave1Milestones()
         {
             List<MilestoneDefinitionData> list = new List<MilestoneDefinitionData>();
-            list.Add(Make(IdFirstVenue, "Back Room Owner", "Buy your first venue.", MilestoneMetric.FirstVenueOwned, 1f, false, 0, MilestoneRewardKind.Title, 0, 0, "", TitleBackRoomOwner));
             list.Add(Make(IdFirstRenovation, "Fixer-Upper", "Clean up and complete your first renovation.", MilestoneMetric.TotalRenovations, 1f, false, 1, MilestoneRewardKind.UnlockFullGrid, 0, 0, FeatureFullGrid, ""));
             list.Add(Make(IdFirstStaff, "First Hire", "Hire your first staff member.", MilestoneMetric.FirstStaffHired, 1f, false, 1, MilestoneRewardKind.IncreaseCandidateCount, 0, 0, FeatureCandidateCountMax, ""));
             // D-05: teknisyen kilidi bu taştan çıkarıldı; ödül şimdilik yok.
@@ -76,6 +78,31 @@ namespace HouseEdge.Simulation
             return list;
         }
 
+        /// <summary>
+        /// Emekli first_venue tanımı (HE-36). Oyuna girmez; eski kayıtların gece raporu
+        /// geçmişinde ham ID yerine "Back Room Owner" yazılması için ad çözümlemede kullanılır.
+        /// </summary>
+        private static MilestoneDefinitionData CreateRetiredFirstVenue()
+        {
+            return Make(IdFirstVenue, "Back Room Owner", "Buy your first venue.", MilestoneMetric.FirstVenueOwned, 1f, false, 0, MilestoneRewardKind.Title, 0, 0, "", TitleBackRoomOwner);
+        }
+
+        /// <summary>
+        /// HE-36 (D-29): "Back Room Owner" unvanını mekân satın alma anında verir.
+        /// Oyuncunun satılmamış mekânı yoksa ya da unvan zaten varsa hiçbir şey yapmaz;
+        /// bu yüzden sonraki alımlarda ve taşınmalarda tekrar etmez.
+        /// </summary>
+        /// <returns>Unvan bu çağrıda eklendiyse true.</returns>
+        public static bool GrantFirstVenueTitle(GameState state)
+        {
+            if (state == null || state.Player == null) return false;
+            if (MilestoneEvaluator.CountOwnedVenues(state) <= 0) return false;
+            if (state.Player.TitleIds == null) state.Player.TitleIds = new List<string>();
+            if (state.Player.TitleIds.Contains(TitleBackRoomOwner)) return false;
+            state.Player.TitleIds.Add(TitleBackRoomOwner);
+            return true;
+        }
+
         private static Dictionary<string, MilestoneDefinitionData> wave1Lookup;
 
         private static Dictionary<string, MilestoneDefinitionData> Wave1Lookup
@@ -85,6 +112,7 @@ namespace HouseEdge.Simulation
                 if (wave1Lookup == null)
                 {
                     wave1Lookup = new Dictionary<string, MilestoneDefinitionData>();
+                    wave1Lookup[IdFirstVenue] = CreateRetiredFirstVenue();
                     foreach (MilestoneDefinitionData def in CreateWave1Milestones())
                     {
                         if (def != null && !string.IsNullOrEmpty(def.Id)) wave1Lookup[def.Id] = def;
