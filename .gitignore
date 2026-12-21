@@ -66,3 +66,7 @@ references/out/
 # Python
 __pycache__/
 *.pyc
+
+# Yerel araç ayarları
+opencode.jsonc
+ProjectSettings/McpUnitySettings.json
