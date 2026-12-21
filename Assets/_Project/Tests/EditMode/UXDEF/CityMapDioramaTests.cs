@@ -301,10 +301,10 @@ namespace HouseEdge.Tests.UXDEF
             state.Milestones[0].CurrentValue = 1f;
             rows = MilestoneDefinitions.BuildCityMilestones(state, catalog, 3);
             Assert.That(rows.Count, Is.EqualTo(3));
-            Assert.That(rows[0].Id, Is.EqualTo(MilestoneDefinitions.IdFirstVenue));
+            Assert.That(rows[0].Id, Is.EqualTo(MilestoneDefinitions.IdFirstRenovation));
             Assert.That(rows[0].IsCompleted, Is.True);
             Assert.That(rows[0].Progress01, Is.EqualTo(1f));
-            Assert.That(rows[1].Id, Is.EqualTo(MilestoneDefinitions.IdFirstRenovation));
+            Assert.That(rows[1].Id, Is.EqualTo(MilestoneDefinitions.IdFirstStaff));
             Assert.That(rows[1].IsCompleted, Is.False);
         }
     }
