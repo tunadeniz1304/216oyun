@@ -19,6 +19,7 @@ namespace HouseEdge.UI
     /// ayrışır, boş slotlar kesikli altın çerçeveyle "Empty slot" der. Load
     /// seçilen slotu SlotPicked ile bildirir (MainMenu sahne rotasını yapar);
     /// Delete iki tıklamalı onay ister (ilki kolu kurar, ikincisi siler).
+    /// Load/Delete yalnız eyleme geçilebilirken kurulur (HE-07: boş slotta yok).
     /// </summary>
     public class SaveSlotsPanel : MonoBehaviour
     {
@@ -502,21 +503,29 @@ namespace HouseEdge.UI
                 save.onClick.AddListener(delegate { SaveManual(slotId); });
                 return;
             }
-            Button loadButton = AddFixedButton(card.transform, "LoadButton", "Load",
-                new Vector2(loadRect.x, loadRect.y), new Vector2(loadRect.width, loadRect.height),
-                LoadButtonColor, LoadButtonTextColor, summary.Exists, GameIcon.Play, UiTheme.Ink900);
-            loadButton.onClick.AddListener(delegate
+            // HE-07 (#179) / V42: tıklanamayan düğme kartta görünür durmaz. Boş slotta
+            // Load/Delete hiç kurulmaz (kartta "Empty slot" + "No save yet" kalır);
+            // bozuk kayıtta yalnız Delete kurulur. Düğmeler kart içinde sabit konumlu
+            // (AddFixedButton) olduğundan diğer kart parçaları kaymaz.
+            if (summary.Exists)
             {
-                AudioManager.Click();
-                OnLoadClicked(slotId);
-            });
+                Button loadButton = AddFixedButton(card.transform, "LoadButton", "Load",
+                    new Vector2(loadRect.x, loadRect.y), new Vector2(loadRect.width, loadRect.height),
+                    LoadButtonColor, LoadButtonTextColor, true, GameIcon.Play, UiTheme.Ink900);
+                loadButton.onClick.AddListener(delegate
+                {
+                    AudioManager.Click();
+                    OnLoadClicked(slotId);
+                });
+            }
 
-            Rect deleteRect = CardButtonRect(true);
             bool canDelete = summary.Exists || summary.FileExists;
+            if (!canDelete) return;
+            Rect deleteRect = CardButtonRect(true);
             Button deleteButton = AddFixedButton(card.transform, "DeleteButton",
                 _armedDeleteSlot == slotId ? "Sure?" : "Delete",
                 new Vector2(deleteRect.x, deleteRect.y), new Vector2(deleteRect.width, deleteRect.height),
-                DeleteButtonColor, DeleteButtonTextColor, canDelete, GameIcon.Trash, UiTheme.Cream100);
+                DeleteButtonColor, DeleteButtonTextColor, true, GameIcon.Trash, UiTheme.Cream100);
             deleteButton.onClick.AddListener(delegate
             {
                 AudioManager.Click();
