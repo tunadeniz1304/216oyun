@@ -18,6 +18,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
@@ -28,7 +29,7 @@ namespace HouseEdge.Editor
     /// <summary>
     /// Sahne/prefab kurulumunu kodla yapan idempotent builder (menü:
     /// House Edge/Build/Rebuild All Scenes). Bilinen kökler (Canvas,
-    /// EventSystem, Systems, Main Camera, Global Light 2D) her koşuda
+    /// EventSystem, Systems, Main Camera, Global Light 2D, Venue Volume) her koşuda
     /// silinip yeniden kurulur; UI prefab'ları Assets/_Project/Prefabs/UI/
     /// altında aynı isimlerle yenilenir. Katalog, fontlar, sprite ve ses
     /// klipleri AssetDatabase yolundan bulunur; bulunamazsa uyarı verilir
@@ -1122,6 +1123,7 @@ namespace HouseEdge.Editor
             DeleteRoot(scene, "ItemsRoot");
             DeleteRoot(scene, "CustomersRoot");
             DeleteRoot(scene, "VenueBackground");
+            DeleteRoot(scene, VenueLighting.VolumeRootName);
 
             CreateCamera(scene);
             CreateGlobalLight(scene);
@@ -1193,6 +1195,124 @@ namespace HouseEdge.Editor
             SceneManager.MoveGameObjectToScene(obj, scene);
             var light = obj.AddComponent<Light2D>();
             light.lightType = Light2D.LightType.Global;
+            // Varsayılan davranış korunur: tüm sahnelerde beyaz, 1.0.
+            // Venue'nun T1 ışık tabanı BuildVenueScene içinden ayrıca uygulanır.
+        }
+
+        // HE-18 (M12): Venue color grading Volume'u. Kök her rebuild'de silinip
+        // yeniden kurulur (StableIdYaml aynı kimliği korur); profil asset'i ise
+        // bul-ya-da-oluştur ile yerinde güncellenir; GUID ve alt nesne kimlikleri
+        // sabit kalır, mevcut asset silinip yeniden yaratılmaz.
+        private static Volume CreateVenueVolume(Scene scene)
+        {
+            // HE-18 (M12) R2-01: 2D renderer post-process verisi boşsa color
+            // grading ekranda hiç çalışmaz; renderer asset'ini burada doldur.
+            EnsureVenueRendererPostProcessData();
+            VolumeProfile profile = EnsureVenueVolumeProfile();
+            var obj = new GameObject(VenueLighting.VolumeRootName);
+            SceneManager.MoveGameObjectToScene(obj, scene);
+            var volume = obj.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = VenueLighting.VolumePriority;
+            volume.weight = 1f;
+            volume.blendDistance = 0f;
+            volume.sharedProfile = profile;
+            return volume;
+        }
+
+        // HE-18 (M12) R2-01: URP 2D renderer'ın m_PostProcessData alanı boşken
+        // m_PostProcess hiç oluşturulmaz ve color grading sessizce çalışmaz.
+        // Alan boşsa paketteki PostProcessData atanır; doluysa hiç yazılmaz.
+        // postProcessData özelliği internal olduğundan SerializedObject kullanılır.
+        private static void EnsureVenueRendererPostProcessData()
+        {
+            Renderer2DData rendererData =
+                AssetDatabase.LoadAssetAtPath<Renderer2DData>(VenueLighting.RendererDataPath);
+            if (rendererData == null)
+            {
+                Debug.LogError("[SceneBuilder] " + VenueLighting.RendererDataPath + " Renderer2DData olarak bulunamadı; 2D renderer post-process verisi atanmadı.");
+                return;
+            }
+
+            var serialized = new SerializedObject(rendererData);
+            SerializedProperty postProcessData = serialized.FindProperty("m_PostProcessData");
+            if (postProcessData == null)
+            {
+                Debug.LogError("[SceneBuilder] " + VenueLighting.RendererDataPath + " içinde m_PostProcessData alanı bulunamadı; post-process verisi atanmadı.");
+                return;
+            }
+            if (postProcessData.objectReferenceValue != null) return;
+
+            PostProcessData packageData =
+                AssetDatabase.LoadAssetAtPath<PostProcessData>(VenueLighting.PostProcessDataPath);
+            if (packageData == null)
+            {
+                Debug.LogError("[SceneBuilder] " + VenueLighting.PostProcessDataPath + " bulunamadı; 2D renderer post-process verisi atanmadı.");
+                return;
+            }
+
+            postProcessData.objectReferenceValue = packageData;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(rendererData);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static VolumeProfile EnsureVenueVolumeProfile()
+        {
+            EnsureFolder("Assets/_Project/Settings");
+            string path = VenueLighting.VolumeProfilePath;
+            UnityEngine.Object existing = AssetDatabase.LoadMainAssetAtPath(path);
+            VolumeProfile profile = existing as VolumeProfile;
+            if (existing != null && profile == null)
+            {
+                Debug.LogError("[SceneBuilder] " + path + " bir VolumeProfile değil; asset korunuyor, color grading atanmadı.");
+                return null;
+            }
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "HouseEdgeVenueVolume";
+                AssetDatabase.CreateAsset(profile, path);
+            }
+
+            ColorAdjustments color = EnsureVolumeComponent<ColorAdjustments>(profile);
+            color.active = true;
+            color.postExposure.overrideState = false;
+            color.postExposure.value = VenueLighting.ColorPostExposure;
+            color.contrast.overrideState = true;
+            color.contrast.value = VenueLighting.ColorContrast;
+            color.colorFilter.overrideState = false;
+            color.colorFilter.value = Color.white;
+            color.hueShift.overrideState = false;
+            color.hueShift.value = 0f;
+            color.saturation.overrideState = true;
+            color.saturation.value = VenueLighting.ColorSaturation;
+
+            SplitToning split = EnsureVolumeComponent<SplitToning>(profile);
+            split.active = true;
+            split.shadows.overrideState = true;
+            split.shadows.value = VenueLighting.ShadowTint;
+            split.highlights.overrideState = true;
+            split.highlights.value = VenueLighting.HighlightTint;
+            split.balance.overrideState = true;
+            split.balance.value = VenueLighting.SplitToningBalance;
+
+            EditorUtility.SetDirty(color);
+            EditorUtility.SetDirty(split);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            return profile;
+        }
+
+        private static T EnsureVolumeComponent<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            T component;
+            if (profile.TryGet(out component) && component != null) return component;
+            component = profile.Add<T>(false);
+            component.name = typeof(T).Name;
+            component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+            AssetDatabase.AddObjectToAsset(component, profile);
+            return component;
         }
 
         private static void CreateEventSystem(Scene scene)
@@ -1363,6 +1483,32 @@ namespace HouseEdge.Editor
             }
             EditorBuildSettings.scenes = scenes.ToArray();
         }
+    }
+
+    /// <summary>
+    /// HE-18 (M12): Venue color grading değerleri (öneri; son onay #194 HE-22).
+    /// Color grading tek ortak profildir. Venue Global Light 2D tabanı TierLightRig
+    /// ile tek kaynaktan (TierLightPalette T1 profili) okunur; burada kopya ışık
+    /// sabiti tutulmaz.
+    /// </summary>
+    public static class VenueLighting
+    {
+        public const string VolumeRootName = "Venue Volume";
+        public const string VolumeProfilePath = "Assets/_Project/Settings/HouseEdgeVenueVolume.asset";
+        public const string RendererDataPath = "Assets/_Project/Settings/HouseEdge2DRenderer.asset";
+        public const string PostProcessDataPath = "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset";
+        public const float VolumePriority = 1f;
+
+        // ColorAdjustments — ılımlı ortak ton: hafif kontrast + hafif düşük doygunluk.
+        public const float ColorPostExposure = 0f;
+        public const float ColorContrast = 5f;
+        public const float ColorSaturation = -4f;
+
+        // SplitToning — gölgeler hafif slate-mavi (arka plan #2A3949), ışıklar
+        // hafif sıcak krem; basamak rengini ezmeyecek kadar düşük sapma.
+        public static readonly Color ShadowTint = new Color(0.47f, 0.50f, 0.55f, 1f);
+        public static readonly Color HighlightTint = new Color(0.55f, 0.52f, 0.47f, 1f);
+        public const float SplitToningBalance = -5f;
     }
 }
 #endif
