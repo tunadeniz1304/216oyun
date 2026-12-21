@@ -269,6 +269,16 @@ STAFF_ROLES = {
 }
 dealerSalaryBySkill = {1: 30, 2: 38, 3: 50, 4: 62, 5: 65}
 dealerLossRateBySkill = {1: 0.04, 2: 0.03, 3: 0.02, 4: 0.01, 5: 0.0}
+# D-30 B: ilk mekanla gelen ucretsiz cirak krupiye (ise alim bedeli yok, Yetenek 1,
+# gizli ozellik "Durust"; D-27: ilk 2 gece hirsizlik muafiyeti - simulasyonda hirsizlik
+# modellenmedigi icin etkisi yoktur). Gecelik maas krupiye araliginin ($30-65) altindadir;
+# kesin deger #216 (HE-44) tarafindan onerilir, burasi gecici varsayilandir.
+# night_sim.py --apprentice-salary ile ezilir. 30 = eski davranis (Yetenek 1 krupiye maasi).
+apprenticeSalary = 25
+apprenticeSkill = 1
+# D-03: 1. basamakta ilk gece net kar hedef araligi ($).
+firstNightNetTargetMin = 20
+firstNightNetTargetMax = 60
 # Krupiye kaybi formulu: (5 - Yetenek) * dealerLossPerSkillPoint
 dealerLossPerSkillPoint = 0.01
 staffMoraleDropBelowThreshold = 30
