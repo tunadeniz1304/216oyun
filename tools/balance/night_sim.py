@@ -532,7 +532,7 @@ class VenueNightRun:
             spec = cfg.ITEMS[it["key"]]
             if spec["capacity"] == 0:
                 continue
-            if spec["requiresDealer"] and it["dealerSalary"] == 0:
+            if spec["requiresDealer"] and it["dealerSkill"] == 0:
                 continue
             if it["key"] in cfg.machineItemKeys and "electrical" not in self.renovations:
                 if machine_open >= cfg.machineLimitWithoutElectrical:
