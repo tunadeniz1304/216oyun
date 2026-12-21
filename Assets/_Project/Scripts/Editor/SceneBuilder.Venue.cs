@@ -42,6 +42,12 @@ namespace HouseEdge.Editor
 
         private static void BuildVenueScene(BuilderContext ctx, Scene scene, Transform canvas)
         {
+            // HE-18 (M12): Venue color grading Volume'u (profil asset'i bul-ya-da-oluştur).
+            CreateVenueVolume(scene);
+            // HE-18 (M12): Venue Global Light 2D tabanı (yalnız bu sahne; diğer
+            // sahneler CreateGlobalLight varsayılanı beyaz/1.0 ile kalır).
+            ApplyVenueGlobalLight(scene);
+
             // RP-1: çok odalı kesit — tüm dünya kökleri (0,0)'dadır; ana salon
             // (main_hall) hücre (0,0)'da olduğundan mantıksal ızgara, çizilen
             // oda zeminiyle birebir hizalıdır. Kamera basamağa göre
@@ -91,6 +97,13 @@ namespace HouseEdge.Editor
                 // Referans slate zemin (#2A3949).
                 venueCamera.clearFlags = CameraClearFlags.SolidColor;
                 venueCamera.backgroundColor = new Color(0.165f, 0.223f, 0.286f, 1f);
+                // HE-18 (M12): Venue Volume color grading'i için kamera post-processing
+                // açık. Canvas ScreenSpaceOverlay olduğundan UI bu efektten etkilenmez.
+                var venueCameraData = venueCamera.GetComponent<UniversalAdditionalCameraData>();
+                if (venueCameraData == null)
+                    venueCameraData = venueCamera.gameObject.AddComponent<UniversalAdditionalCameraData>();
+                venueCameraData.renderType = CameraRenderType.Base;
+                venueCameraData.renderPostProcessing = true;
             }
 
             // bgd_* artık mekân zemini değil yalnız dış/atmosfer arka planı:
@@ -184,6 +197,23 @@ namespace HouseEdge.Editor
             BuildVenueAtmosphere(ctx, scene, canvas); // RP-5: ışıklar, vinyet, strobe, HUD pop/coin, ses eşlemesi
             // FIX-7: toast z-sırası çalışma anında ToastView.ApplySiblingOrder ile
             // yönetilir (sol sütunda PLAN panelinin altında, modal şeridinde üstte).
+        }
+
+        // HE-18 (M12): Global Light 2D tabanı yalnız Venue sahnesine uygulanır;
+        // değerler TierLightRig ile tek kaynaktan (TierLightPalette T1 profili) okunur.
+        private static void ApplyVenueGlobalLight(Scene scene)
+        {
+            TierLightProfile tier1 = TierLightPalette.For(AtmosphereSceneKind.Tier1);
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].name != "Global Light 2D") continue;
+                Light2D light = roots[i].GetComponent<Light2D>();
+                if (light == null) continue;
+                light.lightType = Light2D.LightType.Global;
+                light.color = tier1.GlobalColor;
+                light.intensity = tier1.GlobalIntensity;
+            }
         }
 
         // RP-1: rom_* oda karo seti sprite'larını VenueRoomRenderer'a bağlar
