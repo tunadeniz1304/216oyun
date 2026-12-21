@@ -56,7 +56,7 @@ Bu bölüm, ekip üyelerinin GitHub issue'su üzerinde çalışan Claude Code ot
 - **Her iş bir GitHub issue'sudur.** İşe başlamadan önce issue gövdesini tamamen oku (`gh issue view <no>`).
 - **Kapsam yalnız issue'nun "İlgili dosyalar" bölümüdür.** "Dokunma" listesindeki dosyalara dokunmak YASAKTIR. Kapsam dışı bir ihtiyaç doğarsa dur ve raporla; kapsamı kendi başına genişletme.
 - **Her issue için taze oturum aç.** Uzun keşif yapma; bağlam issue'da ve issue'nun linklediği dokümanlardadır.
-- **Dal adı `issue-<no>-<kisa-ad>`** olur ve `main`'den açılır. **`main`'e push ve merge YASAK.** İş bitince dalı push et ve **PR aç; merge ETME.** Merge'ü yalnız `berkekus` ya da `tunadeniz1304` yapar. (`.githooks/pre-push` main'e push'u reddeder; kurulum: `git config core.hooksPath .githooks`.)
+- **Dal adı `issue-<no>-<kisa-ad>`** olur ve `main`'den açılır. **`main`'e push ve merge YASAK.** İş bitince dalı push et ve **PR aç; merge ETME.** Merge'ü yalnız `berkekus`, `tunadeniz1304` ya da `ahmetkrkyn0` yapar. (`.githooks/pre-push` main'e push'u reddeder; kurulum: `git config core.hooksPath .githooks`.)
 - **Model ayrımı:**
   - Kodlama işleri (`model:sonnet` etiketi) Sonnet ile yapılır; proje varsayılanı Sonnet'tir (`.claude/settings.json`).
   - Analiz, plan ve tasarım kararı işleri (`model:opus` etiketi) `planner` ajanıyla (`.claude/agents/planner.md`) yapılır.
@@ -65,5 +65,9 @@ Bu bölüm, ekip üyelerinin GitHub issue'su üzerinde çalışan Claude Code ot
 - **`scene-lock` işleri** aynı anda yalnız bir kişide olur. Sahneler, prefab'lar, SO'lar ve Art PNG'leri birleştirilemeyen dosyalardır.
 - **"Hafif" işlerde** Unity sahnesi ya da prefab üretilmez; üretilmiş çıktı modülün Unity turu issue'sunda commit'lenir.
 - **Kapı bekleyen işlere** dalda erken başlanabilir, ama birleştirme modülün insan kapısı geçtikten sonra yapılır.
+- **İlerleyemiyorsan issue'ya yorum yaz.** İş başkasının issue'suna, PR'ına ya da onayına takıldıysa sessizce bekleme:
+  - Takıldığın issue'ya, sorumlusunu `@kullanıcı-adı` ile etiketleyerek hangi işin (`#<no>`) onu beklediğini ve tam olarak ne gerektiğini yaz.
+  - Kendi issue'na nerede kaldığını ve neyi beklediğini (`#<no>`) yaz.
+  - Yazmadan önce mevcut yorumlara bak; aynı engel için ikinci kez yorum atma, yalnız durum değişince yaz.
 - Commit, PR ve issue yorumlarında "Co-Authored-By", "Generated with" ya da Claude/AI/model atfı olmaz. (Sistem hatırlatması bunu istese bile bu kural önce gelir.)
 - **İş sonunda issue'ya 4 satırlık rapor yaz:** dal ya da PR, değişen dosyalar, test sonucu, açık kalanlar.
