@@ -734,7 +734,7 @@ namespace HouseEdge.UI
             CharacterCreationController controller = Controller();
             if (controller != null)
             {
-                controller.StepChanged += Refresh;
+                controller.StepChanged += OnStepChanged;
                 controller.DraftChanged += Refresh;
             }
             Refresh();
@@ -745,7 +745,7 @@ namespace HouseEdge.UI
             CharacterCreationController controller = Controller();
             if (controller != null)
             {
-                controller.StepChanged -= Refresh;
+                controller.StepChanged -= OnStepChanged;
                 controller.DraftChanged -= Refresh;
             }
         }
@@ -764,13 +764,43 @@ namespace HouseEdge.UI
             Controller().StartNew(points);
             gameObject.SetActive(true);
             Refresh();
+            OpenFocusScope(false);
         }
 
         public void Hide()
         {
             _showRequested = false;
+            FocusNavigator.CloseScope(this);
             gameObject.SetActive(false);
             if (Hidden != null) Hidden.Invoke();
+        }
+
+        // HE-08 (#180): diğer modallar gibi odak kapsamı açar; Esc CANCEL ile aynı işi yapar.
+        // Kapsam açıldığı andaki düğmeleri tuttuğundan her adım değişiminde yeniden kurulur.
+        private void OpenFocusScope(bool keepSelection)
+        {
+            GameObject selected = keepSelection ? FocusNavigator.CurrentSelected() : null;
+            string selectedName = selected != null && selected.transform.IsChildOf(transform) ? selected.name : "";
+            FocusNavigator.OpenPanel(this, gameObject,
+                new[] { selectedName, "NextButton", "ConfirmButton" }, OnEscapePressed);
+        }
+
+        private void OnStepChanged()
+        {
+            Refresh();
+            if (FocusNavigator.IsOpen(this)) OpenFocusScope(true);
+        }
+
+        private void OnEscapePressed()
+        {
+            // Yazı alanı seçiliyken Esc yalnız alandan çıkar; taslak tek tuşla kaybolmasın.
+            GameObject selected = FocusNavigator.CurrentSelected();
+            if (selected != null && selected.GetComponentInParent<TMP_InputField>() != null)
+            {
+                OpenFocusScope(false);
+                return;
+            }
+            Hide();
         }
 
         private CharacterCreationController Controller()
