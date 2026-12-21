@@ -92,6 +92,87 @@ namespace HouseEdge.Tests.UXDEF
             Assert.AreEqual(ItemPlacementView.GhostHintText, PlacementGhostHintLayout.HintText);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PlacementGhost_SpritePreservesDetailAndStatusHue(bool valid)
+        {
+            Color tint = ItemPlacementView.GhostSpriteTint(valid);
+            Assert.That(Mathf.Min(tint.r, tint.g, tint.b), Is.GreaterThanOrEqualTo(0.8f));
+            Assert.That(tint.a, Is.InRange(0.85f, 0.99f), "eşya belirgin ve hâlâ yarı saydam");
+            Assert.Greater(valid ? tint.g : tint.r, valid ? tint.r : tint.g);
+        }
+
+        [Test]
+        public void PlacementGhost_HintContentStaysFixedInScreenSpaceCamera()
+        {
+            var cameraObject = new GameObject("PlacementCamera", typeof(Camera));
+            var hint = new GameObject("GhostHint", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var canvas = hint.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.WorldSpace;
+                PlacementGhostHintLayout.ApplyHintRect(hint.GetComponent<RectTransform>(), 1f);
+                var pill = new GameObject("Pill", typeof(RectTransform)).GetComponent<RectTransform>();
+                var label = new GameObject("Label", typeof(RectTransform)).GetComponent<RectTransform>();
+                pill.SetParent(hint.transform, false);
+                label.SetParent(hint.transform, false);
+                PlacementGhostHintLayout.ApplyHintContent(pill, label);
+
+                canvas.worldCamera = cameraObject.GetComponent<Camera>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                Canvas.ForceUpdateCanvases();
+
+                foreach (var child in new[] { pill, label })
+                {
+                    Assert.AreEqual(Vector2.one * 0.5f, child.anchorMin);
+                    Assert.AreEqual(child.anchorMin, child.anchorMax);
+                    Assert.AreEqual(Vector2.zero, child.anchoredPosition);
+                }
+                Assert.AreEqual(new Vector2(420f, 42f), pill.rect.size);
+                Assert.AreEqual(new Vector2(388f, 34f), label.rect.size);
+            }
+            finally
+            {
+                Object.DestroyImmediate(hint);
+                Object.DestroyImmediate(cameraObject);
+            }
+        }
+
+        [TestCase(16f, 9f, 5f)]
+        [TestCase(4f, 3f, 8f)]
+        [TestCase(21f, 9f, 3f)]
+        public void PlacementGhost_WorldHintWaitsForCameraAndStaysInsideReferenceArea(
+            float width, float height, float orthoSize)
+        {
+            var cameraObject = new GameObject("PlacementCamera", typeof(Camera));
+            var hintObject = new GameObject("GhostHint", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var camera = cameraObject.GetComponent<Camera>();
+                camera.orthographic = true;
+                camera.orthographicSize = orthoSize;
+                camera.aspect = width / height;
+                camera.transform.position = new Vector3(0f, 0f, -10f);
+                hintObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                var hint = hintObject.GetComponent<RectTransform>();
+                PlacementGhostHintLayout.PositionWorldHint(hint, null, Vector3.zero);
+                Assert.IsFalse(hintObject.activeSelf, "ölçeksiz ipucu sahneyi kapatmamalı");
+
+                PlacementGhostHintLayout.PositionWorldHint(hint, camera, Vector3.zero);
+                Assert.IsTrue(hintObject.activeSelf);
+                var corners = new Vector3[4];
+                hint.GetWorldCorners(corners);
+                Vector3 size = camera.WorldToViewportPoint(corners[2]) - camera.WorldToViewportPoint(corners[0]);
+                Assert.That(size.x, Is.InRange(0.1f, 0.22f), "420 / 1920 genişlik sınırı");
+                Assert.That(size.y, Is.InRange(0.02f, 0.04f), "42 / 1080 yükseklik sınırı");
+            }
+            finally
+            {
+                Object.DestroyImmediate(hintObject);
+                Object.DestroyImmediate(cameraObject);
+            }
+        }
+
         [Test]
         public void PlacementGhost_FirstValidCellIsInsideRoomAndSkipsTrashAndOccupancy()
         {

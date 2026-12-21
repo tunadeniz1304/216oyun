@@ -161,6 +161,13 @@ namespace HouseEdge.UI
             return valid ? GhostValidColor : GhostInvalidColor;
         }
 
+        // HE-25: SpriteRenderer dokunun RGB'sini tint ile çarpar. Durum rengini
+        // hafifçe karıştır, doygun yeşil/kırmızıyı hücre ve çerçevede koru.
+        public static Color GhostSpriteTint(bool valid)
+        {
+            return Color.Lerp(Color.white, GhostTint(valid), 0.20f);
+        }
+
         /// <summary>Ayak izi hücre dolgusu (aynı renk ailesi, daha düşük alfa).</summary>
         public static Color GhostCellColor(bool valid)
         {
