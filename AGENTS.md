@@ -56,7 +56,7 @@ Bu bölüm, ekip üyelerinin GitHub issue'su üzerinde çalışan Claude Code ot
 - **Her iş bir GitHub issue'sudur.** İşe başlamadan önce issue gövdesini tamamen oku (`gh issue view <no>`).
 - **Kapsam yalnız issue'nun "İlgili dosyalar" bölümüdür.** "Dokunma" listesindeki dosyalara dokunmak YASAKTIR. Kapsam dışı bir ihtiyaç doğarsa dur ve raporla; kapsamı kendi başına genişletme.
 - **Her issue için taze oturum aç.** Uzun keşif yapma; bağlam issue'da ve issue'nun linklediği dokümanlardadır.
-- **Dal adı `issue-<no>-<kisa-ad>`** olur ve `main`'den açılır. **`main`'e push ve merge YASAK.** İş bitince dalı push et ve **PR aç; merge ETME.** Merge'ü yalnız `berkekus` ya da `tunadeniz1304` yapar. (`.githooks/pre-push` main'e push'u reddeder; kurulum: `git config core.hooksPath .githooks`.)
+- **Dal adı `issue-<no>-<kisa-ad>`** olur ve `main`'den açılır. **`main`'e push ve merge YASAK.** İş bitince dalı push et ve **PR aç; merge ETME.** Merge'ü yalnız `berkekus`, `tunadeniz1304` ya da `ahmetkrkyn0` yapar. (`.githooks/pre-push` main'e push'u reddeder; kurulum: `git config core.hooksPath .githooks`.)
 - **Model ayrımı:**
   - Kodlama işleri (`model:sonnet` etiketi) Sonnet ile yapılır; proje varsayılanı Sonnet'tir (`.claude/settings.json`).
   - Analiz, plan ve tasarım kararı işleri (`model:opus` etiketi) `planner` ajanıyla (`.claude/agents/planner.md`) yapılır.
