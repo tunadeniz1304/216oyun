@@ -343,27 +343,25 @@ namespace HouseEdge.Tests.RP1
         [Test]
         public void AmbientGuest_ScaleFollowsWorldScale()
         {
+            // Aynı controller üzerinde ölçek canlı değişir: düzeltme (Changed aboneliği + yeniden kurulum)
+            // olmadan ambient misafir eski boyutta kalır ve bu test kırılır (HE-23 kök neden).
             VenueNightSnapshot snapshot = AmbientSnapshot();
             var state = new GameState { CurrentMode = NightMode.Venue, NightNumber = 6, CurrentPhase = NightPhase.Plan };
 
             VenueWorldScale.Override = 1f;
-            VenueCrowdController first = NewHeadlessController(snapshot);
-            first.TickNightLifecycle(state);
+            VenueCrowdController controller = NewHeadlessController(snapshot);
+            controller.TickNightLifecycle(state);
             List<Transform> atOne = AmbientGuests();
             Assert.IsNotEmpty(atOne, "plan fazında ambient misafir görünmeli");
             float baseScale = atOne[0].localScale.y;
             Assert.Greater(baseScale, 0f);
 
-            Object.DestroyImmediate(GameObject.Find("VenueCrowdRoot"));
-            Object.DestroyImmediate(_host);
-
             VenueWorldScale.Override = 0.7f;
-            VenueCrowdController second = NewHeadlessController(snapshot);
-            second.TickNightLifecycle(state);
+            controller.TickNightLifecycle(state);
             List<Transform> atSeventy = AmbientGuests();
             Assert.IsNotEmpty(atSeventy);
             Assert.AreEqual(baseScale * 0.7f, atSeventy[0].localScale.y, Tol,
-                "ambient misafir boyu dünya ölçeğiyle orantılı olmalı");
+                "ambient misafir boyu, ölçek canlı değişince de dünya ölçeğiyle orantılı olmalı");
         }
     }
 }
