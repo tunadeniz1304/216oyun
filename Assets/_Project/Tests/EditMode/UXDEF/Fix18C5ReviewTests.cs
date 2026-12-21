@@ -434,8 +434,9 @@ namespace HouseEdge.Tests.UXDEF
 
             var expected = new Dictionary<string, int[]>
             {
-                // BAL18-05: Rulet/Blackjack MinTier 1->2 smoke diag (T1 gerçek katalog
-                // tıklaması) bağımlılığı nedeniyle ertelendi; Barbut BALANCE §4'te 1.
+                // HE-41 (D-30 C): slot, wheel, roulette, blackjack MinTier 2 (ItemCatalogDefaults).
+                // SO'lar #218 (HE-46) Unity turunda yeniden üretilene kadar 1 kalır; bu satırlar
+                // için 1 ya da 2 kabul edilir (aşağıda d30Items). Barbut BALANCE §4'te 1.
                 { "street_craps_table", new[] { 1200, 0, 1 } },
                 { "slot_machine", new[] { 1000, 45, 1 } },
                 { "wheel_of_fortune", new[] { 2200, 5, 1 } },
@@ -448,13 +449,17 @@ namespace HouseEdge.Tests.UXDEF
                 { "video_poker_machine", new[] { 900, 15, 3 } }
             };
             List<ItemCatalogEntry> defaults = ItemCatalogDefaults.CreateAll();
+            var d30Items = new HashSet<string> { "slot_machine", "wheel_of_fortune", "roulette_table", "blackjack_table" };
             foreach (var pair in expected)
             {
                 ItemDefinitionData item;
                 Assert.IsTrue(catalog.TryGetItem(pair.Key, out item), pair.Key + " katalogda olmali");
                 Assert.AreEqual(pair.Value[0], item.PriceStandard, pair.Key + " fiyat");
                 Assert.AreEqual(pair.Value[1], item.NightlyUpkeep, pair.Key + " gider");
-                Assert.AreEqual(pair.Value[2], item.MinTier, pair.Key + " MinTier");
+                if (d30Items.Contains(pair.Key))
+                    Assert.That(item.MinTier, Is.EqualTo(1).Or.EqualTo(2), pair.Key + " MinTier (HE-41: SO #218'e kadar 1, sonra 2)");
+                else
+                    Assert.AreEqual(pair.Value[2], item.MinTier, pair.Key + " MinTier");
                 ItemCatalogEntry entry = defaults.Find(e => e.Data.Id == pair.Key);
                 Assert.IsNotNull(entry, pair.Key + " ItemCatalogDefaults");
                 Assert.AreEqual(item.PriceStandard, entry.Data.PriceStandard, pair.Key + " generator fiyat senkronu");

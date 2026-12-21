@@ -97,7 +97,7 @@ GameObject'i). Blackjack yuvaları (`ClearSlots`, satır 850-856) zaten doğru d
 
 İki kare de başlıkta yazan oyunu göstermiyor; koltuk kapısı (H-11) tür geçişini engelliyor:
 
-- Resmi koşu günlüğü: `placements=2` (yalnız Hi-Lo masası + slot makinesi yerleştirildi),
+- Resmi koşu günlüğü: `placements=2` (yalnız Hi-Lo masası + slot makinesi yerleştirildi; HE-41 sonrası T1'de slot MinTier 2 olduğundan beklenen değer `placements=1`),
   `roulette seat gate: buttonInteractable=False gated=True`. `SelectKind`
   (`MiniGamePlayerHost.cs:959-980`) koltuksuz türde başlık/içeriği korur; sürücü ardından
   Start'a bastığı için karede Hi-Lo oturumu görünür: başlık `STREET HI-LO MINI-GAME`,

@@ -148,7 +148,7 @@ namespace HouseEdge.Tests.WP3
             var definition = MiniGameDefaults.Wheel();
             Assert.That(definition.Kind, Is.EqualTo(GameKind.Wheel));
             Assert.That(definition.Id, Is.EqualTo("wheel_of_fortune"));
-            Assert.That(definition.MinTier, Is.EqualTo(1));
+            Assert.That(definition.MinTier, Is.EqualTo(2));
             Assert.That(definition.DefaultRtp, Is.EqualTo(0.90f).Within(1e-6));
             Assert.That(definition.WheelSlices.Count, Is.EqualTo(20));
             Assert.That(WheelMath.BaseRtp(definition.WheelSlices), Is.EqualTo(0.90f).Within(1e-6));
