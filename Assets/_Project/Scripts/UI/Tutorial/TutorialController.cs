@@ -79,7 +79,7 @@ namespace HouseEdge.UI
         /// <summary>
         /// FIX-11: mekân plan/gece bağlamına göre kısa gövde metnini çözer. Durum
         /// (masa var mı, krupiye atandı mı) yoksa faz varsayılanına düşer; sonuç
-        /// her zaman boş olmayan kısa bir cümledir (kart 94 px, tek satır).
+        /// her zaman boş olmayan kısa bir cümledir.
         /// </summary>
         public static string ResolveVenueHintBody(string stepId, NightPhase phase,
             bool hasPlacedTable, bool hasTableWithDealer, string stepText = null)
@@ -564,7 +564,6 @@ namespace HouseEdge.UI
                 ResolveBubbleText(sceneName, step, phase, out body, out hint, out venueCompact);
             }
             bool hasText = !string.IsNullOrEmpty(body) || !string.IsNullOrEmpty(hint);
-            bool compactDismissible = false;
             bool disabledInSettings = IsDisabledInSettings;
             bool show = ShouldShowBubble(approvedScene, hasStep,
                 _tutorial != null && _tutorial.IsComplete, disabledInSettings, enabled, blocking, hasText);
@@ -579,6 +578,12 @@ namespace HouseEdge.UI
                 _portraitImage.color = portrait != null ? Color.white : UiTheme.Gold400;
             }
             if (_portraitFallbackText != null) _portraitFallbackText.gameObject.SetActive(portrait == null);
+            ApplyBubbleContent(step, venueCompact, body, hint);
+        }
+
+        private void ApplyBubbleContent(NecmiTutorialStep step, bool venueCompact, string body, string hint)
+        {
+            const bool compactDismissible = false;
             UiLookup.SetText(_bodyText, body);
             UiLookup.SetText(_hintText, hint);
             if (_hintText != null) _hintText.gameObject.SetActive(!venueCompact && !string.IsNullOrEmpty(hint));
@@ -651,12 +656,18 @@ namespace HouseEdge.UI
             TextMeshProUGUI nameText = _nameRect != null ? _nameRect.GetComponent<TextMeshProUGUI>() : null;
             if (venueCompact)
             {
-                // FIX-11 (r10): mekân bağlam kartı — 560 genişlik, yükseklik içerikle
-                // 94–130 px (1–3 satır × 18 px gövde). Kartın boş alanı yok; metin yoksa
-                // RefreshBubble kartı zaten tamamen gizler. Portre solda, ad üstte,
-                // gövde 460 px sütunda, SKIP/GOT IT sağ üstte.
+                // HE-24: Ad ve eylem aynı satırda. Gövde düğmenin altından başlar,
+                // böylece HudLayout'un 460 px genişlik için satır hesabı korunur.
+                const float padding = 8f;
+                const float rowGap = 4f;
+                const float nameHeight = 22f;
                 float width = HudLayout.TutorialVenueBubbleWidth;
-                float height = HudLayout.TutorialVenueBubbleHeightFor(body ?? "");
+                float bodyTop = padding + CompactButtonHeight + rowGap;
+                float linesHeight = HudLayout.TutorialVenueLineCount(body) * HudLayout.TutorialVenueLineHeight;
+                float height = Mathf.Clamp(bodyTop + linesHeight + padding,
+                    HudLayout.TutorialVenueBubbleMinHeight, HudLayout.TutorialVenueBubbleMaxHeight);
+                Vector2 actionPos = new Vector2(width - 12f - CompactButtonWidth,
+                    height - padding - CompactButtonHeight);
                 _bubbleRect.anchoredPosition = new Vector2(HudLayout.TutorialVenueBubbleLeft, HudLayout.TutorialVenueBubbleBottom);
                 _bubbleRect.sizeDelta = new Vector2(width, height);
                 float portraitHeight = Mathf.Min(78f, height - 16f);
@@ -664,27 +675,25 @@ namespace HouseEdge.UI
                     Place(_portraitRect, new Vector2(10f, (height - portraitHeight) * 0.5f), new Vector2(62f, portraitHeight));
                 if (_nameRect != null)
                 {
-                    Place(_nameRect, new Vector2(88f, height - 8f - 22f), new Vector2(300f, 22f));
+                    float nameY = actionPos.y + (CompactButtonHeight - nameHeight) * 0.5f;
+                    Place(_nameRect, new Vector2(88f, nameY), new Vector2(300f, nameHeight));
                     if (nameText != null) nameText.fontSize = 18f;
                 }
                 if (_bodyText != null)
                 {
-                    float bodyTop = 34f;
-                    float bodyHeight = Mathf.Max(22f, height - bodyTop - 8f);
-                    Place(_bodyText.rectTransform, new Vector2(88f, 8f), new Vector2(width - 88f - 12f, bodyHeight));
-                    _bodyText.enableAutoSizing = false;
+                    float bodyHeight = height - bodyTop - padding;
+                    Place(_bodyText.rectTransform, new Vector2(88f, padding), new Vector2(width - 88f - 12f, bodyHeight));
+                    _bodyText.enableAutoSizing = true;
                     _bodyText.fontSize = HudLayout.TutorialVenueBodyFontSize;
                     _bodyText.fontSizeMax = HudLayout.TutorialVenueBodyFontSize;
-                    _bodyText.fontSizeMin = HudLayout.TutorialVenueBodyFontSize;
+                    _bodyText.fontSizeMin = 16f;
                     _bodyText.lineSpacing = -4f;
                     _bodyText.maxVisibleLines = BodyMaxVisibleLines;
                     _bodyText.textWrappingMode = TextWrappingModes.Normal;
-                    _bodyText.overflowMode = TextOverflowModes.Ellipsis;
+                    _bodyText.overflowMode = TextOverflowModes.Overflow;
                     _bodyText.color = UiTheme.Ink900;
                 }
                 if (_hintRect != null) Place(_hintRect, new Vector2(88f, 4f), new Vector2(1f, 1f));
-                Vector2 actionPos = new Vector2(width - 12f - CompactButtonWidth,
-                    height - 8f - CompactButtonHeight);
                 if (_nextRect != null)
                 {
                     Place(_nextRect, actionPos, new Vector2(CompactButtonWidth, CompactButtonHeight));
