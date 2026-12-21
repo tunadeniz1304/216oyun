@@ -270,6 +270,10 @@ namespace HouseEdge.UI
 
         private static void TrapBackground(ModalFocusScope scope)
         {
+            // Sahnesi henuz yuklenmemis kapsamda (Awake/Bind sirasi) kilitleme:
+            // kapsam sceneLoaded'da siliniyor; kilidi geri acmak panellerin yazdigi
+            // mesru interactable degerlerini ezerdi. Root yoksa da kilitlenecek sey yok.
+            if (scope == null || scope.Root == null || !scope.Root.scene.isLoaded) return;
             Selectable[] all = UnityEngine.Object.FindObjectsByType<Selectable>(
                 FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             for (int i = 0; i < all.Length; i++)
@@ -591,15 +595,14 @@ namespace HouseEdge.UI
             return false;
         }
 
-        /// <summary>Sahne degisiminde (yeni sahne yuklenirken) kapsam yigitini temizler.</summary>
+        /// <summary>Sahne degisiminde (yeni sahne yuklenirken) kilitleri geri acar ve yigini temizler.</summary>
         public static void ResetScopesForSceneChange()
         {
             for (int i = Scopes.Count - 1; i >= 0; i--)
             {
                 ModalFocusScope scope = Scopes[i];
                 scope.Closed = true;
-                scope.Trapped.Clear();
-                scope.TrappedOriginal.Clear();
+                RestoreTrapped(scope);
             }
             Scopes.Clear();
             _escapeFrame = -1;

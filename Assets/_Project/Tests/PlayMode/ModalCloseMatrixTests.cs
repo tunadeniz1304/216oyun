@@ -148,6 +148,99 @@ namespace HouseEdge.Tests.PlayMode
         }
 
         // ------------------------------------------------------------
+        // R1-02: Venue açılışında arka plan kilidi regresyonu
+        // ------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator VenueLoaded_NoPanelOpened_BackgroundButtonsInteractableAndBuildActionsFollowSelection()
+        {
+            yield return PlayModeTestSupport.LoadScene("Venue");
+            yield return PlayModeTestSupport.WaitFrames(2);
+
+            var failures = new List<string>();
+            StaffPanel staff = PlayModeTestSupport.FindInScene<StaffPanel>();
+            WardrobeShopPanel wardrobe = PlayModeTestSupport.FindInScene<WardrobeShopPanel>();
+            VenueSideChrome sideChrome = PlayModeTestSupport.FindInScene<VenueSideChrome>();
+            PlanPanelController plan = PlayModeTestSupport.FindInScene<PlanPanelController>();
+            PlacementModeController placement = PlayModeTestSupport.FindInScene<PlacementModeController>();
+
+            if (placement == null)
+            {
+                failures.Add("PlacementModeController bulunamadı; seçim yok durumu doğrulanamadı.");
+            }
+            else if (placement.Mode != PlacementInteractionMode.None)
+            {
+                failures.Add("Venue açılışında seçim yok bekleniyordu; PlacementModeController.Mode="
+                    + placement.Mode + ".");
+            }
+
+            string staffRoot = staff != null
+                ? PlayModeTestSupport.HierarchyPath(staff.transform)
+                : "Canvas/StaffPanel";
+            string wardrobeRoot = wardrobe != null
+                ? PlayModeTestSupport.HierarchyPath(wardrobe.transform)
+                : "Canvas/WardrobeShopPanel";
+            string sideRoot = sideChrome != null
+                ? PlayModeTestSupport.HierarchyPath(sideChrome.transform)
+                : "Canvas/HudPanel/" + VenueSideChrome.RootName;
+            string planRoot = plan != null
+                ? PlayModeTestSupport.HierarchyPath(plan.transform)
+                : "Canvas/PlanPanel";
+
+            if (sideChrome == null)
+                failures.Add("VenueSideChrome bulunamadı: '" + sideRoot + "' kapsayıcısı yok.");
+
+            ExpectInteractable(staffRoot + "/StaffPanel/CloseButton", true, failures);
+            ExpectInteractable(wardrobeRoot + "/ShopPanel/CloseButton", true, failures);
+            ExpectInteractable(sideRoot + "/" + VenueChromeVisibility.StaffButtonName, true, failures);
+            ExpectInteractable(sideRoot + "/" + VenueChromeVisibility.WardrobeButtonName, true, failures);
+            ExpectInteractable(planRoot + "/BuildActionBar/BuildRotateButton", false, failures);
+            ExpectInteractable(planRoot + "/BuildActionBar/BuildMoveButton", false, failures);
+            ExpectInteractable(planRoot + "/BuildActionBar/BuildSellButton", false, failures);
+            ExpectInteractable(planRoot + "/BuildActionBar/BuildDoneButton", true, failures);
+
+            if (failures.Count > 0)
+            {
+                var sb = new StringBuilder();
+                sb.AppendLine("Venue açılış regresyonu [Venue] — hiçbir panel açılmadan arka plan düğmeleri:");
+                for (int i = 0; i < failures.Count; i++)
+                {
+                    sb.AppendLine("- " + failures[i]);
+                }
+                Assert.Fail(sb.ToString());
+            }
+        }
+
+        private static Button FindButtonIncludingInactive(string hierarchyPath)
+        {
+            if (string.IsNullOrEmpty(hierarchyPath)) return null;
+            Button[] buttons = Object.FindObjectsByType<Button>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Button button = buttons[i];
+                if (button != null && PlayModeTestSupport.HierarchyPath(button.transform) == hierarchyPath)
+                    return button;
+            }
+            return null;
+        }
+
+        private static void ExpectInteractable(string hierarchyPath, bool expected, List<string> failures)
+        {
+            Button button = FindButtonIncludingInactive(hierarchyPath);
+            if (button == null)
+            {
+                failures.Add("düğme bulunamadı: '" + hierarchyPath + "'");
+                return;
+            }
+            if (button.interactable != expected)
+            {
+                failures.Add("'" + PlayModeTestSupport.HierarchyPath(button.transform)
+                    + "' interactable=" + button.interactable + " (beklenen " + expected + ")");
+            }
+        }
+
+        // ------------------------------------------------------------
         // Matris çekirdeği
         // ------------------------------------------------------------
 

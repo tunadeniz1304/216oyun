@@ -16,7 +16,7 @@ Kurallar `AGENTS.md` içindeki "Ekip çalışma kuralları (issue tabanlı)" bö
 4. **Claude'a hazır promptu ver** (aşağıda). Yeni oturum aç; önceki oturumu sürdürme.
 5. **Test et:** Issue'daki kabul kriterindeki komutları kendin çalıştır; sonucu not et.
 6. **Push et:** `git push -u origin issue-<no>-<kisa-ad>` (main'e push yasak, hook reddeder).
-7. **PR aç, merge ETME:** `gh pr create --fill` ve şablonu doldur (`Closes #<no>`). Issue'ya 4 satırlık rapor yaz: dal/PR, değişen dosyalar, test sonucu, açık kalanlar. Merge'ü yalnız `berkekus` ya da `tunadeniz1304` yapar.
+7. **PR aç, merge ETME:** `gh pr create --fill` ve şablonu doldur (`Closes #<no>`). Issue'ya 4 satırlık rapor yaz: dal/PR, değişen dosyalar, test sonucu, açık kalanlar. Merge'ü yalnız `berkekus`, `tunadeniz1304` ya da `ahmetkrkyn0` yapar.
 
 ### Hazır prompt
 

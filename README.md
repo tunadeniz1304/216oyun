@@ -310,6 +310,7 @@ python tools/art/generate_card_faces.py --check   # yalnızca doğrula
 ├── tools/placeholders/          # Eksik görseller için placeholder üretici
 ├── references/                  # 21 stil referans görseli; out/ gitignore'lıdır
 ├── art_inbox/                   # Görsel teslim kutusu (gitignore'lı)
+├── LICENSE                      # Tescilli lisans (tüm hakları saklıdır)
 ├── CREDITS.md                   # Üçüncü taraf varlık ve lisans kayıtları
 ├── AGENTS.md                    # Ajan çalışma kuralları
 └── README.md
@@ -353,7 +354,7 @@ Katkılar projenin gelişimine değer katar. Öneri veya hata bildirimi için is
 <a id="lisans"></a>
 ## Lisans
 
-Bu depoda açık kaynak lisans dosyası bulunmamaktadır; **tüm hakları saklıdır**. Üçüncü taraf varlıklar kendi lisanslarına tabidir ve kullanılanlar [`CREDITS.md`](CREDITS.md) dosyasında kayıt altına alınır (CC0, CC BY, SIL OFL vb.).
+Bu depo tescilli lisansla korunmaktadır; **tüm hakları saklıdır**. Lisans koşullarının tamamı depo kökündeki [`LICENSE`](LICENSE) dosyasında yer alır. Üçüncü taraf varlıklar kendi lisanslarına tabidir ve kullanılanlar [`CREDITS.md`](CREDITS.md) dosyasında kayıt altına alınır (CC0, CC BY, SIL OFL vb.); bu lisans onların lisanslarının yerine geçmez.
 
 House Edge kurgusal bir oyundur; gerçek para, bahis veya kumar hizmeti sunmaz, gerçek kumarı teşvik etmez. Oyundaki mekânlar, karakterler ve olaylar tamamen hayal ürünüdür.
 

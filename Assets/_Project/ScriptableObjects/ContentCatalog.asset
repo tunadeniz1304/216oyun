@@ -5183,21 +5183,6 @@ MonoBehaviour:
     RequiredFlagValue: 0
     HasRequiredFlag: 0
   milestones:
-  - Id: first_venue
-    DisplayNameEn: Back Room Owner
-    DescriptionEn: Buy your first venue.
-    Metric: 13
-    Threshold: 1
-    LowerIsBetter: 0
-    RequiredTier: 0
-    Wave: 1
-    IsSequential: 1
-    RewardKind: 6
-    RewardCash: 0
-    RewardCommissionerRelation: 0
-    RewardAttributePoints: 0
-    RewardFeatureId: 
-    RewardTitleId: title_back_room_owner
   - Id: first_renovation
     DisplayNameEn: Fixer-Upper
     DescriptionEn: Clean up and complete your first renovation.

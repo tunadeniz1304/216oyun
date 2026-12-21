@@ -23,4 +23,4 @@ Closes #
 
 - [ ] "Dokunma" listesindeki dosyalara dokunulmadı
 - [ ] Commit/PR/yorumlarda "Co-Authored-By", "Generated with" ya da AI/model atfı yok
-- [ ] main'e push yapılmadı; bu PR'ı merge etmedim (merge'ü `berkekus` ya da `tunadeniz1304` yapar)
+- [ ] main'e push yapılmadı; bu PR'ı merge etmedim (merge'ü `berkekus`, `tunadeniz1304` ya da `ahmetkrkyn0` yapar)
