@@ -345,6 +345,13 @@ namespace HouseEdge.UI
         private static readonly Dictionary<string, List<NightNetPoint>> NightHistories =
             new Dictionary<string, List<NightNetPoint>>();
 
+        // Domain Reload kapalıyken geçmişler Play oturumları arasında birikmesin.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            NightHistories.Clear();
+        }
+
         // UI-G4 juice düğümleri (çalışma anında bir kez kurulur, prefab'a yazılmaz).
         private JuiceCountUp _netCountUp;
         private JuiceOutlinePulse _netOutlinePulse;

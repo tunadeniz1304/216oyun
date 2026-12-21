@@ -18,6 +18,13 @@ namespace HouseEdge.UI
         // yazilir; sonra bosuna tarama yapilmaz.
         private static bool _needsRestore;
 
+        // Domain Reload kapalıyken bayrak önceki Play oturumundan taşınmasın.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _needsRestore = false;
+        }
+
         private void OnEnable()
         {
             A11ySettings.Changed -= Refresh;

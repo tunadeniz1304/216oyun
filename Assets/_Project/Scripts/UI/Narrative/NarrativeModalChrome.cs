@@ -28,6 +28,14 @@ namespace HouseEdge.UI
         {
             _consumedFrame = -1;
         }
+
+        // Domain Reload kapalıyken önceki Play oturumundan kalan kare numarası
+        // taşınmasın.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Reset();
+        }
     }
 
     /// <summary>
