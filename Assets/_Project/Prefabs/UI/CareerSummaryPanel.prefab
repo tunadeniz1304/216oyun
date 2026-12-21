@@ -145,6 +145,7 @@ GameObject:
   - component: {fileID: 5817030624177091365}
   - component: {fileID: 7093283256002651289}
   - component: {fileID: 2057186014429405864}
+  - component: {fileID: 6284924633810139160}
   m_Layer: 0
   m_Name: MenuButton
   m_TagString: Untagged
@@ -280,6 +281,7 @@ GameObject:
   - component: {fileID: 5758734124261730396}
   - component: {fileID: 5472358669795184264}
   - component: {fileID: 8270713876800349439}
+  - component: {fileID: 1460469714858645403}
   m_Layer: 0
   m_Name: QuitButton
   m_TagString: Untagged
@@ -491,6 +493,7 @@ GameObject:
   - component: {fileID: 1155727158690037980}
   - component: {fileID: 22081157668170159}
   - component: {fileID: 8674494540159793699}
+  - component: {fileID: 2305012806645010734}
   m_Layer: 0
   m_Name: EndlessButton
   m_TagString: Untagged
@@ -1539,3 +1542,42 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &2305012806645010734
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2066832790717289817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &6284924633810139160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 387984761759319761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &1460469714858645403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1586330627053622746}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
