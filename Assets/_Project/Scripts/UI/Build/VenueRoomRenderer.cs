@@ -142,6 +142,8 @@ namespace HouseEdge.UI
         private bool _dirty = true;
         private bool _cameraSnapped;
         private bool _signatureReady;
+        // HE-76: cizilecek oda kumesi tamponu (Rebuild + UpdateCamera ayni kumeyi kullanir; kare basi alloc yok).
+        private VenueDrawnRoom[] _drawnRoomBuffer;
 
         // FIX-20 / VP9-32: Tier3 dekor onizleme secimi (state'e yazilmaz).
         private readonly Dictionary<string, Tier3DecorPreviewView> _previewViews =
@@ -423,26 +425,29 @@ namespace HouseEdge.UI
             VenueTier tier = VenueLayoutDefaults.NormalizeTier(venue.Tier);
             int tierNumber = (int)tier;
             VenueLayout layout = VenueLayoutDefaults.GetLayout(tier);
-            // HE-27: eski yolda cizilen icerik = cercevelenen icerik. Sahip olunmayan kabuk
-            // odalar yalniz gorunur dekoru varsa (FIX-26 Tier3 onizlemeleri / Tier2+ backdrop)
-            // cizilir; karar kamera cercevesiyle ayni kuraldan gelir (ShellSlotHasVisibleDecor).
+            // HE-27/HE-76: eski yolda cizilen icerik = cercevelenen + taban cerceveye sigan kabuklar.
+            // Sahip olunmayan kabuk odalar gorunur dekoru varsa (FIX-26 Tier3 onizlemeleri / Tier2+
+            // backdrop) veya taban odalarin cercevesine tümüyle sigiyorsa cizilir; kume tek kaynaktan
+            // (ResolveDrawnRooms) gelir, UpdateCamera ile ayni karar.
             Tier3DecorSpec[] tier3Decor = VenueLayoutDefaults.Tier3DefaultDecor();
             VenueBackdropDecorSpec[] backdropDecor = VenueDecorPlanner.SpecsForTests();
+            if (_drawnRoomBuffer == null || _drawnRoomBuffer.Length < layout.Rooms.Length)
+                _drawnRoomBuffer = new VenueDrawnRoom[layout.Rooms.Length];
+            int drawnCount = VenueLayoutDefaults.ResolveDrawnRooms(tier, venue.Rooms, tier3Decor,
+                backdropDecor, _drawnRoomBuffer);
             var ownedFlags = new bool[layout.Rooms.Length];
-            var effectiveRooms = new List<RoomLayout>(layout.Rooms.Length);
-            var drawnStates = new List<int>(layout.Rooms.Length);
-            var drawnWallTints = new List<Color>(layout.Rooms.Length);
-            for (int i = 0; i < layout.Rooms.Length; i++)
+            var effectiveRooms = new List<RoomLayout>(drawnCount);
+            var drawnStates = new List<int>(drawnCount);
+            var drawnWallTints = new List<Color>(drawnCount);
+            for (int i = 0; i < drawnCount; i++)
             {
-                RoomLayout slot = layout.Rooms[i];
-                RoomInstanceState owned = FindOwnedRoom(venue, slot.Kind);
-                bool isOwned = owned != null;
-                ownedFlags[i] = isOwned;
-                if (!isOwned && !VenueLayoutDefaults.ShellSlotHasVisibleDecor(tier, slot.Kind, slot.Width,
-                        slot.Height, tier3Decor, backdropDecor))
-                    continue;
-                int width = isOwned ? Mathf.Clamp(owned.GridWidth, 1, slot.Width) : slot.Width;
-                int height = isOwned ? Mathf.Clamp(owned.GridHeight, 1, slot.Height) : slot.Height;
+                VenueDrawnRoom drawn = _drawnRoomBuffer[i];
+                RoomLayout slot = drawn.Slot;
+                bool isOwned = drawn.IsOwned;
+                RoomInstanceState owned = drawn.OwnedRoom;
+                int width = drawn.Width;
+                int height = drawn.Height;
+                ownedFlags[drawn.SlotIndex] = isOwned;
                 int state = isOwned
                     ? RoomTileSet.RenovationState(RoomTileSet.RenovationLevel(owned, venue))
                     : RoomTileSet.StateDamaged;
@@ -511,18 +516,6 @@ namespace HouseEdge.UI
                 if (!ownedFlags[openings[i].RoomIndex]) continue;
                 PlaceEdgeOpening(openings[i], tierNumber, wallRuns);
             }
-        }
-
-        private static RoomInstanceState FindOwnedRoom(VenueInstanceState venue, RoomKind kind)
-        {
-            if (venue == null || venue.Rooms == null) return null;
-            for (int i = 0; i < venue.Rooms.Count; i++)
-            {
-                RoomInstanceState room = venue.Rooms[i];
-                if (room == null) continue;
-                if (VenueLayoutDefaults.ResolveRoomKind(room) == kind) return room;
-            }
-            return null;
         }
 
         private Sprite FloorSpriteFor(RoomKind kind, int tier)
@@ -1174,15 +1167,19 @@ namespace HouseEdge.UI
             PlanPanelController planPanel = PlanPanelController.Active;
             bool panelOpen = planPanel == null || planPanel.IsPanelExpanded;
             float aspect = _camera.aspect > 0.1f ? _camera.aspect : 16f / 9f;
-            // HE-27: eski yol de GridKit gibi yalnız çizilecek odaları çerçeveler: sahip
+            // HE-27/HE-76: eski yol de GridKit gibi yalnız çizilecek odaları çerçeveler: sahip
             // olunan odalar + görünür dekorlu kabuk odalar (FIX-26 Tier3 önizlemeleri /
-            // Tier2+ backdrop). M13-G sonrası tüm slotları çerçeveleyen eski yol T2
-            // odalarını ~%16 küçültüyordu; görünür içeriği olmayan kabuk odalar artık
-            // ne çizilir ne çerçevelenir. Spec listeleri sabit tablodur (alloc yok).
+            // Tier2+ backdrop) + taban çerçevesine sığan dekorsuz kabuklar. Küme tek kaynaktan
+            // (ResolveDrawnRooms) gelir; sığan kabuklar çerçeveye eklenmediği için ölçek değişmez.
+            // Spec listeleri sabit tablodur; çizim tamponu yeniden kullanılır (kare başı alloc yok).
+            VenueLayout framingLayout = VenueLayoutDefaults.GetLayout(tier);
+            if (_drawnRoomBuffer == null || _drawnRoomBuffer.Length < framingLayout.Rooms.Length)
+                _drawnRoomBuffer = new VenueDrawnRoom[framingLayout.Rooms.Length];
             VenueCameraFraming framing = _gridKitActive
                 ? VenueGridKitScene.ComputeFraming(tier, _gridKitRoom, aspect, panelOpen)
                 : VenueLayoutDefaults.ComputeOwnedCameraFraming(tier, venue != null ? venue.Rooms : null,
-                    aspect, panelOpen, VenueLayoutDefaults.Tier3DefaultDecor(), VenueDecorPlanner.SpecsForTests());
+                    aspect, panelOpen, VenueLayoutDefaults.Tier3DefaultDecor(), VenueDecorPlanner.SpecsForTests(),
+                    _drawnRoomBuffer);
             Vector3 target = new Vector3(framing.CenterX, framing.CenterY, _camera.transform.position.z);
             if (snap || !_cameraSnapped)
             {
