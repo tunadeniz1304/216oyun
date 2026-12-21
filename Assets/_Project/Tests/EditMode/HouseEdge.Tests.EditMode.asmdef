@@ -4,6 +4,7 @@
     "references": [
         "HouseEdge.Runtime",
         "HouseEdge.Editor",
+        "PrimeTween.Runtime",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",

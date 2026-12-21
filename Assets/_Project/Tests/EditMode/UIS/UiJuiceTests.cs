@@ -131,6 +131,51 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void RestScale_IsRecordedOnFirstCall_NotMidTweenScale()
+        {
+            _go = new GameObject("juice_rest");
+            _go.transform.localScale = new Vector3(2f, 2f, 1f);
+            Assert.AreEqual(new Vector3(2f, 2f, 1f), UiJuice.ResolveRestScale(_go.transform));
+            // Yarım kalmış tween ölçeği küçültmüş olsun (hızlı tekrar tıklama).
+            _go.transform.localScale = new Vector3(1.84f, 1.84f, 1f);
+            Assert.AreEqual(new Vector3(2f, 2f, 1f), UiJuice.ResolveRestScale(_go.transform),
+                "Taban ölçek ilk çağrıda sabitlenmeli");
+            UiJuice.ForgetRestScale(_go.transform);
+            Assert.AreEqual(new Vector3(1.84f, 1.84f, 1f), UiJuice.ResolveRestScale(_go.transform));
+        }
+
+        [Test]
+        public void RapidButtonPress_DoesNotShrinkButtonPermanently()
+        {
+            A11ySettings.ReduceMotion = true;
+            _go = new GameObject("juice_rapid");
+            _go.transform.localScale = new Vector3(1.5f, 1.5f, 1f);
+            UiJuice.ButtonPress(_go.transform);
+            for (int i = 0; i < 5; i++)
+            {
+                // Her tıklama arasında önceki basışın ortasında kalmış ölçek simüle edilir.
+                _go.transform.localScale = new Vector3(1.5f, 1.5f, 1f) * UiJuice.ButtonPressScale;
+                UiJuice.ButtonPress(_go.transform);
+                Assert.AreEqual(1.5f, _go.transform.localScale.x, Tol, "tıklama " + i);
+            }
+        }
+
+        [Test]
+        public void RapidPopIn_DoesNotCompoundShrink()
+        {
+            A11ySettings.ReduceMotion = true;
+            _go = new GameObject("juice_rapidpop");
+            _go.transform.localScale = new Vector3(1.5f, 1.5f, 1f);
+            UiJuice.PopIn(_go.transform);
+            for (int i = 0; i < 5; i++)
+            {
+                _go.transform.localScale = new Vector3(1.5f, 1.5f, 1f) * UiJuice.PanelOpenFromScale;
+                UiJuice.PopIn(_go.transform);
+                Assert.AreEqual(1.5f, _go.transform.localScale.x, Tol, "çağrı " + i);
+            }
+        }
+
+        [Test]
         public void NullTargets_AreSafe()
         {
             Assert.DoesNotThrow(() => UiJuice.ButtonPress(null));

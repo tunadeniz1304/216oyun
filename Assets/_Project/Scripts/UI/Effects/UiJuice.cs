@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using PrimeTween;
 using UnityEngine;
 
@@ -11,7 +12,10 @@ namespace HouseEdge.UI
     /// Süre/ölçek önerileri: docs/qa/GAME_FEEL_PX_STANDARD.md, docs/FEEL_PASS_TIER1.md.
     /// Reduce Motion (A11ySettings.ReduceMotion) açıkken hareket atlanır: çağrı hedefi anında
     /// son duruma getirir ve tween başlatmaz (geçersiz/default Tween döner). Unscaled zaman kullanılır.
-    /// Not: aynı hedefte çakışan çağrılar önceki tween'i durdurmaz; çağıran gerekirse kendisi durdurur.
+    /// Aynı hedefte yeni çağrı önceki tween'i durdurur (Tween.StopAll(onTarget)). Parametresiz ButtonPress/PopIn
+    /// dinlenme ölçeğini hedef için İLK çağrıda kaydeder ve sonraki çağrılarda onu kullanır; böylece hızlı
+    /// tekrar tıklamada yarım kalmış tween'in ölçeği taban sayılıp buton kalıcı küçülmez.
+    /// Hedefin ölçeği bilerek değiştirilirse ForgetRestScale(target) çağrılmalıdır.
     /// </summary>
     public static class UiJuice
     {
@@ -59,6 +63,40 @@ namespace HouseEdge.UI
             get { return A11ySettings.ReduceMotion; }
         }
 
+        // ---------------------------------------------------------------- dinlenme ölçeği
+        private static readonly Dictionary<Transform, Vector3> RestScales = new Dictionary<Transform, Vector3>();
+        private const int RestScalePruneThreshold = 64;
+
+        /// <summary>
+        /// Hedefin dinlenme ölçeğini döndürür; ilk çağrıda o anki ölçeği kaydeder, sonrakilerde kaydı kullanır.
+        /// </summary>
+        public static Vector3 ResolveRestScale(Transform target)
+        {
+            if (target == null) return Vector3.one;
+            Vector3 rest;
+            if (RestScales.TryGetValue(target, out rest)) return rest;
+            if (RestScales.Count >= RestScalePruneThreshold) PruneDestroyedRestScales();
+            rest = target.localScale;
+            RestScales[target] = rest;
+            return rest;
+        }
+
+        /// <summary>Kayıtlı dinlenme ölçeğini unutur; sonraki parametresiz çağrı yeni ölçeği kaydeder.</summary>
+        public static void ForgetRestScale(Transform target)
+        {
+            if (target != null) RestScales.Remove(target);
+        }
+
+        private static void PruneDestroyedRestScales()
+        {
+            var dead = new List<Transform>();
+            foreach (KeyValuePair<Transform, Vector3> pair in RestScales)
+            {
+                if (pair.Key == null) dead.Add(pair.Key);
+            }
+            for (int i = 0; i < dead.Count; i++) RestScales.Remove(dead[i]);
+        }
+
         // ---------------------------------------------------------------- API
 
         /// <summary>
@@ -68,6 +106,7 @@ namespace HouseEdge.UI
         public static Tween ButtonPress(Transform target, Vector3 restScale)
         {
             if (target == null) return default(Tween);
+            Tween.StopAll(onTarget: target);
             if (ReduceMotion)
             {
                 target.localScale = restScale;
@@ -86,10 +125,10 @@ namespace HouseEdge.UI
                 }, Ease.Linear, useUnscaledTime: true);
         }
 
-        /// <summary>Buton sıkışma + zıplama; dinlenme ölçeği hedefin o anki ölçeğidir.</summary>
+        /// <summary>Buton sıkışma + zıplama; dinlenme ölçeği hedefin ilk çağrıdaki ölçeğidir (ResolveRestScale).</summary>
         public static Tween ButtonPress(Transform target)
         {
-            return target == null ? default(Tween) : ButtonPress(target, target.localScale);
+            return target == null ? default(Tween) : ButtonPress(target, ResolveRestScale(target));
         }
 
         /// <summary>
@@ -99,6 +138,7 @@ namespace HouseEdge.UI
         public static Tween PopIn(Transform target, Vector3 restScale)
         {
             if (target == null) return default(Tween);
+            Tween.StopAll(onTarget: target);
             if (ReduceMotion)
             {
                 target.localScale = restScale;
@@ -113,10 +153,10 @@ namespace HouseEdge.UI
                 }, Ease.Linear, useUnscaledTime: true);
         }
 
-        /// <summary>Pop-in; dinlenme ölçeği hedefin o anki ölçeğidir.</summary>
+        /// <summary>Pop-in; dinlenme ölçeği hedefin ilk çağrıdaki ölçeğidir (ResolveRestScale).</summary>
         public static Tween PopIn(Transform target)
         {
-            return target == null ? default(Tween) : PopIn(target, target.localScale);
+            return target == null ? default(Tween) : PopIn(target, ResolveRestScale(target));
         }
 
         /// <summary>
