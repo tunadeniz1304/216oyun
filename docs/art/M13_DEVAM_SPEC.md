@@ -22,7 +22,7 @@ Her satırda öneri yazılıdır. İtiraz yoksa öneri geçerli olur.
 | K8 | Mekân arka planı (`VenueBackgroundView`) | Kit çizilirken **tek düz renk `#1C2A3B`**; tema ve basamak görselleri kullanılmaz. | Duvar ve zemin artık kitten geliyor; resimli arka plan ikinci bir oda gibi görünür ve kontrastı bozar. |
 | K9 | `rom_stage_curtain_a` isteği | **Kapatılsın.** | Sahne odasının hiçbir basamakta tam boy duvarı yok (§1.2), perde asılacak yer yok. `itm_stage_podium_decor_a` kadife perdeyi zaten içeriyor. |
 | K10 | `rom_wall_glass_t2_a`, `rom_wall_glass_t3_a` istekleri | **Kapatılsın.** Yerini kitteki camlı kapı alır (§1.5). | Aynı işi basamak başına ayrı görsel olmadan yapar. |
-| K11 | Odanın önünde duvar olsun mu? | **Seçim proje sahibinin; varsayılan A.** A: önde 0,50 wu alçak duvar. B: önü tamamen açık. Karşılaştırma §1.9'da. | MODULES (a) ve D-30 Ek 10 (g) bugün A'yı yazıyor. Ton referanslarından Car Town, Baking Life ve Cafe World ise B gibi. Kod ikisini tek bayrakla destekler, karar oynarken verilebilir. |
+| K11 | Odanın önünde duvar olsun mu? | **Karar verildi (2026-12-22): hayır, önü açık.** Yalnız iki arka duvar ve odalar arası 0,50 wu bölme çizilir. | Car Town, Baking Life ve Cafe World düzeni. Ön sıradaki eşya ve kişiler tam görünür. |
 | K12 | Kopuk oda satın alma | Oda satın almak için sahip olunan bir odaya **en az 2 hücre bitişik** olmak şart olsun (M04). | Oda sınırı içindeki olası durumların 2. basamakta 23/57'sinde, 3. basamakta 130/256'sında ana salona bağlanmayan oda kalıyor; müşteri oraya gidemez. 1. basamakta sorun yok. |
 
 ## 1. (a) Tüm odalar aynı kitle
@@ -32,7 +32,7 @@ Her satırda öneri yazılıdır. İtiraz yoksa öneri geçerli olur.
 | Tür | Yükseklik (kapak dahil) | Yüz + kapak | Nerede |
 | --- | --- | --- | --- |
 | Tam | 1,15 wu = 147 px | 133 + 14 px | Mekânın en arka iki hattı |
-| Alçak | 0,50 wu = 64 px | 50 + 14 px | Odalar arası bölme ve ön kenarlar |
+| Alçak | 0,50 wu = 64 px | 50 + 14 px | Odalar arası bölme |
 
 Kalınlık ikisinde de 14 px (0,21875 hücre). Alçak duvarda lambri yoktur: süpürgelik 7 px, üstü düz yüz rengi, kapak.
 
@@ -41,7 +41,7 @@ Kalınlık ikisinde de 14 px (0,21875 hücre). Alçak duvarda lambri yoktur: sü
 1. Bir odanın sol ya da sağ arka kenarı **bütün olarak** tek türdür; kenar ortasında yükseklik değişmez.
 2. Kenar, arkasındaki şu hücrelerden herhangi biri bir oda yuvasıysa **alçak**, hiçbiri değilse **tam**dır. Sol kenarda (x, y) hücresi için: (−1, 0), (−1, −1), (−2, −1), (−2, −2), (−3, −2). Sağ kenarda x ile y yer değiştirir. Bu liste 147 px duvarın zeminini en az %30 kapattığı hücrelerdir.
 3. Denetim **satın alınmamış yuvalar dahil** basamağın tüm yerleşimiyle yapılır. Böylece oda satın almak hiçbir duvarın yüksekliğini değiştirmez ve tam duvara asılan nesne boşta kalmaz.
-4. Ön kenarda, bitişikte sahip olunan oda yoksa alçak duvar çizilir (yalnız K11-A; K11-B'de hiçbir şey çizilmez). Sahip olunan oda varsa o kenar bölmedir ve **öndeki oda** çizer. Ortak kenarda her zaman tek duvar vardır.
+4. **Ön kenara duvar çizilmez, zemin orada biter.** İki sahip olunan oda bitişikse ortak kenarı bölmedir ve **öndeki oda** çizer. Ortak kenarda her zaman tek duvar vardır. Alçak bir arka kenar, arkasında sahip olunan oda olmasa da çizilir.
 5. Satın alınmamış odaların zemini ve duvarı çizilmez.
 
 Üç basamakta sonuç: **tam duvar yalnız x = 0 ve y = 0 hatlarındadır.**
@@ -54,12 +54,12 @@ Kalınlık ikisinde de 14 px (0,21875 hücre). Alçak duvarda lambri yoktur: sü
 
 ### 1.3 Duvarın yeri
 
-Her duvar, ait olduğu kenar çizgisinin **arkasında** durur: sol duvar [x − 0,21875, x], sağ duvar [y − 0,21875, y] aralığını kaplar. Bölme ve ön duvar aynı kuralı kullanır. Bu yüzden oda satın alınınca ön duvar yerinden oynamadan bölmeye dönüşür, yalnız geçiş açılır.
+Her duvar, ait olduğu kenar çizgisinin **arkasında** durur: sol duvar [x − 0,21875, x], sağ duvar [y − 0,21875, y] aralığını kaplar.
 
 ### 1.4 Köşe, uç ve geçiş
 
 - **Uç parçası:** Sol duvarın son hücresinden sonra aynı hatta duvar sürmüyorsa ve uç yüzü sağ yönlü bir duvarla kapanmıyorsa konur. Formül: sol duvar (x, y) için `sol(x, y+1)` ve `sağ(x−1, y+1)` ikisi de yoksa. Sağ duvar (x, y) için `sağ(x+1, y)` ve `sol(x+1, y−1)` ikisi de yoksa. Ucun görünmeyen (arka) tarafına parça konmaz.
-- **Alçak iç köşe:** (x, y) noktasında alçak sol ve alçak sağ duvar başlıyor, `sol(x, y−1)` ve `sağ(x−1, y)` yoksa konur. K11-A'da yalnız bazı kısmi sahiplik durumlarında gerekir: 2. basamakta (18, 4), 3. basamakta (6, 14) ve (11, 14). Çoğu kopuk odadır; K12 onaylansa da 3. basamakta (6, 14) için gerekir. K11-B'de ek yerlerde de çıkar.
+- **Alçak iç köşe:** (x, y) noktasında alçak sol ve alçak sağ duvar başlıyor, `sol(x, y−1)` ve `sağ(x−1, y)` yoksa konur. Gereken noktalar: 1. basamakta (10, 5) ve (2, 10); 2. basamakta (18, 4) ve (10, 8); 3. basamakta (10, 8), (6, 10), (6, 14) ve (11, 14). Hepsi yalnız bazı kısmi sahiplik durumlarında.
 - **Geçiş:** Ortak kenarı en az **2 hücre** olan her sahip olunan oda çifti arasında **1 hücrelik** boşluk vardır. Yeri ortak kenarın ortasıdır: `başlangıç + uzunluk / 2` (tam sayı bölme).
 - Geçiş hücresinin iki yanından biri eşyayla doluysa ortak kenarda iki yanı da boş olan en yakın hücre seçilir; eşitlikte küçük indeks. Hiçbiri uygun değilse yer değişmez.
 - Müşteri ve personel oda değiştirirken **yalnız geçiş hücresinden** geçer. Geçişin yeri çizim imzasına yazılır.
@@ -94,20 +94,20 @@ Eski yolun ana salon dışındaki odalara çizdiği dış kapılar kalkar; mekâ
 
 İlk 7 parça stil başınadır (3 stil × 7 = **21 PNG**). Camlı kapı ve çerçeveler stilden bağımsızdır (**6 PNG**, ortak klasör); her stil setinde aynı PNG'lere bağlanır. Sol ve sağ ayrı üretilir, flipX yok. Alfa ikilidir; tek istisna camdır (alfa 0,45). Mevcut 18 PNG bayt bayt aynı kalır.
 
-**#205 için beklenen parça sayıları, K11-A** (kapı hücresi (5, 0) `wall_right` sayılmaz):
+**#205 için beklenen parça sayıları** (kapı hücresi (5, 0) `wall_right` sayılmaz):
 
-| Sahip olunan | Zemin | Tam sol | Tam sağ | Kapı | Tam uç (sol + sağ) | İç köşe | Alçak sol | Alçak sağ | Alçak uç (sol + sağ) | Toplam |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1: ana salon | 100 | 10 | 9 | 1 | 1 + 1 | 1 | 10 | 10 | 0 + 0 | 143 |
-| **T1: ana salon + bar** | 130 | 10 | 15 | 1 | 1 + 1 | 1 | 14 | 16 | 1 + 0 | **190** |
-| T1: dört oda | 166 | 10 | 15 | 1 | 1 + 1 | 1 | 25 | 23 | 3 + 2 | 248 |
-| T2: ana salon + bar (başlangıç) | 130 | 15 | 9 | 1 | 1 + 1 | 1 | 15 | 15 | 0 + 1 | 189 |
-| T2: sekiz oda | 307 | 21 | 22 | 1 | 1 + 1 | 1 | 40 | 43 | 6 + 6 | 449 |
-| T3: dokuz oda | 355 | 25 | 17 | 1 | 1 + 1 | 1 | 45 | 49 | 7 + 9 | 511 |
+| Sahip olunan | Zemin | Tam sol | Tam sağ | Kapı | Tam uç (sol + sağ) | İç köşe | Alçak sol | Alçak sağ | Alçak uç (sol + sağ) | Alçak iç köşe | Toplam |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T1: ana salon | 100 | 10 | 9 | 1 | 1 + 1 | 1 | 0 | 0 | 0 + 0 | 0 | 123 |
+| **T1: ana salon + bar** | 130 | 10 | 15 | 1 | 1 + 1 | 1 | 4 | 0 | 2 + 0 | 0 | **165** |
+| T1: dört oda | 166 | 10 | 15 | 1 | 1 + 1 | 1 | 11 | 7 | 4 + 4 | 1 | 222 |
+| T2: ana salon + bar (başlangıç) | 130 | 15 | 9 | 1 | 1 + 1 | 1 | 0 | 5 | 0 + 2 | 0 | 165 |
+| T2: sekiz oda | 307 | 21 | 22 | 1 | 1 + 1 | 1 | 19 | 20 | 9 + 9 | 0 | 411 |
+| T3: dokuz oda | 355 | 25 | 17 | 1 | 1 + 1 | 1 | 20 | 31 | 9 + 12 | 0 | 473 |
 
 Basamakların oda sınırı 3 / 6 / 9'dur; T1 dört oda ve T2 sekiz oda satırları oyunda oluşmaz, planlayıcının üst sınır testidir. Tabloda her geçiş ve kapı 1 hücreliktir (P1 kapsamı). VIP geçişi P6'da 2 hücreye çıkınca T2 ve T3 sayıları yeniden sabitlenir.
 
-T1 ana salon + bar ayrıntısı: bölme x = 10, y = 0, 1, 3, 4; geçiş (10, 2); alçak uç (10, 1). Ön duvarlar: x = 10, y = 5–9 · x = 16, y = 0–4 · y = 10, x = 0–9 · y = 5, x = 10–15. Tam sağ uç (15, 0), tam sol uç (0, 9).
+T1 ana salon + bar ayrıntısı: bölme x = 10, y = 0, 1, 3, 4; geçiş (10, 2); alçak uçlar (10, 1) ve (10, 4). Tam sağ uç (15, 0), tam sol uç (0, 9).
 
 ### 1.7 Çizim sırası
 
@@ -125,11 +125,10 @@ Mevcut sıra (`10 × (x + y) − 6`) tek odada doğrudur ama bölme duvarında y
 | Duvar nesnesi: alçak / orta / yüksek slot | −12 / −11 / −10 |
 | Eşya | `10 × (yerel x + yerel y) + DiagonalTieBreak` (bugünkü formül, oda içi koordinatla) |
 | Kişi, balon | Bugünkü ofsetler (kişi −2…+3, balon +6) |
-| Ön kenar (alçak): sağ / sol / uç | 187 / 188 / 189 |
 
-- Alçak duvarda sol, sağın **üstünde** çizilir; tersi olursa dış köşede 2 px'lik çıkıntı görünür.
+- Alçak duvarda sol, sağın **üstünde** çizilir; tersi olursa köşede 2 px'lik çıkıntı görünür.
 - Zemin sırası değişmez (`FloorOrder + x + y`).
-- En büyük değer −1000 + 210 × 8 + 189 = **869**, arayüz tabanının (1000) altındadır.
+- Bir odanın en büyük payı 186'dır (köşedeki eşyanın balonu), sonraki odanın duvarı 190'dan başlar. En büyük değer −1000 + 210 × 8 + 186 = **866**, arayüz tabanının (1000) altındadır.
 - Yürüyen kişinin bandı, ayağının bastığı hücrenin odasıdır; geçiş çizgisinde değişir.
 
 Oda sıraları (satın almadan bağımsız, basamak başına sabit):
@@ -157,32 +156,6 @@ Yerleşim değişirse sıra yeniden hesaplanır: A odası, B'yi ayıran çizgini
 
 2. ve 3. basamak tam açıldığında oda, tek salona göre yarı boyda görünür. Yakınlaştırma bu modülün işi değildir; QA'da okunabilirlik ayrıca not edilir.
 
-### 1.9 Ön kenar: iki seçenek (K11)
-
-| | A: alçak ön duvar | B: önü açık |
-| --- | --- | --- |
-| Görünüm | Oda kapalı bir kutu gibi okunur, hedef konsepte yakın | Yalnız iki arka duvar; Car Town, Baking Life ve Cafe World düzeni |
-| Ön sıradaki eşya | Arkasındaki hücrenin zemininin %69'u, hücre ortasında duran kişinin alttan 0,25 wu'su kapanır | Tamamı görünür |
-| Bölme duvarları | 0,50 wu | 0,50 wu (değişmez) |
-| Oda satın alınca | Ön duvar bölmeye dönüşür | Bölme yeni eklenir |
-| Yeni kit parçası | §1.6 | Aynı parçalar |
-| Karar belgeleri | Uyumlu | MODULES M13 devam (a) "ön alçak kesit duvar" ifadesi değişmeli |
-
-Seçim tek bayraktır: `VenueGridKitPlanner.DrawFrontWalls` (varsayılan `true`). B'de geçiş, uç ve köşe kuralları (§1.4) ve çizim sırası (§1.7) aynen geçerlidir; ön duvar olmadığı için bazı bölme uçları açıkta kalır ve daha çok uç parçası gerekir.
-
-**B için beklenen sayılar** (zemin, tam duvar, kapı, tam uç ve iç köşe §1.6 ile aynı):
-
-| Sahip olunan | Alçak sol | Alçak sağ | Alçak uç (sol + sağ) | Alçak iç köşe | Toplam |
-| --- | --- | --- | --- | --- | --- |
-| T1: ana salon | 0 | 0 | 0 + 0 | 0 | 123 |
-| T1: ana salon + bar | 4 | 0 | 2 + 0 | 0 | 165 |
-| T1: dört oda | 11 | 7 | 4 + 4 | 1 | 222 |
-| T2: ana salon + bar | 0 | 5 | 0 + 2 | 0 | 165 |
-| T2: sekiz oda | 19 | 20 | 9 + 9 | 0 | 411 |
-| T3: dokuz oda | 20 | 31 | 9 + 12 | 0 | 473 |
-
-A seçilir ama oynarken duvar yüksek gelirse yalnız alçak duvar yüksekliği (0,50 wu) düşürülür; başka kural değişmez.
-
 ## 2. (b) Duvar nesneleri
 
 ### 2.1 Adres ve slotlar
@@ -208,7 +181,7 @@ Aşağıdakilerden biri doğruysa yerleştirme reddedilir:
 
 | Durum | `ReasonCode` |
 | --- | --- |
-| Duvar tam boy değil (alçak ya da ön kenar) | `wall_required` |
+| Duvar tam boy değil (alçak bölme ya da açık ön kenar) | `wall_required` |
 | Hücre odanın o kenarında değil | `out_of_bounds` |
 | Hücrelerden biri kapı ya da kapı boşluğu | `blocked_by_door` |
 | Aynı yüz ve hücrede `maske & mevcut maske ≠ 0` | `wall_slot_taken` |
@@ -314,7 +287,7 @@ Paket başına en çok 5 dosya, tek kabul kriteri. Kod işleri #226 (M11a insan 
 
 | Paket | İş | Dosyalar | Kabul kriteri | Bekler | Tür |
 | --- | --- | --- | --- | --- | --- |
-| P1 (#205) | Çok oda planlayıcısı + gerekli türler listesi | `VenueGridKitPlanner.cs`, `VenueGridKitMetrics.cs`, `VenueGridKitScene.cs`, `SurfaceStyleSet.cs`, `VenueGridKitPlannerTests.cs` | `PlanVenue` §1.6 (A) ve §1.9 (B) tablolarındaki sayıları verir | #201 | H |
+| P1 (#205) | Çok oda planlayıcısı + gerekli türler listesi | `VenueGridKitPlanner.cs`, `VenueGridKitMetrics.cs`, `VenueGridKitScene.cs`, `SurfaceStyleSet.cs`, `VenueGridKitPlannerTests.cs` | `PlanVenue` §1.6 tablosundaki altı satırı verir | #201 | H |
 | P2 | Oda sırası ve bandı (saf) | `VenueRoomOrder.cs` (yeni), `VenueRoomOrderTests.cs` (yeni) | Her basamak ve sahiplik durumunda: arka odanın her payı < öndeki odanın duvarı < öndeki odanın eşyası | — | H |
 | P3 | Kit: alçak parçalar + 2 hücrelik kapı segmenti | `build_grid_kit.py`, `test_build_grid_kit.py`, `write_unity_assets.py`, `Art/GridKit/<stil>/` (21 PNG), `pivots.json` | Ölçü ve pivotlar §1.6'ya eşit, eski 18 PNG bayt bayt aynı | #200 | H, K |
 | P4 | Kit: camlı kapı + geçiş çerçeveleri + `crimson_gold` | P3'teki üç betik, `Art/GridKit/` (yeni PNG'ler), `pivots.json` | 6 ortak PNG ve 4. stilin tüm parçaları sözleşmeye eşit | P3, K7 | H, K |
@@ -334,7 +307,9 @@ Paket başına en çok 5 dosya, tek kabul kriteri. Kod işleri #226 (M11a insan 
 | P18 | Temizlik 2: veri ve üretici | `Room.cs`, `ContentAssetGenerator.cs`, `SceneBuilder.Venue.cs`, üretilen `Rooms/` SO'ları ve sahne | Üretici `rom_*` yüklemez, Rebuild ×2 = 0 fark | P17 | U, K |
 | P19 | Temizlik 3: eski çizim yolu | `VenueRoomRenderer.cs`, `VenueLayoutDefaults.cs`, `RoomTileSet.cs` (sil), `VenueWallMetrics.cs` (sil), `Art/Generated/Items/rom_*` (sil) | Repoda `rom_` araması yalnız dokümanda sonuç verir | P18 | U, K |
 
-Son adım, M13 devam insan kapısıdır (`docs/MODULES.md`). K9, K10 ve K12 onaylanınca `ART_REQUESTS.md`, `MODULES.md` (M13 asset satırı) ve M04 kapsamı ayrı bir doküman işiyle güncellenir.
+Son adım, M13 devam insan kapısıdır (`docs/MODULES.md`).
+
+**Güncellenmesi gereken dokümanlar (ayrı iş):** K11 ile `MODULES.md` M13 devam (a) ve insan kapısındaki "ön alçak kesit duvar" ifadesi, `VISUAL_TARGET.md` §9 madde 2 ve `DECISIONS.md` D-30 Ek 10 (g) değişir. K9, K10 ve K12 onaylanınca `ART_REQUESTS.md`, `MODULES.md` (M13 asset satırı) ve M04 kapsamı da güncellenir.
 
 **Mevcut issue'larda düzeltilmesi gerekenler:**
 
@@ -345,7 +320,7 @@ Son adım, M13 devam insan kapısıdır (`docs/MODULES.md`). K9, K10 ve K12 onay
 
 Kurallar Unity dışında, kit betiğinin gerçek parçaları ve kodun oda tablolarıyla çalışan geçici bir prototipte denendi (depoda değil).
 
-- **Parça birleşimi:** 3 basamakta toplam 42 sahiplik durumu, kutu geometrisinden hesaplanan doğru görüntüyle piksel piksel karşılaştırıldı. Boşluk ya da yanlış yüz çıkmadı. K11-B ayrıca 24 durumda denendi, sonuç aynı. Kalan tek fark, kitin dikiş önleme payından gelen en çok 2 px'lik şerit.
-- **Çizim sırası:** Rastgele eşya ve kişiyle 42 sahnede duvar–nesne sıra hatası bugünkü formülle 254 çift, oda bandıyla **0**. Farklı odadaki nesneler arasında 4 çift → **0**.
+- **Parça birleşimi:** 3 basamakta toplam 42 sahiplik durumu, kutu geometrisinden hesaplanan doğru görüntüyle piksel piksel karşılaştırıldı. Boşluk ya da yanlış yüz çıkmadı. Kalan tek fark, kitin dikiş önleme payından gelen en çok 2 px'lik şerit.
+- **Çizim sırası:** Rastgele eşya ve kişiyle 42 sahnede duvar–nesne sıra hatası bugünkü formülle 116 çift, oda bandıyla **0**. Farklı odadaki nesneler arasında 4 çift → **0**.
 - **Bilinen sınır:** Aynı oda içinde yan yana duran 2 hücrelik eşyalarda bugün de olan küçük sıra hataları (96 çift) sürer; bu iş onları değiştirmez.
-- **Yapılmadı:** Unity'de çalıştırma, gerçek eşya sprite'larıyla deneme, performans ölçümü. 3. basamakta 511 parça çizilir; kare süresi P6'da ölçülmelidir.
+- **Yapılmadı:** Unity'de çalıştırma, gerçek eşya sprite'larıyla deneme, performans ölçümü. 3. basamakta 473 parça çizilir; kare süresi P6'da ölçülmelidir.
