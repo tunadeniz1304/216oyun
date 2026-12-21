@@ -14,6 +14,14 @@ namespace HouseEdge.Managers
 
         private static float _lastPlayedTime = -10f;
 
+        // Domain Reload kapalıyken statik alan Play oturumları arasında taşınır;
+        // yeni oturumda unscaledTime sıfırlanır, eski değer hover sesini bastırırdı.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _lastPlayedTime = -10f;
+        }
+
         public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData eventData)
         {
             if (AudioManager.Instance == null) return;
