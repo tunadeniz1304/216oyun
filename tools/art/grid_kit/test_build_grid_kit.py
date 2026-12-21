@@ -149,6 +149,64 @@ class KitTests(unittest.TestCase):
             self.assertEqual(e.w, tp)
             self.assertEqual(e.h, hz + tp // 2)
 
+    # ---------------------------------------------------------------- kapi boslugu
+    DOORS = (("wall_left_door", "wall_left_seg"), ("wall_right_door", "wall_right_seg"))
+
+    def test_door_canvas_and_pivot_equal_segment(self):
+        with open(os.path.join(self.out, "pivots.json"), encoding="utf-8") as f:
+            pieces = json.load(f)["pieces"]
+        for skin in SKIN_NAMES:
+            for door, seg in self.DOORS:
+                d, s = self.P(door, skin), self.P(seg, skin)
+                self.assertEqual((d.w, d.h), (s.w, s.h), (skin, door))
+        for door, seg in self.DOORS:
+            for key in ("size_px", "pivot_px_from_top_left", "pivot_normalized_unity",
+                        "pivot_offset_from_reference_cell_center_wu"):
+                self.assertEqual(pieces[door][key], pieces[seg][key], (door, key))
+
+    def test_door_join_columns_identical_to_segment(self):
+        # Yuzun iki ucundaki sove sutunlari ve birlesim tasmasi duz segmentle ayni: komsuyla dikis farki 0.
+        tp, jamb = CFG.thickness_px, CFG.door_jamb_px
+        for skin in SKIN_NAMES:
+            for door, seg in self.DOORS:
+                d, s = self.P(door, skin), self.P(seg, skin)
+                cols = list(range(tp + jamb)) + list(range(d.w - tp - jamb, d.w))
+                diff = [(x, y) for x in cols for y in range(d.h) if d.get(x, y) != s.get(x, y)
+                        and (opaque(d, x, y) or opaque(s, x, y))]
+                self.assertEqual(diff, [], (skin, door))
+
+    def test_door_opening_height_and_lintel(self):
+        # Duvarin arkasinin gorundugu (saydam) sutunlarda: lento altindan taban cizgisine 0,92 wu, ustunde 0,23 wu.
+        for skin in SKIN_NAMES:
+            for door, seg in self.DOORS:
+                d, s = self.P(door, skin), self.P(seg, skin)
+                checked = 0
+                for x in range(d.w):
+                    wall = column_rows(s, x)
+                    holes = [y for y in wall if not opaque(d, x, y)]
+                    if not holes:
+                        continue
+                    self.assertEqual(holes, list(range(holes[0], holes[-1] + 1)), (door, x))
+                    self.assertAlmostEqual(wall[-1] + 1 - holes[0], 0.92 * gk.PPU, delta=1, msg=(door, x))
+                    self.assertAlmostEqual(holes[0] - wall[0], 0.23 * gk.PPU, delta=1.5, msg=(door, x))
+                    checked += 1
+                self.assertGreater(checked, 25, door)
+
+    def test_door_room_matches_direct_render(self):
+        doors = {("left_seg", 2), ("right_seg", 1)}
+        for skin in SKIN_NAMES:
+            sk = gk.get_skin(skin)
+            pix = self._compose(skin, doors=doors)[0]
+            direct = gk.render_direct(CFG, sk, 4, 4, doors=doors)
+            diff = {p for p in set(pix) | set(direct) if pix.get(p) != direct.get(p)}
+            self.assertLessEqual(len(diff), 2, (skin, sorted(diff)[:5]))    # serbest sag uc toleransi (asagidaki test)
+            solid = self._compose(skin)[0]
+            changed = {p for p in solid if pix.get(p) != solid[p]}
+            self.assertTrue(changed)
+            jamb = CFG.door_jamb_px
+            for (x, _y) in changed:                                         # degisen yalniz iki kapinin acikligi
+                self.assertTrue(-192 + jamb <= x < -128 - jamb or 64 + jamb <= x < 128 - jamb, x)
+
     # ---------------------------------------------------------------- kompozit
     def _compose(self, skin, nx=4, ny=4, **kw):
         return gk.compose_room(self.pieces[skin], nx, ny, CFG, **kw)

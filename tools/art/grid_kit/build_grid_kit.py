@@ -19,7 +19,7 @@ import os
 import struct
 import sys
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 # ----------------------------------------------------------------------------
@@ -29,6 +29,7 @@ PPU = 128
 CELL_W_PX = 128          # zemin elmasi genisligi
 CELL_H_PX = 64           # zemin elmasi yuksekligi (2:1)
 Q = 128                  # 1 hucre = 128 q (yatay yonde 64 px = 128 q / 2)
+SEAM_OVERLAP_PX = 2      # duvar segmenti birlesim tasmasi (aciklama: SEAM_NEIGHBOR_DELTA)
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,8 @@ class Config:
     lambri_share: float = 0.31        # lambri (+rail+supurgelik) payi, toplam yukseklige gore
     skirting_px: int = 7              # lambrinin alt seridi
     rail_px: int = 3                  # lambrinin ust citasi
+    door_open_px: int = 118           # kapi acikligi: 0,92 wu * 128 (ustunde lento: yuz + kapak = 29 px ~ 0,23 wu)
+    door_jamb_px: int = 8             # acikligin iki yaninda kalan duvar (sove), yatay px; komsu segmentle dikis burada
 
     def __post_init__(self):
         if self.thickness_px % 2 or self.thickness_px < 2:
@@ -47,6 +50,10 @@ class Config:
             raise ValueError("duvar yuksekligi lambri payina gore cok dusuk")
         if self.skirting_px + self.rail_px >= self.lambri_px:
             raise ValueError("supurgelik+rail lambri yuksekligine sigmiyor")
+        if not 0 < self.door_open_px < self.face_z_px:
+            raise ValueError("kapi acikligi duvar yuzune sigmiyor (lento kalmali)")
+        if not SEAM_OVERLAP_PX < self.door_jamb_px < 32:
+            raise ValueError("door_jamb_px dikis tasmasindan buyuk, yarim hucreden kucuk olmali")
 
     @property
     def t_q(self):            # kalinlik (q)
@@ -210,6 +217,34 @@ def get_scene(cfg, nx, ny):
 WALL_RANK = {"end_l": 1, "end_r": 1, "face_l": 2, "face_r": 2, "cap": 4}
 
 
+def door_label(cfg, lab):
+    """Duz duvar yuzu etiketini kapi boslugu etiketine cevirir; aciklikta duvarin arkasi gorunuyorsa None (saydam).
+
+    Bakis isini yuzden (u, v) girip kalinlik boyunca geriye gider: derinlik s (q) -> u - s, v - s/2. Once ne gelirse:
+    sove ic yuzu (u = sove siniri; serbest ucla ayni yon ve malzeme), esik (z = 0, zemin rengi) ya da arka yuzden cikis."""
+    surface, owner, u, v = lab
+    jamb = 2 * cfg.door_jamb_px
+    if surface not in ("face_l", "face_r") or v >= cfg.door_open_px or not jamb <= u < Q - jamb:
+        return lab
+    s_jamb, s_floor = u - jamb, 2 * v
+    if min(s_jamb, s_floor) >= cfg.t_q:
+        return None
+    if s_jamb <= s_floor:
+        return ("end" + surface[-2:], owner, cfg.t_q - s_jamb, v - s_jamb / 2.0)
+    return ("floor", owner, u - s_floor, cfg.t_q - s_floor)
+
+
+def with_doors(cfg, labels, door_owners):
+    """Etiket haritasinin kopyasi; door_owners'taki duvar hucrelerinde kapi boslugu acilir."""
+    out = {}
+    for p, lab in labels.items():
+        if lab[1] in door_owners:
+            lab = door_label(cfg, lab)
+        if lab is not None:
+            out[p] = lab
+    return out
+
+
 def outline_pixels(labels):
     """Duvar yuzlerinde 1 px kontur: arka plana / zemine / daha ust siradaki yuze komsu piksel.
     Zemin parcasi konturlanmaz (dikis cizgisi olur)."""
@@ -355,7 +390,9 @@ def read_png(path):
 # Parca tanimlari (tuval + pivot), pivots.json
 # ----------------------------------------------------------------------------
 PIECE_NAMES = ["floor_tile", "wall_left_seg", "wall_right_seg",
-               "wall_left_end", "wall_right_end", "corner_inner"]
+               "wall_left_end", "wall_right_end", "corner_inner",
+               "wall_left_door", "wall_right_door"]
+DOOR_PIECES = ("wall_left_door", "wall_right_door")
 REF_N = 4     # parcalarin cikarildigi referans oda (4x4), ornek: 1. hucre = ortadaki segment
 REF_K = 1
 
@@ -407,6 +444,9 @@ def piece_specs(cfg, n=REF_N, k=REF_K):
     specs["corner_inner"] = PieceSpec(
         "corner_inner", ("corner", 0), (-tp, -tp - hz, 2 * tp, tp + hz),
         (0, 0), (0, 32), "ic kose noktasi (iki duvar yuzunun zemindeki kesisimi)", "hucre (0,0)")
+    # Kapi boslugu: duz segmentle ayni tuval, pivot ve sahip hucre (yerine birebir gecer).
+    for name in DOOR_PIECES:
+        specs[name] = replace(specs[name.replace("_door", "_seg")], name=name)
     return specs
 
 
@@ -416,9 +456,9 @@ def piece_specs(cfg, n=REF_N, k=REF_K):
 #     boyunca duz/periyodik) tekrar icerir -> kenar texeli altinda hep opak ayni renk vardir (kutu boyutu/pivot ayni).
 #  2) bleed_transparent_rgb: alfa=0 piksellerin RGB'si en yakin opak piksel rengine kopyalanir (alfa 0 kalir);
 #     bilinear ornekleme siyahla karismaz. Zemin parcasi DOKUNULMAZ (zemin hucre cizgileri istenen izgara).
-SEAM_OVERLAP_PX = 2
-SEAM_NEIGHBOR_DELTA = {"wall_left_seg": -1, "wall_right_seg": 1}
-BLEED_PIECES = ("wall_left_seg", "wall_right_seg", "wall_left_end", "wall_right_end", "corner_inner")
+SEAM_NEIGHBOR_DELTA = {"wall_left_seg": -1, "wall_right_seg": 1, "wall_left_door": -1, "wall_right_door": 1}
+BLEED_PIECES = ("wall_left_seg", "wall_right_seg", "wall_left_end", "wall_right_end", "corner_inner",
+                "wall_left_door", "wall_right_door")
 BLEED_PASSES = 2
 
 
@@ -457,6 +497,8 @@ def _seam_neighbor_owner(spec):
 def extract_piece(cfg, skin, spec, outline=False, n=REF_N, seam_overlap=True, bleed=True):
     scene = get_scene(cfg, n, n)
     labels = scene.labels()
+    if spec.name in DOOR_PIECES:
+        labels = with_doors(cfg, labels, {spec.owner})
     ol = outline_pixels(labels) if outline else set()
     x0, y0, w, h = spec.rect
     nb = _seam_neighbor_owner(spec) if seam_overlap else None
@@ -511,6 +553,8 @@ def pivots_dict(cfg):
             "lambri_px": cfg.lambri_px,
             "rail_px": cfg.rail_px,
             "skirting_px": cfg.skirting_px,
+            "door_open_px": cfg.door_open_px,
+            "door_jamb_px": cfg.door_jamb_px,
         },
         "pieces": pieces,
     }
@@ -523,9 +567,9 @@ def anchors(name, nx, ny, cfg, i=0, j=0):
     """Parcanin pivotunun sahnedeki yeri (zemine temas noktasi)."""
     if name == "floor_tile":
         return (64 * (i - j), 32 * (i + j) + 32)
-    if name == "wall_left_seg":
+    if name in ("wall_left_seg", "wall_left_door"):
         return (-64 * i - 32, 32 * i + 16)
-    if name == "wall_right_seg":
+    if name in ("wall_right_seg", "wall_right_door"):
         return (64 * i + 32, 32 * i + 16)
     if name == "wall_left_end":
         return (-64 * ny, 32 * ny)
@@ -536,10 +580,10 @@ def anchors(name, nx, ny, cfg, i=0, j=0):
     raise KeyError(name)
 
 
-def draw_sequence(nx, ny, floor=True, walls=True, end_first=False):
+def draw_sequence(nx, ny, floor=True, walls=True, end_first=False, doors=()):
     """Unity cizim sirasi (VenueGridKitSorting): once zemin; duvarda kose tarafindan uca dogru k artar, ayni k'da
     sol < sag, kose (0,0) sag'dan sonra. Serbest uc parcasi son segmentle AYNI sirada (esitlik): `end_first`
-    iki olasi sirayi da dener. [(parca, i, j), ...]"""
+    iki olasi sirayi da dener. `doors`: kapi boslugu olan duvar hucreleri, or. {("left_seg", 2)}. [(parca, i, j), ...]"""
     seq = []
     if floor:
         seq += [("floor_tile", i, j) for j in range(ny) for i in range(nx)]
@@ -548,13 +592,13 @@ def draw_sequence(nx, ny, floor=True, walls=True, end_first=False):
             if k < ny:
                 if end_first and k == ny - 1:
                     seq.append(("wall_left_end", 0, 0))
-                seq.append(("wall_left_seg", k, 0))
+                seq.append(("wall_left_door" if ("left_seg", k) in doors else "wall_left_seg", k, 0))
                 if not end_first and k == ny - 1:
                     seq.append(("wall_left_end", 0, 0))
             if k < nx:
                 if end_first and k == nx - 1:
                     seq.append(("wall_right_end", 0, 0))
-                seq.append(("wall_right_seg", k, 0))
+                seq.append(("wall_right_door" if ("right_seg", k) in doors else "wall_right_seg", k, 0))
                 if not end_first and k == nx - 1:
                     seq.append(("wall_right_end", 0, 0))
             if k == 0:
@@ -569,14 +613,15 @@ def piece_origin(name, nx, ny, cfg, i, j):
     return ax - px, ay - py
 
 
-def compose_room(pieces, nx, ny, cfg=DEFAULT_CONFIG, floor=True, walls=True, debug_grid=False, end_first=False):
+def compose_room(pieces, nx, ny, cfg=DEFAULT_CONFIG, floor=True, walls=True, debug_grid=False, end_first=False,
+                 doors=()):
     """Parca goruntulerini pivotlarindan Unity cizim sirasiyla (bkz. draw_sequence) yerlestirir.
 
     Donus: (pikseller, ust-uste-binme sayisi, renk cakismasi sayisi). Ust uste binme yalniz duvar segmentlerinin
     birlesim kenarindaki SEAM_OVERLAP_PX sutununda beklenir; cakisma (farkli renk) olmamali."""
     pix = {}
     overlaps = conflicts = 0
-    for name, i, j in draw_sequence(nx, ny, floor, walls, end_first):
+    for name, i, j in draw_sequence(nx, ny, floor, walls, end_first, doors):
         img = pieces[name]
         ox, oy = piece_origin(name, nx, ny, cfg, i, j)
         mask = {(xx, yy) for yy in range(img.h) for xx in range(img.w) if img.alpha(xx, yy)}
@@ -595,10 +640,10 @@ def compose_room(pieces, nx, ny, cfg=DEFAULT_CONFIG, floor=True, walls=True, deb
     return pix, overlaps, conflicts
 
 
-def render_direct(cfg, skin, nx, ny, outline=False):
+def render_direct(cfg, skin, nx, ny, outline=False, doors=()):
     """Sahneyi dogrudan boyar (parcalardan bagimsiz referans)."""
     scene = get_scene(cfg, nx, ny)
-    labels = scene.labels()
+    labels = with_doors(cfg, scene.labels(), doors) if doors else scene.labels()
     ol = outline_pixels(labels) if outline else set()
     return {p: pixel_rgba(cfg, skin, lab, p in ol) for p, lab in labels.items()}
 

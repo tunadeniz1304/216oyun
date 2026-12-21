@@ -50,6 +50,27 @@
         64
       ]
     },
+    "wall_left_door": {
+      "file": "wall_left_door.png",
+      "pivot_meaning": "taban cizgisi (zemin kenari) orta noktasi",
+      "pivot_normalized_unity": [
+        0.5,
+        0.093023
+      ],
+      "pivot_offset_from_reference_cell_center_wu": [
+        -0.25,
+        0.125
+      ],
+      "pivot_px_from_top_left": [
+        46,
+        156
+      ],
+      "reference_cell": "hucre (0,k)",
+      "size_px": [
+        92,
+        172
+      ]
+    },
     "wall_left_end": {
       "file": "wall_left_end.png",
       "pivot_meaning": "serbest ucun zemin kose noktasi (kalinlik yuzunun sag-alt kosesi)",
@@ -87,6 +108,27 @@
         156
       ],
       "reference_cell": "hucre (0,k)",
+      "size_px": [
+        92,
+        172
+      ]
+    },
+    "wall_right_door": {
+      "file": "wall_right_door.png",
+      "pivot_meaning": "taban cizgisi (zemin kenari) orta noktasi",
+      "pivot_normalized_unity": [
+        0.5,
+        0.093023
+      ],
+      "pivot_offset_from_reference_cell_center_wu": [
+        0.25,
+        0.125
+      ],
+      "pivot_px_from_top_left": [
+        46,
+        156
+      ],
+      "reference_cell": "hucre (k,0)",
       "size_px": [
         92,
         172
@@ -139,6 +181,8 @@
   "wall": {
     "box_height_px": 133,
     "cap_band_px": 14,
+    "door_jamb_px": 8,
+    "door_open_px": 118,
     "lambri_px": 46,
     "rail_px": 3,
     "skirting_px": 7,
