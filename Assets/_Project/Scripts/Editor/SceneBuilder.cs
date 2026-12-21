@@ -95,6 +95,17 @@ namespace HouseEdge.Editor
             var ctx = new BuilderContext();
             try
             {
+                // Hem başlangıçta hem BuildScenes içinde Single tüm açık sahneleri kapatabilir.
+                var scenes = new (string path, bool isDirty)[SceneManager.sceneCount];
+                for (int i = 0; i < scenes.Length; i++)
+                {
+                    Scene scene = SceneManager.GetSceneAt(i);
+                    scenes[i] = (scene.path, scene.isDirty);
+                }
+                string startScene = GetRebuildStartScene(scenes);
+                if (startScene != null)
+                    EditorSceneManager.OpenScene(startScene, OpenSceneMode.Single);
+
                 EnsureFolder("Assets/_Project/Prefabs");
                 EnsureFolder(PrefabsFolder);
                 EnsureFolder("Assets/_Project/ScriptableObjects");
@@ -104,9 +115,6 @@ namespace HouseEdge.Editor
                 LoadFonts(ctx);
                 LoadSprites(ctx);
                 LoadAudioClips(ctx);
-                // Unity 6 starts batch mode in an untitled scene, which blocks additive scenes.
-                if (Application.isBatchMode && string.IsNullOrEmpty(SceneManager.GetActiveScene().path))
-                    EditorSceneManager.OpenScene(ScenesFolder + "/MainMenu.unity", OpenSceneMode.Single);
                 BuildPrefabs(ctx);
                 BuildScenes(ctx);
                 UpdateBuildSettings();
@@ -126,6 +134,25 @@ namespace HouseEdge.Editor
                     EditorSceneManager.CloseScene(ctx.WorkshopScene, true);
                 }
             }
+        }
+
+        // Unity, Untitled açıkken atölye sahnesini Additive modda oluşturamaz.
+        // null dönerse açık sahnelerle devam edilebilir.
+        public static string GetRebuildStartScene(IEnumerable<(string path, bool isDirty)> scenes)
+        {
+            bool hasUntitled = false;
+            foreach (var scene in scenes)
+            {
+                bool untitled = string.IsNullOrEmpty(scene.path);
+                if (scene.isDirty)
+                {
+                    string name = untitled ? "Untitled" : scene.path;
+                    throw new InvalidOperationException(
+                        $"Rebuild All Scenes durduruldu. '{name}' sahnesindeki değişiklikleri kaydedin veya sahneyi kapatın.");
+                }
+                hasUntitled |= untitled;
+            }
+            return hasUntitled ? ScenesFolder + "/" + AllScenes[0] + ".unity" : null;
         }
 
         // ------------------------------------------------------------------
