@@ -8,6 +8,7 @@ using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
 using HouseEdge.UI;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -27,6 +28,10 @@ namespace HouseEdge.Tests.PlayMode
     ///  3) onClick'in kalıcı ya da çalışma zamanı dinleyicisi olmalıdır.
     /// İhlaller tek listede toplanır; sahne/panel/hiyerarşi yolu ve üstteki
     /// engelleyici objeyle raporlanır.
+    /// HE-07 (#179): bilerek pasif tutulan ve nedenini ekranda gösteren (D-30 D)
+    /// düğmeler yalnız PassiveButtonExceptions listesindeki dar
+    /// "yol + koşul" istisnalarıyla düşer; FocusNavigator yetim tuzağı satırları
+    /// (#178) istisna değildir, ihlal olarak kalır ve ayrıca etiketlenir.
     /// </summary>
     [TestFixture]
     public class ClickabilityAuditTests
@@ -35,6 +40,7 @@ namespace HouseEdge.Tests.PlayMode
         {
             public string Surface;
             public string Path;
+            public bool AwaitsIssue178;
             public readonly List<string> Reasons = new List<string>();
 
             public override string ToString()
@@ -49,6 +55,7 @@ namespace HouseEdge.Tests.PlayMode
             public int AuditedButtons;
             public readonly List<ClickabilityViolation> Violations = new List<ClickabilityViolation>();
             public readonly List<string> SetupFailures = new List<string>();
+            public readonly List<string> AppliedExceptions = new List<string>();
 
             public ClickabilityReport(string sceneName)
             {
@@ -62,19 +69,39 @@ namespace HouseEdge.Tests.PlayMode
 
             public void AssertClean()
             {
+                for (int i = 0; i < AppliedExceptions.Count; i++)
+                {
+                    Debug.Log("[ClickabilityAudit] " + SceneName + ": gerekçeli istisna (ihlal sayılmadı) "
+                        + AppliedExceptions[i]);
+                }
                 if (SetupFailures.Count == 0 && Violations.Count == 0)
                 {
                     Debug.Log("[ClickabilityAudit] " + SceneName + ": "
-                        + AuditedButtons + " buton denetlendi, ihlal yok.");
+                        + AuditedButtons + " buton denetlendi, ihlal yok ("
+                        + AppliedExceptions.Count + " gerekçeli istisna).");
                     return;
+                }
+                int awaitingIssue178 = 0;
+                for (int i = 0; i < Violations.Count; i++)
+                {
+                    if (Violations[i].AwaitsIssue178) awaitingIssue178++;
                 }
                 var sb = new StringBuilder();
                 sb.Append("ClickabilityAudit ").Append(SceneName).Append(" — ")
                     .Append(AuditedButtons).Append(" buton, ")
                     .Append(Violations.Count).Append(" ihlal");
+                if (awaitingIssue178 > 0)
+                {
+                    sb.Append(" (bunlardan ").Append(awaitingIssue178)
+                        .Append(" tanesi FocusNavigator yetim tuzağı: #178/HE-06 bekliyor, istisna değil)");
+                }
                 if (SetupFailures.Count > 0)
                 {
                     sb.Append(", ").Append(SetupFailures.Count).Append(" kurulum hatası");
+                }
+                if (AppliedExceptions.Count > 0)
+                {
+                    sb.Append(", ").Append(AppliedExceptions.Count).Append(" gerekçeli istisna");
                 }
                 sb.AppendLine();
                 for (int i = 0; i < SetupFailures.Count; i++)
@@ -84,6 +111,10 @@ namespace HouseEdge.Tests.PlayMode
                 for (int i = 0; i < Violations.Count; i++)
                 {
                     sb.Append(i + 1).Append(") ").AppendLine(Violations[i].ToString());
+                }
+                for (int i = 0; i < AppliedExceptions.Count; i++)
+                {
+                    sb.Append("İSTİSNA ").Append(i + 1).Append(") ").AppendLine(AppliedExceptions[i]);
                 }
                 Assert.Fail(sb.ToString());
             }
@@ -384,7 +415,24 @@ namespace HouseEdge.Tests.PlayMode
                     Path = PlayModeTestSupport.HierarchyPath(button.transform)
                 };
 
-                if (!button.interactable) violation.Reasons.Add("interactable=false");
+                if (!button.interactable)
+                {
+                    PassiveButtonException exception = FindPassiveButtonException(button, violation.Path);
+                    if (exception != null)
+                    {
+                        report.AppliedExceptions.Add("[" + surfaceName + "] " + violation.Path
+                            + " — " + exception.Rationale);
+                    }
+                    else if (IsIssue178OrphanTrapRow(report.SceneName, violation.Path))
+                    {
+                        violation.AwaitsIssue178 = true;
+                        violation.Reasons.Add("interactable=false [FocusNavigator yetim tuzağı: #178/HE-06 bekliyor]");
+                    }
+                    else
+                    {
+                        violation.Reasons.Add("interactable=false");
+                    }
+                }
                 if (!PlayModeTestSupport.HasClickListener(button))
                     violation.Reasons.Add("onClick dinleyicisi yok (persistent=0, runtime=0)");
 
@@ -456,9 +504,192 @@ namespace HouseEdge.Tests.PlayMode
             WardrobeShopPanel wardrobe = PlayModeTestSupport.FindInScene<WardrobeShopPanel>();
             if (wardrobe != null && wardrobe.IsOpen) wardrobe.Close();
             PlanPanelController plan = PlayModeTestSupport.FindInScene<PlanPanelController>();
-            if (plan != null && (plan.IsPanelVisible || plan.IsPanelExpanded)) plan.ClosePanel();
+            bool planClosing = false;
+            if (plan != null && (plan.IsPanelVisible || plan.IsPanelExpanded))
+            {
+                plan.ClosePanel();
+                planClosing = true;
+            }
             yield return PlayModeTestSupport.WaitFrames(2);
+            // HE-07 (#179): PLAN paneli kapanırken ~0,25 sn sağa kayar; 2 karede taban
+            // yüzey kayma bitmeden denetlenir ve panelin OPEN NIGHT/CANCEL düğmeleri
+            // "aktif modalsız" yüzeye karışırdı. Gövde pasifleşene kadar beklenir.
+            if (planClosing) yield return WaitPlanPanelSettled(plan);
             Canvas.ForceUpdateCanvases();
+        }
+
+        private const float PlanCollapseSettleTimeoutSeconds = 1.5f;
+
+        private static IEnumerator WaitPlanPanelSettled(PlanPanelController plan)
+        {
+            if (plan == null) yield break;
+            Transform body = UiLookup.FindChild(plan.transform, "PlanPanel");
+            float deadline = Time.realtimeSinceStartup + PlanCollapseSettleTimeoutSeconds;
+            while (body != null && body.gameObject.activeInHierarchy && !plan.IsPanelExpanded
+                && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+            yield return null;
+        }
+
+        // ------------------------------------------------------------
+        // HE-07 (#179): bilerek pasif düğmeler için dar, gerekçeli istisnalar
+        // ------------------------------------------------------------
+
+        /// <summary>
+        /// Bilerek pasif tutulan ve pasifliğin nedenini ekranda gösteren düğme
+        /// (D-30 D: "pasif düğme nedenini gösterir"). İstisna yalnız yol soneki
+        /// eşleşir VE çalışma anı koşulu (neden görünür ve durumla tutarlı) tutarsa
+        /// "interactable=false" nedenini düşürür; dinleyici/engelleyici nedenleri yine
+        /// sayılır. Genel bir "interactable=false'u yoksay" kuralı YOKTUR. Nedenini
+        /// gösteremeyen pasif düğme istisnaya alınmaz, ürün kodunda gizlenir
+        /// (HE-07: boş slot Load/Delete, PLAN CANCEL, yan sekme OPEN NIGHT).
+        /// </summary>
+        private sealed class PassiveButtonException
+        {
+            public readonly string PathSuffix;
+            public readonly string Rationale;
+            public readonly Func<Button, bool> ReasonVisible;
+
+            public PassiveButtonException(string pathSuffix, string rationale, Func<Button, bool> reasonVisible)
+            {
+                PathSuffix = pathSuffix;
+                Rationale = rationale;
+                ReasonVisible = reasonVisible;
+            }
+        }
+
+        private const string PlanNotReadyPrefix = "NOT READY";
+        private const string WardrobeWearableStatus = "In your wardrobe";
+        private const string WardrobeWornStatus = "Worn right now";
+
+        private static readonly PassiveButtonException[] PassiveButtonExceptions =
+        {
+            new PassiveButtonException(
+                "CharacterCreationPanel/ProfileCard/AttributesSection/CharismaMinusButton",
+                "WP-8/V40: nitelik tabanda (1 + köken bonusu) iken '-' bilerek pasif; değer satırı tabanı gösterir.",
+                b => AttributeAtFloor(b, PlayerAttributeKind.Charisma)),
+            new PassiveButtonException(
+                "CharacterCreationPanel/ProfileCard/AttributesSection/StreetSmartsMinusButton",
+                "WP-8/V40: nitelik tabanda (1 + köken bonusu) iken '-' bilerek pasif; değer satırı tabanı gösterir.",
+                b => AttributeAtFloor(b, PlayerAttributeKind.StreetSmarts)),
+            new PassiveButtonException(
+                "CharacterCreationPanel/ProfileCard/AttributesSection/CoolMinusButton",
+                "WP-8/V40: nitelik tabanda (1 + köken bonusu) iken '-' bilerek pasif; değer satırı tabanı gösterir.",
+                b => AttributeAtFloor(b, PlayerAttributeKind.Cool)),
+            new PassiveButtonException(
+                "PlanPanel/PlanPanel/OpenNightButton",
+                "D-30 D/HCI18-19: hazırlık eksikken OPEN NIGHT bilerek pasif; durum kartı başlığı engeli yazar ('NOT READY · …').",
+                PlanReadinessReasonVisible),
+            new PassiveButtonException(
+                "WardrobeShopPanel/ShopPanel/EquipButton",
+                "V44: seçili parça giyilebilir değilken Wear bilerek pasif; detay kartının durum satırı nedenini yazar.",
+                b => WardrobeStatusExplains(b, WardrobeWearableStatus)),
+            new PassiveButtonException(
+                "WardrobeShopPanel/ShopPanel/UnequipButton",
+                "V44: seçili parça üzerinde değilken Remove bilerek pasif; detay kartının durum satırı nedenini yazar.",
+                b => WardrobeStatusExplains(b, WardrobeWornStatus)),
+        };
+
+        private static PassiveButtonException FindPassiveButtonException(Button button, string path)
+        {
+            for (int i = 0; i < PassiveButtonExceptions.Length; i++)
+            {
+                PassiveButtonException exception = PassiveButtonExceptions[i];
+                if (!PathEndsWithSegments(path, exception.PathSuffix)) continue;
+                if (exception.ReasonVisible(button)) return exception;
+            }
+            return null;
+        }
+
+        private static bool PathEndsWithSegments(string path, string suffix)
+        {
+            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(suffix)) return false;
+            return path == suffix || path.EndsWith("/" + suffix, StringComparison.Ordinal);
+        }
+
+        private static bool AttributeAtFloor(Button button, PlayerAttributeKind kind)
+        {
+            CharacterCreationPanel panel = button != null
+                ? button.GetComponentInParent<CharacterCreationPanel>()
+                : null;
+            CharacterCreationController controller = ResolveCreationController(panel);
+            CharacterCreationDraft draft = controller != null ? controller.Draft : null;
+            return draft != null && !CharacterCreationPanel.CanRefundPoint(draft, kind);
+        }
+
+        private static bool PlanReadinessReasonVisible(Button button)
+        {
+            PlanPanelController plan = button != null ? button.GetComponentInParent<PlanPanelController>() : null;
+            if (plan == null) return false;
+            TextMeshProUGUI heading = UiLookup.FindText(plan.transform, "ReadinessHeading");
+            return IsReasonTextVisible(heading)
+                && heading.text.Trim().StartsWith(PlanNotReadyPrefix, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Durum satırı görünür ve düğmenin eyleme geçilebildiği tek durumu
+        /// (<paramref name="actionableStatus"/>) söylemiyorsa pasiflik açıklanmıştır.
+        /// </summary>
+        private static bool WardrobeStatusExplains(Button button, string actionableStatus)
+        {
+            WardrobeShopPanel panel = button != null ? button.GetComponentInParent<WardrobeShopPanel>() : null;
+            if (panel == null) return false;
+            TextMeshProUGUI status = UiLookup.FindText(panel.transform, "DetailStatusText");
+            return IsReasonTextVisible(status)
+                && !string.Equals(status.text.Trim(), actionableStatus, StringComparison.Ordinal);
+        }
+
+        private static bool IsReasonTextVisible(TextMeshProUGUI text)
+        {
+            return text != null && text.enabled && text.gameObject.activeInHierarchy
+                && !string.IsNullOrEmpty(text.text) && text.text.Trim().Length > 0;
+        }
+
+        // ------------------------------------------------------------
+        // HE-07 (#179): #178'e bağlı satırlar (istisna DEĞİL, yalnız etiket)
+        // ------------------------------------------------------------
+
+        /// <summary>
+        /// Venue yüklenirken PlanPanelController.OnEnable → Refresh → FocusNavigator.OpenPanel
+        /// → TrapBackground arka plan düğmelerini interactable=false yapıp kapsama yazar;
+        /// ardından sceneLoaded → FocusNavigatorHost.OnSceneLoaded →
+        /// FocusNavigator.ResetScopesForSceneChange kapsamı RestoreTrapped çağırmadan siler
+        /// ve düğmeler kalıcı pasif kalır (#178 / HE-06, HE-07 taban ölçümü §5). Bu satırlar
+        /// ihlal olarak sayılmaya devam eder; yalnız raporda ayrı etiketlenir.
+        /// #178 kapandığında liste ve etiket kaldırılmalıdır.
+        /// </summary>
+        private static readonly string[] Issue178OrphanTrapPaths =
+        {
+            "HudPanel/BottomToolbar/ToolbarBuildButton",
+            "HudPanel/BottomToolbar/ToolbarHireButton",
+            "HudPanel/BottomToolbar/ToolbarFinanceButton",
+            "HudPanel/BottomToolbar/ToolbarStatsButton",
+            "HudPanel/VenueSideChrome/WardrobeButton",
+            "HudPanel/VenueSideChrome/StaffButton",
+            "StaffPanel/StaffPanel/Viewport/Content/RefreshCandidatesButton",
+            "StaffPanel/StaffPanel/CloseButton",
+            "WardrobeShopPanel/ShopPanel/CategoryTabAll",
+            "WardrobeShopPanel/ShopPanel/CategoryTabSuits",
+            "WardrobeShopPanel/ShopPanel/CategoryTabHats",
+            "WardrobeShopPanel/ShopPanel/CategoryTabAccessories",
+            "WardrobeShopPanel/ShopPanel/CloseButton",
+            "RankingPanel/RankingPanelRoot/CloseButton",
+            "PauseSettingsPanel/SettingsPanel/Resolution1920Button",
+            "PauseSettingsPanel/SettingsPanel/Resolution720Button",
+            "PauseSettingsPanel/SettingsPanel/ResumeButton",
+            "PauseSettingsPanel/SettingsPanel/BackToMenuButton",
+        };
+
+        private static bool IsIssue178OrphanTrapRow(string sceneName, string path)
+        {
+            if (sceneName != "Venue") return false;
+            for (int i = 0; i < Issue178OrphanTrapPaths.Length; i++)
+            {
+                if (PathEndsWithSegments(path, Issue178OrphanTrapPaths[i])) return true;
+            }
+            return false;
         }
     }
 }

@@ -631,16 +631,30 @@ namespace HouseEdge.UI
             if (_openNightButton != null)
                 _openNightButton.interactable = inPlan && showPanel && _lastReadiness.CanOpenNight;
             // C1: daraltılmış yan sekmedeki OPEN NIGHT da aynı readiness kapısına bağlı.
+            // HE-07 (#179) / D-30 D: dar yan sekme engel nedenini yazamaz; gece
+            // açılamıyorken OPEN NIGHT pasif görünmek yerine gizlenir. Neden, PLAN
+            // sekmesinin tek tıkla açtığı paneldeki "NOT READY · …" başlığındadır.
             if (_sideOpenNightButton != null)
-                _sideOpenNightButton.interactable = SideOpenNightEnabled(
+            {
+                bool sideOpenNight = SideOpenNightEnabled(
                     phase, _lastReadiness.CanOpenNight, reportVisible);
+                if (_sideOpenNightButton.gameObject.activeSelf != sideOpenNight)
+                    _sideOpenNightButton.gameObject.SetActive(sideOpenNight);
+                _sideOpenNightButton.interactable = sideOpenNight;
+            }
             ApplyContextRow(_placementController);
             UpdateQualityButtonLabel();
             if (_cancelPlacementButton != null)
             {
-                _cancelPlacementButton.interactable = (_placementController != null
+                // HE-07 (#179) / V08: iptal edilecek yerleştirme ya da önizleme yokken
+                // CANCEL pasif durmaz, gizlenir; yerleştirme başlayınca (ModeChanged →
+                // Refresh) geri gelir. Düğme sabit konumlu, alt satır kaymaz.
+                bool canCancel = (_placementController != null
                     && _placementController.Mode != PlacementInteractionMode.None)
                     || (_roomRenderer != null && _roomRenderer.HasPreviewSelection);
+                if (_cancelPlacementButton.gameObject.activeSelf != canCancel)
+                    _cancelPlacementButton.gameObject.SetActive(canCancel);
+                _cancelPlacementButton.interactable = canCancel;
             }
             UiLookup.SetText(_staffSummaryText, StaffSummary(state));
             UiLookup.SetText(_creditText, CreditSummary(state, catalog));
