@@ -33,7 +33,6 @@ geçerlidir. Bu doküman özellikle şu kararları uygular:
 ```
 python tools/balance/minigames_mc.py        (~60 sn, Bölüm 12'deki tablo)
 python tools/balance/night_sim.py           (200 koşu + ilk koşu izi)
-python tools/balance/street_sim.py          (1.000 koşu; dürüst+hileli sokak profilleri, Bölüm 3)
 python tools/balance/example_night.py       (Bölüm 11'deki örnek gece)
 python tools/balance/minigames_mc.py --quick   (kısa deneme, 20.000 tur/el)
 ```
@@ -381,8 +380,7 @@ gecesi) ve Rulet/VP/Blackjack değerleri bilinçli olarak korunmuştur. Dekorasy
 cazibe etkisi (0,12/puan) bu turda değiştirilmedi (geniş etkili; kullanıcı
 kararı). **D-30 C:** 1. basamakta yalnız Hi-Lo ve barbut vardır; slot ve
 çarkıfelek 2. basamakta açılır, fiyat ve geri ödeme değerleri değişmedi.
-Yeni `night_sim` baseline'ı Bölüm 13'tedir: T1 gelir düşüşü T2/T3
-temposunu Bölüm 13 hedeflerinin gerisine taşır (BAL18-10 kalibrasyonu).
+Tempo ölçümü ve BAL18-10 kalibrasyon önerileri Bölüm 13'tedir.
 
 ### 4.1 Katalog genişlemesi — sprite aileleri (2026-12-14)
 
@@ -497,8 +495,8 @@ Açılış gecesi (1 Hi-Lo masası, 4 müşteri, brüt $96,42, kira $20):
 | $30 (normal Yetenek 1 krupiye) | +$46 | Evet |
 
 $20 aralığın içinde kalan en düşük yuvarlak değerdir ve normal krupiyeden
-belirgin ucuzdur. Kavga ve müşteri dağılımı tek geceyi oynatır; dağılım
-Bölüm 13'teki koşuyla verilir.
+belirgin ucuzdur. Kavga ve müşteri dağılımı tek geceyi oynatır; 200 koşuluk
+dağılım Bölüm 13.1'dedir.
 
 Mekân skorları: güvenlik = `venueBaseSecurity` + eşya/oda güvenlik
 puanları + güvenlik ve kapı görevlisi yetenek katkıları; gizlilik =
@@ -933,90 +931,92 @@ Yorumlar:
 
 ## 13. Tempo simülasyonu (60 gece)
 
-> **Yeniden koşulacak.** Aşağıdaki sonuçlar sokak fazıyla başlayan eski
-> akışa aittir. $3.000 başlangıçlı ve çıraklı 200 koşuluk tablo,
-> `night_sim.py` yeni akışa uyarlanınca (#214) buraya yazılır.
+Komut: `python -I tools/balance/night_sim.py --runs 200 --seed 7
+--apprentice-salary 20`. Her koşu 60 gecedir. 60 gecede bir basamağa
+ulaşamayan koşular da dağılıma sayılır.
 
-Yöntem: `tools/balance/night_sim.py`, seed `20261214`, 200 koşu. Her koşu
-60 gecedir; ilk koşunun gece gece izi script çıktısında basılır.
+### 13.1 M05 kabul ölçütleri (bugünkü değerler)
 
-Varsayılan oyuncu stratejisi:
+| # | Ölçüt | Sonuç | Durum |
+| --- | --- | --- | --- |
+| 1 | 1. gece Liman + Hi-Lo masası açılabilir | $3.000 → $1.500 → $1.100 | **GEÇTİ** |
+| 2 | 1. basamakta yalnız Hi-Lo ve barbut alınabilir | {Hi-Lo, barbut} | **GEÇTİ** |
+| 3 | İkisi başlangıçta birlikte alınamaz, ilk 3 gecede tıkanma yok | $1.600 > $1.500; tıkanan koşu 0/200; barbut medyan 6. gece (p10 4, p90 8) | **GEÇTİ** |
+| 4 | İlk 3 gecede iflas %0 | 0/200 (60 gecenin tamamında da 0) | **GEÇTİ** |
+| 5 | 2. basamağa medyan geçiş 18–24. gece | Medyan 26 (p10 24, p90 28); aralıkta %13 | **KALDI** |
+| 6 | 3. basamağa medyan geçiş 34–40. gece | Medyan 49 (p10 46, p90 51); aralıkta %0 | **KALDI** |
 
-1. Sokak fazında Hi-Lo hilesiyle bahsi kasanın %15'i (en az $10, en fazla
-   $400; D-27) olarak 12 el oynar; kasa $3.000'a ulaşınca mekânı alır. İlk iki
-   mekan gecesinde yalnız açılıştaki 2 Hi-Lo masası çalışır (D-03'teki
-   küçük kâr başlangıcı); genişleme alımları 3. geceden başlar.
-2. Alım sırası: barbut masası, boya/tabela, çarkıfelek, zemin, slot,
-   neon, slot, elektrik, slot, avize, duvar, tuvalet (1. basamak);
-   elektrik, blackjack, rulet, crash, mines, boya/tabela, zemin,
-   teknisyen, slot, çarkıfelek, crash, mines (2. basamak); video poker,
-   sahne, sanatçı ve diğer personel/odalar (3. basamak). Bar, VIP oda,
-   kasa odası gibi büyük harcamalar 3. basamağa bırakılır. Pahalı
-   roller yalnız kasa eşiklerinin üstündeyse alınır.
-3. Her alımdan sonra en az bir gecelik sabit giderin %75'i kadar yedek
-   bırakılır. Taşınma eşiğinin $2.500 altına gelince yeni alımlar durur
-   (elektrik tadilatı dışında) ve para taşınmaya biriktirilir.
-4. Isı 70'i bulunca 20 ısı düşürmek için $800 önleyici rüşvet ödenir.
-   1→2 taşınması ilk eşik gecesinde yapılır; eski mekân %60'ına satılır.
-   2→3 taşınmasında Müdür atanır ve eski mekân pasif bırakılır
-   (Bölüm 9). Borç yalnız kasa eksiye düştüğünde Bölüm 8 kurallarıyla
-   alınır; 200 koşunun hiçbirinde gerek olmamıştır.
+1. gece net kârı medyan $48'dir (p10 $6, p90 $79). Koşuların %48,5'i D-03
+aralığında ($20–60) kapanır. 60. gecede kasa medyanı $41.088'dir.
 
-Sonuçlar (200 koşu, BAL18-07 ROI değişiklikleri öncesi baseline):
+Çırak maaşının etkisi (aynı komut, yalnız maaş değişir):
 
-| Ölçü | Ortalama | Medyan | p25 | p75 | Min | Maks |
-| --- | --- | --- | --- | --- | --- | --- |
-| $500 şehir haritası açılış gecesi | 3,7 | 3 | 3 | 4 | 1 | 9 |
-| İlk mekân paketi ($1.900) gecesi | 7,7 | 8 | 6 | 9 | 3 | 14 |
-| Mekân alım gecesi (sokak fazı sonu, $3.000 hazır kasa) | 8,8 | 9 | 7 | 10 | 4 | 14 |
-| 2. basamak ilk gecesi | 30,2 | 30 | 28 | 32 | 24 | 36 |
-| 3. basamak ilk gecesi | 43,8 | 44 | 41 | 46 | 37 | 51 |
-| 60. gecede kasadaki para ($) | 62.759 | 63.101 | 52.324 | 73.397 | 19.897 | 103.151 |
+| Maaş | 1. gece medyan net | D-03 içinde | 2. basamak medyan | 3. basamak medyan |
+| --- | --- | --- | --- | --- |
+| $0 | $68 | %35 | 24 | 46 |
+| $10 | $58 | %39 | 25 | 47 |
+| $15 | $53 | %47,5 | 25 | 48 |
+| **$20** | **$48** | **%48,5** | **26** | **49** |
+| $25 | $43 | %45 | 27 | 50 |
+| $30 | $38 | %46,5 | 28 | 51 |
 
-D-27 doğrulaması (200 koşu, aynı tohum): $500 medyanı **3. gece**
-(2–5 aralığında), ilk mekân paketi ($1.900) medyanı 8. gece.
-- İlk mekân gecesi = alım + 1; medyan 10. gece, koşuların %13'ünde
-  4–7 aralığındadır. Simülasyon stratejisi $3.000 hazır kasayı beklediği
-  için P3 hedefinin (ilk mekân 4–7. gece) gerisindedir; oyuncu $1.500
-  mekân + $400 masa paketini medyan 8. gecede alabilir. Dört oyunlu
-  sokak rotasyonu bu basitleştirilmiş Hi-Lo-only simden hızlıdır
-  (inceleme Bölüm 6'daki Monte Carlo: $1.500 medyanı 4–6. gece).
-- 2. basamak: medyan 30. gece. `~20` hedefine göre yaklaşık 10 gece
-  geridedir; ancak MASTER tempo planındaki 2. basamak faz penceresi
-  (21–40. geceler) içindedir. 18–22 aralığında olma oranı %0'dır.
-- 3. basamak: medyan 44. gece. `~40` hedefine göre yaklaşık 4 gece
-  geridedir; koşuların %33'ü 38–42 aralığındadır.
-- İflas/oyun sonu (baskın veya haciz): **0/200**. Kasa eksiye düşen ve
-  borç alan koşu: **0/200**.
+### 13.2 Varsayılan oyuncu stratejisi
 
-İlk koşunun kilometre taşları: $500 3. gece, ilk mekân paketi 7. gece,
-mekân alımı 8. gece, ilk mekân gecesi 9, 2. basamak 26. gece,
-3. basamak 39. gece. Simülasyon açılışı (2 masa, yetenek 1 krupiye)
-ilk iki mekân gecesinde izde +$93 ve +$46 yazar; D-03'ün tek-masalı
-açılış senaryosu Bölüm 11'dedir (+$28,43).
+1. 1. gece Liman'ı ve bir Hi-Lo masasını alır. İlk iki gece yalnız bu masa
+   çalışır; genişleme 3. geceden başlar.
+2. 1. basamakta önce barbuta birikir; sonra boya/tabela, ikinci Hi-Lo ve
+   ikinci barbut gelir. 1. basamakta müşteri sayısını kapasite sınırladığı
+   için dekor kendini çıkarmaz, para masaya gider.
+3. Her alımdan sonra gecelik sabit giderin %75'i kadar yedek kalır.
+   Taşınma eşiğine $2.500 kala (küçük eşiklerde eşiğin yarısı) yeni alım
+   durur, elektrik tadilatı hariç.
+4. Isı 70'i bulunca $800 önleyici rüşvet öder. Taşınma eşiğini aştığı ilk
+   gecede taşınır: 1→2'de eski mekân %60'ına satılır, 2→3'te Müdür atanır
+   ve eski mekân pasif kalır (Bölüm 9).
 
-**BAL18-07/01/03 sonrası yeni baseline (200 koşu, aynı tohum):** $500 açılış
-medyanı 4. gece (p25 3, p75 5), $1.900 paketi medyanı 9. gece (p25 7, p75 11),
-mekân alımı medyanı 10. gece; 2. basamak ilk gecesi medyan **59** (p25 58,
-p75 60, min 55, maks 60), 3. basamak 60 gecede veri yok; 60. gece kasa medyanı
-~$2.537 (p25 ~$1.576, p75 ~$4.192). Yani ROI bandına çekilen T1 eşyaları
-(özellikle Barbut geliri ve Slot gideri) eski varsayılan alım sırasında
-birikimi yavaşlatır ve T2/T3 hedefleri 60 geceye sığmaz. Bu, yukarıdaki
-tablonun yerine geçen yeni gerçekliktir; tempo hedeflerine dönüş için
-T1/T2 gelir kaldıraçlarının (`attractionDemandPerPoint`, erken `handleFactor`
-veya taşınma eşiği) yeniden kalibre edilmesi gerekir (BAL18-10 — kullanıcı
-kararı).
+### 13.3 5. ve 6. ölçüt için değer önerileri
 
-Kalan gecikmenin nedeni aritmetiktir: 2. basamağa taşınma $6.000 bedel
-artı yaklaşık $6.000'lik ilk yatırım demektir; itibar ve talep ilk
-gecelerden itibaren ancak kademeli büyür. Bu boşluğu kapatmanın
-kaldıraçları `handleFactor`, `attractionDemandPerPoint` ve alım sırasıdır;
-ancak bunlar geç oyunda kasanın gereğinden hızlı büyümesine yol açar
-(60. gece medyan kasa $63.101). Bu dokümandaki değerler bu takası bilerek
-seçer: tempo hedeflerinin faz pencereleri içinde kalınır, iki eşik de
-hedefin bir miktar gerisindedir. Playtest sonrası düzeltme istenirse ilk
-bakılacak yer `attractionDemandPerPoint` ve erken oyun
-`handleFactor` değerleridir.
+*Proje sahibi kararı bekliyor; tablolardaki değerler henüz değişmedi.*
+Ölçümler aynı stratejiyle, 200 koşu ve çırak $20 ile yapıldı.
+
+Tek tek denenen kaldıraçlar:
+
+| Değişiklik | 2. basamak | 3. basamak |
+| --- | --- | --- |
+| Bugün | 26 | 49 |
+| Barbut hacim çarpanı 1,6 → 2,0 | 23 | 43 |
+| Barbut hacim çarpanı 1,6 → 2,2 | 21 | 41 |
+| 2. mekân $6.000 → $5.000 | 24 | 47 |
+| 3. mekân $15.000 → $12.000 | 26 | 48 |
+| Çarşı bütçe çarpanı 1,0 → 1,2 | 26 | 45 |
+
+Hiçbiri tek başına iki ölçütü birden tutturmaz. İki ölçütü tutturan paketler:
+
+| | **A (önerilen)** | **B** |
+| --- | --- | --- |
+| Barbut hacim çarpanı | 1,6 → 2,2 | 1,6 → 2,0 |
+| Çarşı bütçe çarpanı | 1,0 → 1,1 | 1,0 → 1,1 |
+| 2. mekân bedeli | $6.000 (aynı) | $5.000 |
+| 3. mekân bedeli | $15.000 (aynı) | $12.000 |
+| 2. basamak medyan (aralıkta) | 21 (%94) | 21 (%95,5) |
+| 3. basamak medyan (aralıkta) | 40 (%68,5) | 39 (%78) |
+| 60. gece kasa medyanı | ~$101.400 | ~$101.900 |
+| Barbut geri ödemesi | 4,5 gece | 5,0 gece |
+
+- **A neden önerilir:** yalnız iki sayı değişir, D-07 mekân fiyatları aynı
+  kalır. Zayıf yanı, 3. basamağın aralığın üst sınırında (40) durmasıdır.
+- **B:** 3. basamakta daha rahattır, ama D-07 fiyatlarını da değiştirir.
+- **İki paketin ortak bedeli:** barbutun geri ödemesi BAL18-07'nin 6–12 gece
+  bandının altına iner (bugün 6,5) ve oyun sonu kasası yaklaşık 2,5 katına
+  çıkar. 3. basamak giderleri ayrıca gözden geçirilmelidir.
+- **C, değerleri koru:** hedef 24–28 / 46–51 olarak güncellenir. 2. basamak
+  MASTER faz penceresinin (21–40. gece) içinde kalır.
+
+Paketler 1. gece kârını değiştirmez (D-03 korunur). A ve B, 1.000 koşu ve
+farklı tohumla da aynı medyanları ±1 gece verir.
+
+Eski ölçümler (sokak fazıyla başlayan akış) geçersizdir; git geçmişinde
+durur.
 
 ---
 
@@ -1036,14 +1036,10 @@ bakılacak yer `attractionDemandPerPoint` ve erken oyun
 4. **Bar geliri:** müşteri başına $18 brüt harcama ve %60 net pay,
    garsonla %25 artış (BAL18-09; önceki $14 / %10). MASTER barın içki geliri
    verdiğini söyler, tutarı vermez.
-5. **Sokak fazı:** el sayısı (12), bahis oranı (%15, D-27) ve hile başarı/
-   yakalanma şansları bu dokümanın ayar değerleridir. Tempo simülasyonunda
-   (Bölüm 13) yalnız Hi-Lo oynanır; D-28 sokak oranları ve Necmi ödemesi
-   Bölüm 3'teki `street_sim.py` ile dört oyunlu dürüst/hileli profillerde
-   ölçülür. Oyun içi yakalanma şansı bahis büyüklüğü ve dikkatle
-   ölçeklenir (MASTER kuralı); tempo simülasyonunda sabittir.
-6. **Açılış:** mekân alındığında 4 çöp yığını ($120) olduğu varsayılır ve
-   2 krupiye yetenek 1, $30 ile başlar. İlk iki gece genişleme alınmaz.
+5. **Sokak fazı:** D-29 ile kalktı; `street_sim.py` silindi (#214). Bölüm 3
+   tarihî kayıttır.
+6. **Açılış:** oda temiz gelir, ek bedel yoktur (D-30 A). 1 Hi-Lo masası ve
+   Yetenek 1 çırakla başlanır. İlk iki gece genişleme alınmaz.
 7. **Olaylar (simülasyon):** kavga şansı
    `clamp(0,06 + müşteri×0,001 − güvenlik×0,002, 0,01, 0,25)`, kavga hasarı
    $50 ve ısısı 5–15; soygun şansı kasada $1.000 üstü ve güvenlik 20
@@ -1081,7 +1077,6 @@ bakılacak yer `attractionDemandPerPoint` ve erken oyun
 | `tools/balance/balance_config.py` | Bu dokümanın Python karşılığı sabitler; diğer scriptler bunu okur. | – |
 | `tools/balance/minigames_mc.py` | Teorik RTP'ler ve Monte Carlo (1.000.000 tur / 200.000 el). `--quick` kısa deneme, `--games slot,wheel` kısmi koşu, `--seed` / `--rounds` / `--hands` ayarı. | ~60 sn |
 | `tools/balance/night_sim.py` | 60 gecelik tempo simülasyonu (200 koşu özeti + ilk koşu izi). `--runs`, `--seed` ayarı. | ~30 sn |
-| `tools/balance/street_sim.py` | Sokak fazı dürüst/hileli profil simülasyonu, $500'e gece sayısı (varsayılan 1.000 koşu). `--runs`, `--seed`, oran/bahis aşımları (`--stipend 0` vb. D-27 öncesi taban için). | ~5 sn |
 | `tools/balance/example_night.py` | D-03 örnek gecesini adım adım basar. | anında |
 
 Üç script de `python tools/balance/<isim>.py` biçiminde çalışır ve
@@ -1369,4 +1364,5 @@ BALANCE anahtarları (Unity `BalanceConfigData`/DTO karşılıkları Bölüm 16'
   rezervi (Bölüm 1.1); sokak fazı geçersiz işaretlendi (Bölüm 3) ve DTO
   eşlemesi kaldırıldı (16.3); slot ve çarkıfelek "En erken" 2 (Bölüm 4);
   çöp kalemi kalktı (Bölüm 5); çırak krupiye ve önerilen $20 maaş
-  (Bölüm 6). Bölüm 13 koşusu #214'ü bekliyor.
+  (Bölüm 6). Bölüm 13 yeni akışla yeniden yazıldı: 200 koşuluk ölçüt
+  tablosu ve proje sahibine değer önerileri.
