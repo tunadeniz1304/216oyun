@@ -1,7 +1,9 @@
 using System;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Managers;
 using HouseEdge.Simulation;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace HouseEdge.UI
 {
@@ -191,6 +193,59 @@ namespace HouseEdge.UI
         private int _widthCells = 1;
         private int _heightCells = 1;
         private float _appliedScale = 1f;
+        private bool _configured;
+        private int _lastConfiguredGridX;
+        private int _lastConfiguredGridY;
+        private bool _fxCandidate;
+        private int _fxCandidateFrame = -1;
+
+        // HE-52: yerleştirme efekti yalnız BuildChanged ile aynı karede oluşan/taşınan
+        // görünümde oynar; kayıttan yükleme ve ilk sahne senkronu tetiklemez.
+        private static int _lastBuildChangedFrame = -1;
+        private static bool _buildWatcherInstalled;
+        private static BuildManager _hookedManager;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPlacementFxStatics()
+        {
+            _lastBuildChangedFrame = -1;
+            _buildWatcherInstalled = false;
+            _hookedManager = null;
+            SceneManager.sceneLoaded -= OnBuildWatcherSceneLoaded;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void InstallBuildWatcher()
+        {
+            if (_buildWatcherInstalled) return;
+            _buildWatcherInstalled = true;
+            SceneManager.sceneLoaded += OnBuildWatcherSceneLoaded;
+        }
+
+        private static void OnBuildWatcherSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            HookBuildManager();
+        }
+
+        private static void HookBuildManager()
+        {
+            // R1-06: yönetici bulunduysa her eşyanın Awake'inde tam sahne aramasını atla.
+            if (_hookedManager != null) return;
+            BuildManager[] managers = UnityEngine.Object.FindObjectsByType<BuildManager>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < managers.Length; i++)
+            {
+                if (managers[i] == null) continue;
+                managers[i].BuildChanged -= OnAnyBuildChanged;
+                managers[i].BuildChanged += OnAnyBuildChanged;
+                if (_hookedManager == null) _hookedManager = managers[i];
+            }
+        }
+
+        private static void OnAnyBuildChanged()
+        {
+            _lastBuildChangedFrame = Time.frameCount;
+        }
 
         public string PlacementId { get; private set; }
         public bool IsSelected { get; private set; }
@@ -200,11 +255,35 @@ namespace HouseEdge.UI
 
         private void Awake()
         {
+            HookBuildManager();
             _renderer = GetComponent<SpriteRenderer>();
             // OnMouseDown için tıklama alanı (sprite sınırından beslenir).
             _collider = GetComponent<BoxCollider2D>();
             if (_collider == null) _collider = gameObject.AddComponent<BoxCollider2D>();
             FitColliderToSprite();
+        }
+
+        private void Update()
+        {
+            if (!_fxCandidate) return;
+            if (_fxCandidateFrame == _lastBuildChangedFrame)
+            {
+                _fxCandidate = false;
+                PlayPlacementFeedback();
+                return;
+            }
+            if (Time.frameCount > _fxCandidateFrame) _fxCandidate = false;
+        }
+
+        private void PlayPlacementFeedback()
+        {
+            float scale = _appliedScale > 0f ? _appliedScale : 1f;
+            var rest = new Vector3(scale, scale, 1f);
+            transform.localScale = rest;
+            UiJuice.PopIn(transform, rest);
+            if (AudioManager.Instance == null) return;
+            if (AudioManager.Instance.HasClip(SfxKind.CardPlace)) AudioManager.Instance.PlayCardPlace();
+            else AudioManager.Instance.PlayConfirm();
         }
 
         private void OnMouseDown()
@@ -247,6 +326,17 @@ namespace HouseEdge.UI
                 return;
             }
             if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
+
+            bool firstConfigure = !_configured;
+            bool moved = !firstConfigure && (placement.GridX != _lastConfiguredGridX || placement.GridY != _lastConfiguredGridY);
+            _configured = true;
+            _lastConfiguredGridX = placement.GridX;
+            _lastConfiguredGridY = placement.GridY;
+            if (firstConfigure || moved)
+            {
+                _fxCandidate = true;
+                _fxCandidateFrame = Time.frameCount;
+            }
 
             PlacementId = placement.PlacementId;
             _gridX = placement.GridX;

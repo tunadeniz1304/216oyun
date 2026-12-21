@@ -526,6 +526,10 @@ namespace HouseEdge.Editor
             SceneManager.MoveGameObjectToScene(rootObject, ctx.WorkshopScene);
             var root = rootObject.transform;
             builder(root);
+            // HE-52: MakeButton dışındaki buton kurucuları (hap/flat/sekme/satır/ikon
+            // butonları) da aynı bileşeni alsın diye prefab kaydından önce tek geçiş.
+            Button[] prefabButtons = root.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < prefabButtons.Length; i++) EnsureButtonFeedback(prefabButtons[i]);
             string path = PrefabsFolder + "/" + prefabName + ".prefab";
             // FIX-28: prefab kökü kendi başına tam ekran gergin olsun. Eskiden
             // kök 100x100 (merkez) kalıp sahne prefab-instance override'ına
@@ -811,6 +815,7 @@ namespace HouseEdge.Editor
                 fadeDuration = UiTheme.ButtonFadeDuration
             };
             obj.AddComponent<UiButtonHover>();
+            EnsureButtonFeedback(button);
             var labelObj = Child(obj.transform, "Label", typeof(RectTransform));
             var rect = labelObj.GetComponent<RectTransform>();
             rect.anchorMin = Vector2.zero;
@@ -834,6 +839,15 @@ namespace HouseEdge.Editor
             tmp.characterSpacing = 1.5f;
             ApplyFont(tmp, FontForWeight(ctx, 2));
             return button;
+        }
+
+        // HE-52: tüm butonlara basma efekti + tık sesi bileşeni (UiButtonSound içinde
+        // UiJuice.ButtonPress bağlantısı da var). Idempotent; prefab'lara elle dokunulmaz.
+        private static void EnsureButtonFeedback(Button button)
+        {
+            if (button == null) return;
+            if (button.GetComponent<UiButtonSound>() == null)
+                button.gameObject.AddComponent<UiButtonSound>();
         }
 
         /// <summary>

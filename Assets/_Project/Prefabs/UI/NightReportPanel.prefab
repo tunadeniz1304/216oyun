@@ -5990,6 +5990,7 @@ GameObject:
   - component: {fileID: 2197296429188169624}
   - component: {fileID: 7573880838661914899}
   - component: {fileID: 8353529015167730171}
+  - component: {fileID: 2449895470951799448}
   m_Layer: 0
   m_Name: HeaderCloseButton
   m_TagString: Untagged
@@ -10203,6 +10204,7 @@ GameObject:
   - component: {fileID: 5716906268546130150}
   - component: {fileID: 6204087994658073309}
   - component: {fileID: 8020478312657836504}
+  - component: {fileID: 5911601719974010402}
   m_Layer: 0
   m_Name: ContinueButton
   m_TagString: Untagged
@@ -13568,3 +13570,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &5911601719974010402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6261146890983749319}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &2449895470951799448
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3539728823018003774}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05

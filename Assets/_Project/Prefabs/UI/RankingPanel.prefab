@@ -717,6 +717,7 @@ GameObject:
   - component: {fileID: 2761981077826191043}
   - component: {fileID: 1748115393995754849}
   - component: {fileID: 6912440754960341286}
+  - component: {fileID: 3682920106892665433}
   m_Layer: 0
   m_Name: CloseButton
   m_TagString: Untagged
@@ -5711,3 +5712,16 @@ MonoBehaviour:
   m_EffectColor: {r: 0.7882353, g: 0.6431373, b: 0.36078432, a: 1}
   m_EffectDistance: {x: 1.5, y: -1.5}
   m_UseGraphicAlpha: 1
+--- !u!114 &3682920106892665433
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 875352748498572882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
