@@ -64,6 +64,23 @@ namespace HouseEdge.Tests
         }
 
         [Test]
+        public void Tier1AmbientAnchorsContributeNothingWhileTier2AndTier3KeepLegacyIntensity()
+        {
+            // HE-26: T1'de duvar dibi/lambri bandı için ankraj katkısı 0; T2/T3 eski formülle aynı.
+            Assert.AreEqual(0.40f, TierLightPalette.AmbientIntensityFactor, 0.0001f, "genel faktör korunur");
+            TierLightProfile tier1 = TierLightPalette.For(AtmosphereSceneKind.Tier1);
+            Assert.AreEqual(0f, TierLightPalette.AmbientAnchorIntensity(tier1), 0.00001f, "T1 ankraj katkısı");
+            Assert.AreEqual(3, tier1.AmbientLightCount, "T1 AmbientLightCount korunur");
+            foreach (AtmosphereSceneKind kind in new[] { AtmosphereSceneKind.Tier2, AtmosphereSceneKind.Tier3 })
+            {
+                TierLightProfile profile = TierLightPalette.For(kind);
+                float legacy = profile.PointIntensity * TierLightPalette.AmbientIntensityFactor;
+                Assert.AreEqual(legacy, TierLightPalette.AmbientAnchorIntensity(profile), 0.00001f, kind + " ankraj yoğunluğu");
+                Assert.AreEqual(0.136f, TierLightPalette.AmbientAnchorIntensity(profile), 0.0001f, kind + " eski değer");
+            }
+        }
+
+        [Test]
         public void LightBudgetStaysUnderTwentyFour()
         {
             Assert.LessOrEqual(TierLightPalette.MaxPointLights, 12);
