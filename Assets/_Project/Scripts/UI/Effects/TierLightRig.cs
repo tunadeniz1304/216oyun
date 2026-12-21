@@ -53,6 +53,8 @@ namespace HouseEdge.UI
         public float FlickerSpeed;
         public bool NeonBurstFlicker;
         public int AmbientLightCount;
+        // HE-26: ankraj ışığı yoğunluk çarpanı; T1'de duvar/lambri boyanmasın diye 0.
+        public float AmbientAnchorIntensityScale;
         public int DustCount;
         public float GlobalTransitionSeconds;
     }
@@ -108,6 +110,9 @@ namespace HouseEdge.UI
             FlickerSpeed = 1f,
             NeonBurstFlicker = false,
             AmbientLightCount = 3,
+            // HE-26: T1 ana salonda ankraj ışıkları duvar dibi/lambriyi boyuyordu;
+            // bu basamakta ankraj katkısı kapalı (T2/T3 görünümü değişmez).
+            AmbientAnchorIntensityScale = 0f,
             DustCount = 12,
             GlobalTransitionSeconds = 1.2f
         };
@@ -131,6 +136,7 @@ namespace HouseEdge.UI
             FlickerSpeed = 1f,
             NeonBurstFlicker = true,
             AmbientLightCount = 4,
+            AmbientAnchorIntensityScale = 1f,
             DustCount = 40,
             GlobalTransitionSeconds = 1.2f
         };
@@ -154,6 +160,7 @@ namespace HouseEdge.UI
             FlickerSpeed = 1f,
             NeonBurstFlicker = false,
             AmbientLightCount = 4,
+            AmbientAnchorIntensityScale = 1f,
             DustCount = 40,
             GlobalTransitionSeconds = 1.2f
         };
@@ -331,6 +338,12 @@ namespace HouseEdge.UI
                 case AtmosphereSceneKind.Tier3: return Tier3Anchors;
                 default: return NoAnchors;
             }
+        }
+
+        /// <summary>HE-26: basamağın ankraj nokta ışığı yoğunluğu; 0 ise ankraj ışığı üretilmez.</summary>
+        public static float AmbientAnchorIntensity(TierLightProfile profile)
+        {
+            return profile.PointIntensity * AmbientIntensityFactor * profile.AmbientAnchorIntensityScale;
         }
 
         private static int Priority(VenueFixtureLightKind kind)
@@ -678,8 +691,11 @@ namespace HouseEdge.UI
 
             Vector2[] anchors = TierLightPalette.AmbientAnchors(_profile.Kind);
             int ambientWanted = Mathf.Min(_profile.AmbientLightCount, anchors.Length);
+            // HE-26: T1'de ankraj katkısı 0 olduğundan boşuna Light2D nesnesi oluşturma.
+            float ambientIntensity = TierLightPalette.AmbientAnchorIntensity(_profile);
             // Eşya ışıkları varsa kalan boşluklar kadar; hiç yoksa profilin tüm ankrajları.
-            int ambientSlots = slot == 0 ? Mathf.Min(ambientWanted, budget) : Mathf.Min(ambientWanted, budget - slot);
+            int ambientSlots = ambientIntensity <= 0f ? 0
+                : (slot == 0 ? Mathf.Min(ambientWanted, budget) : Mathf.Min(ambientWanted, budget - slot));
             for (int i = 0; i < ambientSlots; i++)
             {
                 Vector2 anchor = anchors[i];
@@ -688,7 +704,7 @@ namespace HouseEdge.UI
                 // FIX-7: ankraj ışıkları görünür bir lamba değil, düşük yoğunluklu
                 // dolgu ışığıdır; glow sprite'ı çizmez (sarı bulut yığılması olmaz).
                 CreatePointLight(slot, new Vector3(x, y, 0f), _profile.PointColor,
-                    _profile.PointIntensity * TierLightPalette.AmbientIntensityFactor,
+                    ambientIntensity,
                     _profile.PointInnerRadius,
                     _profile.PointOuterRadius * TierLightPalette.AmbientRadiusScale,
                     _profile.Falloff, 0f, 0f,
