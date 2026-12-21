@@ -26,6 +26,10 @@ python -I tools/art/test_normalize_sprite.py          # 29 birim testi
 Çıkış kodu: `0` hepsi geçti, `1` en az bir RED (ya da `--strict` ile uyarı), `2` manifest/girdi hatası.
 ZIP girdisi `safe_extract` ile güvenli açılır (yalnız görüntü dosyaları, yol kaçışı reddedilir).
 
+Manifesti elle yazmak yerine katalogdan üret: `python -I tools/art/export_normalize_manifest.py --out references/out/m12/objects.json` (`ItemCatalogDefaults.cs` içindeki `width`/`height` + `spriteStem` ve diskteki `itm_*.png`; yalnız stdlib; `itm_chandelier_*` için `allow_translucent` yazar; yol bayrakları `--catalog`, `--items-dir`).
+Çıkış kodu: `0` tamam, `1` kökü kataloğa eşlenmeyen dosya var (listelenir, manifest yazılmaz), `2` katalog/klasör okunamadı. Test: `python -I tools/art/test_export_normalize_manifest.py`.
+Üretilen manifesti `normalize_sprite.py --check-only` ile denerken `--in`'e yalnız `itm_*.png` dosyalarını (geçici bir klasöre kopyalayarak) ver: `Items` klasöründe `itm_` olmayan dosyalar da var ve `bad_name` ile düşer.
+
 Çıktı klasörü:
 
 | Dosya | İçerik |
