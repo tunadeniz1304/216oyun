@@ -856,6 +856,27 @@ namespace HouseEdge.UI
             return false;
         }
 
+        // HE-25: 420×42, 1920×1080 referansındaki boyuttur. Dünya ölçeği
+        // hazır olmadan koyu ipucunu açma, küçük ekranlarda da aynı oranı koru.
+        public static void PositionWorldHint(RectTransform hint, Camera camera, Vector3 anchorWorld)
+        {
+            if (camera == null || camera.aspect <= 0f || camera.orthographicSize <= 0f)
+            {
+                hint.gameObject.SetActive(false);
+                return;
+            }
+
+            Vector3 anchor = camera.WorldToViewportPoint(anchorWorld);
+            Rect rect = ResolveRect(anchor.x * HudLayout.ReferenceWidth, (1f - anchor.y) * HudLayout.ReferenceHeight);
+            float worldHeight = camera.orthographicSize * 2f;
+            float scale = Mathf.Min(worldHeight / HudLayout.ReferenceHeight,
+                worldHeight * camera.aspect / HudLayout.ReferenceWidth);
+            ApplyHintRect(hint, scale);
+            hint.position = camera.ViewportToWorldPoint(new Vector3(
+                rect.center.x / HudLayout.ReferenceWidth, 1f - rect.center.y / HudLayout.ReferenceHeight, anchor.z));
+            if (!hint.gameObject.activeSelf) hint.gameObject.SetActive(true);
+        }
+
         public static bool Overlaps(Rect a, Rect b)
         {
             return a.x < b.x + b.width && a.x + a.width > b.x
@@ -900,7 +921,6 @@ namespace HouseEdge.UI
         private Sprite _whitePixelSprite;
         private Canvas _ghostHintCanvas;
         private RectTransform _ghostHintRect;
-        private TextMeshProUGUI _ghostHintLabel;
         private Sprite _ghostHintPillSprite;
         private int _visualGhostX;
         private int _visualGhostY;
@@ -1502,7 +1522,7 @@ namespace HouseEdge.UI
             _ghostRoot.SetActive(true);
 
             bool valid = preview.IsValid;
-            Color tint = ItemPlacementView.GhostTint(valid);
+            Color tint = ItemPlacementView.GhostSpriteTint(valid);
             Color cellColor = ItemPlacementView.GhostCellColor(valid);
             Color frameColor = ItemPlacementView.GhostFrameColor(valid);
             int previewWidth = Math.Max(1, preview.WidthCells);
@@ -1553,7 +1573,7 @@ namespace HouseEdge.UI
             }
 
             UpdateGhostFrame(preview.GridX, preview.GridY, previewWidth, previewHeight, frameColor);
-            UpdateGhostHint(valid);
+            UpdateGhostHintTransform();
         }
 
         private void UpdateGhostFrame(int gridX, int gridY, int widthCells, int heightCells, Color frameColor)
@@ -1683,13 +1703,13 @@ namespace HouseEdge.UI
             // davranıp ipucu dolgusunu (Navy900) tüm ekrana yayıyor ve sahneyi
             // karartıyordu. Arka plan ayrı bir çocuk "Pill" nesnesindedir.
             var hintObj = new GameObject("GhostHint", typeof(RectTransform));
+            hintObj.SetActive(false);
             hintObj.transform.SetParent(_ghostRoot.transform, false);
             _ghostHintCanvas = hintObj.AddComponent<Canvas>();
             _ghostHintCanvas.renderMode = RenderMode.WorldSpace;
             _ghostHintCanvas.sortingLayerName = "Default";
             _ghostHintCanvas.sortingOrder = VenueSorting.UiCanvasOrder - 40;
             _ghostHintRect = hintObj.GetComponent<RectTransform>();
-            PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, 1f);
 
             _ghostHintPillSprite = CreateHintPillSprite();
             var pillObj = new GameObject("Pill", typeof(RectTransform), typeof(Image));
@@ -1712,60 +1732,29 @@ namespace HouseEdge.UI
             labelRect.anchorMax = Vector2.one;
             labelRect.offsetMin = new Vector2(PlacementGhostHintLayout.HintPaddingX, 4f);
             labelRect.offsetMax = new Vector2(-PlacementGhostHintLayout.HintPaddingX, -4f);
-            _ghostHintLabel = labelObj.AddComponent<TextMeshProUGUI>();
-            _ghostHintLabel.text = PlacementGhostHintLayout.HintText;
-            _ghostHintLabel.fontSize = PlacementGhostHintLayout.HintFontSize;
-            _ghostHintLabel.fontSizeMax = PlacementGhostHintLayout.HintFontSize;
-            _ghostHintLabel.fontSizeMin = 14f;
-            _ghostHintLabel.enableAutoSizing = true;
-            _ghostHintLabel.alignment = TextAlignmentOptions.Center;
-            _ghostHintLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
-            _ghostHintLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            _ghostHintLabel.overflowMode = TextOverflowModes.Ellipsis;
-            _ghostHintLabel.color = PlacementGhostHintLayout.TextColor;
-            _ghostHintLabel.raycastTarget = false;
-            UiFontRegistry.ApplySemiBold(_ghostHintLabel);
-            hintObj.SetActive(false);
-        }
-
-        private void UpdateGhostHint(bool valid)
-        {
-            if (_ghostHintCanvas == null) return;
-            _ghostHintCanvas.gameObject.SetActive(true);
-            if (_ghostHintRect != null)
-                PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, _ghostHintRect.localScale.x);
-            if (_ghostHintLabel != null)
-            {
-                _ghostHintLabel.text = PlacementGhostHintLayout.HintText;
-            }
-            UpdateGhostHintTransform();
+            var label = labelObj.AddComponent<TextMeshProUGUI>();
+            label.text = PlacementGhostHintLayout.HintText;
+            label.fontSize = PlacementGhostHintLayout.HintFontSize;
+            label.fontSizeMax = PlacementGhostHintLayout.HintFontSize;
+            label.fontSizeMin = 14f;
+            label.enableAutoSizing = true;
+            label.alignment = TextAlignmentOptions.Center;
+            label.verticalAlignment = VerticalAlignmentOptions.Middle;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.color = PlacementGhostHintLayout.TextColor;
+            label.raycastTarget = false;
+            UiFontRegistry.ApplySemiBold(label);
         }
 
         private void UpdateGhostHintTransform()
         {
-            if (_ghostHintCanvas == null || !_ghostHintCanvas.gameObject.activeSelf) return;
-            Camera camera = ResolveCamera();
-            if (camera == null || Screen.height <= 0) return;
-            Vector3 origin = ResolveItemsOrigin();
+            if (_ghostHintRect == null) return;
             Vector2 topAnchor = PlacementLogic.FootprintTopAnchor(
                 _visualGhostX, _visualGhostY, _visualGhostWidth, _visualGhostHeight);
-            Vector3 anchorWorld = origin + new Vector3(topAnchor.x, topAnchor.y + 0.22f, 0f);
-            Vector3 screen = camera.WorldToScreenPoint(
-                new Vector3(anchorWorld.x, anchorWorld.y, Mathf.Abs(camera.transform.position.z)));
-            float sx = screen.x * (HudLayout.ReferenceWidth / Mathf.Max(1f, Screen.width));
-            float sy = (Screen.height - screen.y) * (HudLayout.ReferenceHeight / Mathf.Max(1f, Screen.height));
-            Rect rect = PlacementGhostHintLayout.ResolveRect(sx, sy);
-            float pixelX = (rect.x + rect.width * 0.5f) * (Screen.width / HudLayout.ReferenceWidth);
-            float pixelY = (HudLayout.ReferenceHeight - (rect.y + rect.height * 0.5f))
-                * (Screen.height / HudLayout.ReferenceHeight);
-            float worldUnitsPerPixel = camera.orthographicSize * 2f / Mathf.Max(1f, Screen.height);
-            Vector3 worldCenter = camera.ScreenToWorldPoint(
-                new Vector3(pixelX, pixelY, Mathf.Abs(camera.transform.position.z)));
-            worldCenter.z = 0f;
-            // Canvas _ghostRoot altında; kök orijin konumunda (0,0,0) ölçek 1.
-            float scale = worldUnitsPerPixel;
-            PlacementGhostHintLayout.ApplyHintRect(_ghostHintRect, scale);
-            _ghostHintRect.position = worldCenter;
+            Vector3 origin = ResolveItemsOrigin();
+            Vector3 anchorWorld = new Vector3(origin.x + topAnchor.x, origin.y + topAnchor.y + 0.22f, 0f);
+            PlacementGhostHintLayout.PositionWorldHint(_ghostHintRect, ResolveCamera(), anchorWorld);
         }
 
         private static Sprite CreateHintPillSprite()
