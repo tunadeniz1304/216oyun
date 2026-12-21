@@ -12,12 +12,12 @@ namespace HouseEdge.UI
     /// </summary>
     public static class PanelTweenMath
     {
-        public const float OpenDuration = 0.22f;
-        public const float CloseDuration = 0.14f;
-        public const float OpenFromScale = 0.9f;
-        public const float CloseToScale = 0.95f;
-        public const float OutBackOvershoot = 1.70158f;
-        public const float ReduceMotionScale = 0.2f;
+        public const float OpenDuration = UiJuice.PanelOpenDuration;
+        public const float CloseDuration = UiJuice.PanelCloseDuration;
+        public const float OpenFromScale = UiJuice.PanelOpenFromScale;
+        public const float CloseToScale = UiJuice.PanelCloseToScale;
+        public const float OutBackOvershoot = UiJuice.OutBackOvershoot;
+        public const float ReduceMotionScale = UiJuice.MotionReduceScale;
 
         public static float Clamp01(float value)
         {
