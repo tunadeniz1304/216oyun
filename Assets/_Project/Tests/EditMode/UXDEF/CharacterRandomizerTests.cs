@@ -112,7 +112,7 @@ namespace HouseEdge.Tests.UXDEF
             Assert.That(CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Charisma),
                 Does.Contain("bribes"));
             Assert.That(CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.StreetSmarts),
-                Does.Contain("cheats"));
+                Does.Contain("traps"));
             // D-29: oyuncu mini oyun bahis limiti kalkti; Cool metni limiti anmaz.
             Assert.That(CharacterCreationCopy.GetAttributeDescriptionEn(PlayerAttributeKind.Cool),
                 Does.Contain("pressure").And.Not.Contain("bet limit"));
