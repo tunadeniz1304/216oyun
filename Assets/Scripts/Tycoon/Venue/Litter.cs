@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Yerdeki çöp. Eşya değildir: satılmaz, kaydedilmez, yürümeyi kapatmaz. Kirlilik olayı (1.5, #320) bunu kullanır.
+    /// Yerdeki çöp. Eşya değildir: satılmaz, kaydedilmez, yürümeyi kapatmaz. Kirlilik olayı (1.5) için: gelince Drop, toplanınca Remove, gece sonunda Clear.
     public static class Litter
     {
         /// Kaç çeşit çöp var: kâğıtlar, dökülen içki, şişeler ve kutular.

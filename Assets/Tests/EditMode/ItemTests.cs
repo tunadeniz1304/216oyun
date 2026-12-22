@@ -208,5 +208,6 @@ namespace Casino.Tests
             Assert.IsNotNull(Litter.Drop(1)); Assert.AreEqual(4, Litter.Count); Assert.IsEmpty(world.items); Assert.IsTrue(world.nav.IsFree(new Vector2(0, 1)));
             var one = Litter.Drop(Vector2.zero, 0); Litter.Remove(one); Litter.Remove(one); Assert.AreEqual(4, Litter.Count); Litter.Clear(); Assert.AreEqual(0, Litter.Count);
         }
+        [Test] public void Litter_does_not_follow_you_to_another_hall() { world.Apply(new LayoutData(), false); Litter.Drop(Vector2.zero, 2); world.Apply(new LayoutData(), false); Assert.AreEqual(0, Litter.Count); }
     }
 }
