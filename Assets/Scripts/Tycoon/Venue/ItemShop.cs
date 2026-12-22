@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         }
 
         /// Eşyayı bedava koyar: parasını önce kasaya yazar, dükkân geri alır.
-        bool Gift(ItemDef def)
+        public bool Gift(ItemDef def)
         {
             var d = def.NewData(); if (!FindSpot(World.I, d)) return false; G.Add(Stat.Cash, ItemStats.Price(d), "Dev menu"); World.I.Add(d); return true;
         }
