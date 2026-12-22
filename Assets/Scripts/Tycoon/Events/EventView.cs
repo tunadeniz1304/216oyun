@@ -1,0 +1,225 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Olayların ekranı: kart, salondaki ikonlar, tıklama. Kural yazmaz, yalnız Events'i gösterir.
+    [DefaultExecutionOrder(90)] // StoryUI'den sonra: biten bir söz zamanı yürütmesin
+    public class EventView : MonoBehaviour
+    {
+        class Pin
+        {
+            public VisualElement root, button;
+        }
+
+        Events events;
+        Game game;
+        VisualElement layer, icons, dim;
+        bool dirty = true;
+        int speed; // kart açıkken 1/2/3 ve boşluk tuşu hızı değiştirmesin
+
+        readonly Dictionary<Live, Pin> pins = new();
+        readonly List<Live> gone = new();
+
+        public static void Attach(TycoonHud hud, Events events, Game game)
+        {
+            var view = new GameObject("EventView").AddComponent<EventView>();
+            view.events = events;
+            view.game = game;
+            view.Build(hud.GetComponent<UIDocument>().rootVisualElement);
+        }
+
+        void Build(VisualElement root)
+        {
+            layer = TycoonHud.Box("root", root);
+            layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
+            layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Events"));
+            layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
+            icons = TycoonHud.Box("ev-icons", layer);
+            events.Changed += () => dirty = true;
+        }
+
+        void LateUpdate()
+        {
+            if (Game.I != game) { Remove(); return; }
+
+            events.Step();
+            layer.style.display = GameMode.FullScreen ? DisplayStyle.None : DisplayStyle.Flex;
+            if (dirty) DrawCard();
+            if (events.Card != null)
+            {
+                Sim.Hold = true;
+                if (Sim.Speed != speed) Hud.I.SetSpeed(speed);
+                Keys();
+            }
+            DrawPins();
+        }
+
+        /// Oyun kapandı: katman da gider.
+        void Remove()
+        {
+            layer.RemoveFromHierarchy();
+            if (dim != null) Sim.Hold = StoryUI.I && StoryUI.I.Talking;
+            Destroy(gameObject);
+        }
+
+        // ---------- kart ----------
+        void DrawCard()
+        {
+            dirty = false;
+            bool wasOpen = dim != null;
+            dim?.RemoveFromHierarchy();
+            dim = null;
+
+            var open = events.Card;
+            if (open == null) return;
+            if (!wasOpen)
+            {
+                speed = Sim.Speed;
+                BuildController.I.Cancel(); // yarım kalan yerleştirme kartın arkasında sürmesin
+                BuildController.I.Select(null);
+                Sfx.Play("talk");
+            }
+
+            dim = TycoonHud.Box("ev-dim", layer, true);
+            var card = TycoonHud.Box("panel ev-card", dim, true);
+
+            var look = open.what.MakeFace();
+            TycoonHud.Box("ev-face", card).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
+
+            var body = TycoonHud.Box("ev-body", card);
+            body.Add(Hud.Text(open.what.SpeakerName, "ev-who"));
+            body.Add(Hud.Text(open.what.Text.title, "ev-title"));
+            body.Add(Hud.Text(open.result ?? open.line, "ev-line"));
+
+            var options = TycoonHud.Box("ev-opts", body);
+            if (open.result != null)
+            {
+                options.Add(Hud.Btn(null, "Continue", events.Continue, null, "ev-next"));
+                return;
+            }
+
+            for (int i = 0; i < open.choices.Count; i++) ChoiceButton(options, i + 1, open.choices[i]);
+            if (open.stuck) options.Add(Hud.Btn(null, "Let it go", events.Continue, null, "ev-next"));
+        }
+
+        void ChoiceButton(VisualElement parent, int number, Choice c)
+        {
+            VisualElement button;
+            if (c.why == null) button = Hud.Btn(null, null, () => events.Pick(c.key), null, "ev-choice");
+            else
+            {
+                button = TycoonHud.Box("btn ev-choice off", null, true);
+                button.RegisterCallback<ClickEvent>(_ => Sfx.Play("no"));
+            }
+            parent.Add(button);
+
+            button.Add(Hud.Text(number.ToString(), "ev-key"));
+            button.Add(Hud.Text(c.label, "ev-choice-text"));
+            if (c.cost > 0) button.Add(Hud.Text(Lang.Money(c.cost), "ev-cost"));
+            if (c.why != null) parent.Add(Hud.Text(c.why, "ev-why"));
+        }
+
+        /// 1-4 seçer, Enter devam eder.
+        void Keys()
+        {
+            var kb = Keyboard.current;
+            var open = events.Card;
+            if (kb == null) return;
+
+            if (open.result != null || open.stuck)
+            {
+                if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) events.Continue();
+                return;
+            }
+
+            var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key };
+            for (int i = 0; i < digits.Length && i < open.choices.Count; i++)
+            {
+                if (!digits[i].wasPressedThisFrame) continue;
+                if (open.choices[i].why != null) Sfx.Play("no");
+                else events.Pick(open.choices[i].key);
+                return;
+            }
+        }
+
+        // ---------- salondaki ikonlar ----------
+        void DrawPins()
+        {
+            gone.Clear();
+            foreach (var e in pins.Keys)
+                if (!Contains(e)) gone.Add(e);
+            foreach (var e in gone)
+            {
+                pins[e].root.RemoveFromHierarchy();
+                pins.Remove(e);
+            }
+
+            var cam = IsoCamera.I.cam;
+            var size = layer.layout.size;
+            foreach (var e in events.Lives)
+            {
+                if (!pins.TryGetValue(e, out var pin)) pins[e] = pin = NewPin(e);
+
+                var view = cam.WorldToViewportPoint(e.At + Vector3.up * Height(e));
+                pin.root.style.left = view.x * size.x;
+                pin.root.style.top = (1 - view.y) * size.y;
+                pin.button.EnableInClassList("busy", e.helper);
+                pin.button.MarkDirtyRepaint();
+            }
+        }
+
+        bool Contains(Live e)
+        {
+            foreach (var x in events.Lives)
+                if (x == e) return true;
+            return false;
+        }
+
+        static float Height(Live e)
+        {
+            if (e.agent) return 1.9f;
+            if (e.item != 0 && World.I.items.TryGetValue(e.item, out var p)) return p.built.height * p.data.scale + .5f;
+            return .6f;
+        }
+
+        Pin NewPin(Live e)
+        {
+            var pin = new Pin { root = TycoonHud.Box("ev-anchor", icons) };
+            pin.button = TycoonHud.Box("ev-pin", pin.root, true);
+            pin.button.Add(new Icon(e.what.Icon, 30));
+            pin.button.generateVisualContent += c => Ring(c, pin.button, e);
+
+            var hint = Hud.Text(e.what.Text.hint, "ev-hint");
+            pin.root.Add(hint);
+            pin.button.RegisterCallback<PointerEnterEvent>(_ => hint.AddToClassList("show"));
+            pin.button.RegisterCallback<PointerLeaveEvent>(_ => hint.RemoveFromClassList("show"));
+            pin.button.RegisterCallback<ClickEvent>(_ =>
+            {
+                Sfx.Play("click");
+                events.Attend(e);
+            });
+
+            Sfx.Play("talk");
+            return pin;
+        }
+
+        /// Kalan süre: ikonun çevresinde azalan halka, son 5 saniyede kırmızı.
+        static void Ring(MeshGenerationContext c, VisualElement button, Live e)
+        {
+            var p = c.painter2D;
+            var rect = button.contentRect;
+            var center = new Vector2(rect.width / 2, rect.height / 2) + new Vector2(rect.x, rect.y);
+            float part = Mathf.Clamp01(e.left / e.what.Seconds);
+            if (part <= 0) return;
+
+            p.lineWidth = 5;
+            p.strokeColor = e.left <= 5 ? new Color(.78f, .2f, .24f) : new Color(.85f, .62f, .15f);
+            p.BeginPath();
+            p.Arc(center, rect.width / 2 + 1, -90, -90 + 360 * part);
+            p.Stroke();
+        }
+    }
+}

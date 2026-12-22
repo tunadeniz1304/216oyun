@@ -50,6 +50,7 @@ namespace Casino.Tycoon
         /// Seçenek neden kapalı? null: açık. "": EventTexts'teki "needs" yazısı gösterilir.
         public virtual string WhyNot(string key) => null;
         public virtual string SpeakerName => EventTexts.Name(Text.speaker);
+        public virtual Look MakeFace() => EventFaces.Of(Text.speaker);
 
         public abstract Outcome Choose(string key);
     }

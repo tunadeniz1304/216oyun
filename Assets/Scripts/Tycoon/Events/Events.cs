@@ -229,5 +229,35 @@ namespace Casino.Tycoon
         {
             foreach (var e in events) e.Mods(m);
         }
+
+        // ---------- ekran ve deneme ----------
+        public override void BuildUI(TycoonHud hud) => EventView.Attach(hud, this, G);
+
+        /// Olayı elle çağırır. Olduysa null, olmadıysa nedeni.
+        public string Try(string id)
+        {
+            var e = Find(id);
+            if (e == null) return "Not made yet";
+            if (e is InstantEvent)
+            {
+                if (G.Phase != Phase.Night) return "Open the doors first";
+                return Start(id) != null ? null : "This cannot happen now";
+            }
+            if (G.Phase is not (Phase.Day or Phase.Night or Phase.Closing)) return "Not now";
+            return Open(id) ? null : "This cannot happen now";
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            foreach (var t in EventTexts.All)
+            {
+                var id = t.id;
+                m.Button($"{id} {t.title}", () =>
+                {
+                    if (Try(id) is { } why) Hud.I.Toast(why);
+                    else m.Toggle(); // kart ya da ikon görünsün diye liste kapanır
+                });
+            }
+        }
     }
 }

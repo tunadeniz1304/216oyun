@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Casino
 {
-    public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat }
+    public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat, Wrench, Drop, Litter, Punch, Badge, Star, Queue, Alarm }
 
     /// Vektör olarak çizilen arayüz simgeleri (24x24'lük bir alanda).
     public class Icon : VisualElement
@@ -67,6 +67,16 @@ namespace Casino
                 case Ico.Eye: p.BeginPath(); p.MoveTo(V(2, 12)); p.BezierCurveTo(V(7, 4), V(17, 4), V(22, 12)); p.BezierCurveTo(V(17, 20), V(7, 20), V(2, 12)); p.ClosePath(); p.Stroke(); C(12, 12, 3.4f); break;
                 case Ico.Heat: p.BeginPath(); p.MoveTo(V(12, 2)); p.BezierCurveTo(V(13, 8), V(19, 9), V(19, 15)); p.BezierCurveTo(V(19, 24), V(5, 24), V(5, 15)); p.BezierCurveTo(V(5, 11), V(8, 10), V(8.5f, 7)); p.BezierCurveTo(V(10, 9), V(12, 6), V(12, 2)); p.ClosePath(); p.Fill(); break;
                 case Ico.Box: L(4, 8, 12, 4, 20, 8, 20, 16, 12, 20, 4, 16, 4, 8); L(4, 8, 12, 12, 20, 8); L(12, 12, 12, 20); break;
+
+                // olay ikonları
+                case Ico.Wrench: p.lineWidth = 4.2f * s; L(5, 19, 13, 11); p.lineWidth = 3.4f * s; A(15.8f, 8.2f, 4.6f, 0, 270); break;
+                case Ico.Drop: p.BeginPath(); p.MoveTo(V(12, 2.5f)); p.BezierCurveTo(V(14, 7), V(19, 10.5f), V(19, 15)); p.Arc(V(12, 15), 7 * s, 0, 180); p.BezierCurveTo(V(5, 10.5f), V(10, 7), V(12, 2.5f)); p.ClosePath(); p.Fill(); break;
+                case Ico.Litter: F(6, 13, 10, 9, 14.5f, 11, 18, 10, 19, 16, 15.5f, 20, 9, 19.5f); F(3, 4, 9, 5.5f, 5, 9.5f); F(14, 3, 20.5f, 4, 16.5f, 7.5f); L(2.5f, 22, 21.5f, 22); break;
+                case Ico.Punch: C(7, 8.5f, 2.3f); C(11, 7.5f, 2.3f); C(15, 7.5f, 2.3f); C(19, 8.5f, 2.1f); F(4.7f, 8.5f, 21.1f, 8.5f, 20.5f, 14, 17, 17, 8, 17, 4.7f, 14); F(8, 18.5f, 17, 18.5f, 17, 22, 8, 22); break;
+                case Ico.Badge: p.BeginPath(); p.MoveTo(V(12, 2.5f)); p.LineTo(V(20, 5.5f)); p.BezierCurveTo(V(20.5f, 14), V(17, 19), V(12, 21.5f)); p.BezierCurveTo(V(7, 19), V(3.5f, 14), V(4, 5.5f)); p.ClosePath(); p.Stroke(); F(12, 6.5f, 13.4f, 10, 17, 10.3f, 14.3f, 12.6f, 15.2f, 16.2f, 12, 14.3f, 8.8f, 16.2f, 9.7f, 12.6f, 7, 10.3f, 10.6f, 10); break;
+                case Ico.Star: F(11, 4, 13.6f, 10.2f, 20.3f, 10.7f, 15.2f, 15.1f, 16.8f, 21.6f, 11, 18.1f, 5.2f, 21.6f, 6.8f, 15.1f, 1.7f, 10.7f, 8.4f, 10.2f); L(19.5f, 2, 19.5f, 7); L(17, 4.5f, 22, 4.5f); break;
+                case Ico.Queue: C(4.5f, 8, 2.6f); Body(4.5f, 18, 3.4f); C(12, 8, 2.6f); Body(12, 18, 3.4f); C(19.5f, 8, 2.6f); Body(19.5f, 18, 3.4f); L(2, 21.5f, 22, 21.5f); break;
+                case Ico.Alarm: Body(12, 17, 6.5f); F(4, 18.5f, 20, 18.5f, 20, 21.5f, 4, 21.5f); L(12, 3, 12, 6.5f); L(3.5f, 8, 6, 10); L(20.5f, 8, 18, 10); break;
             }
         }
     }
