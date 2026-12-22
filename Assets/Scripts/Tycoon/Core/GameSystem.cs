@@ -42,6 +42,10 @@ namespace Casino.Tycoon
         public virtual int? TierOf(ItemDef d) => null;
         /// Şu an salonda kaç müşteri olmalı? Karışmıyorsan null.
         public virtual int? Guests() => null;
+        /// Eşya bu gece neden çalışmıyor? "No dealer", "Broken", "No power". Çalışıyorsa ya da karışmıyorsan null.
+        public virtual string OutOfUse(ItemData d) => null;
+        /// Masadaki krupiyenin yeteneği (1-5). Karışmıyorsan null.
+        public virtual int? DealerSkill(ItemData d) => null;
 
         // ---------- ekran ----------
         /// Oyun açılırken bir kere: panellerini kur (hud.Panel).

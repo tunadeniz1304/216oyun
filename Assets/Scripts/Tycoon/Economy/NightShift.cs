@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Hesap motorunu oyuna bağlar: planı kurar, her eli kasaya yazar, gece sonunda memnuniyet, itibar ve güveni değiştirir.
+    public class NightShift : GameSystem
+    {
+        /// Bu gecenin hesabı. İlk gece açılana kadar null.
+        public NightSim Sim { get; private set; } float look;
+
+        public override void Mods(ModSheet m)
+        {
+            int n = 0; if (G.Venue != null) foreach (var d in G.Venue.hall.items) if (HouseEdge.Of(d.type) != null && G.OutOfUse(d) == null) n++; m.Add(Mod.Appeal, n * NightNumbers.GameAppeal, "Games");
+        }
+
+        // ---------- plan ----------
+        /// Eşyanın müşteri oturan yeri. Ekran varsa yalnız ulaşılabilenler sayılır.
+        int Seats(ItemData d) { if (G.Find<NightFloor>()?.Seats(d) is { } n) return n; n = 0; foreach (var s in Catalog.Build(d).seats) if (s.kind is SeatKind.Table or SeatKind.Slot) n++; return n; }
+
+        public NightPlan Plan()
+        {
+            var p = new NightPlan { seed = G.Dice("night").Next(), tier = G.Venue.tier, trust = G.Get(Stat.Trust), comfort = G.Value(Mod.Comfort), drinkTimes = G.Value(Mod.DrinkIncome) }; int seats = 0;
+            foreach (var d in G.Venue.hall.items)
+            {
+                if (d.type == "bar" && G.OutOfUse(d) == null) p.bar = true; if (HouseEdge.Of(d.type) == null) continue; var t = new GameTable { id = d.id, type = d.type, edge = HouseEdge.Edge(d), seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null }; p.tables.Add(t); if (t.open) seats += t.seats;
+            }
+            p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), seats); return p;
+        }
+
+        // ---------- gece ----------
+        public override void NightStart()
+        {
+            look = 0; Sim = new NightSim(Plan()) { Till = () => G.Cash }; Sim.Played += (_, t, gain) => G.Add(Stat.Cash, gain, HouseEdge.Of(t.type).name); Sim.Drank += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
+        }
+        public override void Tick(float dt)
+        {
+            if (Sim == null || G.LightsOff) return; if ((look -= dt) <= 0) { look = 1; Look(); } Sim.Run(dt);
+        }
+        /// Gece içinde bozulan, kapatılan ya da götürülen masa var mı?
+        void Look() { foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; } }
+
+        public override void NightEnd(NightReport report)
+        {
+            if (Sim == null) return; Sim.Close(); int n = Sim.Guests.Count; if (n == 0) return; float mood = Sim.Mood, room = 0; int played = 0, noSeat = 0; var edge = 0f;
+            foreach (var g in Sim.Guests) { if (g.why == Leave.NoSeat) noSeat++; if (g.hands > 0) { played++; edge += g.edgeMood; } } foreach (var t in Sim.Plan.tables) foreach (var g in Sim.Guests) if (t.hands > 0) room += (g.Type.tolerance - t.edge * 100) * t.hands;
+            int hands = 0; foreach (var t in Sim.Plan.tables) hands += t.hands; room = hands > 0 ? room / hands / n : 0; edge = played > 0 ? edge / played : 0;
+
+            string why = edge < -4 ? "High house edge" : noSeat * 4 > n ? "No free seats" : Sim.Unpaid > 0 && mood < 50 ? "Unpaid wins" : mood >= 60 ? "Happy guests" : "Dull night"; G.Set(Stat.Satisfaction, Tenth(mood), why); G.Add(Stat.Reputation, Tenth((mood - 50) / NightNumbers.ReputationStep), mood >= 50 ? "Happy guests" : "Unhappy guests");
+            if (hands > 0) G.Add(Stat.Trust, Tenth(Math.Clamp(room * NightNumbers.TrustPerPoint, -NightNumbers.TrustMost, NightNumbers.TrustMost)), room >= 0 ? "Fair tables" : "High house edge");
+            if (Sim.BigWins > 0) G.Add(Stat.Trust, Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost), "Big wins paid"); if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
+            G.Count("guests", n); G.Count("big wins", Sim.BigWins);
+        }
+        static float Tenth(float v) => Mathf.Round(v * 10) / 10;
+
+        public override void Dev(DevMenu m)
+        {
+            if (G.Venue == null) return; m.Row("Guests tonight", () => (G.Phase == Phase.Day ? Plan().guests : Sim?.Plan.guests ?? 0).ToString()); m.Row("Average mood", () => Sim == null ? "-" : Sim.Mood.ToString("0"));
+        }
+    }
+}

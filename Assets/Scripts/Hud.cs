@@ -110,12 +110,12 @@ namespace Casino
         void ItemPanel(ItemData d)
         {
             var def = Catalog.Get(d.type); Head(def.name, () => { if (B.mode != BuildController.Mode.Idle) B.Cancel(); else B.Select(null); }); Group(def.wall ? "Eğim" : "Yön"); var r = new VisualElement(); r.AddToClassList("row"); r.Add(Btn(Ico.Left, "Sola", () => B.Rotate(-1), null, "big-turn")); r.Add(Btn(Ico.Right, "Sağa", () => B.Rotate(1), null, "big-turn")); side.Add(r); if (InStory) { var pr = new VisualElement(); pr.AddToClassList("price-row"); bool own = B.mode != BuildController.Mode.Place; pr.Add(Text(own ? "Satarsan" : "Fiyat", "hint-text")); pr.Add(Text(Economy.Money(own ? Economy.Worth(d) : Economy.Price(d)), "hint-text")); side.Add(pr); }
+            if (GameMode.HouseEdge) foreach (var s in Tycoon.Game.I.Systems) s.ItemPanel(d, side);
             if (def.len != null) Stepper(def.len.label, d.len, def.len.min, def.len.max, def.len.step, def.len.step >= 1 ? v => v.ToString("0") : M, v => B.Edit(x => x.len = v, "len")); if (def.wid != null) Stepper(def.wid.label, d.wid, def.wid.min, def.wid.max, def.wid.step, M, v => B.Edit(x => x.wid = v, "wid"));
             if (def.seatsAdjustable) { var b = Catalog.Build(d); int n = 0; foreach (var s in b.seats) if (s.kind is SeatKind.Table or SeatKind.Bar or SeatKind.Lounge) n++; int min = def.key is "round" or "bar" ? 0 : 1; Stepper("Oturacak yer", n, min, b.maxSeats, 1, v => v.ToString("0"), v => B.Edit(x => x.seats = (int)v, "seats")); }
             var (soft, hard) = Economy.Rule(d.type); if (Story.Rise && soft != "") { Options("Masa kuralı", new[] { "Cömert", "Sert" }, d.rule, i => { B.Edit(x => x.rule = i, "rule"); Refresh(); }); side.Add(Text(d.rule == 0 ? soft : hard, "rule-say")); }
             if (!def.partition) Stepper("Genel boy", d.scale, .7f, 1.5f, .05f, Pct, v => B.Edit(x => x.scale = v, "scale")); if (def.wall) Stepper("Yerden yükseklik", d.h, .2f, 2.7f, .05f, M, v => B.Edit(x => x.h = v, "h"));
             if (def.variants != null) Options(def.variantLabel, def.variants, d.variant, i => { B.Edit(x => x.variant = i, "var"); }); bool mixed = def.key == "slot" && d.variant == 4; if (def.a != null && !mixed) Swatches(def.a.label, def.a.options, d.colA, i => B.Edit(x => x.colA = i, "a")); if (def.b != null) Swatches(def.b.label, def.b.options, d.colB, i => B.Edit(x => x.colB = i, "b"));
-            if (GameMode.HouseEdge) foreach (var s in Tycoon.Game.I.Systems) s.ItemPanel(d, side);
         }
 
         void RoomPanel()

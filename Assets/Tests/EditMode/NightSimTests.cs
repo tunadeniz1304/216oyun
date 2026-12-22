@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Casino.Tycoon;
+using NUnit.Framework;
+
+namespace Casino.Tests
+{
+    public class NightSimTests
+    {
+        static GameTable Table(string type = "hilo", float edge = .05f, int seats = 4, int id = 1) => new() { id = id, type = type, edge = edge, seats = seats, skill = 3 };
+        static NightPlan Plan(int seed = 1, int guests = 6, params GameTable[] tables) => new() { seed = seed, guests = guests, tier = 1, trust = 50, tables = (tables.Length > 0 ? tables : new[] { Table() }).ToList() };
+        static NightSim Play(NightPlan p, float dt = .05f, Action<NightSim> setup = null) { var s = new NightSim(p); setup?.Invoke(s); for (float t = 0; t < 80; t += dt) s.Run(dt); s.Close(); return s; }
+        static string Diary(NightPlan p, float dt = .05f) { var b = new StringBuilder(); var s = Play(p, dt, x => { x.Played += (g, t, gain) => b.Append($"{g.no}:{t.id}:{gain} "); x.Left += g => b.Append($"[{g.no} {g.why} {g.mood:0.0}] "); }); return b + s.Mood.ToString("0.000"); }
+
+        [Test] public void The_same_seed_gives_the_same_night() { string a = Diary(Plan(5)); Assert.AreEqual(a, Diary(Plan(5))); Assert.AreNotEqual(a, Diary(Plan(6))); Assert.Greater(a.Length, 200); }
+        [Test] public void Speed_and_frame_rate_do_not_change_the_result() { string a = Diary(Plan(5), .016f); Assert.AreEqual(a, Diary(Plan(5), .1f)); Assert.AreEqual(a, Diary(Plan(5), .31f)); }
+
+        [Test] public void More_reputation_and_appeal_bring_more_guests()
+        {
+            int D(int tier, float rep, float appeal = 0, float times = 1, int seats = 99) => NightNumbers.Demand(tier, rep, appeal, times, seats);
+            Assert.AreEqual(8, D(1, 50)); Assert.AreEqual(14, D(2, 50)); Assert.AreEqual(22, D(3, 50)); Assert.AreEqual(12, D(1, 100)); Assert.Less(D(1, 20), D(1, 50)); Assert.Greater(D(1, 50, 5), D(1, 50)); Assert.AreEqual(4, D(1, 50, 0, .5f));
+            Assert.AreEqual(D(1, 50, 1000), D(1, 50, 5000)); Assert.AreEqual(0, D(1, 100, 10, 2, 0)); Assert.LessOrEqual(D(1, 100, 10, 2, 4), 6);
+        }
+
+        [Test] public void Nobody_plays_without_a_free_seat()
+        {
+            int most = 0; var s = Play(Plan(3, 14), .05f, x => x.Played += (_, t, _) => most = Math.Max(most, t.players.Count)); Assert.AreEqual(4, most); Assert.IsTrue(s.Guests.Any(g => g.why == Leave.NoSeat));
+            foreach (var g in s.Guests.Where(g => g.why == Leave.NoSeat)) { Assert.AreEqual(0, g.hands); Assert.Less(g.mood, 50); }
+        }
+        [Test] public void An_empty_hall_has_a_quiet_night() { var p = Plan(1, 0); p.tables.Clear(); var s = Play(p); Assert.AreEqual(0, s.Guests.Count); Assert.AreEqual(0, s.Take); }
+        [Test] public void Every_guest_gets_time_to_play() { for (int seed = 0; seed < 30; seed++) foreach (var g in Play(Plan(seed)).Guests) Assert.Greater(g.hands, 0, $"tohum {seed}, müşteri {g.no}"); }
+
+        [Test] public void The_table_shows_exactly_what_the_hands_paid() { int sum = 0; var s = Play(Plan(4, 9, Table(), Table("barbut", .083f, 6, 2)), .05f, x => x.Played += (_, _, gain) => sum += gain); Assert.AreEqual(sum, s.Plan.tables.Sum(t => t.take)); Assert.AreEqual(sum, s.Guests.Sum(g => -g.Net)); Assert.AreEqual(sum, s.Take); }
+        [Test] public void Nobody_bets_more_than_their_pocket() { for (int seed = 0; seed < 40; seed++) foreach (var g in Play(Plan(seed, 8, Table("barbut", .167f, 6))).Guests) Assert.GreaterOrEqual(g.wallet, 0); }
+
+        static float MoodOf(GuestType k, float edge) { float sum = 0; int n = 0; for (int seed = 0; seed < 40; seed++) foreach (var g in Play(Plan(seed, 6, Table("barbut", edge, 6))).Guests) if (g.kind == k) { sum += g.mood; n++; } return sum / n; }
+        [Test] public void Mood_falls_fast_above_the_tolerance_of_each_guest()
+        {
+            foreach (var k in new[] { GuestType.Local, GuestType.Tourist, GuestType.Gambler }) { float tol = NightNumbers.Of(k).tolerance / 100f, ok = MoodOf(k, tol), over = MoodOf(k, tol + .04f); Assert.Greater(ok, 60, k.ToString()); Assert.Less(over, ok - 7, k.ToString()); }
+            Assert.Less(MoodOf(GuestType.Tourist, .10f), MoodOf(GuestType.Gambler, .10f) - 15);
+        }
+        [Test] public void Comfort_makes_guests_happier() { var a = Plan(2); var b = Plan(2); b.comfort = 20; Assert.Greater(Play(b).Mood, Play(a).Mood + 2); b = Plan(2); b.comfort = 9999; Assert.LessOrEqual(Play(b).Mood, 100); }
+
+        [Test] public void The_first_venue_has_only_three_kinds_of_guests()
+        {
+            var seen = new HashSet<GuestType>(); for (int seed = 0; seed < 60; seed++) foreach (var g in Play(Plan(seed, 8)).Guests) seen.Add(g.kind); CollectionAssert.AreEquivalent(new[] { GuestType.Local, GuestType.Tourist, GuestType.Gambler }, seen);
+        }
+        [Test] public void Budgets_come_from_the_design() { void Is(GuestType k, int min, int max, float risk, float tol) { var t = NightNumbers.Of(k); Assert.AreEqual((min, max, risk, tol), (t.minBudget, t.maxBudget, t.risk, t.tolerance), k.ToString()); } Is(GuestType.Local, 50, 150, 1, 8); Is(GuestType.Tourist, 100, 300, 1.5f, 6); Is(GuestType.Gambler, 100, 400, 2, 12); Is(GuestType.Cheat, 200, 400, 1, 8); Is(GuestType.Undercover, 100, 200, .5f, 6); Is(GuestType.Whale, 2000, 6000, 1.5f, 5); }
+
+        [Test] public void Drinks_are_sold_only_when_the_bar_works()
+        {
+            var dry = Play(Plan(8)); Assert.AreEqual(0, dry.Drinks); var p = Plan(8); p.bar = true; int sum = 0; var wet = Play(p, .05f, x => x.Drank += (_, pay) => sum += pay); Assert.Greater(wet.Drinks, 0); Assert.AreEqual(sum, wet.Drinks);
+            var q = Plan(8); q.bar = true; q.drinkTimes = 1.5f; Assert.Greater(Play(q).Drinks, wet.Drinks);
+        }
+
+        [Test] public void A_closed_table_is_left_alone() { var a = Table(); var b = Table("barbut", .083f, 6, 2); b.open = false; Play(Plan(3, 5, a, b)); Assert.AreEqual(0, b.hands); Assert.Greater(a.hands, 0); }
+        [Test] public void When_a_table_closes_its_players_look_for_another() { var a = Table(); var b = Table("barbut", .083f, 6, 2); var s = new NightSim(Plan(3, 5, a, b)); for (float t = 0; t < 25; t += .05f) s.Run(.05f); int hands = b.hands; Assert.Greater(b.players.Count, 0); b.open = false; for (float t = 0; t < 50; t += .05f) s.Run(.05f); s.Close(); Assert.AreEqual(hands, b.hands); Assert.AreEqual(0, b.players.Count); }
+        [Test] public void A_guest_can_be_sent_away() { var s = new NightSim(Plan(3, 5)); for (float t = 0; t < 20; t += .05f) s.Run(.05f); var g = s.Inside[0]; s.SendAway(g); int hands = g.hands; Assert.AreEqual(Leave.SentAway, g.why); CollectionAssert.DoesNotContain(s.Inside, g); for (float t = 0; t < 55; t += .05f) s.Run(.05f); Assert.AreEqual(hands, g.hands); }
+
+        [Test] public void A_cancelled_hand_leaves_no_trace_on_the_table()
+        {
+            var a = Table(); var b = Table(); var dice = new Random(3); for (int i = 0; i < 300; i++) a.Cancel(20, a.Hand(20, dice)); Assert.AreEqual((0, 0, 0), (a.take, a.bets, a.hands));
+            var one = new Random(9); var two = new Random(9); for (int i = 0; i < 500; i++) Assert.AreEqual(b.Hand(20, two), a.Hand(20, one), "el " + i);
+        }
+        [Test] public void A_win_the_till_cannot_cover_stays_unpaid()
+        {
+            var p = Plan(4); int unpaid = 0; var s = Play(p, .05f, x => { x.Till = () => 0; x.Played += (_, _, gain) => Assert.GreaterOrEqual(gain, 0); x.NotPaid += (g, _) => { unpaid++; Assert.Less(g.mood, 30); }; }); Assert.Greater(unpaid, 0); Assert.AreEqual(unpaid, s.Unpaid);
+        }
+    }
+}

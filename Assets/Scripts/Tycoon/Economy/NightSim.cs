@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+
+namespace Casino.Tycoon
+{
+    /// Gecenin başında bilinen her şey.
+    public class NightPlan
+    {
+        public int seed, guests, tier = 1; public float trust = 50, comfort; public List<GameTable> tables = new();
+        /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
+        public bool bar; public float drinkTimes = 1;
+    }
+
+    /// Hesaptaki bir oyun masası ya da makine.
+    public class GameTable
+    {
+        public int id, seats, skill = NightNumbers.DealerSkill; public string type; public float edge; public bool open = true;
+        /// Bu geceki kazanç, el sayısı ve oynanan para.
+        public int take, hands, bets; public readonly List<Guest> players = new(); double behind, last;
+        public bool HasSeat => open && players.Count < seats;
+
+        /// Bir el oynanır, kasanın kazancı döner. Beceriksiz krupiye kasanın payından yedirir.
+        public int Hand(int bet, Random dice)
+        {
+            float keep = HouseEdge.NeedsDealer(type) ? edge * (1 - (5 - skill) * NightNumbers.LossPerSkill) : edge, pull = (float)Math.Clamp(behind / (bet * NightNumbers.Leash), -NightNumbers.LeashMost, NightNumbers.LeashMost);
+            int gain = HouseEdge.Deal(HouseEdge.Of(type), bet, keep + pull, dice); last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
+        }
+        /// Son el oynanmamış sayılır: kasa ödeyemedi.
+        public void Cancel(int bet, int gain) { behind -= last; last = 0; hands--; bets -= bet; take -= gain; }
+    }
+
+    /// Müşteri neden gitti?
+    public enum Leave { None, Done, Broke, Angry, NoSeat, NotPaid, SentAway, Closing }
+
+    public class Guest
+    {
+        public int no, budget, wallet, bet, hands; public GuestType kind; public float mood; public GameTable table; public Leave why;
+        /// Müşterinin kazancı (+) ya da kaybı (-).
+        public int Net => wallet - budget;
+        public GuestRow Type => NightNumbers.Of(kind);
+        /// Oynadığı masanın kasa payı keyfini ne kadar değiştirdi?
+        public float edgeMood;
+        internal float arrive, stay, next, waited, thirst;
+    }
+
+    /// Gecenin hesap motoru. Ekrandan habersizdir: aynı plan ve aynı tohum hep aynı geceyi verir.
+    /// Salondaki insanlar bu hesabın görüntüsüdür (NightFloor).
+    public class NightSim
+    {
+        /// Zaman hep bu adımlarla işler, bu yüzden hız ve kare sayısı sonucu değiştirmez.
+        public const float Step = .25f;
+
+        public readonly NightPlan Plan; public readonly List<Guest> Guests = new(), Inside = new(); public float Time { get; private set; }
+        public int Take { get; private set; } public int Drinks { get; private set; } public int Unpaid { get; private set; } public int BigWins { get; private set; }
+        /// Gelen müşterilerin ortalama keyfi (0-100). Kimse gelmediyse 0.
+        public float Mood { get { float s = 0; foreach (var g in Guests) s += g.mood; return Guests.Count > 0 ? s / Guests.Count : 0; } }
+
+        public event Action<Guest> Arrived, Seated, Left; public event Action<Guest, GameTable, int> Played; public event Action<Guest, int> Drank, NotPaid;
+        /// Kasadaki para. Yetmezse kazanan parasını alamaz.
+        public Func<int> Till;
+
+        readonly List<Guest> coming = new(); readonly Random dice; float debt; bool closed;
+
+        public NightSim(NightPlan plan)
+        {
+            Plan = plan; dice = new Random(plan.seed); float last = Tuning.NightLength * NightNumbers.ArriveUntil, pocket = NightNumbers.Pocket(plan.tier, plan.trust);
+            for (int i = 0; i < plan.guests; i++)
+            {
+                var t = Pick(); int budget = (int)Math.Round((t.minBudget + dice.NextDouble() * (t.maxBudget - t.minBudget)) * t.risk * pocket); float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
+                coming.Add(new Guest { no = i + 1, kind = t.kind, budget = budget, wallet = budget, mood = Base, arrive = i == 0 ? 1 : last * (i + R(0, .8f)) / plan.guests, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) });
+            }
+        }
+        float Base => NightNumbers.MoodStart + Math.Min(Plan.comfort * NightNumbers.ComfortPerPoint, NightNumbers.ComfortMost);
+        GuestRow Pick()
+        {
+            float all = 0; foreach (var t in NightNumbers.Types) all += NightNumbers.Share(t, Plan.tier); double p = dice.NextDouble() * all; foreach (var t in NightNumbers.Types) { p -= NightNumbers.Share(t, Plan.tier); if (p < 0) return t; } return NightNumbers.Types[0];
+        }
+
+        public void Run(float dt) { if (closed) return; debt += dt; while (debt >= Step - .0001f && Time < Tuning.NightLength) { debt -= Step; Next(); } }
+
+        void Next()
+        {
+            Time += Step; while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); }
+            foreach (var g in Inside.ToArray()) if (g.why == Leave.None) Live(g);
+        }
+
+        void Live(Guest g)
+        {
+            if (Plan.bar && (g.thirst -= Step) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; int pay = (int)Math.Round((NightNumbers.DrinkMin + dice.NextDouble() * (NightNumbers.DrinkMax - NightNumbers.DrinkMin)) * Plan.drinkTimes); Drinks += pay; Drank?.Invoke(g, pay); }
+            if (g.table is { open: false }) Stand(g);
+            if (g.table == null) { if (Choose(g) is { } t) { g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step) > NightNumbers.Patience) Go(g, g.hands > 0 ? Leave.Done : Leave.NoSeat); return; }
+            if ((g.next -= Step) <= 0) { Hand(g); if (g.why != Leave.None) return; }
+            if ((g.stay -= Step) <= 0) Go(g, Leave.Done);
+        }
+
+        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az seçilir.
+        GameTable Choose(Guest g)
+        {
+            double W(GameTable t) => t.HasSeat ? 1 / (1 + Math.Max(0, t.edge * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
+            foreach (var t in Plan.tables) { double w = W(t); if (w <= 0) continue; last = t; if ((p -= w) < 0) break; } return last;
+        }
+        static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake));
+
+        void Hand(Guest g)
+        {
+            var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f); int bet = Math.Min(g.bet, g.wallet), gain = t.Hand(bet, dice);
+            if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
+            g.wallet -= gain; g.hands++; Take += gain; if (gain <= -bet * NightNumbers.BigWin) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.edge);
+            float want = Math.Clamp(Base + g.edgeMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
+            if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
+        }
+
+        static void Stand(Guest g) { g.table?.players.Remove(g); g.table = null; }
+        void Go(Guest g, Leave why) { Stand(g); g.why = why; if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat; Inside.Remove(g); Left?.Invoke(g); }
+
+        /// Olaylar için: fedai kapıya kadar götürdü, polis aldı...
+        public void SendAway(Guest g) { if (g.why == Leave.None && Inside.Contains(g)) Go(g, Leave.SentAway); }
+        /// Kapanış: içeride kalan herkes gider.
+        public void Close() { if (closed) return; closed = true; foreach (var g in Inside.ToArray()) Go(g, Leave.Closing); }
+    }
+}

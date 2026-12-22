@@ -1,0 +1,72 @@
+using System;
+
+namespace Casino.Tycoon
+{
+    /// Bir müşteri tipi: cebindeki para, risk iştahı, katlandığı kasa payı.
+    public class GuestRow
+    {
+        public GuestType kind; public string name; public int minBudget, maxBudget; public float risk;
+        /// Katlandığı en yüksek kasa payı (yüzde) ve üstündeki her puanın keyfinden götürdüğü.
+        public float tolerance, dislike;
+        /// 1., 2. ve 3. mekânda gelenler içindeki payı.
+        public float[] mix;
+    }
+
+    /// Gecenin bütün sayıları. Denge işi (#343) yalnız bu dosyayı ve HouseEdge.Games tablosunu ayarlar.
+    public static class NightNumbers
+    {
+        public static readonly GuestRow[] Types =
+        {
+            new() { kind = GuestType.Local, name = "Shopkeepers", minBudget = 50, maxBudget = 150, risk = 1, tolerance = 8, dislike = 3.5f, mix = new[] { .35f, .27f, .18f } },
+            new() { kind = GuestType.Tourist, name = "Tourists", minBudget = 100, maxBudget = 300, risk = 1.5f, tolerance = 6, dislike = 5, mix = new[] { .25f, .23f, .26f } },
+            new() { kind = GuestType.Gambler, name = "Gamblers", minBudget = 100, maxBudget = 400, risk = 2, tolerance = 12, dislike = 2.5f, mix = new[] { .40f, .50f, .56f } },
+            // Bu üçü tabloda hazır durur. Salona 28 (#334) ve 33 (#339) numaralı işlerle gelirler, o zaman payları yazılır.
+            new() { kind = GuestType.Cheat, name = "Cheaters", minBudget = 200, maxBudget = 400, risk = 1, tolerance = 8, dislike = 3, mix = new float[3] },
+            new() { kind = GuestType.Undercover, name = "Undercover cops", minBudget = 100, maxBudget = 200, risk = .5f, tolerance = 6, dislike = 4, mix = new float[3] },
+            new() { kind = GuestType.Whale, name = "Whales", minBudget = 2000, maxBudget = 6000, risk = 1.5f, tolerance = 5, dislike = 6, mix = new float[3] },
+        };
+        public static GuestRow Of(GuestType k) => Array.Find(Types, t => t.kind == k);
+
+        // ---------- gelen müşteri ----------
+        static readonly int[] BaseGuests = { 8, 14, 22 }; static readonly float[] Wealth = { 1.1f, 2f, 3.5f };
+        const float AppealStep = .12f, AppealMost = 3.2f, GuestsPerSeat = 1.5f;
+        /// Açık her oyun masası ve makine salonu çekici yapar. Eşya tablosunun (#310) masa cazibesi yerine geçer, 12. iş (#318) masaları ayrıca saymasın.
+        public const float GameAppeal = 2;
+        static int At(int tier) => Math.Clamp(tier, 1, 3) - 1;
+
+        /// Bu gece kaç müşteri gelir? Boş yer yoksa ün bir işe yaramaz.
+        public static int Demand(int tier, float reputation, float appeal, float times, int seats)
+        {
+            double want = BaseGuests[At(tier)] * (.5 + reputation / 100) * Math.Min(1 + appeal * AppealStep, AppealMost) * times; return Math.Min((int)Math.Round(want, MidpointRounding.AwayFromZero), (int)Math.Ceiling(seats * GuestsPerSeat));
+        }
+        /// Mahallenin zenginliği. Güvenilen yerde herkes biraz daha büyük oynar.
+        public static float Pocket(int tier, float trust) => Wealth[At(tier)] * (.85f + .3f * trust / 100);
+        public static float Share(GuestRow t, int tier) => t.mix[At(tier)];
+
+        // ---------- gecenin akışı (saniye) ----------
+        /// Gelişler gecenin bu kadarlık ilk bölümüne yayılır.
+        public const float ArriveUntil = .58f;
+        /// Kapıdan masaya yürüme süresi: ilk el bundan sonra oynanır.
+        public const float WalkTime = 6.5f, StayMin = 26, StayMax = 46, Patience = 18;
+
+        // ---------- keyif ----------
+        public const float MoodStart = 68, MoodLeave = 25, MoodNoSeat = 30, MoodNotPaid = 5;
+        public const float KindPerPoint = 1.5f, KindMost = 8, ComfortPerPoint = .25f, ComfortMost = 12;
+        /// Kasa payının keyfe etkisi: hoşgörünün altındaysa artı, üstündeyse hızla eksi.
+        public static float EdgeMood(GuestRow t, float edge) { float room = t.tolerance - edge * 100; return room >= 0 ? Math.Min(room * KindPerPoint, KindMost) : room * t.dislike; }
+
+        // ---------- masa ----------
+        /// Krupiyenin yeteneği 1-5. Personel sistemi (#313) gelene kadar herkes 3.
+        public const int DealerSkill = 3; public const float LossPerSkill = .04f;
+        /// Şans uçlara kaçarsa yavaşça beklenene döner: küçük sayı = sakin gece.
+        public const float Leash = 7, LeashMost = .4f;
+        /// Bahsin bu kadar katı ya da fazlası büyük kazanç sayılır.
+        public const int BigWin = 4;
+
+        // ---------- içki ----------
+        public const int DrinkMin = 6, DrinkMax = 15;
+
+        // ---------- gece sonu ----------
+        public const float ReputationStep = 10, TrustPerPoint = .2f, TrustMost = 3, TrustBigWin = .5f, TrustBigWinMost = 1, TrustNotPaid = 4, TrustNotPaidMost = 16;
+    }
+}

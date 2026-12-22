@@ -1,0 +1,55 @@
+using System;
+
+namespace Casino.Tycoon
+{
+    /// Dokuz oyunun hesabı: hangi kural kasaya yüz dolarda kaç dolar bırakır, oyuncu ne zaman ne kazanır.
+    /// Masada kural seçilir, makinede geri ödeme yüzdesi ayarlanır. İkisi de eşyanın `rule` alanında durur, 0 = daha seçilmedi.
+    public static class HouseEdge
+    {
+        public class Rule { public string name; public float edge; }
+        /// Kazanan bahsin kaç katını alır (pays), oyuncuların ne kadarı buna oynar (share).
+        public class Win { public float share; public int pays; }
+
+        public class GameInfo
+        {
+            public string key, name; public Rule[] rules; public int minPayout, maxPayout; public bool machine; public Win[] wins;
+            /// İki el arası saniye ve bir eldeki bahsin cebe oranı.
+            public float pace, stake;
+            /// Seçim yapılmamışsa geçerli kural ya da yüzde.
+            public int start;
+        }
+
+        public static readonly GameInfo[] Games =
+        {
+            new() { key = "hilo", name = "Hi-Lo", pace = 2.4f, stake = .12f, start = 1, rules = new Rule[] { new() { name = "Ties: bet back", edge = 0 }, new() { name = "Ties: house wins", edge = .05f } }, wins = W((.88f, 1), (.12f, 4)) },
+            new() { key = "barbut", name = "Street craps", pace = 2.5f, stake = .11f, start = 0, rules = new Rule[] { new() { name = "On 7: half back", edge = 1 / 12f }, new() { name = "On 7: house wins", edge = 1 / 6f } }, wins = W((.85f, 1), (.15f, 4)) },
+            new() { key = "fortune", name = "Wheel of fortune", pace = 2.4f, stake = .1f, start = 0, rules = new Rule[] { new() { name = "Kind wheel", edge = .1f }, new() { name = "Usual wheel", edge = .15f }, new() { name = "Greedy wheel", edge = .2f } }, wins = W((.5f, 1), (.35f, 3), (.15f, 9)) },
+            new() { key = "roulette", name = "Roulette", pace = 1.8f, stake = .12f, start = 0, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
+            new() { key = "blackjack", name = "Blackjack", pace = 1.6f, stake = .14f, start = 1, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
+            new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .08f, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .005f }, new() { name = "8/5 pay table", edge = .027f }, new() { name = "6/5 pay table", edge = .05f } }, wins = W((.6f, 1), (.3f, 3), (.1f, 8)) },
+            new() { key = "slot", name = "Slots", machine = true, pace = 1, stake = .07f, minPayout = 85, maxPayout = 95, start = 90, wins = W((.6f, 2), (.3f, 5), (.1f, 20)) },
+            new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .08f, minPayout = 92, maxPayout = 97, start = 95, wins = W((.6f, 1), (.3f, 3), (.1f, 10)) },
+            new() { key = "mines", name = "Mines", machine = true, pace = 1.2f, stake = .07f, minPayout = 92, maxPayout = 97, start = 95, wins = W((.6f, 1), (.3f, 2), (.1f, 8)) },
+        };
+        static Win[] W(params (float share, int pays)[] w) => Array.ConvertAll(w, x => new Win { share = x.share, pays = x.pays });
+
+        /// Oyun değilse null.
+        public static GameInfo Of(string type) => Array.Find(Games, g => g.key == type);
+        /// Krupiye gereken oyunlar. Makinelerin ve çarkın başında kimse durmaz.
+        public static bool NeedsDealer(string type) => type is "hilo" or "barbut" or "roulette" or "blackjack";
+
+        public static int RuleOf(ItemData d) { var g = Of(d.type); return d.rule <= 0 || d.rule > g.rules.Length ? g.start : d.rule - 1; }
+        public static void SetRule(ItemData d, int index) => d.rule = index + 1;
+        public static int PayoutOf(ItemData d) { var g = Of(d.type); return d.rule <= 0 ? g.start : Math.Clamp(d.rule, g.minPayout, g.maxPayout); }
+        public static void SetPayout(ItemData d, int percent) { var g = Of(d.type); d.rule = Math.Clamp(percent, g.minPayout, g.maxPayout); }
+        /// Kasa payı: 0.05 = yüz dolarlık bahisten ortalama beş dolar kasada kalır.
+        public static float Edge(ItemData d) { var g = Of(d.type); return g == null ? 0 : g.machine ? (100 - PayoutOf(d)) / 100f : g.rules[RuleOf(d)].edge; }
+
+        /// Tek el. Sonuç kasanın kazancı: kaybeden müşteri +bahis, kazanan müşteri -bahis × kat.
+        public static int Deal(GameInfo g, int bet, float edge, Random dice)
+        {
+            double pick = dice.NextDouble(); var w = g.wins[^1]; foreach (var x in g.wins) { if (pick < x.share) { w = x; break; } pick -= x.share; }
+            return dice.NextDouble() < (1 - edge) / (w.pays + 1) ? -bet * w.pays : bet;
+        }
+    }
+}

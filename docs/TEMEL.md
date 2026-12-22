@@ -150,13 +150,32 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 | --- | --- |
 | `WhyClosed()` | Gece neden açılamıyor? Yazıyı döndür, açılabiliyorsa `null` |
 | `PriceOf(d)`, `TierOf(def)` | Eşyanın fiyatı ve açıldığı mekân. Cevap vermezsen eski tablo geçerli |
-| `Guests()` | Şu an kaç müşteri olmalı? Kimse cevap vermezse salon boş kalır |
-| `Played(guest, item)` | Bir müşteri bir el oynadı |
+| `OutOfUse(d)` | Eşya neden çalışmıyor? "No dealer", "Broken", "No power". Çalışıyorsa `null` |
+| `DealerSkill(d)` | Masadaki krupiyenin yeteneği, 1-5. Kimse cevap vermezse 3 |
+| `Guests()` | Salonda kaç müşteri olmalı? `NightFloor` cevaplar, sen karışma. Müşteri sayısını `Mod.Demand` ve `Mod.Appeal` ile etkile |
+| `Played(guest, item)` | Salonda bir el oynandı. Yalnız görüntü içindir, gece atlanınca gelmez |
 | `Clicked(agent)`, `Clicked(item)` | Gece birine ya da masaya tıklandı |
 
 Başka sistem: `G.Find<Staff>()`. Zar: `G.Dice("raid")` aynı gecede hep aynı sonucu verir, bir kere alıp elinde tut.
 
 Salon kodu (müşteri, kamera, yerleştirme) "şu an ne oynanıyor?" sorusunu yalnız `GameMode`'a sorar: `GameMode.Building`, `GameMode.InNight`, `GameMode.Dark`. Yeni kodda `Story.On` gibi eski çağrıları kullanma.
+
+## Gece hesabı
+
+Geceyi `NightSim` hesaplar, salondaki insanlar onu gösterir. Para, keyif ve sayım için hep hesaba bak: gece atlanınca salon boştur ama hesap işler.
+
+```csharp
+var sim = G.Find<NightShift>().Sim;      // ilk gece açılana kadar null
+sim.Inside;                              // şu an içerideki müşteriler
+sim.Played += (guest, table, gain) => …; // gain: kasanın kazancı, müşteri kazanınca eksi
+sim.SendAway(guest);                     // müşteri salondan çıkarılır
+G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent)
+```
+
+- `Sim` her gece yenidir. Olaylarına kendi `NightStart` fonksiyonunda bağlan ve `Order` değerin 0'dan büyük olsun.
+- Sayılar iki yerde durur: müşteri ve gece `NightNumbers.cs`, dokuz oyun `HouseEdge.cs`.
+- Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı: `rocket`, `mines`, `videopoker` hazır bekliyor.
+- Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz.
 
 ## Kayıt
 

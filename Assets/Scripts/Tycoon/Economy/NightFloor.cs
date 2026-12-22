@@ -1,0 +1,69 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Hesaptaki müşterileri salonda gösterir: kim geldi, nereye oturdu, kazandı mı, neden gitti.
+    /// Hesaba karışmaz. Salon yoksa (testte ve gece atlanırken) hiçbir şey yapmaz.
+    public class NightFloor : GameSystem
+    {
+        public override int Order => 10;
+        readonly Dictionary<Guest, Agent> bodies = new(); readonly Dictionary<int, int> unseen = new();
+        static Crowd C => Crowd.I; static World W => World.I; static bool Stage => C && W && W.nav != null; NightSim Sim => G.Find<NightShift>()?.Sim;
+
+        /// Salondaki insanın hesaptaki karşılığı. Müşteri değilse null.
+        public Guest GuestOf(Agent a) { foreach (var (g, b) in bodies) if (b == a) return g; return null; }
+        /// Hesaptaki müşterinin salondaki hâli. Gitmişse null.
+        public Agent BodyOf(Guest g) => bodies.TryGetValue(g, out var a) && a ? a : null;
+
+        static bool IsPlay(Seat s) => s.spec.kind is SeatKind.Table or SeatKind.Slot;
+        static PlacedItem Item(int id) => W.items.TryGetValue(id, out var p) ? p : null;
+        /// Eşyada müşterinin ulaşabildiği yer sayısı. Salon yoksa null.
+        public int? Seats(ItemData d) { if (!Stage || Item(d.id) is not { } p || !p) return null; int n = 0; foreach (var s in p.seats) if (IsPlay(s) && Agent.Reachable(s)) n++; return n; }
+
+        /// Müşterileri tek tek burası yollar; kalabalık kendiliğinden kimse eklemesin, çıkarmasın.
+        public override int? Guests() => Stage ? C.Count(Role.Guest) : null;
+
+        public override void NightStart()
+        {
+            bodies.Clear(); unseen.Clear(); if (Sim == null) return; Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
+        }
+        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); }
+
+        bool Hidden => !Stage || G.Skipping;
+        void Arrived(Guest g) { if (Hidden) return; var a = C.Send(Role.Guest); a.brain = x => Think(x, g); a.hurry = 1.35f; bodies[g] = a; }
+
+        /// Boşta kalan insan ne yapacağını buradan öğrenir.
+        void Think(Agent a, Guest g)
+        {
+            if (g.why != Leave.None) { a.SendOut(); return; }
+            if (g.table != null && Item(g.table.id) is { } p && p) { if (Free(p, a) is { } s && a.GoToSeat(s)) return; if (a.GoNear(new Vector2(p.data.x, p.data.z), Act.Look, 1.5f, p.transform.position)) return; }
+            else if (Random.value < .5f && Lounge() is { } s && a.GoToSeat(s)) return;
+            if (!W.nav.RandomFree(W.nav.Region(C.DoorInside), out var spot) || !a.GoNear(spot, Act.Look, Random.Range(1.5f, 3))) a.Halt(Act.Look, 1);
+        }
+        static Seat Free(PlacedItem p, Agent a) { Seat best = null; float near = float.MaxValue; foreach (var s in p.seats) if (IsPlay(s) && !s.user && Agent.Reachable(s) && (s.Pos - a.transform.position).sqrMagnitude is var d && d < near) { near = d; best = s; } return best; }
+        static Seat Lounge() { Seat pick = null; int n = 0; foreach (var p in W.items.Values) foreach (var s in p.seats) if (s.spec.kind is SeatKind.Lounge or SeatKind.Bar && !s.user && Agent.Reachable(s) && Random.Range(0, ++n) == 0) pick = s; return pick; }
+
+        /// Yer açıldı ya da masa değişti: elindekini bırakıp yeniden düşünsün.
+        void Seated(Guest g)
+        {
+            if (BodyOf(g) is not { } a) return; if (a.StateName is "Use" or "SitDown") { a.StandUp(); return; } if (a.StateName != "Walk") return; if (a.seat != null) { a.seat.user = null; a.seat = null; } a.Halt(Act.Idle, 0);
+        }
+
+        void Played(Guest g, GameTable t, int gain)
+        {
+            if (Hidden) return; var item = Item(t.id); if (item) { item.earned += gain; Show(item, gain); } if (BodyOf(g) is not { } a) return; a.Stay(HouseEdge.Of(t.type).pace); if (item) G.Played(a, item);
+            if (gain <= -g.bet * NightNumbers.BigWin) { a.React(true); Icon(a, Ico.Coin); Sfx.Play("win"); } else if (gain < 0 && Random.value < .15f) a.React(true); else if (gain > 0 && g.wallet < g.bet * 2) a.React(false);
+        }
+        /// Küçük kazançlar birikip görünür: ekrandaki sayıların toplamı kasaya girenle aynı kalır.
+        void Show(PlacedItem item, int gain) { int sum = unseen.GetValueOrDefault(item.data.id) + gain; if (Mathf.Abs(sum) < 20) { unseen[item.data.id] = sum; return; } unseen[item.data.id] = 0; StoryUI.I.Gain(item, sum); }
+
+        void Drank(Guest g, int pay) { if (Hidden) return; if (BodyOf(g) is { } a) Icon(a, Ico.Glass); foreach (var p in W.items.Values) if (p.data.type == "bar") { Show(p, pay); return; } }
+        void NotPaid(Guest g, int owed) { if (!Hidden && BodyOf(g) is { } a) { Icon(a, Ico.Bang); Sfx.Play("no"); } }
+        void Left(Guest g)
+        {
+            var a = BodyOf(g); bodies.Remove(g); if (!a) return; if (g.why == Leave.Broke) Icon(a, Ico.Sad); else if (g.why is Leave.Angry or Leave.NotPaid) Icon(a, Ico.Fist); else if (g.why == Leave.NoSeat) Icon(a, Ico.Seat); a.SendOut();
+        }
+        static void Icon(Agent a, Ico i) => StoryUI.I.Bubble(a.transform, 1.62f, i, 2.4f);
+    }
+}
