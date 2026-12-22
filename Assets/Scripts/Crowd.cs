@@ -20,7 +20,7 @@ namespace Casino
         {
             if (W == null || W.items == null) return; spawnIn -= Sim.Dt; if (spawnIn > 0 || Sim.Speed == 0 && warm) return; spawnIn = warm ? .45f : 0;
             var p = W.data.people; count.Clear(); foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.IsStaff && Agent.Reachable(s)) { var r = RoleOf(s.spec.kind); count[r] = count.GetValueOrDefault(r) + 1; }
-            count[Role.Guest] = Story.On ? Story.I.GuestTarget : p.guests; count[Role.Waiter] = p.waiters; count[Role.Guard] = p.guards; bool spawned = false;
+            count[Role.Guest] = GameMode.GuestTarget(p.guests); count[Role.Waiter] = p.waiters; count[Role.Guard] = p.guards; bool spawned = false;
             for (var r = Role.Guest; r <= Role.Singer; r++)
             {
                 int want = count.GetValueOrDefault(r), have = Count(r); if (have > want) { for (int i = all.Count - 1; i >= 0 && have > want; i--) if (all[i].role == r && !all[i].wantsOut) { all[i].wantsOut = true; if (r != Role.Guest && all[i].Using) all[i].StandUp(); have--; } }
@@ -47,7 +47,7 @@ namespace Casino
 
         public Seat PickSeat(Agent a)
         {
-            tmp.Clear(); foreach (var it in W.items.Values) foreach (var s in it.seats) if (!s.user && !s.IsStaff && !(Story.On && s.spec.kind == SeatKind.Stand)) { int w = s.spec.kind switch { SeatKind.Table => 4, SeatKind.Slot => 3, SeatKind.Bar => 2, SeatKind.Stand => 1, _ => 1 }; for (int i = 0; i < w; i++) tmp.Add(s); }
+            tmp.Clear(); foreach (var it in W.items.Values) foreach (var s in it.seats) if (!s.user && !s.IsStaff && !(GameMode.Playing && s.spec.kind == SeatKind.Stand)) { int w = s.spec.kind switch { SeatKind.Table => 4, SeatKind.Slot => 3, SeatKind.Bar => 2, SeatKind.Stand => 1, _ => 1 }; for (int i = 0; i < w; i++) tmp.Add(s); }
             for (int t = 0; t < 8 && tmp.Count > 0; t++) { var s = tmp[Random.Range(0, tmp.Count)]; if (Agent.Reachable(s)) return s; tmp.RemoveAll(x => x == s); } return null;
         }
         public Seat PickPost(Role r) { foreach (var it in W.items.Values) foreach (var s in it.seats) if (!s.user && s.IsStaff && RoleOf(s.spec.kind) == r && Agent.Reachable(s)) return s; return null; }

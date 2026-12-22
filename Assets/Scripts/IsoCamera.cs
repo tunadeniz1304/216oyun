@@ -27,8 +27,8 @@ namespace Casino
         {
             var r = World.I.data.room; var rot = Quaternion.Euler(Pitch, Yaw, 0); var inv = Quaternion.Inverse(rot); Vector2 lo = Vector2.one * 999, hi = -lo; const float pad = .5f;
             for (int i = 0; i < 4; i++) { var c = new Vector3(((i & 1) * 2 - 1) * (r.w / 2 + pad), 0, ((i & 2) - 1) * (r.d / 2 + pad)); foreach (float y in new[] { -.7f, World.WallH }) { if (y > 0 && (rot * Vector3.forward).x * c.x + (rot * Vector3.forward).z * c.z < -1) continue; Vector2 v = inv * (c + Vector3.up * y); lo = Vector2.Min(lo, v); hi = Vector2.Max(hi, v); } }
-            if (Story.Rise) foreach (float z in new[] { -3.2f, 3.2f }) { Vector2 v = inv * new Vector3(Street.RoadX - .8f, 0, z); lo = Vector2.Min(lo, v); hi = Vector2.Max(hi, v); }
-            float top = .1f, bottom = Hud.I && Hud.I.DrawerOpen ? .3f : Story.On ? .2f : .1f, free = 1 - top - bottom; size = Mathf.Clamp(Mathf.Max((hi.y - lo.y) / 2 / free, (hi.x - lo.x) / 2 / cam.aspect * 1.02f), 4, 24);
+            if (GameMode.HasStreet) foreach (float z in new[] { -3.2f, 3.2f }) { Vector2 v = inv * new Vector3(Street.RoadX - .8f, 0, z); lo = Vector2.Min(lo, v); hi = Vector2.Max(hi, v); }
+            float top = .1f, bottom = Hud.I && Hud.I.DrawerOpen ? .3f : GameMode.Playing ? .2f : .1f, free = 1 - top - bottom; size = Mathf.Clamp(Mathf.Max((hi.y - lo.y) / 2 / free, (hi.x - lo.x) / 2 / cam.aspect * 1.02f), 4, 24);
             var mid = (lo + hi) / 2; mid.y += (top - bottom) * size; var o = rot * new Vector3(mid.x, mid.y, 0); var f = rot * Vector3.forward; target = o - f * (o.y / f.y);
         }
 

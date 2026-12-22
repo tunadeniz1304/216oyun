@@ -1,0 +1,57 @@
+using System.IO;
+using Casino.Tycoon;
+using UnityEngine;
+
+namespace Casino
+{
+    /// Köprü: salon, müşteri, kamera ve arayüz kodu "şu an ne oynanıyor?" sorusunu yalnız buraya sorar.
+    /// House Edge açıksa cevap Game'den, değilse eski modlardan (Story) gelir. Eski modların davranışı değişmez.
+    public static class GameMode
+    {
+        static Game G => Game.I;
+        public static bool HouseEdge => G != null;
+        /// Eski modların menüsü mü açık? (F1 menüsünden girilir)
+        public static bool OldMenu;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => OldMenu = false;
+
+        // ---------- durum ----------
+        /// Serbest Mod ve menü dışında, yani para ve gece olan bir oyun açık mı?
+        public static bool Playing => HouseEdge || Story.On;
+        public static bool Building => HouseEdge ? G.Phase == Phase.Day : Story.Building;
+        public static bool InNight => HouseEdge ? G.Phase == Phase.Night : Story.InNight;
+        public static bool Dark => HouseEdge ? G.LightsOff : Story.Dark;
+        /// Salonun önünden geçen sokak yalnız ilk mekânda var.
+        public static bool HasStreet => World.I.data.room.look == 1 && (HouseEdge ? G.Venue?.tier == 1 : Story.Rise);
+        /// Menü, harita ya da rapor açık: salon düğmeleri gizlenir.
+        public static bool FullScreen => HouseEdge ? G.Phase is Phase.Map or Phase.Report or Phase.Over : Story.I && Story.I.phase is Story.Phase.Title or Story.Phase.End;
+        /// Oyuncu odanın ölçüsünü değiştirebilir mi?
+        public static bool CanResizeRoom => !HouseEdge && !Story.Rise;
+
+        // ---------- para ve dükkân ----------
+        public static float Cash => HouseEdge ? G.Cash : Story.I ? Story.I.Cash : 0;
+        public static bool Afford(ItemData old, ItemData now)
+        {
+            if (!HouseEdge) return !Story.I || Story.I.Afford(old, now); float cost = Economy.Worth(now) - (old == null ? 0 : Economy.Worth(old)); return cost <= 0 || cost <= Cash;
+        }
+        public static bool InShop(ItemDef d) => HouseEdge ? G.TierOf(d) > 0 : Economy.InShop(d);
+        public static bool Locked(ItemDef d) => HouseEdge ? G.TierOf(d) > (G.Venue?.tier ?? 1) : Economy.Locked(d);
+        /// Kilitli kartın üstündeki kısa yazı ve tıklayınca çıkan cümle.
+        public static string LockLabel(ItemDef d) => HouseEdge ? "Venue " + G.TierOf(d) : Economy.Chapter(d) + ". bölüm";
+        public static string LockReason(ItemDef d) => HouseEdge ? $"Opens at venue {G.TierOf(d)}" : Economy.Chapter(d) + ". bölümde açılır";
+        public static bool ShowsLocked => HouseEdge || Story.Rise;
+
+        // ---------- müşteriler ----------
+        /// Şu an salonda olması gereken müşteri sayısı. free: Serbest Mod'da oyuncunun seçtiği sayı.
+        public static int GuestTarget(int free) => HouseEdge ? InNight ? G.Guests() ?? 0 : 0 : Story.On ? Story.I.GuestTarget : free;
+        public static float GuestBet()
+        {
+            if (HouseEdge) return Mathf.Round(Random.Range(3, 10) * 5 * (.8f + G.Get(Stat.Trust) / 250));
+            return Story.Rise ? Mathf.Round(Random.Range(3, 9) * 5 * (.75f + Story.I.d.trust / 170)) : Mathf.Round(Random.Range(3, 10) * 5 * (Story.On ? .8f + Story.I.d.trust / 250 : 1));
+        }
+        public static void Bet(Agent a, PlacedItem item) { if (HouseEdge) G.Played(a, item); else Story.I.Bet(a, item); }
+
+        // ---------- kayıt ----------
+        /// Eski modların dosyaları oyunun eski adındaki klasörde durur. Oyunun adı değişti, dosyaların yeri değişmedi.
+        public static string OldSave(string file) { var dir = Path.Combine(Path.GetDirectoryName(Application.persistentDataPath), "Casino Salonu"); Directory.CreateDirectory(dir); return Path.Combine(dir, file); }
+    }
+}

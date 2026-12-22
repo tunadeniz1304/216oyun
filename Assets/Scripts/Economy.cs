@@ -36,7 +36,9 @@ namespace Casino
             return Random.value < (1 - edge) / (m + 1) ? bet * m : -bet;
         }
 
-        public static float Price(ItemData d)
+        /// House Edge'de fiyatı bir sistem veriyorsa o, vermiyorsa bu tablo geçerlidir.
+        public static float Price(ItemData d) => GameMode.HouseEdge && Tycoon.Game.I.PriceOf(d) is { } p ? p : OldPrice(d);
+        static float OldPrice(ItemData d)
         {
             float l = d.len, w = d.wid, p = d.type switch
             {
@@ -60,6 +62,6 @@ namespace Casino
         public static int GameSeats(World w) { int n = 0; foreach (var p in w.items.Values) if (IsGame(p.data)) foreach (var s in p.seats) if (!s.IsStaff) n++; return n; }
         public static int Guests(World w, float trust) { int seats = GameSeats(w); if (Story.Rise) return Mathf.Clamp(Mathf.RoundToInt((5 + Appeal(w.data) * .7f) * (.25f + trust / 65) * Story.I.CrowdFactor), seats > 0 ? 3 : 0, Mathf.RoundToInt(seats * 1.2f) + 2); return Mathf.Clamp(Mathf.RoundToInt((7 + Appeal(w.data)) * (.45f + trust / 100)), seats > 0 ? 3 : 0, Mathf.Min(60, Mathf.RoundToInt(seats * 1.25f) + 2)); }
 
-        public static string Money(float v) => (v < 0 ? "-" : "") + Mathf.Abs(Mathf.Round(v)).ToString("#,0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " $";
+        public static string Money(float v) => Lang.English ? Lang.Money(v) : (v < 0 ? "-" : "") + Mathf.Abs(Mathf.Round(v)).ToString("#,0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " $";
     }
 }

@@ -19,7 +19,7 @@ namespace Casino
 
         readonly List<string> undo = new(), redo = new();
         float dirtyAt = -1;
-        public static string SavePath => Path.Combine(Application.persistentDataPath, "salon.json");
+        public static string SavePath => GameMode.OldSave("salon.json");
         public void ClearUndo() { undo.Clear(); redo.Clear(); Changed?.Invoke(); }
         /// Serbest moddaki salonu yükler.
         public void LoadFree() { LayoutData d = null; if (File.Exists(SavePath)) { try { d = JsonUtility.FromJson<LayoutData>(File.ReadAllText(SavePath)); } catch (Exception e) { Debug.LogWarning("Kayıt okunamadı, örnek salon açılıyor: " + e.Message); } } ClearUndo(); Apply(d ?? SampleHall.Make(), false); dirtyAt = -1; }
@@ -35,7 +35,7 @@ namespace Casino
         void Update() { Sim.Clock += Sim.Dt; if (dirtyAt >= 0 && Time.unscaledTime - dirtyAt > 1.5f) Save(); }
         void OnApplicationQuit() { if (dirtyAt >= 0) Save(); }
 
-        public void Save() { dirtyAt = -1; if (Story.On) { Story.I.Save(); return; } try { File.WriteAllText(SavePath, JsonUtility.ToJson(data, true)); } catch (Exception e) { Debug.LogWarning("Kaydedilemedi: " + e.Message); } }
+        public void Save() { dirtyAt = -1; if (GameMode.HouseEdge) { Tycoon.Game.I.Save(); return; } if (Story.On) { Story.I.Save(); return; } try { File.WriteAllText(SavePath, JsonUtility.ToJson(data, true)); } catch (Exception e) { Debug.LogWarning("Kaydedilemedi: " + e.Message); } }
 
         // ---------- geri alma ----------
         public bool CanUndo => undo.Count > 0; public bool CanRedo => redo.Count > 0;
@@ -163,7 +163,7 @@ namespace Casino
             foreach (var p in items.Values)
             {
                 if (p.def.wall || p.def.flat || p.data.id == d.id || (def.partition && p.def.partition)) continue;
-                if (o.Overlaps(p.Footprint, .06f)) { why = p.def.name + " ile çakışıyor"; return false; }
+                if (o.Overlaps(p.Footprint, .06f)) { why = Lang.T("{0} ile çakışıyor", p.def.name); return false; }
             }
             return true;
         }

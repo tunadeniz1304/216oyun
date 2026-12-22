@@ -18,7 +18,7 @@ namespace Casino
         public void Init(Role r, Vector2 at, bool inside, Look? look = null)
         {
             role = r; body = gameObject.AddComponent<PersonBody>(); body.Init(look ?? Look.For(r)); vary = Random.Range(.93f, 1.05f); speed = Random.Range(.88f, 1.12f); pos = at; yaw = 90; st = inside ? St.Think : St.Enter; navSeen = World.I.NavVersion; visits = Random.Range(3, 8); Apply(0);
-            bet = Story.Rise ? Mathf.Round(Random.Range(3, 9) * 5 * (.75f + Story.I.d.trust / 170)) : Mathf.Round(Random.Range(3, 10) * 5 * (Story.On ? .8f + Story.I.d.trust / 250 : 1)); wallet = bet * Random.Range(12f, 28f); col = gameObject.AddComponent<CapsuleCollider>(); col.radius = .26f; col.height = 1.4f; col.center = new Vector3(0, .75f, 0); col.isTrigger = true; col.enabled = Story.InNight;
+            bet = GameMode.GuestBet(); wallet = bet * Random.Range(12f, 28f); col = gameObject.AddComponent<CapsuleCollider>(); col.radius = .26f; col.height = 1.4f; col.center = new Vector3(0, .75f, 0); col.isTrigger = true; col.enabled = GameMode.InNight;
         }
 
         /// Oyun açılırken yürümeden doğrudan yerine geçer.
@@ -28,7 +28,7 @@ namespace Casino
 
         void Update()
         {
-            transform.localScale = Vector3.one * (vary * World.I.data.people.height); if (col.enabled != Story.InNight) col.enabled = Story.InNight; float dt = Sim.Dt; if (dt <= 0) return; if (Story.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt;
+            transform.localScale = Vector3.one * (vary * World.I.data.people.height); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; float dt = Sim.Dt; if (dt <= 0) return; if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt;
             if (navSeen != World.I.NavVersion && st is St.Think or St.Walk or St.Leave && navSeen != World.I.NavVersion) { navSeen = World.I.NavVersion; if (!Nav.IsFree(pos) && Nav.Nearest(pos, 4, out var q)) { pos = q; Apply(0); } if (st is St.Walk or St.Leave) { if (seat != null) goal = Approach(seat); if (!Nav.FindPath(pos, goal, path)) GiveUp(); else pi = 0; } }
             switch (st)
             {
@@ -46,8 +46,8 @@ namespace Casino
         void Use(float dt)
         {
             if (seat == null) { st = St.Think; return; }
-            transform.position = seat.Pos; yaw = seat.Yaw; transform.rotation = Quaternion.Euler(0, yaw, 0); body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y); if (cheer < 0 || !Story.On) cheer -= dt;
-            if (Story.InNight && role is Role.Guest or Role.Rich && Story.InNight && seat.spec.kind is SeatKind.Table or SeatKind.Slot && Story.InNight && (betIn -= dt) <= 0) { betIn = Economy.BetEvery * Random.Range(.8f, 1.2f); Story.I.Bet(this, seat.item); if (seat == null) return; }
+            transform.position = seat.Pos; yaw = seat.Yaw; transform.rotation = Quaternion.Euler(0, yaw, 0); body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y); if (cheer < 0 || !GameMode.Playing) cheer -= dt;
+            if (GameMode.InNight && role is Role.Guest or Role.Rich && GameMode.InNight && seat.spec.kind is SeatKind.Table or SeatKind.Slot && GameMode.InNight && (betIn -= dt) <= 0) { betIn = Economy.BetEvery * Random.Range(.8f, 1.2f); GameMode.Bet(this, seat.item); if (seat == null) return; }
             if (sad > 0 && cheer >= 0) { body.act = Act.Sad; return; } if (body.act == Act.Sad) SetUseAct();
             if (cheer < 0 && seat.spec.kind is SeatKind.Table or SeatKind.Slot && cheer < 0) { body.act = Act.Cheer; if (cheer < -1.4f) { cheer = Random.Range(12f, 40f); SetUseAct(); } } else if (seat.spec.kind == SeatKind.Dealer) body.act = C.HasPlayers(seat.item) ? Act.Deal : Act.Idle;
             if (role is Role.Guest or Role.Rich && (timer <= 0 || wantsOut && !cashing)) StandUp();
@@ -106,7 +106,7 @@ namespace Casino
         public void SendOut() { wantsOut = true; cashed = true; brain = null; if (st is St.Use or St.SitDown) StandUp(); else if (st is St.Walk) { if (seat != null) { seat.user = null; seat = null; } path.Clear(); arrive = null; st = St.Think; timer = 0; } else if (st == St.Think) timer = 0; }
 
         void GoOut() {
-            if (Story.InNight && role == Role.Guest && !cashed) { cashed = true; var s = C.CashierSpot(); if (s != null) { cashing = true; GoSeat(s); if (seat != null) return; cashing = false; } } cashing = false; if (Go(C.DoorInside, null)) st = St.Leave; else { timer = 2; if (++stuck > 3) C.Gone(this); } }
+            if (GameMode.InNight && role == Role.Guest && !cashed) { cashed = true; var s = C.CashierSpot(); if (s != null) { cashing = true; GoSeat(s); if (seat != null) return; cashing = false; } } cashing = false; if (Go(C.DoorInside, null)) st = St.Leave; else { timer = 2; if (++stuck > 3) C.Gone(this); } }
         bool Go(Vector2 to, System.Action then) { if (!Nav.FindPath(pos, to, path)) return false; goal = to; pi = 0; arrive = then; st = St.Walk; navSeen = World.I.NavVersion; stuck = 0; return true; }
         void GiveUp() { if (seat != null) { seat.user = null; seat = null; } st = St.Think; timer = Random.Range(.3f, 1); arrive = null; path.Clear(); }
         void Face(Vector3 p) { var d = p - transform.position; if (d.sqrMagnitude > .01f) faceYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; facing = 1; }

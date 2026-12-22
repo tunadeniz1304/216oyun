@@ -61,7 +61,7 @@ namespace Casino
         /// Masanın üstündeki hareket: açılan kart, yuvarlanan zarlar, yavaşlayan çark. Oynayan yoksa durur.
         void Play()
         {
-            bool on = Crowd.I && Crowd.I.HasPlayers(this) && !Story.Dark; float dt = Sim.Dt; toss += dt; if (on && toss > tossGap) { toss = 0; tossGap = Random.Range(2.6f, 4.6f); rollA = Random.rotation; rollB = Random.rotation; turn = turn > 90 ? 0 : 180; spinV = Random.Range(420f, 640f); }
+            bool on = Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark; float dt = Sim.Dt; toss += dt; if (on && toss > tossGap) { toss = 0; tossGap = Random.Range(2.6f, 4.6f); rollA = Random.rotation; rollB = Random.rotation; turn = turn > 90 ? 0 : 180; spinV = Random.Range(420f, 640f); }
             if (flip) { float k = Mathf.SmoothStep(0, 1, toss / .5f); flip.localPosition = flipAt + Vector3.up * (Mathf.Sin(k * Mathf.PI) * .12f); flip.localRotation = Quaternion.Euler(0, 0, turn == 0 ? 180 + k * 180 : k * 180); }
             if (die[0]) for (int i = 0; i < 2; i++) { float k = Mathf.Clamp01(toss / .9f), h = Mathf.Abs(Mathf.Cos(k * Mathf.PI * 2.5f)) * (1 - k) * .32f; var from = dieAt[i] + new Vector3(-.55f, 0, .12f * (i * 2 - 1)); die[i].localPosition = Vector3.Lerp(from, dieAt[i], 1 - (1 - k) * (1 - k)) + Vector3.up * h; var end = Quaternion.Euler(Mathf.Round((i == 0 ? rollA : rollB).eulerAngles.x / 90) * 90, (i == 0 ? rollA : rollB).eulerAngles.y, 0); die[i].localRotation = Quaternion.Slerp(i == 0 ? rollB : rollA, end, k) * Quaternion.Euler((1 - k) * 720, 0, (1 - k) * 540); }
             if (fortune) { spinV = Mathf.Max(0, spinV - dt * 170); fortune.Rotate(0, 0, spinV * dt); if (spinV > 20) toss = Mathf.Min(toss, 1); }
