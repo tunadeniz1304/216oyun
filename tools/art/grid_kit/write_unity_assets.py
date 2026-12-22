@@ -33,6 +33,8 @@ FIELD_FOR_PART = {
     "wall_left_end": "WallLeftEnd",
     "wall_right_end": "WallRightEnd",
     "corner_inner": "CornerInner",
+    "wall_left_door": "WallLeftDoor",
+    "wall_right_door": "WallRightDoor",
 }
 DISPLAY_NAMES = {"warm_wood": "Warm Wood", "dark_slate": "Dark Slate", "mint_teal": "Mint Teal"}
 STYLES = ["warm_wood", "dark_slate", "mint_teal"]

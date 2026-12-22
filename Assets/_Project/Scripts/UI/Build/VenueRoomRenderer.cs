@@ -410,10 +410,16 @@ namespace HouseEdge.UI
             _tileRoot.position = Vector3.zero;
 
             // M13-C: GridKit dali. Eski zemin/duvar/kabuk/kapi cizimi atlanir (cift cizim yok);
-            // kapi hucresi mantiksal kalir (VenueCrowdPlanner), musteriler cizilmeyen kapidan girer.
+            // musteri rotasiyla ayni kapi hucresi (VenueCrowdPlanner.BuildOpenings + TryGetEntrance)
+            // GridKit'e verilir, boylece cizilen kapi ile musterinin kullandigi kapi ayni hucrededir.
             if (!string.IsNullOrEmpty(gridKitStyle) && VenueGridKitScene.TryGetMainHall(venue, out RoomLayout gridKitRoom))
             {
-                List<VenueGridKitPiece> pieces = VenueGridKitScene.PlanRoom(gridKitRoom, gridKitStyle);
+                VenueOpeningPlan? gridKitDoor = null;
+                if (VenueLayoutDefaults.TryGetEntrance(
+                    VenueCrowdPlanner.BuildOpenings(venue, VenueLayoutDefaults.NormalizeTier(venue.Tier)),
+                    out VenueOpeningPlan mainDoor))
+                    gridKitDoor = mainDoor;
+                List<VenueGridKitPiece> pieces = VenueGridKitScene.PlanRoom(gridKitRoom, gridKitStyle, gridKitDoor);
                 if (VenueGridKitRenderer.Build(_tileRoot, pieces, SurfaceCatalog()) > 0)
                 {
                     _gridKitRoom = gridKitRoom;

@@ -12,7 +12,11 @@ namespace HouseEdge.UI
     /// </summary>
     public static class VenueGridKitRenderer
     {
-        /// <summary>Stilin 6 parçasının sprite'ı da atanmış mı (renderer eski yola düşme kararı).</summary>
+        /// <summary>
+        /// Stilin 8 parçasının (6 zemin/duvar + sol/sağ kapı) sprite'ı da atanmış mı. Kapı sprite'ı
+        /// eksik eski stil setinde false döner; renderer eski yola (PlaceEdgeOpening) düşer, böylece
+        /// kapı hücresi boş kalmaz (sessiz görünmez delik yok) ve oyun kırılmaz.
+        /// </summary>
         public static bool IsStyleReady(SurfaceStyleCatalog catalog, string styleId)
         {
             if (catalog == null) return false;
@@ -21,11 +25,17 @@ namespace HouseEdge.UI
 
         /// <summary>
         /// Parçaları <paramref name="parent"/> altında çizer; çizilen parça sayısını döndürür.
-        /// Sprite'ı bulunamayan parça atlanır (çağıran önce <see cref="IsStyleReady"/> ile kontrol eder).
+        /// Herhangi bir parçanın sprite'ı yoksa hiçbir şey çizmez (0 döner; yarım oda/delik yok,
+        /// çağıran önce <see cref="IsStyleReady"/> ile kontrol eder ve eski yola düşer).
         /// </summary>
         public static int Build(Transform parent, IList<VenueGridKitPiece> pieces, SurfaceStyleCatalog catalog)
         {
             if (parent == null || pieces == null || catalog == null) return 0;
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                VenueGridKitPiece piece = pieces[i];
+                if (catalog.GetSprite(piece.StyleId, piece.Kind) == null) return 0;
+            }
             var root = new GameObject("GridKit");
             root.transform.SetParent(parent, false);
             int drawn = 0;
@@ -33,7 +43,6 @@ namespace HouseEdge.UI
             {
                 VenueGridKitPiece piece = pieces[i];
                 Sprite sprite = catalog.GetSprite(piece.StyleId, piece.Kind);
-                if (sprite == null) continue;
                 var obj = new GameObject(piece.Kind + "_" + piece.CellX + "_" + piece.CellY);
                 obj.transform.SetParent(root.transform, false);
                 obj.transform.position = new Vector3(piece.WorldX, piece.WorldY, 0f);

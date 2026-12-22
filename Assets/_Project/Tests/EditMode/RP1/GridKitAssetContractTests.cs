@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace HouseEdge.Tests.RP1
 {
     /// <summary>
-    /// M13 B paketi: grid kit asset sözleşmesi, DOSYA TABANLI (Unity'siz çalışır). Her stil için 6 PNG var mı,
+    /// M13 B paketi: grid kit asset sözleşmesi, DOSYA TABANLI (Unity'siz çalışır). Her stil için 8 PNG var mı,
     /// boyutlar pivots.json ve VenueGridKitMetrics ile aynı mı, .meta import ayarları/pivotları sözleşmeyle
     /// uyumlu mu, SurfaceStyleSet asset'leri doğru PNG GUID'lerine bağlı mı. Gerçek sprite import'u Unity'de
     /// ayrıca doğrulanır (Generate All + Reimport Grid Kit Sprites).
@@ -25,6 +25,7 @@ namespace HouseEdge.Tests.RP1
         {
             VenueGridKitPieceKind.Floor, VenueGridKitPieceKind.WallLeft, VenueGridKitPieceKind.WallRight,
             VenueGridKitPieceKind.WallLeftEnd, VenueGridKitPieceKind.WallRightEnd, VenueGridKitPieceKind.CornerInner,
+            VenueGridKitPieceKind.WallLeftDoor, VenueGridKitPieceKind.WallRightDoor,
         };
 
         // sprite alanı adı (SurfaceStyleSet) <- parça türü
@@ -37,7 +38,10 @@ namespace HouseEdge.Tests.RP1
                 case VenueGridKitPieceKind.WallRight: return "WallRightSeg";
                 case VenueGridKitPieceKind.WallLeftEnd: return "WallLeftEnd";
                 case VenueGridKitPieceKind.WallRightEnd: return "WallRightEnd";
-                default: return "CornerInner";
+                case VenueGridKitPieceKind.CornerInner: return "CornerInner";
+                case VenueGridKitPieceKind.WallLeftDoor: return "WallLeftDoor";
+                case VenueGridKitPieceKind.WallRightDoor: return "WallRightDoor";
+                default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
 
@@ -105,6 +109,43 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
+        public void DoorPieces_UseWallCanvasMidpointPivotAndOwnPartNames()
+        {
+            var left = VenueGridKitMetrics.WallLeftDoor;
+            var right = VenueGridKitMetrics.WallRightDoor;
+            Assert.AreEqual(VenueGridKitPieceKind.WallLeftDoor, left.Kind);
+            Assert.AreEqual(VenueGridKitPieceKind.WallRightDoor, right.Kind);
+            Assert.AreEqual("wall_left_door", left.PartName);
+            Assert.AreEqual("wall_right_door", right.PartName);
+            foreach (VenueGridKitPieceSpec spec in new[] { left, right })
+            {
+                Assert.AreEqual((92, 172), (spec.WidthPx, spec.HeightPx), spec.PartName + " tuvali duvar segmentiyle aynı");
+                Assert.AreEqual((46, 156), (spec.PivotXPx, spec.PivotYPx), spec.PartName + " pivot px");
+                Assert.AreEqual(0.5f, spec.PivotNormX, PivotTolerance, spec.PartName + " pivot x");
+                Assert.AreEqual(0.093023f, spec.PivotNormY, 1e-5f, spec.PartName + " pivot y");
+                Assert.AreEqual(16f / 172f, spec.PivotNormY, 1e-6f, spec.PartName + " pivot y (172-156)/172");
+                Assert.AreEqual(0.125f, spec.OffsetY, 1e-6f, spec.PartName + " ofset y");
+            }
+            Assert.AreEqual(-0.25f, left.OffsetX, 1e-6f, "sol kapı tabanı sol-üst kenar ortası");
+            Assert.AreEqual(0.25f, right.OffsetX, 1e-6f, "sağ kapı tabanı sağ-üst kenar ortası");
+            Assert.AreEqual("warm_wood/wall_left_door", VenueSurfaceStyles.SpriteKey("warm_wood", VenueGridKitPieceKind.WallLeftDoor));
+            Assert.AreEqual("warm_wood/wall_right_door", VenueSurfaceStyles.SpriteKey("warm_wood", VenueGridKitPieceKind.WallRightDoor));
+        }
+
+        [Test]
+        public void StyleReadiness_RequiresDoorSprites_ElseLegacyPath()
+        {
+            // Kapı sprite'ları eksik eski 6 parçalı sette stil "hazır" sayılmaz; renderer eski yola düşer
+            // (GridKit kapı hücresini boş bırakmaz, PlaceEdgeOpening kapıyı çizer).
+            Assert.IsTrue(VenueGridKitScene.SpritesReady(kind => true));
+            Assert.IsFalse(VenueGridKitScene.SpritesReady(kind => kind != VenueGridKitPieceKind.WallLeftDoor));
+            Assert.IsFalse(VenueGridKitScene.SpritesReady(kind => kind != VenueGridKitPieceKind.WallRightDoor));
+            Assert.IsFalse(VenueGridKitScene.SpritesReady(kind =>
+                kind != VenueGridKitPieceKind.WallLeftDoor && kind != VenueGridKitPieceKind.WallRightDoor),
+                "6 eski parça hazır + 2 kapı eksik -> stil hazır değil");
+        }
+
+        [Test]
         public void PivotsJson_MatchesMetricsConstants()
         {
             string json = Read(ArtFolder + "/pivots.json");
@@ -130,10 +171,10 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
-        public void EveryKnownStyle_HasAllSixPngs_WithContractSizes()
+        public void EveryKnownStyle_HasAllEightPngs_WithContractSizes()
         {
             string json = Read(ArtFolder + "/pivots.json");
-            Assert.AreEqual(6, Kinds.Length);
+            Assert.AreEqual(8, Kinds.Length);
             foreach (string style in VenueSurfaceStyles.KnownStyleIds)
             {
                 foreach (VenueGridKitPieceKind kind in Kinds)
