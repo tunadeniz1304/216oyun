@@ -167,7 +167,9 @@ namespace HouseEdge.Tests.W3
             Assert.IsFalse(Contains(NarrativeTriggers.Evaluate(broke, null, content), NarrativeKind.PhoneCall, "necmi_street"));
             broke.Debts.Add(new DebtState
             {
+#pragma warning disable 618 // D-29: korunan enum degeri eski kayittaki acik IOU borcunu test etmek icin kullanilir.
                 DebtId = "iou1", Source = DebtSource.IOU, Status = DebtStatus.Active,
+#pragma warning restore 618
                 Principal = 100, RemainingPrincipal = 100
             });
             Assert.IsTrue(Contains(NarrativeTriggers.Evaluate(broke, null, content), NarrativeKind.PhoneCall, "necmi_street"));

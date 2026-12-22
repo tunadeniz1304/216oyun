@@ -229,10 +229,6 @@ namespace HouseEdge.Tests.Fakes
                 Variant("jp_9_6", "Jacks or Better 9/6", 0.005f),
                 Variant("jp_8_5", "Jacks or Better 8/5", 0.027f),
                 Variant("jp_6_5", "Jacks or Better 6/5", 0.05f)));
-            GameDefinitionData shell = Game("shell_game", GameKind.ShellGame, "Shell Game", 1, true, false, false, 0f);
-            AddGame(shell);
-            GameDefinitionData highCard = Game("high_card", GameKind.HighCard, "High Card", 1, true, false, false, 0f);
-            AddGame(highCard);
         }
 
         private void PopulateItems()

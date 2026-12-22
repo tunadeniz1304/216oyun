@@ -561,7 +561,9 @@ namespace HouseEdge.Tests.WP1
             state.Debts.Add(new DebtState
             {
                 DebtId = "iou_necmi",
+#pragma warning disable 618 // D-29: korunan enum degeri v2 -> v3 IOU migrasyon testinin girdisidir.
                 Source = DebtSource.IOU,
+#pragma warning restore 618
                 Status = DebtStatus.Active,
                 Principal = 50,
                 RemainingPrincipal = 50,
@@ -604,7 +606,9 @@ namespace HouseEdge.Tests.WP1
             Assert.AreEqual(NightMode.Venue, state.TonightPlan.Mode);
             foreach (DebtState debt in state.Debts)
             {
+#pragma warning disable 618 // D-29: korunan enum degeri IOU borcunun temizlendigini dogrulamak icin okunur.
                 Assert.AreNotEqual(DebtSource.IOU, debt.Source, "IOU borcu kalmamali");
+#pragma warning restore 618
             }
             Assert.IsNull(FindMilestone(state, "cash_500_street"));
             Assert.IsNull(FindMilestone(state, "street_cheats_3"));

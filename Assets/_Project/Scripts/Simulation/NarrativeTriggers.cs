@@ -729,7 +729,9 @@ namespace HouseEdge.Simulation
                 for (int i = 0; i < state.Debts.Count; i++)
                 {
                     DebtState debt = state.Debts[i];
+#pragma warning disable 618 // D-29: korunan enum degeri eski kayittaki acik IOU borcunu okumak icin kullanilir.
                     if (debt != null && debt.Status == DebtStatus.Active && debt.Source == DebtSource.IOU) return true;
+#pragma warning restore 618
                 }
             }
             return false;

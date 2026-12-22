@@ -85,39 +85,4 @@ namespace HouseEdge.Core.Contracts
         IMiniGameSession CreateSession(GameKind kind, GameDefinitionData definition);
         IGameOddsModel GetOddsModel(GameKind kind, GameDefinitionData definition);
     }
-
-    [Serializable]
-    public class ReflexChallengeConfig
-    {
-        public ReflexKind Kind = ReflexKind.TimingBar;
-        public float TargetSeconds = 2.0f;
-        public float PerfectWindowSeconds = 0.05f;
-        public float GoodWindowSeconds = 0.20f;
-        public int SequenceLength = 4;
-        public float Difficulty = 0.5f;
-    }
-
-    [Serializable]
-    public class ReflexSubmission
-    {
-        public float TimingErrorSeconds = 0f;
-        public float ReactionSeconds = 0f;
-        public string EnteredSequence = "";
-    }
-
-    [Serializable]
-    public class ReflexResult
-    {
-        public ReflexGrade Grade = ReflexGrade.Miss;
-        public float Quality = 0f;
-        public bool IsSuccess = false;
-    }
-
-    public interface IReflexChallengeSession
-    {
-        ReflexKind Kind { get; }
-        ReflexResult Result { get; }
-        void Start(ReflexChallengeConfig config);
-        ReflexResult Submit(ReflexSubmission submission);
-    }
 }

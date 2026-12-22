@@ -182,7 +182,9 @@ namespace HouseEdge.Core
             {
                 state.Debts.RemoveAll(delegate(DebtState debt)
                 {
+#pragma warning disable 618 // D-29: v3 migrasyonu eski kayittaki IOU borclarini bu degerle siler.
                     return debt == null || debt.Source == DebtSource.IOU;
+#pragma warning restore 618
                 });
             }
             if (state.Milestones != null)

@@ -83,7 +83,6 @@ namespace HouseEdge.UI
                     return TableLifeKind.Machine;
                 case GameKind.Blackjack:
                 case GameKind.HiLo:
-                case GameKind.HighCard:
                 default:
                     return TableLifeKind.Card;
             }
