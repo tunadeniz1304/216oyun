@@ -177,6 +177,20 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 - Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı: `rocket`, `mines`, `videopoker` hazır bekliyor.
 - Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz.
 
+## Odalar
+
+Oyuncunun aldığı odalar salonun ön kenarında durur. Oyunun her yerinden sorulur:
+
+```csharp
+Rooms.Has(RoomKind.Toilet);              // oda alınmış mı?
+Rooms.Area(RoomKind.Bar);                // odanın içi (x, z), oda yoksa null
+Rooms.At(agent.Pos2);                    // hangi odada? Duvarda ve kapıda null
+Rooms.Rent;                              // odaların gecelik kirası
+```
+
+- Dokuz oda türü, fiyatları ve yerleri `RoomDefs.cs` içinde. Yeri olmayan oda o mekânda satılmaz.
+- Salonun ölçüsü (`room.w`, `room.d`) oda alınca değişmez. Binanın tamamı gerekiyorsa `HallPlan.All(World.I.data)`.
+
 ## Olay nasıl eklenir
 
 Her olay **tek küçük bir sınıf**. `Tycoon/Events/` içine yaz, `Events` onu kendiliğinden bulur. Yazıları hazır: `EventTexts` (docs/OLAYLAR.md'deki numarayla). `Game.cs`, `Events*.cs` ve ekran değişmez.

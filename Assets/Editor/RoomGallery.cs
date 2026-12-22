@@ -80,6 +80,8 @@ namespace Casino.EditorTools
             Check(W.data.rooms.Count == 0, "arka oda odasız başlamalı");
             Put("hilo", -1.6f, 1.2f);
             Put("barbut", -.9f, -2.2f);
+            G.SkipNight(); // ilk gece geçsin
+            G.NextDay();
             yield return Quiet();
             Shot("0_before");
 
@@ -139,6 +141,7 @@ namespace Casino.EditorTools
 
             // kaydet, menüye dön, sür
             string rooms = JsonUtility.ToJson(W.data);
+            G.Set(Stat.Cash, 3400, "Test");
             GameRunner.I.ToMenu();
             yield return 5;
             GameRunner.I.Continue();
@@ -175,8 +178,8 @@ namespace Casino.EditorTools
                 yield return 1;
             }
             var visits = G.Find<RoomVisits>();
-            Debug.Log($"ODA gece: {G.Find<NightShift>().Sim?.Guests.Count} müşteri. İçeri giren: " + string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}")) + $". Tezgâhta içen {visits.Drinkers}, tuvalete uğrayan {visits.Washers}, çekilen {shots}/4");
-            foreach (var kind in new[] { RoomKind.Bar, RoomKind.Toilet }) Check(seen.ContainsKey(kind), $"{kind} odasına kimse girmedi");
+            Debug.Log($"ODA gece: {G.Find<NightShift>().Sim?.Guests.Count} müşteri. İçeri giren: " + string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}")) + $". Uğrama: bar {visits.Count(RoomKind.Bar)}, tuvalet {visits.Count(RoomKind.Toilet)}, kahvehane {visits.Count(RoomKind.Front)}. Çekilen {shots}/4");
+            foreach (var kind in new[] { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front }) Check(seen.ContainsKey(kind), $"{kind} odasına kimse girmedi");
             while (G.Phase == Phase.Closing) yield return 1;
             yield return 5;
             Check(G.Report.lines.Any(l => l.why == "Rent" && l.amount == -65), "raporda kira yok");
@@ -220,8 +223,8 @@ namespace Casino.EditorTools
             else
             {
                 Put("round", r.xMin + .95f, r.yMin + 1f, 20, d => { d.variant = 1; d.seats = 3; });
-                Put("tea", r.xMax - .35f, r.yMin + 1.2f, 90);
-                Put("plant", r.xMin + .3f, r.yMax - .3f);
+                Put("tea", r.xMax - .35f, r.yMin + 2.3f, 90);
+                Put("plant", r.xMin + .3f, r.yMin + 3.3f);
             }
         }
 
