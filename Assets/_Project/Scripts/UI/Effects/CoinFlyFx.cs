@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using HouseEdge.Core.Contracts;
+using HouseEdge.Simulation;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,6 +27,19 @@ namespace HouseEdge.UI
         public const float CoinSize = 26f;
         public const float StartJitterX = 12f;
         public const float StartJitterY = 8f;
+
+        // HE-51: masadan yükselen "+$X" yazısı.
+        public const float GainLabelSeconds = 1.2f;
+        public const float GainLabelRise = 34f;
+
+        /// <summary>"+$X" yazısının yükselmesi (px, ease-out); Reduce Motion'da yazı yerinde durur.</summary>
+        public static float GainLabelRiseAt(float progress01, bool reduceMotion)
+        {
+            if (reduceMotion) return 0f;
+            float t = progress01 <= 0f ? 0f : progress01 >= 1f ? 1f : progress01;
+            float u = 1f - t;
+            return GainLabelRise * (1f - u * u);
+        }
 
         /// <summary>Kazanç tutarına göre 4–10 jeton (≥$500 → 10).</summary>
         public static int CoinCountFor(int amount)
@@ -120,17 +136,96 @@ namespace HouseEdge.UI
         }
     }
 
+    /// <summary>HE-51: bir gelir dilimi bitince tek masadan HUD nakit çipine giden uçuş isteği.</summary>
+    public struct TableCoinFlight
+    {
+        public int SliceIndex;
+        public string PlacementId;
+        public int Amount;
+        public int Coins;
+        /// <summary>Masanın ayak izi merkezi (kalabalık kökü uzayında dünya birimi).</summary>
+        public Vector2 TableCenter;
+    }
+
+    /// <summary>
+    /// HE-51: gelir dilimi → masa başına uçuş isteği eşlemesi (saf). Masa sırası ve tutar
+    /// paylaşımı masa üstündeki "+$X" etiketiyle (TableLifeFx) aynıdır; bir dilimin
+    /// isteklerinin toplamı dilimin brüt gelirine eşittir.
+    /// </summary>
+    public static class CoinFlyPlan
+    {
+        /// <summary>Bir dilimde bütün masalardan uçan jetonların üst sınırı (jeton havuzu kadar).</summary>
+        public const int MaxSliceCoins = 32;
+
+        /// <summary>Gece açılırken gelir getirecek masalar.</summary>
+        public static List<VenueSeatSlot> TablesFor(GameState state, IContentCatalog catalog)
+        {
+            VenueInstanceState venue = state != null ? RelocationCalculator.FindActiveVenue(state) : null;
+            if (venue == null || catalog == null) return new List<VenueSeatSlot>();
+            return ActiveTables(VenueCrowdPlanner.BuildSlots(
+                VenueSnapshotCalculator.Calculate(state, venue, catalog)));
+        }
+
+        /// <summary>Yalnız bu gece çalışan oyun masaları; sıra korunur.</summary>
+        public static List<VenueSeatSlot> ActiveTables(IList<VenueSeatSlot> slots)
+        {
+            var tables = new List<VenueSeatSlot>();
+            if (slots == null) return tables;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                VenueSeatSlot slot = slots[i];
+                if (slot != null && slot.IsGame && slot.IsActiveGame) tables.Add(slot);
+            }
+            return tables;
+        }
+
+        /// <summary>Dilimin geliri olan her masa için bir istek; gelirsiz dilimde boş liste.</summary>
+        public static List<TableCoinFlight> ForSlice(NightSliceResult slice, IList<VenueSeatSlot> tables)
+        {
+            var flights = new List<TableCoinFlight>();
+            if (slice == null || tables == null) return flights;
+            for (int i = 0; i < tables.Count; i++)
+            {
+                int amount = TableLifeMath.RevenueShare(i, tables.Count, slice.GrossRevenueThisSlice);
+                if (amount <= 0) continue;
+                flights.Add(new TableCoinFlight
+                {
+                    SliceIndex = slice.SliceIndex,
+                    PlacementId = tables[i].PlacementId ?? "",
+                    Amount = amount,
+                    Coins = CoinsFor(amount, tables.Count),
+                    TableCenter = new Vector2(tables[i].CenterX, tables[i].CenterY)
+                });
+            }
+            return flights;
+        }
+
+        /// <summary>Masa başına jeton: tutara göre 4–10, çok masada toplam sınırı aşmayacak kadar az.</summary>
+        public static int CoinsFor(int amount, int tableCount)
+        {
+            if (amount <= 0 || tableCount <= 0) return 0;
+            return Math.Min(CoinFlyMath.CoinCountFor(amount), Math.Max(1, MaxSliceCoins / tableCount));
+        }
+    }
+
     /// <summary>
     /// B8 para akışı: verilen ekran konumundan HUD nakit ikonuna doğru 4–10 küçük
     /// jeton yay çizerek sıralı uçar (0.5–0.8 sn). Var olan jeton/çip sprite'ı
     /// (ui_plan_coin veya ui_rp3_chip_a) bulunamazsa sarı daire çizilir. Son jeton
     /// varınca HUD nakit sayacı güncellenir (HudController.OnCoinFlyArrived).
-    /// Public API: CoinFlyFx.Play(Vector3 screenFrom, int amount).
+    /// Public API: CoinFlyFx.Play(Vector3 screenFrom, int amount); gece gelir dilimleri
+    /// için CoinFlyFx.PlaySlice (HE-51: masadan uçuş + "+$X"; Reduce Motion'da yalnız yazı).
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public class CoinFlyFx : MonoBehaviour
     {
-        private const int MaxPooledCoins = 32;
+        private const int MaxPooledCoins = CoinFlyPlan.MaxSliceCoins;
+        // Masa sprite'ının üstü: ayak izi merkezinden dünya birimi (TableLifeFx etiketiyle aynı yer).
+        private const float TableTopOffsetY = 0.38f;
+        private static readonly Vector2 GainLabelSize = new Vector2(132f, 44f);
+        private const float GainLabelFontSize = 26f;
+        private const float GainPlateAlpha = 0.85f;
+        private static readonly Color GainLabelColor = new Color(0.62f, 0.95f, 0.68f, 1f);
 
         private sealed class Coin
         {
@@ -154,6 +249,17 @@ namespace HouseEdge.UI
             public int remaining;
         }
 
+        private sealed class GainLabel
+        {
+            public RectTransform rect;
+            public Image plate;
+            public TextMeshProUGUI text;
+            public Vector2 from;
+            public float elapsed;
+            public bool active;
+        }
+
+        private readonly List<GainLabel> _gainLabels = new List<GainLabel>();
         private readonly List<Coin> _coins = new List<Coin>();
         private readonly List<Coin> _pool = new List<Coin>();
         private readonly List<Flight> _flights = new List<Flight>();
@@ -184,6 +290,22 @@ namespace HouseEdge.UI
         {
             if (amount <= 0) return;
             Play(ScreenPointOf(uiSource != null ? uiSource.transform : null), amount);
+        }
+
+        /// <summary>
+        /// HE-51: gelir dilimi bitince her masadan HUD nakit çipine jeton uçurur ve masanın
+        /// üstünde "+$X" gösterir. Reduce Motion açıkken uçuş yoktur, yalnız yazı görünür.
+        /// </summary>
+        public static void PlaySlice(NightSliceResult slice, IList<VenueSeatSlot> tables)
+        {
+            List<TableCoinFlight> flights = CoinFlyPlan.ForSlice(slice, tables);
+            if (flights.Count == 0) return;
+            HudController hud = FindHud();
+            Canvas canvas = hud != null ? hud.GetComponentInParent<Canvas>() : null;
+            Camera world = Camera.main;
+            if (canvas == null || world == null) return;
+            CoinFlyFx fx = EnsureInstance(canvas);
+            if (fx != null) fx.LaunchSlice(flights, hud, canvas, world);
         }
 
         /// <summary>UI öğesinin ekran (piksel) merkezini döndürür.</summary>
@@ -252,30 +374,88 @@ namespace HouseEdge.UI
             StretchToCanvas();
             int count = CoinFlyMath.CoinCountFor(amount);
             if (count <= 0) return;
+            Camera camera = CanvasCamera(canvas);
+            int flightId = BeginFlight(amount, count, hud);
+            AddCoins(flightId, count, ToLocal(screenFrom, camera), CashTarget(hud, camera));
+        }
 
-            var rect = (RectTransform)transform;
-            Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            Vector2 localFrom;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,
-                new Vector2(screenFrom.x, screenFrom.y), camera, out localFrom);
-            Vector3 targetScreen = hud != null
+        private void LaunchSlice(List<TableCoinFlight> flights, HudController hud, Canvas canvas, Camera world)
+        {
+            StretchToCanvas();
+            bool reduceMotion = A11ySettings.ReduceMotion;
+            Camera camera = CanvasCamera(canvas);
+            Vector3 origin = TableOrigin();
+            int total = 0;
+            int coins = 0;
+            for (int i = 0; i < flights.Count; i++)
+            {
+                total += flights[i].Amount;
+                coins += flights[i].Coins;
+            }
+
+            int flightId = 0;
+            Vector2 target = Vector2.zero;
+            if (!reduceMotion)
+            {
+                // Dilimin bütün masaları tek uçuş sayılır: HUD, son masanın son jetonuyla tepki verir.
+                hud.BeginCoinFlyDeferral();
+                flightId = BeginFlight(total, coins, hud);
+                target = CashTarget(hud, camera);
+            }
+            for (int i = 0; i < flights.Count; i++)
+            {
+                TableCoinFlight flight = flights[i];
+                Vector3 table = origin + new Vector3(flight.TableCenter.x, flight.TableCenter.y + TableTopOffsetY, 0f);
+                Vector2 from = ToLocal(world.WorldToScreenPoint(table), camera);
+                if (!reduceMotion) AddCoins(flightId, flight.Coins, from, target);
+                ShowGainLabel(from, flight.Amount);
+            }
+        }
+
+        private static Camera CanvasCamera(Canvas canvas)
+        {
+            return canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        }
+
+        private Vector2 ToLocal(Vector3 screen, Camera camera)
+        {
+            Vector2 local;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform,
+                new Vector2(screen.x, screen.y), camera, out local);
+            return local;
+        }
+
+        private Vector2 CashTarget(HudController hud, Camera camera)
+        {
+            return ToLocal(hud != null
                 ? hud.GetCashAnchorScreenPoint()
-                : new Vector3(Screen.width * 0.5f, Screen.height - 48f, 0f);
-            Vector2 localTo;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,
-                new Vector2(targetScreen.x, targetScreen.y), camera, out localTo);
+                : new Vector3(Screen.width * 0.5f, Screen.height - 48f, 0f), camera);
+        }
 
-            Sprite sprite = ResolveCoinSprite();
+        /// <summary>Masa konumlarının kökü; kalabalık ve masa efektleri de bu kökü kullanır.</summary>
+        private static Vector3 TableOrigin()
+        {
+            GameObject root = GameObject.Find("CustomersRoot");
+            return root != null ? root.transform.position : Vector3.zero;
+        }
+
+        private int BeginFlight(int amount, int count, HudController hud)
+        {
             int flightId = _nextFlightId++;
             _latestFlightId = flightId;
-            var flight = new Flight { id = flightId, amount = amount, hud = hud, remaining = count };
-            _flights.Add(flight);
+            _flights.Add(new Flight { id = flightId, amount = amount, hud = hud, remaining = count });
+            return flightId;
+        }
+
+        private void AddCoins(int flightId, int count, Vector2 from, Vector2 to)
+        {
+            Sprite sprite = ResolveCoinSprite();
             for (int i = 0; i < count; i++)
             {
                 Coin coin = AcquireCoin();
                 coin.flightId = flightId;
-                coin.from = localFrom + CoinFlyMath.StartJitter(i);
-                coin.to = localTo;
+                coin.from = from + CoinFlyMath.StartJitter(i);
+                coin.to = to;
                 coin.arcHeight = CoinFlyMath.ArcHeightFor(coin.from, coin.to, i);
                 coin.delay = CoinFlyMath.StaggerDelay(i);
                 coin.duration = CoinFlyMath.FlightDurationFor(i, count);
@@ -290,6 +470,86 @@ namespace HouseEdge.UI
                 coin.image.color = Color.white;
                 coin.rect.gameObject.SetActive(false);
                 _coins.Add(coin);
+            }
+        }
+
+        private void ShowGainLabel(Vector2 from, int amount)
+        {
+            GainLabel label = null;
+            for (int i = 0; i < _gainLabels.Count && label == null; i++)
+            {
+                if (!_gainLabels[i].active) label = _gainLabels[i];
+            }
+            if (label == null)
+            {
+                label = CreateGainLabel();
+                _gainLabels.Add(label);
+            }
+            label.active = true;
+            label.elapsed = 0f;
+            label.from = from;
+            label.text.text = HudTextFormatter.FormatSignedCash(amount);
+            label.rect.gameObject.SetActive(true);
+            label.rect.SetAsLastSibling();
+            ApplyGainLabel(label, 0f);
+        }
+
+        private GainLabel CreateGainLabel()
+        {
+            var obj = new GameObject("TableGainLabel", typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(transform, false);
+            var rect = (RectTransform)obj.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = GainLabelSize;
+            var plate = obj.GetComponent<Image>();
+            plate.sprite = MiniGameJuiceSprites.Glow();
+            plate.raycastTarget = false;
+
+            var textObj = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textObj.transform.SetParent(rect, false);
+            var textRect = (RectTransform)textObj.transform;
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            var text = textObj.GetComponent<TextMeshProUGUI>();
+            text.fontStyle = FontStyles.Bold;
+            text.fontSize = GainLabelFontSize;
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
+            text.raycastTarget = false;
+            UiFontRegistry.ApplyBody(text);
+            return new GainLabel { rect = rect, plate = plate, text = text };
+        }
+
+        private static void ApplyGainLabel(GainLabel label, float progress01)
+        {
+            float rise = CoinFlyMath.GainLabelRiseAt(progress01, A11ySettings.ReduceMotion);
+            label.rect.anchoredPosition = label.from + new Vector2(0f, rise);
+            float alpha = HudTextFormatter.CashDeltaLabelAlpha(progress01);
+            Color plate = UiTheme.Ink900;
+            plate.a = GainPlateAlpha * alpha;
+            label.plate.color = plate;
+            Color text = GainLabelColor;
+            text.a = alpha;
+            label.text.color = text;
+        }
+
+        private void UpdateGainLabels(float dt)
+        {
+            for (int i = 0; i < _gainLabels.Count; i++)
+            {
+                GainLabel label = _gainLabels[i];
+                if (!label.active) continue;
+                label.elapsed += dt;
+                float t = Mathf.Clamp01(label.elapsed / CoinFlyMath.GainLabelSeconds);
+                ApplyGainLabel(label, t);
+                if (t < 1f) continue;
+                label.active = false;
+                label.rect.gameObject.SetActive(false);
             }
         }
 
@@ -324,8 +584,9 @@ namespace HouseEdge.UI
 
         private void Update()
         {
-            if (_coins.Count == 0) return;
             float dt = Time.unscaledDeltaTime;
+            UpdateGainLabels(dt);
+            if (_coins.Count == 0) return;
             bool reduceMotion = A11ySettings.ReduceMotion;
             for (int i = _coins.Count - 1; i >= 0; i--)
             {
