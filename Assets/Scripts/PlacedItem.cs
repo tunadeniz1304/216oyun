@@ -36,14 +36,18 @@ namespace Casino
         public void Set(ItemData d, Vector3 pos, Quaternion rot, bool animate)
         {
             def = Catalog.Get(d.type);
-            if (shape != d.ShapeKey) Rebuild(d);
+            if (shape != Key(d)) Rebuild(d);
             if (animate && data != null && !def.wall && data.rot != d.rot) yawLag += Mathf.DeltaAngle(d.rot, data.rot);
             data = d; transform.SetPositionAndRotation(pos, rot); transform.localScale = Vector3.one * d.scale;
         }
 
+        /// House Edge'de çay ocağının başında kimse durmaz: barmen ilk boş yere gider (StaffFloor), o da bar tezgâhı olsun. Eski modlarda çaycı orada durur.
+        static bool NoStaff(ItemData d) => d.type == "tea" && GameMode.HouseEdge;
+        static string Key(ItemData d) => NoStaff(d) ? d.ShapeKey + "|he" : d.ShapeKey;
+
         void Rebuild(ItemData d)
         {
-            shape = d.ShapeKey; built = Catalog.Build(d);
+            shape = Key(d); built = Catalog.Build(d); var places = NoStaff(d) ? built.seats.FindAll(s => s.kind != SeatKind.Bartender) : built.seats;
             if (visual) Destroy(visual.gameObject);
             visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = die[0] = die[1] = null;
             var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
@@ -51,9 +55,9 @@ namespace Casino
             foreach (var l in built.lights) Mats.AddLight(visual, l);
             visual.GetComponentsInChildren(lights);
             if (!col) col = gameObject.AddComponent<MeshCollider>(); col.sharedMesh = built.mesh;
-            for (int i = built.seats.Count; i < seats.Count; i++) { var u = seats[i].user; seats[i].user = null; if (u) u.LoseSeat(); }
-            while (seats.Count > built.seats.Count) seats.RemoveAt(seats.Count - 1);
-            for (int i = 0; i < built.seats.Count; i++) { if (i >= seats.Count) seats.Add(new Seat { item = this }); if (seats[i].user && seats[i].spec.kind != built.seats[i].kind) { var u = seats[i].user; seats[i].user = null; u.LoseSeat(); } seats[i].spec = built.seats[i]; }
+            for (int i = places.Count; i < seats.Count; i++) { var u = seats[i].user; seats[i].user = null; if (u) u.LoseSeat(); }
+            while (seats.Count > places.Count) seats.RemoveAt(seats.Count - 1);
+            for (int i = 0; i < places.Count; i++) { if (i >= seats.Count) seats.Add(new Seat { item = this }); if (seats[i].user && seats[i].spec.kind != places[i].kind) { var u = seats[i].user; seats[i].user = null; u.LoseSeat(); } seats[i].spec = places[i]; }
         }
 
         public void ReleaseSeats() { foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
