@@ -50,6 +50,8 @@ namespace Casino.Tycoon
 
         public IReadOnlyList<Worker> All => Data.workers;
         public bool Has(Role r) => Count(r) > 0;
+        /// Bu kişi hâlâ çalışıyor mu?
+        public bool Holds(Worker w) => Data.workers.Contains(w);
 
         public int Count(Role r)
         {
