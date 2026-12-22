@@ -97,7 +97,7 @@ namespace Casino.Tycoon
             // büyük bulutlar bütün ekranı kaplayacak kadar dağılır
             for (int i = 0; i < 28; i++)
                 clouds.Add(new Cloud { e = Puff(), at = new Vector2((i % 7 + R(.1f, .9f)) / 7, (i / 7 + R(.1f, .9f)) / 4), drift = new Vector2(R(-.05f, .05f), R(-.07f, -.02f)), size = R(620, 1050), phase = R(0, 6), strength = R(.65f, 1) });
-            for (int i = 0; i < 24; i++) puffs.Add(new Cloud { e = Puff(), phase = i / 4 / 6f + i % 4 * .07f, size = R(.8f, 1.35f), drift = new Vector2(R(-90, 90), 0) });
+            for (int i = 0; i < 16; i++) puffs.Add(new Cloud { e = Puff(), phase = i / 4 / 4f + i % 4 * .07f, size = R(.8f, 1.35f), drift = new Vector2(R(-90, 90), 0) });
             layer.style.display = DisplayStyle.None;
         }
 
@@ -317,7 +317,7 @@ namespace Casino.Tycoon
                 float age = Mathf.Repeat(t * .9f + c.phase, 1);
                 var v = IsoCamera.I.cam.WorldToViewportPoint(m.body.transform.TransformPoint(m.tool));
                 var at = new Vector2(v.x * size.x + c.drift.x * age, (1 - v.y) * size.y - 70 * age);
-                Place(c.e, at, Mathf.Lerp(50, 190, age) * c.size, Mathf.Sin(Mathf.Min(age * 4, 1) * Mathf.PI / 2) * (1 - age) * .85f);
+                Place(c.e, at, Mathf.Lerp(50, 190, age) * c.size, Mathf.Sin(Mathf.Min(age * 4, 1) * Mathf.PI / 2) * (1 - age) * .7f);
             }
         }
 

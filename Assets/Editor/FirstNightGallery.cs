@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
 using static Casino.EditorTools.PlayGallery;
 
 namespace Casino.EditorTools
@@ -71,7 +72,22 @@ namespace Casino.EditorTools
             var staff = G.Find<Staff>();
             staff.Assign(staff.All[0], 0); yield return 15;
             Click(OpenButton); yield return 5;
-            Check(G.Phase == Phase.Day && ToastSeen && B.selected && HouseEdge.Of(B.selected.data.type) != null, "ikinci gün pasif düğme krupiyesiz masaya götürmedi");
+            Check(G.Phase == Phase.Day && ToastSeen && Toast == "Assign a dealer to a table" && B.selected && HouseEdge.Of(B.selected.data.type) != null, "ikinci gün pasif düğme krupiyesiz masaya götürmedi");
+
+            // F1 menüsü: yönlendirme yeniden açılıp kapanır, sahne yeniden oynar
+            First.Again(true); yield return 10;
+            Check(Guide.Sentence != null, "F1 yönlendirmeyi açmadı");
+            First.Again(false); yield return 10;
+            Check(Guide.Sentence == null, "F1 yönlendirmeyi kapatmadı");
+            var menu = Object.FindFirstObjectByType<DevMenu>();
+            menu.Toggle(); yield return 3;
+            Click(Root.Query(className: "he-dev-btn").ToList().Find(b => b.Q<Label>().text == "Play the opening scene")); yield return 5;
+            Check(VenueIntro.Playing, "F1 sahneyi oynatmadı");
+            Click(Root.Q(className: "in-stage"));
+            while (VenueIntro.Playing) yield return 1;
+            yield return 5;
+            Whole("F1 sahnesinden sonra");
+
             for (var o = Others(); o.MoveNext();) yield return o.Current;
         }
 
