@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import re
 import shutil
 import sys
@@ -97,9 +98,41 @@ class ManifestError(ValueError):
     pass
 
 
+class RuleError(ValueError):
+    pass
+
+
+def parse_rules(items) -> dict:
+    """['KEY=VALUE', ...] -> {key: number}; only the numeric keys of DEFAULT_RULES are accepted.
+
+    bg_flat_fraction is refused: detect_background reads it from DEFAULT_RULES, an override would do nothing."""
+    allowed = sorted(k for k, v in DEFAULT_RULES.items()
+                     if isinstance(v, (int, float)) and k != "bg_flat_fraction")
+    out = {}
+    for item in items or []:
+        key, sep, text = item.partition("=")
+        key = key.strip()
+        if not sep or key not in allowed:
+            raise RuleError(f"gecersiz kural '{item}' (bicim KEY=VALUE; izinli: {', '.join(allowed)})")
+        if key in out:
+            raise RuleError(f"'{key}' birden fazla verildi")
+        kind = type(DEFAULT_RULES[key])
+        try:
+            value = kind(text)
+        except ValueError:
+            raise RuleError(f"{key}: {'tamsayi' if kind is int else 'sayi'} bekleniyor, gelen '{text}'")
+        zero_ok = key in ("pivot_depth", "bottom_margin_px")
+        if not math.isfinite(value) or value < 0 or (value == 0 and not zero_ok):
+            raise RuleError(f"{key}: {'0 ya da pozitif' if zero_ok else 'pozitif'} sonlu sayi olmali, gelen '{text}'")
+        if key == "pivot_depth" and value > 1:
+            raise RuleError(f"pivot_depth 0..1 arasinda olmali, gelen '{text}'")
+        out[key] = value
+    return out
+
+
 # ----------------------------------------------------------------- manifest
 
-def load_manifest(path_or_dict) -> dict:
+def load_manifest(path_or_dict, ignore_defaults=()) -> dict:
     """Validate the manifest and return {'defaults': {...}, 'objects': {id: cfg}}.
 
     Schema (README):
@@ -108,6 +141,7 @@ def load_manifest(path_or_dict) -> dict:
                             "pivot_depth": 0..1, "height_class": "auto|low|tall",
                             "max_width_wu": x, "max_height_wu": x,
                             "allow_multi": bool, "allow_translucent": bool}}}
+    `ignore_defaults`: keys of "defaults" overridden by an explicit rule (per-object values still win).
     """
     if isinstance(path_or_dict, dict):
         raw = path_or_dict
@@ -136,7 +170,7 @@ def load_manifest(path_or_dict) -> dict:
         extra = set(cfg) - OBJECT_KEYS
         if extra:
             raise ManifestError(f"{oid}: bilinmeyen anahtar {sorted(extra)}")
-        merged = {k: v for k, v in defaults.items() if k != "name_pattern"}
+        merged = {k: v for k, v in defaults.items() if k != "name_pattern" and k not in ignore_defaults}
         merged.update(cfg)
         fp = merged.get("footprint")
         if (not isinstance(fp, list) or len(fp) != 2
@@ -589,8 +623,9 @@ def approval_block(rules):
 def run(in_path, manifest_path, out_dir, bg="auto", code_scale="none", strict=False,
         check_only=False, merge_pivots_path=None, make_sheet=True, rules=None):
     """Run the batch; returns (exit_code, report dict)."""
-    rules = dict(DEFAULT_RULES, **(rules or {}))
-    manifest = load_manifest(manifest_path)
+    overrides = rules or {}
+    rules = dict(DEFAULT_RULES, **overrides)
+    manifest = load_manifest(manifest_path, ignore_defaults=tuple(overrides))
     objects = manifest["objects"]
     pattern = manifest["defaults"].get("name_pattern")
     out_dir = Path(out_dir)
@@ -801,6 +836,9 @@ def main(argv=None) -> int:
                          "legacy: divide by ItemPlacementView 1.0/1.38/1.70")
     ap.add_argument("--merge-pivots", default=None,
                     help="existing pivots.json to merge into the written pivots.json (read only)")
+    ap.add_argument("--rule", action="append", default=[], metavar="KEY=VALUE",
+                    help="override one DEFAULT_RULES number for this run, repeatable "
+                         "(e.g. --rule floor_width_fill=0.70 --rule pivot_depth=0.5)")
     ap.add_argument("--strict", action="store_true", help="treat WARN as FAIL")
     ap.add_argument("--check-only", action="store_true", help="evaluate rules, write nothing")
     ap.add_argument("--no-sheet", action="store_true")
@@ -808,7 +846,11 @@ def main(argv=None) -> int:
     try:
         code, rep = run(args.inp, args.manifest, args.out, bg=args.bg, code_scale=args.code_scale,
                         strict=args.strict, check_only=args.check_only,
-                        merge_pivots_path=args.merge_pivots, make_sheet=not args.no_sheet)
+                        merge_pivots_path=args.merge_pivots, make_sheet=not args.no_sheet,
+                        rules=parse_rules(args.rule))
+    except RuleError as e:
+        print(f"KURAL HATASI: {e}", file=sys.stderr)
+        return 2
     except ManifestError as e:
         print(f"MANIFEST HATASI: {e}", file=sys.stderr)
         return 2
