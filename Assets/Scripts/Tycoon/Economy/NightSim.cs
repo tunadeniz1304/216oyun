@@ -9,6 +9,8 @@ namespace Casino.Tycoon
         public int seed, guests, tier = 1; public float trust = 50, comfort; public List<GameTable> tables = new();
         /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
         public bool bar; public float drinkTimes = 1;
+        /// Tip başına çarpan. Boşsa ya da tip yoksa 1.
+        public Dictionary<GuestType, float> pull;
     }
 
     /// Hesaptaki bir oyun masası ya da makine.
@@ -73,8 +75,10 @@ namespace Casino.Tycoon
         float Base => NightNumbers.MoodStart + Math.Min(Plan.comfort * NightNumbers.ComfortPerPoint, NightNumbers.ComfortMost);
         GuestRow Pick()
         {
-            float all = 0; foreach (var t in NightNumbers.Types) all += NightNumbers.Share(t, Plan.tier); double p = dice.NextDouble() * all; foreach (var t in NightNumbers.Types) { p -= NightNumbers.Share(t, Plan.tier); if (p < 0) return t; } return NightNumbers.Types[0];
+            float all = 0; foreach (var t in NightNumbers.Types) all += Share(t); bool none = all <= 0; if (none) foreach (var t in NightNumbers.Types) all += NightNumbers.Share(t, Plan.tier);
+            double p = dice.NextDouble() * all; foreach (var t in NightNumbers.Types) { p -= none ? NightNumbers.Share(t, Plan.tier) : Share(t); if (p < 0) return t; } return NightNumbers.Types[0];
         }
+        float Share(GuestRow t) => NightNumbers.Share(t, Plan.tier) * (Plan.pull != null && Plan.pull.TryGetValue(t.kind, out var k) ? k : 1);
 
         public void Run(float dt) { if (closed) return; debt += dt; while (debt >= Step - .0001f && Time < Tuning.NightLength) { debt -= Step; Next(); } }
 
