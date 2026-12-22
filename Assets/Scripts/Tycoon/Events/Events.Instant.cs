@@ -9,6 +9,8 @@ namespace Casino.Tycoon
         public InstantEvent what;
         /// Olayın kişisi, eşyası ya da yeri. Üçünden biri dolu.
         public Agent agent;
+        /// Olayın kişisinin hesaptaki karşılığı; büyüyerek gelen olaya da geçer.
+        public Guest guest;
         public int item;
         public Vector2 spot;
         /// Kaçmasına kalan saniye. Personel yoldayken azalmaz.
@@ -53,6 +55,7 @@ namespace Casino.Tycoon
                 e.agent = from.agent;
                 e.item = from.item;
                 e.spot = from.spot;
+                e.guest = from.guest;
             }
             if (!what.Prepare() || !what.Place(e)) return null;
 
@@ -159,6 +162,12 @@ namespace Casino.Tycoon
         {
             // kişisi ya da eşyası gittiyse olay sessizce kalkar
             if (e.hadAgent && !e.agent || e.hadItem && World.I && !World.I.items.ContainsKey(e.item))
+            {
+                lives.Remove(e);
+                Changed?.Invoke();
+                return;
+            }
+            if (e.what.Over(e))
             {
                 lives.Remove(e);
                 Changed?.Invoke();
