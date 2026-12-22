@@ -1,0 +1,135 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace Casino
+{
+    public enum Role { Guest, Dealer, Waiter, Guard, Cashier, Bartender, Pianist, Singer, Inspector, Baron, Rich, Brawler, Visitor }
+    public enum Hat { None, Top, Cap }
+    public enum Hair { Short, Side, Bob, Long, Bun, Pony, Afro, Curly, Bald }
+
+    public struct Look
+    {
+        public Role role; public Pal skin, hair, top, bottom, shoe, accent; public Hair style; public bool jacket, skirt, sleeves, beard, glasses, mustache; public Hat hat;
+
+        /// Hikâye karakterlerinin sabit görünümü.
+        public static Look Of(Who w)
+        {
+            var l = new Look { role = Role.Guest, skin = Pal.Skin2, hair = Pal.Hair1, style = Hair.Side, shoe = Pal.Black, sleeves = true, jacket = true, accent = Pal.White, bottom = Pal.Charcoal };
+            switch (w)
+            {
+                case Who.Necmi: l.role = Role.Dealer; l.hair = Pal.Hair6; l.style = Hair.Short; l.mustache = true; l.hat = Hat.Cap; l.top = Pal.Black; l.bottom = Pal.Black; break;
+                case Who.Baron: l.role = Role.Baron; l.skin = Pal.Skin1; l.hat = Hat.Top; l.mustache = true; l.top = Pal.Black; l.bottom = Pal.Black; l.accent = Pal.RedDark; break;
+                case Who.Inspector: l.role = Role.Inspector; l.hair = Pal.Hair3; l.top = Pal.BeigeDark; l.bottom = Pal.WoodDark; l.accent = Pal.Cream; break;
+                case Who.Rich: l.role = Role.Rich; l.skin = Pal.Skin3; l.glasses = true; l.top = Pal.White; l.bottom = Pal.White; l.accent = Pal.Red; break;
+                case Who.Haydar: l.role = Role.Guard; l.style = Hair.Short; l.mustache = true; l.top = Pal.Navy; l.bottom = Pal.Navy; l.accent = Pal.Gold; l.skin = Pal.Skin3; break;
+                case Who.Riza: l.style = Hair.Bald; l.beard = true; l.glasses = true; l.hair = Pal.Hair1; l.top = Pal.RedDark; l.accent = Pal.Black; l.bottom = Pal.Black; break;
+                case Who.Hasan: l.hair = Pal.Hair6; l.style = Hair.Short; l.mustache = true; l.hat = Hat.Cap; l.top = Pal.WoodMid; l.accent = Pal.Cream; l.bottom = Pal.DarkGray; l.skin = Pal.Skin1; l.shoe = Pal.WoodDark; break;
+                case Who.Harac: l.style = Hair.Bald; l.beard = true; l.hair = Pal.Hair2; l.top = Pal.Black; l.accent = Pal.Charcoal; l.bottom = Pal.Charcoal; break;
+                case Who.Winner: l.hair = Pal.Hair6; l.style = Hair.Bun; l.top = Pal.Pink; l.accent = Pal.Cream; l.skin = Pal.Skin1; break;
+            }
+            return l;
+        }
+
+        static T Pick<T>(params T[] a) => a[Random.Range(0, a.Length)];
+        public static Look For(Role r)
+        {
+            var l = new Look { role = r, skin = Pick(Pal.Skin1, Pal.Skin1, Pal.Skin2, Pal.Skin2, Pal.Skin3, Pal.Skin4, Pal.Skin5), hair = Pick(Pal.Hair1, Pal.Hair1, Pal.Hair1, Pal.Hair2, Pal.Hair2, Pal.Hair2, Pal.Hair3, Pal.Hair3, Pal.Hair4, Pal.Hair4, Pal.Hair5, Pal.Hair6), style = (Hair)Random.Range(0, 9), shoe = Pal.Black, sleeves = true, accent = Pal.Black };
+            if (l.skin is Pal.Skin4 or Pal.Skin5 && l.hair is Pal.Hair4 or Pal.Hair5) l.hair = Pal.Hair1; if (l.style == Hair.Bald && Random.value > .4f) l.style = Hair.Short;
+            l.beard = l.style is Hair.Short or Hair.Side or Hair.Bald && Random.value < .35f;
+            switch (r)
+            {
+                case Role.Guest:
+                    l.top = Pick(Pal.Teal, Pal.Orange, Pal.Navy, Pal.Purple, Pal.Green, Pal.Pink, Pal.Cream, Pal.Blue, Pal.Yellow, Pal.Charcoal, Pal.RedDark); l.bottom = Pick(Pal.Navy, Pal.Charcoal, Pal.DarkGray, Pal.WoodMid, Pal.Black); l.accent = Pick(Pal.White, Pal.Cream, Pal.LightGray); l.jacket = Random.value < .45f; l.sleeves = l.jacket || Random.value < .5f;
+                    l.skirt = l.style is Hair.Bob or Hair.Long or Hair.Bun or Hair.Pony && Random.value < .45f; if (l.skirt) l.bottom = Random.value < .5f ? l.top : l.bottom; l.shoe = Pick(Pal.Black, Pal.WoodDark, Pal.White, Pal.Charcoal); l.glasses = Random.value < .12f; if (Story.Rise) { l.jacket = Random.value < .3f; if (!l.skirt && Random.value < .28f) { l.hat = Hat.Cap; l.accent = Pick(Pal.White, Pal.Cream); if (l.style is not (Hair.Short or Hair.Side or Hair.Bald)) l.style = Hair.Short; } l.mustache = l.style is Hair.Short or Hair.Side or Hair.Bald && !l.beard && Random.value < .5f; } break;
+                case Role.Dealer: l.top = Pick(Pal.Red, Pal.Red, Pal.Black); l.bottom = Pal.Black; l.accent = Pal.White; break;
+                case Role.Bartender: l.top = Pal.Black; l.bottom = Pal.Black; l.accent = Pal.White; break;
+                case Role.Cashier: l.top = Pal.Red; l.bottom = Pal.Black; l.accent = Pal.White; break;
+                case Role.Waiter when Story.Rise: l.top = Pal.White; l.bottom = Pal.Black; l.accent = Pal.GreenDark; l.style = Pick(Hair.Short, Hair.Side); l.beard = false; l.mustache = Random.value < .5f; break;
+                case Role.Waiter: l.top = Pal.White; l.bottom = Pal.Black; l.accent = Pal.Red; l.skirt = true; l.style = Pick(Hair.Bob, Hair.Bun, Hair.Pony, Hair.Long); l.beard = false; break;
+                case Role.Guard when Story.Rise: l.role = Role.Guest; l.top = Pal.Black; l.bottom = Pal.Charcoal; l.accent = Pal.Black; l.jacket = true; l.style = Hair.Short; l.beard = true; l.skirt = false; break;
+                case Role.Guard: l.top = Pal.Navy; l.bottom = Pal.Navy; l.accent = Pal.Gold; l.style = Hair.Short; break;
+                case Role.Pianist: l.top = Pal.Black; l.bottom = Pal.Black; l.accent = Pal.White; l.jacket = true; break;
+                case Role.Inspector: return Of(Who.Inspector); case Role.Baron: return Of(Who.Baron); case Role.Rich: return Of(Who.Rich);
+                case Role.Brawler: l.top = Pal.Charcoal; l.bottom = Pal.Black; l.accent = Pal.RedDark; l.jacket = true; l.style = Hair.Bald; l.beard = true; break;
+                case Role.Singer: l.top = Pal.Red; l.bottom = Pal.Red; l.skirt = true; l.sleeves = false; l.style = Pick(Hair.Long, Hair.Bob, Hair.Bun); l.beard = false; break;
+            }
+            return l;
+        }
+    }
+
+    /// Karakter parçalarının modelleri. Yüz +z yönündedir.
+    public static class PersonMesh
+    {
+        static readonly Dictionary<string, (Mesh, int[])> cache = new();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => cache.Clear();
+        static Vector3 V(float x, float y, float z) => new(x, y, z); static Vector2 P(float r, float y) => new(r, y);
+
+        public static (Mesh mesh, int[] subs) Get(string key, System.Action<MeshKit> make) { if (cache.TryGetValue(key, out var c) && c.Item1) return c; var k = new MeshKit(); make(k); var m = k.ToMesh(key, out var s); return cache[key] = (m, s); }
+
+        static float Smooth(float a, float b, float x) { float t = Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+
+        public static void Head(MeshKit k, Look l)
+        {
+            var c = V(0, .2f, 0); var r = V(.205f, .2f, .19f); k.Ellipsoid(c, r, l.skin, 28, 20);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                k.Ellipsoid(V(e * .203f, .185f, -.005f), V(.026f, .042f, .032f), l.skin, 10, 8); k.Ellipsoid(V(e * .072f, .195f, .176f), V(.02f, .03f, .012f), Pal.Eye, 12, 8); k.Ellipsoid(V(e * .066f, .206f, .187f), V(.006f, .008f, .004f), Pal.White, 8, 6);
+                k.Push(V(e * .076f, .25f, .177f), Quaternion.Euler(-12, e * 22, e * -7)); k.Box(Vector3.zero, V(.056f, .013f, .012f), l.style == Hair.Bald ? Pal.Hair2 : l.hair, .005f); k.Pop(); k.Ellipsoid(V(e * .118f, .145f, .146f), V(.026f, .016f, .008f), Pal.Blush, 10, 6);
+            }
+            k.Ellipsoid(V(0, .168f, .19f), V(.016f, .014f, .014f), l.skin, 10, 8); k.Push(V(0, .117f, .172f), Quaternion.Euler(18, 0, 0)); k.Box(Vector3.zero, V(.048f, .01f, .01f), Pal.RedDark, .004f); k.Pop();
+            bool cap = l.role == Role.Guard || l.hat != Hat.None;
+            if (l.style != Hair.Bald) HairShell(k, l, c, r, cap);
+            if (l.mustache) for (int e = -1; e <= 1; e += 2) { k.Push(V(e * .034f, .143f, .19f), Quaternion.Euler(0, e * 14, e * -14)); k.Ellipsoid(Vector3.zero, V(.04f, .016f, .016f), l.style == Hair.Bald ? Pal.Hair2 : l.hair, 12, 8); k.Pop(); }
+            if (l.hat == Hat.Top) k.Lathe(new[] { P(.2f, .285f), P(.29f, .29f), P(.295f, .305f), P(.205f, .318f), P(.19f, .335f), P(.192f, .385f), P(.185f, .4f), P(.2f, .58f), P(.19f, .592f), P(0, .594f) }, 28, (i, _) => i is 4 or 5 ? Pal.RedDark : Pal.Black, 1, .96f, 40);
+            if (l.hat == Hat.Cap)
+            {
+                Pal h = l.role == Role.Dealer ? Pal.Charcoal : l.top == Pal.Charcoal ? Pal.WoodDark : l.top == Pal.WoodMid ? Pal.DarkGray : Pal.Charcoal; k.Push(V(0, .3f, .004f), Quaternion.Euler(7, 0, 0)); k.Lathe(new[] { P(.204f, -.022f), P(.214f, .0f), P(.236f, .034f), P(.226f, .068f), P(.15f, .098f), P(0, .108f) }, 26, h, 1, 1.02f, 60); k.Pop();
+                k.Push(V(0, .292f, .19f), Quaternion.Euler(16, 0, 0)); k.Slab(MeshKit.RoundRect(.27f, .15f, .07f, 6), -.009f, .009f, h, .006f); k.Pop(); k.Ellipsoid(V(0, .408f, -.008f), V(.018f, .01f, .018f), h, 8, 6);
+            }
+            if (l.beard) k.Ellipsoid(c, r, (_, _) => l.hair, (y, p) => { float t = Smooth(-20, -30, p + 14 * Cos(y * 1.6f * Deg2Rad)) * Smooth(108, 92, Abs(y)); return Lerp(.86f, 1.045f, t); }, 28, 20);
+            if (l.role == Role.Guard) { k.Lathe(new[] { P(.2f, .27f), P(.212f, .29f), P(.21f, .335f), P(.25f, .39f), P(.235f, .425f), P(.12f, .445f), P(0, .45f) }, 24, (i, _) => i < 2 ? Pal.Black : Pal.Navy, 1, .97f, 40); k.Push(V(0, .285f, .19f), Quaternion.Euler(14, 0, 0)); k.Slab(MeshKit.RoundRect(.25f, .16f, .075f, 5), -.008f, .008f, Pal.Black, .005f); k.Pop(); k.Ellipsoid(V(0, .365f, .222f), V(.024f, .028f, .01f), Pal.Gold, 10, 8); }
+            if (l.glasses || (l.role == Role.Guard && l.hair == Pal.Hair6)) { for (int e = -1; e <= 1; e += 2) { k.Push(V(e * .076f, .198f, .186f), Quaternion.Euler(0, e * 14, 0)); k.Box(Vector3.zero, V(.09f, .056f, .016f), Pal.Black, .008f); k.Pop(); k.Rod(V(e * .118f, .205f, .172f), V(e * .206f, .2f, .02f), .006f, Pal.Black, 5); } k.Rod(V(-.03f, .205f, .196f), V(.03f, .205f, .196f), .006f, Pal.Black, 5); }
+        }
+
+        static void HairShell(MeshKit k, Look l, Vector3 c, Vector3 r, bool cap)
+        {
+            float vol = l.style switch { Hair.Afro => 1.3f, Hair.Curly => 1.2f, Hair.Bob or Hair.Long => 1.12f, _ => 1.085f }; if (cap) vol = 1.05f;
+            float back = l.style switch { Hair.Bob or Hair.Long => -72, Hair.Afro => -35, Hair.Curly => -45, Hair.Bun or Hair.Pony => -38, _ => -34 };
+            float Line(float yaw) { float a = Abs(yaw); float front = l.style switch { Hair.Side => 30 + yaw * .32f * (a < 60 ? 1 : 60 / a), Hair.Bob => 20, Hair.Long => 40 - 16 * Smooth(0, 45, a), Hair.Bun or Hair.Pony => 38, Hair.Curly => 24 + 5 * Sin(yaw * .16f), Hair.Afro => 26, _ => 33 + 4 * Sin(yaw * .12f + 1) }; return Lerp(front, back, Smooth(l.style is Hair.Bob or Hair.Long ? 42 : 62, l.style is Hair.Bob or Hair.Long ? 66 : 100, a)); }
+            k.Ellipsoid(c + V(0, .004f, -.006f), r, (_, _) => l.hair, (y, p) => { float t = Smooth(-7, 7, p - Line(y)), v = vol; if (l.style is Hair.Curly or Hair.Afro) v += .022f * Sin(y * .21f) * Sin(p * .26f); if (l.style == Hair.Side) v += .04f * Smooth(10, 80, p); return Lerp(.86f, v, t); }, 36, 26);
+            if (l.style == Hair.Bun) k.Ellipsoid(V(0, .4f, -.06f), Vector3.one * .08f, l.hair, 14, 10);
+            if (l.style == Hair.Pony) { k.Ellipsoid(V(0, .27f, -.215f), V(.04f, .04f, .035f), Pal.Red, 10, 8); k.Push(V(0, .16f, -.255f), Quaternion.Euler(14, 0, 0)); k.Ellipsoid(Vector3.zero, V(.055f, .125f, .05f), l.hair, 14, 10); k.Pop(); }
+            if (l.style == Hair.Long) k.Ellipsoid(V(0, .03f, -.1f), V(.185f, .2f, .09f), l.hair, 18, 12);
+        }
+
+        public static void Torso(MeshKit k, Look l)
+        {
+            bool vest = l.role is Role.Dealer or Role.Bartender or Role.Cashier; Pal sleeve = vest ? l.accent : l.top;
+            Pal Col(int i, float a)
+            {
+                if (a > PI) a -= 2 * PI; a = Abs(a); if (i == 0) return l.bottom; if (i >= 6) return l.role == Role.Singer ? l.skin : vest || l.jacket ? l.accent : l.top;
+                if (vest) return i >= 3 && a < .16f + (i - 3) * .16f || i >= 5 ? l.accent : l.top; if (l.jacket) return a < .2f + i * .05f ? l.accent : l.top; if (l.role == Role.Guard && i == 1) return Pal.Black; if (l.role == Role.Singer && i >= 5) return l.skin; return l.top;
+            }
+            k.Lathe(new[] { P(.1f, -.05f), P(.142f, -.01f), P(.144f, .035f), P(.135f, .12f), P(.142f, .21f), P(.15f, .29f), P(.12f, .355f), P(.055f, .385f), P(.05f, .42f) }, 28, Col, 1, .76f, 70);
+            float f = .112f;
+            if (vest || l.role == Role.Pianist) for (int e = -1; e <= 1; e += 2) { k.Push(V(e * .028f, .335f, f - .012f), Quaternion.Euler(0, 0, e * 12)); k.Box(Vector3.zero, V(.05f, .036f, .02f), Pal.Black, .01f); k.Pop(); }
+            if (vest) for (int i = 0; i < 3; i++) k.Ellipsoid(V(0, .05f + i * .05f, .11f - i * .001f), Vector3.one * .007f, Pal.Gold, 6, 5);
+            if (l.role == Role.Guard) { k.Ellipsoid(V(.065f, .25f, .103f), V(.02f, .025f, .008f), Pal.Gold, 8, 6); k.Box(V(0, .3f, .1f), V(.03f, .08f, .012f), Pal.Black, .005f); k.Box(V(0, .015f, .112f), V(.04f, .035f, .012f), Pal.Gold, .005f); }
+            if (l.jacket && l.role == Role.Guest) for (int e = -1; e <= 1; e += 2) { k.Push(V(e * .058f, .29f, .098f), Quaternion.Euler(-12, e * 20, e * 16)); k.Box(Vector3.zero, V(.036f, .12f, .014f), l.top, .006f); k.Pop(); }
+            if (l.role == Role.Waiter) { k.Box(V(0, .335f, .1f), V(.05f, .03f, .02f), l.accent, .01f); }
+            if (l.skirt)
+            {
+                Pal Sk(int i, float a) { if (a > PI) a -= 2 * PI; return l.role == Role.Waiter && Abs(a) < .75f ? Pal.White : l.bottom; }
+                float len = l.role == Role.Singer ? .3f : .19f; k.Lathe(new[] { P(.06f, -len + .02f), P(.2f, -len), P(.205f, -len + .012f), P(.17f, -.06f), P(.147f, .03f), P(.13f, .04f) }, 24, Sk, 1, .82f, 60);
+            }
+        }
+
+        public static void UpperArm(MeshKit k, Look l) { bool vest = l.role is Role.Dealer or Role.Bartender or Role.Cashier; Pal c = l.role == Role.Singer ? l.skin : vest ? l.accent : l.top; k.Lathe(new[] { P(0, -.17f), P(.034f, -.165f), P(.044f, -.12f), P(.05f, -.03f), P(.042f, .025f), P(0, .045f) }, 14, c, 1, 1, 90); }
+        public static void Forearm(MeshKit k, Look l) { bool vest = l.role is Role.Dealer or Role.Bartender or Role.Cashier; Pal c = !l.sleeves || l.role == Role.Singer ? l.skin : vest ? l.accent : l.top; k.Lathe(new[] { P(0, -.14f), P(.036f, -.135f), P(.04f, -.06f), P(.042f, 0), P(.03f, .03f), P(0, .035f) }, 14, c, 1, 1, 90); k.Ellipsoid(V(0, -.16f, .004f), V(.037f, .042f, .036f), l.skin, 12, 10); }
+        public static void Thigh(MeshKit k, Look l) => k.Lathe(new[] { P(0, -.205f), P(.046f, -.2f), P(.054f, -.1f), P(.062f, 0), P(.045f, .04f), P(0, .05f) }, 14, l.skirt && l.role != Role.Waiter ? l.skin : l.bottom, 1, 1, 90);
+        public static void Shin(MeshKit k, Look l) { k.Lathe(new[] { P(0, -.17f), P(.042f, -.165f), P(.046f, -.08f), P(.048f, 0), P(.03f, .03f), P(0, .035f) }, 14, l.skirt ? l.skin : l.bottom, 1, 1, 90); k.Push(V(0, -.21f, .022f)); k.Slab(MeshKit.RoundRect(.088f, .15f, .042f, 5), 0, .055f, l.shoe, .014f); k.Pop(); }
+        public static void Notebook(MeshKit k) { k.Push(Vector3.zero, Quaternion.Euler(-50, 0, 0)); k.Box(Vector3.zero, V(.15f, .018f, .2f), Pal.RedDark, .005f); k.Box(V(0, .012f, 0), V(.135f, .012f, .185f), Pal.White, .003f); for (int i = 0; i < 4; i++) k.Box(V(-.01f, .019f, .06f - i * .035f), V(.09f, .002f, .008f), Pal.DarkGray, .0005f); k.Pop(); }
+        public static void Tray(MeshKit k) { k.Lathe(new[] { P(0, 0), P(.15f, 0), P(.165f, .018f), P(.155f, .018f), P(.145f, .008f), P(0, .008f) }, 22, Pal.Steel); for (int i = 0; i < 3; i++) { float a = i * 2.1f; k.Cylinder(V(Sin(a) * .08f, .008f, Cos(a) * .08f), .024f, .07f, i == 0 ? Pal.Orange : i == 1 ? Pal.Red : Pal.Yellow, 10, .005f); } }
+    }
+}

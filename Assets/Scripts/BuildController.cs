@@ -1,0 +1,144 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Casino
+{
+    /// Eşya koyma, seçme, taşıma ve çevirme.
+    public class BuildController : MonoBehaviour
+    {
+        public static BuildController I;
+        public enum Mode { Idle, Place, Move }
+        public Mode mode; public PlacedItem selected, ghost; public string problem; public bool snap = true;
+        public event System.Action SelectionChanged;
+        ItemData original; bool moveByDrag, valid; Marker mark, hoverMark; PlacedItem press; Vector2 pressAt, rightAt; readonly Dictionary<string, ItemData> last = new(); GameObject grid; Vector2 gridFor; Vector2 grabOffset;
+        static World W => World.I; static Camera Cam => IsoCamera.I.cam;
+        static readonly Color Ok = new(.35f, .85f, .5f), Bad = new(.95f, .3f, .3f), Sel = new(1f, .84f, .42f), Hover = new(1, 1, 1);
+
+        void Awake() { I = this; mark = new GameObject("Marker").AddComponent<Marker>(); hoverMark = new GameObject("HoverMarker").AddComponent<Marker>(); mark.transform.SetParent(transform); hoverMark.transform.SetParent(transform); }
+
+        // ---------- dışarıdan çağrılanlar (arayüz ve kısayollar) ----------
+        public void BeginPlace(ItemDef def)
+        {
+            if (!Story.Building) return; if (Economy.Locked(def)) { Sfx.Play("no"); Hud.I.Toast(Economy.Chapter(def) + ". bölümde açılır", true); return; } Cancel(); Select(null); var d = last.TryGetValue(def.key, out var l) ? l.Clone() : def.NewData(); d.id = 0; if (Story.On) { var f = def.NewData(); d.len = f.len; d.wid = f.wid; d.scale = f.scale; d.seats = f.seats; } // karttaki fiyatla aynı olsun
+            if (def.wall) { d.rot = l?.rot ?? 0; d.host = 0; if (W.WallsDown) W.ToggleWalls(); }
+            StartGhost(d);
+        }
+        void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
+
+        public void Select(PlacedItem p) { if (selected == p) return; selected = p; SelectionChanged?.Invoke(); }
+        public ItemData Current => mode == Mode.Place ? ghost.data : selected ? selected.data : null;
+
+        /// +1 sağa, -1 sola.
+        public void Rotate(int dir, bool fine = false)
+        {
+            var d = Current; if (d == null || !Story.Building) return; float step = fine ? 15 : Catalog.Get(d.type).wall ? 15 : 45; var n = d.Clone(); n.rot = Mathf.Repeat(Mathf.Round(d.rot / 15) * 15 + dir * step, 360); Sfx.Play("turn");
+            if (mode == Mode.Idle) { if (!n.Same(d)) { if (!Catalog.Get(n.type).wall) W.ClampToRoom(n); if (!W.CanPlace(n, out var why)) Hud.I.Toast(why + ", yine de çevrildi. Biraz kaydırabilirsin."); W.Replace(n); } } else Carry(n);
+        }
+
+        /// Boyut, renk, model gibi ayarlar.
+        public void Edit(System.Action<ItemData> change, string undoKey)
+        {
+            var d = Current; if (d == null) return; var n = d.Clone(); change(n); if (n.Same(d)) return;
+            if (mode != Mode.Idle) { Carry(n); SelectionChanged?.Invoke(); return; }
+            if (!Catalog.Get(n.type).wall) W.ClampToRoom(n); else if (W.HostFrame(n, out _, out _, out float len, out float hei)) { var h = World.WallHalf(n); n.u = Clamp(n.u, len / 2 - h.x); n.h = Mathf.Clamp(n.h, h.y, Mathf.Max(h.y, hei - h.y)); }
+            if (!W.CanPlace(n, out var why) && W.CanPlace(d, out _)) { Hud.I.Toast(why); SelectionChanged?.Invoke(); return; }
+            if (Story.I && !Story.I.Afford(d, n)) { Hud.I.Toast(NoMoney); SelectionChanged?.Invoke(); return; }
+            RememberFor(undoKey + n.id); W.Replace(n, false); last[n.type] = n.Clone();
+        }
+        static float Clamp(float v, float lim) => lim < 0 ? 0 : Mathf.Clamp(v, -lim, lim);
+        const string NoMoney = "Kasada bu kadar para yok"; string lastKey; float lastTime;
+        public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
+
+        public void BeginMove(bool drag) { if (!Story.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
+        public void Duplicate() { if (!Story.Building || !selected || mode != Mode.Idle) return; var d = selected.data.Clone(); d.id = 0; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
+        public void Delete() { if (mode == Mode.Place) { Cancel(); return; } if (!selected || !Story.Building) return; if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
+
+        public void Cancel()
+        {
+            if (mode == Mode.Place) { Destroy(ghost.gameObject); } else if (mode == Mode.Move) { var (p, r) = W.Pose(original); ghost.Set(original, p, r, false); ghost.SetPickable(true); W.Repose(); }
+            ghost = null; mode = Mode.Idle; problem = null; mark.Hide(); SelectionChanged?.Invoke();
+        }
+
+        public void Drop(bool again)
+        {
+            if (mode == Mode.Idle) return; if (!valid) { Sfx.Play("no"); Hud.I.Toast(problem ?? "Buraya sığmıyor"); if (mode == Mode.Move && moveByDrag) Cancel(); return; }
+            var d = ghost.data.Clone(); last[d.type] = d.Clone(); Sfx.Play("place");
+            if (mode == Mode.Place) { var p = W.Add(d); if (!again) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; mark.Hide(); Select(p); SelectionChanged?.Invoke(); } }
+            else { var g = ghost; ghost = null; mode = Mode.Idle; g.data = original; g.SetPickable(true); if (!d.Same(original)) { W.Replace(d); g.Pop(); } SelectionChanged?.Invoke(); }
+        }
+
+        // ---------- her kare ----------
+        void Update()
+        {
+            var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return; if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
+            Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(mode != Mode.Idle && ghost && !ghost.def.wall);
+            if (mode == Mode.Idle) { Idle(m, ui, mp, ray); return; }
+            hoverMark.Hide(); if (!ui || moveByDrag) Carry(null, ray); valid = W.CanPlace(ghost.data, out problem) && ghost.data.host != 0 | !ghost.def.wall; if (!valid && problem == null) problem = "Bir duvarın üstüne getir"; if (valid && mode == Mode.Place && Story.I && !Story.I.Afford(null, ghost.data)) { valid = false; problem = NoMoney; } mark.Show(ghost, valid ? Ok : Bad, .28f);
+            if (m.rightButton.wasPressedThisFrame) rightAt = mp; if (m.rightButton.wasReleasedThisFrame && (mp - rightAt).sqrMagnitude < 64) { Cancel(); return; }
+            if (mode == Mode.Move && moveByDrag) { if (!m.leftButton.isPressed) Drop(false); } else if (m.leftButton.wasPressedThisFrame && !ui) Drop(kb.shiftKey.isPressed);
+        }
+
+        void Idle(Mouse m, bool ui, Vector2 mp, Ray ray)
+        {
+            if (!Story.Building) { hoverMark.Hide(); mark.Hide(); if (Story.InNight) Night(m, ui, ray); return; }
+            PlacedItem over = null; if (!ui && !IsoCamera.I.Dragging && Physics.Raycast(ray, out var hit, 200)) over = hit.collider.GetComponent<PlacedItem>();
+            if (over && over != selected && !m.leftButton.isPressed) hoverMark.Show(over, Hover, .06f); else hoverMark.Hide(); if (selected) mark.Show(selected, Sel, .1f); else mark.Hide();
+            if (m.leftButton.wasPressedThisFrame && !ui) { press = over; pressAt = mp; Select(over); if (over && !over.def.wall && Ground(ray, over.transform.position.y, out var g)) grabOffset = new Vector2(over.data.x - g.x, over.data.z - g.z); }
+            if (press && m.leftButton.isPressed && (mp - pressAt).sqrMagnitude > 90) { press = null; BeginMove(true); } if (!m.leftButton.isPressed) press = null;
+        }
+
+        /// Gece eşya yerine insanlara tıklanır.
+        void Night(Mouse m, bool ui, Ray ray)
+        {
+            Agent a = null; float best = float.MaxValue; if (!ui && !IsoCamera.I.Dragging) foreach (var h in Physics.RaycastAll(ray, 200, ~0, QueryTriggerInteraction.Collide)) if (h.distance < best && h.collider.TryGetComponent<Agent>(out var x)) { best = h.distance; a = x; }
+            PlacedItem t = null; if (Story.Rise && !a && !ui && !IsoCamera.I.Dragging && Physics.Raycast(ray, out var th, 200, ~0, QueryTriggerInteraction.Ignore)) { t = th.collider.GetComponent<PlacedItem>(); if (t && !Economy.IsGame(t.data)) t = null; } if (t) hoverMark.Show(t, Hover, .08f);
+            StoryUI.I.Hover(a); if (m.leftButton.wasPressedThisFrame && !ui) { StoryUI.I.CloseCard(); if (a) Story.I.ClickAgent(a); else if (t) StoryUI.I.TableCard(t); }
+        }
+
+        void Keys(Keyboard kb)
+        {
+            if (StoryUI.I && StoryUI.I.KeyAdvance(kb)) return; bool build = Story.Building; if (Story.InNight && kb.lKey.wasPressedThisFrame) Story.I.ToggleLights(); if (Story.InNight && kb.hKey.wasPressedThisFrame && Story.I.AnyRig) { Story.I.AllHonest(); Sfx.Play("turn"); }
+            bool ctrl = kb.ctrlKey.isPressed, shift = kb.shiftKey.isPressed; if (Hud.I.Typing) return;
+            if (ctrl) { if (!build) return; if (kb.zKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); if (shift) W.Redo(); else W.Undo(); } if (kb.yKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); W.Redo(); } if (kb.dKey.wasPressedThisFrame) Duplicate(); return; }
+            if (kb.qKey.wasPressedThisFrame) Rotate(-1, shift); if (kb.eKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame) Rotate(1, shift); if (kb.deleteKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) Delete(); if (kb.escapeKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); else if (selected) Select(null); else Hud.I.ClosePanels(); }
+            if (kb.zKey.wasPressedThisFrame) IsoCamera.I.Turn(-1); if (kb.xKey.wasPressedThisFrame) IsoCamera.I.Turn(1); if (kb.vKey.wasPressedThisFrame) W.ToggleWalls(); if (kb.fKey.wasPressedThisFrame) IsoCamera.I.Frame(); if (kb.spaceKey.wasPressedThisFrame) Hud.I.SetSpeed(Sim.Speed == 0 ? 1 : 0); if (kb.gKey.wasPressedThisFrame) { snap = !snap; Hud.I.Toast(snap ? "Izgaraya oturtma açık" : "Izgaraya oturtma kapalı: serbest yerleştirme"); }
+        }
+
+        static bool Ground(Ray r, float y, out Vector3 p) { p = default; if (Mathf.Abs(r.direction.y) < 1e-4f) return false; p = r.origin + r.direction * ((y - r.origin.y) / r.direction.y); return true; }
+
+        void Carry(ItemData changed) => Carry(changed, Cam.ScreenPointToRay(Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero));
+        void Carry(ItemData changed, Ray ray)
+        {
+            var d = changed ?? ghost.data.Clone(); bool rotated = changed != null && changed.rot != ghost.data.rot; float s = snap ? .25f : .01f;
+            if (ghost.def.wall)
+            {
+                if (FindWall(ray, d, out int host, out int side, out float u, out float h)) { var half = World.WallHalf(d); d.host = host; d.side = side; W.HostFrame(d, out _, out _, out float len, out float hei); if (snap) { u = Mathf.Round(u / .1f) * .1f; h = Mathf.Abs(h - ghost.def.hDef) < .14f ? ghost.def.hDef : Mathf.Round(h / .05f) * .05f; } d.u = Clamp(u, len / 2 - half.x); d.h = Mathf.Clamp(h, half.y, Mathf.Max(half.y, hei - half.y)); var (p, r) = W.Pose(d); ghost.Set(d, p, r, false); }
+                else { d.host = 0; Ground(ray, 1.4f, out var g); ghost.Set(d, g, Quaternion.Euler(0, IsoCamera.I.Yaw + 45, 0) * Quaternion.Euler(0, 0, -d.rot), false); }
+                return;
+            }
+            if (Ground(ray, mode == Mode.Move ? original != null ? W.Elevation(original) : 0 : 0, out var q)) { var off = mode == Mode.Move && moveByDrag ? grabOffset : Vector2.zero; d.x = Mathf.Round((q.x + off.x) / s) * s; d.z = Mathf.Round((q.z + off.y) / s) * s; W.ClampToRoom(d); }
+            var (pos, rot) = W.Pose(d); ghost.Set(d, pos, rot, rotated); if (ghost.def.partition && mode == Mode.Move) foreach (var it in W.items.Values) if (it.def.wall && it.data.host == d.id) { var (wp, wr) = W.Pose(it.data); it.Set(it.data, wp, wr, false); }
+        }
+
+        /// Fare altındaki, odaya bakan duvar yüzeyi.
+        bool FindWall(Ray ray, ItemData d, out int host, out int side, out float u, out float h)
+        {
+            host = side = 0; u = h = 0; float best = float.MaxValue; int bh = 0, bs = 0; float bu = 0, bhh = 0; var t = d.Clone();
+            void Try(int ho, int si) { t.host = ho; t.side = si; if (!W.HostFrame(t, out var p, out var r, out float len, out float hei)) return; var n = r * Vector3.back; float dn = Vector3.Dot(ray.direction, n); if (dn > -.05f) return; float k = Vector3.Dot(p - ray.origin, n) / dn; if (k < 0 || k > best) return; var l = Quaternion.Inverse(r) * (ray.origin + ray.direction * k - p); if (Mathf.Abs(l.x) > len / 2 + .1f || l.y < -.1f || l.y > hei + .25f) return; best = k; bh = ho; bs = si; bu = l.x; bhh = l.y; }
+            for (int i = 0; i < 4; i++) if (W.WallHigh(i)) Try(-i - 1, 0); foreach (var it in W.items.Values) if (it.data.type == "wall") { Try(it.data.id, 0); Try(it.data.id, 1); }
+            host = bh; side = bs; u = bu; h = bhh; return best < float.MaxValue;
+        }
+
+        void ShowGrid(bool on)
+        {
+            var r = new Vector2(W.data.room.w, W.data.room.d); if (on && (!grid || gridFor != r))
+            {
+                if (grid) Destroy(grid); gridFor = r; var v = new List<Vector3>(); var t = new List<int>(); void Line(float x0, float z0, float x1, float z1) { int o = v.Count; v.Add(new(x0, 0, z0)); v.Add(new(x0, 0, z1)); v.Add(new(x1, 0, z1)); v.Add(new(x1, 0, z0)); t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 }); }
+                for (float x = Mathf.Ceil(-r.x); x <= r.x; x++) Line(x / 2 - .006f, -r.y / 2, x / 2 + .006f, r.y / 2); for (float z = Mathf.Ceil(-r.y); z <= r.y; z++) Line(-r.x / 2, z / 2 - .006f, r.x / 2, z / 2 + .006f);
+                var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); grid = new GameObject("Grid"); grid.transform.SetParent(transform); grid.transform.position = Vector3.up * .015f; grid.AddComponent<MeshFilter>().sharedMesh = m; var mr = grid.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mats.Overlay; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; var b = new MaterialPropertyBlock(); b.SetColor("_BaseColor", new Color(1, 1, 1, .13f)); mr.SetPropertyBlock(b);
+            }
+            if (grid) grid.SetActive(on);
+        }
+    }
+}

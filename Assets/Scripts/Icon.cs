@@ -1,0 +1,73 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino
+{
+    public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat }
+
+    /// Vektör olarak çizilen arayüz simgeleri (24x24'lük bir alanda).
+    public class Icon : VisualElement
+    {
+        Ico kind; public Ico Kind { get => kind; set { kind = value; MarkDirtyRepaint(); } }
+        public Icon(Ico k, float size = 26) { kind = k; style.width = size; style.height = size; style.flexShrink = 0; pickingMode = PickingMode.Ignore; generateVisualContent += Draw; }
+
+        void Draw(MeshGenerationContext c)
+        {
+            var p = c.painter2D; float s = contentRect.width / 24f; var col = resolvedStyle.color; p.strokeColor = col; p.fillColor = col; p.lineWidth = 2.3f * s; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
+            Vector2 V(float x, float y) => new(x * s, y * s);
+            void L(params float[] a) { p.BeginPath(); p.MoveTo(V(a[0], a[1])); for (int i = 2; i < a.Length; i += 2) p.LineTo(V(a[i], a[i + 1])); p.Stroke(); }
+            void F(params float[] a) { p.BeginPath(); p.MoveTo(V(a[0], a[1])); for (int i = 2; i < a.Length; i += 2) p.LineTo(V(a[i], a[i + 1])); p.ClosePath(); p.Fill(); }
+            void C(float x, float y, float r, bool fill = true) { p.BeginPath(); p.Arc(V(x, y), r * s, 0, 360); if (fill) p.Fill(); else p.Stroke(); }
+            void A(float x, float y, float r, float a, float b, bool ccw = false) { p.BeginPath(); p.Arc(V(x, y), r * s, a, b, ccw ? ArcDirection.CounterClockwise : ArcDirection.Clockwise); p.Stroke(); }
+            void Body(float x, float y, float r) { p.BeginPath(); p.Arc(V(x, y), r * s, 180, 360); p.ClosePath(); p.Fill(); }
+            switch (kind)
+            {
+                case Ico.Hammer: p.lineWidth = 3.4f * s; L(5, 20, 13, 11); F(9, 6, 14, 3, 19, 6, 21, 10, 18, 13, 15.5f, 10.5f, 13.5f, 12, 10.5f, 9); break;
+                case Ico.Room: L(3, 10, 12, 5, 21, 10, 21, 15, 12, 20, 3, 15, 3, 10); L(3, 10, 12, 15, 21, 10); L(12, 15, 12, 20); break;
+                case Ico.People: C(9, 8, 3.6f); Body(9, 20, 6.4f); C(17, 9, 2.8f); Body(18, 19.5f, 4.4f); break;
+                case Ico.Guest: C(12, 7.5f, 4); Body(12, 21, 7.4f); break;
+                case Ico.Undo: A(12, 14, 6.5f, 200, 400); F(3, 5, 4.4f, 13.5f, 11.5f, 10); break;
+                case Ico.Redo: A(12, 14, 6.5f, 140, 340); F(21, 5, 19.6f, 13.5f, 12.5f, 10); break;
+                case Ico.Left: A(12, 13, 7, 215, 500); F(2.5f, 4.5f, 4, 13, 12, 8.6f); break;
+                case Ico.Right: A(12, 13, 7, 40, 325); F(21.5f, 4.5f, 20, 13, 12, 8.6f); break;
+                case Ico.Walls: L(4, 20, 4, 9, 13, 4, 13, 15, 4, 20); L(16.5f, 17, 20, 15); L(16.5f, 20, 20, 18); L(8.5f, 6.5f, 8.5f, 17.5f); break;
+                case Ico.Move: L(12, 4, 12, 20); L(4, 12, 20, 12); F(12, 1, 8.6f, 6, 15.4f, 6); F(12, 23, 8.6f, 18, 15.4f, 18); F(1, 12, 6, 8.6f, 6, 15.4f); F(23, 12, 18, 8.6f, 18, 15.4f); break;
+                case Ico.Copy: L(8, 8, 20, 8, 20, 20, 8, 20, 8, 8); L(4, 15, 4, 4, 15, 4); break;
+                case Ico.Trash: L(4, 7, 20, 7); L(9, 7, 9.5f, 4, 14.5f, 4, 15, 7); L(6, 7, 7, 20.5f, 17, 20.5f, 18, 7); L(10.3f, 11, 10.5f, 17); L(13.7f, 11, 13.5f, 17); break;
+                case Ico.Pause: p.lineWidth = 4 * s; L(8, 6, 8, 18); L(16, 6, 16, 18); break;
+                case Ico.Play: F(7, 4, 20, 12, 7, 20); break;
+                case Ico.Sound: case Ico.Mute: F(3, 9, 7, 9, 12, 4.5f, 12, 19.5f, 7, 15, 3, 15); if (kind == Ico.Sound) { A(12, 12, 4.5f, -48, 48); A(12, 12, 8.5f, -45, 45); } else { L(16, 9.5f, 21, 14.5f); L(21, 9.5f, 16, 14.5f); } break;
+                case Ico.Help: A(12, 8.5f, 4, 180, 400); L(15, 11, 12, 13.4f, 12, 15); C(12, 19.4f, 1.5f); break;
+                case Ico.Close: L(6, 6, 18, 18); L(18, 6, 6, 18); break;
+                case Ico.Sample: F(12, 2.5f, 14.8f, 9, 21.8f, 9.6f, 16.5f, 14.2f, 18.2f, 21, 12, 17.3f, 5.8f, 21, 7.5f, 14.2f, 2.2f, 9.6f, 9.2f, 9); break;
+                case Ico.Clear: L(4, 4, 20, 4, 20, 20, 4, 20, 4, 4); L(9, 9, 15, 15); L(15, 9, 9, 15); break;
+                case Ico.CamL: L(12, 20, 4, 15.5f, 4, 12); L(12, 20, 20, 15.5f); A(12, 11, 6.5f, 190, 350); F(2.5f, 5.5f, 5, 13, 10.5f, 8.4f); break;
+                case Ico.CamR: L(12, 20, 20, 15.5f, 20, 12); L(12, 20, 4, 15.5f); A(12, 11, 6.5f, 190, 350); F(21.5f, 5.5f, 19, 13, 13.5f, 8.4f); break;
+                case Ico.Fit: L(4, 9, 4, 4, 9, 4); L(15, 4, 20, 4, 20, 9); L(20, 15, 20, 20, 15, 20); L(9, 20, 4, 20, 4, 15); break;
+                case Ico.Seat: p.lineWidth = 3 * s; L(7, 4, 7, 13, 17, 13); L(7, 13, 7, 20); L(17, 13, 17, 20); break;
+                case Ico.Coin: C(12, 12, 9, false); L(15, 8.6f, 12.6f, 7.4f, 9.6f, 8.6f, 9.6f, 11, 14.6f, 13, 14.6f, 15.6f, 11.6f, 16.6f, 9, 15.4f); L(12, 5.8f, 12, 18.2f); break;
+                case Ico.Heart: p.BeginPath(); p.MoveTo(V(12, 21)); p.BezierCurveTo(V(-3, 11), V(5, 0), V(12, 7)); p.BezierCurveTo(V(19, 0), V(27, 11), V(12, 21)); p.ClosePath(); p.Fill(); break;
+                case Ico.Glass: L(5, 4, 19, 4, 12, 13, 5, 4); L(12, 13, 12, 20); L(7.5f, 20, 16.5f, 20); break;
+                case Ico.Magnet: p.lineWidth = 4.6f * s; p.lineCap = LineCap.Butt; p.BeginPath(); p.MoveTo(V(6, 4)); p.LineTo(V(6, 12)); p.Arc(V(12, 12), 6 * s, 180, 0, ArcDirection.CounterClockwise); p.LineTo(V(18, 4)); p.Stroke(); p.strokeColor = new Color(1, 1, 1, .85f); p.lineWidth = 1.6f * s; L(3.4f, 8, 8.6f, 8); L(15.4f, 8, 20.6f, 8); break;
+                case Ico.Note: L(6, 3, 18, 3, 18, 21, 6, 21, 6, 3); L(9, 8, 15, 8); L(9, 12, 15, 12); L(9, 16, 13, 16); break;
+                case Ico.Fist: case Ico.Bang: p.lineWidth = 4 * s; L(12, 4, 12, 13.5f); C(12, 19.4f, 2.3f); break;
+                case Ico.Shield: p.BeginPath(); p.MoveTo(V(12, 2.5f)); p.LineTo(V(20, 5.5f)); p.BezierCurveTo(V(20.5f, 14), V(17, 19), V(12, 21.5f)); p.BezierCurveTo(V(7, 19), V(3.5f, 14), V(4, 5.5f)); p.ClosePath(); p.Fill(); break;
+                case Ico.Moon: p.BeginPath(); p.Arc(V(11, 12), 9 * s, 300, 60, ArcDirection.CounterClockwise); p.BezierCurveTo(V(9.5f, 16.5f), V(9.5f, 7.5f), V(15.5f, 4.2f)); p.ClosePath(); p.Fill(); break;
+                case Ico.Door: L(5, 21, 5, 3, 15, 3, 15, 21); L(2.5f, 21, 21.5f, 21); C(12, 12.5f, 1.4f); L(15, 6, 19, 6, 19, 21); break;
+                case Ico.Out: L(10, 4, 4, 4, 4, 20, 10, 20); L(9, 12, 20, 12); L(16, 7.5f, 20.5f, 12, 16, 16.5f); break;
+                case Ico.Seven: p.lineWidth = 3.4f * s; L(6, 5, 18, 5, 11, 20); break;
+                case Ico.Sad: C(12, 12, 9, false); C(9, 10, 1.4f); C(15, 10, 1.4f); A(12, 18.4f, 4, 215, 325); break;
+                case Ico.Check: p.lineWidth = 3.4f * s; L(4.5f, 12.5f, 10, 18, 20, 6.5f); break;
+                case Ico.Next: F(8, 5, 18, 12, 8, 19); break;
+                case Ico.Bulb: case Ico.BulbOff: A(12, 9.5f, 6.4f, 130, 410); L(8.6f, 15, 9.2f, 17.5f, 14.8f, 17.5f, 15.4f, 15); L(10, 21, 14, 21); if (kind == Ico.Bulb) { C(12, 9.5f, 2.6f); } else { p.lineWidth = 2.8f * s; L(3.5f, 3, 20.5f, 20); } break;
+                case Ico.Tea: L(7.5f, 4, 8.6f, 10, 7.6f, 14, 9.4f, 18.5f, 14.6f, 18.5f, 16.4f, 14, 15.4f, 10, 16.5f, 4); F(8.4f, 9, 15.6f, 9, 15.4f, 10, 16, 14, 14.4f, 18, 9.6f, 18, 8, 14, 8.6f, 10); L(5.5f, 21.2f, 18.5f, 21.2f); break;
+                case Ico.Bottle: F(9.6f, 2, 14.4f, 2, 14.4f, 7.5f, 17, 11, 17, 22, 7, 22, 7, 11, 9.6f, 7.5f); break;
+                case Ico.Lock: L(8, 11, 8, 7.5f); L(16, 11, 16, 7.5f); A(12, 7.5f, 4, 180, 360); F(5.5f, 11, 18.5f, 11, 18.5f, 21, 5.5f, 21); break;
+                case Ico.Ring: p.lineWidth = 2.8f * s; C(12, 15, 6.4f, false); F(12, 2, 15.4f, 5, 12, 8.8f, 8.6f, 5); break;
+                case Ico.Eye: p.BeginPath(); p.MoveTo(V(2, 12)); p.BezierCurveTo(V(7, 4), V(17, 4), V(22, 12)); p.BezierCurveTo(V(17, 20), V(7, 20), V(2, 12)); p.ClosePath(); p.Stroke(); C(12, 12, 3.4f); break;
+                case Ico.Heat: p.BeginPath(); p.MoveTo(V(12, 2)); p.BezierCurveTo(V(13, 8), V(19, 9), V(19, 15)); p.BezierCurveTo(V(19, 24), V(5, 24), V(5, 15)); p.BezierCurveTo(V(5, 11), V(8, 10), V(8.5f, 7)); p.BezierCurveTo(V(10, 9), V(12, 6), V(12, 2)); p.ClosePath(); p.Fill(); break;
+                case Ico.Box: L(4, 8, 12, 4, 20, 8, 20, 16, 12, 20, 4, 16, 4, 8); L(4, 8, 12, 12, 20, 8); L(12, 12, 12, 20); break;
+            }
+        }
+    }
+}

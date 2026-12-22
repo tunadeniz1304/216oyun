@@ -1,0 +1,431 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace Casino
+{
+    /// Zemindeki eşyaların modelleri. Ön yüz her zaman -z tarafıdır.
+    public static partial class Shapes
+    {
+        const float Felt = .66f;
+        static Vector3 V(float x, float y, float z) => new(x, y, z);
+        static Vector2 P(float r, float y) => new(r, y);
+        static readonly Pal[] ChipCols = { Pal.Red, Pal.Blue, Pal.Green, Pal.Black, Pal.Yellow, Pal.Purple };
+
+        // ---------- ortak parçalar ----------
+
+        public static void Stool(MeshKit k, Vector3 p, float yaw, Pal fabric, float h = .44f, bool back = true)
+        {
+            k.Push(p, yaw);
+            k.Lathe(new[] { P(0, 0), P(.17f, 0), P(.175f, .015f), P(.15f, .035f), P(.04f, .05f), P(.028f, .08f), P(.028f, h - .1f), P(.07f, h - .07f), P(0, h - .07f) }, 16, Pal.Gold);
+            k.Lathe(new[] { P(0, h - .075f), P(.17f, h - .07f), P(.195f, h - .045f), P(.19f, h - .01f), P(.15f, h + .01f), P(0, h + .015f) }, 18, fabric, 1, 1, 70);
+            if (back)
+            {
+                for (int s = -1; s <= 1; s += 2) k.Rod(V(s * .11f, h - .05f, -.15f), V(s * .12f, h + .2f, -.2f), .014f, Pal.Gold, 6);
+                k.Push(V(0, h + .24f, -.2f), Quaternion.Euler(-8, 0, 0)); k.Box(Vector3.zero, V(.34f, .2f, .06f), fabric, .028f); k.Pop();
+            }
+            k.Pop();
+        }
+
+        public static void Chair(MeshKit k, Vector3 p, float yaw, Pal fabric, Pal wood)
+        {
+            k.Push(p, yaw);
+            for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) k.Rod(V(x * .17f, 0, z * .16f), V(x * .155f, .36f, z * .145f), .02f, wood, 6);
+            k.Box(V(0, .36f, 0), V(.4f, .05f, .38f), wood, .015f); k.Box(V(0, .4f, .005f), V(.37f, .07f, .35f), fabric, .03f);
+            k.Push(V(0, .62f, -.19f), Quaternion.Euler(-8, 0, 0)); k.Box(Vector3.zero, V(.4f, .46f, .04f), wood, .018f); k.Box(V(0, .01f, .028f), V(.32f, .36f, .04f), fabric, .02f); k.Pop();
+            k.Pop();
+        }
+
+        static void SeatAt(Shape s, Vector3 p, float yaw, Pal fabric, bool chair, SeatKind kind)
+        {
+            if (chair) Chair(s.k, p, yaw, fabric, Pal.WoodDark); else Stool(s.k, p, yaw, fabric);
+            s.Seat(p, yaw, chair ? .43f : .45f, kind);
+        }
+
+        static void Chips(MeshKit k, float x, float y, float z, int count, Pal c)
+        {
+            for (int i = 0; i < count; i++) k.Cylinder(V(x + (i % 2) * .002f, y + i * .013f, z), .032f, .012f, i % 4 == 3 ? Pal.White : c, 10, .003f);
+        }
+
+        static void Card(MeshKit k, float x, float y, float z, float yaw, int face)
+        {
+            k.Push(V(x, y, z), yaw); k.Box(V(0, .003f, 0), V(.075f, .005f, .11f), Pal.White, .001f); k.Decal(face < 0 ? "cardback" : "card" + face % 4, 0, .0065f, 0, .07f, .105f); k.Pop();
+        }
+
+        static void Glass(MeshKit k, float x, float y, float z, Pal drink)
+        {
+            k.Lathe(new[] { P(0, 0), P(.026f, 0), P(.03f, .055f), P(0, .055f) }.Shift(x, y, z, k), 10, drink); EndShift(k);
+            var old = k.S; k.S = Sub.Glass; k.Push(V(x, y, z)); k.Lathe(new[] { P(.028f, 0), P(.036f, .1f) }, 10, Pal.White); k.Pop(); k.S = old;
+        }
+        static Vector2[] Shift(this Vector2[] p, float x, float y, float z, MeshKit k) { k.Push(V(x, y, z)); return p; }
+        static void EndShift(MeshKit k) => k.Pop();
+
+        static void Bottle(MeshKit k, float x, float y, float z, Pal c, float s = 1)
+        {
+            k.Push(V(x, y, z), 0, s);
+            k.Lathe(new[] { P(0, 0), P(.036f, 0), P(.038f, .01f), P(.038f, .14f), P(.014f, .19f), P(.014f, .25f), P(0, .25f) }, 10, (i, _) => i == 5 ? Pal.Gold : c);
+            k.Lathe(new[] { P(.039f, .05f), P(.039f, .11f) }, 10, Pal.Cream); k.Pop();
+        }
+
+        /// Kumaş yüzeyli masa gövdesi: ayak, etek, yastıklı kenar, çuha.
+        static void TableBody(MeshKit k, Vector2[] o, Vector2[] foot, Pal felt, Pal wood, Pal rail, float railW)
+        {
+            k.Loft(foot, new[] { P(.05f, 0), P(.06f, .03f), P(.05f, .06f), P(0, .09f), P(-.03f, .3f), P(.02f, Felt - .12f) }, wood, false, false);
+            k.Loft(o, new[] { P(-.16f, Felt - .16f), P(-.05f, Felt - .13f), P(-.03f, Felt - .1f), P(-.03f, Felt - .02f) }, wood, true, false);
+            k.Loft(o, new[] { P(-.03f, Felt - .035f), P(0, Felt - .02f), P(.005f, Felt + .015f), P(-.015f, Felt + .045f), P(-railW * .5f, Felt + .055f), P(-railW + .015f, Felt + .04f), P(-railW, Felt + .005f), P(-railW, Felt - .01f) }, i => i == 0 ? Pal.Gold : rail, false, false, 80);
+            k.Loft(o, new[] { P(-railW + .004f, Felt - .01f), P(-railW + .003f, Felt) }, felt);
+        }
+
+        // ---------- masalar ----------
+
+        public static void Roulette(Shape s)
+        {
+            var k = s.k; float L = s.L, W = s.W, y = Felt;
+            TableBody(k, MeshKit.RoundRect(L, W, .36f, 8), MeshKit.RoundRect(L - .75f, W - .55f, .2f), s.A, s.B, s.B, .12f);
+            float wx = -L / 2 + .5f;
+            k.Push(V(wx, 0, 0));
+            k.Lathe(new[] { P(.36f, y), P(.385f, y + .03f), P(.38f, y + .075f), P(.35f, y + .085f), P(.32f, y + .06f), P(.3f, y + .03f), P(0, y + .03f) }, 32, (i, _) => i < 4 ? Pal.WoodMid : Pal.WoodDark, 1, 1, 60);
+            k.Pop();
+            var w = s.Part("wheel", V(wx, y + .035f, 0));
+            w.Lathe(new[] { P(.3f, .012f), P(.29f, .03f), P(.2f, .008f), P(.17f, .02f), P(.05f, .045f), P(.03f, .05f), P(.022f, .1f), P(.034f, .115f), P(.02f, .135f), P(0, .137f) }, 36,
+                (i, a) => i == 1 ? (a < .18f ? Pal.FeltGreen : (int)(a / (2 * PI) * 36) % 2 == 0 ? Pal.WheelRed : Pal.WheelBlack) : i == 0 || i > 3 ? Pal.Gold : Pal.WoodMid, 1, 1, 60);
+            for (int i = 0; i < 4; i++) { float a = i * PI / 2; w.Rod(V(Sin(a) * .02f, .08f, Cos(a) * .02f), V(Sin(a) * .085f, .085f, Cos(a) * .085f), .008f, Pal.Gold, 6); }
+            w.Ellipsoid(V(.24f, .035f, .05f), Vector3.one * .014f, Pal.White, 8, 6);
+            float x0 = wx + .46f, x1 = L / 2 - .2f, lw = x1 - x0, ld = Min(W - .42f, lw * .56f);
+            k.Decal("roulette", (x0 + x1) / 2, y + .002f, -.04f, lw, ld);
+            for (int i = 0; i < 6; i++) Chips(k, wx + .36f + i % 3 * .075f, y, W / 2 - .19f - i / 3 * .075f, 3 + i * 5 % 7, ChipCols[i]);
+            for (int i = 0; i < 5; i++) Chips(k, x0 + lw * (.15f + .17f * i), y + .002f, -.04f + ld * (.3f - (i * 7 % 5) * .13f), 1 + i % 3, ChipCols[(i * 2 + 1) % 6]);
+            int max = Max(1, FloorToInt((L - .95f) / .5f)) + 1, n = s.SeatCount(FloorToInt((L - .8f) / .62f), max);
+            for (int i = 0; i < n; i++) SeatAt(s, V(Lerp(x0 + .1f, L / 2 - .25f, n == 1 ? .5f : i / (n - 1f)), 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
+            s.Seat(V(wx + .75f, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer);
+            s.Foot(L, W + 1f, 0, .02f); s.o.height = .8f;
+        }
+
+        public static void Blackjack(Shape s)
+        {
+            var k = s.k; float L = s.L, W = s.W, back = W * .34f, front = W * .66f, y = Felt;
+            TableBody(k, MeshKit.DShape(L, back, front), MeshKit.RoundRect(L * .55f, W * .45f, .15f).Move(0, -W * .08f), s.A, s.B, s.B, .1f);
+            k.Decal("blackjack", 0, y + .002f, -W * .1f, L * .82f, L * .41f);
+            // fiş tepsisi, kart kutusu, ekran
+            k.Box(V(0, y + .015f, back - .17f), V(.5f, .03f, .14f), Pal.Charcoal, .008f);
+            for (int i = 0; i < 6; i++) { k.Push(V(-.2f + i * .08f, y + .035f, back - .22f), Quaternion.Euler(90, 0, 0)); k.Cylinder(Vector3.zero, .03f, .1f, ChipCols[i], 10, .004f); k.Pop(); }
+            k.Push(V(-L * .36f, y, back - .2f), 25); k.Box(V(0, .05f, 0), V(.13f, .1f, .2f), Pal.Black, .015f); k.Box(V(0, .04f, -.11f), V(.09f, .05f, .02f), Pal.White, .004f); k.Pop();
+            k.Push(V(L * .36f, y, back - .16f), Quaternion.Euler(0, -25, 0)); k.Box(V(0, .02f, 0), V(.08f, .04f, .06f), Pal.DarkGray); k.Push(V(0, .14f, 0), Quaternion.Euler(12, 0, 0)); k.Box(Vector3.zero, V(.2f, .16f, .02f), Pal.Charcoal, .008f); k.Print("belly0", V(0, 0, -.0115f), V(.17f, 0, 0), V(0, .13f, 0), Vector3.back, Sub.Screen); k.Pop(); k.Pop();
+            Card(k, -.05f, y + .002f, back - .36f, 4, 1); Card(k, .045f, y + .002f, back - .36f, -3, -1);
+            int max = Max(2, FloorToInt(L / .42f)), n = s.SeatCount(RoundToInt(L / .55f), max);
+            for (int i = 0; i < n; i++)
+            {
+                float a = (n == 1 ? 270 : Lerp(202, 338, i / (n - 1f))) * Deg2Rad, c = Cos(a), sn = Sin(a);
+                var e = new Vector2(Sign(c) * Pow(Abs(c), .8f) * L / 2, -Pow(Abs(sn), .8f) * front); var dir = (e - new Vector2(0, back * .4f)).normalized;
+                var st = e + dir * .2f; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg;
+                SeatAt(s, V(st.x, 0, st.y), yaw, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
+                var sp = e - dir * .24f; k.Decal("spot", sp.x, y + .003f, sp.y, .13f, .13f, yaw);
+                if (i % 2 == 0) Chips(k, sp.x, y, sp.y, 2 + i, ChipCols[i % 6]);
+                var cp = e - dir * .4f; if (i % 3 != 2) { Card(k, cp.x - .02f, y + .003f, cp.y, yaw + 6, i); Card(k, cp.x + .035f, y + .008f, cp.y + .01f, yaw - 6, i + 2); }
+            }
+            s.Seat(V(0, 0, back + .26f), 180, 0, SeatKind.Dealer);
+            s.Foot(L + .1f, W + 1f, 0, (back - front) / 2 - .02f); s.o.height = .85f;
+        }
+
+        public static void Poker(Shape s)
+        {
+            var k = s.k; float L = s.L, W = s.W, y = Felt;
+            var o = MeshKit.RoundRect(L, W, W / 2 - .01f, 12);
+            TableBody(k, o, MeshKit.RoundRect(L * .55f, W * .5f, W * .24f, 8), s.A, s.B, s.B == Pal.WoodBlack ? Pal.LeatherDark : Pal.Black, .15f);
+            k.Loft(MeshKit.RoundRect(L - .75f, W - .75f, (W - .75f) / 2 - .01f, 12), new[] { P(0, y), P(0, y + .003f), P(-.018f, y + .003f) }, Pal.Gold, false, false);
+            k.Loft(MeshKit.RoundRect(L - .75f, W - .75f, (W - .75f) / 2 - .01f, 12), new[] { P(-.018f, y), P(-.018f, y + .002f) }, s.A);
+            for (int i = 0; i < 5; i++) Card(k, -.2f + i * .1f, y + .003f, -.02f, 0, i < 4 ? i : -1);
+            for (int i = 0; i < 9; i++) Chips(k, -.22f + i % 5 * .08f + (i / 5) * .03f, y + .003f, -.19f - i / 5 * .07f, 2 + i * 3 % 6, ChipCols[i % 6]);
+            k.Box(V(0, y + .015f, W / 2 - .23f), V(.42f, .03f, .11f), Pal.Charcoal, .008f);
+            for (int i = 0; i < 5; i++) { k.Push(V(-.16f + i * .08f, y + .032f, W / 2 - .27f), Quaternion.Euler(90, 0, 0)); k.Cylinder(Vector3.zero, .028f, .08f, ChipCols[i], 10, .004f); k.Pop(); }
+            // koltuklar: çevre boyunca eşit aralık, krupiyenin yeri boş
+            var ring = MeshKit.RoundRect(L + .42f, W + .42f, (W + .42f) / 2 - .01f, 14); float per = 0; int c = ring.Length;
+            for (int i = 0; i < c; i++) per += (ring[(i + 1) % c] - ring[i]).magnitude;
+            Vector2 At(float t)
+            {
+                // başlangıç: +z tarafının ortası; ring sağ üstten başlayıp saat yönünün tersine gider
+                float want = t * per - (L - W) / 2; if (want < 0) want += per; int i0 = 14;
+                for (int i = 0; i < c * 2; i++) { var a = ring[(i0 + i) % c]; var b = ring[(i0 + i + 1) % c]; float m = (b - a).magnitude; if (want <= m) return Vector2.Lerp(a, b, m < 1e-5f ? 0 : want / m); want -= m; }
+                return ring[0];
+            }
+            int max = Max(3, FloorToInt((per - 1.64f) / .58f) + 1), n = s.SeatCount(FloorToInt((per - 1.64f) / .85f) + 1, max);
+            for (int i = 0; i < n; i++)
+            {
+                float edge = .82f / per; var p = At(Lerp(edge, 1 - edge, n == 1 ? .5f : i / (n - 1f)));
+                var near = new Vector2(Clamp(p.x, -(L - W) / 2, (L - W) / 2), 0); var dir = (p - near).normalized; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg;
+                SeatAt(s, V(p.x, 0, p.y), yaw, s.FabricOf(), s.d.variant != 1, SeatKind.Table);
+                var q = p - dir * .5f; Card(k, q.x, y + .003f, q.y, yaw + 5, -1); Card(k, q.x + .03f, y + .008f, q.y, yaw - 7, -1);
+                var r = q + new Vector2(-dir.y, dir.x) * .14f; Chips(k, r.x, y, r.y, 3 + i * 2 % 5, ChipCols[(i + 2) % 6]);
+            }
+            s.Seat(V(0, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer);
+            s.Foot(L + .85f, W + .95f); s.o.height = .85f;
+        }
+
+        public static Pal FabricOf(this Shape s) => s.A switch { Pal.FeltRed => Pal.Charcoal, Pal.FeltBlue => Pal.Navy, Pal.FeltPurple => Pal.Purple, Pal.FeltTeal => Pal.Teal, _ => Pal.Red };
+        static Vector2[] Move(this Vector2[] o, float x, float z) { for (int i = 0; i < o.Length; i++) o[i] += new Vector2(x, z); return o; }
+
+        // ---------- slotlar ----------
+
+        public static void Slots(Shape s)
+        {
+            int n = RoundToInt(s.L); const float gap = .74f; bool mixed = s.d.variant == 4;
+            Pal[] mix = { Pal.Blue, Pal.Purple, Pal.Orange, Pal.Red };
+            for (int i = 0; i < n; i++)
+            {
+                float x = (i - (n - 1) / 2f) * gap; int v = mixed ? i % 4 : s.d.variant;
+                Slot(s.k, V(x, 0, .25f), mixed ? mix[v] : s.A, v);
+                Stool(s.k, V(x, 0, -.5f), 0, Pal.Red, .44f); s.Seat(V(x, 0, -.5f), 0, .45f, SeatKind.Slot);
+            }
+            s.Foot(n * gap, 1.32f, 0, -.08f); s.o.height = 1.6f;
+            s.Light(V(0, 2.1f, -.7f), Pal.GlowWarm, 2.6f + n * .2f, 1f);
+        }
+
+        static void Slot(MeshKit k, Vector3 at, Pal c, int v)
+        {
+            k.Push(at);
+            k.Box(V(0, .3f, .06f), V(.62f, .6f, .48f), Pal.Charcoal, .025f);
+            k.Box(V(0, .31f, -.185f), V(.54f, .42f, .02f), Pal.Gold, .008f); k.Print("belly" + v, V(0, .31f, -.1965f), V(.49f, 0, 0), V(0, .37f, 0), Vector3.back, Sub.Screen);
+            k.Box(V(0, .025f, .04f), V(.65f, .05f, .52f), Pal.Black, .01f);
+            k.Push(V(0, .64f, -.1f), Quaternion.Euler(-14, 0, 0));
+            k.Box(V(0, 0, 0), V(.62f, .08f, .38f), c, .025f); k.Box(V(0, .042f, -.02f), V(.52f, .012f, .24f), Pal.Charcoal, .005f);
+            Pal[] btn = { Pal.Red, Pal.Yellow, Pal.Green, Pal.Blue, Pal.White };
+            for (int i = 0; i < 5; i++) k.Cylinder(V(-.2f + i * .1f, .046f, -.06f), i == 4 ? .036f : .028f, .018f, btn[i], 10, .005f);
+            k.Pop();
+            k.Push(V(0, .66f, .08f), Quaternion.Euler(5, 0, 0));
+            k.Box(V(0, .31f, .02f), V(.62f, .62f, .38f), c, .03f); k.Box(V(0, .33f, -.172f), V(.54f, .5f, .02f), Pal.Gold, .008f);
+            k.Print("reel" + v, V(0, .33f, -.184f), V(.49f, 0, 0), V(0, .45f, 0), Vector3.back, Sub.Screen);
+            k.Box(V(0, .73f, .03f), V(.66f, .24f, .34f), Pal.Charcoal, .035f); k.Box(V(0, .73f, -.142f), V(.6f, .2f, .02f), Pal.Gold, .008f);
+            k.Print("marquee" + v, V(0, .73f, -.154f), V(.55f, 0, 0), V(0, .165f, 0), Vector3.back, Sub.Screen);
+            k.Box(V(0, .87f, .03f), V(.5f, .05f, .26f), c, .02f); k.Cylinder(V(0, .89f, .03f), .055f, .03f, Pal.Gold, 12);
+            var old = k.S; k.S = Sub.Glow; k.Lathe(new[] { P(.045f, .92f), P(.045f, .97f), P(.03f, .995f), P(0, 1f) }.Shift(0, 0, .03f, k), 12, Pal.GlowRed); EndShift(k); k.S = old;
+            k.Pop();
+            k.Push(V(.33f, .86f, .04f)); k.Push(Vector3.zero, Quaternion.Euler(0, 0, -90)); k.Cylinder(Vector3.zero, .05f, .03f, Pal.Gold, 12); k.Pop();
+            k.Rod(V(.03f, 0, 0), V(.045f, .27f, -.07f), .013f, Pal.Steel, 6); k.Ellipsoid(V(.045f, .3f, -.078f), Vector3.one * .042f, Pal.Red, 12, 8); k.Pop();
+            k.Pop();
+        }
+
+        // ---------- oturma ----------
+
+        public static void StoolItem(Shape s) { Stool(s.k, Vector3.zero, 0, s.A); s.Seat(Vector3.zero, 0, .45f, SeatKind.Lounge); s.Foot(.42f, .48f, 0, -.02f); s.o.height = .7f; }
+        public static void ChairItem(Shape s) { Chair(s.k, Vector3.zero, 0, s.A, s.B); s.Seat(Vector3.zero, 0, .43f, SeatKind.Lounge); s.Foot(.42f, .46f, 0, -.02f); s.o.height = .85f; }
+
+        // Koltuk ve kanepenin oturan yüzü -z tarafına bakar.
+        public static void Sofa(Shape s)
+        {
+            var k = s.k; float L = Max(s.L, .8f); int n = Max(1, RoundToInt((L - .3f) / .58f)); float inner = L - .3f;
+            k.Box(V(0, .16f, 0), V(L - .06f, .2f, .68f), s.A, .05f); k.Box(V(0, .4f, .27f), V(L - .1f, .56f, .2f), s.A, .08f);
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .08f), .3f, -.02f), V(.17f, .42f, .7f), s.A, .07f);
+            for (int i = 0; i < n; i++)
+            {
+                float x = (i - (n - 1) / 2f) * inner / n; k.Box(V(x, .3f, -.07f), V(inner / n - .015f, .14f, .56f), s.A, .05f);
+                k.Push(V(x, .52f, .16f), Quaternion.Euler(10, 0, 0)); k.Box(Vector3.zero, V(inner / n - .03f, .34f, .12f), s.A, .05f); k.Pop();
+                s.Seat(V(x, 0, -.08f), 180, .38f, SeatKind.Lounge);
+            }
+            for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) k.Cylinder(V(x * (L / 2 - .1f), 0, z * .27f), .028f, .08f, s.B, 8);
+            s.Foot(L, .74f, 0, 0); s.o.height = .7f;
+        }
+
+        public static void RoundTable(Shape s)
+        {
+            var k = s.k; float r = s.L / 2, h = .56f;
+            k.Lathe(new[] { P(0, 0), P(r * .55f, 0), P(r * .56f, .02f), P(.06f, .06f), P(.04f, .12f), P(.04f, h - .1f), P(r * .5f, h - .05f), P(r - .02f, h - .045f), P(r, h - .025f), P(r - .015f, h), P(0, h) }, 28, (i, _) => i == 7 ? Pal.Gold : s.B);
+            k.Lathe(new[] { P(0, h), P(.05f, h), P(.045f, h + .02f), P(.012f, h + .03f), P(.012f, h + .07f), P(0, h + .07f) }, 12, Pal.Gold);
+            k.S = Sub.Glow; k.Lathe(new[] { P(.055f, h + .06f), P(.035f, h + .15f), P(0, h + .15f) }, 12, Pal.GlowWarm); k.S = Sub.Palette;
+            s.Light(V(0, h + .3f, 0), Pal.GlowWarm, 2f, 1.1f); Glass(k, r * .5f, h, r * .2f, Pal.Orange); Glass(k, -r * .45f, h, -r * .25f, Pal.Red);
+            int max = Max(2, FloorToInt(2 * PI * (r + .2f) / .55f)), n = s.SeatCount(3, max);
+            for (int i = 0; i < n; i++) { float a = i * 2 * PI / n + PI; var p = V(Sin(a), 0, Cos(a)) * (r + .22f); SeatAt(s, p, a * Rad2Deg + 180, s.A, s.d.variant == 1, SeatKind.Lounge); }
+            float f = 2 * r + (n > 0 ? .85f : 0); s.Foot(f, f); s.o.height = .75f;
+        }
+
+        public static void CoffeeTable(Shape s)
+        {
+            var k = s.k; float L = s.L, W = s.W;
+            k.Slab(MeshKit.RoundRect(L, W, .08f), .26f, .32f, s.B); k.Slab(MeshKit.RoundRect(L - .12f, W - .12f, .05f), .318f, .326f, s.A, .002f);
+            for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) k.Rod(V(x * (L / 2 - .07f), 0, z * (W / 2 - .07f)), V(x * (L / 2 - .1f), .27f, z * (W / 2 - .1f)), .022f, s.B, 8);
+            Glass(k, -L * .25f, .326f, 0, Pal.Orange); Chips(k, L * .2f, .326f, .05f, 5, Pal.Red); Chips(k, L * .2f + .07f, .326f, -.02f, 3, Pal.Blue); Card(k, 0, .327f, -.04f, 20, 0);
+            s.Foot(L, W); s.o.height = .45f;
+        }
+
+        // ---------- bar, kasa ----------
+
+        public static void Bar(Shape s)
+        {
+            var k = s.k; float L = s.L, h = .82f;
+            k.Box(V(0, h / 2, .1f), V(L - .06f, h - .04f, .46f), s.B, .02f); k.Slab(MeshKit.RoundRect(L, .66f, .08f).Move(0, .06f), h - .05f, h, Pal.WoodBlack, .012f);
+            k.Box(V(0, .05f, .1f), V(L - .02f, .1f, .5f), Pal.WoodBlack, .015f); int p = Max(2, RoundToInt(L / .6f));
+            for (int i = 0; i < p; i++) { float x = (i - (p - 1) / 2f) * (L - .12f) / p; k.Box(V(x, .43f, -.135f), V((L - .12f) / p - .08f, .5f, .02f), s.A, .012f); }
+            k.Rod(V(-L / 2 + .05f, .16f, -.22f), V(L / 2 - .05f, .16f, -.22f), .018f, Pal.Gold); for (int i = 0; i <= p; i++) { float x = -L / 2 + .1f + i * (L - .2f) / p; k.Rod(V(x, .16f, -.22f), V(x, .13f, -.13f), .012f, Pal.Gold, 6); }
+            Pal[] bc = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal }; for (int i = 0; i < 3; i++) Bottle(k, -L / 2 + .22f + i * .1f, h, .24f, bc[i]);
+            k.Cylinder(V(L * .22f, h, .2f), .05f, .02f, Pal.Gold); k.Rod(V(L * .22f, h, .2f), V(L * .22f, h + .2f, .2f), .02f, Pal.Gold); k.Rod(V(L * .22f, h + .19f, .2f), V(L * .22f, h + .19f, .08f), .014f, Pal.Gold, 6); k.Rod(V(L * .22f, h + .2f, .2f), V(L * .22f, h + .31f, .23f), .016f, Pal.Red, 6);
+            int max = Max(1, FloorToInt(L / .5f)), n = s.SeatCount(FloorToInt(L / .72f), max);
+            for (int i = 0; i < n; i++) { float x = (i - (n - 1) / 2f) * L / n; Stool(k, V(x, 0, -.52f), 0, s.A, .56f); s.Seat(V(x, 0, -.52f), 0, .57f, SeatKind.Bar); if (i % 2 == 0) Glass(k, x + .08f, h, -.1f, i % 4 == 0 ? Pal.Orange : Pal.Red); }
+            s.Seat(V(0, 0, .72f), 180, 0, SeatKind.Bartender); s.Foot(L, 1.75f, 0, .1f); s.o.height = 1.05f;
+        }
+
+        public static void BarShelf(Shape s)
+        {
+            var k = s.k; float L = s.L; k.Box(V(0, 1f, .13f), V(L, 2f, .06f), s.B, .015f); k.Box(V(0, .4f, 0), V(L, .8f, .32f), s.B, .02f); k.Box(V(0, .82f, -.01f), V(L + .04f, .04f, .36f), Pal.WoodBlack, .01f); k.Box(V(0, 2.02f, .02f), V(L + .06f, .08f, .3f), s.B, .02f);
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .03f), 1.4f, .02f), V(.06f, 1.2f, .26f), s.B, .012f);
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * L / 4, .42f, -.165f), V(L / 2 - .1f, .6f, .02f), Pal.WoodMid, .012f);
+            Pal[] c = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal, Pal.Yellow, Pal.Navy, Pal.Purple }; int n = FloorToInt((L - .2f) / .11f);
+            for (int r = 0; r < 3; r++)
+            {
+                float y = .84f + r * .38f; if (r > 0) k.Box(V(0, y - .01f, .02f), V(L - .1f, .025f, .22f), Pal.WoodLight, .006f);
+                k.S = Sub.Glow; k.Box(V(0, y + .33f, .095f), V(L - .14f, .012f, .01f), Pal.GlowWarm, .002f); k.S = Sub.Palette;
+                for (int i = 0; i < n; i++) if ((i * 7 + r * 3) % 6 != 0) Bottle(k, (i - (n - 1) / 2f) * .11f, y, .02f, c[(i * 3 + r * 2) % 7], .95f + (i * 5 % 3) * .08f);
+            }
+            s.Light(V(0, 1.4f, -.35f), Pal.GlowWarm, 2.4f, 1.2f); s.Foot(L + .04f, .36f); s.o.height = 2.05f;
+        }
+
+        public static void Cashier(Shape s)
+        {
+            var k = s.k; float L = s.L, h = .84f;
+            k.Box(V(0, h / 2, 0), V(L, h, .3f), s.B, .02f); k.Box(V(0, .06f, 0), V(L + .03f, .12f, .34f), Pal.WoodBlack, .015f); k.Box(V(0, h + .02f, -.04f), V(L + .06f, .05f, .46f), Pal.WoodMid, .015f);
+            int p = Max(2, RoundToInt(L / .75f)); for (int i = 0; i < p; i++) { float x = (i - (p - 1) / 2f) * L / p; k.Box(V(x, .46f, -.155f), V(L / p - .14f, .5f, .02f), Pal.WoodMid, .012f); k.Box(V(x, .46f, -.165f), V(L / p - .24f, .38f, .02f), s.B, .01f); }
+            float y0 = h + .04f, y1 = 1.52f; k.Rod(V(-L / 2, y1, 0), V(L / 2, y1, 0), .024f, Pal.Gold); k.Rod(V(-L / 2, y0 + .02f, 0), V(L / 2, y0 + .02f, 0), .016f, Pal.Gold);
+            int win = Max(1, RoundToInt(L / 1.4f)); var open = new List<float>(); for (int i = 0; i < win; i++) open.Add((i - (win - 1) / 2f) * L / win);
+            int bars = Max(6, RoundToInt(L / .11f)); for (int i = 0; i <= bars; i++) { float x = -L / 2 + i * L / bars; float low = y0; foreach (var o in open) if (Abs(x - o) < .24f) low = y0 + .26f + .0f; k.Rod(V(x, low, 0), V(x, y1, 0), i % 6 == 0 && low == y0 ? .02f : .011f, Pal.Gold, 6); }
+            for (int w = 0; w < open.Count; w++)
+            {
+                float o = open[w];
+                var arc = new Vector3[11]; for (int i = 0; i < 11; i++) { float a = PI * i / 10; arc[i] = V(o - Cos(a) * .25f, y0 + .06f + Sin(a) * .22f, 0); } k.Tube(arc, .018f, Pal.Gold);
+                k.Rod(V(o - .25f, y0, 0), V(o - .25f, y0 + .07f, 0), .018f, Pal.Gold); k.Rod(V(o + .25f, y0, 0), V(o + .25f, y0 + .07f, 0), .018f, Pal.Gold);
+                Chips(k, o + .12f, y0, -.17f, 6, Pal.Red); Chips(k, o + .19f, y0, -.15f, 4, Pal.Blue);
+                if (w % 2 == 0) s.Seat(V(o, 0, .5f), 180, 0, SeatKind.Cashier); s.Seat(V(o, 0, -.6f), 0, 0, SeatKind.Stand);
+            }
+            k.Box(V(0, y1 + .17f, 0), V(1f, .3f, .05f), Pal.Gold, .015f); k.Print("cashier", V(0, y1 + .17f, -.027f), V(.94f, 0, 0), V(0, .24f, 0), Vector3.back);
+            for (int e = -1; e <= 1; e += 2) k.Rod(V(e * L / 2, y0, 0), V(e * L / 2, y1 + .06f, 0), .035f, Pal.Gold);
+            s.Foot(L + .06f, 1.5f, 0, .02f); s.o.nav = new List<Rect> { new(-L / 2, -.25f, L, .45f) }; s.o.height = 1.85f;
+        }
+
+        public static void Safe(Shape s)
+        {
+            var k = s.k; float H = 1.1f; Pal c = s.A, dk = Pal.SteelDark;
+            k.Box(V(0, H / 2 + .03f, 0), V(.82f, H, .7f), c, .035f); k.Box(V(0, .02f, 0), V(.74f, .06f, .62f), Pal.Charcoal, .01f); k.Box(V(0, H / 2 + .03f, -.35f), V(.68f, H - .14f, .04f), dk, .02f); k.Box(V(0, H / 2 + .03f, -.372f), V(.6f, H - .22f, .03f), c, .02f);
+            k.Push(V(.04f, H * .56f, -.39f), Quaternion.Euler(-90, 0, 0)); k.Lathe(new[] { P(0, 0), P(.05f, 0), P(.05f, .04f), P(.03f, .06f), P(0, .06f) }, 14, Pal.Gold);
+            var ring = new Vector3[25]; for (int i = 0; i < 25; i++) { float a = i * 2 * PI / 24; ring[i] = V(Cos(a) * .14f, .045f, Sin(a) * .14f); } k.Tube(ring, .016f, Pal.Gold, 8, false);
+            for (int i = 0; i < 3; i++) { float a = i * 2 * PI / 3 + .5f; k.Rod(V(0, .045f, 0), V(Cos(a) * .14f, .045f, Sin(a) * .14f), .013f, Pal.Gold, 6); } k.Pop();
+            k.Box(V(-.2f, H * .8f, -.39f), V(.12f, .08f, .02f), Pal.Black, .006f); for (int i = -1; i <= 1; i += 2) k.Cylinder(V(-.33f, H / 2 + i * .32f - .06f, -.375f), .025f, .14f, dk, 10);
+            s.Foot(.84f, .78f, 0, -.02f); s.o.height = 1.2f;
+        }
+
+        // ---------- sahne ----------
+
+        public static void Stage(Shape s)
+        {
+            var k = s.k; float L = s.L, W = s.W, c = Min(L * .22f, W * .4f), h = .28f;
+            var o = new[] { new Vector2(L / 2, W / 2), new(-L / 2, W / 2), new(-L / 2, -W / 2 + c), new(-L / 2 + c, -W / 2), new(L / 2 - c, -W / 2), new(L / 2, -W / 2 + c) };
+            k.Loft(o, new[] { P(0, 0), P(0, h - .05f), P(.03f, h - .045f), P(.03f, h - .005f), P(.02f, h) }, i => i < 1 ? Pal.WoodDark : i < 4 ? Pal.Gold : s.B, false, true, 20);
+            int planks = Max(3, RoundToInt(W / .3f)); for (int i = 1; i < planks; i++) { float z = -W / 2 + i * W / planks, inset = z < -W / 2 + c ? c - (z + W / 2) : 0; k.Box(V(0, h + .0005f, z), V(L - 2 * inset - .02f, .003f, .012f), Pal.WoodMid, .0005f); }
+            int n = Max(3, RoundToInt((L - 2 * c) / .5f)); for (int i = 0; i < n; i++) { float x = Lerp(-L / 2 + c + .1f, L / 2 - c - .1f, n == 1 ? .5f : i / (n - 1f)); k.Push(V(x, h, -W / 2 + .1f), Quaternion.Euler(-30, 0, 0)); k.Cylinder(V(0, 0, 0), .05f, .05f, Pal.Charcoal, 10); k.S = Sub.Glow; k.Cylinder(V(0, .05f, 0), .038f, .006f, Pal.GlowWarm, 10, .001f); k.S = Sub.Palette; k.Pop(); }
+            s.Light(V(0, 1.7f, 0), Pal.GlowWarm, Max(L, W) * .9f, 3.5f); s.Foot(L, W); s.o.height = h;
+        }
+
+        public static void StageCurtain(Shape s)
+        {
+            var k = s.k; float L = s.L, H = 2.9f; Pal a = s.A, b = a == Pal.Red ? Pal.RedDark : a;
+            for (int e = -1; e <= 1; e += 2) { k.Box(V(e * (L / 2 - .12f), H / 2, 0), V(.24f, H, .3f), s.B, .03f); k.Box(V(e * (L / 2 - .12f), .1f, 0), V(.32f, .2f, .38f), s.B, .03f); k.Box(V(e * (L / 2 - .12f), H - .1f, 0), V(.32f, .12f, .38f), s.B, .03f); }
+            k.Box(V(0, H + .1f, 0), V(L + .1f, .3f, .36f), s.B, .04f); k.Box(V(0, H + .28f, 0), V(L * .5f, .12f, .3f), s.B, .04f); float i0 = L / 2 - .24f;
+            k.Cloth(-i0, i0, H, _ => .02f, .06f, .035f, .2f, b, Pal.RedDark); k.Cloth(-i0, -i0 + L * .2f, H, t => .05f + .35f * t, -.06f, .05f, .16f, a, b); k.Cloth(i0 - L * .2f, i0, H, t => .4f - .35f * t, -.06f, .05f, .16f, a, b);
+            int sw = Max(2, RoundToInt(L / 1.2f)); k.Cloth(-i0, i0, H, t => H - .32f - .3f * Abs(Sin(t * PI * sw)), -.11f, .03f, .14f, a, b);
+            for (int i = 0; i <= sw * 8; i++) { float t = i / (sw * 8f); k.Ellipsoid(V(Lerp(-i0, i0, t), H - .33f - .3f * Abs(Sin(t * PI * sw)), -.12f), Vector3.one * .025f, Pal.Gold, 6, 5); }
+            s.Foot(L, .4f); s.o.height = 3.2f;
+        }
+
+        public static void Piano(Shape s)
+        {
+            var k = s.k; Pal c = s.B; k.Box(V(0, .5f, .22f), V(1.2f, 1f, .34f), c, .025f); k.Box(V(0, 1.02f, .21f), V(1.26f, .05f, .4f), c, .015f); k.Box(V(0, .5f, -.07f), V(1.2f, .09f, .3f), c, .02f);
+            k.Print("keys", V(0, .5485f, -.12f), V(1.06f, 0, 0), V(0, 0, .15f), Vector3.up); for (int e = -1; e <= 1; e += 2) { k.Box(V(e * .56f, .56f, -.08f), V(.08f, .1f, .3f), c, .02f); k.Box(V(e * .55f, .24f, -.13f), V(.08f, .48f, .09f), c, .02f); }
+            k.Push(V(0, .74f, .02f), Quaternion.Euler(12, 0, 0)); k.Box(Vector3.zero, V(.5f, .26f, .015f), Pal.WoodMid, .004f); k.Box(V(-.09f, .01f, -.012f), V(.16f, .2f, .006f), Pal.White, .001f); k.Box(V(.09f, .01f, -.012f), V(.16f, .2f, .006f), Pal.White, .001f); k.Pop();
+            k.Box(V(0, .36f, -.5f), V(.6f, .08f, .3f), s.A, .03f); for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) k.Rod(V(x * .25f, 0, -.5f + z * .1f), V(x * .25f, .33f, -.5f + z * .1f), .02f, c, 6);
+            s.Seat(V(0, 0, -.48f), 0, .4f, SeatKind.Pianist); s.Foot(1.28f, 1.1f, 0, -.13f); s.o.height = 1.05f;
+        }
+
+        public static void Mic(Shape s)
+        {
+            var k = s.k; k.Cylinder(Vector3.zero, .14f, .025f, Pal.Charcoal, 16); k.Rod(V(0, .02f, 0), V(0, .98f, 0), .011f, Pal.Steel, 6); k.Rod(V(0, .97f, 0), V(0, 1.03f, .05f), .014f, Pal.Charcoal, 8); k.Ellipsoid(V(0, 1.045f, .065f), Vector3.one * .034f, Pal.SteelDark, 10, 8);
+            s.Seat(V(0, 0, .3f), 180, 0, SeatKind.Singer); s.Foot(.36f, .36f); s.o.height = 1.1f;
+        }
+
+        // ---------- dekor ----------
+
+        public static void Plant(Shape s)
+        {
+            var k = s.k; k.Lathe(new[] { P(0, 0), P(.13f, 0), P(.15f, .03f), P(.2f, .27f), P(.215f, .29f), P(.21f, .32f), P(.18f, .32f), P(.17f, .28f), P(0, .28f) }, 18, (i, _) => i == 7 ? Pal.LeatherDark : s.A, 1, 1, 60);
+            if (s.d.variant == 0) { k.Tube(new[] { V(0, .25f, 0), V(.02f, .5f, .01f), V(-.01f, .78f, 0) }, .028f, Pal.WoodMid); for (int i = 0; i < 13; i++) k.Leaf(V(-.01f, .77f, 0), i * 137.5f, .44f + (i % 4) * .05f, .06f, .3f - (i % 3) * .1f, .36f + (i % 3) * .14f, Pal.Leaf, Pal.LeafDark); s.o.height = 1.2f; }
+            else if (s.d.variant == 1) { k.Rod(V(0, .25f, 0), V(0, .6f, 0), .025f, Pal.WoodMid); float R(float y, float p) => 1 + .06f * Sin(y * .13f) * Cos(p * .16f); k.Ellipsoid(V(0, .8f, 0), V(.3f, .3f, .3f), (_, p) => p > -10 ? Pal.Leaf : Pal.LeafDark, R, 16, 12, 30); s.o.height = 1.1f; }
+            else { for (int i = 0; i < 11; i++) { float a = i * 137.5f * Deg2Rad, r = .03f + i * .009f; k.Push(V(Cos(a) * r, .27f, Sin(a) * r), Quaternion.Euler(Sin(a) * 10, i * 50, -Cos(a) * 10)); float h = .85f - i * .035f; k.Lathe(new[] { P(.035f, 0), P(.045f, h * .4f), P(.03f, h * .75f), P(0, h) }, 6, i % 2 == 0 ? Pal.Leaf : Pal.LeafDark, 1, .28f, 30); k.Pop(); } s.o.height = 1.1f; }
+            s.Foot(.44f, .44f);
+        }
+
+        public static void Rope(Shape s)
+        {
+            var k = s.k; float L = s.L; int n = Max(1, RoundToInt(L / 1.15f));
+            for (int i = 0; i <= n; i++) { k.Push(V(-L / 2 + i * L / n, 0, 0)); k.Lathe(new[] { P(0, 0), P(.13f, 0), P(.135f, .015f), P(.05f, .035f), P(.02f, .06f), P(.02f, .6f), P(.035f, .62f), P(.035f, .65f), P(.018f, .665f), P(.032f, .7f), P(.022f, .735f), P(0, .745f) }, 14, Pal.Gold, 1, 1, 60); k.Pop(); }
+            for (int i = 0; i < n; i++) { float x0 = -L / 2 + i * L / n, x1 = x0 + L / n; var p = new Vector3[11]; for (int j = 0; j < 11; j++) { float t = j / 10f; p[j] = V(Lerp(x0, x1, t), .63f - .2f * 4 * t * (1 - t), 0); } k.Tube(p, .022f, s.A, 8); }
+            s.Foot(L + .27f, .28f); s.o.nav = new List<Rect> { new(-L / 2 - .1f, -.08f, L + .2f, .16f) }; s.o.height = .75f;
+        }
+
+        public static void FloorLamp(Shape s)
+        {
+            var k = s.k; k.Lathe(new[] { P(0, 0), P(.15f, 0), P(.155f, .02f), P(.05f, .04f), P(.018f, .07f), P(.018f, 1.02f), P(0, 1.02f) }, 16, s.B); k.S = Sub.Glow; k.Lathe(new[] { P(.2f, 1f), P(.13f, 1.28f) }, 20, s.A); k.Lathe(new[] { P(.13f, 1.279f), P(0, 1.27f) }, 20, s.A); k.S = Sub.Palette;
+            k.Lathe(new[] { P(.202f, .985f), P(.204f, 1.005f) }, 20, s.B); k.Lathe(new[] { P(.134f, 1.27f), P(.132f, 1.29f), P(.12f, 1.285f) }, 20, s.B); s.Light(V(0, 1.1f, 0), s.A, 4f, 3f); s.Foot(.42f, .42f); s.o.height = 1.3f;
+        }
+
+        public static void ChipStand(Shape s)
+        {
+            var k = s.k; k.Box(V(0, .28f, 0), V(.9f, .5f, .4f), s.B, .02f); k.Box(V(0, .03f, 0), V(.94f, .06f, .44f), Pal.WoodBlack, .01f); k.Box(V(0, .545f, 0), V(.96f, .04f, .46f), Pal.WoodMid, .012f); for (int e = -1; e <= 1; e += 2) k.Box(V(e * .215f, .3f, -.2f), V(.36f, .34f, .02f), Pal.WoodMid, .01f);
+            for (int i = 0; i < 24; i++) Chips(k, -.36f + i % 8 * .1f + (i / 8 % 2) * .03f, .565f, -.12f + i / 8 * .11f, 4 + i * 7 % 8, ChipCols[i * 5 % 6]); s.Foot(.96f, .46f); s.o.height = .75f;
+        }
+
+        public static void Rug(Shape s)
+        {
+            float L = s.L, W = s.W, r = s.d.variant == 1 ? Min(L, W) / 2 - .005f : .04f; int seg = s.d.variant == 1 ? 16 : 3; var o = MeshKit.RoundRect(L, W, r, seg);
+            s.k.Loft(o, new[] { P(0, 0), P(0, .008f), P(-.09f, .01f) }, s.B, false, false); s.k.Loft(o, new[] { P(-.09f, .01f), P(-.09f, .012f), P(-.13f, .012f) }, s.A, false, false); s.k.Loft(o, new[] { P(-.13f, .012f), P(-.16f, .0125f) }, s.B, false, false); s.k.Loft(o, new[] { P(-.16f, .012f), P(-.16f, .0125f) }, s.A);
+            s.Foot(L, W); s.o.nav = new List<Rect>(); s.o.height = .02f;
+        }
+
+        public static void Column(Shape s)
+        {
+            var k = s.k; float H = 2.9f; k.Box(V(0, .1f, 0), V(.52f, .2f, .52f), s.B, .025f); k.Box(V(0, .24f, 0), V(.44f, .08f, .44f), Pal.Gold, .02f); k.Lathe(new[] { P(.19f, .27f), P(.175f, .5f), P(.16f, H - .3f), P(.18f, H - .26f) }, 24, s.B, 1, 1, 60); k.Box(V(0, H - .22f, 0), V(.42f, .08f, .42f), Pal.Gold, .02f); k.Box(V(0, H - .09f, 0), V(.52f, .18f, .52f), s.B, .025f); s.Foot(.52f, .52f); s.o.height = H;
+        }
+
+        public static void Dice(Shape s)
+        {
+            void Die(Vector3 p, Quaternion q, float z, Pal c)
+            {
+                s.k.Push(p, q); s.k.Box(Vector3.zero, Vector3.one * z, c, z * .13f); float e = z / 2 + .001f, g = z * .25f, r = z * .075f;
+                void Pip(Vector3 n, float a, float b) { var t = Abs(n.y) > .5f ? Vector3.right : Vector3.up; var bt = Vector3.Cross(n, t); s.k.Push(n * e + t * a + bt * b, Quaternion.FromToRotation(Vector3.up, n)); s.k.Cylinder(V(0, -.004f, 0), r, .006f, c == Pal.White ? Pal.Red : Pal.White, 12, .001f); s.k.Pop(); }
+                void Face(Vector3 n, int v) { if (v % 2 == 1) Pip(n, 0, 0); if (v > 1) { Pip(n, g, g); Pip(n, -g, -g); } if (v > 3) { Pip(n, g, -g); Pip(n, -g, g); } if (v == 6) { Pip(n, 0, g); Pip(n, 0, -g); } }
+                Face(Vector3.up, 5); Face(Vector3.down, 2); Face(Vector3.right, 3); Face(Vector3.left, 4); Face(Vector3.forward, 1); Face(Vector3.back, 6); s.k.Pop();
+            }
+            Die(V(-.22f, .25f, .05f), Quaternion.Euler(0, 18, 0), .5f, s.A); Die(V(.3f, .19f, -.12f), Quaternion.Euler(0, -28, 0), .38f, Pal.White); s.Foot(1.05f, .72f); s.o.height = .5f;
+        }
+
+        // ---------- bölmeler ----------
+
+        public const float PartitionH = 2.2f;
+
+        public static void Partition(Shape s)
+        {
+            var k = s.k; float L = s.L, H = PartitionH;
+            k.Box(V(0, H / 2, 0), V(L, H, .14f), s.A, .008f); k.Box(V(0, H + .02f, 0), V(L + .04f, .05f, .2f), Pal.Beige, .012f); k.Box(V(0, .36f, 0), V(L + .004f, .72f, .165f), s.B, .008f); k.Box(V(0, .745f, 0), V(L + .01f, .04f, .19f), Pal.Gold, .01f); k.Box(V(0, .06f, 0), V(L + .01f, .12f, .19f), Pal.WoodBlack, .012f);
+            int n = Max(1, RoundToInt(L / .7f)); for (int i = 0; i < n; i++) for (int e = -1; e <= 1; e += 2) k.Box(V((i - (n - 1) / 2f) * L / n, .42f, e * .084f), V(L / n - .14f, .44f, .016f), s.B == Pal.WoodDark ? Pal.WoodMid : s.B, .008f);
+            s.Foot(L, .2f); s.o.height = H;
+        }
+
+        public static void GlassWall(Shape s)
+        {
+            var k = s.k; float L = s.L, H = PartitionH; int n = Max(1, RoundToInt(L / 1f)); k.Box(V(0, .06f, 0), V(L, .12f, .12f), s.B, .015f); k.Box(V(0, H - .04f, 0), V(L, .08f, .1f), s.B, .015f);
+            for (int i = 0; i <= n; i++) k.Box(V(-L / 2 + .04f + i * (L - .08f) / n, H / 2, 0), V(.07f, H, .1f), s.B, .015f); k.GlassPane(V(0, H / 2, 0), V(L - .1f, 0, 0), V(0, H - .2f, 0)); k.GlassPane(V(0, H / 2, .004f), V(-L + .1f, 0, 0), V(0, H - .2f, 0));
+            s.Foot(L, .14f); s.o.height = H;
+        }
+
+        public static void Arch(Shape s)
+        {
+            var k = s.k; float L = s.L, H = PartitionH; for (int e = -1; e <= 1; e += 2) { k.Box(V(e * (L / 2 - .1f), H / 2, 0), V(.2f, H, .24f), s.A, .015f); k.Box(V(e * (L / 2 - .1f), .36f, 0), V(.22f, .72f, .26f), s.B, .012f); k.Box(V(e * (L / 2 - .21f), H / 2, 0), V(.04f, H, .28f), Pal.Gold, .012f); }
+            k.Box(V(0, H - .14f, 0), V(L - .02f, .3f, .24f), s.A, .015f); k.Box(V(0, H - .3f, 0), V(L - .38f, .04f, .28f), Pal.Gold, .012f); k.Box(V(0, H + .03f, 0), V(L + .06f, .06f, .3f), Pal.Beige, .015f);
+            s.Foot(L, .28f); s.o.nav = new List<Rect> { new(-L / 2, -.14f, .24f, .28f), new(L / 2 - .24f, -.14f, .24f, .28f) }; s.o.height = H;
+        }
+    }
+}
