@@ -32,7 +32,7 @@ namespace Casino
                 {
                     // odalar ön kenarı (2) dışarı taşır, yan duvarlar (1 ve 3) onların önünde sürer
                     var kit = new MeshKit(); float e = len / 2; bool end0 = !grown || i != 3, end1 = !grown || i != 1; if (grown) RoomParts.Outer(kit, l, i, hi);
-                    if (grown && i == 2) { } else if (old) { OldWall(kit, i, e, hi, wall, wood, door, end0, end1); } else if (door) { Run(kit, -e, -World.DoorWidth / 2, hi, wall, wood, end0, false); Run(kit, World.DoorWidth / 2, e, hi, wall, wood, false, true); if (hi) Lintel(kit, wall); } else Run(kit, -e, e, hi, wall, wood, true, end1);
+                    if (grown && i == 2) { } else if (old) { OldWall(kit, i, e, hi, wall, wood, door, end0, end1); } else if (door) { Run(kit, -e, -World.DoorWidth / 2, hi, wall, wood, end0, false); Run(kit, World.DoorWidth / 2, e, hi, wall, wood, false, true); if (hi) Lintel(kit, wall, World.DoorWidth); } else Run(kit, -e, e, hi, wall, wood, true, end1);
                     var g = Mats.Spawn((hi ? "High" : "Low") + i, kit, root.transform, pos); g.transform.localRotation = rot; (hi ? high : low)[i] = g;
                 }
                 if (door) { var kit = new MeshKit(); if (old) OldDoor(kit); else Door(kit); Mats.Spawn("Door", kit, root.transform, pos).transform.localRotation = rot; }
@@ -52,9 +52,9 @@ namespace Casino
             int n = Max(1, RoundToInt(l / .85f)); for (int i = 0; i < n; i++) { float x = x0 + (i + .5f) * l / n; k.Box(new Vector3(x, .47f, -.024f), new Vector3(l / n - .14f, .5f, .016f), Pal.GoldDark, .004f); k.Box(new Vector3(x, .47f, -.03f), new Vector3(l / n - .17f, .47f, .018f), wood == Pal.WoodDark ? Pal.WoodMid : wood, .006f); }
         }
 
-        static void Lintel(MeshKit k, Pal wall)
+        internal static void Lintel(MeshKit k, Pal wall, float w)
         {
-            float y0 = 2.3f, h = World.WallH, w = World.DoorWidth; k.Box(new Vector3(0, (y0 + h) / 2, T / 2 + .01f), new Vector3(w, h - y0, T - .02f), Pal.Beige, .012f); k.Box(new Vector3(0, h + .03f, T / 2), new Vector3(w, .08f, T + .06f), Pal.Cream, .015f);
+            float y0 = 2.3f, h = World.WallH; k.Box(new Vector3(0, (y0 + h) / 2, T / 2 + .01f), new Vector3(w, h - y0, T - .02f), Pal.Beige, .012f); k.Box(new Vector3(0, h + .03f, T / 2), new Vector3(w, .08f, T + .06f), Pal.Cream, .015f);
             k.Box(new Vector3(0, (y0 + h) / 2, .005f), new Vector3(w, h - y0, .02f), wall, .002f); k.Box(new Vector3(0, h - .06f, -.012f), new Vector3(w, .07f, .04f), Pal.Gold, .01f);
         }
 
@@ -73,7 +73,11 @@ namespace Casino
         /// Altı yağlı boya, üstü sıva; yer yer tuğlası görünen duvar.
         static void OldWall(MeshKit k, int index, float e, bool hi, Pal paint, Pal wood, bool door, bool end0, bool end1)
         {
-            float g = World.DoorWidth / 2; if (!door) { OldRun(k, index, -e, e, hi, paint, wood, end0, end1); return; } OldRun(k, index, -e, -g, hi, paint, wood, end0, false); OldRun(k, index + 10, g, e, hi, paint, wood, false, true); if (!hi) return;
+            float g = World.DoorWidth / 2; if (!door) { OldRun(k, index, -e, e, hi, paint, wood, end0, end1); return; } OldRun(k, index, -e, -g, hi, paint, wood, end0, false); OldRun(k, index + 10, g, e, hi, paint, wood, false, true); if (hi) OldLintel(k, g);
+        }
+        /// Kapının ve vitrinin üstünde kalan duvar. g: yarı eni.
+        internal static void OldLintel(MeshKit k, float g)
+        {
             float h = World.WallH, y0 = 2.3f; k.Box(new Vector3(0, (y0 + h) / 2, T / 2 + .01f), new Vector3(g * 2, h - y0, T - .02f), Pal.BrickDark, .01f); k.Box(new Vector3(0, (y0 + h) / 2, .005f), new Vector3(g * 2, h - y0, .02f), Pal.Plaster, .002f); k.Box(new Vector3(0, h + .02f, T / 2), new Vector3(g * 2, .05f, T + .03f), Pal.PlasterDark, .01f);
         }
         internal static void OldRun(MeshKit k, int seed, float x0, float x1, bool hi, Pal paint, Pal wood, bool end0, bool end1)

@@ -9,7 +9,7 @@ namespace Casino.Tycoon
     public partial class Rooms : GameSystem
     {
         static LayoutData Hall => Game.I?.Venue?.hall;
-        static VenueDef Venue => Game.I?.Venue is { } v ? VenueDefs.Of(v.tier) : null;
+        static RoomLot[] Lots => RoomDefs.Lots(Game.I?.Venue?.tier ?? 0);
 
         // ---------- sorular ----------
         /// Bu oda var mı? Ana salon her mekânda vardır.
@@ -53,7 +53,7 @@ namespace Casino.Tycoon
         }
 
         /// Bu mekânda en çok kaç oda alınabilir?
-        public static int Limit => Venue?.rooms ?? 0;
+        public static int Limit => VenueDefs.Of(Game.I?.Venue?.tier ?? 0)?.rooms ?? 0;
 
         /// Bu mekânda satılan odalar.
         public static List<RoomDef> OnSale
@@ -61,7 +61,7 @@ namespace Casino.Tycoon
             get
             {
                 var list = new List<RoomDef>();
-                if (Venue != null) foreach (var lot in Venue.lots) list.Add(RoomDefs.Of(lot.room));
+                foreach (var lot in Lots) list.Add(RoomDefs.Of(lot.room));
                 return list;
             }
         }
@@ -83,10 +83,10 @@ namespace Casino.Tycoon
         /// Odanın binadaki yeri, duvarların içi. Bu mekânda satılmıyorsa ya da salona sığmıyorsa null.
         public static Rect? Lot(RoomKind kind)
         {
-            if (Hall == null || Venue == null) return null;
+            if (Hall == null) return null;
             var h = HallPlan.Hall(Hall);
             float at = h.xMin;
-            foreach (var lot in Venue.lots)
+            foreach (var lot in Lots)
             {
                 if (lot.room == kind) return at + lot.width > h.xMax + .01f ? null : new Rect(at, h.yMin - HallPlan.Wall - HallPlan.Depth, lot.width, HallPlan.Depth);
                 at += lot.width + HallPlan.Wall;

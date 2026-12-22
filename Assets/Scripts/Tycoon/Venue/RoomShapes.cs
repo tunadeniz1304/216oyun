@@ -1,28 +1,51 @@
+using System;
 using Casino.Tycoon;
 using UnityEngine;
 
 namespace Casino
 {
-    /// Odaların salona açılan kapıları ve üstlerindeki tabelalar.
+    /// Odaların salona açılan kapıları, tabelaları ve kahvehanenin vitrini.
     public static partial class Shapes
     {
         /// Kapı kasası ve tabelası. Merkez duvarın ortasında, zeminde; iki yüzü de aynıdır.
         public static void RoomDoor(MeshKit k, float gap, float wall, Pal frame, RoomKind kind)
         {
-            const float h = 2.02f;
-            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (gap / 2 + .03f), h / 2, 0), V(.1f, h, wall + .06f), frame, .012f);
-            k.Box(V(0, h + .05f, 0), V(gap + .2f, .12f, wall + .08f), frame, .012f);
-            if (kind is not (RoomKind.Front or RoomKind.Toilet or RoomKind.Bar)) return;
+            const float h = 1.96f;
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (gap / 2 + .025f), h / 2, 0), V(.07f, h, wall + .04f), frame, .01f);
+            k.Box(V(0, h + .035f, 0), V(gap + .16f, .08f, wall + .05f), frame, .01f);
+            RoomSign(k, h + .06f, kind);
+        }
 
-            for (int e = -1; e <= 1; e += 2) k.Rod(V(e * .2f, h + .1f, 0), V(e * .2f, h + .2f, 0), .016f, Pal.Iron, 6);
+        /// Kapının ya da vitrinin üstünde, iki yüzü de okunan tabela. y: durduğu yer.
+        static void RoomSign(MeshKit k, float y, RoomKind kind)
+        {
+            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, _ => null };
+            if (draw == null) return;
+            for (int e = -1; e <= 1; e += 2) k.Rod(V(e * .2f, y, 0), V(e * .2f, y + .12f, 0), .016f, Pal.Iron, 6);
             for (int e = 0; e < 2; e++)
             {
-                k.Push(V(0, h + .42f, 0), e * 180);
-                if (kind == RoomKind.Bar) BarSign(k);
-                else if (kind == RoomKind.Toilet) ToiletSign(k);
-                else CoffeeSign(k);
+                k.Push(V(0, y + .34f, 0), e * 180);
+                draw(k);
                 k.Pop();
             }
+        }
+
+        /// Kahvehanenin vitrini: alçak duvarın üstünde ahşap doğrama ve cam. Dış duvar alçalınca da ayakta kalır, içerisi camdan görünür.
+        /// Merkez duvarın iç yüzünde; +z sokak.
+        public static void ShopWindow(MeshKit k, float w, float sill, float wall, Pal frame)
+        {
+            const float h = 2.16f;
+            float z = wall / 2;
+            k.Box(V(0, sill + .03f, z), V(w + .1f, .07f, wall + .1f), frame, .012f);
+            k.Box(V(0, h + .06f, z), V(w + .16f, .14f, wall + .06f), frame, .012f);
+            for (int i = 0; i < 4; i++) k.Box(V((i - 1.5f) * (w - .06f) / 3, (sill + h) / 2, z), V(i is 0 or 3 ? .08f : .045f, h - sill, .1f), frame, .01f);
+            k.Box(V(0, h - .42f, z), V(w, .04f, .07f), frame, .008f);
+            float y = (sill + h) / 2 + .03f;
+            k.GlassPane(V(0, y, z), V(w - .1f, 0, 0), V(0, h - sill - .08f, 0));
+            k.GlassPane(V(0, y, z + .004f), V(-w + .1f, 0, 0), V(0, h - sill - .08f, 0));
+            k.Push(V(0, 0, z));
+            RoomSign(k, h + .13f, RoomKind.Front);
+            k.Pop();
         }
 
         static void Board(MeshKit k, float w, float h, Pal back, Pal edge)

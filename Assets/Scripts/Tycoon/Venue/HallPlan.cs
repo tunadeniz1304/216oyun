@@ -12,6 +12,8 @@ namespace Casino
         public const float Wall = .2f, Depth = 4, Doorway = 1.2f;
         /// Kapının iki yanında boş kalan yer: bir kişi yanından geçebilsin.
         public const float Clear = .5f;
+        /// Ön yüzün sokağa bakan vitrini, sol duvarın (3) o odaya düşen parçasının ortasında.
+        public const float Shop = 2.4f;
         const float Tiny = .01f;
 
         public static Rect Hall(LayoutData l) => new(-l.room.w / 2, -l.room.d / 2, l.room.w, l.room.d);
@@ -102,10 +104,14 @@ namespace Casino
                 var r = Of(z);
                 if (wall == 1 && r.xMax > h.xMax - Tiny) list.Add((-r.yMax, -r.yMin));
                 if (wall == 2) list.Add((-r.xMax, -r.xMin));
-                if (wall == 3 && r.xMin < h.xMin + Tiny) list.Add((r.yMin, r.yMax));
+                if (wall != 3 || r.xMin > h.xMin + Tiny) continue;
+                if (HasShop(z)) { list.Add((r.yMin, z.z - Shop / 2)); list.Add((z.z + Shop / 2, r.yMax)); }
+                else list.Add((r.yMin, r.yMax));
             }
             return list;
         }
+
+        public static bool HasShop(RoomZone z) => z != null && z.room == nameof(Tycoon.RoomKind.Front);
 
         // ---------- kapılar ----------
         /// Odanın kapısında ve iki yanında boş kalması gereken yer.

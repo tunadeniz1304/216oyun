@@ -25,13 +25,14 @@ namespace Casino.Tycoon
 
         void Fill()
         {
-            if (body == null || G.Venue == null) return;
+            if (body?.panel == null || G.Venue == null) return;
             body.Clear();
 
             var left = TycoonHud.Box("rooms-left", body);
             Drawing plan = null;
             left.Add(plan = new Drawing(0, Plan));
             plan.AddToClassList("rooms-plan");
+            plan.Add(Hud.Text("Main hall", "rooms-hall"));
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
             Row(sum, "Room rent", $"{Lang.Money(Rent)} a night");

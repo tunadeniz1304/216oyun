@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino
 {
-    /// Odaların kabuğu: zemin, iç duvarlar, salona açılan kapılar ve henüz alınmamış, üstü kapalı yerler.
+    /// Odaların kabuğu: zemin, iç duvarlar, salona açılan kapılar, vitrin ve henüz alınmamış, üstü kapalı yerler.
     /// İç duvarlar hep alçaktır: hangi yönden bakılırsa bakılsın bir odanın önünü keserlerdi.
     static class RoomParts
     {
@@ -36,8 +36,23 @@ namespace Casino
         static void Piece(MeshKit k, LayoutData l, int wall, RoomZone zone, float a, float b, bool high, bool end0, bool end1)
         {
             var def = Def(zone);
-            if (l.room.look == 1) RoomView.OldRun(k, 20 + wall + (int)def.kind * 4, a, b, high && zone != null, def.paint, def.wood, end0, end1);
-            else RoomView.Run(k, a, b, high && zone != null, def.paint, def.wood, end0, end1);
+            bool old = l.room.look == 1;
+            void Run(float x0, float x1, bool hi, bool e0, bool e1)
+            {
+                if (old) RoomView.OldRun(k, 20 + wall + (int)def.kind * 4, x0, x1, hi, def.paint, def.wood, e0, e1);
+                else RoomView.Run(k, x0, x1, hi, def.paint, def.wood, e0, e1);
+            }
+            high &= zone != null;
+            if (!high || wall != 3 || !HallPlan.HasShop(zone)) { Run(a, b, high, end0, end1); return; }
+
+            // vitrinin yeri açık kalır
+            float half = HallPlan.Shop / 2;
+            Run(a, zone.z - half, true, end0, false);
+            Run(zone.z - half, zone.z + half, false, false, false);
+            Run(zone.z + half, b, true, false, end1);
+            k.Push(new Vector3(zone.z, 0, 0));
+            if (old) RoomView.OldLintel(k, half); else RoomView.Lintel(k, def.paint, half * 2);
+            k.Pop();
         }
 
         // ---------- içerisi ----------
@@ -69,7 +84,12 @@ namespace Casino
                 if (r.xMax < h.xMax - Edge) Face(k, r.yMin, r.yMax, r.xMax, 270, def.paint);
 
                 k.Push(new Vector3(z.door, 0, h.yMin - HallPlan.Wall / 2));
-                Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodBlack : Pal.Gold, def.kind);
+                Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : Pal.Gold, def.kind);
+                k.Pop();
+
+                if (r.xMin > h.xMin + Edge || !HallPlan.HasShop(z)) continue;
+                k.Push(new Vector3(h.xMin, 0, z.z), 270);
+                Shapes.ShopWindow(k, HallPlan.Shop, RoomView.LowH, RoomView.T, old ? Pal.GreenDark : Pal.Gold);
                 k.Pop();
             }
             Mats.Spawn("Rooms", k, root);

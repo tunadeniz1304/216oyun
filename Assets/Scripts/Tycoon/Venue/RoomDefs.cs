@@ -31,8 +31,8 @@ namespace Casino.Tycoon
         public RoomLot(RoomKind room, float width) { this.room = room; this.width = width; }
     }
 
-    /// Oda tablosu. Bir oda, mekânın yerleri arasında (VenueDef.lots) varsa orada satıştadır.
-    /// Yeni odayı satışa açmak için: buradaki satırını tamamla, VenueDefs'te mekânına yer ekle.
+    /// Oda tablosu. Bir oda, mekânın yerleri arasında (Lots) varsa orada satıştadır.
+    /// Yeni odayı satışa açmak için: satırını tamamla (ne açtığı, görünüşü) ve mekânın yerlerine ekle.
     public static class RoomDefs
     {
         public static readonly RoomDef[] All =
@@ -60,6 +60,13 @@ namespace Casino.Tycoon
             new() { kind = RoomKind.SecretEntrance, name = "Secret entrance", venue = 2, price = 1800, rent = 20 },
             new() { kind = RoomKind.Vip, name = "VIP room", venue = 2, price = 6000, rent = 200 },
             new() { kind = RoomKind.Stage, name = "Stage", venue = 3, price = 4000, rent = 120 },
+        };
+
+        /// Odaların yeri: salonun ön kenarında, sokak tarafından başlayarak yan yana. Duvarlarla birlikte salonun enine sığmalı.
+        public static RoomLot[] Lots(int tier) => tier switch
+        {
+            1 => new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f), new(RoomKind.Bar, 3.6f) }, // toplam 9 m
+            _ => Array.Empty<RoomLot>() // 2. mekân #332, 3. mekân #338: o zamana kadar oda satılmaz
         };
 
         public static RoomDef Of(RoomKind kind) => Array.Find(All, r => r.kind == kind);

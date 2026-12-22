@@ -4,6 +4,7 @@
 
 .rooms-left { width: 350px; margin-right: 22px; }
 .rooms-plan { height: 440px; border-radius: 12px; background-color: #DCE3EA; }
+.rooms-hall { position: absolute; left: 60px; right: 0; top: 135px; font-size: 20px; margin: 0; padding: 0; color: #4F6072; -unity-text-align: middle-center; }
 .rooms-sum { margin-top: 10px; }
 .rooms-row { flex-direction: row; justify-content: space-between; align-items: center; min-height: 34px; }
 .rooms-key { font-size: 19px; margin: 0; padding: 0; color: #3C4B5A; }
