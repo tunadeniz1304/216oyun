@@ -8,7 +8,7 @@ Unity'de ilk acilista .meta dosyalarini yeniden yazabilir (sprite internalID ala
 Kullanim (repo kokunden):
     python -I tools/art/grid_kit/build_grid_kit.py --out <kit_cikti>
     python -I tools/art/grid_kit/write_unity_assets.py --kit <kit_cikti> --project .
-    python -I tools/art/grid_kit/write_unity_assets.py --kit <kit_cikti> --project . --png-only   # yalniz PNG (mevcut .meta korunur)
+    python -I tools/art/grid_kit/write_unity_assets.py --kit <kit_cikti> --project . --png-only   # yalniz PNG + pivots.json (mevcut .meta korunur)
 
 Yazilanlar:
     Assets/_Project/Art/GridKit/<stil>/<parca>.png (+ .meta)       PPU 128, ozel pivot (pivots.json), Bilinear, sikistirmasiz
@@ -23,6 +23,8 @@ import shutil
 import sys
 
 PARTS = ["floor_tile", "wall_left_seg", "wall_right_seg", "wall_left_end", "wall_right_end", "corner_inner"]
+# Kapi boslugu parcalari: PNG + pivots.json yazilir. SurfaceStyleSet alani #201'de eklenince FIELD_FOR_PART'a girer.
+DOOR_PARTS = ["wall_left_door", "wall_right_door"]
 # SurfaceStyleSet alan adi (C#) <- dosya koku
 FIELD_FOR_PART = {
     "floor_tile": "FloorTile",
@@ -31,6 +33,8 @@ FIELD_FOR_PART = {
     "wall_left_end": "WallLeftEnd",
     "wall_right_end": "WallRightEnd",
     "corner_inner": "CornerInner",
+    "wall_left_door": "WallLeftDoor",
+    "wall_right_door": "WallRightDoor",
 }
 DISPLAY_NAMES = {"warm_wood": "Warm Wood", "dark_slate": "Dark Slate", "mint_teal": "Mint Teal"}
 STYLES = ["warm_wood", "dark_slate", "mint_teal"]
@@ -234,14 +238,15 @@ def main(argv):
     ap.add_argument("--kit", required=True, help="build_grid_kit.py --out klasoru")
     ap.add_argument("--project", default=".", help="Unity proje koku (Assets'in ustu)")
     ap.add_argument("--png-only", action="store_true",
-                    help="yalniz PNG'leri guncelle (.meta/.asset/pivots.json'a dokunma): Unity'nin .meta'ya ekledigi sprite "
-                         "tablosunu korur; GUID/pivot degismeyen yeniden uretimler icin")
+                    help="yalniz PNG'leri ve pivots.json'i guncelle (.meta/.asset'e dokunma): Unity'nin .meta'ya ekledigi "
+                         "sprite tablosunu korur; GUID/pivot degismeyen yeniden uretimler icin. Yeni kapi parcalarinin "
+                         ".meta'sini Unity uretir")
     args = ap.parse_args(argv)
 
     with open(os.path.join(args.kit, "pivots.json"), encoding="utf-8") as f:
         contract = json.load(f)
     pieces = contract["pieces"]
-    for p in PARTS:
+    for p in PARTS + DOOR_PARTS:
         if p not in pieces:
             print("pivots.json'da parca yok: " + p, file=sys.stderr)
             return 1
@@ -250,14 +255,15 @@ def main(argv):
     if args.png_only:
         n = 0
         for style in STYLES:
-            for part in PARTS:
+            for part in PARTS + DOOR_PARTS:
                 dst = os.path.join(root, ART_ROOT, style, part + ".png")
-                if not os.path.exists(dst + ".meta"):
+                if part in PARTS and not os.path.exists(dst + ".meta"):
                     print("--png-only: .meta yok, once tam yazim yapin: " + dst, file=sys.stderr)
                     return 1
                 shutil.copyfile(os.path.join(args.kit, style, part + ".png"), dst)
                 n += 1
-        print("tamam (png-only): %d PNG" % n)
+        shutil.copyfile(os.path.join(args.kit, "pivots.json"), os.path.join(root, ART_ROOT, "pivots.json"))
+        print("tamam (png-only): %d PNG + pivots.json" % n)
         return 0
     art = os.path.join(root, ART_ROOT)
     so = os.path.join(root, SO_ROOT)
@@ -276,7 +282,7 @@ def main(argv):
         os.makedirs(sdir, exist_ok=True)
         write(sdir + ".meta", FOLDER_META.format(guid=guid_for("folder|Art/GridKit/" + style)))
         sprite_lines = []
-        for part in PARTS:
+        for part in PARTS + DOOR_PARTS:
             src = os.path.join(args.kit, style, part + ".png")
             dst = os.path.join(sdir, part + ".png")
             shutil.copyfile(src, dst)
@@ -285,7 +291,8 @@ def main(argv):
             pxp, pyp = pieces[part]["pivot_px_from_top_left"]
             px, py = pxp / float(w), (h - pyp) / float(h)
             write(dst + ".meta", PNG_META.format(guid=png_guid(style, part), px=num(px), py=num(py)))
-            sprite_lines.append("  %s: {fileID: 21300000, guid: %s, type: 3}\n" % (FIELD_FOR_PART[part], png_guid(style, part)))
+            if part in FIELD_FOR_PART:
+                sprite_lines.append("  %s: {fileID: 21300000, guid: %s, type: 3}\n" % (FIELD_FOR_PART[part], png_guid(style, part)))
         asset = ASSET_YAML.format(
             script_guid=guid_for(SCRIPT_GUID_KEY),
             style=style,
@@ -295,7 +302,7 @@ def main(argv):
         write(os.path.join(so, style + ".asset"), asset)
         write(os.path.join(so, style + ".asset.meta"), NATIVE_META.format(guid=guid_for("asset|" + style)))
 
-    print("tamam: %d stil, %d parca" % (len(STYLES), len(PARTS)))
+    print("tamam: %d stil, %d parca" % (len(STYLES), len(PARTS + DOOR_PARTS)))
     return 0
 
 

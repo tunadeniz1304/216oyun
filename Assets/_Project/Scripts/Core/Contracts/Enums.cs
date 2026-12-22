@@ -77,7 +77,9 @@ namespace HouseEdge.Core.Contracts
         None = 0,
         HiLo = 1,
         StreetCraps = 2,
+        [System.Obsolete("D-29: sokak/hile kaldirildi; deger eski kayit ve asset uyumlulugu icin ayrilmistir.")]
         ShellGame = 3,
+        [System.Obsolete("D-29: sokak/hile kaldirildi; deger eski kayit ve asset uyumlulugu icin ayrilmistir.")]
         HighCard = 4,
         Slot = 5,
         Wheel = 6,
@@ -151,6 +153,7 @@ namespace HouseEdge.Core.Contracts
     {
         Bank = 0,
         LoanShark = 1,
+        [System.Obsolete("D-29: sokak/hile kaldirildi; deger eski kayit ve asset uyumlulugu icin ayrilmistir.")]
         IOU = 2
     }
 
@@ -304,20 +307,13 @@ namespace HouseEdge.Core.Contracts
         Clubs = 3
     }
 
+    [System.Obsolete("D-29: sokak/hile kaldirildi; deger eski kayit ve asset uyumlulugu icin ayrilmistir.")]
     public enum ReflexKind
     {
         TimingBar = 0,
         TimingStopwatch = 1,
         SequenceKeys = 2,
         ReflexWindow = 3
-    }
-
-    public enum ReflexGrade
-    {
-        Perfect = 0,
-        Good = 1,
-        Poor = 2,
-        Miss = 3
     }
 
     public static class SceneNames

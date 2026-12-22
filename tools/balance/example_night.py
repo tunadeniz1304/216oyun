@@ -7,9 +7,15 @@ paketindeki (mekan + ilk masa) tek masadir. MASTER'daki eski ornek gece
 guncel sabitlerle ayni hesabi adim adim yazar ve net karin $20-$60
 araliginda oldugunu gosterir.
 
-Calistirma: python tools/balance/example_night.py
+Calistirma: python -I tools/balance/example_night.py
 """
-import balance_config as cfg
+import os
+import sys
+
+# python -I (isolated) betik klasorunu sys.path'e eklemez; balance_config yanindadir.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import balance_config as cfg  # noqa: E402
 
 
 def main():

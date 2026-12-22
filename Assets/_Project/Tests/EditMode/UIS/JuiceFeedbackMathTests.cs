@@ -152,6 +152,68 @@ namespace HouseEdge.Tests
             Assert.IsTrue(PanelTweenMath.IsFocusBlockedByCanvasGroup(0f, true, false, true));
         }
 
+        // ---------------------------------------------------------------- nakit sayacı
+
+        [Test]
+        public void CashCountStartsAtOldValueAndEndsExactlyAtTarget()
+        {
+            float duration = HudTextFormatter.CashRollDuration;
+            Assert.AreEqual(100, NumericPopMath.CountAt(100, 1337, 0f, duration, false));
+            Assert.AreEqual(1337, NumericPopMath.CountAt(100, 1337, duration, duration, false));
+            Assert.AreEqual(1337, NumericPopMath.CountAt(100, 1337, duration * 3f, duration, false));
+            Assert.AreEqual(1337, NumericPopMath.CountAt(100, 1337, 0f, 0f, false));
+        }
+
+        [Test]
+        public void CashCountIsMonotonicForGainAndLoss()
+        {
+            float duration = HudTextFormatter.CashBigRollDuration;
+            int previousGain = 200;
+            int previousLoss = 1200;
+            for (int i = 0; i <= 120; i++)
+            {
+                float elapsed = duration * i / 120f;
+                int gain = NumericPopMath.CountAt(200, 1200, elapsed, duration, false);
+                int loss = NumericPopMath.CountAt(1200, 200, elapsed, duration, false);
+                Assert.GreaterOrEqual(gain, previousGain, "Artışta sayaç geri gitmemeli.");
+                Assert.LessOrEqual(gain, 1200);
+                Assert.LessOrEqual(loss, previousLoss, "Azalışta sayaç geri gitmemeli.");
+                Assert.GreaterOrEqual(loss, 200);
+                previousGain = gain;
+                previousLoss = loss;
+            }
+            Assert.AreEqual(1200, previousGain);
+            Assert.AreEqual(200, previousLoss);
+        }
+
+        [Test]
+        public void CashCountShowsTargetOnFirstFrameWithReduceMotion()
+        {
+            float duration = HudTextFormatter.CashRollDuration;
+            Assert.AreEqual(900, NumericPopMath.CountAt(100, 900, 0f, duration, true));
+            Assert.AreEqual(100, NumericPopMath.CountAt(900, 100, 0f, duration, true));
+        }
+
+        [Test]
+        public void CashCountContinuesFromShownValueWhenNewTargetArrives()
+        {
+            float duration = HudTextFormatter.CashRollDuration;
+            int shown = NumericPopMath.CountAt(0, 1000, duration * 0.3f, duration, false);
+            Assert.Greater(shown, 0);
+            Assert.Less(shown, 1000);
+            // Para azaldı: yeni sayım ekrandaki değerden başlar, sıçramaz.
+            Assert.AreEqual(shown, NumericPopMath.CountAt(shown, 100, 0f, duration, false));
+            Assert.AreEqual(100, NumericPopMath.CountAt(shown, 100, duration, duration, false));
+        }
+
+        [Test]
+        public void CashCountDoesNotRestartForSameTarget()
+        {
+            Assert.IsTrue(NumericPopMath.IsSameCount(true, 500, 500));
+            Assert.IsFalse(NumericPopMath.IsSameCount(true, 500, 600));
+            Assert.IsFalse(NumericPopMath.IsSameCount(false, 500, 500));
+        }
+
         // ---------------------------------------------------------------- ekran
 
         [Test]

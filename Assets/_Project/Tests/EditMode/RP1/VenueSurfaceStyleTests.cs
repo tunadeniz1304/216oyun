@@ -51,6 +51,8 @@ namespace HouseEdge.Tests.RP1
                 (VenueGridKitPieceKind.WallLeftEnd, "wall_left_end"),
                 (VenueGridKitPieceKind.WallRightEnd, "wall_right_end"),
                 (VenueGridKitPieceKind.CornerInner, "corner_inner"),
+                (VenueGridKitPieceKind.WallLeftDoor, "wall_left_door"),
+                (VenueGridKitPieceKind.WallRightDoor, "wall_right_door"),
             };
             foreach (string style in VenueSurfaceStyles.KnownStyleIds)
                 foreach (var (kind, part) in expected)

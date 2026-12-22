@@ -167,6 +167,71 @@ namespace HouseEdge.Tests.WP8
             }
         }
 
+        // HE-29: GridKit bayrağı açıkken rota kapı eşiğinden (GridKit kapı parçasının pivotu)
+        // başlar; kalan noktalar eski rota, kapalıyken rota hücre merkezinden başlar.
+        [TestCase(false, 5, 0)]
+        [TestCase(true, 0, 3)]
+        public void Routes_GridKitThreshold_StartsAtDoorPiece_AndKeepsLegacyRoute(bool leftDoor, int doorX, int doorY)
+        {
+            var snapshot = RouteSnapshot(VenueTier.Tier1);
+            RoomInstanceState hall = snapshot.Venue.Rooms[0];
+            hall.GridHeight = 10;
+            if (leftDoor)
+                for (int x = 0; x < hall.GridWidth; x++)
+                    hall.BlockedCells.Add(new GridCellState { X = x, Y = 0 });
+
+            VenueOpeningPlan door = DrawnMainDoor(snapshot.Venue, VenueTier.Tier1);
+            Assert.AreEqual((leftDoor, doorX, doorY), (door.Left, door.CellX, door.CellY), "önkoşul: kapı hücresi");
+            IsoWorldPosition center = IsometricGridMath.GridCellCenterToWorld(door.CellX, door.CellY);
+            VenueGridKitPieceSpec piece = VenueGridKitMetrics.Get(
+                door.Left ? VenueGridKitPieceKind.WallLeftDoor : VenueGridKitPieceKind.WallRightDoor);
+            var threshold = new IsoWorldPosition(center.X + piece.OffsetX, center.Y + piece.OffsetY);
+            IsoWorldPosition openingThreshold = VenueCrowdPlanner.OpeningThreshold(door);
+            Assert.AreEqual(threshold.X, openingThreshold.X, 1e-5f);
+            Assert.AreEqual(threshold.Y, openingThreshold.Y, 1e-5f);
+
+            VenueCrowdPlan legacy = VenueCrowdPlanner.BuildPlan(snapshot, 6, 1, true);
+            VenueCrowdPlan gridKit = VenueCrowdPlanner.BuildPlan(snapshot, 6, 1, true, confineStaffToRooms: true);
+            Assert.AreEqual(6, legacy.Customers.Count, "önkoşul: müşteri rotası var");
+            Assert.AreEqual(legacy.Customers.Count, gridKit.Customers.Count);
+            Assert.AreEqual(center.X, legacy.DoorX);
+            Assert.AreEqual(center.Y, legacy.DoorY);
+            Assert.AreEqual(legacy.DoorX, gridKit.DoorX);
+            Assert.AreEqual(legacy.DoorY, gridKit.DoorY);
+            for (int i = 0; i < legacy.Customers.Count; i++)
+            {
+                IsoWorldPosition[] before = legacy.Customers[i].Route;
+                IsoWorldPosition[] after = gridKit.Customers[i].Route;
+                Assert.AreEqual(center.X, before[0].X, 1e-5f, "bayrak kapalı: rota hücre merkezinden başlar");
+                Assert.AreEqual(center.Y, before[0].Y, 1e-5f, "bayrak kapalı: rota hücre merkezinden başlar");
+                Assert.AreEqual(before.Length + 1, after.Length, "yalnız eşik noktası eklenir");
+                Assert.AreEqual(threshold.X, after[0].X, 1e-5f, "Route[0] GridKit kapı parçasının konumu");
+                Assert.AreEqual(threshold.Y, after[0].Y, 1e-5f, "Route[0] GridKit kapı parçasının konumu");
+                for (int p = 0; p < before.Length; p++)
+                {
+                    Assert.AreEqual(before[p].X, after[p + 1].X, 0f, "kalan rota eskisiyle aynı");
+                    Assert.AreEqual(before[p].Y, after[p + 1].Y, 0f, "kalan rota eskisiyle aynı");
+                }
+            }
+        }
+
+        [TestCase(false, 5, 0)]
+        [TestCase(true, 0, 3)]
+        public void OpeningThreshold_MatchesGridKitDoorPieceOffset(bool leftDoor, int doorX, int doorY)
+        {
+            var door = new VenueOpeningPlan
+            {
+                Room = RoomKind.MainHall, Kind = VenueOpeningKind.Door,
+                Left = leftDoor, CellX = doorX, CellY = doorY
+            };
+            IsoWorldPosition center = IsometricGridMath.GridCellCenterToWorld(doorX, doorY);
+            VenueGridKitPieceSpec piece = VenueGridKitMetrics.Get(
+                leftDoor ? VenueGridKitPieceKind.WallLeftDoor : VenueGridKitPieceKind.WallRightDoor);
+            IsoWorldPosition threshold = VenueCrowdPlanner.OpeningThreshold(door);
+            Assert.AreEqual(center.X + piece.OffsetX, threshold.X, 1e-5f);
+            Assert.AreEqual(center.Y + piece.OffsetY, threshold.Y, 1e-5f);
+        }
+
         // TECH1-ROUTE-01 alternatifli durum: kapı ya da iç eşiği eşyayla kapalı.
         [TestCase(VenueTier.Tier1, 0)]
         [TestCase(VenueTier.Tier1, 1)]

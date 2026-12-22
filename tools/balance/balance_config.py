@@ -9,7 +9,7 @@ ayni camelCase anahtar adlariyla tasinir.
 
 # ---------------------------------------------------------------- genel
 totalNights = 60
-startingCash = 200
+startingCash = 3000  # D-29: sehir haritasindan, mekansiz baslangic
 startingReputation = 20
 startingHeat = 0
 startingCustomerTrust = 50
@@ -100,6 +100,7 @@ ITEMS = {
                       handleFactor=1.8, houseEdgeDefault=0.05,
                       requiresDealer=True, breakable=False, minTier=1,
                       footprint="2x2"),
+    # D-30 C: 1. basamakta yalniz Hi-Lo ve barbut; slot ve carkifelek 2. basamakta.
     # BAL18-07 ROI: Barbut $300->$1.200 ve handle 2,2->1,6; Slot $800/$15->$1.000/$45;
     # Cark $1.000->$2.200 (handle 3,6 kalir) (T1 geri odeme 6-12 gece bandi).
     "streetCrapsTable": dict(price=1200, nightlyOperatingCost=0, capacity=6,
@@ -110,12 +111,12 @@ ITEMS = {
     "slotMachine": dict(price=1000, nightlyOperatingCost=45, capacity=1,
                         attraction=2, comfort=0, security=0, privacy=0,
                         handleFactor=7.5, houseEdgeDefault=0.10,
-                        requiresDealer=False, breakable=True, minTier=1,
+                        requiresDealer=False, breakable=True, minTier=2,
                         footprint="1x1"),
     "wheelOfFortune": dict(price=2200, nightlyOperatingCost=5, capacity=4,
                            attraction=3, comfort=0, security=0, privacy=0,
                            handleFactor=3.6, houseEdgeDefault=0.10,
-                           requiresDealer=False, breakable=True, minTier=1,
+                           requiresDealer=False, breakable=True, minTier=2,
                            footprint="2x2"),
     "rouletteTable": dict(price=3000, nightlyOperatingCost=0, capacity=6,
                           attraction=6, comfort=0, security=0, privacy=0,
@@ -243,7 +244,6 @@ ROOMS = {
 }
 
 RENOVATIONS = {
-    "trashPile": dict(costPerPile=30, minTier=1),  # aralik $20-$50
     "wallRepair": dict(cost=300, comfort=5, minTier=1),
     "flooring": dict(cost=400, attraction=4, minTier=1),
     "electrical": dict(cost=600, minTier=1),  # 2 makine sinirini kaldirir
@@ -349,39 +349,7 @@ passiveVenueHeatFraction = 0.5  # taban isi artisi eski mekanda yari hizda
 passiveVenueReputationEffect = 0.0
 relocationHeatHalving = 0.5
 
-# -------------------------------------------------------------- sokak fazi
-# Basitlestirilmis sokak hilesi parametreleri (bkz BALANCE.md bolum 3)
-streetHandsPerNight = 12
-streetMaxHandsPerGame = 4  # Unity StreetGameRules.MaxHandsPerGamePerNight
-cityMapUnlockCash = 500
-streetBetFractionOfBankroll = 0.15
-streetBetMin = 10
-streetBetMax = 400
-streetBetPerCoolPoint = 50  # Unity StreetGameRules.BetPerCoolPoint / BalanceConfigData.StreetBetPerCoolPoint
-streetCheatSuccessChance = 0.72
-streetCheatCatchChancePerAttempt = 0.04
-streetCatchPenaltyStakeFraction = 0.25  # BAL18-04: ana paranin %25'i (MASTER %5)
-# D-28 + BAL18-01: sokak Hi-Lo varyanti 2 adim tavanli; adim kenari 1 - sqrt(1,05)
-# (tek adim ~%102,47, iki adim tam %105; eski sinirsiz zincirde (1,05)^k idi).
-streetHiLoHouseEdge = 1.0 - (1.05 ** 0.5)
-streetHiLoMaxSteps = 2               # HiLoSession street_standard zorunlu Cash Out
-streetHighCardHouseEdge = -0.05      # yuksek kart; beraberlik iadesiyle RTP %105
-streetShellPayoutMultiplier = 3.15   # uc kagit odemesi; RTP 3,15/3 = %105
-streetCrapsSevenRefundFraction = 1.0  # sokak barbutunda yedide bahis tam iade (RTP %100)
-# BAL18-03: kademeli Necmi odemesi: el basina $5, 6 elde tavan $30 (4 el=$20).
-streetNightStipendCash = 30          # D-28: Necmi'nin ufak isleri tavan tutari
-streetNightStipendMinHands = 6       # tavan icin el sayisi (kademeli: tutar*min(el,6)/6)
-streetVenueReadyCash = 3000  # BAL18-12 acik: barbut $300->$1200 sonrasi esik yeniden hesaplanmali
-# Sokak oyunlari bazinda hile zamanlamasi basarisi ve basarili hile basina
-# yakalanma sansi (onerilen baslangic degerleri; tempo simulasyonu Hi-Lo'yu kullanir)
-streetCheatSuccessByGame = {"hiLo": 0.72, "streetCraps": 0.75,
-                            "threeCard": 0.60, "highCardFlip": 0.80}
-streetCheatCatchChanceByGame = {"hiLo": 0.040, "streetCraps": 0.030,
-                                "threeCard": 0.065, "highCardFlip": 0.025}
-# BAL18-04: Shell gibi yuksek odemeli hilede yakalanma kazanc carpariyla olceklenir:
-# 1 + (3,15 - 2) / 4 = 1,2875 (StreetNightCalculator.ShellPayoutRiskScale).
-streetCatchShellPayoutScale = 1.2875
-openingTrashPilesByTier = {1: 4, 2: 2, 3: 0}
+# -------------------------------------------- makineler ve varsayilan personel
 machineItemKeys = ("slotMachine", "wheelOfFortune", "crashMachine",
                    "minesMachine", "videoPokerMachine")
 machineLimitWithoutElectrical = 2

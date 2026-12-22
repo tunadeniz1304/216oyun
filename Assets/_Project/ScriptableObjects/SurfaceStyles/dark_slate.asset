@@ -20,3 +20,5 @@ MonoBehaviour:
   WallLeftEnd: {fileID: 21300000, guid: e36152724da8690f76653a8b4a766729, type: 3}
   WallRightEnd: {fileID: 21300000, guid: 629d692dd77eb18314f3b10d4395c33c, type: 3}
   CornerInner: {fileID: 21300000, guid: f2807c7bc8f7e2cf71cc87043ec1a5ac, type: 3}
+  WallLeftDoor: {fileID: 21300000, guid: 7840c0e16117b0927a1742b3b08f5ffb, type: 3}
+  WallRightDoor: {fileID: 21300000, guid: dd0d6d20b0c1f5b4f2f9767a96d27d36, type: 3}

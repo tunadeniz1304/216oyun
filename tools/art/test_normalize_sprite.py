@@ -355,6 +355,41 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertFalse(out.exists())
 
+    def test_rule_option_changes_output_and_is_reported(self):
+        raw = self.root / "one"
+        raw.mkdir()
+        draw_object(box=(134, 284, 634, 484)).save(raw / "itm_b_a.png")                  # 2x2 low, width-limited
+        self.manifest["defaults"]["pivot_depth"] = 0.75
+        self.mpath.write_text(json.dumps(self.manifest), encoding="utf-8")
+        widths = {}
+        for fill in ("0.70", "0.80", "0.90"):
+            out = self.root / ("fill" + fill)
+            code = cli(["--in", str(raw), "--manifest", str(self.mpath), "--out", str(out),
+                        "--rule", "floor_width_fill=" + fill, "--rule", "pivot_depth=0.5"])
+            self.assertEqual(code, 0)
+            rep = json.loads((out / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(rep["rules"]["floor_width_fill"], float(fill))
+            self.assertEqual(rep["approval"]["pending_defaults"]["floor_width_fill"], float(fill))
+            res = rep["results"][0]
+            self.assertAlmostEqual(res["out_bbox_size"][0], 4 * 64 * float(fill), delta=1.5)
+            self.assertEqual(res["pivot_depth"], 0.5)                     # rule beats manifest "defaults"
+            widths[fill] = res["out_bbox_size"][0]
+        self.assertLess(widths["0.70"], widths["0.80"])
+        self.assertLess(widths["0.80"], widths["0.90"])
+        self.assertEqual(ns.DEFAULT_RULES, RULES)                         # defaults not modified
+
+    def test_rule_option_invalid_values_exit_code_2(self):
+        for bad in ("floor_width_fill", "bogus=1", "floor_width_fill=abc", "floor_width_fill=0",
+                    "floor_width_fill=nan", "canvas=512.5", "pivot_depth=1.5", "legacy_code_scale=1",
+                    "bg_flat_fraction=0.5"):
+            out = self.root / "bad"
+            code = cli(["--in", str(self.root / "raw"), "--manifest", str(self.mpath), "--out", str(out),
+                        "--rule", bad])
+            self.assertEqual(code, 2, bad)
+            self.assertFalse(out.exists(), bad)
+        self.assertEqual(cli(["--in", str(self.root / "raw"), "--manifest", str(self.mpath), "--out",
+                              str(self.root / "bad"), "--rule", "canvas=512", "--rule", "canvas=256"]), 2)
+
     def test_bad_manifest_exit_code_2(self):
         bad = self.root / "bad.json"
         bad.write_text('{"schema": 7}', encoding="utf-8")

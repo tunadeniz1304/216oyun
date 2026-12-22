@@ -6,24 +6,6 @@ using NUnit.Framework;
 namespace HouseEdge.Tests.WP3
 {
     [TestFixture]
-    public class ReflexTests
-    {
-        private static ReflexChallengeConfig TimingConfig(ReflexKind kind)
-        {
-            return new ReflexChallengeConfig
-            {
-                Kind = kind,
-                TargetSeconds = 2.0f,
-                PerfectWindowSeconds = 0.05f,
-                GoodWindowSeconds = 0.20f,
-                SequenceLength = 4,
-                Difficulty = 0.5f
-            };
-        }
-
-    }
-
-    [TestFixture]
     public class FactoryAndOddsTests
     {
         private readonly MiniGameFactory _factory = new MiniGameFactory();
@@ -48,7 +30,9 @@ namespace HouseEdge.Tests.WP3
         {
             // Wave-2 venue games (craps table, wheel, crash, mines, video poker) joined the factory in
             // WP3b; None and the D-29 removed street kinds (enum values kept for save/asset compat) stay unsupported.
+#pragma warning disable 618 // D-29: korunan enum degerleri burada negatif (desteklenmeyen tur) testinde kullanilir.
             foreach (GameKind kind in new[] { GameKind.None, GameKind.ShellGame, GameKind.HighCard })
+#pragma warning restore 618
             {
                 Assert.That(_factory.CreateSession(kind, null), Is.Null, kind.ToString());
                 Assert.That(_factory.GetOddsModel(kind, null), Is.Null, kind.ToString());

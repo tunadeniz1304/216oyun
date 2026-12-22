@@ -1878,6 +1878,7 @@ GameObject:
   - component: {fileID: 2833399991473909609}
   - component: {fileID: 7685614061029933496}
   - component: {fileID: 79636562359813285}
+  - component: {fileID: 5586133653024666952}
   m_Layer: 0
   m_Name: RandomizeButton
   m_TagString: Untagged
@@ -2825,6 +2826,7 @@ GameObject:
   - component: {fileID: 5716179215849465686}
   - component: {fileID: 1674727353855765233}
   - component: {fileID: 7936883797043082310}
+  - component: {fileID: 7127662261613061975}
   m_Layer: 0
   m_Name: SkinToneSwatch0
   m_TagString: Untagged
@@ -3542,6 +3544,7 @@ GameObject:
   - component: {fileID: 640203313791050264}
   - component: {fileID: 6171413491336536741}
   - component: {fileID: 7710161841269480445}
+  - component: {fileID: 2095187202035063566}
   m_Layer: 0
   m_Name: CharismaMinusButton
   m_TagString: Untagged
@@ -5204,6 +5207,7 @@ GameObject:
   - component: {fileID: 6038034499514111905}
   - component: {fileID: 7039205143243194586}
   - component: {fileID: 6349506767401440510}
+  - component: {fileID: 4624985406443416399}
   m_Layer: 0
   m_Name: FaceNextButton
   m_TagString: Untagged
@@ -6797,6 +6801,7 @@ GameObject:
   - component: {fileID: 9130720100183527132}
   - component: {fileID: 3631610383109067569}
   - component: {fileID: 4000511467553001593}
+  - component: {fileID: 5979954125543462602}
   m_Layer: 0
   m_Name: SkinToneSwatch1
   m_TagString: Untagged
@@ -8411,6 +8416,7 @@ GameObject:
   - component: {fileID: 8786913439050872348}
   - component: {fileID: 6164057217935212203}
   - component: {fileID: 6931003546989465166}
+  - component: {fileID: 2739734974394703851}
   m_Layer: 0
   m_Name: HairNextButton
   m_TagString: Untagged
@@ -9220,6 +9226,7 @@ GameObject:
   - component: {fileID: 3800416086014211819}
   - component: {fileID: 5356837201937014347}
   - component: {fileID: 8590886990109552593}
+  - component: {fileID: 3692106092117052929}
   m_Layer: 0
   m_Name: OriginCard2
   m_TagString: Untagged
@@ -11368,6 +11375,7 @@ GameObject:
   - component: {fileID: 938201291906847680}
   - component: {fileID: 5950089358561163663}
   - component: {fileID: 159606995353468834}
+  - component: {fileID: 762164588385000354}
   m_Layer: 0
   m_Name: SkinPrevButton
   m_TagString: Untagged
@@ -12578,6 +12586,7 @@ GameObject:
   - component: {fileID: 20856474323009372}
   - component: {fileID: 2631325901777299793}
   - component: {fileID: 1145082762098792651}
+  - component: {fileID: 894846305716733423}
   m_Layer: 0
   m_Name: StreetSmartsMinusButton
   m_TagString: Untagged
@@ -13807,6 +13816,7 @@ GameObject:
   - component: {fileID: 1721424161155234146}
   - component: {fileID: 8629364694406154199}
   - component: {fileID: 1574277031648684782}
+  - component: {fileID: 4845384992924213007}
   m_Layer: 0
   m_Name: OriginCard0
   m_TagString: Untagged
@@ -14497,6 +14507,7 @@ GameObject:
   - component: {fileID: 6260390072256482125}
   - component: {fileID: 7427149576377385924}
   - component: {fileID: 4425734294397356455}
+  - component: {fileID: 1024986971910365057}
   m_Layer: 0
   m_Name: ConfirmButton
   m_TagString: Untagged
@@ -15341,6 +15352,7 @@ GameObject:
   - component: {fileID: 4552226519562547082}
   - component: {fileID: 2246812845621785047}
   - component: {fileID: 6730879519423924314}
+  - component: {fileID: 5321491711686990413}
   m_Layer: 0
   m_Name: NextButton
   m_TagString: Untagged
@@ -15476,6 +15488,7 @@ GameObject:
   - component: {fileID: 8019118494373866108}
   - component: {fileID: 4782658101589647934}
   - component: {fileID: 648660714952045229}
+  - component: {fileID: 1218125706606402431}
   m_Layer: 0
   m_Name: CoolPlusButton
   m_TagString: Untagged
@@ -15611,6 +15624,7 @@ GameObject:
   - component: {fileID: 6177871343367728679}
   - component: {fileID: 7295725962430102487}
   - component: {fileID: 8475643161851797134}
+  - component: {fileID: 401547014164058475}
   m_Layer: 0
   m_Name: CharismaPlusButton
   m_TagString: Untagged
@@ -16037,6 +16051,7 @@ GameObject:
   - component: {fileID: 7567251766134146274}
   - component: {fileID: 903341975082680654}
   - component: {fileID: 3779837861421274234}
+  - component: {fileID: 1520659501409443026}
   m_Layer: 0
   m_Name: GenderMaleButton
   m_TagString: Untagged
@@ -17308,6 +17323,7 @@ GameObject:
   - component: {fileID: 7462229441596100986}
   - component: {fileID: 6227025300981462190}
   - component: {fileID: 9087776641803079116}
+  - component: {fileID: 2734535140544310940}
   m_Layer: 0
   m_Name: CancelButton
   m_TagString: Untagged
@@ -17661,6 +17677,7 @@ GameObject:
   - component: {fileID: 8184198908808694046}
   - component: {fileID: 6225273578983269628}
   - component: {fileID: 91500461347937376}
+  - component: {fileID: 476240922172992009}
   m_Layer: 0
   m_Name: FacePrevButton
   m_TagString: Untagged
@@ -17917,6 +17934,7 @@ GameObject:
   - component: {fileID: 1341742900686742380}
   - component: {fileID: 1491958803656188249}
   - component: {fileID: 7758332256319824526}
+  - component: {fileID: 2350097049510658145}
   m_Layer: 0
   m_Name: HairPrevButton
   m_TagString: Untagged
@@ -19111,6 +19129,7 @@ GameObject:
   - component: {fileID: 9137828611687013955}
   - component: {fileID: 7314312515517875378}
   - component: {fileID: 2429907837867222399}
+  - component: {fileID: 5445873340840647500}
   m_Layer: 0
   m_Name: SkinNextButton
   m_TagString: Untagged
@@ -20482,6 +20501,7 @@ GameObject:
   - component: {fileID: 2753059244832182206}
   - component: {fileID: 3360466811274357327}
   - component: {fileID: 2732946822583608731}
+  - component: {fileID: 8877809469810556829}
   m_Layer: 0
   m_Name: OriginCard1
   m_TagString: Untagged
@@ -21179,6 +21199,7 @@ GameObject:
   - component: {fileID: 7756509324461897833}
   - component: {fileID: 1100379905474917134}
   - component: {fileID: 7630287911172131336}
+  - component: {fileID: 1853626808895135373}
   m_Layer: 0
   m_Name: BackButton
   m_TagString: Untagged
@@ -22141,6 +22162,7 @@ GameObject:
   - component: {fileID: 7294483760397464777}
   - component: {fileID: 5630514775499657547}
   - component: {fileID: 8398034112106906403}
+  - component: {fileID: 6819754044357792875}
   m_Layer: 0
   m_Name: CoolMinusButton
   m_TagString: Untagged
@@ -23277,6 +23299,7 @@ GameObject:
   - component: {fileID: 5421587021425462398}
   - component: {fileID: 4489087044213541668}
   - component: {fileID: 5616531938800584438}
+  - component: {fileID: 535381038089500904}
   m_Layer: 0
   m_Name: StreetSmartsPlusButton
   m_TagString: Untagged
@@ -23905,6 +23928,7 @@ GameObject:
   - component: {fileID: 428314706380898016}
   - component: {fileID: 8886527437390205638}
   - component: {fileID: 1220829763228066163}
+  - component: {fileID: 4869158006189332257}
   m_Layer: 0
   m_Name: GenderFemaleButton
   m_TagString: Untagged
@@ -24117,6 +24141,7 @@ GameObject:
   - component: {fileID: 2354154251944296497}
   - component: {fileID: 6718998803610066991}
   - component: {fileID: 6499665382519798853}
+  - component: {fileID: 2031472929725825977}
   m_Layer: 0
   m_Name: SkinToneSwatch2
   m_TagString: Untagged
@@ -24775,6 +24800,7 @@ GameObject:
   - component: {fileID: 859594546534429751}
   - component: {fileID: 1020357501679511484}
   - component: {fileID: 4300771067454967473}
+  - component: {fileID: 7376025834526138968}
   m_Layer: 0
   m_Name: OutfitNextButton
   m_TagString: Untagged
@@ -25976,6 +26002,7 @@ GameObject:
   - component: {fileID: 6287494739744045220}
   - component: {fileID: 3913734377640198714}
   - component: {fileID: 7401681387095710698}
+  - component: {fileID: 1212705598421038108}
   m_Layer: 0
   m_Name: OutfitPrevButton
   m_TagString: Untagged
@@ -26432,3 +26459,354 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &4624985406443416399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1716044902024718529}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &476240922172992009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6204627155590528662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &2739734974394703851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3065525735143241296}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &2350097049510658145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6284946292678474735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &7376025834526138968
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8631463789664221315}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &1212705598421038108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9107033349815599955}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &5445873340840647500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6665187898864487922}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &762164588385000354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3902687302052605309}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &7127662261613061975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 966792081885777071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &5979954125543462602
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2409473837001944705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &2031472929725825977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8429572334541330475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &4869158006189332257
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8357486323707493502}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &1520659501409443026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5570869997128054421}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &1853626808895135373
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7410851789836454027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &2734535140544310940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5994674501401260793}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &1024986971910365057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4968387431173772231}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &5321491711686990413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5260987554708797688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &2095187202035063566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1213257705136155583}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &401547014164058475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5307388202626357557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &6819754044357792875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7773244165182115484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &1218125706606402431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5281698612733800834}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &894846305716733423
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4354630293832532448}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &535381038089500904
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8187074037691894694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &4845384992924213007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4807604518836212133}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &8877809469810556829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7136201202912189905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &3692106092117052929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3427632747997039943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &5586133653024666952
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 506302526237338667}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05

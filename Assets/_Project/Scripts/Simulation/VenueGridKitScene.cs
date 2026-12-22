@@ -11,8 +11,9 @@ namespace HouseEdge.Simulation
     /// <para>
     /// Kapsam (Aşama 1): yalnız 1. basamak ve yalnız ana salonun sahip olunduğu durum (tek dikdörtgen
     /// oda). Başka bir oda satın alınmışsa ya da stil sprite'ları eksikse renderer eski yola düşer
-    /// (boş/yarım oda göstermez). Kabuk odalar ve kapı/pencere GridKit'te çizilmez; kapının mantıksal
-    /// hücresi (<c>VenueCrowdPlanner.BuildOpenings</c>) müşteri rotası için aynen kalır.
+    /// (boş/yarım oda göstermez). Ana salon kapısı, dışarıdan verilen hücrede kapı segmentiyle çizilir
+    /// (hücre <c>VenueCrowdPlanner.BuildOpenings</c> + <c>TryGetEntrance</c> sonucundan gelir).
+    /// Kabuk odalar, pencere ve başka oda türleri GridKit'te çizilmez.
     /// </para>
     /// </summary>
     public static class VenueGridKitScene
@@ -62,7 +63,7 @@ namespace HouseEdge.Simulation
             return hasMain;
         }
 
-        /// <summary>Stil parçalarının hepsi (6) sprite'a sahipse true; eksikse eski yola düşülür.</summary>
+        /// <summary>Stil parçalarının hepsi (8) sprite'a sahipse true; eksikse eski yola düşülür.</summary>
         public static bool SpritesReady(Func<VenueGridKitPieceKind, bool> hasSprite)
         {
             if (hasSprite == null) return false;
@@ -135,10 +136,20 @@ namespace HouseEdge.Simulation
             return ComputeFraming(tier, new[] { room }, aspect, panelOpen);
         }
 
-        /// <summary>Planlayıcı çıktısı: tek oda, çözülmüş stil.</summary>
+        /// <summary>Planlayıcı çıktısı: tek oda, çözülmüş stil; varsayılan ana salon kapısı.</summary>
         public static List<VenueGridKitPiece> PlanRoom(RoomLayout room, string styleId)
         {
             return VenueGridKitPlanner.Plan(room, styleId);
+        }
+
+        /// <summary>
+        /// Planlayıcı çıktısı: tek oda, çözülmüş stil; kapı hücresi dışarıdan verilir
+        /// (<c>VenueCrowdPlanner.BuildOpenings</c> + <c>VenueLayoutDefaults.TryGetEntrance</c>).
+        /// <paramref name="door"/> null ise kapı segmenti çizilmez.
+        /// </summary>
+        public static List<VenueGridKitPiece> PlanRoom(RoomLayout room, string styleId, VenueOpeningPlan? door)
+        {
+            return VenueGridKitPlanner.Plan(room, styleId, door);
         }
 
         private static int Clamp(int v, int lo, int hi)

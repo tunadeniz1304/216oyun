@@ -1114,6 +1114,7 @@ GameObject:
   - component: {fileID: 4047171099256801781}
   - component: {fileID: 2354460611438363813}
   - component: {fileID: 8478704510903137781}
+  - component: {fileID: 3936764146968178821}
   - component: {fileID: 6503303808882560090}
   - component: {fileID: 1489000542035913959}
   m_Layer: 0
@@ -3225,6 +3226,7 @@ GameObject:
   - component: {fileID: 5812023019364895593}
   - component: {fileID: 4806575993155144299}
   - component: {fileID: 5977577594467479058}
+  - component: {fileID: 3260308283718152585}
   m_Layer: 0
   m_Name: CreditsCloseButton
   m_TagString: Untagged
@@ -3942,6 +3944,7 @@ GameObject:
   - component: {fileID: 4541476291257332420}
   - component: {fileID: 740792095202293808}
   - component: {fileID: 6736014906482929383}
+  - component: {fileID: 8319441783555218253}
   - component: {fileID: 7081420571639792829}
   - component: {fileID: 2975319169424701277}
   m_Layer: 0
@@ -5930,6 +5933,7 @@ GameObject:
   - component: {fileID: 1485530088659083321}
   - component: {fileID: 8327006917677773482}
   - component: {fileID: 2544234728630280313}
+  - component: {fileID: 8860712145433611977}
   - component: {fileID: 8176916148959961933}
   - component: {fileID: 4968551936890658022}
   m_Layer: 0
@@ -6095,6 +6099,7 @@ GameObject:
   - component: {fileID: 3413965319790080148}
   - component: {fileID: 7026546076071005245}
   - component: {fileID: 2869743493921175422}
+  - component: {fileID: 5321774559523307270}
   m_Layer: 0
   m_Name: HeaderCloseButton
   m_TagString: Untagged
@@ -6230,6 +6235,7 @@ GameObject:
   - component: {fileID: 5486446911659106888}
   - component: {fileID: 567224433068743112}
   - component: {fileID: 738304861225957361}
+  - component: {fileID: 4247219157838278557}
   - component: {fileID: 8326119976616736737}
   - component: {fileID: 3938396573612751179}
   m_Layer: 0
@@ -6969,6 +6975,7 @@ GameObject:
   - component: {fileID: 6773993560619327542}
   - component: {fileID: 4047925180288414096}
   - component: {fileID: 9134778689082700079}
+  - component: {fileID: 4846421227729925878}
   - component: {fileID: 44161518011067032}
   - component: {fileID: 9069603927040257637}
   m_Layer: 0
@@ -7351,6 +7358,7 @@ GameObject:
   - component: {fileID: 5795464146359033648}
   - component: {fileID: 2421486886454423644}
   - component: {fileID: 7192124054810188398}
+  - component: {fileID: 3007446264736268737}
   - component: {fileID: 2064547802873421713}
   - component: {fileID: 6030516598707474775}
   m_Layer: 0
@@ -8431,3 +8439,107 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3260308283718152585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3230428570158285918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &5321774559523307270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6824508224278571237}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &8319441783555218253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4059333814179504271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &3936764146968178821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1908028604981067303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &4846421227729925878
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7525842766321203261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &3007446264736268737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8099880639247086914}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &8860712145433611977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6815830274251607833}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05
+--- !u!114 &4247219157838278557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6912094274896496407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23429e8bb2e444ff89124f7d2af4f353, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: HouseEdge.Runtime::HouseEdge.Managers.UiButtonSound
+  cooldownSeconds: 0.05

@@ -4,8 +4,10 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using HouseEdge.Core.Contracts;
+using HouseEdge.Simulation;
 using HouseEdge.UI;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -76,7 +78,7 @@ namespace HouseEdge.Tests.PlayMode
                 "SaveSlotsPanel.Open()", "SlotsPanel/CloseButton", "MainMenuController"),
             new ModalCase(ModalId.PlanPanel, "PlanPanel", "Venue",
                 "PlanPanelController.OpenPanel() [kapalıdan aç]", "PlanPanel/PlanCloseButton",
-                "HudController + PlanToggleButton (Venue)")
+                "HudController + PLAN yan sekmesi (Venue)")
         };
 
         private static ModalCase CaseFor(ModalId id)
@@ -145,6 +147,46 @@ namespace HouseEdge.Tests.PlayMode
         public IEnumerator PlanPanel_CloseButtonEscapeAndPreviousScreen()
         {
             yield return RunModalMatrix(ModalId.PlanPanel);
+        }
+
+        // ------------------------------------------------------------
+        // HE-08: karakter yaratmada adım değişimi ve yazı alanında Escape
+        // ------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator CharacterCreationPanel_EscapeInNameField_LeavesFieldFirstThenCloses()
+        {
+            yield return PlayModeTestSupport.LoadScene("MainMenu");
+            CharacterCreationPanel panel = PlayModeTestSupport.FindInScene<CharacterCreationPanel>();
+            Assert.That(panel, Is.Not.Null, "CharacterCreationPanel bulunamadı.");
+            panel.Show(delegate { });
+            yield return PlayModeTestSupport.SettlePanel(0.2f);
+
+            CharacterCreationController controller = PlayModeTestSupport.FindInScene<CharacterCreationController>();
+            Assert.That(controller, Is.Not.Null, "CharacterCreationController bulunamadı.");
+            CharacterValidationResult result;
+            for (int i = 0; i < 4 && controller.CurrentStep != CharacterCreationStep.Identity; i++)
+                controller.GoNext(out result);
+            yield return PlayModeTestSupport.WaitFrames(2);
+            Assert.That(controller.CurrentStep, Is.EqualTo(CharacterCreationStep.Identity));
+
+            TMP_InputField nameInput = UiLookup.FindInput(panel.transform, "IdentitySection/NameInput");
+            Assert.That(nameInput, Is.Not.Null, "NameInput bulunamadı.");
+            ModalFocusScope scope = FocusNavigator.FindScope(panel);
+            Assert.That(scope, Is.Not.Null, "Panel açıkken odak kapsamı yok.");
+            Assert.That(scope.Focusables.Contains(nameInput), Is.True,
+                "Adım değişince yeni adımın alanları Tab sırasına girmeli.");
+
+            FocusNavigator.SetSelected(nameInput.gameObject);
+            yield return PlayModeTestSupport.WaitFrames(2);
+            yield return PlayModeTestSupport.PressEscapeKey();
+            Assert.That(panel.gameObject.activeInHierarchy, Is.True,
+                "Yazı alanındayken ilk Escape paneli kapatmamalı.");
+
+            yield return PlayModeTestSupport.PressEscapeKey();
+            Assert.That(panel.gameObject.activeInHierarchy, Is.False, "İkinci Escape paneli kapatmalı.");
+            Assert.That(IsPreviousScreenActive(ModalId.CharacterCreationPanel), Is.True,
+                "Panel kapanınca ana menü geri gelmeli.");
         }
 
         // ------------------------------------------------------------
@@ -279,6 +321,7 @@ namespace HouseEdge.Tests.PlayMode
                     {
                         RaycastClickResult click = PlayModeTestSupport.ClickThroughRaycast(closeButton);
                         yield return PlayModeTestSupport.WaitFrames(2);
+                        yield return WaitForPreviousScreen(row.Id);
                         if (IsModalOpen(row.Id))
                         {
                             failures.Add("(a) Kapatma tıklaması: '" + row.CloseControlPath
@@ -309,6 +352,7 @@ namespace HouseEdge.Tests.PlayMode
                 yield return null;
                 yield return PlayModeTestSupport.PressEscapeKey();
                 yield return PlayModeTestSupport.WaitFrames(2);
+                yield return WaitForPreviousScreen(row.Id);
 
                 if (IsModalOpen(row.Id))
                 {
@@ -515,6 +559,24 @@ namespace HouseEdge.Tests.PlayMode
             return null;
         }
 
+        /// <summary>
+        /// Önceki ekran kapanış animasyonuyla dönebilir (PLAN yan sekmesi 0,25 sn'de kayarak
+        /// gelir); koşul sağlanınca hemen, sağlanmazsa en geç 1 sn sonra devam eder.
+        /// </summary>
+        private static IEnumerator WaitForPreviousScreen(ModalId id)
+        {
+            float deadline = Time.realtimeSinceStartup + 1f;
+            while (!IsModalOpen(id) && !IsPreviousScreenActive(id) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+        }
+
+        private static bool IsUsableButton(GameObject target)
+        {
+            if (target == null || !target.activeInHierarchy) return false;
+            Button button = target.GetComponent<Button>();
+            return button != null && button.IsInteractable();
+        }
+
         private static bool IsPreviousScreenActive(ModalId id)
         {
             switch (id)
@@ -543,8 +605,10 @@ namespace HouseEdge.Tests.PlayMode
                     if (hud == null || !hud.gameObject.activeInHierarchy) return false;
                     PlanPanelController plan = PlayModeTestSupport.FindInScene<PlanPanelController>();
                     if (plan == null) return false;
-                    GameObject toggle = UiLookup.FindObject(plan.transform, "PlanToggleButton");
-                    return toggle != null && toggle.activeInHierarchy;
+                    // C1: panel kapanınca geri açma yolu sağ kenardaki yan sekmedir;
+                    // PlanToggleButton yalnız sekme kurulamazsa görünen yedektir.
+                    return IsUsableButton(UiLookup.FindObject(plan.transform, "PlanSideTab"))
+                        || IsUsableButton(UiLookup.FindObject(plan.transform, "PlanToggleButton"));
                 }
             }
             return false;

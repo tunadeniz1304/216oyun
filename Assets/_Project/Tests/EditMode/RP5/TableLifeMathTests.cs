@@ -20,7 +20,9 @@ namespace HouseEdge.Tests
         {
             Assert.AreEqual(TableLifeKind.Card, TableLifeMath.KindFor(GameKind.Blackjack));
             Assert.AreEqual(TableLifeKind.Card, TableLifeMath.KindFor(GameKind.HiLo));
+#pragma warning disable 618 // D-29: korunan enum degeri (eski kayit/asset uyumlulugu) eslesme testinde kalir.
             Assert.AreEqual(TableLifeKind.Card, TableLifeMath.KindFor(GameKind.HighCard));
+#pragma warning restore 618
             Assert.AreEqual(TableLifeKind.Roulette, TableLifeMath.KindFor(GameKind.Roulette));
             Assert.AreEqual(TableLifeKind.Machine, TableLifeMath.KindFor(GameKind.Slot));
             Assert.AreEqual(TableLifeKind.Machine, TableLifeMath.KindFor(GameKind.Wheel));
@@ -28,7 +30,9 @@ namespace HouseEdge.Tests
             Assert.AreEqual(TableLifeKind.Machine, TableLifeMath.KindFor(GameKind.Crash));
             Assert.AreEqual(TableLifeKind.Machine, TableLifeMath.KindFor(GameKind.Mines));
             Assert.AreEqual(TableLifeKind.Dice, TableLifeMath.KindFor(GameKind.StreetCraps));
+#pragma warning disable 618 // D-29: korunan enum degeri (eski kayit/asset uyumlulugu) eslesme testinde kalir.
             Assert.AreEqual(TableLifeKind.Card, TableLifeMath.KindFor(GameKind.ShellGame));
+#pragma warning restore 618
         }
 
         [Test]

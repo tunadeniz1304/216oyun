@@ -70,10 +70,12 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
-        public void SpritesReady_RequiresAllSixParts()
+        public void SpritesReady_RequiresAllEightParts()
         {
             Assert.IsTrue(VenueGridKitScene.SpritesReady(k => true));
             Assert.IsFalse(VenueGridKitScene.SpritesReady(k => k != VenueGridKitPieceKind.CornerInner));
+            Assert.IsFalse(VenueGridKitScene.SpritesReady(k => k != VenueGridKitPieceKind.WallLeftDoor));
+            Assert.IsFalse(VenueGridKitScene.SpritesReady(k => k != VenueGridKitPieceKind.WallRightDoor));
             Assert.IsFalse(VenueGridKitScene.SpritesReady(k => false));
             Assert.IsFalse(VenueGridKitScene.SpritesReady(null));
         }
@@ -104,13 +106,51 @@ namespace HouseEdge.Tests.RP1
         }
 
         [Test]
-        public void PlanRoom_Hall10x10_ProducesFullKitWithoutShellOrDoorPieces()
+        public void PlanRoom_Hall10x10_ProducesFullKitWithDoorAndNoShellPieces()
         {
             Assert.IsTrue(VenueGridKitScene.TryGetMainHall(Venue(VenueTier.Tier1, RoomKind.MainHall), out RoomLayout hall));
             var plan = VenueGridKitScene.PlanRoom(hall, "warm_wood");
             Assert.AreEqual(100 + 10 + 1 + 10 + 1 + 1, plan.Count);
             Assert.IsTrue(plan.All(p => p.CellX >= 0 && p.CellX < 10 && p.CellY >= 0 && p.CellY < 10),
-                "yalnız ana salon hücreleri; Bar/Tuvalet kabukları ve kapı parçası yok");
+                "yalnız ana salon hücreleri; Bar/Tuvalet kabukları yok");
+            var door = plan.Single(p => p.Kind == VenueGridKitPieceKind.WallRightDoor);
+            Assert.AreEqual((5, 0), (door.CellX, door.CellY), "varsayılan ana salon kapısı");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallRight && p.CellX == 5 && p.CellY == 0),
+                "kapı hücresinde düz segment yok");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallLeftDoor));
+        }
+
+        [Test]
+        public void PlanRoom_FurnishedVenue_UsesCrowdPlannerDoorCell()
+        {
+            // Eşya kapıyı/eşiği kapatınca VenueCrowdPlanner kapıyı taşır; GridKit aynı hücreyi çizer.
+            VenueInstanceState moved = Venue(VenueTier.Tier1, RoomKind.MainHall);
+            moved.Rooms[0].Placements.Add(new ItemPlacementState { GridX = 4, GridY = 0, WidthCells = 2, HeightCells = 1 });
+            Assert.IsTrue(VenueGridKitScene.TryGetMainHall(moved, out RoomLayout movedHall));
+            Assert.IsTrue(VenueLayoutDefaults.TryGetEntrance(
+                VenueCrowdPlanner.BuildOpenings(moved, VenueTier.Tier1), out VenueOpeningPlan movedDoor));
+            Assert.AreEqual((6, 0), (movedDoor.CellX, movedDoor.CellY), "önkoşul: tezgâh kapıyı (6,0)'a taşıdı");
+            var movedPlan = VenueGridKitScene.PlanRoom(movedHall, "warm_wood", movedDoor);
+            var movedPiece = movedPlan.Single(p => p.Kind == VenueGridKitPieceKind.WallRightDoor);
+            Assert.AreEqual((6, 0), (movedPiece.CellX, movedPiece.CellY), "GridKit çizilen kapı = müşteri kapısı");
+            Assert.IsFalse(movedPlan.Any(p => p.Kind == VenueGridKitPieceKind.WallRight && p.CellX == 6 && p.CellY == 0),
+                "kapı hücresinde düz sağ segment yok");
+            Assert.IsTrue(movedPlan.Any(p => p.Kind == VenueGridKitPieceKind.WallRight && p.CellX == 5 && p.CellY == 0),
+                "terk edilen (5,0) düz segment");
+
+            // Sağ duvarın bütün hücreleri dolu: kapı sol duvara (0,3)'e geçer.
+            VenueInstanceState left = Venue(VenueTier.Tier1, RoomKind.MainHall);
+            for (int x = 0; x < 10; x++)
+                left.Rooms[0].BlockedCells.Add(new GridCellState { X = x, Y = 0 });
+            Assert.IsTrue(VenueGridKitScene.TryGetMainHall(left, out RoomLayout leftHall));
+            Assert.IsTrue(VenueLayoutDefaults.TryGetEntrance(
+                VenueCrowdPlanner.BuildOpenings(left, VenueTier.Tier1), out VenueOpeningPlan leftDoor));
+            Assert.AreEqual((true, 0, 3), (leftDoor.Left, leftDoor.CellX, leftDoor.CellY), "önkoşul: kapı sol duvara taşındı");
+            var leftPlan = VenueGridKitScene.PlanRoom(leftHall, "warm_wood", leftDoor);
+            var leftPiece = leftPlan.Single(p => p.Kind == VenueGridKitPieceKind.WallLeftDoor);
+            Assert.AreEqual((0, 3), (leftPiece.CellX, leftPiece.CellY));
+            Assert.IsFalse(leftPlan.Any(p => p.Kind == VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(10, leftPlan.Count(p => p.Kind == VenueGridKitPieceKind.WallRight), "sağ duvar düz segmentlerle tam");
         }
 
         // ------------------------------------------------------------ imza
@@ -140,6 +180,23 @@ namespace HouseEdge.Tests.RP1
             Assert.AreNotEqual(wood, slate, "stil değişince imza değişir");
             Assert.AreEqual(legacy + "|gk:warm_wood", wood, "eski imzanın sonuna ek; önceki kısım değişmez");
             Assert.AreEqual(wood, VenueRoomRenderer.BuildSignature(venue, "WARM_WOOD"));
+        }
+
+        [Test]
+        public void BuildSignature_ChangesWhenSameCountFurnitureMovesDoor()
+        {
+            VenueInstanceState venue = Venue(VenueTier.Tier1, RoomKind.MainHall);
+            venue.Rooms[0].Placements.Add(new ItemPlacementState { GridX = 5, GridY = 1, WidthCells = 2, HeightCells = 2 });
+            Assert.IsTrue(VenueLayoutDefaults.TryGetEntrance(
+                VenueCrowdPlanner.BuildOpenings(venue, VenueTier.Tier1), out VenueOpeningPlan doorA));
+            Assert.AreEqual((4, 0), (doorA.CellX, doorA.CellY), "önkoşul: masa (5,1) kapıyı (4,0)'a taşıdı");
+            string before = VenueRoomRenderer.BuildSignature(venue, "warm_wood");
+            venue.Rooms[0].Placements[0].GridX = 4;
+            Assert.IsTrue(VenueLayoutDefaults.TryGetEntrance(
+                VenueCrowdPlanner.BuildOpenings(venue, VenueTier.Tier1), out VenueOpeningPlan doorB));
+            Assert.AreEqual((6, 0), (doorB.CellX, doorB.CellY), "önkoşul: masa (4,1) kapıyı (6,0)'a taşıdı");
+            string after = VenueRoomRenderer.BuildSignature(venue, "warm_wood");
+            Assert.AreNotEqual(before, after, "eşya sayısı aynı kalsa da kapı hücresi imzayı değiştirir; Rebuild tetiklenir");
         }
 
         // ------------------------------------------------------------ kamera

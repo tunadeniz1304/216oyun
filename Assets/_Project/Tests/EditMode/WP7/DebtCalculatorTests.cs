@@ -46,11 +46,13 @@ namespace HouseEdge.Tests.WP7
         [Test]
         public void Installment_Iou_InterestFreeFiveNights()
         {
+#pragma warning disable 618 // D-29: korunan enum degeri eski kayit borc hesaplarinin regresyon testinde kullanilir.
             Assert.AreEqual(0f, DebtCalculator.GetTotalInterestRate(DebtSource.IOU, catalog.Balance), 0.001f);
             Assert.AreEqual(5, DebtCalculator.GetTermNights(DebtSource.IOU, catalog.Balance));
             Assert.AreEqual(100, DebtCalculator.CalculateTotalRepayable(100, DebtSource.IOU, catalog.Balance));
             Assert.AreEqual(20, calc.CalculateInstallment(100, DebtSource.IOU, catalog.Balance));
             Assert.AreEqual(20, calc.CalculateInstallment(100, DebtSource.IOU, null));
+#pragma warning restore 618
         }
 
         [Test]
