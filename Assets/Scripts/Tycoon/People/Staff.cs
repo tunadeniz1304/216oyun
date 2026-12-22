@@ -79,7 +79,8 @@ namespace Casino.Tycoon
 
         public override void MovedIn()
         {
-            foreach (var w in Data.workers) w.table = 0; // yeni salonda eşya numaraları baştan başlar
+            Data.workers.Clear(); // personel eski mekânda kalır, adaylar da yeniden çekilir
+            Data.pools.Clear();
             GiveApprentice();
             Changed?.Invoke();
         }

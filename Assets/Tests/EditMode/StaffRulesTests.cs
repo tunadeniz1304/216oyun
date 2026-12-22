@@ -136,11 +136,16 @@ namespace Casino.Tests
             Assert.IsTrue(g.OpenNight());
         }
 
-        [Test] public void A_new_venue_keeps_people_but_clears_tables()
+        [Test] public void Staff_stay_behind_when_the_venue_changes()
         {
-            var g = Day(out var s); Put(g, "blackjack", 2); s.Assign(s.All[0], 2);
+            var g = Day(out var s); Put(g, "blackjack", 2); s.Assign(s.All[0], 2); s.Hire(Role.Guard, 0);
+            var before = s.Pool(Role.Dealer).Select(w => w.id).ToArray();
             SecondVenue(g);
-            Assert.AreEqual(1, s.All.Count); Assert.AreEqual(0, s.All[0].table);
+            Assert.AreEqual(0, s.All.Count, "kimse gelmez, ikinci çırak da yok");
+            CollectionAssert.AreNotEquivalent(before, s.Pool(Role.Dealer).Select(w => w.id).ToArray());
+            Put(g, "blackjack", 2); g.Set(Stat.Cash, 0, "Test"); Assert.IsNotNull(g.WhyClosed());
+            s.Assign(s.Hire(Role.Dealer, 0), 2);
+            Assert.IsTrue(g.OpenNight());
         }
 
         [Test] public void Staff_change_the_shared_values()
