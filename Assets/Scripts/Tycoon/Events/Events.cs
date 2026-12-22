@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+
+namespace Casino.Tycoon
+{
+    /// Açık kart: ekranda ne yazıyor, hangi seçenekler var.
+    public class OpenCard
+    {
+        public CardEvent what;
+        public string line;
+        /// Seçim yapıldıysa sonuç yazısı; null: hâlâ soruyor.
+        public string result;
+        public List<Choice> choices = new();
+        /// Bütün seçenekler kapalı: oyuncu "Let it go" ile çıkar.
+        public bool stuck;
+    }
+
+    public class Choice
+    {
+        public string key, label;
+        /// Doluysa seçenek kapalıdır ve nedeni yazar.
+        public string why;
+        public int cost;
+    }
+
+    /// Olayların kuralları. Ekransız çalışır; ekranı EventView gösterir.
+    public partial class Events : GameSystem<Events.Save>
+    {
+        [Serializable] public class Seen { public string id; public int times, night; }
+
+        [Serializable]
+        public class Save
+        {
+            public List<Seen> seen = new();
+            /// Gündüz sorulacak, henüz cevaplanmamış kartlar.
+            public List<string> waiting = new();
+            /// Bu gece gelecek rastgele kart sayısı.
+            public int nightCards;
+        }
+
+        public override int Order => 20;
+
+        public OpenCard Card { get; private set; }
+        public event Action Changed;
+
+        readonly List<GameEvent> events = new();
+        readonly List<CardEvent> queue = new();
+        readonly List<string> tried = new();
+
+        public Events() : this(Discover()) { }
+
+        public Events(params GameEvent[] list)
+        {
+            foreach (var e in list)
+            {
+                e.owner = this;
+                events.Add(e);
+            }
+        }
+
+        /// Projede yazılmış bütün olaylar, ada göre sıralı.
+        static GameEvent[] Discover()
+        {
+            var types = new List<Type>(typeof(Game).Assembly.GetTypes());
+            types.Sort((a, b) => string.CompareOrdinal(a.FullName, b.FullName));
+            var list = new List<GameEvent>();
+            foreach (var t in types)
+                if (!t.IsAbstract && t.IsSubclassOf(typeof(GameEvent))) list.Add((GameEvent)Activator.CreateInstance(t));
+            return list.ToArray();
+        }
+
+        /// Yazılmadıysa null.
+        public GameEvent Find(string id) => events.Find(e => e.Id == id);
+
+        public int TimesSeen(string id) => Data.seen.Find(s => s.id == id)?.times ?? 0;
+
+        // ---------- kart ----------
+        /// Kartı açar ya da sıraya koyar. Olamıyorsa false.
+        public bool Open(string id)
+        {
+            if (Find(id) is not CardEvent e) return false;
+            if (G.Skipping || G.Phase is not (Phase.Day or Phase.Night or Phase.Closing)) return false;
+            // aynı kart iki kere sırada durmaz; açık kartın seçtiği kişi de değişmesin
+            if (Card?.what == e || queue.Contains(e)) return false;
+            if (!e.Prepare()) return false;
+
+            if (Card != null) queue.Add(e);
+            else Show(e);
+            return true;
+        }
+
+        void Show(CardEvent e)
+        {
+            var seen = Data.seen.Find(s => s.id == e.Id);
+            if (seen == null) Data.seen.Add(seen = new Seen { id = e.Id });
+
+            // cevaplanmadan kapatılan gündüz kartı yeniden sorulunca ikinci kez sayılmaz
+            bool again = Data.waiting.Contains(e.Id) && seen.times > 0 && seen.night == G.Night;
+            int times = again ? seen.times - 1 : seen.times;
+            seen.times = times + 1;
+            seen.night = G.Night;
+
+            tried.Clear();
+            Card = new OpenCard { what = e, line = e.Fill(e.Text.Intro(times)) };
+            Refresh();
+            Sim.Hold = true;
+            Changed?.Invoke();
+        }
+
+        /// Seçeneklerin açık mı kapalı mı olduğunu yeniden hesaplar.
+        void Refresh()
+        {
+            var e = Card.what;
+            Card.choices.Clear();
+            bool any = false;
+
+            foreach (var o in e.Text.options)
+            {
+                var c = new Choice { key = o.key, label = e.Fill(o.label), cost = e.Cost(o.key) };
+                if (tried.Contains(o.key)) c.why = "Already tried";
+                else if (e.WhyNot(o.key) is { } why) c.why = why != "" ? why : o.needs ?? "Not possible now";
+                else if (c.cost > G.Cash) c.why = "Not enough cash";
+
+                if (c.why == null) any = true;
+                Card.choices.Add(c);
+            }
+            Card.stuck = !any;
+        }
+
+        /// Açık kartta seçim. Kapalı seçenek yok sayılır.
+        public void Pick(string key)
+        {
+            if (Card == null || Card.result != null) return;
+            var choice = Card.choices.Find(c => c.key == key);
+            if (choice == null || choice.why != null) return;
+
+            var card = Card;
+            var e = card.what;
+            var option = e.Text.Option(key);
+            if (choice.cost > 0) G.Add(Stat.Cash, -choice.cost, e.Text.title);
+            var outcome = e.Choose(key);
+
+            if (G.Phase == Phase.Over) { Drop(); return; }
+            if (Card != card) return; // seçim geceyi bitirdiyse kart zaten kalkmıştır
+
+            if (outcome == Outcome.Again)
+            {
+                tried.Add(key);
+                card.line = e.Fill(option.fail ?? option.result);
+                Refresh();
+                Changed?.Invoke();
+                return;
+            }
+
+            Data.waiting.Remove(e.Id);
+            if (outcome == Outcome.Later) Close();
+            else
+            {
+                card.result = e.Fill(outcome == Outcome.Failed ? option.fail ?? option.result : option.result);
+                Changed?.Invoke();
+            }
+            if (G.Phase == Phase.Day) G.Save();
+        }
+
+        /// Sonuç yazısını kapatır, sıradakini açar.
+        public void Continue()
+        {
+            if (Card == null || Card.result == null && !Card.stuck) return;
+            Data.waiting.Remove(Card.what.Id);
+            Close();
+            if (G.Phase == Phase.Day) G.Save();
+        }
+
+        void Close()
+        {
+            Card = null;
+            while (Card == null && queue.Count > 0)
+            {
+                var next = queue[0];
+                queue.RemoveAt(0);
+                if (next.Prepare()) Show(next);
+            }
+            if (Card != null) return;
+            Release();
+            Changed?.Invoke();
+        }
+
+        /// Açık kartı ve sırayı etkisiz atar.
+        void Drop()
+        {
+            queue.Clear();
+            if (Card == null) return;
+            Card = null;
+            Release();
+            Changed?.Invoke();
+        }
+
+        /// Kart kalkınca zaman yürür; eski bir konuşma hâlâ soruyorsa durmaya devam eder.
+        static void Release() => Sim.Hold = StoryUI.I && StoryUI.I.Talking;
+
+        // ---------- akış ----------
+        public override void DayStart() => PlanDay();
+        public override void NightStart()
+        {
+            PlanNight();
+            PlanInstants();
+        }
+
+        public override void Tick(float dt)
+        {
+            TickCards();
+            TickInstants(dt);
+        }
+
+        public override void MovedIn() => ClearInstants();
+
+        public override string WhyClosed() =>
+            Data.waiting.Count > 0 || Card != null && G.Phase == Phase.Day ? "Answer the card first" : null;
+
+        public override void NightEnd(NightReport report)
+        {
+            planned.Clear();
+            ClearInstants(); // kalan anlık olaylar cezasız kalkar
+            Drop();
+            foreach (var e in events) e.NightEnd(report);
+        }
+
+        public override void Mods(ModSheet m)
+        {
+            foreach (var e in events) e.Mods(m);
+        }
+
+        // ---------- ekran ve deneme ----------
+        public override void BuildUI(TycoonHud hud) => EventView.Attach(hud, this, G);
+
+        /// Olayı elle çağırır. Olduysa null, olmadıysa nedeni.
+        public string Try(string id)
+        {
+            var e = Find(id);
+            if (e == null) return "Not made yet";
+            if (e is InstantEvent)
+            {
+                if (G.Phase != Phase.Night) return "Open the doors first";
+                return Start(id) != null ? null : "This cannot happen now";
+            }
+            if (G.Phase is not (Phase.Day or Phase.Night or Phase.Closing)) return "Not now";
+            return Open(id) ? null : "This cannot happen now";
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            foreach (var t in EventTexts.All)
+            {
+                var id = t.id;
+                m.Button($"{id} {t.title}", () =>
+                {
+                    if (Try(id) is { } why) Hud.I.Toast(why);
+                    else m.Toggle(); // kart ya da ikon görünsün diye liste kapanır
+                });
+            }
+        }
+    }
+}

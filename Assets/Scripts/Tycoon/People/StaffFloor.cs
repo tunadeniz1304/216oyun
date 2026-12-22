@@ -12,6 +12,9 @@ namespace Casino.Tycoon
         /// Çalışan gider, işi yapar, done çağrılır, eski işine döner. Gidemiyorsa false.
         public bool Send(Agent a, Vector2 to, Act act, float seconds, Action done = null) => StaffFloor.Send(a, to, act, seconds, done);
 
+        /// Gönderildiği işi hâlâ sürüyor mu? Kovulan ya da işi düşen için false.
+        public bool IsBusy(Agent a) => StaffFloor.IsBusy(a);
+
         public override void NightStart() => StaffFloor.DropErrands();
         public override void NightEnd(NightReport report) => StaffFloor.DropErrands();
     }
@@ -44,6 +47,12 @@ namespace Casino.Tycoon
 
         /// Gece ya da gün değiştiyse iş düşer, done çağrılmaz.
         static bool Busy(Agent a) => errands.TryGetValue(a, out var e) && e.night == Game.I.Night && e.phase == Game.I.Phase;
+
+        public static bool IsBusy(Agent a)
+        {
+            var s = S;
+            return s != null && a && Employed(s, a) && Busy(a);
+        }
 
         // ---------- bedenler ----------
         /// Her çalışana bir beden, işten çıkana çıkış. inside: kapıdan yürümeden yerinde belirir.

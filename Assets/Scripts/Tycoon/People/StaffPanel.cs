@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Object = UnityEngine.Object;
 
 namespace Casino.Tycoon
 {
@@ -199,52 +198,8 @@ namespace Casino.Tycoon
         }
 
         // ---------- yüzler ----------
-        static readonly Dictionary<(string, int), Texture2D> faces = new();
-
-        static void Portrait(VisualElement parent, Worker w, string cls) => TycoonHud.Box(cls, parent).style.backgroundImage = FaceOf(w);
-
-        /// Yüz, oyundaki modelin kendisinden çekilir (StoryUI.Portraits yöntemi).
-        static Texture2D FaceOf(Worker w)
-        {
-            if (faces.TryGetValue((w.role, w.look), out var t) && t) return t;
-
-            const int N = 192;
-            var at = new Vector3(60, -300, 0);
-            var camera = new GameObject("StaffPortraitCam");
-            var cam = camera.AddComponent<Camera>();
-            cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.38f, .5f, .5f);
-            cam.nearClipPlane = .1f; cam.farClipPlane = 20; cam.allowHDR = false;
-            var rt = new RenderTexture(N, N, 24, RenderTextureFormat.ARGB32) { antiAliasing = 8 };
-            cam.targetTexture = rt;
-
-            var model = new GameObject("StaffPortrait");
-            model.transform.SetPositionAndRotation(at, Quaternion.Euler(0, 180, 0));
-            var look = w.MakeLook();
-            var body = model.AddComponent<PersonBody>();
-            body.Init(look);
-            body.enabled = false;
-
-            bool hat = look.hat != Hat.None;
-            var rot = Quaternion.Euler(6, -22, 0);
-            cam.orthographicSize = hat ? .43f : .37f;
-            camera.transform.SetPositionAndRotation(at + Vector3.up * (hat ? 1.01f : .95f) - rot * Vector3.forward * 6, rot);
-            cam.Render();
-
-            t = new Texture2D(N, N, TextureFormat.RGB24, false);
-            var before = RenderTexture.active;
-            RenderTexture.active = rt;
-            t.ReadPixels(new Rect(0, 0, N, N), 0, 0);
-            t.Apply();
-            RenderTexture.active = before;
-
-            model.SetActive(false); // Destroy kare sonunda; sıradaki portreye karışmasın
-            Object.Destroy(model);
-            cam.targetTexture = null;
-            Object.Destroy(camera);
-            rt.Release();
-            Object.Destroy(rt);
-            return faces[(w.role, w.look)] = t;
-        }
+        static void Portrait(VisualElement parent, Worker w, string cls) =>
+            TycoonHud.Box(cls, parent).style.backgroundImage = Portraits.Of($"worker {w.role} {w.look}", w.MakeLook);
 
         // ---------- masanın paneli ----------
         public override void ItemPanel(ItemData d, VisualElement panel)
