@@ -48,7 +48,8 @@ namespace Casino
             if (HouseEdge) return Mathf.Round(Random.Range(3, 10) * 5 * (.8f + G.Get(Stat.Trust) / 250));
             return Story.Rise ? Mathf.Round(Random.Range(3, 9) * 5 * (.75f + Story.I.d.trust / 170)) : Mathf.Round(Random.Range(3, 10) * 5 * (Story.On ? .8f + Story.I.d.trust / 250 : 1));
         }
-        public static void Bet(Agent a, PlacedItem item) { if (HouseEdge) G.Played(a, item); else Story.I.Bet(a, item); }
+        /// House Edge'de elleri hesap motoru oynatır (NightSim), salondaki insan yalnız gösterir.
+        public static void Bet(Agent a, PlacedItem item) { if (!HouseEdge) Story.I.Bet(a, item); }
 
         // ---------- kayıt ----------
         /// Eski modların dosyaları oyunun eski adındaki klasörde durur. Oyunun adı değişti, dosyaların yeri değişmedi.
