@@ -1311,6 +1311,13 @@ namespace HouseEdge.UI
 
         private static Rect[] _blockers;
 
+        // Domain Reload kapalıyken önbellek bir sonraki Play'e taşınmasın.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _blockers = null;
+        }
+
         public static Rect[] Blockers()
         {
             if (_blockers != null) return _blockers;

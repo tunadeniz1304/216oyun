@@ -133,6 +133,17 @@ namespace HouseEdge.UI
         // ogeyi yine de takip etmek icin yedek kayit.
         private static GameObject _fallbackSelected;
 
+        // Domain Reload kapalıyken önceki Play oturumunun kapsamları, Esc karesi
+        // ve yedek seçimi taşınmasın. Eski sahnenin nesneleri yok olduğundan
+        // kilit geri açma (RestoreTrapped) burada gerekmez.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Scopes.Clear();
+            _escapeFrame = -1;
+            _fallbackSelected = null;
+        }
+
         public static int OpenScopeCount
         {
             get
