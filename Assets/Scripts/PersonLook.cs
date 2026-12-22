@@ -197,9 +197,9 @@ namespace Casino
         /// Sağ kulaktaki kulaklık ve yakaya inen kablo; saç kulağı örtüyorsa dışına taşar.
         static void Earpiece(MeshKit k, Look l)
         {
-            float x = l.style switch { Hair.Afro => .285f, Hair.Curly => .265f, Hair.Bob or Hair.Long => .245f, _ => .235f };
-            k.Ellipsoid(V(x, .183f, .008f), V(.022f, .036f, .032f), Pal.Black, 10, 8);
-            k.Tube(new[] { V(x, .155f, 0), V(x - .022f, .095f, -.045f), V(.14f, .035f, -.075f), V(.075f, -.01f, -.085f) }, .008f, Pal.Black, 6);
+            float x = l.style switch { Hair.Afro => .275f, Hair.Curly => .255f, Hair.Bob or Hair.Long => .236f, _ => .224f };
+            k.Ellipsoid(V(x, .183f, .008f), V(.012f, .02f, .018f), Pal.Black, 10, 8);
+            k.Tube(new[] { V(x - .002f, .168f, 0), V(x - .022f, .095f, -.045f), V(.14f, .035f, -.075f), V(.075f, -.01f, -.085f) }, .005f, Pal.Black, 6);
         }
 
         static void HairShell(MeshKit k, Look l, Vector3 c, Vector3 r, bool cap)
