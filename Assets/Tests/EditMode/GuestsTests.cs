@@ -141,6 +141,19 @@ namespace Casino.Tests
             Assert.AreEqual((1f, 1f, 0f), (Memory(g).locals, Memory(g).tourists, Memory(g).friends));
         }
 
+        // ---------- bilgi kutusu ----------
+        [Test] public void The_card_names_the_type()
+        {
+            Assert.AreEqual("Shopkeeper", GuestPanel.Title(GuestType.Local)); Assert.AreEqual("Tourist", GuestPanel.Title(GuestType.Tourist)); Assert.AreEqual("Gambler", GuestPanel.Title(GuestType.Gambler)); Assert.AreEqual("Whale", GuestPanel.Title(GuestType.Whale));
+        }
+        [Test] public void Hidden_types_look_like_guests() { Assert.AreEqual("Guest", GuestPanel.Title(GuestType.Cheat)); Assert.AreEqual("Guest", GuestPanel.Title(GuestType.Undercover)); }
+        [Test] public void Mood_words_follow_the_mood()
+        {
+            Assert.AreEqual("Happy", GuestPanel.MoodWord(60)); Assert.AreEqual("Okay", GuestPanel.MoodWord(59.9f)); Assert.AreEqual("Okay", GuestPanel.MoodWord(40)); Assert.AreEqual("Unhappy", GuestPanel.MoodWord(39.9f));
+            Assert.AreEqual("+$40", GuestPanel.Winnings(40)); Assert.AreEqual("-$25", GuestPanel.Winnings(-25)); Assert.AreEqual("$0", GuestPanel.Winnings(0));
+        }
+        [Test] public void Events_get_the_click_first() { Assert.Greater(new GuestPanel().Order, new Events().Order); Assert.Greater(new GuestPanel().Order, new StaffTrouble().Order); }
+
         // ---------- salondaki görünüş ----------
         World oldWorld; Crowd oldCrowd; World world; Crowd crowd;
         [SetUp] public void Up() { oldWorld = World.I; oldCrowd = Crowd.I; World.I = null; Crowd.I = null; }
