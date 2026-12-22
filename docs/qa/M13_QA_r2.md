@@ -10,16 +10,15 @@ Bu rapor yalnız bulgu yazar; kod, sahne ve asset düzeltmesi içermez. Ayrı bi
 | Önceki bulgular QA-01…07 | 6 | 1 (QA-03) | 0 |
 
 - Yeni bulgu: 5 (0 yüksek, 2 orta, 3 düşük).
-- **#203 önerisi: insan kapısına geçilebilir.** Engelleyen (yüksek) bulgu yok. Kapıdan önce iki şey gerekir:
-  1. Kapı boşluğu yalnız PR #293'ün dalında var; önce o birleşmeli.
-  2. Proje sahibine QA-09 (konuklar eşyanın içinden yürüyor) ve QA-10 (koltuk takımı ayak izinden taşıyor) önceden söylenmeli. İkisi de kapı senaryosunda görülür. QA-09'un kapıdan önce düzeltilmesi daha iyi olur.
+- **#203 önerisi: insan kapısına geçilebilir.** Engelleyen (yüksek) bulgu yok. Kapı boşluğu PR #293 ile `main`'e girdi. Proje sahibine QA-09 (konuklar eşyanın içinden yürüyor) ve QA-10 (koltuk takımı ayak izinden taşıyor) önceden söylenmeli; ikisi de kapı senaryosunda görülür. QA-09'un kapıdan önce düzeltilmesi daha iyi olur.
 - (a) için karar gerekiyor: eski duvar ve zemin sabitlerinin 2. ve 3. basamak için "M13 devam" sonuna kadar kalması kabul mü?
 
 ## Koşu bilgileri
 
 | Konu | Değer |
 | --- | --- |
-| Sınanan kod | PR #293'ün dalı `issue-201-gk-door`, commit `92627a2`; `main` `f12d359`'un tamamını içerir. #293 koşu sırasında birleşmemişti |
+| Sınanan kod | PR #293'ün dalı `issue-201-gk-door`, commit `92627a2`; `main` `f12d359`'un tamamını içerir. #293 koşudan sonra birleşti (`f21effa`) |
+| Koşudan sonraki fark | #293'e birleşmeden önce tek kod değişikliği eklendi: `0933d53`, müşterinin kapıda belirme mesafesi 0,3 → 0,1 wu (`CustomerView.cs`). Bu raporun sonuçlarını değiştirmez; kareler bu değişiklikten öncedir |
 | Unity | 6000.7.0f1, derleme 0 hata, Generate All katalog geçerli |
 | Rebuild All Scenes ×2 | İkinci koşunun fark özeti birincisiyle bayt bayt aynı. Yalnız bilinen gürültü değişti (TMP font SDF'leri, URP global settings, PackageManagerSettings); sahne/prefab/SO farkı yok |
 | EditMode Run All | 1653 test: 1634 geçti, 0 kaldı, 19 atlandı (19'u da WP3 Monte Carlo testleri) |
@@ -107,7 +106,7 @@ Bu rapor yalnız bulgu yazar; kod, sahne ve asset düzeltmesi içermez. Ayrı bi
 
 - Yalnız 16:9 (1920×1080) sınandı.
 - Yerleştirme denetleyici üzerinden yapıldı; elle fare ve klavye kullanılmadı. Dönüşler yerleştirme anında denendi, yerleşmiş eşyayı döndürme yalnız testle kapsandı.
-- Müşterinin eşikten geçtiği an karede görünmüyor. Müşteri eşikte saydam başlayıp ilk 0,3 wu'da beliriyor (kod); kareler bu ana denk gelmedi. Giriş, log konumlarından ve sonraki karelerden doğrulandı.
+- Müşterinin eşikten geçtiği an karede görünmüyor. Sınanan kodda müşteri eşikte saydam başlayıp ilk 0,3 wu'da beliriyordu; kareler bu ana denk gelmedi. `0933d53` bu mesafeyi 0,1 wu'ya indirdi, yeni hali bu turda karelenmedi (#201 raporunda oyunda doğrulandığı yazıyor). Giriş, log konumlarından ve sonraki karelerden doğrulandı.
 - 1. basamakta ek oda açılınca eski çizime dönüş kareyle sınanmadı.
 - Arayüzlü karelerde canvas'lar kamera moduna alındığı için canvas'lar arası üst üste binme gerçek oyundan farklı olabilir. İpucu kutusunun yeri ve gece karelerinde oda dışında görünen jeton efekti bu yüzden bulgu yazılmadı: doğrulanamadı.
 - Duvar dibindeki çöp yığını M15'te kalkacak ayrı iştir (D-30 A), bulgu sayılmadı.
