@@ -74,7 +74,7 @@ namespace Casino
             if (fresh) { p = new GameObject(i.type + "_" + i.id).AddComponent<PlacedItem>(); p.transform.SetParent(transform); items[i.id] = p; }
             p.Set(i, pos, rot, animate); if (fresh && animate) p.Pop(); return p;
         }
-        void DestroyItem(int id) { if (!items.TryGetValue(id, out var p)) return; p.ReleaseSeats(); items.Remove(id); Destroy(p.gameObject); }
+        void DestroyItem(int id) { if (!items.TryGetValue(id, out var p)) return; p.ReleaseSeats(); items.Remove(id); if (Application.isPlaying) Destroy(p.gameObject); else DestroyImmediate(p.gameObject); /* testler oyun açılmadan çalışır */ }
 
         public PlacedItem Add(ItemData d) { Remember(); d = d.Clone(); d.id = data.nextId++; d.book = d.basis = 0; d.rig = false; data.items.Add(d); var p = Place(d, true); Commit(); return p; }
 

@@ -1,10 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace Casino.Tests
@@ -108,6 +106,13 @@ namespace Casino.Tests
             Make.Day(new ItemShop()); foreach (var k in new[] { "hilo", "barbut", "bar", "aircon", "jukebox", "neon", "wc", "coats", "camera" }) Assert.IsFalse(GameMode.Locked(Catalog.Get(k)), k);
             foreach (var k in new[] { "slot", "fortune", "roulette", "blackjack", "stage" }) Assert.IsTrue(GameMode.Locked(Catalog.Get(k)), k);
         }
+        /// Harita kartında "bu mekânla açılır" yazan oyun, dükkânda da o mekânda açılmalı (#312).
+        [Test] public void Games_open_at_the_venue_the_map_promises()
+        {
+            foreach (var v in VenueDefs.All) foreach (var key in v.games) if (Catalog.Get(key) != null) Assert.AreEqual(v.tier, ItemStats.Of(key).venue, key); // roket, mayın ve video poker #330 ile gelir
+            foreach (var r in ItemStats.All) if (r.venue > 0 && HouseEdge.Of(r.key) != null) CollectionAssert.Contains(VenueDefs.Of(r.venue).games, r.key, "haritada yazmıyor");
+            CollectionAssert.Contains(VenueDefs.Of(ItemStats.Of("stage").venue).extras, "Stage"); Assert.AreEqual(1, ItemStats.Of("bar").venue, "bar odası 1. mekânda (#317)");
+        }
         [Test] public void Room_walls_cost_nothing_because_the_room_was_paid_for() { var shop = new Shop(); var g = Make.Day(shop, new ItemShop()); var d = D("wall"); d.id = 1; g.Venue.hall.items.Add(d); shop.Settle(); Assert.AreEqual(1500, g.Cash); }
         [Test] public void A_saved_hall_with_new_items_comes_back_whole()
         {
@@ -128,8 +133,6 @@ namespace Casino.Tests
 
         static IEnumerable<string> New => Catalog.All.Where(d => d.houseEdge).Select(d => d.key);
         static IEnumerable<string> ForSale => ItemStats.All.Where(r => r.venue > 0).Select(r => r.key);
-        /// Editörde Destroy çalışmaz ve hata yazar; nesneyi test kaldırır.
-        void Remove(PlacedItem p) { LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode")); var g = p.gameObject; world.Remove(p.data.id); Object.DestroyImmediate(g); }
 
         [TestCaseSource(nameof(ForSale))] public void It_can_be_placed_turned_and_removed(string key)
         {
@@ -143,7 +146,7 @@ namespace Casino.Tests
                     if (def.wall) { var h = World.WallHalf(n); if (h.y * 2 > World.WallH) continue; /* perde yan yatınca duvardan uzun */ float side = world.WallLength(-n.host - 1) / 2 - h.x; n.h = Mathf.Clamp(n.h, h.y, World.WallH - h.y); n.u = Mathf.Clamp(n.u, -side, side); } else world.ClampToRoom(n);
                     Assert.IsTrue(world.CanPlace(n, out var why), why); world.Replace(n); Assert.AreEqual(n.rot, world.items[n.id].data.rot); Assert.Less(Quaternion.Angle(world.Pose(n).Item2, p.transform.rotation), .1f);
                 }
-                Remove(p); Assert.IsEmpty(world.items); Assert.IsEmpty(world.data.items);
+                world.Remove(p.data.id); Assert.IsTrue(!p); Assert.IsEmpty(world.items); Assert.IsEmpty(world.data.items);
             }
         }
 
@@ -158,7 +161,7 @@ namespace Casino.Tests
                 {
                     var o = p.Footprint; Assert.IsFalse(world.nav.IsFree(o.c)); foreach (var (dir, half) in new[] { (o.ax, o.h.x), (-o.ax, o.h.x), (o.ay, o.h.y), (-o.ay, o.h.y) }) Assert.IsTrue(world.nav.Nearest(o.c + dir * (half + .3f), .45f, out _, world.nav.Region(a)), "yanına gidilemiyor");
                 }
-                Remove(p);
+                world.Remove(p.data.id);
             }
         }
         [Test] public void A_chandelier_hangs_over_a_table() { world.Add(Catalog.Get("roulette").NewData()); var d = Catalog.Get("chandelier").NewData(); Assert.IsTrue(world.CanPlace(d, out _)); var p = world.Add(d); Assert.IsEmpty(p.NavBlocks()); Assert.Greater(p.built.mesh.bounds.min.y, 1.35f); }
