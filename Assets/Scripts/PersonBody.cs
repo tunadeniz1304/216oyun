@@ -3,19 +3,19 @@ using static UnityEngine.Mathf;
 
 namespace Casino
 {
-    public enum Act { Idle, Walk, Sit, PlayTable, PlaySlot, Drink, Deal, Tend, Piano, Sing, Cheer, Look, Serve, Note, Fight, Sad }
+    public enum Act { Idle, Walk, Sit, PlayTable, PlaySlot, Drink, Deal, Tend, Piano, Sing, Cheer, Look, Serve, Note, Fight, Sad, Repair, Sweep, Door }
 
     /// Eklemli gövde ve prosedürel animasyon. Her kare hedef pozu hesaplar ve ona yumuşakça geçer.
     public class PersonBody : MonoBehaviour
     {
         public Look look; public Act act; public float walkSpeed; public Vector3? lookAt; public float seatHeight = .45f;
-        Transform rig, hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
+        Transform rig, hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR, tray, broom, wrench; float working; float phase, t, seed; float leanVel;
         struct Pose { public float y, z; public Vector3 hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR; }
         Pose cur;
 
         public void Init(Look l)
         {
-            look = l; seed = Random.value * 100; string tone = $"{l.role}{l.skin}{l.hair}{l.style}{l.top}{l.bottom}{l.accent}{l.shoe}{l.jacket}{l.skirt}{l.sleeves}{l.beard}{l.glasses}{l.mustache}{l.hat}";
+            look = l; seed = Random.value * 100; string tone = $"{l.role}{l.skin}{l.hair}{l.style}{l.top}{l.bottom}{l.accent}{l.shoe}{l.jacket}{l.skirt}{l.sleeves}{l.beard}{l.glasses}{l.mustache}{l.hat}{(int)l.wear}{l.trim}";
             Transform J(string n, Transform p, Vector3 at) { var g = new GameObject(n).transform; g.SetParent(p, false); g.localPosition = at; return g; }
             void Skin(Transform j, string part, System.Action<MeshKit> make) { var (m, s) = PersonMesh.Get(part + tone, make); Mats.Spawn(part, m, s, j); }
             rig = J("Rig", transform, Vector3.zero); hips = J("Hips", rig, new Vector3(0, .42f, 0)); torso = J("Torso", hips, Vector3.zero); head = J("Head", torso, new Vector3(0, .4f, 0));
@@ -25,6 +25,14 @@ namespace Casino
             Skin(legL, "thigh", k => PersonMesh.Thigh(k, l)); Skin(legR, "thigh", k => PersonMesh.Thigh(k, l)); Skin(knL, "shin", k => PersonMesh.Shin(k, l)); Skin(knR, "shin", k => PersonMesh.Shin(k, l));
             if (l.role == Role.Waiter) { var (m, s) = PersonMesh.Get("tray", PersonMesh.Tray); tray = Mats.Spawn("Tray", m, s, transform).transform; }
             if (l.role == Role.Inspector) { var (m, s) = PersonMesh.Get("notebook", PersonMesh.Notebook); tray = Mats.Spawn("Notebook", m, s, transform).transform; }
+            if (l.Has(Wear.Card)) { var (m, s) = PersonMesh.Get("card", PersonMesh.SleeveCard); Mats.Spawn("Card", m, s, elR); }
+            switch (l.held)
+            {
+                case Held.Broom: { var (m, s) = PersonMesh.Get("broom", PersonMesh.Broom); broom = Mats.Spawn("Broom", m, s, transform).transform; break; }
+                case Held.Toolbox: { var (m, s) = PersonMesh.Get("toolbox", PersonMesh.Toolbox); tray = Mats.Spawn("Toolbox", m, s, transform).transform; (m, s) = PersonMesh.Get("wrench", PersonMesh.Wrench); wrench = Mats.Spawn("Wrench", m, s, elR, new Vector3(0, -.17f, .02f)).transform; wrench.gameObject.SetActive(false); break; }
+                case Held.Ledger: { var (m, s) = PersonMesh.Get("notebook", PersonMesh.Notebook); tray = Mats.Spawn("Ledger", m, s, transform).transform; break; }
+                case Held.Clipboard: { var (m, s) = PersonMesh.Get("clipboard", PersonMesh.Clipboard); tray = Mats.Spawn("Clipboard", m, s, transform).transform; break; }
+            }
             cur = Target(); t = seed;
         }
 
@@ -55,14 +63,40 @@ namespace Casino
                 case Act.Cheer: { float j = Abs(Sin(t * 9)); o.y += j * (seated ? .02f : .06f); o.shL = new Vector3(-162 + j * 16, 0, -14); o.shR = new Vector3(-162 + j * 16, 0, 14); o.elL.x = o.elR.x = -18; o.head.x = -12; break; }
                 case Act.Look: { float g = Bump(Repeat(cyc, 8), 2, 2.6f, 5, 5.6f); o.head.y = Sin(t * .5f + seed) * 40; o.shR.x = Lerp(2, -58, g); o.elR.x = Lerp(-10, -112, g); break; }
             }
+            if (act == Act.Repair)
+            {
+                float g = Sin(t * 6) * Bump(Repeat(cyc, 5), 0, .3f, 3.4f, 3.8f); o.y = -.165f; o.legL = new Vector3(-86, -8, 0); o.knL.x = 86; o.legR = new Vector3(4, 6, 0); o.knR.x = 88; o.torso = new Vector3(20, g * 3, 0); o.head = new Vector3(4 + slow * 4, slow * 8, slow * 6);
+                o.shR = new Vector3(-58 + g * 12, -10, 4); o.elR.x = -34 - g * 12; o.shL = new Vector3(-62, 12, -4); o.elL.x = -26;
+            }
+            if (act == Act.Sweep) { float g = Sin(t * 3.4f); o.torso = new Vector3(13, g * 9, 0); o.hips.y = g * 4; o.head = new Vector3(14, g * -6 + slow * 6, 0); o.shR = new Vector3(-34, -35 + g * 6, 2); o.elR.x = -34; o.shL = new Vector3(-58, 42 - g * 4, 0); o.elL.x = -62; o.legL.x = -9; o.legR.x = 9; o.knR.x = 5; }
+            else if (broom && act is not Act.Cheer) { o.shR = new Vector3(-14, 0, 24); o.elR.x = -34; }
+            if (act == Act.Door || look.role == Role.Doorman && act is Act.Idle or Act.Look && look.role == Role.Doorman)
+            {
+                float g = Bump(Repeat(cyc, 11), 7, 7.6f, 8.8f, 9.4f); o.torso = new Vector3(br * .8f + g * 7, g * 10, 0); o.head = new Vector3(g * 8, (1 - g) * Sin(t * .5f + seed) * 26, 0); o.shL = new Vector3(-20, 26, 2); o.elL.x = -62; o.shR = new Vector3(Lerp(-20, -48, g), Lerp(-26, 34, g), Lerp(-2, 22, g)); o.elR.x = Lerp(-62, -22, g);
+            }
             if (act == Act.Sad) { o.head = new Vector3(26, slow * 6, 0); o.torso.x = 12; o.shL.x = seated ? -30 : 4; o.shR.x = seated ? -30 : 4; }
             if (act == Act.Fight) { float a = Bump(Repeat(cyc, .9f), 0, .12f, .2f, .4f), b = Bump(Repeat(cyc + .45f, .9f), 0, .12f, .2f, .4f); o.torso = new Vector3(8 + a * 8 + b * 8, (b - a) * 16, 0); o.shL = new Vector3(Lerp(-58, -96, a), 8, 0); o.shR = new Vector3(Lerp(-58, -96, b), -8, 0); o.elL.x = Lerp(-104, -8, a); o.elR.x = Lerp(-104, -8, b); o.legL.x = -14; o.legR.x = 14; o.y = Abs(Sin(t * 7)) * .02f; }
             if (look.role == Role.Inspector) { o.shL = new Vector3(-38, 14, -4); o.elL = new Vector3(-74, 0, 0); if (act == Act.Note) { o.shR = new Vector3(-46, -26 + Sin(t * 11) * 4, 0); o.elR = new Vector3(-72 + Sin(t * 13) * 5, 0, 0); float u = Bump(Repeat(cyc, 3.4f), 1.6f, 1.9f, 2.8f, 3.1f); o.head = new Vector3(Lerp(24, 2, u), Lerp(-6, slow * 26, u), 0); } }
+            if (look.held is Held.Ledger or Held.Clipboard && act is not Act.Cheer) { o.shL = new Vector3(-38, 14, -4); o.elL = new Vector3(-74, 0, 0); if (act is Act.Idle or Act.Note) { float u = Bump(Repeat(cyc, 7), 3.6f, 4, 6.2f, 6.6f); o.shR = new Vector3(Lerp(-46, 2, u), Lerp(-26 + Sin(t * 11) * 4, 0, u), 4 * u); o.elR.x = Lerp(-72 + Sin(t * 13) * 5, -10, u); o.head = new Vector3(Lerp(22, 0, u), Lerp(-6, slow * 26, u), 0); } }
+            if (look.held == Held.Toolbox && act is Act.Walk) { o.shL = new Vector3(3, 0, -9); o.elL.x = -4; }
+            if (look.Has(Wear.Belly)) { o.shL.z -= 9; o.shR.z += 9; }
             if (look.role == Role.Waiter && act is not Act.Cheer) { o.shL = new Vector3(-34, 0, -10); o.elL = new Vector3(-62, 0, 0); if (act == Act.Serve) { } }
-            if (look.role == Role.Guard && act is Act.Idle or Act.Look && look.role == Role.Guard) { o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46); }
+            if ((look.role == Role.Guard || look.Has(Wear.Earpiece)) && act is Act.Idle or Act.Look && (look.role == Role.Guard || look.Has(Wear.Earpiece))) { o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46); }
             return o;
         }
         public bool seated;
+
+        /// Süpürge ve alet çantası: yürürken elde taşınır, iş yaparken yere değer.
+        void Tools(float k)
+        {
+            if (!broom && !wrench) return; working = Lerp(working, act is Act.Sweep or Act.Repair ? 1 : 0, k);
+            if (broom)
+            {
+                var hand = transform.InverseTransformPoint(elR.TransformPoint(new Vector3(0, -.16f, .01f))); var foot = Vector3.Lerp(new Vector3(hand.x, .04f, hand.z), new Vector3(Sin(t * 3.4f) * .15f, .005f, .46f), working);
+                broom.localPosition = foot; broom.localRotation = Quaternion.FromToRotation(Vector3.up, hand - foot);
+            }
+            if (wrench) { wrench.gameObject.SetActive(act == Act.Repair); tray.localPosition = Vector3.Lerp(tray.localPosition, new Vector3(-.34f, .15f, .12f), working); }
+        }
 
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
         public void Step(float distance, float accel) { var s = World.I.data.people; phase += distance / (.42f * transform.lossyScale.y) * PI * s.step; leanVel = Lerp(leanVel, Clamp(accel * 3, -5, 7), .1f); }
@@ -73,7 +107,8 @@ namespace Casino
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
-            head.localScale = Vector3.one * World.I.data.people.head; if (tray) { tray.position = elL.TransformPoint(look.role == Role.Inspector ? new Vector3(.03f, -.2f, .02f) : new Vector3(0, -.19f, .03f)); tray.rotation = transform.rotation; }
+            head.localScale = Vector3.one * World.I.data.people.head; if (tray) { tray.position = elL.TransformPoint(look.role == Role.Inspector || look.held is Held.Ledger or Held.Clipboard ? new Vector3(.03f, -.2f, .02f) : look.held == Held.Toolbox ? new Vector3(0, -.17f, 0) : new Vector3(0, -.19f, .03f)); tray.rotation = transform.rotation; }
+            Tools(k);
         }
     }
 }
