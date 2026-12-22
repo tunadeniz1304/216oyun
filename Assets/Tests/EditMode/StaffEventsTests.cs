@@ -7,7 +7,7 @@ namespace Casino.Tests
     /// Personel olayları: 3.2 kasadan çekme, 3.3 ortak krupiye, 3.4 hırpalayan fedai, 3.5 avans.
     public class StaffEventsTests
     {
-        Game g; Events events; Staff staff; StaffTrouble trouble; Probe probe; Worker w;
+        Game g; Events events; Staff staff; StaffTrouble trouble; Worker w;
 
         [TearDown] public void Down() { Game.Close(); Sim.Hold = false; }
 
@@ -17,8 +17,7 @@ namespace Casino.Tests
             events = new Events(new TillEvent(), new PartnerEvent(), new RoughEvent(), new PartsEvent(), new BrawlCard());
             staff = new Staff();
             trouble = new StaffTrouble();
-            probe = new Probe();
-            g = Make.Map(staff, events, trouble, probe);
+            g = Make.Map(staff, events, trouble);
             g.Core.seed = 1234;
             g.MoveIn(Make.Room(tier), 0);
             g.Set(Stat.Cash, cash, "test");
@@ -207,7 +206,9 @@ namespace Casino.Tests
             events.Pick("ignore");
             events.Continue();
 
-            probe.mods = m => m.Add(StaffTrouble.Camera, 1, "Camera");
+            var camera = Catalog.Get("camera").NewData();
+            camera.id = 2;
+            g.Venue.hall.items.Add(camera);
             w.loyalty = 1;
             cash = g.Cash;
             events.Try("3.2");
