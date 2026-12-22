@@ -1,0 +1,89 @@
+/* Şehir haritası: resmin üstündeki tabelalar, üst köşe ve sağdaki kart. */
+
+.map { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; background-color: #2F4B63; }
+.map-stage, .map-layer, .map-pins { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+
+/* mahalle adları, sokakların yönünde */
+.map-district { position: absolute; margin: 0; padding: 0; font-size: 46px; letter-spacing: 12px; color: rgba(255, 255, 255, 0.82); text-shadow: 0 2px 6px rgba(16, 30, 44, 0.75); }
+.map-district.harbor { left: 172px; top: 906px; rotate: 26.57deg; }
+.map-district.market { left: 672px; top: 118px; }
+.map-district.coast { left: 1168px; top: 856px; rotate: -26.57deg; }
+
+/* sol üst */
+.map-top { position: absolute; left: 20px; top: 18px; flex-direction: row; }
+.map-head { flex-direction: row; align-items: center; padding: 10px 20px 10px 14px; color: #2E4257; }
+.map-words { margin-left: 12px; }
+.map-title { font-size: 26px; margin: 0; padding: 0; color: #1F2D3B; }
+.map-hint { font-size: 18px; margin: 0; padding: 0; color: #4A5A6A; }
+.map-stats { flex-direction: row; align-items: center; margin-left: 10px; padding: 6px 8px; }
+.map-stat { align-items: center; padding: 0 18px; }
+.map-stat .meter { align-self: stretch; }
+.map-small { font-size: 17px; margin: 0; padding: 0; color: #4F6072; }
+.map-number { font-size: 25px; margin: 0; padding: 0; color: #1F2D3B; }
+.btn.map-back { position: absolute; left: 20px; top: 112px; margin: 0; padding: 10px 18px 10px 12px; }
+.map-back .btn-text { font-size: 19px; }
+
+/* binaların tabelaları */
+.map-pin { position: absolute; translate: -50% -100%; padding-bottom: 14px; align-items: center; transition-property: scale; transition-duration: 0.12s; transform-origin: 50% 100%; }
+.map-pin:hover { scale: 1.05 1.05; }
+.map-tail { position: absolute; left: 50%; bottom: 7px; width: 16px; height: 16px; margin-left: -8px; rotate: 45deg; }
+.map-sign { flex-direction: row; align-items: center; padding: 7px 14px 8px 10px; border-radius: 11px; border-width: 2px; }
+.map-sign .map-words { margin-left: 9px; }
+.map-name { font-size: 20px; margin: 0; padding: 0; color: #FFFFFF; }
+.map-state { font-size: 17px; margin: 0; padding: 0; color: #FFFFFF; }
+.map-pin.on .map-sign { border-color: #FFFFFF; border-width: 3px; }
+
+.sale .map-sign, .sale .map-tail { background-color: #2F8F58; color: #FFFFFF; }
+.sale .map-sign { border-color: #7CCB9B; }
+.locked .map-sign, .locked .map-tail { background-color: #4A5B6C; color: #DCE5EC; }
+.locked .map-sign { border-color: #8496A6; }
+.locked .map-state { color: #DCE5EC; }
+.mine .map-sign, .mine .map-tail { background-color: #F7F9FB; color: #2E4257; }
+.mine .map-sign { border-color: #2E4257; }
+.mine .map-name { color: #1F2D3B; }
+.mine .map-state { color: #3C4B5A; }
+.map-pin.mine.on .map-sign { border-color: #2E4257; }
+.past .map-sign, .past .map-tail { background-color: #6C7B89; color: #EEF2F5; }
+.past .map-sign { border-color: #A3B0BC; }
+.rival .map-sign, .rival .map-tail { background-color: #8C2F3E; color: #FFFFFF; }
+.rival .map-sign { border-color: #C97A85; padding: 5px 12px 6px 9px; }
+.rival .map-name { font-size: 18px; }
+.rival .map-state { color: #F6DDE0; }
+
+/* sağdaki kart */
+.map-card { position: absolute; right: 20px; top: 18px; width: 420px; padding: 18px 22px 20px 22px; }
+.map-row { flex-direction: row; align-items: center; justify-content: space-between; }
+.map-tag { font-size: 17px; margin: 0; padding: 3px 11px; border-radius: 8px; color: #FFFFFF; }
+.map-tag.sale { background-color: #2F8F58; }
+.map-tag.locked { background-color: #4A5B6C; }
+.map-tag.mine { background-color: #2E4257; }
+.map-tag.past { background-color: #6C7B89; }
+.map-tag.rival { background-color: #8C2F3E; }
+.map-big { font-size: 34px; margin: 2px 0 2px 0; padding: 0; color: #1F2D3B; }
+.map-say { font-size: 18px; margin: 0 0 10px 0; padding: 0; color: #3C4B5A; white-space: normal; }
+.map-row.line { min-height: 42px; border-top-width: 1px; border-color: #CFD6DD; }
+.map-row.line.tight { min-height: 36px; }
+.map-key { font-size: 19px; margin: 0; padding: 0; color: #3C4B5A; }
+.map-value { font-size: 21px; margin: 0; padding: 0; color: #1F2D3B; }
+.map-card > .meter { margin: 0 0 10px 0; }
+.map-group { font-size: 18px; margin: 12px 0 6px 0; padding: 0; color: #4F6072; }
+.map-chips { flex-direction: row; flex-wrap: wrap; }
+.map-chip { font-size: 18px; margin: 0 6px 6px 0; padding: 4px 11px; border-radius: 8px; background-color: #DCE4EB; color: #22303F; }
+
+.map-term { padding: 9px 12px 9px 10px; margin-bottom: 7px; border-radius: 10px; background-color: #FAFBFC; border-width: 2px; border-color: #D8DFE6; color: #5B6B7B; }
+.map-term.done { border-color: #8CC9A4; color: #2B7D4D; }
+.map-term .meter { margin: 6px 0 5px 0; }
+.map-left { flex-direction: row; align-items: center; }
+.map-term-name { font-size: 19px; margin: 0 0 0 8px; padding: 0; color: #1F2D3B; }
+.map-term-now { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; }
+.map-term-say { font-size: 18px; margin: 0; padding: 0; color: #2B7D4D; }
+.map-term-say.missing, .map-term-name.missing { color: #A32D3B; }
+.map-goal { flex-direction: row; align-items: center; margin-bottom: 2px; color: #5B6B7B; }
+.map-goal.done { color: #2B7D4D; }
+.map-goal-text { font-size: 18px; margin: 0 0 0 7px; padding: 0; color: #3C4B5A; }
+.map-goal.done .map-goal-text { color: #2B7D4D; }
+
+.btn.map-go { height: 58px; margin: 14px 0 0 0; }
+.map-go .btn-text { font-size: 22px; }
+.btn.map-buy { background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; border-bottom-width: 5px; color: #FFFFFF; }
+.btn.map-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
