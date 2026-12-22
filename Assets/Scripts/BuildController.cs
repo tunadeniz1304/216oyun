@@ -75,6 +75,7 @@ namespace Casino
             Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(mode != Mode.Idle && ghost && !ghost.def.wall);
             if (mode == Mode.Idle) { Idle(m, ui, mp, ray); return; }
             hoverMark.Hide(); if (!ui || moveByDrag) Carry(null, ray); valid = W.CanPlace(ghost.data, out problem) && ghost.data.host != 0 | !ghost.def.wall; if (!valid && problem == null) problem = "Bir duvarın üstüne getir"; if (valid && mode == Mode.Place && !GameMode.Afford(null, ghost.data)) { valid = false; problem = NoMoney; } mark.Show(ghost, valid ? Ok : Bad, .28f);
+            if (Tycoon.VenueIntro.Playing) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
             if (m.rightButton.wasPressedThisFrame) rightAt = mp; if (m.rightButton.wasReleasedThisFrame && (mp - rightAt).sqrMagnitude < 64) { Cancel(); return; }
             if (mode == Mode.Move && moveByDrag) { if (!m.leftButton.isPressed) Drop(false); } else if (m.leftButton.wasPressedThisFrame && !ui) Drop(kb.shiftKey.isPressed);
         }

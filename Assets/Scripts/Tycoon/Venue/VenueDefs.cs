@@ -15,6 +15,8 @@ namespace Casino.Tycoon
         /// Gereken itibar. 0: itibar sorulmaz.
         public int reputation;
         public string name, about;
+        /// Mekânı alana verilen unvan; ara sahnenin sonunda ve haritadaki kartta yazar. 2. ve 3. mekânınkini #326 ve #331 yazar.
+        public string title;
         public District district;
         public VenueGoal[] goals = Array.Empty<VenueGoal>();
         /// Bu mekânla açılan oyunlar (HouseEdge anahtarı) ve diğer yenilikler (yazı).
@@ -35,9 +37,9 @@ namespace Casino.Tycoon
         {
             new()
             {
-                tier = 1, name = "Back room", about = "The back room of a coffee house.", district = District.Harbor, price = 1500, rooms = 3,
+                tier = 1, name = "Back room", title = "Back Room Owner", about = "The back room of a coffee house.", district = District.Harbor, price = 1500, rooms = 3,
                 games = new[] { "hilo", "barbut" },
-                place = CityDrawing.Place.BackRoom, hall = StoryHall.BackRoom,
+                place = CityDrawing.Place.BackRoom, hall = BackRoom,
             },
             new()
             {
@@ -58,6 +60,8 @@ namespace Casino.Tycoon
         /// 1, 2, 3. Başka sayı için null.
         public static VenueDef Of(int tier) => Array.Find(All, v => v.tier == tier);
 
+        /// Kahvehanenin arka odası, masasız: ortadaki çay masası da yok, ilk masayı oyuncu koyar.
+        static LayoutData BackRoom() { var l = StoryHall.BackRoom(); l.items.RemoveAll(i => i.type == "round"); return l; }
         static LayoutData Empty() => new() { people = new PeopleData { waiters = 0, guards = 0 } };
 
         /// Mahalle kartta tek cümleyle anlatılır (MASTER "Mahalleler").
