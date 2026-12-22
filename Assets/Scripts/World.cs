@@ -32,7 +32,7 @@ namespace Casino
         {
             LoadFree();
         }
-        void Update() { Sim.Clock += Sim.Dt; if (dirtyAt >= 0 && Time.unscaledTime - dirtyAt > 1.5f) Save(); }
+        void Update() { Tycoon.RoomCamera.Keep(this); Sim.Clock += Sim.Dt; if (dirtyAt >= 0 && Time.unscaledTime - dirtyAt > 1.5f) Save(); }
         void OnApplicationQuit() { if (dirtyAt >= 0) Save(); }
 
         public void Save() { dirtyAt = -1; if (GameMode.HouseEdge) { Tycoon.Game.I.Save(); return; } if (Story.On) { Story.I.Save(); return; } try { File.WriteAllText(SavePath, JsonUtility.ToJson(data, true)); } catch (Exception e) { Debug.LogWarning("Kaydedilemedi: " + e.Message); } }
@@ -53,7 +53,7 @@ namespace Casino
             var keep = new HashSet<int>(); foreach (var i in d.items) keep.Add(i.id);
             var gone = new List<int>(); foreach (var id in items.Keys) if (!keep.Contains(id)) gone.Add(id);
             foreach (var id in gone) DestroyItem(id);
-            room.Build(d.room);
+            room.Build(d);
             foreach (var i in d.items) if (!Catalog.Get(i.type).wall) Place(i, animate);
             foreach (var i in d.items) if (Catalog.Get(i.type).wall) Place(i, animate);
             Commit();
@@ -63,10 +63,11 @@ namespace Casino
         {
             // sahne üstündekilerin yüksekliği ve bölmelere bağlı süsler tazelenir
             Repose();
-            nav.Rebuild(data.room, Blocks()); NavVersion++; dirtyAt = Time.unscaledTime; Changed?.Invoke();
+            nav.Rebuild(HallPlan.All(data), Blocks()); if (data.rooms.Count > 0) PinSeats(); NavVersion++; dirtyAt = Time.unscaledTime; Changed?.Invoke();
         }
         public void Repose() { foreach (var p in items.Values) { var (pos, rot) = Pose(p.data); p.Set(p.data, pos, rot, false); } RefreshWalls(); }
-        IEnumerable<Obb> Blocks() { foreach (var p in items.Values) foreach (var b in p.NavBlocks()) yield return b; }
+        IEnumerable<Obb> Blocks() { foreach (var p in items.Values) foreach (var b in p.NavBlocks()) yield return b; foreach (var b in HallPlan.Blocks(data)) yield return b; }
+        void PinSeats() { foreach (var p in items.Values) { var home = HallPlan.At(data, new Vector2(p.data.x, p.data.z)); foreach (var s in p.seats) { var at = s.Pos; nav.Pin(new Vector2(at.x, at.z), home); nav.Pin(s.Behind, home); } } }
 
         PlacedItem Place(ItemData i, bool animate)
         {
@@ -90,7 +91,9 @@ namespace Casino
             Remember(); data.items.RemoveAll(i => i.id == id || (i.host == id && Catalog.Get(i.type).wall)); var gone = new List<int>(); foreach (var k in items.Keys) if (!data.items.Exists(i => i.id == k)) gone.Add(k); foreach (var g in gone) DestroyItem(g); Commit();
         }
 
-        public void SetRoom(RoomData r, bool remember) { if (remember) Remember(); data.room = r; room.Build(r); Commit(); }
+        public void SetRoom(RoomData r, bool remember) { if (remember) Remember(); data.room = r; room.Build(data); Commit(); }
+        /// Satın alınan odayı binaya ekler. Geri alma listesi silinir: öncesine dönmek odayı götürür, parasını geri vermezdi.
+        public void AddRoom(RoomZone z) { data.rooms.Add(z); undo.Clear(); redo.Clear(); if (room) room.Build(data); Commit(); }
         public void TouchPeople() { dirtyAt = Time.unscaledTime; }
 
         /// Mevcut eşyalar dışarıda kalmadan oda en fazla ne kadar küçülebilir?
@@ -106,8 +109,9 @@ namespace Casino
         }
 
         // ---------- konumlar ----------
+        /// Duvarın salona düşen parçası. Odaların önündeki parçalar HallPlan.Spans içindedir.
         public float WallLength(int wall) => wall is 0 or 2 ? data.room.w : data.room.d;
-        public (Vector3 pos, Quaternion rot) WallFrame(int wall) { float w = data.room.w / 2, d = data.room.d / 2; var p = wall switch { 0 => new Vector3(0, 0, d), 1 => new Vector3(w, 0, 0), 2 => new Vector3(0, 0, -d), _ => new Vector3(-w, 0, 0) }; return (p, Quaternion.Euler(0, wall * 90, 0)); }
+        public (Vector3 pos, Quaternion rot) WallFrame(int wall) { float w = data.room.w / 2, d = data.room.d / 2; var p = wall switch { 0 => new Vector3(0, 0, d), 1 => new Vector3(w, 0, 0), 2 => new Vector3(0, 0, HallPlan.All(data).yMin), _ => new Vector3(-w, 0, 0) }; return (p, Quaternion.Euler(0, wall * 90, 0)); }
 
         /// Süsün asıldığı yüzey: iç yüzeyin ortası (zeminde) ve yönü. -z odaya bakar.
         public bool HostFrame(ItemData d, out Vector3 pos, out Quaternion rot, out float length, out float height)
@@ -116,6 +120,16 @@ namespace Casino
             pos = default; rot = Quaternion.identity; length = height = 0; if (!items.TryGetValue(d.host, out var p)) return false;
             rot = Quaternion.Euler(0, p.data.rot + (d.side == 1 ? 180 : 0), 0); pos = new Vector3(p.data.x, 0, p.data.z) + rot * new Vector3(0, 0, -(d.type == "pilaster" ? .06f : .075f) * p.data.scale); length = p.data.len * p.data.scale; height = Shapes.PartitionH * p.data.scale; return true;
         }
+
+        /// Duvarın, u'ya en yakın asılabilen aralığı.
+        (float a, float b) Span(ItemData d, float u)
+        {
+            if (d.host >= 0) { HostFrame(d, out _, out _, out float len, out _); return (-len / 2, len / 2); }
+            (float a, float b) best = default; float near = float.MaxValue; foreach (var s in HallPlan.Spans(data, -d.host - 1)) { float gap = Mathf.Max(s.a - u, u - s.b, 0); if (gap < near) { near = gap; best = s; } } return best;
+        }
+        /// Yarı eni half olan süsü duvarda tutar. Sığmıyorsa ortalar.
+        public float ClampU(ItemData d, float u, float half) { var (a, b) = Span(d, u); return b - a < half * 2 ? (a + b) / 2 : Mathf.Clamp(u, a + half, b - half); }
+        public bool OnWall(ItemData d, float u, float pad) { var (a, b) = Span(d, u); return u > a - pad && u < b + pad; }
 
         public (Vector3, Quaternion) Pose(ItemData d)
         {
@@ -135,11 +149,11 @@ namespace Casino
             var b = Catalog.Build(d); float a = d.rot * Mathf.Deg2Rad, c = Mathf.Abs(Mathf.Cos(a)), s = Mathf.Abs(Mathf.Sin(a)); var h = b.footS * d.scale / 2; return new Vector2(h.x * c + h.y * s, h.x * s + h.y * c);
         }
 
-        /// Eşyayı oda sınırına yapıştırır; duvara yaklaştırınca sırtı duvara oturur.
+        /// Eşyayı bulunduğu odanın sınırına yapıştırır; duvara yaklaştırınca sırtı duvara oturur.
         public void ClampToRoom(ItemData d)
         {
-            var o = PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents; float w = data.room.w / 2, h = data.room.d / 2; if (e.x * 2 > data.room.w || e.y * 2 > data.room.d) return;
-            d.x += Mathf.Clamp(o.c.x, -w + e.x, w - e.x) - o.c.x; d.z += Mathf.Clamp(o.c.y, -h + e.y, h - e.y) - o.c.y;
+            var o = PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents; var r = HallPlan.At(data, o.c); if (e.x * 2 > r.width || e.y * 2 > r.height) return;
+            d.x += Mathf.Clamp(o.c.x, r.xMin + e.x, r.xMax - e.x) - o.c.x; d.z += Mathf.Clamp(o.c.y, r.yMin + e.y, r.yMax - e.y) - o.c.y;
         }
 
         public bool CanPlace(ItemData d, out string why)
@@ -147,8 +161,8 @@ namespace Casino
             var def = Catalog.Get(d.type); var b = Catalog.Build(d); why = null;
             if (def.wall)
             {
-                if (!HostFrame(d, out _, out _, out float len, out float hei)) { why = "Bir duvarın üstüne getir"; return false; }
-                var h = WallHalf(d); if (Mathf.Abs(d.u) + h.x > len / 2 + .01f || d.h - h.y < -.01f || d.h + h.y > hei + .01f) { why = "Bu duvara sığmıyor"; return false; }
+                if (!HostFrame(d, out _, out _, out _, out float hei)) { why = "Bir duvarın üstüne getir"; return false; }
+                var h = WallHalf(d); var (a, z) = Span(d, d.u); if (d.u - h.x < a - .01f || d.u + h.x > z + .01f || d.h - h.y < -.01f || d.h + h.y > hei + .01f) { why = "Bu duvara sığmıyor"; return false; }
                 if (d.host == -DoorWall - 1 && Mathf.Abs(d.u) < DoorWidth / 2 + .1f + h.x && d.h - h.y < 2.35f) { why = "Kapının önünü kapatıyor"; return false; }
                 foreach (var p in items.Values)
                 {
@@ -158,9 +172,11 @@ namespace Casino
                 return true;
             }
             var o = PlacedItem.FootprintOf(d, b); var e = o.Extents;
-            if (Mathf.Abs(o.c.x) + e.x > data.room.w / 2 + .02f || Mathf.Abs(o.c.y) + e.y > data.room.d / 2 + .02f) { why = "Salona sığmıyor"; return false; }
+            var r = HallPlan.At(data, o.c); if (o.c.x - e.x < r.xMin - .02f || o.c.x + e.x > r.xMax + .02f || o.c.y - e.y < r.yMin - .02f || o.c.y + e.y > r.yMax + .02f) { why = data.rooms.Count > 0 ? "Buraya sığmıyor" : "Salona sığmıyor"; return false; }
+            why = Tycoon.Rooms.WhyNotHere(d.type, o.c); if (why != null) return false;
             if (def.flat) return true;
             var door = Obb.Of(new Vector2(-data.room.w / 2 + .45f, 0), 0, Vector2.zero, new Vector2(.9f, DoorWidth)); if (o.Overlaps(door, .02f)) { why = "Giriş kapısını kapatıyor"; return false; }
+            foreach (var z in data.rooms) if (o.Overlaps(HallPlan.Way(data, z), .02f)) { why = "It blocks a doorway"; return false; }
             foreach (var p in items.Values)
             {
                 if (p.def.wall || p.def.flat || p.data.id == d.id || (def.partition && p.def.partition)) continue;

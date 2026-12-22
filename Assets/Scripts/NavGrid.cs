@@ -10,11 +10,13 @@ namespace Casino
         const float Radius = .13f;
         int nx, nz; float ox, oz;
         bool[] blocked; int[] region; float[] g; int[] from; int[] stamp; bool[] closed; int run;
-        readonly List<(float f, int i)> heap = new();
+        readonly List<(float f, int i)> heap = new(); readonly List<(Vector2 p, Rect home)> pins = new();
 
-        public void Rebuild(RoomData room, IEnumerable<Obb> blocks)
+        public void Rebuild(RoomData room, IEnumerable<Obb> blocks) => Rebuild(new Rect(-room.w / 2, -room.d / 2, room.w, room.d), blocks);
+        /// area: binanın içi. Odalı salonda ortası sıfır değildir.
+        public void Rebuild(Rect area, IEnumerable<Obb> blocks)
         {
-            nx = Mathf.CeilToInt(room.w / Cell); nz = Mathf.CeilToInt(room.d / Cell); ox = -room.w / 2; oz = -room.d / 2; int n = nx * nz;
+            pins.Clear(); nx = Mathf.CeilToInt(area.width / Cell); nz = Mathf.CeilToInt(area.height / Cell); ox = area.xMin; oz = area.yMin; int n = nx * nz;
             if (blocked == null || blocked.Length != n) { blocked = new bool[n]; region = new int[n]; g = new float[n]; from = new int[n]; stamp = new int[n]; closed = new bool[n]; run = 0; }
             for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) blocked[z * nx + x] = x == 0 || z == 0 || x == nx - 1 || z == nz - 1;
             foreach (var b in blocks)
@@ -38,17 +40,20 @@ namespace Casino
         public bool IsFree(Vector2 p) => Free(CX(p.x), CZ(p.y));
         public int Region(Vector2 p) => Free(CX(p.x), CZ(p.y)) ? region[CZ(p.y) * nx + CX(p.x)] : 0;
 
+        /// p'den aranan boş nokta yalnız home içinden seçilir. Duvar dibindeki koltuğa arkadaki odadan, duvarın üstünden geçilmesin.
+        public void Pin(Vector2 p, Rect home) => pins.Add((p, home));
+
         /// p'ye en yakın boş nokta. wantRegion > 0 ise yalnızca o bölgede arar.
         public bool Nearest(Vector2 p, float maxDist, out Vector2 res, int wantRegion = 0)
         {
-            int cx = CX(p.x), cz = CZ(p.y), R = Mathf.CeilToInt(maxDist / Cell); float best = float.MaxValue; res = p;
+            int cx = CX(p.x), cz = CZ(p.y), R = Mathf.CeilToInt(maxDist / Cell); float best = float.MaxValue; res = p; Rect? home = null; foreach (var pin in pins) if ((pin.p - p).sqrMagnitude < 1e-4f) { home = pin.home; break; }
             for (int r = 0; r <= R; r++)
             {
                 if (best < float.MaxValue && r * Cell > Mathf.Sqrt(best) + Cell) break;
                 for (int z = cz - r; z <= cz + r; z++) for (int x = cx - r; x <= cx + r; x++)
                 {
                     if (Mathf.Max(Mathf.Abs(x - cx), Mathf.Abs(z - cz)) != r || !Free(x, z) || (wantRegion > 0 && region[z * nx + x] != wantRegion)) continue;
-                    var q = Pos(x, z); float d = (q - p).sqrMagnitude; if (d < best) { best = d; res = q; }
+                    var q = Pos(x, z); if (home is { } only && !only.Contains(q)) continue; float d = (q - p).sqrMagnitude; if (d < best) { best = d; res = q; }
                 }
             }
             return best <= maxDist * maxDist;

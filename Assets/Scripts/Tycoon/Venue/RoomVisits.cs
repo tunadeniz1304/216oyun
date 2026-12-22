@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace Casino.Tycoon
+{
+    /// Müşteriler gece bara, tuvalete ve kahvehaneye uğrar. Yalnız görüntüdür: gecenin hesabına (NightSim) karışmaz.
+    /// Salon yoksa ve gece atlanırken NightFloor'un bedenleri de yoktur, hiçbir şey olmaz.
+    public class RoomVisits : GameSystem
+    {
+        public override int Order => 20; // bedenler oluştuktan sonra (NightFloor 10)
+
+        // ihtimaller ve saniyeler
+        const float DrinkAtBar = .7f, ToiletWhilePlaying = .35f, StopOnTheWayOut = .6f;
+        const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
+
+        /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
+        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn; public bool drank; }
+        /// Süren bir uğrama. Bitince insan next ile eski işine döner.
+        class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left; }
+
+        readonly Dictionary<Guest, Body> bodies = new();
+        readonly List<Visit> visits = new();
+
+        readonly Dictionary<RoomKind, int> count = new();
+        /// Bu gece odaya kaç kere uğrandı? Testler ve deneme menüsü okur.
+        public int Count(RoomKind room) => count.GetValueOrDefault(room);
+
+        static World W => World.I;
+
+        public override void NightStart()
+        {
+            bodies.Clear();
+            visits.Clear();
+            count.Clear();
+            if (G.Find<NightShift>()?.Sim is not { } sim) return;
+            sim.Arrived += Arrived;
+            sim.Drank += Drank;
+            sim.Left += Left;
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            bodies.Clear();
+            visits.Clear();
+        }
+
+        // ---------- kim, ne zaman ----------
+        void Arrived(Guest g)
+        {
+            if (G.Find<NightFloor>()?.BodyOf(g) is not { } a) return;
+            bodies[g] = new Body { agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue };
+        }
+
+        /// İçkisini söyleyen kimi zaman tezgâha gidip içer.
+        void Drank(Guest g, int pay)
+        {
+            if (!bodies.TryGetValue(g, out var b) || b.drank || !Free(b) || Random.value > DrinkAtBar) return;
+            b.drank = Sit(b.agent, RoomKind.Bar, b.mind);
+        }
+
+        /// Keyfi yerinde kalkan, çıkmadan önce bir yere uğrar.
+        void Left(Guest g)
+        {
+            if (!bodies.Remove(g, out var b) || !b.agent || g.why != Leave.Done || Random.value > StopOnTheWayOut) return;
+            int first = Random.Range(0, Stops.Length);
+            for (int i = 0; i < Stops.Length; i++)
+            {
+                var room = Stops[(first + i) % Stops.Length];
+                if (room == RoomKind.Toilet ? Wash(b.agent, Out) : Sit(b.agent, room, Out)) return;
+            }
+        }
+        static readonly RoomKind[] Stops = { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front };
+        static void Out(Agent a) => a.SendOut();
+
+        public override void Tick(float dt)
+        {
+            foreach (var b in bodies.Values)
+            {
+                if (!b.agent || (b.toiletIn -= dt) > 0 || !Free(b)) continue;
+                b.toiletIn = float.MaxValue;
+                Wash(b.agent, b.mind);
+            }
+            for (int i = visits.Count - 1; i >= 0; i--)
+            {
+                var v = visits[i];
+                if (!v.agent || v.agent.brain != v.mind) { visits.RemoveAt(i); continue; } // olay araya girdi ya da gece kapandı
+                if (v.started && v.agent.Using && (v.left -= dt) <= 0) v.agent.StandUp();
+            }
+        }
+
+        /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil.
+        static bool Free(Body b) => b.agent && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+
+        // ---------- uğramak ----------
+        /// Barda tezgâhın taburesine (tezgâh nerede olursa olsun), kahvehanede bir sandalyeye oturur.
+        bool Sit(Agent a, RoomKind room, Action<Agent> next)
+        {
+            var area = Rooms.Area(room);
+            if (area == null && room != RoomKind.Bar) return false;
+            var kind = room == RoomKind.Bar ? SeatKind.Bar : SeatKind.Lounge;
+            Seat best = null;
+            int n = 0;
+            foreach (var p in W.items.Values)
+            {
+                if (room != RoomKind.Bar && !area.Value.Contains(new Vector2(p.data.x, p.data.z))) continue;
+                foreach (var s in p.seats)
+                    if (s.spec.kind == kind && !s.user && G.OutOfUse(p.data) == null && Agent.Reachable(s) && Random.Range(0, ++n) == 0) best = s;
+            }
+            if (best == null) return false;
+            Go(a, room, null, SitSeconds + Random.Range(0, 4f), next, x => x.GoToSeat(best));
+            return true;
+        }
+
+        /// Boş bir lavabonun ya da klozetin önünde durur.
+        bool Wash(Agent a, Action<Agent> next)
+        {
+            PlacedItem best = null;
+            int n = 0;
+            foreach (var p in W.items.Values)
+                if (p.data.type == "wc" && G.OutOfUse(p.data) == null && !visits.Exists(v => v.item == p) && W.nav.IsFree(InFront(p)) && Random.Range(0, ++n) == 0) best = p;
+            if (!best) return false;
+            Go(a, RoomKind.Toilet, best, 0, next, x => x.GoNear(InFront(best), best.data.variant == 0 ? Act.Tend : Act.Idle, ToiletSeconds + Random.Range(0, 2f), best.transform.position));
+            return true;
+        }
+
+        /// Lavabonun ya da klozetin önü.
+        static Vector2 InFront(PlacedItem p)
+        {
+            var o = p.Footprint;
+            return o.c - o.ay * (o.h.y + .25f);
+        }
+
+        /// İnsanı işinden kaldırır, go ile yollar; işi bitince ya da gidemezse next.
+        void Go(Agent a, RoomKind room, PlacedItem item, float seconds, Action<Agent> next, Func<Agent, bool> go)
+        {
+            var v = new Visit { agent = a, item = item, next = next, left = seconds };
+            v.mind = x =>
+            {
+                if (!v.started) { v.started = true; if (go(x)) return; }
+                visits.Remove(v);
+                if (x.brain == v.mind) x.brain = next;
+                next(x);
+            };
+            visits.Add(v);
+            count[room] = Count(room) + 1;
+            a.wantsOut = false;
+            a.brain = v.mind;
+            if (a.Using) a.StandUp();
+            else a.Halt(Act.Idle, 0);
+        }
+
+        public override void Dev(DevMenu m) => m.Row("Room visits", () => string.Join(", ", Array.ConvertAll(Stops, r => $"{r} {Count(r)}")));
+    }
+}

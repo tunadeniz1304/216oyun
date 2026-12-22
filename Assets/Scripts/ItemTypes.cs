@@ -35,6 +35,9 @@ namespace Casino
         public float speed = 1.1f, step = 1, arms = 1, bounce = 1, height = 1, head = 1;
     }
 
+    /// Salona eklenen bir oda (yalnız House Edge). x, z, w, d duvarların içinde kalan yer, door salona açılan kapının x'i.
+    [Serializable] public class RoomZone { public string room; public float x, z, w, d, door; }
+
     [Serializable]
     public class LayoutData
     {
@@ -42,6 +45,7 @@ namespace Casino
         public RoomData room = new();
         public PeopleData people = new();
         public List<ItemData> items = new();
+        public List<RoomZone> rooms = new();
     }
 
     public struct SeatSpec { public Vector3 pos; public float yaw, height; public SeatKind kind; }

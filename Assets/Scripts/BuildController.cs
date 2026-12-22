@@ -11,7 +11,7 @@ namespace Casino
         public enum Mode { Idle, Place, Move }
         public Mode mode; public PlacedItem selected, ghost; public string problem; public bool snap = true;
         public event System.Action SelectionChanged;
-        ItemData original; bool moveByDrag, valid; Marker mark, hoverMark; PlacedItem press; Vector2 pressAt, rightAt; readonly Dictionary<string, ItemData> last = new(); GameObject grid; Vector2 gridFor; Vector2 grabOffset;
+        ItemData original; bool moveByDrag, valid; Marker mark, hoverMark; PlacedItem press; Vector2 pressAt, rightAt; readonly Dictionary<string, ItemData> last = new(); GameObject grid; Rect gridFor; Vector2 grabOffset;
         static World W => World.I; static Camera Cam => IsoCamera.I.cam;
         static readonly Color Ok = new(.35f, .85f, .5f), Bad = new(.95f, .3f, .3f), Sel = new(1f, .84f, .42f), Hover = new(1, 1, 1);
 
@@ -44,13 +44,12 @@ namespace Casino
         {
             var d = Current; if (d == null) return; var n = d.Clone(); change(n); if (n.Same(d)) return;
             if (mode != Mode.Idle) { Carry(n); SelectionChanged?.Invoke(); return; }
-            if (!Catalog.Get(n.type).wall) W.ClampToRoom(n); else if (W.HostFrame(n, out _, out _, out float len, out float hei)) { var h = World.WallHalf(n); n.u = Clamp(n.u, len / 2 - h.x); n.h = Mathf.Clamp(n.h, h.y, Mathf.Max(h.y, hei - h.y)); }
+            if (!Catalog.Get(n.type).wall) W.ClampToRoom(n); else if (W.HostFrame(n, out _, out _, out _, out float hei)) { var h = World.WallHalf(n); n.u = W.ClampU(n, n.u, h.x); n.h = Mathf.Clamp(n.h, h.y, Mathf.Max(h.y, hei - h.y)); }
             if (!W.CanPlace(n, out var why) && W.CanPlace(d, out _)) { Hud.I.Toast(why); SelectionChanged?.Invoke(); return; }
             if (Tycoon.FirstNight.WhyNot(d, n) is { } later) { Hud.I.Toast(later, true); SelectionChanged?.Invoke(); return; }
             if (!GameMode.Afford(d, n)) { Hud.I.Toast(NoMoney); SelectionChanged?.Invoke(); return; }
             RememberFor(undoKey + n.id); W.Replace(n, false); last[n.type] = n.Clone();
         }
-        static float Clamp(float v, float lim) => lim < 0 ? 0 : Mathf.Clamp(v, -lim, lim);
         const string NoMoney = "Kasada bu kadar para yok"; string lastKey; float lastTime;
         public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
 
@@ -121,7 +120,7 @@ namespace Casino
             var d = changed ?? ghost.data.Clone(); bool rotated = changed != null && changed.rot != ghost.data.rot; float s = snap ? .25f : .01f;
             if (ghost.def.wall)
             {
-                if (FindWall(ray, d, out int host, out int side, out float u, out float h)) { var half = World.WallHalf(d); d.host = host; d.side = side; W.HostFrame(d, out _, out _, out float len, out float hei); if (snap) { u = Mathf.Round(u / .1f) * .1f; h = Mathf.Abs(h - ghost.def.hDef) < .14f ? ghost.def.hDef : Mathf.Round(h / .05f) * .05f; } d.u = Clamp(u, len / 2 - half.x); d.h = Mathf.Clamp(h, half.y, Mathf.Max(half.y, hei - half.y)); var (p, r) = W.Pose(d); ghost.Set(d, p, r, false); }
+                if (FindWall(ray, d, out int host, out int side, out float u, out float h)) { var half = World.WallHalf(d); d.host = host; d.side = side; W.HostFrame(d, out _, out _, out _, out float hei); if (snap) { u = Mathf.Round(u / .1f) * .1f; h = Mathf.Abs(h - ghost.def.hDef) < .14f ? ghost.def.hDef : Mathf.Round(h / .05f) * .05f; } d.u = W.ClampU(d, u, half.x); d.h = Mathf.Clamp(h, half.y, Mathf.Max(half.y, hei - half.y)); var (p, r) = W.Pose(d); ghost.Set(d, p, r, false); }
                 else { d.host = 0; Ground(ray, 1.4f, out var g); ghost.Set(d, g, Quaternion.Euler(0, IsoCamera.I.Yaw + 45, 0) * Quaternion.Euler(0, 0, -d.rot), false); }
                 return;
             }
@@ -133,17 +132,17 @@ namespace Casino
         bool FindWall(Ray ray, ItemData d, out int host, out int side, out float u, out float h)
         {
             host = side = 0; u = h = 0; float best = float.MaxValue; int bh = 0, bs = 0; float bu = 0, bhh = 0; var t = d.Clone();
-            void Try(int ho, int si) { t.host = ho; t.side = si; if (!W.HostFrame(t, out var p, out var r, out float len, out float hei)) return; var n = r * Vector3.back; float dn = Vector3.Dot(ray.direction, n); if (dn > -.05f) return; float k = Vector3.Dot(p - ray.origin, n) / dn; if (k < 0 || k > best) return; var l = Quaternion.Inverse(r) * (ray.origin + ray.direction * k - p); if (Mathf.Abs(l.x) > len / 2 + .1f || l.y < -.1f || l.y > hei + .25f) return; best = k; bh = ho; bs = si; bu = l.x; bhh = l.y; }
+            void Try(int ho, int si) { t.host = ho; t.side = si; if (!W.HostFrame(t, out var p, out var r, out _, out float hei)) return; var n = r * Vector3.back; float dn = Vector3.Dot(ray.direction, n); if (dn > -.05f) return; float k = Vector3.Dot(p - ray.origin, n) / dn; if (k < 0 || k > best) return; var l = Quaternion.Inverse(r) * (ray.origin + ray.direction * k - p); if (!W.OnWall(t, l.x, .1f) || l.y < -.1f || l.y > hei + .25f) return; best = k; bh = ho; bs = si; bu = l.x; bhh = l.y; }
             for (int i = 0; i < 4; i++) if (W.WallHigh(i)) Try(-i - 1, 0); foreach (var it in W.items.Values) if (it.data.type == "wall") { Try(it.data.id, 0); Try(it.data.id, 1); }
             host = bh; side = bs; u = bu; h = bhh; return best < float.MaxValue;
         }
 
         void ShowGrid(bool on)
         {
-            var r = new Vector2(W.data.room.w, W.data.room.d); if (on && (!grid || gridFor != r))
+            var all = HallPlan.All(W.data); if (on && (!grid || gridFor != all))
             {
-                if (grid) Destroy(grid); gridFor = r; var v = new List<Vector3>(); var t = new List<int>(); void Line(float x0, float z0, float x1, float z1) { int o = v.Count; v.Add(new(x0, 0, z0)); v.Add(new(x0, 0, z1)); v.Add(new(x1, 0, z1)); v.Add(new(x1, 0, z0)); t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 }); }
-                for (float x = Mathf.Ceil(-r.x); x <= r.x; x++) Line(x / 2 - .006f, -r.y / 2, x / 2 + .006f, r.y / 2); for (float z = Mathf.Ceil(-r.y); z <= r.y; z++) Line(-r.x / 2, z / 2 - .006f, r.x / 2, z / 2 + .006f);
+                if (grid) Destroy(grid); gridFor = all; var v = new List<Vector3>(); var t = new List<int>(); void Line(float x0, float z0, float x1, float z1) { int o = v.Count; v.Add(new(x0, 0, z0)); v.Add(new(x0, 0, z1)); v.Add(new(x1, 0, z1)); v.Add(new(x1, 0, z0)); t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 }); }
+                for (float x = Mathf.Ceil(all.xMin * 2); x <= all.xMax * 2; x++) Line(x / 2 - .006f, all.yMin, x / 2 + .006f, all.yMax); for (float z = Mathf.Ceil(all.yMin * 2); z <= all.yMax * 2; z++) Line(all.xMin, z / 2 - .006f, all.xMax, z / 2 + .006f);
                 var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); grid = new GameObject("Grid"); grid.transform.SetParent(transform); grid.transform.position = Vector3.up * .015f; grid.AddComponent<MeshFilter>().sharedMesh = m; var mr = grid.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mats.Overlay; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; var b = new MaterialPropertyBlock(); b.SetColor("_BaseColor", new Color(1, 1, 1, .13f)); mr.SetPropertyBlock(b);
             }
             if (grid) grid.SetActive(on);

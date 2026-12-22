@@ -29,7 +29,7 @@ namespace Casino.Tycoon
             {
                 foreach (int host in new[] { -1, -2 }) for (float u = -w.WallLength(-host - 1) / 2; u <= w.WallLength(-host - 1) / 2; u += .25f) { d.host = host; d.u = u; if (w.CanPlace(d, out _)) return true; } return false;
             }
-            for (float z = w.data.room.d / 2; z >= -w.data.room.d / 2; z -= .25f) for (float x = -w.data.room.w / 2; x <= w.data.room.w / 2; x += .25f) { d.x = x; d.z = z; w.ClampToRoom(d); if (w.CanPlace(d, out _)) return true; } return false;
+            var all = HallPlan.All(w.data); for (float z = all.yMax; z >= all.yMin; z -= .25f) for (float x = all.xMin; x <= all.xMax; x += .25f) { d.x = x; d.z = z; w.ClampToRoom(d); if (w.CanPlace(d, out _)) return true; } return false;
         }
     }
 }

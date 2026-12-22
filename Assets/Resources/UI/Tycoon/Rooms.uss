@@ -1,0 +1,29 @@
+/* Oda penceresi: solda plan, sağda satılan odalar. */
+
+.rooms-body { flex-direction: row; width: 1060px; margin-top: 6px; }
+
+.rooms-left { width: 350px; margin-right: 22px; }
+.rooms-plan { height: 440px; border-radius: 12px; background-color: #DCE3EA; }
+.rooms-hall { position: absolute; left: 60px; right: 0; top: 135px; font-size: 20px; margin: 0; padding: 0; color: #4F6072; -unity-text-align: middle-center; }
+.rooms-sum { margin-top: 10px; }
+.rooms-row { flex-direction: row; justify-content: space-between; align-items: center; min-height: 34px; }
+.rooms-key { font-size: 19px; margin: 0; padding: 0; color: #3C4B5A; }
+.rooms-value { font-size: 20px; margin: 0; padding: 0; color: #1F2D3B; }
+
+.rooms-list { flex-grow: 1; flex-basis: 0; }
+.rooms-card { flex-direction: row; align-items: stretch; min-height: 138px; margin-bottom: 10px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; overflow: hidden; }
+.rooms-card:hover { border-color: #B7C3CF; background-color: #FFFFFF; }
+.rooms-card.mine { border-color: #8CC9A4; }
+.rooms-colour { width: 14px; flex-shrink: 0; }
+.rooms-text { flex-grow: 1; flex-basis: 0; padding: 14px 16px; }
+.rooms-name { font-size: 24px; margin: 0 0 4px 0; padding: 0; color: #1F2D3B; }
+.rooms-about { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
+.rooms-side { width: 226px; flex-shrink: 0; padding: 12px 14px; align-items: center; justify-content: center; }
+.rooms-rent { font-size: 18px; margin: 0 0 8px 0; padding: 0; color: #3C4B5A; }
+.rooms-mine { font-size: 20px; margin: 0; padding: 5px 20px; border-radius: 9px; background-color: #2F8F58; color: #FFFFFF; }
+.rooms-why { font-size: 17px; margin: 7px 0 0 0; padding: 0; color: #A32D3B; white-space: normal; -unity-text-align: upper-center; }
+.btn.rooms-buy { height: 48px; width: 190px; margin: 0; background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
+.rooms-buy .hint-text { font-size: 20px; }
+.btn.rooms-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
+.btn.rooms-buy.off { opacity: 1; background-color: #8694A2; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
+.rooms-note { font-size: 18px; margin: 4px 2px 0 2px; padding: 0; color: #4F6072; white-space: normal; }
