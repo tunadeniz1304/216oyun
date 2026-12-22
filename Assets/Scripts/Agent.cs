@@ -33,7 +33,7 @@ namespace Casino
             switch (st)
             {
                 case St.Enter: { var inside = C.DoorInside; MoveTo(inside, dt); if ((pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
-                case St.Think: body.act = body.act is Act.Look or Act.Note or Act.Fight ? body.act : Act.Idle; body.seated = false; if (timer <= 0) Decide(); break;
+                case St.Think: body.act = body.act is Act.Look or Act.Note or Act.Fight or Act.Fix or Act.Sweep or Act.Post ? body.act : Act.Idle; body.seated = false; if (timer <= 0) Decide(); break;
                 case St.Walk: case St.Leave: if (cashing && !tempted && Tempt()) break; if (Follow(dt)) { var a = arrive; arrive = null; if (st == St.Leave) st = St.Exit; else { st = St.Think; timer = .2f; } a?.Invoke(); } break;
                 case St.SitDown: { lerp += dt / .45f; float k = Mathf.SmoothStep(0, 1, lerp); var p = Vector3.Lerp(from, seat.Pos, k); transform.position = p; yaw = Mathf.LerpAngle(yaw0, seat.Yaw, k); transform.rotation = Quaternion.Euler(0, yaw, 0); if (lerp >= .35f) SetUseAct(); if (lerp >= 1) { st = St.Use; timer = role == Role.Guest ? cashing ? 2.4f : Random.Range(14f, 42f) * Story.StayFactor : role == Role.Rich ? 45 : float.MaxValue; cheer = Random.Range(6f, 20f); betIn = Random.Range(.8f, 2.5f); } break; }
                 case St.Use: Use(dt); break;
