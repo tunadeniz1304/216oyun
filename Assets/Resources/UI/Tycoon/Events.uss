@@ -1,0 +1,26 @@
+/* Olay kartı ve salondaki olay ikonları. Konuşma kartının (Hud.uss) görünümüne benzer. */
+
+.ev-dim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(10, 16, 24, 0.5); align-items: center; justify-content: center; }
+.ev-card { flex-direction: row; align-items: flex-start; width: 860px; max-width: 94%; padding: 20px 24px 20px 20px; }
+.ev-face { width: 170px; height: 170px; border-radius: 14px; background-color: #B7C3CF; flex-shrink: 0; }
+.ev-body { margin-left: 22px; flex-grow: 1; flex-shrink: 1; }
+.ev-who { font-size: 17px; color: #8A6A2B; margin: 0; padding: 0; }
+.ev-title { font-size: 14px; color: #7B8894; margin: 1px 0 0 0; padding: 0; }
+.ev-line { font-size: 23px; color: #1F2D3B; margin: 10px 0 4px 0; padding: 0; white-space: normal; }
+.ev-opts { align-items: stretch; margin-top: 10px; }
+
+.btn.ev-choice { justify-content: flex-start; margin: 6px 0 0 0; padding: 10px 16px 10px 12px; }
+.ev-key { width: 24px; margin: 0; padding: 0; font-size: 15px; color: #8A98A6; -unity-text-align: middle-left; }
+.ev-choice-text { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; font-size: 19px; white-space: normal; -unity-text-align: middle-left; }
+.ev-cost { margin: 0 0 0 12px; padding: 0; font-size: 19px; color: #8A6A2B; }
+.ev-why { margin: 3px 0 0 38px; padding: 0; font-size: 15px; color: #A32D3B; white-space: normal; }
+.btn.ev-next { align-self: flex-end; margin: 8px 0 0 0; padding: 10px 34px; }
+.ev-next .hint-text { margin: 0; padding: 0; font-size: 19px; }
+
+.ev-icons { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.ev-anchor { position: absolute; width: 0; height: 0; }
+.ev-pin { position: absolute; left: -28px; top: -56px; width: 56px; height: 56px; border-radius: 28px; background-color: #FAFBFC; border-width: 2px; border-color: #FFFFFF; align-items: center; justify-content: center; color: #22303F; transition-property: scale; transition-duration: 0.1s; }
+.ev-pin:hover { scale: 1.1 1.1; }
+.ev-pin.busy { background-color: rgb(196, 204, 213); }
+.ev-hint { position: absolute; left: -130px; width: 260px; top: 8px; padding: 6px 10px; font-size: 15px; color: #F3EBDD; background-color: rgba(16, 24, 34, 0.92); border-radius: 8px; white-space: normal; -unity-text-align: middle-center; display: none; }
+.ev-hint.show { display: flex; }

@@ -12,6 +12,8 @@ namespace Casino.Tycoon
         public string name, role;
         public int skill, loyalty, wage, look, hired, table;
         public bool apprentice;
+        /// Maaşa sonradan eklenen zam; eğitimle maaş yeniden hesaplanınca korunur.
+        public int raise;
 
         /// Kayıtta rolün adı durur, enum sırası değişse de bozulmaz.
         public Role Role => Enum.TryParse(role, out Role r) ? r : Role.Dealer;
@@ -243,7 +245,14 @@ namespace Casino.Tycoon
         public void AddSkill(Worker w, int by)
         {
             w.skill = Mathf.Clamp(w.skill + by, 1, StaffTuning.MaxLevel);
-            if (!w.apprentice) w.wage = StaffTuning.Wage(w.Role, w.skill);
+            if (!w.apprentice) w.wage = StaffTuning.Wage(w.Role, w.skill) + w.raise;
+            Changed?.Invoke();
+        }
+
+        public void Raise(Worker w, int by)
+        {
+            w.raise += by;
+            w.wage += by;
             Changed?.Invoke();
         }
 
