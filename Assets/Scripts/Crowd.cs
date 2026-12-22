@@ -41,13 +41,15 @@ namespace Casino
         /// House Edge: krupiyesi olmayan masa kapalıdır, koltuğu verilmez.
         static bool Closed(PlacedItem it) => GameMode.HouseEdge && Tycoon.Game.I.Find<Tycoon.Staff>()?.OutOfUse(it.data) != null;
         /// Hikâye karakteri kapıdan girer.
-        public Agent Send(Role r, Look? look = null) { Spawn(r, false, look); return all[^1]; }
+        public Agent Send(Role r, Look? look = null) { if (r == Role.Guest && look == null) { look = nextLook; nextLook = null; } Spawn(r, false, look); return all[^1]; }
+        /// Sıradaki müşterinin görünüşü: bir kere kullanılır (House Edge müşteri tipleri).
+        public Look? nextLook;
         public Seat FreeSeat(string type) { foreach (var it in W.items.Values) if (it.data.type == type && !Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) return s; return null; }
         public Seat GameSeat() { tmp.Clear(); foreach (var it in W.items.Values) if (Economy.IsGame(it.data) && !Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) tmp.Add(s); return tmp.Count > 0 ? tmp[Random.Range(0, tmp.Count)] : null; }
         public Seat CashierSpot() { Seat best = null; foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.spec.kind == SeatKind.Stand && !s.user && (best == null || Random.value < .5f) && Agent.Reachable(s)) best = s; return best; }
         public Seat SlotNear(Vector2 p, float r) { foreach (var it in W.items.Values) if (it.data.type == "slot") foreach (var s in it.seats) if (!s.user) { var q = s.Pos; if ((new Vector2(q.x, q.z) - p).sqrMagnitude < r * r) return s; } return null; }
         public void Gone(Agent a) { if (a.seat != null) { a.seat.user = null; a.seat = null; } all.Remove(a); Destroy(a.gameObject); }
-        public void Clear() { foreach (var a in all) { if (a.seat != null) a.seat.user = null; Destroy(a.gameObject); } all.Clear(); warm = false; }
+        public void Clear() { foreach (var a in all) { if (a.seat != null) a.seat.user = null; Destroy(a.gameObject); } all.Clear(); warm = false; nextLook = null; }
 
         public Seat PickSeat(Agent a)
         {

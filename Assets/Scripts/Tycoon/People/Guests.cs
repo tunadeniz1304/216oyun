@@ -1,13 +1,123 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Müşteri tipleri: hangi tip ne kadar gelir.
-    public class Guests : GameSystem
+    /// Müşteri tiplerinin sayıları. Bütçe, tolerans ve temel pay NightNumbers'ta durur.
+    public static class GuestTuning
     {
+        /// Kasa payı yüksek olunca çarpanın ineceği en düşük değer.
+        public const float PullFloor = .3f;
+        /// Keyfe etkinin bu kadar puanı çarpanı 1'den 0'a götürür.
+        public const float PullPerMood = 40;
+        /// Çarpan her gece hedefe bu kadar yaklaşır.
+        public const float PullStep = .5f;
+        /// Keyfi en az bu olan esnaf arkadaş getirir.
+        public const float FriendMood = 60;
+        /// Gelişinden sonra bu kadar saniye içinde bütçesinin bu kadarını kaybeden turist kötü söz yayar.
+        public const float FastSeconds = 30, FastLoss = .2f;
+        public const int HurtReputation = 1, HurtMost = 3;
+    }
+
+    /// Müşteri tipleri: hangi tip ne kadar gelir, salonda nasıl görünür, giderken ne bırakır.
+    public class Guests : GameSystem<Guests.Save>
+    {
+        /// Kayıtlı hafıza: esnaf ve turist çarpanı, arkadaş getiren esnaf oranı.
+        [Serializable] public class Save { public float locals = 1, tourists = 1, friends = 0; }
+
         static readonly Dictionary<GuestType, Mod> pulls = new();
         /// Tipin karışımdaki çarpanı, 1'den başlar. Her sistem Mods içinde etkileyebilir.
         public static Mod PullOf(GuestType t) => pulls.TryGetValue(t, out var m) ? m : pulls[t] = new Mod(t + "s", 1);
+
+        int hurt; // bu gece kötü söz yayan turist
+        /// NightShift'ten sonra, NightFloor'dan önce: görünüş beden yollanmadan hazır olur.
+        public override int Order => 5;
+        NightSim Sim => G.Find<NightShift>()?.Sim;
+
+        public override void MovedIn() { Data.locals = Data.tourists = 1; Data.friends = 0; }
+
+        // ---------- karışım ----------
+        public override void Mods(ModSheet m)
+        {
+            m.Times(PullOf(GuestType.Local), Data.locals, "House edge");
+            m.Times(PullOf(GuestType.Local), 1 + Data.friends, "Friends");
+            m.Times(PullOf(GuestType.Tourist), Data.tourists, "House edge");
+            if (G.Venue == null) return;
+            // Karışım yalnız oranı değiştirir; gelmeyenin yeri başka tiple dolmasın diye toplam da değişir.
+            float usual = 0, now = 0;
+            foreach (var t in NightNumbers.Types)
+            {
+                float share = NightNumbers.Share(t, G.Venue.tier);
+                usual += share;
+                now += share * Own(t.kind);
+            }
+            if (usual > 0) m.Times(Mod.Demand, now / usual, "Word of mouth");
+        }
+
+        float Own(GuestType t) => t switch { GuestType.Local => Data.locals * (1 + Data.friends), GuestType.Tourist => Data.tourists, _ => 1 };
+
+        // ---------- gece ----------
+        public override void NightStart()
+        {
+            hurt = 0;
+            if (Sim is not { } sim) return;
+            sim.Arrived += Arrived;
+            sim.Left += g => Left(sim, g);
+        }
+
+        void Arrived(Guest g)
+        {
+            if (Crowd.I && World.I && World.I.nav != null && !G.Skipping) Crowd.I.nextLook = Look.For(g.kind);
+        }
+
+        void Left(NightSim sim, Guest g)
+        {
+            if (g.kind != GuestType.Tourist || hurt >= GuestTuning.HurtMost) return;
+            if (sim.Time - g.arrive > GuestTuning.FastSeconds || -g.Net < g.budget * GuestTuning.FastLoss) return;
+            hurt++;
+            G.Add(Stat.Reputation, -GuestTuning.HurtReputation, "Tourist lost too fast");
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            if (Sim is not { } sim) return;
+            Data.locals = Toward(Data.locals, GuestType.Local, sim);
+            Data.tourists = Toward(Data.tourists, GuestType.Tourist, sim);
+            int locals = 0, happy = 0;
+            foreach (var g in sim.Guests)
+            {
+                if (g.kind != GuestType.Local) continue;
+                locals++;
+                if (g.hands > 0 && g.mood >= GuestTuning.FriendMood) happy++;
+            }
+            Data.friends = locals > 0 ? (float)happy / locals : 0;
+        }
+
+        /// Bu gece oynanan masaların kasa payı bu tipi ne kadar kaçırdı ya da geri getirdi?
+        static float Toward(float pull, GuestType kind, NightSim sim)
+        {
+            var row = NightNumbers.Of(kind);
+            float mood = 0;
+            int hands = 0;
+            foreach (var t in sim.Plan.tables)
+            {
+                mood += NightNumbers.EdgeMood(row, t.edge) * t.hands;
+                hands += t.hands;
+            }
+            float target = hands > 0 ? Mathf.Clamp(1 + mood / hands / GuestTuning.PullPerMood, GuestTuning.PullFloor, 1) : 1;
+            return pull + (target - pull) * GuestTuning.PullStep;
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            string Show(GuestType t) => G.Value(PullOf(t)).ToString("0.00", CultureInfo.InvariantCulture);
+            m.Row("Locals pull", () => Show(GuestType.Local));
+            m.Row("Tourists pull", () => Show(GuestType.Tourist));
+            m.Button("Scare off tourists", () => Data.tourists = GuestTuning.PullFloor);
+            m.Button("Happy shopkeepers", () => Data.friends = 1);
+            m.Button("Reset guest mix", MovedIn);
+        }
     }
 }
