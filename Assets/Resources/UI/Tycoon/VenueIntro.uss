@@ -1,0 +1,15 @@
+/* Mekân alınınca oynayan ara sahne: kir perdesi, toz ve alttaki yazı. */
+
+.in-stage { overflow: hidden; }
+.in-fill { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.in-dirt { background-color: #1A140D; }
+.in-veil { background-color: #CDBD9F; }
+.in-puff { position: absolute; -unity-background-image-tint-color: #D9CAB0; }
+
+.in-bar { position: absolute; left: 0; right: 0; background-color: #0D141E; }
+.in-bar.top { top: 0; height: 90px; }
+.in-bar.bottom { bottom: 0; height: 170px; align-items: center; justify-content: center; }
+.in-small { font-size: 22px; margin: 0; padding: 0; color: #D9A33C; }
+.in-big { font-size: 32px; margin: 0; padding: 0; color: #F3EBDD; }
+.in-big.title { font-size: 58px; letter-spacing: 2px; }
+.in-skip { position: absolute; right: 36px; bottom: 26px; font-size: 18px; margin: 0; padding: 0; color: #B9C4CE; }

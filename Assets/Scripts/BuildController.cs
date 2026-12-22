@@ -21,9 +21,12 @@ namespace Casino
         public void BeginPlace(ItemDef def)
         {
             if (!GameMode.Building) return; if (GameMode.Locked(def)) { Sfx.Play("no"); Hud.I.Toast(GameMode.LockReason(def), true); return; } Cancel(); Select(null); var d = last.TryGetValue(def.key, out var l) ? l.Clone() : def.NewData(); d.id = 0; if (GameMode.Playing) { var f = def.NewData(); d.len = f.len; d.wid = f.wid; d.scale = f.scale; d.seats = f.seats; } // karttaki fiyatla aynı olsun
+            if (Refused(d)) return;
             if (def.wall) { d.rot = l?.rot ?? 0; d.host = 0; if (W.WallsDown) W.ToggleWalls(); }
             StartGhost(d);
         }
+        /// House Edge'de ilk gece açılana kadar yalnız oyun masasına para harcanır.
+        static bool Refused(ItemData d) { if (Tycoon.FirstNight.WhyNot(null, d) is not { } why) return false; Sfx.Play("no"); Hud.I.Toast(why, true); return true; }
         void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
 
         public void Select(PlacedItem p) { if (selected == p) return; selected = p; SelectionChanged?.Invoke(); }
@@ -43,6 +46,7 @@ namespace Casino
             if (mode != Mode.Idle) { Carry(n); SelectionChanged?.Invoke(); return; }
             if (!Catalog.Get(n.type).wall) W.ClampToRoom(n); else if (W.HostFrame(n, out _, out _, out _, out float hei)) { var h = World.WallHalf(n); n.u = W.ClampU(n, n.u, h.x); n.h = Mathf.Clamp(n.h, h.y, Mathf.Max(h.y, hei - h.y)); }
             if (!W.CanPlace(n, out var why) && W.CanPlace(d, out _)) { Hud.I.Toast(why); SelectionChanged?.Invoke(); return; }
+            if (Tycoon.FirstNight.WhyNot(d, n) is { } later) { Hud.I.Toast(later, true); SelectionChanged?.Invoke(); return; }
             if (!GameMode.Afford(d, n)) { Hud.I.Toast(NoMoney); SelectionChanged?.Invoke(); return; }
             RememberFor(undoKey + n.id); W.Replace(n, false); last[n.type] = n.Clone();
         }
@@ -50,7 +54,7 @@ namespace Casino
         public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
 
         public void BeginMove(bool drag) { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
-        public void Duplicate() { if (!GameMode.Building || !selected || mode != Mode.Idle) return; var d = selected.data.Clone(); d.id = 0; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
+        public void Duplicate() { if (!GameMode.Building || !selected || mode != Mode.Idle) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
         public void Delete() { if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building) return; if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
 
         public void Cancel()
@@ -70,6 +74,7 @@ namespace Casino
         // ---------- her kare ----------
         void Update()
         {
+            if (Tycoon.VenueIntro.Playing) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
             var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return; if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
             Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(mode != Mode.Idle && ghost && !ghost.def.wall);
             if (mode == Mode.Idle) { Idle(m, ui, mp, ray); return; }

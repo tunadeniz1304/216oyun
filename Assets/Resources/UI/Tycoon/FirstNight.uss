@@ -1,0 +1,11 @@
+/* Yönlendirmeli ilk gece: ok, cümle, gösterilen yerin çerçevesi, kapalı menü. */
+
+.fn-say { position: absolute; padding: 13px 24px 14px 24px; border-radius: 14px; background-color: #F4D58A; border-width: 2px; border-color: #FBE7B4; border-bottom-width: 5px; border-bottom-color: #B98F35; }
+.fn-words { font-size: 24px; margin: 0; padding: 0; color: #3A2C10; }
+.fn-arrow { position: absolute; }
+.fn-ring { position: absolute; border-width: 5px; border-radius: 15px; border-color: #F4D58A; }
+.fn-ring.area { border-width: 0; }
+
+.fn-note { position: absolute; flex-direction: row; align-items: center; padding: 0 6px 0 0; color: #5B6B7B; }
+.fn-note-text { font-size: 16px; margin: 0 0 0 7px; padding: 0; color: #4A5A6A; }
+.btn.fn-later, .btn.fn-later:hover { translate: 0 0; background-color: #B4C2CB; border-color: #C3CED6; border-bottom-color: #94A4B0; color: #64737F; }
