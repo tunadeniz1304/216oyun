@@ -74,6 +74,7 @@ namespace HouseEdge.UI
         private readonly List<AmbientWanderState> _ambientWalkers = new List<AmbientWanderState>();
         private readonly Dictionary<RoomKind, List<VenueWanderTarget>> _ambientTargetsByRoom =
             new Dictionary<RoomKind, List<VenueWanderTarget>>();
+        private VenueWalkGrid _ambientWalkGrid;
         private bool _ambientDirty = true;
         private int _lastAmbientCount = -1;
         private VenueRoomRenderer _roomRenderer;
@@ -316,6 +317,7 @@ namespace HouseEdge.UI
         private void BuildAmbientWanderTargets(VenueTier tier)
         {
             _ambientTargetsByRoom.Clear();
+            _ambientWalkGrid = VenueCrowdPlanner.BuildAmbientWalkGrid(_snapshot, tier);
             List<VenueWanderTarget> all = VenueCrowdPlanner.BuildAmbientWanderTargets(_snapshot, tier);
             for (int i = 0; i < all.Count; i++)
             {
@@ -409,10 +411,23 @@ namespace HouseEdge.UI
                     continue;
                 }
                 VenueWanderTarget target = state.Targets[targetIndex];
-                Vector3 world = origin + new Vector3(target.WorldX, target.WorldY, 0f);
                 state.TargetIndex = targetIndex;
+                // M13-QA-09: düz çizgi yerine eşyaları dolaşan yol; ulaşılamayan hedef atlanır.
+                Vector3 ground = state.View.GroundPosition - origin;
+                IsoWorldPosition[] path = _ambientWalkGrid != null
+                    ? _ambientWalkGrid.FindPath(ground.x, ground.y, target.WorldX, target.WorldY)
+                    : null;
+                if (path == null)
+                {
+                    state.Cycle++;
+                    state.IdleRemaining = CrowdWanderMath.RetrySeconds;
+                    continue;
+                }
+                var points = new Vector3[path.Length];
+                for (int p = 0; p < path.Length; p++)
+                    points[p] = origin + new Vector3(path[p].X, path[p].Y, 0f);
                 state.IsWalking = true;
-                state.View.WalkTo(world);
+                state.View.WalkPath(points);
                 if (state.View.IsMoving)
                 {
                     active++;
