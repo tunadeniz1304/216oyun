@@ -1,0 +1,34 @@
+/* Mekân penceresi: solda beş değer, sağda beş tadilat. */
+
+.vs-body { flex-direction: row; width: 1130px; margin-top: 4px; }
+
+.vs-values { width: 440px; margin-right: 20px; }
+.vs-value { min-height: 122px; margin-bottom: 8px; padding: 9px 16px 8px 16px; border-radius: 12px; background-color: #DCE3EA; }
+.vs-head { flex-direction: row; justify-content: space-between; align-items: center; }
+.vs-name { font-size: 23px; margin: 0; padding: 0; color: #1F2D3B; }
+.vs-total { font-size: 32px; margin: 0; padding: 0; color: #1F2D3B; }
+.vs-about { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
+.vs-from { font-size: 16px; margin: 4px 0 0 0; padding: 0; color: #5B6B7B; white-space: normal; }
+
+.vs-works { flex-grow: 1; flex-basis: 0; }
+.vs-work { flex-direction: row; align-items: stretch; min-height: 122px; margin-bottom: 8px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
+.vs-work:hover { border-color: #B7C3CF; background-color: #FFFFFF; }
+.vs-work.done { border-color: #8CC9A4; }
+.vs-text { flex-grow: 1; flex-basis: 0; padding: 10px 0 8px 16px; justify-content: center; }
+.vs-line { flex-direction: row; align-items: center; margin-bottom: 3px; }
+.vs-gain { font-size: 17px; margin: 0 0 0 10px; padding: 2px 10px; border-radius: 8px; background-color: #DDF1E4; color: #1D6B40; }
+.vs-warn { font-size: 17px; margin: 3px 0 0 0; padding: 0; color: #8A4B12; white-space: normal; }
+.vs-side { width: 206px; flex-shrink: 0; padding: 8px 12px; align-items: center; justify-content: center; }
+.vs-done { font-size: 20px; margin: 0; padding: 5px 22px; border-radius: 9px; background-color: #2F8F58; color: #FFFFFF; }
+.vs-why { font-size: 17px; margin: 6px 0 0 0; padding: 0; color: #A32D3B; white-space: normal; -unity-text-align: upper-center; }
+.vs-why.good { color: #1D6B40; }
+.btn.vs-buy { height: 46px; width: 178px; margin: 0; background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
+.vs-buy .hint-text { font-size: 20px; }
+.btn.vs-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
+.btn.vs-buy.off { opacity: 1; background-color: #8694A2; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
+
+.vs-note { font-size: 17px; margin: 0 2px; padding: 0; color: #4F6072; white-space: normal; }
+
+/* seçili eşyanın paneli */
+.vs-adds { font-size: 17px; margin: 0 2px 2px 2px; padding: 0; color: #1D6B40; white-space: normal; }
+.vs-trouble { font-size: 17px; margin: 4px 0 6px 0; padding: 0; color: #A32D3B; white-space: normal; }

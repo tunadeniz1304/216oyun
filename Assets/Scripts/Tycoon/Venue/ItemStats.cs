@@ -23,7 +23,7 @@ namespace Casino.Tycoon
         public static readonly ItemStat[] All =
         {
             // ---------- MASTER "Eşya kataloğu" ----------
-            // Masaların cazibesini NightNumbers.GameAppeal zaten sayıyor: ikisini birden toplama.
+            // Masaların buradaki cazibesi hesaba girmez: açık her oyunu NightNumbers.GameAppeal sayar (bkz. VenueStats.Adds).
             Row("hilo", 400, 0, 1, appeal: 2),
             Row("barbut", 1200, 0, 1, appeal: 2),
             Row("slot", 800, 15, 2, appeal: 2, breaks: true), // bir makinenin sayıları, sıradaki makine kadar katlanır

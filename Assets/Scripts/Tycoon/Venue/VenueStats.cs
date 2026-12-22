@@ -1,0 +1,106 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Oyuncunun gördüğü beş değerden biri.
+    public class VenueValue
+    {
+        /// about: ne işe yaradığı, tek cümle.
+        public string name, about;
+        /// Ortak değerdeki karşılığı. Kapasitede null: o, açık oyunlardaki yerlerin sayısıdır.
+        public Mod mod;
+    }
+
+    /// Mekânın beş değeri. Eşyaların, odaların ve binanın payını ortak değerlere yazar; tadilatınkini Renovation, personelinkini Staff,
+    /// açık oyunların cazibesini NightShift yazar. Toplamı kimse ayrıca tutmaz: gece hesabı da panel de aynı yere sorar.
+    public partial class VenueStats : GameSystem
+    {
+        public static readonly VenueValue[] Five =
+        {
+            new() { name = "Appeal", about = "More guests come to your door.", mod = Mod.Appeal },
+            new() { name = "Comfort", about = "Guests enjoy the night more.", mod = Mod.Comfort },
+            new() { name = "Capacity", about = "How many guests can play at the same time." },
+            new() { name = "Security", about = "Fights break out less often.", mod = Mod.Security },
+            new() { name = "Privacy", about = "The police notice you more slowly.", mod = Mod.Privacy },
+        };
+        static readonly Mod[] FromItems = { Mod.Appeal, Mod.Comfort, Mod.Security, Mod.Privacy };
+
+        // ---------- katkılar ----------
+        public override void Mods(ModSheet m)
+        {
+            if (G.Venue == null) return;
+            m.Add(Mod.Privacy, VenueNumbers.BuildingPrivacy[Mathf.Clamp(G.Venue.tier, 1, 3) - 1], "Building");
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms) if (Rooms.Has(room)) m.Add(mod, amount, RoomDefs.Of(room).name);
+
+            // çalışmayan eşya hiçbir değere sayılmaz: krupiyesiz, barmensiz, elektriksiz, susuz, bozuk
+            var sum = new Dictionary<string, (int n, int[] add)>();
+            foreach (var d in G.Venue.hall.items)
+            {
+                if (ItemStats.Of(d.type) == null || G.OutOfUse(d) != null) continue;
+                if (!sum.TryGetValue(d.type, out var s)) s.add = new int[FromItems.Length];
+                for (int i = 0; i < FromItems.Length; i++) s.add[i] += Adds(d, FromItems[i]);
+                s.n++;
+                sum[d.type] = s;
+            }
+            foreach (var (type, s) in sum)
+                for (int i = 0; i < FromItems.Length; i++) m.Add(FromItems[i], s.add[i], Name(type, s.n));
+        }
+
+        /// Çalışan eşyanın bir değere kattığı. Oyunların cazibesini NightShift sayıyor (NightNumbers.GameAppeal), burada yeniden sayılmaz.
+        static int Adds(ItemData d, Mod mod) => mod == Mod.Appeal && HouseEdge.Of(d.type) != null ? 0 : ItemStats.Value(d, mod);
+
+        /// Odanın katkısı, kart için: " Comfort +4." Yoksa boş.
+        public static string Gain(RoomKind kind)
+        {
+            string text = "";
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms) if (room == kind) text += $" {mod.Name} {Signed(amount)}.";
+            return text;
+        }
+
+        static string Name(string type, int n) => Lang.T(Catalog.Get(type).name) + (n > 1 ? " x" + n : "");
+
+        // ---------- toplamlar ----------
+        /// Gecenin hesabının bugün kullanacağı sayı.
+        public float Total(VenueValue v)
+        {
+            if (v.mod != null) return G.Value(v.mod);
+            int seats = 0;
+            foreach (var t in Tables()) if (t.open) seats += t.seats;
+            return seats;
+        }
+
+        /// Kapasite gecenin planından okunur: hangi masanın kaç yeri açıksa.
+        List<GameTable> Tables() => G.Venue == null ? new() : G.Find<NightShift>()?.Plan().tables ?? new();
+
+        /// Değerin nereden geldiği, büyükten küçüğe. Çarpanlar sona yazılır.
+        public List<(string why, string amount)> Sources(VenueValue v)
+        {
+            var add = new List<(string why, float n)>();
+            void Join(string why, float n) // aynı nedenler (iki temizlikçi, iki Hi-Lo) tek satır
+            {
+                int k = add.FindIndex(x => x.why == why);
+                if (k < 0) add.Add((why, n)); else add[k] = (why, add[k].n + n);
+            }
+            var list = new List<(string, string)>();
+            var times = new List<(string, string)>();
+            if (v.mod == null)
+            {
+                foreach (var t in Tables()) if (t.open && t.seats > 0) Join(HouseEdge.Of(t.type).name, t.seats);
+            }
+            else
+                foreach (var l in G.Explain(v.mod))
+                {
+                    if (l.add != 0) Join(l.why, l.add);
+                    if (l.times != 1) times.Add((l.why, "x" + Number(l.times)));
+                }
+            foreach (var (why, n) in add.OrderByDescending(a => Mathf.Abs(a.n))) list.Add((why, Signed(n)));
+            list.AddRange(times);
+            return list;
+        }
+
+        public static string Number(float v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        public static string Signed(float v) => (v < 0 ? "−" : "+") + Number(Mathf.Abs(v));
+    }
+}

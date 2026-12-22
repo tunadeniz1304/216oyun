@@ -1,0 +1,53 @@
+namespace Casino.Tycoon
+{
+    /// Beş tadilat. Kayıtta sırası değil adı durur.
+    public enum RenovationKind { Walls, Floor, Electricity, Water, Paint }
+
+    /// Bir tadilat: bedeli ve mekânın değerlerine kattığı.
+    public class RenovationDef
+    {
+        public RenovationKind kind;
+        /// about: oyuncunun okuduğu etki. Puanı olanların puanı karta kendiliğinden yazılır.
+        public string name, about = "";
+        public int price, appeal, comfort;
+    }
+
+    /// Mekânın beş değerine giren sayılar ve tadilatlar tek yerde. Denge işi (#343) burayı ve eşya tablosunu (ItemStats) ayarlar.
+    /// "Öneri" yazanlar MASTER'da ve kararlarda yok; en küçük makul başlangıç değeridir.
+    public static class VenueNumbers
+    {
+        // ---------- tadilat: MASTER "Başlangıç tadilatı" ----------
+        public static readonly RenovationDef[] Renovations =
+        {
+            new() { kind = RenovationKind.Walls, name = "Wall repair", price = 300, comfort = 5, about = "Less noise gets out, so the neighbours complain less." },
+            new() { kind = RenovationKind.Floor, name = "New floor", price = 400, appeal = 4, about = "No more loose boards and stains." },
+            new() { kind = RenovationKind.Electricity, name = "New wiring", price = 600, about = "The old wiring runs only 2 machines. The new one runs them all." },
+            new() { kind = RenovationKind.Water, name = "Plumbing", price = 500, about = "You can build a toilet, and pipes burst less often." },
+            new() { kind = RenovationKind.Paint, name = "Paint and sign", price = 200, appeal = 3, about = "Fresh colours inside and a sign over the door." },
+        };
+
+        /// Eski tesisatla aynı anda çalışan makine sayısı (MASTER). Yukarıdaki cümlede de yazar.
+        public const int MachineLimit = 2;
+        /// Öneri: su tesisatı yenilenene kadar borular kaç kat sık patlar.
+        public const float BurstsWithOldPipes = 2;
+        /// Öneri: onarılmış duvarla komşu şikâyetinin kaçta kaçı kalır.
+        public const float ComplaintsWithNewWalls = .5f;
+
+        // ---------- bina ----------
+        /// Öneri, BALANCE "venueBasePrivacy": 1., 2. ve 3. mekânın kendi gizliliği. Sıfırdan başlasaydı neonun götürdüğü gizlilik hissedilmezdi.
+        /// Güvenliğin tabanı yok: fedaisi ve kamerası olmayan yer korumasızdır (KARARLAR "Soygunu engelleme şansı").
+        public static readonly int[] BuildingPrivacy = { 5, 12, 20 };
+
+        // ---------- odalar ----------
+        /// Öneri, BALANCE bölüm 5. Barın konforu tezgâhtan (ItemStats), içkisi barmenden gelir; burada yeniden sayılmaz.
+        public static readonly (RoomKind room, Mod mod, int amount)[] Rooms =
+        {
+            (RoomKind.Front, Mod.Privacy, 5),
+            (RoomKind.Toilet, Mod.Comfort, 4),
+            (RoomKind.SlotHall, Mod.Appeal, 3),
+            (RoomKind.Vault, Mod.Security, 5),
+            (RoomKind.SecretEntrance, Mod.Privacy, 8),
+            (RoomKind.Stage, Mod.Appeal, 10),
+        };
+    }
+}
