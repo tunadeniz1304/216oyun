@@ -1,0 +1,222 @@
+using System.IO;
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Casino.Tests
+{
+    public class StaffRulesTests
+    {
+        static readonly Role[] Hireable = { Role.Dealer, Role.Guard, Role.Waiter, Role.Janitor, Role.Technician, Role.Bartender, Role.Doorman, Role.Manager, Role.Accountant, Role.Singer };
+
+        [TearDown] public void Down() { Game.Close(); Saves.Dir = null; }
+
+        static Game Day(out Staff s, params GameSystem[] more)
+        {
+            s = new Staff();
+            return Make.Day(more.Append(s).ToArray());
+        }
+
+        static ItemData Put(Game g, string type, int id)
+        {
+            var d = Catalog.Get(type).NewData(); d.id = id; g.Venue.hall.items.Add(d); return d;
+        }
+
+        static void SecondVenue(Game g) { g.OpenMap(); g.MoveIn(Make.Room(2), 0); }
+
+        [Test] public void Three_candidates_differ_in_skill_and_wage_grows_with_it()
+        {
+            Day(out var s);
+            foreach (var r in Hireable)
+            {
+                var pool = s.Pool(r);
+                Assert.AreEqual(3, pool.Count, r.ToString());
+                Assert.AreEqual(3, pool.Select(w => w.skill).Distinct().Count(), r.ToString());
+                var bySkill = pool.OrderBy(w => w.skill).ToList();
+                Assert.Less(bySkill[0].wage, bySkill[1].wage); Assert.Less(bySkill[1].wage, bySkill[2].wage);
+                foreach (var w in pool) { Assert.AreEqual(r, w.Role); Assert.That(w.skill, Is.InRange(1, 5)); Assert.That(w.loyalty, Is.InRange(1, 5)); }
+            }
+            Assert.AreEqual(30, StaffTuning.Wage(Role.Dealer, 1)); Assert.AreEqual(80, StaffTuning.Wage(Role.Dealer, 5)); Assert.AreEqual(400, StaffTuning.Wage(Role.Singer, 5));
+        }
+
+        [Test] public void The_apprentice_comes_once_without_a_table()
+        {
+            var g = Day(out var s);
+            var w = s.All.Single();
+            Assert.AreEqual(Role.Dealer, w.Role); Assert.IsTrue(w.apprentice);
+            Assert.AreEqual(1, w.skill); Assert.AreEqual(15, w.wage); Assert.AreEqual(5, w.loyalty); Assert.AreEqual(0, w.table);
+            s.Fire(w); SecondVenue(g);
+            Assert.AreEqual(0, s.All.Count);
+        }
+
+        [Test] public void An_old_save_gets_the_apprentice()
+        {
+            Saves.Dir = Path.Combine(Path.GetTempPath(), "HouseEdgeStaff_" + System.Guid.NewGuid().ToString("N"));
+            var g = Game.Open(); g.OnSave = f => Saves.Write(f); g.NewGame(); g.MoveIn(Make.Room(), 1500);
+            var s = new Staff(); var h = Game.Open(s); h.Load(Saves.Read(out _));
+            Assert.AreEqual(Phase.Day, h.Phase); Assert.IsTrue(s.All.Single().apprentice); Assert.AreEqual(3, s.Pool(Role.Dealer).Count);
+            Directory.Delete(Saves.Dir, true);
+        }
+
+        [Test] public void Locked_roles_say_why()
+        {
+            var safe = new Probe(); var g = Day(out var s, safe);
+            Assert.IsNull(s.WhyLocked(Role.Dealer));
+            Assert.AreEqual("Needs a bar", s.WhyLocked(Role.Bartender)); Assert.IsNull(s.Hire(Role.Bartender, 0));
+            Put(g, "bar", 1); Assert.IsNull(s.WhyLocked(Role.Bartender)); Assert.IsNotNull(s.Hire(Role.Bartender, 0)); Assert.AreEqual("You have enough", s.WhyLocked(Role.Bartender));
+            Assert.AreEqual("Needs a stage", s.WhyLocked(Role.Singer)); Put(g, "stage", 2); Assert.IsNull(s.WhyLocked(Role.Singer)); s.Hire(Role.Singer, 0); Assert.AreEqual("You have enough", s.WhyLocked(Role.Singer));
+            Assert.AreEqual("Needs a safe room", s.WhyLocked(Role.Accountant)); safe.mods = m => m.Add(Staff.SafeRoom, 1, "Room"); Assert.IsNull(s.WhyLocked(Role.Accountant));
+            Assert.AreEqual("Opens at venue 2", s.WhyLocked(Role.Doorman)); Assert.AreEqual("Opens at venue 2", s.WhyLocked(Role.Manager));
+            SecondVenue(g); Assert.IsNull(s.WhyLocked(Role.Doorman)); Assert.IsNull(s.WhyLocked(Role.Manager));
+            foreach (var (role, max) in new[] { (Role.Guard, 6), (Role.Waiter, 6), (Role.Janitor, 4), (Role.Technician, 3), (Role.Doorman, 2), (Role.Manager, 2) })
+            {
+                for (int i = 0; i < max; i++) Assert.IsNotNull(s.Hire(role, 0), role.ToString());
+                Assert.AreEqual("You have enough", s.WhyLocked(role)); Assert.IsNull(s.Hire(role, 0));
+                Assert.AreEqual(max, s.Count(role));
+            }
+        }
+
+        [Test] public void Hiring_is_free_and_the_candidate_is_replaced()
+        {
+            var g = Day(out var s); int cash = g.Cash; var taken = s.Pool(Role.Guard)[1];
+            var w = s.Hire(Role.Guard, 1);
+            Assert.AreSame(taken, w); Assert.AreEqual(cash, g.Cash); Assert.AreEqual(1, w.hired);
+            Assert.AreEqual(3, s.Pool(Role.Guard).Count); CollectionAssert.DoesNotContain(s.Pool(Role.Guard), w);
+            Assert.AreEqual(3, s.Pool(Role.Guard).Select(x => x.skill).Distinct().Count());
+            Assert.IsNull(s.Hire(Role.Guard, 7));
+        }
+
+        [Test] public void New_candidates_cost_twenty_dollars()
+        {
+            var g = Day(out var s); var before = s.Pool(Role.Dealer).Select(w => w.id).ToArray(); int cash = g.Cash;
+            Assert.IsTrue(s.Refresh(Role.Dealer)); Assert.AreEqual(cash - 20, g.Cash); CollectionAssert.AreNotEquivalent(before, s.Pool(Role.Dealer).Select(w => w.id).ToArray());
+            g.Set(Stat.Cash, 19, "Test"); var now = s.Pool(Role.Dealer).Select(w => w.id).ToArray();
+            Assert.IsFalse(s.Refresh(Role.Dealer)); Assert.AreEqual(19, g.Cash); CollectionAssert.AreEqual(now, s.Pool(Role.Dealer).Select(w => w.id).ToArray());
+        }
+
+        [Test] public void Candidates_change_every_morning()
+        {
+            var g = Day(out var s); var before = s.Pool(Role.Dealer).Select(w => w.id).ToArray();
+            g.SkipNight(); g.NextDay();
+            CollectionAssert.AreNotEquivalent(before, s.Pool(Role.Dealer).Select(w => w.id).ToArray());
+        }
+
+        [Test] public void Tables_are_assigned_swapped_removed_and_restored()
+        {
+            var g = Day(out var s); var table = Put(g, "blackjack", 5); Put(g, "hilo", 6);
+            var a = s.All[0]; var b = s.Hire(Role.Dealer, 0);
+            s.Assign(a, 5); Assert.AreSame(a, s.DealerOf(5));
+            s.Assign(b, 5); Assert.AreSame(b, s.DealerOf(5)); Assert.AreEqual(0, a.table);
+            s.Assign(b, 6); Assert.IsNull(s.DealerOf(5)); Assert.AreSame(b, s.DealerOf(6));
+            s.Assign(b, 5); g.Venue.hall.items.Remove(table); Assert.AreEqual(5, b.table);
+            g.Venue.hall.items.Add(table); Assert.AreSame(b, s.DealerOf(5));
+            s.Assign(b, 0); Assert.IsNull(s.DealerOf(5));
+            var guard = s.Hire(Role.Guard, 0); s.Assign(guard, 5); Assert.IsNull(s.DealerOf(5));
+        }
+
+        [Test] public void A_table_without_a_dealer_is_closed()
+        {
+            var g = Day(out var s);
+            var slot = Put(g, "slot", 1); Assert.IsFalse(Staff.NeedsDealer(slot));
+            foreach (var type in new[] { "roulette", "blackjack", "poker", "hilo", "barbut", "fortune" }) Assert.IsTrue(Staff.NeedsDealer(Catalog.Get(type).NewData()), type);
+            var table = Put(g, "blackjack", 2);
+            Assert.AreEqual("No dealer at this table", s.TableClosed(table)); Assert.IsNull(s.TableClosed(slot));
+            Assert.IsNull(s.WhyClosed(), "slot açık, gece açılır");
+            g.Venue.hall.items.Remove(slot);
+            Assert.AreEqual("Assign a dealer to a table", s.WhyClosed()); Assert.IsFalse(g.OpenNight());
+            s.Assign(s.All[0], 2); Assert.IsNull(s.TableClosed(table)); Assert.IsNull(s.WhyClosed());
+        }
+
+        [Test] public void Firing_the_only_dealer_does_not_lock_a_broke_player()
+        {
+            var g = Day(out var s); Put(g, "blackjack", 2); s.Fire(s.All[0]); g.Set(Stat.Cash, 0, "Test");
+            Assert.IsNotNull(g.WhyClosed());
+            s.Assign(s.Hire(Role.Dealer, 0), 2);
+            Assert.IsTrue(g.OpenNight());
+        }
+
+        [Test] public void A_new_venue_keeps_people_but_clears_tables()
+        {
+            var g = Day(out var s); Put(g, "blackjack", 2); s.Assign(s.All[0], 2);
+            SecondVenue(g);
+            Assert.AreEqual(1, s.All.Count); Assert.AreEqual(0, s.All[0].table);
+        }
+
+        [Test] public void Staff_change_the_shared_values()
+        {
+            var g = Day(out var s); SecondVenue(g); Put(g, "bar", 1); var safe = 0f;
+            Assert.AreEqual(1, g.Value(Mod.DrinkIncome));
+            var waiter = s.Hire(Role.Waiter, 0); var tender = s.Hire(Role.Bartender, 0);
+            Assert.AreEqual((1 + .04f * waiter.skill) * (1 + .1f * tender.skill), g.Value(Mod.DrinkIncome), 1e-4f);
+            var cleaner = s.Hire(Role.Janitor, 0); Assert.AreEqual(2 + cleaner.skill, g.Value(Mod.Comfort), 1e-4f);
+            var guard = s.Hire(Role.Guard, 0); var door = s.Hire(Role.Doorman, 0); Assert.AreEqual(5 + guard.skill + 3 + door.skill, g.Value(Mod.Security), 1e-4f + safe);
+            var acc = StaffTestExtensions.ForceAccountant(s); Assert.AreEqual(1 - .03f * acc.skill, g.Value(Mod.Costs), 1e-4f);
+            Assert.AreEqual("Cleaner", g.Explain(Mod.Comfort).Single().why);
+        }
+
+        [Test] public void Skill_and_loyalty_stay_between_one_and_five()
+        {
+            Day(out var s); var w = s.Hire(Role.Guard, 0);
+            s.AddLoyalty(w, 10); Assert.AreEqual(5, w.loyalty); s.AddLoyalty(w, -10); Assert.AreEqual(1, w.loyalty);
+            s.AddSkill(w, 10); Assert.AreEqual(5, w.skill); Assert.AreEqual(90, w.wage); s.AddSkill(w, -10); Assert.AreEqual(1, w.skill); Assert.AreEqual(40, w.wage);
+            s.AddSkill(s.All[0], 2); Assert.AreEqual(15, s.All[0].wage, "çırağın maaşı sabit");
+            Assert.AreEqual(15 + 40, s.Wages);
+        }
+
+        [Test] public void An_unpaid_night_costs_loyalty_and_sometimes_a_person()
+        {
+            int left = 0, stayed = 0;
+            for (int seed = 0; seed < 40; seed++)
+            {
+                var g = Day(out var s); g.Core.seed = seed;
+                var sour = s.Hire(Role.Guard, 0); sour.loyalty = 2; s.All[0].loyalty = 5;
+                var gone = s.Unpaid();
+                Assert.AreEqual(4, s.All[0].loyalty);
+                if (gone == null) { stayed++; Assert.AreEqual(2, s.All.Count); Assert.AreEqual(1, sour.loyalty); }
+                else { left++; Assert.AreSame(sour, gone); Assert.AreEqual(1, s.All.Count); }
+            }
+            Assert.Greater(left, 5); Assert.Greater(stayed, 5);
+            Day(out var t); t.All[0].loyalty = 5; Assert.IsNull(t.Unpaid()); Assert.AreEqual(1, t.All.Count);
+        }
+
+        [Test] public void People_tables_candidates_and_faces_survive_a_save()
+        {
+            Saves.Dir = Path.Combine(Path.GetTempPath(), "HouseEdgeStaff_" + System.Guid.NewGuid().ToString("N"));
+            var s = new Staff(); var g = Game.Open(s); g.OnSave = f => Saves.Write(f); g.NewGame(); g.MoveIn(Make.Room(), 1500);
+            Put(g, "blackjack", 2); var w = s.Hire(Role.Dealer, 2); s.Assign(w, 2); s.Hire(Role.Waiter, 0); g.Save();
+            var people = s.All.Select(x => JsonUtility.ToJson(x)).ToArray(); var pool = s.Pool(Role.Dealer).Select(x => JsonUtility.ToJson(x)).ToArray();
+            var t = new Staff(); var h = Game.Open(t); h.Load(Saves.Read(out _));
+            CollectionAssert.AreEqual(people, t.All.Select(x => JsonUtility.ToJson(x)).ToArray());
+            CollectionAssert.AreEqual(pool, t.Pool(Role.Dealer).Select(x => JsonUtility.ToJson(x)).ToArray());
+            Assert.AreEqual(w.id, t.DealerOf(2).id); Assert.AreEqual(w.MakeLook().Key, t.DealerOf(2).MakeLook().Key);
+            Directory.Delete(Saves.Dir, true);
+        }
+
+        [Test] public void Making_a_look_does_not_disturb_random()
+        {
+            Day(out var s); var w = s.All[0];
+            Random.InitState(3); float expected = Random.value;
+            Random.InitState(3); var look = w.MakeLook();
+            Assert.AreEqual(expected, Random.value);
+            Assert.AreEqual(look.Key, w.MakeLook().Key); Assert.AreEqual(Role.Dealer, look.role);
+        }
+
+        [Test] public void Names_are_never_repeated()
+        {
+            Assert.GreaterOrEqual(StaffTuning.Names.Distinct().Count(), 24);
+            var g = Day(out var s);
+            for (int i = 0; i < 60; i++) s.Hire(Role.Dealer, i % 3);
+            foreach (var r in Hireable) s.Pool(r);
+            for (int i = 0; i < 10; i++) s.Refresh(Hireable[i]);
+            var names = s.All.Select(w => w.name).Concat(Hireable.SelectMany(r => s.Pool(r)).Select(w => w.name)).ToList();
+            CollectionAssert.AllItemsAreUnique(names);
+        }
+    }
+
+    static class StaffTestExtensions
+    {
+        /// Muhasebeci kasa odası ister; test için odayı açıp işe alır.
+        public static Worker ForceAccountant(Staff s) => s.ForceHire(Role.Accountant);
+    }
+}
