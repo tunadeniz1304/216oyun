@@ -29,7 +29,7 @@ namespace Casino.EditorTools
             IntroStage.I.Skip();
             while (VenueIntro.Playing) yield return 1;
             yield return 60;
-            Check(!MenuButton("Rooms").enabledInHierarchy && G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Bar)) == FirstNight.Later, "ilk geceden önce oda satılıyor");
+            Check(MenuButton("Rooms").ClassListContains("fn-later") && G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Bar)) == FirstNight.Later, "ilk geceden önce oda satılıyor");
             Check(W.data.rooms.Count == 0, "arka oda odasız başlamalı");
             Put("hilo", -1.6f, 1.2f);
             Put("barbut", -.9f, -2.2f);
@@ -185,7 +185,7 @@ namespace Casino.EditorTools
             else
             {
                 Put("round", r.xMin + .95f, r.yMin + 1f, 20, d => { d.variant = 1; d.seats = 3; });
-                Put("tea", r.xMax - .35f, r.yMin + 2.3f, 90);
+                Put("tea", r.xMax - .35f, r.yMin + 2.8f, 90, d => d.len = 1.2f);
                 Put("plant", r.xMin + .3f, r.yMin + 3.3f);
             }
         }

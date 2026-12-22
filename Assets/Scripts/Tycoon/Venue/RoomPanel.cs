@@ -29,8 +29,8 @@ namespace Casino.Tycoon
             body.Clear();
 
             var left = TycoonHud.Box("rooms-left", body);
-            Drawing plan = null;
-            left.Add(plan = new Drawing(0, Plan));
+            var plan = new Drawing(0, Plan);
+            left.Add(plan);
             plan.AddToClassList("rooms-plan");
             plan.Add(Hud.Text("Main hall", "rooms-hall"));
             var sum = TycoonHud.Box("rooms-sum", left);
