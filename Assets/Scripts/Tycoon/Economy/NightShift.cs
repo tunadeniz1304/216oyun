@@ -22,6 +22,7 @@ namespace Casino.Tycoon
         public NightPlan Plan()
         {
             var p = new NightPlan { seed = G.Dice("night").Next(), tier = G.Venue.tier, trust = G.Get(Stat.Trust), comfort = G.Value(Mod.Comfort), drinkTimes = G.Value(Mod.DrinkIncome) }; int seats = 0;
+            p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
             foreach (var d in G.Venue.hall.items)
             {
                 if (d.type == "bar" && G.OutOfUse(d) == null) p.bar = true; if (HouseEdge.Of(d.type) == null) continue; var t = new GameTable { id = d.id, type = d.type, edge = HouseEdge.Edge(d), seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null }; p.tables.Add(t); if (t.open) seats += t.seats;
