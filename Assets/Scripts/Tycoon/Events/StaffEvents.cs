@@ -14,9 +14,20 @@ namespace Casino.Tycoon
         public const float LeastShare = .5f, MostShare = 1;           // maaşın payı
         // 3.2 kasadan çekme
         public const int CardGap = 3, RaiseLoyalty = 2;
+        // 3.3 ortak krupiye: ikisi birlikte bu kadar katını alır
+        public const int PartnerTimes = 2;
+        // 3.4 hırpalayan fedai
+        public static readonly int[] Doctor = { 100, 150, 300 };      // mekâna göre
+        public const int RoughReputation = 4, RoughHeat = 6;
+        // 3.5 avans: yedek parça bu kadar gece arızayı azaltır
+        public static readonly int[] Parts = { 100, 150, 300 };       // mekâna göre
+        public const int PartsNights = 7;
+        public const float PartsBreakdown = .5f;
+
+        public static int ByTier(int[] prices, int tier) => prices[Mathf.Clamp(tier, 1, prices.Length) - 1];
     }
 
-    /// Krupiyelerin kasadan çekmesi. Kart sınıfları kayda girmediği için gecenin işleri burada durur.
+    /// Krupiyelerin kasadan çekmesi ve teknisyenin yedek parçası. Kart sınıfları kayda girmediği için gecenin işleri burada durur.
     public class StaffTrouble : GameSystem<StaffTrouble.Save>
     {
         [Serializable] public class Save { public int partsUntil; }
@@ -32,6 +43,9 @@ namespace Casino.Tycoon
         public int CaughtAmount { get; private set; }
 
         public override int Order => 30;
+
+        public bool HasParts => G.Night < Data.partsUntil;
+        public void GiveParts() => Data.partsUntil = G.Night + StaffEventTuning.PartsNights;
 
         Staff Staff => G.Find<Staff>();
 
@@ -59,6 +73,13 @@ namespace Casino.Tycoon
             Caught = null;
             CaughtAmount = 0;
         }
+
+        public override void Mods(ModSheet m)
+        {
+            if (HasParts) m.Times(Mod.Breakdown, StaffEventTuning.PartsBreakdown, "Spare parts");
+        }
+
+        public override void MovedIn() => Data.partsUntil = 0; // teknisyen yeni mekâna gelmez
 
         public override void NightStart()
         {
@@ -161,6 +182,132 @@ namespace Casino.Tycoon
                 if (key == "police") G.Add(Stat.Cash, taken, "Recovered cash");
                 Staff.Fire(who);
             }
+            return Outcome.Done;
+        }
+    }
+    /// 3.3 Krupiye bir müşteriyle anlaşmış: kasadan iki kat gider.
+    public class PartnerEvent : CardEvent
+    {
+        Worker who;
+        Guest friend;
+
+        public override string Id => "3.3";
+        public override int MinTier => 2;
+
+        Staff Staff => G.Find<Staff>();
+        StaffTrouble Trouble => G.Find<StaffTrouble>();
+        NightSim Sim => G.Find<NightShift>()?.Sim;
+
+        public override bool CanHappen()
+        {
+            if (Staff == null || Trouble == null) return false;
+            foreach (var w in Staff.All)
+                if (Trouble.CanSteal(w)) return true;
+            return false;
+        }
+
+        /// Çalabilecek durumdaki en sadakatsiz krupiye; yoksa (F1) krupiyelerin en sadakatsizi.
+        public override bool Prepare()
+        {
+            who = null;
+            friend = null;
+            if (Staff == null || Trouble == null) return false;
+            foreach (var w in Staff.All)
+            {
+                if (w.Role != Role.Dealer) continue;
+                bool can = Trouble.CanSteal(w), had = who != null && Trouble.CanSteal(who);
+                if (who == null || can && !had || can == had && w.loyalty < who.loyalty) who = w;
+            }
+            if (who == null) return false;
+
+            // ortağı masasında oturanlardan biri; kimse yoksa kart yine açılır
+            var seated = Sim?.Inside.FindAll(g => g.table != null && g.table.id == who.table);
+            if (seated is { Count: > 0 }) friend = seated[G.Dice("partner").Next(seated.Count)];
+            return true;
+        }
+
+        public override void Shown() => Trouble.Steal(who, StaffEventTuning.PartnerTimes);
+        public override string Fill(string text) => text.Replace("{name}", who.name);
+
+        /// "warn": krupiye aynı sadakatle kalır, yine yapabilir.
+        public override Outcome Choose(string key)
+        {
+            if (friend != null) Sim?.SendAway(friend);
+            if (key == "both") Staff.Fire(who);
+            return Outcome.Done;
+        }
+    }
+
+    /// 3.4 Fedai bir müşteriyi hırpalamış.
+    public class RoughEvent : CardEvent
+    {
+        Worker who;
+
+        public override string Id => "3.4";
+        public override int MinTier => 2;
+
+        Staff Staff => G.Find<Staff>();
+
+        public override bool CanHappen() => Staff != null && Staff.Has(Role.Guard);
+
+        /// En acemi fedai.
+        public override bool Prepare()
+        {
+            who = null;
+            if (Staff == null) return false;
+            foreach (var w in Staff.All)
+                if (w.Role == Role.Guard && (who == null || w.skill < who.skill)) who = w;
+            return who != null;
+        }
+
+        public override int Cost(string key) =>
+            key == "apologise" ? StaffEventTuning.ByTier(StaffEventTuning.Doctor, G.Venue.tier) : 0;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "back")
+            {
+                G.Add(Stat.Reputation, -StaffEventTuning.RoughReputation, "Rough bouncer");
+                G.Add(Stat.Heat, StaffEventTuning.RoughHeat, "Rough bouncer");
+            }
+            else if (key == "fire") Staff.Fire(who);
+            return Outcome.Done;
+        }
+    }
+
+    /// 3.5 Teknisyen yedek parça için avans ister.
+    public class PartsEvent : CardEvent
+    {
+        Worker who;
+
+        public override string Id => "3.5";
+        public override int MinTier => 2;
+        public override int Cooldown => 7;
+
+        Staff Staff => G.Find<Staff>();
+        StaffTrouble Trouble => G.Find<StaffTrouble>();
+
+        public override bool CanHappen() => Trouble != null && !Trouble.HasParts && Staff != null && Staff.Has(Role.Technician);
+
+        /// En usta teknisyen.
+        public override bool Prepare()
+        {
+            who = null;
+            if (Staff == null || Trouble == null) return false;
+            foreach (var w in Staff.All)
+                if (w.Role == Role.Technician && (who == null || w.skill > who.skill)) who = w;
+            return who != null;
+        }
+
+        public override string SpeakerName => who.name;
+        public override Look MakeFace() => who.MakeLook();
+        public override string Fill(string text) => text.Replace("{name}", who.name);
+        public override int Cost(string key) =>
+            key == "give" ? StaffEventTuning.ByTier(StaffEventTuning.Parts, G.Venue.tier) : 0;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "give") Trouble.GiveParts();
             return Outcome.Done;
         }
     }

@@ -14,7 +14,7 @@ namespace Casino.Tests
         /// Masasında tek krupiyesi olan salon. Hediye çırak gönderilir.
         void Open(int loyalty = 1, int cash = 5000, int tier = 1)
         {
-            events = new Events(new TillEvent(), new BrawlCard());
+            events = new Events(new TillEvent(), new PartnerEvent(), new RoughEvent(), new PartsEvent(), new BrawlCard());
             staff = new Staff();
             trouble = new StaffTrouble();
             probe = new Probe();
@@ -227,6 +227,140 @@ namespace Casino.Tests
             var next = staff.Hire(Role.Dealer, 0);
             staff.Assign(next, 1);
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+        }
+
+        // ---------- 3.3 ----------
+        /// Masada biri otururken gece açık.
+        Guest Seated(NightShift shift)
+        {
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            for (int i = 0; i < 700 && !shift.Sim.Inside.Exists(x => x.table != null); i++) g.Tick(.1f);
+            return shift.Sim.Inside.Find(x => x.table != null);
+        }
+
+        NightShift OpenWithGuests()
+        {
+            var shift = new NightShift();
+            events = new Events(new PartnerEvent());
+            staff = new Staff();
+            trouble = new StaffTrouble();
+            g = Make.Map(staff, shift, events, trouble);
+            g.Core.seed = 1234;
+            g.MoveIn(Make.Room(2), 0);
+            g.Set(Stat.Cash, 5000, "test");
+            var table = Catalog.Get("roulette").NewData();
+            table.id = 1;
+            g.Venue.hall.items.Add(table);
+            staff.Fire(staff.All[0]);
+            w = staff.ForceHire(Role.Dealer);
+            w.loyalty = 2;
+            staff.Assign(w, 1);
+            return shift;
+        }
+
+        [TestCase("both")] [TestCase("warn")]
+        public void The_partner_card_takes_more_and_sends_the_guest_away(string key)
+        {
+            var guest = Seated(OpenWithGuests());
+            Assert.IsNotNull(guest);
+            int before = g.Cash;
+            Assert.IsTrue(events.Open("3.3"));
+            Assert.GreaterOrEqual(before - g.Cash, w.wage - 1, "iki kat: en az bir maaş (yuvarlama)");
+            Assert.LessOrEqual(before - g.Cash, 2 * w.wage);
+            StringAssert.Contains(w.name, events.Card.line);
+            events.Pick(key);
+            Assert.AreEqual(Leave.SentAway, guest.why);
+            Assert.AreEqual(key == "warn", staff.All.Contains(w));
+            Assert.AreEqual(2, w.loyalty);
+        }
+
+        [Test] public void A_warned_dealer_stays_and_can_do_it_again()
+        {
+            Open(tier: 2);
+            Pass(2);
+            Assert.IsTrue(events.Find("3.3").CanHappen());
+            events.Try("3.3"); // masada kimse yok, kart yine açılır
+            events.Pick("warn");
+            events.Continue();
+            Assert.IsTrue(events.Find("3.3").CanHappen());
+        }
+
+        // ---------- 3.4 ----------
+        [TestCase("apologise", 1)] [TestCase("apologise", 2)] [TestCase("apologise", 3)] [TestCase("back", 2)] [TestCase("fire", 2)]
+        public void The_rough_bouncer_card_has_a_price_for_each_answer(string key, int tier)
+        {
+            Open(tier: tier);
+            Assert.AreEqual("This cannot happen now", events.Try("3.4"), "fedai yok");
+            var best = staff.ForceHire(Role.Guard);
+            var worst = staff.ForceHire(Role.Guard);
+            best.skill = 5;
+            worst.skill = 1;
+            Assert.IsNull(events.Try("3.4"));
+            int cash = g.Cash;
+            float reputation = g.Get(Stat.Reputation), heat = g.Get(Stat.Heat);
+            events.Pick(key);
+            Assert.AreEqual(cash - (key == "apologise" ? StaffEventTuning.Doctor[tier - 1] : 0), g.Cash);
+            Assert.AreEqual(reputation - (key == "back" ? 4 : 0), g.Get(Stat.Reputation));
+            Assert.AreEqual(heat + (key == "back" ? 6 : 0), g.Get(Stat.Heat));
+            Assert.AreEqual(key != "fire", staff.All.Contains(worst));
+            Assert.IsTrue(staff.All.Contains(best));
+        }
+
+        // ---------- 3.5 ----------
+        [Test] public void The_advance_halves_breakdowns_for_seven_nights()
+        {
+            Open(tier: 2);
+            var tech = staff.ForceHire(Role.Technician);
+            Assert.IsTrue(events.Find("3.5").CanHappen());
+            Assert.IsNull(events.Try("3.5"));
+            Assert.AreEqual(tech.name, events.Card.what.SpeakerName);
+            int cash = g.Cash;
+            events.Pick("give");
+            Assert.AreEqual(cash - StaffEventTuning.Parts[1], g.Cash);
+            events.Continue();
+            Assert.IsFalse(events.Find("3.5").CanHappen(), "kutu dolu");
+            w.loyalty = 5;
+            for (int i = 0; i < 7; i++)
+            {
+                Assert.AreEqual(.5f, g.Value(Mod.Breakdown), "gece " + i);
+                Pass(1);
+            }
+            Assert.AreEqual(1, g.Value(Mod.Breakdown));
+            Assert.IsTrue(events.Find("3.5").CanHappen());
+        }
+
+        [Test] public void Parts_are_left_behind_when_moving()
+        {
+            Open(tier: 2);
+            trouble.GiveParts();
+            g.OpenMap();
+            Assert.IsTrue(g.MoveIn(Make.Room(3), 0));
+            Assert.IsFalse(trouble.HasParts);
+            Assert.AreEqual(1, g.Value(Mod.Breakdown));
+        }
+
+        [Test] public void Parts_survive_a_save()
+        {
+            Open(tier: 2);
+            trouble.GiveParts();
+            var file = g.ToSave();
+            var other = new StaffTrouble();
+            Game.Open(new Staff(), other).Load(file);
+            Assert.IsTrue(other.HasParts);
+        }
+
+        [Test] public void These_three_start_at_the_second_venue()
+        {
+            Open(tier: 1);
+            staff.ForceHire(Role.Guard);
+            staff.ForceHire(Role.Technician);
+            foreach (var id in new[] { "3.3", "3.4", "3.5" })
+            {
+                Assert.AreEqual(2, events.Find(id).MinTier, id);
+                Assert.IsNull(events.Try(id), id + ": F1'den 1. mekânda da açılır");
+                events.Pick(events.Card.choices.Last().key);
+                events.Continue();
+            }
         }
     }
 }
