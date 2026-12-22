@@ -79,6 +79,8 @@ namespace Casino
     {
         public string key, name, cat;
         public bool wall, flat, seatsAdjustable, partition;
+        /// Yalnız House Edge'de var: eski modların kataloğunda görünmez.
+        public bool houseEdge;
         public float hDef = 1.7f;
         public Dim len, wid;
         public Swatch a, b;

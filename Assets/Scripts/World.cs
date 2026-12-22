@@ -48,6 +48,7 @@ namespace Casino
         // ---------- uygulama ----------
         public void Apply(LayoutData d, bool animate)
         {
+            Tycoon.Litter.Clear(); // başka salon açılınca yerdeki çöp kalmasın
             data = d; d.items.RemoveAll(i => Catalog.Get(i.type) == null);
             var keep = new HashSet<int>(); foreach (var i in d.items) keep.Add(i.id);
             var gone = new List<int>(); foreach (var id in items.Keys) if (!keep.Contains(id)) gone.Add(id);
@@ -73,7 +74,7 @@ namespace Casino
             if (fresh) { p = new GameObject(i.type + "_" + i.id).AddComponent<PlacedItem>(); p.transform.SetParent(transform); items[i.id] = p; }
             p.Set(i, pos, rot, animate); if (fresh && animate) p.Pop(); return p;
         }
-        void DestroyItem(int id) { if (!items.TryGetValue(id, out var p)) return; p.ReleaseSeats(); items.Remove(id); Destroy(p.gameObject); }
+        void DestroyItem(int id) { if (!items.TryGetValue(id, out var p)) return; p.ReleaseSeats(); items.Remove(id); if (Application.isPlaying) Destroy(p.gameObject); else DestroyImmediate(p.gameObject); /* testler oyun açılmadan çalışır */ }
 
         public PlacedItem Add(ItemData d) { Remember(); d = d.Clone(); d.id = data.nextId++; d.book = d.basis = 0; d.rig = false; data.items.Add(d); var p = Place(d, true); Commit(); return p; }
 
