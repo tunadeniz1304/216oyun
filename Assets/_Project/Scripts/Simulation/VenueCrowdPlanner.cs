@@ -253,6 +253,11 @@ namespace HouseEdge.Simulation
         public const float DoorOffsetX = -1f;
         public const float DoorOffsetY = -3f;
 
+        // Kapı eşiği (açıklığın taban ortası): hücre merkezinden duvar kenarı ortasına ofset.
+        // Renderer.EdgePoint(s=0.5) ve GridKit kapı pivotuyla aynı: sol (-0.25, +0.125), sağ (+0.25, +0.125).
+        private const float DoorThresholdOffsetX = 0.25f;
+        private const float DoorThresholdOffsetY = 0.125f;
+
         /// <summary>Verilen basamakta müşteri/personel kapısı (ana salon ön-kenar hücresi).</summary>
         public static IsoWorldPosition DoorPositionFor(VenueTier tier)
         {
@@ -289,13 +294,16 @@ namespace HouseEdge.Simulation
         /// M13-D (M13-QA-01): true ise oda dışına düşen personel (garson/barmen/krupiye) en yakın boş oda
         /// hücresine alınır. Yalnız GridKit tek ana salon çiziminde true verilir (alçak duvar, oda dışı
         /// görünür); eski çizimde false kalır ve konumlar bire bir aynıdır.
+        /// GridKit'te (true) müşteri rotası ayrıca kapı hücresi merkezi yerine kapı eşiğinden
+        /// (açıklığın kenar ortası; duvarın dışından değil) başlar ve orada biter; eski yolda false
+        /// iken rota hücre merkezinden başlar ve hiçbir noktası değişmez.
         /// </param>
         public static VenueCrowdPlan BuildPlan(VenueNightSnapshot snapshot, int desiredCustomers, int nightNumber,
             bool nightOpen, bool confineStaffToRooms = false)
         {
             var plan = new VenueCrowdPlan();
             plan.Slots = BuildSlots(snapshot);
-            var floor = BuildFloor(snapshot, snapshot?.Tier ?? VenueTier.Tier1, plan.Slots);
+            var floor = BuildFloor(snapshot, snapshot?.Tier ?? VenueTier.Tier1, plan.Slots, confineStaffToRooms);
             plan.DoorX = floor.Entrance.X;
             plan.DoorY = floor.Entrance.Y;
 
@@ -1049,6 +1057,8 @@ namespace HouseEdge.Simulation
             public List<VenueWallRun> Walls;
             public List<VenueOpeningPlan> Openings;
             public IsoWorldPosition Entrance;
+            private bool _startAtDoorThreshold;
+            private VenueOpeningPlan _mainDoor;
             private readonly Dictionary<(int, int), (int x, int y)> _previous =
                 new Dictionary<(int, int), (int, int)>();
 
@@ -1169,9 +1179,11 @@ namespace HouseEdge.Simulation
             }
 
             // Tek, sınırlı tarama. Yalnız ortak kenardan geçilir; köşeden engel kesilmez.
-            public void ConnectSeats(List<VenueSeatSlot> slots)
+            public void ConnectSeats(List<VenueSeatSlot> slots, bool startAtDoorThreshold = false)
             {
+                _startAtDoorThreshold = startAtDoorThreshold;
                 if (!VenueLayoutDefaults.TryGetEntrance(Openings, out var opening)) return;
+                _mainDoor = opening;
                 var door = (opening.CellX, opening.CellY);
                 Entrance = IsometricGridMath.GridCellCenterToWorld(opening.CellX, opening.CellY);
                 if (Occupied.Contains(door)) return;
@@ -1261,6 +1273,8 @@ namespace HouseEdge.Simulation
                     cell = previous;
                 }
                 points.Reverse();
+                if (_startAtDoorThreshold)
+                    points.Insert(0, OpeningThreshold(_mainDoor));
                 return points.ToArray();
             }
         }
@@ -1312,6 +1326,17 @@ namespace HouseEdge.Simulation
         }
 
         /// <summary>
+        /// Kapı açıklığının eşik (taban orta) noktası: duvar kenar ortası; GridKit kapı pivotu ve
+        /// Renderer.EdgePoint(0.5) ile aynı. Rota bu noktadan başlar, duvarın dışına taşmaz.
+        /// </summary>
+        public static IsoWorldPosition OpeningThreshold(VenueOpeningPlan opening)
+        {
+            IsoWorldPosition center = IsometricGridMath.GridCellCenterToWorld(opening.CellX, opening.CellY);
+            return new IsoWorldPosition(center.X + (opening.Left ? -DoorThresholdOffsetX : DoorThresholdOffsetX),
+                center.Y + DoorThresholdOffsetY);
+        }
+
+        /// <summary>
         /// TECH1-ROUTE-01: mekânın çizilen açıklıkları. Ana kapı, müşteri rotasıyla
         /// aynı kurala göre (kapalı kapı/eşikte erişilebilir duvar hücresi) seçilir;
         /// VenueRoomRenderer bu listeyi çizer, BuildPlan aynı kapıdan rota kurar.
@@ -1321,10 +1346,11 @@ namespace HouseEdge.Simulation
             return BuildFloorGeometry(venue, tier, null).Openings;
         }
 
-        private static CrowdFloor BuildFloor(VenueNightSnapshot snapshot, VenueTier tier, List<VenueSeatSlot> slots)
+        private static CrowdFloor BuildFloor(VenueNightSnapshot snapshot, VenueTier tier, List<VenueSeatSlot> slots,
+            bool startAtDoorThreshold = false)
         {
             var floor = BuildFloorGeometry(snapshot?.Venue, tier, slots);
-            floor.ConnectSeats(slots);
+            floor.ConnectSeats(slots, startAtDoorThreshold);
             return floor;
         }
 

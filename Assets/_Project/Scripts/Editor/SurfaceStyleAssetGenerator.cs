@@ -51,6 +51,8 @@ namespace HouseEdge.Editor
             asset.WallLeftEnd = Load(styleId, VenueGridKitPieceKind.WallLeftEnd);
             asset.WallRightEnd = Load(styleId, VenueGridKitPieceKind.WallRightEnd);
             asset.CornerInner = Load(styleId, VenueGridKitPieceKind.CornerInner);
+            asset.WallLeftDoor = Load(styleId, VenueGridKitPieceKind.WallLeftDoor);
+            asset.WallRightDoor = Load(styleId, VenueGridKitPieceKind.WallRightDoor);
             EditorUtility.SetDirty(asset);
             return asset;
         }

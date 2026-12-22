@@ -41,6 +41,8 @@ namespace HouseEdge.UI
         private bool _moving;
         private bool _inboundHadPath;
         private bool _fadeFromStart;
+        // HE-29: müşteri kapı açıklığındayken tam görünsün; uzun belirme onu kapının yanında gösteriyordu.
+        private const float EntryFadeDistance = 0.1f;
         // P11C/P12 oturma pozu: koltukta yürüyüş sprite'ının yerine geçer; yoksa yürüyüş sprite'ı kalır.
         private Sprite _walkSprite;
         private Sprite _seatedSprite;
@@ -407,7 +409,7 @@ namespace HouseEdge.UI
             float alpha = 1f;
             if (_fadeFromStart && _route != null && _route.Length > 0)
             {
-                alpha = Mathf.Clamp01(Vector3.Distance(_feet, Point(0)) / 0.3f);
+                alpha = Mathf.Clamp01(Vector3.Distance(_feet, Point(0)) / EntryFadeDistance);
             }
             if (_renderer != null)
             {

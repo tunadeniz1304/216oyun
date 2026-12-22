@@ -37,11 +37,17 @@ namespace HouseEdge.Tests.RP1
             var plan = VenueGridKitPlanner.Plan(0, 0, 10, 8, "warm_wood");
             Assert.AreEqual(80, Count(plan, VenueGridKitPieceKind.Floor));
             Assert.AreEqual(8, Count(plan, VenueGridKitPieceKind.WallLeft), "sol duvar y boyunca = oda yüksekliği");
-            Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallRight), "sağ duvar x boyunca = oda genişliği");
+            Assert.AreEqual(9, Count(plan, VenueGridKitPieceKind.WallRight), "sağ duvarın 1 hücresi kapı segmenti");
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightDoor), "ana kapı sağ duvarda 1 hücre");
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallLeftDoor), "ana kapı sağ duvarda");
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallLeftEnd));
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightEnd));
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.CornerInner));
-            Assert.AreEqual(80 + 8 + 10 + 3, plan.Count);
+            Assert.AreEqual(80 + 8 + 10 + 3, plan.Count, "kapı segmentin yerine geçer, toplam parça sayısı değişmez");
+            var door = Of(plan, VenueGridKitPieceKind.WallRightDoor).Single();
+            Assert.AreEqual((5, 0), (door.CellX, door.CellY), "kapı hücresi = sağ duvar Width/2");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallRight && p.CellX == 5 && p.CellY == 0),
+                "kapı hücresinde düz duvar segmenti olmamalı");
         }
 
         [Test]
@@ -51,15 +57,112 @@ namespace HouseEdge.Tests.RP1
             var plan = VenueGridKitPlanner.Plan(0, 0, 10, 10, "warm_wood");
             Assert.AreEqual(100, Count(plan, VenueGridKitPieceKind.Floor));
             Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallLeft));
-            Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallRight));
+            Assert.AreEqual(9, Count(plan, VenueGridKitPieceKind.WallRight));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallLeftDoor));
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallLeftEnd));
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightEnd));
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.CornerInner));
-            Assert.AreEqual(100 + 10 + 10 + 3, plan.Count);
+            Assert.AreEqual(100 + 10 + 10 + 3, plan.Count, "kapı bir düz sağ segmentin yerine geçer");
+            var door = Of(plan, VenueGridKitPieceKind.WallRightDoor).Single();
+            Assert.AreEqual((5, 0), (door.CellX, door.CellY), "10x10 ana salon kapısı (5,0)");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallRight && p.CellX == 5 && p.CellY == 0));
             var le = Of(plan, VenueGridKitPieceKind.WallLeftEnd).Single();
             var re = Of(plan, VenueGridKitPieceKind.WallRightEnd).Single();
             Assert.AreEqual((0, 9), (le.CellX, le.CellY));
             Assert.AreEqual((9, 0), (re.CellX, re.CellY));
+        }
+
+        [Test]
+        public void MainHallDefaultDoor_IsRightWallWidthHalf_AndMatchesWallPlannerPreferredCell()
+        {
+            var room = new RoomLayout(RoomKind.MainHall, VenueLayoutDefaults.MainHallId, 0, 0, 10, 10);
+            var rooms = new[] { room };
+            List<VenueOpeningPlan> openings = VenueWallPlanner.BuildOpenings(rooms, VenueWallPlanner.BuildWallRuns(rooms));
+            VenueOpeningPlan door = openings.Single(o => o.Room == RoomKind.MainHall && o.Kind == VenueOpeningKind.Door);
+            Assert.AreEqual(false, door.Left, "ana kapı sağ duvarda");
+            var plan = VenueGridKitPlanner.Plan(room, "warm_wood");
+            var doorPiece = Of(plan, VenueGridKitPieceKind.WallRightDoor).Single();
+            Assert.AreEqual((door.CellX, door.CellY), (doorPiece.CellX, doorPiece.CellY), "parametresiz varsayılan kapı hücresi");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallRight
+                && p.CellX == door.CellX && p.CellY == door.CellY), "aynı hücrede düz segment yok");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallLeftDoor), "pencere/başka kapı yok");
+            // Başka oda türü kapı parçası almaz (yalnız ana salon).
+            var bar = new RoomLayout(RoomKind.Bar, "bar", 10, 0, 6, 5);
+            var barPlan = VenueGridKitPlanner.Plan(bar, "warm_wood");
+            Assert.IsFalse(barPlan.Any(p => p.Kind == VenueGridKitPieceKind.WallLeftDoor
+                || p.Kind == VenueGridKitPieceKind.WallRightDoor), "bar odasında kapı parçası yok");
+            Assert.AreEqual(6, Count(barPlan, VenueGridKitPieceKind.WallRight), "barın sağ duvarı düz segmentlerle tam");
+        }
+
+        private static VenueOpeningPlan Door(bool left, int cellX, int cellY)
+        {
+            return new VenueOpeningPlan
+            {
+                Room = RoomKind.MainHall,
+                Kind = VenueOpeningKind.Door,
+                Left = left,
+                CellX = cellX,
+                CellY = cellY,
+                DiagonalSum = cellX + cellY
+            };
+        }
+
+        [TestCase(6)]
+        [TestCase(4)]
+        public void ExplicitRightDoor_ReplacesRequestedCell_MovesAwayFromDefault(int cellX)
+        {
+            var room = new RoomLayout(RoomKind.MainHall, VenueLayoutDefaults.MainHallId, 0, 0, 10, 10);
+            var plan = VenueGridKitPlanner.Plan(room, "warm_wood", Door(false, cellX, 0));
+            Assert.AreEqual(123, plan.Count, "kapı segmentin yerine geçer, toplam parça sayısı değişmez");
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallLeftDoor));
+            Assert.AreEqual(9, Count(plan, VenueGridKitPieceKind.WallRight));
+            var doorPiece = Of(plan, VenueGridKitPieceKind.WallRightDoor).Single();
+            Assert.AreEqual((cellX, 0), (doorPiece.CellX, doorPiece.CellY), "kapı dışarıdan verilen hücrede");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallRight && p.CellX == cellX && p.CellY == 0),
+                "kapı hücresinde düz sağ segment yok");
+            Assert.IsTrue(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallRight && p.CellX == 5 && p.CellY == 0),
+                "terk edilen varsayılan (5,0) hücresi düz segment oldu");
+        }
+
+        [Test]
+        public void ExplicitLeftDoor_At0_3_ReplacesLeftSegment()
+        {
+            var room = new RoomLayout(RoomKind.MainHall, VenueLayoutDefaults.MainHallId, 0, 0, 10, 10);
+            var plan = VenueGridKitPlanner.Plan(room, "warm_wood", Door(true, 0, 3));
+            Assert.AreEqual(123, plan.Count, "kapı segmentin yerine geçer, toplam parça sayısı değişmez");
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallLeftDoor));
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(9, Count(plan, VenueGridKitPieceKind.WallLeft));
+            Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallRight));
+            var doorPiece = Of(plan, VenueGridKitPieceKind.WallLeftDoor).Single();
+            Assert.AreEqual((0, 3), (doorPiece.CellX, doorPiece.CellY), "sol duvar kapısı verilen hücrede");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallLeft && p.CellX == 0 && p.CellY == 3),
+                "kapı hücresinde düz sol segment yok");
+            Assert.IsFalse(plan.Any(p => p.Kind == VenueGridKitPieceKind.WallRightDoor),
+                "sağ duvarın tamamı düz segment");
+        }
+
+        [Test]
+        public void ExplicitNoDoor_LeavesBothWallsStraight()
+        {
+            var room = new RoomLayout(RoomKind.MainHall, VenueLayoutDefaults.MainHallId, 0, 0, 10, 10);
+            var plan = VenueGridKitPlanner.Plan(room, "warm_wood", (VenueOpeningPlan?)null);
+            Assert.AreEqual(123, plan.Count, "kapı yokken toplam parça sayısı değişmez");
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallLeftDoor));
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallLeft));
+            Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallRight));
+        }
+
+        [Test]
+        public void ExplicitRightDoor_OutsideRoomWall_IsIgnored()
+        {
+            var room = new RoomLayout(RoomKind.MainHall, VenueLayoutDefaults.MainHallId, 0, 0, 10, 10);
+            var plan = VenueGridKitPlanner.Plan(room, "warm_wood", Door(false, 99, 0));
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(10, Count(plan, VenueGridKitPieceKind.WallRight));
         }
 
         [Test]
@@ -101,12 +204,15 @@ namespace HouseEdge.Tests.RP1
         public void RightWall_RunsAlongY0Line_PivotAtUpperRightEdgeMidpoint()
         {
             var plan = VenueGridKitPlanner.Plan(0, 0, 10, 8, null);
-            var walls = Of(plan, VenueGridKitPieceKind.WallRight);
+            var walls = plan.Where(p => p.Kind == VenueGridKitPieceKind.WallRight
+                || p.Kind == VenueGridKitPieceKind.WallRightDoor).OrderBy(p => p.CellX).ToList();
+            Assert.AreEqual(10, walls.Count, "9 düz segment + 1 kapı segmenti");
             for (int k = 0; k < 10; k++)
             {
                 var w = walls[k];
                 Assert.AreEqual(k, w.CellX);
                 Assert.AreEqual(0, w.CellY);
+                Assert.AreEqual(k == 5 ? VenueGridKitPieceKind.WallRightDoor : VenueGridKitPieceKind.WallRight, w.Kind);
                 Vertices(k, 0, out float cx, out float cy);
                 Assert.AreEqual((cx + cx + 0.5f) * 0.5f, w.WorldX, Eps);
                 Assert.AreEqual((cy + 0.25f + cy) * 0.5f, w.WorldY, Eps);
@@ -126,7 +232,9 @@ namespace HouseEdge.Tests.RP1
                 Assert.AreEqual(-64 * px, left[k].WorldX - left[k - 1].WorldX, Eps);
                 Assert.AreEqual(-32 * px, left[k].WorldY - left[k - 1].WorldY, Eps);
             }
-            var right = Of(plan, VenueGridKitPieceKind.WallRight);
+            var right = plan.Where(p => p.Kind == VenueGridKitPieceKind.WallRight
+                || p.Kind == VenueGridKitPieceKind.WallRightDoor).OrderBy(p => p.CellX).ToList();
+            Assert.AreEqual(10, right.Count);
             for (int k = 1; k < right.Count; k++)
             {
                 Assert.AreEqual(64 * px, right[k].WorldX - right[k - 1].WorldX, Eps);
@@ -173,13 +281,19 @@ namespace HouseEdge.Tests.RP1
                 Assert.AreEqual(origin[i].WorldY + d.Y, shifted[i].WorldY, Eps);
             }
             var roomOverload = VenueGridKitPlanner.Plan(
-                new RoomLayout(RoomKind.Bar, "bar", 10, 0, 6, 5), null);
+                new RoomLayout(RoomKind.MainHall, VenueLayoutDefaults.MainHallId, 10, 0, 6, 5), null);
             Assert.AreEqual(shifted.Count, roomOverload.Count);
             for (int i = 0; i < shifted.Count; i++)
             {
+                Assert.AreEqual(shifted[i].Kind, roomOverload[i].Kind);
                 Assert.AreEqual(shifted[i].SpriteKey, roomOverload[i].SpriteKey);
                 Assert.AreEqual(shifted[i].SortingOrder, roomOverload[i].SortingOrder);
             }
+            var bar = VenueGridKitPlanner.Plan(new RoomLayout(RoomKind.Bar, "bar", 10, 0, 6, 5), null);
+            Assert.AreEqual(shifted.Count, bar.Count, "kapı segmentin yerine geçer, sayı değişmez");
+            Assert.IsFalse(bar.Any(p => p.Kind == VenueGridKitPieceKind.WallLeftDoor
+                || p.Kind == VenueGridKitPieceKind.WallRightDoor), "başka oda kapı parçası almaz");
+            Assert.IsTrue(bar.Any(p => p.Kind == VenueGridKitPieceKind.WallRight && p.CellX == 13 && p.CellY == 0));
         }
 
         [Test]
@@ -191,9 +305,11 @@ namespace HouseEdge.Tests.RP1
                 switch (p.Kind)
                 {
                     case VenueGridKitPieceKind.WallLeft:
+                    case VenueGridKitPieceKind.WallLeftDoor:
                     case VenueGridKitPieceKind.WallLeftEnd:
                         Assert.AreEqual(3, p.CellX); Assert.That(p.CellY, Is.InRange(2, 5)); break;
                     case VenueGridKitPieceKind.WallRight:
+                    case VenueGridKitPieceKind.WallRightDoor:
                     case VenueGridKitPieceKind.WallRightEnd:
                         Assert.AreEqual(2, p.CellY); Assert.That(p.CellX, Is.InRange(3, 7)); break;
                     case VenueGridKitPieceKind.CornerInner:
@@ -267,7 +383,11 @@ namespace HouseEdge.Tests.RP1
         public void Sorting_Monotonic_BackPiecesBelowFrontPieces()
         {
             var plan = VenueGridKitPlanner.Plan(0, 0, 10, 8, null);
-            foreach (var kind in new[] { VenueGridKitPieceKind.Floor, VenueGridKitPieceKind.WallLeft, VenueGridKitPieceKind.WallRight })
+            foreach (var kind in new[]
+            {
+                VenueGridKitPieceKind.Floor, VenueGridKitPieceKind.WallLeft, VenueGridKitPieceKind.WallRight,
+                VenueGridKitPieceKind.WallLeftDoor, VenueGridKitPieceKind.WallRightDoor
+            })
             {
                 var parts = Of(plan, kind);
                 foreach (var a in parts)
@@ -285,8 +405,48 @@ namespace HouseEdge.Tests.RP1
                 Assert.AreEqual(VenueSorting.WallOrder(p.CellX + p.CellY) + VenueGridKitSorting.SubOrderLeft, p.SortingOrder);
             foreach (var p in Of(plan, VenueGridKitPieceKind.WallRight))
                 Assert.AreEqual(VenueSorting.WallOrder(p.CellX + p.CellY) + VenueGridKitSorting.SubOrderRight, p.SortingOrder);
+            foreach (var p in Of(plan, VenueGridKitPieceKind.WallLeftDoor).Concat(Of(plan, VenueGridKitPieceKind.WallRightDoor)))
+            {
+                int sub = p.Kind == VenueGridKitPieceKind.WallLeftDoor
+                    ? VenueGridKitSorting.SubOrderLeft : VenueGridKitSorting.SubOrderRight;
+                Assert.AreEqual(VenueSorting.WallOrder(p.CellX + p.CellY) + sub, p.SortingOrder,
+                    "kapı, yerine geçtiği segmentin alt sırasını alır");
+            }
+            Assert.AreEqual(VenueSorting.WallOrder(5) + VenueGridKitSorting.SubOrderLeft,
+                VenueGridKitSorting.WallPieceOrder(VenueGridKitPieceKind.WallLeftDoor, 0, 5));
+            Assert.AreEqual(VenueSorting.WallOrder(5) + VenueGridKitSorting.SubOrderRight,
+                VenueGridKitSorting.WallPieceOrder(VenueGridKitPieceKind.WallRightDoor, 5, 0));
             foreach (var p in Of(plan, VenueGridKitPieceKind.Floor))
                 Assert.AreEqual(VenueSorting.FloorOrder + p.CellX + p.CellY, p.SortingOrder);
+        }
+
+        [Test]
+        public void Sorting_DoorCharacter_CrossesBehindOutsidetoFrontInside()
+        {
+            // Kapı tek sprite: söve ve lento aynı sortingOrder'da (-955). Karakter dışarıdan
+            // (duvar düzleminin arkasından) gelirken kapının altında kalır (kapı onu söve/lento
+            // ile örter, açıklıktan görünür); eşiği geçip oda hücresine girince kapının üstündedir.
+            var plan = VenueGridKitPlanner.Plan(0, 0, 10, 10, null);
+            var door = Of(plan, VenueGridKitPieceKind.WallRightDoor).Single();
+            Assert.AreEqual((5, 0), (door.CellX, door.CellY));
+            Assert.AreEqual(-955, door.SortingOrder, "WallOrder(5) + SubOrderRight = -956 + 1");
+            IsoWorldPosition center = IsometricGridMath.GridCellCenterToWorld(5, 0);
+            Assert.AreEqual(2.5f, center.X, Eps);
+            Assert.AreEqual(-1.25f, center.Y, Eps);
+            Assert.AreEqual(2.75f, door.WorldX, Eps, "söve/lento tabanı sağ-üst kenar ortası x");
+            Assert.AreEqual(-1.125f, door.WorldY, Eps, "söve/lento tabanı sağ-üst kenar ortası y");
+            int insideOrder = VenueSorting.WalkingOrder(-1.25f);
+            int thresholdOrder = VenueSorting.WalkingOrder(-1.125f);
+            int outsideOrder = VenueSorting.WalkingOrder(-1.0f);
+            Assert.AreEqual(-947, insideOrder, "hücre merkezindeki müşteri");
+            Assert.AreEqual(-952, thresholdOrder, "eşik (duvar tabanı)");
+            Assert.AreEqual(-957, outsideOrder, "duvar arkası (dışarısı)");
+            Assert.Greater(insideOrder, door.SortingOrder, "oda içinde karakter kapının (söve/lento) önünde");
+            Assert.Greater(thresholdOrder, door.SortingOrder, "eşikte karakter kapının önünde");
+            Assert.Less(outsideOrder, door.SortingOrder, "dışarıda karakter kapının arkasında (söve/lento örter)");
+            Assert.Greater(VenueSorting.PersonOrder(IsometricGridMath.GetSortingOrder(5, 0), -2),
+                door.SortingOrder, "en düşük kişi ofseti (-2) bile kapının üstünde");
+            Assert.Less(door.SortingOrder, VenueSorting.UiCanvasOrder);
         }
 
         [Test]
@@ -313,14 +473,17 @@ namespace HouseEdge.Tests.RP1
             var plan = VenueGridKitPlanner.Plan(0, 0, w, h, null);
             var le = Of(plan, VenueGridKitPieceKind.WallLeftEnd).Single();
             var re = Of(plan, VenueGridKitPieceKind.WallRightEnd).Single();
-            var lastLeft = Of(plan, VenueGridKitPieceKind.WallLeft).Single(p => p.CellX == le.CellX && p.CellY == le.CellY);
-            var lastRight = Of(plan, VenueGridKitPieceKind.WallRight).Single(p => p.CellX == re.CellX && p.CellY == re.CellY);
+            var lastLeft = plan.Single(p => (p.Kind == VenueGridKitPieceKind.WallLeft
+                || p.Kind == VenueGridKitPieceKind.WallLeftDoor) && p.CellX == le.CellX && p.CellY == le.CellY);
+            var lastRight = plan.Single(p => (p.Kind == VenueGridKitPieceKind.WallRight
+                || p.Kind == VenueGridKitPieceKind.WallRightDoor) && p.CellX == re.CellX && p.CellY == re.CellY);
             Assert.Greater(le.SortingOrder, lastLeft.SortingOrder, "sol uç son sol segmentin üstünde");
-            Assert.Greater(re.SortingOrder, lastRight.SortingOrder, "sağ uç son sağ segmentin üstünde");
+            Assert.Greater(re.SortingOrder, lastRight.SortingOrder, "sağ uç son sağ segmentin (kapı olabilir) üstünde");
             Assert.AreEqual(VenueGridKitSorting.SubOrderEndBonus, le.SortingOrder - lastLeft.SortingOrder);
             Assert.AreEqual(VenueGridKitSorting.SubOrderEndBonus, re.SortingOrder - lastRight.SortingOrder);
             // Uç parçası kendi hücresinin diyagonalinden sıralanır: öndeki segmentlerin altına inmez.
-            foreach (var p in Of(plan, VenueGridKitPieceKind.WallLeft).Concat(Of(plan, VenueGridKitPieceKind.WallRight)))
+            foreach (var p in Of(plan, VenueGridKitPieceKind.WallLeft).Concat(Of(plan, VenueGridKitPieceKind.WallRight))
+                .Concat(Of(plan, VenueGridKitPieceKind.WallLeftDoor)).Concat(Of(plan, VenueGridKitPieceKind.WallRightDoor)))
             {
                 if (p.CellX + p.CellY < le.CellX + le.CellY) Assert.Less(p.SortingOrder, le.SortingOrder);
                 if (p.CellX + p.CellY < re.CellX + re.CellY) Assert.Less(p.SortingOrder, re.SortingOrder);
@@ -341,6 +504,9 @@ namespace HouseEdge.Tests.RP1
             Assert.AreEqual("mint_teal/wall_left_end", Of(plan, VenueGridKitPieceKind.WallLeftEnd)[0].SpriteKey);
             Assert.AreEqual("mint_teal/wall_right_end", Of(plan, VenueGridKitPieceKind.WallRightEnd)[0].SpriteKey);
             Assert.AreEqual("mint_teal/corner_inner", Of(plan, VenueGridKitPieceKind.CornerInner)[0].SpriteKey);
+            Assert.AreEqual("mint_teal/wall_right_door", Of(plan, VenueGridKitPieceKind.WallRightDoor)[0].SpriteKey);
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallLeftDoor));
+            Assert.AreEqual("mint_teal/wall_left_door", VenueSurfaceStyles.SpriteKey("mint_teal", VenueGridKitPieceKind.WallLeftDoor));
         }
 
         [TestCase(null)]
@@ -383,15 +549,26 @@ namespace HouseEdge.Tests.RP1
         // ---------------- Küçük / uç odalar ----------------
 
         [Test]
-        public void SingleCellRoom_HasOnePieceOfEachKind()
+        public void SingleCellRoom_HasDoorOnRightWall_ReplacingThatSegment()
         {
             var plan = VenueGridKitPlanner.Plan(0, 0, 1, 1, null);
-            Assert.AreEqual(6, plan.Count);
-            foreach (VenueGridKitPieceKind kind in System.Enum.GetValues(typeof(VenueGridKitPieceKind)))
-                Assert.AreEqual(1, Count(plan, kind), kind.ToString());
-            // Tek hücrede duvar parçası = uç parçasının hücresi.
-            Assert.AreEqual((0, 0), (Of(plan, VenueGridKitPieceKind.WallLeftEnd)[0].CellX, Of(plan, VenueGridKitPieceKind.WallLeftEnd)[0].CellY));
-            Assert.AreEqual((0, 0), (Of(plan, VenueGridKitPieceKind.WallRightEnd)[0].CellX, Of(plan, VenueGridKitPieceKind.WallRightEnd)[0].CellY));
+            Assert.AreEqual(6, plan.Count, "kapı sağ segmentin yerine geçer, toplam 6");
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.Floor));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallLeft));
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallRight), "tek sağ segment kapının yerine geçti");
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallLeftDoor));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallLeftEnd));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightEnd));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.CornerInner));
+            var door = Of(plan, VenueGridKitPieceKind.WallRightDoor).Single();
+            var re = Of(plan, VenueGridKitPieceKind.WallRightEnd).Single();
+            var corner = Of(plan, VenueGridKitPieceKind.CornerInner).Single();
+            Assert.AreEqual((0, 0), (door.CellX, door.CellY));
+            Assert.AreEqual((0, 0), (re.CellX, re.CellY));
+            Assert.AreEqual((0, 0), (corner.CellX, corner.CellY));
+            Assert.Greater(re.SortingOrder, door.SortingOrder, "aynı hücrede uç kapının üstünde");
+            Assert.Greater(corner.SortingOrder, door.SortingOrder, "iç köşe kapının üstünde");
         }
 
         [Test]
@@ -400,35 +577,47 @@ namespace HouseEdge.Tests.RP1
             var plan = VenueGridKitPlanner.Plan(0, 0, 2, 2, null);
             Assert.AreEqual(4, Count(plan, VenueGridKitPieceKind.Floor));
             Assert.AreEqual(2, Count(plan, VenueGridKitPieceKind.WallLeft));
-            Assert.AreEqual(2, Count(plan, VenueGridKitPieceKind.WallRight));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRight), "ikinci sağ hücre kapı");
+            Assert.AreEqual(0, Count(plan, VenueGridKitPieceKind.WallLeftDoor));
+            Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightDoor));
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallLeftEnd));
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.WallRightEnd));
             Assert.AreEqual(1, Count(plan, VenueGridKitPieceKind.CornerInner));
-            Assert.AreEqual(11, plan.Count);
+            Assert.AreEqual(11, plan.Count, "kapı segmentin yerine geçer, sayı değişmez");
             var le = Of(plan, VenueGridKitPieceKind.WallLeftEnd)[0];
             var re = Of(plan, VenueGridKitPieceKind.WallRightEnd)[0];
+            var door = Of(plan, VenueGridKitPieceKind.WallRightDoor)[0];
             Assert.AreEqual((0, 1), (le.CellX, le.CellY));
             Assert.AreEqual((1, 0), (re.CellX, re.CellY));
+            Assert.AreEqual((1, 0), (door.CellX, door.CellY), "2x2'de kapı son sağ hücrede");
+            Assert.Greater(re.SortingOrder, door.SortingOrder, "sağ uç kapı hücresinde kapının üstünde");
         }
 
         [Test]
         public void OneByNRooms_NarrowStrips()
         {
-            // genişlik 1, yükseklik 5: sol duvar 5, sağ duvar 1
+            // genişlik 1, yükseklik 5: sol duvar 5, sağ duvar 1 (kapı)
             var tall = VenueGridKitPlanner.Plan(0, 0, 1, 5, null);
             Assert.AreEqual(5, Count(tall, VenueGridKitPieceKind.Floor));
             Assert.AreEqual(5, Count(tall, VenueGridKitPieceKind.WallLeft));
-            Assert.AreEqual(1, Count(tall, VenueGridKitPieceKind.WallRight));
+            Assert.AreEqual(0, Count(tall, VenueGridKitPieceKind.WallRight));
+            Assert.AreEqual(1, Count(tall, VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(0, Count(tall, VenueGridKitPieceKind.WallLeftDoor));
+            Assert.AreEqual(14, tall.Count);
             Assert.AreEqual((0, 4), (Of(tall, VenueGridKitPieceKind.WallLeftEnd)[0].CellX, Of(tall, VenueGridKitPieceKind.WallLeftEnd)[0].CellY));
             Assert.AreEqual((0, 0), (Of(tall, VenueGridKitPieceKind.WallRightEnd)[0].CellX, Of(tall, VenueGridKitPieceKind.WallRightEnd)[0].CellY));
+            Assert.AreEqual((0, 0), (Of(tall, VenueGridKitPieceKind.WallRightDoor)[0].CellX, Of(tall, VenueGridKitPieceKind.WallRightDoor)[0].CellY));
 
-            // genişlik 5, yükseklik 1: sol duvar 1, sağ duvar 5
+            // genişlik 5, yükseklik 1: sol duvar 1, sağ duvar 5 (1 kapı + 4 düz)
             var wide = VenueGridKitPlanner.Plan(0, 0, 5, 1, null);
             Assert.AreEqual(5, Count(wide, VenueGridKitPieceKind.Floor));
             Assert.AreEqual(1, Count(wide, VenueGridKitPieceKind.WallLeft));
-            Assert.AreEqual(5, Count(wide, VenueGridKitPieceKind.WallRight));
+            Assert.AreEqual(4, Count(wide, VenueGridKitPieceKind.WallRight));
+            Assert.AreEqual(1, Count(wide, VenueGridKitPieceKind.WallRightDoor));
+            Assert.AreEqual(14, wide.Count);
             Assert.AreEqual((4, 0), (Of(wide, VenueGridKitPieceKind.WallRightEnd)[0].CellX, Of(wide, VenueGridKitPieceKind.WallRightEnd)[0].CellY));
             Assert.AreEqual((0, 0), (Of(wide, VenueGridKitPieceKind.WallLeftEnd)[0].CellX, Of(wide, VenueGridKitPieceKind.WallLeftEnd)[0].CellY));
+            Assert.AreEqual((2, 0), (Of(wide, VenueGridKitPieceKind.WallRightDoor)[0].CellX, Of(wide, VenueGridKitPieceKind.WallRightDoor)[0].CellY));
         }
 
         [TestCase(0, 5)]
@@ -483,6 +672,21 @@ namespace HouseEdge.Tests.RP1
             Assert.AreEqual(0.5f, c.PivotNormX, Eps);
             Assert.AreEqual(0f, c.PivotNormY, Eps);
             Assert.AreEqual(0.25f, c.OffsetY, Eps);
+
+            var ld = VenueGridKitMetrics.WallLeftDoor;
+            Assert.AreEqual("wall_left_door", ld.PartName);
+            Assert.AreEqual((-0.25f, 0.125f), (ld.OffsetX, ld.OffsetY));
+            var rd = VenueGridKitMetrics.WallRightDoor;
+            Assert.AreEqual("wall_right_door", rd.PartName);
+            Assert.AreEqual((0.25f, 0.125f), (rd.OffsetX, rd.OffsetY));
+            foreach (var d in new[] { ld, rd })
+            {
+                Assert.AreEqual((92, 172), (d.WidthPx, d.HeightPx), "kapı tuvali duvar segmentiyle aynı");
+                Assert.AreEqual((46, 156), (d.PivotXPx, d.PivotYPx), "kapı pivot px");
+                Assert.AreEqual(0.5f, d.PivotNormX, Eps);
+                Assert.AreEqual(0.093023f, d.PivotNormY, 1e-5f);
+                Assert.AreEqual(16f / 172f, d.PivotNormY, 1e-6f);
+            }
 
             foreach (VenueGridKitPieceKind kind in System.Enum.GetValues(typeof(VenueGridKitPieceKind)))
                 Assert.AreEqual(kind, VenueGridKitMetrics.Get(kind).Kind);

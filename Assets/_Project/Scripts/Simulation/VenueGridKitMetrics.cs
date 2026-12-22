@@ -18,7 +18,11 @@ namespace HouseEdge.Simulation
         /// <summary>Sağ duvar dizisinin serbest ucu (son hücrenin sağ köşesi).</summary>
         WallRightEnd = 4,
         /// <summary>İç köşe kapağı; yalnız oda başlangıç hücresinin üst köşesinde.</summary>
-        CornerInner = 5
+        CornerInner = 5,
+        /// <summary>Sol duvar kapı boşluğu segmenti; düz sol segmentin yerine geçer (aynı tuval/pivot).</summary>
+        WallLeftDoor = 6,
+        /// <summary>Sağ duvar kapı boşluğu segmenti; düz sağ segmentin yerine geçer (aynı tuval/pivot).</summary>
+        WallRightDoor = 7
     }
 
     /// <summary>
@@ -94,6 +98,24 @@ namespace HouseEdge.Simulation
             OffsetX = 0.25f, OffsetY = 0.125f
         };
 
+        /// <summary>Sağ duvar kapı boşluğu segmenti: düz sağ segmentle aynı tuval ve pivot.</summary>
+        public static readonly VenueGridKitPieceSpec WallRightDoor = new VenueGridKitPieceSpec
+        {
+            Kind = VenueGridKitPieceKind.WallRightDoor,
+            PartName = "wall_right_door",
+            WidthPx = 92, HeightPx = 172, PivotXPx = 46, PivotYPx = 156,
+            OffsetX = 0.25f, OffsetY = 0.125f
+        };
+
+        /// <summary>Sol duvar kapı boşluğu segmenti: düz sol segmentle aynı tuval ve pivot.</summary>
+        public static readonly VenueGridKitPieceSpec WallLeftDoor = new VenueGridKitPieceSpec
+        {
+            Kind = VenueGridKitPieceKind.WallLeftDoor,
+            PartName = "wall_left_door",
+            WidthPx = 92, HeightPx = 172, PivotXPx = 46, PivotYPx = 156,
+            OffsetX = -0.25f, OffsetY = 0.125f
+        };
+
         /// <summary>Sol serbest uç: son hücrenin sol köşesi, kalınlık yüzünün sağ-alt köşesi.</summary>
         public static readonly VenueGridKitPieceSpec WallLeftEnd = new VenueGridKitPieceSpec
         {
@@ -128,6 +150,8 @@ namespace HouseEdge.Simulation
                 case VenueGridKitPieceKind.Floor: return Floor;
                 case VenueGridKitPieceKind.WallLeft: return WallLeft;
                 case VenueGridKitPieceKind.WallRight: return WallRight;
+                case VenueGridKitPieceKind.WallLeftDoor: return WallLeftDoor;
+                case VenueGridKitPieceKind.WallRightDoor: return WallRightDoor;
                 case VenueGridKitPieceKind.WallLeftEnd: return WallLeftEnd;
                 case VenueGridKitPieceKind.WallRightEnd: return WallRightEnd;
                 case VenueGridKitPieceKind.CornerInner: return CornerInner;
@@ -143,10 +167,12 @@ namespace HouseEdge.Simulation
     /// <list type="bullet">
     /// <item>Zemin: <c>FloorOrder + (gx + gy)</c> (global hücre; eski renderer ile aynı).</item>
     /// <item>Duvar parçası: <c>WallOrder(gx + gy) + alt sıra</c> = -1000 + 10·(gx+gy) - 6 + alt sıra;
-    /// parça kendi hücresinin diyagonalinden sıralanır (parça başına 1 hücre). Alt sıra: sol segment 0,
-    /// sağ segment 1, iç köşe 2; serbest uçlar kendi segmentlerinin <see cref="VenueGridKitSorting.SubOrderEndBonus"/>
+    /// parça kendi hücresinin diyagonalinden sıralanır (parça başına 1 hücre). Alt sıra: sol segment/kapı 0,
+    /// sağ segment/kapı 1, iç köşe 2; serbest uçlar kendi segmentlerinin <see cref="VenueGridKitSorting.SubOrderEndBonus"/>
     /// (+1) üstündedir (sol uç 1, sağ uç 2) — uç, son segmentle aynı hücrede çakıştığından eşitlikte
-    /// segmentin altında kalırsa uç yüzünün ilk sütunları yüz renginde görünürdü.</item>
+    /// segmentin altında kalırsa uç yüzünün ilk sütunları yüz renginde görünürdü. Kapı boşluğu segmenti
+    /// yerine geçtiği düz segmentin alt sırasını alır; böylece uç kapı hücresinde de onun üstünde kalır,
+    /// kapı söve/lento sprite'ı da oda içeriğinin (kişi ofseti en az -2) altında kalır.</item>
     /// <item>Eşya: <c>ItemOrder(10·(farX+farY) + DiagonalTieBreak)</c> (oda ofseti dahil global diyagonal d').
     /// Oda içi yerel x-y &gt;= -9 (10x10'a kadar) iken eşya sırası en az 10·d' - 4'tür (tie-break -4).
     /// İç köşe parçası yalnız odanın ilk diyagonalindedir (orada en küçük eşya sırası ≥ 10·d_köşe + 0);
@@ -184,10 +210,12 @@ namespace HouseEdge.Simulation
             switch (kind)
             {
                 case VenueGridKitPieceKind.WallLeft:
+                case VenueGridKitPieceKind.WallLeftDoor:
                     sub = SubOrderLeft; break;
                 case VenueGridKitPieceKind.WallLeftEnd:
                     sub = SubOrderLeft + SubOrderEndBonus; break;
                 case VenueGridKitPieceKind.WallRight:
+                case VenueGridKitPieceKind.WallRightDoor:
                     sub = SubOrderRight; break;
                 case VenueGridKitPieceKind.WallRightEnd:
                     sub = SubOrderRight + SubOrderEndBonus; break;

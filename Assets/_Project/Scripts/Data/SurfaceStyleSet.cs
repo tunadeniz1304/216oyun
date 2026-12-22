@@ -5,8 +5,8 @@ using UnityEngine;
 namespace HouseEdge.Data
 {
     /// <summary>
-    /// M13-B: bir yüzey stilinin (duvar+zemin) 6 parça sprite'ı. <see cref="Id"/>,
-    /// <see cref="VenueSurfaceStyles"/> kimliklerinden biridir (warm_wood, dark_slate, mint_teal).
+    /// M13-B: bir yüzey stilinin (duvar+zemin) 8 parça sprite'ı (6 zemin/duvar + 2 kapı boşluğu).
+    /// <see cref="Id"/>, <see cref="VenueSurfaceStyles"/> kimliklerinden biridir (warm_wood, dark_slate, mint_teal).
     /// Sprite'lar Art/GridKit/&lt;stil&gt;/ altındaki kit PNG'leridir (PPU 128, pivot sözleşmesi
     /// <see cref="VenueGridKitMetrics"/> ve pivots.json). Asset'ler
     /// ScriptableObjects/SurfaceStyles/ altında durur; Generate All aynı alanları yeniden doldurur.
@@ -22,6 +22,8 @@ namespace HouseEdge.Data
         public Sprite WallLeftEnd;
         public Sprite WallRightEnd;
         public Sprite CornerInner;
+        public Sprite WallLeftDoor;
+        public Sprite WallRightDoor;
 
         /// <summary>Parça türüne göre sprite (null olabilir: set eksik).</summary>
         public Sprite GetSprite(VenueGridKitPieceKind kind)
@@ -34,6 +36,8 @@ namespace HouseEdge.Data
                 case VenueGridKitPieceKind.WallLeftEnd: return WallLeftEnd;
                 case VenueGridKitPieceKind.WallRightEnd: return WallRightEnd;
                 case VenueGridKitPieceKind.CornerInner: return CornerInner;
+                case VenueGridKitPieceKind.WallLeftDoor: return WallLeftDoor;
+                case VenueGridKitPieceKind.WallRightDoor: return WallRightDoor;
                 default: return null;
             }
         }
