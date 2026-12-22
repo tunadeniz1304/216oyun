@@ -4,13 +4,29 @@ using static UnityEngine.Mathf;
 
 namespace Casino
 {
-    public enum Role { Guest, Dealer, Waiter, Guard, Cashier, Bartender, Pianist, Singer, Inspector, Baron, Rich, Brawler, Visitor }
-    public enum Hat { None, Top, Cap }
+    // Yeni personel Singer ile Inspector arasında: personel Guest..Singer döngüsünün dışında kalsın,
+    // ama ">= Inspector" sabah temizliğine de takılmasın.
+    public enum Role { Guest, Dealer, Waiter, Guard, Cashier, Bartender, Pianist, Singer, Janitor, Technician, Doorman, Accountant, Manager, Inspector, Baron, Rich, Brawler, Visitor }
+
+    public static class Roles
+    {
+        public static bool IsStaff(this Role r) => r is >= Role.Dealer and <= Role.Manager;
+        public static bool IsStory(this Role r) => r >= Role.Inspector;
+    }
+
+    public enum GuestType { None, Local, Tourist, Gambler, Cheat, Undercover, Whale }
+    /// Olaylarda konuşan yeni yüzler.
+    public enum Face { PalaceBoss, VelvetBoss, HarbourBoss, TaxInspector, Landlord, Neighbour, Journalist, Gang }
+    public enum Hat { None, Top, Cap, Hard, Pillbox, Visor, Fedora, Beanie }
+    /// Kıyafete eklenen işaretler.
+    [System.Flags]
+    public enum Gear { None = 0, Apron = 1, ToolBelt = 2, Camera = 4, Chain = 8, SleeveCard = 16, Earpiece = 32, Buttons = 64, Badge = 128, Keys = 256, PressCard = 512, Vest = 1024, Tie = 2048 }
     public enum Hair { Short, Side, Bob, Long, Bun, Pony, Afro, Curly, Bald }
 
     public struct Look
     {
         public Role role; public Pal skin, hair, top, bottom, shoe, accent; public Hair style; public bool jacket, skirt, sleeves, beard, glasses, mustache; public Hat hat;
+        public GuestType guest; public Gear gear;
 
         /// Hikâye karakterlerinin sabit görünümü.
         public static Look Of(Who w)
@@ -31,6 +47,50 @@ namespace Casino
             return l;
         }
 
+        /// Olay yüzlerinin sabit görünümü.
+        public static Look Of(Face f)
+        {
+            var l = new Look { role = Role.Guest, skin = Pal.Skin2, hair = Pal.Hair1, style = Hair.Side, shoe = Pal.Black, sleeves = true, jacket = true, accent = Pal.White, bottom = Pal.Charcoal };
+            switch (f)
+            {
+                case Face.PalaceBoss: l.top = Pal.Black; l.bottom = Pal.Black; l.hair = Pal.Hair6; l.mustache = true; l.gear = Gear.Tie | Gear.Buttons; break;
+                case Face.VelvetBoss: l.top = Pal.Purple; l.bottom = Pal.Purple; l.skirt = true; l.jacket = false; l.hair = Pal.Hair5; l.style = Hair.Long; l.gear = Gear.Chain; break;
+                case Face.HarbourBoss: l.top = Pal.Navy; l.jacket = false; l.hat = Hat.Cap; l.hair = Pal.Hair6; l.style = Hair.Short; l.mustache = true; l.gear = Gear.Apron; break;
+                case Face.TaxInspector: l.top = Pal.Gray; l.bottom = Pal.Gray; l.glasses = true; l.gear = Gear.Tie; break;
+                case Face.Landlord: l.top = Pal.BeigeDark; l.bottom = Pal.WoodDark; l.style = Hair.Bald; l.mustache = true; l.gear = Gear.Keys; break;
+                case Face.Neighbour: l.top = Pal.Teal; l.bottom = Pal.WoodDark; l.jacket = false; l.skirt = true; l.hair = Pal.Hair6; l.style = Hair.Curly; l.glasses = true; break;
+                case Face.Journalist: l.top = Pal.Green; l.bottom = Pal.WoodMid; l.accent = Pal.Cream; l.hair = Pal.Hair3; l.style = Hair.Short; l.hat = Hat.Fedora; l.gear = Gear.PressCard | Gear.Camera; break;
+                case Face.Gang: l.top = Pal.Charcoal; l.bottom = Pal.Black; l.accent = Pal.Black; l.style = Hair.Short; l.beard = true; l.hat = Hat.Beanie; l.gear = Gear.Chain; break;
+            }
+            return l;
+        }
+
+        /// Müşteri tipi: sıradan misafirin üstüne tipin işareti. Hileci ve sivil polis yalnız ipucuyla ayrılır,
+        /// bu yüzden onlarda ek Random çağrısı yoktur.
+        public static Look For(GuestType t)
+        {
+            var l = For(Role.Guest); l.guest = t;
+            switch (t)
+            {
+                case GuestType.Local:
+                    l.top = Pal.WoodMid; l.accent = Pal.Cream; l.bottom = Pal.DarkGray; l.jacket = false; l.sleeves = true; l.skirt = false;
+                    l.hat = Hat.Cap; l.gear = Gear.Vest; l.style = Pick(Hair.Short, Hair.Side); l.mustache = Random.value < .7f;
+                    break;
+                case GuestType.Tourist:
+                    l.top = Pick(Pal.Yellow, Pal.Orange, Pal.Pink, Pal.Teal); l.bottom = Pal.Beige; l.jacket = false; l.sleeves = false; l.gear = Gear.Camera;
+                    break;
+                case GuestType.Gambler:
+                    l.top = Pal.Purple; l.bottom = Pal.Black; l.accent = Pal.Black; l.jacket = true; l.sleeves = true; l.gear = Gear.Chain;
+                    break;
+                case GuestType.Cheat: l.gear = Gear.SleeveCard; break;
+                case GuestType.Undercover: l.gear = Gear.Earpiece; break;
+                case GuestType.Whale:
+                    l.top = Pal.Cream; l.bottom = Pal.Cream; l.accent = Pal.RedDark; l.jacket = true; l.sleeves = true; l.skirt = false; l.hat = Hat.Fedora; l.gear = Gear.Chain;
+                    break;
+            }
+            return l;
+        }
+
         static T Pick<T>(params T[] a) => a[Random.Range(0, a.Length)];
         public static Look For(Role r)
         {
@@ -42,6 +102,11 @@ namespace Casino
                 case Role.Guest:
                     l.top = Pick(Pal.Teal, Pal.Orange, Pal.Navy, Pal.Purple, Pal.Green, Pal.Pink, Pal.Cream, Pal.Blue, Pal.Yellow, Pal.Charcoal, Pal.RedDark); l.bottom = Pick(Pal.Navy, Pal.Charcoal, Pal.DarkGray, Pal.WoodMid, Pal.Black); l.accent = Pick(Pal.White, Pal.Cream, Pal.LightGray); l.jacket = Random.value < .45f; l.sleeves = l.jacket || Random.value < .5f;
                     l.skirt = l.style is Hair.Bob or Hair.Long or Hair.Bun or Hair.Pony && Random.value < .45f; if (l.skirt) l.bottom = Random.value < .5f ? l.top : l.bottom; l.shoe = Pick(Pal.Black, Pal.WoodDark, Pal.White, Pal.Charcoal); l.glasses = Random.value < .12f; if (Story.Rise) { l.jacket = Random.value < .3f; if (!l.skirt && Random.value < .28f) { l.hat = Hat.Cap; l.accent = Pick(Pal.White, Pal.Cream); if (l.style is not (Hair.Short or Hair.Side or Hair.Bald)) l.style = Hair.Short; } l.mustache = l.style is Hair.Short or Hair.Side or Hair.Bald && !l.beard && Random.value < .5f; } break;
+                case Role.Janitor: l.top = Pal.Teal; l.bottom = Pal.Teal; l.accent = Pal.White; l.gear = Gear.Apron; break;
+                case Role.Technician: l.top = Pal.Orange; l.bottom = Pal.Navy; l.hat = Hat.Hard; l.gear = Gear.ToolBelt; break;
+                case Role.Doorman: l.top = Pal.RedDark; l.bottom = Pal.RedDark; l.accent = Pal.Gold; l.hat = Hat.Pillbox; l.gear = Gear.Buttons; break;
+                case Role.Accountant: l.top = Pal.GreenDark; l.bottom = Pal.Charcoal; l.accent = Pal.White; l.glasses = true; l.hat = Hat.Visor; l.gear = Gear.Vest; break;
+                case Role.Manager: l.top = Pal.DarkGray; l.bottom = Pal.DarkGray; l.accent = Pal.White; l.jacket = true; l.style = Hair.Side; l.beard = false; l.gear = Gear.Tie | Gear.Badge; break;
                 case Role.Dealer: l.top = Pick(Pal.Red, Pal.Red, Pal.Black); l.bottom = Pal.Black; l.accent = Pal.White; break;
                 case Role.Bartender: l.top = Pal.Black; l.bottom = Pal.Black; l.accent = Pal.White; break;
                 case Role.Cashier: l.top = Pal.Red; l.bottom = Pal.Black; l.accent = Pal.White; break;
