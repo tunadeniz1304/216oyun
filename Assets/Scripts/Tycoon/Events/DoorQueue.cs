@@ -37,15 +37,15 @@ namespace Casino.Tycoon
 
             foreach (var guest in Waiting(sim))
             {
-                if (line.Count >= HallTuning.QueueSpots) break;
+                if (line.Count >= HallTuning.Line.Length) break;
                 var body = floor.BodyOf(guest);
                 if (!body || body.StateName != "Enter" || line.Exists(x => x.guest == guest)) continue;
                 line.Add((guest, body));
             }
 
-            // kapıdan başlayıp duvar boyunca; öndeki gidince arkadakiler kayar
+            // öndeki gidince arkadakiler kayar
             for (int i = 0; i < line.Count; i++)
-                line[i].body.waitAt = Crowd.I.DoorOutside + new Vector2(0, -i * HallTuning.QueueGap);
+                line[i].body.waitAt = Crowd.I.DoorOutside + HallTuning.Line[i];
         }
 
         /// İçeri alınır, yer açılana kadar barda bir içkiyle bekler.

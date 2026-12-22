@@ -61,6 +61,8 @@ namespace Casino.Tycoon
         static readonly Role[] none = new Role[0];
 
         public abstract Ico Icon { get; }
+        /// Kişisi ya da eşyası olmayan olayda ikonun yerden yüksekliği; orada insan duruyorsa yükselt.
+        public virtual float IconHeight => .6f;
         /// Bu süre bakılmazsa kaçar.
         public virtual float Seconds => 20;
         /// Gece başına gelme ihtimali (0-1). 0: yalnız başka bir sistem başlatır.

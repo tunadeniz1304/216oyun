@@ -190,7 +190,7 @@ namespace Casino.Tycoon
         {
             if (e.agent) return 1.9f;
             if (e.item != 0 && World.I.items.TryGetValue(e.item, out var p)) return p.built.height * p.data.scale + .5f;
-            return .6f;
+            return e.what.IconHeight;
         }
 
         Pin NewPin(Live e)

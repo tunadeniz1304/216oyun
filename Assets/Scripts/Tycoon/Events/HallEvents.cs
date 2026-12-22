@@ -18,8 +18,9 @@ namespace Casino.Tycoon
         // 1.4 kuyruk: sabır ve bekleme süreleri saniye
         public const float QueueSeconds = 14, ExtraWait = 25;
         public const int QueueLeast = 3, QueuePerNight = 2, QueueReputation = 2;
-        public const int QueueSpots = 6;
-        public const float QueueGap = .55f;
+        /// Kapıdan başlayan bekleme yerleri (x: kapıya doğru, y: duvar boyunca). Hepsi kapı sahanlığında:
+        /// sahanlığın dışında zemin yok, sokakta da araba yolu var.
+        public static readonly Vector2[] Line = { new(0, 0), new(0, -.55f), new(0, .55f), new(.5f, 0), new(.5f, -.55f), new(.5f, .55f) };
     }
 
     /// 1.1 Sarhoş müşteri: tıklanınca garson ya da fedai kapıya götürür, bırakılırsa kavga çıkar.
@@ -68,6 +69,7 @@ namespace Casino.Tycoon
             HallTuning.FightLeast, HallTuning.FightMost);
         public override Role[] Helpers => new[] { Role.Guard };
         public override float WorkSeconds => HallTuning.FightWork;
+        public override float IconHeight => 1.9f;
         public override string GrowsInto => "1.3";
 
         NightSim Sim => G.Find<NightShift>()?.Sim;
@@ -93,7 +95,12 @@ namespace Casino.Tycoon
             e.agent = null;
             e.guest = null;
             var world = World.I;
-            if (world && Crowd.I && !world.nav.RandomFree(world.nav.Region(Crowd.I.DoorInside), out e.spot)) e.spot = Crowd.I.DoorInside;
+            if (world && Crowd.I)
+            {
+                // kavga başladığı yerde döner: ikisinin arasındaki en yakın boş nokta
+                var mid = first && second ? (first.Pos2 + second.Pos2) / 2 : Crowd.I.DoorInside;
+                if (!world.nav.Nearest(mid, 4, out e.spot, Mathf.Max(1, world.nav.Region(Crowd.I.DoorInside)))) e.spot = Crowd.I.DoorInside;
+            }
             Fight(first, e.spot, -.3f);
             Fight(second, e.spot, .3f);
 
@@ -197,6 +204,7 @@ namespace Casino.Tycoon
         public override Ico Icon => Ico.Queue;
         public override float Seconds => HallTuning.QueueSeconds;
         public override Role[] Helpers => new[] { Role.Waiter, Role.Doorman };
+        public override float IconHeight => 1.9f;
 
         NightSim Sim => G.Find<NightShift>()?.Sim;
         List<Guest> Waiting => owner.Queue.Waiting(Sim);
