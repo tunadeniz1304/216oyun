@@ -11,6 +11,7 @@ on the ground anchor of the footprint (PPU 128) and written together with
 `normalized_manifest.json`, `pivots.json`, `report.json` and
 `contact_sheet.png`. Files that break a quality rule are NOT written to the
 output; a copy plus the reasons go to `<out>/rejected/` and the exit code is 1.
+`--report-md <path.md>` also writes a Markdown gate report, one row per file.
 
 GEOMETRY (see NORMALIZE_README.md for the derivation)
     cell diamond = 128 x 64 px (PPU 128); footprint W x D diamond
@@ -620,8 +621,70 @@ def approval_block(rules):
             "pending_defaults": {k: rules[k] for k in keys}}
 
 
+def _md_text(text) -> str:
+    """Escape free text (reasons) so it stays inside one table cell."""
+    return re.sub(r"([\\`*_|<\[\]])", r"\\\1", " ".join(str(text).split()))
+
+
+def _md_code(name) -> str:
+    """File name or id as inline code; safe inside a table cell."""
+    return "`" + str(name).replace("`", "'").replace("|", "\\|") + "`"
+
+
+def report_markdown(report, objects, source_name) -> str:
+    """Quality gate report for docs/qa: counts and rules first, then one row per input file.
+
+    Holds no timestamp and no absolute path: the same input gives the same bytes.
+    """
+    c = report["counts"]
+    approval = report["approval"]
+    lines = [
+        "# Sanat kalite kapısı raporu",
+        "",
+        "`tools/art/normalize_sprite.py --report-md` üretir; elle düzenleme.",
+        "",
+        f"- **Girdi:** {_md_code(source_name)}",
+        f"- **Sonuç:** {'FAIL' if c['fail'] else 'PASS'} ({c['total']} dosya: "
+        f"PASS {c['pass']}, WARN {c['warn']}, FAIL {c['fail']})",
+        f"- **Kural onayı:** `{approval['status']}`",
+    ]
+    if report["manifest_ids_without_file"]:
+        lines.append("- **Dosyası olmayan manifest kimlikleri:** "
+                     + ", ".join(_md_code(i) for i in report["manifest_ids_without_file"]))
+    lines += ["", "## Kural parametreleri", "", "| kural | değer | onay |", "| --- | --- | --- |"]
+    for key, value in report["rules"].items():
+        if isinstance(value, dict):
+            value = ", ".join(f"{k}: {v}" for k, v in value.items())
+        pending = "bekliyor" if key in approval["pending_defaults"] else "-"
+        lines.append(f"| `{key}` | {value} | {pending} |")
+    lines += ["", "## Dosyalar", "",
+              "Boyut: geçen dosyada normalize nesnenin, kalan dosyada ham görselin pikseli. "
+              "Pivot: 0-1, sol alt köşeden.", "",
+              "| dosya | sonuç | boyut | ayak izi | pivot | nedenler |",
+              "| --- | --- | --- | --- | --- | --- |"]
+    for r in report["results"]:
+        failed = r["status"] == "FAIL"
+        if not failed:
+            size = "{}x{}".format(*r["out_bbox_size"])
+        elif "source_size" in r:
+            size = "ham {}x{}".format(*r["source_size"])
+        else:
+            size = "-"
+        cfg = objects.get(r["id"])
+        footprint = "{}x{}".format(*cfg["footprint"]) if cfg else "-"
+        pivot = "-" if failed else "{:.3f}, {:.3f}".format(*r["pivot_normalized"])
+        # The "unreadable" message carries the full local path; keep it out of the repo.
+        reasons = "<br>".join(
+            f"{x['severity']} `{x['code']}`: "
+            + _md_text("dosya acilamadi" if x["code"] == "unreadable" else x["message"])
+            for x in r["reasons"]) or "-"
+        lines.append(f"| {_md_code(r['file'])} | {r['status']} | {size} | {footprint} | {pivot} | {reasons} |")
+    return "\n".join(lines) + "\n"
+
+
 def run(in_path, manifest_path, out_dir, bg="auto", code_scale="none", strict=False,
-        check_only=False, merge_pivots_path=None, make_sheet=True, rules=None):
+        check_only=False, merge_pivots_path=None, make_sheet=True, rules=None,
+        report_md=None):
     """Run the batch; returns (exit_code, report dict)."""
     overrides = rules or {}
     rules = dict(DEFAULT_RULES, **overrides)
@@ -734,6 +797,11 @@ def run(in_path, manifest_path, out_dir, bg="auto", code_scale="none", strict=Fa
         write_json(out_dir / "report.json", report)
         if make_sheet and entries:
             make_before_after_sheet(entries, out_dir / "contact_sheet.png", rules)
+    if report_md is not None:
+        report_md = Path(report_md)
+        report_md.parent.mkdir(parents=True, exist_ok=True)
+        report_md.write_text(report_markdown(report, objects, Path(in_path).resolve().name),
+                             encoding="utf-8", newline="\n")
     code = 1 if report["counts"]["fail"] else 0
     return code, report
 
@@ -840,14 +908,22 @@ def main(argv=None) -> int:
                     help="override one DEFAULT_RULES number for this run, repeatable "
                          "(e.g. --rule floor_width_fill=0.70 --rule pivot_depth=0.5)")
     ap.add_argument("--strict", action="store_true", help="treat WARN as FAIL")
-    ap.add_argument("--check-only", action="store_true", help="evaluate rules, write nothing")
+    ap.add_argument("--check-only", action="store_true",
+                    help="evaluate rules, write nothing (except --report-md)")
+    ap.add_argument("--report-md", default=None, metavar="PATH.md",
+                    help="also write a Markdown gate report, one row per input file "
+                         "(e.g. docs/qa/art_gate_<name>.md); an existing file is overwritten")
     ap.add_argument("--no-sheet", action="store_true")
     args = ap.parse_args(argv)
+    if args.report_md is not None and (Path(args.report_md).suffix.lower() != ".md"
+                                       or Path(args.report_md).is_dir()):
+        print(f"HATA: --report-md bir .md dosya yolu olmali: {args.report_md}", file=sys.stderr)
+        return 2
     try:
         code, rep = run(args.inp, args.manifest, args.out, bg=args.bg, code_scale=args.code_scale,
                         strict=args.strict, check_only=args.check_only,
                         merge_pivots_path=args.merge_pivots, make_sheet=not args.no_sheet,
-                        rules=parse_rules(args.rule))
+                        rules=parse_rules(args.rule), report_md=args.report_md)
     except RuleError as e:
         print(f"KURAL HATASI: {e}", file=sys.stderr)
         return 2
@@ -867,6 +943,8 @@ def main(argv=None) -> int:
         print(f"Dosyasi olmayan manifest kimlikleri: {', '.join(rep['manifest_ids_without_file'])}")
     print("\nONAY BEKLEYEN VARSAYILANLAR (Art Director): " +
           ", ".join(f"{k}={v}" for k, v in rep["approval"]["pending_defaults"].items()))
+    if args.report_md is not None:
+        print(f"Markdown rapor: {args.report_md}")
     if c["fail"]:
         print(f"RED dosyalari: {Path(args.out) / 'rejected'} (hata kodu 1)")
     return code

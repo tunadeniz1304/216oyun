@@ -11,6 +11,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -354,6 +355,65 @@ class BatchTests(unittest.TestCase):
                         "--out", str(out), "--check-only"])
         self.assertEqual(code, 1)
         self.assertFalse(out.exists())
+
+    def report_rows(self, path):
+        """Cells of the file table (the last table) of a --report-md file."""
+        text = path.read_text(encoding="utf-8")
+        head = "| dosya | sonuç | boyut | ayak izi | pivot | nedenler |\n"
+        self.assertEqual(text.count(head), 1)
+        rows = text.split(head)[1].splitlines()[1:]                       # skip the |---| line
+        return [[c.strip() for c in re.split(r"(?<!\\)\|", r)[1:-1]] for r in rows]
+
+    def test_report_md_has_one_row_per_input(self):
+        (self.root / "raw" / "itm_unknown_a.png").unlink()                # 3 inputs, one FAIL (cut off)
+        out, md = self.root / "out", self.root / "qa" / "art_gate_ornek.md"
+        code = cli(["--in", str(self.root / "raw"), "--manifest", str(self.mpath), "--out", str(out),
+                    "--rule", "floor_width_fill=0.70", "--report-md", str(md)])
+        self.assertEqual(code, 1)
+        rows = self.report_rows(md)
+        self.assertEqual([len(r) for r in rows], [6, 6, 6])
+        self.assertEqual([(r[0], r[1], r[3]) for r in rows],
+                         [("`itm_a_a.png`", "PASS", "1x1"), ("`itm_b_a.png`", "PASS", "2x2"),
+                          ("`itm_cut_a.png`", "FAIL", "1x1")])
+        rep = json.loads((out / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(rows[0][2], "{}x{}".format(*rep["results"][0]["out_bbox_size"]))
+        self.assertEqual(rows[0][4], "{:.3f}, {:.3f}".format(*rep["results"][0]["pivot_normalized"]))
+        self.assertEqual(rows[0][5], "-")
+        self.assertEqual((rows[2][2], rows[2][4]), ("ham 768x768", "-"))
+        self.assertIn("cut_off", rows[2][5])
+        top = md.read_text(encoding="utf-8").split("## Dosyalar")[0]
+        self.assertIn("3 dosya: PASS 2, WARN 0, FAIL 1", top)
+        self.assertIn(ns.PENDING_STATUS, top)
+        self.assertIn("| `floor_width_fill` | 0.7 | bekliyor |", top)
+
+    def test_report_md_check_only_is_repeatable_and_has_no_local_path(self):
+        (self.root / "raw" / "itm_broken_a.png").write_bytes(b"not a png")
+        out, texts = self.root / "out", []
+        for n in ("r1.md", "r2.md"):
+            code = cli(["--in", str(self.root / "raw"), "--manifest", str(self.mpath), "--out", str(out),
+                        "--check-only", "--report-md", str(self.root / n)])
+            self.assertEqual(code, 1)
+            texts.append((self.root / n).read_bytes())
+        self.assertFalse(out.exists())
+        self.assertEqual(texts[0], texts[1])
+        self.assertNotIn(self.root.name, texts[0].decode("utf-8"))
+        rows = self.report_rows(self.root / "r1.md")
+        self.assertEqual(len(rows), 5)
+        broken = next(r for r in rows if "broken" in r[0])
+        self.assertEqual(broken[1:5], ["FAIL", "-", "-", "-"])
+
+    def test_report_md_escapes_table_characters(self):
+        self.assertEqual(ns._md_text("a|b\nc <x> `y` _z_"), "a\\|b c \\<x> \\`y\\` \\_z\\_")
+        self.assertEqual(ns._md_code("a|b`c.png"), "`a\\|b'c.png`")
+
+    def test_report_md_path_must_be_markdown_file(self):
+        folder = self.root / "folder.md"
+        folder.mkdir()
+        for bad in (self.root / "rapor.txt", folder):
+            out = self.root / "out"
+            self.assertEqual(cli(["--in", str(self.root / "raw"), "--manifest", str(self.mpath),
+                                  "--out", str(out), "--report-md", str(bad)]), 2)
+            self.assertFalse(out.exists())
 
     def test_rule_option_changes_output_and_is_reported(self):
         raw = self.root / "one"
