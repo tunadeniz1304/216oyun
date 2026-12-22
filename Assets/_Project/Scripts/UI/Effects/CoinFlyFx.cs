@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HouseEdge.Core.Contracts;
 using HouseEdge.Simulation;
+using HouseEdge.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
