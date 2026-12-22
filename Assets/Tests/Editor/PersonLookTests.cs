@@ -72,5 +72,55 @@ namespace Casino.Tests
             Assert.AreEqual(17, looks.Count);
             Assert.AreEqual(looks.Count, looks.Distinct().Count());
         }
+
+        static IEnumerable<Look> AllNewAndStaff()
+        {
+            foreach (Role r in Enum.GetValues(typeof(Role))) if (r.IsStaff()) yield return Look.For(r);
+            foreach (var t in Types) yield return Look.For(t);
+            foreach (Face f in Enum.GetValues(typeof(Face))) yield return Look.Of(f);
+        }
+
+        [Test]
+        public void EveryLookBuildsMeshes()
+        {
+            var parts = new Action<MeshKit, Look>[] { PersonMesh.Head, PersonMesh.Torso, PersonMesh.UpperArm, PersonMesh.Forearm, PersonMesh.Thigh, PersonMesh.Shin };
+            Random.InitState(5);
+            int count = 0;
+            foreach (var look in AllNewAndStaff())
+            {
+                count++;
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    var kit = new MeshKit(); parts[i](kit, look);
+                    CheckMesh(kit, $"{look.Key} parça {i}", i == 1 ? .35f : float.MaxValue);
+                }
+            }
+            Assert.AreEqual(26, count);
+            foreach (var make in new Action<MeshKit>[] { PersonMesh.Broom, PersonMesh.Wrench, PersonMesh.Ledger, PersonMesh.SleeveCard })
+            {
+                var kit = new MeshKit(); make(kit);
+                CheckMesh(kit, make.Method.Name, float.MaxValue);
+            }
+        }
+
+        static void CheckMesh(MeshKit kit, string what, float maxX)
+        {
+            Assert.IsFalse(kit.Empty, what);
+            var mesh = kit.ToMesh("test", out _);
+            foreach (var v in mesh.vertices)
+            {
+                Assert.IsTrue(float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z), what);
+                Assert.LessOrEqual(Math.Abs(v.x), maxX, what);
+            }
+            UnityEngine.Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
+        public void KeySeparatesLooks()
+        {
+            var plain = Look.For(Role.Guest);
+            var marked = plain; marked.gear = Gear.Chain;
+            Assert.AreNotEqual(plain.Key, marked.Key);
+        }
     }
 }

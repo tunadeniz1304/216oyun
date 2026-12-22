@@ -15,7 +15,7 @@ namespace Casino
 
         public void Init(Look l)
         {
-            look = l; seed = Random.value * 100; string tone = $"{l.role}{l.skin}{l.hair}{l.style}{l.top}{l.bottom}{l.accent}{l.shoe}{l.jacket}{l.skirt}{l.sleeves}{l.beard}{l.glasses}{l.mustache}{l.hat}";
+            look = l; seed = Random.value * 100; string tone = l.Key;
             Transform J(string n, Transform p, Vector3 at) { var g = new GameObject(n).transform; g.SetParent(p, false); g.localPosition = at; return g; }
             void Skin(Transform j, string part, System.Action<MeshKit> make) { var (m, s) = PersonMesh.Get(part + tone, make); Mats.Spawn(part, m, s, j); }
             rig = J("Rig", transform, Vector3.zero); hips = J("Hips", rig, new Vector3(0, .42f, 0)); torso = J("Torso", hips, Vector3.zero); head = J("Head", torso, new Vector3(0, .4f, 0));
@@ -25,7 +25,27 @@ namespace Casino
             Skin(legL, "thigh", k => PersonMesh.Thigh(k, l)); Skin(legR, "thigh", k => PersonMesh.Thigh(k, l)); Skin(knL, "shin", k => PersonMesh.Shin(k, l)); Skin(knR, "shin", k => PersonMesh.Shin(k, l));
             if (l.role == Role.Waiter) { var (m, s) = PersonMesh.Get("tray", PersonMesh.Tray); tray = Mats.Spawn("Tray", m, s, transform).transform; }
             if (l.role == Role.Inspector) { var (m, s) = PersonMesh.Get("notebook", PersonMesh.Notebook); tray = Mats.Spawn("Notebook", m, s, transform).transform; }
+            if (l.role == Role.Janitor) Hold("Broom", PersonMesh.Broom);
+            if (l.role == Role.Technician) Hold("Wrench", PersonMesh.Wrench);
+            if (l.role == Role.Accountant) Hold("Ledger", PersonMesh.Ledger);
+            if (l.Has(Gear.SleeveCard)) { var (m, s) = PersonMesh.Get("card", PersonMesh.SleeveCard); Mats.Spawn("Card", m, s, elL); }
             cur = Target(); t = seed;
+        }
+
+        /// Elde taşınan eşya; yeri her karede PlaceItem ile ele göre ayarlanır.
+        void Hold(string name, System.Action<MeshKit> make) { var (m, s) = PersonMesh.Get(name, make); tray = Mats.Spawn(name, m, s, transform).transform; }
+
+        void PlaceItem()
+        {
+            if (!tray) return;
+            var hand = new Vector3(0, -.16f, .006f);
+            switch (look.role)
+            {
+                case Role.Janitor: tray.position = elR.TransformPoint(hand); tray.rotation = transform.rotation; break;
+                case Role.Technician: tray.position = elR.TransformPoint(hand); tray.rotation = transform.rotation * Quaternion.Euler(-20, 8, 0); break;
+                case Role.Accountant: tray.position = elL.TransformPoint(new Vector3(.04f, -.19f, .02f)); tray.rotation = transform.rotation; break;
+                default: tray.position = elL.TransformPoint(look.role == Role.Inspector ? new Vector3(.03f, -.2f, .02f) : new Vector3(0, -.19f, .03f)); tray.rotation = transform.rotation; break;
+            }
         }
 
         static float Bump(float x, float a, float b, float c, float d) => Clamp01(Min((x - a) / (b - a), (d - x) / (d - c)));
@@ -58,6 +78,9 @@ namespace Casino
             if (act == Act.Sad) { o.head = new Vector3(26, slow * 6, 0); o.torso.x = 12; o.shL.x = seated ? -30 : 4; o.shR.x = seated ? -30 : 4; }
             if (act == Act.Fight) { float a = Bump(Repeat(cyc, .9f), 0, .12f, .2f, .4f), b = Bump(Repeat(cyc + .45f, .9f), 0, .12f, .2f, .4f); o.torso = new Vector3(8 + a * 8 + b * 8, (b - a) * 16, 0); o.shL = new Vector3(Lerp(-58, -96, a), 8, 0); o.shR = new Vector3(Lerp(-58, -96, b), -8, 0); o.elL.x = Lerp(-104, -8, a); o.elR.x = Lerp(-104, -8, b); o.legL.x = -14; o.legR.x = 14; o.y = Abs(Sin(t * 7)) * .02f; }
             if (look.role == Role.Inspector) { o.shL = new Vector3(-38, 14, -4); o.elL = new Vector3(-74, 0, 0); if (act == Act.Note) { o.shR = new Vector3(-46, -26 + Sin(t * 11) * 4, 0); o.elR = new Vector3(-72 + Sin(t * 13) * 5, 0, 0); float u = Bump(Repeat(cyc, 3.4f), 1.6f, 1.9f, 2.8f, 3.1f); o.head = new Vector3(Lerp(24, 2, u), Lerp(-6, slow * 26, u), 0); } }
+            if (look.role == Role.Accountant && act is not Act.Cheer) { o.shL = new Vector3(-36, 12, -6); o.elL = new Vector3(-68, 0, 0); }
+            if (look.role == Role.Janitor && act is not Act.Cheer) { o.shR = new Vector3(2, 0, 9); o.elR = new Vector3(-10, 0, 0); }
+            if (look.role == Role.Technician && act is Act.Idle or Act.Look) { o.shR = new Vector3(-8, 0, 9); o.elR = new Vector3(-38, 0, 0); }
             if (look.role == Role.Waiter && act is not Act.Cheer) { o.shL = new Vector3(-34, 0, -10); o.elL = new Vector3(-62, 0, 0); if (act == Act.Serve) { } }
             if (look.role == Role.Guard && act is Act.Idle or Act.Look && look.role == Role.Guard) { o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46); }
             return o;
@@ -73,7 +96,7 @@ namespace Casino
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
-            head.localScale = Vector3.one * World.I.data.people.head; if (tray) { tray.position = elL.TransformPoint(look.role == Role.Inspector ? new Vector3(.03f, -.2f, .02f) : new Vector3(0, -.19f, .03f)); tray.rotation = transform.rotation; }
+            head.localScale = Vector3.one * World.I.data.people.head; PlaceItem();
         }
     }
 }
