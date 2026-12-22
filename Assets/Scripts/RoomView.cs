@@ -1,0 +1,105 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace Casino
+{
+    /// Zemin, dış duvarlar ve giriş kapısı. Kameraya yakın duvarlar kendiliğinden alçalır.
+    public class RoomView : MonoBehaviour
+    {
+        const float T = .26f, LowH = .3f;
+        readonly GameObject[] high = new GameObject[4], low = new GameObject[4];
+        GameObject root; string key; bool old; /* eski, sıvası dökülmüş oda */ public float CamYaw = 45;
+
+        public void Build(RoomData r)
+        {
+            string k = JsonUtility.ToJson(r); if (k == key) return; key = k; if (root) Destroy(root);
+            root = new GameObject("Shell"); root.transform.SetParent(transform, false); Pal wall = Palette.Walls[r.wall], wood = Palette.Woods[r.wood]; old = r.look == 1;
+
+            var f = new GameObject("Floor"); f.transform.SetParent(root.transform, false); var m = new Mesh { name = "Floor" }; float w = r.w / 2, d = r.d / 2; const float tile = 1.5f;
+            m.vertices = new[] { new Vector3(-w, 0, -d), new(-w, 0, d), new(w, 0, d), new(w, 0, -d) }; m.uv = new[] { new Vector2(0, 0), new(0, r.d / tile), new(r.w / tile, r.d / tile), new(r.w / tile, 0) }; m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }; m.tangents = new[] { new Vector4(1, 0, 0, 1), new(1, 0, 0, 1), new(1, 0, 0, 1), new(1, 0, 0, 1) }; m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            f.AddComponent<MeshFilter>().sharedMesh = m; f.AddComponent<MeshRenderer>().sharedMaterial = Mats.Floor(r.floor);
+
+            var slab = new MeshKit(); slab.Box(new Vector3(0, -.27f, 0), new Vector3(r.w + 2 * T, .5f, r.d + 2 * T), Pal.BeigeDark, .02f); slab.Box(new Vector3(0, -.62f, 0), new Vector3(r.w + 2 * T + .02f, .22f, r.d + 2 * T + .02f), Pal.SlabBrown, .02f);
+            slab.Box(new Vector3(-w - T - .75f, -.1f, 0), new Vector3(1.5f, .2f, 2.6f), Pal.WoodBlack, .03f); slab.Box(new Vector3(-w - T - .75f, -.32f, 0), new Vector3(1.5f, .26f, 2.6f), Pal.SlabBrown, .02f);
+            if (old) slab.Box(new Vector3(-w - T - .6f, .006f, 0), new Vector3(.7f, .02f, 1.3f), Pal.WoodBlack, .004f); else { slab.Box(new Vector3(-w - T - .72f, .006f, 0), new Vector3(1.24f, .02f, 2.2f), Pal.Gold, .004f); slab.Box(new Vector3(-w - T - .72f, .012f, 0), new Vector3(1.14f, .02f, 2.1f), Pal.Red, .004f); } slab.Box(new Vector3(-w - T / 2, -.008f, 0), new Vector3(T, .016f, World.DoorWidth), Pal.WoodDark, .002f);
+            Mats.Spawn("Slab", slab, root.transform);
+
+            for (int i = 0; i < 4; i++)
+            {
+                var (pos, rot) = World.I.WallFrame(i); float len = i is 0 or 2 ? r.w : r.d; bool door = i == World.DoorWall;
+                foreach (bool hi in new[] { true, false })
+                {
+                    var kit = new MeshKit(); float e = len / 2; if (old) { OldWall(kit, i, e, hi, wall, wood, door); } else if (door) { Run(kit, -e, -World.DoorWidth / 2, hi, wall, wood, true, false); Run(kit, World.DoorWidth / 2, e, hi, wall, wood, false, true); if (hi) Lintel(kit, wall); } else Run(kit, -e, e, hi, wall, wood, true, true);
+                    var g = Mats.Spawn((hi ? "High" : "Low") + i, kit, root.transform, pos); g.transform.localRotation = rot; (hi ? high : low)[i] = g;
+                }
+                if (door) { var kit = new MeshKit(); if (old) OldDoor(kit); else Door(kit); Mats.Spawn("Door", kit, root.transform, pos).transform.localRotation = rot; }
+            }
+            Refresh(World.I.WallsDown);
+        }
+
+        static void Run(MeshKit k, float x0, float x1, bool hi, Pal wall, Pal wood, bool end0, bool end1)
+        {
+            float h = hi ? World.WallH : LowH, l = x1 - x0, c = (x0 + x1) / 2, a = x0 - (end0 ? T : 0), b = x1 + (end1 ? T : 0);
+            k.Box(new Vector3((a + b) / 2, h / 2, T / 2 + .01f), new Vector3(b - a, h, T - .02f), Pal.Beige, .012f);
+            if (!hi) { k.Box(new Vector3(c, h / 2 - .02f, .005f), new Vector3(l, h - .05f, .02f), wood, .004f); return; }
+            k.Box(new Vector3((a + b) / 2, h + .03f, T / 2), new Vector3(b - a + .04f, .08f, T + .06f), Pal.Cream, .015f);
+            k.Box(new Vector3(c, (h + .8f) / 2, .005f), new Vector3(l, h - .8f, .02f), wall, .002f); k.Box(new Vector3(c, h - .06f, -.012f), new Vector3(l, .07f, .04f), Pal.Gold, .01f);
+            k.Box(new Vector3(c, .4f, .0f), new Vector3(l, .8f, .04f), wood, .004f); k.Box(new Vector3(c, .82f, -.02f), new Vector3(l, .05f, .07f), Pal.Gold, .014f); k.Box(new Vector3(c, .07f, -.02f), new Vector3(l, .14f, .05f), Pal.WoodBlack, .012f);
+            int n = Max(1, RoundToInt(l / .85f)); for (int i = 0; i < n; i++) { float x = x0 + (i + .5f) * l / n; k.Box(new Vector3(x, .47f, -.024f), new Vector3(l / n - .14f, .5f, .016f), Pal.GoldDark, .004f); k.Box(new Vector3(x, .47f, -.03f), new Vector3(l / n - .17f, .47f, .018f), wood == Pal.WoodDark ? Pal.WoodMid : wood, .006f); }
+        }
+
+        static void Lintel(MeshKit k, Pal wall)
+        {
+            float y0 = 2.3f, h = World.WallH, w = World.DoorWidth; k.Box(new Vector3(0, (y0 + h) / 2, T / 2 + .01f), new Vector3(w, h - y0, T - .02f), Pal.Beige, .012f); k.Box(new Vector3(0, h + .03f, T / 2), new Vector3(w, .08f, T + .06f), Pal.Cream, .015f);
+            k.Box(new Vector3(0, (y0 + h) / 2, .005f), new Vector3(w, h - y0, .02f), wall, .002f); k.Box(new Vector3(0, h - .06f, -.012f), new Vector3(w, .07f, .04f), Pal.Gold, .01f);
+        }
+
+        static void Door(MeshKit k)
+        {
+            float w = World.DoorWidth, h = 2.2f, z = T / 2; for (int e = -1; e <= 1; e += 2) k.Box(new Vector3(e * (w / 2 + .04f), h / 2, z), new Vector3(.14f, h, T + .08f), Pal.Gold, .02f); k.Box(new Vector3(0, h + .06f, z), new Vector3(w + .24f, .14f, T + .1f), Pal.Gold, .02f);
+            // kapı kanatları içeri doğru açık durur
+            for (int e = -1; e <= 1; e += 2)
+            {
+                k.Push(new Vector3(e * (w / 2 - .03f), 0, 0), Quaternion.Euler(0, e * 82, 0)); float s = -e * .42f; k.Box(new Vector3(s, .1f, 0), new Vector3(.82f, .16f, .05f), Pal.GoldDark, .012f); k.Box(new Vector3(s, h - .09f, 0), new Vector3(.82f, .12f, .05f), Pal.GoldDark, .012f); foreach (float q in new[] { -.38f, .38f }) k.Box(new Vector3(s + q, h / 2, 0), new Vector3(.07f, h - .06f, .05f), Pal.GoldDark, .012f);
+                k.GlassPane(new Vector3(s, h / 2, .003f), new Vector3(.7f, 0, 0), new Vector3(0, h - .3f, 0)); k.GlassPane(new Vector3(s, h / 2, -.003f), new Vector3(-.7f, 0, 0), new Vector3(0, h - .3f, 0)); foreach (float q in new[] { -.05f, .05f }) k.Rod(new Vector3(s - e * .28f, .85f, q), new Vector3(s - e * .28f, 1.25f, q), .016f, Pal.Gold, 6); k.Pop();
+            }
+        }
+
+        // ---------- arka oda ----------
+        /// Altı yağlı boya, üstü sıva; yer yer tuğlası görünen duvar.
+        static void OldWall(MeshKit k, int index, float e, bool hi, Pal paint, Pal wood, bool door)
+        {
+            float g = World.DoorWidth / 2; if (!door) { OldRun(k, index, -e, e, hi, paint, wood, true, true); return; } OldRun(k, index, -e, -g, hi, paint, wood, true, false); OldRun(k, index + 10, g, e, hi, paint, wood, false, true); if (!hi) return;
+            float h = World.WallH, y0 = 2.3f; k.Box(new Vector3(0, (y0 + h) / 2, T / 2 + .01f), new Vector3(g * 2, h - y0, T - .02f), Pal.BrickDark, .01f); k.Box(new Vector3(0, (y0 + h) / 2, .005f), new Vector3(g * 2, h - y0, .02f), Pal.Plaster, .002f); k.Box(new Vector3(0, h + .02f, T / 2), new Vector3(g * 2, .05f, T + .03f), Pal.PlasterDark, .01f);
+        }
+        static void OldRun(MeshKit k, int seed, float x0, float x1, bool hi, Pal paint, Pal wood, bool end0, bool end1)
+        {
+            float h = hi ? World.WallH : LowH, l = x1 - x0, c = (x0 + x1) / 2, a = x0 - (end0 ? T : 0), b = x1 + (end1 ? T : 0); k.Box(new Vector3((a + b) / 2, h / 2, T / 2 + .01f), new Vector3(b - a, h, T - .02f), Pal.BrickDark, .012f); if (!hi) { k.Box(new Vector3(c, h / 2 - .02f, .005f), new Vector3(l, h - .05f, .02f), paint, .004f); k.Box(new Vector3((a + b) / 2, h + .008f, T / 2), new Vector3(b - a, .02f, T), Pal.PlasterDark, .006f); return; }
+            const float paintH = 1.12f; k.Box(new Vector3((a + b) / 2, h + .02f, T / 2), new Vector3(b - a + .02f, .05f, T + .03f), Pal.PlasterDark, .01f); k.Box(new Vector3(c, (h + paintH) / 2, .005f), new Vector3(l, h - paintH, .02f), Pal.Plaster, .002f); k.Box(new Vector3(c, paintH / 2, .001f), new Vector3(l, paintH, .026f), paint, .003f); k.Box(new Vector3(c, paintH, -.014f), new Vector3(l, .035f, .016f), wood, .004f); k.Box(new Vector3(c, .06f, -.018f), new Vector3(l, .12f, .04f), wood, .008f);
+            var rnd = new System.Random(seed * 77 + 5); float R(float p, float q) => p + (float)rnd.NextDouble() * (q - p); int n = Max(1, RoundToInt(l / 3.4f));
+            for (int i = 0; i < n; i++)
+            {
+                float px = x0 + l * (i + R(.25f, .75f)) / n, py = R(1.55f, 2.35f); int rows = 3 + rnd.Next(3); for (int r = 0; r < rows; r++)
+                {
+                    float mid = 1 - Abs(r - (rows - 1) / 2f) / rows, half = R(.16f, .3f) + mid * .22f, y = py + (r - rows / 2f) * .088f; if (y < paintH + .08f || y > h - .1f) continue; if (px - half - .05f < x0 || px + half + .05f > x1) continue; k.Box(new Vector3(px, y, -.004f), new Vector3(half * 2 + .05f, .09f, .006f), Pal.PlasterDark, .002f);
+                    for (float x = px - half + (r % 2) * .09f; x < px + half - .05f; x += .19f) { float w = Min(.175f, px + half - x); k.Box(new Vector3(x + w / 2, y, -.008f), new Vector3(w, .072f, .02f), rnd.Next(4) == 0 ? Pal.BrickDark : Pal.Brick, .006f); }
+                }
+            }
+            if (seed == 1) { float y = h - .32f; k.Rod(new Vector3(x0, y, -.07f), new Vector3(x1, y, -.07f), .035f, Pal.Iron, 10); for (float x = x0 + .7f; x < x1; x += 1.7f) { k.Box(new Vector3(x, y, -.035f), new Vector3(.05f, .11f, .07f), Pal.Zinc, .006f); } }
+            if (seed == 0) Window(k, Clamp(c + l * .2f, x0 + .8f, x1 - .8f));
+        }
+        /// Sokağa bakan küçük, demirli bodrum penceresi.
+        static void Window(MeshKit k, float x)
+        {
+            const float y = 2.32f, w = .95f, h = .5f; k.Box(new Vector3(x, y, -.002f), new Vector3(w + .16f, h + .16f, .05f), Pal.WoodBlack, .008f); var s = k.S; k.S = Sub.Glow; k.Box(new Vector3(x, y, -.022f), new Vector3(w, h, .02f), Pal.MirrorBlue, .002f); k.S = s; k.Box(new Vector3(x, y - h / 2 - .1f, -.05f), new Vector3(w + .24f, .04f, .12f), Pal.PlasterDark, .008f); for (int i = -2; i <= 2; i++) k.Rod(new Vector3(x + i * w / 5, y - h / 2, -.05f), new Vector3(x + i * w / 5, y + h / 2, -.05f), .014f, Pal.Iron, 6); k.Rod(new Vector3(x - w / 2, y, -.055f), new Vector3(x + w / 2, y, -.055f), .012f, Pal.Iron, 6);
+        }
+        static void OldDoor(MeshKit k)
+        {
+            float w = World.DoorWidth, h = 2.2f, z = T / 2; for (int e = -1; e <= 1; e += 2) k.Box(new Vector3(e * (w / 2 + .03f), h / 2, z), new Vector3(.12f, h, T + .05f), Pal.WoodBlack, .012f); k.Box(new Vector3(0, h + .05f, z), new Vector3(w + .2f, .12f, T + .06f), Pal.WoodBlack, .012f);
+            for (int e = -1; e <= 1; e += 2) { k.Push(new Vector3(e * (w / 2 - .03f), 0, 0), Quaternion.Euler(0, e * 84, 0)); float s = -e * .42f; for (int i = 0; i < 5; i++) k.Box(new Vector3(s - .34f + i * .17f, h / 2, 0), new Vector3(.162f, h - .04f, .045f), i % 2 == 0 ? Pal.GreenDark : Pal.LeafDark, .006f); foreach (float y in new[] { .3f, 1.1f, 1.9f }) k.Box(new Vector3(s, y, 0), new Vector3(.84f, .12f, .075f), Pal.GreenDark, .01f); k.Box(new Vector3(s - e * .28f, 1.05f, 0), new Vector3(.05f, .16f, .13f), Pal.Iron, .01f); if (e > 0) k.Box(new Vector3(s, 1.62f, 0), new Vector3(.2f, .08f, .09f), Pal.Iron, .008f); k.Pop(); }
+        }
+
+        public bool IsHigh(int wall) { var n = Quaternion.Euler(0, wall * 90, 0) * Vector3.forward; return Vector3.Dot(n, Quaternion.Euler(0, CamYaw, 0) * Vector3.forward) > .15f; }
+        public void Refresh(bool down) { if (!root) return; for (int i = 0; i < 4; i++) { bool h = !down && IsHigh(i); high[i].SetActive(h); low[i].SetActive(!h); } }
+    }
+}

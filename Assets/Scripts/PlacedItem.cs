@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino
+{
+    public class Seat
+    {
+        public PlacedItem item; public SeatSpec spec; public Agent user;
+        public Vector3 Pos => item.transform.TransformPoint(spec.pos);
+        public float Yaw => item.transform.eulerAngles.y + spec.yaw;
+        public float Height => spec.height * item.data.scale;
+        public bool IsStaff => spec.kind is SeatKind.Dealer or SeatKind.Cashier or SeatKind.Bartender or SeatKind.Pianist or SeatKind.Singer;
+    }
+
+    /// Salondaki tek bir eşya.
+    public class PlacedItem : MonoBehaviour
+    {
+        public ItemData data; public ItemDef def; public Built built; public float earned;
+        public readonly List<Seat> seats = new();
+        Transform visual; MeshCollider col; string shape; float pop = 1, yawLag; Transform wheel, hour, minute, flip, fortune; readonly Transform[] die = new Transform[2]; readonly Vector3[] dieAt = new Vector3[2]; float toss = 9, tossGap = 3, turn, spinV; Quaternion rollA, rollB; Vector3 flipAt; float wheelSpeed = 120;
+        readonly List<Light> lights = new();
+
+        public Obb Footprint => FootprintOf(data, built);
+        public static Obb FootprintOf(ItemData d, Built b) => Obb.Of(new Vector2(d.x, d.z), d.rot, b.footC * d.scale, b.footS * d.scale);
+
+        public IEnumerable<Obb> NavBlocks()
+        {
+            if (def.wall) yield break;
+            if (built.nav == null) { yield return Footprint; yield break; }
+            foreach (var r in built.nav) yield return Obb.Of(new Vector2(data.x, data.z), data.rot, r.center * data.scale, r.size * data.scale);
+        }
+
+        public void Set(ItemData d, Vector3 pos, Quaternion rot, bool animate)
+        {
+            def = Catalog.Get(d.type);
+            if (shape != d.ShapeKey) Rebuild(d);
+            if (animate && data != null && !def.wall && data.rot != d.rot) yawLag += Mathf.DeltaAngle(d.rot, data.rot);
+            data = d; transform.SetPositionAndRotation(pos, rot); transform.localScale = Vector3.one * d.scale;
+        }
+
+        void Rebuild(ItemData d)
+        {
+            shape = d.ShapeKey; built = Catalog.Build(d);
+            if (visual) Destroy(visual.gameObject);
+            visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = die[0] = die[1] = null;
+            var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
+            foreach (var (kind, mesh, subs, p) in built.partMeshes) { var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == "fortune") fortune = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } }
+            foreach (var l in built.lights) Mats.AddLight(visual, l);
+            visual.GetComponentsInChildren(lights);
+            if (!col) col = gameObject.AddComponent<MeshCollider>(); col.sharedMesh = built.mesh;
+            for (int i = built.seats.Count; i < seats.Count; i++) { var u = seats[i].user; seats[i].user = null; if (u) u.LoseSeat(); }
+            while (seats.Count > built.seats.Count) seats.RemoveAt(seats.Count - 1);
+            for (int i = 0; i < built.seats.Count; i++) { if (i >= seats.Count) seats.Add(new Seat { item = this }); if (seats[i].user && seats[i].spec.kind != built.seats[i].kind) { var u = seats[i].user; seats[i].user = null; u.LoseSeat(); } seats[i].spec = built.seats[i]; }
+        }
+
+        public void ReleaseSeats() { foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
+        public void Pop() => pop = 0; public void Lamps(bool on) { foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
+        public void SetVisible(bool on) { if (visual && visual.gameObject.activeSelf != on) { visual.gameObject.SetActive(on); col.enabled = on; } }
+        public void SetPickable(bool on) => col.enabled = on;
+
+        /// Masanın üstündeki hareket: açılan kart, yuvarlanan zarlar, yavaşlayan çark. Oynayan yoksa durur.
+        void Play()
+        {
+            bool on = Crowd.I && Crowd.I.HasPlayers(this) && !Story.Dark; float dt = Sim.Dt; toss += dt; if (on && toss > tossGap) { toss = 0; tossGap = Random.Range(2.6f, 4.6f); rollA = Random.rotation; rollB = Random.rotation; turn = turn > 90 ? 0 : 180; spinV = Random.Range(420f, 640f); }
+            if (flip) { float k = Mathf.SmoothStep(0, 1, toss / .5f); flip.localPosition = flipAt + Vector3.up * (Mathf.Sin(k * Mathf.PI) * .12f); flip.localRotation = Quaternion.Euler(0, 0, turn == 0 ? 180 + k * 180 : k * 180); }
+            if (die[0]) for (int i = 0; i < 2; i++) { float k = Mathf.Clamp01(toss / .9f), h = Mathf.Abs(Mathf.Cos(k * Mathf.PI * 2.5f)) * (1 - k) * .32f; var from = dieAt[i] + new Vector3(-.55f, 0, .12f * (i * 2 - 1)); die[i].localPosition = Vector3.Lerp(from, dieAt[i], 1 - (1 - k) * (1 - k)) + Vector3.up * h; var end = Quaternion.Euler(Mathf.Round((i == 0 ? rollA : rollB).eulerAngles.x / 90) * 90, (i == 0 ? rollA : rollB).eulerAngles.y, 0); die[i].localRotation = Quaternion.Slerp(i == 0 ? rollB : rollA, end, k) * Quaternion.Euler((1 - k) * 720, 0, (1 - k) * 540); }
+            if (fortune) { spinV = Mathf.Max(0, spinV - dt * 170); fortune.Rotate(0, 0, spinV * dt); if (spinV > 20) toss = Mathf.Min(toss, 1); }
+        }
+
+        void Update()
+        {
+            if (!visual) return;
+            pop = Mathf.MoveTowards(pop, 1, Time.deltaTime * 3.2f); yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
+            float t = pop, k = t >= 1 ? 1 : 1 + 1.9f * Mathf.Pow(t - 1, 3) + .9f * Mathf.Pow(t - 1, 2); k = Mathf.Lerp(.7f, 1, k);
+            visual.localScale = new Vector3(Mathf.Lerp(1, 2 - k, .4f), k, Mathf.Lerp(1, 2 - k, .4f)); if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
+            if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
+            if (flip || die[0] || fortune) Play();
+            if (hour) { var n = System.DateTime.Now; minute.localRotation = Quaternion.Euler(0, 0, -(n.Minute * 6 + n.Second * .1f)); hour.localRotation = Quaternion.Euler(0, 0, -(n.Hour % 12 * 30 + n.Minute * .5f)); }
+        }
+    }
+}

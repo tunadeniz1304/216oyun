@@ -1,65 +1,8 @@
-# Unity YAML dosyaları: metin olarak, LF ile, birleştirmede UnityYAMLMerge
-*.unity merge=unityyamlmerge eol=lf
-*.prefab merge=unityyamlmerge eol=lf
-*.asset merge=unityyamlmerge eol=lf
-*.mat merge=unityyamlmerge eol=lf
-*.anim merge=unityyamlmerge eol=lf
-*.controller merge=unityyamlmerge eol=lf
-*.meta merge=unityyamlmerge eol=lf
-
-# Kod ve proje metinleri LF ile
 *.cs text eol=lf
-*.asmdef text eol=lf
-*.json text eol=lf
-*.md text eol=lf
-
-# İkili dosyalar: normal git blob'ları (Git LFS önerge nedeniyle kaldırıldı,
-# bkz. docs/DECISIONS.md D-23 notu; asset'ler dosya başına küçüktür)
+*.uss text eol=lf
+*.unity text eol=lf
+*.asset text eol=lf
+*.mat text eol=lf
+*.meta text eol=lf
 *.png binary
-*.jpg binary
-*.jpeg binary
-*.psd binary
-*.tga binary
-*.tif binary
-*.tiff binary
-*.exr binary
-*.hdr binary
-*.gif binary
-*.bmp binary
-*.wav binary
-*.mp3 binary
-*.ogg binary
-*.flac binary
-*.fbx binary
-*.glb binary
-*.gltf binary
-*.bin binary
-*.obj binary
-*.blend binary
 *.ttf binary
-*.otf binary
-*.woff binary
-*.woff2 binary
-*.ai binary
-*.mp4 binary
-*.mov binary
-*.webm binary
-*.zip binary
-*.7z binary
-*.rar binary
-*.dll binary
-*.so binary
-*.dylib binary
-*.a binary
-*.lib binary
-*.psb binary
-*.kra binary
-*.aseprite binary
-*.ase binary
-
-# İstisna: eskiden normal git ile commitlenmiş dosyalar (özel işaret yok)
-references/** -filter -diff -merge
-docs/*.pdf -filter -diff -merge
-
-# Git hook betikleri LF kalmali (CRLF sh shebang'ini bozar)
-.githooks/* text eol=lf

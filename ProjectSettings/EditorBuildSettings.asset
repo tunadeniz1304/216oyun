@@ -6,15 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/_Project/Scenes/MainMenu.unity
-    guid: 156a43a252387df429eb0b4725f30c72
-  - enabled: 1
-    path: Assets/_Project/Scenes/CityMap.unity
-    guid: 16864fb680db6bb49ae1deb0567a7fd7
-  - enabled: 1
-    path: Assets/_Project/Scenes/Venue.unity
-    guid: 4ba133bd1a7ba2b4ca2537a9fbeb0277
-  - enabled: 1
-    path: Assets/_Project/Scenes/CareerSummary.unity
-    guid: 2c9e6de9130d0ec4da03c40443d7aefc
-  m_configObjects: {}
+    path: Assets/Scenes/Casino.unity
+    guid: 7bca2065d429a4c459601839e5ce95f3
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -1,0 +1,25 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino
+{
+    /// Dosyasız, kodla üretilen kısa sesler.
+    public class Sfx : MonoBehaviour
+    {
+        static Sfx I; AudioSource src; readonly Dictionary<string, AudioClip> clips = new(); public static bool Muted;
+        void Awake()
+        {
+            I = this; src = gameObject.AddComponent<AudioSource>(); src.spatialBlend = 0; src.volume = .5f;
+            clips["place"] = Make(.16f, (t, r) => Mathf.Sin(2 * Mathf.PI * (170 - 500 * t) * t) * Mathf.Exp(-t * 26) + r * .25f * Mathf.Exp(-t * 90));
+            clips["turn"] = Make(.06f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 640 * t) * .4f + r * .2f) * Mathf.Exp(-t * 80)); clips["lift"] = Make(.12f, (t, _) => Mathf.Sin(2 * Mathf.PI * (260 + 1500 * t) * t) * .4f * Mathf.Exp(-t * 24)); clips["remove"] = Make(.2f, (t, r) => Mathf.Sin(2 * Mathf.PI * (330 - 800 * t) * t) * .5f * Mathf.Exp(-t * 16) + r * .12f * Mathf.Exp(-t * 30));
+            float Bell(float t, float f) => Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 7) * .3f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * 14) * .12f;
+            clips["bell"] = Make(1.1f, (t, _) => Bell(t, 784) + (t > .16f ? Bell(t - .16f, 1047) : 0)); clips["door"] = Make(.5f, (t, _) => Bell(t, 1318) * .5f); clips["win"] = Make(.8f, (t, _) => { float s = 0; for (int i = 0; i < 4; i++) if (t > i * .085f) s += Bell(t - i * .085f, new[] { 659f, 784f, 988f, 1318f }[i]) * .6f; return s; });
+            clips["chip"] = Make(.09f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 2350 * t) * .1f + r * .07f) * Mathf.Exp(-t * 70) + (t > .035f ? Mathf.Sin(2 * Mathf.PI * 2700 * t) * .09f * Mathf.Exp(-(t - .035f) * 80) : 0)); clips["talk"] = Make(.07f, (t, _) => Mathf.Sin(2 * Mathf.PI * 420 * t) * .16f * Mathf.Exp(-t * 45)); clips["paper"] = Make(.32f, (t, r) => r * .16f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / .32f)) * (.6f + .4f * Mathf.Sin(t * 90)));
+            clips["switch"] = Make(.09f, (t, r) => (r * .35f * Mathf.Exp(-t * 160) + Mathf.Sin(2 * Mathf.PI * 210 * t) * .35f * Mathf.Exp(-t * 60)) + (t > .03f ? r * .2f * Mathf.Exp(-(t - .03f) * 220) : 0)); clips["whistle"] = Make(.62f, (t, r) => { float g = t < .2f ? 1 : t < .27f ? 0 : 1, f = 1950 + 60 * Mathf.Sin(t * 170) + (t > .27f ? 380 : 0); return Mathf.Sin(2 * Mathf.PI * f * t) * .16f * g * Mathf.Clamp01(t * 40) * Mathf.Clamp01((.62f - t) * 9) + r * .015f * g; }); clips["engine"] = Make(1.1f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 62 * t) * .2f + Mathf.Sin(2 * Mathf.PI * 93 * t) * .1f + r * .035f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.1f)));
+            { float ph = 0; clips["siren"] = Make(1.7f, (t, _) => { ph += (760 + 260 * Mathf.Sin(t * 7.4f)) / 44100f; return Mathf.Sin(2 * Mathf.PI * ph) * .13f * Mathf.Clamp01(t * 12) * Mathf.Clamp01((1.7f - t) * 3); }); }
+            clips["no"] = Make(.18f, (t, _) => Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 130 * t)) * .16f * Mathf.Exp(-t * 14)); clips["click"] = Make(.035f, (t, _) => Mathf.Sin(2 * Mathf.PI * 900 * t) * .3f * Mathf.Exp(-t * 120));
+        }
+        static AudioClip Make(float len, System.Func<float, float, float> f) { const int hz = 44100; int n = (int)(len * hz); var d = new float[n]; var rnd = new System.Random(4); for (int i = 0; i < n; i++) d[i] = Mathf.Clamp(f(i / (float)hz, (float)rnd.NextDouble() * 2 - 1), -1, 1); var c = AudioClip.Create("sfx", n, 1, hz, false); c.SetData(d, 0); return c; }
+        public static void Play(string k) { if (I && !Muted && I.clips.TryGetValue(k, out var c)) I.src.PlayOneShot(c); }
+    }
+}

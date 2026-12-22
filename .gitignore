@@ -1,4 +1,4 @@
-# Unity
+# Unity'nin kendi ürettiği klasörler
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -9,64 +9,22 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 
-# Asset meta data should only be ignored when the corresponding asset is also ignored
-!/[Aa]ssets/**/*.meta
+# Windows derlemesi
+/Oyun/
 
-# IDE / generated
+# Editör ve proje dosyaları
 .vs/
 .vscode/
 .idea/
-.gradle/
-ExportedObj/
-.consulo/
 *.csproj
-*.unityproj
 *.sln
-*.suo
-*.tmp
+*.slnx
 *.user
-*.userprefs
-*.pidb
-*.booproj
-*.svd
 *.pdb
 *.mdb
-*.opendb
-*.VC.db
-*.pidb.meta
-*.pdb.meta
-*.mdb.meta
 
-# Crash reports
-sysinfo.txt
-
-# Builds
-*.apk
-*.aab
-*.unitypackage
-*.app
-
-# Crashlytics / plastic
-crashlytics-build.properties
-/[Aa]ssets/[Ss]treamingAssets/aa/*
-.collabignore
-/[Aa]ssets/Plugins/Editor/JetBrains*
-
-# OS
-.DS_Store
-Thumbs.db
-
-*.slnx
-references/*.zip
-
-# Yerel çalışma klasörleri (commitlenmez)
-art_inbox/
-references/out/
-
-# Python
+# Python ve işletim sistemi
 __pycache__/
 *.pyc
-
-# Yerel araç ayarları
-opencode.jsonc
-ProjectSettings/McpUnitySettings.json
+.DS_Store
+Thumbs.db
