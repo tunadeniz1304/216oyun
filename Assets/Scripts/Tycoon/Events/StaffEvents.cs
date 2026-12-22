@@ -185,6 +185,7 @@ namespace Casino.Tycoon
             return Outcome.Done;
         }
     }
+
     /// 3.3 Krupiye bir müşteriyle anlaşmış: kasadan iki kat gider.
     public class PartnerEvent : CardEvent
     {
