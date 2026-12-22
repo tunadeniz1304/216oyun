@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Mekânın odaları: satın alma, gecelik kira ve başka sistemlerin soruları (Rooms.Has, Rooms.Area).
+    /// Alınan odalar salonun kendi kaydında durur (LayoutData.rooms): mekânla birlikte saklanır, geri almayla bozulmaz.
+    public partial class Rooms : GameSystem
+    {
+        static LayoutData Hall => Game.I?.Venue?.hall;
+        static VenueDef Venue => Game.I?.Venue is { } v ? VenueDefs.Of(v.tier) : null;
+
+        // ---------- sorular ----------
+        /// Bu oda var mı? Ana salon her mekânda vardır.
+        public static bool Has(RoomKind kind) => Area(kind) != null;
+
+        /// Odanın içi (x, z). Oda yoksa null.
+        public static Rect? Area(RoomKind kind)
+        {
+            if (Hall == null) return null;
+            if (kind == RoomKind.Hall) return HallPlan.Hall(Hall);
+            return Hall.rooms.Find(z => z.room == kind.ToString()) is { } zone ? HallPlan.Of(zone) : null;
+        }
+
+        /// Salondaki bir nokta hangi odada? Duvarların ve kapıların üstünde null.
+        public static RoomKind? At(Vector2 p)
+        {
+            foreach (var r in RoomDefs.All) if (Area(r.kind) is { } area && area.Contains(p)) return r.kind;
+            return null;
+        }
+
+        /// Satın alınmış odalar, alınış sırasıyla.
+        public static List<RoomDef> Owned
+        {
+            get
+            {
+                var list = new List<RoomDef>();
+                if (Hall != null) foreach (var z in Hall.rooms) if (RoomDefs.Of(z) is { } r) list.Add(r);
+                return list;
+            }
+        }
+
+        /// Odaların gecelik kirası. Mekânın kendi kirası bunun içinde değil.
+        public static int Rent
+        {
+            get
+            {
+                int sum = 0;
+                foreach (var r in Owned) sum += r.rent;
+                return sum;
+            }
+        }
+
+        /// Bu mekânda en çok kaç oda alınabilir?
+        public static int Limit => Venue?.rooms ?? 0;
+
+        /// Bu mekânda satılan odalar.
+        public static List<RoomDef> OnSale
+        {
+            get
+            {
+                var list = new List<RoomDef>();
+                if (Venue != null) foreach (var lot in Venue.lots) list.Add(RoomDefs.Of(lot.room));
+                return list;
+            }
+        }
+
+        /// Eşya buraya konamıyorsa nedeni. Odası bu mekânda satılmıyorsa eşya serbesttir (2. ve 3. mekân, #332'ye kadar).
+        /// Bar odasından önce salona konmuş tezgâh olduğu yerde kalır ve çalışır; taşınırsa yalnız bara konur.
+        public static string WhyNotHere(string item, Vector2 at)
+        {
+            foreach (var r in OnSale)
+            {
+                if (Array.IndexOf(r.only, item) < 0) continue;
+                string name = r.name.ToLowerInvariant();
+                return !Has(r.kind) ? $"Buy the {name} room first" : At(at) != r.kind ? $"This goes in the {name}" : null;
+            }
+            return null;
+        }
+
+        // ---------- satın alma ----------
+        /// Odanın binadaki yeri, duvarların içi. Bu mekânda satılmıyorsa ya da salona sığmıyorsa null.
+        public static Rect? Lot(RoomKind kind)
+        {
+            if (Hall == null || Venue == null) return null;
+            var h = HallPlan.Hall(Hall);
+            float at = h.xMin;
+            foreach (var lot in Venue.lots)
+            {
+                if (lot.room == kind) return at + lot.width > h.xMax + .01f ? null : new Rect(at, h.yMin - HallPlan.Wall - HallPlan.Depth, lot.width, HallPlan.Depth);
+                at += lot.width + HallPlan.Wall;
+            }
+            return null;
+        }
+
+        /// Oda neden alınamıyor? Alınabiliyorsa null.
+        public string WhyNot(RoomDef r)
+        {
+            if (Has(r.kind)) return "Already yours";
+            if (Lot(r.kind) is not { } lot) return r.venue > (G.Venue?.tier ?? 1) ? $"Opens at venue {r.venue}" : "Not for sale here";
+            if (G.Phase != Phase.Day) return "Only by day";
+            if (Hall.rooms.Count >= Limit) return "No more rooms fit in this building";
+            if (r.kind == RoomKind.Toilet && !HasPlumbing) return "Needs plumbing first";
+            if (G.Cash < r.price) return $"{Lang.Money(r.price - G.Cash)} short";
+            // ön duvar ilk odayla birlikte kalkar, üstündekiler havada kalmasın
+            if (Hall.rooms.Count == 0 && Hall.items.Exists(i => i.host == FrontWall)) return "Take down what hangs where the rooms open";
+            if (HallPlan.FindDoor(Hall, lot) == null) return "Move things to make space for its door";
+            return null;
+        }
+        /// Odaların açıldığı duvar (ItemData.host).
+        const int FrontWall = -3;
+
+        /// Su tesisatı #318 ile gelir. Onu bilen bir sistem yokken şart aranmaz (bkz. IPlumbing).
+        bool HasPlumbing
+        {
+            get
+            {
+                foreach (var s in G.Systems) if (s is IPlumbing p) return p.HasPlumbing;
+                return true;
+            }
+        }
+
+        /// Parasını öder ve odayı açar. Alınamıyorsa hiçbir şey değişmez.
+        public bool Buy(RoomDef r)
+        {
+            if (WhyNot(r) != null) return false;
+            G.Add(Stat.Cash, -r.price, r.name);
+            Open(r);
+            return true;
+        }
+
+        void Open(RoomDef r)
+        {
+            var lot = Lot(r.kind).Value;
+            var zone = new RoomZone { room = r.kind.ToString(), x = lot.center.x, z = lot.center.y, w = lot.width, d = lot.height, door = HallPlan.FindDoor(Hall, lot) ?? lot.center.x };
+            if (BuildController.I) BuildController.I.Cancel();
+            if (World.I && World.I.data == Hall) World.I.AddRoom(zone);
+            else Hall.rooms.Add(zone);
+        }
+
+        // ---------- gece sonu ----------
+        /// Odaların kirası gece sonunda kasadan düşer. #316 mekânın kendi kirasını da "Rent" adıyla yazarsa raporda tek satır olurlar;
+        /// giderlerin hepsini orada toplamak isterse Rooms.Rent'i okuyup buradaki satırı siler.
+        public override void NightEnd(NightReport report)
+        {
+            if (Rent > 0) G.Add(Stat.Cash, -Rent, "Rent");
+        }
+
+        // ---------- deneme ----------
+        public override void Dev(DevMenu m)
+        {
+            m.Button("Add every room", () => { foreach (var r in OnSale) if (!Has(r.kind) && G.Phase == Phase.Day) Open(r); });
+            m.Row("Room rent", () => Lang.Money(Rent));
+        }
+    }
+
+    // ---------- başka işin dolduracağı yer ----------
+    /// Tadilat (#318). Tadilat sistemi bunu da uygular (class Renovation : GameSystem, IPlumbing); tuvalet o andan sonra su tesisatı ister.
+    public interface IPlumbing { bool HasPlumbing { get; } }
+}

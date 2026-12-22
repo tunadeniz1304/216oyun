@@ -9,6 +9,8 @@ namespace Casino
         public Vector3 Pos => item.transform.TransformPoint(spec.pos);
         public float Yaw => item.transform.eulerAngles.y + spec.yaw;
         public float Height => spec.height * item.data.scale;
+        /// Oturacak kişinin geldiği nokta (Agent.Approach ile aynı).
+        public Vector2 Behind { get { var p = Pos + Quaternion.Euler(0, Yaw, 0) * Vector3.back * (spec.height > .1f ? .5f : .3f); return new Vector2(p.x, p.z); } }
         public bool IsStaff => spec.kind is SeatKind.Dealer or SeatKind.Cashier or SeatKind.Bartender or SeatKind.Pianist or SeatKind.Singer;
     }
 
@@ -23,11 +25,12 @@ namespace Casino
         public Obb Footprint => FootprintOf(data, built);
         public static Obb FootprintOf(ItemData d, Built b) => Obb.Of(new Vector2(d.x, d.z), d.rot, b.footC * d.scale, b.footS * d.scale);
 
-        public IEnumerable<Obb> NavBlocks()
+        public IEnumerable<Obb> NavBlocks() => NavBlocksOf(data, built);
+        public static IEnumerable<Obb> NavBlocksOf(ItemData d, Built b)
         {
-            if (def.wall) yield break;
-            if (built.nav == null) { yield return Footprint; yield break; }
-            foreach (var r in built.nav) yield return Obb.Of(new Vector2(data.x, data.z), data.rot, r.center * data.scale, r.size * data.scale);
+            if (Catalog.Get(d.type).wall) yield break;
+            if (b.nav == null) { yield return FootprintOf(d, b); yield break; }
+            foreach (var r in b.nav) yield return Obb.Of(new Vector2(d.x, d.z), d.rot, r.center * d.scale, r.size * d.scale);
         }
 
         public void Set(ItemData d, Vector3 pos, Quaternion rot, bool animate)

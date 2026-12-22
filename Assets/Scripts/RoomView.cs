@@ -6,20 +6,21 @@ namespace Casino
     /// Zemin, dış duvarlar ve giriş kapısı. Kameraya yakın duvarlar kendiliğinden alçalır.
     public class RoomView : MonoBehaviour
     {
-        const float T = .26f, LowH = .3f;
+        internal const float T = .26f, LowH = .3f;
         readonly GameObject[] high = new GameObject[4], low = new GameObject[4];
         GameObject root; string key; bool old; /* eski, sıvası dökülmüş oda */ public float CamYaw = 45;
 
-        public void Build(RoomData r)
+        public void Build(LayoutData l)
         {
-            string k = JsonUtility.ToJson(r); if (k == key) return; key = k; if (root) Destroy(root);
+            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); if (k == key) return; key = k; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
             root = new GameObject("Shell"); root.transform.SetParent(transform, false); Pal wall = Palette.Walls[r.wall], wood = Palette.Woods[r.wood]; old = r.look == 1;
 
             var f = new GameObject("Floor"); f.transform.SetParent(root.transform, false); var m = new Mesh { name = "Floor" }; float w = r.w / 2, d = r.d / 2; const float tile = 1.5f;
             m.vertices = new[] { new Vector3(-w, 0, -d), new(-w, 0, d), new(w, 0, d), new(w, 0, -d) }; m.uv = new[] { new Vector2(0, 0), new(0, r.d / tile), new(r.w / tile, r.d / tile), new(r.w / tile, 0) }; m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }; m.tangents = new[] { new Vector4(1, 0, 0, 1), new(1, 0, 0, 1), new(1, 0, 0, 1), new(1, 0, 0, 1) }; m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
             f.AddComponent<MeshFilter>().sharedMesh = m; f.AddComponent<MeshRenderer>().sharedMaterial = Mats.Floor(r.floor);
 
-            var slab = new MeshKit(); slab.Box(new Vector3(0, -.27f, 0), new Vector3(r.w + 2 * T, .5f, r.d + 2 * T), Pal.BeigeDark, .02f); slab.Box(new Vector3(0, -.62f, 0), new Vector3(r.w + 2 * T + .02f, .22f, r.d + 2 * T + .02f), Pal.SlabBrown, .02f);
+            var all = HallPlan.All(l); float mid = all.center.y; bool grown = l.rooms.Count > 0;
+            var slab = new MeshKit(); slab.Box(new Vector3(0, -.27f, mid), new Vector3(r.w + 2 * T, .5f, all.height + 2 * T), Pal.BeigeDark, .02f); slab.Box(new Vector3(0, -.62f, mid), new Vector3(r.w + 2 * T + .02f, .22f, all.height + 2 * T + .02f), Pal.SlabBrown, .02f);
             slab.Box(new Vector3(-w - T - .75f, -.1f, 0), new Vector3(1.5f, .2f, 2.6f), Pal.WoodBlack, .03f); slab.Box(new Vector3(-w - T - .75f, -.32f, 0), new Vector3(1.5f, .26f, 2.6f), Pal.SlabBrown, .02f);
             if (old) slab.Box(new Vector3(-w - T - .6f, .006f, 0), new Vector3(.7f, .02f, 1.3f), Pal.WoodBlack, .004f); else { slab.Box(new Vector3(-w - T - .72f, .006f, 0), new Vector3(1.24f, .02f, 2.2f), Pal.Gold, .004f); slab.Box(new Vector3(-w - T - .72f, .012f, 0), new Vector3(1.14f, .02f, 2.1f), Pal.Red, .004f); } slab.Box(new Vector3(-w - T / 2, -.008f, 0), new Vector3(T, .016f, World.DoorWidth), Pal.WoodDark, .002f);
             Mats.Spawn("Slab", slab, root.transform);
@@ -29,15 +30,18 @@ namespace Casino
                 var (pos, rot) = World.I.WallFrame(i); float len = i is 0 or 2 ? r.w : r.d; bool door = i == World.DoorWall;
                 foreach (bool hi in new[] { true, false })
                 {
-                    var kit = new MeshKit(); float e = len / 2; if (old) { OldWall(kit, i, e, hi, wall, wood, door); } else if (door) { Run(kit, -e, -World.DoorWidth / 2, hi, wall, wood, true, false); Run(kit, World.DoorWidth / 2, e, hi, wall, wood, false, true); if (hi) Lintel(kit, wall); } else Run(kit, -e, e, hi, wall, wood, true, true);
+                    // odalar ön kenarı (2) dışarı taşır, yan duvarlar (1 ve 3) onların önünde sürer
+                    var kit = new MeshKit(); float e = len / 2; bool end0 = !grown || i != 3, end1 = !grown || i != 1; if (grown) RoomParts.Outer(kit, l, i, hi);
+                    if (grown && i == 2) { } else if (old) { OldWall(kit, i, e, hi, wall, wood, door, end0, end1); } else if (door) { Run(kit, -e, -World.DoorWidth / 2, hi, wall, wood, end0, false); Run(kit, World.DoorWidth / 2, e, hi, wall, wood, false, true); if (hi) Lintel(kit, wall); } else Run(kit, -e, e, hi, wall, wood, true, end1);
                     var g = Mats.Spawn((hi ? "High" : "Low") + i, kit, root.transform, pos); g.transform.localRotation = rot; (hi ? high : low)[i] = g;
                 }
                 if (door) { var kit = new MeshKit(); if (old) OldDoor(kit); else Door(kit); Mats.Spawn("Door", kit, root.transform, pos).transform.localRotation = rot; }
             }
+            if (grown) RoomParts.Inner(root.transform, l);
             Refresh(World.I.WallsDown);
         }
 
-        static void Run(MeshKit k, float x0, float x1, bool hi, Pal wall, Pal wood, bool end0, bool end1)
+        internal static void Run(MeshKit k, float x0, float x1, bool hi, Pal wall, Pal wood, bool end0, bool end1)
         {
             float h = hi ? World.WallH : LowH, l = x1 - x0, c = (x0 + x1) / 2, a = x0 - (end0 ? T : 0), b = x1 + (end1 ? T : 0);
             k.Box(new Vector3((a + b) / 2, h / 2, T / 2 + .01f), new Vector3(b - a, h, T - .02f), Pal.Beige, .012f);
@@ -67,12 +71,12 @@ namespace Casino
 
         // ---------- arka oda ----------
         /// Altı yağlı boya, üstü sıva; yer yer tuğlası görünen duvar.
-        static void OldWall(MeshKit k, int index, float e, bool hi, Pal paint, Pal wood, bool door)
+        static void OldWall(MeshKit k, int index, float e, bool hi, Pal paint, Pal wood, bool door, bool end0, bool end1)
         {
-            float g = World.DoorWidth / 2; if (!door) { OldRun(k, index, -e, e, hi, paint, wood, true, true); return; } OldRun(k, index, -e, -g, hi, paint, wood, true, false); OldRun(k, index + 10, g, e, hi, paint, wood, false, true); if (!hi) return;
+            float g = World.DoorWidth / 2; if (!door) { OldRun(k, index, -e, e, hi, paint, wood, end0, end1); return; } OldRun(k, index, -e, -g, hi, paint, wood, end0, false); OldRun(k, index + 10, g, e, hi, paint, wood, false, true); if (!hi) return;
             float h = World.WallH, y0 = 2.3f; k.Box(new Vector3(0, (y0 + h) / 2, T / 2 + .01f), new Vector3(g * 2, h - y0, T - .02f), Pal.BrickDark, .01f); k.Box(new Vector3(0, (y0 + h) / 2, .005f), new Vector3(g * 2, h - y0, .02f), Pal.Plaster, .002f); k.Box(new Vector3(0, h + .02f, T / 2), new Vector3(g * 2, .05f, T + .03f), Pal.PlasterDark, .01f);
         }
-        static void OldRun(MeshKit k, int seed, float x0, float x1, bool hi, Pal paint, Pal wood, bool end0, bool end1)
+        internal static void OldRun(MeshKit k, int seed, float x0, float x1, bool hi, Pal paint, Pal wood, bool end0, bool end1)
         {
             float h = hi ? World.WallH : LowH, l = x1 - x0, c = (x0 + x1) / 2, a = x0 - (end0 ? T : 0), b = x1 + (end1 ? T : 0); k.Box(new Vector3((a + b) / 2, h / 2, T / 2 + .01f), new Vector3(b - a, h, T - .02f), Pal.BrickDark, .012f); if (!hi) { k.Box(new Vector3(c, h / 2 - .02f, .005f), new Vector3(l, h - .05f, .02f), paint, .004f); k.Box(new Vector3((a + b) / 2, h + .008f, T / 2), new Vector3(b - a, .02f, T), Pal.PlasterDark, .006f); return; }
             const float paintH = 1.12f; k.Box(new Vector3((a + b) / 2, h + .02f, T / 2), new Vector3(b - a + .02f, .05f, T + .03f), Pal.PlasterDark, .01f); k.Box(new Vector3(c, (h + paintH) / 2, .005f), new Vector3(l, h - paintH, .02f), Pal.Plaster, .002f); k.Box(new Vector3(c, paintH / 2, .001f), new Vector3(l, paintH, .026f), paint, .003f); k.Box(new Vector3(c, paintH, -.014f), new Vector3(l, .035f, .016f), wood, .004f); k.Box(new Vector3(c, .06f, -.018f), new Vector3(l, .12f, .04f), wood, .008f);

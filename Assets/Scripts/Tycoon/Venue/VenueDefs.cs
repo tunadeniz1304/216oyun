@@ -20,6 +20,8 @@ namespace Casino.Tycoon
         /// Bu mekânla açılan oyunlar (HouseEdge anahtarı) ve diğer yenilikler (yazı).
         public string[] games, extras = Array.Empty<string>();
         public CityDrawing.Place place;
+        /// Satıştaki odaların yeri: ön kenarda, sokak tarafından başlayarak yan yana. Boşsa mekânda henüz oda satılmaz.
+        public RoomLot[] lots = Array.Empty<RoomLot>();
         /// İlk girişteki salon. Yeni mekân boş başlar; 2. ve 3. mekânın salonunu #331 ve #338 çizer.
         public Func<LayoutData> hall;
 
@@ -37,6 +39,7 @@ namespace Casino.Tycoon
             {
                 tier = 1, name = "Back room", about = "The back room of a coffee house.", district = District.Harbor, price = 1500, rooms = 3,
                 games = new[] { "hilo", "barbut" },
+                lots = new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f), new(RoomKind.Bar, 3.6f) }, // duvarlarla birlikte 9 m, salonun eni
                 place = CityDrawing.Place.BackRoom, hall = StoryHall.BackRoom,
             },
             new()

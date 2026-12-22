@@ -35,7 +35,7 @@ namespace Casino.EditorTools
         static void Hall(World world, Texture2D sheet, int width)
         {
             var hall = new GameObject("Hall"); hall.transform.SetParent(world.transform, false); var l = world.data = new LayoutData(); l.room.w = 13; l.room.d = 10; l.room.wall = 2; l.room.floor = 4;
-            world.room = new GameObject("Room").AddComponent<RoomView>(); world.room.transform.SetParent(hall.transform, false); world.room.Build(l.room);
+            world.room = new GameObject("Room").AddComponent<RoomView>(); world.room.transform.SetParent(hall.transform, false); world.room.Build(l);
             PlacedItem Add(string type, float x, float z, float rot = 0, Action<ItemData> set = null)
             {
                 var d = Catalog.Get(type).NewData(); d.id = l.nextId++; d.x = x; d.z = z; d.rot = rot; set?.Invoke(d); if (!world.CanPlace(d, out var why)) Debug.LogWarning($"Galeri: {type} buraya sığmıyor: {why}"); l.items.Add(d);
