@@ -32,7 +32,9 @@ namespace Casino.Tycoon
 
     public sealed class EventOption
     {
-        public string key, label, result, fail, needs; // fail: tutmazsa; needs: kapalıyken neden; yoksa null
+        // fail: tutmazsa (5.4'te oyunu bitirmez, kalan seçenekler denenir); needs: kapalıyken neden; yoksa null
+        // 6.6 kabul ve 8.4 kabul: sonuç günler sonra belli olur, result ve fail o zaman gösterilir
+        public string key, label, result, fail, needs;
     }
 
     public sealed class EventText
@@ -92,7 +94,7 @@ namespace Casino.Tycoon
 
             // 2. Arızalar ve bina
             Instant("2.1", "Machine breakdown",
-                "A machine has stopped. Tap to repair it.",
+                "A machine has stopped. Click to repair it.",
                 "A few turns of the wrench and the lights come back.",
                 "The machine stays dark for the rest of the night."),
             Instant("2.2", "The wheel is off",
@@ -148,7 +150,7 @@ namespace Casino.Tycoon
                      "My cousin only raised his voice, and your bouncer raised my cousin. What now?",
                      "It happened again. A man asked for his coat and got a bruise with it."),
                 Opt("apologise", "Apologise and pay", "You say sorry and pay for the doctor. The anger cools down."),
-                Opt("back", "Stand by your bouncer", "You say your man did his job. People outside tell it differently."),
+                Opt("back", "Stand by your bouncer", "You say your bouncer did the job. People outside tell it differently."),
                 Opt("fire", "Fire the bouncer", "The bouncer hands back the black jacket and leaves in silence.")),
             Card("3.5", "Money for parts", Speaker.Staff,
                 Says("Boss, I need money up front for spare parts. Those machines are held together by hope.",
@@ -168,7 +170,7 @@ namespace Casino.Tycoon
                 "The robber gets away with part of your cash."),
 
             // 5. Polis
-            Card("5.1", "The inspector calls", Speaker.Haydar,
+            Card("5.1", "Haydar drops by", Speaker.Haydar,
                 Says("My friend, what a lively place. It would be sad if I had to notice it, but {cost} helps me look away.",
                      "I was passing by. My eyes are tired tonight, and {cost} would help me close them.",
                      "Still open, I see, because you are lucky enough to know me. That luck costs {cost}."),
@@ -177,22 +179,22 @@ namespace Casino.Tycoon
             Instant("5.2", "Plain-clothes police",
                 "Undercover officer! Stop any trouble fast.",
                 "The officer finishes a drink and leaves with nothing to report.",
-                "The officer saw the trouble. It will be in tonight’s report."),
+                "The officer saw the trouble, and the station will hear all about it."),
             Card("5.3", "Raid rumour", Speaker.Necmi,
                 Says("A little bird at the station says tonight might be the night. Birds are often right, boss.",
                      "Boss, the tea boy at the police station is nervous. So am I.",
                      "I hear boots are being polished. Think before you open the doors wide."),
                 Opt("close", "Close early", "You send everyone home early and lock up with the till half full."),
-                Opt("pay", "Pay the inspector", "Haydar takes the money and says he will remember your kindness."),
+                Opt("pay", "Pay Haydar", "Haydar takes the money and says he will remember your kindness."),
                 Opt("risk", "Take the risk", "You leave the lights on. Every knock makes the room jump.")),
             Card("5.4", "Raid!", Speaker.Haydar,
                 Says("Good evening, my friend, tonight I bring company. Please, nobody stand up.",
                      "It is me again, and not for tea. My men are at every window.",
                      "Open the door, dear friend. I would hate to scratch such a nice one."),
                 Opt("bribe", "Offer a bribe", "Haydar weighs the envelope and finds that he has the wrong address.",
-                    fail: "Haydar pushes the envelope back. Your doors are sealed, and that is the end."),
+                    fail: "Haydar pushes the envelope back. Money will not end this one."),
                 Opt("backdoor", "Use the hidden exit", "The guests slip out the back. The police find chairs and silence.",
-                    fail: "The police are waiting behind the hidden door. Your business is finished.",
+                    fail: "The police are waiting behind the hidden door. Everyone comes back in, hands up.",
                     needs: "You need a hidden back door."),
                 Opt("lawyer", "Hire a lawyer", "Your lawyer reads the warrant aloud, slowly, until the police give up.")),
             Card("5.5", "Tax inspector", Speaker.TaxInspector,
@@ -358,7 +360,7 @@ namespace Casino.Tycoon
         public static string Name(Speaker s) => s switch
         {
             Speaker.Necmi => "Kara Necmi",
-            Speaker.Haydar => "Inspector Haydar",
+            Speaker.Haydar => "Commissioner Haydar",
             Speaker.Riza => "Rıza",
             Speaker.Hasan => "Hasan Amca",
             Speaker.PalaceBoss => "Boss of Altın Saray",
