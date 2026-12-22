@@ -15,6 +15,11 @@ namespace Casino.Tycoon
         // 1.3 masada kavga
         public const int BrawlMood = 10, PoliceHeat = 10, BanReputation = 4;
         public static readonly int[] Damage = { 50, 100, 200 }; // mekâna göre
+        // 1.4 kuyruk: sabır ve bekleme süreleri saniye
+        public const float QueueSeconds = 14, ExtraWait = 25;
+        public const int QueueLeast = 3, QueuePerNight = 2, QueueReputation = 2;
+        public const int QueueSpots = 6;
+        public const float QueueGap = .55f;
     }
 
     /// 1.1 Sarhoş müşteri: tıklanınca garson ya da fedai kapıya götürür, bırakılırsa kavga çıkar.
@@ -121,6 +126,7 @@ namespace Casino.Tycoon
             {
                 if (g == one) continue;
                 var body = BodyOf(g);
+                if (body && body.waitAt != null) continue; // kapıda bekleyen kavgaya girmez
                 float d = from && body ? (body.Pos - from.Pos).sqrMagnitude : float.MaxValue;
                 if (best != null && d >= near) continue;
                 best = g;
@@ -180,5 +186,58 @@ namespace Casino.Tycoon
             (owner.Find("1.2") as BrawlEvent)?.Release();
             return Outcome.Done;
         }
+    }
+
+    /// 1.4 Kapıda kuyruk: salon dolunca bekleyenler birikir. Bara yönlendirilmezse gider.
+    public class QueueEvent : InstantEvent
+    {
+        int tonight;
+
+        public override string Id => "1.4";
+        public override Ico Icon => Ico.Queue;
+        public override float Seconds => HallTuning.QueueSeconds;
+        public override Role[] Helpers => new[] { Role.Waiter, Role.Doorman };
+
+        NightSim Sim => G.Find<NightShift>()?.Sim;
+        List<Guest> Waiting => owner.Queue.Waiting(Sim);
+
+        /// Zarla değil şartla gelir: yeterince kişi birikince.
+        public override void Watch()
+        {
+            if (tonight >= HallTuning.QueuePerNight || Waiting.Count < HallTuning.QueueLeast) return;
+            if (owner.Start(Id) != null) tonight++;
+        }
+
+        public override bool Place(Live e)
+        {
+            if (Sim == null || !Sim.Plan.bar) return false;
+            var waiting = Waiting;
+            if (waiting.Count == 0) return false;
+
+            foreach (var g in waiting) g.waited = 0; // süre dolmadan sabırları tükenmesin
+            if (World.I && Crowd.I) e.spot = Crowd.I.DoorInside; // personel dışarı çıkmaz
+            return true;
+        }
+
+        public override bool Over(Live e) => Waiting.Count == 0;
+
+        public override void Solved(Live e)
+        {
+            foreach (var g in Waiting)
+            {
+                g.waited = NightNumbers.Patience - HallTuning.ExtraWait;
+                g.thirst = 0; // hemen bir içki alır
+                owner.Queue.SendToBar(g);
+            }
+        }
+
+        public override void Missed(Live e)
+        {
+            // hesap kendi yoluyla gönderir: sabrı bitmiş sayılır
+            foreach (var g in Waiting) g.waited = NightNumbers.Patience + 1;
+            G.Add(Stat.Reputation, -HallTuning.QueueReputation, "Queue at the door");
+        }
+
+        public override void NightEnd(NightReport report) => tonight = 0;
     }
 }

@@ -153,6 +153,8 @@ namespace Casino.Tycoon
                 instants.RemoveAt(i--);
                 if (what.CanHappen()) Start(what.Id);
             }
+            foreach (var x in events)
+                if (x is InstantEvent what) what.Watch();
 
             foreach (var e in lives.ToArray())
                 if (lives.Contains(e)) TickLive(e, dt);

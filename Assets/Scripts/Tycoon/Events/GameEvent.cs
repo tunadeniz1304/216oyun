@@ -80,6 +80,8 @@ namespace Casino.Tycoon
 
         /// e.agent, e.item ya da e.spot'u doldurur; false: yer yok. Büyüyerek geldiyse zaten doludur.
         public virtual bool Place(Live e) => true;
+        /// Her karede sorulur; zarla değil şartla gelen olay kendini buradan başlatır.
+        public virtual void Watch() { }
         /// true: olayın sebebi kalmadı, ceza da ödül de olmadan sessizce kalkar.
         public virtual bool Over(Live e) => false;
         public virtual void Solved(Live e) { }
