@@ -21,11 +21,13 @@ namespace Casino
             if (W == null || W.items == null) return; spawnIn -= Sim.Dt; if (spawnIn > 0 || Sim.Speed == 0 && warm) return; spawnIn = warm ? .45f : 0;
             var p = W.data.people; count.Clear(); foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.IsStaff && Agent.Reachable(s)) { var r = RoleOf(s.spec.kind); count[r] = count.GetValueOrDefault(r) + 1; }
             count[Role.Guest] = GameMode.GuestTarget(p.guests); count[Role.Waiter] = p.waiters; count[Role.Guard] = p.guards; bool spawned = false;
-            for (var r = Role.Guest; r <= Role.Singer; r++)
+            var last = GameMode.HouseEdge ? Role.Guest : Role.Singer; // House Edge personelini StaffFloor getirir
+            for (var r = Role.Guest; r <= last; r++)
             {
                 int want = count.GetValueOrDefault(r), have = Count(r); if (have > want) { for (int i = all.Count - 1; i >= 0 && have > want; i--) if (all[i].role == r && !all[i].wantsOut) { all[i].wantsOut = true; if (r != Role.Guest && all[i].Using) all[i].StandUp(); have--; } }
                 else if (r != Role.Guest || !spawned) { int n = warm ? 1 : Mathf.CeilToInt((want - have) * (r == Role.Guest ? .8f : 1)); for (int i = 0; i < n && have < want; i++, have++) { Spawn(r, !warm); spawned = true; } }
             }
+            if (GameMode.HouseEdge) Tycoon.StaffFloor.Sync(!warm);
             warm = true;
         }
 
@@ -36,10 +38,12 @@ namespace Casino
             var a = new GameObject(r.ToString()).AddComponent<Agent>(); a.transform.SetParent(transform); a.Init(r, at, inside, look); all.Add(a);
             if (!inside || r is Role.Waiter or Role.Guard) return; var s = r == Role.Guest ? Random.value < .7f ? PickSeat(a) : null : PickPost(r); if (s != null) a.StartAt(s);
         }
+        /// House Edge: krupiyesi olmayan masa kapalıdır, koltuğu verilmez.
+        static bool Closed(PlacedItem it) => GameMode.HouseEdge && Tycoon.Game.I.Find<Tycoon.Staff>()?.TableClosed(it.data) != null;
         /// Hikâye karakteri kapıdan girer.
         public Agent Send(Role r, Look? look = null) { Spawn(r, false, look); return all[^1]; }
-        public Seat FreeSeat(string type) { foreach (var it in W.items.Values) if (it.data.type == type) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) return s; return null; }
-        public Seat GameSeat() { tmp.Clear(); foreach (var it in W.items.Values) if (Economy.IsGame(it.data)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) tmp.Add(s); return tmp.Count > 0 ? tmp[Random.Range(0, tmp.Count)] : null; }
+        public Seat FreeSeat(string type) { foreach (var it in W.items.Values) if (it.data.type == type && !Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) return s; return null; }
+        public Seat GameSeat() { tmp.Clear(); foreach (var it in W.items.Values) if (Economy.IsGame(it.data) && !Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) tmp.Add(s); return tmp.Count > 0 ? tmp[Random.Range(0, tmp.Count)] : null; }
         public Seat CashierSpot() { Seat best = null; foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.spec.kind == SeatKind.Stand && !s.user && (best == null || Random.value < .5f) && Agent.Reachable(s)) best = s; return best; }
         public Seat SlotNear(Vector2 p, float r) { foreach (var it in W.items.Values) if (it.data.type == "slot") foreach (var s in it.seats) if (!s.user) { var q = s.Pos; if ((new Vector2(q.x, q.z) - p).sqrMagnitude < r * r) return s; } return null; }
         public void Gone(Agent a) { if (a.seat != null) { a.seat.user = null; a.seat = null; } all.Remove(a); Destroy(a.gameObject); }
@@ -47,7 +51,7 @@ namespace Casino
 
         public Seat PickSeat(Agent a)
         {
-            tmp.Clear(); foreach (var it in W.items.Values) foreach (var s in it.seats) if (!s.user && !s.IsStaff && !(GameMode.Playing && s.spec.kind == SeatKind.Stand)) { int w = s.spec.kind switch { SeatKind.Table => 4, SeatKind.Slot => 3, SeatKind.Bar => 2, SeatKind.Stand => 1, _ => 1 }; for (int i = 0; i < w; i++) tmp.Add(s); }
+            tmp.Clear(); foreach (var it in W.items.Values) if (!Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && !(GameMode.Playing && s.spec.kind == SeatKind.Stand)) { int w = s.spec.kind switch { SeatKind.Table => 4, SeatKind.Slot => 3, SeatKind.Bar => 2, SeatKind.Stand => 1, _ => 1 }; for (int i = 0; i < w; i++) tmp.Add(s); }
             for (int t = 0; t < 8 && tmp.Count > 0; t++) { var s = tmp[Random.Range(0, tmp.Count)]; if (Agent.Reachable(s)) return s; tmp.RemoveAll(x => x == s); } return null;
         }
         public Seat PickPost(Role r) { foreach (var it in W.items.Values) foreach (var s in it.seats) if (!s.user && s.IsStaff && RoleOf(s.spec.kind) == r && Agent.Reachable(s)) return s; return null; }

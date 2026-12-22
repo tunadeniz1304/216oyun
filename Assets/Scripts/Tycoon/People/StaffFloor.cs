@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    public partial class Staff
+    {
+        /// Boştaki en yakın çalışan, yoksa null.
+        public Agent Nearest(Role r, Vector2 to) => StaffFloor.Nearest(r, to);
+
+        /// Çalışan gider, işi yapar, done çağrılır, eski işine döner. Gidemiyorsa false.
+        public bool Send(Agent a, Vector2 to, Act act, float seconds, Action done = null) => StaffFloor.Send(a, to, act, seconds, done);
+
+        public override void NightStart() => StaffFloor.DropErrands();
+        public override void NightEnd(NightReport report) => StaffFloor.DropErrands();
+    }
+
+    /// Çalışanların salondaki bedenleri: her kişiye bir beden, herkese bir yer.
+    public static class StaffFloor
+    {
+        class Errand
+        {
+            public Vector2 at; public Act act; public float seconds; public Action done;
+            public bool going; public int night; public Phase phase;
+        }
+
+        static readonly Dictionary<Agent, Errand> errands = new();
+        static readonly List<Vector2> path = new();
+        static readonly HashSet<Worker> present = new();
+
+        static Crowd C => Crowd.I;
+        static World W => World.I;
+        static Staff S => Game.I?.Find<Staff>();
+
+        public static void DropErrands() => errands.Clear();
+
+        static bool Employed(Staff s, Agent a) => a.worker != null && !a.wantsOut && Has(s, a.worker);
+        static bool Has(Staff s, Worker w)
+        {
+            foreach (var x in s.All) if (x == w) return true;
+            return false;
+        }
+
+        /// Gece ya da gün değiştiyse iş düşer, done çağrılmaz.
+        static bool Busy(Agent a) => errands.TryGetValue(a, out var e) && e.night == Game.I.Night && e.phase == Game.I.Phase;
+
+        // ---------- bedenler ----------
+        /// Her çalışana bir beden, işten çıkana çıkış. inside: kapıdan yürümeden yerinde belirir.
+        public static void Sync(bool inside = false)
+        {
+            var s = S;
+            if (s == null || Game.I.Venue == null) return;
+
+            present.Clear();
+            foreach (var a in C.all)
+            {
+                if (a.worker == null || a.wantsOut) continue;
+                if (Has(s, a.worker)) present.Add(a.worker);
+                else { errands.Remove(a); a.SendOut(); }
+            }
+
+            // yer değiştirenler koltuklarını önce bıraksın, yenisi boş bulsun
+            foreach (var a in C.all)
+            {
+                if (!Employed(s, a) || Busy(a) || a.seat == null || a.seat == SeatFor(s, a)) continue;
+                a.seat.user = null;
+                a.LoseSeat();
+            }
+
+            foreach (var w in s.All) if (!present.Contains(w)) Spawn(s, w, inside);
+
+            foreach (var a in C.all)
+            {
+                if (!Employed(s, a) || Busy(a) || a.seat != null) continue;
+                var seat = SeatFor(s, a);
+                if (seat != null && !seat.user && a.StateName is "Think" or "Walk") a.Halt(Act.Idle, 0); // hemen yerine gitsin
+            }
+        }
+
+        static void Spawn(Staff s, Worker w, bool inside)
+        {
+            var at = C.DoorOutside;
+            if (inside && W.nav.RandomFree(W.nav.Region(C.DoorInside), out var p)) at = p;
+            else inside = false;
+
+            var a = new GameObject(w.role).AddComponent<Agent>();
+            a.transform.SetParent(C.transform);
+            a.worker = w;
+            a.Init(w.Role, at, inside, w.MakeLook());
+            C.all.Add(a);
+
+            var seat = inside ? SeatFor(s, a) : null;
+            if (seat != null && !seat.user) a.StartAt(seat);
+        }
+
+        /// Çalışanın olması gereken koltuk; ayakta çalışıyorsa null.
+        static Seat SeatFor(Staff s, Agent a)
+        {
+            switch (a.worker.Role)
+            {
+                case Role.Dealer:
+                    if (a.worker.table == 0 || !W.items.TryGetValue(a.worker.table, out var table)) return null;
+                    foreach (var seat in table.seats)
+                        if (seat.spec.kind == SeatKind.Dealer) return Agent.Reachable(seat) ? seat : null;
+                    return null;
+                case Role.Bartender: return Post(a, SeatKind.Bartender, SeatKind.Bartender);
+                case Role.Singer: return Post(a, SeatKind.Singer, SeatKind.Pianist);
+                default: return null;
+            }
+        }
+
+        static Seat Post(Agent a, SeatKind kind, SeatKind other)
+        {
+            if (a.seat != null && (a.seat.spec.kind == kind || a.seat.spec.kind == other)) return a.seat;
+            foreach (var wanted in new[] { kind, other })
+                foreach (var it in W.items.Values)
+                    foreach (var seat in it.seats)
+                        if (seat.spec.kind == wanted && !seat.user && Agent.Reachable(seat)) return seat;
+            return null;
+        }
+
+        // ---------- ne yapacak ----------
+        /// Agent karar verirken sorar. false: eski davranış sürsün (garson, güvenlik).
+        public static bool Decide(Agent a)
+        {
+            var s = S;
+            if (s == null) return false;
+
+            if (errands.TryGetValue(a, out var e))
+            {
+                if (Busy(a) && Has(s, a.worker)) { Run(a, e); return true; }
+                errands.Remove(a);
+            }
+
+            switch (a.worker.Role)
+            {
+                case Role.Waiter:
+                case Role.Guard:
+                    return false;
+                case Role.Dealer:
+                case Role.Bartender:
+                case Role.Singer:
+                    var seat = SeatFor(s, a);
+                    if (seat != null) { if (!a.GoToSeat(seat)) a.Halt(Act.Idle, 2); }
+                    else if (a.worker.Role == Role.Dealer) ByTheDoor(a, a.worker.id % 4, Act.Look, Random(3, 6));
+                    else Stroll(a, Act.Look, 3, 8);
+                    return true;
+                case Role.Doorman:
+                    ByTheDoor(a, -1 - a.worker.id % 2, Act.Post, Random(8, 14));
+                    return true;
+                case Role.Janitor:
+                    Stroll(a, Act.Sweep, 3, 6);
+                    return true;
+                default:
+                    Stroll(a, Act.Look, 4, 10);
+                    return true;
+            }
+        }
+
+        static float Random(float min, float max) => UnityEngine.Random.Range(min, max);
+
+        /// Kapının içinde yan yana bekleme yerleri; eksi numara kapının öbür yanı.
+        static void ByTheDoor(Agent a, int slot, Act act, float seconds)
+        {
+            float side = slot >= 0 ? .9f + slot * .55f : slot == -1 ? -.9f : -1.45f;
+            var spot = C.DoorInside + new Vector2(.2f, side);
+            var outside = new Vector3(C.DoorOutside.x, 0, C.DoorOutside.y);
+            if (!a.GoNear(spot, act, seconds, act == Act.Post ? outside : null)) a.Halt(Act.Idle, 2);
+        }
+
+        static void Stroll(Agent a, Act act, float min, float max)
+        {
+            if (!W.nav.RandomFree(W.nav.Region(a.Pos), out var p) || !a.GoNear(p, act, Random(min, max))) a.Halt(Act.Idle, 2);
+        }
+
+        // ---------- gönderme ----------
+        public static Agent Nearest(Role r, Vector2 to)
+        {
+            var s = S;
+            Agent best = null;
+            if (s == null) return null;
+            foreach (var a in C.all)
+                if (Employed(s, a) && a.worker.Role == r && !Busy(a) && (best == null || (a.Pos - to).sqrMagnitude < (best.Pos - to).sqrMagnitude)) best = a;
+            return best;
+        }
+
+        public static bool Send(Agent a, Vector2 to, Act act, float seconds, Action done)
+        {
+            var s = S;
+            if (s == null || !a || !Employed(s, a) || Busy(a)) return false;
+            if (!W.nav.Nearest(to, 2.5f, out var at, Mathf.Max(1, W.nav.Region(C.DoorInside))) || !W.nav.FindPath(a.Pos, at, path)) return false;
+
+            errands[a] = new Errand { at = at, act = act, seconds = seconds, done = done, night = Game.I.Night, phase = Game.I.Phase };
+            if (a.seat != null) { a.seat.user = null; a.LoseSeat(); }
+            else a.Halt(Act.Idle, 0);
+            return true;
+        }
+
+        /// Gidiyorsa vardığında işi yapar; süre dolunca Agent yine sorar.
+        static void Run(Agent a, Errand e)
+        {
+            if (!e.going)
+            {
+                if (a.GoNear(e.at, e.act, e.seconds)) e.going = true;
+                else errands.Remove(a);
+            }
+            else if ((a.Pos - e.at).sqrMagnitude > .09f) e.going = false; // yolda kaldı, yeniden
+            else
+            {
+                errands.Remove(a);
+                a.Halt(Act.Idle, .1f);
+                e.done?.Invoke();
+            }
+        }
+    }
+}
