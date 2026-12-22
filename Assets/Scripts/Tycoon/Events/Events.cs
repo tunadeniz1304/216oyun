@@ -199,8 +199,16 @@ namespace Casino.Tycoon
         static void Release() => Sim.Hold = StoryUI.I && StoryUI.I.Talking;
 
         // ---------- akış ----------
+        public override void DayStart() => PlanDay();
+        public override void NightStart() => PlanNight();
+        public override void Tick(float dt) => TickCards();
+
+        public override string WhyClosed() =>
+            Data.waiting.Count > 0 || Card != null && G.Phase == Phase.Day ? "Answer the card first" : null;
+
         public override void NightEnd(NightReport report)
         {
+            planned.Clear();
             Drop();
             foreach (var e in events) e.NightEnd(report);
         }
