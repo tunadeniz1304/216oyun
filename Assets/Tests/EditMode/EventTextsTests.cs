@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Casino.Tycoon;
+using NUnit.Framework;
+
+namespace Casino.Tests
+{
+    public class EventTextsTests
+    {
+        static readonly string[] Instant = "1.1 1.2 1.4 1.5 2.1 2.2 2.5 4.1 4.3 5.2 6.2 6.3".Split(' ');
+        static readonly string[] Cards = "1.3 2.6 2.8 3.1 3.2 3.3 3.4 3.5 5.1 5.3 5.4 5.5 6.1 6.4 6.5 6.6 6.7 7.1 7.2 7.3 8.1 8.2 8.3 8.4 8.5 8.6 9.1 9.2 9.3 9.4 9.6".Split(' ');
+
+        static IEnumerable<EventText> AllCards => EventTexts.All.Where(e => !e.instant);
+
+        // OLAYLAR.md sırası numara sırasıyla aynı
+        [Test] public void All_43_events_and_nothing_else()
+        {
+            var want = Instant.Concat(Cards).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            Assert.AreEqual(43, want.Length);
+            CollectionAssert.AreEqual(want, EventTexts.All.Select(e => e.id).ToArray());
+            foreach (var e in EventTexts.All) { Assert.AreEqual(Instant.Contains(e.id), e.instant, e.id); Assert.AreSame(e, EventTexts.Get(e.id)); Assert.IsNotEmpty(e.title, e.id); }
+        }
+
+        [TestCase("2.3")] [TestCase("2.4")] [TestCase("2.7")] [TestCase("4.2")] [TestCase("5.6")] [TestCase("7.4")] [TestCase("9.5")]
+        public void Shelved_events_are_missing(string id) => Assert.Throws<KeyNotFoundException>(() => EventTexts.Get(id));
+
+        [TestCase("1.3", 3)] [TestCase("2.6", 3)] [TestCase("2.8", 3)] [TestCase("3.1", 3)] [TestCase("3.2", 4)] [TestCase("3.3", 2)] [TestCase("3.4", 3)] [TestCase("3.5", 2)]
+        [TestCase("5.1", 2)] [TestCase("5.3", 3)] [TestCase("5.4", 3)] [TestCase("5.5", 3)] [TestCase("6.1", 3)] [TestCase("6.4", 3)] [TestCase("6.5", 3)] [TestCase("6.6", 2)] [TestCase("6.7", 2)]
+        [TestCase("7.1", 3)] [TestCase("7.2", 3)] [TestCase("7.3", 2)] [TestCase("8.1", 3)] [TestCase("8.2", 3)] [TestCase("8.3", 3)] [TestCase("8.4", 2)] [TestCase("8.5", 2)] [TestCase("8.6", 2)]
+        [TestCase("9.1", 2)] [TestCase("9.2", 3)] [TestCase("9.3", 2)] [TestCase("9.4", 2)] [TestCase("9.6", 2)]
+        public void Cards_have_2_to_4_complete_options(string id, int count)
+        {
+            var e = EventTexts.Get(id);
+            Assert.AreEqual(count, e.options.Length);
+            Assert.AreEqual(count, e.options.Select(o => o.key).Distinct().Count());
+            foreach (var o in e.options) { Assert.IsNotEmpty(o.key); Assert.IsNotEmpty(o.label); Assert.IsNotEmpty(o.result); Assert.AreSame(o, e.Option(o.key)); }
+            Assert.Throws<KeyNotFoundException>(() => e.Option("nothing"));
+        }
+
+        [Test] public void Instants_have_hint_and_both_endings()
+        {
+            foreach (var e in EventTexts.All.Where(e => e.instant))
+            {
+                Assert.IsNotEmpty(e.hint, e.id); Assert.IsNotEmpty(e.solved, e.id);
+                if (e.id == "6.3") Assert.IsNull(e.missed); else Assert.IsNotEmpty(e.missed, e.id);
+            }
+        }
+
+        [Test] public void Repeating_cards_have_different_intros()
+        {
+            foreach (var e in AllCards)
+            {
+                int want = e.id == "9.6" ? 1 : 3;
+                Assert.AreEqual(want, e.intros.Distinct().Count(), e.id); Assert.AreEqual(want, e.intros.Length, e.id);
+                Assert.AreEqual(e.intros[0], e.Intro(0), e.id);
+                if (want == 1) { Assert.AreEqual(e.intros[0], e.Intro(4), e.id); continue; }
+                for (int i = 1; i <= 6; i++) { Assert.AreNotEqual(e.intros[0], e.Intro(i), e.id); Assert.AreNotEqual(e.Intro(i - 1), e.Intro(i), e.id); }
+            }
+        }
+
+        [TestCase("5.4", "bribe")] [TestCase("5.4", "backdoor")] [TestCase("7.1", "haggle")] [TestCase("2.8", "haggle")] [TestCase("2.8", "buy")] [TestCase("8.4", "accept")] [TestCase("6.6", "accept")]
+        public void Chance_options_have_a_fail_line(string id, string key) => Assert.IsNotEmpty(EventTexts.Get(id).Option(key).fail);
+
+        [Test] public void Only_chance_options_have_a_fail_line() => Assert.AreEqual(7, AllCards.Sum(e => e.options.Count(o => o.fail != null)));
+
+        [TestCase("3.2", "police")] [TestCase("5.4", "backdoor")] [TestCase("5.5", "books")] [TestCase("7.1", "resist")] [TestCase("7.2", "bouncer")]
+        public void Conditional_options_say_why(string id, string key) => Assert.IsNotEmpty(EventTexts.Get(id).Option(key).needs);
+
+        [Test] public void Only_conditional_options_say_why() => Assert.AreEqual(5, AllCards.Sum(e => e.options.Count(o => o.needs != null)));
+
+        static void Check(string id, string text, int max)
+        {
+            if (text == null) return;
+            string at = $"{id}: {text}";
+            Assert.LessOrEqual(text.Length, max, at);
+            Assert.LessOrEqual(Regex.Matches(text, @"[.!?…]+(?=\s|$)").Count, 2, at);
+            var rest = Regex.Replace(text, "Kara Necmi|Haydar|Rıza|Hasan Amca|Altın Saray|Kadife Kulüp|Liman Kahvesi|Liman", "");
+            Assert.AreEqual(-1, rest.IndexOfAny("çğıöşüÇĞİÖŞÜ".ToCharArray()), at);
+            Assert.IsFalse(Regex.IsMatch(Regex.Replace(text, @"\{(name|rival|cost)\}", ""), @"[{}$0-9'""]"), at);
+        }
+
+        [Test] public void Texts_are_short_English()
+        {
+            foreach (var e in EventTexts.All)
+            {
+                Check(e.id, e.title, 120); Check(e.id, e.hint, 60); Check(e.id, e.solved, 120); Check(e.id, e.missed, 120);
+                if (e.instant) continue;
+                foreach (var t in e.intros) Check(e.id, t, 120);
+                foreach (var o in e.options) { Check(e.id, o.label, 28); Check(e.id, o.result, 120); Check(e.id, o.fail, 120); Check(e.id, o.needs, 120); }
+            }
+            foreach (Speaker s in Enum.GetValues(typeof(Speaker))) { Assert.IsNotEmpty(EventTexts.Name(s)); Check(s.ToString(), EventTexts.Name(s), 28); }
+        }
+    }
+}
