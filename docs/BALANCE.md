@@ -84,8 +84,8 @@ mekân vardır (D-13).
 | Liman mekânı (temiz oda dâhil) | −$1.500 | $1.500 |
 | Hi-Lo masası | −$400 | $1.100 |
 
-- **İlk tadilat mekân fiyatına dâhildir** (D-30 A önerisi, *proje sahibi
-  onayı bekliyor*). Eski $120 çöp temizliği kalemi kalkar.
+- **İlk tadilat mekân fiyatına dâhildir** (D-30 A; proje sahibi
+  onayladı, 22 Aralık 2026). Eski $120 çöp temizliği kalemi kalktı.
 - Hi-Lo ($400) ve barbut ($1.200) birlikte $1.600 tutar; mekândan sonra
   kalan $1.500 ile **ikisi birden alınamaz**. Bu bilinçli ilk karardır
   (D-30 Ek 4): önce Hi-Lo, barbut ilk büyüme adımı.
@@ -380,7 +380,7 @@ gecesi) ve Rulet/VP/Blackjack değerleri bilinçli olarak korunmuştur. Dekorasy
 cazibe etkisi (0,12/puan) bu turda değiştirilmedi (geniş etkili; kullanıcı
 kararı). **D-30 C:** 1. basamakta yalnız Hi-Lo ve barbut vardır; slot ve
 çarkıfelek 2. basamakta açılır, fiyat ve geri ödeme değerleri değişmedi.
-Tempo ölçümü ve BAL18-10 kalibrasyon önerileri Bölüm 13'tedir.
+Tempo ölçümü ve BAL18-10 kararı Bölüm 13'tedir.
 
 ### 4.1 Katalog genişlemesi — sprite aileleri (2026-12-14)
 
@@ -480,8 +480,8 @@ tablosu varsayılan stratejinin örnek seçimleridir.
 
 **Çırak krupiye (D-30 B).** İlk mekânla ücretsiz gelir (işe alım bedeli
 yok), Yetenek 1, gizli özelliği "Dürüst"; hırsızlık muafiyeti her yeni
-personeldeki gibi ilk 2 gecedir. **Önerilen maaş: $20/gece**
-(`apprenticeSalary`, *proje sahibi onayı bekliyor*).
+personeldeki gibi ilk 2 gecedir. **Maaş: $20/gece**
+(`apprenticeSalary`; proje sahibi onayladı, 22 Aralık 2026).
 
 Açılış gecesi (1 Hi-Lo masası, 4 müşteri, brüt $96,42, kira $20):
 
@@ -943,8 +943,13 @@ ulaşamayan koşular da dağılıma sayılır.
 | 2 | 1. basamakta yalnız Hi-Lo ve barbut alınabilir | {Hi-Lo, barbut} | **GEÇTİ** |
 | 3 | İkisi başlangıçta birlikte alınamaz, ilk 3 gecede tıkanma yok | $1.600 > $1.500; tıkanan koşu 0/200; barbut medyan 6. gece (p10 4, p90 8) | **GEÇTİ** |
 | 4 | İlk 3 gecede iflas %0 | 0/200 (60 gecenin tamamında da 0) | **GEÇTİ** |
-| 5 | 2. basamağa medyan geçiş 18–24. gece | Medyan 26 (p10 24, p90 28); aralıkta %13 | **KALDI** |
-| 6 | 3. basamağa medyan geçiş 34–40. gece | Medyan 49 (p10 46, p90 51); aralıkta %0 | **KALDI** |
+| 5 | 2. basamağa medyan geçiş 24–28. gece | Medyan 26 (p10 24, p90 28); aralıkta %87 | **GEÇTİ** |
+| 6 | 3. basamağa medyan geçiş 46–51. gece | Medyan 49 (p10 46, p90 51); aralıkta %88 | **GEÇTİ** |
+
+5. ve 6. ölçütün hedefi proje sahibi kararıyla güncellendi (Bölüm 13.3);
+önceki hedefler 18–24 ve 34–40. geceydi. `night_sim.py` çıktısındaki
+"araliginda olma orani" satırları hâlâ eski aralıkları kullanır; yukarıdaki
+oranlar aynı 200 koşudan yeni aralıklarla hesaplandı.
 
 1. gece net kârı medyan $48'dir (p10 $6, p90 $79). Koşuların %48,5'i D-03
 aralığında ($20–60) kapanır. 60. gecede kasa medyanı $41.088'dir.
@@ -974,12 +979,31 @@ aralığında ($20–60) kapanır. 60. gecede kasa medyanı $41.088'dir.
    gecede taşınır: 1→2'de eski mekân %60'ına satılır, 2→3'te Müdür atanır
    ve eski mekân pasif kalır (Bölüm 9).
 
-### 13.3 5. ve 6. ölçüt için değer önerileri
+### 13.3 5. ve 6. ölçütün hedefi (karar)
 
-*Proje sahibi kararı bekliyor; tablolardaki değerler henüz değişmedi.*
-Ölçümler aynı stratejiyle, 200 koşu ve çırak $20 ile yapıldı.
+**Karar (proje sahibi, 22 Aralık 2026): ekonomi değerleri aynı kalır,
+hedefler 24–28 ve 46–51. gece olur (C).** 2. basamak MASTER faz
+penceresinin (21–40. gece) içinde kalır. Yeni hedefler 1.000 koşuda ve
+farklı tohumla da tutar: medyan 26 ve 49, aralıkta %84–85 ve %85.
 
-Tek tek denenen kaldıraçlar:
+Uygulanmayan seçenekler, kayıt için:
+
+| | **A** | **B** |
+| --- | --- | --- |
+| Barbut hacim çarpanı | 1,6 → 2,2 | 1,6 → 2,0 |
+| Çarşı bütçe çarpanı | 1,0 → 1,1 | 1,0 → 1,1 |
+| 2. mekân bedeli | $6.000 (aynı) | $5.000 |
+| 3. mekân bedeli | $15.000 (aynı) | $12.000 |
+| 2. basamak medyan | 21 | 21 |
+| 3. basamak medyan | 40 | 39 |
+| 60. gece kasa medyanı | ~$101.400 | ~$101.900 |
+| Barbut geri ödemesi | 4,5 gece | 5,0 gece |
+
+İkisi de eski hedefleri tutturuyordu. Bedelleri: barbutun geri ödemesi
+BAL18-07'nin 6–12 gece bandının altına iniyor (bugün 6,5) ve oyun sonu
+kasası yaklaşık 2,5 katına çıkıyordu.
+
+Tek tek denenen kaldıraçlar (200 koşu, çırak $20):
 
 | Değişiklik | 2. basamak | 3. basamak |
 | --- | --- | --- |
@@ -989,31 +1013,6 @@ Tek tek denenen kaldıraçlar:
 | 2. mekân $6.000 → $5.000 | 24 | 47 |
 | 3. mekân $15.000 → $12.000 | 26 | 48 |
 | Çarşı bütçe çarpanı 1,0 → 1,2 | 26 | 45 |
-
-Hiçbiri tek başına iki ölçütü birden tutturmaz. İki ölçütü tutturan paketler:
-
-| | **A (önerilen)** | **B** |
-| --- | --- | --- |
-| Barbut hacim çarpanı | 1,6 → 2,2 | 1,6 → 2,0 |
-| Çarşı bütçe çarpanı | 1,0 → 1,1 | 1,0 → 1,1 |
-| 2. mekân bedeli | $6.000 (aynı) | $5.000 |
-| 3. mekân bedeli | $15.000 (aynı) | $12.000 |
-| 2. basamak medyan (aralıkta) | 21 (%94) | 21 (%95,5) |
-| 3. basamak medyan (aralıkta) | 40 (%68,5) | 39 (%78) |
-| 60. gece kasa medyanı | ~$101.400 | ~$101.900 |
-| Barbut geri ödemesi | 4,5 gece | 5,0 gece |
-
-- **A neden önerilir:** yalnız iki sayı değişir, D-07 mekân fiyatları aynı
-  kalır. Zayıf yanı, 3. basamağın aralığın üst sınırında (40) durmasıdır.
-- **B:** 3. basamakta daha rahattır, ama D-07 fiyatlarını da değiştirir.
-- **İki paketin ortak bedeli:** barbutun geri ödemesi BAL18-07'nin 6–12 gece
-  bandının altına iner (bugün 6,5) ve oyun sonu kasası yaklaşık 2,5 katına
-  çıkar. 3. basamak giderleri ayrıca gözden geçirilmelidir.
-- **C, değerleri koru:** hedef 24–28 / 46–51 olarak güncellenir. 2. basamak
-  MASTER faz penceresinin (21–40. gece) içinde kalır.
-
-Paketler 1. gece kârını değiştirmez (D-03 korunur). A ve B, 1.000 koşu ve
-farklı tohumla da aynı medyanları ±1 gece verir.
 
 Eski ölçümler (sokak fazıyla başlayan akış) geçersizdir; git geçmişinde
 durur.
@@ -1174,7 +1173,7 @@ sokak alanı yoktur; Bölüm 3'teki anahtarlar için yeni alan açılmaz.
 | oda/tadilat etki alanları (`attraction`, `comfort`, `security`, `privacy`) | `RoomDefinitionData.*Bonus` / `RenovationDefinitionData.*Bonus` | → (`ConcealmentBonus` gizlilik içindir) |
 | `salaryMin` / `salaryMax` | `StaffRoleData.WageMin` / `WageMax` | → ✓ WP5 `StaffRoleDefaults` aralıkları Bölüm 6 ile aynı |
 | `dealerSalaryBySkill` | — | simülasyon stratejisi örneğidir; DTO alanı önerilmez (aday maaşı aralıktan çekilir) |
-| `apprenticeSalary` | — | ✚ yeni alan önerisi: `ApprenticeWagePerNight` (20; onaydan sonra #217) |
+| `apprenticeSalary` | — | ✚ yeni alan önerisi: `ApprenticeWagePerNight` (20; #217) |
 | `dealerLossRateBySkill` / `dealerLossPerSkillPoint` | — | ✚ yeni alan önerisi: `DealerLossPerSkillPoint` (0,01) |
 | `staffMoraleDropBelowThreshold` | `BalanceConfigData.LowMoraleThreshold` | ✓ 30 |
 | `defaultStaffHires` | — | simülasyon stratejisidir; DTO alanı önerilmez |
@@ -1363,6 +1362,7 @@ BALANCE anahtarları (Unity `BalanceConfigData`/DTO karşılıkları Bölüm 16'
 - v5 (D-29/D-30, #216): `startingCash` $3.000; açılış bütçesi ve açılış
   rezervi (Bölüm 1.1); sokak fazı geçersiz işaretlendi (Bölüm 3) ve DTO
   eşlemesi kaldırıldı (16.3); slot ve çarkıfelek "En erken" 2 (Bölüm 4);
-  çöp kalemi kalktı (Bölüm 5); çırak krupiye ve önerilen $20 maaş
+  çöp kalemi kalktı (Bölüm 5); çırak krupiye ve $20 maaş
   (Bölüm 6). Bölüm 13 yeni akışla yeniden yazıldı: 200 koşuluk ölçüt
-  tablosu ve proje sahibine değer önerileri.
+  tablosu; basamak geçiş hedefleri 24–28 ve 46–51. gece (proje sahibi
+  kararı, 22 Aralık 2026), ekonomi değerleri aynı.
