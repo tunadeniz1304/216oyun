@@ -60,7 +60,9 @@ namespace HouseEdge.Simulation
         public static float GetTotalInterestRate(DebtSource source, BalanceConfigData balance)
         {
             // IOU (D-26, Kara Necmi borcu): faizsiz.
+#pragma warning disable 618 // D-29: korunan enum degeri eski kayit borcunu cozmek icin okunur.
             if (source == DebtSource.IOU) return DefaultIouTotalInterestRate;
+#pragma warning restore 618
             if (source == DebtSource.LoanShark)
                 return balance != null && balance.LoanSharkTotalInterestRate > 0f
                     ? balance.LoanSharkTotalInterestRate : DefaultLoanSharkTotalInterestRate;
@@ -71,7 +73,9 @@ namespace HouseEdge.Simulation
         public static int GetTermNights(DebtSource source, BalanceConfigData balance)
         {
             // IOU (D-26): 5 gecelik vade.
+#pragma warning disable 618 // D-29: korunan enum degeri eski kayit borcunu cozmek icin okunur.
             if (source == DebtSource.IOU) return DefaultIouTermNights;
+#pragma warning restore 618
             if (source == DebtSource.LoanShark)
                 return balance != null && balance.LoanSharkTermNights > 0
                     ? balance.LoanSharkTermNights : DefaultLoanSharkTermNights;
@@ -287,7 +291,9 @@ namespace HouseEdge.Simulation
             for (int i = 0; i < state.Debts.Count; i++)
             {
                 DebtState debt = state.Debts[i];
+#pragma warning disable 618 // D-29: korunan enum degeri acik IOU borcunu tespit etmek icin okunur.
                 if (debt != null && debt.Source == DebtSource.IOU
+#pragma warning restore 618
                     && debt.Status == DebtStatus.Active && debt.RemainingPrincipal > 0)
                 {
                     return true;

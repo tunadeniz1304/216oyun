@@ -39,20 +39,6 @@ namespace HouseEdge.Managers
             return ok;
         }
 
-        /// <summary>Kara Necmi IOU borcu (D-26): faizsiz, 5 gecelik vade; açık IOU varken yenisi verilmez.</summary>
-        public bool TryTakeKaraNecmiLoan(GameState state, IContentCatalog catalog, int principal, out string reasonCode)
-        {
-            if (DebtCalculator.HasOpenIou(state))
-            {
-                reasonCode = "iou_already_open";
-                return false;
-            }
-            DebtState debt;
-            bool ok = calculator.TryTakeDebt(state, catalog, DebtSource.IOU, principal, null, out debt, out reasonCode);
-            if (ok) RaiseToast("Kara Necmi lends you $" + principal + ".");
-            return ok;
-        }
-
         public int GetMaxBankLoan(GameState state, IContentCatalog catalog)
         {
             return calculator.CalculateMaxBankLoan(state, catalog);
