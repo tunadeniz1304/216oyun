@@ -26,6 +26,7 @@ namespace HouseEdge.UI
         // ------------------------------------------------------------------
 
         /// <summary>true: HUD panelleri/butonlari Kenney 9-slice parcalariyla cizilir.</summary>
+        // Oturum durumu değil, Editor'de SceneBuilder.Hud'ın okuduğu yapı anahtarıdır; Play girişinde sıfırlanmaz.
         public static bool UseKenneyKit { get; set; } = true;
 
         public const string KenneyHudFolder = "Assets/_Project/Art/KenneyUI";
