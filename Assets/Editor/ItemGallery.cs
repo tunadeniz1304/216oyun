@@ -48,14 +48,14 @@ namespace Casino.EditorTools
             Wall("aircon", -1, -1.4f); Wall("payphone", -1, -2.6f); Wall("camera", -1, 6.1f, d => d.variant = 1); Wall("camera", -2, -1.7f); Wall("aircon", -2, 2.7f, d => d.colA = 1); Wall("payphone", -2, 1.45f, d => d.colA = 2);
             // eskiler: boy ve renk karşılaştırması
             Add("bar", 4.9f, 3.3f, 0, d => d.len = 2.8f); Add("barshelf", 4.9f, 4.8f, 0, d => d.len = 2.6f); Add("roulette", -.6f, .1f); Add("slot", 5.9f, .2f, 90, d => d.len = 2); Add("plant", 1.55f, 4.7f); Add("safe", 6.1f, -4.4f, 90); Add("armchair", 4.4f, -3.5f, 90); Add("hilo", -3.6f, -2.6f); Add("plant", -6.2f, 1.9f, 0, d => d.variant = 1);
-            Wall("neon", -1, 3.6f); Wall("painting", -1, .5f, d => d.variant = 5); Wall("clock", -1, 1.7f); Wall("tv", -2, -3.2f);
+            Wall("neon", -1, 2.45f); Wall("painting", -1, .3f, d => d.variant = 5); Wall("clock", -1, 1.3f); Wall("tv", -2, -3.2f);
             world.Repose();
 
             for (int i = 0; i < Litter.Kinds; i++) Litter.Drop(new Vector2(1.2f + i * 1.15f, -2.7f + i * .35f), i, i * 40);
             void Stand(Role r, float x, float z, float yaw, Act act = Act.Idle) => Person(hall.transform, new Vector3(x, 0, z), yaw, r, act);
             Stand(Role.Guest, -2.1f, 3.3f, 10); Stand(Role.Guest, .5f, 3.4f, 0, Act.Look); Stand(Role.Guest, -4.7f, 3.2f, 200); Stand(Role.Guard, 5.1f, -1.1f, 250); Stand(Role.Janitor, .4f, -2.1f, 130, Act.Sweep); Stand(Role.Bartender, 4.4f, 4.05f, 180, Act.Tend); Stand(Role.Dealer, -1f, 1.25f, 180, Act.Deal);
 
-            var rot = Quaternion.Euler(IsoCamera.Pitch, 45, 0); var cam = Cam(hall.transform, 6.1f, new Color(.165f, .255f, .333f)); cam.transform.SetPositionAndRotation(new Vector3(.2f, .75f, .2f) - rot * Vector3.forward * 45, rot); Shoot(cam, sheet, width, HallH, 0, 2 * CellH);
+            var rot = Quaternion.Euler(IsoCamera.Pitch, 45, 0); var cam = Cam(hall.transform, 6.25f, new Color(.165f, .255f, .333f)); cam.transform.SetPositionAndRotation(new Vector3(.2f, .95f, .2f) - rot * Vector3.forward * 45, rot); Shoot(cam, sheet, width, HallH, 0, 2 * CellH);
             Litter.Clear(); world.items.Clear(); Object.DestroyImmediate(hall);
         }
 
