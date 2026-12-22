@@ -9,6 +9,9 @@ namespace Casino.Tycoon
         const float RaiseShare = .2f;
         Worker who;
 
+        /// Zam miktarı. 3.2 de aynı zammı verir.
+        public static int RaiseOf(int wage) => Mathf.Max(LeastRaise, Mathf.RoundToInt(wage * RaiseShare));
+
         public override string Id => "3.1";
         Staff Staff => G.Find<Staff>();
         bool Old(Worker w) => G.Night - w.hired >= Waited;
@@ -40,7 +43,7 @@ namespace Casino.Tycoon
         {
             if (key == "accept")
             {
-                Staff.Raise(who, Mathf.Max(LeastRaise, Mathf.RoundToInt(who.wage * RaiseShare)));
+                Staff.Raise(who, RaiseOf(who.wage));
                 Staff.AddLoyalty(who, 1);
             }
             else if (key == "refuse") Staff.AddLoyalty(who, -1);

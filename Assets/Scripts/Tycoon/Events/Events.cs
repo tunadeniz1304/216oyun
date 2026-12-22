@@ -104,6 +104,7 @@ namespace Casino.Tycoon
             seen.night = G.Night;
 
             tried.Clear();
+            e.Shown(); // Refresh'ten önce: bedel ve kasa doğru görünsün
             Card = new OpenCard { what = e, line = e.Fill(e.Text.Intro(times)) };
             Refresh();
             Sim.Hold = true;
