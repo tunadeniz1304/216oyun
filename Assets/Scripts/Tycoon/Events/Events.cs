@@ -40,6 +40,9 @@ namespace Casino.Tycoon
 
         public override int Order => 20;
 
+        /// Kapıdaki sıra.
+        internal readonly DoorQueue Queue = new();
+
         public OpenCard Card { get; private set; }
         public event Action Changed;
 
@@ -204,11 +207,13 @@ namespace Casino.Tycoon
         {
             PlanNight();
             PlanInstants();
+            Queue.Clear();
         }
 
         public override void Tick(float dt)
         {
             TickCards();
+            Queue.Tick(G);
             TickInstants(dt);
         }
 
@@ -220,6 +225,7 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             planned.Clear();
+            Queue.Clear();
             ClearInstants(); // kalan anlık olaylar cezasız kalkar
             Drop();
             foreach (var e in events) e.NightEnd(report);

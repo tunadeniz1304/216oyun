@@ -172,6 +172,8 @@ namespace Casino.Tycoon
                 var view = cam.WorldToViewportPoint(e.At + Vector3.up * Height(e));
                 pin.root.style.left = view.x * size.x;
                 pin.root.style.top = (1 - view.y) * size.y;
+                // kapanışta süre işlemez ve herkes çıkar: ikon boş yere asılı kalmasın
+                pin.root.style.display = game.Phase == Phase.Night ? DisplayStyle.Flex : DisplayStyle.None;
                 pin.button.EnableInClassList("busy", e.helper);
                 pin.button.MarkDirtyRepaint();
             }
@@ -188,7 +190,7 @@ namespace Casino.Tycoon
         {
             if (e.agent) return 1.9f;
             if (e.item != 0 && World.I.items.TryGetValue(e.item, out var p)) return p.built.height * p.data.scale + .5f;
-            return .6f;
+            return e.what.IconHeight;
         }
 
         Pin NewPin(Live e)

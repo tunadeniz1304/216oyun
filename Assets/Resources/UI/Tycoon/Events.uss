@@ -21,6 +21,6 @@
 .ev-anchor { position: absolute; width: 0; height: 0; }
 .ev-pin { position: absolute; left: -28px; top: -56px; width: 56px; height: 56px; border-radius: 28px; background-color: #FAFBFC; border-width: 2px; border-color: #FFFFFF; align-items: center; justify-content: center; color: #22303F; transition-property: scale; transition-duration: 0.1s; }
 .ev-pin:hover { scale: 1.1 1.1; }
-.ev-pin.busy { opacity: 0.5; }
+.ev-pin.busy { background-color: rgb(196, 204, 213); }
 .ev-hint { position: absolute; left: -130px; width: 260px; top: 8px; padding: 6px 10px; font-size: 15px; color: #F3EBDD; background-color: rgba(16, 24, 34, 0.92); border-radius: 8px; white-space: normal; -unity-text-align: middle-center; display: none; }
 .ev-hint.show { display: flex; }

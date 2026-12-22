@@ -9,6 +9,7 @@ namespace Casino
         enum St { Enter, Think, Walk, SitDown, Use, StandUp, Leave, Exit }
         public Role role; public PersonBody body; public Seat seat; public bool wantsOut;
         public Tycoon.Worker worker; // House Edge çalışanı; müşteride ve eski modlarda null
+        public Vector2? waitAt; // doluysa içeri girmez, burada bekler (House Edge kapı kuyruğu)
         St st; float timer, vary, speed, lastSpeed; readonly List<Vector2> path = new(); int pi, navSeen; Vector2 pos, goal; float yaw, lerp, yaw0; Vector3 from; System.Action arrive; int stuck; int visits;
         // hikâye modu
         public System.Action<Agent> brain; public float wallet, bet, net, drunk, hurry = 1; public bool counter, spotted; float betIn, sad; bool cashing, cashed, tempted, hushed; CapsuleCollider col;
@@ -35,7 +36,7 @@ namespace Casino
             if (navSeen != World.I.NavVersion && st is St.Think or St.Walk or St.Leave && navSeen != World.I.NavVersion) { navSeen = World.I.NavVersion; if (!Nav.IsFree(pos) && Nav.Nearest(pos, 4, out var q)) { pos = q; Apply(0); } if (st is St.Walk or St.Leave) { if (seat != null) goal = Approach(seat); if (!Nav.FindPath(pos, goal, path)) GiveUp(); else pi = 0; } }
             switch (st)
             {
-                case St.Enter: { var inside = C.DoorInside; MoveTo(inside, dt); if ((pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
+                case St.Enter: if (waitAt is { } w) { Wait(w, dt); break; } { var inside = C.DoorInside; MoveTo(inside, dt); if ((pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
                 case St.Think: body.act = body.act is Act.Look or Act.Note or Act.Fight or Act.Fix or Act.Sweep or Act.Post ? body.act : Act.Idle; body.seated = false; if (timer <= 0) Decide(); break;
                 case St.Walk: case St.Leave: if (cashing && !tempted && Tempt()) break; if (Follow(dt)) { var a = arrive; arrive = null; if (st == St.Leave) st = St.Exit; else { st = St.Think; timer = .2f; } a?.Invoke(); } break;
                 case St.SitDown: { lerp += dt / .45f; float k = Mathf.SmoothStep(0, 1, lerp); var p = Vector3.Lerp(from, seat.Pos, k); transform.position = p; yaw = Mathf.LerpAngle(yaw0, seat.Yaw, k); transform.rotation = Quaternion.Euler(0, yaw, 0); if (lerp >= .35f) SetUseAct(); if (lerp >= 1) { st = St.Use; timer = role == Role.Guest ? cashing ? 2.4f : Random.Range(14f, 42f) * Story.StayFactor : role == Role.Rich ? 45 : float.MaxValue; cheer = Random.Range(6f, 20f); betIn = Random.Range(.8f, 2.5f); } break; }
@@ -43,6 +44,14 @@ namespace Casino
                 case St.StandUp: { lerp += dt / .4f; float k = Mathf.SmoothStep(0, 1, lerp); body.act = Act.Idle; body.seated = false; transform.position = Vector3.Lerp(from, new Vector3(goal.x, 0, goal.y), k); if (lerp >= 1) { pos = goal; st = St.Think; timer = .1f; } break; }
                 case St.Exit: { var o = C.DoorOutside; MoveTo(o, dt); if ((pos - o).sqrMagnitude < .02f) C.Gone(this); break; }
             }
+        }
+
+        /// Kapının önünde sırada durur, yüzü kapıda. Beklerken gönderilirse oradan döner gider.
+        void Wait(Vector2 w, float dt)
+        {
+            if (wantsOut) { st = St.Exit; return; }
+            if ((pos - w).sqrMagnitude > .001f) { MoveTo(w, dt); return; }
+            body.act = Act.Idle; lastSpeed = 0; var d = C.DoorInside - pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-6 * dt)); Apply(dt);
         }
 
         float cheer;
