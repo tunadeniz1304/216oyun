@@ -1,0 +1,162 @@
+# Olaylar: 43 olay, 9 grup
+
+22 Aralık 2026. Ekibin seçtiği son liste. 7 olay rafa kalktı, onlar en altta.
+
+- **Anlık olay** (12 tane): gece oynarken ikon çıkar, tıklarsınız.
+- **Kart** (31 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
+- **✓** işareti: benzeri şu anki oyunda ya da 7 Gece modunda var (11 tane).
+
+Hangi grubun hangi işte yapılacağı [ISLER.md](ISLER.md) dosyasında.
+
+## Sabit geceler
+
+Ekip kararı: ana olaylar sabit, gerisi rastgele. İlk karşılaşmalar şu gecelerde; ilk dördü şu anki oyunda da böyle.
+
+| Gece | Olay |
+| --- | --- |
+| 2 | Hasan Amca ilk kez gelir |
+| 3 | Komiser Haydar ilk teklifini yapar |
+| 5 | Derbi gecesi |
+| 6 | Çete ilk kez harç ister |
+| 7, 14, 21... | Haftanın iddiası ve haftalık sıralama |
+| 30 ve 60 | Bayram ve yılbaşı gecesi |
+
+Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
+
+## 1. Salon krizleri (5 olay)
+
+Önce hazır olması gerekenler: fedai, garson, temizlikçi, bar.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.1 | Sarhoş müşteri ✓ | Anlık | 1. mekândan | İçkiyi fazla kaçıran biri taşkınlık yapar. | Tıklayın, garson ya da fedai gider. Bırakırsanız kavga çıkar. | - |
+| 1.2 | Kavga başlıyor ✓ | Anlık | 1. mekândan | Sarhoş, çok kaybeden ya da yakalanan hileci kavga çıkarır. | Fedai gider, fedai yoksa siz ayırırsınız. 20 saniye bakmazsanız büyür. | - |
+| 1.3 | Masada kavga | Kart | 1. mekândan | Zamanında durdurulmayan kavga masayı dağıtır. | Polisi ara (ısı artar) / hasarı öde, barıştır / ikisini de yasakla (itibar düşer). | - |
+| 1.4 | Kapıda kuyruk | Anlık | 1. mekândan | Salon dolu, kapıda bekleyenler var. | Bara yönlendirin. Bırakırsanız giderler, itibar düşer. | “Boş masa aç” seçeneği kalktı, çünkü gece eşya konmuyor. |
+| 1.5 | Kirlilik | Anlık | 1. mekândan | Kalabalık gecede yerde çöp birikir. | Temizlikçi varsa kendisi toplar, yoksa tıklarsınız. Bırakırsanız konfor düşer. | - |
+
+**Nasıl denetlersiniz:** Bir sarhoşu bilerek bekletin: önce kavgaya, sonra karta dönüşmeli. Fedai alınca kavgayı kendisi ayırmalı.
+
+## 2. Arızalar ve bina (5 olay)
+
+Önce hazır olması gerekenler: dayanıklılık, tadilat, teknisyen.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | Makine arızası | Anlık | 1. mekândan | Yıpranan makine durur, üstünde anahtar çıkar. | Tıklayın, fiyatının beşte birine tamir edin. Teknisyen varsa kendisi yapar. Bırakırsanız gece boyu kapalı kalır. | - |
+| 2.2 | Rulet çarkı kaydı | Anlık | 2. mekândan | Yıpranan rulet çarkı kayar, masada sarı uyarı çıkar. | Tıklayın, kalibre edin. Bırakırsanız müşteriler fark eder, güven düşer. | “Çark bir sayıyı fazla getiriyor” kartı kalktı, sonucu buraya yazıldı. |
+| 2.5 | Tesisat patlaması | Anlık | 1. mekândan | Bir odayı su basar. | Acil tamirci çağırın. Bırakırsanız oda gece boyu kapalı kalır. Su tesisatı tadilatı bu ihtimali azaltır. | - |
+| 2.6 | Komşular gürültüden şikâyetçi | Kart | 1. mekândan | Üst kattakiler kapıya dayanır. | Ses yalıtımı al / hediye gönder / görmezden gel (ısı artar). | - |
+| 2.8 | Bina sahibi kirayı artırıyor | Kart | 2. mekândan | İşler iyi gidince ev sahibi zam ister. | Kabul et / pazarlık et / binayı satın almayı teklif et. | Pazarlık Karizma puanına bağlıydı, artık itibara bağlı olsun. |
+
+**Nasıl denetlersiniz:** Bir makineyi eskitin: durmalı ve anahtar çıkmalı. Teknisyen alınca kendisi tamir etmeli.
+
+## 3. Personel (5 olay)
+
+Önce hazır olması gerekenler: 10 rol, yetenek, sadakat.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.1 | Personel zam istiyor | Kart | 1. mekândan | Bir çalışan maaşını az bulur. | Kabul et / reddet (sadakat düşer) / tek seferlik prim ver. | - |
+| 3.2 | Krupiye kasadan çekiyor | Kart | 1. mekândan | Sadakati düşük krupiye para çalar. | Kov / maaşını artır (sadakat artar) / görmezden gel / kamera varsa polise ver. | - |
+| 3.3 | Krupiye bir müşteriyle ortak | Kart | 2. mekândan | İkisi birlikte masadan çalar. | İkisini de gönder / müşteriyi yasakla, krupiyeyi uyar (kalır ama tekrar yapabilir). | “Kendi adamın yap” mekânın hilesi olurdu, yerine “uyar” geldi. |
+| 3.4 | Fedai müşteriyi fazla hırpaladı | Kart | 2. mekândan | Fedainiz birini ayırırken ölçüyü kaçırır. | Özür dile, tazminat öde / arkasında dur (itibar düşer, ısı artar) / kov. | - |
+| 3.5 | Teknisyen avans istiyor | Kart | 2. mekândan | Yedek parça almak için para ister. | Ver (bu hafta arızalar yarıya iner) / reddet. | - |
+
+**Nasıl denetlersiniz:** Sadakati düşük bir krupiye alın: birkaç gece sonra kasadan çekmeli. Zam isteğini reddedin: sadakati düşmeli.
+
+## 4. Güvenlik (2 olay)
+
+Önce hazır olması gerekenler: kamera, kasa odası, kapı görevlisi.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.1 | Hileci şüphesi ✓ | Anlık | 2. mekândan | Kamera ya da güvenlik bir müşteriyi işaretler. | Tıklayın, yakalayın: çaldığını geri alırsınız, kapı dışarı edilir. Bırakırsanız masadan para çalar. | “Hileci yakalandı” kartı kalktı, sonucu buraya yazıldı. |
+| 4.3 | Soygun girişimi | Anlık | 1. mekândan | Kasada çok para, güvenlik zayıfken soyguncu gelir. | Güvenlik engelleme **şansını** artırır, hiçbir zaman tam engellemez. Engellenemezse paranın %30'u gider, çelik kasa varsa yarısı. | Ekip notu: şans faktörü. |
+
+**Nasıl denetlersiniz:** Hileciyi bekletin: masadan para eksilmeli. Soygunu deneme menüsünden 10 kez çağırın: fedai varken çoğu engellenmeli ama hepsi değil.
+
+## 5. Polis (5 olay)
+
+Önce hazır olması gerekenler: ısı, komiser, gizli giriş, muhasebeci, fedai.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5.1 | Rüşvetçi komiser ✓ | Kart | 1. mekândan | Komiser Haydar gelir, görmezden gelmek için para ister. | Tek seferlik öde / reddet (ısı artar, müşteri güveni artar). | Ekip notu: aylık anlaşma çıktı. |
+| 5.2 | Sivil polis fark edildi | Anlık | 2. mekândan | Kapı görevlisi içerideki polisi tanır, üstünde rozet çıkar. | O içerideyken sarhoşu ve kavgayı hemen çözün. Görürse ısı +15. | Dökümanda hileli masaları dürüste çeviriyordunuz. Hile olmadığı için yeni hali bu. |
+| 5.3 | Baskın söylentisi | Kart | 2. mekândan | Bu gece polis gelebilir diye haber alırsınız. | Bu gece erken kapat / komisere öde / riske at. | “Hilesiz çalış” yerine “erken kapat”. |
+| 5.4 | Baskın! ✓ | Kart | Her gece, şansa bağlı | Polis kapıda. | Rüşvet ver / gizli girişten müşterileri kaçır / avukat tut (pahalı ama kesin). Atlatamazsanız oyun biter. | Ekip notu: baskın yalnız ısı 100'de gelmez, ısı yükseldikçe **şansı** artar. |
+| 5.5 | Vergi müfettişi | Kart | 2. mekândan | Ön yüzdeki işletmenin defterlerini ister. | Defterleri düzelt (muhasebeci gerekir) / rüşvet ver / cezayı öde. | - |
+
+**Nasıl denetlersiniz:** Deneme menüsünden ısıyı 20, 50 ve 90 yapıp geceleri hızlı geçirin: baskın 20'de hiç gelmemeli, 90'da sık gelmeli. Atlatamayınca oyun bitmeli.
+
+## 6. Özel müşteriler (7 olay)
+
+Önce hazır olması gerekenler: VIP oda, slot, müşteri tipleri.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6.1 | Hasan Amca yine geldi ✓ | Kart | 1. mekândan | Kaybettikçe geri gelen yaşlı müdavim. | Oynat (para gelir, güven düşer) / geri çevir / ona iş ver. | - |
+| 6.2 | VIP geldi ✓ | Anlık | 2. mekândan | Kapıda yıldız ikonu çıkar. | Karşılayın, VIP odaya alın. Bırakırsanız sıradan müşteri gibi oynar. | - |
+| 6.3 | Jackpot | Anlık | 2. mekândan | Slotta büyük ikramiye: ışık ve ses. | Bir şey yapmazsınız, para kendiliğinden ödenir. | - |
+| 6.4 | Jackpot büyük, kasa yetmiyor ✓ | Kart | 2. mekândan | Ödenecek para kasada yok. | Borçlan ve öde / “makine bozuktu” de (itibar ve güven düşer) / taksitle öde. | - |
+| 6.5 | Ünlü biri geldi | Kart | 2. mekândan | Tanınmış bir yüz salona girer. | VIP ağırla (masraf, sonra çok müşteri) / fotoğrafını gazeteye sızdır (müşteri ve ısı artar) / normal davran. | - |
+| 6.6 | Müşteri borçla oynamak istiyor | Kart | 2. mekândan | Parası biten müşteri senet imzalamak ister. | Kabul et (sonra tahsil edersiniz ya da edemezsiniz) / reddet. | - |
+| 6.7 | Turist kafilesi | Kart | 2. mekândan | Kapıya bir otobüs turist gelir. | Grup indirimi yap / ev avantajını yükselt (bugün çok para, sonra itibar düşer). | İtibar 50 hedefi kalktı, o yüzden 2. mekânla birlikte açılsın. |
+
+**Nasıl denetlersiniz:** Kasada az para varken jackpot çıkarın: kart açılmalı. VIP'yi karşılamayınca bonus kaçmalı.
+
+## 7. Yeraltı ve borç (3 olay)
+
+Önce hazır olması gerekenler: banka, tefeci, fedai.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 | Harç isteyen çete ✓ | Kart | 1. mekândan | Mahallenin çetesi pay ister. | Öde / pazarlık et / diren (fedai gerekir). | Pazarlık Karizma puanına bağlıydı, artık itibara bağlı olsun. |
+| 7.2 | Tefecinin adamları kapıda ✓ | Kart | Borç gecikince | Rıza'nın adamları parayı ister. | Öde / süre iste (faiz artar) / fedaiyle karşıla (kavga). | - |
+| 7.3 | Kara para aklama teklifi | Kart | 2. mekândan | Birisi kasanızdan para geçirmek ister. | Kabul et (çok para, ısı çok artar, güven düşer) / reddet. | - |
+
+**Nasıl denetlersiniz:** Tefeciden borç alıp ödemeyin: adamları gelmeli. Fedai yokken “diren” seçilememeli.
+
+## 8. Rakipler (6 olay)
+
+Önce hazır olması gerekenler: sıralama, 3 rakip mekân.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 | Rakip fiyat indirdi | Kart | 2. mekândan | Rakip mekân müşteri çekmek için ucuzlar. | Sen de indir / reklam ver / sabotaj yap. | - |
+| 8.2 | Rakip “orası hileli” diyor | Kart | 2. mekândan | Hakkınızda yalan söylenti yayılır. | Gazeteye ilan ver / karşı söylenti çıkar / görmezden gel. | - |
+| 8.3 | Rakip en iyi krupiyeni istiyor | Kart | 2. mekândan | Rakip, çalışanınıza daha çok para teklif eder. | Karşı teklif yap / bırak gitsin / tehdit et (ısı artar). | - |
+| 8.4 | Haftanın iddiası | Kart | 1. mekândan | Rakip patron telefon eder: “Bu hafta kim daha çok kazanacak?” | Kabul et (kazanan para ve itibar alır) / geç. | Dökümanda yoktu, ek öneriydi. |
+| 8.5 | Rakip müşterini çekiyor | Kart | 1. mekândan | Liman Kahvesi bedava çay dağıtıyor. | Sen de ikram et / görmezden gel (o gece müşteri azalır). | Dökümanda yoktu, ek öneriydi. |
+| 8.6 | Rakibi polis bastı | Kart | 1. mekândan | Rakibin müşterileri size yönelir ama polis de semttedir. | Kapıyı aç (çok müşteri, ısı artar) / bu gece sakin çalış. | Dökümanda yoktu, ek öneriydi. |
+
+**Nasıl denetlersiniz:** İddiayı kazanın ve kaybedin: sıralama ve itibar değişmeli.
+
+## 9. Şehir ve fırsatlar (5 olay)
+
+Önce hazır olması gerekenler: gazete, takvim.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.1 | Derbi gecesi ✓ | Kart | 1. mekândan | Herkes maçı izliyor, müşteri azalır. | Dev ekran kirala (müşteri normale döner) / boş geceye razı ol. | - |
+| 9.2 | Gazeteci soru soruyor | Kart | 2. mekândan | Bir muhabir mekânı merak eder. | Röportaj ver (müşteri ve ısı artar) / sustur / kapıyı göster. | - |
+| 9.3 | Kara Necmi'nin dersi | Kart | 1. mekândan | Necmi para karşılığı bir şey öğretir. | Öde / reddet. | Yetenek puanı yerine, seçtiğiniz bir çalışanın yeteneği +1 olsun. |
+| 9.4 | Bayram ve yılbaşı gecesi | Kart | Her mekânda | Müşteri iki katına çıkar, personel ek ücret ister. | Öde / ödeme (sadakat düşer). | - |
+| 9.6 | Yeni otel turist getiriyor | Kart | 3. mekânda | Yakına büyük bir otel açılır. | Otelle anlaş (komisyon) / ücretsiz servis koy. | - |
+
+**Nasıl denetlersiniz:** Takvimdeki geceye gelin: derbi gecesi salon boşalmalı, bayramda dolmalı.
+
+## Rafta: şimdilik yok, sonra dönülebilir
+
+Aynı numarayla duruyorlar, geri almak isterseniz numarasını söylemeniz yeter.
+
+| No | Olay | Ne olurdu | Seçenekleri | Not |
+| --- | --- | --- | --- | --- |
+| 2.3 | Çark bir sayıyı fazla getiriyor | Kalibre edilmeyen çark yüzünden müşteriler şüphelenir. | Kalibre ettir / gizlice bırak. | “Gizlice bırak” mekânın hilesi oluyordu |
+| 2.4 | Elektrik kesintisi | Işık söner, makineler durur. | Mum yakın ya da erken kapatın. Jeneratör varsa hiç hissedilmez. | Bununla birlikte jeneratör de rafta |
+| 2.7 | Ucuz mobilya satıcısı | Biri kamyonetle ucuz eşya getirir. | Yarı fiyatına al / reddet. | Kalite seviyesi yok |
+| 4.2 | Hileci yakalandı | Yakalanan hileci karşınızda. | Parayı al, kapı dışarı et / polise teslim et / işe al. | Hileci yakalanınca kart açılmadan kapı dışarı edilir |
+| 5.6 | Sivil polis işe girmek istiyor | Adaylardan biri aslında polistir. | İşe al / reddet. Fark ederseniz muhbir olarak kullanırsınız. | Oyuncunun fark etme yolu yok |
+| 7.4 | Çalıntı slot makineleri | Yarı fiyatına, belgesiz makineler. | Al (polis gelebilir) / reddet. | - |
+| 9.5 | Mezat | Eski bir kumarhanenin lüks eşyaları satılıyor. | Açık artırmaya gir / geç. | Lüks eşya yok, ayrı ekran istiyordu |

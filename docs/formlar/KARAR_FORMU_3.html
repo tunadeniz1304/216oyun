@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karar formu 3: olaylar</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#1c2733;--soft:#5a6877;--line:#cfd7e0;--pick:#2b3f55;--pickink:#fff;--ok:#23794a;--warn:#a3322f}
+@media (prefers-color-scheme:dark){:root{--bg:#161d25;--card:#202a35;--ink:#e9eef4;--soft:#a3b1c0;--line:#3b4957;--pick:#d9e4f0;--pickink:#16202b;--ok:#6fd09a;--warn:#f09a95}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:36px 0 10px}
+.lead{margin:0;color:var(--soft)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar div{max-width:820px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:15px}
+#save{color:var(--ok)}#save.bad{color:var(--warn)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 12px;padding:14px 16px;min-width:0}
+legend{float:left;width:100%;padding:0;margin:0 0 10px;font-weight:600}
+.desc{clear:both;white-space:pre-line;margin:0 0 10px;color:var(--soft)}
+.opts{clear:both;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button{font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:8px 13px;text-align:left}
+button:hover{border-color:var(--soft)}
+button:focus-visible,textarea:focus-visible{outline:3px solid #4c8fd6;outline-offset:2px}
+button[aria-pressed=true]{background:var(--pick);border-color:var(--pick);color:var(--pickink)}
+button small{opacity:.75;margin-left:6px}
+textarea{clear:both;display:block;width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 11px;resize:vertical;field-sizing:content;min-height:42px}
+.end{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.main{background:var(--pick);color:var(--pickink);border-color:var(--pick)}
+#out{min-height:160px}
+</style>
+</head>
+<body>
+<div class="bar"><div><b id="count"></b><span id="save" role="status"></span></div></div>
+<main>
+<h1>Karar formu 3: olaylar</h1>
+<p class="lead">Dökümandaki 47 olay ve 3 ek öneri, 9 işe bölündü. Şık seçin, kendi cevabınızı yazın ya da ikisini birden yapın. Cevaplar bu bilgisayardaki tarayıcıya kendiliğinden kaydedilir.</p>
+<div id="list"></div>
+<h2>Bitince</h2>
+<div class="end">
+<button type="button" class="main" id="copy">Cevapları kopyala</button>
+<button type="button" id="file">Dosya olarak indir</button>
+<button type="button" id="fill">Boş kalanlara öneriyi seç</button>
+</div>
+<p class="lead" id="msg" role="status"></p>
+<textarea id="out" readonly aria-label="Cevapların metni"></textarea>
+</main>
+<script>
+(function(){
+var DATA=[
+"Rakiplerle ilgili bir soru",
+["G1", "Rakipler nasıl büyüsün?", "Aynı müşterileri paylaşalım: biz güçlenince onlar küçülsün|Kendi başlarına büyüsünler, bizden etkilenmesinler", 0, "Sürekli rekabet istediniz. Dökümanda (D-15) bu soru hâlâ onay bekliyor."],
+"1. Salon krizleri (5 olay)",
+["1.1", "Sarhoş müşteri", "Olsun|Olmasın", 0, "Anlık olay, 1. mekândan (benzeri oyunda var)\nİçkiyi fazla kaçıran biri taşkınlık yapar.\nSiz: Tıklayın, garson ya da fedai gider. Bırakırsanız kavga çıkar."],
+["1.2", "Kavga başlıyor", "Olsun|Olmasın", 0, "Anlık olay, 1. mekândan (benzeri oyunda var)\nSarhoş, çok kaybeden ya da yakalanan hileci kavga çıkarır.\nSiz: Fedai gider, fedai yoksa siz ayırırsınız. 20 saniye bakmazsanız büyür."],
+["1.3", "Masada kavga", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nZamanında durdurulmayan kavga masayı dağıtır.\nSiz: Polisi ara (ısı artar) / hasarı öde, barıştır / ikisini de yasakla (itibar düşer)."],
+["1.4", "Kapıda kuyruk", "Olsun|Olmasın", 0, "Anlık olay, 1. mekândan\nSalon dolu, kapıda bekleyenler var.\nSiz: Bara yönlendirin. Bırakırsanız giderler, itibar düşer.\nDeğişen: “Boş masa aç” seçeneği kalktı, çünkü gece eşya konmuyor."],
+["1.5", "Kirlilik", "Olsun|Olmasın", 0, "Anlık olay, 1. mekândan\nKalabalık gecede yerde çöp birikir.\nSiz: Temizlikçi varsa kendisi toplar, yoksa tıklarsınız. Bırakırsanız konfor düşer."],
+"2. Arızalar ve bina (8 olay)",
+["2.1", "Makine arızası", "Olsun|Olmasın", 0, "Anlık olay, 1. mekândan\nYıpranan makine durur, üstünde anahtar çıkar.\nSiz: Tıklayın, fiyatının beşte birine tamir edin. Teknisyen varsa kendisi yapar. Bırakırsanız gece boyu kapalı kalır."],
+["2.2", "Rulet çarkı kaydı", "Olsun|Olmasın", 0, "Anlık olay, 2. mekândan\nYıpranan rulet çarkı kayar, masada sarı uyarı çıkar.\nSiz: Tıklayın, kalibre edin."],
+["2.3", "Çark bir sayıyı fazla getiriyor", "Olsun|Olmasın", 1, "Karar kartı, 2. mekândan\nKalibre edilmeyen çark yüzünden müşteriler şüphelenir.\nSiz: Kalibre ettir / gizlice bırak.\nÖnermiyorum: “Gizlice bırak” mekânın hilesi olur, siz hile istemediniz. Geriye tek seçenek kalıyor, karar olmaktan çıkıyor."],
+["2.4", "Elektrik kesintisi", "Olsun|Olmasın", 0, "Anlık olay, 1. mekândan\nIşık söner, makineler durur.\nSiz: Mum yakın ya da erken kapatın. Jeneratör varsa hiç hissedilmez."],
+["2.5", "Tesisat patlaması", "Olsun|Olmasın", 0, "Anlık olay, 1. mekândan\nBir odayı su basar.\nSiz: Acil tamirci çağırın. Bırakırsanız oda gece boyu kapalı kalır. Su tesisatı tadilatı bu ihtimali azaltır."],
+["2.6", "Komşular gürültüden şikâyetçi", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nÜst kattakiler kapıya dayanır.\nSiz: Ses yalıtımı al / hediye gönder / görmezden gel (ısı artar)."],
+["2.7", "Ucuz mobilya satıcısı", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nBiri kamyonetle ucuz eşya getirir.\nSiz: Yarı fiyatına al / reddet.\nDeğişen: Kalite seviyesi olmadığı için ucuz eşya yarı ömürle gelsin, çabuk bozulsun."],
+["2.8", "Bina sahibi kirayı artırıyor", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nİşler iyi gidince ev sahibi zam ister.\nSiz: Kabul et / pazarlık et / binayı satın almayı teklif et.\nDeğişen: Pazarlık Karizma puanına bağlıydı, artık itibara bağlı olsun."],
+"3. Personel (5 olay)",
+["3.1", "Personel zam istiyor", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nBir çalışan maaşını az bulur.\nSiz: Kabul et / reddet (sadakat düşer) / tek seferlik prim ver."],
+["3.2", "Krupiye kasadan çekiyor", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nSadakati düşük krupiye para çalar.\nSiz: Kov / maaşını artır (sadakat artar) / görmezden gel / kamera varsa polise ver."],
+["3.3", "Krupiye bir müşteriyle ortak", "Olsun|Olmasın", 1, "Karar kartı, 2. mekândan\nİkisi birlikte masadan çalar.\nSiz: Kov ve müşteriyi yasakla / ikisini de kendi adamın yap.\nÖnermiyorum: “Kendi adamın yap” mekânın hilesi olur, çıkar. Kalanı bir önceki olaya çok benziyor."],
+["3.4", "Fedai müşteriyi fazla hırpaladı", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nFedainiz birini ayırırken ölçüyü kaçırır.\nSiz: Özür dile, tazminat öde / arkasında dur (itibar düşer, ısı artar) / kov."],
+["3.5", "Teknisyen avans istiyor", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nYedek parça almak için para ister.\nSiz: Ver (bu hafta arızalar yarıya iner) / reddet."],
+"4. Güvenlik (3 olay)",
+["4.1", "Hileci şüphesi", "Olsun|Olmasın", 0, "Anlık olay, 2. mekândan (benzeri oyunda var)\nKamera ya da güvenlik bir müşteriyi işaretler.\nSiz: Tıklayın, yakalayın. Bırakırsanız masadan para çalar."],
+["4.2", "Hileci yakalandı", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nYakalanan hileci karşınızda.\nSiz: Parayı al, kapı dışarı et / polise teslim et / işe al.\nDeğişen: “Kendi adamın yap” yerine “işe al”: kapıda durur, diğer hilecileri tanır."],
+["4.3", "Soygun girişimi", "Olsun|Olmasın", 0, "Anlık olay, 1. mekândan\nKasada çok para, güvenlik zayıfken soyguncu gelir.\nSiz: Güvenlik varsa kendiliğinden engellenir. Yoksa polisi arayın (ısı artar). Bırakırsanız paranın %30'u gider."],
+"5. Polis (6 olay)",
+["5.1", "Rüşvetçi komiser", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan (benzeri oyunda var)\nKomiser Haydar anlaşma teklif eder.\nSiz: Aylık anlaş / tek seferlik öde / reddet (ısı artar, müşteri güveni artar)."],
+["5.2", "Sivil polis fark edildi", "Olsun|Olmasın", 0, "Anlık olay, 2. mekândan\nKapı görevlisi içerideki polisi tanır, üstünde rozet çıkar.\nSiz: O içerideyken sarhoşu ve kavgayı hemen çözün. Görürse ısı +15.\nDeğişen: Dökümanda hileli masaları dürüste çeviriyordunuz. Hile olmadığı için yeni hali bu."],
+["5.3", "Baskın söylentisi", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nBu gece polis gelebilir diye haber alırsınız.\nSiz: Bu gece erken kapat / komisere öde / riske at.\nDeğişen: “Hilesiz çalış” yerine “erken kapat”."],
+["5.4", "Baskın!", "Olsun|Olmasın", 0, "Karar kartı, isı 100 olunca (benzeri oyunda var)\nPolis kapıda.\nSiz: Rüşvet ver (paranın yarısı) / gizli girişten müşterileri kaçır / avukat tut (pahalı ama kesin). Atlatamazsanız oyun biter."],
+["5.5", "Vergi müfettişi", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nÖn yüzdeki işletmenin defterlerini ister.\nSiz: Defterleri düzelt (muhasebeci gerekir) / rüşvet ver / cezayı öde."],
+["5.6", "Sivil polis işe girmek istiyor", "Olsun|Olmasın", 1, "Karar kartı, 2. mekândan\nAdaylardan biri aslında polistir.\nSiz: İşe al / reddet. Fark ederseniz muhbir olarak kullanırsınız.\nÖnermiyorum: Fark etmek Sokak Zekâsı puanına bağlıydı. O da gizli özellikler de olmadığı için oyuncu anlayamaz."],
+"6. Özel müşteriler (7 olay)",
+["6.1", "Hasan Amca yine geldi", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan (benzeri oyunda var)\nKaybettikçe geri gelen yaşlı müdavim.\nSiz: Oynat (para gelir, güven düşer) / geri çevir / ona iş ver."],
+["6.2", "VIP geldi", "Olsun|Olmasın", 0, "Anlık olay, 2. mekândan (benzeri oyunda var)\nKapıda yıldız ikonu çıkar.\nSiz: Karşılayın, VIP odaya alın. Bırakırsanız sıradan müşteri gibi oynar."],
+["6.3", "Jackpot", "Olsun|Olmasın", 0, "Anlık olay, 2. mekândan\nSlotta büyük ikramiye: ışık ve ses.\nSiz: Bir şey yapmazsınız, para kendiliğinden ödenir."],
+["6.4", "Jackpot büyük, kasa yetmiyor", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan (benzeri oyunda var)\nÖdenecek para kasada yok.\nSiz: Borçlan ve öde / “makine bozuktu” de (itibar ve güven düşer) / taksitle öde."],
+["6.5", "Ünlü biri geldi", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nTanınmış bir yüz salona girer.\nSiz: VIP ağırla (masraf, sonra çok müşteri) / fotoğrafını gazeteye sızdır (müşteri ve ısı artar) / normal davran."],
+["6.6", "Müşteri borçla oynamak istiyor", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nParası biten müşteri senet imzalamak ister.\nSiz: Kabul et (sonra tahsil edersiniz ya da edemezsiniz) / reddet."],
+["6.7", "Turist kafilesi", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nKapıya bir otobüs turist gelir.\nSiz: Grup indirimi yap / ev avantajını yükselt (bugün çok para, sonra itibar düşer).\nDeğişen: İtibar 50 hedefi kalktı, o yüzden 2. mekânla birlikte açılsın."],
+"7. Yeraltı ve borç (4 olay)",
+["7.1", "Harç isteyen çete", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan (benzeri oyunda var)\nMahallenin çetesi pay ister.\nSiz: Öde / pazarlık et / diren (fedai gerekir).\nDeğişen: Pazarlık Karizma puanına bağlıydı, artık itibara bağlı olsun."],
+["7.2", "Tefecinin adamları kapıda", "Olsun|Olmasın", 0, "Karar kartı, borç gecikince (benzeri oyunda var)\nRıza'nın adamları parayı ister.\nSiz: Öde / süre iste (faiz artar) / fedaiyle karşıla (kavga)."],
+["7.3", "Kara para aklama teklifi", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nBirisi kasanızdan para geçirmek ister.\nSiz: Kabul et (çok para, ısı çok artar, güven düşer) / reddet."],
+["7.4", "Çalıntı slot makineleri", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nYarı fiyatına, belgesiz makineler.\nSiz: Al (polis gelebilir) / reddet."],
+"8. Rakipler (6 olay)",
+["8.1", "Rakip fiyat indirdi", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nRakip mekân müşteri çekmek için ucuzlar.\nSiz: Sen de indir / reklam ver / sabotaj yap."],
+["8.2", "Rakip “orası hileli” diyor", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nHakkınızda yalan söylenti yayılır.\nSiz: Gazeteye ilan ver / karşı söylenti çıkar / görmezden gel."],
+["8.3", "Rakip en iyi krupiyeni istiyor", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nRakip, çalışanınıza daha çok para teklif eder.\nSiz: Karşı teklif yap / bırak gitsin / tehdit et (ısı artar)."],
+["8.4", "Haftanın iddiası (ek)", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nRakip patron telefon eder: “Bu hafta kim daha çok kazanacak?”\nSiz: Kabul et (kazanan para ve itibar alır) / geç.\nEk: Dökümanda yok, benim önerim. Rekabet her hafta hissedilsin diye."],
+["8.5", "Rakip müşterini çekiyor (ek)", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nLiman Kahvesi bedava çay dağıtıyor.\nSiz: Sen de ikram et / görmezden gel (o gece müşteri azalır).\nEk: Dökümanda yok, benim önerim. Dökümandaki rakip olaylarının hepsi 2. mekânda başlıyor."],
+["8.6", "Rakibi polis bastı (ek)", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nRakibin müşterileri size yönelir ama polis de semttedir.\nSiz: Kapıyı aç (çok müşteri, ısı artar) / bu gece sakin çalış.\nEk: Dökümanda yok, benim önerim."],
+"9. Şehir ve fırsatlar (6 olay)",
+["9.1", "Derbi gecesi", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan (benzeri oyunda var)\nHerkes maçı izliyor, müşteri azalır.\nSiz: Dev ekran kirala (müşteri normale döner) / boş geceye razı ol."],
+["9.2", "Gazeteci soru soruyor", "Olsun|Olmasın", 0, "Karar kartı, 2. mekândan\nBir muhabir mekânı merak eder.\nSiz: Röportaj ver (müşteri ve ısı artar) / sustur / kapıyı göster."],
+["9.3", "Kara Necmi'nin dersi", "Olsun|Olmasın", 0, "Karar kartı, 1. mekândan\nNecmi para karşılığı bir şey öğretir.\nSiz: Öde / reddet.\nDeğişen: Yetenek puanı yerine, seçtiğiniz bir çalışanın yeteneği +1 olsun."],
+["9.4", "Bayram ve yılbaşı gecesi", "Olsun|Olmasın", 0, "Karar kartı, her mekânda\nMüşteri iki katına çıkar, personel ek ücret ister.\nSiz: Öde / ödeme (sadakat düşer)."],
+["9.5", "Mezat", "Olsun|Olmasın", 1, "Karar kartı, 2. mekândan\nEski bir kumarhanenin lüks eşyaları satılıyor.\nSiz: Açık artırmaya gir / geç.\nÖnermiyorum: Lüks eşya istemediniz. Ayrıca yalnız bu olay için bir açık artırma ekranı gerekiyor."],
+["9.6", "Yeni otel turist getiriyor", "Olsun|Olmasın", 0, "Karar kartı, 3. mekânda\nYakına büyük bir otel açılır.\nSiz: Otelle anlaş (komisyon) / ücretsiz servis koy."],
+"Son olarak",
+["N", "Dökümanda olmayan, eklemek istediğiniz bir olay var mı?"]];
+var KEY="karar-formu-216-3",Q=DATA.filter(Array.isArray),st={pick:{},text:{}},ok=true,temp=!/^(file|https?):$/.test(location.protocol);
+function el(id){return document.getElementById(id)}
+function make(tag,parent,text){var e=document.createElement(tag);if(text)e.textContent=text;parent.appendChild(e);return e}
+try{var old=JSON.parse(localStorage.getItem(KEY));if(old&&old.pick&&old.text)st=old}catch(e){}
+function has(n){return n in st.pick||!!(st.text[n]||"").trim()}
+function opts(q){return q[2]?q[2].split("|"):[]}
+function result(){
+  var lines=[],empty=[];
+  Q.forEach(function(q){var n=q[0],t=(st.text[n]||"").trim(),a=[];
+    if(n in st.pick)a.push("ABC"[st.pick[n]]+") "+opts(q)[st.pick[n]]);
+    if(t)a.push((q[2]?"Bizim notumuz: ":"")+t);
+    if(a.length)lines.push(n+". "+q[1]+"\n   "+a.join("\n   "));else empty.push(n)});
+  return "KARARLARIMIZ 3\n\n"+(lines.join("\n")||"Henüz cevap yok.")+(empty.length?"\n\nBoş kalanlar: "+empty.join(", "):"");
+}
+function show(){
+  document.querySelectorAll("button[data-n]").forEach(function(b){b.setAttribute("aria-pressed",String(st.pick[b.dataset.n]===Number(b.dataset.i)))});
+  el("count").textContent=Q.filter(function(q){return has(q[0])}).length+" / "+Q.length+" soru cevaplandı";
+  el("out").value=result();
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(st));ok=true}catch(e){ok=false}
+  el("save").className=ok&&!temp?"":"bad";
+  el("save").textContent=ok&&temp?"Bu bir önizleme: sekme kapanınca cevaplar silinir. KARAR_FORMU_3.html dosyasını tarayıcınızda açın.":ok?"Kaydedildi "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"Tarayıcı kaydetmeye izin vermiyor. Kapatmadan önce cevapları kopyalayın.";
+  show();
+}
+DATA.forEach(function(q){
+  if(!Array.isArray(q)){make("h2",el("list"),q);return}
+  var n=q[0],f=make("fieldset",el("list"));make("legend",f,n+". "+q[1]);if(q[4])make("p",f,q[4]).className="desc";
+  if(q[2]){var o=make("div",f);o.className="opts";opts(q).forEach(function(t,i){
+    var b=make("button",o,"ABC"[i]+") "+t);b.type="button";b.dataset.n=n;b.dataset.i=i;if(i===q[3])make("small",b,"öneri");
+    b.addEventListener("click",function(){if(st.pick[n]===i)delete st.pick[n];else st.pick[n]=i;save()})})}
+  var t=make("textarea",f);t.rows=q[2]?1:2;t.placeholder=q[2]?"Kendi cevabınız ya da notunuz":"Cevabınız";t.setAttribute("aria-label",n+". soruya kendi cevabınız");t.value=st.text[n]||"";
+  t.addEventListener("input",function(){st.text[n]=t.value;save()});
+});
+el("fill").addEventListener("click",function(){var c=0;Q.forEach(function(q){if(q[2]&&!has(q[0])){st.pick[q[0]]=q[3];c++}});save();el("msg").textContent=c?c+" soruya öneri seçildi.":"Şıklı soruların hepsi zaten cevaplı."});
+el("copy").addEventListener("click",function(){
+  function done(y){el("msg").textContent=y?"Kopyalandı. Sohbete yapıştırıp gönderin.":"Kopyalanamadı. Aşağıdaki metni seçip elle kopyalayın."}
+  function hand(){el("out").select();var y=false;try{y=document.execCommand("copy")}catch(e){}done(y)}
+  if(navigator.clipboard)navigator.clipboard.writeText(result()).then(function(){done(true)},hand);else hand();
+});
+el("file").addEventListener("click",function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([result()],{type:"text/plain;charset=utf-8"}));a.download="kararlarimiz-3.txt";a.click();el("msg").textContent="kararlarimiz-3.txt indirildi."});
+if(temp)save();else show();if(!temp&&(Object.keys(st.pick).length||Object.keys(st.text).length))el("save").textContent="Önceki cevaplarınız yüklendi";
+})();
+</script>
+</body>
+</html>
