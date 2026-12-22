@@ -207,6 +207,13 @@ namespace HouseEdge.UI
         /// </summary>
         public void WalkTo(Vector3 target)
         {
+            WalkPath(new[] { target });
+        }
+
+        /// <summary>M13-QA-09: ara noktalardan geçerek son noktaya yürür (engelleri dolaşır).</summary>
+        public void WalkPath(Vector3[] points)
+        {
+            if (points == null || points.Length == 0) return;
             if (_exiting || _arrivedAtDoor) return;
             IsSeated = false;
             _sitActive = false;
@@ -217,7 +224,8 @@ namespace HouseEdge.UI
             Vector3 start = _feet;
             _walkToActive = false;
             _fadeFromStart = false;
-            if (Vector3.Distance(start, target) <= 0.02f)
+            Vector3 target = points[points.Length - 1];
+            if (points.Length == 1 && Vector3.Distance(start, target) <= 0.02f)
             {
                 _feet = target;
                 _route = null;
@@ -228,15 +236,16 @@ namespace HouseEdge.UI
                 ApplyPose(1f, 1f, 0f, 0f, 1f);
                 return;
             }
-            _route = new IsoWorldPosition[2];
+            _route = new IsoWorldPosition[points.Length + 1];
             _route[0] = new IsoWorldPosition(start.x - _origin.x, start.y - _origin.y);
-            _route[1] = new IsoWorldPosition(target.x - _origin.x, target.y - _origin.y);
+            for (int i = 0; i < points.Length; i++)
+                _route[i + 1] = new IsoWorldPosition(points[i].x - _origin.x, points[i].y - _origin.y);
             _next = 1;
             _walkToActive = true;
             _moving = true;
             _inboundHadPath = false;
             _walkTime = 0f;
-            UpdateFlip(start, target);
+            UpdateFlip(start, points[0]);
             ApplyPose(1f, 1f, 0f, 0f, 1f);
         }
 

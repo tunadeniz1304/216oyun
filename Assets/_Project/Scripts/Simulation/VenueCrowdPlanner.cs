@@ -180,6 +180,57 @@ namespace HouseEdge.Simulation
         public int SortingOrder;
     }
 
+    /// <summary>
+    /// M13-QA-09: ambient misafirin yürüyebildiği hücreler (eşya, dekor, engel ve
+    /// duvar hücreleri hariç). Yol müşteri rotalarıyla aynı 4 komşulu taramadan çıkar.
+    /// </summary>
+    public sealed class VenueWalkGrid
+    {
+        private readonly HashSet<(int, int)> _free;
+
+        internal VenueWalkGrid(HashSet<(int, int)> free)
+        {
+            _free = free;
+        }
+
+        public bool IsFree(int gridX, int gridY)
+        {
+            return _free.Contains((gridX, gridY));
+        }
+
+        /// <summary>
+        /// Hücre merkezlerinden geçen yol (oda köküne göre); son nokta hedefin kendisidir,
+        /// başlangıç noktası listede yoktur. Hedefe serbest hücrelerden ulaşılamıyorsa null.
+        /// </summary>
+        public IsoWorldPosition[] FindPath(float fromX, float fromY, float toX, float toY)
+        {
+            var start = CellAt(fromX, fromY);
+            var goal = CellAt(toX, toY);
+            if (!_free.Contains(start) || !_free.Contains(goal)) return null;
+            var free = new HashSet<(int, int)>(_free);
+            var previous = new Dictionary<(int, int), (int x, int y)>();
+            VenueCrowdPlanner.FloodFrom(start, free, previous);
+            if (!previous.ContainsKey(goal)) return null;
+            var points = new List<IsoWorldPosition> { new IsoWorldPosition(toX, toY) };
+            var cell = goal;
+            while (true)
+            {
+                points.Add(IsometricGridMath.GridCellCenterToWorld(cell.x, cell.y));
+                var back = previous[cell];
+                if (back == cell) break;
+                cell = back;
+            }
+            points.Reverse();
+            return points.ToArray();
+        }
+
+        private static (int x, int y) CellAt(float worldX, float worldY)
+        {
+            IsometricGridMath.WorldToGrid(worldX, worldY, out float x, out float y);
+            return ((int)Math.Round(x), (int)Math.Round(y));
+        }
+    }
+
     /// <summary>Görsel müşterinin koltuk ataması (oda köküne göre dünya konumu).</summary>
     public class VenueCustomerAssignment
     {
@@ -1189,24 +1240,7 @@ namespace HouseEdge.Simulation
                 if (Occupied.Contains(door)) return;
                 var free = FreeCells();
 
-                var queue = new Queue<(int x, int y)>();
-                queue.Enqueue(door);
-                _previous.Add(door, door);
-                while (queue.Count > 0)
-                {
-                    var cell = queue.Dequeue();
-                    Visit((cell.x, cell.y + 1));
-                    Visit((cell.x + 1, cell.y));
-                    Visit((cell.x - 1, cell.y));
-                    Visit((cell.x, cell.y - 1));
-
-                    void Visit((int, int) next)
-                    {
-                        if (!free.Remove(next)) return;
-                        _previous.Add(next, cell);
-                        queue.Enqueue(next);
-                    }
-                }
+                FloodFrom(door, free, _previous);
 
                 // Önce aktif masalar. Oturma yayı için en yakın erişilebilir
                 // hücreyi seç; aynı hücre ikinci bir masaya da verilemez.
@@ -1277,6 +1311,43 @@ namespace HouseEdge.Simulation
                     points.Insert(0, OpeningThreshold(_mainDoor));
                 return points.ToArray();
             }
+        }
+
+        /// <summary>
+        /// Başlangıçtan serbest hücrelere genişlik öncelikli tarama; yalnız ortak
+        /// kenardan geçer. <paramref name="previous"/> her hücrenin öncülünü tutar,
+        /// gezilen hücreler <paramref name="free"/> kümesinden düşer.
+        /// </summary>
+        internal static void FloodFrom((int x, int y) start, HashSet<(int, int)> free,
+            Dictionary<(int, int), (int x, int y)> previous)
+        {
+            var queue = new Queue<(int x, int y)>();
+            queue.Enqueue(start);
+            previous.Add(start, start);
+            free.Remove(start);
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                Visit((cell.x, cell.y + 1));
+                Visit((cell.x + 1, cell.y));
+                Visit((cell.x - 1, cell.y));
+                Visit((cell.x, cell.y - 1));
+
+                void Visit((int, int) next)
+                {
+                    if (!free.Remove(next)) return;
+                    previous.Add(next, cell);
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        /// <summary>M13-QA-09: ambient gezinmenin yol ızgarası (BuildAmbientWanderTargets ile aynı zemin).</summary>
+        public static VenueWalkGrid BuildAmbientWalkGrid(VenueNightSnapshot snapshot, VenueTier tier)
+        {
+            var floor = BuildFloorGeometry(snapshot?.Venue, VenueLayoutDefaults.NormalizeTier(tier),
+                BuildSlots(snapshot));
+            return new VenueWalkGrid(floor.FreeCells());
         }
 
         /// <summary>Çıkışta ardışık iki müşterinin kapıya kalan yolu arasındaki en küçük fark (wu).</summary>
