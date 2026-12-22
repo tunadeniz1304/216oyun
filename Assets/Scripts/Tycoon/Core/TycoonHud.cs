@@ -36,6 +36,8 @@ namespace Casino.Tycoon
         {
             var p = Box("panel he-panel", slot == Slot.Right ? right : bottom, true); p.name = name; if (uss != null) AddStyle(p, uss); timed.Add((p, when)); ShowTimed(); return p;
         }
+        /// Panelle işin bitti, kaldır.
+        public void Drop(VisualElement p) { timed.RemoveAll(t => t.e == p); p.RemoveFromHierarchy(); }
         /// Sol menüye düğme ekler: hud.MenuButton(Ico.People, "Staff", OpenStaff)
         public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day) { var b = Hud.Btn(icon, text, act, null, "he-menu"); menu.Add(b); timed.Add((b, when)); ShowTimed(); return b; }
 

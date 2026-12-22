@@ -152,6 +152,8 @@ namespace Casino.Tycoon
         public float? PriceOf(ItemData d) { foreach (var s in Systems) if (s.PriceOf(d) is { } p) return p; return null; }
         public int TierOf(ItemDef d) { foreach (var s in Systems) if (s.TierOf(d) is { } t) return t; return 1; }
         public int? Guests() { foreach (var s in Systems) if (s.Guests() is { } n) return n; return null; }
+        public string OutOfUse(ItemData d) { foreach (var s in Systems) if (s.OutOfUse(d) is { } why) return why; return null; }
+        public int? DealerSkill(ItemData d) { foreach (var s in Systems) if (s.DealerSkill(d) is { } n) return n; return null; }
 
         /// Bu geceye özel zar. Aynı kayıt, aynı gece ve aynı ad hep aynı sonucu verir; bir kere al ve elinde tut.
         public System.Random Dice(string name) { uint h = 2166136261; foreach (char c in $"{Core.seed}/{Night}/{name}") h = (h ^ c) * 16777619; return new System.Random((int)(h & 0x7fffffff)); }

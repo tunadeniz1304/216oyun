@@ -27,7 +27,7 @@ namespace Casino.Tycoon
             Row(p, "Cash", $"{Lang.Money(r.Start(Stat.Cash))}  →  {Lang.Money(r.End(Stat.Cash))}", "he-sum");
             foreach (var (s, name) in new[] { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Satisfaction"), (Stat.Trust, "Customer trust") })
             {
-                if (r.Total(s) == 0) continue; Row(p, name, $"{r.Start(s):0}  →  {r.End(s):0}"); var why = r.lines.Where(l => l.stat == s).OrderByDescending(l => Mathf.Abs(l.amount)).Take(3).Select(l => $"{l.why} {l.amount:+0.#;-0.#}"); p.Add(Hud.Text(string.Join(", ", why), "he-why"));
+                if (r.Total(s) == 0) continue; Row(p, name, $"{r.Start(s):0}  →  {r.End(s):0}"); var why = r.lines.Where(l => l.stat == s).OrderByDescending(l => Mathf.Abs(l.amount)).Take(3).Select(l => l.why + " " + l.amount.ToString("+0.#;-0.#", System.Globalization.CultureInfo.InvariantCulture)); p.Add(Hud.Text(string.Join(", ", why), "he-why"));
             }
             Buttons(p).Add(Hud.Btn(Ico.Next, "Next day", G.NextDay, null, "on"));
         }
