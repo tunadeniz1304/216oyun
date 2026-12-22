@@ -7,7 +7,7 @@ namespace Casino
     /// Oyundaki bütün eşyaların listesi. Yeni eşya eklemek = buraya bir satır + Shapes'e bir model.
     public static class Catalog
     {
-        public static readonly string[] Categories = { "Masalar", "Makineler", "Oturma", "Bar ve Kasa", "Sahne", "Dekor", "Duvar Süsü", "Bölmeler" };
+        public static readonly string[] Categories = { "Masalar", "Makineler", "Oturma", "Bar ve Kasa", "Sahne", "Dekor", "Duvar Süsü", "Bölmeler", "Donanım" };
 
         static Dim Len(float a, float b, float s, float d, string l = "Uzunluk") => new(l, a, b, s, d);
         static Dim Wid(float a, float b, float s, float d, string l = "Genişlik") => new(l, a, b, s, d);
@@ -17,7 +17,7 @@ namespace Casino
         static Swatch Fr(int d = 0, string l = "Çerçeve") => new(l, Palette.Frames, d);
         static readonly string[] SeatStyles = { "Tabure", "Sandalye" };
 
-        public static readonly List<ItemDef> All = new()
+        static readonly List<ItemDef> items = new()
         {
             new() { key="roulette", name="Rulet Masası", cat="Masalar", len=Len(2.2f,4.4f,.2f,2.8f), wid=Wid(1.1f,1.8f,.1f,1.3f), a=Felt(), b=Wood(), seatsAdjustable=true, variantLabel="Oturma", variants=SeatStyles, build=Shapes.Roulette },
             new() { key="blackjack", name="Blackjack Masası", cat="Masalar", len=Len(1.6f,3.4f,.2f,2.2f), wid=Wid(1.1f,1.7f,.1f,1.3f), a=Felt(), b=Wood(), seatsAdjustable=true, variantLabel="Oturma", variants=SeatStyles, build=Shapes.Blackjack },
@@ -72,9 +72,26 @@ namespace Casino
             new() { key="wall", name="Ara Duvar", cat="Bölmeler", partition=true, len=Len(.5f,14f,.5f,3f), a=new("Duvar",Palette.Walls), b=Wood(), build=Shapes.Partition },
             new() { key="glass", name="Cam Bölme", cat="Bölmeler", partition=true, len=Len(.5f,14f,.5f,3f), b=Fr(), build=Shapes.GlassWall },
             new() { key="arch", name="Geçit", cat="Bölmeler", partition=true, len=Len(1.5f,5f,.5f,2f), a=new("Duvar",Palette.Walls), b=Wood(), build=Shapes.Arch },
+
+            // House Edge ile gelenler. Yenisi hep sona eklenir, seçenek sırası değişmez: kayıtlar sıra numarası tutar.
+            new() { key="aircon", name="Klima", cat="Donanım", houseEdge=true, wall=true, hDef=2.35f, len=Len(.8f,1.6f,.1f,1.1f), a=new("Gövde",new[]{Pal.White,Pal.Cream,Pal.LightGray,Pal.Charcoal}), build=Shapes.AirConditioner },
+            new() { key="camera", name="Güvenlik Kamerası", cat="Donanım", houseEdge=true, wall=true, hDef=2.55f, a=new("Gövde",new[]{Pal.White,Pal.LightGray,Pal.Charcoal,Pal.Black}), variantLabel="Yön", variants=new[]{"Düz","Sola","Sağa"}, build=Shapes.SecurityCamera },
+            new() { key="payphone", name="Jetonlu Telefon", cat="Donanım", houseEdge=true, wall=true, hDef=1.2f, a=new("Gövde",new[]{Pal.Orange,Pal.Yellow,Pal.Blue,Pal.Red,Pal.Charcoal}), build=Shapes.Payphone },
+            new() { key="wc", name="Lavabo ve WC", cat="Donanım", houseEdge=true, a=new("Fayans",new[]{Pal.Teal,Pal.WallBlush,Pal.Navy,Pal.GreenDark,Pal.White}), variantLabel="Tür", variants=new[]{"Lavabo","Klozet"}, build=Shapes.Washroom },
+            new() { key="coats", name="Vestiyer", cat="Donanım", houseEdge=true, len=Len(1f,3f,.2f,1.6f), b=Wood(), build=Shapes.CoatCheck },
+            new() { key="register", name="Yazar Kasa", cat="Bar ve Kasa", houseEdge=true, a=new("Gövde",new[]{Pal.Cream,Pal.RedDark,Pal.Navy,Pal.GreenDark,Pal.Charcoal}), b=Wood(), build=Shapes.CashRegister },
+            new() { key="chandelier", name="Avize", cat="Dekor", houseEdge=true, flat=true, len=new Dim("Yükseklik",1.5f,2.1f,.1f,1.8f), a=new("Işık",Palette.Glows), b=Fr(), build=Shapes.Chandelier },
+            new() { key="jukebox", name="Müzik Kutusu", cat="Dekor", houseEdge=true, a=new("Işık",Palette.Glows,2), b=Wood(3), build=Shapes.Jukebox },
+            new() { key="radio", name="Kasetli Radyo", cat="Dekor", houseEdge=true, a=new("Gövde",new[]{Pal.Charcoal,Pal.LightGray,Pal.Red,Pal.Blue,Pal.Yellow}), b=Wood(1), build=Shapes.CassetteRadio },
         };
 
-        static readonly Dictionary<string, ItemDef> map = All.ToDictionary(d => d.key);
+        /// 7 Gece, Arka Oda ve Serbest Mod yalnız kendi eşyalarını görür: onların listesi ve fiyatları değişmedi.
+        static readonly List<ItemDef> old = items.FindAll(d => !d.houseEdge);
+        static bool OldMode => !GameMode.HouseEdge && (GameMode.OldMenu || Story.On);
+        /// O an açık olan oyunun eşyaları.
+        public static List<ItemDef> All => OldMode ? old : items;
+
+        static readonly Dictionary<string, ItemDef> map = items.ToDictionary(d => d.key);
         public static ItemDef Get(string key) => map.TryGetValue(key, out var d) ? d : null;
 
         static readonly Dictionary<string, Built> cache = new();
