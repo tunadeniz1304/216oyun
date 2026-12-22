@@ -223,9 +223,10 @@ namespace HouseEdge.UI
         private const int MaxPooledCoins = CoinFlyPlan.MaxSliceCoins;
         // Masa sprite'ının üstü: ayak izi merkezinden dünya birimi (TableLifeFx etiketiyle aynı yer).
         private const float TableTopOffsetY = 0.38f;
-        private static readonly Vector2 GainLabelSize = new Vector2(132f, 44f);
-        private const float GainLabelFontSize = 26f;
-        private const float GainPlateAlpha = 0.85f;
+        // Plaka kenara doğru sönen bir leke: yazının (~64x26 px) arkası koyu kalsın diye geniş.
+        private static readonly Vector2 GainLabelSize = new Vector2(210f, 92f);
+        private const float GainLabelFontSize = 28f;
+        private const float GainPlateAlpha = 1f;
         private static readonly Color GainLabelColor = new Color(0.62f, 0.95f, 0.68f, 1f);
 
         private sealed class Coin
