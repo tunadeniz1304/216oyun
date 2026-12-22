@@ -200,8 +200,19 @@ namespace Casino.Tycoon
 
         // ---------- akış ----------
         public override void DayStart() => PlanDay();
-        public override void NightStart() => PlanNight();
-        public override void Tick(float dt) => TickCards();
+        public override void NightStart()
+        {
+            PlanNight();
+            PlanInstants();
+        }
+
+        public override void Tick(float dt)
+        {
+            TickCards();
+            TickInstants(dt);
+        }
+
+        public override void MovedIn() => ClearInstants();
 
         public override string WhyClosed() =>
             Data.waiting.Count > 0 || Card != null && G.Phase == Phase.Day ? "Answer the card first" : null;
@@ -209,6 +220,7 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             planned.Clear();
+            ClearInstants(); // kalan anlık olaylar cezasız kalkar
             Drop();
             foreach (var e in events) e.NightEnd(report);
         }

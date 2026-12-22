@@ -53,4 +53,33 @@ namespace Casino.Tycoon
 
         public abstract Outcome Choose(string key);
     }
+
+    /// Gece salonda ikonla duran, süresi dolmadan bakılması gereken olay.
+    public abstract class InstantEvent : GameEvent
+    {
+        static readonly Role[] none = new Role[0];
+
+        public abstract Ico Icon { get; }
+        /// Bu süre bakılmazsa kaçar.
+        public virtual float Seconds => 20;
+        /// Gece başına gelme ihtimali (0-1). 0: yalnız başka bir sistem başlatır.
+        public virtual float Chance => 0;
+
+        /// Bu işi yapabilecek personel, sırayla denenir.
+        public virtual Role[] Helpers => none;
+        /// Uygun personel tıklanmadan kendisi gider.
+        public virtual bool Alone => true;
+        public virtual Act Work => Act.Idle;
+        public virtual float WorkSeconds => 2;
+        /// Tıklayınca ödenir; personel kendisi yaparsa bedel yoktur.
+        public virtual int Cost(Live e) => 0;
+
+        /// Bakılmazsa aynı yerde başlayan anlık olay ("1.2") ya da açılan kart ("1.3").
+        public virtual string GrowsInto => null;
+
+        /// e.agent, e.item ya da e.spot'u doldurur; false: yer yok. Büyüyerek geldiyse zaten doludur.
+        public virtual bool Place(Live e) => true;
+        public virtual void Solved(Live e) { }
+        public virtual void Missed(Live e) { }
+    }
 }
