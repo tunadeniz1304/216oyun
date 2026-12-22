@@ -119,13 +119,36 @@ namespace Casino.Tests
         {
             var g = Day(out var s);
             var slot = Put(g, "slot", 1); Assert.IsFalse(Staff.NeedsDealer(slot));
-            foreach (var type in new[] { "roulette", "blackjack", "poker", "hilo", "barbut", "fortune" }) Assert.IsTrue(Staff.NeedsDealer(Catalog.Get(type).NewData()), type);
+            foreach (var type in new[] { "roulette", "blackjack", "hilo", "barbut" }) Assert.IsTrue(Staff.NeedsDealer(Catalog.Get(type).NewData()), type);
+            Assert.IsFalse(Staff.NeedsDealer(Catalog.Get("fortune").NewData()), "çarkın başında kimse durmaz");
             var table = Put(g, "blackjack", 2);
-            Assert.AreEqual("No dealer at this table", s.TableClosed(table)); Assert.IsNull(s.TableClosed(slot));
+            Assert.AreEqual("No dealer", g.OutOfUse(table)); Assert.IsNull(g.OutOfUse(slot));
             Assert.IsNull(s.WhyClosed(), "slot açık, gece açılır");
             g.Venue.hall.items.Remove(slot);
             Assert.AreEqual("Assign a dealer to a table", s.WhyClosed()); Assert.IsFalse(g.OpenNight());
-            s.Assign(s.All[0], 2); Assert.IsNull(s.TableClosed(table)); Assert.IsNull(s.WhyClosed());
+            s.Assign(s.All[0], 2); Assert.IsNull(g.OutOfUse(table)); Assert.IsNull(s.WhyClosed());
+        }
+
+        [Test] public void The_night_uses_our_dealers_and_bartender()
+        {
+            var g = Day(out var s, new NightShift()); g.Core.seed = 3;
+            Put(g, "hilo", 1); Put(g, "barbut", 2); Put(g, "bar", 3);
+            var pro = s.Hire(Role.Dealer, 0); s.AddSkill(pro, 5); s.Assign(pro, 2);
+            Assert.AreEqual("No bartender", g.OutOfUse(g.Venue.hall.items[2])); Assert.IsFalse(g.Find<NightShift>().Plan().bar);
+            s.Hire(Role.Bartender, 0); Assert.IsTrue(g.Find<NightShift>().Plan().bar);
+            Make.PlayNight(g);
+            var tables = g.Find<NightShift>().Sim.Plan.tables;
+            Assert.AreEqual(0, tables.Single(t => t.id == 1).hands, "krupiyesiz masa"); Assert.Greater(tables.Single(t => t.id == 2).hands, 0);
+            Assert.AreEqual(5, tables.Single(t => t.id == 2).skill);
+        }
+
+        [Test] public void Firing_the_dealer_at_night_closes_the_table()
+        {
+            var g = Day(out var s, new NightShift()); g.Core.seed = 3; Put(g, "hilo", 1); s.Assign(s.All[0], 1); g.OpenNight();
+            void Run(float seconds) { for (float t = 0; t < seconds; t += .05f) g.Tick(.05f); }
+            Run(20); var table = g.Find<NightShift>().Sim.Plan.tables[0]; Assert.Greater(table.hands, 0);
+            s.Fire(s.All[0]); Run(1.5f); int hands = table.hands;
+            Run(10); Assert.IsFalse(table.open); Assert.AreEqual(hands, table.hands);
         }
 
         [Test] public void Firing_the_only_dealer_does_not_lock_a_broke_player()

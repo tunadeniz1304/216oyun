@@ -187,13 +187,6 @@ namespace Casino.Tycoon
             return list;
         }
 
-        /// Eşya adları henüz Türkçe (dükkânın işi); burada kısa İngilizcesi.
-        static string TypeName(string type) => type switch
-        {
-            "roulette" => "Roulette", "blackjack" => "Blackjack", "poker" => "Poker",
-            "hilo" => "Hi-Lo", "barbut" => "Barbut", _ => "Wheel"
-        };
-
         /// "Blackjack 2"; masa yoksa null.
         string TableName(int id)
         {
@@ -201,7 +194,7 @@ namespace Casino.Tycoon
             var d = tables.Find(t => t.id == id);
             if (d == null) return null;
             var same = tables.FindAll(t => t.type == d.type);
-            string name = TypeName(d.type);
+            string name = HouseEdge.Of(d.type).name; // eşya adları henüz Türkçe
             return same.Count > 1 ? $"{name} {same.IndexOf(d) + 1}" : name;
         }
 
@@ -256,6 +249,12 @@ namespace Casino.Tycoon
         // ---------- masanın paneli ----------
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
+            if (d.id != 0 && d.type == "bar" && S.OutOfUse(d) is { } why)
+            {
+                var note = Hud.Text("Closed: " + why.ToLowerInvariant(), "staff-seat-closed");
+                note.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Staff"));
+                panel.Insert(Mathf.Min(1, panel.childCount), note);
+            }
             if (d.id == 0 || !Staff.NeedsDealer(d)) return;
             sectionItem = d;
             picking = false;
@@ -295,7 +294,7 @@ namespace Casino.Tycoon
         // ---------- gece ve deneme ----------
         public override bool Clicked(PlacedItem item)
         {
-            if (S.TableClosed(item.data) is not { } why) return false;
+            if (S.OutOfUse(item.data) is not { } why) return false;
             Sfx.Play("no");
             Hud.I.Toast(why);
             return true;

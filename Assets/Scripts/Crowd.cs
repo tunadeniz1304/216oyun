@@ -39,7 +39,7 @@ namespace Casino
             if (!inside || r is Role.Waiter or Role.Guard) return; var s = r == Role.Guest ? Random.value < .7f ? PickSeat(a) : null : PickPost(r); if (s != null) a.StartAt(s);
         }
         /// House Edge: krupiyesi olmayan masa kapalıdır, koltuğu verilmez.
-        static bool Closed(PlacedItem it) => GameMode.HouseEdge && Tycoon.Game.I.Find<Tycoon.Staff>()?.TableClosed(it.data) != null;
+        static bool Closed(PlacedItem it) => GameMode.HouseEdge && Tycoon.Game.I.Find<Tycoon.Staff>()?.OutOfUse(it.data) != null;
         /// Hikâye karakteri kapıdan girer.
         public Agent Send(Role r, Look? look = null) { Spawn(r, false, look); return all[^1]; }
         public Seat FreeSeat(string type) { foreach (var it in W.items.Values) if (it.data.type == type && !Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) return s; return null; }

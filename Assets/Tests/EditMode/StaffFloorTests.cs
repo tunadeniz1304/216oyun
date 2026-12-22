@@ -98,6 +98,14 @@ namespace Casino.Tests
             Assert.IsNull(a.seat); Assert.IsNull(DealerSeat(second).user);
         }
 
+        [Test] public void Idle_dealers_wait_apart()
+        {
+            for (int i = 0; i < 5; i++) staff.Hire(Role.Dealer, 0);
+            StaffFloor.Sync(true); Run(25);
+            var spots = crowd.all.Select(a => a.Pos).ToArray(); Assert.AreEqual(6, spots.Length);
+            for (int i = 0; i < spots.Length; i++) for (int j = 0; j < i; j++) Assert.Greater((spots[i] - spots[j]).magnitude, .3f, $"{i} ve {j}");
+        }
+
         [Test] public void Guests_are_not_given_seats_at_a_closed_table()
         {
             var table = Put("blackjack", 1, -2, 2); Put("slot", 2, 3, -3);

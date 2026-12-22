@@ -209,18 +209,15 @@ namespace Casino.Tycoon
         public Worker DealerOf(int itemId) => itemId == 0 ? null : Data.workers.Find(w => w.Role == Role.Dealer && w.table == itemId);
 
         // ---------- masalar ----------
-        static readonly Dictionary<string, bool> dealerSeat = new();
+        /// Krupiyesiz açılmayan masa mı? Hangi oyunların krupiye istediğini hesap tablosu söyler.
+        public static bool NeedsDealer(ItemData d) => HouseEdge.NeedsDealer(d.type);
 
-        /// Krupiye koltuğu olan oyun masası mı?
-        public static bool NeedsDealer(ItemData d)
-        {
-            if (!Economy.IsGame(d)) return false;
-            if (!dealerSeat.TryGetValue(d.type, out bool needs)) dealerSeat[d.type] = needs = Catalog.Build(d).seats.Exists(s => s.kind == SeatKind.Dealer);
-            return needs;
-        }
+        /// Eşya neden kapalı? null: çalışıyor. Gece hesabı da bunu okur.
+        public override string OutOfUse(ItemData d) =>
+            NeedsDealer(d) && DealerOf(d.id) == null ? "No dealer" :
+            d.type == "bar" && !Has(Role.Bartender) ? "No bartender" : null;
 
-        /// null: masa açık.
-        public string TableClosed(ItemData d) => NeedsDealer(d) && DealerOf(d.id) == null ? "No dealer at this table" : null;
+        public override int? DealerSkill(ItemData d) => NeedsDealer(d) ? DealerOf(d.id)?.skill : null;
 
         public override string WhyClosed()
         {
@@ -229,8 +226,8 @@ namespace Casino.Tycoon
             bool closed = false;
             foreach (var i in hall.items)
             {
-                if (!Economy.IsGame(i)) continue;
-                if (TableClosed(i) == null) return null; // açık masa ya da slot var
+                if (HouseEdge.Of(i.type) == null) continue;
+                if (OutOfUse(i) == null) return null; // açık masa ya da slot var
                 closed = true;
             }
             return closed ? "Assign a dealer to a table" : null;

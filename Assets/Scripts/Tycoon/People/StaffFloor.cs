@@ -143,11 +143,11 @@ namespace Casino.Tycoon
                 case Role.Singer:
                     var seat = SeatFor(s, a);
                     if (seat != null) { if (!a.GoToSeat(seat)) a.Halt(Act.Idle, 2); }
-                    else if (a.worker.Role == Role.Dealer) ByTheDoor(a, a.worker.id % 4, Act.Look, Random(3, 6));
+                    else if (a.worker.Role == Role.Dealer) ByTheDoor(a, Place(s, a), Act.Look, Random(3, 6));
                     else Stroll(a, Act.Look, 3, 8);
                     return true;
                 case Role.Doorman:
-                    ByTheDoor(a, -1 - a.worker.id % 2, Act.Post, Random(8, 14));
+                    ByTheDoor(a, -1 - Place(s, a) % 2, Act.Post, Random(8, 14));
                     return true;
                 case Role.Janitor:
                     Stroll(a, Act.Sweep, 3, 6);
@@ -160,11 +160,23 @@ namespace Casino.Tycoon
 
         static float Random(float min, float max) => UnityEngine.Random.Range(min, max);
 
-        /// Kapının içinde yan yana bekleme yerleri; eksi numara kapının öbür yanı.
+        /// Aynı işi yapıp masası olmayanlar arasında kaçıncı? Kimse kimsenin üstünde beklemesin.
+        static int Place(Staff s, Agent a)
+        {
+            int n = 0;
+            foreach (var w in s.All)
+            {
+                if (w == a.worker) break;
+                if (w.Role == a.worker.Role && w.table == 0) n++;
+            }
+            return n;
+        }
+
+        /// Kapının içinde yan yana bekleme yerleri, dörtten sonrası arka sıraya; eksi numara kapının öbür yanı.
         static void ByTheDoor(Agent a, int slot, Act act, float seconds)
         {
-            float side = slot >= 0 ? .9f + slot * .55f : slot == -1 ? -.9f : -1.45f;
-            var spot = C.DoorInside + new Vector2(.2f, side);
+            float side = slot >= 0 ? .9f + slot % 4 * .55f : slot == -1 ? -.9f : -1.45f;
+            var spot = C.DoorInside + new Vector2(.2f + Mathf.Max(0, slot / 4) * .55f, side);
             var outside = new Vector3(C.DoorOutside.x, 0, C.DoorOutside.y);
             if (!a.GoNear(spot, act, seconds, act == Act.Post ? outside : null)) a.Halt(Act.Idle, 2);
         }
