@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karar formu</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#1c2733;--soft:#5a6877;--line:#cfd7e0;--pick:#2b3f55;--pickink:#fff;--ok:#23794a;--warn:#a3322f}
+@media (prefers-color-scheme:dark){:root{--bg:#161d25;--card:#202a35;--ink:#e9eef4;--soft:#a3b1c0;--line:#3b4957;--pick:#d9e4f0;--pickink:#16202b;--ok:#6fd09a;--warn:#f09a95}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:36px 0 10px}
+.lead{margin:0;color:var(--soft)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar div{max-width:820px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:15px}
+#save{color:var(--ok)}#save.bad{color:var(--warn)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 12px;padding:14px 16px;min-width:0}
+legend{float:left;width:100%;padding:0;margin:0 0 10px;font-weight:600}
+.opts{clear:both;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button{font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:8px 13px;text-align:left}
+button:hover{border-color:var(--soft)}
+button:focus-visible,textarea:focus-visible{outline:3px solid #4c8fd6;outline-offset:2px}
+button[aria-pressed=true]{background:var(--pick);border-color:var(--pick);color:var(--pickink)}
+button small{opacity:.75;margin-left:6px}
+textarea{clear:both;display:block;width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 11px;resize:vertical;field-sizing:content;min-height:42px}
+.end{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.main{background:var(--pick);color:var(--pickink);border-color:var(--pick)}
+#out{min-height:160px}
+</style>
+</head>
+<body>
+<div class="bar"><div><b id="count"></b><span id="save" role="status"></span></div></div>
+<main>
+<h1>Karar formu</h1>
+<p class="lead">Bir şık seçin, kendi cevabınızı yazın ya da ikisini birden yapın. Cevaplar bu bilgisayardaki tarayıcıya kendiliğinden kaydedilir.</p>
+<div id="list"></div>
+<h2>Bitince</h2>
+<div class="end">
+<button type="button" class="main" id="copy">Cevapları kopyala</button>
+<button type="button" id="file">Dosya olarak indir</button>
+<button type="button" id="fill">Boş kalanlara öneriyi seç</button>
+</div>
+<p class="lead" id="msg" role="status"></p>
+<textarea id="out" readonly aria-label="Cevapların metni"></textarea>
+</main>
+<script>
+(function(){
+var DATA=[
+"Önce bunlar",
+[1,"Oyun ne kadar sürsün?","21 gece, 3 bölüm|60 gece (MASTER)|21 gece, sonra sınırsız devam",0],
+[2,"Hikâye olsun mu?","Kısa hikâye kalsın|Hikâyesiz, saf tycoon (MASTER)|Yalnız bölüm başı ve sonunda",0],
+[3,"Görsel tarz ne olsun?","3D kalsın, döküman güncellensin|2D'ye dönelim (MASTER)",0],
+[4,"Oyun içi dil ne olsun?","Türkçe|İngilizce (MASTER'a bağlı karar)|İkisi, menüden seçilir",2],
+[5,"Oyunun adı ne olsun?","Arka Odadan Saraya|House Edge|House Edge: Arka Odadan Saraya",0],
+[6,"Sınıf demosuna ne yetişsin?","1. bölüm cilalı, 2. bölüm oynanır|Üç bölüm de|Yalnız 1. bölüm, kusursuz",0],
+[7,"Menüde hangi modlar olsun?","Hikâye, 7 Gece ve Serbest Mod|Hikâye ve Serbest Mod|Yalnız hikâye",0],
+"Mekânlar ve ilerleme",
+[8,"Bölümler arası nasıl geçilsin?","Haritada sıradaki mekân açılır|Haritadan seçip parayla alınır|Haritasız, doğrudan geçilir",0],
+[9,"Taşınırken eşyalara ne olsun?","Hepsi satılır|Seçilenler %10 nakliyeyle gelir|Her bölüm sıfırdan başlar",1],
+[10,"Eski mekâna ne olsun?","Kapanır|Müdürle çalışır, gelir getirir",0],
+[11,"Rakip mekânlar olsun mu?","3. bölümün hedefi, basit sıralama|Baştan sona sıralama|Rakip yok",0],
+[12,"Hedefler ve unvanlar nasıl olsun?","Bölüm başına 2-3 hedef, toplam 3 unvan|11 kilometre taşı (MASTER)|Yalnız taksit hedefi",0],
+[13,"Odalar nasıl olsun?","Tek salon, bölümle büyür|2-3 ek oda (VIP, kasa odası, gizli giriş)|9 oda türü (MASTER)",0],
+[14,"Tadilat olsun mu?","Yok, yalnız dekor|Satın alınan 3-4 yükseltme|Tam sistem (MASTER)",1],
+[15,"Mekâna ilk girişte ara sahne olsun mu?","Her mekânda birkaç saniye|Yalnız ilk mekânda|Olmasın",0],
+"Oyunlar ve ekonomi",
+[16,"Roket, mayın ve video poker eklensin mi?","Hiçbiri|Yalnız Roket, 2. bölümde|Üçü de (MASTER)",1],
+[17,"Ev avantajı nasıl ayarlansın?","Hepsinde cömert/sert|Masada kural, makinede yüzde (MASTER)",0],
+[18,"Hile nasıl olsun?","2. bölümde açılır, risk görünür|Baştan açık|Olmasın",0],
+[19,"Kaç gösterge olsun?","3: kasa, itibar, ısı|3 ve müşteri güveni|5 gösterge (MASTER)",1],
+[20,"Borç nasıl işlesin?","Yalnız Rıza'nın taksiti|Taksit ve banka kredisi|Banka ve acil tefeci borcu (MASTER)",0],
+[21,"Oyun nasıl kaybedilsin?","2 baskın ya da 2 ödenmeyen taksit|Atlatılamayan baskın ya da 3 ödenmeyen taksit (MASTER)|Kaybedilmesin",0],
+[22,"Ucuz, standart ve lüks eşya olsun mu?","Olmasın|Yalnız oyun masalarında yükseltme|Bütün eşyada (MASTER)",1],
+[23,"Arıza ve tamir olsun mu?","Olmasın|Makinelerde, tıklayıp onarma|Tam dayanıklılık sistemi (MASTER)",1],
+[24,"Dekor temaları olsun mu?","Olmasın|Mekân başına 1 tema|4 tema, her yerde (MASTER)",1],
+"İnsanlar",
+[25,"Personel nasıl alınsın?","Şimdiki gibi otomatik|Az rol, 3 adaydan seçme|10 rolün tamamı (MASTER)",1],
+[26,"Moral ve yorgunluk olsun mu?","Olmasın|Yalnız moral|İkisi de (MASTER)",0],
+[27,"Personelin gizli özellikleri olsun mu? (eli uzun, muhbir)","Olmasın|Birkaç kişide, olayla ortaya çıkar|Herkeste (MASTER)",1],
+[28,"Personel olaya nasıl gitsin?","Olaya tıkla, en yakındaki gitsin|Sürükle-bırak (MASTER)",0],
+[29,"Müşteri tipleri nasıl olsun?","6 tip, bölümlere yayılı|3 tip|Tip yok",0],
+[30,"Oyuncu karakteri olsun mu?","Görünmez kalsın|İsim, mekân adı ve tabela rengi|Görünüm, kıyafet ve prestij (MASTER)",1],
+[31,"Oyuncunun yetenekleri olsun mu?","Olmasın|Bölüm sonunda 3 karttan 1|Yetenek puanı ve kartlar (MASTER)",1],
+"Gece ve olaylar",
+[32,"Kaç olay olsun?","Toplam 20 civarı|50 civarı (MASTER)|Şimdikiler yeter",0],
+[33,"Olay kartları ne zaman çıksın?","Hangi gece çıkacağı belli|Rastgele (MASTER)|Ana olaylar sabit, gerisi rastgele",2],
+[34,"Gece açıkken eşya konabilsin mi?","Hayır, yalnız gündüz|Evet (MASTER)",0],
+[35,"Devriye ve ışık kapatma nerede olsun?","Üç bölümde de, değişerek|Yalnız 1. bölümde|Kaldıralım",1],
+[36,"Anlatım nasıl olsun?","Defter ve kısa konuşma kartı|Bunlara gazete, telefon ve ara sahne|Müşteri konuşma balonları da",0],
+[37,"Oyun sonunda kariyer özeti olsun mu?","Olsun|Olmasın",0],
+[38,"Müzik olsun mu?","Mekân başına bir parça|Yalnız sesler",0],
+"Ekip ve ders",
+[39,"Kim neyi yapacak? (kod, test, olay metinleri, rapor, sunum)"],
+[40,"Depoda nasıl çalışalım?","Herkes kendi branch'i ve PR|Tek kişi gönderir",0],
+[41,"Oyunu ekip dışından kim, ne zaman deneyecek?"],
+[42,"Raporu kim yazacak, hangi dilde?"],
+[43,"Hoca ne dedi? (oyun dili, demo tarihi, 3D ve 21 gece sorun olur mu)"],
+[44,"Zaman biterse asla kesilmeyecek 3 şey ne?"],
+[45,"Eklemek istediğiniz başka bir şey var mı?"]];
+var KEY="karar-formu-216",Q=DATA.filter(Array.isArray),st={pick:{},text:{}},ok=true,temp=!/^(file|https?):$/.test(location.protocol);
+function el(id){return document.getElementById(id)}
+function make(tag,parent,text){var e=document.createElement(tag);if(text)e.textContent=text;parent.appendChild(e);return e}
+try{var old=JSON.parse(localStorage.getItem(KEY));if(old&&old.pick&&old.text)st=old}catch(e){}
+function has(n){return n in st.pick||!!(st.text[n]||"").trim()}
+function opts(q){return q[2]?q[2].split("|"):[]}
+function result(){
+  var lines=[],empty=[];
+  Q.forEach(function(q){var n=q[0],t=(st.text[n]||"").trim(),a=[];
+    if(n in st.pick)a.push("ABC"[st.pick[n]]+") "+opts(q)[st.pick[n]]);
+    if(t)a.push((q[2]?"Bizim notumuz: ":"")+t);
+    if(a.length)lines.push(n+". "+q[1]+"\n   "+a.join("\n   "));else empty.push(n)});
+  return "KARARLARIMIZ\n\n"+(lines.join("\n")||"Henüz cevap yok.")+(empty.length?"\n\nBoş kalanlar: "+empty.join(", "):"");
+}
+function show(){
+  document.querySelectorAll("button[data-n]").forEach(function(b){b.setAttribute("aria-pressed",String(st.pick[b.dataset.n]===Number(b.dataset.i)))});
+  el("count").textContent=Q.filter(function(q){return has(q[0])}).length+" / "+Q.length+" soru cevaplandı";
+  el("out").value=result();
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(st));ok=true}catch(e){ok=false}
+  el("save").className=ok&&!temp?"":"bad";
+  el("save").textContent=ok&&temp?"Bu bir önizleme: sekme kapanınca cevaplar silinir. KARAR_FORMU.html dosyasını tarayıcınızda açın.":ok?"Kaydedildi "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"Tarayıcı kaydetmeye izin vermiyor. Kapatmadan önce cevapları kopyalayın.";
+  show();
+}
+DATA.forEach(function(q){
+  if(!Array.isArray(q)){make("h2",el("list"),q);return}
+  var n=q[0],f=make("fieldset",el("list"));make("legend",f,n+". "+q[1]);
+  if(q[2]){var o=make("div",f);o.className="opts";opts(q).forEach(function(t,i){
+    var b=make("button",o,"ABC"[i]+") "+t);b.type="button";b.dataset.n=n;b.dataset.i=i;if(i===q[3])make("small",b,"öneri");
+    b.addEventListener("click",function(){if(st.pick[n]===i)delete st.pick[n];else st.pick[n]=i;save()})})}
+  var t=make("textarea",f);t.rows=q[2]?1:2;t.placeholder=q[2]?"Kendi cevabınız ya da notunuz":"Cevabınız";t.setAttribute("aria-label",n+". soruya kendi cevabınız");t.value=st.text[n]||"";
+  t.addEventListener("input",function(){st.text[n]=t.value;save()});
+});
+el("fill").addEventListener("click",function(){var c=0;Q.forEach(function(q){if(q[2]&&!has(q[0])){st.pick[q[0]]=q[3];c++}});save();el("msg").textContent=c?c+" soruya öneri seçildi.":"Şıklı soruların hepsi zaten cevaplı."});
+el("copy").addEventListener("click",function(){
+  function done(y){el("msg").textContent=y?"Kopyalandı. Sohbete yapıştırıp gönderin.":"Kopyalanamadı. Aşağıdaki metni seçip elle kopyalayın."}
+  function hand(){el("out").select();var y=false;try{y=document.execCommand("copy")}catch(e){}done(y)}
+  if(navigator.clipboard)navigator.clipboard.writeText(result()).then(function(){done(true)},hand);else hand();
+});
+el("file").addEventListener("click",function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([result()],{type:"text/plain;charset=utf-8"}));a.download="kararlarimiz.txt";a.click();el("msg").textContent="kararlarimiz.txt indirildi."});
+if(temp)save();else show();if(!temp&&(Object.keys(st.pick).length||Object.keys(st.text).length))el("save").textContent="Önceki cevaplarınız yüklendi";
+})();
+</script>
+</body>
+</html>

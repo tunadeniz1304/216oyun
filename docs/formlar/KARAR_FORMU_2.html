@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karar formu 2</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#1c2733;--soft:#5a6877;--line:#cfd7e0;--pick:#2b3f55;--pickink:#fff;--ok:#23794a;--warn:#a3322f}
+@media (prefers-color-scheme:dark){:root{--bg:#161d25;--card:#202a35;--ink:#e9eef4;--soft:#a3b1c0;--line:#3b4957;--pick:#d9e4f0;--pickink:#16202b;--ok:#6fd09a;--warn:#f09a95}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:36px 0 10px}
+.lead{margin:0;color:var(--soft)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar div{max-width:820px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:15px}
+#save{color:var(--ok)}#save.bad{color:var(--warn)}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 12px;padding:14px 16px;min-width:0}
+legend{float:left;width:100%;padding:0;margin:0 0 10px;font-weight:600}
+.desc{clear:both;margin:0 0 10px;color:var(--soft)}
+.opts{clear:both;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button{font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:8px 13px;text-align:left}
+button:hover{border-color:var(--soft)}
+button:focus-visible,textarea:focus-visible{outline:3px solid #4c8fd6;outline-offset:2px}
+button[aria-pressed=true]{background:var(--pick);border-color:var(--pick);color:var(--pickink)}
+button small{opacity:.75;margin-left:6px}
+textarea{clear:both;display:block;width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 11px;resize:vertical;field-sizing:content;min-height:42px}
+.end{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.main{background:var(--pick);color:var(--pickink);border-color:var(--pick)}
+#out{min-height:160px}
+</style>
+</head>
+<body>
+<div class="bar"><div><b id="count"></b><span id="save" role="status"></span></div></div>
+<main>
+<h1>Karar formu 2</h1>
+<p class="lead">Açıklamasını istediğiniz üç konu ve dört kısa soru. Şık seçin, kendi cevabınızı yazın ya da ikisini birden yapın. Cevaplar bu bilgisayardaki tarayıcıya kendiliğinden kaydedilir.</p>
+<div id="list"></div>
+<h2>Bitince</h2>
+<div class="end">
+<button type="button" class="main" id="copy">Cevapları kopyala</button>
+<button type="button" id="file">Dosya olarak indir</button>
+<button type="button" id="fill">Boş kalanlara öneriyi seç</button>
+</div>
+<p class="lead" id="msg" role="status"></p>
+<textarea id="out" readonly aria-label="Cevapların metni"></textarea>
+</main>
+<script>
+(function(){
+var DATA=[
+"Dört kısa soru",
+["S1", "Kaç olay olsun?", "Şimdikiler ve rakip olayları, toplam 20 civarı|Yalnız şimdikiler, tekrar etsin|Dökümandaki 47 olayın hepsi", 0, "“Şimdikiler yeter” dediniz, ama şu an 7 olay var ve oyun 60 gece. Aynı olaylar çok tekrar eder. Ayrıca rakiplerle küçük yan olaylar istediniz."],
+["S2", "“Belli bir seviye” ne olsun? Sıradaki mekân ne zaman alınabilsin?", "O mekânın hedefleri bitince ve para yetince|İtibar yeterince yükselince ve para yetince|Belli bir geceden sonra ve para yetince", 0, "Dökümandaki fiyatlar: 1. mekân $1.500, 2. mekân $6.000, 3. mekân $15.000."],
+["S3", "Yeni mekân boş başlıyor. Yanınızda ne gelsin?", "Para ve itibar gelsin|Yalnız para gelsin, itibar sıfırdan başlasın", 0, "Eşyalar eski mekânda kalır, çünkü orası müdürle çalışmaya devam ediyor."],
+["S4", "Personel nasıl işe alınsın?", "3 adaydan seç: yetenek ve maaş|3 aday, bir de sadakat: sadakati düşük olan kasadan çalabilir|Tek tıkla al, herkes aynı", 0, "Yetenekli olan daha az hata yapar ama daha pahalıdır."],
+"11 kilometre taşı",
+["K1", "İlk tadilatı yap", "Kalsın|Olmasın", 0, "Duvarı onar, zemini döşe ya da boya ve tabela yaptır. Ödül: dökümanda boş. Önerim: sıradaki tadilat yarı fiyatına."],
+["K2", "İlk deneyimli krupiyeni işe al", "Kalsın|Olmasın", 0, "Oyunun başında bedava bir çırak geliyor, bu ondan iyisini almak. Ödül: işe alırken 3 yerine 4 aday gelir."],
+["K3", "İkinci oyun masanı koy", "Kalsın|Olmasın", 0, "İlk mekânda iki oyun var: Hi-Lo ve barbut. Ödül: dökümanda boş. Önerim: itibar +3."],
+["K4", "Bir gecede $1.000 kâr et", "Kalsın|Olmasın", 0, "Dökümandaki ödül yetenek puanı, ama oyuncu yeteneği istemediniz. Önerim: tek seferlik $300. Kâr tutarını oyunu deneyerek ayarlarım."],
+["K5", "İtibarı 50'ye çıkar", "Kalsın|Olmasın", 0, "Ödül: turist kafileleri gelmeye başlar."],
+["K6", "Gece kulübünü aç (2. mekân)", "Kalsın|Olmasın", 0, "Ödül: “Kulüp Patronu” unvanı ve açılış sahnesi."],
+["K7", "5 gece üst üste baskın yeme", "Kalsın|Olmasın", 0, "Ödül: Komiser Haydar'la aranız düzelir, aynı rüşvet ısıyı daha çok düşürür."],
+["K8", "Bir dekor temasını tamamla", "Yerine “Kulüpte 4 oda kur” olsun|Bu hedef olmasın", 0, "Dekor teması istemediniz, o yüzden bu hedef yapılamaz. Önerdiğim hedefin ödülü: sıradaki oda yarı fiyatına."],
+["K9", "İlk balinayı ağırla", "Kalsın|Olmasın", 0, "Balina çok zengin müşteri demek. Memnun gönderirseniz VIP olayları açılır."],
+["K10", "Kumarhaneyi aç (3. mekân)", "Kalsın|Olmasın", 0, "Ödül: “Kumarhane Baronu” unvanı."],
+["K11", "Şehir sıralamasında 1 numara ol", "Kalsın|Olmasın", 0, "3 rakip mekânı geçmek. Ödül: “Liman'ın Kralı” unvanı ve kutlama sahnesi."],
+"10 personel rolü",
+["R1", "Krupiye", "Olsun|Olmasın", 0, "Her masaya bir tane gerekir, yoksa masa açılmaz. Gecelik $30-80."],
+["R2", "Fedai", "Olsun|Olmasın", 0, "Kavgayı, hile yapan müşteriyi ve soygunu durdurur. Yoksa hepsiyle siz uğraşırsınız. Gecelik $40-90."],
+["R3", "Garson", "Olsun|Olmasın", 0, "İçki taşır, müşteriyi rahat ettirir, içki gelirini artırır. 10 müşteriye bir tane. Gecelik $20-45."],
+["R4", "Barmen", "Olsun|Olmasın", 0, "Bar odasını çalıştırır. 9 odanın hepsini istediniz, bar bununla para kazandırır. Gecelik $25-60."],
+["R5", "Teknisyen", "Olsun|Olmasın", 0, "Makineler daha az bozulur, bozulanı kendisi tamir eder. Yoksa her arızaya siz tıklarsınız. Gecelik $35-70."],
+["R6", "Temizlikçi", "Olsun|Olmasın", 1, "Yerdeki çöpü toplar, yoksa müşteri rahatsız olur. Önerim: ayrı rol olmasın, çöpü garson toplasın. Gecelik $15-30."],
+["R7", "Kapı görevlisi", "Olsun|Olmasın", 1, "2. mekândan itibaren sivil polisi ve hileci müşteriyi kapıda çevirir. Önerim: bu işi fedai yapsın. Gecelik $30-60."],
+["R8", "Muhasebeci", "Olsun|Olmasın", 0, "Kasa odası varsa giderleri düşürür, vergi müfettişi gelince defterleri düzeltir. Gecelik $60-120."],
+["R9", "Müdür", "Olsun|Olmasın", 0, "Eski mekânı o işletir. “Eski mekân müdürle çalışsın” dediğiniz için gerekli. Gecelik $100-200."],
+["R10", "Sanatçı", "Olsun|Olmasın", 0, "Sahne odasına çıkar, o gece çok daha fazla müşteri gelir. En pahalı personel: gecelik $150-400."],
+"6 müşteri tipi",
+["M1", "Mahalle esnafı", "Olsun|Olmasın", 0, "Az parayla oynar ($50-150) ama sadıktır. Memnun kalırsa ertesi gece arkadaşını getirir. 1. mekândan itibaren."],
+["M2", "Acemi / turist", "Olsun|Olmasın", 0, "$100-300 getirir. Parasını çabuk kaybederse kötü söz yayar, itibarınız düşer. 1. mekândan itibaren."],
+["M3", "Kumarbaz", "Olsun|Olmasın", 0, "$100-400 getirir, en çok riske giren odur. Kaybetse de geri gelir. Hasan Amca bu tipten. 1. mekândan itibaren."],
+["M4", "Hileci müşteri", "Olsun|Olmasın", 0, "Yakalanmazsa masadan para çalar. Hileyi müşteri yapar, siz değil; o yüzden “hile olmasın” kararınızla çakışmıyor. 2. mekândan itibaren."],
+["M5", "Sivil polis", "Olsun, kavga ya da sarhoş görürse ısı artsın|Olmasın", 0, "Müşteri gibi oturur. Dökümanda hileli masa görünce ısıyı artırıyor. Mekân hile yapmayacağı için ona yeni bir iş gerekiyor. 2. mekândan itibaren."],
+["M6", "Balina", "Olsun|Olmasın", 0, "Çok zengin müşteri, $2.000-6.000 getirir. Memnun giderse itibar +5. Ev avantajı yüksekse gelmez. 3. mekânda."],
+"Son olarak",
+["N", "Eklemek istediğiniz başka bir şey var mı?"]];
+var KEY="karar-formu-216-2",Q=DATA.filter(Array.isArray),st={pick:{},text:{}},ok=true,temp=!/^(file|https?):$/.test(location.protocol);
+function el(id){return document.getElementById(id)}
+function make(tag,parent,text){var e=document.createElement(tag);if(text)e.textContent=text;parent.appendChild(e);return e}
+try{var old=JSON.parse(localStorage.getItem(KEY));if(old&&old.pick&&old.text)st=old}catch(e){}
+function has(n){return n in st.pick||!!(st.text[n]||"").trim()}
+function opts(q){return q[2]?q[2].split("|"):[]}
+function result(){
+  var lines=[],empty=[];
+  Q.forEach(function(q){var n=q[0],t=(st.text[n]||"").trim(),a=[];
+    if(n in st.pick)a.push("ABC"[st.pick[n]]+") "+opts(q)[st.pick[n]]);
+    if(t)a.push((q[2]?"Bizim notumuz: ":"")+t);
+    if(a.length)lines.push(n+". "+q[1]+"\n   "+a.join("\n   "));else empty.push(n)});
+  return "KARARLARIMIZ 2\n\n"+(lines.join("\n")||"Henüz cevap yok.")+(empty.length?"\n\nBoş kalanlar: "+empty.join(", "):"");
+}
+function show(){
+  document.querySelectorAll("button[data-n]").forEach(function(b){b.setAttribute("aria-pressed",String(st.pick[b.dataset.n]===Number(b.dataset.i)))});
+  el("count").textContent=Q.filter(function(q){return has(q[0])}).length+" / "+Q.length+" soru cevaplandı";
+  el("out").value=result();
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(st));ok=true}catch(e){ok=false}
+  el("save").className=ok&&!temp?"":"bad";
+  el("save").textContent=ok&&temp?"Bu bir önizleme: sekme kapanınca cevaplar silinir. KARAR_FORMU_2.html dosyasını tarayıcınızda açın.":ok?"Kaydedildi "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"Tarayıcı kaydetmeye izin vermiyor. Kapatmadan önce cevapları kopyalayın.";
+  show();
+}
+DATA.forEach(function(q){
+  if(!Array.isArray(q)){make("h2",el("list"),q);return}
+  var n=q[0],f=make("fieldset",el("list"));make("legend",f,n+". "+q[1]);if(q[4])make("p",f,q[4]).className="desc";
+  if(q[2]){var o=make("div",f);o.className="opts";opts(q).forEach(function(t,i){
+    var b=make("button",o,"ABC"[i]+") "+t);b.type="button";b.dataset.n=n;b.dataset.i=i;if(i===q[3])make("small",b,"öneri");
+    b.addEventListener("click",function(){if(st.pick[n]===i)delete st.pick[n];else st.pick[n]=i;save()})})}
+  var t=make("textarea",f);t.rows=q[2]?1:2;t.placeholder=q[2]?"Kendi cevabınız ya da notunuz":"Cevabınız";t.setAttribute("aria-label",n+". soruya kendi cevabınız");t.value=st.text[n]||"";
+  t.addEventListener("input",function(){st.text[n]=t.value;save()});
+});
+el("fill").addEventListener("click",function(){var c=0;Q.forEach(function(q){if(q[2]&&!has(q[0])){st.pick[q[0]]=q[3];c++}});save();el("msg").textContent=c?c+" soruya öneri seçildi.":"Şıklı soruların hepsi zaten cevaplı."});
+el("copy").addEventListener("click",function(){
+  function done(y){el("msg").textContent=y?"Kopyalandı. Sohbete yapıştırıp gönderin.":"Kopyalanamadı. Aşağıdaki metni seçip elle kopyalayın."}
+  function hand(){el("out").select();var y=false;try{y=document.execCommand("copy")}catch(e){}done(y)}
+  if(navigator.clipboard)navigator.clipboard.writeText(result()).then(function(){done(true)},hand);else hand();
+});
+el("file").addEventListener("click",function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([result()],{type:"text/plain;charset=utf-8"}));a.download="kararlarimiz-2.txt";a.click();el("msg").textContent="kararlarimiz-2.txt indirildi."});
+if(temp)save();else show();if(!temp&&(Object.keys(st.pick).length||Object.keys(st.text).length))el("save").textContent="Önceki cevaplarınız yüklendi";
+})();
+</script>
+</body>
+</html>

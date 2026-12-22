@@ -1,0 +1,146 @@
+# House Edge: ekip kararları
+
+22 Aralık 2026. Üç karar formuna verilen cevaplar. `MASTER.md` ya da `DECISIONS.md` ile çelişirse bu dosya geçerlidir.
+
+**Durum: kararlar tamam, yapıma başlanmadı.** Ekip "başla" deyince [ISLER.md](ISLER.md) 1. işten başlanır.
+
+- [OLAYLAR.md](OLAYLAR.md): seçilen 43 olay ve rafa kalkan 7 olay
+- [ISLER.md](ISLER.md): oyunun işlere bölünmüş hali ve her işin nasıl denetleneceği
+
+`MASTER.md`'den hiçbir şey silinmedi. "Olmasın" denenler aşağıda **Rafta** bölümünde duruyor.
+
+## Oyunda olacaklar
+
+| No | Konu | Karar |
+| --- | --- | --- |
+| 1 | Süre | 60 gece, sonra sınırsız devam |
+| 3 | Görsel | Şimdiki 3D tarz aynen kalır |
+| 4 | Oyun dili | İngilizce |
+| 5 | Ad | House Edge |
+| 6 | Demo hedefi | MASTER'ın tamamı (bu dosyadaki kararlarla) |
+| 7 | Menü | Tek mod: tycoon |
+| 8 | Mekân alma | Haritadan, sırayla. Üç şart birden: o mekânın hedefleri bitmiş, itibar yetmiş, para yetmiş |
+| 9 | Yeni mekân | Boş başlar, eşya taşınmaz. Para ve itibar gelir, itibar biraz düşer |
+| 10 | Eski mekân | Müdürle çalışır, gelir getirir |
+| 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
+| 12 | Hedefler | 7 kilometre taşı (aşağıda) |
+| 13 | Odalar | 9 oda türü |
+| 14 | Tadilat | Tam sistem |
+| 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
+| 16 | Yeni makineler | Roket, mayın, video poker |
+| 17 | Ev avantajı | Masada kural, makinede yüzde |
+| 19 | Göstergeler | Nakit, itibar, ısı, memnuniyet, müşteri güveni |
+| 20 | Borç | Banka kredisi ve tefeci |
+| 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
+| 23 | Arıza | Tam dayanıklılık sistemi |
+| 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Sadakati düşük olan kasadan çalabilir |
+| 28 | Olaya personel gönderme | Tıkla, en yakındaki gider |
+| 29 | Müşteri tipleri | 6'sı da. Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
+| 32 | Olaylar | 43 olay: dökümandan 40, ek olarak 3 rakip olayı |
+| 33 | Olay zamanı | Ana olaylar sabit, gerisi rastgele |
+| 34 | Eşya koyma | Yalnız gündüz |
+| 35 | Devriye ve ışık kapatma | Yalnız 1. mekânda |
+| 36 | Anlatım | Defter, kısa konuşma kartı, gazete, telefon, ara sahne |
+| 37 | Oyun sonu | Kariyer özeti |
+| 38 | Ses | Yalnız ses efektleri |
+| 40 | Depo | Herkes kendi branch'i ve PR |
+
+## Kilometre taşları
+
+| Eski no | Hedef | Mekân | Ödül |
+| --- | --- | --- | --- |
+| 1 | İlk tadilatı yap | 1 | Sıradaki tadilat yarı fiyatına *(başlangıç önerisi, dökümanda boştu)* |
+| 3 | İkinci oyun masanı koy | 1 | İtibar +3 *(başlangıç önerisi, dökümanda boştu)* |
+| 6 | Gece kulübünü aç | 2 | Unvan: Kulüp Patronu, açılış sahnesi |
+| 7 | 5 gece üst üste baskın yeme | 2 | Komiserle ara düzelir, rüşvet daha etkili olur |
+| 9 | İlk balinayı ağırla | 3 | VIP olayları açılır |
+| 10 | Kumarhaneyi aç | 3 | Unvan: Kumarhane Baronu |
+| 11 | Şehir sıralamasında 1 numara ol | 3 | Unvan: Liman'ın Kralı, kutlama sahnesi |
+
+## Sıradaki mekânın şartları
+
+| Mekân | Hedefler | İtibar | Para |
+| --- | --- | --- | --- |
+| 2. Gece kulübü | 1 ve 3 | 45 | $6.000 |
+| 3. Kumarhane | 7 | 70 | $15.000 |
+
+İtibar 20'den başlar. Yeni mekâna geçince 10 düşer. İtibar sayıları başlangıç değeridir, denenerek ayarlanacak; para MASTER'dan.
+
+## Baskın ve soygun şansı
+
+Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
+
+| Isı | Bir gecede baskın gelme şansı | Rüşvetin tutma şansı |
+| --- | --- | --- |
+| 0-29 | Yok | - |
+| 30-59 | %3 | %90 |
+| 60-79 | %8 | %70 |
+| 80-99 | %18 | %50 |
+| 100 | %35 | %50 |
+
+- İlk 3 gece baskın gelmez.
+- Rüşvet paranın yarısını alır. Tutmazsa gizli giriş (2. mekândan itibaren) ya da avukat denenebilir. Avukat kesin kurtarır ama pahalıdır. Hiçbiri olmazsa oyun biter.
+- Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
+
+## Şimdilik uygun bulunan başlangıç değerleri
+
+Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
+
+- Yukarıdaki baskın ve soygun sayıları
+- Sıradaki mekânın itibar sınırları (45 ve 70) ve taşınınca 10 düşmesi
+- Olayların sabit geceleri (OLAYLAR.md'nin başında)
+
+## Rafta: şimdilik yok, sonra dönülebilir
+
+### MASTER'da olup istemediklerimiz
+
+| Konu | Soru | MASTER'da nerede | Geri almak için gereken |
+| --- | --- | --- | --- |
+| Mekânın hile yapması (gizli hile anahtarı, yakalanma riski) | 18 | Hile (rigging) | Masa ve makineye anahtar. Kodun bir kısmı 7 Gece modunda hazır |
+| Ucuz / standart / lüks eşya | 22 | Eşya kataloğu | Eşya başına 3 fiyat ve dayanıklılık |
+| Dekor temaları (Kahvehane, Neon, Las Vegas, Saray) | 24 | Dekor temaları | 5 parçalı set sayımı ve bonus |
+| Moral, yorgunluk, izin | 26 | Personel | Kişi başına iki değer ve izin düğmesi |
+| Gizli özellikler (eli uzun, muhbir, kabadayı...) | 27 | Personel | Aday üretirken özellik ve olayları |
+| Karakter yaratma, kıyafet mağazası, prestij | 30 | Oyuncu karakteri | Karakter ekranı ve mağaza |
+| Karizma, Sokak Zekâsı, Soğukkanlılık ve perk kartları | 31 | Oyuncu karakteri | Puan ekranı, kart seçimi |
+| Personeli sürükleyerek gönderme | 28 | DECISIONS D-29 | Sürükle-bırak |
+| Gece açıkken eşya koyma ve yükseltme | 34 | DECISIONS D-29 | Yapı modunu gece açmak |
+| Eşyayı %10 nakliyeyle taşıma ya da satma | 9 | Mekan basamakları | Taşınma ekranı |
+| Müşteri konuşma balonları | 36 | Dünya, anlatım | Balon ve kısa replikler |
+| Hedef: ilk deneyimli krupiyeni işe al | K2 | Kilometre taşları, 2 | Hedef listesine eklemek |
+| Hedef: bir gecede $1.000 kâr et | K4 | Kilometre taşları, 4 | Hedef listesine eklemek |
+| Hedef: itibarı 50'ye çıkar | K5 | Kilometre taşları, 5 | Hedef listesine eklemek |
+| Hedef: bir dekor temasını tamamla | K8 | Kilometre taşları, 8 | Önce dekor temaları gerekir |
+| Olaylar: çark bir sayıyı fazla getiriyor, elektrik kesintisi, ucuz mobilya, hileci yakalandı, işe girmek isteyen polis, çalıntı slotlar, mezat | Form 3 | Olay sistemi | OLAYLAR.md'nin sonunda tek tek duruyor |
+| Jeneratör | Form 3 | Eşya kataloğu | Yalnız elektrik kesintisi için vardı, kesintiyle birlikte döner |
+| Komiserle aylık anlaşma | Form 3 | Polis ve yasa olayları | Karta üçüncü seçenek ve aylık gider |
+| Müzik | 38 | BACKLOG (eski depo) | Mekân başına lisanslı parça |
+
+### Bizim oyunda olup menüden kalkanlar (kodu silinmeyecek)
+
+| Konu | Soru | Not |
+| --- | --- | --- |
+| Hikâye: "Arka Odadan Saraya" bölümü | 2 | Vakit kalırsa eklenebilir |
+| 7 Gece modu | 7 | Hile, denetçi ve poker masası burada |
+| Serbest Mod | 7 | Bütün masalar açık, denemek için kullanışlı |
+| 21 gecelik plan ve bölüm sonu Rıza taksiti | 1, 20 | Yerine banka ve tefeci borcu geliyor |
+| Türkçe metinler | 4 | Saklanırsa iki dilli sürüme dönmek kolay |
+
+## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
+
+- **Dayanıklılık kalitesiz çalışır.** Her eşyanın tek kalitesi olur, her gece biraz yıpranır.
+- **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.
+- **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır.
+- **Müdür 2. mekânla birlikte açılır.** MASTER 3. mekânda açıyor ama eski mekânı işletmesi için daha erken gerekiyor (BALANCE de 2 diyor).
+- **1. mekânda hedefler erken biter.** Orada yalnız iki hedef kaldı ve ikisi de ilk gecelerde yapılabilir. O yüzden ekranda hep "sıradaki mekân" çubuğu durur: itibar ve para ne kadar yaklaştı.
+- **Müdür yoksa eski mekân satılır.** DECISIONS D-12'deki gibi, bedelinin %60'ına.
+- **Maaş ödenmezse sadakat düşer.** MASTER'da moral de düşüyordu, moral rafta.
+- **Turist kafileleri 2. mekânla açılır.** MASTER'da "itibar 50" hedefinin ödülüydü, o hedef kalktı.
+- **Pazarlık itibara bağlıdır.** MASTER'da Karizma puanına bağlıydı.
+- **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
+- **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle.
+- **Fiyatlar** MASTER'daki tablolardan başlar, denemeyle ayarlanır. BALANCE sayıları daha önceki karar gereği doğrudan alınmaz.
+
+## Şimdilik önemli değil denenler
+
+39 görev dağılımı, 41 dışarıdan deneme, 42 rapor, 43 hocanın cevabı, 44 asla kesilmeyecek 3 şey.
