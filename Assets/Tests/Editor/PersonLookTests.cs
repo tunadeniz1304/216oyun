@@ -116,6 +116,43 @@ namespace Casino.Tests
         }
 
         [Test]
+        public void NewActsMove()
+        {
+            var old = World.I;
+            var world = new UnityEngine.GameObject("TestWorld");
+            World.I = world.AddComponent<World>();
+            try
+            {
+                foreach (var (role, act) in new[] { (Role.Technician, Act.Fix), (Role.Janitor, Act.Sweep), (Role.Doorman, Act.Post) })
+                    for (int seed = 0; seed < 20; seed++)
+                    {
+                        Random.InitState(seed);
+                        var go = new UnityEngine.GameObject("TestBody");
+                        var body = go.AddComponent<PersonBody>();
+                        body.Init(Look.For(role)); body.act = act;
+                        var joints = go.GetComponentsInChildren<UnityEngine.Transform>();
+                        body.PoseAt(0);
+                        var before = joints.Select(j => j.localRotation).ToArray();
+                        body.PoseAt(.6f);
+                        float most = 0;
+                        for (int i = 0; i < joints.Length; i++)
+                        {
+                            var q = joints[i].localRotation; var p = joints[i].localPosition;
+                            Assert.IsTrue(float.IsFinite(q.x + q.y + q.z + q.w) && float.IsFinite(p.x + p.y + p.z), $"{act} {joints[i].name}");
+                            most = Math.Max(most, UnityEngine.Quaternion.Angle(before[i], q));
+                        }
+                        UnityEngine.Object.DestroyImmediate(go);
+                        Assert.Greater(most, 2f, $"{act} tohum {seed}");
+                    }
+            }
+            finally
+            {
+                World.I = old;
+                UnityEngine.Object.DestroyImmediate(world);
+            }
+        }
+
+        [Test]
         public void KeySeparatesLooks()
         {
             var plain = Look.For(Role.Guest);

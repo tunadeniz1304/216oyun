@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 
 namespace Casino
 {
-    public enum Act { Idle, Walk, Sit, PlayTable, PlaySlot, Drink, Deal, Tend, Piano, Sing, Cheer, Look, Serve, Note, Fight, Sad }
+    public enum Act { Idle, Walk, Sit, PlayTable, PlaySlot, Drink, Deal, Tend, Piano, Sing, Cheer, Look, Serve, Note, Fight, Sad, Fix, Sweep, Post }
 
     /// Eklemli gövde ve prosedürel animasyon. Her kare hedef pozu hesaplar ve ona yumuşakça geçer.
     public class PersonBody : MonoBehaviour
@@ -41,11 +41,23 @@ namespace Casino
             var hand = new Vector3(0, -.16f, .006f);
             switch (look.role)
             {
+                case Role.Janitor when act == Act.Sweep: SweepBroom(hand); break;
                 case Role.Janitor: tray.position = elR.TransformPoint(hand); tray.rotation = transform.rotation; break;
-                case Role.Technician: tray.position = elR.TransformPoint(hand); tray.rotation = transform.rotation * Quaternion.Euler(-20, 8, 0); break;
+                case Role.Technician: tray.position = elR.TransformPoint(hand); tray.rotation = transform.rotation * Quaternion.Euler(-20, 8, act == Act.Fix ? Sin(t * 7) * 60 : 0); break;
                 case Role.Accountant: tray.position = elL.TransformPoint(new Vector3(.04f, -.19f, .02f)); tray.rotation = transform.rotation; break;
                 default: tray.position = elL.TransformPoint(look.role == Role.Inspector ? new Vector3(.03f, -.2f, .02f) : new Vector3(0, -.19f, .03f)); tray.rotation = transform.rotation; break;
             }
+        }
+
+        /// Sap iki elden geçer, fırça yere değer; eller sap boyunca kayar.
+        void SweepBroom(Vector3 hand)
+        {
+            Vector3 a = transform.InverseTransformPoint(elL.TransformPoint(hand)), b = transform.InverseTransformPoint(elR.TransformPoint(hand));
+            Vector3 upper = a.y > b.y ? a : b, dir = ((a.y > b.y ? b : a) - upper).normalized;
+            dir.y = Min(dir.y, -.75f); dir.Normalize();
+            float length = upper.y / -dir.y; // üst elden yere sap boyunca uzaklık
+            tray.localPosition = upper + dir * (length - .4f);
+            tray.localRotation = Quaternion.FromToRotation(Vector3.down, dir);
         }
 
         static float Bump(float x, float a, float b, float c, float d) => Clamp01(Min((x - a) / (b - a), (d - x) / (d - c)));
@@ -73,19 +85,54 @@ namespace Casino
                 case Act.Piano: { float a = Sin(t * 8.3f), b = Sin(t * 6.1f + 1); o.torso = new Vector3(6 + slow * 3, slow * 6, slow * 3); o.shL = new Vector3(-48 + a * 6, slow * -12, -6); o.shR = new Vector3(-48 + b * 6, slow * 12, 6); o.elL.x = -40 - a * 10; o.elR.x = -40 - b * 10; o.head = new Vector3(6 + Sin(t * 4) * 5, slow * 10, slow * 6); break; }
                 case Act.Sing: { float g = .5f + .5f * Sin(t * .9f); o.torso = new Vector3(-2, Sin(t * 1.6f) * 8, Sin(t * 1.6f) * 4); o.shR = new Vector3(-78, -20, 0); o.elR.x = -92; o.shL = new Vector3(-40 * g, 0, -20 - 46 * g); o.elL.x = -20; o.head = new Vector3(-8 + Sin(t * 3.2f) * 4, Sin(t * .8f) * 14, 0); o.hips.y = Sin(t * 1.6f) * 7; o.y = Abs(Sin(t * 1.6f)) * -.012f; break; }
                 case Act.Cheer: { float j = Abs(Sin(t * 9)); o.y += j * (seated ? .02f : .06f); o.shL = new Vector3(-162 + j * 16, 0, -14); o.shR = new Vector3(-162 + j * 16, 0, 14); o.elL.x = o.elR.x = -18; o.head.x = -12; break; }
+                // tamir: öne eğik, sağ el anahtarı çevirir, ara ara başını kaldırır
+                case Act.Fix:
+                    {
+                        float a = Sin(t * 7), b = Cos(t * 7), u = Bump(Repeat(cyc, 6), 3.6f, 4, 5, 5.4f);
+                        o.torso = new Vector3(26, 0, 0); o.head = new Vector3(Lerp(-2, -30, u), Lerp(0, slow * 20, u), 0);
+                        o.shL = new Vector3(-58, 12, -4); o.elL = new Vector3(-38, 0, 0);
+                        o.shR = new Vector3(-62, -12, 6 + a * 7); o.elR = new Vector3(-34 + b * 12, 0, 0);
+                        break;
+                    }
+                // süpürme: iki el sapta, gövde sağa sola
+                case Act.Sweep:
+                    {
+                        float a = Sin(t * 2.6f), b = Cos(t * 2.6f);
+                        o.torso = new Vector3(16 + b * 3, a * 24, a * 3); o.head = new Vector3(16, -a * 8, 0);
+                        o.shL = new Vector3(10 - b * 6, 0, 20); o.elL = new Vector3(-105, 0, 0);
+                        o.shR = new Vector3(-38 - b * 8, 0, -16); o.elR = new Vector3(-14, 0, 0);
+                        break;
+                    }
+                // kapıda bekleme: dik, eller arkada, hafif sallanır, ara ara çevreye bakar
+                case Act.Post:
+                    {
+                        float a = Sin(t * 1.6f + seed), b = Cos(t * 1.6f + seed), u = Bump(Repeat(cyc, 7), 3, 3.6f, 5.6f, 6.2f);
+                        o.torso = new Vector3(-2 + b * 3, 0, a * 5); o.head = new Vector3(-3, b * 5 + u * Sin(t * .45f + seed) * 45, 0);
+                        o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46);
+                        break;
+                    }
                 case Act.Look: { float g = Bump(Repeat(cyc, 8), 2, 2.6f, 5, 5.6f); o.head.y = Sin(t * .5f + seed) * 40; o.shR.x = Lerp(2, -58, g); o.elR.x = Lerp(-10, -112, g); break; }
             }
             if (act == Act.Sad) { o.head = new Vector3(26, slow * 6, 0); o.torso.x = 12; o.shL.x = seated ? -30 : 4; o.shR.x = seated ? -30 : 4; }
             if (act == Act.Fight) { float a = Bump(Repeat(cyc, .9f), 0, .12f, .2f, .4f), b = Bump(Repeat(cyc + .45f, .9f), 0, .12f, .2f, .4f); o.torso = new Vector3(8 + a * 8 + b * 8, (b - a) * 16, 0); o.shL = new Vector3(Lerp(-58, -96, a), 8, 0); o.shR = new Vector3(Lerp(-58, -96, b), -8, 0); o.elL.x = Lerp(-104, -8, a); o.elR.x = Lerp(-104, -8, b); o.legL.x = -14; o.legR.x = 14; o.y = Abs(Sin(t * 7)) * .02f; }
             if (look.role == Role.Inspector) { o.shL = new Vector3(-38, 14, -4); o.elL = new Vector3(-74, 0, 0); if (act == Act.Note) { o.shR = new Vector3(-46, -26 + Sin(t * 11) * 4, 0); o.elR = new Vector3(-72 + Sin(t * 13) * 5, 0, 0); float u = Bump(Repeat(cyc, 3.4f), 1.6f, 1.9f, 2.8f, 3.1f); o.head = new Vector3(Lerp(24, 2, u), Lerp(-6, slow * 26, u), 0); } }
             if (look.role == Role.Accountant && act is not Act.Cheer) { o.shL = new Vector3(-36, 12, -6); o.elL = new Vector3(-68, 0, 0); }
-            if (look.role == Role.Janitor && act is not Act.Cheer) { o.shR = new Vector3(2, 0, 9); o.elR = new Vector3(-10, 0, 0); }
+            if (look.role == Role.Janitor && act is not (Act.Cheer or Act.Sweep)) { o.shR = new Vector3(2, 0, 9); o.elR = new Vector3(-10, 0, 0); }
             if (look.role == Role.Technician && act is Act.Idle or Act.Look) { o.shR = new Vector3(-8, 0, 9); o.elR = new Vector3(-38, 0, 0); }
             if (look.role == Role.Waiter && act is not Act.Cheer) { o.shL = new Vector3(-34, 0, -10); o.elL = new Vector3(-62, 0, 0); if (act == Act.Serve) { } }
             if (look.role == Role.Guard && act is Act.Idle or Act.Look && look.role == Role.Guard) { o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46); }
             return o;
         }
         public bool seated;
+
+        /// Verilen andaki hedef pozu geçişsiz uygular (galeri ve testler).
+        public void PoseAt(float time) { t = time; cur = Target(); Apply(); }
+
+        void Apply()
+        {
+            hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
+            head.localScale = Vector3.one * World.I.data.people.head; PlaceItem();
+        }
 
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
         public void Step(float distance, float accel) { var s = World.I.data.people; phase += distance / (.42f * transform.lossyScale.y) * PI * s.step; leanVel = Lerp(leanVel, Clamp(accel * 3, -5, 7), .1f); }
@@ -95,8 +142,7 @@ namespace Casino
             float dt = Sim.Dt; t += dt; var g = Target(); float k = 1 - Exp(-(act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);
-            hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
-            head.localScale = Vector3.one * World.I.data.people.head; PlaceItem();
+            Apply();
         }
     }
 }
