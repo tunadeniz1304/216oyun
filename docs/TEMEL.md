@@ -177,6 +177,74 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 - Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı: `rocket`, `mines`, `videopoker` hazır bekliyor.
 - Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz.
 
+## Olay nasıl eklenir
+
+Her olay **tek küçük bir sınıf**. `Tycoon/Events/` içine yaz, `Events` onu kendiliğinden bulur. Yazıları hazır: `EventTexts` (docs/OLAYLAR.md'deki numarayla). `Game.cs`, `Events*.cs` ve ekran değişmez.
+
+**Kart** (oyun durur, seçenek sorulur): `CardEvent`.
+
+```csharp
+namespace Casino.Tycoon
+{
+    /// 2.6 Komşular gürültüden şikâyetçi.
+    public class NoiseEvent : CardEvent
+    {
+        public override string Id => "2.6";
+        public override int Cost(string key) => key == "soundproof" ? 400 : key == "gift" ? 60 : 0;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "ignore") G.Add(Stat.Heat, 8, "Noise complaint");
+            return Outcome.Done;
+        }
+    }
+}
+```
+
+**Anlık olay** (gece salonda ikon çıkar, süresi dolmadan bakılır): `InstantEvent`.
+
+```csharp
+namespace Casino.Tycoon
+{
+    /// 2.5 Tesisat patlaması.
+    public class PipeEvent : InstantEvent
+    {
+        public override string Id => "2.5";
+        public override Ico Icon => Ico.Drop;
+        public override float Chance => .1f;                        // gece başına ihtimal
+        public override Role[] Helpers => new[] { Role.Technician };
+        public override Act Work => Act.Fix;
+        public override int Cost(Live e) => 80;                     // yalnız oyuncu tıklarsa
+
+        public override void Missed(Live e) => G.Add(Stat.Reputation, -2, "Flooded floor");
+    }
+}
+```
+
+Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan örnekler: `RaiseEvent.cs` (3.1), `LitterEvent.cs` (1.5).
+
+| Ne | Ne işe yarar |
+| --- | --- |
+| `Id` | OLAYLAR.md numarası |
+| `MinTier` | En erken geldiği mekân (1) |
+| `Cooldown` | Rastgele tekrar gelmeden önce geçen gece (4) |
+| `CanHappen()` | Rastgele gelme şartı |
+| `Prepare()` | Kişisini seçer; `false`: şu an olamaz. Elle çağırmada da sorulur |
+| `Mods(m)`, `NightEnd(report)` | Ortak değerlere katkı, gece sonu |
+| Kart: `Weight`, `Morning` | Seçilme payı (0: yalnız `Open` ile gelir); gündüz mü sorulacak |
+| Kart: `Cost`, `WhyNot` | Düğmedeki bedel (altyapı düşer); kapalı seçeneğin nedeni, `""`: metindeki neden |
+| Kart: `Fill`, `SpeakerName`, `MakeFace` | `{name}` `{rival}` `{cost}`, konuşanın adı ve yüzü |
+| Anlık: `Icon`, `Seconds`, `Chance` | İkon, süre, gece başına ihtimal (0: yalnız başka sistem başlatır) |
+| Anlık: `Helpers`, `Alone`, `Work`, `WorkSeconds` | Kim gider, kendisi mi gider, ne yapar |
+| Anlık: `Place(e)` | `e.agent`, `e.item` ya da `e.spot`'u doldurur |
+| Anlık: `Solved`, `Missed`, `GrowsInto` | Sonuçlar; bakılmazsa neye dönüşür (anlık ya da kart) |
+
+- Göstergeler yine yalnız `G.Add` ile değişir. Kartta seçilen seçeneğe `Choose` bakar ve `Outcome` döner: `Done`, `Failed` (tutmadı yazısı), `Again` (kalanlar yeniden sorulur), `Later` (yazı yok, sonucu sonra).
+- Olayın **kaydedilecek verisi** varsa (borç, günler sonra gelen sonuç) onu ayrı bir `GameSystem<T>` yaz; olay sınıfı kayda girmez.
+- Sabit geceler `EventCalendar` içinde.
+- Başka bir sistemden başlatmak: `G.Find<Events>().Start("2.1")` (anlık), `.Open("6.4")` (kart).
+- Denemek: **F1** menüsünde 43 olayın düğmesi var; yazılmayanlar "Not made yet" der.
+
 ## Kayıt
 
 - Tek dosya: `house-edge.json`. Sabah, geceden hemen önce, rapor açılınca ve çıkışta yazılır. Gece kapatan, o akşamdan sürer.

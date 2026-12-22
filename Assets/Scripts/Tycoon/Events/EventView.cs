@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace Casino.Tycoon
 {
     /// Olayların ekranı: kart, salondaki ikonlar, tıklama. Kural yazmaz, yalnız Events'i gösterir.
-    [DefaultExecutionOrder(90)] // StoryUI'den sonra: biten bir söz zamanı yürütmesin
+    [DefaultExecutionOrder(65)] // StoryUI'den (50) sonra, GameRunner'dan (70) önce: kart açıkken hiçbir karede zaman işlemesin
     public class EventView : MonoBehaviour
     {
         class Pin
@@ -39,6 +39,12 @@ namespace Casino.Tycoon
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
             icons = TycoonHud.Box("ev-icons", layer);
             events.Changed += () => dirty = true;
+        }
+
+        /// Kartın arkasında bir söz başlarsa (Whisper) zaman bırakılır; GameRunner işletmeden önce yine durdurulur.
+        void Update()
+        {
+            if (Game.I == game && events.Card != null) Sim.Hold = true;
         }
 
         void LateUpdate()
