@@ -34,6 +34,8 @@ namespace HouseEdge.Managers
         private INightSimulator _simulator;
         private bool _simulatorResolved;
         private int _rngCounter;
+        // HE-51: bu gece açılırken çalışan masalar; gelir dilimleri bunlara paylaştırılır.
+        private List<VenueSeatSlot> _revenueTables;
 
         public NightFlow Flow { get { return _flow; } }
         public bool IsNightOpen
@@ -170,6 +172,7 @@ namespace HouseEdge.Managers
                 WarnToast(PlayerErrorMessages.NightFailure(reason));
                 return false;
             }
+            _revenueTables = CoinFlyPlan.TablesFor(state, SessionCatalog());
             if (eventManager != null) eventManager.BeginNight();
             if (Session() != null) Session().RaiseStateChanged();
             return true;
@@ -290,9 +293,10 @@ namespace HouseEdge.Managers
 
         private void OnFlowSliceCompleted(NightSliceResult result)
         {
-            // Bilerek bos: anlik olay zarini yalnizca Update'teki
-            // eventManager.TickOpen atar. Burada da OnSlice cagirmak ayni dilimde
-            // ikinci zar attirmak olurdu (iki ayri ikon, iki ayri etki).
+            // Anlik olay zarini yalnizca Update'teki eventManager.TickOpen atar.
+            // Burada da OnSlice cagirmak ayni dilimde ikinci zar attirmak olurdu
+            // (iki ayri ikon, iki ayri etki). Yalniz gelir gorseli tetiklenir (HE-51).
+            CoinFlyFx.PlaySlice(result, _revenueTables);
         }
 
         private void OnFlowNightCompleted(NightReport report)
