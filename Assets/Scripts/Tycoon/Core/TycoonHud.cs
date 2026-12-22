@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Panelin yeri: Right sağ üstte (küçük göstergeler), Bottom alt ortada (gece düğmeleri).
+    public enum Slot { Right, Bottom }
+    /// Panelin ya da düğmenin ne zaman göründüğü.
+    public enum When { Always, Day, Night }
+
+    /// House Edge arayüzünün iskeleti: üst çubuk, sol menü, panel yerleri ve tam ekran sayfalar.
+    /// Her sistem kendi panelini BuildUI içinde ekler ve kendi stilini Resources/UI/Tycoon/Ad.uss dosyasına yazar.
+    [DefaultExecutionOrder(60)]
+    public class TycoonHud : MonoBehaviour
+    {
+        public static TycoonHud I;
+        VisualElement layer, top, menu, right, bottom, scrim, open, title, meterRep, meterHeat, meterJoy; Label nightName, night, cash, rep, heat, joy, trust, openSub; float cashShown; string windowOf;
+        readonly List<(VisualElement e, When when)> timed = new(); static readonly Color Bad = new(.78f, .2f, .24f), Dark = new(.12f, .18f, .23f);
+        static Game G => Game.I;
+
+        public static readonly (string, string)[] HelpRows = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins"), ("Space", "Pause or go on"), ("1 / 2 / 3", "Speed"), ("Q / E", "Rotate the item"), ("Shift + click", "Place several"), ("Right drag, wheel", "Move and zoom the camera"), ("Ctrl + Z", "Undo") };
+
+        void Awake() => I = this;
+        void Start()
+        {
+            var doc = GetComponent<UIDocument>().rootVisualElement; layer = Box("root", null); layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); AddStyle(layer, "Core");
+            doc.Insert(Mathf.Min(2, doc.childCount), layer); // salon arayüzünün üstünde, konuşma kartlarının altında
+        }
+
+        // ---------- sistemlerin kullandıkları ----------
+        /// Yeni panel açar. uss: Resources/UI/Tycoon içindeki dosyanın adı.
+        public VisualElement Panel(string name, Slot slot, When when = When.Always, string uss = null)
+        {
+            var p = Box("panel he-panel", slot == Slot.Right ? right : bottom, true); p.name = name; if (uss != null) AddStyle(p, uss); timed.Add((p, when)); ShowTimed(); return p;
+        }
+        /// Sol menüye düğme ekler: hud.MenuButton(Ico.People, "Staff", OpenStaff)
+        public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day) { var b = Hud.Btn(icon, text, act, null, "he-menu"); menu.Add(b); timed.Add((b, when)); ShowTimed(); return b; }
+
+        /// Ortada pencere açar. Aynı ad ikinci kez istenirse kapatır.
+        public void Window(string name, Action<VisualElement> fill, string uss = null)
+        {
+            if (windowOf == name) { CloseWindow(); return; } CloseWindow(); windowOf = name; var back = Page("he-dim"); back.name = "window"; var p = Box("panel he-window", back, true); if (uss != null) AddStyle(p, uss);
+            var h = Box("side-head", p); h.Add(Hud.Text(name, "side-title")); var x = Box("x", h, true); x.Add(new Icon(Ico.Close, 18)); x.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); CloseWindow(); }); fill(p);
+        }
+        public void CloseWindow() { if (windowOf == null) return; windowOf = null; ClearPage(); }
+
+        /// Menü, sayfa ya da pencere açıkken salon tuşları çalışmaz.
+        public bool Blocks => title != null || scrim != null;
+
+        public static VisualElement Box(string cls, VisualElement parent, bool pick = false) { var e = new VisualElement { pickingMode = pick ? PickingMode.Position : PickingMode.Ignore }; foreach (var c in cls.Split(' ')) e.AddToClassList(c); parent?.Add(e); return e; }
+        static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        static void AddStyle(VisualElement e, string uss) { var s = Resources.Load<StyleSheet>("UI/Tycoon/" + uss); if (s) e.styleSheets.Add(s); else Debug.LogWarning($"Resources/UI/Tycoon/{uss}.uss bulunamadı"); }
+
+        // ---------- oyun açılınca ----------
+        internal void BeginGame(Game g)
+        {
+            EndGame(); HideMenu(); Bar(); menu = Box("he-side", layer); right = Box("he-right", layer); var row = Box("bottom-mid he-bottom", layer); bottom = Box("he-slot", row); OpenButton(row); g.Changed += (_, _, _) => Values(); foreach (var s in g.Systems) s.BuildUI(this);
+        }
+        internal void EndGame() { layer.Clear(); timed.Clear(); scrim = title = top = open = null; windowOf = null; }
+
+        void Bar()
+        {
+            top = Box("topbar", layer); var p = Box("panel stats", top, true); Label Stat(string name, out Label value, bool last = false) { var s = Box("stat he-stat" + (last ? " last" : ""), p); var n = Hud.Text(name, "stat-name"); s.Add(n); s.Add(value = Hud.Text("", "stat-value")); return n; }
+            VisualElement Meter(Label under, string cls) => Box("meter-fill " + cls, Box("meter", under.parent));
+            nightName = Stat("NIGHT", out night); Stat("CASH", out cash); Stat("REPUTATION", out rep); meterRep = Meter(rep, "gold"); Stat("HEAT", out heat); meterHeat = Meter(heat, "bad"); Stat("SATISFACTION", out joy); meterJoy = Meter(joy, "good"); Stat("CUSTOMER TRUST", out trust, true);
+        }
+        void OpenButton(VisualElement row)
+        {
+            open = Box("open", row, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
+            open.RegisterCallback<ClickEvent>(_ => { if (G.WhyClosed() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); } else G.OpenNight(); });
+        }
+
+        void Values()
+        {
+            if (top == null || G == null) return; rep.text = G.Get(Stat.Reputation).ToString("0"); heat.text = G.Get(Stat.Heat).ToString("0"); joy.text = G.Get(Stat.Satisfaction).ToString("0"); trust.text = G.Trust.ToString();
+            meterRep.style.width = Length.Percent(G.Get(Stat.Reputation)); meterHeat.style.width = Length.Percent(G.Get(Stat.Heat)); meterJoy.style.width = Length.Percent(G.Get(Stat.Satisfaction)); trust.style.color = G.Trust == TrustLevel.Low ? Bad : Dark;
+        }
+
+        internal void PhaseChanged()
+        {
+            ClearPage(); windowOf = null; cashShown = G.Cash; Values(); ShowTimed(); Show(top, G.Phase is not (Phase.Report or Phase.Over)); Show(open, G.Phase == Phase.Day); if (!GameMode.FullScreen) return;
+            var page = Page("he-dim"); foreach (var s in G.Systems) if (s.DrawPage(G.Phase, page)) return;
+            if (G.Phase == Phase.Map) CorePages.Map(page); else if (G.Phase == Phase.Report) CorePages.Report(page, G.Report); else CorePages.Over(page);
+        }
+        void ShowTimed() { if (G == null) return; foreach (var (e, when) in timed) Show(e, !GameMode.FullScreen && (when == When.Always || (when == When.Day ? G.Phase == Phase.Day : G.Phase is Phase.Night or Phase.Closing))); }
+        VisualElement Page(string cls) { ClearPage(); return scrim = Box("scrim " + cls, layer, true); }
+        void ClearPage() { scrim?.RemoveFromHierarchy(); scrim = null; }
+
+        void Update()
+        {
+            if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : Dark;
+            bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20;
+            if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) { var why = G.WhyClosed(); open.EnableInClassList("he-shut", why != null); openSub.text = why ?? "Ready for the night"; }
+            var kb = Keyboard.current; if (kb == null) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
+        }
+
+        // ---------- ana menü ----------
+        public void ShowMenu()
+        {
+            HideMenu(); title = Box("scrim he-title", layer, true); var box = Box("title-box", title); box.Add(Hud.Text("HOUSE EDGE", "he-logo")); box.Add(Hud.Text("A back room, three thousand dollars and a whole city.", "title-line"));
+            Label Item(string text, Action go, string cls = "") { var e = Box("menu " + cls, box, true); var l = Hud.Text(text, "menu-text"); e.Add(l); e.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); go(); }); return l; }
+            var save = Saves.Read(out var problem); if (save != null) Item($"Continue, night {save.core.night}", GameRunner.I.Continue, "main"); bool sure = !Saves.Exists; Label fresh = null;
+            fresh = Item("New game", () => { if (sure) { GameRunner.I.StartNew(); return; } sure = true; fresh.text = "Erase the old save? Yes"; }, save == null ? "main" : ""); Item("Quit", Quit); if (problem != null) box.Add(Hud.Text(problem, "he-problem")); title.Add(Hud.Text("This game is fiction and does not encourage real gambling.", "title-note"));
+        }
+        public void HideMenu() { title?.RemoveFromHierarchy(); title = null; }
+        static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+    }
+}

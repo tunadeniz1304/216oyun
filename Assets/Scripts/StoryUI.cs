@@ -60,7 +60,7 @@ namespace Casino
         // ---------- üst ve alt şerit ----------
         public void Sync()
         {
-            if (ui == null) return; bool on = Story.On && S.phase != Story.Phase.End; Show(top.parent, on); Show(open, S.phase == Story.Phase.Day && !Talking); Show(rigs, false); if (S.phase == Story.Phase.Title) Title(); else if (S.phase is Story.Phase.Off or Story.Phase.Day or Story.Phase.Night or Story.Phase.Debt) CloseModal(); if (!on) return;
+            if (ui == null) return; bool on = Story.On && S.phase != Story.Phase.End; Show(top.parent, on); Show(open, S.phase == Story.Phase.Day && !Talking); Show(rigs, false); if (S.phase == Story.Phase.Title && GameMode.OldMenu) Title(); else if (S.phase == Story.Phase.Title) CloseModal(); else if (S.phase is Story.Phase.Off or Story.Phase.Day or Story.Phase.Night or Story.Phase.Debt) CloseModal(); if (!on) return;
             bool r = Story.Rise; goalName.text = r ? "taksit " + Economy.Money(Economy.RiseDebt) : "hedef " + Economy.Money(Economy.Goal); trustName.text = r ? "İTİBAR" : "GÜVEN"; meterIcon.Kind = r ? Ico.Eye : Ico.Note; Show(envelope, S.CanEnvelope); envelopeText.text = "Haydar’a zarf, " + Economy.Money(S.EnvelopePrice);
             strikes.text = r ? S.d.strikes > 0 ? "ISI · 1 BASKIN" : "ISI" : S.d.strikes > 0 ? "DENETİM · 1 İHTAR" : "DENETİM"; strikes.EnableInClassList("alarm", S.d.strikes > 0); if (S.phase == Story.Phase.Night) Rigs(); Badges();
         }
@@ -82,7 +82,7 @@ namespace Casino
 
         // ---------- konuşma ----------
         public void Say(Who w, string t) => Push(new Line { who = w, text = t });
-        public void Choose(Who w, string t, params (string, Ico, Action)[] o) { var l = new Line { who = w, text = t, opts = o }; if (cur is { whisper: true }) cur = null; if (Story.InNight) { queue.Insert(0, l); if (cur == null) Next(); } else Push(l); }
+        public void Choose(Who w, string t, params (string, Ico, Action)[] o) { var l = new Line { who = w, text = t, opts = o }; if (cur is { whisper: true }) cur = null; if (GameMode.InNight) { queue.Insert(0, l); if (cur == null) Next(); } else Push(l); }
         public void Whisper(Who w, string t) { var l = new Line { who = w, text = t, whisper = true }; if (cur is { whisper: true }) { cur = null; queue.RemoveAll(x => x.whisper); } Push(l); }
         void Push(Line l) { queue.Add(l); if (cur == null) Next(); }
         void Next()
@@ -130,12 +130,13 @@ namespace Casino
 
         void LateUpdate()
         {
-            if (ui?.panel == null) return; float now = Time.unscaledTime; if (cur is { whisper: true } && now > whisperEnd) Next(); if (!Story.On) return;
-            float c = S.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Economy.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : new Color(.12f, .18f, .23f); cashFill.style.width = Length.Percent(Mathf.Clamp01(cashShown / (Story.Rise ? Economy.RiseDebt : Economy.Goal)) * 100); trustFill.style.width = Length.Percent(S.d.trust); heatFill.style.width = Length.Percent(Mathf.Min(100, S.d.heat)); bool dark = S.phase is Story.Phase.Night or Story.Phase.Closing; nightName.text = dark ? S.d.night + ". GECE" : "GECE"; night.text = dark ? S.ClockText : S.d.night + " / " + Economy.Nights; if (S.phase == Story.Phase.Day) openSub.text = $"~{S.Expected} misafir, gider {Economy.Money(S.NightCost())}";
+            if (ui?.panel == null) return; float now = Time.unscaledTime; if (cur is { whisper: true } && now > whisperEnd) Next(); if (!GameMode.Playing) return;
+            if (Story.On) { float c = S.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Economy.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : new Color(.12f, .18f, .23f); cashFill.style.width = Length.Percent(Mathf.Clamp01(cashShown / (Story.Rise ? Economy.RiseDebt : Economy.Goal)) * 100); trustFill.style.width = Length.Percent(S.d.trust); heatFill.style.width = Length.Percent(Mathf.Min(100, S.d.heat)); bool dark = S.phase is Story.Phase.Night or Story.Phase.Closing; nightName.text = dark ? S.d.night + ". GECE" : "GECE"; night.text = dark ? S.ClockText : S.d.night + " / " + Economy.Nights; if (S.phase == Story.Phase.Day) openSub.text = $"~{S.Expected} misafir, gider {Economy.Money(S.NightCost())}"; }
             for (int i = pins.Count - 1; i >= 0; i--) { var p = pins[i]; if (!p.at || now > p.until) { p.e.RemoveFromHierarchy(); pins.RemoveAt(i); } else Put(p.e, p.at.position + Vector3.up * p.y); }
             for (int i = badges.Count - 1; i >= 0; i--) { var p = badges[i]; if (!p.at) { p.e.RemoveFromHierarchy(); badges.RemoveAt(i); } else Put(p.e, p.at.position + Vector3.up * p.y); }
             due.Clear(); foreach (var g in gains) if (now > g.Value.at) due.Add(g.Key); foreach (var k in due) { Pop(k, gains[k].sum); gains.Remove(k); }
             for (int i = floats.Count - 1; i >= 0; i--) { var f = floats[i]; f.t += Time.unscaledDeltaTime / 1.5f; if (f.t >= 1) { f.e.RemoveFromHierarchy(); floats.RemoveAt(i); continue; } Put(f.e, f.at + Vector3.up * (1 - (1 - f.t) * (1 - f.t)) * .7f); f.e.style.opacity = Mathf.Clamp01((1 - f.t) * 3); }
+            if (!Story.On) return; // buradan sonrası eski modların kartları
             var (wt, wv, wy) = S.Watch; bool sus = wt && wv > .02f; Show(meter, sus); if (sus) { Put(meter, wt.position + Vector3.up * wy); meter.BringToFront(); meterFill.style.width = Length.Percent(wv * 100); }
             light?.EnableInClassList("alert", !Story.Dark && Street.I.Police && Street.I.Z > -Street.Zone && Street.I.Z < 9 && Mathf.Repeat(now * 2.6f, 1) < .5f);
             bool h = hover && hover != cardFor && hover.role is Role.Guest or Role.Rich && hover && hover != cardFor; Show(tag, h); if (h) { tag.text = Net(hover); Put(tag, hover.transform.position + Vector3.up * 1.6f); }
@@ -153,9 +154,9 @@ namespace Casino
         {
             var b = OpenModal("title-scrim", null); var box = El("title-box", b); bool seven = menuSeven; if (seven) { Pic("Paper/title", "title-art", box); Tx("Dayından bir casino kaldı. Bir de borcu.", "title-line", box); } else { Pic("Paper/baslik", "title-art tall", box); Tx("Kahvehanenin arkasında bir oda, cebinde borç para.", "title-line", box); }
             void Item(string t, Action go, string cls = "") { var e = El("menu " + cls, box, true); var l = Tx(t, "menu-text", e); e.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); go(); }); e.userData = l; }
-            int mode = seven ? 0 : 1, at = S.SavedNight(mode); if (at > 0) Item(S.SavedDone(mode) ? "Birinci bölümün sonu" : $"Devam et, {at}. gece", () => S.Continue(mode), "main"); bool sure = at == 0; Label fresh = null; Item("Yeni hikâye", () => { if (sure) { S.NewGame(mode); return; } sure = true; fresh.text = "Eski kayıt silinsin mi? Evet"; }, at > 0 ? "" : "main"); fresh = (Label)box[box.childCount - 1].userData; if (seven) { Item("Geri", () => { menuSeven = false; Title(); }); return; } var two = El("menu-two", box); box = two; Item("7 Gece", () => { menuSeven = true; Title(); }, "half"); Item("Serbest Mod", S.StartFree, "half"); Tx("Bu oyun kurgudur ve gerçek kumarı teşvik etmez.", "title-note", b);
+            int mode = seven ? 0 : 1, at = S.SavedNight(mode); if (at > 0) Item(S.SavedDone(mode) ? "Birinci bölümün sonu" : $"Devam et, {at}. gece", () => S.Continue(mode), "main"); bool sure = at == 0; Label fresh = null; Item("Yeni hikâye", () => { if (sure) { S.NewGame(mode); return; } sure = true; fresh.text = "Eski kayıt silinsin mi? Evet"; }, at > 0 ? "" : "main"); fresh = (Label)box[box.childCount - 1].userData; if (seven) { Item("Geri", () => { menuSeven = false; Title(); }); return; } var two = El("menu-two", box); box = two; Item("7 Gece", () => { menuSeven = true; Title(); }, "half"); Item("Serbest Mod", S.StartFree, "half"); box = (VisualElement)two.parent; Item("House Edge’e dön", () => Tycoon.GameRunner.I.BackToHouseEdge(), "half"); Tx("Bu oyun kurgudur ve gerçek kumarı teşvik etmez.", "title-note", b);
         }
-        bool menuSeven; public void MainMenu() => menuSeven = false;
+        bool menuSeven; public void MainMenu(bool seven = false) => menuSeven = seven;
 
         public void Paper(string key)
         {

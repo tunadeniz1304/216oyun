@@ -2,7 +2,7 @@
 
 22 Aralık 2026. Üç karar formuna verilen cevaplar. `MASTER.md` ya da `DECISIONS.md` ile çelişirse bu dosya geçerlidir.
 
-**Durum: kararlar tamam, yapıma başlanmadı.** Ekip "başla" deyince [ISLER.md](ISLER.md) 1. işten başlanır.
+**Durum: kararlar tamam, işler dağıtıldı.** Ahmet, Berke ve Tuna'nın işleri GitHub'da: [yol haritası #306](https://github.com/tunadeniz1304/216oyun/issues/306).
 
 - [OLAYLAR.md](OLAYLAR.md): seçilen 43 olay ve rafa kalkan 7 olay
 - [ISLER.md](ISLER.md): oyunun işlere bölünmüş hali ve her işin nasıl denetleneceği

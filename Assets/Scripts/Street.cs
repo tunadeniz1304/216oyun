@@ -9,7 +9,7 @@ namespace Casino
         public static Street I; GameObject road; float forX; Transform car, flasher; bool police; float speed, z, halt; Light head, red, blue; bool siren;
         const float Len = 46, Wide = 3; public const float Zone = 2.6f;
         void Awake() => I = this;
-        static bool Wanted => Story.On && Story.Rise && World.I.data.room.look == 1;
+        static bool Wanted => GameMode.HasStreet;
         public bool Busy => car; public bool Police => car && police; public Transform Car => car;
         /// Araba kapının görüş alanında mı?
         public bool AtDoor => car && Abs(z) < Zone; public float Z => z;

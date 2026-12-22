@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// House Edge'in kendisi: akış, göstergeler, ortak değerler ve kayıt.
+    /// Ekranla ilgisi yoktur, bu yüzden testte de çalışır. Yeni özellik buraya değil, bir GameSystem dosyasına yazılır.
+    public class Game
+    {
+        /// Açık olan oyun. Ana menüde ve eski modlarda null.
+        public static Game I { get; private set; }
+
+        public readonly List<GameSystem> Systems; public CoreData Core { get; private set; } = new();
+        public Phase Phase { get; private set; } public float Clock { get; private set; }
+        /// DevMenu geceyi atlarken true. Kart açma, ses çalma gibi işler bu sırada yapılmaz.
+        public bool Skipping { get; private set; }
+        /// Işıklar kapalıysa salondaki herkes susar. Her gece açık başlar.
+        public bool LightsOff;
+
+        public event Action PhaseChanged; public event Action<Stat, float, string> Changed;
+        /// Ekran varsa müşterilerin çıkmasını bekletir. Kayıt da dışarıdan bağlanır.
+        public Func<bool> RoomEmpty; public Action<SaveFile> OnSave;
+
+        readonly List<SystemSave> unknown = new(); bool collecting;
+
+        // ---------- açma ve kapama ----------
+        public static Game Open(params GameSystem[] systems) => Open((IEnumerable<GameSystem>)systems);
+        public static Game Open(IEnumerable<GameSystem> systems) { Close(); return I = new Game(systems); }
+        public static void Close() => I = null;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Close();
+
+        Game(IEnumerable<GameSystem> systems)
+        {
+            Systems = new List<GameSystem>(systems); var order = new Dictionary<GameSystem, int>(); for (int i = 0; i < Systems.Count; i++) order[Systems[i]] = i;
+            Systems.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : order[a].CompareTo(order[b])); foreach (var s in Systems) s.G = this;
+        }
+
+        /// Projedeki bütün sistemler, ada göre sıralı.
+        public static List<GameSystem> FindSystems()
+        {
+            var all = new List<GameSystem>(); var types = new List<Type>(typeof(Game).Assembly.GetTypes()); types.Sort((a, b) => string.CompareOrdinal(a.FullName, b.FullName));
+            foreach (var t in types) if (!t.IsAbstract && t.IsSubclassOf(typeof(GameSystem))) all.Add((GameSystem)Activator.CreateInstance(t)); return all;
+        }
+
+        /// Başka bir sisteme ulaşmak için: Game.I.Find<Staff>()
+        public T Find<T>() where T : GameSystem { foreach (var s in Systems) if (s is T t) return t; return null; }
+
+        // ---------- akış ----------
+        public int Night => Core.night;
+        /// Şu anki mekân. İlk mekân alınana kadar null.
+        public VenueData Venue => Core.venue != null && Core.venue.tier > 0 ? Core.venue : null;
+        /// Son gecenin raporu. İlk gece bitene kadar null.
+        public NightReport Report => Core.report != null && Core.report.night > 0 ? Core.report : null;
+        /// Oyunun neden bittiği. NightsDone ise oyuncu devam edebilir.
+        public string Ending => string.IsNullOrEmpty(Core.ending) ? null : Core.ending;
+        public const string NightsDone = "nights";
+
+        public void NewGame()
+        {
+            Core = new CoreData { seed = Environment.TickCount & 0x7fffffff, stats = new[] { Tuning.StartCash, Tuning.StartReputation, Tuning.StartHeat, Tuning.StartSatisfaction, Tuning.StartTrust } };
+            Core.today = NewPage(1); unknown.Clear(); foreach (var s in Systems) { s.ResetData(); s.NewGame(); } Go(Phase.Map); Save();
+        }
+
+        /// Haritadan mekân alır ve içine girer. Para yetmezse hiçbir şey değişmez.
+        public bool MoveIn(VenueData venue, int price)
+        {
+            if (Phase != Phase.Map || price > Cash) return false; Core.venue = venue; Add(Stat.Cash, -price, venue.name); foreach (var s in Systems) s.MovedIn(); EnterDay(); return true;
+        }
+
+        public void OpenMap() { if (Phase == Phase.Day) Go(Phase.Map); }
+        public void CloseMap() { if (Phase == Phase.Map && Venue != null) Go(Phase.Day); }
+
+        void EnterDay()
+        {
+            bool morning = Core.startedDay != Core.night; if (morning) { Core.startedDay = Core.night; foreach (var s in Systems) s.DayStart(); if (Ending != null) return; } Go(Phase.Day); Save();
+        }
+
+        /// Gece neden açılamıyor? Açılabiliyorsa null.
+        public string WhyClosed() { foreach (var s in Systems) if (s.WhyClosed() is { } why) return why; return null; }
+
+        public bool OpenNight() { if (Phase != Phase.Day || WhyClosed() != null) return false; StartNight(); return true; }
+        void StartNight() { Save(); Clock = 0; LightsOff = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
+
+        /// Her kare çağrılır. dt = 0 ise oyun duraklatılmıştır.
+        public void Tick(float dt)
+        {
+            if (dt <= 0) return;
+            if (Phase == Phase.Night)
+            {
+                Clock += dt; foreach (var s in Systems) { s.Tick(dt); if (Phase != Phase.Night) return; }
+                if (Clock < Tuning.NightLength) return; LightsOff = false; if (RoomEmpty == null || Skipping) EndNight(); else Go(Phase.Closing);
+            }
+            else if (Phase == Phase.Closing) { Clock += dt; if (RoomEmpty == null || RoomEmpty() || Clock > Tuning.NightLength + Tuning.ClosingLimit) EndNight(); }
+        }
+
+        void EndNight()
+        {
+            if (Phase == Phase.Night) Go(Phase.Closing); var r = Core.today; foreach (var s in Systems) { s.NightEnd(r); if (Phase == Phase.Over) return; }
+            int profit = Mathf.RoundToInt(r.Total(Stat.Cash, false)); var c = Core.career; c.profit += profit; if (c.bestNightNo == 0 || profit > c.bestNight) { c.bestNight = profit; c.bestNightNo = Night; }
+            r.end = (float[])Core.stats.Clone(); Core.report = r; Core.today = NewPage(Night + 1); Go(Phase.Report); Save();
+        }
+        NightReport NewPage(int night) => new() { night = night, start = (float[])Core.stats.Clone() };
+
+        /// Raporu kapatır, sabaha geçer.
+        public void NextDay() { if (Phase != Phase.Report) return; if (Night >= Tuning.Nights && !Core.endless) { GameOver(NightsDone); return; } NextMorning(); }
+        void NextMorning() { Core.night++; EnterDay(); }
+
+        /// 60. geceden sonra sınırsız devam.
+        public void KeepPlaying() { if (Phase != Phase.Over || Ending != NightsDone) return; Core.ending = null; Core.endless = true; Core.phase = null; NextMorning(); }
+        /// Oyunu bitirir. why: "raid", "debt" gibi kısa bir anahtar; son ekranı bunu okur.
+        public void GameOver(string why) { if (Phase == Phase.Over) return; Core.ending = why; Go(Phase.Over); Save(); }
+
+        /// Geceyi hızla oynatıp raporu açar. Yalnız denemek için.
+        public void SkipNight() { Skipping = true; try { if (Phase == Phase.Day) StartNight(); while (Phase is Phase.Night or Phase.Closing) Tick(.1f); } finally { Skipping = false; } }
+
+        void Go(Phase p) { Phase = p; PhaseChanged?.Invoke(); }
+
+        /// 21:00 ile 03:00 arası.
+        public string ClockText { get { int m = 21 * 60 + (int)(36 * Mathf.Clamp01(Clock / Tuning.NightLength)) * 10; return $"{m / 60 % 24:00}:{m % 60:00}"; } }
+
+        // ---------- göstergeler ----------
+        public int Cash => Mathf.RoundToInt(Core.stats[0]);
+        public float Get(Stat s) => Core.stats[(int)s];
+        public TrustLevel Trust => Get(Stat.Trust) < Tuning.TrustLow ? TrustLevel.Low : Get(Stat.Trust) < Tuning.TrustHigh ? TrustLevel.Medium : TrustLevel.High;
+
+        /// Göstergeleri değiştirmenin tek yolu. why rapora yazılır, kısa ve İngilizce olsun: "Bribe", "Rent".
+        /// Para tam dolara yuvarlanır ve eksiye düşebilir; diğerleri 0-100 arasında kalır.
+        public void Add(Stat s, float amount, string why)
+        {
+            if (float.IsNaN(amount) || float.IsInfinity(amount)) { Debug.LogError($"{s} için bozuk sayı geldi: {why}"); return; }
+            float old = Get(s), now = s == Stat.Cash ? old + Mathf.Round(amount) : Mathf.Clamp(old + amount, 0, 100), diff = now - old; if (diff == 0) return;
+            Core.stats[(int)s] = now; Core.today.Write(s, diff, why, Phase is not (Phase.Night or Phase.Closing)); Changed?.Invoke(s, diff, why);
+        }
+        public void Set(Stat s, float value, string why) => Add(s, value - Get(s), why);
+
+        /// Oyun boyu sayaç: Game.I.Count("fights"). Kariyer özeti ve hedefler okur.
+        public void Count(string key, int n = 1) { var c = Core.career.counters.Find(x => x.key == key); if (c == null) Core.career.counters.Add(c = new Counter { key = key }); c.n += n; }
+        public int CountOf(string key) => Core.career.counters.Find(x => x.key == key)?.n ?? 0;
+
+        // ---------- ortak değerler ----------
+        ModSheet Sheet()
+        {
+            if (collecting) throw new InvalidOperationException("Mods() içinde Game.Value sorulamaz: değerler birbirini beklerdi.");
+            collecting = true; try { var m = new ModSheet(); foreach (var s in Systems) s.Mods(m); return m; } finally { collecting = false; }
+        }
+        public float Value(Mod mod) => Sheet().Total(mod);
+        /// Değerin nereden geldiği, panelde göstermek için.
+        public List<ModLine> Explain(Mod mod) => Sheet().lines.FindAll(l => l.mod == mod);
+
+        /// Fiyatı ilk cevap veren sistem belirler, kimse vermezse eski tablo geçerlidir.
+        public float? PriceOf(ItemData d) { foreach (var s in Systems) if (s.PriceOf(d) is { } p) return p; return null; }
+        public int TierOf(ItemDef d) { foreach (var s in Systems) if (s.TierOf(d) is { } t) return t; return 1; }
+        public int? Guests() { foreach (var s in Systems) if (s.Guests() is { } n) return n; return null; }
+
+        /// Bu geceye özel zar. Aynı kayıt, aynı gece ve aynı ad hep aynı sonucu verir; bir kere al ve elinde tut.
+        public System.Random Dice(string name) { uint h = 2166136261; foreach (char c in $"{Core.seed}/{Night}/{name}") h = (h ^ c) * 16777619; return new System.Random((int)(h & 0x7fffffff)); }
+
+        // ---------- kayıt ----------
+        /// Gece sürerken kayıt alınmaz: oyunu gece kapatan, o akşamdan sürer.
+        public void Save() { if (Phase is Phase.Night or Phase.Closing) return; OnSave?.Invoke(ToSave()); }
+
+        public SaveFile ToSave()
+        {
+            Core.phase = Phase.ToString(); var f = new SaveFile { version = Saves.Version, core = Core }; foreach (var s in Systems) if (s.SaveJson() is { } j) f.systems.Add(new SystemSave { id = s.Id, json = j });
+            f.systems.AddRange(unknown); return f;
+        }
+
+        public void Load(SaveFile f)
+        {
+            Core = f.core; unknown.Clear(); unknown.AddRange(f.systems); foreach (var s in Systems) { var d = unknown.Find(x => x.id == s.Id); if (d != null) { s.LoadJson(d.json); unknown.Remove(d); } else { s.ResetData(); s.NewGame(); } }
+            var p = Enum.TryParse<Phase>(Core.phase, out var q) ? q : Phase.Day; if (Venue == null) p = Phase.Map; else if (p is Phase.Map or Phase.Night or Phase.Closing) p = Phase.Day; foreach (var s in Systems) s.Loaded(); Go(p);
+        }
+
+        // ---------- salondan gelenler ----------
+        public void Played(Agent a, PlacedItem t) { foreach (var s in Systems) s.Played(a, t); }
+        public bool Click(Agent a) { foreach (var s in Systems) if (s.Clicked(a)) return true; return false; }
+        public bool Click(PlacedItem t) { foreach (var s in Systems) if (s.Clicked(t)) return true; return false; }
+    }
+}

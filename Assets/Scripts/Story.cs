@@ -17,7 +17,7 @@ namespace Casino
         public static Story I; public Phase phase = Phase.Title; public StoryData d = new(); public float clock;
         public static bool On => I && I.phase > Phase.Title; public static bool InNight => I && I.phase == Phase.Night; public static bool Building => !I || I.phase is Phase.Off or Phase.Day;
         static World W => World.I; static Crowd C => Crowd.I; static StoryUI UI => StoryUI.I;
-        public static string PathOf(int mode) => System.IO.Path.Combine(Application.persistentDataPath, mode == 1 ? "arkaoda.json" : "hikaye.json"); static string Path => PathOf(I.d.mode);
+        public static string PathOf(int mode) => GameMode.OldSave(mode == 1 ? "arkaoda.json" : "hikaye.json"); static string Path => PathOf(I.d.mode);
 
         // gecenin defteri
         public float tonight, costs, openCash; public string endKey; public Texture2D photo; string headline; int photoRank; readonly HashSet<string> news = new(), rigUsed = new(); readonly List<(float t, Action go)> plan = new();
@@ -63,7 +63,7 @@ namespace Casino
 
         void Update()
         {
-            if (Mood.I) { Mood.I.day = phase is Phase.Day or Phase.Debt; Mood.I.dark = lightsOff; Mood.I.dim = Rise; } float dt = Sim.Dt;
+            if (Mood.I && !GameMode.HouseEdge) { Mood.I.day = phase is Phase.Day or Phase.Debt; Mood.I.dark = lightsOff; Mood.I.dim = Rise; } float dt = Sim.Dt;
             if (phase == Phase.Night)
             {
                 clock += dt; for (int i = plan.Count - 1; i >= 0; i--) if (clock >= plan[i].t) { var go = plan[i].go; plan.RemoveAt(i); go(); if (phase != Phase.Night) return; }

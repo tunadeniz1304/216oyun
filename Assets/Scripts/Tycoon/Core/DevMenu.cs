@@ -1,0 +1,51 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// F1: deneme menüsü. Her sistem Dev(m) içinde kendi düğmelerini ekler: m.Button("Raid now", StartRaid).
+    [DefaultExecutionOrder(80)]
+    public class DevMenu : MonoBehaviour
+    {
+        VisualElement layer, panel, list; string group; readonly List<(Label l, Func<string> value)> live = new();
+        static Game G => Game.I;
+
+        void Start()
+        {
+            layer = TycoonHud.Box("root", GetComponent<UIDocument>().rootVisualElement); layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Core")); layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
+        }
+
+        void Update()
+        {
+            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) Toggle(); if (panel != null) foreach (var (l, value) in live) l.text = value();
+        }
+        public void Toggle() { if (panel != null) Close(); else Open(); }
+        void Close() { panel?.RemoveFromHierarchy(); panel = null; live.Clear(); }
+
+        void Open()
+        {
+            Close(); layer.BringToFront(); panel = TycoonHud.Box("panel he-dev", layer, true); panel.Add(Hud.Text("Dev menu (F1)", "side-title")); var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }; scroll.AddToClassList("he-list"); panel.Add(scroll); list = scroll.contentContainer;
+            if (G != null)
+            {
+                group = "Gauges"; foreach (Stat s in Enum.GetValues(typeof(Stat))) { var st = s; float step = s == Stat.Cash ? 500 : 10; Row(s.ToString(), () => s == Stat.Cash ? Lang.Money(G.Cash) : G.Get(st).ToString("0"), ("−", () => G.Add(st, -step, "Dev menu")), ("+", () => G.Add(st, step, "Dev menu"))); }
+                group = "Time"; Button("Skip this night", () => Skip(1)); Button("Skip 10 nights", () => Skip(10)); foreach (var s in G.Systems) { group = s.Id; s.Dev(this); }
+            }
+            group = "Old modes"; Button("7 Gece", () => { Close(); GameRunner.I.OpenSevenNights(); }); Button("Arka Oda", () => { Close(); GameRunner.I.OpenBackRoom(); }); Button("Serbest Mod", () => { Close(); GameRunner.I.OpenFree(); }); if (GameMode.OldMenu) Button("House Edge", () => { Close(); GameRunner.I.BackToHouseEdge(); });
+        }
+
+        static void Skip(int n) { for (int i = 0; i < n; i++) { if (G.Phase == Phase.Report) G.NextDay(); if (G.Phase is Phase.Day or Phase.Night or Phase.Closing) G.SkipNight(); } }
+
+        // ---------- sistemlerin kullandıkları ----------
+        public void Button(string text, Action act) { Head(); list.Add(Hud.Btn(null, text, act, null, "he-dev-btn")); }
+        /// Canlı bir değer ve yanında düğmeler.
+        public void Row(string name, Func<string> value, params (string text, Action act)[] buttons)
+        {
+            Head(); var r = TycoonHud.Box("he-row", list); r.Add(Hud.Text(name, "he-name")); var v = Hud.Text(value(), "he-value"); r.Add(v); live.Add((v, value)); foreach (var (t, act) in buttons) r.Add(Hud.Btn(null, t, act, null, "step"));
+        }
+        /// Başlık, grubun ilk satırıyla birlikte gelir: düğme eklemeyen sistem listede görünmez.
+        void Head() { if (group == null) return; list.Add(Hud.Text(group, "group")); group = null; }
+    }
+}

@@ -1,6 +1,6 @@
 # House Edge: iş listesi
 
-22 Aralık 2026. **Hiçbirine başlanmadı.** Kararlar [KARARLAR.md](KARARLAR.md), olaylar [OLAYLAR.md](OLAYLAR.md) dosyasında.
+22 Aralık 2026. **Güncel iş listesi GitHub'da: [yol haritası #306](https://github.com/tunadeniz1304/216oyun/issues/306).** Orada 38 iş var; kim yapıyor, neyi bekliyor ve kim denetliyor yazıyor. Aşağıdaki 18 satır ilk taslak, numaraları GitHub'dakilerle aynı değil. Kararlar [KARARLAR.md](KARARLAR.md), olaylar [OLAYLAR.md](OLAYLAR.md) dosyasında.
 
 Her satır ayrı bir iş: kendi branch'i ve PR'ı olur, ekip denetleyip onaylayınca birleşir. Sıra önemli, alttaki iş üsttekine dayanıyor. "Bitti" demek için son sütundakini oyunda kendiniz görmelisiniz.
 

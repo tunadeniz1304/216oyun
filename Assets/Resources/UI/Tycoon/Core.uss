@@ -1,0 +1,36 @@
+/* House Edge iskeleti. Buraya sistem stili ekleme: kendi panelin için bu klasöre kendi dosyanı aç (Staff.uss gibi). */
+
+.he-stat { min-width: 150px; }
+.he-stat .meter { align-self: stretch; }
+
+.he-side { position: absolute; left: 20px; top: 104px; align-items: stretch; }
+.btn.he-menu { margin: 0 0 8px 0; justify-content: flex-start; padding: 8px 16px 8px 12px; }
+.he-right { position: absolute; right: 20px; top: 104px; align-items: flex-end; }
+.he-right .he-panel { margin-bottom: 10px; }
+.he-panel { padding: 12px 14px; }
+.he-bottom { flex-direction: row; justify-content: center; align-items: flex-end; }
+.he-slot { flex-direction: row; align-items: flex-end; }
+.he-slot .he-panel { margin-right: 10px; }
+.open.he-shut { background-color: #5B6B7B; border-color: #8694A2; border-bottom-color: #3A4754; }
+
+.scrim.he-dim { background-color: rgba(10, 16, 24, 0.72); }
+.he-window { min-width: 640px; max-width: 1200px; max-height: 80%; padding: 20px 24px; }
+.he-page { width: 620px; max-height: 84%; padding: 26px 40px 30px 40px; }
+.he-page .end-title { margin: 0 0 14px 0; -unity-text-align: middle-center; }
+.he-list { flex-shrink: 1; }
+.he-row { flex-direction: row; align-items: center; min-height: 38px; flex-shrink: 0; }
+.he-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; color: #3C4B5A; }
+.he-value { font-size: 20px; margin: 0 8px; padding: 0; color: #1F2D3B; }
+.he-why { font-size: 15px; margin: -6px 0 6px 0; padding: 0; color: #7B8894; white-space: normal; }
+.he-sum { min-height: 50px; border-top-width: 2px; border-color: #CFD6DD; margin-top: 6px; }
+.he-sum .he-value { font-size: 24px; }
+.he-buttons { justify-content: center; margin-top: 20px; }
+.he-buttons .btn { padding: 10px 26px 10px 18px; }
+
+.he-title { background-color: rgba(13, 20, 30, 0.62); }
+.he-logo { font-size: 104px; color: #F3EBDD; letter-spacing: 10px; margin: 0 0 6px 0; padding: 0; }
+.he-problem { font-size: 17px; color: #F2B8B8; margin: 6px 0 0 0; }
+
+.he-dev { position: absolute; left: 20px; top: 104px; width: 400px; max-height: 76%; padding: 14px 18px; }
+.btn.he-dev-btn { margin: 0 0 6px 0; }
+.he-dev .step { width: 38px; height: 34px; margin-left: 4px; }

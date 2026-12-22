@@ -1,0 +1,33 @@
+using System;
+using System.Collections.Generic;
+
+namespace Casino.Tycoon
+{
+    /// Rapordaki tek satır: hangi gösterge, neden, ne kadar.
+    [Serializable] public class ReportLine { public Stat stat; public string why; public float amount; public int times; public bool day; }
+
+    /// Bir günün defteri. Sabahtan gecenin sonuna kadar her değişiklik nedeniyle birlikte buraya yazılır.
+    [Serializable]
+    public class NightReport
+    {
+        public int night;
+        public float[] start = new float[5], end = new float[5];
+        public List<ReportLine> lines = new();
+
+        public float Start(Stat s) => start[(int)s];
+        public float End(Stat s) => end[(int)s];
+
+        public float Total(Stat s) { float t = 0; foreach (var l in lines) if (l.stat == s) t += l.amount; return t; }
+        /// day = true: gündüz alışverişi, false: gecenin kendisi.
+        public float Total(Stat s, bool day) { float t = 0; foreach (var l in lines) if (l.stat == s && l.day == day) t += l.amount; return t; }
+
+        /// Aynı nedenin satırları birleşir. Birbirini götüren satır (al, geri al) silinir.
+        internal void Write(Stat s, float amount, string why, bool day)
+        {
+            var l = lines.Find(x => x.stat == s && x.day == day && x.why == why);
+            if (l == null) lines.Add(l = new ReportLine { stat = s, why = why, day = day });
+            l.amount += amount; l.times++;
+            if (day && Math.Abs(l.amount) < .001f) lines.Remove(l);
+        }
+    }
+}

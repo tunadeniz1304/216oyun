@@ -16,22 +16,31 @@ namespace Casino
         VisualElement bItems, bRoom, bPeople, bUndo, bRedo, bWalls, bSound; readonly List<(VisualElement e, int sp)> speeds = new(); readonly Dictionary<string, VisualElement> pics = new(); string hintKey;
         static World W => World.I; static BuildController B => BuildController.I;
         public bool PointerOverUI { get; private set; } public bool Typing => false; public bool DrawerOpen => DrawerOn;
-        bool DrawerOn => drawerOpen && Story.Building && !(StoryUI.I && (StoryUI.I.Talking || Story.I.phase == Story.Phase.Title)); static bool InStory => Story.On;
+        bool DrawerOn => drawerOpen && GameMode.Building && !(StoryUI.I && StoryUI.I.Talking); static bool InStory => GameMode.Playing;
+        /// Sağdaki eşya, salon ya da insan paneli açık mı?
+        public bool SideOpen => side != null && side.style.display == DisplayStyle.Flex;
         VisualElement stats, bSample, bClear, bUndoSep, dockL, dockR, topR; readonly Dictionary<VisualElement, float> prices = new();
 
         void Awake() => I = this;
         void Start()
         {
-            var doc = GetComponent<UIDocument>(); root = new VisualElement { pickingMode = PickingMode.Ignore }; root.AddToClassList("root"); root.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); doc.rootVisualElement.pickingMode = PickingMode.Ignore; doc.rootVisualElement.Add(root); root.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
+            var doc = GetComponent<UIDocument>(); root = new VisualElement { pickingMode = PickingMode.Ignore }; root.AddToClassList("root"); root.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); doc.rootVisualElement.pickingMode = PickingMode.Ignore; doc.rootVisualElement.Add(root); root.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); Build();
+            B.SelectionChanged += Refresh; W.Changed += Refresh; ThumbStudio.Ready += k => { if (pics.TryGetValue(k, out var e)) e.style.backgroundImage = ThumbStudio.Pics[k]; }; Refresh();
+        }
+
+        bool english;
+        /// Arayüzü baştan kurar. Dil değişince yeniden çağrılır.
+        void Build()
+        {
+            english = Lang.English; root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None;
             Top(); Docks(); Drawer(); side = Panel("side"); floating = Panel("float"); floating.Add(Btn(Ico.Left, null, () => B.Rotate(-1), "Sola çevir")); floating.Add(Btn(Ico.Right, null, () => B.Rotate(1), "Sağa çevir")); floating.Add(Btn(Ico.Move, null, () => B.BeginMove(false), "Taşı")); floating.Add(Btn(Ico.Copy, null, () => B.Duplicate(), "Kopyala")); var del = Btn(Ico.Trash, null, () => B.Delete(), "Sil"); del.AddToClassList("danger"); floating.Add(del);
             hint = new VisualElement { pickingMode = PickingMode.Ignore }; hint.AddToClassList("hint"); hintIn = new VisualElement { pickingMode = PickingMode.Ignore }; hintIn.AddToClassList("hint-in"); hint.Add(hintIn); root.Add(hint); toast = new VisualElement { pickingMode = PickingMode.Ignore }; toast.AddToClassList("toast"); toastIn = new Label { pickingMode = PickingMode.Ignore }; toastIn.AddToClassList("toast-in"); toast.Add(toastIn); root.Add(toast); Help();
-            B.SelectionChanged += Refresh; W.Changed += Refresh; ThumbStudio.Ready += k => { if (pics.TryGetValue(k, out var e)) e.style.backgroundImage = ThumbStudio.Pics[k]; }; Refresh();
         }
 
         // ---------- yapı taşları ----------
         VisualElement Panel(string cls, VisualElement parent = null) { var e = new VisualElement(); e.AddToClassList("panel"); e.AddToClassList(cls); (parent ?? root).Add(e); return e; }
-        public static Label Text(string t, string cls) { var l = new Label(t) { pickingMode = PickingMode.Ignore }; l.AddToClassList(cls); return l; }
-        public static VisualElement Btn(Ico? icon, string text, Action act, string tip = null, string cls = null) { var b = new VisualElement { tooltip = tip }; b.AddToClassList("btn"); if (cls != null) foreach (var c in cls.Split(' ')) b.AddToClassList(c); if (icon is { } i) b.Add(new Icon(i)); if (text != null) b.Add(Text(text, icon == null ? "hint-text" : "btn-text")); Click(b, () => { Sfx.Play("click"); act(); }); return b; }
+        public static Label Text(string t, string cls) { var l = new Label(Lang.T(t)) { pickingMode = PickingMode.Ignore }; l.AddToClassList(cls); return l; }
+        public static VisualElement Btn(Ico? icon, string text, Action act, string tip = null, string cls = null) { var b = new VisualElement { tooltip = Lang.T(tip) }; b.AddToClassList("btn"); if (cls != null) foreach (var c in cls.Split(' ')) b.AddToClassList(c); if (icon is { } i) b.Add(new Icon(i)); if (text != null) b.Add(Text(text, icon == null ? "hint-text" : "btn-text")); Click(b, () => { Sfx.Play("click"); act(); }); return b; }
         static void Click(VisualElement e, Action act) => e.RegisterCallback<ClickEvent>(_ => act());
 
         void Top()
@@ -40,32 +49,36 @@ namespace Casino
             sGuest = Stat("MİSAFİR"); sSeat = Stat("OTURAN"); sItem = Stat("EŞYA"); sRoom = Stat("SALON", true);
             var c = topR = Panel("corner"); c.AddToClassList("tr"); c.Add(bUndo = Btn(Ico.Undo, null, () => { B.Cancel(); W.Undo(); }, "Geri al (Ctrl+Z)", "square")); c.Add(bRedo = Btn(Ico.Redo, null, () => { B.Cancel(); W.Redo(); }, "İleri al (Ctrl+Y)", "square")); var s1 = new VisualElement(); s1.AddToClassList("sep"); c.Add(s1); bUndoSep = s1;
             c.Add(bSample = Btn(Ico.Sample, "Örnek salon", () => { B.Cancel(); B.Select(null); W.Remember(); Crowd.I.Clear(); var l = SampleHall.Make(); W.Apply(l, true); IsoCamera.I.Frame(); Toast("Örnek salon kuruldu. Eskisi için Geri al.", true); })); c.Add(bClear = Btn(Ico.Clear, "Boşalt", () => { B.Cancel(); B.Select(null); W.Remember(); W.Apply(SampleHall.Empty(W.data), true); Toast("Salon boşaltıldı. Geri al ile dönebilirsin.", true); }));
-            c.Add(bSound = Btn(Ico.Sound, null, () => { Sfx.Muted = !Sfx.Muted; bSound.Q<Icon>().Kind = Sfx.Muted ? Ico.Mute : Ico.Sound; }, "Ses", "square")); c.Add(Btn(Ico.Help, null, () => { bool show = help.style.display == DisplayStyle.None; if (show) HelpRows(); help.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }, "Yardım", "square")); c.Add(Btn(Ico.Door, null, () => Story.I.ToTitle(), "Ana menü", "square"));
+            c.Add(bSound = Btn(Ico.Sound, null, () => { Sfx.Muted = !Sfx.Muted; bSound.Q<Icon>().Kind = Sfx.Muted ? Ico.Mute : Ico.Sound; }, "Ses", "square")); c.Add(Btn(Ico.Help, null, () => { bool show = help.style.display == DisplayStyle.None; if (show) HelpRows(); help.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }, "Yardım", "square")); c.Add(Btn(Ico.Door, null, GoToMenu, "Ana menü", "square"));
         }
 
         void Docks()
         {
             var l = dockL = Panel("corner"); l.AddToClassList("bl"); l.Add(bItems = Btn(Ico.Hammer, "Eşyalar", () => { drawerOpen = !drawerOpen; Refresh(); IsoCamera.I.Frame(); })); l.Add(bRoom = Btn(Ico.Room, "Salon", () => Toggle(Side.Room))); l.Add(bPeople = Btn(Ico.People, "İnsanlar", () => Toggle(Side.People))); l.Add(bWalls = Btn(Ico.Walls, "Duvarları indir", () => { B.Cancel(); W.ToggleWalls(); }));
             var r = dockR = Panel("corner"); r.AddToClassList("br"); r.Add(Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); var s = new VisualElement(); s.AddToClassList("sep"); r.Add(s);
-            for (int i = 0; i < 4; i++) { int sp = i; var b = Btn(i == 0 ? Ico.Pause : null, i == 0 ? null : i + "x", () => SetSpeed(sp), null, "speed"); speeds.Add((b, sp)); r.Add(b); } SetSpeed(1);
+            for (int i = 0; i < 4; i++) { int sp = i; var b = Btn(i == 0 ? Ico.Pause : null, i == 0 ? null : i + "x", () => SetSpeed(sp), null, "speed"); speeds.Add((b, sp)); r.Add(b); } SetSpeed(Sim.Speed);
         }
+        static void GoToMenu() { if (GameMode.HouseEdge) Tycoon.GameRunner.I.ToMenu(); else Story.I.ToTitle(); }
         public void SetSpeed(int s) { Sim.Speed = s; foreach (var (e, sp) in speeds) e.EnableInClassList("on", sp == s); }
+        int lastSpeed = 1;
+        /// Boşluk: durdur ya da devam et. House Edge'de seçili hıza geri döner.
+        public void TogglePause() { if (Sim.Speed > 0) { lastSpeed = Sim.Speed; SetSpeed(0); } else SetSpeed(GameMode.HouseEdge ? lastSpeed : 1); }
         void Toggle(Side s) { B.Cancel(); B.Select(null); open = open == s ? Side.None : s; Refresh(); }
         public void ClosePanels() { open = Side.None; help.style.display = DisplayStyle.None; Refresh(); }
 
         void Drawer()
         {
             drawer = Panel("drawer"); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); drawer.Add(tabs); var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); drawer.Add(scroll);
-            var all = new List<Label>(); foreach (var c in Catalog.Categories) { var t = new Label(c); t.AddToClassList("tab"); t.EnableInClassList("on", c == cat); all.Add(t); tabOf[c] = t; Click(t, () => { cat = c; foreach (var o in all) o.EnableInClassList("on", o == t); scroll.scrollOffset = Vector2.zero; Sfx.Play("click"); Cards(); }); tabs.Add(t); } Cards();
+            var all = new List<Label>(); foreach (var c in Catalog.Categories) { var t = new Label(Lang.T(c)); t.AddToClassList("tab"); t.EnableInClassList("on", c == cat); all.Add(t); tabOf[c] = t; Click(t, () => { cat = c; foreach (var o in all) o.EnableInClassList("on", o == t); scroll.scrollOffset = Vector2.zero; Sfx.Play("click"); Cards(); }); tabs.Add(t); } Cards();
         }
         void Cards()
         {
-            cards.Clear(); pics.Clear(); prices.Clear(); foreach (var (c, t) in tabOf) { bool any = Catalog.All.Exists(d => d.cat == c && Economy.InShop(d) && !Economy.Locked(d)); t.style.display = any ? DisplayStyle.Flex : DisplayStyle.None; if (!any && cat == c) { cat = Catalog.Categories[0]; foreach (var (k, o) in tabOf) o.EnableInClassList("on", k == cat); } }
-            var list = Catalog.All.FindAll(d => d.cat == cat && Economy.InShop(d)); foreach (var d in list.FindAll(d => !Economy.Locked(d))) Card(d); if (Story.Rise && cat == Catalog.Categories[0]) foreach (var d in Catalog.All) if (Economy.Locked(d) && Economy.IsGame(new ItemData { type = d.key })) Card(d);
+            cards.Clear(); pics.Clear(); prices.Clear(); foreach (var (c, t) in tabOf) { bool any = Catalog.All.Exists(d => d.cat == c && GameMode.InShop(d) && !GameMode.Locked(d)); t.style.display = any ? DisplayStyle.Flex : DisplayStyle.None; if (!any && cat == c) { cat = Catalog.Categories[0]; foreach (var (k, o) in tabOf) o.EnableInClassList("on", k == cat); } }
+            var list = Catalog.All.FindAll(d => d.cat == cat && GameMode.InShop(d)); foreach (var d in list.FindAll(d => !GameMode.Locked(d))) Card(d); if (GameMode.ShowsLocked && cat == Catalog.Categories[0]) foreach (var d in Catalog.All) if (GameMode.InShop(d) && GameMode.Locked(d) && Economy.IsGame(new ItemData { type = d.key })) Card(d);
         }
         void Card(ItemDef d)
         {
-            bool shut = Economy.Locked(d); var c = new VisualElement { userData = d.key }; c.AddToClassList("card"); var p = new VisualElement { pickingMode = PickingMode.Ignore }; p.AddToClassList("card-pic"); if (ThumbStudio.Pics.TryGetValue(d.key, out var tex)) p.style.backgroundImage = tex; pics[d.key] = p; c.Add(p); c.Add(Text(d.name, "card-name")); if (shut) { c.AddToClassList("shut"); var lk = new VisualElement { pickingMode = PickingMode.Ignore }; lk.AddToClassList("lock"); lk.Add(new Icon(Ico.Lock, 26)); c.Add(lk); c.Add(Text(Economy.Chapter(d) + ". bölüm", "card-price")); } else if (InStory) { float pr = Economy.Price(d.NewData()); prices[c] = pr; c.Add(Text(Economy.Money(pr), "card-price")); } Click(c, () => { Sfx.Play("click"); open = Side.None; B.BeginPlace(d); }); cards.Add(c);
+            bool shut = GameMode.Locked(d); var c = new VisualElement { userData = d.key }; c.AddToClassList("card"); var p = new VisualElement { pickingMode = PickingMode.Ignore }; p.AddToClassList("card-pic"); if (ThumbStudio.Pics.TryGetValue(d.key, out var tex)) p.style.backgroundImage = tex; pics[d.key] = p; c.Add(p); c.Add(Text(d.name, "card-name")); if (shut) { c.AddToClassList("shut"); var lk = new VisualElement { pickingMode = PickingMode.Ignore }; lk.AddToClassList("lock"); lk.Add(new Icon(Ico.Lock, 26)); c.Add(lk); c.Add(Text(GameMode.LockLabel(d), "card-price")); } else if (InStory) { float pr = Economy.Price(d.NewData()); prices[c] = pr; c.Add(Text(Economy.Money(pr), "card-price")); } Click(c, () => { Sfx.Play("click"); open = Side.None; B.BeginPlace(d); }); cards.Add(c);
         }
 
         // ---------- sağ panel ----------
@@ -84,12 +97,12 @@ namespace Casino
         bool dragBar;
 
         void Swatches(string name, Pal[] cols, int cur, Action<int> set) { Group(name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < cols.Length; i++) { int k = i; var s = new VisualElement(); s.AddToClassList("sw"); s.EnableInClassList("on", i == cur); s.style.backgroundColor = Palette.Get(cols[i]); Click(s, () => { Sfx.Play("click"); set(k); }); r.Add(s); } side.Add(r); }
-        void Options(string name, string[] opts, int cur, Action<int> set) { Group(name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < opts.Length; i++) { int k = i; var o = new Label(opts[i]); o.AddToClassList("opt"); o.EnableInClassList("on", i == cur); Click(o, () => { Sfx.Play("click"); set(k); }); r.Add(o); } side.Add(r); }
-        static string M(float v) => v.ToString("0.0#", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " m"; static string Pct(float v) => "%" + Mathf.RoundToInt(v * 100);
+        void Options(string name, string[] opts, int cur, Action<int> set) { Group(name); var r = new VisualElement(); r.AddToClassList("wrap"); for (int i = 0; i < opts.Length; i++) { int k = i; var o = new Label(Lang.T(opts[i])); o.AddToClassList("opt"); o.EnableInClassList("on", i == cur); Click(o, () => { Sfx.Play("click"); set(k); }); r.Add(o); } side.Add(r); }
+        static string M(float v) => v.ToString("0.0#", Lang.English ? System.Globalization.CultureInfo.InvariantCulture : System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " m"; static string Pct(float v) => Lang.English ? Mathf.RoundToInt(v * 100) + "%" : "%" + Mathf.RoundToInt(v * 100);
 
         void Refresh()
         {
-            if (root == null || dragBar) return; foreach (var (e, pr) in prices) e.EnableInClassList("poor", pr > Story.I.Cash + .5f); bItems.EnableInClassList("on", drawerOpen); drawer.style.display = DrawerOn && B.mode != BuildController.Mode.Move ? DisplayStyle.Flex : DisplayStyle.None; bUndo.EnableInClassList("off", !W.CanUndo); bRedo.EnableInClassList("off", !W.CanRedo); bWalls.EnableInClassList("on", W.WallsDown); var d = B.Current; if (d != null) open = Side.None; bRoom.EnableInClassList("on", open == Side.Room); bPeople.EnableInClassList("on", open == Side.People);
+            if (root == null || dragBar) return; foreach (var (e, pr) in prices) e.EnableInClassList("poor", pr > GameMode.Cash + .5f); bItems.EnableInClassList("on", drawerOpen); drawer.style.display = DrawerOn && B.mode != BuildController.Mode.Move ? DisplayStyle.Flex : DisplayStyle.None; bUndo.EnableInClassList("off", !W.CanUndo); bRedo.EnableInClassList("off", !W.CanRedo); bWalls.EnableInClassList("on", W.WallsDown); var d = B.Current; if (d != null) open = Side.None; bRoom.EnableInClassList("on", open == Side.Room); bPeople.EnableInClassList("on", open == Side.People);
             foreach (var c in cards.Children()) c.EnableInClassList("on", B.mode == BuildController.Mode.Place && d != null && (string)c.userData == d.type);
             side.Clear(); bool sideOn = d != null || open != Side.None; side.style.display = sideOn ? DisplayStyle.Flex : DisplayStyle.None; drawer.style.right = sideOn ? 366 : 20; if (d != null) ItemPanel(d); else if (open == Side.Room) RoomPanel(); else if (open == Side.People) PeoplePanel(); sItem.text = W.data.items.Count.ToString(); sRoom.text = $"{W.data.room.w:0} × {W.data.room.d:0} m";
         }
@@ -102,13 +115,14 @@ namespace Casino
             var (soft, hard) = Economy.Rule(d.type); if (Story.Rise && soft != "") { Options("Masa kuralı", new[] { "Cömert", "Sert" }, d.rule, i => { B.Edit(x => x.rule = i, "rule"); Refresh(); }); side.Add(Text(d.rule == 0 ? soft : hard, "rule-say")); }
             if (!def.partition) Stepper("Genel boy", d.scale, .7f, 1.5f, .05f, Pct, v => B.Edit(x => x.scale = v, "scale")); if (def.wall) Stepper("Yerden yükseklik", d.h, .2f, 2.7f, .05f, M, v => B.Edit(x => x.h = v, "h"));
             if (def.variants != null) Options(def.variantLabel, def.variants, d.variant, i => { B.Edit(x => x.variant = i, "var"); }); bool mixed = def.key == "slot" && d.variant == 4; if (def.a != null && !mixed) Swatches(def.a.label, def.a.options, d.colA, i => B.Edit(x => x.colA = i, "a")); if (def.b != null) Swatches(def.b.label, def.b.options, d.colB, i => B.Edit(x => x.colB = i, "b"));
+            if (GameMode.HouseEdge) foreach (var s in Tycoon.Game.I.Systems) s.ItemPanel(d, side);
         }
 
         void RoomPanel()
         {
             var r = W.data.room; Head("Salon", ClosePanels); var min = W.MinRoom(); RoomData Copy() => new() { w = W.data.room.w, d = W.data.room.d, wall = W.data.room.wall, wood = W.data.room.wood, floor = W.data.room.floor, look = W.data.room.look, book = W.data.room.book, basis = W.data.room.basis }; void Set(Action<RoomData> f, string key) { B.RememberFor(key); var c = Copy(); f(c); W.SetRoom(c, false); }
             void Size(string n, float val, float lo, Action<RoomData, float> put, string key) => Stepper(n, val, 6, 30, 1, M, v => { if (v < lo) { Toast("Eşyalar dışarıda kalıyor. Önce onları içeri al."); v = lo; } float k = Mathf.Min(v, 30); if (InStory) { var t = Copy(); put(t, k); if (!Story.I.Afford(t)) { Toast("Kasada bu kadar para yok"); Refresh(); return; } } Set(c => put(c, k), key); IsoCamera.I.Frame(); });
-            if (!Story.Rise) { Size("En", r.w, min.x, (c, v) => c.w = v, "rw"); Size("Boy", r.d, min.y, (c, v) => c.d = v, "rd"); } Options("Zemin", Mats.FloorNames, r.floor, i => Set(c => c.floor = i, "rf")); Swatches("Duvar rengi", Palette.Walls, r.wall, i => Set(c => c.wall = i, "rc")); Swatches("Duvar ahşabı", Palette.Woods, r.wood, i => Set(c => c.wood = i, "rh"));
+            if (GameMode.CanResizeRoom) { Size("En", r.w, min.x, (c, v) => c.w = v, "rw"); Size("Boy", r.d, min.y, (c, v) => c.d = v, "rd"); } Options("Zemin", Mats.FloorNames, r.floor, i => Set(c => c.floor = i, "rf")); Swatches("Duvar rengi", Palette.Walls, r.wall, i => Set(c => c.wall = i, "rc")); Swatches("Duvar ahşabı", Palette.Woods, r.wood, i => Set(c => c.wood = i, "rh"));
         }
 
         void PeoplePanel()
@@ -121,17 +135,17 @@ namespace Casino
         void HelpRows()
         {
             help.Clear(); var h = new VisualElement(); h.AddToClassList("side-head"); h.Add(Text("Nasıl oynanır?", "side-title")); var x = new VisualElement(); x.AddToClassList("x"); x.Add(new Icon(Ico.Close, 18)); Click(x, ClosePanels); h.Add(x); help.Add(h);
-            foreach (var (k, t) in Story.Rise ? new[] { ("Amaç", "7. gecenin sabahında Rıza’ya 4.000 $ öde"), ("Gündüz", "Masa al, odayı kur, adam tut"), ("L", "Işığı kapat ya da aç; devriye kapıdayken içerisi karanlık olmalı"), ("İtibar", "Yükseldikçe daha çok müşteri gelir; cömert masa ve çay artırır"), ("Isı", "Dolarsa baskın olur; Haydar’a zarf düşürür"), ("Masaya tıkla", "Kazancı gör, kuralı değiştir"), ("Misafire tıkla", "Ne kazandığını gör, gerekirse dışarı at"), ("Q / E", "Eşyayı sola / sağa çevir"), ("Boşluk", "Durdur ya da devam et") } : InStory ? new[] { ("Amaç", "7. gecenin sonunda kasada 10.000 $ olsun"), ("Gündüz", "Eşya al, salonu kur, personel tut"), ("Kapıyı aç", "Gece başlar, misafirler oynar"), ("Hileler", "Daha çok kazandırır; müfettiş masadayken açıksa ceza yersin"), ("H", "Bütün hileleri kapat"), ("Misafire tıkla", "Ne kazandığını gör, gerekirse dışarı at"), ("Q / E", "Eşyayı sola / sağa çevir"), ("Sağ tuşla sürükle, tekerlek", "Kamerayı kaydır, yakınlaş"), ("Boşluk", "Durdur ya da devam et") } : new[] { ("Sol tık", "Eşyayı koy ya da seç"), ("Basılı tutup sürükle", "Eşyayı taşı"), ("Q / E", "Sola / sağa çevir (Shift ile daha ince)"), ("Shift + tık", "Aynı eşyadan art arda koy"), ("Sağ tık ya da Esc", "Vazgeç"), ("Delete", "Seçili eşyayı sil"), ("Ctrl + D", "Kopyala"), ("Ctrl + Z / Ctrl + Y", "Geri al / ileri al"), ("G", "Izgaraya oturtmayı aç ya da kapat"), ("Sağ tuşla sürükle, WASD", "Kamerayı kaydır"), ("Tekerlek", "Yakınlaş ya da uzaklaş"), ("Z / X, F", "Kamerayı çevir, salonu sığdır"), ("V", "Duvarları indir ya da kaldır"), ("Boşluk", "İnsanları durdur ya da devam ettir") }) { var r = new VisualElement(); r.AddToClassList("help-row"); r.Add(Text(k, "help-key")); r.Add(Text(t, "help-text")); help.Add(r); }
+            foreach (var (k, t) in GameMode.HouseEdge ? Tycoon.TycoonHud.HelpRows : Story.Rise ? new[] { ("Amaç", "7. gecenin sabahında Rıza’ya 4.000 $ öde"), ("Gündüz", "Masa al, odayı kur, adam tut"), ("L", "Işığı kapat ya da aç; devriye kapıdayken içerisi karanlık olmalı"), ("İtibar", "Yükseldikçe daha çok müşteri gelir; cömert masa ve çay artırır"), ("Isı", "Dolarsa baskın olur; Haydar’a zarf düşürür"), ("Masaya tıkla", "Kazancı gör, kuralı değiştir"), ("Misafire tıkla", "Ne kazandığını gör, gerekirse dışarı at"), ("Q / E", "Eşyayı sola / sağa çevir"), ("Boşluk", "Durdur ya da devam et") } : InStory ? new[] { ("Amaç", "7. gecenin sonunda kasada 10.000 $ olsun"), ("Gündüz", "Eşya al, salonu kur, personel tut"), ("Kapıyı aç", "Gece başlar, misafirler oynar"), ("Hileler", "Daha çok kazandırır; müfettiş masadayken açıksa ceza yersin"), ("H", "Bütün hileleri kapat"), ("Misafire tıkla", "Ne kazandığını gör, gerekirse dışarı at"), ("Q / E", "Eşyayı sola / sağa çevir"), ("Sağ tuşla sürükle, tekerlek", "Kamerayı kaydır, yakınlaş"), ("Boşluk", "Durdur ya da devam et") } : new[] { ("Sol tık", "Eşyayı koy ya da seç"), ("Basılı tutup sürükle", "Eşyayı taşı"), ("Q / E", "Sola / sağa çevir (Shift ile daha ince)"), ("Shift + tık", "Aynı eşyadan art arda koy"), ("Sağ tık ya da Esc", "Vazgeç"), ("Delete", "Seçili eşyayı sil"), ("Ctrl + D", "Kopyala"), ("Ctrl + Z / Ctrl + Y", "Geri al / ileri al"), ("G", "Izgaraya oturtmayı aç ya da kapat"), ("Sağ tuşla sürükle, WASD", "Kamerayı kaydır"), ("Tekerlek", "Yakınlaş ya da uzaklaş"), ("Z / X, F", "Kamerayı çevir, salonu sığdır"), ("V", "Duvarları indir ya da kaldır"), ("Boşluk", "İnsanları durdur ya da devam ettir") }) { var r = new VisualElement(); r.AddToClassList("help-row"); r.Add(Text(k, "help-key")); r.Add(Text(t, "help-text")); help.Add(r); }
         }
 
         /// Oyun modu ya da gece/gündüz değişince hangi panellerin görüneceğini ayarlar.
         public void ModeChanged()
         {
-            if (root == null) return; static void On(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; var ph = Story.I ? Story.I.phase : Story.Phase.Off; bool title = ph == Story.Phase.Title, end = ph == Story.Phase.End, build = Story.Building; open = Side.None; help.style.display = DisplayStyle.None; On(stats, ph == Story.Phase.Off); On(topR, !title && !end); On(dockL, !title && !end); On(dockR, !title && !end); foreach (var e in new[] { bUndo, bRedo, bUndoSep }) On(e, build); foreach (var e in new[] { bSample, bClear }) On(e, ph == Story.Phase.Off); foreach (var e in new[] { bItems, bRoom, bPeople }) On(e, build); Cards(); Refresh(); IsoCamera.I.Frame();
+            if (root == null) return; if (english != Lang.English) Build(); static void On(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; bool free = !GameMode.HouseEdge && (!Story.I || Story.I.phase == Story.Phase.Off), full = GameMode.FullScreen, build = GameMode.Building; open = Side.None; help.style.display = DisplayStyle.None; On(stats, free); On(topR, !full); On(dockL, !full); On(dockR, !full); foreach (var e in new[] { bUndo, bRedo, bUndoSep }) On(e, build); foreach (var e in new[] { bSample, bClear }) On(e, free); foreach (var e in new[] { bItems, bRoom, bPeople }) On(e, build); if (GameMode.HouseEdge) On(bPeople, false); Cards(); Refresh(); IsoCamera.I.Frame();
         }
         public void Relayout() { if (root != null) Refresh(); }
 
-        public void Toast(string t, bool info = false) { toastIn.text = t; toastIn.EnableInClassList("info", info); toast.AddToClassList("show"); toastUntil = Time.unscaledTime + 2.6f; }
+        public void Toast(string t, bool info = false) { toastIn.text = Lang.T(t); toastIn.EnableInClassList("info", info); toast.AddToClassList("show"); toastUntil = Time.unscaledTime + 2.6f; }
 
         void Hints(string key, params string[] kv) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = kv.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex; for (int i = 0; i < kv.Length; i += 2) { if (kv[i] != "") { var k = Text(kv[i], "key"); if (i == 0) k.AddToClassList("first"); hintIn.Add(k); } hintIn.Add(Text(kv[i + 1], "hint-text")); } }
 
