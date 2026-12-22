@@ -8,6 +8,7 @@ namespace Casino
     {
         enum St { Enter, Think, Walk, SitDown, Use, StandUp, Leave, Exit }
         public Role role; public PersonBody body; public Seat seat; public bool wantsOut;
+        public Tycoon.Worker worker; // House Edge çalışanı; müşteride ve eski modlarda null
         St st; float timer, vary, speed, lastSpeed; readonly List<Vector2> path = new(); int pi, navSeen; Vector2 pos, goal; float yaw, lerp, yaw0; Vector3 from; System.Action arrive; int stuck; int visits;
         // hikâye modu
         public System.Action<Agent> brain; public float wallet, bet, net, drunk, hurry = 1; public bool counter, spotted; float betIn, sad; bool cashing, cashed, tempted, hushed; CapsuleCollider col;
@@ -26,9 +27,11 @@ namespace Casino
 
         float MaxSpeed => World.I.data.people.speed * speed * (role == Role.Guard ? .8f : role == Role.Waiter ? 1.15f : 1) * hurry;
 
-        void Update()
+        void Update() => Step(Sim.Dt);
+        /// Bir kare. Testler zamanı buradan ilerletir.
+        public void Step(float dt)
         {
-            transform.localScale = Vector3.one * (vary * World.I.data.people.height); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; float dt = Sim.Dt; if (dt <= 0) return; if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt;
+            transform.localScale = Vector3.one * (vary * World.I.data.people.height); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; if (dt <= 0) return; if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt;
             if (navSeen != World.I.NavVersion && st is St.Think or St.Walk or St.Leave && navSeen != World.I.NavVersion) { navSeen = World.I.NavVersion; if (!Nav.IsFree(pos) && Nav.Nearest(pos, 4, out var q)) { pos = q; Apply(0); } if (st is St.Walk or St.Leave) { if (seat != null) goal = Approach(seat); if (!Nav.FindPath(pos, goal, path)) GiveUp(); else pi = 0; } }
             switch (st)
             {
@@ -81,6 +84,7 @@ namespace Casino
         {
             if (wantsOut) { GoOut(); return; }
             if (brain != null) { brain(this); return; }
+            if (worker != null && Tycoon.StaffFloor.Decide(this)) return;
             if (role is Role.Guest) { if (visits-- <= 0) { wantsOut = true; GoOut(); return; } var s = Random.value < .88f ? C.PickSeat(this) : null; if (s != null) { GoSeat(s); return; } Wander(Act.Look, 3, 8); }
             else if (role == Role.Waiter) { var p = C.PickCustomer(); if (p != null && Nav.Nearest(p.Pos2, 1.8f, out var q, Nav.Region(pos))) Go(q, () => { body.act = Act.Idle; if (p) Face(p.transform.position); timer = Random.Range(1.2f, 2.6f); }); else Wander(Act.Idle, 1, 3); }
             else if (role == Role.Guard) Wander(Act.Idle, 8, 20);

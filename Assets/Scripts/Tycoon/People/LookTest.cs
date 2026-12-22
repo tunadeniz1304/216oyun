@@ -13,7 +13,7 @@ namespace Casino.Tycoon
             m.Button("Show 5 new staff", ShowStaff);
             m.Button("Show 6 guest types", () => { foreach (GuestType t in Enum.GetValues(typeof(GuestType))) if (t != GuestType.None) Walk(C.Send(Role.Visitor, Look.For(t)), Act.Look); });
             m.Button("Show 8 event faces", () => { foreach (Face f in Enum.GetValues(typeof(Face))) Walk(C.Send(Role.Visitor, Look.Of(f)), Act.Look); });
-            m.Button("Send them home", () => { foreach (var a in C.all.ToArray()) if (a.role is >= Role.Janitor and <= Role.Manager or Role.Visitor) a.SendOut(); });
+            m.Button("Send them home", () => { foreach (var a in C.all.ToArray()) if (a.worker == null && a.role is >= Role.Janitor and <= Role.Manager or Role.Visitor) a.SendOut(); });
         }
 
         static void ShowStaff()
