@@ -1,0 +1,42 @@
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Eşya adlarının, ölçülerin ve seçeneklerin İngilizcesi. Catalog.cs içindeki Türkçe durur: eski modlar onu gösterir.
+    /// Yeni eşya ekleyince adını ve seçeneklerini buraya da yaz (ItemNamesTests eksik olanı söyler).
+    public static class ItemNames
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        public static void Register() => Lang.Add(Words);
+
+        public static readonly (string tr, string en)[] Words =
+        {
+            ("Donanım", "Equipment"),
+
+            // eşyalar
+            ("Rulet Masası", "Roulette table"), ("Blackjack Masası", "Blackjack table"), ("Poker Masası", "Poker table"), ("Hi-Lo Masası", "Hi-Lo table"), ("Barbut Masası", "Street craps table"), ("Çarkıfelek", "Wheel of fortune"), ("Slot Sırası", "Slot machines"),
+            ("Tabure", "Stool"), ("Sandalye", "Chair"), ("Berjer", "Armchair"), ("Kanepe", "Sofa"), ("Yuvarlak Masa", "Round table"), ("Sehpa", "Coffee table"),
+            ("Bar Tezgâhı", "Bar counter"), ("Çay Ocağı", "Tea stove"), ("İçki Rafı", "Bottle shelf"), ("Kasa Bankosu", "Cashier desk"), ("Çelik Kasa", "Steel safe"), ("Çip Vitrini", "Chip display"), ("Yazar Kasa", "Cash register"),
+            ("Sahne Platformu", "Stage platform"), ("Sahne Perdesi", "Stage curtain"), ("Piyano", "Piano"), ("Mikrofon", "Microphone"),
+            ("Saksı Bitkisi", "Potted plant"), ("Ayaklı Lamba", "Floor lamp"), ("Sarkıt Lamba", "Hanging lamp"), ("Soba", "Stove"), ("Tahta Kasa", "Wooden crate"), ("Şerit Bariyer", "Rope barrier"), ("Halı", "Rug"), ("Sütun", "Column"), ("Dev Zarlar", "Giant dice"), ("Avize", "Chandelier"), ("Müzik Kutusu", "Jukebox"), ("Kasetli Radyo", "Cassette radio"),
+            ("Aplik", "Wall lamp"), ("Tablo", "Painting"), ("Afiş", "Poster"), ("Ayna", "Mirror"), ("Saat", "Clock"), ("Neon Tabela", "Neon sign"), ("Kart Sembolleri", "Card suits"), ("Televizyon", "Television"), ("Duvar Perdesi", "Wall curtain"), ("Duvar Sütunu", "Wall column"), ("Işık Şeridi", "Light strip"),
+            ("Ara Duvar", "Partition wall"), ("Cam Bölme", "Glass wall"), ("Geçit", "Archway"),
+            ("Klima", "Air conditioner"), ("Güvenlik Kamerası", "Security camera"), ("Jetonlu Telefon", "Payphone"), ("Lavabo ve WC", "Sink and WC"), ("Vestiyer", "Coat check"),
+
+            // ölçüler ve seçenek başlıkları
+            ("Uzunluk", "Length"), ("Genişlik", "Width"), ("Yükseklik", "Height"), ("Çap", "Diameter"), ("Makine sayısı", "Machines"),
+            ("Kumaş", "Cloth"), ("Ahşap", "Wood"), ("Çerçeve", "Frame"), ("Gövde", "Body"), ("Saksı", "Pot"), ("Işık", "Light"), ("Şapka", "Shade"), ("Kenar", "Border"), ("Taş", "Stone"), ("Renk 1", "Colour 1"), ("Renk 2", "Colour 2"), ("Duvar", "Wall"), ("Fayans", "Tiles"),
+            ("Oturma", "Seating"), ("Oyun", "Game"), ("Tür", "Type"), ("Biçim", "Shape"), ("Resim", "Picture"), ("Yazı", "Text"), ("Yön", "Direction"),
+
+            // seçenekler
+            ("Lucky 7", "Lucky 7"), ("Joker", "Joker"), ("Gold Rush", "Gold Rush"), ("Diamond", "Diamond"), ("Karışık", "Mixed"),
+            ("Palmiye", "Palm"), ("Yuvarlak", "Round"), ("Sivri", "Pointed"), ("Tek", "Single"), ("Yığın", "Stack"), ("Fıçı", "Barrel"), ("Köşeli", "Square"), ("Oval", "Oval"), ("Kapalı", "Closed"), ("Açık", "Open"),
+            ("Gün batımı", "Sunset"), ("Soyut", "Abstract"), ("Gece", "Night"), ("Kupa ası", "Ace of hearts"), ("Deniz", "Sea"), ("Çiçek", "Flowers"), ("Kedi", "Cat"), ("Art deco", "Art deco"), ("Derbi", "Derby"), ("Vapur", "Ferry"), ("Gazoz", "Soda"),
+            ("Casino", "Casino"), ("Jackpot", "Jackpot"), ("VIP", "VIP"), ("Bar", "Bar"), ("Poker", "Poker"), ("Hoş geldin", "Welcome"),
+            ("Düz", "Straight"), ("Sola", "Left"), ("Sağa", "Right"), ("Lavabo", "Sink"), ("Klozet", "Toilet"),
+
+            // zeminler (salon panelinde seçilir)
+            ("Erik halı", "Plum carpet"), ("Kırmızı halı", "Red carpet"), ("Lacivert halı", "Navy carpet"), ("Yeşil halı", "Green carpet"), ("Parke", "Parquet"), ("Mermer", "Marble"), ("Karo", "Tiles"), ("Eski tahta", "Old planks"),
+        };
+    }
+}
