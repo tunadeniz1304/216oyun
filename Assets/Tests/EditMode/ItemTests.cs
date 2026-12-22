@@ -34,6 +34,7 @@ namespace Casino.Tests
         {
             ("aircon", "White,Cream,LightGray,Charcoal", "", ""), ("camera", "White,LightGray,Charcoal,Black", "", "Düz,Sola,Sağa"), ("payphone", "Orange,Yellow,Blue,Red,Charcoal", "", ""), ("wc", "Teal,WallBlush,Navy,GreenDark,White", "", "Lavabo,Klozet"), ("coats", "", Wood, ""),
             ("register", "Cream,RedDark,Navy,GreenDark,Charcoal", Wood, ""), ("chandelier", Glow, Metal, ""), ("jukebox", Glow, Wood, ""), ("radio", "Charcoal,LightGray,Red,Blue,Yellow", Wood, ""),
+            ("rocket", Glow, Wood, ""), ("mines", "GreenDark,Navy,Charcoal,RedDark,Teal", "", ""), ("videopoker", "RedDark,Navy,GreenDark,Purple,Charcoal", "", ""), // #330
         };
 
         static string Join(Swatch s) => s == null ? "" : string.Join(",", s.options); static string Join(string[] v) => v == null ? "" : string.Join(",", v);
@@ -75,6 +76,7 @@ namespace Casino.Tests
         [TestCase("hilo", 400, 0, 2, 0, 0, 0, false)] [TestCase("barbut", 1200, 0, 2, 0, 0, 0, false)] [TestCase("fortune", 1000, 5, 3, 0, 0, 0, true)] [TestCase("roulette", 3000, 0, 6, 0, 0, 0, true)] [TestCase("blackjack", 1500, 0, 4, 0, 0, 0, false)]
         [TestCase("bar", 900, 10, 0, 5, 0, 0, false)] [TestCase("aircon", 700, 25, 0, 6, 0, 0, true)] [TestCase("sofa", 400, 0, 0, 3, 0, 0, false)] [TestCase("chandelier", 1200, 10, 5, 0, 0, 0, false)] [TestCase("neon", 600, 10, 6, 0, 0, -4, true)]
         [TestCase("camera", 900, 10, 0, 0, 5, 0, true)] [TestCase("safe", 1500, 0, 0, 0, 0, 0, false)] [TestCase("jukebox", 800, 10, 3, 2, 0, 0, true)]
+        [TestCase("rocket", 1200, 20, 4, 0, 0, 0, true)] [TestCase("mines", 1000, 15, 3, 0, 0, 0, true)] [TestCase("videopoker", 900, 15, 2, 0, 0, 0, true)]
         public void Numbers_match_the_MASTER_table(string key, int price, int nightly, int appeal, int comfort, int security, int privacy, bool breaks)
         {
             var d = D(key); Assert.AreEqual(price, ItemStats.Price(d)); Assert.AreEqual(nightly, ItemStats.Nightly(d)); Assert.AreEqual(breaks, ItemStats.Breaks(key));
@@ -104,22 +106,22 @@ namespace Casino.Tests
         [Test] public void The_back_room_sells_two_games_and_what_can_break_there()
         {
             Make.Day(new ItemShop()); foreach (var k in new[] { "hilo", "barbut", "bar", "aircon", "jukebox", "neon", "wc", "coats", "camera" }) Assert.IsFalse(GameMode.Locked(Catalog.Get(k)), k);
-            foreach (var k in new[] { "slot", "fortune", "roulette", "blackjack", "stage" }) Assert.IsTrue(GameMode.Locked(Catalog.Get(k)), k);
+            foreach (var k in new[] { "slot", "fortune", "roulette", "blackjack", "stage", "rocket", "mines", "videopoker" }) Assert.IsTrue(GameMode.Locked(Catalog.Get(k)), k);
         }
         /// Harita kartında "bu mekânla açılır" yazan oyun, dükkânda da o mekânda açılmalı (#312).
         [Test] public void Games_open_at_the_venue_the_map_promises()
         {
-            foreach (var v in VenueDefs.All) foreach (var key in v.games) if (Catalog.Get(key) != null) Assert.AreEqual(v.tier, ItemStats.Of(key).venue, key); // roket, mayın ve video poker #330 ile gelir
+            foreach (var v in VenueDefs.All) foreach (var key in v.games) Assert.AreEqual(v.tier, ItemStats.Of(key).venue, key);
             foreach (var r in ItemStats.All) if (r.venue > 0 && HouseEdge.Of(r.key) != null) CollectionAssert.Contains(VenueDefs.Of(r.venue).games, r.key, "haritada yazmıyor");
             CollectionAssert.Contains(VenueDefs.Of(ItemStats.Of("stage").venue).extras, "Stage"); Assert.AreEqual(1, ItemStats.Of("bar").venue, "bar odası 1. mekânda (#317)");
         }
         [Test] public void Room_walls_cost_nothing_because_the_room_was_paid_for() { var shop = new Shop(); var g = Make.Day(shop, new ItemShop()); var d = D("wall"); d.id = 1; g.Venue.hall.items.Add(d); shop.Settle(); Assert.AreEqual(1500, g.Cash); }
         [Test] public void A_saved_hall_with_new_items_comes_back_whole()
         {
-            var shop = new Shop(); var g = Make.Day(shop, new ItemShop()); g.Add(Stat.Cash, 9000, "x"); var hall = g.Venue.hall.items; int id = 1;
+            var shop = new Shop(); var g = Make.Day(shop, new ItemShop()); g.Add(Stat.Cash, 19000, "x"); var hall = g.Venue.hall.items; int id = 1;
             foreach (var def in Catalog.All.Where(x => x.houseEdge)) { var d = def.NewData(); d.id = id++; d.x = id; d.colA = def.a == null ? 0 : def.a.options.Length - 1; d.variant = def.variants == null ? 0 : def.variants.Length - 1; hall.Add(d); }
-            shop.Settle(); int cash = g.Cash; Assert.Less(cash, 10500); var f = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())); var again = new Shop(); var h = Game.Open(again, new ItemShop()); h.Load(f); again.Settle();
-            Assert.AreEqual(cash, h.Cash); Assert.AreEqual(9, h.Venue.hall.items.Count); for (int i = 0; i < 9; i++) Assert.IsTrue(hall[i].Same(h.Venue.hall.items[i]), hall[i].type);
+            shop.Settle(); int cash = g.Cash; Assert.Less(cash, 20500); var f = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())); var again = new Shop(); var h = Game.Open(again, new ItemShop()); h.Load(f); again.Settle();
+            Assert.AreEqual(cash, h.Cash); Assert.AreEqual(hall.Count, h.Venue.hall.items.Count); for (int i = 0; i < hall.Count; i++) Assert.IsTrue(hall[i].Same(h.Venue.hall.items[i]), hall[i].type);
         }
     }
 

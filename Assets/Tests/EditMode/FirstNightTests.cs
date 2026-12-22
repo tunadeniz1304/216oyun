@@ -441,7 +441,7 @@ namespace Casino.Tests
                     Assert.AreEqual($"Venue {venue}", GameMode.LockLabel(def), def.key);
                     Assert.AreEqual($"Opens at venue {venue}", GameMode.LockReason(def), def.key);
                 }
-                Assert.AreEqual(day == 0 ? 4 : ItemStats.All.Count(r => r.venue > 1), locked);
+                Assert.AreEqual(ItemStats.All.Count(r => r.venue > 1 && (day > 0 || HouseEdge.Of(r.key) != null)), locked);
                 if (day == 0) { Follow("ilk gece"); g.SkipNight(); g.NextDay(); }
             }
         }
