@@ -95,6 +95,14 @@ namespace Casino.Tests
             Day(out rooms); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Toilet)), "tadilat sistemi gelene kadar şart yok");
         }
 
+        [Test] public void No_room_is_sold_before_the_first_night_has_opened()
+        {
+            var g = Day(out var rooms, new FirstNight()); string before = JsonUtility.ToJson(g.Venue.hall);
+            foreach (var r in Rooms.OnSale) { Assert.AreEqual(FirstNight.Later, rooms.WhyNot(r)); Assert.IsFalse(rooms.Buy(r)); }
+            Assert.AreEqual(3000, g.Cash); Assert.AreEqual(before, JsonUtility.ToJson(g.Venue.hall));
+            g.SkipNight(); g.NextDay(); foreach (var r in Rooms.OnSale) Assert.IsTrue(rooms.Buy(r), r.name);
+        }
+
         [Test] public void A_new_venue_starts_without_rooms() { var g = Day(out var rooms); rooms.Buy(Def(RoomKind.Bar)); g.OpenMap(); g.Set(Stat.Cash, 6000, "test"); g.MoveIn(VenueDefs.Of(2).Make(), 6000); Assert.IsFalse(Rooms.Has(RoomKind.Bar)); Assert.AreEqual(0, Rooms.Rent); }
 
         [Test] public void Rooms_are_saved_with_the_hall()

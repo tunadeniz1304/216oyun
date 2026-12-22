@@ -100,6 +100,7 @@ namespace Casino.Tycoon
             if (Has(r.kind)) return "Already yours";
             if (Lot(r.kind) is not { } lot) return r.venue > (G.Venue?.tier ?? 1) ? $"Opens at venue {r.venue}" : "Not for sale here";
             if (G.Phase != Phase.Day) return "Only by day";
+            if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
             if (Hall.rooms.Count >= Limit) return "No more rooms fit in this building";
             if (r.kind == RoomKind.Toilet && !HasPlumbing) return "Needs plumbing first";
             if (G.Cash < r.price) return $"{Lang.Money(r.price - G.Cash)} short";

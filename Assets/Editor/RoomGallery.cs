@@ -1,82 +1,35 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Object = UnityEngine.Object;
+using static Casino.EditorTools.PlayGallery;
 
 namespace Casino.EditorTools
 {
-    /// Oyunu gerçekten açar, üç odayı pencereden sırayla alır, döşer, bir gece oynatır ve her adımı Builds/rooms_*.png olarak çeker.
-    /// Müşterilerin odalara gerçekten girdiğini de sayar. Oyuncunun kaydına dokunmaz. Komut satırından -quit olmadan çalıştırılır.
+    /// Üç odayı pencereden sırayla alır, döşer, bir gece oynatır ve her adımı Builds/rooms_*.png olarak çeker.
+    /// Müşterilerin odalara gerçekten girdiğini de sayar. Komut satırından -quit olmadan çalıştırılır.
     public static class RoomGallery
     {
         [MenuItem("Casino/Oda Galerisi")]
-        public static void Run()
-        {
-            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.OpenScene("Assets/Scenes/Casino.unity");
-            problems.Clear();
-            Saves.Dir = Path.Combine(Path.GetTempPath(), "HouseEdgeRooms_" + Guid.NewGuid().ToString("N"));
-            Application.logMessageReceived += Listen;
-            walk = Walk();
-            wait = 0;
-            EditorApplication.update += Step;
-            EditorApplication.EnterPlaymode();
-        }
+        public static void Run() => PlayGallery.Run("ODA", Walk);
 
-        static IEnumerator walk;
-        static int wait;
-        static readonly List<string> problems = new();
-        static PanelSettings panel;
-        static VisualElement root;
         static Game G => Game.I;
         static World W => World.I;
+        static void Shot(string name) => PlayGallery.Shot("rooms_" + name);
 
-        static void Listen(string text, string stack, LogType type)
-        {
-            if ((type is LogType.Error or LogType.Exception or LogType.Assert) && !stack.Contains("UnityEditor.Search")) problems.Add("Konsol: " + text);
-        }
-        static void Check(bool ok, string what) { if (!ok) problems.Add(what); }
-
-        static void Step()
-        {
-            if (!EditorApplication.isPlaying || wait-- > 0) return;
-            bool more;
-            try { more = walk.MoveNext(); } catch (Exception e) { problems.Add(e.ToString()); more = false; }
-            if (more) { wait = walk.Current is int n ? n : 1; return; }
-
-            EditorApplication.update -= Step;
-            Application.logMessageReceived -= Listen;
-            if (Directory.Exists(Saves.Dir)) Directory.Delete(Saves.Dir, true);
-            foreach (var p in problems) Debug.Log("ODA SORUN " + p);
-            Debug.Log(problems.Count == 0 ? "ODA OK" : $"ODA {problems.Count} SORUN");
-            if (Application.isBatchMode) { EditorApplication.Exit(problems.Count == 0 ? 0 : 1); return; }
-            EditorApplication.ExitPlaymode();
-            Saves.Dir = null;
-        }
-
-        // ---------- gezinti ----------
         static IEnumerator Walk()
         {
-            while (!TycoonHud.I || !GameRunner.I || !IsoCamera.I) yield return 1;
-            yield return 5;
-            var doc = TycoonHud.I.GetComponent<UIDocument>();
-            panel = Object.Instantiate(doc.panelSettings);
-            doc.panelSettings = panel;
-            root = doc.rootVisualElement;
-            Size(1280, 720);
-            yield return 5;
-
             GameRunner.I.StartNew();
             yield return 5;
             G.MoveIn(VenueDefs.Of(1).Make(), 1500);
+            IntroStage.I.Skip();
+            while (VenueIntro.Playing) yield return 1;
             yield return 60;
+            Check(!MenuButton("Rooms").enabledInHierarchy && G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Bar)) == FirstNight.Later, "ilk geceden önce oda satılıyor");
             Check(W.data.rooms.Count == 0, "arka oda odasız başlamalı");
             Put("hilo", -1.6f, 1.2f);
             Put("barbut", -.9f, -2.2f);
@@ -138,6 +91,15 @@ namespace Casino.EditorTools
             }
             IsoCamera.I.Turn(1);
             yield return Quiet();
+
+            // açılış sahnesi (F1) odalı salonda da oynar ve her şeyi yerine koyar
+            IntroStage.I.Play(VenueDefs.Of(1));
+            while (IntroStage.I.Clock < 3.4f) yield return 1;
+            Shot("intro");
+            while (VenueIntro.Playing) yield return 1;
+            yield return Quiet();
+            Check(W.items.Values.All(p => p.gameObject.activeSelf) && W.data.rooms.Count == 3, "açılış sahnesi odalı salonu bozdu");
+            Shot("intro_after");
 
             // kaydet, menüye dön, sür
             string rooms = JsonUtility.ToJson(W.data);
@@ -234,83 +196,31 @@ namespace Casino.EditorTools
             d.x = x; d.z = z; d.rot = rot;
             set?.Invoke(d);
             W.ClampToRoom(d);
-            if (!W.CanPlace(d, out var why)) { problems.Add($"{type} ({x}, {z}) konamadı: {why}"); return; }
+            if (!W.CanPlace(d, out var why)) { Problems.Add($"{type} ({x}, {z}) konamadı: {why}"); return; }
             W.Add(d);
         }
         static void Wall(string type, int host, float u, Action<ItemData> set) => Put(type, 0, 0, 0, d => { d.host = host; d.u = u; set(d); d.u = W.ClampU(d, d.u, World.WallHalf(d).x); });
 
-        static VisualElement MenuButton(string text) => root.Query(className: "he-menu").ToList().Find(b => b.Q<Label>().text == text);
-        static VisualElement BuyButton(RoomKind kind) => root.Query(className: "rooms-card").ToList().Find(c => c.Q<Label>(className: "rooms-name").text == RoomDefs.Of(kind).name)?.Q(className: "rooms-buy");
-
-        static void Click(VisualElement e)
-        {
-            if (e == null) { problems.Add("tıklanacak öğe yok"); return; }
-            using var click = ClickEvent.GetPooled();
-            click.target = e;
-            e.SendEvent(click);
-        }
+        static VisualElement BuyButton(RoomKind kind) => Root.Query(className: "rooms-card").ToList().Find(c => c.Q<Label>(className: "rooms-name").text == RoomDefs.Of(kind).name)?.Q(className: "rooms-buy");
 
         /// Penceredeki her yazı sığıyor mu, pencere ekranda mı?
         static void Fits(string name)
         {
-            var window = root.Q(className: "he-window");
-            if (window == null) { problems.Add($"{name}: pencere yok"); return; }
+            var window = Root.Q(className: "he-window");
+            if (window == null) { Problems.Add($"{name}: pencere yok"); return; }
             var screen = window.parent.worldBound;
             var box = window.worldBound;
-            if (box.xMin < screen.xMin || box.yMin < screen.yMin || box.xMax > screen.xMax || box.yMax > screen.yMax) problems.Add($"{name}: pencere ekrandan taşıyor {box}");
+            if (box.xMin < screen.xMin || box.yMin < screen.yMin || box.xMax > screen.xMax || box.yMax > screen.yMax) Problems.Add($"{name}: pencere ekrandan taşıyor {box}");
             foreach (var l in window.Query<Label>().ToList())
             {
                 var r = l.contentRect;
                 var need = l.MeasureTextSize(l.text, r.width, VisualElement.MeasureMode.AtMost, 0, VisualElement.MeasureMode.Undefined);
                 var one = l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
                 bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;
-                if (wraps ? need.y > r.height + 1 : one.x > r.width + 1) problems.Add($"{name}: '{l.text}' kesiliyor");
-                if (l.worldBound.xMax > box.xMax || l.worldBound.yMax > box.yMax) problems.Add($"{name}: '{l.text}' pencereden taşıyor");
+                if (wraps ? need.y > r.height + 1 : one.x > r.width + 1) Problems.Add($"{name}: '{l.text}' kesiliyor");
+                if (l.worldBound.xMax > box.xMax || l.worldBound.yMax > box.yMax) Problems.Add($"{name}: '{l.text}' pencereden taşıyor");
             }
             Debug.Log($"ODA {name}: ekran {screen.width:0}x{screen.height:0}, pencere {box.width:0}x{box.height:0}");
-        }
-
-        // ---------- resim ----------
-        static RenderTexture ui, hall;
-
-        static void Size(int w, int h)
-        {
-            ui = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
-            hall = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
-            panel.targetTexture = ui;
-            panel.clearColor = true;
-            panel.colorClearValue = Color.clear;
-            IsoCamera.I.cam.targetTexture = hall;
-        }
-
-        static Color32[] Read(RenderTexture rt)
-        {
-            var old = RenderTexture.active;
-            RenderTexture.active = rt;
-            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
-            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-            RenderTexture.active = old;
-            var a = t.GetPixels32();
-            Object.DestroyImmediate(t);
-            return a;
-        }
-
-        static void Shot(string name)
-        {
-            IsoCamera.I.cam.Render();
-            Color32[] top = Read(ui), back = Read(hall);
-            for (int i = 0; i < top.Length; i++)
-            {
-                float a = 1 - top[i].a / 255f;
-                byte Over(byte t, byte b) => (byte)Mathf.Clamp(t + b * a, 0, 255);
-                top[i] = new Color32(Over(top[i].r, back[i].r), Over(top[i].g, back[i].g), Over(top[i].b, back[i].b), 255);
-            }
-            var t = new Texture2D(ui.width, ui.height, TextureFormat.RGB24, false);
-            t.SetPixels32(top);
-            string dir = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds");
-            Directory.CreateDirectory(dir);
-            File.WriteAllBytes(Path.Combine(dir, $"rooms_{name}.png"), t.EncodeToPNG());
-            Object.DestroyImmediate(t);
         }
     }
 }
